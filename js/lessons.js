@@ -124,6 +124,9 @@ const GUIDE = [
       ['Drift', 'Long, wide, fast slides score most.'],
       ['Tofu run', 'Drive fast but smooth. Hard turns and hits spill the water.'],
       ['Next events', 'Medals and fans unlock more.'],
+      ['Pink slips', 'From chapter 2 a rival at a car meet may race you for keeps. You pick the car you put up, and confirm twice.'],
+      ['Leaving one', 'Quitting or closing after the first 10 seconds loses it. A page crash never does.'],
+      ['Winning it back', 'Whoever takes your car gives you one chance to win it back.'],
     ],
   ],
   [

@@ -145,7 +145,7 @@ const score = s =>
   5 * s.aero +
   4 * s.nitro +
   (s.drive === 'awd' ? 35 : 0);
-function ratingOf(id, parts) {
+export function ratingOf(id, parts) {
   const base = score(specOf(id)),
     pi = Math.round(clamp(280 + base + 0.55 * (score(specOf(id, parts)) - base), 100, 999));
   return { pi, class: classOf(pi) };
@@ -849,6 +849,53 @@ const num = (v, d = 0) => (Number.isFinite(+v) && +v >= 0 ? +v : d);
 const obj = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 const cleanLook = l => Object.fromEntries(Object.entries(LOOK_MAX).map(([k, m]) => [k, clamp(obj(l)[k] | 0, 0, m)]));
 const fail = why => ({ ok: false, why });
+/** What a car is worth: its price and every part level fitted to it */
+export function carValue(id, parts = {}) {
+  const price = CAR_STATS[id].price;
+  return PART_IDS.reduce(
+    (a, p) => a + PART_RATE.slice(0, clamp(parts[p] | 0, 0, 3)).reduce((b, r) => b + round(price * r * PARTS[p].w), 0),
+    price,
+  );
+}
+/** The pink slips record of a save, or null. Anything that does not add up is dropped, and the player keeps their cars */
+function cleanSlip(raw, cars) {
+  const d = obj(raw),
+    has = (o, k) => typeof k === 'string' && Object.hasOwn(o, k),
+    int = v => Math.floor(num(v)),
+    list = v => (Array.isArray(v) ? v : []),
+    // a car that is not in the garage, cleaned exactly as a garage car is
+    kept = (id, c) => new Career({ cars: { [id]: obj(c) } }).state.cars[id],
+    one = x => (has(RIVALS, x?.r) && has(CAR_STATS, x.car) && x.kept ? { r: x.r, car: x.car, kept: kept(x.car, x.kept) } : null);
+  const slip = {
+    n: int(d.n),
+    after: num(d.after),
+    won: [...new Set(list(d.won).filter(r => has(RIVALS, r)))],
+    lost: list(d.lost)
+      .map(x => one(x) && { ...one(x), tried: x.tried ? 1 : 0 })
+      .filter(Boolean),
+  };
+  const prize = one(d.prize),
+    st = obj(d.stake),
+    theirs = one({ ...obj(st.theirs), r: st.r });
+  if (prize) slip.prize = prize;
+  if (
+    theirs &&
+    int(st.n) > 0 &&
+    has(cars, st.mine) &&
+    Object.keys(cars).length > 1 &&
+    (!st.back || slip.lost.some(x => x.r === st.r && x.car === theirs.car && !x.tried))
+  )
+    slip.stake = {
+      n: int(st.n),
+      r: st.r,
+      mine: st.mine,
+      theirs: { car: theirs.car, kept: theirs.kept },
+      ...(st.back ? { back: 1 } : {}),
+      ...(st.live ? { live: 1 } : {}),
+      ...(st.left ? { left: 1 } : {}),
+    };
+  return slip.n || slip.after || slip.won.length || slip.lost.length || slip.prize || slip.stake ? slip : null;
+}
 const slotName = (n, i) => (typeof n === 'string' && n.trim() ? n.trim().slice(0, 16) : 'Setup ' + (i + 1));
 
 export class Career {
@@ -900,11 +947,20 @@ export class Career {
       const [won, lost] = Array.isArray(r) ? r.map(n => Math.min(999, Math.floor(num(n)))) : [];
       if (RIVALS[id] && (won || lost)) (s.rec ||= {})[id] = [won || 0, lost || 0];
     }
+    // pink slips. A race still open here was left behind: a loss if the page was closed on it, else it never happened
+    const slip = cleanSlip(d.slip, s.cars);
+    if (slip) s.slip = slip;
+    if (slip?.stake) {
+      const out = this.settle(slip.stake.n, slip.stake.left ? 'lose' : 'void');
+      if (out?.outcome === 'lose') this.slipNews = out;
+    }
   }
   /** Take over another save whole: some keys exist only when there is something in them, so none may be left behind */
   replace(saved) {
+    const next = new Career(saved);
     for (const k in this.state) delete this.state[k];
-    Object.assign(this.state, new Career(saved).state);
+    Object.assign(this.state, next.state);
+    this.slipNews = next.slipNews;
   }
   toJSON() {
     return JSON.parse(JSON.stringify(this.state));
@@ -1132,10 +1188,72 @@ export class Career {
     const [won, lost] = this.state.rec?.[id] || [0, 0];
     return { won, lost };
   }
-  /** The car a rival drives now, with its parts and look */
-  rivalCar(id) {
-    const { car, look } = RIVALS[id];
+  /** The car a rival drives now, with its parts and look: yours, once they have won one. Not where it is over the class limit */
+  rivalCar(id, cls) {
+    const { car, look } = RIVALS[id],
+      mine = this.state.slip?.lost.findLast(x => x.r === id);
+    if (mine && !(cls && CLASSES.indexOf(ratingOf(mine.car, mine.kept.parts).class) > CLASSES.indexOf(cls)))
+      return { car: mine.car, parts: { ...mine.kept.parts }, look: { ...mine.kept.look } };
     return { car, parts: {}, look };
+  }
+  /** Note a pink slips stake: your car against theirs ({car, kept, back}). No car moves yet. Returns the stake's number, or 0 */
+  stake(rivalId, mine, theirs) {
+    const s = this.state;
+    if (!RIVALS[rivalId] || !s.cars[mine] || Object.keys(s.cars).length < 2 || s.slip?.stake || s.slip?.prize) return 0;
+    const slip = (s.slip ||= { n: 0, after: 0, won: [], lost: [] }),
+      { car, kept, back } = JSON.parse(JSON.stringify(theirs));
+    slip.stake = { n: ++slip.n, r: rivalId, mine, theirs: { car, kept }, ...(back ? { back: 1 } : {}) };
+    return slip.n;
+  }
+  /** The one place where a pink slips car changes hands. outcome: 'win', 'lose' or 'void'. A second call for the same stake does nothing */
+  settle(n, outcome) {
+    const s = this.state,
+      slip = s.slip,
+      st = slip?.stake;
+    if (!st || st.n !== n) return null;
+    delete slip.stake;
+    const { r, mine, back } = st,
+      car = st.theirs.car,
+      held = back ? slip.lost.findIndex(x => x.r === r && x.car === car && !x.tried) : -1,
+      out = { outcome: 'void', r, mine, car, back: !!back };
+    if (!s.cars[mine] || (back && held < 0) || (outcome !== 'win' && outcome !== 'lose')) return out;
+    if (outcome === 'lose') {
+      if (Object.keys(s.cars).length < 2) return out;
+      if (back) slip.lost[held].tried = 1;
+      slip.lost.push({ r, car: mine, kept: s.cars[mine], tried: 0 });
+      delete s.cars[mine];
+      if (s.current === mine) {
+        const left = Object.keys(s.cars),
+          next = EVENTS.find(e => !s.done[e.id] && this.status(e.id).status === 'open');
+        s.current = left.find(id => !next?.cls || CLASSES.indexOf(this.rating(id).class) <= CLASSES.indexOf(next.cls)) || left[0];
+      }
+    } else {
+      const kept = back ? slip.lost.splice(held, 1)[0].kept : st.theirs.kept;
+      if (!back) slip.won.push(r);
+      // a model already in the garage: the player chooses money or the look (take)
+      if (s.cars[car]) slip.prize = { r, car, kept };
+      else s.cars[car] = kept;
+      out.prize = !!slip.prize;
+    }
+    slip.after = s.stats.km + 20; // not again for 20 km of driving
+    out.outcome = outcome;
+    return out;
+  }
+  /** A won car of a model already owned: 'money' for what it is worth, or 'look' to wear its paint and fittings */
+  take(choice) {
+    const s = this.state,
+      prize = s.slip?.prize;
+    if (!prize) return fail('Nothing to collect');
+    if (choice !== 'money' && choice !== 'look') return fail('Money or the look');
+    delete s.slip.prize;
+    const c = s.cars[prize.car];
+    if (choice === 'money') s.cash += carValue(prize.car, prize.kept.parts);
+    else if (!c) s.cars[prize.car] = prize.kept;
+    else {
+      c.look = { ...prize.kept.look };
+      for (const k in LOOK_COST) if (c.look[k] && !c.owned.includes(k + c.look[k])) c.owned.push(k + c.look[k]);
+    }
+    return { ok: true };
   }
   bankSkill(points) {
     const p = clamp(num(points), 0, 200000),
