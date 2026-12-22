@@ -741,7 +741,7 @@ function adopt(t) {
 
 export function cityTraffic(camp, dt) {
   const { traffic, S } = camp.E,
-    dens = camp.mode === 'show' ? 0 : camp.ev ? (camp.ev.traffic ?? 0.5) : 0.8,
+    dens = camp.mode === 'show' ? 0 : camp.ev ? (camp.ev.traffic ?? 0.5) : (camp.nights?.dens ?? 0.8),
     most = Math.round(traffic.length * dens),
     spawning = camp.mode !== 'show' && camp.mode !== 'grid';
   me.road = S.road;

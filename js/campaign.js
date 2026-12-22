@@ -8,6 +8,7 @@ import { arms } from './cams.js';
 import { Body, profile, accel, lapTime } from './drive.js';
 import { HULL, hull, box, collide } from './crash.js';
 import { DriftLog } from './drift.js';
+import { Nights } from './nights.js';
 import { Career, EVENTS, TRAPS, RIVALS, SHOPS, eventLength, specOf } from './career.js';
 const HALF = 7.6, // past this inside a crossing the car belongs to the other road
   LANE = [-5.4, -2.1, 2.1, 5.4],
@@ -31,6 +32,7 @@ export class Campaign {
   constructor(E, saved) {
     this.E = E;
     this.career = new Career(saved);
+    this.nights = new Nights(this);
     this.paths = E.defs.map(d => new Path([[TUN + 30, 1 / 200], ...d.segs, [TUN + 30, 1 / 200]]));
     this.off = [];
     let o = 0;
@@ -131,6 +133,7 @@ export class Campaign {
     this.E.worlds().forEach(w => w && (w.mid.visible = false));
     if (this.career.state.current) this.fit();
     rig.snap = true;
+    this.nights.begin();
   }
   leaveMode() {
     const { S, U } = this.E;
@@ -139,6 +142,7 @@ export class Campaign {
     this.E.forks?.show(null);
     this.E.fx.reset();
     this.mode = 'off';
+    this.nights.force(null);
     this.ev = null;
     this.skill = null;
     S.camp = false;
@@ -222,6 +226,7 @@ export class Campaign {
     this.count = null;
     this.marks();
     this.E.rain(this.roamRain || false);
+    this.nights.roam();
     this.E.P.intensity?.(0.6);
   }
   recover() {
@@ -249,8 +254,10 @@ export class Campaign {
       { S } = this.E,
       c = this.career;
     this.clearRivals();
+    this.nights.start(ev);
     this.ev = ev;
     this.mode = 'grid';
+    this.nights.sync();
     this.time = 0;
     this.t0 = 3.6;
     this.score = 0;
@@ -382,6 +389,7 @@ export class Campaign {
   update(dt) {
     const { S, P } = this.E,
       b = this.body;
+    this.nights.step(dt);
     if (dt <= 0) return;
     if (this.mode === 'show') {
       this.sync(dt);
@@ -455,8 +463,9 @@ export class Campaign {
         ev = this.ev;
       this.result = null;
       const out = this.career.finish(ev.id, r);
+      const bonus = this.nights.timed(ev, out);
       this.save();
-      this.E.showResults(ev, { ...r, ...out });
+      this.E.showResults(ev, { ...r, ...out, bonus });
     }
     this.career.state.stats.km += (b.speed * dt) / 1000;
     this.career.state.stats.topKmh = Math.max(this.career.state.stats.topKmh || 0, Math.round(b.speed * 3.6));
@@ -723,6 +732,7 @@ export class Campaign {
     const { rig, fx, P, S } = this.E,
       b = this.body;
     this.scr = this.scr || 0;
+    this.nights.touch();
     if (v > 1.2) {
       rig.shake = Math.max(rig.shake, Math.min(0.5, v * 0.045));
       P.sfx?.(v > 3.5 ? 'hit' : 'scrape', clamp(v / 14, 0.25, 1));
@@ -766,7 +776,7 @@ export class Campaign {
     const { S, traffic, P } = this.E,
       b = this.body,
       face = Math.cos(b.psi) < 0 ? -1 : 1,
-      dens = this.mode === 'show' ? 0 : this.ev ? (this.ev.traffic ?? 0.5) : 0.8,
+      dens = this.mode === 'show' ? 0 : this.ev ? (this.ev.traffic ?? 0.5) : this.nights.dens,
       max = Math.round(traffic.length * dens),
       L = this.paths[S.di].len,
       on = traffic.filter(t => t.on).length;
@@ -1067,6 +1077,7 @@ export class Campaign {
       this.E.pop(name, 'skill');
     }
     k.points += pts;
+    this.nights.feat(k, name, pts);
     k.left = 1;
     if (k.names[k.names.length - 1] !== name) {
       k.names.push(name);
@@ -1084,6 +1095,8 @@ export class Campaign {
       this.career.state.stats.skillBest = Math.max(this.career.state.stats.skillBest || 0, total);
       this.E.P.sfx?.('bank');
       this.E.pop(`${total.toLocaleString('en')} points  +¥${(r?.cash || 0).toLocaleString('en')}`, 'cash');
+      const fans = this.nights.banked(k, r);
+      if (fans) this.E.pop(`Tonight's bonus +${fans.toLocaleString('en')} fans`, 'cash');
     } else if (k.points > 150) this.E.pop('Chain lost', 'bad');
   }
   feats(dt) {
@@ -1136,8 +1149,10 @@ export class Campaign {
         if (this.passed[k] && this.passed[k] !== side && Math.abs(d) < 12) {
           const r = this.career.trap(p.id, Math.round(b.speed * 3.6));
           if (r) {
+            const extra = this.nights.trap(r);
             this.E.P.sfx?.('trap');
             this.E.pop(`${p.name}: ${Math.round(b.speed * 3.6)} km/h${r.cash ? `  +¥${r.cash.toLocaleString('en')}` : ''}`, 'cash');
+            if (extra) this.E.pop(`4 a.m. bonus +¥${extra.toLocaleString('en')}`, 'cash');
             this.save();
           }
         }

@@ -11,6 +11,12 @@ Newest part: lessons and How to play, a clean screen while driving, the race map
 ## Next
 Tasks 7 to 12 are open, for two people side by side: docs/tasks/7-12-start-here.md. Police, a yakuza story, gauges, steady signs and street shutdowns are being built on their own branches.
 
+## Changing nights
+Task 11, js/nights.js. A campaign session picks clear (half the time), heavy rain, fog or 4 a.m.; after 15 to 20 minutes of driving it changes, about 170 m inside a tunnel (never downtown, which has none, and never during a lesson). One line names the night, the pause menu shows a small mark, Settings can keep every night clear (`nights: {off: true}` in the save, only while off). Events, shops, the title and casual mode are clear; `events.js` gives the same 24 results on every night, casual frames are identical to `main`.
+Rain: wet grip, longer streaks, deeper puddles, darker sky, far thunder with a soft patch of light (none with reduced motion). Fog: about 120 m, a glow round each lamp, far lights lost. 4 a.m.: traffic 0.15 instead of 0.8 (about 2 cars instead of 10), some signs and windows dark, blue at the horizon. Bonuses are 40% on top: fans for slides and near misses (rain), for Flat out or a chain banked after 30 s without a touch (fog), money for speed traps and for time trials started from the road (4 a.m.).
+In ten simulated minutes (`tools/page/nightpay.js`) the bonus made the same drive pay at most 1.40x money and 1.29x fans. Raw totals differ more at 4 a.m. because an empty road means about half as far again and more speed traps reached.
+Not judged by a person: how often nights feel right, sounds, frame rate of the fog halos on real hardware.
+
 ## Reversing, walls and hitboxes
 Reverse steers as a real car does and needs 0.2 s at rest with the brake held. Below about 22 km/h, and always in reverse, `Body` rolls about its rear axle with no tyre model; above that, open-road driving is bit for bit what it was. Any wall is answered by `Body.touch`. Cars collide as the oriented boxes in js/crash.js. Checked by `tools/crash.mjs`, `tools/page/hull.js` and `tools/page/reverse.js`; how it feels has not been judged by a person.
 

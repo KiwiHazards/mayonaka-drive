@@ -475,6 +475,7 @@ function frame(dt, full) {
     fast: S.camp,
   });
   pickLights();
+  camp?.nights.frame(cam);
   for (const t of traffic)
     if (t.on) {
       const g = t.o.group;
@@ -667,6 +668,11 @@ function makeCampaign(saved) {
       rain: on => {
         S.wantRain = on;
       },
+      toast,
+      dev: DEV,
+      calm,
+      newcomer: () => !!lessons?.due,
+      lesson: () => lessons?.running >= 0,
       save: () => {
         if (camp.career.state.current) saves.put(camp.career.state);
       },
@@ -692,10 +698,15 @@ function makeCampaign(saved) {
       racing: () => (camp.mode === 'run' ? camp.ev.id : null),
       driftLog: () => camp.log,
       mapState: () => camp.mapState(),
+      night: () => camp.nights.badge(),
       quit: () => {
-        camp.ret = null;
-        camp.roam();
-        raceMusic(false);
+        const out = () => {
+          camp.ret = null;
+          camp.roam();
+          raceMusic(false);
+        };
+        if (camp.nights.night === 'clear') out();
+        else fade(out); // the night comes back unseen
       },
       preview: (id, look) => {
         if (camp.mode !== 'show') {
@@ -814,7 +825,15 @@ function settings() {
   addEventListener('fps-changed', sayFps);
   sayFps();
   const how = mk('button', { type: 'button', className: 'cm-btn', textContent: 'How to play', onclick: () => lessons.open() });
-  el.replaceChildren(how, acc, fps, gear, dl, wipe);
+  const nights = mk('button', { type: 'button', className: 'cm-btn' }),
+    sayNights = () => (nights.textContent = camp.nights.off ? 'Nights: always clear' : 'Nights: changing');
+  nights.onclick = () => {
+    camp.nights.off = !camp.nights.off;
+    camp.save();
+    sayNights();
+  };
+  sayNights();
+  el.replaceChildren(how, acc, fps, gear, nights, dl, wipe);
 }
 /** The car stands on the street outside the shop while you choose */
 const SHOW = { garage: { di: 0, s: 448, lat: -5.4 }, dealer: { di: 2, s: 1985, lat: -5.4 } };
@@ -1332,7 +1351,7 @@ async function boot(data) {
   bar(0.1, 'Warming up');
   await tick();
   const jp =
-    '記録教習、。〜ぁあぃいぅうぇえぉおかがきぎくぐけげこごさざしじすずせぜそぞただちぢっつづてでとどなにぬねのはばぱひびぴふぶぷへべぺほぼぽまみむめもゃやゅゆょよらりるれろゎわゐゑをんァアィイゥウェエォオカガキギクグケゲコゴサザシジスズセゼソゾタダチヂッツヅテデトドナニヌネノハバパヒビピフブプヘベペホボポマミムメモャヤュユョヨラリルレロヮワヰヱヲンヴヵヶヷヸヹヺ・ー一丁三下不丑中串丸丹主乃也乱予二五井交京人今会価倉倶健備先光入全八公六兵円冴冷処出分切列初制刺刻前劇力動勝北千午半南占印原取口古台司名呑周味咲品員哲唄唐喫営噌四回団囲図国園地堂場塔塗塩士声売夏多夜夢大天太夫央奏奴姫子安定宝室宮宵宿寄富対寿将小局居屋山岸島川工差巳市席帯常平底店度座庫康彗影後心必急恋想意慎戸所手打拍揚摩放整文料新旅日明星映春時曜曲書替最月有朝木本杯東板枝校根桃桜棋森業極楽横樺橋橘機檬檸次歌歓止正武歩歯水永求汐江池決河油泉注洋浜浦海深渋港湘湯湾満源溜滑滞演漬潮瀬灯炉炒点烏焼煎煙煮熟熱燗牡物特状猫玉王珀珈珠理琥琲環生産田男町画番白百盛盤目直看真石碁確社祭禁福秀科穴空立端第筏管篠紅純紫絵絹緑線練美羽老職肉肌胃腐腸舗舟航船色芝花苑英茜茶荒荘華落葉蔵薇薔薫薬藤蘭虫蛸行街衛衣装西見覧観計記設話謡谷豆負貨販貸賊質赤走足路身車転輸辛辰込迎送逆通速運道邪部都酒醤野金鉛銀錨録長門閉間闘陸階際雀雨雪雫雲電青非靴鞄音風飛食飯餃館首馬駅駐高魚鮑鮨鮪鯛鰹鳥麦麺麻黒龍－２４万亭保免具内凪化卓合呉命和器型堀夕外婦家屑属岩嵐嶺帆年広廊弦徒御房技数斗昭晴服末村松柳栗比気汽波流火焙無版留発發神秋税筆粧紳絶翠自菓葵藍虎虹衆術譜貴賞超遊銘限雅霧露靖響須飲飾香鳳鳴鶏鶴巻政磁勤断早稽終角';
+    '記録教習、。〜ぁあぃいぅうぇえぉおかがきぎくぐけげこごさざしじすずせぜそぞただちぢっつづてでとどなにぬねのはばぱひびぴふぶぷへべぺほぼぽまみむめもゃやゅゆょよらりるれろゎわゐゑをんァアィイゥウェエォオカガキギクグケゲコゴサザシジスズセゼソゾタダチヂッツヅテデトドナニヌネノハバパヒビピフブプヘベペホボポマミムメモャヤュユョヨラリルレロヮワヰヱヲンヴヵヶヷヸヹヺ・ー一丁三下不丑中串丸丹主乃也乱予二五井交京人今会価倉倶健備先光入全八公六兵円冴冷処出分切列初制刺刻前劇力動勝北千午半南占印原取口古台司名呑周味咲品員哲唄唐喫営噌四回団囲図国園地堂場塔塗塩士声売夏多夜夢大天太夫央奏奴姫子安定宝室宮宵宿寄富対寿将小局居屋山岸島川工差巳市席帯常平底店度座庫康彗影後心必急恋想意慎戸所手打拍揚摩放整文料新旅日明星映春時曜曲書替最月有朝木本杯東板枝校根桃桜棋森業極楽横樺橋橘機檬檸次歌歓止正武歩歯水永求汐江池決河油泉注洋浜浦海深渋港湘湯湾満源溜滑滞演漬潮瀬灯炉炒点烏焼煎煙煮熟熱燗牡物特状猫玉王珀珈珠理琥琲環生産田男町画番白百盛盤目直看真石碁確社祭禁福秀科穴空立端第筏管篠紅純紫絵絹緑線練美羽老職肉肌胃腐腸舗舟航船色芝花苑英茜茶荒荘華落葉蔵薇薔薫薬藤蘭虫蛸行街衛衣装西見覧観計記設話謡谷豆負貨販貸賊質赤走足路身車転輸辛辰込迎送逆通速運道邪部都酒醤野金鉛銀錨録長門閉間闘陸階際雀雨雪雫雲電青非靴鞄音風飛食飯餃館首馬駅駐高魚鮑鮨鮪鯛鰹鳥麦麺麻黒龍－２４万亭保免具内凪化卓合呉命和器型堀夕外婦家屑属岩嵐嶺帆年広廊弦徒御房技数斗昭晴服末村松柳栗比気汽波流火焙無版留発發神秋税筆粧紳絶翠自菓葵藍虎虹衆術譜貴賞超遊銘限雅霧露靖響須飲飾香鳳鳴鶏鶴巻政磁勤断早稽終角豪';
   try {
     await Promise.race([document.fonts.load('16px DotGothic16', jp), new Promise(r => setTimeout(r, 4000))]);
   } catch {}
@@ -1462,6 +1481,11 @@ function shot(o = {}) {
   S.rpm = o.rpm ?? 3400;
   S.rain = o.rain ?? 0;
   S.wantRain = S.rain > 0;
+  if ('night' in o) {
+    camp.nights.force(o.night);
+    S.rain = o.rain ?? (o.night === 'rain' ? 1 : 0);
+    S.wantRain = S.rain > 0;
+  }
   S.steer = o.steer || 0;
   S.brake = o.brake || 0;
   S.vl = 0;

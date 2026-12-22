@@ -1,6 +1,7 @@
 // The campaign's book keeping: cars, parts, money, fans, events, rivals and speed traps. Pure logic, no DOM.
 
 import * as sheet from './setup.js';
+import { cleanNights } from './nights.js';
 
 const car = (name, jp, cls, price, kw, kg, grip, drive, top, more) => ({ name, jp, cls, price, kw, kg, grip, drive, top, ...more });
 export const CAR_STATS = {
@@ -889,6 +890,8 @@ export class Career {
     for (const [id, r] of Object.entries(obj(d.done)))
       if (BY_ID[id] && MEDAL[obj(r).medal]) s.done[id] = { medal: r.medal, best: num(r.best) };
     for (const t of TRAPS) if (num(obj(d.traps)[t.id])) s.traps[t.id] = num(d.traps[t.id]);
+    const nights = cleanNights(d.nights); // only the switch in Settings, and only while it is off
+    if (nights) s.nights = nights;
   }
   toJSON() {
     return JSON.parse(JSON.stringify(this.state));
