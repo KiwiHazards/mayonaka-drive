@@ -6,6 +6,8 @@ import { Rig, CAMS } from './cams.js';
 import { createTraffic } from './cars.js';
 import { buildCar, CARS, PAINTS, WHEELS, WINGS, GLOWS } from './fleet.js';
 import { Campaign } from './campaign.js';
+import { ROAD, RING } from './net.js';
+import buildDowntown, { buildForks } from './districts/downtown.js';
 import { SHOPS, Career } from './career.js';
 import { createSaves } from './saves.js';
 import { createMenu } from './menu.js';
@@ -21,9 +23,11 @@ const $ = id => document.getElementById(id),
   calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const stage = $('stage'),
   DEFS = [roppongi, shinjuku, bay],
+  DOWN = DEFS.length,
   SWAP = TUN / 2;
 const S = {
   di: 0,
+  road: RING[0],
   s: SWAP,
   lat: LANES.ours[0],
   vl: 0,
@@ -82,6 +86,7 @@ const world = [],
 let hero,
   types = [],
   traffic = [],
+  forks = null,
   D;
 /** Put the player in a car. look: {paint, wheels, wing, glow} */
 function useCar(id, look) {
@@ -138,10 +143,26 @@ function buildDistrict(i) {
   scene.add(group);
   return (world[i] = { mid, def, path, group, rm, lights, live, sky: def.sky.map(lin), amb: def.amb.map(lin), mat });
 }
-function enter(i) {
-  D = buildDistrict(i);
+/** Downtown and the tunnel forks: built when the campaign starts, never at casual boot */
+function buildGrid() {
+  if (world[DOWN]) return world[DOWN];
+  const tools = { THREE, U },
+    w = buildDowntown(tools);
+  forks = buildForks(tools);
+  w.group.visible = false;
+  scene.add(w.group, forks.group);
+  return (world[DOWN] = w);
+}
+/** Same world, another road of it */
+function setRoad(road) {
+  S.road = road;
+  if (S.di === DOWN) D.path = ROAD[road].path;
+}
+function enter(i, road = i === DOWN ? 'hibiya' : RING[i]) {
+  D = i === DOWN ? buildGrid() : buildDistrict(i);
   world.forEach((w, k) => w && (w.group.visible = k === i));
   S.di = i;
+  setRoad(road);
   D.sky.forEach((c, k) => U.uSky.value[k].set(...c));
   U.uAmb.value[0].set(...D.amb[0]).multiplyScalar(0.8);
   U.uAmb.value[1].set(...D.amb[1]).multiplyScalar(0.7);
@@ -149,9 +170,11 @@ function enter(i) {
   if (D.def.moon) U.uMoon.value.set(...D.def.moon).normalize();
   pickLights(true);
 }
-const best = [];
+const best = [],
+  ahead = new THREE.Vector3();
 function pickLights() {
   // the nearest dozen lamps, fading in at the edge so none pops
+  if (D.near) return pickAround();
   const c = rig.cam.position,
     L = D.lights,
     f = S.camp && Math.cos(S.yaw) < 0 ? -1 : 1,
@@ -169,6 +192,26 @@ function pickLights() {
       q = Math.hypot(l.x - c.x, l.y - c.y, l.z - c.z) - l.r * 0.5 + ((l.s - S.s) * f < -8 ? 22 : 0);
     best.push([q, l]);
   }
+  setLamps();
+}
+/** Downtown: lamps by place, whichever road they stand on. Those behind the view count for a little less, more and more as they fall behind. */
+function pickAround() {
+  const c = rig.cam.position,
+    R = 200;
+  rig.cam.getWorldDirection(ahead);
+  const k = Math.hypot(ahead.x, ahead.z) || 1,
+    fx = ahead.x / k,
+    fz = ahead.z / k;
+  best.length = 0;
+  for (const l of D.near(c.x, c.z, R)) {
+    const dx = l.x - c.x,
+      dz = l.z - c.z,
+      q = Math.hypot(dx, l.y - c.y, dz) - l.r * 0.5 + clamp((-dx * fx - dz * fz - 2) * 1.5, 0, 22);
+    best.push([q, l, clamp((R - Math.hypot(dx, dz)) / 40, 0, 1)]);
+  }
+  setLamps();
+}
+function setLamps() {
   best.sort((x, y) => x[0] - y[0]);
   const lim = best[NL] ? best[NL][0] : 1e9;
   for (let i = 0; i < NL; i++) {
@@ -181,7 +224,7 @@ function pickLights() {
       continue;
     }
     const l = e[1],
-      f = clamp((lim - e[0]) / 14, 0, 1);
+      f = clamp((lim - e[0]) / 14, 0, 1) * (e[2] ?? 1);
     p.set(l.x, l.y, l.z, l.r);
     q.set(l.c[0] * f, l.c[1] * f, l.c[2] * f, l.down);
   }
@@ -413,6 +456,7 @@ function frame(dt, full) {
     dt,
     t: S.t,
     hero,
+    road: S.road,
     bar: P.on && P.step ? P.step / 16 : undefined,
     wide: D.def.kind === 'street' ? 11.4 : D.def.kind === 'express' ? 8.2 : 13,
     frozen: S.photo,
@@ -450,7 +494,7 @@ function frame(dt, full) {
       : null;
   if (hero.mirror?.material.uniforms) hero.mirror.material.uniforms.uTex.value = pipe.mirrorRT.texture;
   pipe.render(scene, cam, {
-    roads: [D.rm],
+    roads: D.rms || [D.rm],
     probeAt: V3(0, 1.3, 0).applyMatrix4(hero.group.matrixWorld),
     fade: S.fade,
     flare: S.camp ? 1.9 : 0.55,
@@ -598,6 +642,10 @@ function makeCampaign(saved) {
       scene,
       defs: DEFS,
       enter,
+      setRoad,
+      get forks() {
+        return forks;
+      },
       worlds: () => world,
       useCar,
       buildCar,
@@ -627,7 +675,7 @@ function makeCampaign(saved) {
     lists: { CARS, PAINTS, WHEELS, WINGS, GLOWS },
     sound: n => P.sfx?.(n),
     actions: {
-      where: () => ({ di: S.di, s: S.s }),
+      where: () => ({ di: S.di, s: S.s, road: S.road }),
       racing: () => (camp.mode === 'run' ? camp.ev.id : null),
       driftLog: () => camp.log,
       quit: () => {
@@ -661,7 +709,7 @@ function makeCampaign(saved) {
           menu.close();
           leaveShow();
           camp.roam();
-          camp.put(e.di, e.s - 34, -5.4, 0);
+          camp.put(e.di, e.s - 34, -5.4, 0, e.road);
           if (camp.career.state.current) camp.fit();
         }),
       resume: () => {
@@ -671,11 +719,11 @@ function makeCampaign(saved) {
             const r = camp.ret;
             camp.ret = null;
             leaveShow();
-            if (r) camp.put(r.di, r.s, r.lat, 0);
+            if (r) camp.put(r.di, r.s, r.lat, 0, r.road);
             if (camp.career.state.current) camp.fit();
             camp.roam();
             if (!r) {
-              camp.put(SHOPS[0].di, SHOPS[0].s + 30, -5.4);
+              camp.put(SHOPS[0].di, SHOPS[0].s + 30, -5.4, 0, SHOPS[0].road);
               hint();
             }
           });
@@ -743,13 +791,13 @@ const SHOW = { garage: { di: 0, s: 448, lat: -5.4 }, dealer: { di: 2, s: 1985, l
 function showroom(kind) {
   const p = SHOW[kind] || SHOW.garage;
   camp.showing = kind === 'dealer' ? kind : 'garage';
-  if (camp.mode === 'roam') camp.ret = { di: S.di, s: S.s, lat: camp.body.lat };
+  if (camp.mode === 'roam') camp.ret = { di: S.di, road: S.road, s: S.s, lat: camp.body.lat };
   camp.clearRivals();
   camp.ev = null;
   camp.finish = null;
   camp.mode = 'show';
   fx.clearMarkers();
-  camp.put(p.di, p.s, p.lat);
+  camp.put(p.di, p.s, p.lat, 0, p.road);
   S.wantRain = false;
   if (camp.camWas == null) camp.camWas = rig.i;
   rig.set(CAMS.findIndex(c => c.id === 'orbit'));
@@ -786,14 +834,27 @@ function raceMusic(race, id, lounge) {
   const L = T.map((t, i) => (t.mode === want ? i : -1)).filter(i => i >= 0);
   if (L.length) P.tune(L[race && /duel|boss/.test(id || '') ? L.length - 1 : 0]);
 }
+/** Let the button show its new text before the page is busy for a moment */
+const painted = () =>
+  new Promise(r => {
+    requestAnimationFrame(() => setTimeout(r, 0));
+    setTimeout(r, 120);
+  });
 async function startCampaign() {
   if (S.run || camp.opening || !document.body.classList.contains('ready')) return;
   vol();
   P.start();
-  if (!saves.settled && !saves.late) {
+  const ask = !saves.settled && !saves.late;
+  if (ask || !world[DOWN]) {
     camp.opening = true;
     $('go2').textContent = 'Opening';
-    const s = await saves.best();
+    const s = ask ? await saves.best() : null;
+    if (!world[DOWN]) {
+      await painted();
+      if (!S.run) {
+        warm(buildGrid());
+      }
+    }
     $('go2').textContent = 'Campaign';
     camp.opening = false;
     if (S.run) return;
@@ -809,7 +870,7 @@ async function startCampaign() {
     menu.open('starter');
   } else {
     camp.roam();
-    camp.put(SHOPS[0].di, SHOPS[0].s + 30, -5.4);
+    camp.put(SHOPS[0].di, SHOPS[0].s + 30, -5.4, 0, SHOPS[0].road);
     hint();
   }
 }
@@ -829,6 +890,7 @@ function toTitle() {
   if (S.camp) {
     camp.save();
     camp.leaveMode();
+    forks?.show(null);
     leaveShow();
     menu.close();
     raceMusic(false);
@@ -891,11 +953,12 @@ function ui(now) {
     x.style.setProperty('--p', i === S.di ? pr : 0);
     x.setAttribute('aria-current', i === S.di);
   });
-  const key = [S.di, tun, P.track, P.on, S.wantRain, S.paint, S.look, S.photo].join();
+  const key = [S.di, S.road, tun, P.track, P.on, S.wantRain, S.paint, S.look, S.photo].join();
   if (key === ui.k) return;
   ui.k = key;
-  $('place').textContent = tun ? 'トンネル' : D.def.jp;
-  $('street').textContent = tun ? 'Tunnel' : D.def.road;
+  const here = S.di === DOWN ? ROAD[S.road] : null;
+  $('place').textContent = tun ? 'トンネル' : here ? here.jp : D.def.jp;
+  $('street').textContent = tun ? 'Tunnel' : here ? here.name : D.def.road;
   $('tune').textContent = tr.title;
   $('tunejp').textContent = `FM ${tr.freq}  ${tr.jp}`;
   $('play').classList.toggle('on', P.on);
@@ -1157,7 +1220,7 @@ async function boot(data) {
   bar(0.1, 'Warming up');
   await tick();
   const jp =
-    '、。〜ぁあぃいぅうぇえぉおかがきぎくぐけげこごさざしじすずせぜそぞただちぢっつづてでとどなにぬねのはばぱひびぴふぶぷへべぺほぼぽまみむめもゃやゅゆょよらりるれろゎわゐゑをんァアィイゥウェエォオカガキギクグケゲコゴサザシジスズセゼソゾタダチヂッツヅテデトドナニヌネノハバパヒビピフブプヘベペホボポマミムメモャヤュユョヨラリルレロヮワヰヱヲンヴヵヶヷヸヹヺ・ー一丁三下不丑中串丸丹主乃也乱予二五井交京人今会価倉倶健備先光入全八公六兵円冴冷処出分切列初制刺刻前劇力動勝北千午半南占印原取口古台司名呑周味咲品員哲唄唐喫営噌四回団囲図国園地堂場塔塗塩士声売夏多夜夢大天太夫央奏奴姫子安定宝室宮宵宿寄富対寿将小局居屋山岸島川工差巳市席帯常平底店度座庫康彗影後心必急恋想意慎戸所手打拍揚摩放整文料新旅日明星映春時曜曲書替最月有朝木本杯東板枝校根桃桜棋森業極楽横樺橋橘機檬檸次歌歓止正武歩歯水永求汐江池決河油泉注洋浜浦海深渋港湘湯湾満源溜滑滞演漬潮瀬灯炉炒点烏焼煎煙煮熟熱燗牡物特状猫玉王珀珈珠理琥琲環生産田男町画番白百盛盤目直看真石碁確社祭禁福秀科穴空立端第筏管篠紅純紫絵絹緑線練美羽老職肉肌胃腐腸舗舟航船色芝花苑英茜茶荒荘華落葉蔵薇薔薫薬藤蘭虫蛸行街衛衣装西見覧観計記設話謡谷豆負貨販貸賊質赤走足路身車転輸辛辰込迎送逆通速運道邪部都酒醤野金鉛銀錨録長門閉間闘陸階際雀雨雪雫雲電青非靴鞄音風飛食飯餃館首馬駅駐高魚鮑鮨鮪鯛鰹鳥麦麺麻黒龍－２４';
+    '、。〜ぁあぃいぅうぇえぉおかがきぎくぐけげこごさざしじすずせぜそぞただちぢっつづてでとどなにぬねのはばぱひびぴふぶぷへべぺほぼぽまみむめもゃやゅゆょよらりるれろゎわゐゑをんァアィイゥウェエォオカガキギクグケゲコゴサザシジスズセゼソゾタダチヂッツヅテデトドナニヌネノハバパヒビピフブプヘベペホボポマミムメモャヤュユョヨラリルレロヮワヰヱヲンヴヵヶヷヸヹヺ・ー一丁三下不丑中串丸丹主乃也乱予二五井交京人今会価倉倶健備先光入全八公六兵円冴冷処出分切列初制刺刻前劇力動勝北千午半南占印原取口古台司名呑周味咲品員哲唄唐喫営噌四回団囲図国園地堂場塔塗塩士声売夏多夜夢大天太夫央奏奴姫子安定宝室宮宵宿寄富対寿将小局居屋山岸島川工差巳市席帯常平底店度座庫康彗影後心必急恋想意慎戸所手打拍揚摩放整文料新旅日明星映春時曜曲書替最月有朝木本杯東板枝校根桃桜棋森業極楽横樺橋橘機檬檸次歌歓止正武歩歯水永求汐江池決河油泉注洋浜浦海深渋港湘湯湾満源溜滑滞演漬潮瀬灯炉炒点烏焼煎煙煮熟熱燗牡物特状猫玉王珀珈珠理琥琲環生産田男町画番白百盛盤目直看真石碁確社祭禁福秀科穴空立端第筏管篠紅純紫絵絹緑線練美羽老職肉肌胃腐腸舗舟航船色芝花苑英茜茶荒荘華落葉蔵薇薔薫薬藤蘭虫蛸行街衛衣装西見覧観計記設話謡谷豆負貨販貸賊質赤走足路身車転輸辛辰込迎送逆通速運道邪部都酒醤野金鉛銀錨録長門閉間闘陸階際雀雨雪雫雲電青非靴鞄音風飛食飯餃館首馬駅駐高魚鮑鮨鮪鯛鰹鳥麦麺麻黒龍－２４亭保和器堀外家岩巻広廊弦徒御房政数昭晴末比気波無留磁神秋虎靖須飲飾';
   try {
     await Promise.race([document.fonts.load('16px DotGothic16', jp), new Promise(r => setTimeout(r, 4000))]);
   } catch {}
@@ -1223,7 +1286,7 @@ function warm(w) {
     }
   });
   hero.group.visible = false;
-  w.rm.uniforms.uRefl.value = null;
+  (w.rms || [w.rm]).forEach(m => (m.uniforms.uRefl.value = null));
   pipe.r.setRenderTarget(t);
   pipe.r.render(scene, c);
   pipe.r.setRenderTarget(null);
@@ -1232,13 +1295,16 @@ function warm(w) {
   world.forEach((x, i) => x && (x.group.visible = vis[i]));
 }
 
-/** Test hook: draw one still. {d: district 0-2, s, lat, cam: id, rain, kmh, dx, dy, zoom, traffic: [[ds, lat, dir, typeIndex]], t, steer, brake, look} */
+/** Test hook: draw one still. {d: district 0-3, road (downtown), forks: show the dividers and signs, s, lat, cam: id, rain, kmh, dx, dy, zoom, traffic: [[ds, lat, dir, typeIndex]], t, steer, brake, look} */
 function shot(o = {}) {
   if (o.car || o.fit) useCar(o.car || hero.id, o.fit || {});
   if (o.look) pipe.look = S.look = o.look;
   size();
-  if (o.d != null && (!D || S.di !== o.d)) enter(o.d);
+  if (o.d != null && (!D || S.di !== o.d)) enter(o.d, o.road);
   else if (!D) enter(0);
+  else if (o.road) setRoad(o.road);
+  if (o.forks) buildGrid();
+  forks?.show(o.forks ? S.road : null);
   S.run = o.off ? false : true;
   S.t = o.t ?? 5;
   S.s = o.s ?? S.s;
@@ -1254,7 +1320,7 @@ function shot(o = {}) {
   S.ind = o.ind || 0;
   if (o.paint != null) hero.setPaint((S.paint = o.paint));
   const L = D.path.len;
-  S.tun = Math.max(1 - clamp((S.s - TUN + 24) / 30, 0, 1), clamp((S.s - (L - TUN) + 6) / 30, 0, 1));
+  S.tun = D.path.open ? 0 : Math.max(1 - clamp((S.s - TUN + 24) / 30, 0, 1), clamp((S.s - (L - TUN) + 6) / 30, 0, 1));
   traffic.forEach(t => {
     t.on = false;
     t.o.group.visible = false;
@@ -1280,7 +1346,7 @@ function shot(o = {}) {
   rig.back = !!o.back;
   Object.assign(rig.drag, { x: o.dx || 0, y: o.dy || 0, t: 9, zoom: o.zoom || 1 });
   poseHero(0.016);
-  rig.update({ path: D.path, s: S.s, lat: S.lat, v: S.v, dt: 0.016, t: S.t, hero, wide: 40 });
+  rig.update({ path: D.path, road: S.road, s: S.s, lat: S.lat, v: S.v, dt: 0.016, t: S.t, hero, wide: 40 });
   traffic.forEach(t => t.on && poseTraffic(t, 0.016));
   rig.snap = true;
   frame(0.016, true);
@@ -1295,7 +1361,7 @@ function shot(o = {}) {
     c.fov = o.fov || 55;
     c.updateProjectionMatrix();
     pickLights();
-    pipe.render(scene, c, { roads: [D.rm], probeAt: V3(0, 1.3, 0).applyMatrix4(hero.group.matrixWorld), full: true });
+    pipe.render(scene, c, { roads: D.rms || [D.rm], probeAt: V3(0, 1.3, 0).applyMatrix4(hero.group.matrixWorld), full: true });
   }
   return { url: $('view').toDataURL('image/png'), calls: pipe.calls, tris: pipe.tris, W: pipe.W, H: pipe.H, len: D.path.len };
 }
@@ -1328,6 +1394,8 @@ window.__drive = {
   sim,
   start,
   enter,
+  setRoad,
+  forks: () => forks,
   frame,
   camp: () => camp,
   menu: () => menu,
@@ -1354,7 +1422,10 @@ window.__drive = {
 };
 const hot = window.claude?.hot;
 try {
-  hot?.snapshot?.(() => ({ di: S.di, s: S.s, clock: S.clock, camp: camp?.career }));
+  hot?.snapshot?.(() => {
+    const p = S.di < DOWN ? S : S.casual; // the saved place is always on the ring
+    return { di: p.di, s: p.s, clock: S.clock, camp: camp?.career };
+  });
 } catch {}
 const fail = e => {
   console.error(e);

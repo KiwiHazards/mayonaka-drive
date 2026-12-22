@@ -37,9 +37,9 @@ export function roadMaterial(def, path, cross) {
       float fg=fogAmt(dist,0.); col=mix(col,fogCol(R),fg*.9); gl_FragColor=vec4(col,1.); }`,
   });
 }
-export function buildRoad(def, path, mat) {
-  const L = path.len,
-    kerb = def.kind === 'street',
+/** The road surface. stretches: the parts to build as [[from, to]...], so junctions can be left to their own tiles. */
+export function buildRoad(def, path, mat, stretches = [[0, path.len]]) {
+  const kerb = def.kind === 'street',
     prof = kerb
       ? [
           [-WALK, 0.16],
@@ -62,38 +62,39 @@ export function buildRoad(def, path, mat) {
   const g = new THREE.Group(),
     C = 120,
     w = V3(0, 0, 0);
-  for (let s0 = 0; s0 < L; s0 += C) {
-    const P = [],
-      T = [],
-      N = [],
-      I = [],
-      n = prof.length,
-      s1 = Math.min(L, s0 + C),
-      st = Math.ceil((s1 - s0) / 3);
-    for (let i = 0; i <= st; i++) {
-      const s = s0 + ((s1 - s0) * i) / st;
-      prof.forEach(([x, y]) => {
-        path.pos(s, x, y, w);
-        P.push(w.x, w.y, w.z);
-        T.push(x, s);
-        N.push(0, 1, 0);
-      });
-      if (i)
-        for (let k = 0; k + 1 < n; k++) {
-          const a = (i - 1) * n + k,
-            b = a + 1,
-            c = a + n,
-            d = b + n;
-          I.push(a, b, c, b, d, c);
-        }
+  for (const [from, to] of stretches)
+    for (let s0 = from; s0 < to; s0 += C) {
+      const P = [],
+        T = [],
+        N = [],
+        I = [],
+        n = prof.length,
+        s1 = Math.min(to, s0 + C),
+        st = Math.ceil((s1 - s0) / 3);
+      for (let i = 0; i <= st; i++) {
+        const s = s0 + ((s1 - s0) * i) / st;
+        prof.forEach(([x, y]) => {
+          path.pos(s, x, y, w);
+          P.push(w.x, w.y, w.z);
+          T.push(x, s);
+          N.push(0, 1, 0);
+        });
+        if (i)
+          for (let k = 0; k + 1 < n; k++) {
+            const a = (i - 1) * n + k,
+              b = a + 1,
+              c = a + n,
+              d = b + n;
+            I.push(a, b, c, b, d, c);
+          }
+      }
+      const G = new THREE.BufferGeometry();
+      G.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+      G.setAttribute('uv', new THREE.Float32BufferAttribute(T, 2));
+      G.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+      G.setIndex(I);
+      g.add(new THREE.Mesh(G, mat));
     }
-    const G = new THREE.BufferGeometry();
-    G.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
-    G.setAttribute('uv', new THREE.Float32BufferAttribute(T, 2));
-    G.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
-    G.setIndex(I);
-    g.add(new THREE.Mesh(G, mat));
-  }
   return g;
 }
 
