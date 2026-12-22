@@ -9,12 +9,15 @@ const parse = t => {
   }
 };
 export function createSaves() {
-  let doc = null,
+  let far = 0,
+    first = 0, // when the copy found at start was made
+    doc = null,
     busy = false,
     queued = null,
+    kept = false,
     sent = 0,
     timer = 0;
-  const local = parse(
+  let local = parse(
     (() => {
       try {
         return localStorage[KEY];
@@ -23,19 +26,28 @@ export function createSaves() {
       }
     })(),
   );
+  first = local?.at || 0;
+  const tell = what => saves.on?.(what);
   const push = async () => {
       clearTimeout(timer);
       timer = 0;
-      if (!doc || busy || !queued) return;
+      if (!doc || busy || !queued) return false;
       const o = queued;
       queued = null;
       busy = true;
+      tell('saving');
+      let ok = true;
       try {
         await doc.set({ save: JSON.stringify(o), at: o.at });
-      } catch {}
+      } catch {
+        ok = false;
+        queued ||= o; // tried again with the next save
+      }
       busy = false;
+      tell(ok ? 'saved' : 'failed');
       sent = Date.now();
-      if (queued) later();
+      if (queued && ok) later();
+      return ok;
     },
     later = () => {
       timer ||= setTimeout(push, Math.max(0, 9000 - (Date.now() - sent)));
@@ -71,7 +83,17 @@ export function createSaves() {
   };
   const cloud = open().catch(() => null),
     saves = {
-      local,
+      get local() {
+        return local;
+      },
+      on: null,
+      name: typeof local?.name === 'string' ? local.name.slice(0, 14) : '',
+      where: 'wait', // wait, account, browser or late
+      get at() {
+        return Math.max(local?.at || 0, far);
+      },
+      /** Write what is waiting without delay. False when no copy could be kept. */
+      flush: async () => (doc && queued && !busy ? await push() : kept),
       settled: false,
       late: false,
       /** The newest save there is. Waits for the stored copy, but not for ever. */
@@ -79,24 +101,42 @@ export function createSaves() {
         const r = await Promise.race([cloud, new Promise(f => setTimeout(f, ms, 'slow'))]);
         if (r === 'slow') {
           saves.late = true;
+          saves.where = 'late';
+          // it may still answer: use it from then on, unless it holds progress this browser never had
+          cloud.then(q => {
+            if (!q || (q.far?.at || 0) > first) return;
+            doc = q.d;
+            saves.where = 'account';
+          });
           return local;
         }
         saves.settled = true;
+        saves.where = r ? 'account' : 'browser';
         if (r) {
           doc = r.d;
-          if (r.far && (!local || (r.far.at || 0) > (local.at || 0))) return r.far;
+          far = r.far?.at || 0;
+          if (r.far && (!local || (r.far.at || 0) > (local.at || 0))) {
+            if (typeof r.far.name === 'string') saves.name = r.far.name.slice(0, 14);
+            return r.far;
+          }
         }
         return local;
       },
       put: state => {
-        const o = { ...JSON.parse(JSON.stringify(state)), at: Date.now() };
+        const o = { ...JSON.parse(JSON.stringify(state)), name: saves.name, at: Date.now() };
+        local = o;
+        kept = true;
         try {
           localStorage[KEY] = JSON.stringify(o);
-        } catch {}
+        } catch {
+          kept = false;
+        }
+        tell('saving');
         if (doc) {
           queued = o;
           later();
         }
+        tell(kept || doc ? 'saved' : 'failed');
       },
     };
   addEventListener('pagehide', push);

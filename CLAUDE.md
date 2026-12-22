@@ -35,6 +35,7 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/page/{turns,forks,routes,events,downtown,passes}.js` | Every junction and turn; every fork; driving routes through the whole city; the 24 loop events with fixed random numbers, to compare with an older build; downtown's draw calls |
 | `tools/page/{runs,errands}.js`, `tools/router.js` | City runs driven through traffic against their medal times; their edge cases (quit, retry, recover, saves); the automatic driver that follows a route |
 | `tools/downtown.mjs`, `tools/hide.mjs` | Downtown stills without the game; proof that hidden cells were not visible |
+| `tools/intro.mjs OUT W H [1]` | Start-up, title, save account, icon and counter, desktop or phone |
 | `tools/sheet.py`, `tools/diff.py` | Contact sheet, image difference |
 
 A headless browser renders at about 1 fps, so fades and countdowns take many real seconds: wait for state, never for time, or step the campaign by hand with `camp().update(1/60)`. `?dev` in the URL turns the loop off. It cannot judge real frame rate, sound or handling feel: say so instead of guessing.
@@ -60,6 +61,8 @@ Only one district is shown at a time. `di` 0 Roppongi (street, 2220 m), 1 Shinju
 | js/runs.js | Gold times for city runs, from the shortest route |
 | js/gps.js, gps.css | Minimap, next-turn card, full map with destinations. Made by menu.js, reached as `menu.gps` |
 | js/saves.js | localStorage plus a private per-user cloud copy (`window.claude.use('db')`); never writes before it has read |
+| js/intro.js, js/pixels.js, intro.css | Start-up: studio logos, autosave notice, start screen, the change into the title. CSS moves only, because the city is being built meanwhile. Skipped by `?dev`; goes away by itself when driving starts |
+| js/account.js | Save account window (driver name, save now, save codes), autosave icon, FPS counter (Y) |
 | js/fleet.js, js/cars.js | Seven campaign cars, rival builds, looks; the casual coupe and traffic models |
 | js/fx.js | Tail-light trails, smoke, sparks, underglow, event beacons |
 | js/render.js | Pipeline: HDR, bloom, road mirror, speed smear, flares, pixel / sharp / tape looks |

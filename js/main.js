@@ -10,6 +10,7 @@ import { ROAD, RING } from './net.js';
 import buildDowntown, { buildForks } from './districts/downtown.js';
 import { SHOPS, Career } from './career.js';
 import { createSaves } from './saves.js';
+import { createAccount, createCorner } from './account.js';
 import { createMenu } from './menu.js';
 import { createFx } from './fx.js';
 import roppongi from './districts/roppongi.js';
@@ -63,11 +64,19 @@ try {
   S.wantRain = !!o.rain;
   S.cam0 = o.cam | 0;
   if (LOOKS[o.look]) S.look = o.look;
+  S.fps0 = !!o.fps;
   if (o.vol >= 0 && o.vol <= 1) $('vol').value = o.vol * 100;
 } catch {}
 const save = () => {
   try {
-    localStorage.mayonaka = JSON.stringify({ paint: S.paint, rain: S.wantRain, vol: $('vol').value / 100, cam: rig.i, look: S.look });
+    localStorage.mayonaka = JSON.stringify({
+      paint: S.paint,
+      rain: S.wantRain,
+      vol: $('vol').value / 100,
+      cam: rig.i,
+      look: S.look,
+      fps: corner.fps,
+    });
   } catch {}
 };
 
@@ -608,7 +617,9 @@ const fade = fn => {
 // ---------- campaign ----------
 let camp, menu;
 const fxs = {},
-  saves = createSaves();
+  saves = createSaves(),
+  corner = createCorner(stage, saves, save);
+let account;
 function fxCar(dt) {
   const b = camp.body,
     i = camp.inp;
@@ -785,10 +796,20 @@ function settings() {
     ['Camera, look behind', 'C, X'],
     ['Full map, minimap size', 'J, K'],
     ['Manual gears on or off', 'T'],
+    ['FPS counter', 'Y'],
     ['Gamepad', 'Triggers, left stick, A slide, B nitro'],
   ])
     dl.append(mk('div', {}, mk('dt', { textContent: a }), mk('dd', { textContent: c })));
-  el.replaceChildren(gear, dl, wipe);
+  const acc = mk('button', { type: 'button', className: 'cm-btn', textContent: 'Save account', onclick: () => account.open() }),
+    fps = mk('button', { type: 'button', className: 'cm-btn' }),
+    sayFps = () => (fps.textContent = corner.fps ? 'FPS counter: on' : 'FPS counter: off');
+  fps.onclick = () => {
+    showFps(!corner.fps);
+    sayFps();
+  };
+  addEventListener('fps-changed', sayFps);
+  sayFps();
+  el.replaceChildren(acc, fps, gear, dl, wipe);
 }
 /** The car stands on the street outside the shop while you choose */
 const SHOW = { garage: { di: 0, s: 448, lat: -5.4 }, dealer: { di: 2, s: 1985, lat: -5.4 } };
@@ -844,6 +865,20 @@ const painted = () =>
     requestAnimationFrame(() => setTimeout(r, 0));
     setTimeout(r, 120);
   });
+/** Take the stored copy if it is newer than this browser's */
+async function syncSave() {
+  const s = await saves.best();
+  if (s && s !== saves.local && !S.run) Object.assign(camp.career.state, new Career(s).state);
+  greet();
+}
+const greet = () => {
+  if (camp.career.state.current) $('note').textContent = `Welcome back${saves.name ? ', ' + saves.name : ''}. The city is still awake.`;
+};
+const showFps = on => {
+  corner.setFps(on);
+  $('fpsb').textContent = on ? 'FPS: on' : 'FPS: off';
+  $('fpsb').setAttribute('aria-pressed', on);
+};
 async function startCampaign() {
   if (S.run || camp.opening || !document.body.classList.contains('ready')) return;
   vol();
@@ -852,7 +887,7 @@ async function startCampaign() {
   if (ask || !world[DOWN]) {
     camp.opening = true;
     $('go2').textContent = 'Opening';
-    const s = ask ? await saves.best() : null;
+    if (ask) await syncSave();
     if (!world[DOWN]) {
       await painted();
       if (!S.run) {
@@ -862,7 +897,6 @@ async function startCampaign() {
     $('go2').textContent = 'Campaign';
     camp.opening = false;
     if (S.run) return;
-    if (s && s !== saves.local) Object.assign(camp.career.state, new Career(s).state);
   }
   S.run = true;
   S.casual = { di: S.di, s: S.s, lat: S.lat };
@@ -1038,6 +1072,10 @@ function bind() {
       g: doPaint,
       l: doLook,
       p: () => photo(!S.photo),
+      y: () => {
+        showFps(!corner.fps);
+        dispatchEvent(new Event('fps-changed'));
+      },
       n: () => tune(1),
       b: () => tune(-1),
       m: play,
@@ -1167,6 +1205,7 @@ let last = 0,
   fast = 0;
 function loop(now) {
   requestAnimationFrame(loop);
+  corner.frame((now - last) / 1000);
   const raw = (now - last) / 1000 || 0.016,
     dt = Math.min(0.05, raw);
   last = now;
@@ -1257,7 +1296,23 @@ async function boot(data) {
   S.tun = 0;
   bind();
   makeCampaign(data?.camp);
+  account = createAccount({
+    saves,
+    career: () => camp.career,
+    playing: () => S.run,
+    sync: syncSave,
+    renamed: greet,
+    load: o => {
+      Object.assign(camp.career.state, new Career(o).state);
+      saves.put(camp.career.state);
+      greet();
+    },
+  });
   settings();
+  showFps(S.fps0);
+  greet();
+  $('acc').onclick = () => account.open();
+  $('fpsb').onclick = () => showFps(!corner.fps);
   rig.set(S.cam0 || 0);
   $('camname').textContent = CAMS[rig.i].name;
   document.querySelectorAll('#cams button')[rig.i].setAttribute('aria-pressed', true);
@@ -1279,6 +1334,18 @@ async function boot(data) {
   if (matchMedia('(hover: none)').matches) {
     pipe.level = 1;
     size();
+  }
+  if (document.body.classList.contains('intro')) {
+    // the car turns slowly behind the start screen
+    rig.set(CAMS.findIndex(c => c.id === 'orbit'));
+    rig.drag.x = 2.6;
+    const back = () => {
+      removeEventListener('intro-cut', back);
+      removeEventListener('intro-over', back);
+      if (rig.id === 'orbit' && !S.run) rig.set(S.cam0 || 0);
+    };
+    addEventListener('intro-cut', back);
+    addEventListener('intro-over', back);
   }
   document.body.classList.add('ready');
   $('key').disabled = $('go2').disabled = false;

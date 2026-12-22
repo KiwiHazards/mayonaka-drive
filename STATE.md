@@ -5,10 +5,10 @@ Last updated 22 December 2026.
 Repository: https://github.com/KiwiHazards/mayonaka-drive (public), default branch `main`.
 
 ## Live
-Artifact "Mayonaka drive: Tokyo", https://claude.ai/artifact/WRfDi1CqaMZNJMfxJpdX91 (private to its owner), version `1797931790-101b`. That build is commit `28e5ac2` in this repository.
-It has casual mode and the full campaign. Nothing after that commit is live.
+Artifact "Mayonaka drive: Tokyo", https://claude.ai/artifact/WRfDi1CqaMZNJMfxJpdX91 (public). Everything in `main` up to the commit that wrote this line, version `VERSION`.
+Newest part: start-up screens (HZRDS Studios, Chameleon Camps, autosave notice, start screen), save account, autosave icon, FPS counter. Start-up smoothness and its sounds have not been judged on real hardware.
 
-## In `main`, not live
+## How `main` got here
 1. All source reformatted with Prettier. No behaviour change: see Checks.
 2. Plug-in points for the next features. The "Coming soon" setup screen is gone: the drift tuner is behind it now.
    - campaign.js: `this.log = new DriftLog()`, stepped every physics step, `take()` feeds skill feats, `hud()` returns `slide`; inputs `clutch` (F, gamepad X) and `fine` (Z) feed the clutch kick and fine control
@@ -22,7 +22,7 @@ It has casual mode and the full campaign. Nothing after that commit is live.
 | 1 Drift tuner and mechanic, 3 streets, 4 blocks | Done, in `main` |
 | 2 Road network | Done, in `main`. js/net.js, js/city.js, js/districts/downtown.js, and changes in campaign.js, cams.js, main.js |
 | 5 Map and GPS | Done, in `main`. js/gps.js, gps.css |
-| 6 Put together | Built, checked, in `main`. Left: update the artifact |
+| 6 Put together | Built, checked, in `main`. Live |
 
 What a player gets: in free roam the kerb lane at a tunnel fork leads to or from the city centre; downtown has 8 roads, 16 junctions, working signals and traffic; a minimap (K), next-turn guidance, and a full map (J) where any pin or road can be the destination. The 24 loop events keep to the loop and no fork opens during them.
 

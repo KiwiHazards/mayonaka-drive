@@ -10,9 +10,11 @@
 <link rel="stylesheet" href="campaign.css">
 <link rel="stylesheet" href="tuner.css">
 <link rel="stylesheet" href="gps.css">
-</head><body>
+<link rel="stylesheet" href="intro.css">
+</head><body class="intro">
+<div id="intro"></div>
 <main id="stage"><canvas id="view" role="img" aria-label="3D pixel art view of a coupe driving through Tokyo at night"></canvas>
-<div id="title"><h1 lang="ja">真夜中<br>ドライブ</h1><p id="note">Tokyo, a little after midnight. Cruise with the radio on, or race the loop until dawn.</p><div id="modes"><button id="key" type="button" disabled>Loading</button><button id="go2" type="button" disabled>Campaign</button></div><div id="bar"></div>
+<div id="title"><h1 lang="ja">真夜中<br>ドライブ</h1><p id="note">Tokyo, a little after midnight. Cruise with the radio on, or race the loop until dawn.</p><div id="modes"><button id="key" type="button" disabled>Loading</button><button id="go2" type="button" disabled>Campaign</button></div><div id="extras"><button id="acc" type="button">Save account</button><button id="fpsb" type="button" aria-pressed="false">FPS: off</button></div><div id="bar"></div>
 <dl id="help"><div><dt>Casual</dt><dd>The car keeps its lane</dd></div><div><dt>Campaign</dt><dd>Races, garage, no help</dd></div><div><dt>Drive</dt><dd>Arrow keys or WASD</dd></div><div><dt>Camera</dt><dd>C, or 1 to 0</dd></div><div><dt>Look around</dt><dd>Drag, X for behind</dd></div></dl></div>
 <div id="toast" role="status"></div>
 <div id="dash"><canvas id="tach" width="132" height="26" aria-hidden="true"></canvas><div><span id="kmh">0</span><span id="unit">km/h<b id="gear">P</b></span></div></div>
@@ -25,5 +27,6 @@
 <div id="keys"><button id="cam" type="button" aria-expanded="false" aria-controls="cams">Camera: <span id="camname">Chase</span></button><button id="rain" type="button" aria-pressed="false">Rain</button><button id="paint" type="button"><i></i>Paint</button><button id="look" type="button">Look: pixel</button><button id="photo" type="button" aria-pressed="false">Photo</button><button id="full" type="button">Full view</button><button id="hub" type="button" class="c">Menu</button><button id="home" type="button">Title</button></div>
 <nav id="route" aria-label="Districts"><button type="button">Roppongi</button><button type="button">Shinjuku</button><button type="button">Tokyo Bay</button></nav>
 </footer>
+<script type="module" src="js/intro.js"></script>
 <script type="module" src="js/main.js"></script>
 </body></html>
