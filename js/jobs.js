@@ -634,7 +634,7 @@ const RULES = {
     step(j, dt) {
       const { ev, view: v, her } = j,
         ahead = j.left - her.left; // metres she leads by
-      her.go(ev.to, ahead > 45 ? max(17, 31 - (ahead - 45) * 0.1) : 70, dt); // well ahead, she looks in the mirror
+      her.go(ev.to, ahead > 0 ? max(17, 38 - ahead * 0.17) : 55, dt); // the further ahead, the longer she looks in the mirror
       v.head = 'Any road';
       v.time = j.t;
       v.place = ahead > 0 ? 2 : 1;
