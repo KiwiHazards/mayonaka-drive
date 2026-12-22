@@ -10,6 +10,7 @@ import { HULL, hull, box, collide } from './crash.js';
 import { DriftLog } from './drift.js';
 import { Battles, FAR } from './battle.js';
 import { Meet } from './meet.js';
+import { Workshop } from './workshop.js';
 import { Slips } from './slips.js';
 import { Career, CAR_STATS, EVENTS, TRAPS, RIVALS, SHOPS, eventLength, specOf } from './career.js';
 const HALF = 7.6, // past this inside a crossing the car belongs to the other road
@@ -71,6 +72,7 @@ export class Campaign {
     this.log = new DriftLog(); // reads every step: the angle gauge, clean-slide feats and the mechanic's notes
     this.battle = new Battles(this);
     this.meet = new Meet(this);
+    this.workshop = new Workshop(this);
     this.body = new Body({
       power: 1e5,
       mass: 1000,
@@ -165,7 +167,7 @@ export class Campaign {
   fit() {
     const c = this.career,
       id = c.state.current,
-      h = this.E.useCar(id, c.state.cars[id].look || {}),
+      h = this.E.useCar(id, c.state.cars[id].look || {}, c.state.cars[id].parts),
       b = this.body,
       v = b.u;
     const [length, width, off] = HULL[id];
@@ -329,6 +331,7 @@ export class Campaign {
     r = { ...r, ...this.career.rivalCar(r.id, ev.cls) }; // what they drive now
     const o = this.poolCar(r.car);
     o.setLook(r.look || {});
+    o.setParts(r.parts || {});
     o.group.visible = true;
     // rivals drive cars that fit the event: tuned to sit near the player, a little up or down by skill
     const st = this.career.state,

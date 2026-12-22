@@ -1,7 +1,7 @@
 // node tools/slips.mjs [SEQUENCES] : pink slips in Node, no browser. Random sequences of offers, wins, losses, quits, page closes, crashes,
 // reloads, broken saves, failed writes and saves swapped between two devices, through the real Slips and Career. A second, separate ledger
 // says where every car and every yen should be, and each step is compared with it. Exits with 1 on any failure.
-import { Career, GAUGE_IDS, GAUGES, CAR_IDS, CAR_STATS, CLASSES, EVENTS, PART_IDS, RIVALS, carValue } from '../js/career.js';
+import { Career, GAUGE_IDS, GAUGES, CAR_IDS, CAR_STATS, CLASSES, EVENTS, PART_IDS, RIVALS, carValue, ownedParts, ratingOf } from '../js/career.js';
 import { Slips, offerKind, canStake, theirsFor, QUIT_AFTER, CHAPTER } from '../js/slips.js';
 
 const RUNS = +process.argv[2] || 10000,
@@ -23,7 +23,7 @@ const check = (ok, what) => {
 
 // ---------------------------------------------------------------- the ledger
 const carKey = c =>
-  JSON.stringify([PART_IDS.map(p => c.parts?.[p] || 0), c.look.paint, c.look.wheels, c.look.wing, c.look.glow, c.gauge || null]);
+  JSON.stringify([PART_IDS.map(p => [c.parts?.[p] || 0, c.had?.[p] || 0]), c.look.paint, c.look.wheels, c.look.wing, c.look.glow, c.gauge || null]);
 const state = career => {
   const s = career.state;
   return {
@@ -45,7 +45,7 @@ const same = (a, b) => bare(a) === bare(b);
 /** Everything the player owns or could get back, in yen */
 const worth = career => {
   const s = career.state,
-    v = (id, c) => carValue(id, c.parts);
+    v = (id, c) => carValue(id, ownedParts(c));
   return (
     s.cash +
     Object.entries(s.cars).reduce((a, [id, c]) => a + v(id, c), 0) +
@@ -200,7 +200,14 @@ const OPS = {
     const id = pick(Object.keys(d.career.state.cars)),
       p = pick(PART_IDS),
       cost = d.career.partCost(id, p);
-    if (cost == null || d.C.slips.on) return;
+    if (d.C.slips.on) return;
+    if (cost == null || chance(0.4)) {
+      // an older part, or a better one from the store: free
+      check(d.career.fitPart(id, p, Math.floor(rnd() * (d.career.ownedLevel(id, p) + 1))).ok, 'could not go back to a part');
+      d.live.cars[id] = carKey(d.career.state.cars[id]);
+      d.C.save();
+      return;
+    }
     d.career.state.cash += cost;
     check(d.career.buyPart(id, p).ok, 'could not fit a part');
     d.live.cars[id] = carKey(d.career.state.cars[id]);
@@ -243,7 +250,7 @@ const OPS = {
       const rest = Object.keys(c.state.cars).filter(x => x !== id);
       check(c.chapter() >= CHAPTER && rest.length >= 1, 'offered too early or with one car');
       for (const e of EVENTS) {
-        const fits = x => !e.cls || CLASSES.indexOf(c.rating(x).class) <= CLASSES.indexOf(e.cls);
+        const fits = x => !e.cls || CLASSES.indexOf(ratingOf(x, {}).class) <= CLASSES.indexOf(e.cls); // any car can go back to factory parts
         if (e.chapter <= c.chapter() && !c.state.done[e.id] && fits(id))
           check(rest.some(fits), `${id} was the only car for ${e.id} and could be put up`);
       }
@@ -310,7 +317,7 @@ const OPS = {
     if (!p) return check(!d.career.take('money').ok, 'took a prize that was not there');
     const choice = pick(['money', 'look']),
       before = worth(d.career),
-      value = carValue(p.car, p.kept.parts),
+      value = carValue(p.car, ownedParts(p.kept)),
       owned = !!d.career.state.cars[p.car];
     check(!d.career.take('both').ok, 'took a choice that does not exist');
     if (choice === 'money') d.live.cash += value;
@@ -331,7 +338,7 @@ const OPS = {
 /** A race has just been settled */
 function after(d, st, outcome, before) {
   const c = d.career,
-    gain = outcome === 'win' && !st.back ? carValue(st.theirs.car, st.theirs.kept.parts) : 0;
+    gain = outcome === 'win' && !st.back ? carValue(st.theirs.car, ownedParts(st.theirs.kept)) : 0;
   check(worth(c) === before + gain, `${outcome}: worth ${before} + ${gain} became ${worth(c)}`);
   check(same(state(c), d.live), `${outcome}: ${JSON.stringify(state(c))} not ${JSON.stringify(d.live)}`);
   const snap = JSON.stringify(c);

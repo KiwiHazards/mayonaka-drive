@@ -11,6 +11,7 @@ import {
   STARTERS,
   PARTS,
   PART_IDS,
+  PART_LEVELS,
   EVENTS,
   TRAPS,
   RIVALS,
@@ -20,6 +21,7 @@ import {
   eventById,
   eventLength,
   carValue,
+  ownedParts,
 } from './career.js';
 import { card as slipCard } from './slips.js';
 
@@ -142,9 +144,11 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
   const top = () => stack[stack.length - 1];
   const car = () => career.state.current;
   const carName = id => CAR_STATS[id].name;
-  const preview = (id, look) => {
+  /** Show a car, as it is or with another look or parts. what: the thing to look at, as in js/workshop.js focus */
+  const preview = (id, look, parts, what = 'car', level) => {
     previewing = true;
-    act('preview', id, look || career.state.cars[id]?.look || { paint: 0, wheels: 0, wing: 0, glow: 0 });
+    act('preview', id, look || career.state.cars[id]?.look || { paint: 0, wheels: 0, wing: 0, glow: 0 }, parts);
+    act('focus', what, level);
   };
   const endPreview = () => {
     if (previewing) {
@@ -383,7 +387,10 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     map: () => gps.screen(),
     meet: () => meets.screen(),
     meetlook: () => meets.close(),
-    setup: id => tuner.screen(id || car()),
+    setup: id => {
+      preview(id || car(), null, null, 'setup');
+      return tuner.screen(id || car());
+    },
     garage() {
       const ids = CAR_IDS.filter(id => career.owns(id));
       const id = career.owns(sel.garage) ? sel.garage : car();
@@ -476,46 +483,97 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       );
     },
     tune(id) {
-      preview(id);
-      const open = (sel.part ||= PART_IDS[0]);
+      const open = (sel.part ||= PART_IDS[0]),
+        lv = career.level(id, open),
+        own = career.ownedLevel(id, open),
+        next = career.partCost(id, open) == null ? lv : own + 1;
+      // the level being looked at: the next one to buy, until another is picked
+      const at = sel.level?.key === id + open ? sel.level.n : next;
+      preview(id, null, { ...career.state.cars[id].parts, [open]: at }, open, at);
+      const pick = n => {
+        sel.level = { key: id + open, n };
+        render();
+      };
+      const fitted = (r, msg) => {
+        sel.level = null;
+        attempt(r, msg);
+      };
       return panel('side', 'Tune', '整備', [
         h('div', { class: 'cm-sub' }, h('span', { text: carName(id) }), badge(career.rating(id))),
         PART_IDS.map(p => {
-          const lv = career.level(id, p),
-            cost = career.partCost(id, p),
-            short = cost != null && career.state.cash < cost;
+          const now = career.level(id, p),
+            have = career.ownedLevel(id, p),
+            cost = career.partCost(id, p);
           const pips = h(
             'span',
-            { class: 'cm-pips', role: 'img', 'aria-label': `Level ${lv} of 3` },
-            [0, 1, 2].map(i => h('i', { class: i < lv ? 'on' : '' })),
+            { class: 'cm-pips', role: 'img', 'aria-label': `Level ${now} of 3${have > now ? `, level ${have} in store` : ''}` },
+            [0, 1, 2].map(i => h('i', { class: i < now ? 'on' : i < have ? 'had' : '' })),
           );
           return row(
             p,
             p === open,
             () => {
               sel.part = p;
+              sel.level = null;
               render();
             },
             PARTS[p].name,
-            cost == null ? 'Maxed' : yen(cost),
+            have > now ? PART_LEVELS[p][now] : cost == null ? 'Maxed' : yen(cost),
             pips,
             () => {
-              const c = career.compare(id, p);
+              const c = career.compare(id, p, at),
+                short = at > own && career.state.cash < cost;
               return [
                 h('p', { text: PARTS[p].desc }),
+                h(
+                  'div',
+                  { class: 'cm-levels', role: 'group', 'aria-label': PARTS[p].name + ' levels' },
+                  PART_LEVELS[p].map((name, n) => {
+                    const b = button(
+                      [
+                        h('span', { text: name }),
+                        h('small', { text: n === lv ? 'Fitted' : n <= own ? 'Yours' : n === own + 1 ? yen(cost) : `After level ${n - 1}` }),
+                      ],
+                      () => pick(n),
+                      { 'data-k': 'level' + n, 'aria-pressed': String(n === at), class: n === lv ? 'fitted' : '' },
+                    );
+                    b.addEventListener('focus', () => {
+                      if (!keys || n === at) return;
+                      lastFocus = 'level' + n;
+                      pick(n);
+                    });
+                    return b;
+                  }),
+                ),
                 statBars(c.before, c.after),
-                cost == null
-                  ? h('p', { class: 'cm-good', text: 'Fully upgraded.' })
+                at === lv
+                  ? h('p', { class: 'cm-good', text: lv === 3 ? 'Fully upgraded.' : 'Fitted to this car.' })
                   : h(
                       'div',
                       { class: 'cm-actions' },
-                      button(
-                        short ? `${yen(cost - career.state.cash)} short` : `Fit level ${lv + 1}: ${yen(cost)}`,
-                        () => attempt(career.buyPart(id, p), `${PARTS[p].name} level ${lv + 1} fitted`),
-                        { class: 'cm-primary', 'data-k': 'fit', 'aria-disabled': short ? 'true' : null, why: 'Not enough money' },
-                      ),
+                      at <= own
+                        ? button(
+                            at < lv ? `Go back to ${at ? 'level ' + at : 'factory'}: free` : `Fit level ${at}: free`,
+                            () => fitted(career.fitPart(id, p, at), `${PART_LEVELS[p][at]} fitted`),
+                            { class: 'cm-primary', 'data-k': 'fit' },
+                          )
+                        : button(
+                            at > own + 1
+                              ? `Level ${at - 1} first`
+                              : short
+                                ? `${yen(cost - career.state.cash)} short`
+                                : `Fit level ${at}: ${yen(cost)}`,
+                            () => fitted(career.buyPart(id, p), `${PART_LEVELS[p][at]} fitted`),
+                            {
+                              class: 'cm-primary',
+                              'data-k': 'fit',
+                              'aria-disabled': short || at > own + 1 ? 'true' : null,
+                              why: at > own + 1 ? `Buy level ${at - 1} first` : 'Not enough money',
+                            },
+                          ),
                       h('span', { class: 'cm-pi' }, badge(c.piBefore), ' to ', badge(c.piAfter)),
                     ),
+                own > lv || at < lv ? h('p', { class: 'cm-note', text: 'Parts you take off stay with this car.' }) : null,
               ];
             },
           );
@@ -554,10 +612,10 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
                 },
                 { 'data-k': key + i, 'aria-pressed': String(on), 'aria-label': `${title}: ${name}${cost ? ', ' + yen(cost) : ''}` },
               );
-              const show = () => preview(id, next);
+              const show = () => preview(id, next, null, key);
               b.addEventListener('focus', show);
               b.addEventListener('pointerenter', show);
-              b.addEventListener('pointerleave', () => preview(id));
+              b.addEventListener('pointerleave', () => preview(id, null, null, key));
               return b;
             }),
           ),
@@ -571,7 +629,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       ]);
     },
     gauges(id) {
-      preview(id);
+      preview(id, null, null, 'gauges');
       const fit = career.state.cars[id].gauge,
         spec = career.spec(id),
         of = kind => GAUGE_IDS.filter(k => GAUGES[k].kind === kind),
@@ -916,7 +974,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
         ],
         prize
           ? [
-              button('Take ' + yen(carValue(prize.car, prize.kept.parts)), take('money'), { 'data-k': 'money' }),
+              button('Take ' + yen(carValue(prize.car, ownedParts(prize.kept))), take('money'), { 'data-k': 'money' }),
               button('Take the look', take('look'), { 'data-k': 'look' }),
               button('Decide later', done, { 'data-k': 'later', 'data-first': true }),
             ]

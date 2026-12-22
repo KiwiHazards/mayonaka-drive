@@ -99,6 +99,18 @@ export const PARTS = {
   nitro: part('Nitro', 'A bottle of boost on a button.', 0.8),
 };
 export const PART_IDS = Object.keys(PARTS);
+/** What each level of a part is, factory first. js/parts3d.js models them one by one */
+export const PART_LEVELS = {
+  engine: ['Factory engine', 'Sports intake and exhaust', 'Cams and throttle bodies', 'Built race engine'],
+  turbo: ['Factory intake', 'Small turbo', 'Big turbo and intercooler', 'Twin turbos, race intercooler'],
+  gearbox: ['Factory gearbox', 'Short shifter and clutch', 'Close-ratio six-speed', 'Race gearbox'],
+  tyres: ['Factory tyres', 'Sports tyres', 'Semi-slicks', 'Wide semi-slicks'],
+  suspension: ['Factory springs', 'Lowering springs', 'Coilovers', 'Race coilovers and arms'],
+  brakes: ['Factory discs', 'Slotted discs', 'Four-pot calipers', 'Six-pots and big discs'],
+  weight: ['Full interior', 'Bucket seat', 'Stripped cabin', 'Carbon bonnet'],
+  aero: ['Factory bodywork', 'Front lip', 'Lip and side skirts', 'Splitter, canards, diffuser'],
+  nitro: ['No nitro', 'Small bottle', 'Big bottle', 'Twin bottles'],
+};
 const PART_RATE = [0.035, 0.058, 0.09];
 export const LOOK_COST = { wheels: [0, 60000, 120000], wing: [0, 50000, 110000], glow: [0, 40000, 40000, 40000, 40000, 40000] };
 // Gauges: bought once for the whole garage, fitted car by car. kind: cluster, light (its colour) or extra (switched on and off)
@@ -930,6 +942,8 @@ const num = (v, d = 0) => (Number.isFinite(+v) && +v >= 0 ? +v : d);
 const obj = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 const cleanLook = l => Object.fromEntries(Object.entries(LOOK_MAX).map(([k, m]) => [k, clamp(obj(l)[k] | 0, 0, m)]));
 const fail = why => ({ ok: false, why });
+/** Every part level that goes with a garage car: what is fitted, and better parts taken off and kept (had) */
+export const ownedParts = c => ({ ...c.parts, ...c.had });
 /** What a car is worth: its price and every part level fitted to it */
 export function carValue(id, parts = {}) {
   const price = CAR_STATS[id].price;
@@ -1021,6 +1035,13 @@ export class Career {
       const look = cleanLook(obj(c).look),
         owned = Array.isArray(obj(c).owned) ? obj(c).owned.filter(x => typeof x === 'string') : [];
       s.cars[id] = { parts, look, owned };
+      // parts taken off for older ones stay with the car: the best level bought, kept only where it is above the one fitted
+      const had = {};
+      for (const p of PART_IDS) {
+        const n = clamp(obj(obj(c).had)[p] | 0, 0, 3);
+        if (n > (parts[p] || 0)) had[p] = n;
+      }
+      if (Object.keys(had).length) s.cars[id].had = had;
       // setups: keep only legal values that differ from this car's defaults
       const def = sheet.defaults(id, specOf(id, parts)),
         setup = sheet.clean(obj(c).setup, def),
@@ -1101,9 +1122,13 @@ export class Career {
   level(id, p) {
     return this.state.cars[id]?.parts[p] || 0;
   }
-  /** Price of the next level, or null when maxed. */
+  /** The best level ever bought: anything up to it can be fitted for nothing */
+  ownedLevel(id, p) {
+    return Math.max(this.level(id, p), this.state.cars[id]?.had?.[p] || 0);
+  }
+  /** Price of the next level to buy, or null when there is none. */
   partCost(id, p) {
-    const n = this.level(id, p);
+    const n = this.ownedLevel(id, p);
     return n >= 3 || !PARTS[p] ? null : round(CAR_STATS[id].price * PART_RATE[n] * PARTS[p].w);
   }
   buyPart(id, p) {
@@ -1112,8 +1137,29 @@ export class Career {
     const cost = this.partCost(id, p);
     if (cost == null) return fail('Fully upgraded');
     if (!this.pay(cost)) return fail('Not enough money');
-    this.state.cars[id].parts[p] = this.level(id, p) + 1;
+    this.setLevel(id, p, this.ownedLevel(id, p) + 1);
     return { ok: true };
+  }
+  /** Fit any level already bought, or the factory part (0). Free, both ways. */
+  fitPart(id, p, n) {
+    if (!this.owns(id)) return fail('You do not own it');
+    if (!PARTS[p]) return fail('No such part');
+    if (!Number.isInteger(n) || n < 0 || n > this.ownedLevel(id, p)) return fail('Buy it first');
+    this.setLevel(id, p, n);
+    return { ok: true };
+  }
+  setLevel(id, p, n) {
+    const c = this.state.cars[id],
+      best = Math.max(n, this.ownedLevel(id, p));
+    if (n) c.parts[p] = n;
+    else delete c.parts[p];
+    const had = { ...c.had };
+    delete had[p];
+    if (best > n) had[p] = best;
+    if (Object.keys(had).length) c.had = had;
+    else delete c.had;
+    // the setup counts from this car's defaults, which the part has just moved
+    if (c.setup) this.writeSetup(id, sheet.clean(c.setup, this.setupDefaults(id)));
   }
   /** What applying this look would cost. Anything bought once on a car stays free. */
   lookCost(id, look) {
@@ -1218,9 +1264,10 @@ export class Career {
   rating(id = this.state.current) {
     return ratingOf(id, this.state.cars[id]?.parts);
   }
-  compare(id, p) {
+  /** The car now, and with this part at level n (the next one if not given) */
+  compare(id, p, n) {
     const parts = this.state.cars[id]?.parts || {},
-      next = { ...parts, [p]: Math.min(3, (parts[p] || 0) + 1) };
+      next = { ...parts, [p]: clamp(n ?? (parts[p] || 0) + 1, 0, 3) };
     return { before: bars(specOf(id, parts)), after: bars(specOf(id, next)), piBefore: ratingOf(id, parts), piAfter: ratingOf(id, next) };
   }
   bars(id) {
@@ -1247,7 +1294,7 @@ export class Career {
     if (st.status === 'locked') return fail(st.reason);
     if (!this.car) return fail('Choose a car first');
     if (e.cls && CLASSES.indexOf(this.rating().class) > CLASSES.indexOf(e.cls))
-      return fail(`Class ${e.cls} or lower. Change car in the garage.`);
+      return fail(`Class ${e.cls} or lower. Change car or fit older parts in the garage.`);
     return { ok: true };
   }
   /** Gold time in seconds. Silver is 7% slower, bronze 16%. Tofu gets 25% more for care. */
@@ -1401,7 +1448,7 @@ export class Career {
     if (choice !== 'money' && choice !== 'look') return fail('Money or the look');
     delete s.slip.prize;
     const c = s.cars[prize.car];
-    if (choice === 'money') s.cash += carValue(prize.car, prize.kept.parts);
+    if (choice === 'money') s.cash += carValue(prize.car, ownedParts(prize.kept));
     else if (!c) this.takeIn(prize.car, prize.kept, this.car);
     else {
       c.look = { ...prize.kept.look };

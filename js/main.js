@@ -101,8 +101,8 @@ let hero,
   traffic = [],
   forks = null,
   D;
-/** Put the player in a car. look: {paint, wheels, wing, glow} */
-function useCar(id, look) {
+/** Put the player in a car. look: {paint, wheels, wing, glow}; parts: {engine: 0 to 3, ...}, what of them shows */
+function useCar(id, look, parts) {
   const h = (garage[id] ||= (o => {
     setLayer(o.group, 1);
     scene.add(o.group);
@@ -112,7 +112,10 @@ function useCar(id, look) {
   hero = h;
   h.group.visible = true;
   h.group.add(spray);
-  if (look) h.setLook(look);
+  if (look) {
+    h.setLook(look);
+    h.setParts(parts || {});
+  }
   return h;
 }
 
@@ -185,8 +188,10 @@ function enter(i, road = i === DOWN ? 'hibiya' : RING[i]) {
 }
 const best = [],
   ahead = new THREE.Vector3();
+/** A place with its own camera, lamps and floor, if we are in one */
+const indoors = () => (camp?.meet.on ? camp.meet : camp?.workshop.on ? camp.workshop : null);
 function pickLights() {
-  if (camp?.meet.on) return camp.meet.lamps();
+  if (indoors()) return indoors().lamps();
   // the nearest dozen lamps, fading in at the edge so none pops
   if (D.near) return pickAround();
   const c = rig.cam.position,
@@ -477,7 +482,7 @@ function frame(dt, full) {
     yaw: S.camp ? S.yaw + S.beta * 0.6 : 0,
     fast: S.camp,
   });
-  if (camp?.meet.on) camp.meet.aim(cam, dt, stage.clientWidth, stage.clientHeight);
+  indoors()?.aim(cam, dt, stage.clientWidth, stage.clientHeight);
   pickLights();
   for (const t of traffic)
     if (t.on) {
@@ -509,7 +514,7 @@ function frame(dt, full) {
       : null;
   if (hero.mirror?.material.uniforms) hero.mirror.material.uniforms.uTex.value = pipe.mirrorRT.texture;
   pipe.render(scene, cam, {
-    roads: camp?.meet.on ? camp.meet.roads : D.rms || [D.rm],
+    roads: indoors()?.roads || D.rms || [D.rm],
     probeAt: V3(0, 1.3, 0).applyMatrix4(hero.group.matrixWorld),
     fade: S.fade,
     flare: S.camp ? 1.9 : 0.55,
@@ -725,12 +730,14 @@ function makeCampaign(saved) {
         camp.roam();
         raceMusic(false);
       },
-      preview: (id, look) => {
+      focus: (what, level) => camp.workshop.focus(what, level),
+      preview: (id, look, parts) => {
         if (camp.mode !== 'show') {
-          if (!['garage', 'dealer', 'tune', 'look', 'gauges'].includes(menu.screen)) return;
+          if (!['garage', 'dealer', 'tune', 'look', 'gauges', 'setup'].includes(menu.screen)) return;
+          if (menu.screen === 'setup' && (camp.mode !== 'roam' || camp.battle.on)) return; // a setup may be changed in the middle of a race
           showroom(menu.screen);
         } else if (menu.screen === 'dealer' ? camp.showing !== 'dealer' : camp.showing === 'dealer') showroom(menu.screen);
-        useCar(id, look || camp.career.state.cars[id]?.look || {});
+        useCar(id, look || camp.career.state.cars[id]?.look || {}, parts || camp.career.state.cars[id]?.parts);
       },
       previewEnd: () => {
         if (camp.career.state.current) camp.fit();
@@ -739,11 +746,7 @@ function makeCampaign(saved) {
         !camp.slips.on &&
         fade(() => {
           menu.close();
-          rig.shift = rig.lift = 0;
-          if (camp.camWas != null) {
-            rig.set(camp.camWas);
-            camp.camWas = null;
-          }
+          leaveShow();
           raceMusic(true, id);
           camp.start(id);
         }),
@@ -859,7 +862,9 @@ function showroom(kind) {
   camp.finish = null;
   camp.mode = 'show';
   fx.clearMarkers();
-  camp.put(p.di, p.s, p.lat, 0, p.road);
+  camp.workshop.leave();
+  if (camp.showing === 'garage') camp.workshop.enter();
+  else camp.put(p.di, p.s, p.lat, 0, p.road);
   S.wantRain = false;
   if (camp.camWas == null) camp.camWas = rig.i;
   rig.set(CAMS.findIndex(c => c.id === 'orbit'));
@@ -872,6 +877,7 @@ function showroom(kind) {
 }
 const leaveShow = () => {
   camp.meet.leave();
+  camp.workshop.leave();
   rig.shift = rig.lift = 0;
   if (camp.camWas != null) {
     rig.set(camp.camWas);
@@ -1483,9 +1489,9 @@ function warm(w) {
   world.forEach((x, i) => x && (x.group.visible = vis[i]));
 }
 
-/** Test hook: draw one still. {d: district 0-3, road (downtown), forks: show the signs, s, lat, cam: id, rain, kmh, dx, dy, zoom, traffic: [[ds, lat, dir, typeIndex]], t, steer, brake, look} */
+/** Test hook: draw one still. {d: district 0-3, road (downtown), forks: show the signs, s, lat, cam: id, rain, kmh, dx, dy, zoom, traffic: [[ds, lat, dir, typeIndex]], t, steer, brake, look, car, fit: its look, parts} */
 function shot(o = {}) {
-  if (o.car || o.fit) useCar(o.car || hero.id, o.fit || {});
+  if (o.car || o.fit || o.parts) useCar(o.car || hero.id, o.fit || {}, o.parts);
   if (o.look) pipe.look = S.look = o.look;
   size();
   if (o.d != null && (!D || S.di !== o.d)) enter(o.d, o.road);

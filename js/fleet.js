@@ -30,6 +30,7 @@ import {
   shadow,
   roadLight,
 } from './cars.js';
+import { fitted } from './fitted.js';
 const PI = Math.PI;
 
 export const CARS = [
@@ -2441,6 +2442,7 @@ function buildHero(id) {
   h.id = id;
   h.specs = specs;
   h.setLook = dress(id, h.group, body, skin, swap, false);
+  h.setParts = fitted(id, { group: h.group, body, skin, S, specs, wheels, coarse: false });
   if (id !== 'royale') {
     h.paints = PAINTS;
     h.setPaint = i => setPaintOf(skin, PAINTS[i % PAINTS.length]);
@@ -2612,5 +2614,6 @@ function buildRival(id) {
       },
     };
   h.setLook({});
+  h.setParts = fitted(id, { group, body, skin, S, specs, wheels: W, coarse: true });
   return h;
 }

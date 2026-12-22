@@ -315,6 +315,7 @@ export class Meet {
         x.o = C.poolCar(x.car); // the races' own cars, so none is built twice
         this.taken.add(x.o);
         x.o.setLook(x.look || {});
+        x.o.setParts(x.parts || {});
         x.o.group.visible = true;
         this.world(u, 0, v, x.o.group.position);
         x.o.group.rotation.set(0, this.yaw - psi, 0);

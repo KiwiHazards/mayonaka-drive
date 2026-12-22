@@ -1,5 +1,5 @@
 // Pink slips: the winner takes the other car. Rules, and the race itself. The money and cars move in one place only, Career.settle (js/career.js).
-import { CAR_STATS, CLASSES, EVENTS, RIVALS, carValue, ratingOf, rivalsFor } from './career.js';
+import { CAR_STATS, CLASSES, EVENTS, RIVALS, carValue, ownedParts, ratingOf, rivalsFor } from './career.js';
 
 export const CHAPTER = 2, // nobody asks before this
   QUIT_AFTER = 10; // seconds: before this, leaving calls the race off
@@ -32,7 +32,7 @@ export function theirsFor(career, rivalId) {
 /** The story event that only this car can enter, or null. Events of earlier chapters and this one with no medal yet, waiting on fans included */
 export function onlyCarFor(career, carId) {
   const chapter = career.chapter(),
-    fits = (id, e) => !e.cls || rank(id, career.state.cars[id].parts) <= CLASSES.indexOf(e.cls);
+    fits = (id, e) => !e.cls || rank(id, {}) <= CLASSES.indexOf(e.cls); // on factory parts, which can always go back on
   return (
     EVENTS.find(
       e => e.chapter <= chapter && !career.state.done[e.id] && fits(carId, e) && !owned(career).some(id => id !== carId && fits(id, e)),
@@ -49,10 +49,10 @@ export function canStake(career, rivalId, carId) {
   if (only) return no(`Your only car for ${only.name}`);
   const t = theirsFor(career, rivalId),
     cls = rank(t.car, t.kept.parts),
-    least = carValue(t.car, t.kept.parts) / 2;
+    least = carValue(t.car, ownedParts(t.kept)) / 2;
   // a rival giving your own car back does not mind the class
   if (!t.back && rank(carId, car.parts) < cls) return no(`They want class ${CLASSES[cls]} or better`);
-  if (carValue(carId, car.parts) < least) return no(`They want a car worth ¥${Math.round(least).toLocaleString('en-US')} or more`);
+  if (carValue(carId, ownedParts(car)) < least) return no(`They want a car worth ¥${Math.round(least).toLocaleString('en-US')} or more`);
   return { ok: true };
 }
 /** Rivals who are in the mood to ask: two of those about, changing as you drive */
@@ -76,13 +76,13 @@ export function offerKind(career, rivalId) {
 /** Everything the stake card shows */
 export function card(career, rivalId) {
   const t = theirsFor(career, rivalId),
-    of = (id, parts) => ({ car: id, parts, class: ratingOf(id, parts), value: carValue(id, parts) });
+    of = (id, c) => ({ car: id, parts: c.parts, class: ratingOf(id, c.parts), value: carValue(id, ownedParts(c)) });
   return {
     rival: RIVALS[rivalId],
     back: t.back,
-    theirs: of(t.car, t.kept.parts),
+    theirs: of(t.car, t.kept),
     owns: !!career.state.cars[t.car],
-    mine: owned(career).map(id => ({ ...of(id, career.state.cars[id].parts), ...canStake(career, rivalId, id) })),
+    mine: owned(career).map(id => ({ ...of(id, career.state.cars[id]), ...canStake(career, rivalId, id) })),
   };
 }
 /** The race as an event made on the fly. It is never in EVENTS, so it has no medal and no retry */
