@@ -125,7 +125,7 @@ export function createAccount(kit) {
     ),
     win = mk(
       'dialog',
-      { id: 'account', ariaLabel: 'Save account' },
+      { id: 'account', className: 'window', ariaLabel: 'Save account' },
       mk('h2', {}, 'Save account', mk('small', { lang: 'ja', textContent: '記録' })),
       mk('label', {}, 'Driver name', name),
       facts,

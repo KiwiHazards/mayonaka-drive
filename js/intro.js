@@ -203,7 +203,13 @@ function finish() {
   root.remove();
   body.classList.remove('intro', 'arriving');
   watch.disconnect();
-  for (const n of ['keydown', 'keyup']) removeEventListener(n, onKey, true);
+  // one press too many must not start a drive by accident
+  setTimeout(
+    () => {
+      if (over) for (const n of ['keydown', 'keyup']) removeEventListener(n, onKey, true);
+    },
+    leaving ? 600 : 0,
+  );
   for (const id of ['stage', 'deck']) document.getElementById(id).inert = false;
   dispatchEvent(new Event('intro-over'));
 }
@@ -234,8 +240,9 @@ function onKey(e) {
 }
 // a test or a hot reload that starts driving by itself takes the start-up away
 const watch = new MutationObserver(() => body.classList.contains('driving') && finish());
-if (new URLSearchParams(location.search).has('dev') || window.claude?.hot?.data) finish();
-else {
+function begin() {
+  over = leaving = false;
+  body.classList.remove('arriving');
   body.classList.add('intro');
   for (const id of ['stage', 'deck']) document.getElementById(id).inert = true;
   watch.observe(body, { attributes: true, attributeFilter: ['class'] });
@@ -251,5 +258,15 @@ else {
     setTimeout(pad, 60);
   };
   pad();
+  if (!root.isConnected) body.prepend(root);
   show(0);
+}
+if (new URLSearchParams(location.search).has('dev')) finish();
+else begin();
+/** See the start-up again from the title */
+export function replay() {
+  if (!over) return;
+  root.replaceChildren();
+  root.className = '';
+  begin();
 }

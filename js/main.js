@@ -11,6 +11,8 @@ import buildDowntown, { buildForks } from './districts/downtown.js';
 import { SHOPS, Career } from './career.js';
 import { createSaves } from './saves.js';
 import { createAccount, createCorner } from './account.js';
+import { createLessons } from './lessons.js';
+import { replay } from './intro.js';
 import { createMenu } from './menu.js';
 import { createFx } from './fx.js';
 import roppongi from './districts/roppongi.js';
@@ -619,7 +621,7 @@ let camp, menu;
 const fxs = {},
   saves = createSaves(),
   corner = createCorner(stage, saves, save);
-let account;
+let account, lessons;
 function fxCar(dt) {
   const b = camp.body,
     i = camp.inp;
@@ -796,6 +798,7 @@ function settings() {
     ['Put the car back on the road', 'R'],
     ['Camera, look behind', 'C, X'],
     ['Full map, minimap size', 'J, K'],
+    ['Radio, camera and view', 'O'],
     ['Manual gears on or off', 'T'],
     ['FPS counter', 'Y'],
     ['Gamepad', 'Triggers, left stick, A slide, B nitro'],
@@ -810,7 +813,8 @@ function settings() {
   };
   addEventListener('fps-changed', sayFps);
   sayFps();
-  el.replaceChildren(acc, fps, gear, dl, wipe);
+  const how = mk('button', { type: 'button', className: 'cm-btn', textContent: 'How to play', onclick: () => lessons.open() });
+  el.replaceChildren(how, acc, fps, gear, dl, wipe);
 }
 /** The car stands on the street outside the shop while you choose */
 const SHOW = { garage: { di: 0, s: 448, lat: -5.4 }, dealer: { di: 2, s: 1985, lat: -5.4 } };
@@ -914,6 +918,7 @@ async function startCampaign() {
   }
 }
 const hint = () => {
+  if (lessons.due) return;
   if (camp.career.state.stats.km < 1)
     setTimeout(
       () =>
@@ -947,6 +952,7 @@ function toTitle() {
     });
     traffic.slice(0, 7).forEach(t => place(t, true));
   }
+  lessons?.stop();
   S.run = false;
   S.v = S.cruise = S.vl = S.pitch = S.roll = S.rush = 0;
   S.lane = null;
@@ -957,6 +963,7 @@ function toTitle() {
 }
 function ui(now) {
   if (now - (ui.t || 0) < 60) return;
+  ui.was = ui.t || now;
   ui.t = now;
   const g = (ui.g ||= $('tach').getContext('2d')),
     k = clamp(S.rpm / 8000, 0, 1);
@@ -966,9 +973,20 @@ function ui(now) {
     g.fillStyle = i / 26 < k ? (i > 21 ? '#ff6a5e' : i > 17 ? '#ffd27a' : '#8ff5dc') : 'rgba(143,245,220,.18)';
     g.fillRect(i * 5, 26 - h, 3, h);
   }
+  const tuned = $('tune').textContent;
+  if (S.run && P.on && tuned !== ui.tuned) {
+    ui.tuned = tuned;
+    const jp = document.createElement('small');
+    jp.lang = 'ja';
+    jp.textContent = $('tunejp').textContent;
+    $('now').replaceChildren(tuned, jp);
+    ui.tunedTill = now + 4200;
+  }
+  $('now').classList.toggle('on', now < (ui.tunedTill || 0));
   $('kmh').textContent = Math.round(S.v * 3.6);
   $('gear').textContent = S.run ? (S.v < 0.4 && !S.camp ? 'N' : S.gear) : 'P';
   if (S.camp) {
+    lessons.update(Math.min(0.2, (now - (ui.was || now)) / 1000));
     menu.hud(menu.isOpen || camp.mode === 'show' || S.photo ? null : camp.hud());
     document.body.classList.toggle('menu', menu.isOpen);
   }
@@ -1014,6 +1032,7 @@ const openMap = () => {
   for (const k in held) held[k] = false;
   menu.open('map');
 };
+let panel = () => {};
 const openHub = () => {
   if (hop || camp.mode === 'grid' || camp.mode === 'done' || camp.mode === 'show') return;
   if (S.photo) photo(false);
@@ -1041,7 +1060,29 @@ function bind() {
     camMenu(false);
     photo(!S.photo);
   };
-  $('full').onclick = () => bare(true);
+  $('full').onclick = () => bare(!document.body.classList.contains('bare'));
+  // the panel closes by itself when nobody uses it
+  let away = 0;
+  const deck = $('deck'),
+    stay = () => {
+      clearTimeout(away);
+      away = setTimeout(
+        () => (deck.matches(':hover, :focus-within') || document.body.classList.contains('camopen') ? stay() : panel(false)),
+        7000,
+      );
+    };
+  panel = on => {
+    document.body.classList.toggle('panel', on);
+    $('more').setAttribute('aria-expanded', on);
+    clearTimeout(away);
+    if (!on) return camMenu(false);
+    stage.style.setProperty('--deck-h', deck.offsetHeight + 'px');
+    stay();
+  };
+  deck.addEventListener('pointerdown', stay);
+  $('more').onclick = () => panel(!document.body.classList.contains('panel'));
+  $('view').addEventListener('pointerdown', () => panel(false));
+  for (const id of ['hub', 'home', 'photo', 'full']) $(id).addEventListener('click', () => panel(false));
   $('cam').onclick = () => camMenu(!document.body.classList.contains('camopen'));
   $('vol').oninput = () => {
     vol();
@@ -1080,12 +1121,15 @@ function bind() {
       n: () => tune(1),
       b: () => tune(-1),
       m: play,
+      o: () => $('more').click(),
       h: () => P.horn?.(),
       f: () => bare(!document.body.classList.contains('bare')),
       Escape: () => {
+        const c = document.body.classList;
+        if (!S.camp && !c.contains('photo') && !c.contains('bare')) panel(!c.contains('panel'));
+        else panel(false);
         photo(false);
         bare(false);
-        camMenu(false);
       },
     };
   const nk = e => (e.key.length === 1 ? e.key.toLowerCase() : e.key),
@@ -1271,11 +1315,24 @@ const tick = () => new Promise(r => setTimeout(r, 0)),
     $('bar').style.setProperty('--p', p);
     $('key').textContent = s;
   };
+/** The car turns slowly behind the start screen */
+function orbitBehindIntro() {
+  const was = rig.id === 'orbit' ? S.cam0 || 0 : rig.i;
+  rig.set(CAMS.findIndex(c => c.id === 'orbit'));
+  rig.drag.x = 2.6;
+  const back = () => {
+    removeEventListener('intro-cut', back);
+    removeEventListener('intro-over', back);
+    if (rig.id === 'orbit' && !S.run) rig.set(was);
+  };
+  addEventListener('intro-cut', back);
+  addEventListener('intro-over', back);
+}
 async function boot(data) {
   bar(0.1, 'Warming up');
   await tick();
   const jp =
-    '、。〜ぁあぃいぅうぇえぉおかがきぎくぐけげこごさざしじすずせぜそぞただちぢっつづてでとどなにぬねのはばぱひびぴふぶぷへべぺほぼぽまみむめもゃやゅゆょよらりるれろゎわゐゑをんァアィイゥウェエォオカガキギクグケゲコゴサザシジスズセゼソゾタダチヂッツヅテデトドナニヌネノハバパヒビピフブプヘベペホボポマミムメモャヤュユョヨラリルレロヮワヰヱヲンヴヵヶヷヸヹヺ・ー一丁三下不丑中串丸丹主乃也乱予二五井交京人今会価倉倶健備先光入全八公六兵円冴冷処出分切列初制刺刻前劇力動勝北千午半南占印原取口古台司名呑周味咲品員哲唄唐喫営噌四回団囲図国園地堂場塔塗塩士声売夏多夜夢大天太夫央奏奴姫子安定宝室宮宵宿寄富対寿将小局居屋山岸島川工差巳市席帯常平底店度座庫康彗影後心必急恋想意慎戸所手打拍揚摩放整文料新旅日明星映春時曜曲書替最月有朝木本杯東板枝校根桃桜棋森業極楽横樺橋橘機檬檸次歌歓止正武歩歯水永求汐江池決河油泉注洋浜浦海深渋港湘湯湾満源溜滑滞演漬潮瀬灯炉炒点烏焼煎煙煮熟熱燗牡物特状猫玉王珀珈珠理琥琲環生産田男町画番白百盛盤目直看真石碁確社祭禁福秀科穴空立端第筏管篠紅純紫絵絹緑線練美羽老職肉肌胃腐腸舗舟航船色芝花苑英茜茶荒荘華落葉蔵薇薔薫薬藤蘭虫蛸行街衛衣装西見覧観計記設話謡谷豆負貨販貸賊質赤走足路身車転輸辛辰込迎送逆通速運道邪部都酒醤野金鉛銀錨録長門閉間闘陸階際雀雨雪雫雲電青非靴鞄音風飛食飯餃館首馬駅駐高魚鮑鮨鮪鯛鰹鳥麦麺麻黒龍－２４万亭保免具内凪化卓合呉命和器型堀夕外婦家屑属岩嵐嶺帆年広廊弦徒御房技数斗昭晴服末村松柳栗比気汽波流火焙無版留発發神秋税筆粧紳絶翠自菓葵藍虎虹衆術譜貴賞超遊銘限雅霧露靖響須飲飾香鳳鳴鶏鶴巻政磁勤断早稽終角';
+    '記録教習、。〜ぁあぃいぅうぇえぉおかがきぎくぐけげこごさざしじすずせぜそぞただちぢっつづてでとどなにぬねのはばぱひびぴふぶぷへべぺほぼぽまみむめもゃやゅゆょよらりるれろゎわゐゑをんァアィイゥウェエォオカガキギクグケゲコゴサザシジスズセゼソゾタダチヂッツヅテデトドナニヌネノハバパヒビピフブプヘベペホボポマミムメモャヤュユョヨラリルレロヮワヰヱヲンヴヵヶヷヸヹヺ・ー一丁三下不丑中串丸丹主乃也乱予二五井交京人今会価倉倶健備先光入全八公六兵円冴冷処出分切列初制刺刻前劇力動勝北千午半南占印原取口古台司名呑周味咲品員哲唄唐喫営噌四回団囲図国園地堂場塔塗塩士声売夏多夜夢大天太夫央奏奴姫子安定宝室宮宵宿寄富対寿将小局居屋山岸島川工差巳市席帯常平底店度座庫康彗影後心必急恋想意慎戸所手打拍揚摩放整文料新旅日明星映春時曜曲書替最月有朝木本杯東板枝校根桃桜棋森業極楽横樺橋橘機檬檸次歌歓止正武歩歯水永求汐江池決河油泉注洋浜浦海深渋港湘湯湾満源溜滑滞演漬潮瀬灯炉炒点烏焼煎煙煮熟熱燗牡物特状猫玉王珀珈珠理琥琲環生産田男町画番白百盛盤目直看真石碁確社祭禁福秀科穴空立端第筏管篠紅純紫絵絹緑線練美羽老職肉肌胃腐腸舗舟航船色芝花苑英茜茶荒荘華落葉蔵薇薔薫薬藤蘭虫蛸行街衛衣装西見覧観計記設話謡谷豆負貨販貸賊質赤走足路身車転輸辛辰込迎送逆通速運道邪部都酒醤野金鉛銀錨録長門閉間闘陸階際雀雨雪雫雲電青非靴鞄音風飛食飯餃館首馬駅駐高魚鮑鮨鮪鯛鰹鳥麦麺麻黒龍－２４万亭保免具内凪化卓合呉命和器型堀夕外婦家屑属岩嵐嶺帆年広廊弦徒御房技数斗昭晴服末村松柳栗比気汽波流火焙無版留発發神秋税筆粧紳絶翠自菓葵藍虎虹衆術譜貴賞超遊銘限雅霧露靖響須飲飾香鳳鳴鶏鶴巻政磁勤断早稽終角';
   try {
     await Promise.race([document.fonts.load('16px DotGothic16', jp), new Promise(r => setTimeout(r, 4000))]);
   } catch {}
@@ -1312,6 +1369,26 @@ async function boot(data) {
   settings();
   showFps(S.fps0);
   greet();
+  lessons = createLessons({
+    stage,
+    driving: () => S.run && S.camp,
+    state: () => ({
+      b: camp.body,
+      road: S.road,
+      cam: rig.i,
+      target: menu.gps.target,
+      roam: S.run && S.camp && camp.mode === 'roam' && !menu.isOpen && !S.fade,
+      racing: camp.mode === 'grid' || camp.mode === 'run',
+    }),
+    sfx: n => P.sfx?.(n),
+    resume: () => menu.isOpen && camp.mode !== 'show' && menu.close(),
+    startCampaign: () => !$('go2').disabled && startCampaign(),
+    replay: () => {
+      replay();
+      orbitBehindIntro();
+    },
+  });
+  $('how').onclick = () => lessons.open();
   $('acc').onclick = () => account.open();
   $('fpsb').onclick = () => showFps(!corner.fps);
   rig.set(S.cam0 || 0);
@@ -1336,18 +1413,7 @@ async function boot(data) {
     pipe.level = 1;
     size();
   }
-  if (document.body.classList.contains('intro')) {
-    // the car turns slowly behind the start screen
-    rig.set(CAMS.findIndex(c => c.id === 'orbit'));
-    rig.drag.x = 2.6;
-    const back = () => {
-      removeEventListener('intro-cut', back);
-      removeEventListener('intro-over', back);
-      if (rig.id === 'orbit' && !S.run) rig.set(S.cam0 || 0);
-    };
-    addEventListener('intro-cut', back);
-    addEventListener('intro-over', back);
-  }
+  if (document.body.classList.contains('intro')) orbitBehindIntro();
   document.body.classList.add('ready');
   $('key').disabled = $('go2').disabled = false;
   new ResizeObserver(size).observe(stage);

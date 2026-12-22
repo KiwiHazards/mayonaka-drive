@@ -1243,11 +1243,41 @@
 @media (hover: hover) and (min-width: 700px) {
   .cm-hud .hud-skill {
     left: auto;
-    right: 14px;
+    right: 70px;
     top: 12px;
     translate: none;
   }
   .cm-pops {
     top: 96px;
   }
+}
+
+/* Money and nitro come when they change or are in use */
+.hud-money {
+  top: 52px;
+}
+.hud-money,
+.hud-nitro {
+  transition: opacity 0.35s;
+}
+.cm-hud .calm {
+  opacity: 0;
+}
+@media (hover: none) {
+  .hud-money {
+    top: 8px;
+    left: 8px;
+  }
+}
+/* touch, held upright: the race line beside the panel button, the speed under it */
+@media (hover: none) and (max-width: 560px) {
+  .cm .hud-race {
+    top: 8px;
+    left: 8px;
+    translate: none;
+    width: calc(100cqw - 68px);
+  }
+}
+.racing .hud-money {
+  display: none;
 }

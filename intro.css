@@ -355,17 +355,9 @@ body:not(.intro) #intro {
 .arriving #title {
   animation: in-menu 0.75s 0.75s cubic-bezier(0.15, 0.9, 0.25, 1) both;
 }
-.arriving #deck {
-  animation: in-deck 0.7s 0.7s cubic-bezier(0.15, 0.9, 0.25, 1) both;
-}
 @keyframes in-menu {
   from {
     transform: translateX(-120%);
-  }
-}
-@keyframes in-deck {
-  from {
-    transform: translateY(100%);
   }
 }
 .intro:not(.arriving) #deck,
@@ -376,7 +368,7 @@ body:not(.intro) #intro {
 /* saving and frame rate */
 #corner {
   position: absolute;
-  right: 14px;
+  right: 66px;
   top: 12px;
   display: flex;
   flex-direction: row-reverse;
@@ -387,7 +379,7 @@ body:not(.intro) #intro {
 .camp #corner {
   right: auto;
   left: 14px;
-  top: 78px;
+  top: 12px;
   flex-direction: row;
 }
 #corner > * {
@@ -446,7 +438,7 @@ body:not(.intro) #intro {
   height: 44px;
   font-size: 16px;
 }
-#account {
+.window {
   border: 0;
   color: var(--ink);
   background: #1b0f24;
@@ -460,28 +452,28 @@ body:not(.intro) #intro {
     inset 0 0 0 6px #8ff5dc,
     6px 6px 0 #0a0612;
 }
-#account::backdrop {
+.window::backdrop {
   background: #0a0612b8;
 }
-#account h2 {
+.window h2 {
   margin: 0 0 12px;
   font-weight: 400;
   font-size: 26px;
   color: #ffd9a0;
 }
-#account h2 small {
+.window h2 small {
   font-size: 16px;
   color: #c9a7b0;
   margin-left: 8px;
 }
-#account label {
+.window label {
   display: grid;
   gap: 5px;
   margin-bottom: 14px;
   color: #c9a7b0;
 }
-#account input,
-#account textarea {
+.window input,
+.window textarea {
   font: inherit;
   color: var(--ink);
   background: #0e0b1c;
@@ -493,42 +485,42 @@ body:not(.intro) #intro {
   user-select: text;
   -webkit-user-select: text;
 }
-#account textarea {
+.window textarea {
   height: 74px;
   padding: 8px 12px;
   resize: none;
   word-break: break-all;
 }
-#account dl {
+.window dl {
   margin: 0 0 14px;
   display: grid;
   gap: 3px;
 }
-#account dl div {
+.window dl div {
   display: grid;
   grid-template-columns: 112px 1fr;
 }
-#account p {
+.window p {
   margin: 0 0 12px;
   font-size: 15px;
   color: #d9c6d0;
 }
-#account .say:empty {
+.window .say:empty {
   display: none;
 }
-#account .say {
+.window .say {
   color: #8ff5dc;
 }
-#account .row {
+.window .row {
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
   margin-bottom: 12px;
 }
-#account details {
+.window details {
   margin-bottom: 14px;
 }
-#account summary {
+.window summary {
   cursor: pointer;
   min-height: 32px;
   color: #ffd9a0;
@@ -551,10 +543,14 @@ body:not(.intro) #intro {
 @media (prefers-reduced-motion: reduce) {
   #intro *,
   .arriving #title,
-  .arriving #deck,
   #saving canvas {
     animation-duration: 0.01s !important;
     animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
   }
+}
+
+/* autosaves only show the card: words appear when you ask for a save or one fails */
+#saving:not(.bad) span {
+  display: none;
 }

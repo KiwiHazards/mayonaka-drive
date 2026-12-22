@@ -1,0 +1,317 @@
+// Learning to drive: a short first drive with one thing to do at a time, and a How to play window. Styles: lessons.css.
+const mk = (tag, o = {}, ...kids) => {
+  const e = Object.assign(document.createElement(tag), o);
+  e.append(...kids);
+  return e;
+};
+const KEY = 'mayonaka.lessons',
+  touch = matchMedia('(hover: none)').matches;
+const pad = () => {
+  try {
+    return [...(navigator.getGamepads?.() || [])].some(p => p?.connected && p.mapping === 'standard');
+  } catch {
+    return false;
+  }
+};
+/** The words for a control on what the player is holding: keyboard, touch or gamepad */
+const NAMES = {
+  gas: ['Up or W', 'Gas', 'Right trigger'],
+  steer: ['Left and right, or A and D', 'The arrows', 'Left stick'],
+  brake: ['Down or S', 'Brake', 'Left trigger'],
+  hand: ['Space', 'Drift', 'A'],
+  nos: ['Shift', 'Nitro', 'B'],
+  cam: ['C', 'Camera, in the panel at top right', 'C'],
+  map: ['J', 'Panel at top right, Menu, Map', 'J'],
+  go: ['Enter', 'The sign on screen', 'Enter'],
+};
+const name = k => NAMES[k][touch ? 1 : pad() ? 2 : 0];
+
+/* Each lesson: what to press, what to do, and done(c, m), which looks at the car. c: {b: body, i: input, mode, cam, target}, m: this lesson's own notes.
+   It returns how far along it is, 0 to 1. */
+const held = (m, on, dt, sec) => (m.t = on ? (m.t || 0) + dt : Math.max(0, (m.t || 0) - dt)) / sec;
+const LESSONS = [
+  { title: 'Pull away', key: 'gas', text: 'Hold the gas until you reach 50 km/h.', done: c => c.b.u / 13.9 },
+  {
+    title: 'Change lanes',
+    key: 'steer',
+    text: 'Steer gently into the next lane and hold it. Keep left: the right side is oncoming traffic.',
+    done(c, m) {
+      m.from ??= c.b.lat;
+      if (m.road !== c.road) ((m.road = c.road), (m.from = c.b.lat));
+      return Math.abs(c.b.lat - m.from) / 2.6;
+    },
+  },
+  {
+    title: 'Stop and reverse',
+    key: 'brake',
+    text: 'Brake to a stop, then keep holding to back up. Steering works in reverse too.',
+    done: (c, m, dt) => held(m, c.b.u < -1.5, dt, 0.8),
+  },
+  {
+    title: 'Slide',
+    key: 'hand',
+    text: 'Get above 60 km/h, turn in and tap this. Keep the gas on and steer the way you want to go.',
+    done: (c, m, dt) => held(m, Math.abs(c.b.beta) > 0.19 && c.b.u > 8, dt, 0.6),
+  },
+  {
+    title: 'Burn nitro',
+    key: 'nos',
+    text: 'Hold it with the gas on. Near misses, slipstreams and slides fill the bottle again.',
+    skip: c => !c.b.spec.nitro,
+    done: (c, m, dt) => held(m, c.b.burning > 0, dt, 0.8),
+  },
+  {
+    title: 'Try another view',
+    key: 'cam',
+    text: 'There are ten cameras. Pick the one you like to drive with.',
+    done(c, m) {
+      m.cam ??= c.cam;
+      return c.cam !== m.cam ? 1 : 0;
+    },
+  },
+  {
+    title: 'Set a destination',
+    key: 'map',
+    text: 'Open the map, pick an event marked Open and choose Set destination. A line then leads you there.',
+    done: c => (c.target ? 1 : 0),
+  },
+  {
+    title: 'Start your first event',
+    key: 'go',
+    text: 'Follow the line to the light on the road. Slow down inside it and press this.',
+    done: c => (c.racing ? 1 : 0),
+  },
+];
+
+const GUIDE = [
+  [
+    'Driving',
+    [
+      ['Gas, brake, steer', () => `${name('gas')}. ${name('brake')}. ${name('steer')}.`],
+      ['Corners', 'Brake in a straight line first, then turn, then gas. Too much of everything at once and the front slides wide.'],
+      ['Reverse', 'Stop, then keep holding the brake. Press the gas to go forward again.'],
+      ['Radio, camera and view', () => (touch ? 'The button at top right.' : 'The button at top right, or O.')],
+      ['Stuck', touch ? 'Brake to back away from the wall, then steer out.' : 'Press R to put the car back on the road.'],
+      ['Slipstream', 'Sit close behind another car. You go faster and the nitro fills.'],
+    ],
+  ],
+  [
+    'Sliding',
+    [
+      ['Start a slide', () => `Turn in, tap ${touch || pad() ? name('hand') : 'Space'}, keep the gas on.`],
+      ['Hold it', 'Steer toward where you want to go. More gas makes it wider, less gas brings it back.'],
+      ['Too much', 'Ease off the gas and straighten the wheel. Do not brake hard.'],
+      ['Make it easier', 'The mechanic in the garage reads your driving and suggests a setup.'],
+    ],
+  ],
+  [
+    'Points and nitro',
+    [
+      ['Skill chain', 'Slides, near misses, overtakes and slipstreams build points. Keep them coming to raise the multiplier, up to 6.'],
+      ['Bank it', 'Take a breath for three seconds and the points turn into money and fans.'],
+      ['Lose it', 'A hard hit drops the chain.'],
+      ['Nitro', () => `${name('nos')}, with the gas on. It needs a nitro bottle: fit one at the garage if your car has none.`],
+    ],
+  ],
+  [
+    'Events',
+    [
+      ['Race and duel', 'Finish in front. The red diamonds on the map are the others.'],
+      ['Time trial', 'Beat the clock. There is a time for bronze, silver and gold.'],
+      ['Drift', 'Long, wide, fast slides score most.'],
+      ['Tofu run', 'Drive fast but smooth. Hard turns and hits spill the water.'],
+      ['Next events', 'Medals and fans unlock more.'],
+    ],
+  ],
+  [
+    'Cars and money',
+    [
+      ['Garage', 'Night Owl Tuning in Roppongi: parts, setup, paint and glow.'],
+      ['New cars', 'Harbour Motors by Tokyo Bay.'],
+      ['Best first parts', 'Tyres and brakes make every event easier. Engine and turbo help on the expressway.'],
+      ['Saving', 'It happens by itself, when you see the small card. Look under Save account for a backup.'],
+    ],
+  ],
+];
+
+/** kit: {stage, menu, camp(), state() for the lessons, sfx(name), startCampaign(), replay()} */
+export function createLessons(kit) {
+  let at = -1, // the lesson running, or -1
+    notes = {},
+    pause = 0,
+    asked = false; // whether this drive has been offered the lessons
+  const read = () => {
+      try {
+        return localStorage[KEY];
+      } catch {}
+    },
+    write = v => {
+      try {
+        localStorage[KEY] = v;
+      } catch {}
+    };
+  const title = mk('b'),
+    count = mk('small'),
+    key = mk('kbd'),
+    text = mk('p'),
+    fill = mk('i'),
+    off = (label, f) =>
+      mk('button', {
+        type: 'button',
+        textContent: label,
+        onclick: e => {
+          e.currentTarget.blur(); // the keys go back to the car
+          f();
+        },
+      }),
+    card = mk(
+      'div',
+      { id: 'lesson', role: 'status', hidden: true },
+      mk('div', { className: 'top' }, title, count),
+      key,
+      text,
+      mk('div', { className: 'gauge' }, fill),
+      mk(
+        'div',
+        { className: 'row' },
+        off('Skip this', () => next()),
+        off('End lessons', () => end()),
+      ),
+    );
+  kit.stage.append(card);
+  function draw() {
+    const q = LESSONS[at];
+    if (!q) return;
+    title.textContent = q.title;
+    count.textContent = `${at + 1} of ${LESSONS.length}`;
+    key.textContent = name(q.key);
+    text.textContent = q.text;
+    fill.style.width = '0';
+    card.classList.remove('good');
+  }
+  function next() {
+    at++;
+    notes = {};
+    pause = 0;
+    const c = kit.state();
+    while (LESSONS[at]?.skip?.(c)) at++;
+    if (at >= LESSONS.length) return end();
+    write(String(at));
+    draw();
+  }
+  function end() {
+    at = -1;
+    card.hidden = true;
+    write('done');
+  }
+  const api = {
+    get running() {
+      return at;
+    },
+    /** Whether there is anything left to teach */
+    get due() {
+      return read() !== 'done';
+    },
+    /** First campaign drive, or carrying on where the player stopped. True when there is something to teach. */
+    offer() {
+      asked = true;
+      const v = read();
+      if (v === 'done') return false;
+      at = Math.max(-1, Math.min(LESSONS.length - 1, parseInt(v ?? '0', 10) || 0) - 1);
+      next();
+      return at >= 0;
+    },
+    restart() {
+      write('0');
+      if (kit.driving()) api.offer();
+    },
+    stop() {
+      asked = false;
+      at = -1;
+      card.hidden = true;
+    },
+    /** Every frame of the campaign */
+    update(dt) {
+      if (at < 0 && asked) return;
+      const c = kit.state();
+      if (at < 0 && (!c.roam || !api.offer())) return;
+      const q = LESSONS[at],
+        on = c.roam || (q.key === 'go' && c.racing);
+      card.hidden = !on;
+      if (!on) return;
+      if (pause > 0) {
+        if ((pause -= dt) <= 0) next();
+        return;
+      }
+      const k = Math.max(0, Math.min(1, q.done(c, notes, dt) || 0));
+      fill.style.width = Math.round(k * 100) + '%';
+      if (k >= 1) {
+        pause = 1.1;
+        card.classList.add('good');
+        text.textContent = at === LESSONS.length - 1 ? 'That is everything. Have a good night.' : 'Nice.';
+        kit.sfx('skill');
+      }
+    },
+  };
+
+  // ---------------------------------------------------------------- how to play
+  const list = mk('dl'),
+    tabs = mk('div', { className: 'row tabs', role: 'group', ariaLabel: 'Subjects' }),
+    win = mk(
+      'dialog',
+      { id: 'howto', className: 'window', ariaLabel: 'How to play' },
+      mk('h2', {}, 'How to play', mk('small', { lang: 'ja', textContent: '教習' })),
+      tabs,
+      list,
+      mk(
+        'div',
+        { className: 'row end' },
+        mk('button', {
+          type: 'button',
+          className: 'main',
+          id: 'learn',
+          textContent: 'Start the lessons',
+          onclick: () => {
+            win.close();
+            write('0');
+            kit.driving() ? (kit.resume(), api.offer()) : kit.startCampaign();
+          },
+        }),
+        mk('button', {
+          type: 'button',
+          id: 'again',
+          textContent: 'Watch the start-up',
+          onclick: () => {
+            win.close();
+            kit.replay();
+          },
+        }),
+        mk('button', { type: 'button', textContent: 'Close', onclick: () => win.close() }),
+      ),
+    );
+  document.body.append(win);
+  function page(i) {
+    [...tabs.children].forEach((b, k) => b.setAttribute('aria-pressed', k === i));
+    list.replaceChildren(
+      ...GUIDE[i][1].map(([a, b]) =>
+        mk('div', {}, mk('dt', { textContent: a }), mk('dd', { textContent: typeof b === 'function' ? b() : b })),
+      ),
+    );
+  }
+  tabs.append(...GUIDE.map(([t], i) => mk('button', { type: 'button', textContent: t, onclick: () => page(i) })));
+  // keys pressed in the window never reach the car or the menus
+  for (const n of ['keydown', 'keyup'])
+    addEventListener(
+      n,
+      e => {
+        if (win.open) e.stopImmediatePropagation();
+      },
+      true,
+    );
+  api.open = () => {
+    page(0);
+    win.querySelector('#again').hidden = kit.driving();
+    win.showModal();
+  };
+  return api;
+}

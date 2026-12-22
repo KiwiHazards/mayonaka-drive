@@ -1155,6 +1155,19 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     }
     slide.update(st.slide);
     vis(H.nitro, st.nitro != null);
+    // shown while filling or burning, and for a moment after; money after it changes
+    const now = performance.now(),
+      cash = `${st.cash}/${st.fans}`;
+    if (st.nitro != null && Math.abs(st.nitro - (H.nWas ?? -1)) > 0.004) {
+      if (H.nWas == null || st.nitro < H.nWas || st.nitro > 0.999) H.nTill = now + 3500;
+      H.nWas = st.nitro;
+    }
+    if (cash !== H.cashWas) {
+      H.cashWas = cash;
+      H.cashTill = now + 5000;
+    }
+    H.nitro.classList.toggle('calm', now > (H.nTill || 0) && st.mode !== 'run');
+    H.money.classList.toggle('calm', now > (H.cashTill || 0));
     if (st.nitro != null) fill(H.nitroFill, st.nitro);
   }
   const slide = createSlideGauge({ h });
