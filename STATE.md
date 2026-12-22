@@ -13,7 +13,7 @@ Events with `closed: true` have no traffic, and fences across the side roads. On
 The barriers in the tunnel forks are gone: signs only, the lane picks the way.
 
 ## Next
-Tasks 7 to 12 are open, for two people side by side: docs/tasks/7-12-start-here.md. Police, a yakuza story, steady signs and a mountain pass (task 13) are being built on their own branches.
+Tasks 7 to 12 are open, for two people side by side: docs/tasks/7-12-start-here.md. Police, a yakuza story and a mountain pass (task 13) are being built on their own branches.
 
 ## Gauges
 Garage, Gauges: seven clusters (40,000 to 2,400,000 yen) besides the free standard one, five light colours, and four extras (shift light, boost gauge with peak hold, start-up sweep, speed chime). Bought once, fitted per car; a new car starts with those of the car you came in. Saved as `gauges` (owned) and `cars[id].gauge` (fitted), both checked on load. A cluster with a nitro bar replaces the separate one. Check with tools/gauges.mjs.
@@ -23,6 +23,9 @@ Reverse steers as a real car does and needs 0.2 s at rest with the brake held. B
 
 ## Tofu runs
 The tray follows the car's weight half a second behind (`Campaign.slosh`): taps and kerbs do nothing; a corner or stop held hard past 0.85 g, a slide past 14 degrees, or a hit (`jolt`, once per hit, at most a fifth) spills. The bar reads "Spilling" and turns red while it rises. Medal times and rewards are unchanged. Measure with `tools/page/tofu.js`. Not yet tried by a person.
+
+## Flashing signs
+Billboards flashed because their pictures lay 2 cm over their backing, finer than the depth buffer at a distance (near plane 8 cm). Fixed: sign modes are pulled nearer in depth, outside cameras use a 0.3 m near plane, the random blackouts of modes 3 and 5 and of the event marker are gone, the star sign no longer goes dark. Measured with `tools/page/flicker.js`; not judged by a person in motion.
 
 ## How `main` got here
 1. All source reformatted with Prettier. No behaviour change: see Checks.

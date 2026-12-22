@@ -2604,7 +2604,7 @@ const SHOPS = {
     neonText(m, n2, 0, 5.3, 0.22, 1.35, B, { r: 0.055, emit: 5 });
     neonText(m, 'DISCO', 0, 4.35, 0.2, 0.62, A, { r: 0.04 });
     halo(g, 0, 5.5, 0.3, 10, 5, A, 0.4);
-    neon(m, 'star', -w / 2 + 1.2, 5, 0.24, 1.3, NEON.gold, { mode: 4, seed: 0.1, r: 0.045 });
+    neon(m, 'star', -w / 2 + 1.2, 5, 0.24, 1.3, NEON.gold, { seed: 0.1, r: 0.045 });
     neon(m, 'heel', w / 2 - 1.3, 5, 0.24, 1.2, NEON.red, { r: 0.045 });
     m.set('#c02040', 0.5).box(0, 0.01, 1.4, 2.4, 0.02, 3.2);
     for (let i = 0; i < 4; i++)

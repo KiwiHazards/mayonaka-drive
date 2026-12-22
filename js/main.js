@@ -202,7 +202,7 @@ function pickLights() {
   }
   for (; a < L.length && L[a].s < s1; a++) {
     const l = L[a],
-      q = Math.hypot(l.x - c.x, l.y - c.y, l.z - c.z) - l.r * 0.5 + ((l.s - S.s) * f < -8 ? 22 : 0);
+      q = Math.hypot(l.x - c.x, l.y - c.y, l.z - c.z) - l.r * 0.5 + clamp((-(l.s - S.s) * f - 4) * 2.75, 0, 22); // eased in, so no lamp is dropped at a stroke
     best.push([q, l]);
   }
   setLamps();
