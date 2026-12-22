@@ -22,13 +22,13 @@ Task 2 is the hard one and touches shared files, so one agent should do it alone
 ```bash
 git worktree add ../mayonaka-drift -b drift-tuner && cd ../mayonaka-drift && python3 -m http.server 8141
 ```
-Give the agent the brief, CLAUDE.md, and that folder and port. It commits on its branch and reports: what exists, test numbers, what is untested. Then merge, run `tools/check.sh all /tmp/base`, and update STATE.md.
+Give the agent the brief, CLAUDE.md, and that folder and port. It commits on its branch and reports: what exists, test numbers, what is untested. Then merge, run `tools/check.sh all /tmp/base` (made with `git worktree add /tmp/base 28e5ac2`, the live build), and update STATE.md.
 
 ## Task 6: finish and make live
 1. Hide or finish anything that still says "Coming soon".
 2. Add life to the grid: speed traps, and runs with a destination instead of a fixed route ("get to X by any road", types time and tofu) guided by the GPS, plus one drift run. Do not change the 24 existing events. Races with rivals stay on the loop unless task 2 leaves an easy way to route them.
 3. `tools/check.sh all /tmp/base`, then `tools/screens.mjs` at 1280x720 and 390x844, then a soak through every junction and fork both ways.
-4. Update the artifact in STATE.md. Only the owner's Claude can do it (claude-artifacts tools). Order: `get_artifact` for the live version, `list_files`, then `publish_files` with that version as `base_version`, files at the same relative paths. Send index.html, *.css, thumb.png, js/** and vendor/** (vendor is unchanged, so it can be left out). Leave out cars-stub.js, districts/stub.js, 2d-prototype, tools, docs and *.md. The `db` and `user` capabilities are already declared and carry over. Tag the commit `live-<version>`.
+4. Update the artifact in STATE.md. Only the owner's Claude can do it (claude-artifacts tools). Order: `get_artifact` for the live version, `list_files`, then `publish_files` with that version as `base_version`, files at the same relative paths. Send index.html, *.css, thumb.png, js/** and vendor/** (vendor is unchanged, so it can be left out). Leave out cars-stub.js, districts/stub.js, 2d-prototype, tools, docs and *.md. The `db` and `user` capabilities are already declared and carry over. Then write the new version and its commit hash in STATE.md (tags cannot be pushed from Claude's cloud container).
 5. Say "updated the artifact" to the owner, never "published". Show screenshots and list honestly what nobody has tested.
 
 ## Decisions already made
