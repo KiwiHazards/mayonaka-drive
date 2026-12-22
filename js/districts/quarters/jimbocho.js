@@ -216,7 +216,10 @@ export function jimbocho(atlas, r) {
       ]),
     });
   // emblems that close the long views
-  const emblem = fn => atlas.draw(160, 160, fn);
+  const emblem = fn => {
+    let done;
+    return () => (done ||= atlas.draw(160, 160, fn)); // painted only if a road ends here
+  };
   const E = [
     emblem(g => {
       // an open book under a lamp
@@ -439,7 +442,7 @@ export function jimbocho(atlas, r) {
     K.eave(c, 0, 7.3, w, 1.3, 0.8, '#343c58');
     // the tall centre with its emblem, under a great gabled roof
     c.m.set('#4a2c1e', 0.12).box(0, 8.1, -2.2, 12.8, h - 8.1 + 1.4, 4, 'd');
-    K.panel(c.m, E[k % 4], -5.6, 8.6, 5.6, 19.8, -0.15, 1.25);
+    K.panel(c.m, E[k % 4](), -5.6, 8.6, 5.6, 19.8, -0.15, 1.25);
     K.tubes(c.m, -5.9, 8.4, 5.9, 20.1, -0.1, '#ffb050', 3, 0.16);
     for (const s of [-1, 1]) {
       c.m.set('#2c3452', 0.12, 0.3).bar([s * 8, 19.2, 0.4], [0, 24.4, 0.4], 0.55);

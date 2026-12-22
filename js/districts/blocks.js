@@ -5,6 +5,7 @@ import { akihabara } from './quarters/akihabara.js';
 import { shimbashi } from './quarters/shimbashi.js';
 import { ginza } from './quarters/ginza.js';
 import * as K from './quarters/common.js';
+import { VIA } from './viaduct.js';
 
 const Y = 0.16, // pavement height
   END = 24.8, // width of what closes a road
@@ -149,9 +150,14 @@ export function buildBlocks(layer, blocks, grid) {
           w = sx - 1.5 - r() * 3,
           d = sz - 1.5 - r() * 3,
           wall = pick(r, Q.mid.walls);
-        m.building(x, Y, z, w, h, d, { wall, style: Q.mid.style, seed: r(), bright: Q.mid.bright });
+        // bare flat roofs, no parapets: these are only seen over the front row
+        const block = (x, y, z, w, h, d, bright) => {
+          m.building(x, y, z, w, h, d, { wall, style: Q.mid.style, seed: r(), bright, skip: 't' });
+          m.set('#1c1a26').quad([x - w / 2, y + h, z + d / 2], [x + w / 2, y + h, z + d / 2], [x + w / 2, y + h, z - d / 2], [x - w / 2, y + h, z - d / 2]); // prettier-ignore
+        };
+        block(x, Y, z, w, h, d, Q.mid.bright);
         if (r() < 0.45) {
-          m.building(x + (r() - 0.5) * 3, Y + h, z, w * 0.55, 3 + r() * 5, d * 0.55, { wall, style: Q.mid.style, seed: r(), bright: 0.6 });
+          block(x + (r() - 0.5) * 3, Y + h, z, w * 0.55, 3 + r() * 5, d * 0.55, 0.6);
         } else if (r() < 0.4) {
           m.set('#ff3030', 4, 0, 4, r()).box(x, Y + h + 2.4, z, 0.4, 0.4, 0.4);
           m.set('#2a2834').box(x, Y + h, z, 0.15, 2.4, 0.15);
@@ -192,6 +198,8 @@ export function buildBlocks(layer, blocks, grid) {
         const g = layer.solid(ew ? mid : (lo + hi) / 2, ew ? (lo + hi) / 2 : mid).at(new THREE.Matrix4()),
           [u0, u1, w0, w1] = ew ? [mid - 2.2, mid + 2.2, lo, hi] : [lo, hi, mid - 2.2, mid + 2.2];
         g.set('#2a242c', 0.03, 0.4).quad([u0, Y, w1], [u1, Y, w1], [u1, Y, w0], [u0, Y, w0]);
+        // under the railway on the Shimbashi side: a brick arch at each mouth and every so often behind it
+        if (ew && Math.abs(mid - VIA.x) < 1 && a.quarter === 'shimbashi') for (let z = lo + 0.3; z < hi; z += 13.6) arch(mid, z);
         // each mouth that opens onto a road
         const mouths = [
           [ew ? 'n' : 'w', lo],
@@ -210,9 +218,9 @@ export function buildBlocks(layer, blocks, grid) {
           for (const s of [-1, 1]) {
             c.d
               .set('#4a4652', 0.08)
-              .box(s * 2.08, 0, -2.5 - (s > 0), 0.14, 7, 0.14, 'd')
+              .box(s * 2.08, 0, -2.5 - (s > 0), 0.14, 5.8, 0.14, 'd')
               .box(s * 2.08, 5.2, -5, 0.14, 0.14, 8, '');
-            K.sub(c, s * 2.15, 0, -6, (-s * Math.PI) / 2, () => K.services(c, 0, 9, 0, r));
+            K.sub(c, s * 2.15, 0, -6, (-s * Math.PI) / 2, () => K.services(c, 0, 5.8, 0, r));
           }
           const sd = k % 2 ? 1 : -1;
           K.sub(c, sd * 1.75, 0, -2.2, (-sd * Math.PI) / 2, () => {
@@ -231,6 +239,21 @@ export function buildBlocks(layer, blocks, grid) {
           if (Q.alley.smoke) c.steam(sd * 1.4, 1.2, -4, 0.8);
         }
       }
+  }
+
+  /** a brick arch across the alley, below the railway's girders */
+  function arch(x, z) {
+    const m = layer.solid(x, z).at(new THREE.Matrix4().makeTranslation(x, Y, z)),
+      top = VIA.under - Y - 0.05,
+      pts = K.arc(0, 3.5, 1.9, Math.PI, 0, 8, 1.9);
+    for (const s of [-1, 1]) m.set('#8a4230', 0.14).box(s * 2.05, 0, 0, 0.3, top, 0.5, 'd');
+    for (let i = 0; i < 8; i++) {
+      const [p, q] = [pts[i], pts[i + 1]];
+      m.set('#8a4230', 0.14);
+      m.quad([p[0], p[1], 0.25], [q[0], q[1], 0.25], [q[0], top, 0.25], [p[0], top, 0.25]);
+      m.quad([q[0], q[1], -0.25], [p[0], p[1], -0.25], [p[0], top, -0.25], [q[0], top, -0.25]);
+      m.set(i % 2 ? '#d8a878' : '#b87858', 0.3).bar([p[0], p[1], 0], [q[0], q[1], 0], 0.2);
+    }
   }
 
   // ---------- small things, by cell, so the far ones can be left out ----------

@@ -190,11 +190,35 @@ export function ginza(atlas, r) {
       ]);
       TC(g, '白鳳百貨店', 80, 134, '#ffe2a0', 22);
     }),
+    emblem(g => {
+      // a bottle of scent among petals
+      K.bands(g, 160, 160, ['#2a1030', '#481848', '#6a2858']);
+      for (let i = 0; i < 18; i++) disc(g, i % 2 ? '#f08cb0' : '#ffc8d8', 14 + ((i * 53) % 134), 14 + ((i * 31) % 108), 4, 3);
+      px(g, '#e8c070', 68, 14, 24, 22);
+      px(g, '#c89c48', 74, 36, 12, 16);
+      disc(g, '#ffe2a0', 80, 90, 44, 40);
+      disc(g, '#ffc860', 80, 96, 34, 28);
+      disc(g, '#fff8e8', 62, 74, 8, 13);
+      TC(g, '花の露', 80, 135, '#ffe2a0', 22);
+    }),
+    emblem(g => {
+      // the draper's gold fan
+      px(g, '#10243a', 0, 0, 160, 160);
+      for (let i = 0; i < 12; i++) {
+        const a = Math.PI * (1.08 + i * 0.07),
+          b = a + Math.PI * 0.07;
+        poly(g, i % 2 ? '#d8a850' : '#ffe2a0', [[80, 118], [80 + Math.cos(a) * 76, 118 + Math.sin(a) * 92], [80 + Math.cos(b) * 76, 118 + Math.sin(b) * 92]]); // prettier-ignore
+      }
+      disc(g, '#c83820', 80, 62, 17);
+      disc(g, '#10243a', 80, 118, 30, 16);
+      disc(g, '#e8c070', 80, 118, 7);
+      TC(g, '松風屋呉服', 80, 136, '#ffe2a0', 22);
+    }),
   ];
   const STONE = ['#c8b498', '#a89890', '#d8ccb4', '#8a8088'];
 
   function ground(c, w, type) {
-    K.recess(c, w - 0.7, 3.5, 0.55, tiles[type], { wall: '#a88c64', floor: '#b0a088', ceil: '#c8b898', e: 0.62 });
+    K.recess(c, w - 0.7, 3.5, 0.55, tiles[type], { wall: '#a88c64', floor: '#b0a088', ceil: '#b8a888', e: 0.55 });
     K.posts(c, w, 3.95, '#2a2420', 0.36);
     for (const s of [-1, 1]) c.m.set(GOLD, 1.6).box(s * (w / 2 - 0.36), 0, 0.03, 0.06, 3.5, 0.06, 'd');
     c.m.set('#2a2420', 0.1).box(0, 3.5, -0.1, w, 0.45, 0.24, '');
@@ -342,15 +366,15 @@ export function ginza(atlas, r) {
       h = 27;
     for (const s of [-1, 0, 1]) K.sub(c, (s * w) / 3, 0, 0, 0, () => ground(c, w / 3, DECK[(k * 2 + s + 6) % DECK.length]));
     K.body(c, 0, 3.95, w, h - 4, c.D, { wall: '#c8b498', style: 3, seed: c.r(), bright: 0.75, fh: 3.6 }, -0.04);
-    K.plate(c, board(['汐路真珠 銀座本店', '白鳳百貨店'][k % 2], 0), 0, 4.2, 0.3, 1.9, { max: w - 2 });
+    K.plate(c, board(['汐路真珠 銀座本店', '白鳳百貨店', '香水 花の露', '松風屋百貨店'][k % 4], 0), 0, 4.2, 0.3, 1.9, { max: w - 2 });
     cornice(c, 6.5, w, 0.6);
     // the great arch of light round the emblem
     c.m.set('#2a2018', 0.08).box(0, 8, 0.1, 15.4, 15.4, 0.3, '');
-    K.panel(c.m, E[k % 2], -7, 8.6, 7, 22.6, 0.27, 1.2);
-    K.stroke(c.m, [[-7.7, 7], [-7.7, 20], ...K.arc(0, 20, 7.7, Math.PI, 0, 14, 7.4), [7.7, 7]], 0.45, GOLD, 3.4, 0.26); // prettier-ignore
-    K.stroke(c.m, [[-8.5, 7], [-8.5, 20], ...K.arc(0, 20, 8.5, Math.PI, 0, 14, 8.3), [8.5, 7]], 0.35, WHITE, 2.4, 0.12); // prettier-ignore
+    K.panel(c.m, E[k % 4], -7, 8.6, 7, 22.6, 0.27, 1.2);
+    K.stroke(c.m, [[-7.7, 7], [-7.7, 20], ...K.arc(0, 20, 7.7, Math.PI, 0, 14, 7.4), [7.7, 7]], 0.45, GOLD, 2.3, 0.26); // prettier-ignore
+    K.stroke(c.m, [[-8.5, 7], [-8.5, 20], ...K.arc(0, 20, 8.5, Math.PI, 0, 14, 8.3), [8.5, 7]], 0.35, WHITE, 1.7, 0.12); // prettier-ignore
     for (const s of [-1, 1]) {
-      K.plate(c, tall(['宝飾と真珠', '百貨店'][k % 2], 0), s * 10.6, 8, 0.45, 15, { max: 2.4 });
+      K.plate(c, tall(['宝飾と真珠', '百貨店', '香水', '呉服'][k % 4], 0), s * 10.6, 8, 0.45, 15, { max: 2.4 });
       for (const x of [9, 12.2]) c.m.set(GOLD, 2.6).box(s * x, 6.8, 0.2, 0.16, h - 8, 0.12, 'd');
       c.m.set('#e8dcc0', 0.25).box(s * 8, h, -2, 4, 3.4, 4, 'd');
       c.m.set(GOLD, 3).cyl(s * 8, h + 3.4, -2, 0.9, 0.05, 3, 8);

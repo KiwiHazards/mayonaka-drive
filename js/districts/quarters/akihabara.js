@@ -227,7 +227,7 @@ export function akihabara(atlas, r) {
   const WALL = ['#3a3e5a', '#4a3458', '#2e4658', '#565066', '#30304a'];
 
   function ground(c, w, type) {
-    K.recess(c, w - 0.3, 3, 1.3, tiles[type], { wall: '#3a4a60', floor: '#404858', ceil: '#a8b8c8', e: 0.72 });
+    K.recess(c, w - 0.3, 3, 1.3, tiles[type], { wall: '#3a4a60', floor: '#404858', ceil: '#98a8b8', e: 0.62 });
     K.posts(c, w, 3.3, '#20242c', 0.16);
     c.m.set('#d8f4ff', 1.7).box(0, 2.96, -0.1, w - 0.4, 0.07, 0.07, 'td');
     if (type === 'parts') {
