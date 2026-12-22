@@ -20,11 +20,22 @@ It has casual mode and the full campaign. Nothing after that commit is live.
 | Task | State |
 |---|---|
 | 1 Drift tuner and mechanic, 3 streets, 4 blocks | Done, in `main` |
-| 2 Road network | Done on branch `road-network`, which includes `main`. js/net.js, js/city.js, js/districts/downtown.js, and changes in campaign.js, cams.js, main.js |
-| 5 Map and GPS | Done on branch `road-network`. js/gps.js, gps.css |
-| 6 Put together | Not started |
+| 2 Road network | Done, on `claude/modest-cannon-52gq4z`. js/net.js, js/city.js, js/districts/downtown.js, and changes in campaign.js, cams.js, main.js |
+| 5 Map and GPS | Done, same branch. js/gps.js, gps.css |
+| 6 Put together | Built and checked, same branch (it holds all of `road-network` and `main`). Left: merge into `main`, update the artifact |
 
-What a player gets on `road-network`: in free roam the kerb lane at a tunnel fork leads to or from the city centre; downtown has 8 roads, 16 junctions, working signals and traffic; a minimap (K), next-turn guidance, and a full map (J) where any pin or road can be the destination. Events keep to the loop and no fork opens during them. There are no events, shops or traps downtown yet.
+What a player gets: in free roam the kerb lane at a tunnel fork leads to or from the city centre; downtown has 8 roads, 16 junctions, working signals and traffic; a minimap (K), next-turn guidance, and a full map (J) where any pin or road can be the destination. The 24 loop events keep to the loop and no fork opens during them.
+
+Downtown has six runs and four speed traps. Runs are guided by the GPS, any road may be taken, and you carry on from where you arrived:
+
+| Run | Chapter | What |
+|---|---|---|
+| Across the centre | 1 | Time, Ginza to Jimbocho |
+| Tofu for Yurakucho | 2 | Tofu, from Akihabara |
+| Corner study | 2 | Drift, 75 seconds, anywhere |
+| Harbour in a hurry | 3 | Time, out through the tunnel to Harbour Motors |
+| Night shift supper | 4 | Tofu in the rain, to Night Owl Tuning |
+| Beat the last train | 4 | Time, Shiodome to Suidobashi in heavy traffic |
 
 | Check on the joined build | Result |
 |---|---|
@@ -40,6 +51,8 @@ What a player gets on `road-network`: in free roam the kerb lane at a tunnel for
 | Review by someone who built none of it | Five small faults found, all fixed: shoves through a divider (0 of 420 now), map and minimap keys in photo mode, an old shop return point, the turn card under the slide gauge |
 
 Downtown takes 1.6 s to build in the container (behind the "Opening" fade). Heaviest frame of 64 views: 451 draw calls and 1.31 M triangles. The aim was 300 and 1.2 M; the heaviest event on the loop is 390 and 0.99 M.
+
+Checked again after task 6: every line of the table above except `tools/city.mjs` (js/city.js did not change). Casual mode is still pixel-identical and the 24 loop events still match the live build exactly. New: `tools/page/errands.js` (16 edge cases of the runs) passes; `tools/page/runs.js` drives all six. On clear roads an automatic driver beats gold in all five timed runs; in traffic, where it never overtakes, it wins gold in the first two, bronze or nothing in the others. The drift targets come from an automatic drifter that scores about 13,000 in 75 s on the long straight; gold is 9,000. Nobody has judged the difficulty by hand.
 
 ## Earlier checks (before tasks 1, 3 and 4)
 | Check | Result |

@@ -19,9 +19,10 @@ C.E.showResults = (e, r) => (res = r);
 C.E.pop = () => {};
 const prof = sp => profile(sp, g => C.curveG(g), C.loop, C.ev?.type === 'tofu' ? { skill: 0.72, line: 1.05 } : { skill: 0.95 }),
   out = [];
-for (let n = 0; n < EVENTS.length; n++) {
+const LOOP = EVENTS.filter(e => !e.road); // the city runs have page/runs.js
+for (let n = 0; n < LOOP.length; n++) {
   if (n % OF !== PART) continue;
-  const id = EVENTS[n].id;
+  const id = LOOP[n].id;
   seed = n + 1;
   res = null;
   C.start(id);

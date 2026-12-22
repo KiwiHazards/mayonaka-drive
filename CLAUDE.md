@@ -32,7 +32,8 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/setup.mjs`, `tools/grid.mjs`, `tools/net.mjs` | Setup sliders and mechanic, downtown layout, road network: Node only |
 | `tools/city.mjs` | Downtown traffic alone, in Node |
 | `tools/gps.mjs`, `tools/page/gps.js` | Map, guidance and minimap at three screen sizes; the dot on every road |
-| `tools/page/{turns,forks,routes,events,downtown,passes}.js` | Every junction and turn; every fork; driving routes through the whole city; all 24 events with fixed random numbers, to compare with an older build; downtown's draw calls |
+| `tools/page/{turns,forks,routes,events,downtown,passes}.js` | Every junction and turn; every fork; driving routes through the whole city; the 24 loop events with fixed random numbers, to compare with an older build; downtown's draw calls |
+| `tools/page/{runs,errands}.js`, `tools/router.js` | City runs driven through traffic against their medal times; their edge cases (quit, retry, recover, saves); the automatic driver that follows a route |
 | `tools/downtown.mjs`, `tools/hide.mjs` | Downtown stills without the game; proof that hidden cells were not visible |
 | `tools/sheet.py`, `tools/diff.py` | Contact sheet, image difference |
 
@@ -56,6 +57,7 @@ Only one district is shown at a time. `di` 0 Roppongi (street, 2220 m), 1 Shinju
 | js/districts/downtown.js | Joins downtown's parts into `world[3]`, places the tunnel forks: `buildDowntown`, `buildForks` |
 | js/districts/{streets,junction,viaduct,forks,blocks}.js, quarters/ | The parts: ground and signals, railway, dividers and signs, buildings |
 | js/city.js | Downtown traffic: signals, queues, turns, collisions |
+| js/runs.js | Gold times for city runs, from the shortest route |
 | js/gps.js, gps.css | Minimap, next-turn card, full map with destinations. Made by menu.js, reached as `menu.gps` |
 | js/saves.js | localStorage plus a private per-user cloud copy (`window.claude.use('db')`); never writes before it has read |
 | js/fleet.js, js/cars.js | Seven campaign cars, rival builds, looks; the casual coupe and traffic models |
@@ -76,6 +78,7 @@ Only one district is shown at a time. `di` 0 Roppongi (street, 2220 m), 1 Shinju
 - Menu fades block input and take time: `S.fade`, `hop`. Resume from a shop must go through `fade()`.
 - Space and Enter must not trigger focused deck buttons while driving (driving keys blur them).
 - `par` times come from `career.parFn` (a simulated reference car plus a traffic allowance), not from fixed numbers.
+- City runs are the events with `road`: `to` (a goal, any way there) or `limit` (seconds). `camp.free` is true in free roam and in them: forks are open, `gone` and `finish` are not used. Their `dist` is stored and `tools/net.mjs` checks it against the route.
 - A placeholder cars file (cars-stub.js) and districts/stub.js document the interfaces; 2d-prototype/ is the first version, kept for reference.
 
 ## Saving usage

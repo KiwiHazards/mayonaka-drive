@@ -1,7 +1,8 @@
 // Campaign mode: free roam, traffic on both sides, rivals, events, skill chains. main.js draws; drive.js moves the car; career.js keeps the money.
 import { THREE, Path, clamp, lerp } from './kit.js';
 import { TUN } from './road.js';
-import { ROAD, RING, DOWN, SWAP, WALL, FORK, pick, crossAt, reproject } from './net.js';
+import { ROAD, RING, DOWN, SWAP, WALL, FORK, pick, crossAt, reproject, route } from './net.js';
+import { cityRun } from './runs.js';
 import { cityTraffic, clearCity } from './city.js';
 import { arms } from './cams.js';
 import { Body, profile, accel, lapTime } from './drive.js';
@@ -39,15 +40,16 @@ export class Campaign {
     this.loop = o;
     const memo = {};
     this.career.parFn = (e, cls) =>
-      (memo[e.id + cls] ||=
-        lapTime(specOf(REF[cls], {}), g => this.curveG(g), this.loop, eventLength(e), {
-          from: this.G(e.di, e.s),
-          skill: e.type === 'tofu' ? 0.74 : 0.9,
-          line: e.type === 'tofu' ? 1 : 0.62,
-          wet: e.rain ? 1 : 0,
-        }) *
-          (1.09 + 0.32 * e.traffic) +
-        1);
+      (memo[e.id + cls] ||= e.road
+        ? cityRun(e, specOf(REF[cls], {}), this.paths)
+        : lapTime(specOf(REF[cls], {}), g => this.curveG(g), this.loop, eventLength(e), {
+            from: this.G(e.di, e.s),
+            skill: e.type === 'tofu' ? 0.74 : 0.9,
+            line: e.type === 'tofu' ? 1 : 0.62,
+            wet: e.rain ? 1 : 0,
+          }) *
+            (1.09 + 0.32 * e.traffic) +
+          1);
     this.mode = 'off';
     this.rivals = [];
     this.pool = {};
@@ -80,6 +82,10 @@ export class Campaign {
   }
   get on() {
     return this.mode !== 'off';
+  }
+  /** Any road may be taken: free roam and city runs. Other events keep to the loop. */
+  get free() {
+    return this.mode === 'roam' || !!this.ev?.road;
   }
   /** The road the player is on */
   get road() {
@@ -194,11 +200,14 @@ export class Campaign {
       for (const { e } of Object.values(at)) add(e, e.type, KERB);
       for (const s of SHOPS) if (here(s)) add(s, s.kind, KERB);
       for (const t of TRAPS) if (here(t)) add(t, 'trap', 0);
+    } else if (this.ev?.road) {
+      const { to, type } = this.ev;
+      if (to && ROAD[to.road].di === S.di) add({ id: 'finish', ...to }, type, 0, 'race');
     } else if (this.ev && this.finish != null && S.di < DOWN) {
       const s = this.local(this.finish);
       if (s > 20 && s < this.path.len - 20) add({ id: 'finish', name: 'Finish', di: S.di, s }, this.ev.type, 0, 'race');
     }
-    this.E.forks?.show(this.mode === 'roam' ? road : null);
+    this.E.forks?.show(this.free ? road : null);
   }
   /** Leave the shop, menu or results and drive */
   roam() {
@@ -213,7 +222,7 @@ export class Campaign {
   }
   recover() {
     const b = this.body,
-      face = Math.cos(b.psi) < 0 && this.mode === 'roam' ? -1 : 1;
+      face = Math.cos(b.psi) < 0 && this.free ? -1 : 1;
     let s = b.s;
     const path = this.path;
     if (path.open) {
@@ -250,10 +259,13 @@ export class Campaign {
       n = field.length,
       slot = i => [ev.s + 14 - i * 5.5, [-5.4, -2.1][i % 2]];
     if (ev.type === 'duel') this.put(ev.di, ev.s, -5.4);
-    else this.put(ev.di, slot(n)[0], n ? slot(n)[1] : -2.1);
+    else this.put(ev.di, slot(n)[0], n ? slot(n)[1] : -2.1, 0, ev.road);
     this.g0 = this.G(ev.di, ev.s);
     this.dist = ev.dist || (ev.laps || 1) * this.loop;
-    this.finish = mod(this.g0 + this.dist, this.loop);
+    this.finish = ev.road ? null : mod(this.g0 + this.dist, this.loop);
+    if (ev.road) this.ret = null;
+    this.left = this.dist;
+    this.leftT = 0;
     this.gone = this.gonePrev = 0;
     this.lastG = this.G(S.di, this.body.s);
     this.gone = this.lastG - this.g0;
@@ -353,6 +365,11 @@ export class Campaign {
         won: ev.type === 'race' ? true : ev.type === 'duel' ? won : !why,
       };
     this.result = res;
+    if (ev.road) {
+      // carry on in the city: where you arrived, or back at the start
+      const at = ev.to && won && !why ? ev.to : ev;
+      this.ret = { di: ROAD[at.road].di, road: at.road, s: at.s, lat: -2.1 };
+    }
     P.sfx?.(good ? 'win' : 'lose');
     this.count = why ? null : ev.type === 'race' ? ['1st', '2nd', '3rd', '4th', '5th', '6th'][this.place - 1] : good ? 'CLEAR' : null;
     if (why) this.E.pop(why, 'bad');
@@ -387,11 +404,20 @@ export class Campaign {
     if (this.goT > 0 && (this.goT -= dt) <= 0) this.count = null;
     const i = this.read(),
       hold = this.mode === 'grid',
-      done = this.mode === 'done';
+      done = this.mode === 'done',
+      back = done && this.free && Math.cos(b.psi) < 0; // a city run can end on the way down a road
     const input = hold
       ? { ...i, gas: 0, brake: 1, steer: i.steer }
       : done
-        ? { steer: clamp((-2.1 - b.lat) * 0.1 - b.psi * 2, -1, 1), gas: 0.12, brake: 0.25, hand: 0, nos: 0 }
+        ? {
+            steer: back
+              ? clamp((b.lat - 2.1) * 0.1 - (b.psi - Math.PI * sgn(b.psi)) * 2, -1, 1)
+              : clamp((-2.1 - b.lat) * 0.1 - b.psi * 2, -1, 1),
+            gas: 0.12,
+            brake: 0.25,
+            hand: 0,
+            nos: 0,
+          }
         : i;
     const env = {
       curve: s => this.path.curve(s),
@@ -574,7 +600,7 @@ export class Campaign {
   dividers(s0, lat0, half) {
     const b = this.body,
       path = this.path;
-    if (this.mode !== 'roam' || !this.E.forks || path.open) return;
+    if (!this.free || !this.E.forks || path.open) return;
     for (const end of [SWAP, path.len - SWAP]) {
       const cs = Math.abs(Math.cos(b.psi)),
         sn = Math.abs(Math.sin(b.psi)),
@@ -626,7 +652,7 @@ export class Campaign {
       dir = b.s >= L - SWAP ? 1 : b.s < SWAP ? -1 : 0;
     if (!dir) return;
     const from = this.road,
-      to = pick(from, dir, b.lat, this.mode !== 'roam' || !this.E.forks),
+      to = pick(from, dir, b.lat, !this.free || !this.E.forks),
       di = ROAD[to].di,
       len = di < DOWN ? this.paths[di].len : ROAD[to].len,
       ds = dir > 0 ? -(L - 2 * SWAP) : len - 2 * SWAP,
@@ -1024,7 +1050,17 @@ export class Campaign {
       this.spill = clamp(this.spill + (g > 0.66 ? (g - 0.66) * 0.26 * dt : -dt * 0.014), 0, 1);
       if (this.spill >= 1) return this.end(false, 'You spilled the tofu');
     }
-    if (this.gone >= this.dist) this.end(true);
+    if (ev.limit) {
+      if (this.time >= ev.limit) this.end(true);
+      return;
+    }
+    if (ev.to) {
+      if (this.road === ev.to.road && Math.abs(b.s - ev.to.s) < 14) return this.end(true);
+      if ((this.leftT -= dt) <= 0) {
+        this.leftT = 0.25;
+        this.left = route({ road: this.road, s: b.s, dir: Math.cos(b.psi) < 0 ? -1 : 1 }, ev.to)?.len ?? this.left;
+      }
+    } else if (this.gone >= this.dist) this.end(true);
     if (ev.type !== 'race' && this.par && ev.type !== 'drift' && this.time > this.par[2] * 1.3) this.end(false, 'Out of time');
   }
 
@@ -1091,7 +1127,7 @@ export class Campaign {
     b.nitro = Math.min(b.spec.nitro, b.nitro + dt * 0.06);
     const k = this.skill;
     if (k && (k.left -= dt / 3) <= 0) this.dropSkill(true);
-    if (this.ev && this.mode === 'run') {
+    if (this.ev && !this.ev.road && this.mode === 'run') {
       if (Math.cos(b.psi) < -0.2 && v > 4) this.wrong += dt;
       else this.wrong = 0;
     } else this.wrong = 0;
@@ -1166,8 +1202,9 @@ export class Campaign {
       fans: c.fans,
       place: this.rivals.length ? this.place || 1 : null,
       of: this.rivals.length + 1,
-      progress: run ? clamp(this.gone / this.dist, 0, 1) : 0,
-      time: this.time,
+      progress: !run ? 0 : clamp(ev.limit ? this.time / ev.limit : ev.to ? 1 - this.left / this.dist : this.gone / this.dist, 0, 1),
+      time: run && ev.limit ? Math.max(0, ev.limit - this.time) : this.time,
+      goal: (run && ev.to) || null,
       par: this.par ? this.par[0] : null,
       count: this.count,
       nitro: b.spec.nitro ? b.nitro / b.spec.nitro : null,

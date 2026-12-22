@@ -334,7 +334,13 @@ await page.waitForTimeout(150);
 const m1 = (await state()).view;
 ok(m1.x < m0.x && m1.z > m0.z, 'drag moves the map, the wheel zooms');
 await page.evaluate(() => document.querySelector('[data-k="f-places"]').click());
-ok(await page.evaluate(() => document.querySelectorAll('.cm-events .cm-row').length === 8), 'filters still work');
+ok(
+  await page.evaluate(async () => {
+    const { SHOPS, TRAPS } = await import('./js/career.js');
+    return document.querySelectorAll('.cm-events .cm-row').length === SHOPS.length + TRAPS.length;
+  }),
+  'filters still work',
+);
 await page.evaluate(() => document.querySelector('[data-pin="dealer"]').click());
 ok(await page.evaluate(() => /Harbour Motors/.test(document.querySelector('.cm-info h3').textContent) && !!document.querySelector('[data-k="start"]') && !!document.querySelector('[data-k="travel"]')), 'a pin picks its place, with Open dealer and Drive there');
 await page.evaluate(() => __drive.menu().close());

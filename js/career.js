@@ -379,6 +379,10 @@ export const TRAPS = [
   { id: 'trap-towers', name: 'Tower row', di: 1, s: 1730, stars: [180, 235, 295] },
   { id: 'trap-deck', name: 'Bridge deck', di: 2, s: 830, stars: [190, 250, 310] },
   { id: 'trap-pylon', name: 'Under the pylon', di: 2, s: 1730, stars: [200, 260, 325] },
+  { id: 'trap-moat', name: 'Moat mile', di: 3, road: 'hibiya', s: 805, stars: [150, 195, 240] },
+  { id: 'trap-books', name: 'Bookshop blast', di: 3, road: 'yasukuni', s: 805, stars: [150, 195, 240] },
+  { id: 'trap-glide', name: 'Ginza glide', di: 3, road: 'chuo', s: 373, stars: [120, 150, 180] },
+  { id: 'trap-tracks', name: 'Under the tracks', di: 3, road: 'harumi', s: 373, stars: [120, 150, 180] },
 ];
 
 // ---------------------------------------------------------------- events
@@ -404,6 +408,13 @@ const SPOT = {
   b5: [2, 1580],
   b6: [2, 1880],
   b7: [2, 2180],
+  // the city centre: [3, s, road]
+  c1: [3, 80, 'chuo'],
+  c2: [3, 640, 'kuramae'],
+  c3: [3, 80, 'harumi'],
+  c4: [3, 80, 'sotobori'],
+  c5: [3, 330, 'kuramae'],
+  c6: [3, 80, 'showa'],
 };
 const L = laps => ({ laps });
 const M = dist => ({ dist });
@@ -417,6 +428,7 @@ const ev = (chapter, id, type, spot, len, cls, name, jp, blurb, rivals, traffic,
   spot,
   di: SPOT[spot][0],
   s: SPOT[spot][1],
+  ...(SPOT[spot][2] ? { road: SPOT[spot][2] } : {}),
   ...len,
   cls,
   rivals,
@@ -425,6 +437,10 @@ const ev = (chapter, id, type, spot, len, cls, name, jp, blurb, rivals, traffic,
   reward: { cash: round(cash * 1.15, 10000), fans },
   ...more,
 });
+/** A run in the city centre: be at a place on any road, by any way. dist is the shortest way there, checked by tools/net.mjs */
+const TO = (name, jp, road, s, dist) => ({ to: { name, jp, road, s }, dist });
+/** Or as much as you can before the clock stops */
+const LIMIT = limit => ({ limit });
 const drift = d => ({ target: [round(d, 100), round(d * 2.6, 100), round(d * 4.4, 100)] });
 export const EVENTS = [
   ev(
@@ -722,6 +738,101 @@ export const EVENTS = [
     { boss: true, needFans: 28000, rain: true },
   ),
 ];
+// City runs come last, so the order of the others stays as it was
+EVENTS.push(
+  ev(
+    1,
+    'city1',
+    'time',
+    'c1',
+    TO('Jimbocho', '神保町', 'yasukuni', 520, 828),
+    'B',
+    'Across the centre',
+    '都心横断',
+    'Ginza to the bookshops. Any road you like.',
+    [],
+    0.4,
+    420000,
+    400,
+  ),
+  ev(
+    2,
+    'city2',
+    'tofu',
+    'c2',
+    TO('Yurakucho', '有楽町', 'harumi', 330, 966),
+    'A',
+    'Tofu for Yurakucho',
+    '有楽町へ豆腐',
+    'The stand under the tracks has run out. Mind the corners.',
+    [],
+    0.4,
+    900000,
+    750,
+  ),
+  ev(
+    2,
+    'city3',
+    'drift',
+    'c3',
+    LIMIT(75),
+    'A',
+    'Corner study',
+    '曲がり角の稽古',
+    'Sixteen junctions, seventy-five seconds. Slide through as many as you can.',
+    [],
+    0.15,
+    850000,
+    800,
+    { target: [2100, 5500, 9000] },
+  ),
+  ev(
+    3,
+    'city4',
+    'time',
+    'c4',
+    TO('Harbour Motors', '港モータース', 'bay', 1000, 1888),
+    'A',
+    'Harbour in a hurry',
+    '港へ急げ',
+    'Out of the centre, through the tunnel and onto the bridge.',
+    [],
+    0.45,
+    1600000,
+    1200,
+  ),
+  ev(
+    4,
+    'city5',
+    'tofu',
+    'c5',
+    TO('Night Owl Tuning', 'ふくろう整備', 'roppongi', 860, 1628),
+    null,
+    'Night shift supper',
+    '夜勤の夜食',
+    'The mechanics are hungry and it is raining.',
+    [],
+    0.45,
+    2800000,
+    2000,
+    { rain: true },
+  ),
+  ev(
+    4,
+    'city6',
+    'time',
+    'c6',
+    TO('Suidobashi', '水道橋', 'hakusan', 660, 1300),
+    null,
+    'Beat the last train',
+    '終電より早く',
+    'Corner to corner in the thick of it. The train does not stop for lights either.',
+    [],
+    0.6,
+    2800000,
+    2000,
+  ),
+);
 const BY_ID = Object.fromEntries(EVENTS.map(e => [e.id, e]));
 export const eventById = id => BY_ID[id];
 export const eventLength = e => (e.laps ? e.laps * LOOP_M : e.dist);

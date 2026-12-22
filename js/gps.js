@@ -163,16 +163,35 @@ export function createGps(kit) {
     if (!t || !ROAD[t.road]) return false;
     const R = ROAD[t.road],
       s = clamp(t.s, R.from, R.to);
-    target = { road: t.road, s, name: t.name || R.name, jp: t.jp ?? (t.name ? undefined : R.jp), key: t.key || null };
+    const next = { road: t.road, s, name: t.name || R.name, jp: t.jp ?? (t.name ? undefined : R.jp), key: t.key || null };
+    if (errand && next.key !== 'finish') {
+      own = next; // chosen during a run: it waits until the run is over
+      return true;
+    }
+    target = next;
     nav = null;
     wait = 0;
     chimed = null;
     return true;
   }
   function clear() {
+    if (errand) return void (own = null);
     target = nav = null;
     chimed = null;
     showCard(null);
+  }
+  /** During a run to a place the guidance leads there. Your own destination comes back afterwards. */
+  let errand = null,
+    own = null;
+  const guiding = () => mode === 'roam' || !!errand;
+  function follows(goal) {
+    if (goal === errand) return;
+    if (!errand) own = target;
+    errand = goal;
+    if (goal) setTarget({ ...goal, key: 'finish' });
+    else if (own) setTarget(own);
+    else clear();
+    if (!goal) own = null;
   }
   const dirOf = car => (Math.cos(car.psi) >= 0 ? 1 : -1);
   function compute(car) {
@@ -218,8 +237,8 @@ export function createGps(kit) {
     return Math.hypot(a.x - b.x, a.y - b.y) < 14;
   }
   function follow(dt, car) {
-    if (!target || mode !== 'roam') return showCard(null);
-    if (arrived(car)) {
+    if (!target || !guiding()) return showCard(null);
+    if (!errand && arrived(car)) {
       kit.pop(`Arrived: ${target.name}`);
       say(`Arrived at ${target.name}`);
       sound('bank');
@@ -395,7 +414,7 @@ export function createGps(kit) {
     g.setTransform(A, B, C_, D, E, F);
     const bg = sheet(size === 'wide' ? 'wide' : 'near');
     g.drawImage(bg.img, bg.x, bg.y, bg.img.width / bg.k, bg.img.height / bg.k);
-    if (nav && target && mode === 'roam') {
+    if (nav && target && guiding()) {
       // only the stretches of the route that can be seen
       const reach = R * 1.8,
         l = nav.line;
@@ -453,7 +472,7 @@ export function createGps(kit) {
       if (kind === 'traffic') pin(Math.round(x), Math.round(y), kind);
       else pin(...held(x, y), kind);
     }
-    if (target && mode === 'roam') {
+    if (target && guiding()) {
       const t = plan(target.road, target.s),
         [x, y] = held(X(t.x, t.y), Y(t.x, t.y));
       g.fillStyle = COL.dark;
@@ -570,7 +589,8 @@ export function createGps(kit) {
     if (!st) return;
     mode = st.mode;
     blips = st.map?.blips || [];
-    if (mode !== 'roam') showCard(null);
+    follows(st.goal || null);
+    if (!guiding()) showCard(null);
     if (st.car && now - lastUpdate > 250) run(dt, st.car);
   }
 

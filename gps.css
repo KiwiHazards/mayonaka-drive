@@ -118,7 +118,7 @@
     top: 8px;
   }
   /* sliding with a destination set: the slide gauge goes under the card, not over it */
-  .cm-hud:has(.gps-card:not([hidden])) .hud-slide {
+  .cm-hud:not(.racing):has(.gps-card:not([hidden])) .hud-slide {
     top: 84px;
     bottom: auto;
   }
@@ -148,6 +148,29 @@
   }
   .gps-left {
     display: none;
+  }
+}
+
+/* a run to a place: the timer has the top of the screen, so the card goes under it, or beside the map where there is no height */
+.cm-hud.racing .gps-card {
+  top: 116px;
+}
+@media (hover: none) and (max-width: 560px) {
+  .cm-hud.racing .gps-card {
+    top: 184px;
+  }
+  .cm-hud.racing:has(.gps-card:not([hidden])) .hud-skill {
+    top: 286px;
+  }
+  .cm-hud.racing:has(.gps-card:not([hidden])) ~ .cm-pops {
+    top: 360px;
+  }
+}
+@media (hover: none) and (min-width: 561px) {
+  .cm-hud.racing .gps-card {
+    left: 98px;
+    top: 114px;
+    translate: none;
   }
 }
 
