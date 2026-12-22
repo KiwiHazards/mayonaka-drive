@@ -11,9 +11,9 @@ It has casual mode and the full campaign. Nothing after that commit is live.
 ## In `main`, not live
 1. All source reformatted with Prettier. No behaviour change: see Checks.
 2. Plug-in points for the next features. The "Coming soon" setup screen is gone: the drift tuner is behind it now.
-   - campaign.js: `this.log = new DriftLog()`, stepped every physics step, `take()` feeds skill feats, `hud()` returns `slide`; inputs `clutch` (F, gamepad X) and `fine` (Z) are read but do nothing yet
+   - campaign.js: `this.log = new DriftLog()`, stepped every physics step, `take()` feeds skill feats, `hud()` returns `slide`; inputs `clutch` (F, gamepad X) and `fine` (Z) feed the clutch kick and fine control
    - menu.js: `createTuner(kit)` for the setup screen, `createSlideGauge` in the HUD
-   - tuner.css and gps.css are linked and empty
+   - gps.css is linked and empty, for the map
 
 3. The tasks below, merged from `claude/modest-cannon-52gq4z`.
 
