@@ -10,8 +10,8 @@ export const ARMS = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0] };
 
 /** Lay-bys: pavement cut back to lat 10.2 so taxis can wait clear of the wall */
 export const BAYS = [
-  { road: 'miyuki', side: -1, from: 516, to: 548 },
-  { road: 'miyuki', side: -1, from: 176, to: 208 },
+  { road: 'sotobori', side: -1, from: 524, to: 556 },
+  { road: 'sotobori', side: -1, from: 184, to: 216 },
 ];
 const BAYLAT = 10.2;
 
@@ -241,6 +241,7 @@ export function buildSignals(layer, grid, plate) {
   const lamps = [], // {j, axis, colour 'g'|'y'|'r', ped, m: matrix}
     basis = (x, y, z, fx, fz) => new THREE.Matrix4().makeRotationY(Math.atan2(fx, fz)).setPosition(x, y, z); // local +z faces (fx, fz)
   for (const j of grid.JUNCTIONS) {
+    if (!j.lights) continue; // a corner where only two roads meet
     for (const [k, [ux, uz]] of Object.entries(ARMS)) {
       if (!j.arms[k]) continue;
       const fx = -ux,

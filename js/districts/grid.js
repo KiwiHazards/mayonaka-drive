@@ -1,102 +1,75 @@
-// Downtown's layout: roads, junctions, quarters and building plots as plain data, plus the drawing helpers its builders share.
-// North is -z. Everything downtown is drawn from this, so moving a road here moves its kerbs, signals, signs and buildings.
-import { THREE, Path, Chunks, Atlas, nightMaterial, glowMaterial, lin, rng } from '../kit.js';
-import { TUN, WALK } from '../road.js';
+// Downtown as its builders see it: the roads and junctions of js/net.js in world metres, the building plots between them,
+// and the drawing helpers the builders share. North is -z. Roads, names and signal times belong to net.js: change them there.
+import { THREE, Chunks, Atlas, nightMaterial, glowMaterial, lin, rng } from '../kit.js';
+import { WALK } from '../road.js';
+import { ROADS as NET, JUNCTIONS as CROSSINGS, DOWN, quarter, signal } from '../net.js';
 
 export const SET = WALK + 0.2; // building fronts stand this far from a road's centre
 export const BOX = 7.6; // half width of a junction box
-export const XS = [-370, -130, 120, 350];
-export const ZS = [-350, -120, 130, 370];
+const sorted = k => [...new Set(CROSSINGS.map(j => j[k]))].sort((p, q) => p - q);
+export const XS = sorted('x'), // avenues, west to east
+  ZS = sorted('z'); // streets, north to south
 export const QUARTERS = {
   jimbocho: { id: 'jimbocho', name: 'Jimbocho', jp: '神保町', lamp: '#ffc27a' },
   akihabara: { id: 'akihabara', name: 'Akihabara', jp: '秋葉原', lamp: '#bfe6ff' },
   shimbashi: { id: 'shimbashi', name: 'Shimbashi', jp: '新橋', lamp: '#ff9a4a' },
   ginza: { id: 'ginza', name: 'Ginza', jp: '銀座', lamp: '#fff0d0' },
 };
-export const quarterAt = (x, z) => (z < 5 ? (x < -5 ? 'jimbocho' : 'akihabara') : x < -5 ? 'shimbashi' : 'ginza');
+export const quarterAt = (x, z) => quarter(x, z).id;
 
-const AVENUES = [
-    ['hibiya', 'Hibiya-dori', '日比谷通り'],
-    ['sotobori', 'Sotobori-dori', '外堀通り'],
-    ['chuo', 'Chuo-dori', '中央通り'],
-    ['showa', 'Showa-dori', '昭和通り'],
-  ],
-  STREETS = [
-    ['kuramae', 'Kuramaebashi-dori', '蔵前橋通り'],
-    ['yasukuni', 'Yasukuni-dori', '靖国通り'],
-    ['harumi', 'Harumi-dori', '晴海通り'],
-    ['miyuki', 'Miyuki-dori', 'みゆき通り'],
-  ],
-  LEAD = TUN + 30, // tunnel and the last of its curve
-  OPEN = 940;
-
-/** A straight road whose ends both run into the standard tunnel, lined up so its straight part lies where it should */
-function gatedPath(axis, at, mid) {
-  const segs = [
-      [LEAD, 1 / 200],
-      [OPEN, 0],
-      [LEAD, 1 / 200],
-    ],
-    want = axis === 'z' ? 0 : Math.PI / 2,
-    p0 = new Path(segs).at(LEAD + OPEN / 2),
-    a = want - p0.a,
-    c = Math.cos(a),
-    q = Math.sin(a),
-    x = p0.x * c - p0.z * q,
-    z = p0.x * q + p0.z * c;
-  return new Path(segs, axis === 'z' ? { x: at - x, z: mid - z, a } : { x: mid - x, z: at - z, a });
-}
+const OUT = 110; // open air between the outermost crossing and the tunnel mouth on the two gated roads
 
 /**
- * gateA: which avenue runs north into the tunnels (1 or 2). gateB: which street runs east into them (1 or 2).
  * ROADS      {id, name, jp, axis 'z' (avenue, s grows northward) | 'x' (street, s grows eastward), at, lo, hi, gated, path, sOf(x, z)}
  *            lo..hi is the open-air extent in world metres along the axis
- * JUNCTIONS  {id, x, z, av, st, arms: {n, e, s, w}, quarter, roads: [{road, s}], offset (signal timing)}
+ * JUNCTIONS  {id, name, jp, n, x, z, av, st, arms: {n, e, s, w}, lights (has signals), quarter, roads: [{road, s}]}
  * BLOCKS     {id, x0, z0, x1, z1, quarter, edge, faces: [{side, road}], corners: [{side: 'ne' ..., junction}], ends: [{side, road, x, z}]}
  *            faces: sides that stand along a road; ends: where a road stops against this block, so a long view ends on it
  */
-export function makeGrid({ gateA = 2, gateB = 2 } = {}) {
+export function makeGrid() {
   const X0 = XS[0],
     X3 = XS[3],
     Z0 = ZS[0],
-    Z3 = ZS[3],
-    midZ = (Z0 + Z3) / 2,
-    midX = (X0 + X3) / 2;
-  const road = (axis, [id, name, jp], at, i, gate) => {
-    const gated = i === gate,
-      mid = axis === 'z' ? midZ : midX,
-      lo = gated ? mid - OPEN / 2 : axis === 'z' ? Z0 : X0,
-      hi = gated ? mid + OPEN / 2 : axis === 'z' ? Z3 : X3,
-      path = gated
-        ? gatedPath(axis, at, mid)
-        : new Path([[hi - lo, 0]], axis === 'z' ? { x: at, z: hi, a: 0 } : { x: lo, z: at, a: Math.PI / 2 }),
-      s0 = gated ? LEAD : 0;
-    return { id, name, jp, axis, at, lo, hi, gated, path, sOf: (x, z) => s0 + (axis === 'z' ? hi - z : x - lo) };
-  };
-  const av = AVENUES.map((d, i) => road('z', d, XS[i], i, gateA)),
-    st = STREETS.map((d, i) => road('x', d, ZS[i], i, gateB)),
-    ROADS = [...av, ...st];
-  const JUNCTIONS = [];
-  av.forEach((A, i) =>
-    st.forEach((B, k) => {
-      const x = A.at,
-        z = B.at;
-      JUNCTIONS.push({
-        id: `${A.id}-${B.id}`,
-        x,
-        z,
-        av: A,
-        st: B,
-        arms: { n: A.lo < z - 1, s: A.hi > z + 1, w: B.lo < x - 1, e: B.hi > x + 1 },
-        quarter: quarterAt(x, z),
-        roads: [
-          { road: A.id, s: A.sOf(x, z) },
-          { road: B.id, s: B.sOf(x, z) },
-        ],
-        offset: ((i * 7 + k * 11) % 16) * 2.75,
-      });
+    Z3 = ZS[3];
+  const ROADS = NET.filter(r => r.di === DOWN).map(r => {
+      const z = r.axis === 0,
+        c = r.cross[0],
+        o = r.gated ? OUT : 0;
+      return {
+        id: r.id,
+        name: r.name,
+        jp: r.jp,
+        axis: z ? 'z' : 'x',
+        at: z ? c.j.x : c.j.z,
+        lo: (z ? Z0 : X0) - o,
+        hi: (z ? Z3 : X3) + o,
+        gated: r.gated,
+        path: r.path,
+        sOf: (x, y) => c.s + (z ? c.j.z - y : x - c.j.x),
+      };
     }),
-  );
+    byId = Object.fromEntries(ROADS.map(r => [r.id, r])),
+    av = ROADS.filter(r => r.axis === 'z').sort((p, q) => p.at - q.at),
+    st = ROADS.filter(r => r.axis === 'x').sort((p, q) => p.at - q.at),
+    gateA = av.findIndex(r => r.gated),
+    gateB = st.findIndex(r => r.gated);
+  const JUNCTIONS = CROSSINGS.map(j => {
+    const [A, B] = j.roads.map(q => byId[q.road]);
+    return {
+      id: j.id,
+      name: j.name,
+      jp: j.jp,
+      n: j.n,
+      x: j.x,
+      z: j.z,
+      av: A,
+      st: B,
+      arms: { n: A.lo < j.z - 1, s: A.hi > j.z + 1, w: B.lo < j.x - 1, e: B.hi > j.x + 1 },
+      lights: j.lights,
+      quarter: quarterAt(j.x, j.z),
+      roads: j.roads,
+    };
+  });
 
   // plots: inner blocks cut along the quarter lines by an alley, then a belt round the outside and rows beside the four gate roads
   const BLOCKS = [],
@@ -175,16 +148,12 @@ export function makeGrid({ gateA = 2, gateB = 2 } = {}) {
         ])
           if (near(Math.abs(x - j.x), SET) && near(Math.abs(z - j.z), SET)) b.corners.push({ side: ns + ew, junction: j.id });
   }
-  return { ROADS, JUNCTIONS, BLOCKS, road: id => ROADS.find(r => r.id === id) };
+  return { ROADS, JUNCTIONS, BLOCKS, road: id => byId[id] };
 }
 
-/** Signals: {ns, ew} each 'g' | 'y' | 'r' at time t. Avenues first, then streets, with a pause on red between them. */
-export const CYCLE = 44;
-export function phase(j, t) {
-  const p = (((t + j.offset) % CYCLE) + CYCLE) % CYCLE,
-    f = q => (q < 17 ? 'g' : q < 20 ? 'y' : 'r');
-  return { ns: f(p), ew: f((p + CYCLE / 2) % CYCLE) };
-}
+/** Signals as lamps: {ns, ew} each 'g' | 'y' | 'r' at time t, from signal() in net.js */
+const LAMP = { go: 'g', amber: 'y', stop: 'r' };
+export const phase = (j, t) => ({ ns: LAMP[signal(j, 0, t)], ew: LAMP[signal(j, 1, t)] });
 
 /** Sky, haze and light of the whole area: the same fields as a district definition */
 export const LOOK = {

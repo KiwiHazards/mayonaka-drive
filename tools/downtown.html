@@ -13,7 +13,7 @@ import { makeGrid, makeLayer, LOOK, quarterAt, QUARTERS } from '../js/districts/
 const Q = new URLSearchParams(location.search), only = Q.get('only'), get = async (n, f) => { if (only && only !== n) return null; try { return (await import(`../js/districts/${n}.js`))[f]; } catch (e) { console.log(`${n}.js: ${e.message}`); return null; } };
 const buildStreets = await get('streets', 'buildStreets'), buildBlocks = await get('blocks', 'buildBlocks');
 try { await Promise.race([Promise.all([16, 12, 24].map(s => document.fonts.load(`${s}px DotGothic16`, '真夜中'))), new Promise(k => setTimeout(k, 4000))]); } catch {}
-const pipe = new Pipeline(document.getElementById('view')), scene = new THREE.Scene(), sky = skyDome(), rain = rainField(), grid = makeGrid({ gateA: +(Q.get('a') || 2), gateB: +(Q.get('b') || 2) }), lights = [], lives = [], roads = [], times = {}, tris = {};
+const pipe = new Pipeline(document.getElementById('view')), scene = new THREE.Scene(), sky = skyDome(), rain = rainField(), grid = makeGrid(), lights = [], lives = [], roads = [], times = {}, tris = {};
 scene.add(sky, rain); const cam = new THREE.PerspectiveCamera(58, 1, .1, 1400); cam.layers.enable(1);
 const count = g => { let n = 0; g.traverse(o => { if (o.geometry) n += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); }); return Math.round(n); };
 const add = (name, size, fn) => { const t = performance.now(), layer = makeLayer(lights, { atlas: size, seed: name.length * 77 }), live = fn(layer) || {}; layer.finish(); (live.roads || []).forEach(m => roads.push(m)); scene.add(layer.group); lives.push([layer, live, name]); times[name] = Math.round(performance.now() - t); tris[name] = count(layer.group); };
