@@ -181,11 +181,11 @@ function open(R, s) {
     dz = p.z - t.az;
   return { x: t.x + dx * t.c - dz * t.q, y: t.y + dx * t.q + dz * t.c, a: p.a + t.r };
 }
-const curve = (p, q) => {
-  // from place p to place q, leaving and arriving along their headings
-  const k = Math.hypot(q.x - p.x, q.y - p.y) * 1.15,
-    b = [p.x + (Math.sin(p.a) * k) / 3, p.y - (Math.cos(p.a) * k) / 3],
-    c = [q.x - (Math.sin(q.a) * k) / 3, q.y + (Math.cos(q.a) * k) / 3];
+const curve = (p, q, i = 1.15, o = 1.15) => {
+  // from place p to place q, leaving and arriving along their headings; i and o say how far it runs straight at each end
+  const k = Math.hypot(q.x - p.x, q.y - p.y) / 3,
+    b = [p.x + Math.sin(p.a) * k * i, p.y - Math.cos(p.a) * k * i],
+    c = [q.x - Math.sin(q.a) * k * o, q.y + Math.cos(q.a) * k * o];
   return t => {
     const u = 1 - t,
       f = (A, B, C, D) => u * u * u * A + 3 * u * u * t * B + 3 * u * t * t * C + t * t * t * D,
@@ -201,24 +201,46 @@ for (const R of ROADS)
   if (R.gated) {
     const at = J => ({ x: AT[J.id][0], y: AT[J.id][1], a: rad(AT[J.id][2]) });
     R.tail = curve(at(JOINTS.find(j => j.starts.includes(R.id))), open(R, TUN));
-    R.head = curve(open(R, R.len - TUN), at(JOINTS.find(j => j.ends.includes(R.id))));
+    R.head = curve(open(R, R.len - TUN), at(JOINTS.find(j => j.ends.includes(R.id))), ...(R.id === 'hibiya' ? [0.6, 0.7] : [])); // Hibiya keeps clear of the open road in Shinjuku
   }
 /** Where a place on a road lies on the map */
 export function plan(road, s, lat = 0) {
   const R = ROAD[road],
     s1 = clamp(s, R.from, R.to),
-    p = !R.gated || (s1 >= TUN && s1 <= R.len - TUN) ? open(R, s1) : s1 < TUN ? R.tail((s1 - SWAP) / SWAP) : R.head((s1 - R.len + TUN) / SWAP);
+    p =
+      !R.gated || (s1 >= TUN && s1 <= R.len - TUN)
+        ? open(R, s1)
+        : s1 < TUN
+          ? R.tail((s1 - SWAP) / SWAP)
+          : R.head((s1 - R.len + TUN) / SWAP);
   return { x: p.x + Math.cos(p.a) * lat, y: p.y + Math.sin(p.a) * lat, a: p.a };
 }
-/** Every road as a line of points on the map: {id, pts: [[x, y, s]...]} */
+/** Every road as a line of points on the map: {id, pts: [[x, y, s]...]}. Tunnels are stretched on the map, so points are spaced by map distance, not by s. */
 export const LINES = ROADS.map(R => {
   const pts = [],
-    n = Math.ceil((R.to - R.from) / 10);
-  for (let i = 0; i <= n; i++) {
-    const s = R.from + ((R.to - R.from) * i) / n,
-      p = plan(R.id, s);
-    pts.push([p.x, p.y, s]);
-  }
+    add = (a, b) => {
+      // points from s = a up to b, at most about 10 m apart on the map
+      let p = plan(R.id, a),
+        s = a;
+      while (s < b) {
+        let ds = Math.min(10, b - s),
+          q = plan(R.id, s + ds);
+        while (Math.hypot(q.x - p.x, q.y - p.y) > 10.5 && ds > 0.05) {
+          ds /= 2;
+          q = plan(R.id, s + ds);
+        }
+        pts.push([p.x, p.y, s]);
+        s += ds;
+        p = q;
+      }
+    };
+  if (R.gated) {
+    add(R.from, TUN);
+    add(TUN, R.len - TUN);
+    add(R.len - TUN, R.to);
+  } else add(R.from, R.to);
+  const e = plan(R.id, R.to);
+  pts.push([e.x, e.y, R.to]);
   return { id: R.id, pts };
 });
 /** The nearest place on any road to a point on the map: {road, s, d} */
@@ -285,7 +307,14 @@ export function route(from, to) {
     if (q.gate && q.gate === n.dir) {
       exits(n.road, n.dir).forEach((r, k, all) => {
         const l = stops[r];
-        add(r, n.dir > 0 ? l.findIndex(x => x.gate === -1) : l.findIndex(x => x.gate === 1), n.dir, n.c, n, k ? 'branch' : all[1] ? 'straight' : 'join');
+        add(
+          r,
+          n.dir > 0 ? l.findIndex(x => x.gate === -1) : l.findIndex(x => x.gate === 1),
+          n.dir,
+          n.c,
+          n,
+          k ? 'branch' : all[1] ? 'straight' : 'join',
+        );
       });
       continue;
     }

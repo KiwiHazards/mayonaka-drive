@@ -17,6 +17,9 @@ const seg = []; for (const l of N.LINES) { const R = N.ROAD[l.id]; l.pts.forEach
 const side = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
 for (const [R, a, b] of seg) for (const [Q, c, d] of seg) if (R.id < Q.id && (R.ring || Q.ring) && side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0) ok(0, `${R.id} crosses ${Q.id}`);
 let gap = 1e9; for (const [R, a] of seg) if (R.ring) for (const [Q, c] of seg) if (Q !== R) gap = Math.min(gap, Math.hypot(a[0] - c[0], a[1] - c[1]));
+// away from the joints, a tunnel must not touch another road on the map, or it looks like a junction
+const ends = N.JOINTS.map(j => N.plan(j.ends[0], N.ROAD[j.ends[0]].to)); let clear = 1e9; for (const l of N.LINES) { const R = N.ROAD[l.id]; if (R.gated) for (const p of l.pts) if ((p[2] < 300 || p[2] > R.len - 300) && !ends.some(e => Math.hypot(e.x - p[0], e.y - p[1]) < 450)) for (const m of N.LINES) if (m !== l) for (const q of m.pts) if (!(R.di === 3 && N.ROAD[m.id].di === 3)) clear = Math.min(clear, Math.hypot(p[0] - q[0], p[1] - q[1])); }
+ok(clear > 80, `a tunnel passes ${clear | 0} m from another road`);
 let off = 0; for (let i = 0; i < 1000; i++) { const R = N.ROADS[i % 11], s = R.from + Math.random() * (R.to - R.from), p = N.plan(R.id, s), n = N.nearest(p.x, p.y); off = Math.max(off, n.d); const q = N.plan(n.road, n.s); back = Math.max(back, Math.hypot(q.x - p.x, q.y - p.y)); }
 ok(off < 1 && back < 1.5, `nearest off by ${off} ${back}`);
 // routes: every road to every road, both ways, legs join up and obey the joint table
@@ -26,6 +29,6 @@ const T = [['', ...N.ROADS.map(r => r.id.slice(0, 6))]]; for (const A of N.ROADS
   for (let i = 1; i < r.legs.length; i++) { const p = r.legs[i - 1], q = r.legs[i], u = N.plan(p.road, p.b), v = N.plan(q.road, q.a); ok(Math.hypot(u.x - v.x, u.y - v.y) < 0.1, 'legs apart'); if (N.ROAD[p.road].to === p.b && N.ROAD[p.road].gated) ok(N.exits(p.road, 1).includes(q.road), 'illegal joint'); if (N.ROAD[p.road].from === p.b && N.ROAD[p.road].gated) ok(N.exits(p.road, -1).includes(q.road), 'illegal joint back'); }
   cell.push(Math.round(r.len) + (r.back ? 'u' : '')); } row.push(cell.join('/')); } T.push(row); }
 console.log('Route lengths in metres, driving forward/backward at the start; u = turn round first'); for (const r of T) console.log(r.map(c => c.padEnd(12)).join(''));
-console.log(`plan: longest step ${jump.toFixed(1)} m, ring keeps ${gap | 0} m from other roads, nearest within ${back.toFixed(2)} m`);
+console.log(`plan: longest step ${jump.toFixed(1)} m, ring keeps ${gap | 0} m from other roads, tunnels ${clear | 0} m, nearest within ${back.toFixed(2)} m`);
 if (process.argv[2]) { const c = ['#f66', '#6cf', '#fd6'], P = N.LINES.map((l, i) => `<polyline fill="none" stroke="${c[i] || '#fff'}" stroke-width="14" points="${l.pts.map(p => p[0].toFixed(0) + ',' + p[1].toFixed(0)).join(' ')}"/>`); fs.writeFileSync(process.argv[2], `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1700 -1700 3300 3300" width="800" height="800"><rect x="-1700" y="-1700" width="3300" height="3300" fill="#123"/>${P.join('')}</svg>`); }
 console.log(bad ? `${bad} FAILED` : 'network ok'); process.exit(bad ? 1 : 0);
