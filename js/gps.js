@@ -13,6 +13,7 @@ const COL = {
   road: '#2d2542',
   tunnel: '#4a3f66',
   route: '#8ff5dc',
+  driven: '#3f7d74',
   preview: '#ffd27a',
   ink: '#f7ead8',
   dark: '#0a0612',
@@ -92,6 +93,44 @@ export function routeLine(r) {
   }
   return out;
 }
+/** The place `d` metres past a loop event's start line, driving the way the ring runs */
+export function coursePlace(c, d) {
+  let i = c.di,
+    s = c.s;
+  for (;;) {
+    const R = ROAD[RING[i]];
+    if (d <= R.to - s) return { road: R.id, s: s + d };
+    d -= R.to - s;
+    i = (i + 1) % RING.length;
+    s = ROAD[RING[i]].from;
+  }
+}
+const lapLength = RING.reduce((n, id) => n + ROAD[id].to - ROAD[id].from, 0);
+/** A loop event's way as lines on the plan: what is still to drive (a lap of it at most) and what is behind */
+export function courseLines(c) {
+  const line = (a, b) => {
+    const legs = [];
+    let { road, s } = coursePlace(c, a),
+      left = b - a;
+    while (left > 0.01) {
+      const R = ROAD[road],
+        n = Math.min(left, R.to - s);
+      if (n > 0.01) legs.push({ road, a: s, b: s + n });
+      left -= n;
+      road = RING[(RING.indexOf(road) + 1) % RING.length];
+      s = ROAD[road].from;
+    }
+    return legs.length ? routeLine({ legs }) : [];
+  };
+  const gone = clamp(c.gone, 0, c.dist),
+    end = Math.min(c.dist, gone + lapLength);
+  return {
+    ahead: line(gone, end),
+    behind: line(Math.max(0, end - lapLength), gone),
+    finish: coursePlace(c, c.dist),
+    left: c.dist - gone,
+  };
+}
 /** Where a road place is, in words */
 function areaName(road, s) {
   const R = ROAD[road];
@@ -106,7 +145,10 @@ export function createGps(kit) {
   let target = null,
     nav = null, // the route being followed: {r, dir, i, base, line}
     mode = 'roam',
-    blips = [],
+    rivals = [],
+    course = null, // a loop event under way: {di, s, dist, gone}
+    courseWas = null, // its lines, made again every few metres
+    courseKey = '',
     canvas = null,
     size = 'near',
     last = null, // the latest car
@@ -337,6 +379,17 @@ export function createGps(kit) {
     if (card.hidden) card.hidden = false;
   }
 
+  // ------------------------------------------------------------ the way a loop event goes
+  function courseNow() {
+    if (!course) return null;
+    const key = [course.di, course.s, course.dist, Math.round(course.gone / 8)].join();
+    if (key !== courseKey) {
+      courseKey = key;
+      courseWas = courseLines(course);
+    }
+    return courseWas;
+  }
+
   // ------------------------------------------------------------ minimap
   // Stroking the city every frame costs too much, so it is painted once for each size and then only turned and scaled.
   const sheets = {};
@@ -414,13 +467,12 @@ export function createGps(kit) {
     g.setTransform(A, B, C_, D, E, F);
     const bg = sheet(size === 'wide' ? 'wide' : 'near');
     g.drawImage(bg.img, bg.x, bg.y, bg.img.width / bg.k, bg.img.height / bg.k);
-    if (nav && target && guiding()) {
+    const trace = (l, colour) => {
       // only the stretches of the route that can be seen
-      const reach = R * 1.8,
-        l = nav.line;
+      const reach = R * 1.8;
       g.lineJoin = g.lineCap = 'round';
       g.lineWidth = 3 / k;
-      g.strokeStyle = COL.route;
+      g.strokeStyle = colour;
       g.beginPath();
       let pen = false;
       for (let i = 1; i < l.length; i++) {
@@ -440,10 +492,37 @@ export function createGps(kit) {
         pen = true;
       }
       g.stroke();
-    }
+    };
+    const way = opts.bare ? null : courseNow();
+    if (way) {
+      trace(way.behind, COL.driven);
+      trace(way.ahead, COL.route);
+    } else if (nav && target && guiding()) trace(nav.line, COL.route);
     g.setTransform(1, 0, 0, 1, 0, 0);
     const rim = 6,
       held = (x, y) => [Math.round(clamp(x, rim, W - rim)), Math.round(clamp(y, rim, W - rim))];
+    // a thing off the map is held on the rim in its true direction from the car, inside the map's cut corners (campaign.css)
+    const edge = (x, y) => {
+      const dx = x - cx,
+        dy = y - cy,
+        half = W / 2 - rim,
+        corner = W * 0.72 - rim * 1.5;
+      let f = 1;
+      for (const [u, v, most] of [
+        [1, 0, half],
+        [-1, 0, half],
+        [0, 1, half],
+        [0, -1, half],
+        [1, 1, corner],
+        [1, -1, corner],
+        [-1, 1, corner],
+        [-1, -1, corner],
+      ]) {
+        const grows = u * dx + v * dy;
+        if (grows > 0) f = Math.min(f, (most - u * (cx - W / 2) - v * (cy - W / 2)) / grows);
+      }
+      return { x: Math.round(cx + dx * f), y: Math.round(cy + dy * f), off: f < 1 };
+    };
     const pin = (x, y, kind) => {
       g.fillStyle = COL.dark;
       g.fillRect(x - 4, y - 4, 8, 8);
@@ -464,17 +543,20 @@ export function createGps(kit) {
         pin(...held(X(p.x, p.y), Y(p.x, p.y)), p.kind);
       }
     }
-    // cars come from the campaign in metres right of and ahead of the player
-    for (const [bx, by, kind] of blips) {
-      if (mode === 'roam' && kind !== 'rival' && kind !== 'traffic') continue;
-      const x = cx + bx * k,
-        y = cy - by * k;
-      if (kind === 'traffic') pin(Math.round(x), Math.round(y), kind);
-      else pin(...held(x, y), kind);
+    if (way) {
+      const p = plan(way.finish.road, way.finish.s),
+        { x, y } = edge(X(p.x, p.y), Y(p.x, p.y));
+      g.fillStyle = COL.dark;
+      g.fillRect(x - 5, y - 5, 10, 10);
+      for (let i = 0; i < 4; i++)
+        for (let j = 0; j < 4; j++) {
+          g.fillStyle = (i + j) % 2 ? COL.dark : COL.ink;
+          g.fillRect(x - 4 + i * 2, y - 4 + j * 2, 2, 2);
+        }
     }
     if (target && guiding()) {
       const t = plan(target.road, target.s),
-        [x, y] = held(X(t.x, t.y), Y(t.x, t.y));
+        { x, y } = edge(X(t.x, t.y), Y(t.x, t.y));
       g.fillStyle = COL.dark;
       g.fillRect(x - 3, y - 8, 10, 10);
       g.fillStyle = COL.ink;
@@ -517,7 +599,21 @@ export function createGps(kit) {
       ])
         g.fillRect(x + u, y + v, w, 3);
     }
-    return { x: cx, y: cy, k };
+    // opponents, each at its own place on the road: a red diamond, hollow when held on the rim
+    const opps = rivals.map(o => {
+      const p = plan(o.road, o.s, o.lat),
+        at = edge(X(p.x, p.y), Y(p.x, p.y));
+      const diamond = (r, colour) => {
+        g.fillStyle = colour;
+        for (let v = -r; v <= r; v++) g.fillRect(at.x - (r - Math.abs(v)), at.y + v, 2 * (r - Math.abs(v)) + 1, 1);
+      };
+      diamond(5, COL.dark);
+      diamond(4, COL.rival);
+      if (at.off) diamond(2, COL.dark);
+      else diamond(1, COL.ink);
+      return at;
+    });
+    return { x: cx, y: cy, k, opps };
   }
   function offFace(cv) {
     if (cv.width !== 64) {
@@ -588,7 +684,8 @@ export function createGps(kit) {
     lastHud = now;
     if (!st) return;
     mode = st.mode;
-    blips = st.map?.blips || [];
+    rivals = st.map?.rivals || [];
+    course = st.map?.course || null;
     follows(st.goal || null);
     if (!guiding()) showCard(null);
     if (st.car && now - lastUpdate > 250) run(dt, st.car);
@@ -661,6 +758,11 @@ export function createGps(kit) {
   }
 
   function screen() {
+    // the game is paused under the map: ask for the race as it is now
+    const now = act('mapState');
+    if (now) ({ rivals, course } = now);
+    const way = courseNow(),
+      dest = course ? null : target; // your own destination waits while a loop event runs
     const events = EVENTS.map((e, i) => ({ key: e.id, kind: e.type, e, st: career.status(e.id), i })).sort(
       (a, b) => ({ open: 0, done: 1, locked: 2 })[a.st.status] - { open: 0, done: 1, locked: 2 }[b.st.status] || a.i - b.i,
     );
@@ -764,14 +866,20 @@ export function createGps(kit) {
     const c = here();
     const you = c && h('span', { class: 'cm-you', role: 'img', 'aria-label': 'You are here' }, icon('player'));
     if (you) el.append(you);
-    const flag = target && h('span', { class: 'gps-flag', role: 'img', 'aria-label': 'Destination: ' + target.name }, svg(ARROW.flag, ''));
+    const flag = dest && h('span', { class: 'gps-flag', role: 'img', 'aria-label': 'Destination: ' + dest.name }, svg(ARROW.flag, ''));
     if (flag) el.append(flag);
-    const shownRoute = preview || mine;
+    const finish = way && h('span', { class: 'gps-finish', role: 'img', 'aria-label': 'Race finish' });
+    if (finish) el.append(finish);
+    const foes = rivals.map(() => h('span', { class: 'gps-foe', role: 'img', 'aria-label': 'Opponent' }));
+    el.append(...foes);
+    const shownRoute = preview || (course ? null : mine);
     const chip =
-      shownRoute &&
+      (shownRoute || way) &&
       h('div', {
         class: 'gps-chip' + (preview ? ' preview' : ''),
-        text: `${preview ? 'Way there' : 'Route'} ${distText(shownRoute.len)} · ${timeText(shownRoute.len, shownRoute.turns.length)}`,
+        text: shownRoute
+          ? `${preview ? 'Way there' : 'Route'} ${distText(shownRoute.len)} · ${timeText(shownRoute.len, shownRoute.turns.length)}`
+          : `Race route ${distText(way.left)} to go`,
       });
     if (chip) el.append(chip);
     const tool = (label, name, key, fn, props = {}) =>
@@ -805,7 +913,7 @@ export function createGps(kit) {
           if (view) Object.assign(view, { x: p.x, y: p.y, z: Math.max(view.z, 0.45) });
           draw();
         }),
-      target &&
+      dest &&
         tool('Clear', 'Clear destination', 'clear', () => {
           sound('back');
           say('Destination cleared');
@@ -858,7 +966,10 @@ export function createGps(kit) {
       lines(dark, rw, COL.road);
       lines(dark, 1, COL.edge, [3, 5]);
       g.setLineDash([]);
-      if (mine) lines([routeLine(mine)], Math.max(3, rw * 0.6), COL.route);
+      if (way) {
+        lines([way.behind], Math.max(3, rw * 0.6), COL.driven);
+        lines([way.ahead], Math.max(3, rw * 0.6), COL.route);
+      } else if (mine) lines([routeLine(mine)], Math.max(3, rw * 0.6), COL.route);
       if (preview) lines([routeLine(preview)], 3, COL.preview, [7, 5]);
       g.setLineDash([]);
 
@@ -885,7 +996,7 @@ export function createGps(kit) {
       }
       const mark = (node, place, dy = 0) => {
         if (!node) return;
-        const p = plan(place.road, place.s),
+        const p = plan(place.road, place.s, place.lat),
           x = clamp(X(p.x), 14, w - 14),
           y = clamp(Y(p.y) + dy, 14, ht - 14);
         node.style.left = x + 'px';
@@ -893,7 +1004,9 @@ export function createGps(kit) {
         block(x, y, 22, 22);
       };
       mark(you, c, -10);
-      mark(flag, target, -14);
+      mark(flag, dest, -14);
+      mark(finish, way?.finish);
+      foes.forEach((node, i) => mark(node, rivals[i]));
       for (const node of [chip, tools]) {
         if (!node) continue;
         const r = node.getBoundingClientRect(),

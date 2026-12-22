@@ -207,6 +207,31 @@
   pointer-events: none;
   z-index: 4;
 }
+.gps-board .gps-finish,
+.gps-board .gps-foe {
+  position: absolute;
+  translate: -50% -50%;
+  pointer-events: none;
+  z-index: 4;
+}
+.gps-board .cm-you {
+  z-index: 5;
+}
+.gps-board .gps-finish {
+  width: 16px;
+  height: 16px;
+  background: conic-gradient(#f7ead8 25%, #0a0612 0 50%, #f7ead8 0 75%, #0a0612 0) 0 0 / 8px 8px;
+  box-shadow: 0 0 0 2px #0a0612;
+}
+.gps-board .gps-foe {
+  width: 9px;
+  height: 9px;
+  rotate: 45deg;
+  background: #ff6a5e;
+  box-shadow:
+    0 0 0 2px #f7ead8,
+    0 0 0 4px #0a0612;
+}
 .gps-flag {
   color: #ff6a5e;
   filter: drop-shadow(2px 2px 0 #0a0612);

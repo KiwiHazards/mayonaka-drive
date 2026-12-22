@@ -54,6 +54,8 @@ Downtown takes 1.6 s to build in the container (behind the "Opening" fade). Heav
 
 Checked again after task 6: every line of the table above except `tools/city.mjs` (js/city.js did not change). Casual mode is still pixel-identical and the 24 loop events still match the live build exactly. New: `tools/page/errands.js` (16 edge cases of the runs) passes; `tools/page/runs.js` drives all six. On clear roads an automatic driver beats gold in all five timed runs; in traffic, where it never overtakes, it wins gold in the first two, bronze or nothing in the others. The drift targets come from an automatic drifter that scores about 13,000 in 75 s on the long straight; gold is 9,000. Nobody has judged the difficulty by hand.
 
+Maps in events (branch fix-map): opponents are placed from their road, `s` and `lat`; loop events draw their route and finish; event markers only add light. `tools/racemap.mjs` and `tools/gps.mjs` pass. The black block on a real graphics card (NaN in the marker shaft) could not be reproduced in the software renderer.
+
 ## Earlier checks (before tasks 1, 3 and 4)
 | Check | Result |
 |---|---|

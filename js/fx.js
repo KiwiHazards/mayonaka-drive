@@ -518,6 +518,8 @@ export function createFx(scene) {
   }
 
   // ---------- event markers ----------
+  // Light only: a marker writes alpha 0, so it can never darken the picture. MSAA can carry q a little past the
+  // quad's edge, so every pow() base here is held at zero or more (NaN there grows into a black block in the bloom).
   const CW = 72,
     CH = 88,
     cv = document.createElement('canvas');
@@ -594,9 +596,9 @@ export function createFx(scene) {
       else { float s=max(1.,dist*.019); float bob=sin(uT*1.6+sd*6.)*.09; w=base+rt*q.x*.925*s+vec3(0,4.+bob+(s-1.)*1.7+q.y*1.13*s,0); uvA=vec2((aC.w+q.x*.5+.5)/${KINDS.length}.,q.y*.5+.5); }
       vP=w; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`,
       fragmentShader: `precision highp float; uniform float uT; uniform sampler2D uMap; varying vec2 q,uvA; varying vec3 vC,vP; varying float m,sd,dist; ${GLSL}
-    void main(){ vec3 c=vec3(0.); float a=0.; float far=smoothstep(40.,260.,dist);
+    void main(){ vec3 c=vec3(0.); float far=smoothstep(40.,260.,dist);
       vec3 hot=mix(vC,vec3(1.),.55);
-      if(m<.5){ float x=abs(q.x), y=q.y*.5+.5; float line=1.-smoothstep(.06,.17,x), halo=pow(max(0.,1.-x),2.5); float fade=pow(1.-y,1.7); float tick=smoothstep(.93,1.,fract(y*7.-uT*.22+sd));
+      if(m<.5){ float x=abs(q.x), y=q.y*.5+.5; float line=1.-smoothstep(.06,.17,x), halo=pow(max(0.,1.-x),2.5); float fade=pow(max(0.,1.-y),1.7); float tick=smoothstep(.93,1.,fract(y*7.-uT*.22+sd));
         float near=smoothstep(6.,45.,dist); c=(vC*halo*.3+hot*line*(.55+tick*1.6))*fade*(.3+.7*near+far*.5)*smoothstep(0.,.012,y); }
       else if(m<1.5){ if(uMirror>.5) discard; float r=length(q)*4.1, an=atan(q.x,q.y); float fw=fwidth(r)+.02;
         float ring=1.-smoothstep(.055,.055+fw,abs(r-3.5)); float dash=step(.34,fract((an/6.2832+uT*.035)*24.)); float thin=(1.-smoothstep(.02,.02+fw,abs(r-3.05)))*dash;
@@ -604,10 +606,9 @@ export function createFx(scene) {
         vec2 p=q*4.1; float ch=0.; for(int i=0;i<2;i++){ float cy=p.y-float(i)*.75+.35+abs(p.x)*.7; ch+=(1.-smoothstep(.07,.07+fw,abs(cy)))*step(abs(p.x),.9)*(.55+.45*sin(uT*3.-float(i)*1.4)); }
         float spill=pow(max(0.,1.-abs(r-3.5)/.75),2.)*.2+pow(max(0.,1.-r/3.5),1.5)*.05;
         c=mix(vC,hot,.5)*ring*1.2+vC*(thin*1.1+arc*1.7+ch*.9+spill*.7); c*=1.-smoothstep(90.,300.,dist)*.6; }
-      else { vec4 t=texture2D(uMap,uvA); float flick=h21(vec2(floor(uT*14.),sd*91.))<.025?.55:1.; float board=step(abs(q.x),.92)*step(abs(q.y),.93);
-        a=board*.72*(1.-far*.3); float tube=t.r, gl=t.g; float frame=step(.86,max(abs(q.x),abs(q.y)*.98));
-        c=vec3(.012,.008,.03)*a+(mix(mix(vC,hot,.6),vC,frame*.8)*tube*(1.05+far*1.9)+vC*gl*(.22+far*1.3))*flick; }
-      float fg=fogAmt(dist,vP.y)*.45; gl_FragColor=vec4(c*(1.-fg),a); }`,
+      else { vec4 t=texture2D(uMap,uvA); float flick=h21(vec2(floor(uT*14.),sd*91.))<.025?.55:1.; float tube=t.r, gl=t.g; float frame=step(.86,max(abs(q.x),abs(q.y)*.98));
+        c=(mix(mix(vC,hot,.6),vC,frame*.8)*tube*(1.05+far*1.9)+vC*gl*(.22+far*1.3))*flick; }
+      float fg=fogAmt(dist,vP.y)*.45; gl_FragColor=vec4(c*(1.-fg),0.); }`,
     },
     30,
   );
