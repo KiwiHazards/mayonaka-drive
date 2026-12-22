@@ -769,6 +769,7 @@ function settings() {
     sure = 0;
     Object.assign(camp.career.state, new Career().state);
     saves.put(camp.career.state);
+    menu.gps.clear();
     wipe.textContent = 'Start the campaign over';
     toTitle();
   };
@@ -780,6 +781,7 @@ function settings() {
     ['Start an event, enter a shop', 'Enter'],
     ['Put the car back on the road', 'R'],
     ['Camera, look behind', 'C, X'],
+    ['Full map, minimap size', 'J, K'],
     ['Manual gears on or off', 'T'],
     ['Gamepad', 'Triggers, left stick, A slide, B nitro'],
   ])
@@ -968,6 +970,11 @@ function ui(now) {
   $('look').textContent = 'Look: ' + LOOKS[S.look].toLowerCase();
   $('paint').querySelector('i').style.background = hero.paints[S.paint].hex;
 }
+const openMap = () => {
+  if (hop || menu.isOpen || camp.mode === 'grid' || camp.mode === 'done' || camp.mode === 'show') return;
+  for (const k in held) held[k] = false;
+  menu.open('map');
+};
 const openHub = () => {
   if (hop || camp.mode === 'grid' || camp.mode === 'done' || camp.mode === 'show') return;
   for (const k in held) held[k] = false;
@@ -1050,6 +1057,8 @@ function bind() {
       },
       Escape: () => (S.photo || document.body.classList.contains('bare') ? TAP.Escape() : openHub()),
       Tab: () => openHub(),
+      j: () => openMap(),
+      k: () => menu.gps.cycle(),
       g: () => {},
     };
   addEventListener('keydown', e => {
@@ -1191,6 +1200,7 @@ function loop(now) {
   if (S.camp) {
     const b = camp.body,
       live = !menu.isOpen && camp.mode !== 'show';
+    menu.gps.update(dt, live && !S.photo ? { road: S.road, s: b.s, lat: b.lat, psi: b.psi, v: b.speed } : null);
     P.engine?.({
       voice: b.spec.voice || 'four',
       rpm: b.rpm,

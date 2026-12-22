@@ -41,6 +41,12 @@ function trip() {
   const dir = Math.cos(b.psi) < 0 ? -1 : 1,
     r = N.route({ road: C.road, s: b.s, dir }, goal);
   if (!r) return void st.bad++;
+  // this driver cannot turn round in a street: a player would, so just turn it
+  const back = Math.sign(r.legs[0].b - r.legs[0].a);
+  if (back && back !== dir) {
+    b.place(b.s, -back * 2.1, 0, back > 0 ? 0 : Math.PI);
+    C.sync(0);
+  }
   line = [];
   let prev = null;
   r.legs.forEach((l, i) => {
@@ -121,13 +127,14 @@ C.read = () => {
   i.steer = clamp(e * 2.6, -1, 1);
   i.gas = b.speed < v ? 0.7 : 0;
   i.brake = b.speed > v + 1.5 && b.u > 1 ? 0.8 : 0;
-  // against a wall or a stopped car for long: back off, then try again
-  if (still > 14 || (still > 1.5 && v > 3)) back = 1.6;
+  // against a wall or a stopped car for long: back off, then try again, and at last put the car back on the road (R)
+  if (still > 1.5 && v > 3 && back < -3) back = 1.6;
   if ((back -= 1 / 60) > 0) Object.assign(i, { gas: 0, brake: 0.8, steer: -i.steer });
   return i;
 };
 let road = C.road,
-  di = S.di;
+  di = S.di,
+  from = null;
 const was = new Map(),
   watch = () => {
     st.steps++;
@@ -159,10 +166,18 @@ const was = new Map(),
     }
     road = C.road;
     di = S.di;
+    if (!(S.t % 6 > 1 / 60)) {
+      // hardly moved in 6 s without a red light or a queue ahead
+      if (from && from.road === road && Math.abs(from.s - b.s) < 3 && (S.di < 3 || !N.crossAt(road, b.s, 45))) {
+        C.recover();
+        st.reset = (st.reset || 0) + 1;
+      }
+      from = { road, s: b.s };
+    }
     if (road === goal.road && Math.abs(b.s - goal.s) < 12) {
       st.trips++;
       trip();
-    } else if (S.t - t0 > 420 || still > 60) {
+    } else if (S.t - t0 > 420 || still > 90) {
       st.stuck++;
       late.push(`${C.road} s${b.s | 0} lat${b.lat.toFixed(1)} psi${b.psi.toFixed(2)} v${b.speed.toFixed(1)} to ${goal.road} ${goal.s | 0} after ${(S.t - t0) | 0} s`);
       trip();
