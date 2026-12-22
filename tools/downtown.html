@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Downtown viewer (tools only)</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap">
+<style>body{margin:0;background:#000}canvas{display:block}</style></head><body><canvas id="view"></canvas>
+<script type="module">
+// Draws the downtown grid without the game: used by tools/downtown.mjs, or open /tools/downtown.html and walk with WASD, Q E to turn, R rain.
+import { THREE, U, V3, lin, clamp, NL } from '../js/kit.js';
+import { Pipeline, skyDome, rainField } from '../js/render.js';
+import { roadMaterial, buildRoad } from '../js/road.js';
+import { buildCar } from '../js/fleet.js';
+import { makeGrid, makeLayer, LOOK, quarterAt, QUARTERS } from '../js/districts/grid.js';
+const Q = new URLSearchParams(location.search), only = Q.get('only'), get = async (n, f) => { if (only && only !== n) return null; try { return (await import(`../js/districts/${n}.js`))[f]; } catch (e) { console.log(`${n}.js: ${e.message}`); return null; } };
+const buildStreets = await get('streets', 'buildStreets'), buildBlocks = await get('blocks', 'buildBlocks');
+try { await Promise.race([Promise.all([16, 12, 24].map(s => document.fonts.load(`${s}px DotGothic16`, '真夜中'))), new Promise(k => setTimeout(k, 4000))]); } catch {}
+const pipe = new Pipeline(document.getElementById('view')), scene = new THREE.Scene(), sky = skyDome(), rain = rainField(), grid = makeGrid(), lights = [], lives = [], roads = [], times = {}, tris = {};
+scene.add(sky, rain); const cam = new THREE.PerspectiveCamera(58, 1, .1, 1400); cam.layers.enable(1);
+const count = g => { let n = 0; g.traverse(o => { if (o.geometry) n += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); }); return Math.round(n); };
+const add = (name, size, fn) => { const t = performance.now(), layer = makeLayer(lights, { atlas: size, seed: name.length * 77 }), live = fn(layer) || {}; layer.finish(); (live.roads || []).forEach(m => roads.push(m)); scene.add(layer.group); lives.push([layer, live, name]); times[name] = Math.round(performance.now() - t); tris[name] = count(layer.group); };
+if (buildStreets) add('streets', 1024, l => buildStreets(l, grid));
+else for (const r of grid.ROADS) { const m = roadMaterial(LOOK, r.path, grid.JUNCTIONS.flatMap(j => j.roads.filter(q => q.road === r.id).map(q => q.s)).slice(0, 8)); roads.push(m); scene.add(buildRoad(LOOK, r.path, m)); for (let w = r.lo + 15; w < r.hi; w += 30) { const [x, z] = r.axis === 'z' ? [r.at + 6, w] : [w, r.at + 6]; lights.push({ x, y: 7, z, r: 27, c: lin(QUARTERS[quarterAt(x, z)].lamp).map(v => v * 5), down: 1 }); } }
+if (buildBlocks) add('blocks', 2048, l => buildBlocks(l, grid.BLOCKS, grid));
+LOOK.sky.forEach((c, k) => U.uSky.value[k].set(...lin(c))); U.uAmb.value[0].set(...lin(LOOK.amb[0])).multiplyScalar(.8); U.uAmb.value[1].set(...lin(LOOK.amb[1])).multiplyScalar(.7); U.uFog.value.set(...LOOK.fog);
+const car = buildCar('kagero'); car.group.traverse(o => o.layers.set(1)); scene.add(car.group); if (LOOK.moon) U.uMoon.value.set(...LOOK.moon).normalize();
+const lamps = (x, y, z, fx, fz) => { const L = lights.map(l => [Math.hypot(l.x - x, l.y - y, l.z - z) - l.r * .5 + ((l.x - x) * fx + (l.z - z) * fz < -8 ? 22 : 0), l]).sort((a, b) => a[0] - b[0]), lim = L[NL] ? L[NL][0] : 1e9; for (let i = 0; i < NL; i++) { const e = L[i], p = U.uLamp.value[i], q = U.uLampCol.value[i]; if (!e) { p.set(0, -99, 0, .1); q.set(0, 0, 0, 0); continue; } const f = clamp((lim - e[0]) / 14, 0, 1), l = e[1]; p.set(l.x, l.y, l.z, l.r); q.set(l.c[0] * f, l.c[1] * f, l.c[2] * f, l.down); } };
+/** o: {x, z, a (degrees, 0 north, 90 east) the car; cam: 'chase' | 'eye' | 'top' | 'free'; free: [x, y, z, lookx, looky, lookz]; rain 0..1; t seconds; fov; look; far: hide distance; play: true draws one frame as the game does (one side of the reflection cube), for honest draw counts} */
+const draw = o => {
+  pipe.look = o.look || 'pixel'; pipe.resize(innerWidth, innerHeight); const a = (o.a || 0) * Math.PI / 180, fx = Math.sin(a), fz = -Math.cos(a), t = o.t ?? 5; U.uFog.value.x = o.cam === 'top' ? 0 : LOOK.fog[0]; U.uTime.value = t; U.uRain.value = o.rain || 0; U.uTun.value = 0; U.uPx.value = pipe.look !== 'sharp' ? 2.2 : 1;
+  const g = car.group; g.visible = o.cam !== 'eye' && !o.nocar; g.position.set(o.x, 0, o.z); g.rotation.set(0, -a, 0); car.update({ dt: .016, t, speed: 14, kmh: 50, rpm: 3400, steer: 0, brake: o.brake || 0, indicator: 0, lights: true, rain: o.rain || 0, pitch: 0, roll: 0, cam: 'chase', clock: '0:07', freq: '80.0' }); g.updateMatrixWorld(true);
+  U.uHead.value.set(0, .62, -2.3).applyMatrix4(g.matrixWorld); U.uHeadDir.value.set(0, -.035, -1).transformDirection(g.matrixWorld); U.uHeadCol.value.set(2.6, 2.6 * .86, 2.6 * .62);
+  const [p, l] = o.cam === 'free' ? [o.free.slice(0, 3), o.free.slice(3)] : o.cam === 'eye' ? [[o.x, 1.5, o.z], [o.x + fx * 20, 2.6, o.z + fz * 20]] : o.cam === 'top' ? [[o.x, o.h || 120, o.z + .1], [o.x, 0, o.z]] : [[o.x - fx * 6.2, 2.1, o.z - fz * 6.2], [o.x + fx * 8, 1.5, o.z + fz * 8]];
+  cam.position.set(...p); cam.up.set(0, 1, 0); cam.lookAt(V3(...l)); cam.fov = o.fov || 58; cam.aspect = pipe.W / pipe.H; cam.updateProjectionMatrix(); lamps(...p, ...(l => { const d = Math.hypot(...l) || 1; return [l[0] / d, l[1] / d]; })([l[0] - p[0], l[2] - p[2]])); rain.visible = (o.rain || 0) > .02;
+  const t0 = performance.now(); for (const [layer, live] of lives) { layer.hide?.(cam.position, o.cam === 'top' ? 1e9 : o.far, o.side); live.update?.(.016, t, { x: o.x, z: o.z, a, rain: o.rain || 0, beat: 0, cam }); } const upd = performance.now() - t0;
+  pipe.render(scene, cam, { roads, probeAt: V3(0, 1.3, 0).applyMatrix4(g.matrixWorld), full: !o.play }); return { url: document.getElementById('view').toDataURL('image/png'), calls: pipe.calls, tris: pipe.tris, W: pipe.W, H: pipe.H, update: +upd.toFixed(2) };
+};
+window.__down = { ready: true, draw, grid, lights, times, tris, scene, THREE };
+if (Q.has('walk')) { const S = { x: 126, z: 250, a: 0, rain: 0, cam: 'chase' }, k = {}; addEventListener('keydown', e => { k[e.code] = 1; if (e.code === 'KeyR') S.rain = S.rain ? 0 : 1; if (e.code === 'KeyC') S.cam = S.cam === 'chase' ? 'eye' : 'chase'; }); addEventListener('keyup', e => (k[e.code] = 0)); let t = 0; const f = () => { t += 1 / 60; const a = S.a * Math.PI / 180, v = (k.KeyW ? .6 : 0) - (k.KeyS ? .6 : 0), w = (k.KeyD ? .3 : 0) - (k.KeyA ? .3 : 0); S.x += Math.sin(a) * v + Math.cos(a) * w; S.z += -Math.cos(a) * v + Math.sin(a) * w; S.a += (k.KeyE ? 2 : 0) - (k.KeyQ ? 2 : 0); draw({ ...S, t }); requestAnimationFrame(f); }; f(); }
+</script></body></html>

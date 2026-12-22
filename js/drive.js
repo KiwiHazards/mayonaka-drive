@@ -1,6 +1,7 @@
 // Racing physics for the campaign: tyres, weight, gears, turbo, nitro and walls. No lane keeping, no automatic braking.
 // The car lives in road space: s metres along, lat metres right of the centre, psi heading against the road (+ = right).
 import { clamp, lerp } from './kit.js';
+import { factors } from './setup.js';
 const G = 9.81,
   L = 2.5,
   AF = 1.2,
@@ -14,10 +15,20 @@ export class Body {
     this.place(0, 0);
   }
   set(spec, width = this.width, length = this.length) {
+    // a change of setup alone must not refill the nitro bottle
+    const old = this.spec,
+      retune =
+        old?.setup &&
+        spec.setup &&
+        old.power === spec.power &&
+        old.mass === spec.mass &&
+        old.nitro === spec.nitro &&
+        JSON.stringify(old.setup) !== JSON.stringify(spec.setup);
     this.spec = spec;
+    this.k = factors(spec);
     this.width = width;
     this.length = length;
-    this.nitro = spec.nitro;
+    this.nitro = retune ? Math.min(this.nitro, spec.nitro) : spec.nitro;
   }
   place(s, lat, v = 0, psi = 0) {
     Object.assign(this, {
@@ -41,6 +52,15 @@ export class Body {
       hit: null,
       rev: false,
       thr: 0,
+      // drifting extras and what the mechanic reads
+      clutchHeld: 0,
+      kick: 0,
+      ramped: 0,
+      lockOut: false,
+      lockLeft: 1,
+      slipF: 0,
+      slipR: 0,
+      braking: 0,
     });
     while (this.gear < this.spec.gears.length && v > this.spec.gears[this.gear - 1] * 0.93) this.gear++;
   }
@@ -71,6 +91,14 @@ export class Body {
   step(dt, inp, env) {
     this.hit = null;
     this.shifted = false;
+    const k = this.k;
+    inp = this.shape(dt, inp);
+    if (inp.clutch) this.clutchHeld += dt;
+    else if (this.clutchHeld) {
+      if (this.clutchHeld >= 0.08 && inp.gas > 0.3 && this.u > 5 && !this.rev) this.kick = 0.45;
+      this.clutchHeld = 0;
+    }
+    if (this.kick > 0) this.kick = Math.max(0, this.kick - dt);
     const n = Math.max(1, Math.ceil(dt / 0.006)),
       h = dt / n,
       p = this.spec,
@@ -92,7 +120,7 @@ export class Body {
       }
     }
     const want = inp.steer,
-      rate = Math.abs(want) > Math.abs(this.steer) && want * this.steer >= 0 ? 4.4 : 8.5;
+      rate = Math.abs(want) > Math.abs(this.steer) && want * this.steer >= 0 ? 4.4 * k.turnIn : 8.5 * k.turnBack;
     this.steer += clamp(want - this.steer, -rate * dt, rate * dt);
     this.boost += ((inp.gas > 0.5 && !(this.shift > 0) ? 1 : 0) - this.boost) * (1 - Math.exp(-dt * (inp.gas > 0.5 ? 2.1 : 5)));
     this.thr = inp.gas;
@@ -103,19 +131,42 @@ export class Body {
     this.ax = lerp(this.ax, (this.u - u0) / Math.max(dt, 1e-3), 1 - Math.exp(-dt * 9));
     const x = Math.abs(this.u) / (this.rev ? 12 : p.gears[this.gear - 1]),
       spin = this.slip > 0.3 && inp.gas > 0.5 && p.drive !== 'fwd' ? 0.12 : 0,
-      rp = 950 + clamp(x + spin, 0, 1.03) * (p.redline - 950) + (x < 0.3 ? inp.gas * 1900 * (1 - x / 0.3) : 0);
+      rp = inp.clutch
+        ? 950 + inp.gas * (p.redline - 950)
+        : 950 + clamp(x + spin, 0, 1.03) * (p.redline - 950) + (x < 0.3 ? inp.gas * 1900 * (1 - x / 0.3) : 0);
     this.rpm += ((this.shift > 0 ? rp * 0.86 : rp) - this.rpm) * (1 - Math.exp(-dt * 14));
   }
+  /** The driver's own settings, the fine key and the stick. Hands back the same object when none of them apply. */
+  shape(dt, inp) {
+    const k = this.k;
+    let { steer, gas } = inp;
+    if (inp.pad && k.dead && steer) {
+      // the game has already taken 12% off the stick: undo that, then take ours
+      const raw = Math.abs(steer) ** (1 / 1.5) * 0.88 + 0.12;
+      steer = Math.sign(steer) * clamp((raw - k.dead) / (1 - k.dead), 0, 1) ** 1.5;
+    }
+    if (k.linear !== 1 && steer) steer = Math.sign(steer) * Math.abs(steer) ** k.linear;
+    if (k.ramp && !inp.pad) {
+      this.ramped = gas > this.ramped ? Math.min(gas, this.ramped + dt / k.ramp) : gas;
+      gas = this.ramped;
+    }
+    if (inp.fine) {
+      steer *= 0.5;
+      gas *= 0.55;
+    }
+    return steer === inp.steer && gas === inp.gas ? inp : { ...inp, steer, gas };
+  }
   sub(dt, inp, env, nos) {
-    const p = this.spec,
+    const k = this.k,
+      p = this.spec,
       m = p.mass,
       I = m * 1.55,
-      wet = 1 - 0.2 * env.wet,
+      wet = 1 - 0.2 * env.wet * k.wet,
       u = this.u,
       au = Math.max(Math.abs(u), 3.2),
       sg = u < -0.3 ? -1 : 1,
       down = p.aero * u * u,
-      shift = clamp(this.ax / G, -1.4, 1.2) * 0.19,
+      shift = clamp(this.ax / G, -1.4, 1.2) * 0.19 * (this.ax < 0 ? k.dive : k.squat),
       W = m * G + down,
       Ff = W * clamp(0.5 - shift, 0.22, 0.78),
       Fr = W - Ff,
@@ -126,8 +177,10 @@ export class Body {
       sliding = clamp((Math.abs(beta) - 0.1) * 5, 0, 1),
       best = lerp(0.125, 0.03, fast) * p.steer * (1 - 0.3 * sliding),
       turn = Math.atan((L * mu * G * (1 + down / (m * G))) / (au * au)),
-      lim = Math.min(0.56, turn + best);
-    const d = this.steer * lim * sg + clamp(beta * lerp(0.66, 0.95, fast), -0.6, 0.6) * clamp((Math.abs(u) - 6) / 8, 0, 1);
+      lim = Math.min(0.56 * k.lock, turn + best);
+    const d =
+      this.steer * lim * sg +
+      clamp(beta * lerp(0.66, 0.95, fast) * k.caster, -0.6 * k.lock, 0.6 * k.lock) * clamp((Math.abs(u) - 6) / 8, 0, 1);
     const af = Math.atan2(this.w + AF * this.r, au) - d * sg,
       ar = Math.atan2(this.w - AR * this.r, au);
     // engine, brakes
@@ -136,38 +189,48 @@ export class Body {
     if (brk > 0.1 && u < 0.8 && gas < 0.1) this.rev = true;
     if (gas > 0.1 && u > -1) this.rev = false;
     let drive = 0,
-      brake = brk * p.brake * wet * W * 0.96;
+      brake = brk * p.brake * wet * W * 0.96 * k.press;
     if (this.rev) {
       drive = u > -11 ? -brk * m * 3.6 : 0;
       brake = gas * p.brake * W * 0.8;
       if (gas > 0.1 && u > -1) this.rev = false;
     } else if (!(this.shift > 0)) drive = this.pull(Math.max(u, 0)) * gas * (1 - 0.32 * p.turbo * (1 - this.boost));
     if (nos) drive += (0.42 * p.power) / Math.max(u, 24) + m * 1.3;
-    const split = p.drive === 'awd' ? 0.62 : p.drive === 'rwd' ? 1 : 0,
+    const kick = this.kick / 0.45;
+    if (!this.rev) {
+      if (inp.clutch) drive = 0;
+      else if (kick) drive *= 1 + 0.9 * kick;
+    }
+    const split = p.drive === 'awd' ? k.split || 0.62 : p.drive === 'rwd' ? 1 : 0,
       capR = mu * Fr,
       capF = mu * Ff;
     let xr = drive * split,
       xf = drive * (1 - split);
-    const over = Math.max(0, Math.abs(xr) / capR - 0.72) + (inp.hand ? 0.5 : 0);
-    xr = clamp(xr, -capR * 0.97, capR * 0.97);
-    xf = clamp(xf, -capF * 0.9, capF * 0.9);
-    const bf = Math.min(brake * 0.6, capF * 0.97),
-      br = Math.min(brake * 0.4 + (inp.hand ? capR * 0.5 : 0), capR * 0.97),
+    // a locked diff puts more down when the car is loaded sideways
+    const loaded = clamp((Math.abs(this.r * u) / G) * 1.4, 0, 1),
+      tracR = capR * k.driveGripR * (1 + 0.3 * k.lockR * loaded),
+      tracF = capF * (1 + 0.3 * k.lockF * loaded),
+      over = Math.max(0, Math.abs(xr) / tracR - 0.72) * k.spin + (inp.hand ? 0.5 * k.hand : 0) + 0.5 * kick * split;
+    xr = clamp(xr, -tracR * 0.97, tracR * 0.97);
+    xf = clamp(xf, -tracF * 0.9, tracF * 0.9);
+    const bf = Math.min(brake * (k.bias || 0.6) * k.brakeGripF, capF * k.brakeGripF * 0.97),
+      br = Math.min(brake * (k.bias ? 1 - k.bias : 0.4) + (inp.hand ? capR * 0.5 * k.hand : 0), capR * 0.97),
       dirn = u > 0.15 ? 1 : u < -0.15 ? -1 : 0;
     const lx = xf - bf * dirn,
       rx = xr - br * dirn;
     const keep = p.slide,
-      latF = Math.sqrt(Math.max(0.2, 1 - (lx / capF) ** 2 * 0.82)),
+      latF = Math.sqrt(Math.max(0.2, 1 - (lx / capF) ** 2 * 0.82 * (brake && !this.rev ? k.brakeSteer : 1))),
       latR =
         Math.sqrt(Math.max(0.26, 1 - (rx / capR) ** 2 * 0.8)) *
-        (inp.hand && Math.abs(u) > 5 ? 0.5 : 1) *
-        (1 - clamp(over, 0, 0.5) * (0.32 + 0.3 * keep));
-    const hold = sliding * gas * (0.1 + 0.16 * keep) * (1 - fast),
+        (inp.hand && Math.abs(u) > 5 ? Math.max(0.2, 1 - 0.5 * k.hand) : 1) *
+        (1 - clamp(over, 0, 0.5) * (0.32 + 0.3 * keep)) *
+        (1 - 0.45 * kick * split);
+    const hold = sliding * gas * (0.1 + 0.16 * keep) * (1 - fast) * k.slidePush,
       run = 1 - sliding * (0.12 + 0.48 * keep) * Math.max(gas, inp.hand) * (1 - 0.6 * fast),
-      yf = -capF * tyre(af) * latF * 0.97 * run,
-      yr = -capR * tyre(ar) * latR * run * (1.05 + 0.1 * fast - hold),
+      yf = -capF * tyre(af * k.stiffF) * latF * 0.97 * run * k.gripF,
+      yr = -capR * tyre(ar * k.stiffR) * latR * run * (1.05 + 0.1 * fast - hold) * k.gripR,
       drag =
-        (p.drag * (1 - 0.36 * (env.draft || 0)) * u * u + m * 0.16) * Math.sign(u) * Math.min(1, Math.abs(u) / 2) +
+        (p.drag * (1 - 0.36 * (env.draft || 0)) * u * u + m * 0.16 * k.roll) * Math.sign(u) * Math.min(1, Math.abs(u) / 2) +
         (gas < 0.05 && !this.rev ? m * 0.55 * clamp(u / 12, 0, 1) : 0);
     const cd = Math.cos(d),
       sd = Math.sin(d),
@@ -179,18 +242,22 @@ export class Body {
     if (dirn && u2 * u < 0 && drive === 0) u2 = 0;
     if (sliding > 0 && Math.abs(u) > 5) {
       // a slide answers to the wheel: steer in to hold the angle, off to gather it up, across to swing it over
-      const big = lerp(0.22, 0.66, keep) * (0.45 + 0.55 * Math.max(gas, inp.hand)) * (1 - 0.45 * fast),
+      const big = lerp(0.22, 0.66, keep) * (0.45 + 0.55 * Math.max(gas, inp.hand)) * (1 - 0.45 * fast) * k.hold,
         same = this.steer * beta < 0,
         aim = same ? -this.steer * big : -this.steer * big * 0.45,
         rp = fy / (m * au),
-        k = same ? 2.6 : 2.2 + 1.8 * Math.abs(this.steer),
-        a = 1 - Math.exp(-dt * 11 * sliding);
-      r2 = lerp(r2, clamp(rp + k * (beta - aim), -3.2, 3.2), a);
-      const push = gas * sliding * (0.36 + 0.34 * keep) * mu * G * Math.abs(Math.sin(beta)) * dt;
+        gain = same ? 2.6 : 2.2 + 1.8 * Math.abs(this.steer),
+        a = 1 - Math.exp(-dt * 11 * sliding * k.help);
+      r2 = lerp(r2, clamp(rp + gain * (beta - aim), -3.2, 3.2), a);
+      const push = gas * sliding * (0.36 + 0.34 * keep) * mu * G * Math.abs(Math.sin(beta)) * dt * k.slidePush;
       u2 += push * Math.cos(beta);
       w2 += push * Math.sin(beta);
     }
-    r2 *= 1 - dt * (0.9 + 1.4 * (1 - keep) + 2.6 * fast + 5 * clamp(Math.abs(beta) - 0.62, 0, 1)); // damping, less for cars that like to slide
+    let damp = 0.9 + 1.4 * (1 - keep) + 2.6 * fast + 5 * clamp(Math.abs(beta) - 0.62 * k.lock, 0, 1); // damping, less for cars that like to slide
+    const extra =
+      k.damp + (gas < 0.05 ? k.dampCoast : k.dampPower * gas * (1 - sliding)) + 1.2 * (k.help - 1) * clamp(Math.abs(beta) * 4, 0, 1);
+    if (extra) damp = Math.max(0.2, damp + extra);
+    r2 *= 1 - dt * damp;
     const slow = 1 - clamp((Math.abs(u) - 1.5) / 5, 0, 1);
     if (slow > 0) {
       const rk = (u * Math.tan(d)) / L;
@@ -200,16 +267,22 @@ export class Body {
     this.u = u2;
     this.w = w2;
     this.r = r2;
-    const k = env.curve(this.s),
+    const curve = env.curve(this.s),
       vs = this.along(),
       vl = this.across(),
-      ds = vs / Math.max(0.3, 1 - k * this.lat);
+      ds = vs / Math.max(0.3, 1 - curve * this.lat);
     this.s += ds * dt;
     this.lat += vl * dt;
-    this.psi += (r2 - k * ds) * dt;
+    this.psi += (r2 - curve * ds) * dt;
     if (this.psi > Math.PI) this.psi -= 2 * Math.PI;
     if (this.psi < -Math.PI) this.psi += 2 * Math.PI;
     this.beta = Math.atan2(w2, Math.max(Math.abs(u2), 3));
+    // how much of the steering lock the angle has used up, and how hard each end is working
+    this.lockLeft = clamp(1 - Math.abs(this.beta) / (0.62 * k.lock), 0, 1);
+    this.lockOut = Math.abs(u2) > 5 && this.lockLeft < 0.06;
+    this.slipF = af * k.stiffF; // measured against each tyre's own peak
+    this.slipR = ar * k.stiffR;
+    this.braking = brake && !this.rev ? 1 - latF : 0; // share of front cornering the brakes are using up
     const wheel = clamp(over * 1.6, 0, 1) * clamp(1.2 - Math.abs(u2) / 30, 0, 1);
     this.slip = lerp(
       this.slip,

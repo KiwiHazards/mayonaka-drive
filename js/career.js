@@ -1,5 +1,7 @@
 // The campaign's book keeping: cars, parts, money, fans, events, rivals and speed traps. Pure logic, no DOM.
 
+import * as sheet from './setup.js';
+
 const car = (name, jp, cls, price, kw, kg, grip, drive, top, more) => ({ name, jp, cls, price, kw, kg, grip, drive, top, ...more });
 export const CAR_STATS = {
   momo: car('Hoshi Momo Turbo', '星モモ ターボ', 'D', 480000, 52, 650, 1.04, 'fwd', 185, {
@@ -730,6 +732,7 @@ const num = (v, d = 0) => (Number.isFinite(+v) && +v >= 0 ? +v : d);
 const obj = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 const cleanLook = l => Object.fromEntries(Object.entries(LOOK_MAX).map(([k, m]) => [k, clamp(obj(l)[k] | 0, 0, m)]));
 const fail = why => ({ ok: false, why });
+const slotName = (n, i) => (typeof n === 'string' && n.trim() ? n.trim().slice(0, 16) : 'Setup ' + (i + 1));
 
 export class Career {
   constructor(saved) {
@@ -761,6 +764,15 @@ export class Career {
       const look = cleanLook(obj(c).look),
         owned = Array.isArray(obj(c).owned) ? obj(c).owned.filter(x => typeof x === 'string') : [];
       s.cars[id] = { parts, look, owned };
+      // setups: keep only legal values that differ from this car's defaults
+      const def = sheet.defaults(id, specOf(id, parts)),
+        setup = sheet.clean(obj(c).setup, def),
+        slots = Array.from({ length: 3 }, (_, i) => {
+          const x = obj(Array.isArray(obj(c).slots) ? c.slots[i] : null);
+          return x.setup ? { name: slotName(x.name, i), setup: sheet.clean(x.setup, def) } : null;
+        });
+      if (Object.keys(setup).length) s.cars[id].setup = setup;
+      if (slots.some(Boolean)) s.cars[id].slots = slots;
     }
     s.current = s.cars[d.current] ? d.current : Object.keys(s.cars)[0] || null;
     for (const [id, r] of Object.entries(obj(d.done)))
@@ -837,8 +849,60 @@ export class Career {
     for (const k in LOOK_COST) if (c.look[k] && !c.owned.includes(k + c.look[k])) c.owned.push(k + c.look[k]);
     return { ok: true };
   }
+  /** The car as driven: parts and setup. Class rating and par times use specOf, which knows nothing of setups. */
   spec(id = this.state.current) {
-    return specOf(id, this.state.cars[id]?.parts);
+    return sheet.apply(id, specOf(id, this.state.cars[id]?.parts), this.state.cars[id]?.setup);
+  }
+  /** Every slider's value for a car */
+  setup(id = this.state.current) {
+    return this.spec(id).setup;
+  }
+  setupDefaults(id = this.state.current) {
+    return sheet.defaults(id, specOf(id, this.state.cars[id]?.parts));
+  }
+  setSetup(id, key, value) {
+    if (!this.owns(id)) return fail('You do not own it');
+    const def = this.setupDefaults(id),
+      v = sheet.snap(key, value, def);
+    if (v === null) return fail('No such setting');
+    const next = { ...this.state.cars[id].setup, [key]: v };
+    if (v === def[key]) delete next[key];
+    this.writeSetup(id, next);
+    return { ok: true, value: v };
+  }
+  writeSetup(id, stored) {
+    const c = this.state.cars[id];
+    if (Object.keys(stored).length) c.setup = stored;
+    else delete c.setup;
+  }
+  resetSetup(id) {
+    if (!this.owns(id)) return fail('You do not own it');
+    delete this.state.cars[id].setup;
+    return { ok: true };
+  }
+  applyPreset(id, name) {
+    if (!this.owns(id)) return fail('You do not own it');
+    if (!sheet.PRESETS[name]) return fail('No such preset');
+    this.writeSetup(id, sheet.preset(name, this.setupDefaults(id), CAR_STATS[id].drive));
+    return { ok: true };
+  }
+  /** The three save slots of a car: each null or { name, setup } */
+  slots(id = this.state.current) {
+    return this.state.cars[id]?.slots || [null, null, null];
+  }
+  saveSlot(id, i, name) {
+    if (!this.owns(id)) return fail('You do not own it');
+    if (![0, 1, 2].includes(i)) return fail('No such slot');
+    const slots = [...this.slots(id)];
+    slots[i] = { name: slotName(name, i), setup: { ...this.state.cars[id].setup } };
+    this.state.cars[id].slots = slots;
+    return { ok: true };
+  }
+  loadSlot(id, i) {
+    const slot = this.slots(id)[i];
+    if (!slot) return fail('That slot is empty');
+    this.writeSetup(id, sheet.clean(slot.setup, this.setupDefaults(id)));
+    return { ok: true };
   }
   rating(id = this.state.current) {
     return ratingOf(id, this.state.cars[id]?.parts);
@@ -849,7 +913,7 @@ export class Career {
     return { before: bars(specOf(id, parts)), after: bars(specOf(id, next)), piBefore: ratingOf(id, parts), piAfter: ratingOf(id, next) };
   }
   bars(id) {
-    return bars(this.spec(id));
+    return bars(specOf(id, this.state.cars[id]?.parts));
   }
 
   chapter() {

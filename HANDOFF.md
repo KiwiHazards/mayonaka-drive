@@ -18,6 +18,21 @@ Work stopped before any of it was built because the usage limit was close. Stand
 1 and 2 can run side by side. After 2, tasks 3, 4 and 5 can run side by side. If usage is short, do one at a time: 1 is useful alone and can go live alone.
 Task 2 is the hard one and touches shared files, so one agent should do it alone. The others own separate files on purpose.
 
+Tasks 1, 3 and 4 are done and in `main` (see STATE.md). Left: 2, 5, 6.
+
+## Putting downtown in the game (rest of task 2)
+Start from `main`; it already has `js/net.js`. Keep net.js the only source of roads, names and signals: grid.js reads `ROADS`, `JUNCTIONS`, `DOWN`, `quarter` and `signal` from it.
+`js/districts/downtown.js` only has to join the parts, as `tools/downtown.html` does:
+```js
+const grid = makeGrid(), lights = [], a = makeLayer(lights, { atlas: 1024 }), b = makeLayer(lights, { atlas: 2048 });
+const streets = buildStreets(a, grid), blocks = buildBlocks(b, grid.BLOCKS, grid); a.finish(); b.finish();
+// each frame: a.hide(cam.position); b.hide(cam.position); streets.update(dt, t, info); blocks.update(dt, t, info)  info: {x, z, a, rain, beat, cam}
+// mirror: pipe.render(..., { roads: streets.roads })   sky, haze, light: LOOK in grid.js
+```
+- `lights` have x, y, z and no s: `pickLights` needs its search by position.
+- Tunnel forks: `buildFork(path, at, {toward, left, right})` in forks.js draws them. Placing them in every tunnel and colliding with them is still to do.
+- See it without the game: `node tools/downtown.mjs OUT '[{"x":117.9,"z":200,"a":0}]'`, or open `/tools/downtown.html?walk`.
+
 ## How to run a task
 ```bash
 git worktree add ../mayonaka-drift -b drift-tuner && cd ../mayonaka-drift && python3 -m http.server 8141

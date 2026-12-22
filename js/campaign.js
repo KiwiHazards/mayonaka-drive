@@ -283,7 +283,8 @@ export class Campaign {
     o.setLook(r.look || {});
     o.group.visible = true;
     // rivals drive cars that fit the event: tuned to sit near the player, a little up or down by skill
-    const me = this.career.spec(),
+    const st = this.career.state,
+      me = specOf(st.current, st.cars[st.current]?.parts), // parts only: your setup must not change how fast rivals are
       own = specOf(r.car, {}),
       spec = { ...own },
       want = r.skill - 0.012 * (5 - ev.chapter),
