@@ -97,7 +97,7 @@
   .gps-card {
     left: auto;
     right: 8px;
-    top: 88px;
+    top: 156px; /* under the speedometer */
     translate: none;
     min-width: 0;
     width: calc(100cqw - 176px);
