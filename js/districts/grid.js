@@ -170,9 +170,10 @@ export const LOOK = {
  * A layer to build into: own atlas and materials, geometry sorted into square cells so what is off screen is never drawn.
  * solid(x, z) and haze(x, z) return the Mesher of that cell (haze is additive light: cones, beams, halos).
  * lamp(x, y, z, {color, reach, power, down}) registers a light in the shared list; the dozen nearest the camera are lit.
- * Call finish() once everything is in. hide(x, z, far) then hides whole cells further away than far metres.
+ * Call finish() once everything is in. Then hide(cam.position) each frame drops the cells that cannot be seen.
  */
 export const CELL = 125;
+const SIDE = 190; // tools/hide.mjs proves nothing visible is lost
 export function makeLayer(lights, { atlas: size = 1024, seed = 1 } = {}) {
   const group = new THREE.Group(),
     atlas = new Atlas(size),
@@ -210,8 +211,14 @@ export function makeLayer(lights, { atlas: size = 1024, seed = 1 } = {}) {
         }),
       );
     },
-    hide(x, z, far) {
-      for (const [o, cx, cz] of cells) o.visible = Math.max(Math.abs(cx - x), Math.abs(cz - z)) < far;
+    hide({ x, y, z }, far = 640, side = SIDE) {
+      // from street level the buildings beside you hide everything that is far off and not along one of the two roads' directions
+      const low = y < 9 && x > XS[0] - SET && x < XS[3] + SET && z > ZS[0] - SET && z < ZS[3] + SET;
+      for (const [o, cx, cz] of cells) {
+        const a = Math.abs(cx - x),
+          b = Math.abs(cz - z);
+        o.visible = Math.max(a, b) < far && !(low && Math.min(a, b) > side);
+      }
     },
   };
 }
