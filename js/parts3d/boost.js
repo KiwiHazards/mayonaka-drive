@@ -69,7 +69,7 @@ function snail(m, [x, y, z], R, r, finish, side = 1) {
 /** The compressor inlet: a bell standing out towards -z with its wheel inside */
 function mouth(m, x, y, z, R, depth, finish) {
   // along is measured towards -z
-  const at = [0, PI / 2, 0];
+  const at = [PI / 2, 0, 0];
   fin(m, finish);
   turn(
     m,
@@ -607,7 +607,7 @@ function gauge(m, x, y, z, r) {
   turn(
     m,
     [x, y, z],
-    [0, PI / 2, 0],
+    [PI / 2, 0, 0],
     [
       [0, -r * 0.5],
       [r * 0.9, -r * 0.5],

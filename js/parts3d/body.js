@@ -133,7 +133,7 @@ function harness(m, f, finish = 'blue') {
   turn(
     m,
     c,
-    [0.4, PI / 2, 0],
+    [PI / 2, 0, 0.4],
     [
       [0, 0],
       [0.042, 0],
@@ -147,7 +147,7 @@ function harness(m, f, finish = 'blue') {
   turn(
     m,
     [c[0], c[1] + 0.009, c[2] - 0.021],
-    [0.4, PI / 2, 0],
+    [PI / 2, 0, 0.4],
     [
       [0, 0],
       [0.018, 0],
@@ -200,7 +200,7 @@ function plush(m, x, z) {
   turn(
     m,
     [x - 0.28, 0.21, z + 0.19],
-    [0, PI, 0],
+    [PI, 0, 0],
     [
       [0, 0],
       [0.042, 0],
@@ -236,7 +236,7 @@ function doorCard(m, x, z, ry, bare) {
     turn(
       m,
       [-0.19, 0.19, -0.02],
-      [0, PI / 2, 0],
+      [PI / 2, 0, 0],
       [
         [0, 0],
         [0.03, 0],
@@ -251,7 +251,7 @@ function doorCard(m, x, z, ry, bare) {
     turn(
       m,
       [-0.25, 0.15, -0.036],
-      [0, PI / 2, 0],
+      [PI / 2, 0, 0],
       [
         [0, 0],
         [0.014, 0],
@@ -265,7 +265,7 @@ function doorCard(m, x, z, ry, bare) {
     turn(
       m,
       [-0.26, 0.09, -0.0175],
-      [0, PI / 2, 0],
+      [PI / 2, 0, 0],
       [
         [0.075, 0],
         [0.07, 0.008],
@@ -279,7 +279,7 @@ function doorCard(m, x, z, ry, bare) {
       turn(
         m,
         [-0.26, 0.09, -0.022],
-        [0, PI / 2, 0],
+        [PI / 2, 0, 0],
         [
           [r, 0],
           [r + 0.006, 0],
@@ -329,7 +329,7 @@ function doorCard(m, x, z, ry, bare) {
 /** A rolled-up carpet lying on the floor */
 function carpet(m, x, z, ry) {
   m.move(x, 0, z, ry);
-  m.set('#3a1a2a', 0, 0.02);
+  m.set('#7a3048', 0, 0.02);
   turn(
     m,
     [-0.29, 0.085, 0],
@@ -447,7 +447,7 @@ function bonnet(m, z) {
     us = [-1, -0.94, -0.75, -0.58, -0.42, -0.26, -0.1, 0, 0.1, 0.26, 0.42, 0.58, 0.75, 0.94, 1],
     vs = span(0, 1, 8),
     n = [0, 0.36, -0.93];
-  inked(m, 0.92);
+  inked(m, 0.45);
   patch(m, f, us, vs, n, { full: true, uv: (u, v) => uvAt(rect, (u + 1) / 2, v) });
   fin(m, 'satin');
   patch(
@@ -488,7 +488,7 @@ function bonnet(m, z) {
     turn(
       m,
       p,
-      [0, PI / 2, 0],
+      [PI / 2, 0, 0],
       [
         [0, 0.02],
         [0.03, 0.022],
@@ -501,7 +501,7 @@ function bonnet(m, z) {
     rod(m, [p[0] - 0.02, p[1], p[2] - 0.028], [p[0] + 0.02, p[1], p[2] - 0.028], 0.005, 6);
   }
   const p = f(0, 0.86);
-  print(m, word('KOSHIKAKE CARBON', { fg: '#e8e4ee', size: 24, pad: 2 }), [p[0], p[1], p[2] - 0.012], 0.34, [PI, 0.36, 0], 0.7);
+  print(m, word('KOSHIKAKE CARBON', { fg: '#e8e4ee', size: 24, pad: 2 }), [p[0], p[1], p[2] - 0.03], 0.55, [PI, 0.36, 0], 0.3, 0.5);
   // the frame it leans on
   for (const s of [-1, 1]) {
     const x = s * 0.5;
@@ -528,7 +528,7 @@ export function weight(m, level) {
   if (level === 2) {
     hoop(m, 0.26);
     thinSeat(m, 0.23, -0.12);
-    doorCard(m, -0.34, -0.14, 0.3, true);
+    doorCard(m, -0.55, -0.1, 0.42, true);
     return;
   }
   bonnet(m, 0.14);
@@ -668,6 +668,27 @@ function bumper(m, at, paint) {
     ],
     at,
   );
+  // mounting brackets behind, and the towing eye
+  for (const s of [-1, 1]) {
+    fin(m, 'iron');
+    box(m, at[0] + s * 0.4, at[1] + 0.09, at[2] + 0.11, 0.06, 0.05, 0.16, 0.008);
+    box(m, at[0] + s * 0.4, at[1] + 0.09, at[2] + 0.19, 0.1, 0.11, 0.014, 0.004);
+    for (const a of [-1, 1]) bolt(m, [at[0] + s * 0.4 + a * 0.032, at[1] + 0.09 + a * 0.032, at[2] + 0.198], 'z', 0.012);
+    for (const a of [0.1, 0.55]) bolt(m, skin(s * a, 0.009, 0.075, at), '-z', 0.01, 'black');
+  }
+  fin(m, 'red');
+  sweep(
+    m,
+    [
+      [0.3, 0.05],
+      [0.3, 0.005],
+      [0.34, -0.015],
+      [0.38, 0.005],
+      [0.38, 0.05],
+    ].map(([x, y]) => [at[0] + x, at[1] + y, at[2] + 0.005]),
+    0.009,
+    { seg: 6 },
+  );
   // number plate on the chin
   fin(m, 'white');
   box(m, at[0], at[1] + 0.185, at[2] - 0.026, 0.34, 0.11, 0.012, 0.004);
@@ -746,7 +767,7 @@ function skirt(m, y, z, paint) {
     fin(m, 'dark');
     box(m, 0.5 + i * 0.055, y + 0.058, z - 0.0275, 0.032, 0.05, 0.005, 0);
   }
-  print(m, word('SHIOKAZE', { fg: '#f4f0f8', size: 24, pad: 1 }), [-0.28, y + 0.04, z - 0.029], 0.22, 'front', 0.5);
+  print(m, word('SHIOKAZE', { fg: '#f4f0f8', size: 24, pad: 1 }), [-0.22, y + 0.048, z - 0.03], 0.4, 'front', 0.3, 0.35);
 }
 /** Flat carbon plate under the nose, on two adjustable stays */
 function splitter(m, at) {

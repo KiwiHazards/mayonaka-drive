@@ -602,7 +602,7 @@ function caliper(m, y, R, a, { finish, span, pots, deep = 0.036, name = null, in
     turn(
       m,
       [Math.cos(b) * (mid - 0.006), Math.sin(b) * (mid - 0.006), z],
-      [0, PI / 2, 0],
+      [PI / 2, 0, 0],
       [
         [r, -0.002],
         [r, 0.01],

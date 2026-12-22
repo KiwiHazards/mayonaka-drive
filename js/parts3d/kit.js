@@ -33,7 +33,7 @@ export const FINISH = {
   purple: ['#6a2ab0', 0, 0.85, 0],
   anoRed: ['#d01830', 0, 0.95, 0],
   anoBlue: ['#1466e0', 0, 0.95, 0],
-  white: ['#d8d6da', 0, 0.6, 0],
+  white: ['#bcbac0', 0, 0.6, 0],
   cream: ['#c8bfa8', 0, 0.3, 0],
   amber: ['#ff9a18', 0.35, 0.9, 0],
   lens: ['#c8d4e0', 0.18, 1, 0],
