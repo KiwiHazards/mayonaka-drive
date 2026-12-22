@@ -1208,7 +1208,8 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
   // Polled only while a menu is open. Acts on a new press, so whatever was held as it opened is left alone.
   let polling = false,
     padWas = 0,
-    padAgain = 0;
+    padAgain = 0,
+    padHeld = 0;
   function padBits() {
     let p = null;
     try {
@@ -1242,9 +1243,10 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     requestAnimationFrame(padPoll);
     const bits = padBits();
     let hit = bits & ~padWas;
-    // a direction held down repeats
+    // a direction held down repeats; never off one long frame
+    padHeld = bits & 60 && !(hit & 60) ? padHeld + 1 : 0;
     if (hit & 60) padAgain = now + 420;
-    else if (bits & 60 && now > padAgain) {
+    else if (bits & 60 && padHeld > 3 && now > padAgain) {
       hit |= bits & 60;
       padAgain = now + 150;
     }

@@ -88,7 +88,6 @@ async function visits(n) {
         await p.evaluate(k => (__drive.camp().meet.seed = k * 31 + 1), k);
         await p.keyboard.press('Enter');
         await until(() => __drive.menu().screen === 'meet' && !__drive.S.fade, 'in ' + k);
-        window.__n = k;
         await p.evaluate(() => (window.__draw = 3));
         await p.keyboard.press('ArrowRight');
         await p.waitForTimeout(100);
@@ -235,11 +234,13 @@ if (how === 'touch') {
   // a finger drawn across the picture
   const cdp = await p.context().newCDPSession(p),
     send = (type, x) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: x == null ? [] : [{ x, y: H * 0.3 }] });
+  log('     under the finger:', await p.evaluate(([x, y]) => document.elementFromPoint(x, y)?.id, [W * 0.7, H * 0.3]));
   await send('touchStart', W * 0.7);
   for (let i = 1; i <= 5; i++) await send('touchMove', W * (0.7 - i * 0.1));
   await send('touchEnd');
   await p.waitForTimeout(500);
 } else await step(1);
+log('     turned', d0.toFixed(2), 'to', (await p.evaluate(() => __drive.rig.drag.x)).toFixed(2));
 // a finger's drag is far more than the slow turn it makes by itself
 ok(Math.abs((await p.evaluate(() => __drive.rig.drag.x)) - d0) > (how === 'touch' ? 0.8 : 0.15), 'turns round the car');
 await p.waitForTimeout(4000);

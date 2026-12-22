@@ -92,6 +92,6 @@
   }
 }
 /* the picture can be dragged and pinched past the card */
-.cm .cm-screen[data-screen^='meet'] {
+#menus .cm-screen[data-screen^='meet'] {
   pointer-events: none;
 }

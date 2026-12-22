@@ -396,17 +396,20 @@ export class Meet {
     let fov;
     if (!x) {
       // the whole place, from the road side
-      const q = sway * 0.16 + d.x * (this.looking ? 1 : 0);
-      this.world(Math.sin(q) * 14 - (tall ? 0 : 1), (tall ? 9.5 : 4.3) + bob * 0.2, 3 - Math.cos(q) * (tall ? 19 : 15), tp);
-      this.world(0, tall ? 0.4 : 1.1, 4, tl);
-      fov = tall ? 72 : 52;
+      // (a tall screen looks along the row from one end, so the cars stack up the picture)
+      const q = sway * 0.16 + (tall ? 1.15 : 0),
+        r = tall ? 23 : 15;
+      this.world(Math.sin(q) * r - (tall ? 0 : 1), (tall ? 11 : 4.3) + bob * 0.2, 3 - Math.cos(q) * r, tp);
+      this.world(0, tall ? -0.5 : 1.1, tall ? 3 : 4, tl);
+      fov = tall ? 68 : 52;
     } else {
       const to = Math.atan2(x.in[0], x.in[1]),
         orbit = this.looking;
       const a = to + x.side * 0.62 + (orbit ? d.x : sway * 0.11),
         // close up, the way round stays inside the neighbouring bays
-        dist = orbit ? (tall ? 5.6 : 5) * clamp(d.zoom, 0.75, 1.15) : (tall ? 8.4 : 6.3) * (1 - 0.03 * bob),
-        y = orbit ? clamp(1.6 + d.y * 3, 0.35, 4.2) : 1.25 + bob * 0.06;
+        dist = orbit ? (tall ? 7.4 : 5) * clamp(d.zoom, 0.75, 1.15) : (tall ? 8.4 : 6.3) * (1 - 0.03 * bob),
+        // a tall screen stands further off, so it looks down over the neighbouring cars
+        y = orbit ? clamp((tall ? 2.8 : 1.6) + d.y * 3, 0.35, 4.6) : 1.25 + bob * 0.06;
       this.world(x.u + Math.sin(a) * dist, y, x.v + Math.cos(a) * dist, tp);
       this.world(x.u, 0.68, x.v, tl);
       fov = tall ? clamp((2 * Math.atan(0.3 / aspect) * 180) / Math.PI, 42, orbit ? 76 : 70) : orbit ? 46 : 42;
@@ -617,7 +620,7 @@ export class Meet {
         m.set('#8a5a3c', 0.12).box(0, 0.42, 0, 1.9, 0.09, 0.55).box(0, 0.62, -0.3, 1.9, 0.38, 0.07);
         m.set('#33303c').box(-0.75, 0, 0, 0.1, 0.42, 0.5).box(0.75, 0, 0, 0.1, 0.42, 0.5);
       });
-    m.set('#e8602a', 0.25).cyl(-7.2, 0, 8.6, 0.24, 0.05, 0.62, 8).set('#f4f0e8', 0.4).cyl(-7.2, 0.26, 8.6, 0.151, 0.115, 0.1, 8);
+    m.set('#e8602a', 0.25).cyl(-10.8, 0, 13.2, 0.24, 0.05, 0.62, 8).set('#f4f0e8', 0.4).cyl(-10.8, 0.26, 13.2, 0.151, 0.115, 0.1, 8);
     // two more lamps' worth of light on the faces of the cars
     lamp(0, 4.6, 1, '#ffb878', 15, 0.8, 0.7);
     lamp(-6, 3.4, -4, '#7a86ff', 12, 0.7);
