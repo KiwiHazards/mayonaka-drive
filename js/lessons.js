@@ -122,7 +122,8 @@ const GUIDE = [
       ['Duel', 'You against one driver. First to the finish wins.'],
       ['Time trial', 'Beat the clock. There is a time for bronze, silver and gold.'],
       ['Drift', 'Long, wide, fast slides score most.'],
-      ['Tofu run', 'Drive fast but smooth. Hard turns and hits spill the water.'],
+      ['Streets closed', 'No traffic, and fences across the side roads. Downtown there is one way round: follow the map.'],
+      ['Tofu run', 'Brake early and ease through bends. Long hard turns, big slides and hits spill the water.'],
       [
         'Jobs from the bar',
         'Envelopes, escorts and other favours. The line at the top says what to do, and nobody minds if you try again.',
@@ -135,6 +136,7 @@ const GUIDE = [
     'Cars and money',
     [
       ['Garage', 'Night Owl Tuning in Roppongi: parts, setup, paint and glow.'],
+      ['Gauges', 'Also at the garage. Buy a cluster once and fit it to any of your cars.'],
       ['New cars', 'Harbour Motors by Tokyo Bay.'],
       ['The bar', 'Last Chorus on Sotobori-dori opens with chapter 2. Its owner has jobs, and a story to go with them.'],
       ['Best first parts', 'Tyres and brakes make every event easier. Engine and turbo help on the expressway.'],
