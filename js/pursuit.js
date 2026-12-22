@@ -141,7 +141,7 @@ export class Chaser extends Body {
       lost: false,
       brake: 0,
     });
-    Object.assign(this, { late: 1, goal: null, bent: 0, age: 0, gap: 1e9, sees: false, look: 0, smoke: 0, turnTo: '' });
+    Object.assign(this, { late: 1, keen: 0, bent: 0, age: 0, gap: 1e9, sees: false, look: 0, smoke: 0, turnTo: '' });
     this.hit = { v: 0, by: '' }; // Body.place puts null here
     if (!this.camp.hostiles.includes(this)) this.camp.hostiles.push(this);
     this.locate();
@@ -214,7 +214,7 @@ export class Chaser extends Body {
   /** Works out this.aim, a point on (or beyond) this road to steer at, and returns the speed wanted */
   think(dt) {
     const o = this.order,
-      T = o.t,
+      T = o.t?.road ? o.t : null,
       S = this.camp.E.S,
       R = ROAD[this.road],
       face = this.face,
@@ -253,7 +253,10 @@ export class Chaser extends Body {
       }
     } else if (T && R.di === DOWN && ROAD[T.road].di === DOWN) {
       const r = this.corner(T, ld, grip);
-      if (r >= 0) return min(o.top, r, this.room(sg(this.aim.s - this.s) || face));
+      if (r >= 0) {
+        this.keen = min(o.top, r);
+        return min(this.keen, this.room(sg(this.aim.s - this.s)));
+      }
       d = this.aim.s > this.s ? 1 : -1;
       lat = this.aim.lat;
       want = min(want, -r);
@@ -282,6 +285,7 @@ export class Chaser extends Body {
       }
     this.aim.s = this.s + d * ld;
     this.aim.lat = this.to;
+    this.keen = want;
     return min(want, this.room(d));
   }
   /** The best line across the road. want: the one it would like, or null */
@@ -463,8 +467,10 @@ export class Chaser extends Body {
         steer = -steer || LOCK * 0.5;
         if (abs(a) > 0.4) steer = -sg(a) * LOCK;
         if (this.back <= 0) this.still = 0;
-      } else if (want > 2.5 && this.speed < 1.2 && this.spun <= 0) {
-        if ((this.still += dt) > 0.7) this.back = 1.1 + Math.random() * 0.7;
+      } else if (this.keen > 2.5 && this.speed < 1.2 && this.spun <= 0) {
+        // longer when it is only waiting for somebody, and never all at once
+        this.still += want > 2.5 ? dt : dt * (0.2 + 0.5 * Math.random());
+        if (this.still > 0.7) this.back = 1.1 + Math.random() * 0.7;
       } else this.still = max(0, this.still - dt);
     }
     const n = max(1, Math.ceil((this.speed * dt) / 0.6));
