@@ -1,7 +1,7 @@
 // Campaign mode: free roam, traffic on both sides, rivals, events, skill chains. main.js draws; drive.js moves the car; career.js keeps the money.
 import { THREE, Path, clamp, lerp } from './kit.js';
 import { TUN } from './road.js';
-import { ROAD, RING, DOWN, SWAP, WALL, FORK, pick, crossAt, reproject, route } from './net.js';
+import { ROAD, RING, DOWN, SWAP, WALL, pick, crossAt, reproject, route, streets, armOpen, courseOpen } from './net.js';
 import { cityRun } from './runs.js';
 import { cityTraffic, clearCity } from './city.js';
 import { arms } from './cams.js';
@@ -144,6 +144,7 @@ export class Campaign {
     this.mode = 'off';
     this.nights.force(null);
     this.ev = null;
+    this.shut(null);
     this.skill = null;
     S.camp = false;
     S.yaw = 0;
@@ -176,6 +177,7 @@ export class Campaign {
     this.arrive();
   }
   arrive() {
+    this.E.shutdown?.at(this.E.S.di);
     this.E.worlds().forEach(w => w && (w.mid.visible = false));
     this.E.fx.reset();
     this.marks();
@@ -221,6 +223,7 @@ export class Campaign {
   roam() {
     this.clearRivals();
     this.ev = null;
+    this.shut(null);
     this.finish = null;
     this.mode = 'roam';
     this.count = null;
@@ -249,6 +252,13 @@ export class Campaign {
   }
 
   // ---------- events ----------
+  /** Close the streets for an event, or open them all again */
+  shut(ev) {
+    streets.open = ev?.course ? courseOpen(ev) : null;
+    this.E.shutdown?.show(ev?.closed ? ev : null);
+    this.E.shutdown?.at(this.E.S.di);
+    if (ev?.closed) this.E.pop('Streets closed. No traffic.', 'good');
+  }
   start(id) {
     const ev = EVENTS.find(e => e.id === id),
       { S } = this.E,
@@ -256,12 +266,14 @@ export class Campaign {
     this.clearRivals();
     this.nights.start(ev);
     this.ev = ev;
+    this.shut(ev);
     this.mode = 'grid';
     this.nights.sync();
     this.time = 0;
     this.t0 = 3.6;
     this.score = 0;
     this.spill = 0;
+    this.tray = { x: 0, y: 0, hit: 0, add: 0, pouring: 0 };
     this.count = null;
     this.skill = null;
     this.fit();
@@ -455,7 +467,7 @@ export class Campaign {
     const lat = b.lat;
     this.traffic(dt);
     this.race(dt);
-    if (b.lat !== lat) this.shoved(lat);
+    if (b.lat !== lat) this.shoved();
     this.feats(dt);
     if (this.mode === 'roam') this.look(dt);
     if (done && (this.endT -= dt) <= 0 && this.result) {
@@ -517,11 +529,9 @@ export class Campaign {
     i.pad = !!pad;
     return i;
   }
-  /** One step of the car: physics, the walls of a crossing, the hand-over to the crossing road, and the fork dividers */
+  /** One step of the car: physics, the walls of a crossing and the hand-over to the crossing road */
   drive(dt, inp, env) {
-    const b = this.body,
-      s0 = b.s,
-      lat0 = b.lat;
+    const b = this.body;
     let c = this.E.S.di === DOWN ? crossAt(this.road, b.s, 40) : null;
     if (!c) b.step(dt, inp, env);
     else {
@@ -546,14 +556,12 @@ export class Campaign {
       env.half = half;
       b.hit = hit;
       b.shifted = shifted;
-      return; // no dividers near a crossing, and s0 may belong to the other road
     }
-    this.dividers(s0, lat0, env.half);
   }
   /** The drivable shape at crossing c is a cross: this road and the other. Push the car back into it. Returns the hit, if any. */
   walls(c) {
     const b = this.body,
-      [neg, pos] = arms(this.road, c);
+      [neg, pos] = arms(this.road, c, armOpen);
     let hit = null;
     const meet = (deep, nx, ny, open) => {
       if (deep <= 0) return;
@@ -562,11 +570,11 @@ export class Campaign {
       const h = b.touch(nx, ny, open);
       if (h && (!hit || h.v > hit.v)) hit = h;
     };
-    // where a road ends, a wall right across
+    // where a road ends or is closed, a wall right across
     if (!pos) meet(b.lat + b.reach(0, 1) - WALL, 0, 1);
     if (!neg) meet(b.reach(0, -1) - b.lat - WALL, 0, -1);
-    if (!c.on) meet(b.s - c.s + b.reach(1, 0) - WALL, 1, 0);
-    if (!c.back) meet(b.reach(-1, 0) - b.s + c.s - WALL, -1, 0);
+    if (!armOpen(this.road, c, 1)) meet(b.s - c.s + b.reach(1, 0) - WALL, 1, 0);
+    if (!armOpen(this.road, c, -1)) meet(b.reach(-1, 0) - b.s + c.s - WALL, -1, 0);
     // the four corner blocks. The car meets one flat on its side walls, or with its own side against the corner itself
     for (const x of [-1, 1])
       for (const y of [-1, 1]) {
@@ -600,12 +608,11 @@ export class Campaign {
       }
     return hit;
   }
-  /** Another car has pushed us sideways: not through a divider, nor into a wall. lat0: where we were */
-  shoved(lat0) {
+  /** Another car has pushed us sideways: not into a wall */
+  shoved() {
     const b = this.body,
       c = this.E.S.di === DOWN ? crossAt(this.road, b.s, 40) : null;
     if (c) return this.walls(c);
-    this.dividers(b.s, lat0, this.half());
     const side = sgn(b.lat),
       max = this.half() - b.reach(0, side);
     if (Math.abs(b.lat) > max) {
@@ -625,44 +632,6 @@ export class Campaign {
     this.E.setRoad(c.road);
     this.passed = {};
     this.marks();
-  }
-  /** The lit dividers in the tunnel forks, solid in free roam. s0, lat0: where the car was before this step */
-  dividers(s0, lat0, half) {
-    const b = this.body,
-      path = this.path;
-    if (!this.free || !this.E.forks || path.open) return;
-    for (const end of [SWAP, path.len - SWAP]) {
-      const long = FORK.half + b.reach(b.s < end ? 1 : -1, 0);
-      if (Math.abs(b.s - end) >= long) continue;
-      for (const at of [-FORK.lat, FORK.lat]) {
-        const now = b.lat - at,
-          was = lat0 - at,
-          side = Math.abs(was) > 0.05 ? Math.sign(was) : -Math.sign(at);
-        let reach = b.reach(0, -side) + FORK.wide / 2;
-        if (Math.abs(now) >= reach && now * was >= 0) continue;
-        const into = -b.across() * side,
-          along = b.along();
-        let hit = null;
-        if (Math.abs(s0 - end) >= long - 0.05) {
-          // the nose caught its end: the squarer, the more speed goes, and the car is knocked aside
-          const square = clamp((reach - Math.abs(now)) / reach, 0, 1);
-          b.setRoad(along * (1 - 0.6 * square), side * Math.max(-into, Math.min(Math.abs(along) * 0.06 * square, 2)));
-          const car = -side * sgn(Math.cos(b.psi));
-          hit = { v: Math.abs(along) * square * 0.4, side: car, z: -b.length / 2, kind: 'wall' };
-        } else hit = b.touch(0, -side);
-        // between a divider and the outer wall there is no room to be sideways
-        const gap = side * at > 0 ? half - Math.abs(at) - FORK.wide / 2 : 1e9;
-        for (let i = 0; i < 40; i++) {
-          const wide = Math.abs(Math.cos(b.psi)) * b.width + Math.abs(Math.sin(b.psi)) * b.length;
-          if (wide <= gap) break;
-          const flat = Math.round(b.psi / Math.PI) * Math.PI;
-          b.psi = flat + (b.psi - flat) * 0.85;
-        }
-        reach = b.reach(0, -side) + FORK.wide / 2;
-        b.lat = at + side * reach;
-        if (hit?.v > 0 && (!b.hit || hit.v > b.hit.v)) b.hit = hit;
-      }
-    }
   }
   swap() {
     // tunnels join the roads, whichever way you drive; in free roam the lane picks the way at a fork
@@ -752,7 +721,41 @@ export class Campaign {
     }
     if (v > 4) fx.dust(at, clamp(v / 14, 0.2, 1));
     if (v > 2.6) this.dropSkill();
-    if (this.ev?.type === 'tofu') this.spill += v * 0.02;
+    if (this.ev?.type === 'tofu') this.jolt(v);
+  }
+  /** A knock to the tofu. Rubbing is free; a hit counts once however many steps it lasts, and no one hit takes more than a fifth. */
+  jolt(v) {
+    const t = this.tray,
+      add = Math.min(0.2, (v - 1.5) * 0.03);
+    if (add <= 0) return;
+    if (t.hit <= 0) {
+      t.hit = 1;
+      t.add = 0;
+    }
+    if (add > t.add) {
+      this.spill = Math.min(1, this.spill + add - t.add);
+      t.add = add;
+      t.pouring = 0.5;
+    }
+  }
+  /** The water in the tray follows the car's weight about half a second behind, so taps on a key and kerbs do nothing: it takes a
+   *  corner or a stop held hard, or a big slide, to send it over the side. */
+  slosh(dt) {
+    const b = this.body,
+      t = this.tray,
+      k = 1 - Math.exp(-dt / 0.5);
+    t.hit -= dt;
+    // the jerk of a hit is already paid for
+    if (t.hit < 0.6) {
+      t.x += (clamp((b.r * b.u) / 9.81, -1.5, 1.5) - t.x) * k;
+      t.y += (clamp(b.ax / 9.81, -1.2, 1.2) - t.y) * k;
+    }
+    const load = Math.hypot(t.x, t.y),
+      angle = b.speed > 6 && !b.rev ? Math.abs(Math.atan2(b.w, b.u)) * 57.3 : 0,
+      rise = Math.max(0, load - 0.85) * 0.23 + (angle < 160 ? clamp((angle - 14) / 25, 0, 1) * 0.2 : 0);
+    t.pouring = rise > 0.004 ? 0.25 : t.pouring - dt;
+    // it settles quickly on a smooth stretch, slowly otherwise
+    this.spill = clamp(this.spill + (rise || (load < 0.6 ? -0.025 : -0.01)) * dt, 0, 1);
   }
   /** Meet another car: see collide(). Returns how hard it was, in m/s. o: {s, lat, psi, v (along the road), vl, len, wid, off, mass} */
   bump(o, dt) {
@@ -923,7 +926,7 @@ export class Campaign {
           let best = 1e9,
             to = r.to;
           for (const l of [-6.2, -5, -3.75, -2.4, -1, 0.8, 2.4, 4]) {
-            let c = Math.abs(l - line) * 0.5 + Math.abs(l - r.lat) * 0.35 + (l > -0.5 ? 2.2 + l * 0.5 : 0);
+            let c = Math.abs(l - line) * 0.5 + Math.abs(l - r.lat) * 0.35 + (l > -0.5 && !this.ev.closed ? 2.2 + l * 0.5 : 0);
             const block = (os, ol, ov, len, w) => {
               const g = os - s - (len + r.len) / 2,
                 cl = r.v - ov;
@@ -1047,8 +1050,7 @@ export class Campaign {
       return;
     }
     if (ev.type === 'tofu') {
-      const g = Math.hypot(b.r * b.u, b.ax) / 9.81;
-      this.spill = clamp(this.spill + (g > 0.66 ? (g - 0.66) * 0.26 * dt : -dt * 0.014), 0, 1);
+      this.slosh(dt);
       if (this.spill >= 1) return this.end(false, 'You spilled the tofu');
     }
     if (ev.limit) {
@@ -1224,6 +1226,7 @@ export class Campaign {
       skill: this.skill && { ...this.skill, points: Math.round(this.skill.points) },
       drift: run && ev.type === 'drift' ? Math.round(this.score) : null,
       spill: run && ev.type === 'tofu' ? this.spill : null,
+      pouring: this.mode === 'run' && this.tray?.pouring > 0,
       wrongWay: this.wrong > 1.2,
       prompt: this.near && this.mode === 'roam' ? { key: 'Enter', text: this.near.name } : null,
       near: this.near && this.mode === 'roam' ? { name: this.near.name, kind: this.near.kind } : null,

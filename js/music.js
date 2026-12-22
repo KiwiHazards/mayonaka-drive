@@ -1570,6 +1570,10 @@ const Music = (() => {
       case 'near':
         air(t, 0.34, 'bandpass', 2600, 600, 1.6, 0.2 * a, 0.09, Math.random() < 0.5 ? -1 : 1);
         break;
+      case 'chime':
+        // the two soft bells of an old speed warning
+        [88, 84].forEach((m, i) => tune([[m, 0.3]], 'sine', 0.05 * a, 0.16, 5000, t + i * 0.34));
+        break;
       case 'count':
         tune([[pent(0), 0.2]], 'square', 0.075 * a, 0.07, 2600);
         tune([[pent(0, 60), 0.2]], 'triangle', 0.1 * a, 0.07);

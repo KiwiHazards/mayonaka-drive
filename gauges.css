@@ -1,0 +1,100 @@
+/* Gauge clusters (js/gauges.js): on the road inside #dash, and on the bench in the garage */
+#gauge {
+  display: block;
+  image-rendering: pixelated;
+}
+#gauge[hidden] {
+  display: none;
+}
+/* the standard cluster stays where it is, extras stand on its left */
+#stage:not(.gauged) #gauge {
+  position: absolute;
+  right: calc(100% + 12px);
+  bottom: 4px;
+}
+.gauged #dash > :not(#gauge) {
+  display: none;
+}
+.gauged #dash {
+  right: 14px;
+  bottom: 12px;
+}
+/* one place for nitro: in the cluster if it has a bar, otherwise above it */
+.gauged-n2o .cm-hud .hud-nitro {
+  display: none;
+}
+@media (hover: hover) {
+  .gauge-side .cm-hud .hud-nitro {
+    right: calc(var(--gauge-w) + 208px);
+  }
+  .gauged .cm-hud .hud-nitro {
+    right: 16px;
+    left: auto;
+    bottom: calc(var(--gauge-h) + 22px);
+  }
+}
+@media (hover: none) {
+  .gauged #dash {
+    right: 8px;
+    bottom: auto;
+  }
+}
+/* held upright the turn card goes under the cluster, and the rest moves down with it */
+@media (hover: none) and (max-width: 560px) {
+  .gauged .gps-card {
+    top: calc(var(--gauge-h) + 66px);
+  }
+  .gauged .cm-hud.racing .gps-card {
+    top: calc(var(--gauge-h) + 100px);
+  }
+  .gauged .cm-hud:has(.gps-card:not([hidden])) .hud-skill {
+    top: max(32%, calc(var(--gauge-h) + 164px));
+  }
+  .gauged .cm-hud.racing:has(.gps-card:not([hidden])) .hud-skill {
+    top: calc(var(--gauge-h) + 200px);
+  }
+}
+/* the bench stays in view while the list scrolls */
+.gg-bench {
+  position: sticky;
+  top: -8px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  min-height: 176px;
+  margin: -8px -10px 0;
+  padding: 10px;
+  background: #120e1e;
+  border-bottom: 3px solid var(--edge);
+}
+.gg-bench canvas {
+  image-rendering: pixelated;
+}
+@media (max-width: 620px), (max-height: 480px) {
+  .gg-bench {
+    min-height: 118px;
+    padding: 6px;
+  }
+}
+.cm .gg-extra {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  white-space: normal;
+  line-height: 1.2;
+  padding: 6px 10px;
+}
+.gg-extra span {
+  flex: 1;
+}
+.gg-extra b {
+  font-weight: 400;
+  color: #ffd9a0;
+}
+.gg-extra[aria-pressed='true'] b {
+  color: var(--vfd);
+}
+.cm .gg-what {
+  display: block;
+}
