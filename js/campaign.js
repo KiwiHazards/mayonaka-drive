@@ -8,6 +8,7 @@ import { arms } from './cams.js';
 import { Body, profile, accel, lapTime } from './drive.js';
 import { HULL, hull, box, collide } from './crash.js';
 import { hunt, carry, callOff } from './pursuit.js';
+import { Police } from './police.js';
 import { DriftLog } from './drift.js';
 import { Career, EVENTS, TRAPS, RIVALS, SHOPS, eventLength, specOf } from './career.js';
 const HALF = 7.6, // past this inside a crossing the car belongs to the other road
@@ -23,6 +24,7 @@ const TINT = {
     garage: '#7ab8ff',
     dealer: '#7ab8ff',
     trap: '#c8b6ff',
+    shake: '#6ea8ff',
   },
   mod = (a, n) => ((a % n) + n) % n,
   sgn = x => (x < 0 ? -1 : 1);
@@ -65,6 +67,7 @@ export class Campaign {
     this.passed = {};
     this.v3 = new THREE.Vector3();
     this.wrong = 0;
+    this.police = new Police(this);
     this.log = new DriftLog(); // reads every step: the angle gauge, clean-slide feats and the mechanic's notes
     this.body = new Body({
       power: 1e5,
@@ -137,6 +140,7 @@ export class Campaign {
   leaveMode() {
     const { S, U } = this.E;
     this.clearRivals();
+    this.police.clear();
     callOff(this);
     this.E.fx.clearMarkers();
     this.E.forks?.show(null);
@@ -172,6 +176,7 @@ export class Campaign {
     this.body.place(s, lat, v);
     this.sync(0);
     rig.snap = true;
+    this.police.clear();
     callOff(this);
     this.clearTraffic();
     this.arrive();
@@ -222,6 +227,7 @@ export class Campaign {
   /** Leave the shop, menu or results and drive */
   roam() {
     this.clearRivals();
+    this.police.clear();
     this.ev = null;
     this.shut(null);
     this.finish = null;
@@ -298,6 +304,7 @@ export class Campaign {
     this.cls = c.rating(c.state.current).class;
     this.par = this.pars(ev);
     this.marks();
+    if (ev.type === 'shake') this.police.stage(ev);
     this.E.P.intensity?.(0.3);
   }
   addRival(r, ev, s, lat, i) {
@@ -359,6 +366,7 @@ export class Campaign {
     // gold, silver, bronze
     if (ev.type === 'drift') return [...ev.target].reverse();
     if (ev.type === 'duel' || ev.type === 'race') return null;
+    if (ev.type === 'shake') return ev.times;
     const t = this.career.par(ev);
     return [1, 1.07, 1.16].map(k => t * k);
   }
@@ -385,7 +393,7 @@ export class Campaign {
     this.result = res;
     if (ev.road) {
       // carry on in the city: where you arrived, or back at the start
-      const at = ev.to && won && !why ? ev.to : ev;
+      const at = ev.type === 'shake' ? { road: this.road, di: this.E.S.di, s: this.body.s } : ev.to && won && !why ? ev.to : ev;
       this.ret = { di: ROAD[at.road].di, road: at.road, s: at.s, lat: -2.1 };
     }
     P.sfx?.(good ? 'win' : 'lose');
@@ -463,6 +471,7 @@ export class Campaign {
     const lat = b.lat;
     this.traffic(dt);
     this.race(dt);
+    this.police.step(dt);
     hunt(this, dt);
     if (b.lat !== lat) this.shoved();
     this.feats(dt);
@@ -757,12 +766,13 @@ export class Campaign {
     const hit = collide(this.body, o, dt);
     if (!hit) return 0;
     if (hit.v > 0.8) this.crash(hit.v, hit.side, 'car', hit.z);
+    this.hitCar = Math.max(this.hitCar || 0, hit.v);
     return hit.v;
   }
 
   // ---------- traffic ----------
   drop(t) {
-    t.on = false;
+    t.on = t.parked = false;
     t.o.group.visible = false;
   }
   clearTraffic(r) {
@@ -825,9 +835,20 @@ export class Campaign {
             return true;
           }
         };
-      for (const o of traffic) if (o !== t && o.on) look(o.s, o.lat, o.v, o.len);
+      let aside = 0; // round a car parked at the kerb, and out of the way of a siren
+      for (const o of traffic)
+        if (o !== t && o.on) {
+          const gap = (o.s - t.s) * dir;
+          if (!o.parked) look(o.s, o.lat, o.v, o.len);
+          else if (o.lat * t.lane > 0 && gap > -8 && gap < 45) aside = Math.max(aside, Math.abs(t.lane) > 4 ? 1.2 : 0.25);
+        }
       for (const r of this.rivals) if (r.v > 8) look(this.local(r.g), r.lat, r.v, r.len);
-      for (const h of this.hostiles) if (h.on && h.road === this.road) look(h.s, h.lat, h.along(), h.length);
+      for (const h of this.hostiles)
+        if (h.on && h.road === this.road) {
+          look(h.s, h.lat, h.along(), h.length);
+          const gap = (t.s - h.s) * dir;
+          if (gap > 0 && gap < 50 && h.along() * dir > t.v * dir + 4) aside = Math.abs(t.lane) > 4 ? -1 : -0.6;
+        }
       const mine = look(b.s, b.lat, b.along(), b.length);
       if (mine && dir * b.along() < -6 && !t.mad) {
         t.mad = 1;
@@ -843,7 +864,9 @@ export class Campaign {
       const sp = t.v * dir;
       t.brake = want < sp - 0.8 ? 1 : 0;
       t.v += clamp(want - sp, -(t.stun > 0 ? 7 : 9) * dt, 3 * dt) * dir;
-      t.vl += ((t.stun > 0 ? 0 : clamp((t.lane + dodge - t.lat) * 1.6, -2.4, 2.4)) - t.vl) * (1 - Math.exp(-dt * (t.stun > 0 ? 2.5 : 5)));
+      t.vl +=
+        ((t.stun > 0 ? 0 : clamp((t.lane + dodge - sgn(t.lane) * aside - t.lat) * 1.6, -2.4, 2.4)) - t.vl) *
+        (1 - Math.exp(-dt * (t.stun > 0 ? 2.5 : 5)));
       const kerb = WALL - t.wid / 2;
       t.lat = clamp(t.lat + t.vl * dt, -kerb, kerb);
       t.s += t.v * dt;
@@ -1049,6 +1072,11 @@ export class Campaign {
       this.slosh(dt);
       if (this.spill >= 1) return this.end(false, 'You spilled the tofu');
     }
+    if (ev.type === 'shake') {
+      // won or lost by police.js
+      if (this.time > ev.times[2]) this.end(false, 'Out of time');
+      return;
+    }
     if (ev.limit) {
       if (this.time >= ev.limit) this.end(true);
       return;
@@ -1159,6 +1187,11 @@ export class Campaign {
   action() {
     const p = this.near;
     if (this.mode !== 'roam' || !p) return false;
+    if (this.police.busy) {
+      this.E.P.sfx?.('deny');
+      this.E.pop('Lose the police first', 'warn');
+      return true;
+    }
     if (p.kind === 'garage' || p.kind === 'dealer') this.E.shop(p.kind);
     else this.E.card(p.id);
     return true;
@@ -1170,10 +1203,12 @@ export class Campaign {
     const ev = this.ev,
       run = this.mode === 'grid' || this.mode === 'run' || this.mode === 'done';
     return {
-      rivals: this.rivals.map(r => {
-        const [di, s] = this.where(r.g);
-        return { road: RING[di], s, lat: r.lat };
-      }),
+      rivals: this.rivals
+        .map(r => {
+          const [di, s] = this.where(r.g);
+          return { road: RING[di], s, lat: r.lat };
+        })
+        .concat(this.police.marks()),
       course: run && !ev.road ? { di: ev.di, s: ev.s, dist: this.dist, gone: this.gone } : null,
     };
   }
@@ -1207,7 +1242,10 @@ export class Campaign {
       fans: c.fans,
       place: this.rivals.length ? this.place || 1 : null,
       of: this.rivals.length + 1,
-      progress: !run ? 0 : clamp(ev.limit ? this.time / ev.limit : ev.to ? 1 - this.left / this.dist : this.gone / this.dist, 0, 1),
+      progress:
+        !run || ev.type === 'shake'
+          ? null
+          : clamp(ev.limit ? this.time / ev.limit : ev.to ? 1 - this.left / this.dist : this.gone / this.dist, 0, 1),
       time: run && ev.limit ? Math.max(0, ev.limit - this.time) : this.time,
       goal: (run && ev.to) || null,
       par: this.par ? this.par[0] : null,
@@ -1218,6 +1256,7 @@ export class Campaign {
       drift: run && ev.type === 'drift' ? Math.round(this.score) : null,
       spill: run && ev.type === 'tofu' ? this.spill : null,
       pouring: this.mode === 'run' && this.tray?.pouring > 0,
+      police: this.mode === 'done' ? null : this.police.hud(),
       wrongWay: this.wrong > 1.2,
       prompt: this.near && this.mode === 'roam' ? { key: 'Enter', text: this.near.name } : null,
       near: this.near && this.mode === 'roam' ? { name: this.near.name, kind: this.near.kind } : null,

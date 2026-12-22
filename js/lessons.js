@@ -124,7 +124,18 @@ const GUIDE = [
       ['Drift', 'Long, wide, fast slides score most.'],
       ['Streets closed', 'No traffic, and fences across the side roads. Downtown there is one way round: follow the map.'],
       ['Tofu run', 'Brake early and ease through bends. Long hard turns, big slides and hits spill the water.'],
+      ['Shake them', 'The police are behind you from the start. Get out of sight before the time runs out.'],
       ['Next events', 'Medals and fans unlock more.'],
+    ],
+  ],
+  [
+    'Police',
+    [
+      ['A warning first', 'A patrol car minds real speeding, the wrong side and crashes. When it lights up, slow down and it lets you go.'],
+      ['Get away', 'Break their line of sight and keep it broken until the bar is full. Tunnels, forks, corners and traffic all help.'],
+      ['Heat', 'Lamps at the top, one to four. The longer it lasts and the harder you hit them, the more cars come.'],
+      ['Pulled over', 'Stand still beside a police car for three seconds and you pay a small fine. You never lose a car or a part.'],
+      ['Rather not', 'Switch the police off under Settings in the menu.'],
     ],
   ],
   [

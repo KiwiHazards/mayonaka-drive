@@ -108,6 +108,7 @@ export class Chaser extends Body {
     super(spec, width, length);
     this.off = off;
     this.camp = camp;
+    this.far = FAR; // how far it can see
     this.o = model;
     this.on = false;
     this.road = 'roppongi';
@@ -271,6 +272,7 @@ export class Chaser extends Body {
           k = abs(bend(this.road, this.s + d * x));
         if (k > 1e-4) want = min(want, sqrt((grip / k) * this.late + 2 * 6 * x));
       }
+    want = min(want, o.top);
     this.aim.s = this.s + d * ld;
     this.aim.lat = this.to;
     this.keen = want;
@@ -289,7 +291,12 @@ export class Chaser extends Body {
         const o = OB[k],
           g = (o.s - this.s) * d - (o.len + this.length) / 2,
           cl = v - o.v * d;
-        if (g < -o.len - this.length || abs(o.lat - l) > (o.wid + this.width) / 2 + 0.4) continue;
+        if (g < -o.len - this.length) continue;
+        if (abs(o.lat - l) > (o.wid + this.width) / 2 + 0.4) {
+          // somebody alongside, in between
+          if (g < 1 + max(0, cl) * 0.4 && (o.lat - this.lat) * (l - o.lat) > 0) c += 12;
+          continue;
+        }
         const t = g / max(cl, 0.5);
         if (g < 5) c += abs(o.lat - this.lat) < 1.6 ? 6 : 13;
         else if (cl > 0 && t < 2.4 + this.skill) c += (2.4 + this.skill - t) * 8;
@@ -309,9 +316,14 @@ export class Chaser extends Body {
     for (let k = 0; k < obs; k++) {
       const o = OB[k],
         g = (o.s - this.s) * d - (o.len + this.length) / 2,
-        ov = o.v * d;
-      if (g > -1 && g < 5 + (v - ov) * late && abs(o.lat - this.lat - this.across() * 0.25) < (o.wid + this.width) / 2 + 0.05)
-        want = min(want, max(0, ov + g * 0.9));
+        ov = o.v * d,
+        cl = max(0, v - ov);
+      if (
+        g > -1 &&
+        g < 5 + cl * late * 0.55 + (cl * cl) / 15 &&
+        abs(o.lat - this.lat - this.across() * 0.25) < (o.wid + this.width) / 2 + 0.05
+      )
+        want = min(want, max(0, ov + (g < 5 ? g * 0.9 : sqrt(14 * (g - 3.55)))));
     }
     return want;
   }
@@ -418,8 +430,8 @@ export class Chaser extends Body {
       this.hit.v = v;
       this.hit.by = by;
     }
-    if (v > 6) this.hurt += v - 6;
-    if (this.hurt > 13 && !this.out) {
+    if (v > 6) this.hurt += (v - 6) * (by === 'mate' ? 0.4 : 1);
+    if (this.hurt > 16 && !this.out) {
       this.out = true;
       this.spun = max(this.spun, 1.5);
     }
@@ -471,7 +483,7 @@ export class Chaser extends Body {
     this.gap = hypot(this.cs.x - me.x, this.cs.z - me.z);
     if ((this.look -= dt) <= 0) {
       this.look = 0.18;
-      this.sees = sight(this.road, this.s, this.lat, me.road, me.s, me.lat);
+      this.sees = sight(this.road, this.s, this.lat, me.road, me.s, me.lat, this.far);
     }
   }
   walls_() {
@@ -549,7 +561,7 @@ export class Chaser extends Body {
     }
     if (this.out && (this.smoke -= dt) <= 0 && this.gap < 150) {
       this.smoke = 0.35;
-      this.camp.E.fx.dust(tmp().set(this.cs.x + sin(this.cs.h) * 1.7, 0.9, this.cs.z - cos(this.cs.h) * 1.7), 0.3);
+      this.camp.E.fx.steam?.(this.cs.x + sin(this.cs.h) * 1.7, 0.95, this.cs.z - cos(this.cs.h) * 1.7);
     }
   }
 }
