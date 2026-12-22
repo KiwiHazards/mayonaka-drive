@@ -57,8 +57,9 @@ export class Pipeline {
     this.reflMat = new THREE.Matrix4();
     this.mirrorRT = rt(256, 72, { depthBuffer: true });
     this.mc = new THREE.PerspectiveCamera(24, 256 / 72, 0.5, 700);
+    // a broken (not a number) pixel fails every comparison: it is left out here, or the glow would grow it into a black block
     this.pre = pass(
-      'uniform sampler2D t; uniform vec2 px; void main(){ vec3 c=vec3(0.); for(int i=0;i<4;i++){ vec2 o=vec2(i<2?-.5:.5,(i==0||i==2)?-.5:.5); c+=min(texture2D(t,v+o*px).rgb,vec3(14.)); } c*=.25; float l=max(c.r,max(c.g,c.b)); gl_FragColor=vec4(c*smoothstep(.55,1.7,l),1.); }',
+      'uniform sampler2D t; uniform vec2 px; void main(){ vec3 c=vec3(0.); for(int i=0;i<4;i++){ vec2 o=vec2(i<2?-.5:.5,(i==0||i==2)?-.5:.5); vec3 x=texture2D(t,v+o*px).rgb; if(x.r<=1e9&&x.g<=1e9&&x.b<=1e9) c+=min(x,vec3(14.)); } c*=.25; float l=max(c.r,max(c.g,c.b)); gl_FragColor=vec4(c*smoothstep(.55,1.7,l),1.); }',
       { t: { value: null }, px: { value: new THREE.Vector2() } },
     );
     this.dn = pass(
@@ -97,7 +98,7 @@ export class Pipeline {
     );
     // anamorphic lens: bright lamps draw a thin horizontal line of light
     this.hz = pass(
-      'uniform sampler2D t; uniform float px; void main(){ vec3 c=vec3(0.); float n=0.; for(int i=-10;i<=10;i++){ float f=float(i),w=exp(-abs(f)*.2); c+=max(texture2D(t,v+vec2(f*px,0.)).rgb-1.05,0.)*w; n+=w; } gl_FragColor=vec4(min(c/n,vec3(2.5)),1.); }',
+      'uniform sampler2D t; uniform float px; void main(){ vec3 c=vec3(0.); float n=0.; for(int i=-10;i<=10;i++){ float f=float(i),w=exp(-abs(f)*.2); vec3 x=texture2D(t,v+vec2(f*px,0.)).rgb; if(x.r<=1e9&&x.g<=1e9&&x.b<=1e9) c+=max(x-1.05,0.)*w; n+=w; } gl_FragColor=vec4(min(c/n,vec3(2.5)),1.); }',
       { t: { value: null }, px: { value: 0 } },
     );
   }

@@ -89,7 +89,7 @@ vec3 facade(vec3 wall,vec3 N,vec3 R,out vec3 em){
   vec3 room; if(t==t3.y) room= rd.y>0.? vec3(.85)+3.*step(abs(h.x-.5),.28)*step(abs(h.z-.5),.09) : vec3(.22,.16,.12); else if(t==t3.z){ float s=step(h.y,.12+.42*h21(vec2(floor(h.x*5.),seed+c.x*3.+c.y))); room=mix(vec3(.75),vec3(.2,.16,.2),s); if(r2>.7) room=mix(room,vec3(.3,.45,.6),step(abs(h.x-.5),.2)*step(abs(h.y-.62),.13)); } else room=vec3(.5)*(1.-.4*h.z);
   if(r2<.34){ room=vec3(.62)*(.75+.25*step(.5,fract(f.y*14.))); if(r2<.12) room*=mix(.35,1.,step(.5,abs(f.x-.5)*2.+.1)); } // blinds and curtains
   vec3 e=pal*room*(.55+.9*r2)*lit; vec3 mull=vec3(1.-.75*(1.-smoothstep(0.,.03+fw.x,abs(f.x-.5)))*step(style,.5)); vec3 avg=pal*dens*.42*area;
-  em=mix(e*mull*win,avg,lod)*bright; vec3 rf3=reflect(R,N); float fr=.06+.5*pow(1.-max(dot(-R,N),0.),4.); vec3 sr=skyCol(vec3(rf3.x,abs(rf3.y)*.7+.16,rf3.z)); em+=mix(vec3(dot(sr,vec3(.3,.5,.2)))*vec3(.8,.95,1.25),sr,.35)*fr*mix(win,area,lod)*.85;
+  em=mix(e*mull*win,avg,lod)*bright; vec3 rf3=reflect(R,N); float fr=.06+.5*pow(1.-clamp(dot(-R,N),0.,1.),4.); vec3 sr=skyCol(vec3(rf3.x,abs(rf3.y)*.7+.16,rf3.z)); em+=mix(vec3(dot(sr,vec3(.3,.5,.2)))*vec3(.8,.95,1.25),sr,.35)*fr*mix(win,area,lod)*.85;
   float frame=mix((1.-win)*step(abs(f.x-.5),.5*(q.z-q.x)+.05)*step(abs(f.y-.5*(q.y+q.w)),.5*(q.w-q.y)+.05),0.,lod); vec3 alb=mix(wall*(1.-.35*frame),vec3(.012,.014,.025),mix(win,area,lod)); 
   if(style>3.5){ float rail=step(f.y,.3)*step(.04,f.y); alb*=1.+rail*.5; } return alb; }
 void main(){ if(uMirror>.5&&vP.y<.03) discard; vec3 N=normalize(vN); vec3 I=vP-cameraPosition; float dist=length(I); vec3 R=I/dist,V=-R; if(!gl_FrontFacing) N=-N;
@@ -103,7 +103,7 @@ void main(){ if(uMirror>.5&&vP.y<.03) discard; vec3 N=normalize(vN); vec3 I=vP-c
   else if(mode>=10.&&mode<14.){ em=vC*k*uGlow[int(mode)-10]; } // switched lamps on a car: 10 head, 11 tail, 12 brake, 13 indicator
   else em=vC*k;
   vec3 spec,amb=mix(uAmb[1],uAmb[0],N.y*.5+.5)*(1.-.7*uTun)+vec3(.09,.04,.012)*uTun; vec3 l=amb+uMoonCol*max(dot(N,uMoon),0.)*(1.-uTun)+lampLight(vP,N,V,gloss,spec); if(uNoHead<.5) l+=headLight(vP,N);
-  l=l/(1.+.32*max(l.r,max(l.g,l.b))); vec3 col=alb*l; float fr=pow(1.-max(dot(N,V),0.),4.);
+  l=l/(1.+.32*max(l.r,max(l.g,l.b))); vec3 col=alb*l; float fr=pow(1.-clamp(dot(N,V),0.,1.),4.);
 #ifdef CUBE
   if(gloss>.05){ vec3 rr=reflect(R,N); vec3 e=textureLod(uCube,vec3(rr.x,rr.y,rr.z),(1.-gloss)*5.).rgb; e=min(e,vec3(3.)); col+=e*(gloss*(.1+.75*fr))*uEnv*mix(vec3(1.),alb*2.+.3,.35); }
 #else
@@ -152,7 +152,7 @@ export function glassMaterial({ tint = [0.02, 0.03, 0.05], alpha = 0.45, drops =
     vertexShader: VERT,
     uniforms: { ...U, uTint: { value: V3(...tint) }, uA: { value: alpha }, uDrops: { value: drops }, uWipe: { value: 0 } },
     fragmentShader: `precision highp float; varying vec3 vP,vN,vC,vO; varying vec2 vUv; varying vec4 vF; uniform samplerCube uCube; uniform vec3 uTint; uniform float uA,uDrops,uWipe; ${GLSL}
-  void main(){ if(uMirror>.5&&vP.y<.03) discard; vec3 N=normalize(vN),R=normalize(vP-cameraPosition); if(dot(N,R)>0.) N=-N; float fr=pow(1.-max(dot(N,-R),0.),3.); vec3 e=min(textureLod(uCube,reflect(R,N),.6).rgb,vec3(2.5)); vec3 sp; vec3 l=lampLight(vP,N,-R,.9,sp); vec3 c=uTint+e*(.06+.6*fr)+sp*.4; float a=uA+fr*.35;
+  void main(){ if(uMirror>.5&&vP.y<.03) discard; vec3 N=normalize(vN),R=normalize(vP-cameraPosition); if(dot(N,R)>0.) N=-N; float fr=pow(1.-clamp(dot(N,-R),0.,1.),3.); vec3 e=min(textureLod(uCube,reflect(R,N),.6).rgb,vec3(2.5)); vec3 sp; vec3 l=lampLight(vP,N,-R,.9,sp); vec3 c=uTint+e*(.06+.6*fr)+sp*.4; float a=uA+fr*.35;
     if(uDrops*uRain>.01){ vec2 q=vO.xy*34.; vec2 id=floor(q),f=fract(q)-.5; float h=h21(id+floor(uTime*.7+h21(id)*9.)); float s=step(h,.34*uRain)*smoothstep(.34,.12,length(f+.25*(vec2(h21(id+3.),h21(id+7.))-.5))); vec3 pr=min(textureLod(uCube,normalize(vec3(R.xy+f*.9,R.z)),1.).rgb,vec3(2.)); c=mix(c,pr*1.3+.05,s*uDrops); a=mix(a,.85,s*uDrops); }
     gl_FragColor=vec4(c,clamp(a,0.,1.)); }`,
   });
