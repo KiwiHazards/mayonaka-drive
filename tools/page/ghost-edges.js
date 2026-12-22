@@ -105,6 +105,17 @@ for (let i = 0; i < 25; i++) {
 ok(cars() === n0 && stored() === kept, `25 quits and retries: ${n0} things in the scene before, ${cars()} after, storage untouched`);
 ok(!C.ghost.car && !C.ghost.label && Object.values(C.ghost.pool).every(h => !h.group.visible), 'after quitting no ghost is left on the road');
 
+// a best time set in a barn find: the ghost is its model
+{
+  const all = JSON.parse(stored());
+  all.clock1.car = 'find-tsubame';
+  localStorage['mayonaka.ghosts'] = JSON.stringify(all);
+  drive('clock1', { stop: 2 });
+  ok(C.ghost.car && C.ghost.car === C.ghost.pool.tsubame, 'a found car has a ghost, drawn as its model');
+  localStorage['mayonaka.ghosts'] = kept;
+  C.roam();
+}
+
 // only timed events
 for (const id of ['race3', 'drift1', 'tofu1', 'city2', 'city3', 'duel1']) {
   C.roam();

@@ -3,7 +3,8 @@
 // The top half is pure data (runs in Node, see tools/ghost.mjs); the car, the HUD number and the menu rows follow.
 import { THREE, U, clamp } from './kit.js';
 import { ROADS, ROAD, DOWN, SWAP, exits, reproject } from './net.js';
-import { eventById, eventLength, CAR_IDS as CARS } from './career.js';
+import { eventById, eventLength, CAR_STATS } from './career.js';
+import { modelOf } from './finds.js';
 
 /** Raise this whenever a change to the driving makes old runs unfair or wrong: ghosts that carry another number are ignored */
 export const PHYSICS = 1;
@@ -459,7 +460,8 @@ function all() {
 export function load(id) {
   const g = all()[id],
     e = eventById(id);
-  if (!g || !e || g.p !== PHYSICS || g.n !== eventLength(e) || !(g.t > 0) || !CARS.includes(g.car) || typeof g.d !== 'string') return null;
+  if (!g || !e || g.p !== PHYSICS || g.n !== eventLength(e) || !(g.t > 0) || !Object.hasOwn(CAR_STATS, g.car) || typeof g.d !== 'string')
+    return null;
   return g;
 }
 /** Keep a ghost, throwing out the oldest of the others when there are too many. False if it could not be kept. */
@@ -611,7 +613,8 @@ export class Ghost {
     this.time = g.t;
     this.at.i = 0;
     quietly(() => {
-      this.car = this.pool[g.car] ||= ghostCar(c.E, g.car);
+      const id = modelOf(g.car); // a found car's ghost is its model
+      this.car = this.pool[id] ||= ghostCar(c.E, id);
       this.car.wear(g.look);
     });
     this.px = this.pz = 0;

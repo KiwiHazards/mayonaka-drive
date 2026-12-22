@@ -105,3 +105,13 @@ Every finished time trial and city time run leaves a ghost: a see-through copy o
 | Gap against the first run's own clock at the same place | Loop 0.02 s, city 0.29 s |
 
 Not done: gold ghosts for players with no run yet. Nobody has judged by hand how the ghost looks in motion, how it fades, or whether the city gap reads well when you take another way than the ghost did.
+
+## Barn finds
+Six cars under sheets, one each in Roppongi (s759), Jimbocho (hibiya s1290), Ginza (harumi s624), Tokyo Bay (s530), Shinjuku (s1130) and Akihabara (yasukuni s1278). Campaign only.
+- A rumour (two lines and a picture, then on the map as a circle about 400 m wide, and under Rumours in the menu) comes from events won, kilometres driven, bosses beaten and shop visits, at least 32 km after the last. In `tools/finds.mjs`'s average player: minutes 8, 28, 48, 68, 88, 108.
+- Stop beside the lit shutter (kerb side, or press the prompt): a short scene, skippable with Enter, Esc, Space, tap or a gamepad button. The car is towed to Night Owl Tuning.
+- Restoring is clean, body, engine, paint: 8, 17, 20 and 10 per cent of the model's price (55 in all). The car is yours after the fourth step.
+- A found car is its own car (`find-<model>`), beside the model: its own colour, wheels, cabin light and one or two parts fitted. `modelOf(id)` gives the model; anything that moves cars between owners must move or delete `finds.at` with it, or the car is given back on the next load.
+- Save: one field, `finds: { at: {id: 0 heard, 1 found .. 5 done}, visits, km }`. An old save gets an empty one.
+- Not checked by a person: how the scene and the sounds feel on real hardware, frame rate, touch on a real phone, a real gamepad.
+

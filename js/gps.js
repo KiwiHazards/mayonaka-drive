@@ -1,6 +1,7 @@
 // Map and navigation: the minimap, the next-turn card and the full map. Roads come only from js/net.js. Styles: gps.css.
 import { ROAD, ROADS, RING, LINES, JUNCTIONS, TUN, plan, nearest, route, quarter } from './net.js';
 import { EVENTS, SHOPS, TRAPS, DISTRICTS } from './career.js';
+import { areas } from './finds.js';
 
 const SVGNS = 'http://www.w3.org/2000/svg';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -140,6 +141,26 @@ function areaName(road, s) {
   return quarter(p.x, p.y).name;
 }
 
+/** A rumour's search area: a soft disc with a broken edge. strong: for one drawn very small */
+function softCircle(g, x, y, r, strong) {
+  if (!(r > 0)) return;
+  const fill = g.createRadialGradient(x, y, 0, x, y, r);
+  fill.addColorStop(0, `rgba(255,210,122,${0.2 * strong})`);
+  fill.addColorStop(0.75, `rgba(255,210,122,${0.14 * strong})`);
+  fill.addColorStop(1, 'rgba(255,210,122,0)');
+  g.fillStyle = fill;
+  g.beginPath();
+  g.arc(x, y, r, 0, 2 * Math.PI);
+  g.fill();
+  g.strokeStyle = `rgba(255,210,122,${0.5 * strong})`;
+  g.lineWidth = 1;
+  g.setLineDash([3, 4]);
+  g.beginPath();
+  g.arc(x, y, r * 0.9, 0, 2 * Math.PI);
+  g.stroke();
+  g.setLineDash([]);
+}
+
 export function createGps(kit) {
   const { h, icon, button, panel, career, act, sound, say } = kit;
   let target = null,
@@ -193,6 +214,17 @@ export function createGps(kit) {
       ];
     }
     return places;
+  }
+
+  let circles = [],
+    circlesAt = -1e9;
+  function miniAreas() {
+    const now = performance.now();
+    if (now - circlesAt > 1000) {
+      circlesAt = now;
+      circles = areas(career.state, plan);
+    }
+    return circles;
   }
 
   // ------------------------------------------------------------ destination and route
@@ -536,6 +568,17 @@ export function createGps(kit) {
       } else g.fillRect(x - 3, y - 3, 6, 6);
     };
     if (opts.bare) return { x: cx, y: cy, k };
+    // rumours: a soft circle to search, never a pin
+    for (const a of miniAreas()) {
+      const x = X(a.x, a.y),
+        y = Y(a.x, a.y);
+      if (Math.hypot(x - W / 2, y - W / 2) - a.r * k < W / 2 - rim) softCircle(g, x, y, a.r * k, 1);
+      else {
+        // none of it on the map: a small round mark on the rim, the way to it
+        const at = edge(x, y);
+        softCircle(g, at.x, at.y, 6, 2);
+      }
+    }
     if (mode === 'roam') {
       const reach = Math.max(520, R * 2.4);
       for (const p of miniPlaces()) {
@@ -972,6 +1015,7 @@ export function createGps(kit) {
       } else if (mine) lines([routeLine(mine)], Math.max(3, rw * 0.6), COL.route);
       if (preview) lines([routeLine(preview)], 3, COL.preview, [7, 5]);
       g.setLineDash([]);
+      for (const a of areas(career.state, plan)) softCircle(g, X(a.x), Y(a.y), a.r * z, 1.9);
 
       // things on the map, then labels that keep clear of them and of each other
       const ps = el.querySelector('.cm-pin')?.offsetWidth || 24,

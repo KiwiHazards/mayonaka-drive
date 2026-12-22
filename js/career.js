@@ -1,6 +1,8 @@
 // The campaign's book keeping: cars, parts, money, fans, events, rivals and speed traps. Pure logic, no DOM.
 
 import * as sheet from './setup.js';
+import * as barn from './finds.js';
+export { modelOf } from './finds.js';
 
 const car = (name, jp, cls, price, kw, kg, grip, drive, top, more) => ({ name, jp, cls, price, kw, kg, grip, drive, top, ...more });
 export const CAR_STATS = {
@@ -83,6 +85,7 @@ export const CAR_STATS = {
   }),
 };
 export const CAR_IDS = Object.keys(CAR_STATS);
+barn.registerFinds(CAR_STATS); // found cars: rows of their own, not in CAR_IDS
 export const STARTERS = ['momo', 'tsubame'];
 export const START_CASH = 300000;
 
@@ -981,6 +984,7 @@ export class Career {
     for (const [id, r] of Object.entries(obj(d.done)))
       if (BY_ID[id] && MEDAL[obj(r).medal]) s.done[id] = { medal: r.medal, best: num(r.best) };
     for (const t of TRAPS) if (num(obj(d.traps)[t.id])) s.traps[t.id] = num(d.traps[t.id]);
+    s.finds = barn.cleanFinds(d.finds, s);
   }
   toJSON() {
     return JSON.parse(JSON.stringify(this.state));
@@ -1010,11 +1014,20 @@ export class Career {
     return true;
   }
   buyCar(id) {
-    if (!CAR_STATS[id]) return fail('No such car');
+    if (!CAR_STATS[id] || CAR_STATS[id].find) return fail('No such car');
     if (this.owns(id)) return fail('Already in your garage');
     if (!this.pay(CAR_STATS[id].price)) return fail('Not enough money');
     this.addCar(id);
     return { ok: true };
+  }
+  /** A rumour that has become due, now heard, or null */
+  rumour() {
+    const bosses = EVENTS.filter(e => e.boss && this.state.done[e.id]).length;
+    return barn.hear(this.state, Object.keys(this.state.done).length, bosses);
+  }
+  /** The next step of restoring a found car */
+  restore(id) {
+    return barn.restore(this.state, id, CAR_STATS[barn.FIND[id]?.model]?.price);
   }
   select(id) {
     if (!this.owns(id)) return fail('You do not own it');
