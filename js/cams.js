@@ -1,6 +1,34 @@
 // Cameras. Outside views live in road space (metres ahead, metres right, height) so they bend with the road and stay inside tunnels.
 import { THREE, V3, clamp, lerp } from './kit.js';
 import { TUN } from './road.js';
+import { ROAD, crossAt } from './net.js';
+/** Which sides of a road are open at crossing c: [towards -lat, towards +lat] */
+export function arms(road, c) {
+  const C = ROAD[c.road],
+    X = C.cross.find(x => x.j === c.j),
+    plus = Math.cos(ROAD[road].path.at(c.s).a + Math.PI / 2 - C.path.at(X.s).a) > 0; // +lat runs towards higher s over there
+  return plus ? [X.back, X.on] : [X.on, X.back];
+}
+// Keep a camera out of the buildings at a crossing: it may use this road and the crossing one, w either side of each.
+// Continuous everywhere and the same seen from either road, so nothing jumps at a corner or a hand-over.
+function corner(road, c, s, lat, w) {
+  let x = clamp(s - c.s, c.back ? -Infinity : -w, c.on ? Infinity : w),
+    y = clamp(lat, ...arms(road, c).map((open, i) => (open ? (i ? Infinity : -Infinity) : i ? w : -w)));
+  const ex = Math.abs(x) - w,
+    ey = Math.abs(y) - w;
+  if (ex > 0 && ey > 0) {
+    // the smaller excess goes to the wall and the other gives up as much (less and less far from the crossing)
+    const give = Math.min(ex, ey) * clamp((40 - Math.max(ex, ey)) / 20, 0, 1);
+    if (ex > ey) {
+      x -= Math.sign(x) * give;
+      y = Math.sign(y) * w;
+    } else {
+      y -= Math.sign(y) * give;
+      x = Math.sign(x) * w;
+    }
+  }
+  return [c.s + x, y];
+}
 export const CAMS = [
   { id: 'chase', name: 'Chase' },
   { id: 'far', name: 'Far chase' },
@@ -30,6 +58,7 @@ export class Rig {
     this.lagLat = null;
     this.lagV = 0;
     this.lagYaw = 0;
+    this.lagS = 0; // how far the lagging point trails along the road: only after a hand-over
     this.shift = this.lift = 0;
   }
   get id() {
@@ -44,7 +73,20 @@ export class Rig {
   inside() {
     return ['cockpit', 'hood', 'bumper', 'wheel'].includes(this.id);
   }
-  /** st: {path, s, lat, v (m/s), dt, t, hero, bar, wide (outer limit for |lat|), frozen} */
+  /** The car now counts its place on the crossing road: angle is what was added to psi, from and to its old and new lat.
+   *  The lagging point was sideways of the car and may now lie along the road, so carry both parts across. */
+  turn(angle, from, to) {
+    this.shot = null;
+    if (this.lagLat == null) return;
+    const x = this.lagS,
+      y = this.lagLat - from,
+      c = Math.cos(angle),
+      q = Math.sin(angle);
+    this.lagS = x * c - y * q;
+    this.lagLat = to + x * q + y * c;
+    this.lagYaw += angle;
+  }
+  /** st: {path, road, s, lat, v (m/s), dt, t, hero, bar, wide (outer limit for |lat|), frozen} */
   update(st) {
     const { path, s, lat, v, dt, hero } = st,
       id = this.id,
@@ -71,6 +113,7 @@ export class Rig {
       this.lagLat = lat;
       this.lagV = v;
       this.lagYaw = st.yaw || 0;
+      this.lagS = 0;
     }
     {
       let q = (st.yaw || 0) - this.lagYaw;
@@ -81,22 +124,30 @@ export class Rig {
       cY = Math.cos(Y),
       sY = Math.sin(Y);
     this.lagLat += (lat - this.lagLat) * (1 - Math.exp(-dt * 5));
+    if (this.lagS) this.lagS = Math.abs(this.lagS) < 1e-3 ? 0 : this.lagS * Math.exp(-dt * 5);
     this.lagV += (v - this.lagV) * (1 - Math.exp(-dt * 2.2));
     const push = clamp((v - this.lagV) * 0.12, -0.8, 1.1);
+    const crossed = st.road && ROAD[st.road].cross.length > 0;
     const road = (ds, dl, y, lim = st.wide) => {
       const ss = s + ds,
-        out = Math.max(0, Math.min(ss - TUN - 2, path.len - TUN - 2 - ss)),
-        w = Math.min(lim, 7.7 + out * 0.4);
+        out = path.open ? Infinity : Math.max(0, Math.min(ss - TUN - 2, path.len - TUN - 2 - ss)),
+        w = Math.min(lim, 7.7 + out * 0.4),
+        c = crossed && lim < 99 && crossAt(st.road, ss, 60);
+      if (c) return path.pos(...corner(st.road, c, ss, dl, w), Math.min(y, 4.9 + out * 0.5));
       return path.pos(ss, clamp(dl, -w, w), Math.min(y, 4.9 + out * 0.5));
-    }; // dips smoothly to fit the tunnel mouths
+    }; // dips smoothly to fit the tunnel mouths; side limits open at crossings
     const around = (dist, h, yaw, tgtY, tgtAhead, f) => {
       const a = yaw + d.x - Y,
         e = clamp(h + d.y, -0.02, 1.35),
         r = dist * d.zoom,
         c = Math.cos(e);
       const fw = tgtAhead * (1 - Math.min(1, Math.abs(d.x)));
-      pos = road(-Math.cos(a) * r * c + fw * cY, this.lagLat + Math.sin(a) * r * c + fw * sY, Math.max(0.28, tgtY + Math.sin(e) * r));
-      look = road(tgtAhead * cY, lerp(this.lagLat, lat, 0.6) + tgtAhead * sY, tgtY, 99);
+      pos = road(
+        -Math.cos(a) * r * c + fw * cY + this.lagS,
+        this.lagLat + Math.sin(a) * r * c + fw * sY,
+        Math.max(0.28, tgtY + Math.sin(e) * r),
+      );
+      look = road(tgtAhead * cY + 0.4 * this.lagS, lerp(this.lagLat, lat, 0.6) + tgtAhead * sY, tgtY, 99);
       fov = f;
     };
     const flip = this.back ? Math.PI : 0;
@@ -110,7 +161,7 @@ export class Rig {
     } else if (id === 'side') {
       around(9.4 * narrow, 0.12, Math.PI / 2 + (this.back ? Math.PI : 0), 1.25, 0, 36);
       if (this.back) {
-        pos = road(0, lat - 5.4, 1.3);
+        pos = crossed ? road(this.lagS + 5.4 * sY, lat - 5.4 * cY, 1.3) : road(0, lat - 5.4, 1.3);
       }
     } else if (id === 'cine') {
       [pos, look, fov, roll] = this.cine(st, road);
@@ -180,6 +231,7 @@ export class Rig {
       this.shot.open = st.fast;
       /* the open side of the car, so the median never stands in the way */ if (
         this.shot.fixed &&
+        !st.path.open &&
         (this.shot.s0 > st.path.len - TUN || this.shot.s0 < TUN)
       ) {
         this.shot = { ...SHOTS[1], n: 1, cut, t0: st.t, sd: 1, k: st.lat > -3.75 ? -1 : 1 };
