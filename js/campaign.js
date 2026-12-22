@@ -9,6 +9,7 @@ import { Body, profile, accel, lapTime } from './drive.js';
 import { HULL, hull, box, collide } from './crash.js';
 import { DriftLog } from './drift.js';
 import { Battles } from './battle.js';
+import { Meet } from './meet.js';
 import { Career, EVENTS, TRAPS, RIVALS, SHOPS, eventLength, specOf } from './career.js';
 const HALF = 7.6, // past this inside a crossing the car belongs to the other road
   LANE = [-5.4, -2.1, 2.1, 5.4],
@@ -22,6 +23,7 @@ const TINT = {
     duel: '#ff7a3c',
     garage: '#7ab8ff',
     dealer: '#7ab8ff',
+    meet: '#ffac52',
     trap: '#c8b6ff',
   },
   mod = (a, n) => ((a % n) + n) % n,
@@ -66,6 +68,7 @@ export class Campaign {
     this.wrong = 0;
     this.log = new DriftLog(); // reads every step: the angle gauge, clean-slide feats and the mechanic's notes
     this.battle = new Battles(this);
+    this.meet = new Meet(this);
     this.body = new Body({
       power: 1e5,
       mass: 1000,
@@ -457,6 +460,10 @@ export class Campaign {
     if (b.lat !== lat) this.shoved(lat);
     this.feats(dt);
     if (this.mode === 'roam') this.look(dt);
+    if (this.padGo) {
+      this.padGo = false;
+      if (!this.E.busy()) this.action();
+    }
     if (done && (this.endT -= dt) <= 0 && this.result) {
       const r = this.result,
         ev = this.ev;
@@ -498,6 +505,10 @@ export class Campaign {
       nos = Math.max(nos, B(1) > 0.5 ? 1 : 0);
       up = B(5) > 0.5 ? 1 : 0;
       down = B(4) > 0.5 ? 1 : 0;
+      // Start or Back does what Enter does at a marker; a press held over from a menu does not count
+      const go = B(9) > 0.5 || B(8) > 0.5;
+      if (go && this.go0 === false) this.padGo = true;
+      this.go0 = go;
     }
     const u = up || h.up ? 1 : 0,
       d = down || h.down ? 1 : 0;
@@ -1159,6 +1170,7 @@ export class Campaign {
     const p = this.near;
     if (this.mode !== 'roam' || !p) return false;
     if (p.kind === 'garage' || p.kind === 'dealer') this.E.shop(p.kind);
+    else if (p.kind === 'meet') this.idle && this.E.meet();
     else this.E.card(p.id);
     return true;
   }

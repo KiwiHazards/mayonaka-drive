@@ -124,6 +124,9 @@ const GUIDE = [
       ['Drift', 'Long, wide, fast slides score most.'],
       ['Tofu run', 'Drive fast but smooth. Hard turns and hits spill the water.'],
       ['Next events', 'Medals and fans unlock more.'],
+      ['Car meet', 'Stop at Shiokaze Parking on Tokyo Bay. See who is there, look at their cars and challenge one.'],
+      ['Show yours', 'Once a night at the meet: fans for the work in your car. Ten km of driving makes a new night.'],
+      ['Gamepad menus', 'Start enters a place you have stopped at. D-pad moves, A chooses, B goes back.'],
     ],
   ],
   [

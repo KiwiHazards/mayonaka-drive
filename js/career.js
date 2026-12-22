@@ -157,6 +157,9 @@ const bars = s => ({
   brakes: clamp((s.brake - 0.7) / 1, 0, 1),
   weight: clamp(s.mass / 1600, 0, 1),
 });
+/** The badge and bars of a car that is not one of yours */
+export const ratingFor = (id, parts = {}) => ratingOf(id, parts);
+export const barsFor = (id, parts = {}) => bars(specOf(id, parts));
 
 // ---------------------------------------------------------------- rivals
 const rival = (name, jp, crew, car, paint, wheels, wing, glow, skill, before, after) => ({
@@ -371,6 +374,7 @@ export const DISTRICTS = [
 export const SHOPS = [
   { id: 'garage', kind: 'garage', name: 'Night Owl Tuning', jp: 'ふくろう整備', di: 0, s: 800 },
   { id: 'dealer', kind: 'dealer', name: 'Harbour Motors', jp: '港モータース', di: 2, s: 1130 },
+  { id: 'meet-bay', kind: 'meet', name: 'Shiokaze Parking', jp: '潮風パーキング', di: 2, s: 2030 },
 ];
 export const TRAPS = [
   { id: 'trap-gaien', name: 'Gaien straight', di: 0, s: 1090, stars: [140, 180, 225] },
@@ -900,6 +904,8 @@ export class Career {
       const [won, lost] = Array.isArray(r) ? r.map(n => Math.min(999, Math.floor(num(n)))) : [];
       if (RIVALS[id] && (won || lost)) (s.rec ||= {})[id] = [won || 0, lost || 0];
     }
+    // car meets: the distance driven when you last showed your car, kept only once you have
+    if (typeof d.shown === 'number' && d.shown >= 0) s.shown = Math.min(d.shown, s.stats.km);
   }
   /** Take over another save whole: some keys exist only when there is something in them, so none may be left behind */
   replace(saved) {

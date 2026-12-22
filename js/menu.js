@@ -1,6 +1,7 @@
 // The campaign's menus and HUD, built in the DOM inside `root`. Styles: campaign.css.
 import { createTuner, createSlideGauge } from './tuner.js';
 import { createGps } from './gps.js';
+import { meetScreens } from './meet.js';
 import {
   CAR_STATS,
   CAR_IDS,
@@ -38,6 +39,7 @@ const s = (tag, attrs = {}) => {
 };
 const ICON = {
   // 8x8 pixel icons
+  meet: 'M3 0h2v1H3zM3 1h2v1H3zM2 3h4v1h1v1h1v2H7v1H6V7H2v1H1V7H0V5h1V4h1z',
   race: 'M1 0h1v8H1zM2 0h2v2H2zM4 2h2v2H4zM6 0h1v2H6zM2 4h2v1H2z',
   time: 'M2 0h4v1H2zM1 1h1v1H1zM6 1h1v1H6zM0 2h1v4H0zM7 2h1v4H7zM1 6h1v1H1zM6 6h1v1H6zM2 7h4v1H2zM3 2h1v3h3v1H3z',
   drift: 'M2 1h5v1H2zM1 2h1v1H1zM7 2h1v1H7zM6 3h1v1H6zM4 4h2v1H4zM2 5h2v1H2zM1 6h1v1H1zM2 7h5v1H2z',
@@ -355,6 +357,8 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       ]);
     },
     map: () => gps.screen(),
+    meet: () => meets.screen(),
+    meetlook: () => meets.close(),
     setup: id => tuner.screen(id || car()),
     garage() {
       const ids = CAR_IDS.filter(id => career.owns(id));
@@ -880,6 +884,25 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     render: () => render(),
   });
 
+  // ------------------------------------------------------------ car meets (js/meet.js)
+  const meets = meetScreens({
+    h,
+    button,
+    badge,
+    statBars,
+    act,
+    sound,
+    say,
+    go,
+    career,
+    carName,
+    pop: (...a) => pop(...a),
+    back: () => back(),
+    render: () => render(),
+    top: () => top()?.screen,
+    cycle: d => cycle(d),
+  });
+
   // ------------------------------------------------------------ map and navigation (js/gps.js)
   const gps = createGps({
     h,
@@ -938,6 +961,11 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
   function show() {
     veil.hidden = false;
     root.classList.add('cm-open');
+    if (!polling) {
+      polling = true;
+      padWas = padBits();
+      requestAnimationFrame(padPoll);
+    }
   }
   function open(screen = 'hub', arg) {
     if (!career.state.current && screen !== 'results') screen = 'starter';
@@ -976,6 +1004,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       records: 'records',
       settings: 'settings',
       event: 'start',
+      meetlook: 'look',
     }[screen];
     render(true);
   }
@@ -1011,6 +1040,16 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     e => {
       if (!stack.length || e.ctrlKey || e.metaKey || e.altKey) return;
       if (top().screen === 'map' && gps.key(e)) return;
+      if (top().screen.startsWith('meet')) {
+        const a = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key];
+        if (a) {
+          keys = true;
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          meets.nav(...a);
+          return;
+        }
+      }
       const d = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key];
       const field = e.target.matches?.('input, select');
       keys = true;
@@ -1034,6 +1073,70 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     true,
   );
   addEventListener('pointerdown', () => (keys = false), true);
+
+  // ------------------------------------------------------------ gamepad: d-pad or stick moves, A presses, B goes back
+  // Polled only while a menu is open. Acts on a new press, so whatever was held as it opened is left alone.
+  let polling = false,
+    padWas = 0,
+    padAgain = 0;
+  function padBits() {
+    let p = null;
+    try {
+      for (const x of navigator.getGamepads?.() || []) if (x?.connected && x.mapping === 'standard') p ||= x;
+    } catch {}
+    if (!p) return 0;
+    const b = i => (p.buttons[i]?.value > 0.5 || p.buttons[i]?.pressed ? 1 : 0),
+      [x = 0, y = 0] = p.axes;
+    return (
+      b(0) |
+      (b(1) << 1) |
+      ((b(12) || y < -0.6 ? 1 : 0) << 2) |
+      ((b(13) || y > 0.6 ? 1 : 0) << 3) |
+      ((b(14) || x < -0.6 ? 1 : 0) << 4) |
+      ((b(15) || x > 0.6 ? 1 : 0) << 5)
+    );
+  }
+  function padStep(dx, dy) {
+    keys = true;
+    if (top().screen.startsWith('meet')) return meets.nav(dx, dy);
+    const el = document.activeElement;
+    if (dx && veil.contains(el) && el.matches('input[type=range], select')) {
+      if (el.tagName === 'SELECT') el.selectedIndex = Math.max(0, Math.min(el.length - 1, el.selectedIndex + dx));
+      else dx > 0 ? el.stepUp() : el.stepDown();
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    } else move(dx, dy);
+  }
+  function padPoll(now) {
+    if (!stack.length) return (polling = false);
+    requestAnimationFrame(padPoll);
+    const bits = padBits();
+    let hit = bits & ~padWas;
+    // a direction held down repeats
+    if (hit & 60) padAgain = now + 420;
+    else if (bits & 60 && now > padAgain) {
+      hit |= bits & 60;
+      padAgain = now + 150;
+    }
+    padWas = bits;
+    if (!hit || document.querySelector('dialog[open]')) return;
+    if (hit & 2) back();
+    else if (hit & 1) {
+      keys = true;
+      if (veil.contains(document.activeElement)) document.activeElement.click();
+      else focus(focusables()[0], false);
+    } else if (hit & 4) padStep(0, -1);
+    else if (hit & 8) padStep(0, 1);
+    else if (hit & 16) padStep(-1, 0);
+    else if (hit & 32) padStep(1, 0);
+  }
+  /** Buttons in the order they are written, round and round */
+  function cycle(d) {
+    const all = focusables(),
+      i = all.indexOf(document.activeElement);
+    sound('move');
+    focus(all[(i + d + all.length) % all.length], false);
+  }
 
   // ------------------------------------------------------------ HUD (built once, only changed values are written)
   const el = (cls, ...kids) => h('div', { class: cls }, ...kids);

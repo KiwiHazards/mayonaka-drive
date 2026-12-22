@@ -1,0 +1,93 @@
+/* Car meets: a low card along the bottom, the picture large above it. js/meet.js aims the camera to suit. */
+.cm-panel.cm-meet {
+  left: 50%;
+  bottom: 12px;
+  translate: -50% 0;
+  width: min(640px, calc(100% - 24px));
+  max-height: 46%;
+  overflow: auto;
+  padding: 10px 12px;
+  gap: 6px;
+}
+.cm-meet > header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.cm-meet > header > div {
+  flex: 1;
+  min-width: 0;
+}
+.cm-meet h2 {
+  font-size: 19px;
+  color: #ffd9a0;
+}
+.cm-meet h2 small {
+  margin-left: 8px;
+}
+.cm-meet .cm-back {
+  flex: none;
+}
+.meet-count {
+  font-size: 13px;
+  color: #c9a7b0;
+  white-space: nowrap;
+}
+.meet-model {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.cm .meet-line {
+  color: #8ff5dc;
+  min-height: 2.6em;
+  line-height: 1.3;
+}
+.cm-meet > footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.cm-meet > footer button {
+  flex: 1 1 130px;
+}
+.cm-meet > footer .meet-arrow {
+  flex: 0 0 48px;
+  font-size: 24px;
+}
+@media (max-width: 620px) {
+  .cm-panel.cm-meet {
+    bottom: 6px;
+    width: calc(100% - 12px);
+    padding: 8px;
+  }
+  /* the arrows stay at the two ends of the first row of buttons */
+  .cm-meet > footer button {
+    flex-basis: 100px;
+    white-space: normal;
+    line-height: 1.15;
+  }
+}
+/* a phone on its side: the card stands at the right */
+@media (max-height: 520px) and (min-aspect-ratio: 4/5) {
+  .cm-panel.cm-meet {
+    left: auto;
+    right: 6px;
+    top: 6px;
+    bottom: 6px;
+    translate: none;
+    width: 290px;
+    max-height: none;
+  }
+  .cm-meet h2 small {
+    display: block;
+    margin: 0;
+  }
+  .cm-meet > footer {
+    margin-top: auto;
+  }
+  .cm-meet > footer button {
+    flex-basis: 140px;
+  }
+}
