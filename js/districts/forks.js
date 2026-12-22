@@ -5,10 +5,11 @@ import { THREE, Atlas, Mesher, nightMaterial, glowMaterial } from '../kit.js';
 /**
  * at: where the dividers are centred (the swap point). toward: 1 when driving toward +s, -1 toward 0.
  * left {name, jp}: the way for the driver's kerb lane. right {name, jp}: the way for every other lane.
+ * Past the dividers hang the plain backs of the signs for drivers coming the other way: the next road's tunnel has the real ones there.
+ * atlas, mat: share them between forks.
  */
-export function buildFork(path, at, { toward = 1, left, right }) {
-  const atlas = new Atlas(512),
-    m = new Mesher(),
+export function buildFork(path, at, { toward = 1, left, right, atlas = new Atlas(512), mat = nightMaterial({ map: atlas.tex }) }) {
+  const m = new Mesher(),
     g = new Mesher(),
     HALF = 20;
   for (const lat of [-3.75, 3.75]) {
@@ -38,15 +39,20 @@ export function buildFork(path, at, { toward = 1, left, right }) {
       Atlas.text(c, s, 2, 1, color, size);
     });
   const names = [left, right].map(w => [text(w.jp, '#ffffff', 16), text(w.name, '#ffffff', 12)]);
-  const yaw = toward > 0 ? 0 : Math.PI;
-  for (const back of [70, 40]) {
+  const signs = [70, 40].flatMap(back => [
+    [back, toward],
+    [back, -toward],
+  ]);
+  for (const [back, way] of signs) {
     // local +x is the driver's right, +z faces the driver
-    m.at(path.frame(at - toward * (HALF + back), 0, 0, yaw));
+    m.at(path.frame(at - way * (HALF + back), 0, 0, way > 0 ? 0 : Math.PI));
     for (const [i, x, w] of [
       [0, -4.9, 3.4],
       [1, 1.6, 6.4],
     ]) {
       m.set('#d8dce0', 0.5).box(x, 5.2, 0, w, 1.2, 0.08, '');
+      m.set('#2a2830').bar([x, 6.4, -0.02], [x, 6.6, -0.02], 0.08);
+      if (way !== toward) continue;
       m.set('#14684a', 0.55).quad(
         [x - w / 2 + 0.05, 5.25, 0.05],
         [x + w / 2 - 0.05, 5.25, 0.05],
@@ -62,11 +68,10 @@ export function buildFork(path, at, { toward = 1, left, right }) {
       m.move(x - w / 2 + 0.42, 5.7, 0.07, 0, 0, i ? 0 : (3 * Math.PI) / 4);
       m.quad([-0.07, -0.3, 0], [0.07, -0.3, 0], [0.07, 0.08, 0], [-0.07, 0.08, 0]).tri([-0.2, 0.05, 0], [0.2, 0.05, 0], [0, 0.34, 0]);
       m.pop();
-      m.set('#2a2830').bar([x, 6.4, -0.02], [x, 6.6, -0.02], 0.08);
     }
   }
   const group = new THREE.Group();
-  group.add(m.mesh(nightMaterial({ map: atlas.tex })));
+  group.add(m.mesh(mat));
   const glow = g.mesh(glowMaterial());
   glow.renderOrder = 10;
   group.add(glow);

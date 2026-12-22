@@ -261,6 +261,7 @@ export function buildBlocks(layer, blocks, grid) {
   for (const f of fine.values())
     if (!f.m.empty) {
       const o = f.m.mesh(layer.mat);
+      o.layers.set(3); // too small to miss in the wet road and the car paint
       near.push([o, f.x, f.z]);
       layer.group.add(o);
     }

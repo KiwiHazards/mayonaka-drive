@@ -173,6 +173,7 @@ export const LOOK = {
  * Call finish() once everything is in. Then hide(cam.position) each frame drops the cells that cannot be seen.
  */
 export const CELL = 125;
+const HAZE = CELL * 2; // few triangles: bigger cells save draw calls
 const SIDE = 190; // tools/hide.mjs proves nothing visible is lost
 export function makeLayer(lights, { atlas: size = 1024, seed = 1 } = {}) {
   const group = new THREE.Group(),
@@ -181,11 +182,11 @@ export function makeLayer(lights, { atlas: size = 1024, seed = 1 } = {}) {
     glow = glowMaterial(),
     maps = [new Map(), new Map()],
     cells = [];
-  const cell = (m, x, z) => {
-    const i = Math.floor(x / CELL),
-      k = Math.floor(z / CELL),
+  const cell = (m, x, z, size = CELL) => {
+    const i = Math.floor(x / size),
+      k = Math.floor(z / size),
       key = i * 1000 + k;
-    if (!m.has(key)) m.set(key, Object.assign(new Chunks(1e9).at(0), { cx: (i + 0.5) * CELL, cz: (k + 0.5) * CELL }));
+    if (!m.has(key)) m.set(key, Object.assign(new Chunks(1e9).at(0), { cx: (i + 0.5) * size, cz: (k + 0.5) * size }));
     return m.get(key);
   };
   return {
@@ -196,7 +197,7 @@ export function makeLayer(lights, { atlas: size = 1024, seed = 1 } = {}) {
     lights,
     rand: rng(seed),
     solid: (x, z) => cell(maps[0], x, z),
-    haze: (x, z) => cell(maps[1], x, z),
+    haze: (x, z) => cell(maps[1], x, z, HAZE),
     lamp(x, y, z, { color = '#ffd79a', reach = 24, power = 1, down = 0 } = {}) {
       lights.push({ x, y, z, r: reach, c: lin(color).map(v => v * power * 2.2), down });
     },
@@ -206,7 +207,7 @@ export function makeLayer(lights, { atlas: size = 1024, seed = 1 } = {}) {
           if (b.empty) return;
           const o = b.mesh(q ? glow : mat);
           o.renderOrder = q ? 10 : 0;
-          cells.push([o, b.cx, b.cz]);
+          cells.push([o, b.cx, b.cz, q ? (HAZE - CELL) / 2 : 0]);
           group.add(o);
         }),
       );
@@ -214,10 +215,10 @@ export function makeLayer(lights, { atlas: size = 1024, seed = 1 } = {}) {
     hide({ x, y, z }, far = 640, side = SIDE) {
       // from street level the buildings beside you hide everything that is far off and not along one of the two roads' directions
       const low = y < 9 && x > XS[0] - SET && x < XS[3] + SET && z > ZS[0] - SET && z < ZS[3] + SET;
-      for (const [o, cx, cz] of cells) {
+      for (const [o, cx, cz, more] of cells) {
         const a = Math.abs(cx - x),
           b = Math.abs(cz - z);
-        o.visible = Math.max(a, b) < far && !(low && Math.min(a, b) > side);
+        o.visible = Math.max(a, b) < far + more && !(low && Math.min(a, b) > side + more);
       }
     },
   };
