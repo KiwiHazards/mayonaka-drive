@@ -1046,7 +1046,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     (H.prog = el('hud-prog', (H.progFill = t('', 'i')))),
     (H.par = t('hud-par', 'small')),
     (H.duel = el('hud-duel', (H.themName = t('')), (H.gap = t('hud-gap', 'small')))),
-    (H.spill = el('hud-spill', h('span', { text: 'Spill' }), el('hud-gauge', (H.spillFill = t('', 'i'))))),
+    (H.spill = el('hud-spill', (H.spillName = h('span', { text: 'Spill' })), el('hud-gauge', (H.spillFill = t('', 'i'))))),
     (H.drift = el('hud-drift', h('span', { text: 'Drift' }), (H.driftN = t('', 'b')))),
   );
   H.count = el('hud-count');
@@ -1117,7 +1117,8 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       vis(H.spill, st.spill != null);
       if (st.spill != null) {
         fill(H.spillFill, st.spill);
-        cls(H.spill, 'hot', st.spill > 0.66);
+        cls(H.spill, 'hot', st.spill > 0.66 || st.pouring);
+        text(H.spillName, st.pouring ? 'Spilling' : 'Spill');
       }
       vis(H.drift, type === 'drift' && st.drift != null);
       if (st.drift != null) text(H.driftN, num(st.drift));

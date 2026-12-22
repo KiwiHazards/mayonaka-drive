@@ -14,6 +14,9 @@ Tasks 7 to 12 are open, for two people side by side: docs/tasks/7-12-start-here.
 ## Reversing, walls and hitboxes
 Reverse steers as a real car does and needs 0.2 s at rest with the brake held. Below about 22 km/h, and always in reverse, `Body` rolls about its rear axle with no tyre model; above that, open-road driving is bit for bit what it was. Any wall is answered by `Body.touch`. Cars collide as the oriented boxes in js/crash.js. Checked by `tools/crash.mjs`, `tools/page/hull.js` and `tools/page/reverse.js`; how it feels has not been judged by a person.
 
+## Tofu runs
+The tray follows the car's weight half a second behind (`Campaign.slosh`): taps and kerbs do nothing; a corner or stop held hard past 0.85 g, a slide past 14 degrees, or a hit (`jolt`, once per hit, at most a fifth) spills. The bar reads "Spilling" and turns red while it rises. Medal times and rewards are unchanged. Measure with `tools/page/tofu.js`. Not yet tried by a person.
+
 ## How `main` got here
 1. All source reformatted with Prettier. No behaviour change: see Checks.
 2. Plug-in points for the next features. The "Coming soon" setup screen is gone: the drift tuner is behind it now.
