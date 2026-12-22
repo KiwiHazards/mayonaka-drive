@@ -1,7 +1,7 @@
 #!/bin/bash
-# tools/check.sh [quick|browser|casual] [BASE] : regression checks. With no argument, all of them. BASE is a folder with an older build to compare with:
+# tools/check.sh [quick|browser|keys|casual] [BASE] : regression checks. With no argument, all of them. BASE is a folder with an older build to compare with:
 #   git worktree add /tmp/base 28e5ac2 && tools/check.sh all /tmp/base
-# quick   syntax, physics and crashes, a few seconds, no browser       browser  soak both ways, drift score, keyboard flow, saves (about a minute)
+# quick   syntax, physics and crashes, a few seconds, no browser       browser  soak both ways, drift score, keyboard flow, saves (two minutes; keys runs only those last two)
 # casual  casual mode frames against BASE in all districts (about a minute)
 cd "$(dirname "$0")/.."; WHAT=${1:-all}; BASE=$2; O=tools/out; mkdir -p $O; export PORT=${PORT:-8123}; SERVERS=(); JOBS=()
 serve() { python3 -m http.server "$1" --directory "$2" >/dev/null 2>&1 & SERVERS+=($!); }
@@ -11,8 +11,10 @@ done_() { wait "${JOBS[@]}"; for n in "${NAMES[@]}"; do echo "== $n"; tail -n 7 
 if [ $WHAT = all ] || [ $WHAT = quick ]; then for f in js/*.js js/districts/*.js; do node --check --input-type=module < $f || echo "SYNTAX $f"; done; job physics node tools/physics.mjs $BASE; job crash node tools/crash.mjs; done_; fi
 [ $WHAT = quick ] && exit; serve $PORT .; [ -n "$BASE" ] && serve $((PORT + 1)) "$BASE"; sleep 1
 if [ $WHAT = all ] || [ $WHAT = browser ]; then
-  job soak-forward node tools/page.mjs $O/soak0 page/soak.js REV=0; job soak-reverse node tools/page.mjs $O/soak1 page/soak.js REV=1; job drift node tools/page.mjs $O/drift page/drift.js CAR=tsubame; done_
-  job keys node tools/keys.mjs; job saves node tools/save.mjs; done_
+  job soak-forward node tools/page.mjs $O/soak0 page/soak.js REV=0; job soak-reverse node tools/page.mjs $O/soak1 page/soak.js REV=1; job drift node tools/page.mjs $O/drift page/drift.js CAR=tsubame; done_; fi
+if [ $WHAT = all ] || [ $WHAT = browser ] || [ $WHAT = keys ]; then
+  job keys node tools/keys.mjs; done_
+  for k in ab c d; do job saves-$k node tools/save.mjs $k; done; done_
 fi
 if [ -n "$BASE" ] && { [ $WHAT = all ] || [ $WHAT = casual ]; }; then
   for d in 0 1 2; do job new$d node tools/cas.mjs $PORT $O/new$d $d; job old$d node tools/cas.mjs $((PORT + 1)) $O/old$d $d; done; wait "${JOBS[@]}"

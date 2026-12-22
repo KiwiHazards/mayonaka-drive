@@ -37,6 +37,7 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/page/{turns,forks,routes,events,downtown,passes}.js` | Every junction and turn; every fork; driving routes through the whole city; the 24 loop events with fixed random numbers, to compare with an older build; downtown's draw calls |
 | `tools/page/{runs,errands}.js`, `tools/router.js` | City runs driven through traffic against their medal times; their edge cases (quit, retry, recover, saves); the automatic driver that follows a route |
 | `tools/downtown.mjs`, `tools/hide.mjs` | Downtown stills without the game; proof that hidden cells were not visible |
+| `tools/lessons.mjs OUT W H 0 look` or `drive` | Title, panel, How to play and start-up again; or every lesson done by driving. 1 in place of 0 for a phone |
 | `tools/intro.mjs OUT W H [1]` | Start-up, title, save account, icon and counter, desktop or phone |
 | `tools/sheet.py`, `tools/diff.py` | Contact sheet, image difference |
 
@@ -65,6 +66,7 @@ Only one district is shown at a time. `di` 0 Roppongi (street, 2220 m), 1 Shinju
 | js/gps.js, gps.css | Minimap, next-turn card, full map with destinations. Made by menu.js, reached as `menu.gps` |
 | js/saves.js | localStorage plus a private per-user cloud copy (`window.claude.use('db')`); never writes before it has read |
 | js/intro.js, js/pixels.js, intro.css | Start-up: studio logos, autosave notice, start screen, the change into the title. CSS moves only, because the city is being built meanwhile. Skipped by `?dev`; goes away by itself when driving starts |
+| js/lessons.js, lessons.css | First-drive lessons (one card at a time, checks what the car does) and the How to play window |
 | js/account.js | Save account window (driver name, save now, save codes), autosave icon, FPS counter (Y) |
 | js/fleet.js, js/cars.js | Seven campaign cars, rival builds, looks; the casual coupe and traffic models |
 | js/fx.js | Tail-light trails, smoke, sparks, underglow, event beacons |
@@ -76,6 +78,7 @@ Only one district is shown at a time. `di` 0 Roppongi (street, 2220 m), 1 Shinju
 | js/music.js | Six tunes, engine, tyres, effects |
 
 ## Things that bite
+- The deck is a panel (`body.panel`, button `#more`, key O), closed while driving. The HUD shows only what matters now: money and nitro fade when nothing changes (`.calm` in menu.js).
 - `D.path`, `S.di` and `% 3` assume three districts in a ring. Casual mode needs that to stay true for 0 to 2.
 - Downtown is `di` 3 (`DOWN`): `S.road` says which of its roads the car is on. It is not on the loop, so `G`, `local`, `loop`, `off` and `DEFS[3]` do not exist there. Use `camp.path` and `camp.road`.
 - Downtown and the forks are built when the campaign starts, never in casual mode: `E.forks` is null before that. Forks are solid only in free roam.

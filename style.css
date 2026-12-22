@@ -699,3 +699,8 @@ body {
     transition: none;
   }
 }
+@media (max-width: 760px) {
+  #title {
+    top: 64px;
+  }
+}
