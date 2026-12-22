@@ -610,8 +610,8 @@ export function createFx(scene) {
         vec2 p=q*4.1; float ch=0.; for(int i=0;i<2;i++){ float cy=p.y-float(i)*.75+.35+abs(p.x)*.7; ch+=(1.-smoothstep(.07,.07+fw,abs(cy)))*step(abs(p.x),.9)*(.55+.45*sin(uT*3.-float(i)*1.4)); }
         float spill=pow(max(0.,1.-abs(r-3.5)/.75),2.)*.2+pow(max(0.,1.-r/3.5),1.5)*.05;
         c=mix(vC,hot,.5)*ring*1.2+vC*(thin*1.1+arc*1.7+ch*.9+spill*.7); c*=1.-smoothstep(90.,300.,dist)*.6; }
-      else { vec4 t=texture2D(uMap,uvA); float flick=h21(vec2(floor(uT*14.),sd*91.))<.025?.55:1.; float tube=t.r, gl=t.g; float frame=step(.86,max(abs(q.x),abs(q.y)*.98));
-        c=(mix(mix(vC,hot,.6),vC,frame*.8)*tube*(1.05+far*1.9)+vC*gl*(.22+far*1.3))*flick; }
+      else { vec4 t=texture2D(uMap,uvA); float tube=t.r, gl=t.g; float frame=step(.86,max(abs(q.x),abs(q.y)*.98));
+        c=(mix(mix(vC,hot,.6),vC,frame*.8)*tube*(1.05+far*1.9)+vC*gl*(.22+far*1.3)); }
       float fg=fogAmt(dist,vP.y)*.45; gl_FragColor=vec4(c*(1.-fg),0.); }`,
     },
     30,

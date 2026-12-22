@@ -214,6 +214,9 @@ export class Rig {
     if (Math.abs(c.fov - this.fov) > 0.01) {
       c.fov = this.fov;
     }
+    // Depth is only as fine as the near plane is far: at 8 cm, layers a few centimetres apart flashed down the street.
+    // Cameras outside the car have nothing that close to them.
+    c.near = this.inside() ? 0.08 : 0.3;
     c.updateProjectionMatrix();
     if (this.shift || this.lift) {
       c.projectionMatrix.elements[8] += this.shift;
