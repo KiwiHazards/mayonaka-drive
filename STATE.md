@@ -11,6 +11,18 @@ Newest part: lessons and How to play, a clean screen while driving, the race map
 ## Next
 Tasks 7 to 12 are open, for two people side by side: docs/tasks/7-12-start-here.md. Police, a yakuza story, gauges, steady signs and street shutdowns are being built on their own branches.
 
+## Highway battles (task 7)
+Rivals cruise the loop in free roam, one at a time, two on the expressway. Close behind one, flash the lights (G, gamepad Y, or tap the sign) to race from where you are: line up at 80 km/h for three seconds, then 200 m ahead wins, or the lead after 5 km. Losing costs nothing. The first win over someone pays 0.6 of their chapter's smallest event, later ones 0.35, halved again each time in one night. Someone you have beaten comes back up to 6% faster. Results are kept in the save as `rec`.
+
+| Check (`tools/page/battle.js`) | Result |
+|---|---|
+| 41 rules: win, loss, both ways after 5 km, stopping, turning round, crash, shop, event, all three district changes, inside a tunnel, refused, called off, by key, tap and gamepad | Pass, six runs of six |
+| 225 battles by an automatic driver, 15 for each chapter and level (careful, average, quick) | Wins by chapter: 73%, 69%, 47%, 58%, 38%. Middle length 23 to 75 s, longest 161 s |
+| 20 minutes of free roam | 0 of 538,885 car frames with a rival inside traffic, no bad value, no rival left behind |
+| The 24 loop events with fixed random numbers | Identical to the build before |
+
+The driver's level hardly changes who wins: this driver loses most of its battles by hitting traffic, not by pace, so the difficulty needs a person. Nobody has judged the feel, the sound or the frame rate.
+
 ## Reversing, walls and hitboxes
 Reverse steers as a real car does and needs 0.2 s at rest with the brake held. Below about 22 km/h, and always in reverse, `Body` rolls about its rear axle with no tyre model; above that, open-road driving is bit for bit what it was. Any wall is answered by `Body.touch`. Cars collide as the oriented boxes in js/crash.js. Checked by `tools/crash.mjs`, `tools/page/hull.js` and `tools/page/reverse.js`; how it feels has not been judged by a person.
 

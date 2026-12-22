@@ -40,6 +40,7 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/downtown.mjs`, `tools/hide.mjs` | Downtown stills without the game; proof that hidden cells were not visible |
 | `tools/lessons.mjs OUT W H 0 look` or `drive` | Title, panel, How to play and start-up again; or every lesson done by driving. 1 in place of 0 for a phone |
 | `tools/page/duel.js` | Every duel: a win or loss only at the finish, crashes and gaps never end it |
+| `tools/page/battle.js`, `tools/racer.js` | Highway battles: every way one can end; who wins and how long it takes, by chapter and driver level; free roam with rivals about. The automatic driver that threads through traffic |
 | `tools/intro.mjs OUT W H [1]` | Start-up, title, save account, icon and counter, desktop or phone |
 | `tools/sheet.py`, `tools/diff.py` | Contact sheet, image difference |
 
@@ -57,6 +58,7 @@ Only one district is shown at a time. `di` 0 Roppongi (street, 2220 m), 1 Shinju
 | js/campaign.js | `Campaign`: free roam, both-way traffic, rivals, events, skill chains, markers, `swap`, `hud()`. `G/local/where` convert between loop metres and a district's `s` |
 | js/drive.js | `Body`: tyre, engine and wall physics in road space (`touch` is the answer to any wall, `reach` the car's outline, `loose` 0 to 1 and `swing` the slide: while `loose` is 0 the car simply grips); `profile`, `accel`, `lapTime` for rivals and par times |
 | js/crash.js | `HULL`: every car's hitbox. `collide`: car against car, used by campaign.js `bump` and city.js `contact` |
+| js/battle.js | Highway battles: rivals cruising the loop in free roam, the challenge by headlights, line-up, rules, result. `camp.battle`, `challenge(rivalId, stake)`. campaign.js `race` still moves the cars, to the speed set in `r.goal` |
 | js/career.js | Pure data and money: cars, parts, `specOf`, events, rivals, traps, shops, `Career` (state, prices, medals) |
 | js/menu.js, campaign.css | Campaign screens and HUD, keyboard focus. `SCREENS`, `mapScreen`, `drawMap`, `hud` |
 | js/setup.js, js/drift.js, js/tuner.js, tuner.css | Car setup (data and limits), what the mechanic reads from your driving and the slide gauge's data, the setup screen |
@@ -89,6 +91,9 @@ Only one district is shown at a time. `di` 0 Roppongi (street, 2220 m), 1 Shinju
 - Menu fades block input and take time: `S.fade`, `hop`. Resume from a shop must go through `fade()`.
 - Space and Enter must not trigger focused deck buttons while driving (driving keys blur them).
 - `par` times come from `career.parFn` (a simulated reference car plus a traffic allowance), not from fixed numbers.
+- `camp.idle` says whether something may start in free roam: ask it, and add a line there for anything new that keeps the player busy. In free roam `camp.rivals` holds the rivals out for a drive.
+- Rival cars are built in `battle.ready()`, behind a fade. Never build one while driving: `camp.spare(car)` says whether one is free.
+- A save is replaced with `career.replace(saved)`, never by assigning over the state: some keys exist only when there is something in them.
 - City runs are the events with `road`: `to` (a goal, any way there) or `limit` (seconds). `camp.free` is true in free roam and in them: forks are open, `gone` and `finish` are not used. Their `dist` is stored and `tools/net.mjs` checks it against the route.
 - A placeholder cars file (cars-stub.js) and districts/stub.js document the interfaces; 2d-prototype/ is the first version, kept for reference.
 

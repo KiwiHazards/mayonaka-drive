@@ -23,6 +23,7 @@ const NAMES = {
   cam: ['C', 'Camera, in the panel at top right', 'C'],
   map: ['J', 'Panel at top right, Menu, Map', 'J'],
   go: ['Enter', 'The sign on screen', 'Enter'],
+  flash: ['G', 'tap the sign on screen', 'Y'],
 };
 const name = k => NAMES[k][touch ? 1 : pad() ? 2 : 0];
 
@@ -124,8 +125,16 @@ const GUIDE = [
       ['Drift', 'Long, wide, fast slides score most.'],
       ['Tofu run', 'Drive fast but smooth. Hard turns and hits spill the water.'],
       ['Next events', 'Medals and fans unlock more.'],
-      ['Car meet', 'Stop at Shiokaze Parking on Tokyo Bay. See who is there, look at their cars and challenge one.'],
-      ['Show yours', 'Once a night at the meet: fans for the work in your car. Ten km of driving makes a new night.'],
+    ],
+  ],
+  [
+    'Rivals',
+    [
+      ['Find one', 'Rivals drive the loop at night. Look for the red diamond on the minimap and catch up.'],
+      ['Highway battle', () => `Get close behind and flash your lights: ${name('flash')}. Line up at 80 km/h, then go.`],
+      ['Win it', 'Be 200 m ahead, or in front after 5 km. Stopping, turning round or entering a shop gives up.'],
+      ['Next time', 'Beat someone and they come back a little faster. Losing costs nothing.'],
+      ['Car meet', 'Stop at Shiokaze Parking on Tokyo Bay. See their cars, challenge one, or show yours once a night: every 10 km.'],
       ['Gamepad menus', 'Start enters a place you have stopped at. D-pad moves, A chooses, B goes back.'],
     ],
   ],

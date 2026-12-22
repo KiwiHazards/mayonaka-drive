@@ -119,10 +119,15 @@ await p.evaluate(() => {
   __drive.camp().meet.seed = 11;
   __drive.camp().put(2, 2030, -5.4, 0);
   window.__challenged = [];
-  __drive.camp().battle.challenge = id => {
-    const c = __drive.camp();
-    window.__challenged.push({ id, mode: c.mode, di: __drive.S.di, lat: c.body.lat, s: __drive.S.s, meet: c.meet.on });
-    return true;
+  // note how the battle is asked for, and let it begin
+  const B = __drive.camp().battle,
+    real = B.challenge;
+  B.challenge = function (id, stake) {
+    const c = __drive.camp(),
+      at = { id, mode: c.mode, di: __drive.S.di, lat: c.body.lat, s: __drive.S.s, meet: c.meet.on };
+    at.began = real.call(this, id, stake);
+    window.__challenged.push(at);
+    return at.began;
   };
 });
 if (how === 'pad') await p.evaluate(() => __pad.on());
@@ -192,10 +197,22 @@ await use('offer-challenge');
 await until(() => window.__challenged.length, 'challenge called');
 const c = (await st()).calls[0];
 ok(
-  c && c.id === who[1] && c.mode === 'roam' && c.di === 2 && c.lat < 0 && !c.meet,
-  `challenge(${c?.id}) on the road: ${c?.mode}, di ${c?.di}, s ${Math.round(c?.s)}, lat ${c?.lat.toFixed(1)}`,
+  c && c.id === who[1] && c.mode === 'roam' && c.di === 2 && c.lat < 0 && !c.meet && c.began,
+  `challenge(${c?.id}) on the road: ${c?.mode}, di ${c?.di}, s ${Math.round(c?.s)}, lat ${c?.lat.toFixed(1)}, began ${c?.began}`,
 );
 await until(() => !__drive.S.fade && !__drive.menu().isOpen);
+await shot('battle');
+ok(await p.evaluate(() => __drive.camp().battle.on && __drive.camp().rivals.length === 1), 'the battle is being lined up');
+// no meet in the middle of a battle
+if (how === 'keys') await key('Enter');
+else if (how === 'pad') await press(9);
+await p.waitForTimeout(2000);
+ok(!(await st()).on, 'no way in while the battle is on');
+await p.evaluate(() => {
+  __drive.camp().clearRivals();
+  __drive.camp().put(2, 2030, -5.4, 0);
+});
+await until(() => __drive.camp().near?.kind === 'meet', 'at the marker again');
 // and out again by the other door
 await p.waitForTimeout(1500);
 await enter();

@@ -839,11 +839,10 @@ EVENTS.push(
 );
 const BY_ID = Object.fromEntries(EVENTS.map(e => [e.id, e]));
 /** Who is about at night: rivals first met in this chapter or the one before */
-export const rivalsFor = chapter =>
-  Object.keys(RIVALS).filter(id => {
-    const first = Math.min(...EVENTS.filter(e => e.rivals.includes(id)).map(e => e.chapter));
-    return first === chapter || first === chapter - 1;
-  });
+const FIRST = Object.fromEntries(
+  Object.keys(RIVALS).map(id => [id, Math.min(...EVENTS.filter(e => e.rivals.includes(id)).map(e => e.chapter))]),
+);
+export const rivalsFor = chapter => Object.keys(RIVALS).filter(id => FIRST[id] === chapter || FIRST[id] === chapter - 1);
 export const eventById = id => BY_ID[id];
 export const eventLength = e => (e.laps ? e.laps * LOOP_M : e.dist);
 
@@ -1137,6 +1136,27 @@ export class Career {
   record(id) {
     const [won, lost] = this.state.rec?.[id] || [0, 0];
     return { won, lost };
+  }
+  /** What beating this rival on the road pays now: near a short event of their chapter, less for a repeat, half again each time in one night */
+  prize(id) {
+    const short = EVENTS.filter(e => e.chapter === FIRST[id]).reduce((a, e) => (e.reward.cash < a.reward.cash ? e : a)).reward,
+      share = (this.record(id).won ? 0.35 : 0.6) * 0.5 ** Math.min(3, this.tonight?.[id] || 0);
+    return { cash: round(short.cash * share, 10000), fans: Math.round(short.fans * share) };
+  }
+  /** A highway battle is over. stake: yen agreed instead of the usual amount. Losing costs nothing. */
+  battle(id, won, stake) {
+    const pay = won ? this.prize(id) : { cash: 0, fans: 0 },
+      rec = ((this.state.rec ||= {})[id] ||= [0, 0]);
+    if (won && stake != null) pay.cash = Math.round(num(stake));
+    rec[won ? 0 : 1] = Math.min(999, rec[won ? 0 : 1] + 1);
+    if (won) (this.tonight ||= {})[id] = (this.tonight[id] || 0) + 1;
+    this.state.cash += pay.cash;
+    this.state.fans += pay.fans;
+    return pay;
+  }
+  rivalRating(id) {
+    const { car, parts } = this.rivalCar(id);
+    return ratingOf(car, parts);
   }
   /** The car a rival drives now, with its parts and look */
   rivalCar(id) {

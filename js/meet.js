@@ -181,11 +181,13 @@ export class Meet {
     this.i = 0; // 0 the whole place, 1 your car, then the others
     this.list = [];
     this.visits = 0;
+    this.taken = new Set(); // cars from the pool that are standing here
     this.seed = null; // tests set this to choose who is there
     this.group = null;
     this.ui = null; // {go, render, back, act, pop, say, sound}: menu.js, for offers that open screens of their own
     /** Buttons on a rival's car. when(rivalId) shows it, label is a string or (rivalId) => string, go(rivalId) is the press. */
-    this.offers = [{ id: 'challenge', label: 'Challenge', when: id => !!RIVALS[id], go: id => this.challenge(id) }];
+    const prize = id => `Challenge · ¥${C.career.prize(id).cash.toLocaleString('en-US')}`;
+    this.offers = [{ id: 'challenge', label: prize, when: id => !!RIVALS[id], go: id => this.challenge(id) }];
     this.cp = V3(0, 0, 0);
     this.cl = V3(0, 0, 0);
     this.tp = V3(0, 0, 0);
@@ -232,6 +234,7 @@ export class Meet {
     this.group.visible = false;
     for (const x of this.list) if (x.o && !x.me) x.o.group.visible = false;
     this.list = [];
+    this.taken.clear();
   }
   /** Out of the meet through the fade, back on the road in free roam, then the battle */
   challenge(id) {
@@ -281,7 +284,6 @@ export class Meet {
     const me = career.state.current,
       mine = { me: true, id: null, car: me, parts: career.state.cars[me].parts, look: career.state.cars[me].look };
     this.list = [mine, ...guests];
-    const used = {};
     this.list.forEach((x, i) => {
       const a = SLOTS[i],
         u = Math.sin(a) * RADIUS,
@@ -305,7 +307,8 @@ export class Meet {
         x.o = C.E.hero();
         this.settle(x);
       } else {
-        x.o = this.carFor(x.car, (used[x.car] = (used[x.car] ?? -1) + 1));
+        x.o = C.poolCar(x.car); // the races' own cars, so none is built twice
+        this.taken.add(x.o);
         x.o.setLook(x.look || {});
         x.o.group.visible = true;
         this.world(u, 0, v, x.o.group.position);
@@ -334,19 +337,6 @@ export class Meet {
     this.C.body.place(q, lat, 0);
     this.C.body.psi = psi;
     this.C.sync(0);
-  }
-  /** The same pool the races use, so no car is built twice */
-  carFor(id, k) {
-    const C = this.C,
-      list = (C.pool[id] ||= []);
-    return (
-      list[k] ||
-      (list[k] = (h => {
-        C.E.setLayer(h.group, 1);
-        C.E.scene.add(h.group);
-        return h;
-      })(C.E.buildCar(id, { detail: 'rival' })))
-    );
   }
   world(u, y, v, out) {
     return out.set(-v, y, -u).applyMatrix4(this.M);
@@ -836,8 +826,7 @@ export function meetScreens(kit) {
     const { won, lost } = career.record(id);
     return won || lost ? `You ${won}, ${RIVALS[id].name.split(' ')[0]} ${lost}` : null;
   };
-  const model = (car, parts) => {
-    const r = ratingFor(car, parts);
+  const model = (car, parts, r = ratingFor(car, parts)) => {
     return h('p', { class: 'meet-model' }, h('span', { text: carName(car) }), badge(r));
   };
   const step = d => {
@@ -922,7 +911,7 @@ export function meetScreens(kit) {
     const offers = x.id ? m.offers.filter(o => o.when(x.id)) : [];
     return card(x.name, [
       head(x.name, x.jp, [x.crew, x.id ? record(x.id) : null].filter(Boolean).join(' · ')),
-      model(x.car, x.parts),
+      model(x.car, x.parts, x.id ? career.rivalRating(x.id) : ratingFor(x.car, x.parts)),
       h('blockquote', { class: 'meet-line', text: `“${m.line(x)}”` }),
       h(
         'footer',
