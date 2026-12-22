@@ -3,138 +3,1001 @@ import { THREE, Path, clamp, lerp } from './kit.js';
 import { TUN } from './road.js';
 import { Body, profile, accel, lapTime } from './drive.js';
 import { Career, EVENTS, TRAPS, RIVALS, SHOPS, eventLength, specOf } from './career.js';
-const SWAP = TUN / 2, LANE = [-5.4, -2.1, 2.1, 5.4], REF = { D: 'tsubame', C: 'kagero', B: 'suisei', A: 'raiden', S: 'gekko' }, KERB = -5.4;
-const TINT = { race: '#ff5a6e', time: '#8ff5dc', drift: '#ff8ad0', tofu: '#ffd27a', duel: '#ff7a3c', garage: '#7ab8ff', dealer: '#7ab8ff', trap: '#c8b6ff' }, mod = (a, n) => ((a % n) + n) % n, sgn = x => x < 0 ? -1 : 1;
+const SWAP = TUN / 2,
+  LANE = [-5.4, -2.1, 2.1, 5.4],
+  REF = { D: 'tsubame', C: 'kagero', B: 'suisei', A: 'raiden', S: 'gekko' },
+  KERB = -5.4;
+const TINT = {
+    race: '#ff5a6e',
+    time: '#8ff5dc',
+    drift: '#ff8ad0',
+    tofu: '#ffd27a',
+    duel: '#ff7a3c',
+    garage: '#7ab8ff',
+    dealer: '#7ab8ff',
+    trap: '#c8b6ff',
+  },
+  mod = (a, n) => ((a % n) + n) % n,
+  sgn = x => (x < 0 ? -1 : 1);
 
 /** E is what main.js lends us: {S, rig, held, traffic, P, fx, scene, U, defs, enter, district(), useCar, buildCar, setLayer, hero(), poseTraffic, fade(fn), rain(on), toast} */
 export class Campaign {
   constructor(E, saved) {
-    this.E = E; this.career = new Career(saved); this.paths = E.defs.map(d => new Path([[TUN + 30, 1 / 200], ...d.segs, [TUN + 30, 1 / 200]])); this.off = []; let o = 0; for (const p of this.paths) { this.off.push(o); o += p.len - 2 * SWAP; } this.loop = o; const memo = {}; this.career.parFn = (e, cls) => memo[e.id + cls] ||= lapTime(specOf(REF[cls], {}), g => this.curveG(g), this.loop, eventLength(e), { from: this.G(e.di, e.s), skill: e.type === 'tofu' ? .74 : .9, line: e.type === 'tofu' ? 1 : .62, wet: e.rain ? 1 : 0 }) * (1.09 + .32 * e.traffic) + 1;
-    this.mode = 'off'; this.rivals = []; this.pool = {}; this.skill = null; this.inp = { steer: 0, gas: 0, brake: 0, hand: 0, nos: 0 }; this.ev = null; this.time = 0; this.manual = false; this.menu = null; this.passed = {}; this.v3 = new THREE.Vector3(); this.wrong = 0; this.body = new Body({ power: 1e5, mass: 1000, grip: 1, drive: 'rwd', drag: .36, aero: 0, brake: 1, steer: 1, slide: .5, turbo: 0, nitro: 0, gears: [15, 25, 35, 45, 55], shift: .2, redline: 7500 });
+    this.E = E;
+    this.career = new Career(saved);
+    this.paths = E.defs.map(d => new Path([[TUN + 30, 1 / 200], ...d.segs, [TUN + 30, 1 / 200]]));
+    this.off = [];
+    let o = 0;
+    for (const p of this.paths) {
+      this.off.push(o);
+      o += p.len - 2 * SWAP;
+    }
+    this.loop = o;
+    const memo = {};
+    this.career.parFn = (e, cls) =>
+      (memo[e.id + cls] ||=
+        lapTime(specOf(REF[cls], {}), g => this.curveG(g), this.loop, eventLength(e), {
+          from: this.G(e.di, e.s),
+          skill: e.type === 'tofu' ? 0.74 : 0.9,
+          line: e.type === 'tofu' ? 1 : 0.62,
+          wet: e.rain ? 1 : 0,
+        }) *
+          (1.09 + 0.32 * e.traffic) +
+        1);
+    this.mode = 'off';
+    this.rivals = [];
+    this.pool = {};
+    this.skill = null;
+    this.inp = { steer: 0, gas: 0, brake: 0, hand: 0, nos: 0 };
+    this.ev = null;
+    this.time = 0;
+    this.manual = false;
+    this.menu = null;
+    this.passed = {};
+    this.v3 = new THREE.Vector3();
+    this.wrong = 0;
+    this.body = new Body({
+      power: 1e5,
+      mass: 1000,
+      grip: 1,
+      drive: 'rwd',
+      drag: 0.36,
+      aero: 0,
+      brake: 1,
+      steer: 1,
+      slide: 0.5,
+      turbo: 0,
+      nitro: 0,
+      gears: [15, 25, 35, 45, 55],
+      shift: 0.2,
+      redline: 7500,
+    });
   }
-  get on() { return this.mode !== 'off'; }
-  G(di, s) { return mod(this.off[di] + s - SWAP, this.loop); }
+  get on() {
+    return this.mode !== 'off';
+  }
+  G(di, s) {
+    return mod(this.off[di] + s - SWAP, this.loop);
+  }
   /** Where a place on the loop falls on the district now on screen */
-  local(g, di = this.E.S.di) { let q = mod(g - this.off[di], this.loop); if (q > this.loop - SWAP) q -= this.loop; return q + SWAP; }
-  where(g) { g = mod(g, this.loop); let i = 2; while (this.off[i] > g) i--; return [i, g - this.off[i] + SWAP]; }
-  curveG(g) { const [i, s] = this.where(g); return this.paths[i].curve(s); }
-  half() { const S = this.E.S; return this.E.defs[S.di].kind === 'street' || S.tun > .5 ? 7.75 : 8.15; }
+  local(g, di = this.E.S.di) {
+    let q = mod(g - this.off[di], this.loop);
+    if (q > this.loop - SWAP) q -= this.loop;
+    return q + SWAP;
+  }
+  where(g) {
+    g = mod(g, this.loop);
+    let i = 2;
+    while (this.off[i] > g) i--;
+    return [i, g - this.off[i] + SWAP];
+  }
+  curveG(g) {
+    const [i, s] = this.where(g);
+    return this.paths[i].curve(s);
+  }
+  half() {
+    const S = this.E.S;
+    return this.E.defs[S.di].kind === 'street' || S.tun > 0.5 ? 7.75 : 8.15;
+  }
 
   // ---------- coming and going ----------
-  enterMode() { const { S, U, rig } = this.E; this.mode = 'roam'; S.camp = true; U.uOpen.value = 1; this.E.worlds().forEach(w => w && (w.mid.visible = false)); if (this.career.state.current) this.fit(); rig.snap = true; }
-  leaveMode() { const { S, U } = this.E; this.clearRivals(); this.E.fx.clearMarkers(); this.E.fx.reset(); this.mode = 'off'; this.ev = null; this.skill = null; S.camp = false; S.yaw = 0; U.uOpen.value = 0; this.E.worlds().forEach(w => w && (w.mid.visible = true)); this.E.P.engine?.({ on: false }); this.E.P.skid?.(0); }
+  enterMode() {
+    const { S, U, rig } = this.E;
+    this.mode = 'roam';
+    S.camp = true;
+    U.uOpen.value = 1;
+    this.E.worlds().forEach(w => w && (w.mid.visible = false));
+    if (this.career.state.current) this.fit();
+    rig.snap = true;
+  }
+  leaveMode() {
+    const { S, U } = this.E;
+    this.clearRivals();
+    this.E.fx.clearMarkers();
+    this.E.fx.reset();
+    this.mode = 'off';
+    this.ev = null;
+    this.skill = null;
+    S.camp = false;
+    S.yaw = 0;
+    U.uOpen.value = 0;
+    this.E.worlds().forEach(w => w && (w.mid.visible = true));
+    this.E.P.engine?.({ on: false });
+    this.E.P.skid?.(0);
+  }
   /** Seat the player in the chosen car with its parts and paint */
-  fit() { const c = this.career, id = c.state.current, h = this.E.useCar(id, c.state.cars[id].look || {}), b = this.body, v = b.u; b.set(c.spec(id), h.width, h.length); b.u = v; }
-  put(di, s, lat, v = 0) { const { S, rig } = this.E; if (S.di !== di) this.E.enter(di); this.body.place(s, lat, v); this.sync(0); rig.snap = true; this.clearTraffic(); this.arrive(); }
-  arrive() { this.E.worlds().forEach(w => w && (w.mid.visible = false)); this.E.fx.reset(); this.marks(); this.E.rig.snap = true; }
-  marks() { // event lights for this district
-    const { fx, S } = this.E; fx.clearMarkers(); const p = this.paths[S.di], add = (id, s, lat, kind) => { const at = p.at(s); fx.marker(id, { pos: p.pos(s, lat, 0), a: at.a, color: TINT[kind], kind, on: 1 }); }; this.near = null; this.spots = [];
-    if (this.mode === 'roam') { const at = {}; for (const e of EVENTS) if (e.di === S.di) { const st = this.career.status(e.id).status; if (st !== 'locked' && (!at[e.spot] || at[e.spot].st === 'done')) at[e.spot] = { e, st }; } for (const { e } of Object.values(at)) { add(e.id, e.s, KERB, e.type); this.spots.push({ ...e, kind: e.type, lat: KERB }); } for (const s of SHOPS) if (s.di === S.di) { add(s.id, s.s, KERB, s.kind); this.spots.push({ ...s, lat: KERB }); } for (const t of TRAPS) if (t.di === S.di) { add(t.id, t.s, 0, 'trap'); this.spots.push({ ...t, kind: 'trap', lat: 0 }); } }
-    else if (this.ev && this.finish != null) { const s = this.local(this.finish); if (s > 20 && s < p.len - 20) { add('finish', s, 0, this.ev.type); this.spots.push({ id: 'finish', name: 'Finish', kind: 'race', s, lat: 0 }); } }
+  fit() {
+    const c = this.career,
+      id = c.state.current,
+      h = this.E.useCar(id, c.state.cars[id].look || {}),
+      b = this.body,
+      v = b.u;
+    b.set(c.spec(id), h.width, h.length);
+    b.u = v;
+  }
+  put(di, s, lat, v = 0) {
+    const { S, rig } = this.E;
+    if (S.di !== di) this.E.enter(di);
+    this.body.place(s, lat, v);
+    this.sync(0);
+    rig.snap = true;
+    this.clearTraffic();
+    this.arrive();
+  }
+  arrive() {
+    this.E.worlds().forEach(w => w && (w.mid.visible = false));
+    this.E.fx.reset();
+    this.marks();
+    this.E.rig.snap = true;
+  }
+  marks() {
+    // event lights for this district
+    const { fx, S } = this.E;
+    fx.clearMarkers();
+    const p = this.paths[S.di],
+      add = (id, s, lat, kind) => {
+        const at = p.at(s);
+        fx.marker(id, { pos: p.pos(s, lat, 0), a: at.a, color: TINT[kind], kind, on: 1 });
+      };
+    this.near = null;
+    this.spots = [];
+    if (this.mode === 'roam') {
+      const at = {};
+      for (const e of EVENTS)
+        if (e.di === S.di) {
+          const st = this.career.status(e.id).status;
+          if (st !== 'locked' && (!at[e.spot] || at[e.spot].st === 'done')) at[e.spot] = { e, st };
+        }
+      for (const { e } of Object.values(at)) {
+        add(e.id, e.s, KERB, e.type);
+        this.spots.push({ ...e, kind: e.type, lat: KERB });
+      }
+      for (const s of SHOPS)
+        if (s.di === S.di) {
+          add(s.id, s.s, KERB, s.kind);
+          this.spots.push({ ...s, lat: KERB });
+        }
+      for (const t of TRAPS)
+        if (t.di === S.di) {
+          add(t.id, t.s, 0, 'trap');
+          this.spots.push({ ...t, kind: 'trap', lat: 0 });
+        }
+    } else if (this.ev && this.finish != null) {
+      const s = this.local(this.finish);
+      if (s > 20 && s < p.len - 20) {
+        add('finish', s, 0, this.ev.type);
+        this.spots.push({ id: 'finish', name: 'Finish', kind: 'race', s, lat: 0 });
+      }
+    }
   }
   /** Leave the shop, menu or results and drive */
-  roam() { this.clearRivals(); this.ev = null; this.finish = null; this.mode = 'roam'; this.count = null; this.marks(); this.E.rain(this.roamRain || false); this.E.P.intensity?.(.6); }
-  recover() { const b = this.body, face = Math.cos(b.psi) < 0 && this.mode === 'roam' ? -1 : 1; b.place(b.s, face > 0 ? -2.1 : 2.1, 0, face > 0 ? 0 : Math.PI); this.dropSkill(); this.clearTraffic(60); this.E.rig.snap = true; this.E.fx.reset(); this.marks(); }
+  roam() {
+    this.clearRivals();
+    this.ev = null;
+    this.finish = null;
+    this.mode = 'roam';
+    this.count = null;
+    this.marks();
+    this.E.rain(this.roamRain || false);
+    this.E.P.intensity?.(0.6);
+  }
+  recover() {
+    const b = this.body,
+      face = Math.cos(b.psi) < 0 && this.mode === 'roam' ? -1 : 1;
+    b.place(b.s, face > 0 ? -2.1 : 2.1, 0, face > 0 ? 0 : Math.PI);
+    this.dropSkill();
+    this.clearTraffic(60);
+    this.E.rig.snap = true;
+    this.E.fx.reset();
+    this.marks();
+  }
 
   // ---------- events ----------
   start(id) {
-    const ev = EVENTS.find(e => e.id === id), { S } = this.E, c = this.career; this.clearRivals(); this.ev = ev; this.mode = 'grid'; this.time = 0; this.t0 = 3.6; this.score = 0; this.spill = 0; this.count = null; this.skill = null; this.fit(); this.body.nitro = this.body.spec.nitro; const field = (ev.rivals || []).map(r => RIVALS[r]).filter(Boolean), n = field.length, slot = i => [ev.s + 14 - i * 5.5, [-5.4, -2.1][i % 2]];
-    if (ev.type === 'duel') this.put(ev.di, ev.s, -5.4); else this.put(ev.di, slot(n)[0], n ? slot(n)[1] : -2.1); this.g0 = this.G(ev.di, ev.s); this.dist = ev.dist || (ev.laps || 1) * this.loop; this.finish = mod(this.g0 + this.dist, this.loop); this.gone = this.gonePrev = 0; this.lastG = this.G(S.di, this.body.s); this.gone = this.lastG - this.g0; this.E.rain(!!ev.rain); this.wet = ev.rain ? 1 : 0;
-    field.forEach((r, i) => { const [s, lat] = ev.type === 'duel' ? [ev.s, -2.1] : slot(i); this.addRival(r, ev, s, lat, i); }); if (ev.type === 'duel') this.sp = { me: 1, them: 1, name: field[0].name }; else this.sp = null; this.cls = c.rating(c.state.current).class; this.par = this.pars(ev); this.marks(); this.E.P.intensity?.(.3);
+    const ev = EVENTS.find(e => e.id === id),
+      { S } = this.E,
+      c = this.career;
+    this.clearRivals();
+    this.ev = ev;
+    this.mode = 'grid';
+    this.time = 0;
+    this.t0 = 3.6;
+    this.score = 0;
+    this.spill = 0;
+    this.count = null;
+    this.skill = null;
+    this.fit();
+    this.body.nitro = this.body.spec.nitro;
+    const field = (ev.rivals || []).map(r => RIVALS[r]).filter(Boolean),
+      n = field.length,
+      slot = i => [ev.s + 14 - i * 5.5, [-5.4, -2.1][i % 2]];
+    if (ev.type === 'duel') this.put(ev.di, ev.s, -5.4);
+    else this.put(ev.di, slot(n)[0], n ? slot(n)[1] : -2.1);
+    this.g0 = this.G(ev.di, ev.s);
+    this.dist = ev.dist || (ev.laps || 1) * this.loop;
+    this.finish = mod(this.g0 + this.dist, this.loop);
+    this.gone = this.gonePrev = 0;
+    this.lastG = this.G(S.di, this.body.s);
+    this.gone = this.lastG - this.g0;
+    this.E.rain(!!ev.rain);
+    this.wet = ev.rain ? 1 : 0;
+    field.forEach((r, i) => {
+      const [s, lat] = ev.type === 'duel' ? [ev.s, -2.1] : slot(i);
+      this.addRival(r, ev, s, lat, i);
+    });
+    if (ev.type === 'duel') this.sp = { me: 1, them: 1, name: field[0].name };
+    else this.sp = null;
+    this.cls = c.rating(c.state.current).class;
+    this.par = this.pars(ev);
+    this.marks();
+    this.E.P.intensity?.(0.3);
   }
   addRival(r, ev, s, lat, i) {
-    const list = this.pool[r.car] ||= [], used = this.rivals.filter(x => x.r.car === r.car).length, o = list[used] || (list[used] = (h => { this.E.setLayer(h.group, 1); this.E.scene.add(h.group); return h; })(this.E.buildCar(r.car, { detail: 'rival' }))); o.setLook(r.look || {}); o.group.visible = true;
+    const list = (this.pool[r.car] ||= []),
+      used = this.rivals.filter(x => x.r.car === r.car).length,
+      o =
+        list[used] ||
+        (list[used] = (h => {
+          this.E.setLayer(h.group, 1);
+          this.E.scene.add(h.group);
+          return h;
+        })(this.E.buildCar(r.car, { detail: 'rival' })));
+    o.setLook(r.look || {});
+    o.group.visible = true;
     // rivals drive cars that fit the event: tuned to sit near the player, a little up or down by skill
-    const me = this.career.spec(), own = specOf(r.car, {}), spec = { ...own }, want = r.skill - .012 * (5 - ev.chapter), mix = (a, b) => a ** .6 * b ** .4; spec.power = mix(me.power / me.mass, own.power / own.mass) * own.mass * lerp(.94, 1.04, clamp((r.skill - .8) / .22, 0, 1)); spec.grip = mix(me.grip, own.grip); spec.aero = lerp(me.aero, own.aero, .4); spec.brake = mix(me.brake, own.brake); const top = mix(me.gears.at(-1), own.gears.at(-1)) / own.gears.at(-1); spec.gears = own.gears.map(g => g * top);
-    this.rivals.push({ r, o, g: this.G(ev.di, s), gone: this.G(ev.di, s) - this.g0, lat, to: lat, v: 0, vl: 0, psi: 0, skill: want, spec, prof: profile(spec, g => this.curveG(g), this.loop, { skill: want, wet: this.wet }), think: i * .05, out: 0, brake: 0, len: o.length, wid: o.width, react: .1 + Math.random() * .35, pace: lerp(.86, 1.02, clamp((want - .74) / .28, 0, 1)), pull: lerp(.76, 1.05, clamp((want - .74) / .28, 0, 1)), mass: spec.mass, done: 0, rpm: 3000 });
+    const me = this.career.spec(),
+      own = specOf(r.car, {}),
+      spec = { ...own },
+      want = r.skill - 0.012 * (5 - ev.chapter),
+      mix = (a, b) => a ** 0.6 * b ** 0.4;
+    spec.power = mix(me.power / me.mass, own.power / own.mass) * own.mass * lerp(0.94, 1.04, clamp((r.skill - 0.8) / 0.22, 0, 1));
+    spec.grip = mix(me.grip, own.grip);
+    spec.aero = lerp(me.aero, own.aero, 0.4);
+    spec.brake = mix(me.brake, own.brake);
+    const top = mix(me.gears.at(-1), own.gears.at(-1)) / own.gears.at(-1);
+    spec.gears = own.gears.map(g => g * top);
+    this.rivals.push({
+      r,
+      o,
+      g: this.G(ev.di, s),
+      gone: this.G(ev.di, s) - this.g0,
+      lat,
+      to: lat,
+      v: 0,
+      vl: 0,
+      psi: 0,
+      skill: want,
+      spec,
+      prof: profile(spec, g => this.curveG(g), this.loop, { skill: want, wet: this.wet }),
+      think: i * 0.05,
+      out: 0,
+      brake: 0,
+      len: o.length,
+      wid: o.width,
+      react: 0.1 + Math.random() * 0.35,
+      pace: lerp(0.86, 1.02, clamp((want - 0.74) / 0.28, 0, 1)),
+      pull: lerp(0.76, 1.05, clamp((want - 0.74) / 0.28, 0, 1)),
+      mass: spec.mass,
+      done: 0,
+      rpm: 3000,
+    });
   }
-  clearRivals() { for (const r of this.rivals) r.o.group.visible = false; this.rivals = []; }
-  pars(ev) { // gold, silver, bronze
-    if (ev.type === 'drift') return [...ev.target].reverse(); if (ev.type === 'duel' || ev.type === 'race') return null; const t = this.career.par(ev); return [1, 1.07, 1.16].map(k => t * k);
+  clearRivals() {
+    for (const r of this.rivals) r.o.group.visible = false;
+    this.rivals = [];
   }
-  end(won, why) { if (this.mode !== 'run') return; const ev = this.ev, P = this.E.P; this.mode = 'done'; this.dropSkill(true); const good = ev.type === 'race' ? this.place <= 3 : ev.type === 'duel' ? won : ev.type === 'drift' ? this.score >= this.par[2] : won && this.time <= this.par[2], res = { place: ev.type === 'race' ? this.place : undefined, time: this.time, score: ev.type === 'tofu' ? 1 - this.spill : Math.round(this.score), won: ev.type === 'race' ? true : ev.type === 'duel' ? won : !why }; this.result = res; P.sfx?.(good ? 'win' : 'lose'); this.count = why ? null : ev.type === 'race' ? ['1st', '2nd', '3rd', '4th', '5th', '6th'][this.place - 1] : good ? 'CLEAR' : null; if (why) this.E.pop(why, 'bad'); this.endT = 1.9; }
+  pars(ev) {
+    // gold, silver, bronze
+    if (ev.type === 'drift') return [...ev.target].reverse();
+    if (ev.type === 'duel' || ev.type === 'race') return null;
+    const t = this.career.par(ev);
+    return [1, 1.07, 1.16].map(k => t * k);
+  }
+  end(won, why) {
+    if (this.mode !== 'run') return;
+    const ev = this.ev,
+      P = this.E.P;
+    this.mode = 'done';
+    this.dropSkill(true);
+    const good =
+        ev.type === 'race'
+          ? this.place <= 3
+          : ev.type === 'duel'
+            ? won
+            : ev.type === 'drift'
+              ? this.score >= this.par[2]
+              : won && this.time <= this.par[2],
+      res = {
+        place: ev.type === 'race' ? this.place : undefined,
+        time: this.time,
+        score: ev.type === 'tofu' ? 1 - this.spill : Math.round(this.score),
+        won: ev.type === 'race' ? true : ev.type === 'duel' ? won : !why,
+      };
+    this.result = res;
+    P.sfx?.(good ? 'win' : 'lose');
+    this.count = why ? null : ev.type === 'race' ? ['1st', '2nd', '3rd', '4th', '5th', '6th'][this.place - 1] : good ? 'CLEAR' : null;
+    if (why) this.E.pop(why, 'bad');
+    this.endT = 1.9;
+  }
 
   // ---------- one step ----------
   update(dt) {
-    const { S, P } = this.E, b = this.body; if (dt <= 0) return; if (this.mode === 'show') { this.sync(dt); return; } if (this.mode === 'grid') { this.t0 -= dt; const c = Math.ceil(this.t0 - .001); if (c <= 3 && c >= 1 && this.count !== c) { this.count = c; P.sfx?.('count'); } if (this.t0 <= 0) { this.mode = 'run'; this.count = 'GO'; this.goT = 1; P.sfx?.('go'); P.intensity?.(.75); b.boost = b.thr > .5 ? 1 : 0; } }
-    if (this.goT > 0 && (this.goT -= dt) <= 0) this.count = null; const i = this.read(), hold = this.mode === 'grid', done = this.mode === 'done'; const input = hold ? { ...i, gas: 0, brake: 1, steer: i.steer } : done ? { steer: clamp((-2.1 - b.lat) * .1 - b.psi * 2, -1, 1), gas: .12, brake: .25, hand: 0, nos: 0 } : i;
-    const env = { curve: s => this.paths[S.di].curve(s), half: this.half(), wet: S.rain * (1 - S.tun), draft: this.draft || 0, manual: this.manual }; if (hold) { b.boost = i.gas; const u = b.u; b.rpm = lerp(b.rpm, 950 + i.gas * (b.spec.redline * .72 + Math.sin(S.t * 31) * 260), 1 - Math.exp(-dt * 8)); b.u = 0; b.w = 0; b.r = 0; b.thr = i.gas; } else b.step(dt, input, env);
-    if (b.hit) this.crash(b.hit.v, b.hit.side, 'wall'); this.swap(); this.sync(dt); this.traffic(dt); this.race(dt); this.feats(dt); if (this.mode === 'roam') this.look(dt); if (done && (this.endT -= dt) <= 0 && this.result) { const r = this.result, ev = this.ev; this.result = null; const out = this.career.finish(ev.id, r); this.save(); this.E.showResults(ev, { ...r, ...out }); }
-    this.career.state.stats.km += b.speed * dt / 1000; this.career.state.stats.topKmh = Math.max(this.career.state.stats.topKmh || 0, Math.round(b.speed * 3.6)); if ((this.saveT = (this.saveT || 0) + dt) > 12) this.save();
+    const { S, P } = this.E,
+      b = this.body;
+    if (dt <= 0) return;
+    if (this.mode === 'show') {
+      this.sync(dt);
+      return;
+    }
+    if (this.mode === 'grid') {
+      this.t0 -= dt;
+      const c = Math.ceil(this.t0 - 0.001);
+      if (c <= 3 && c >= 1 && this.count !== c) {
+        this.count = c;
+        P.sfx?.('count');
+      }
+      if (this.t0 <= 0) {
+        this.mode = 'run';
+        this.count = 'GO';
+        this.goT = 1;
+        P.sfx?.('go');
+        P.intensity?.(0.75);
+        b.boost = b.thr > 0.5 ? 1 : 0;
+      }
+    }
+    if (this.goT > 0 && (this.goT -= dt) <= 0) this.count = null;
+    const i = this.read(),
+      hold = this.mode === 'grid',
+      done = this.mode === 'done';
+    const input = hold
+      ? { ...i, gas: 0, brake: 1, steer: i.steer }
+      : done
+        ? { steer: clamp((-2.1 - b.lat) * 0.1 - b.psi * 2, -1, 1), gas: 0.12, brake: 0.25, hand: 0, nos: 0 }
+        : i;
+    const env = {
+      curve: s => this.paths[S.di].curve(s),
+      half: this.half(),
+      wet: S.rain * (1 - S.tun),
+      draft: this.draft || 0,
+      manual: this.manual,
+    };
+    if (hold) {
+      b.boost = i.gas;
+      const u = b.u;
+      b.rpm = lerp(b.rpm, 950 + i.gas * (b.spec.redline * 0.72 + Math.sin(S.t * 31) * 260), 1 - Math.exp(-dt * 8));
+      b.u = 0;
+      b.w = 0;
+      b.r = 0;
+      b.thr = i.gas;
+    } else b.step(dt, input, env);
+    if (b.hit) this.crash(b.hit.v, b.hit.side, 'wall');
+    this.swap();
+    this.sync(dt);
+    this.traffic(dt);
+    this.race(dt);
+    this.feats(dt);
+    if (this.mode === 'roam') this.look(dt);
+    if (done && (this.endT -= dt) <= 0 && this.result) {
+      const r = this.result,
+        ev = this.ev;
+      this.result = null;
+      const out = this.career.finish(ev.id, r);
+      this.save();
+      this.E.showResults(ev, { ...r, ...out });
+    }
+    this.career.state.stats.km += (b.speed * dt) / 1000;
+    this.career.state.stats.topKmh = Math.max(this.career.state.stats.topKmh || 0, Math.round(b.speed * 3.6));
+    if ((this.saveT = (this.saveT || 0) + dt) > 12) this.save();
   }
-  save() { this.saveT = 0; this.E.save(); }
-  read() { // keys, touch and gamepad
-    const h = this.E.held, i = this.inp; let st = (h.right ? 1 : 0) - (h.left ? 1 : 0), gas = h.gas ? 1 : 0, br = h.brake ? 1 : 0, hand = h.hand ? 1 : 0, nos = h.nos ? 1 : 0, up = 0, down = 0; let pad = null; try { pad = [...(navigator.getGamepads?.() || [])].find(p => p?.connected && p.mapping === 'standard'); } catch { } if (pad) { const x = pad.axes[0]; if (Math.abs(x) > .12) st = sgn(x) * ((Math.abs(x) - .12) / .88) ** 1.5; const B = k => pad.buttons[k]?.value || 0; gas = Math.max(gas, B(7)); br = Math.max(br, B(6)); hand = Math.max(hand, B(0) > .5 ? 1 : 0); nos = Math.max(nos, B(1) > .5 ? 1 : 0); up = B(5) > .5 ? 1 : 0; down = B(4) > .5 ? 1 : 0; }
-    const u = up || h.up ? 1 : 0, d = down || h.down ? 1 : 0; i.up = u && !this.u0; i.down = d && !this.d0; this.u0 = u; this.d0 = d; i.steer = st; i.gas = gas; i.brake = br; i.hand = hand; i.nos = nos; return i;
+  save() {
+    this.saveT = 0;
+    this.E.save();
   }
-  swap() { // tunnels join the districts, whichever way you drive
-    const { S } = this.E, b = this.body, L = this.paths[S.di].len, move = (d, ds) => { b.s += ds; this.E.enter(d); for (const t of this.E.traffic) if (t.on) { t.s += ds; if (t.s < 2 || t.s > this.paths[d].len - 2) this.drop(t); } this.arrive(); }; if (b.s >= L - SWAP) move((S.di + 1) % 3, -(L - 2 * SWAP)); else if (b.s < SWAP) { const p = (S.di + 2) % 3; move(p, this.paths[p].len - 2 * SWAP); }
+  read() {
+    // keys, touch and gamepad
+    const h = this.E.held,
+      i = this.inp;
+    let st = (h.right ? 1 : 0) - (h.left ? 1 : 0),
+      gas = h.gas ? 1 : 0,
+      br = h.brake ? 1 : 0,
+      hand = h.hand ? 1 : 0,
+      nos = h.nos ? 1 : 0,
+      up = 0,
+      down = 0;
+    let pad = null;
+    try {
+      pad = [...(navigator.getGamepads?.() || [])].find(p => p?.connected && p.mapping === 'standard');
+    } catch {}
+    if (pad) {
+      const x = pad.axes[0];
+      if (Math.abs(x) > 0.12) st = sgn(x) * ((Math.abs(x) - 0.12) / 0.88) ** 1.5;
+      const B = k => pad.buttons[k]?.value || 0;
+      gas = Math.max(gas, B(7));
+      br = Math.max(br, B(6));
+      hand = Math.max(hand, B(0) > 0.5 ? 1 : 0);
+      nos = Math.max(nos, B(1) > 0.5 ? 1 : 0);
+      up = B(5) > 0.5 ? 1 : 0;
+      down = B(4) > 0.5 ? 1 : 0;
+    }
+    const u = up || h.up ? 1 : 0,
+      d = down || h.down ? 1 : 0;
+    i.up = u && !this.u0;
+    i.down = d && !this.d0;
+    this.u0 = u;
+    this.d0 = d;
+    i.steer = st;
+    i.gas = gas;
+    i.brake = br;
+    i.hand = hand;
+    i.nos = nos;
+    return i;
   }
-  sync(dt) { // hand the state to the renderer
-    const { S } = this.E, b = this.body, p = b.spec, L = this.paths[S.di].len; S.s = b.s; S.lat = b.lat; S.v = b.speed; S.vl = b.across(); S.yaw = b.psi; S.beta = b.beta; S.rpm = b.rpm * 7400 / p.redline; S.gear = b.rev ? 'R' : b.gear; S.brake = this.inp.brake > .1 && !b.rev || this.mode === 'grid' ? 1 : 0; S.load = lerp(S.load, this.inp.gas, 1 - Math.exp(-dt * 9)); S.steer = clamp(b.steer * .55 + clamp(b.beta, -.6, .6) * 1.1, -1, 1); S.pitch = lerp(S.pitch, clamp(b.ax * .0036, -.034, .026), 1 - Math.exp(-dt * 6)); S.roll = lerp(S.roll, clamp(b.r * b.u * .0042, -.055, .055), 1 - Math.exp(-dt * 6)); S.ind = 0; S.sig = 0; S.clock += dt / 4; S.tun = Math.max(1 - clamp((b.s - TUN + 24) / 30, 0, 1), clamp((b.s - (L - TUN) + 6) / 30, 0, 1)); S.rush = clamp((b.speed - 38) / 45, 0, 1) + (b.burning ? .5 : 0);
-    if (dt > 0) { const g = this.G(S.di, b.s), d = mod(g - (this.lastG ?? g) + this.loop / 2, this.loop) - this.loop / 2; this.lastG = g; if (Math.abs(d) < 60) this.gone += d; }
+  swap() {
+    // tunnels join the districts, whichever way you drive
+    const { S } = this.E,
+      b = this.body,
+      L = this.paths[S.di].len,
+      move = (d, ds) => {
+        b.s += ds;
+        this.E.enter(d);
+        for (const t of this.E.traffic)
+          if (t.on) {
+            t.s += ds;
+            if (t.s < 2 || t.s > this.paths[d].len - 2) this.drop(t);
+          }
+        this.arrive();
+      };
+    if (b.s >= L - SWAP) move((S.di + 1) % 3, -(L - 2 * SWAP));
+    else if (b.s < SWAP) {
+      const p = (S.di + 2) % 3;
+      move(p, this.paths[p].len - 2 * SWAP);
+    }
+  }
+  sync(dt) {
+    // hand the state to the renderer
+    const { S } = this.E,
+      b = this.body,
+      p = b.spec,
+      L = this.paths[S.di].len;
+    S.s = b.s;
+    S.lat = b.lat;
+    S.v = b.speed;
+    S.vl = b.across();
+    S.yaw = b.psi;
+    S.beta = b.beta;
+    S.rpm = (b.rpm * 7400) / p.redline;
+    S.gear = b.rev ? 'R' : b.gear;
+    S.brake = (this.inp.brake > 0.1 && !b.rev) || this.mode === 'grid' ? 1 : 0;
+    S.load = lerp(S.load, this.inp.gas, 1 - Math.exp(-dt * 9));
+    S.steer = clamp(b.steer * 0.55 + clamp(b.beta, -0.6, 0.6) * 1.1, -1, 1);
+    S.pitch = lerp(S.pitch, clamp(b.ax * 0.0036, -0.034, 0.026), 1 - Math.exp(-dt * 6));
+    S.roll = lerp(S.roll, clamp(b.r * b.u * 0.0042, -0.055, 0.055), 1 - Math.exp(-dt * 6));
+    S.ind = 0;
+    S.sig = 0;
+    S.clock += dt / 4;
+    S.tun = Math.max(1 - clamp((b.s - TUN + 24) / 30, 0, 1), clamp((b.s - (L - TUN) + 6) / 30, 0, 1));
+    S.rush = clamp((b.speed - 38) / 45, 0, 1) + (b.burning ? 0.5 : 0);
+    if (dt > 0) {
+      const g = this.G(S.di, b.s),
+        d = mod(g - (this.lastG ?? g) + this.loop / 2, this.loop) - this.loop / 2;
+      this.lastG = g;
+      if (Math.abs(d) < 60) this.gone += d;
+    }
   }
   crash(v, side, what) {
-    const { rig, fx, P, S } = this.E, b = this.body; this.scr = (this.scr || 0); if (v > 1.2) { rig.shake = Math.max(rig.shake, Math.min(.5, v * .045)); P.sfx?.(v > 3.5 ? 'hit' : 'scrape', clamp(v / 14, .25, 1)); } else if (S.t - this.scr > .16 && b.speed > 8) { this.scr = S.t; P.sfx?.('scrape', .35); } const m = this.E.hero().group.matrixWorld, at = this.v3.set(side * b.width / 2, .45, -.8).applyMatrix4(m).clone(); if (what === 'wall' && b.speed > 7) { const a = this.paths[S.di].at(b.s).a, u = b.along(); fx.sparks(at, new THREE.Vector3(Math.sin(a) * u * .55, 1.5, -Math.cos(a) * u * .55), Math.min(14, 2 + v * 3 | 0)); } if (v > 4) fx.dust(at, clamp(v / 14, .2, 1)); if (v > 2.6) this.dropSkill(); if (this.sp && this.mode === 'run' && v > 2) this.sp.me -= v * .006; if (this.ev?.type === 'tofu') this.spill += v * .02;
+    const { rig, fx, P, S } = this.E,
+      b = this.body;
+    this.scr = this.scr || 0;
+    if (v > 1.2) {
+      rig.shake = Math.max(rig.shake, Math.min(0.5, v * 0.045));
+      P.sfx?.(v > 3.5 ? 'hit' : 'scrape', clamp(v / 14, 0.25, 1));
+    } else if (S.t - this.scr > 0.16 && b.speed > 8) {
+      this.scr = S.t;
+      P.sfx?.('scrape', 0.35);
+    }
+    const m = this.E.hero().group.matrixWorld,
+      at = this.v3
+        .set((side * b.width) / 2, 0.45, -0.8)
+        .applyMatrix4(m)
+        .clone();
+    if (what === 'wall' && b.speed > 7) {
+      const a = this.paths[S.di].at(b.s).a,
+        u = b.along();
+      fx.sparks(at, new THREE.Vector3(Math.sin(a) * u * 0.55, 1.5, -Math.cos(a) * u * 0.55), Math.min(14, (2 + v * 3) | 0));
+    }
+    if (v > 4) fx.dust(at, clamp(v / 14, 0.2, 1));
+    if (v > 2.6) this.dropSkill();
+    if (this.sp && this.mode === 'run' && v > 2) this.sp.me -= v * 0.006;
+    if (this.ev?.type === 'tofu') this.spill += v * 0.02;
   }
   /** Push two boxes apart and share momentum. o: {s, lat, v (along the road), vl, len, wid, mass} */
   bump(o) {
-    const b = this.body, c = Math.abs(Math.cos(b.psi)), q = Math.abs(Math.sin(b.psi)), dx = o.s - b.s, dy = o.lat - b.lat, hx = (b.length * c + b.width * q + o.len) / 2 - .12, hy = (b.width * c + b.length * q + o.wid) / 2 - .1; if (Math.abs(dx) > hx || Math.abs(dy) > hy) return 0; const px = hx - Math.abs(dx), py = hy - Math.abs(dy), m = b.spec.mass, k = o.mass / (m + o.mass); let vs = b.along(), vl = b.across(), rel;
-    if (py < px * .8 || Math.abs(vs - o.v) < 2) { const n = sgn(dy); rel = Math.max(0, (vl - o.vl) * n); const j = rel * 1.25; vl -= n * j * k; o.vl += n * j * (1 - k); b.lat -= n * py * k; o.lat += n * py * (1 - k); vs = lerp(vs, o.v, .02); b.r *= .8; } else { const n = sgn(dx); rel = Math.max(0, (vs - o.v) * n); const j = rel * 1.02; vs -= n * j * k * .9; o.v += n * j * (1 - k); b.s -= n * px; const off = dy / hy; o.vl += off * rel * .22; b.r -= off * rel * .05; b.lat -= off * .05; } b.setRoad(vs, vl); if (rel > .8) this.crash(rel, sgn(dy), 'car'); return rel;
+    const b = this.body,
+      c = Math.abs(Math.cos(b.psi)),
+      q = Math.abs(Math.sin(b.psi)),
+      dx = o.s - b.s,
+      dy = o.lat - b.lat,
+      hx = (b.length * c + b.width * q + o.len) / 2 - 0.12,
+      hy = (b.width * c + b.length * q + o.wid) / 2 - 0.1;
+    if (Math.abs(dx) > hx || Math.abs(dy) > hy) return 0;
+    const px = hx - Math.abs(dx),
+      py = hy - Math.abs(dy),
+      m = b.spec.mass,
+      k = o.mass / (m + o.mass);
+    let vs = b.along(),
+      vl = b.across(),
+      rel;
+    if (py < px * 0.8 || Math.abs(vs - o.v) < 2) {
+      const n = sgn(dy);
+      rel = Math.max(0, (vl - o.vl) * n);
+      const j = rel * 1.25;
+      vl -= n * j * k;
+      o.vl += n * j * (1 - k);
+      b.lat -= n * py * k;
+      o.lat += n * py * (1 - k);
+      vs = lerp(vs, o.v, 0.02);
+      b.r *= 0.8;
+    } else {
+      const n = sgn(dx);
+      rel = Math.max(0, (vs - o.v) * n);
+      const j = rel * 1.02;
+      vs -= n * j * k * 0.9;
+      o.v += n * j * (1 - k);
+      b.s -= n * px;
+      const off = dy / hy;
+      o.vl += off * rel * 0.22;
+      b.r -= off * rel * 0.05;
+      b.lat -= off * 0.05;
+    }
+    b.setRoad(vs, vl);
+    if (rel > 0.8) this.crash(rel, sgn(dy), 'car');
+    return rel;
   }
 
   // ---------- traffic ----------
-  drop(t) { t.on = false; t.o.group.visible = false; }
-  clearTraffic(r = 1e9) { for (const t of this.E.traffic) if (t.on && Math.abs(t.s - this.body.s) < r) this.drop(t); }
+  drop(t) {
+    t.on = false;
+    t.o.group.visible = false;
+  }
+  clearTraffic(r = 1e9) {
+    for (const t of this.E.traffic) if (t.on && Math.abs(t.s - this.body.s) < r) this.drop(t);
+  }
   traffic(dt) {
-    const { S, traffic, P } = this.E, b = this.body, face = Math.cos(b.psi) < 0 ? -1 : 1, dens = this.mode === 'show' ? 0 : this.ev ? this.ev.traffic ?? .5 : .8, max = Math.round(traffic.length * dens), L = this.paths[S.di].len, on = traffic.filter(t => t.on).length; let n = on;
+    const { S, traffic, P } = this.E,
+      b = this.body,
+      face = Math.cos(b.psi) < 0 ? -1 : 1,
+      dens = this.mode === 'show' ? 0 : this.ev ? (this.ev.traffic ?? 0.5) : 0.8,
+      max = Math.round(traffic.length * dens),
+      L = this.paths[S.di].len,
+      on = traffic.filter(t => t.on).length;
+    let n = on;
     for (const t of traffic) {
-      if (!t.on) { if (n >= max || Math.random() > dt * 3.2) continue; const lane = LANE[Math.random() * 4 | 0], dir = lane < 0 ? 1 : -1, own = (t.ty.kmh[0] + Math.random() * (t.ty.kmh[1] - t.ty.kmh[0])) / 3.6 * 1.12, slow = dir === face && own < b.speed + 1 || dir !== face, s = b.s + face * (slow ? 170 + Math.random() * 230 : -60 - Math.random() * 50); if (this.mode === 'grid' || s < 6 || s > L - 6 || traffic.some(o => o.on && Math.abs(o.lat - lane) < 1.6 && Math.abs(o.s - s) < 26) || this.rivals.some(r => Math.abs(this.local(r.g) - s) < 26 && Math.abs(r.lat - lane) < 2)) continue; Object.assign(t, { on: true, s, lat: lane, lane, own, v: own * dir, vl: 0, dir, brake: 0, wid: t.ty.width || 1.75, mass: t.len > 8 ? 9500 : t.len > 6 ? 5200 : t.len < 3.6 ? 850 : 1350, yaw: 0, stun: 0, side: 0, mad: 0 }); t.o.group.visible = true; n++; }
-      let want = t.own; const dir = t.dir, look = (s, lat, v, len) => { if (Math.abs(lat - t.lat) > 1.9) return; const gap = (s - t.s) * dir - (len + t.len) / 2; if (gap > -1 && gap < 8 + Math.abs(t.v) * .7) { want = Math.min(want, Math.max(0, v * dir + (gap - 5) * .5)); return true; } }; for (const o of traffic) if (o !== t && o.on) look(o.s, o.lat, o.v, o.len); for (const r of this.rivals) if (r.v > 8) look(this.local(r.g), r.lat, r.v, r.len); const mine = look(b.s, b.lat, b.along(), b.length);
-      if (mine && dir * b.along() < -6 && !t.mad) { t.mad = 1; P.horn?.(); } const dodge = mine && dir * b.along() < 4 ? sgn(t.lane) * .95 : 0; // oncoming drivers edge towards the kerb
-      if (t.stun > 0) { t.stun -= dt; want = 0; t.yaw += t.spin * dt; t.spin *= Math.exp(-dt * 2.4); } else t.yaw *= Math.exp(-dt * 2); const sp = t.v * dir; t.brake = want < sp - .8 ? 1 : 0; t.v += clamp(want - sp, -(t.stun > 0 ? 7 : 9) * dt, 3 * dt) * dir; t.vl += ((t.stun > 0 ? 0 : clamp((t.lane + dodge - t.lat) * 1.6, -2.4, 2.4)) - t.vl) * (1 - Math.exp(-dt * (t.stun > 0 ? 2.5 : 5))); t.lat = clamp(t.lat + t.vl * dt, -6.9, 6.9); t.s += t.v * dt; const d = (t.s - b.s) * face; if (d < -130 || d > 430 || t.s < 2 || t.s > L - 2) { this.drop(t); n--; continue; }
-      const hit = this.bump(t); if (hit > 2.5) { t.stun = 2.2 + Math.random() * 2; t.spin = (Math.random() - .5) * hit * .12 + (b.lat > t.lat ? -1 : 1) * hit * .02; t.side = 9; } const rel = (t.s - b.s), gap = Math.abs(t.lat - b.lat) - (t.wid + b.width) / 2; if (t.side && t.side !== 9 && sgn(rel) !== t.side && hit === 0) { const dv = Math.abs(b.along() - t.v); P.whoosh?.(clamp((t.lat - b.lat) * .3, -.9, .9), clamp(dv / 55, .3, 1)); if (gap < 1.15 && dv > 12 && b.speed > 14) this.feat(t.dir * b.along() < 0 ? 'Near miss, head-on' : 'Near miss', Math.round((t.dir * b.along() < 0 ? 300 : 160) * clamp(dv / 30, .6, 2.2)), true, 'near'); t.side = sgn(rel); } else if (!t.side) t.side = sgn(rel); this.poseCar(t, dt);
+      if (!t.on) {
+        if (n >= max || Math.random() > dt * 3.2) continue;
+        const lane = LANE[(Math.random() * 4) | 0],
+          dir = lane < 0 ? 1 : -1,
+          own = ((t.ty.kmh[0] + Math.random() * (t.ty.kmh[1] - t.ty.kmh[0])) / 3.6) * 1.12,
+          slow = (dir === face && own < b.speed + 1) || dir !== face,
+          s = b.s + face * (slow ? 170 + Math.random() * 230 : -60 - Math.random() * 50);
+        if (
+          this.mode === 'grid' ||
+          s < 6 ||
+          s > L - 6 ||
+          traffic.some(o => o.on && Math.abs(o.lat - lane) < 1.6 && Math.abs(o.s - s) < 26) ||
+          this.rivals.some(r => Math.abs(this.local(r.g) - s) < 26 && Math.abs(r.lat - lane) < 2)
+        )
+          continue;
+        Object.assign(t, {
+          on: true,
+          s,
+          lat: lane,
+          lane,
+          own,
+          v: own * dir,
+          vl: 0,
+          dir,
+          brake: 0,
+          wid: t.ty.width || 1.75,
+          mass: t.len > 8 ? 9500 : t.len > 6 ? 5200 : t.len < 3.6 ? 850 : 1350,
+          yaw: 0,
+          stun: 0,
+          side: 0,
+          mad: 0,
+        });
+        t.o.group.visible = true;
+        n++;
+      }
+      let want = t.own;
+      const dir = t.dir,
+        look = (s, lat, v, len) => {
+          if (Math.abs(lat - t.lat) > 1.9) return;
+          const gap = (s - t.s) * dir - (len + t.len) / 2;
+          if (gap > -1 && gap < 8 + Math.abs(t.v) * 0.7) {
+            want = Math.min(want, Math.max(0, v * dir + (gap - 5) * 0.5));
+            return true;
+          }
+        };
+      for (const o of traffic) if (o !== t && o.on) look(o.s, o.lat, o.v, o.len);
+      for (const r of this.rivals) if (r.v > 8) look(this.local(r.g), r.lat, r.v, r.len);
+      const mine = look(b.s, b.lat, b.along(), b.length);
+      if (mine && dir * b.along() < -6 && !t.mad) {
+        t.mad = 1;
+        P.horn?.();
+      }
+      const dodge = mine && dir * b.along() < 4 ? sgn(t.lane) * 0.95 : 0; // oncoming drivers edge towards the kerb
+      if (t.stun > 0) {
+        t.stun -= dt;
+        want = 0;
+        t.yaw += t.spin * dt;
+        t.spin *= Math.exp(-dt * 2.4);
+      } else t.yaw *= Math.exp(-dt * 2);
+      const sp = t.v * dir;
+      t.brake = want < sp - 0.8 ? 1 : 0;
+      t.v += clamp(want - sp, -(t.stun > 0 ? 7 : 9) * dt, 3 * dt) * dir;
+      t.vl += ((t.stun > 0 ? 0 : clamp((t.lane + dodge - t.lat) * 1.6, -2.4, 2.4)) - t.vl) * (1 - Math.exp(-dt * (t.stun > 0 ? 2.5 : 5)));
+      t.lat = clamp(t.lat + t.vl * dt, -6.9, 6.9);
+      t.s += t.v * dt;
+      const d = (t.s - b.s) * face;
+      if (d < -130 || d > 430 || t.s < 2 || t.s > L - 2) {
+        this.drop(t);
+        n--;
+        continue;
+      }
+      const hit = this.bump(t);
+      if (hit > 2.5) {
+        t.stun = 2.2 + Math.random() * 2;
+        t.spin = (Math.random() - 0.5) * hit * 0.12 + (b.lat > t.lat ? -1 : 1) * hit * 0.02;
+        t.side = 9;
+      }
+      const rel = t.s - b.s,
+        gap = Math.abs(t.lat - b.lat) - (t.wid + b.width) / 2;
+      if (t.side && t.side !== 9 && sgn(rel) !== t.side && hit === 0) {
+        const dv = Math.abs(b.along() - t.v);
+        P.whoosh?.(clamp((t.lat - b.lat) * 0.3, -0.9, 0.9), clamp(dv / 55, 0.3, 1));
+        if (gap < 1.15 && dv > 12 && b.speed > 14)
+          this.feat(
+            t.dir * b.along() < 0 ? 'Near miss, head-on' : 'Near miss',
+            Math.round((t.dir * b.along() < 0 ? 300 : 160) * clamp(dv / 30, 0.6, 2.2)),
+            true,
+            'near',
+          );
+        t.side = sgn(rel);
+      } else if (!t.side) t.side = sgn(rel);
+      this.poseCar(t, dt);
     }
   }
-  poseCar(t, dt) { const g = t.o.group, p = this.paths[this.E.S.di].at(t.s); g.position.set(p.x + Math.cos(p.a) * t.lat, 0, p.z + Math.sin(p.a) * t.lat); g.rotation.set(0, -p.a + (t.dir < 0 ? Math.PI : 0) - t.yaw - Math.atan2(t.vl, Math.max(6, Math.abs(t.v))) * t.dir, 0); t.o.update({ dt, speed: Math.abs(t.v), brake: t.brake, t: this.E.S.t, rain: this.E.S.rain }); }
+  poseCar(t, dt) {
+    const g = t.o.group,
+      p = this.paths[this.E.S.di].at(t.s);
+    g.position.set(p.x + Math.cos(p.a) * t.lat, 0, p.z + Math.sin(p.a) * t.lat);
+    g.rotation.set(0, -p.a + (t.dir < 0 ? Math.PI : 0) - t.yaw - Math.atan2(t.vl, Math.max(6, Math.abs(t.v))) * t.dir, 0);
+    t.o.update({ dt, speed: Math.abs(t.v), brake: t.brake, t: this.E.S.t, rain: this.E.S.rain });
+  }
 
   // ---------- rivals ----------
   race(dt) {
-    const { S, traffic, fx, P } = this.E, b = this.body, run = this.mode === 'run' || this.mode === 'done'; if (this.mode === 'run') this.time += dt; let ahead = 0; this.draft = 0; const vs = b.along(), dr = (s, lat, len) => { const gap = (s - b.s) * sgn(vs) - (len + b.length) / 2; if (gap > 0 && gap < 28 && Math.abs(lat - b.lat) < 1.5 && Math.abs(vs) > 22) this.draft = Math.max(this.draft, 1 - gap / 28); }; for (const t of traffic) if (t.on && t.dir * vs > 0) dr(t.s, t.lat, t.len);
+    const { S, traffic, fx, P } = this.E,
+      b = this.body,
+      run = this.mode === 'run' || this.mode === 'done';
+    if (this.mode === 'run') this.time += dt;
+    let ahead = 0;
+    this.draft = 0;
+    const vs = b.along(),
+      dr = (s, lat, len) => {
+        const gap = (s - b.s) * sgn(vs) - (len + b.length) / 2;
+        if (gap > 0 && gap < 28 && Math.abs(lat - b.lat) < 1.5 && Math.abs(vs) > 22) this.draft = Math.max(this.draft, 1 - gap / 28);
+      };
+    for (const t of traffic) if (t.on && t.dir * vs > 0) dr(t.s, t.lat, t.len);
     for (const r of this.rivals) {
-      const gapMe = r.gone - this.gone; if (gapMe > 0) ahead++; let s = this.local(r.g); if (run && this.time > r.react) {
-        const ch = this.ev.chapter, ease = .68 + .045 * ch - clamp((gapMe - 140) / 400, 0, 1) * (.24 - .03 * ch), band = clamp(1 - (gapMe - 10) * (.0031 - .0004 * ch), ease, this.ev.type === 'duel' ? 1.05 : 1.04 + r.r.skill * .02); let want = r.prof[Math.floor(r.g / 5) % r.prof.length] * r.pace * band * (r.done ? .55 : 1);
-        if ((r.think -= dt) <= 0) { r.think = .14; const k = (this.curveG(r.g + 20 + r.v * .9) + this.curveG(r.g + 45 + r.v * 1.6)) * 420, line = clamp(-3.4 + k, -6.3, 1.6); let best = 1e9, to = r.to; for (const l of [-6.2, -5, -3.75, -2.4, -1, .8, 2.4, 4]) { let c = Math.abs(l - line) * .5 + Math.abs(l - r.lat) * .35 + (l > -.5 ? 2.2 + l * .5 : 0); const block = (os, ol, ov, len, w) => { const g = os - s - (len + r.len) / 2, cl = r.v - ov; if (g < -len - r.len || Math.abs(ol - l) > (w + r.wid) / 2 + .45) return; const t = g / Math.max(cl, .5); if (g < 6 && g > -len - r.len) c += Math.abs(ol - r.lat) < 1.7 ? 6 : 14; else if (cl > 0 && t < 3.4) c += (3.4 - t) * 9; }; for (const t of traffic) if (t.on) block(t.s, t.lat, t.v, t.len, t.wid || 1.8); for (const o of this.rivals) if (o !== r) block(this.local(o.g), o.lat, o.v, o.len, o.wid); block(b.s, b.lat, vs, b.length, b.width); if (c < best) { best = c; to = l; } } r.to = to; r.jam = best; }
-        const see = (os, ol, ov, len, w) => { const g = os - s - (len + r.len) / 2; if (g > -1 && g < 6 + (r.v - ov) * 1.1 && Math.abs(ol - r.lat) < (w + r.wid) / 2 + .1) want = Math.min(want, Math.max(ov + g * .8, 0)); }; for (const t of traffic) if (t.on) see(t.s, t.lat, t.v, t.len, t.wid || 1.8); see(b.s, b.lat, vs, b.length, b.width); for (const o of this.rivals) if (o !== r) see(this.local(o.g), o.lat, o.v, o.len, o.wid);
-        const dv = want - r.v, a = dv > 0 ? Math.min(dv / dt, Math.max(0, accel(r.spec, r.v)) * r.pull) : Math.max(dv / dt, -r.spec.brake * 9.81); r.brake = a < -2.5 ? 1 : 0; r.v = Math.max(0, r.v + a * dt); const vl = clamp((r.to - r.lat) * 1.5, -1, 1) * Math.min(r.v * .13, 5.2); r.vl += (vl - r.vl) * (1 - Math.exp(-dt * 5)); r.lat = clamp(r.lat + r.vl * dt, -7, 7); const k = this.curveG(r.g), ds = r.v * dt / (1 - k * r.lat); r.g = mod(r.g + ds, this.loop); r.gone += ds; r.steer = clamp(k * 30 + r.vl * .05, -1, 1); if (this.finish != null && r.gone >= this.dist && !r.done) r.done = this.time;
-      } const L = this.paths[S.di].len; s = this.local(r.g); const vis = s > 1 && s < L - 1 && Math.abs(s - b.s) < 700; r.o.group.visible = vis; if (!vis) continue; const box = { s, lat: r.lat, v: r.v, vl: r.vl, len: r.len, wid: r.wid, mass: r.mass }, hit = this.bump(box); if (box.s !== s || box.lat !== r.lat || hit) { r.lat = clamp(box.lat, -7, 7); r.v = Math.max(0, box.v); r.vl = box.vl; if (hit > 3 && this.sp) this.sp.them -= hit * .003; } dr(s, r.lat, r.len);
-      const p = this.paths[S.di].at(s), g = r.o.group; r.psi = lerp(r.psi, Math.atan2(r.vl, Math.max(r.v, 5)) * 1.3 + this.curveG(r.g) * r.v * .045, 1 - Math.exp(-dt * 8)); g.position.set(p.x + Math.cos(p.a) * r.lat, 0, p.z + Math.sin(p.a) * r.lat); g.rotation.set(0, -p.a - r.psi, 0); g.updateMatrixWorld(true); r.o.update({ dt, t: S.t, speed: r.v, steer: r.steer || 0, brake: r.brake, lights: true, rain: S.rain, pitch: 0, roll: clamp(this.curveG(r.g) * r.v * r.v * .003, -.04, .04), indicator: 0 }); fx.car(r.r.id, { m: g.matrixWorld, specs: r.o.specs, speed: r.v, slip: clamp(Math.abs(r.psi) * 2.2 - .25, 0, .6), lock: 0, throttle: r.brake ? 0 : 1, brake: r.brake, nitro: 0, shift: false, rain: S.rain, tun: S.tun, player: false }, dt);
+      const gapMe = r.gone - this.gone;
+      if (gapMe > 0) ahead++;
+      let s = this.local(r.g);
+      if (run && this.time > r.react) {
+        const ch = this.ev.chapter,
+          ease = 0.68 + 0.045 * ch - clamp((gapMe - 140) / 400, 0, 1) * (0.24 - 0.03 * ch),
+          band = clamp(1 - (gapMe - 10) * (0.0031 - 0.0004 * ch), ease, this.ev.type === 'duel' ? 1.05 : 1.04 + r.r.skill * 0.02);
+        let want = r.prof[Math.floor(r.g / 5) % r.prof.length] * r.pace * band * (r.done ? 0.55 : 1);
+        if ((r.think -= dt) <= 0) {
+          r.think = 0.14;
+          const k = (this.curveG(r.g + 20 + r.v * 0.9) + this.curveG(r.g + 45 + r.v * 1.6)) * 420,
+            line = clamp(-3.4 + k, -6.3, 1.6);
+          let best = 1e9,
+            to = r.to;
+          for (const l of [-6.2, -5, -3.75, -2.4, -1, 0.8, 2.4, 4]) {
+            let c = Math.abs(l - line) * 0.5 + Math.abs(l - r.lat) * 0.35 + (l > -0.5 ? 2.2 + l * 0.5 : 0);
+            const block = (os, ol, ov, len, w) => {
+              const g = os - s - (len + r.len) / 2,
+                cl = r.v - ov;
+              if (g < -len - r.len || Math.abs(ol - l) > (w + r.wid) / 2 + 0.45) return;
+              const t = g / Math.max(cl, 0.5);
+              if (g < 6 && g > -len - r.len) c += Math.abs(ol - r.lat) < 1.7 ? 6 : 14;
+              else if (cl > 0 && t < 3.4) c += (3.4 - t) * 9;
+            };
+            for (const t of traffic) if (t.on) block(t.s, t.lat, t.v, t.len, t.wid || 1.8);
+            for (const o of this.rivals) if (o !== r) block(this.local(o.g), o.lat, o.v, o.len, o.wid);
+            block(b.s, b.lat, vs, b.length, b.width);
+            if (c < best) {
+              best = c;
+              to = l;
+            }
+          }
+          r.to = to;
+          r.jam = best;
+        }
+        const see = (os, ol, ov, len, w) => {
+          const g = os - s - (len + r.len) / 2;
+          if (g > -1 && g < 6 + (r.v - ov) * 1.1 && Math.abs(ol - r.lat) < (w + r.wid) / 2 + 0.1)
+            want = Math.min(want, Math.max(ov + g * 0.8, 0));
+        };
+        for (const t of traffic) if (t.on) see(t.s, t.lat, t.v, t.len, t.wid || 1.8);
+        see(b.s, b.lat, vs, b.length, b.width);
+        for (const o of this.rivals) if (o !== r) see(this.local(o.g), o.lat, o.v, o.len, o.wid);
+        const dv = want - r.v,
+          a = dv > 0 ? Math.min(dv / dt, Math.max(0, accel(r.spec, r.v)) * r.pull) : Math.max(dv / dt, -r.spec.brake * 9.81);
+        r.brake = a < -2.5 ? 1 : 0;
+        r.v = Math.max(0, r.v + a * dt);
+        const vl = clamp((r.to - r.lat) * 1.5, -1, 1) * Math.min(r.v * 0.13, 5.2);
+        r.vl += (vl - r.vl) * (1 - Math.exp(-dt * 5));
+        r.lat = clamp(r.lat + r.vl * dt, -7, 7);
+        const k = this.curveG(r.g),
+          ds = (r.v * dt) / (1 - k * r.lat);
+        r.g = mod(r.g + ds, this.loop);
+        r.gone += ds;
+        r.steer = clamp(k * 30 + r.vl * 0.05, -1, 1);
+        if (this.finish != null && r.gone >= this.dist && !r.done) r.done = this.time;
+      }
+      const L = this.paths[S.di].len;
+      s = this.local(r.g);
+      const vis = s > 1 && s < L - 1 && Math.abs(s - b.s) < 700;
+      r.o.group.visible = vis;
+      if (!vis) continue;
+      const box = { s, lat: r.lat, v: r.v, vl: r.vl, len: r.len, wid: r.wid, mass: r.mass },
+        hit = this.bump(box);
+      if (box.s !== s || box.lat !== r.lat || hit) {
+        r.lat = clamp(box.lat, -7, 7);
+        r.v = Math.max(0, box.v);
+        r.vl = box.vl;
+        if (hit > 3 && this.sp) this.sp.them -= hit * 0.003;
+      }
+      dr(s, r.lat, r.len);
+      const p = this.paths[S.di].at(s),
+        g = r.o.group;
+      r.psi = lerp(r.psi, Math.atan2(r.vl, Math.max(r.v, 5)) * 1.3 + this.curveG(r.g) * r.v * 0.045, 1 - Math.exp(-dt * 8));
+      g.position.set(p.x + Math.cos(p.a) * r.lat, 0, p.z + Math.sin(p.a) * r.lat);
+      g.rotation.set(0, -p.a - r.psi, 0);
+      g.updateMatrixWorld(true);
+      r.o.update({
+        dt,
+        t: S.t,
+        speed: r.v,
+        steer: r.steer || 0,
+        brake: r.brake,
+        lights: true,
+        rain: S.rain,
+        pitch: 0,
+        roll: clamp(this.curveG(r.g) * r.v * r.v * 0.003, -0.04, 0.04),
+        indicator: 0,
+      });
+      fx.car(
+        r.r.id,
+        {
+          m: g.matrixWorld,
+          specs: r.o.specs,
+          speed: r.v,
+          slip: clamp(Math.abs(r.psi) * 2.2 - 0.25, 0, 0.6),
+          lock: 0,
+          throttle: r.brake ? 0 : 1,
+          brake: r.brake,
+          nitro: 0,
+          shift: false,
+          rain: S.rain,
+          tun: S.tun,
+          player: false,
+        },
+        dt,
+      );
     }
-    if (this.mode === 'run') { const was = this.place; this.place = ahead + 1; if (was && this.place < was && this.rivals.length > 1 && this.time > 4) this.feat('Overtake', 400, true, 'near'); this.rules(dt); } else if (this.mode === 'grid') this.place = this.rivals.length + 1;
+    if (this.mode === 'run') {
+      const was = this.place;
+      this.place = ahead + 1;
+      if (was && this.place < was && this.rivals.length > 1 && this.time > 4) this.feat('Overtake', 400, true, 'near');
+      this.rules(dt);
+    } else if (this.mode === 'grid') this.place = this.rivals.length + 1;
   }
   rules(dt) {
-    const ev = this.ev, b = this.body; if (ev.type === 'duel') { const r = this.rivals[0], gap = r.gone - this.gone, k = clamp((Math.abs(gap) - 8) / 110, 0, 1) * (.032 + .006 * ev.chapter) + (Math.abs(gap) > 4 ? .003 : 0); if (gap > 0) this.sp.me -= k * dt; else this.sp.them -= k * dt; this.sp.gap = -gap; if (this.sp.them <= 0) this.end(true); else if (this.sp.me <= 0) this.end(false); else if (this.gone >= this.dist || r.done) this.end(gap < 0); return; }
-    if (ev.type === 'tofu') { const g = Math.hypot(b.r * b.u, b.ax) / 9.81; this.spill = clamp(this.spill + (g > .66 ? (g - .66) * .26 * dt : -dt * .014), 0, 1); if (this.spill >= 1) return this.end(false, 'You spilled the tofu'); }
-    if (this.gone >= this.dist) this.end(true); if (ev.type !== 'race' && this.par && ev.type !== 'drift' && this.time > this.par[2] * 1.3) this.end(false, 'Out of time');
+    const ev = this.ev,
+      b = this.body;
+    if (ev.type === 'duel') {
+      const r = this.rivals[0],
+        gap = r.gone - this.gone,
+        k = clamp((Math.abs(gap) - 8) / 110, 0, 1) * (0.032 + 0.006 * ev.chapter) + (Math.abs(gap) > 4 ? 0.003 : 0);
+      if (gap > 0) this.sp.me -= k * dt;
+      else this.sp.them -= k * dt;
+      this.sp.gap = -gap;
+      if (this.sp.them <= 0) this.end(true);
+      else if (this.sp.me <= 0) this.end(false);
+      else if (this.gone >= this.dist || r.done) this.end(gap < 0);
+      return;
+    }
+    if (ev.type === 'tofu') {
+      const g = Math.hypot(b.r * b.u, b.ax) / 9.81;
+      this.spill = clamp(this.spill + (g > 0.66 ? (g - 0.66) * 0.26 * dt : -dt * 0.014), 0, 1);
+      if (this.spill >= 1) return this.end(false, 'You spilled the tofu');
+    }
+    if (this.gone >= this.dist) this.end(true);
+    if (ev.type !== 'race' && this.par && ev.type !== 'drift' && this.time > this.par[2] * 1.3) this.end(false, 'Out of time');
   }
 
   // ---------- skill chains ----------
-  feat(name, pts, once, snd) { if (this.mode === 'done' || this.mode === 'grid') return; const k = this.skill ||= { points: 0, mult: 1, names: [], left: 1, n: 0 }; if (once) { k.n++; k.mult = Math.min(6, 1 + k.n * .5); this.body.nitro = Math.min(this.body.spec.nitro, this.body.nitro + .35); this.E.P.sfx?.(snd || 'skill', clamp(k.mult / 6, .2, 1)); this.E.pop(name, 'skill'); } k.points += pts; k.left = 1; if (k.names[k.names.length - 1] !== name) { k.names.push(name); if (k.names.length > 4) k.names.shift(); } }
-  dropSkill(bank) { const k = this.skill; if (!k) return; this.skill = null; if (bank) { const total = Math.round(k.points * k.mult); if (total < 100) return; const r = this.career.bankSkill(total); this.career.state.stats.skillBest = Math.max(this.career.state.stats.skillBest || 0, total); this.E.P.sfx?.('bank'); this.E.pop(`${total.toLocaleString('en')} points  +¥${(r?.cash || 0).toLocaleString('en')}`, 'cash'); } else if (k.points > 150) this.E.pop('Chain lost', 'bad'); }
+  feat(name, pts, once, snd) {
+    if (this.mode === 'done' || this.mode === 'grid') return;
+    const k = (this.skill ||= { points: 0, mult: 1, names: [], left: 1, n: 0 });
+    if (once) {
+      k.n++;
+      k.mult = Math.min(6, 1 + k.n * 0.5);
+      this.body.nitro = Math.min(this.body.spec.nitro, this.body.nitro + 0.35);
+      this.E.P.sfx?.(snd || 'skill', clamp(k.mult / 6, 0.2, 1));
+      this.E.pop(name, 'skill');
+    }
+    k.points += pts;
+    k.left = 1;
+    if (k.names[k.names.length - 1] !== name) {
+      k.names.push(name);
+      if (k.names.length > 4) k.names.shift();
+    }
+  }
+  dropSkill(bank) {
+    const k = this.skill;
+    if (!k) return;
+    this.skill = null;
+    if (bank) {
+      const total = Math.round(k.points * k.mult);
+      if (total < 100) return;
+      const r = this.career.bankSkill(total);
+      this.career.state.stats.skillBest = Math.max(this.career.state.stats.skillBest || 0, total);
+      this.E.P.sfx?.('bank');
+      this.E.pop(`${total.toLocaleString('en')} points  +¥${(r?.cash || 0).toLocaleString('en')}`, 'cash');
+    } else if (k.points > 150) this.E.pop('Chain lost', 'bad');
+  }
   feats(dt) {
-    const b = this.body, v = b.speed, deg = Math.abs(b.beta) * 57.3, act = (name, rate, key) => { this[key] = (this[key] || 0) + dt; if (this[key] > .35) this.feat(name, rate * dt, false); }; if (deg > 11 && v > 11 && b.u > 0) { const p = clamp(deg, 0, 48) * v * .33; act('Drift', p * .45, 'dT'); if (this.mode === 'run' && this.ev.type === 'drift') this.score += p * dt; this.dA = (this.dA || 0) + p * dt; } else if (this.dT) { this.career.state.stats.driftBest = Math.max(this.career.state.stats.driftBest || 0, Math.round(this.dA || 0)); if (this.dT > 1) { this.skill && (this.skill.n++, this.skill.mult = Math.min(6, 1 + this.skill.n * .5)); } this.dT = this.dA = 0; }
-    const face = Math.cos(b.psi); if (b.lat * face > 1.2 && v > 24) act('Wrong side', 55, 'wT'); else this.wT = 0; if (this.draft > .25) { act('Slipstream', 60, 'sT'); b.nitro = Math.min(b.spec.nitro, b.nitro + dt * .25); } else this.sT = 0; if (v > 58) act('Flat out', 40, 'fT'); else this.fT = 0; b.nitro = Math.min(b.spec.nitro, b.nitro + dt * .06); const k = this.skill; if (k && (k.left -= dt / 3) <= 0) this.dropSkill(true); if (this.ev && this.mode === 'run') { if (Math.cos(b.psi) < -.2 && v > 4) this.wrong += dt; else this.wrong = 0; } else this.wrong = 0;
+    const b = this.body,
+      v = b.speed,
+      deg = Math.abs(b.beta) * 57.3,
+      act = (name, rate, key) => {
+        this[key] = (this[key] || 0) + dt;
+        if (this[key] > 0.35) this.feat(name, rate * dt, false);
+      };
+    if (deg > 11 && v > 11 && b.u > 0) {
+      const p = clamp(deg, 0, 48) * v * 0.33;
+      act('Drift', p * 0.45, 'dT');
+      if (this.mode === 'run' && this.ev.type === 'drift') this.score += p * dt;
+      this.dA = (this.dA || 0) + p * dt;
+    } else if (this.dT) {
+      this.career.state.stats.driftBest = Math.max(this.career.state.stats.driftBest || 0, Math.round(this.dA || 0));
+      if (this.dT > 1) {
+        this.skill && (this.skill.n++, (this.skill.mult = Math.min(6, 1 + this.skill.n * 0.5)));
+      }
+      this.dT = this.dA = 0;
+    }
+    const face = Math.cos(b.psi);
+    if (b.lat * face > 1.2 && v > 24) act('Wrong side', 55, 'wT');
+    else this.wT = 0;
+    if (this.draft > 0.25) {
+      act('Slipstream', 60, 'sT');
+      b.nitro = Math.min(b.spec.nitro, b.nitro + dt * 0.25);
+    } else this.sT = 0;
+    if (v > 58) act('Flat out', 40, 'fT');
+    else this.fT = 0;
+    b.nitro = Math.min(b.spec.nitro, b.nitro + dt * 0.06);
+    const k = this.skill;
+    if (k && (k.left -= dt / 3) <= 0) this.dropSkill(true);
+    if (this.ev && this.mode === 'run') {
+      if (Math.cos(b.psi) < -0.2 && v > 4) this.wrong += dt;
+      else this.wrong = 0;
+    } else this.wrong = 0;
   }
-  look() { // what is close by in free roam
-    const b = this.body, S = this.E.S; this.near = null; for (const p of this.spots || []) { const d = p.s - b.s; if (p.kind === 'trap') { const k = p.id, side = sgn(d); if (this.passed[k] && this.passed[k] !== side && Math.abs(d) < 12) { const r = this.career.trap(p.id, Math.round(b.speed * 3.6)); if (r) { this.E.P.sfx?.('trap'); this.E.pop(`${p.name}: ${Math.round(b.speed * 3.6)} km/h${r.cash ? `  +¥${r.cash.toLocaleString('en')}` : ''}`, 'cash'); this.save(); } } this.passed[k] = side; } else if (Math.abs(d) < 13 && Math.abs(p.lat - b.lat) < 6.5 && b.speed < 24) this.near = p; }
+  look() {
+    // what is close by in free roam
+    const b = this.body,
+      S = this.E.S;
+    this.near = null;
+    for (const p of this.spots || []) {
+      const d = p.s - b.s;
+      if (p.kind === 'trap') {
+        const k = p.id,
+          side = sgn(d);
+        if (this.passed[k] && this.passed[k] !== side && Math.abs(d) < 12) {
+          const r = this.career.trap(p.id, Math.round(b.speed * 3.6));
+          if (r) {
+            this.E.P.sfx?.('trap');
+            this.E.pop(`${p.name}: ${Math.round(b.speed * 3.6)} km/h${r.cash ? `  +¥${r.cash.toLocaleString('en')}` : ''}`, 'cash');
+            this.save();
+          }
+        }
+        this.passed[k] = side;
+      } else if (Math.abs(d) < 13 && Math.abs(p.lat - b.lat) < 6.5 && b.speed < 24) this.near = p;
+    }
   }
-  spotOf(id) { return [...EVENTS, ...SHOPS, ...TRAPS].find(e => e.id === id) || SHOPS[0]; }
-  action() { const p = this.near; if (this.mode !== 'roam' || !p) return false; if (p.kind === 'garage' || p.kind === 'dealer') this.E.shop(p.kind); else this.E.card(p.id); return true; }
+  spotOf(id) {
+    return [...EVENTS, ...SHOPS, ...TRAPS].find(e => e.id === id) || SHOPS[0];
+  }
+  action() {
+    const p = this.near;
+    if (this.mode !== 'roam' || !p) return false;
+    if (p.kind === 'garage' || p.kind === 'dealer') this.E.shop(p.kind);
+    else this.E.card(p.id);
+    return true;
+  }
 
   // ---------- what the HUD needs ----------
   hud() {
-    const S = this.E.S, b = this.body, c = this.career.state, m = this.map ||= { line: Array.from({ length: 30 }, () => [0, 0]), blips: [] }, path = this.paths[S.di], o = path.pos(b.s, b.lat), a = path.at(b.s).a + b.psi, cs = Math.cos(a), sn = Math.sin(a), to = (p, q) => { const x = p.x - o.x, z = p.z - o.z; q[0] = x * cs + z * sn; q[1] = -(x * sn - z * cs); return q; }; const face = Math.cos(b.psi) < 0 ? -1 : 1; m.line.forEach((q, i) => to(path.pos(b.s + face * (i * 24 - 160), 0), q)); m.blips.length = 0; for (const p of this.spots || []) if (Math.abs(p.s - b.s) < 520) m.blips.push([...to(path.pos(p.s, p.lat || 0), [0, 0]), p.kind]); for (const r of this.rivals) { const s = this.local(r.g); if (Math.abs(s - b.s) < 520) m.blips.push([...to(path.pos(s, r.lat), [0, 0]), 'rival']); }
-    const ev = this.ev, run = this.mode === 'grid' || this.mode === 'run' || this.mode === 'done'; return { mode: run ? (this.mode === 'grid' ? 'grid' : 'run') : 'roam', type: ev?.type, cash: c.cash, fans: c.fans, place: this.rivals.length ? this.place || 1 : null, of: this.rivals.length + 1, progress: run ? clamp(this.gone / this.dist, 0, 1) : 0, time: this.time, par: this.par ? this.par[0] : null, count: this.count, nitro: b.spec.nitro ? b.nitro / b.spec.nitro : null, duel: this.sp && run ? { me: clamp(this.sp.me, 0, 1), them: clamp(this.sp.them, 0, 1), name: this.sp.name, gap: this.sp.gap || 0 } : null, skill: this.skill && { ...this.skill, points: Math.round(this.skill.points) }, drift: run && ev.type === 'drift' ? Math.round(this.score) : null, spill: run && ev.type === 'tofu' ? this.spill : null, wrongWay: this.wrong > 1.2, prompt: this.near && this.mode === 'roam' ? { key: 'Enter', text: this.near.name } : null, near: this.near && this.mode === 'roam' ? { name: this.near.name, kind: this.near.kind } : null, map: m };
+    const S = this.E.S,
+      b = this.body,
+      c = this.career.state,
+      m = (this.map ||= { line: Array.from({ length: 30 }, () => [0, 0]), blips: [] }),
+      path = this.paths[S.di],
+      o = path.pos(b.s, b.lat),
+      a = path.at(b.s).a + b.psi,
+      cs = Math.cos(a),
+      sn = Math.sin(a),
+      to = (p, q) => {
+        const x = p.x - o.x,
+          z = p.z - o.z;
+        q[0] = x * cs + z * sn;
+        q[1] = -(x * sn - z * cs);
+        return q;
+      };
+    const face = Math.cos(b.psi) < 0 ? -1 : 1;
+    m.line.forEach((q, i) => to(path.pos(b.s + face * (i * 24 - 160), 0), q));
+    m.blips.length = 0;
+    for (const p of this.spots || []) if (Math.abs(p.s - b.s) < 520) m.blips.push([...to(path.pos(p.s, p.lat || 0), [0, 0]), p.kind]);
+    for (const r of this.rivals) {
+      const s = this.local(r.g);
+      if (Math.abs(s - b.s) < 520) m.blips.push([...to(path.pos(s, r.lat), [0, 0]), 'rival']);
+    }
+    const ev = this.ev,
+      run = this.mode === 'grid' || this.mode === 'run' || this.mode === 'done';
+    return {
+      mode: run ? (this.mode === 'grid' ? 'grid' : 'run') : 'roam',
+      type: ev?.type,
+      cash: c.cash,
+      fans: c.fans,
+      place: this.rivals.length ? this.place || 1 : null,
+      of: this.rivals.length + 1,
+      progress: run ? clamp(this.gone / this.dist, 0, 1) : 0,
+      time: this.time,
+      par: this.par ? this.par[0] : null,
+      count: this.count,
+      nitro: b.spec.nitro ? b.nitro / b.spec.nitro : null,
+      duel:
+        this.sp && run ? { me: clamp(this.sp.me, 0, 1), them: clamp(this.sp.them, 0, 1), name: this.sp.name, gap: this.sp.gap || 0 } : null,
+      skill: this.skill && { ...this.skill, points: Math.round(this.skill.points) },
+      drift: run && ev.type === 'drift' ? Math.round(this.score) : null,
+      spill: run && ev.type === 'tofu' ? this.spill : null,
+      wrongWay: this.wrong > 1.2,
+      prompt: this.near && this.mode === 'roam' ? { key: 'Enter', text: this.near.name } : null,
+      near: this.near && this.mode === 'roam' ? { name: this.near.name, kind: this.near.kind } : null,
+      map: m,
+    };
   }
 }
-

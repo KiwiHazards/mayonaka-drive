@@ -3,23 +3,46 @@
 import * as THREE from '../vendor/three.module.min.js';
 export { THREE };
 
-export const rng = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-export const pick = (r, a) => a[r() * a.length | 0];
-export const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
+export const rng = s => () => {
+  s |= 0;
+  s = (s + 0x6d2b79f5) | 0;
+  let t = Math.imul(s ^ (s >>> 15), 1 | s);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+export const pick = (r, a) => a[(r() * a.length) | 0];
+export const clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
+  lerp = (a, b, t) => a + (b - a) * t;
 export const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
-export const lin = hex => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; }; // '#rrggbb' to linear light
+export const lin = hex => {
+  const c = new THREE.Color(hex);
+  return [c.r, c.g, c.b];
+}; // '#rrggbb' to linear light
 
 // ---------- uniforms shared by every material (one object, so one write updates the world) ----------
 export const NL = 12;
 export const U = {
-  uTime: { value: 0 }, uSky: { value: Array.from({ length: 5 }, () => V3(0, 0, 0)) }, uAmb: { value: [V3(.05, .06, .12), V3(.05, .03, .05)] },
-  uMoon: { value: V3(-.4, .5, -.7).normalize() }, uMoonCol: { value: V3(.05, .06, .1) }, uFog: { value: V3(.0022, 1.35, .55) }, uTun: { value: 0 },
-  uLamp: { value: Array.from({ length: NL }, () => new THREE.Vector4(0, -99, 0, 1)) }, uLampCol: { value: Array.from({ length: NL }, () => new THREE.Vector4(0, 0, 0, 0)) },
-  uHead: { value: V3(0, -99, 0) }, uHeadDir: { value: V3(0, 0, -1) }, uHeadCol: { value: V3(0, 0, 0) },
-  uCube: { value: null }, uOpen: { value: 0 }, uMirror: { value: 0 }, uRain: { value: 0 }, uBeat: { value: 0 }, uPx: { value: 1 }
+  uTime: { value: 0 },
+  uSky: { value: Array.from({ length: 5 }, () => V3(0, 0, 0)) },
+  uAmb: { value: [V3(0.05, 0.06, 0.12), V3(0.05, 0.03, 0.05)] },
+  uMoon: { value: V3(-0.4, 0.5, -0.7).normalize() },
+  uMoonCol: { value: V3(0.05, 0.06, 0.1) },
+  uFog: { value: V3(0.0022, 1.35, 0.55) },
+  uTun: { value: 0 },
+  uLamp: { value: Array.from({ length: NL }, () => new THREE.Vector4(0, -99, 0, 1)) },
+  uLampCol: { value: Array.from({ length: NL }, () => new THREE.Vector4(0, 0, 0, 0)) },
+  uHead: { value: V3(0, -99, 0) },
+  uHeadDir: { value: V3(0, 0, -1) },
+  uHeadCol: { value: V3(0, 0, 0) },
+  uCube: { value: null },
+  uOpen: { value: 0 },
+  uMirror: { value: 0 },
+  uRain: { value: 0 },
+  uBeat: { value: 0 },
+  uPx: { value: 1 },
 };
 
-export const GLSL = /* glsl */`
+export const GLSL = /* glsl */ `
 #define NL ${NL}
 uniform float uTime, uTun, uMirror, uRain, uBeat, uPx; uniform vec3 uSky[5], uAmb[2], uMoon, uMoonCol, uFog, uHead, uHeadDir, uHeadCol; uniform vec4 uLamp[NL], uLampCol[NL];
 float h11(float p){ p=fract(p*.1031); p*=p+33.33; p*=p+p; return fract(p); }
@@ -36,7 +59,7 @@ vec3 lampLight(vec3 P,vec3 N,vec3 V,float gloss,out vec3 spec){ vec3 sum=vec3(0.
 vec3 headLight(vec3 P,vec3 N){ vec3 v=P-uHead; float a=dot(v,uHeadDir); if(a<.2) return vec3(0.); vec3 rt=normalize(cross(uHeadDir,vec3(0,1,0))); float x=dot(v,rt),k=abs(x)/(a+1.5); float c=1.-smoothstep(.2,.62,k); float cut=1.-smoothstep(0.,.05*a+.35,v.y-.012*a); float nl=max(dot(N,-normalize(v)),0.)*.85+.15; return uHeadCol*c*mix(.12,1.,cut)*nl*exp(-a/38.)/(1.+a*.05)*smoothstep(.2,4.,a); }
 `;
 
-const VERT = /* glsl */`
+const VERT = /* glsl */ `
 attribute vec3 tint; attribute vec4 fx; varying vec3 vP,vN,vC,vO; varying vec2 vUv; varying vec4 vF;
 void main(){ vec4 p=vec4(position,1.); vec3 n=normal; vC=tint; vUv=uv; vF=fx; vO=position;
 #ifdef USE_INSTANCING
@@ -47,7 +70,7 @@ void main(){ vec4 p=vec4(position,1.); vec3 n=normal; vC=tint; vUv=uv; vF=fx; vO
 #endif
   vec4 w=modelMatrix*p; vP=w.xyz; vN=mat3(modelMatrix)*n; gl_Position=projectionMatrix*viewMatrix*w; }`;
 
-const FRAG = /* glsl */`
+const FRAG = /* glsl */ `
 precision highp float; varying vec3 vP,vN,vC,vO; varying vec2 vUv; varying vec4 vF; uniform sampler2D uMap; uniform vec3 uPaint; uniform float uEnv, uNoHead, uAlpha, uGlow[4];
 #ifdef CUBE
 uniform samplerCube uCube;
@@ -91,92 +114,476 @@ void main(){ if(uMirror>.5&&vP.y<.03) discard; vec3 N=normalize(vN); vec3 I=vP-c
 
 /** The world material. Give it an atlas texture if any geometry uses sign()/tex(). car:true adds live reflections. */
 export function nightMaterial({ map = null, car = false, paint = null, side = THREE.FrontSide } = {}) {
-  return new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, side, defines: car ? { CUBE: 1 } : {}, uniforms: { ...U, uMap: { value: map }, uPaint: { value: V3(...(paint || [1, 1, 1])) }, uEnv: { value: 1 }, uNoHead: { value: 0 }, uAlpha: { value: 1 }, uGlow: { value: [1, 1, 0, 0] } } });
+  return new THREE.ShaderMaterial({
+    vertexShader: VERT,
+    fragmentShader: FRAG,
+    side,
+    defines: car ? { CUBE: 1 } : {},
+    uniforms: {
+      ...U,
+      uMap: { value: map },
+      uPaint: { value: V3(...(paint || [1, 1, 1])) },
+      uEnv: { value: 1 },
+      uNoHead: { value: 0 },
+      uAlpha: { value: 1 },
+      uGlow: { value: [1, 1, 0, 0] },
+    },
+  });
 }
 /** Additive light: lamp cones, beams, halos on the ground. Vertex tint * fx.x, fading by uv.y (1 = bright end) and by view angle when fx.y > 0. */
 export function glowMaterial() {
-  return new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, vertexShader: VERT, uniforms: { ...U, uGlow: { value: [1, 1, 0, 0] } }, fragmentShader: `precision highp float; varying vec3 vP,vN,vC,vO; varying vec2 vUv; varying vec4 vF; uniform float uGlow[4]; ${GLSL}
-  void main(){ if(uMirror>.5&&vP.y<.03) discard; vec3 I=vP-cameraPosition; float d=length(I); float a=vF.x*pow(clamp(vUv.y,0.,1.),1.7); if(vF.y>0.) a*=pow(abs(dot(normalize(vN),I/d)),1.5); if(vF.z>.5&&vF.z<1.5) a*=pow(max(0.,1.-length(vUv-.5)*2.),2.)/max(pow(clamp(vUv.y,.001,1.),1.7),.001); if(vF.z>=10.) a*=uGlow[int(vF.z+.5)-10]; a*=smoothstep(.3,3.,d); gl_FragColor=vec4(vC*a*(1.-fogAmt(d,vP.y)*.8),1.); }` });
+  return new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+    vertexShader: VERT,
+    uniforms: { ...U, uGlow: { value: [1, 1, 0, 0] } },
+    fragmentShader: `precision highp float; varying vec3 vP,vN,vC,vO; varying vec2 vUv; varying vec4 vF; uniform float uGlow[4]; ${GLSL}
+  void main(){ if(uMirror>.5&&vP.y<.03) discard; vec3 I=vP-cameraPosition; float d=length(I); float a=vF.x*pow(clamp(vUv.y,0.,1.),1.7); if(vF.y>0.) a*=pow(abs(dot(normalize(vN),I/d)),1.5); if(vF.z>.5&&vF.z<1.5) a*=pow(max(0.,1.-length(vUv-.5)*2.),2.)/max(pow(clamp(vUv.y,.001,1.),1.7),.001); if(vF.z>=10.) a*=uGlow[int(vF.z+.5)-10]; a*=smoothstep(.3,3.,d); gl_FragColor=vec4(vC*a*(1.-fogAmt(d,vP.y)*.8),1.); }`,
+  });
 }
 /** See-through glass with sky reflections; at rain it beads. */
-export function glassMaterial({ tint = [.02, .03, .05], alpha = .45, drops = 0 } = {}) {
-  return new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, vertexShader: VERT, uniforms: { ...U, uTint: { value: V3(...tint) }, uA: { value: alpha }, uDrops: { value: drops }, uWipe: { value: 0 } }, fragmentShader: `precision highp float; varying vec3 vP,vN,vC,vO; varying vec2 vUv; varying vec4 vF; uniform samplerCube uCube; uniform vec3 uTint; uniform float uA,uDrops,uWipe; ${GLSL}
+export function glassMaterial({ tint = [0.02, 0.03, 0.05], alpha = 0.45, drops = 0 } = {}) {
+  return new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    vertexShader: VERT,
+    uniforms: { ...U, uTint: { value: V3(...tint) }, uA: { value: alpha }, uDrops: { value: drops }, uWipe: { value: 0 } },
+    fragmentShader: `precision highp float; varying vec3 vP,vN,vC,vO; varying vec2 vUv; varying vec4 vF; uniform samplerCube uCube; uniform vec3 uTint; uniform float uA,uDrops,uWipe; ${GLSL}
   void main(){ if(uMirror>.5&&vP.y<.03) discard; vec3 N=normalize(vN),R=normalize(vP-cameraPosition); if(dot(N,R)>0.) N=-N; float fr=pow(1.-max(dot(N,-R),0.),3.); vec3 e=min(textureLod(uCube,reflect(R,N),.6).rgb,vec3(2.5)); vec3 sp; vec3 l=lampLight(vP,N,-R,.9,sp); vec3 c=uTint+e*(.06+.6*fr)+sp*.4; float a=uA+fr*.35;
     if(uDrops*uRain>.01){ vec2 q=vO.xy*34.; vec2 id=floor(q),f=fract(q)-.5; float h=h21(id+floor(uTime*.7+h21(id)*9.)); float s=step(h,.34*uRain)*smoothstep(.34,.12,length(f+.25*(vec2(h21(id+3.),h21(id+7.))-.5))); vec3 pr=min(textureLod(uCube,normalize(vec3(R.xy+f*.9,R.z)),1.).rgb,vec3(2.)); c=mix(c,pr*1.3+.05,s*uDrops); a=mix(a,.85,s*uDrops); }
-    gl_FragColor=vec4(c,clamp(a,0.,1.)); }` });
+    gl_FragColor=vec4(c,clamp(a,0.,1.)); }`,
+  });
 }
 
 // ---------- geometry builder ----------
 /** Collects triangles with colour and material settings into one BufferGeometry. All state setters chain. */
 export class Mesher {
-  constructor() { this.p = []; this.n = []; this.u = []; this.c = []; this.f = []; this.i = []; this.M = new THREE.Matrix4(); this.st = []; this.col = [1, 1, 1]; this.fx = [0, 0, 0, 0]; this._v = V3(0, 0, 0); this._nm = new THREE.Matrix3(); }
+  constructor() {
+    this.p = [];
+    this.n = [];
+    this.u = [];
+    this.c = [];
+    this.f = [];
+    this.i = [];
+    this.M = new THREE.Matrix4();
+    this.st = [];
+    this.col = [1, 1, 1];
+    this.fx = [0, 0, 0, 0];
+    this._v = V3(0, 0, 0);
+    this._nm = new THREE.Matrix3();
+  }
   /** colour as '#hex' or linear [r,g,b]; emit = glow strength (0 none, 1 lit window, 3+ neon tube); gloss 0..1; mode see MODES; seed 0..1 */
-  set(color, emit = 0, gloss = 0, mode = 0, seed = 0) { if (color) this.col = typeof color === 'string' ? lin(color) : color; this.fx = [emit, gloss, mode, seed]; return this; }
+  set(color, emit = 0, gloss = 0, mode = 0, seed = 0) {
+    if (color) this.col = typeof color === 'string' ? lin(color) : color;
+    this.fx = [emit, gloss, mode, seed];
+    return this;
+  }
   /** Load a matrix (e.g. path.frame(s, lateral, y, yaw)). Local axes: +x right of travel, +y up, -z forward. */
-  at(matrix) { this.M.copy(matrix); return this; }
-  push(matrix) { this.st.push(this.M.clone()); this.M.multiply(matrix); return this; }
-  move(x, y, z, ry = 0, rx = 0, rz = 0, s = 1) { return this.push(new THREE.Matrix4().compose(V3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')), V3(s, s, s))); }
-  pop() { this.M.copy(this.st.pop()); return this; }
-  vert(x, y, z, nx, ny, nz, u = 0, v = 0) { const w = this._v.set(x, y, z).applyMatrix4(this.M); this.p.push(w.x, w.y, w.z); this._nm.setFromMatrix4(this.M); w.set(nx, ny, nz).applyMatrix3(this._nm).normalize(); this.n.push(w.x, w.y, w.z); this.u.push(u, v); this.c.push(...this.col); this.f.push(...this.fx); return this.p.length / 3 - 1; }
+  at(matrix) {
+    this.M.copy(matrix);
+    return this;
+  }
+  push(matrix) {
+    this.st.push(this.M.clone());
+    this.M.multiply(matrix);
+    return this;
+  }
+  move(x, y, z, ry = 0, rx = 0, rz = 0, s = 1) {
+    return this.push(
+      new THREE.Matrix4().compose(V3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')), V3(s, s, s)),
+    );
+  }
+  pop() {
+    this.M.copy(this.st.pop());
+    return this;
+  }
+  vert(x, y, z, nx, ny, nz, u = 0, v = 0) {
+    const w = this._v.set(x, y, z).applyMatrix4(this.M);
+    this.p.push(w.x, w.y, w.z);
+    this._nm.setFromMatrix4(this.M);
+    w.set(nx, ny, nz).applyMatrix3(this._nm).normalize();
+    this.n.push(w.x, w.y, w.z);
+    this.u.push(u, v);
+    this.c.push(...this.col);
+    this.f.push(...this.fx);
+    return this.p.length / 3 - 1;
+  }
   /** Flat quad, corners counter-clockwise seen from the front: bottom-left, bottom-right, top-right, top-left. uv = [u0,v0,u1,v1] */
-  quad(a, b, c, d, uv = [0, 0, 1, 1]) { const e1 = V3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), e2 = V3(d[0] - a[0], d[1] - a[1], d[2] - a[2]), n = e1.cross(e2).normalize(); const i = this.vert(...a, n.x, n.y, n.z, uv[0], uv[1]); this.vert(...b, n.x, n.y, n.z, uv[2], uv[1]); this.vert(...c, n.x, n.y, n.z, uv[2], uv[3]); this.vert(...d, n.x, n.y, n.z, uv[0], uv[3]); this.i.push(i, i + 1, i + 2, i, i + 2, i + 3); return this; }
-  tri(a, b, c) { const n = V3(b[0] - a[0], b[1] - a[1], b[2] - a[2]).cross(V3(c[0] - a[0], c[1] - a[1], c[2] - a[2])).normalize(); const i = this.vert(...a, n.x, n.y, n.z); this.vert(...b, n.x, n.y, n.z); this.vert(...c, n.x, n.y, n.z); this.i.push(i, i + 1, i + 2); return this; }
+  quad(a, b, c, d, uv = [0, 0, 1, 1]) {
+    const e1 = V3(b[0] - a[0], b[1] - a[1], b[2] - a[2]),
+      e2 = V3(d[0] - a[0], d[1] - a[1], d[2] - a[2]),
+      n = e1.cross(e2).normalize();
+    const i = this.vert(...a, n.x, n.y, n.z, uv[0], uv[1]);
+    this.vert(...b, n.x, n.y, n.z, uv[2], uv[1]);
+    this.vert(...c, n.x, n.y, n.z, uv[2], uv[3]);
+    this.vert(...d, n.x, n.y, n.z, uv[0], uv[3]);
+    this.i.push(i, i + 1, i + 2, i, i + 2, i + 3);
+    return this;
+  }
+  tri(a, b, c) {
+    const n = V3(b[0] - a[0], b[1] - a[1], b[2] - a[2])
+      .cross(V3(c[0] - a[0], c[1] - a[1], c[2] - a[2]))
+      .normalize();
+    const i = this.vert(...a, n.x, n.y, n.z);
+    this.vert(...b, n.x, n.y, n.z);
+    this.vert(...c, n.x, n.y, n.z);
+    this.i.push(i, i + 1, i + 2);
+    return this;
+  }
   /** Box standing on y0, centred on x,z. skip: string of faces to leave out, from 'l r f b t d' (left right front(-z) back(+z) top down) */
-  box(x, y0, z, w, h, d, skip = 'd') { const a = x - w / 2, b = x + w / 2, e = z - d / 2, g = z + d / 2, t = y0 + h, k = c => !skip.includes(c);
-    if (k('b')) this.quad([a, y0, g], [b, y0, g], [b, t, g], [a, t, g]); if (k('f')) this.quad([b, y0, e], [a, y0, e], [a, t, e], [b, t, e]); if (k('l')) this.quad([a, y0, e], [a, y0, g], [a, t, g], [a, t, e]); if (k('r')) this.quad([b, y0, g], [b, y0, e], [b, t, e], [b, t, g]);
-    if (k('t')) this.quad([a, t, g], [b, t, g], [b, t, e], [a, t, e]); if (k('d')) this.quad([a, y0, e], [b, y0, e], [b, y0, g], [a, y0, g]); return this; }
+  box(x, y0, z, w, h, d, skip = 'd') {
+    const a = x - w / 2,
+      b = x + w / 2,
+      e = z - d / 2,
+      g = z + d / 2,
+      t = y0 + h,
+      k = c => !skip.includes(c);
+    if (k('b')) this.quad([a, y0, g], [b, y0, g], [b, t, g], [a, t, g]);
+    if (k('f')) this.quad([b, y0, e], [a, y0, e], [a, t, e], [b, t, e]);
+    if (k('l')) this.quad([a, y0, e], [a, y0, g], [a, t, g], [a, t, e]);
+    if (k('r')) this.quad([b, y0, g], [b, y0, e], [b, t, e], [b, t, g]);
+    if (k('t')) this.quad([a, t, g], [b, t, g], [b, t, e], [a, t, e]);
+    if (k('d')) this.quad([a, y0, e], [b, y0, e], [b, y0, g], [a, y0, g]);
+    return this;
+  }
   /** Vertical cylinder/cone standing on y0 */
-  cyl(x, y0, z, r0, r1, h, seg = 8, caps = true) { const s = this.p.length / 3, sl = (r0 - r1) / h; for (let i = 0; i <= seg; i++) { const a = i / seg * Math.PI * 2, c = Math.cos(a), q = Math.sin(a); this.vert(x + c * r0, y0, z + q * r0, c, sl, q, i / seg, 0); this.vert(x + c * r1, y0 + h, z + q * r1, c, sl, q, i / seg, 1); } for (let i = 0; i < seg; i++) { const o = s + i * 2; this.i.push(o, o + 1, o + 2, o + 2, o + 1, o + 3); } if (caps && r1 > 0) { const m = this.vert(x, y0 + h, z, 0, 1, 0); for (let i = 0; i <= seg; i++) { const a = i / seg * Math.PI * 2; this.vert(x + Math.cos(a) * r1, y0 + h, z + Math.sin(a) * r1, 0, 1, 0); if (i) this.i.push(m, m + i + 1, m + i); } } return this; }
+  cyl(x, y0, z, r0, r1, h, seg = 8, caps = true) {
+    const s = this.p.length / 3,
+      sl = (r0 - r1) / h;
+    for (let i = 0; i <= seg; i++) {
+      const a = (i / seg) * Math.PI * 2,
+        c = Math.cos(a),
+        q = Math.sin(a);
+      this.vert(x + c * r0, y0, z + q * r0, c, sl, q, i / seg, 0);
+      this.vert(x + c * r1, y0 + h, z + q * r1, c, sl, q, i / seg, 1);
+    }
+    for (let i = 0; i < seg; i++) {
+      const o = s + i * 2;
+      this.i.push(o, o + 1, o + 2, o + 2, o + 1, o + 3);
+    }
+    if (caps && r1 > 0) {
+      const m = this.vert(x, y0 + h, z, 0, 1, 0);
+      for (let i = 0; i <= seg; i++) {
+        const a = (i / seg) * Math.PI * 2;
+        this.vert(x + Math.cos(a) * r1, y0 + h, z + Math.sin(a) * r1, 0, 1, 0);
+        if (i) this.i.push(m, m + i + 1, m + i);
+      }
+    }
+    return this;
+  }
   /** Straight bar between two points: w thick (round if seg > 4) */
-  bar(a, b, w, seg = 4) { const A = V3(...a), B = V3(...b), d = B.clone().sub(A), L = d.length(); if (L < 1e-4) return this; const q = new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), d.normalize()); this.push(new THREE.Matrix4().compose(A, q, V3(1, 1, 1))); if (seg <= 4) this.box(0, 0, 0, w, L, w, ''); else this.cyl(0, 0, 0, w / 2, w / 2, L, seg); return this.pop(); }
+  bar(a, b, w, seg = 4) {
+    const A = V3(...a),
+      B = V3(...b),
+      d = B.clone().sub(A),
+      L = d.length();
+    if (L < 1e-4) return this;
+    const q = new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), d.normalize());
+    this.push(new THREE.Matrix4().compose(A, q, V3(1, 1, 1)));
+    if (seg <= 4) this.box(0, 0, 0, w, L, w, '');
+    else this.cyl(0, 0, 0, w / 2, w / 2, L, seg);
+    return this.pop();
+  }
   /** Pipe or cable through points [[x,y,z],...] */
-  tube(pts, r = .05, seg = 5) { for (let i = 0; i + 1 < pts.length; i++) this.bar(pts[i], pts[i + 1], r * 2, seg); return this; }
+  tube(pts, r = 0.05, seg = 5) {
+    for (let i = 0; i + 1 < pts.length; i++) this.bar(pts[i], pts[i + 1], r * 2, seg);
+    return this;
+  }
   /** Smooth surface through a grid of points grid[row][col] = [x,y,z]; front side: rows go up, columns go right. closed joins last column to first */
-  surface(grid, closed = false, flip = false) { const R = grid.length, C = grid[0].length, s = this.p.length / 3, N = Array.from({ length: R * C }, () => V3(0, 0, 0)), P = grid.flat().map(p => V3(...p)), T = [];
-    for (let r = 0; r + 1 < R; r++) for (let c = 0; c + (closed ? 0 : 1) < C; c++) { const a = r * C + c, b = r * C + (c + 1) % C, d = a + C, e = b + C; for (const t of flip ? [[a, d, b], [b, d, e]] : [[a, b, d], [b, e, d]]) { const n = P[t[1]].clone().sub(P[t[0]]).cross(P[t[2]].clone().sub(P[t[0]])); t.forEach(k => N[k].add(n)); T.push(t); } }
-    P.forEach((p, k) => { const n = N[k].normalize(); this.vert(p.x, p.y, p.z, n.x, n.y, n.z, (k % C) / (C - 1), Math.floor(k / C) / (R - 1)); }); T.forEach(t => this.i.push(s + t[0], s + t[1], s + t[2])); return this; }
+  surface(grid, closed = false, flip = false) {
+    const R = grid.length,
+      C = grid[0].length,
+      s = this.p.length / 3,
+      N = Array.from({ length: R * C }, () => V3(0, 0, 0)),
+      P = grid.flat().map(p => V3(...p)),
+      T = [];
+    for (let r = 0; r + 1 < R; r++)
+      for (let c = 0; c + (closed ? 0 : 1) < C; c++) {
+        const a = r * C + c,
+          b = r * C + ((c + 1) % C),
+          d = a + C,
+          e = b + C;
+        for (const t of flip
+          ? [
+              [a, d, b],
+              [b, d, e],
+            ]
+          : [
+              [a, b, d],
+              [b, e, d],
+            ]) {
+          const n = P[t[1]].clone().sub(P[t[0]]).cross(P[t[2]].clone().sub(P[t[0]]));
+          t.forEach(k => N[k].add(n));
+          T.push(t);
+        }
+      }
+    P.forEach((p, k) => {
+      const n = N[k].normalize();
+      this.vert(p.x, p.y, p.z, n.x, n.y, n.z, (k % C) / (C - 1), Math.floor(k / C) / (R - 1));
+    });
+    T.forEach(t => this.i.push(s + t[0], s + t[1], s + t[2]));
+    return this;
+  }
   /** Append any three.js geometry */
-  geo(g, matrix) { if (matrix) this.push(matrix); const P = g.attributes.position, N = g.attributes.normal, T = g.attributes.uv, s = this.p.length / 3; for (let i = 0; i < P.count; i++) this.vert(P.getX(i), P.getY(i), P.getZ(i), N.getX(i), N.getY(i), N.getZ(i), T ? T.getX(i) : 0, T ? T.getY(i) : 0); if (g.index) for (let i = 0; i < g.index.count; i++) this.i.push(s + g.index.getX(i)); else for (let i = 0; i < P.count; i++) this.i.push(s + i); if (matrix) this.pop(); return this; }
+  geo(g, matrix) {
+    if (matrix) this.push(matrix);
+    const P = g.attributes.position,
+      N = g.attributes.normal,
+      T = g.attributes.uv,
+      s = this.p.length / 3;
+    for (let i = 0; i < P.count; i++)
+      this.vert(P.getX(i), P.getY(i), P.getZ(i), N.getX(i), N.getY(i), N.getZ(i), T ? T.getX(i) : 0, T ? T.getY(i) : 0);
+    if (g.index) for (let i = 0; i < g.index.count; i++) this.i.push(s + g.index.getX(i));
+    else for (let i = 0; i < P.count; i++) this.i.push(s + i);
+    if (matrix) this.pop();
+    return this;
+  }
   /** Rectangle from the atlas standing upright at x,y0,z facing +z (rotate with move()). rect from Atlas; h defaults from the rect's proportions */
-  sign(rect, x, y0, z, w, h = w * rect.h / rect.w, both = false) { this.quad([x - w / 2, y0, z], [x + w / 2, y0, z], [x + w / 2, y0 + h, z], [x - w / 2, y0 + h, z], rect.uv); if (both) this.quad([x + w / 2, y0, z], [x - w / 2, y0, z], [x - w / 2, y0 + h, z], [x + w / 2, y0 + h, z], rect.uv); return this; }
+  sign(rect, x, y0, z, w, h = (w * rect.h) / rect.w, both = false) {
+    this.quad([x - w / 2, y0, z], [x + w / 2, y0, z], [x + w / 2, y0 + h, z], [x - w / 2, y0 + h, z], rect.uv);
+    if (both) this.quad([x + w / 2, y0, z], [x - w / 2, y0, z], [x - w / 2, y0 + h, z], [x + w / 2, y0 + h, z], rect.uv);
+    return this;
+  }
   /** Building body with lit rooms: box whose walls carry windows. style 0 punched, 1 ribbon, 2 curtain wall, 3 tall slots, 4 balconies */
-  building(x, y0, z, w, h, d, { wall = '#3a3448', style = 0, seed = .5, bright = 1, cw = 3, fh = 3.4, roof = '#1c1a26', skip = '' } = {}) {
-    const nx = Math.max(1, Math.round(w / cw)), nz = Math.max(1, Math.round(d / cw)), ny = Math.max(1, Math.round(h / fh)), a = x - w / 2, b = x + w / 2, e = z - d / 2, g = z + d / 2, t = y0 + h, keep = [this.col, this.fx], k = c => !skip.includes(c); this.set(wall, bright, style, 2, seed); const o = Math.floor(seed * 50);
-    if (k('b')) this.quad([a, y0, g], [b, y0, g], [b, t, g], [a, t, g], [0, 0, nx, ny]); if (k('f')) this.quad([b, y0, e], [a, y0, e], [a, t, e], [b, t, e], [o + 40, 0, o + 40 + nx, ny]); if (k('l')) this.quad([a, y0, e], [a, y0, g], [a, t, g], [a, t, e], [o + 80, 0, o + 80 + nz, ny]); if (k('r')) this.quad([b, y0, g], [b, y0, e], [b, t, e], [b, t, g], [o + 120, 0, o + 120 + nz, ny]);
-    this.set(roof); if (k('t')) { this.quad([a, t, g], [b, t, g], [b, t, e], [a, t, e]); this.set(wall); this.box(x, t, e + .15, w, .7, .3).box(x, t, g - .15, w, .7, .3).box(a + .15, t, z, .3, .7, d).box(b - .15, t, z, .3, .7, d); } [this.col, this.fx] = keep; return this; }
-  get empty() { return !this.i.length; }
-  build() { const g = new THREE.BufferGeometry(), F = (a, n) => new THREE.BufferAttribute(new Float32Array(a), n); g.setAttribute('position', F(this.p, 3)); g.setAttribute('normal', F(this.n, 3)); g.setAttribute('uv', F(this.u, 2)); g.setAttribute('tint', F(this.c, 3)); g.setAttribute('fx', F(this.f, 4)); g.setIndex(this.p.length / 3 > 65535 ? new THREE.BufferAttribute(new Uint32Array(this.i), 1) : new THREE.BufferAttribute(new Uint16Array(this.i), 1)); g.computeBoundingSphere(); return g; }
-  mesh(material) { return new THREE.Mesh(this.build(), material); }
+  building(x, y0, z, w, h, d, { wall = '#3a3448', style = 0, seed = 0.5, bright = 1, cw = 3, fh = 3.4, roof = '#1c1a26', skip = '' } = {}) {
+    const nx = Math.max(1, Math.round(w / cw)),
+      nz = Math.max(1, Math.round(d / cw)),
+      ny = Math.max(1, Math.round(h / fh)),
+      a = x - w / 2,
+      b = x + w / 2,
+      e = z - d / 2,
+      g = z + d / 2,
+      t = y0 + h,
+      keep = [this.col, this.fx],
+      k = c => !skip.includes(c);
+    this.set(wall, bright, style, 2, seed);
+    const o = Math.floor(seed * 50);
+    if (k('b')) this.quad([a, y0, g], [b, y0, g], [b, t, g], [a, t, g], [0, 0, nx, ny]);
+    if (k('f')) this.quad([b, y0, e], [a, y0, e], [a, t, e], [b, t, e], [o + 40, 0, o + 40 + nx, ny]);
+    if (k('l')) this.quad([a, y0, e], [a, y0, g], [a, t, g], [a, t, e], [o + 80, 0, o + 80 + nz, ny]);
+    if (k('r')) this.quad([b, y0, g], [b, y0, e], [b, t, e], [b, t, g], [o + 120, 0, o + 120 + nz, ny]);
+    this.set(roof);
+    if (k('t')) {
+      this.quad([a, t, g], [b, t, g], [b, t, e], [a, t, e]);
+      this.set(wall);
+      this.box(x, t, e + 0.15, w, 0.7, 0.3)
+        .box(x, t, g - 0.15, w, 0.7, 0.3)
+        .box(a + 0.15, t, z, 0.3, 0.7, d)
+        .box(b - 0.15, t, z, 0.3, 0.7, d);
+    }
+    [this.col, this.fx] = keep;
+    return this;
+  }
+  get empty() {
+    return !this.i.length;
+  }
+  build() {
+    const g = new THREE.BufferGeometry(),
+      F = (a, n) => new THREE.BufferAttribute(new Float32Array(a), n);
+    g.setAttribute('position', F(this.p, 3));
+    g.setAttribute('normal', F(this.n, 3));
+    g.setAttribute('uv', F(this.u, 2));
+    g.setAttribute('tint', F(this.c, 3));
+    g.setAttribute('fx', F(this.f, 4));
+    g.setIndex(
+      this.p.length / 3 > 65535
+        ? new THREE.BufferAttribute(new Uint32Array(this.i), 1)
+        : new THREE.BufferAttribute(new Uint16Array(this.i), 1),
+    );
+    g.computeBoundingSphere();
+    return g;
+  }
+  mesh(material) {
+    return new THREE.Mesh(this.build(), material);
+  }
 }
-export const MODES = { plain: 0, tex: 1, windows: 2, neonFlicker: 3, beacon: 4, texFlicker: 5, chase: 6, paint: 7, texLit: 8, headlamp: 10, taillamp: 11, brakelamp: 12, indicator: 13 };
+export const MODES = {
+  plain: 0,
+  tex: 1,
+  windows: 2,
+  neonFlicker: 3,
+  beacon: 4,
+  texFlicker: 5,
+  chase: 6,
+  paint: 7,
+  texLit: 8,
+  headlamp: 10,
+  taillamp: 11,
+  brakelamp: 12,
+  indicator: 13,
+};
 
 /** Geometry split along the road so far chunks can be culled: chunks.at(s) returns the Mesher for that stretch. */
-export class Chunks { constructor(len = 90) { this.len = len; this.map = new Map(); } at(s) { const k = Math.floor(s / this.len); if (!this.map.has(k)) this.map.set(k, new Mesher()); return this.map.get(k); } addTo(group, material, order = 0) { for (const m of this.map.values()) if (!m.empty) { const o = m.mesh(material); o.renderOrder = order; group.add(o); } return group; } }
+export class Chunks {
+  constructor(len = 90) {
+    this.len = len;
+    this.map = new Map();
+  }
+  at(s) {
+    const k = Math.floor(s / this.len);
+    if (!this.map.has(k)) this.map.set(k, new Mesher());
+    return this.map.get(k);
+  }
+  addTo(group, material, order = 0) {
+    for (const m of this.map.values())
+      if (!m.empty) {
+        const o = m.mesh(material);
+        o.renderOrder = order;
+        group.add(o);
+      }
+    return group;
+  }
+}
 
 // ---------- sign atlas ----------
 const FONT = 'DotGothic16, "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif';
 export class Atlas {
-  constructor(size = 2048) { this.size = size; this.cv = document.createElement('canvas'); this.cv.width = this.cv.height = size; this.g = this.cv.getContext('2d', { willReadFrequently: true }); this.x = 2; this.y = 2; this.row = 0; this.cache = {}; this.tex = new THREE.CanvasTexture(this.cv); this.tex.colorSpace = THREE.SRGBColorSpace; this.tex.magFilter = THREE.NearestFilter; this.tex.minFilter = THREE.LinearMipmapLinearFilter; this.tex.anisotropy = 4; this.tex.generateMipmaps = true; }
+  constructor(size = 2048) {
+    this.size = size;
+    this.cv = document.createElement('canvas');
+    this.cv.width = this.cv.height = size;
+    this.g = this.cv.getContext('2d', { willReadFrequently: true });
+    this.x = 2;
+    this.y = 2;
+    this.row = 0;
+    this.cache = {};
+    this.tex = new THREE.CanvasTexture(this.cv);
+    this.tex.colorSpace = THREE.SRGBColorSpace;
+    this.tex.magFilter = THREE.NearestFilter;
+    this.tex.minFilter = THREE.LinearMipmapLinearFilter;
+    this.tex.anisotropy = 4;
+    this.tex.generateMipmaps = true;
+  }
   /** Paint your own w x h pixel tile with a 2D context (origin at the tile's corner). Returns a rect for Mesher.sign()/quad uv. */
-  draw(w, h, fn) { w = Math.ceil(w); h = Math.ceil(h); if (this.x + w + 2 > this.size) { this.x = 2; this.y += this.row + 3; this.row = 0; } if (this.y + h + 2 > this.size) throw new Error('atlas full'); const { x, y, g, size: S } = this; g.save(); g.translate(x, y); g.beginPath(); g.rect(0, 0, w, h); g.clip(); g.imageSmoothingEnabled = false; fn(g, w, h); g.restore(); this.x += w + 3; this.row = Math.max(this.row, h); this.tex.needsUpdate = true; const e = .02; return { x, y, w, h, uv: [(x + e) / S, 1 - (y + h - e) / S, (x + w - e) / S, 1 - (y + e) / S] }; }
+  draw(w, h, fn) {
+    w = Math.ceil(w);
+    h = Math.ceil(h);
+    if (this.x + w + 2 > this.size) {
+      this.x = 2;
+      this.y += this.row + 3;
+      this.row = 0;
+    }
+    if (this.y + h + 2 > this.size) throw new Error('atlas full');
+    const { x, y, g, size: S } = this;
+    g.save();
+    g.translate(x, y);
+    g.beginPath();
+    g.rect(0, 0, w, h);
+    g.clip();
+    g.imageSmoothingEnabled = false;
+    fn(g, w, h);
+    g.restore();
+    this.x += w + 3;
+    this.row = Math.max(this.row, h);
+    this.tex.needsUpdate = true;
+    const e = 0.02;
+    return { x, y, w, h, uv: [(x + e) / S, 1 - (y + h - e) / S, (x + w - e) / S, 1 - (y + e) / S] };
+  }
   /** Crisp pixel lettering onto a context */
-  static text(g, s, x, y, color, size = 16, vertical = false) { const chars = [...s], m = document.createElement('canvas').getContext('2d', { willReadFrequently: true }); m.font = `${size}px ${FONT}`; const w = vertical ? size : Math.ceil(m.measureText(s).width), h = vertical ? size * chars.length : Math.ceil(size * 1.05); m.canvas.width = w; m.canvas.height = h; m.font = `${size}px ${FONT}`; m.fillStyle = color; const b = Math.round(size * .86); if (vertical) chars.forEach((c, i) => 'ー－〜'.includes(c) ? m.fillRect(size * .44, i * size + size * .1, Math.max(1, size * .12), size * .8) : m.fillText(c, 0, i * size + b)); else m.fillText(s, 0, b); const d = m.getImageData(0, 0, w, h); for (let i = 3; i < d.data.length; i += 4) d.data[i] = d.data[i] > 100 ? 255 : 0; m.putImageData(d, 0, 0); g.drawImage(m.canvas, x, y); return { w, h }; }
-  static measure(s, size = 16) { const m = Atlas._m ||= document.createElement('canvas').getContext('2d'); m.font = `${size}px ${FONT}`; return Math.ceil(m.measureText(s).width); }
+  static text(g, s, x, y, color, size = 16, vertical = false) {
+    const chars = [...s],
+      m = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+    m.font = `${size}px ${FONT}`;
+    const w = vertical ? size : Math.ceil(m.measureText(s).width),
+      h = vertical ? size * chars.length : Math.ceil(size * 1.05);
+    m.canvas.width = w;
+    m.canvas.height = h;
+    m.font = `${size}px ${FONT}`;
+    m.fillStyle = color;
+    const b = Math.round(size * 0.86);
+    if (vertical)
+      chars.forEach((c, i) =>
+        'ー－〜'.includes(c)
+          ? m.fillRect(size * 0.44, i * size + size * 0.1, Math.max(1, size * 0.12), size * 0.8)
+          : m.fillText(c, 0, i * size + b),
+      );
+    else m.fillText(s, 0, b);
+    const d = m.getImageData(0, 0, w, h);
+    for (let i = 3; i < d.data.length; i += 4) d.data[i] = d.data[i] > 100 ? 255 : 0;
+    m.putImageData(d, 0, 0);
+    g.drawImage(m.canvas, x, y);
+    return { w, h };
+  }
+  static measure(s, size = 16) {
+    const m = (Atlas._m ||= document.createElement('canvas').getContext('2d'));
+    m.font = `${size}px ${FONT}`;
+    return Math.ceil(m.measureText(s).width);
+  }
   /** Boxed sign. fg/bg/frame are '#hex'; vertical stacks the characters. The same options return the same rect. */
-  sign(s, { fg = '#ff5a6e', bg = '#1a0d18', frame = null, size = 16, pad = 5, vertical = false, sub = null, subSize = 12 } = {}) { const key = JSON.stringify([s, fg, bg, frame, size, pad, vertical, sub]); if (this.cache[key]) return this.cache[key]; const n = [...s].length, tw = vertical ? size : Atlas.measure(s, size), th = vertical ? size * n : size, sw = sub ? Atlas.measure(sub, subSize) : 0, w = Math.max(tw, sw) + pad * 2, h = th + pad * 2 + (sub ? subSize + 3 : 0); return this.cache[key] = this.draw(w, h, g => { g.fillStyle = frame || fg; g.fillRect(0, 0, w, h); g.fillStyle = bg; g.fillRect(2, 2, w - 4, h - 4); Atlas.text(g, s, Math.round((w - tw) / 2), pad, fg, size, vertical); if (sub) Atlas.text(g, sub, Math.round((w - sw) / 2), pad + th + 3, fg, subSize); }); }
+  sign(s, { fg = '#ff5a6e', bg = '#1a0d18', frame = null, size = 16, pad = 5, vertical = false, sub = null, subSize = 12 } = {}) {
+    const key = JSON.stringify([s, fg, bg, frame, size, pad, vertical, sub]);
+    if (this.cache[key]) return this.cache[key];
+    const n = [...s].length,
+      tw = vertical ? size : Atlas.measure(s, size),
+      th = vertical ? size * n : size,
+      sw = sub ? Atlas.measure(sub, subSize) : 0,
+      w = Math.max(tw, sw) + pad * 2,
+      h = th + pad * 2 + (sub ? subSize + 3 : 0);
+    return (this.cache[key] = this.draw(w, h, g => {
+      g.fillStyle = frame || fg;
+      g.fillRect(0, 0, w, h);
+      g.fillStyle = bg;
+      g.fillRect(2, 2, w - 4, h - 4);
+      Atlas.text(g, s, Math.round((w - tw) / 2), pad, fg, size, vertical);
+      if (sub) Atlas.text(g, sub, Math.round((w - sw) / 2), pad + th + 3, fg, subSize);
+    }));
+  }
 }
 
 // ---------- the road's centre line ----------
 /** Built from [length, curvature] pairs; curvature is 1/radius, positive bends right. Flat (y = 0) everywhere. */
 export class Path {
-  constructor(segs, start = { x: 0, z: 0, a: 0 }) { this.step = 1; this.pt = []; let { x, z, a } = start; this.len = segs.reduce((t, q) => t + q[0], 0); let k = 0; const ks = []; for (const [l, c] of segs) for (let i = 0; i < l; i++) ks.push(c); for (let i = 0; i <= this.len + 1; i++) { this.pt.push([x, z, a]); let m = 0, n = 0; for (let j = -14; j <= 14; j += 2) { m += ks[clamp(i + j, 0, ks.length - 1)]; n++; } k = m / n; a += k; x += Math.sin(a); z -= Math.cos(a); } }
+  constructor(segs, start = { x: 0, z: 0, a: 0 }) {
+    this.step = 1;
+    this.pt = [];
+    let { x, z, a } = start;
+    this.len = segs.reduce((t, q) => t + q[0], 0);
+    let k = 0;
+    const ks = [];
+    for (const [l, c] of segs) for (let i = 0; i < l; i++) ks.push(c);
+    for (let i = 0; i <= this.len + 1; i++) {
+      this.pt.push([x, z, a]);
+      let m = 0,
+        n = 0;
+      for (let j = -14; j <= 14; j += 2) {
+        m += ks[clamp(i + j, 0, ks.length - 1)];
+        n++;
+      }
+      k = m / n;
+      a += k;
+      x += Math.sin(a);
+      z -= Math.cos(a);
+    }
+  }
   /** Centre point and heading at distance s: {x, z, a}. Forward is (sin a, -cos a), right is (cos a, sin a). */
-  at(s) { const t = clamp(s, 0, this.len), i = Math.floor(t), f = t - i, p = this.pt[i], q = this.pt[i + 1], ex = s - t; const a = p[2] + (q[2] - p[2]) * f; return { x: p[0] + (q[0] - p[0]) * f + Math.sin(a) * ex, z: p[1] + (q[1] - p[1]) * f - Math.cos(a) * ex, a }; }
+  at(s) {
+    const t = clamp(s, 0, this.len),
+      i = Math.floor(t),
+      f = t - i,
+      p = this.pt[i],
+      q = this.pt[i + 1],
+      ex = s - t;
+    const a = p[2] + (q[2] - p[2]) * f;
+    return { x: p[0] + (q[0] - p[0]) * f + Math.sin(a) * ex, z: p[1] + (q[1] - p[1]) * f - Math.cos(a) * ex, a };
+  }
   /** World position at distance s, lat metres to the right of the centre line (negative = left), height y */
-  pos(s, lat = 0, y = 0, out = V3(0, 0, 0)) { const p = this.at(s); return out.set(p.x + Math.cos(p.a) * lat, y, p.z + Math.sin(p.a) * lat); }
+  pos(s, lat = 0, y = 0, out = V3(0, 0, 0)) {
+    const p = this.at(s);
+    return out.set(p.x + Math.cos(p.a) * lat, y, p.z + Math.sin(p.a) * lat);
+  }
   /** Matrix at that place. Local -z is forward along the road, +x is right; yaw turns it (Math.PI/2 makes local +z face right... see faceRoad) */
-  frame(s, lat = 0, y = 0, yaw = 0) { const p = this.at(s); return new THREE.Matrix4().makeRotationY(-p.a + yaw).setPosition(p.x + Math.cos(p.a) * lat, y, p.z + Math.sin(p.a) * lat); }
+  frame(s, lat = 0, y = 0, yaw = 0) {
+    const p = this.at(s);
+    return new THREE.Matrix4().makeRotationY(-p.a + yaw).setPosition(p.x + Math.cos(p.a) * lat, y, p.z + Math.sin(p.a) * lat);
+  }
   /** Matrix whose local +z looks at the road from that side: use it for shopfronts, signs, people. Local +x then runs along the kerb. */
-  faceRoad(s, lat, y = 0) { return this.frame(s, lat, y, lat < 0 ? Math.PI / 2 : -Math.PI / 2); }
-  curve(s) { return (this.at(s + 4).a - this.at(s - 4).a) / 8; }
+  faceRoad(s, lat, y = 0) {
+    return this.frame(s, lat, y, lat < 0 ? Math.PI / 2 : -Math.PI / 2);
+  }
+  curve(s) {
+    return (this.at(s + 4).a - this.at(s - 4).a) / 8;
+  }
 }
