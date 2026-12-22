@@ -486,12 +486,14 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       const open = (sel.part ||= PART_IDS[0]),
         lv = career.level(id, open),
         own = career.ownedLevel(id, open),
-        next = career.partCost(id, open) == null ? lv : own + 1;
+        next = own > lv || own === 3 ? lv : own + 1; // with better parts in store, stay on what is fitted: never one press from buying
       // the level being looked at: the next one to buy, until another is picked
       const at = sel.level?.key === id + open ? sel.level.n : next;
-      preview(id, null, { ...career.state.cars[id].parts, [open]: at }, open, at);
+      const show = n => preview(id, null, { ...career.state.cars[id].parts, [open]: n }, open, n);
+      show(at);
       const pick = n => {
         sel.level = { key: id + open, n };
+        if (keys && n !== lv) lastFocus = 'fit';
         render();
       };
       const fitted = (r, msg) => {
@@ -537,11 +539,11 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
                       () => pick(n),
                       { 'data-k': 'level' + n, 'aria-pressed': String(n === at), class: n === lv ? 'fitted' : '' },
                     );
-                    b.addEventListener('focus', () => {
-                      if (!keys || n === at) return;
-                      lastFocus = 'level' + n;
-                      pick(n);
-                    });
+                    // the pointer or the focus only shows a level; a press picks it
+                    b.addEventListener('focus', () => keys && show(n));
+                    b.addEventListener('blur', () => keys && b.isConnected && show(at));
+                    b.addEventListener('pointerenter', () => show(n));
+                    b.addEventListener('pointerleave', () => show(at));
                     return b;
                   }),
                 ),
