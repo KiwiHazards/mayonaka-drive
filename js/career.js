@@ -1,6 +1,7 @@
 // The campaign's book keeping: cars, parts, money, fans, events, rivals and speed traps. Pure logic, no DOM.
 
 import * as sheet from './setup.js';
+import { BAR, GIFT_PAINT, SCENES, cleanStory, jobById, next } from './story.js';
 
 const car = (name, jp, cls, price, kw, kg, grip, drive, top, more) => ({ name, jp, cls, price, kw, kg, grip, drive, top, ...more });
 export const CAR_STATS = {
@@ -371,6 +372,7 @@ export const DISTRICTS = [
 export const SHOPS = [
   { id: 'garage', kind: 'garage', name: 'Night Owl Tuning', jp: 'ふくろう整備', di: 0, s: 800 },
   { id: 'dealer', kind: 'dealer', name: 'Harbour Motors', jp: '港モータース', di: 2, s: 1130 },
+  BAR,
 ];
 export const TRAPS = [
   { id: 'trap-gaien', name: 'Gaien straight', di: 0, s: 1090, stars: [140, 180, 225] },
@@ -841,7 +843,8 @@ const MEDAL = { gold: 1, silver: 0.72, bronze: 0.52 };
 const RANK = { bronze: 1, silver: 2, gold: 3 };
 const num = (v, d = 0) => (Number.isFinite(+v) && +v >= 0 ? +v : d);
 const obj = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
-const cleanLook = l => Object.fromEntries(Object.entries(LOOK_MAX).map(([k, m]) => [k, clamp(obj(l)[k] | 0, 0, m)]));
+const cleanLook = (l, gift) =>
+  Object.fromEntries(Object.entries(LOOK_MAX).map(([k, m]) => [k, clamp(obj(l)[k] | 0, 0, k === 'paint' && gift ? GIFT_PAINT : m)]));
 const fail = why => ({ ok: false, why });
 const slotName = (n, i) => (typeof n === 'string' && n.trim() ? n.trim().slice(0, 16) : 'Setup ' + (i + 1));
 
@@ -863,8 +866,12 @@ export class Career {
       current: null,
       done: {},
       traps: {},
+      story: cleanStory(null, 1),
       stats: { km: num(st.km), topKmh: num(st.topKmh), driftBest: num(st.driftBest), skillBest: num(st.skillBest) },
     });
+    for (const [id, r] of Object.entries(obj(d.done)))
+      if (BY_ID[id] && MEDAL[obj(r).medal]) s.done[id] = { medal: r.medal, best: num(r.best) };
+    s.story = cleanStory(d.story, this.chapter());
     for (const [id, c] of Object.entries(obj(d.cars))) {
       if (!CAR_STATS[id]) continue;
       const parts = {};
@@ -872,7 +879,7 @@ export class Career {
         const n = clamp(obj(obj(c).parts)[p] | 0, 0, 3);
         if (n) parts[p] = n;
       }
-      const look = cleanLook(obj(c).look),
+      const look = cleanLook(obj(c).look, this.gift),
         owned = Array.isArray(obj(c).owned) ? obj(c).owned.filter(x => typeof x === 'string') : [];
       s.cars[id] = { parts, look, owned };
       // setups: keep only legal values that differ from this car's defaults
@@ -886,8 +893,6 @@ export class Career {
       if (slots.some(Boolean)) s.cars[id].slots = slots;
     }
     s.current = s.cars[d.current] ? d.current : Object.keys(s.cars)[0] || null;
-    for (const [id, r] of Object.entries(obj(d.done)))
-      if (BY_ID[id] && MEDAL[obj(r).medal]) s.done[id] = { medal: r.medal, best: num(r.best) };
     for (const t of TRAPS) if (num(obj(d.traps)[t.id])) s.traps[t.id] = num(d.traps[t.id]);
   }
   toJSON() {
@@ -948,7 +953,7 @@ export class Career {
   lookCost(id, look) {
     const c = this.state.cars[id];
     if (!c) return 0;
-    const l = cleanLook({ ...c.look, ...look });
+    const l = cleanLook({ ...c.look, ...look }, this.gift);
     return Object.entries(LOOK_COST).reduce((a, [k, t]) => a + (l[k] === c.look[k] || c.owned.includes(k + l[k]) ? 0 : t[l[k]]), 0);
   }
   setLook(id, look) {
@@ -956,7 +961,7 @@ export class Career {
     if (!c) return fail('You do not own it');
     const cost = this.lookCost(id, look);
     if (!this.pay(cost)) return fail('Not enough money');
-    c.look = cleanLook({ ...c.look, ...look });
+    c.look = cleanLook({ ...c.look, ...look }, this.gift);
     for (const k in LOOK_COST) if (c.look[k] && !c.owned.includes(k + c.look[k])) c.owned.push(k + c.look[k]);
     return { ok: true };
   }
@@ -1025,6 +1030,51 @@ export class Career {
   }
   bars(id) {
     return bars(specOf(id, this.state.cars[id]?.parts));
+  }
+
+  // ---------- the Yosame-kai story (story.js) ----------
+  /** Whether a shop is on the map yet: the bar opens with chapter 2, the others always were */
+  welcome(shop) {
+    return !shop.chapter || this.chapter() >= shop.chapter;
+  }
+  /** What comes next: {scene | job, wait: the chapter it waits for or 0, done} */
+  beat() {
+    return next(this.state.story, this.chapter());
+  }
+  /** The story is over, so its paint is yours */
+  get gift() {
+    return !!this.state.story.side && next(this.state.story, 5).done;
+  }
+  /** A scene has been watched or skipped. side: the choice made in it */
+  sawScene(id, side) {
+    const b = this.beat(),
+      story = this.state.story,
+      { choose } = SCENES[id] || {};
+    if (b.scene !== id || b.wait) return fail('Not now');
+    if (choose && !choose.some(c => c.side === side)) return fail('Choose first');
+    if (choose) story.side = side;
+    story.step++;
+    return { ok: true };
+  }
+  /** A job can be driven when it is the next one, or has been done before */
+  jobOpen(id) {
+    const b = this.beat();
+    return !!jobById(id) && (Object.hasOwn(this.state.story.best, id) || (b.job === id && !b.wait));
+  }
+  finishJob(id, { won, time } = {}) {
+    const j = jobById(id),
+      s = this.state;
+    if (!won || !this.jobOpen(id)) return { won: false, cash: 0, fans: 0, first: false };
+    const old = s.story.best[id],
+      first = old === undefined,
+      share = first ? 1 : 0.35,
+      cash = round(j.reward.cash * share),
+      fans = Math.round(j.reward.fans * share);
+    if (first) s.story.step++;
+    s.story.best[id] = old && old <= num(time) ? old : num(time);
+    s.cash += cash;
+    s.fans += fans;
+    return { won: true, cash, fans, first };
   }
 
   chapter() {
@@ -1105,6 +1155,8 @@ export class Career {
     if (this.chapter() > chap) {
       const c = CHAPTERS[this.chapter() - 1];
       unlocked.push({ kind: 'chapter', id: c.n, name: c.name });
+      const b = this.beat();
+      if (!b.done && !b.wait) unlocked.push({ kind: 'bar', id: 'bar', name: 'Someone is waiting at ' + BAR.name });
     }
     for (const x of before)
       if (this.status(x.id).status === 'open') unlocked.push({ kind: x.boss ? 'boss' : 'event', id: x.id, name: x.name });

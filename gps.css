@@ -201,6 +201,9 @@
   touch-action: none;
 }
 .gps-board .cm-you,
+.gps-board .gps-foe.friend {
+  background: #ffd27a;
+}
 .gps-flag {
   position: absolute;
   translate: -50% -50%;

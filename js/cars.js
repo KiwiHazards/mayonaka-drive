@@ -1,6 +1,7 @@
 // The cars: the hero coupe (body, cabin, wheels, lamps) and the Tokyo traffic. Everything is lofted by code.
 // Car space: metres, origin on the ground under the middle, -z forward, +x right. Right-hand drive.
 import { THREE, U, GLSL, Mesher, Atlas, V3, nightMaterial, glowMaterial, glassMaterial, lin, clamp, lerp, rng } from './kit.js';
+import { blackCars } from './blackcars.js';
 const PI = Math.PI,
   M4 = THREE.Matrix4,
   mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t),
@@ -3532,6 +3533,7 @@ export function createTraffic() {
       },
     };
   };
+  let black; // the Yosame-kai's cars, built when a job wants them
   const lampY = [1, 0.8, 0.5],
     BLACKST = [RUB, 0, 0.4],
     hub = [CHROME, 0, 0.9, 14],
@@ -4477,7 +4479,10 @@ export function createTraffic() {
         },
       }),
   });
-  return [taxi, exec, van, deko, hatch, bus];
+  const types = [taxi, exec, van, deko, hatch, bus];
+  types.black = () =>
+    (black ||= blackCars({ kind, smallCar, sedan, carGlow, A, atlas, span, both, pad, pool, CHROME, RUB, LAMP, RED, AMBER }));
+  return types;
 }
 
 // ---------- shared with the campaign cars in fleet.js ----------

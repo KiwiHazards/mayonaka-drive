@@ -1,6 +1,8 @@
 // The campaign's menus and HUD, built in the DOM inside `root`. Styles: campaign.css.
 import { createTuner, createSlideGauge } from './tuner.js';
 import { createGps } from './gps.js';
+import { createBar } from './bar.js';
+import { GIFT_PAINT, jobById } from './story.js';
 import {
   CAR_STATS,
   CAR_IDS,
@@ -46,6 +48,7 @@ const ICON = {
   garage: 'M5 0h2v1H6v2h2V2v2H7v1H5v1H4v1H3v1H1V7H0V6h1V5h1V4h1V3h1V1h1z',
   dealer: 'M2 2h4v1h1v1h1v3H7v1H6V7H2v1H1V7H0V4h1V3h1zM2 3v1h4V3zM1 5v1h1V5zM6 5v1h1V5z',
   trap: 'M3 0h2v4H3zM3 6h2v2H3zM0 2h1v4H0zM7 2h1v4H7z',
+  bar: 'M0 0h8v1H7v1H6v1H5v3h1v1h1v1H1V7h1V6h1V3H2V2H1V1H0zM5 1v1h1V1z',
   lock: 'M2 0h4v1h1v3h1v4H0V4h1V1h1zM2 1v3h4V1z',
   done: 'M7 1h1v2H7zM6 3h1v1H6zM5 4h1v1H5zM4 5h1v1H4zM3 6h1v1H3zM2 5h1v1H2zM1 4h1v1H1zM0 3h1v1H0z',
   star: 'M3 0h2v2h3v2H6v2h1v2H5V7H3v1H1V6h1V4H0V2h3z',
@@ -56,7 +59,7 @@ const icon = (name, cls = '') => {
   v.append(s('path', { d: ICON[name] || ICON.star }));
   return v;
 };
-const TYPE = { race: 'Race', time: 'Time trial', drift: 'Drift', tofu: 'Tofu run', duel: 'Duel' };
+const TYPE = { race: 'Race', time: 'Time trial', drift: 'Drift', tofu: 'Tofu run', duel: 'Duel', job: 'Job' };
 const MEDAL = { gold: 'Gold', silver: 'Silver', bronze: 'Bronze' };
 const yen = n => '¥' + Math.round(n || 0).toLocaleString('en-US');
 const num = n => Math.round(n || 0).toLocaleString('en-US');
@@ -104,7 +107,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
   const names = (list, n, fallback) => Array.from({ length: n }, (_, i) => list?.[i]?.name || `${fallback} ${i + 1}`);
   const PAINT =
     lists.PAINTS?.length >= 8
-      ? lists.PAINTS.slice(0, 8)
+      ? lists.PAINTS
       : ['#e8e4da', '#d8423c', '#f0b73f', '#3f8f6b', '#3566b8', '#7a2f45', '#8fa3b0', '#1c1a24'].map((hex, i) => ({
           name: 'Paint ' + (i + 1),
           hex,
@@ -292,7 +295,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
             { class: 'cm-menu' },
             on
               ? item(
-                  'Restart ' + eventById(on).name,
+                  'Restart ' + (eventById(on) || jobById(on)).name,
                   'もう一度',
                   'time',
                   () => {
@@ -356,6 +359,9 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     },
     map: () => gps.screen(),
     setup: id => tuner.screen(id || car()),
+    bar: () => bar.screen(),
+    scene: id => bar.scene(id),
+    jobend: x => bar.ended(x),
     garage() {
       const ids = CAR_IDS.filter(id => career.owns(id));
       const id = career.owns(sel.garage) ? sel.garage : car();
@@ -505,6 +511,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
             'div',
             { class: 'cm-swatches' + (key === 'paint' ? ' paint' : '') },
             LOOKS[key].map((name, i) => {
+              if (key === 'paint' && i === GIFT_PAINT && !career.gift) return null;
               const next = { ...own.look, [key]: i },
                 cost = career.lookCost(id, { [key]: i }),
                 on = own.look[key] === i;
@@ -901,6 +908,33 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     focusNext: k => (lastFocus = k),
   });
 
+  // ------------------------------------------------------------ the jazz bar and its story (js/bar.js)
+  const bar = createBar({
+    h,
+    icon,
+    button,
+    panel,
+    row: (...a) => row(...a),
+    career,
+    act,
+    sound,
+    say,
+    yen,
+    num,
+    clock,
+    countUp,
+    pop: (...a) => pop(...a),
+    go,
+    root: veil,
+    top: () => top()?.screen,
+    pop1: () => {
+      stack.pop();
+      render(true);
+    },
+    close: () => close(),
+    render: () => render(),
+  });
+
   // ------------------------------------------------------------ open, close, focus
   let keys = false;
   const focusables = () =>
@@ -942,6 +976,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
   function open(screen = 'hub', arg) {
     if (!career.state.current && screen !== 'results') screen = 'starter';
     stack = [{ screen, arg }];
+    if (screen === 'bar' && bar.waiting) stack.push({ screen: 'scene', arg: bar.waiting });
     gps.reset();
     show();
     render(true);
@@ -961,7 +996,8 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     if (screen === 'starter') return;
     sound('back');
     if (screen === 'map' && gps.unpick()) return;
-    if (stack.length === 1 || screen === 'results') {
+    if (screen === 'scene') return bar.skip();
+    if (stack.length === 1 || screen === 'results' || screen === 'jobend') {
       close();
       act('resume');
       return;
@@ -1045,6 +1081,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     el('hud-line', (H.place = t('hud-place', 'b')), (H.type = t('hud-type')), (H.time = t('hud-time', 'b'))),
     (H.prog = el('hud-prog', (H.progFill = t('', 'i')))),
     (H.par = t('hud-par', 'small')),
+    (H.job = el('hud-job', (H.jobText = t('')), (H.jobGauge = el('hud-gauge', (H.jobFill = t('', 'i')))))),
     (H.duel = el('hud-duel', (H.themName = t('')), (H.gap = t('hud-gap', 'small')))),
     (H.spill = el('hud-spill', h('span', { text: 'Spill' }), el('hud-gauge', (H.spillFill = t('', 'i'))))),
     (H.drift = el('hud-drift', h('span', { text: 'Drift' }), (H.driftN = t('', 'b')))),
@@ -1100,7 +1137,16 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     if (racing) {
       vis(H.place, st.place != null && st.of > 1);
       if (st.place != null) text(H.place, `${st.place}/${st.of}`);
-      text(H.type, TYPE[type] || '');
+      const job = st.job;
+      text(H.type, job ? job.head : TYPE[type] || '');
+      vis(H.job, !!job);
+      if (job) {
+        text(H.jobText, job.say);
+        vis(H.jobGauge, job.bar != null);
+        if (job.bar != null) fill(H.jobFill, job.bar);
+        cls(H.job, 'hot', job.hot);
+        cls(H.job, 'good', job.good);
+      }
       vis(H.time, st.time != null);
       if (st.time != null) text(H.time, clock(st.time));
       vis(H.prog, st.progress != null);
@@ -1190,6 +1236,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       open('event', id);
     },
     results(ev, result) {
+      if (ev?.type === 'job') return open('jobend', { job: ev, result });
       const e = typeof ev === 'string' ? eventById(ev) : ev;
       open('results', { ev: e, result: result || {} });
       if (result?.medal) sound('ok');

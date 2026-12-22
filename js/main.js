@@ -9,6 +9,7 @@ import { Campaign } from './campaign.js';
 import { ROAD, RING } from './net.js';
 import buildDowntown, { buildForks } from './districts/downtown.js';
 import { SHOPS, Career } from './career.js';
+import { BAR } from './story.js';
 import { createSaves } from './saves.js';
 import { createAccount, createCorner } from './account.js';
 import { createLessons } from './lessons.js';
@@ -664,6 +665,13 @@ function makeCampaign(saved) {
       buildCar,
       setLayer,
       hero: () => hero,
+      /** One of the black cars, 'margrave' or 'regent' (blackcars.js) */
+      black: id => {
+        const o = types.black()[id]();
+        setLayer(o.group, 1);
+        scene.add(o.group);
+        return o;
+      },
       rain: on => {
         S.wantRain = on;
       },
@@ -690,6 +698,7 @@ function makeCampaign(saved) {
     actions: {
       where: () => ({ di: S.di, s: S.s, road: S.road }),
       racing: () => (camp.mode === 'run' ? camp.ev.id : null),
+      shop: kind => shop(kind),
       driftLog: () => camp.log,
       mapState: () => camp.mapState(),
       quit: () => {
@@ -817,7 +826,11 @@ function settings() {
   el.replaceChildren(how, acc, fps, gear, dl, wipe);
 }
 /** The car stands on the street outside the shop while you choose */
-const SHOW = { garage: { di: 0, s: 448, lat: -5.4 }, dealer: { di: 2, s: 1985, lat: -5.4 } };
+const SHOW = {
+  garage: { di: 0, s: 448, lat: -5.4 },
+  dealer: { di: 2, s: 1985, lat: -5.4 },
+  bar: { di: BAR.di, road: BAR.road, s: BAR.s, lat: -5.4 },
+};
 function showroom(kind) {
   const p = SHOW[kind] || SHOW.garage;
   camp.showing = kind === 'dealer' ? kind : 'garage';
