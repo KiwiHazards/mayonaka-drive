@@ -7,6 +7,7 @@ import { cityTraffic, clearCity } from './city.js';
 import { arms } from './cams.js';
 import { Body, profile, accel, lapTime } from './drive.js';
 import { HULL, hull, box, collide } from './crash.js';
+import { hunt, carry, callOff } from './pursuit.js';
 import { DriftLog } from './drift.js';
 import { Career, EVENTS, TRAPS, RIVALS, SHOPS, eventLength, specOf } from './career.js';
 const HALF = 7.6, // past this inside a crossing the car belongs to the other road
@@ -53,6 +54,7 @@ export class Campaign {
           1);
     this.mode = 'off';
     this.rivals = [];
+    this.hostiles = []; // Chasers now on the road, whoever sent them: see pursuit.js
     this.pool = {};
     this.skill = null;
     this.inp = { steer: 0, gas: 0, brake: 0, hand: 0, nos: 0 };
@@ -135,6 +137,7 @@ export class Campaign {
   leaveMode() {
     const { S, U } = this.E;
     this.clearRivals();
+    callOff(this);
     this.E.fx.clearMarkers();
     this.E.forks?.show(null);
     this.E.fx.reset();
@@ -168,6 +171,7 @@ export class Campaign {
     this.body.place(s, lat, v);
     this.sync(0);
     rig.snap = true;
+    callOff(this);
     this.clearTraffic();
     this.arrive();
   }
@@ -447,6 +451,7 @@ export class Campaign {
     const lat = b.lat;
     this.traffic(dt);
     this.race(dt);
+    hunt(this, dt);
     if (b.lat !== lat) this.shoved(lat);
     this.feats(dt);
     if (this.mode === 'roam') this.look(dt);
@@ -542,9 +547,8 @@ export class Campaign {
     this.dividers(s0, lat0, env.half);
   }
   /** The drivable shape at crossing c is a cross: this road and the other. Push the car back into it. Returns the hit, if any. */
-  walls(c) {
-    const b = this.body,
-      [neg, pos] = arms(this.road, c);
+  walls(c, b = this.body, road = this.road) {
+    const [neg, pos] = arms(road, c);
     let hit = null;
     const meet = (deep, nx, ny, open) => {
       if (deep <= 0) return;
@@ -672,6 +676,7 @@ export class Campaign {
       wasDown = S.di === DOWN,
       down = di === DOWN;
     b.s += ds;
+    carry(this, from, to, ds, dir);
     if (di !== S.di) this.E.enter(di, to);
     else this.E.setRoad(to);
     for (const t of this.E.traffic)
@@ -819,6 +824,7 @@ export class Campaign {
         };
       for (const o of traffic) if (o !== t && o.on) look(o.s, o.lat, o.v, o.len);
       for (const r of this.rivals) if (r.v > 8) look(this.local(r.g), r.lat, r.v, r.len);
+      for (const h of this.hostiles) if (h.on && h.road === this.road) look(h.s, h.lat, h.along(), h.length);
       const mine = look(b.s, b.lat, b.along(), b.length);
       if (mine && dir * b.along() < -6 && !t.mad) {
         t.mad = 1;
