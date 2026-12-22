@@ -137,7 +137,6 @@ export class Chaser extends Body {
       back: 0,
       eye: Math.random() * 0.12,
       to: lat,
-      fork: 0,
       lost: false,
       brake: 0,
     });
@@ -261,17 +260,6 @@ export class Chaser extends Body {
       lat = this.aim.lat;
       want = min(want, -r);
     }
-    // forks: the lit dividers in the tunnels
-    if (!R.path.open && this.camp.free && this.camp.E.forks)
-      for (let i = 0; i < 2; i++) {
-        const E = i ? R.len - SWAP : SWAP,
-          x = (E - this.s) * d;
-        if (x < -FORK.half - 4 || x > 130) continue;
-        if (x > 40 && T && T.road === this.road && exits(this.road, d)[1] && (E === SWAP) === d < 0)
-          this.fork = T.lat * d < -FORK.lat ? 1 : 0;
-        lat = this.fork ? -5.85 * d : clamp(lat ?? -1.5 * d, -2.2, 2.2);
-      }
-    if (this.fork && this.s > SWAP + 40 && this.s < R.len - SWAP - 140) this.fork = 0;
     if ((this.eye -= dt) <= 0) {
       this.eye = 0.12 + 0.1 * (1 - this.skill);
       this.to = this.line(d, lat, near);
@@ -515,24 +503,6 @@ export class Chaser extends Body {
       const h = this.touch(0, side);
       if (h) this.wall(h.v);
     }
-    if (!R.path.open && this.camp.free && this.camp.E.forks)
-      for (let i = 0; i < 4; i++) {
-        const E = i & 1 ? R.len - SWAP : SWAP,
-          long = FORK.half + this.length / 2;
-        if (abs(this.s - E) > long) continue;
-        const x = this.lat - (i & 2 ? FORK.lat : -FORK.lat),
-          q = sg(x),
-          deep = this.reach(0, -q) + FORK.wide / 2 - abs(x);
-        if (deep <= 0) continue;
-        const nose = abs(this.s - E) > long - 1.2 && (E - this.s) * this.along() > 0;
-        this.lat += q * deep;
-        const h = this.touch(0, -q);
-        if (nose && deep > 0.35) {
-          this.wall(this.speed * 0.5);
-          this.u *= 0.45;
-        } else if (h) this.wall(h.v);
-        if (abs(cos(this.psi)) < 0.8) this.psi = this.face > 0 ? this.psi * 0.8 : wrap(PI + wrap(this.psi - PI) * 0.8);
-      }
   }
   wall(v) {
     if (v < 1.5) return;
@@ -755,15 +725,14 @@ export function carry(camp, from, to, ds, dir) {
     const way = exits(from, dir),
       branch = way[1] === to ? 1 : 0,
       end = dir > 0 ? ROAD[from].len - SWAP : SWAP;
-    // beside or past the dividers it is committed to its own tunnel
-    if (camp.free && way[1] && (h.s - end) * dir > -FORK.half - h.length / 2 && (h.lat * dir < -FORK.lat ? 1 : 0) !== branch) {
+    // the lane at the fork picks the tunnel: one that got there before the player may be in the other
+    if (camp.free && way[1] && (h.s - end) * dir > 0 && (h.lat * dir < -FORK.lat ? 1 : 0) !== branch) {
       h.lost = true;
       h.leave();
       continue;
     }
     h.s += ds;
     h.road = to;
-    h.fork = branch;
     h.turnTo = '';
     h.locate();
   }

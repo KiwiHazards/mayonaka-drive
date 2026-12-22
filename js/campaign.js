@@ -590,8 +590,8 @@ export class Campaign {
     // where a road ends or is closed, a wall right across
     if (!pos) meet(b.lat + b.reach(0, 1) - WALL, 0, 1);
     if (!neg) meet(b.reach(0, -1) - b.lat - WALL, 0, -1);
-    if (!armOpen(this.road, c, 1)) meet(b.s - c.s + b.reach(1, 0) - WALL, 1, 0);
-    if (!armOpen(this.road, c, -1)) meet(b.reach(-1, 0) - b.s + c.s - WALL, -1, 0);
+    if (!armOpen(road, c, 1)) meet(b.s - c.s + b.reach(1, 0) - WALL, 1, 0);
+    if (!armOpen(road, c, -1)) meet(b.reach(-1, 0) - b.s + c.s - WALL, -1, 0);
     // the four corner blocks. The car meets one flat on its side walls, or with its own side against the corner itself
     for (const x of [-1, 1])
       for (const y of [-1, 1]) {

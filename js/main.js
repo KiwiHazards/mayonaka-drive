@@ -665,6 +665,7 @@ function makeCampaign(saved) {
       worlds: () => world,
       useCar,
       buildCar,
+      squad: () => types.squad(),
       setLayer,
       hero: () => hero,
       /** One of the black cars, 'margrave' or 'regent' (blackcars.js) */
