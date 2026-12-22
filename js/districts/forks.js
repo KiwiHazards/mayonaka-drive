@@ -32,13 +32,31 @@ export function buildFork(path, at, { toward = 1, left, right, atlas = new Atlas
       m.set('#ff8a10', 4, 0, 4, lat > 0 ? 0.5 : 0).box(0, 1.1, 0, 0.3, 0.24, 0.3);
     }
   }
-  // struck twice a pixel apart, so thin strokes survive distance
-  const text = (s, color, size) =>
-    atlas.draw(Atlas.measure(s, size) + 3, size + 3, c => {
-      Atlas.text(c, s, 1, 1, color, size);
-      Atlas.text(c, s, 2, 1, color, size);
+  // one picture per board, arrow and lettering included: surfaces laid a centimetre apart would flicker at a distance.
+  // Letters are struck twice a pixel apart, so thin strokes survive.
+  const board = (way, w, h, turn) =>
+    atlas.draw(w, h, c => {
+      const say = (s, x, y, size) => [0, 1].forEach(k => Atlas.text(c, s, x + k, y, '#ffffff', size));
+      c.fillStyle = '#d8e4e0';
+      c.fillRect(0, 0, w, h);
+      c.fillStyle = '#0c5038';
+      c.fillRect(1, 1, w - 2, h - 2);
+      c.save();
+      c.translate(13, h / 2);
+      c.rotate(turn);
+      c.fillStyle = '#ffe070';
+      c.fillRect(-2, -2, 4, 13);
+      c.beginPath();
+      c.moveTo(-7, -1);
+      c.lineTo(7, -1);
+      c.lineTo(0, -12);
+      c.fill();
+      c.restore();
+      const middle = (s, size) => Math.round(24 + (w - 28 - Atlas.measure(s, size)) / 2);
+      say(way.jp, middle(way.jp, 16), 3, 16);
+      say(way.name, middle(way.name, 12), 22, 12);
     });
-  const names = [left, right].map(w => [text(w.jp, '#ffffff', 16), text(w.name, '#ffffff', 12)]);
+  const faces = [board(left, 102, 36, -Math.PI / 4), board(right, 192, 36, 0)];
   const signs = [70, 40].flatMap(back => [
     [back, toward],
     [back, -toward],
@@ -50,24 +68,11 @@ export function buildFork(path, at, { toward = 1, left, right, atlas = new Atlas
       [0, -4.9, 3.4],
       [1, 1.6, 6.4],
     ]) {
-      m.set('#d8dce0', 0.5).box(x, 5.2, 0, w, 1.2, 0.08, '');
-      m.set('#2a2830').bar([x, 6.4, -0.02], [x, 6.6, -0.02], 0.08);
-      if (way !== toward) continue;
-      m.set('#14684a', 0.55).quad(
-        [x - w / 2 + 0.05, 5.25, 0.05],
-        [x + w / 2 - 0.05, 5.25, 0.05],
-        [x + w / 2 - 0.05, 6.35, 0.05],
-        [x - w / 2 + 0.05, 6.35, 0.05],
-      );
-      const [jp, en] = names[i],
-        cx = x + 0.3;
-      m.set('#ffffff', 1.2, 0, 1);
-      m.sign(jp, cx, 5.63, 0.07, Math.min(w - 0.9, (0.74 * jp.w) / jp.h), 0.74);
-      m.sign(en, cx, 5.24, 0.07, Math.min(w - 0.9, (0.42 * en.w) / en.h), 0.42);
-      m.set('#ffe070', 1.6);
-      m.move(x - w / 2 + 0.42, 5.7, 0.07, 0, 0, i ? 0 : (3 * Math.PI) / 4);
-      m.quad([-0.07, -0.3, 0], [0.07, -0.3, 0], [0.07, 0.08, 0], [-0.07, 0.08, 0]).tri([-0.2, 0.05, 0], [0.2, 0.05, 0], [0, 0.34, 0]);
-      m.pop();
+      m.set('#2c3a38', 0.05).quad([x + w / 2, 5.2, -0.04], [x - w / 2, 5.2, -0.04], [x - w / 2, 6.4, -0.04], [x + w / 2, 6.4, -0.04]);
+      for (const k of [-0.3, 0.3]) m.set('#2a2830').bar([x + k * w, 6.35, -0.08], [x + k * w, 6.6, -0.08], 0.08);
+      // the face towards nobody is plain too
+      if (way === toward) m.set('#ffffff', 1.1, 0, 1).sign(faces[i], x, 5.2, 0.04, w, 1.2);
+      else m.set('#2c3a38', 0.05).quad([x - w / 2, 5.2, 0.04], [x + w / 2, 5.2, 0.04], [x + w / 2, 6.4, 0.04], [x - w / 2, 6.4, 0.04]);
     }
   }
   const group = new THREE.Group();
