@@ -18,7 +18,7 @@ Work stopped before any of it was built because the usage limit was close. Stand
 1 and 2 can run side by side. After 2, tasks 3, 4 and 5 can run side by side. If usage is short, do one at a time: 1 is useful alone and can go live alone.
 Task 2 is the hard one and touches shared files, so one agent should do it alone. The others own separate files on purpose.
 
-Tasks 1 to 6 are built and checked on `claude/modest-cannon-52gq4z` (see STATE.md). Left: merge it into `main` and update the artifact, step 4 of task 6 below. The artifact belongs to the account that made it; another account's Claude gets "not found" for it.
+Tasks 1 to 6 are built, checked and in `main` (see STATE.md). Left: update the artifact, step 4 of task 6 below. The artifact belongs to the account that made it; another account's Claude gets "not found" for it.
 
 ## Ideas for later
 - Rivals downtown: they drive by loop metres (`g`, `prof`), so they cannot leave the loop yet.

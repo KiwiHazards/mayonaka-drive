@@ -20,9 +20,9 @@ It has casual mode and the full campaign. Nothing after that commit is live.
 | Task | State |
 |---|---|
 | 1 Drift tuner and mechanic, 3 streets, 4 blocks | Done, in `main` |
-| 2 Road network | Done, on `claude/modest-cannon-52gq4z`. js/net.js, js/city.js, js/districts/downtown.js, and changes in campaign.js, cams.js, main.js |
-| 5 Map and GPS | Done, same branch. js/gps.js, gps.css |
-| 6 Put together | Built and checked, same branch (it holds all of `road-network` and `main`). Left: merge into `main`, update the artifact |
+| 2 Road network | Done, in `main`. js/net.js, js/city.js, js/districts/downtown.js, and changes in campaign.js, cams.js, main.js |
+| 5 Map and GPS | Done, in `main`. js/gps.js, gps.css |
+| 6 Put together | Built, checked, in `main`. Left: update the artifact |
 
 What a player gets: in free roam the kerb lane at a tunnel fork leads to or from the city centre; downtown has 8 roads, 16 junctions, working signals and traffic; a minimap (K), next-turn guidance, and a full map (J) where any pin or road can be the destination. The 24 loop events keep to the loop and no fork opens during them.
 
