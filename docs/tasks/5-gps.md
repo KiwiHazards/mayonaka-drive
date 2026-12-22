@@ -1,0 +1,11 @@
+# Task 5: interactive map and GPS
+
+Read CLAUDE.md and docs/tasks/2-road-network.md; the network must be merged first. You own js/gps.js (new), gps.css, and in js/menu.js the parts `mapScreen` (with its helpers) and `drawMap`, which move into gps.js. Everything is drawn from `plan()`, `nearest()` and `route()` in js/net.js, never from its own copy of the roads.
+
+1. **Minimap** in the HUD, bottom left as now: roads round the car from the plan, heading up, smooth, with the route as a bright line, quarters lightly tinted, pins for events, shops, traps and rivals, pins off the edge held at the rim. Click, tap or press K to change size: near, wide, off. Zoom eases out with speed. Smooth through tunnels.
+2. **Guidance**: with a destination set, a next-turn card (arrow, distance rounded sensibly, road name in English and Japanese), distance left, and a rough time. Recalculates by itself when you leave the route. Optional glowing arrows on the road at the turn, through `fx.marker` or a small mesh of your own. A soft chime from `P.sfx`, never a voice. "Lane left for Ginza" before a tunnel fork.
+3. **Full map** (the pause menu's Map, also on J in the campaign; Tab keeps opening the menu; M, N and B already belong to the radio): pan by drag, zoom by wheel, pinch and buttons, keyboard and gamepad friendly, labels that do not collide. Pick any pin, or any point on a road, and get "Set destination" beside today's Start and Drive there. Show the route on the map with its length. Keep today's list, filters, medals and event details, and their behaviour.
+4. Destination is cleared on arrival with a small notice, survives closing the menu, and is ignored during events on the ring. Destination runs (HANDOFF.md, task 6) will call the same functions: export `createGps(kit)` with `setTarget`, `clear`, `target`, `mini`, `screen`, `update(dt, car)`.
+
+Look: like a 1990s car navigation screen in this game's palette (campaign.css), pixel lettering, no gradients. Works at 1280x720, 390x844 and 844x390. Drawing the minimap must stay under .5 ms.
+Tests: the car's dot is on the road for 1000 random places on every road; routes match `route()`; keyboard only walk-through; screenshots of all three parts on desktop and phone. Report under 200 words.

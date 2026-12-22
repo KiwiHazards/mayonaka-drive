@@ -1,0 +1,2 @@
+D.shot({d:0,s:478}); C.career.state.cash=1e9; C.career.pickStarter('tsubame'); if(!C.career.owns('CARID')) C.career.addCar('CARID'); C.career.setLook('CARID',{paint:PNT,glow:GLW}); C.enterMode(); S.run=true; C.career.state.fans=1e6; C.start('EVT'); C.read=()=>{ const i=C.inp,b=C.body; i.gas=1; i.steer=Math.max(-1,Math.min(1,(-2.1-b.lat)*.06-b.psi*3+C.curveG(C.G(S.di,b.s+20))*60)); i.brake=i.hand=i.nos=0; return i; };
+step(7.5); for(let k=0;k<10;k++){ D.rig.set(k); step(.35); await snap('k'+k); } return S.di+' '+(S.v*3.6|0);

@@ -1,0 +1,8 @@
+window.D_=D; const {profile}=await import('./js/drive.js'); eval(PILOT); D.shot({d:0,s:478}); C.career.state.cash=1e9; C.career.pickStarter('tsubame'); C.career.addCar('raiden'); C.enterMode(); S.run=true; const out=[]; C.E.pop=()=>{}; const prof=sp=>profile(sp,g=>C.curveG(g),C.loop,{skill:.95});
+C.roam(); C.put(0,900,-2.1); C.fit(); let sw=0,last=S.di,bad=0,over=0,mx=0,n=0,hits=0; const cr=C.crash.bind(C); C.crash=(v,s,w)=>{ if(v>2.6) hits++; cr(v,s,w); };
+const watch=()=>{ if(S.di!==last){ sw++; last=S.di; } const b=C.body; if(![b.s,b.lat,b.u,b.w,b.r,b.psi].every(Number.isFinite)) bad++; if(Math.abs(b.lat)>8.2) bad++; const T=D.traffic().filter(t=>t.on); mx=Math.max(mx,T.length); n++; for(let i=0;i<T.length;i++) for(let j=i+1;j<T.length;j++) if(Math.abs(T[i].s-T[j].s)<(T[i].len+T[j].len)/2-.4&&Math.abs(T[i].lat-T[j].lat)<1.3) over++; };
+if(REV){ /* turn round with the handbrake, then drive the whole loop the wrong way */
+ const b=C.body; C.read=()=>{ const i=C.inp; const t=C._t=(C._t||0)+1/60; i.gas=.6; i.brake=0; i.nos=0; const want=Math.PI; let e=want-b.psi; e-=Math.round(e/6.2832)*6.2832; const k=C.curveG(C.G(S.di,b.s-25)); let st=e*2.2-(b.lat-3.6)*-.05*-1; if(Math.abs(e)<.6) st=e*3+(b.lat-3.6)*.07-k*60; i.steer=Math.max(-1,Math.min(1,st)); i.hand=Math.abs(e)>1&&b.speed>8?1:0; i.gas=b.speed<40?1:0; return i; }; step(150,{},watch); out.push('turned '+b.psi.toFixed(2)+' v '+(b.speed*3.6|0)+' di '+S.di+' s '+(b.s|0)); await snap('rev'); }
+else { step(150,{},()=>{ pilot(C,S,{prof,k:.9}); watch(); }); await snap('fwd'); }
+out.push(`swaps ${sw} bad ${bad} trafficOverlapFrames ${over}/${n} max traffic ${mx} hits ${hits} km ${C.career.state.stats.km.toFixed(1)}`);
+return out.join('\n');
