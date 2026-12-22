@@ -370,6 +370,7 @@ function wheelBits(br, ty, disc, caliper) {
 }
 
 // ---------- drawing on one car ----------
+const soft = (v, max) => (v <= max - 0.005 ? v : max - 0.005 * Math.exp(-(v - max + 0.005) / 0.03));
 function tools(m, id, kit) {
   const { S, coarse } = kit,
     c = CAR[id],
@@ -395,7 +396,8 @@ function tools(m, id, kit) {
     zMax,
     royale: id === 'royale',
     s: st => m.set(...st),
-    hold: p => [clamp(p[0], -xMax, xMax), p[1], clamp(p[2], zMin, zMax)],
+    // eases into the limit instead of stopping at it: points that pile up on one line leave a patch without a normal
+    hold: p => [Math.sign(p[0]) * soft(Math.abs(p[0]), xMax), p[1], -soft(-soft(p[2], zMax), -zMin)],
     /** A point at height y standing o out from the body (skin or bumper, whichever is further) at plan position u, side sx */
     out(sx, u, y, o, { ref = y, swept = 0 } = {}) {
       const [x, z] = S.out(u),
@@ -696,7 +698,7 @@ function bucket(k) {
   for (const s of [-1, 1])
     m.tube(
       vs.map(v => at(s, v, 0.022)),
-      0.014,
+      0.018,
       5,
     );
   m.tube(
