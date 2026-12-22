@@ -445,7 +445,7 @@ function poseHero(dt) {
   g.updateMatrixWorld(true);
   U.uHead.value.set(0, 0.62, Math.max(-2.3, hero.specs?.head?.[0][2] ?? -2.3)).applyMatrix4(g.matrixWorld);
   U.uHeadDir.value.set(0, -0.035, -1).transformDirection(g.matrixWorld);
-  const h = S.run ? 2.6 : 0;
+  const h = !S.run ? 0 : S.flash > 0 && ((S.flash * 8) | 0) % 2 ? 9 : 2.6; // two quick flashes of high beam
   U.uHeadCol.value.set(h, h * 0.86, h * 0.62);
 }
 
@@ -691,6 +691,7 @@ function makeCampaign(saved) {
     actions: {
       where: () => ({ di: S.di, s: S.s, road: S.road }),
       racing: () => (camp.mode === 'run' ? camp.ev.id : null),
+      battling: () => camp.battle.on,
       driftLog: () => camp.log,
       mapState: () => camp.mapState(),
       quit: () => {
@@ -802,7 +803,8 @@ function settings() {
     ['Radio, camera and view', 'O'],
     ['Manual gears on or off', 'T'],
     ['FPS counter', 'Y'],
-    ['Gamepad', 'Triggers, left stick, A slide, B nitro'],
+    ['Flash the lights', 'G'],
+    ['Gamepad', 'Triggers, left stick, A slide, B nitro, Y lights'],
   ])
     dl.append(mk('div', {}, mk('dt', { textContent: a }), mk('dd', { textContent: c })));
   const acc = mk('button', { type: 'button', className: 'cm-btn', textContent: 'Save account', onclick: () => account.open() }),
@@ -1148,7 +1150,7 @@ function bind() {
       Tab: () => openHub(),
       j: () => openMap(),
       k: () => S.photo || menu.gps.cycle(),
-      g: () => {},
+      g: () => camp.flash(),
     };
   addEventListener('keydown', e => {
     if (e.target.id === 'vol' || e.ctrlKey || e.metaKey || e.altKey) return;

@@ -8,12 +8,13 @@ import { arms } from './cams.js';
 import { Body, profile, accel, lapTime } from './drive.js';
 import { HULL, hull, box, collide } from './crash.js';
 import { DriftLog } from './drift.js';
-import { Battles } from './battle.js';
-import { Career, EVENTS, TRAPS, RIVALS, SHOPS, eventLength, specOf } from './career.js';
+import { Battles, FAR } from './battle.js';
+import { Career, CAR_STATS, EVENTS, TRAPS, RIVALS, SHOPS, eventLength, specOf } from './career.js';
 const HALF = 7.6, // past this inside a crossing the car belongs to the other road
   LANE = [-5.4, -2.1, 2.1, 5.4],
   REF = { D: 'tsubame', C: 'kagero', B: 'suisei', A: 'raiden', S: 'gekko' },
-  KERB = -5.4;
+  KERB = -5.4,
+  TOUCH = globalThis.matchMedia?.('(hover: none)').matches;
 const TINT = {
     race: '#ff5a6e',
     time: '#8ff5dc',
@@ -86,9 +87,9 @@ export class Campaign {
   get on() {
     return this.mode !== 'off';
   }
-  /** Any road may be taken: free roam and city runs. Other events keep to the loop. */
+  /** Any road may be taken: free roam and city runs. Battles and other events keep to the loop. */
   get free() {
-    return this.mode === 'roam' || !!this.ev?.road;
+    return (this.mode === 'roam' && !this.battle.on && !this.battle.shut) || !!this.ev?.road;
   }
   /** May something start in free roam now? The one place to ask: anything that keeps the player busy gets its line here. */
   get idle() {
@@ -200,7 +201,9 @@ export class Campaign {
     const here = o => ROAD[roadOf(o)]?.di === S.di;
     this.near = null;
     this.spots = [];
-    if (this.mode === 'roam') {
+    if (this.battle.on) {
+      // nothing to stop for
+    } else if (this.mode === 'roam') {
       const at = {};
       for (const e of EVENTS)
         if (here(e)) {
@@ -226,6 +229,7 @@ export class Campaign {
     this.finish = null;
     this.mode = 'roam';
     this.count = null;
+    this.battle.ready();
     this.marks();
     this.E.rain(this.roamRain || false);
     this.E.P.intensity?.(0.6);
@@ -290,17 +294,23 @@ export class Campaign {
     this.marks();
     this.E.P.intensity?.(0.3);
   }
+  /** A car of this model nobody is using, if there is one */
+  spare(id) {
+    return this.pool[id]?.find(h => !this.rivals.some(x => x.o === h));
+  }
+  poolCar(id) {
+    let h = this.spare(id);
+    if (h) return h;
+    h = this.E.buildCar(id, { detail: 'rival' });
+    this.E.setLayer(h.group, 1);
+    this.E.scene.add(h.group);
+    h.group.visible = false;
+    (this.pool[id] ||= []).push(h);
+    return h;
+  }
   addRival(r, ev, s, lat, i) {
     r = { ...r, ...this.career.rivalCar(r.id) }; // what they drive now
-    const list = (this.pool[r.car] ||= []),
-      used = this.rivals.filter(x => x.r.car === r.car).length,
-      o =
-        list[used] ||
-        (list[used] = (h => {
-          this.E.setLayer(h.group, 1);
-          this.E.scene.add(h.group);
-          return h;
-        })(this.E.buildCar(r.car, { detail: 'rival' })));
+    const o = this.poolCar(r.car);
     o.setLook(r.look || {});
     o.group.visible = true;
     // rivals drive cars that fit the event: tuned to sit near the player, a little up or down by skill
@@ -343,6 +353,7 @@ export class Campaign {
     });
   }
   clearRivals() {
+    this.battle.drop();
     for (const r of this.rivals) r.o.group.visible = false;
     this.rivals = [];
   }
@@ -451,9 +462,11 @@ export class Campaign {
     if (b.hit) this.crash(b.hit.v, b.hit.side, 'wall', b.hit.z);
     this.swap();
     this.sync(dt);
+    if (this.mode === 'roam') this.battle.update(dt);
     const lat = b.lat;
     this.traffic(dt);
     this.race(dt);
+    if (this.mode === 'roam') this.battle.knocks(dt);
     if (b.lat !== lat) this.shoved(lat);
     this.feats(dt);
     if (this.mode === 'roam') this.look(dt);
@@ -498,6 +511,8 @@ export class Campaign {
       nos = Math.max(nos, B(1) > 0.5 ? 1 : 0);
       up = B(5) > 0.5 ? 1 : 0;
       down = B(4) > 0.5 ? 1 : 0;
+      if (B(3) > 0.5 && !this.y0) this.flash();
+      this.y0 = B(3) > 0.5;
     }
     const u = up || h.up ? 1 : 0,
       d = down || h.down ? 1 : 0;
@@ -716,6 +731,7 @@ export class Campaign {
     S.ind = 0;
     S.sig = 0;
     S.clock += dt / 4;
+    if (S.flash > 0) S.flash -= dt;
     S.tun = path.open ? 0 : Math.max(1 - clamp((b.s - TUN + 24) / 30, 0, 1), clamp((b.s - (L - TUN) + 6) / 30, 0, 1));
     S.rush = clamp((b.speed - 38) / 45, 0, 1) + (b.burning ? 0.5 : 0);
     if (dt > 0 && S.di === DOWN) this.lastG = null;
@@ -773,7 +789,7 @@ export class Campaign {
     const { S, traffic, P } = this.E,
       b = this.body,
       face = Math.cos(b.psi) < 0 ? -1 : 1,
-      dens = this.mode === 'show' ? 0 : this.ev ? (this.ev.traffic ?? 0.5) : 0.8,
+      dens = this.mode === 'show' ? 0 : this.ev ? (this.ev.traffic ?? 0.5) : this.battle.on ? 0.3 : 0.8,
       max = Math.round(traffic.length * dens),
       L = this.paths[S.di].len,
       on = traffic.filter(t => t.on).length;
@@ -908,11 +924,11 @@ export class Campaign {
       const gapMe = r.gone - this.gone;
       if (gapMe > 0) ahead++;
       let s = this.local(r.g);
-      if (run && this.time > r.react) {
-        const ch = this.ev.chapter,
+      if (r.goal != null || (run && this.time > r.react)) {
+        const ch = this.ev?.chapter || 1, // without an event js/battle.js sets the speed they aim for
           ease = 0.68 + 0.045 * ch - clamp((gapMe - 140) / 400, 0, 1) * (0.24 - 0.03 * ch),
-          band = clamp(1 - (gapMe - 10) * (0.0031 - 0.0004 * ch), ease, this.ev.type === 'duel' ? 1.05 : 1.04 + r.r.skill * 0.02);
-        let want = r.prof[Math.floor(r.g / 5) % r.prof.length] * r.pace * band * (r.done ? 0.55 : 1);
+          band = clamp(1 - (gapMe - 10) * (0.0031 - 0.0004 * ch), ease, this.ev?.type === 'duel' ? 1.05 : 1.04 + r.r.skill * 0.02);
+        let want = r.goal ?? r.prof[Math.floor(r.g / 5) % r.prof.length] * r.pace * band * (r.done ? 0.55 : 1);
         if ((r.think -= dt) <= 0) {
           r.think = 0.14;
           const k = (this.curveG(r.g + 20 + r.v * 0.9) + this.curveG(r.g + 45 + r.v * 1.6)) * 420,
@@ -937,7 +953,7 @@ export class Campaign {
               to = l;
             }
           }
-          r.to = to;
+          r.to = r.hold ?? to;
           r.jam = best;
         }
         const see = (os, ol, ov, len, w) => {
@@ -1006,7 +1022,7 @@ export class Campaign {
         rain: S.rain,
         pitch: 0,
         roll: clamp(this.curveG(r.g) * r.v * r.v * 0.003, -0.04, 0.04),
-        indicator: 0,
+        indicator: r.haz > 0 ? 2 : 0, // both sides
       });
       fx.car(
         r.r.id,
@@ -1152,6 +1168,11 @@ export class Campaign {
       } else if (Math.abs(d) < 13 && Math.abs(p.lat - b.lat) < 6.5 && b.speed < 24) this.near = p;
     }
   }
+  /** Flash the headlights: a rival close by takes it as a challenge */
+  flash() {
+    this.E.S.flash = 0.5;
+    if (this.mode === 'roam') this.battle.ask();
+  }
   spotOf(id) {
     return [...EVENTS, ...SHOPS, ...TRAPS].find(e => e.id === id) || SHOPS[0];
   }
@@ -1173,7 +1194,22 @@ export class Campaign {
         const [di, s] = this.where(r.g);
         return { road: RING[di], s, lat: r.lat };
       }),
-      course: run && !ev.road ? { di: ev.di, s: ev.s, dist: this.dist, gone: this.gone } : null,
+      course:
+        run && !ev.road
+          ? { di: ev.di, s: ev.s, dist: this.dist, gone: this.gone }
+          : this.battle.now?.at
+            ? { ...this.battle.now.at, dist: FAR, gone: this.gone }
+            : null,
+    };
+  }
+  rivalPrompt() {
+    const r = this.mode === 'roam' ? this.battle.near : null;
+    if (!r) return null;
+    const c = this.career;
+    return {
+      key: 'g',
+      show: this.inp.pad ? 'Y' : TOUCH ? 'Flash' : 'G',
+      text: `${r.r.name}, ${CAR_STATS[r.r.car].name}, ¥${c.prize(r.r.id).cash.toLocaleString('en')}`,
     };
   }
   hud() {
@@ -1217,7 +1253,8 @@ export class Campaign {
       drift: run && ev.type === 'drift' ? Math.round(this.score) : null,
       spill: run && ev.type === 'tofu' ? this.spill : null,
       wrongWay: this.wrong > 1.2,
-      prompt: this.near && this.mode === 'roam' ? { key: 'Enter', text: this.near.name } : null,
+      prompt: this.near && this.mode === 'roam' ? { key: 'Enter', text: this.near.name } : this.rivalPrompt(),
+      battle: this.mode === 'roam' ? this.battle.hud() : null,
       near: this.near && this.mode === 'roam' ? { name: this.near.name, kind: this.near.kind } : null,
       map: Object.assign(m, this.mapState()),
       car: { road: this.road, s: b.s, lat: b.lat, psi: b.psi, v: b.speed },

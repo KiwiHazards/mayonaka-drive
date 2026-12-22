@@ -908,6 +908,36 @@
 .hud-race b {
   font-weight: 400;
 }
+.hud-battle {
+  left: 50%;
+  top: 10px;
+  translate: -50% 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  gap: 2px 12px;
+  max-width: min(420px, 60cqw);
+  text-align: center;
+  background: #1b0f24b3;
+  padding: 4px 14px 8px;
+}
+.hud-battle b {
+  flex-basis: 100%;
+  font-size: 32px;
+  font-weight: 400;
+  color: var(--vfd);
+}
+.hud-battle.behind b {
+  color: #ffb48a;
+}
+.hud-battle .hud-pay {
+  color: #ffd27a;
+}
+.hud-battle q {
+  flex-basis: 100%;
+  font-size: 14px;
+}
 .hud-line {
   display: flex;
   justify-content: center;
@@ -1143,6 +1173,16 @@
   .hud-money .cm-cash {
     font-size: 16px;
   }
+  .hud-battle {
+    top: 58px;
+    max-width: calc(100cqw - 24px);
+  }
+  .cm .hud-prompt {
+    width: max-content;
+    max-width: calc(100cqw - 24px);
+    height: auto;
+    white-space: normal;
+  }
   .hud-race {
     top: 58px;
     width: min(320px, calc(100cqw - 24px));
@@ -1205,6 +1245,12 @@
   .hud-map {
     top: auto;
     bottom: 176px;
+  }
+  .hud-battle {
+    top: 146px;
+  }
+  .hud-battle b {
+    font-size: 26px;
   }
   .hud-race {
     top: 84px;

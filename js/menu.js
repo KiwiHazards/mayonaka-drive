@@ -316,6 +316,19 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
                   'quit',
                 )
               : null,
+            act('battling')
+              ? item(
+                  'Give up the battle',
+                  'やめる',
+                  'player',
+                  () => {
+                    sound('back');
+                    close();
+                    act('quit');
+                  },
+                  'quit',
+                )
+              : null,
             item('Map', '地図', 'race', () => go('map'), 'map'),
             item('Garage', '車庫', 'garage', () => go('garage'), 'garage'),
             car() ? item('Mechanic', '整備士', 'garage', () => go('setup', car()), 'setup') : null,
@@ -1049,6 +1062,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     (H.spill = el('hud-spill', h('span', { text: 'Spill' }), el('hud-gauge', (H.spillFill = t('', 'i'))))),
     (H.drift = el('hud-drift', h('span', { text: 'Drift' }), (H.driftN = t('', 'b')))),
   );
+  H.battle = el('hud-battle', (H.batGap = t('', 'b')), (H.batName = t('')), (H.batPay = t('hud-pay')), (H.batLine = t('', 'q')));
   H.count = el('hud-count');
   H.wrong = el('hud-wrong', h('span', { text: 'Wrong way' }), h('small', { lang: 'ja', text: '逆走' }));
   H.skill = el(
@@ -1065,14 +1079,14 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       type: 'button',
       class: 'hud-prompt',
       onclick: () =>
-        dispatchEvent(new KeyboardEvent('keydown', { key: H.key.textContent, code: 'Key' + H.key.textContent, bubbles: true })),
+        dispatchEvent(new KeyboardEvent('keydown', { key: H.promptKey, code: 'Key' + H.promptKey.toUpperCase(), bubbles: true })),
     },
     H.key,
     (H.promptText = t('')),
   );
   H.map = h('canvas', { class: 'hud-map', width: 96, height: 96, role: 'img', 'aria-label': 'Minimap' });
   H.nitro = el('hud-nitro', h('span', { text: 'Nitro' }), el('hud-gauge', (H.nitroFill = t('', 'i'))));
-  hudEl.append(H.money, H.race, H.count, H.wrong, H.skill, H.near, H.prompt, H.map, H.nitro, gps.card);
+  hudEl.append(H.money, H.race, H.battle, H.count, H.wrong, H.skill, H.near, H.prompt, H.map, H.nitro, gps.card);
   gps.attach(H.map);
   const seen = new Map();
   const set = (node, key, v, apply) => {
@@ -1122,6 +1136,22 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       vis(H.drift, type === 'drift' && st.drift != null);
       if (st.drift != null) text(H.driftN, num(st.drift));
     }
+    const f = st.battle;
+    vis(H.battle, !!f);
+    if (f) {
+      const over = f.won != null,
+        m = Math.round(f.gap || 0);
+      text(
+        H.batGap,
+        over ? (f.won ? 'You win' : 'You lose') : f.gap == null ? 'Line up at 80 km/h' : m === 0 ? 'Side by side' : `${Math.abs(m)} m`,
+      );
+      text(H.batName, over ? f.why || f.name : f.gap == null ? f.name : m > 0 ? 'You lead' : m < 0 ? f.name + ' leads' : f.name);
+      vis(H.batPay, over && f.cash > 0);
+      text(H.batPay, over ? `+${yen(f.cash)}, ${num(f.fans)} fans` : '');
+      vis(H.batLine, over);
+      text(H.batLine, over ? f.line : '');
+      cls(H.battle, 'behind', over ? !f.won : m < 0);
+    }
     const c = st.count;
     vis(H.count, c != null && c !== '' && c !== 0);
     if (c != null) {
@@ -1129,7 +1159,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       cls(H.count, 'go', c === 'GO');
     }
     vis(H.wrong, st.wrongWay);
-    vis(H.skill, !!st.skill);
+    vis(H.skill, !!st.skill && !f);
     if (st.skill) {
       text(H.pts, num(st.skill.points));
       text(H.mult, 'x' + st.skill.mult);
@@ -1143,7 +1173,8 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     }
     vis(H.prompt, !!st.prompt);
     if (st.prompt) {
-      text(H.key, st.prompt.key);
+      H.promptKey = st.prompt.key;
+      text(H.key, st.prompt.show || st.prompt.key);
       text(H.promptText, st.prompt.text);
     }
     slide.update(st.slide);
