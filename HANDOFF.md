@@ -18,10 +18,10 @@ Work stopped before any of it was built because the usage limit was close. Stand
 1 and 2 can run side by side. After 2, tasks 3, 4 and 5 can run side by side. If usage is short, do one at a time: 1 is useful alone and can go live alone.
 Task 2 is the hard one and touches shared files, so one agent should do it alone. The others own separate files on purpose.
 
-Tasks 1, 3 and 4 are done on `claude/modest-cannon-52gq4z` (see STATE.md). Left: 2, 5, 6.
+Tasks 1, 3 and 4 are done and in `main` (see STATE.md). Left: 2, 5, 6.
 
 ## Putting downtown in the game (rest of task 2)
-Start from that branch; it already has `js/net.js`. Keep net.js the only source of roads, names and signals: grid.js reads `ROADS`, `JUNCTIONS`, `DOWN`, `quarter` and `signal` from it.
+Start from `main`; it already has `js/net.js`. Keep net.js the only source of roads, names and signals: grid.js reads `ROADS`, `JUNCTIONS`, `DOWN`, `quarter` and `signal` from it.
 `js/districts/downtown.js` only has to join the parts, as `tools/downtown.html` does:
 ```js
 const grid = makeGrid(), lights = [], a = makeLayer(lights, { atlas: 1024 }), b = makeLayer(lights, { atlas: 2048 });

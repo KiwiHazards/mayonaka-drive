@@ -10,12 +10,14 @@ It has casual mode and the full campaign. Nothing after that commit is live.
 
 ## In `main`, not live
 1. All source reformatted with Prettier. No behaviour change: see Checks.
-2. Plug-in points for the next features, with placeholders behind them. **Do not make `main` live yet**: the garage and pause menu now show a "Mechanic" / "Setup" screen that only says "Coming soon".
+2. Plug-in points for the next features. The "Coming soon" setup screen is gone: the drift tuner is behind it now.
    - campaign.js: `this.log = new DriftLog()`, stepped every physics step, `take()` feeds skill feats, `hud()` returns `slide`; inputs `clutch` (F, gamepad X) and `fine` (Z) are read but do nothing yet
    - menu.js: `createTuner(kit)` for the setup screen, `createSlideGauge` in the HUD
    - tuner.css and gps.css are linked and empty
 
-## On branch `claude/modest-cannon-52gq4z`, not in `main`
+3. The tasks below, merged from `claude/modest-cannon-52gq4z`.
+
+## Tasks
 | Task | State |
 |---|---|
 | 1 Drift tuner and mechanic | Done and wired in. `js/setup.js` (sliders, presets, defaults), `js/drift.js` (gauge data, feats, mechanic's findings), `js/tuner.js` (screen). No ride height slider. |
@@ -28,7 +30,7 @@ It has casual mode and the full campaign. Nothing after that commit is live.
 - Fixed on the way: game keys no longer act while a campaign menu is open; rivals are matched to your car without its setup.
 - "Clean switch" and "Clean hold" pay at most once every 25 s each: drift1 pays about 7% more than before, its score is the same.
 
-| Check on that branch | Result |
+| Check after merging tasks 1, 3 and 4 | Result |
 |---|---|
 | Physics at default setup, 7 cars, against the live build | Bit-identical |
 | Casual mode, 18 frames | Pixel-identical |
@@ -39,7 +41,7 @@ It has casual mode and the full campaign. Nothing after that commit is live.
 
 Downtown is about 920 k triangles in all and takes about 1.7 s to build in the container. It has only been seen in `tools/downtown.html`, never driven.
 
-## Checks (all run on `main` on that date)
+## Earlier checks (before tasks 1, 3 and 4)
 | Check | Result |
 |---|---|
 | Physics, all 7 cars, 240 s of random input against the live build | Bit-identical |
