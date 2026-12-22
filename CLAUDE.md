@@ -30,6 +30,7 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/physics.mjs [OLD_DIR]` | Car figures; proves two builds have identical physics |
 | `tools/crash.mjs [OLD_DIR]`, `tools/page/{hull,reverse}.js` | Reversing, three-point turn, walls and car against car for all seven cars, with limits (exits with 1); the models measured against their hitboxes; reversing in the game from keys and gamepad |
 | `tools/slides.mjs [OLD_DIR]`, `tools/page/slides.js` | Drifting for all seven cars from keys and stick: start, hold, swing over, exit, 90, 180, donut, turn from reverse, no spins without the handbrake, dry and wet, three step sizes (exits with 1); 90s at every downtown junction and 180s in the game, with chase camera stills |
+| `tools/page/flicker.js` | Flashing lights, measured: pixels that jump with time, with the car creeping, and with a far near plane (surfaces fighting for depth); heat maps. `PLACES=[...] FRAMES=30` |
 | `tools/screens.mjs`, `tools/keys.mjs`, `tools/save.mjs` | Menus as screenshots (desktop and phone), keyboard flow, saves against a stub |
 | `tools/setup.mjs`, `tools/grid.mjs`, `tools/net.mjs` | Setup sliders and mechanic, downtown layout, road network: Node only |
 | `tools/city.mjs` | Downtown traffic alone, in Node |
@@ -94,7 +95,7 @@ Only one district is shown at a time. `di` 0 Roppongi (street, 2220 m), 1 Shinju
 - `D.path`, `S.di` and `% 3` assume three districts in a ring. Casual mode needs that to stay true for 0 to 2.
 - Downtown is `di` 3 (`DOWN`): `S.road` says which of its roads the car is on. It is not on the loop, so `G`, `local`, `loop`, `off` and `DEFS[3]` do not exist there. Use `camp.path` and `camp.road`.
 - Downtown and the forks are built when the campaign starts, never in casual mode: `E.forks` is null before that. Forks open only in free roam, and have signs but nothing in the road: the lane you are in at the swap point picks the way.
-- Signs: never lay one surface a centimetre over another, they flicker at a distance. Draw the whole face as one picture.
+- Signs: never lay one surface a centimetre over another, they flicker at a distance. Draw the whole face as one picture. Sign modes 1, 5 and 8 are drawn a few centimetres nearer in depth (`VERT` in kit.js) and outside cameras have their near plane at 0.3 m (cams.js) for this; check new places with `tools/page/flicker.js`. No sign blinks at random.
 - The centre barrier (`mid` groups) is hidden in campaign mode for every district, including those built later (`arrive()`).
 - Menu fades block input and take time: `S.fade`, `hop`. Resume from a shop must go through `fade()`.
 - Space and Enter must not trigger focused deck buttons while driving (driving keys blur them).

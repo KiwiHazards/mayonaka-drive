@@ -32,7 +32,7 @@ Tasks 1 to 6 are built, checked and in `main` (see STATE.md). Left: update the a
 ```bash
 git worktree add ../mayonaka-drift -b drift-tuner && cd ../mayonaka-drift && python3 -m http.server 8141
 ```
-Give the agent the brief, CLAUDE.md, and that folder and port. It commits on its branch and reports: what exists, test numbers, what is untested. Then merge, run `tools/check.sh all /tmp/base` (made with `git worktree add /tmp/base 28e5ac2`, the live build), and update STATE.md.
+Give the agent the brief, CLAUDE.md, and that folder and port. It commits on its branch and reports: what exists, test numbers, what is untested. Then merge, run `tools/check.sh all /tmp/base` (made with `git worktree add /tmp/base 994f8cb`, the live build), and update STATE.md.
 
 ## Task 6: finish and make live
 1. Hide or finish anything that still says "Coming soon".
