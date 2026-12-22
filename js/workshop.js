@@ -11,40 +11,43 @@ const DI = 0, // the district the room borrows, hidden while we are in it
   LAT = -60,
   NOSE = 0.75, // where the car's nose points: radians from the back wall (+z) towards the right wall
   TOP = 0.42, // the turntable
-  GEN = [-1.35, -2.55], // the mechanic, in car space: x right of the car, z towards its tail
+  GEN = [-1.35, -2.25], // the mechanic, in car space: x right of the car, z towards its tail
   SPIN = 0.3;
 // car space to room space
 const FWD = [Math.sin(NOSE), Math.cos(NOSE)],
   RGT = [-Math.cos(NOSE), Math.sin(NOSE)];
 const room = (x, y, z, out = V3(0, 0, 0)) => out.set(x * RGT[0] - z * FWD[0], y, x * RGT[1] - z * FWD[1]);
 
+const AT = [0, 0, 0]; // scratch: where the stand or the eye's target is, in car space
+const pair = (o, x, z) => ((o[0] = x), (o[1] = z), o),
+  triple = (o, x, y, z) => ((o[0] = x), (o[1] = y), (o[2] = z), o);
 /**
  * Where each view looks. b: the way round from the nose towards the car's right side, to the camera. e: height of the eye.
  * Part views say where the stand is (x right of the car, z towards the tail; both from the car's half width W and half length H).
  */
 const PARTS_AT = {
-  engine: { at: (W, H) => [W + 0.4, -H - 0.45], b: 0.75, e: 0.3 },
-  turbo: { at: (W, H) => [W + 0.4, -H - 0.45], b: 0.6, e: 0.34 },
-  gearbox: { at: W => [W + 0.95, -0.25], b: 1.72, e: 0.3 },
-  tyres: { at: (W, H) => [W + 0.95, -H * 0.62 + 0.85], b: 1.32, e: 0.26 },
-  suspension: { at: (W, H) => [W + 0.95, -H * 0.62 + 0.85], b: 1.34, e: 0.25 },
-  brakes: { at: (W, H) => [W + 0.85, -H * 0.62 + 0.8], b: 1.3, e: 0.25 },
-  weight: { at: W => [W + 0.95, 0.25], b: 1.68, e: 0.3 },
-  aero: { at: (W, H) => [W + 0.65, -H - 0.4], b: 0.95, e: 0.27 },
-  nitro: { at: (W, H) => [W + 0.6, H + 0.1], b: 2.65, e: 0.32 },
+  engine: { at: (o, W, H) => pair(o, W + 0.4, -H - 0.45), b: 0.75, e: 0.3 },
+  turbo: { at: (o, W, H) => pair(o, W + 0.4, -H - 0.45), b: 0.6, e: 0.34 },
+  gearbox: { at: (o, W) => pair(o, W + 0.95, -0.25), b: 1.72, e: 0.3 },
+  tyres: { at: (o, W, H) => pair(o, W + 0.95, -H * 0.62 + 0.85), b: 1.32, e: 0.26 },
+  suspension: { at: (o, W, H) => pair(o, W + 0.95, -H * 0.62 + 0.85), b: 1.34, e: 0.25 },
+  brakes: { at: (o, W, H) => pair(o, W + 0.85, -H * 0.62 + 0.8), b: 1.3, e: 0.25 },
+  weight: { at: (o, W) => pair(o, W + 0.95, 0.25), b: 1.68, e: 0.3 },
+  aero: { at: (o, W, H) => pair(o, W + 0.65, -H - 0.4), b: 0.95, e: 0.27 },
+  nitro: { at: (o, W, H) => pair(o, W + 0.6, H + 0.1), b: 2.65, e: 0.32 },
 };
 // car views. t: what is looked at, box: the half sizes that must be in the picture (null: the whole car)
 const CAR_AT = {
   car: { b: 0.75, tall: 0.3, e: 0.19, fov: 40 },
   paint: { b: 1.0, tall: 0.45, e: 0.27, fov: 36 },
   glow: { b: 1.3, tall: 0.55, e: 0.075, fov: 42 },
-  wheels: { b: 1.3, e: 0.13, fov: 32, t: (W, H) => [W - 0.1, 0.45, -H * 0.6], box: [0.55, 0.45, 0.7] },
-  wing: { b: 2.5, e: 0.38, fov: 36, t: (W, H) => [0, 0.95, H - 0.45], box: [0.95, 0.4, 0.55] },
-  gauges: { b: 1.62, e: 0.46, fov: 36, t: W => [W - 0.25, 0.95, 0.05], box: [0.45, 0.4, 0.7] },
+  wheels: { b: 1.3, e: 0.13, fov: 32, t: (o, W, H) => triple(o, W - 0.1, 0.45, -H * 0.6), box: [0.55, 0.45, 0.7] },
+  wing: { b: 2.5, e: 0.38, fov: 36, t: (o, W, H) => triple(o, 0, 0.95, H - 0.45), box: [0.95, 0.4, 0.55] },
+  gauges: { b: 1.62, e: 0.46, fov: 36, t: (o, W) => triple(o, W - 0.25, 0.95, 0.05), box: [0.45, 0.4, 0.7] },
   setup: { b: 0.62, tall: 0.45, e: 0.17, fov: 42 },
 };
 const ease = t => t * t * (3 - 2 * t);
-const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const GLIDE = ['el', 'd', 'fov', 'x', 'y', 'z', 'sx', 'sy'];
 
 export class Workshop {
   constructor(C) {
@@ -66,6 +69,8 @@ export class Workshop {
     this.snap = true;
     this.fresh = false;
     this.measure = true;
+    this.still = matchMedia('(prefers-reduced-motion: reduce)'); // cut instead of gliding
+    this.tmp = V3(0, 0, 0);
     this.glows = null; // the switched lamps of the car in the room
     this.glowsOf = null;
     this.saved = { amb: [V3(0, 0, 0), V3(0, 0, 0)], sky: U.uSky.value.map(() => V3(0, 0, 0)), moon: V3(0, 0, 0) };
@@ -157,7 +162,7 @@ export class Workshop {
       size = HULL[hero.id] || HULL.royale,
       H = size[0] / 2,
       W = size[1] / 2,
-      calm = still();
+      calm = this.still.matches;
     if (this.fresh) {
       d.x = d.y = 0;
       d.zoom = 1;
@@ -203,7 +208,8 @@ export class Workshop {
     } else {
       view = CAR_AT[this.what] || CAR_AT.car;
       if (view.box) {
-        const t = view.t(W, H);
+        const t = AT;
+        view.t(t, W, H);
         room(t[0], t[1], t[2], this.pts[15]);
         g.x = this.pts[15].x;
         g.y = t[1];
@@ -216,6 +222,8 @@ export class Workshop {
         g.x = g.z = 0;
         g.y = 0.62;
         this.addBox(0, 0, 1.34, 0, W + 0.05, H);
+        // whole or not at all: where there is width for him, Gen is in the picture too
+        if (!tall && (this.what === 'car' || this.what === 'paint')) this.addBox(GEN[0], 0.5, 1.8, GEN[1], 0.3, 0.2);
         if (this.what === 'setup') {
           // Gen stands off the passenger side: him and the car together
           room(GEN[0], 1, GEN[1], this.pts[15]);
@@ -227,7 +235,7 @@ export class Workshop {
           this.addBox(GEN[0], 0, 1.8, GEN[1], 0.4, 0.25);
         }
         fillX = tall ? 1 : 0.94;
-        fillY = tall ? 0.8 : 0.86;
+        fillY = tall ? (free.h < 0.3 ? 1 : 0.84) : 0.86;
         near = 4;
       }
       g.az = NOSE - (tall && view.tall != null ? view.tall : view.b);
@@ -246,7 +254,7 @@ export class Workshop {
     let turn = g.az - c.az;
     turn -= Math.round(turn / 6.2832) * 6.2832;
     c.az += turn * k;
-    for (const key of ['el', 'd', 'fov', 'x', 'y', 'z', 'sx', 'sy']) c[key] += (g[key] - c[key]) * k;
+    for (const key of GLIDE) c[key] += (g[key] - c[key]) * k;
     this.snap = false;
     const ce = Math.cos(c.el),
       M = this.M,
@@ -355,7 +363,8 @@ export class Workshop {
     const view = PARTS_AT[s.part],
       rr = this.radius(s.size),
       disc = rr + 0.05;
-    let [x, z] = view.at(W, H);
+    view.at(AT, W, H);
+    let [x, z] = AT;
     const dx = Math.max(Math.abs(x) - W, 0),
       dz = Math.max(Math.abs(z) - H, 0),
       gap = Math.hypot(dx, dz);
@@ -381,7 +390,7 @@ export class Workshop {
     const lamp = Math.max(2.3, TOP + s.size[1] + 0.95);
     this.shade.position.y = lamp;
     this.beam.scale.set(disc * 1.25, lamp, disc * 1.25);
-    const p = V3(0, 0, 0).copy(this.stand.position).applyMatrix4(this.M),
+    const p = this.tmp.copy(this.stand.position).applyMatrix4(this.M),
       l = this.lights[this.spot];
     l.x = p.x;
     l.y = lamp - 0.15;
@@ -511,14 +520,14 @@ export class Workshop {
     lamp(1.6, 2.7, 2.4, '#ffc890', 6.5, 1.0, 0.3); // warm over the car
     lamp(-2.9, 2.9, 2.2, '#d8d0ff', 6, 0.75, 0.5);
     lamp(3.6, 1.6, -4.3, '#ff9a38', 7.5, 2.7); // the work lamp
-    lamp(-2.1, 1.55, 5.4, '#ffb060', 3.6, 2.2); // the bench lamp
-    lamp(3.6, 2.6, 2.2, '#ffac52', 4.5, 1.3); // the owl and the chests
+    lamp(3.75, 1.55, -3.2, '#ffb060', 3.4, 1.8); // the bench lamp
+    lamp(3.6, 2.6, 1.4, '#ffac52', 4.5, 1.3); // the owl and the chests
     lamp(-2.6, 2.3, FRONT - 0.7, '#ff4a98', 8, 3.0); // neon off the lane
     lamp(2.6, 1.9, FRONT - 0.9, '#3ad8ff', 8, 2.6);
     lamp(-0.5, 3.2, FRONT - 4.2, '#ffb060', 10, 3.0); // the shop fronts over the way
     lamp(-4.0, 1.1, -1.0, '#5a7aff', 5.5, 1.6); // a cool edge along the car's flank
     this.spotColor = lin('#ffe6c4').map(c => c * 2.6);
-    this.spot = lamp(0, 2.2, 0, '#ffe6c4', 3.4, 2.6, 0.3);
+    this.spot = lamp(0, 2.2, 0, '#ffe6c4', 2.8, 2.2, 0.5);
   }
 }
 

@@ -329,8 +329,37 @@ function furnish(m, g, P, r, lamps) {
     hang(rect, x, y, w, 0.09, k);
   };
 
-  // ---------- back wall: the bench, the board of spanners, the calendar ----------
+  // ---------- back wall: lockers, posters, the trolley jack. Only seen at the edges ----------
   wall('back'); // x runs from the right-hand corner of the room to the left
+  framed(P.safety, -0.4, 2.3, 1.0);
+  framed(P.rates, 1.55, 1.4, 0.55);
+  framed(P.race, 2.55, 1.55, 1.05);
+  framed(P.tyres, -3.35, 1.45, 0.72);
+  // a tall locker and a gas bottle pair in the far corner
+  for (const [x, c] of [
+    [3.55, '#4a6a78'],
+    [4.12, '#56788a'],
+  ]) {
+    m.set(c, 0.04, 0.55).box(x, 0, 0.36, 0.54, 1.9, 0.5);
+    m.set('#1c2a34', 0.02);
+    for (let i = 0; i < 4; i++) m.box(x, 1.6 + i * 0.055, 0.618, 0.34, 0.018, 0.01, 'b');
+    m.set('#d8dbe6', 0.1, 0.9).box(x + 0.18, 1.0, 0.625, 0.025, 0.14, 0.025);
+  }
+  // trolley jack and axle stands
+  m.set('#d8601c', 0.05, 0.6).box(-2.0, 0.08, 0.5, 0.75, 0.13, 0.34).box(-2.3, 0.21, 0.5, 0.14, 0.09, 0.2);
+  m.set('#17151c', 0.02, 0.4);
+  for (const x of [-2.3, -1.72])
+    for (const s of [-1, 1]) m.geo(new THREE.CylinderGeometry(0.06, 0.06, 0.05, 10), M4(x, 0.06, 0.5 + s * 0.18, Math.PI / 2));
+  m.set('#cfd3e0', 0.05, 0.85).bar([-1.7, 0.18, 0.5], [-1.05, 0.72, 0.5], 0.035, 6);
+  for (const x of [-0.5, 0.1]) {
+    m.set('#d8a21c', 0.05, 0.55).cyl(x, 0, 0.6, 0.17, 0.05, 0.24, 4).cyl(x, 0.24, 0.6, 0.035, 0.035, 0.2, 8);
+    m.box(x, 0.43, 0.6, 0.11, 0.035, 0.08);
+  }
+  m.pop();
+
+  // ---------- right wall: the bench and board at the shutter end, then the red chests and the shelves ----------
+  wall('right'); // x runs from the shutter end (negative) to the back
+  m.move(-1.45, 0, 0);
   // workbench
   m.set('#4a5468', 0.03, 0.6);
   for (const x of [-2.55, -1.35, -0.15, 0.55]) for (const z of [0.2, 0.72]) m.box(x, 0, z, 0.07, 0.86, 0.07);
@@ -414,49 +443,24 @@ function furnish(m, g, P, r, lamps) {
   m.set('#5a3a24', 0.04, 0.45).geo(new THREE.TorusGeometry(0.22, 0.03, 6, 24), M4(-1.35, 2.62, 0.08));
   hang(P.clock, -1.35, 2.41, 0.42, 0.075, 0.45);
   framed(P.safety, 0.2, 2.42, 1.0);
-  framed(P.rates, 1.55, 1.4, 0.55);
-  framed(P.race, 2.55, 1.55, 1.05);
-  framed(P.tyres, -3.35, 1.45, 0.72);
-  // a tall locker and a gas bottle pair in the far corner
-  for (const [x, c] of [
-    [3.55, '#4a6a78'],
-    [4.12, '#56788a'],
-  ]) {
-    m.set(c, 0.04, 0.55).box(x, 0, 0.36, 0.54, 1.9, 0.5);
-    m.set('#1c2a34', 0.02);
-    for (let i = 0; i < 4; i++) m.box(x, 1.6 + i * 0.055, 0.618, 0.34, 0.018, 0.01, 'b');
-    m.set('#d8dbe6', 0.1, 0.9).box(x + 0.18, 1.0, 0.625, 0.025, 0.14, 0.025);
-  }
   m.pop();
-
-  // ---------- right wall: the red chests and the parts shelves ----------
-  wall('right'); // x runs from the shutter end (negative) to the back
-  chest(m, 1.6, 0.34, 1.15, 1.02);
-  chest(m, 2.85, 0.34, 0.8, 0.86, '#b41e2a');
-  m.set('#c8242c', 0.05, 0.75).box(1.6, 1.055, 0.28, 0.95, 0.42, 0.36);
-  for (let i = 0; i < 3; i++) m.set('#d8dbe6', 0.1, 0.9).box(1.6, 1.11 + i * 0.12, 0.47, 0.8, 0.02, 0.02, '');
-  tin(m, 2.65, 0.9, 0.3, 0.09, 0.24, '#2b5aa8', '#e8e2d0');
-  tin(m, 2.95, 0.9, 0.36, 0.06, 0.18, '#d8a21c', '#201c28');
-  shelves(m, r, -0.55, 2.3, 0.46, [0.35, 0.95, 1.55, 2.15], P.labels);
-  shelves(m, r, 4.6, 1.5, 0.46, [0.35, 0.95, 1.55, 2.15], P.labels);
+  chest(m, 0.3, 0.34, 1.15, 1.02);
+  chest(m, 1.5, 0.34, 0.8, 0.86, '#b41e2a');
+  m.set('#c8242c', 0.05, 0.75).box(0.3, 1.055, 0.28, 0.95, 0.42, 0.36);
+  for (let i = 0; i < 3; i++) m.set('#d8dbe6', 0.1, 0.9).box(0.3, 1.11 + i * 0.12, 0.47, 0.8, 0.02, 0.02, '');
+  tin(m, 1.32, 0.9, 0.3, 0.09, 0.24, '#2b5aa8', '#e8e2d0');
+  tin(m, 1.64, 0.9, 0.36, 0.06, 0.18, '#d8a21c', '#201c28');
+  shelves(m, r, 3.2, 2.1, 0.46, [0.35, 0.95, 1.55, 2.15], P.labels);
+  shelves(m, r, 5.0, 1.1, 0.46, [0.35, 0.95, 1.55, 2.15], P.labels);
   // the shop's board over the chests, and the neon owl above it
-  framed(P.name, 1.95, 1.7, 1.55, '#4a3420', 0.55);
-  owl(m, g, 1.95, 2.72, 0.24, 0.85);
-  framed(P.oil, 3.45, 1.45, 0.62);
-  // trolley jack and axle stands by the shutter end
-  m.set('#d8601c', 0.05, 0.6).box(-2.9, 0.08, 0.5, 0.75, 0.13, 0.34).box(-3.2, 0.21, 0.5, 0.14, 0.09, 0.2);
-  m.set('#17151c', 0.02, 0.4);
-  for (const x of [-3.2, -2.62])
-    for (const s of [-1, 1]) m.geo(new THREE.CylinderGeometry(0.06, 0.06, 0.05, 10), M4(x, 0.06, 0.5 + s * 0.18, Math.PI / 2));
-  m.set('#cfd3e0', 0.05, 0.85).bar([-2.6, 0.18, 0.5], [-1.95, 0.72, 0.5], 0.035, 6);
-  for (const x of [-2.2, -3.75]) {
-    m.set('#d8a21c', 0.05, 0.55).cyl(x, 0, 0.9, 0.17, 0.05, 0.24, 4).cyl(x, 0.24, 0.9, 0.035, 0.035, 0.2, 8);
-    m.box(x, 0.43, 0.9, 0.11, 0.035, 0.08);
-  }
+  framed(P.name, 0.85, 1.72, 1.55, '#4a3420', 0.55);
+  owl(m, g, 0.85, 2.76, 0.24, 0.85);
+  framed(P.oil, -5.05, 1.5, 0.62);
   m.pop();
 
   // ---------- left wall: tyres, the compressor, drums ----------
   wall('left'); // x runs from the back (negative) to the shutter
+  m.move(-3.0, 0, 0);
   // the rack: two rails of tyres over one on the floor
   m.set('#4a5468', 0.03, 0.6);
   for (const x of [-0.6, 0.95, 2.5]) for (const z of [0.06, 0.66]) m.box(x, 0, z, 0.06, 2.5, 0.06);
@@ -472,12 +476,14 @@ function furnish(m, g, P, r, lamps) {
       tyre(m, 0, 0, 0, 0.31, 0.17 + ((i + n) % 3) * 0.018);
       m.pop();
     }
+  m.pop();
   // a stack of worn ones
   for (let i = 0; i < 4; i++) {
-    m.move(-1.25 + (i % 2) * 0.03, 0.1 + i * 0.19, 0.48, 0, Math.PI / 2);
+    m.move(0.2 + (i % 2) * 0.03, 0.1 + i * 0.19, 0.48, 0, Math.PI / 2);
     tyre(m, 0, 0, 0, 0.32, 0.19);
     m.pop();
   }
+  m.move(4.4, 0, 0);
   // compressor: a lying tank, the pump, its motor, gauge and coiled hose
   m.set('#2a62b0', 0.06, 0.7).bar([-3.6, 0.4, 0.42], [-2.3, 0.4, 0.42], 0.52, 16);
   for (const x of [-3.6, -2.3]) m.geo(new THREE.SphereGeometry(0.26, 14, 8), M4(x, 0.4, 0.42, 0, 0, 0, 0.45, 1, 1));
@@ -497,13 +503,14 @@ function furnish(m, g, P, r, lamps) {
   );
   m.set('#e8b020', 0.06, 0.45);
   for (let i = 0; i < 4; i++) m.geo(new THREE.TorusGeometry(0.19 - i * 0.008, 0.018, 5, 22), M4(-2.95, 1.75 - i * 0.012, 0.1 + i * 0.035));
+  m.pop();
   // oil drums
   tin(m, 3.55, 0, 0.45, 0.29, 0.88, '#2a7a58', '#e8e2d0');
   tin(m, 4.2, 0, 0.42, 0.29, 0.88, '#c23a30', '#f4c030');
   tin(m, 3.9, 0.9, 0.42, 0.14, 0.28, '#2b5aa8');
   framed(P.fire, 3.85, 1.75, 0.8);
   framed(P.tyres, 4.7, 1.3, 0.62);
-  framed(P.race, -2.95, 2.1, 0.95);
+  framed(P.race, 1.3, 2.05, 0.95);
   framed(P.oil, -4.6, 1.4, 0.62);
   // exhaust pipes hung in loops, a bumper on hooks
   m.set('#b9bcc8', 0.05, 0.9).tube(
