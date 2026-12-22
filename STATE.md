@@ -95,9 +95,9 @@ Every finished time trial and city time run leaves a ghost: a see-through copy o
 
 | Check | Result |
 |---|---|
-| All 7 timed events replayed against where the car was, 60 frames a second | Worst 0.33 m, 3.4 degrees; no jump at any road change or tunnel |
+| All 10 timed events (the three closed courses too) replayed against where the car was, 60 frames a second | Worst 0.33 m, 3.4 degrees; no jump at any road change or tunnel |
 | `tools/ghost.mjs`: downtown corners, crossings, tunnels, hits, spins, recover | Worst 0.28 m |
-| Size | 252 to 2407 characters an event (the longest is two laps, 339 s) |
+| Size | 417 to 2407 characters an event (the longest is two laps, 339 s) |
 | `tools/page/events.js` against `main`, recording, and with ghosts replaying (`ghost-events.js`) | All 24 the same |
 | Gap against the first run's own clock at the same place | Loop 0.02 s, city 0.29 s |
 
