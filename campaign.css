@@ -987,6 +987,12 @@
   flex: 0 1 180px;
   width: 180px;
 }
+.hud-spill > span {
+  min-width: 9ch;
+}
+.cm-hud .hud-spill.hot > span {
+  color: var(--red);
+}
 .cm-hud .hud-spill.hot .hud-gauge i {
   background: var(--red);
 }

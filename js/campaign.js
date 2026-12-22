@@ -255,6 +255,7 @@ export class Campaign {
     this.t0 = 3.6;
     this.score = 0;
     this.spill = 0;
+    this.tray = { x: 0, y: 0, hit: 0, add: 0, pouring: 0 };
     this.count = null;
     this.skill = null;
     this.fit();
@@ -745,7 +746,41 @@ export class Campaign {
     if (v > 4) fx.dust(at, clamp(v / 14, 0.2, 1));
     if (v > 2.6) this.dropSkill();
     if (this.sp && this.mode === 'run' && v > 2) this.sp.me -= v * 0.006;
-    if (this.ev?.type === 'tofu') this.spill += v * 0.02;
+    if (this.ev?.type === 'tofu') this.jolt(v);
+  }
+  /** A knock to the tofu. Rubbing is free; a hit counts once however many steps it lasts, and no one hit takes more than a fifth. */
+  jolt(v) {
+    const t = this.tray,
+      add = Math.min(0.2, (v - 1.5) * 0.03);
+    if (add <= 0) return;
+    if (t.hit <= 0) {
+      t.hit = 1;
+      t.add = 0;
+    }
+    if (add > t.add) {
+      this.spill = Math.min(1, this.spill + add - t.add);
+      t.add = add;
+      t.pouring = 0.5;
+    }
+  }
+  /** The water in the tray follows the car's weight about half a second behind, so taps on a key and kerbs do nothing: it takes a
+   *  corner or a stop held hard, or a big slide, to send it over the side. */
+  slosh(dt) {
+    const b = this.body,
+      t = this.tray,
+      k = 1 - Math.exp(-dt / 0.5);
+    t.hit -= dt;
+    // the jerk of a hit is already paid for
+    if (t.hit < 0.6) {
+      t.x += (clamp((b.r * b.u) / 9.81, -1.5, 1.5) - t.x) * k;
+      t.y += (clamp(b.ax / 9.81, -1.2, 1.2) - t.y) * k;
+    }
+    const load = Math.hypot(t.x, t.y),
+      angle = b.speed > 6 && !b.rev ? Math.abs(Math.atan2(b.w, b.u)) * 57.3 : 0,
+      rise = Math.max(0, load - 0.85) * 0.23 + (angle < 160 ? clamp((angle - 14) / 25, 0, 1) * 0.2 : 0);
+    t.pouring = rise > 0.004 ? 0.25 : t.pouring - dt;
+    // it settles quickly on a smooth stretch, slowly otherwise
+    this.spill = clamp(this.spill + (rise || (load < 0.6 ? -0.025 : -0.01)) * dt, 0, 1);
   }
   /** Meet another car: see collide(). Returns how hard it was, in m/s. o: {s, lat, psi, v (along the road), vl, len, wid, off, mass} */
   bump(o, dt) {
@@ -1047,8 +1082,7 @@ export class Campaign {
       return;
     }
     if (ev.type === 'tofu') {
-      const g = Math.hypot(b.r * b.u, b.ax) / 9.81;
-      this.spill = clamp(this.spill + (g > 0.66 ? (g - 0.66) * 0.26 * dt : -dt * 0.014), 0, 1);
+      this.slosh(dt);
       if (this.spill >= 1) return this.end(false, 'You spilled the tofu');
     }
     if (ev.limit) {
@@ -1220,6 +1254,7 @@ export class Campaign {
       skill: this.skill && { ...this.skill, points: Math.round(this.skill.points) },
       drift: run && ev.type === 'drift' ? Math.round(this.score) : null,
       spill: run && ev.type === 'tofu' ? this.spill : null,
+      pouring: this.mode === 'run' && this.tray?.pouring > 0,
       wrongWay: this.wrong > 1.2,
       prompt: this.near && this.mode === 'roam' ? { key: 'Enter', text: this.near.name } : null,
       near: this.near && this.mode === 'roam' ? { name: this.near.name, kind: this.near.kind } : null,
