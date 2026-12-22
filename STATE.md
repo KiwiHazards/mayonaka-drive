@@ -13,7 +13,7 @@ Events with `closed: true` have no traffic, and fences across the side roads. On
 The barriers in the tunnel forks are gone: signs only, the lane picks the way.
 
 ## Next
-Tasks 7 to 12 are open, for two people side by side: docs/tasks/7-12-start-here.md. Police, a yakuza story and a mountain pass (task 13) are being built on their own branches.
+Tasks 7, 8 and 9 (track A) are built. Tasks 10 to 12 (track B) are open: docs/tasks/7-12-start-here.md. Police, a yakuza story and a mountain pass (task 13) are being built on their own branches.
 
 ## Gauges
 Garage, Gauges: seven clusters (40,000 to 2,400,000 yen) besides the free standard one, five light colours, and four extras (shift light, boost gauge with peak hold, start-up sweep, speed chime). Bought once, fitted per car; a new car starts with those of the car you came in. Saved as `gauges` (owned) and `cars[id].gauge` (fitted), both checked on load. A cluster with a nitro bar replaces the separate one. Check with tools/gauges.mjs.
@@ -29,6 +29,21 @@ Rivals cruise the loop in free roam, one at a time, two on the expressway. Close
 | The 24 loop events with fixed random numbers | Identical to the build before |
 
 The driver's level hardly changes who wins: this driver loses most of its battles by hitting traffic, not by pace, so the difficulty needs a person. Nobody has judged the feel, the sound or the frame rate.
+
+## Car meets (task 8)
+Shiokaze Parking on Tokyo Bay (marker at `di` 2, s 2030): stop there in free roam and press Enter (Start on a gamepad). Your car among 5 to 7 others, who change with the chapter and each visit, now and then a rare one. Drivers talk differently once beaten, once they have won, or if you drive the same car. Look closer, Challenge (a highway battle, back on the road) and Show yours: fans for the work in your car, once every 10 km, saved as `shown`. Menus now work on a gamepad everywhere. There is one meet so far.
+`tools/page/meet.js` passes; `tools/meet.mjs` passes by keys, touch and a made-up gamepad at 1280x720, 390x844 and 844x390. The fullest meet is 294 draw calls and 0.86 M triangles. 40 visits leave nothing behind.
+
+## Pink slips (task 9)
+From chapter 2, with two cars or more, a rival at a meet may race for keeps (js/slips.js). The card shows both cars, takes two presses and never focuses the risky one. One 4200 m race on closed streets, no retry. Leaving after 10 s (quit, title, closing or reloading) loses; a page crash never does, so killing the browser escapes a loss. Not to be staked: your last car, or your only car for an unfinished event. Winning a model you own gives money or its look. A rival who takes a car drives it, in story events only within the class limit and at their usual pace, and offers one chance to win it back. They are at every meet until you have tried, whatever the chapter. Cars move only in `Career.settle`; the save key is `slip`.
+
+| Check | Result |
+|---|---|
+| `tools/slips.mjs`: 10,000 random sequences with quits, page closes, broken saves, failed writes, two devices | Cars and money always add up, always at least one car |
+| `tools/page/slips.js PART=flow` and `PART=meet` | 40 and 19 checks pass, the second through a real meet with its buttons and fades |
+| Automatic driver at 0.9 | Won 47% of 140 races, 35 to 60% by car. 26% at 0.86 and 60% at 0.94, so the driver decides |
+
+Nobody has judged the feel, sound, frame rate or difficulty of either, nor tried a real gamepad, a real phone or the live cloud save. The Japanese has had no native check.
 
 ## Reversing, walls and hitboxes
 Reverse steers as a real car does and needs 0.2 s at rest with the brake held. Below about 22 km/h, and always in reverse, `Body` rolls about its rear axle with no tyre model; above that, open-road driving is bit for bit what it was. Any wall is answered by `Body.touch`. Cars collide as the oriented boxes in js/crash.js. Checked by `tools/crash.mjs`, `tools/page/hull.js` and `tools/page/reverse.js`; how it feels has not been judged by a person.

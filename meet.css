@@ -50,7 +50,7 @@
   gap: 8px;
 }
 .cm-meet > footer button {
-  flex: 1 1 130px;
+  flex: 1 1 auto;
 }
 .cm-meet > footer .meet-arrow {
   flex: 0 0 48px;
