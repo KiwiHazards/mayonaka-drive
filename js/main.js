@@ -664,6 +664,7 @@ function makeCampaign(saved) {
       buildCar,
       setLayer,
       hero: () => hero,
+      busy: () => menu.isOpen || !!hop || S.photo || lessons?.running >= 0,
       rain: on => {
         S.wantRain = on;
       },

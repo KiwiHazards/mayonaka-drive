@@ -8,6 +8,7 @@ import { arms } from './cams.js';
 import { Body, profile, accel, lapTime } from './drive.js';
 import { HULL, hull, box, collide } from './crash.js';
 import { DriftLog } from './drift.js';
+import { Battles } from './battle.js';
 import { Career, EVENTS, TRAPS, RIVALS, SHOPS, eventLength, specOf } from './career.js';
 const HALF = 7.6, // past this inside a crossing the car belongs to the other road
   LANE = [-5.4, -2.1, 2.1, 5.4],
@@ -64,6 +65,7 @@ export class Campaign {
     this.v3 = new THREE.Vector3();
     this.wrong = 0;
     this.log = new DriftLog(); // reads every step: the angle gauge, clean-slide feats and the mechanic's notes
+    this.battle = new Battles(this);
     this.body = new Body({
       power: 1e5,
       mass: 1000,
@@ -87,6 +89,10 @@ export class Campaign {
   /** Any road may be taken: free roam and city runs. Other events keep to the loop. */
   get free() {
     return this.mode === 'roam' || !!this.ev?.road;
+  }
+  /** May something start in free roam now? The one place to ask: anything that keeps the player busy gets its line here. */
+  get idle() {
+    return this.mode === 'roam' && !this.battle.on && !this.E.busy();
   }
   /** The road the player is on */
   get road() {
@@ -285,6 +291,7 @@ export class Campaign {
     this.E.P.intensity?.(0.3);
   }
   addRival(r, ev, s, lat, i) {
+    r = { ...r, ...this.career.rivalCar(r.id) }; // what they drive now
     const list = (this.pool[r.car] ||= []),
       used = this.rivals.filter(x => x.r.car === r.car).length,
       o =

@@ -834,6 +834,12 @@ EVENTS.push(
   ),
 );
 const BY_ID = Object.fromEntries(EVENTS.map(e => [e.id, e]));
+/** Who is about at night: rivals first met in this chapter or the one before */
+export const rivalsFor = chapter =>
+  Object.keys(RIVALS).filter(id => {
+    const first = Math.min(...EVENTS.filter(e => e.rivals.includes(id)).map(e => e.chapter));
+    return first === chapter || first === chapter - 1;
+  });
 export const eventById = id => BY_ID[id];
 export const eventLength = e => (e.laps ? e.laps * LOOP_M : e.dist);
 
@@ -889,6 +895,11 @@ export class Career {
     for (const [id, r] of Object.entries(obj(d.done)))
       if (BY_ID[id] && MEDAL[obj(r).medal]) s.done[id] = { medal: r.medal, best: num(r.best) };
     for (const t of TRAPS) if (num(obj(d.traps)[t.id])) s.traps[t.id] = num(d.traps[t.id]);
+    // highway battles: wins and losses against each rival, kept only once there are any
+    for (const [id, r] of Object.entries(obj(d.rec))) {
+      const [won, lost] = Array.isArray(r) ? r.map(n => Math.min(999, Math.floor(num(n)))) : [];
+      if (RIVALS[id] && (won || lost)) (s.rec ||= {})[id] = [won || 0, lost || 0];
+    }
   }
   toJSON() {
     return JSON.parse(JSON.stringify(this.state));
@@ -1110,6 +1121,16 @@ export class Career {
       if (this.status(x.id).status === 'open') unlocked.push({ kind: x.boss ? 'boss' : 'event', id: x.id, name: x.name });
     if (e.id === 'final' && first) unlocked.push({ kind: 'title', id: 'champion', name: 'Lord of the loop' });
     return { medal, cash, fans, first, unlocked };
+  }
+  /** Highway battles against a rival so far */
+  record(id) {
+    const [won, lost] = this.state.rec?.[id] || [0, 0];
+    return { won, lost };
+  }
+  /** The car a rival drives now, with its parts and look */
+  rivalCar(id) {
+    const { car, look } = RIVALS[id];
+    return { car, parts: {}, look };
   }
   bankSkill(points) {
     const p = clamp(num(points), 0, 200000),
