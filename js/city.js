@@ -4,6 +4,7 @@
 import { clamp } from './kit.js';
 import { HALF, TUN } from './road.js';
 import { ROAD, JUNCTIONS, DOWN, signal, WALL } from './net.js';
+import { hull, box } from './crash.js';
 
 export const LINE = 19; // a stopped car's front bumper, metres from the crossing: just short of the zebra
 const Q = Math.PI / 2,
@@ -179,7 +180,25 @@ const state = () => ({
 });
 
 // the player, in world terms, refreshed every step
-const me = { x: 0, z: 0, h: 0, len: 4.4, wid: 1.7, vx: 0, vz: 0, fx: 0, fz: -1, rx: 1, rz: 0, ex: 0, ez: 0, lx: 0, lz: -1, high: false };
+const me = {
+  x: 0,
+  z: 0,
+  h: 0,
+  roadH: 0,
+  len: 4.4,
+  wid: 1.7,
+  vx: 0,
+  vz: 0,
+  fx: 0,
+  fz: -1,
+  rx: 1,
+  rz: 0,
+  ex: 0,
+  ez: 0,
+  lx: 0,
+  lz: -1,
+  high: false,
+};
 const P0 = { x: 0, z: 0, h: 0 };
 function watch(camp) {
   const b = camp.body,
@@ -196,6 +215,7 @@ function watch(camp) {
   me.x = at.x + me.rx * b.lat;
   me.z = at.z + me.rz * b.lat;
   me.h = at.h + b.psi;
+  me.roadH = at.h;
   me.len = b.length;
   me.wid = b.width;
   me.vx = fx * vs + me.rx * vl;
@@ -452,8 +472,7 @@ function spawn(t, camp, traffic) {
     }
   const own = (t.ty.kmh[0] + Math.random() * (t.ty.kmh[1] - t.ty.kmh[0])) / 3.6,
     room = nextCross(R, s, dir) - LINE - t.len / 2;
-  t.wid = t.ty.width || 1.75;
-  Object.assign(t, {
+  Object.assign(t, hull(t), {
     on: true,
     lat: lane,
     own,
@@ -473,20 +492,13 @@ function spawn(t, camp, traffic) {
 }
 
 // ---------------------------------------------------------------- the player
-const box = { s: 0, lat: 0, v: 0, vl: 0, len: 0, wid: 0, mass: 0 };
-function contact(t, camp) {
+function contact(t, camp, dt) {
   const c = t.cs,
     b = camp.body,
     dx = c.x - me.x,
     dz = c.z - me.z;
   if (abs(dx) > 14 || abs(dz) > 14) return;
-  const h = c.h + t.yaw,
-    fx = sin(h),
-    fz = -cos(h),
-    // the car's box as seen along and across the player's road
-    cd = abs(fx * me.fx + fz * me.fz),
-    sd = abs(fx * me.rx + fz * me.rz),
-    sp = t.v * t.dir,
+  const sp = t.v * t.dir,
     side = c.arc ? c.vo : t.vl * t.dir, // towards the driver's right
     hx = sin(c.h),
     hz = -cos(c.h),
@@ -496,14 +508,17 @@ function contact(t, camp) {
   box.lat = b.lat + dx * me.rx + dz * me.rz;
   box.v = vx * me.fx + vz * me.fz;
   box.vl = vx * me.rx + vz * me.rz;
-  box.len = cd * t.len + sd * t.wid;
-  box.wid = sd * t.len + cd * t.wid;
+  box.psi = c.h + t.yaw + Math.atan2(side, max(6, abs(t.v))) - me.roadH; // as it is drawn
+  box.len = t.body;
+  box.wid = t.wid;
+  box.off = t.off;
+  box.r = 0;
   box.mass = t.mass;
   const s0 = box.s,
     l0 = box.lat,
     v0 = box.v,
     w0 = box.vl,
-    hard = camp.bump(box);
+    hard = camp.bump(box, dt);
   if (box.s === s0 && box.lat === l0 && box.v === v0 && box.vl === w0) return;
   const px = (box.s - s0) * me.fx + (box.lat - l0) * me.rx,
     pz = (box.s - s0) * me.fz + (box.lat - l0) * me.rz,
@@ -525,18 +540,19 @@ function contact(t, camp) {
   t.struck = 3; // seconds since the player touched it, counting down
   if (hard > 2.5) {
     t.stun = 2.2 + Math.random() * 2;
-    t.spin = (Math.random() - 0.5) * hard * 0.12 + (b.lat > box.lat ? -1 : 1) * hard * 0.02;
+    t.spin = box.r;
     c.close = -1;
   }
   keep(t);
   settle(t);
+  watch(camp); // we have been moved too
 }
 /** Never beyond the kerb */
 function keep(t) {
   const c = t.cs;
   if (c.arc) c.off = clamp(c.off, -0.6, 0.9);
   else {
-    const reach = (abs(cos(t.yaw)) * t.wid) / 2 + (abs(sin(t.yaw)) * t.len) / 2,
+    const reach = (abs(cos(t.yaw)) * t.wid) / 2 + (abs(sin(t.yaw)) * t.body) / 2,
       lim = max(0, min(HALF - t.wid / 2, WALL - reach));
     t.lat = clamp(t.lat, -lim, lim);
   }
@@ -551,7 +567,7 @@ function pass(t, camp) {
     d = hypot(dx, dz);
   if (d > 16) c.close = 9;
   else {
-    const gap = boxGap(me.x, me.z, me.h, me.len / 2, me.wid / 2, c.x, c.z, c.h + t.yaw, t.len / 2, t.wid / 2);
+    const gap = boxGap(me.x, me.z, me.h, me.len / 2, me.wid / 2, c.x, c.z, c.h + t.yaw, t.body / 2, t.wid / 2);
     if (d < c.dist) {
       if (c.close >= 0) c.close = min(c.close, gap);
     } else if (c.close >= 0 && c.close < 3) {
@@ -710,7 +726,7 @@ function pose(t, dt, camp) {
 function adopt(t) {
   const R = ROAD[t.road];
   if (!R || R.di !== DOWN) return false;
-  t.wid ||= t.ty.width || 1.75;
+  if (!t.body) Object.assign(t, hull(t));
   t.yaw ||= 0;
   t.stun ||= 0;
   t.spin ||= 0;
@@ -769,7 +785,7 @@ export function cityTraffic(camp, dt) {
       n--;
       continue;
     }
-    contact(t, camp);
+    contact(t, camp, dt);
     pass(t, camp);
     pose(t, dt, camp);
     c.road = t.road;

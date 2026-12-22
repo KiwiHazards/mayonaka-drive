@@ -1,14 +1,14 @@
 #!/bin/bash
 # tools/check.sh [quick|browser|casual] [BASE] : regression checks. With no argument, all of them. BASE is a folder with an older build to compare with:
 #   git worktree add /tmp/base 28e5ac2 && tools/check.sh all /tmp/base
-# quick   syntax and physics, a few seconds, no browser       browser  soak both ways, drift score, keyboard flow, saves (about a minute)
+# quick   syntax, physics and crashes, a few seconds, no browser       browser  soak both ways, drift score, keyboard flow, saves (about a minute)
 # casual  casual mode frames against BASE in all districts (about a minute)
 cd "$(dirname "$0")/.."; WHAT=${1:-all}; BASE=$2; O=tools/out; mkdir -p $O; export PORT=${PORT:-8123}; SERVERS=(); JOBS=()
 serve() { python3 -m http.server "$1" --directory "$2" >/dev/null 2>&1 & SERVERS+=($!); }
 trap 'kill "${SERVERS[@]}" 2>/dev/null' EXIT
 job() { local n=$1; shift; rm -f $O/$n.txt; (timeout 100 "$@" > $O/$n.txt 2>&1 || echo "FAILED, exit $?" >> $O/$n.txt) & JOBS+=($!); NAMES+=($n); }
 done_() { wait "${JOBS[@]}"; for n in "${NAMES[@]}"; do echo "== $n"; tail -n 7 $O/$n.txt | cut -c1-220; done; JOBS=(); NAMES=(); }
-if [ $WHAT = all ] || [ $WHAT = quick ]; then for f in js/*.js js/districts/*.js; do node --check --input-type=module < $f || echo "SYNTAX $f"; done; job physics node tools/physics.mjs $BASE; done_; fi
+if [ $WHAT = all ] || [ $WHAT = quick ]; then for f in js/*.js js/districts/*.js; do node --check --input-type=module < $f || echo "SYNTAX $f"; done; job physics node tools/physics.mjs $BASE; job crash node tools/crash.mjs; done_; fi
 [ $WHAT = quick ] && exit; serve $PORT .; [ -n "$BASE" ] && serve $((PORT + 1)) "$BASE"; sleep 1
 if [ $WHAT = all ] || [ $WHAT = browser ]; then
   job soak-forward node tools/page.mjs $O/soak0 page/soak.js REV=0; job soak-reverse node tools/page.mjs $O/soak1 page/soak.js REV=1; job drift node tools/page.mjs $O/drift page/drift.js CAR=tsubame; done_

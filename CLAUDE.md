@@ -28,6 +28,7 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/page.mjs OUT page/x.js [NAME=VALUE]` | Run a script inside the game: `D` hooks, `C` campaign, `S` state, `step(sec, keys, fn)`, `snap(name)`. `pilot.js` is an automatic driver |
 | `tools/page/{soak,drift,balance,cameras,cost}.js` | Long drives, drift score, event times, all ten cameras, draw calls |
 | `tools/physics.mjs [OLD_DIR]` | Car figures; proves two builds have identical physics |
+| `tools/crash.mjs [OLD_DIR]`, `tools/page/{hull,reverse}.js` | Reversing, three-point turn, walls and car against car for all seven cars, with limits (exits with 1); the models measured against their hitboxes; reversing in the game from keys and gamepad |
 | `tools/screens.mjs`, `tools/keys.mjs`, `tools/save.mjs` | Menus as screenshots (desktop and phone), keyboard flow, saves against a stub |
 | `tools/setup.mjs`, `tools/grid.mjs`, `tools/net.mjs` | Setup sliders and mechanic, downtown layout, road network: Node only |
 | `tools/city.mjs` | Downtown traffic alone, in Node |
@@ -50,7 +51,8 @@ Only one district is shown at a time. `di` 0 Roppongi (street, 2220 m), 1 Shinju
 |---|---|
 | js/main.js | Boot, casual driving and traffic, HUD deck, input, showroom, the frame loop, `window.__drive` test hooks. `buildDistrict`, `enter`, `pickLights` (12 nearest lamps), `drive` (casual only), `makeCampaign`, `showroom`, `bind` (keys) |
 | js/campaign.js | `Campaign`: free roam, both-way traffic, rivals, events, skill chains, markers, `swap`, `hud()`. `G/local/where` convert between loop metres and a district's `s` |
-| js/drive.js | `Body`: tyre, engine and wall physics in road space; `profile`, `accel`, `lapTime` for rivals and par times |
+| js/drive.js | `Body`: tyre, engine and wall physics in road space (`touch` is the answer to any wall, `reach` the car's outline); `profile`, `accel`, `lapTime` for rivals and par times |
+| js/crash.js | `HULL`: every car's hitbox. `collide`: car against car, used by campaign.js `bump` and city.js `contact` |
 | js/career.js | Pure data and money: cars, parts, `specOf`, events, rivals, traps, shops, `Career` (state, prices, medals) |
 | js/menu.js, campaign.css | Campaign screens and HUD, keyboard focus. `SCREENS`, `mapScreen`, `drawMap`, `hud` |
 | js/setup.js, js/drift.js, js/tuner.js, tuner.css | Car setup (data and limits), what the mechanic reads from your driving and the slide gauge's data, the setup screen |

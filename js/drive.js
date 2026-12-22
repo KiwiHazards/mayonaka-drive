@@ -7,10 +7,13 @@ const G = 9.81,
   AF = 1.2,
   AR = 1.3,
   tyre = a => Math.sin(1.42 * Math.atan(9.5 * a)),
-  torque = x => 1.24 * (1 - 1.15 * (x - 0.56) ** 2);
+  torque = x => 1.24 * (1 - 1.15 * (x - 0.56) ** 2),
+  REV = 11.8, // top speed in reverse, m/s
+  WAIT = 0.2; // seconds at rest with the brake held before reverse goes in
 
 export class Body {
   constructor(spec, width = 1.7, length = 4.4) {
+    this.off = 0; // how far the middle of the bodywork is ahead of the car's origin
     this.set(spec, width, length);
     this.place(0, 0);
   }
@@ -51,6 +54,8 @@ export class Body {
       burning: 0,
       hit: null,
       rev: false,
+      leans: 0, // seconds since a wall was last touched, counting down
+      rest: 0, // seconds standing still with the brake held
       thr: 0,
       // drifting extras and what the mechanic reads
       clutchHeld: 0,
@@ -79,6 +84,38 @@ export class Body {
       q = Math.sin(this.psi);
     this.u = vs * c + vl * q;
     this.w = -vs * q + vl * c;
+  }
+  /** How far the bodywork reaches from the car's origin in a direction of the road's frame (nx along the road, ny to its right) */
+  reach(nx, ny) {
+    const c = Math.cos(this.psi),
+      q = Math.sin(this.psi),
+      ahead = nx * c + ny * q;
+    return (Math.abs(ahead) * this.length + Math.abs(ny * c - nx * q) * this.width) / 2 + ahead * this.off;
+  }
+  /** Run into something that does not move. (nx, ny): unit vector into it, in the road's frame. The metal takes what was driven into
+   *  the wall, rubbing takes some of the rest, and the car is swung to lie along it. Returns the hit, or null when already leaving.
+   *  open: the way out (-1 left, 1 right) when it is only the corner of a block that stands in front of a flat end of the car. */
+  touch(nx, ny, open = 0) {
+    const vs = this.along(),
+      vl = this.across(),
+      into = vs * nx + vl * ny;
+    if (into <= 0) return null;
+    const run = vl * nx - vs * ny, // speed along the wall
+      square = into / Math.hypot(into, run), // 0 for a graze, 1 for a head-on hit
+      slide = run - Math.sign(run) * Math.min(Math.abs(run), into * (0.28 + 0.42 * square * square)),
+      c = Math.cos(this.psi),
+      q = Math.sin(this.psi),
+      ahead = nx * c + ny * q,
+      right = ny * c - nx * q;
+    this.setRoad(-slide * ny, slide * nx);
+    // the end that touched is pushed off, so the car turns until its side lies on the wall; square on, neither end gives way
+    const rel = Math.asin(clamp(ahead, -1, 1)) * (right < 0 ? -1 : 1),
+      lies = clamp(Math.abs(right) / 0.3, 0, 1),
+      most = Math.min(3.2, 0.5 + Math.abs(slide) * 0.4),
+      swing = clamp(-rel * 7, -most, most) * lies + open * Math.min(most, 1.2) * (1 - lies);
+    this.leans = 0.1;
+    this.r = lerp(this.r, swing, clamp(0.05 + into * 0.3, 0, 0.85));
+    return { v: into, side: right < 0 ? -1 : 1, z: (-ahead * this.length) / 2, kind: 'wall' };
   }
   /** Pulling force in newtons at speed v in the current gear */
   pull(v) {
@@ -130,10 +167,11 @@ export class Body {
     for (let i = 0; i < n; i++) this.sub(h, inp, env, nos);
     this.ax = lerp(this.ax, (this.u - u0) / Math.max(dt, 1e-3), 1 - Math.exp(-dt * 9));
     const x = Math.abs(this.u) / (this.rev ? 12 : p.gears[this.gear - 1]),
+      foot = this.rev ? inp.brake : inp.gas,
       spin = this.slip > 0.3 && inp.gas > 0.5 && p.drive !== 'fwd' ? 0.12 : 0,
       rp = inp.clutch
         ? 950 + inp.gas * (p.redline - 950)
-        : 950 + clamp(x + spin, 0, 1.03) * (p.redline - 950) + (x < 0.3 ? inp.gas * 1900 * (1 - x / 0.3) : 0);
+        : 950 + clamp(x + spin, 0, 1.03) * (p.redline - 950) + (x < 0.3 ? foot * 1900 * (1 - x / 0.3) : 0);
     this.rpm += ((this.shift > 0 ? rp * 0.86 : rp) - this.rpm) * (1 - Math.exp(-dt * 14));
   }
   /** The driver's own settings, the fine key and the stick. Hands back the same object when none of them apply. */
@@ -171,29 +209,33 @@ export class Body {
       Ff = W * clamp(0.5 - shift, 0.22, 0.78),
       Fr = W - Ff,
       mu = p.grip * 1.16 * wet;
+    let gas = inp.gas,
+      brk = inp.brake;
+    // reverse goes in after a moment at rest with the brake held, and comes out when the throttle has stopped the car
+    this.rest = brk > 0.1 && gas < 0.1 && Math.abs(u) < 0.3 && Math.abs(this.w) < 1 ? this.rest + dt : 0;
+    if (this.rest >= WAIT) this.rev = true;
+    if (this.rev && (u > 0.8 || (gas > 0.1 && u > -0.1))) this.rev = false;
+    // below a jog, and always in reverse, the wheels simply roll where they point: there is no slip angle to speak of
+    const roll = this.rev ? 1 : 1 - clamp((Math.hypot(u, this.w) - 2.5) / 3.5, 0, 1),
+      grip = 1 - roll;
     // steering: lock shrinks with speed so the front tyres sit near their best angle; castor turns the wheels into a slide
     const beta = Math.atan2(this.w, au),
       fast = clamp((au - 22) / 45, 0, 1),
-      sliding = clamp((Math.abs(beta) - 0.1) * 5, 0, 1),
+      sliding = this.rev ? 0 : clamp((Math.abs(beta) - 0.1) * 5, 0, 1),
       best = lerp(0.125, 0.03, fast) * p.steer * (1 - 0.3 * sliding),
       turn = Math.atan((L * mu * G * (1 + down / (m * G))) / (au * au)),
-      lim = Math.min(0.56 * k.lock, turn + best);
+      lim = Math.min(0.56 * k.lock, this.rev ? Math.atan((L * mu * G * 0.55) / (u * u + 0.01)) : turn + best);
     const d =
-      this.steer * lim * sg +
-      clamp(beta * lerp(0.66, 0.95, fast) * k.caster, -0.6 * k.lock, 0.6 * k.lock) * clamp((Math.abs(u) - 6) / 8, 0, 1);
+      this.steer * lim * (this.rev ? 1 : sg) +
+      clamp(beta * lerp(0.66, 0.95, fast) * k.caster, -0.6 * k.lock, 0.6 * k.lock) * (this.rev ? 0 : clamp((Math.abs(u) - 6) / 8, 0, 1));
     const af = Math.atan2(this.w + AF * this.r, au) - d * sg,
       ar = Math.atan2(this.w - AR * this.r, au);
     // engine, brakes
-    let gas = inp.gas,
-      brk = inp.brake;
-    if (brk > 0.1 && u < 0.8 && gas < 0.1) this.rev = true;
-    if (gas > 0.1 && u > -1) this.rev = false;
     let drive = 0,
       brake = brk * p.brake * wet * W * 0.96 * k.press;
     if (this.rev) {
-      drive = u > -11 ? -brk * m * 3.6 : 0;
+      drive = gas > 0.1 ? 0 : -brk * m * 4.6 * clamp((u + REV) / 3, 0, 1);
       brake = gas * p.brake * W * 0.8;
-      if (gas > 0.1 && u > -1) this.rev = false;
     } else if (!(this.shift > 0)) drive = this.pull(Math.max(u, 0)) * gas * (1 - 0.32 * p.turbo * (1 - this.boost));
     if (nos) drive += (0.42 * p.power) / Math.max(u, 24) + m * 1.3;
     const kick = this.kick / 0.45;
@@ -227,11 +269,11 @@ export class Body {
         (1 - 0.45 * kick * split);
     const hold = sliding * gas * (0.1 + 0.16 * keep) * (1 - fast) * k.slidePush,
       run = 1 - sliding * (0.12 + 0.48 * keep) * Math.max(gas, inp.hand) * (1 - 0.6 * fast),
-      yf = -capF * tyre(af * k.stiffF) * latF * 0.97 * run * k.gripF,
-      yr = -capR * tyre(ar * k.stiffR) * latR * run * (1.05 + 0.1 * fast - hold) * k.gripR,
+      yf = -capF * tyre(af * k.stiffF) * latF * 0.97 * run * k.gripF * grip,
+      yr = -capR * tyre(ar * k.stiffR) * latR * run * (1.05 + 0.1 * fast - hold) * k.gripR * grip,
       drag =
         (p.drag * (1 - 0.36 * (env.draft || 0)) * u * u + m * 0.16 * k.roll) * Math.sign(u) * Math.min(1, Math.abs(u) / 2) +
-        (gas < 0.05 && !this.rev ? m * 0.55 * clamp(u / 12, 0, 1) : 0);
+        (this.rev ? (brk < 0.05 ? m * 0.9 * clamp(u, -1, 0) : 0) : gas < 0.05 ? m * 0.55 * clamp(u / 12, 0, 1) : 0);
     const cd = Math.cos(d),
       sd = Math.sin(d),
       fx = lx * cd - yf * sd + rx - drag,
@@ -258,11 +300,22 @@ export class Body {
       k.damp + (gas < 0.05 ? k.dampCoast : k.dampPower * gas * (1 - sliding)) + 1.2 * (k.help - 1) * clamp(Math.abs(beta) * 4, 0, 1);
     if (extra) damp = Math.max(0.2, damp + extra);
     r2 *= 1 - dt * damp;
-    const slow = 1 - clamp((Math.abs(u) - 1.5) / 5, 0, 1);
-    if (slow > 0) {
-      const rk = (u * Math.tan(d)) / L;
-      r2 = lerp(r2, rk, slow * Math.min(1, dt * 30));
-      w2 = lerp(w2, rk * AR, slow * Math.min(1, dt * 30));
+    const slow = 1 - clamp((Math.abs(u) - 1.5) / 5, 0, 1),
+      rk = (u * Math.tan(d)) / L;
+    if (slow > 0 && grip) {
+      r2 = lerp(r2, rk, slow * grip * Math.min(1, dt * 30));
+      w2 = lerp(w2, rk * AR, slow * grip * Math.min(1, dt * 30));
+    }
+    if (roll) {
+      // rolling: turn about the rear axle; whatever sideways speed is left is scrubbed off no faster than the tyres can
+      const most = mu * G * dt * roll,
+        spin = (this.leans > 0 && Math.abs(rk) < Math.abs(r2) ? 1 : 12) * dt * roll; // a wall can turn a car that is pushing against it
+      this.leans -= dt;
+      u2 -= rk * rk * AR * roll * dt; // the front tyres hold the car on its circle, at no cost in speed
+      w2 += clamp(rk * AR - w2, -most, most);
+      r2 += clamp(rk - r2, -spin, spin);
+      // brakes hold a car that has stopped, and it comes to rest instead of creeping
+      if (Math.abs(u) < 0.15 && (drive ? Math.abs(drive) < bf + br : bf + br > 0 || Math.abs(u) < 0.03)) u2 = 0;
     }
     this.u = u2;
     this.w = w2;
@@ -280,8 +333,8 @@ export class Body {
     // how much of the steering lock the angle has used up, and how hard each end is working
     this.lockLeft = clamp(1 - Math.abs(this.beta) / (0.62 * k.lock), 0, 1);
     this.lockOut = Math.abs(u2) > 5 && this.lockLeft < 0.06;
-    this.slipF = af * k.stiffF; // measured against each tyre's own peak
-    this.slipR = ar * k.stiffR;
+    this.slipF = af * k.stiffF * grip; // measured against each tyre's own peak
+    this.slipR = ar * k.stiffR * grip;
     this.braking = brake && !this.rev ? 1 - latF : 0; // share of front cornering the brakes are using up
     const wheel = clamp(over * 1.6, 0, 1) * clamp(1.2 - Math.abs(u2) / 30, 0, 1);
     this.slip = lerp(
@@ -291,24 +344,15 @@ export class Body {
         : clamp(Math.max((Math.abs(ar) - 0.085) * 4.2, wheel * gas, inp.hand && Math.abs(u2) > 4 ? 0.75 : 0), 0, 1),
       Math.min(1, dt * 14),
     );
-    this.lock = lerp(this.lock, clamp((Math.abs(af) - 0.17) * 4, 0, 1) * clamp(Math.abs(u2) / 8, 0, 1), Math.min(1, dt * 14));
-    // walls: scrape along them, lose what you drove into them
-    const reach = (Math.abs(Math.cos(this.psi)) * this.width) / 2 + (Math.abs(Math.sin(this.psi)) * this.length) / 2,
-      max = env.half - reach;
-    if (Math.abs(this.lat) > max) {
-      const side = Math.sign(this.lat),
-        into = this.across() * side;
-      this.lat = side * max;
-      if (into > 0) {
-        let s2 = this.along();
-        const loss = Math.min(Math.abs(s2) * 0.6, into * 0.75 + 0.02);
-        s2 -= Math.sign(s2) * loss;
-        this.setRoad(s2, -side * into * 0.22);
-        const flat = Math.abs(this.psi) < Math.PI / 2 ? 0 : Math.PI * Math.sign(this.psi);
-        this.psi = lerp(this.psi, flat, clamp(into * 0.035, 0.004, 0.5));
-        this.r *= 0.55;
-        if (!this.hit || into > this.hit.v) this.hit = { v: into, side, kind: 'wall' };
-      }
+    this.lock = lerp(this.lock, clamp((Math.abs(af) * grip - 0.17) * 4, 0, 1) * clamp(Math.abs(u2) / 8, 0, 1), Math.min(1, dt * 14));
+    // the side walls, met by whichever corner of the car reaches them first
+    const side = Math.sign(this.lat),
+      gap = env.half - this.reach(0, side) - Math.abs(this.lat);
+    // a nose being turned along the wall stays on it, instead of leaving and landing again
+    if (gap < 0 || (gap < 0.03 && this.leans > 0 && Math.sin(this.psi) * side > 0.02 && this.across() * side > 0)) {
+      this.lat += side * gap;
+      const hit = this.touch(0, side);
+      if (hit && (!this.hit || hit.v > this.hit.v)) this.hit = hit;
     }
   }
 }
