@@ -161,7 +161,9 @@ export const rise = s => -Math.sin(path.at(s).a);
 export const walled = (s, side) =>
   step(0.22, 0.42, rise(s) * side) * (1 - step(PLACE.park[0] - 20, PLACE.park[0], s)) * step(TUN + 6, TUN + 30, s);
 /** How far out a camera may go: over the rail, but not into the wall */
-path.room = (s, side) => half(s, side) + 1.5 - 1.85 * walled(s, side);
+/** How high it may go: under the roof of the rock shed */
+path.top = s => 4.4 + Math.max(0, PLACE.shed[0] - 3 - s, s - PLACE.shed[1] - 3) * 0.55;
+path.room = (s, side) => half(s, side) + 1.5 - 1.85 * step(0, 0.25, walled(s, side));
 
 /** Push a car that has left the road back onto it: rails that follow the road's width, and the wall at the top. Returns the hardest hit. */
 export function walls(b) {

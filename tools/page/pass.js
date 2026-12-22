@@ -1,4 +1,4 @@
-// PORT=8123 node tools/page.mjs OUT page/pass.js PART=drive|joints|cameras|recover|wheels [TRIPS=5] [SEED=1] [CAR=tsubame]
+// PORT=8123 node tools/page.mjs OUT page/pass.js PART=drive|joints|cameras|recover|wheels|cost STEP=60 CFROM=160 CTO=9999 [TRIPS=5] [SEED=1] [CAR=tsubame]
 // The mountain pass. drive: up and down it TRIPS times in traffic, watching for bad values, leaving the road and being stuck.
 // joints: in and out of its tunnel from every lane. cameras: all ten, every few metres, against walls, slopes and trees. wheels: on the ground. recover: R everywhere.
 const P = await import('/js/passroad.js'),
@@ -187,6 +187,30 @@ if (part === 'wheels') {
     }
   }
   for (const k in most) out.push(`${k}: at most ${(most[k][0] * 100).toFixed(1)} cm off the road, at s ${most[k][1] | 0}`);
+}
+if (part === 'cost') {
+  // an ordinary frame, as the game draws it, in the chase and drone cameras, up and down
+  const r = D.pipe.r,
+    all = [];
+  r.info.autoReset = false;
+  C.put(4, 330, -2);
+  for (let s = CFROM; s < Math.min(CTO, P.PLACE.park[1] - 10); s += STEP)
+    for (const [psi, cam] of [
+      [0, 0],
+      [Math.PI, 0],
+      [0, 7],
+    ]) {
+      b.place(s, psi ? 2.2 : -2.2, 20, psi);
+      C.sync(0);
+      D.rig.set(cam);
+      r.info.reset();
+      D.frame(0.016, false);
+      all.push([D.pipe.calls, D.pipe.tris, `s ${s} ${psi ? 'down' : 'up'} camera ${cam}`]);
+    }
+  for (const k of [0, 1]) {
+    all.sort((x, y) => y[k] - x[k]);
+    out.push(`${k ? 'triangles' : 'draw calls'}: ${all.slice(0, 4).map(x => x[k] + ' at ' + x[2]).join(', ')}, median ${all[all.length >> 1][k]}`);
+  }
 }
 C.read = read;
 return out.join('\n');

@@ -106,7 +106,7 @@ export function buildRoad(def, path, mat, stretches = [[0, path.len]]) {
 export const light = (list, path, s, lat, y, { color = '#ffd79a', reach = 24, power = 1, down = 0 } = {}) => {
   const p = path.pos(s, lat, y),
     c = lin(color);
-  list.push({ s, x: p.x, y, z: p.z, r: reach, c: c.map(v => v * power * 2.2), down });
+  list.push({ s, x: p.x, y: p.y, z: p.z, r: reach, c: c.map(v => v * power * 2.2), down });
 };
 
 /** Lamp posts with cones of light. style: 'street' | 'express' | 'bridge' */

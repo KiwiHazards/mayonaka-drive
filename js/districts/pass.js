@@ -3,6 +3,8 @@
 import { THREE, GLSL, Atlas, Chunks, nightMaterial, glowMaterial, lin, rng } from '../kit.js';
 import { TUN, buildRoad, buildTunnels, roadMaterial } from '../road.js';
 import { path, half, walled, ground, HAIRPINS, PLACE } from '../passroad.js';
+import { buildLand, buildFar, plant, land } from './passland.js';
+import { buildPlaces, mothPoints, clearOf } from './passplaces.js';
 
 const DEF = {
   id: 'pass',
@@ -10,8 +12,8 @@ const DEF = {
   jp: '月見峠',
   road: 'Tsukimi Pass',
   kind: 'express',
-  sky: ['#8a4a58', '#4a2f5c', '#232452', '#0f1236', '#060820'],
-  amb: ['#4a5688', '#3a2f44'],
+  sky: ['#43294a', '#2c2450', '#1a1c48', '#0e1238', '#060820'],
+  amb: ['#5f6da6', '#46394f'],
   fog: [0.0016, 1.3, 0.75],
   moon: [-0.35, 0.5, 0.79],
 };
@@ -20,7 +22,7 @@ const { park, narrow } = PLACE;
 const g = x => x.toFixed(1);
 const SURFACE = `float w=lat<0.?vW.x:vW.y, walk=smoothstep(w+.02,w+.06,al), paint=0.; vec3 pc=vec3(.62,.6,.56); float parked=smoothstep(${g(park[0] + 26)},${g(park[0] + 34)},s);
       float hair=0.,slow=0.; ${HAIRPINS.map(([, , a, b]) => `hair=max(hair,smoothstep(${g(a - 8)},${g(a - 4)},s)*(1.-smoothstep(${g(b + 4)},${g(b + 8)},s))); slow=max(slow,step(${g(a - 34)},s)*step(s,${g(a - 12)})+step(${g(b + 12)},s)*step(s,${g(b + 34)}));`).join(' ')}
-      float wear=band(al,1.45,.3)+band(al,3.1,.3); alb*=1.05-.2*min(wear,1.)*(1.-parked); float patch_=step(.8,h21(vec2(floor(s/9.),floor(lat/2.4)+3.)))*(1.-parked); alb*=1.-.28*patch_;
+      alb*=1.75; float wear=band(al,1.45,.3)+band(al,3.1,.3); alb*=1.05-.2*min(wear,1.)*(1.-parked); float patch_=step(.8,h21(vec2(floor(s/9.),floor(lat/2.4)+3.)))*(1.-parked); alb*=1.-.28*patch_;
       float crack=1.-smoothstep(.0,.035,abs(vnoise(vP.xz*.9+vnoise(vP.xz*3.)*.6)-.5)); alb*=1.-.45*crack*smoothstep(.35,.6,n1);
       alb=mix(alb,vec3(.17,.058,.04)*(.7+.6*n2),hair*(1.-parked)*step(fract(s/1.2),.72)*step(al,w-.62)*.8);
       paint=band(al,w-.5,.07)*(1.-parked); float tun=1.-smoothstep(${g(narrow[0])},${g(narrow[0] + 30)},s);
@@ -38,7 +40,7 @@ function normal(s) {
   return new THREE.Vector3(-Math.sin(a) * k, 1, Math.cos(a) * k).normalize();
 }
 /** A strip of surface along the road. cols(s) gives its cross-section as [lat, y] from left to right, always the same number of them. */
-export function ribbon(from, to, every, cols, mat, piece = 120) {
+export function ribbon(from, to, every, cols, mat, piece = 240) {
   const group = new THREE.Group(),
     w = new THREE.Vector3();
   for (let s0 = from; s0 < to; s0 += piece) {
@@ -161,6 +163,22 @@ function rails(ctx, shine) {
   }
 }
 
+const VIEWS = [
+  [335, 620],
+  [800, 900],
+  [1480, 1530],
+  [2380, 2460],
+  [2690, 3060],
+  [3120, 3300],
+];
+/** Where trees may grow */
+const woods = clear => (x, z, d, s, above) => {
+  if (d < 9.5 || !clear(x, z)) return 0;
+  if (s > park[0] - 20 && above < 3) return above < -27 ? 1 : 0;
+  // windows to the city: below these stretches only what stays under the rail
+  if (above < 1 && VIEWS.some(([a, b]) => s > a && s < b)) return above < -23 ? 1 : 0;
+  return 1;
+};
 export default function buildPass() {
   const group = new THREE.Group(),
     mid = new THREE.Group(),
@@ -168,8 +186,8 @@ export default function buildPass() {
     mat = nightMaterial({ map: atlas.tex }),
     glow = glowMaterial(),
     lights = [],
-    shine = new Chunks(180),
-    ctx = { path, group, atlas, mat, glow, lights, median: new Chunks(90), chunks: new Chunks(120), glows: new Chunks(180), rand: rng(71) };
+    shine = new Chunks(300),
+    ctx = { path, group, atlas, mat, glow, lights, median: new Chunks(90), chunks: new Chunks(200), glows: new Chunks(260), rand: rng(71) };
   const inside = roadMaterial(DEF, path, []),
     open = roadMaterial({ ...DEF, surface: SURFACE }, path, []);
   open.uniforms.uEnds.value.y = 1e6;
@@ -180,27 +198,26 @@ export default function buildPass() {
       path.len + 6,
       2.5,
       s => [
-        [-half(s, -1) - 9, -5],
-        [-half(s, -1) - 0.7, 0],
+        [-half(s, -1) - 0.05, 0],
         [-half(s, -1), 0],
         [-2, 0],
         [0, 0],
         [2, 0],
         [half(s, 1), 0],
-        [half(s, 1) + 0.7, 0],
-        [half(s, 1) + 9, -5],
+        [half(s, 1) + 0.05, 0],
       ],
       open,
     ),
   );
   buildTunnels(ctx);
   rails(ctx, shine);
-  const land = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000).rotateX(-Math.PI / 2), mat);
-  land.position.y = -0.4;
-  const n = land.geometry.attributes.position.count;
-  land.geometry.setAttribute('tint', new THREE.Float32BufferAttribute(new Float32Array(n * 3).fill(0.05), 3));
-  land.geometry.setAttribute('fx', new THREE.Float32BufferAttribute(new Float32Array(n * 4), 4));
-  group.add(land);
+  const built = buildPlaces(ctx, shine);
+  const out = new THREE.Group(); // the land: out of sight from deep in the tunnel, which bends
+  group.add(out);
+  buildLand(out);
+  buildFar(out);
+  const { trunks } = plant(out, woods(clearOf(built.keep)));
+  group.add(mothPoints(built.moths));
   ctx.chunks.addTo(group, mat);
   ctx.glows.addTo(group, glow, 10);
   shine.addTo(group, reflectorMaterial());
@@ -214,10 +231,30 @@ export default function buildPass() {
     rm: open,
     rms: [inside, open],
     lights,
-    live: {},
+    live: { update: (dt, t, { s }) => (out.visible = s > 183) },
     ground,
+    // lamps by place: the road doubles back, so the next leg's lamps shine over here too
+    near: (x, z, r) => lights.filter(l => (l.x - x) ** 2 + (l.z - z) ** 2 < r * r),
+    solid: p => solid(p, trunks, built.blocks),
     sky: DEF.sky.map(lin),
     amb: DEF.amb.map(lin),
     mat,
   };
+}
+
+/** What a point is inside of, or null: for the camera test */
+function solid(p, trunks, blocks) {
+  const [h, , d, s] = land(p.x, p.z);
+  if (s != null) {
+    const q = path.at(s),
+      side = (p.x - q.x) * Math.cos(q.a) + (p.z - q.z) * Math.sin(q.a) < 0 ? -1 : 1;
+    if (d < half(s, side)) {
+      if (p.y < q.y + 0.2) return 'road';
+      return s > PLACE.shed[0] && s < PLACE.shed[1] && p.y > q.y + 4.7 && p.y < q.y + 6.6 ? 'shed' : null;
+    }
+  }
+  if (p.y < h + 0.2) return 'ground';
+  for (const [x, z, y] of trunks) if ((p.x - x) ** 2 + (p.z - z) ** 2 < 0.5 && p.y > y) return 'tree';
+  for (const [x, z, r, y, name] of blocks) if ((p.x - x) ** 2 + (p.z - z) ** 2 < r * r && p.y < y) return name;
+  return null;
 }
