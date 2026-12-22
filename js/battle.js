@@ -1,6 +1,6 @@
 // Highway battles: flash your lights at a rival in free roam and race from where you are. Rules only: campaign.js moves the cars and draws them.
 import { clamp } from './kit.js';
-import { DOWN, SWAP, FORK, WALL } from './net.js';
+import { DOWN, SWAP, WALL } from './net.js';
 import { profile } from './drive.js';
 import { HULL, box, collide } from './crash.js';
 import { RIVALS, CLASSES, rivalsFor } from './career.js';
@@ -10,7 +10,8 @@ const REACH = 25,
   ROLL = 80 / 3.6,
   CRUISE = [21, 25],
   AHEAD = 390, // where a rival joins the road, out of sight
-  LINE_UP = 3;
+  LINE_UP = 3,
+  FORK_ZONE = 20; // round the middle of a tunnel, where the kerb lane leads downtown
 
 /** A rival in the shape collide() wants the player's body in */
 const them = {
@@ -121,7 +122,7 @@ export class Battles {
     this.C.rivals.splice(this.C.rivals.indexOf(r), 1);
   }
   inFork(di, s, more) {
-    return s < SWAP + FORK.half + more || s > this.C.paths[di].len - SWAP - FORK.half - more;
+    return s < SWAP + FORK_ZONE + more || s > this.C.paths[di].len - SWAP - FORK_ZONE - more;
   }
   prof(r) {
     return r.prof[Math.floor(r.g / 5) % r.prof.length];
@@ -131,7 +132,7 @@ export class Battles {
     const { C } = this,
       { S } = C.E;
     if (this.last && (this.last.t -= dt) <= 0) this.last = null;
-    if (S.di === DOWN) {
+    if (S.di >= DOWN) {
       this.near = null;
       this.shut = false;
       if (C.rivals.length) C.clearRivals();
@@ -180,7 +181,7 @@ export class Battles {
   knocks(dt) {
     const { C } = this,
       { S, traffic } = C.E;
-    if (S.di === DOWN) return;
+    if (S.di >= DOWN) return;
     for (const r of C.rivals) {
       if (!r.o.group.visible) continue;
       const s = C.local(r.g);
@@ -266,7 +267,7 @@ export class Battles {
     const { C } = this,
       { S, traffic, P } = C.E,
       b = C.body;
-    if (this.now || C.mode !== 'roam' || S.di === DOWN || !RIVALS[rivalId] || !C.career.car) return false;
+    if (this.now || C.mode !== 'roam' || S.di >= DOWN || !RIVALS[rivalId] || !C.career.car) return false;
     let r = C.rivals.find(x => x.r.id === rivalId);
     if (!r) {
       const lat = b.lat < -3.75 ? -2.1 : -5.4,

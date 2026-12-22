@@ -1,7 +1,10 @@
 // The campaign's menus and HUD, built in the DOM inside `root`. Styles: campaign.css.
 import { createTuner, createSlideGauge } from './tuner.js';
 import { createGps } from './gps.js';
+import { createBench, LIGHTS } from './gauges.js';
 import {
+  GAUGES,
+  GAUGE_IDS,
   CAR_STATS,
   CAR_IDS,
   STARTERS,
@@ -118,6 +121,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
   };
 
   root.classList.add('cm');
+  const bench = createBench();
   const veil = h('div', { class: 'cm-screen', hidden: true });
   const live = h('div', { class: 'cm-sr', role: 'status', 'aria-live': 'polite' });
   const settingsSlot = h('div', { class: 'cm-settings' });
@@ -404,6 +408,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
                     button('Tune', () => go('tune', k), { 'data-k': 'tune', class: k === car() ? 'cm-primary' : '' }),
                     button('Setup', () => go('setup', k), { 'data-k': 'setup' }),
                     button('Look', () => go('look', k), { 'data-k': 'look' }),
+                    button('Gauges', () => ((sel.gauge = null), go('gauges', k)), { 'data-k': 'gauges' }),
                   ),
                 ],
               ),
@@ -552,6 +557,117 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
         group('wheels', 'Wheels', 'ホイール'),
         group('wing', 'Wing', '羽根'),
         group('glow', 'Underglow', '下回りの光'),
+      ]);
+    },
+    gauges(id) {
+      preview(id);
+      const fit = career.state.cars[id].gauge,
+        spec = career.spec(id),
+        of = kind => GAUGE_IDS.filter(k => GAUGES[k].kind === kind),
+        now = fit?.cluster || 'std',
+        open = (sel.gauge ||= now);
+      // what the bench shows: the open cluster, with everything else as fitted, or as `more` would have it
+      const show = more => bench.show({ ...fit, cluster: open, ...more }, spec);
+      show();
+      const take = (k, on) => {
+        const own = career.ownsGauge(k),
+          name = GAUGES[k].name;
+        return own ? attempt(career.fitGauge(id, k, on), name + (on ? ' on' : ' off')) : attempt(career.buyGauge(id, k), name + ' bought');
+      };
+      const short = k => !career.ownsGauge(k) && career.state.cash < GAUGES[k].price;
+      const deny = k => (short(k) ? { 'aria-disabled': 'true', why: 'Not enough money' } : {});
+      const extra = k => {
+        const on = career.gaugeFitted(id, k),
+          own = career.ownsGauge(k);
+        const b = button(
+          [
+            h(
+              'span',
+              {},
+              GAUGES[k].name,
+              ' ',
+              h('small', { lang: 'ja', text: GAUGES[k].jp }),
+              h('small', { class: 'gg-what', text: GAUGES[k].desc }),
+            ),
+            h('b', { text: own ? (on ? 'On' : 'Off') : yen(GAUGES[k].price) }),
+          ],
+          () => take(k, !on),
+          { class: 'gg-extra', 'data-k': 'g-' + k, 'aria-pressed': own ? String(on) : null, ...deny(k) },
+        );
+        if (k !== 'chime') hover(b, () => show({ [k]: true }), show);
+        return b;
+      };
+      const hover = (b, on, off) => {
+        b.addEventListener('focus', on);
+        b.addEventListener('blur', () => bench.el.isConnected && off());
+        b.addEventListener('pointerenter', on);
+        b.addEventListener('pointerleave', () => off());
+      };
+      const plain = open === 'std';
+      return panel('side', 'Gauges', 'メーター', [
+        bench.el,
+        h('div', { class: 'cm-sub' }, h('span', { text: carName(id) }), h('small', { text: GAUGES[now].name })),
+        of('cluster').map(k => {
+          const g = GAUGES[k],
+            own = career.ownsGauge(k);
+          return row(
+            k,
+            k === open,
+            () => {
+              sel.gauge = k;
+              render();
+            },
+            g.name,
+            k === now ? 'Fitted' : own ? 'Yours' : yen(g.price),
+            h('small', { lang: 'ja', text: g.jp }),
+            () => [
+              h('p', { text: g.desc }),
+              k === now
+                ? h('p', { class: 'cm-good', text: 'Fitted to this car.' })
+                : button(
+                    short(k) ? `${yen(g.price - career.state.cash)} short` : own ? 'Fit' : `Buy and fit for ${yen(g.price)}`,
+                    () => take(k, true),
+                    {
+                      class: 'cm-primary',
+                      'data-k': 'fit',
+                      ...deny(k),
+                    },
+                  ),
+            ],
+          );
+        }),
+        h('fieldset', {}, h('legend', {}, 'Extras ', h('small', { lang: 'ja', text: '追加' })), of('extra').map(extra)),
+        h(
+          'fieldset',
+          {},
+          h('legend', {}, 'Lighting ', h('small', { lang: 'ja', text: '照明' })),
+          plain ? h('p', { class: 'cm-note', text: 'The standard cluster keeps its own colour. The others can change.' }) : null,
+          plain
+            ? null
+            : h(
+                'div',
+                { class: 'cm-swatches' },
+                ['', ...of('light')].map(k => {
+                  const on = k ? career.gaugeFitted(id, k) : !fit?.light,
+                    cost = k && !career.ownsGauge(k) ? GAUGES[k].price : 0;
+                  const b = button(
+                    [
+                      h('i', { class: 'cm-chip', style: `background:${k ? LIGHTS[k] : 'linear-gradient(90deg,#ffb347 50%,#6fe4ff 0)'}` }),
+                      h('span', { text: k ? GAUGES[k].name : 'Its own' }),
+                      cost ? h('small', { text: yen(cost) }) : null,
+                    ],
+                    () => {
+                      if (on) return;
+                      if (k) take(k, true);
+                      else attempt(career.fitGauge(id, fit.light, false), 'Its own colour');
+                    },
+                    { 'data-k': 'g-' + (k || 'own'), 'aria-pressed': String(on), ...(k ? deny(k) : {}) },
+                  );
+                  hover(b, () => show({ light: k || null }), show);
+                  return b;
+                }),
+              ),
+        ),
       ]);
     },
     records() {
@@ -822,7 +938,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
         { class: 'cm-meta' },
         h('span', { class: 'cm-tag' }, icon(e.type), e.boss ? 'Boss duel' : TYPE[e.type]),
         h('span', {
-          text: `${DISTRICTS[e.di]?.name || 'City centre'}${e.to ? ' to ' + e.to.name : ''} · ${e.laps ? (e.laps === 1 ? '1 lap, ' : e.laps + ' laps, ') : ''}${e.limit ? e.limit + ' seconds' : km(eventLength(e))} · ${e.cls ? 'Class ' + e.cls + ' or lower' : 'Any class'}${e.rain ? ' · Rain' : ''}`,
+          text: `${DISTRICTS[e.di]?.name || 'City centre'}${e.to ? ' to ' + e.to.name : ''} · ${e.laps ? (e.laps === 1 ? '1 lap, ' : e.laps + ' laps, ') : ''}${e.limit ? e.limit + ' seconds' : km(eventLength(e))} · ${e.cls ? 'Class ' + e.cls + ' or lower' : 'Any class'}${e.rain ? ' · Rain' : ''}${e.closed ? ' · Streets closed' : ''}`,
         }),
       ),
       h('p', { text: e.blurb }),
@@ -933,7 +1049,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       scroll = fresh ? [] : [...veil.querySelectorAll('.cm-body,.cm-events')].map(e => e.scrollTop);
     lastFocus = null;
     counter++;
-    if (!['starter', 'hub', 'garage', 'dealer', 'tune', 'look', 'setup'].includes(screen)) endPreview();
+    if (!['starter', 'hub', 'garage', 'dealer', 'tune', 'look', 'gauges', 'setup'].includes(screen)) endPreview();
     veil.dataset.screen = screen;
     veil.replaceChildren(SCREENS[screen](arg));
     veil.querySelectorAll('.cm-body,.cm-events').forEach((e, i) => (e.scrollTop = scroll[i] || 0));
@@ -983,6 +1099,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     ctx.from = {
       tune: 'tune',
       look: 'look',
+      gauges: 'gauges',
       map: 'map',
       garage: 'garage',
       dealer: 'dealer',
@@ -1059,7 +1176,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     (H.prog = el('hud-prog', (H.progFill = t('', 'i')))),
     (H.par = t('hud-par', 'small')),
     (H.duel = el('hud-duel', (H.themName = t('')), (H.gap = t('hud-gap', 'small')))),
-    (H.spill = el('hud-spill', h('span', { text: 'Spill' }), el('hud-gauge', (H.spillFill = t('', 'i'))))),
+    (H.spill = el('hud-spill', (H.spillName = h('span', { text: 'Spill' })), el('hud-gauge', (H.spillFill = t('', 'i'))))),
     (H.drift = el('hud-drift', h('span', { text: 'Drift' }), (H.driftN = t('', 'b')))),
   );
   H.battle = el('hud-battle', (H.batGap = t('', 'b')), (H.batName = t('')), (H.batPay = t('hud-pay')), (H.batLine = t('', 'q')));
@@ -1131,7 +1248,8 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       vis(H.spill, st.spill != null);
       if (st.spill != null) {
         fill(H.spillFill, st.spill);
-        cls(H.spill, 'hot', st.spill > 0.66);
+        cls(H.spill, 'hot', st.spill > 0.66 || st.pouring);
+        text(H.spillName, st.pouring ? 'Spilling' : 'Spill');
       }
       vis(H.drift, type === 'drift' && st.drift != null);
       if (st.drift != null) text(H.driftN, num(st.drift));

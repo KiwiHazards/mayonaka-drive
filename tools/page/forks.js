@@ -1,5 +1,5 @@
 // PORT=8123 node tools/page.mjs OUT page/forks.js [MINUTES=40]
-// Every tunnel joint both ways with every choice from every lane, the dividers from all sides, events that must never fork,
+// Every tunnel joint both ways with every choice from every lane, no barrier between the lanes, events that must never fork,
 // and a random drive through downtown and the forks.
 const N = await import('./js/net.js'),
   { EVENTS } = await import('./js/career.js'),
@@ -11,7 +11,7 @@ if (!E.setRoad) {
   E.enter = (di, road) => Object.assign(S, { di, road: road || (di < 3 ? N.RING[di] : 'hibiya') });
   E.setRoad = road => (S.road = road);
 }
-if (!E.forks) Object.defineProperty(E, 'forks', { value: { show() {} }, configurable: true }); // dividers and forks on
+if (!E.forks) Object.defineProperty(E, 'forks', { value: { show() {} }, configurable: true }); // forks on
 C.career.state.cash = 1e9;
 C.career.state.fans = 1e6;
 C.career.pickStarter('tsubame');
@@ -54,7 +54,7 @@ const clear = (x, z, h) => {
   }
   return true;
 };
-const stat = { steps: 0, nan: 0, outside: 0, inDivider: 0, swaps: 0, wrongWay: 0, jumped: 0, handovers: 0, flap: 0 },
+const stat = { steps: 0, nan: 0, outside: 0, swaps: 0, wrongWay: 0, jumped: 0, handovers: 0, flap: 0 },
   seen = new Set();
 const half = () => (Math.abs(Math.cos(b.psi)) * b.width + Math.abs(Math.sin(b.psi)) * b.length) / 2,
   long = () => (Math.abs(Math.sin(b.psi)) * b.width + Math.abs(Math.cos(b.psi)) * b.length) / 2;
@@ -130,11 +130,6 @@ function step(dt = 1 / 60) {
   stat.steps++;
   if (![b.s, b.lat, b.psi, b.u, b.w, b.r, rig.pos.x, rig.pos.z].every(Number.isFinite)) stat.nan++;
   if (!inside()) stat.outside++;
-  if (C.mode === 'roam' && !C.path.open)
-    for (const end of [SW, C.path.len - SW])
-      if (Math.abs(b.s - end) < N.FORK.half + long() - 0.05)
-        for (const at of [-N.FORK.lat, N.FORK.lat])
-          if (Math.abs(b.lat - at) < half() + N.FORK.wide / 2 - 2e-3) stat.inDivider++;
 }
 /** Set the car down on a road. face 1 towards higher s, -1 back down it; u its own forward speed */
 function seat(road, s, lat, u, face = 1) {
@@ -200,62 +195,27 @@ for (const J of N.JOINTS)
           car.on = false;
         }
 out.push(`joints: ${good}/${cases} runs right (swapped once, lane kept, nothing touched, traffic carried); choices seen ${seen.size}`);
-// ---- dividers
-const tunnels = N.ROADS.filter(r => !r.path.open),
-  seen0 = { ...stat };
+// ---- the tunnels are clear: nothing to hit between the lanes, head on or crossing over
+const tunnels = N.ROADS.filter(r => !r.path.open);
 let runs = 0,
-  nose = 0,
-  noseSlow = 0,
-  side = 0;
+  free = 0;
 for (const R of tunnels)
   for (const end of [SW, R.len - SW])
-    for (const at of [-3.75, 3.75]) {
-      // head on, and a little off centre
-      for (const off of [-1, -0.4, 0, 0.4, 1])
-        for (const [u, dt] of [
-          [12, 1 / 60],
-          [40, 1 / 30],
-          [80, 0.05],
-        ]) {
-          const dir = end === SW ? -1 : 1; // drive at it from the open road, towards the swap point
-          seat(R.id, end - dir * 30, at + off, u, dir);
-          const v0 = b.speed;
-          Object.assign(inp, { steer: 0, gas: 0, brake: 0, hand: 0 });
-          let hit = 0;
-          for (let t = 0; t < 40 / u; t += dt) {
-            step(dt);
-            if (b.hit) hit++;
-            if (hit) break;
-          }
-          runs++;
-          if (hit) {
-            nose++;
-            if (b.speed < v0 - 1) noseSlow++;
-          }
+    for (const at of [-3.75, 3.75])
+      for (const cross of [0, -1, 1]) {
+        const dir = end === SW ? -1 : 1;
+        seat(R.id, end - dir * 24, at - cross * 1.2, 25, dir);
+        let hit = 0;
+        for (let t = 0; t < 1.6; t += 1 / 60) {
+          keep(at + cross * 1.2, 30, dir);
+          step();
+          if (b.hit) hit++;
         }
-      // from the side, inner and outer, gently to hard, and fully sideways
-      for (const from of [-1, 1])
-        for (const angle of [0.08, 0.3, 0.8, 1.57])
-          for (const [u, dt] of [
-            [10, 1 / 60],
-            [35, 1 / 30],
-            [80, 0.05],
-          ]) {
-            const R2 = N.ROAD[R.id],
-              dir = end === SW ? -1 : 1,
-              psi = (dir > 0 ? 0 : Math.PI) - from * dir * angle;
-            seat(R2.id, end - dir * 15, at + from * (angle > 1 ? 2.6 : 2), u, dir);
-            b.psi = Math.atan2(Math.sin(psi), Math.cos(psi));
-            Object.assign(inp, { steer: 0, gas: 0.5, brake: 0, hand: 0 });
-            for (let t = 0; t < 1.5; t += dt) {
-              step(dt);
-              if (b.hit) side++;
-            }
-            runs++;
-          }
-    }
-out.push(`dividers: ${runs} runs at ${tunnels.length * 2} tunnel ends; nose hits ${nose} (${noseSlow} lost speed), side contacts ${side}; inside a divider ${stat.inDivider - seen0.inDivider}, outside walls ${stat.outside - seen0.outside}`);
-// ---- events never fork and the dividers are not there
+        runs++;
+        if (!hit) free++;
+      }
+out.push(`clear tunnels: ${free}/${runs} runs through the fork touched nothing`);
+// ---- events never fork
 let ev = 0,
   evGood = 0;
 for (const R of N.ROADS.filter(r => r.ring))
@@ -274,7 +234,7 @@ for (const R of N.ROADS.filter(r => r.ring))
     }
     ev++;
     if (stat.swaps === n + 1 && N.RING.includes(C.road)) evGood++;
-    // straight through where a divider would stand
+    // straight through between the lanes
     seat(R.id, SW - 25, 3.75, 20);
     C.mode = 'run';
     Object.assign(inp, { steer: 0, gas: 0.3, brake: 0, hand: 0 });
@@ -287,7 +247,7 @@ for (const R of N.ROADS.filter(r => r.ring))
     if (!hit && Math.abs(b.lat - 3.75) < 0.5) evGood++;
     C.roam();
   }
-out.push(`events: ${evGood}/${ev} (fixed route, no dividers)`);
+out.push(`events: ${evGood}/${ev} (fixed route)`);
 // ---- random drive
 let seed = 5;
 const rnd = (a = 0, c = 1) => a + (c - a) * ((seed = (seed * 16807) % 2147483647) / 2147483647),
@@ -322,7 +282,7 @@ for (let t = 0, next = 0, jump = 0; t < MIN * 60; ) {
   t += dt;
 }
 const d = k => stat[k] - before[k];
-out.push(`random drive ${MIN} simulated min: ${d('steps')} steps, ${d('swaps')} tunnel swaps, ${d('handovers')} hand-overs, outside ${d('outside')}, inside a divider ${d('inDivider')}`);
-out.push(`all: steps ${stat.steps} nan ${stat.nan} outside ${stat.outside} inDivider ${stat.inDivider} wrong road at a swap ${stat.wrongWay} jumped at a swap ${stat.jumped} flap ${stat.flap}`);
+out.push(`random drive ${MIN} simulated min: ${d('steps')} steps, ${d('swaps')} tunnel swaps, ${d('handovers')} hand-overs, outside ${d('outside')}`);
+out.push(`all: steps ${stat.steps} nan ${stat.nan} outside ${stat.outside} wrong road at a swap ${stat.wrongWay} jumped at a swap ${stat.jumped} flap ${stat.flap}`);
 C.traffic = traffic;
 return out.concat(fails.slice(0, 10)).join('\n');
