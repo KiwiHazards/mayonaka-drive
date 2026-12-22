@@ -167,8 +167,8 @@ export function createAccount(kit) {
     facts.replaceChildren(...rows.map(([a, b]) => mk('div', {}, mk('dt', { textContent: a }), mk('dd', { textContent: b }))));
     where.textContent = {
       wait: 'Looking for your account.',
-      account: 'Saved to your private Claude account and to this browser. Sign in on another device to carry on there.',
-      browser: 'Saved in this browser only. Open the game signed in to Claude to save to your account too.',
+      account: 'Saved to your private account and to this browser. Sign in on another device to carry on there.',
+      browser: 'Saved in this browser only. Open the game signed in to save to your account too.',
       late: 'Your account did not answer. Saving in this browser for now; reload to try again.',
     }[saves.where];
   }
