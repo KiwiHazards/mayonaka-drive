@@ -1,4 +1,4 @@
-// PORT=8123 node tools/page.mjs OUT page/police.js WHAT=notice|state|chase|soak [PLACE=ring|city LEVEL=1 WHO=average RUNS=4 MINUTES=10]
+// PORT=8123 node tools/page.mjs OUT page/police.js WHAT=notice|state|chase|soak [PLACE=ring|city LEVEL=1 WHO=average RUNS=4 MINUTES=10 FAST=1]
 // The police of js/police.js. notice: what a patrol minds and what it does not. state: caught, escaped, refused, saved, district changes.
 // chase: an automatic driver runs from them at one heat, how often and how fast it gets away. soak: minutes of driving with everything on, looking for
 // cars in walls or in each other, NaN and cars left over.
@@ -42,7 +42,9 @@ const read0 = Object.getPrototypeOf(C).read,
 const DRIVER = { careful: { k: 0.75, top: 19, bend: 8 }, average: { k: 0.87, top: 27, bend: 11 }, poor: { k: 0.8, top: 23, bend: 9, slip: 0.2 }, quick: { k: 0.97, top: 33, bend: 12.5 } }[who],
   prof = sp => profile(sp, g => C.curveG(g), C.loop, { skill: 0.95 });
 let route,
-  slip = 0;
+  slip = 0,
+  jam = 0,
+  away = 0;
 /** One step of driving, on the ring or in the centre. A poor driver now and then loses the car */
 function drive(q = DRIVER) {
   if (S.di < 3) pilot(C, S, { prof, k: q.k });
@@ -74,6 +76,15 @@ function tick(q) {
     drive(q);
   } else if (!m) pilot(C, S, { prof, k: (q || DRIVER).k });
   if (m) route.tick();
+  else {
+    // the ring's driver knows no reverse: against a wall or another car, back off with the wheel over
+    jam = b.speed < 1.5 ? jam + 1 / 60 : 0;
+    if (jam > 0.7) ((away = 1.1), (jam = 0));
+    if ((away -= 1 / 60) > 0) {
+      const turn = Math.sign(Math.sin(b.psi)) || 1;
+      C.read = () => Object.assign(inp, { steer: turn, gas: 0, brake: 1, hand: 0, nos: 0 });
+    }
+  }
   if (slip > 0) slip -= 1 / 60;
   else if ((q || DRIVER).slip && Math.random() < (q || DRIVER).slip / 60) slip = 0.5;
   if (slip > 0) {
@@ -340,12 +351,18 @@ if (what === 'notice') {
     road = C.road,
     stuck = 0,
     worst = 0;
+  let was = null,
+    sent = 0;
   const still = new Map();
   go(0, 'roppongi', 500);
   step(minutes * 60, {}, () => {
     after();
-    if (P.state === 'calm') P.wait = Math.min(P.wait, 3);
-    tick({ ...DRIVER, slip: 0.05 });
+    if ('FAST' === '1' && P.state === 'calm') P.wait = Math.min(P.wait, 3);
+    if (P.patrol !== was) {
+      was = P.patrol;
+      if (was) sent++;
+    }
+    tick({ slip: 0.05, ...DRIVER });
     if (S.di < 3 && P.state === 'chase' && Math.random() < 1 / 900) C.read(); // no change, only another draw of chance
     sane();
     if (C.road !== road) swaps++, (road = C.road);
@@ -364,7 +381,7 @@ if (what === 'notice') {
     }
     if (P.units.length > 6 || C.hostiles.length > 6) bad.many = 1;
   });
-  out.push(`${minutes} minutes: ${chases} chases, states ${JSON.stringify(seen)}, away ${C.career.state.stats.escapes || 0}, caught ${ends.card}, road changes ${swaps}, ${P.units.length} cars built, ${JSON.stringify(bad)}, stood longest ${worst.toFixed(1)} s, stuck ${stuck}`);
+  out.push(`${minutes} minutes: ${sent} patrols, ${chases} chases, states ${JSON.stringify(seen)}, away ${C.career.state.stats.escapes || 0}, caught ${ends.card}, road changes ${swaps}, ${P.units.length} cars built, ${JSON.stringify(bad)}, stood longest ${worst.toFixed(1)} s, stuck ${stuck}`);
 }
 if (over.length) out.push('in each other: ' + over.join(' ; '));
 return out.join('\n');

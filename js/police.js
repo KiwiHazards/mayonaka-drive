@@ -22,10 +22,10 @@ export const LIMITS = [
  *  getting away pays */
 export const HEAT = [
   null,
-  { cars: 1, from: 0, lose: 4, top: [22, 43], fine: 20000, cash: 15000, fans: 25 },
-  { cars: 2, from: 40, lose: 5, top: [25, 47], fine: 50000, cash: 35000, fans: 60 },
-  { cars: 3, from: 95, lose: 6, top: [29, 62], fine: 90000, cash: 70000, fans: 120 },
-  { cars: 4, from: 170, lose: 7, top: [34, 90], fine: 150000, cash: 130000, fans: 220 },
+  { cars: 1, from: 0, lose: 4, top: [20, 39], fine: 20000, cash: 15000, fans: 25 },
+  { cars: 2, from: 40, lose: 5, top: [23, 43], fine: 50000, cash: 35000, fans: 60 },
+  { cars: 3, from: 95, lose: 7, top: [27, 56], fine: 90000, cash: 70000, fans: 120 },
+  { cars: 4, from: 170, lose: 9, top: [32, 90], fine: 150000, cash: 130000, fans: 220 },
 ];
 const SHARE = 0.04, // a fine is never more than this part of your money
   WARN = 6, // seconds to slow down
@@ -265,6 +265,8 @@ export class Police {
       this.sendPatrol();
       return;
     }
+    // back in the traffic, and the traffic has left it behind
+    for (const u of this.units) if (u.busy && !u.h.on && !u.t.on && u !== this.patrol) this.dismiss(u);
     aimAt(camp, this.T);
     this.time = (this.time || 0) + dt;
     if (this.state === 'calm') this.watch(dt);
@@ -340,7 +342,7 @@ export class Police {
     if (!t.on || !this.due) {
       this.dismiss(u);
       this.patrol = null;
-      this.wait = 25 + random() * 45;
+      this.wait = 40 + random() * 60;
       return;
     }
     const kmh = b.speed * 3.6;
@@ -528,8 +530,8 @@ export class Police {
       o.t = this.T;
       o.top = top + (u.kind ? 6 : 0);
       if (held) {
-        o.ds = BOX[i][0] - (u.kind ? 0.1 : 0);
-        o.dl = BOX[i][1];
+        o.ds = BOX[i % 4][0] - (u.kind ? 0.1 : 0);
+        o.dl = BOX[i % 4][1];
         o.push = 0;
       } else {
         o.ds = p[0];
