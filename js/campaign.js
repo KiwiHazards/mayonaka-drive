@@ -2,6 +2,7 @@
 import { THREE, Path, clamp, lerp } from './kit.js';
 import { TUN } from './road.js';
 import { Body, profile, accel, lapTime } from './drive.js';
+import { DriftLog } from './drift.js';
 import { Career, EVENTS, TRAPS, RIVALS, SHOPS, eventLength, specOf } from './career.js';
 const SWAP = TUN / 2,
   LANE = [-5.4, -2.1, 2.1, 5.4],
@@ -56,6 +57,7 @@ export class Campaign {
     this.passed = {};
     this.v3 = new THREE.Vector3();
     this.wrong = 0;
+    this.log = new DriftLog(); // reads every step: the angle gauge, clean-slide feats and the mechanic's notes
     this.body = new Body({
       power: 1e5,
       mass: 1000,
@@ -390,6 +392,10 @@ export class Campaign {
       b.r = 0;
       b.thr = i.gas;
     } else b.step(dt, input, env);
+    if (!hold) {
+      this.log.step(dt, b, input, env, S);
+      for (const f of this.log.take()) this.feat(f.name, f.pts, true);
+    }
     if (b.hit) this.crash(b.hit.v, b.hit.side, 'wall');
     this.swap();
     this.sync(dt);
@@ -450,6 +456,9 @@ export class Campaign {
     i.brake = br;
     i.hand = hand;
     i.nos = nos;
+    i.clutch = h.clutch || (pad && pad.buttons[2]?.value > 0.5) ? 1 : 0;
+    i.fine = h.fine ? 1 : 0;
+    i.pad = !!pad;
     return i;
   }
   swap() {
@@ -951,6 +960,7 @@ export class Campaign {
 
   // ---------- what the HUD needs ----------
   hud() {
+    const slide = this.log.hud(this.body);
     const S = this.E.S,
       b = this.body,
       c = this.career.state,
@@ -978,6 +988,7 @@ export class Campaign {
     const ev = this.ev,
       run = this.mode === 'grid' || this.mode === 'run' || this.mode === 'done';
     return {
+      slide,
       mode: run ? (this.mode === 'grid' ? 'grid' : 'run') : 'roam',
       type: ev?.type,
       cash: c.cash,

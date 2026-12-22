@@ -629,6 +629,7 @@ function makeCampaign(saved) {
     actions: {
       where: () => ({ di: S.di, s: S.s }),
       racing: () => (camp.mode === 'run' ? camp.ev.id : null),
+      driftLog: () => camp.log,
       quit: () => {
         camp.roam();
         raceMusic(false);
@@ -974,7 +975,7 @@ function bind() {
       },
     };
   const nk = e => (e.key.length === 1 ? e.key.toLowerCase() : e.key),
-    CK = { ' ': 'hand', Shift: 'nos', e: 'up', q: 'down' },
+    CK = { ' ': 'hand', Shift: 'nos', e: 'up', q: 'down', f: 'clutch', z: 'fine' },
     CT = {
       Enter: () => camp.action(),
       r: () => {

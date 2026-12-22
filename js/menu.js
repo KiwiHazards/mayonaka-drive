@@ -1,4 +1,5 @@
 // The campaign's menus and HUD, built in the DOM inside `root`. Styles: campaign.css.
+import { createTuner, createSlideGauge } from './tuner.js';
 import {
   CAR_STATS,
   CAR_IDS,
@@ -320,6 +321,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
               : null,
             item('Map', '地図', 'race', () => go('map'), 'map'),
             item('Garage', '車庫', 'garage', () => go('garage'), 'garage'),
+            car() ? item('Mechanic', '整備士', 'garage', () => go('setup', car()), 'setup') : null,
             item('Dealer', '販売店', 'dealer', () => go('dealer'), 'dealer'),
             item('Records', '記録', 'time', () => go('records'), 'records'),
             item('Settings', '設定', 'star', () => go('settings'), 'settings'),
@@ -356,6 +358,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       ]);
     },
     map: mapScreen,
+    setup: id => tuner.screen(id || car()),
     garage() {
       const ids = CAR_IDS.filter(id => career.owns(id));
       const id = career.owns(sel.garage) ? sel.garage : car();
@@ -389,6 +392,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
                           'data-k': 'use',
                         }),
                     button('Tune', () => go('tune', k), { 'data-k': 'tune', class: k === car() ? 'cm-primary' : '' }),
+                    button('Setup', () => go('setup', k), { 'data-k': 'setup' }),
                     button('Look', () => go('look', k), { 'data-k': 'look' }),
                   ),
                 ],
@@ -858,6 +862,24 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       ),
     ];
   }
+
+  const tuner = createTuner({
+    h,
+    icon,
+    button,
+    panel,
+    row: (...a) => row(...a),
+    badge,
+    statBars,
+    career,
+    act,
+    sound,
+    say,
+    pop: (...a) => pop(...a),
+    go,
+    carName,
+    render: () => render(),
+  });
 
   // ------------------------------------------------------------ map
   const OFFSET = [0, 1920, 4140],
@@ -1428,9 +1450,12 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     }
     vis(H.map, !!st.map);
     if (st.map) drawMap(st.map);
+    slide.update(st.slide);
     vis(H.nitro, st.nitro != null);
     if (st.nitro != null) fill(H.nitroFill, st.nitro);
   }
+  const slide = createSlideGauge({ h });
+  hudEl.append(slide.el);
   function pop(msg, kind = 'good') {
     const p = h('div', { class: 'cm-pop ' + kind, text: msg });
     pops.append(p);
