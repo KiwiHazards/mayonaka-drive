@@ -444,7 +444,8 @@ const nextCross = (R, s, dir) => {
   return d;
 };
 const ahead = [null, null];
-function spawn(t, camp, traffic) {
+/** Put t somewhere on the player's road or one that crosses it, out of view. False when the place it tried would not do */
+export function spawn(t, camp, traffic) {
   const b = camp.body,
     mine = ROAD[camp.E.S.road],
     face = cos(b.psi) < 0 ? -1 : 1;

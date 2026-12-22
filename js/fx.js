@@ -11,8 +11,8 @@ const PUFFS = 720,
   RPTS = 48,
   JUMP = 6,
   SKID_LIFE = 12;
-const KINDS = ['race', 'time', 'drift', 'tofu', 'duel', 'garage', 'dealer', 'trap', 'bar', 'job'];
-const LABEL = ['レース', 'タイム', 'ドリフト', '豆腐', '対決', '整備', '販売', '速度', '酒場', '仕事'];
+const KINDS = ['race', 'time', 'drift', 'tofu', 'duel', 'garage', 'dealer', 'trap', 'bar', 'job', 'shake'];
+const LABEL = ['レース', 'タイム', 'ドリフト', '豆腐', '対決', '整備', '販売', '速度', '酒場', '仕事', '追跡'];
 // 13 x 13 pixel icons
 const ICONS = [
   [
@@ -163,6 +163,21 @@ const ICONS = [
     '.#.#.....#.#.',
     '.###########.',
     '.............',
+    '.............',
+  ],
+  [
+    '..#..###..#..',
+    '...#.###.#...',
+    '.#..#####..#.',
+    '....#####....',
+    '.............',
+    '...#######...',
+    '..#.......#..',
+    '.###########.',
+    '.#..#####..#.',
+    '.###########.',
+    '.###########.',
+    '.##.......##.',
     '.............',
   ],
 ];
@@ -1009,6 +1024,23 @@ export function createFx(scene) {
       }
       flash(pos.x, Math.max(0.05, pos.y), pos.z, Math.min(1, 0.3 + n / 30));
       stepBits(0);
+    },
+    /** One slow puff from under the bonnet of a wreck */
+    steam(x, y, z) {
+      const r = Math.random;
+      puff(
+        x + r() * 0.5 - 0.25,
+        y,
+        z + r() * 0.5 - 0.25,
+        r() * 0.8 - 0.4,
+        1 + r() * 0.6,
+        r() * 0.8 - 0.4,
+        1.8 + r() * 0.7,
+        0.25,
+        1.1 + r() * 0.5,
+        0.32,
+        0,
+      );
     },
     dust(pos, strength = 1) {
       const k = clamp(strength, 0.2, 2.5);

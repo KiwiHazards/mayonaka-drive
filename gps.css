@@ -235,6 +235,10 @@
     0 0 0 2px #f7ead8,
     0 0 0 4px #0a0612;
 }
+.gps-board .gps-foe.police {
+  rotate: none;
+  background: #4f9dff;
+}
 .gps-flag {
   color: #ff6a5e;
   filter: drop-shadow(2px 2px 0 #0a0612);

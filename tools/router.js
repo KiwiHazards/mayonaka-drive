@@ -1,12 +1,11 @@
 // An automatic driver that follows route() through real traffic, crossings and forks. Used by page/routes.js and page/runs.js.
-// router(D, C, S, N, top, turnRound): takes over C.read. Call trip(goal) to set off; tick() once a step. top: its speed on the open road, m/s.
-export function router(D, C, S, N, top = 24, turnRound = true) {
+// router(D, C, S, N, top, turnRound, corner, pass): takes over C.read. Call trip(goal) to set off; tick() once a step. top: its speed on the open road, m/s. pass: goes round slower cars.
+export function router(D, C, S, N, top = 24, turnRound = true, corner = top > 24 ? 9 : 7.5, pass = false) {
 const b = C.body,
   clamp = (x, a, c) => Math.max(a, Math.min(c, x)),
   wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 let line, goal, at, still = 0, back = 0;
-const corner = top > 24 ? 9 : 7.5,
-  slow = top > 24 ? 5 : 1.6;
+const slow = top > 24 ? 5 : 1.6;
 /** The route as places to aim for: {road, s, lat}. The lane is the kerb lane for a branch, else the inner one. */
 function trip(to) {
   goal = to;
@@ -83,6 +82,28 @@ C.read = () => {
     const d = Math.cos(b.psi) < 0 ? -1 : 1;
     [x, z] = (p => [p.x, p.z])(C.path.pos(b.s + d * n * 3, line[at].lat ?? b.lat));
   } else ({ x, z } = aim);
+  let side = 0;
+  if (pass && !line.slice(at, at + 12).some(q => q.turn)) {
+    // the first of these places across the road with nobody in it
+    const busy = off => {
+      let n = 0;
+      for (const t of D.traffic())
+        if (t.on) {
+          const g = t.o.group.position,
+            a = (g.x - me.x) * Math.sin(h) - (g.z - me.z) * Math.cos(h),
+            l = (g.z - me.z) * Math.sin(h) + (g.x - me.x) * Math.cos(h);
+          if (a > -5 && a < 14 + b.speed && Math.abs(l - off) < 2.1) n = Math.max(n, 60 - a);
+        }
+      return n;
+    };
+    if (busy(0)) {
+      const face = Math.cos(b.psi) < 0 ? -1 : 1;
+      let least = busy(0);
+      for (const off of [3.3, -3.3, 6.6]) if (Math.abs(b.lat * face + off) < 6.3 && busy(off) < least - 5) ((least = busy(off)), (side = off));
+      x += Math.cos(h) * side;
+      z += Math.sin(h) * side;
+    }
+  }
   const e = wrap(Math.atan2(x - me.x, me.z - z) - h);
   // slow for a turn ahead, and for whatever stands in the way
   let v = top;
@@ -95,7 +116,7 @@ C.read = () => {
       const g = t.o.group.position,
         a = (g.x - me.x) * fx + (g.z - me.z) * fz,
         l = (g.z - me.z) * fx - (g.x - me.x) * fz;
-      if (a > 0 && a < 10 + b.speed && Math.abs(l) < 2.2) v = Math.min(v, Math.max(0, (a - 8) * (top > 24 ? 1.2 : 0.8)));
+      if (a > 0 && a < 10 + b.speed && Math.abs(l - side * 0.5) < 2.2 - Math.abs(side) * 0.15) v = Math.min(v, Math.max(0, (a - 8) * (top > 24 ? 1.2 : 0.8)));
     }
   i.steer = clamp(e * 2.6, -1, 1);
   i.gas = b.speed < v ? (top > 24 ? 1 : 0.7) : 0;

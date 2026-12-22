@@ -913,6 +913,55 @@ EVENTS.push(
     { closed: true, rain: true, course: ['showa', 'kuramae', 'hibiya', 'harumi', 'hakusan', 'sotobori'] },
   ),
 );
+/** Shake them: the police are already behind you. heat 1 to 4, times: seconds for gold, silver and bronze. Any way through the city is open */
+const SHAKE = (heat, road, ...times) => ({ heat, road, times, dist: 0 });
+EVENTS.push(
+  ev(
+    2,
+    'shake1',
+    'shake',
+    'r6',
+    SHAKE(2, 'roppongi', 45, 75, 130),
+    null,
+    'Shake them',
+    '振り切れ',
+    'Two patrol cars, one tunnel ahead. Be somewhere else.',
+    [],
+    0.4,
+    900000,
+    850,
+  ),
+  ev(
+    3,
+    'shake2',
+    'shake',
+    'c3',
+    SHAKE(3, 'harumi', 60, 95, 160),
+    null,
+    'Ginza sirens',
+    '銀座サイレン',
+    'An interceptor has joined them. Use the corners.',
+    [],
+    0.4,
+    1700000,
+    1300,
+  ),
+  ev(
+    4,
+    'shake3',
+    'shake',
+    'b3',
+    SHAKE(4, 'bay', 80, 125, 200),
+    null,
+    'The whole precinct',
+    '総動員',
+    'Every car they have and a road block. Out of sight is the only way out.',
+    [],
+    0.4,
+    2900000,
+    2100,
+  ),
+);
 const BY_ID = Object.fromEntries(EVENTS.map(e => [e.id, e]));
 export const eventById = id => BY_ID[id];
 export const eventLength = e => (e.laps ? e.laps * LOOP_M : e.dist);
@@ -957,7 +1006,13 @@ export class Career {
       traps: {},
       story: cleanStory(null, 1),
       gauges: Array.isArray(d.gauges) ? [...new Set(d.gauges)].filter(k => GAUGE_IDS.includes(k) && GAUGES[k].price) : [],
-      stats: { km: num(st.km), topKmh: num(st.topKmh), driftBest: num(st.driftBest), skillBest: num(st.skillBest) },
+      stats: {
+        km: num(st.km),
+        topKmh: num(st.topKmh),
+        driftBest: num(st.driftBest),
+        skillBest: num(st.skillBest),
+        escapes: num(st.escapes),
+      },
     });
     for (const [id, r] of Object.entries(obj(d.done)))
       if (BY_ID[id] && MEDAL[obj(r).medal]) s.done[id] = { medal: r.medal, best: num(r.best) };
@@ -1243,6 +1298,7 @@ export class Career {
     if (e.type === 'race')
       medal = won === false && place == null ? null : ['gold', 'silver', 'bronze'][(place ?? (won ? 1 : 9)) - 1] || null;
     else if (e.type === 'duel') medal = won ? 'gold' : null;
+    else if (e.type === 'shake') medal = !won ? null : time <= e.times[0] ? 'gold' : time <= e.times[1] ? 'silver' : 'bronze';
     else if (e.type === 'drift') {
       const v = num(pts);
       medal = v >= e.target[2] ? 'gold' : v >= e.target[1] ? 'silver' : v >= e.target[0] ? 'bronze' : null;

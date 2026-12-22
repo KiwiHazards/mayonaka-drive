@@ -19,6 +19,7 @@ const COL = {
   dark: '#0a0612',
   red: '#ff6a5e',
   rival: '#ff6a5e',
+  police: '#4f9dff',
   traffic: '#a99bc4',
   event: '#ffd9a0',
   trap: '#8ff5dc',
@@ -610,6 +611,18 @@ export function createGps(kit) {
         g.fillStyle = colour;
         for (let v = -r; v <= r; v++) g.fillRect(at.x - (r - Math.abs(v)), at.y + v, 2 * (r - Math.abs(v)) + 1, 1);
       };
+      if (o.police) {
+        // a blue square, dark in the middle when held on the rim
+        for (const [r, colour] of [
+          [5, COL.dark],
+          [4, COL.police],
+          [at.off ? 2 : 1, at.off ? COL.dark : COL.ink],
+        ]) {
+          g.fillStyle = colour;
+          g.fillRect(at.x - r, at.y - r, 2 * r + 1, 2 * r + 1);
+        }
+        return at;
+      }
       diamond(5, COL.dark);
       diamond(4, o.friend ? COL.friend : COL.rival);
       if (at.off) diamond(2, COL.dark);
@@ -778,6 +791,7 @@ export function createGps(kit) {
       ['drift', 'Drift'],
       ['tofu', 'Tofu'],
       ['duel', 'Duel'],
+      ['shake', 'Shake them'],
       ['places', 'Places'],
     ];
     const shown = [...events, ...places].filter(x => filter === 'all' || (filter === 'places' ? !x.e : x.kind === filter));
@@ -875,7 +889,11 @@ export function createGps(kit) {
     const finish = way && h('span', { class: 'gps-finish', role: 'img', 'aria-label': 'Race finish' });
     if (finish) el.append(finish);
     const foes = rivals.map(o =>
-      h('span', { class: 'gps-foe' + (o.friend ? ' friend' : ''), role: 'img', 'aria-label': o.name || 'Opponent' }),
+      h('span', {
+        class: 'gps-foe' + (o.police ? ' police' : o.friend ? ' friend' : ''),
+        role: 'img',
+        'aria-label': o.police ? 'Police' : o.name || 'Opponent',
+      }),
     );
     el.append(...foes);
     const shownRoute = preview || (course ? null : mine);
