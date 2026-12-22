@@ -17,7 +17,10 @@ scene.background = new T.Color(0.012, 0.01, 0.02);
 const mat = nightMaterial(),
   floor = new Mesher();
 floor.set('#3a3644', 0, 0.25).cyl(0, -0.06, 0, 2.2, 2.2, 0.059, 48);
-scene.add(floor.mesh(mat));
+const ground = floor.mesh(mat);
+// kept out of the reflection probe too: one bad pixel in the probe spreads through its blur and washes a whole face white
+ground.layers.set(1);
+scene.add(ground);
 // soft boxes out of the picture, so polished metal has something to show
 const room = new Mesher();
 for (const [x, y, z, w, h, c, k] of [
@@ -56,6 +59,7 @@ const light = () => {
 const cam = new T.PerspectiveCamera(28, innerWidth / innerHeight, 0.05, 60),
   lines = [];
 let bad = 0;
+cam.layers.enable(1); // where the pieces are, as the cars are
 for (const part of parts)
   for (const level of levels) {
     const t0 = performance.now(),

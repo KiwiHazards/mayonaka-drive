@@ -487,14 +487,14 @@ export function gearbox(m, level) {
 // ---------- tyres ----------
 /** Sidewall as one picture: rubber, a moulding ring and lettering round the circle */
 function wall(key, text, under, colour, stripe) {
-  return tile('wall ' + key, 320, 320, g => {
-    g.scale(1.25, 1.25);
+  return tile('wall ' + key, 384, 384, g => {
+    g.scale(1.5, 1.5);
     g.fillStyle = '#1c1b21';
     g.fillRect(0, 0, 256, 256);
     g.translate(128, 128);
     g.strokeStyle = '#34323c';
     g.lineWidth = 3;
-    for (const r of [125, 92]) {
+    for (const r of [126, 102]) {
       g.beginPath();
       g.arc(0, 0, r, 0, TAU);
       g.stroke();
@@ -503,7 +503,7 @@ function wall(key, text, under, colour, stripe) {
       g.strokeStyle = stripe;
       g.lineWidth = 4;
       g.beginPath();
-      g.arc(0, 0, 92, 0, TAU);
+      g.arc(0, 0, 103, 0, TAU);
       g.stroke();
     }
     const curved = (s, at, size, c, r) => {
@@ -518,10 +518,10 @@ function wall(key, text, under, colour, stripe) {
         x += cw;
       }
     };
-    curved(text, 0, 28, colour, 108);
-    curved(under, PI, 20, '#8a8894', 108);
-    curved('夜鳴', PI / 2, 20, '#6a6874', 108);
-    curved('夜鳴', -PI / 2, 20, '#6a6874', 108);
+    curved(text, 0, 22, colour, 115);
+    curved(under, PI, 18, '#a4a2ae', 115);
+    curved('夜鳴', PI / 2, 18, '#7a7884', 115);
+    curved('夜鳴', -PI / 2, 18, '#7a7884', 115);
   });
 }
 /** One tyre standing on the ground, its axle along z, centred on x, z */
@@ -546,7 +546,7 @@ function tyre(m, x, z, { R, rim, w, tread, sidewall }) {
         u1 = U[j + 1],
         r0 = crown(u0) - (g ? D : 0),
         r1 = crown(u1) - (g ? D : 0);
-      g ? m.set('#030304', 0, 0.02) : m.set('#35333d', 0, 0.16);
+      g ? m.set('#030304', 0, 0.02) : m.set('#403e4a', 0, 0.18);
       m.quad(P(i, u0, r0), P(i + 1, u0, r0), P(i + 1, u1, r1), P(i, u1, r1));
       if (!g) continue;
       // walls down into the groove, where the rubber beside it stands proud
@@ -557,8 +557,8 @@ function tyre(m, x, z, { R, rim, w, tread, sidewall }) {
       if (j + 2 < U.length && !groove(i, j + 1)) m.quad(P(i, u1, r1), P(i + 1, u1, r1), P(i + 1, u1, r1 + D), P(i, u1, r1 + D));
     }
   // shoulders and sidewalls: the wall that faces the room is one printed ring
-  const r2 = R - 0.036,
-    r1 = rim + 0.018,
+  const r2 = R - 0.02,
+    r1 = rim + 0.012,
     front = z - half - 0.008;
   m.set('#1c1b21', 0, 0.14);
   // turned about z, the profile's second figure runs from z towards +z
@@ -568,8 +568,8 @@ function tyre(m, x, z, { R, rim, w, tread, sidewall }) {
     'z',
     [
       [r2, -half - 0.008],
-      [r2 + 0.02, -half - 0.002],
-      [crown(1) - 0.004, -half + shoulder * 0.45],
+      [R - 0.01, -half + 0.002],
+      [crown(1) - 0.002, -half + shoulder * 0.55],
       [crown(1), -half + shoulder],
     ],
     N / 2,
@@ -581,8 +581,8 @@ function tyre(m, x, z, { R, rim, w, tread, sidewall }) {
     'z',
     [
       [crown(1), half - shoulder],
-      [crown(1) - 0.004, half - shoulder * 0.45],
-      [r2 + 0.02, half + 0.002],
+      [crown(1) - 0.002, half - shoulder * 0.55],
+      [R - 0.01, half - 0.002],
       [r2, half + 0.008],
       [r1, half + 0.008],
       [rim + 0.004, half - 0.008],
@@ -793,9 +793,9 @@ const SPEC = [
     under: '205/55R15 88V',
     colour: '#e8e6ee',
     tread: {
-      u: [-1, -0.66, -0.36, -0.24, 0, 0.24, 0.36, 0.66, 1],
-      depth: 0.01,
-      cut: (u, i, j) => (j === 3 || j === 4 ? false : j === 2 || j === 5 || (i + Math.round(Math.abs(u) * 9)) % 5 === 0),
+      u: [-1, -0.78, -0.56, -0.34, -0.1, 0.1, 0.34, 0.56, 0.78, 1],
+      depth: 0.012,
+      cut: (u, i, j) => j === 4 || (i + Math.round(Math.abs(u) * 9)) % 6 < 2,
     },
   },
   {
@@ -807,9 +807,9 @@ const SPEC = [
     colour: '#f4f2f8',
     stripe: '#d02838',
     tread: {
-      u: [-1, -0.7, -0.38, -0.29, 0, 0.29, 0.38, 0.7, 1],
-      depth: 0.008,
-      cut: (u, i, j) => j === 2 || j === 5 || (Math.abs(u) > 0.7 && (i + Math.round(Math.abs(u) * 6)) % 6 === 0),
+      u: [-1, -0.74, -0.46, -0.27, 0, 0.27, 0.46, 0.74, 1],
+      depth: 0.012,
+      cut: (u, i, j) => j === 2 || j === 5 || ((j === 0 || j === 7) && i % 6 === 0),
     },
   },
   {
@@ -820,7 +820,7 @@ const SPEC = [
     under: '255/40R17 COMPETITION',
     colour: '#ffd23a',
     stripe: '#ffd23a',
-    tread: { u: [-1, -0.62, -0.57, 0, 0.57, 0.62, 1], depth: 0.006, cut: (u, i, j) => (j === 1 || j === 4) && i % 10 < 5 },
+    tread: { u: [-1, -0.62, -0.57, 0, 0.57, 0.62, 1], depth: 0.006, cut: (u, i, j) => (j === 1 || j === 4) && i % 10 < 4 },
   },
 ];
 export function tyres(m, level) {
@@ -832,9 +832,14 @@ export function tyres(m, level) {
     const face = z - s.w / 2 + 0.006;
     level === 0 ? steelWheel(m, x, s.R, face, s.rim) : alloyWheel(m, x, s.R, face, s.rim, [0, 8, 6, 5][level]);
   };
-  if (level < 3) return one(0, 0);
+  if (level < 3) {
+    m.move(0, 0, 0, -0.38);
+    one(0, 0);
+    m.pop();
+    return;
+  }
   for (const side of [-1, 1]) {
-    m.move(side * 0.33, 0, side * 0.04, side * 0.3);
+    m.move(side * 0.34, 0, side * 0.05, side * 0.3 - 0.2);
     one(0, 0);
     m.pop();
   }

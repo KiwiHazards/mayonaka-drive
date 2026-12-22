@@ -31,6 +31,8 @@ export function piece(part, level) {
     g.computeBoundingBox();
     g.computeBoundingSphere();
     const group = new THREE.Group();
+    // like the cars, a piece is on layer 1: the reflection probe must not see what reads it
+    mesh.layers.set(1);
     group.add(mesh);
     group.name = `${part} ${level}`;
     group.userData.size = [size.x, size.y, size.z];

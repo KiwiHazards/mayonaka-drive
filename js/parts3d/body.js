@@ -119,14 +119,6 @@ function harness(m, f, finish = 'blue') {
     // adjuster
     fin(m, 'chrome');
     box(m, chest[0], chest[1] - 0.01, chest[2] - 0.004, 0.058, 0.026, 0.01, 0);
-    print(
-      m,
-      word('NAGI', { fg: '#ffffff', size: 16, pad: 1 }),
-      [on(s * 0.32, 5.4, 0.05)[0], on(s * 0.32, 5.4, 0.05)[1], on(s * 0.32, 5.4, 0.05)[2] - 0.002],
-      0.044,
-      [PI, 0, s * 0.1],
-      0.3,
-    );
   }
   const c = [f(0, 2.6)[0], f(0, 2.6)[1] + 0.07, f(0, 2.6)[2] - 0.03];
   fin(m, 'chrome');

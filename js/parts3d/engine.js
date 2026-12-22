@@ -620,7 +620,7 @@ function intake(m, level) {
       bolt(m, [L / 2, 0, -0.038], '-z', 0.008, 'brass');
     });
     // the bell: outside, rolled lip, and inside
-    fin(m, level === 3 ? 'gold' : 'chrome');
+    fin(m, level === 3 ? 'gold' : 'polish');
     along(m, [x, 0.755, 0.23], [x, 0.905, 0.292], L => {
       turn(
         m,
