@@ -279,8 +279,6 @@ export class Campaign {
       const [s, lat] = ev.type === 'duel' ? [ev.s, -2.1] : slot(i);
       this.addRival(r, ev, s, lat, i);
     });
-    if (ev.type === 'duel') this.sp = { me: 1, them: 1, name: field[0].name };
-    else this.sp = null;
     this.cls = c.rating(c.state.current).class;
     this.par = this.pars(ev);
     this.marks();
@@ -744,7 +742,6 @@ export class Campaign {
     }
     if (v > 4) fx.dust(at, clamp(v / 14, 0.2, 1));
     if (v > 2.6) this.dropSkill();
-    if (this.sp && this.mode === 'run' && v > 2) this.sp.me -= v * 0.006;
     if (this.ev?.type === 'tofu') this.spill += v * 0.02;
   }
   /** Meet another car: see collide(). Returns how hard it was, in m/s. o: {s, lat, psi, v (along the road), vl, len, wid, off, mass} */
@@ -984,7 +981,6 @@ export class Campaign {
         r.psi += box.r * 0.08;
         r.v = Math.max(0, box.v);
         r.vl = box.vl;
-        if (hit > 3 && this.sp) this.sp.them -= hit * 0.003;
       }
       dr(s, r.lat, r.len);
       const p = this.paths[S.di].at(s),
@@ -1035,15 +1031,9 @@ export class Campaign {
     const ev = this.ev,
       b = this.body;
     if (ev.type === 'duel') {
-      const r = this.rivals[0],
-        gap = r.gone - this.gone,
-        k = clamp((Math.abs(gap) - 8) / 110, 0, 1) * (0.032 + 0.006 * ev.chapter) + (Math.abs(gap) > 4 ? 0.003 : 0);
-      if (gap > 0) this.sp.me -= k * dt;
-      else this.sp.them -= k * dt;
-      this.sp.gap = -gap;
-      if (this.sp.them <= 0) this.end(true);
-      else if (this.sp.me <= 0) this.end(false);
-      else if (this.gone >= this.dist || r.done) this.end(gap < 0);
+      // first to the finish, nothing else
+      const r = this.rivals[0];
+      if (this.gone >= this.dist || r.done) this.end(this.gone >= r.gone);
       return;
     }
     if (ev.type === 'tofu') {
@@ -1215,8 +1205,7 @@ export class Campaign {
       par: this.par ? this.par[0] : null,
       count: this.count,
       nitro: b.spec.nitro ? b.nitro / b.spec.nitro : null,
-      duel:
-        this.sp && run ? { me: clamp(this.sp.me, 0, 1), them: clamp(this.sp.them, 0, 1), name: this.sp.name, gap: this.sp.gap || 0 } : null,
+      duel: run && ev.type === 'duel' && this.rivals[0] ? { name: this.rivals[0].r.name, gap: this.gone - this.rivals[0].gone } : null,
       skill: this.skill && { ...this.skill, points: Math.round(this.skill.points) },
       drift: run && ev.type === 'drift' ? Math.round(this.score) : null,
       spill: run && ev.type === 'tofu' ? this.spill : null,

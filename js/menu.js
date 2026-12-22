@@ -801,7 +801,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
         : e.type === 'drift'
           ? `Gold at ${num(e.target[2])} points`
           : e.type === 'duel'
-            ? 'Drain their spirit, or stay ahead to the line'
+            ? 'First to the finish wins'
             : 'Finish in the top three';
     return [
       h(
@@ -1045,12 +1045,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     el('hud-line', (H.place = t('hud-place', 'b')), (H.type = t('hud-type')), (H.time = t('hud-time', 'b'))),
     (H.prog = el('hud-prog', (H.progFill = t('', 'i')))),
     (H.par = t('hud-par', 'small')),
-    (H.duel = el(
-      'hud-duel',
-      el('', (H.meName = t('')), (H.me = el('hud-gauge', (H.meFill = t('', 'i'))))),
-      el('', (H.themName = t('')), (H.them = el('hud-gauge them', (H.themFill = t('', 'i'))))),
-      (H.gap = t('hud-gap', 'small')),
-    )),
+    (H.duel = el('hud-duel', (H.themName = t('')), (H.gap = t('hud-gap', 'small')))),
     (H.spill = el('hud-spill', h('span', { text: 'Spill' }), el('hud-gauge', (H.spillFill = t('', 'i'))))),
     (H.drift = el('hud-drift', h('span', { text: 'Drift' }), (H.driftN = t('', 'b')))),
   );
@@ -1114,12 +1109,10 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       if (st.par > 0) text(H.par, 'Gold ' + (type === 'drift' ? num(st.par) : clock(st.par)));
       vis(H.duel, !!st.duel);
       if (st.duel) {
-        text(H.meName, 'You');
+        const m = Math.round(st.duel.gap);
         text(H.themName, st.duel.name);
-        fill(H.meFill, st.duel.me);
-        fill(H.themFill, st.duel.them);
-        vis(H.gap, st.duel.gap != null);
-        if (st.duel.gap != null) text(H.gap, `${st.duel.gap >= 0 ? '+' : '-'}${Math.abs(Math.round(st.duel.gap))} m`);
+        text(H.gap, m === 0 ? 'Side by side' : `${Math.abs(m)} m ${m > 0 ? 'behind you' : 'ahead'}`);
+        cls(H.duel, 'behind', m < 0);
       }
       vis(H.spill, st.spill != null);
       if (st.spill != null) {

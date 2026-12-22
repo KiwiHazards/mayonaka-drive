@@ -118,7 +118,8 @@ const GUIDE = [
   [
     'Events',
     [
-      ['Race and duel', 'Finish in front. The red diamonds on the map are the others.'],
+      ['Race', 'Finish in the top three. The red diamonds on the map are the others.'],
+      ['Duel', 'You against one driver. First to the finish wins.'],
       ['Time trial', 'Beat the clock. There is a time for bronze, silver and gold.'],
       ['Drift', 'Long, wide, fast slides score most.'],
       ['Tofu run', 'Drive fast but smooth. Hard turns and hits spill the water.'],
