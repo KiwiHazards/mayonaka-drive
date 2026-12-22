@@ -27,6 +27,33 @@ const b = C.body,
   inp = C.inp,
   clamp = (x, a, c) => Math.max(a, Math.min(c, x));
 C.read = () => inp;
+/** The exact test, for a car turned on the crossing itself: its four corners each on a road, and no building corner inside its outline */
+const clear = (x, z, h) => {
+  const f = [Math.sin(h), -Math.cos(h)],
+    r = [Math.cos(h), Math.sin(h)],
+    off = b.off || 0,
+    l = b.length / 2,
+    w = b.width / 2,
+    on = (px, pz) =>
+      rects.some(({ o, f, lo, hi }) => {
+        const t = (px - o.x) * f[0] + (pz - o.z) * f[1],
+          d = (pz - o.z) * f[0] - (px - o.x) * f[1];
+        return Math.abs(d) <= W + 2e-3 && t >= lo - W - 2e-3 && t <= hi + W + 2e-3;
+      });
+  for (const i of [-1, 1])
+    for (const j of [-1, 1]) if (!on(x + f[0] * (off + i * l) + r[0] * j * w, z + f[1] * (off + i * l) + r[1] * j * w)) return false;
+  for (const J of N.JUNCTIONS) {
+    if (Math.hypot(J.x - x, J.z - z) > 25) continue;
+    const u = rects.find(q => Math.abs((J.z - q.o.z) * q.f[0] - (J.x - q.o.x) * q.f[1]) < 0.01).f;
+    for (const i of [-W, W])
+      for (const j of [-W, W]) {
+        const dx = J.x + u[0] * i - u[1] * j - x,
+          dz = J.z + u[1] * i + u[0] * j - z;
+        if (Math.abs(dx * f[0] + dz * f[1] - off) < l - 2e-3 && Math.abs(dx * r[0] + dz * r[1]) < w - 2e-3) return false;
+      }
+  }
+  return true;
+};
 const stat = { steps: 0, nan: 0, outside: 0, inDivider: 0, swaps: 0, wrongWay: 0, jumped: 0, handovers: 0, flap: 0 },
   seen = new Set();
 const half = () => (Math.abs(Math.cos(b.psi)) * b.width + Math.abs(Math.sin(b.psi)) * b.length) / 2,
@@ -89,7 +116,7 @@ function inside() {
       ea = Math.abs(f[0]) * ex + Math.abs(f[1]) * ez,
       ep = Math.abs(f[1]) * ex + Math.abs(f[0]) * ez;
     return Math.abs(d) + ep <= W + 2e-3 && t - ea >= lo - W - 2e-3 && t + ea <= hi + W + 2e-3;
-  });
+  }) || clear(p.x, p.z, h);
 }
 function step(dt = 1 / 60) {
   S.t += dt;

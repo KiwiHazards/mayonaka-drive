@@ -47,6 +47,33 @@ const within = (x, z, ex, ez, half) =>
       ep = Math.abs(f[1]) * ex + Math.abs(f[0]) * ez;
     return Math.abs(d) + ep <= half + 2e-3 && t - ea >= lo - half - 2e-3 && t + ea <= hi + half + 2e-3;
   });
+/** The exact test, for a car turned on the crossing itself: its four corners each on a road, and no building corner inside its outline */
+const clear = (x, z, h) => {
+  const f = [Math.sin(h), -Math.cos(h)],
+    r = [Math.cos(h), Math.sin(h)],
+    off = b.off || 0,
+    l = b.length / 2,
+    w = b.width / 2,
+    on = (px, pz) =>
+      rects.some(({ o, f, lo, hi }) => {
+        const t = (px - o.x) * f[0] + (pz - o.z) * f[1],
+          d = (pz - o.z) * f[0] - (px - o.x) * f[1];
+        return Math.abs(d) <= W + 2e-3 && t >= lo - W - 2e-3 && t <= hi + W + 2e-3;
+      });
+  for (const i of [-1, 1])
+    for (const j of [-1, 1]) if (!on(x + f[0] * (off + i * l) + r[0] * j * w, z + f[1] * (off + i * l) + r[1] * j * w)) return false;
+  for (const J of N.JUNCTIONS) {
+    if (Math.hypot(J.x - x, J.z - z) > 25) continue;
+    const u = rects.find(q => Math.abs((J.z - q.o.z) * q.f[0] - (J.x - q.o.x) * q.f[1]) < 0.01).f;
+    for (const i of [-W, W])
+      for (const j of [-W, W]) {
+        const dx = J.x + u[0] * i - u[1] * j - x,
+          dz = J.z + u[1] * i + u[0] * j - z;
+        if (Math.abs(dx * f[0] + dz * f[1] - off) < l - 2e-3 && Math.abs(dx * r[0] + dz * r[1]) < w - 2e-3) return false;
+      }
+  }
+  return true;
+};
 const stat = {
   steps: 0,
   hands: 0,
@@ -108,7 +135,7 @@ function step(dt) {
   if (!C.path.open && (b.s < 350 || b.s > C.path.len - 350)) {
     if (Math.abs(b.lat) + (Math.abs(Math.cos(b.psi)) * b.width + Math.abs(Math.sin(b.psi)) * b.length) / 2 > W + 2e-3) stat.outside++;
   } else {
-    if (!within(p.x, p.z, (s * b.length + c * b.width) / 2, (c * b.length + s * b.width) / 2, W)) stat.outside++;
+    if (!within(p.x, p.z, (s * b.length + c * b.width) / 2, (c * b.length + s * b.width) / 2, W) && !clear(p.x, p.z, p.h)) stat.outside++;
     if (!within(rig.pos.x, rig.pos.z, 0, 0, 12.4)) stat.camBuilding++;
   }
   stat.push = Math.max(stat.push, Math.hypot(p.x - before.x, p.z - before.z) - Math.max(v0, b.speed) * dt);

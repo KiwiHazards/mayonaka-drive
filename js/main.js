@@ -1294,7 +1294,7 @@ function loop(now) {
       voice: b.spec.voice || 'four',
       rpm: b.rpm,
       redline: b.spec.redline,
-      load: camp.inp.gas,
+      load: b.rev ? camp.inp.brake : camp.inp.gas,
       turbo: b.boost * b.spec.turbo,
       nitro: b.burning,
       inside: rig.id === 'cockpit' ? 1 : 0,

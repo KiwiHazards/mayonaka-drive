@@ -6,6 +6,7 @@ import { cityRun } from './runs.js';
 import { cityTraffic, clearCity } from './city.js';
 import { arms } from './cams.js';
 import { Body, profile, accel, lapTime } from './drive.js';
+import { HULL, hull, box, collide } from './crash.js';
 import { DriftLog } from './drift.js';
 import { Career, EVENTS, TRAPS, RIVALS, SHOPS, eventLength, specOf } from './career.js';
 const HALF = 7.6, // past this inside a crossing the car belongs to the other road
@@ -117,7 +118,8 @@ export class Campaign {
   }
   half() {
     const S = this.E.S;
-    return S.di === DOWN || this.E.defs[S.di].kind === 'street' || S.tun > 0.5 ? WALL : 8.15;
+    // the elevated roads are wider than their tunnels: they narrow over the length of the mouth, so nobody is moved over in one go
+    return S.di === DOWN || this.E.defs[S.di].kind === 'street' ? WALL : lerp(8.15, WALL, S.tun);
   }
 
   // ---------- coming and going ----------
@@ -153,7 +155,9 @@ export class Campaign {
       h = this.E.useCar(id, c.state.cars[id].look || {}),
       b = this.body,
       v = b.u;
-    b.set(c.spec(id), h.width, h.length);
+    const [length, width, off] = HULL[id];
+    b.set(c.spec(id), width, length);
+    b.off = off;
     b.u = v;
   }
   put(di, s, lat, v = 0, road) {
@@ -323,8 +327,8 @@ export class Campaign {
       think: i * 0.05,
       out: 0,
       brake: 0,
-      len: o.length,
-      wid: o.width,
+      len: HULL[r.car][0],
+      wid: HULL[r.car][1],
       react: 0.1 + Math.random() * 0.35,
       pace: lerp(0.86, 1.02, clamp((want - 0.74) / 0.28, 0, 1)),
       pull: lerp(0.76, 1.05, clamp((want - 0.74) / 0.28, 0, 1)),
@@ -439,13 +443,13 @@ export class Campaign {
       this.log.step(dt, b, input, env, S);
       for (const f of this.log.take()) this.feat(f.name, f.pts, true);
     }
-    if (b.hit) this.crash(b.hit.v, b.hit.side, 'wall');
+    if (b.hit) this.crash(b.hit.v, b.hit.side, 'wall', b.hit.z);
     this.swap();
     this.sync(dt);
     const lat = b.lat;
     this.traffic(dt);
-    if (b.lat !== lat) this.dividers(b.s, lat, this.half()); // a shove from another car must not carry us through one
     this.race(dt);
+    if (b.lat !== lat) this.shoved(lat);
     this.feats(dt);
     if (this.mode === 'roam') this.look(dt);
     if (done && (this.endT -= dt) <= 0 && this.result) {
@@ -544,44 +548,63 @@ export class Campaign {
     const b = this.body,
       [neg, pos] = arms(this.road, c);
     let hit = null;
-    const place = () => {
-      const cs = Math.abs(Math.cos(b.psi)),
-        sn = Math.abs(Math.sin(b.psi)),
-        w = WALL - (cs * b.width + sn * b.length) / 2, // room across and along this road
-        l = WALL - (sn * b.width + cs * b.length) / 2,
-        x = b.s - c.s,
-        y = b.lat,
-        ax = clamp(x, c.back ? -1e9 : -l, c.on ? 1e9 : l), // on this road
-        ay = clamp(y, -w, w),
-        bx = clamp(x, -l, l), // on the crossing one
-        by = clamp(y, neg ? -1e9 : -w, pos ? 1e9 : w),
-        first = (x - ax) ** 2 + (y - ay) ** 2 <= (x - bx) ** 2 + (y - by) ** 2,
-        dx = x - (first ? ax : bx),
-        dy = y - (first ? ay : by);
-      b.s -= dx;
-      b.lat -= dy;
-      return [dx, dy];
+    const meet = (deep, nx, ny, open) => {
+      if (deep <= 0) return;
+      b.s -= nx * deep;
+      b.lat -= ny * deep;
+      const h = b.touch(nx, ny, open);
+      if (h && (!hit || h.v > hit.v)) hit = h;
     };
-    const [dx, dy] = place();
-    if (!dx && !dy) return null;
-    // the same answer drive.js gives at a side wall, on either axis
-    const wall = (across, side) => {
-      const into = (across ? b.across() : b.along()) * side;
-      if (into <= 0) return;
-      let slide = across ? b.along() : b.across();
-      slide -= Math.sign(slide) * Math.min(Math.abs(slide) * 0.6, into * 0.75 + 0.02);
-      const car = sgn((across ? Math.cos(b.psi) : -Math.sin(b.psi)) * side); // which side of the car touched
-      if (across) b.setRoad(slide, -side * into * 0.22);
-      else b.setRoad(-side * into * 0.22, slide);
-      const flat = across ? (Math.abs(b.psi) < Math.PI / 2 ? 0 : Math.PI * Math.sign(b.psi)) : (b.psi < 0 ? -Math.PI : Math.PI) / 2;
-      b.psi = lerp(b.psi, flat, clamp(into * 0.035, 0.004, 0.5));
-      b.r *= 0.55;
-      if (!hit || into > hit.v) hit = { v: into, side: across ? side : car, kind: 'wall' };
-    };
-    if (dy) wall(true, Math.sign(dy));
-    if (dx) wall(false, Math.sign(dx));
-    place(); // turning along the wall changed what the car reaches
+    // where a road ends, a wall right across
+    if (!pos) meet(b.lat + b.reach(0, 1) - WALL, 0, 1);
+    if (!neg) meet(b.reach(0, -1) - b.lat - WALL, 0, -1);
+    if (!c.on) meet(b.s - c.s + b.reach(1, 0) - WALL, 1, 0);
+    if (!c.back) meet(b.reach(-1, 0) - b.s + c.s - WALL, -1, 0);
+    // the four corner blocks. The car meets one flat on its side walls, or with its own side against the corner itself
+    for (const x of [-1, 1])
+      for (const y of [-1, 1]) {
+        const dx = c.s + x * WALL - b.s,
+          dy = y * WALL - b.lat;
+        let deep = b.reach(0, y) - dy * y,
+          nx = 0,
+          ny = y,
+          open = 0;
+        const least = (d, ax, ay, way = 0) => {
+          if (d < deep) {
+            deep = d;
+            nx = ax;
+            ny = ay;
+            open = way;
+          }
+        };
+        least(b.reach(x, 0) - dx * x, x, 0);
+        if (deep <= 0) continue;
+        const cs = Math.cos(b.psi),
+          sn = Math.sin(b.psi),
+          out = -sgn(dy * cs - dx * sn); // the corner is to our right: the way past it is to the left
+        for (const [ax, ay, way] of [
+          [cs, sn, out],
+          [-cs, -sn, -out],
+          [-sn, cs, 0],
+          [sn, -cs, 0],
+        ])
+          if (ax * x >= 0 && ay * y >= 0) least(b.reach(ax, ay) - dx * ax - dy * ay, ax, ay, way);
+        meet(deep, nx, ny, open);
+      }
     return hit;
+  }
+  /** Another car has pushed us sideways: not through a divider, nor into a wall. lat0: where we were */
+  shoved(lat0) {
+    const b = this.body,
+      c = this.E.S.di === DOWN ? crossAt(this.road, b.s, 40) : null;
+    if (c) return this.walls(c);
+    this.dividers(b.s, lat0, this.half());
+    const side = sgn(b.lat),
+      max = this.half() - b.reach(0, side);
+    if (Math.abs(b.lat) > max) {
+      b.lat = side * max;
+      b.touch(0, side);
+    }
   }
   /** Count the car's place on the crossing road. Speed, slip and spin are in its own frame and stay. */
   handOver(c) {
@@ -602,43 +625,35 @@ export class Campaign {
       path = this.path;
     if (!this.free || !this.E.forks || path.open) return;
     for (const end of [SWAP, path.len - SWAP]) {
-      const cs = Math.abs(Math.cos(b.psi)),
-        sn = Math.abs(Math.sin(b.psi)),
-        long = FORK.half + (sn * b.width + cs * b.length) / 2;
+      const long = FORK.half + b.reach(b.s < end ? 1 : -1, 0);
       if (Math.abs(b.s - end) >= long) continue;
       for (const at of [-FORK.lat, FORK.lat]) {
-        let reach = (cs * b.width + sn * b.length + FORK.wide) / 2;
         const now = b.lat - at,
-          was = lat0 - at;
+          was = lat0 - at,
+          side = Math.abs(was) > 0.05 ? Math.sign(was) : -Math.sign(at);
+        let reach = b.reach(0, -side) + FORK.wide / 2;
         if (Math.abs(now) >= reach && now * was >= 0) continue;
-        const side = Math.abs(was) > 0.05 ? Math.sign(was) : -Math.sign(at),
-          into = -b.across() * side;
-        let v = 0,
+        const into = -b.across() * side,
           along = b.along();
+        let hit = null;
         if (Math.abs(s0 - end) >= long - 0.05) {
           // the nose caught its end: the squarer, the more speed goes, and the car is knocked aside
           const square = clamp((reach - Math.abs(now)) / reach, 0, 1);
-          v = Math.abs(along) * square * 0.4;
-          b.setRoad(along * (1 - 0.5 * square), side * Math.max(-into, Math.min(Math.abs(along) * 0.12 * square, 4)));
-        } else if (into > 0) {
-          v = into;
-          along -= Math.sign(along) * Math.min(Math.abs(along) * 0.6, into * 0.75 + 0.02);
-          b.setRoad(along, side * into * 0.22);
-          const flat = Math.abs(b.psi) < Math.PI / 2 ? 0 : Math.PI * Math.sign(b.psi);
-          b.psi = lerp(b.psi, flat, clamp(into * 0.035, 0.004, 0.5));
-          b.r *= 0.55;
-        }
+          b.setRoad(along * (1 - 0.6 * square), side * Math.max(-into, Math.min(Math.abs(along) * 0.06 * square, 2)));
+          const car = -side * sgn(Math.cos(b.psi));
+          hit = { v: Math.abs(along) * square * 0.4, side: car, z: -b.length / 2, kind: 'wall' };
+        } else hit = b.touch(0, -side);
         // between a divider and the outer wall there is no room to be sideways
         const gap = side * at > 0 ? half - Math.abs(at) - FORK.wide / 2 : 1e9;
         for (let i = 0; i < 40; i++) {
           const wide = Math.abs(Math.cos(b.psi)) * b.width + Math.abs(Math.sin(b.psi)) * b.length;
-          reach = (wide + FORK.wide) / 2;
           if (wide <= gap) break;
           const flat = Math.round(b.psi / Math.PI) * Math.PI;
           b.psi = flat + (b.psi - flat) * 0.85;
         }
+        reach = b.reach(0, -side) + FORK.wide / 2;
         b.lat = at + side * reach;
-        if (v > 0 && (!b.hit || v > b.hit.v)) b.hit = { v, side: -side * sgn(Math.cos(b.psi)), kind: 'wall' };
+        if (hit?.v > 0 && (!b.hit || hit.v > b.hit.v)) b.hit = hit;
       }
     }
   }
@@ -685,12 +700,12 @@ export class Campaign {
     S.v = b.speed;
     S.vl = b.across();
     S.yaw = b.psi;
-    S.beta = b.beta;
+    S.beta = b.rev ? 0 : b.beta;
     S.rpm = (b.rpm * 7400) / p.redline;
     S.gear = b.rev ? 'R' : b.gear;
-    S.brake = (this.inp.brake > 0.1 && !b.rev) || this.mode === 'grid' ? 1 : 0;
+    S.brake = (b.rev ? this.inp.gas > 0.1 : this.inp.brake > 0.1) || this.mode === 'grid' ? 1 : 0;
     S.load = lerp(S.load, this.inp.gas, 1 - Math.exp(-dt * 9));
-    S.steer = clamp(b.steer * 0.55 + clamp(b.beta, -0.6, 0.6) * 1.1, -1, 1);
+    S.steer = clamp(b.steer * 0.55 + clamp(b.beta, -0.6, 0.6) * (b.rev ? -1.1 : 1.1), -1, 1);
     S.pitch = lerp(S.pitch, clamp(b.ax * 0.0036, -0.034, 0.026), 1 - Math.exp(-dt * 6));
     S.roll = lerp(S.roll, clamp(b.r * b.u * 0.0042, -0.055, 0.055), 1 - Math.exp(-dt * 6));
     S.ind = 0;
@@ -706,7 +721,7 @@ export class Campaign {
       if (Math.abs(d) < 60) this.gone += d;
     }
   }
-  crash(v, side, what) {
+  crash(v, side, what, z = -0.8) {
     const { rig, fx, P, S } = this.E,
       b = this.body;
     this.scr = this.scr || 0;
@@ -719,7 +734,7 @@ export class Campaign {
     }
     const m = this.E.hero().group.matrixWorld,
       at = this.v3
-        .set((side * b.width) / 2, 0.45, -0.8)
+        .set((side * b.width) / 2, 0.45, z)
         .applyMatrix4(m)
         .clone();
     if (what === 'wall' && b.speed > 7) {
@@ -732,48 +747,12 @@ export class Campaign {
     if (this.sp && this.mode === 'run' && v > 2) this.sp.me -= v * 0.006;
     if (this.ev?.type === 'tofu') this.spill += v * 0.02;
   }
-  /** Push two boxes apart and share momentum. o: {s, lat, v (along the road), vl, len, wid, mass} */
-  bump(o) {
-    const b = this.body,
-      c = Math.abs(Math.cos(b.psi)),
-      q = Math.abs(Math.sin(b.psi)),
-      dx = o.s - b.s,
-      dy = o.lat - b.lat,
-      hx = (b.length * c + b.width * q + o.len) / 2 - 0.12,
-      hy = (b.width * c + b.length * q + o.wid) / 2 - 0.1;
-    if (Math.abs(dx) > hx || Math.abs(dy) > hy) return 0;
-    const px = hx - Math.abs(dx),
-      py = hy - Math.abs(dy),
-      m = b.spec.mass,
-      k = o.mass / (m + o.mass);
-    let vs = b.along(),
-      vl = b.across(),
-      rel;
-    if (py < px * 0.8 || Math.abs(vs - o.v) < 2) {
-      const n = sgn(dy);
-      rel = Math.max(0, (vl - o.vl) * n);
-      const j = rel * 1.25;
-      vl -= n * j * k;
-      o.vl += n * j * (1 - k);
-      b.lat -= n * py * k;
-      o.lat += n * py * (1 - k);
-      vs = lerp(vs, o.v, 0.02);
-      b.r *= 0.8;
-    } else {
-      const n = sgn(dx);
-      rel = Math.max(0, (vs - o.v) * n);
-      const j = rel * 1.02;
-      vs -= n * j * k * 0.9;
-      o.v += n * j * (1 - k);
-      b.s -= n * px;
-      const off = dy / hy;
-      o.vl += off * rel * 0.22;
-      b.r -= off * rel * 0.05;
-      b.lat -= off * 0.05;
-    }
-    b.setRoad(vs, vl);
-    if (rel > 0.8) this.crash(rel, sgn(dy), 'car');
-    return rel;
+  /** Meet another car: see collide(). Returns how hard it was, in m/s. o: {s, lat, psi, v (along the road), vl, len, wid, off, mass} */
+  bump(o, dt) {
+    const hit = collide(this.body, o, dt);
+    if (!hit) return 0;
+    if (hit.v > 0.8) this.crash(hit.v, hit.side, 'car', hit.z);
+    return hit.v;
   }
 
   // ---------- traffic ----------
@@ -821,7 +800,7 @@ export class Campaign {
           vl: 0,
           dir,
           brake: 0,
-          wid: t.ty.width || 1.75,
+          ...hull(t),
           mass: t.len > 8 ? 9500 : t.len > 6 ? 5200 : t.len < 3.6 ? 850 : 1350,
           yaw: 0,
           stun: 0,
@@ -859,7 +838,8 @@ export class Campaign {
       t.brake = want < sp - 0.8 ? 1 : 0;
       t.v += clamp(want - sp, -(t.stun > 0 ? 7 : 9) * dt, 3 * dt) * dir;
       t.vl += ((t.stun > 0 ? 0 : clamp((t.lane + dodge - t.lat) * 1.6, -2.4, 2.4)) - t.vl) * (1 - Math.exp(-dt * (t.stun > 0 ? 2.5 : 5)));
-      t.lat = clamp(t.lat + t.vl * dt, -6.9, 6.9);
+      const kerb = WALL - t.wid / 2;
+      t.lat = clamp(t.lat + t.vl * dt, -kerb, kerb);
       t.s += t.v * dt;
       const d = (t.s - b.s) * face;
       if (d < -130 || d > 430 || t.s < 2 || t.s > L - 2) {
@@ -867,10 +847,16 @@ export class Campaign {
         n--;
         continue;
       }
-      const hit = this.bump(t);
+      Object.assign(box, { s: t.s, lat: t.lat, v: t.v, vl: t.vl, r: 0, len: t.body, wid: t.wid, off: t.off * dir, mass: t.mass });
+      box.psi = t.yaw + Math.atan2(t.vl, Math.max(6, Math.abs(t.v))) * dir;
+      const hit = this.bump(box, dt);
+      t.s = box.s;
+      t.lat = clamp(box.lat, -kerb, kerb);
+      t.v = box.v;
+      t.vl = box.vl;
       if (hit > 2.5) {
         t.stun = 2.2 + Math.random() * 2;
-        t.spin = (Math.random() - 0.5) * hit * 0.12 + (b.lat > t.lat ? -1 : 1) * hit * 0.02;
+        t.spin = box.r;
         t.side = 9;
       }
       const rel = t.s - b.s,
@@ -977,10 +963,25 @@ export class Campaign {
       const vis = s > 1 && s < L - 1 && Math.abs(s - b.s) < 700;
       r.o.group.visible = vis;
       if (!vis) continue;
-      const box = { s, lat: r.lat, v: r.v, vl: r.vl, len: r.len, wid: r.wid, mass: r.mass },
-        hit = this.bump(box);
+      Object.assign(box, {
+        s,
+        lat: r.lat,
+        psi: r.psi,
+        v: r.v,
+        vl: r.vl,
+        len: r.len,
+        wid: r.wid,
+        off: HULL[r.r.car][2],
+        mass: r.mass,
+        r: 0,
+      });
+      const hit = this.bump(box, dt);
       if (box.s !== s || box.lat !== r.lat || hit) {
-        r.lat = clamp(box.lat, -7, 7);
+        r.g = mod(r.g + box.s - s, this.loop);
+        r.gone += box.s - s;
+        s = box.s;
+        r.lat = clamp(box.lat, r.wid / 2 - WALL, WALL - r.wid / 2);
+        r.psi += box.r * 0.08;
         r.v = Math.max(0, box.v);
         r.vl = box.vl;
         if (hit > 3 && this.sp) this.sp.them -= hit * 0.003;
