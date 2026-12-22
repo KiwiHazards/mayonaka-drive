@@ -17,6 +17,8 @@ export const HULL = {
   'Kei van': [3.33, 1.44, 0],
   'Decorated truck': [8.84, 2.46, 0.11],
   Coupe: [4.25, 1.67, 0],
+  Patrol: [4.95, 1.72, 0.01],
+  Interceptor: [4.57, 1.83, 0.02],
   'City bus': [10.63, 2.52, 0.03],
 };
 /** The same for a car in traffic, as the fields it keeps. (Its len is only for keeping distance.) */

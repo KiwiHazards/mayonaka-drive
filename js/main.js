@@ -662,6 +662,7 @@ function makeCampaign(saved) {
       worlds: () => world,
       useCar,
       buildCar,
+      squad: () => types.squad(),
       setLayer,
       hero: () => hero,
       rain: on => {
