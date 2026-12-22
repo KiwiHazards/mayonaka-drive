@@ -1,7 +1,7 @@
 // Modelling tools for the parts on the stand: metals, turned parts, swept pipes, bolts, springs, gears and printed faces.
-import { THREE, Mesher, Atlas, V3, lin } from '../kit.js';
+import { THREE, Mesher, Atlas, V3 } from '../kit.js';
 import { carMaterial, lathe, pad, patch, span } from '../cars.js';
-export { THREE, V3, lin, lathe, pad, patch, span, Atlas };
+export { THREE, V3, lathe, pad, patch, span, Atlas };
 export const PI = Math.PI,
   TAU = Math.PI * 2;
 

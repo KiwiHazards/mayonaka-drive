@@ -1,25 +1,5 @@
 // What feeds the engine: the airbox and the turbos, and the nitrous bottles.
-import {
-  TAU,
-  PI,
-  fin,
-  box,
-  turn,
-  rod,
-  along,
-  bolt,
-  circle,
-  sweep,
-  clamp,
-  braid,
-  beam,
-  word,
-  print,
-  tile,
-  inked,
-  uvAt,
-  Atlas,
-} from './kit.js';
+import { TAU, PI, fin, box, turn, rod, along, bolt, circle, sweep, clamp, braid, word, print, tile, inked, uvAt, Atlas } from './kit.js';
 
 // ---------- turbochargers ----------
 /**

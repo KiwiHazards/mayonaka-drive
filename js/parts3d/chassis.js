@@ -1,5 +1,5 @@
 // What holds the car up and stops it: struts and arms, discs and calipers.
-import { TAU, PI, fin, box, turn, rod, bolt, circle, sweep, coil, cut, sector, braid, word, print, tile, ringFace, along } from './kit.js';
+import { TAU, PI, fin, box, turn, rod, bolt, circle, coil, cut, sector, braid, word, print, tile, ringFace, along } from './kit.js';
 
 // ---------- suspension ----------
 /** The puck a strut stands in */
