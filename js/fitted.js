@@ -660,7 +660,7 @@ function vents(k, engine, turbo) {
     for (const s of [-1, 1]) louvre(s * x, z, 0.155, Math.min(0.3, d * 0.3));
   }
   if (turbo) {
-    if (id === 'momo') scoop(-1.375, 0.45, 0.27, 0.105);
+    if (id === 'momo') scoop(-1.375, 0.45, 0.27, 0.088);
     else scoop(zf + d * 0.3, Math.min(0.5, d * 0.45), id === 'raiden' ? 0.14 : 0.17, 0.066);
   }
 }
@@ -685,14 +685,14 @@ function bucket(k) {
       while (i < W.length - 2 && v > W[i + 1][0]) i++;
       return lerp(W[i][1], W[i + 1][1], clamp((v - W[i][0]) / (W[i + 1][0] - W[i][0]), 0, 1));
     },
-    H = 0.66,
+    H = 0.69,
     at = (a, v, o = 0) => [x0 + a * half(v), y0 + v * H, z0 + 0.13 * v - 0.075 * a * a + o],
     vs = [0, 0.15, 0.3, 0.42, 0.55, 0.63, 0.7, 0.78, 0.85, 0.92, 1];
-  k.s(CARBON2);
+  k.s([[0.1, 0.11, 0.135], 0.35, 0.9, 0]);
   patch(m, (a, v) => at(a, v, 0.045), [-1, -0.7, -0.35, 0, 0.35, 0.7, 1], vs, [0, 0, 1], { full: true });
   k.s([[0.3, 0.008, 0.012], 0.22, 0.2, 0]);
   patch(m, (a, v) => at(a, v, -0.005), [-1, -0.7, -0.35, 0, 0.35, 0.7, 1], vs, [0, 0, -1], { full: true });
-  k.s([[0.75, 0.02, 0.015], 0.45, 0.6, 0]);
+  k.s([[0.85, 0.02, 0.012], 0.9, 0.6, 0]);
   for (const s of [-1, 1])
     m.tube(
       vs.map(v => at(s, v, 0.022)),
@@ -701,14 +701,14 @@ function bucket(k) {
     );
   m.tube(
     [-1, -0.5, 0, 0.5, 1].map(a => at(a, 1, 0.022)),
-    0.014,
+    0.019,
     5,
   );
   for (const s of [-1, 1]) {
     k.s(MATT);
-    patch(m, (a, v) => at(s * 0.45 + a * 0.2, v, 0.049), [-1, 1], [0.69, 0.76], [0, 0, 1], { full: true });
-    k.s([[0.8, 0.03, 0.02], 0.55, 0.3, 0]); // shoulder straps, down the back to the floor
-    patch(m, (a, v) => at(s * 0.45 + a * 0.13, v, 0.056), [-1, 1], [0.1, 0.35, 0.55, 0.73], [0, 0, 1], { full: true });
+    patch(m, (a, v) => at(s * 0.45 + a * 0.24, v, 0.049), [-1, 1], [0.69, 0.76], [0, 0, 1], { full: true });
+    k.s([[0.03, 0.2, 0.9], 0.8, 0.3, 0]); // shoulder straps, down the back to the floor
+    patch(m, (a, v) => at(s * 0.45 + a * 0.17, v, 0.056), [-1, 1], [0.1, 0.35, 0.55, 0.73], [0, 0, 1], { full: true });
   }
 }
 
@@ -880,12 +880,12 @@ function race(k) {
         },
         A = us.map(f(0, -0.012)),
         B = us.map(f(-0.012, out));
-      k.s(CARBON2);
+      k.s([[0.05, 0.056, 0.072], 0.18, 0.9, 0]);
       m.surface([A, B], false, sx < 0);
-      k.s(MATT);
+      k.s(CARBON);
       m.surface([B, A], false, sx < 0);
-      k.s([[0.75, 0.02, 0.015], 0.45, 0.6, 0]);
-      m.tube(B, 0.008, 4);
+      k.s([[0.6, 0.015, 0.012], 0.3, 0.6, 0]);
+      m.tube(B, 0.005, 4);
     }
   // diffuser: a carbon panel under the bumper, raked forward to the road, fins standing on it
   const yTop = Math.max(ry + 0.075, 0.262),
@@ -937,10 +937,12 @@ function race(k) {
 /** Nitrous bottles lying across the car behind the rear glass; at 3 also a purge pipe at the foot of the screen */
 function bottles(k, n) {
   const { m, S, g, id, coarse } = k,
-    z = lerp(g.zt[1], g.zb[1], id === 'momo' ? -0.6 : 0.56),
+    // momo's tailgate is nearly upright and the tsubame's glass is slatted: both need their own spot
+    z = lerp(g.zt[1], g.zb[1], id === 'momo' ? -0.6 : id === 'tsubame' ? 0.6 : 0.56),
     r = [0, 0.05, 0.07, 0.064][n],
-    roof = roofAt(S, z) - 0.05,
-    y = Math.min(Math.max(S.top(0, z) + r - 0.03, roof - r - 0.085), roof - r),
+    deck = S.top(0, z) - 0.03,
+    roof = roofAt(S, z) - (id === 'tsubame' ? 0.008 : 0.05),
+    y = id === 'momo' ? deck + r + 0.1 : Math.min(Math.max(deck + r, roof - r - (id === 'tsubame' ? 0 : 0.085)), roof - r),
     seg = coarse ? 10 : 18;
   const bottle = (x, len, zz) => {
     m.move(x, y, zz);
@@ -1003,6 +1005,7 @@ function bottles(k, n) {
         seg,
       );
       m.box(len * s, -r - 0.05, 0, 0.028, 0.055, r * 1.5, '');
+      if (y - r - 0.05 > deck) m.bar([len * s, -r - 0.04, 0], [len * s, deck - y - 0.02, 0.03], 0.022); // a leg down to the deck
     }
     m.pop();
   };
