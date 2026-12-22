@@ -29,6 +29,8 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/page/{soak,drift,balance,cameras,cost}.js` | Long drives, drift score, event times, all ten cameras, draw calls |
 | `tools/physics.mjs [OLD_DIR]` | Car figures; proves two builds have identical physics |
 | `tools/screens.mjs`, `tools/keys.mjs`, `tools/save.mjs` | Menus as screenshots (desktop and phone), keyboard flow, saves against a stub |
+| `tools/setup.mjs`, `tools/grid.mjs`, `tools/net.mjs` | Setup sliders and mechanic, downtown layout, road network: Node only |
+| `tools/downtown.mjs`, `tools/hide.mjs` | Downtown stills without the game; proof that hidden cells were not visible |
 | `tools/sheet.py`, `tools/diff.py` | Contact sheet, image difference |
 
 A headless browser renders at about 1 fps, so fades and countdowns take many real seconds: wait for state, never for time, or step the campaign by hand with `camp().update(1/60)`. `?dev` in the URL turns the loop off. It cannot judge real frame rate, sound or handling feel: say so instead of guessing.
@@ -45,7 +47,10 @@ Only one district is shown at a time. `di` 0 Roppongi (street, 2220 m), 1 Shinju
 | js/drive.js | `Body`: tyre, engine and wall physics in road space; `profile`, `accel`, `lapTime` for rivals and par times |
 | js/career.js | Pure data and money: cars, parts, `specOf`, events, rivals, traps, shops, `Career` (state, prices, medals) |
 | js/menu.js, campaign.css | Campaign screens and HUD, keyboard focus. `SCREENS`, `mapScreen`, `drawMap`, `hud` |
-| js/tuner.js, js/drift.js, tuner.css, gps.css | **Placeholders** for the next features, already wired in |
+| js/setup.js, js/drift.js, js/tuner.js, tuner.css | Car setup (data and limits), what the mechanic reads from your driving and the slide gauge's data, the setup screen |
+| js/net.js, js/districts/grid.js | Road network and routes; downtown's plots and drawing helpers made from it |
+| js/districts/{streets,junction,viaduct,forks,blocks}.js, quarters/ | Downtown, not in the game yet |
+| gps.css | **Placeholder** for the map |
 | js/saves.js | localStorage plus a private per-user cloud copy (`window.claude.use('db')`); never writes before it has read |
 | js/fleet.js, js/cars.js | Seven campaign cars, rival builds, looks; the casual coupe and traffic models |
 | js/fx.js | Tail-light trails, smoke, sparks, underglow, event beacons |

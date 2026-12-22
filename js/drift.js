@@ -38,6 +38,8 @@ export function spinTime(spec, keys) {
 }
 const HOW = { clutch: 'a clutch kick', hand: 'the handbrake', brake: 'the brakes', lift: 'lifting off', flick: 'a flick', power: 'power' };
 
+const REST = 25; // seconds between two feats of a kind: each also raises the skill multiplier, so more would change what drifting pays
+
 export class DriftLog {
   constructor() {
     this.reset();
@@ -108,8 +110,8 @@ export class DriftLog {
       if (!this.sliding || side !== this.side) {
         const switched = this.side && side !== this.side && (this.sliding || this.calm < 1.2) && this.held > 0.6;
         if (switched && !this.spun && !body.hit && this.cool.swap <= 0) {
-          this.feats.push({ name: 'Clean switch', pts: 300 });
-          this.cool.swap = 4;
+          this.feats.push({ name: 'Clean switch', pts: 150 });
+          this.cool.swap = REST;
         }
         const how = ['clutch', 'hand', 'flick', 'brake', 'lift'].find(k => ago[k] < (k === 'brake' || k === 'lift' ? 0.6 : 0.9)) || 'power';
         n.how[how] = (n.how[how] || 0) + 1;
@@ -134,8 +136,8 @@ export class DriftLog {
         this.steady = 0;
       }
       if (this.steady >= 2.5 && this.cool.hold <= 0) {
-        this.feats.push({ name: 'Clean hold', pts: 220 });
-        this.cool.hold = 6;
+        this.feats.push({ name: 'Clean hold', pts: 150 });
+        this.cool.hold = REST;
         this.steady = 0;
       }
       if (body.lockOut && !last.lockOut && a < 0.95) n.lockOuts++;
