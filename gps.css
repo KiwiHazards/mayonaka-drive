@@ -117,6 +117,11 @@
   .gps-card {
     top: 8px;
   }
+  /* sliding with a destination set: the slide gauge goes under the card, not over it */
+  .cm-hud:has(.gps-card:not([hidden])) .hud-slide {
+    top: 84px;
+    bottom: auto;
+  }
   .cm-hud .hud-map[data-size='wide'] {
     width: 140px;
     height: 140px;

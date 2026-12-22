@@ -30,6 +30,9 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/physics.mjs [OLD_DIR]` | Car figures; proves two builds have identical physics |
 | `tools/screens.mjs`, `tools/keys.mjs`, `tools/save.mjs` | Menus as screenshots (desktop and phone), keyboard flow, saves against a stub |
 | `tools/setup.mjs`, `tools/grid.mjs`, `tools/net.mjs` | Setup sliders and mechanic, downtown layout, road network: Node only |
+| `tools/city.mjs` | Downtown traffic alone, in Node |
+| `tools/gps.mjs`, `tools/page/gps.js` | Map, guidance and minimap at three screen sizes; the dot on every road |
+| `tools/page/{turns,forks,routes,events,downtown,passes}.js` | Every junction and turn; every fork; driving routes through the whole city; all 24 events with fixed random numbers, to compare with an older build; downtown's draw calls |
 | `tools/downtown.mjs`, `tools/hide.mjs` | Downtown stills without the game; proof that hidden cells were not visible |
 | `tools/sheet.py`, `tools/diff.py` | Contact sheet, image difference |
 
@@ -38,6 +41,7 @@ A headless browser renders at about 1 fps, so fades and countdowns take many rea
 ## World
 Metres, y up, road at y=0, driving on the left. `s` = metres along the current road, `lat` = metres right of its centre, `psi` = car heading against the road. Lanes: ours −5.4, −2.1; oncoming +2.1, +5.4. Half width 7.6, pavement to 12.2, buildings from 12.4.
 Only one district is shown at a time. `di` 0 Roppongi (street, 2220 m), 1 Shinjuku (expressway, 2520 m), 2 Tokyo Bay (bridge, 2580 m). Every road begins and ends with the same 300 m tunnel curving right at 1/200, and the district is swapped 150 m in (`SWAP`), unseen. So an end tunnel can only lead into a start tunnel. The loop is 6420 m.
+`di` 3 is downtown: eight straight roads and 16 junctions in the middle of the loop, all in js/net.js. In free roam the kerb lane of a tunnel fork leads into it. Crossing a junction hands the car from one road's `s, lat` to the other's (`handOver`).
 
 ## Code map
 | File | What |
@@ -49,8 +53,10 @@ Only one district is shown at a time. `di` 0 Roppongi (street, 2220 m), 1 Shinju
 | js/menu.js, campaign.css | Campaign screens and HUD, keyboard focus. `SCREENS`, `mapScreen`, `drawMap`, `hud` |
 | js/setup.js, js/drift.js, js/tuner.js, tuner.css | Car setup (data and limits), what the mechanic reads from your driving and the slide gauge's data, the setup screen |
 | js/net.js, js/districts/grid.js | Road network and routes; downtown's plots and drawing helpers made from it |
-| js/districts/{streets,junction,viaduct,forks,blocks}.js, quarters/ | Downtown, not in the game yet |
-| gps.css | **Placeholder** for the map |
+| js/districts/downtown.js | Joins downtown's parts into `world[3]`, places the tunnel forks: `buildDowntown`, `buildForks` |
+| js/districts/{streets,junction,viaduct,forks,blocks}.js, quarters/ | The parts: ground and signals, railway, dividers and signs, buildings |
+| js/city.js | Downtown traffic: signals, queues, turns, collisions |
+| js/gps.js, gps.css | Minimap, next-turn card, full map with destinations. Made by menu.js, reached as `menu.gps` |
 | js/saves.js | localStorage plus a private per-user cloud copy (`window.claude.use('db')`); never writes before it has read |
 | js/fleet.js, js/cars.js | Seven campaign cars, rival builds, looks; the casual coupe and traffic models |
 | js/fx.js | Tail-light trails, smoke, sparks, underglow, event beacons |
@@ -63,6 +69,9 @@ Only one district is shown at a time. `di` 0 Roppongi (street, 2220 m), 1 Shinju
 
 ## Things that bite
 - `D.path`, `S.di` and `% 3` assume three districts in a ring. Casual mode needs that to stay true for 0 to 2.
+- Downtown is `di` 3 (`DOWN`): `S.road` says which of its roads the car is on. It is not on the loop, so `G`, `local`, `loop`, `off` and `DEFS[3]` do not exist there. Use `camp.path` and `camp.road`.
+- Downtown and the forks are built when the campaign starts, never in casual mode: `E.forks` is null before that. Forks are solid only in free roam.
+- Signs: never lay one surface a centimetre over another, they flicker at a distance. Draw the whole face as one picture.
 - The centre barrier (`mid` groups) is hidden in campaign mode for every district, including those built later (`arrive()`).
 - Menu fades block input and take time: `S.fade`, `hop`. Resume from a shop must go through `fade()`.
 - Space and Enter must not trigger focused deck buttons while driving (driving keys blur them).

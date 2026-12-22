@@ -18,20 +18,13 @@ Work stopped before any of it was built because the usage limit was close. Stand
 1 and 2 can run side by side. After 2, tasks 3, 4 and 5 can run side by side. If usage is short, do one at a time: 1 is useful alone and can go live alone.
 Task 2 is the hard one and touches shared files, so one agent should do it alone. The others own separate files on purpose.
 
-Tasks 1, 3 and 4 are done and in `main` (see STATE.md). Left: 2, 5, 6.
+Tasks 1 to 5 are done (see STATE.md). 1, 3 and 4 are in `main`; 2 and 5 are on `road-network`, which includes `main` and is ready to merge into it. Left: 6. Do not start it before the owner says so.
 
-## Putting downtown in the game (rest of task 2)
-Start from `main`; it already has `js/net.js`. Keep net.js the only source of roads, names and signals: grid.js reads `ROADS`, `JUNCTIONS`, `DOWN`, `quarter` and `signal` from it.
-`js/districts/downtown.js` only has to join the parts, as `tools/downtown.html` does:
-```js
-const grid = makeGrid(), lights = [], a = makeLayer(lights, { atlas: 1024 }), b = makeLayer(lights, { atlas: 2048 });
-const streets = buildStreets(a, grid), blocks = buildBlocks(b, grid.BLOCKS, grid); a.finish(); b.finish();
-// each frame: a.hide(cam.position); b.hide(cam.position); streets.update(dt, t, info); blocks.update(dt, t, info)  info: {x, z, a, rain, beat, cam}
-// mirror: pipe.render(..., { roads: streets.roads })   sky, haze, light: LOOK in grid.js
-```
-- `lights` have x, y, z and no s: `pickLights` needs its search by position.
-- Tunnel forks: `buildFork(path, at, {toward, left, right})` in forks.js draws them. Placing them in every tunnel and colliding with them is still to do.
-- See it without the game: `node tools/downtown.mjs OUT '[{"x":117.9,"z":200,"a":0}]'`, or open `/tools/downtown.html?walk`.
+## For task 6
+- Downtown events: `campaign.js` treats events as laps of the loop (`G`, `gone`, `swap` with a fixed route). A run with a destination should end on arrival at a place (`route()` gives the length for a par time) and keep the forks open.
+- Events, shops and traps may carry `road` as well as `di: 3`; markers, prompts, map pins and "Drive there" already read it. The finish and rivals do not.
+- If frame rate is poor on real hardware, start with downtown: `tools/page/passes.js` shows draw calls by pass.
+- Traffic downtown has no turn indicators: the car models have no lamps for them.
 
 ## How to run a task
 ```bash

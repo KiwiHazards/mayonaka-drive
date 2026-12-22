@@ -13,33 +13,33 @@ It has casual mode and the full campaign. Nothing after that commit is live.
 2. Plug-in points for the next features. The "Coming soon" setup screen is gone: the drift tuner is behind it now.
    - campaign.js: `this.log = new DriftLog()`, stepped every physics step, `take()` feeds skill feats, `hud()` returns `slide`; inputs `clutch` (F, gamepad X) and `fine` (Z) feed the clutch kick and fine control
    - menu.js: `createTuner(kit)` for the setup screen, `createSlideGauge` in the HUD
-   - gps.css is linked and empty, for the map
 
 3. The tasks below, merged from `claude/modest-cannon-52gq4z`.
 
 ## Tasks
 | Task | State |
 |---|---|
-| 1 Drift tuner and mechanic | Done and wired in. `js/setup.js` (sliders, presets, defaults), `js/drift.js` (gauge data, feats, mechanic's findings), `js/tuner.js` (screen). No ride height slider. |
-| 3 Streets | Done, not in the game yet. `js/districts/streets.js`, `junction.js`, `viaduct.js`, `forks.js` |
-| 4 Blocks | Done, not in the game yet. `js/districts/blocks.js`, `quarters/*.js` |
-| 2 Road network | Started on branch `road-network` (another account): `js/net.js` is merged here, turning, traffic and `downtown.js` are not written. `node tools/net.mjs` fails one check (`nearest` is up to 4.2 m off, limit 1 m). |
-| 5 Map and GPS, 6 put together | Not started |
+| 1 Drift tuner and mechanic, 3 streets, 4 blocks | Done, in `main` |
+| 2 Road network | Done on branch `road-network`, which includes `main`. js/net.js, js/city.js, js/districts/downtown.js, and changes in campaign.js, cams.js, main.js |
+| 5 Map and GPS | Done on branch `road-network`. js/gps.js, gps.css |
+| 6 Put together | Not started |
 
-- `js/districts/grid.js` turns net.js into what the builders need: `makeGrid()` (roads, junctions, plots), `makeLayer()`, `phase()`, `LOOK`. Nothing in the game imports it yet.
-- Fixed on the way: game keys no longer act while a campaign menu is open; rivals are matched to your car without its setup.
-- "Clean switch" and "Clean hold" pay at most once every 25 s each: drift1 pays about 7% more than before, its score is the same.
+What a player gets on `road-network`: in free roam the kerb lane at a tunnel fork leads to or from the city centre; downtown has 8 roads, 16 junctions, working signals and traffic; a minimap (K), next-turn guidance, and a full map (J) where any pin or road can be the destination. Events keep to the loop and no fork opens during them. There are no events, shops or traps downtown yet.
 
-| Check after merging tasks 1, 3 and 4 | Result |
+| Check on the joined build | Result |
 |---|---|
-| Physics at default setup, 7 cars, against the live build | Bit-identical |
-| Casual mode, 18 frames | Pixel-identical |
-| `tools/setup.mjs`: every slider, 1400 extreme setups, stored setups, mechanic | Pass. All six suggestions tested reduced the fault they name, the limiter one only slightly (70.0 to 65.1 s) |
-| Soak both ways, keyboard flow, saves | Pass |
-| `tools/grid.mjs`: layout | Pass |
-| `tools/hide.mjs`: cells hidden behind buildings, 128 views | No visible change; most draw calls 447 before, 350 after, without car and traffic |
+| Physics at default setup, 7 cars; casual mode, 18 frames | Identical to the live build |
+| `tools/page/events.js`: all 24 events, automatic driver, fixed random numbers | Same time, place, distance, score and medal as the live build in all 24 |
+| `tools/net.mjs`, `tools/grid.mjs`, `tools/setup.mjs` | Pass. Every road reaches every other |
+| `tools/page/turns.js`: 16 junctions, 128 pairs of arms, two cameras, all ten cameras, 1500 crashes | No bad value, never out of bounds, camera never in a building; hand-over exact to under 0.0001 cm |
+| `tools/page/forks.js`: 60 joint runs, 780 runs at the dividers, 40 simulated minutes | Pass |
+| `tools/page/routes.js`: an automatic driver follows routes through real traffic, 2 x 20 simulated minutes | 33 of 33 trips arrive, 15 tunnel swaps, 46 hand-overs, no bad value, no car jumps |
+| `tools/city.mjs`: 16 simulated minutes | 297 stop lines crossed, 0 on red, no overlap except cars the player had hit |
+| `tools/gps.mjs`, `tools/page/gps.js` | Pass at 1280x720, 390x844, 844x390 |
+| Soak both ways, drift score, keyboard flow, saves | Pass. Traffic on the loop still overlaps now and then (up to 340 of 9000 frames in one run), as before |
+| Review by someone who built none of it | Five small faults found, all fixed: shoves through a divider (0 of 420 now), map and minimap keys in photo mode, an old shop return point, the turn card under the slide gauge |
 
-Downtown is about 920 k triangles in all and takes about 1.7 s to build in the container. It has only been seen in `tools/downtown.html`, never driven.
+Downtown takes 1.6 s to build in the container (behind the "Opening" fade). Heaviest frame of 64 views: 451 draw calls and 1.31 M triangles. The aim was 300 and 1.2 M; the heaviest event on the loop is 390 and 0.99 M.
 
 ## Earlier checks (before tasks 1, 3 and 4)
 | Check | Result |

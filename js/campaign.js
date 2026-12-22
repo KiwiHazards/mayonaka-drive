@@ -416,7 +416,9 @@ export class Campaign {
     if (b.hit) this.crash(b.hit.v, b.hit.side, 'wall');
     this.swap();
     this.sync(dt);
+    const lat = b.lat;
     this.traffic(dt);
+    if (b.lat !== lat) this.dividers(b.s, lat, this.half()); // a shove from another car must not carry us through one
     this.race(dt);
     this.feats(dt);
     if (this.mode === 'roam') this.look(dt);

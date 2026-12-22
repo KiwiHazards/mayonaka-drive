@@ -679,6 +679,7 @@ function makeCampaign(saved) {
       racing: () => (camp.mode === 'run' ? camp.ev.id : null),
       driftLog: () => camp.log,
       quit: () => {
+        camp.ret = null;
         camp.roam();
         raceMusic(false);
       },
@@ -706,6 +707,7 @@ function makeCampaign(saved) {
       travel: id =>
         fade(() => {
           const e = camp.spotOf(id);
+          camp.ret = null; // the place left for a shop is not where to go back to any more
           menu.close();
           leaveShow();
           camp.roam();
@@ -892,6 +894,7 @@ function toTitle() {
   if (S.camp) {
     camp.save();
     camp.leaveMode();
+    camp.ret = null;
     forks?.show(null);
     leaveShow();
     menu.close();
@@ -972,11 +975,13 @@ function ui(now) {
 }
 const openMap = () => {
   if (hop || menu.isOpen || camp.mode === 'grid' || camp.mode === 'done' || camp.mode === 'show') return;
+  if (S.photo) photo(false); // fades stand still in a photo
   for (const k in held) held[k] = false;
   menu.open('map');
 };
 const openHub = () => {
   if (hop || camp.mode === 'grid' || camp.mode === 'done' || camp.mode === 'show') return;
+  if (S.photo) photo(false);
   for (const k in held) held[k] = false;
   menu.open('hub');
 };
@@ -1058,7 +1063,7 @@ function bind() {
       Escape: () => (S.photo || document.body.classList.contains('bare') ? TAP.Escape() : openHub()),
       Tab: () => openHub(),
       j: () => openMap(),
-      k: () => menu.gps.cycle(),
+      k: () => S.photo || menu.gps.cycle(),
       g: () => {},
     };
   addEventListener('keydown', e => {
