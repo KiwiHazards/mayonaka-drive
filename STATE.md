@@ -11,6 +11,9 @@ Newest part: lessons and How to play, a clean screen while driving, the race map
 ## Reversing, walls and hitboxes
 Reverse steers as a real car does and needs 0.2 s at rest with the brake held. Below about 22 km/h, and always in reverse, `Body` rolls about its rear axle with no tyre model; above that, open-road driving is bit for bit what it was. Any wall is answered by `Body.touch`. Cars collide as the oriented boxes in js/crash.js. Checked by `tools/crash.mjs`, `tools/page/hull.js` and `tools/page/reverse.js`; how it feels has not been judged by a person.
 
+## Flashing signs (branch add-signs)
+Billboards flashed because their pictures lay 2 cm over their backing, finer than the depth buffer at a distance (near plane 8 cm). Fixed: sign modes are pulled nearer in depth, outside cameras use a 0.3 m near plane, the random blackouts of modes 3 and 5 and of the event marker are gone, the star sign no longer goes dark. Measured with `tools/page/flicker.js`; not judged by a person in motion.
+
 ## How `main` got here
 1. All source reformatted with Prettier. No behaviour change: see Checks.
 2. Plug-in points for the next features. The "Coming soon" setup screen is gone: the drift tuner is behind it now.
