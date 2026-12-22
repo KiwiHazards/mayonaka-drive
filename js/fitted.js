@@ -939,13 +939,31 @@ function race(k) {
 /** Nitrous bottles lying across the car behind the rear glass; at 3 also a purge pipe at the foot of the screen */
 function bottles(k, n) {
   const { m, S, g, id, coarse } = k,
-    // momo's tailgate is nearly upright and the tsubame's glass is slatted: both need their own spot
-    z = lerp(g.zt[1], g.zb[1], id === 'momo' ? -0.6 : id === 'tsubame' ? 0.6 : 0.56),
-    r = [0, 0.05, 0.07, 0.064][n],
-    deck = S.top(0, z) - 0.03,
-    roof = roofAt(S, z) - (id === 'tsubame' ? 0.008 : 0.05),
-    y = id === 'momo' ? deck + r + 0.1 : Math.min(Math.max(deck + r, roof - r - (id === 'tsubame' ? 0 : 0.085)), roof - r),
+    // the tsubame's slats would hide them: there the tail panel is cut open between the lamps. Momo's tailgate is nearly upright
+    open = id === 'tsubame',
+    back = open ? k.out(1, S.uR(0), 0.72, 0)[2] : 0,
+    z = open ? back + 0.05 : lerp(g.zt[1], g.zb[1], id === 'momo' ? -0.6 : 0.56),
+    r = [0, 0.05, 0.068, 0.062][n],
+    deck = open ? 0.6 : S.top(0, z) - 0.03,
+    roof = open ? 0 : roofAt(S, z) - 0.05,
+    y = open ? 0.716 : id === 'momo' ? deck + r + 0.1 : Math.min(Math.max(deck + r, roof - r - 0.085), roof - r),
     seg = coarse ? 10 : 18;
+  if (open) {
+    k.s(MATT);
+    patch(m, (x, v) => [x, lerp(0.622, 0.818, v), back + 0.022], span(-0.33, 0.33, 4), [0, 1], [0, 0, 1], { full: true });
+    k.s(CHROME);
+    m.tube(
+      [
+        [-0.33, 0.622, back + 0.025],
+        [0.33, 0.622, back + 0.025],
+        [0.33, 0.818, back + 0.025],
+        [-0.33, 0.818, back + 0.025],
+        [-0.33, 0.622, back + 0.025],
+      ],
+      0.011,
+      6,
+    );
+  }
   const bottle = (x, len, zz) => {
     m.move(x, y, zz);
     k.s(NOS);
@@ -1018,7 +1036,7 @@ function bottles(k, n) {
         [x, y, zz],
         [x + 0.06, y + 0.015, zz],
         [x + 0.1, y - 0.04, zz - 0.03],
-        [x + 0.1, y - r - 0.09, zz - 0.09],
+        [x + 0.1, open ? y - r : y - r - 0.09, zz - (open ? 0.04 : 0.09)],
       ],
       0.009,
       5,
