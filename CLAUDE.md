@@ -83,7 +83,7 @@ Only one district is shown at a time. `di` 0 Roppongi (street, 2220 m), 1 Shinju
 - The deck is a panel (`body.panel`, button `#more`, key O), closed while driving. The HUD shows only what matters now: money and nitro fade when nothing changes (`.calm` in menu.js).
 - `D.path`, `S.di` and `% 3` assume three districts in a ring. Casual mode needs that to stay true for 0 to 2.
 - Downtown is `di` 3 (`DOWN`): `S.road` says which of its roads the car is on. It is not on the loop, so `G`, `local`, `loop`, `off` and `DEFS[3]` do not exist there. Use `camp.path` and `camp.road`.
-- Downtown and the forks are built when the campaign starts, never in casual mode: `E.forks` is null before that. Forks are solid only in free roam.
+- Downtown and the forks are built when the campaign starts, never in casual mode: `E.forks` is null before that. Forks open only in free roam, and have signs but nothing in the road: the lane you are in at the swap point picks the way.
 - Signs: never lay one surface a centimetre over another, they flicker at a distance. Draw the whole face as one picture.
 - The centre barrier (`mid` groups) is hidden in campaign mode for every district, including those built later (`arrive()`).
 - Menu fades block input and take time: `S.fade`, `hop`. Resume from a shop must go through `fade()`.

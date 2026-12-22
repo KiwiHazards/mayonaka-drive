@@ -1444,7 +1444,7 @@ function warm(w) {
   world.forEach((x, i) => x && (x.group.visible = vis[i]));
 }
 
-/** Test hook: draw one still. {d: district 0-3, road (downtown), forks: show the dividers and signs, s, lat, cam: id, rain, kmh, dx, dy, zoom, traffic: [[ds, lat, dir, typeIndex]], t, steer, brake, look} */
+/** Test hook: draw one still. {d: district 0-3, road (downtown), forks: show the signs, s, lat, cam: id, rain, kmh, dx, dy, zoom, traffic: [[ds, lat, dir, typeIndex]], t, steer, brake, look} */
 function shot(o = {}) {
   if (o.car || o.fit) useCar(o.car || hero.id, o.fit || {});
   if (o.look) pipe.look = S.look = o.look;

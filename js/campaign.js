@@ -1,7 +1,7 @@
 // Campaign mode: free roam, traffic on both sides, rivals, events, skill chains. main.js draws; drive.js moves the car; career.js keeps the money.
 import { THREE, Path, clamp, lerp } from './kit.js';
 import { TUN } from './road.js';
-import { ROAD, RING, DOWN, SWAP, WALL, FORK, pick, crossAt, reproject, route } from './net.js';
+import { ROAD, RING, DOWN, SWAP, WALL, pick, crossAt, reproject, route } from './net.js';
 import { cityRun } from './runs.js';
 import { cityTraffic, clearCity } from './city.js';
 import { arms } from './cams.js';
@@ -447,7 +447,7 @@ export class Campaign {
     const lat = b.lat;
     this.traffic(dt);
     this.race(dt);
-    if (b.lat !== lat) this.shoved(lat);
+    if (b.lat !== lat) this.shoved();
     this.feats(dt);
     if (this.mode === 'roam') this.look(dt);
     if (done && (this.endT -= dt) <= 0 && this.result) {
@@ -508,11 +508,9 @@ export class Campaign {
     i.pad = !!pad;
     return i;
   }
-  /** One step of the car: physics, the walls of a crossing, the hand-over to the crossing road, and the fork dividers */
+  /** One step of the car: physics, the walls of a crossing and the hand-over to the crossing road */
   drive(dt, inp, env) {
-    const b = this.body,
-      s0 = b.s,
-      lat0 = b.lat;
+    const b = this.body;
     let c = this.E.S.di === DOWN ? crossAt(this.road, b.s, 40) : null;
     if (!c) b.step(dt, inp, env);
     else {
@@ -537,9 +535,7 @@ export class Campaign {
       env.half = half;
       b.hit = hit;
       b.shifted = shifted;
-      return; // no dividers near a crossing, and s0 may belong to the other road
     }
-    this.dividers(s0, lat0, env.half);
   }
   /** The drivable shape at crossing c is a cross: this road and the other. Push the car back into it. Returns the hit, if any. */
   walls(c) {
@@ -591,12 +587,11 @@ export class Campaign {
       }
     return hit;
   }
-  /** Another car has pushed us sideways: not through a divider, nor into a wall. lat0: where we were */
-  shoved(lat0) {
+  /** Another car has pushed us sideways: not into a wall */
+  shoved() {
     const b = this.body,
       c = this.E.S.di === DOWN ? crossAt(this.road, b.s, 40) : null;
     if (c) return this.walls(c);
-    this.dividers(b.s, lat0, this.half());
     const side = sgn(b.lat),
       max = this.half() - b.reach(0, side);
     if (Math.abs(b.lat) > max) {
@@ -616,44 +611,6 @@ export class Campaign {
     this.E.setRoad(c.road);
     this.passed = {};
     this.marks();
-  }
-  /** The lit dividers in the tunnel forks, solid in free roam. s0, lat0: where the car was before this step */
-  dividers(s0, lat0, half) {
-    const b = this.body,
-      path = this.path;
-    if (!this.free || !this.E.forks || path.open) return;
-    for (const end of [SWAP, path.len - SWAP]) {
-      const long = FORK.half + b.reach(b.s < end ? 1 : -1, 0);
-      if (Math.abs(b.s - end) >= long) continue;
-      for (const at of [-FORK.lat, FORK.lat]) {
-        const now = b.lat - at,
-          was = lat0 - at,
-          side = Math.abs(was) > 0.05 ? Math.sign(was) : -Math.sign(at);
-        let reach = b.reach(0, -side) + FORK.wide / 2;
-        if (Math.abs(now) >= reach && now * was >= 0) continue;
-        const into = -b.across() * side,
-          along = b.along();
-        let hit = null;
-        if (Math.abs(s0 - end) >= long - 0.05) {
-          // the nose caught its end: the squarer, the more speed goes, and the car is knocked aside
-          const square = clamp((reach - Math.abs(now)) / reach, 0, 1);
-          b.setRoad(along * (1 - 0.6 * square), side * Math.max(-into, Math.min(Math.abs(along) * 0.06 * square, 2)));
-          const car = -side * sgn(Math.cos(b.psi));
-          hit = { v: Math.abs(along) * square * 0.4, side: car, z: -b.length / 2, kind: 'wall' };
-        } else hit = b.touch(0, -side);
-        // between a divider and the outer wall there is no room to be sideways
-        const gap = side * at > 0 ? half - Math.abs(at) - FORK.wide / 2 : 1e9;
-        for (let i = 0; i < 40; i++) {
-          const wide = Math.abs(Math.cos(b.psi)) * b.width + Math.abs(Math.sin(b.psi)) * b.length;
-          if (wide <= gap) break;
-          const flat = Math.round(b.psi / Math.PI) * Math.PI;
-          b.psi = flat + (b.psi - flat) * 0.85;
-        }
-        reach = b.reach(0, -side) + FORK.wide / 2;
-        b.lat = at + side * reach;
-        if (hit?.v > 0 && (!b.hit || hit.v > b.hit.v)) b.hit = hit;
-      }
-    }
   }
   swap() {
     // tunnels join the roads, whichever way you drive; in free roam the lane picks the way at a fork

@@ -158,7 +158,7 @@ export const pick = (road, dir, lat, fixed) => {
   const e = exits(road, dir);
   return !fixed && e[1] && lat * dir < -FORK.lat ? e[1] : e[0];
 };
-export const FORK = { lat: 3.75, half: 20, wide: 0.5 }; // the dividers, centred on the swap point
+export const FORK = { lat: 3.75 }; // between the kerb lane, which takes the branch, and the inner one
 
 // ---------------------------------------------------------------- the plan: one flat map, x east, y south, a = heading (0 north, clockwise)
 // Downtown lies at true scale. The open part of each ring road keeps its shape and is moved to stand round it; tunnels are smooth curves between.
