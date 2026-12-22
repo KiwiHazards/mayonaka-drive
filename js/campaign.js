@@ -10,6 +10,7 @@ import { HULL, hull, box, collide } from './crash.js';
 import { DriftLog } from './drift.js';
 import { Battles, FAR } from './battle.js';
 import { Meet } from './meet.js';
+import { Slips } from './slips.js';
 import { Career, CAR_STATS, EVENTS, TRAPS, RIVALS, SHOPS, eventLength, specOf } from './career.js';
 const HALF = 7.6, // past this inside a crossing the car belongs to the other road
   LANE = [-5.4, -2.1, 2.1, 5.4],
@@ -86,6 +87,7 @@ export class Campaign {
       shift: 0.2,
       redline: 7500,
     });
+    this.slips = new Slips(this); // last, so it finds the meets
   }
   get on() {
     return this.mode !== 'off';
@@ -268,7 +270,7 @@ export class Campaign {
     if (ev?.closed) this.E.pop('Streets closed. No traffic.', 'good');
   }
   start(id) {
-    const ev = EVENTS.find(e => e.id === id),
+    const ev = typeof id === 'object' ? id : EVENTS.find(e => e.id === id), // an object is a race made on the fly
       { S } = this.E,
       c = this.career;
     this.clearRivals();
@@ -324,16 +326,16 @@ export class Campaign {
     return h;
   }
   addRival(r, ev, s, lat, i) {
-    r = { ...r, ...this.career.rivalCar(r.id) }; // what they drive now
+    r = { ...r, ...this.career.rivalCar(r.id, ev.cls) }; // what they drive now
     const o = this.poolCar(r.car);
     o.setLook(r.look || {});
     o.group.visible = true;
     // rivals drive cars that fit the event: tuned to sit near the player, a little up or down by skill
     const st = this.career.state,
       me = specOf(st.current, st.cars[st.current]?.parts), // parts only: your setup must not change how fast rivals are
-      own = specOf(r.car, {}),
+      own = specOf(ev.id && !ev.slip ? RIVALS[r.id].car : r.car, {}), // in the story a car they won does not change how quick they are
       spec = { ...own },
-      want = r.skill - 0.012 * (5 - ev.chapter),
+      want = ev.skill ?? r.skill - 0.012 * (5 - ev.chapter),
       mix = (a, b) => a ** 0.6 * b ** 0.4;
     spec.power = mix(me.power / me.mass, own.power / own.mass) * own.mass * lerp(0.94, 1.04, clamp((r.skill - 0.8) / 0.22, 0, 1));
     spec.grip = mix(me.grip, own.grip);
@@ -341,6 +343,7 @@ export class Campaign {
     spec.brake = mix(me.brake, own.brake);
     const top = mix(me.gears.at(-1), own.gears.at(-1)) / own.gears.at(-1);
     spec.gears = own.gears.map(g => g * top);
+    if (ev.slip) this.slips.tune(spec, me, own);
     this.rivals.push({
       r,
       o,
@@ -368,6 +371,7 @@ export class Campaign {
     });
   }
   clearRivals() {
+    this.slips?.left(); // a slip race still open is being left
     this.battle.drop();
     for (const r of this.rivals) r.o.group.visible = false;
     this.rivals = [];
@@ -400,6 +404,7 @@ export class Campaign {
         won: ev.type === 'race' ? true : ev.type === 'duel' ? won : !why,
       };
     this.result = res;
+    if (ev.slip) this.slips.finish(won);
     if (ev.road) {
       // carry on in the city: where you arrived, or back at the start
       const at = ev.to && won && !why ? ev.to : ev;
@@ -484,6 +489,7 @@ export class Campaign {
     if (this.mode === 'roam') this.battle.knocks(dt);
     if (b.lat !== lat) this.shoved();
     this.feats(dt);
+    this.slips.step();
     if (this.mode === 'roam') this.look(dt);
     if (this.padGo) {
       this.padGo = false;
@@ -493,7 +499,7 @@ export class Campaign {
       const r = this.result,
         ev = this.ev;
       this.result = null;
-      const out = this.career.finish(ev.id, r);
+      const out = ev.slip ? { slip: this.slips.out } : this.career.finish(ev.id, r);
       this.save();
       this.E.showResults(ev, { ...r, ...out });
     }

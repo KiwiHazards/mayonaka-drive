@@ -19,7 +19,9 @@ import {
   LOOK_COST,
   eventById,
   eventLength,
+  carValue,
 } from './career.js';
+import { card as slipCard } from './slips.js';
 
 // ---------------------------------------------------------------- small helpers
 const SVGNS = 'http://www.w3.org/2000/svg';
@@ -278,10 +280,11 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
         mine = EVENTS.filter(e => e.chapter === n),
         done = mine.filter(e => career.state.done[e.id]).length;
       if (car()) preview(car());
-      const on = act('racing');
+      const on = act('racing'),
+        slip = act('slipRace');
       const item = (label, jp, ico, fn, k) =>
         button([icon(ico), h('span', { text: label }), h('small', { lang: 'ja', text: jp })], fn, { class: 'cm-item', 'data-k': k });
-      return panel(
+      const hub = panel(
         'side',
         'Midnight loop',
         '真夜中の環',
@@ -364,6 +367,10 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
           ),
         ],
       );
+      if (slip) slipPause(hub, slip);
+      else if (career.state.slip?.prize)
+        hub.querySelector('.cm-menu').prepend(item('Collect winnings', '賞品', 'star', () => go('slipResult'), 'prize'));
+      return hub;
     },
     settings() {
       return panel('side', 'Settings', '設定', [
@@ -770,6 +777,153 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
         button('Not now', () => back(), { 'data-k': 'no' }),
       ]);
     },
+    slip(rivalId) {
+      const c = slipCard(career, rivalId),
+        first = c.rival.name.split(' ')[0];
+      let id = c.mine.some(x => x.car === sel.slip && x.ok) ? sel.slip : c.mine.find(x => x.ok)?.car;
+      const me = c.mine.find(x => x.car === id),
+        armed = me && sel.armed === rivalId + id;
+      const side = (head, x) =>
+        h(
+          'div',
+          { class: 'cm-slip-car' },
+          h('h3', { text: head }),
+          h('b', { text: carName(x.car) }),
+          h('small', { lang: 'ja', text: CAR_STATS[x.car].jp }),
+          badge(x.class),
+          h('span', { class: 'cm-cash', text: yen(x.value) }),
+          h('small', {
+            text:
+              Object.entries(x.parts)
+                .map(([p, n]) => `${PARTS[p].name} ${n}`)
+                .join(', ') || 'No parts fitted',
+          }),
+        );
+      const arm = on => {
+        sel.armed = on ? rivalId + id : null;
+        lastFocus = on ? 'keep' : 'no';
+        render();
+      };
+      const theirCar = carName(c.theirs.car);
+      return panel(
+        'card',
+        c.back ? 'Win it back' : 'Pink slips',
+        '車検証勝負',
+        [
+          h('p', {
+            class: 'cm-slip-intro',
+            text: c.back
+              ? `${c.rival.name} puts your ${theirCar} back on the line. This is your one chance at it.`
+              : `${c.rival.name} will race you for keeps: the winner takes the other car.`,
+          }),
+          h('div', { class: 'cm-slip-cars' }, me ? side('Yours', me) : null, side(first + "'s", c.theirs)),
+          armed
+            ? null
+            : h(
+                'fieldset',
+                { class: 'cm-slip-pick' },
+                h('legend', { text: 'The car you put up' }),
+                c.mine.map(x =>
+                  button(
+                    [h('span', { text: carName(x.car) }), x.ok ? null : h('small', { text: x.why })],
+                    () => {
+                      sound('ok');
+                      sel.slip = x.car;
+                      lastFocus = 'stake-' + x.car;
+                      render();
+                    },
+                    {
+                      'data-k': 'stake-' + x.car,
+                      'aria-pressed': String(x.car === id),
+                      ...(x.ok ? {} : { 'aria-disabled': 'true', why: x.why }),
+                    },
+                  ),
+                ),
+              ),
+          me
+            ? h(
+                'dl',
+                { class: 'cm-slip-terms' },
+                h('dt', { text: 'If you win' }),
+                h('dd', {
+                  text: c.owns
+                    ? `You own a ${theirCar} already, so you choose: ${yen(c.theirs.value)}, or its paint and fittings.`
+                    : c.back
+                      ? `Your ${theirCar} comes home, with its parts and look.`
+                      : `The ${theirCar} is yours, with its parts and look.`,
+                }),
+                h('dt', { text: 'If you lose' }),
+                h('dd', { text: `${first} takes your ${carName(id)}, with its parts, and drives it from then on.` }),
+              )
+            : h('p', { class: 'cm-warn', text: 'None of your cars can go on this one.' }),
+          h('p', {
+            class: 'cm-note',
+            text: 'One race on closed streets, no retry. Quitting or closing after the first 10 seconds loses. A page crash never does.',
+          }),
+          armed
+            ? h('p', { class: 'cm-warn', role: 'alert', text: `Really put up your ${carName(id)}? There is no taking it back.` })
+            : null,
+        ],
+        armed
+          ? [
+              button(
+                'Yes, race for it',
+                () => {
+                  sel.armed = null;
+                  sound('ok');
+                  close();
+                  act('startSlip', rivalId, id);
+                },
+                { 'data-k': 'sure' },
+              ),
+              button('No, keep my car', () => arm(false), { class: 'cm-primary', 'data-k': 'keep', 'data-first': true }),
+            ]
+          : [
+              button('Not tonight', () => back(), { class: 'cm-primary', 'data-k': 'no', 'data-first': true }),
+              me ? button(`Put up the ${carName(id).split(' ').slice(1).join(' ')}`, () => arm(true), { 'data-k': 'stake' }) : null,
+            ],
+      );
+    },
+    slipResult(r) {
+      const prize = career.state.slip?.prize,
+        done = () => (stack.length > 1 ? back() : (sound('ok'), close(), act('resume'))),
+        head = !r?.outcome ? 'Your winnings' : r.outcome === 'win' ? 'You won' : r.outcome === 'lose' ? 'You lost' : 'Called off';
+      const name = r?.car && carName(r.car),
+        rival = r?.r && RIVALS[r.r].name;
+      const text = prize
+        ? `The ${carName(prize.car)} is yours, but you have one already. Take what it is worth, or put its paint and fittings on yours.`
+        : r?.outcome === 'win'
+          ? r.back
+            ? `Your ${name} is home.`
+            : `The ${name} is yours. It is waiting in the garage.`
+          : r?.outcome === 'lose'
+            ? `${rival} drives your ${carName(r.mine)} now.${r.back ? '' : ' One day they will offer a chance to win it back.'}`
+            : 'Both cars stay where they are.';
+      const take = choice => () => {
+        if (attempt(career.take(choice), choice === 'money' ? 'Paid' : 'Look fitted')) done();
+      };
+      return panel(
+        'card',
+        'Pink slips',
+        '車検証勝負',
+        [
+          h(
+            'div',
+            { class: 'cm-result' },
+            h('div', {}, h('strong', { text: head }), rival ? h('span', { text: 'Against ' + rival }) : null),
+          ),
+          h('p', { text }),
+        ],
+        prize
+          ? [
+              button('Take ' + yen(carValue(prize.car, prize.kept.parts)), take('money'), { 'data-k': 'money' }),
+              button('Take the look', take('look'), { 'data-k': 'look' }),
+              button('Decide later', done, { 'data-k': 'later', 'data-first': true }),
+            ]
+          : button('Next', done, { class: 'cm-primary', 'data-k': 'next', 'data-first': true }),
+        { back: false },
+      );
+    },
     results({ ev: e, result: r }) {
       const race = e.type === 'race',
         duel = e.type === 'duel';
@@ -873,6 +1027,36 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     },
   };
 
+  /** While a car is on the line there is no garage, map or restart, and leaving takes two presses */
+  function slipPause(hub, { live }) {
+    hub.querySelectorAll('[data-k="map"],[data-k="garage"],[data-k="setup"],[data-k="dealer"]').forEach(e => e.remove());
+    const twice = (key, label, sure, fn) => {
+      let armed = false;
+      const b = button(
+        label,
+        () => {
+          if (live && !armed) {
+            armed = true;
+            sound('deny');
+            b.textContent = sure;
+            say(sure);
+            return;
+          }
+          sound('back');
+          close();
+          fn();
+        },
+        { 'data-k': key, class: 'cm-wide-item' },
+      );
+      return b;
+    };
+    hub.querySelector('.cm-menu').prepend(
+      twice('quit', live ? 'Quit and lose the car' : 'Call the race off', 'Press again to lose the car', () => {
+        act('quit');
+      }),
+    );
+    hub.querySelector('[data-k="title"]').replaceWith(twice('title', 'Leave to title', 'Lose the car and leave?', () => act('toTitle')));
+  }
   function row(key, open, select, title, sub, right, detail) {
     const head = h(
       'button',
@@ -956,7 +1140,8 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
             'ul',
             { class: 'cm-rivals' },
             e.rivals.map(k => {
-              const r = RIVALS[k];
+              const r = RIVALS[k],
+                drives = career.rivalCar(k, e.cls).car;
               return h(
                 'li',
                 {},
@@ -966,7 +1151,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
                   h('b', { text: r.name }),
                   ' ',
                   h('span', { lang: 'ja', text: r.jp }),
-                  h('small', { text: `${r.crew} · ${carName(r.car)}` }),
+                  h('small', { text: `${r.crew} · ${carName(drives)}` }),
                 ),
                 full && (e.rivals.length === 1 || k === e.rivals[0]) ? h('q', { text: r.before }) : null,
               );
@@ -1098,6 +1283,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
   }
   function open(screen = 'hub', arg) {
     if (!career.state.current && screen !== 'results') screen = 'starter';
+    sel.armed = null;
     stack = [{ screen, arg }];
     gps.reset();
     show();
@@ -1118,6 +1304,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     if (screen === 'starter') return;
     sound('back');
     if (screen === 'map' && gps.unpick()) return;
+    sel.armed = null;
     if (stack.length === 1 || screen === 'results') {
       close();
       act('resume');
@@ -1443,8 +1630,15 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     event(id) {
       open('event', id);
     },
+    /** The stake card. Over a menu that is open (a car meet), Back returns to it */
+    slipCard(rivalId) {
+      sel.armed = null;
+      if (stack.length) go('slip', rivalId);
+      else open('slip', rivalId);
+    },
     results(ev, result) {
       const e = typeof ev === 'string' ? eventById(ev) : ev;
+      if (e.slip) return open('slipResult', result?.slip);
       open('results', { ev: e, result: result || {} });
       if (result?.medal) sound('ok');
     },

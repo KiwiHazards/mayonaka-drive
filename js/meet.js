@@ -272,7 +272,12 @@ export class Meet {
       chapter = career.chapter();
     const pool = new Set(rivalsFor(chapter));
     for (let n = chapter - 1; pool.size < 6 && n > 0; n--) rivalsFor(n).forEach(id => pool.add(id));
-    const rivals = shuffle([...pool]).slice(0, 4 + ((r() * 3) | 0)),
+    // whoever has a car of yours to win back comes first, whatever the chapter: this is the only place to ask them
+    const holds = new Set(career.state.slip?.lost.filter(x => !x.tried).map(x => x.r));
+    holds.forEach(id => pool.add(id));
+    const rivals = shuffle([...pool])
+        .sort((a, b) => holds.has(b) - holds.has(a))
+        .slice(0, 4 + ((r() * 3) | 0)),
       others = Math.min(7, rivals.length + 1 + (r() < 0.45 ? 1 : 0)),
       rare = r() < 1 / 6,
       regulars = shuffle([...REGULARS]).slice(0, others - rivals.length);
