@@ -122,6 +122,7 @@ const GUIDE = [
       ['Duel', 'You against one driver. First to the finish wins.'],
       ['Time trial', 'Beat the clock. There is a time for bronze, silver and gold.'],
       ['Drift', 'Long, wide, fast slides score most.'],
+      ['Streets closed', 'No traffic, and fences across the side roads. Downtown there is one way round: follow the map.'],
       ['Tofu run', 'Brake early and ease through bends. Long hard turns, big slides and hits spill the water.'],
       ['Next events', 'Medals and fans unlock more.'],
     ],

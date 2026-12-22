@@ -109,6 +109,42 @@ export function crossAt(road, s, r = 30) {
   for (const c of ROAD[road].cross) if (Math.abs(c.s - s) < r) return c;
   return null;
 }
+// ---------------------------------------------------------------- closed streets
+/** open: the stretches of road an event leaves open, as `road:n` (n = the crossing before it, -1 for none), or null when nothing is closed */
+export const streets = { open: null };
+/** May you drive from crossing c along its road, dir 1 or -1? */
+export const armOpen = (road, c, dir, open = streets.open) =>
+  (dir > 0 ? c.on : c.back) && (!open || open.has(`${road}:${ROAD[road].cross.indexOf(c) - (dir > 0 ? 0 : 1)}`));
+/** The stretches of a fixed course. e: {road, s, course: [roads in order], to: {s}} */
+export function courseOpen(e) {
+  if (!e.course) return null;
+  const open = new Set();
+  let s = e.s;
+  e.course.forEach((road, i) => {
+    const { cross } = ROAD[road],
+      c = cross.find(x => x.road === e.course[i + 1]),
+      z = c ? c.s : e.to.s;
+    for (let n = -1; n < cross.length; n++)
+      if (Math.min(Math.max(s, z), cross[n + 1]?.s ?? 1e9) - Math.max(Math.min(s, z), cross[n]?.s ?? -1e9) > 1) open.add(`${road}:${n}`);
+    s = c?.cs;
+  });
+  return open;
+}
+/** Where fences stand: the arms that lead off the open stretches. [{road, s, dir}], dir pointing into the closed street */
+export function fences(open) {
+  const out = [];
+  for (const J of JUNCTIONS) {
+    const all = J.roads.flatMap(q => {
+      const c = ROAD[q.road].cross.find(x => x.j === J);
+      return [1, -1]
+        .filter(d => armOpen(q.road, c, d, null))
+        .map(dir => ({ road: q.road, s: q.s, dir, on: armOpen(q.road, c, dir, open) }));
+    });
+    if (all.some(a => a.on)) out.push(...all.filter(a => !a.on));
+  }
+  return out;
+}
+
 /** Signals: avenues go first, then streets. axis 0 = avenue, 1 = street. Returns 'go' | 'amber' | 'stop' */
 export function signal(j, axis, t) {
   const k = mod(t + j.n * 5.5 - axis * 12, 24);
@@ -263,8 +299,9 @@ export function nearest(x, y) {
 const TURN = 25, // metres of driving a turn is worth
   BACK = 250; // and turning round
 /** Shortest way from {road, s, dir} to {road, s}. dir 1 = driving towards higher s; leave it out if either way will do.
+ *  ways: the stretches that may be used, see `streets`.
  *  Returns {len, legs: [{road, a, b}], turns: [{at, kind: left | right | straight | branch, name, jp, road, s}], back: true when you must turn round first} or null. */
-export function route(from, to) {
+export function route(from, to, ways = streets.open) {
   // stops on each road: tunnel joints, crossings, and the two places asked for. A state is a stop and a direction.
   const stops = {},
     key = (r, i, d) => r + i + (d > 0 ? '+' : '-');
@@ -318,6 +355,7 @@ export function route(from, to) {
       });
       continue;
     }
+    if (q.c && ways && !armOpen(n.road, q.c, n.dir, ways)) continue;
     const nx = list[n.i + n.dir];
     if (nx) add(n.road, n.i + n.dir, n.dir, n.c + Math.abs(nx.s - q.s), n, null);
   }

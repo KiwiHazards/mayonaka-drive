@@ -809,7 +809,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
         { class: 'cm-meta' },
         h('span', { class: 'cm-tag' }, icon(e.type), e.boss ? 'Boss duel' : TYPE[e.type]),
         h('span', {
-          text: `${DISTRICTS[e.di]?.name || 'City centre'}${e.to ? ' to ' + e.to.name : ''} · ${e.laps ? (e.laps === 1 ? '1 lap, ' : e.laps + ' laps, ') : ''}${e.limit ? e.limit + ' seconds' : km(eventLength(e))} · ${e.cls ? 'Class ' + e.cls + ' or lower' : 'Any class'}${e.rain ? ' · Rain' : ''}`,
+          text: `${DISTRICTS[e.di]?.name || 'City centre'}${e.to ? ' to ' + e.to.name : ''} · ${e.laps ? (e.laps === 1 ? '1 lap, ' : e.laps + ' laps, ') : ''}${e.limit ? e.limit + ' seconds' : km(eventLength(e))} · ${e.cls ? 'Class ' + e.cls + ' or lower' : 'Any class'}${e.rain ? ' · Rain' : ''}${e.closed ? ' · Streets closed' : ''}`,
         }),
       ),
       h('p', { text: e.blurb }),

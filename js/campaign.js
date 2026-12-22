@@ -1,7 +1,7 @@
 // Campaign mode: free roam, traffic on both sides, rivals, events, skill chains. main.js draws; drive.js moves the car; career.js keeps the money.
 import { THREE, Path, clamp, lerp } from './kit.js';
 import { TUN } from './road.js';
-import { ROAD, RING, DOWN, SWAP, WALL, pick, crossAt, reproject, route } from './net.js';
+import { ROAD, RING, DOWN, SWAP, WALL, pick, crossAt, reproject, route, streets, armOpen, courseOpen } from './net.js';
 import { cityRun } from './runs.js';
 import { cityTraffic, clearCity } from './city.js';
 import { arms } from './cams.js';
@@ -140,6 +140,7 @@ export class Campaign {
     this.E.fx.reset();
     this.mode = 'off';
     this.ev = null;
+    this.shut(null);
     this.skill = null;
     S.camp = false;
     S.yaw = 0;
@@ -172,6 +173,7 @@ export class Campaign {
     this.arrive();
   }
   arrive() {
+    this.E.shutdown?.at(this.E.S.di);
     this.E.worlds().forEach(w => w && (w.mid.visible = false));
     this.E.fx.reset();
     this.marks();
@@ -217,6 +219,7 @@ export class Campaign {
   roam() {
     this.clearRivals();
     this.ev = null;
+    this.shut(null);
     this.finish = null;
     this.mode = 'roam';
     this.count = null;
@@ -244,12 +247,20 @@ export class Campaign {
   }
 
   // ---------- events ----------
+  /** Close the streets for an event, or open them all again */
+  shut(ev) {
+    streets.open = ev?.course ? courseOpen(ev) : null;
+    this.E.shutdown?.show(ev?.closed ? ev : null);
+    this.E.shutdown?.at(this.E.S.di);
+    if (ev?.closed) this.E.pop('Streets closed. No traffic.', 'good');
+  }
   start(id) {
     const ev = EVENTS.find(e => e.id === id),
       { S } = this.E,
       c = this.career;
     this.clearRivals();
     this.ev = ev;
+    this.shut(ev);
     this.mode = 'grid';
     this.time = 0;
     this.t0 = 3.6;
@@ -541,7 +552,7 @@ export class Campaign {
   /** The drivable shape at crossing c is a cross: this road and the other. Push the car back into it. Returns the hit, if any. */
   walls(c) {
     const b = this.body,
-      [neg, pos] = arms(this.road, c);
+      [neg, pos] = arms(this.road, c, armOpen);
     let hit = null;
     const meet = (deep, nx, ny, open) => {
       if (deep <= 0) return;
@@ -550,11 +561,11 @@ export class Campaign {
       const h = b.touch(nx, ny, open);
       if (h && (!hit || h.v > hit.v)) hit = h;
     };
-    // where a road ends, a wall right across
+    // where a road ends or is closed, a wall right across
     if (!pos) meet(b.lat + b.reach(0, 1) - WALL, 0, 1);
     if (!neg) meet(b.reach(0, -1) - b.lat - WALL, 0, -1);
-    if (!c.on) meet(b.s - c.s + b.reach(1, 0) - WALL, 1, 0);
-    if (!c.back) meet(b.reach(-1, 0) - b.s + c.s - WALL, -1, 0);
+    if (!armOpen(this.road, c, 1)) meet(b.s - c.s + b.reach(1, 0) - WALL, 1, 0);
+    if (!armOpen(this.road, c, -1)) meet(b.reach(-1, 0) - b.s + c.s - WALL, -1, 0);
     // the four corner blocks. The car meets one flat on its side walls, or with its own side against the corner itself
     for (const x of [-1, 1])
       for (const y of [-1, 1]) {
@@ -905,7 +916,7 @@ export class Campaign {
           let best = 1e9,
             to = r.to;
           for (const l of [-6.2, -5, -3.75, -2.4, -1, 0.8, 2.4, 4]) {
-            let c = Math.abs(l - line) * 0.5 + Math.abs(l - r.lat) * 0.35 + (l > -0.5 ? 2.2 + l * 0.5 : 0);
+            let c = Math.abs(l - line) * 0.5 + Math.abs(l - r.lat) * 0.35 + (l > -0.5 && !this.ev.closed ? 2.2 + l * 0.5 : 0);
             const block = (os, ol, ov, len, w) => {
               const g = os - s - (len + r.len) / 2,
                 cl = r.v - ov;
