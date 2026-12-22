@@ -13,10 +13,16 @@ Events with `closed: true` have no traffic, and fences across the side roads. On
 The barriers in the tunnel forks are gone: signs only, the lane picks the way.
 
 ## Next
-Tasks 7 to 12 are open, for two people side by side: docs/tasks/7-12-start-here.md. Police, a yakuza story and a mountain pass (task 13) are being built on their own branches.
+Tasks 10 to 12 (ghost races, changing nights, barn finds) are built and joined on one branch, see their sections and Track B below. Tasks 7 to 9 are being built on another: docs/tasks/7-12-start-here.md. Police, a yakuza story and a mountain pass (task 13) are being built on their own branches.
 
 ## Gauges
 Garage, Gauges: seven clusters (40,000 to 2,400,000 yen) besides the free standard one, five light colours, and four extras (shift light, boost gauge with peak hold, start-up sweep, speed chime). Bought once, fitted per car; a new car starts with those of the car you came in. Saved as `gauges` (owned) and `cars[id].gauge` (fitted), both checked on load. A cluster with a nitro bar replaces the separate one. Check with tools/gauges.mjs.
+
+## Changing nights
+Task 11, js/nights.js. A campaign session picks clear (half the time), heavy rain, fog or 4 a.m.; after 15 to 20 minutes of driving it changes, about 170 m inside a tunnel (never downtown, which has none, and never during a lesson). One line names the night, the pause menu shows a small mark, Settings can keep every night clear (`nights: {off: true}` in the save, only while off). Events, shops, the title and casual mode are clear; `events.js` gives the same 24 results on every night, casual frames are identical to `main`.
+Rain: wet grip, longer streaks, deeper puddles, darker sky, far thunder with a soft patch of light (none with reduced motion). Fog: about 120 m, a glow round each lamp, far lights lost. 4 a.m.: traffic 0.15 instead of 0.8 (about 2 cars instead of 10), some signs and windows dark, blue at the horizon. Bonuses are 40% on top: fans for slides and near misses (rain), for Flat out or a chain banked after 30 s without a touch (fog), money for speed traps and for time trials started from the road (4 a.m.).
+In ten simulated minutes (`tools/page/nightpay.js`) the bonus made the same drive pay at most 1.40x money and 1.29x fans. Raw totals differ more at 4 a.m. because an empty road means about half as far again and more speed traps reached.
+Not judged by a person: how often nights feel right, sounds, frame rate of the fog halos on real hardware.
 
 ## Reversing, walls and hitboxes
 Reverse steers as a real car does and needs 0.2 s at rest with the brake held. Below about 22 km/h, and always in reverse, `Body` rolls about its rear axle with no tyre model; above that, open-road driving is bit for bit what it was. Any wall is answered by `Body.touch`. Cars collide as the oriented boxes in js/crash.js. Checked by `tools/crash.mjs`, `tools/page/hull.js` and `tools/page/reverse.js`; how it feels has not been judged by a person.
@@ -115,3 +121,15 @@ Six cars under sheets, one each in Roppongi (s759), Jimbocho (hibiya s1290), Gin
 - Save: one field, `finds: { at: {id: 0 heard, 1 found .. 5 done}, visits, km }`. An old save gets an empty one.
 - Not checked by a person: how the scene and the sounds feel on real hardware, frame rate, touch on a real phone, a real gamepad.
 
+## Track B joined
+Ghosts, nights and barn finds merged over `main` at 881e903. Two faults showed only once they were together, both fixed: a best time set in a found car had no ghost (now drawn as its model), and stopping at a find dropped tonight's weather before the fade (the night now stays through the scene).
+
+| Check on the joined build | Result |
+|---|---|
+| `tools/page/ghost-events.js` against `main`'s `events.js` | All 24 loop events the same, with ghosts replaying |
+| `tools/page/together.js`: finds on rainy, foggy and 4 a.m. nights, time trials from them | Pass |
+| `check.sh` quick, keys and casual | Pass; physics identical, casual difference 0.0 on 18 frames |
+| `nights`, `nightpay`, `finds`, `ghost`, `ghost-edges`, `errands`, `forks`, `routes`, `gps`, `soak` both ways, `city.mjs`; `shutdown` the same as `main`; all 8 duel rules | Pass |
+| Money at 4 a.m. | The bonus is 1.40x. The same ten minutes at full speed paid 4.3x a clear night in all: an empty road reaches more speed traps, which pay once per star, so it comes sooner and is not extra |
+
+Known: a passer-by can walk through the Roppongi reveal. Raise `PHYSICS` in js/ghost.js whenever the driving changes, or old ghosts will be unfair.

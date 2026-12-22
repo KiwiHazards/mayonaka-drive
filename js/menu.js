@@ -218,6 +218,14 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
   }
 
   // ------------------------------------------------------------ screens
+  // changing nights: a small mark in the pause menu, only when tonight is not clear
+  const tonight = () => {
+    const n = act('night');
+    if (!n) return null;
+    const v = s('svg', { viewBox: '0 0 8 8', class: 'cm-ico', 'aria-hidden': 'true' });
+    v.append(s('path', { d: n.icon }));
+    return h('small', { class: 'cm-night' }, v, ` Tonight: ${n.name} `, h('span', { lang: 'ja', text: n.jp }));
+  };
   const SCREENS = {
     starter() {
       const id = (sel.starter ||= STARTERS[0]);
@@ -293,6 +301,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
             h('span', { text: `Chapter ${n}: ${ch.name}` }),
             h('small', { text: `${done} of ${mine.length} events` }),
             car() ? h('small', {}, carName(car()), ' ', badge(career.rating())) : null,
+            tonight(),
           ),
           h(
             'nav',
@@ -815,6 +824,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
                 ? h('div', {}, h('dt', { text: 'Time' }), h('dd', { text: clock(r.time) }))
                 : null,
             h('div', { class: 'cm-money' }, h('dt', { text: 'Money' }), h('dd', {}, '+', money)),
+            r.bonus ? h('div', {}, h('dt', { text: '4 a.m. bonus' }), h('dd', { text: '+' + yen(r.bonus) })) : null,
             h('div', {}, h('dt', { text: 'Fans' }), h('dd', { text: '+' + num(r.fans) })),
             ghostFact(r.ghost, h),
           ),

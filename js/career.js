@@ -3,6 +3,7 @@
 import * as sheet from './setup.js';
 import * as barn from './finds.js';
 export { modelOf } from './finds.js';
+import { cleanNights } from './nights.js';
 
 const car = (name, jp, cls, price, kw, kg, grip, drive, top, more) => ({ name, jp, cls, price, kw, kg, grip, drive, top, ...more });
 export const CAR_STATS = {
@@ -985,6 +986,8 @@ export class Career {
       if (BY_ID[id] && MEDAL[obj(r).medal]) s.done[id] = { medal: r.medal, best: num(r.best) };
     for (const t of TRAPS) if (num(obj(d.traps)[t.id])) s.traps[t.id] = num(d.traps[t.id]);
     s.finds = barn.cleanFinds(d.finds, s);
+    const nights = cleanNights(d.nights); // only the switch in Settings, and only while it is off
+    if (nights) s.nights = nights;
   }
   toJSON() {
     return JSON.parse(JSON.stringify(this.state));

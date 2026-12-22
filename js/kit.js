@@ -40,11 +40,18 @@ export const U = {
   uRain: { value: 0 },
   uBeat: { value: 0 },
   uPx: { value: 1 },
+  // changing nights (js/nights.js): all nothing on a clear night and in casual mode
+  uStorm: { value: 0 },
+  uMist: { value: 0 },
+  uLate: { value: 0 },
+  uBolt: { value: new THREE.Vector4(1, 0, 0, 0) },
 };
 
 export const GLSL = /* glsl */ `
 #define NL ${NL}
 uniform float uTime, uTun, uMirror, uRain, uBeat, uPx; uniform vec3 uSky[5], uAmb[2], uMoon, uMoonCol, uFog, uHead, uHeadDir, uHeadCol; uniform vec4 uLamp[NL], uLampCol[NL];
+uniform float uStorm, uMist, uLate; uniform vec4 uBolt;
+float mist(float d){ return uMist>0.? exp(-max(d-25.,0.)*uMist/85.) : 1.; } // on a foggy night far lights are lost
 float h11(float p){ p=fract(p*.1031); p*=p+33.33; p*=p+p; return fract(p); }
 float h21(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 float vnoise(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y); }
@@ -86,7 +93,7 @@ float hum(float s){ return 1.-.04*vnoise(vec2(uTime*1.3,s*53.)); }
 // Windows with rooms behind them: the view ray is traced into a little box for each cell
 vec3 facade(vec3 wall,vec3 N,vec3 R,out vec3 em){
   vec2 uv=vUv,c=floor(uv),f=fract(uv),fw=max(fwidth(uv),vec2(1e-4)); float seed=floor(vF.w*997.+.5),style=floor(vF.y+.5),bright=vF.x; float lod=smoothstep(.22,.75,max(fw.x,fw.y));
-  float rf=h21(vec2(c.y,seed+3.)),r=h21(c+seed*1.7),r2=h21(c*1.3+seed+9.); float dens=.18+.5*h11(seed+1.); dens*=rf<.12?1.9:rf>.82?.18:1.; float lit=step(r,dens);
+  float rf=h21(vec2(c.y,seed+3.)),r=h21(c+seed*1.7),r2=h21(c*1.3+seed+9.); float dens=.18+.5*h11(seed+1.); dens*=rf<.12?1.9:rf>.82?.18:1.; dens*=1.-uLate*.55; float lit=step(r,dens);
   vec4 q= style<.5?vec4(.2,.26,.8,.8): style<1.5?vec4(.02,.36,.98,.86): style<2.5?vec4(.04,.05,.96,.95): style<3.5?vec4(.28,.08,.72,.94): vec4(.08,.3,.92,.92);
   vec2 a=smoothstep(q.xy-fw*.6,q.xy+fw*.6,f)*(1.-smoothstep(q.zw-fw*.6,q.zw+fw*.6,f)); float win=a.x*a.y; float area=(q.z-q.x)*(q.w-q.y);
   float tone=h11(seed+17.); vec3 pal=warmth(fract(tone*.75+r2*.25)); em=vec3(0.);
@@ -108,6 +115,7 @@ void main(){ if(uMirror>.5&&vP.y<.03) discard; vec3 N=normalize(vN); vec3 I=vP-c
   else if(mode==7.){ alb=vC*uPaint; }
   else if(mode>=10.&&mode<14.){ em=vC*k*uGlow[int(mode)-10]; } // switched lamps on a car: 10 head, 11 tail, 12 brake, 13 indicator
   else em=vC*k;
+  if(uLate>0.&&(mode==1.||mode==3.||mode==5.)){ float out_=1.-smoothstep(uLate*.55-.006,uLate*.55,fract(seed*61.7+.77)); em*=1.-.96*out_; alb*=1.-.45*out_; } // 4 a.m.: some signs are off
   vec3 spec,amb=mix(uAmb[1],uAmb[0],N.y*.5+.5)*(1.-.7*uTun)+vec3(.09,.04,.012)*uTun; vec3 l=amb+uMoonCol*max(dot(N,uMoon),0.)*(1.-uTun)+lampLight(vP,N,V,gloss,spec); if(uNoHead<.5) l+=headLight(vP,N);
   l=l/(1.+.32*max(l.r,max(l.g,l.b))); vec3 col=alb*l; float fr=pow(1.-clamp(dot(N,V),0.,1.),4.);
 #ifdef CUBE
@@ -115,7 +123,7 @@ void main(){ if(uMirror>.5&&vP.y<.03) discard; vec3 N=normalize(vN); vec3 I=vP-c
 #else
   if(gloss>.05) col+=skyCol(reflect(R,N))*gloss*(.05+.6*fr);
 #endif
-  col+=spec*mix(vec3(1.),alb,.3); float fg=fogAmt(dist,vP.y); vec3 fc=fogCol(R); col=mix(col,fc,fg)+em*(1.-fg*.72);
+  col+=spec*mix(vec3(1.),alb,.3); float fg=fogAmt(dist,vP.y); vec3 fc=fogCol(R); col=mix(col,fc,fg)+em*(1.-fg*.72)*mist(dist);
   gl_FragColor=vec4(col,uAlpha); }`;
 
 /** The world material. Give it an atlas texture if any geometry uses sign()/tex(). car:true adds live reflections. */
@@ -146,7 +154,7 @@ export function glowMaterial() {
     vertexShader: VERT,
     uniforms: { ...U, uGlow: { value: [1, 1, 0, 0] } },
     fragmentShader: `precision highp float; varying vec3 vP,vN,vC,vO; varying vec2 vUv; varying vec4 vF; uniform float uGlow[4]; ${GLSL}
-  void main(){ if(uMirror>.5&&vP.y<.03) discard; vec3 I=vP-cameraPosition; float d=length(I); float a=vF.x*pow(clamp(vUv.y,0.,1.),1.7); if(vF.y>0.) a*=pow(abs(dot(normalize(vN),I/d)),1.5); if(vF.z>.5&&vF.z<1.5) a*=pow(max(0.,1.-length(vUv-.5)*2.),2.)/max(pow(clamp(vUv.y,.001,1.),1.7),.001); if(vF.z>=10.) a*=uGlow[int(vF.z+.5)-10]; a*=smoothstep(.3,3.,d); gl_FragColor=vec4(vC*a*(1.-fogAmt(d,vP.y)*.8),1.); }`,
+  void main(){ if(uMirror>.5&&vP.y<.03) discard; vec3 I=vP-cameraPosition; float d=length(I); float a=vF.x*pow(clamp(vUv.y,0.,1.),1.7); if(vF.y>0.) a*=pow(abs(dot(normalize(vN),I/d)),1.5); if(vF.z>.5&&vF.z<1.5) a*=pow(max(0.,1.-length(vUv-.5)*2.),2.)/max(pow(clamp(vUv.y,.001,1.),1.7),.001); if(vF.z>=10.) a*=uGlow[int(vF.z+.5)-10]; a*=smoothstep(.3,3.,d); gl_FragColor=vec4(vC*a*(1.-fogAmt(d,vP.y)*.8)*mist(d),1.); }`,
   });
 }
 /** See-through glass with sky reflections; at rain it beads. */
@@ -349,6 +357,12 @@ export class Mesher {
   }
   /** Rectangle from the atlas standing upright at x,y0,z facing +z (rotate with move()). rect from Atlas; h defaults from the rect's proportions */
   sign(rect, x, y0, z, w, h = (w * rect.h) / rect.w, both = false) {
+    if (this.fx[2] === 1 || this.fx[2] === 8) {
+      // kept for what follows too: the back of a two-faced sign goes dark with its front
+      const p = this._v.set(x, y0, z).applyMatrix4(this.M),
+        n = Math.sin(p.x * 12.9898 + p.y * 78.233 + p.z * 37.719) * 43758.5453;
+      this.fx = [this.fx[0], this.fx[1], this.fx[2], n - Math.floor(n)];
+    }
     this.quad([x - w / 2, y0, z], [x + w / 2, y0, z], [x + w / 2, y0 + h, z], [x - w / 2, y0 + h, z], rect.uv);
     if (both) this.quad([x + w / 2, y0, z], [x - w / 2, y0, z], [x - w / 2, y0 + h, z], [x + w / 2, y0 + h, z], rect.uv);
     return this;

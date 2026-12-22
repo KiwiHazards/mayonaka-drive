@@ -324,6 +324,9 @@
   gap: 8px;
   align-items: center;
 }
+.cm-chapter small.cm-night {
+  color: #8ff5dc;
+}
 .cm-menu {
   display: grid;
   gap: 6px;
