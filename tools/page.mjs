@@ -1,8 +1,8 @@
 // node tools/page.mjs OUT page/file.js [NAME=VALUE ...]   (PORT, W, H from the environment)
 // Runs a script inside the game with D (window.__drive), C (campaign), S (state), step(seconds, heldKeys, fn), snap(name).
-// NAME=VALUE replaces that word in the script; PILOT is always replaced by the source of pilot.js (an automatic driver).
+// NAME=VALUE replaces that word in the script; PILOT and RACER are always replaced by the source of pilot.js and racer.js (automatic drivers).
 import { createRequire } from 'module'; import fs from 'fs'; const pw = createRequire(import.meta.url)('playwright'); const [, , out, file, ...vars] = process.argv, { PORT: port = 8123, W = 1280, H = 720 } = process.env, here = new URL('.', import.meta.url).pathname;
-let src = fs.readFileSync(file.includes('/') && fs.existsSync(file) ? file : here + file, 'utf8').replace('PILOT', () => JSON.stringify(fs.readFileSync(here + 'pilot.js', 'utf8'))); for (const v of vars) { const i = v.indexOf('='); src = src.replaceAll(v.slice(0, i), () => v.slice(i + 1)); }
+let src = fs.readFileSync(file.includes('/') && fs.existsSync(file) ? file : here + file, 'utf8').replace('PILOT', () => JSON.stringify(fs.readFileSync(here + 'pilot.js', 'utf8'))).replace('RACER', () => JSON.stringify(fs.readFileSync(here + 'racer.js', 'utf8'))); for (const v of vars) { const i = v.indexOf('='); src = src.replaceAll(v.slice(0, i), () => v.slice(i + 1)); }
 
 const b = await pw.chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: +W, height: +H } }); p.on('pageerror', e => console.log('PAGE ERROR', e.message, e.stack?.slice(0, 700))); p.on('console', m => m.type() === 'error' && console.log('error', m.text().slice(0, 900)));
 await p.exposeFunction('save', (n, u) => fs.writeFileSync(`${out}-${n}.png`, Buffer.from(u.split(',')[1], 'base64')));

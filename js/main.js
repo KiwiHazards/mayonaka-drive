@@ -7,6 +7,7 @@ import { createTraffic } from './cars.js';
 import { buildCar, CARS, PAINTS, WHEELS, WINGS, GLOWS } from './fleet.js';
 import { Campaign } from './campaign.js';
 import { ROAD, RING } from './net.js';
+import { createShutdown } from './shutdown.js';
 import buildDowntown, { buildForks } from './districts/downtown.js';
 import { SHOPS } from './career.js';
 import { createSaves } from './saves.js';
@@ -14,6 +15,7 @@ import { createAccount, createCorner } from './account.js';
 import { createLessons } from './lessons.js';
 import { replay } from './intro.js';
 import { createMenu } from './menu.js';
+import { createGauges } from './gauges.js';
 import { createFx } from './fx.js';
 import roppongi from './districts/roppongi.js';
 import shinjuku from './districts/shinjuku.js';
@@ -200,7 +202,7 @@ function pickLights() {
   }
   for (; a < L.length && L[a].s < s1; a++) {
     const l = L[a],
-      q = Math.hypot(l.x - c.x, l.y - c.y, l.z - c.z) - l.r * 0.5 + ((l.s - S.s) * f < -8 ? 22 : 0);
+      q = Math.hypot(l.x - c.x, l.y - c.y, l.z - c.z) - l.r * 0.5 + clamp((-(l.s - S.s) * f - 4) * 2.75, 0, 22); // eased in, so no lamp is dropped at a stroke
     best.push([q, l]);
   }
   setLamps();
@@ -445,7 +447,7 @@ function poseHero(dt) {
   g.updateMatrixWorld(true);
   U.uHead.value.set(0, 0.62, Math.max(-2.3, hero.specs?.head?.[0][2] ?? -2.3)).applyMatrix4(g.matrixWorld);
   U.uHeadDir.value.set(0, -0.035, -1).transformDirection(g.matrixWorld);
-  const h = S.run ? 2.6 : 0;
+  const h = !S.run ? 0 : S.flash > 0 && ((S.flash * 8) | 0) % 2 ? 9 : 2.6; // two quick flashes of high beam
   U.uHeadCol.value.set(h, h * 0.86, h * 0.62);
 }
 
@@ -621,7 +623,7 @@ let camp, menu;
 const fxs = {},
   saves = createSaves(),
   corner = createCorner(stage, saves, save);
-let account, lessons;
+let account, lessons, gauges;
 function fxCar(dt) {
   const b = camp.body,
     i = camp.inp;
@@ -665,6 +667,7 @@ function makeCampaign(saved) {
       setLayer,
       hero: () => hero,
       busy: () => menu.isOpen || !!hop || S.photo || lessons?.running >= 0,
+      shutdown: createShutdown(scene),
       rain: on => {
         S.wantRain = on;
       },
@@ -701,6 +704,7 @@ function makeCampaign(saved) {
           raceMusic(true, 'slip');
           if (!camp.slips.start(rival, car)) camp.roam();
         }),
+      battling: () => camp.battle.on,
       driftLog: () => camp.log,
       mapState: () => camp.mapState(),
       quit: () => {
@@ -710,7 +714,7 @@ function makeCampaign(saved) {
       },
       preview: (id, look) => {
         if (camp.mode !== 'show') {
-          if (!['garage', 'dealer', 'tune', 'look'].includes(menu.screen)) return;
+          if (!['garage', 'dealer', 'tune', 'look', 'gauges'].includes(menu.screen)) return;
           showroom(menu.screen);
         } else if (menu.screen === 'dealer' ? camp.showing !== 'dealer' : camp.showing === 'dealer') showroom(menu.screen);
         useCar(id, look || camp.career.state.cars[id]?.look || {});
@@ -814,7 +818,8 @@ function settings() {
     ['Radio, camera and view', 'O'],
     ['Manual gears on or off', 'T'],
     ['FPS counter', 'Y'],
-    ['Gamepad', 'Triggers, left stick, A slide, B nitro'],
+    ['Flash the lights', 'G'],
+    ['Gamepad', 'Triggers, left stick, A slide, B nitro, Y lights'],
   ])
     dl.append(mk('div', {}, mk('dt', { textContent: a }), mk('dd', { textContent: c })));
   const acc = mk('button', { type: 'button', className: 'cm-btn', textContent: 'Save account', onclick: () => account.open() }),
@@ -968,6 +973,7 @@ function toTitle() {
     traffic.slice(0, 7).forEach(t => place(t, true));
   }
   lessons?.stop();
+  gauges.off();
   S.run = false;
   S.v = S.cruise = S.vl = S.pitch = S.roll = S.rush = 0;
   S.lane = null;
@@ -1162,7 +1168,7 @@ function bind() {
       Tab: () => openHub(),
       j: () => openMap(),
       k: () => S.photo || menu.gps.cycle(),
-      g: () => {},
+      g: () => camp.flash(),
     };
   addEventListener('keydown', e => {
     if (e.target.id === 'vol' || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -1316,6 +1322,7 @@ function loop(now) {
       on: live,
       shift: b.shifted,
     });
+    gauges.tick(dt, b, camp.mode, live && !S.photo);
     if (b.shifted > 0) P.sfx?.(b.spec.turbo > 0.3 ? 'blowoff' : 'shift', 0.7);
     P.skid?.(live ? clamp((b.slip - 0.22) * 1.2 + b.lock * 0.5, 0, 1) * clamp(b.speed / 10, 0, 1) : 0, S.rain);
   }
@@ -1347,7 +1354,7 @@ async function boot(data) {
   bar(0.1, 'Warming up');
   await tick();
   const jp =
-    '記録教習、。〜ぁあぃいぅうぇえぉおかがきぎくぐけげこごさざしじすずせぜそぞただちぢっつづてでとどなにぬねのはばぱひびぴふぶぷへべぺほぼぽまみむめもゃやゅゆょよらりるれろゎわゐゑをんァアィイゥウェエォオカガキギクグケゲコゴサザシジスズセゼソゾタダチヂッツヅテデトドナニヌネノハバパヒビピフブプヘベペホボポマミムメモャヤュユョヨラリルレロヮワヰヱヲンヴヵヶヷヸヹヺ・ー一丁三下不丑中串丸丹主乃也乱予二五井交京人今会価倉倶健備先光入全八公六兵円冴冷処出分切列初制刺刻前劇力動勝北千午半南占印原取口古台司名呑周味咲品員哲唄唐喫営噌四回団囲図国園地堂場塔塗塩士声売夏多夜夢大天太夫央奏奴姫子安定宝室宮宵宿寄富対寿将小局居屋山岸島川工差巳市席帯常平底店度座庫康彗影後心必急恋想意慎戸所手打拍揚摩放整文料新旅日明星映春時曜曲書替最月有朝木本杯東板枝校根桃桜棋森業極楽横樺橋橘機檬檸次歌歓止正武歩歯水永求汐江池決河油泉注洋浜浦海深渋港湘湯湾満源溜滑滞演漬潮瀬灯炉炒点烏焼煎煙煮熟熱燗牡物特状猫玉王珀珈珠理琥琲環生産田男町画番白百盛盤目直看真石碁確社祭禁福秀科穴空立端第筏管篠紅純紫絵絹緑線練美羽老職肉肌胃腐腸舗舟航船色芝花苑英茜茶荒荘華落葉蔵薇薔薫薬藤蘭虫蛸行街衛衣装西見覧観計記設話謡谷豆負貨販貸賊質赤走足路身車転輸辛辰込迎送逆通速運道邪部都酒醤野金鉛銀錨録長門閉間闘陸階際雀雨雪雫雲電青非靴鞄音風飛食飯餃館首馬駅駐高魚鮑鮨鮪鯛鰹鳥麦麺麻黒龍－２４万亭保免具内凪化卓合呉命和器型堀夕外婦家屑属岩嵐嶺帆年広廊弦徒御房技数斗昭晴服末村松柳栗比気汽波流火焙無版留発發神秋税筆粧紳絶翠自菓葵藍虎虹衆術譜貴賞超遊銘限雅霧露靖響須飲飾香鳳鳴鶏鶴巻政磁勤断早稽終角検証';
+    '面封鎖独記録教習、。〜ぁあぃいぅうぇえぉおかがきぎくぐけげこごさざしじすずせぜそぞただちぢっつづてでとどなにぬねのはばぱひびぴふぶぷへべぺほぼぽまみむめもゃやゅゆょよらりるれろゎわゐゑをんァアィイゥウェエォオカガキギクグケゲコゴサザシジスズセゼソゾタダチヂッツヅテデトドナニヌネノハバパヒビピフブプヘベペホボポマミムメモャヤュユョヨラリルレロヮワヰヱヲンヴヵヶヷヸヹヺ・ー一丁三下不丑中串丸丹主乃也乱予二五井交京人今会価倉倶健備先光入全八公六兵円冴冷処出分切列初制刺刻前劇力動勝北千午半南占印原取口古台司名呑周味咲品員哲唄唐喫営噌四回団囲図国園地堂場塔塗塩士声売夏多夜夢大天太夫央奏奴姫子安定宝室宮宵宿寄富対寿将小局居屋山岸島川工差巳市席帯常平底店度座庫康彗影後心必急恋想意慎戸所手打拍揚摩放整文料新旅日明星映春時曜曲書替最月有朝木本杯東板枝校根桃桜棋森業極楽横樺橋橘機檬檸次歌歓止正武歩歯水永求汐江池決河油泉注洋浜浦海深渋港湘湯湾満源溜滑滞演漬潮瀬灯炉炒点烏焼煎煙煮熟熱燗牡物特状猫玉王珀珈珠理琥琲環生産田男町画番白百盛盤目直看真石碁確社祭禁福秀科穴空立端第筏管篠紅純紫絵絹緑線練美羽老職肉肌胃腐腸舗舟航船色芝花苑英茜茶荒荘華落葉蔵薇薔薫薬藤蘭虫蛸行街衛衣装西見覧観計記設話謡谷豆負貨販貸賊質赤走足路身車転輸辛辰込迎送逆通速運道邪部都酒醤野金鉛銀錨録長門閉間闘陸階際雀雨雪雫雲電青非靴鞄音風飛食飯餃館首馬駅駐高魚鮑鮨鮪鯛鰹鳥麦麺麻黒龍－２４万亭保免具内凪化卓合呉命和器型堀夕外婦家屑属岩嵐嶺帆年広廊弦徒御房技数斗昭晴服末村松柳栗比気汽波流火焙無版留発發神秋税筆粧紳絶翠自菓葵藍虎虹衆術譜貴賞超遊銘限雅霧露靖響須飲飾香鳳鳴鶏鶴巻政磁勤断早稽終角賃連蛍測橙始過給圧警告追加照検証';
   try {
     await Promise.race([document.fonts.load('16px DotGothic16', jp), new Promise(r => setTimeout(r, 4000))]);
   } catch {}
@@ -1369,6 +1376,7 @@ async function boot(data) {
   S.tun = 0;
   bind();
   makeCampaign(data?.camp);
+  gauges = createGauges({ dash: $('dash'), stage, career: () => camp.career, sfx: n => P.sfx?.(n) });
   account = createAccount({
     saves,
     career: () => camp.career,
@@ -1460,7 +1468,7 @@ function warm(w) {
   world.forEach((x, i) => x && (x.group.visible = vis[i]));
 }
 
-/** Test hook: draw one still. {d: district 0-3, road (downtown), forks: show the dividers and signs, s, lat, cam: id, rain, kmh, dx, dy, zoom, traffic: [[ds, lat, dir, typeIndex]], t, steer, brake, look} */
+/** Test hook: draw one still. {d: district 0-3, road (downtown), forks: show the signs, s, lat, cam: id, rain, kmh, dx, dy, zoom, traffic: [[ds, lat, dir, typeIndex]], t, steer, brake, look} */
 function shot(o = {}) {
   if (o.car || o.fit) useCar(o.car || hero.id, o.fit || {});
   if (o.look) pipe.look = S.look = o.look;
@@ -1564,6 +1572,7 @@ window.__drive = {
   frame,
   camp: () => camp,
   menu: () => menu,
+  gauges: () => gauges,
   held,
   pose: dt => {
     poseHero(dt);

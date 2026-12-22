@@ -1,6 +1,6 @@
 // Pink slips in the game. PART=flow: win, lose, quit early and late, the title button, reload and crash in the middle, a won car of a model
 // already owned, winning a car back, and what the rival then drives. It plays in a second copy of the game in a frame, so reloads are real.
-// PART=rate: how often drivers win against a rival of their own class. RACES=races per car, DRIVERS=speed against the pilot's line.
+// PART=rate: how often an average driver (tools/racer.js at DRIVERS=0.9) wins against a rival of their own class. RACES=races per car.
 const KEY = 'mayonaka.campaign',
   part = 'PART';
 if (part === 'rate') {
@@ -8,7 +8,7 @@ if (part === 'rate') {
   const { profile } = await import('./js/drive.js'),
     { raceFor, RACE } = await import('./js/slips.js'),
     { EVENTS } = await import('./js/career.js');
-  eval(PILOT);
+  eval(RACER);
   D.shot({ d: 0, s: 478 });
   const st = C.career.state;
   C.career.pickStarter('tsubame');
@@ -38,12 +38,12 @@ if (part === 'rate') {
       for (let i = 0; i < RACES; i++) {
         C.roam();
         C.start(raceFor(rival, i));
-        C._pf = null;
+        C._rc = null;
         // an average driver is not the same every night: a few percent either way
         const pace = k + (rnd() - 0.5) * 0.08,
           prof = sp => profile(sp, g => C.curveG(g), C.loop, { skill: 0.95 });
         for (let t = 0; t < 400 * 60 && (C.mode === 'grid' || C.mode === 'run'); t++)
-          step(1 / 60, {}, () => window.pilot(C, S, { prof, k: pace }));
+          step(1 / 60, {}, () => window.racer(C, S, { prof, k: pace, wait: 0.22 }));
         const win = !!C.result?.won;
         gaps.push(Math.round(C.gone - C.rivals[0].gone));
         w += win;
@@ -210,10 +210,14 @@ finish(false);
 ok(!c.owns(mine) && c.rivalCar(r).car === mine, `lost the ${mine}: ${garage()}`);
 tap('next');
 
+// on the highway too
+camp.roam();
+ok(camp.battle.challenge(r) && camp.rivals[0].r.car === mine, `${r} brings the ${mine} to a highway battle`);
+camp.roam();
+
 // the rival in your car, in a story event: the same pace as before
 const theirEvent = EVENTS.find(e => e.rivals.includes(r) && (!e.cls || camp.career.rivalCar(r, e.cls).car === mine));
 if (theirEvent) {
-  c.state.cash += 0;
   const pace = () => {
     camp.roam();
     camp.start(theirEvent.id);

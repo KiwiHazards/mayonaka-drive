@@ -11,10 +11,9 @@ export const RACE = {
     [2, 380],
   ],
   dist: 4200,
-  traffic: 0.3,
-  skill: 0.7,
-  power: 0.84,
-  grip: 0.89,
+  skill: 0.83,
+  // the engine of the rival's car beside yours, by the car you put up: they do not all race alike. Its grip is 0.02 more
+  hand: { momo: 0.845, tsubame: 0.92, royale: 0.925, kagero: 0.975, suisei: 0.98, raiden: 0.91, gekko: 0.933 },
 };
 
 const rank = (id, parts) => CLASSES.indexOf(ratingOf(id, parts).class);
@@ -101,7 +100,8 @@ export function raceFor(rivalId, n) {
     s,
     dist: RACE.dist,
     cls: null,
-    traffic: RACE.traffic,
+    closed: true, // no traffic: nothing but the two of you decides who loses a car
+    traffic: 0,
     rain: false,
     skill: RACE.skill,
   };
@@ -153,8 +153,9 @@ export class Slips {
   }
   /** The rival's car is matched to yours: what is left is the driving */
   tune(spec, me, own) {
-    spec.power = (me.power / me.mass) * own.mass * RACE.power;
-    spec.grip = me.grip * RACE.grip;
+    const hand = RACE.hand[this.C.career.state.current];
+    spec.power = (me.power / me.mass) * own.mass * hand;
+    spec.grip = me.grip * (hand + 0.02);
     spec.aero = me.aero;
     spec.brake = me.brake;
     const top = me.gears.at(-1) / own.gears.at(-1);

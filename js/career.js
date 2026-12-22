@@ -101,6 +101,34 @@ export const PARTS = {
 export const PART_IDS = Object.keys(PARTS);
 const PART_RATE = [0.035, 0.058, 0.09];
 export const LOOK_COST = { wheels: [0, 60000, 120000], wing: [0, 50000, 110000], glow: [0, 40000, 40000, 40000, 40000, 40000] };
+// Gauges: bought once for the whole garage, fitted car by car. kind: cluster, light (its colour) or extra (switched on and off)
+const gauge = (kind, name, jp, price, desc) => ({ kind, name, jp, price, desc });
+export const GAUGES = {
+  std: gauge('cluster', 'Standard', '純正', 0, 'Digits and a bar of revs. Nothing in the way.'),
+  taxi: gauge('cluster', 'Night taxi', '深夜タクシー', 40000, 'A ribbon of revs, a red meter, and a sign that knows if you are working.'),
+  pods: gauge('cluster', 'Three pods', '三連メーター', 90000, 'Deep chrome dials with the revs in the middle. Shows boost.'),
+  vfd: gauge('cluster', 'Blue digital', '蛍光デジタル', 160000, 'Glowing tubes under dark glass. Shows boost and nitro.'),
+  moon: gauge('cluster', 'Half moon', '白い半月', 240000, 'A lit white face with dark numbers and a red needle. Shows nitro.'),
+  bay: gauge('cluster', 'Bayshore 360', '湾岸', 420000, 'Matte black twin dials for people who need the last third.'),
+  pit: gauge('cluster', 'Pit logger', '計測器', 900000, 'A racing display with rev lights and one big gear. Shows boost and nitro.'),
+  vu: gauge('cluster', 'Last set', 'ジャズ喫茶', 2400000, 'Walnut, brass and two lit meters from an old amplifier.'),
+  green: gauge('light', 'Green', '緑', 20000),
+  amber: gauge('light', 'Amber', '橙', 20000),
+  ice: gauge('light', 'Ice blue', '青', 20000),
+  red: gauge('light', 'Red', '赤', 20000),
+  white: gauge('light', 'White', '白', 20000),
+  shift: gauge('extra', 'Shift light', 'シフト灯', 50000, 'A lamp for when to change up. The pit logger has its own.'),
+  boost: gauge('extra', 'Boost gauge', '過給圧計', 70000, 'A small dial with a second hand that holds the peak.'),
+  sweep: gauge(
+    'extra',
+    'Start-up sweep',
+    '始動演出',
+    30000,
+    'Every needle runs to the top and back as you set off. Not for the standard cluster.',
+  ),
+  chime: gauge('extra', 'Speed chime', '速度警告音', 10000, 'Rings three times past 105 km/h, like the family car did.'),
+};
+export const GAUGE_IDS = Object.keys(GAUGES);
 const LOOK_MAX = { paint: 7, wheels: 2, wing: 2, glow: 5 };
 
 export const CLASSES = ['D', 'C', 'B', 'A', 'S'];
@@ -583,10 +611,10 @@ export const EVENTS = [
     '閉店間際',
     'Kaoru locks up and comes looking for you.',
     ['kaoru'],
-    0.3,
+    0,
     1900000,
     1800,
-    { boss: true, needFans: 5000 },
+    { closed: true, boss: true, needFans: 5000 },
   ),
 
   ev(
@@ -680,9 +708,10 @@ export const EVENTS = [
     '真夜中杯',
     'Two laps against the best of the night.',
     ['shin', 'emi', 'kaoru', 'jun', 'yuki'],
-    0.5,
+    0,
     3600000,
     2400,
+    { closed: true },
   ),
   ev(4, 'duel3', 'duel', 'r1', L(1), null, 'Steady hands', '確かな手', 'The surgeon does not blink.', ['shin'], 0.5, 3000000, 2200),
   ev(
@@ -732,10 +761,10 @@ export const EVENTS = [
     '月の出',
     'One car is still awake. It has been waiting.',
     ['sayo'],
-    0.35,
+    0,
     10000000,
     8000,
-    { boss: true, needFans: 28000, rain: true },
+    { closed: true, boss: true, needFans: 28000, rain: true },
   ),
 ];
 // City runs come last, so the order of the others stays as it was
@@ -832,14 +861,62 @@ EVENTS.push(
     2800000,
     2000,
   ),
+  // the police have closed the streets: one fixed way through the centre and nobody else on it
+  ev(
+    2,
+    'shut1',
+    'time',
+    'c1',
+    TO('Showa-dori', '昭和通り', 'showa', 640, 1290),
+    'B',
+    'Closed circuit',
+    '封鎖コース',
+    'Four corners through the centre, and nobody else on the road.',
+    [],
+    0,
+    900000,
+    800,
+    { closed: true, course: ['chuo', 'harumi', 'hibiya', 'yasukuni', 'showa'] },
+  ),
+  ev(
+    3,
+    'shut2',
+    'time',
+    'c4',
+    TO('Kuramaebashi-dori', '蔵前橋通り', 'kuramae', 640, 2720),
+    'A',
+    'Whole city to yourself',
+    '街を独り占め',
+    'Shiodome to Suehirocho by the long way round. Every side street is shut.',
+    [],
+    0,
+    1700000,
+    1300,
+    { closed: true, course: ['sotobori', 'showa', 'harumi', 'hakusan', 'yasukuni', 'chuo', 'kuramae'] },
+  ),
+  ev(
+    4,
+    'shut3',
+    'time',
+    'c6',
+    TO('Sotobori-dori', '外堀通り', 'sotobori', 400, 2480),
+    null,
+    'Empty and wet',
+    '雨の無人街',
+    'The long way round again, the other way, in the rain.',
+    [],
+    0,
+    2900000,
+    2100,
+    { closed: true, rain: true, course: ['showa', 'kuramae', 'hibiya', 'harumi', 'hakusan', 'sotobori'] },
+  ),
 );
 const BY_ID = Object.fromEntries(EVENTS.map(e => [e.id, e]));
 /** Who is about at night: rivals first met in this chapter or the one before */
-export const rivalsFor = chapter =>
-  Object.keys(RIVALS).filter(id => {
-    const first = Math.min(...EVENTS.filter(e => e.rivals.includes(id)).map(e => e.chapter));
-    return first === chapter || first === chapter - 1;
-  });
+const FIRST = Object.fromEntries(
+  Object.keys(RIVALS).map(id => [id, Math.min(...EVENTS.filter(e => e.rivals.includes(id)).map(e => e.chapter))]),
+);
+export const rivalsFor = chapter => Object.keys(RIVALS).filter(id => FIRST[id] === chapter || FIRST[id] === chapter - 1);
 export const eventById = id => BY_ID[id];
 export const eventLength = e => (e.laps ? e.laps * LOOP_M : e.dist);
 
@@ -858,13 +935,13 @@ export function carValue(id, parts = {}) {
   );
 }
 /** The pink slips record of a save, or null. Anything that does not add up is dropped, and the player keeps their cars */
-function cleanSlip(raw, cars) {
+function cleanSlip(raw, cars, gauges) {
   const d = obj(raw),
     has = (o, k) => typeof k === 'string' && Object.hasOwn(o, k),
     int = v => Math.floor(num(v)),
     list = v => (Array.isArray(v) ? v : []),
-    // a car that is not in the garage, cleaned exactly as a garage car is
-    kept = (id, c) => new Career({ cars: { [id]: obj(c) } }).state.cars[id],
+    // a car that is not in the garage, cleaned exactly as a garage car is, with the gauges fitted to it
+    kept = (id, c) => new Career({ gauges, cars: { [id]: obj(c) } }).state.cars[id],
     one = x => (has(RIVALS, x?.r) && has(CAR_STATS, x.car) && x.kept ? { r: x.r, car: x.car, kept: kept(x.car, x.kept) } : null);
   const slip = {
     n: int(d.n),
@@ -898,6 +975,17 @@ function cleanSlip(raw, cars) {
 }
 const slotName = (n, i) => (typeof n === 'string' && n.trim() ? n.trim().slice(0, 16) : 'Setup ' + (i + 1));
 
+/** What a save says is fitted, without anything unknown or not owned. Null for the standard cluster with nothing added. */
+function cleanGauge(v, own) {
+  const o = obj(v),
+    has = (k, kind) => typeof k === 'string' && own.includes(k) && GAUGES[k].kind === kind,
+    out = {};
+  if (has(o.cluster, 'cluster')) out.cluster = o.cluster;
+  if (has(o.light, 'light')) out.light = o.light;
+  for (const k of GAUGE_IDS) if (o[k] === true && has(k, 'extra')) out[k] = true;
+  return Object.keys(out).length ? out : null;
+}
+
 export class Career {
   constructor(saved) {
     if (typeof saved === 'string') {
@@ -916,6 +1004,7 @@ export class Career {
       current: null,
       done: {},
       traps: {},
+      gauges: Array.isArray(d.gauges) ? [...new Set(d.gauges)].filter(k => GAUGE_IDS.includes(k) && GAUGES[k].price) : [],
       stats: { km: num(st.km), topKmh: num(st.topKmh), driftBest: num(st.driftBest), skillBest: num(st.skillBest) },
     });
     for (const [id, c] of Object.entries(obj(d.cars))) {
@@ -937,6 +1026,8 @@ export class Career {
         });
       if (Object.keys(setup).length) s.cars[id].setup = setup;
       if (slots.some(Boolean)) s.cars[id].slots = slots;
+      const fit = cleanGauge(obj(c).gauge, s.gauges);
+      if (fit) s.cars[id].gauge = fit;
     }
     s.current = s.cars[d.current] ? d.current : Object.keys(s.cars)[0] || null;
     for (const [id, r] of Object.entries(obj(d.done)))
@@ -948,7 +1039,7 @@ export class Career {
       if (RIVALS[id] && (won || lost)) (s.rec ||= {})[id] = [won || 0, lost || 0];
     }
     // pink slips. A race still open here was left behind: a loss if the page was closed on it, else it never happened
-    const slip = cleanSlip(d.slip, s.cars);
+    const slip = cleanSlip(d.slip, s.cars, s.gauges);
     if (slip) s.slip = slip;
     if (slip?.stake) {
       const out = this.settle(slip.stake.n, slip.stake.left ? 'lose' : 'void');
@@ -973,7 +1064,9 @@ export class Career {
     return !!this.state.cars[id];
   }
   addCar(id) {
+    const fit = this.car?.gauge; // a new car starts with the gauges of the one you came in
     this.state.cars[id] = { parts: {}, look: cleanLook(), owned: [] };
+    if (fit) this.state.cars[id].gauge = { ...fit };
     this.state.current = id;
   }
   pickStarter(id) {
@@ -1030,6 +1123,35 @@ export class Career {
     if (!this.pay(cost)) return fail('Not enough money');
     c.look = cleanLook({ ...c.look, ...look });
     for (const k in LOOK_COST) if (c.look[k] && !c.owned.includes(k + c.look[k])) c.owned.push(k + c.look[k]);
+    return { ok: true };
+  }
+  ownsGauge(k) {
+    return !GAUGES[k]?.price || this.state.gauges.includes(k);
+  }
+  gaugeFitted(id, k) {
+    const f = this.state.cars[id]?.gauge,
+      kind = GAUGES[k]?.kind;
+    return kind === 'extra' ? !!f?.[k] : kind === 'light' ? f?.light === k : (f?.cluster || 'std') === k;
+  }
+  /** Buying also fits it, except the chime, which stays off until it is switched on */
+  buyGauge(id, k) {
+    if (!this.owns(id)) return fail('You do not own it');
+    if (!GAUGE_IDS.includes(k)) return fail('No such gauge');
+    if (this.ownsGauge(k)) return fail('Already yours');
+    if (!this.pay(GAUGES[k].price)) return fail('Not enough money');
+    this.state.gauges.push(k);
+    return k === 'chime' ? { ok: true } : this.fitGauge(id, k);
+  }
+  /** Fit something owned. on = false takes a light colour or an extra off again. */
+  fitGauge(id, k, on = true) {
+    if (!this.owns(id)) return fail('You do not own it');
+    if (!GAUGE_IDS.includes(k)) return fail('No such gauge');
+    if (!this.ownsGauge(k)) return fail('Buy it first');
+    const c = this.state.cars[id],
+      kind = GAUGES[k].kind,
+      fit = cleanGauge({ ...c.gauge, [kind === 'extra' ? k : kind]: kind === 'extra' ? on : on ? k : null }, this.state.gauges);
+    if (fit) c.gauge = fit;
+    else delete c.gauge;
     return { ok: true };
   }
   /** The car as driven: parts and setup. Class rating and par times use specOf, which knows nothing of setups. */
@@ -1188,6 +1310,27 @@ export class Career {
     const [won, lost] = this.state.rec?.[id] || [0, 0];
     return { won, lost };
   }
+  /** What beating this rival on the road pays now: near a short event of their chapter, less for a repeat, half again each time in one night */
+  prize(id) {
+    const short = EVENTS.filter(e => e.chapter === FIRST[id]).reduce((a, e) => (e.reward.cash < a.reward.cash ? e : a)).reward,
+      share = (this.record(id).won ? 0.35 : 0.6) * 0.5 ** Math.min(3, this.tonight?.[id] || 0);
+    return { cash: round(short.cash * share, 10000), fans: Math.round(short.fans * share) };
+  }
+  /** A highway battle is over. stake: yen agreed instead of the usual amount. Losing costs nothing. */
+  battle(id, won, stake) {
+    const pay = won ? this.prize(id) : { cash: 0, fans: 0 },
+      rec = ((this.state.rec ||= {})[id] ||= [0, 0]);
+    if (won && stake != null) pay.cash = Math.round(num(stake));
+    rec[won ? 0 : 1] = Math.min(999, rec[won ? 0 : 1] + 1);
+    if (won) (this.tonight ||= {})[id] = (this.tonight[id] || 0) + 1;
+    this.state.cash += pay.cash;
+    this.state.fans += pay.fans;
+    return pay;
+  }
+  rivalRating(id) {
+    const { car, parts } = this.rivalCar(id);
+    return ratingOf(car, parts);
+  }
   /** The car a rival drives now, with its parts and look: yours, once they have won one. Not where it is over the class limit */
   rivalCar(id, cls) {
     const { car, look } = RIVALS[id],
@@ -1232,12 +1375,17 @@ export class Career {
       if (!back) slip.won.push(r);
       // a model already in the garage: the player chooses money or the look (take)
       if (s.cars[car]) slip.prize = { r, car, kept };
-      else s.cars[car] = kept;
+      else this.takeIn(car, kept, s.cars[mine]);
       out.prize = !!slip.prize;
     }
     slip.after = s.stats.km + 20; // not again for 20 km of driving
     out.outcome = outcome;
     return out;
+  }
+  /** A car comes into the garage. As with a bought one, it starts with the gauges of the car you came in, unless it has its own */
+  takeIn(id, car, from) {
+    if (!car.gauge && from?.gauge) car.gauge = { ...from.gauge };
+    this.state.cars[id] = car;
   }
   /** A won car of a model already owned: 'money' for what it is worth, or 'look' to wear its paint and fittings */
   take(choice) {
@@ -1248,7 +1396,7 @@ export class Career {
     delete s.slip.prize;
     const c = s.cars[prize.car];
     if (choice === 'money') s.cash += carValue(prize.car, prize.kept.parts);
-    else if (!c) s.cars[prize.car] = prize.kept;
+    else if (!c) this.takeIn(prize.car, prize.kept, this.car);
     else {
       c.look = { ...prize.kept.look };
       for (const k in LOOK_COST) if (c.look[k] && !c.owned.includes(k + c.look[k])) c.owned.push(k + c.look[k]);

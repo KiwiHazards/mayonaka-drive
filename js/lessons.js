@@ -23,6 +23,7 @@ const NAMES = {
   cam: ['C', 'Camera, in the panel at top right', 'C'],
   map: ['J', 'Panel at top right, Menu, Map', 'J'],
   go: ['Enter', 'The sign on screen', 'Enter'],
+  flash: ['G', 'tap the sign on screen', 'Y'],
 };
 const name = k => NAMES[k][touch ? 1 : pad() ? 2 : 0];
 
@@ -122,8 +123,18 @@ const GUIDE = [
       ['Duel', 'You against one driver. First to the finish wins.'],
       ['Time trial', 'Beat the clock. There is a time for bronze, silver and gold.'],
       ['Drift', 'Long, wide, fast slides score most.'],
-      ['Tofu run', 'Drive fast but smooth. Hard turns and hits spill the water.'],
+      ['Streets closed', 'No traffic, and fences across the side roads. Downtown there is one way round: follow the map.'],
+      ['Tofu run', 'Brake early and ease through bends. Long hard turns, big slides and hits spill the water.'],
       ['Next events', 'Medals and fans unlock more.'],
+    ],
+  ],
+  [
+    'Rivals',
+    [
+      ['Find one', 'Rivals drive the loop at night. Look for the red diamond on the minimap and catch up.'],
+      ['Highway battle', () => `Get close behind and flash your lights: ${name('flash')}. Line up at 80 km/h, then go.`],
+      ['Win it', 'Be 200 m ahead, or in front after 5 km. Stopping, turning round or entering a shop gives up.'],
+      ['Next time', 'Beat someone and they come back a little faster. Losing costs nothing.'],
       ['Pink slips', 'From chapter 2 a rival at a car meet may race you for keeps. You pick the car you put up, and confirm twice.'],
       ['Leaving one', 'Quitting or closing after the first 10 seconds loses it. A page crash never does.'],
       ['Winning it back', 'Whoever takes your car gives you one chance to win it back.'],
@@ -133,6 +144,7 @@ const GUIDE = [
     'Cars and money',
     [
       ['Garage', 'Night Owl Tuning in Roppongi: parts, setup, paint and glow.'],
+      ['Gauges', 'Also at the garage. Buy a cluster once and fit it to any of your cars.'],
       ['New cars', 'Harbour Motors by Tokyo Bay.'],
       ['Best first parts', 'Tyres and brakes make every event easier. Engine and turbo help on the expressway.'],
       ['Saving', 'It happens by itself, when you see the small card. Look under Save account for a backup.'],

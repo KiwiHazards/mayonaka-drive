@@ -1,7 +1,7 @@
 // node tools/slips.mjs [SEQUENCES] : pink slips in Node, no browser. Random sequences of offers, wins, losses, quits, page closes, crashes,
 // reloads, broken saves, failed writes and saves swapped between two devices, through the real Slips and Career. A second, separate ledger
 // says where every car and every yen should be, and each step is compared with it. Exits with 1 on any failure.
-import { Career, CAR_IDS, CAR_STATS, CLASSES, EVENTS, PART_IDS, RIVALS, carValue } from '../js/career.js';
+import { Career, GAUGE_IDS, GAUGES, CAR_IDS, CAR_STATS, CLASSES, EVENTS, PART_IDS, RIVALS, carValue } from '../js/career.js';
 import { Slips, offerKind, canStake, theirsFor, QUIT_AFTER, CHAPTER } from '../js/slips.js';
 
 const RUNS = +process.argv[2] || 10000,
@@ -22,11 +22,13 @@ const check = (ok, what) => {
 };
 
 // ---------------------------------------------------------------- the ledger
-const carKey = c => JSON.stringify([PART_IDS.map(p => c.parts?.[p] || 0), c.look.paint, c.look.wheels, c.look.wing, c.look.glow]);
+const carKey = c =>
+  JSON.stringify([PART_IDS.map(p => c.parts?.[p] || 0), c.look.paint, c.look.wheels, c.look.wing, c.look.glow, c.gauge || null]);
 const state = career => {
   const s = career.state;
   return {
     cash: s.cash,
+    gauges: [...s.gauges].sort(),
     cars: Object.fromEntries(
       Object.keys(s.cars)
         .sort()
@@ -65,7 +67,12 @@ function settled(L, outcome) {
   } else {
     const key = back ? L.held.splice(i, 1)[0][2] : theirs;
     if (L.cars[car]) L.prize = [r, car, key];
-    else L.cars = Object.fromEntries(Object.entries({ ...L.cars, [car]: key }).sort());
+    else {
+      // a car with no gauges of its own starts with those of the car that was put up
+      const won = JSON.parse(key);
+      won[5] ||= JSON.parse(L.cars[mine])[5];
+      L.cars = Object.fromEntries(Object.entries({ ...L.cars, [car]: JSON.stringify(won) }).sort());
+    }
   }
   return L;
 }
@@ -199,6 +206,20 @@ const OPS = {
     d.live.cars[id] = carKey(d.career.state.cars[id]);
     d.C.save();
   },
+  /** buy a gauge for the player, or fit one already bought */
+  gauge(d) {
+    if (d.C.slips.on) return;
+    const id = pick(Object.keys(d.career.state.cars)),
+      k = pick(GAUGE_IDS);
+    if (d.career.ownsGauge(k)) d.career.fitGauge(id, k, chance(0.8));
+    else {
+      d.career.state.cash += GAUGES[k].price;
+      check(d.career.buyGauge(id, k).ok, 'could not buy a gauge');
+      d.live.gauges = [...d.live.gauges, k].sort();
+    }
+    d.live.cars[id] = carKey(d.career.state.cars[id]);
+    d.C.save();
+  },
   story(d) {
     const open = EVENTS.filter(e => d.career.status(e.id).status === 'open');
     if (!open.length || d.C.slips.on) return;
@@ -297,7 +318,7 @@ const OPS = {
     else {
       const have = JSON.parse(d.live.cars[p.car]),
         won = JSON.parse(d.live.prize[2]);
-      d.live.cars[p.car] = JSON.stringify([have[0], ...won.slice(1)]);
+      d.live.cars[p.car] = JSON.stringify([have[0], ...won.slice(1, 5), have[5]]);
     }
     d.live.prize = null;
     check(d.career.take(choice).ok, 'could not take the prize');
@@ -320,7 +341,7 @@ function after(d, st, outcome, before) {
   check(same(state(c), d.live), 'a second end of the same race changed something');
 }
 
-const weights = { drive: 14, buy: 5, part: 3, story: 5, race: 20, time: 16, finish: 10, quit: 4, close: 4, crash: 3, take: 6 };
+const weights = { drive: 14, buy: 5, part: 3, gauge: 5, story: 5, race: 20, time: 16, finish: 10, quit: 4, close: 4, crash: 3, take: 6 };
 const bag = Object.entries(weights).flatMap(([k, n]) => Array(n).fill(k));
 for (let run = 0; run < RUNS; run++) {
   seed = run * 7919 + 13;
@@ -366,6 +387,12 @@ for (let run = 0; run < RUNS; run++) {
     }
     const n = Object.keys(d.career.state.cars).length;
     check(n >= 1, 'no car left');
+    const s = d.career.state,
+      fits = [...Object.values(s.cars), ...(s.slip?.lost || []).map(x => x.kept)].flatMap(c => Object.values(c.gauge || {}));
+    check(
+      fits.every(v => v === true || s.gauges.includes(v) || !GAUGES[v].price),
+      'a fitted gauge is not owned',
+    );
     check(Number.isFinite(d.career.state.cash) && d.career.state.cash >= 0, 'money is not a number');
     check(!!d.career.car, 'the current car is not owned');
     check(same(state(d.career), d.live), `state ${JSON.stringify(state(d.career))} not ${JSON.stringify(d.live)}`);

@@ -908,6 +908,36 @@
 .hud-race b {
   font-weight: 400;
 }
+.hud-battle {
+  left: 50%;
+  top: 10px;
+  translate: -50% 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  gap: 2px 12px;
+  max-width: min(420px, 60cqw);
+  text-align: center;
+  background: #1b0f24b3;
+  padding: 4px 14px 8px;
+}
+.hud-battle b {
+  flex-basis: 100%;
+  font-size: 32px;
+  font-weight: 400;
+  color: var(--vfd);
+}
+.hud-battle.behind b {
+  color: #ffb48a;
+}
+.hud-battle .hud-pay {
+  color: #ffd27a;
+}
+.hud-battle q {
+  flex-basis: 100%;
+  font-size: 14px;
+}
 .hud-line {
   display: flex;
   justify-content: center;
@@ -969,6 +999,12 @@
 .hud-spill .hud-gauge {
   flex: 0 1 180px;
   width: 180px;
+}
+.hud-spill > span {
+  min-width: 9ch;
+}
+.cm-hud .hud-spill.hot > span {
+  color: var(--red);
 }
 .cm-hud .hud-spill.hot .hud-gauge i {
   background: var(--red);
@@ -1143,6 +1179,16 @@
   .hud-money .cm-cash {
     font-size: 16px;
   }
+  .hud-battle {
+    top: 58px;
+    max-width: calc(100cqw - 24px);
+  }
+  .cm .hud-prompt {
+    width: max-content;
+    max-width: calc(100cqw - 24px);
+    height: auto;
+    white-space: normal;
+  }
   .hud-race {
     top: 58px;
     width: min(320px, calc(100cqw - 24px));
@@ -1205,6 +1251,12 @@
   .hud-map {
     top: auto;
     bottom: 176px;
+  }
+  .hud-battle {
+    top: 146px;
+  }
+  .hud-battle b {
+    font-size: 26px;
   }
   .hud-race {
     top: 84px;
@@ -1325,9 +1377,48 @@
 .cm-slip-terms dt {
   color: #ffb48a;
 }
+/* a warning is never cut short in the two column menu */
+.cm .cm-menu .cm-wide-item {
+  grid-column: 1 / -1;
+  white-space: normal;
+}
+/* a phone on its side: both outcomes must be on screen before anything can be pressed */
 @media (max-height: 520px) {
   .cm-panel.cm-card:has(.cm-slip-cars) .cm-body {
     font-size: 14px;
-    gap: 5px;
+    line-height: 1.2;
+    gap: 4px;
+    padding-block: 4px;
+  }
+  .cm-slip-intro,
+  .cm-slip-car small[lang='ja'],
+  .cm .cm-slip-pick legend {
+    display: none;
+  }
+  .cm-slip-car {
+    flex-flow: row wrap;
+    align-items: center;
+    column-gap: 8px;
+    row-gap: 0;
+    padding-block: 3px;
+  }
+  .cm-slip-car h3,
+  .cm-slip-car > b,
+  .cm-slip-car > small:last-child {
+    flex-basis: 100%;
+  }
+  /* a full garage is one row to swipe along */
+  .cm .cm-slip-pick {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+  .cm .cm-slip-pick button {
+    flex: 0 0 190px;
+  }
+  .cm .cm-slip-terms {
+    row-gap: 1px;
+  }
+  .cm-panel.cm-card:has(.cm-slip-cars) .cm-note {
+    font-size: 13px;
   }
 }

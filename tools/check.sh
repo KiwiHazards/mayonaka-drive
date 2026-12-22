@@ -1,6 +1,6 @@
 #!/bin/bash
 # tools/check.sh [quick|browser|keys|casual] [BASE] : regression checks. With no argument, all of them. BASE is a folder with an older build to compare with:
-#   git worktree add /tmp/base 28e5ac2 && tools/check.sh all /tmp/base
+#   git worktree add /tmp/base 994f8cb && tools/check.sh all /tmp/base
 # quick   syntax, physics, crashes and slides, a few seconds, no browser       browser  soak both ways, drift score, keyboard flow, saves (two minutes; keys runs only those last two)
 # casual  casual mode frames against BASE in all districts (about a minute)
 cd "$(dirname "$0")/.."; WHAT=${1:-all}; BASE=$2; O=tools/out; mkdir -p $O; export PORT=${PORT:-8123}; SERVERS=(); JOBS=()
