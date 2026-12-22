@@ -1,5 +1,5 @@
-// node tools/meet.mjs OUT [W H touch|keys|pad]: a car meet in the real page, walked through with real keys, touch or a
-// made-up gamepad, with screenshots (menus included). Start at the marker, step round, look closer, show, challenge, leave.
+// node tools/meet.mjs OUT [W H touch|keys|pad|visits]: a car meet in the real page, walked through with real keys, touch or a
+// made-up gamepad, with screenshots (menus included). "visits" goes in and out 20 times twice and counts what is left. Start at the marker, step round, look closer, show, challenge, leave.
 // The loop runs at about 1 fps here, so it waits for state and never for time. Exits with 1 if a step fails.
 import { createRequire } from 'module';
 const pw = createRequire(import.meta.url)('playwright');
@@ -63,6 +63,63 @@ const until = (e, what) =>
         calls: window.__challenged,
       };
     });
+/** In and out n times by the real keys and fades, drawing only when counting. The same crowds twice: the second
+ *  time round nothing may be any more than the first */
+async function visits(n) {
+  await p.evaluate(() => {
+    const pipe = __drive.pipe,
+      draw = pipe.render.bind(pipe);
+    pipe.render = (...a) => window.__draw > 0 && (window.__draw--, draw(...a));
+  });
+  const count = () =>
+      p.evaluate(async () => {
+        window.__draw = 3;
+        await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r))));
+        let objects = 0,
+          shown = 0;
+        __drive.scene.traverse(o => objects++);
+        __drive.scene.traverseVisible(o => shown++);
+        const m = __drive.pipe.r.info.memory;
+        return { objects, shown, geometries: m.geometries, textures: m.textures };
+      }),
+    round = async () => {
+      let lost = 0;
+      for (let k = 0; k < n; k++) {
+        await p.evaluate(k => (__drive.camp().meet.seed = k * 31 + 1), k);
+        await p.keyboard.press('Enter');
+        await until(() => __drive.menu().screen === 'meet' && !__drive.S.fade, 'in ' + k);
+        window.__n = k;
+        await p.evaluate(() => (window.__draw = 3));
+        await p.keyboard.press('ArrowRight');
+        await p.waitForTimeout(100);
+        await p.keyboard.press('Escape');
+        await until(() => __drive.camp().mode === 'roam' && !__drive.S.fade, 'out ' + k);
+        const at = await p.evaluate(() => {
+          const c = __drive.camp();
+          return !c.meet.on && !__drive.menu().isOpen && __drive.S.di === 2 && Math.abs(c.body.s - 2030) < 14 && c.body.lat < 0;
+        });
+        if (!at) lost++;
+      }
+      // the place left and back on the road, the same way every time before counting
+      await p.evaluate(() => {
+        __drive.camp().clearRivals();
+        __drive.camp().put(2, 2030, -5.4, 0);
+      });
+      await p.waitForTimeout(500);
+      return lost;
+    };
+  let lost = await round();
+  const a = await count();
+  lost += await round();
+  const z = await count();
+  ok(!lost, `${2 * n} visits, on the road after every one`);
+  log('     after the first ' + n, JSON.stringify(a));
+  log('     after ' + n + ' more  ', JSON.stringify(z));
+  ok(
+    z.objects <= a.objects && z.geometries <= a.geometries && z.textures <= a.textures,
+    'nothing left behind: objects, geometries, textures',
+  );
+}
 const key = async k => {
     await p.keyboard.press(k);
     await p.waitForTimeout(150);
@@ -130,6 +187,12 @@ await p.evaluate(() => {
     return at.began;
   };
 });
+if (how === 'visits') {
+  await visits(20);
+  await b.close();
+  log(bad ? `${bad} failed` : 'all passed', how);
+  process.exit(bad ? 1 : 0);
+}
 if (how === 'pad') await p.evaluate(() => __pad.on());
 await until(() => __drive.camp().near?.kind === 'meet', 'stopped at the marker');
 await shot('marker');
@@ -172,18 +235,13 @@ if (how === 'touch') {
   // a finger drawn across the picture
   const cdp = await p.context().newCDPSession(p),
     send = (type, x) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: x == null ? [] : [{ x, y: H * 0.3 }] });
-  log('under the finger', await p.evaluate(([x, y]) => document.elementFromPoint(x, y)?.id, [W * 0.5, H * 0.3]));
-  await p.evaluate(() => {
-    window.__ev = [];
-    for (const n of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel']) addEventListener(n, e => __ev.push(n + (e.target.id || e.target.className)), true);
-  });
   await send('touchStart', W * 0.7);
   for (let i = 1; i <= 5; i++) await send('touchMove', W * (0.7 - i * 0.1));
   await send('touchEnd');
   await p.waitForTimeout(500);
-  log('events', await p.evaluate(() => __ev.join(' ')), await p.evaluate(() => JSON.stringify(__drive.rig.drag)), d0);
 } else await step(1);
-ok(Math.abs((await p.evaluate(() => __drive.rig.drag.x)) - d0) > 0.15, 'turns round the car');
+// a finger's drag is far more than the slow turn it makes by itself
+ok(Math.abs((await p.evaluate(() => __drive.rig.drag.x)) - d0) > (how === 'touch' ? 0.8 : 0.15), 'turns round the car');
 await p.waitForTimeout(4000);
 await shot('close');
 if (how === 'keys') await key('Escape');
