@@ -2,6 +2,8 @@
 
 Last updated 22 December 2026.
 
+Repository: https://github.com/KiwiHazards/mayonaka-drive (public), default branch `main`.
+
 ## Live
 Artifact "Mayonaka drive: Tokyo", https://claude.ai/artifact/WRfDi1CqaMZNJMfxJpdX91 (private to its owner), version `1797931790-101b`. That build is the git tag `live-1797931790-101b`.
 It has casual mode and the full campaign. Nothing after that tag is live.
