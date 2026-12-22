@@ -670,10 +670,23 @@ const SPEC = {
   },
 };
 const memo = new Map(),
+  spares = new Map(),
   once = (key, make) => {
-    if (!memo.has(key)) memo.set(key, make());
-    return memo.get(key);
+    const m = sparing && !memo.has(key) ? spares : memo;
+    if (!m.has(key)) m.set(key, make());
+    return m.get(key);
   };
+// a car built as a spare (the ghost) takes what the game has made but adds nothing to it
+let sparing = false;
+const spared = f => {
+  const was = sparing;
+  sparing = true;
+  try {
+    return f();
+  } finally {
+    sparing = was;
+  }
+};
 const shellOf = id => once('shell ' + id, () => (id === 'royale' ? heroShell() : new Shell(SPEC[id].shell)));
 const artOf = () =>
   once('art', () => {
@@ -2354,8 +2367,14 @@ function dress(id, group, body, skin, swap, coarse) {
   };
 }
 
-export function buildCar(id, { detail = 'hero' } = {}) {
-  return detail === 'rival' ? buildRival(id) : buildHero(id);
+export function buildCar(id, { detail = 'hero', spare = false } = {}) {
+  if (!spare) return detail === 'rival' ? buildRival(id) : buildHero(id);
+  return spared(() => {
+    const h = buildCar(id, { detail }),
+      look = h.setLook;
+    h.setLook = o => spared(() => look(o));
+    return h;
+  });
 }
 
 function buildHero(id) {

@@ -124,6 +124,8 @@ const GUIDE = [
       ['Drift', 'Long, wide, fast slides score most.'],
       ['Tofu run', 'Drive fast but smooth. Hard turns and hits spill the water.'],
       ['Next events', 'Medals and fans unlock more.'],
+      ['Ghost', 'On time trials your best run drives beside you. The number by the clock is the gap: plus means you are behind.'],
+      ['Ghost switch', 'Turn it off or on from the event card.'],
     ],
   ],
   [

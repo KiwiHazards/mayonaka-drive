@@ -1,6 +1,7 @@
 // The campaign's menus and HUD, built in the DOM inside `root`. Styles: campaign.css.
 import { createTuner, createSlideGauge } from './tuner.js';
 import { createGps } from './gps.js';
+import { ghostRow, ghostFact, ghostHud } from './ghost.js';
 import {
   CAR_STATS,
   CAR_IDS,
@@ -623,7 +624,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       const e = eventById(id),
         st = career.status(id),
         can = career.eligible(id);
-      return panel('card', e.name, e.jp, eventDetail(e, st, true), [
+      return panel('card', e.name, e.jp, eventDetail(e, st, true).concat(ghostRow(e, { h, button, career, sound, render })), [
         button(
           'Start',
           () => {
@@ -680,6 +681,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
                 : null,
             h('div', { class: 'cm-money' }, h('dt', { text: 'Money' }), h('dd', {}, '+', money)),
             h('div', {}, h('dt', { text: 'Fans' }), h('dd', { text: '+' + num(r.fans) })),
+            ghostFact(r.ghost, h),
           ),
           rival
             ? h(
@@ -1049,6 +1051,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     (H.spill = el('hud-spill', h('span', { text: 'Spill' }), el('hud-gauge', (H.spillFill = t('', 'i'))))),
     (H.drift = el('hud-drift', h('span', { text: 'Drift' }), (H.driftN = t('', 'b')))),
   );
+  H.time.after((H.ghost = t('hud-ghost', 'small')));
   H.count = el('hud-count');
   H.wrong = el('hud-wrong', h('span', { text: 'Wrong way' }), h('small', { lang: 'ja', text: '逆走' }));
   H.skill = el(
@@ -1103,6 +1106,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       text(H.type, TYPE[type] || '');
       vis(H.time, st.time != null);
       if (st.time != null) text(H.time, clock(st.time));
+      ghostHud(H.ghost, st.ghost);
       vis(H.prog, st.progress != null);
       fill(H.progFill, st.progress);
       vis(H.par, st.par > 0);
