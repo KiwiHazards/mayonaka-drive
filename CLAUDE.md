@@ -42,6 +42,7 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/lessons.mjs OUT W H 0 look` or `drive` | Title, panel, How to play and start-up again; or every lesson done by driving. 1 in place of 0 for a phone |
 | `tools/page/shutdown.js` | Street shutdowns: courses driven against their times, every fence rammed, no traffic, all open again afterwards |
 | `tools/page/duel.js` | Every duel: a win or loss only at the finish, crashes and gaps never end it |
+| `tools/page/jobs.js IDS=all HOW=win TRIES=1 TOP=26 CARS=own` | The jobs from the bar with an automatic driver. HOW=win, fail (every way to lose), quit (left at any moment), story (both sides, saves, bad saves) |
 | `tools/gauges.mjs money`, `shop OUT W H [1]` or `look OUT W H [1]` | Gauge clusters: buying, fitting and broken saves (Node only); the garage screen by keyboard; every cluster on the road at three revs, with a check that nothing lies over it. 1 for a phone |
 | `tools/intro.mjs OUT W H [1]` | Start-up, title, save account, icon and counter, desktop or phone |
 | `tools/sheet.py`, `tools/diff.py` | Contact sheet, image difference |
@@ -74,6 +75,10 @@ Only one district is shown at a time. `di` 0 Roppongi (street, 2220 m), 1 Shinju
 | js/saves.js | localStorage plus a private per-user cloud copy (`window.claude.use('db')`); never writes before it has read |
 | js/intro.js, js/pixels.js, intro.css | Start-up: studio logos, autosave notice, start screen, the change into the title. CSS moves only, because the city is being built meanwhile. Skipped by `?dev`; goes away by itself when driving starts |
 | js/lessons.js, lessons.css | First-drive lessons (one card at a time, checks what the car does) and the How to play window |
+| js/story.js | The story of the bar Last Chorus: people, scenes, `JOBS` and their order, the save's `story` (`cleanStory`, `next`) |
+| js/jobs.js | Rules of the bar's jobs: `RULES` per kind, `Job` (cars, goal, HUD line, ways to fail), `Runner` (a pursuit.js car that finds its own way through the whole city). Hooks: `this.job` in campaign.js |
+| js/bar.js, js/faces.js, story.css | The bar, scene card and end of a job; their portraits, crest and room, drawn in code |
+| js/blackcars.js | The black sedan and the limousine, built from the traffic's parts (`E.black(id)`) |
 | js/account.js | Save account window (driver name, save now, save codes), autosave icon, FPS counter (Y) |
 | js/fleet.js, js/cars.js | Seven campaign cars, rival builds, looks; the casual coupe and traffic models |
 | js/fx.js | Tail-light trails, smoke, sparks, underglow, event beacons |

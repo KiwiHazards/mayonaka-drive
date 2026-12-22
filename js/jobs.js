@@ -89,10 +89,9 @@ class Runner extends Chaser {
   }
   /** Tunnels it drives through by itself: once well inside, or at once when the player is not in this one to see it */
   through() {
-    const R = ROAD[this.road];
-    if (R.path.open) return;
-    const d = sg(this.along()),
-      deep = d > 0 ? this.s - R.len + SWAP : SWAP - this.s;
+    const R = ROAD[this.road],
+      d = sg(this.along()),
+      deep = this.deep(d);
     if (deep < (this.camp.road === this.road ? 135 : 0) || this.speed < 0.5) return;
     const to = pick(this.road, d, this.lat, !this.camp.E.forks);
     this.s += d > 0 ? 2 * SWAP - R.len : ROAD[to].len - 2 * SWAP;
@@ -102,6 +101,11 @@ class Runner extends Chaser {
     this.planned = '';
     this.locate();
   }
+  /** Metres past the point in a tunnel where the roads change over, going d */
+  deep(d) {
+    const R = ROAD[this.road];
+    return R.path.open ? -1e9 : d > 0 ? this.s - R.len + SWAP : SWAP - this.s;
+  }
   /** Drive to a place anywhere in the city. top: no faster than this, m/s */
   go(to, top, dt) {
     const o = this.order,
@@ -109,7 +113,17 @@ class Runner extends Chaser {
     o.mode = 'go';
     o.top = top;
     o.t = n;
+    // stood still for long where nobody looks: put it straight in its lane again
+    this.idle = this.speed < 1 ? (this.idle || 0) + dt : 0;
+    if (this.idle > 5 && !this.out && !this.sees && this.gap > 40 && this.planned) {
+      const d = this.head;
+      this.idle = 0;
+      this.join(this.road, this.s, -2.1 * d, 6, d);
+      return;
+    }
+    this.left -= abs(this.along()) * dt;
     if ((this.plan -= dt) > 0 && this.planned === this.road && this.dest === to) return;
+    if (this.via && this.planned === this.road && this.deep(this.face) > -40) return; // in the tunnel the way is settled
     this.plan = 0.8 + random() * 0.4;
     this.planned = this.road;
     this.dest = to;
@@ -119,6 +133,7 @@ class Runner extends Chaser {
     const [a, b] = r.legs,
       d = sg(a.b - a.a);
     this.via = '';
+    this.head = d;
     n.v = top;
     n.lat = null;
     if (a.road !== this.road) Object.assign(n, { road: a.road, s: a.b, dir: d, lat: -2.1 * d });
@@ -206,7 +221,9 @@ export class Job {
     this.dirty = true;
   }
   stop() {
+    const all = this.camp.hostiles;
     for (const c of [...this.cars]) this.drop(c);
+    for (let i = all.length - 1; i >= 0; i--) if (!all[i].on) all.splice(i, 1);
   }
   end(won, why) {
     this.over = true;
@@ -233,6 +250,7 @@ export class Job {
     v.bar = null;
     v.hot = v.good = false;
     this.worst = '';
+    this.left -= abs(this.camp.body.along()) * dt;
     if (this.goal && (this.leftT -= dt) <= 0) {
       this.leftT = 0.4;
       this.left = route({ road: this.me.road, s: this.me.s, dir: this.me.dir }, this.goal)?.len ?? this.left;
@@ -291,12 +309,12 @@ export class Job {
         c.hold();
         continue;
       }
-      this.box(c, i, t, dt);
+      this.box(c, i, t, dt, d);
     }
     return close;
   }
   /** One gets in front and brakes, the next leans on his side, the last stays on his tail */
-  box(c, i, t, dt) {
+  box(c, i, t, dt, d) {
     const m = c.mark,
       role = i % 3;
     m.road = t.road;
@@ -306,6 +324,12 @@ export class Job {
     m.v = t.v;
     let ds = -6.5,
       dl = 0;
+    // they come at you, fall back for a breath, and come again: there is always a moment to get away
+    if (d < 40 && (c.lap -= dt) <= 0) {
+      c.ease = !c.ease;
+      c.lap = c.ease ? 3.5 + random() * 2 : 7 + random() * 3;
+    }
+    if (c.ease) return c.hunt(m, -15 - 7 * i, 0, 0, t.v + 5, dt);
     if (role === 0) {
       ds = 8;
       const lead = c.road === t.road ? (c.s - t.s) * t.dir : -1;
@@ -316,7 +340,7 @@ export class Job {
       ds = 0.5;
       dl = t.lat * t.dir > 0 ? -1.7 : 1.7;
     }
-    c.hunt(m, ds, dl, role === 1 ? 2.5 : 1, max(24, t.v + 13), dt);
+    c.hunt(m, ds, dl, role === 1 ? 2.5 : 1, max(24, t.v + 10), dt);
   }
   /** Put one more on the road: out of a side street ahead, or from behind */
   send(p, t) {
@@ -327,6 +351,8 @@ export class Job {
         const c = this.car('margrave', road, s, -2.1 * dir, v, dir);
         c.gone = false;
         c.beat = 0;
+        c.ease = false;
+        c.lap = 9;
         p.list.push(c);
         p.sent++;
         return true;
@@ -383,12 +409,14 @@ const RULES = {
       j.stops = [...ev.stops];
       if (!ev.chasers) j.limit = Math.ceil(round({ road: ev.road, s: ev.s, dir: 1 }, ev.stops) / SPEED[j.cls] + 22);
       this.next(j);
+      j.light(j.stops);
     },
     next(j) {
       const from = { road: j.me.road, s: j.me.s, dir: j.me.dir };
       let best = 1e9;
       for (const q of j.stops) {
-        const len = route(from, q)?.len ?? 1e8;
+        const r = route(from, q),
+          len = r ? r.len + (r.back ? 350 : 0) : 1e8; // rather not turn round
         if (len < best - (q === j.goal ? 0 : 60)) {
           best = len;
           j.goal = q;
@@ -424,7 +452,6 @@ const RULES = {
       else v.say = name;
       if (ev.chasers) j.pinned(dt, 'They took the paper');
     },
-    lit: j => j.light(j.stops),
   },
 
   // ---------- one place, and people who would rather you did not get there
@@ -506,7 +533,8 @@ const RULES = {
       at.lat = limo.lat;
       at.dir = limo.face;
       at.v = abs(limo.along());
-      limo.go(ev.dest, ROAD[limo.road].di === DOWN ? 15 : 21, dt);
+      // she waits for you, but not for ever
+      limo.go(ev.dest, limo.gap > 65 ? 8 : ROAD[limo.road].di === DOWN ? 15 : 21, dt);
       limo.out = false; // the old man paid for armour, and Kei for lessons
       limo.hurt = 0;
       const close = limo.away ? 0 : j.pack(at, limo, ev.chasers, dt, { quota: 6, first: 6, gap: 13 });
@@ -515,7 +543,7 @@ const RULES = {
       v.head = 'The long car';
       v.time = j.t;
       if (isAt(limo, ev.dest)) return j.end(true);
-      const stopped = j.watch('stopped', on > 0 && limo.speed < 1.8, dt, 5),
+      const stopped = j.watch('stopped', on > 0 && limo.speed < 1.8, dt, 9),
         alone = j.watch('alone', limo.gap > 170, dt, 10);
       const to = limo.left > 950 ? (limo.left / 1000).toFixed(1) + ' km' : Math.round(limo.left / 10) * 10 + ' m';
       v.say =
@@ -536,7 +564,7 @@ const RULES = {
   stop: {
     start(j) {
       const { ev } = j;
-      j.him = j.car('shota', ev.road, ev.s + 40, -2.1, 0, 1);
+      j.him = j.car('shota', ev.road, ev.s + 75, -2.1, 0, 1);
       j.pushes = 0;
       j.need = 4;
       j.cool = 0;
@@ -546,21 +574,22 @@ const RULES = {
       const { view: v, him, camp } = j;
       j.cool -= dt;
       const h = him.hit;
-      if (h.v > 1.3 && j.cool <= 0 && (h.by === 'player' || h.by === 'ram' || (h.by === 'wall' && h.v > 5))) {
+      if (h.v > 1.3 && j.cool <= 0 && (h.by === 'player' || h.by === 'ram' || (h.by === 'wall' && h.v > 5 && him.gap < 30))) {
         j.pushes++;
-        j.cool = 1.3;
+        j.cool = 2.5; // one push at a time: he gets away from you after each
+        him.hurt = 0;
         camp.E.P.sfx?.('skill', 0.8);
         if (j.pushes < j.need) camp.E.pop(h.by === 'wall' ? 'He found the wall' : 'Good push', 'skill');
       }
       h.v = 0;
-      if (him.out) j.pushes = j.need;
+      if (him.out && j.pushes < j.need) him.out = false; // dented, not finished
       v.head = `Pushes ${min(j.pushes, j.need)} of ${j.need}`;
       v.time = j.t;
       if (j.pushes >= j.need) {
         him.hold();
         v.say = 'He is pulling over';
         v.good = true;
-        if (him.speed < 0.6) return j.end(true);
+        if (him.speed < 0.6 || (j.stopping = (j.stopping || 0) + dt) > 4) return j.end(true);
         return;
       }
       if (!j.to || isAt(him, j.to, 45)) j.goalFor(him);
@@ -605,7 +634,7 @@ const RULES = {
     step(j, dt) {
       const { ev, view: v, her } = j,
         ahead = j.left - her.left; // metres she leads by
-      her.go(ev.to, ahead > 70 ? max(17, 34 - (ahead - 70) * 0.09) : 70, dt);
+      her.go(ev.to, ahead > 45 ? max(17, 31 - (ahead - 45) * 0.1) : 70, dt); // well ahead, she looks in the mirror
       v.head = 'Any road';
       v.time = j.t;
       v.place = ahead > 0 ? 2 : 1;
@@ -614,7 +643,8 @@ const RULES = {
       if (isAt(her, ev.to)) return j.end(false, 'Kei was there first');
       const m = Math.round(abs(ahead) / 5) * 5;
       v.good = ahead < 0;
-      v.say = `Kei ${m < 5 ? 'is beside you' : `${m} m ${ahead > 0 ? 'ahead' : 'behind'}`}, ${j.way} to go`;
+      if (her.out) v.say = `Kei is out of it, ${j.way} to go`;
+      else v.say = `Kei ${m < 5 ? 'is beside you' : `${m} m ${ahead > 0 ? 'ahead' : 'behind'}`}, ${j.way} to go`;
     },
   },
 };

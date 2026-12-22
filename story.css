@@ -108,8 +108,8 @@
 }
 .cm .st-title {
   position: absolute;
-  left: 0;
-  bottom: calc(100% + 14px);
+  left: 264px;
+  bottom: calc(100% + 3px);
   font-size: 17px;
   color: #ffd9a0;
   background: #0a0612cc;
@@ -260,7 +260,8 @@
     object-position: 46% 50%;
     height: 78%;
   }
-  .st-card .cm-title {
+  .cm .st-title {
+    left: 150px;
     font-size: 15px;
   }
 }
@@ -273,6 +274,9 @@
   .st-card .st-face {
     width: 120px;
     margin-top: 0;
+  }
+  .cm .st-title {
+    left: 166px;
   }
   .st-say {
     min-height: 84px;

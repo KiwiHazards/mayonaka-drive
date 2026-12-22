@@ -1045,6 +1045,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     top: () => top()?.screen,
     pop1: () => {
       stack.pop();
+      if (bar.waiting) stack.push({ screen: 'scene', arg: bar.waiting }); // one leads straight to the next
       render(true);
     },
     close: () => close(),
