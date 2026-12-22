@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Mayonaka drive: Tokyo</title>
+<meta name="claude:search" content="A pixel art night drive through Tokyo with an original city pop and jazz fusion radio. You drive a 1980s coupe past Roppongi neon, the Shinjuku expressway and Rainbow Bridge, changing lanes, speed, rain, paint and station. Side-scrolling parallax scenery in 16-bit style; a relaxing cruising game, lofi or synthwave style ambience.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap">
+<style>
+:root{color-scheme:dark;--deck:#231d33;--edge:#3b3150;--ink:#f7ead8;--soft:#b9a9bd;--vfd:#8ff5dc;--red:#ff6a5e}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#0e0b1c;color:var(--ink);font:16px/1.35 DotGothic16,"Hiragino Kaku Gothic ProN","Noto Sans JP",monospace;display:grid;grid-template-rows:minmax(0,1fr) auto;overflow:hidden}
+#stage{position:relative;overflow:hidden;background:#1b1c4d}
+canvas{image-rendering:pixelated;display:block}
+#road{opacity:0;transition:opacity .8s}.ready #road{opacity:1}
+#title{position:absolute;left:max(4vw,16px);top:max(4vh,16px);width:min(46%,390px);padding:22px 24px 20px;background:#1b0f24;box-shadow:inset 0 0 0 3px #1b0f24,inset 0 0 0 6px var(--red),6px 6px 0 #0a0612;transition:opacity .9s}
+h1{font-size:clamp(34px,5.4vw,64px);line-height:1.05;margin:0;font-weight:400;color:#ffd9a0}
+#title p{margin:10px 0 18px;font-size:17px;color:#f3d5c6}
+#key{background:var(--red);color:#200b18;border:0;padding:0 22px;height:52px;font-size:19px;box-shadow:inset -3px -3px 0 #c23a4c,inset 3px 3px 0 #ffb09c}
+#hint{font-size:14px!important;margin:14px 0 0!important}
+.driving #title{opacity:0;pointer-events:none;visibility:hidden;transition:opacity .9s,visibility 0s .9s}
+#deck{background:var(--deck);border-top:3px solid var(--edge);padding:12px max(16px,2.5vw);display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) auto;gap:12px 20px;align-items:stretch}
+.bare{grid-template-rows:minmax(0,1fr)}.bare #deck{display:none}
+#glass{background:#071a1d;color:var(--vfd);box-shadow:inset 3px 3px 0 #030b0f,inset -3px -3px 0 #163339;padding:12px 16px;display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr) auto;gap:4px 20px;align-items:center}
+#glass p{margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#glass small{font-size:14px;color:#62b8a8;display:block;overflow:hidden;text-overflow:ellipsis}
+#kmh{font-size:44px;line-height:1;white-space:pre}
+#eq{width:96px;height:24px}#clock{text-align:right;font-size:17px}
+button{font:inherit;color:var(--ink);background:#3a3050;border:0;height:44px;padding:0 13px;cursor:pointer;box-shadow:inset -2px -2px 0 #1c1629,inset 2px 2px 0 #594b76;touch-action:manipulation;user-select:none;-webkit-user-select:none;white-space:nowrap}
+button:active,button[aria-pressed=true]{box-shadow:inset 2px 2px 0 #1c1629,inset -2px -2px 0 #594b76;color:var(--vfd)}
+button:hover{background:#463a60}#key:hover{background:#ff8272}
+:focus-visible{outline:3px solid var(--vfd);outline-offset:2px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row button{flex:1 1 auto}
+#mid{display:grid;gap:8px;align-content:space-between}#right{align-items:stretch;flex-wrap:nowrap}
+svg{width:20px;height:16px;fill:currentColor;display:block;margin:auto;shape-rendering:crispEdges}
+#play .b,#play.on .a{display:none}#play.on .b{display:block}
+#route{display:flex;gap:8px;grid-column:1/-1}
+#route button{flex:1;background:linear-gradient(90deg,#6a3a56 calc(var(--p,0)*100%),#2d2542 0);text-align:left;overflow:hidden;text-overflow:ellipsis}
+#route button[aria-current=true]{color:#ffd9a0}
+#paint i{display:inline-block;width:14px;height:14px;margin-right:8px;vertical-align:-1px;box-shadow:0 0 0 2px #1c1629}
+#vol{appearance:none;-webkit-appearance:none;width:100%;height:44px;background:none;margin:0;cursor:pointer}
+#vol::-webkit-slider-runnable-track{height:8px;background:#120e1e;box-shadow:inset 2px 2px 0 #07050d}
+#vol::-moz-range-track{height:8px;background:#120e1e}
+#vol::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:26px;margin-top:-9px;background:#d9c8cf;box-shadow:inset -3px -3px 0 #8a7a8e}
+#vol::-moz-range-thumb{width:16px;height:26px;border:0;border-radius:0;background:#d9c8cf}
+#volw{display:flex;align-items:center;gap:10px;flex:1 1 150px}#volw label{flex:none}
+#right button{height:auto;min-height:44px}#gas,#brake{min-width:84px}#gas{background:#a8383f;box-shadow:inset -2px -2px 0 #641e2e,inset 2px 2px 0 #e06a5e}
+@media(max-width:1180px){#volw label{display:none}#volw{flex:1 1 80px}}
+@media(max-width:980px){#deck{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#glass{grid-column:1/-1}#right .row button{padding:0 9px}}
+@media(max-width:620px){#deck{grid-template-columns:minmax(0,1fr);gap:8px;padding:10px 16px 12px}#glass{grid-template-columns:auto minmax(0,1fr);padding:8px 12px;gap:4px 14px}#eqw{display:none}#kmh{font-size:34px}#speed{grid-row:span 2}#route button{padding:0 8px;font-size:14px;text-align:center}#title{width:auto;right:16px;padding:18px 20px}.row{flex-wrap:nowrap}button{padding:0 9px}#gas,#brake{min-width:0}#right{order:-1}#glass{order:-2}#volw label{display:none}#volw{flex:1 1 70px}}
+@media(hover:none){#hint{display:none}}
+@media(max-width:620px){#title p{font-size:15px;margin:8px 0 12px}#hint{display:none}h1 br{display:none}h1{font-size:36px}}
+@media(max-height:560px) and (min-width:621px){#route{display:none}#title p{margin:6px 0 10px}#hint{display:none}}
+</style></head>
+<body>
+<main id="stage"><canvas id="road" role="img" aria-label="Pixel art view of a coupe driving through Tokyo at night"></canvas>
+<div id="title"><h1 lang="ja">真夜中<br>ドライブ</h1><p>Tokyo, a little after midnight. The tank is full and the radio is good.</p><button id="key">Start the car</button><p id="hint">Arrow keys: speed and lanes</p></div></main>
+<footer id="deck">
+<div id="glass"><div id="speed"><span id="kmh">  0</span> <span>km/h</span></div><p><span id="place" lang="ja">六本木</span><small id="street">Gaien-Higashi Street</small></p><p><span id="tune">Last Exit, Roppongi</span><small id="tunejp" lang="ja">FM 80.0</small></p><div id="eqw"><canvas id="eq" width="96" height="24" aria-hidden="true"></canvas><div id="clock">AM 0:07</div></div></div>
+<div id="mid"><div class="row"><button id="prev" aria-label="Previous station"><svg viewBox="0 0 10 8"><path d="M0 0h1v8H0zM5 0v8H4V7H3V6H2V5H1V3h1V2h1V1h1V0zM9 0v8H8V7H7V6H6V2h1V1h1V0z"/></svg></button><button id="play" aria-label="Play music"><svg class="a" viewBox="0 0 10 8"><path d="M3 0h1v1h1v1h1v1h1v2H6v1H5v1H4v1H3z"/></svg><svg class="b" viewBox="0 0 10 8"><path d="M2 0h2v8H2zM6 0h2v8H6z"/></svg></button><button id="next" aria-label="Next station"><svg viewBox="0 0 10 8"><path d="M9 0h1v8H9zM5 0v8h1V7h1V6h1V5h1V3H8V2H7V1H6V0zM1 0v8h1V7h1V6h1V2H3V1H2V0z"/></svg></button><div id="volw"><label for="vol">Volume</label><input id="vol" type="range" min="0" max="100" value="85" aria-label="Volume"></div></div>
+<div class="row"><button id="rain" aria-pressed="false">Rain</button><button id="paint"><i></i>Paint</button><button id="full">Full view</button></div></div>
+<div id="right" class="row"><button id="brake">Brake</button><button id="lane">Lane</button><button id="gas">Gas</button></div>
+<nav id="route" aria-label="Districts"><button>Roppongi</button><button>Shinjuku</button><button>Tokyo Bay</button></nav>
+</footer>
+<script src="music.js"></script><script src="art.js"></script><script src="main.js"></script>
+</body></html>

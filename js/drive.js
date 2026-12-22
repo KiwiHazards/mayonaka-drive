@@ -1,0 +1,59 @@
+// Racing physics for the campaign: tyres, weight, gears, turbo, nitro and walls. No lane keeping, no automatic braking.
+// The car lives in road space: s metres along, lat metres right of the centre, psi heading against the road (+ = right).
+import { clamp, lerp } from './kit.js';
+const G = 9.81, L = 2.5, AF = 1.2, AR = 1.3, tyre = a => Math.sin(1.42 * Math.atan(9.5 * a)), torque = x => 1.24 * (1 - 1.15 * (x - .56) ** 2);
+
+export class Body {
+  constructor(spec, width = 1.7, length = 4.4) { this.set(spec, width, length); this.place(0, 0); }
+  set(spec, width = this.width, length = this.length) { this.spec = spec; this.width = width; this.length = length; this.nitro = spec.nitro; }
+  place(s, lat, v = 0, psi = 0) { Object.assign(this, { s, lat, psi, u: v, w: 0, r: 0, steer: 0, gear: 1, rpm: 900, boost: 0, shift: 0, shifted: false, ax: 0, slip: 0, lock: 0, beta: 0, burning: 0, hit: null, rev: false, thr: 0 }); while (this.gear < this.spec.gears.length && v > this.spec.gears[this.gear - 1] * .93) this.gear++; }
+  get speed() { return Math.hypot(this.u, this.w); }
+  /** Speed along the road (negative when driving back up it) and across it */
+  along() { return this.u * Math.cos(this.psi) - this.w * Math.sin(this.psi); }
+  across() { return this.u * Math.sin(this.psi) + this.w * Math.cos(this.psi); }
+  setRoad(vs, vl) { const c = Math.cos(this.psi), q = Math.sin(this.psi); this.u = vs * c + vl * q; this.w = -vs * q + vl * c; }
+  /** Pulling force in newtons at speed v in the current gear */
+  pull(v) { const p = this.spec, top = p.gears[this.gear - 1], x = Math.max(v / top, this.gear === 1 ? .42 : .12); return x > 1.015 ? 0 : p.power * .9 * torque(Math.min(x, 1)) / top; }
+  /** inp: {steer -1..1, gas 0..1, brake 0..1, hand 0|1, nos 0|1, up, down}; env: {curve(s), half, wet 0..1, draft 0..1, manual} */
+  step(dt, inp, env) {
+    this.hit = null; this.shifted = false; const n = Math.max(1, Math.ceil(dt / .006)), h = dt / n, p = this.spec, u0 = this.u;
+    if (this.shift > 0) this.shift -= dt; else if (!this.rev) { const x = Math.abs(this.u) / p.gears[this.gear - 1]; let g = this.gear; if (env.manual) { if (inp.up) g++; if (inp.down && this.u < p.gears[this.gear - 2] * 1.02) g--; } else if (x > .975 && inp.gas > .1 && this.slip < .8) g++; else if (g > 1 && this.u < p.gears[g - 2] * (inp.gas > .6 ? .84 : .62)) g--; g = clamp(g, 1, p.gears.length); if (g !== this.gear) { this.shifted = g > this.gear ? 1 : -1; this.gear = g; this.shift = p.shift; } }
+    const want = inp.steer, rate = Math.abs(want) > Math.abs(this.steer) && want * this.steer >= 0 ? 4.4 : 8.5; this.steer += clamp(want - this.steer, -rate * dt, rate * dt);
+    this.boost += ((inp.gas > .5 && !(this.shift > 0) ? 1 : 0) - this.boost) * (1 - Math.exp(-dt * (inp.gas > .5 ? 2.1 : 5))); this.thr = inp.gas; const nos = inp.nos && this.nitro > 0 && inp.gas > .2 && this.u > 4 ? 1 : 0; this.burning = nos; if (nos) this.nitro = Math.max(0, this.nitro - dt);
+    for (let i = 0; i < n; i++) this.sub(h, inp, env, nos);
+    this.ax = lerp(this.ax, (this.u - u0) / Math.max(dt, 1e-3), 1 - Math.exp(-dt * 9)); const x = Math.abs(this.u) / (this.rev ? 12 : p.gears[this.gear - 1]), spin = this.slip > .3 && inp.gas > .5 && p.drive !== 'fwd' ? .12 : 0, rp = 950 + clamp(x + spin, 0, 1.03) * (p.redline - 950) + (x < .3 ? inp.gas * 1900 * (1 - x / .3) : 0); this.rpm += ((this.shift > 0 ? rp * .86 : rp) - this.rpm) * (1 - Math.exp(-dt * 14));
+  }
+  sub(dt, inp, env, nos) {
+    const p = this.spec, m = p.mass, I = m * 1.55, wet = 1 - .2 * env.wet, u = this.u, au = Math.max(Math.abs(u), 3.2), sg = u < -.3 ? -1 : 1, down = p.aero * u * u, shift = clamp(this.ax / G, -1.4, 1.2) * .19, W = m * G + down, Ff = W * clamp(.5 - shift, .22, .78), Fr = W - Ff, mu = p.grip * 1.16 * wet;
+    // steering: lock shrinks with speed so the front tyres sit near their best angle; castor turns the wheels into a slide
+    const beta = Math.atan2(this.w, au), fast = clamp((au - 22) / 45, 0, 1), sliding = clamp((Math.abs(beta) - .1) * 5, 0, 1), best = lerp(.125, .03, fast) * p.steer * (1 - .3 * sliding), turn = Math.atan(L * mu * G * (1 + down / (m * G)) / (au * au)), lim = Math.min(.56, turn + best); const d = this.steer * lim * sg + clamp(beta * lerp(.66, .95, fast), -.6, .6) * clamp((Math.abs(u) - 6) / 8, 0, 1);
+    const af = Math.atan2(this.w + AF * this.r, au) - d * sg, ar = Math.atan2(this.w - AR * this.r, au);
+    // engine, brakes
+    let gas = inp.gas, brk = inp.brake; if (brk > .1 && u < .8 && gas < .1) this.rev = true; if (gas > .1 && u > -1) this.rev = false; let drive = 0, brake = brk * p.brake * wet * W * .96;
+    if (this.rev) { drive = u > -11 ? -brk * m * 3.6 : 0; brake = gas * p.brake * W * .8; if (gas > .1 && u > -1) this.rev = false; } else if (!(this.shift > 0)) drive = this.pull(Math.max(u, 0)) * gas * (1 - .32 * p.turbo * (1 - this.boost)); if (nos) drive += .42 * p.power / Math.max(u, 24) + m * 1.3;
+    const split = p.drive === 'awd' ? .62 : p.drive === 'rwd' ? 1 : 0, capR = mu * Fr, capF = mu * Ff; let xr = drive * split, xf = drive * (1 - split); const over = Math.max(0, Math.abs(xr) / capR - .72) + (inp.hand ? .5 : 0); xr = clamp(xr, -capR * .97, capR * .97); xf = clamp(xf, -capF * .9, capF * .9);
+    const bf = Math.min(brake * .6, capF * .97), br = Math.min(brake * .4 + (inp.hand ? capR * .5 : 0), capR * .97), dirn = u > .15 ? 1 : u < -.15 ? -1 : 0; const lx = xf - bf * dirn, rx = xr - br * dirn;
+    const keep = p.slide, latF = Math.sqrt(Math.max(.2, 1 - (lx / capF) ** 2 * .82)), latR = Math.sqrt(Math.max(.26, 1 - (rx / capR) ** 2 * .8)) * (inp.hand && Math.abs(u) > 5 ? .5 : 1) * (1 - clamp(over, 0, .5) * (.32 + .3 * keep));
+    const hold = sliding * gas * (.1 + .16 * keep) * (1 - fast), run = 1 - sliding * (.12 + .48 * keep) * Math.max(gas, inp.hand) * (1 - .6 * fast), yf = -capF * tyre(af) * latF * .97 * run, yr = -capR * tyre(ar) * latR * run * (1.05 + .1 * fast - hold), drag = (p.drag * (1 - .36 * (env.draft || 0)) * u * u + m * .16) * Math.sign(u) * Math.min(1, Math.abs(u) / 2) + (gas < .05 && !this.rev ? m * .55 * clamp(u / 12, 0, 1) : 0);
+    const cd = Math.cos(d), sd = Math.sin(d), fx = lx * cd - yf * sd + rx - drag, fy = yf * cd + lx * sd + yr; let r2 = this.r + (AF * (yf * cd + lx * sd) - AR * yr) / I * dt, w2 = this.w + (fy / m - u * this.r) * dt, u2 = u + (fx / m + this.w * this.r) * dt; if (dirn && u2 * u < 0 && drive === 0) u2 = 0;
+    if (sliding > 0 && Math.abs(u) > 5) { // a slide answers to the wheel: steer in to hold the angle, off to gather it up, across to swing it over
+      const big = lerp(.22, .66, keep) * (.45 + .55 * Math.max(gas, inp.hand)) * (1 - .45 * fast), same = this.steer * beta < 0, aim = same ? -this.steer * big : -this.steer * big * .45, rp = fy / (m * au), k = same ? 2.6 : 2.2 + 1.8 * Math.abs(this.steer), a = 1 - Math.exp(-dt * 11 * sliding); r2 = lerp(r2, clamp(rp + k * (beta - aim), -3.2, 3.2), a);
+      const push = gas * sliding * (.36 + .34 * keep) * mu * G * Math.abs(Math.sin(beta)) * dt; u2 += push * Math.cos(beta); w2 += push * Math.sin(beta); }
+    r2 *= 1 - dt * (.9 + 1.4 * (1 - keep) + 2.6 * fast + 5 * clamp(Math.abs(beta) - .62, 0, 1)); // damping, less for cars that like to slide
+    const slow = 1 - clamp((Math.abs(u) - 1.5) / 5, 0, 1); if (slow > 0) { const rk = u * Math.tan(d) / L; r2 = lerp(r2, rk, slow * Math.min(1, dt * 30)); w2 = lerp(w2, rk * AR, slow * Math.min(1, dt * 30)); }
+    this.u = u2; this.w = w2; this.r = r2; const k = env.curve(this.s), vs = this.along(), vl = this.across(), ds = vs / Math.max(.3, 1 - k * this.lat); this.s += ds * dt; this.lat += vl * dt; this.psi += (r2 - k * ds) * dt; if (this.psi > Math.PI) this.psi -= 2 * Math.PI; if (this.psi < -Math.PI) this.psi += 2 * Math.PI;
+    this.beta = Math.atan2(w2, Math.max(Math.abs(u2), 3)); const wheel = clamp(over * 1.6, 0, 1) * clamp(1.2 - Math.abs(u2) / 30, 0, 1); this.slip = lerp(this.slip, Math.abs(u2) < 2 && !gas ? 0 : clamp(Math.max((Math.abs(ar) - .085) * 4.2, wheel * gas, inp.hand && Math.abs(u2) > 4 ? .75 : 0), 0, 1), Math.min(1, dt * 14)); this.lock = lerp(this.lock, clamp((Math.abs(af) - .17) * 4, 0, 1) * clamp(Math.abs(u2) / 8, 0, 1), Math.min(1, dt * 14));
+    // walls: scrape along them, lose what you drove into them
+    const reach = Math.abs(Math.cos(this.psi)) * this.width / 2 + Math.abs(Math.sin(this.psi)) * this.length / 2, max = env.half - reach; if (Math.abs(this.lat) > max) { const side = Math.sign(this.lat), into = this.across() * side; this.lat = side * max; if (into > 0) { let s2 = this.along(); const loss = Math.min(Math.abs(s2) * .6, into * .75 + .02); s2 -= Math.sign(s2) * loss; this.setRoad(s2, -side * into * .22); const flat = Math.abs(this.psi) < Math.PI / 2 ? 0 : Math.PI * Math.sign(this.psi); this.psi = lerp(this.psi, flat, clamp(into * .035, .004, .5)); this.r *= .55; if (!this.hit || into > this.hit.v) this.hit = { v: into, side, kind: 'wall' }; } }
+  }
+}
+
+/** Best speed at every 5 m of a stretch of road for a given car: what the rivals aim for, and how par times are found. */
+export function profile(spec, curveAt, len, { skill = 1, wet = 0, line = .62 } = {}) {
+  const n = Math.ceil(len / 5), v = new Float32Array(n), top = spec.gears[spec.gears.length - 1], mu = spec.grip * 1.05 * (1 - .2 * wet) * skill * skill, b = new Body(spec); for (let i = 0; i < n; i++) { const k = Math.abs(curveAt(i * 5)) * line, a = mu * G, q = k * 1 - mu * spec.aero / spec.mass; v[i] = q > 1e-5 ? Math.min(top, Math.sqrt(a / q)) : top; }
+  const bd = spec.brake * G * .8 * skill * (1 - .2 * wet); for (let j = 0; j < 2; j++) for (let i = n - 1; i >= 0; i--) { const q = v[(i + 1) % n]; v[i] = Math.min(v[i], Math.sqrt(q * q + 2 * bd * 5)); } return v;
+}
+/** Acceleration in m/s^2 with the best gear at speed v */
+export function accel(spec, v) { let f = 0; for (const top of spec.gears) { const x = Math.max(v / top, top === spec.gears[0] ? .42 : .12); if (x <= 1.01) f = Math.max(f, spec.power * .9 * torque(Math.min(x, 1)) / top); } return Math.min(f / spec.mass, spec.grip * G * (spec.drive === 'awd' ? 1 : .66)) - (spec.drag * v * v) / spec.mass - .16; }
+/** Seconds to cover dist metres from a standing start */
+export function lapTime(spec, curveAt, len, dist, o = {}) { const v = profile(spec, curveAt, len, o); let t = 0, s = 0, x = o.from || 0, q = 1; const f = o.skill || 1; while (s < dist && t < 900) { const g = v[Math.floor(((x + s) % len) / 5) % v.length]; q = Math.min(g, q + Math.max(0, accel(spec, q)) * f * .05); s += q * .05; t += .05; } return t; }

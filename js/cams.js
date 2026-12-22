@@ -1,0 +1,45 @@
+// Cameras. Outside views live in road space (metres ahead, metres right, height) so they bend with the road and stay inside tunnels.
+import { THREE, V3, clamp, lerp } from './kit.js';
+import { TUN } from './road.js';
+export const CAMS = [
+  { id: 'chase', name: 'Chase' }, { id: 'far', name: 'Far chase' }, { id: 'cockpit', name: 'Cockpit' }, { id: 'hood', name: 'Hood' }, { id: 'bumper', name: 'Bumper' },
+  { id: 'side', name: 'Side scroll' }, { id: 'wheel', name: 'Wheel' }, { id: 'drone', name: 'Drone' }, { id: 'cine', name: 'Cinematic' }, { id: 'orbit', name: 'Orbit' }];
+export class Rig {
+  constructor() { this.cam = new THREE.PerspectiveCamera(58, 1, .08, 2600); this.cam.layers.enableAll(); this.i = 0; this.pos = V3(); this.look = V3(); this.fov = 58; this.drag = { x: 0, y: 0, t: 0, zoom: 1 }; this.back = false; this.shake = 0; this.snap = true; this.shot = null; this.roll = 0; this.lagLat = null; this.lagV = 0; this.lagYaw = 0; this.shift = this.lift = 0; }
+  get id() { return CAMS[this.i].id; }
+  set(i) { this.i = (i + CAMS.length) % CAMS.length; this.snap = true; this.shot = null; this.drag = { x: 0, y: 0, t: 0, zoom: 1 }; }
+  inside() { return ['cockpit', 'hood', 'bumper', 'wheel'].includes(this.id); }
+  /** st: {path, s, lat, v (m/s), dt, t, hero, bar, wide (outer limit for |lat|), frozen} */
+  update(st) {
+    const { path, s, lat, v, dt, hero } = st, id = this.id, d = this.drag, k = this.snap ? 1 : 1 - Math.exp(-dt * 7), sp = clamp(v / 38, 0, st.fast ? 1.75 : 1); let pos, look, fov = 56, roll = 0, narrow = this.cam.aspect < .8 ? 1.22 : 1;
+    if (!st.frozen && d.t > 0 && !d.on && id !== 'orbit') { d.t -= dt; if (d.t <= 0) d.t = 0; } const dragging = d.on || d.t > 0 || id === 'orbit' || st.frozen; if (!dragging) { const q = Math.exp(-dt * 4); d.x *= q; d.y *= q; d.zoom = lerp(1, d.zoom, q); }
+    if (this.lagLat == null || this.snap) { this.lagLat = lat; this.lagV = v; this.lagYaw = st.yaw || 0; } { let q = (st.yaw || 0) - this.lagYaw; q -= Math.round(q / 6.2832) * 6.2832; this.lagYaw += q * (1 - Math.exp(-dt * 5.5)); } const Y = this.lagYaw, cY = Math.cos(Y), sY = Math.sin(Y); this.lagLat += (lat - this.lagLat) * (1 - Math.exp(-dt * 5)); this.lagV += (v - this.lagV) * (1 - Math.exp(-dt * 2.2)); const push = clamp((v - this.lagV) * .12, -.8, 1.1);
+    const road = (ds, dl, y, lim = st.wide) => { const ss = s + ds, out = Math.max(0, Math.min(ss - TUN - 2, path.len - TUN - 2 - ss)), w = Math.min(lim, 7.7 + out * .4); return path.pos(ss, clamp(dl, -w, w), Math.min(y, 4.9 + out * .5)); }; // dips smoothly to fit the tunnel mouths
+    const around = (dist, h, yaw, tgtY, tgtAhead, f) => { const a = yaw + d.x - Y, e = clamp(h + d.y, -.02, 1.35), r = dist * d.zoom, c = Math.cos(e); const fw = tgtAhead * (1 - Math.min(1, Math.abs(d.x))); pos = road(-Math.cos(a) * r * c + fw * cY, this.lagLat + Math.sin(a) * r * c + fw * sY, Math.max(.28, tgtY + Math.sin(e) * r)); look = road(tgtAhead * cY, lerp(this.lagLat, lat, .6) + tgtAhead * sY, tgtY, 99); fov = f; };
+    const flip = this.back ? Math.PI : 0;
+    if (id === 'chase') around((7.1 + push - sp * .2) * narrow, .17, flip, .98, this.back ? 0 : 1.4, 53 + sp * 15);
+    else if (id === 'far') around((13 + push * 1.6) * narrow, .235, flip, 1.3, this.back ? 0 : 3, 50 + sp * 10);
+    else if (id === 'drone') around(27 * narrow, .44, flip + Math.sin(st.t * .07) * .2, 1, 11, 52);
+    else if (id === 'orbit') { if (!d.on && d.t <= 0 && !st.frozen) d.x += dt * .16; else d.t -= dt; around(6.4 * narrow, .17, .75, .72, 0, 44); }
+    else if (id === 'side') { around(9.4 * narrow, .12, Math.PI / 2 + (this.back ? Math.PI : 0), 1.25, 0, 36); if (this.back) { pos = road(0, lat - 5.4, 1.3); } }
+    else if (id === 'cine') { [pos, look, fov, roll] = this.cine(st, road); }
+    else { const a = hero.anchors[id], m = hero.group.matrixWorld; pos = a.clone().applyMatrix4(m); const yaw = -d.x + flip, pitch = -d.y * .8 + (id === 'cockpit' ? -.035 : id === 'wheel' ? -.02 : -.03); const dir = V3(Math.sin(-yaw) * -1, Math.tan(pitch), -Math.cos(yaw)); if (id === 'cockpit') { const c = path.curve(s + (14 + v * .5) * (cY < 0 ? -1 : 1)) * cY; dir.x += clamp(c * 26, -.3, .3) * (this.back ? 0 : 1); if (this.back) pos.add(V3(.0, .06, .0)); } if (id === 'wheel') dir.x += .1; dir.transformDirection(m); look = pos.clone().addScaledVector(dir, 10); fov = { cockpit: 66, hood: 62, bumper: 66, wheel: 64 }[id] * (this.cam.aspect < .8 ? 1.12 : 1) / clamp(d.zoom, .6, 1.4) + sp * 8; roll = hero.group.userData.roll * (id === 'cockpit' ? .55 : .8) || 0; }
+    if (this.inside() || id === 'cine' || id === 'orbit' || st.frozen) { this.pos.copy(pos); this.look.copy(look); } else { const kk = this.snap ? 1 : 1 - Math.exp(-dt * 22); this.pos.lerp(pos, kk); this.look.lerp(look, kk); if (this.pos.distanceTo(pos) > 6) { this.pos.copy(pos); this.look.copy(look); } }
+    this.fov = this.snap || this.inside() ? fov : lerp(this.fov, fov, k); const c = this.cam; c.position.copy(this.pos); if (this.shake > .001) { c.position.x += (Math.random() - .5) * this.shake; c.position.y += (Math.random() - .5) * this.shake; this.shake *= Math.exp(-dt * 6); } c.up.set(0, 1, 0); c.lookAt(this.look); this.roll = this.snap ? roll : lerp(this.roll, roll, .2); c.rotateZ(this.roll); if (Math.abs(c.fov - this.fov) > .01) { c.fov = this.fov; } c.updateProjectionMatrix(); if (this.shift || this.lift) { c.projectionMatrix.elements[8] += this.shift; c.projectionMatrix.elements[9] += this.lift; c.projectionMatrixInverse.copy(c.projectionMatrix).invert(); } this.snap = false; return c;
+  }
+  // Television direction: a new angle every four bars of the tune
+  cine(st, road) {
+    const cut = Math.floor((st.bar ?? st.t / 2.3) / 4), S = this.shot, past = S && S.fixed && (st.s - S.s0 > 26 || st.s < S.s0 - 130); if (!S || S.cut !== cut || past) { const n = ((S?.n ?? -1) + 1) % SHOTS.length; this.shot = { ...SHOTS[n], n, cut, t0: st.t, s0: st.s + 20 + st.v * 1.15, sd: n % 2 ? -1 : 1 }; this.shot.k = st.lat > -3.75 && st.lat < 0 || st.lat > 3.75 ? -1 : 1; this.shot.open = st.fast; /* the open side of the car, so the median never stands in the way */ if (this.shot.fixed && (this.shot.s0 > st.path.len - TUN || this.shot.s0 < TUN)) { this.shot = { ...SHOTS[1], n: 1, cut, t0: st.t, sd: 1, k: st.lat > -3.75 ? -1 : 1 }; } }
+    free = !!st.fast; const q = this.shot, u = st.t - q.t0; return q.f(u, st, road, q);
+  }
+}
+const ours = l => clamp(l, -7.2, free ? 7.2 : -1); let free = false; // our side of the median
+const SHOTS = [
+  { fixed: 1, f: (u, st, road, q) => { const p = q.sd < 0 ? road(q.s0 - st.s, -7.1, 1.1) : road(q.s0 - st.s, .4, 3.3), l = road(0, st.lat, .8, 99); return [p, l, clamp(70 - p.distanceTo(l) * .75, 17, 60), .03]; } },
+  { f: (u, st, road, q) => [road(-3.6 + u * .25, ours(st.lat + q.k * 2.9), .55), road(2.2, st.lat, .75, 99), 48, -.04] },
+  { f: (u, st, road, q) => [road(7.5 + u * .3, ours(st.lat + q.k * (1.2 + Math.sin(u * .3))), .62), road(0, st.lat, .8, 99), 38, 0] },
+  { fixed: 1, f: (u, st, road, q) => { const p = road(q.s0 - st.s, -q.sd * 5, 8.5), l = road(0, st.lat, .8, 99); return [p, l, clamp(64 - p.distanceTo(l) * .6, 20, 60), 0]; } },
+  { f: (u, st, road, q) => [road(-1.6 + u * .1, ours(st.lat + q.k * 4.6), 1.05), road(.3 + u * .06, st.lat, .85, 99), 54, 0] },
+  { f: (u, st, road) => [road(-13 + u * .5, st.lat + 2, 6.8 - u * .25), road(12, st.lat, 1.6, 99), 50, 0] },
+  { f: (u, st, road) => [road(-4.6, st.lat - .5, .42), road(8, st.lat + .3, 1.3, 99), 58, .02] }
+];
