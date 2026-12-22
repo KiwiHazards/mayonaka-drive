@@ -678,7 +678,8 @@ export function hunt(camp, dt) {
       me.lat = b.lat;
       locate(me.road, b.s, b.lat, me);
     }
-    for (const t of traffic) if (t.on) S.di === DOWN ? cityHit(camp, h, t, dt) : ringHit(h, t, dt);
+    // the traffic is only where the player is
+    for (const t of traffic) if (t.on && ROAD[h.road].di === S.di) S.di === DOWN ? cityHit(camp, h, t, dt) : ringHit(h, t, dt);
     for (const o of list)
       if (o !== h && o.on && o.id > h.id && abs(o.cs.x - h.cs.x) < 12 && abs(o.cs.z - h.cs.z) < 12) {
         const A = h.cs,

@@ -193,6 +193,10 @@ export const JOBS = [
     1700000,
     1200,
     {
+      by: [
+        { road: 'chuo', s: 373 },
+        { road: 'harumi', s: 373 },
+      ],
       dest: at('Toranomon', '虎ノ門', 'sotobori', 60),
       after: ['kei', 'A land agent, at this hour. Come back to the bar.'],
     },
@@ -289,14 +293,14 @@ export const JOBS = [
     4,
     'Old rules',
     '昔ながらの勝負',
-    ['showa', 60],
-    'Reach the old pier before Kei',
+    ['hakusan', 60],
+    'Reach the hill at Roppongi before Kei',
     'Any road you like. She knows them all.',
     5200000,
     3600,
     {
       side: 'street',
-      to: at('The old pier', '旧桟橋', 'bay', 900),
+      to: at('Roppongi hill', '六本木の坂', 'roppongi', 900),
       ace: true,
       after: ['kei', 'A promise is a promise. Drive well.'],
     },
