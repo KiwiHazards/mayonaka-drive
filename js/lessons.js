@@ -129,6 +129,7 @@ const GUIDE = [
     'Cars and money',
     [
       ['Garage', 'Night Owl Tuning in Roppongi: parts, setup, paint and glow.'],
+      ['Gauges', 'Also at the garage. Buy a cluster once and fit it to any of your cars.'],
       ['New cars', 'Harbour Motors by Tokyo Bay.'],
       ['Best first parts', 'Tyres and brakes make every event easier. Engine and turbo help on the expressway.'],
       ['Saving', 'It happens by itself, when you see the small card. Look under Save account for a backup.'],
