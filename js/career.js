@@ -901,6 +901,11 @@ export class Career {
       if (RIVALS[id] && (won || lost)) (s.rec ||= {})[id] = [won || 0, lost || 0];
     }
   }
+  /** Take over another save whole: some keys exist only when there is something in them, so none may be left behind */
+  replace(saved) {
+    for (const k in this.state) delete this.state[k];
+    Object.assign(this.state, new Career(saved).state);
+  }
   toJSON() {
     return JSON.parse(JSON.stringify(this.state));
   }

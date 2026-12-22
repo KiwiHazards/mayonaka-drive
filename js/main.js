@@ -8,7 +8,7 @@ import { buildCar, CARS, PAINTS, WHEELS, WINGS, GLOWS } from './fleet.js';
 import { Campaign } from './campaign.js';
 import { ROAD, RING } from './net.js';
 import buildDowntown, { buildForks } from './districts/downtown.js';
-import { SHOPS, Career } from './career.js';
+import { SHOPS } from './career.js';
 import { createSaves } from './saves.js';
 import { createAccount, createCorner } from './account.js';
 import { createLessons } from './lessons.js';
@@ -784,7 +784,7 @@ function settings() {
       return;
     }
     sure = 0;
-    Object.assign(camp.career.state, new Career().state);
+    camp.career.replace();
     saves.put(camp.career.state);
     menu.gps.clear();
     wipe.textContent = 'Start the campaign over';
@@ -874,7 +874,7 @@ const painted = () =>
 /** Take the stored copy if it is newer than this browser's */
 async function syncSave() {
   const s = await saves.best();
-  if (s && s !== saves.local && !S.run) Object.assign(camp.career.state, new Career(s).state);
+  if (s && s !== saves.local && !S.run) camp.career.replace(s);
   greet();
 }
 const greet = () => {
@@ -1362,7 +1362,7 @@ async function boot(data) {
     sync: syncSave,
     renamed: greet,
     load: o => {
-      Object.assign(camp.career.state, new Career(o).state);
+      camp.career.replace(o);
       saves.put(camp.career.state);
       greet();
     },

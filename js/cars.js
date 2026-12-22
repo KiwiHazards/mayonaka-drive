@@ -681,7 +681,7 @@ function carMaterial(o = {}, env = 2.1) {
   swap('e*(gloss*(.1+.75*fr))*uEnv', 'e*(mode==14.?.8:gloss*(mode==7.?.13+.9*fr:.1+.75*fr))*uEnv');
   swap('if(uNoHead<.5) l+=headLight(vP,N);', 'if(uNoHead<.5) l+=headLight(vP,N); if(mode==14.) spec*=1.6;');
   m.sided = m.fragmentShader.includes('uGlow[int(mode)-10]');
-  swap('uGlow[int(mode)-10]', '(mode==13.?step(0.,vO.x*uGlow[3])*abs(uGlow[3]):uGlow[int(mode)-10])');
+  swap('uGlow[int(mode)-10]', '(mode==13.?(uGlow[3]>1.5?1.:step(0.,vO.x*uGlow[3])*abs(uGlow[3])):uGlow[int(mode)-10])');
   swap('col+=spec*mix', 'col+=min(spec,vec3(1.1))*mix');
   swap('l=l/(1.+.32', 'l*=mix(.6,1.,smoothstep(.12,.8,vO.y)); l=l/(1.+.32'); // the road shades the sills
   swap(
