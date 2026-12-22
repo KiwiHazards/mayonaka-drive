@@ -50,7 +50,7 @@ const LESSONS = [
   {
     title: 'Slide',
     key: 'hand',
-    text: 'Get above 60 km/h, turn in and tap this. Keep the gas on and steer the way you want to go.',
+    text: 'Get above 60 km/h, turn in and tap this. Keep the gas on and keep steering into the corner.',
     done: (c, m, dt) => held(m, Math.abs(c.b.beta) > 0.19 && c.b.u > 8, dt, 0.6),
   },
   {
@@ -99,7 +99,9 @@ const GUIDE = [
     'Sliding',
     [
       ['Start a slide', () => `Turn in, tap ${touch || pad() ? name('hand') : 'Space'}, keep the gas on.`],
-      ['Hold it', 'Steer toward where you want to go. More gas makes it wider, less gas brings it back.'],
+      ['Hold it', 'Gas on, and steer into the corner for more angle. Let go of the wheel and it settles.'],
+      ['Change sides', 'Steer the other way and hold it: the car swings over into the next corner.'],
+      ['Turn right round', () => `Hold ${name('hand')} and full steering at 50 to 90 km/h. Let go where you want to point, then gas.`],
       ['Too much', 'Ease off the gas and straighten the wheel. Do not brake hard.'],
       ['Make it easier', 'The mechanic in the garage reads your driving and suggests a setup.'],
     ],

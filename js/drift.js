@@ -1,5 +1,5 @@
 // Watches the car slide: the angle gauge, clean-slide feats and the notes the mechanic reads.
-import { Body } from './drive.js';
+import { Body, FULL } from './drive.js';
 import { SLIDER, snap, change } from './setup.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -54,6 +54,7 @@ export class DriftLog {
     this.calm = 9; // seconds since the last slide
     this.side = 0;
     this.held = 0;
+    this.pull = 0; // seconds the handbrake was last held
     this.mean = 0;
     this.ref = 0;
     this.steady = 0;
@@ -98,6 +99,7 @@ export class DriftLog {
       last.steerAgo = 0;
     }
     if (input.hand && !last.hand && v > 8) n.hand++;
+    if (input.hand) this.pull = last.hand ? this.pull + dt : dt;
     last.hand = input.hand;
     last.gas = input.gas;
 
@@ -147,9 +149,9 @@ export class DriftLog {
     }
     last.lockOut = now && body.lockOut;
     this.sliding = now;
-    if (!this.spun && v > 6 && (a > 0.95 || body.u < -2)) {
-      // reversing on purpose is not a spin
-      if (!body.rev) n.spins++;
+    if (!this.spun && v > 6 && (a > 1.2 || body.u < -2)) {
+      // reversing, or turning round on a long pull of the handbrake, is on purpose
+      if (!body.rev && !(ago.hand < 2 && this.pull > 0.6)) n.spins++;
       this.spun = true;
       this.side = 0;
     } else if (this.spun && a < 0.3 && body.u > 3) this.spun = false;
@@ -170,7 +172,7 @@ export class DriftLog {
         ? {
             deg: Math.round(a * DEG),
             kmh: v * 3.6,
-            lock: 0.62 * body.k.lock * DEG,
+            lock: FULL * body.k.lock * DEG,
             left: body.lockLeft,
             front: clamp(Math.abs(body.slipF) / 0.21, 0, 1),
             rear: clamp(Math.abs(body.slipR) / 0.21, 0, 1),
@@ -187,7 +189,7 @@ export class DriftLog {
     const g = this.g;
     if (!g) return null;
     // a slower slide can carry more angle
-    const mid = clamp(36 - (g.kmh - 50) * 0.18, 17, 36),
+    const mid = clamp(42 - (g.kmh - 50) * 0.1, 26, 42),
       hi = Math.round(Math.max(18, Math.min(mid + 6, g.lock - 3)));
     return { deg: g.deg, lo: Math.round(Math.min(mid - 6, hi - 8)), hi, left: g.left, front: g.front, rear: g.rear, side: g.side };
   }
@@ -233,7 +235,7 @@ export class DriftLog {
         add('spins', `You spun ${times(s.spins)}.`, 'diffCoast', 20, 'Lock off power');
     // enough lock to leave room above the biggest angle you held
     if (s.lockOuts >= 3) {
-      const need = Math.ceil((def.lock * s.best * 1.18) / (0.62 * DEG));
+      const need = Math.ceil((def.lock * s.best * 1.18) / (FULL * DEG));
       add('lock', `You ran out of steering lock ${times(s.lockOuts)}.`, 'lock', clamp(need - used.lock, 5, 13), 'Lock');
     }
     if (s.push > 2) add('push', `The front pushed wide for ${sec(s.push)} s.`, 'presF', -0.2, 'Front pressure');

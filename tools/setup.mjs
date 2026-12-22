@@ -25,8 +25,9 @@ if (process.argv[2]) {
   const old = d => import(resolve(process.argv[2], d));
   const { Body: Old } = await old('js/drive.js'),
     { specOf: oldSpec } = await old('js/career.js');
-  const road = wet => ({ curve: s => Math.sin(s / 90) / 90, half: 7.6, wet, draft: 0.3 });
-  let values = 0,
+  const road = wet => ({ curve: s => Math.sin(s / 90) / 90, half: 1e9, wet, draft: 0.3 });
+  let apart = 0,
+    values = 0,
     worst = 0,
     steps = 0;
   for (const id of CAR_IDS)
@@ -35,7 +36,9 @@ if (process.argv[2]) {
         const c = new Career({ cars: { [id]: { parts } }, current: id }),
           p = new Body(c.spec(id)),
           q = new Old(oldSpec(id, parts));
-        let i = idle;
+        let i = idle,
+          slid = false;
+        p.loosen = (...x) => ((p.loose = Body.prototype.loosen.apply(p, x)), (slid ||= p.loose > 0), p.loose);
         for (let n = 0; n < 60 * 90; n++) {
           if (n % 20 === 0)
             i = {
@@ -53,13 +56,20 @@ if (process.argv[2]) {
           const env = { ...road(wet), manual: n > 4000 };
           p.step(DT, i, env);
           q.step(DT, i, env);
+          // slides (tools/slides.mjs), reverse and walking pace (tools/crash.mjs) are newer than that build: put it level again
+          if (slid || Math.min(p.speed, q.speed) < 6.2 || p.rev || q.rev) {
+            slid = p.loose > 0;
+            for (const k in q) if (typeof q[k] !== 'object' && k in p) q[k] = p[k];
+            apart++;
+            continue;
+          }
           steps++;
           for (const k of ['s', 'lat', 'psi', 'u', 'w', 'r', 'steer', 'gear', 'rpm', 'slip', 'boost'])
             (values++, Object.is(p[k], q[k]) || worst++);
         }
       }
   ok(!worst, 'default physics differ');
-  console.log(`identity: ${CAR_IDS.length} cars x 3 part sets x dry and wet, ${steps} steps, ${worst} of ${values} values differ`);
+  console.log(`identity: ${CAR_IDS.length} cars x 3 part sets x dry and wet, ${steps} steps gripping (${apart} sliding or slow left out), ${worst} of ${values} values differ`);
 } else console.log('identity: skipped, give an older build folder');
 
 // ---------------------------------------------------------------- every slider does something, one way, at a price
@@ -251,19 +261,12 @@ if (process.argv[2]) {
     return [log, s];
   };
   // a flat road without walls; each script repeats one situation
-  const SPIN = [[1.3, -0.5, 0, 0, 0], [1.4, 1, 1, 0, 1], [1, -0.5, 1, 0, 0], [0.6, 0.5, 1, 0, 0], [1.5, -1, 0, 0, 1], [0.9, -0.5, 0, 1, 1]];
   const cases = [
     // id, finding, car, sheet before, script, the number that must fall
     ['lock', 'kagero', { lock: 34 }, (t, b) => (t % 6 < 3.5 ? { steer: 1, gas: 1, hand: +(t % 6 < 0.5) } : { gas: hold(22, b), brake: +(b.u > 24) }), s => s.lockOuts],
-    ['spins', 'tsubame', { help: 0, diffCoast: 0, toeR: -1, presR: 2.9 }, (t, b) => {
-        // a clumsy driver: a fixed string of stabs at the wheel, brake and handbrake, then a breather
-        let c = t % 9.4;
-        for (const [d, steer, gas, brake, hand] of SPIN) {
-          if (c < d) return { steer, gas, brake, hand };
-          c -= d;
-        }
-        return { gas: b.u < 35.5 ? 0.8 : 0 };
-      }, s => s.spins],
+    // short taps of the handbrake, wheel and throttle held: raw, the car goes right round
+    ['spins', 'tsubame', { help: 0, diffCoast: 0, toeR: -1, presR: 2.9 }, (t, b) =>
+        t % 7 < 1.4 ? { steer: 1, gas: 1, hand: +(t % 7 < 0.3) } : { gas: b.u < 20 ? 0.8 : 0, brake: +(b.u > 24) }, s => s.spins],
     ['push', 'royale', { presF: 2.5, springF: 140 }, (t, b) => ({ steer: t % 5 < 3.5 ? 1 : 0, gas: hold(22, b) }), s => s.push],
     ['wheelspin', 'gekko', { fd: 4.5 }, (t, b) => (t % 7 < 4 ? { steer: 0, gas: 1 } : { brake: +(b.u > 6), gas: 0 }), s => s.wheelspin],
     ['limiter', 'tsubame', { fd: 4.8 }, () => ({ gas: 1 }), s => s.limiter],

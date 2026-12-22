@@ -1105,7 +1105,7 @@ export class Campaign {
         if (this[key] > 0.35) this.feat(name, rate * dt, false);
       };
     if (deg > 11 && v > 11 && b.u > 0) {
-      const p = clamp(deg, 0, 48) * v * 0.33;
+      const p = clamp(deg, 0, 48) * v * 0.24;
       act('Drift', p * 0.45, 'dT');
       if (this.mode === 'run' && this.ev.type === 'drift') this.score += p * dt;
       this.dA = (this.dA || 0) + p * dt;

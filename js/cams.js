@@ -118,7 +118,9 @@ export class Rig {
     {
       let q = (st.yaw || 0) - this.lagYaw;
       q -= Math.round(q / 6.2832) * 6.2832;
-      this.lagYaw += q * (1 - Math.exp(-dt * 5.5));
+      // swings round behind the car after a handbrake turn instead of whipping round with it
+      const most = dt * 2.4;
+      this.lagYaw += clamp(q * (1 - Math.exp(-dt * 5.5)), -most, most);
     }
     const Y = this.lagYaw,
       cY = Math.cos(Y),

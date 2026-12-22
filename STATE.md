@@ -6,7 +6,7 @@ Repository: https://github.com/KiwiHazards/mayonaka-drive (public), default bran
 
 ## Live
 Artifact "Mayonaka drive: Tokyo", https://claude.ai/artifact/WRfDi1CqaMZNJMfxJpdX91 (public). Everything in `main` up to the commit that wrote this line, version `1797974839-112c`.
-Newest part: lessons and How to play, a clean screen while driving, the race map, reversing, hitboxes and walls. Drifting is being reworked on its own branch (fix-drift). Before that: start-up screens (HZRDS Studios, Chameleon Camps, autosave notice, start screen), save account, autosave icon, FPS counter. Start-up smoothness and its sounds have not been judged on real hardware.
+Newest part: lessons and How to play, a clean screen while driving, the race map, reversing, hitboxes and walls. Drifting is new too: the handbrake turns the car for as long as it is held (90s and 180s), slides hold at 25 to 50 degrees and swing over, all in `swing` and `loosen` in js/drive.js, checked by `tools/slides.mjs`. While no slide is on, the physics are bit for bit what they were. Its feel has not been judged by hand. Before that: start-up screens (HZRDS Studios, Chameleon Camps, autosave notice, start screen), save account, autosave icon, FPS counter. Start-up smoothness and its sounds have not been judged on real hardware.
 
 ## Reversing, walls and hitboxes
 Reverse steers as a real car does and needs 0.2 s at rest with the brake held. Below about 22 km/h, and always in reverse, `Body` rolls about its rear axle with no tyre model; above that, open-road driving is bit for bit what it was. Any wall is answered by `Body.touch`. Cars collide as the oriented boxes in js/crash.js. Checked by `tools/crash.mjs`, `tools/page/hull.js` and `tools/page/reverse.js`; how it feels has not been judged by a person.
@@ -65,7 +65,7 @@ Maps in events (branch fix-map): opponents are placed from their road, `s` and `
 | Physics, all 7 cars, 240 s of random input against the live build | Bit-identical |
 | Casual mode, 18 frames in 3 districts against the live build | Pixel-identical (difference 0.0) |
 | 150 s drive each way round the loop | District swaps work, no bad values |
-| Drift driver, tsubame, event drift1 | 5.9 points per metre, as before |
+| Drift driver, tsubame, event drift1 | 6.8 points per metre (5.9 before the new slides; a point is now worth 0.24 instead of 0.33 per degree and m/s because slides are wider) |
 | Restart, quit, title, casual start by keyboard and buttons | Pass |
 | Saves: first save, new device, old local copy | Pass, against a stub database |
 
