@@ -8,6 +8,7 @@ import { arms } from './cams.js';
 import { Body, profile, accel, lapTime } from './drive.js';
 import { HULL, hull, box, collide } from './crash.js';
 import { DriftLog } from './drift.js';
+import { Ghost } from './ghost.js';
 import { Career, EVENTS, TRAPS, RIVALS, SHOPS, eventLength, specOf } from './career.js';
 const HALF = 7.6, // past this inside a crossing the car belongs to the other road
   LANE = [-5.4, -2.1, 2.1, 5.4],
@@ -63,6 +64,7 @@ export class Campaign {
     this.passed = {};
     this.v3 = new THREE.Vector3();
     this.wrong = 0;
+    this.ghost = new Ghost(this); // your best run of a timed event, see js/ghost.js
     this.log = new DriftLog(); // reads every step: the angle gauge, clean-slide feats and the mechanic's notes
     this.body = new Body({
       power: 1e5,
@@ -295,6 +297,7 @@ export class Campaign {
     this.par = this.pars(ev);
     this.marks();
     this.E.P.intensity?.(0.3);
+    this.ghost.begin();
   }
   addRival(r, ev, s, lat, i) {
     const list = (this.pool[r.car] ||= []),
@@ -350,6 +353,7 @@ export class Campaign {
   clearRivals() {
     for (const r of this.rivals) r.o.group.visible = false;
     this.rivals = [];
+    this.ghost.clear();
   }
   pars(ev) {
     // gold, silver, bronze
@@ -379,6 +383,7 @@ export class Campaign {
         won: ev.type === 'race' ? true : ev.type === 'duel' ? won : !why,
       };
     this.result = res;
+    res.ghost = this.ghost.finish(won && !why);
     if (ev.road) {
       // carry on in the city: where you arrived, or back at the start
       const at = ev.to && won && !why ? ev.to : ev;
@@ -460,6 +465,7 @@ export class Campaign {
     this.traffic(dt);
     this.race(dt);
     if (b.lat !== lat) this.shoved();
+    this.ghost.step(dt);
     this.feats(dt);
     if (this.mode === 'roam') this.look(dt);
     if (done && (this.endT -= dt) <= 0 && this.result) {
@@ -1195,6 +1201,7 @@ export class Campaign {
       run = this.mode === 'grid' || this.mode === 'run' || this.mode === 'done';
     return {
       slide,
+      ghost: this.ghost.label,
       mode: run ? (this.mode === 'grid' ? 'grid' : 'run') : 'roam',
       type: ev?.type,
       cash: c.cash,

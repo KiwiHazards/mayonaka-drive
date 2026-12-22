@@ -125,6 +125,8 @@ const GUIDE = [
       ['Streets closed', 'No traffic, and fences across the side roads. Downtown there is one way round: follow the map.'],
       ['Tofu run', 'Brake early and ease through bends. Long hard turns, big slides and hits spill the water.'],
       ['Next events', 'Medals and fans unlock more.'],
+      ['Ghost', 'On time trials your best run drives beside you. The number by the clock is the gap: plus means you are behind.'],
+      ['Ghost switch', 'Turn it off or on from the event card.'],
     ],
   ],
   [

@@ -6,6 +6,7 @@ import { Rig, CAMS } from './cams.js';
 import { createTraffic } from './cars.js';
 import { buildCar, CARS, PAINTS, WHEELS, WINGS, GLOWS } from './fleet.js';
 import { Campaign } from './campaign.js';
+import { clearGhosts } from './ghost.js';
 import { ROAD, RING } from './net.js';
 import { createShutdown } from './shutdown.js';
 import buildDowntown, { buildForks } from './districts/downtown.js';
@@ -787,6 +788,7 @@ function settings() {
     }
     sure = 0;
     Object.assign(camp.career.state, new Career().state);
+    clearGhosts();
     saves.put(camp.career.state);
     menu.gps.clear();
     wipe.textContent = 'Start the campaign over';
