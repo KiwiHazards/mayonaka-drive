@@ -222,6 +222,50 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     );
   }
 
+  // ------------------------------------------------------------ paying
+  // Nothing is paid for on the first press: it is shown first, then this bar at the foot of the panel asks once more.
+  let ask = null;
+  const settle = () => (ask = null);
+  /** Ask before paying. what: the name shown, run: does it, key: the button to go back to, stay: leave the focus there, wear: what is tried on meanwhile */
+  const buy = (what, price, run, { key, stay, wear } = {}) => {
+    ask = { what, price, run, key, wear, on: top(), t: performance.now() };
+    sound('ok');
+    say(`${what} for ${yen(price)}?`);
+    lastFocus = stay ? key : 'pay';
+    render();
+  };
+  /** The bar for the panel's foot, or null */
+  const payBar = () => {
+    if (ask && ask.on !== top()) ask = null;
+    if (!ask) return null;
+    const { what, price, run, key, t } = ask,
+      left = career.state.cash - price;
+    return [
+      h('p', { class: 'cm-ask' }, h('b', { text: what }), h('small', { text: left < 0 ? 'Not enough money' : `${yen(left)} left after` })),
+      button(
+        left < 0 ? `${yen(-left)} short` : `Pay ${yen(price)}`,
+        () => {
+          // a held key or a double tap must not pay by itself
+          if (performance.now() - t < 350) return;
+          settle();
+          lastFocus = key || null;
+          run();
+        },
+        { class: 'cm-primary', 'data-k': 'pay', 'aria-disabled': left < 0 ? 'true' : null, why: 'Not enough money' },
+      ),
+      button(
+        'Not now',
+        () => {
+          settle();
+          sound('back');
+          lastFocus = key || null;
+          render();
+        },
+        { 'data-k': 'notnow' },
+      ),
+    ];
+  };
+
   // ------------------------------------------------------------ screens
   const SCREENS = {
     starter() {
@@ -450,6 +494,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
             k === id,
             () => {
               sel.dealer = k;
+              settle();
               render();
             },
             c.name,
@@ -474,31 +519,35 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
                   )
                 : button(
                     short ? `${yen(c.price - career.state.cash)} short` : `Buy for ${yen(c.price)}`,
-                    () => attempt(career.buyCar(k), c.name + ' bought'),
+                    () => buy(c.name, c.price, () => attempt(career.buyCar(k), c.name + ' bought'), { key: 'buy' }),
                     { class: 'cm-primary', 'data-k': 'buy', 'aria-disabled': short ? 'true' : null, why: 'Not enough money' },
                   ),
             ],
           );
         }),
+        payBar(),
       );
     },
     tune(id) {
       const open = (sel.part ||= PART_IDS[0]),
         lv = career.level(id, open),
         own = career.ownedLevel(id, open),
-        next = career.partCost(id, open) == null ? lv : own + 1;
+        next = own > lv || own === 3 ? lv : own + 1; // with better parts in store, stay on what is fitted: never one press from buying
       // the level being looked at: the next one to buy, until another is picked
       const at = sel.level?.key === id + open ? sel.level.n : next;
-      preview(id, null, { ...career.state.cars[id].parts, [open]: at }, open, at);
+      const show = n => preview(id, null, { ...career.state.cars[id].parts, [open]: n }, open, n);
+      show(at);
       const pick = n => {
         sel.level = { key: id + open, n };
+        settle();
+        if (keys && n !== lv) lastFocus = 'fit';
         render();
       };
       const fitted = (r, msg) => {
         sel.level = null;
         attempt(r, msg);
       };
-      return panel('side', 'Tune', '整備', [
+      const body = [
         h('div', { class: 'cm-sub' }, h('span', { text: carName(id) }), badge(career.rating(id))),
         PART_IDS.map(p => {
           const now = career.level(id, p),
@@ -515,6 +564,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
             () => {
               sel.part = p;
               sel.level = null;
+              settle();
               render();
             },
             PARTS[p].name,
@@ -537,11 +587,11 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
                       () => pick(n),
                       { 'data-k': 'level' + n, 'aria-pressed': String(n === at), class: n === lv ? 'fitted' : '' },
                     );
-                    b.addEventListener('focus', () => {
-                      if (!keys || n === at) return;
-                      lastFocus = 'level' + n;
-                      pick(n);
-                    });
+                    // the pointer or the focus only shows a level; a press picks it
+                    b.addEventListener('focus', () => keys && show(n));
+                    b.addEventListener('blur', () => keys && b.isConnected && show(at));
+                    b.addEventListener('pointerenter', () => show(n));
+                    b.addEventListener('pointerleave', () => show(at));
                     return b;
                   }),
                 ),
@@ -563,7 +613,12 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
                               : short
                                 ? `${yen(cost - career.state.cash)} short`
                                 : `Fit level ${at}: ${yen(cost)}`,
-                            () => fitted(career.buyPart(id, p), `${PART_LEVELS[p][at]} fitted`),
+                            () => {
+                              sel.level = { key: id + p, n: at };
+                              buy(PART_LEVELS[p][at], cost, () => fitted(career.buyPart(id, p), `${PART_LEVELS[p][at]} fitted`), {
+                                key: 'fit',
+                              });
+                            },
                             {
                               class: 'cm-primary',
                               'data-k': 'fit',
@@ -578,11 +633,37 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
             },
           );
         }),
-      ]);
+      ];
+      return panel('side', 'Tune', '整備', body, payBar());
     },
     look(id) {
       const own = career.state.cars[id];
-      preview(id);
+      // what is being tried on: any mix of paint, wheels, wing and light, paid for together
+      const tried = (ask?.on === top() && ask.wear) || {},
+        wear = { ...own.look, ...tried };
+      preview(id, wear, null, sel.look?.on === top() ? sel.look.key : 'car');
+      const tryOn = (key, i, name) => {
+        const again = ask && tried[key] === i,
+          set = { ...tried, [key]: i };
+        if (set[key] === own.look[key]) delete set[key];
+        sel.look = { on: top(), key }; // what the camera looks at
+        if (again) {
+          lastFocus = 'pay';
+          sound('ok');
+          return render();
+        }
+        settle();
+        const cost = career.lookCost(id, set),
+          wear = () => attempt(career.setLook(id, set), `${name} applied`);
+        if (!Object.keys(set).length) {
+          sound('ok');
+          return render();
+        }
+        if (!cost) return wear();
+        const names = Object.entries(set).map(([k, n]) => LOOKS[k][n]);
+        // the focus stays on the swatch, so that more can be tried on: a second press goes to the price
+        buy(names.join(', '), cost, wear, { key: key + i, stay: true, wear: set });
+      };
       const group = (key, title, jp) =>
         h(
           'fieldset',
@@ -592,9 +673,9 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
             'div',
             { class: 'cm-swatches' + (key === 'paint' ? ' paint' : '') },
             LOOKS[key].map((name, i) => {
-              const next = { ...own.look, [key]: i },
+              const next = { ...wear, [key]: i },
                 cost = career.lookCost(id, { [key]: i }),
-                on = own.look[key] === i;
+                on = wear[key] === i;
               const hex = key === 'paint' ? PAINT[i].hex : key === 'glow' ? GLOW[i].hex : null;
               const b = button(
                 [
@@ -607,26 +688,25 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
                   key === 'paint' ? null : h('span', { text: name }),
                   cost ? h('small', { text: yen(cost) }) : null,
                 ],
-                () => {
-                  if (!on) attempt(career.setLook(id, { [key]: i }), name + ' applied');
-                },
+                () => tryOn(key, i, name),
                 { 'data-k': key + i, 'aria-pressed': String(on), 'aria-label': `${title}: ${name}${cost ? ', ' + yen(cost) : ''}` },
               );
               const show = () => preview(id, next, null, key);
               b.addEventListener('focus', show);
               b.addEventListener('pointerenter', show);
-              b.addEventListener('pointerleave', () => preview(id, null, null, key));
+              b.addEventListener('pointerleave', () => preview(id, wear, null, key));
               return b;
             }),
           ),
         );
-      return panel('side', 'Look', '見た目', [
-        h('div', { class: 'cm-sub' }, h('span', { text: carName(id) }), h('small', { text: LOOKS.paint[own.look.paint] })),
+      const body = [
+        h('div', { class: 'cm-sub' }, h('span', { text: carName(id) }), h('small', { text: LOOKS.paint[wear.paint] })),
         group('paint', 'Paint', '塗装'),
         group('wheels', 'Wheels', 'ホイール'),
         group('wing', 'Wing', '羽根'),
         group('glow', 'Underglow', '下回りの光'),
-      ]);
+      ];
+      return panel('side', 'Look', '見た目', body, payBar());
     },
     gauges(id) {
       preview(id, null, null, 'gauges');
@@ -636,12 +716,20 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
         now = fit?.cluster || 'std',
         open = (sel.gauge ||= now);
       // what the bench shows: the open cluster, with everything else as fitted, or as `more` would have it
-      const show = more => bench.show({ ...fit, cluster: open, ...more }, spec);
+      const trying = ask?.on === top() ? ask.wear : null;
+      const show = more => bench.show({ ...fit, cluster: open, ...trying, ...more }, spec);
       show();
       const take = (k, on) => {
         const own = career.ownsGauge(k),
           name = GAUGES[k].name;
-        return own ? attempt(career.fitGauge(id, k, on), name + (on ? ' on' : ' off')) : attempt(career.buyGauge(id, k), name + ' bought');
+        if (own) {
+          settle();
+          return attempt(career.fitGauge(id, k, on), name + (on ? ' on' : ' off'));
+        }
+        const { kind, price } = GAUGES[k];
+        // it stays on the bench while the question stands
+        const wear = kind === 'cluster' ? null : kind === 'light' ? { light: k } : { [k]: true };
+        buy(name, price, () => attempt(career.buyGauge(id, k), name + ' bought'), { key: kind === 'cluster' ? 'fit' : 'g-' + k, wear });
       };
       const short = k => !career.ownsGauge(k) && career.state.cash < GAUGES[k].price;
       const deny = k => (short(k) ? { 'aria-disabled': 'true', why: 'Not enough money' } : {});
@@ -673,7 +761,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
         b.addEventListener('pointerleave', () => off());
       };
       const plain = open === 'std';
-      return panel('side', 'Gauges', 'メーター', [
+      const body = [
         bench.el,
         h('div', { class: 'cm-sub' }, h('span', { text: carName(id) }), h('small', { text: GAUGES[now].name })),
         of('cluster').map(k => {
@@ -684,6 +772,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
             k === open,
             () => {
               sel.gauge = k;
+              settle();
               render();
             },
             g.name,
@@ -726,7 +815,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
                       cost ? h('small', { text: yen(cost) }) : null,
                     ],
                     () => {
-                      if (on) return;
+                      if (on) return (settle(), render());
                       if (k) take(k, true);
                       else attempt(career.fitGauge(id, fit.light, false), 'Its own colour');
                     },
@@ -737,7 +826,8 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
                 }),
               ),
         ),
-      ]);
+      ];
+      return panel('side', 'Gauges', 'メーター', body, payBar());
     },
     records() {
       const st = career.state.stats,
@@ -1254,6 +1344,8 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     go,
     carName,
     render: () => render(),
+    buy, // (what, price, run, { drop, key }): asks once more before paying; put payBar() in the panel's foot
+    payBar,
   });
 
   // ------------------------------------------------------------ car meets (js/meet.js)
