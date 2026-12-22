@@ -27,9 +27,9 @@ These are on their own branches and will arrive in `main` while you work. They a
 |---|---|---|
 | Police | js/pursuit.js (a driver for one hostile car on any road), js/police.js, chases in free roam | Nothing of yours may start during a chase. Write one function that says whether something may start, so a police check is one line later |
 | Yakuza story | js/story.js, js/jobs.js, a jazz bar, jobs, scenes with portraits | Leave story and jobs alone |
-| Steady signs | Signs stop flashing: js/kit.js, js/districts | Leave sign materials alone |
+| Mountain pass | A narrow mountain road as a new world, `di` 4, with its own width: [13](13-mountain-pass.md) | Do not count on roads being `di` 0 to 3 or 7.6 m wide |
 
-Already in `main`: the gauge shop (js/gauges.js), calmer tofu runs, tunnel forks without barriers, and street shutdowns (`closed: true` on an event, js/shutdown.js).
+Already in `main`: signs that no longer flash, the gauge shop (js/gauges.js), calmer tofu runs, tunnel forks without barriers, and street shutdowns (`closed: true` on an event, js/shutdown.js).
 
 Fetch `main` before each task and once more before you hand it over, and merge it into your branch yourself. If js/pursuit.js is there, use it. Do not write a second one.
 

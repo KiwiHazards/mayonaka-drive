@@ -68,7 +68,11 @@ void main(){ vec4 p=vec4(position,1.); vec3 n=normal; vC=tint; vUv=uv; vF=fx; vO
 #ifdef USE_INSTANCING_COLOR
   vC*=instanceColor;
 #endif
-  vec4 w=modelMatrix*p; vP=w.xyz; vN=mat3(modelMatrix)*n; gl_Position=projectionMatrix*viewMatrix*w; }`;
+  vec4 w=modelMatrix*p; vP=w.xyz; vN=mat3(modelMatrix)*n; vec4 mv=viewMatrix*w;
+  // Painted signs (modes 1, 5, 8) lie a few centimetres over their backing, less than the depth buffer can tell apart far away:
+  // they flashed. Pulled along the line of sight (same place on screen, nearer in depth), more with distance, 8 cm at most.
+  float m=floor(fx.z+.5); if(m==1.||m==5.||m==8.){ float d=length(mv.xyz); mv.xyz*=1.-min(d*d*2e-6,.08)/max(d,1.); }
+  gl_Position=projectionMatrix*mv; }`;
 
 const FRAG = /* glsl */ `
 precision highp float; varying vec3 vP,vN,vC,vO; varying vec2 vUv; varying vec4 vF; uniform sampler2D uMap; uniform vec3 uPaint; uniform float uEnv, uNoHead, uAlpha, uGlow[4];
@@ -77,6 +81,8 @@ uniform samplerCube uCube;
 #endif
 ${GLSL}
 vec3 warmth(float h){ return h<.42?vec3(1.,.62,.27): h<.66?vec3(1.,.8,.5): h<.84?vec3(.72,.92,.95): h<.94?vec3(1.,.45,.25): vec3(.55,.75,1.); }
+// an old neon tube: a slow hum of a few percent, never a blackout
+float hum(float s){ return 1.-.04*vnoise(vec2(uTime*1.3,s*53.)); }
 // Windows with rooms behind them: the view ray is traced into a little box for each cell
 vec3 facade(vec3 wall,vec3 N,vec3 R,out vec3 em){
   vec2 uv=vUv,c=floor(uv),f=fract(uv),fw=max(fwidth(uv),vec2(1e-4)); float seed=floor(vF.w*997.+.5),style=floor(vF.y+.5),bright=vF.x; float lod=smoothstep(.22,.75,max(fw.x,fw.y));
@@ -94,9 +100,9 @@ vec3 facade(vec3 wall,vec3 N,vec3 R,out vec3 em){
   if(style>3.5){ float rail=step(f.y,.3)*step(.04,f.y); alb*=1.+rail*.5; } return alb; }
 void main(){ if(uMirror>.5&&vP.y<.03) discard; vec3 N=normalize(vN); vec3 I=vP-cameraPosition; float dist=length(I); vec3 R=I/dist,V=-R; if(!gl_FrontFacing) N=-N;
   float mode=floor(vF.z+.5),gloss=vF.y,k=vF.x,seed=vF.w; vec3 alb=vC,em=vec3(0.);
-  if(mode==1.||mode==5.||mode==8.){ vec4 t=texture2D(uMap,vUv); if(t.a<.5) discard; alb=t.rgb*vC; em=mode==8.?vec3(0.):alb*k; if(mode==5.){ float n=h21(vec2(floor(uTime*9.),seed*91.)),b=h21(vec2(floor(uTime*.6),seed*37.)); em*= n<(b<.3?.45:.03)?.18:1.; } }
+  if(mode==1.||mode==5.||mode==8.){ vec4 t=texture2D(uMap,vUv); if(t.a<.5) discard; alb=t.rgb*vC; em=mode==8.?vec3(0.):alb*k; if(mode==5.) em*=hum(seed); }
   else if(mode==2.){ alb=facade(vC,N,R,em); gloss=0.; }
-  else if(mode==3.){ em=vC*k*(h21(vec2(floor(uTime*11.),seed*53.))<.05?.25:1.); }
+  else if(mode==3.){ em=vC*k*hum(seed); }
   else if(mode==4.){ em=vC*k*smoothstep(.2,.9,sin(uTime*2.6+seed*6.283)*.5+.5); }
   else if(mode==6.){ em=vC*k*(.12+.88*step(.5,fract(seed-uTime*.9))); }
   else if(mode==7.){ alb=vC*uPaint; }
