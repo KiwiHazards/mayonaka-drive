@@ -132,7 +132,15 @@ export class Body {
       x = Math.max(v / top, this.gear === 1 ? 0.42 : 0.12);
     return x > 1.015 ? 0 : (p.power * 0.9 * torque(Math.min(x, 1))) / top;
   }
-  /** inp: {steer -1..1, gas 0..1, brake 0..1, hand 0|1, nos 0|1, up, down}; env: {curve(s), half, wet 0..1, draft 0..1, manual} */
+  /** Whether gear g can keep the speed up a slope */
+  strong(g, slope) {
+    const was = this.gear;
+    this.gear = g;
+    const pull = this.pull(this.u);
+    this.gear = was;
+    return pull > this.spec.mass * (G * slope * Math.cos(this.psi) + 0.3) + this.spec.drag * this.u * this.u;
+  }
+  /** inp: {steer -1..1, gas 0..1, brake 0..1, hand 0|1, nos 0|1, up, down}; env: {curve(s), half, wet 0..1, draft 0..1, manual, slope: gradient of the road under the car, + = climbing along s, none on flat roads} */
   step(dt, inp, env) {
     this.hit = null;
     this.shifted = false;
@@ -160,6 +168,8 @@ export class Body {
       // coming out of a big angle the car needs the gear for its new speed at once
       if (!env.manual && this.loose > 0.5) while (g > 1 && this.u < p.gears[g - 2] * 0.6) g--;
       g = clamp(g, 1, p.gears.length);
+      // uphill the next gear may be too weak to hold the speed: stay in this one instead of changing back and forth
+      if (env.slope && !env.manual && g > this.gear && !this.strong(g, env.slope)) g = this.gear;
       if (g !== this.gear) {
         this.shifted = g > this.gear ? 1 : -1;
         this.gear = g;
@@ -358,6 +368,12 @@ export class Body {
       w2 = this.w + (fy / m - u * this.r) * dt,
       u2 = u + (fx / m + this.w * this.r) * dt;
     if (dirn && u2 * u < 0 && drive === 0) u2 = 0;
+    if (env.slope) {
+      // the pull of the hill, along the road
+      const a = (-G * env.slope * dt) / Math.hypot(1, env.slope);
+      u2 += a * Math.cos(this.psi);
+      w2 -= a * Math.sin(this.psi);
+    }
     if (loose) {
       const yaw = this.swing(v, fx, fy, { gas, hand: inp.hand, pulled, fast, keep }),
         a = 1 - Math.exp(-dt * 11 * loose * k.help);

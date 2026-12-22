@@ -78,6 +78,50 @@ function segments() {
 }
 export const path = new Path(segments());
 path.dead = true; // no tunnel at its far end
+// The climb: [s, gradient], eased between them. Level in the tunnel and at the top, easier in the hairpins and by the tea house,
+// one dip on the way along the top.
+path.climb([
+  [0, 0],
+  [330, 0],
+  [400, 0.05],
+  [860, 0.06],
+  [910, 0.03],
+  [960, 0.03],
+  [1010, 0.07],
+  [1070, 0.07],
+  [1110, 0.035],
+  [1150, 0.035],
+  [1200, 0.065],
+  [1230, 0.065],
+  [1258, 0.03],
+  [1296, 0.03],
+  [1340, 0.07],
+  [1490, 0.07],
+  [1524, 0.028],
+  [1564, 0.028],
+  [1610, 0.08],
+  [1710, 0.08],
+  [1745, 0.03],
+  [1785, 0.03],
+  [1830, 0.085],
+  [1930, 0.085],
+  [1968, 0.03],
+  [2004, 0.03],
+  [2050, 0.07],
+  [2200, 0.07],
+  [2240, 0.03],
+  [2285, 0.03],
+  [2330, 0.06],
+  [2480, 0.06],
+  [2550, 0.045],
+  [2800, 0.045],
+  [2880, -0.035],
+  [2930, -0.035],
+  [3010, 0.085],
+  [3090, 0.085],
+  [3170, 0],
+  [path.len + 9, 0],
+]);
 export const HAIRPINS = HAIR;
 const LEN = path.len;
 /** Places by metres from the start of the road. side: -1 left, 1 right, going up */
@@ -139,4 +183,39 @@ export function walls(b) {
   }
   meet(b.s + b.reach(1, 0) - PLACE.park[1], 1, 0);
   return hit;
+}
+
+/** The gradient a car feels at s, lat: steeper on the inside of a bend, where the same climb is shorter */
+export const grade = (s, lat) => path.slope(s) / (1 - path.curve(s) * lat);
+// ground height by place: every 2 m of road, sorted into squares
+const CELL = 16,
+  cells = new Map(),
+  key = (x, z) => Math.floor(x / CELL) * 4096 + Math.floor(z / CELL);
+for (let s = 0; s <= LEN; s += 2) {
+  const p = path.at(s),
+    k = key(p.x, p.z);
+  cells.has(k) ? cells.get(k).push([p.x, p.z, s, p.a]) : cells.set(k, [[p.x, p.z, s, p.a]]);
+}
+/** The nearest place on the road to a point in the world, within about 16 m: {s, d} or null */
+export function nearest(x, z) {
+  let best = null,
+    d = CELL * CELL * 1.5;
+  for (let i = -1; i < 2; i++)
+    for (let j = -1; j < 2; j++)
+      for (const c of cells.get(key(x + i * CELL, z + j * CELL)) || []) {
+        const q = (c[0] - x) ** 2 + (c[1] - z) ** 2;
+        if (q < d) {
+          d = q;
+          best = c;
+        }
+      }
+  if (!best) return null;
+  return { s: clamp(best[2] + (x - best[0]) * Math.sin(best[3]) - (z - best[1]) * Math.cos(best[3]), 0, LEN), d: Math.sqrt(d) };
+}
+let last = 0;
+/** Height of the road's surface under a point: what smoke, sparks and tyre marks lie on */
+export function ground(x, z) {
+  const n = nearest(x, z);
+  if (n) last = path.y(n.s);
+  return last;
 }

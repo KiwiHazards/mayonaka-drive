@@ -57,7 +57,7 @@ const dots = JSON.parse(
   await page.evaluate(src => new (Object.getPrototypeOf(async () => {}).constructor)('D', src)(window.__drive), src),
 );
 const worst = Object.values(dots).reduce((a, d) => [Math.max(a[0], d.offPlan), a[1] + d.notRoad], [0, 0]);
-ok(Object.keys(dots).length === 22 && worst[0] < 1 && !worst[1], `22000 places: ${worst[1]} pixels off road, plan within ${worst[0]} m`);
+ok(Object.keys(dots).length === 24 && worst[0] < 1 && !worst[1], `24000 places: ${worst[1]} pixels off road, plan within ${worst[0]} m`);
 
 console.log('routes');
 const routes = await page.evaluate(() => {
@@ -200,7 +200,7 @@ const time = await page.evaluate(() => {
       const t = [],
         g = cv.getContext('2d');
       for (let i = 0; i < 600; i++) {
-        const R = net.ROADS[i % 11],
+        const R = net.ROADS[i % 12],
           car = { road: R.id, s: R.from + rnd() * (R.to - R.from), lat: -2, psi: rnd() * 6, v: 30 };
         const t0 = performance.now();
         gps.mini(cv, car);
@@ -216,7 +216,7 @@ const time = await page.evaluate(() => {
     for (let k = 0; k < 9; k++) {
       const t0 = performance.now();
       for (let i = 0; i < 100; i++) {
-        const R = net.ROADS[i % 11];
+        const R = net.ROADS[i % 12];
         gps.mini(cv, { road: R.id, s: R.from + rnd() * (R.to - R.from), lat: -2, psi: rnd() * 6, v: 30 });
       }
       g.getImageData(0, 0, 1, 1);

@@ -4,7 +4,7 @@ import { TUN } from './road.js';
 import { ROAD, RING, DOWN, SWAP, WALL, pick, exits, crossAt, reproject, route, streets, armOpen, courseOpen } from './net.js';
 import { cityRun } from './runs.js';
 import { cityTraffic, clearCity } from './city.js';
-import { PASS, walls as passWalls, half as passHalf } from './passroad.js';
+import { PASS, walls as passWalls, half as passHalf, grade } from './passroad.js';
 import { passTraffic } from './passdrive.js';
 import { arms } from './cams.js';
 import { Body, profile, accel, lapTime } from './drive.js';
@@ -539,6 +539,7 @@ export class Campaign {
         i = inp;
       env.half = 1e9;
       for (let k = 0; k < n; k++) {
+        if (pass) env.slope = grade(b.s, b.lat);
         b.step(dt / n, i, env);
         shifted ||= b.shifted;
         const h = c ? this.walls(c) : pass ? passWalls(b) : b.hit;
@@ -887,7 +888,7 @@ export class Campaign {
   poseCar(t, dt) {
     const g = t.o.group,
       p = this.paths[this.E.S.di].at(t.s);
-    g.position.set(p.x + Math.cos(p.a) * t.lat, 0, p.z + Math.sin(p.a) * t.lat);
+    g.position.set(p.x + Math.cos(p.a) * t.lat, p.y, p.z + Math.sin(p.a) * t.lat);
     g.rotation.set(0, -p.a + (t.dir < 0 ? Math.PI : 0) - t.yaw - Math.atan2(t.vl, Math.max(6, Math.abs(t.v))) * t.dir, 0);
     t.o.update({ dt, speed: Math.abs(t.v), brake: t.brake, t: this.E.S.t, rain: this.E.S.rain });
   }
@@ -997,7 +998,7 @@ export class Campaign {
       const p = this.paths[S.di].at(s),
         g = r.o.group;
       r.psi = lerp(r.psi, Math.atan2(r.vl, Math.max(r.v, 5)) * 1.3 + this.curveG(r.g) * r.v * 0.045, 1 - Math.exp(-dt * 8));
-      g.position.set(p.x + Math.cos(p.a) * r.lat, 0, p.z + Math.sin(p.a) * r.lat);
+      g.position.set(p.x + Math.cos(p.a) * r.lat, p.y, p.z + Math.sin(p.a) * r.lat);
       g.rotation.set(0, -p.a - r.psi, 0);
       g.updateMatrixWorld(true);
       r.o.update({

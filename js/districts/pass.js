@@ -2,7 +2,7 @@
 // js/passroad.js, the cars on it from js/passdrive.js.
 import { THREE, GLSL, Atlas, Chunks, nightMaterial, glowMaterial, lin, rng } from '../kit.js';
 import { TUN, buildRoad, buildTunnels, roadMaterial } from '../road.js';
-import { path, half, walled, HAIRPINS, PLACE } from '../passroad.js';
+import { path, half, walled, ground, HAIRPINS, PLACE } from '../passroad.js';
 
 const DEF = {
   id: 'pass',
@@ -31,6 +31,12 @@ const SURFACE = `float w=lat<0.?vW.x:vW.y, walk=smoothstep(w+.02,w+.06,al), pain
       float litter=smoothstep(w-1.3-n1*1.1,w+.1,al)*step(.52,h21(floor(vP.xz*5.)))*(1.-tun); alb=mix(alb,mix(vec3(.11,.05,.018),vec3(.05,.065,.02),h21(floor(vP.xz*5.)+9.)),litter*.75);
       alb=mix(alb,vec3(.12,.12,.125)*(.6+.6*n2),walk);`;
 
+/** Which way the road's surface faces at s */
+function normal(s) {
+  const k = path.slope(s),
+    { a } = path.at(s);
+  return new THREE.Vector3(-Math.sin(a) * k, 1, Math.cos(a) * k).normalize();
+}
 /** A strip of surface along the road. cols(s) gives its cross-section as [lat, y] from left to right, always the same number of them. */
 export function ribbon(from, to, every, cols, mat, piece = 120) {
   const group = new THREE.Group(),
@@ -46,13 +52,14 @@ export function ribbon(from, to, every, cols, mat, piece = 120) {
     let n = 0;
     for (let i = 0; i <= st; i++) {
       const s = s0 + ((s1 - s0) * i) / st,
-        row = cols(s);
+        row = cols(s),
+        up = normal(s);
       n = row.length;
       for (const [x, y] of row) {
         path.pos(s, x, y, w);
         P.push(w.x, w.y, w.z);
         T.push(x, s);
-        N.push(0, 1, 0);
+        N.push(up.x, up.y, up.z);
         W.push(half(s, -1), half(s, 1));
       }
       if (i)
@@ -173,6 +180,7 @@ export default function buildPass() {
       path.len + 6,
       2.5,
       s => [
+        [-half(s, -1) - 9, -5],
         [-half(s, -1) - 0.7, 0],
         [-half(s, -1), 0],
         [-2, 0],
@@ -180,18 +188,19 @@ export default function buildPass() {
         [2, 0],
         [half(s, 1), 0],
         [half(s, 1) + 0.7, 0],
+        [half(s, 1) + 9, -5],
       ],
       open,
     ),
   );
   buildTunnels(ctx);
   rails(ctx, shine);
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000).rotateX(-Math.PI / 2), mat);
-  ground.position.y = -0.4;
-  const n = ground.geometry.attributes.position.count;
-  ground.geometry.setAttribute('tint', new THREE.Float32BufferAttribute(new Float32Array(n * 3).fill(0.05), 3));
-  ground.geometry.setAttribute('fx', new THREE.Float32BufferAttribute(new Float32Array(n * 4), 4));
-  group.add(ground);
+  const land = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000).rotateX(-Math.PI / 2), mat);
+  land.position.y = -0.4;
+  const n = land.geometry.attributes.position.count;
+  land.geometry.setAttribute('tint', new THREE.Float32BufferAttribute(new Float32Array(n * 3).fill(0.05), 3));
+  land.geometry.setAttribute('fx', new THREE.Float32BufferAttribute(new Float32Array(n * 4), 4));
+  group.add(land);
   ctx.chunks.addTo(group, mat);
   ctx.glows.addTo(group, glow, 10);
   shine.addTo(group, reflectorMaterial());
@@ -206,6 +215,7 @@ export default function buildPass() {
     rms: [inside, open],
     lights,
     live: {},
+    ground,
     sky: DEF.sky.map(lin),
     amb: DEF.amb.map(lin),
     mat,

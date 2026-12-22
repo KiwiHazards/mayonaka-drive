@@ -37,6 +37,7 @@ export const U = {
   uCube: { value: null },
   uOpen: { value: 0 },
   uMirror: { value: 0 },
+  uTilt: { value: 0 }, // how steeply the road climbs ahead of the headlamps
   uRain: { value: 0 },
   uBeat: { value: 0 },
   uPx: { value: 1 },
@@ -44,7 +45,7 @@ export const U = {
 
 export const GLSL = /* glsl */ `
 #define NL ${NL}
-uniform float uTime, uTun, uMirror, uRain, uBeat, uPx; uniform vec3 uSky[5], uAmb[2], uMoon, uMoonCol, uFog, uHead, uHeadDir, uHeadCol; uniform vec4 uLamp[NL], uLampCol[NL];
+uniform float uTime, uTun, uMirror, uRain, uBeat, uPx, uTilt; uniform vec3 uSky[5], uAmb[2], uMoon, uMoonCol, uFog, uHead, uHeadDir, uHeadCol; uniform vec4 uLamp[NL], uLampCol[NL];
 float h11(float p){ p=fract(p*.1031); p*=p+33.33; p*=p+p; return fract(p); }
 float h21(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 float vnoise(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y); }
@@ -56,7 +57,7 @@ vec3 lampLight(vec3 P,vec3 N,vec3 V,float gloss,out vec3 spec){ vec3 sum=vec3(0.
   for(int i=0;i<NL;i++){ vec3 L=uLamp[i].xyz-P; float d2=dot(L,L),r=uLamp[i].w; if(d2>r*r) continue; float d=sqrt(d2); L/=max(d,.01); float w=1.-d2/(r*r); w=w*w/(1.+d2*.035); w*=mix(1.,smoothstep(-.05,.75,L.y),uLampCol[i].w);
     float nl=max(0.,(dot(N,L)+.25)/1.25); sum+=uLampCol[i].rgb*w*nl; if(gloss>.05){ vec3 H=normalize(L+V); spec+=uLampCol[i].rgb*w*pow(max(dot(N,H),0.),ex)*gloss*3.; } }
   return sum; }
-vec3 headLight(vec3 P,vec3 N){ vec3 v=P-uHead; float a=dot(v,uHeadDir); if(a<.2) return vec3(0.); vec3 rt=normalize(cross(uHeadDir,vec3(0,1,0))); float x=dot(v,rt),k=abs(x)/(a+1.5); float c=1.-smoothstep(.2,.62,k); float cut=1.-smoothstep(0.,.05*a+.35,v.y-.012*a); float nl=max(dot(N,-normalize(v)),0.)*.85+.15; return uHeadCol*c*mix(.12,1.,cut)*nl*exp(-a/38.)/(1.+a*.05)*smoothstep(.2,4.,a); }
+vec3 headLight(vec3 P,vec3 N){ vec3 v=P-uHead; float a=dot(v,uHeadDir); if(a<.2) return vec3(0.); vec3 rt=normalize(cross(uHeadDir,vec3(0,1,0))); float x=dot(v,rt),k=abs(x)/(a+1.5); float c=1.-smoothstep(.2,.62,k); float cut=1.-smoothstep(0.,.05*a+.35,v.y-uTilt*a-.012*a); float nl=max(dot(N,-normalize(v)),0.)*.85+.15; return uHeadCol*c*mix(.12,1.,cut)*nl*exp(-a/38.)/(1.+a*.05)*smoothstep(.2,4.,a); }
 `;
 
 const VERT = /* glsl */ `
@@ -534,7 +535,7 @@ export class Atlas {
 }
 
 // ---------- the road's centre line ----------
-/** Built from [length, curvature] pairs; curvature is 1/radius, positive bends right. Flat (y = 0) everywhere. */
+/** Built from [length, curvature] pairs; curvature is 1/radius, positive bends right. Flat (y = 0) unless climb() gives it hills. */
 export class Path {
   constructor(segs, start = { x: 0, z: 0, a: 0 }) {
     this.step = 1;
@@ -558,7 +559,37 @@ export class Path {
       z -= Math.cos(a);
     }
   }
-  /** Centre point and heading at distance s: {x, z, a}. Forward is (sin a, -cos a), right is (cos a, sin a). */
+  /** Height of the road and how steeply it climbs (metres per metre, + = up along s). Every road is flat unless climb() was called.
+   *  The road never banks: across it, the height is the same. */
+  y(s) {
+    if (!this.hs) return 0;
+    const t = clamp(s, 0, this.len),
+      i = Math.floor(t);
+    return this.hs[i] + (this.hs[i + 1] - this.hs[i]) * (t - i);
+  }
+  slope(s) {
+    if (!this.hs) return 0;
+    const t = clamp(s, 0, this.len),
+      i = Math.floor(t);
+    return this.gs[i] + (this.gs[i + 1] - this.gs[i]) * (t - i);
+  }
+  /** Give the road its hills: [[s, gradient]...], eased from one to the next */
+  climb(knots) {
+    const n = Math.ceil(this.len) + 2;
+    this.hs = new Float64Array(n);
+    this.gs = new Float64Array(n);
+    let k = 0;
+    for (let s = 0; s < n; s++) {
+      while (k < knots.length - 2 && s > knots[k + 1][0]) k++;
+      const [a, p] = knots[k],
+        [b, q] = knots[k + 1],
+        t = clamp((s - a) / (b - a), 0, 1);
+      this.gs[s] = p + (q - p) * t * t * (3 - 2 * t);
+      if (s) this.hs[s] = this.hs[s - 1] + (this.gs[s] + this.gs[s - 1]) / 2;
+    }
+    return this;
+  }
+  /** Centre point, height and heading at distance s: {x, y, z, a}. Forward is (sin a, -cos a), right is (cos a, sin a). */
   at(s) {
     const t = clamp(s, 0, this.len),
       i = Math.floor(t),
@@ -567,17 +598,22 @@ export class Path {
       q = this.pt[i + 1],
       ex = s - t;
     const a = p[2] + (q[2] - p[2]) * f;
-    return { x: p[0] + (q[0] - p[0]) * f + Math.sin(a) * ex, z: p[1] + (q[1] - p[1]) * f - Math.cos(a) * ex, a };
+    return {
+      x: p[0] + (q[0] - p[0]) * f + Math.sin(a) * ex,
+      y: this.hs ? this.y(s) : 0,
+      z: p[1] + (q[1] - p[1]) * f - Math.cos(a) * ex,
+      a,
+    };
   }
-  /** World position at distance s, lat metres to the right of the centre line (negative = left), height y */
+  /** World position at distance s, lat metres to the right of the centre line (negative = left), y above the road */
   pos(s, lat = 0, y = 0, out = V3(0, 0, 0)) {
     const p = this.at(s);
-    return out.set(p.x + Math.cos(p.a) * lat, y, p.z + Math.sin(p.a) * lat);
+    return out.set(p.x + Math.cos(p.a) * lat, y + p.y, p.z + Math.sin(p.a) * lat);
   }
-  /** Matrix at that place. Local -z is forward along the road, +x is right; yaw turns it (Math.PI/2 makes local +z face right... see faceRoad) */
+  /** Matrix at that place, upright on a slope too. Local -z is forward along the road, +x is right; yaw turns it (Math.PI/2 makes local +z face right... see faceRoad) */
   frame(s, lat = 0, y = 0, yaw = 0) {
     const p = this.at(s);
-    return new THREE.Matrix4().makeRotationY(-p.a + yaw).setPosition(p.x + Math.cos(p.a) * lat, y, p.z + Math.sin(p.a) * lat);
+    return new THREE.Matrix4().makeRotationY(-p.a + yaw).setPosition(p.x + Math.cos(p.a) * lat, y + p.y, p.z + Math.sin(p.a) * lat);
   }
   /** Matrix whose local +z looks at the road from that side: use it for shopfronts, signs, people. Local +x then runs along the kerb. */
   faceRoad(s, lat, y = 0) {
@@ -586,4 +622,17 @@ export class Path {
   curve(s) {
     return (this.at(s + 4).a - this.at(s - 4).a) / 8;
   }
+}
+
+/** Lay a car that has just been placed and turned on the flat along the slope of the road. psi: its heading against the road */
+export function lean(g, path, s, lat, psi) {
+  const k = path.hs ? path.slope(s) / (1 - path.curve(s) * lat) : 0; // the inside of a bend is shorter, so steeper
+  if (!k) return;
+  const up = k / Math.hypot(1, k),
+    c = Math.cos(psi),
+    q = Math.sin(psi),
+    nose = Math.asin(c * up),
+    flat = Math.cos(Math.asin(up));
+  g.rotation.order = 'YXZ';
+  g.rotation.set(nose, -path.at(s).a - Math.atan2(q, c * flat), Math.asin((-q * up) / Math.cos(nose)));
 }

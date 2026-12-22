@@ -1,5 +1,5 @@
 // Cars on the mountain pass: a few late travellers, one lane each way, slowing for every bend. The rival of a duel there is at the end.
-import { clamp } from './kit.js';
+import { clamp, lean } from './kit.js';
 import { hull, box } from './crash.js';
 import { path, half, lane, PLACE } from './passroad.js';
 
@@ -131,14 +131,15 @@ export function passTraffic(camp, dt) {
         camp.feat(head ? 'Near miss, head-on' : 'Near miss', Math.round((head ? 300 : 160) * clamp(dv / 30, 0.6, 2.2)), true, 'near');
       t.side = sgn(rel);
     } else if (!t.side) t.side = sgn(rel);
-    pose(camp, t, dt);
+    passPose(camp, t, dt);
   }
 }
-function pose(camp, t, dt) {
+export function passPose(camp, t, dt) {
   const g = t.o.group,
     p = path.at(t.s),
     { S } = camp.E;
-  g.position.set(p.x + Math.cos(p.a) * t.lat, 0, p.z + Math.sin(p.a) * t.lat);
+  g.position.set(p.x + Math.cos(p.a) * t.lat, p.y, p.z + Math.sin(p.a) * t.lat);
   g.rotation.set(0, -p.a + (t.dir < 0 ? Math.PI : 0) - t.yaw - Math.atan2(t.vl, Math.max(6, Math.abs(t.v))) * t.dir, 0);
+  lean(g, path, t.s, t.lat, (t.dir < 0 ? Math.PI : 0) + t.yaw + Math.atan2(t.vl, Math.max(6, Math.abs(t.v))) * t.dir);
   t.o.update({ dt, speed: Math.abs(t.v), brake: t.brake, t: S.t, rain: S.rain });
 }

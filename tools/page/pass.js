@@ -1,6 +1,6 @@
-// PORT=8123 node tools/page.mjs OUT page/pass.js PART=drive|joints|cameras|recover [TRIPS=5] [SEED=1] [CAR=tsubame]
+// PORT=8123 node tools/page.mjs OUT page/pass.js PART=drive|joints|cameras|recover|wheels [TRIPS=5] [SEED=1] [CAR=tsubame]
 // The mountain pass. drive: up and down it TRIPS times in traffic, watching for bad values, leaving the road and being stuck.
-// joints: in and out of its tunnel from every lane. cameras: all ten, every few metres, against walls, slopes and trees. recover: R everywhere.
+// joints: in and out of its tunnel from every lane. cameras: all ten, every few metres, against walls, slopes and trees. wheels: on the ground. recover: R everywhere.
 const P = await import('/js/passroad.js'),
   N = await import('/js/net.js'),
   { passDriver } = await import('/tools/passdriver.js');
@@ -147,6 +147,46 @@ if (part === 'cameras') {
       }
   out.push(`cameras ${n} places, inside something ${inside}, below the road ${low}, bad ${bad}`);
   for (const k in worst) out.push(`  ${k}: ${worst[k].length} near s ${[...new Set(worst[k])].slice(0, 12).join(' ')}`);
+}
+if (part === 'wheels') {
+  // every wheel of every kind of car on the road's surface, and the car's own number for the slope against the world's
+  const v = new D.THREE.Vector3(),
+    most = {},
+    look = (name, g, wheels) => {
+      g.updateMatrixWorld(true);
+      for (const [x, z] of wheels) {
+        v.set(x, 0, z).applyMatrix4(g.matrixWorld);
+        const e = Math.abs(v.y - P.ground(v.x, v.z));
+        if (!(e <= (most[name]?.[0] ?? -1))) most[name] = [e, b.s];
+      }
+    };
+  C.traffic = () => {};
+  C.read = () => C.inp;
+  C.put(4, 330, -2);
+  const T = D.traffic(),
+    { passPose } = await import('/js/passdrive.js');
+  for (let s = 160; s < P.PLACE.park[1] - 4; s += 3.7) {
+    for (const [lat, psi] of [
+      [-2.3, 0],
+      [2.3, 3.1],
+      [-P.half(s, -1) + 1, 0.2],
+      [P.half(s, 1) - 1, -0.4],
+      [0, 1.4],
+      [-2, -1.9],
+    ]) {
+      b.place(s, lat, 0, psi);
+      C.sync(0);
+      D.pose(0);
+      look('player', C.E.hero().group, C.E.hero().specs.wheels);
+    }
+    for (const t of T) {
+      const dir = T.indexOf(t) % 2 ? 1 : -1;
+      Object.assign(t, { on: true, s, lat: -dir * P.lane(s), dir, v: 10 * dir, vl: 0, yaw: 0 });
+      passPose(C, t, 0);
+      look(t.len > 8 ? 'bus' : 'traffic', t.o.group, [-1, 1].flatMap(x => [-1, 1].map(z => [x * 0.75, z * t.len * 0.29])));
+    }
+  }
+  for (const k in most) out.push(`${k}: at most ${(most[k][0] * 100).toFixed(1)} cm off the road, at s ${most[k][1] | 0}`);
 }
 C.read = read;
 return out.join('\n');

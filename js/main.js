@@ -1,5 +1,5 @@
 // The drive: districts, car, traffic, input, HUD and the frame loop.
-import { THREE, U, V3, Atlas, Chunks, Path, nightMaterial, glowMaterial, lin, clamp, lerp, rng, NL } from './kit.js';
+import { THREE, U, V3, Atlas, Chunks, Path, nightMaterial, glowMaterial, lin, clamp, lerp, lean, rng, NL } from './kit.js';
 import { roadMaterial, buildRoad, buildTunnels, lampPosts, light, LANES, TUN, HALF } from './road.js';
 import { Pipeline, skyDome, rainField, tyreSpray } from './render.js';
 import { Rig, CAMS } from './cams.js';
@@ -186,6 +186,7 @@ function enter(i, road = i === DOWN ? 'hibiya' : i === PASS ? 'pass' : RING[i]) 
   world.forEach((w, k) => w && (w.group.visible = k === i));
   S.di = i;
   setRoad(road);
+  fx.setGround(D.ground);
   D.sky.forEach((c, k) => U.uSky.value[k].set(...c));
   U.uAmb.value[0].set(...D.amb[0]).multiplyScalar(0.8);
   U.uAmb.value[1].set(...D.amb[1]).multiplyScalar(0.7);
@@ -312,8 +313,9 @@ function moveTraffic(dt) {
 function poseTraffic(t, dt) {
   const p = D.path.at(t.s),
     g = t.o.group;
-  g.position.set(p.x + Math.cos(p.a) * t.lat, 0, p.z + Math.sin(p.a) * t.lat);
+  g.position.set(p.x + Math.cos(p.a) * t.lat, p.y, p.z + Math.sin(p.a) * t.lat);
   g.rotation.set(0, -p.a + (t.dir < 0 ? Math.PI : 0), 0);
+  lean(g, D.path, t.s, t.lat, t.dir < 0 ? Math.PI : 0);
   t.o.update({ dt, speed: t.v, brake: t.brake, t: S.t, rain: S.rain });
   const c = rig.cam.position;
   g.visible =
@@ -432,10 +434,12 @@ function poseHero(dt) {
   const p = D.path.at(S.s),
     g = hero.group,
     bump = calm ? 0 : Math.sin(S.s * 1.7) * Math.sin(S.s * 0.43) * 0.006 * Math.min(1, S.v / 12);
-  g.position.set(p.x + Math.cos(p.a) * S.lat, bump, p.z + Math.sin(p.a) * S.lat);
+  g.position.set(p.x + Math.cos(p.a) * S.lat, p.y + bump, p.z + Math.sin(p.a) * S.lat);
   const yaw = S.camp ? S.yaw : Math.atan2(S.vl, Math.max(S.v, 3)) * 1.25;
   g.rotation.order = 'YXZ';
   g.rotation.set(0, -p.a - yaw, 0);
+  lean(g, D.path, S.s, S.lat, yaw);
+  U.uTilt.value = D.path.slope(S.s) * Math.cos(yaw);
   g.userData.roll = S.roll;
   hero.update({
     dt,
@@ -462,6 +466,8 @@ function poseHero(dt) {
 }
 
 // ---------- frame ----------
+/** How much of the mirror in the road to show: it is level, so on the pass only the tunnel at its foot has one */
+const mirrored = () => (D.path.hs ? 1 - clamp((S.s - 250) / 30, 0, 1) : 1);
 const tmpV = new THREE.Vector3();
 function frame(dt, full) {
   U.uTime.value = S.t;
@@ -526,6 +532,7 @@ function frame(dt, full) {
     expo: 1,
     back,
     full,
+    mirror: mirrored(),
   });
 }
 
@@ -1528,7 +1535,12 @@ function shot(o = {}) {
     c.fov = o.fov || 55;
     c.updateProjectionMatrix();
     pickLights();
-    pipe.render(scene, c, { roads: D.rms || [D.rm], probeAt: V3(0, 1.3, 0).applyMatrix4(hero.group.matrixWorld), full: true });
+    pipe.render(scene, c, {
+      roads: D.rms || [D.rm],
+      probeAt: V3(0, 1.3, 0).applyMatrix4(hero.group.matrixWorld),
+      full: true,
+      mirror: mirrored(),
+    });
   }
   return { url: $('view').toDataURL('image/png'), calls: pipe.calls, tris: pipe.tris, W: pipe.W, H: pipe.H, len: D.path.len };
 }
