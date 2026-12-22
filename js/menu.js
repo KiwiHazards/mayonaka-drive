@@ -1,5 +1,6 @@
 // The campaign's menus and HUD, built in the DOM inside `root`. Styles: campaign.css.
 import { createTuner, createSlideGauge } from './tuner.js';
+import { createGps } from './gps.js';
 import {
   CAR_STATS,
   CAR_IDS,
@@ -9,10 +10,8 @@ import {
   EVENTS,
   TRAPS,
   RIVALS,
-  SHOPS,
   CHAPTERS,
   DISTRICTS,
-  LOOP_M,
   LOOK_COST,
   eventById,
   eventLength,
@@ -130,8 +129,6 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     ctx = {},
     previewing = false,
     counter = 0,
-    filter = 'all',
-    pick = null,
     sel = {},
     lastFocus = null;
   const top = () => stack[stack.length - 1];
@@ -194,7 +191,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
   const go = (screen, arg) => {
     sound('ok');
     stack.push({ screen, arg });
-    pick = null;
+    gps.deselect();
     render(true);
   };
   function panel(kind, title, jp, body, foot, { back: canBack = true, money = true } = {}) {
@@ -357,7 +354,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
           : h('p', { class: 'cm-note', text: 'Nothing to set here yet. Sound and camera controls are on the deck below.' }),
       ]);
     },
-    map: mapScreen,
+    map: () => gps.screen(),
     setup: id => tuner.screen(id || car()),
     garage() {
       const ids = CAR_IDS.filter(id => career.owns(id));
@@ -810,7 +807,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
         { class: 'cm-meta' },
         h('span', { class: 'cm-tag' }, icon(e.type), e.boss ? 'Boss duel' : TYPE[e.type]),
         h('span', {
-          text: `${DISTRICTS[e.di].name} · ${e.laps ? (e.laps === 1 ? '1 lap, ' : e.laps + ' laps, ') : ''}${km(eventLength(e))} · ${e.cls ? 'Class ' + e.cls + ' or lower' : 'Any class'}${e.rain ? ' · Rain' : ''}`,
+          text: `${DISTRICTS[e.di]?.name || 'City centre'} · ${e.laps ? (e.laps === 1 ? '1 lap, ' : e.laps + ' laps, ') : ''}${km(eventLength(e))} · ${e.cls ? 'Class ' + e.cls + ' or lower' : 'Any class'}${e.rain ? ' · Rain' : ''}`,
         }),
       ),
       h('p', { text: e.blurb }),
@@ -881,258 +878,26 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     render: () => render(),
   });
 
-  // ------------------------------------------------------------ map
-  const OFFSET = [0, 1920, 4140],
-    CUT = 150; // metres round the loop where each district begins
-  const loopAt = (di, sm) => (OFFSET[di] + sm - CUT + LOOP_M) % LOOP_M;
-  function ringPoint(m, r = 1) {
-    // a squared-off circle, clockwise from the upper left
-    const a = (m / LOOP_M) * Math.PI * 2 - Math.PI * 0.8,
-      c = Math.cos(a),
-      d = Math.sin(a),
-      p = 2 / 2.8;
-    return [50 + 33 * r * Math.sign(c) * Math.abs(c) ** p, 50 + 33 * r * Math.sign(d) * Math.abs(d) ** p];
-  }
-  const snap = v => Math.round(v / 1.25) * 1.25;
-  const arc = (a, b, r = 1) => {
-    let d = '';
-    for (let i = 0; i <= 60; i++) {
-      const [x, y] = ringPoint(a + ((b - a) * i) / 60, r);
-      d += (i ? 'L' : 'M') + snap(x) + ' ' + snap(y);
-    }
-    return d;
-  };
-  function placeList() {
-    const spots = new Map(),
-      order = { open: 0, done: 1, locked: 2 };
-    for (const e of EVENTS) {
-      const st = career.status(e.id),
-        o = spots.get(e.spot);
-      if (!o || order[st.status] < order[o.st.status] || (st.status === o.st.status && st.status !== 'locked'))
-        spots.set(e.spot, { e, st });
-    }
-    return [...spots.values()];
-  }
-  function mapScreen() {
-    const events = EVENTS.map((e, i) => ({ key: e.id, kind: e.type, e, st: career.status(e.id), i })).sort(
-      (a, b) => ({ open: 0, done: 1, locked: 2 })[a.st.status] - { open: 0, done: 1, locked: 2 }[b.st.status] || a.i - b.i,
-    );
-    const places = [...SHOPS.map(p => ({ key: p.id, kind: p.kind, shop: p })), ...TRAPS.map(t => ({ key: t.id, kind: 'trap', trap: t }))];
-    const FILTERS = [
-      ['all', 'All'],
-      ['race', 'Race'],
-      ['time', 'Time'],
-      ['drift', 'Drift'],
-      ['tofu', 'Tofu'],
-      ['duel', 'Duel'],
-      ['places', 'Places'],
-    ];
-    const shown = [...events, ...places].filter(x => filter === 'all' || (filter === 'places' ? !x.e : x.kind === filter));
-    const choose = key => {
-      sound('ok');
-      pick = key;
-      lastFocus = 'start';
-      render();
-    };
-    const chosen = [...events, ...places].find(x => x.key === pick);
-
-    const svg = s('svg', {
-      viewBox: '0 0 100 100',
-      class: 'cm-ring',
-      role: 'img',
-      'aria-label': 'The loop: Roppongi, Shinjuku and Tokyo Bay joined by tunnels',
-    });
-    for (const [d, cls] of [
-      [arc(0, LOOP_M), 'edge'],
-      [arc(0, LOOP_M), 'road'],
-      [arc(0, LOOP_M), 'lane'],
-    ])
-      svg.append(s('path', { d, class: cls }));
-    for (const m of OFFSET) svg.append(s('path', { d: arc(m - 190, m + 190), class: 'tunnel' }));
-    DISTRICTS.forEach((d, i) => {
-      const [x, y] = [
-        [50, 3.8],
-        [82, 89],
-        [19, 89],
-      ][i];
-      const t = s('text', { x, y, class: 'name' });
-      t.textContent = d.name;
-      const j = s('text', { x, y: y + 5, class: 'jp', lang: 'ja' });
-      j.textContent = d.jp;
-      svg.append(t, j);
-    });
-    const mid = s('text', { x: 50, y: 50, class: 'jp' });
-    mid.textContent = '環状 6.4 km';
-    svg.append(mid);
-    const board = h('div', { class: 'cm-board' }, svg);
-    const pin = (di, sm, r, cls, ico, key, label) => {
-      const [x, y] = ringPoint(loopAt(di, sm), r);
-      board.append(
-        h(
-          'button',
-          {
-            type: 'button',
-            tabindex: '-1',
-            class: `cm-pin ${cls}${pick === key ? ' sel' : ''}`,
-            style: `left:${x}%;top:${y}%`,
-            title: label,
-            'aria-label': label,
-            onclick: () => choose(key),
-          },
-          icon(ico),
-        ),
-      );
-    };
-    for (const t of TRAPS) pin(t.di, t.s, 0.77, 'trap', 'trap', t.id, t.name);
-    for (const p of SHOPS) pin(p.di, p.s, 0.77, 'shop', p.kind, p.id, p.name);
-    for (const { e, st } of placeList()) {
-      const shownHere = chosen?.e?.spot === e.spot ? chosen : null,
-        v = shownHere ? shownHere.e : e,
-        vs = shownHere ? shownHere.st : st;
-      pin(v.di, v.s, 1, vs.status, vs.status === 'locked' ? 'lock' : v.type, v.id, v.name);
-    }
-    const where = act('where');
-    if (where) {
-      const [x, y] = ringPoint(loopAt(where.di, where.s), 1.11);
-      board.append(
-        h('span', { class: 'cm-you', style: `left:${x}%;top:${y}%`, role: 'img', 'aria-label': 'You are here' }, icon('player')),
-      );
-    }
-
-    const chips = h(
-      'div',
-      { class: 'cm-filters', role: 'group', 'aria-label': 'Filter' },
-      FILTERS.map(([k, label]) =>
-        button(
-          label,
-          () => {
-            filter = k;
-            sound('ok');
-            render();
-          },
-          { 'aria-pressed': String(filter === k), 'data-k': 'f-' + k },
-        ),
-      ),
-    );
-    const list = h(
-      'div',
-      { class: 'cm-events' },
-      shown.map((x, n) => {
-        const status = x.e ? x.st.status : '';
-        const title = x.e ? x.e.name : x.shop ? x.shop.name : x.trap.name;
-        const sub = x.e
-          ? `${x.e.boss ? 'Boss duel' : TYPE[x.e.type]} · ${DISTRICTS[x.e.di].name}`
-          : x.shop
-            ? x.shop.kind === 'garage'
-              ? 'Tuning shop'
-              : 'Car dealer'
-            : `Speed trap · ${DISTRICTS[x.trap.di].name}`;
-        const right = x.e
-          ? status === 'done'
-            ? medalIcon(career.state.done[x.e.id].medal)
-            : status === 'locked'
-              ? icon('lock')
-              : h('em', { text: 'Open' })
-          : x.trap
-            ? stars(x.trap.stars.filter(v => (career.state.traps[x.trap.id] || 0) >= v).length)
-            : null;
-        return h(
-          'button',
-          {
-            type: 'button',
-            class: 'cm-row ' + status,
-            'data-k': 'ev-' + x.key,
-            'data-first': n === 0 ? true : null,
-            'aria-current': pick === x.key ? 'true' : null,
-            onclick: () => choose(x.key),
-          },
-          icon(x.e ? x.e.type : x.kind),
-          h('span', {}, h('b', { text: title }), h('small', { text: sub })),
-          right,
-        );
-      }),
-    );
-
-    let detail;
-    if (!chosen) detail = h('div', { class: 'cm-info empty' }, h('p', { class: 'cm-note', text: 'Pick a pin or an event.' }));
-    else {
-      const x = chosen,
-        travel = () => {
-          sound('ok');
-          close();
-          act('travel', x.key);
-        };
-      const can = x.e ? career.eligible(x.e.id) : null;
-      const body = x.e
-        ? [h('h3', {}, x.e.name, ' ', h('small', { lang: 'ja', text: x.e.jp })), ...eventDetail(x.e, x.st, false)]
-        : x.shop
-          ? [
-              h('h3', {}, x.shop.name, ' ', h('small', { lang: 'ja', text: x.shop.jp })),
-              h('p', {
-                text: x.shop.kind === 'garage' ? 'Parts and paint. The kettle is always on.' : 'Seven cars under one sodium lamp.',
-              }),
-              h('p', { class: 'cm-meta', text: DISTRICTS[x.shop.di].name }),
-            ]
-          : [
-              h('h3', { text: x.trap.name }),
-              h('p', { text: 'Go through as fast as you dare.' }),
-              h(
-                'dl',
-                { class: 'cm-facts' },
-                h('div', {}, h('dt', { text: 'Stars at' }), h('dd', { text: x.trap.stars.join(', ') + ' km/h' })),
-                h(
-                  'div',
-                  {},
-                  h('dt', { text: 'Best' }),
-                  h('dd', { text: career.state.traps[x.trap.id] ? career.state.traps[x.trap.id] + ' km/h' : 'Not yet' }),
-                ),
-              ),
-            ];
-      const buttons = [
-        x.e
-          ? button('Start', () => go('event', x.e.id), {
-              class: 'cm-primary',
-              'data-k': 'start',
-              'aria-disabled': x.st.status === 'locked' ? 'true' : null,
-              why: x.st.reason || can.why,
-            })
-          : null,
-        x.shop
-          ? button(x.shop.kind === 'garage' ? 'Open garage' : 'Open dealer', () => go(x.shop.kind), {
-              class: 'cm-primary',
-              'data-k': 'start',
-            })
-          : null,
-        button('Drive there', travel, { 'data-k': x.trap ? 'start' : 'travel', class: x.trap ? 'cm-primary' : '' }),
-      ];
-      detail = h(
-        'div',
-        { class: 'cm-info' },
-        h(
-          'div',
-          { class: 'cm-scroll' },
-          button(
-            'List',
-            () => {
-              sound('back');
-              lastFocus = 'ev-' + pick;
-              pick = null;
-              render();
-            },
-            { class: 'cm-tolist', 'data-k': 'tolist' },
-          ),
-          body,
-        ),
-        h('div', { class: 'cm-actions' }, buttons),
-      );
-    }
-    return panel(
-      'full',
-      'Map',
-      '地図',
-      h('div', { class: 'cm-map' + (chosen ? ' picked' : '') }, board, h('div', { class: 'cm-side' }, chips, list), detail),
-    );
-  }
+  // ------------------------------------------------------------ map and navigation (js/gps.js)
+  const gps = createGps({
+    h,
+    icon,
+    button,
+    panel,
+    career,
+    act,
+    sound,
+    say,
+    TYPE,
+    medalIcon,
+    stars,
+    eventDetail,
+    pop: (...a) => pop(...a),
+    go,
+    close: () => close(),
+    render: () => render(),
+    focusNext: k => (lastFocus = k),
+  });
 
   // ------------------------------------------------------------ open, close, focus
   let keys = false;
@@ -1175,7 +940,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
   function open(screen = 'hub', arg) {
     if (!career.state.current && screen !== 'results') screen = 'starter';
     stack = [{ screen, arg }];
-    pick = null;
+    gps.reset();
     show();
     render(true);
   }
@@ -1193,12 +958,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     const { screen } = top();
     if (screen === 'starter') return;
     sound('back');
-    if (screen === 'map' && pick && matchMedia('(max-width: 1099px)').matches) {
-      lastFocus = 'ev-' + pick;
-      pick = null;
-      render();
-      return;
-    }
+    if (screen === 'map' && gps.unpick()) return;
     if (stack.length === 1 || screen === 'results') {
       close();
       act('resume');
@@ -1248,6 +1008,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     'keydown',
     e => {
       if (!stack.length || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (top().screen === 'map' && gps.key(e)) return;
       const d = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key];
       const field = e.target.matches?.('input, select');
       keys = true;
@@ -1314,8 +1075,8 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
   );
   H.map = h('canvas', { class: 'hud-map', width: 96, height: 96, role: 'img', 'aria-label': 'Minimap' });
   H.nitro = el('hud-nitro', h('span', { text: 'Nitro' }), el('hud-gauge', (H.nitroFill = t('', 'i'))));
-  hudEl.append(H.money, H.race, H.count, H.wrong, H.skill, H.near, H.prompt, H.map, H.nitro);
-  const g = H.map.getContext('2d');
+  hudEl.append(H.money, H.race, H.count, H.wrong, H.skill, H.near, H.prompt, H.map, H.nitro, gps.card);
+  gps.attach(H.map);
   const seen = new Map();
   const set = (node, key, v, apply) => {
     let o = seen.get(node);
@@ -1329,67 +1090,9 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
   const vis = (node, on) => set(node, 'v', !on, x => (node.hidden = x));
   const fill = (node, v) => set(node, 'w', Math.round(Math.max(0, Math.min(1, v || 0)) * 200) / 2, x => (node.style.width = x + '%'));
   const cls = (node, name, on) => set(node, name, !!on, x => node.classList.toggle(name, x));
-  const BLIP = {
-    rival: '#ff6a5e',
-    traffic: '#a99bc4',
-    event: '#ffd9a0',
-    trap: '#8ff5dc',
-    shop: '#7fd3ff',
-    garage: '#7fd3ff',
-    dealer: '#7fd3ff',
-    gate: '#f7ead8',
-  };
-  const RANGE = 220;
-  function drawMap(m) {
-    const k = 48 / RANGE,
-      X = x => Math.round(48 + x * k),
-      Y = y => Math.round(58 - y * k);
-    g.fillStyle = '#171126';
-    g.fillRect(0, 0, 96, 96);
-    if (m.line?.length) {
-      g.lineJoin = 'round';
-      for (const [w, c] of [
-        [11, '#594b76'],
-        [7, '#2d2542'],
-      ]) {
-        g.lineWidth = w;
-        g.strokeStyle = c;
-        g.beginPath();
-        m.line.forEach(([x, y], i) => (i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y))));
-        g.stroke();
-      }
-    }
-    for (const [x, y, kind] of m.blips || []) {
-      let px = X(x),
-        py = Y(y);
-      if (kind !== 'traffic') {
-        px = Math.max(8, Math.min(87, px));
-        py = Math.max(8, Math.min(87, py));
-      }
-      g.fillStyle = '#0a0612';
-      g.fillRect(px - 4, py - 4, 8, 8);
-      g.fillStyle = BLIP[kind] || '#f7ead8';
-      g.fillRect(px - 3, py - 3, 6, 6);
-    }
-    g.fillStyle = '#0a0612';
-    for (const [x, y, w] of [
-      [46, 50, 4],
-      [44, 54, 8],
-      [42, 58, 12],
-    ])
-      g.fillRect(x, y, w, 5);
-    g.fillStyle = '#8ff5dc';
-    for (const [x, y, w] of [
-      [47, 51, 2],
-      [46, 54, 4],
-      [45, 57, 6],
-      [43, 60, 3],
-      [50, 60, 3],
-    ])
-      g.fillRect(x, y, w, 3);
-  }
   function hud(st) {
     vis(hudEl, !!st);
+    gps.hud(st);
     if (!st) return;
     const racing = st.mode !== 'roam',
       type = st.type;
@@ -1448,8 +1151,6 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       text(H.key, st.prompt.key);
       text(H.promptText, st.prompt.text);
     }
-    vis(H.map, !!st.map);
-    if (st.map) drawMap(st.map);
     slide.update(st.slide);
     vis(H.nitro, st.nitro != null);
     if (st.nitro != null) fill(H.nitroFill, st.nitro);
@@ -1469,6 +1170,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     back,
     hud,
     pop,
+    gps,
     settingsSlot,
     get isOpen() {
       return stack.length > 0;
