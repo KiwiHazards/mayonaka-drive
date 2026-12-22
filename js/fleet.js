@@ -2,6 +2,8 @@
 // new shells and details hung on the same machinery (see createHero), so lamps, wheels, wipers, gauges and hands all behave alike.
 // Car space as in cars.js: metres, origin on the ground under the middle, -z forward, +x right.
 import { THREE, Mesher, Atlas, V3, glowMaterial, lin, clamp, lerp } from './kit.js';
+import { findOf } from './finds.js';
+import { dressFind } from './finds-look.js';
 import {
   createHero,
   setCoarse,
@@ -2355,6 +2357,8 @@ function dress(id, group, body, skin, swap, coarse) {
 }
 
 export function buildCar(id, { detail = 'hero' } = {}) {
+  const found = findOf(id); // a found car is its model, dressed as itself
+  if (found) return dressFind(buildCar(found.model, { detail }), found);
   return detail === 'rival' ? buildRival(id) : buildHero(id);
 }
 
