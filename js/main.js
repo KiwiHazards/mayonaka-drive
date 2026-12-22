@@ -9,6 +9,7 @@ import { Campaign } from './campaign.js';
 import { ROAD, RING } from './net.js';
 import { createShutdown } from './shutdown.js';
 import buildDowntown, { buildForks } from './districts/downtown.js';
+import buildPass from './districts/pass.js';
 import { SHOPS, Career } from './career.js';
 import { createSaves } from './saves.js';
 import { createAccount, createCorner } from './account.js';
@@ -29,6 +30,7 @@ const $ = id => document.getElementById(id),
 const stage = $('stage'),
   DEFS = [roppongi, shinjuku, bay],
   DOWN = DEFS.length,
+  PASS = 4,
   SWAP = TUN / 2;
 const S = {
   di: 0,
@@ -166,13 +168,21 @@ function buildGrid() {
   scene.add(w.group, forks.group);
   return (world[DOWN] = w);
 }
+/** The mountain pass: the same */
+function buildMountain() {
+  if (world[PASS]) return world[PASS];
+  const w = buildPass();
+  w.group.visible = false;
+  scene.add(w.group);
+  return (world[PASS] = w);
+}
 /** Same world, another road of it */
 function setRoad(road) {
   S.road = road;
-  if (S.di === DOWN) D.path = ROAD[road].path;
+  if (S.di >= DOWN) D.path = ROAD[road].path;
 }
-function enter(i, road = i === DOWN ? 'hibiya' : RING[i]) {
-  D = i === DOWN ? buildGrid() : buildDistrict(i);
+function enter(i, road = i === DOWN ? 'hibiya' : i === PASS ? 'pass' : RING[i]) {
+  D = i === DOWN ? buildGrid() : i === PASS ? buildMountain() : buildDistrict(i);
   world.forEach((w, k) => w && (w.group.visible = k === i));
   S.di = i;
   setRoad(road);
@@ -892,14 +902,16 @@ async function startCampaign() {
   vol();
   P.start();
   const ask = !saves.settled && !saves.late;
-  if (ask || !world[DOWN]) {
+  if (ask || !world[PASS]) {
     camp.opening = true;
     $('go2').textContent = 'Opening';
     if (ask) await syncSave();
-    if (!world[DOWN]) {
+    if (!world[PASS]) {
       await painted();
       if (!S.run) {
         warm(buildGrid());
+        await painted();
+        warm(buildMountain());
       }
     }
     $('go2').textContent = 'Campaign';
@@ -1018,7 +1030,7 @@ function ui(now) {
   const key = [S.di, S.road, tun, P.track, P.on, S.wantRain, S.paint, S.look, S.photo].join();
   if (key === ui.k) return;
   ui.k = key;
-  const here = S.di === DOWN ? ROAD[S.road] : null;
+  const here = S.di >= DOWN ? ROAD[S.road] : null;
   $('place').textContent = tun ? 'トンネル' : here ? here.jp : D.def.jp;
   $('street').textContent = tun ? 'Tunnel' : here ? here.name : D.def.road;
   $('tune').textContent = tr.title;
@@ -1450,7 +1462,7 @@ function warm(w) {
   world.forEach((x, i) => x && (x.group.visible = vis[i]));
 }
 
-/** Test hook: draw one still. {d: district 0-3, road (downtown), forks: show the signs, s, lat, cam: id, rain, kmh, dx, dy, zoom, traffic: [[ds, lat, dir, typeIndex]], t, steer, brake, look} */
+/** Test hook: draw one still. {d: district 0-4, road (downtown), forks: show the signs, s, lat, cam: id, rain, kmh, dx, dy, zoom, traffic: [[ds, lat, dir, typeIndex]], t, steer, brake, look} */
 function shot(o = {}) {
   if (o.car || o.fit) useCar(o.car || hero.id, o.fit || {});
   if (o.look) pipe.look = S.look = o.look;
@@ -1475,7 +1487,7 @@ function shot(o = {}) {
   S.ind = o.ind || 0;
   if (o.paint != null) hero.setPaint((S.paint = o.paint));
   const L = D.path.len;
-  S.tun = D.path.open ? 0 : Math.max(1 - clamp((S.s - TUN + 24) / 30, 0, 1), clamp((S.s - (L - TUN) + 6) / 30, 0, 1));
+  S.tun = D.path.open ? 0 : Math.max(1 - clamp((S.s - TUN + 24) / 30, 0, 1), D.path.dead ? 0 : clamp((S.s - (L - TUN) + 6) / 30, 0, 1));
   traffic.forEach(t => {
     t.on = false;
     t.o.group.visible = false;

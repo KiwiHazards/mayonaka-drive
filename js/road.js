@@ -5,6 +5,16 @@ export const HALF = 7.6,
   TUN = 300; // carriageway half width, back of the pavement, tunnel length at each end
 export const LANES = { ours: [-5.4, -2.1], theirs: [2.1, 5.4] };
 
+// what lies on the asphalt of a city road: worn lanes, paint, zebra crossings, pavement. A road of another width brings its own
+// as def.surface, reading its half widths from vW (left, right), the `wide` attribute of its geometry.
+const SURFACE = `float wear=band(mod(al-2.1,3.3),.75,.28)+band(mod(al-2.1,3.3),2.55,.28); alb*=1.-.16*min(wear,1.);
+      float seam=band(lat+3.1*sin(floor(s/47.)*7.),0.,.03)*step(.5,h11(floor(s/47.))); alb*=1.-.4*seam; float walk=smoothstep(7.57,7.6,al), paint=0.; vec3 pc=vec3(.62,.6,.58);
+      if(walk<.5){ float out1=band(al,7.05,.075); float dash= uKind<.5? step(fract(s/10.),.5) : step(fract(s/20.),.4); float lane=band(al,3.75,.07)*dash; paint=max(out1,lane);
+        if(uKind<.5&&inTun<.5||uOpen>.5){ float mid=max(band(al,.16,.06),0.); paint=max(paint,mid); if(mid>.4) pc=vec3(.75,.42,.06); } else paint=max(paint,band(al,.72,.07));
+        for(int i=0;i<8;i++){ float d=s-uCross[i]; if(abs(d)<9.){ float z=band(d,0.,1.9)*step(fract(al/.95+.25),.5)*step(al,7.2); paint=paint*step(3.2,abs(d))+z; paint=max(paint,band(d,-5.2,.2)*step(lat,-.3)*step(al,7.)); paint=max(paint,band(d,5.2,.2)*step(.3,lat)*step(al,7.)); } }
+        paint*=.55+.45*smoothstep(.25,.55,n2+.25*n1); alb=mix(alb,pc,clamp(paint,0.,1.)*.85); }
+      else { vec2 q=vec2(s,al)/.6; vec2 g=abs(fract(q)-.5); float ln=smoothstep(.5-fwidth(q.x)*1.2-.03,.5,max(g.x,g.y))*(1.-smoothstep(.2,.7,fwidth(q.x))); alb=mix(vec3(.15,.13,.14),vec3(.11,.10,.115),h21(floor(q)))*(1.-.45*ln); alb=mix(alb,vec3(.42,.28,.04)*(.7+.3*step(.5,fract(s*3.3))),band(al,8.7,.16)); alb=mix(alb,vec3(.24,.23,.235),1.-smoothstep(7.78,7.82,al)); if(uKind>.5) alb=vec3(.10,.10,.115)*(.8+.4*n2); }`;
+/** def: {kind, surface}. cross: crossings, s of each */
 export function roadMaterial(def, path, cross) {
   return new THREE.ShaderMaterial({
     uniforms: {
@@ -17,17 +27,11 @@ export function roadMaterial(def, path, cross) {
       uEnds: { value: new THREE.Vector2(TUN, path.len - TUN) },
       uCross: { value: Array.from({ length: 8 }, (_, i) => cross[i] ?? -999) },
     },
-    vertexShader: `varying vec3 vP,vN; varying vec2 vU; void main(){ vU=uv; vP=(modelMatrix*vec4(position,1.)).xyz; vN=normal; gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`,
-    fragmentShader: `precision highp float; varying vec3 vP,vN; varying vec2 vU; uniform sampler2D uRefl; uniform float uRefOn,uOpen; uniform mat4 uReflMat; uniform float uKind,uCross[8]; uniform vec2 uEnds; ${GLSL}
+    vertexShader: `${def.surface ? 'attribute vec2 wide;' : 'const vec2 wide=vec2(7.6);'} varying vec2 vW; varying vec3 vP,vN; varying vec2 vU; void main(){ vU=uv; vW=wide; vP=(modelMatrix*vec4(position,1.)).xyz; vN=normal; gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`,
+    fragmentShader: `precision highp float; varying vec3 vP,vN; varying vec2 vU,vW; uniform sampler2D uRefl; uniform float uRefOn,uOpen; uniform mat4 uReflMat; uniform float uKind,uCross[8]; uniform vec2 uEnds; ${GLSL}
     float band(float x,float c,float w){ float f=fwidth(x)*.75; return 1.-smoothstep(w-f,w+f,abs(x-c)); }
     void main(){ if(uMirror>.5) discard; float lat=vU.x,s=vU.y,al=abs(lat); vec3 I=vP-cameraPosition; float dist=length(I); vec3 R=I/dist,N=normalize(vN); float inTun=max(1.-smoothstep(uEnds.x-6.,uEnds.x+10.,s),smoothstep(uEnds.y-10.,uEnds.y+6.,s));
-      float n1=vnoise(vP.xz*.35),n2=vnoise(vP.xz*2.3),n3=h21(floor(vP.xz*14.)); vec3 alb=vec3(.076,.073,.086)*(.75+.5*n2+.35*(n3-.5)*smoothstep(1.5,9.,dist)); float wear=band(mod(al-2.1,3.3),.75,.28)+band(mod(al-2.1,3.3),2.55,.28); alb*=1.-.16*min(wear,1.);
-      float seam=band(lat+3.1*sin(floor(s/47.)*7.),0.,.03)*step(.5,h11(floor(s/47.))); alb*=1.-.4*seam; float walk=smoothstep(7.57,7.6,al), paint=0.; vec3 pc=vec3(.62,.6,.58);
-      if(walk<.5){ float out1=band(al,7.05,.075); float dash= uKind<.5? step(fract(s/10.),.5) : step(fract(s/20.),.4); float lane=band(al,3.75,.07)*dash; paint=max(out1,lane);
-        if(uKind<.5&&inTun<.5||uOpen>.5){ float mid=max(band(al,.16,.06),0.); paint=max(paint,mid); if(mid>.4) pc=vec3(.75,.42,.06); } else paint=max(paint,band(al,.72,.07));
-        for(int i=0;i<8;i++){ float d=s-uCross[i]; if(abs(d)<9.){ float z=band(d,0.,1.9)*step(fract(al/.95+.25),.5)*step(al,7.2); paint=paint*step(3.2,abs(d))+z; paint=max(paint,band(d,-5.2,.2)*step(lat,-.3)*step(al,7.)); paint=max(paint,band(d,5.2,.2)*step(.3,lat)*step(al,7.)); } }
-        paint*=.55+.45*smoothstep(.25,.55,n2+.25*n1); alb=mix(alb,pc,clamp(paint,0.,1.)*.85); }
-      else { vec2 q=vec2(s,al)/.6; vec2 g=abs(fract(q)-.5); float ln=smoothstep(.5-fwidth(q.x)*1.2-.03,.5,max(g.x,g.y))*(1.-smoothstep(.2,.7,fwidth(q.x))); alb=mix(vec3(.15,.13,.14),vec3(.11,.10,.115),h21(floor(q)))*(1.-.45*ln); alb=mix(alb,vec3(.42,.28,.04)*(.7+.3*step(.5,fract(s*3.3))),band(al,8.7,.16)); alb=mix(alb,vec3(.24,.23,.235),1.-smoothstep(7.78,7.82,al)); if(uKind>.5) alb=vec3(.10,.10,.115)*(.8+.4*n2); }
+      float n1=vnoise(vP.xz*.35),n2=vnoise(vP.xz*2.3),n3=h21(floor(vP.xz*14.)); vec3 alb=vec3(.076,.073,.086)*(.75+.5*n2+.35*(n3-.5)*smoothstep(1.5,9.,dist)); ${def.surface || SURFACE}
       float pud=smoothstep(.52,.72,n1*.75+n2*.25+uRain*.16)*(1.-walk*.6); float wet=mix(.62,1.,uRain)*(1.-.72*inTun); vec3 V=-R;
       vec3 rn=vec3((n2-.5)*.05,1.,(vnoise(vP.zx*2.7+9.)-.5)*.05); if(uRain>.05&&inTun<.5&&dist<60.){ for(int k=0;k<2;k++){ vec2 q=vP.xz*(1.5+float(k)*.7)+float(k)*4.7,id=floor(q),f=fract(q)-.5; float t=fract(uTime*1.5+h21(id)),r=length(f+.3*(vec2(h21(id+2.),h21(id+5.))-.5)); float w=sin((r-t*.45)*48.)*smoothstep(.09,0.,abs(r-t*.45))*(1.-t)*uRain; rn.xz+=normalize(f+1e-3)*w*.22; } }
       vec3 spec,l=mix(uAmb[1],uAmb[0],.9)*(1.-.7*uTun)+uMoonCol*.6*(1.-uTun)+lampLight(vP,N,V,.35,spec)+headLight(vP,N)*1.25; alb*=1.-.35*wet; vec3 col=alb*l;
@@ -170,7 +174,7 @@ export function buildTunnels(ctx) {
   for (const [a, b] of [
     [0, TUN],
     [L - TUN, L],
-  ]) {
+  ].slice(0, path.dead ? 1 : 2)) {
     for (let s = a; s < b; s += 3)
       for (const sd of [-1, 1]) {
         const m = chunks.at(s),
@@ -246,7 +250,7 @@ export function buildTunnels(ctx) {
   for (const [s, face] of [
     [TUN, -1],
     [L - TUN, 1],
-  ]) {
+  ].slice(0, path.dead ? 1 : 2)) {
     // portals: a hillside with a lit concrete mouth
     const m = chunks.at(s - face * 0.5).at(path.frame(s, 0, 0, face < 0 ? Math.PI : 0)),
       z = 0,
