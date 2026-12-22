@@ -34,5 +34,6 @@ for (const t of D.traffic())
     seen.add(t.ty.name);
     measure(t.ty.name, t.o.group);
   }
+for (const id of ['margrave', 'regent']) measure(id, C.E.black(id).group);
 for (const k of D.camp().E.squad()) measure(k.name, k.make().group);
 return out.join('\n') + `\n${bad} wrong`;

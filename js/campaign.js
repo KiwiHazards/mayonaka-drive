@@ -10,6 +10,8 @@ import { HULL, hull, box, collide } from './crash.js';
 import { hunt, carry, callOff } from './pursuit.js';
 import { Police } from './police.js';
 import { DriftLog } from './drift.js';
+import { Job } from './jobs.js';
+import { BAR, jobById } from './story.js';
 import { Career, EVENTS, TRAPS, RIVALS, SHOPS, eventLength, specOf } from './career.js';
 const HALF = 7.6, // past this inside a crossing the car belongs to the other road
   LANE = [-5.4, -2.1, 2.1, 5.4],
@@ -23,6 +25,8 @@ const TINT = {
     duel: '#ff7a3c',
     garage: '#7ab8ff',
     dealer: '#7ab8ff',
+    bar: '#ff9ec4',
+    job: '#ffd27a',
     trap: '#c8b6ff',
     shake: '#6ea8ff',
   },
@@ -61,6 +65,7 @@ export class Campaign {
     this.skill = null;
     this.inp = { steer: 0, gas: 0, brake: 0, hand: 0, nos: 0 };
     this.ev = null;
+    this.job = null; // a job from the bar under way: see jobs.js
     this.time = 0;
     this.manual = false;
     this.menu = null;
@@ -213,8 +218,10 @@ export class Campaign {
           if (st !== 'locked' && (!at[e.spot] || at[e.spot].st === 'done')) at[e.spot] = { e, st };
         }
       for (const { e } of Object.values(at)) add(e, e.type, KERB);
-      for (const s of SHOPS) if (here(s)) add(s, s.kind, KERB);
+      for (const s of SHOPS) if (here(s) && this.career.welcome(s)) add(s, s.kind, KERB);
       for (const t of TRAPS) if (here(t)) add(t, 'trap', 0);
+    } else if (this.job) {
+      for (const p of this.job.lights) if (here(p)) add(p, 'job', 0, 'race');
     } else if (this.ev?.road) {
       const { to, type } = this.ev;
       if (to && ROAD[to.road].di === S.di) add({ id: 'finish', ...to }, type, 0, 'race');
@@ -236,6 +243,10 @@ export class Campaign {
     this.marks();
     this.E.rain(this.roamRain || false);
     this.E.P.intensity?.(0.6);
+    if (!this.told && this.career.welcome(BAR) && !this.career.beat().done && !this.career.beat().wait) {
+      this.told = true; // once a night is enough
+      this.E.pop(`Someone is waiting at ${BAR.name}`, 'skill');
+    }
   }
   recover() {
     const b = this.body,
@@ -265,7 +276,7 @@ export class Campaign {
     if (ev?.closed) this.E.pop('Streets closed. No traffic.', 'good');
   }
   start(id) {
-    const ev = EVENTS.find(e => e.id === id),
+    const ev = EVENTS.find(e => e.id === id) || jobById(id),
       { S } = this.E,
       c = this.career;
     this.clearRivals();
@@ -285,6 +296,7 @@ export class Campaign {
       n = field.length,
       slot = i => [ev.s + 14 - i * 5.5, [-5.4, -2.1][i % 2]];
     if (ev.type === 'duel') this.put(ev.di, ev.s, -5.4);
+    else if (ev.type === 'job') this.put(ev.di, ev.s, ev.kind === 'duel' ? -5.4 : -2.1, 0, ev.road);
     else this.put(ev.di, slot(n)[0], n ? slot(n)[1] : -2.1, 0, ev.road);
     this.g0 = this.G(ev.di, ev.s);
     this.dist = ev.dist || (ev.laps || 1) * this.loop;
@@ -303,6 +315,7 @@ export class Campaign {
     });
     this.cls = c.rating(c.state.current).class;
     this.par = this.pars(ev);
+    if (ev.type === 'job') this.job = new Job(this, ev);
     this.marks();
     if (ev.type === 'shake') this.police.stage(ev);
     this.E.P.intensity?.(0.3);
@@ -361,11 +374,13 @@ export class Campaign {
   clearRivals() {
     for (const r of this.rivals) r.o.group.visible = false;
     this.rivals = [];
+    this.job?.stop();
+    this.job = null;
   }
   pars(ev) {
     // gold, silver, bronze
     if (ev.type === 'drift') return [...ev.target].reverse();
-    if (ev.type === 'duel' || ev.type === 'race') return null;
+    if (ev.type === 'duel' || ev.type === 'race' || ev.type === 'job') return null;
     if (ev.type === 'shake') return ev.times;
     const t = this.career.par(ev);
     return [1, 1.07, 1.16].map(k => t * k);
@@ -379,7 +394,7 @@ export class Campaign {
     const good =
         ev.type === 'race'
           ? this.place <= 3
-          : ev.type === 'duel'
+          : ev.type === 'duel' || ev.type === 'job'
             ? won
             : ev.type === 'drift'
               ? this.score >= this.par[2]
@@ -388,10 +403,12 @@ export class Campaign {
         place: ev.type === 'race' ? this.place : undefined,
         time: this.time,
         score: ev.type === 'tofu' ? 1 - this.spill : Math.round(this.score),
-        won: ev.type === 'race' ? true : ev.type === 'duel' ? won : !why,
+        won: ev.type === 'race' ? true : ev.type === 'duel' || ev.type === 'job' ? won : !why,
+        why,
       };
     this.result = res;
-    if (ev.road) {
+    if (ev.type === 'job') this.ret = { di: this.E.S.di, road: this.road, s: this.body.s, lat: this.body.lat };
+    else if (ev.road) {
       // carry on in the city: where you arrived, or back at the start
       const at = ev.type === 'shake' ? { road: this.road, di: this.E.S.di, s: this.body.s } : ev.to && won && !why ? ev.to : ev;
       this.ret = { di: ROAD[at.road].di, road: at.road, s: at.s, lat: -2.1 };
@@ -473,6 +490,11 @@ export class Campaign {
     this.race(dt);
     this.police.step(dt);
     hunt(this, dt);
+    this.job?.step(dt);
+    if (this.job?.dirty) {
+      this.job.dirty = false;
+      this.marks();
+    }
     if (b.lat !== lat) this.shoved();
     this.feats(dt);
     if (this.mode === 'roam') this.look(dt);
@@ -480,7 +502,7 @@ export class Campaign {
       const r = this.result,
         ev = this.ev;
       this.result = null;
-      const out = this.career.finish(ev.id, r);
+      const out = ev.type === 'job' ? this.career.finishJob(ev.id, r) : this.career.finish(ev.id, r);
       this.save();
       this.E.showResults(ev, { ...r, ...out });
     }
@@ -1062,6 +1084,7 @@ export class Campaign {
   rules(dt) {
     const ev = this.ev,
       b = this.body;
+    if (ev.type === 'job') return; // jobs.js
     if (ev.type === 'duel') {
       // first to the finish, nothing else
       const r = this.rivals[0];
@@ -1192,7 +1215,7 @@ export class Campaign {
       this.E.pop('Lose the police first', 'warn');
       return true;
     }
-    if (p.kind === 'garage' || p.kind === 'dealer') this.E.shop(p.kind);
+    if (p.kind === 'garage' || p.kind === 'dealer' || p.kind === 'bar') this.E.shop(p.kind);
     else this.E.card(p.id);
     return true;
   }
@@ -1203,12 +1226,22 @@ export class Campaign {
     const ev = this.ev,
       run = this.mode === 'grid' || this.mode === 'run' || this.mode === 'done';
     return {
-      rivals: this.rivals
-        .map(r => {
-          const [di, s] = this.where(r.g);
-          return { road: RING[di], s, lat: r.lat };
-        })
-        .concat(this.police.marks()),
+      rivals: this.job
+        ? [
+            ...this.job.hud().marks,
+            // the stops still to make, but the one the line leads to
+            ...(this.job.lights.length > 1 ? this.job.lights.filter(p => p.name !== this.job.goal?.name) : []).map(p => ({
+              ...p,
+              lat: 0,
+              friend: true,
+            })),
+          ]
+        : this.rivals
+            .map(r => {
+              const [di, s] = this.where(r.g);
+              return { road: RING[di], s, lat: r.lat };
+            })
+            .concat(this.police.marks()),
       course: run && !ev.road ? { di: ev.di, s: ev.s, dist: this.dist, gone: this.gone } : null,
     };
   }
@@ -1233,21 +1266,24 @@ export class Campaign {
     const face = Math.cos(b.psi) < 0 ? -1 : 1;
     m.line.forEach((q, i) => to(path.pos(b.s + face * (i * 24 - 160), 0), q));
     const ev = this.ev,
-      run = this.mode === 'grid' || this.mode === 'run' || this.mode === 'done';
+      run = this.mode === 'grid' || this.mode === 'run' || this.mode === 'done',
+      job = (run && this.job?.hud()) || null;
     return {
       slide,
+      job,
       mode: run ? (this.mode === 'grid' ? 'grid' : 'run') : 'roam',
       type: ev?.type,
       cash: c.cash,
       fans: c.fans,
-      place: this.rivals.length ? this.place || 1 : null,
-      of: this.rivals.length + 1,
-      progress:
-        !run || ev.type === 'shake'
+      place: job ? job.place : this.rivals.length ? this.place || 1 : null,
+      of: job ? job.of : this.rivals.length + 1,
+      progress: job
+        ? null
+        : !run || ev.type === 'shake'
           ? null
           : clamp(ev.limit ? this.time / ev.limit : ev.to ? 1 - this.left / this.dist : this.gone / this.dist, 0, 1),
-      time: run && ev.limit ? Math.max(0, ev.limit - this.time) : this.time,
-      goal: (run && ev.to) || null,
+      time: job ? job.time : run && ev.limit ? Math.max(0, ev.limit - this.time) : this.time,
+      goal: job ? this.job.goal : (run && ev.to) || null,
       par: this.par ? this.par[0] : null,
       count: this.count,
       nitro: b.spec.nitro ? b.nitro / b.spec.nitro : null,
