@@ -1166,12 +1166,24 @@ export class Campaign {
   }
 
   // ---------- what the HUD needs ----------
+  /** For the maps: every rival's true place on the road network, and the way a loop event goes */
+  mapState() {
+    const ev = this.ev,
+      run = this.mode === 'grid' || this.mode === 'run' || this.mode === 'done';
+    return {
+      rivals: this.rivals.map(r => {
+        const [di, s] = this.where(r.g);
+        return { road: RING[di], s, lat: r.lat };
+      }),
+      course: run && !ev.road ? { di: ev.di, s: ev.s, dist: this.dist, gone: this.gone } : null,
+    };
+  }
   hud() {
     const slide = this.log.hud(this.body);
     const S = this.E.S,
       b = this.body,
       c = this.career.state,
-      m = (this.map ||= { line: Array.from({ length: 30 }, () => [0, 0]), blips: [] }),
+      m = (this.map ||= { line: Array.from({ length: 30 }, () => [0, 0]) }),
       path = this.path,
       o = path.pos(b.s, b.lat),
       a = path.at(b.s).a + b.psi,
@@ -1186,12 +1198,6 @@ export class Campaign {
       };
     const face = Math.cos(b.psi) < 0 ? -1 : 1;
     m.line.forEach((q, i) => to(path.pos(b.s + face * (i * 24 - 160), 0), q));
-    m.blips.length = 0;
-    for (const p of this.spots || []) if (Math.abs(p.s - b.s) < 520) m.blips.push([...to(path.pos(p.s, p.lat || 0), [0, 0]), p.kind]);
-    for (const r of this.rivals) {
-      const s = this.local(r.g);
-      if (Math.abs(s - b.s) < 520) m.blips.push([...to(path.pos(s, r.lat), [0, 0]), 'rival']);
-    }
     const ev = this.ev,
       run = this.mode === 'grid' || this.mode === 'run' || this.mode === 'done';
     return {
@@ -1216,7 +1222,7 @@ export class Campaign {
       wrongWay: this.wrong > 1.2,
       prompt: this.near && this.mode === 'roam' ? { key: 'Enter', text: this.near.name } : null,
       near: this.near && this.mode === 'roam' ? { name: this.near.name, kind: this.near.kind } : null,
-      map: m,
+      map: Object.assign(m, this.mapState()),
       car: { road: this.road, s: b.s, lat: b.lat, psi: b.psi, v: b.speed },
     };
   }

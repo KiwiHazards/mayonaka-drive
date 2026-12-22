@@ -32,6 +32,7 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/setup.mjs`, `tools/grid.mjs`, `tools/net.mjs` | Setup sliders and mechanic, downtown layout, road network: Node only |
 | `tools/city.mjs` | Downtown traffic alone, in Node |
 | `tools/gps.mjs`, `tools/page/gps.js` | Map, guidance and minimap at three screen sizes; the dot on every road |
+| `tools/racemap.mjs` | The maps in events: opponents' marks against the road network, the race route and finish, your destination afterwards |
 | `tools/page/{turns,forks,routes,events,downtown,passes}.js` | Every junction and turn; every fork; driving routes through the whole city; the 24 loop events with fixed random numbers, to compare with an older build; downtown's draw calls |
 | `tools/page/{runs,errands}.js`, `tools/router.js` | City runs driven through traffic against their medal times; their edge cases (quit, retry, recover, saves); the automatic driver that follows a route |
 | `tools/downtown.mjs`, `tools/hide.mjs` | Downtown stills without the game; proof that hidden cells were not visible |

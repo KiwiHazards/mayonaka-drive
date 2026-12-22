@@ -689,6 +689,7 @@ function makeCampaign(saved) {
       where: () => ({ di: S.di, s: S.s, road: S.road }),
       racing: () => (camp.mode === 'run' ? camp.ev.id : null),
       driftLog: () => camp.log,
+      mapState: () => camp.mapState(),
       quit: () => {
         camp.ret = null;
         camp.roam();
