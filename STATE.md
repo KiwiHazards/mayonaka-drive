@@ -15,6 +15,9 @@ The barriers in the tunnel forks are gone: signs only, the lane picks the way.
 ## Next
 Tasks 7 to 12 are open, for two people side by side: docs/tasks/7-12-start-here.md. Police, a yakuza story and steady signs are being built on their own branches.
 
+## Gauges
+Garage, Gauges: seven clusters (40,000 to 2,400,000 yen) besides the free standard one, five light colours, and four extras (shift light, boost gauge with peak hold, start-up sweep, speed chime). Bought once, fitted per car; a new car starts with those of the car you came in. Saved as `gauges` (owned) and `cars[id].gauge` (fitted), both checked on load. A cluster with a nitro bar replaces the separate one. Check with tools/gauges.mjs.
+
 ## Reversing, walls and hitboxes
 Reverse steers as a real car does and needs 0.2 s at rest with the brake held. Below about 22 km/h, and always in reverse, `Body` rolls about its rear axle with no tyre model; above that, open-road driving is bit for bit what it was. Any wall is answered by `Body.touch`. Cars collide as the oriented boxes in js/crash.js. Checked by `tools/crash.mjs`, `tools/page/hull.js` and `tools/page/reverse.js`; how it feels has not been judged by a person.
 

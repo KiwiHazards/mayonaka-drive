@@ -42,6 +42,7 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/lessons.mjs OUT W H 0 look` or `drive` | Title, panel, How to play and start-up again; or every lesson done by driving. 1 in place of 0 for a phone |
 | `tools/page/shutdown.js` | Street shutdowns: courses driven against their times, every fence rammed, no traffic, all open again afterwards |
 | `tools/page/duel.js` | Every duel: a win or loss only at the finish, crashes and gaps never end it |
+| `tools/gauges.mjs money`, `shop OUT W H [1]` or `look OUT W H [1]` | Gauge clusters: buying, fitting and broken saves (Node only); the garage screen by keyboard; every cluster on the road at three revs, with a check that nothing lies over it. 1 for a phone |
 | `tools/intro.mjs OUT W H [1]` | Start-up, title, save account, icon and counter, desktop or phone |
 | `tools/sheet.py`, `tools/diff.py` | Contact sheet, image difference |
 
@@ -62,6 +63,7 @@ Only one district is shown at a time. `di` 0 Roppongi (street, 2220 m), 1 Shinju
 | js/career.js | Pure data and money: cars, parts, `specOf`, events, rivals, traps, shops, `Career` (state, prices, medals) |
 | js/menu.js, campaign.css | Campaign screens and HUD, keyboard focus. `SCREENS`, `mapScreen`, `drawMap`, `hud` |
 | js/setup.js, js/drift.js, js/tuner.js, tuner.css | Car setup (data and limits), what the mechanic reads from your driving and the slide gauge's data, the setup screen |
+| js/gauges.js, gauges.css | Gauge clusters for the campaign, drawn in code: `STYLES` (a baked `face`, a `live` part), `Cluster` (needles, sweep, redraws only on change), `createGauges` (road), `createBench` (garage preview). Prices and ownership: `GAUGES` in career.js. Casual mode always has the plain #dash |
 | js/net.js, js/districts/grid.js | Road network and routes; downtown's plots and drawing helpers made from it |
 | js/districts/downtown.js | Joins downtown's parts into `world[3]`, places the tunnel forks: `buildDowntown`, `buildForks` |
 | js/districts/{streets,junction,viaduct,forks,blocks}.js, quarters/ | The parts: ground and signals, railway, dividers and signs, buildings |

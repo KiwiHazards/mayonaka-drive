@@ -101,6 +101,34 @@ export const PARTS = {
 export const PART_IDS = Object.keys(PARTS);
 const PART_RATE = [0.035, 0.058, 0.09];
 export const LOOK_COST = { wheels: [0, 60000, 120000], wing: [0, 50000, 110000], glow: [0, 40000, 40000, 40000, 40000, 40000] };
+// Gauges: bought once for the whole garage, fitted car by car. kind: cluster, light (its colour) or extra (switched on and off)
+const gauge = (kind, name, jp, price, desc) => ({ kind, name, jp, price, desc });
+export const GAUGES = {
+  std: gauge('cluster', 'Standard', '純正', 0, 'Digits and a bar of revs. Nothing in the way.'),
+  taxi: gauge('cluster', 'Night taxi', '深夜タクシー', 40000, 'A ribbon of revs, a red meter, and a sign that knows if you are working.'),
+  pods: gauge('cluster', 'Three pods', '三連メーター', 90000, 'Deep chrome dials with the revs in the middle. Shows boost.'),
+  vfd: gauge('cluster', 'Blue digital', '蛍光デジタル', 160000, 'Glowing tubes under dark glass. Shows boost and nitro.'),
+  moon: gauge('cluster', 'Half moon', '白い半月', 240000, 'A lit white face with dark numbers and a red needle. Shows nitro.'),
+  bay: gauge('cluster', 'Bayshore 360', '湾岸', 420000, 'Matte black twin dials for people who need the last third.'),
+  pit: gauge('cluster', 'Pit logger', '計測器', 900000, 'A racing display with rev lights and one big gear. Shows boost and nitro.'),
+  vu: gauge('cluster', 'Last set', 'ジャズ喫茶', 2400000, 'Walnut, brass and two lit meters from an old amplifier.'),
+  green: gauge('light', 'Green', '緑', 20000),
+  amber: gauge('light', 'Amber', '橙', 20000),
+  ice: gauge('light', 'Ice blue', '青', 20000),
+  red: gauge('light', 'Red', '赤', 20000),
+  white: gauge('light', 'White', '白', 20000),
+  shift: gauge('extra', 'Shift light', 'シフト灯', 50000, 'A lamp for when to change up. The pit logger has its own.'),
+  boost: gauge('extra', 'Boost gauge', '過給圧計', 70000, 'A small dial with a second hand that holds the peak.'),
+  sweep: gauge(
+    'extra',
+    'Start-up sweep',
+    '始動演出',
+    30000,
+    'Every needle runs to the top and back as you set off. Not for the standard cluster.',
+  ),
+  chime: gauge('extra', 'Speed chime', '速度警告音', 10000, 'Rings three times past 105 km/h, like the family car did.'),
+};
+export const GAUGE_IDS = Object.keys(GAUGES);
 const LOOK_MAX = { paint: 7, wheels: 2, wing: 2, glow: 5 };
 
 export const CLASSES = ['D', 'C', 'B', 'A', 'S'];
@@ -895,6 +923,17 @@ const cleanLook = l => Object.fromEntries(Object.entries(LOOK_MAX).map(([k, m]) 
 const fail = why => ({ ok: false, why });
 const slotName = (n, i) => (typeof n === 'string' && n.trim() ? n.trim().slice(0, 16) : 'Setup ' + (i + 1));
 
+/** What a save says is fitted, without anything unknown or not owned. Null for the standard cluster with nothing added. */
+function cleanGauge(v, own) {
+  const o = obj(v),
+    has = (k, kind) => typeof k === 'string' && own.includes(k) && GAUGES[k].kind === kind,
+    out = {};
+  if (has(o.cluster, 'cluster')) out.cluster = o.cluster;
+  if (has(o.light, 'light')) out.light = o.light;
+  for (const k of GAUGE_IDS) if (o[k] === true && has(k, 'extra')) out[k] = true;
+  return Object.keys(out).length ? out : null;
+}
+
 export class Career {
   constructor(saved) {
     if (typeof saved === 'string') {
@@ -913,6 +952,7 @@ export class Career {
       current: null,
       done: {},
       traps: {},
+      gauges: Array.isArray(d.gauges) ? [...new Set(d.gauges)].filter(k => GAUGE_IDS.includes(k) && GAUGES[k].price) : [],
       stats: { km: num(st.km), topKmh: num(st.topKmh), driftBest: num(st.driftBest), skillBest: num(st.skillBest) },
     });
     for (const [id, c] of Object.entries(obj(d.cars))) {
@@ -934,6 +974,8 @@ export class Career {
         });
       if (Object.keys(setup).length) s.cars[id].setup = setup;
       if (slots.some(Boolean)) s.cars[id].slots = slots;
+      const fit = cleanGauge(obj(c).gauge, s.gauges);
+      if (fit) s.cars[id].gauge = fit;
     }
     s.current = s.cars[d.current] ? d.current : Object.keys(s.cars)[0] || null;
     for (const [id, r] of Object.entries(obj(d.done)))
@@ -951,7 +993,9 @@ export class Career {
     return !!this.state.cars[id];
   }
   addCar(id) {
+    const fit = this.car?.gauge; // a new car starts with the gauges of the one you came in
     this.state.cars[id] = { parts: {}, look: cleanLook(), owned: [] };
+    if (fit) this.state.cars[id].gauge = { ...fit };
     this.state.current = id;
   }
   pickStarter(id) {
@@ -1008,6 +1052,35 @@ export class Career {
     if (!this.pay(cost)) return fail('Not enough money');
     c.look = cleanLook({ ...c.look, ...look });
     for (const k in LOOK_COST) if (c.look[k] && !c.owned.includes(k + c.look[k])) c.owned.push(k + c.look[k]);
+    return { ok: true };
+  }
+  ownsGauge(k) {
+    return !GAUGES[k]?.price || this.state.gauges.includes(k);
+  }
+  gaugeFitted(id, k) {
+    const f = this.state.cars[id]?.gauge,
+      kind = GAUGES[k]?.kind;
+    return kind === 'extra' ? !!f?.[k] : kind === 'light' ? f?.light === k : (f?.cluster || 'std') === k;
+  }
+  /** Buying also fits it, except the chime, which stays off until it is switched on */
+  buyGauge(id, k) {
+    if (!this.owns(id)) return fail('You do not own it');
+    if (!GAUGE_IDS.includes(k)) return fail('No such gauge');
+    if (this.ownsGauge(k)) return fail('Already yours');
+    if (!this.pay(GAUGES[k].price)) return fail('Not enough money');
+    this.state.gauges.push(k);
+    return k === 'chime' ? { ok: true } : this.fitGauge(id, k);
+  }
+  /** Fit something owned. on = false takes a light colour or an extra off again. */
+  fitGauge(id, k, on = true) {
+    if (!this.owns(id)) return fail('You do not own it');
+    if (!GAUGE_IDS.includes(k)) return fail('No such gauge');
+    if (!this.ownsGauge(k)) return fail('Buy it first');
+    const c = this.state.cars[id],
+      kind = GAUGES[k].kind,
+      fit = cleanGauge({ ...c.gauge, [kind === 'extra' ? k : kind]: kind === 'extra' ? on : on ? k : null }, this.state.gauges);
+    if (fit) c.gauge = fit;
+    else delete c.gauge;
     return { ok: true };
   }
   /** The car as driven: parts and setup. Class rating and par times use specOf, which knows nothing of setups. */
