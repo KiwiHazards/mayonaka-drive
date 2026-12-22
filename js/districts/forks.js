@@ -1,37 +1,16 @@
-// Tunnel forks: a lit divider at lat ±3.75 and overhead signs naming both ways. The shapes are the same in every
+// Tunnel forks: overhead signs naming both ways; the lane you are in picks the way. The shapes are the same in every
 // tunnel, so a district can still be swapped unseen; only the lettering differs.
-import { THREE, Atlas, Mesher, nightMaterial, glowMaterial } from '../kit.js';
+import { THREE, Atlas, Mesher, nightMaterial } from '../kit.js';
 
 /**
- * at: where the dividers are centred (the swap point). toward: 1 when driving toward +s, -1 toward 0.
+ * at: the swap point. toward: 1 when driving toward +s, -1 toward 0.
  * left {name, jp}: the way for the driver's kerb lane. right {name, jp}: the way for every other lane.
- * Past the dividers hang the plain backs of the signs for drivers coming the other way: the next road's tunnel has the real ones there.
+ * Past it hang the plain backs of the signs for drivers coming the other way: the next road's tunnel has the real ones there.
  * atlas, mat: share them between forks.
  */
 export function buildFork(path, at, { toward = 1, left, right, atlas = new Atlas(512), mat = nightMaterial({ map: atlas.tex }) }) {
   const m = new Mesher(),
-    g = new Mesher(),
     HALF = 20;
-  for (const lat of [-3.75, 3.75]) {
-    for (let k = -HALF; k < HALF; k += 4) {
-      m.at(path.frame(at + k + 2, lat, 0));
-      m.set('#6e6670', 0.04, 0.2).box(0, 0, 0, 0.5, 0.7, 4.02, 'd');
-      m.set('#ffb040', 2.6).box(0, 0.7, 0, 0.12, 0.08, 3.2);
-      for (const sd of [-1, 1]) {
-        m.set('#ffc23c', 1.1).box(sd * 0.255, 0.28, -1, 0.02, 0.2, 0.9, '');
-        m.set('#ffc23c', 1.1).box(sd * 0.255, 0.28, 1, 0.02, 0.2, 0.9, '');
-      }
-      g.at(path.frame(at + k + 2, lat, 0))
-        .set('#ff9a30', 0.22, 0, 1)
-        .quad([-0.9, 0.03, 2], [0.9, 0.03, 2], [0.9, 0.03, -2], [-0.9, 0.03, -2]);
-    }
-    for (const e of [-1, 1]) {
-      // the nose: black and yellow bands and a flashing lamp
-      m.at(path.frame(at + e * (HALF + 0.3), lat, 0, e > 0 ? Math.PI : 0));
-      for (let i = 0; i < 5; i++) m.set(i % 2 ? '#18141c' : '#ffc23c', i % 2 ? 0 : 1.2).box(0, i * 0.22, 0, 0.62, 0.22, 0.6);
-      m.set('#ff8a10', 4, 0, 4, lat > 0 ? 0.5 : 0).box(0, 1.1, 0, 0.3, 0.24, 0.3);
-    }
-  }
   // one picture per board, arrow and lettering included: surfaces laid a centimetre apart would flicker at a distance.
   // Letters are struck twice a pixel apart, so thin strokes survive.
   const board = (way, w, h, turn) =>
@@ -77,8 +56,5 @@ export function buildFork(path, at, { toward = 1, left, right, atlas = new Atlas
   }
   const group = new THREE.Group();
   group.add(m.mesh(mat));
-  const glow = g.mesh(glowMaterial());
-  glow.renderOrder = 10;
-  group.add(glow);
   return group;
 }

@@ -2,12 +2,14 @@
 import { THREE, V3, clamp, lerp } from './kit.js';
 import { TUN } from './road.js';
 import { ROAD, crossAt } from './net.js';
-/** Which sides of a road are open at crossing c: [towards -lat, towards +lat] */
-export function arms(road, c) {
+/** Which sides of a road are open at crossing c: [towards -lat, towards +lat]. can: how to tell, see armOpen() */
+export function arms(road, c, can = (r, x, d) => (d > 0 ? x.on : x.back)) {
   const C = ROAD[c.road],
     X = C.cross.find(x => x.j === c.j),
     plus = Math.cos(ROAD[road].path.at(c.s).a + Math.PI / 2 - C.path.at(X.s).a) > 0; // +lat runs towards higher s over there
-  return plus ? [X.back, X.on] : [X.on, X.back];
+  const on = can(c.road, X, 1),
+    back = can(c.road, X, -1);
+  return plus ? [back, on] : [on, back];
 }
 // Keep a camera out of the buildings at a crossing: it may use this road and the crossing one, w either side of each.
 // Continuous everywhere and the same seen from either road, so nothing jumps at a corner or a hand-over.

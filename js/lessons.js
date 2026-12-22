@@ -122,7 +122,8 @@ const GUIDE = [
       ['Duel', 'You against one driver. First to the finish wins.'],
       ['Time trial', 'Beat the clock. There is a time for bronze, silver and gold.'],
       ['Drift', 'Long, wide, fast slides score most.'],
-      ['Tofu run', 'Drive fast but smooth. Hard turns and hits spill the water.'],
+      ['Streets closed', 'No traffic, and fences across the side roads. Downtown there is one way round: follow the map.'],
+      ['Tofu run', 'Brake early and ease through bends. Long hard turns, big slides and hits spill the water.'],
       ['Next events', 'Medals and fans unlock more.'],
       ['Ghost', 'On time trials your best run drives beside you. The number by the clock is the gap: plus means you are behind.'],
       ['Ghost switch', 'Turn it off or on from the event card.'],
@@ -132,6 +133,7 @@ const GUIDE = [
     'Cars and money',
     [
       ['Garage', 'Night Owl Tuning in Roppongi: parts, setup, paint and glow.'],
+      ['Gauges', 'Also at the garage. Buy a cluster once and fit it to any of your cars.'],
       ['New cars', 'Harbour Motors by Tokyo Bay.'],
       ['Best first parts', 'Tyres and brakes make every event easier. Engine and turbo help on the expressway.'],
       ['Saving', 'It happens by itself, when you see the small card. Look under Save account for a backup.'],
