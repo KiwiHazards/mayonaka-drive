@@ -1,10 +1,13 @@
 // Campaign mode: free roam, traffic on both sides, rivals, events, skill chains. main.js draws; drive.js moves the car; career.js keeps the money.
 import { THREE, Path, clamp, lerp } from './kit.js';
 import { TUN } from './road.js';
+import { ROAD, RING, DOWN, SWAP, WALL, FORK, pick, crossAt, reproject } from './net.js';
+import { cityTraffic, clearCity } from './city.js';
+import { arms } from './cams.js';
 import { Body, profile, accel, lapTime } from './drive.js';
 import { DriftLog } from './drift.js';
 import { Career, EVENTS, TRAPS, RIVALS, SHOPS, eventLength, specOf } from './career.js';
-const SWAP = TUN / 2,
+const HALF = 7.6, // past this inside a crossing the car belongs to the other road
   LANE = [-5.4, -2.1, 2.1, 5.4],
   REF = { D: 'tsubame', C: 'kagero', B: 'suisei', A: 'raiden', S: 'gekko' },
   KERB = -5.4;
@@ -78,8 +81,17 @@ export class Campaign {
   get on() {
     return this.mode !== 'off';
   }
+  /** The road the player is on */
+  get road() {
+    const S = this.E.S;
+    return S.di < DOWN ? RING[S.di] : S.road;
+  }
+  get path() {
+    return this.E.S.di < DOWN ? this.paths[this.E.S.di] : ROAD[this.road].path;
+  }
+  /** Ring only, like off, loop, local and where: downtown is not on the loop */
   G(di, s) {
-    return mod(this.off[di] + s - SWAP, this.loop);
+    return di < DOWN ? mod(this.off[di] + s - SWAP, this.loop) : 0;
   }
   /** Where a place on the loop falls on the district now on screen */
   local(g, di = this.E.S.di) {
@@ -99,7 +111,7 @@ export class Campaign {
   }
   half() {
     const S = this.E.S;
-    return this.E.defs[S.di].kind === 'street' || S.tun > 0.5 ? 7.75 : 8.15;
+    return S.di === DOWN || this.E.defs[S.di].kind === 'street' || S.tun > 0.5 ? WALL : 8.15;
   }
 
   // ---------- coming and going ----------
@@ -116,6 +128,7 @@ export class Campaign {
     const { S, U } = this.E;
     this.clearRivals();
     this.E.fx.clearMarkers();
+    this.E.forks?.show(null);
     this.E.fx.reset();
     this.mode = 'off';
     this.ev = null;
@@ -137,9 +150,11 @@ export class Campaign {
     b.set(c.spec(id), h.width, h.length);
     b.u = v;
   }
-  put(di, s, lat, v = 0) {
+  put(di, s, lat, v = 0, road) {
     const { S, rig } = this.E;
-    if (S.di !== di) this.E.enter(di);
+    road ||= RING[di] || 'hibiya';
+    if (S.di !== di) this.E.enter(di, road);
+    else if (this.road !== road) this.E.setRoad(road);
     this.body.place(s, lat, v);
     this.sync(0);
     rig.snap = true;
@@ -153,44 +168,37 @@ export class Campaign {
     this.E.rig.snap = true;
   }
   marks() {
-    // event lights for this district
-    const { fx, S } = this.E;
+    // event lights: all of this world's, though only those on the player's road can be used
+    const { fx, S } = this.E,
+      road = this.road,
+      roadOf = o => o.road || RING[o.di],
+      pathOf = id => (ROAD[id].di < DOWN ? this.paths[ROAD[id].di] : ROAD[id].path);
     fx.clearMarkers();
-    const p = this.paths[S.di],
-      add = (id, s, lat, kind) => {
-        const at = p.at(s);
-        fx.marker(id, { pos: p.pos(s, lat, 0), a: at.a, color: TINT[kind], kind, on: 1 });
-      };
+    const add = (spot, kind, lat, as = kind) => {
+      const on = roadOf(spot),
+        p = pathOf(on),
+        at = p.at(spot.s);
+      fx.marker(spot.id, { pos: p.pos(spot.s, lat, 0), a: at.a, color: TINT[kind], kind, on: 1 });
+      if (on === road) this.spots.push({ ...spot, kind: as, lat });
+    };
+    const here = o => ROAD[roadOf(o)]?.di === S.di;
     this.near = null;
     this.spots = [];
     if (this.mode === 'roam') {
       const at = {};
       for (const e of EVENTS)
-        if (e.di === S.di) {
+        if (here(e)) {
           const st = this.career.status(e.id).status;
           if (st !== 'locked' && (!at[e.spot] || at[e.spot].st === 'done')) at[e.spot] = { e, st };
         }
-      for (const { e } of Object.values(at)) {
-        add(e.id, e.s, KERB, e.type);
-        this.spots.push({ ...e, kind: e.type, lat: KERB });
-      }
-      for (const s of SHOPS)
-        if (s.di === S.di) {
-          add(s.id, s.s, KERB, s.kind);
-          this.spots.push({ ...s, lat: KERB });
-        }
-      for (const t of TRAPS)
-        if (t.di === S.di) {
-          add(t.id, t.s, 0, 'trap');
-          this.spots.push({ ...t, kind: 'trap', lat: 0 });
-        }
-    } else if (this.ev && this.finish != null) {
+      for (const { e } of Object.values(at)) add(e, e.type, KERB);
+      for (const s of SHOPS) if (here(s)) add(s, s.kind, KERB);
+      for (const t of TRAPS) if (here(t)) add(t, 'trap', 0);
+    } else if (this.ev && this.finish != null && S.di < DOWN) {
       const s = this.local(this.finish);
-      if (s > 20 && s < p.len - 20) {
-        add('finish', s, 0, this.ev.type);
-        this.spots.push({ id: 'finish', name: 'Finish', kind: 'race', s, lat: 0 });
-      }
+      if (s > 20 && s < this.path.len - 20) add({ id: 'finish', name: 'Finish', di: S.di, s }, this.ev.type, 0, 'race');
     }
+    this.E.forks?.show(this.mode === 'roam' ? road : null);
   }
   /** Leave the shop, menu or results and drive */
   roam() {
@@ -206,7 +214,15 @@ export class Campaign {
   recover() {
     const b = this.body,
       face = Math.cos(b.psi) < 0 && this.mode === 'roam' ? -1 : 1;
-    b.place(b.s, face > 0 ? -2.1 : 2.1, 0, face > 0 ? 0 : Math.PI);
+    let s = b.s;
+    const path = this.path;
+    if (path.open) {
+      // every open road ends in a corner or a T: stay clear of its end walls
+      const c = ROAD[this.road].cross,
+        m = WALL - b.length / 2 - 0.05;
+      s = clamp(s, c[0].s - m, c[c.length - 1].s + m);
+    }
+    b.place(s, face > 0 ? -2.1 : 2.1, 0, face > 0 ? 0 : Math.PI);
     this.dropSkill();
     this.clearTraffic(60);
     this.E.rig.snap = true;
@@ -377,7 +393,7 @@ export class Campaign {
         ? { steer: clamp((-2.1 - b.lat) * 0.1 - b.psi * 2, -1, 1), gas: 0.12, brake: 0.25, hand: 0, nos: 0 }
         : i;
     const env = {
-      curve: s => this.paths[S.di].curve(s),
+      curve: s => this.path.curve(s),
       half: this.half(),
       wet: S.rain * (1 - S.tun),
       draft: this.draft || 0,
@@ -391,7 +407,7 @@ export class Campaign {
       b.w = 0;
       b.r = 0;
       b.thr = i.gas;
-    } else b.step(dt, input, env);
+    } else this.drive(dt, input, env);
     if (!hold) {
       this.log.step(dt, b, input, env, S);
       for (const f of this.log.take()) this.feat(f.name, f.pts, true);
@@ -461,33 +477,180 @@ export class Campaign {
     i.pad = !!pad;
     return i;
   }
+  /** One step of the car: physics, the walls of a crossing, the hand-over to the crossing road, and the fork dividers */
+  drive(dt, inp, env) {
+    const b = this.body,
+      s0 = b.s,
+      lat0 = b.lat;
+    let c = this.E.S.di === DOWN ? crossAt(this.road, b.s, 40) : null;
+    if (!c) b.step(dt, inp, env);
+    else {
+      // near a crossing: our own walls, in steps as fine as the tyres', so no corner can be jumped
+      const n = Math.ceil(dt / 0.006),
+        half = env.half;
+      let hit = null,
+        shifted = false,
+        i = inp;
+      env.half = 1e9;
+      for (let k = 0; k < n; k++) {
+        b.step(dt / n, i, env);
+        shifted ||= b.shifted;
+        const h = c ? this.walls(c) : b.hit;
+        if (h && (!hit || h.v > hit.v)) hit = h;
+        if (c && Math.abs(b.lat) > HALF && Math.abs(b.s - c.s) <= WALL) {
+          this.handOver(c);
+          c = crossAt(this.road, b.s, 40);
+        }
+        if (i.up || i.down) i = { ...i, up: 0, down: 0 }; // one press, one gear
+      }
+      env.half = half;
+      b.hit = hit;
+      b.shifted = shifted;
+      return; // no dividers near a crossing, and s0 may belong to the other road
+    }
+    this.dividers(s0, lat0, env.half);
+  }
+  /** The drivable shape at crossing c is a cross: this road and the other. Push the car back into it. Returns the hit, if any. */
+  walls(c) {
+    const b = this.body,
+      [neg, pos] = arms(this.road, c);
+    let hit = null;
+    const place = () => {
+      const cs = Math.abs(Math.cos(b.psi)),
+        sn = Math.abs(Math.sin(b.psi)),
+        w = WALL - (cs * b.width + sn * b.length) / 2, // room across and along this road
+        l = WALL - (sn * b.width + cs * b.length) / 2,
+        x = b.s - c.s,
+        y = b.lat,
+        ax = clamp(x, c.back ? -1e9 : -l, c.on ? 1e9 : l), // on this road
+        ay = clamp(y, -w, w),
+        bx = clamp(x, -l, l), // on the crossing one
+        by = clamp(y, neg ? -1e9 : -w, pos ? 1e9 : w),
+        first = (x - ax) ** 2 + (y - ay) ** 2 <= (x - bx) ** 2 + (y - by) ** 2,
+        dx = x - (first ? ax : bx),
+        dy = y - (first ? ay : by);
+      b.s -= dx;
+      b.lat -= dy;
+      return [dx, dy];
+    };
+    const [dx, dy] = place();
+    if (!dx && !dy) return null;
+    // the same answer drive.js gives at a side wall, on either axis
+    const wall = (across, side) => {
+      const into = (across ? b.across() : b.along()) * side;
+      if (into <= 0) return;
+      let slide = across ? b.along() : b.across();
+      slide -= Math.sign(slide) * Math.min(Math.abs(slide) * 0.6, into * 0.75 + 0.02);
+      const car = sgn((across ? Math.cos(b.psi) : -Math.sin(b.psi)) * side); // which side of the car touched
+      if (across) b.setRoad(slide, -side * into * 0.22);
+      else b.setRoad(-side * into * 0.22, slide);
+      const flat = across ? (Math.abs(b.psi) < Math.PI / 2 ? 0 : Math.PI * Math.sign(b.psi)) : (b.psi < 0 ? -Math.PI : Math.PI) / 2;
+      b.psi = lerp(b.psi, flat, clamp(into * 0.035, 0.004, 0.5));
+      b.r *= 0.55;
+      if (!hit || into > hit.v) hit = { v: into, side: across ? side : car, kind: 'wall' };
+    };
+    if (dy) wall(true, Math.sign(dy));
+    if (dx) wall(false, Math.sign(dx));
+    place(); // turning along the wall changed what the car reaches
+    return hit;
+  }
+  /** Count the car's place on the crossing road. Speed, slip and spin are in its own frame and stay. */
+  handOver(c) {
+    const b = this.body,
+      p = reproject(this.road, c.road, b.s, b.lat),
+      psi = b.psi + p.turn;
+    this.E.rig.turn(p.turn, b.lat, p.lat);
+    b.s = p.s;
+    b.lat = p.lat;
+    b.psi = psi - Math.round(psi / (2 * Math.PI)) * 2 * Math.PI;
+    this.E.setRoad(c.road);
+    this.passed = {};
+    this.marks();
+  }
+  /** The lit dividers in the tunnel forks, solid in free roam. s0, lat0: where the car was before this step */
+  dividers(s0, lat0, half) {
+    const b = this.body,
+      path = this.path;
+    if (this.mode !== 'roam' || !this.E.forks || path.open) return;
+    for (const end of [SWAP, path.len - SWAP]) {
+      const cs = Math.abs(Math.cos(b.psi)),
+        sn = Math.abs(Math.sin(b.psi)),
+        long = FORK.half + (sn * b.width + cs * b.length) / 2;
+      if (Math.abs(b.s - end) >= long) continue;
+      for (const at of [-FORK.lat, FORK.lat]) {
+        let reach = (cs * b.width + sn * b.length + FORK.wide) / 2;
+        const now = b.lat - at,
+          was = lat0 - at;
+        if (Math.abs(now) >= reach && now * was >= 0) continue;
+        const side = Math.abs(was) > 0.05 ? Math.sign(was) : -Math.sign(at),
+          into = -b.across() * side;
+        let v = 0,
+          along = b.along();
+        if (Math.abs(s0 - end) >= long - 0.05) {
+          // the nose caught its end: the squarer, the more speed goes, and the car is knocked aside
+          const square = clamp((reach - Math.abs(now)) / reach, 0, 1);
+          v = Math.abs(along) * square * 0.4;
+          b.setRoad(along * (1 - 0.5 * square), side * Math.max(-into, Math.min(Math.abs(along) * 0.12 * square, 4)));
+        } else if (into > 0) {
+          v = into;
+          along -= Math.sign(along) * Math.min(Math.abs(along) * 0.6, into * 0.75 + 0.02);
+          b.setRoad(along, side * into * 0.22);
+          const flat = Math.abs(b.psi) < Math.PI / 2 ? 0 : Math.PI * Math.sign(b.psi);
+          b.psi = lerp(b.psi, flat, clamp(into * 0.035, 0.004, 0.5));
+          b.r *= 0.55;
+        }
+        // between a divider and the outer wall there is no room to be sideways
+        const gap = side * at > 0 ? half - Math.abs(at) - FORK.wide / 2 : 1e9;
+        for (let i = 0; i < 40; i++) {
+          const wide = Math.abs(Math.cos(b.psi)) * b.width + Math.abs(Math.sin(b.psi)) * b.length;
+          reach = (wide + FORK.wide) / 2;
+          if (wide <= gap) break;
+          const flat = Math.round(b.psi / Math.PI) * Math.PI;
+          b.psi = flat + (b.psi - flat) * 0.85;
+        }
+        b.lat = at + side * reach;
+        if (v > 0 && (!b.hit || v > b.hit.v)) b.hit = { v, side: -side * sgn(Math.cos(b.psi)), kind: 'wall' };
+      }
+    }
+  }
   swap() {
-    // tunnels join the districts, whichever way you drive
+    // tunnels join the roads, whichever way you drive; in free roam the lane picks the way at a fork
     const { S } = this.E,
       b = this.body,
-      L = this.paths[S.di].len,
-      move = (d, ds) => {
-        b.s += ds;
-        this.E.enter(d);
-        for (const t of this.E.traffic)
-          if (t.on) {
-            t.s += ds;
-            if (t.s < 2 || t.s > this.paths[d].len - 2) this.drop(t);
-          }
-        this.arrive();
-      };
-    if (b.s >= L - SWAP) move((S.di + 1) % 3, -(L - 2 * SWAP));
-    else if (b.s < SWAP) {
-      const p = (S.di + 2) % 3;
-      move(p, this.paths[p].len - 2 * SWAP);
-    }
+      path = this.path;
+    if (path.open) return;
+    const L = path.len,
+      dir = b.s >= L - SWAP ? 1 : b.s < SWAP ? -1 : 0;
+    if (!dir) return;
+    const from = this.road,
+      to = pick(from, dir, b.lat, this.mode !== 'roam' || !this.E.forks),
+      di = ROAD[to].di,
+      len = di < DOWN ? this.paths[di].len : ROAD[to].len,
+      ds = dir > 0 ? -(L - 2 * SWAP) : len - 2 * SWAP,
+      wasDown = S.di === DOWN,
+      down = di === DOWN;
+    b.s += ds;
+    if (di !== S.di) this.E.enter(di, to);
+    else this.E.setRoad(to);
+    for (const t of this.E.traffic)
+      if (t.on) {
+        if (wasDown && t.road !== from) {
+          this.drop(t);
+          continue;
+        }
+        t.s += ds;
+        if (wasDown || down) t.road = to;
+        if (t.s < 2 || t.s > len - 2) this.drop(t);
+      }
+    this.arrive();
   }
   sync(dt) {
     // hand the state to the renderer
     const { S } = this.E,
       b = this.body,
       p = b.spec,
-      L = this.paths[S.di].len;
+      path = this.path,
+      L = path.len;
     S.s = b.s;
     S.lat = b.lat;
     S.v = b.speed;
@@ -504,9 +667,10 @@ export class Campaign {
     S.ind = 0;
     S.sig = 0;
     S.clock += dt / 4;
-    S.tun = Math.max(1 - clamp((b.s - TUN + 24) / 30, 0, 1), clamp((b.s - (L - TUN) + 6) / 30, 0, 1));
+    S.tun = path.open ? 0 : Math.max(1 - clamp((b.s - TUN + 24) / 30, 0, 1), clamp((b.s - (L - TUN) + 6) / 30, 0, 1));
     S.rush = clamp((b.speed - 38) / 45, 0, 1) + (b.burning ? 0.5 : 0);
-    if (dt > 0) {
+    if (dt > 0 && S.di === DOWN) this.lastG = null;
+    else if (dt > 0) {
       const g = this.G(S.di, b.s),
         d = mod(g - (this.lastG ?? g) + this.loop / 2, this.loop) - this.loop / 2;
       this.lastG = g;
@@ -530,7 +694,7 @@ export class Campaign {
         .applyMatrix4(m)
         .clone();
     if (what === 'wall' && b.speed > 7) {
-      const a = this.paths[S.di].at(b.s).a,
+      const a = this.path.at(b.s).a,
         u = b.along();
       fx.sparks(at, new THREE.Vector3(Math.sin(a) * u * 0.55, 1.5, -Math.cos(a) * u * 0.55), Math.min(14, (2 + v * 3) | 0));
     }
@@ -588,10 +752,12 @@ export class Campaign {
     t.on = false;
     t.o.group.visible = false;
   }
-  clearTraffic(r = 1e9) {
-    for (const t of this.E.traffic) if (t.on && Math.abs(t.s - this.body.s) < r) this.drop(t);
+  clearTraffic(r) {
+    if (this.E.S.di === DOWN) return clearCity(this, r);
+    for (const t of this.E.traffic) if (t.on && Math.abs(t.s - this.body.s) < (r ?? 1e9)) this.drop(t);
   }
   traffic(dt) {
+    if (this.E.S.di === DOWN) return cityTraffic(this, dt);
     const { S, traffic, P } = this.E,
       b = this.body,
       face = Math.cos(b.psi) < 0 ? -1 : 1,
@@ -716,7 +882,9 @@ export class Campaign {
         const gap = (s - b.s) * sgn(vs) - (len + b.length) / 2;
         if (gap > 0 && gap < 28 && Math.abs(lat - b.lat) < 1.5 && Math.abs(vs) > 22) this.draft = Math.max(this.draft, 1 - gap / 28);
       };
-    for (const t of traffic) if (t.on && t.dir * vs > 0) dr(t.s, t.lat, t.len);
+    const down = S.di === DOWN,
+      road = this.road;
+    for (const t of traffic) if (t.on && t.dir * vs > 0 && (!down || t.road === road)) dr(t.s, t.lat, t.len);
     for (const r of this.rivals) {
       const gapMe = r.gone - this.gone;
       if (gapMe > 0) ahead++;
@@ -965,7 +1133,7 @@ export class Campaign {
       b = this.body,
       c = this.career.state,
       m = (this.map ||= { line: Array.from({ length: 30 }, () => [0, 0]), blips: [] }),
-      path = this.paths[S.di],
+      path = this.path,
       o = path.pos(b.s, b.lat),
       a = path.at(b.s).a + b.psi,
       cs = Math.cos(a),
@@ -1009,6 +1177,7 @@ export class Campaign {
       prompt: this.near && this.mode === 'roam' ? { key: 'Enter', text: this.near.name } : null,
       near: this.near && this.mode === 'roam' ? { name: this.near.name, kind: this.near.kind } : null,
       map: m,
+      car: { road: this.road, s: b.s, lat: b.lat, psi: b.psi, v: b.speed },
     };
   }
 }
