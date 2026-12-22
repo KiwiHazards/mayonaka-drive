@@ -82,11 +82,21 @@ for (const part of parts)
       `${ok ? 'ok  ' : 'FAIL'} ${part} ${level}: ${tris} triangles, ${calls} calls, ${mats.size} materials, ${size.map(v => v.toFixed(2)).join(' x ')} m, ${ms.toFixed(0)} ms${fits ? '' : ', size wrong'}${grounded ? '' : ', not on the ground'}${centred ? '' : ', off centre'}`,
     );
     scene.add(o);
-    const r = Math.hypot(...size) / 2,
-      dist = (r * 0.93) / Math.sin((cam.fov * Math.PI) / 360),
-      mid = new T.Vector3(0, size[1] * 0.46, 0);
-    cam.position.set(Math.sin(yaw) * Math.cos(elev), Math.sin(elev), -Math.cos(yaw) * Math.cos(elev)).multiplyScalar(dist).add(mid);
-    cam.lookAt(mid);
+    // stand back until every corner of the box is inside the picture
+    const mid = new T.Vector3(0, size[1] * 0.47, 0),
+      from = new T.Vector3(Math.sin(yaw) * Math.cos(elev), Math.sin(elev), -Math.cos(yaw) * Math.cos(elev));
+    let dist = 0.3;
+    const inside = () => {
+      cam.position.copy(from).multiplyScalar(dist).add(mid);
+      cam.lookAt(mid);
+      cam.updateMatrixWorld();
+      for (let i = 0; i < 8; i++) {
+        const v = new T.Vector3((i & 1 ? 0.45 : -0.45) * size[0], (i >> 1) & 1 ? size[1] : 0, (i & 4 ? 0.45 : -0.45) * size[2]).project(cam);
+        if (Math.abs(v.x) > 0.94 || Math.abs(v.y) > 0.94) return false;
+      }
+      return true;
+    };
+    while (!inside() && dist < 12) dist *= 1.05;
     cam.updateProjectionMatrix();
     light();
     D.pipe.render(scene, cam, { roads: [], probeAt: new T.Vector3(0, Math.max(0.5, size[1] + 0.15), -0.1), full: true });

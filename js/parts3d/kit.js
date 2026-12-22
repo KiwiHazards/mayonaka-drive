@@ -89,8 +89,8 @@ export function print(m, rect, pos, w, face = 'front', shine = 0.5, glow = 0) {
   m.sign(rect, 0, -h / 2, 0, w, h);
   return m.pop();
 }
-/** A printed ring facing -z (flip: +z) at depth z: the square picture is laid over the outer circle */
-export function ringFace(m, rect, cx, cy, z, r0, r1, seg = 48, flip = false, shine = 0.3) {
+/** A printed ring facing -z (flip: +z) at depth z: the square picture is laid over the outer circle. through keeps holes lined up */
+export function ringFace(m, rect, cx, cy, z, r0, r1, seg = 48, flip = false, shine = 0.3, through = false) {
   inked(m, shine);
   const nz = flip ? 1 : -1,
     s = m.p.length / 3;
@@ -100,7 +100,7 @@ export function ringFace(m, rect, cx, cy, z, r0, r1, seg = 48, flip = false, shi
       q = Math.sin(a);
     // seen from the front (-z) the picture's right is -x
     for (const r of [r0, r1])
-      m.vert(cx + c * r, cy + q * r, z, 0, 0, nz, ...uvAt(rect, 0.5 + ((c * r) / r1 / 2) * nz, 0.5 + (q * r) / r1 / 2));
+      m.vert(cx + c * r, cy + q * r, z, 0, 0, nz, ...uvAt(rect, 0.5 + ((c * r) / r1 / 2) * (through ? -1 : nz), 0.5 + (q * r) / r1 / 2));
   }
   for (let i = 0; i < seg; i++) {
     const a = s + i * 2;
