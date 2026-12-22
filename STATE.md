@@ -79,3 +79,16 @@ Frame rate on a real graphics card, music and engine sound by ear, handling feel
 Downtown: Akihabara and Ginza glow strongly up close, three corner designs per quarter repeat, far sign lettering is hard to read, parked taxis and bicycles are simple.
 Lifting off the gas alone does not start a slide at the default setup (it would change today's handling).
 Traffic cars overlap each other now and then in long drives. Every campaign car has the same dashboard in cockpit view.
+
+## Ghost races (task 10)
+Every finished time trial and city time run leaves a ghost: a see-through copy of the car that drove it, with the gap in seconds beside the clock, "Ghost: ..." and a switch on the event card, and "Beaten by" or "behind" on the result. All in js/ghost.js. Ghosts are in localStorage `mayonaka.ghosts` (switch in `mayonaka.ghost`), at most 60,000 characters, oldest out first, never in the campaign save. Stored points are chosen at the finish so that the curve stays within 0.3 m of a 20 Hz recording (not a fixed 5 a second). js/fleet.js gained `spare: true`, so the ghost's car leaves the game's own caches as they were.
+
+| Check | Result |
+|---|---|
+| All 7 timed events replayed against where the car was, 60 frames a second | Worst 0.33 m, 3.4 degrees; no jump at any road change or tunnel |
+| `tools/ghost.mjs`: downtown corners, crossings, tunnels, hits, spins, recover | Worst 0.28 m |
+| Size | 252 to 2407 characters an event (the longest is two laps, 339 s) |
+| `tools/page/events.js` against `main`, recording, and with ghosts replaying (`ghost-events.js`) | All 24 the same |
+| Gap against the first run's own clock at the same place | Loop 0.02 s, city 0.29 s |
+
+Not done: gold ghosts for players with no run yet. Nobody has judged by hand how the ghost looks in motion, how it fades, or whether the city gap reads well when you take another way than the ghost did.
