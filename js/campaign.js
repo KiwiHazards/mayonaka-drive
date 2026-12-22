@@ -939,7 +939,7 @@ export class Campaign {
           let best = 1e9,
             to = r.to;
           for (const l of [-6.2, -5, -3.75, -2.4, -1, 0.8, 2.4, 4]) {
-            let c = Math.abs(l - line) * 0.5 + Math.abs(l - r.lat) * 0.35 + (l > -0.5 && !this.ev.closed ? 2.2 + l * 0.5 : 0);
+            let c = Math.abs(l - line) * 0.5 + Math.abs(l - r.lat) * 0.35 + (l > -0.5 && !this.ev?.closed ? 2.2 + l * 0.5 : 0);
             const block = (os, ol, ov, len, w) => {
               const g = os - s - (len + r.len) / 2,
                 cl = r.v - ov;
