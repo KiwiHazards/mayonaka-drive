@@ -1,0 +1,175 @@
+/* Barn finds: the rumour card, the words under the reveal, the Rumours page and the restoring rows. */
+#rumour {
+  position: absolute;
+  left: 50%;
+  top: 12px;
+  translate: -50% 0;
+  z-index: 5;
+  box-sizing: border-box;
+  width: min(360px, calc(100% - 24px));
+  height: auto;
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 4px 10px;
+  white-space: normal;
+  align-items: center;
+  padding: 8px 10px;
+  text-align: left;
+  text-transform: none;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.35;
+  color: #f7ead8;
+  background: rgba(18, 11, 30, 0.93);
+  border: 2px solid #ffd27a;
+  border-radius: 0;
+  animation: bf-in 0.5s ease-out;
+}
+#rumour[hidden],
+#reveal[hidden] {
+  display: none;
+}
+#rumour > b {
+  grid-column: 1 / -1;
+  font-weight: 400;
+  color: #ffd27a;
+}
+#rumour p {
+  margin: 0;
+}
+#rumour small,
+#rumour b small {
+  font-size: 12px;
+  color: #c9a7b0;
+}
+#rumour .bf-pic {
+  width: 96px;
+  align-self: start;
+}
+.bf-pic {
+  image-rendering: pixelated;
+  height: auto;
+}
+@keyframes bf-in {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}
+#reveal {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 16px 20px;
+  color: #f7ead8;
+  text-align: center;
+  cursor: pointer;
+}
+#reveal > div {
+  max-width: 520px;
+  padding: 8px 16px;
+  background: rgba(12, 8, 22, 0.82);
+  border-top: 2px solid #ffd27a;
+  opacity: 0;
+  transition: opacity 0.9s;
+}
+#reveal.told > div {
+  opacity: 1;
+}
+#reveal b {
+  display: block;
+  font-weight: 400;
+  font-size: 19px;
+  color: #ffd27a;
+}
+#reveal small {
+  font-size: 13px;
+  color: #c9a7b0;
+}
+#reveal p {
+  margin: 4px 0 0;
+  font-size: 15px;
+  line-height: 1.4;
+}
+#reveal button {
+  align-self: flex-end;
+  min-width: 80px;
+  min-height: 44px;
+  font: inherit;
+  opacity: 0.75;
+}
+@media (max-height: 500px) {
+  #reveal {
+    padding-bottom: 8px;
+    gap: 4px;
+  }
+  #reveal p {
+    font-size: 13px;
+  }
+  #reveal button {
+    position: absolute;
+    right: 10px;
+    bottom: 8px;
+  }
+}
+.cm .bf-count {
+  color: #ffd27a;
+}
+.cm .bf-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.cm .bf-steps li {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  padding: 2px 0;
+  color: #9d8fb0;
+}
+.cm .bf-steps li b {
+  margin-left: auto;
+  font-weight: 400;
+}
+.cm .bf-steps li.done {
+  color: #8ff5dc;
+}
+.cm .bf-steps li.next {
+  color: #f7ead8;
+}
+.cm .bf-rumour {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  gap: 8px 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid #4a3f66;
+}
+.cm .bf-rumour .bf-pic {
+  width: 96px;
+}
+.cm .bf-rumour h3 {
+  font-size: 15px;
+  color: #ffd27a;
+}
+.cm .bf-rumour p {
+  font-size: 14px;
+  line-height: 1.35;
+}
+.cm .bf-rumour .cm-btn {
+  grid-column: 2;
+  justify-self: start;
+}
+/* the scene has the screen to itself */
+body:has(#reveal:not([hidden])) :is(#touch, #dash, #more, #hub) {
+  visibility: hidden;
+}
+@media (max-width: 600px) {
+  #rumour {
+    top: 156px; /* under the money and the map */
+  }
+}

@@ -133,6 +133,8 @@ const GUIDE = [
       ['New cars', 'Harbour Motors by Tokyo Bay.'],
       ['Best first parts', 'Tyres and brakes make every event easier. Engine and turbo help on the expressway.'],
       ['Saving', 'It happens by itself, when you see the small card. Look under Save account for a backup.'],
+      ['Barn finds', 'A rumour puts a circle on your map. Look for a lamp by a shutter, and stop beside it.'],
+      ['Restoring', 'Pay for each step in the garage. The finished car is one you cannot buy.'],
     ],
   ],
 ];

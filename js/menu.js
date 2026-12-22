@@ -1,6 +1,8 @@
 // The campaign's menus and HUD, built in the DOM inside `root`. Styles: campaign.css.
 import { createTuner, createSlideGauge } from './tuner.js';
 import { createGps } from './gps.js';
+import { restoring, owned, foundCount, restoreRows, rumourScreen } from './finds-ui.js';
+import { findOf } from './finds.js';
 import {
   CAR_STATS,
   CAR_IDS,
@@ -136,7 +138,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
   const carName = id => CAR_STATS[id].name;
   const preview = (id, look) => {
     previewing = true;
-    act('preview', id, look || career.state.cars[id]?.look || { paint: 0, wheels: 0, wing: 0, glow: 0 });
+    act('preview', id, look || career.state.cars[id]?.look || restoring(career, id) || { paint: 0, wheels: 0, wing: 0, glow: 0 });
   };
   const endPreview = () => {
     if (previewing) {
@@ -321,6 +323,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
             car() ? item('Mechanic', '整備士', 'garage', () => go('setup', car()), 'setup') : null,
             item('Dealer', '販売店', 'dealer', () => go('dealer'), 'dealer'),
             item('Records', '記録', 'time', () => go('records'), 'records'),
+            Object.keys(career.state.finds.at).length ? item('Rumours', '噂', 'star', () => go('rumours'), 'rumours') : null,
             item('Settings', '設定', 'star', () => go('settings'), 'settings'),
           ),
         ],
@@ -357,11 +360,11 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     map: () => gps.screen(),
     setup: id => tuner.screen(id || car()),
     garage() {
-      const ids = CAR_IDS.filter(id => career.owns(id));
-      const id = career.owns(sel.garage) ? sel.garage : car();
+      const ids = owned(career, CAR_IDS);
+      const id = career.owns(sel.garage) || restoring(career, sel.garage) ? sel.garage : car();
       sel.garage = id;
       if (id) preview(id);
-      return panel(
+      const el = panel(
         'side',
         'Garage',
         '車庫',
@@ -397,6 +400,14 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
             )
           : h('p', { class: 'cm-note', text: 'No car yet.' }),
       );
+      // the cars still under restoration, after the ones that drive
+      el.querySelector('.cm-body').append(
+        ...restoreRows(findsKit(), id, k => {
+          sel.garage = k;
+          render();
+        }),
+      );
+      return el;
     },
     dealer() {
       const id = (sel.dealer ||= CAR_IDS.find(k => !career.owns(k)) || CAR_IDS[0]);
@@ -495,6 +506,10 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     },
     look(id) {
       const own = career.state.cars[id];
+      // a found car's first paint and wheels are its own
+      const mine = findOf(id),
+        paints = mine ? [mine.paint, ...PAINT.slice(1)] : PAINT,
+        names_ = mine ? { ...LOOKS, paint: paints.map(p => p.name), wheels: [mine.rim.name, ...LOOKS.wheels.slice(1)] } : LOOKS;
       preview(id);
       const group = (key, title, jp) =>
         h(
@@ -504,11 +519,11 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
           h(
             'div',
             { class: 'cm-swatches' + (key === 'paint' ? ' paint' : '') },
-            LOOKS[key].map((name, i) => {
+            names_[key].map((name, i) => {
               const next = { ...own.look, [key]: i },
                 cost = career.lookCost(id, { [key]: i }),
                 on = own.look[key] === i;
-              const hex = key === 'paint' ? PAINT[i].hex : key === 'glow' ? GLOW[i].hex : null;
+              const hex = key === 'paint' ? paints[i].hex : key === 'glow' ? GLOW[i].hex : null;
               const b = button(
                 [
                   hex != null
@@ -534,7 +549,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
           ),
         );
       return panel('side', 'Look', '見た目', [
-        h('div', { class: 'cm-sub' }, h('span', { text: carName(id) }), h('small', { text: LOOKS.paint[own.look.paint] })),
+        h('div', { class: 'cm-sub' }, h('span', { text: carName(id) }), h('small', { text: names_.paint[own.look.paint] })),
         group('paint', 'Paint', '塗装'),
         group('wheels', 'Wheels', 'ホイール'),
         group('wing', 'Wing', '羽根'),
@@ -565,7 +580,10 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
               fact('Top speed', Math.round(st.topKmh) + ' km/h'),
               fact('Best drift', num(st.driftBest)),
               fact('Best skill chain', num(st.skillBest)),
-              fact('Cars owned', `${Object.keys(career.state.cars).length} of ${CAR_IDS.length}`),
+              fact(
+                'Cars owned',
+                `${CAR_IDS.filter(id => career.owns(id)).length} of ${CAR_IDS.length}${foundCount(career) ? `, ${foundCount(career)} found` : ''}`,
+              ),
             ),
           ),
           h(
@@ -619,6 +637,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
         ),
       );
     },
+    rumours: () => rumourScreen(findsKit()),
     event(id) {
       const e = eventById(id),
         st = career.status(id),
@@ -739,6 +758,9 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       );
     },
   };
+
+  // what finds-ui.js needs to draw its parts of these menus
+  const findsKit = () => ({ career, button, panel, row, attempt, yen, sound, gps, go, pop, price: m => CAR_STATS[m].price });
 
   function row(key, open, select, title, sub, right, detail) {
     const head = h(
@@ -974,6 +996,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       garage: 'garage',
       dealer: 'dealer',
       records: 'records',
+      rumours: 'rumours',
       settings: 'settings',
       event: 'start',
     }[screen];

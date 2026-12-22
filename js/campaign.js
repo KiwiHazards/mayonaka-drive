@@ -8,6 +8,7 @@ import { arms } from './cams.js';
 import { Body, profile, accel, lapTime } from './drive.js';
 import { HULL, hull, box, collide } from './crash.js';
 import { DriftLog } from './drift.js';
+import { createFindsWorld } from './finds-world.js';
 import { Career, EVENTS, TRAPS, RIVALS, SHOPS, eventLength, specOf } from './career.js';
 const HALF = 7.6, // past this inside a crossing the car belongs to the other road
   LANE = [-5.4, -2.1, 2.1, 5.4],
@@ -64,6 +65,7 @@ export class Campaign {
     this.v3 = new THREE.Vector3();
     this.wrong = 0;
     this.log = new DriftLog(); // reads every step: the angle gauge, clean-slide feats and the mechanic's notes
+    this.finds = createFindsWorld(E, this); // barn finds
     this.body = new Body({
       power: 1e5,
       mass: 1000,
@@ -139,6 +141,7 @@ export class Campaign {
     this.E.forks?.show(null);
     this.E.fx.reset();
     this.mode = 'off';
+    this.finds.leave();
     this.ev = null;
     this.skill = null;
     S.camp = false;
@@ -174,6 +177,7 @@ export class Campaign {
   arrive() {
     this.E.worlds().forEach(w => w && (w.mid.visible = false));
     this.E.fx.reset();
+    this.finds.arrive();
     this.marks();
     this.E.rig.snap = true;
   }
@@ -383,6 +387,7 @@ export class Campaign {
     const { S, P } = this.E,
       b = this.body;
     if (dt <= 0) return;
+    this.finds.step(dt);
     if (this.mode === 'show') {
       this.sync(dt);
       return;
@@ -1144,6 +1149,7 @@ export class Campaign {
         this.passed[k] = side;
       } else if (Math.abs(d) < 13 && Math.abs(p.lat - b.lat) < 6.5 && b.speed < 24) this.near = p;
     }
+    this.finds.look();
   }
   spotOf(id) {
     return [...EVENTS, ...SHOPS, ...TRAPS].find(e => e.id === id) || SHOPS[0];
@@ -1151,6 +1157,8 @@ export class Campaign {
   action() {
     const p = this.near;
     if (this.mode !== 'roam' || !p) return false;
+    if (p.kind === 'find') return this.finds.open(p.id);
+    if (p.kind === 'garage' || p.kind === 'dealer') this.finds.visit();
     if (p.kind === 'garage' || p.kind === 'dealer') this.E.shop(p.kind);
     else this.E.card(p.id);
     return true;
