@@ -4,13 +4,14 @@
 // With the standard cluster the car keeps the display it was built with.
 import { THREE, U, Mesher, V3, lin, nightMaterial } from './kit.js';
 import { patch, span, pad, lathe } from './cars.js';
+import { hoodInside, hoodTop } from './interiors.js';
 
 const PI = Math.PI,
   // where things are in the first car's cabin; other cars move and narrow it (hero.cabin)
   WIDE = 0.36, // room inside the hood
   TALL = 0.134,
   LOW = 0.838,
-  CUP = V3(0.632, 0.93, -0.33),
+  CUP = V3(0.662, 0.956, -0.262),
   LAMP = V3(0.47, 1.012, -0.262);
 
 const face = tex =>
@@ -61,7 +62,7 @@ export function createCockpit(setLayer) {
     );
     m.pop();
     m.set('#0b090e', 0, 0.2);
-    m.bar([0, -0.036, -0.014], [0, -0.085, -0.02], 0.014, 8);
+    m.bar([0, -0.036, -0.014], [-0.016, -0.108, -0.07], 0.014, 8);
     cup.add(m.mesh(solid));
     cup.position.copy(CUP);
     cup.rotation.set(-0.12, -0.3, 0, 'YXZ');
@@ -100,7 +101,7 @@ export function createCockpit(setLayer) {
     [r, r, z],
     [-r, r, z],
   ];
-  function refit(one) {
+  function refit(one, hood) {
     // a canvas of another size needs a texture of its own
     tex?.dispose();
     tex = new THREE.CanvasTexture(one.canvas);
@@ -135,17 +136,15 @@ export function createCockpit(setLayer) {
         w,
         h,
       );
-      // the inside of the hood takes the cluster's own light
+      // the inside of the car's own hood takes the cluster's own light, a hair inside its surface
       const m = new Mesher(),
         c = lin(one.p.lit),
+        { us, at } = hoodInside(hood, 0.0035),
         arch = (a, b) => {
-          const t = (PI * (a + 1)) / 2,
-            u = -Math.cos(t),
-            s = Math.sin(t),
-            q = 1 / Math.pow(Math.abs(u) ** 3.4 + s ** 3.4, 1 / 3.4);
-          return [0.36 + u * q * 0.2105, 0.835 + s * q * (0.1455 + 0.022 * (b - 1)), -0.35 + b * 0.111 + (1 - s * q) * 0.05 * b];
+          const p = at(a, b);
+          return [p[0], p[1], p[2] + 0.01 - b * 0.011];
         };
-      patch(m, arch, span(-1, 1, 22), span(0, 1, 5), [0, -1, 0], {
+      patch(m, arch, us, span(0, 1, 5), [0, -1, 0], {
         full: true,
         shade: (a, b) =>
           m.set(
@@ -153,17 +152,10 @@ export function createCockpit(setLayer) {
             0.55 * (1 - b) ** 1.4 + 0.02,
           ),
       });
-      patch(
-        m,
-        (a, v) => [0.36 + (arch(a, 0)[0] - 0.36), 0.829 + (arch(a, 0)[1] - 0.829) * v, -0.3505],
-        span(-1, 1, 22),
-        [0, 1],
-        [0, 0, 1],
-        {
-          full: true,
-          shade: () => m.set('#050608', 0.1),
-        },
-      );
+      patch(m, (a, v) => [arch(a, 0)[0], 0.829 + (arch(a, 0)[1] - 0.829) * v, -0.3505], us, [0, 1], [0, 0, 1], {
+        full: true,
+        shade: () => m.set('#050608', 0.1),
+      });
       lining.geometry.dispose();
       lining.geometry = m.build();
     }
@@ -189,15 +181,17 @@ export function createCockpit(setLayer) {
         // round things stay round in a narrower car
         for (const o of [cup, hoodLamp]) o.scale.x = 1 / kx;
         // in the narrowest car the windscreen pillar would hide it
-        cup.position.set(CUP.x - Math.max(0, 0.95 - kx) * 0.5, CUP.y - Math.max(0, 0.95 - kx) * 0.12, CUP.z);
+        cup.position.set(CUP.x - Math.max(0, 0.95 - kx) * 0.35, CUP.y - Math.max(0, 0.95 - kx) * 0.12, CUP.z);
+        // the shift light sits on top of whatever hood this is
+        hoodLamp.position.y = hoodTop(hero.cabin.hood, LAMP.x - 0.36) + 0.015;
         hero.parts.body.add(group);
         setLayer(group, 1);
       }
-      const k = `${one.id} ${one.W} ${one.H} ${one.p.lit} ${one.x} ${one.y} ${one.pod} ${one.lamp} ${one.p.max}`;
+      const k = `${hero.id} ${one.id} ${one.W} ${one.H} ${one.p.lit} ${one.x} ${one.y} ${one.pod} ${one.lamp} ${one.p.max}`;
       if (k !== key) {
         key = k;
         drawn = -1;
-        refit(one);
+        refit(one, hero.cabin.hood);
       }
       hero.cabin.dash.visible = !one.st;
       if (drawn !== one.draws) {

@@ -1865,83 +1865,8 @@ class Gauges {
   }
 }
 /** Seats, dash, doors and roof lining, in one mesh. Seen through the glass and from the driver's seat */
-/** fit places the furniture in another shell: dx dy dz moves, kx narrows, front = where the dash meets the screen, pb and pc = side pillars, rear 'bench' or 'hatch', trim = colours */
-function heroCabin(
-  S,
-  ca,
-  { dy = 0, dz = 0, kx = 1, front = null, pb = [0.48, 0.535], pc = 0.83, pa = [0.935, 0.035, 0.055], rear = 'bench', trim = null } = {},
-) {
-  const { VELOUR, VELOUR2, DASH, DASH2 } = { ...TRIM, ...trim },
-    T = new M4().makeScale(kx, 1, 1).setPosition(0, dy, dz),
-    ly = g => g.yt(g.zt[0]) - 1.288,
-    lz = g => g.zt[0] + 0.06;
-  const m = new Mesher(),
-    g = S.g,
-    st = (c, e = 0, gl = 0, md = 0) => m.set(c, e || (c === VELOUR || c === VELOUR2 ? 0.16 : 0), gl, md);
-  // floor, seats, rear bench, parcel shelf with speakers
-  st('#120d11').box(0, 0.22, 0.3 + dz, 1.36 * kx, 0.06, 2.1);
-  m.push(T);
-  for (const x of [-0.36, 0.36]) {
-    st(VELOUR);
-    pad(m, x, 0.44, 0.46, 0.5, 0.17, 0.52, 0.06);
-    for (const s of [-1, 1]) pad(m, x + s * 0.225, 0.48, 0.46, 0.09, 0.2, 0.5, 0.04);
-    m.move(x, 0.5, 0.72, 0, 0.2);
-    st(VELOUR);
-    pad(m, 0, 0.3, 0.06, 0.5, 0.6, 0.15, 0.06);
-    st(VELOUR2);
-    pad(m, 0, 0.27, -0.025, 0.3, 0.5, 0.05, 0.03);
-    for (const s of [-1, 1]) {
-      st(VELOUR);
-      pad(m, s * 0.22, 0.26, -0.02, 0.08, 0.5, 0.14, 0.04);
-    }
-    st('#1c171c');
-    for (const s of [-1, 1]) m.box(s * 0.06, 0.56, 0.07, 0.014, 0.1, 0.014);
-    st(VELOUR);
-    pad(m, 0, 0.66, 0.075, 0.25, 0.13, 0.09, 0.045);
-    m.pop();
-  }
-  if (rear === 'bench') {
-    m.move(0, 0.5, 0.95, 0, 0.16);
-    for (const x of [-0.31, 0.31]) {
-      st(VELOUR);
-      pad(m, x, 0.19, 0, 0.58, 0.44, 0.1, 0.04);
-      st(VELOUR2);
-      pad(m, x, 0.2, -0.045, 0.36, 0.34, 0.04, 0.02);
-    }
-    m.pop();
-    st('#1b1318');
-    m.quad([-0.66, 0.915, 1.44], [0.66, 0.915, 1.44], [0.62, 0.905, 1.0], [-0.62, 0.905, 1.0]);
-    m.quad([-0.62, 0.3, 1.02], [0.62, 0.3, 1.02], [0.62, 0.9, 1.02], [-0.62, 0.9, 1.02]);
-    for (const s of [-1, 1]) {
-      st('#17131a', 0, 0.3);
-      pad(m, s * 0.4, 0.965, 1.2, 0.24, 0.095, 0.15, 0.02);
-      st('#2b2430', 0, 0.4);
-      m.box(s * 0.4, 0.93, 1.277, 0.2, 0.07, 0.004, '');
-      st(TEAL, 1.5);
-      m.box(s * 0.4, 0.996, 1.279, 0.12, 0.008, 0.004, '');
-      st(RED, 2.2);
-      m.box(s * 0.4 + s * 0.075, 0.996, 1.279, 0.012, 0.008, 0.004, '');
-    }
-  } else {
-    // dark bulkhead, then carpet under the rear glass down to the tail
-    st('#1b1318');
-    m.quad([-0.68, 0.2, 0.92], [0.68, 0.2, 0.92], [0.68, 0.84, 0.92], [-0.68, 0.84, 0.92]);
-    m.pop();
-    const zb = a => g.zb[1] + g.bowBr * (1 - a * a);
-    st('#1a1419', 0.15);
-    patch(
-      m,
-      (a, b) => {
-        const z = lerp(0.9 + dz, zb(a) + 0.02, b),
-          x = a * (g.xb(z) - 0.01);
-        return [x, S.top(x, z) - lerp(0.05, 0.012, b), z];
-      },
-      span(-1, 1, 6),
-      span(0, 1, 6),
-      [0, 1, 0],
-    );
-    m.push(T);
-  }
+/** The first coupe's console, dash, centre stack and binnacle: the casual mode car keeps them as they are */
+function coupeDash(m, st, S, ca, { dy, dz, kx, front, DASH, DASH2 }) {
   // console between the seats
   st(DASH);
   pad(m, 0, 0.47, 0.3, 0.2, 0.16, 1.1, 0.03);
@@ -2118,6 +2043,124 @@ function heroCabin(
   st('#0e0b0e', 0, 0.4);
   m.bar([cx + 0.03, 0.842, -0.17], [cx + 0.165, 0.868, -0.19], 0.013, 6);
   m.bar([cx - 0.03, 0.842, -0.17], [cx - 0.165, 0.862, -0.19], 0.013, 6);
+}
+/** Demister slot, speaker grilles, the crown air freshener and two cassettes on the coupe's dash */
+function coupeOdds(m, st, front) {
+  // odds and ends on the dash: demister slot, speaker grilles, a crown air freshener, two cassettes
+  st('#120d11');
+  if (front == null) for (const x of [-0.42, -0.14, 0.14, 0.42]) m.box(x, 0.905, -0.7, 0.24, 0.012, 0.035);
+  for (const x of [-0.6, 0.62]) for (let i = 0; i < 4; i++) m.box(x, 0.893, -0.52 - i * 0.025, 0.1, 0.012, 0.01);
+  m.move(-0.235, 0.912, -0.47, 0.4, 0, 0, 0.78);
+  st([0.75, 0.35, 0.08], 0.1, 0.9);
+  m.cyl(0, 0, 0, 0.026, 0.028, 0.034, 8);
+  st([0.7, 0.5, 0.18], 0.05, 1);
+  m.cyl(0, 0.034, 0, 0.03, 0.03, 0.008, 8);
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * 2 * PI;
+    m.bar([Math.cos(a) * 0.026, 0.04, Math.sin(a) * 0.026], [Math.cos(a) * 0.031, 0.064, Math.sin(a) * 0.031], 0.008);
+  }
+  blob(m, 0, 0.058, 0, 0.012, 0.014, 0.012, 6, 4);
+  m.pop();
+  m.move(-0.47, 0.917, -0.44, -0.5, 0, 0, 0.85);
+  st('#e8d8c0', 0.04, 0.5);
+  m.box(0, 0, 0, 0.108, 0.015, 0.068);
+  st('#d2405a', 0.08, 0.3);
+  m.box(0, 0.0155, 0, 0.092, 0.002, 0.05);
+  m.pop();
+  m.move(-0.46, 0.931, -0.45, 0.15, 0, 0, 0.85);
+  st('#1f8f93', 0.06, 0.6);
+  m.box(0, 0, 0, 0.108, 0.015, 0.068);
+  st('#f0d8a0', 0.06, 0.3);
+  m.box(0, 0.0155, 0.008, 0.08, 0.002, 0.02);
+  m.pop();
+}
+/** fit places the furniture in another shell: dx dy dz moves, kx narrows, front = where the dash meets the screen, pb and pc = side pillars, rear 'bench' or 'hatch', trim = colours.
+ *  inside: a car's own cabin (js/interiors.js), which takes the place of the coupe's seats, dash, armrests and odds and ends */
+function heroCabin(
+  S,
+  ca,
+  { dy = 0, dz = 0, kx = 1, front = null, pb = [0.48, 0.535], pc = 0.83, pa = [0.935, 0.035, 0.055], rear = 'bench', trim = null } = {},
+  inside = null,
+) {
+  const colours = { ...TRIM, ...trim, ...inside?.trim },
+    { VELOUR, VELOUR2, DASH, DASH2 } = colours,
+    T = new M4().makeScale(kx, 1, 1).setPosition(0, dy, dz),
+    ly = g => g.yt(g.zt[0]) - 1.288,
+    lz = g => g.zt[0] + 0.06;
+  const m = new Mesher(),
+    g = S.g,
+    st = (c, e = 0, gl = 0, md = 0) => m.set(c, e || (c === VELOUR || c === VELOUR2 ? 0.16 : 0), gl, md),
+    k = inside && { m, st, S, ca, front, dy, dz, kx, V: colours };
+  // floor, seats, rear bench, parcel shelf with speakers
+  st('#120d11').box(0, 0.22, 0.3 + dz, 1.36 * kx, 0.06, 2.1);
+  m.push(T);
+  for (const x of [-0.36, 0.36]) {
+    if (inside) {
+      inside.seat(k, x);
+      continue;
+    }
+    st(VELOUR);
+    pad(m, x, 0.44, 0.46, 0.5, 0.17, 0.52, 0.06);
+    for (const s of [-1, 1]) pad(m, x + s * 0.225, 0.48, 0.46, 0.09, 0.2, 0.5, 0.04);
+    m.move(x, 0.5, 0.72, 0, 0.2);
+    st(VELOUR);
+    pad(m, 0, 0.3, 0.06, 0.5, 0.6, 0.15, 0.06);
+    st(VELOUR2);
+    pad(m, 0, 0.27, -0.025, 0.3, 0.5, 0.05, 0.03);
+    for (const s of [-1, 1]) {
+      st(VELOUR);
+      pad(m, s * 0.22, 0.26, -0.02, 0.08, 0.5, 0.14, 0.04);
+    }
+    st('#1c171c');
+    for (const s of [-1, 1]) m.box(s * 0.06, 0.56, 0.07, 0.014, 0.1, 0.014);
+    st(VELOUR);
+    pad(m, 0, 0.66, 0.075, 0.25, 0.13, 0.09, 0.045);
+    m.pop();
+  }
+  if (rear === 'bench') {
+    m.move(0, 0.5, 0.95, 0, 0.16);
+    for (const x of [-0.31, 0.31]) {
+      st(VELOUR);
+      pad(m, x, 0.19, 0, 0.58, 0.44, 0.1, 0.04);
+      st(VELOUR2);
+      pad(m, x, 0.2, -0.045, 0.36, 0.34, 0.04, 0.02);
+    }
+    m.pop();
+    st('#1b1318');
+    m.quad([-0.66, 0.915, 1.44], [0.66, 0.915, 1.44], [0.62, 0.905, 1.0], [-0.62, 0.905, 1.0]);
+    m.quad([-0.62, 0.3, 1.02], [0.62, 0.3, 1.02], [0.62, 0.9, 1.02], [-0.62, 0.9, 1.02]);
+    for (const s of [-1, 1]) {
+      st('#17131a', 0, 0.3);
+      pad(m, s * 0.4, 0.965, 1.2, 0.24, 0.095, 0.15, 0.02);
+      st('#2b2430', 0, 0.4);
+      m.box(s * 0.4, 0.93, 1.277, 0.2, 0.07, 0.004, '');
+      st(TEAL, 1.5);
+      m.box(s * 0.4, 0.996, 1.279, 0.12, 0.008, 0.004, '');
+      st(RED, 2.2);
+      m.box(s * 0.4 + s * 0.075, 0.996, 1.279, 0.012, 0.008, 0.004, '');
+    }
+  } else {
+    // dark bulkhead, then carpet under the rear glass down to the tail
+    st('#1b1318');
+    m.quad([-0.68, 0.2, 0.92], [0.68, 0.2, 0.92], [0.68, 0.84, 0.92], [-0.68, 0.84, 0.92]);
+    m.pop();
+    const zb = a => g.zb[1] + g.bowBr * (1 - a * a);
+    st('#1a1419', 0.15);
+    patch(
+      m,
+      (a, b) => {
+        const z = lerp(0.9 + dz, zb(a) + 0.02, b),
+          x = a * (g.xb(z) - 0.01);
+        return [x, S.top(x, z) - lerp(0.05, 0.012, b), z];
+      },
+      span(-1, 1, 6),
+      span(0, 1, 6),
+      [0, 1, 0],
+    );
+    m.push(T);
+  }
+  if (inside) inside.front(k);
+  else coupeDash(m, st, S, ca, { dy, dz, kx, front, DASH, DASH2 });
   // doors, pillars, roof lining, visors, room lamp
   m.pop();
   const zA = g.zb[0] - 0.06,
@@ -2147,13 +2190,16 @@ function heroCabin(
       0.005,
       4,
     );
-    st(DASH2, 0.04);
     m.push(T);
-    pad(m, sx * 0.635, 0.72, 0.2, 0.07, 0.05, 0.6, 0.02);
-    st([1, 0.6, 0.2], 1.6);
-    for (const z of [-0.02, 0.03, 0.08]) m.box(sx * 0.635, 0.7455, z, 0.012, 0.002, 0.022, 't'.replace('t', ''));
-    st('#0d0a0d', 0, 0.6);
-    m.cyl(sx * 0.705, 0.915, 0.42, 0.007, 0.009, 0.03, 6);
+    if (inside) inside.door(k, sx);
+    else {
+      st(DASH2, 0.04);
+      pad(m, sx * 0.635, 0.72, 0.2, 0.07, 0.05, 0.6, 0.02);
+      st([1, 0.6, 0.2], 1.6);
+      for (const z of [-0.02, 0.03, 0.08]) m.box(sx * 0.635, 0.7455, z, 0.012, 0.002, 0.022, 't'.replace('t', ''));
+      st('#0d0a0d', 0, 0.6);
+      m.cyl(sx * 0.705, 0.915, 0.42, 0.007, 0.009, 0.03, 6);
+    }
     m.pop();
     const pil = (fa, a0, a1, h0, h1, dx, dz, ref) =>
       patch(
@@ -2189,34 +2235,9 @@ function heroCabin(
   m.move(0, 1.232 + ly(g), -0.2 + lz(g), 0.33, -0.06);
   pad(m, 0, 0, -0.014, 0.236, 0.08, 0.03, 0.014);
   m.pop();
-  // odds and ends on the dash: demister slot, speaker grilles, a crown air freshener, two cassettes
   m.push(T);
-  st('#120d11');
-  if (front == null) for (const x of [-0.42, -0.14, 0.14, 0.42]) m.box(x, 0.905, -0.7, 0.24, 0.012, 0.035);
-  for (const x of [-0.6, 0.62]) for (let i = 0; i < 4; i++) m.box(x, 0.893, -0.52 - i * 0.025, 0.1, 0.012, 0.01);
-  m.move(-0.235, 0.912, -0.47, 0.4, 0, 0, 0.78);
-  st([0.75, 0.35, 0.08], 0.1, 0.9);
-  m.cyl(0, 0, 0, 0.026, 0.028, 0.034, 8);
-  st([0.7, 0.5, 0.18], 0.05, 1);
-  m.cyl(0, 0.034, 0, 0.03, 0.03, 0.008, 8);
-  for (let i = 0; i < 6; i++) {
-    const a = (i / 6) * 2 * PI;
-    m.bar([Math.cos(a) * 0.026, 0.04, Math.sin(a) * 0.026], [Math.cos(a) * 0.031, 0.064, Math.sin(a) * 0.031], 0.008);
-  }
-  blob(m, 0, 0.058, 0, 0.012, 0.014, 0.012, 6, 4);
-  m.pop();
-  m.move(-0.47, 0.917, -0.44, -0.5, 0, 0, 0.85);
-  st('#e8d8c0', 0.04, 0.5);
-  m.box(0, 0, 0, 0.108, 0.015, 0.068);
-  st('#d2405a', 0.08, 0.3);
-  m.box(0, 0.0155, 0, 0.092, 0.002, 0.05);
-  m.pop();
-  m.move(-0.46, 0.931, -0.45, 0.15, 0, 0, 0.85);
-  st('#1f8f93', 0.06, 0.6);
-  m.box(0, 0, 0, 0.108, 0.015, 0.068);
-  st('#f0d8a0', 0.06, 0.3);
-  m.box(0, 0.0155, 0.008, 0.08, 0.002, 0.02);
-  m.pop();
+  if (inside) inside.odds(k);
+  else coupeOdds(m, st, front);
   m.pop();
   return m;
 }
@@ -2340,13 +2361,9 @@ function figure(kind) {
   return m;
 }
 const HAND = '#b48d74';
-/** Steering wheel facing +z about its own hub, with the driver's hands on the rim */
-function heroSteering() {
-  const m = new Mesher(),
-    h = new Mesher(),
-    R = 0.183,
-    r = 0.0135,
-    f = (a, b) => [Math.cos(a) * (R + Math.cos(b) * r), Math.sin(a) * (R + Math.cos(b) * r), Math.sin(b) * r];
+/** The first coupe's wheel: two spokes and a pad */
+function coupeWheel(m, R, r) {
+  const f = (a, b) => [Math.cos(a) * (R + Math.cos(b) * r), Math.sin(a) * (R + Math.cos(b) * r), Math.sin(b) * r];
   m.set('#17121a', 0.03, 0.4);
   patch(m, f, span(0, 2 * PI, 40), span(0, 2 * PI, 9), [1, 0, 0], {
     nf: (a, b) => [Math.cos(a) * Math.cos(b), Math.sin(a) * Math.cos(b), Math.sin(b)],
@@ -2373,6 +2390,16 @@ function heroSteering() {
   m.box(0, -0.016, 0.0095, 0.03, 0.018, 0.003, '');
   m.set('#0c090c', 0, 0.3);
   for (const s of [-1, 1]) for (const y of [-0.03, 0.012]) m.box(s * 0.05, y, 0.0095, 0.026, 0.01, 0.003, '');
+}
+/** Steering wheel facing +z about its own hub, with the driver's hands on the rim. own: a car's own wheel { R, r, make(m, R, r) } */
+function heroSteering(own = null) {
+  const m = new Mesher(),
+    h = new Mesher(),
+    R = own?.R ?? 0.183,
+    r = own?.r ?? 0.0135,
+    grip = r - 0.0135; // the hands sit further out on a fatter rim
+  if (own) own.make(m, R, r);
+  else coupeWheel(m, R, r);
   h.set(HAND, 0.02, 0.1);
   const hands = [];
   for (const [s, a] of [
@@ -2381,7 +2408,7 @@ function heroSteering() {
   ]) {
     const x = Math.cos(a) * R,
       y = Math.sin(a) * R;
-    h.move(x, y, 0, 0, 0, a - PI / 2); // local x runs along the rim's tangent
+    h.move(x, y, grip, 0, 0, a - PI / 2); // local x runs along the rim's tangent
     h.set('#6a4d3e', 0.02);
     pad(h, 0, 0.012, 0.006, 0.074, 0.044, 0.034, 0.014);
     h.set(HAND, 0.02, 0.1);
@@ -2392,7 +2419,7 @@ function heroSteering() {
     }
     h.bar([s * 0.03, -0.012, 0.018], [s * -0.002, -0.024, 0.02], 0.018, 6);
     h.pop();
-    hands.push(V3(x + s * 0.006, y - 0.035, 0.045));
+    hands.push(V3(x + s * 0.006, y - 0.035, 0.045 + grip));
   }
   return { m, h, hands };
 }
@@ -2522,8 +2549,8 @@ export function createHero(o = {}) {
   const screen = add(gl.w, screenM);
   add(gl.l, trim);
   group.add(shadow(...(o.shadow || [1.7, 4.6])));
-  add(heroCabin(S, ca, q), trim);
-  const lining = add(heroLining(S, 0), trim),
+  const cabin = add(heroCabin(S, ca, q, o.inside), trim),
+    lining = add(heroLining(S, 0), trim),
     lifted = add(heroLining(S, 1), trim);
   lifted.visible = false;
   if (!o.S) add(figure('her'), trim);
@@ -2531,19 +2558,26 @@ export function createHero(o = {}) {
   him.position.set(0.36 * (kx - 1), dy, dz);
   him.userData.hideInside = true;
   // gauges and radio display. The gauges are a piece of their own: a cluster from the garage takes their place (js/cockpit.js)
-  let dash;
-  {
+  const screens = inside => {
     const g = new Mesher(),
-      m = new Mesher();
+      m = new Mesher(),
+      r = inside?.radio;
     g.set('#ffffff', 1.5, 0, 1);
     g.quad([0.18, 0.835, -0.338], [0.54, 0.835, -0.338], [0.54, 0.952, -0.35], [0.18, 0.952, -0.35], gauges.gauge);
-    dash = place(add(g, vfd));
+    const dash = place(add(g, vfd));
     m.set('#ffffff', 1.5, 0, 1);
-    m.move(-0.01, 0.615, -0.32, 0.16, -0.05);
-    m.quad([-0.088, 0.241, 0.0085], [0.088, 0.241, 0.0085], [0.088, 0.286, 0.0085], [-0.088, 0.286, 0.0085], gauges.radio);
+    if (r) {
+      const [x0, y0, x1, y1] = r.rect;
+      m.move(...r.at, r.ry, r.rx);
+      m.quad([x0, y0, r.z], [x1, y0, r.z], [x1, y1, r.z], [x0, y1, r.z], gauges.radio);
+    } else {
+      m.move(-0.01, 0.615, -0.32, 0.16, -0.05);
+      m.quad([-0.088, 0.241, 0.0085], [0.088, 0.241, 0.0085], [0.088, 0.286, 0.0085], [-0.088, 0.286, 0.0085], gauges.radio);
+    }
     m.pop();
-    place(add(m, vfd));
-  }
+    return [dash, place(add(m, vfd))];
+  };
+  const [dash, radio] = screens(o.inside);
   // steering wheel, hands and forearms
   const hub = new THREE.Group(),
     wheel = new THREE.Group();
@@ -2551,9 +2585,11 @@ export function createHero(o = {}) {
   hub.rotation.x = -0.44;
   body.add(hub);
   hub.add(wheel);
-  const st = heroSteering();
-  add(st.m, trim, wheel);
-  add(st.h, trim, wheel);
+  const steering = inside => {
+      const s = heroSteering(inside?.wheel);
+      return { objs: [add(s.m, trim, wheel), add(s.h, trim, wheel)], hands: s.hands };
+    },
+    st = steering(o.inside);
   const armG = forearm().build(),
     arms = [-1, 1].map((s, i) => {
       const a = new THREE.Mesh(armG, trim);
@@ -2688,7 +2724,23 @@ export function createHero(o = {}) {
     paints: HERO_PAINTS,
     mirror,
     plainMirrors: plain,
-    cabin: { dy, dz, kx, dash },
+    cabin: { dy, dz, kx, dash, hood: o.inside?.hood },
+    /** A second cabin beside the one built, hidden, for the coupe: casual mode keeps the first. Returns the switch between them */
+    furnish(inside) {
+      const mine = [add(heroCabin(S, ca, q, inside), trim), ...screens(inside)],
+        own = steering(inside),
+        sets = [
+          { objs: [cabin, dash, radio, ...st.objs], hands: st.hands, dash, hood: o.inside?.hood },
+          { objs: [...mine, ...own.objs], hands: own.hands, dash: mine[1], hood: inside.hood },
+        ];
+      return on => {
+        for (const [i, set] of sets.entries()) for (const x of set.objs) x.visible = i === (on ? 1 : 0);
+        const set = sets[on ? 1 : 0];
+        arms.forEach((a, i) => (a.hand = set.hands[i]));
+        this.cabin.dash = set.dash;
+        this.cabin.hood = set.hood;
+      };
+    },
     length: o.length || 4.65,
     width: o.width || 1.69,
     setPaint(i) {
