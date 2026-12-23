@@ -349,3 +349,19 @@
     min-height: 44px;
   }
 }
+/* larger buttons push what stands above them up */
+@media (hover: none) {
+  .cm-hud .hud-nitro,
+  .cm-hud .hud-near,
+  .cm .cm-hud .hud-prompt {
+    margin-bottom: var(--thumb-lift, 0);
+  }
+}
+@media (hover: none) and (max-width: 560px) {
+  .cm-hud .hud-nitro,
+  .cm-hud .hud-near,
+  .cm .cm-hud .hud-prompt,
+  .cm-hud.racing .hud-map {
+    margin-bottom: calc(2 * var(--thumb-lift, 0px));
+  }
+}

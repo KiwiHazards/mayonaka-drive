@@ -42,3 +42,17 @@ const stay = async () => {
 };
 new MutationObserver(stay).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 document.addEventListener('visibilitychange', stay);
+
+// As a website of its own (never inside another page): keep a copy to play without a connection, see sw.js
+if (!window.claude && window === window.top && location.protocol === 'https:' && 'serviceWorker' in navigator) {
+  const whole = () => document.body.classList.contains('ready');
+  const keep = async () => {
+    try {
+      await navigator.serviceWorker.register('sw.js');
+      const { active } = await navigator.serviceWorker.ready;
+      const used = performance.getEntriesByType('resource').map(e => e.name);
+      active?.postMessage([...new Set([location.href.split(/[?#]/)[0], ...used])].filter(u => u.startsWith('https:')));
+    } catch {} // private browsing
+  };
+  const t = setInterval(() => whole() && (clearInterval(t), setTimeout(keep, 4000)), 1000); // after the start, not during it
+}

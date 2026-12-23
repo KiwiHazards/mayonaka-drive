@@ -18,6 +18,7 @@ import { BAR } from './story.js';
 import { createSaves } from './saves.js';
 import { createAccount, createCorner } from './account.js';
 import { createLessons } from './lessons.js';
+import { createThumbs } from './thumbs.js';
 import { replay } from './intro.js';
 import { createMenu } from './menu.js';
 import { createGauges } from './gauges.js';
@@ -96,6 +97,7 @@ const save = () => {
   } catch {}
 };
 
+const thumbs = createThumbs();
 const pipe = new Pipeline($('view')),
   scene = new THREE.Scene(),
   sky = skyDome(),
@@ -723,6 +725,7 @@ function makeCampaign(saved) {
       U,
       rig,
       held,
+      thumbs,
       traffic,
       P,
       fx,
@@ -1010,7 +1013,7 @@ function settings() {
     };
   addEventListener('quality-changed', sayBoth);
   sayBoth();
-  el.replaceChildren(how, acc, fps, qual, saver, gear, law, nights, dl, wipe);
+  el.replaceChildren(...thumbs.rows(mk), how, acc, fps, qual, saver, gear, law, nights, dl, wipe);
 }
 /** The car stands on the street outside the shop while you choose */
 const SHOW = {
@@ -1896,6 +1899,7 @@ window.__drive = {
   start,
   enter,
   setRoad,
+  thumbs,
   forks: () => forks,
   frame,
   camp: () => camp,

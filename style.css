@@ -721,3 +721,22 @@ body {
 .camp #touch [data-hold='gas'].on {
   background: rgba(236, 84, 88, 0.95);
 }
+/* Touch controls as chosen in Settings (js/thumbs.js) */
+.camp #touch button {
+  width: min(var(--thumb, 66px), 21vw);
+  height: min(var(--thumb, 66px), 21vw);
+}
+@media (max-width: 560px) {
+  .camp #touch div:last-child {
+    width: calc(2 * min(var(--thumb, 66px), 21vw) + 8px);
+  }
+}
+.camp.t-swap #touch {
+  flex-direction: row-reverse;
+}
+.camp.t-clear #touch button:not(.on) {
+  opacity: 0.42;
+}
+.camp.t-tilt #touch div:first-child {
+  visibility: hidden;
+}

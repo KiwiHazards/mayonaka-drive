@@ -672,6 +672,7 @@ export class Campaign {
       if (go && this.go0 === false) this.padGo = true;
       this.go0 = go;
     }
+    if (!pad && this.E.thumbs) ({ st, gas } = this.E.thumbs.drive(h, { st, gas }, this.mode, this.body.u));
     const u = up || h.up ? 1 : 0,
       d = down || h.down ? 1 : 0;
     i.up = u && !this.u0;
