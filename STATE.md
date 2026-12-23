@@ -19,6 +19,17 @@ Newest part: lessons and How to play, a clean screen while driving, the race map
 - **Badge** `.cm-cX` in campaign.css uses !important on purpose: the menu styles colour badges with stronger selectors.
 - **Tests**: `node tools/xclass.mjs [OLD_DIR]` (scale, tokens, saves, prices, driving figures), `page/xclass.js` (shop screens, LOOK=neo and so on), `page/xevents.js` (events with the automatic driver, which hits walls in some bends with any car), `page/police.js WHAT=shake SHAKE=zero4`.
 
+## Hoshimi Parking stands in the street
+
+- One place in one city. Its ramp leaves Showa-dori at s 390 towards the west (js/garageroad.js: `AT`, `DOOR`; `own`/`inCity` turn between the ramp's own frame, which js/districts/garage.js is laid out in, and the city). It still has its own number, di 5; `town(di)` in js/net.js says 3 for it: use that wherever "is he downtown?" is meant (police, helicopter, lights out, tools, lines).
+- In and out: js/garagedoor.js. `near()` = the mouth's own walls count (`mouth()` in js/garageroad.js, one shape for both roads), `pass()` = the car's place is counted along the other road from now on (in at 4 m past the kerb line's start, out at 2 m). `E.roll` in js/main.js swaps road and lights without touching the picture. No marker, no fade, no button.
+- The mouth is open in free roam only (chases too). In events a shutter and a barrier close it, never on top of a car.
+- Front: js/districts/mouth.js. js/districts/blocks.js draws the houses in the way into nothing, so the houses after them stay as they were; js/districts/streets.js and junction.js leave the drive clear and cut the pavement.
+- Built while driving there (within 420 m), a piece a frame (`towerSteps` in js/main.js, `garageSteps` in js/districts/garage.js, `packing` in js/pack.js). Inside, downtown is drawn too; `look()` hides the garage's upper floors from the street and parking floors far from the camera; `info.far` draws less of the city low on the ramp.
+- Police come to the mouth and wait while they can see you; round the first bend you get away. Traffic outside goes on.
+- Width of the ramp 15 m (`HALF`), and `flow` in js/drive.js makes a slide easier to keep on its floor: `tools/climb.mjs` says who can hold one over the whole length.
+- Tests: `tools/mouth.mjs` (in and out at all speeds and angles), `tools/climb.mjs`, `tools/page/garage.js PART=door|walls|cameras|events|cost`, `tools/page/barriers.js WHERE=garage|down|ring|pass` (is anything standing where one drives?).
+
 ## Lines that begin at the car (road and maps)
 
 - js/leadline.js is the one place for it, pure and tested in Node (`tools/leadline.mjs`). `leadOn` walks from the nose, steering as a car would, on to the way laid by js/racingline.js; `createTurn` decides when to turn round, to which side and how far ahead, and keeps to it; `createFollow` serves the road, `createMapLine` the minimap and the full map (in pixels, from the arrow's point, the way back beside the arrow, with an arrowhead).
