@@ -51,6 +51,20 @@ js/cityrace.js: four events against rivals on closed streets, optional like the 
 ## Less to draw in the campaign
 js/lod.js, js/pack.js. Small unlit parts under a pixel are left out far away and in reflections, and the page no longer keeps a second copy of what is on the graphics card. Starts with the campaign; casual mode is drawn and kept as it always was. Triangles a frame, all passes: Roppongi 1.09 to 0.88 M, Chuo-dori 0.79 to 0.58 M, Shinjuku 1.42 to 1.24 M, bay and pass 2 to 6% less; draw calls the same. In 36 views at most 0.08% of the pixels change visibly. Not measured: frame rate on a real graphics card. The three loop districts are not packed, because that moved one casual pixel.
 
+## Tonight's list
+Three things a day from the player's local date (js/nightly.js, screens js/nightly-ui.js), one easy, one middling, one hard, 12 kinds, only what this save can do now. Pays 0.33, 0.5 and 0.75 of the chapter's shortest event; all three pay 0.15 more, growing to 0.35 over five days in a row. A half-done list is kept over midnight; a clock set back keeps the list. Saved as `state.nightly`, only once dealt. Not judged by a person: the targets, and whether it is worth doing.
+
+## Messages and rematches
+Rivals leave messages (js/messages.js, `state.mail`, only once there is one) after races, at least 6 km and 4 minutes of driving apart, and ask for up to three rematches each, made on the fly (`id: 'rematch-duel'`, `ev.mail` 1 to 3, never in EVENTS, no medal). A win pays 80%, 45% and 60% of a duel of their chapter; a loss costs nothing.
+Automatic driver on a closed road: first about 75% won, second 35%, third 15% on the loop. `tools/page/rematch.js` drives Hideo, Gen (downtown) and Haruka (pass) over the real line: 4 of 5, 1 of 5, 0 of 5, mostly within 100 m. Known: a battle given up leaves no message.
+
+## After the ending
+Every event has a dawn target (暁, js/dawn.js) above gold, and each of the seven cars has four goals in the car book (愛車手帳, js/carbook.js, open from the start). All four put a brass frame on the rear plate, which can be switched off. Saved as `state.dawn` and `state.book`, only once there is something.
+Dawn targets are set by `K` per type, and by `SET` for eight events where the drivers could not do that much. Not shown possible by the automatic drivers: boss2, boss3, race5, duel3, boss4 and final (win by 30 m) and shake1 (71 s). On a cleared road an average driver met 15 of 33 sampled, so tofu, city runs and shutdowns may be soft.
+
+## Notes on events
+Every event card says how often you tried, how often you left early, on which go the first medal and gold came, and how the last go went ("1.6 s off gold", place, car). Results say which try it was. Records has "Copy my event notes": all of it as plain text, to judge the difficulty by. Leaving in the first 10 s is not counted. Medals won before this have no notes. Money, fans and medals are untouched (`tools/notes.mjs` compares).
+
 ## Signs and glow downtown
 Road boards are one painted picture each with larger names, still readable at 150 m where only the arrow was left before. Shop signs keep their lettering at 40 m, and Ginza and Akihabara no longer burn out: pixels that are pure white went from 0.94% to 0.04% of the stills on a clear night (`tools/page/legible.js`). Done in the downtown material only (`town: true` in kit.js, define `TOWN`); the loop districts and casual mode compile without it. Roppongi's walkers stay out of the picture of the barn find there (`hush` in finds.js). Shimmer (`tools/page/flicker.js`, 11 places): with the car standing about two fifths less, creeping the same in total, better at some places and worse at others (Akihabara, Jimbocho). Cost: four reads of the sign picture for each downtown pixel instead of one, not timed on a real graphics card.
 

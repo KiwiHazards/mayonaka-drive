@@ -69,6 +69,10 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/gen.mjs [save] [drivers only=slider] [parts FROM COUNT]`, `tools/page/gen.js` | Gen: broken saves, three made-up drivers in three cars (his setups against factory and a poor one, on a drive he does not know), his parts against random and greedy ones. Slow: run the parts side by side, `parts` in fifties (exits with 1). In the game: hire, drive, report, fit, reload, put back |
 | `tools/page/{workshop,parts3d,fitted}.js` | The shop: 30 visits, every view, framing (run with W and H at the three sizes); all 36 parts as stills with limits; bought parts on all seven cars, back to stock, inside the hitboxes |
 | `tools/styles.mjs` | Menu styles: what opens each, what a save keeps, choosing one, starting over, art for every car |
+| `tools/nightly.mjs`, `tools/page/nightly.js PART=a\|b\|c\|shots` | Tonight's list: 400 days per save, broken saves, no double pay, pay beside events (Node); every kind met once in the game, the screen in every style, the driving line |
+| `tools/messages.mjs`, `tools/page/messages.js PART=flow\|all\|rate`, `tools/page/rematch.js WHO= LEVEL= CAR= PACE= SKILL=0` | Messages: texts, pacing, money, saves (Node); in the game; how often the automatic driver wins on the loop; rematches downtown and on the pass driven over the line |
+| `tools/dawn.mjs`, `tools/page/dawn.js PART=rules\|frame\|drive` | Dawn times and the car book: rules and saves (Node); targets missed and met in the game, book goals, the plate frame on all cars, events driven to their targets (`THIN=0` clears the road) |
+| `tools/notes.mjs`, `tools/page/notes.js` | Event notes: counting, words and saves (Node); ends, leaving, starting again in the game |
 | `tools/slips.mjs [N]` | Pink slips, Node only: N (10,000) random sequences of stakes, wins, losses, quits, page closes, crashes, broken saves, failed writes and two devices; cars and money always add up (exits with 1) |
 | `tools/page/slips.js PART=flow`, `meet` or `rate RACES= DRIVERS= SEED= TUNE={}` | Pink slips in the game, with real reloads; the same from a real car meet; how often the automatic driver (0.9 is average) wins, per car |
 | `tools/page/interiors.js` | Cabins from the seat, looking down, through the side windows, a barn find; `VIEW='"check"'` measures hidden gauges, hands, windscreen, triangles, casual mode |
@@ -146,6 +150,10 @@ The mountain pass (`di` 4, road `pass`, js/passroad.js) is the one road with hil
 | js/account.js | Save account window (driver name, save now, save codes), autosave icon, FPS counter (Y) |
 | js/fleet.js, js/cars.js | Seven campaign cars, rival builds, looks; the casual coupe and traffic models |
 | js/goldghost.js | The gold ghost: line, speeds and timing, as the same points a stored ghost has (Node too); `REF`, the stock car of each class |
+| js/nightly.js, js/nightly-ui.js, nightly.css | Tonight's list: data, dealing, rules, pay (Node too); the screen and the line on the road, `camp.nightly`. A new kind needs a line in MAKE, POOLS, GAIN, HEARS, `words` and `cleanTask`. A test sets the date with `time.now` |
+| js/messages.js, js/messages-ui.js, messages.css | Messages from rivals and rematches: texts, pacing, places, prizes, how hard (`SKILL`), save (Node too); the card, the screens, `camp.mail` |
+| js/dawn.js, js/carbook.js, js/dawn-ui.js, dawn.css | Goals after the ending: dawn targets and the car book (no DOM), their cards, pages and note. A car's parts go to `setParts` through `career.worn(id)`, so the plate frame stays on |
+| js/notes.js | Your notes on every event: goes, first medal and gold, the last go. `career.ended` (an event's end, around `finish`) and `career.left`; `state.notes`, only once there is one. Shown on the event card, results and Records |
 | js/ghost.js | Ghost races: recording, the stored runs (own localStorage keys, never the save), the see-through car, the gap, the card and result lines. Raise `PHYSICS` when a driving change makes old runs wrong |
 | js/fx.js | Tail-light trails, smoke, sparks, underglow, event beacons |
 | js/render.js | Pipeline: HDR, bloom, road mirror, speed smear, flares, pixel / sharp / tape looks |

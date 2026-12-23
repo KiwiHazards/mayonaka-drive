@@ -345,6 +345,13 @@
   .cm[data-look='neo'] .cm-screen[data-screen='hub'] .cm-panel.cm-side {
     top: 28%;
   }
+  .cm[data-look='neo'] .cm-panel h2 {
+    font-size: 17px;
+    min-width: min-content;
+  }
+  .cm[data-look='neo'] .cm-panel > header .cm-cash {
+    font-size: 13px;
+  }
   .cm[data-look='neo'] .cm-panel.cm-full,
   .cm[data-look='neo'] .cm-panel.cm-wide {
     padding: 6px;
@@ -383,12 +390,13 @@
     padding: 4px 10px 4px 52px;
     clip-path: polygon(48px 0, 100% 0, 100% 100%, 0 100%);
   }
+  /* room for the name beside the money */
   .cm[data-look='neo'] .cm-panel h2 {
-    font-size: 22px;
+    font-size: 17px;
+    min-width: min-content;
   }
-  /* these panels are narrow here: room for the name beside the money */
-  .cm[data-look='neo'] .cm-panel.cm-side h2 {
-    font-size: 18px;
+  .cm[data-look='neo'] .cm-panel > header .cm-cash {
+    font-size: 13px;
   }
   .cm[data-look='neo'] .cm-item {
     min-height: 44px;

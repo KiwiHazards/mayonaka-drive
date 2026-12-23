@@ -2,6 +2,8 @@
 
 import * as sheet from './setup.js';
 import * as barn from './finds.js';
+import * as dawn from './dawn.js';
+import * as book from './carbook.js';
 export { modelOf } from './finds.js';
 import { cleanNights } from './nights.js';
 import { NIGHT, cleanGen } from './gen.js';
@@ -9,6 +11,9 @@ import { NIGHT, cleanGen } from './gen.js';
 /** Hiring Gen for a night (js/gen.js). About an eighth of a chapter 1 win, a sixteenth of a chapter 2 one */
 export const HIRE = 60000;
 import * as hot from './stash.js';
+import { cleanNightly } from './nightly.js';
+import { cleanMail } from './messages.js';
+import * as notes from './notes.js';
 import { BAR, GIFT_PAINT, SCENES, cleanStory, jobById, next, played } from './story.js';
 
 const car = (name, jp, cls, price, kw, kg, grip, drive, top, more) => ({ name, jp, cls, price, kw, kg, grip, drive, top, ...more });
@@ -1473,6 +1478,8 @@ export class Career {
     s.story = cleanStory(d.story, this.chapter());
     const stash = hot.cleanStash(d.stash, this.standing()); // hidden parts: kept only once one has been heard of
     if (stash) s.stash = stash;
+    const nightly = cleanNightly(d.nightly); // tonight's list: kept only once one has been dealt
+    if (nightly) s.nightly = nightly;
     for (const [id, c] of Object.entries(obj(d.cars))) {
       if (!CAR_STATS[id]) continue;
       const parts = {};
@@ -1504,6 +1511,9 @@ export class Career {
       const mods = hot.cleanMods(obj(c).mods, s);
       if (mods.length) s.cars[id].mods = mods;
     }
+    Object.assign(s, dawn.clean(d, Object.keys(BY_ID), s.done)); // dawn times: only after the finale
+    const pages = book.clean(d.book); // the car book: only once something is in it
+    if (pages) s.book = pages;
     s.current = s.cars[d.current] ? d.current : Object.keys(s.cars)[0] || null;
     for (const t of TRAPS) if (num(obj(d.traps)[t.id])) s.traps[t.id] = num(d.traps[t.id]);
     s.finds = barn.cleanFinds(d.finds, s);
@@ -1518,6 +1528,8 @@ export class Career {
     // car meets: the distance driven when you last showed your car, kept only once you have
     if (typeof d.shown === 'number' && d.shown >= 0) s.shown = Math.min(d.shown, s.stats.km);
     if (d.style !== 'classic' && this.styles().some(x => x.id === d.style)) s.style = d.style; // the look of the menus, once one is chosen
+    const own = notes.cleanNotes(d.notes, BY_ID, CAR_IDS, CLASSES); // your notes on the events, once there are any
+    if (own) s.notes = own;
     // the mechanic's night: kept only once he has been hired
     const gen = cleanGen(d.gen);
     if (gen) s.gen = gen;
@@ -1528,6 +1540,8 @@ export class Career {
       const out = this.settle(slip.stake.n, slip.stake.left ? 'lose' : 'void');
       if (out?.outcome === 'lose') this.slipNews = out;
     }
+    const mail = cleanMail(d.mail, s.stats.km); // messages from rivals: kept only once there are any
+    if (mail) s.mail = mail;
   }
   /** Take over another save whole: some keys exist only when there is something in them, so none may be left behind */
   replace(saved) {
@@ -1878,8 +1892,23 @@ export class Career {
     if (this.parFn) return this.parFn(e, c);
     return (eventLength(e) / (PAR_KMH[c] / 3.6)) * (e.type === 'tofu' ? 1.25 : 1);
   }
+  /** The dawn target of an event, for the class it is set in (dawn.js) */
+  dawnTarget(e) {
+    return dawn.target(e, this.dawnPar(e));
+  }
+  dawnPar(e) {
+    return e.type === 'time' || e.type === 'tofu' ? this.par(e, dawn.dawnClass(e)) : 0;
+  }
+  /** The parts to hand to a car's setParts, with the car book's plate frame when it is earned and on */
+  worn(id, parts = this.state.cars[id]?.parts) {
+    return book.framed(this.state, id) ? { ...parts, frame: 1 } : parts;
+  }
+  /** Progress in the car book for the car being driven */
+  note(kind, v) {
+    return book.note(this.state, this.state.current, kind, v);
+  }
   /** result: {place, time, score, won}. Race: place. Duel: won. Time: time. Drift: score. Tofu: time, score = share of cargo intact 0..1, won:false if spilled. */
-  finish(eventId, { place, time, score: pts, won } = {}) {
+  finish(eventId, { place, time, score: pts, won, lead } = {}) {
     const e = BY_ID[eventId],
       s = this.state;
     if (!e) return { medal: null, cash: 0, fans: 0, first: false, unlocked: [] };
@@ -1907,8 +1936,16 @@ export class Career {
       // a little something for turning up to a race
       const cash = e.type === 'race' && place ? round(e.reward.cash * 0.1) : 0;
       s.cash += cash;
-      return { medal: null, cash, fans: 0, first: false, unlocked: [] };
+      return { medal: null, cash, fans: 0, first: false, unlocked: [], ...this.atDawn(e, { place, time, score: pts, won, lead }) };
     }
+    if (medal === 'gold') {
+      if (e.cls) this.note('limit', 1);
+      const kind = { drift: 'slides', time: 'clock' }[e.type];
+      if (kind) this.note(kind, 1);
+      if (e.rain) this.note('rain', 1);
+    }
+    if (e.type === 'tofu' && pts >= dawn.CARGO) this.note('tofu', 1);
+    const dawned = this.atDawn(e, { place, time, score: pts, won, lead }); // before done changes: not the finale's own first win
     const before = EVENTS.filter(x => this.status(x.id).status === 'locked'),
       chap = this.chapter(),
       looks = this.styles();
@@ -1935,7 +1972,32 @@ export class Career {
       if (this.status(x.id).status === 'open') unlocked.push({ kind: x.boss ? 'boss' : 'event', id: x.id, name: x.name });
     for (const x of this.styles()) if (!looks.includes(x)) unlocked.push({ kind: 'style', id: x.id, name: x.name });
     if (e.id === 'final' && first) unlocked.push({ kind: 'title', id: 'champion', name: 'Lord of the loop' });
-    return { medal, cash, fans, first, unlocked };
+    if (dawned.dawn?.first && dawn.all(s, EVENTS)) unlocked.push({ kind: 'title', id: 'dawn', name: dawn.TITLE });
+    return { medal, cash, fans, first, unlocked, ...dawned };
+  }
+  atDawn(e, result) {
+    if (!dawn.open(this.state)) return {};
+    return { dawn: dawn.finish(this.state, e, this.dawnPar(e), result) };
+  }
+  /** An event driven to its end: `finish`, and a line in your notes */
+  ended(id, r) {
+    const e = BY_ID[id];
+    if (!e) return {}; // a race made on the fly
+    const had = this.state.done[id]?.medal,
+      out = this.finish(id, r),
+      gold = e.type === 'shake' ? e.times[0] : e.type === 'drift' ? e.target[2] : this.par(e);
+    out.note = notes.ended(this.state, e, r, {
+      medal: out.medal,
+      had,
+      gold,
+      car: barn.modelOf(this.state.current),
+      cls: this.rating().class,
+    });
+    return out;
+  }
+  /** An event left before its end */
+  left(id, time) {
+    return notes.left(this.state, BY_ID[id], time);
   }
   /** Highway battles against a rival so far */
   record(id) {
@@ -1955,6 +2017,7 @@ export class Career {
     if (won && stake != null) pay.cash = Math.round(num(stake));
     rec[won ? 0 : 1] = Math.min(999, rec[won ? 0 : 1] + 1);
     if (won) (this.tonight ||= {})[id] = (this.tonight[id] || 0) + 1;
+    if (won) this.note('battle', 1);
     this.state.cash += pay.cash;
     this.state.fans += pay.fans;
     return pay;

@@ -16,6 +16,8 @@ import { Ghost } from './ghost.js';
 import { REF } from './goldghost.js';
 import { createFindsWorld } from './finds-world.js';
 import { createStash } from './stash-world.js';
+import { createDawnNote } from './dawn-ui.js';
+import { createNightly } from './nightly-ui.js';
 import { knock, hurt } from './clash.js';
 import { Nights } from './nights.js';
 import { Ending } from './ending.js';
@@ -26,6 +28,7 @@ import { Battles, FAR } from './battle.js';
 import { Meet } from './meet.js';
 import { Workshop } from './workshop.js';
 import { Slips } from './slips.js';
+import { createMail } from './messages-ui.js';
 import { CityRace } from './cityrace.js';
 import { Career, CAR_STATS, EVENTS, TRAPS, RIVALS, SHOPS, eventLength, specOf } from './career.js';
 const HALF = 7.6, // past this inside a crossing the car belongs to the other road
@@ -94,6 +97,8 @@ export class Campaign {
     this.log = new DriftLog(); // reads every step: the angle gauge, clean-slide feats and the mechanic's notes
     this.finds = createFindsWorld(E, this); // barn finds
     this.stash = createStash(E, this); // hidden parts
+    this.dawnNote = createDawnNote(this); // dawn times are open (dawn-ui.js)
+    this.nightly = createNightly(E, this); // tonight's list
     this.battle = new Battles(this);
     this.meet = new Meet(this);
     this.workshop = new Workshop(this);
@@ -115,6 +120,7 @@ export class Campaign {
       redline: 7500,
     });
     this.slips = new Slips(this); // last, so it finds the meets
+    this.mail = createMail(this); // messages from rivals and their rematches
   }
   get on() {
     return this.mode !== 'off';
@@ -173,6 +179,7 @@ export class Campaign {
     if (this.career.state.current) this.fit();
     rig.snap = true;
     this.nights.begin();
+    this.nightly.begin();
   }
   leaveMode() {
     this.ending.stop();
@@ -186,6 +193,9 @@ export class Campaign {
     this.mode = 'off';
     this.finds.leave();
     this.stash.leave();
+    this.dawnNote.close();
+    this.nightly.leave();
+    this.mail.leave();
     this.nights.force(null);
     this.ev = null;
     this.shut(null);
@@ -201,7 +211,7 @@ export class Campaign {
   fit() {
     const c = this.career,
       id = c.state.current,
-      h = this.E.useCar(id, c.state.cars[id].look || {}, c.state.cars[id].parts),
+      h = this.E.useCar(id, c.state.cars[id].look || {}, c.worn(id)),
       b = this.body,
       v = b.u;
     const [length, width, off] = HULL[id];
@@ -221,6 +231,7 @@ export class Campaign {
     this.police.clear();
     callOff(this);
     this.clearTraffic();
+    this.nightly.moved();
     this.arrive();
   }
   arrive() {
@@ -410,7 +421,7 @@ export class Campaign {
     // rivals drive cars that fit the event: tuned to sit near the player, a little up or down by skill
     const st = this.career.state,
       me = specOf(st.current, st.cars[st.current]?.parts), // parts only: your setup must not change how fast rivals are
-      own = specOf(ev.id && !ev.slip ? RIVALS[r.id].car : r.car, {}), // in the story a car they won does not change how quick they are
+      own = specOf(ev.id && !ev.slip && !ev.mail ? RIVALS[r.id].car : r.car, {}), // in the story a car they won does not change how quick they are
       spec = { ...own },
       skill = r.skill + (ev.lift || 0), // old friends have been practising
       want = ev.skill ?? skill - 0.012 * (5 - ev.chapter),
@@ -422,6 +433,7 @@ export class Campaign {
     const top = mix(me.gears.at(-1), own.gears.at(-1)) / own.gears.at(-1);
     spec.gears = own.gears.map(g => g * top);
     if (ev.slip) this.slips.tune(spec, me, own);
+    if (ev.mail) this.mail.tune(spec, me, own, ev);
     this.rivals.push({
       r,
       o,
@@ -450,6 +462,7 @@ export class Campaign {
     if (ev.di === PASS) passRival(this.rivals[this.rivals.length - 1], ev, this.wet);
   }
   clearRivals() {
+    if (this.mode === 'run' && this.ev && this.career.left(this.ev.id, this.time)) this.time = 0; // for your notes
     this.slips?.left(); // a slip race still open is being left
     this.battle.drop();
     this.cr = null; // the race on the streets downtown, see js/cityrace.js
@@ -489,8 +502,11 @@ export class Campaign {
         why,
       };
     this.result = res;
+    // how far ahead at the line, for the dawn targets of races and duels (dawn.js)
+    if (ev.type === 'race' || ev.type === 'duel') res.lead = this.gone - Math.max(...this.rivals.map(r => r.gone));
     res.ghost = this.ghost.finish(won && !why);
     if (ev.slip) this.slips.finish(won);
+    res.mail = this.mail.raced(ev, won); // who was raced may ring; a rematch is settled
     if (ev.type === 'job') this.ret = { di: this.E.S.di, road: this.road, s: this.body.s, lat: this.body.lat };
     else if (ev.road) {
       // carry on in the city: where you arrived, or back at the start
@@ -512,6 +528,7 @@ export class Campaign {
     if (dt <= 0) return;
     this.finds.step(dt);
     this.stash.step(dt);
+    this.dawnNote.step(dt);
     if (this.mode === 'show') {
       this.sync(dt);
       return;
@@ -589,7 +606,9 @@ export class Campaign {
     if (b.lat !== lat) this.shoved();
     this.ghost.step(dt);
     this.feats(dt);
+    this.nightly.step(dt);
     this.slips.step();
+    this.mail.step(dt);
     if (this.mode === 'roam') this.look(dt);
     if (this.padGo) {
       this.padGo = false;
@@ -599,12 +618,21 @@ export class Campaign {
       const r = this.result,
         ev = this.ev;
       this.result = null;
-      const out = ev.slip ? { slip: this.slips.out } : ev.type === 'job' ? this.career.finishJob(ev.id, r) : this.career.finish(ev.id, r);
-      const bonus = ev.slip || ev.type === 'job' ? 0 : this.nights.timed(ev, out);
+      const out = ev.slip
+        ? { slip: this.slips.out }
+        : ev.mail
+          ? {}
+          : ev.type === 'job'
+            ? this.career.finishJob(ev.id, r)
+            : this.career.ended(ev.id, r);
+      const bonus = ev.slip || ev.mail || ev.type === 'job' ? 0 : this.nights.timed(ev, out);
+      const nightly = this.nightly.finished(ev, out, r);
       this.save();
-      this.E.showResults(ev, { ...r, ...out, bonus });
+      this.E.showResults(ev, { ...r, ...out, bonus, nightly });
     }
     this.career.state.stats.km += (b.speed * dt) / 1000;
+    this.career.note('km', (b.speed * dt) / 1000); // the car book
+    if (S.di === 2) this.career.note('speed', b.speed * 3.6);
     this.career.state.stats.topKmh = Math.max(this.career.state.stats.topKmh || 0, Math.round(b.speed * 3.6));
     if ((this.saveT = (this.saveT || 0) + dt) > 12) this.save();
   }
@@ -838,6 +866,7 @@ export class Campaign {
       b = this.body;
     this.scr = this.scr || 0;
     this.nights.touch();
+    this.nightly.touch(v);
     if (v > 1.2) {
       rig.shake = Math.max(rig.shake, Math.min(0.5, v * 0.045));
       P.sfx?.(v > 3.5 ? 'hit' : 'scrape', clamp(v / 14, 0.25, 1));
@@ -1302,6 +1331,7 @@ export class Campaign {
     }
     k.points += pts;
     this.nights.feat(k, name, pts);
+    this.nightly.feat(k, name);
     k.left = 1;
     if (k.names[k.names.length - 1] !== name) {
       k.names.push(name);
@@ -1316,8 +1346,10 @@ export class Campaign {
       const total = Math.round(k.points * k.mult);
       if (total < 100) return;
       const r = this.career.bankSkill(total);
+      this.career.note('chain', total);
       this.career.state.stats.skillBest = Math.max(this.career.state.stats.skillBest || 0, total);
       this.E.P.sfx?.('bank');
+      this.nightly.banked(total);
       this.E.pop(`${total.toLocaleString('en')} points  +¥${(r?.cash || 0).toLocaleString('en')}`, 'cash');
       const fans = this.nights.banked(k, r);
       if (fans) this.E.pop(`Tonight's bonus +${fans.toLocaleString('en')} fans`, 'cash');
@@ -1336,6 +1368,7 @@ export class Campaign {
       act('Drift', p * 0.45, 'dT');
       if (this.mode === 'run' && this.ev.type === 'drift') this.score += p * dt;
       this.dA = (this.dA || 0) + p * dt;
+      this.career.note('slide', this.dA);
     } else if (this.dT) {
       this.career.state.stats.driftBest = Math.max(this.career.state.stats.driftBest || 0, Math.round(this.dA || 0));
       if (this.dT > 1) {
@@ -1371,6 +1404,7 @@ export class Campaign {
         const k = p.id,
           side = sgn(d);
         if (this.passed[k] && this.passed[k] !== side && Math.abs(d) < 12) {
+          this.nightly.trapped(p.id, Math.round(b.speed * 3.6));
           const r = this.career.trap(p.id, Math.round(b.speed * 3.6));
           if (r) {
             const extra = this.nights.trap(r);
