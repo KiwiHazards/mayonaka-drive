@@ -26,14 +26,14 @@ const pair = (o, x, z) => ((o[0] = x), (o[1] = z), o),
  * Part views say where the stand is (x right of the car, z towards the tail; both from the car's half width W and half length H).
  */
 const PARTS_AT = {
-  engine: { at: (o, W, H) => pair(o, W + 0.4, -H - 0.45), b: 0.75, e: 0.3 },
-  turbo: { at: (o, W, H) => pair(o, W + 0.4, -H - 0.45), b: 0.6, e: 0.34 },
+  engine: { at: (o, W, H) => pair(o, W + 0.4, -H - 0.45), b: 1.2, e: 0.3 },
+  turbo: { at: (o, W, H) => pair(o, W + 0.4, -H - 0.45), b: 1.05, e: 0.34 },
   gearbox: { at: (o, W) => pair(o, W + 0.95, -0.25), b: 1.72, e: 0.3 },
   tyres: { at: (o, W, H) => pair(o, W + 0.95, -H * 0.62 + 0.85), b: 1.32, e: 0.26 },
   suspension: { at: (o, W, H) => pair(o, W + 0.95, -H * 0.62 + 0.85), b: 1.34, e: 0.25 },
   brakes: { at: (o, W, H) => pair(o, W + 0.85, -H * 0.62 + 0.8), b: 1.3, e: 0.25 },
   weight: { at: (o, W) => pair(o, W + 0.95, 0.25), b: 1.68, e: 0.3 },
-  aero: { at: (o, W, H) => pair(o, W + 0.65, -H - 0.4), b: 0.95, e: 0.27 },
+  aero: { at: (o, W, H) => pair(o, W + 0.65, -H - 0.4), b: 1.6, e: 0.3 },
   nitro: { at: (o, W, H) => pair(o, W + 0.6, H + 0.1), b: 2.65, e: 0.32 },
 };
 // car views. t: what is looked at, box: the half sizes that must be in the picture (null: the whole car)
@@ -202,8 +202,8 @@ export class Workshop {
       g.z = p.z;
       g.az = NOSE - view.b;
       g.fov = 32;
-      fillX = 0.62;
-      fillY = 0.6;
+      fillX = 0.68;
+      fillY = 0.66;
       near = 1.9;
     } else {
       view = CAR_AT[this.what] || CAR_AT.car;
@@ -525,7 +525,7 @@ export class Workshop {
     lamp(-2.6, 2.3, FRONT - 0.7, '#ff4a98', 8, 3.0); // neon off the lane
     lamp(2.6, 1.9, FRONT - 0.9, '#3ad8ff', 8, 2.6);
     lamp(-0.5, 3.2, FRONT - 4.2, '#ffb060', 10, 3.0); // the shop fronts over the way
-    lamp(-4.0, 1.1, -1.0, '#5a7aff', 5.5, 1.6); // a cool edge along the car's flank
+    lamp(-4.4, 1.5, 1.6, '#5a7aff', 5.5, 1.3); // a cool edge along the car's flank
     this.spotColor = lin('#ffe6c4').map(c => c * 2.6);
     this.spot = lamp(0, 2.2, 0, '#ffe6c4', 2.8, 2.2, 0.5);
   }

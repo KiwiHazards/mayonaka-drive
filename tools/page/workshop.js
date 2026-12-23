@@ -190,29 +190,22 @@ for (const car of ['momo', 'royale', 'gekko']) {
   const fails = [];
   let low = 9,
     high = 0;
-  // the biggest and smallest thing a part could be
-  for (const [tag, size] of [
-    ['as made', null],
-    ['big', [1.7, 1.2, 0.7]],
-    ['tiny', [0.2, 0.15, 0.2]],
-  ])
-    for (const part of PART_IDS) {
+  // every piece there is: nine parts at four levels
+  for (const part of PART_IDS)
+    for (let lv = 0; lv < 4; lv++) {
+      const tag = lv;
       m.open('tune', car);
       click('row-' + part);
-      const lv = document.querySelector('.cm-levels [aria-pressed="true"]')?.dataset.k.slice(5) | 0,
-        o = piece(part, lv),
-        was = o.userData.size.slice();
-      if (size) o.userData.size.splice(0, 3, ...size);
+      click('level' + lv);
+      const o = piece(part, lv);
       run(4);
       cost();
       const s = o.userData.size,
         got = spill(piecePoints(s));
       if (R.shown?.o !== o) fails.push(`${part} ${tag}: wrong piece on the stand`);
       if (got.worst > 0.005) fails.push(`${part} ${tag}: piece ${got.worst.toFixed(2)} outside the free area`);
-      if (tag === 'as made') {
-        low = Math.min(low, got.tall);
-        high = Math.max(high, got.tall);
-      }
+      low = Math.min(low, got.tall);
+      high = Math.max(high, got.tall);
       const p = R.stand.position;
       if (blocked(local(p.x, 0.42 + s[1] * 0.6, p.z))) fails.push(`${part} ${tag}: the room is in the way of the piece`);
       if (!inRoom()) fails.push(`${part} ${tag}: eye outside the room`);
@@ -223,7 +216,6 @@ for (const car of ['momo', 'royale', 'gekko']) {
         cz = -(p.x * Math.sin(0.75) + p.z * Math.cos(0.75)),
         gap = Math.hypot(Math.max(Math.abs(cx) - W / 2, 0), Math.max(Math.abs(cz) - L / 2, 0));
       if (gap < rr) fails.push(`${part} ${tag}: turntable ${(rr - gap).toFixed(2)} m into the car`);
-      o.userData.size.splice(0, 3, ...was);
     }
   for (const view of ['car', 'paint', 'wheels', 'wing', 'glow', 'gauges', 'setup']) {
     if (view === 'setup' || view === 'gauges') m.open(view, car);
@@ -251,7 +243,7 @@ for (const car of ['momo', 'royale', 'gekko']) {
     }
     Object.assign(D.rig.drag, { x: 0, y: 0, zoom: 1 });
   }
-  ok(!fails.length, `${car}: nine parts at three sizes and seven views (piece ${(low * 100) | 0} to ${(high * 100) | 0}% of the free height)${fails.length ? ': ' + fails.slice(0, 8).join('; ') : ''}`);
+  ok(!fails.length, `${car}: 36 pieces and seven views (piece ${(low * 100) | 0} to ${(high * 100) | 0}% of the free height)${fails.length ? ': ' + fails.slice(0, 8).join('; ') : ''}`);
 }
 
 // ---------- the changes ----------
