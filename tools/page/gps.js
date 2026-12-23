@@ -27,18 +27,12 @@ for (const size of ['near', 'wide']) {
       off = Math.max(off, n.d - Math.abs(car.lat));
       // the picture: roads alone, the pixel under the car's dot must be road
       const at = gps.mini(cv, car, { bare: true }),
-        c = rgb(cv.getContext('2d', { willReadFrequently: true }).getImageData(at.x, at.y, 1, 1).data);
-      // road fill, its edge, or a blend of the two (the dashed centre line in tunnels is one pixel wide)
-      const road = [0, 0.2, 0.4, 0.5, 0.6, 0.8, 1].some(f => near(c, mix(0x2d2542, 0x77659c, f)) || near(c, mix(0x2d2542, 0x4a3f66, f)));
+        c = rgb(cv.getContext('2d', { willReadFrequently: true }).getImageData(at.x * at.q, at.y * at.q, 1, 1).data);
+      // land is dark, also where a district glows on it; every road and tunnel is lighter
+      const road = (c >> 16) + ((c >> 8) & 255) + (c & 255) > 165;
       if (!road) wrong++;
     }
     out[size + ' ' + R.id] = { offPlan: +off.toFixed(2), notRoad: wrong };
   }
-}
-function mix(a, b, f) {
-  return [16, 8, 0].reduce((v, n) => v | (Math.round(((a >> n) & 255) * (1 - f) + ((b >> n) & 255) * f) << n), 0);
-}
-function near(a, b) {
-  return Math.abs((a >> 16) - (b >> 16)) + Math.abs(((a >> 8) & 255) - ((b >> 8) & 255)) + Math.abs((a & 255) - (b & 255)) < 24;
 }
 return JSON.stringify(out);

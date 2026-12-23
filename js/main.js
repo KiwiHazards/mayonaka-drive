@@ -1708,14 +1708,14 @@ function loop(now) {
       turbo: b.boost * b.spec.turbo,
       nitro: b.burning,
       inside: rig.id === 'cockpit' ? 1 : 0,
-      on: live,
+      on: live && !S.photo,
       shift: b.shifted,
     });
     gauges.tick(dt, b, camp.mode, live && !S.photo);
-    if (b.shifted > 0) P.sfx?.(b.spec.turbo > 0.3 ? 'blowoff' : 'shift', 0.7);
+    if (b.shifted > 0 && live) P.sfx?.(b.spec.turbo > 0.3 ? 'blowoff' : 'shift', 0.7);
     camp.police.sound(live && !S.photo);
     camp.heli.sound(live && !S.photo);
-    P.skid?.(live ? clamp((b.slip - 0.22) * 1.2 + b.lock * 0.5, 0, 1) * clamp(b.speed / 10, 0, 1) : 0, S.rain);
+    P.skid?.(live && !S.photo ? clamp((b.slip - 0.22) * 1.2 + b.lock * 0.5, 0, 1) * clamp(b.speed / 10, 0, 1) : 0, S.rain);
   }
   thumbs.extra(S.camp && !menu.isOpen ? camp : null);
   ui(now);

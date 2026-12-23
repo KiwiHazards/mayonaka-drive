@@ -1473,11 +1473,11 @@ export class Campaign {
     else this.wT = 0;
     if (this.draft > 0.25) {
       act('Slipstream', 60, 'sT');
-      b.nitro = Math.min(b.spec.nitro, b.nitro + dt * 0.25);
+      if (!b.burning) b.nitro = Math.min(b.spec.nitro, b.nitro + dt * 0.25);
     } else this.sT = 0;
     if (v > 58) act('Flat out', 40, 'fT');
     else this.fT = 0;
-    b.nitro = Math.min(b.spec.nitro, b.nitro + dt * 0.06);
+    if (!b.burning) b.nitro = Math.min(b.spec.nitro, b.nitro + dt * 0.06);
     const k = this.skill;
     if (k && (k.left -= dt / 3) <= 0) this.dropSkill(true);
     if (this.ev && !this.ev.road && this.mode === 'run') {
@@ -1630,6 +1630,7 @@ export class Campaign {
       par: this.par ? this.par[0] : null,
       count: this.count,
       nitro: b.spec.nitro ? b.nitro / b.spec.nitro : null,
+      dry: b.dry,
       duel:
         run && ev.type === 'duel' && this.rivals[0]
           ? { name: this.rivals[0].r.name, gap: this.gone - this.rivals[0].gone }

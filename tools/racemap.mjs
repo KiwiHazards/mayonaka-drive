@@ -90,7 +90,7 @@ for (const size of ['near', 'wide']) {
         g = cv.getContext('2d', { willReadFrequently: true }),
         p = net.plan(car.road, car.s, car.lat),
         a = p.a + car.psi,
-        W = cv.width;
+        W = at.W;
       let worst = 0,
         rim = 0,
         red = 0;
@@ -107,12 +107,10 @@ for (const size of ['near', 'wide']) {
           rim++;
           const turn = Math.atan2(d.y - at.y, d.x - at.x) - Math.atan2(y - at.y, x - at.x);
           worst = Math.max(worst, (Math.abs(Math.atan2(Math.sin(turn), Math.cos(turn))) * Math.hypot(d.x - at.x, d.y - at.y)));
-          // held at a side or at a cut corner, never under the clip
-          const side = Math.min(d.x, d.y, W - d.x, W - d.y),
-            cut = W * 0.72 - Math.abs(d.x - W / 2) - Math.abs(d.y - W / 2);
-          if (side < 5 || cut < 6 || (side > 7 && cut > 11)) worst = 99;
+          // held just inside the round rim
+          if (Math.abs(W / 2 - Math.hypot(d.x - W / 2, d.y - W / 2) - 7) > 0.1) worst = 99;
         } else worst = Math.max(worst, Math.abs(d.x - x), Math.abs(d.y - y));
-        const c = g.getImageData(d.x - 3, d.y, 1, 1).data;
+        const c = g.getImageData((d.x - 3) * at.q, d.y * at.q, 1, 1).data;
         if (c[0] === 255 && c[1] === 106 && c[2] === 94) red++;
       });
       return { name, n: camp.rivals.length, worst, rim, red };

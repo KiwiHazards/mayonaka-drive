@@ -9,6 +9,7 @@ const G = 9.81,
   tyre = a => Math.sin(1.42 * Math.atan(9.5 * a)),
   torque = x => 1.24 * (1 - 1.15 * (x - 0.56) ** 2),
   REV = 11.8, // top speed in reverse, m/s
+  RELIGHT = 0.25, // seconds of nitro an emptied bottle needs before it opens again
   WAIT = 0.2; // seconds at rest with the brake held before reverse goes in
 /** The angle, in radians, at which the default steering lock is used up in a slide */
 export const FULL = 0.98;
@@ -54,6 +55,7 @@ export class Body {
       lock: 0,
       beta: 0,
       burning: 0,
+      dry: false,
       hit: null,
       rev: false,
       leans: 0, // seconds since a wall was last touched, counting down
@@ -181,9 +183,11 @@ export class Body {
     this.steer += clamp(want - this.steer, -rate * dt, rate * dt);
     this.boost += ((inp.gas > 0.5 && !(this.shift > 0) ? 1 : 0) - this.boost) * (1 - Math.exp(-dt * (inp.gas > 0.5 ? 2.1 : 5)));
     this.thr = inp.gas;
-    const nos = inp.nos && this.nitro > 0 && inp.gas > 0.2 && this.u > 4 ? 1 : 0;
+    // an empty bottle stays shut until the button has been let go and a little is back in it
+    if (this.dry && this.nitro >= RELIGHT && (!inp.nos || this.nitro >= p.nitro)) this.dry = false;
+    const nos = inp.nos && !this.dry && this.nitro > 0 && inp.gas > 0.2 && this.u > 4 ? 1 : 0;
     this.burning = nos;
-    if (nos) this.nitro = Math.max(0, this.nitro - dt);
+    if (nos && (this.nitro = Math.max(0, this.nitro - dt)) === 0) this.dry = true;
     for (let i = 0; i < n; i++) this.sub(h, inp, env, nos);
     this.ax = lerp(this.ax, (this.u - u0) / Math.max(dt, 1e-3), 1 - Math.exp(-dt * 9));
     const x = Math.abs(this.u) / (this.rev ? 12 : p.gears[this.gear - 1]),

@@ -4,6 +4,13 @@
 .cm-hud .hud-map {
   pointer-events: auto;
   cursor: pointer;
+  image-rendering: auto;
+  clip-path: none;
+  border: 2px solid var(--ui-lit, #594b76);
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 3px #0a0612cc,
+    0 0 18px 2px #0a061299;
 }
 .cm-hud .hud-map[data-size='wide'] {
   width: 216px;
@@ -12,7 +19,7 @@
 .cm-hud .hud-map[data-size='off'] {
   width: 70px;
   height: 38px;
-  clip-path: none;
+  border-radius: 10px;
 }
 
 /* ---------------------------------------------------------------- next-turn card */
@@ -23,21 +30,41 @@
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  gap: 2px 12px;
+  gap: 0 12px;
   width: max-content;
-  min-width: 230px;
+  min-width: 210px;
   max-width: min(330px, calc(100cqw - 16px));
-  padding: 7px 12px;
-  background: var(--ui-hud, #1b0f24ee);
-  box-shadow:
-    inset 0 0 0 2px #77659c,
-    4px 4px 0 #0a0612;
+  padding: 8px 16px 8px 8px;
+  background: linear-gradient(100deg, #0a0612e6 55%, #0a0612a6);
+  border-radius: 14px;
+  overflow: hidden;
+}
+/* fills up over the last 200 m before a turn */
+.gps-card::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: #8ff5dc;
+  transform-origin: 0 50%;
+  transform: scaleX(var(--near, 0));
+  transition: transform 0.2s linear;
 }
 .cm .gps-card .gps-arrow {
-  width: 40px;
-  height: 40px;
-  fill: #8ff5dc;
-  shape-rendering: crispEdges;
+  width: 48px;
+  height: 48px;
+  padding: 9px;
+  fill: #0a0612;
+  background: #8ff5dc;
+  border-radius: 10px;
+}
+.cm .gps-card[data-arrow='back'] .gps-arrow {
+  background: #ffb48a;
+}
+.cm .gps-card[data-arrow='flag'] .gps-arrow {
+  background: #ffd9a0;
 }
 .gps-next {
   display: grid;
@@ -45,13 +72,15 @@
 .gps-dist {
   font-weight: 400;
   font-size: 24px;
-  color: var(--ui-gold, #ffd9a0);
+  line-height: 1.1;
+  color: #fff;
 }
 .gps-dist:empty {
   display: none;
 }
 .gps-what {
-  font-size: 14px;
+  font-size: 13px;
+  color: #a99bc4;
 }
 .gps-road {
   display: flex;
@@ -60,10 +89,9 @@
   gap: 0 8px;
 }
 .gps-left {
-  grid-column: 1 / -1;
-  border-top: 2px solid var(--ui-rim, #3b3150);
-  padding-top: 3px;
-  text-align: center;
+  grid-column: 2;
+  font-size: 12px;
+  color: #a99bc4;
 }
 /* the gold time and duel bars have this place during events, when the card is hidden */
 
@@ -73,8 +101,9 @@
     top: 60px;
   }
   .cm .gps-card .gps-arrow {
-    width: 32px;
-    height: 32px;
+    width: 40px;
+    height: 40px;
+    padding: 7px;
   }
   .gps-dist {
     font-size: 20px;
@@ -100,7 +129,18 @@
     top: 156px; /* under the speedometer */
     translate: none;
     min-width: 0;
-    width: calc(100cqw - 176px);
+    max-width: calc(100cqw - 190px);
+    padding: 6px 12px 6px 6px;
+  }
+  /* a phone says the least it can: which way, how far, which road */
+  .gps-what,
+  .gps-left,
+  .gps-road small {
+    display: none;
+  }
+  .gps-card[data-arrow='back'] .gps-what {
+    display: block;
+    color: inherit;
   }
   /* in an event the timer is at the top, so the map goes back down */
   .cm-hud.racing .hud-map {
@@ -182,20 +222,46 @@
   align-self: stretch;
   overflow: hidden;
   background: #171126;
-  box-shadow: inset 0 0 0 2px var(--ui-rim, #3b3150);
+  border-radius: 14px;
 }
 .gps-canvas {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  image-rendering: pixelated;
   touch-action: none;
   cursor: grab;
 }
 .cm .gps-board .cm-pin {
   width: var(--pin, 24px);
   height: var(--pin, 24px);
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px #0a0612;
+}
+.cm .gps-board .cm-pin.shop {
+  border-radius: 30%;
+}
+/* what is not open yet, and the speed traps: small dots that leave the map readable. They can still be pressed */
+.cm .gps-board .cm-pin:is(.locked, .trap):not(.sel) {
+  background: none;
+  box-shadow: none;
+}
+.cm .gps-board .cm-pin:is(.locked, .trap):not(.sel) svg {
+  display: none;
+}
+.cm .gps-board .cm-pin:is(.locked, .trap):not(.sel)::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #6f6190;
+  box-shadow: 0 0 0 2px #0a0612;
+}
+.cm .gps-board .cm-pin.trap:not(.sel)::before {
+  background: #8ff5dc;
+}
+.cm .gps-board .cm-pin:is(.locked, .trap):not(.sel):hover::before {
+  scale: 1.5;
 }
 .gps-board {
   touch-action: none;
@@ -223,20 +289,20 @@
 .gps-board .gps-finish {
   width: 16px;
   height: 16px;
+  border-radius: 50%;
   background: conic-gradient(#f7ead8 25%, #0a0612 0 50%, #f7ead8 0 75%, #0a0612 0) 0 0 / 8px 8px;
   box-shadow: 0 0 0 2px #0a0612;
 }
 .gps-board .gps-foe {
   width: 9px;
   height: 9px;
-  rotate: 45deg;
+  border-radius: 50%;
   background: #ff6a5e;
   box-shadow:
     0 0 0 2px #f7ead8,
     0 0 0 4px #0a0612;
 }
 .gps-board .gps-foe.police {
-  rotate: none;
   background: #4f9dff;
 }
 .gps-flag {
@@ -253,17 +319,16 @@
   left: 6px;
   top: 6px;
   max-width: calc(100% - 12px);
-  padding: 3px 8px;
+  padding: 4px 12px;
   font-size: 13px;
   color: #8ff5dc;
-  background: #0a0612e6;
-  box-shadow: inset 0 0 0 2px #2c5c57;
+  background: #0a0612d9;
+  border-radius: 99px;
   pointer-events: none;
   z-index: 5;
 }
 .gps-chip.preview {
   color: #ffd27a;
-  box-shadow: inset 0 0 0 2px #6d5530;
 }
 .gps-tools {
   position: absolute;
@@ -279,10 +344,13 @@
 }
 .cm .gps-tools .gps-tool {
   pointer-events: auto;
-  min-width: 34px;
+  min-width: 36px;
   min-height: 36px;
-  padding: 0 7px;
+  padding: 0 10px;
   font-size: 14px;
+  border-radius: 10px;
+  background: #0a0612d9;
+  box-shadow: none;
 }
 .cm .gps-tools [aria-pressed='true'] {
   background: #8ff5dc;

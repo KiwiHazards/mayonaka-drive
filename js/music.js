@@ -387,6 +387,15 @@ const Music = (() => {
     ],
   };
 
+  /** Send a knob towards a value. Only when it is a new one: every frame another order for each of forty knobs is more than a phone's
+   *  sound engine can keep up with, and then it crackles */
+  const sent = new WeakMap();
+  function glide(a, x, t, tau) {
+    const was = sent.get(a);
+    if (was !== undefined && Math.abs(was - x) <= Math.abs(x) * 0.002 + 1e-5) return;
+    sent.set(a, x);
+    a.setTargetAtTime(x, t, tau);
+  }
   function band(ac) {
     const G = (v, to) => {
       const g = ac.createGain();
@@ -429,7 +438,18 @@ const Music = (() => {
     limit.attack.value = 0.002;
     limit.release.value = 0.1;
     master.connect(limit);
-    limit.connect(ac.destination);
+    // what the limiter is too slow for is rounded off here instead of being cut off by the phone
+    const round = ac.createWaveShaper(),
+      curve = new Float32Array(1025);
+    for (let i = 0; i < 1025; i++) {
+      const x = (i / 512 - 1) * 1.5,
+        a = Math.abs(x);
+      curve[i] = a < 0.8 ? x : Math.sign(x) * (0.8 + 0.19 * Math.tanh((a - 0.8) / 0.19));
+    }
+    round.curve = curve;
+    limit.connect(G(1 / 1.5, round));
+    round.connect(ac.destination);
+    const road = G(1, master); // everything of the car and the street
     const trim = G(1, master),
       speaker = F('lowpass', 15000, 0.3, trim);
     comp.connect(speaker);
@@ -529,6 +549,7 @@ const Music = (() => {
         return b;
       })());
 
+    const snareRoom = send(0.12); // one for all of them
     const I = {
       keys(t, m, len, v) {
         // FM electric piano
@@ -615,7 +636,7 @@ const Music = (() => {
       horn(t, m, len, v) {
         // soft flugelhorn
         const f = hz(m),
-          end = t + len + 0.3,
+          end = t + len + 0.55, // faded right out before it stops, or it ends in a click
           a = G(0, B.lead),
           lp = F('lowpass', 700, 0.7, a);
         lp.frequency.setValueAtTime(500, t);
@@ -635,7 +656,7 @@ const Music = (() => {
       },
       vibes(t, m, len, v) {
         const f = hz(m),
-          end = t + 1.9,
+          end = t + 3,
           a = G(0, B.lead);
         a.gain.setValueAtTime(0, t);
         a.gain.linearRampToValueAtTime(v * 0.85, t + 0.003);
@@ -665,8 +686,7 @@ const Music = (() => {
         a.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
         const o = osc('triangle', 215, t, t + 0.12, a);
         o.frequency.exponentialRampToValueAtTime(165, t + 0.08);
-        const s = send(0.12);
-        hit(t, 0.16, 'bandpass', 2300, 0.6, v, s);
+        hit(t, 0.16, 'bandpass', 2300, 0.6, v, snareRoom);
       },
       rim(t, v) {
         const a = G(0, B.drum);
@@ -852,7 +872,31 @@ const Music = (() => {
         hit(t, 0.012, 'bandpass', 2200, 1, v * 0.5, X.perc);
       },
     });
-    return { ac, I, B, G, F, P, L, X, hit, noise, master, limit, comp, trim, music, conv, speaker, wet, an, echo, ix: null, ixTo: 0.7 };
+    return {
+      ac,
+      I,
+      B,
+      G,
+      F,
+      P,
+      L,
+      X,
+      hit,
+      noise,
+      road,
+      master,
+      limit,
+      comp,
+      trim,
+      music,
+      conv,
+      speaker,
+      wet,
+      an,
+      echo,
+      ix: null,
+      ixTo: 0.7,
+    };
   }
 
   const pcIn = (pc, lo) => lo + ((((pc - lo) % 12) + 12) % 12);
@@ -1279,7 +1323,7 @@ const Music = (() => {
     const ac = b.ac,
       G = b.G,
       F = b.F,
-      out = G(0, b.master),
+      out = G(0, b.road),
       cab = F('lowpass', 12000, 0.4, out),
       verb = G(0, b.conv);
     out.connect(verb);
@@ -1299,6 +1343,7 @@ const Music = (() => {
         c[i] = Math.tanh(2.4 * x + 0.25 * x * x);
       }
       sh.curve = c;
+      sh.oversample = '2x'; // no whine of its own at high revs
     }
     const osc = (to, v) => {
       const o = ac.createOscillator(),
@@ -1339,7 +1384,7 @@ const Music = (() => {
       on: false,
       set(p, t = ac.currentTime) {
         this.on = !!p.on;
-        const to = (a, x, tau = 0.045) => a.setTargetAtTime(x, t, tau);
+        const to = (a, x, tau = 0.045) => glide(a, x, t, tau);
         if (!p.on) {
           to(out.gain, 0, 0.06);
           return;
@@ -1410,7 +1455,7 @@ const Music = (() => {
       far = F('lowpass', 2400, 0.4, out),
       horn = F('bandpass', 950, 0.9, far),
       sweep = G(200);
-    pan.connect(b.master);
+    pan.connect(b.road);
     const o = ac.createOscillator(),
       o2 = ac.createOscillator(),
       wave = ac.createOscillator(),
@@ -1429,11 +1474,11 @@ const Music = (() => {
     return {
       set(q, t = ac.currentTime) {
         const v = q.on ? Math.min(1.2, q.vol) : 0;
-        out.gain.setTargetAtTime(v * 0.085, t, q.on ? 0.12 : 0.05);
-        pan.pan.setTargetAtTime(q.pan, t, 0.1);
-        far.frequency.setTargetAtTime(700 + 2600 * v, t, 0.15);
-        o.detune.setTargetAtTime(1731 * Math.log(q.pitch), t, 0.12);
-        o2.detune.setTargetAtTime(7 + 1731 * Math.log(q.pitch), t, 0.12);
+        glide(out.gain, v * 0.085, t, q.on ? 0.12 : 0.05);
+        glide(pan.pan, q.pan, t, 0.1);
+        glide(far.frequency, 700 + 2600 * v, t, 0.15);
+        glide(o.detune, 1731 * Math.log(q.pitch), t, 0.12);
+        glide(o2.detune, 7 + 1731 * Math.log(q.pitch), t, 0.12);
       },
     };
   }
@@ -1450,7 +1495,7 @@ const Music = (() => {
       blades = ac.createOscillator(),
       depth = G(0.45),
       soft = G(0.35, low);
-    pan.connect(b.master);
+    pan.connect(b.road);
     src.buffer = b.noise;
     src.loop = true;
     src.connect(low);
@@ -1463,9 +1508,9 @@ const Music = (() => {
     for (const x of [src, tone, blades]) x.start();
     return {
       set(q, t = ac.currentTime) {
-        out.gain.setTargetAtTime(q.on ? q.vol * 0.3 : 0, t, 0.25);
-        pan.pan.setTargetAtTime(q.pan || 0, t, 0.2);
-        low.frequency.setTargetAtTime(240 + 420 * (q.on ? q.vol : 0), t, 0.3);
+        glide(out.gain, q.on ? q.vol * 0.3 : 0, t, 0.25);
+        glide(pan.pan, q.pan || 0, t, 0.2);
+        glide(low.frequency, 240 + 420 * (q.on ? q.vol : 0), t, 0.3);
       },
     };
   }
@@ -1473,7 +1518,7 @@ const Music = (() => {
     const ac = b.ac,
       G = b.G,
       F = b.F,
-      out = G(0, b.master),
+      out = G(0, b.road),
       lp = F('lowpass', 5200, 0.5, out);
     const src = ac.createBufferSource();
     src.buffer = b.noise;
@@ -1505,7 +1550,7 @@ const Music = (() => {
         x = Math.min(1, Math.max(0, x || 0));
         rain = Math.min(1, Math.max(0, rain));
         const k = 1 - rain * 0.25,
-          to = (p, v, tau = 0.04) => p.setTargetAtTime(v, t, tau);
+          to = (p, v, tau = 0.04) => glide(p, v, t, tau);
         to(a.frequency, (960 + x * 170) * k);
         to(c.frequency, (1450 + x * 240) * k);
         to(a.Q, 14 - rain * 10);
@@ -1723,6 +1768,10 @@ const Music = (() => {
         tune([[pent(2, 60), 0.5]], 'triangle', 0.09 * a, 0.2);
         air(t, 0.12, 'highpass', 5000, 8000, 0.7, 0.07 * a);
         break;
+      case 'flash': // a switch on the dashboard
+        air(t, 0.018, 'bandpass', 3400, 2600, 2, 0.2 * a, 0.001);
+        thud(t, 210, 120, 0.03, 0.1 * a);
+        break;
       case 'deny':
         tune(
           [
@@ -1904,7 +1953,7 @@ const Music = (() => {
     const s = b.ac.createBufferSource();
     s.buffer = b.noise;
     s.loop = true;
-    const g = b.G(0, b.master),
+    const g = b.G(0, b.road),
       fl = b.F(type, f, q0, g);
     s.connect(fl);
     s.start();
@@ -1917,7 +1966,7 @@ const Music = (() => {
     P.an = b.an;
     b.ixTo = mix;
     level(b.ac.currentTime);
-    const eg = b.G(0, b.master),
+    const eg = b.G(0, b.road),
       lp = b.F('lowpass', 210, 1, eg),
       o1 = b.ac.createOscillator(),
       o2 = b.ac.createOscillator();
@@ -1937,17 +1986,30 @@ const Music = (() => {
       low: loopNoise('bandpass', 900, 0.4),
     };
     setInterval(tick, 30);
+    // nobody drives while the page is away: only the radio plays on. And back again, also after a call or the lock screen
+    document.addEventListener('visibilitychange', () => {
+      const t = b.ac.currentTime;
+      glide(b.road.gain, document.hidden ? 0 : 1, t, 0.08);
+      if (!document.hidden) wake();
+    });
+    for (const e of ['pointerup', 'touchend', 'keydown']) addEventListener(e, wake, { passive: true, capture: true });
+    b.ac.onstatechange = () => document.hidden || wake();
     return true;
+  }
+  /** Phones stop the sound for calls, the lock screen and other apps, and do not start it again by themselves */
+  function wake() {
+    if (b && b.ac.state !== 'running' && b.ac.state !== 'closed') b.ac.resume().catch(() => {});
   }
   function tick() {
     if (!b || !P.on) return;
     const now = b.ac.currentTime,
       tr = TRACKS[P.track],
       S = 60 / tr.bpm / 4,
-      ahead = document.hidden ? 1.6 : 0.18;
-    if (next < now - 0.3) next = now + 0.06;
+      ahead = document.hidden ? 1.6 : 0.35;
+    if (next < now - 2) next = now + 0.06;
     while (next < now + ahead) {
-      step(b, tr, n, next);
+      // the page was busy for a moment: what should have sounded by now is left out, or it would all come at once
+      if (next > now + 0.004) step(b, tr, n, next);
       q.push([next, n]);
       n++;
       next += S;
@@ -1971,13 +2033,14 @@ const Music = (() => {
     if (!b && !boot()) return;
     b.ac.resume();
     P.on = true;
-    next = b.ac.currentTime + 0.15;
+    next = Math.max(next, b.ac.currentTime + 0.15); // never over notes that are already on their way
     b.music.gain.setTargetAtTime(0.9, b.ac.currentTime, 0.05);
   };
   P.stop = () => {
     if (!b) return;
     P.on = false;
     P.beat = 0;
+    b.music.gain.cancelScheduledValues(b.ac.currentTime);
     b.music.gain.setTargetAtTime(0, b.ac.currentTime, 0.08);
   };
   P.tune = i => {
@@ -1990,7 +2053,12 @@ const Music = (() => {
     b.hit(t, 0.34, 'bandpass', 2400, 1.4, 0.2, b.master);
     b.hit(t + 0.2, 0.25, 'bandpass', 4100, 2, 0.12, b.master);
     next = t + 0.55;
-    b.echo.delayTime.value = Math.min(0.9, (60 / TRACKS[P.track].bpm) * 0.75);
+    // the old tune, and what was already on its way of it, goes under the noise between two stations
+    const on = P.on ? 0.9 : 0;
+    b.music.gain.cancelScheduledValues(t);
+    b.music.gain.setTargetAtTime(0, t, 0.05);
+    b.music.gain.setTargetAtTime(on, next - 0.05, 0.012);
+    b.echo.delayTime.setValueAtTime(Math.min(0.9, (60 / TRACKS[P.track].bpm) * 0.75), t + 0.4);
   };
   P.volume = v => {
     P.vol = v;
@@ -2000,13 +2068,12 @@ const Music = (() => {
     if (!b) return;
     const t = b.ac.currentTime,
       v = Math.min(kmh / 140, 1),
-      s = (p, x) => p.setTargetAtTime(x, t, 0.15),
+      s = (p, x) => glide(p, x, t, 0.15),
       f = (rpm / 60) * 1.5;
     s(amb.eg, running && !eng?.on ? 0.045 + v * 0.025 + load * 0.05 : 0);
     s(amb.o1, f);
     s(amb.o2, f * 2.01);
     s(amb.lp, 150 + rpm * 0.045 + load * 260);
-    s(amb.road.g, v * (0.13 + tunnel * 0.16));
     s(amb.road.f, 220 + v * 380 + tunnel * 300);
     s(amb.rain.g, rain * 0.05 * (1 - tunnel * 0.85) * (1 + (P.storm || 0)));
     s(amb.low.g, rain * 0.045 * (1 - tunnel * 0.7) * (1 + (P.storm || 0)));
@@ -2023,7 +2090,7 @@ const Music = (() => {
     if (!b || !o || (!eng && !o.on)) return;
     eng ||= engineRig(b);
     eng.set(o);
-    if (o.on) amb.eg.setTargetAtTime(0, b.ac.currentTime, 0.05);
+    if (o.on) glide(amb.eg, 0, b.ac.currentTime, 0.05);
   };
   P.skid = (x, rain = 0) => {
     if (!b || (!sk && !(x > 0.01))) return;

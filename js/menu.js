@@ -1304,6 +1304,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
               'You gave us a run. Take it easy tonight.',
               'That was half the precinct. Go home.',
               'Every car we had. We will remember the plate.',
+              'They woke the chief for you. He wants to know what is under that bonnet.',
             ][heat],
           }),
           hot ? h('p', { class: 'cm-warn', text: 'And those parts are not road legal. Half as much again.' }) : null,
@@ -2063,7 +2064,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
   H.battle = el('hud-battle', (H.batGap = t('', 'b')), (H.batName = t('')), (H.batPay = t('hud-pay')), (H.batLine = t('', 'q')));
   H.law = el(
     'hud-law',
-    (H.lawLamps = el('hud-lamps', t('', 'i'), t('', 'i'), t('', 'i'), t('', 'i'))),
+    (H.lawLamps = el('hud-lamps', t('', 'i'), t('', 'i'), t('', 'i'), t('', 'i'), t('', 'i'))),
     (H.lawText = t('', 'b')),
     (H.lawSub = t('', 'small')),
     (H.lawBar = el('hud-gauge', (H.lawFill = t('', 'i')))),
@@ -2258,6 +2259,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     H.nitro.classList.toggle('calm', now > (H.nTill || 0) && st.mode !== 'run');
     H.money.classList.toggle('calm', now > (H.cashTill || 0));
     if (st.nitro != null) fill(H.nitroFill, st.nitro);
+    set(H.nitro, 'dry', !!st.dry, v => H.nitro.classList.toggle('dry', v));
   }
   const slide = createSlideGauge({ h }),
     ride = createRide({ h });

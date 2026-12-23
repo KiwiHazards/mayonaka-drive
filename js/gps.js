@@ -49,14 +49,14 @@ const QUARTERS = [
   [-5, 5, 350, 370, 'rgba(255,215,130,.13)'],
 ];
 const ARROW = {
-  // 8x8 pixel arrows for the card
-  left: 'M2 1h1v1h4v5H5V4H3v1H2V4H1V3H0V3h1V2h1z',
-  right: 'M5 1h1v1h1v1h1v0H7v1H6v1H5V4H3v3H1V2h4z',
-  straight: 'M3 0h2v1h1v1h1v1H5v5H3V3H1V2h1V1h1z',
-  branch: 'M0 1h4v1H3v1h1v1h1v4H3V4H2V4H1v1H0zM6 0h2v8H6z',
-  stay: 'M4 1h1V0h2v1h1v1H7v6H5V2H4zM1 0h2v8H1z',
-  back: 'M2 0h4v1h1v1h1v6H6V2H2v3h2v1H3v1H1V6H0V5h1V1h1z',
-  flag: 'M1 0h1v8H1zM2 0h6v5H2z',
+  // drawn on 24 by 24
+  left: 'M19 21V12a5 5 0 0 0-5-5h-4V2L2 9l8 7v-5h4a1 1 0 0 1 1 1v9z',
+  right: 'M5 21V12a5 5 0 0 1 5-5h4V2l8 7-8 7v-5h-4a1 1 0 0 0-1 1v9z',
+  straight: 'M12 2l8 9.500h-5.500V22h-5V11.500H4z',
+  branch: 'M2 3h9L8 6l5 6v10H9v-8.500L5 9l-3 3zM17 2h4v20h-4z',
+  stay: 'M14.500 2L22 10.500h-5V22h-5V10.500H7zM2 3h3.500v19H2z',
+  back: 'M5 22V9a6 6 0 0 1 12 0v4h4.500L15 21l-6.500-8H13V9a2 2 0 0 0-4 0v13z',
+  flag: 'M4 2h3v20H4zM8 3h13l-3.500 5L21 13H8z',
 };
 const roundDist = m =>
   m < 30 ? 'Now' : m < 95 ? Math.round(m / 10) * 10 + ' m' : m < 975 ? Math.round(m / 50) * 50 + ' m' : (m / 1000).toFixed(1) + ' km';
@@ -94,6 +94,56 @@ const BOUNDS = (() => {
     }
   return { x0, y0, x1, y1 };
 })();
+/** Every district glows a little in its own colour */
+const GLOW = {
+  roppongi: '#c0407a',
+  shinjuku: '#7a4fd0',
+  bay: '#2a74b8',
+  pass: '#3c8a5c',
+};
+const CITY = LINES.filter(l => ROAD[l.id].di === 3 && !ROAD[l.id].gated).map(l => l.id);
+/** The plan without anything on it: land, district glow, blocks and roads. g: a context whose units are plan metres times u (pixels), X and Y
+ *  place a plan point. w: how wide a road is in pixels */
+function paintPlan(g, X, Y, u, w) {
+  g.lineJoin = g.lineCap = 'round';
+  const line = (lists, width, colour, alpha = 1, dash = []) => {
+    g.lineWidth = width;
+    g.strokeStyle = colour;
+    g.globalAlpha = alpha;
+    g.setLineDash(dash);
+    g.beginPath();
+    for (const l of lists) l.forEach(([x, y], i) => (i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y))));
+    g.stroke();
+    g.setLineDash([]);
+    g.globalAlpha = 1;
+  };
+  for (const q of SHAPES)
+    if (GLOW[q.id])
+      for (const [m, a] of [
+        [230, 0.07],
+        [130, 0.09],
+        [60, 0.1],
+      ])
+        line(q.open, m * u, GLOW[q.id], a);
+  for (const [x0, y0, x1, y1, c] of QUARTERS) {
+    g.fillStyle = c;
+    g.fillRect(X(x0), Y(y0), (x1 - x0) * u, (y1 - y0) * u);
+  }
+  const open = SHAPES.flatMap(q => q.open),
+    dark = SHAPES.flatMap(q => q.dark),
+    ring = SHAPES.filter(q => !CITY.includes(q.id)).flatMap(q => q.open);
+  // a dark bed cuts the blocks apart, then the road, brighter in its middle
+  line(open, w * 2, COL.bg, 0.9);
+  line(dark, w * 0.9, COL.tunnel, 0.72);
+  line(dark, w * 0.5, COL.edge, 0.8, [w * 0.7, w * 1.5]);
+  line(open, w * 1.1, COL.edge);
+  line(ring, w * 0.42, COL.road, 0.75);
+}
+/** The line to follow: a wide soft edge under a bright core */
+const GUIDE = [
+  [2.1, 0.22],
+  [1, 1],
+];
 /** A route as a line of points on the plan, taken from LINES */
 export function routeLine(r) {
   const out = [];
@@ -203,7 +253,8 @@ export function createGps(kit) {
     placesAt = -1e9,
     turnedFor = 0,
     wait = 0,
-    chimed = null;
+    chimed = null,
+    rest = 0; // before the minimap is painted again
   const stats = { routes: 0, arrivals: 0 };
 
   // ------------------------------------------------------------ places
@@ -365,7 +416,7 @@ export function createGps(kit) {
   // ------------------------------------------------------------ the next-turn card
   const svg = (d, cls) => {
     const v = document.createElementNS(SVGNS, 'svg');
-    v.setAttribute('viewBox', '0 0 8 8');
+    v.setAttribute('viewBox', '0 0 24 24');
     v.setAttribute('class', cls);
     v.setAttribute('aria-hidden', 'true');
     const p = document.createElementNS(SVGNS, 'path');
@@ -445,6 +496,9 @@ export function createGps(kit) {
     // a race has its own clock: no guess at the time
     const eta = to.race ? '' : ` · ${timeText(left, r.turns.filter(t => t.at > nav_.done).length)}`;
     put(C.left, `${distText(left)} left${eta}`);
+    // the last stretch before a turn fills up
+    const near = turn || arrow === 'flag' ? Math.round(clamp(1 - dist / 200, 0, 1) * 25) / 25 : 0;
+    if (near !== C.near) card.style.setProperty('--near', (C.near = near));
     if (card.hidden) card.hidden = false;
   }
 
@@ -475,8 +529,8 @@ export function createGps(kit) {
   const sheets = {};
   function sheet(name) {
     if (sheets[name]) return sheets[name];
-    const k = (name === 'wide' ? 64 : 48) / RANGE[name][0], // pixels per metre with the car at rest
-      pad = 40,
+    const k = Math.min(0.62, ((name === 'wide' ? 64 : 48) * SHARP) / RANGE[name][0]), // pixels per metre
+      pad = 130,
       x = BOUNDS.x0 - pad,
       y = BOUNDS.y0 - pad,
       img = document.createElement('canvas');
@@ -485,30 +539,49 @@ export function createGps(kit) {
     const g = img.getContext('2d');
     g.fillStyle = COL.bg;
     g.fillRect(0, 0, img.width, img.height);
-    g.setTransform(k, 0, 0, k, -x * k, -y * k);
-    for (const [x0, y0, x1, y1, c] of QUARTERS) {
-      g.fillStyle = c;
-      g.fillRect(x0, y0, x1 - x0, y1 - y0);
-    }
-    g.lineJoin = g.lineCap = 'round';
-    const lines = (lists, w, c, dash) => {
-      g.lineWidth = w / k;
-      g.strokeStyle = c;
-      g.setLineDash(dash ? [3 / k, 4 / k] : []);
-      g.beginPath();
-      for (const l of lists) l.forEach(([px, py], i) => (i ? g.lineTo(px, py) : g.moveTo(px, py)));
-      g.stroke();
-    };
-    const open = SHAPES.flatMap(q => q.open),
-      dark = SHAPES.flatMap(q => q.dark);
-    lines(dark, 9, COL.tunnel);
-    lines(open, 9, COL.edge);
-    lines(open, 6, COL.road);
-    lines(dark, 6, COL.road);
-    lines(dark, 1, COL.edge, true);
+    paintPlan(
+      g,
+      px => (px - x) * k,
+      py => (py - y) * k,
+      k,
+      ((name === 'wide' ? 4.6 : 6) * k * RANGE[name][0]) / (name === 'wide' ? 64 : 48),
+    );
     return (sheets[name] = { img, x, y, k });
   }
-  const RANGE = { near: [165, 110], wide: [430, 220] }; // metres from the car to the side, at rest and added at speed
+  const SHARP = 3, // pixels for each unit the minimap is laid out in
+    RANGE = { near: [165, 110], wide: [430, 220] }; // metres from the car to the side, at rest and added at speed
+  // painted once: the darker rim and the light of the headlamps
+  const once = {},
+    picture = (key, w, h, paint) => {
+      if (once[key]) return once[key];
+      const c = document.createElement('canvas');
+      c.width = w * SHARP;
+      c.height = h * SHARP;
+      const g = c.getContext('2d');
+      g.scale(SHARP, SHARP);
+      paint(g);
+      return (once[key] = c);
+    },
+    shadeOf = W =>
+      picture('shade' + W, W, W, g => {
+        const f = g.createRadialGradient(W / 2, W / 2, W * 0.3, W / 2, W / 2, W / 2);
+        f.addColorStop(0, 'rgba(6,4,12,0)');
+        f.addColorStop(1, 'rgba(6,4,12,.55)');
+        g.fillStyle = f;
+        g.fillRect(0, 0, W, W);
+      }),
+    beam = () =>
+      picture('beam', 28, 26, g => {
+        const f = g.createRadialGradient(14, 26, 2, 14, 26, 26);
+        f.addColorStop(0, 'rgba(255,240,205,.42)');
+        f.addColorStop(1, 'rgba(255,240,205,0)');
+        g.fillStyle = f;
+        g.beginPath();
+        g.moveTo(14, 26);
+        g.arc(14, 26, 26, -Math.PI / 2 - 0.5, -Math.PI / 2 + 0.5);
+        g.closePath();
+        g.fill();
+      });
   /** The place and heading on the plan */
   const locate = car => {
     const p = plan(car.road, car.s, car.lat);
@@ -524,8 +597,9 @@ export function createGps(kit) {
   };
   function mini(cv, car, opts = {}) {
     const W = size === 'wide' ? 128 : 96;
-    if (cv.width !== W) cv.width = cv.height = W;
-    const g = cv.getContext('2d');
+    if (cv.width !== W * SHARP) cv.width = cv.height = W * SHARP;
+    const g = cv.getContext('2d'),
+      place = (a, b, c, d, e, f) => g.setTransform(a * SHARP, b * SHARP, c * SHARP, d * SHARP, e * SHARP, f * SHARP);
     const me = locate(car),
       cx = W / 2,
       cy = Math.round(W * 0.62),
@@ -541,18 +615,16 @@ export function createGps(kit) {
       F = cy - (B * me.x + D * me.y),
       X = (x, y) => A * x + C_ * y + E,
       Y = (x, y) => B * x + D * y + F;
-    g.setTransform(1, 0, 0, 1, 0, 0);
+    place(1, 0, 0, 1, 0, 0);
     g.fillStyle = COL.bg;
     g.fillRect(0, 0, W, W);
-    g.setTransform(A, B, C_, D, E, F);
+    place(A, B, C_, D, E, F);
     const bg = sheet(size === 'wide' ? 'wide' : 'near');
     g.drawImage(bg.img, bg.x, bg.y, bg.img.width / bg.k, bg.img.height / bg.k);
     const trace = (l, colour) => {
       // only the stretches of the route that can be seen
       const reach = R * 1.8;
       g.lineJoin = g.lineCap = 'round';
-      g.lineWidth = 3 / k;
-      g.strokeStyle = colour;
       g.beginPath();
       let pen = false;
       for (let i = 1; i < l.length; i++) {
@@ -571,7 +643,13 @@ export function createGps(kit) {
         g.lineTo(x1, y1);
         pen = true;
       }
-      g.stroke();
+      g.strokeStyle = colour;
+      for (const [w, a] of GUIDE) {
+        g.lineWidth = (4 * w) / k;
+        g.globalAlpha = a;
+        g.stroke();
+      }
+      g.globalAlpha = 1;
     };
     const way = opts.bare ? null : courseNow();
     if (way) {
@@ -579,44 +657,49 @@ export function createGps(kit) {
       trace(way.ahead, COL.route);
       if (way.back) trace(way.back, COL.route);
     } else if (nav && target && guiding()) trace(nav.line, COL.route);
-    g.setTransform(1, 0, 0, 1, 0, 0);
-    const rim = 6,
-      held = (x, y) => [Math.round(clamp(x, rim, W - rim)), Math.round(clamp(y, rim, W - rim))];
-    // a thing off the map is held on the rim in its true direction from the car, inside the map's cut corners (campaign.css)
+    place(1, 0, 0, 1, 0, 0);
+    const rim = 7,
+      half = W / 2 - rim;
+    // a thing off the map is held on the rim of the round map, in its true direction from the car
     const edge = (x, y) => {
       const dx = x - cx,
         dy = y - cy,
-        half = W / 2 - rim,
-        corner = W * 0.72 - rim * 1.5;
-      let f = 1;
-      for (const [u, v, most] of [
-        [1, 0, half],
-        [-1, 0, half],
-        [0, 1, half],
-        [0, -1, half],
-        [1, 1, corner],
-        [1, -1, corner],
-        [-1, 1, corner],
-        [-1, -1, corner],
-      ]) {
-        const grows = u * dx + v * dy;
-        if (grows > 0) f = Math.min(f, (most - u * (cx - W / 2) - v * (cy - W / 2)) / grows);
-      }
-      return { x: Math.round(cx + dx * f), y: Math.round(cy + dy * f), off: f < 1 };
+        oy = cy - W / 2;
+      if (Math.hypot(dx, dy + oy) <= half) return { x, y, off: false };
+      const a = dx * dx + dy * dy,
+        b = dy * oy,
+        f = (-b + Math.sqrt(b * b - a * (oy * oy - half * half))) / a;
+      return { x: cx + dx * f, y: cy + dy * f, off: true };
+    };
+    const disc = (x, y, r, c) => {
+      g.fillStyle = c;
+      g.beginPath();
+      g.arc(x, y, r, 0, 2 * Math.PI);
+      g.fill();
     };
     const pin = (x, y, kind) => {
+      const at = edge(x, y),
+        colour = colourOf(kind);
+      if (at.off) {
+        // a small light on the rim, the way to it. Speed traps wait until they are in sight
+        if (kind === 'trap') return;
+        disc(at.x, at.y, 2.6, COL.dark);
+        return disc(at.x, at.y, 1.6, colour);
+      }
+      if (kind === 'trap') {
+        disc(x, y, 3.2, COL.dark);
+        disc(x, y, 2.2, colour);
+        return disc(x, y, 1, COL.dark);
+      }
+      disc(x, y, 5.2, COL.dark);
+      disc(x, y, 4.1, colour);
       g.fillStyle = COL.dark;
-      g.fillRect(x - 4, y - 4, 8, 8);
-      g.fillStyle = colourOf(kind);
       if (kind === 'shop' || kind === 'garage' || kind === 'dealer' || kind === 'bar') {
-        g.fillRect(x - 3, y - 1, 6, 2);
-        g.fillRect(x - 1, y - 3, 2, 6);
-      } else if (kind === 'trap') {
-        g.fillRect(x - 1, y - 3, 2, 3);
-        g.fillRect(x - 1, y + 1, 2, 2);
-      } else g.fillRect(x - 3, y - 3, 6, 6);
+        g.fillRect(x - 2.2, y - 0.7, 4.4, 1.4);
+        g.fillRect(x - 0.7, y - 2.2, 1.4, 4.4);
+      } else disc(x, y, 1.5, COL.dark);
     };
-    if (opts.bare) return { x: cx, y: cy, k };
+    if (opts.bare) return { x: cx, y: cy, k, W, q: SHARP };
     // rumours: a soft circle to search, never a pin
     for (const a of miniAreas()) {
       const x = X(a.x, a.y),
@@ -632,100 +715,97 @@ export function createGps(kit) {
       const reach = Math.max(520, R * 2.4);
       for (const p of miniPlaces()) {
         if (Math.abs(p.x - me.x) > reach || Math.abs(p.y - me.y) > reach) continue;
-        pin(...held(X(p.x, p.y), Y(p.x, p.y)), p.kind);
+        pin(X(p.x, p.y), Y(p.x, p.y), p.kind);
       }
     }
     if (way) {
       const p = plan(way.finish.road, way.finish.s),
         { x, y } = edge(X(p.x, p.y), Y(p.x, p.y));
+      disc(x, y, 6, COL.dark);
+      disc(x, y, 5, COL.ink);
       g.fillStyle = COL.dark;
-      g.fillRect(x - 5, y - 5, 10, 10);
-      for (let i = 0; i < 4; i++)
-        for (let j = 0; j < 4; j++) {
-          g.fillStyle = (i + j) % 2 ? COL.dark : COL.ink;
-          g.fillRect(x - 4 + i * 2, y - 4 + j * 2, 2, 2);
-        }
+      for (const [u, v] of [
+        [-3, -3],
+        [0, -3],
+        [-1.5, -1.5],
+        [1.5, -1.5],
+        [-3, 0],
+        [0, 0],
+        [-1.5, 1.5],
+        [1.5, 1.5],
+      ])
+        g.fillRect(x + u, y + v, 1.5, 1.5);
     }
     if (target && guiding()) {
       const t = plan(target.road, target.s),
         { x, y } = edge(X(t.x, t.y), Y(t.x, t.y));
-      g.fillStyle = COL.dark;
-      g.fillRect(x - 3, y - 8, 10, 10);
-      g.fillStyle = COL.ink;
-      g.fillRect(x - 2, y - 7, 2, 8);
-      g.fillStyle = COL.red;
-      g.fillRect(x, y - 7, 6, 5);
+      // a map needle with its point on the place
+      const drop = (r, c) => {
+        g.fillStyle = c;
+        g.beginPath();
+        g.moveTo(x, y + r * 0.35);
+        g.lineTo(x - r * 0.8, y - 7 + r * 0.45);
+        g.arc(x, y - 7, r, Math.PI * 0.85, Math.PI * 0.15);
+        g.closePath();
+        g.fill();
+      };
+      drop(5.6, COL.dark);
+      drop(4.5, COL.red);
+      disc(x, y - 7, 1.7, COL.ink);
     }
+    // darker towards the rim, so that the middle is what you read
+    g.drawImage(shadeOf(W), 0, 0, W, W);
     // north, on the rim
-    const nx = -sn,
-      ny = -cs,
-      nk = (W / 2 - 9) / Math.max(Math.abs(nx), Math.abs(ny));
-    g.fillStyle = COL.dark;
-    g.fillRect(Math.round(W / 2 + nx * nk) - 5, Math.round(W / 2 + ny * nk) - 5, 10, 11);
+    const nx = W / 2 - sn * (W / 2 - 7),
+      ny = W / 2 - cs * (W / 2 - 7);
+    disc(nx, ny, 5.4, COL.dark);
     g.fillStyle = COL.ink;
-    for (const [u, v, w, ht] of [
-      [-3, -3, 2, 7],
-      [2, -3, 2, 7],
-      [-1, -2, 1, 2],
-      [0, -1, 1, 2],
-      [1, 0, 1, 2],
-    ])
-      g.fillRect(Math.round(W / 2 + nx * nk) + u, Math.round(W / 2 + ny * nk) + v, w, ht);
+    g.font = `9px ${FONT}`;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText('N', nx + 0.3, ny + 0.6);
     if (opts.car !== false) {
-      const x = cx - 6,
-        y = cy - 8;
-      g.fillStyle = COL.dark;
-      for (const [u, v, w] of [
-        [4, 0, 4],
-        [2, 4, 8],
-        [0, 8, 12],
-      ])
-        g.fillRect(x + u, y + v, w, 5);
+      // the light of the headlamps, and the car as an arrow
+      g.drawImage(beam(), cx - 14, cy - 26, 28, 26);
+      const arrow = (r, c) => {
+        g.fillStyle = c;
+        g.beginPath();
+        g.moveTo(cx, cy - 7.5 - r);
+        g.lineTo(cx + 5.5 + r, cy + 5.5 + r);
+        g.lineTo(cx, cy + 2.6 + r * 0.6);
+        g.lineTo(cx - 5.5 - r, cy + 5.5 + r);
+        g.closePath();
+        g.fill();
+      };
+      arrow(1.9, COL.dark);
+      arrow(0, COL.ink);
       g.fillStyle = COL.route;
-      for (const [u, v, w] of [
-        [5, 1, 2],
-        [4, 4, 4],
-        [3, 7, 6],
-        [1, 10, 3],
-        [8, 10, 3],
-      ])
-        g.fillRect(x + u, y + v, w, 3);
+      g.beginPath();
+      g.moveTo(cx, cy - 7.5);
+      g.lineTo(cx + 5.5, cy + 5.5);
+      g.lineTo(cx, cy + 2.6);
+      g.closePath();
+      g.fill();
     }
-    // the other cars that matter, each at its own place on the road: a red diamond, yellow for a friend or a stop; hollow when held on the rim
+    // the other cars that matter, each at its own place on the road: red, yellow for a friend or a stop, blue for the police; hollow when held on the rim
     const opps = rivals.map(o => {
       const p = plan(o.road, o.s, o.lat),
         at = edge(X(p.x, p.y), Y(p.x, p.y));
-      const diamond = (r, colour) => {
-        g.fillStyle = colour;
-        for (let v = -r; v <= r; v++) g.fillRect(at.x - (r - Math.abs(v)), at.y + v, 2 * (r - Math.abs(v)) + 1, 1);
-      };
-      if (o.police) {
-        // a blue square, dark in the middle when held on the rim
-        for (const [r, colour] of [
-          [5, COL.dark],
-          [4, COL.police],
-          [at.off ? 2 : 1, at.off ? COL.dark : COL.ink],
-        ]) {
-          g.fillStyle = colour;
-          g.fillRect(at.x - r, at.y - r, 2 * r + 1, 2 * r + 1);
-        }
-        return at;
-      }
-      diamond(5, COL.dark);
-      diamond(4, o.friend ? COL.friend : COL.rival);
-      if (at.off) diamond(2, COL.dark);
-      else diamond(1, COL.ink);
+      const colour = o.police ? COL.police : o.friend ? COL.friend : COL.rival;
+      disc(at.x, at.y, 5, COL.dark);
+      disc(at.x, at.y, 3.9, colour);
+      disc(at.x, at.y, at.off ? 2 : 1.3, at.off ? COL.dark : COL.ink); // hollow when held on the rim
       return at;
     });
-    return { x: cx, y: cy, k, opps };
+    return { x: cx, y: cy, k, opps, W, q: SHARP };
   }
   function offFace(cv) {
-    if (cv.width !== 64) {
-      cv.width = 64;
-      cv.height = 32;
-    } else if (cv.height === 32 && cv.dataset.off) return;
+    if (cv.dataset.off) return;
     cv.dataset.off = '1';
+    cv.width = 64 * SHARP;
+    cv.height = 32 * SHARP;
     const g = cv.getContext('2d');
+    g.scale(SHARP, SHARP);
     g.fillStyle = COL.bg;
     g.fillRect(0, 0, 64, 32);
     g.fillStyle = COL.ink;
@@ -742,7 +822,6 @@ export function createGps(kit) {
       canvas.dataset.size = size;
       if (size === 'off') offFace(canvas);
       else {
-        canvas.width = canvas.height = size === 'wide' ? 128 : 96;
         if (last) mini(canvas, last);
       }
     }
@@ -780,6 +859,9 @@ export function createGps(kit) {
     const [base, fast] = RANGE[size],
       want = (base + fast * clamp(Math.abs(car.v) / 60, 0, 1)) * (1 + (stretch - 1) * 0.6);
     range = range ? range + (want - range) * (1 - Math.exp(-dt * 1.6)) : want;
+    // thirty pictures a second are plenty for a map this size
+    if ((rest -= dt) > 0 && rest < 0.04) return;
+    rest = rest < -0.03 ? 0.03 : rest + 0.03;
     mini(canvas, car);
   }
   /** Called once a frame with camp.hud().car or null */
@@ -1055,20 +1137,18 @@ export function createGps(kit) {
           [r, b] = taken();
         view = { x: (BOUNDS.x0 + BOUNDS.x1) / 2 + r / 2 / z, y: (BOUNDS.y0 + BOUNDS.y1) / 2 + b / 2 / z, z };
       }
-      if (cv.width !== w || cv.height !== ht) {
-        cv.width = w;
-        cv.height = ht;
+      const px = clamp(devicePixelRatio || 1, 1, 2);
+      if (cv.width !== Math.round(w * px) || cv.height !== Math.round(ht * px)) {
+        cv.width = Math.round(w * px);
+        cv.height = Math.round(ht * px);
       }
       const g = cv.getContext('2d'),
         { z } = view,
         X = x => (x - view.x) * z + w / 2,
         Y = y => (y - view.y) * z + ht / 2;
+      g.setTransform(px, 0, 0, px, 0, 0);
       g.fillStyle = COL.bg;
       g.fillRect(0, 0, w, ht);
-      for (const [x0, y0, x1, y1, col] of QUARTERS) {
-        g.fillStyle = col;
-        g.fillRect(X(x0), Y(y0), (x1 - x0) * z, (y1 - y0) * z);
-      }
       const lines = (lists, lw, col, dash) => {
         g.lineWidth = lw;
         g.strokeStyle = col;
@@ -1078,20 +1158,20 @@ export function createGps(kit) {
         g.stroke();
       };
       g.lineJoin = g.lineCap = 'round';
-      const rw = clamp(z * 22, 5, 16),
-        open = SHAPES.flatMap(q => q.open),
-        dark = SHAPES.flatMap(q => q.dark);
-      lines(dark, rw + 3, COL.tunnel);
-      lines(open, rw + 3, COL.edge);
-      lines(open, rw, COL.road);
-      lines(dark, rw, COL.road);
-      lines(dark, 1, COL.edge, [3, 5]);
-      g.setLineDash([]);
+      const rw = clamp(z * 16, 3, 13),
+        guide = (l, col) => {
+          for (const [k, a] of GUIDE) {
+            g.globalAlpha = a;
+            lines([l], Math.max(3.4, rw * 0.8) * k, col);
+          }
+          g.globalAlpha = 1;
+        };
+      paintPlan(g, X, Y, z, rw);
       if (way) {
-        lines([way.behind], Math.max(3, rw * 0.6), COL.driven);
-        lines([way.ahead], Math.max(3, rw * 0.6), COL.route);
-        if (way.back) lines([way.back], Math.max(3, rw * 0.6), COL.route);
-      } else if (mine) lines([routeLine(mine)], Math.max(3, rw * 0.6), COL.route);
+        guide(way.behind, COL.driven);
+        guide(way.ahead, COL.route);
+        if (way.back) guide(way.back, COL.route);
+      } else if (mine) guide(routeLine(mine), COL.route);
       if (preview) lines([routeLine(preview)], 3, COL.preview, [7, 5]);
       g.setLineDash([]);
       for (const a of areas(career.state, plan)) softCircle(g, X(a.x), Y(a.y), a.r * z, 1.9, a.rgb);
@@ -1147,11 +1227,14 @@ export function createGps(kit) {
           if (boxes.some(q => b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1])) continue;
           boxes.push(b);
           labels.push({ text, x: x + ox, y: y + oy, b });
-          g.fillStyle = 'rgba(10,6,18,.82)';
-          g.fillRect(b[0], b[1], tw, th);
+          g.lineWidth = 4;
+          g.strokeStyle = COL.dark;
+          g.globalAlpha = 0.85;
           g.fillStyle = col;
           g.textAlign = 'center';
           g.textBaseline = 'middle';
+          g.strokeText(text, x + ox, y + oy + 1);
+          g.globalAlpha = 1;
           g.fillText(text, x + ox, y + oy + 1);
           return true;
         }
@@ -1229,7 +1312,7 @@ export function createGps(kit) {
     // drag, pinch, wheel and tap
     const local = e => {
       const r = cv.getBoundingClientRect();
-      return [((e.clientX - r.left) * cv.width) / r.width, ((e.clientY - r.top) * cv.height) / r.height];
+      return [((e.clientX - r.left) * cv.clientWidth) / r.width, ((e.clientY - r.top) * cv.clientHeight) / r.height];
     };
     el.addEventListener('pointerdown', e => {
       if (tools.contains(e.target)) return;

@@ -188,31 +188,44 @@ if (what === 'notice') {
         for (const t of C.E.traffic) if (t !== u.t) t.on = false;
         if (P.state === 'calm' && u.t.on) u.t.s = b.s + ds;
         extra?.();
-        hit ||= P.state === 'warn';
+        hit ||= P.state === 'chase'; // no warning first
         return hit;
       });
       n += hit;
     }
     out.push(`${(want ? n === 3 : n === 0) ? 'ok  ' : 'BAD '} ${name}: noticed ${n} of 3`);
   }
-  // the warning: slow down, or do not
-  for (const [name, kmh, want] of [
-    ['slows down', 50, 'calm'],
-    ['drives on', 140, 'chase'],
-  ]) {
-    P.enabled = true;
-    go(0, 'roppongi', 480, -2.1, 38);
-    patrol(45);
-    hold(140, -2.1);
-    run(4, () => P.state === 'warn');
-    hold(kmh, -2.1);
-    let t = 0;
-    run(9, () => {
-      t += 1 / 60;
-      return P.state !== 'warn';
-    });
-    out.push(`${P.state === want ? 'ok  ' : 'BAD '} after the warning ${name}: ${P.state} after ${t.toFixed(1)} s${pops.length ? ', "' + pops.at(-1) + '"' : ''}`);
-  }
+  // three hard knocks with nobody in uniform about
+  P.enabled = true;
+  go(0, 'roppongi', 700, -2.1, 25);
+  for (const u of P.units) if (u.busy) P.dismiss(u);
+  P.patrol = null;
+  P.wait = 99;
+  hold(80, -2.1);
+  let n = 0,
+    k = 0;
+  run(12, () => {
+    if (k++ % 90 === 0 && P.state === 'calm') ((C.hitCar = 5), n++);
+    return P.state === 'chase';
+  });
+  out.push(`${P.state === 'chase' && n === 3 ? 'ok  ' : 'BAD '} somebody calls them after ${n} knocks: ${P.state}`);
+  // how a chase grows: seconds until each heat, and how many cars are after you, with nothing hit
+  go(1, 'shinjuku', 500, -2.1, 25);
+  patrol(45);
+  P.pursue('test');
+  hold(170, -2.1);
+  let sec = 0,
+    was = 0,
+    line = '';
+  run(300, () => {
+    sec += 1 / 60;
+    P.slow = P.unseen = 0;
+    for (const u of P.units) if (u.busy && u.h.on && !u.h.sees) u.h.sees = true;
+    if (P.heat !== was) line += ` heat ${(was = P.heat)} at ${sec.toFixed(0)} s`;
+    P.most = Math.max(P.most || 0, P.units.filter(u => u.busy && u.h.on).length);
+    return P.state !== 'chase';
+  });
+  out.push(`left alone:${line}, most cars at once ${P.most}`);
 } else if (what === 'chase') {
   let away = 0,
     caught = 0,

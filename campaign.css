@@ -1385,6 +1385,13 @@
 .hud-nitro {
   transition: opacity 0.35s;
 }
+/* used up: shut until a little is back in the bottle and the button has been let go */
+.hud-nitro.dry {
+  opacity: 0.55;
+}
+.cm-hud .hud-nitro.dry .hud-gauge i {
+  background: #8d7fa8;
+}
 .cm-hud .calm {
   opacity: 0;
 }

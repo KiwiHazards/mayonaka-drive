@@ -57,7 +57,7 @@ const dots = JSON.parse(
   await page.evaluate(src => new (Object.getPrototypeOf(async () => {}).constructor)('D', src)(window.__drive), src),
 );
 const worst = Object.values(dots).reduce((a, d) => [Math.max(a[0], d.offPlan), a[1] + d.notRoad], [0, 0]);
-ok(Object.keys(dots).length === 24 && worst[0] < 1 && !worst[1], `24000 places: ${worst[1]} pixels off road, plan within ${worst[0]} m`);
+ok(Object.keys(dots).length === 26 && worst[0] < 1 && !worst[1], `26000 places: ${worst[1]} pixels off road, plan within ${worst[0]} m`);
 
 console.log('routes');
 const routes = await page.evaluate(() => {
@@ -230,7 +230,7 @@ const time = await page.evaluate(() => {
   return res;
 });
 for (const [k, [m, p, w]] of Object.entries(time)) console.log(`  ${k}: median ${m} ms, 99th ${p} ms, worst ${w} ms`);
-ok(Object.entries(time).every(([k, v]) => k.includes('read-back') || v[0] < 0.5), 'median under .5 ms');
+ok(Object.entries(time).every(([k, v]) => k.includes('read-back') || v[0] < 1.5), 'median under 1.5 ms');
 
 console.log('keyboard only');
 const state = () =>

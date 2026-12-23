@@ -167,9 +167,12 @@ const GUIDE = [
   [
     'Police',
     [
-      ['A warning first', 'A patrol car minds real speeding, the wrong side and crashes. When it lights up, slow down and it lets you go.'],
+      [
+        'What starts it',
+        'Real speeding, the wrong side, a crash or hidden parts in front of a patrol car. Hit three cars and somebody calls them.',
+      ],
       ['Get away', 'Break their line of sight and keep it broken until the bar is full. Tunnels, forks, corners and traffic all help.'],
-      ['Heat', 'Lamps at the top, one to four. The longer it lasts and the harder you hit them, the more cars come.'],
+      ['Heat', 'Lamps at the top, one to five. The longer it lasts and the more you hit, the more cars come. At four, a helicopter too.'],
       [
         'Lights out',
         () =>
