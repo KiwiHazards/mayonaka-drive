@@ -3,7 +3,7 @@
 import { THREE, U, Atlas, Mesher, nightMaterial, glowMaterial, clamp, lerp } from './kit.js';
 import { ROAD, DOWN } from './net.js';
 import { buildCar } from './fleet.js';
-import { FINDS, FIND, HEARD, FOUND, canStart, discover, doors } from './finds.js';
+import { FINDS, FIND, HEARD, FOUND, canStart, discover, doors, hush } from './finds.js';
 import { createCard, createCaption } from './finds-ui.js';
 
 export const WIDE = 6.2, // outside width of every place, and its depth and height
@@ -373,6 +373,7 @@ export function createFindsWorld(E, camp) {
       if (show !== s) return;
       s.t = 0;
       camp.clearTraffic(90);
+      hush.cut++; // behind the fade: walkers still in the picture are moved
       // our own lamps on the door: the car turns in from the kerb lane, a little to the left of it
       camp.body.place(f.place.s - 2.7, -f.place.front + 4.6, 0, -Math.PI / 2 + 0.42);
       camp.sync(0);
@@ -400,6 +401,11 @@ export function createFindsWorld(E, camp) {
       E.rig.snap = true;
       E.pop(`${s.f.name} towed to Night Owl Tuning`, 'cash');
     });
+  }
+  /** Roppongi's walkers keep away from the car that waits there */
+  function keepAway() {
+    const f = FIND.momo;
+    hush.at = state().finds.at[f.id] === HEARD || show?.f === f ? f.place.s : null;
   }
   function end() {
     if (!show) return;
@@ -460,6 +466,8 @@ export function createFindsWorld(E, camp) {
       shown = true;
       quietly(() => FINDS.forEach(place));
       if (places.momo && !doors.length) doors.push(FIND.momo.place.s);
+      keepAway();
+      hush.cut++;
       for (const p of Object.values(places)) {
         p.group.visible = true;
         quietly(() => dress(p));
@@ -469,12 +477,14 @@ export function createFindsWorld(E, camp) {
     leave() {
       shown = false;
       doors.length = 0;
+      hush.at = null;
       end();
       card?.close();
       for (const p of Object.values(places)) p.group.visible = false;
     },
     step(dt) {
       if (!shown) return;
+      keepAway();
       if (!card) {
         card = createCard(E.stage);
         caption = createCaption(E.stage, finish);

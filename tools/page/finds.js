@@ -12,6 +12,32 @@ const wait = ms => new Promise(r => setTimeout(r, ms)),
   out = [],
   ok = (c, what) => c || bad.push(what);
 ok(!Object.keys(C.finds.places).length, 'places exist before the campaign');
+
+// ---- people who move: every small upright instance of a district, where it stands at time t with the car at s
+const Mi = new THREE.Matrix4(),
+  isPerson = o => {
+    if (!o.isInstancedMesh) return false;
+    o.geometry.computeBoundingBox();
+    const z = o.geometry.boundingBox.getSize(new THREE.Vector3());
+    return z.y > 1.2 && z.y < 2.4 && z.x < 1.6 && z.z < 1.6;
+  },
+  people = (di, t, s, live = true) => {
+    if (live) D.world[di].live.update?.(1 / 30, t, { s, lat: -2, rain: 0, beat: 0, cam: D.rig.cam });
+    const out = [];
+    D.world[di].group.traverse(o => {
+      if (!isPerson(o)) return;
+      for (let i = 0; i < o.count; i++) {
+        o.getMatrixAt(i, Mi);
+        const e = Mi.elements;
+        // hidden ones have no size
+        out.push(e[0] * e[0] + e[2] * e[2] > 0.01 ? new THREE.Vector3(e[12], e[13], e[14]) : null);
+      }
+    });
+    return out;
+  },
+  // casual mode's walkers at a few times, to be the same after the campaign
+  walk = () => [3, 90, 250].flatMap(t => people(0, t, 759).map(p => (p ? `${p.x.toFixed(3)},${p.z.toFixed(3)}` : '-')));
+const casual = walk();
 await D.startCampaign();
 for (let i = 0; i < 300 && !D.world[3]; i++) await wait(100);
 let seed = 7;
@@ -39,7 +65,7 @@ for (const f of F.FINDS) {
   const visit = o => {
     if (ours.has(o)) return;
     o.children.forEach(visit);
-    if (!o.isMesh) return;
+    if (!o.isMesh || isPerson(o)) return; // walkers have their own check below
     const P = o.geometry.attributes.position,
       I = o.geometry.index,
       n = I ? I.count : P.count;
@@ -150,7 +176,86 @@ for (const f of F.FINDS) {
   if (f === F.FINDS[0]) ok(secs < 30, 'Enter did not skip the scene');
   ok(!C.finds.busy && C.mode === 'roam' && Math.abs(b.lat + 5.4) < 0.5, f.id + ': not back on the road');
 }
+// ---- walkers: none in the place, at the car or in front of the camera, over a whole walking cycle (300 s)
+const cam = new THREE.PerspectiveCamera(50, 16 / 9, 0.3, 600),
+  CYCLE = 310,
+  STEP = 0.25;
+for (const f of F.FINDS) {
+  const p = C.finds.places[f.id],
+    di = p.di,
+    road = N.ROAD[f.place.road];
+  C.career.state.finds.at = { [f.id]: F.HEARD };
+  C.put(road.di, f.place.s - 3, -5.4, 0, f.place.road);
+  C.clearTraffic(90);
+  C.finds.step(1 / 60);
+  const inv = p.group.matrix.clone().invert();
+  // the place with its barrels, the car, and the pavement out to the road, either way of the door
+  const inPlace = w => {
+    const q = w.clone().applyMatrix4(inv);
+    return Math.abs(q.x) < 4.5 && q.y < 2.5 + (f.place.lift || 0) && q.y > -1.5 && q.z > -3.8 && q.z < 2.5;
+  };
+  // waiting with the rumour heard, seen from the road: nobody comes near, and nobody jumps
+  let near = 0,
+    pops = 0,
+    movers = 0,
+    last = null,
+    t0 = 1000;
+  // those already there when the rumour is heard are given half a minute to walk out
+  for (let t = 0; t < CYCLE + 30; t += STEP) {
+    const now = people(di, t0 + t, f.place.s - 3);
+    movers = now.length;
+    now.forEach((w, i) => {
+      if (w && t > 30 && inPlace(w)) near++;
+      const was = last?.[i];
+      // the loop's two ends are 70 m behind and 200 m ahead: anything nearer than that moves smoothly
+      if (w && was && w.distanceTo(was) > 1 && Math.min(w.distanceTo(p.group.position.setFromMatrixPosition(p.group.matrix)), 60) < 60) pops++;
+    });
+    last = now;
+  }
+  // the scene: the picture at four moments of it, on a wide screen and a very wide one
+  ok(C.finds.open(f.id), f.id + ': scene did not open');
+  const views = [];
+  let at = 0;
+  for (const when of [0.05, 3, 6, 8.9]) {
+    while (at < when) (C.finds.step(0.05), (at += 0.05));
+    for (const aspect of [16 / 9, 21 / 9]) {
+      cam.aspect = aspect;
+      C.finds.frame(cam);
+      views.push(new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+    }
+  }
+  let seen = 0;
+  const shown = w => {
+    const q = w.clone().applyMatrix4(inv);
+    if (q.z < -3.8 || q.z > 10.5) return false; // behind the place or behind the camera
+    return views.some(m => {
+      for (const y of [0.1, 0.9, 1.75]) {
+        const n = w.clone().setY(w.y + y).applyMatrix4(m);
+        if (Math.abs(n.x) < 1.04 && Math.abs(n.y) < 1.04 && n.z < 1) return true;
+      }
+      return false;
+    });
+  };
+  const where = new Set();
+  for (let t = 0; t < CYCLE; t += STEP)
+    for (const w of people(di, 2000 + t, C.body.s))
+      if (w && (inPlace(w) || shown(w))) {
+        const q = w.clone().applyMatrix4(inv);
+        where.add(`${q.x.toFixed(0)},${q.z.toFixed(0)}`);
+        seen++;
+      }
+  if (seen) out.push('   at ' + [...where].slice(0, 30).join(' '));
+  C.finds.finish();
+  C.finds.step(0.05);
+  out.push(`${f.id}: ${movers} moving figures; waiting: ${near} samples near, ${pops} jumps; scene: ${seen} samples in the picture`);
+  ok(!near, f.id + ': walkers come near while the car waits');
+  ok(!pops, f.id + ': a walker jumped');
+  ok(!seen, f.id + ': walkers in the scene');
+}
+
 // ---- casual again: nothing to see
 C.leaveMode();
+const after = walk();
+ok(casual.join() === after.join(), 'casual walkers are not as before');
 ok(Object.values(C.finds.places).every(p => !p.group.visible) && !F.doors.length, 'places left showing in casual');
 return out.join('\n') + '\n' + (bad.length ? 'FAIL\n' + bad.join('\n') : 'all good');
