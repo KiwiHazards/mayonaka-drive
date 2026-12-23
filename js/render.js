@@ -1,6 +1,7 @@
 // Frame pipeline: live reflections on the cars, mirrored wet road, HDR scene, bloom, film grade, pixel finish.
 import { THREE, U, GLSL, V3 } from './kit.js';
 import * as LOD from './lod.js';
+import { order } from './pack.js';
 const VS = 'varying vec2 v; void main(){ v=uv; gl_Position=vec4(position.xy,0.,1.); }';
 const pass = (fs, un) =>
   new THREE.ShaderMaterial({
@@ -32,6 +33,7 @@ export class Pipeline {
     r.autoClear = false;
     r.setPixelRatio(1);
     r.info.autoReset = false;
+    r.setOpaqueSort(order);
     this.canvas = canvas;
     this.level = 0;
     this.look = 'pixel';

@@ -8,6 +8,7 @@ import { buildCar, CARS, PAINTS, WHEELS, WINGS, GLOWS } from './fleet.js';
 import { Campaign } from './campaign.js';
 import { clearGhosts } from './ghost.js';
 import * as LOD from './lod.js';
+import { pack, release } from './pack.js';
 import { ROAD, RING } from './net.js';
 import { createShutdown } from './shutdown.js';
 import buildDowntown, { buildForks } from './districts/downtown.js';
@@ -158,6 +159,7 @@ function buildDistrict(i) {
   const mid = median.addTo(new THREE.Group(), mat);
   group.add(mid);
   LOD.tag(group);
+  release(group);
   lights.sort((a, b) => a.s - b.s);
   group.visible = false;
   scene.add(group);
@@ -170,6 +172,9 @@ function buildGrid() {
     w = buildDowntown(tools);
   forks = buildForks(tools);
   LOD.tag(w.group);
+  pack(w.group);
+  release(w.group);
+  release(forks.group);
   w.group.visible = false;
   scene.add(w.group, forks.group);
   return (world[DOWN] = w);
