@@ -8,6 +8,12 @@ Repository: https://github.com/KiwiHazards/mayonaka-drive (public), default bran
 Artifact "Mayonaka drive: Tokyo", https://claude.ai/artifact/WRfDi1CqaMZNJMfxJpdX91 (public). Everything in `main` up to the commit that wrote this line, version `1798020789-8db9`.
 Newest part: lessons and How to play, a clean screen while driving, the race map, reversing, hitboxes and walls. Drifting is new too: the handbrake turns the car for as long as it is held (90s and 180s), slides hold at 25 to 50 degrees and swing over, all in `swing` and `loosen` in js/drive.js, checked by `tools/slides.mjs`. While no slide is on, the physics are bit for bit what they were. Its feel has not been judged by hand. Before that: start-up screens (HZRDS Studios, Chameleon Camps, autosave notice, start screen), save account, autosave icon, FPS counter. Start-up smoothness and its sounds have not been judged on real hardware.
 
+## Drag races, the bridge jump and a stronger nitro (task 20)
+Six optional events at the end of `EVENTS`: drag1 to drag4 (duels with `drag: true`, js/drag.js) and jump1, jump2 (type `jump`, scored in metres flown, js/leap.js). Drag: the gas holds a needle, green at the start is a good launch; then the handbrake button (Shift on a phone), E or the gamepad's A changes gear, and the car does it by itself, late, after half a second on the limiter. The rival's race is worked out before the start from both cars and `pace`, and he cannot crash. Jump: the middle of the bay bridge is raised, flight is ballistic, a third of normal speed in the air (`Campaign.pace`; not with reduced motion), falling short ends the event.
+Nitro in the campaign shows more: wider view, the camera drops back and trembles, longer flames, stronger streaks. Its push is what it was. Casual mode 0.0.
+Checked: `tools/fast.mjs` (all cars, four part levels: a poor run never wins, a good one about half from chapter 2 on, a perfect one nearly always), `tools/page/fast.js` for all six, desktop and both phone sizes. Stock cars on jump1: momo 56 m (silver), tsubame 72 m (gold). Not judged by a person: how the timing feels, sound, frame rate.
+Tasks 21 to 40 are planned in docs/tasks/19-start-here.md.
+
 ## Tried and dropped: leaving out hidden buildings in Shinjuku
 A baked list of what each 10 m of road can see: with a safe margin it saved only 6 to 7% of a frame's triangles (the blocks are 90 m long, so most show somewhere) and a few pixels still differed. An iPhone holds 60 fps in five of six scenes of the speed test and 56 in Shinjuku with heavy traffic, so it was not worth it.
 

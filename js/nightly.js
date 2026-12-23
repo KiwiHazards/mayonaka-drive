@@ -65,7 +65,7 @@ export const passReached = career =>
 /** Never the finale or anything with the police; open ones only if they are no boss's */
 const events = career =>
   EVENTS.filter(e => {
-    if (e.type === 'shake' || e.id === 'final' || (e.road === 'pass' && !passReached(career))) return false;
+    if (e.type === 'shake' || e.type === 'jump' || e.id === 'final' || (e.road === 'pass' && !passReached(career))) return false;
     const st = career.status(e.id).status;
     return st === 'done' || (st === 'open' && !e.boss && e.chapter <= career.chapter());
   });

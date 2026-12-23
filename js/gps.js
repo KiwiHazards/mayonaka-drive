@@ -883,6 +883,7 @@ export function createGps(kit) {
       ['tofu', 'Tofu'],
       ['duel', 'Duel'],
       ['shake', 'Shake them'],
+      ['jump', 'Jump'],
       ['places', 'Places'],
     ];
     const shown = [...events, ...places].filter(x => filter === 'all' || (filter === 'places' ? !x.e : x.kind === filter));
@@ -1316,7 +1317,7 @@ export function createGps(kit) {
         const status = x.e ? x.st.status : '';
         const title = x.e ? x.e.name : x.shop ? x.shop.name : x.trap.name;
         const sub = x.e
-          ? `${x.e.boss ? 'Boss duel' : kit.TYPE[x.e.type]} · ${areaOf(x.e)}`
+          ? `${x.e.boss ? 'Boss duel' : kit.typeName(x.e)} · ${areaOf(x.e)}`
           : x.shop
             ? `${{ garage: 'Tuning shop', dealer: 'Car dealer', bar: 'Jazz bar', meet: 'Car meet' }[x.shop.kind]} · ${areaOf(x.shop)}`
             : `Speed trap · ${areaOf(x.trap)}`;

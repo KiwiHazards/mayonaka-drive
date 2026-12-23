@@ -126,6 +126,12 @@ const GUIDE = [
       ['Time trial', 'Beat the clock. There is a time for bronze, silver and gold.'],
       ['Drift', 'Long, wide, fast slides score most.'],
       ['Streets closed', 'No traffic, and fences across the side roads. Downtown there is one way round: follow the map.'],
+      [
+        'Drag race',
+        () =>
+          `Hold the needle in the green until the start. Then change gear in the green: ${matchMedia('(hover: none)').matches ? 'the Shift button' : 'Space or E, A on a gamepad'}.`,
+      ],
+      ['Bridge jump', 'The middle of the bridge is raised. Speed is everything: use the nitro on the way up.'],
       ['Tofu run', 'Brake early and ease through bends. Long hard turns, big slides and hits spill the water.'],
       ['Shake them', 'The police are behind you from the start. Get out of sight before the time runs out.'],
       [
