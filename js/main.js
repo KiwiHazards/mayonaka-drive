@@ -250,6 +250,11 @@ function buildTower() {
 function setRoad(road) {
   S.road = road;
   if (S.di >= DOWN) D.path = ROAD[road].path;
+  else if (D.own || ROAD[road]?.ramp) {
+    // a slip road beside the expressway, or back from one
+    D.own ||= D.path;
+    D.path = ROAD[road]?.ramp ? ROAD[road].path : D.own;
+  }
 }
 function enter(i, road = i === DOWN ? 'hibiya' : i === PASS ? 'pass' : i === GARAGE ? 'garage' : RING[i]) {
   D = i === DOWN ? buildGrid() : i === PASS ? buildMountain() : i === GARAGE ? buildTower() : buildDistrict(i);
@@ -271,12 +276,13 @@ const indoors = () => (camp?.meet.on ? camp.meet : camp?.workshop.on ? camp.work
 function pickLights() {
   if (indoors()) return indoors().lamps();
   // the nearest dozen lamps, fading in at the edge so none pops
-  if (D.near) return pickAround();
+  if (D.near || camp?.ramps.on) return pickAround();
   const c = rig.cam.position,
     L = D.lights,
     f = S.camp && Math.cos(S.yaw) < 0 ? -1 : 1,
-    s0 = S.s - (f > 0 ? 60 : 190),
-    s1 = S.s + (f > 0 ? 190 : 60);
+    here = camp?.ramps.on ? camp.ramps.ringS : S.s,
+    s0 = here - (f > 0 ? 60 : 190),
+    s1 = here + (f > 0 ? 190 : 60);
   best.length = 0;
   let a = 0,
     b = L.length;
@@ -286,7 +292,7 @@ function pickLights() {
   }
   for (; a < L.length && L[a].s < s1; a++) {
     const l = L[a],
-      q = Math.hypot(l.x - c.x, l.y - c.y, l.z - c.z) - l.r * 0.5 + clamp((-(l.s - S.s) * f - 4) * 2.75, 0, 22); // eased in, so no lamp is dropped at a stroke
+      q = Math.hypot(l.x - c.x, l.y - c.y, l.z - c.z) - l.r * 0.5 + clamp((-(l.s - here) * f - 4) * 2.75, 0, 22); // eased in, so no lamp is dropped at a stroke
     best.push([q, l]);
   }
   setLamps();
@@ -300,7 +306,8 @@ function pickAround() {
     fx = ahead.x / k,
     fz = ahead.z / k;
   best.length = 0;
-  for (const l of D.near(c.x, c.z, R, c.y)) {
+  if (S.camp) camp.ramps.lamps(best, rig.cam);
+  for (const l of D.near ? D.near(c.x, c.z, R, c.y) : camp.ramps.ringLamps(c, R)) {
     const dx = l.x - c.x,
       dz = l.z - c.z,
       q = Math.hypot(dx, l.y - c.y, dz) - l.r * 0.5 + clamp((-dx * fx - dz * fz - 2) * 1.5, 0, 22);
@@ -565,7 +572,14 @@ function poseHero(dt) {
 
 // ---------- frame ----------
 /** How much of the mirror in the road to show: it is level, so on the pass only the start of the tunnel at its foot has one */
-const mirrored = () => (S.di === GARAGE ? 0 : D.path.hs ? 1 - clamp((S.s - 158) / 24, 0, 1) : 1);
+const mirrored = () =>
+  S.di === GARAGE
+    ? 0
+    : ROAD[S.road]?.ramp
+      ? 1 - clamp(Math.abs(D.path.y(S.s)) / 0.5, 0, 1)
+      : D.path.hs
+        ? 1 - clamp((S.s - 158) / 24, 0, 1)
+        : 1;
 const tmpV = new THREE.Vector3();
 function frame(dt, full) {
   U.uTime.value = S.t;

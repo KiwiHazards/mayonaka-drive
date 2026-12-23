@@ -16,7 +16,7 @@ const Q = Math.PI / 2,
   { sin, cos, abs, sqrt, min, max, hypot, PI } = Math;
 const sgn = x => (x < 0 ? -1 : 1);
 const STRAIGHT = [];
-for (const id in ROAD) if (ROAD[id].di === DOWN) STRAIGHT.push(ROAD[id]);
+for (const id in ROAD) if (ROAD[id].di === DOWN && !ROAD[id].ramp) STRAIGHT.push(ROAD[id]);
 for (const R of STRAIGHT) {
   const a = R.gated ? TUN + 45 : 0,
     b = R.len - a,
@@ -447,13 +447,15 @@ const ahead = [null, null];
 /** Put t somewhere on the player's road or one that crosses it, out of view. False when the place it tried would not do */
 export function spawn(t, camp, traffic) {
   const b = camp.body,
-    mine = ROAD[camp.E.S.road],
-    face = cos(b.psi) < 0 ? -1 : 1;
+    slip = ROAD[camp.E.S.road].ramp,
+    mine = ROAD[slip ? slip.street : camp.E.S.road],
+    bs = slip ? slip.cross : b.s, // from a slip road: where it meets the street
+    face = slip ? -1 : cos(b.psi) < 0 ? -1 : 1;
   // his own road, or one that crosses it at the next two crossings
   let n = 0;
   for (let i = 0; i < mine.cross.length; i++) {
     const c = mine.cross[face > 0 ? i : mine.cross.length - 1 - i];
-    if ((c.s - b.s) * face > -10 && n < 2) ahead[n++] = c;
+    if ((c.s - bs) * face > -10 && n < 2) ahead[n++] = c;
   }
   let R = mine,
     s;
@@ -462,7 +464,7 @@ export function spawn(t, camp, traffic) {
     const c = ahead[(Math.random() * n) | 0];
     R = ROAD[c.road];
     s = R.cross.find(x => x.j === c.j).s + (Math.random() < 0.5 ? -1 : 1) * (25 + Math.random() * 260);
-  } else if (pickRoad < 0.9) s = b.s + face * (Math.random() < 0.75 ? 100 + Math.random() * 420 : -100 - Math.random() * 120);
+  } else if (pickRoad < 0.9) s = bs + face * (Math.random() < 0.75 ? 100 + Math.random() * 420 : -100 - Math.random() * 120);
   else {
     R = STRAIGHT[(Math.random() * STRAIGHT.length) | 0];
     s = Math.random() * R.len;

@@ -1,9 +1,10 @@
 // Cameras. Outside views live in road space (metres ahead, metres right, height) so they bend with the road and stay inside tunnels.
 import { THREE, V3, clamp, lerp } from './kit.js';
 import { TUN } from './road.js';
-import { ROAD, crossAt } from './net.js';
+import { ROAD, crossAt, streets } from './net.js';
+const onward = c => streets.ramps && !!c.ramp; // a slip road goes on from here
 /** Which sides of a road are open at crossing c: [towards -lat, towards +lat]. can: how to tell, see armOpen() */
-export function arms(road, c, can = (r, x, d) => (d > 0 ? x.on : x.back)) {
+export function arms(road, c, can = (r, x, d) => (d > 0 ? x.on || onward(x) : x.back)) {
   const C = ROAD[c.road],
     X = C.cross.find(x => x.j === c.j),
     plus = Math.cos(ROAD[road].path.at(c.s).a + Math.PI / 2 - C.path.at(X.s).a) > 0; // +lat runs towards higher s over there
@@ -14,7 +15,7 @@ export function arms(road, c, can = (r, x, d) => (d > 0 ? x.on : x.back)) {
 // Keep a camera out of the buildings at a crossing: it may use this road and the crossing one, w either side of each.
 // Continuous everywhere and the same seen from either road, so nothing jumps at a corner or a hand-over.
 function corner(road, c, s, lat, w) {
-  let x = clamp(s - c.s, c.back ? -Infinity : -w, c.on ? Infinity : w),
+  let x = clamp(s - c.s, c.back ? -Infinity : -w, c.on || onward(c) ? Infinity : w),
     y = clamp(lat, ...arms(road, c).map((open, i) => (open ? (i ? Infinity : -Infinity) : i ? w : -w)));
   const ex = Math.abs(x) - w,
     ey = Math.abs(y) - w;
@@ -140,7 +141,8 @@ export class Rig {
     const road = (ds, dl, y, lim = st.wide) => {
       const ss = s + ds,
         out = path.open ? Infinity : Math.max(0, Math.min(ss - TUN - 2, (path.dead ? Infinity : path.len - TUN - 2) - ss)),
-        w = Math.min(lim, 7.7 + out * 0.4, path.room && lim < 99 ? path.room(ss, Math.sign(dl)) : Infinity), // a narrow road sets its own limit
+        slip = lim < 99 && path.extra ? path.extra(ss, dl) : 0, // a lane more beside the expressway
+        w = Math.min(lim + slip, 7.7 + slip + out * 0.4, path.room && lim < 99 ? path.room(ss, Math.sign(dl)) : Infinity), // a narrow road sets its own limit
         c = crossed && lim < 99 && crossAt(st.road, ss, 60);
       if (path.top) y = Math.min(y, path.top(ss)); // a roof
       if (c) return path.pos(...corner(st.road, c, ss, dl, w), Math.min(y, 4.9 + out * 0.5));

@@ -17,7 +17,7 @@ const meshes = [],
   swapped = [];
 
 /** Vertices at one place count as one; triangles that share any of them are one part. Returns the part of every vertex. */
-function parts(P, I, n) {
+export function parts(P, I, n) {
   const up = new Int32Array(n),
     find = i => {
       while (up[i] !== i) i = up[i] = up[up[i]];

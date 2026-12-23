@@ -101,7 +101,7 @@ const GLOW = {
   bay: '#2a74b8',
   pass: '#3c8a5c',
 };
-const CITY = LINES.filter(l => ROAD[l.id].di === 3 && !ROAD[l.id].gated).map(l => l.id);
+const CITY = LINES.filter(l => ROAD[l.id].di === 3 && !ROAD[l.id].gated && !ROAD[l.id].ramp).map(l => l.id);
 /** The plan without anything on it: land, district glow, blocks and roads. g: a context whose units are plan metres times u (pixels), X and Y
  *  place a plan point. w: how wide a road is in pixels */
 function paintPlan(g, X, Y, u, w) {
@@ -1288,14 +1288,14 @@ export function createGps(kit) {
       else for (const [name, jp, x, y] of Q) label(350 * z > 90 ? name : jp, X(x), Y(y), 13, COL.ink, around(12));
       if (z > 0.35)
         for (const R of ROADS)
-          if (!R.ring) {
+          if (!R.ring && !(R.ramp && (z < 0.6 || R.end === 'c'))) {
             // as near the middle of what is shown as the road comes
             const seen = SHAPES.find(q => q.id === R.id)
               .pts.filter((p, i) => i % 5 === 2)
               .map(p => [X(p[0]), Y(p[1])])
               .filter(([x, y]) => x > 0 && x < w && y > 0 && y < ht)
               .sort((a, b) => Math.hypot(a[0] - w / 2, a[1] - ht / 2) - Math.hypot(b[0] - w / 2, b[1] - ht / 2));
-            for (const [x, y] of seen) if (label(z > 0.6 ? `${R.name} ${R.jp}` : R.jp, x, y, 12, '#c9a7b0')) break;
+            for (const [x, y] of seen) if (label(R.ramp ? R.name : z > 0.6 ? `${R.name} ${R.jp}` : R.jp, x, y, 12, '#c9a7b0')) break;
           }
       if (z > 0.7) for (const J of JUNCTIONS) label(J.jp, X(J.x), Y(J.z), 12, COL.route, [[0, 16]]);
       if (grab) {
