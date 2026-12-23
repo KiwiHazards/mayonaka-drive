@@ -2555,7 +2555,8 @@ export function createHero(o = {}) {
   add(gl.o, glassM);
   const screen = add(gl.w, screenM);
   add(gl.l, trim);
-  group.add(shadow(...(o.shadow || [1.7, 4.6])));
+  const shade = shadow(...(o.shadow || [1.7, 4.6]));
+  group.add(shade);
   const cabin = add(heroCabin(S, ca, q, o.inside), trim),
     lining = add(heroLining(S, 0), trim),
     lifted = add(heroLining(S, 1), trim);
@@ -2726,6 +2727,7 @@ export function createHero(o = {}) {
     tail = 1;
   return {
     group,
+    shade,
     anchors,
     parts: { S, body, skin, glowM, wheels, blurM },
     paints: HERO_PAINTS,

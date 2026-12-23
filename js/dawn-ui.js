@@ -13,11 +13,13 @@ const num = n => Math.round(n).toLocaleString('en-US');
 
 /** A target in a few words. clock: the menu's way of writing a time */
 export function words(e, t, clock) {
+  if (t.kind === 'metres') return `${num(t.value)} m through the air`;
   if (t.kind === 'score') return `${num(t.value)} points`;
   if (t.kind === 'lead') return `Win by ${num(t.value)} m`;
   return `Under ${clock(t.value)}${e.type === 'tofu' ? ', tofu whole' : ''}`;
 }
-const reached = (t, v, clock) => (t.kind === 'score' ? `${num(v)} points` : t.kind === 'lead' ? `${num(v)} m ahead` : clock(v));
+const reached = (t, v, clock) =>
+  t.kind === 'metres' ? `${num(v)} m` : t.kind === 'score' ? `${num(v)} points` : t.kind === 'lead' ? `${num(v)} m ahead` : clock(v);
 const fact = (cls, ...dd) => mk('div', { className: cls }, mk('dt', {}, 'Dawn ', jp('暁')), mk('dd', {}, ...dd));
 
 /** For the event card: nothing until the finale is won */

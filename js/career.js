@@ -545,6 +545,11 @@ const SPOT = {
   g2: [5, 904, 'garage'],
   // above the second hairpins of the pass
   p5: [4, 2344, 'pass'],
+  // straight roads for drag races, and the run-up to the bridge jump
+  q1: [0, 450],
+  q2: [2, 830],
+  q3: [2, 760],
+  q4: [2, 550],
 };
 const L = laps => ({ laps });
 const M = dist => ({ dist });
@@ -1357,6 +1362,103 @@ EVENTS.push(
     },
   ),
 );
+// drag races (js/drag.js): duels down a straight road. pace: the rival's time against a good run in a car like yours, 1 is as quick.
+// The bridge jump (js/leap.js): lip is where the road ends, gap the metres to the other side, target metres flown.
+const DRAG = (dist, pace) => ({ dist, pace, drag: true, closed: true });
+const JUMP = (lip, gap, ...target) => ({ dist: lip + gap - 550 + 90, lip, gap, target, closed: true });
+EVENTS.push(
+  ev(
+    1,
+    'drag1',
+    'duel',
+    'q1',
+    DRAG(402, 1.015),
+    'C',
+    'Four hundred metres',
+    'ゼロヨン',
+    'No corners and nowhere to hide. Taichi swears the noodle car is quick off the line.',
+    ['taichi'],
+    0,
+    480000,
+    400,
+  ),
+  ev(
+    2,
+    'drag2',
+    'duel',
+    'q2',
+    DRAG(402, 0.99),
+    'B',
+    'Night shift',
+    '夜勤の直線',
+    'Hideo has driven a bus for thirty years. He never misses a gear.',
+    ['hideo'],
+    0,
+    1050000,
+    800,
+  ),
+  ev(
+    2,
+    'jump1',
+    'jump',
+    'q4',
+    JUMP(1256, 26, 26, 48, 66),
+    null,
+    'The bridge is up',
+    '跳ね橋',
+    'A ship is coming through and the bridge is open. Do not lift.',
+    [],
+    0,
+    1100000,
+    900,
+  ),
+  ev(
+    3,
+    'drag3',
+    'duel',
+    'q3',
+    DRAG(804, 0.985),
+    'A',
+    'Half a mile',
+    '八百の夜',
+    'Twice as far, twice as many ways to get it wrong.',
+    ['yuki'],
+    0,
+    1900000,
+    1250,
+  ),
+  ev(
+    4,
+    'drag4',
+    'duel',
+    'q2',
+    DRAG(402, 0.975),
+    null,
+    'Green light',
+    '青信号',
+    'Rain on the bridge and Emi in the other lane. Breathe out, then go.',
+    ['emi'],
+    0,
+    3300000,
+    2050,
+    { rain: true },
+  ),
+  ev(
+    4,
+    'jump2',
+    'jump',
+    'q4',
+    JUMP(1248, 42, 42, 70, 98),
+    null,
+    'A bigger ship',
+    '大きな船',
+    'The same bridge, opened wider. It looks impossible from the driving seat too.',
+    [],
+    0,
+    3400000,
+    2100,
+  ),
+);
 for (const e of EVENTS.slice(BESIDE)) e.beside = true;
 /** Hoshimi Parking and drifting for two (js/garageroad.js, js/tandem.js). At the very end, so that the order of the others stays as it was.
  *  long: scored as one long slide. lead: the rival who drifts with you; swap: where he lets you by, and the side he moves to for it;
@@ -2011,10 +2113,10 @@ export class Career {
       medal = won === false && place == null ? null : ['gold', 'silver', 'bronze'][(place ?? (won ? 1 : 9)) - 1] || null;
     else if (e.type === 'duel') medal = won ? 'gold' : null;
     else if (e.type === 'shake') medal = !won ? null : time <= e.times[0] ? 'gold' : time <= e.times[1] ? 'silver' : 'bronze';
-    else if (e.type === 'drift') {
-      const v = num(pts);
+    else if (e.type === 'drift' || e.type === 'jump') {
+      const v = won === false && e.type === 'jump' ? 0 : num(pts);
       medal = v >= e.target[2] ? 'gold' : v >= e.target[1] ? 'silver' : v >= e.target[0] ? 'bronze' : null;
-      s.stats.driftBest = Math.max(s.stats.driftBest, Math.round(v));
+      if (e.type === 'drift') s.stats.driftBest = Math.max(s.stats.driftBest, Math.round(v));
     } else if (won !== false) {
       medal = byTime();
       if (medal && e.type === 'tofu' && pts != null) {
@@ -2048,8 +2150,9 @@ export class Career {
       fans = Math.round(e.reward.fans * share);
     s.cash += cash;
     s.fans += fans;
-    const mine = e.type === 'drift' ? num(pts) : num(time),
-      better = !old?.best || (e.type === 'drift' ? mine > old.best : mine > 0 && mine < old.best);
+    const score = e.type === 'drift' || e.type === 'jump',
+      mine = score ? num(pts) : num(time),
+      better = !old?.best || (score ? mine > old.best : mine > 0 && mine < old.best);
     s.done[eventId] = { medal: old && RANK[old.medal] > RANK[medal] ? old.medal : medal, best: better ? mine : old.best };
     const unlocked = [];
     if (this.chapter() > chap) {
@@ -2075,7 +2178,7 @@ export class Career {
     if (!e) return {}; // a race made on the fly
     const had = this.state.done[id]?.medal,
       out = this.finish(id, r),
-      gold = e.type === 'shake' ? e.times[0] : e.type === 'drift' ? e.target[2] : this.par(e);
+      gold = e.type === 'shake' ? e.times[0] : e.target ? e.target[2] : this.par(e);
     out.note = notes.ended(this.state, e, r, {
       medal: out.medal,
       had,

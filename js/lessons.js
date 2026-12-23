@@ -129,6 +129,12 @@ const GUIDE = [
       ['Hoshimi Parking', 'A spiral up to a roof, from Showa-dori in Akihabara. The longer one slide lasts, the more it is worth.'],
       ['Crowds', 'On some drift nights people stand behind the rail. A clean slide close to them wins fans.'],
       ['Streets closed', 'No traffic, and fences across the side roads. Downtown there is one way round: follow the map.'],
+      [
+        'Drag race',
+        () =>
+          `Hold the needle in the green until the start. Then change gear in the green: ${matchMedia('(hover: none)').matches ? 'the Shift button' : 'Space or E, A on a gamepad'}.`,
+      ],
+      ['Bridge jump', 'The middle of the bridge is raised. Speed is everything: use the nitro on the way up.'],
       ['Tofu run', 'Brake early and ease through bends. Long hard turns, big slides and hits spill the water.'],
       ['Shake them', 'The police are behind you from the start. Get out of sight before the time runs out.'],
       [

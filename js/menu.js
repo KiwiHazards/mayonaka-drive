@@ -72,6 +72,7 @@ const ICON = {
   lock: 'M2 0h4v1h1v3h1v4H0V4h1V1h1zM2 1v3h4V1z',
   done: 'M7 1h1v2H7zM6 3h1v1H6zM5 4h1v1H5zM4 5h1v1H4zM3 6h1v1H3zM2 5h1v1H2zM1 4h1v1H1zM0 3h1v1H0z',
   shake: 'M3 0h2v1H3zM1 1h2v2H1zM5 1h2v2H5zM1 3h6v1H1zM0 4h8v3H0zM1 7h2v1H1zM5 7h2v1H5z',
+  jump: 'M2 0h3v1H2zM1 1h1v1H1zM5 1h1v1H5zM6 2h1v1H6zM5 3h3v1H5zM6 4h1v1H6zM0 5h3v3H0zM5 6h3v2H5z',
   star: 'M3 0h2v2h3v2H6v2h1v2H5V7H3v1H1V6h1V4H0V2h3z',
   player: 'M3 0h2v2h1v2h1v2h1v2H5V7H3v1H0V6h1V4h1V2h1z',
 };
@@ -80,7 +81,17 @@ const icon = (name, cls = '') => {
   v.append(s('path', { d: ICON[name] || ICON.star }));
   return v;
 };
-const TYPE = { race: 'Race', time: 'Time trial', drift: 'Drift', tofu: 'Tofu run', duel: 'Duel', job: 'Job', shake: 'Shake them' };
+const TYPE = {
+  race: 'Race',
+  time: 'Time trial',
+  drift: 'Drift',
+  tofu: 'Tofu run',
+  duel: 'Duel',
+  job: 'Job',
+  shake: 'Shake them',
+  jump: 'Bridge jump',
+};
+const typeName = e => (e.drag ? 'Drag race' : TYPE[e.type]);
 const MEDAL = { gold: 'Gold', silver: 'Silver', bronze: 'Bronze' };
 const yen = n => '¥' + Math.round(n || 0).toLocaleString('en-US');
 const num = n => Math.round(n || 0).toLocaleString('en-US');
@@ -1086,7 +1097,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
                     return h(
                       'li',
                       {},
-                      h('span', {}, e.name, h('small', { text: TYPE[e.type] })),
+                      h('span', {}, e.name, h('small', { text: typeName(e) })),
                       medalIcon(d.medal),
                       h('b', { text: bestText(e, d.best) }),
                     );
@@ -1329,9 +1340,11 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
               : 'Cleared'
             : e.type === 'shake'
               ? 'Not this time'
-              : e.type === 'tofu' && r.won === false
-                ? 'Spilled'
-                : 'Missed it';
+              : e.type === 'jump' && r.won === false
+                ? 'Into the bay'
+                : e.type === 'tofu' && r.won === false
+                  ? 'Spilled'
+                  : 'Missed it';
       const money = h('span', { class: 'cm-count', text: yen(0) });
       countUp(money, r.cash || 0);
       return panel(
@@ -1353,8 +1366,13 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
           h(
             'dl',
             { class: 'cm-facts' },
-            e.type === 'drift'
-              ? h('div', {}, h('dt', { text: 'Score' }), h('dd', { text: num(r.score) }))
+            e.type === 'drift' || e.type === 'jump'
+              ? h(
+                  'div',
+                  {},
+                  h('dt', { text: e.type === 'jump' ? 'Flown' : 'Score' }),
+                  h('dd', { text: num(r.score) + (e.type === 'jump' ? ' m' : '') }),
+                )
               : r.time > 0
                 ? h('div', {}, h('dt', { text: 'Time' }), h('dd', { text: clock(r.time) }))
                 : null,
@@ -1523,16 +1541,20 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
         ? `Gold under ${clock(par)}`
         : e.type === 'drift'
           ? `Gold at ${num(e.target[2])} points`
-          : e.type === 'duel'
-            ? 'First to the finish wins'
-            : e.type === 'shake'
-              ? `Lose ${e.waves} groups of police. Gold under ${clock(e.times[0])}`
-              : 'Finish in the top three';
+          : e.type === 'jump'
+            ? `Gold for ${num(e.target[2])} m through the air. The gap is ${e.gap} m`
+            : e.type === 'duel'
+              ? e.drag
+                ? `Hold the needle in the green, then change gear with ${matchMedia('(hover: none)').matches ? 'Shift' : 'Space or E'}`
+                : 'First to the finish wins'
+              : e.type === 'shake'
+                ? `Lose ${e.waves} groups of police. Gold under ${clock(e.times[0])}`
+                : 'Finish in the top three';
     return [
       h(
         'p',
         { class: 'cm-meta' },
-        h('span', { class: 'cm-tag' }, icon(e.type), e.boss ? 'Boss duel' : TYPE[e.type]),
+        h('span', { class: 'cm-tag' }, icon(e.type), e.boss ? 'Boss duel' : typeName(e)),
         h('span', {
           text: `${DISTRICTS[e.di]?.name || (e.road === 'pass' ? 'Tsukimi Pass' : e.road === 'garage' ? 'Hoshimi Parking' : 'City centre')}${e.to && !e.city ? ' to ' + e.to.name : ''} · ${e.laps ? (e.laps === 1 ? '1 lap, ' : e.laps + ' laps, ') : ''}${e.rounds ? e.rounds + ' laps, ' : ''}${e.heat ? 'Heat ' + e.heat : e.limit ? e.limit + ' seconds' : km(eventLength(e))} · ${e.cls ? 'Class ' + e.cls + ' or lower' : 'Any class'}${e.rain ? ' · Rain' : ''}${e.closed ? ' · Streets closed' : ''}`,
         }),
@@ -1612,7 +1634,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
   /** On the finale's card: the rest of the last night is worth doing first, and none of it is needed */
   const finaleNote = e => {
     if (e.id !== 'final' || career.state.done.final) return null;
-    const n = EVENTS.filter(x => x.beside && !career.state.done[x.id]).length;
+    const n = EVENTS.filter(x => x.beside && x.chapter === e.chapter && !career.state.done[x.id]).length;
     return n
       ? h('p', {
           class: 'cm-note',
@@ -1707,7 +1729,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     act,
     sound,
     say,
-    TYPE,
+    typeName,
     medalIcon,
     stars,
     eventDetail,
@@ -2030,7 +2052,13 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
   );
   H.map = h('canvas', { class: 'hud-map', width: 96, height: 96, role: 'img', 'aria-label': 'Minimap' });
   H.nitro = el('hud-nitro', h('span', { text: 'Nitro' }), el('hud-gauge', (H.nitroFill = t('', 'i'))));
-  hudEl.append(H.money, H.race, H.battle, H.law, H.count, H.wrong, H.skill, H.near, H.prompt, H.map, H.nitro, gps.card);
+  // drag races: the needle, where it should be, and how the last gear change was
+  H.strip = el(
+    'hud-strip',
+    el('hud-needle', (H.stripGood = t('good', 'u')), (H.stripBest = t('best', 'u')), (H.stripX = t('', 'i'))),
+    el('', (H.stripGear = t('', 'b')), (H.stripWord = t('', 'span'))),
+  );
+  hudEl.append(H.strip, H.money, H.race, H.battle, H.law, H.count, H.wrong, H.skill, H.near, H.prompt, H.map, H.nitro, gps.card);
   gps.attach(H.map);
   const seen = new Map();
   const set = (node, key, v, apply) => {
@@ -2059,7 +2087,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       vis(H.place, st.place != null && st.of > 1);
       if (st.place != null) text(H.place, `${st.place}/${st.of}`);
       const job = st.job;
-      text(H.type, job ? job.head : [TYPE[type], st.lap].filter(Boolean).join(' · '));
+      text(H.type, job ? job.head : [st.head || TYPE[type], st.lap].filter(Boolean).join(' · '));
       vis(H.job, !!job);
       if (job) {
         text(H.jobText, job.say);
@@ -2074,7 +2102,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       vis(H.prog, st.progress != null);
       fill(H.progFill, st.progress);
       vis(H.par, st.par > 0);
-      if (st.par > 0) text(H.par, 'Gold ' + (type === 'drift' ? num(st.par) : clock(st.par)));
+      if (st.par > 0) text(H.par, 'Gold ' + (type === 'drift' ? num(st.par) : type === 'jump' ? num(st.par) + ' m' : clock(st.par)));
       vis(H.duel, !!st.duel);
       if (st.duel) {
         const m = Math.round(st.duel.gap);
@@ -2090,6 +2118,23 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       }
       vis(H.drift, type === 'drift' && st.drift != null);
       if (st.drift != null) text(H.driftN, num(st.drift));
+    }
+    const g = st.strip;
+    vis(H.strip, !!g);
+    document.body.classList.toggle('stripped', !!g);
+    if (g) {
+      const span = (n, [a, b]) =>
+        set(n, 'b', a * 100 + b, () => {
+          n.style.left = a * 100 + '%';
+          n.style.width = (Math.min(1, b) - a) * 100 + '%';
+        });
+      span(H.stripGood, g.good);
+      span(H.stripBest, g.perfect);
+      set(H.stripX, 'x', Math.round(Math.min(1, g.x) * 400) / 4, v => (H.stripX.style.left = v + '%'));
+      text(H.stripGear, String(g.gear));
+      text(H.stripWord, g.word);
+      set(H.strip, 'how', g.how, v => (H.strip.dataset.how = v));
+      cls(H.strip, 'hot', g.hot);
     }
     const f = st.battle;
     vis(H.battle, !!f);
