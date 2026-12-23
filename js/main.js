@@ -7,6 +7,7 @@ import { createTraffic } from './cars.js';
 import { buildCar, CARS, PAINTS, WHEELS, WINGS, GLOWS } from './fleet.js';
 import { Campaign } from './campaign.js';
 import { clearGhosts } from './ghost.js';
+import * as LOD from './lod.js';
 import { ROAD, RING } from './net.js';
 import { createShutdown } from './shutdown.js';
 import buildDowntown, { buildForks } from './districts/downtown.js';
@@ -156,6 +157,7 @@ function buildDistrict(i) {
   ctx.glows.addTo(group, glow, 10);
   const mid = median.addTo(new THREE.Group(), mat);
   group.add(mid);
+  LOD.tag(group);
   lights.sort((a, b) => a.s - b.s);
   group.visible = false;
   scene.add(group);
@@ -167,6 +169,7 @@ function buildGrid() {
   const tools = { THREE, U },
     w = buildDowntown(tools);
   forks = buildForks(tools);
+  LOD.tag(w.group);
   w.group.visible = false;
   scene.add(w.group, forks.group);
   return (world[DOWN] = w);
@@ -536,6 +539,7 @@ function frame(dt, full) {
     expo: 1,
     back,
     full,
+    campaign: S.camp,
   });
 }
 
@@ -1612,7 +1616,8 @@ function shot(o = {}) {
     c.fov = o.fov || 55;
     c.updateProjectionMatrix();
     pickLights();
-    pipe.render(scene, c, { roads: D.rms || [D.rm], probeAt: V3(0, 1.3, 0).applyMatrix4(hero.group.matrixWorld), full: true });
+    const probeAt = V3(0, 1.3, 0).applyMatrix4(hero.group.matrixWorld);
+    pipe.render(scene, c, { roads: D.rms || [D.rm], probeAt, full: true, campaign: S.camp });
   }
   return { url: $('view').toDataURL('image/png'), calls: pipe.calls, tris: pipe.tris, W: pipe.W, H: pipe.H, len: D.path.len };
 }
