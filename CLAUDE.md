@@ -35,6 +35,7 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/page/passruns.js`, `tools/page/passpolice.js`, `tools/passdriver.js` | Its events against their medals; nobody follows you up there; its automatic driver |
 | `tools/glyphs.py` | Japanese characters in use that the `jp` string in main.js lacks (prints nothing when all are there) |
 | `tools/page/flicker.js` | Flashing lights, measured: pixels that jump with time, with the car creeping, and with a far near plane (surfaces fighting for depth); heat maps. `PLACES=[...] FRAMES=30` |
+| `tools/page/legible.js ONLY_ARG=signs` or `glow` | Downtown lettering at 40, 80 and 150 m against what was painted; how much of Ginza and Akihabara burns out, clear, rain and fog. Compare two builds |
 | `tools/screens.mjs`, `tools/keys.mjs`, `tools/save.mjs` | Menus as screenshots (desktop and phone), keyboard flow, saves against a stub |
 | `tools/setup.mjs`, `tools/grid.mjs`, `tools/net.mjs` | Setup sliders and mechanic, downtown layout, road network: Node only |
 | `tools/city.mjs` | Downtown traffic alone, in Node |

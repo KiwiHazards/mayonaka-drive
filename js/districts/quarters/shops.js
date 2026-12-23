@@ -540,7 +540,7 @@ export function buildShops(lights) {
   return quietly(() => {
     const group = new THREE.Group(),
       atlas = new Atlas(1024),
-      mat = nightMaterial({ map: atlas.tex }),
+      mat = nightMaterial({ map: atlas.tex, town: true }),
       glow = glowMaterial(),
       pane = glassMaterial({ tint: [0.04, 0.06, 0.1], alpha: 0.06 }),
       A = { ...paint(atlas), atlas },

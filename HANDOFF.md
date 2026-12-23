@@ -1,6 +1,6 @@
 # Handoff
 
-**New work, December 2026:** tasks 7 to 15 are built, and with them gold ghosts, door mirrors, cabins, lamps and indicators, downtown shops, a speed test, chapter 5 beside the finale and an ending. See STATE.md for each. Four street races and duels put rivals downtown. Still being built on its own branch: fixes to signs and glow.
+**New work, December 2026:** tasks 7 to 15 are built, and with them gold ghosts, door mirrors, cabins, lamps and indicators, downtown shops, a speed test, chapter 5 beside the finale and an ending. See STATE.md for each. Four street races and duels put rivals downtown.
 
 ## The request being worked on
 The owner's words: "Keeping what we have now can we add a more advanced drift tuner and mechanic allowing more precision, add more sections of the map to make it an interconnected grid, and make an interactive minimap/guidance gps. use sonnet agents for these tasks since they already have stuff to go off".

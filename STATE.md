@@ -38,6 +38,9 @@ js/cityrace.js: four events against rivals on closed streets, optional like the 
 ## Less to draw in the campaign
 js/lod.js, js/pack.js. Small unlit parts under a pixel are left out far away and in reflections, and the page no longer keeps a second copy of what is on the graphics card. Starts with the campaign; casual mode is drawn and kept as it always was. Triangles a frame, all passes: Roppongi 1.09 to 0.88 M, Chuo-dori 0.79 to 0.58 M, Shinjuku 1.42 to 1.24 M, bay and pass 2 to 6% less; draw calls the same. In 36 views at most 0.08% of the pixels change visibly. Not measured: frame rate on a real graphics card. The three loop districts are not packed, because that moved one casual pixel.
 
+## Signs and glow downtown
+Road boards are one painted picture each with larger names, still readable at 150 m where only the arrow was left before. Shop signs keep their lettering at 40 m, and Ginza and Akihabara no longer burn out: pixels that are pure white went from 0.94% to 0.04% of the stills on a clear night (`tools/page/legible.js`). Done in the downtown material only (`town: true` in kit.js, define `TOWN`); the loop districts and casual mode compile without it. Roppongi's walkers stay out of the picture of the barn find there (`hush` in finds.js). Shimmer (`tools/page/flicker.js`, 11 places): with the car standing about two fifths less, creeping the same in total, better at some places and worse at others (Akihabara, Jimbocho). Cost: four reads of the sign picture for each downtown pixel instead of one, not timed on a real graphics card.
+
 ## Joining tracks A and B, the police, the story and the pass
 What only shows when they are together, and is fixed: a barn find or the ending cannot be used to get out of a chase, and no patrol drives through a reveal; police cars keep their own lamps, without the traffic indicators; the bar gets no shop building; ghosts follow the road's height and slope, and the gold one paces itself on the climb; on a closed loop the gold ghost takes the racing line. `tools/page/hills.js` and `tools/page/joined.js` check all of it.
 
@@ -174,7 +177,7 @@ Maps in events (branch fix-map): opponents are placed from their road, `s` and `
 Frame rate on a real graphics card, music and engine sound by ear, handling feel, a real gamepad, difficulty of chapters 3 to 5 (balanced with a clumsy automatic driver), the live cloud save.
 
 ## Known small things
-Downtown: Akihabara and Ginza glow strongly up close, three corner designs per quarter repeat, far sign lettering is hard to read, parked taxis and bicycles are simple.
+Downtown: three corner designs per quarter repeat, the narrow upright signs are only readable up to about 40 m, parked taxis and bicycles are simple.
 Lifting off the gas alone does not start a slide at the default setup (it would change today's handling).
 Traffic cars overlap each other now and then in long drives. `events.js` draws its random numbers after the cars are made, and three.js uses `Math.random` for the id of every object: adding or removing one mesh can shift rival times with no change in behaviour.
 
