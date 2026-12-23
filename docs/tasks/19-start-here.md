@@ -4,7 +4,7 @@ Plans for the next features, taken from the best racing games and some that are 
 
 | Task | What | Size | Track |
 |---|---|---|---|
-| 20 | [2 Fast 2 Furious pack](20-fast-pack.md) | big | being built |
+| 20 | [2 Fast 2 Furious pack](20-fast-pack.md) | big | done |
 | 21 | [Hot pursuit pack](21-hot-pursuit.md) | big | A |
 | 22 | [Tokyo Drift pack](22-tokyo-drift.md) | big | B |
 | 23 | [The city plays along](23-city-plays-along.md) | big | B |

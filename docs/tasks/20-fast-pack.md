@@ -1,6 +1,6 @@
 # Task 20: 2 Fast 2 Furious pack
 
-**Being built now by the owner's main session. Do not start it.** Drag races, a bridge jump and a stronger nitro.
+**Built, see STATE.md.** Drag races, a bridge jump and a stronger nitro.
 
 Read [19-start-here](19-start-here.md) first: its rules apply.
 
