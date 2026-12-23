@@ -23,6 +23,7 @@ const NAMES = {
   cam: ['C', 'Camera, in the panel at top right', 'C'],
   map: ['J', 'Panel at top right, Menu, Map', 'J'],
   go: ['Enter', 'The sign on screen', 'Enter'],
+  flash: ['G', 'tap the sign on screen', 'Y'],
 };
 const name = k => NAMES[k][touch ? 1 : pad() ? 2 : 0];
 
@@ -132,10 +133,30 @@ const GUIDE = [
     ],
   ],
   [
+    'Rivals',
+    [
+      ['Find one', 'Rivals drive the loop at night. Look for the red diamond on the minimap and catch up.'],
+      ['Highway battle', () => `Get close behind and flash your lights: ${name('flash')}. Line up at 80 km/h, then go.`],
+      ['Win it', 'Be 200 m ahead, or in front after 5 km. Stopping, turning round or entering a shop gives up.'],
+      ['Next time', 'Beat someone and they come back a little faster. Losing costs nothing.'],
+      ['Car meet', 'Stop at Shiokaze Parking on Tokyo Bay. See their cars, challenge one, or show yours once a night: every 10 km.'],
+      ['Gamepad menus', 'Start enters a place you have stopped at. D-pad moves, A chooses, B goes back.'],
+      ['Pink slips', 'From chapter 2 a rival at a car meet may race you for keeps. You pick the car you put up, and confirm twice.'],
+      ['Leaving one', 'Quitting or closing after the first 10 seconds loses it. A page crash never does.'],
+      ['Winning it back', 'Whoever takes your car gives you one chance to win it back.'],
+    ],
+  ],
+  [
     'Cars and money',
     [
       ['Garage', 'Night Owl Tuning in Roppongi: parts, setup, paint and glow.'],
       ['Gauges', 'Also at the garage. Buy a cluster once and fit it to any of your cars.'],
+      ['Try before you pay', 'Paint, wheels, gauges and parts show at once. Nothing is paid for until you confirm.'],
+      [
+        'Hire Gen',
+        'Pay him for a night and he learns how you drive for 20 minutes at the wheel. Then he offers a setup and the best parts you own.',
+      ],
+      ['Older parts', 'What you buy stays with the car. Go back to any older part, or to factory, for nothing: handy for a class limit.'],
       ['New cars', 'Harbour Motors by Tokyo Bay.'],
       ['Best first parts', 'Tyres and brakes make every event easier. Engine and turbo help on the expressway.'],
       ['Saving', 'It happens by itself, when you see the small card. Look under Save account for a backup.'],

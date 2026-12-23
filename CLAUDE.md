@@ -46,10 +46,17 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/page/{nights,nightpay}.js` | Changing nights: clear exactly clear again, changes only in tunnels, thunder, the 4 a.m. bonus; ten minutes of pay on each night. `shot({night})` and `camp().nights.choose` force one; `NIGHT=fog` on `events.js` |
 | `tools/page/together.js` | Ghosts, nights and barn finds at once: a find opened on every kind of night, a time trial from it, leaving |
 | `tools/page/duel.js` | Every duel: a win or loss only at the finish, crashes and gaps never end it |
+| `tools/page/battle.js`, `tools/racer.js` | Highway battles: every way one can end; who wins and how long it takes, by chapter and driver level; free roam with rivals about. The automatic driver that threads through traffic |
+| `tools/page/meet.js`, `tools/meet.mjs OUT W H keys\|touch\|pad\|visits` | The car meet in the game: who comes, what they say, offers, "Show yours" and its save, draw cost. A walk-through by real keys, touch or a made-up gamepad with stills; 40 visits counted for leftovers (exits with 1) |
 | `tools/gauges.mjs money`, `shop OUT W H [1]` or `look OUT W H [1]` | Gauge clusters: buying, fitting and broken saves (Node only); the garage screen by keyboard; every cluster on the road at three revs, with a check that nothing lies over it. 1 for a phone |
 | `tools/page/mirrors.js` | Door mirrors and the gauges on the dashboard: pictures from the seat and outside, rivals, traffic, a found car; `VIEW='"rules"'` checks that the dashboard shows what is fitted |
 | `tools/page/popups.js`, `tools/page/signals.js` | Pop-up lamps shut, half and open from every side; downtown indicators over a drive, hazards, casual triangle counts, every traffic model signalling and braking |
 | `tools/finds.mjs`, `tools/page/finds.js` | Barn finds: money and saves over random runs, pacing (Node); clearance of each place and the drive from rumour to car, in the game |
+| `tools/parts.mjs`, `tools/buys.mjs OUT W H` | Buying parts and going back to older ones at random, Node only; trying on, asking and paying in the garage by keyboard, desktop or phone (both exit with 1) |
+| `tools/gen.mjs [save] [drivers only=slider] [parts FROM COUNT]`, `tools/page/gen.js` | Gen: broken saves, three made-up drivers in three cars (his setups against factory and a poor one, on a drive he does not know), his parts against random and greedy ones. Slow: run the parts side by side, `parts` in fifties (exits with 1). In the game: hire, drive, report, fit, reload, put back |
+| `tools/page/{workshop,parts3d,fitted}.js` | The shop: 30 visits, every view, framing (run with W and H at the three sizes); all 36 parts as stills with limits; bought parts on all seven cars, back to stock, inside the hitboxes |
+| `tools/slips.mjs [N]` | Pink slips, Node only: N (10,000) random sequences of stakes, wins, losses, quits, page closes, crashes, broken saves, failed writes and two devices; cars and money always add up (exits with 1) |
+| `tools/page/slips.js PART=flow`, `meet` or `rate RACES= DRIVERS= SEED= TUNE={}` | Pink slips in the game, with real reloads; the same from a real car meet; how often the automatic driver (0.9 is average) wins, per car |
 | `tools/intro.mjs OUT W H [1]` | Start-up, title, save account, icon and counter, desktop or phone |
 | `tools/sheet.py`, `tools/diff.py` | Contact sheet, image difference |
 
@@ -68,9 +75,16 @@ Only one district is shown at a time. `di` 0 Roppongi (street, 2220 m), 1 Shinju
 | js/drive.js | `Body`: tyre, engine and wall physics in road space (`touch` is the answer to any wall, `reach` the car's outline, `loose` 0 to 1 and `swing` the slide: while `loose` is 0 the car simply grips); `profile`, `accel`, `lapTime` for rivals and par times |
 | js/crash.js | `HULL`: every car's hitbox. `collide`: car against car, used by campaign.js `bump` and city.js `contact` |
 | js/nights.js | Changing nights in free roam: which night, its looks blended from the district's own values, thunder, fog halos, bonuses. `?dev` starts clear |
+| js/battle.js | Highway battles: rivals cruising the loop in free roam, the challenge by headlights, line-up, rules, result. `camp.battle`, `challenge(rivalId, stake)`. campaign.js `race` still moves the cars, to the speed set in `r.goal` |
+| js/meet.js, meet.css | The car meet at Shiokaze Parking (Tokyo Bay, s 2030): the place, who is there, talk, its camera, lamps and screens. `camp.meet`; push to `camp.meet.offers` to add a button on a rival's car |
+| js/slips.js | Pink slips: who offers, what may be staked, the race (an event made on the fly, `ev.slip`), quitting. `camp.slips`, `offer(rivalId)`, `start(rivalId, carId)`. Cars move only in career.js `settle` |
 | js/career.js | Pure data and money: cars, parts, `specOf`, events, rivals, traps, shops, `Career` (state, prices, medals) |
 | js/menu.js, campaign.css | Campaign screens and HUD, keyboard focus. `SCREENS`, `mapScreen`, `drawMap`, `hud` |
 | js/setup.js, js/drift.js, js/tuner.js, tuner.css | Car setup (data and limits), what the mechanic reads from your driving and the slide gauge's data, the setup screen |
+| js/gen.js | Gen for a night: what he notes while you drive, what he says about it, the search for a setup (`work`) and for parts (`fitting`), all as generators run a few ms a frame. Saved as `state.gen`, only once hired. Screens and the road line: js/tuner.js. `LAP`'s bends are a copy of the loop's: tools/gen.mjs checks them |
+| js/workshop.js, js/workshop/room.js | The garage screens' place: Night Owl Tuning, its lamps, mirror floor, a camera view for each screen (`focus(what, level)`, called by menu.js `preview`) and the stand that shows a part. The dealer still stands on the street |
+| js/parts3d.js, js/parts3d/*.js | `piece(part, level)`: the 36 parts as models for the stand, built when first asked for. Names of the levels: `PART_LEVELS` in career.js |
+| js/fitted.js | What bought parts look like on a car, the player's and rivals': `h.setParts(parts)`. Looks only. `{}` must leave a car exactly as built |
 | js/gauges.js, gauges.css | Gauge clusters for the campaign, drawn in code: `STYLES` (a baked `face`, a `live` part), `Cluster` (needles, sweep, redraws only on change), `createGauges` (road), `createBench` (garage preview). Prices and ownership: `GAUGES` in career.js. Casual mode always has the plain #dash |
 | js/cockpit.js | The fitted cluster on the dashboard, with the boost gauge and shift light, from the canvas of gauges.js |
 | js/popups.js | Pop-up headlamps of the Tsubame and Kagero: lids, housings, wells, hinge. `hero.popUp(0..1 or null)` holds them for pictures |
@@ -110,6 +124,10 @@ Only one district is shown at a time. `di` 0 Roppongi (street, 2220 m), 1 Shinju
 - Menu fades block input and take time: `S.fade`, `hop`. Resume from a shop must go through `fade()`.
 - Space and Enter must not trigger focused deck buttons while driving (driving keys blur them).
 - `par` times come from `career.parFn` (a simulated reference car plus a traffic allowance), not from fixed numbers.
+- `camp.idle` says whether something may start in free roam: ask it, and add a line there for anything new that keeps the player busy. In free roam `camp.rivals` holds the rivals out for a drive.
+- Rival cars are built in `battle.ready()`, behind a fade. Never build one while driving: `camp.spare(car)` says whether one is free.
+- Nothing in the garage is paid for on the first press: call `buy(what, price, run, opts)` in menu.js and put `payBar()` in the panel's foot. `parts` is what is fitted, `had` the better level still owned: value a car by `career.ownedParts`, rate it by `parts`.
+- A save is replaced with `career.replace(saved)`, never by assigning over the state: some keys exist only when there is something in them.
 - City runs are the events with `road`: `to` (a goal, any way there) or `limit` (seconds). `camp.free` is true in free roam and in them: forks are open, `gone` and `finish` are not used. With `course` (roads in order) only that way is open, and `route` keeps to it. Their `dist` is stored and `tools/net.mjs` checks it against the route.
 - A placeholder cars file (cars-stub.js) and districts/stub.js document the interfaces; 2d-prototype/ is the first version, kept for reference.
 

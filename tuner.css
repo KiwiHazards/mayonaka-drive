@@ -145,7 +145,7 @@
 .cm .tn-slot button {
   flex: none;
 }
-.cm-panel.tn-panel > footer {
+.cm-panel.tn-panel > footer:has(.tn-read) {
   display: block;
   padding: 5px 8px;
 }
@@ -192,6 +192,127 @@
   .cm .tn-tabs .tn-chip {
     flex: 1 0 auto;
   }
+}
+
+/* ---------------------------------------------------------------- Gen for a night */
+.tn-gen {
+  border-top: 3px solid var(--edge);
+  padding-top: 6px;
+}
+.tn-small {
+  font-size: 13px;
+  color: #c9a7b0;
+  line-height: 1.25;
+}
+.tn-busy {
+  height: 8px;
+  background: #120e1e;
+  box-shadow: 0 0 0 1px #3b3150;
+}
+.tn-busy i {
+  display: block;
+  width: 3%;
+  height: 100%;
+  background: #ffd9a0;
+}
+.tn-figs {
+  width: 100%;
+  border-collapse: collapse;
+  background: #120e1e;
+  font-size: 14px;
+}
+.tn-figs caption {
+  text-align: left;
+  color: #ffd9a0;
+  padding-bottom: 2px;
+}
+.tn-figs th {
+  text-align: left;
+  font-weight: 400;
+  padding: 2px 8px;
+}
+.tn-figs td {
+  text-align: right;
+  white-space: nowrap;
+  padding: 2px 8px;
+  color: #c9bfd8;
+}
+.tn-figs td.cm-good {
+  color: var(--vfd);
+}
+.tn-figs td.tn-worse {
+  color: #ffb48a;
+}
+.tn-group {
+  display: grid;
+  gap: 4px;
+}
+.tn-change {
+  background: #2b2340;
+  padding: 4px 8px;
+}
+.tn-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.cm .tn-actions button {
+  flex: 1 0 auto;
+}
+/* on the road: under the money, clear of the map, the turn card and the thumbs */
+.cm-hud .hud-gen {
+  position: absolute;
+  left: 14px;
+  top: 112px;
+  width: max-content;
+  max-width: 230px;
+  background: #1b0f24c9;
+  box-shadow: inset 0 0 0 2px #59324e;
+  padding: 3px 9px 4px;
+  font-size: 14px;
+  line-height: 1.25;
+  transition: opacity 0.8s;
+  pointer-events: none;
+}
+.cm-hud .hud-gen.calm {
+  opacity: 0.45;
+}
+/* touch, held upright: under the map */
+@media (hover: none) and (max-width: 560px) {
+  .cm-hud .hud-gen {
+    left: 8px;
+    top: 212px;
+    font-size: 13px;
+    max-width: 200px;
+  }
+  /* in an event the timer, the card and the map have all of it */
+  .cm-hud.racing .hud-gen {
+    display: none;
+  }
+}
+/* touch, on its side: the left has the map and the card, so it goes right, under the panel button */
+@media (hover: none) and (min-width: 561px) {
+  .cm-hud .hud-gen {
+    left: auto;
+    right: 8px;
+    top: 96px;
+    font-size: 13px;
+    max-width: 196px;
+  }
+  /* a fitted cluster stands up there */
+  .gauged .cm-hud .hud-gen {
+    top: calc(var(--gauge-h) + 30px);
+  }
+}
+.tn-ride-head {
+  display: flex;
+  gap: 8px;
+  color: #ffd9a0;
+}
+.tn-ride-head b {
+  margin-left: auto;
+  font-weight: 400;
+  color: var(--vfd);
 }
 
 /* ---------------------------------------------------------------- slide gauge */

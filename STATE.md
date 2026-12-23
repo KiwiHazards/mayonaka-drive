@@ -1,6 +1,6 @@
 # State
 
-Last updated 22 December 2026.
+Last updated 23 December 2026.
 
 Repository: https://github.com/KiwiHazards/mayonaka-drive (public), default branch `main`.
 
@@ -13,7 +13,7 @@ Events with `closed: true` have no traffic, and fences across the side roads. On
 The barriers in the tunnel forks are gone: signs only, the lane picks the way.
 
 ## Next
-Tasks 10 to 12 (ghost races, changing nights, barn finds) are built and joined on one branch, see their sections and Track B below. Tasks 7 to 9 are being built on another: docs/tasks/7-12-start-here.md. Police, a yakuza story and a mountain pass (task 13) are being built on their own branches.
+Tasks 7 to 12 (tracks A and B), 14 and 15 are built and joined, see their sections. Police, a yakuza story and a mountain pass (task 13) are being built on their own branches.
 
 ## Gauges
 Garage, Gauges: seven clusters (40,000 to 2,400,000 yen) besides the free standard one, five light colours, and four extras (shift light, boost gauge with peak hold, start-up sweep, speed chime). Bought once, fitted per car; a new car starts with those of the car you came in. Saved as `gauges` (owned) and `cars[id].gauge` (fitted), both checked on load. A cluster with a nitro bar replaces the separate one. Check with tools/gauges.mjs.
@@ -23,6 +23,59 @@ Task 11, js/nights.js. A campaign session picks clear (half the time), heavy rai
 Rain: wet grip, longer streaks, deeper puddles, darker sky, far thunder with a soft patch of light (none with reduced motion). Fog: about 120 m, a glow round each lamp, far lights lost. 4 a.m.: traffic 0.15 instead of 0.8 (about 2 cars instead of 10), some signs and windows dark, blue at the horizon. Bonuses are 40% on top: fans for slides and near misses (rain), for Flat out or a chain banked after 30 s without a touch (fog), money for speed traps and for time trials started from the road (4 a.m.).
 In ten simulated minutes (`tools/page/nightpay.js`) the bonus made the same drive pay at most 1.40x money and 1.29x fans. Raw totals differ more at 4 a.m. because an empty road means about half as far again and more speed traps reached.
 Not judged by a person: how often nights feel right, sounds, frame rate of the fog halos on real hardware.
+## The shop and parts you can see (task 14)
+The garage screens are inside Night Owl Tuning (js/workshop.js, js/workshop/room.js): your car on the bay, a view for each screen, Gen by the bench, and the part you look at on a turning stand (js/parts3d.js, 36 models, one draw call each). Bought parts also show on the car, yours and rivals' (js/fitted.js); a rival wears the engine, tyres and brakes you would win from them in that chapter. Looks only: hitboxes and speeds are as before. The gearbox and the first turbo level show only on the stand. The dealer still stands on the street.
+Any level bought stays with the car (`cars[id].had`) and older ones, or factory, go back on for nothing. Nothing in the garage is paid for on the first press: it shows, then a bar asks.
+
+| Check | Result |
+|---|---|
+| `tools/page/workshop.js` at 1280x720 and 390x844 after merging, 844x390 before | All ok. 30 visits by five ways out. At most 89 draw calls and 0.21 M triangles without parts on the car |
+| `tools/page/parts3d.js`, `tools/page/fitted.js` | 36 parts, 0 wrong; 170 ok, 0 failed: all seven cars go back to exactly as built, no number plate covered that stock shows |
+| `tools/parts.mjs`, `tools/buys.mjs` | 3,000 random runs keep every part and yen; preview, ask, pay and back by keyboard at two sizes, a double tap pays nothing |
+| A race with five rivals, driver's view and chase | 505 draw calls before, 526 with every part on. The fullest meet: 304 and 0.89 M triangles |
+
+Nobody has judged the shop's frame rate, the drag and pinch by hand, or how the parts look at speed. On an upright phone the wide lens stretches the biggest parts a little.
+
+## Hiring Gen (task 15)
+From the garage or the mechanic's notes: ¥60,000 for a night, which is 20 minutes at the wheel; the clock stops in menus and carries over closing the page. He then says how you drive, offers a setup for an aim (Quick, Slide or Easy) with before and after and a measured reason for each change, and the best mix of the parts you own for a class. "Put mine back" undoes his setup. The free notes are as they were.
+
+| Check (`tools/gen.mjs`, made-up drivers on factory setups, on a drive he does not search with) | Result |
+|---|---|
+| Grip driver: momo, tsubame, raiden | 1.9%, 4.5%, 10.0% better |
+| Slider: the same cars | 7.6%, 7.7%, 3.3% better |
+| Clumsy driver on keys | momo 1.2% better; he finds nothing worth changing on the tsubame, and nothing for Easy on the raiden, and says so |
+| From a setup made worse | Better or level. The slider's raiden is 0.18% slower there (about 0.03 s a lap) though 1.4% better on his own test: the check calls within 0.25% level |
+| 200 random garages, parts for a class | Never over the class, never beaten by a random or a greedy mix by more than 0.01% |
+| 5,000 broken saves | No exception, cars and money untouched |
+
+A search takes 3 to 14 s, spread over frames. The driver he tests with is a model: nobody has judged by hand whether his setups feel better.
+
+## Highway battles (task 7)
+Rivals cruise the loop in free roam, one at a time, two on the expressway. Close behind one, flash the lights (G, gamepad Y, or tap the sign) to race from where you are: line up at 80 km/h for three seconds, then 200 m ahead wins, or the lead after 5 km. Losing costs nothing. The first win over someone pays 0.6 of their chapter's smallest event, later ones 0.35, halved again each time in one night. Someone you have beaten comes back up to 6% faster. Results are kept in the save as `rec`.
+
+| Check (`tools/page/battle.js`) | Result |
+|---|---|
+| 41 rules: win, loss, both ways after 5 km, stopping, turning round, crash, shop, event, all three district changes, inside a tunnel, refused, called off, by key, tap and gamepad | Pass, six runs of six |
+| 225 battles by an automatic driver, 15 for each chapter and level (careful, average, quick) | Wins by chapter: 73%, 69%, 47%, 58%, 38%. Middle length 23 to 75 s, longest 161 s |
+| 20 minutes of free roam | 0 of 538,885 car frames with a rival inside traffic, no bad value, no rival left behind |
+| The 24 loop events with fixed random numbers | Identical to the build before |
+
+The driver's level hardly changes who wins: this driver loses most of its battles by hitting traffic, not by pace, so the difficulty needs a person. Nobody has judged the feel, the sound or the frame rate.
+
+## Car meets (task 8)
+Shiokaze Parking on Tokyo Bay (marker at `di` 2, s 2030): stop there in free roam and press Enter (Start on a gamepad). Your car among 5 to 7 others, who change with the chapter and each visit, now and then a rare one. Drivers talk differently once beaten, once they have won, or if you drive the same car. Look closer, Challenge (a highway battle, back on the road) and Show yours: fans for the work in your car, once every 10 km, saved as `shown`. Menus now work on a gamepad everywhere. There is one meet so far.
+`tools/page/meet.js` passes; `tools/meet.mjs` passes by keys, touch and a made-up gamepad at 1280x720, 390x844 and 844x390. The fullest meet is 294 draw calls and 0.86 M triangles. 40 visits leave nothing behind, and over 240 the number of shapes stops growing at the seventh.
+
+## Pink slips (task 9)
+From chapter 2, with two cars or more, a rival at a meet may race for keeps (js/slips.js). The card shows both cars, takes two presses and never focuses the risky one. One 4200 m race on closed streets, no retry. Leaving after 10 s (quit, title, closing or reloading) loses; a page crash never does, so killing the browser escapes a loss. Not to be staked: your last car, or your only car for an unfinished event. Winning a model you own gives money or its look. A rival who takes a car drives it, in story events only within the class limit and at their usual pace, and offers one chance to win it back. They are at every meet until you have tried, whatever the chapter. Cars move only in `Career.settle`; the save key is `slip`.
+
+| Check | Result |
+|---|---|
+| `tools/slips.mjs`: 10,000 random sequences with quits, page closes, broken saves, failed writes, two devices | Cars and money always add up, always at least one car |
+| `tools/page/slips.js PART=flow` and `PART=meet` | 40 and 19 checks pass, the second through a real meet with its buttons and fades |
+| Automatic driver at 0.9 | Won 47% of 140 races, 35 to 60% by car. 26% at 0.86 and 60% at 0.94, so the driver decides |
+
+Nobody has judged the feel, sound, frame rate or difficulty of either, nor tried a real gamepad, a real phone or the live cloud save. The Japanese has had no native check.
 
 ## Reversing, walls and hitboxes
 Reverse steers as a real car does and needs 0.2 s at rest with the brake held. Below about 22 km/h, and always in reverse, `Body` rolls about its rear axle with no tyre model; above that, open-road driving is bit for bit what it was. Any wall is answered by `Body.touch`. Cars collide as the oriented boxes in js/crash.js. Checked by `tools/crash.mjs`, `tools/page/hull.js` and `tools/page/reverse.js`; how it feels has not been judged by a person.

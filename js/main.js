@@ -10,7 +10,7 @@ import { clearGhosts } from './ghost.js';
 import { ROAD, RING } from './net.js';
 import { createShutdown } from './shutdown.js';
 import buildDowntown, { buildForks } from './districts/downtown.js';
-import { SHOPS, Career } from './career.js';
+import { SHOPS } from './career.js';
 import { createSaves } from './saves.js';
 import { createAccount, createCorner } from './account.js';
 import { createLessons } from './lessons.js';
@@ -103,8 +103,8 @@ let hero,
   traffic = [],
   forks = null,
   D;
-/** Put the player in a car. look: {paint, wheels, wing, glow} */
-function useCar(id, look) {
+/** Put the player in a car. look: {paint, wheels, wing, glow}; parts: {engine: 0 to 3, ...}, what of them shows */
+function useCar(id, look, parts) {
   const h = (garage[id] ||= (o => {
     setLayer(o.group, 1);
     scene.add(o.group);
@@ -114,7 +114,10 @@ function useCar(id, look) {
   hero = h;
   h.group.visible = true;
   h.group.add(spray);
-  if (look) h.setLook(look);
+  if (look) {
+    h.setLook(look);
+    h.setParts(parts || {});
+  }
   return h;
 }
 
@@ -187,7 +190,10 @@ function enter(i, road = i === DOWN ? 'hibiya' : RING[i]) {
 }
 const best = [],
   ahead = new THREE.Vector3();
+/** A place with its own camera, lamps and floor, if we are in one */
+const indoors = () => (camp?.meet.on ? camp.meet : camp?.workshop.on ? camp.workshop : null);
 function pickLights() {
+  if (indoors()) return indoors().lamps();
   // the nearest dozen lamps, fading in at the edge so none pops
   if (D.near) return pickAround();
   const c = rig.cam.position,
@@ -438,7 +444,7 @@ function poseHero(dt) {
     steer: S.steer,
     brake: S.brake,
     indicator: S.sig ? Math.sign(S.sig) : Math.abs(S.ind) > 0.25 ? Math.sign(S.ind) : 0,
-    lights: S.run,
+    lights: S.run && !camp?.workshop.on, // off in the shop, so pop-up lamps are down
     rain: S.rain,
     pitch: S.pitch,
     roll: S.roll,
@@ -449,7 +455,7 @@ function poseHero(dt) {
   g.updateMatrixWorld(true);
   U.uHead.value.set(0, 0.62, Math.max(-2.3, hero.specs?.head?.[0][2] ?? -2.3)).applyMatrix4(g.matrixWorld);
   U.uHeadDir.value.set(0, -0.035, -1).transformDirection(g.matrixWorld);
-  const h = S.run ? 2.6 : 0;
+  const h = !S.run ? 0 : S.flash > 0 && ((S.flash * 8) | 0) % 2 ? 9 : 2.6; // two quick flashes of high beam
   U.uHeadCol.value.set(h, h * 0.86, h * 0.62);
 }
 
@@ -478,6 +484,7 @@ function frame(dt, full) {
     yaw: S.camp ? S.yaw + S.beta * 0.6 : 0,
     fast: S.camp,
   });
+  indoors()?.aim(cam, dt, stage.clientWidth, stage.clientHeight);
   pickLights();
   if (S.camp) camp.finds.frame(cam); // the barn find scene has its own camera and lamps
   camp?.nights.frame(cam);
@@ -520,7 +527,7 @@ function frame(dt, full) {
     u.uLive.value = back ? 1 : 0;
   }
   pipe.render(scene, cam, {
-    roads: D.rms || [D.rm],
+    roads: indoors()?.roads || D.rms || [D.rm],
     probeAt: V3(0, 1.3, 0).applyMatrix4(hero.group.matrixWorld),
     fade: S.fade,
     flare: S.camp ? 1.9 : 0.55,
@@ -679,6 +686,7 @@ function makeCampaign(saved) {
       buildCar,
       setLayer,
       hero: () => hero,
+      busy: () => menu.isOpen || !!hop || S.photo || lessons?.running >= 0,
       shutdown: createShutdown(scene),
       rain: on => {
         S.wantRain = on;
@@ -692,6 +700,8 @@ function makeCampaign(saved) {
         if (camp.career.state.current) saves.put(camp.career.state);
       },
       pop: (t, k) => menu.pop(t, k),
+      flush: () => saves.flush(),
+      slipCard: id => menu.slipCard(id),
       shop,
       fade,
       held,
@@ -704,6 +714,15 @@ function makeCampaign(saved) {
         o.lesson = lessons.running >= 0;
         return o;
       },
+      meet: () =>
+        fade(() => {
+          camp.meet.enter();
+          for (const k in held) held[k] = false;
+          if (camp.camWas == null) camp.camWas = rig.i;
+          rig.set(CAMS.findIndex(c => c.id === 'orbit'));
+          raceMusic(false, null, true);
+          menu.open('meet');
+        }),
       card: id => {
         for (const k in held) held[k] = false;
         menu.event(id);
@@ -721,8 +740,19 @@ function makeCampaign(saved) {
     sound: n => P.sfx?.(n),
     actions: {
       where: () => ({ di: S.di, s: S.s, road: S.road }),
-      racing: () => (camp.mode === 'run' ? camp.ev.id : null),
+      racing: () => (camp.mode === 'run' && !camp.ev.slip ? camp.ev.id : null),
+      slipRace: () => (camp.slips.on ? { live: camp.slips.live } : null),
+      startSlip: (rival, car) =>
+        fade(() => {
+          menu.close();
+          leaveShow();
+          raceMusic(true, 'slip');
+          if (!camp.slips.start(rival, car)) camp.roam();
+        }),
+      battling: () => camp.battle.on,
       driftLog: () => camp.log,
+      meet: () => camp.meet,
+      drag: () => rig.drag,
       mapState: () => camp.mapState(),
       night: () => camp.nights.badge(),
       quit: () => {
@@ -734,28 +764,28 @@ function makeCampaign(saved) {
         if (camp.nights.night === 'clear') out();
         else fade(out); // the night comes back unseen
       },
-      preview: (id, look) => {
+      focus: (what, level) => camp.workshop.focus(what, level),
+      preview: (id, look, parts) => {
         if (camp.mode !== 'show') {
-          if (!['garage', 'dealer', 'tune', 'look', 'gauges'].includes(menu.screen)) return;
+          if (!['garage', 'dealer', 'tune', 'look', 'gauges', 'setup'].includes(menu.screen)) return;
+          if (menu.screen === 'setup' && (camp.mode !== 'roam' || camp.battle.on)) return; // a setup may be changed in the middle of a race
           showroom(menu.screen);
         } else if (menu.screen === 'dealer' ? camp.showing !== 'dealer' : camp.showing === 'dealer') showroom(menu.screen);
-        useCar(id, look || camp.career.state.cars[id]?.look || {});
+        useCar(id, look || camp.career.state.cars[id]?.look || {}, parts || camp.career.state.cars[id]?.parts);
       },
       previewEnd: () => {
         if (camp.career.state.current) camp.fit();
       },
       startEvent: id =>
+        !camp.slips.on &&
         fade(() => {
           menu.close();
-          rig.shift = rig.lift = 0;
-          if (camp.camWas != null) {
-            rig.set(camp.camWas);
-            camp.camWas = null;
-          }
+          leaveShow();
           raceMusic(true, id);
           camp.start(id);
         }),
       travel: id =>
+        !camp.slips.on &&
         fade(() => {
           const e = camp.spotOf(id);
           camp.ret = null; // the place left for a shop is not where to go back to any more
@@ -765,7 +795,7 @@ function makeCampaign(saved) {
           camp.put(e.di, e.s - 34, -5.4, 0, e.road);
           if (camp.career.state.current) camp.fit();
         }),
-      resume: () => {
+      resume: then => {
         menu.close();
         if (camp.mode === 'show' || camp.mode === 'done')
           fade(() => {
@@ -779,6 +809,7 @@ function makeCampaign(saved) {
               camp.put(SHOPS[0].di, SHOPS[0].s + 30, -5.4, 0, SHOPS[0].road);
               hint();
             }
+            then?.();
           });
         raceMusic(!!camp.ev, camp.ev?.id);
       },
@@ -820,7 +851,7 @@ function settings() {
       return;
     }
     sure = 0;
-    Object.assign(camp.career.state, new Career().state);
+    camp.career.replace();
     clearGhosts();
     saves.put(camp.career.state);
     menu.gps.clear();
@@ -839,7 +870,8 @@ function settings() {
     ['Radio, camera and view', 'O'],
     ['Manual gears on or off', 'T'],
     ['FPS counter', 'Y'],
-    ['Gamepad', 'Triggers, left stick, A slide, B nitro'],
+    ['Flash the lights', 'G'],
+    ['Gamepad', 'Triggers, left stick, A slide, B nitro, Y lights'],
   ])
     dl.append(mk('div', {}, mk('dt', { textContent: a }), mk('dd', { textContent: c })));
   const acc = mk('button', { type: 'button', className: 'cm-btn', textContent: 'Save account', onclick: () => account.open() }),
@@ -873,7 +905,10 @@ function showroom(kind) {
   camp.finish = null;
   camp.mode = 'show';
   fx.clearMarkers();
-  camp.put(p.di, p.s, p.lat, 0, p.road);
+  camp.workshop.leave();
+  if (camp.showing === 'garage') camp.workshop.enter();
+  else camp.put(p.di, p.s, p.lat, 0, p.road);
+  document.body.classList.toggle('inshop', camp.workshop.on);
   S.wantRain = false;
   if (camp.camWas == null) camp.camWas = rig.i;
   rig.set(CAMS.findIndex(c => c.id === 'orbit'));
@@ -885,6 +920,9 @@ function showroom(kind) {
   raceMusic(false, null, true);
 }
 const leaveShow = () => {
+  camp.meet.leave();
+  camp.workshop.leave();
+  document.body.classList.remove('inshop');
   rig.shift = rig.lift = 0;
   if (camp.camWas != null) {
     rig.set(camp.camWas);
@@ -919,7 +957,7 @@ const painted = () =>
 /** Take the stored copy if it is newer than this browser's */
 async function syncSave() {
   const s = await saves.best();
-  if (s && s !== saves.local && !S.run) Object.assign(camp.career.state, new Career(s).state);
+  if (s && s !== saves.local && !S.run) camp.career.replace(s);
   greet();
 }
 const greet = () => {
@@ -961,6 +999,8 @@ async function startCampaign() {
     camp.roam();
     camp.put(SHOPS[0].di, SHOPS[0].s + 30, -5.4, 0, SHOPS[0].road);
     hint();
+    const news = camp.slips.news();
+    if (news) toast(news);
   }
 }
 const hint = () => {
@@ -1194,7 +1234,7 @@ function bind() {
       Tab: () => openHub(),
       j: () => openMap(),
       k: () => S.photo || menu.gps.cycle(),
-      g: () => {},
+      g: () => camp.flash(),
     };
   addEventListener('keydown', e => {
     if (e.target.id === 'vol' || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -1380,7 +1420,7 @@ async function boot(data) {
   bar(0.1, 'Warming up');
   await tick();
   const jp =
-    '面封鎖独記録教習、。〜ぁあぃいぅうぇえぉおかがきぎくぐけげこごさざしじすずせぜそぞただちぢっつづてでとどなにぬねのはばぱひびぴふぶぷへべぺほぼぽまみむめもゃやゅゆょよらりるれろゎわゐゑをんァアィイゥウェエォオカガキギクグケゲコゴサザシジスズセゼソゾタダチヂッツヅテデトドナニヌネノハバパヒビピフブプヘベペホボポマミムメモャヤュユョヨラリルレロヮワヰヱヲンヴヵヶヷヸヹヺ・ー一丁三下不丑中串丸丹主乃也乱予二五井交京人今会価倉倶健備先光入全八公六兵円冴冷処出分切列初制刺刻前劇力動勝北千午半南占印原取口古台司名呑周味咲品員哲唄唐喫営噌四回団囲図国園地堂場塔塗塩士声売夏多夜夢大天太夫央奏奴姫子安定宝室宮宵宿寄富対寿将小局居屋山岸島川工差巳市席帯常平底店度座庫康彗影後心必急恋想意慎戸所手打拍揚摩放整文料新旅日明星映春時曜曲書替最月有朝木本杯東板枝校根桃桜棋森業極楽横樺橋橘機檬檸次歌歓止正武歩歯水永求汐江池決河油泉注洋浜浦海深渋港湘湯湾満源溜滑滞演漬潮瀬灯炉炒点烏焼煎煙煮熟熱燗牡物特状猫玉王珀珈珠理琥琲環生産田男町画番白百盛盤目直看真石碁確社祭禁福秀科穴空立端第筏管篠紅純紫絵絹緑線練美羽老職肉肌胃腐腸舗舟航船色芝花苑英茜茶荒荘華落葉蔵薇薔薫薬藤蘭虫蛸行街衛衣装西見覧観計記設話謡谷豆負貨販貸賊質赤走足路身車転輸辛辰込迎送逆通速運道邪部都酒醤野金鉛銀錨録長門閉間闘陸階際雀雨雪雫雲電青非靴鞄音風飛食飯餃館首馬駅駐高魚鮑鮨鮪鯛鰹鳥麦麺麻黒龍－２４万亭保免具内凪化卓合呉命和器型堀夕外婦家屑属岩嵐嶺帆年広廊弦徒御房技数斗昭晴服末村松柳栗比気汽波流火焙無版留発發神秋税筆粧紳絶翠自菓葵藍虎虹衆術譜貴賞超遊銘限雅霧露靖響須飲飾香鳳鳴鶏鶴巻政磁勤断早稽終角賃連蛍測橙始過給圧警告追加照号商噂師律暁材架洗艇調資騒豪';
+    '面封鎖独記録教習、。〜ぁあぃいぅうぇえぉおかがきぎくぐけげこごさざしじすずせぜそぞただちぢっつづてでとどなにぬねのはばぱひびぴふぶぷへべぺほぼぽまみむめもゃやゅゆょよらりるれろゎわゐゑをんァアィイゥウェエォオカガキギクグケゲコゴサザシジスズセゼソゾタダチヂッツヅテデトドナニヌネノハバパヒビピフブプヘベペホボポマミムメモャヤュユョヨラリルレロヮワヰヱヲンヴヵヶヷヸヹヺ・ー一丁三下不丑中串丸丹主乃也乱予二五井交京人今会価倉倶健備先光入全八公六兵円冴冷処出分切列初制刺刻前劇力動勝北千午半南占印原取口古台司名呑周味咲品員哲唄唐喫営噌四回団囲図国園地堂場塔塗塩士声売夏多夜夢大天太夫央奏奴姫子安定宝室宮宵宿寄富対寿将小局居屋山岸島川工差巳市席帯常平底店度座庫康彗影後心必急恋想意慎戸所手打拍揚摩放整文料新旅日明星映春時曜曲書替最月有朝木本杯東板枝校根桃桜棋森業極楽横樺橋橘機檬檸次歌歓止正武歩歯水永求汐江池決河油泉注洋浜浦海深渋港湘湯湾満源溜滑滞演漬潮瀬灯炉炒点烏焼煎煙煮熟熱燗牡物特状猫玉王珀珈珠理琥琲環生産田男町画番白百盛盤目直看真石碁確社祭禁福秀科穴空立端第筏管篠紅純紫絵絹緑線練美羽老職肉肌胃腐腸舗舟航船色芝花苑英茜茶荒荘華落葉蔵薇薔薫薬藤蘭虫蛸行街衛衣装西見覧観計記設話謡谷豆負貨販貸賊質赤走足路身車転輸辛辰込迎送逆通速運道邪部都酒醤野金鉛銀錨録長門閉間闘陸階際雀雨雪雫雲電青非靴鞄音風飛食飯餃館首馬駅駐高魚鮑鮨鮪鯛鰹鳥麦麺麻黒龍－２４万亭保免具内凪化卓合呉命和器型堀夕外婦家屑属岩嵐嶺帆年広廊弦徒御房技数斗昭晴服末村松柳栗比気汽波流火焙無版留発發神秋税筆粧紳絶翠自菓葵藍虎虹衆術譜貴賞超遊銘限雅霧露靖響須飲飾香鳳鳴鶏鶴巻政磁勤断早稽終角賃連蛍測橙始過給圧警告追加照号商噂師律暁材架洗艇調資騒豪上彩林緒袋軽集検証鷹稲妻';
   try {
     await Promise.race([document.fonts.load('16px DotGothic16', jp), new Promise(r => setTimeout(r, 4000))]);
   } catch {}
@@ -1410,7 +1450,8 @@ async function boot(data) {
     sync: syncSave,
     renamed: greet,
     load: o => {
-      Object.assign(camp.career.state, new Career(o).state);
+      camp.career.replace(o);
+      camp.slips.replaced();
       saves.put(camp.career.state);
       greet();
     },
@@ -1493,9 +1534,9 @@ function warm(w) {
   world.forEach((x, i) => x && (x.group.visible = vis[i]));
 }
 
-/** Test hook: draw one still. {d: district 0-3, road (downtown), forks: show the signs, s, lat, cam: id, rain, kmh, dx, dy, zoom, traffic: [[ds, lat, dir, typeIndex]], t, steer, brake, look} */
+/** Test hook: draw one still. {d: district 0-3, road (downtown), forks: show the signs, s, lat, cam: id, rain, kmh, dx, dy, zoom, traffic: [[ds, lat, dir, typeIndex]], t, steer, brake, look, car, fit: its look, parts} */
 function shot(o = {}) {
-  if (o.car || o.fit) useCar(o.car || hero.id, o.fit || {});
+  if (o.car || o.fit || o.parts) useCar(o.car || hero.id, o.fit || {}, o.parts);
   if (o.look) pipe.look = S.look = o.look;
   size();
   if (o.d != null && (!D || S.di !== o.d)) enter(o.d, o.road);
