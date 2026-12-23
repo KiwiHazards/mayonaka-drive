@@ -19,8 +19,13 @@ Checked after joining with battles, meets, pink slips and the workshop: casual m
 Events with `closed: true` have no traffic, and fences across the side roads. On the loop: Closing time, Graveyard grand prix and Moonrise (fences in Roppongi, where the side streets are). Downtown: three new timed courses (shut1 to shut3) with one way round. `tools/page/shutdown.js`: an automatic driver finishes all three with silver or bronze, all 141 rams at 47 fences held. Difficulty has not been judged by hand.
 The barriers in the tunnel forks are gone: signs only, the lane picks the way.
 
+## Mountain pass (task 13)
+Tsukimi Pass, 3.3 km, 144 m of climb, six hairpins, by the kerb lane of the north tunnel from Shinjuku. Real hills with gravity in the physics. Five events (chapter 2: up; 3: drift, tofu; 4: rain, duel with Haruka) and a speed trap.
+Automatic driver, keyboard, stock cars, seconds or points (gold, silver, bronze): Up to the moon 115 (120, 128, 139); I, ro, ha 1,900 to 2,070 points (3,200, 2,000, 1,000); Breakfast in the valley 108 to 113 (124, 133, 144); Rain on the moon 109 (114, 122, 132); the duel is lost by 3 to 35 m.
+24 round trips in traffic with six cars: no bad value, no stop. Not checked: feel, sound and frame rate on real hardware; gold in the drift.
+
 ## Next
-Tasks 7, 8 and 9 (track A) are built. Tasks 10 to 12 (track B) are open: docs/tasks/7-12-start-here.md. The mountain pass (task 13) is being built on its own branch.
+Tasks 7, 8 and 9 (track A) are built. Tasks 10 to 12 (track B) are open: docs/tasks/7-12-start-here.md. The mountain pass (task 13) is built on branch `add-pass`, see below.
 
 ## Gauges
 Garage, Gauges: seven clusters (40,000 to 2,400,000 yen) besides the free standard one, five light colours, and four extras (shift light, boost gauge with peak hold, start-up sweep, speed chime). Bought once, fitted per car; a new car starts with those of the car you came in. Saved as `gauges` (owned) and `cars[id].gauge` (fitted), both checked on load. A cluster with a nitro bar replaces the separate one. Check with tools/gauges.mjs.

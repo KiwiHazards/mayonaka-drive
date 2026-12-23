@@ -285,7 +285,16 @@ await walk('pan');
 await page.keyboard.press('Enter');
 await page.keyboard.press('Enter');
 await page.waitForTimeout(100);
-const s3 = await state();
+let s3 = await state();
+// a pin under the cross wins over the road: move on to plain road
+for (let i = 0; i < 6 && s3.k !== 'dest'; i++) {
+  await walk('pan');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press(i % 2 ? 'ArrowDown' : 'ArrowRight');
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(100);
+  s3 = await state();
+}
 ok(s3.k === 'dest', `Enter picks the point under the cross, focus on Set destination (${s3.k})`);
 await page.keyboard.press('Enter');
 await page.waitForTimeout(100);

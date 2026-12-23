@@ -265,6 +265,7 @@ export class Police {
   // ---------- one step ----------
   step(dt) {
     const { camp } = this;
+    if (camp.E.S.di > DOWN) for (const u of this.units) if (u.busy) this.dismiss(u); // none on the mountain, not even on the way home
     if (this.state === 'calm' && !this.units.some(u => u.busy)) {
       // nobody about: next to nothing to do
       if (!this.due || (this.wait -= dt) > 0) return;

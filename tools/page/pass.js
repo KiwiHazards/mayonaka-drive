@@ -53,6 +53,7 @@ if (part === 'drive') {
   C.put(4, 330, -2.1, 10);
   for (let n = 0; n < (+'TRIPS' || 5) * 2; n++) {
     const up = n % 2 === 0;
+    if (up) C.put(4, 330, -2.1, 10); // a fast car turning at the foot could leave through the tunnel
     auto.go(up ? 1 : -1);
     let t = 0;
     while (t < 420 && (up ? b.s < P.PLACE.park[1] - 34 : b.s > 340)) {
