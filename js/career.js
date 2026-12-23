@@ -9,6 +9,7 @@ import { NIGHT, cleanGen } from './gen.js';
 /** Hiring Gen for a night (js/gen.js). About an eighth of a chapter 1 win, a sixteenth of a chapter 2 one */
 export const HIRE = 60000;
 import * as hot from './stash.js';
+import * as notes from './notes.js';
 import { BAR, GIFT_PAINT, SCENES, cleanStory, jobById, next, played } from './story.js';
 
 const car = (name, jp, cls, price, kw, kg, grip, drive, top, more) => ({ name, jp, cls, price, kw, kg, grip, drive, top, ...more });
@@ -1507,6 +1508,8 @@ export class Career {
     // car meets: the distance driven when you last showed your car, kept only once you have
     if (typeof d.shown === 'number' && d.shown >= 0) s.shown = Math.min(d.shown, s.stats.km);
     if (d.style !== 'classic' && this.styles().some(x => x.id === d.style)) s.style = d.style; // the look of the menus, once one is chosen
+    const own = notes.cleanNotes(d.notes, BY_ID, CAR_IDS, CLASSES); // your notes on the events, once there are any
+    if (own) s.notes = own;
     // the mechanic's night: kept only once he has been hired
     const gen = cleanGen(d.gen);
     if (gen) s.gen = gen;
@@ -1924,6 +1927,25 @@ export class Career {
     for (const x of this.styles()) if (!looks.includes(x)) unlocked.push({ kind: 'style', id: x.id, name: x.name });
     if (e.id === 'final' && first) unlocked.push({ kind: 'title', id: 'champion', name: 'Lord of the loop' });
     return { medal, cash, fans, first, unlocked };
+  }
+  /** An event driven to its end: `finish`, and a line in your notes */
+  ended(id, r) {
+    const e = BY_ID[id],
+      had = this.state.done[id]?.medal,
+      out = this.finish(id, r),
+      gold = e.type === 'shake' ? e.times[0] : e.type === 'drift' ? e.target[2] : this.par(e);
+    out.note = notes.ended(this.state, e, r, {
+      medal: out.medal,
+      had,
+      gold,
+      car: barn.modelOf(this.state.current),
+      cls: this.rating().class,
+    });
+    return out;
+  }
+  /** An event left before its end */
+  left(id, time) {
+    return notes.left(this.state, BY_ID[id], time);
   }
   /** Highway battles against a rival so far */
   record(id) {

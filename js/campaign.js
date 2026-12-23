@@ -450,6 +450,7 @@ export class Campaign {
     if (ev.di === PASS) passRival(this.rivals[this.rivals.length - 1], ev, this.wet);
   }
   clearRivals() {
+    if (this.mode === 'run' && this.ev && this.career.left(this.ev.id, this.time)) this.time = 0; // for your notes
     this.slips?.left(); // a slip race still open is being left
     this.battle.drop();
     this.cr = null; // the race on the streets downtown, see js/cityrace.js
@@ -599,7 +600,7 @@ export class Campaign {
       const r = this.result,
         ev = this.ev;
       this.result = null;
-      const out = ev.slip ? { slip: this.slips.out } : ev.type === 'job' ? this.career.finishJob(ev.id, r) : this.career.finish(ev.id, r);
+      const out = ev.slip ? { slip: this.slips.out } : ev.type === 'job' ? this.career.finishJob(ev.id, r) : this.career.ended(ev.id, r);
       const bonus = ev.slip || ev.type === 'job' ? 0 : this.nights.timed(ev, out);
       this.save();
       this.E.showResults(ev, { ...r, ...out, bonus });

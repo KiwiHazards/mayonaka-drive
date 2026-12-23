@@ -7,6 +7,7 @@ import { createBench, LIGHTS } from './gauges.js';
 import { ghostRow, ghostFact, ghostHud } from './ghost.js';
 import { restoring, owned, foundCount, restoreRows, rumourScreen } from './finds-ui.js';
 import { tipRows, backRoom } from './stash-ui.js';
+import * as notes from './notes.js';
 import { findOf } from './finds.js';
 import { meetScreens } from './meet.js';
 import { createStyles } from './styles.js';
@@ -1008,6 +1009,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
             'div',
             {},
             h('h3', { text: 'Events' }),
+            copyNotes(),
             done.length
               ? h(
                   'ul',
@@ -1284,6 +1286,9 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
             r.bonus ? h('div', {}, h('dt', { text: '4 a.m. bonus' }), h('dd', { text: '+' + yen(r.bonus) })) : null,
             h('div', {}, h('dt', { text: 'Fans' }), h('dd', { text: '+' + num(r.fans) })),
             ghostFact(r.ghost, h),
+            r.note
+              ? h('div', {}, h('dt', { text: 'Try' }), h('dd', { text: [r.note.n, notes.off(e, r.note)].filter(Boolean).join(' · ') }))
+              : null,
           ),
           lastWord(e, r),
           r.unlocked?.length
@@ -1504,10 +1509,22 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
               h('dd', {}, medalIcon(d.medal), ' ' + [MEDAL[d.medal], bestText(e, d.best)].filter(Boolean).join(' ')),
             )
           : null,
+        ...noteFacts(e, full),
       ),
     ];
   }
 
+  /** Your own notes on an event: goes so far, and how the last one went (js/notes.js) */
+  const noteFacts = (e, full) => {
+    const x = full && career.state.notes?.[e.id];
+    if (!x) return [];
+    return [
+      ['Tries', notes.tries(x)],
+      ['Last', [notes.last(e, x, clock), x.car && carName(x.car)].filter(Boolean).join(' · ')],
+    ]
+      .filter(([, text]) => text)
+      .map(([name, text]) => h('div', {}, h('dt', { text: name }), h('dd', { text })));
+  };
   /** A line from someone, with their name. who: a rival's id, or {name} */
   const said = (text, who) => h('blockquote', {}, h('p', { text }), h('cite', { text: (RIVALS[who] || who).name }));
   /** On the finale's card: the rest of the last night is worth doing first, and none of it is needed */
@@ -1520,6 +1537,34 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
           text: `${n} other ${n === 1 ? 'event is' : 'events are'} still waiting tonight. Worth seeing first, but not needed.`,
         })
       : null;
+  };
+  /** Records: every note as plain text, to paste somewhere. Without a clipboard the text is there to be copied by hand */
+  const copyNotes = () => {
+    if (!career.state.notes) return null;
+    const box = h('textarea', { class: 'cm-notes', readonly: true, rows: 5, 'aria-label': 'My event notes', hidden: true }),
+      say = h('p', { class: 'cm-note', role: 'status' });
+    return h(
+      'div',
+      {},
+      button(
+        'Copy my event notes',
+        async () => {
+          sound('ok');
+          box.value = notes.sheet(career.state, EVENTS, { clock, carName });
+          try {
+            await navigator.clipboard.writeText(box.value);
+            say.textContent = 'Copied. Paste it anywhere.';
+          } catch {
+            box.hidden = false;
+            box.select();
+            say.textContent = 'Copy it from the box.';
+          }
+        },
+        { 'data-k': 'notes' },
+      ),
+      say,
+      box,
+    );
   };
   /** What is said under a result */
   const lastWord = (e, r) => {
