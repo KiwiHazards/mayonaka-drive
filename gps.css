@@ -266,7 +266,6 @@
 .gps-board {
   touch-action: none;
 }
-.gps-board .cm-you,
 .gps-board .gps-foe.friend {
   background: #ffd27a;
 }
@@ -283,8 +282,18 @@
   pointer-events: none;
   z-index: 4;
 }
+/* the car: an arrow the way it points, and the route begins at its tip */
 .gps-board .cm-you {
   z-index: 5;
+  width: 22px;
+  height: 22px;
+  color: #f7ead8;
+  filter: drop-shadow(0 0 1px #0a0612) drop-shadow(0 0 1.5px #0a0612);
+}
+.gps-board .cm-you svg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 .gps-board .gps-finish {
   width: 16px;
