@@ -241,7 +241,8 @@ ok(S.di === 0 && Math.abs(C.body.s - K.SHOPS[0].s) < 0.5, 'did not come back to 
 
 // ---- closed during events
 C.start('shut1');
-ok(!C.spots?.some(p => p.kind === 'garage' || p.kind === 'dealer') || C.mode !== 'roam', 'a shop open in an event');
+ok(!C.spots.some(p => p.kind === 'garage' || p.kind === 'dealer'), 'a shop marked during an event');
+C.look();
 ok(C.action() === false, 'a shop opened during an event');
 C.roam();
 return out.join('\n') + '\n' + (bad.length ? 'FAIL\n' + bad.join('\n') : 'all good');
