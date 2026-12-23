@@ -58,6 +58,7 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/slips.mjs [N]` | Pink slips, Node only: N (10,000) random sequences of stakes, wins, losses, quits, page closes, crashes, broken saves, failed writes and two devices; cars and money always add up (exits with 1) |
 | `tools/page/slips.js PART=flow`, `meet` or `rate RACES= DRIVERS= SEED= TUNE={}` | Pink slips in the game, with real reloads; the same from a real car meet; how often the automatic driver (0.9 is average) wins, per car |
 | `tools/page/interiors.js` | Cabins from the seat, looking down, through the side windows, a barn find; `VIEW='"check"'` measures hidden gauges, hands, windscreen, triangles, casual mode |
+| `tools/page/joined.js` | Features built apart, together: a changing night through the garage and a meet, a found car in the workshop and at a pink slip, a find that waits for a battle |
 | `tools/page/shops.js` | Downtown shops: clearance, guidance, drive up, buy, leave, stills |
 | `tools/intro.mjs OUT W H [1]` | Start-up, title, save account, icon and counter, desktop or phone |
 | `tools/sheet.py`, `tools/diff.py` | Contact sheet, image difference |
