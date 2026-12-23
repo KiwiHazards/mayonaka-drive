@@ -773,6 +773,7 @@ function makeCampaign(saved) {
             camp.ret = null;
             leaveShow();
             if (r) camp.put(r.di, r.s, r.lat, 0, r.road);
+            if (r?.psi) camp.body.psi = r.psi; // out of a downtown shop, facing the way you came in
             if (camp.career.state.current) camp.fit();
             camp.roam();
             if (!r) {
@@ -868,7 +869,7 @@ function showroom(kind) {
   const at = camp.stop?.road && camp.stop.kind === kind ? camp.stop : null, // stopped at a shop downtown
     p = at ? { di: at.di, road: at.road, s: at.s, lat: -5.4 } : SHOW[kind] || SHOW.garage;
   camp.showing = kind === 'dealer' ? kind : 'garage';
-  if (camp.mode === 'roam') camp.ret = { di: S.di, road: S.road, s: S.s, lat: camp.body.lat };
+  if (camp.mode === 'roam') camp.ret = { di: S.di, road: S.road, s: S.s, lat: camp.body.lat, psi: at ? camp.body.psi : 0 };
   camp.clearRivals();
   camp.ev = null;
   camp.finish = null;
@@ -881,6 +882,7 @@ function showroom(kind) {
   rig.set(CAMS.findIndex(c => c.id === 'orbit'));
   rig.drag.x = 1.5;
   rig.drag.zoom = 1.08;
+  if (at) Object.assign(rig.drag, { x: 0.95, t: 8 }); // side on, the shop behind the car, before it turns
   rig.shift = innerWidth > 760 ? -0.38 : 0;
   rig.lift = innerWidth > 760 ? 0 : -0.56;
   if (innerWidth <= 760) rig.drag.zoom = 1.5;
