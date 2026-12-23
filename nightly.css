@@ -1,0 +1,99 @@
+/* Tonight's list: the line said while driving, the entry's count and the screen. */
+#nightline {
+  position: absolute;
+  left: 50%;
+  top: 74px;
+  translate: -50% 0;
+  z-index: 1;
+  max-width: calc(100cqw - 24px);
+  padding: 3px 10px;
+  background: var(--ui-hud, #1b0f24b3);
+  color: var(--ui-gold, #ffd9a0);
+  font-size: 13px;
+  text-align: center;
+  pointer-events: none;
+  white-space: nowrap;
+}
+#nightline[hidden],
+.cm-open #nightline {
+  display: none;
+}
+.cm .cm-item .nl-count {
+  color: var(--ui-gold, #ffd9a0);
+  font-weight: normal;
+}
+.cm .nl-task {
+  flex: none;
+  background: var(--ui-row, #2b2340);
+  padding: 8px 10px;
+  display: grid;
+  gap: 5px;
+}
+.cm .nl-task h3 {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--ui-peach, #ffb48a);
+}
+.cm .nl-task h3 b {
+  color: var(--ui-gold, #ffd9a0);
+}
+.cm .nl-task p {
+  font-size: 15px;
+  line-height: 1.3;
+}
+.cm .nl-task small,
+.cm .nl-row small {
+  color: var(--ui-dim, #c9a7b0);
+  font-size: 12px;
+  line-height: 1.3;
+}
+.cm .nl-bar {
+  height: 5px;
+  background: var(--ui-pit, #120e1e);
+}
+.cm .nl-bar i {
+  display: block;
+  height: 100%;
+  background: var(--ui-gold, #ffd9a0);
+}
+.cm .nl-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+.cm .nl-foot em {
+  display: block;
+  font-style: normal;
+  color: var(--ui-dim, #c9a7b0);
+}
+.cm .nl-foot .cm-btn {
+  flex: none;
+}
+.cm .nl-row {
+  flex: none;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 5px 8px;
+  color: var(--ui-gold, #ffd9a0);
+  padding-top: 4px;
+}
+.cm .nl-row small {
+  grid-column: 1 / -1;
+}
+.cm .nl-days {
+  display: flex;
+  gap: 5px;
+}
+.cm .nl-days i {
+  width: 14px;
+  height: 14px;
+  background: var(--ui-pit, #120e1e);
+  box-shadow: inset 0 0 0 2px var(--ui-rim, #3b3150);
+}
+.cm .nl-days i.on {
+  background: var(--ui-gold, #ffd9a0);
+}
