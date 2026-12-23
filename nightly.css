@@ -1,16 +1,14 @@
 /* Tonight's list: the line said while driving, the entry's count and the screen. */
 #nightline {
   position: absolute;
-  left: 50%;
-  top: 74px;
-  translate: -50% 0;
+  left: 14px;
+  top: 116px;
   z-index: 1;
-  max-width: calc(100cqw - 24px);
+  max-width: calc(100cqw - 28px);
   padding: 3px 10px;
   background: var(--ui-hud, #1b0f24b3);
   color: var(--ui-gold, #ffd9a0);
   font-size: 13px;
-  text-align: center;
   pointer-events: none;
   white-space: nowrap;
 }
@@ -96,4 +94,14 @@
 }
 .cm .nl-days i.on {
   background: var(--ui-gold, #ffd9a0);
+}
+/* its own row where the menu runs in two columns: the count has to fit */
+.cm .cm-menu [data-k='nightly'] {
+  grid-column: 1 / -1;
+}
+/* a narrow screen: under the next-turn card */
+@media (max-width: 600px) {
+  #nightline {
+    top: 172px;
+  }
 }
