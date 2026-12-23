@@ -81,6 +81,12 @@ export function move(b, road) {
   return to.id;
 }
 
+/** For the cameras: metres of slip lane beyond the ring's left edge, given back a little before the tip */
+const beyond = list => (s, lat) => {
+  if (lat > -7) return 0;
+  for (const X of list) if (M.beside(X, s)) return max(0, M.edge(X, s, -99) - 8.15) * clamp(((X.n - s) * X.f) / 14, 0, 1);
+  return 0;
+};
 export class Onramps {
   constructor(camp) {
     this.camp = camp;
@@ -215,6 +221,16 @@ export class Onramps {
   inRing(ring, x, z, X) {
     return M.project(ring, x, z, X.n, 130, Q).lat;
   }
+  /** Everything built and in sight, for the first draw before the campaign starts. Returns the worlds they are in */
+  prepare() {
+    this.open(true);
+    const l = [];
+    for (const di in this.sets) {
+      for (const e of this.sets[di].ends) e.deep.visible = true;
+      if (this.sets[di].ends.length) l.push(this.sets[di].w);
+    }
+    return l;
+  }
   /** Show or hide those of every world there is */
   open(v) {
     this.shown = streets.ramps = v;
@@ -234,6 +250,7 @@ export class Onramps {
       e.gap.on(o.open);
     }
     const { w } = o;
+    if (di < DOWN) (w.own || w.path).extra = o.open ? beyond(o.ends.map(e => e.X)) : null;
     if (o.open) {
       w.rms = [...(o.rms || [w.rm]), ...o.ends.map(e => e.rm)];
       if (di < DOWN) {
@@ -322,6 +339,7 @@ export class Onramps {
       };
     for (const t of camp.E.traffic) if (t.on) camp.drop(t);
     camp.E.enter(T.di, T.id);
+    this.dress(T.di);
     put(rig.pos);
     put(rig.look);
     rig.shot = null;
