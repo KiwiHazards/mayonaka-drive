@@ -110,7 +110,8 @@ Every finished time trial and city time run leaves a ghost: a see-through copy o
 | `tools/page/events.js` against `main`, recording, and with ghosts replaying (`ghost-events.js`) | All 24 the same |
 | Gap against the first run's own clock at the same place | Loop 0.02 s, city 0.29 s |
 
-Not done: gold ghosts for players with no run yet. Nobody has judged by hand how the ghost looks in motion, how it fades, or whether the city gap reads well when you take another way than the ghost did.
+Gold ghosts (js/goldghost.js): every timed event also has a gold-tinted car that finishes at the gold time for your class. It is worked out at the start and never stored. The event card picks Your best, Gold or Off (localStorage `mayonaka.ghost.pick`; Off is still `mayonaka.ghost`). The default is your best once you have one, gold until then. On the loop it keeps to our side of the road, and in fast classes runs up to 13% quicker than its simulated profile. Checked by `tools/ghost.mjs` and `tools/page/gold.js`. If a stored run is damaged in its points only, the card still offers it but the gold car drives.
+Nobody has judged by hand how the ghost looks in motion, how it fades, or whether the city gap reads well when you take another way than the ghost did.
 
 ## Barn finds
 Six cars under sheets, one each in Roppongi (s759), Jimbocho (hibiya s1290), Ginza (harumi s624), Tokyo Bay (s530), Shinjuku (s1130) and Akihabara (yasukuni s1278). Campaign only.
