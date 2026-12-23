@@ -57,10 +57,13 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/page/{workshop,parts3d,fitted}.js` | The shop: 30 visits, every view, framing (run with W and H at the three sizes); all 36 parts as stills with limits; bought parts on all seven cars, back to stock, inside the hitboxes |
 | `tools/slips.mjs [N]` | Pink slips, Node only: N (10,000) random sequences of stakes, wins, losses, quits, page closes, crashes, broken saves, failed writes and two devices; cars and money always add up (exits with 1) |
 | `tools/page/slips.js PART=flow`, `meet` or `rate RACES= DRIVERS= SEED= TUNE={}` | Pink slips in the game, with real reloads; the same from a real car meet; how often the automatic driver (0.9 is average) wins, per car |
+| `tools/page/shops.js` | Downtown shops: clearance, guidance, drive up, buy, leave, stills |
 | `tools/intro.mjs OUT W H [1]` | Start-up, title, save account, icon and counter, desktop or phone |
 | `tools/sheet.py`, `tools/diff.py` | Contact sheet, image difference |
 
 A headless browser renders at about 1 fps, so fades and countdowns take many real seconds: wait for state, never for time, or step the campaign by hand with `camp().update(1/60)`. `?dev` in the URL turns the loop off. It cannot judge real frame rate, sound or handling feel: say so instead of guessing.
+
+Under `?dev` the loop is off, so fades never finish: a page test calls `C.E.shop(...)` once first, and later fades happen at once.
 
 ## World
 Metres, y up, road at y=0, driving on the left. `s` = metres along the current road, `lat` = metres right of its centre, `psi` = car heading against the road. Lanes: ours −5.4, −2.1; oncoming +2.1, +5.4. Half width 7.6, pavement to 12.2, buildings from 12.4.
@@ -92,6 +95,7 @@ Only one district is shown at a time. `di` 0 Roppongi (street, 2220 m), 1 Shinju
 | js/net.js, js/districts/grid.js | Road network and routes; downtown's plots and drawing helpers made from it |
 | js/districts/downtown.js | Joins downtown's parts into `world[3]`, places the tunnel forks: `buildDowntown`, `buildForks` |
 | js/districts/{streets,junction,viaduct,forks,blocks}.js, quarters/ | The parts: ground and signals, railway, dividers and signs, buildings |
+| js/districts/quarters/shops.js, shoplots.js | Downtown's two garages and dealer, drawn within 420 m; the frontage they take, used by blocks.js and streets.js |
 | js/shutdown.js | Fences and signs for events with `closed`. What is open is `streets`, `courseOpen` and `armOpen` in net.js |
 | js/city.js | Downtown traffic: signals, queues, turns, collisions |
 | js/runs.js | Gold times for city runs, from the shortest route |

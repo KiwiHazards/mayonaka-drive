@@ -244,6 +244,7 @@ export class Campaign {
   }
   /** Leave the shop, menu or results and drive */
   roam() {
+    this.stop = null;
     this.clearRivals();
     this.ev = null;
     this.shut(null);
@@ -1233,6 +1234,7 @@ export class Campaign {
     if (this.mode !== 'roam' || !p) return false;
     if (p.kind === 'find') return this.finds.open(p.id);
     if (p.kind === 'garage' || p.kind === 'dealer') this.finds.visit();
+    if (p.kind === 'garage' || p.kind === 'dealer') this.stop = p; // the showroom stays at this shop, if it is one downtown
     if (p.kind === 'garage' || p.kind === 'dealer') this.E.shop(p.kind);
     else if (p.kind === 'meet') this.idle && this.E.meet();
     else this.E.card(p.id);

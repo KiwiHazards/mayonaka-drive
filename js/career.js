@@ -423,6 +423,37 @@ export const SHOPS = [
   { id: 'garage', kind: 'garage', name: 'Night Owl Tuning', jp: 'ふくろう整備', di: 0, s: 800 },
   { id: 'dealer', kind: 'dealer', name: 'Harbour Motors', jp: '港モータース', di: 2, s: 1130 },
   { id: 'meet-bay', kind: 'meet', name: 'Shiokaze Parking', jp: '潮風パーキング', di: 2, s: 2030 },
+  // downtown: built by districts/quarters/shops.js, on the left of the road as s grows
+  {
+    id: 'garage-akiba',
+    kind: 'garage',
+    name: 'Spark Alley Garage',
+    jp: 'ひばな整備',
+    di: 3,
+    road: 'yasukuni',
+    s: 1048,
+    note: 'Parts and paint under blue light. The radio never stops.',
+  },
+  {
+    id: 'garage-shimbashi',
+    kind: 'garage',
+    name: 'Night Shift Garage',
+    jp: '夜勤整備',
+    di: 3,
+    road: 'harumi',
+    s: 170,
+    note: 'Parts and paint. Open until the first train.',
+  },
+  {
+    id: 'dealer-ginza',
+    kind: 'dealer',
+    name: 'Moonlit Motors',
+    jp: '月夜モータース',
+    di: 3,
+    road: 'chuo',
+    s: 128,
+    note: 'Two cars in the window, all seven on the books.',
+  },
 ];
 export const TRAPS = [
   { id: 'trap-gaien', name: 'Gaien straight', di: 0, s: 1090, stars: [140, 180, 225] },

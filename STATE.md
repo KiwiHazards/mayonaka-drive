@@ -202,3 +202,6 @@ Also fixed: the Gekko's wheel arch stuck up through its bonnet.
 ## Pop-up lamps and traffic signals
 Tsubame and Kagero have modelled pop-up lamps (js/popups.js): lid along the bonnet, housing, reflector, lens, dark well. Downtown traffic indicates from 42 m or 3 s before a turn until it is through (`indicatorOf` in js/city.js only reads). Campaign traffic shows hazard lights when hit hard and stopped, and brake lamps while it stands in a queue. Loop traffic never changes lane, so it has no turn signals. Casual mode draws none of the new parts.
 `tools/page/signals.js`: 80 turns, every one signalled on the correct side, none when going straight. The city's traffic drives exactly as before (`tools/city.mjs`). Nobody has seen the flashing or the lids moving in real time.
+
+## Shops downtown
+Two garages (Akihabara on Yasukuni-dori, Shimbashi on Harumi-dori) and a dealer (Ginza on Chuo-dori): `SHOPS` entries with `road`. A garage opens the workshop as any garage does; the Ginza dealer is its own showroom (`camp.stop`). Leaving puts you back where you stopped, facing the same way. The farthest point downtown is 714 m by road from a garage.
