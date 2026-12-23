@@ -21,7 +21,7 @@ The barriers in the tunnel forks are gone: signs only, the lane picks the way.
 
 ## Mountain pass (task 13)
 Tsukimi Pass, 3.3 km, 144 m of climb, six hairpins, by the kerb lane of the north tunnel from Shinjuku. Real hills with gravity in the physics. Five events (chapter 2: up; 3: drift, tofu; 4: rain, duel with Haruka) and a speed trap.
-Automatic driver, keyboard, stock cars, seconds or points (gold, silver, bronze): Up to the moon 115 (120, 128, 139); I, ro, ha 1,900 to 2,070 points (3,200, 2,000, 1,000); Breakfast in the valley 108 to 113 (124, 133, 144); Rain on the moon 109 (114, 122, 132); the duel is lost by 3 to 35 m.
+Automatic driver, keyboard, stock cars, seconds or points (gold, silver, bronze): Up to the moon 115 (120, 128, 139); I, ro, ha 1,900 to 2,070 points (3,200, 2,000, 1,000); Breakfast in the valley 108 to 113 (124, 133, 144); Rain on the moon 109 to 114 (114, 122, 132); the duel is lost by 3 to 35 m.
 24 round trips in traffic with six cars: no bad value, no stop. Not checked: feel, sound and frame rate on real hardware; gold in the drift.
 
 ## Next
