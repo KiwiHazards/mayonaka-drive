@@ -47,6 +47,7 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/page/meet.js`, `tools/meet.mjs OUT W H keys\|touch\|pad\|visits` | The car meet in the game: who comes, what they say, offers, "Show yours" and its save, draw cost. A walk-through by real keys, touch or a made-up gamepad with stills; 40 visits counted for leftovers (exits with 1) |
 | `tools/gauges.mjs money`, `shop OUT W H [1]` or `look OUT W H [1]` | Gauge clusters: buying, fitting and broken saves (Node only); the garage screen by keyboard; every cluster on the road at three revs, with a check that nothing lies over it. 1 for a phone |
 | `tools/parts.mjs`, `tools/buys.mjs OUT W H` | Buying parts and going back to older ones at random, Node only; trying on, asking and paying in the garage by keyboard, desktop or phone (both exit with 1) |
+| `tools/page/{workshop,parts3d,fitted}.js` | The shop: 30 visits, every view, framing (run with W and H at the three sizes); all 36 parts as stills with limits; bought parts on all seven cars, back to stock, inside the hitboxes |
 | `tools/slips.mjs [N]` | Pink slips, Node only: N (10,000) random sequences of stakes, wins, losses, quits, page closes, crashes, broken saves, failed writes and two devices; cars and money always add up (exits with 1) |
 | `tools/page/slips.js PART=flow`, `meet` or `rate RACES= DRIVERS= SEED= TUNE={}` | Pink slips in the game, with real reloads; the same from a real car meet; how often the automatic driver (0.9 is average) wins, per car |
 | `tools/intro.mjs OUT W H [1]` | Start-up, title, save account, icon and counter, desktop or phone |
@@ -72,6 +73,9 @@ Only one district is shown at a time. `di` 0 Roppongi (street, 2220 m), 1 Shinju
 | js/career.js | Pure data and money: cars, parts, `specOf`, events, rivals, traps, shops, `Career` (state, prices, medals) |
 | js/menu.js, campaign.css | Campaign screens and HUD, keyboard focus. `SCREENS`, `mapScreen`, `drawMap`, `hud` |
 | js/setup.js, js/drift.js, js/tuner.js, tuner.css | Car setup (data and limits), what the mechanic reads from your driving and the slide gauge's data, the setup screen |
+| js/workshop.js, js/workshop/room.js | The garage screens' place: Night Owl Tuning, its lamps, mirror floor, a camera view for each screen (`focus(what, level)`, called by menu.js `preview`) and the stand that shows a part. The dealer still stands on the street |
+| js/parts3d.js, js/parts3d/*.js | `piece(part, level)`: the 36 parts as models for the stand, built when first asked for. Names of the levels: `PART_LEVELS` in career.js |
+| js/fitted.js | What bought parts look like on a car, the player's and rivals': `h.setParts(parts)`. Looks only. `{}` must leave a car exactly as built |
 | js/gauges.js, gauges.css | Gauge clusters for the campaign, drawn in code: `STYLES` (a baked `face`, a `live` part), `Cluster` (needles, sweep, redraws only on change), `createGauges` (road), `createBench` (garage preview). Prices and ownership: `GAUGES` in career.js. Casual mode always has the plain #dash |
 | js/net.js, js/districts/grid.js | Road network and routes; downtown's plots and drawing helpers made from it |
 | js/districts/downtown.js | Joins downtown's parts into `world[3]`, places the tunnel forks: `buildDowntown`, `buildForks` |
@@ -105,6 +109,7 @@ Only one district is shown at a time. `di` 0 Roppongi (street, 2220 m), 1 Shinju
 - `par` times come from `career.parFn` (a simulated reference car plus a traffic allowance), not from fixed numbers.
 - `camp.idle` says whether something may start in free roam: ask it, and add a line there for anything new that keeps the player busy. In free roam `camp.rivals` holds the rivals out for a drive.
 - Rival cars are built in `battle.ready()`, behind a fade. Never build one while driving: `camp.spare(car)` says whether one is free.
+- Nothing in the garage is paid for on the first press: call `buy(what, price, run, opts)` in menu.js and put `payBar()` in the panel's foot. `parts` is what is fitted, `had` the better level still owned: value a car by `career.ownedParts`, rate it by `parts`.
 - A save is replaced with `career.replace(saved)`, never by assigning over the state: some keys exist only when there is something in them.
 - City runs are the events with `road`: `to` (a goal, any way there) or `limit` (seconds). `camp.free` is true in free roam and in them: forks are open, `gone` and `finish` are not used. With `course` (roads in order) only that way is open, and `route` keeps to it. Their `dist` is stored and `tools/net.mjs` checks it against the route.
 - A placeholder cars file (cars-stub.js) and districts/stub.js document the interfaces; 2d-prototype/ is the first version, kept for reference.

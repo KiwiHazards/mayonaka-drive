@@ -694,7 +694,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
                 { 'data-k': key + i, 'aria-pressed': String(on), 'aria-label': `${title}: ${name}${cost ? ', ' + yen(cost) : ''}` },
               );
               const show = () => preview(id, next, null, key);
-              b.addEventListener('focus', show);
+              b.addEventListener('focus', () => keys && show()); // not when the screen opens: that shows the car as it is
               b.addEventListener('pointerenter', show);
               b.addEventListener('pointerleave', () => preview(id, wear, null, key));
               return b;
@@ -757,7 +757,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
         return b;
       };
       const hover = (b, on, off) => {
-        b.addEventListener('focus', on);
+        b.addEventListener('focus', () => keys && on());
         b.addEventListener('blur', () => bench.el.isConnected && off());
         b.addEventListener('pointerenter', on);
         b.addEventListener('pointerleave', () => off());
