@@ -7,7 +7,7 @@ const LOOP = 6420; // metres of one lap (career.js LOOP_M)
  * One factor per type. time, tofu: times gold in the event's class. drift, shake: times the gold score or time.
  * race, duel: the lead at the line, as a share of the event's length.
  */
-export const K = { time: 0.93, tofu: 0.93, drift: 1.3, race: 0.03, duel: 0.03, shake: 0.85 };
+export const K = { time: 0.93, tofu: 0.93, drift: 1.2, race: 0.02, duel: 0.02, shake: 0.85 };
 /** Cargo that must arrive for a tofu dawn: the same as tofu gold asks */
 export const CARGO = 0.9;
 export const length = e => (e.laps ? e.laps * LOOP : e.dist);
