@@ -172,50 +172,52 @@ export function restoreRows(kit, selected, select) {
 }
 
 /** Every rumour heard, newest first, with the way to its search area */
-export function rumourScreen(kit) {
+export function rumourScreen(kit, tips = []) {
   const { career, button, panel, sound, gps, go, pop } = kit;
   return panel(
     'side',
     'Rumours',
     '噂',
-    heard(career.state)
-      .reverse()
-      .map(f => {
-        const n = career.state.finds.at[f.id];
-        return mk(
-          'article',
-          { className: 'bf-rumour' },
-          picture(f),
-          mk(
-            'div',
-            {},
-            mk('h3', {}, n >= FOUND ? f.name : 'Not found yet', ' ', mk('small', { lang: 'ja', textContent: f.title })),
-            ...lines(f),
-            mk('small', {
-              textContent:
-                n === DONE
-                  ? 'Restored. In your garage.'
-                  : n >= FOUND
-                    ? `At Night Owl Tuning, ${n - FOUND} of ${STEPS.length} steps done.`
-                    : 'Somewhere in the circle on your map.',
-            }),
-          ),
-          n === 0
-            ? button(
-                'Set destination',
-                () => {
-                  sound('ok');
-                  const at = plan(f.place.road, f.place.s, -f.place.front),
-                    near = nearest(at.x + f.off[0], at.y + f.off[1]);
-                  gps.setTarget({ road: near.road, s: near.s, name: 'Rumour' });
-                  pop('Destination: the search area');
-                },
-                { 'data-k': 'go-' + f.id },
-              )
-            : n < DONE
-              ? button('Open garage', () => go('garage'), { 'data-k': 'garage-' + f.id })
-              : null,
-        );
-      }),
+    tips.concat(
+      heard(career.state)
+        .reverse()
+        .map(f => {
+          const n = career.state.finds.at[f.id];
+          return mk(
+            'article',
+            { className: 'bf-rumour' },
+            picture(f),
+            mk(
+              'div',
+              {},
+              mk('h3', {}, n >= FOUND ? f.name : 'Not found yet', ' ', mk('small', { lang: 'ja', textContent: f.title })),
+              ...lines(f),
+              mk('small', {
+                textContent:
+                  n === DONE
+                    ? 'Restored. In your garage.'
+                    : n >= FOUND
+                      ? `At Night Owl Tuning, ${n - FOUND} of ${STEPS.length} steps done.`
+                      : 'Somewhere in the circle on your map.',
+              }),
+            ),
+            n === 0
+              ? button(
+                  'Set destination',
+                  () => {
+                    sound('ok');
+                    const at = plan(f.place.road, f.place.s, -f.place.front),
+                      near = nearest(at.x + f.off[0], at.y + f.off[1]);
+                    gps.setTarget({ road: near.road, s: near.s, name: 'Rumour' });
+                    pop('Destination: the search area');
+                  },
+                  { 'data-k': 'go-' + f.id },
+                )
+              : n < DONE
+                ? button('Open garage', () => go('garage'), { 'data-k': 'garage-' + f.id })
+                : null,
+          );
+        }),
+    ),
   );
 }

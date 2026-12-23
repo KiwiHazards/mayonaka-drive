@@ -8,7 +8,8 @@ import { NIGHT, cleanGen } from './gen.js';
 
 /** Hiring Gen for a night (js/gen.js). About an eighth of a chapter 1 win, a sixteenth of a chapter 2 one */
 export const HIRE = 60000;
-import { BAR, GIFT_PAINT, SCENES, cleanStory, jobById, next } from './story.js';
+import * as hot from './stash.js';
+import { BAR, GIFT_PAINT, SCENES, cleanStory, jobById, next, played } from './story.js';
 
 const car = (name, jp, cls, price, kw, kg, grip, drive, top, more) => ({ name, jp, cls, price, kw, kg, grip, drive, top, ...more });
 export const CAR_STATS = {
@@ -194,9 +195,10 @@ const score = s =>
   5 * s.aero +
   4 * s.nitro +
   (s.drive === 'awd' ? 35 : 0);
-export function ratingOf(id, parts) {
+/** mods: hidden parts fitted (stash.js), if any */
+export function ratingOf(id, parts, mods) {
   const base = score(specOf(id)),
-    pi = Math.round(clamp(280 + base + 0.55 * (score(specOf(id, parts)) - base), 100, 999));
+    pi = Math.round(clamp(280 + base + 0.55 * (score(hot.withMods(specOf(id, parts), mods)) - base), 100, 999));
   return { pi, class: classOf(pi) };
 }
 const bars = s => ({
@@ -1071,19 +1073,19 @@ EVENTS.push(
     { dir: -1, closed: true },
   ),
 );
-/** Shake them: the police are already behind you. heat 1 to 4, times: seconds for gold, silver and bronze. Any way through the city is open */
-const SHAKE = (heat, road, ...times) => ({ heat, road, times, dist: 0 });
+/** Shake them: the police are already behind you, and each group you lose is followed by another. heat 1 to 4, waves: how many groups, times: seconds for gold, silver and bronze. Any way through the city is open */
+const SHAKE = (heat, road, waves, ...times) => ({ heat, road, waves, times, dist: 0 });
 EVENTS.push(
   ev(
     2,
     'shake1',
     'shake',
     'r6',
-    SHAKE(2, 'roppongi', 45, 75, 130),
+    SHAKE(2, 'roppongi', 2, 75, 120, 240),
     null,
     'Shake them',
     '振り切れ',
-    'Two patrol cars, one tunnel ahead. Be somewhere else.',
+    'Two patrol cars behind you, and more on the way. Be somewhere else, twice.',
     [],
     0.4,
     900000,
@@ -1094,11 +1096,11 @@ EVENTS.push(
     'shake2',
     'shake',
     'c3',
-    SHAKE(3, 'harumi', 60, 95, 160),
+    SHAKE(3, 'harumi', 3, 120, 180, 290),
     null,
     'Ginza sirens',
     '銀座サイレン',
-    'An interceptor has joined them. Use the corners.',
+    'Interceptors this time, in three groups. Use the corners.',
     [],
     0.4,
     1700000,
@@ -1109,11 +1111,11 @@ EVENTS.push(
     'shake3',
     'shake',
     'b3',
-    SHAKE(4, 'bay', 80, 125, 200),
+    SHAKE(3, 'bay', 4, 180, 260, 400),
     null,
     'The whole precinct',
     '総動員',
-    'Every car they have and a road block. Out of sight is the only way out.',
+    'Every car they have, four times over, and road blocks. Wreck one and the clock goes back.',
     [],
     0.4,
     2900000,
@@ -1452,8 +1454,14 @@ export class Career {
       },
     });
     for (const [id, r] of Object.entries(obj(d.done)))
-      if (BY_ID[id] && MEDAL[obj(r).medal]) s.done[id] = { medal: r.medal, best: num(r.best) };
+      if (BY_ID[id] && MEDAL[obj(r).medal]) {
+        const best = num(r.best);
+        // times from when one group was all there was to shake off cannot be beaten now: the medal stays, the time goes
+        s.done[id] = { medal: r.medal, best: best < (BY_ID[id].waves || 0) * 13 ? 0 : best };
+      }
     s.story = cleanStory(d.story, this.chapter());
+    const stash = hot.cleanStash(d.stash, this.standing()); // hidden parts: kept only once one has been heard of
+    if (stash) s.stash = stash;
     for (const [id, c] of Object.entries(obj(d.cars))) {
       if (!CAR_STATS[id]) continue;
       const parts = {};
@@ -1482,6 +1490,8 @@ export class Career {
       if (slots.some(Boolean)) s.cars[id].slots = slots;
       const fit = cleanGauge(obj(c).gauge, s.gauges);
       if (fit) s.cars[id].gauge = fit;
+      const mods = hot.cleanMods(obj(c).mods, s);
+      if (mods.length) s.cars[id].mods = mods;
     }
     s.current = s.cars[d.current] ? d.current : Object.keys(s.cars)[0] || null;
     for (const t of TRAPS) if (num(obj(d.traps)[t.id])) s.traps[t.id] = num(d.traps[t.id]);
@@ -1665,7 +1675,7 @@ export class Career {
   }
   /** The car as driven: parts and setup. Class rating and par times use specOf, which knows nothing of setups. */
   spec(id = this.state.current) {
-    return sheet.apply(id, specOf(id, this.state.cars[id]?.parts), this.state.cars[id]?.setup);
+    return hot.withMods(sheet.apply(id, specOf(id, this.state.cars[id]?.parts), this.state.cars[id]?.setup), this.mods(id));
   }
   /** Every slider's value for a car */
   setup(id = this.state.current) {
@@ -1741,16 +1751,44 @@ export class Career {
     return { ok: true };
   }
   rating(id = this.state.current) {
-    return ratingOf(id, this.state.cars[id]?.parts);
+    return ratingOf(id, this.state.cars[id]?.parts, this.mods(id));
   }
   /** The car now, and with this part at level n (the next one if not given) */
   compare(id, p, n) {
     const parts = this.state.cars[id]?.parts || {},
       next = { ...parts, [p]: clamp(n ?? (parts[p] || 0) + 1, 0, 3) };
-    return { before: bars(specOf(id, parts)), after: bars(specOf(id, next)), piBefore: ratingOf(id, parts), piAfter: ratingOf(id, next) };
+    const mods = this.mods(id),
+      now = p => bars(hot.withMods(specOf(id, p), mods));
+    return { before: now(parts), after: now(next), piBefore: ratingOf(id, parts, mods), piAfter: ratingOf(id, next, mods) };
   }
   bars(id) {
-    return bars(specOf(id, this.state.cars[id]?.parts));
+    return bars(hot.withMods(specOf(id, this.state.cars[id]?.parts), this.mods(id)));
+  }
+
+  // ---------- hidden parts (stash.js) ----------
+  /** Your level with the Yosame-kai: jobs done for the bar */
+  standing() {
+    return played(this.state.story).length;
+  }
+  /** Tips that have come due, now heard */
+  tips() {
+    return hot.hear(this.state, this.standing());
+  }
+  /** Hidden parts fitted to a car */
+  mods(id = this.state.current) {
+    return this.state.cars[id]?.mods || [];
+  }
+  fitMod(id, part, on = true) {
+    if (!this.owns(id)) return fail('You do not own it');
+    if (!hot.found(this.state, part)) return fail('Not found yet');
+    const c = this.state.cars[id],
+      rest = this.mods(id).filter(x => x !== part);
+    if (on && rest.length >= hot.ROOM) return fail('No room for another');
+    const mods = on ? [...rest, part] : rest;
+    if (mods.length)
+      c.mods = hot.cleanMods(mods, this.state); // in the list's order
+    else delete c.mods;
+    return { ok: true };
   }
 
   // ---------- the Yosame-kai story (story.js) ----------

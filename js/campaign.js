@@ -15,6 +15,8 @@ import { DriftLog } from './drift.js';
 import { Ghost } from './ghost.js';
 import { REF } from './goldghost.js';
 import { createFindsWorld } from './finds-world.js';
+import { createStash } from './stash-world.js';
+import { knock, hurt } from './clash.js';
 import { Nights } from './nights.js';
 import { Ending } from './ending.js';
 import { Job } from './jobs.js';
@@ -91,6 +93,7 @@ export class Campaign {
     this.police = new Police(this);
     this.log = new DriftLog(); // reads every step: the angle gauge, clean-slide feats and the mechanic's notes
     this.finds = createFindsWorld(E, this); // barn finds
+    this.stash = createStash(E, this); // hidden parts
     this.battle = new Battles(this);
     this.meet = new Meet(this);
     this.workshop = new Workshop(this);
@@ -182,6 +185,7 @@ export class Campaign {
     this.E.fx.reset();
     this.mode = 'off';
     this.finds.leave();
+    this.stash.leave();
     this.nights.force(null);
     this.ev = null;
     this.shut(null);
@@ -224,6 +228,7 @@ export class Campaign {
     this.E.worlds().forEach(w => w && (w.mid.visible = false));
     this.E.fx.reset();
     this.finds.arrive();
+    this.stash.arrive();
     this.marks();
     this.E.rig.snap = true;
   }
@@ -506,6 +511,7 @@ export class Campaign {
     this.nights.step(dt);
     if (dt <= 0) return;
     this.finds.step(dt);
+    this.stash.step(dt);
     if (this.mode === 'show') {
       this.sync(dt);
       return;
@@ -969,7 +975,7 @@ export class Campaign {
           if (!o.parked) look(o.s, o.lat, o.v, o.len);
           else if (o.lat * t.lane > 0 && gap > -8 && gap < 45) aside = Math.max(aside, Math.abs(t.lane) > 4 ? 1.2 : 0.25);
         }
-      for (const r of this.rivals) if (r.v > 8) look(this.local(r.g), r.lat, r.v, r.len);
+      for (const r of this.rivals) if (r.v > 8 || r.sore > 0) look(this.local(r.g), r.lat, r.v, r.len);
       for (const h of this.hostiles)
         if (h.on && h.road === this.road) {
           look(h.s, h.lat, h.along(), h.length);
@@ -1105,11 +1111,20 @@ export class Campaign {
         for (const t of traffic) if (t.on) see(t.s, t.lat, t.v, t.len, t.wid || 1.8);
         see(b.s, b.lat, vs, b.length, b.width);
         for (const o of this.rivals) if (o !== r) see(this.local(o.g), o.lat, o.v, o.len, o.wid);
+        if (r.sore > 0) r.sore -= dt;
+        const held = r.stun > 0;
+        if (held) {
+          // no hold of the car yet: it slews and rolls on
+          r.stun -= dt;
+          want = Math.min(want, r.v - 5 * dt);
+          r.psi += r.slew * dt * 3;
+        }
         const dv = want - r.v,
           a = dv > 0 ? Math.min(dv / dt, Math.max(0, accel(r.spec, r.v)) * r.pull) : Math.max(dv / dt, -r.spec.brake * 9.81);
         r.brake = a < -2.5 ? 1 : 0;
         r.v = Math.max(0, r.v + a * dt);
-        const vl = clamp((r.to - r.lat) * 1.5, -1, 1) * Math.min(r.v * 0.13, 5.2);
+        // at a stand after a crash it may still pull out round what it hit
+        const vl = held ? r.vl * 0.9 : clamp((r.to - r.lat) * 1.5, -1, 1) * Math.min(Math.max(r.v * 0.13, r.sore > 0 ? 1.4 : 0), 5.2);
         r.vl += (vl - r.vl) * (1 - Math.exp(-dt * 5));
         r.lat = clamp(r.lat + r.vl * dt, -7, 7);
         const k = this.curveG(r.g),
@@ -1119,6 +1134,7 @@ export class Campaign {
         r.steer = clamp(k * 30 + r.vl * 0.05, -1, 1);
         if (this.finish != null && r.gone >= this.dist && !r.done) r.done = this.time;
       }
+      if (run) this.clashes(r);
       const L = this.paths[S.di].len;
       s = this.local(r.g);
       const vis = s > 1 && s < L - 1 && Math.abs(s - b.s) < 700;
@@ -1190,6 +1206,55 @@ export class Campaign {
       if (was && this.place < was && this.rivals.length > 1 && this.time > 4) this.feat('Overtake', 400, true, 'near');
       this.rules(dt);
     } else if (this.mode === 'grid') this.place = this.rivals.length + 1;
+  }
+  /** A rival against traffic, and against the rivals after it in the list */
+  clashes(r) {
+    const { S, traffic } = this.E,
+      s = this.local(r.g);
+    if (S.di === DOWN || s < 1 || s > this.paths[S.di].len - 1) return;
+    for (const t of traffic) {
+      if (!t.on || Math.abs(t.s - s) > 12) continue;
+      const k = knock(r, t, t.s - s, t.lat - r.lat, (r.len + t.body) / 2, (r.wid + t.wid) / 2);
+      if (!k) continue;
+      this.nudge(r, k.a);
+      t.s += k.b[0];
+      t.lat += k.b[1];
+      if (k.hit > 2.5) {
+        t.stun = Math.max(t.stun, 2 + Math.random() * 1.5);
+        t.spin = -k.side * Math.min(1.6, k.hit * 0.07);
+        t.side = 9;
+      }
+      this.felt(r, k);
+    }
+    for (let i = this.rivals.indexOf(r) + 1; i < this.rivals.length; i++) {
+      const o = this.rivals[i],
+        so = this.local(o.g);
+      if (Math.abs(so - s) > 6) continue;
+      const k = knock(r, o, so - s, o.lat - r.lat, (r.len + o.len) / 2, (r.wid + o.wid) / 2);
+      if (!k) continue;
+      this.nudge(r, k.a);
+      this.nudge(o, k.b);
+      if (k.hit > 5) hurt(o, k.hit * 0.6, -k.side);
+      if (k.hit > 5) this.felt(r, { ...k, hit: k.hit * 0.6 });
+    }
+  }
+  nudge(r, [along, across]) {
+    r.g = mod(r.g + along, this.loop);
+    r.gone += along;
+    r.lat = clamp(r.lat + across, r.wid / 2 - WALL, WALL - r.wid / 2);
+    r.v = Math.max(0, r.v);
+  }
+  /** What a rival's crash does to him, and what of it you hear and see */
+  felt(r, { hit, side }) {
+    hurt(r, hit, side);
+    const d = Math.abs(this.local(r.g) - this.body.s);
+    if (hit < 2.5 || d > 90 || !r.o.group.visible) return;
+    r.crashes = (r.crashes || 0) + 1;
+    this.E.P.sfx?.('hit', clamp(hit / 14, 0.25, 1) * (1 - d / 110));
+    const at = this.v3.setFromMatrixPosition(r.o.group.matrixWorld).clone();
+    at.y += 0.5;
+    this.E.fx.dust(at, clamp(hit / 14, 0.2, 1));
+    this.E.fx.sparks(at, new THREE.Vector3(0, 1.5, 0), Math.min(12, (2 + hit) | 0));
   }
   rules(dt) {
     const ev = this.ev,
@@ -1319,6 +1384,7 @@ export class Campaign {
       } else if (Math.abs(d) < 13 && Math.abs(p.lat - b.lat) < 6.5 && b.speed < 24) this.near = p;
     }
     this.finds.look();
+    this.stash.look();
   }
   /** Flash the headlights: a rival close by takes it as a challenge */
   flash() {
@@ -1337,6 +1403,7 @@ export class Campaign {
       return true;
     }
     if (p.kind === 'find') return this.finds.open(p.id);
+    if (p.kind === 'stash') return this.stash.open(p.id);
     if (p.kind === 'garage' || p.kind === 'dealer') this.finds.visit();
     if (p.kind === 'garage' || p.kind === 'dealer') this.stop = p; // the showroom stays at this shop, if it is one downtown
     if (p.kind === 'garage' || p.kind === 'dealer' || p.kind === 'bar') this.E.shop(p.kind);

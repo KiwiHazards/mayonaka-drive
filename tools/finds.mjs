@@ -78,7 +78,7 @@ for (let run = 0; run < RUNS; run++) {
     if (what === 0) {
       c.drive(rnd() * 60);
       if (rnd() < 0.4) c.state.finds.visits++;
-      if (rnd() < 0.5) c.state.done[pick(EVENTS).id] = { medal: 'gold', best: 1 };
+      if (rnd() < 0.5) c.state.done[pick(EVENTS).id] = { medal: 'gold', best: 100 };
     } else if (what === 1) {
       const n = c.rumour();
       if (n) {
@@ -141,7 +141,7 @@ console.log(`${RUNS} random runs:`, JSON.stringify(count));
     n = 0;
   for (; minute < 400 && at.length < F.FINDS.length; minute++) {
     c.drive(1.6); // about 100 km an hour, stops and menus included
-    if (minute % 3 === 2 && n < EVENTS.length) c.state.done[EVENTS[n++].id] = { medal: 'bronze', best: 1 };
+    if (minute % 3 === 2 && n < EVENTS.length) c.state.done[EVENTS[n++].id] = { medal: 'bronze', best: 100 };
     if (minute % 20 === 19) c.state.finds.visits++;
     const f = c.rumour();
     if (f) at.push(minute);

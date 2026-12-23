@@ -253,7 +253,7 @@ export class Body {
       p = this.spec,
       m = p.mass,
       I = m * 1.55,
-      wet = 1 - 0.2 * env.wet * k.wet,
+      wet = 1 - (0.2 + (p.slick || 0)) * env.wet * k.wet,
       u = this.u,
       au = Math.max(Math.abs(u), 3.2),
       sg = u < -0.3 ? -1 : 1,
