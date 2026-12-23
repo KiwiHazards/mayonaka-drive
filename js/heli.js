@@ -2,8 +2,9 @@
 // and sees nothing in a tunnel or under the railway. At the highest heat it is after the player; on a night patrol the player sends it after a racer.
 // The lamp is steady, with soft edges. Nothing here blinks.
 import { THREE, Mesher, nightMaterial, glowMaterial, clamp } from './kit.js';
-import { ROAD, DOWN } from './net.js';
+import { ROAD, DOWN, town } from './net.js';
 import { covered as roofed } from './ramps.js';
+import { PLACE, GARAGE } from './garageroad.js';
 import { VIA } from './districts/viaduct.js';
 
 const { hypot, sin, cos, min, max, PI } = Math,
@@ -18,6 +19,7 @@ const { hypot, sin, cos, min, max, PI } = Math,
 export const covered = (road, s, x) => {
   const R = ROAD[road];
   if (R.ramp) return roofed(R.ramp, R.u0 + s) > 0.5;
+  if (road === 'garage') return s > 6 && s < PLACE.open;
   return R.di === DOWN && Math.abs(x - VIA.x) < 11 ? true : !R.path.open && (s < 300 || s > R.len - 300);
 };
 
@@ -39,6 +41,7 @@ export class Heli {
     this.t = 0;
     this.blind = 0;
     this.rest = 0;
+    this.low = 0; // height of the ground it lights: the roof of the parking garage
     if (this.o) this.o.visible = false;
   }
   /** Come over and follow somebody for so many seconds */
@@ -58,7 +61,7 @@ export class Heli {
     this.t = time;
     this.blind = 0;
     this.going = false;
-    this.di = this.camp.E.S.di;
+    this.di = town(this.camp.E.S.di);
   }
   where(who) {
     const { camp } = this,
@@ -95,7 +98,7 @@ export class Heli {
       return;
     }
     const { camp } = this;
-    if (camp.E.S.di !== this.di) {
+    if (town(camp.E.S.di) !== this.di) {
       // through a tunnel: it has to find its own way over
       this.clear();
       this.rest = 14;
@@ -143,7 +146,8 @@ export class Heli {
       far = this.blind > 0.25,
       bx = far ? s.x + (p.x - s.x) * 0.98 : h.x,
       bz = far ? s.z + (p.z - s.z) * 0.98 : h.z,
-      up = this.going ? HIGH + 70 : HIGH,
+      floor = this.after === 'player' && !at.hid && camp.path.hs && camp.E.S.di === GARAGE ? camp.path.y(camp.body.s) : 0,
+      up = (this.going ? HIGH + 70 : HIGH) + (this.low += (floor - this.low) * (1 - Math.exp(-dt * 1.5))),
       e = 1 - Math.exp(-dt * (this.going ? 0.3 : 1.5));
     this.vx = (bx - p.x) * e;
     this.vz = (bz - p.z) * e;
@@ -175,15 +179,16 @@ export class Heli {
     beam.visible = pool.visible = k > 0.01;
     // from the lamp under its nose down to the light on the road
     const dx = s.x - p.x,
-      dy = -(p.y - 0.6),
+      dy = -(p.y - 0.6 - this.low),
       dz = s.z - p.z;
     beam.quaternion.setFromUnitVectors(DOWNWARD, tmp.set(dx, dy, dz).normalize());
     beam.scale.set(SPOT, hypot(dx, dy, dz), SPOT);
     beam.position.y = -0.6;
     beam.material.uniforms.uGlow.value[0] = k * 0.5;
-    pool.position.set(dx, 0.08 - p.y, dz);
+    pool.position.set(dx, 0.08 + this.low - p.y, dz);
     pool.material.uniforms.uGlow.value[0] = k * 0.5;
     l.x = s.x;
+    l.y = 9 + this.low;
     l.z = s.z;
     l.c[0] = 5.4 * k;
     l.c[1] = 5.6 * k;

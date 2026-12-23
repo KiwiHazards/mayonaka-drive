@@ -3,7 +3,7 @@
 // `leadOn` walks from the nose, steering as a car would, never tighter than asked and never over the edge of the road, until it is on the way.
 // `createTurn` decides when to turn round, to which side, and how far ahead the turn begins, and keeps to it.
 // `createMapLine` does the same on a map, in its pixels. `createFollow` puts them together for the line on the road: it lays the way (js/racingline.js) and leads on to it, frame after frame.
-import { ROAD, SWAP, armOpen, exits } from './net.js';
+import { ROAD, SWAP, town, armOpen, exits } from './net.js';
 import { chart, lay, indexAt, edge, CAR } from './racingline.js';
 
 export const NOSE = 2.2, // from the middle of a car to its front bumper
@@ -478,7 +478,7 @@ export function createFollow(turn, size = 460, long = 235) {
     if (C[j].road !== car.road) j = [j + 1, j - 1].find(q => C[q]?.road === car.road) ?? j;
     const l = C[j],
       here = ROAD[car.road],
-      R = here.di === l.R.di ? here : null;
+      R = town(here.di) === town(l.R.di) ? here : null;
     if (!R) return false;
     F.leg = j;
     const c = R.path.at(car.s),

@@ -1723,7 +1723,7 @@ EVENTS.push(
     0,
     900000,
     800,
-    { long: true, target: [1800, 4200, 7000] },
+    { long: true, target: [2200, 5000, 8500] },
   ),
   ev(
     2,

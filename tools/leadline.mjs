@@ -19,7 +19,12 @@ const arg = Object.fromEntries(process.argv.slice(2).map(a => a.split('='))),
   deg = a => ((a * 180) / PI).toFixed(1);
 streets.ramps = true; // the slip roads are open, as in free roam
 /** In the bend under cover both halves of a slip road are there: is a car on this one? */
-const mine = (R, s) => !R.ramp || (R === R.ramp.roads[0] ? s + R.u0 < R.ramp.mid : s + R.u0 > R.ramp.mid);
+const mine = (R, s) => {
+  const X = R.ramp,
+    u = s + R.u0;
+  // (and beyond the tip it is on the expressway)
+  return !X || ((R === X.roads[0] ? u < X.mid : u > X.mid) && (R !== X.rh || (X.exit ? u > X.un : u < X.un)));
+};
 let seed = +(arg.SEED || 1),
   bad = 0;
 const rnd = (a = 1, b) => ((seed = (seed * 16807) % 2147483647), b === undefined ? (seed / 2147483647) * a : a + ((b - a) * seed) / 2147483647),
@@ -201,6 +206,7 @@ const copy = P => ({ n: P.n, x: P.x.slice(0, P.n), z: P.z.slice(0, P.n), u: P.u.
 const legsOf = (road, s, dir) => [{ road, a: s, b: dir > 0 ? min(ROAD[road].to, s + 900) : max(ROAD[road].from, s - 900) }];
 
 console.log('a driver who follows the line, facing the wrong way');
+streets.ramps = false; // his walls know nothing of slip lanes
 {
   const rows = {};
   for (const R of ROADS)

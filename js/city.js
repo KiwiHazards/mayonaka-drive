@@ -4,6 +4,7 @@
 import { clamp } from './kit.js';
 import { HALF, TUN } from './road.js';
 import { ROAD, JUNCTIONS, DOWN, signal, WALL } from './net.js';
+import { DOOR, AT, WAY } from './garageroad.js';
 import { hull, box, collide } from './crash.js';
 
 export const LINE = 19; // a stopped car's front bumper, metres from the crossing: just short of the zebra
@@ -240,6 +241,7 @@ function watch(camp) {
 }
 
 const inStreet = (x, z) => {
+  if (x > AT.x - 40 && x < AT.x && abs(z - AT.z) < WAY) return true; // one sees out of the way into the parking garage
   for (const R of STRAIGHT) {
     const g = R.seg,
       t = clamp(((x - g[0]) * g[2] + (z - g[1]) * g[3]) / g[4], 0, 1);
@@ -443,12 +445,14 @@ const nextCross = (R, s, dir) => {
   }
   return d;
 };
-const ahead = [null, null];
+const ahead = [null, null],
+  outside = { road: DOOR.road, s: DOOR.s, psi: 0 }; // the player is in the parking garage: cars come by on the street outside
 /** Put t somewhere on the player's road or one that crosses it, out of view. False when the place it tried would not do */
 export function spawn(t, camp, traffic) {
-  const b = camp.body,
-    slip = ROAD[camp.E.S.road].ramp,
-    mine = ROAD[slip ? slip.street : camp.E.S.road],
+  const slip = ROAD[camp.E.S.road].ramp,
+    inside = !slip && !ROAD[camp.E.S.road].cross.length,
+    b = inside ? outside : camp.body,
+    mine = ROAD[slip ? slip.street : inside ? outside.road : camp.E.S.road],
     bs = slip ? slip.cross : b.s, // from a slip road: where it meets the street
     face = slip ? -1 : cos(b.psi) < 0 ? -1 : 1;
   // his own road, or one that crosses it at the next two crossings

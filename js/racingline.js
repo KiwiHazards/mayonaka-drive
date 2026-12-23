@@ -10,6 +10,7 @@ import { half, lane } from './passroad.js';
 
 export const H = 1.5; // metres from one place to the next
 const ARC = 12, // radius of the middle line at a junction
+  MOUTH = 7, // the ramp of the parking garage begins this far from the middle of its street
   KERB = -5.4,
   LANE = -2.1,
   SIDE = 5.9, // as far from the middle of a road as the line goes
@@ -54,12 +55,10 @@ export function chart(legs, forks) {
       R = ROAD[l.road],
       dir = Math.sign(l.b - l.a) || 1,
       len = Math.abs(l.b - l.a);
-    let end = null,
-      door = false;
+    const arc = ARC - (R.di === GARAGE ? MOUTH : R.ramp ? WALL : 0); // of this leg, in a turn: a slip road begins at the edge of the junction, the others in its middle
+    let end = null;
     if (q) {
-      // through the door of the garage is another world, as through a tunnel
-      if (q.road !== l.road && (R.di === GARAGE || ROAD[q.road].di === GARAGE)) ((end = 'gate'), (door = true));
-      else if (R.ramp && ROAD[q.road].ramp && q.road !== l.road) end = 'gate';
+      if (R.ramp && ROAD[q.road].ramp && q.road !== l.road) end = 'gate';
       else if (
         q.road !== l.road &&
         [R, ROAD[q.road]].some(r => r.ramp && [r.ramp.ring, r.ramp.street].some(x => x === l.road || x === q.road))
@@ -68,13 +67,11 @@ export function chart(legs, forks) {
       else if (R.gated && (Math.abs(l.b - R.to) < 0.5 || Math.abs(l.b - R.from) < 0.5) && exits(l.road, dir).includes(q.road)) end = 'gate';
       else end = q.road === l.road ? 'back' : 'turn';
     }
-    const o = { ...l, i, R, dir, len, d, end, door, T, n };
+    const o = { ...l, i, R, dir, len, d, end, T, n };
     // the kerb lane of a tunnel leads to the branch, the inner one stays on the main road
     if (end === 'slip') o.slip = R.ramp || ROAD[q.road].ramp;
     if (p?.end === 'slip') o.slip ||= p.slip;
-    if (end === 'gate' && !door && !R.ramp && forks && exits(l.road, dir)[1]) o.fork = exits(l.road, dir)[1] === q.road ? 'branch' : 'main';
-    // a slip road begins at the edge of the junction, the others in its middle
-    const arc = R.ramp ? ARC - WALL : ARC;
+    if (end === 'gate' && !R.ramp && forks && exits(l.road, dir)[1]) o.fork = exits(l.road, dir)[1] === q.road ? 'branch' : 'main';
     o.cut = p?.end === 'turn' ? arc : 0;
     o.stop = len - (end === 'turn' ? arc : 0);
     o.straight = o.stop > o.cut ? Math.max(1, Math.round((o.stop - o.cut) / H)) : 0;
@@ -127,7 +124,6 @@ function room(l, prev, s, x, o) {
     hi = o.wide ? Math.min(SIDE, l.R.half(s, l.dir) - 1.35) : -1.05;
     want = clamp(-l.R.lane(s), lo, hi);
   }
-  if (l.door && l.R.di !== GARAGE) want += (KERB - want) * ease((60 - l.len + x) / 50); // the door is at the kerb
   if (l.R.ramp) {
     lo = 1.35 - l.R.half(s, -l.dir);
     hi = Math.min(SLIP, l.R.half(s, l.dir)) - 1.35;
@@ -215,6 +211,7 @@ export function lay(C, i0, i1, o, was = null, keep = 0) {
       side = wrap(q.a - O.a) > 0 ? 1 : -1;
       B = [Math.sin(q.a), -Math.cos(q.a)];
       Br = [Math.cos(q.a), Math.sin(q.a)];
+      if (l.R.di === GARAGE) ((O.x += A[0] * MOUTH), (O.z += A[1] * MOUTH));
     }
     for (let j = 0; j < l.bend; j++) {
       const m = l.n + l.straight + j - i0;
@@ -244,7 +241,7 @@ export function lay(C, i0, i1, o, was = null, keep = 0) {
       cz[m] = O.z + A[1] * fx + Ar[1] * fr;
       nx[m] = Math.cos(h);
       nz[m] = Math.sin(h);
-      L.d[m] = l.d + l.stop + t * (l.len - l.stop + next.cut);
+      L.d[m] = l.d + l.len + (2 * t - 1) * (t < 0.5 ? l.len - l.stop : next.cut);
       // the room: our side of either road, and the junction itself. Look to both sides for how far it goes on
       const to = o.wide ? SIDE : OWN,
         free = (y, a = -SIDE, b = to) => {
