@@ -6,6 +6,7 @@ import roppongi from './districts/roppongi.js';
 import shinjuku from './districts/shinjuku.js';
 import bay from './districts/bay.js';
 import { PASS, path as passPath, half, lane, PLACE as PASS_AT } from './passroad.js';
+import * as tower from './garageroad.js';
 
 export const DOWN = 3,
   SWAP = TUN / 2,
@@ -53,6 +54,7 @@ export const ROADS = [
   str(2, 'harumi', 'Harumi-dori', '晴海通り'),
   str(3, 'sotobori', 'Sotobori-dori', '外堀通り'),
   { id: 'pass', di: PASS, name: 'Tsukimi Pass', jp: '月見峠', path: passPath, half, lane },
+  { id: 'garage', di: tower.GARAGE, name: 'Hoshimi Parking', jp: '星見パーキング', path: tower.path, half: tower.half, lane: tower.lane },
 ];
 export const ROAD = Object.fromEntries(ROADS.map(r => [r.id, r]));
 const AVES = ['hakusan', 'hibiya', 'chuo', 'showa'],
@@ -65,6 +67,7 @@ for (const r of ROADS) {
   r.from = r.gated ? SWAP : 0;
   r.to = r.path.dead ? PASS_AT.park[1] - 6 : r.len - r.from; // a road with a dead end has a tunnel at its start only
   r.mouth = r.path.dead ? Infinity : r.len - TUN; // where the tunnel at its far end begins
+  if (r.id === 'garage') r.to = tower.PLACE.roof[1] - 6;
   r.cross = []; // crossings in order of s
 }
 
@@ -212,6 +215,15 @@ for (const id of [...RING, 'pass']) {
     r = rad(d) - Math.atan2(b.x - a.x, -(b.z - a.z));
   ROAD[id].put = { x, y, r, ax: a.x, az: a.z, c: Math.cos(r), q: Math.sin(r) };
 }
+{
+  // the garage stands beside the street its ramp opens from, square to it
+  const { path } = ROAD.garage,
+    { DOOR } = tower,
+    p = ROAD[DOOR.road].path.at(DOOR.s),
+    a = path.at(0),
+    r = p.a - Math.PI / 2;
+  ROAD.garage.put = { x: p.x, y: p.z, r, ax: a.x, az: a.z, c: Math.cos(r), q: Math.sin(r) };
+}
 function open(R, s) {
   const p = R.path.at(s),
     t = R.put;
@@ -302,12 +314,17 @@ const TURN = 25, // metres of driving a turn is worth
  *  Returns {len, legs: [{road, a, b}], turns: [{at, kind: left | right | straight | branch, name, jp, road, s}], back: true when you must turn round first} or null. */
 export function route(from, to, ways = streets.open) {
   // stops on each road: tunnel joints, crossings, and the two places asked for. A state is a stop and a direction.
-  const stops = {},
+  const { DOOR } = tower,
+    inside = (from.road === 'garage') !== (to.road === 'garage'),
+    stops = {},
     key = (r, i, d) => r + i + (d > 0 ? '+' : '-');
   for (const R of ROADS) {
     const l = R.cross.map(c => ({ s: c.s, c }));
     if (R.gated) l.push({ s: R.from, gate: -1 });
     if (R.gated && !R.path.dead) l.push({ s: R.to, gate: 1 });
+    // the garage has a door on a street: a stop there, for ways that begin or end inside
+    if (inside && R.id === 'garage') l.push({ s: R.from, door: DOOR.road });
+    if (inside && R.id === DOOR.road) l.push({ s: DOOR.s, door: 'garage' });
     if (R.id === from.road) l.push({ s: clamp(from.s, R.from, R.to), a: 1 });
     if (R.id === to.road) l.push({ s: clamp(to.s, R.from, R.to), z: 1 });
     stops[R.id] = l.sort((p, q) => p.s - q.s);
@@ -341,6 +358,16 @@ export function route(from, to, ways = streets.open) {
             n,
             'turn',
           );
+    if (q.door)
+      for (const d of q.door === 'garage' ? [1] : [1, -1])
+        add(
+          q.door,
+          stops[q.door].findIndex(x => x.door),
+          d,
+          n.c + TURN,
+          n,
+          'turn',
+        );
     if (q.gate && q.gate === n.dir) {
       exits(n.road, n.dir).forEach((r, k, all) => {
         const l = stops[r];
@@ -390,3 +417,4 @@ function trace(n, stops, from) {
   return { len, legs: legs.filter(l => l.a !== l.b || legs.length === 1), turns, back: !!from.dir && chain[0].dir !== from.dir };
 }
 export { HALF, TUN, PASS };
+export const { GARAGE, DOOR } = tower;

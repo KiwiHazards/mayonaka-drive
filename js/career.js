@@ -540,6 +540,11 @@ const SPOT = {
   d2: [3, 300, 'showa'],
   d3: [3, 200, 'kuramae'],
   d4: [3, 300, 'hakusan'],
+  // Hoshimi Parking: at the foot of its ramp, and up on the roof
+  g1: [5, 30, 'garage'],
+  g2: [5, 904, 'garage'],
+  // above the second hairpins of the pass
+  p5: [4, 2344, 'pass'],
 };
 const L = laps => ({ laps });
 const M = dist => ({ dist });
@@ -1353,6 +1358,91 @@ EVENTS.push(
   ),
 );
 for (const e of EVENTS.slice(BESIDE)) e.beside = true;
+/** Hoshimi Parking and drifting for two (js/garageroad.js, js/tandem.js). At the very end, so that the order of the others stays as it was.
+ *  long: scored as one long slide. lead: the rival who drifts with you; swap: where he lets you by, and the side he moves to for it;
+ *  pace: how much slower than his recorded run he goes. */
+EVENTS.push(
+  ev(
+    2,
+    'climb2',
+    'drift',
+    'g1',
+    TO('Roof', '屋上', 'garage', 858, 828),
+    'B',
+    'Five floors up',
+    '五階建ての渦',
+    'One bend, five floors, the whole city at the top. The longer a slide lasts, the more it is worth.',
+    [],
+    0,
+    900000,
+    800,
+    { long: true, target: [1500, 3400, 5600] },
+  ),
+  ev(
+    2,
+    'tandem2',
+    'drift',
+    'g1',
+    TO('Roof', '屋上', 'garage', 858, 828),
+    'B',
+    'Two in the spiral',
+    'ふたりの螺旋',
+    'Nao knows every pillar in here. Stay close, slide at the same angle, and do not touch. Then lead.',
+    [],
+    0,
+    900000,
+    800,
+    { lead: 'nao', swap: { swap: 430, aside: -1 }, target: [600, 1400, 2300] },
+  ),
+  ev(
+    3,
+    'tandem3',
+    'drift',
+    'p5',
+    TO('Below the bends', '坂の下', 'pass', 900, 1444),
+    'A',
+    'Moon and shadow',
+    '月と影',
+    'Down the hairpins with Kaoru, one behind the other. Close is good. Touching is worth nothing.',
+    [],
+    0,
+    1750000,
+    1300,
+    { closed: true, dir: -1, lead: 'kaoru', swap: { swap: 1640, aside: 1 }, target: [250, 600, 1050] },
+  ),
+  ev(
+    4,
+    'tandem4',
+    'drift',
+    'g2',
+    TO('Ramp foot', '一階', 'garage', 66, 838),
+    null,
+    'Falling in step',
+    '落ちる二台',
+    'Shin goes down from the roof without ever looking straight ahead. Match him, floor by floor.',
+    [],
+    0,
+    3200000,
+    2300,
+    { dir: -1, lead: 'shin', pace: 0.92, swap: { swap: 480, aside: -1 }, target: [500, 1200, 2000] },
+  ),
+  ev(
+    4,
+    'down4',
+    'time',
+    'g2',
+    TO('Ramp foot', '一階', 'garage', 66, 838),
+    null,
+    'Last car out',
+    '最後の出庫',
+    'The barrier comes down at closing time. Roof to street, as fast as the walls allow.',
+    [],
+    0,
+    3200000,
+    2300,
+    { dir: -1 },
+  ),
+);
 const BY_ID = Object.fromEntries(EVENTS.map(e => [e.id, e]));
 /** Who is about at night: rivals first met in this chapter or the one before */
 const FIRST = Object.fromEntries(

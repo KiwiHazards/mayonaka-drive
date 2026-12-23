@@ -13,6 +13,7 @@ import { ROAD, RING } from './net.js';
 import { createShutdown } from './shutdown.js';
 import buildDowntown, { buildForks } from './districts/downtown.js';
 import buildPass from './districts/pass.js';
+import buildGarage from './districts/garage.js';
 import { SHOPS, Career } from './career.js';
 import { BAR } from './story.js';
 import { createSaves } from './saves.js';
@@ -40,6 +41,7 @@ const stage = $('stage'),
   DEFS = [roppongi, shinjuku, bay],
   DOWN = DEFS.length,
   PASS = 4,
+  GARAGE = 5,
   SWAP = TUN / 2;
 const S = {
   di: 0,
@@ -213,13 +215,24 @@ function buildMountain() {
   scene.add(w.group);
   return (world[PASS] = w);
 }
+/** Hoshimi Parking downtown: the same */
+function buildTower() {
+  if (world[GARAGE]) return world[GARAGE];
+  const w = buildGarage();
+  LOD.tag(w.group);
+  pack(w.group);
+  release(w.group);
+  w.group.visible = false;
+  scene.add(w.group);
+  return (world[GARAGE] = w);
+}
 /** Same world, another road of it */
 function setRoad(road) {
   S.road = road;
   if (S.di >= DOWN) D.path = ROAD[road].path;
 }
-function enter(i, road = i === DOWN ? 'hibiya' : i === PASS ? 'pass' : RING[i]) {
-  D = i === DOWN ? buildGrid() : i === PASS ? buildMountain() : buildDistrict(i);
+function enter(i, road = i === DOWN ? 'hibiya' : i === PASS ? 'pass' : i === GARAGE ? 'garage' : RING[i]) {
+  D = i === DOWN ? buildGrid() : i === PASS ? buildMountain() : i === GARAGE ? buildTower() : buildDistrict(i);
   world.forEach((w, k) => w && (w.group.visible = k === i));
   S.di = i;
   setRoad(road);
@@ -267,7 +280,7 @@ function pickAround() {
     fx = ahead.x / k,
     fz = ahead.z / k;
   best.length = 0;
-  for (const l of D.near(c.x, c.z, R)) {
+  for (const l of D.near(c.x, c.z, R, c.y)) {
     const dx = l.x - c.x,
       dz = l.z - c.z,
       q = Math.hypot(dx, l.y - c.y, dz) - l.r * 0.5 + clamp((-dx * fx - dz * fz - 2) * 1.5, 0, 22);
@@ -509,7 +522,7 @@ function poseHero(dt) {
 
 // ---------- frame ----------
 /** How much of the mirror in the road to show: it is level, so on the pass only the start of the tunnel at its foot has one */
-const mirrored = () => (D.path.hs ? 1 - clamp((S.s - 158) / 24, 0, 1) : 1);
+const mirrored = () => (S.di === GARAGE ? 0 : D.path.hs ? 1 - clamp((S.s - 158) / 24, 0, 1) : 1);
 const tmpV = new THREE.Vector3();
 function frame(dt, full) {
   U.uTime.value = S.t;
