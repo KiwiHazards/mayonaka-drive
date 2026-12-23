@@ -428,13 +428,13 @@ if (what !== 'quick') {
     await p.evaluate(() => (gps.setSize('off'), show()));
     await p.waitForTimeout(200);
     await snap('off');
-    // clicking or tapping the minimap goes round the three sizes
+    // a click or tap on the minimap: larger, then the full map (tools/touch.mjs), small again behind it
     const sizes = [];
     for (let i = 0; i < 3; i++) {
       await p.evaluate(() => document.querySelector('.hud-map').click());
       sizes.push(await p.evaluate(() => gps.size));
     }
-    ok(sizes.join() === 'near,wide,off', `${w}x${h}: the minimap steps ${sizes}`);
+    ok(sizes.join() === 'near,wide,near', `${w}x${h}: the minimap steps ${sizes}`);
     await p.evaluate(() => {
       gps.setSize('near');
       gps.clear();

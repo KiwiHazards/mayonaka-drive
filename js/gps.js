@@ -749,14 +749,20 @@ export function createGps(kit) {
     sound('move');
     return setSize({ near: 'wide', wide: 'off', off: 'near' }[size]);
   }
-  /** The minimap canvas of the HUD: click, tap or K changes its size */
+  /** A tap or click: small, large, then the full map. K also has 'off', and a tap brings it back from there */
+  function tap() {
+    if (size !== 'wide') return size === 'off' ? cycle() : (sound('move'), setSize('wide'));
+    setSize('near');
+    act('openMap');
+  }
+  /** The minimap canvas of the HUD */
   function attach(cv) {
     canvas = cv;
     cv.dataset.size = size;
     cv.setAttribute('role', 'button');
     cv.setAttribute('tabindex', '-1');
-    cv.setAttribute('aria-label', 'Minimap. Press to change size');
-    cv.addEventListener('click', cycle);
+    cv.setAttribute('aria-label', 'Minimap. Press for a larger one, press again for the full map');
+    cv.addEventListener('click', tap);
     cv.hidden = true;
   }
 

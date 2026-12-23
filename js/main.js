@@ -903,6 +903,7 @@ function makeCampaign(saved) {
           if (camp.career.state.current) camp.fit();
         }),
       resume,
+      openMap: () => openMap(),
       // the ending, from the results of the finale or from the menu
       canEnding: () => camp.ending.can(),
       offeredEnding: () => camp.ending.offered(),
@@ -1401,16 +1402,41 @@ function bind() {
   document.addEventListener('fullscreenchange', () => {
     if (!document.fullscreenElement) document.body.classList.remove('bare');
   });
-  for (const e of document.querySelectorAll('[data-hold]')) {
-    const k = e.dataset.hold,
-      up = () => {
-        held[k] = false;
-      };
+  const fingers = new Map(), // finger: the buttons it holds
+    pedals = [...document.querySelectorAll('[data-hold]')];
+  // in the campaign a thumb may slide from one button to the next; from the gas on to drift or nitro it holds both
+  const slid = (keys, to) => {
+    const side = k => (k === 'left' || k === 'right' ? 1 : 0);
+    if (!to || side(to) !== side(keys[0])) return keys;
+    return (to === 'hand' || to === 'nos') && (keys.includes('gas') || to === keys[0])
+      ? [...new Set(keys.includes('gas') ? ['gas', to] : [to])]
+      : [to];
+  };
+  const press = () => {
+    const now = menu?.isOpen ? new Set() : new Set([...fingers.values()].flat());
+    for (const e of pedals) {
+      held[e.dataset.hold] = now.has(e.dataset.hold);
+      e.classList.toggle('on', now.has(e.dataset.hold));
+    }
+  };
+  for (const e of pedals) {
+    const up = x => {
+      if (fingers.delete(x.pointerId)) press();
+    };
     e.addEventListener('pointerdown', x => {
       x.preventDefault();
       e.setPointerCapture?.(x.pointerId);
       if (!S.camp) start();
-      held[k] = true;
+      fingers.set(x.pointerId, [e.dataset.hold]);
+      press();
+    });
+    e.addEventListener('pointermove', x => {
+      const was = fingers.get(x.pointerId);
+      if (!S.camp || !was) return;
+      const now = slid(was, document.elementFromPoint(x.clientX, x.clientY)?.closest('[data-hold]')?.dataset.hold);
+      if (now.join() === was.join()) return;
+      fingers.set(x.pointerId, now);
+      press();
     });
     for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) e.addEventListener(n, up);
     e.addEventListener('contextmenu', x => x.preventDefault());

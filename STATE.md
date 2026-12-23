@@ -15,6 +15,10 @@ A baked list of what each 10 m of road can see: with a safe margin it saved only
 The files run as they are on any web server. GitHub Pages serves `main` at https://kiwihazards.github.io/mayonaka-drive/, a minute or two after every push. On an iPhone: Safari, Share, Add to Home Screen opens it full screen with its own icon.
 There is no cloud copy of saves there: they stay on the device, and the home screen app and Safari each keep their own. Save account, "Move a save by code" carries one over.
 
+## On a phone
+js/phone.js: a quick double tap or two thumbs never zoom the page, and the screen stays on while driving. A tap on the minimap makes it large, the next opens the full map (K still goes near, wide, off). In the campaign a thumb can slide from button to button, and from the gas on to drift or nitro with the gas still held; held buttons light up. The saving icon stands beside the menu button, controls on the map and at the mechanic are 44 px. Checked with `tools/touch.mjs` upright and on its side, casual 0.0. Not checked on a real iPhone.
+Ideas not built: automatic gas, tilt steering, larger or movable buttons.
+
 ## Hidden parts, tougher "Shake them", rivals that crash
 Eight parts that are not road legal (js/stash.js), one to three jobs' worth at a time: each finished job for the bar raises your level (0 to 6) and brings the tips for that level. A tip is a red circle on the map and an entry under Rumours; in it stands a red lantern by a locker, crate, drums or a small shrine. Stop there and the part is the garage's. Fit up to three per car in Garage, Back room. They change the car as driven and its rating, but not what rivals, police and par times are measured by. Police notice the loud ones from further away, and fines are half as high again.
 "Shake them" events now come in groups (2, 3 and 4): lose one and a hotter one follows from close behind, with road blocks from the third group on or at heat 4. A police car put out of it takes 4 s off the clock. Times are new; old medals stay, old times that cannot be beaten are dropped.

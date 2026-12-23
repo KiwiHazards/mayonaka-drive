@@ -147,3 +147,11 @@
     min-height: 0;
   }
 }
+/* a phone on its side, in the campaign: beside the minimap, which can be pressed */
+@media (hover: none) and (min-width: 561px) {
+  .camp #lesson {
+    left: 104px;
+    top: 58px;
+    width: 250px;
+  }
+}

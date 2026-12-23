@@ -160,6 +160,7 @@ The mountain pass (`di` 4, road `pass`, js/passroad.js) is the one road with hil
 | js/kit.js | `Path`, `Mesher`, `Chunks`, `Atlas` (signs), night and glow materials, lamp shader code |
 | js/lod.js, js/pack.js | Campaign only, from its first start (`lighten()` in main.js): thinner index lists of the district meshes, borrowed by each view (`pipe.lod`, `pipe.reflect`, set per level in quality.js; `material.userData.whole` keeps a mesh complete), and less memory (`release` drops the page's copy of what is on the card, `pack` puts tint and fx of downtown and the pass in a table) |
 | app.webmanifest, art/icon-*.png | Name and icons for the home screen of a phone, when the game is served as a website |
+| js/phone.js | Phones: a quick second tap or two thumbs never zoom the page (the tap still counts as a click), and the screen stays on while driving |
 | js/road.js | Road surface shader, tunnels, lamp posts |
 | js/cams.js | Ten cameras, in road space |
 | js/districts/*.js | The three districts (big files: grep, read by range) |

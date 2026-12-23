@@ -554,3 +554,15 @@ body:not(.intro) #intro {
 #saving:not(.bad) span {
   display: none;
 }
+/* a phone: beside the menu button, clear of the money, the minimap and the thumbs. The icon says it alone unless something is wrong */
+@media (hover: none) {
+  .camp #corner {
+    left: auto;
+    right: 60px;
+    top: 8px;
+    flex-direction: row-reverse;
+  }
+  .camp #saving:not(.bad) span {
+    display: none;
+  }
+}

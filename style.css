@@ -13,6 +13,7 @@
 html,
 body {
   height: 100%;
+  touch-action: manipulation; /* no zoom on a double tap, see js/phone.js */
 }
 body {
   margin: 0;
@@ -711,4 +712,12 @@ body {
   #touch {
     bottom: 30px;
   }
+}
+
+.camp #touch .on {
+  background: rgba(118, 96, 156, 0.92);
+  box-shadow: inset 0 0 0 2px var(--vfd);
+}
+.camp #touch [data-hold='gas'].on {
+  background: rgba(236, 84, 88, 0.95);
 }

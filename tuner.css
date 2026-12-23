@@ -418,3 +418,13 @@
     bottom: 176px;
   }
 }
+/* fingers need more than a mouse does */
+@media (hover: none) {
+  .cm .tn-chip,
+  .cm .tn-step {
+    min-height: 44px;
+  }
+  .tn-track {
+    height: 44px;
+  }
+}

@@ -343,3 +343,9 @@
     align-content: end;
   }
 }
+@media (hover: none) {
+  .cm .gps-tools .gps-tool {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
