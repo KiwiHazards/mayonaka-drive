@@ -22,6 +22,8 @@ const DELAY = 0.35, // seconds before it moves off, as a person would
   RUNOUT = 30, // the line goes on this far, past the finish
   LANE = 2.1,
   KERB = 5.4,
+  EDGE = 5.6, // as far as it goes to either side on an empty road
+  G = 9.81,
   ARC = 12, // radius of a turn at a junction
   STEP = 0.05,
   ROUND = 2 * Math.PI,
@@ -77,7 +79,36 @@ export function onRoad(id, x, z, h = 0) {
 }
 
 // ---------------------------------------------------------------- the line: {road (index), s, lat, psi, d}; d = metres of the event covered
-/** Round the loop: our side of the road, a little towards the inside of each bend */
+/** With the road to itself: from edge to edge, the way that bends least. k: the road's own bend at every metre. Returns lat at every metre. */
+function wideLine(k) {
+  const H = 10,
+    n = Math.ceil(k.length / H) + 3,
+    c = new Float64Array(n), // how far the bend pushes the line aside over one step
+    y = new Float64Array(n).fill(-LANE);
+  for (let j = 0; j < n; j++) {
+    let sum = 0;
+    for (let i = 0; i < H; i++) sum += k[clamp(j * H + i - H / 2, 0, k.length - 1)];
+    c[j] = sum * H;
+  }
+  // least squares of the bend that is left, one point after another until it settles. The first two points hold the start in our lane
+  for (let pass = 0; pass < 300; pass++)
+    for (let j = 2; j < n - 2; j++) {
+      const before = y[j - 2] - 2 * y[j - 1] + y[j] + c[j - 1],
+        here = y[j - 1] - 2 * y[j] + y[j + 1] + c[j],
+        after = y[j] - 2 * y[j + 1] + y[j + 2] + c[j + 1];
+      y[j] = clamp(y[j] - ((before - 2 * here + after) * 1.75) / 6, -EDGE, EDGE);
+    }
+  return Float64Array.from(k, (_, x) => {
+    const j = Math.floor(x / H),
+      f = x / H - j,
+      p = y[Math.max(0, j - 1)],
+      q = y[j],
+      r = y[j + 1],
+      s = y[j + 2];
+    return ((1 - f) ** 3 * p + (3 * f ** 3 - 6 * f * f + 4) * q + (-3 * f ** 3 + 3 * f * f + 3 * f + 1) * r + f ** 3 * s) / 6;
+  });
+}
+/** Round the loop: our side of the road, a little towards the inside of each bend; all of it where the road is closed */
 function loopLine(e, dist) {
   const off = [];
   let loop = 0;
@@ -104,11 +135,12 @@ function loopLine(e, dist) {
         return (sum[b + 1] - sum[a]) / (b + 1 - a);
       });
     },
-    bend = mean(mean(k));
+    bend = mean(mean(k)),
+    wide = e.closed && wideLine(k);
   const line = [];
   for (let x = 0; x <= n; x++) {
     const want = clamp(-3.6 + 420 * bend[x], -5.2, -2),
-      lat = -LANE + (want + LANE) * ease(x / 150);
+      lat = wide ? wide[x] : -LANE + (want + LANE) * ease(x / 150);
     line.push({ road: 0, s: x, lat, psi: 0, d: x });
   }
   for (let x = 0; x < n; x++) line[x].psi = Math.atan(line[x + 1].lat - line[x].lat);
@@ -153,7 +185,7 @@ function cityLine(e) {
       end = len - arc.before;
     }
     const lane = x => {
-      let v = LANE;
+      let v = ROAD[l.road].lane?.(l.a + l.dir * x) ?? LANE; // a narrow road has its own
       if (l.branch) v += (KERB - LANE) * ease((x - (len - 190)) / 110);
       if (prev?.branch) v += (KERB - LANE) * (1 - ease((x - 20) / 110));
       return -l.dir * v;
@@ -200,6 +232,7 @@ function measure(line) {
     }
     p.u = u;
     p.k = k;
+    p.g = ROADS[p.road].path.slope(p.s) * Math.cos(p.psi); // the hill, + = up
   });
 }
 
@@ -222,8 +255,11 @@ export function goldRun(e, gold, spec) {
   if (e.road) measure(line);
   else line.forEach((p, i) => (p.u = i ? line[i - 1].u + Math.hypot(1, p.lat - line[i - 1].lat) : 0));
   const U = line[line.length - 1].u,
-    bends = new Float32Array(Math.ceil(U) + 2);
+    bends = new Float32Array(Math.ceil(U) + 2),
+    hills = line.some(p => p.g) && new Float32Array(Math.ceil(U) + 2),
+    slope = hills ? x => hills[Math.min(hills.length - 1, Math.round(x))] : null;
   for (const p of line) bends[Math.round(p.u)] = Math.max(bends[Math.round(p.u)], p.k);
+  if (hills) line.forEach((p, i) => hills.fill(p.g, Math.round(p.u), Math.round(line[i + 1]?.u ?? U) + 1));
   const v = profile(
       spec,
       x => {
@@ -232,7 +268,7 @@ export function goldRun(e, gold, spec) {
         return k;
       },
       U,
-      { skill: SKILL, wet: e.rain ? 1 : 0, line: 0.95 },
+      { skill: SKILL, wet: e.rain ? 1 : 0, line: 0.95, slope },
     ),
     vAt = u => {
       const i = Math.min(v.length - 1, Math.floor(u / 5)),
@@ -248,7 +284,7 @@ export function goldRun(e, gold, spec) {
     q = 0,
     raw = 0;
   while (u < U && us.length < 20000) {
-    q = Math.max(1, Math.min(vAt(u), q + Math.max(0, accel(spec, q)) * SKILL * STEP));
+    q = Math.max(1, Math.min(vAt(u), q + Math.max(0, accel(spec, q) - (slope ? G * slope(u) : 0)) * SKILL * STEP));
     const next = u + q * STEP;
     if (u < F && next >= F) raw = (us.length - 1 + (F - u) / (next - u)) * STEP;
     u = next;

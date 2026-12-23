@@ -1,9 +1,11 @@
 // Campaign mode: free roam, traffic on both sides, rivals, events, skill chains. main.js draws; drive.js moves the car; career.js keeps the money.
 import { THREE, Path, clamp, lerp } from './kit.js';
 import { TUN } from './road.js';
-import { ROAD, RING, DOWN, SWAP, WALL, pick, crossAt, reproject, route, streets, armOpen, courseOpen } from './net.js';
+import { ROAD, RING, DOWN, SWAP, WALL, pick, exits, crossAt, reproject, route, streets, armOpen, courseOpen } from './net.js';
 import { cityRun } from './runs.js';
 import { cityTraffic, clearCity } from './city.js';
+import { PASS, walls as passWalls, half as passHalf, grade } from './passroad.js';
+import { passTraffic, passRival, passRace } from './passdrive.js';
 import { arms } from './cams.js';
 import { Body, profile, accel, lapTime } from './drive.js';
 import { HULL, hull, box, collide } from './crash.js';
@@ -152,6 +154,7 @@ export class Campaign {
   }
   half() {
     const S = this.E.S;
+    if (S.di === PASS) return passHalf(this.body.s, sgn(this.body.lat));
     // the elevated roads are wider than their tunnels: they narrow over the length of the mouth, so nobody is moved over in one go
     return S.di === DOWN || this.E.defs[S.di].kind === 'street' ? WALL : lerp(8.15, WALL, S.tun);
   }
@@ -203,7 +206,8 @@ export class Campaign {
   }
   put(di, s, lat, v = 0, road) {
     const { S, rig } = this.E;
-    road ||= RING[di] || 'hibiya';
+    road ||= RING[di] || (di === PASS ? 'pass' : 'hibiya');
+    if (di === PASS) lat = clamp(lat, -2.3, 2.3); // one lane each way
     if (S.di !== di) this.E.enter(di, road);
     else if (this.road !== road) this.E.setRoad(road);
     this.body.place(s, lat, v);
@@ -233,6 +237,7 @@ export class Campaign {
       const on = roadOf(spot),
         p = pathOf(on),
         at = p.at(spot.s);
+      if (on === 'pass' && lat === KERB) lat = -Math.min(8, passHalf(spot.s, -1) - 2.4);
       fx.marker(spot.id, { pos: p.pos(spot.s, lat, 0), a: at.a, color: TINT[kind], kind, on: 1 });
       if (on === road) this.spots.push({ ...spot, kind: as, lat });
     };
@@ -295,7 +300,7 @@ export class Campaign {
       const c = ROAD[this.road].cross,
         m = WALL - b.length / 2 - 0.05;
       s = clamp(s, c[0].s - m, c[c.length - 1].s + m);
-    }
+    } else if (path.dead) s = Math.min(s, ROAD[this.road].to);
     b.place(s, face > 0 ? -2.1 : 2.1, 0, face > 0 ? 0 : Math.PI);
     this.dropSkill();
     this.clearTraffic(60);
@@ -333,10 +338,15 @@ export class Campaign {
     this.body.nitro = this.body.spec.nitro;
     const field = (ev.rivals || []).map(r => RIVALS[r]).filter(Boolean),
       n = field.length,
-      slot = i => [ev.s + 14 - i * 5.5, [-5.4, -2.1][i % 2]];
+      slot = i => [ev.s + (14 - i * 5.5) * (ev.dir || 1), [-5.4, -2.1][i % 2]];
     if (ev.type === 'duel') this.put(ev.di, ev.s, -5.4, 0, ev.road);
     else if (ev.type === 'job') this.put(ev.di, ev.s, ev.kind === 'duel' ? -5.4 : -2.1, 0, ev.road);
     else this.put(ev.di, slot(n)[0], n ? slot(n)[1] : -2.1, 0, ev.road);
+    if (ev.dir < 0) {
+      // down the mountain
+      this.body.place(this.body.s, 2.2, 0, Math.PI);
+      this.sync(0);
+    }
     this.g0 = this.G(ev.di, ev.s);
     this.dist = ev.dist || (ev.laps || 1) * this.loop;
     this.finish = ev.road ? null : mod(this.g0 + this.dist, this.loop);
@@ -431,6 +441,7 @@ export class Campaign {
       done: 0,
       rpm: 3000,
     });
+    if (ev.di === PASS) passRival(this.rivals[this.rivals.length - 1], ev, this.wet);
   }
   clearRivals() {
     this.slips?.left(); // a slip race still open is being left
@@ -645,8 +656,9 @@ export class Campaign {
   /** One step of the car: physics, the walls of a crossing and the hand-over to the crossing road */
   drive(dt, inp, env) {
     const b = this.body;
+    const pass = this.E.S.di === PASS;
     let c = this.E.S.di === DOWN ? crossAt(this.road, b.s, 40) : null;
-    if (!c) b.step(dt, inp, env);
+    if (!c && !pass) b.step(dt, inp, env);
     else {
       // near a crossing: our own walls, in steps as fine as the tyres', so no corner can be jumped
       const n = Math.ceil(dt / 0.006),
@@ -656,9 +668,10 @@ export class Campaign {
         i = inp;
       env.half = 1e9;
       for (let k = 0; k < n; k++) {
+        if (pass) env.slope = grade(b.s, b.lat);
         b.step(dt / n, i, env);
         shifted ||= b.shifted;
-        const h = c ? this.walls(c) : b.hit;
+        const h = c ? this.walls(c) : pass ? passWalls(b) : b.hit;
         if (h && (!hit || h.v > hit.v)) hit = h;
         if (c && Math.abs(b.lat) > HALF && Math.abs(b.s - c.s) <= WALL) {
           this.handOver(c);
@@ -725,6 +738,7 @@ export class Campaign {
     const b = this.body,
       c = this.E.S.di === DOWN ? crossAt(this.road, b.s, 40) : null;
     if (c) return this.walls(c);
+    if (this.E.S.di === PASS) return passWalls(b);
     const side = sgn(b.lat),
       max = this.half() - b.reach(0, side);
     if (Math.abs(b.lat) > max) {
@@ -752,15 +766,16 @@ export class Campaign {
       path = this.path;
     if (path.open) return;
     const L = path.len,
-      dir = b.s >= L - SWAP ? 1 : b.s < SWAP ? -1 : 0;
+      dir = b.s >= L - SWAP && !path.dead ? 1 : b.s < SWAP ? -1 : 0;
     if (!dir) return;
     const from = this.road,
-      to = pick(from, dir, b.lat, !this.free || !this.E.forks),
+      away = this.ev && this.ev.road !== 'pass' && dir > 0, // a run through the city never strays up the mountain
+      to = pick(from, dir, b.lat, !this.free || !this.E.forks || (away && exits(from, dir)[1] === 'pass')),
       di = ROAD[to].di,
       len = di < DOWN ? this.paths[di].len : ROAD[to].len,
       ds = dir > 0 ? -(L - 2 * SWAP) : len - 2 * SWAP,
-      wasDown = S.di === DOWN,
-      down = di === DOWN;
+      wasDown = S.di >= DOWN,
+      down = di >= DOWN;
     b.s += ds;
     carry(this, from, to, ds, dir);
     if (di !== S.di) this.E.enter(di, to);
@@ -773,6 +788,7 @@ export class Campaign {
         }
         t.s += ds;
         if (wasDown || down) t.road = to;
+        if (from === 'pass') t.lane = t.dir > 0 ? LANE[1] : LANE[2];
         if (t.s < 2 || t.s > len - 2) this.drop(t);
       }
     this.arrive();
@@ -782,8 +798,7 @@ export class Campaign {
     const { S } = this.E,
       b = this.body,
       p = b.spec,
-      path = this.path,
-      L = path.len;
+      path = this.path;
     S.s = b.s;
     S.lat = b.lat;
     S.v = b.speed;
@@ -801,9 +816,9 @@ export class Campaign {
     S.sig = 0;
     S.clock += dt / 4;
     if (S.flash > 0) S.flash -= dt;
-    S.tun = path.open ? 0 : Math.max(1 - clamp((b.s - TUN + 24) / 30, 0, 1), clamp((b.s - (L - TUN) + 6) / 30, 0, 1));
+    S.tun = path.open ? 0 : Math.max(1 - clamp((b.s - TUN + 24) / 30, 0, 1), clamp((b.s - ROAD[this.road].mouth + 6) / 30, 0, 1));
     S.rush = clamp((b.speed - 38) / 45, 0, 1) + (b.burning ? 0.5 : 0);
-    if (dt > 0 && S.di === DOWN) this.lastG = null;
+    if (dt > 0 && S.di >= DOWN) this.lastG = null;
     else if (dt > 0) {
       const g = this.G(S.di, b.s),
         d = mod(g - (this.lastG ?? g) + this.loop / 2, this.loop) - this.loop / 2;
@@ -891,6 +906,7 @@ export class Campaign {
   }
   traffic(dt) {
     if (this.E.S.di === DOWN) return cityTraffic(this, dt);
+    if (this.E.S.di === PASS) return passTraffic(this, dt);
     const { S, traffic, P } = this.E,
       b = this.body,
       face = Math.cos(b.psi) < 0 ? -1 : 1,
@@ -1020,7 +1036,7 @@ export class Campaign {
   poseCar(t, dt) {
     const g = t.o.group,
       p = this.paths[this.E.S.di].at(t.s);
-    g.position.set(p.x + Math.cos(p.a) * t.lat, 0, p.z + Math.sin(p.a) * t.lat);
+    g.position.set(p.x + Math.cos(p.a) * t.lat, p.y, p.z + Math.sin(p.a) * t.lat);
     g.rotation.set(0, -p.a + (t.dir < 0 ? Math.PI : 0) - t.yaw - Math.atan2(t.vl, Math.max(6, Math.abs(t.v))) * t.dir, 0);
     const indicator = t.stun > 0 && Math.abs(t.v) < 1.5 ? 2 : 0; // hazard lights: hit hard and stopped
     t.o.update({ dt, speed: Math.abs(t.v), brake: t.brake, t: this.E.S.t, rain: this.E.S.rain, indicator });
@@ -1033,6 +1049,7 @@ export class Campaign {
       b = this.body,
       run = this.mode === 'run' || this.mode === 'done';
     if (this.mode === 'run') this.time += dt;
+    if (S.di === PASS && this.rivals.length) return passRace(this, dt, run);
     let ahead = 0;
     this.draft = 0;
     const vs = b.along(),
@@ -1132,7 +1149,7 @@ export class Campaign {
       const p = this.paths[S.di].at(s),
         g = r.o.group;
       r.psi = lerp(r.psi, Math.atan2(r.vl, Math.max(r.v, 5)) * 1.3 + this.curveG(r.g) * r.v * 0.045, 1 - Math.exp(-dt * 8));
-      g.position.set(p.x + Math.cos(p.a) * r.lat, 0, p.z + Math.sin(p.a) * r.lat);
+      g.position.set(p.x + Math.cos(p.a) * r.lat, p.y, p.z + Math.sin(p.a) * r.lat);
       g.rotation.set(0, -p.a - r.psi, 0);
       g.updateMatrixWorld(true);
       r.o.update({
@@ -1193,8 +1210,8 @@ export class Campaign {
       return;
     }
     if (ev.limit) {
-      if (this.time >= ev.limit) this.end(true);
-      return;
+      if (this.time >= ev.limit) return this.end(true);
+      if (!ev.to) return;
     }
     if (ev.to && !this.cr) {
       if (this.road === ev.to.road && Math.abs(b.s - ev.to.s) < 14) return this.end(true);
@@ -1346,6 +1363,7 @@ export class Campaign {
         : this.rivals
             .map(r => {
               if (this.cr) return { road: r.road, s: r.s, lat: r.lat };
+              if (r.s != null) return { road: 'pass', s: r.s, lat: r.lat };
               const [di, s] = this.where(r.g);
               return { road: RING[di], s, lat: r.lat };
             })

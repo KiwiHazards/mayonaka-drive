@@ -13,6 +13,7 @@ const ok = (c, m) => {
   if (!c) bad++;
   console.log(c ? 'ok  ' : 'BAD ', m);
 };
+const WHO = [...new Set([1, 2, 3, 4, 5].flatMap(A.rivalsFor))]; // everyone met on the loop
 const added = B.EVENTS.filter(e => e.beside);
 ok(added.length === 6 && added.every(e => e.chapter === 5 && !e.boss && !e.needFans && !e.cls), 'six new events, all chapter 5, none a boss, none gated');
 ok(A.EVENTS.every((e, i) => B.EVENTS[i]?.id === e.id && JSON.stringify(B.EVENTS[i]) === JSON.stringify(e)), 'the old events are untouched and in their old order');
@@ -42,10 +43,10 @@ const seen = (M, S, save) => {
     chapter: c.chapter(),
     status: A.EVENTS.map(e => `${e.id}:${c.status(e.id).status}:${c.status(e.id).reason}`),
     about: M.rivalsFor(c.chapter()),
-    drive: Object.keys(M.RIVALS).map(r => c.rivalCar(r)),
+    drive: WHO.map(r => c.rivalCar(r)),
     parts: c.rivalParts(),
-    prize: Object.keys(M.RIVALS).map(r => [r, c.prize(r)]),
-    stake: Object.keys(M.RIVALS).map(r => [
+    prize: WHO.map(r => [r, c.prize(r)]),
+    stake: WHO.map(r => [
       r,
       S.offerKind(c, r),
       Object.keys(c.state.cars).map(k => S.canStake(c, r, k)),

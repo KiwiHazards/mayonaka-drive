@@ -200,7 +200,7 @@ export class Pipeline {
       m.uniforms.uReflMat.value.copy(this.reflMat);
     }
   }
-  render(scene, cam, { roads, probeAt, fade = 0, wetLens = 0, expo = 1, back = null, full = false, rush = 0, flare = 0.55 }) {
+  render(scene, cam, { roads, probeAt, fade = 0, wetLens = 0, expo = 1, back = null, full = false, rush = 0, flare = 0.55, mirror = 1 }) {
     const r = this.r;
     this.n++;
     r.info.reset();
@@ -210,7 +210,7 @@ export class Pipeline {
       for (const m of roads) m.uniforms.uRefOn.value = 0;
       this.probe(scene, probeAt, full);
     }
-    if (due || this.level < 3) this.mirror(scene, cam, roads);
+    if (mirror > 0 && (due || this.level < 3)) this.mirror(scene, cam, roads);
     if (back) {
       back.mesh.visible = false;
       back.setup(this.mc);
@@ -223,7 +223,7 @@ export class Pipeline {
       r.render(scene, this.mc);
       back.mesh.visible = true;
     }
-    for (const m of roads) m.uniforms.uRefOn.value = 1;
+    for (const m of roads) m.uniforms.uRefOn.value = mirror; // the mirror is a level plane at height 0: no use on a hill
     r.setRenderTarget(this.main);
     r.clear();
     r.render(scene, cam);

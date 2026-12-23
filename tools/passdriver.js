@@ -1,0 +1,84 @@
+// An automatic driver for the mountain pass, up or down it. Used by page/pass.js and page/passruns.js.
+// passDriver(D, C, S, P, {skill, keys, line}): takes over C.read. go(dir) sets off that way; P is js/passroad.js.
+// skill: how much of the tyres it dares to use; keys: on/off steering and pedals like a keyboard; line 0 to 1: how far it cuts across bends
+export function passDriver(D, C, S, P, { skill = 0.8, keys = false, line = 0.6, slide = 0, nitro = false } = {}) {
+  const b = C.body,
+    clamp = (x, a, c) => Math.max(a, Math.min(c, x)),
+    wrap = a => Math.atan2(Math.sin(a), Math.cos(a)),
+    N = Math.ceil(P.path.len / 4) + 1;
+  let dir = 1,
+    want = null,
+    still = 0,
+    back = 0,
+    jam = 0;
+  function profile() {
+    const sp = b.spec,
+      v = new Float32Array(N),
+      a = sp.grip * 9.81 * skill * (1 - 0.2 * S.rain),
+      stop = sp.brake * 9.81 * 0.62 * skill;
+    for (let i = 0; i < N; i++) {
+      const k = Math.abs(P.path.curve(i * 4));
+      v[i] = Math.min(60, Math.sqrt(a / Math.max(1e-4, k * (1 - 0.22 * line))));
+    }
+    const last = dir > 0 ? Math.floor((P.PLACE.park[1] - 26) / 4) : -1;
+    if (dir > 0) for (let i = last; i < N; i++) v[i] = 0;
+    for (let q = 1; q < N; q++) {
+      const i = dir > 0 ? N - 1 - q : q;
+      const n = v[i + dir] ?? 60;
+      v[i] = Math.min(v[i], Math.sqrt(n * n + 2 * stop * 4));
+    }
+    return v;
+  }
+  C.read = () => {
+    const i = C.inp;
+    want ||= profile();
+    const base = dir > 0 ? 0 : Math.PI,
+      look = 5 + b.speed * 0.34,
+      s = b.s + dir * look,
+      k = P.path.curve(s + dir * 6);
+    let lat = -dir * 2.2,
+      v = want[clamp(Math.round((b.s + dir * b.speed * 0.12) / 4), 0, N - 1)];
+    if (line) lat = clamp(lat + clamp(k * 60, -1, 1) * 3 * line, -P.half(s, -1) + 1.3, P.half(s, 1) - 1.3);
+    if (S.di !== 4) lat = -dir * 2.1;
+    // whatever is in the way: stay behind it, or keep to our own lane when it comes towards us
+    for (const t of [...D.traffic().filter(t => t.on), ...C.rivals.map(r => ({ s: r.s, lat: r.lat, v: r.vs, len: r.len }))]) {
+      const gap = (t.s - b.s) * dir,
+        ov = t.v * dir;
+      if (gap < -4 || gap > 60 + b.speed * 1.5) continue;
+      if (ov < -0.5) lat = -dir * Math.max(2.35, dir * -lat);
+      else if (Math.abs(t.lat - b.lat) < 2.4 && gap < 8 + b.speed * 1.4) v = Math.min(v, Math.max(0, ov + (gap - 9) * 0.6));
+    }
+    const p = C.path.pos(s, lat),
+      m = C.path.pos(b.s, b.lat),
+      h = C.path.at(b.s).a + b.psi,
+      e = wrap(Math.atan2(p.x - m.x, m.z - p.z) - h);
+    let st = clamp(e * 2.4 - b.r * 0.06, -1, 1);
+    if (Math.abs(wrap(b.psi - base)) > 1.2) v = Math.min(v, 7);
+    if (keys) st = Math.abs(st) < 0.2 ? 0 : Math.sign(st);
+    i.steer = st;
+    i.gas = b.speed < v ? (keys ? 1 : clamp((v - b.speed) * 0.5, 0.2, 1)) : 0;
+    i.brake = b.speed > v + 1 && b.u > 1 ? (keys ? 1 : clamp((b.speed - v) * 0.4, 0.2, 1)) : 0;
+    i.hand = slide && S.di === 4 && Math.abs(P.path.curve(b.s + dir * 9)) > 1 / 45 && b.speed > 9 && Math.abs(b.beta) < slide ? 1 : 0;
+    i.up = i.down = 0;
+    i.nos = nitro && v > b.speed + 6 && Math.abs(b.beta) < 0.1 ? 1 : 0;
+    if (still > 1.5 && v > 3 && back < -3) back = 1.4;
+    if ((back -= 1 / 60) > 0) Object.assign(i, { gas: 0, brake: 0.8, steer: -i.steer });
+    jam = b.speed < 0.6 ? jam + 1 / 60 : 0; // nose to nose with someone: back off and go round
+    if (jam > 8) {
+      back = 1.6;
+      jam = 0;
+    }
+    still = b.speed < 0.6 && v > 1 ? still + 1 / 60 : 0;
+    return i;
+  };
+  return {
+    go(d) {
+      dir = d;
+      want = null;
+      still = 0;
+    },
+    get dir() {
+      return dir;
+    },
+  };
+}

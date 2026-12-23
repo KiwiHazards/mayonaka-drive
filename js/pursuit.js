@@ -729,7 +729,8 @@ function cityHit(camp, h, t, dt) {
 export function carry(camp, from, to, ds, dir) {
   for (const h of camp.hostiles) {
     if (!h.on) continue;
-    if (h.road !== from) {
+    if (h.road !== from || ROAD[to].di > DOWN) {
+      // elsewhere, or the player took the mountain road: nobody follows there
       h.lost = true;
       h.leave();
       continue;
