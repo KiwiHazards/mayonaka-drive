@@ -6,6 +6,7 @@ import { shimbashi } from './quarters/shimbashi.js';
 import { ginza } from './quarters/ginza.js';
 import * as K from './quarters/common.js';
 import { VIA } from './viaduct.js';
+import { shopSpans } from './quarters/shoplots.js';
 
 const Y = 0.16, // pavement height
   END = 24.8, // width of what closes a road
@@ -100,6 +101,7 @@ export function buildBlocks(layer, blocks, grid) {
       Q.end(c, nextOf('end', b.quarter));
       taken[e.side].push([a, z]);
     }
+    for (const f of b.faces) taken[f.side].push(...shopSpans(b, f)); // built by quarters/shops.js
     // the shop fronts fill what is left of each face
     for (const f of b.faces) {
       const side = f.side,

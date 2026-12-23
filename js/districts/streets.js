@@ -4,6 +4,7 @@ import { TUN, buildTunnels } from '../road.js';
 import { SET, BOX, XS, ZS, QUARTERS, quarterAt } from './grid.js';
 import { ARMS, BAYS, groundMaterial, buildGround, buildSignals, between } from './junction.js';
 import { buildViaduct, VIA } from './viaduct.js';
+import { shopFront } from './quarters/shoplots.js';
 
 const UP = 0.16;
 const GATE = { n: ['湾岸', 'Bay'], s: ['湾岸', 'Bay'], w: ['新宿', 'Shinjuku'], e: ['六本木', 'Roppongi'] };
@@ -288,7 +289,8 @@ function furniture(layer, grid, say, faces) {
         // guard rails on the wide avenues, with a gap now and then
         if (road.axis === 'z' || road.gated) {
           for (let s = lo + 3; s + 6 < hi - 2; s += 6) {
-            if (Math.floor((s - lo) / 6) % 7 === 5 || (bay && s + 6 > bay.from && s < bay.to)) continue;
+            if (Math.floor((s - lo) / 6) % 7 === 5 || (bay && s + 6 > bay.from && s < bay.to) || shopFront(road.id, s + 3, side, 3))
+              continue;
             const { p, m } = at(road, s + 3, side, 7.9);
             if (Math.abs(p.z - 5) < 5 && road.axis === 'z') continue;
             m.set(quarterAt(p.x, p.z) === 'ginza' ? '#c8b890' : '#d0d4d8', 0.1, 0.4);
@@ -300,7 +302,7 @@ function furniture(layer, grid, say, faces) {
         for (let s = lo + 8 + r() * 14; s < hi - 6; s += 26 + r() * 22) {
           const kind = r(),
             { p, m, g, q } = at(road, s, side, 11.6);
-          if (!clear(road, p, 7)) continue;
+          if (!clear(road, p, 7) || shopFront(road.id, s, side, 4)) continue;
           if (kind < 0.42) {
             const k = 1 + ((r() * 2.6) | 0);
             for (let i = 0; i < k; i++) vending(m, faces, i * 1.05, 0, (r() * 3) | 0);
@@ -333,7 +335,7 @@ function furniture(layer, grid, say, faces) {
         let last = null;
         for (let s = lo + 5; s < hi - 3; s += 27) {
           const { p, m, q } = at(road, s, side, 11.95);
-          if (q === 'ginza' || !clear(road, p, 7)) {
+          if (q === 'ginza' || !clear(road, p, 7) || shopFront(road.id, s, side, 1)) {
             last = null;
             continue;
           }

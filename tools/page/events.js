@@ -25,6 +25,8 @@ const LOOP = EVENTS.filter(e => !e.road); // the city runs have page/runs.js
 for (let n = 0; n < LOOP.length; n++) {
   if (n % OF !== PART) continue;
   const id = LOOP[n].id;
+  C.start(id); // builds its cars, which uses random numbers
+  C.clearRivals();
   seed = n + 1;
   res = null;
   C.start(id);

@@ -130,20 +130,21 @@ C.roam();
 const menu = D.menu();
 menu.event('clock1');
 const row = () => document.querySelector('.cm-ghost'),
-  sw = () => document.querySelector('[data-k="ghost"]');
-ok(/^Ghost: \d:\d\d\.\d\d/.test(row()?.textContent) && sw().textContent === 'On', `card reads "${row()?.textContent}"`);
-sw().click();
-ok(sw().textContent === 'Off' && localStorage['mayonaka.ghost'] === '0' && sw().getAttribute('aria-pressed') === 'false', 'switched off, and remembered');
+  sw = v => document.querySelector(`[data-k="ghost-${v}"]`),
+  on = v => sw(v)?.getAttribute('aria-pressed') === 'true';
+ok(/Your car drives \d:\d\d\.\d\d/.test(row()?.textContent) && on('own') && sw('gold') && sw('off'), `card reads "${row()?.textContent}"`);
+sw('off').click();
+ok(on('off') && localStorage['mayonaka.ghost'] === '0', 'switched off, and remembered');
 menu.close();
 drive('clock1', { stop: 8 });
 ok(!C.ghost.run && !C.hud().ghost && C.ghost.on, 'off: no ghost car and no gap, the run is still recorded');
 menu.event('clock1');
-sw().click();
-ok(sw().textContent === 'On' && localStorage['mayonaka.ghost'] === '1', 'switched on again');
+sw('own').click();
+ok(on('own') && localStorage['mayonaka.ghost'] === '1', 'switched on again');
 menu.event('race3');
 ok(!row(), 'no line on a race card');
 menu.event('clock2');
-ok(!row(), 'no line where there is no ghost yet');
+ok(on('gold') && !sw('own'), 'no run yet: gold, and no button for your best');
 menu.close();
 
 // a run that fails leaves nothing
@@ -158,7 +159,7 @@ ok(!stored(), 'a failed run is not kept');
 for (const junk of ['{', 'null', '{"clock1":{"p":1,"n":3000,"t":50,"car":"tsubame","d":"!!"}}', '{"clock1":{"p":1,"n":3000,"t":50,"car":"nothing","d":"AAAA"}}']) {
   localStorage['mayonaka.ghosts'] = junk;
   const r = drive('clock1', { stop: 6 });
-  ok(C.mode === 'run' && !C.ghost.run, `junk "${junk.slice(0, 40)}": the event runs without a ghost`);
+  ok(C.mode === 'run' && C.ghost.gold, `junk "${junk.slice(0, 40)}": the event runs with the gold ghost instead`);
 }
 const real = Object.getOwnPropertyDescriptor(window, 'localStorage');
 Object.defineProperty(window, 'localStorage', {
@@ -170,7 +171,7 @@ Object.defineProperty(window, 'localStorage', {
 const b = drive('clock1');
 ok(b?.ghost && !b.ghost.saved && b.medal !== undefined, 'blocked storage: the run finishes and pays as usual');
 menu.event('clock1');
-ok(!row() && menu.isOpen, 'blocked storage: the card opens without the line');
+ok(row() && !sw('own') && menu.isOpen, 'blocked storage: the card opens, with gold only');
 menu.close();
 Object.defineProperty(window, 'localStorage', real);
 

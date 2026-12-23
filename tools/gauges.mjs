@@ -108,6 +108,9 @@ if (part === 'shop') {
   ok((await p.evaluate(() => document.querySelector('.gg-bench canvas').getAttribute('aria-label'))) === 'Preview: Blue digital', 'the bench shows it before it is bought');
   await walk('fit');
   await press('Enter');
+  ok((await st()).cash === 300000 && (await at()) === 'pay', 'the first press only asks');
+  await p.waitForTimeout(400);
+  await press('Enter');
   ok(JSON.stringify(await st()) === '{"cash":140000,"own":"vfd","fit":{"cluster":"vfd"}}', 'bought and fitted ' + JSON.stringify(await st()));
   await p.waitForTimeout(2600);
   await shot('shop-vfd');
@@ -117,11 +120,15 @@ if (part === 'shop') {
   ok((await st()).cash === 140000 && (await st()).own === 'vfd', 'too dear: nothing changes');
   await walk('g-boost');
   await press('Enter');
+  await p.waitForTimeout(400);
+  await press('Enter');
   await walk('g-boost');
   await press('Enter', 'Enter');
   ok((await st()).fit.boost === true && (await st()).cash === 70000, 'an extra goes on, off and on again for one price');
   for (let i = 0; i < 9 && !/^g-(own|green|amber|ice|red|white)$/.test(await at()); i++) await press('ArrowDown');
   await walk('g-green', 'ArrowLeft', 5);
+  await press('Enter');
+  await p.waitForTimeout(400);
   await press('Enter');
   await p.waitForTimeout(700);
   await shot('shop-more');
