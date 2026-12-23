@@ -1,10 +1,11 @@
 // The campaign's menus and HUD, built in the DOM inside `root`. Styles: campaign.css.
-import { createTuner, createSlideGauge } from './tuner.js';
+import { createTuner, createSlideGauge, createRide } from './tuner.js';
 import { createGps } from './gps.js';
 import { createBench, LIGHTS } from './gauges.js';
 import { ghostRow, ghostFact, ghostHud } from './ghost.js';
 import { restoring, owned, foundCount, restoreRows, rumourScreen } from './finds-ui.js';
 import { findOf } from './finds.js';
+import { meetScreens } from './meet.js';
 import {
   GAUGES,
   GAUGE_IDS,
@@ -13,6 +14,7 @@ import {
   STARTERS,
   PARTS,
   PART_IDS,
+  PART_LEVELS,
   EVENTS,
   TRAPS,
   RIVALS,
@@ -21,7 +23,10 @@ import {
   LOOK_COST,
   eventById,
   eventLength,
+  carValue,
+  ownedParts,
 } from './career.js';
+import { card as slipCard } from './slips.js';
 
 // ---------------------------------------------------------------- small helpers
 const SVGNS = 'http://www.w3.org/2000/svg';
@@ -44,6 +49,7 @@ const s = (tag, attrs = {}) => {
 };
 const ICON = {
   // 8x8 pixel icons
+  meet: 'M3 0h2v1H3zM3 1h2v1H3zM2 3h4v1h1v1h1v2H7v1H6V7H2v1H1V7H0V5h1V4h1z',
   race: 'M1 0h1v8H1zM2 0h2v2H2zM4 2h2v2H4zM6 0h1v2H6zM2 4h2v1H2z',
   time: 'M2 0h4v1H2zM1 1h1v1H1zM6 1h1v1H6zM0 2h1v4H0zM7 2h1v4H7zM1 6h1v1H1zM6 6h1v1H6zM2 7h4v1H2zM3 2h1v3h3v1H3z',
   drift: 'M2 1h5v1H2zM1 2h1v1H1zM7 2h1v1H7zM6 3h1v1H6zM4 4h2v1H4zM2 5h2v1H2zM1 6h1v1H1zM2 7h5v1H2z',
@@ -141,9 +147,11 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
   const top = () => stack[stack.length - 1];
   const car = () => career.state.current;
   const carName = id => CAR_STATS[id].name;
-  const preview = (id, look) => {
+  /** Show a car, as it is or with another look or parts. what: the thing to look at, as in js/workshop.js focus */
+  const preview = (id, look, parts, what = 'car', level) => {
     previewing = true;
-    act('preview', id, look || career.state.cars[id]?.look || restoring(career, id) || { paint: 0, wheels: 0, wing: 0, glow: 0 });
+    act('preview', id, look || career.state.cars[id]?.look || restoring(career, id) || { paint: 0, wheels: 0, wing: 0, glow: 0 }, parts);
+    act('focus', what, level);
   };
   const endPreview = () => {
     if (previewing) {
@@ -217,6 +225,50 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     );
   }
 
+  // ------------------------------------------------------------ paying
+  // Nothing is paid for on the first press: it is shown first, then this bar at the foot of the panel asks once more.
+  let ask = null;
+  const settle = () => (ask = null);
+  /** Ask before paying. what: the name shown, run: does it, key: the button to go back to, stay: leave the focus there, wear: what is tried on meanwhile */
+  const buy = (what, price, run, { key, stay, wear } = {}) => {
+    ask = { what, price, run, key, wear, on: top(), t: performance.now() };
+    sound('ok');
+    say(`${what} for ${yen(price)}?`);
+    lastFocus = stay ? key : 'pay';
+    render();
+  };
+  /** The bar for the panel's foot, or null */
+  const payBar = () => {
+    if (ask && ask.on !== top()) ask = null;
+    if (!ask) return null;
+    const { what, price, run, key, t } = ask,
+      left = career.state.cash - price;
+    return [
+      h('p', { class: 'cm-ask' }, h('b', { text: what }), h('small', { text: left < 0 ? 'Not enough money' : `${yen(left)} left after` })),
+      button(
+        left < 0 ? `${yen(-left)} short` : `Pay ${yen(price)}`,
+        () => {
+          // a held key or a double tap must not pay by itself
+          if (performance.now() - t < 350) return;
+          settle();
+          lastFocus = key || null;
+          run();
+        },
+        { class: 'cm-primary', 'data-k': 'pay', 'aria-disabled': left < 0 ? 'true' : null, why: 'Not enough money' },
+      ),
+      button(
+        'Not now',
+        () => {
+          settle();
+          sound('back');
+          lastFocus = key || null;
+          render();
+        },
+        { 'data-k': 'notnow' },
+      ),
+    ];
+  };
+
   // ------------------------------------------------------------ screens
   // changing nights: a small mark in the pause menu, only when tonight is not clear
   const tonight = () => {
@@ -287,10 +339,11 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
         mine = EVENTS.filter(e => e.chapter === n),
         done = mine.filter(e => career.state.done[e.id]).length;
       if (car()) preview(car());
-      const on = act('racing');
+      const on = act('racing'),
+        slip = act('slipRace');
       const item = (label, jp, ico, fn, k) =>
         button([icon(ico), h('span', { text: label }), h('small', { lang: 'ja', text: jp })], fn, { class: 'cm-item', 'data-k': k });
-      return panel(
+      const hub = panel(
         'side',
         'Midnight loop',
         '真夜中の環',
@@ -332,6 +385,19 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
                   'quit',
                 )
               : null,
+            act('battling')
+              ? item(
+                  'Give up the battle',
+                  'やめる',
+                  'player',
+                  () => {
+                    sound('back');
+                    close();
+                    act('quit');
+                  },
+                  'quit',
+                )
+              : null,
             item('Map', '地図', 'race', () => go('map'), 'map'),
             item('Garage', '車庫', 'garage', () => go('garage'), 'garage'),
             car() ? item('Mechanic', '整備士', 'garage', () => go('setup', car()), 'setup') : null,
@@ -362,6 +428,10 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
           ),
         ],
       );
+      if (slip) slipPause(hub, slip);
+      else if (career.state.slip?.prize)
+        hub.querySelector('.cm-menu').prepend(item('Collect winnings', '賞品', 'star', () => go('slipResult'), 'prize'));
+      return hub;
     },
     settings() {
       return panel('side', 'Settings', '設定', [
@@ -372,7 +442,12 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       ]);
     },
     map: () => gps.screen(),
-    setup: id => tuner.screen(id || car()),
+    meet: () => meets.screen(),
+    meetlook: () => meets.close(),
+    setup: id => {
+      preview(id || car(), null, null, 'setup');
+      return tuner.screen(id || car());
+    },
     garage() {
       const ids = owned(career, CAR_IDS);
       const id = career.owns(sel.garage) || restoring(career, sel.garage) ? sel.garage : car();
@@ -409,11 +484,13 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
                     button('Setup', () => go('setup', k), { 'data-k': 'setup' }),
                     button('Look', () => go('look', k), { 'data-k': 'look' }),
                     button('Gauges', () => ((sel.gauge = null), go('gauges', k)), { 'data-k': 'gauges' }),
+                    tuner.hireButton(k),
                   ),
                 ],
               ),
             )
           : h('p', { class: 'cm-note', text: 'No car yet.' }),
+        payBar(),
       );
       // the cars still under restoration, after the ones that drive
       el.querySelector('.cm-body').append(
@@ -440,6 +517,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
             k === id,
             () => {
               sel.dealer = k;
+              settle();
               render();
             },
             c.name,
@@ -464,60 +542,122 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
                   )
                 : button(
                     short ? `${yen(c.price - career.state.cash)} short` : `Buy for ${yen(c.price)}`,
-                    () => attempt(career.buyCar(k), c.name + ' bought'),
+                    () => buy(c.name, c.price, () => attempt(career.buyCar(k), c.name + ' bought'), { key: 'buy' }),
                     { class: 'cm-primary', 'data-k': 'buy', 'aria-disabled': short ? 'true' : null, why: 'Not enough money' },
                   ),
             ],
           );
         }),
+        payBar(),
       );
     },
     tune(id) {
-      preview(id);
-      const open = (sel.part ||= PART_IDS[0]);
-      return panel('side', 'Tune', '整備', [
+      const open = (sel.part ||= PART_IDS[0]),
+        lv = career.level(id, open),
+        own = career.ownedLevel(id, open),
+        next = own > lv || own === 3 ? lv : own + 1; // with better parts in store, stay on what is fitted: never one press from buying
+      // the level being looked at: the next one to buy, until another is picked
+      const at = sel.level?.key === id + open ? sel.level.n : next;
+      const show = n => preview(id, null, { ...career.state.cars[id].parts, [open]: n }, open, n);
+      show(at);
+      const pick = n => {
+        sel.level = { key: id + open, n };
+        settle();
+        if (keys && n !== lv) lastFocus = 'fit';
+        render();
+      };
+      const fitted = (r, msg) => {
+        sel.level = null;
+        attempt(r, msg);
+      };
+      const body = [
         h('div', { class: 'cm-sub' }, h('span', { text: carName(id) }), badge(career.rating(id))),
         PART_IDS.map(p => {
-          const lv = career.level(id, p),
-            cost = career.partCost(id, p),
-            short = cost != null && career.state.cash < cost;
+          const now = career.level(id, p),
+            have = career.ownedLevel(id, p),
+            cost = career.partCost(id, p);
           const pips = h(
             'span',
-            { class: 'cm-pips', role: 'img', 'aria-label': `Level ${lv} of 3` },
-            [0, 1, 2].map(i => h('i', { class: i < lv ? 'on' : '' })),
+            { class: 'cm-pips', role: 'img', 'aria-label': `Level ${now} of 3${have > now ? `, level ${have} in store` : ''}` },
+            [0, 1, 2].map(i => h('i', { class: i < now ? 'on' : i < have ? 'had' : '' })),
           );
           return row(
             p,
             p === open,
             () => {
               sel.part = p;
+              sel.level = null;
+              settle();
               render();
             },
             PARTS[p].name,
-            cost == null ? 'Maxed' : yen(cost),
+            have > now ? PART_LEVELS[p][now] : cost == null ? 'Maxed' : yen(cost),
             pips,
             () => {
-              const c = career.compare(id, p);
+              const c = career.compare(id, p, at),
+                short = at > own && career.state.cash < cost;
               return [
                 h('p', { text: PARTS[p].desc }),
+                h(
+                  'div',
+                  { class: 'cm-levels', role: 'group', 'aria-label': PARTS[p].name + ' levels' },
+                  PART_LEVELS[p].map((name, n) => {
+                    const b = button(
+                      [
+                        h('span', { text: name }),
+                        h('small', { text: n === lv ? 'Fitted' : n <= own ? 'Yours' : n === own + 1 ? yen(cost) : `After level ${n - 1}` }),
+                      ],
+                      () => pick(n),
+                      { 'data-k': 'level' + n, 'aria-pressed': String(n === at), class: n === lv ? 'fitted' : '' },
+                    );
+                    // the pointer or the focus only shows a level; a press picks it
+                    b.addEventListener('focus', () => keys && show(n));
+                    b.addEventListener('blur', () => keys && b.isConnected && show(at));
+                    b.addEventListener('pointerenter', () => show(n));
+                    b.addEventListener('pointerleave', () => show(at));
+                    return b;
+                  }),
+                ),
                 statBars(c.before, c.after),
-                cost == null
-                  ? h('p', { class: 'cm-good', text: 'Fully upgraded.' })
+                at === lv
+                  ? h('p', { class: 'cm-good', text: lv === 3 ? 'Fully upgraded.' : 'Fitted to this car.' })
                   : h(
                       'div',
                       { class: 'cm-actions' },
-                      button(
-                        short ? `${yen(cost - career.state.cash)} short` : `Fit level ${lv + 1}: ${yen(cost)}`,
-                        () => attempt(career.buyPart(id, p), `${PARTS[p].name} level ${lv + 1} fitted`),
-                        { class: 'cm-primary', 'data-k': 'fit', 'aria-disabled': short ? 'true' : null, why: 'Not enough money' },
-                      ),
+                      at <= own
+                        ? button(
+                            at < lv ? `Go back to ${at ? 'level ' + at : 'factory'}: free` : `Fit level ${at}: free`,
+                            () => fitted(career.fitPart(id, p, at), `${PART_LEVELS[p][at]} fitted`),
+                            { class: 'cm-primary', 'data-k': 'fit' },
+                          )
+                        : button(
+                            at > own + 1
+                              ? `Level ${at - 1} first`
+                              : short
+                                ? `${yen(cost - career.state.cash)} short`
+                                : `Fit level ${at}: ${yen(cost)}`,
+                            () => {
+                              sel.level = { key: id + p, n: at };
+                              buy(PART_LEVELS[p][at], cost, () => fitted(career.buyPart(id, p), `${PART_LEVELS[p][at]} fitted`), {
+                                key: 'fit',
+                              });
+                            },
+                            {
+                              class: 'cm-primary',
+                              'data-k': 'fit',
+                              'aria-disabled': short || at > own + 1 ? 'true' : null,
+                              why: at > own + 1 ? `Buy level ${at - 1} first` : 'Not enough money',
+                            },
+                          ),
                       h('span', { class: 'cm-pi' }, badge(c.piBefore), ' to ', badge(c.piAfter)),
                     ),
+                own > lv || at < lv ? h('p', { class: 'cm-note', text: 'Parts you take off stay with this car.' }) : null,
               ];
             },
           );
         }),
-      ]);
+      ];
+      return panel('side', 'Tune', '整備', body, payBar());
     },
     look(id) {
       const own = career.state.cars[id];
@@ -525,7 +665,32 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       const mine = findOf(id),
         paints = mine ? [mine.paint, ...PAINT.slice(1)] : PAINT,
         names_ = mine ? { ...LOOKS, paint: paints.map(p => p.name), wheels: [mine.rim.name, ...LOOKS.wheels.slice(1)] } : LOOKS;
-      preview(id);
+      // what is being tried on: any mix of paint, wheels, wing and light, paid for together
+      const tried = (ask?.on === top() && ask.wear) || {},
+        wear = { ...own.look, ...tried };
+      preview(id, wear, null, sel.look?.on === top() ? sel.look.key : 'car');
+      const tryOn = (key, i, name) => {
+        const again = ask && tried[key] === i,
+          set = { ...tried, [key]: i };
+        if (set[key] === own.look[key]) delete set[key];
+        sel.look = { on: top(), key }; // what the camera looks at
+        if (again) {
+          lastFocus = 'pay';
+          sound('ok');
+          return render();
+        }
+        settle();
+        const cost = career.lookCost(id, set),
+          wear = () => attempt(career.setLook(id, set), `${name} applied`);
+        if (!Object.keys(set).length) {
+          sound('ok');
+          return render();
+        }
+        if (!cost) return wear();
+        const names = Object.entries(set).map(([k, n]) => names_[k][n]);
+        // the focus stays on the swatch, so that more can be tried on: a second press goes to the price
+        buy(names.join(', '), cost, wear, { key: key + i, stay: true, wear: set });
+      };
       const group = (key, title, jp) =>
         h(
           'fieldset',
@@ -535,9 +700,9 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
             'div',
             { class: 'cm-swatches' + (key === 'paint' ? ' paint' : '') },
             names_[key].map((name, i) => {
-              const next = { ...own.look, [key]: i },
+              const next = { ...wear, [key]: i },
                 cost = career.lookCost(id, { [key]: i }),
-                on = own.look[key] === i;
+                on = wear[key] === i;
               const hex = key === 'paint' ? paints[i].hex : key === 'glow' ? GLOW[i].hex : null;
               const b = button(
                 [
@@ -550,41 +715,48 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
                   key === 'paint' ? null : h('span', { text: name }),
                   cost ? h('small', { text: yen(cost) }) : null,
                 ],
-                () => {
-                  if (!on) attempt(career.setLook(id, { [key]: i }), name + ' applied');
-                },
+                () => tryOn(key, i, name),
                 { 'data-k': key + i, 'aria-pressed': String(on), 'aria-label': `${title}: ${name}${cost ? ', ' + yen(cost) : ''}` },
               );
-              const show = () => preview(id, next);
-              b.addEventListener('focus', show);
+              const show = () => preview(id, next, null, key);
+              b.addEventListener('focus', () => keys && show()); // not when the screen opens: that shows the car as it is
               b.addEventListener('pointerenter', show);
-              b.addEventListener('pointerleave', () => preview(id));
+              b.addEventListener('pointerleave', () => preview(id, wear, null, key));
               return b;
             }),
           ),
         );
-      return panel('side', 'Look', '見た目', [
-        h('div', { class: 'cm-sub' }, h('span', { text: carName(id) }), h('small', { text: names_.paint[own.look.paint] })),
+      const body = [
+        h('div', { class: 'cm-sub' }, h('span', { text: carName(id) }), h('small', { text: names_.paint[wear.paint] })),
         group('paint', 'Paint', '塗装'),
         group('wheels', 'Wheels', 'ホイール'),
         group('wing', 'Wing', '羽根'),
         group('glow', 'Underglow', '下回りの光'),
-      ]);
+      ];
+      return panel('side', 'Look', '見た目', body, payBar());
     },
     gauges(id) {
-      preview(id);
+      preview(id, null, null, 'gauges');
       const fit = career.state.cars[id].gauge,
         spec = career.spec(id),
         of = kind => GAUGE_IDS.filter(k => GAUGES[k].kind === kind),
         now = fit?.cluster || 'std',
         open = (sel.gauge ||= now);
       // what the bench shows: the open cluster, with everything else as fitted, or as `more` would have it
-      const show = more => bench.show({ ...fit, cluster: open, ...more }, spec);
+      const trying = ask?.on === top() ? ask.wear : null;
+      const show = more => bench.show({ ...fit, cluster: open, ...trying, ...more }, spec);
       show();
       const take = (k, on) => {
         const own = career.ownsGauge(k),
           name = GAUGES[k].name;
-        return own ? attempt(career.fitGauge(id, k, on), name + (on ? ' on' : ' off')) : attempt(career.buyGauge(id, k), name + ' bought');
+        if (own) {
+          settle();
+          return attempt(career.fitGauge(id, k, on), name + (on ? ' on' : ' off'));
+        }
+        const { kind, price } = GAUGES[k];
+        // it stays on the bench while the question stands
+        const wear = kind === 'cluster' ? null : kind === 'light' ? { light: k } : { [k]: true };
+        buy(name, price, () => attempt(career.buyGauge(id, k), name + ' bought'), { key: kind === 'cluster' ? 'fit' : 'g-' + k, wear });
       };
       const short = k => !career.ownsGauge(k) && career.state.cash < GAUGES[k].price;
       const deny = k => (short(k) ? { 'aria-disabled': 'true', why: 'Not enough money' } : {});
@@ -610,13 +782,13 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
         return b;
       };
       const hover = (b, on, off) => {
-        b.addEventListener('focus', on);
+        b.addEventListener('focus', () => keys && on());
         b.addEventListener('blur', () => bench.el.isConnected && off());
         b.addEventListener('pointerenter', on);
         b.addEventListener('pointerleave', () => off());
       };
       const plain = open === 'std';
-      return panel('side', 'Gauges', 'メーター', [
+      const body = [
         bench.el,
         h('div', { class: 'cm-sub' }, h('span', { text: carName(id) }), h('small', { text: GAUGES[now].name })),
         of('cluster').map(k => {
@@ -627,6 +799,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
             k === open,
             () => {
               sel.gauge = k;
+              settle();
               render();
             },
             g.name,
@@ -669,7 +842,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
                       cost ? h('small', { text: yen(cost) }) : null,
                     ],
                     () => {
-                      if (on) return;
+                      if (on) return (settle(), render());
                       if (k) take(k, true);
                       else attempt(career.fitGauge(id, fit.light, false), 'Its own colour');
                     },
@@ -680,7 +853,8 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
                 }),
               ),
         ),
-      ]);
+      ];
+      return panel('side', 'Gauges', 'メーター', body, payBar());
     },
     records() {
       const st = career.state.stats,
@@ -781,6 +955,153 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
         !can.ok && st.status !== 'locked' ? button('Garage', () => go('garage'), { 'data-k': 'garage' }) : null,
         button('Not now', () => back(), { 'data-k': 'no' }),
       ]);
+    },
+    slip(rivalId) {
+      const c = slipCard(career, rivalId),
+        first = c.rival.name.split(' ')[0];
+      let id = c.mine.some(x => x.car === sel.slip && x.ok) ? sel.slip : c.mine.find(x => x.ok)?.car;
+      const me = c.mine.find(x => x.car === id),
+        armed = me && sel.armed === rivalId + id;
+      const side = (head, x) =>
+        h(
+          'div',
+          { class: 'cm-slip-car' },
+          h('h3', { text: head }),
+          h('b', { text: carName(x.car) }),
+          h('small', { lang: 'ja', text: CAR_STATS[x.car].jp }),
+          badge(x.class),
+          h('span', { class: 'cm-cash', text: yen(x.value) }),
+          h('small', {
+            text:
+              Object.entries(x.parts)
+                .map(([p, n]) => `${PARTS[p].name} ${n}`)
+                .join(', ') || 'No parts fitted',
+          }),
+        );
+      const arm = on => {
+        sel.armed = on ? rivalId + id : null;
+        lastFocus = on ? 'keep' : 'no';
+        render();
+      };
+      const theirCar = carName(c.theirs.car);
+      return panel(
+        'card',
+        c.back ? 'Win it back' : 'Pink slips',
+        '車検証勝負',
+        [
+          h('p', {
+            class: 'cm-slip-intro',
+            text: c.back
+              ? `${c.rival.name} puts your ${theirCar} back on the line. This is your one chance at it.`
+              : `${c.rival.name} will race you for keeps: the winner takes the other car.`,
+          }),
+          h('div', { class: 'cm-slip-cars' }, me ? side('Yours', me) : null, side(first + "'s", c.theirs)),
+          armed
+            ? null
+            : h(
+                'fieldset',
+                { class: 'cm-slip-pick' },
+                h('legend', { text: 'The car you put up' }),
+                c.mine.map(x =>
+                  button(
+                    [h('span', { text: carName(x.car) }), x.ok ? null : h('small', { text: x.why })],
+                    () => {
+                      sound('ok');
+                      sel.slip = x.car;
+                      lastFocus = 'stake-' + x.car;
+                      render();
+                    },
+                    {
+                      'data-k': 'stake-' + x.car,
+                      'aria-pressed': String(x.car === id),
+                      ...(x.ok ? {} : { 'aria-disabled': 'true', why: x.why }),
+                    },
+                  ),
+                ),
+              ),
+          me
+            ? h(
+                'dl',
+                { class: 'cm-slip-terms' },
+                h('dt', { text: 'If you win' }),
+                h('dd', {
+                  text: c.owns
+                    ? `You own a ${theirCar} already, so you choose: ${yen(c.theirs.value)}, or its paint and fittings.`
+                    : c.back
+                      ? `Your ${theirCar} comes home, with its parts and look.`
+                      : `The ${theirCar} is yours, with its parts and look.`,
+                }),
+                h('dt', { text: 'If you lose' }),
+                h('dd', { text: `${first} takes your ${carName(id)}, with its parts, and drives it from then on.` }),
+              )
+            : h('p', { class: 'cm-warn', text: 'None of your cars can go on this one.' }),
+          h('p', {
+            class: 'cm-note',
+            text: 'One race on closed streets, no retry. Quitting or closing after the first 10 seconds loses. A page crash never does.',
+          }),
+          armed
+            ? h('p', { class: 'cm-warn', role: 'alert', text: `Really put up your ${carName(id)}? There is no taking it back.` })
+            : null,
+        ],
+        armed
+          ? [
+              button(
+                'Yes, race for it',
+                () => {
+                  sel.armed = null;
+                  sound('ok');
+                  close();
+                  act('startSlip', rivalId, id);
+                },
+                { 'data-k': 'sure' },
+              ),
+              button('No, keep my car', () => arm(false), { class: 'cm-primary', 'data-k': 'keep', 'data-first': true }),
+            ]
+          : [
+              button('Not tonight', () => back(), { class: 'cm-primary', 'data-k': 'no', 'data-first': true }),
+              me ? button(`Put up the ${carName(id).split(' ').slice(1).join(' ')}`, () => arm(true), { 'data-k': 'stake' }) : null,
+            ],
+      );
+    },
+    slipResult(r) {
+      const prize = career.state.slip?.prize,
+        done = () => (stack.length > 1 ? back() : (sound('ok'), close(), act('resume'))),
+        head = !r?.outcome ? 'Your winnings' : r.outcome === 'win' ? 'You won' : r.outcome === 'lose' ? 'You lost' : 'Called off';
+      const name = r?.car && carName(r.car),
+        rival = r?.r && RIVALS[r.r].name;
+      const text = prize
+        ? `The ${carName(prize.car)} is yours, but you have one already. Take what it is worth, or put its paint and fittings on yours.`
+        : r?.outcome === 'win'
+          ? r.back
+            ? `Your ${name} is home.`
+            : `The ${name} is yours. It is waiting in the garage.`
+          : r?.outcome === 'lose'
+            ? `${rival} drives your ${carName(r.mine)} now.${r.back ? '' : ' One day they will offer a chance to win it back.'}`
+            : 'Both cars stay where they are.';
+      const take = choice => () => {
+        if (attempt(career.take(choice), choice === 'money' ? 'Paid' : 'Look fitted')) done();
+      };
+      return panel(
+        'card',
+        'Pink slips',
+        '車検証勝負',
+        [
+          h(
+            'div',
+            { class: 'cm-result' },
+            h('div', {}, h('strong', { text: head }), rival ? h('span', { text: 'Against ' + rival }) : null),
+          ),
+          h('p', { text }),
+        ],
+        prize
+          ? [
+              button('Take ' + yen(carValue(prize.car, ownedParts(prize.kept))), take('money'), { 'data-k': 'money' }),
+              button('Take the look', take('look'), { 'data-k': 'look' }),
+              button('Decide later', done, { 'data-k': 'later', 'data-first': true }),
+            ]
+          : button('Next', done, { class: 'cm-primary', 'data-k': 'next', 'data-first': true }),
+        { back: false },
+      );
     },
     results({ ev: e, result: r }) {
       const race = e.type === 'race',
@@ -890,6 +1211,36 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
   // what finds-ui.js needs to draw its parts of these menus
   const findsKit = () => ({ career, button, panel, row, attempt, yen, sound, gps, go, pop, price: m => CAR_STATS[m].price });
 
+  /** While a car is on the line there is no garage, map or restart, and leaving takes two presses */
+  function slipPause(hub, { live }) {
+    hub.querySelectorAll('[data-k="map"],[data-k="garage"],[data-k="setup"],[data-k="dealer"]').forEach(e => e.remove());
+    const twice = (key, label, sure, fn) => {
+      let armed = false;
+      const b = button(
+        label,
+        () => {
+          if (live && !armed) {
+            armed = true;
+            sound('deny');
+            b.textContent = sure;
+            say(sure);
+            return;
+          }
+          sound('back');
+          close();
+          fn();
+        },
+        { 'data-k': key, class: 'cm-wide-item' },
+      );
+      return b;
+    };
+    hub.querySelector('.cm-menu').prepend(
+      twice('quit', live ? 'Quit and lose the car' : 'Call the race off', 'Press again to lose the car', () => {
+        act('quit');
+      }),
+    );
+    hub.querySelector('[data-k="title"]').replaceWith(twice('title', 'Leave to title', 'Lose the car and leave?', () => act('toTitle')));
+  }
   function row(key, open, select, title, sub, right, detail) {
     const head = h(
       'button',
@@ -973,7 +1324,8 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
             'ul',
             { class: 'cm-rivals' },
             e.rivals.map(k => {
-              const r = RIVALS[k];
+              const r = RIVALS[k],
+                drives = career.rivalCar(k, e.cls).car;
               return h(
                 'li',
                 {},
@@ -983,7 +1335,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
                   h('b', { text: r.name }),
                   ' ',
                   h('span', { lang: 'ja', text: r.jp }),
-                  h('small', { text: `${r.crew} · ${carName(r.car)}` }),
+                  h('small', { text: `${r.crew} · ${carName(drives)}` }),
                 ),
                 full && (e.rivals.length === 1 || k === e.rivals[0]) ? h('q', { text: r.before }) : null,
               );
@@ -1028,6 +1380,28 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     go,
     carName,
     render: () => render(),
+    buy, // (what, price, run, { drop, key }): asks once more before paying; put payBar() in the panel's foot
+    payBar,
+    tuneAt: (id, part) => ((sel.part = part), (sel.level = null), go('tune', id)),
+  });
+
+  // ------------------------------------------------------------ car meets (js/meet.js)
+  const meets = meetScreens({
+    h,
+    button,
+    badge,
+    statBars,
+    act,
+    sound,
+    say,
+    go,
+    career,
+    carName,
+    pop: (...a) => pop(...a),
+    back: () => back(),
+    render: () => render(),
+    top: () => top()?.screen,
+    cycle: d => cycle(d),
   });
 
   // ------------------------------------------------------------ map and navigation (js/gps.js)
@@ -1088,9 +1462,15 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
   function show() {
     veil.hidden = false;
     root.classList.add('cm-open');
+    if (!polling) {
+      polling = true;
+      padWas = padBits();
+      requestAnimationFrame(padPoll);
+    }
   }
   function open(screen = 'hub', arg) {
     if (!career.state.current && screen !== 'results') screen = 'starter';
+    sel.armed = null;
     stack = [{ screen, arg }];
     gps.reset();
     show();
@@ -1111,6 +1491,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     if (screen === 'starter') return;
     sound('back');
     if (screen === 'map' && gps.unpick()) return;
+    sel.armed = null;
     if (stack.length === 1 || screen === 'results') {
       close();
       act('resume');
@@ -1128,6 +1509,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       rumours: 'rumours',
       settings: 'settings',
       event: 'start',
+      meetlook: 'look',
     }[screen];
     render(true);
   }
@@ -1163,6 +1545,16 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     e => {
       if (!stack.length || e.ctrlKey || e.metaKey || e.altKey) return;
       if (top().screen === 'map' && gps.key(e)) return;
+      if (top().screen.startsWith('meet')) {
+        const a = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key];
+        if (a) {
+          keys = true;
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          meets.nav(...a);
+          return;
+        }
+      }
       const d = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key];
       const field = e.target.matches?.('input, select');
       keys = true;
@@ -1187,6 +1579,72 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
   );
   addEventListener('pointerdown', () => (keys = false), true);
 
+  // ------------------------------------------------------------ gamepad: d-pad or stick moves, A presses, B goes back
+  // Polled only while a menu is open. Acts on a new press, so whatever was held as it opened is left alone.
+  let polling = false,
+    padWas = 0,
+    padAgain = 0,
+    padHeld = 0;
+  function padBits() {
+    let p = null;
+    try {
+      for (const x of navigator.getGamepads?.() || []) if (x?.connected && x.mapping === 'standard') p ||= x;
+    } catch {}
+    if (!p) return 0;
+    const b = i => (p.buttons[i]?.value > 0.5 || p.buttons[i]?.pressed ? 1 : 0),
+      [x = 0, y = 0] = p.axes;
+    return (
+      b(0) |
+      (b(1) << 1) |
+      ((b(12) || y < -0.6 ? 1 : 0) << 2) |
+      ((b(13) || y > 0.6 ? 1 : 0) << 3) |
+      ((b(14) || x < -0.6 ? 1 : 0) << 4) |
+      ((b(15) || x > 0.6 ? 1 : 0) << 5)
+    );
+  }
+  function padStep(dx, dy) {
+    keys = true;
+    if (top().screen.startsWith('meet')) return meets.nav(dx, dy);
+    const el = document.activeElement;
+    if (dx && veil.contains(el) && el.matches('input[type=range], select')) {
+      if (el.tagName === 'SELECT') el.selectedIndex = Math.max(0, Math.min(el.length - 1, el.selectedIndex + dx));
+      else dx > 0 ? el.stepUp() : el.stepDown();
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    } else move(dx, dy);
+  }
+  function padPoll(now) {
+    if (!stack.length) return (polling = false);
+    requestAnimationFrame(padPoll);
+    const bits = padBits();
+    let hit = bits & ~padWas;
+    // a direction held down repeats; never off one long frame
+    padHeld = bits & 60 && !(hit & 60) ? padHeld + 1 : 0;
+    if (hit & 60) padAgain = now + 420;
+    else if (bits & 60 && padHeld > 3 && now > padAgain) {
+      hit |= bits & 60;
+      padAgain = now + 150;
+    }
+    padWas = bits;
+    if (!hit || document.querySelector('dialog[open]')) return;
+    if (hit & 2) back();
+    else if (hit & 1) {
+      keys = true;
+      if (veil.contains(document.activeElement)) document.activeElement.click();
+      else focus(focusables()[0], false);
+    } else if (hit & 4) padStep(0, -1);
+    else if (hit & 8) padStep(0, 1);
+    else if (hit & 16) padStep(-1, 0);
+    else if (hit & 32) padStep(1, 0);
+  }
+  /** Buttons in the order they are written, round and round */
+  function cycle(d) {
+    const all = focusables(),
+      i = all.indexOf(document.activeElement);
+    sound('move');
+    focus(all[(i + d + all.length) % all.length], false);
+  }
+
   // ------------------------------------------------------------ HUD (built once, only changed values are written)
   const el = (cls, ...kids) => h('div', { class: cls }, ...kids);
   const t = (cls, tag = 'span') => h(tag, { class: cls });
@@ -1202,6 +1660,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     (H.drift = el('hud-drift', h('span', { text: 'Drift' }), (H.driftN = t('', 'b')))),
   );
   H.time.after((H.ghost = t('hud-ghost', 'small')));
+  H.battle = el('hud-battle', (H.batGap = t('', 'b')), (H.batName = t('')), (H.batPay = t('hud-pay')), (H.batLine = t('', 'q')));
   H.count = el('hud-count');
   H.wrong = el('hud-wrong', h('span', { text: 'Wrong way' }), h('small', { lang: 'ja', text: '逆走' }));
   H.skill = el(
@@ -1218,14 +1677,14 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       type: 'button',
       class: 'hud-prompt',
       onclick: () =>
-        dispatchEvent(new KeyboardEvent('keydown', { key: H.key.textContent, code: 'Key' + H.key.textContent, bubbles: true })),
+        dispatchEvent(new KeyboardEvent('keydown', { key: H.promptKey, code: 'Key' + H.promptKey.toUpperCase(), bubbles: true })),
     },
     H.key,
     (H.promptText = t('')),
   );
   H.map = h('canvas', { class: 'hud-map', width: 96, height: 96, role: 'img', 'aria-label': 'Minimap' });
   H.nitro = el('hud-nitro', h('span', { text: 'Nitro' }), el('hud-gauge', (H.nitroFill = t('', 'i'))));
-  hudEl.append(H.money, H.race, H.count, H.wrong, H.skill, H.near, H.prompt, H.map, H.nitro, gps.card);
+  hudEl.append(H.money, H.race, H.battle, H.count, H.wrong, H.skill, H.near, H.prompt, H.map, H.nitro, gps.card);
   gps.attach(H.map);
   const seen = new Map();
   const set = (node, key, v, apply) => {
@@ -1277,6 +1736,22 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       vis(H.drift, type === 'drift' && st.drift != null);
       if (st.drift != null) text(H.driftN, num(st.drift));
     }
+    const f = st.battle;
+    vis(H.battle, !!f);
+    if (f) {
+      const over = f.won != null,
+        m = Math.round(f.gap || 0);
+      text(
+        H.batGap,
+        over ? (f.won ? 'You win' : 'You lose') : f.gap == null ? 'Line up at 80 km/h' : m === 0 ? 'Side by side' : `${Math.abs(m)} m`,
+      );
+      text(H.batName, over ? f.why || f.name : f.gap == null ? f.name : m > 0 ? 'You lead' : m < 0 ? f.name + ' leads' : f.name);
+      vis(H.batPay, over && f.cash > 0);
+      text(H.batPay, over ? `+${yen(f.cash)}, ${num(f.fans)} fans` : '');
+      vis(H.batLine, over);
+      text(H.batLine, over ? f.line : '');
+      cls(H.battle, 'behind', over ? !f.won : m < 0);
+    }
     const c = st.count;
     vis(H.count, c != null && c !== '' && c !== 0);
     if (c != null) {
@@ -1284,7 +1759,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       cls(H.count, 'go', c === 'GO');
     }
     vis(H.wrong, st.wrongWay);
-    vis(H.skill, !!st.skill);
+    vis(H.skill, !!st.skill && !f);
     if (st.skill) {
       text(H.pts, num(st.skill.points));
       text(H.mult, 'x' + st.skill.mult);
@@ -1298,10 +1773,12 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     }
     vis(H.prompt, !!st.prompt);
     if (st.prompt) {
-      text(H.key, st.prompt.key);
+      H.promptKey = st.prompt.key;
+      text(H.key, st.prompt.show || st.prompt.key);
       text(H.promptText, st.prompt.text);
     }
     slide.update(st.slide);
+    ride.update(st.ride);
     vis(H.nitro, st.nitro != null);
     // shown while filling or burning, and for a moment after; money after it changes
     const now = performance.now(),
@@ -1318,8 +1795,9 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     H.money.classList.toggle('calm', now > (H.cashTill || 0));
     if (st.nitro != null) fill(H.nitroFill, st.nitro);
   }
-  const slide = createSlideGauge({ h });
-  hudEl.append(slide.el);
+  const slide = createSlideGauge({ h }),
+    ride = createRide({ h });
+  hudEl.append(slide.el, ride.el);
   function pop(msg, kind = 'good') {
     const p = h('div', { class: 'cm-pop ' + kind, text: msg });
     pops.append(p);
@@ -1344,8 +1822,15 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     event(id) {
       open('event', id);
     },
+    /** The stake card. Over a menu that is open (a car meet), Back returns to it */
+    slipCard(rivalId) {
+      sel.armed = null;
+      if (stack.length) go('slip', rivalId);
+      else open('slip', rivalId);
+    },
     results(ev, result) {
       const e = typeof ev === 'string' ? eventById(ev) : ev;
+      if (e.slip) return open('slipResult', result?.slip);
       open('results', { ev: e, result: result || {} });
       if (result?.medal) sound('ok');
     },

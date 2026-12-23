@@ -26,7 +26,8 @@ const COL = {
   shop: '#7fd3ff',
 };
 const colourOf = kind =>
-  ({ trap: COL.trap, garage: COL.shop, dealer: COL.shop, shop: COL.shop, rival: COL.rival, traffic: COL.traffic })[kind] || COL.event;
+  ({ trap: COL.trap, garage: COL.shop, dealer: COL.shop, meet: COL.event, shop: COL.shop, rival: COL.rival, traffic: COL.traffic })[kind] ||
+  COL.event;
 // downtown quarters in plan metres: x0, y0, x1, y1
 const QUARTERS = [
   [-370, -350, -5, 5, 'rgba(120,190,150,.13)'],
@@ -1245,9 +1246,7 @@ export function createGps(kit) {
         const sub = x.e
           ? `${x.e.boss ? 'Boss duel' : kit.TYPE[x.e.type]} · ${areaOf(x.e)}`
           : x.shop
-            ? x.shop.kind === 'garage'
-              ? 'Tuning shop'
-              : 'Car dealer'
+            ? `${x.shop.kind === 'meet' ? 'Car meet' : x.shop.kind === 'garage' ? 'Tuning shop' : 'Car dealer'} · ${areaOf(x.shop)}`
             : `Speed trap · ${areaOf(x.trap)}`;
         const right = x.e
           ? status === 'done'
@@ -1328,7 +1327,13 @@ export function createGps(kit) {
             ? [
                 h('h3', {}, x.shop.name, ' ', h('small', { lang: 'ja', text: x.shop.jp })),
                 h('p', {
-                  text: x.shop.kind === 'garage' ? 'Parts and paint. The kettle is always on.' : 'Seven cars under one sodium lamp.',
+                  text:
+                    x.shop.note ||
+                    (x.shop.kind === 'meet'
+                      ? 'Engines off, lights on. A place to look, talk and find someone to race.'
+                      : x.shop.kind === 'garage'
+                        ? 'Parts and paint. The kettle is always on.'
+                        : 'Seven cars under one sodium lamp.'),
                 }),
                 h('p', { class: 'cm-meta', text: areaOf(x.shop) }),
                 far,
@@ -1358,7 +1363,7 @@ export function createGps(kit) {
               why: x.st.reason || can.why,
             })
           : null,
-        x?.shop
+        x?.shop && x.shop.kind !== 'meet' // a meet is only entered by being there
           ? button(x.shop.kind === 'garage' ? 'Open garage' : 'Open dealer', () => kit.go(x.shop.kind), {
               class: 'cm-primary',
               'data-k': 'start',

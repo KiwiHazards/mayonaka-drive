@@ -671,6 +671,11 @@ class Shell {
 }
 
 // ---------- materials ----------
+/** How bright an indicator lamp is at this vertex. uGlow[3]: -1 left, 1 right, 2 both (hazard lights) */
+const SIDED = '(abs(uGlow[3])>1.5?1.:step(0.,vO.x*uGlow[3])*abs(uGlow[3]))',
+  INDICATOR = [1, 0.36, 0],
+  BLINKS = 85 / 60; // flashes a second
+
 /** nightMaterial for bodywork: adds mode 14 (chrome) and rain beads on paint. If the shared shader changes, the extra touches simply drop out. */
 function carMaterial(o = {}, env = 2.1) {
   const m = nightMaterial({ car: true, ...o });
@@ -683,7 +688,7 @@ function carMaterial(o = {}, env = 2.1) {
   swap('e*(gloss*(.1+.75*fr))*uEnv', 'e*(mode==14.?.8:gloss*(mode==7.?.13+.9*fr:.1+.75*fr))*uEnv');
   swap('if(uNoHead<.5) l+=headLight(vP,N);', 'if(uNoHead<.5) l+=headLight(vP,N); if(mode==14.) spec*=1.6;');
   m.sided = m.fragmentShader.includes('uGlow[int(mode)-10]');
-  swap('uGlow[int(mode)-10]', '(mode==13.?step(0.,vO.x*uGlow[3])*abs(uGlow[3]):uGlow[int(mode)-10])');
+  swap('uGlow[int(mode)-10]', `(mode==13.?${SIDED}:uGlow[int(mode)-10])`);
   swap('col+=spec*mix', 'col+=min(spec,vec3(1.1))*mix');
   swap('l=l/(1.+.32', 'l*=mix(.6,1.,smoothstep(.12,.8,vO.y)); l=l/(1.+.32'); // the road shades the sills
   swap(
@@ -3501,24 +3506,61 @@ export function createTraffic() {
     iq = new THREE.Quaternion(),
     ie = new THREE.Euler(),
     ip = V3(0, 0, 0);
-  /** def: {name, length, width, kmh, paints, body(): Mesher, glow(): Mesher, wheel: [radius, width, cap, dish], at: [[x, z], ...]} */
+  {
+    // indicator light on the road, one side at a time
+    const a = 'a*=uGlow[int(vF.z+.5)-10];';
+    if (glowM.fragmentShader.includes(a))
+      glowM.fragmentShader = glowM.fragmentShader.replace(a, `a*=vF.z>12.5?${SIDED}:uGlow[int(vF.z+.5)-10];`);
+  }
+  let flashers = 0;
+  /** Amber lamps wrapped round both corners of one end of a shell, so that they read from ahead, behind and the side */
+  const corners = (m, S, front, y, h = 0.09, off = 0.032) => {
+    const E = front ? S.F : S.R,
+      a = E.xc - 0.13,
+      b = E.xc + E.len + 0.17,
+      us = front ? span(S.uF(a), S.uF(b), 6) : span(S.uR(b), S.uR(a), 6);
+    m.set(INDICATOR, 4.2, 0.7, 13);
+    both(sx => S.band(m, sx, us, y, y + h, off));
+  };
+  /** A stop lamp up high, dark until the brakes are on */
+  const stopLamp = (m, y, z, w = 0.34) => {
+    m.set(RED, 2.6, 0.7, 12);
+    m.box(0, y, z, w, 0.05, 0.05, '');
+  };
+  /** Road light of the indicators and the stop lamp, for one model */
+  const extraGlow = (m, width, length) => {
+    for (const sx of [-1, 1])
+      for (const z of [-1, 1]) {
+        m.set(INDICATOR, 0.5, 0, 13);
+        pool(m, sx * (width / 2 + 0.2), z * (length / 2 - 0.05), 0.8, 0.95, 0.025, 12);
+      }
+    m.set(RED, 0.16, 0, 12);
+    pool(m, 0, length / 2 + 0.9, 1.25, 1.3, 0.027, 14, length / 2 + 0.2);
+  };
+  /** def: {name, length, width, kmh, paints, body(): Mesher, glow(): Mesher, wheel: [radius, width, cap, dish], at: [[x, z], ...],
+   *  lamps(m): indicators and stop lamps, drawn in the campaign only} */
   const kind = def => {
     let made = 0,
       shared;
     const build = () => {
       const m = def.body(),
-        plain = m.i.length,
-        bg = panes(m).build();
-      return { bg, plain, gg: def.glow().build(), wg: wheelGeo(...def.wheel), R: def.wheel[0] };
+        plain = m.i.length;
+      panes(m);
+      def.lamps(m);
+      const light = def.glow(),
+        plainLight = light.i.length;
+      extraGlow(light, def.width, def.length);
+      return { bg: m.build(), plain, gg: light.build(), plainLight, wg: wheelGeo(...def.wheel), R: def.wheel[0] };
     };
     return {
       name: def.name,
       length: def.length,
       width: def.width,
       kmh: def.kmh,
-      /** Glass in the mirrors: in the campaign, not in casual mode */
+      /** Glass in the mirrors, indicator and stop lamps: in the campaign, not in casual mode */
       campaign(on) {
         shared?.bg.setDrawRange(0, on ? Infinity : shared.plain);
+        shared?.gg.setDrawRange(0, on ? Infinity : shared.plainLight);
       },
       make() {
         shared ||= build();
@@ -3530,6 +3572,7 @@ export function createTraffic() {
           body = new THREE.Mesh(shared.bg, bodyM),
           beamM = new THREE.Mesh(shared.gg, glowM),
           wheels = new THREE.InstancedMesh(shared.wg, wheelM, def.at.length);
+        const phase = flashers++ * 0.618; // each car flashes in its own time
         let roll = made,
           tail = 1,
           nod = 0;
@@ -3557,13 +3600,14 @@ export function createTraffic() {
         turn();
         return {
           group,
-          update({ dt = 0, speed = 0, brake = 0, t = 0 }) {
+          /** indicator: -1 left, 1 right, 2 hazard lights */
+          update({ dt = 0, speed = 0, brake = 0, t = 0, indicator = 0 }) {
             roll = (roll + (speed / shared.R) * dt) % (2 * PI);
             tail += (1 + brake * 2 - tail) * (1 - Math.exp(-dt * 20));
             nod += ((brake ? -0.012 : 0) - nod) * (1 - Math.exp(-dt * 6));
             glow[1] = tail;
             glow[2] = brake * 3.5;
-            glow[3] = 0;
+            glow[3] = indicator && (t * BLINKS + phase) % 1 < 0.5 ? indicator : 0;
             car.rotation.x = nod;
             car.position.y = Math.sin(t * 9 + made) * 0.003 * Math.min(1, speed / 8);
             turn();
@@ -3654,6 +3698,11 @@ export function createTraffic() {
       [-0.74, 1.3],
       [0.74, 1.3],
     ],
+    lamps(m) {
+      corners(m, taxiS, true, 0.68);
+      corners(m, taxiS, false, 0.805);
+      stopLamp(m, 0.955, 2.2);
+    },
     body() {
       const S = taxiS,
         m = smallCar(S, A, {
@@ -3749,6 +3798,11 @@ export function createTraffic() {
       [-0.75, 1.34],
       [0.75, 1.34],
     ],
+    lamps(m) {
+      corners(m, execS, true, 0.69);
+      corners(m, execS, false, 0.815);
+      stopLamp(m, 0.955, 2.29);
+    },
     body() {
       const S = execS,
         m = smallCar(S, A, {
@@ -3834,6 +3888,11 @@ export function createTraffic() {
       [-0.62, 0.98],
       [0.62, 0.98],
     ],
+    lamps(m) {
+      corners(m, vanS, true, 0.85, 0.11);
+      corners(m, vanS, false, 0.88, 0.12);
+      stopLamp(m, 1.66, 1.585);
+    },
     body() {
       const S = vanS,
         m = new Mesher();
@@ -4007,6 +4066,18 @@ export function createTraffic() {
       [-0.95, 2.35],
       [0.95, 2.35],
     ],
+    lamps(m) {
+      // big ones: they have to be seen among all the marker lamps
+      m.set(INDICATOR, 6, 0.7, 13);
+      for (const s of [-1, 1]) {
+        m.box(s * 1.09, 0.6, -4.49, 0.26, 0.24, 0.07, '');
+        m.box(s * 1.16, 1.08, 4.17, 0.24, 0.42, 0.12, '');
+        m.box(s * 1.1, 0.66, 4.28, 0.24, 0.18, 0.04, '');
+      }
+      m.set(RED, 2.8, 0.7, 12);
+      for (const s of [-1, 1]) m.box(s * 1.1, 0.48, 4.28, 0.2, 0.14, 0.04, '');
+      stopLamp(m, 3.23, 4.13, 0.7);
+    },
     body() {
       const S = cabS,
         m = new Mesher(),
@@ -4263,6 +4334,11 @@ export function createTraffic() {
       [-0.71, 1.15],
       [0.71, 1.15],
     ],
+    lamps(m) {
+      corners(m, hatS, true, 0.52);
+      corners(m, hatS, false, 0.755);
+      stopLamp(m, 0.9, 1.95);
+    },
     body() {
       const S = hatS,
         black = [lin('#17151c'), 0, 0.7],
@@ -4363,6 +4439,10 @@ export function createTraffic() {
       [-1.05, 2.35],
       [1.05, 2.35],
     ],
+    lamps(m) {
+      corners(m, busS, true, 1.02, 0.15);
+      corners(m, busS, false, 1.14, 0.16, 0.045);
+    },
     body() {
       const S = busS,
         m = new Mesher(),

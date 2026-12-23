@@ -1,6 +1,6 @@
 # Handoff
 
-**New work, December 2026:** tasks 7 to 12 (highway battles, car meets, pink slips, ghost races, changing nights, barn finds) are ready to start. Begin at [docs/tasks/7-12-start-here.md](docs/tasks/7-12-start-here.md). Everything below is earlier, finished work.
+**New work, December 2026:** tasks 7 to 9 (highway battles, car meets, pink slips) are built, see STATE.md. Tasks 10 to 12 (ghost races, changing nights, barn finds) are ready to start. Begin at [docs/tasks/7-12-start-here.md](docs/tasks/7-12-start-here.md). Everything below is earlier, finished work.
 
 ## The request being worked on
 The owner's words: "Keeping what we have now can we add a more advanced drift tuner and mechanic allowing more precision, add more sections of the map to make it an interconnected grid, and make an interactive minimap/guidance gps. use sonnet agents for these tasks since they already have stuff to go off".
