@@ -21,6 +21,8 @@ const VIOLET = [[0.26, 0.07, 0.62], 0.05, 0.9, 14],
     [FINISH.yellow[0], VIOLET],
     [FINISH.anoBlue[0], FINISH.titan],
     [FINISH.black[0], PALE],
+    ['#4a4a55', VIOLET], // the barrel and spokes of the race wheel
+    ['#26252d', VIOLET],
   ]);
 function prototype(m, build) {
   const set = m.set;
@@ -38,7 +40,7 @@ export function piece(part, level) {
   const key = part + level;
   if (!made.has(key)) {
     const m = new Mesher();
-    if (level === 4) prototype(m, () => BUILD[part](m, 3, true));
+    if (level === 4) prototype(m, () => BUILD[part](m, 3));
     else BUILD[part](m, level);
     const mesh = m.mesh(material());
     const g = mesh.geometry;

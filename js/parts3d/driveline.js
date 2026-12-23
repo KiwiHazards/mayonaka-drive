@@ -823,10 +823,9 @@ const SPEC = [
     tread: { u: [-1, -0.62, -0.57, 0, 0.57, 0.62, 1], depth: 0.006, cut: (u, i, j) => (j === 1 || j === 4) && i % 10 < 4 },
   },
 ];
-/** x: the prototype, level 3 with other lettering */
-export function tyres(m, level, x) {
-  const s = x ? { ...SPEC[level], text: 'YONAKI ZERO', under: '255/40R17 PROTOTYPE', colour: '#c79bff', stripe: '#a45cff' } : SPEC[level],
-    sidewall = wall(x ? 'x' : level, s.text, s.under, s.colour, s.stripe);
+export function tyres(m, level) {
+  const s = SPEC[level],
+    sidewall = wall(level, s.text, s.under, s.colour, s.stripe);
   const one = (x, z) => {
     tyre(m, x, z, { ...s, sidewall });
     barrel(m, x, s.R, z, s.rim, s.w);
