@@ -1126,8 +1126,11 @@ export function* work(id, r, parts, now, aim) {
     if (!n || (n > 12 && Object.keys(s).length)) continue;
     if (x.score >= run(present).score - 0.005 || x.score > run({}).score + 0.0001) continue;
     const l = yield* round(s);
-    if (l.spins > was.spins || l.t > was.t * 0.999 || l.t > made.t * 1.001) continue;
-    if (l.pure > was.pure * (aim === 'Easy' ? 1.012 : 1.001)) continue; // steadier may cost a little pace, nothing else may
+    // a sheet for sliding only has to keep the lap about where it was; the others have to better it
+    const slip = aim === 'Slide';
+    if (l.spins > was.spins || l.t > was.t * (slip ? 1.01 : 0.999) || l.t > made.t * (slip ? 1.01 : 1.001)) continue;
+    // steadier or sideways may cost a little pace, quicker may not
+    if (l.pure > was.pure * (aim === 'Quick' ? 1.001 : 1.012)) continue;
     const res = test(carSpec(id, parts, s), Q),
       mine = score(res, held, aim, Q);
     if (mine > 0.998 || mine > factory + 0.001 || rough(s) > spun) continue;
@@ -1185,8 +1188,8 @@ function why(r, P, with_, without) {
     (without.wander - with_.wander) * 0.012;
   const slide = P.slide ? (without.slide - with_.slide) * 0.15 : 0;
   const [p, most] = gains.sort((a, b) => b[1] - a[1])[0];
-  if (slide > most && slide > calm && slide > 0.0005) return slideWhy(r, P, with_.pieces.slide, without.pieces.slide);
-  if (calm > most && calm > 0.0005)
+  if (slide > most && slide > calm && slide > 0.00002) return slideWhy(r, P, with_.pieces.slide, without.pieces.slide);
+  if (calm > most && calm > 0.00002)
     return r.spins
       ? `Steadier in rough hands. You spun ${times(r.spins)}.`
       : r.hits
