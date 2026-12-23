@@ -856,7 +856,7 @@ export class Campaign {
         t.spin *= Math.exp(-dt * 2.4);
       } else t.yaw *= Math.exp(-dt * 2);
       const sp = t.v * dir;
-      t.brake = want < sp - 0.8 ? 1 : 0;
+      t.brake = want < sp - 0.8 || want < 0.3 ? 1 : 0; // held at a standstill counts, so queues show red
       t.v += clamp(want - sp, -(t.stun > 0 ? 7 : 9) * dt, 3 * dt) * dir;
       t.vl += ((t.stun > 0 ? 0 : clamp((t.lane + dodge - t.lat) * 1.6, -2.4, 2.4)) - t.vl) * (1 - Math.exp(-dt * (t.stun > 0 ? 2.5 : 5)));
       const kerb = WALL - t.wid / 2;
@@ -902,7 +902,8 @@ export class Campaign {
       p = this.paths[this.E.S.di].at(t.s);
     g.position.set(p.x + Math.cos(p.a) * t.lat, 0, p.z + Math.sin(p.a) * t.lat);
     g.rotation.set(0, -p.a + (t.dir < 0 ? Math.PI : 0) - t.yaw - Math.atan2(t.vl, Math.max(6, Math.abs(t.v))) * t.dir, 0);
-    t.o.update({ dt, speed: Math.abs(t.v), brake: t.brake, t: this.E.S.t, rain: this.E.S.rain });
+    const indicator = t.stun > 0 && Math.abs(t.v) < 1.5 ? 2 : 0; // hazard lights: hit hard and stopped
+    t.o.update({ dt, speed: Math.abs(t.v), brake: t.brake, t: this.E.S.t, rain: this.E.S.rain, indicator });
   }
 
   // ---------- rivals ----------
