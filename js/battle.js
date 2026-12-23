@@ -367,6 +367,7 @@ export class Battles {
       pay = C.career.battle(r.r.id, won, now.stake);
     this.now = null;
     this.wait = 30;
+    C.mail.raced(null, won, [r.r.id]); // they may ring about it
     r.haz = 1.6;
     this.last = { t: 6, won, why, name: r.r.name, jp: r.r.jp, line: won ? r.r.after : r.r.before, ...pay };
     P.sfx?.(won ? 'win' : 'lose');

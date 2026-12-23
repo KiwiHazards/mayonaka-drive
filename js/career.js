@@ -10,6 +10,7 @@ import { NIGHT, cleanGen } from './gen.js';
 export const HIRE = 60000;
 import * as hot from './stash.js';
 import { cleanNightly } from './nightly.js';
+import { cleanMail } from './messages.js';
 import * as notes from './notes.js';
 import { BAR, GIFT_PAINT, SCENES, cleanStory, jobById, next, played } from './story.js';
 
@@ -1534,6 +1535,8 @@ export class Career {
       const out = this.settle(slip.stake.n, slip.stake.left ? 'lose' : 'void');
       if (out?.outcome === 'lose') this.slipNews = out;
     }
+    const mail = cleanMail(d.mail, s.stats.km); // messages from rivals: kept only once there are any
+    if (mail) s.mail = mail;
   }
   /** Take over another save whole: some keys exist only when there is something in them, so none may be left behind */
   replace(saved) {
@@ -1945,8 +1948,9 @@ export class Career {
   }
   /** An event driven to its end: `finish`, and a line in your notes */
   ended(id, r) {
-    const e = BY_ID[id],
-      had = this.state.done[id]?.medal,
+    const e = BY_ID[id];
+    if (!e) return {}; // a race made on the fly
+    const had = this.state.done[id]?.medal,
       out = this.finish(id, r),
       gold = e.type === 'shake' ? e.times[0] : e.type === 'drift' ? e.target[2] : this.par(e);
     out.note = notes.ended(this.state, e, r, {
