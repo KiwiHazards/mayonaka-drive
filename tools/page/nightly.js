@@ -142,13 +142,15 @@ if (part === 'b') {
   const q = set({ k: 'trip', at: a.id, to: z.id, t: 200 });
   await once(q, () => {
     C.put(0, a.s - 40, -2.1, 25);
-    drive(38, -1); // well clear of the kerb lane, which forks into the city
+    drive(38);
+    Object.defineProperty(C, 'free', { get: () => false, configurable: true }); // no forks: keep to the loop
     let seen = '';
     for (let i = 0; i < 300 && !q.done; i++) {
       step(1);
       if (i > 5 && !seen && line().startsWith('To ')) seen = line();
       if (i > 2 && S.di === 2 && b().s > z.s + 100) break;
     }
+    delete C.free;
     if (seen) out.push('line: ' + seen);
     free();
   });
