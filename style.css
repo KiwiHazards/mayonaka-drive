@@ -705,3 +705,10 @@ body {
     top: 64px;
   }
 }
+
+/* On the home screen of a phone: room for the bar that swipes home */
+@media (display-mode: standalone) and (hover: none) {
+  #touch {
+    bottom: 30px;
+  }
+}
