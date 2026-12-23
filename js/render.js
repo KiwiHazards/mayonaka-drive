@@ -111,7 +111,8 @@ export class Pipeline {
     let s;
     const pix = this.look !== 'sharp';
     if (pix) s = Math.max(1, Math.round(Math.min(h / 340, w / 300))) || 1;
-    else s = [1, 1.25, 1.6, 2][this.level] * Math.max(1, Math.sqrt((w * h) / 2.6e6));
+    else s = [1, 1.25, 1.6, 2, 2, 2.5][this.level] * Math.max(1, Math.sqrt((w * h) / 2.6e6));
+    if (pix && this.level > 4) s += 1; // the last step: coarser pixels, still whole ones
     const W = Math.ceil(w / s),
       H = Math.ceil(h / s),
       key = [W, H, this.look, this.level].join();
@@ -126,7 +127,7 @@ export class Pipeline {
     [this.main, this.refl, this.streak, ...(this.dl || []), ...(this.ul || [])].forEach(x => x?.dispose());
     this.main = rt(W, H, { depthBuffer: true, samples: this.level > 2 ? 0 : 4 });
     this.streak = rt(W / 4, H / 4);
-    const k = pix ? 1 : [0.6, 0.5, 0.4, 0.3][this.level];
+    const k = pix ? 1 : [0.6, 0.5, 0.4, 0.3, 0.3, 0.3][this.level];
     this.refl = rt(W * k, H * k, { depthBuffer: true, samples: pix && this.level < 2 ? 4 : 0 });
     this.dl = [];
     this.ul = [];
@@ -204,11 +205,12 @@ export class Pipeline {
     this.n++;
     r.info.reset();
     cam.updateMatrixWorld(true);
-    if (full || this.level < 2 || this.n % 2) {
+    const due = full || this.n % (this.level > 3 ? 4 : 2) === 1; // the lowest levels redraw reflections less often
+    if (due || this.level < 2) {
       for (const m of roads) m.uniforms.uRefOn.value = 0;
       this.probe(scene, probeAt, full);
     }
-    if (full || this.level < 3 || this.n % 2) this.mirror(scene, cam, roads);
+    if (due || this.level < 3) this.mirror(scene, cam, roads);
     if (back) {
       back.mesh.visible = false;
       back.setup(this.mc);

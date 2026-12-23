@@ -14,6 +14,7 @@
 <link rel="stylesheet" href="lessons.css">
 <link rel="stylesheet" href="gauges.css">
 <link rel="stylesheet" href="finds.css">
+<link rel="stylesheet" href="speedtest.css">
 <link rel="stylesheet" href="meet.css">
 </head><body class="intro">
 <div id="intro"></div>
@@ -30,7 +31,7 @@
 <footer id="deck">
 <div id="tape"><button id="prev" type="button" aria-label="Previous station"><svg viewBox="0 0 10 8"><path d="M0 0h1v8H0zM5 0v8H4V7H3V6H2V5H1V3h1V2h1V1h1V0zM9 0v8H8V7H7V6H6V2h1V1h1V0z"/></svg></button><button id="play" type="button" aria-label="Play music"><svg class="a" viewBox="0 0 10 8"><path d="M3 0h1v1h1v1h1v1h1v2H6v1H5v1H4v1H3z"/></svg><svg class="b" viewBox="0 0 10 8"><path d="M2 0h2v8H2zM6 0h2v8H6z"/></svg></button><button id="next" type="button" aria-label="Next station"><svg viewBox="0 0 10 8"><path d="M9 0h1v8H9zM5 0v8h1V7h1V6h1V5h1V3H8V2H7V1H6V0zM1 0v8h1V7h1V6h1V2H3V1H2V0z"/></svg></button><input id="vol" type="range" min="0" max="100" value="85" aria-label="Volume"></div>
 <div id="glass"><p><span id="tune">Last Exit, Roppongi</span><small id="tunejp" lang="ja">FM 80.0</small></p><p><span id="place" lang="ja">六本木</span><small id="street">Gaien-Higashi Street</small></p><div id="eqw"><canvas id="eq" width="64" height="24" aria-hidden="true"></canvas><small id="clock">AM 0:07</small></div></div>
-<div id="keys"><button id="cam" type="button" aria-expanded="false" aria-controls="cams">Camera: <span id="camname">Chase</span></button><button id="rain" type="button" aria-pressed="false">Rain</button><button id="paint" type="button"><i></i>Paint</button><button id="look" type="button">Look: pixel</button><button id="photo" type="button" aria-pressed="false">Photo</button><button id="full" type="button">Full view</button><button id="fpsb" type="button" aria-pressed="false">FPS: off</button><button id="hub" type="button" class="c">Menu</button><button id="home" type="button">Title</button></div>
+<div id="keys"><button id="cam" type="button" aria-expanded="false" aria-controls="cams">Camera: <span id="camname">Chase</span></button><button id="rain" type="button" aria-pressed="false">Rain</button><button id="paint" type="button"><i></i>Paint</button><button id="look" type="button">Look: pixel</button><button id="photo" type="button" aria-pressed="false">Photo</button><button id="full" type="button">Full view</button><button id="fpsb" type="button" aria-pressed="false">FPS: off</button><button id="quality" type="button">Quality <small lang="ja">画質</small>: <span id="qmode">auto</span></button><button id="saver" type="button" aria-pressed="false">Battery saver <small lang="ja">省エネ</small></button><button id="speedb" type="button">Speed test <small lang="ja">性能テスト</small></button><button id="hub" type="button" class="c">Menu</button><button id="home" type="button">Title</button></div>
 <nav id="route" aria-label="Districts"><button type="button">Roppongi</button><button type="button">Shinjuku</button><button type="button">Tokyo Bay</button></nav>
 </footer>
 <script type="module" src="js/intro.js"></script>
