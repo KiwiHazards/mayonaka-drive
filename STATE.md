@@ -18,6 +18,19 @@ Tasks 7, 8 and 9 (track A) are built. Tasks 10 to 12 (track B) are open: docs/ta
 ## Gauges
 Garage, Gauges: seven clusters (40,000 to 2,400,000 yen) besides the free standard one, five light colours, and four extras (shift light, boost gauge with peak hold, start-up sweep, speed chime). Bought once, fitted per car; a new car starts with those of the car you came in. Saved as `gauges` (owned) and `cars[id].gauge` (fitted), both checked on load. A cluster with a nitro bar replaces the separate one. Check with tools/gauges.mjs.
 
+## The shop and parts you can see (task 14)
+The garage screens are inside Night Owl Tuning (js/workshop.js, js/workshop/room.js): your car on the bay, a view for each screen, Gen by the bench, and the part you look at on a turning stand (js/parts3d.js, 36 models, one draw call each). Bought parts also show on the car, yours and rivals' (js/fitted.js); a rival wears the engine, tyres and brakes you would win from them in that chapter. Looks only: hitboxes and speeds are as before. The gearbox and the first turbo level show only on the stand. The dealer still stands on the street.
+Any level bought stays with the car (`cars[id].had`) and older ones, or factory, go back on for nothing. Nothing in the garage is paid for on the first press: it shows, then a bar asks.
+
+| Check | Result |
+|---|---|
+| `tools/page/workshop.js` at 1280x720 and 390x844 after merging, 844x390 before | All ok. 30 visits by five ways out. At most 89 draw calls and 0.21 M triangles without parts on the car |
+| `tools/page/parts3d.js`, `tools/page/fitted.js` | 36 parts, 0 wrong; 170 ok, 0 failed: all seven cars go back to exactly as built, no number plate covered that stock shows |
+| `tools/parts.mjs`, `tools/buys.mjs` | 3,000 random runs keep every part and yen; preview, ask, pay and back by keyboard at two sizes, a double tap pays nothing |
+| A race with five rivals, driver's view and chase | 505 draw calls before, 526 with every part on. The fullest meet: 304 and 0.89 M triangles |
+
+Nobody has judged the shop's frame rate, the drag and pinch by hand, or how the parts look at speed. On an upright phone the wide lens stretches the biggest parts a little.
+
 ## Highway battles (task 7)
 Rivals cruise the loop in free roam, one at a time, two on the expressway. Close behind one, flash the lights (G, gamepad Y, or tap the sign) to race from where you are: line up at 80 km/h for three seconds, then 200 m ahead wins, or the lead after 5 km. Losing costs nothing. The first win over someone pays 0.6 of their chapter's smallest event, later ones 0.35, halved again each time in one night. Someone you have beaten comes back up to 6% faster. Results are kept in the save as `rec`.
 
