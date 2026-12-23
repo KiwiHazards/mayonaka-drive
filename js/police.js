@@ -864,7 +864,7 @@ export class Police {
       o.k = this.unseen / this.lose;
     } else {
       o.state = 'chase';
-      o.text = this.rest > 0 ? 'Next group coming' : 'Police';
+      o.text = this.rest > 0 ? 'Next group coming' : 'Police chase';
       if (this.age > 6 && this.why) this.why = '';
       o.sub = this.why || (this.camp.blackout.dark > 0.6 && this.camp.blackout.lamps && !group ? 'Lights off to hide' : group);
       o.k = 0;

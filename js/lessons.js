@@ -172,7 +172,10 @@ const GUIDE = [
         'Real speeding, the wrong side, a crash or hidden parts in front of a patrol car. Hit three cars and somebody calls them.',
       ],
       ['Get away', 'Break their line of sight and keep it broken until the bar is full. Tunnels, forks, corners and traffic all help.'],
-      ['Heat', 'Lamps at the top, one to five. The longer it lasts and the more you hit, the more cars come. At four, a helicopter too.'],
+      [
+        'Heat',
+        'On the left edge, with one to five lamps. The longer it lasts and the more you hit, the more cars come. At four, a helicopter too.',
+      ],
       [
         'Lights out',
         () =>

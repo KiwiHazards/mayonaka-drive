@@ -2064,6 +2064,8 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
   H.battle = el('hud-battle', (H.batGap = t('', 'b')), (H.batName = t('')), (H.batPay = t('hud-pay')), (H.batLine = t('', 'q')));
   H.law = el(
     'hud-law',
+    el('hud-siren', t('', 'i'), t('', 'i')),
+    (H.lawHeat = t('', 'strong')),
     (H.lawLamps = el('hud-lamps', t('', 'i'), t('', 'i'), t('', 'i'), t('', 'i'), t('', 'i'))),
     (H.lawText = t('', 'b')),
     (H.lawSub = t('', 'small')),
@@ -2209,6 +2211,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     if (law) {
       set(H.law, 's', law.state, v => (H.law.dataset.state = v));
       set(H.law, 'h', law.heat, v => [...H.lawLamps.children].forEach((x, i) => x.classList.toggle('on', i < v)));
+      text(H.lawHeat, law.state === 'warn' ? 'Police' : 'Heat ' + law.heat);
       H.lawLamps.setAttribute('aria-label', 'Heat ' + law.heat);
       vis(H.lawLamps, law.state !== 'warn');
       text(H.lawText, law.text);
