@@ -869,6 +869,8 @@ export class Campaign {
         if (h.on && h.road === this.road) {
           look(h.s, h.lat, h.along(), h.length);
           const gap = (t.s - h.s) * dir;
+          if (h.speed < 1 && Math.abs(Math.sin(h.psi)) > 0.5 && gap < 0 && Math.abs(h.lat - t.lat) < 3.6)
+            want = Math.min(want, Math.sqrt(Math.max(0, -gap - t.len / 2 - 6) * 10)); // a road block
           if (gap > 0 && gap < 50 && h.along() * dir > t.v * dir + 4) aside = Math.abs(t.lane) > 4 ? -1 : -0.6;
         }
       const mine = look(b.s, b.lat, b.along(), b.length);
