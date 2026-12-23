@@ -95,12 +95,78 @@ const DAY = [
 // Each shot: seconds, then where the eye and the point it looks at go: [metres right, height, metres ahead] of the car,
 // from the first to the second over the shot. Field of view for a wide screen.
 const SHOTS = [
-  { to: 12, eye: [[13, 15, -44], [6, 7, -20]], at: [[-6, 8, 60], [-4, 4, 40]], fov: 52 },
-  { to: 22, eye: [[2.2, 1.15, -7.5], [1.2, 1.5, -6.4]], at: [[0, 1, 4], [-0.5, 1.2, 8]], fov: 50 },
-  { to: 32, eye: [[-6.5, 1.3, 3.5], [-6, 1.6, -2.5]], at: [[0, 0.8, 0.5], [0, 0.9, 0]], fov: 44 },
-  { to: 42, eye: [[-1.4, 0.9, 9], [-2.6, 1.6, 7]], at: [[0, 0.9, 0], [0, 1.1, -4]], fov: 48 },
-  { to: 52, eye: [[5, 4, -13], [9, 17, -30]], at: [[0, 1.5, 12], [0, 3, 40]], fov: 55 },
-  { to: LENGTH + 1, eye: [[1.5, 3.2, -11], [1, 9, -18]], at: [[0, 1.5, 20], [0, 6, 60]], fov: 56 },
+  {
+    to: 12,
+    eye: [
+      [13, 15, -44],
+      [6, 7, -20],
+    ],
+    at: [
+      [-6, 8, 60],
+      [-4, 4, 40],
+    ],
+    fov: 52,
+  },
+  {
+    to: 22,
+    eye: [
+      [2.2, 1.15, -7.5],
+      [1.2, 1.5, -6.4],
+    ],
+    at: [
+      [0, 1, 4],
+      [-0.5, 1.2, 8],
+    ],
+    fov: 50,
+  },
+  {
+    to: 32,
+    eye: [
+      [-6.5, 1.3, 3.5],
+      [-6, 1.6, -2.5],
+    ],
+    at: [
+      [0, 0.8, 0.5],
+      [0, 0.9, 0],
+    ],
+    fov: 44,
+  },
+  {
+    to: 42,
+    eye: [
+      [-1.4, 0.9, 9],
+      [-2.6, 1.6, 7],
+    ],
+    at: [
+      [0, 0.9, 0],
+      [0, 1.1, -4],
+    ],
+    fov: 48,
+  },
+  {
+    to: 52,
+    eye: [
+      [5, 4, -13],
+      [9, 17, -30],
+    ],
+    at: [
+      [0, 1.5, 12],
+      [0, 3, 40],
+    ],
+    fov: 55,
+  },
+  {
+    to: LENGTH + 1,
+    eye: [
+      [1.5, 3.2, -11],
+      [1, 9, -18],
+    ],
+    at: [
+      [0, 1.5, 20],
+      [0, 6, 60],
+    ],
+    fov: 56,
+  },
 ];
 
 const el = (tag, cls, ...kids) => {
@@ -270,13 +336,7 @@ export class Ending {
       ...who.map((id, i) => {
         const r = RIVALS[id],
           from = 13 + i * 10;
-        return card(
-          from,
-          from + 8,
-          'dawn-line',
-          el('p', '', PARTING[id]),
-          el('cite', '', r.name + ' ', ja('span', '', r.jp)),
-        );
+        return card(from, from + 8, 'dawn-line', el('p', '', PARTING[id]), el('cite', '', r.name + ' ', ja('span', '', r.jp)));
       }),
       card(
         43,
@@ -428,7 +488,9 @@ export class Ending {
       z = DAY[i + 1]?.sky ? DAY[i + 1] : a,
       k = DAY[i + 1] ? span(t, DAY[i].at, DAY[i + 1].at) : 0;
     U.uSky.value.forEach((u, n) => u.set(...a.sky[n].map((v, j) => lerp(v, z.sky[n][j], k))));
-    U.uAmb.value.forEach((u, n) => u.set(...a.amb[n].map((v, j) => lerp(v * (n ? 0.7 : 0.8) * a.k, z.amb[n][j] * (n ? 0.7 : 0.8) * z.k, k))));
+    U.uAmb.value.forEach((u, n) =>
+      u.set(...a.amb[n].map((v, j) => lerp(v * (n ? 0.7 : 0.8) * a.k, z.amb[n][j] * (n ? 0.7 : 0.8) * z.k, k))),
+    );
     const f = D.def.fog;
     U.uFog.value.set(f[0] * lerp(1, 1.25, span(t, 15, 50)), f[1], f[2]);
     U.uDay.value = span(t, 17, 50);

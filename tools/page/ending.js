@@ -88,7 +88,7 @@ if ('PART' === 'restore' || 'PART' === 'where') {
       run(1 / 60);
       const after = state(),
         d = diff(before, after);
-      // one step on: the clock and the night's own count move as they always do
+      // the car was moving, so one step on moves it, the clock and the sky; the second pass below compares everything
       const soft = d.filter(x => !/^(weather|car|place|night|sky|amb|fog) /.test(x));
       D.frame(0.016, true);
       ok(mid[0] === 'ending' && mid[1] === 2 && mid[2] === 0 && mid[3] === 1, `  ${place} ${night}: plays on the bridge alone ${mid}`);
@@ -112,7 +112,7 @@ if ('PART' === 'restore' || 'PART' === 'where') {
         run(sec);
         D.frame(0.016, true);
         press[key]();
-        const d = diff(before, state()).filter(x => !(x.startsWith('car ') && place === 'never'));
+        const d = diff(before, state());
         ok(!d.length, `${place}, ${night}, ${key} at ${sec} s: exactly as before${d.length ? ': ' + d.join('; ') : ''}`);
       }
   await new Promise(z => setTimeout(z, 1500));
