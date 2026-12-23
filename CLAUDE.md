@@ -42,9 +42,11 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/downtown.mjs`, `tools/hide.mjs` | Downtown stills without the game; proof that hidden cells were not visible |
 | `tools/lessons.mjs OUT W H 0 look` or `drive` | Title, panel, How to play and start-up again; or every lesson done by driving. 1 in place of 0 for a phone |
 | `tools/page/shutdown.js` | Street shutdowns: courses driven against their times, every fence rammed, no traffic, all open again afterwards |
+| `tools/page/police.js` | Police. `WHAT=notice` what a patrol minds, `state` caught, escaped, refused, saved, `chase PLACE=ring\|city LEVEL=1..4 WHO=average RUNS=10` share of escapes, `soak MINUTES=10` cars in walls, stuck or NaN |
 | `tools/page/duel.js` | Every duel: a win or loss only at the finish, crashes and gaps never end it |
 | `tools/page/battle.js`, `tools/racer.js` | Highway battles: every way one can end; who wins and how long it takes, by chapter and driver level; free roam with rivals about. The automatic driver that threads through traffic |
 | `tools/page/meet.js`, `tools/meet.mjs OUT W H keys\|touch\|pad\|visits` | The car meet in the game: who comes, what they say, offers, "Show yours" and its save, draw cost. A walk-through by real keys, touch or a made-up gamepad with stills; 40 visits counted for leftovers (exits with 1) |
+| `tools/page/jobs.js IDS=all HOW=win TRIES=1 TOP=26 CARS=own` | The jobs from the bar with an automatic driver. HOW=win, fail (every way to lose), quit (left at any moment), story (both sides, saves, bad saves) |
 | `tools/gauges.mjs money`, `shop OUT W H [1]` or `look OUT W H [1]` | Gauge clusters: buying, fitting and broken saves (Node only); the garage screen by keyboard; every cluster on the road at three revs, with a check that nothing lies over it. 1 for a phone |
 | `tools/parts.mjs`, `tools/buys.mjs OUT W H` | Buying parts and going back to older ones at random, Node only; trying on, asking and paying in the garage by keyboard, desktop or phone (both exit with 1) |
 | `tools/gen.mjs [save] [drivers only=slider] [parts FROM COUNT]`, `tools/page/gen.js` | Gen: broken saves, three made-up drivers in three cars (his setups against factory and a poor one, on a drive he does not know), his parts against random and greedy ones. Slow: run the parts side by side, `parts` in fifties (exits with 1). In the game: hire, drive, report, fit, reload, put back |
@@ -83,12 +85,19 @@ Only one district is shown at a time. `di` 0 Roppongi (street, 2220 m), 1 Shinju
 | js/districts/downtown.js | Joins downtown's parts into `world[3]`, places the tunnel forks: `buildDowntown`, `buildForks` |
 | js/districts/{streets,junction,viaduct,forks,blocks}.js, quarters/ | The parts: ground and signals, railway, dividers and signs, buildings |
 | js/shutdown.js | Fences and signs for events with `closed`. What is open is `streets`, `courseOpen` and `armOpen` in net.js |
+| js/police.js | `Police` (`camp.police`): patrols, warning, heat, road block, fines, Shake them events, siren and map marks. `HEAT` and `LIMITS` hold the balance |
+| js/pursuit.js | `Chaser`: a car that hunts the player on any road, knows nothing about police. `hunt` steps them all, `carry` takes them through tunnels |
+| js/squad.js | Patrol car and interceptor models |
 | js/city.js | Downtown traffic: signals, queues, turns, collisions |
 | js/runs.js | Gold times for city runs, from the shortest route |
 | js/gps.js, gps.css | Minimap, next-turn card, full map with destinations. Made by menu.js, reached as `menu.gps` |
 | js/saves.js | localStorage plus a private per-user cloud copy (`window.claude.use('db')`); never writes before it has read |
 | js/intro.js, js/pixels.js, intro.css | Start-up: studio logos, autosave notice, start screen, the change into the title. CSS moves only, because the city is being built meanwhile. Skipped by `?dev`; goes away by itself when driving starts |
 | js/lessons.js, lessons.css | First-drive lessons (one card at a time, checks what the car does) and the How to play window |
+| js/story.js | The story of the bar Last Chorus: people, scenes, `JOBS` and their order, the save's `story` (`cleanStory`, `next`) |
+| js/jobs.js | Rules of the bar's jobs: `RULES` per kind, `Job` (cars, goal, HUD line, ways to fail), `Runner` (a pursuit.js car that finds its own way through the whole city). Hooks: `this.job` in campaign.js |
+| js/bar.js, js/faces.js, story.css | The bar, scene card and end of a job; their portraits, crest and room, drawn in code |
+| js/blackcars.js | The black sedan and the limousine, built from the traffic's parts (`E.black(id)`) |
 | js/account.js | Save account window (driver name, save now, save codes), autosave icon, FPS counter (Y) |
 | js/fleet.js, js/cars.js | Seven campaign cars, rival builds, looks; the casual coupe and traffic models |
 | js/fx.js | Tail-light trails, smoke, sparks, underglow, event beacons |

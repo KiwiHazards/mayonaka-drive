@@ -1,6 +1,8 @@
 // The cars: the hero coupe (body, cabin, wheels, lamps) and the Tokyo traffic. Everything is lofted by code.
 // Car space: metres, origin on the ground under the middle, -z forward, +x right. Right-hand drive.
 import { THREE, U, GLSL, Mesher, Atlas, V3, nightMaterial, glowMaterial, glassMaterial, lin, clamp, lerp, rng } from './kit.js';
+import { blackCars } from './blackcars.js';
+import { squad } from './squad.js';
 const PI = Math.PI,
   M4 = THREE.Matrix4,
   mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t),
@@ -3485,6 +3487,7 @@ export function createTraffic() {
         const paint = def.paints[made++ % def.paints.length],
           tint = V3(...lin(paint).map(v => v * (1 - 0.25 * v))),
           glow = [1, 1, 0, 0],
+          air = def.siren ? [1, 1, 0, 0] : glow, // light in the air and on the road has no left and right
           group = new THREE.Group(),
           car = new THREE.Group(),
           body = new THREE.Mesh(shared.bg, bodyM),
@@ -3499,7 +3502,7 @@ export function createTraffic() {
           bodyM.uniformsNeedUpdate = true;
         };
         beamM.onBeforeRender = () => {
-          glowM.uniforms.uGlow.value = glow;
+          glowM.uniforms.uGlow.value = air;
           glowM.uniformsNeedUpdate = true;
         };
         beamM.renderOrder = 2;
@@ -3517,14 +3520,20 @@ export function createTraffic() {
         turn();
         return {
           group,
-          update({ dt = 0, speed = 0, brake = 0, t = 0 }) {
+          update({ dt = 0, speed = 0, brake = 0, t = 0, siren = 0, flash = 1, pitch = 0, roll: lean = 0 }) {
             roll = (roll + (speed / shared.R) * dt) % (2 * PI);
             tail += (1 + brake * 2 - tail) * (1 - Math.exp(-dt * 20));
             nod += ((brake ? -0.012 : 0) - nod) * (1 - Math.exp(-dt * 6));
             glow[1] = tail;
             glow[2] = brake * 3.5;
-            glow[3] = 0;
-            car.rotation.x = nod;
+            glow[3] = siren;
+            if (def.siren) {
+              air[0] = glow[0] = flash;
+              air[1] = tail;
+              air[3] = Math.abs(siren);
+              car.rotation.z = lean;
+            }
+            car.rotation.x = nod + pitch;
             car.position.y = Math.sin(t * 9 + made) * 0.003 * Math.min(1, speed / 8);
             turn();
           },
@@ -3532,6 +3541,7 @@ export function createTraffic() {
       },
     };
   };
+  let black; // the Yosame-kai's cars, built when a job wants them
   const lampY = [1, 0.8, 0.5],
     BLACKST = [RUB, 0, 0.4],
     hub = [CHROME, 0, 0.9, 14],
@@ -4477,7 +4487,16 @@ export function createTraffic() {
         },
       }),
   });
-  return [taxi, exec, van, deko, hatch, bus];
+  const all = [taxi, exec, van, deko, hatch, bus];
+  /** The police cars, only built for the campaign */
+  all.squad = () =>
+    (all.police ||= squad({
+      ...{ kind, sedan, Shell, smallCar, carGlow, pool, pad, panel, both, span, curve },
+      ...{ A, atlas, Atlas, LAMP, CHROME, WHITE, AMBER, RUB },
+    }));
+  all.black = () =>
+    (black ||= blackCars({ kind, smallCar, sedan, carGlow, A, atlas, span, both, pad, pool, CHROME, RUB, LAMP, RED, AMBER }));
+  return all;
 }
 
 // ---------- shared with the campaign cars in fleet.js ----------

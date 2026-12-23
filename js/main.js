@@ -9,7 +9,8 @@ import { Campaign } from './campaign.js';
 import { ROAD, RING } from './net.js';
 import { createShutdown } from './shutdown.js';
 import buildDowntown, { buildForks } from './districts/downtown.js';
-import { SHOPS } from './career.js';
+import { SHOPS, Career } from './career.js';
+import { BAR } from './story.js';
 import { createSaves } from './saves.js';
 import { createAccount, createCorner } from './account.js';
 import { createLessons } from './lessons.js';
@@ -69,6 +70,7 @@ try {
   S.cam0 = o.cam | 0;
   if (LOOKS[o.look]) S.look = o.look;
   S.fps0 = !!o.fps;
+  S.police0 = o.police !== false;
   if (o.vol >= 0 && o.vol <= 1) $('vol').value = o.vol * 100;
 } catch {}
 const save = () => {
@@ -80,6 +82,7 @@ const save = () => {
       cam: rig.i,
       look: S.look,
       fps: corner.fps,
+      police: camp ? camp.police.on : S.police0,
     });
   } catch {}
 };
@@ -231,6 +234,8 @@ function pickAround() {
   setLamps();
 }
 function setLamps() {
+  const blue = S.camp && camp.police.lamp; // the nearest police car's roof bar
+  if (blue?.on) best.push([Math.hypot(blue.x - rig.cam.position.x, blue.z - rig.cam.position.z) - 14, blue]);
   best.sort((x, y) => x[0] - y[0]);
   const lim = best[NL] ? best[NL][0] : 1e9;
   for (let i = 0; i < NL; i++) {
@@ -671,9 +676,17 @@ function makeCampaign(saved) {
       worlds: () => world,
       useCar,
       buildCar,
+      squad: () => types.squad(),
       setLayer,
       hero: () => hero,
       busy: () => menu.isOpen || !!hop || S.photo || lessons?.running >= 0,
+      /** One of the black cars, 'margrave' or 'regent' (blackcars.js) */
+      black: id => {
+        const o = types.black()[id]();
+        setLayer(o.group, 1);
+        scene.add(o.group);
+        return o;
+      },
       shutdown: createShutdown(scene),
       rain: on => {
         S.wantRain = on;
@@ -684,6 +697,11 @@ function makeCampaign(saved) {
       pop: (t, k) => menu.pop(t, k),
       flush: () => saves.flush(),
       slipCard: id => menu.slipCard(id),
+      lesson: () => lessons?.running >= 0,
+      pulled: o => {
+        for (const k in held) held[k] = false;
+        menu.open('pulled', o);
+      },
       shop,
       meet: () =>
         fade(() => {
@@ -705,6 +723,8 @@ function makeCampaign(saved) {
     },
     saved,
   );
+  camp.police.gentle = calm;
+  camp.police.on = S.police0 !== false;
   menu = createMenu($('menus'), {
     career: camp.career,
     lists: { CARS, PAINTS, WHEELS, WINGS, GLOWS },
@@ -721,6 +741,8 @@ function makeCampaign(saved) {
           if (!camp.slips.start(rival, car)) camp.roam();
         }),
       battling: () => camp.battle.on,
+      shop: kind => shop(kind),
+      chased: () => camp.mode === 'roam' && camp.police.busy,
       driftLog: () => camp.log,
       meet: () => camp.meet,
       drag: () => rig.drag,
@@ -744,6 +766,7 @@ function makeCampaign(saved) {
       },
       startEvent: id =>
         !camp.slips.on &&
+        !chased() &&
         fade(() => {
           menu.close();
           leaveShow();
@@ -752,6 +775,7 @@ function makeCampaign(saved) {
         }),
       travel: id =>
         !camp.slips.on &&
+        !chased() &&
         fade(() => {
           const e = camp.spotOf(id);
           camp.ret = null; // the place left for a shop is not where to go back to any more
@@ -796,13 +820,20 @@ function settings() {
       return e;
     },
     gear = mk('button', { type: 'button', className: 'cm-btn' }),
+    law = mk('button', { type: 'button', className: 'cm-btn' }),
     wipe = mk('button', { type: 'button', className: 'cm-btn', textContent: 'Start the campaign over' });
   const say = () => {
     gear.textContent = camp.manual ? 'Gears: manual, Q and E' : 'Gears: automatic';
+    law.textContent = camp.police.on ? 'Police: on' : 'Police: off';
   };
   say();
   gear.onclick = () => {
     camp.manual = !camp.manual;
+    say();
+  };
+  law.onclick = () => {
+    camp.police.on = !camp.police.on;
+    save();
     say();
   };
   let sure = 0;
@@ -849,10 +880,14 @@ function settings() {
   addEventListener('fps-changed', sayFps);
   sayFps();
   const how = mk('button', { type: 'button', className: 'cm-btn', textContent: 'How to play', onclick: () => lessons.open() });
-  el.replaceChildren(how, acc, fps, gear, dl, wipe);
+  el.replaceChildren(how, acc, fps, gear, law, dl, wipe);
 }
 /** The car stands on the street outside the shop while you choose */
-const SHOW = { garage: { di: 0, s: 448, lat: -5.4 }, dealer: { di: 2, s: 1985, lat: -5.4 } };
+const SHOW = {
+  garage: { di: 0, s: 448, lat: -5.4 },
+  dealer: { di: 2, s: 1985, lat: -5.4 },
+  bar: { di: BAR.di, road: BAR.road, s: BAR.s, lat: -5.4 },
+};
 function showroom(kind) {
   const p = SHOW[kind] || SHOW.garage;
   camp.showing = kind === 'dealer' ? kind : 'garage';
@@ -885,6 +920,13 @@ const leaveShow = () => {
     rig.set(camp.camWas);
     camp.camWas = null;
   }
+};
+/** No shops, events or travel with the police behind you */
+const chased = () => {
+  if (camp.mode !== 'roam' || !camp.police.busy) return false;
+  P.sfx?.('deny');
+  menu.pop('Lose the police first', 'warn');
+  return true;
 };
 const shop = kind =>
   fade(() => {
@@ -1347,6 +1389,7 @@ function loop(now) {
     });
     gauges.tick(dt, b, camp.mode, live && !S.photo);
     if (b.shifted > 0) P.sfx?.(b.spec.turbo > 0.3 ? 'blowoff' : 'shift', 0.7);
+    camp.police.sound(live && !S.photo);
     P.skid?.(live ? clamp((b.slip - 0.22) * 1.2 + b.lock * 0.5, 0, 1) * clamp(b.speed / 10, 0, 1) : 0, S.rain);
   }
   ui(now);
@@ -1377,7 +1420,7 @@ async function boot(data) {
   bar(0.1, 'Warming up');
   await tick();
   const jp =
-    '面封鎖独記録教習、。〜ぁあぃいぅうぇえぉおかがきぎくぐけげこごさざしじすずせぜそぞただちぢっつづてでとどなにぬねのはばぱひびぴふぶぷへべぺほぼぽまみむめもゃやゅゆょよらりるれろゎわゐゑをんァアィイゥウェエォオカガキギクグケゲコゴサザシジスズセゼソゾタダチヂッツヅテデトドナニヌネノハバパヒビピフブプヘベペホボポマミムメモャヤュユョヨラリルレロヮワヰヱヲンヴヵヶヷヸヹヺ・ー一丁三下不丑中串丸丹主乃也乱予二五井交京人今会価倉倶健備先光入全八公六兵円冴冷処出分切列初制刺刻前劇力動勝北千午半南占印原取口古台司名呑周味咲品員哲唄唐喫営噌四回団囲図国園地堂場塔塗塩士声売夏多夜夢大天太夫央奏奴姫子安定宝室宮宵宿寄富対寿将小局居屋山岸島川工差巳市席帯常平底店度座庫康彗影後心必急恋想意慎戸所手打拍揚摩放整文料新旅日明星映春時曜曲書替最月有朝木本杯東板枝校根桃桜棋森業極楽横樺橋橘機檬檸次歌歓止正武歩歯水永求汐江池決河油泉注洋浜浦海深渋港湘湯湾満源溜滑滞演漬潮瀬灯炉炒点烏焼煎煙煮熟熱燗牡物特状猫玉王珀珈珠理琥琲環生産田男町画番白百盛盤目直看真石碁確社祭禁福秀科穴空立端第筏管篠紅純紫絵絹緑線練美羽老職肉肌胃腐腸舗舟航船色芝花苑英茜茶荒荘華落葉蔵薇薔薫薬藤蘭虫蛸行街衛衣装西見覧観計記設話謡谷豆負貨販貸賊質赤走足路身車転輸辛辰込迎送逆通速運道邪部都酒醤野金鉛銀錨録長門閉間闘陸階際雀雨雪雫雲電青非靴鞄音風飛食飯餃館首馬駅駐高魚鮑鮨鮪鯛鰹鳥麦麺麻黒龍－２４万亭保免具内凪化卓合呉命和器型堀夕外婦家屑属岩嵐嶺帆年広廊弦徒御房技数斗昭晴服末村松柳栗比気汽波流火焙無版留発發神秋税筆粧紳絶翠自菓葵藍虎虹衆術譜貴賞超遊銘限雅霧露靖響須飲飾香鳳鳴鶏鶴巻政磁勤断早稽終角賃連蛍測橙始過給圧警告追加照上彩林緒袋軽集検証鷹稲妻';
+    '面封鎖独記録教習、。〜ぁあぃいぅうぇえぉおかがきぎくぐけげこごさざしじすずせぜそぞただちぢっつづてでとどなにぬねのはばぱひびぴふぶぷへべぺほぼぽまみむめもゃやゅゆょよらりるれろゎわゐゑをんァアィイゥウェエォオカガキギクグケゲコゴサザシジスズセゼソゾタダチヂッツヅテデトドナニヌネノハバパヒビピフブプヘベペホボポマミムメモャヤュユョヨラリルレロヮワヰヱヲンヴヵヶヷヸヹヺ・ー一丁三下不丑中串丸丹主乃也乱予二五井交京人今会価倉倶健備先光入全八公六兵円冴冷処出分切列初制刺刻前劇力動勝北千午半南占印原取口古台司名呑周味咲品員哲唄唐喫営噌四回団囲図国園地堂場塔塗塩士声売夏多夜夢大天太夫央奏奴姫子安定宝室宮宵宿寄富対寿将小局居屋山岸島川工差巳市席帯常平底店度座庫康彗影後心必急恋想意慎戸所手打拍揚摩放整文料新旅日明星映春時曜曲書替最月有朝木本杯東板枝校根桃桜棋森業極楽横樺橋橘機檬檸次歌歓止正武歩歯水永求汐江池決河油泉注洋浜浦海深渋港湘湯湾満源溜滑滞演漬潮瀬灯炉炒点烏焼煎煙煮熟熱燗牡物特状猫玉王珀珈珠理琥琲環生産田男町画番白百盛盤目直看真石碁確社祭禁福秀科穴空立端第筏管篠紅純紫絵絹緑線練美羽老職肉肌胃腐腸舗舟航船色芝花苑英茜茶荒荘華落葉蔵薇薔薫薬藤蘭虫蛸行街衛衣装西見覧観計記設話謡谷豆負貨販貸賊質赤走足路身車転輸辛辰込迎送逆通速運道邪部都酒醤野金鉛銀錨録長門閉間闘陸階際雀雨雪雫雲電青非靴鞄音風飛食飯餃館首馬駅駐高魚鮑鮨鮪鯛鰹鳥麦麺麻黒龍－２４万亭保免具内凪化卓合呉命和器型堀夕外婦家屑属岩嵐嶺帆年広廊弦徒御房技数斗昭晴服末村松柳栗比気汽波流火焙無版留発發神秋税筆粧紳絶翠自菓葵藍虎虹衆術譜貴賞超遊銘限雅霧露靖響須飲飾香鳳鳴鶏鶴巻政磁勤断早稽終角賃連蛍測橙始過給圧警告追加照上彩林緒袋軽集検証鷹稲妻久九事仕代住囮圭坂尾峰帳旧昔智桟沢渡礼筒簿署翔者若誠護郎振総停令跡察';
   try {
     await Promise.race([document.fonts.load('16px DotGothic16', jp), new Promise(r => setTimeout(r, 4000))]);
   } catch {}
