@@ -1,5 +1,6 @@
 // node tools/gauges.mjs money                 what buying, fitting and loading do to a career: Node only
 // node tools/gauges.mjs shop OUT              buys, fits and reloads through the garage with the keyboard
+// node tools/gauges.mjs gps OUT W H [1]       buys and fits the GPS lines through the garage with the keyboard, too dear, reloaded; 1 for a phone
 // node tools/gauges.mjs look OUT W H [1]      every cluster on the road at idle, half revs and the redline, with extras, in an event, photo and casual; 1 for a phone
 // Exits with 1 when something is wrong. Browser parts need a server (PORT, default 8123).
 import { createRequire } from 'module';
@@ -47,6 +48,15 @@ if (part === 'money') {
   c.fitGauge('kagero', 'chime', false);
   c.fitGauge('kagero', 'std');
   ok(!('gauge' in s.cars.kagero) && c.ownsGauge('vfd'), 'back to standard leaves nothing behind, and it is still owned');
+  s.cash = 7e5;
+  ok(c.gaugeFitted('kagero', 'map') && !c.ownsGauge('line') && !c.ownsGauge('race'), 'GPS: every car starts with the map only');
+  ok(same(paid(() => c.buyGauge('kagero', 'race')), [600000, true]) && c.gaugeFitted('kagero', 'race') && c.gaugeFitted('momo', 'map'), 'the racing line is bought and fitted to this car alone');
+  ok(same(paid(() => c.buyGauge('momo', 'race')), [0, false]) && same(paid(() => c.fitGauge('momo', 'race')), [0, true]), 'paid for once, free on another car');
+  ok(same(paid(() => c.buyGauge('momo', 'line')), [0, false]) && c.gaugeFitted('momo', 'race'), 'the road line is too dear now: nothing changes');
+  ok(c.gaugeFitted('kagero', 'std') && same(new Career(JSON.stringify(c)).toJSON(), c.toJSON()), 'the cluster is left alone; saved and loaded the same');
+  c.fitGauge('kagero', 'map');
+  ok(!('gauge' in s.cars.kagero) && c.ownsGauge('race'), 'back to the map leaves nothing behind, and it is still owned');
+  ok(!new Career({ ...SAVE, cars: { kagero: { gauge: { gps: 'race' } } } }).state.cars.kagero.gauge, 'a line nobody bought is not fitted');
   s.cash = 39999;
   ok(same(paid(() => c.buyGauge('kagero', 'taxi')), [0, false]) && !c.ownsGauge('taxi'), 'not enough money: nothing bought, nothing paid');
   ok(!c.buyGauge('kagero', 'nope').ok && !c.buyGauge('nope', 'taxi').ok && !c.fitGauge('kagero', 'constructor').ok, 'unknown gauge or car');
@@ -145,6 +155,59 @@ if (part === 'shop') {
   await p.evaluate(() => (__drive.menu().close(), __drive.camp().roam()));
   await p.evaluate(() => __drive.gauges().tick(0.05, __drive.camp().body, 'roam', true));
   ok(await p.evaluate(() => __drive.gauges().one.id === 'vfd' && document.getElementById('stage').classList.contains('gauged')), 'and on the road');
+  await done(b);
+}
+
+if (part === 'gps') {
+  await p.addInitScript(s => ((localStorage['mayonaka.campaign'] ||= s), (localStorage['mayonaka.lessons'] = 'done')), JSON.stringify({ ...SAVE, cash: 700000 }));
+  await open('?dev');
+  const st = () => p.evaluate(() => (s => [s.cash, s.gauges.join(), s.cars[s.current].gauge?.gps || 'map'].join(' '))(__drive.camp().career.state)),
+    start = () => p.evaluate(async () => (await __drive.startCampaign(), __drive.showroom('garage'), __drive.menu().open('garage'))),
+    at = () => p.evaluate(() => document.activeElement?.dataset?.k || document.activeElement?.tagName),
+    says = async (want, m) => ok((await st()) === want, m + ': ' + (await st())),
+    walk = async want => {
+      for (let i = 0; i < 40 && (await at()) !== want; i++) await p.keyboard.press('ArrowDown');
+      ok((await at()) === want, `keyboard reaches ${want}`);
+    },
+    enter = () => p.keyboard.press('Enter'),
+    still = async n => {
+      await p.evaluate(() => __drive.frame(0.016, true));
+      await p.waitForTimeout(2600);
+      const wide = await p.evaluate(() => {
+        const a = document.querySelector('.cm-panel').getBoundingClientRect(),
+          c = document.querySelector('.gg-road canvas').getBoundingClientRect();
+        return c.left >= a.left && c.right <= a.right && c.width > 150;
+      });
+      ok(wide, n + ': the little road fits its panel');
+      await shot(n);
+    };
+  await start();
+  await p.evaluate(() => document.querySelector('[data-k="gps"]').focus());
+  await shot('garage');
+  await enter();
+  ok((await p.evaluate(() => __drive.menu().screen)) === 'gps' && (await at()) === 'row-map', 'GPS opens from the garage, on what is fitted');
+  await still('gps-map');
+  await walk('row-race');
+  await enter();
+  ok((await p.evaluate(() => document.querySelector('.gg-road canvas').getAttribute('aria-label'))) === 'Preview: Racing line', 'shown before it is bought');
+  await walk('fit');
+  await enter();
+  await says('700000  map', 'the first press only asks');
+  await p.waitForTimeout(400);
+  await enter();
+  await says('100000 race race', 'bought and fitted');
+  await still('gps-race');
+  await p.evaluate(() => document.querySelector('[data-k="row-line"]').focus());
+  await enter();
+  await walk('fit');
+  await enter();
+  await says('100000 race race', 'the road line is too dear: nothing changes');
+  await still('gps-line');
+  await p.keyboard.press('Escape');
+  ok((await p.evaluate(() => __drive.menu().screen)) === 'garage' && (await at()) === 'gps', 'back goes to the garage, to the same button');
+  await open('?dev');
+  await start();
+  await says('100000 race race', 'the same after loading the page again');
   await done(b);
 }
 

@@ -10,6 +10,7 @@ import { NIGHT, cleanGen } from './gen.js';
 export const HIRE = 60000;
 import * as hot from './stash.js';
 import { cleanMail } from './messages.js';
+import * as notes from './notes.js';
 import { BAR, GIFT_PAINT, SCENES, cleanStory, jobById, next, played } from './story.js';
 
 const car = (name, jp, cls, price, kw, kg, grip, drive, top, more) => ({ name, jp, cls, price, kw, kg, grip, drive, top, ...more });
@@ -124,7 +125,8 @@ export const PART_LEVELS = {
 };
 const PART_RATE = [0.035, 0.058, 0.09];
 export const LOOK_COST = { wheels: [0, 60000, 120000], wing: [0, 50000, 110000], glow: [0, 40000, 40000, 40000, 40000, 40000] };
-// Gauges: bought once for the whole garage, fitted car by car. kind: cluster, light (its colour) or extra (switched on and off)
+// Gauges and GPS: bought once for the whole garage, fitted car by car. kind: cluster, light (its colour), extra (switched on and off)
+// or gps (what the navigation puts on the road, js/guide.js)
 const gauge = (kind, name, jp, price, desc) => ({ kind, name, jp, price, desc });
 export const GAUGES = {
   std: gauge('cluster', 'Standard', '純正', 0, 'Digits and a bar of revs. Nothing in the way.'),
@@ -150,6 +152,15 @@ export const GAUGES = {
     'Every needle runs to the top and back as you set off. Not for the standard cluster.',
   ),
   chime: gauge('extra', 'Speed chime', '速度警告音', 10000, 'Rings three times past 105 km/h, like the family car did.'),
+  map: gauge('gps', 'Map only', '地図', 0, 'The minimap and the turn cards. Nothing on the road.'),
+  line: gauge('gps', 'Road line', '路面ガイド', 150000, 'A blue line on the road itself, in your lane, all the way there.'),
+  race: gauge(
+    'gps',
+    'Racing line',
+    'レコードライン',
+    600000,
+    'The fastest way through every bend, for this car. Yellow: ease off. Red: brake.',
+  ),
 };
 export const GAUGE_IDS = Object.keys(GAUGES);
 const LOOK_MAX = { paint: 7, wheels: 2, wing: 2, glow: 5 };
@@ -1413,6 +1424,7 @@ function cleanGauge(v, own) {
     out = {};
   if (has(o.cluster, 'cluster')) out.cluster = o.cluster;
   if (has(o.light, 'light')) out.light = o.light;
+  if (has(o.gps, 'gps')) out.gps = o.gps;
   for (const k of GAUGE_IDS) if (o[k] === true && has(k, 'extra')) out[k] = true;
   return Object.keys(out).length ? out : null;
 }
@@ -1508,6 +1520,8 @@ export class Career {
     // car meets: the distance driven when you last showed your car, kept only once you have
     if (typeof d.shown === 'number' && d.shown >= 0) s.shown = Math.min(d.shown, s.stats.km);
     if (d.style !== 'classic' && this.styles().some(x => x.id === d.style)) s.style = d.style; // the look of the menus, once one is chosen
+    const own = notes.cleanNotes(d.notes, BY_ID, CAR_IDS, CLASSES); // your notes on the events, once there are any
+    if (own) s.notes = own;
     // the mechanic's night: kept only once he has been hired
     const gen = cleanGen(d.gen);
     if (gen) s.gen = gen;
@@ -1653,6 +1667,7 @@ export class Career {
   gaugeFitted(id, k) {
     const f = this.state.cars[id]?.gauge,
       kind = GAUGES[k]?.kind;
+    if (kind === 'gps') return (f?.gps || 'map') === k;
     return kind === 'extra' ? !!f?.[k] : kind === 'light' ? f?.light === k : (f?.cluster || 'std') === k;
   }
   /** Buying also fits it, except the chime, which stays off until it is switched on */
@@ -1927,6 +1942,25 @@ export class Career {
     for (const x of this.styles()) if (!looks.includes(x)) unlocked.push({ kind: 'style', id: x.id, name: x.name });
     if (e.id === 'final' && first) unlocked.push({ kind: 'title', id: 'champion', name: 'Lord of the loop' });
     return { medal, cash, fans, first, unlocked };
+  }
+  /** An event driven to its end: `finish`, and a line in your notes */
+  ended(id, r) {
+    const e = BY_ID[id],
+      had = this.state.done[id]?.medal,
+      out = this.finish(id, r),
+      gold = e.type === 'shake' ? e.times[0] : e.type === 'drift' ? e.target[2] : this.par(e);
+    out.note = notes.ended(this.state, e, r, {
+      medal: out.medal,
+      had,
+      gold,
+      car: barn.modelOf(this.state.current),
+      cls: this.rating().class,
+    });
+    return out;
+  }
+  /** An event left before its end */
+  left(id, time) {
+    return notes.left(this.state, BY_ID[id], time);
   }
   /** Highway battles against a rival so far */
   record(id) {
