@@ -121,7 +121,7 @@ export function akihabara(atlas, r) {
     { fg: '#04182c', bg: '#38e8ff', frame: '#ffffff' },
     { fg: '#ffe04a', bg: '#101838', frame: '#38e8ff' },
     { fg: '#062414', bg: '#4affa0', frame: '#ffffff' },
-    { fg: '#d81830', bg: '#fff4e0', frame: '#ffe04a' },
+    { fg: '#a80020', bg: '#fff4e0', frame: '#ffe04a' },
     { fg: '#ff70c8', bg: '#180a28', frame: '#ff3aa8' },
   ];
   const tall = (t, i) => atlas.sign(t, { vertical: true, size: 20, pad: 5, ...K.inkOf(t, INK) });

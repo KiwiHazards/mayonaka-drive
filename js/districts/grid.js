@@ -177,8 +177,8 @@ const HAZE = CELL * 2; // few triangles: bigger cells save draw calls
 const SIDE = 190; // tools/hide.mjs proves nothing visible is lost
 export function makeLayer(lights, { atlas: size = 1024, seed = 1 } = {}) {
   const group = new THREE.Group(),
-    atlas = new Atlas(size),
-    mat = nightMaterial({ map: atlas.tex }),
+    atlas = new Atlas(size, { bold: true }),
+    mat = nightMaterial({ map: atlas.tex, town: true }),
     glow = glowMaterial(),
     maps = [new Map(), new Map()],
     cells = [];

@@ -33,7 +33,7 @@ export default function buildDowntown() {
     mid = new THREE.Group(), // main.js hides a centre barrier here: downtown has none
     grid = makeGrid(),
     lights = [],
-    layers = [makeLayer(lights, { atlas: 1024, seed: 539 }), makeLayer(lights, { atlas: 2048, seed: 462 })],
+    layers = [makeLayer(lights, { atlas: 2048, seed: 539 }), makeLayer(lights, { atlas: 2048, seed: 462 })],
     streets = buildStreets(layers[0], grid),
     blocks = buildBlocks(layers[1], grid.BLOCKS, grid);
   for (const l of layers) {
@@ -67,7 +67,7 @@ export default function buildDowntown() {
 export function buildForks() {
   const group = new THREE.Group(),
     atlas = new Atlas(1024),
-    mat = nightMaterial({ map: atlas.tex }),
+    mat = nightMaterial({ map: atlas.tex, town: true }),
     sets = {};
   for (const R of ROADS) {
     if (R.path.open) continue;
