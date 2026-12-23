@@ -1,7 +1,7 @@
 # Mayonaka drive
 
 A night drive through Tokyo in pixel-art 3D, in the browser. City pop on the radio, wet asphalt, neon.
-**Casual drive** keeps its own lane. **Campaign** is hands-on racing with seven cars, shops, upgrades and 24 events.
+**Casual drive** keeps its own lane. **Campaign** is hands-on racing with seven cars, shops, upgrades and over 40 events.
 
 ```bash
 python3 -m http.server 8123

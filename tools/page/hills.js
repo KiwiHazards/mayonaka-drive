@@ -63,7 +63,8 @@ C.put(PASS, 1500, -2.3, 0, 'pass');
 step(0.5);
 C.nights.choose('clear');
 const clear = sky();
-for (const night of ['fog', 'rain', 'storm', 'late'].filter(n => (C.nights.choose(n), C.nights.on === n))) {
+for (const night of ['fog', 'rain', '4am']) {
+  C.nights.choose(night);
   step(1);
   ok((night === 'rain' ? S.wantRain : sky() !== clear) && Number.isFinite(U.uFog.value.x), `${night} on the pass`);
   await snap('pass-' + night);

@@ -27,6 +27,9 @@ Automatic driver, keyboard, stock cars, seconds or points (gold, silver, bronze)
 ## Next
 Tasks 7 to 15 (tracks A and B, the mountain pass, cabins and downtown shops), the police and the bar's story are built and joined, see their sections.
 
+## Joining tracks A and B, the police, the story and the pass
+What only shows when they are together, and is fixed: a barn find or the ending cannot be used to get out of a chase, and no patrol drives through a reveal; police cars keep their own lamps, without the traffic indicators; the bar gets no shop building; ghosts follow the road's height and slope, and the gold one paces itself on the climb; on a closed loop the gold ghost takes the racing line. `tools/page/hills.js` and `tools/page/joined.js` check all of it.
+
 ## Gauges
 Garage, Gauges: seven clusters (40,000 to 2,400,000 yen) besides the free standard one, five light colours, and four extras (shift light, boost gauge with peak hold, start-up sweep, speed chime). Bought once, fitted per car; a new car starts with those of the car you came in. Saved as `gauges` (owned) and `cars[id].gauge` (fitted), both checked on load. A cluster with a nitro bar replaces the separate one. Check with tools/gauges.mjs.
 
