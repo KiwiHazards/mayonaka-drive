@@ -488,6 +488,7 @@ function frame(dt, full) {
   pickLights();
   if (S.camp) camp.finds.frame(cam); // the barn find scene has its own camera and lamps
   camp?.nights.frame(cam);
+  camp?.ending.frame(cam);
   for (const t of traffic)
     if (t.on) {
       const g = t.o.group;
@@ -677,6 +678,9 @@ function makeCampaign(saved) {
       scene,
       defs: DEFS,
       enter,
+      pickLights,
+      poseTraffic,
+      tracks: Music.TRACKS,
       setRoad,
       get forks() {
         return forks;
@@ -734,6 +738,25 @@ function makeCampaign(saved) {
     },
     saved,
   );
+  const resume = then => {
+    menu.close();
+    if (camp.mode === 'show' || camp.mode === 'done')
+      fade(() => {
+        const r = camp.ret;
+        camp.ret = null;
+        leaveShow();
+        if (r) camp.put(r.di, r.s, r.lat, 0, r.road);
+        if (r?.psi) camp.body.psi = r.psi; // out of a downtown shop, facing the way you came in
+        if (camp.career.state.current) camp.fit();
+        camp.roam();
+        if (!r) {
+          camp.put(SHOPS[0].di, SHOPS[0].s + 30, -5.4, 0, SHOPS[0].road);
+          hint();
+        }
+        then?.();
+      });
+    raceMusic(!!camp.ev, camp.ev?.id);
+  };
   menu = createMenu($('menus'), {
     career: camp.career,
     lists: { CARS, PAINTS, WHEELS, WINGS, GLOWS },
@@ -796,24 +819,18 @@ function makeCampaign(saved) {
           camp.put(e.di, e.s - 34, -5.4, 0, e.road);
           if (camp.career.state.current) camp.fit();
         }),
-      resume: then => {
+      resume,
+      // the ending, from the results of the finale or from the menu
+      canEnding: () => camp.ending.can(),
+      offeredEnding: () => camp.ending.offered(),
+      ending: () => {
+        const play = () => {
+          raceMusic(false); // the finale's tune is over
+          camp.ending.play();
+        };
+        if (camp.mode !== 'roam') return resume(play);
         menu.close();
-        if (camp.mode === 'show' || camp.mode === 'done')
-          fade(() => {
-            const r = camp.ret;
-            camp.ret = null;
-            leaveShow();
-            if (r) camp.put(r.di, r.s, r.lat, 0, r.road);
-            if (r?.psi) camp.body.psi = r.psi; // out of a downtown shop, facing the way you came in
-            if (camp.career.state.current) camp.fit();
-            camp.roam();
-            if (!r) {
-              camp.put(SHOPS[0].di, SHOPS[0].s + 30, -5.4, 0, SHOPS[0].road);
-              hint();
-            }
-            then?.();
-          });
-        raceMusic(!!camp.ev, camp.ev?.id);
+        fade(play);
       },
       toTitle: () => fade(() => toTitle()),
       changed: () => {
@@ -1082,7 +1099,7 @@ function ui(now) {
   $('gear').textContent = S.run ? (S.v < 0.4 && !S.camp ? 'N' : S.gear) : 'P';
   if (S.camp) {
     lessons.update(Math.min(0.2, (now - (ui.was || now)) / 1000));
-    menu.hud(menu.isOpen || camp.mode === 'show' || S.photo ? null : camp.hud());
+    menu.hud(menu.isOpen || camp.mode === 'show' || camp.mode === 'ending' || S.photo ? null : camp.hud());
     document.body.classList.toggle('menu', menu.isOpen);
   }
   const e = (ui.e ||= $('eq').getContext('2d')),
@@ -1383,7 +1400,7 @@ function loop(now) {
   frame(S.photo ? 0 : dt);
   if (S.camp) {
     const b = camp.body,
-      live = !menu.isOpen && camp.mode !== 'show';
+      live = !menu.isOpen && camp.mode !== 'show' && camp.mode !== 'ending';
     menu.gps.update(dt, live && !S.photo ? { road: S.road, s: b.s, lat: b.lat, psi: b.psi, v: b.speed } : null);
     P.engine?.({
       voice: b.spec.voice || 'four',

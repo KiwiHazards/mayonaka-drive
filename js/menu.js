@@ -278,6 +278,30 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     v.append(s('path', { d: n.icon }));
     return h('small', { class: 'cm-night' }, v, ` Tonight: ${n.name} `, h('span', { lang: 'ja', text: n.jp }));
   };
+  // the ending (js/ending.js), once the finale is won: marked the first time it is there, and never pushed
+  let endingNew = false;
+  const ending = item => {
+    if (!career.state.done.final || act('racing')) return null;
+    if (!career.state.ending) {
+      endingNew = true;
+      act('offeredEnding');
+    }
+    const seen = career.state.ending === 2,
+      b = item(
+        seen ? 'Watch the ending again' : 'Watch the ending',
+        '夜明け',
+        'star',
+        () => {
+          if (!act('canEnding')) return pop('Not in the middle of something', 'warn');
+          sound('ok');
+          close();
+          act('ending');
+        },
+        'ending',
+      );
+    if (endingNew && !seen) b.classList.add('cm-new');
+    return b;
+  };
   const SCREENS = {
     starter() {
       const id = (sel.starter ||= STARTERS[0]);
@@ -359,6 +383,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
           h(
             'nav',
             { class: 'cm-menu' },
+            ending(item),
             on
               ? item(
                   'Restart ' + eventById(on).name,
@@ -1181,7 +1206,8 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
             () => {
               sound('ok');
               close();
-              act('resume');
+              // the finale won for the first time: the night ends
+              act(e.id === 'final' && r.first && r.medal ? 'ending' : 'resume');
             },
             { class: 'cm-primary', 'data-k': 'next', 'data-first': true },
           ),

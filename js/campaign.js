@@ -12,6 +12,7 @@ import { Ghost } from './ghost.js';
 import { REF } from './goldghost.js';
 import { createFindsWorld } from './finds-world.js';
 import { Nights } from './nights.js';
+import { Ending } from './ending.js';
 import { Ride } from './gen.js';
 import { Battles, FAR } from './battle.js';
 import { Meet } from './meet.js';
@@ -80,6 +81,7 @@ export class Campaign {
     this.battle = new Battles(this);
     this.meet = new Meet(this);
     this.workshop = new Workshop(this);
+    this.ending = new Ending(this);
     this.body = new Body({
       power: 1e5,
       mass: 1000,
@@ -155,6 +157,7 @@ export class Campaign {
     this.nights.begin();
   }
   leaveMode() {
+    this.ending.stop();
     const { S, U } = this.E;
     this.clearRivals();
     this.E.fx.clearMarkers();
@@ -444,6 +447,7 @@ export class Campaign {
   update(dt) {
     const { S, P } = this.E,
       b = this.body;
+    if (this.mode === 'ending') return this.ending.step(dt); // it has the road to itself (js/ending.js)
     this.nights.step(dt);
     if (dt <= 0) return;
     this.finds.step(dt);
