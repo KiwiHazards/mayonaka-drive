@@ -14,7 +14,9 @@ const ONLY_ = 'ONLY_ARG',
   out = [];
 const lum = (r, gg, b) => 0.3 * r + 0.59 * gg + 0.11 * b;
 D.shot({ d: 3, road: 'chuo', s: 300 });
-const world = D.world[3];
+// A second downtown that is never drawn: the game's own copy drops its texture places and colours once it is on screen
+const { default: buildDowntown } = await import('./js/districts/downtown.js'),
+  world = buildDowntown();
 world.group.updateMatrixWorld(true);
 
 /** One still from a free camera: eye and aim as [lat, height, s] on the road */
