@@ -61,6 +61,7 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/parts.mjs`, `tools/buys.mjs OUT W H` | Buying parts and going back to older ones at random, Node only; trying on, asking and paying in the garage by keyboard, desktop or phone (both exit with 1) |
 | `tools/gen.mjs [save] [drivers only=slider] [parts FROM COUNT]`, `tools/page/gen.js` | Gen: broken saves, three made-up drivers in three cars (his setups against factory and a poor one, on a drive he does not know), his parts against random and greedy ones. Slow: run the parts side by side, `parts` in fifties (exits with 1). In the game: hire, drive, report, fit, reload, put back |
 | `tools/page/{workshop,parts3d,fitted}.js` | The shop: 30 visits, every view, framing (run with W and H at the three sizes); all 36 parts as stills with limits; bought parts on all seven cars, back to stock, inside the hitboxes |
+| `tools/styles.mjs` | Menu styles: what opens each, what a save keeps, choosing one, starting over, art for every car |
 | `tools/slips.mjs [N]` | Pink slips, Node only: N (10,000) random sequences of stakes, wins, losses, quits, page closes, crashes, broken saves, failed writes and two devices; cars and money always add up (exits with 1) |
 | `tools/page/slips.js PART=flow`, `meet` or `rate RACES= DRIVERS= SEED= TUNE={}` | Pink slips in the game, with real reloads; the same from a real car meet; how often the automatic driver (0.9 is average) wins, per car |
 | `tools/page/interiors.js` | Cabins from the seat, looking down, through the side windows, a barn find; `VIEW='"check"'` measures hidden gauges, hands, windscreen, triangles, casual mode |
@@ -96,6 +97,7 @@ The mountain pass (`di` 4, road `pass`, js/passroad.js) is the one road with hil
 | js/slips.js | Pink slips: who offers, what may be staked, the race (an event made on the fly, `ev.slip`), quitting. `camp.slips`, `offer(rivalId)`, `start(rivalId, carId)`. Cars move only in career.js `settle` |
 | js/career.js | Pure data and money: cars, parts, `specOf`, events, rivals, traps, shops, `Career` (state, prices, medals) |
 | js/menu.js, campaign.css | Campaign screens and HUD, keyboard focus. `SCREENS`, `mapScreen`, `drawMap`, `hud` |
+| js/styles.js, styles/*.css, art/ui | Looks of the menus: Neo-Tokyo, Hologram, Living city, The mix, over the same screens. Which are open: `STYLES` in career.js. `dress` puts the backdrop behind a screen, `wear` puts a style on |
 | js/setup.js, js/drift.js, js/tuner.js, tuner.css | Car setup (data and limits), what the mechanic reads from your driving and the slide gauge's data, the setup screen |
 | js/gen.js | Gen for a night: what he notes while you drive, what he says about it, the search for a setup (`work`) and for parts (`fitting`), all as generators run a few ms a frame. Saved as `state.gen`, only once hired. Screens and the road line: js/tuner.js. `LAP`'s bends are a copy of the loop's: tools/gen.mjs checks them |
 | js/workshop.js, js/workshop/room.js | The garage screens' place: Night Owl Tuning, its lamps, mirror floor, a camera view for each screen (`focus(what, level)`, called by menu.js `preview`) and the stand that shows a part. The dealer still stands on the street |
@@ -144,6 +146,7 @@ The mountain pass (`di` 4, road `pass`, js/passroad.js) is the one road with hil
 | js/finds-world.js, js/finds-look.js, js/finds-ui.js, finds.css | Their places at the kerb and the reveal; the dust, rust, primer and interior light on the car; rumour card, Rumours page, restoring rows in the garage |
 
 ## Things that bite
+- Menu colours: write `var(--ui-row, #2b2340)` in the menu CSS, not the bare colour, or the menu styles cannot change it. The fallback is the classic look, which must not change. The styles hook on `.cm[data-look]` and `[data-screen]`; a new screen gets their colours by itself, and a backdrop only if `scene` in js/styles.js names it. Never put one behind tune, look, setup, gauges or dealer: the real car is there.
 - The deck is a panel (`body.panel`, button `#more`, key O), closed while driving. The HUD shows only what matters now: money and nitro fade when nothing changes (`.calm` in menu.js).
 - `D.path`, `S.di` and `% 3` assume three districts in a ring. Casual mode needs that to stay true for 0 to 2.
 - Downtown is `di` 3 (`DOWN`): `S.road` says which of its roads the car is on. It is not on the loop, so `G`, `local`, `loop`, `off` and `DEFS[3]` do not exist there. Use `camp.path` and `camp.road`.

@@ -33,7 +33,7 @@
   image-rendering: pixelated;
   box-shadow:
     0 0 0 3px #0a0612,
-    0 0 0 5px #ffd9a0,
+    0 0 0 5px var(--ui-gold, #ffd9a0),
     0 0 0 8px #0a0612;
 }
 
@@ -56,11 +56,11 @@
   margin-top: 6px;
   font-style: normal;
   font-size: 14px;
-  color: #ffb48a;
+  color: var(--ui-peach, #ffb48a);
 }
 .cm .st-new {
   font-style: normal;
-  color: #1b0f24;
+  color: var(--ui-head, #1b0f24);
   background: #ffd27a;
   padding: 1px 8px;
 }
@@ -76,8 +76,8 @@
   align-items: center;
   margin-top: 12px;
   padding: 10px 12px;
-  color: #ffd9a0;
-  background: #1b0f24;
+  color: var(--ui-gold, #ffd9a0);
+  background: var(--ui-head, #1b0f24);
 }
 .st-wait canvas {
   width: 34px;
@@ -111,7 +111,7 @@
   left: 264px;
   bottom: calc(100% + 3px);
   font-size: 17px;
-  color: #ffd9a0;
+  color: var(--ui-gold, #ffd9a0);
   background: #0a0612cc;
   padding: 5px 12px;
 }
@@ -135,14 +135,14 @@
 .st-name b {
   font-weight: 400;
   font-size: 22px;
-  color: #ffd9a0;
+  color: var(--ui-gold, #ffd9a0);
 }
 .st-name span {
   font-size: 15px;
   color: #ff9ec4;
 }
 .st-name small {
-  color: #c9a7b0;
+  color: var(--ui-dim, #c9a7b0);
 }
 .st-say p {
   font-size: 20px;
@@ -186,7 +186,7 @@
   display: block;
   font-weight: 400;
   font-size: 19px;
-  color: #ffd9a0;
+  color: var(--ui-gold, #ffd9a0);
 }
 .st-choose .cm-note {
   flex-basis: 100%;

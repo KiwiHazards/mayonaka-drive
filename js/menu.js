@@ -8,6 +8,7 @@ import { ghostRow, ghostFact, ghostHud } from './ghost.js';
 import { restoring, owned, foundCount, restoreRows, rumourScreen } from './finds-ui.js';
 import { findOf } from './finds.js';
 import { meetScreens } from './meet.js';
+import { createStyles } from './styles.js';
 import {
   GAUGES,
   GAUGE_IDS,
@@ -22,6 +23,7 @@ import {
   RIVALS,
   CHAPTERS,
   DISTRICTS,
+  STYLES,
   LOOK_COST,
   eventById,
   eventLength,
@@ -310,6 +312,15 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     if (endingNew && !seen) b.classList.add('cm-new');
     return b;
   };
+  const wear = (id, key) => {
+    lastFocus = key;
+    if (attempt(career.setStyle(id), STYLES.find(x => x.id === id).name + ' menus on')) styles.wear();
+  };
+  const styleItem = item => {
+    const b = item('Menu style', '装い', 'star', () => go('styles'), 'styles');
+    if (!career.state.style && career.styles().length > 1) b.classList.add('cm-new');
+    return b;
+  };
   const SCREENS = {
     starter() {
       const id = (sel.starter ||= STARTERS[0]);
@@ -437,6 +448,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
             item('Dealer', '販売店', 'dealer', () => go('dealer'), 'dealer'),
             item('Records', '記録', 'time', () => go('records'), 'records'),
             Object.keys(career.state.finds.at).length ? item('Rumours', '噂', 'star', () => go('rumours'), 'rumours') : null,
+            styleItem(item),
             item('Settings', '設定', 'star', () => go('settings'), 'settings'),
           ),
         ],
@@ -465,6 +477,43 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       else if (career.state.slip?.prize)
         hub.querySelector('.cm-menu').prepend(item('Collect winnings', '賞品', 'star', () => go('slipResult'), 'prize'));
       return hub;
+    },
+    /** The look of these menus: each style opens with progress in the campaign */
+    styles() {
+      const mine = career.styles(),
+        now = career.state.style || 'classic';
+      return panel('side', 'Menu style', '画面の装い', [
+        h('p', { class: 'cm-note', text: 'New styles open as you get further in the campaign.' }),
+        h(
+          'div',
+          { class: 'cm-styles' },
+          STYLES.map(x => {
+            const open = mine.includes(x);
+            return button(
+              [
+                h('i', { class: 'cm-style-' + x.id, 'aria-hidden': 'true' }, h('i'), h('i'), h('i')),
+                h(
+                  'span',
+                  {},
+                  x.name,
+                  ' ',
+                  h('small', { lang: 'ja', text: x.jp }),
+                  h('small', { text: open ? (x.id === now ? 'In use' : 'Open') : x.need }),
+                ),
+                open ? null : icon('lock'),
+              ],
+              () => wear(x.id, 'style-' + x.id),
+              {
+                'data-k': 'style-' + x.id,
+                'aria-pressed': String(x.id === now),
+                'data-first': x.id === now,
+                'aria-disabled': open ? null : 'true',
+                why: x.need + ' to open it',
+              },
+            );
+          }),
+        ),
+      ]);
     },
     settings() {
       return panel('side', 'Settings', '設定', [
@@ -1240,14 +1289,16 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
                     h(
                       'li',
                       {},
-                      icon(u.kind === 'event' ? 'star' : 'duel'),
+                      icon(u.kind === 'event' || u.kind === 'style' ? 'star' : 'duel'),
                       (u.kind === 'chapter'
                         ? `Chapter ${u.id}: `
                         : u.kind === 'boss'
                           ? 'Boss duel: '
                           : u.kind === 'title'
                             ? 'Title: '
-                            : '') + u.name,
+                            : u.kind === 'style'
+                              ? 'Menu style: '
+                              : '') + u.name,
                     ),
                   ),
                 ),
@@ -1274,6 +1325,10 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
             },
             { 'data-k': 'retry' },
           ),
+          // a style just opened can be put on from here; the last one, when two open at once
+          (u => u && career.state.style !== u.id && button(`Use ${u.name} menus`, () => wear(u.id, 'next'), { 'data-k': 'wear' }))(
+            r.unlocked?.findLast(u => u.kind === 'style'),
+          ) || null,
         ],
         { back: false },
       );
@@ -1555,6 +1610,9 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     render: () => render(),
   });
 
+  // ------------------------------------------------------------ how it all looks (js/styles.js)
+  const styles = createStyles({ root, veil, h, career, gps, garage: () => sel.garage || car() });
+
   // ------------------------------------------------------------ open, close, focus
   let keys = false;
   const focusables = () =>
@@ -1576,7 +1634,8 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     counter++;
     if (!['starter', 'hub', 'garage', 'dealer', 'tune', 'look', 'gauges', 'setup'].includes(screen)) endPreview();
     veil.dataset.screen = screen;
-    veil.replaceChildren(SCREENS[screen](arg));
+    const el = SCREENS[screen](arg);
+    styles.dress(screen, arg, el);
     veil.querySelectorAll('.cm-body,.cm-events').forEach((e, i) => (e.scrollTop = scroll[i] || 0));
     const all = focusables();
     const want =
@@ -1612,6 +1671,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     stack = [];
     counter++;
     veil.hidden = true;
+    styles.undress();
     veil.replaceChildren();
     root.classList.remove('cm-open');
     endPreview();
@@ -1640,6 +1700,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       records: 'records',
       rumours: 'rumours',
       settings: 'settings',
+      styles: 'styles',
       event: 'start',
       meetlook: 'look',
     }[screen];

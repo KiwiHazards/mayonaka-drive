@@ -20,7 +20,7 @@
 }
 .cm-meet h2 {
   font-size: 19px;
-  color: #ffd9a0;
+  color: var(--ui-gold, #ffd9a0);
 }
 .cm-meet h2 small {
   margin-left: 8px;
@@ -30,7 +30,7 @@
 }
 .meet-count {
   font-size: 13px;
-  color: #c9a7b0;
+  color: var(--ui-dim, #c9a7b0);
   white-space: nowrap;
 }
 .meet-model {

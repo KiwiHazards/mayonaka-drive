@@ -64,7 +64,7 @@
   min-height: 176px;
   margin: -8px -10px 0;
   padding: 10px;
-  background: #120e1e;
+  background: var(--ui-pit, #120e1e);
   border-bottom: 3px solid var(--edge);
 }
 .gg-bench canvas {
@@ -90,7 +90,7 @@
 }
 .gg-extra b {
   font-weight: 400;
-  color: #ffd9a0;
+  color: var(--ui-gold, #ffd9a0);
 }
 .gg-extra[aria-pressed='true'] b {
   color: var(--vfd);

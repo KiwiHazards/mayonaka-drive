@@ -40,7 +40,7 @@
 #rumour small,
 #rumour b small {
   font-size: 12px;
-  color: #c9a7b0;
+  color: var(--ui-dim, #c9a7b0);
 }
 #rumour .bf-pic {
   width: 96px;
@@ -89,7 +89,7 @@
 }
 #reveal small {
   font-size: 13px;
-  color: #c9a7b0;
+  color: var(--ui-dim, #c9a7b0);
 }
 #reveal p {
   margin: 4px 0 0;
