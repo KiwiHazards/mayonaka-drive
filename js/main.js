@@ -442,7 +442,7 @@ function poseHero(dt) {
     steer: S.steer,
     brake: S.brake,
     indicator: S.sig ? Math.sign(S.sig) : Math.abs(S.ind) > 0.25 ? Math.sign(S.ind) : 0,
-    lights: S.run,
+    lights: S.run && !camp?.workshop.on, // off in the shop, so pop-up lamps are down
     rain: S.rain,
     pitch: S.pitch,
     roll: S.roll,
@@ -865,6 +865,7 @@ function showroom(kind) {
   camp.workshop.leave();
   if (camp.showing === 'garage') camp.workshop.enter();
   else camp.put(p.di, p.s, p.lat, 0, p.road);
+  document.body.classList.toggle('inshop', camp.workshop.on);
   S.wantRain = false;
   if (camp.camWas == null) camp.camWas = rig.i;
   rig.set(CAMS.findIndex(c => c.id === 'orbit'));
@@ -878,6 +879,7 @@ function showroom(kind) {
 const leaveShow = () => {
   camp.meet.leave();
   camp.workshop.leave();
+  document.body.classList.remove('inshop');
   rig.shift = rig.lift = 0;
   if (camp.camWas != null) {
     rig.set(camp.camWas);

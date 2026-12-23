@@ -336,6 +336,10 @@
 .cm-levels button small {
   flex: none;
 }
+.cm-levels button span {
+  min-width: 0;
+  white-space: normal;
+}
 .cm-levels button.fitted small {
   color: var(--vfd);
 }
@@ -1451,4 +1455,10 @@
   .cm-panel.cm-card:has(.cm-slip-cars) .cm-note {
     font-size: 13px;
   }
+}
+/* in the workshop nothing is being driven */
+.inshop #dash,
+.inshop #gauge,
+.inshop #touch {
+  visibility: hidden;
 }
