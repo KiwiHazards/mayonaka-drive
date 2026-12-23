@@ -150,7 +150,7 @@ Frame rate on a real graphics card, music and engine sound by ear, handling feel
 ## Known small things
 Downtown: Akihabara and Ginza glow strongly up close, three corner designs per quarter repeat, far sign lettering is hard to read, parked taxis and bicycles are simple.
 Lifting off the gas alone does not start a slide at the default setup (it would change today's handling).
-Traffic cars overlap each other now and then in long drives. Every campaign car has the same dashboard, wheel and radio in cockpit view; the gauges on it are the ones fitted. `events.js` draws its random numbers after the cars are made, and three.js uses `Math.random` for the id of every object: adding or removing one mesh can shift rival times with no change in behaviour.
+Traffic cars overlap each other now and then in long drives. `events.js` draws its random numbers after the cars are made, and three.js uses `Math.random` for the id of every object: adding or removing one mesh can shift rival times with no change in behaviour.
 
 ## Ghost races (task 10)
 Every finished time trial and city time run leaves a ghost: a see-through copy of the car that drove it, with the gap in seconds beside the clock, "Ghost: ..." and a switch on the event card, and "Beaten by" or "behind" on the result. All in js/ghost.js. Ghosts are in localStorage `mayonaka.ghosts` (switch in `mayonaka.ghost`), at most 60,000 characters, oldest out first, never in the campaign save. Stored points are chosen at the finish so that the curve stays within 0.3 m of a 20 Hz recording (not a fixed 5 a second). js/fleet.js gained `spare: true`, so the ghost's car leaves the game's own caches as they were.
@@ -205,3 +205,12 @@ Tsubame and Kagero have modelled pop-up lamps (js/popups.js): lid along the bonn
 
 ## Shops downtown
 Two garages (Akihabara on Yasukuni-dori, Shimbashi on Harumi-dori) and a dealer (Ginza on Chuo-dori): `SHOPS` entries with `road`. A garage opens the workshop as any garage does; the Ginza dealer is its own showroom (`camp.stop`). Leaving puts you back where you stopped, facing the same way. The farthest point downtown is 714 m by road from a garage.
+
+## Interiors
+Each campaign car has its own cabin (js/interiors.js): dash, hood over the gauges, wheel, centre stack, console, seats, door cards and small things of its owner. The dashboard cluster and shift light follow each hood. The hoods still hide the top 11 to 24 % of the tallest clusters (25 % before). Rivals and casual mode are unchanged.
+
+## Speed test and picture quality
+Speed test (deck, or `?speed` in the address): six scenes in about 45 s, then a card with figures to copy. Use it to judge real machines: nothing here has been seen running on a graphics card. Quality is Auto (steps down, and now up again), High or Low, with a battery saver at 30 frames a second, stored in `mayonaka.quality`. Campaign has two more levels, 4 and 5; casual keeps its four. A phone that holds pages at 30 to save power keeps its good picture. On a busy machine `tools/keys.mjs` and the saves run out of time: `SLOW=6 tools/check.sh keys`.
+
+## Chapter 5 and the ending
+Chapter 5 has seven events: the finale, unchanged, and six beside it (flag `beside`) that are not needed for it: a race with old rivals, a duel with Gen, a drift in the rain, a last tofu run, a lap of the closed loop and a run through closed streets. Targets were set with the automatic driver; no person has judged them. After the first finale win the ending plays (about 64 s, any key skips it); saves that had already won find it in the menu. `state.ending`: 0 not offered, 1 offered, 2 watched. Such a save now shows 1 of 7 events in chapter 5 instead of 1 of 1.
