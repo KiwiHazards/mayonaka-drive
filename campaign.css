@@ -266,6 +266,113 @@
 .cm-cS b {
   background: #ff6a5e;
 }
+/* class X: the one badge that is lit all over. Steady, in every style (the others colour only the letter) */
+.cm .cm-badge.cm-cX,
+.cm-badge.cm-cX {
+  background: linear-gradient(90deg, #4a12a0, #7a1f8c 60%, #a8316f) !important;
+  color: #fff !important;
+  box-shadow:
+    0 0 0 1px #ffe3a0,
+    0 0 9px rgba(190, 90, 255, 0.55);
+}
+.cm .cm-badge.cm-cX b,
+.cm-badge.cm-cX b {
+  color: #1c0638 !important;
+  background: linear-gradient(135deg, #fffbe8 10%, #ffd76a 48%, #ff9ad8) !important;
+}
+.cm-x {
+  display: inline-block;
+  min-width: 18px;
+  margin-right: 7px;
+  text-align: center;
+  font-weight: 400;
+  color: #1c0638;
+  background: linear-gradient(135deg, #fffbe8 10%, #ffd76a 48%, #ff9ad8);
+}
+.cm-tokens {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+.cm-tokens i {
+  width: 12px;
+  height: 12px;
+  background: linear-gradient(135deg, #ffd76a, #c04dff);
+  transform: rotate(45deg);
+}
+.cm-proto {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border-left: 3px solid #a45cff;
+  background: rgba(120, 50, 200, 0.14);
+  font-size: 14px;
+}
+.cm-proto ul {
+  display: grid;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cm-proto li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.cm-proto li b {
+  flex: none;
+  font-weight: 400;
+}
+.cm-swap {
+  flex: none;
+  font-size: 13px;
+}
+.cm-swap.on {
+  color: var(--vfd);
+}
+/* the first class X car: comes in once, then stands still */
+.cm-xnews {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px;
+  color: #fff;
+  background: linear-gradient(100deg, #2a0a5c, #5a1a86 60%, #8f2a68);
+  box-shadow: 0 0 0 1px #ffe3a0;
+  animation: cm-xnews 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.cm-xnews h3 {
+  margin: 0 0 4px;
+  color: #ffe3a0;
+}
+.cm-xnews p {
+  margin: 0;
+  color: #fff;
+  font-size: 14px;
+}
+.cm-xmark {
+  flex: none;
+  width: 58px;
+  font-size: 44px;
+  line-height: 58px;
+  text-align: center;
+  font-weight: 400;
+  color: #1c0638;
+  background: linear-gradient(135deg, #fffbe8 10%, #ffd76a 48%, #ff9ad8);
+}
+@keyframes cm-xnews {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cm-xnews {
+    animation: none;
+  }
+}
 .cm-bars {
   display: grid;
   gap: 3px;
@@ -316,6 +423,13 @@
 }
 .cm-pips i.on {
   background: var(--ui-gold, #ffd9a0);
+}
+.cm-pips i.x {
+  margin-left: 2px;
+  box-shadow: inset 0 0 0 1px #a45cff;
+}
+.cm-pips i.x.on {
+  background: linear-gradient(135deg, #ffd76a, #c04dff);
 }
 .cm-pips i.had {
   box-shadow: inset 0 0 0 2px #8a7350;
@@ -1568,16 +1682,71 @@
 }
 
 /* The police: only there while they are after you. Lamps for heat, one thin bar for whatever is running out */
-.hud-law {
-  left: 50%;
-  top: 10px;
-  translate: -50% 0;
+/* the police: at the left edge beside the minimap, never over the road or the turn card. Two lamps take turns, once a second */
+.cm-hud .hud-law {
+  left: 0;
+  bottom: 250px;
   display: grid;
-  justify-items: center;
-  gap: 5px;
-  background: var(--ui-hud, #1b0f24c4);
-  padding: 6px 14px 8px;
+  justify-items: start;
+  gap: 4px;
+  background: var(--ui-hud, #1b0f24d8);
+  padding: 7px 12px 8px 16px;
   white-space: nowrap;
+}
+.hud-law strong {
+  font-weight: 400;
+  font-size: 24px;
+  line-height: 1;
+  color: #fff3e2;
+}
+.hud-siren {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 7px;
+  display: grid;
+}
+.hud-siren i {
+  background: #ff3a30;
+  opacity: 0.25;
+}
+.hud-siren i + i {
+  background: #3f8cff;
+}
+.hud-law:is([data-state='chase'], [data-state='held']) .hud-siren i {
+  animation: hud-siren 1s steps(1) infinite;
+}
+.hud-law:is([data-state='chase'], [data-state='held']) .hud-siren i + i {
+  animation-delay: -0.5s;
+}
+.hud-law:is([data-state='chase'], [data-state='held']) {
+  animation: hud-law 1s steps(1) infinite;
+}
+@keyframes hud-siren {
+  0% {
+    opacity: 1;
+    box-shadow: 0 0 26px 8px #ff3a30a0;
+  }
+  50% {
+    opacity: 0.2;
+    box-shadow: none;
+  }
+}
+@keyframes hud-law {
+  0% {
+    background: #5c1226e0;
+  }
+  50% {
+    background: #14265ce0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hud-law .hud-siren i,
+  .hud-law[data-state] {
+    animation: none !important;
+    opacity: 1;
+  }
 }
 .hud-law b {
   font-weight: 400;
@@ -1605,9 +1774,6 @@
   width: 150px;
   height: 6px;
 }
-.hud-law[data-state='chase'] b {
-  display: none;
-}
 .hud-law[data-state='lose'] .hud-lamps i.on {
   opacity: 0.45;
 }
@@ -1629,15 +1795,21 @@
 .hud-law[data-state='held'] b {
   color: #ff9d8a;
 }
-.racing .hud-law {
-  top: 96px;
-}
-@media (hover: none) and (max-width: 560px) {
+@media (hover: none) {
   .cm-hud .hud-law {
-    top: 88px;
+    top: 160px;
+    bottom: auto;
+    padding: 6px 10px 7px 14px;
   }
-  .cm-hud.racing .hud-law {
-    top: 106px;
+  .cm-hud:has(.hud-map[data-size='wide']) .hud-law {
+    top: 212px;
+  }
+  .cm-hud .hud-law .hud-gauge {
+    width: 104px;
+  }
+  .cm-hud .hud-lamps i {
+    width: 16px;
+    height: 7px;
   }
 }
 /* ---------------------------------------------------------------- menu styles (js/styles.js, styles/) */

@@ -1,39 +1,50 @@
 // The GPS upgrades from the garage: the way on the road itself, as a glowing line laid on the asphalt. Campaign only, and only when it is
 // fitted (GAUGES of kind gps in career.js). The road line is blue and keeps to the lane; the racing line takes each bend the fastest way
 // and turns yellow where to ease off and red where to brake, for the car as it is and the speed it is doing.
-// Where it goes comes from the GPS (js/gps.js) or the event; the line and its speeds are worked out in js/racingline.js.
+// Where it goes comes from the GPS (js/gps.js) or the event; the line and its speeds are worked out in js/racingline.js, and how it starts at the
+// nose of the car and turns round with it in js/leadline.js.
 import { THREE, U, GLSL, clamp } from './kit.js';
 import { SWAP } from './net.js';
-import { chart, lay, pace, advise, indexAt, BIN, H } from './racingline.js';
+import { pace, advise, cornering, MARGIN, EASY, BIN } from './racingline.js';
+import { createFollow } from './leadline.js';
 import { courseLegs } from './gps.js';
 import { accel } from './drive.js';
 
-const SHOW = 156, // places drawn ahead of the car: 235 m
-  TAIL = 5, // and behind its nose
-  AHEAD = 900, // places laid at a time
-  LEFT = 560, // when fewer are left, more is laid
-  KEEP = 330, // metres in front of the car that stay exactly as they were then
-  BINS = Math.ceil((SHOW * H) / BIN) + 6;
+const LONG = 235, // metres drawn ahead of the car
+  POINTS = 460, // of the line at most
+  BINS = Math.ceil(LONG / BIN) + 4,
+  RING = 64; // stretches whose colours are remembered: more than can be seen
 
 /** kit: {scene, S, camp(), gps(), setLayer} */
 export function createGuide({ scene, S, camp, gps, setLayer }) {
   let mesh = null,
     data = null,
-    C = null, // the chart of the way now followed
-    key = null,
-    L = null, // the piece of it that is laid
-    P = null, // its speeds
+    F = null, // the line from the nose on to the way (js/leadline.js)
+    P = null, // the speeds of the way
+    laid = null, // the piece of the way they are for
     phase = 0, // so that the marks stay where they are when more is laid
     spec = null,
     wet = 0,
-    at = 0, // the car's place on it
     shown = 0,
-    level = null; // what each stretch says now, eased
+    level = null; // what each stretch says now, eased: by its number on the way, round and round
   const want = new Uint8Array(BINS),
-    stats = { charts: 0, lays: 0 };
+    // the speeds along the line drawn: those of the way, and slower where the car first turns round
+    own = { hard: new Float32Array(BINS), easy: new Float32Array(BINS), brakes: 1 },
+    car = { road: '', s: 0, lat: 0, psi: 0, v: 0 },
+    set = { race: false, wide: false, forks: false },
+    colours = new Float32Array(RING),
+    marked = new Int32Array(RING), // which stretch each of them is for
+    stats = {
+      get charts() {
+        return F?.charts || 0;
+      },
+      get lays() {
+        return F?.lays || 0;
+      },
+    };
 
   function build() {
-    const n = SHOW + TAIL,
+    const n = POINTS,
       g = new THREE.BufferGeometry(),
       buf = new THREE.InterleavedBuffer((data = new Float32Array(n * 2 * 9)), 9),
       ix = [];
@@ -86,7 +97,8 @@ export function createGuide({ scene, S, camp, gps, setLayer }) {
   }
   function off() {
     hide();
-    C = L = key = null;
+    F?.clear();
+    P = laid = level = null;
     shown = 0;
   }
   const hide = () => {
@@ -99,117 +111,132 @@ export function createGuide({ scene, S, camp, gps, setLayer }) {
     if (!S.camp || !fit || !['roam', 'grid', 'run', 'done'].includes(K.mode)) return off();
     if (S.photo) return hide();
     if (!live) return;
-    const race = fit === 'race',
-      w = K.mode === 'done' ? null : way(),
-      wide = race && !!K.ev && K.ev.traffic === 0, // nobody comes the other way
-      forks = K.free;
-    if (w) {
-      if (!C || w.key !== key || C.race !== race || C.wide !== wide || C.forks !== forks) {
-        C = Object.assign(chart(w.legs(), forks), { race, wide, forks });
-        key = w.key;
-        L = null;
-        shown = 0;
-        stats.charts++;
-      }
-      if (C.n > 8) at = indexAt(C, w.d);
-      else C = null;
-    }
-    const seen = C && draw(K, dt, !!w);
-    if (!seen) hide();
+    F ||= createFollow(gps().turn, POINTS, LONG);
+    const w = K.mode === 'done' ? null : way(),
+      b = K.body;
+    set.race = fit === 'race';
+    set.wide = set.race && !!K.ev && K.ev.traffic === 0; // nobody comes the other way
+    set.forks = K.free;
+    car.road = S.road;
+    car.s = b.s;
+    car.lat = b.lat;
+    car.psi = b.psi;
+    car.v = b.speed;
+    const was = F.C,
+      led = (w || shown > 0) && F.update(w, set, car);
+    if (w) F.turn.fed = led; // the card and the maps read the same turn
+    if (F.C !== was) shown = 0;
+    shown = clamp(shown + (led && w && F.far < 26 ? dt * 2.2 : -dt * 4), 0, 1);
+    if (!w && !shown) F.clear();
+    if (!led || !shown || !draw(b, dt)) hide();
   }
-  function draw(K, dt, on) {
-    const b = K.body,
-      fresh = !L || at < L.i0 || at > L.i0 + L.n;
-    // lay more of it in good time
-    if (fresh || (at + LEFT > L.i0 + L.n && L.i0 + L.n < C.n)) {
-      const old = fresh ? null : L,
-        o = at - (old ? old.i0 : 0);
-      L = lay(C, at - 30, at + AHEAD, C, old, old ? old.d[Math.min(old.n - 1, o)] + KEEP : 0);
-      const m = old ? Math.max(0, at - L.i0) : 0;
-      phase = old ? (phase + old.u[m + L.i0 - old.i0] - L.u[m]) % 2500 : 0;
-      P = null;
-      stats.lays++;
+  /** The speeds along the line that is drawn, in stretches of the way: from is the one the nose is in, w0 its metres */
+  function speeds(b, w0, from) {
+    const Q = F.P,
+      last = P.hard.length - 1;
+    own.brakes = P.brakes;
+    for (let q = 0; q < BINS; q++) {
+      const i = Math.min(last, Math.max(0, from + q));
+      own.hard[q] = P.hard[i];
+      own.easy[q] = P.easy[i];
     }
+    if (!F.turn.on) return;
+    // round first: as fast as the tyres take it, and braked for in time
+    const end = Math.min(BINS - 1, Math.floor((w0 + Q.u[Math.min(Q.n - 1, Q.join)]) / BIN) - from),
+      grip = MARGIN * cornering(b.spec, 8, wet);
+    for (let q = 0; q <= end; q++) own.hard[q] = own.easy[q] = 99;
+    for (let i = 2; i < Q.join && i < Q.n; i++) {
+      const q = Math.floor((w0 + Q.u[i]) / BIN) - from,
+        k = Math.abs(Q.h[i] - Q.h[i - 2]) / Math.max(0.2, Q.u[i] - Q.u[i - 2]);
+      if (q < BINS && k > 0.02) own.hard[q] = own.easy[q] = Math.min(own.hard[q], Math.sqrt(grip / k));
+    }
+    for (let q = end; q >= 0; q--) {
+      own.hard[q] = Math.min(own.hard[q], Math.sqrt(own.hard[q + 1] ** 2 + 2 * P.brakes * BIN));
+      own.easy[q] = Math.min(own.easy[q], Math.sqrt(own.easy[q + 1] ** 2 + 2 * P.brakes * EASY * BIN));
+    }
+  }
+  function draw(b, dt) {
+    const { C, L } = F,
+      Q = F.P,
+      j = F.leg;
+    if (Q.n < 2) return false;
+    phase = (phase + F.moved) % 2500;
     const damp = Math.round(S.rain * 4) / 4;
-    if (C.race && (!P || spec !== b.spec || wet !== damp)) {
+    if (!C.race) P = laid = level = null;
+    else if (laid !== L || spec !== b.spec || wet !== damp) {
       P = pace(L, (spec = b.spec), (wet = damp));
+      laid = L;
       level = null;
     }
-    // the plan of the route laid over the world the car is in: only one district is there at a time
-    let j = L.leg[clamp(at - L.i0, 0, L.n - 1)];
-    if (C[j].R.di !== S.di) j = [j + 1, j - 1].find(q => C[q]?.R.di === S.di) ?? -1;
-    if (j < 0) return false;
+    // the plan of the route laid over the world the car is in: only one district is there at a time.
+    // Of the roads beyond a tunnel, only the half of it that is here too
     const { T } = C[j],
       cs = Math.cos(T.r),
-      sn = Math.sin(T.r),
-      X = m => (L.x[m] - T.x) * cs + (L.z[m] - T.z) * sn,
-      Z = m => -(L.x[m] - T.x) * sn + (L.z[m] - T.z) * cs;
-    // of the roads beyond a tunnel, only the half of it that is here too
+      sn = Math.sin(T.r);
     let e = j,
       f = j;
     while (C[e].end && C[e].end !== 'gate') e++;
     while (f > 0 && C[f - 1].end !== 'gate') f--;
     const most = C[e].d + C[e].len + (C[e].end && !C[e].door ? SWAP - 8 : 0),
-      least = f ? C[f].d - (C[f - 1].door ? 0 : SWAP - 8) : -99;
-    // the nearest place to the car
-    const c = K.path.at(b.s),
-      px = c.x + Math.cos(c.a) * b.lat,
-      pz = c.z + Math.sin(c.a) * b.lat;
-    let i = clamp(at - L.i0, 0, L.n - 2),
-      near = 1e9;
-    for (let m = Math.max(0, i - 16), z = Math.min(L.n - 2, i + 16); m <= z; m++) {
-      const d = Math.hypot(X(m) - px, Z(m) - pz);
-      if (d < near) ((near = d), (i = m));
-    }
-    const dx = X(i + 1) - X(i),
-      dz = Z(i + 1) - Z(i),
-      // facing the way it goes, more or less, and not lost
-      facing = (dx * Math.sin(c.a + b.psi) - dz * Math.cos(c.a + b.psi)) / (Math.hypot(dx, dz) || 1) > -0.2;
-    shown = clamp(shown + (on && facing && near < 24 ? dt * 2.2 : -dt * 4), 0, 1);
-    if (!on && !shown) C = null;
-    if (!shown) return false;
+      least = f ? C[f].d - (C[f - 1].door ? 0 : SWAP - 8) : -99,
+      // metres along: those of the way, counted back from where the line joins it, so that marks and colours stay on the road
+      z = Math.min(Q.n - 1, Q.join),
+      zi = Math.min(L.n - 2, Math.floor(Q.m[z])),
+      w0 = L.u[zi] + (L.u[zi + 1] - L.u[zi]) * Math.min(1, Q.m[z] - zi) - Q.u[z],
+      from = Math.floor(w0 / BIN);
     if (!mesh) build();
-
-    let from = 0;
     if (C.race) {
-      from = Math.floor(L.u[i] / BIN);
-      advise(P, v => accel(b.spec, v), b.speed, from, want);
+      speeds(b, w0, from);
+      advise(own, v => accel(b.spec, v), b.speed, 0, want);
       const now = !level;
-      level ||= new Float32Array(P.hard.length + BINS + 2);
-      for (let q = 0; q < BINS; q++) level[from + q] += (want[q] - level[from + q]) * (now ? 1 : 1 - Math.exp(-dt * 9));
+      level = colours;
+      for (let q = 0; q < BINS; q++) {
+        const i = (from + q) & (RING - 1);
+        if (now || marked[i] !== from + q) ((marked[i] = from + q), (level[i] = want[q]));
+        else level[i] += (want[q] - level[i]) * (1 - Math.exp(-dt * 9));
+      }
     }
-    const says = u => {
-      if (!C.race) return 0;
-      const q = Math.max(from, u / BIN - 0.5),
-        n = Math.floor(q);
-      return level[n] + (level[n + 1] - level[n]) * (q - n);
-    };
-    const first = Math.max(0, i - TAIL),
-      last = Math.min(L.n - 2, i + SHOW - 2),
+    const long = Q.u[Q.n - 1],
       soft = shown * shown * (3 - 2 * shown);
     let o = 0,
       n = 0;
-    for (let m = first; m <= last; m++) {
-      if (L.d[m] < least) continue;
-      if (L.d[m] > most) break;
-      const x = X(m),
-        z = Z(m),
-        a = Math.max(0, m - 1),
-        tx = X(m + 1) - X(a),
-        tz = Z(m + 1) - Z(a),
-        t = Math.hypot(tx, tz) || 1,
-        s = says(L.u[m]),
-        k = soft * Math.min(1, (m - first) / 5, (last - m) / 40);
-      for (const e of [-1, 1]) {
+    for (let i = 0; i < Q.n; i += i > Q.join && Q.u[i] > 50 && i + 2 < Q.n ? 2 : 1) {
+      const m = Math.min(L.n - 2, Math.floor(Q.m[i])),
+        k = Math.min(1, Q.m[i] - m),
+        d = L.d[m] + (L.d[m + 1] - L.d[m]) * k;
+      if (d < least) continue;
+      if (d > most) break;
+      const px = Q.x[i] - T.x,
+        pz = Q.z[i] - T.z,
+        a = Q.h[i] - T.r,
+        // broader where it turns round: seen from behind the car, a line across the road would be a thread
+        fat = F.turn.on && i < Q.join ? 1 + 0.9 * clamp((1 - Math.cos(Q.h[i] - L.h[m])) * 1.5, 0, 1) : 1,
+        rx = Math.cos(a) * fat,
+        rz = Math.sin(a) * fat,
+        x = px * cs + pz * sn,
+        y = L.y[m] + (L.y[m + 1] - L.y[m]) * k + 0.02,
+        zz = -px * sn + pz * cs,
+        w = w0 + Q.u[i],
+        // full from the nose on, and out softly far ahead
+        glow = soft * Math.min(1, 0.3 + Q.u[i], (long - Q.u[i]) / 60 + (long < LONG - 5 ? 0.4 : 0));
+      let s = 0;
+      if (C.race) {
+        const q = Math.max(from, w / BIN - 0.5),
+          c = Math.floor(q),
+          s0 = level[c & (RING - 1)],
+          s1 = c + 1 < from + BINS ? level[(c + 1) & (RING - 1)] : s0;
+        s = s0 + (s1 - s0) * (q - c);
+      }
+      for (let e = -1; e < 2; e += 2) {
         data[o] = x;
-        data[o + 1] = L.y[m] - (T.y || 0) + 0.02;
-        data[o + 2] = z;
-        data[o + 3] = -tz / t;
-        data[o + 4] = tx / t;
+        data[o + 1] = y - (T.y || 0);
+        data[o + 2] = zz;
+        data[o + 3] = rx;
+        data[o + 4] = rz;
         data[o + 5] = e;
-        data[o + 6] = L.u[m] + phase;
+        data[o + 6] = w + phase + 2500;
         data[o + 7] = s;
-        data[o + 8] = k;
+        data[o + 8] = glow;
         o += 9;
       }
       n++;
@@ -225,7 +252,7 @@ export function createGuide({ scene, S, camp, gps, setLayer }) {
     stats,
     /** For tests: the line as it is now */
     get now() {
-      return { C, L, P, at, shown, want, level, mesh };
+      return { C: F?.C ?? null, L: F?.L ?? null, P, F, at: F?.at ?? 0, shown, want, level, mesh };
     },
   };
 }

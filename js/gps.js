@@ -3,6 +3,7 @@ import { ROAD, ROADS, RING, LINES, JUNCTIONS, TUN, plan, nearest, route, quarter
 import { EVENTS, SHOPS, TRAPS, DISTRICTS } from './career.js';
 import { areas as rumours } from './finds.js';
 import { areas as tips } from './stash.js';
+import { createTurn, createMapLine } from './leadline.js';
 
 const SVGNS = 'http://www.w3.org/2000/svg';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -255,7 +256,9 @@ export function createGps(kit) {
     wait = 0,
     chimed = null,
     rest = 0; // before the minimap is painted again
-  const stats = { routes: 0, arrivals: 0 };
+  const stats = { routes: 0, arrivals: 0 },
+    round = createTurn(), // turning round: one and the same for the card, the maps and the line on the road
+    ways = createMapLine();
 
   // ------------------------------------------------------------ places
   function placeList() {
@@ -264,6 +267,7 @@ export function createGps(kit) {
     for (const e of EVENTS) {
       const st = career.status(e.id),
         o = spots.get(e.spot);
+      if (e.least && o && st.status === o.st.status) continue; // class X shares a spot, and never hides what was there
       if (!o || order[st.status] < order[o.st.status] || (st.status === o.st.status && st.status !== 'locked'))
         spots.set(e.spot, { e, st });
     }
@@ -349,13 +353,17 @@ export function createGps(kit) {
     turnedFor = 0;
     wait = 0.5;
     if (!r) return (nav = null);
-    const base = [];
+    const base = [],
+      starts = [],
+      line = [];
     let len = 0;
     for (const l of r.legs) {
       base.push(len);
       len += Math.abs(l.b - l.a);
+      starts.push(line.length); // where on the line each leg begins
+      line.push(...routeLine({ legs: [l] }));
     }
-    nav = { r, from, dir: from.dir, i: 0, base, line: routeLine(r), done: 0 };
+    nav = { r, from, dir: from.dir, i: 0, base, line, starts, done: 0 };
   }
   /** Metres driven along the route, or null when the car has left it */
   function progress(car) {
@@ -385,7 +393,21 @@ export function createGps(kit) {
       b = plan(target.road, target.s);
     return Math.hypot(a.x - b.x, a.y - b.y) < 14;
   }
+  /** Must he turn round? On the leg of the way he is on */
+  function heading(car) {
+    if (round.fed) return void (round.fed = false); // the line on the road has seen to it
+    let dir = 0;
+    if (course && !course.city) dir = 1;
+    else {
+      const legs = course ? (course.back ? course.back.legs : course.ahead) : guiding() && target && nav ? nav.r.legs : null,
+        i = course ? 0 : nav?.i,
+        l = legs?.[i]?.road === car.road ? legs[i] : legs?.[i + 1]?.road === car.road ? legs[i + 1] : null;
+      if (l) dir = Math.sign(l.b - l.a) || (course ? 0 : nav.dir);
+    }
+    round.update(car, dir);
+  }
   function follow(dt, car) {
+    if (course) heading(car);
     if (course?.city) return courseCard(car);
     if (!target || !guiding()) return showCard(null);
     if (!errand && arrived(car)) {
@@ -409,6 +431,7 @@ export function createGps(kit) {
       done = progress(car);
     }
     if (done != null) nav.done = done;
+    if (!course) heading(car);
     // up or down the garage there is only one way, and with someone sliding in front of you nobody reads a card
     showCard(errand && (tandem || (car.road === 'garage' && nav.r.legs.length === 1)) ? null : car);
   }
@@ -465,9 +488,11 @@ export function createGps(kit) {
       name = to.name,
       jp = to.jp || '',
       dist = left;
-    if (r.back && nav_.i === 0 && dirOf(car) === nav_.dir) {
+    if (round.on) {
       arrow = 'back';
       what = 'Turn round';
+      dist = round.ahead;
+      name = jp = '';
     } else if (uturn) {
       dist = Math.max(0, turn.at - nav_.done);
       arrow = 'back';
@@ -496,10 +521,10 @@ export function createGps(kit) {
       card.dataset.arrow = arrow;
       C.arrow.firstChild.setAttribute('d', ARROW[arrow]);
     }
-    put(C.dist, arrow === 'back' && !uturn ? '' : roundDist(dist));
+    put(C.dist, roundDist(dist));
     put(C.what, what);
-    put(C.road, arrow === 'back' ? '' : name);
-    put(C.jp, arrow === 'back' ? '' : jp);
+    put(C.road, name);
+    put(C.jp, jp);
     // a race has its own clock: no guess at the time
     const eta = to.race ? '' : ` · ${timeText(left, r.turns.filter(t => t.at > nav_.done).length)}`;
     put(C.left, `${distText(left)} left${eta}`);
@@ -530,6 +555,64 @@ export function createGps(kit) {
     }
     return courseWas;
   }
+
+  /** The way to follow from the point of the car's arrow, on a map whose pixels are m metres of the plan. u: pixels of g for one of its units */
+  function leadLine(g, line, i0, i1, x, y, a, m, stroke, turn, tip, reach = 1e9) {
+    const from = ways.lead(line, i0, i1, x, y, a, m, tip, turn),
+      { P } = ways;
+    g.lineJoin = g.lineCap = 'round';
+    g.beginPath();
+    if (from) {
+      let pen = 0;
+      g.moveTo(P.x[0] * m, P.z[0] * m);
+      for (let i = 1; i < P.n; i++) {
+        // not every pixel where it is straight
+        if (Math.abs(P.h[i] - P.h[pen]) < 0.05 && i - pen < 5 && i !== P.join && i + 1 < P.n) continue;
+        g.lineTo(P.x[i] * m, P.z[i] * m);
+        pen = i;
+      }
+      let [px, py] = [P.x[P.n - 1] * m, P.z[P.n - 1] * m],
+        on = true;
+      for (let i = ways.next; i < line.length; i++) {
+        const [qx, qy] = line[i];
+        // only what can be seen of the rest
+        const out =
+          Math.min(px, qx) > x + reach || Math.max(px, qx) < x - reach || Math.min(py, qy) > y + reach || Math.max(py, qy) < y - reach;
+        if (!out) {
+          if (!on) g.moveTo(px, py);
+          g.lineTo(qx, qy);
+        }
+        on = !out;
+        px = qx;
+        py = qy;
+      }
+    } else line.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](p[0], p[1]));
+    stroke();
+    if (from && ways.arrow) {
+      // which way round: an arrowhead on the way back
+      const i = Math.min(P.n - 1, ways.arrow + 3),
+        px = P.x[i] * m,
+        py = P.z[i] * m,
+        c = Math.cos(P.h[i]) * m,
+        s = Math.sin(P.h[i]) * m;
+      g.setLineDash([]);
+      g.globalAlpha = 1;
+      for (const [r, colour] of [
+        [6.4, COL.dark],
+        [4.6, COL.route],
+      ]) {
+        g.fillStyle = colour;
+        g.beginPath();
+        g.moveTo(px + s * r * 1.1, py - c * r * 1.1);
+        g.lineTo(px + c * r - s * r * 0.7, py + s * r + c * r * 0.7);
+        g.lineTo(px - c * r - s * r * 0.7, py - s * r + c * r * 0.7);
+        g.closePath();
+        g.fill();
+      }
+    }
+  }
+  /** Which pieces of the followed route the car can be on */
+  const legNow = () => [nav.starts[nav.i], nav.starts[nav.i + 2] ?? nav.line.length];
 
   // ------------------------------------------------------------ minimap
   // Stroking the city every frame costs too much, so it is painted once for each size and then only turned and scaled.
@@ -650,20 +733,25 @@ export function createGps(kit) {
         g.lineTo(x1, y1);
         pen = true;
       }
-      g.strokeStyle = colour;
-      for (const [w, a] of GUIDE) {
-        g.lineWidth = (4 * w) / k;
-        g.globalAlpha = a;
-        g.stroke();
-      }
-      g.globalAlpha = 1;
+      bold(colour);
     };
+    const bold = colour => {
+        g.strokeStyle = colour;
+        for (const [w, a] of GUIDE) {
+          g.lineWidth = (4 * w) / k;
+          g.globalAlpha = a;
+          g.stroke();
+        }
+        g.globalAlpha = 1;
+      },
+      route = () => bold(COL.route),
+      lead = (line, i0, i1) => leadLine(g, line, i0, i1, me.x, me.y, me.a, 1 / k, route, round, undefined, R * 1.8);
     const way = opts.bare ? null : courseNow();
     if (way) {
       trace(way.behind, COL.driven);
-      trace(way.ahead, COL.route);
-      if (way.back) trace(way.back, COL.route);
-    } else if (nav && target && guiding()) trace(nav.line, COL.route);
+      if (way.back) (trace(way.ahead, COL.route), lead(way.back, 0, 12));
+      else lead(way.ahead, 0, 12);
+    } else if (nav && target && guiding()) lead(nav.line, ...legNow());
     place(1, 0, 0, 1, 0, 0);
     const rim = 7,
       half = W / 2 - rim;
@@ -1174,13 +1262,43 @@ export function createGps(kit) {
           g.globalAlpha = 1;
         };
       paintPlan(g, X, Y, z, rw);
+      const me = c && locate(c),
+        // from the point of the car's arrow
+        lead = (line, main) => {
+          if (!me || c.any) return main ? guide(line, COL.route) : lines([line], 3, COL.preview, [7, 5]);
+          g.save();
+          g.transform(z, 0, 0, z, w / 2 - view.x * z, ht / 2 - view.y * z);
+          leadLine(
+            g,
+            line,
+            0,
+            12,
+            me.x,
+            me.y,
+            me.a,
+            1 / z,
+            () => {
+              g.strokeStyle = main ? COL.route : COL.preview;
+              if (!main) g.setLineDash([7 / z, 5 / z]);
+              for (const [k, a] of main ? GUIDE : [[1, 1]]) {
+                g.globalAlpha = a;
+                g.lineWidth = ((main ? Math.max(3.4, rw * 0.8) : 3) * k) / z;
+                g.stroke();
+              }
+            },
+            main ? round : null,
+            10,
+          );
+          g.restore();
+        };
       if (way) {
         guide(way.behind, COL.driven);
-        guide(way.ahead, COL.route);
-        if (way.back) guide(way.back, COL.route);
-      } else if (mine) guide(routeLine(mine), COL.route);
-      if (preview) lines([routeLine(preview)], 3, COL.preview, [7, 5]);
+        if (way.back) (guide(way.ahead, COL.route), lead(way.back, true));
+        else lead(way.ahead, true);
+      } else if (mine) lead(routeLine(mine), true);
+      if (preview) lead(routeLine(preview), false);
       g.setLineDash([]);
+      g.globalAlpha = 1;
       for (const a of areas(career.state, plan)) softCircle(g, X(a.x), Y(a.y), a.r * z, 1.9, a.rgb);
 
       // things on the map, then labels that keep clear of them and of each other
@@ -1213,7 +1331,8 @@ export function createGps(kit) {
         node.style.top = y + 'px';
         block(x, y, 22, 22);
       };
-      mark(you, c, -10);
+      mark(you, c);
+      if (you) you.style.rotate = c.any ? '' : me.a + 'rad';
       mark(flag, dest, -14);
       mark(finish, way?.finish);
       foes.forEach((node, i) => mark(node, rivals[i]));
@@ -1641,6 +1760,8 @@ export function createGps(kit) {
     get following() {
       return target && nav && guiding() ? nav : null;
     },
+    /** Turning round (js/leadline.js): the line on the road keeps to the same */
+    turn: round,
     get view() {
       return view;
     },

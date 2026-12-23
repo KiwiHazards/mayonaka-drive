@@ -13,7 +13,7 @@ const ok = (v, what) => {
   }
   return v;
 };
-const ids = Object.keys(RIVALS);
+const ids = Object.keys(RIVALS).filter(id => RIVALS[id].crew !== 'Zero Hour'); // who never ring
 
 // ---------- the words ----------
 let count = 0;

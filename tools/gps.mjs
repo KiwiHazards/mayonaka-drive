@@ -246,7 +246,7 @@ const state = () =>
 /** Arrow keys towards the button with this data-k */
 async function walk(k) {
   const seen = new Set();
-  for (let i = 0; i < 60; i++) {
+  for (let i = 0; i < 160; i++) {
     const d = await page.evaluate(k => {
       const a = document.activeElement,
         b = document.querySelector(`.cm-screen [data-k="${k}"]`);

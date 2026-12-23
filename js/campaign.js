@@ -18,7 +18,7 @@ import { hunt, carry, callOff } from './pursuit.js';
 import { Police } from './police.js';
 import { DriftLog } from './drift.js';
 import { Ghost } from './ghost.js';
-import { REF } from './goldghost.js';
+import { refSpec } from './goldghost.js';
 import { createFindsWorld } from './finds-world.js';
 import { createStash } from './stash-world.js';
 import { createDawnNote } from './dawn-ui.js';
@@ -41,7 +41,7 @@ import { createMail } from './messages-ui.js';
 import { CityRace } from './cityrace.js';
 import { DragRace } from './drag.js';
 import { Leap } from './leap.js';
-import { Career, CAR_STATS, EVENTS, TRAPS, RIVALS, SHOPS, eventLength, specOf } from './career.js';
+import { ALL3, Career, CAR_STATS, EVENTS, TRAPS, RIVALS, SHOPS, eventLength, specOf } from './career.js';
 const { GARAGE } = tower,
   HALF = 7.6, // past this inside a crossing the car belongs to the other road
   LANE = [-5.4, -2.1, 2.1, 5.4],
@@ -89,8 +89,8 @@ export class Campaign {
     const memo = {};
     this.career.parFn = (e, cls) =>
       (memo[e.id + cls] ||= e.road
-        ? cityRun(e, specOf(REF[cls], {}), this.paths)
-        : lapTime(specOf(REF[cls], {}), g => this.curveG(g), this.loop, eventLength(e), {
+        ? cityRun(e, refSpec(cls), this.paths)
+        : lapTime(refSpec(cls), g => this.curveG(g), this.loop, eventLength(e), {
             from: this.G(e.di, e.s),
             skill: e.type === 'tofu' ? 0.74 : 0.9,
             line: e.type === 'tofu' ? 1 : 0.62,
@@ -432,7 +432,7 @@ export class Campaign {
       this.left = this.dist = this.cr.dist;
       this.gone = this.cr.gone;
     }
-    this.cls = c.rating(c.state.current).class;
+    this.cls = c.parClass(ev); // the class gold is worked out for
     this.par = this.pars(ev);
     if (ev.type === 'job') this.job = new Job(this, ev);
     if (ev.lead) this.duo = new Tandem(this, ev);
@@ -467,7 +467,7 @@ export class Campaign {
     // rivals drive cars that fit the event: tuned to sit near the player, a little up or down by skill
     const st = this.career.state,
       me = specOf(st.current, st.cars[st.current]?.parts), // parts only: your setup must not change how fast rivals are
-      own = specOf(ev.id && !ev.slip && !ev.mail ? RIVALS[r.id].car : r.car, {}), // in the story a car they won does not change how quick they are
+      own = specOf(ev.id && !ev.slip && !ev.mail ? RIVALS[r.id].car : r.car, ev.least ? { ...ALL3, ...RIVALS[r.id].parts } : {}), // in the story a car they won does not change how quick they are
       spec = { ...own },
       skill = r.skill + (ev.lift || 0), // old friends have been practising
       want = ev.skill ?? skill - 0.012 * (5 - ev.chapter),

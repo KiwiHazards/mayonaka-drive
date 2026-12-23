@@ -3,9 +3,9 @@
 // arcs at junctions, half circles where the route turns round), each place with the room there is to either side. Then how far
 // to either side to drive, so that the whole bends as little as it can. The lane guide has little room and so stays in its lane; the
 // racing line has the whole side of the road, or the whole road when nobody comes the other way.
-import { edge, HALF as SLIP } from './ramps.js';
+import { edge as lane3, beside, HALF as SLIP } from './ramps.js';
 import { clamp } from './kit.js';
-import { ROAD, FORK, PASS, GARAGE, WALL, exits } from './net.js';
+import { ROAD, FORK, PASS, GARAGE, DOWN, WALL, RAMPS, streets, exits } from './net.js';
 import { half, lane } from './passroad.js';
 
 export const H = 1.5; // metres from one place to the next
@@ -17,10 +17,24 @@ const ARC = 12, // radius of the middle line at a junction
   BOX = 6.5, // inside a junction, this far from its middle, both sides may be used
   ROUND = 2 * Math.PI,
   G = 9.81,
-  MARGIN = 0.87, // the driver the speeds are for: a little short of the limit
-  BRAKING = 0.78,
+  BRAKING = 0.78;
+export const MARGIN = 0.87, // the driver the speeds are for: a little short of the limit
   EASY = 0.45; // yellow begins where this share of the brakes would already have to be on
 export const BIN = 5; // metres that share one speed
+export const CAR = 0.9; // half a car and a hand's breadth: a line keeps this far from the edge of the road
+/** How far the road can be driven from its middle at s, on the left (side -1) or the right (1) as s grows */
+export const edge = (R, s, side) => {
+  if (R.half) {
+    const w = R.half(s, side);
+    return w > 20 ? SLIP : w; // the open side of a slip lane: the expressway is not its own road
+  }
+  return R.di === DOWN ? 7.75 : side < 0 && R.ring && streets.ramps ? besideRing(R, s) : 8.17;
+};
+/** The left edge of a ring road, a lane further out beside a slip road until its tip */
+function besideRing(R, s) {
+  for (const X of RAMPS) if (X.ring === R.id && beside(X, s)) return (X.n - s) * X.f > 6 ? Math.max(8.17, lane3(X, s, -99)) : 8.17;
+  return 8.17;
+}
 const wrap = a => a - Math.round(a / ROUND) * ROUND,
   ease = k => {
     k = clamp(k, 0, 1);
@@ -126,7 +140,7 @@ function room(l, prev, s, x, o) {
   } else if (l.slip && l.R.ring) {
     // beside the expressway: over into the slip lane while it runs along, or out of it
     const X = l.slip,
-      e = edge(X, s, -99),
+      e = lane3(X, s, -99),
       c = SLIP - e;
     want += (c - want) * ease(((s - X.at) * X.f + 75) / 60);
     lo = Math.min(lo, 1.35 - e);
@@ -146,13 +160,14 @@ function room(l, prev, s, x, o) {
 }
 
 /** Lay the line over places i0 to i1 of a chart. o: {race, wide}. was: the line laid before, whose first `keep` metres of route stay as they are.
- *  Returns {i0, n, x, z, d, u, k, g, y, leg}: the place on the plan, metres of route, metres along the line, how sharply it bends, the slope, the height. */
+ *  Returns {i0, n, x, z, d, u, k, g, y, leg}: the place on the plan, metres of route, metres along the line, how sharply it bends, the slope, the height,
+ *  and for js/leadline.js {h, off, dl, dr}: the heading, metres right of the middle, and as far as a car can go to the left and right of it. */
 export function lay(C, i0, i1, o, was = null, keep = 0) {
   i0 = Math.max(0, i0);
   i1 = Math.min(C.n, i1);
   const n = i1 - i0,
     f = () => new Float64Array(n),
-    L = { i0, n, x: f(), z: f(), d: f(), u: f(), k: f(), g: f(), y: f(), leg: new Uint16Array(n), off: f() },
+    L = { i0, n, x: f(), z: f(), d: f(), u: f(), k: f(), g: f(), y: f(), leg: new Uint16Array(n), off: f(), h: f(), dl: f(), dr: f() },
     cx = f(), // the middle line and which way is right of it
     cz = f(),
     nx = f(),
@@ -185,6 +200,8 @@ export function lay(C, i0, i1, o, was = null, keep = 0) {
       L.g[m] = l.R.path.slope(s) * l.dir;
       L.y[m] = l.R.path.y(s) + (l.T.y || 0);
       L.leg[m] = l.i;
+      L.dl[m] = CAR - (l.slip && l.R.ring && beside(l.slip, s) ? lane3(l.slip, s, -99) : edge(l.R, s, -l.dir));
+      L.dr[m] = edge(l.R, s, l.dir) - CAR;
     }
     if (!l.bend) continue;
     const O = l.R.ramp ? place({ ...l, R: ROAD[l.R.ramp.street], dir: -1 }, l.R.ramp.cross) : place(l, l.b),
@@ -213,6 +230,9 @@ export function lay(C, i0, i1, o, was = null, keep = 0) {
         nz[m] = Math.sin(a);
         [lo[m], hi[m], want[m]] = [-5.4, -4.6, -5];
         L.d[m] = l.d + l.len + (t - 0.5) * 0.01;
+        L.y[m] = l.R.path.y(l.b);
+        L.dl[m] = -6.8;
+        L.dr[m] = 9;
         continue;
       }
       const a = (t * Math.PI) / 2,
@@ -227,12 +247,12 @@ export function lay(C, i0, i1, o, was = null, keep = 0) {
       L.d[m] = l.d + l.stop + t * (l.len - l.stop + next.cut);
       // the room: our side of either road, and the junction itself. Look to both sides for how far it goes on
       const to = o.wide ? SIDE : OWN,
-        free = y => {
+        free = (y, a = -SIDE, b = to) => {
           const x = cx[m] + nx[m] * y - O.x,
             z = cz[m] + nz[m] * y - O.z,
             p = x * Ar[0] + z * Ar[1],
             q = x * Br[0] + z * Br[1];
-          return (p >= -SIDE && p <= to) || (q >= -SIDE && q <= to) || (Math.abs(p) < BOX && Math.abs(q) < BOX);
+          return (p >= a && p <= b) || (q >= a && q <= b) || (Math.abs(p) < BOX && Math.abs(q) < BOX);
         };
       let c = LANE;
       for (let e = 0; e < 6 && !free(c); e += 0.2) c = free(LANE - e) ? LANE - e : free(LANE + e) ? LANE + e : LANE;
@@ -243,6 +263,12 @@ export function lay(C, i0, i1, o, was = null, keep = 0) {
       lo[m] = p;
       hi[m] = q;
       want[m] = c;
+      const most = edge(l.R, l.b, 1) - CAR;
+      while (p > -9 && free(p - 0.2, -most, most)) p -= 0.2;
+      while (q < 9 && free(q + 0.2, -most, most)) q += 0.2;
+      L.dl[m] = p;
+      L.dr[m] = q;
+      L.y[m] = l.R.path.y(l.b);
     }
   }
   // what was already laid and can be seen stays where it is
@@ -257,6 +283,12 @@ export function lay(C, i0, i1, o, was = null, keep = 0) {
     L.x[m] = cx[m] + nx[m] * y[m];
     L.z[m] = cz[m] + nz[m] * y[m];
     if (m) L.u[m] = L.u[m - 1] + Math.hypot(L.x[m] - L.x[m - 1], L.z[m] - L.z[m - 1]);
+  }
+  for (let m = 0; m < n; m++) {
+    const a = Math.max(0, m - 1),
+      b = Math.min(n - 1, m + 1),
+      h = Math.atan2(L.x[b] - L.x[a], L.z[a] - L.z[b]);
+    L.h[m] = m ? L.h[m - 1] + wrap(h - L.h[m - 1]) : h;
   }
   for (let m = 2; m < n - 2; m++) {
     const a = Math.atan2(L.x[m] - L.x[m - 2], L.z[m - 2] - L.z[m]),

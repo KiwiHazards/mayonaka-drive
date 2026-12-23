@@ -1,4 +1,4 @@
-// W=500 H=500 PORT=8123 node tools/page.mjs OUT page/parts3d.js [PARTS=engine,turbo] [LEVELS=0,1,2,3] [LOOK=sharp] [YAW=-0.6]
+// W=500 H=500 PORT=8123 node tools/page.mjs OUT page/parts3d.js [PARTS=engine,turbo] [LEVELS=0,1,2,3,4] [LOOK=sharp] [YAW=-0.6]
 // Draws the parts on the stand on a plain floor under two lamps, one still each (OUT-engine0.png ...), then prints for every piece its
 // triangles, draw calls, materials and size, checked against the limits. Python: tools/sheet.py, or paste the stills four to a row.
 const { piece } = await import('./js/parts3d.js'),
@@ -8,7 +8,7 @@ const T = D.THREE,
   U = D.U;
 const arg = (v, d) => (v.startsWith('@') ? d : v);
 const parts = arg('@PARTS', PART_IDS.join()).split(','),
-  levels = arg('@LEVELS', '0,1,2,3').split(',').map(Number),
+  levels = arg('@LEVELS', '0,1,2,3,4').split(',').map(Number),
   yaw = +arg('@YAW', '-0.55'),
   elev = +arg('@ELEV', '0.42');
 D.setLook(arg('@LOOK', 'sharp'));
