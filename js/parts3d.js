@@ -38,7 +38,7 @@ export function piece(part, level) {
   const key = part + level;
   if (!made.has(key)) {
     const m = new Mesher();
-    if (level === 4) prototype(m, () => BUILD[part](m, 3));
+    if (level === 4) prototype(m, () => BUILD[part](m, 3, true));
     else BUILD[part](m, level);
     const mesh = m.mesh(material());
     const g = mesh.geometry;

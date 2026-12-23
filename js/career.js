@@ -1808,7 +1808,7 @@ EVENTS.push(
     0,
     6000000,
     4000,
-    { ...ONLY_X, closed: true },
+    { ...ONLY_X, closed: true, lift: -0.04 },
   ),
   ev(
     5,
@@ -1824,7 +1824,7 @@ EVENTS.push(
     0,
     6000000,
     4000,
-    ONLY_X,
+    { ...ONLY_X, lift: -0.04 },
   ),
   ev(
     5,
@@ -1855,7 +1855,7 @@ EVENTS.push(
     'zero4',
     'shake',
     's1',
-    SHAKE(4, 'shinjuku', 3, 150, 220, 340),
+    SHAKE(4, 'shinjuku', 3, 75, 120, 220),
     null,
     'Nothing held back',
     '総力戦',
