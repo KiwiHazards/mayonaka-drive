@@ -201,6 +201,7 @@
     [data-screen='setup'],
     [data-screen='look'],
     [data-screen='gauges'],
+    [data-screen='gps'],
     [data-screen='mods'],
     [data-screen='starter']
   ) {
@@ -225,6 +226,7 @@
     [data-screen='setup'],
     [data-screen='look'],
     [data-screen='gauges'],
+    [data-screen='gps'],
     [data-screen='mods'],
     [data-screen='starter']
   )
