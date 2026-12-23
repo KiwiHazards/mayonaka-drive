@@ -5,7 +5,7 @@ import { ROAD, RING, DOWN, SWAP, WALL, pick, exits, crossAt, reproject, route, s
 import { cityRun } from './runs.js';
 import { cityTraffic, clearCity } from './city.js';
 import { PASS, walls as passWalls, half as passHalf, grade } from './passroad.js';
-import { passTraffic } from './passdrive.js';
+import { passTraffic, passRival, passRace } from './passdrive.js';
 import { arms } from './cams.js';
 import { Body, profile, accel, lapTime } from './drive.js';
 import { HULL, hull, box, collide } from './crash.js';
@@ -194,6 +194,7 @@ export class Campaign {
       const on = roadOf(spot),
         p = pathOf(on),
         at = p.at(spot.s);
+      if (on === 'pass' && lat === KERB) lat = -Math.min(8, passHalf(spot.s, -1) - 2.4);
       fx.marker(spot.id, { pos: p.pos(spot.s, lat, 0), a: at.a, color: TINT[kind], kind, on: 1 });
       if (on === road) this.spots.push({ ...spot, kind: as, lat });
     };
@@ -277,9 +278,14 @@ export class Campaign {
     this.body.nitro = this.body.spec.nitro;
     const field = (ev.rivals || []).map(r => RIVALS[r]).filter(Boolean),
       n = field.length,
-      slot = i => [ev.s + 14 - i * 5.5, [-5.4, -2.1][i % 2]];
-    if (ev.type === 'duel') this.put(ev.di, ev.s, -5.4);
+      slot = i => [ev.s + (14 - i * 5.5) * (ev.dir || 1), [-5.4, -2.1][i % 2]];
+    if (ev.type === 'duel') this.put(ev.di, ev.s, -5.4, 0, ev.road);
     else this.put(ev.di, slot(n)[0], n ? slot(n)[1] : -2.1, 0, ev.road);
+    if (ev.dir < 0) {
+      // down the mountain
+      this.body.place(this.body.s, 2.2, 0, Math.PI);
+      this.sync(0);
+    }
     this.g0 = this.G(ev.di, ev.s);
     this.dist = ev.dist || (ev.laps || 1) * this.loop;
     this.finish = ev.road ? null : mod(this.g0 + this.dist, this.loop);
@@ -350,6 +356,7 @@ export class Campaign {
       done: 0,
       rpm: 3000,
     });
+    if (ev.di === PASS) passRival(this.rivals[this.rivals.length - 1], ev, this.wet);
   }
   clearRivals() {
     for (const r of this.rivals) r.o.group.visible = false;
@@ -899,6 +906,7 @@ export class Campaign {
       b = this.body,
       run = this.mode === 'run' || this.mode === 'done';
     if (this.mode === 'run') this.time += dt;
+    if (S.di === PASS && this.rivals.length) return passRace(this, dt, run);
     let ahead = 0;
     this.draft = 0;
     const vs = b.along(),
@@ -1053,8 +1061,8 @@ export class Campaign {
       if (this.spill >= 1) return this.end(false, 'You spilled the tofu');
     }
     if (ev.limit) {
-      if (this.time >= ev.limit) this.end(true);
-      return;
+      if (this.time >= ev.limit) return this.end(true);
+      if (!ev.to) return;
     }
     if (ev.to) {
       if (this.road === ev.to.road && Math.abs(b.s - ev.to.s) < 14) return this.end(true);
@@ -1174,6 +1182,7 @@ export class Campaign {
       run = this.mode === 'grid' || this.mode === 'run' || this.mode === 'done';
     return {
       rivals: this.rivals.map(r => {
+        if (r.s != null) return { road: 'pass', s: r.s, lat: r.lat };
         const [di, s] = this.where(r.g);
         return { road: RING[di], s, lat: r.lat };
       }),

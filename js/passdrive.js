@@ -1,7 +1,8 @@
-// Cars on the mountain pass: a few late travellers, one lane each way, slowing for every bend. The rival of a duel there is at the end.
+// Cars on the mountain pass: a few late travellers, one lane each way, slowing for every bend. The rival of a duel there comes after them.
 import { clamp, lean } from './kit.js';
-import { hull, box } from './crash.js';
-import { path, half, lane, PLACE } from './passroad.js';
+import { HULL, hull, box } from './crash.js';
+import { accel } from './drive.js';
+import { path, half, lane, grade, PLACE } from './passroad.js';
 
 const SLOW = { 'City bus': 0.55, 'Kei van': 1, Taxi: 1, Saloon: 1 }, // who drives here this late, and how lively
   sgn = x => (x < 0 ? -1 : 1),
@@ -22,7 +23,7 @@ const apart = (s, q) => {
 };
 function spawn(t, camp, traffic, face) {
   const b = camp.body,
-    dir = Math.random() < 0.5 ? face : -face,
+    dir = !camp.ev && Math.random() < 0.5 ? face : -face, // against the clock you only meet cars: nobody to be stuck behind
     own = ((t.ty.kmh[0] + Math.random() * (t.ty.kmh[1] - t.ty.kmh[0])) / 3.6) * 0.95,
     slow = dir !== face || own < b.speed + 1,
     s = b.s + face * (slow ? 170 + Math.random() * 230 : -90 - Math.random() * 60);
@@ -142,4 +143,166 @@ export function passPose(camp, t, dt) {
   g.rotation.set(0, -p.a + (t.dir < 0 ? Math.PI : 0) - t.yaw - Math.atan2(t.vl, Math.max(6, Math.abs(t.v))) * t.dir, 0);
   lean(g, path, t.s, t.lat, (t.dir < 0 ? Math.PI : 0) + t.yaw + Math.atan2(t.vl, Math.max(6, Math.abs(t.v))) * t.dir);
   t.o.update({ dt, speed: Math.abs(t.v), brake: t.brake, t: S.t, rain: S.rain });
+}
+
+// ---------- a rival ----------
+const STEP = 4,
+  N = Math.ceil(path.len / STEP) + 1,
+  slot = s => clamp(Math.round(s / STEP), 0, N - 1);
+/** The line through the bends: from the outside to the inside and out again, as far as the road and the car's width allow */
+const LINE = (() => {
+  const raw = [],
+    out = new Float32Array(N);
+  for (let i = 0; i < N; i++) {
+    const k = path.curve(i * STEP);
+    raw.push(Math.abs(k) < 0.004 ? 0 : clamp(k * 70, -1, 1) * (half(i * STEP, k < 0 ? -1 : 1) - 1.7));
+  }
+  for (let i = 0; i < N; i++) {
+    let m = 0,
+      n = 0;
+    for (let j = -4; j <= 4; j++)
+      if (raw[i + j] != null) {
+        const w = 5 - Math.abs(j);
+        m += raw[i + j] * w;
+        n += w;
+      }
+    out[i] = m / n;
+  }
+  return out;
+})();
+/** Ready a rival, just made by the campaign, for this road */
+export function passRival(r, ev, wet) {
+  const dir = ev.dir || 1,
+    mu = r.spec.grip * 1.02 * (1 - 0.2 * wet) * r.skill * r.skill,
+    stop = r.spec.brake * 9.81 * 0.72 * r.skill * (1 - 0.2 * wet),
+    top = r.spec.gears.at(-1);
+  r.prof = new Float32Array(N);
+  for (let i = 0; i < N; i++) r.prof[i] = Math.min(top, Math.sqrt((mu * 9.81) / Math.max(1e-4, Math.abs(path.curve(i * STEP)) * 0.84)));
+  for (let q = 1; q < N; q++) {
+    const i = dir > 0 ? N - 1 - q : q, // braking for what comes next; the hill helps going up and pushes going down
+      n = r.prof[i + dir];
+    r.prof[i] = Math.min(r.prof[i], Math.sqrt(n * n + 2 * Math.max(2, stop + 9.81 * path.slope(i * STEP) * dir) * STEP));
+  }
+  Object.assign(r, { s: ev.s, dir, lat: 2.3 * dir, to: 2.3 * dir, vs: 0, gone: 0, slide: 0 });
+}
+/** One step of a duel here: the clock, both cars' progress, and the other driver, who gives room but no presents */
+export function passRace(camp, dt, run) {
+  const { S, fx } = camp.E,
+    b = camp.body,
+    { ev } = camp,
+    dir = ev.dir || 1,
+    end = (ev.to.s - ev.s) * dir;
+  camp.gone = (b.s - ev.s) * dir;
+  camp.dist = end;
+  camp.left = Math.max(0, end - camp.gone);
+  camp.draft = 0;
+  let ahead = 0;
+  for (const r of camp.rivals) {
+    const lead = r.gone - camp.gone; // + when the rival is in front
+    if (lead > 0) ahead++;
+    if (run && camp.time > r.react) {
+      const ch = ev.chapter,
+        band = clamp(1 - (lead - 8) * (0.0042 - 0.0004 * ch), 0.7 + 0.04 * ch, 1.06);
+      let want = r.prof[slot(r.s + dir * r.v * 0.12)] * r.pace * band * (r.done ? 0.5 : 1),
+        to = LINE[slot(r.s + dir * (3 + r.v * 0.35))];
+      const rel = (b.s - r.s) * dir, // + when the player is in front
+        long = (r.len + b.length) / 2,
+        wide = (r.wid + b.width) / 2,
+        room = side => half(r.s, side) - r.wid / 2 - 0.25;
+      if (rel > -long - 1 && rel < 12 + r.v * 0.5) {
+        // close: keep to one side of the player, whichever has space, or wait behind
+        const left = b.lat - wide - 0.5,
+          right = b.lat + wide + 0.5,
+          canL = left > -room(-1),
+          canR = right < room(1);
+        const go = canL && canR ? (Math.abs(left - r.lat) < Math.abs(right - r.lat) ? -1 : 1) : canL ? -1 : canR ? 1 : 0;
+        if (go) to = go < 0 ? Math.min(to, left) : Math.max(to, right);
+        const clear = Math.abs(r.lat - b.lat) > wide + 0.15;
+        if (!clear && rel > 0) want = Math.min(want, Math.max(0, b.along() * dir + (rel - long - 1.2) * 1.4));
+      }
+      r.to = clamp(to, -room(-1), room(1));
+      const dv = want - r.v,
+        hill = 9.81 * grade(r.s, r.lat) * dir,
+        a = dv > 0 ? Math.min(dv / dt, Math.max(0, accel(r.spec, r.v) - hill) * r.pull) : Math.max(dv / dt, -r.spec.brake * 9.81);
+      r.brake = a < -2.5 ? 1 : 0;
+      r.v = Math.max(0, r.v + a * dt);
+      const vl = clamp((r.to - r.lat) * 1.8, -1, 1) * Math.min(r.v * 0.2, 4.6);
+      r.vl += (vl - r.vl) * (1 - Math.exp(-dt * 6));
+      r.lat = clamp(r.lat + r.vl * dt, -room(-1), room(1));
+      r.s = clamp(r.s + (dir * r.v * dt) / (1 - path.curve(r.s) * r.lat), 8, END - 3);
+      r.vs = r.v * dir;
+      if (r.gone >= end && !r.done) r.done = camp.time;
+    }
+    r.o.group.visible = true;
+    const k = path.curve(r.s) * dir, // + = the bend goes to the driver's right
+      yaw = Math.atan2(r.vl * dir, Math.max(r.v, 5)) + k * r.v * 0.05,
+      hair = clamp((Math.abs(k) - 0.03) * 40, 0, 1) * clamp((r.v - 6) / 5, 0, 1); // round the hairpins with the tail out
+    r.slide += (hair * Math.sign(k) * 0.42 - r.slide) * (1 - Math.exp(-dt * 4));
+    r.psi += (yaw - r.psi) * (1 - Math.exp(-dt * 8));
+    const was = [r.s, r.lat];
+    Object.assign(box, {
+      s: r.s,
+      lat: r.lat,
+      psi: r.psi + r.slide,
+      v: r.vs,
+      vl: r.vl,
+      r: 0,
+      len: r.len,
+      wid: r.wid,
+      off: HULL[r.r.car][2] * dir,
+      mass: r.mass,
+    });
+    if (camp.bump(box, dt) || box.s !== was[0] || box.lat !== was[1]) {
+      r.s = box.s;
+      r.lat = clamp(box.lat, r.wid / 2 - half(r.s, -1), half(r.s, 1) - r.wid / 2);
+      r.v = Math.max(0, box.v * dir);
+      r.vs = r.v * dir;
+      r.vl = box.vl;
+      r.psi += box.r * 0.08;
+    }
+    r.gone = (r.s - ev.s) * dir;
+    const gap = Math.abs(r.s - b.s) - (r.len + b.length) / 2;
+    if (lead > 0 && gap < 28 && Math.abs(r.lat - b.lat) < 1.5 && b.speed > 22) camp.draft = Math.max(camp.draft, 1 - Math.max(0, gap) / 28);
+    const p = path.at(r.s),
+      g = r.o.group,
+      turn = (dir < 0 ? Math.PI : 0) + r.psi + r.slide;
+    g.position.set(p.x + Math.cos(p.a) * r.lat, p.y, p.z + Math.sin(p.a) * r.lat);
+    g.rotation.set(0, -p.a - turn, 0);
+    lean(g, path, r.s, r.lat, turn);
+    g.updateMatrixWorld(true);
+    r.o.update({
+      dt,
+      t: S.t,
+      speed: r.v,
+      steer: clamp(k * 14 - r.slide * 1.6, -1, 1),
+      brake: r.brake,
+      lights: true,
+      rain: S.rain,
+      pitch: 0,
+      roll: clamp(k * r.v * r.v * 0.003, -0.04, 0.04),
+      indicator: 0,
+    });
+    fx.car(
+      r.r.id,
+      {
+        m: g.matrixWorld,
+        specs: r.o.specs,
+        speed: r.v,
+        slip: clamp(Math.abs(r.slide) * 1.7 - 0.1, 0, 0.7),
+        lock: 0,
+        throttle: r.brake ? 0 : 1,
+        brake: r.brake,
+        nitro: 0,
+        shift: false,
+        rain: S.rain,
+        tun: S.tun,
+        player: false,
+      },
+      dt,
+    );
+  }
+  if (camp.mode === 'run') {
+    camp.place = ahead + 1;
+    camp.rules(dt);
+  } else if (camp.mode === 'grid') camp.place = camp.rivals.length + 1;
 }

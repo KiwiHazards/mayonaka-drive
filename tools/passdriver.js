@@ -57,7 +57,7 @@ export function passDriver(D, C, S, P, { skill = 0.8, keys = false, line = 0.6, 
     i.steer = st;
     i.gas = b.speed < v ? (keys ? 1 : clamp((v - b.speed) * 0.5, 0.2, 1)) : 0;
     i.brake = b.speed > v + 1 && b.u > 1 ? (keys ? 1 : clamp((b.speed - v) * 0.4, 0.2, 1)) : 0;
-    i.hand = slide && S.di === 4 && Math.abs(P.path.curve(b.s + dir * 9)) > 1 / 30 && b.speed > 9 && Math.abs(b.beta) < slide ? 1 : 0;
+    i.hand = slide && S.di === 4 && Math.abs(P.path.curve(b.s + dir * 9)) > 1 / 45 && b.speed > 9 && Math.abs(b.beta) < slide ? 1 : 0;
     i.nos = i.up = i.down = 0;
     if (still > 1.5 && v > 3 && back < -3) back = 1.4;
     if ((back -= 1 / 60) > 0) Object.assign(i, { gas: 0, brake: 0.8, steer: -i.steer });

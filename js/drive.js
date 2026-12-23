@@ -469,8 +469,8 @@ export class Body {
   }
 }
 
-/** Best speed at every 5 m of a stretch of road for a given car: what the rivals aim for, and how par times are found. */
-export function profile(spec, curveAt, len, { skill = 1, wet = 0, line = 0.62 } = {}) {
+/** Best speed at every 5 m of a stretch of road for a given car: what the rivals aim for, and how par times are found. slope(s): the hills, if any. */
+export function profile(spec, curveAt, len, { skill = 1, wet = 0, line = 0.62, slope = null } = {}) {
   const n = Math.ceil(len / 5),
     v = new Float32Array(n),
     top = spec.gears[spec.gears.length - 1],
@@ -486,7 +486,7 @@ export function profile(spec, curveAt, len, { skill = 1, wet = 0, line = 0.62 } 
   for (let j = 0; j < 2; j++)
     for (let i = n - 1; i >= 0; i--) {
       const q = v[(i + 1) % n];
-      v[i] = Math.min(v[i], Math.sqrt(q * q + 2 * bd * 5));
+      v[i] = Math.min(v[i], Math.sqrt(q * q + 2 * (slope ? bd + G * slope(i * 5) : bd) * 5));
     }
   return v;
 }
@@ -509,7 +509,7 @@ export function lapTime(spec, curveAt, len, dist, o = {}) {
   const f = o.skill || 1;
   while (s < dist && t < 900) {
     const g = v[Math.floor(((x + s) % len) / 5) % v.length];
-    q = Math.min(g, q + Math.max(0, accel(spec, q)) * f * 0.05);
+    q = Math.min(g, q + Math.max(0, accel(spec, q) - (o.slope ? G * o.slope((x + s) % len) : 0)) * f * 0.05);
     s += q * 0.05;
     t += 0.05;
   }

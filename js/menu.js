@@ -702,7 +702,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
                     {},
                     t.name,
                     h('small', {
-                      text: `${DISTRICTS[t.di]?.name || 'City centre'} · next star ${t.stars[n] ? t.stars[n] + ' km/h' : 'earned'}`,
+                      text: `${DISTRICTS[t.di]?.name || (t.road === 'pass' ? 'Tsukimi Pass' : 'City centre')} · next star ${t.stars[n] ? t.stars[n] + ' km/h' : 'earned'}`,
                     }),
                   ),
                   stars(n),
@@ -925,7 +925,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
         { class: 'cm-meta' },
         h('span', { class: 'cm-tag' }, icon(e.type), e.boss ? 'Boss duel' : TYPE[e.type]),
         h('span', {
-          text: `${DISTRICTS[e.di]?.name || 'City centre'}${e.to ? ' to ' + e.to.name : ''} · ${e.laps ? (e.laps === 1 ? '1 lap, ' : e.laps + ' laps, ') : ''}${e.limit ? e.limit + ' seconds' : km(eventLength(e))} · ${e.cls ? 'Class ' + e.cls + ' or lower' : 'Any class'}${e.rain ? ' · Rain' : ''}${e.closed ? ' · Streets closed' : ''}`,
+          text: `${DISTRICTS[e.di]?.name || (e.road === 'pass' ? 'Tsukimi Pass' : 'City centre')}${e.to ? ' to ' + e.to.name : ''} · ${e.laps ? (e.laps === 1 ? '1 lap, ' : e.laps + ' laps, ') : ''}${e.limit ? e.limit + ' seconds' : km(eventLength(e))} · ${e.cls ? 'Class ' + e.cls + ' or lower' : 'Any class'}${e.rain ? ' · Rain' : ''}${e.closed ? ' · Streets closed' : ''}`,
         }),
       ),
       h('p', { text: e.blurb }),
