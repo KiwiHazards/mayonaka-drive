@@ -1,6 +1,6 @@
 # State
 
-Last updated 22 December 2026.
+Last updated 23 December 2026.
 
 Repository: https://github.com/KiwiHazards/mayonaka-drive (public), default branch `main`.
 
@@ -30,6 +30,20 @@ Any level bought stays with the car (`cars[id].had`) and older ones, or factory,
 | A race with five rivals, driver's view and chase | 505 draw calls before, 526 with every part on. The fullest meet: 304 and 0.89 M triangles |
 
 Nobody has judged the shop's frame rate, the drag and pinch by hand, or how the parts look at speed. On an upright phone the wide lens stretches the biggest parts a little.
+
+## Hiring Gen (task 15)
+From the garage or the mechanic's notes: ¥60,000 for a night, which is 20 minutes at the wheel; the clock stops in menus and carries over closing the page. He then says how you drive, offers a setup for an aim (Quick, Slide or Easy) with before and after and a measured reason for each change, and the best mix of the parts you own for a class. "Put mine back" undoes his setup. The free notes are as they were.
+
+| Check (`tools/gen.mjs`, made-up drivers on factory setups, on a drive he does not search with) | Result |
+|---|---|
+| Grip driver: momo, tsubame, raiden | 1.9%, 4.5%, 10.0% better |
+| Slider: the same cars | 7.6%, 7.7%, 3.3% better |
+| Clumsy driver on keys | momo 1.2% better; he finds nothing worth changing on the tsubame, and nothing for Easy on the raiden, and says so |
+| From a setup made worse | Better or level. The slider's raiden is 0.18% slower there (about 0.03 s a lap) though 1.4% better on his own test: the check calls within 0.25% level |
+| 200 random garages, parts for a class | Never over the class, never beaten by a random or a greedy mix by more than 0.01% |
+| 5,000 broken saves | No exception, cars and money untouched |
+
+A search takes 3 to 14 s, spread over frames. The driver he tests with is a model: nobody has judged by hand whether his setups feel better.
 
 ## Highway battles (task 7)
 Rivals cruise the loop in free roam, one at a time, two on the expressway. Close behind one, flash the lights (G, gamepad Y, or tap the sign) to race from where you are: line up at 80 km/h for three seconds, then 200 m ahead wins, or the lead after 5 km. Losing costs nothing. The first win over someone pays 0.6 of their chapter's smallest event, later ones 0.35, halved again each time in one night. Someone you have beaten comes back up to 6% faster. Results are kept in the save as `rec`.

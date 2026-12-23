@@ -18,4 +18,12 @@ await on('back',{});await on('tune',{});await on('row-brakes',{});await on('fit'
 await p.evaluate(()=>{const q=k=>document.querySelector(`[data-k="${k}"]`);q('row-brakes').click();q('fit').click();q('pay').click();});{const s=await st(),ok=s.cash===11e4&&s.k==='pay';if(!ok)bad++;console.log(ok?'  ok  ':'  FAIL','a double tap pays nothing',JSON.stringify(s))}
 // touch or mouse on real places: is the bar in view?
 console.log(await p.evaluate(()=>{const r=document.querySelector('[data-k=pay]').getBoundingClientRect();return `pay ${Math.round(r.top)}-${Math.round(r.bottom)} of ${innerHeight}`}));
-await on('pay',{bar:''});console.log(bad?bad+' FAIL':'all ok');await b.close();process.exit(bad?1:0);
+await on('pay',{bar:''});// a car at the dealer: asked for, then paid
+await p.evaluate(() => {
+  __drive.camp().career.state.cash = 5e6;
+  __drive.menu().open('dealer');
+});
+await on('row-momo', { n: 1 });
+await on('buy', { k: 'pay', n: 1, cash: 5e6 });
+await on('pay', { n: 2, bar: '' });
+console.log(bad?bad+' FAIL':'all ok');await b.close();process.exit(bad?1:0);

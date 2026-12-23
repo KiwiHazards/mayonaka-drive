@@ -1370,7 +1370,8 @@ function* mix(id, have, cls, P, aim, setup, base, first = [], keepN = 14) {
   // every mix, reckoned cheaply
   const ids = PART_IDS.filter(p => have[p] > 0),
     levels = {},
-    top = [];
+    top = [],
+    kinds = new Map(); // the best for each pair of engine and tyres, so that the list is not one idea fourteen times
   let count = 0;
   const all = ids.reduce((n, p) => n * (have[p] + 1), 1),
     stride = all > 20000 ? 7 : 1; // a full house is sampled, then walked from the best
@@ -1383,8 +1384,12 @@ function* mix(id, have, cls, P, aim, setup, base, first = [], keepN = 14) {
     if (++count % 1500 === 0) yield;
     const spec = specOf(id, levels),
       cost = reckon(spec, P);
-    if (top.length === keepN && cost >= top[keepN - 1].cost) continue;
+    const kind = (levels.engine || 0) * 4 + (levels.tyres || 0),
+      late = top.length === keepN && cost >= top[keepN - 1].cost;
+    if (late && cost >= (kinds.get(kind)?.cost ?? Infinity)) continue;
     if (clsAt(id, levels) > cls) continue;
+    if (cost < (kinds.get(kind)?.cost ?? Infinity)) kinds.set(kind, { cost, levels: { ...levels } });
+    if (late) continue;
     top.push({ cost, levels: { ...levels } });
     top.sort((a, b) => a.cost - b.cost);
     if (top.length > keepN) top.pop();
@@ -1401,33 +1406,47 @@ function* mix(id, have, cls, P, aim, setup, base, first = [], keepN = 14) {
     return x;
   };
   let best = null;
-  const see = x => x && (!best || x.score < best.score - 1e-9) && (best = x);
-  for (const lv of [...first, ...top.map(x => x.levels)]) {
-    see(run(lv));
+  const see = x => x && (!best || x.score < best.score - 1e-9) && (best = x),
+    starts = [];
+  for (const lv of [...first, ...top.map(x => x.levels), ...[...kinds.values()].map(x => x.levels)]) {
+    const x = run(lv);
+    if (x && !starts.includes(x)) starts.push(x);
     yield;
   }
-  if (!best) see(run({}));
-  // then one level up or down at a time, and one up for one down
-  for (let again = true, round = 0; again && best && round < 6; round++) {
-    again = false;
-    const at = best,
-      moves = [];
-    for (const p of ids)
-      for (const d of [1, -1]) {
-        const n = (at.levels[p] || 0) + d;
-        if (n >= 0 && n <= have[p]) moves.push({ ...at.levels, [p]: n });
-      }
-    for (const up of moves.filter(m => !run(m))) {
-      // too much for the class: take a level off something else to pay for it
-      for (const q of ids) if ((up[q] || 0) > 0 && (up[q] || 0) <= (at.levels[q] || 0)) moves.push({ ...up, [q]: up[q] - 1 });
-    }
-    for (const lv of moves) {
-      see(run(lv));
-      yield;
-    }
-    again = best !== at;
+  if (!starts.length) starts.push(run({}));
+  starts.sort((a, b) => a.score - b.score);
+  // walk from the best, and from the best with another engine or other tyres
+  const other = starts.find(x => ['engine', 'tyres'].some(p => (x.levels[p] || 0) !== (starts[0].levels[p] || 0))),
+    ends = [];
+  for (const from of [starts[0], other]) {
+    if (!from) continue;
+    best = from;
+    yield* walk();
+    ends.push(best);
   }
-  return best;
+  return ends.sort((a, b) => a.score - b.score)[0];
+  // one level up or down at a time, and one up for one down
+  function* walk() {
+    for (let again = true, round = 0; again && round < 6; round++) {
+      again = false;
+      const at = best,
+        moves = [];
+      for (const p of ids)
+        for (const d of [1, -1]) {
+          const n = (at.levels[p] || 0) + d;
+          if (n >= 0 && n <= have[p]) moves.push({ ...at.levels, [p]: n });
+        }
+      for (const up of moves.filter(m => !run(m))) {
+        // too much for the class: take a level off something else to pay for it
+        for (const q of ids) if ((up[q] || 0) > 0 && (up[q] || 0) <= (at.levels[q] || 0)) moves.push({ ...up, [q]: up[q] - 1 });
+      }
+      for (const lv of moves) {
+        see(run(lv));
+        yield;
+      }
+      again = best !== at;
+    }
+  }
 }
 /**
  * Gen on the parts. car: { levels (fitted), have (best owned), cost(part, level owned) }. cls: the class to stay in.
