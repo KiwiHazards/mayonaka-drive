@@ -308,7 +308,7 @@ export class Campaign {
     const field = (ev.rivals || []).map(r => RIVALS[r]).filter(Boolean),
       n = field.length,
       slot = i => [ev.s + 14 - i * 5.5, [-5.4, -2.1][i % 2]];
-    if (ev.type === 'duel') this.put(ev.di, ev.s, -5.4);
+    if (ev.type === 'duel') this.put(ev.di, ev.s, -5.4, 0, ev.road);
     else this.put(ev.di, slot(n)[0], n ? slot(n)[1] : -2.1, 0, ev.road);
     this.g0 = this.G(ev.di, ev.s);
     this.dist = ev.dist || (ev.laps || 1) * this.loop;

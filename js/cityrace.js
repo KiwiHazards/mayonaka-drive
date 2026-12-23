@@ -16,6 +16,8 @@ const RADIUS = 30, // of the racing line through a junction
   MARGIN = 1.25, // a car's middle never comes nearer a kerb wall than this
   OFF = 14, // the player is off the course this far from the line
   SIDE = 3.2, // sideways speed at most
+  // by chapter, so that a race here asks as much of you as one on the loop: its rivals corner harder for the same skill
+  KEEN = { 2: 1.05, 3: 1.04, 4: 1.008 },
   { abs, min, max, hypot, sin, cos, sqrt, sign, floor, atan2, PI } = Math;
 
 /** Metres of one event, line to line: {line: [{x, z, h, k, road}] a metre apart, start, finish, turns, lap} */
@@ -408,7 +410,7 @@ export class CityRace {
       c.slip = 0;
       c.lift = 1;
     }
-    let want = this.speedAt(c.prof, c.u) * r.pace * band * c.lift;
+    let want = this.speedAt(c.prof, c.u) * r.pace * band * c.lift * (KEEN[ch] || 1);
     // never more than the car can do, and less on the inside, where the corner is tighter
     want = min(want, this.speedAt(c.most, c.u));
     const bend = line[floor(min(end, c.u + 8 + r.v * 0.5))].k;
