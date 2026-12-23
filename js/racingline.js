@@ -336,8 +336,10 @@ const TURN = [0.8, 0.81, 0.88, 0.89, 0.84, 0.74, 0.57, 0.45, 0.4],
     const i = Math.min(TURN.length - 2, Math.floor(v / 10));
     return TURN[i] + (TURN[i + 1] - TURN[i]) * Math.min(1, v / 10 - i);
   };
+/** What rain leaves of the grip, as in js/drive.js: bald tyres lose more */
+const inRain = (spec, wet) => 1 - (0.2 + (spec.slick || 0)) * wet;
 /** The most sideways push, m/s2, a car can take at speed v */
-export const cornering = (spec, v, wet) => 1.05 * (1 - 0.2 * wet) * spec.grip * turnAt(v) * (G + (spec.aero * v * v) / spec.mass);
+export const cornering = (spec, v, wet) => 1.05 * inRain(spec, wet) * spec.grip * turnAt(v) * (G + (spec.aero * v * v) / spec.mass);
 /** The speeds of a laid line for a car: hard, as fast as it goes with the brakes used in full, and easy, where slowing would be gentle.
  *  One value every BIN metres of the line. */
 export function pace(L, spec, wet) {
@@ -348,7 +350,7 @@ export function pace(L, spec, wet) {
     hard = new Float32Array(n),
     easy = new Float32Array(n),
     top = spec.gears[spec.gears.length - 1],
-    brakes = spec.brake * G * BRAKING * (1 - 0.2 * wet),
+    brakes = spec.brake * G * BRAKING * inRain(spec, wet),
     most = v => MARGIN * cornering(spec, v, wet);
   for (let i = 0; i < L.n; i++) {
     const a = Math.max(0, Math.floor((L.u[i] - 2) / BIN)),

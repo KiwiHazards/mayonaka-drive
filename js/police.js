@@ -5,6 +5,7 @@ import { Chaser, aimAt, sight } from './pursuit.js';
 import { HULL, hull } from './crash.js';
 import { SQUAD_SPECS } from './squad.js';
 import { specOf } from './career.js';
+import { loud } from './stash.js';
 import { ROAD, DOWN } from './net.js';
 import { TUN } from './road.js';
 import { spawn as citySpawn, clearView } from './city.js';
@@ -29,6 +30,7 @@ export const HEAT = [
 ];
 const SHARE = 0.04, // a fine is never more than this part of your money
   WARN = 6, // seconds to slow down
+  WRECK = 4, // seconds off the clock for a police car put out of a "Shake them"
   HELD = 3; // seconds boxed in or stopped before it is over
 // where each car wants to be beside you: on your tail, alongside, in front. [ahead, right, push], one row for each heat
 const PLACES = [
@@ -86,6 +88,10 @@ export class Police {
       ghostT: 0,
       blockT: 0,
       bang: 0,
+      known: 0,
+      wave: 0, // which group this is, in a "Shake them" event
+      rest: 0, // before the next one
+      met: true, // it has seen you
     });
     this.block = null;
     this.patrol = null;
@@ -150,7 +156,7 @@ export class Police {
     this.units.push(u);
     return u;
   }
-  /** Quick for what they are, and a little quicker when you are */
+  /** Quick for what they are, and a little quicker when you are. Hidden parts are not counted: that is what they are for */
   spec(kind) {
     const st = this.camp.career.state,
       me = specOf(st.current || 'tsubame', st.cars[st.current]?.parts),
@@ -196,6 +202,7 @@ export class Police {
     u.still = false;
     h.set(this.spec(u.kind));
     h.skill = u.kind ? 0.94 : 0.76 + 0.12 * random();
+    if (this.camp.ev?.waves && this.wave > 1) h.skill = min(1, h.skill + 0.06); // the later groups are the better drivers
     Object.assign(h.order, { mode: 'chase', t: this.T, ds: -9, dl: 0, push: 0, top: 90 });
     h.join(road, s, lat, v, dir);
   }
@@ -313,6 +320,9 @@ export class Police {
   }
 
   // ---------- patrol ----------
+  fitted(id) {
+    return this.camp.career.mods().includes(id);
+  }
   sendPatrol() {
     const { camp } = this,
       { S, traffic } = camp.E,
@@ -337,7 +347,11 @@ export class Police {
       u.t.parked = parked;
     }
     this.patrol = u;
-    this.over = this.wrong = 0;
+    this.over = this.wrong = this.known = 0;
+    if (this.fitted('scanner')) {
+      camp.E.P.sfx?.('radio', 0.35);
+      camp.E.pop('Scanner: a patrol is about', 'skill');
+    }
   }
   /** Is anything going on that an officer in this car would mind? */
   watch(dt) {
@@ -361,8 +375,13 @@ export class Police {
     if ((this.look -= dt) > 0 && !(t.stun > 0)) return;
     this.look = 0.15;
     if (t.stun > 0) return this.warn('You hit a police car');
+    const seen = loud(camp.career.mods());
     const road = S.di === DOWN ? t.road : camp.road,
       far = this.over > 0.7 || this.bang > 0 ? 95 : 60;
+    // hidden parts: he has to have you in view for a moment, from further the louder they are
+    this.known =
+      seen && sight(camp.road, b.s, b.lat, road, t.s, t.lat, 10 + 8 * min(5, seen)) ? this.known + 0.15 : max(0, this.known - 0.15);
+    if (this.known > 1.8) return this.warn('That car is not road legal');
     if (!(this.over > 0.7 || this.wrong > 1.8 || this.bang > 0) || !sight(camp.road, b.s, b.lat, road, t.s, t.lat, far)) return;
     this.warn(
       this.bang > 0 ? 'You hit a car' : this.over > 0.7 ? `${Math.round(kmh)} in a ${LIMITS[S.di][0]} zone` : 'Wrong side of the road',
@@ -439,7 +458,12 @@ export class Police {
     if (camp.mode !== 'roam' && camp.mode !== 'run' && camp.mode !== 'grid') return this.quiet(40);
     if (camp.mode === 'grid') return;
     this.age += dt;
-    const need = HEAT[this.heat];
+    if (this.rest > 0) {
+      if ((this.rest -= dt) <= 0) this.nextWave();
+      return;
+    }
+    const need = HEAT[this.heat],
+      show = camp.ev?.waves;
     let seen = false,
       near = 1e9,
       n = 0,
@@ -460,8 +484,9 @@ export class Police {
         if (!u.told) {
           u.told = true;
           u.lit = 0.25;
-          if (h.gap < 160) camp.E.pop('Police car out', 'skill');
-          this.call = max(this.call, 7);
+          if (show && camp.mode === 'run') camp.time = max(0, camp.time - WRECK);
+          if (h.gap < 160) camp.E.pop(show ? `Police car out  −${WRECK} s` : 'Police car out', 'skill');
+          this.call = max(this.call, show ? 4 : 7);
         }
         if (h.gap > 150) this.dismiss(u);
         continue;
@@ -479,6 +504,8 @@ export class Police {
     if (camp.hitCar > 3.2) this.points += seen ? 5 : 0;
     this.near = near;
     // sight: they know where you are, or only where you were
+    if (seen) this.met = true;
+    else if (!this.met) seen = true; // a new group is told where you are until it has seen you
     if (seen) {
       this.unseen = max(0, this.unseen - dt * 5);
       Object.assign(this.ghost, T);
@@ -487,7 +514,7 @@ export class Police {
     } else {
       this.unseen += dt * (near > 40 ? 1 : 0.4);
       this.follow(dt);
-      if (this.unseen > need.lose) return this.escaped();
+      if (this.unseen > this.lose) return this.escaped();
     }
     if (this.heat < 4 && this.points >= HEAT[this.heat + 1].from) {
       this.heat++;
@@ -498,15 +525,19 @@ export class Police {
     }
     this.command(seen, b);
     if (seen && n < need.cars && (this.call -= dt) <= 0) {
-      this.call = 5 + random() * 4;
+      this.call = show ? 2 + random() * 2 : 5 + random() * 4;
       const swift = this.units.filter(u => u.busy && u.kind === 1).length;
       this.reinforce(this.heat >= 3 && swift < this.heat - 2 ? 1 : 0);
     }
-    if (this.heat === 4 && S.di < DOWN && seen && !this.block && b.speed > 22 && (this.blockT -= dt) <= 0) this.barricade();
+    if (this.heat >= (show ? 3 : 4) && S.di < DOWN && seen && !this.block && b.speed > 22 && (this.blockT -= dt) <= 0) this.barricade();
     if (this.block) this.passBlock();
     // stopped with a police car beside you
     this.slow = stop && b.speed < 2.6 && this.age > 3 ? this.slow + dt : max(0, this.slow - dt * 2);
     if (this.slow > HELD) this.caught();
+  }
+  /** Seconds out of sight to get away: fewer when they cannot be sure of the number plate */
+  get lose() {
+    return HEAT[this.heat].lose * (this.fitted('plate') ? 0.66 : 1) * (this.camp.ev?.waves ? 0.7 : 1); // several groups, so less for each
   }
   /** They drive on to where you were last seen, and look about there */
   follow(dt) {
@@ -550,7 +581,7 @@ export class Police {
     });
   }
   /** One more car: from behind, or out of a side street downtown, never into view */
-  reinforce(kind) {
+  reinforce(kind, i = 0) {
     const u = this.unit(kind) || this.unit(0);
     if (!u) return;
     const { camp, T } = this,
@@ -558,7 +589,7 @@ export class Police {
       { S } = camp.E,
       v = clamp(b.speed + 3, 12, 48);
     if (S.di < DOWN) {
-      const s = b.s - T.dir * (125 + random() * 40);
+      const s = b.s - T.dir * ((this.camp.ev?.waves ? 70 + 14 * i : 125) + random() * (this.camp.ev?.waves ? 8 : 40));
       if (s > ROAD[camp.road].len + 60 || s < -60) return;
       return this.sendOut(u, camp.road, s, -3.4 * T.dir, v, T.dir);
     }
@@ -636,6 +667,7 @@ export class Police {
     st.stats.escapes = (st.stats.escapes || 0) + 1;
     P.intensity?.(0.6);
     if (camp.ev) {
+      if (this.wave < camp.ev.waves) return this.shaken();
       this.state = 'off';
       return camp.end(true);
     }
@@ -657,12 +689,13 @@ export class Police {
       this.state = 'off';
       return camp.end(false, 'Pulled over');
     }
-    const fine = Math.floor(clamp(st.cash * SHARE, 0, HEAT[heat].fine) / 1000) * 1000;
+    const more = camp.career.mods().length ? 1.5 : 1, // hidden parts on the car
+      fine = Math.floor((clamp(st.cash * SHARE, 0, HEAT[heat].fine) * more) / 1000) * 1000;
     st.cash = max(0, st.cash - fine);
     camp.dropSkill();
     camp.save();
     this.quiet(75);
-    camp.E.pulled?.({ fine, heat });
+    camp.E.pulled?.({ fine, heat, hot: more > 1 });
   }
 
   // ---------- the "Shake them" events ----------
@@ -678,6 +711,28 @@ export class Police {
       u.h.order.mode = 'hold';
     }
     this.start(ev.heat);
+    this.wave = 1;
+  }
+  /** One group lost. The next has a moment to get going */
+  shaken() {
+    const { camp } = this,
+      left = camp.ev.waves - this.wave;
+    for (const u of this.units) if (u.busy) this.dismiss(u);
+    this.block = null;
+    this.rest = 3.2;
+    this.unseen = 0;
+    camp.E.P.sfx?.('bank');
+    camp.E.pop(left > 1 ? `Lost them. ${left} more groups` : 'Lost them. One more group', 'cash');
+  }
+  /** Hotter than the last, close, and in a hurry; from the third on with a road block in the way */
+  nextWave() {
+    this.wave++;
+    this.start(min(4, this.camp.ev.heat + this.wave - 1));
+    this.met = false;
+    this.call = 1.5;
+    this.blockT = this.wave > 2 ? 3 : 9;
+    for (let i = 0; i < min(3, HEAT[this.heat].cars); i++) this.reinforce(this.heat >= 3 && i === 0 ? 1 : 0, i);
+    this.camp.E.pop(this.wave === this.camp.ev.waves ? 'Last group behind you' : 'Another group behind you', 'warn');
   }
 
   // ---------- for the screen, the map and the speakers ----------
@@ -685,6 +740,8 @@ export class Police {
     if (this.state !== 'warn' && this.state !== 'chase') return null;
     const o = (this.view ||= {});
     o.heat = this.heat;
+    const n = this.camp.ev?.waves,
+      group = n ? `Group ${this.wave} of ${n}` : '';
     if (this.state === 'warn') {
       o.state = 'warn';
       o.text = 'Slow down';
@@ -698,12 +755,12 @@ export class Police {
     } else if (this.unseen > 0.35) {
       o.state = 'lose';
       o.text = 'Losing them';
-      o.sub = '';
-      o.k = this.unseen / HEAT[this.heat].lose;
+      o.sub = group;
+      o.k = this.unseen / this.lose;
     } else {
       o.state = 'chase';
-      o.text = 'Police';
-      o.sub = '';
+      o.text = this.rest > 0 ? 'Next group coming' : 'Police';
+      o.sub = group;
       o.k = 0;
     }
     return o;
@@ -716,7 +773,8 @@ export class Police {
       if (u.h.on && !u.h.out) out.push({ road: u.h.road, s: u.h.s, lat: u.h.lat, police: true });
       else if (u.t.on && u === this.patrol) {
         const road = this.camp.E.S.di === DOWN ? u.t.road : this.camp.road;
-        if (road !== this.camp.road || abs(u.t.s - this.camp.body.s) < 260) out.push({ road, s: u.t.s, lat: u.t.lat, police: true });
+        if (road !== this.camp.road || abs(u.t.s - this.camp.body.s) < (this.fitted('scanner') ? 900 : 260))
+          out.push({ road, s: u.t.s, lat: u.t.lat, police: true });
       }
     }
     return out;

@@ -5,8 +5,14 @@ Last updated 23 December 2026.
 Repository: https://github.com/KiwiHazards/mayonaka-drive (public), default branch `main`.
 
 ## Live
-Artifact "Mayonaka drive: Tokyo", https://claude.ai/artifact/WRfDi1CqaMZNJMfxJpdX91 (public). Everything in `main` up to the commit that wrote this line, version `1798000486-e028`.
+Artifact "Mayonaka drive: Tokyo", https://claude.ai/artifact/WRfDi1CqaMZNJMfxJpdX91 (public). Everything in `main` up to the commit that wrote this line, version `1798001533-75c7`.
 Newest part: lessons and How to play, a clean screen while driving, the race map, reversing, hitboxes and walls. Drifting is new too: the handbrake turns the car for as long as it is held (90s and 180s), slides hold at 25 to 50 degrees and swing over, all in `swing` and `loosen` in js/drive.js, checked by `tools/slides.mjs`. While no slide is on, the physics are bit for bit what they were. Its feel has not been judged by hand. Before that: start-up screens (HZRDS Studios, Chameleon Camps, autosave notice, start screen), save account, autosave icon, FPS counter. Start-up smoothness and its sounds have not been judged on real hardware.
+
+## Hidden parts, tougher "Shake them", rivals that crash
+Eight parts that are not road legal (js/stash.js), one to three jobs' worth at a time: each finished job for the bar raises your level (0 to 6) and brings the tips for that level. A tip is a red circle on the map and an entry under Rumours; in it stands a red lantern by a locker, crate, drums or a small shrine. Stop there and the part is the garage's. Fit up to three per car in Garage, Back room. They change the car as driven and its rating, but not what rivals, police and par times are measured by. Police notice the loud ones from further away, and fines are half as high again.
+"Shake them" events now come in groups (2, 3 and 4): lose one and a hotter one follows from close behind, with road blocks from the third group on or at heat 4. A police car put out of it takes 4 s off the clock. Times are new; old medals stay, old times that cannot be beaten are dropped.
+Rivals on the loop now collide with traffic and with each other (js/clash.js), slew, lose speed and get going again. Downtown has no races with rivals and traffic yet, and the pass duel has no other cars.
+Checked: `tools/stash.mjs`, `tools/page/stash.js`, `tools/page/clash.js` (five races: 0 steps inside a car, before up to 61), police notice, state and soak, finds, slips, saves, styles, gps, quick; casual 0.0. The automatic driver, which does not try to hide, got away in some runs of shake1 and none of shake2 and shake3 (about half in the old ones). Difficulty and feel not judged by a person.
 
 ## Menu styles
 Four looks for the campaign's menus besides the classic one, opened by progress: Neo-Tokyo after the first event cleared, Hologram at chapter 2, Living city at chapter 3, The mix at chapter 4 (worked out from the medals, so older saves have what they earned). Only the choice is saved (`state.style`). Chosen under Menu style in the hub, or from the results of the race that opened one. The driving display takes only their colours and lettering. A style's CSS, fonts and pictures load when it is put on.
@@ -48,6 +54,8 @@ js/racingline.js works the line out (data only, Node too), js/guide.js draws it.
 | `tools/page/line.js` | All good: four drives through tunnels, forks and crossings on the line alone; when it shows and when not; stills looked at |
 | `tools/gauges.mjs` money, shop, gps (1280x720, 390x844) | All good: buying, too dear, fitting, reloading, broken saves |
 | `tools/check.sh` in parts, `net`, `gps`, `racemap`, `styles` | Pass. Physics identical, casual mode 0.0 against `main` |
+
+Joined with the hidden parts: the racing line counts them, bald slicks in the rain too (`MODS=slicks`).
 
 Laying more of the line takes 5 to 20 ms in Node, once every 340 m or so. Not judged by a person: whether that is ever felt, how braking on red feels, the brightness on a real screen, frame rate on a phone, whether the prices are right.
 

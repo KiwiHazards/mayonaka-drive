@@ -1,4 +1,4 @@
-// PORT=8123 node tools/page.mjs OUT page/police.js WHAT=notice|state|chase|soak [PLACE=ring|city LEVEL=1 WHO=average RUNS=4 MINUTES=10 FAST=1]
+// PORT=8123 node tools/page.mjs OUT page/police.js WHAT=notice|state|chase|shake|soak [PLACE=ring|city LEVEL=1 WHO=average RUNS=4 MINUTES=10 FAST=1]
 // The police of js/police.js. notice: what a patrol minds and what it does not. state: caught, escaped, refused, saved, district changes.
 // chase: an automatic driver runs from them at one heat, how often and how fast it gets away. soak: minutes of driving with everything on, looking for
 // cars in walls or in each other, NaN and cars left over.
@@ -168,10 +168,15 @@ if (what === 'notice') {
     ['slide only', 0, 80, -2.1, false, 45, () => (b.w = Math.sin(P.time * 2) * 5)],
     ['near miss only', 0, 80, -2.1, false, 45, () => C.feat('Near miss', 100, true)],
     ['hits a car', 0, 80, -2.1, true, 45, () => (C.hitCar = 5)],
+    ['a quiet part, 45 m', 0, 62, -2.1, false, 45, () => (C.career.state.cars[C.career.state.current].mods = ['scanner'])],
+    ['turning plate, 45 m', 0, 62, -2.1, false, 45, () => (C.career.state.cars[C.career.state.current].mods = ['plate'])],
+    ['turning plate, 15 m', 0, 62, -2.1, true, 15, () => (C.career.state.cars[C.career.state.current].mods = ['plate'])],
+    ['pipe and grey box, 40 m', 0, 62, -2.1, true, 40, () => (C.career.state.cars[C.career.state.current].mods = ['pipe', 'box'])],
     ['police switched off', 0, 140, -2.1, false, 45, () => (P.enabled = false)],
   ];
   for (const [name, di, kmh, lat, want, ds = 45, extra] of CASES) {
     let n = 0;
+    delete C.career.state.cars[C.career.state.current].mods;
     for (let i = 0; i < 3; i++) {
       P.enabled = true;
       go(di, N.RING[di], 500, lat, kmh / 3.6);
@@ -322,9 +327,16 @@ if (what === 'notice') {
     for (let i = 0; i < 900 && C.mode !== 'run'; i++) C.update(1 / 60);
     C.read = () => Object.assign(inp, { steer: 0, gas: 0, brake: 0, hand: 0, nos: 0 });
     const cash = C.career.state.cash;
-    if (end === 'away') for (const u of P.units) u.h.leave();
     if (end === 'late') C.time = C.ev.times[2] - 0.5;
-    run(40, () => C.mode === 'done');
+    const groups = C.ev.waves;
+    if (end === 'away')
+      for (let i = 0; i < 60 * 60 && C.mode === 'run'; i++) {
+        if (i % 30 === 0) for (const u of P.units) if (u.busy) u.h.leave(); // every group is lost as soon as it comes
+        P.met = true;
+        C.update(1 / 60);
+      }
+    else run(40, () => C.mode === 'done');
+    if (end === 'away') say(P.wave === groups, `${id}: all ${groups} groups came`);
     const r = C.result;
     say(!!r && r.won === (end === 'away') && (end === 'away' || C.career.state.cash === cash), `${id} ${end}: ${JSON.stringify(r)}`);
   }
@@ -341,6 +353,27 @@ if (what === 'notice') {
   chase(4);
   C.leaveMode();
   say(clean() && !C.E.traffic.some(q => q.ty.name === 'Patrol') && C.hostiles.length === 0, 'leaving clears them');
+} else if (what === 'shake') {
+  // the "Shake them" events by the automatic driver: SHAKE=shake1 WHO=quick RUNS=3
+  for (let n = 0; n < runs; n++) {
+    C.roam();
+    mode = -1;
+    C.start('SHAKE');
+    for (let i = 0; i < 900 && C.mode !== 'run'; i++) C.update(1 / 60);
+    let waves = '',
+      w = 0,
+      last = 0;
+    run(+word('LIMIT', 420), () => {
+      after();
+      tick();
+      sane();
+      if (P.wave !== w) waves += ` ${(w = P.wave)}@${C.time.toFixed(0)}(heat ${P.heat})`;
+      last = C.time;
+      return C.mode !== 'run';
+    });
+    after();
+    out.push(`SHAKE ${who}: ${C.result?.won ? 'away' : 'not away'} ${C.result?.why || ''} at ${last.toFixed(0)} s, groups${waves}, ${pops.splice(0).filter(t => /out|block/.test(t)).length} wrecks and blocks`);
+  }
 } else if (what === 'soak') {
   // free driving for a long time, with whatever comes: district changes, tunnels, forks, the centre and back
   const seen = {},

@@ -1,7 +1,8 @@
 // Map and navigation: the minimap, the next-turn card and the full map. Roads come only from js/net.js. Styles: gps.css.
 import { ROAD, ROADS, RING, LINES, JUNCTIONS, TUN, plan, nearest, route, quarter } from './net.js';
 import { EVENTS, SHOPS, TRAPS, DISTRICTS } from './career.js';
-import { areas } from './finds.js';
+import { areas as rumours } from './finds.js';
+import { areas as tips } from './stash.js';
 
 const SVGNS = 'http://www.w3.org/2000/svg';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -160,18 +161,20 @@ function areaName(road, s) {
   return quarter(p.x, p.y).name;
 }
 
+/** Search areas: of rumoured cars and of hidden parts */
+const areas = (s, at) => [...rumours(s, at), ...tips(s, at)];
 /** A rumour's search area: a soft disc with a broken edge. strong: for one drawn very small */
-function softCircle(g, x, y, r, strong) {
+function softCircle(g, x, y, r, strong, rgb = '255,210,122') {
   if (!(r > 0)) return;
   const fill = g.createRadialGradient(x, y, 0, x, y, r);
-  fill.addColorStop(0, `rgba(255,210,122,${0.2 * strong})`);
-  fill.addColorStop(0.75, `rgba(255,210,122,${0.14 * strong})`);
-  fill.addColorStop(1, 'rgba(255,210,122,0)');
+  fill.addColorStop(0, `rgba(${rgb},${0.2 * strong})`);
+  fill.addColorStop(0.75, `rgba(${rgb},${0.14 * strong})`);
+  fill.addColorStop(1, `rgba(${rgb},0)`);
   g.fillStyle = fill;
   g.beginPath();
   g.arc(x, y, r, 0, 2 * Math.PI);
   g.fill();
-  g.strokeStyle = `rgba(255,210,122,${0.5 * strong})`;
+  g.strokeStyle = `rgba(${rgb},${0.5 * strong})`;
   g.lineWidth = 1;
   g.setLineDash([3, 4]);
   g.beginPath();
@@ -591,8 +594,8 @@ export function createGps(kit) {
     for (const a of miniAreas()) {
       const x = X(a.x, a.y),
         y = Y(a.x, a.y);
-      if (Math.hypot(x - W / 2, y - W / 2) - a.r * k < W / 2 - rim) softCircle(g, x, y, a.r * k, 1);
-      else {
+      if (Math.hypot(x - W / 2, y - W / 2) - a.r * k < W / 2 - rim) softCircle(g, x, y, a.r * k, 1, a.rgb);
+      else if (!a.quiet) {
         // none of it on the map: a small round mark on the rim, the way to it
         const at = edge(x, y);
         softCircle(g, at.x, at.y, 6, 2);
@@ -1054,7 +1057,7 @@ export function createGps(kit) {
       } else if (mine) lines([routeLine(mine)], Math.max(3, rw * 0.6), COL.route);
       if (preview) lines([routeLine(preview)], 3, COL.preview, [7, 5]);
       g.setLineDash([]);
-      for (const a of areas(career.state, plan)) softCircle(g, X(a.x), Y(a.y), a.r * z, 1.9);
+      for (const a of areas(career.state, plan)) softCircle(g, X(a.x), Y(a.y), a.r * z, 1.9, a.rgb);
 
       // things on the map, then labels that keep clear of them and of each other
       const ps = el.querySelector('.cm-pin')?.offsetWidth || 24,

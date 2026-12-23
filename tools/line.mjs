@@ -1,4 +1,4 @@
-// node tools/line.mjs [IDS=all] [CARS=tsubame,suisei,gekko]: the line of the GPS upgrades (js/racingline.js), Node only. Exits with 1 when something is wrong.
+// node tools/line.mjs [IDS=all] [CARS=tsubame,suisei,gekko] [MODS=slicks]: the line of the GPS upgrades (js/racingline.js), Node only. Exits with 1 when something is wrong.
 // 1. The line itself on every event with a way to go: inside its room, never a kink, the right lane at every fork, no jump when more of it is laid.
 // 2. A driver who only follows the line and its colours, full throttle on blue, nothing on yellow, full brakes on red, in the game's own car
 //    physics: how far off the line that takes it, and how its time compares with a driver who only has the blue line and the same eyes for speed.
@@ -10,8 +10,10 @@ import { runRoute } from '../js/runs.js';
 import { Body, accel } from '../js/drive.js';
 import { half } from '../js/passroad.js';
 import { EVENTS, CAR_STATS, specOf } from '../js/career.js';
+import { withMods } from '../js/stash.js';
 const arg = Object.fromEntries(process.argv.slice(2).map(a => a.split('='))),
   loop = RING.reduce((n, id) => n + ROAD[id].len - 2 * SWAP, 0),
+  mods = arg.MODS ? arg.MODS.split(',') : [],
   cars = (arg.CARS || 'tsubame,suisei,gekko').split(',');
 let bad = 0;
 const ok = (c, m) => {
@@ -22,7 +24,7 @@ if ('grip' in arg) {
   const V = [10, 20, 30, 40, 50, 60];
   let short = 0;
   for (const car of Object.keys(CAR_STATS)) {
-    const spec = specOf(car, {});
+    const spec = withMods(specOf(car, {}), mods);
     for (const wet of [0, 1])
       console.log(
         car.padEnd(9) + (wet ? 'wet ' : 'dry ') +
@@ -153,7 +155,7 @@ for (const e of list) {
     }
     ok(jump < 0.01, `.${tag}: stays put when more is laid (${jump.toFixed(3)} m)`);
     for (const car of cars) {
-      const spec = specOf(car, {}),
+      const spec = withMods(specOf(car, {}), mods),
         wet = e.rain ? 1 : 0,
         r = drive(L, pace(L, spec, wet), spec, wet);
       sum.push({ id: e.id, race, car, ...r });

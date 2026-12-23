@@ -7,6 +7,7 @@ import { createBench, LIGHTS } from './gauges.js';
 import { createGuideBench } from './guide.js';
 import { ghostRow, ghostFact, ghostHud } from './ghost.js';
 import { restoring, owned, foundCount, restoreRows, rumourScreen } from './finds-ui.js';
+import { tipRows, backRoom } from './stash-ui.js';
 import { findOf } from './finds.js';
 import { meetScreens } from './meet.js';
 import { createStyles } from './styles.js';
@@ -212,7 +213,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       label,
     );
   const go = (screen, arg) => {
-    if (['garage', 'dealer', 'bar', 'setup', 'tune', 'look', 'gauges', 'gps'].includes(screen) && act('chased')) {
+    if (['garage', 'dealer', 'bar', 'setup', 'tune', 'look', 'gauges', 'gps', 'mods'].includes(screen) && act('chased')) {
       sound('deny');
       return pop('Lose the police first', 'warn');
     }
@@ -449,7 +450,9 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
             car() ? item('Mechanic', '整備士', 'garage', () => go('setup', car()), 'setup') : null,
             item('Dealer', '販売店', 'dealer', () => go('dealer'), 'dealer'),
             item('Records', '記録', 'time', () => go('records'), 'records'),
-            Object.keys(career.state.finds.at).length ? item('Rumours', '噂', 'star', () => go('rumours'), 'rumours') : null,
+            Object.keys(career.state.finds.at).length || career.state.stash
+              ? item('Rumours', '噂', 'star', () => go('rumours'), 'rumours')
+              : null,
             styleItem(item),
             item('Settings', '設定', 'star', () => go('settings'), 'settings'),
           ),
@@ -572,6 +575,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
                     button('Look', () => go('look', k), { 'data-k': 'look' }),
                     button('Gauges', () => ((sel.gauge = null), go('gauges', k)), { 'data-k': 'gauges' }),
                     button('GPS', () => ((sel.gps = null), go('gps', k)), { 'data-k': 'gps' }),
+                    career.state.stash ? button('Back room', () => go('mods', k), { 'data-k': 'mods' }) : null,
                     tuner.hireButton(k),
                   ),
                 ],
@@ -1076,7 +1080,11 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
         ),
       );
     },
-    rumours: () => rumourScreen(findsKit()),
+    mods(id) {
+      preview(id);
+      return backRoom(id, carName(id), { career, button, panel, badge, statBars, attempt });
+    },
+    rumours: () => rumourScreen(findsKit(), tipRows(findsKit())),
     event(id) {
       const e = eventById(id),
         st = career.status(id),
@@ -1243,7 +1251,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       );
     },
     /** Stopped by the police: {fine, heat} */
-    pulled({ fine, heat }) {
+    pulled({ fine, heat, hot }) {
       return panel(
         'card',
         'Pulled over',
@@ -1258,6 +1266,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
               'Every car we had. We will remember the plate.',
             ][heat],
           }),
+          hot ? h('p', { class: 'cm-warn', text: 'And those parts are not road legal. Half as much again.' }) : null,
           h(
             'dl',
             { class: 'cm-facts' },
@@ -1483,7 +1492,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
           : e.type === 'duel'
             ? 'First to the finish wins'
             : e.type === 'shake'
-              ? `Out of sight and away. Gold under ${clock(e.times[0])}`
+              ? `Lose ${e.waves} groups of police. Gold under ${clock(e.times[0])}`
               : 'Finish in the top three';
     return [
       h(
@@ -1684,7 +1693,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       scroll = fresh ? [] : [...veil.querySelectorAll('.cm-body,.cm-events')].map(e => e.scrollTop);
     lastFocus = null;
     counter++;
-    if (!['starter', 'hub', 'garage', 'dealer', 'tune', 'look', 'gauges', 'gps', 'setup'].includes(screen)) endPreview();
+    if (!['starter', 'hub', 'garage', 'dealer', 'tune', 'look', 'gauges', 'gps', 'setup', 'mods'].includes(screen)) endPreview();
     veil.dataset.screen = screen;
     const el = SCREENS[screen](arg);
     styles.dress(screen, arg, el);
@@ -1747,6 +1756,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       look: 'look',
       gauges: 'gauges',
       gps: 'gps',
+      mods: 'mods',
       map: 'map',
       garage: 'garage',
       dealer: 'dealer',
