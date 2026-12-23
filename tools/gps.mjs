@@ -309,6 +309,21 @@ await walk('map');
 await page.keyboard.press('Enter');
 await page.waitForTimeout(100);
 ok(await walk('ev-garage'), 'arrows reach a place in the list');
+await page.keyboard.press('Home');
+const home = (await state()).k;
+let pages = 0;
+while (pages < 20 && (await state()).k !== 'ev-garage') {
+  pages++;
+  await page.keyboard.press('PageDown');
+  if (await page.evaluate(() => document.activeElement.getBoundingClientRect().top >= document.querySelector('[data-k="ev-garage"]').getBoundingClientRect().top)) break;
+}
+await walk('ev-garage');
+ok(home === 'ev-hello' && pages < 11 && (await state()).k === 'ev-garage', `Home and ${pages} times Page Down reach it too`);
+await page.keyboard.press('End');
+const end = (await state()).k;
+await page.keyboard.press('PageUp');
+ok(end !== 'ev-garage' && (await state()).k !== end, `End (${end}) and Page Up`);
+await walk('ev-garage');
 await page.keyboard.press('Enter');
 await page.waitForTimeout(100);
 ok((await state()).k === 'start', 'a pick from the list focuses its first button, as before');

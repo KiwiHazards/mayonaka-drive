@@ -1940,6 +1940,28 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       focus(best, false);
     }
   }
+  /** Page Up, Page Down, Home and End in a long list: about a screenful, or to its ends. False outside a list */
+  function leap(key) {
+    const cur = document.activeElement,
+      box = cur?.closest?.('.cm-events, .cm-body, .cm-scroll');
+    if (!box || !veil.contains(box)) return false;
+    const all = focusables().filter(el => box.contains(el)),
+      far = box.clientHeight * 0.85,
+      y = el => el.getBoundingClientRect().top - cur.getBoundingClientRect().top;
+    const to =
+      key === 'Home'
+        ? all[0]
+        : key === 'End'
+          ? all.at(-1)
+          : key === 'PageDown'
+            ? all.find(el => y(el) >= far) || all.at(-1)
+            : all.findLast(el => y(el) <= -far) || all[0];
+    if (to !== cur) {
+      sound('move');
+      focus(to, false);
+    }
+    return true;
+  }
   addEventListener(
     'keydown',
     e => {
@@ -1961,6 +1983,9 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       if (d && !(field && d[0])) {
         e.preventDefault();
         move(...d);
+      } else if (!field && ['PageUp', 'PageDown', 'Home', 'End'].includes(e.key)) {
+        if (!leap(e.key)) return;
+        e.preventDefault();
       } else if (e.key === 'Escape' || e.key === 'Backspace') {
         e.preventDefault();
         back();
