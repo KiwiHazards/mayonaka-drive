@@ -26,6 +26,7 @@ import { Battles, FAR } from './battle.js';
 import { Meet } from './meet.js';
 import { Workshop } from './workshop.js';
 import { Slips } from './slips.js';
+import { createMail } from './messages-ui.js';
 import { CityRace } from './cityrace.js';
 import { Career, CAR_STATS, EVENTS, TRAPS, RIVALS, SHOPS, eventLength, specOf } from './career.js';
 const HALF = 7.6, // past this inside a crossing the car belongs to the other road
@@ -115,6 +116,7 @@ export class Campaign {
       redline: 7500,
     });
     this.slips = new Slips(this); // last, so it finds the meets
+    this.mail = createMail(this); // messages from rivals and their rematches
   }
   get on() {
     return this.mode !== 'off';
@@ -186,6 +188,7 @@ export class Campaign {
     this.mode = 'off';
     this.finds.leave();
     this.stash.leave();
+    this.mail.leave();
     this.nights.force(null);
     this.ev = null;
     this.shut(null);
@@ -410,7 +413,7 @@ export class Campaign {
     // rivals drive cars that fit the event: tuned to sit near the player, a little up or down by skill
     const st = this.career.state,
       me = specOf(st.current, st.cars[st.current]?.parts), // parts only: your setup must not change how fast rivals are
-      own = specOf(ev.id && !ev.slip ? RIVALS[r.id].car : r.car, {}), // in the story a car they won does not change how quick they are
+      own = specOf(ev.id && !ev.slip && !ev.mail ? RIVALS[r.id].car : r.car, {}), // in the story a car they won does not change how quick they are
       spec = { ...own },
       skill = r.skill + (ev.lift || 0), // old friends have been practising
       want = ev.skill ?? skill - 0.012 * (5 - ev.chapter),
@@ -422,6 +425,7 @@ export class Campaign {
     const top = mix(me.gears.at(-1), own.gears.at(-1)) / own.gears.at(-1);
     spec.gears = own.gears.map(g => g * top);
     if (ev.slip) this.slips.tune(spec, me, own);
+    if (ev.mail) this.mail.tune(spec, me, own, ev);
     this.rivals.push({
       r,
       o,
@@ -492,6 +496,7 @@ export class Campaign {
     this.result = res;
     res.ghost = this.ghost.finish(won && !why);
     if (ev.slip) this.slips.finish(won);
+    res.mail = this.mail.raced(ev, won); // who was raced may ring; a rematch is settled
     if (ev.type === 'job') this.ret = { di: this.E.S.di, road: this.road, s: this.body.s, lat: this.body.lat };
     else if (ev.road) {
       // carry on in the city: where you arrived, or back at the start
@@ -591,6 +596,7 @@ export class Campaign {
     this.ghost.step(dt);
     this.feats(dt);
     this.slips.step();
+    this.mail.step(dt);
     if (this.mode === 'roam') this.look(dt);
     if (this.padGo) {
       this.padGo = false;
@@ -600,8 +606,14 @@ export class Campaign {
       const r = this.result,
         ev = this.ev;
       this.result = null;
-      const out = ev.slip ? { slip: this.slips.out } : ev.type === 'job' ? this.career.finishJob(ev.id, r) : this.career.ended(ev.id, r);
-      const bonus = ev.slip || ev.type === 'job' ? 0 : this.nights.timed(ev, out);
+      const out = ev.slip
+        ? { slip: this.slips.out }
+        : ev.mail
+          ? {}
+          : ev.type === 'job'
+            ? this.career.finishJob(ev.id, r)
+            : this.career.ended(ev.id, r);
+      const bonus = ev.slip || ev.mail || ev.type === 'job' ? 0 : this.nights.timed(ev, out);
       this.save();
       this.E.showResults(ev, { ...r, ...out, bonus });
     }
