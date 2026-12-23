@@ -450,6 +450,10 @@
 .cm-cols .cm-facts > div {
   grid-template-columns: 1fr auto;
 }
+/* its own row where the menu runs in two columns */
+.cm .cm-menu [data-k='ending'] {
+  grid-column: 1 / -1;
+}
 .cm-notes {
   width: 100%;
   margin-top: 8px;

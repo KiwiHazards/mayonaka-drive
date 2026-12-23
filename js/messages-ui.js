@@ -132,7 +132,12 @@ export function mailHub(hub, { career, button, h, icon, go, act, close, sound })
   if (s.mail?.box.length) {
     const n = M.unread(s),
       b = button(
-        [icon('star'), h('span', { text: 'Messages' }), n ? h('b', { class: 'mail-count', text: n + ' new' }) : null, jp('留守電')],
+        [
+          icon('star'),
+          h('span', { text: 'Messages' }),
+          n ? h('b', { class: 'mail-count' }, String(n), h('i', { text: ' new' })) : null,
+          jp('留守電'),
+        ],
         () => go('messages'),
         { class: 'cm-item', 'data-k': 'messages' },
       );
