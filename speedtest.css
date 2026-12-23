@@ -154,3 +154,27 @@ body.speeding #account {
     margin-bottom: 6px;
   }
 }
+
+/* the two settings and the test for weak machines: a row of their own at the foot of the deck */
+#perf {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+#perf button {
+  flex: 1 1 auto;
+}
+@media (max-width: 620px) {
+  #perf button {
+    flex: 1 1 40%;
+    padding: 0 5px;
+    font-size: 15px;
+    height: 38px;
+  }
+}
+@media (max-height: 560px) {
+  #perf button {
+    height: 38px;
+  }
+}
