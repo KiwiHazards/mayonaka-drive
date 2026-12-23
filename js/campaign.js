@@ -281,7 +281,7 @@ export class Campaign {
     const { fx, S } = this.E,
       road = this.road,
       roadOf = o => o.road || RING[o.di],
-      pathOf = id => (ROAD[id].di < DOWN ? this.paths[ROAD[id].di] : ROAD[id].path);
+      pathOf = id => (ROAD[id].ring ? this.paths[ROAD[id].di] : ROAD[id].path);
     fx.clearMarkers();
     const add = (spot, kind, lat, as = kind) => {
       const on = roadOf(spot),

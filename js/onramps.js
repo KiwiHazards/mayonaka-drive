@@ -554,7 +554,7 @@ export class Onramps {
         traffic.push(t);
         return false;
       };
-    const p = this.where(c, c.u, (c.p ||= {}));
+    const p = this.where(c, c.u, (c.cs ||= {}));
     if (!p) return back(true);
     const me = camp.path.at(b.s),
       mx = me.x + cos(me.a) * b.lat,
@@ -637,6 +637,7 @@ export class Onramps {
         }
       }
     }
+    p.h = p.a + t.yaw;
     // for everybody else: where it is, in the terms of the road it is on
     t.s = p.s;
     t.lat = p.lat;
@@ -742,6 +743,26 @@ export class Onramps {
     h.s = u - to.u0;
     h.road = to.id;
   }
+  /** A place for one more of them d metres behind the player on his slip road, out of his sight, or null. dir: which way he drives on it */
+  behind(dir, d) {
+    const X = this.on,
+      di = this.camp.E.S.di,
+      u = this.u - dir * d;
+    if (di === X.rh.di && u < X.un === X.exit) {
+      const s = X.at + X.f * (X.exit ? u : X.len - u);
+return { road: X.ring, s, lat: -5.4 * dir, dir };
+    }
+    for (const R of [X.rh, X.rc])
+      if (R.di === di && u > R.u0 + 4 && u < R.u0 + R.len - 4 && u > X.cover[0] && u < X.cover[1])
+        return { road: R.id, s: u - R.u0, lat: 0, dir };
+    return null;
+  }
+  /** The middle of the slip lane a little ahead of a hunter on the ring, or null where there is none */
+  lane(h) {
+    const X = beside(h.road, h.s + h.face * 12);
+    if (!X || (X.n - h.s) * X.f < 0) return null;
+    return min(-6.4, M.HALF - M.edge(X, h.s + h.face * 12, -99));
+  }
   /** Where to go to reach target T from road `road`: {road, s, lat, dir} a place on the hunter's own road to drive to and past, or null
    *  when this file has nothing to say */
   way(h, T, out) {
@@ -757,6 +778,7 @@ export class Onramps {
     const d = b > a ? 1 : -1; // along the slip road
     out.road = h.road;
     out.v = T.v;
+    out.calm = 0;
     if (A.ramp) {
       out.s = h.s + d * 60;
       out.lat = 0;
@@ -764,12 +786,19 @@ export class Onramps {
       return out;
     }
     if (h.road === X.ring) {
-      out.dir = X.f;
       const left = (X.n - h.s) * X.f;
+      // past it: turn round and come again
+      h.missed = left < (h.missed ? 90 : -4);
+      out.dir = h.missed ? -X.f : X.f;
       out.s = X.n + X.f * 30;
+      if (h.missed) {
+        out.lat = 5.4 * X.f;
+        return out;
+      }
       // over to the slip lane as soon as it is there
-      out.lat = (h.s - X.z0) * X.f > 22 ? -8.4 - max(0, (h.s - X.at) * X.f > 25 ? 2.6 : 0) : -5.4;
-      out.keen = left < 0;
+      const by = h.s + X.f * 12;
+      out.lat = (h.s - X.z0) * X.f > 22 && left > -40 ? M.HALF - M.edge(X, by, -99) : -5.4;
+      out.calm = left < 260 ? 24 + max(0, left) * 0.09 : 0; // no faster at the tip
       return out;
     }
     out.road = X.street;

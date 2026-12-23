@@ -3,8 +3,9 @@
 // arcs at junctions, half circles where the route turns round), each place with the room there is to either side. Then how far
 // to either side to drive, so that the whole bends as little as it can. The lane guide has little room and so stays in its lane; the
 // racing line has the whole side of the road, or the whole road when nobody comes the other way.
+import { edge, HALF as SLIP } from './ramps.js';
 import { clamp } from './kit.js';
-import { ROAD, FORK, PASS, GARAGE, exits } from './net.js';
+import { ROAD, FORK, PASS, GARAGE, WALL, exits } from './net.js';
 import { half, lane } from './passroad.js';
 
 export const H = 1.5; // metres from one place to the next
@@ -44,14 +45,24 @@ export function chart(legs, forks) {
     if (q) {
       // through the door of the garage is another world, as through a tunnel
       if (q.road !== l.road && (R.di === GARAGE || ROAD[q.road].di === GARAGE)) ((end = 'gate'), (door = true));
+      else if (R.ramp && ROAD[q.road].ramp && q.road !== l.road) end = 'gate';
+      else if (
+        q.road !== l.road &&
+        [R, ROAD[q.road]].some(r => r.ramp && [r.ramp.ring, r.ramp.street].some(x => x === l.road || x === q.road))
+      )
+        end = 'slip'; // on to a slip road or off it: the same world goes on
       else if (R.gated && (Math.abs(l.b - R.to) < 0.5 || Math.abs(l.b - R.from) < 0.5) && exits(l.road, dir).includes(q.road)) end = 'gate';
       else end = q.road === l.road ? 'back' : 'turn';
     }
     const o = { ...l, i, R, dir, len, d, end, door, T, n };
     // the kerb lane of a tunnel leads to the branch, the inner one stays on the main road
-    if (end === 'gate' && !door && forks && exits(l.road, dir)[1]) o.fork = exits(l.road, dir)[1] === q.road ? 'branch' : 'main';
-    o.cut = p?.end === 'turn' ? ARC : 0;
-    o.stop = len - (end === 'turn' ? ARC : 0);
+    if (end === 'slip') o.slip = R.ramp || ROAD[q.road].ramp;
+    if (p?.end === 'slip') o.slip ||= p.slip;
+    if (end === 'gate' && !door && !R.ramp && forks && exits(l.road, dir)[1]) o.fork = exits(l.road, dir)[1] === q.road ? 'branch' : 'main';
+    // a slip road begins at the edge of the junction, the others in its middle
+    const arc = R.ramp ? ARC - WALL : ARC;
+    o.cut = p?.end === 'turn' ? arc : 0;
+    o.stop = len - (end === 'turn' ? arc : 0);
     o.straight = o.stop > o.cut ? Math.max(1, Math.round((o.stop - o.cut) / H)) : 0;
     o.bend = end === 'turn' ? Math.round((ARC * Math.PI) / 2 / H) : end === 'back' ? 10 : 0;
     n += o.straight + o.bend;
@@ -64,6 +75,7 @@ export function chart(legs, forks) {
         c = Math.cos(r),
         s = Math.sin(r);
       T = { r, x: a.x - (b.x * c - b.z * s), z: a.z - (b.x * s + b.z * c) };
+      if (R.ramp) T.y = R.path.y(l.b) + (o.T.y || 0) - ROAD[q.road].path.y(q.a);
     }
     out.push(o);
   });
@@ -102,6 +114,24 @@ function room(l, prev, s, x, o) {
     want = clamp(-l.R.lane(s), lo, hi);
   }
   if (l.door && l.R.di !== GARAGE) want += (KERB - want) * ease((60 - l.len + x) / 50); // the door is at the kerb
+  if (l.R.ramp) {
+    lo = 1.35 - l.R.half(s, -l.dir);
+    hi = Math.min(SLIP, l.R.half(s, l.dir)) - 1.35;
+    // at the street: into the lane there
+    const X = l.R.ramp,
+      j = ease((40 - (X.exit ? X.len - l.R.u0 - s : l.R.u0 + s)) / 34);
+    want = j;
+    lo += (0.2 - lo) * j;
+    hi += (1.8 - hi) * j;
+  } else if (l.slip && l.R.ring) {
+    // beside the expressway: over into the slip lane while it runs along, or out of it
+    const X = l.slip,
+      e = edge(X, s, -99),
+      c = SLIP - e;
+    want += (c - want) * ease(((s - X.at) * X.f + 75) / 60);
+    lo = Math.min(lo, 1.35 - e);
+    if ((X.n - s) * X.f < 40) hi = Math.min(hi, c + 1.4);
+  }
   // into the branch by the kerb lane and out of it again. x: metres of the leg
   const near = l.len - x;
   if (l.fork === 'branch') want += (KERB - want) * ease((190 - near) / 110);
@@ -153,11 +183,11 @@ export function lay(C, i0, i1, o, was = null, keep = 0) {
       else if (near < 40 && !o.race) [lo[m], want[m]] = [-5.4, -5 + (want[m] + 5) * ease((near - 4) / 36)];
       L.d[m] = l.d + x;
       L.g[m] = l.R.path.slope(s) * l.dir;
-      L.y[m] = l.R.path.y(s);
+      L.y[m] = l.R.path.y(s) + (l.T.y || 0);
       L.leg[m] = l.i;
     }
     if (!l.bend) continue;
-    const O = place(l, l.b),
+    const O = l.R.ramp ? place({ ...l, R: ROAD[l.R.ramp.street], dir: -1 }, l.R.ramp.cross) : place(l, l.b),
       A = [Math.sin(O.a), -Math.cos(O.a)], // the way in, and what is right of it
       Ar = [Math.cos(O.a), Math.sin(O.a)];
     let side = 1,
@@ -194,7 +224,7 @@ export function lay(C, i0, i1, o, was = null, keep = 0) {
       cz[m] = O.z + A[1] * fx + Ar[1] * fr;
       nx[m] = Math.cos(h);
       nz[m] = Math.sin(h);
-      L.d[m] = l.d + l.len + (2 * t - 1) * ARC;
+      L.d[m] = l.d + l.stop + t * (l.len - l.stop + next.cut);
       // the room: our side of either road, and the junction itself. Look to both sides for how far it goes on
       const to = o.wide ? SIDE : OWN,
         free = y => {

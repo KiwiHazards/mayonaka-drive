@@ -334,6 +334,11 @@ const TURN = 25, // metres of driving a turn is worth
  *  ways: the stretches that may be used, see `streets`.
  *  Returns {len, legs: [{road, a, b}], turns: [{at, kind: left | right | straight | branch | exit, name, jp, road, s}], back: true when you must turn round first} or null. */
 export function route(from, to, ways = streets.open) {
+  const on = ROAD[from.road].ramp;
+  // half way round a slip road's covered bend either half may be asked about: the first ends in the middle
+  if (on && from.road === on.roads[0].id && ROAD[from.road].u0 + from.s > on.mid)
+    from = { ...from, road: on.roads[1].id, s: ROAD[from.road].u0 + from.s - on.roads[1].u0 };
+  if (from.road === on?.rh.id && !on.exit) from = { ...from, s: Math.min(from.s, on.un - on.uh - 1) }; // it ends at the tip
   // stops on each road: tunnel joints, crossings, and the two places asked for. A state is a stop and a direction.
   const { DOOR } = tower,
     onward = x => x.on || (slips && x.ramp && !x.ramp.exit),

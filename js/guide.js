@@ -202,7 +202,7 @@ export function createGuide({ scene, S, camp, gps, setLayer }) {
         k = soft * Math.min(1, (m - first) / 5, (last - m) / 40);
       for (const e of [-1, 1]) {
         data[o] = x;
-        data[o + 1] = L.y[m] + 0.02;
+        data[o + 1] = L.y[m] - (T.y || 0) + 0.02;
         data[o + 2] = z;
         data[o + 3] = -tz / t;
         data[o + 4] = tx / t;

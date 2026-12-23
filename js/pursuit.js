@@ -26,6 +26,7 @@ import { Body, accel } from './drive.js';
 import { box, collide } from './crash.js';
 import { ROAD, DOWN, SWAP, WALL, FORK, crossAt, exits, reproject } from './net.js';
 import { TUN } from './road.js';
+import * as slip from './onramps.js';
 import { contact as cityContact, clearView } from './city.js';
 
 const { sin, cos, abs, min, max, hypot, sqrt, sign, atan2, PI } = Math,
@@ -55,6 +56,7 @@ function locate(road, s, lat, out) {
 /** Bend of a road at s. Beyond both ends of a road with tunnels the tunnel goes on */
 function bend(road, s) {
   const p = ROAD[road].path;
+  if (ROAD[road].ramp) return s < 5 || s > p.len - 5 ? 0 : p.curve(s);
   if (p.open) return 0;
   if (s < 5 || s > p.len - 5) return 1 / 200;
   const at = q => {
@@ -68,13 +70,13 @@ function alongView(road, s0, s1, far = FAR) {
   const d = abs(s1 - s0),
     p = ROAD[road].path;
   if (d > far) return false;
-  if (p.open || d < 30) return true;
+  if ((p.open && !ROAD[road].ramp) || d < 30) return true;
   const n = 8,
     a = min(s0, s1);
   let turn = 0;
   for (let i = 0; i < n; i++) turn += bend(road, a + ((i + 0.5) * d) / n) * (d / n);
   const mid = (s0 + s1) / 2,
-    tunnel = mid < TUN || mid > p.len - TUN;
+    tunnel = p.open ? p.top(mid) < 20 : mid < TUN || mid > p.len - TUN;
   return (abs(turn) * d) / 8 < (tunnel ? 6.5 : 13);
 }
 const V0 = { x: 0, z: 0, a: 0 },
@@ -85,6 +87,13 @@ export function sight(roadA, sA, latA, roadB, sB, latB, far = FAR) {
   if (roadA === roadB) return alongView(roadA, sA, sB, far);
   locate(roadA, sA, latA, V0);
   locate(roadB, sB, latB, V1);
+  // from a slip road to the road it leaves: near by and both in the open
+  for (const [r, s] of [
+    [ROAD[roadA], sA],
+    [ROAD[roadB], sB],
+  ])
+    if (r.ramp && r.path.top(clamp(s, 0, r.path.len)) < 20) return false;
+  if (ROAD[roadA].ramp || ROAD[roadB].ramp) return hypot(V0.x - V1.x, V0.z - V1.z) < min(far, 130);
   return hypot(V0.x - V1.x, V0.z - V1.z) < far && clearView(V0.x, V0.z, V1.x, V1.z);
 }
 /** Fill in a target with where the player is */
@@ -169,6 +178,7 @@ export class Chaser extends Body {
   }
   half() {
     const R = ROAD[this.road];
+    if (R.ramp) return R.half(this.s, sg(this.lat));
     if (R.di === DOWN || this.camp.E.defs[R.di].kind === 'street') return WALL;
     const t = max(1 - clamp((this.s - TUN + 24) / 30, 0, 1), clamp((this.s - (R.len - TUN) + 6) / 30, 0, 1));
     return 8.15 + (WALL - 8.15) * t;
@@ -178,10 +188,12 @@ export class Chaser extends Body {
   /** Everything solid nearby in this car's road frame. The player is only in the list as something to go round, not to stop for */
   look_() {
     const { traffic } = this.camp.E,
-      down = ROAD[this.road].di === DOWN;
+      R = ROAD[this.road],
+      down = R.di === DOWN;
     obs = 0;
-    for (const t of traffic)
-      if (t.on) down ? this.see(t.cs, t.v * t.dir, t.body || t.len, t.wid || 1.75) : this.near(t.s, t.lat, t.v, t.len, t.wid || 1.75);
+    if (R.di === this.camp.E.S.di && (down || !R.ramp))
+      for (const t of traffic)
+        if (t.on) down ? this.see(t.cs, t.v * t.dir, t.body || t.len, t.wid || 1.75) : this.near(t.s, t.lat, t.v, t.len, t.wid || 1.75);
     for (const o of this.camp.hostiles)
       if (o !== this && o.on) {
         if (o.road === this.road)
@@ -192,8 +204,11 @@ export class Chaser extends Body {
             o.length * abs(cos(o.psi)) + o.width * abs(sin(o.psi)),
             o.width * abs(cos(o.psi)) + o.length * abs(sin(o.psi)),
           );
-        else if (down) this.see(o.cs, o.u, o.length, o.width);
+        else if (down && ROAD[o.road].di === DOWN) this.see(o.cs, o.u, o.length, o.width);
       }
+    // those on the slip roads
+    if (R.di === this.camp.E.S.di)
+      for (const c of this.camp.ramps.cars) if (R.ramp === c.X || R.ring) this.see(c.cs, c.v, c.t.len, c.t.wid || 1.75);
     if (this.wary?.on && this.wary.road === this.road) this.near(this.wary.s, this.wary.lat, 0, 0.4, 5);
   }
   near(s, lat, v, len, wid) {
@@ -222,7 +237,8 @@ export class Chaser extends Body {
   /** Works out this.aim, a point on (or beyond) this road to steer at, and returns the speed wanted */
   think(dt) {
     const o = this.order,
-      T = o.t?.road ? o.t : null,
+      way = o.t?.road && o.mode !== 'hold' && this.camp.ramps.way(this, o.t, (this.via ||= {})), // over a slip road
+      T = way || (o.t?.road ? o.t : null),
       S = this.camp.E.S,
       R = ROAD[this.road],
       face = this.face,
@@ -237,7 +253,8 @@ export class Chaser extends Body {
       this.turnTo = '';
       const ds = T.s - this.s,
         goal = T.s + T.dir * o.ds;
-      if (o.mode === 'go') d = abs(ds) > 12 ? sg(ds) : T.dir || face;
+      if (way) ((d = way.dir), (lat = way.lat));
+      else if (o.mode === 'go') d = abs(ds) > 12 ? sg(ds) : T.dir || face;
       else {
         const ahead = -ds * T.dir; // how far in front of the target we are
         near = abs(ds) < 60;
@@ -258,6 +275,8 @@ export class Chaser extends Body {
           }
         }
         if (near && lat === null && d === T.dir) lat = clamp(T.lat + T.dir * o.dl, -6.4, 6.4);
+        // over into a slip lane after it
+        if (T.lat < -6.6 && near && R.ring) lat = this.camp.ramps.lane(this) ?? lat;
       }
     } else if (T && R.di === DOWN && ROAD[T.road].di === DOWN) {
       const r = this.corner(T, ld, grip);
@@ -273,8 +292,9 @@ export class Chaser extends Body {
       this.eye = 0.12 + 0.1 * (1 - this.skill);
       this.to = this.line(d, lat, near);
     }
+    if (way && way.calm) want = min(want, way.calm);
     // bends
-    if (!R.path.open)
+    if (!R.path.open || R.ramp)
       for (let i = 1; i < 6; i++) {
         const x = (i * i * ld) / 6,
           k = abs(bend(this.road, this.s + d * x));
@@ -288,12 +308,14 @@ export class Chaser extends Body {
   }
   /** The best line across the road. want: the one it would like, or null */
   line(d, want, near) {
-    const home = want ?? -3.4 * d,
+    this.narrow = !!ROAD[this.road].ramp;
+    const home = want ?? (this.narrow ? 0 : -3.4 * d),
       v = abs(this.along());
     let best = 1e9,
       to = this.to;
     for (let i = want === null ? 0 : -1; i < LINES.length; i++) {
       const l = i < 0 ? want : LINES[i];
+      if (i >= 0 && this.narrow && abs(l) > 2.4) continue;
       let c = abs(l - home) * (want === null ? 0.35 : 0.9) + abs(l - this.lat) * 0.25 + (near ? 0 : l * d > 0 ? 1 + l * d * 0.3 : 0);
       for (let k = 0; k < obs; k++) {
         const o = OB[k],
@@ -454,7 +476,7 @@ export class Chaser extends Body {
   step(dt) {
     const { S } = this.camp.E,
       R = ROAD[this.road],
-      tunnel = !R.path.open && (this.s < TUN || this.s > R.len - TUN);
+      tunnel = R.ramp ? R.path.top(clamp(this.s, 0, R.path.len)) < 20 : !R.path.open && (this.s < TUN || this.s > R.len - TUN);
     this.age += dt;
     this.wet = tunnel ? 0 : S.rain;
     let want = 0,
@@ -492,19 +514,36 @@ export class Chaser extends Body {
     for (let i = 0; i < n; i++) {
       this.drive_(dt / n, steer, want);
       this.walls_();
+      const to = slip.move(this, this.road);
+      if (to) {
+        this.road = to;
+        this.to = this.lat;
+        this.eye = 0;
+        this.late = 1;
+        this.turnTo = '';
+      }
     }
+    if (R.ramp) this.camp.ramps.relabel(this);
     this.steerNow = clamp(steer * 9, -1, 1);
     this.locate();
-    this.gap = hypot(this.cs.x - me.x, this.cs.z - me.z);
+    this.gap = ROAD[this.road].di === S.di ? hypot(this.cs.x - me.x, this.cs.z - me.z) : (this.camp.ramps.gap(this) ?? 1e9);
     if ((this.look -= dt) <= 0) {
       this.look = 0.18;
-      this.sees = sight(this.road, this.s, this.lat, me.road, me.s, me.lat, this.far) && (!this.eyes || this.eyes(this));
+      this.sees =
+        this.gap < 95 && ROAD[this.road].di !== S.di
+          ? true
+          : sight(this.road, this.s, this.lat, me.road, me.s, me.lat, this.far) && (!this.eyes || this.eyes(this));
     }
   }
   walls_() {
     const R = ROAD[this.road],
       side = sg(this.lat),
-      half = this.half();
+      half = this.half(),
+      slipped = slip.hold(this, this.road);
+    if (slipped !== undefined) {
+      if (slipped) this.wall(slipped.v);
+      return;
+    }
     if (R.di === DOWN) {
       const c = crossAt(this.road, this.s, 40);
       if (c) {
@@ -552,8 +591,10 @@ export class Chaser extends Body {
     g.visible = seen;
     this.v = this.u; // for traffic, which looks at v * dir along the heading
     if (!seen) return;
-    g.position.set(this.cs.x, 0, this.cs.z);
-    g.rotation.set(0, -this.cs.h, 0);
+    const k = R.ramp ? R.path.slope(clamp(this.s, 0, R.path.len)) : 0;
+    g.position.set(this.cs.x, k || R.ramp ? R.path.y(clamp(this.s, 0, R.path.len)) : 0, this.cs.z);
+    g.rotation.order = 'YXZ';
+    g.rotation.set(k ? atan2(k * cos(this.psi), 1) : 0, -this.cs.h, k ? atan2(-k * sin(this.psi), 1) : 0);
     g.updateMatrixWorld(true);
     pose_.dt = dt;
     pose_.t = S.t;
@@ -638,6 +679,9 @@ function shaken(o, hard, spin, by) {
   if (hard > 0.8) o.knock(hard, by);
   if (hard > 3.2 || abs(spin) > 0.75) o.spun = max(o.spun, clamp(0.25 + hard * 0.09 + abs(spin) * 0.75, 0, 2.6));
 }
+/** One on a slip road and one on the road beside it: not when the one is far above the other */
+const level = (h, camp) => (ROAD[h.road].ramp || ROAD[me.road].ramp) && abs(height(h.road, h.s) - height(me.road, camp.body.s)) < 2.5;
+const height = (road, s) => (ROAD[road].ramp ? ROAD[road].path.y(clamp(s, 0, ROAD[road].path.len)) : 0);
 /** Every car in camp.hostiles, one step: drive, hit things, draw. Call after the player and the traffic have moved */
 export function hunt(camp, dt) {
   const list = camp.hostiles;
@@ -663,7 +707,7 @@ export function hunt(camp, dt) {
       continue;
     }
     // the player
-    if (h.gap < 14 && (h.road === me.road || S.di === DOWN)) {
+    if (h.gap < 14 && ROAD[h.road].di === S.di && (h.road === me.road || S.di === DOWN || level(h, camp))) {
       const A = h.cs;
       A.road = h.road;
       const dx = A.x - me.x,
@@ -678,7 +722,9 @@ export function hunt(camp, dt) {
       locate(me.road, b.s, b.lat, me);
     }
     // the traffic is only where the player is
-    for (const t of traffic) if (t.on && ROAD[h.road].di === S.di) S.di === DOWN ? cityHit(camp, h, t, dt) : ringHit(h, t, dt);
+    for (const t of traffic)
+      if (t.on && ROAD[h.road].di === S.di && (S.di === DOWN || ROAD[h.road].ring))
+        S.di === DOWN ? cityHit(camp, h, t, dt) : ringHit(h, t, dt);
     for (const o of list)
       if (o !== h && o.on && o.id > h.id && abs(o.cs.x - h.cs.x) < 12 && abs(o.cs.z - h.cs.z) < 12) {
         const A = h.cs,

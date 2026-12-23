@@ -243,6 +243,7 @@ export class Police {
     Object.assign(h.order, { mode: 'go', t: (u.path ||= {}), top: 13 });
     Object.assign(u.path, this.away);
     if (h.gap > 240 || h.lost) return this.dismiss(u);
+    if (ROAD[h.road].ramp) return; // off the slip road first
     if (
       abs(sin(h.psi)) < 0.06 &&
       h.speed > 7 &&
@@ -379,7 +380,7 @@ export class Police {
       { S, traffic } = camp.E,
       b = camp.body,
       u = this.unit(0);
-    if (!u) return;
+    if (!u || camp.ramps.on) return;
     if (S.di === DOWN) {
       const t = u.t;
       this.enlist(u, 'chuo', 0, 0, -5.4, 1, 11);
@@ -693,6 +694,10 @@ export class Police {
       b = camp.body,
       { S } = camp.E,
       v = clamp(b.speed + 3, 12, 48);
+    if (camp.ramps.on) {
+      const at = camp.ramps.behind(T.dir, 150 + random() * 40);
+      return at && this.sendOut(u, at.road, at.s, at.lat, min(v, 24), at.dir);
+    }
     if (S.di < DOWN) {
       const s = b.s - T.dir * ((this.camp.ev?.waves ? 70 + 14 * i : 125) + random() * (this.camp.ev?.waves ? 8 : 40));
       if (s > ROAD[camp.road].len + 60 || s < -60) return;
@@ -728,7 +733,7 @@ export class Police {
     const { camp, T } = this,
       s = camp.body.s + T.dir * 340,
       L = ROAD[camp.road].len;
-    if (s < TUN + 50 || s > L - TUN - 50) return;
+    if (camp.ramps.on || s < TUN + 50 || s > L - TUN - 50) return;
     const a = this.unit(0),
       gap = [-5.2, 0, 5.2][(random() * 3) | 0],
       lats = gap ? [-sg(gap) * 0.1, -sg(gap) * 5.2] : [-5.35, 5.35];

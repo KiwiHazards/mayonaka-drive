@@ -477,8 +477,15 @@ export function createGps(kit) {
       dist = Math.max(0, turn.at - nav_.done);
       name = turn.name;
       jp = turn.jp;
-      arrow = turn.kind === 'straight' ? 'stay' : turn.kind;
-      what = { left: 'Turn left for', right: 'Turn right for', branch: 'Lane left for', straight: 'Right lane for' }[turn.kind];
+      const off = turn.kind === 'exit' && ROAD[turn.road].ring; // a slip road: down from the expressway, or up to it
+      arrow = turn.kind === 'straight' ? 'stay' : turn.kind === 'exit' ? (off ? 'branch' : 'straight') : turn.kind;
+      what = {
+        left: 'Turn left for',
+        right: 'Turn right for',
+        branch: 'Lane left for',
+        straight: 'Right lane for',
+        exit: off ? 'Exit to' : 'On-ramp to',
+      }[turn.kind];
       const key = `${turn.road}:${Math.round(turn.s)}:${turn.kind}:${course?.city ? Math.round(turn.at) : ''}`; // every lap chimes
       if (chimed !== key && dist < (turn.kind === 'left' || turn.kind === 'right' ? 160 : 260)) {
         chimed = key;

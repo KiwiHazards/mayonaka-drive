@@ -167,7 +167,7 @@ export class Tools {
       else this.strips.push((o = { mesh: this.model('strip') }));
     }
     Object.assign(o, { on: true, road, s, lat, dir, t: LIVES, by, mine: by === 'player', was: null, seen: new Map(), x: 0, z: 0 });
-    const p = (ROAD[road].di < DOWN ? this.camp.paths[ROAD[road].di] : ROAD[road].path).pos(s, lat),
+    const p = (ROAD[road].ring ? this.camp.paths[ROAD[road].di] : ROAD[road].path).pos(s, lat),
       a = ROAD[road].path.at(s).a;
     o.x = p.x;
     o.z = p.z;

@@ -89,7 +89,7 @@ C.handOver = c => {
   if (last && C.road === last.from && S.t - last.t < 0.3) stat.flap++;
   last = { from, t: S.t };
 };
-const rects = N.ROADS.filter(r => r.di === 3).map(r => {
+const rects = N.ROADS.filter(r => r.di === 3 && !r.ramp).map(r => {
   const o = r.path.at(r.cross[0].s);
   return {
     r,
@@ -261,7 +261,7 @@ let lane = -5.4,
 for (let t = 0, next = 0, jump = 0; t < MIN * 60; ) {
   if (t >= jump) {
     jump = t + rnd(10, 40);
-    const R = rnd() < 0.55 ? any(N.ROADS.filter(r => r.di === 3)) : any(tunnels);
+    const R = rnd() < 0.55 ? any(N.ROADS.filter(r => r.di === 3 && !r.ramp)) : any(tunnels);
     way = any([1, -1]);
     const s = R.path.open ? any(R.cross).s + rnd(-6, 6) : way > 0 && !R.path.dead ? R.len - SW - rnd(20, 200) : SW + rnd(20, 200);
     seat(R.id, s, any([-5.4, -2.1, 2.1, 5.4]), rnd(0, 30), way);

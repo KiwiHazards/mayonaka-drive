@@ -3,6 +3,7 @@
 // The lamp is steady, with soft edges. Nothing here blinks.
 import { THREE, Mesher, nightMaterial, glowMaterial, clamp } from './kit.js';
 import { ROAD, DOWN } from './net.js';
+import { covered as roofed } from './ramps.js';
 import { VIA } from './districts/viaduct.js';
 
 const { hypot, sin, cos, min, max, PI } = Math,
@@ -16,6 +17,7 @@ const { hypot, sin, cos, min, max, PI } = Math,
 /** Hidden from above: in a tunnel, or under the railway downtown */
 export const covered = (road, s, x) => {
   const R = ROAD[road];
+  if (R.ramp) return roofed(R.ramp, R.u0 + s) > 0.5;
   return R.di === DOWN && Math.abs(x - VIA.x) < 11 ? true : !R.path.open && (s < 300 || s > R.len - 300);
 };
 
@@ -81,7 +83,7 @@ export class Heli {
       me = who === 'player',
       road = me ? camp.road : who.road,
       R = ROAD[road],
-      path = me ? camp.path : R.di < DOWN ? camp.paths[R.di] : R.path,
+      path = me ? camp.path : R.ring ? camp.paths[R.di] : R.path,
       at = me ? camp.body.s : who.s,
       d = me ? (cos(camp.body.psi) < 0 ? -1 : 1) : who.face;
     path.pos(clamp(at + d * AHEAD, 12, path.len - 12), 10 * d, 0, this.hang);

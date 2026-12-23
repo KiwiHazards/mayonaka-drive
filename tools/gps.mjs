@@ -56,8 +56,9 @@ const src = fs.readFileSync(new URL('page/gps.js', import.meta.url), 'utf8').rep
 const dots = JSON.parse(
   await page.evaluate(src => new (Object.getPrototypeOf(async () => {}).constructor)('D', src)(window.__drive), src),
 );
+const net_n = await page.evaluate(() => net.ROADS.length);
 const worst = Object.values(dots).reduce((a, d) => [Math.max(a[0], d.offPlan), a[1] + d.notRoad], [0, 0]);
-ok(Object.keys(dots).length === 26 && worst[0] < 1 && !worst[1], `26000 places: ${worst[1]} pixels off road, plan within ${worst[0]} m`);
+ok(Object.keys(dots).length === net_n && worst[0] < 1 && !worst[1], `${net_n}000 places: ${worst[1]} pixels off road, plan within ${worst[0]} m`);
 
 console.log('routes');
 const routes = await page.evaluate(() => {
@@ -68,7 +69,8 @@ const routes = await page.evaluate(() => {
   let seed = 7;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const somewhere = () => {
-    const R = ROADS[(rnd() * ROADS.length) | 0];
+    const L = ROADS.filter(r => !r.ramp), // nothing to go to lies on a slip road
+      R = L[(rnd() * L.length) | 0];
     return { road: R.id, s: R.from + 5 + rnd() * (R.to - R.from - 10) };
   };
   gps.setSize('near');
