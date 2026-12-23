@@ -32,9 +32,9 @@ function still(road, eye, aim, o = {}) {
 const SIGNS = [
   { name: 'board-chuo', road: 'chuo', s: 456.4, lat: -4.2, y: 7, w: 5.88, h: 2.86 },
   { name: 'board-harumi', road: 'harumi', s: 206.4, lat: -4.2, y: 7, w: 5.88, h: 2.86 },
-  { name: 'blade-chuo', road: 'chuo', s: 667.4, lat: 11.5, y: 9.1, w: 1.3, h: 5.9 },
-  { name: 'blade-kuramae', road: 'kuramae', s: 523.9, lat: 11.5, y: 9.1, w: 1.4, h: 5.9 },
-  { name: 'blade-harumi', road: 'harumi', s: 346.3, lat: 11.5, y: 8.5, w: 1.3, h: 5.8 },
+  { name: 'blade-chuo', road: 'chuo', s: 608.1, lat: 11.5, y: 14.5, w: 1.3, h: 5.9 },
+  { name: 'blade-kuramae', road: 'kuramae', s: 546.3, lat: 11.5, y: 15.3, w: 1.4, h: 5.8 },
+  { name: 'blade-harumi', road: 'harumi', s: 349.6, lat: 11.5, y: 8.5, w: 1.3, h: 5.8 },
 ];
 const meshes = [];
 world.group.traverse(o => o.isMesh && !o.isInstancedMesh && !o.material.transparent && o.geometry.attributes.fx && meshes.push(o));

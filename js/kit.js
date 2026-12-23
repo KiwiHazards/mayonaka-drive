@@ -85,7 +85,7 @@ void main(){ vec4 p=vec4(position,1.); vec3 n=normal; vC=tint; vUv=uv; vF=fx; vO
 // A painted picture seen smaller than it was painted is averaged from four places in the pixel on a finer mip level:
 // one sample of the blurred level lost whole strokes, and lettering on nothing was cut away with them.
 const TOWN_TEX = /* glsl */ `
-vec4 signTex(vec2 uv){ vec2 x=dFdx(uv),y=dFdy(uv),hx=x*.5,hy=y*.5;
+vec4 signTex(vec2 uv){ vec2 x=dFdx(uv)*1.5,y=dFdy(uv)*1.5,hx=x*.5,hy=y*.5;
   return .25*(textureGrad(uMap,uv+x*.375+y*.125,hx,hy)+textureGrad(uMap,uv-x*.125+y*.375,hx,hy)+textureGrad(uMap,uv+x*.125-y*.375,hx,hy)+textureGrad(uMap,uv-x*.375-y*.125,hx,hy)); }`;
 // A pale sign glowed so hard that its bloom swallowed the lettering: signs shine at about two thirds, which keeps the
 // ink dark against its board, and what is still brighter than the knee is pressed down, keeping its colour. Far off (the
