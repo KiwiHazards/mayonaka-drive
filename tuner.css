@@ -235,10 +235,10 @@
   text-align: right;
   white-space: nowrap;
   padding: 2px 8px;
-  color: var(--vfd);
-}
-.tn-figs td:nth-child(2) {
   color: #c9bfd8;
+}
+.tn-figs td.cm-good {
+  color: var(--vfd);
 }
 .tn-figs td.tn-worse {
   color: #ffb48a;
