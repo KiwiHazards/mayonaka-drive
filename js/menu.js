@@ -1656,6 +1656,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       all[0];
     ctx.from = null;
     focus(want);
+    if (screen === 'starter') veil.querySelector('.cm-primary')?.scrollIntoView({ block: 'nearest' }); // a phone on its side has room for little else
   }
   function show() {
     veil.hidden = false;

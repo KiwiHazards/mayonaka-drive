@@ -581,7 +581,8 @@ body:not(.driving) #home {
   pointer-events: none;
   z-index: 4;
 }
-#menus > * {
+/* only a screen takes taps: the driving display lies over the touch buttons, and what can be tapped in it says so itself */
+#menus > .cm-screen {
   pointer-events: auto;
 }
 .menu #touch,
