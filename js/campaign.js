@@ -8,11 +8,17 @@ import { arms } from './cams.js';
 import { Body, profile, accel, lapTime } from './drive.js';
 import { HULL, hull, box, collide } from './crash.js';
 import { DriftLog } from './drift.js';
-import { Career, EVENTS, TRAPS, RIVALS, SHOPS, eventLength, specOf } from './career.js';
+import { Ride } from './gen.js';
+import { Battles, FAR } from './battle.js';
+import { Meet } from './meet.js';
+import { Workshop } from './workshop.js';
+import { Slips } from './slips.js';
+import { Career, CAR_STATS, EVENTS, TRAPS, RIVALS, SHOPS, eventLength, specOf } from './career.js';
 const HALF = 7.6, // past this inside a crossing the car belongs to the other road
   LANE = [-5.4, -2.1, 2.1, 5.4],
   REF = { D: 'tsubame', C: 'kagero', B: 'suisei', A: 'raiden', S: 'gekko' },
-  KERB = -5.4;
+  KERB = -5.4,
+  TOUCH = globalThis.matchMedia?.('(hover: none)').matches;
 const TINT = {
     race: '#ff5a6e',
     time: '#8ff5dc',
@@ -21,6 +27,7 @@ const TINT = {
     duel: '#ff7a3c',
     garage: '#7ab8ff',
     dealer: '#7ab8ff',
+    meet: '#ffac52',
     trap: '#c8b6ff',
   },
   mod = (a, n) => ((a % n) + n) % n,
@@ -64,6 +71,9 @@ export class Campaign {
     this.v3 = new THREE.Vector3();
     this.wrong = 0;
     this.log = new DriftLog(); // reads every step: the angle gauge, clean-slide feats and the mechanic's notes
+    this.battle = new Battles(this);
+    this.meet = new Meet(this);
+    this.workshop = new Workshop(this);
     this.body = new Body({
       power: 1e5,
       mass: 1000,
@@ -80,13 +90,18 @@ export class Campaign {
       shift: 0.2,
       redline: 7500,
     });
+    this.slips = new Slips(this); // last, so it finds the meets
   }
   get on() {
     return this.mode !== 'off';
   }
-  /** Any road may be taken: free roam and city runs. Other events keep to the loop. */
+  /** Any road may be taken: free roam and city runs. Battles and other events keep to the loop. */
   get free() {
-    return this.mode === 'roam' || !!this.ev?.road;
+    return (this.mode === 'roam' && !this.battle.on && !this.battle.shut) || !!this.ev?.road;
+  }
+  /** May something start in free roam now? The one place to ask: anything that keeps the player busy gets its line here. */
+  get idle() {
+    return this.mode === 'roam' && !this.battle.on && !this.E.busy();
   }
   /** The road the player is on */
   get road() {
@@ -153,7 +168,7 @@ export class Campaign {
   fit() {
     const c = this.career,
       id = c.state.current,
-      h = this.E.useCar(id, c.state.cars[id].look || {}),
+      h = this.E.useCar(id, c.state.cars[id].look || {}, c.state.cars[id].parts),
       b = this.body,
       v = b.u;
     const [length, width, off] = HULL[id];
@@ -196,7 +211,9 @@ export class Campaign {
     const here = o => ROAD[roadOf(o)]?.di === S.di;
     this.near = null;
     this.spots = [];
-    if (this.mode === 'roam') {
+    if (this.battle.on) {
+      // nothing to stop for
+    } else if (this.mode === 'roam') {
       const at = {};
       for (const e of EVENTS)
         if (here(e)) {
@@ -223,6 +240,7 @@ export class Campaign {
     this.finish = null;
     this.mode = 'roam';
     this.count = null;
+    this.battle.ready();
     this.marks();
     this.E.rain(this.roamRain || false);
     this.E.P.intensity?.(0.6);
@@ -255,7 +273,7 @@ export class Campaign {
     if (ev?.closed) this.E.pop('Streets closed. No traffic.', 'good');
   }
   start(id) {
-    const ev = EVENTS.find(e => e.id === id),
+    const ev = typeof id === 'object' ? id : EVENTS.find(e => e.id === id), // an object is a race made on the fly
       { S } = this.E,
       c = this.career;
     this.clearRivals();
@@ -296,24 +314,32 @@ export class Campaign {
     this.marks();
     this.E.P.intensity?.(0.3);
   }
+  /** A car of this model nobody is using, if there is one */
+  spare(id) {
+    return this.pool[id]?.find(h => !this.rivals.some(x => x.o === h) && !this.meet.taken.has(h));
+  }
+  poolCar(id) {
+    let h = this.spare(id);
+    if (h) return h;
+    h = this.E.buildCar(id, { detail: 'rival' });
+    this.E.setLayer(h.group, 1);
+    this.E.scene.add(h.group);
+    h.group.visible = false;
+    (this.pool[id] ||= []).push(h);
+    return h;
+  }
   addRival(r, ev, s, lat, i) {
-    const list = (this.pool[r.car] ||= []),
-      used = this.rivals.filter(x => x.r.car === r.car).length,
-      o =
-        list[used] ||
-        (list[used] = (h => {
-          this.E.setLayer(h.group, 1);
-          this.E.scene.add(h.group);
-          return h;
-        })(this.E.buildCar(r.car, { detail: 'rival' })));
+    r = { ...r, ...this.career.rivalCar(r.id, ev.cls) }; // what they drive now
+    const o = this.poolCar(r.car);
     o.setLook(r.look || {});
+    o.setParts(Object.keys(r.parts || {}).length ? r.parts : this.career.rivalParts());
     o.group.visible = true;
     // rivals drive cars that fit the event: tuned to sit near the player, a little up or down by skill
     const st = this.career.state,
       me = specOf(st.current, st.cars[st.current]?.parts), // parts only: your setup must not change how fast rivals are
-      own = specOf(r.car, {}),
+      own = specOf(ev.id && !ev.slip ? RIVALS[r.id].car : r.car, {}), // in the story a car they won does not change how quick they are
       spec = { ...own },
-      want = r.skill - 0.012 * (5 - ev.chapter),
+      want = ev.skill ?? r.skill - 0.012 * (5 - ev.chapter),
       mix = (a, b) => a ** 0.6 * b ** 0.4;
     spec.power = mix(me.power / me.mass, own.power / own.mass) * own.mass * lerp(0.94, 1.04, clamp((r.skill - 0.8) / 0.22, 0, 1));
     spec.grip = mix(me.grip, own.grip);
@@ -321,6 +347,7 @@ export class Campaign {
     spec.brake = mix(me.brake, own.brake);
     const top = mix(me.gears.at(-1), own.gears.at(-1)) / own.gears.at(-1);
     spec.gears = own.gears.map(g => g * top);
+    if (ev.slip) this.slips.tune(spec, me, own);
     this.rivals.push({
       r,
       o,
@@ -348,6 +375,8 @@ export class Campaign {
     });
   }
   clearRivals() {
+    this.slips?.left(); // a slip race still open is being left
+    this.battle.drop();
     for (const r of this.rivals) r.o.group.visible = false;
     this.rivals = [];
   }
@@ -379,6 +408,7 @@ export class Campaign {
         won: ev.type === 'race' ? true : ev.type === 'duel' ? won : !why,
       };
     this.result = res;
+    if (ev.slip) this.slips.finish(won);
     if (ev.road) {
       // carry on in the city: where you arrived, or back at the start
       const at = ev.to && won && !why ? ev.to : ev;
@@ -452,21 +482,29 @@ export class Campaign {
     if (!hold) {
       this.log.step(dt, b, input, env, S);
       for (const f of this.log.take()) this.feat(f.name, f.pts, true);
+      (this.ride ||= new Ride()).step(dt, this, input, env, S); // Gen's night, when he has been hired
     }
     if (b.hit) this.crash(b.hit.v, b.hit.side, 'wall', b.hit.z);
     this.swap();
     this.sync(dt);
+    if (this.mode === 'roam') this.battle.update(dt);
     const lat = b.lat;
     this.traffic(dt);
     this.race(dt);
+    if (this.mode === 'roam') this.battle.knocks(dt);
     if (b.lat !== lat) this.shoved();
     this.feats(dt);
+    this.slips.step();
     if (this.mode === 'roam') this.look(dt);
+    if (this.padGo) {
+      this.padGo = false;
+      if (!this.E.busy()) this.action();
+    }
     if (done && (this.endT -= dt) <= 0 && this.result) {
       const r = this.result,
         ev = this.ev;
       this.result = null;
-      const out = this.career.finish(ev.id, r);
+      const out = ev.slip ? { slip: this.slips.out } : this.career.finish(ev.id, r);
       this.save();
       this.E.showResults(ev, { ...r, ...out });
     }
@@ -503,6 +541,12 @@ export class Campaign {
       nos = Math.max(nos, B(1) > 0.5 ? 1 : 0);
       up = B(5) > 0.5 ? 1 : 0;
       down = B(4) > 0.5 ? 1 : 0;
+      if (B(3) > 0.5 && !this.y0) this.flash();
+      this.y0 = B(3) > 0.5;
+      // Start or Back does what Enter does at a marker; a press held over from a menu does not count
+      const go = B(9) > 0.5 || B(8) > 0.5;
+      if (go && this.go0 === false) this.padGo = true;
+      this.go0 = go;
     }
     const u = up || h.up ? 1 : 0,
       d = down || h.down ? 1 : 0;
@@ -678,6 +722,7 @@ export class Campaign {
     S.ind = 0;
     S.sig = 0;
     S.clock += dt / 4;
+    if (S.flash > 0) S.flash -= dt;
     S.tun = path.open ? 0 : Math.max(1 - clamp((b.s - TUN + 24) / 30, 0, 1), clamp((b.s - (L - TUN) + 6) / 30, 0, 1));
     S.rush = clamp((b.speed - 38) / 45, 0, 1) + (b.burning ? 0.5 : 0);
     if (dt > 0 && S.di === DOWN) this.lastG = null;
@@ -769,7 +814,7 @@ export class Campaign {
     const { S, traffic, P } = this.E,
       b = this.body,
       face = Math.cos(b.psi) < 0 ? -1 : 1,
-      dens = this.mode === 'show' ? 0 : this.ev ? (this.ev.traffic ?? 0.5) : 0.8,
+      dens = this.mode === 'show' ? 0 : this.ev ? (this.ev.traffic ?? 0.5) : this.battle.on ? 0.3 : 0.8,
       max = Math.round(traffic.length * dens),
       L = this.paths[S.di].len,
       on = traffic.filter(t => t.on).length;
@@ -904,11 +949,11 @@ export class Campaign {
       const gapMe = r.gone - this.gone;
       if (gapMe > 0) ahead++;
       let s = this.local(r.g);
-      if (run && this.time > r.react) {
-        const ch = this.ev.chapter,
+      if (r.goal != null || (run && this.time > r.react)) {
+        const ch = this.ev?.chapter || 1, // without an event js/battle.js sets the speed they aim for
           ease = 0.68 + 0.045 * ch - clamp((gapMe - 140) / 400, 0, 1) * (0.24 - 0.03 * ch),
-          band = clamp(1 - (gapMe - 10) * (0.0031 - 0.0004 * ch), ease, this.ev.type === 'duel' ? 1.05 : 1.04 + r.r.skill * 0.02);
-        let want = r.prof[Math.floor(r.g / 5) % r.prof.length] * r.pace * band * (r.done ? 0.55 : 1);
+          band = clamp(1 - (gapMe - 10) * (0.0031 - 0.0004 * ch), ease, this.ev?.type === 'duel' ? 1.05 : 1.04 + r.r.skill * 0.02);
+        let want = r.goal ?? r.prof[Math.floor(r.g / 5) % r.prof.length] * r.pace * band * (r.done ? 0.55 : 1);
         if ((r.think -= dt) <= 0) {
           r.think = 0.14;
           const k = (this.curveG(r.g + 20 + r.v * 0.9) + this.curveG(r.g + 45 + r.v * 1.6)) * 420,
@@ -916,7 +961,7 @@ export class Campaign {
           let best = 1e9,
             to = r.to;
           for (const l of [-6.2, -5, -3.75, -2.4, -1, 0.8, 2.4, 4]) {
-            let c = Math.abs(l - line) * 0.5 + Math.abs(l - r.lat) * 0.35 + (l > -0.5 && !this.ev.closed ? 2.2 + l * 0.5 : 0);
+            let c = Math.abs(l - line) * 0.5 + Math.abs(l - r.lat) * 0.35 + (l > -0.5 && !this.ev?.closed ? 2.2 + l * 0.5 : 0);
             const block = (os, ol, ov, len, w) => {
               const g = os - s - (len + r.len) / 2,
                 cl = r.v - ov;
@@ -933,7 +978,7 @@ export class Campaign {
               to = l;
             }
           }
-          r.to = to;
+          r.to = r.hold ?? to;
           r.jam = best;
         }
         const see = (os, ol, ov, len, w) => {
@@ -1002,7 +1047,7 @@ export class Campaign {
         rain: S.rain,
         pitch: 0,
         roll: clamp(this.curveG(r.g) * r.v * r.v * 0.003, -0.04, 0.04),
-        indicator: 0,
+        indicator: r.haz > 0 ? 2 : 0, // both sides
       });
       fx.car(
         r.r.id,
@@ -1147,6 +1192,11 @@ export class Campaign {
       } else if (Math.abs(d) < 13 && Math.abs(p.lat - b.lat) < 6.5 && b.speed < 24) this.near = p;
     }
   }
+  /** Flash the headlights: a rival close by takes it as a challenge */
+  flash() {
+    this.E.S.flash = 0.5;
+    if (this.mode === 'roam') this.battle.ask();
+  }
   spotOf(id) {
     return [...EVENTS, ...SHOPS, ...TRAPS].find(e => e.id === id) || SHOPS[0];
   }
@@ -1154,6 +1204,7 @@ export class Campaign {
     const p = this.near;
     if (this.mode !== 'roam' || !p) return false;
     if (p.kind === 'garage' || p.kind === 'dealer') this.E.shop(p.kind);
+    else if (p.kind === 'meet') this.idle && this.E.meet();
     else this.E.card(p.id);
     return true;
   }
@@ -1168,7 +1219,22 @@ export class Campaign {
         const [di, s] = this.where(r.g);
         return { road: RING[di], s, lat: r.lat };
       }),
-      course: run && !ev.road ? { di: ev.di, s: ev.s, dist: this.dist, gone: this.gone } : null,
+      course:
+        run && !ev.road
+          ? { di: ev.di, s: ev.s, dist: this.dist, gone: this.gone }
+          : this.battle.now?.at
+            ? { ...this.battle.now.at, dist: FAR, gone: this.gone }
+            : null,
+    };
+  }
+  rivalPrompt() {
+    const r = this.mode === 'roam' ? this.battle.near : null;
+    if (!r) return null;
+    const c = this.career;
+    return {
+      key: 'g',
+      show: this.inp.pad ? 'Y' : TOUCH ? 'Flash' : 'G',
+      text: `${r.r.name}, ${CAR_STATS[r.r.car].name}, ¥${c.prize(r.r.id).cash.toLocaleString('en')}`,
     };
   }
   hud() {
@@ -1195,6 +1261,7 @@ export class Campaign {
       run = this.mode === 'grid' || this.mode === 'run' || this.mode === 'done';
     return {
       slide,
+      ride: this.ride?.hud(this) || null,
       mode: run ? (this.mode === 'grid' ? 'grid' : 'run') : 'roam',
       type: ev?.type,
       cash: c.cash,
@@ -1213,7 +1280,8 @@ export class Campaign {
       spill: run && ev.type === 'tofu' ? this.spill : null,
       pouring: this.mode === 'run' && this.tray?.pouring > 0,
       wrongWay: this.wrong > 1.2,
-      prompt: this.near && this.mode === 'roam' ? { key: 'Enter', text: this.near.name } : null,
+      prompt: this.near && this.mode === 'roam' ? { key: 'Enter', text: this.near.name } : this.rivalPrompt(),
+      battle: this.mode === 'roam' ? this.battle.hud() : null,
       near: this.near && this.mode === 'roam' ? { name: this.near.name, kind: this.near.kind } : null,
       map: Object.assign(m, this.mapState()),
       car: { road: this.road, s: b.s, lat: b.lat, psi: b.psi, v: b.speed },

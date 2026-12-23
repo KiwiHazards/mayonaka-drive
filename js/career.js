@@ -1,6 +1,10 @@
 // The campaign's book keeping: cars, parts, money, fans, events, rivals and speed traps. Pure logic, no DOM.
 
 import * as sheet from './setup.js';
+import { NIGHT, cleanGen } from './gen.js';
+
+/** Hiring Gen for a night (js/gen.js). About an eighth of a chapter 1 win, a sixteenth of a chapter 2 one */
+export const HIRE = 60000;
 
 const car = (name, jp, cls, price, kw, kg, grip, drive, top, more) => ({ name, jp, cls, price, kw, kg, grip, drive, top, ...more });
 export const CAR_STATS = {
@@ -99,6 +103,18 @@ export const PARTS = {
   nitro: part('Nitro', 'A bottle of boost on a button.', 0.8),
 };
 export const PART_IDS = Object.keys(PARTS);
+/** What each level of a part is, factory first. js/parts3d.js models them one by one */
+export const PART_LEVELS = {
+  engine: ['Factory engine', 'Sports intake and exhaust', 'Cams and throttle bodies', 'Built race engine'],
+  turbo: ['Factory intake', 'Small turbo', 'Big turbo and intercooler', 'Twin turbos, race intercooler'],
+  gearbox: ['Factory gearbox', 'Short shifter and clutch', 'Close-ratio six-speed', 'Race gearbox'],
+  tyres: ['Factory tyres', 'Sports tyres', 'Semi-slicks', 'Wide semi-slicks'],
+  suspension: ['Factory springs', 'Lowering springs', 'Coilovers', 'Race coilovers and arms'],
+  brakes: ['Factory discs', 'Slotted discs', 'Four-pot calipers', 'Six-pots and big discs'],
+  weight: ['Full interior', 'Bucket seat', 'Stripped cabin', 'Carbon bonnet'],
+  aero: ['Factory bodywork', 'Front lip', 'Lip and side skirts', 'Splitter, canards, diffuser'],
+  nitro: ['No nitro', 'Small bottle', 'Big bottle', 'Twin bottles'],
+};
 const PART_RATE = [0.035, 0.058, 0.09];
 export const LOOK_COST = { wheels: [0, 60000, 120000], wing: [0, 50000, 110000], glow: [0, 40000, 40000, 40000, 40000, 40000] };
 // Gauges: bought once for the whole garage, fitted car by car. kind: cluster, light (its colour) or extra (switched on and off)
@@ -173,7 +189,7 @@ const score = s =>
   5 * s.aero +
   4 * s.nitro +
   (s.drive === 'awd' ? 35 : 0);
-function ratingOf(id, parts) {
+export function ratingOf(id, parts) {
   const base = score(specOf(id)),
     pi = Math.round(clamp(280 + base + 0.55 * (score(specOf(id, parts)) - base), 100, 999));
   return { pi, class: classOf(pi) };
@@ -185,6 +201,9 @@ const bars = s => ({
   brakes: clamp((s.brake - 0.7) / 1, 0, 1),
   weight: clamp(s.mass / 1600, 0, 1),
 });
+/** The badge and bars of a car that is not one of yours */
+export const ratingFor = (id, parts = {}) => ratingOf(id, parts);
+export const barsFor = (id, parts = {}) => bars(specOf(id, parts));
 
 // ---------------------------------------------------------------- rivals
 const rival = (name, jp, crew, car, paint, wheels, wing, glow, skill, before, after) => ({
@@ -399,6 +418,7 @@ export const DISTRICTS = [
 export const SHOPS = [
   { id: 'garage', kind: 'garage', name: 'Night Owl Tuning', jp: 'ふくろう整備', di: 0, s: 800 },
   { id: 'dealer', kind: 'dealer', name: 'Harbour Motors', jp: '港モータース', di: 2, s: 1130 },
+  { id: 'meet-bay', kind: 'meet', name: 'Shiokaze Parking', jp: '潮風パーキング', di: 2, s: 2030 },
 ];
 export const TRAPS = [
   { id: 'trap-gaien', name: 'Gaien straight', di: 0, s: 1090, stars: [140, 180, 225] },
@@ -912,6 +932,11 @@ EVENTS.push(
   ),
 );
 const BY_ID = Object.fromEntries(EVENTS.map(e => [e.id, e]));
+/** Who is about at night: rivals first met in this chapter or the one before */
+const FIRST = Object.fromEntries(
+  Object.keys(RIVALS).map(id => [id, Math.min(...EVENTS.filter(e => e.rivals.includes(id)).map(e => e.chapter))]),
+);
+export const rivalsFor = chapter => Object.keys(RIVALS).filter(id => FIRST[id] === chapter || FIRST[id] === chapter - 1);
 export const eventById = id => BY_ID[id];
 export const eventLength = e => (e.laps ? e.laps * LOOP_M : e.dist);
 
@@ -921,6 +946,55 @@ const num = (v, d = 0) => (Number.isFinite(+v) && +v >= 0 ? +v : d);
 const obj = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 const cleanLook = l => Object.fromEntries(Object.entries(LOOK_MAX).map(([k, m]) => [k, clamp(obj(l)[k] | 0, 0, m)]));
 const fail = why => ({ ok: false, why });
+/** Every part level that goes with a garage car: what is fitted, and better parts taken off and kept (had) */
+export const ownedParts = c => ({ ...c.parts, ...c.had });
+/** What a car is worth: its price and every part level fitted to it */
+export function carValue(id, parts = {}) {
+  const price = CAR_STATS[id].price;
+  return PART_IDS.reduce(
+    (a, p) => a + PART_RATE.slice(0, clamp(parts[p] | 0, 0, 3)).reduce((b, r) => b + round(price * r * PARTS[p].w), 0),
+    price,
+  );
+}
+/** The pink slips record of a save, or null. Anything that does not add up is dropped, and the player keeps their cars */
+function cleanSlip(raw, cars, gauges) {
+  const d = obj(raw),
+    has = (o, k) => typeof k === 'string' && Object.hasOwn(o, k),
+    int = v => Math.floor(num(v)),
+    list = v => (Array.isArray(v) ? v : []),
+    // a car that is not in the garage, cleaned exactly as a garage car is, with the gauges fitted to it
+    kept = (id, c) => new Career({ gauges, cars: { [id]: obj(c) } }).state.cars[id],
+    one = x => (has(RIVALS, x?.r) && has(CAR_STATS, x.car) && x.kept ? { r: x.r, car: x.car, kept: kept(x.car, x.kept) } : null);
+  const slip = {
+    n: int(d.n),
+    after: num(d.after),
+    won: [...new Set(list(d.won).filter(r => has(RIVALS, r)))],
+    lost: list(d.lost)
+      .map(x => one(x) && { ...one(x), tried: x.tried ? 1 : 0 })
+      .filter(Boolean),
+  };
+  const prize = one(d.prize),
+    st = obj(d.stake),
+    theirs = one({ ...obj(st.theirs), r: st.r });
+  if (prize) slip.prize = prize;
+  if (
+    theirs &&
+    int(st.n) > 0 &&
+    has(cars, st.mine) &&
+    Object.keys(cars).length > 1 &&
+    (!st.back || slip.lost.some(x => x.r === st.r && x.car === theirs.car && !x.tried))
+  )
+    slip.stake = {
+      n: int(st.n),
+      r: st.r,
+      mine: st.mine,
+      theirs: { car: theirs.car, kept: theirs.kept },
+      ...(st.back ? { back: 1 } : {}),
+      ...(st.live ? { live: 1 } : {}),
+      ...(st.left ? { left: 1 } : {}),
+    };
+  return slip.n || slip.after || slip.won.length || slip.lost.length || slip.prize || slip.stake ? slip : null;
+}
 const slotName = (n, i) => (typeof n === 'string' && n.trim() ? n.trim().slice(0, 16) : 'Setup ' + (i + 1));
 
 /** What a save says is fitted, without anything unknown or not owned. Null for the standard cluster with nothing added. */
@@ -965,6 +1039,13 @@ export class Career {
       const look = cleanLook(obj(c).look),
         owned = Array.isArray(obj(c).owned) ? obj(c).owned.filter(x => typeof x === 'string') : [];
       s.cars[id] = { parts, look, owned };
+      // parts taken off for older ones stay with the car: the best level bought, kept only where it is above the one fitted
+      const had = {};
+      for (const p of PART_IDS) {
+        const n = clamp(obj(obj(c).had)[p] | 0, 0, 3);
+        if (n > (parts[p] || 0)) had[p] = n;
+      }
+      if (Object.keys(had).length) s.cars[id].had = had;
       // setups: keep only legal values that differ from this car's defaults
       const def = sheet.defaults(id, specOf(id, parts)),
         setup = sheet.clean(obj(c).setup, def),
@@ -981,6 +1062,30 @@ export class Career {
     for (const [id, r] of Object.entries(obj(d.done)))
       if (BY_ID[id] && MEDAL[obj(r).medal]) s.done[id] = { medal: r.medal, best: num(r.best) };
     for (const t of TRAPS) if (num(obj(d.traps)[t.id])) s.traps[t.id] = num(d.traps[t.id]);
+    // highway battles: wins and losses against each rival, kept only once there are any
+    for (const [id, r] of Object.entries(obj(d.rec))) {
+      const [won, lost] = Array.isArray(r) ? r.map(n => Math.min(999, Math.floor(num(n)))) : [];
+      if (RIVALS[id] && (won || lost)) (s.rec ||= {})[id] = [won || 0, lost || 0];
+    }
+    // car meets: the distance driven when you last showed your car, kept only once you have
+    if (typeof d.shown === 'number' && d.shown >= 0) s.shown = Math.min(d.shown, s.stats.km);
+    // the mechanic's night: kept only once he has been hired
+    const gen = cleanGen(d.gen);
+    if (gen) s.gen = gen;
+    // pink slips. A race still open here was left behind: a loss if the page was closed on it, else it never happened
+    const slip = cleanSlip(d.slip, s.cars, s.gauges);
+    if (slip) s.slip = slip;
+    if (slip?.stake) {
+      const out = this.settle(slip.stake.n, slip.stake.left ? 'lose' : 'void');
+      if (out?.outcome === 'lose') this.slipNews = out;
+    }
+  }
+  /** Take over another save whole: some keys exist only when there is something in them, so none may be left behind */
+  replace(saved) {
+    const next = new Career(saved);
+    for (const k in this.state) delete this.state[k];
+    Object.assign(this.state, next.state);
+    this.slipNews = next.slipNews;
   }
   toJSON() {
     return JSON.parse(JSON.stringify(this.state));
@@ -1024,9 +1129,13 @@ export class Career {
   level(id, p) {
     return this.state.cars[id]?.parts[p] || 0;
   }
-  /** Price of the next level, or null when maxed. */
+  /** The best level ever bought: anything up to it can be fitted for nothing */
+  ownedLevel(id, p) {
+    return Math.max(this.level(id, p), this.state.cars[id]?.had?.[p] || 0);
+  }
+  /** Price of the next level to buy, or null when there is none. */
   partCost(id, p) {
-    const n = this.level(id, p);
+    const n = this.ownedLevel(id, p);
     return n >= 3 || !PARTS[p] ? null : round(CAR_STATS[id].price * PART_RATE[n] * PARTS[p].w);
   }
   buyPart(id, p) {
@@ -1035,8 +1144,29 @@ export class Career {
     const cost = this.partCost(id, p);
     if (cost == null) return fail('Fully upgraded');
     if (!this.pay(cost)) return fail('Not enough money');
-    this.state.cars[id].parts[p] = this.level(id, p) + 1;
+    this.setLevel(id, p, this.ownedLevel(id, p) + 1);
     return { ok: true };
+  }
+  /** Fit any level already bought, or the factory part (0). Free, both ways. */
+  fitPart(id, p, n) {
+    if (!this.owns(id)) return fail('You do not own it');
+    if (!PARTS[p]) return fail('No such part');
+    if (!Number.isInteger(n) || n < 0 || n > this.ownedLevel(id, p)) return fail('Buy it first');
+    this.setLevel(id, p, n);
+    return { ok: true };
+  }
+  setLevel(id, p, n) {
+    const c = this.state.cars[id],
+      best = Math.max(n, this.ownedLevel(id, p));
+    if (n) c.parts[p] = n;
+    else delete c.parts[p];
+    const had = { ...c.had };
+    delete had[p];
+    if (best > n) had[p] = best;
+    if (Object.keys(had).length) c.had = had;
+    else delete c.had;
+    // the setup counts from this car's defaults, which the part has just moved
+    if (c.setup) this.writeSetup(id, sheet.clean(c.setup, this.setupDefaults(id)));
   }
   /** What applying this look would cost. Anything bought once on a car stays free. */
   lookCost(id, look) {
@@ -1120,6 +1250,28 @@ export class Career {
     this.writeSetup(id, sheet.preset(name, this.setupDefaults(id), CAR_STATS[id].drive));
     return { ok: true };
   }
+  /** Hire Gen for a night. A new night replaces the last one's notes; the setups kept to put back stay */
+  hireGen() {
+    const s = this.state;
+    if (s.gen?.left > 0) return fail('Gen is still riding with you');
+    if (!this.pay(HIRE)) return fail('Not enough money');
+    const fit = s.gen?.fit;
+    s.gen = { left: NIGHT, cars: {}, ...(fit ? { fit } : {}) };
+    return { ok: true };
+  }
+  /** Fit a whole stored setup at once, or with `slot` save it there without fitting it. Every value is held to the car's limits */
+  applySheet(id, stored, slot, name) {
+    if (!this.owns(id)) return fail('You do not own it');
+    const set = sheet.clean(stored, this.setupDefaults(id));
+    if (slot === undefined) this.writeSetup(id, set);
+    else {
+      if (![0, 1, 2].includes(slot)) return fail('No such slot');
+      const slots = [...this.slots(id)];
+      slots[slot] = { name: slotName(name, slot), setup: set };
+      this.state.cars[id].slots = slots;
+    }
+    return { ok: true };
+  }
   /** The three save slots of a car: each null or { name, setup } */
   slots(id = this.state.current) {
     return this.state.cars[id]?.slots || [null, null, null];
@@ -1141,9 +1293,10 @@ export class Career {
   rating(id = this.state.current) {
     return ratingOf(id, this.state.cars[id]?.parts);
   }
-  compare(id, p) {
+  /** The car now, and with this part at level n (the next one if not given) */
+  compare(id, p, n) {
     const parts = this.state.cars[id]?.parts || {},
-      next = { ...parts, [p]: Math.min(3, (parts[p] || 0) + 1) };
+      next = { ...parts, [p]: clamp(n ?? (parts[p] || 0) + 1, 0, 3) };
     return { before: bars(specOf(id, parts)), after: bars(specOf(id, next)), piBefore: ratingOf(id, parts), piAfter: ratingOf(id, next) };
   }
   bars(id) {
@@ -1170,7 +1323,7 @@ export class Career {
     if (st.status === 'locked') return fail(st.reason);
     if (!this.car) return fail('Choose a car first');
     if (e.cls && CLASSES.indexOf(this.rating().class) > CLASSES.indexOf(e.cls))
-      return fail(`Class ${e.cls} or lower. Change car in the garage.`);
+      return fail(`Class ${e.cls} or lower. Change car or fit older parts in the garage.`);
     return { ok: true };
   }
   /** Gold time in seconds. Silver is 7% slower, bronze 16%. Tofu gets 25% more for care. */
@@ -1233,6 +1386,109 @@ export class Career {
       if (this.status(x.id).status === 'open') unlocked.push({ kind: x.boss ? 'boss' : 'event', id: x.id, name: x.name });
     if (e.id === 'final' && first) unlocked.push({ kind: 'title', id: 'champion', name: 'Lord of the loop' });
     return { medal, cash, fans, first, unlocked };
+  }
+  /** Highway battles against a rival so far */
+  record(id) {
+    const [won, lost] = this.state.rec?.[id] || [0, 0];
+    return { won, lost };
+  }
+  /** What beating this rival on the road pays now: near a short event of their chapter, less for a repeat, half again each time in one night */
+  prize(id) {
+    const short = EVENTS.filter(e => e.chapter === FIRST[id]).reduce((a, e) => (e.reward.cash < a.reward.cash ? e : a)).reward,
+      share = (this.record(id).won ? 0.35 : 0.6) * 0.5 ** Math.min(3, this.tonight?.[id] || 0);
+    return { cash: round(short.cash * share, 10000), fans: Math.round(short.fans * share) };
+  }
+  /** A highway battle is over. stake: yen agreed instead of the usual amount. Losing costs nothing. */
+  battle(id, won, stake) {
+    const pay = won ? this.prize(id) : { cash: 0, fans: 0 },
+      rec = ((this.state.rec ||= {})[id] ||= [0, 0]);
+    if (won && stake != null) pay.cash = Math.round(num(stake));
+    rec[won ? 0 : 1] = Math.min(999, rec[won ? 0 : 1] + 1);
+    if (won) (this.tonight ||= {})[id] = (this.tonight[id] || 0) + 1;
+    this.state.cash += pay.cash;
+    this.state.fans += pay.fans;
+    return pay;
+  }
+  rivalRating(id) {
+    const { car, parts } = this.rivalCar(id);
+    return ratingOf(car, parts);
+  }
+  /** The car a rival drives now, with its parts and look: yours, once they have won one. Not where it is over the class limit */
+  rivalCar(id, cls) {
+    const { car, look } = RIVALS[id],
+      mine = this.state.slip?.lost.findLast(x => x.r === id);
+    if (mine && !(cls && CLASSES.indexOf(ratingOf(mine.car, mine.kept.parts).class) > CLASSES.indexOf(cls)))
+      return { car: mine.car, parts: { ...mine.kept.parts }, look: { ...mine.kept.look } };
+    return { car, parts: {}, look };
+  }
+  /** Parts on a rival's own car: what you would win from them in this chapter. For the eye and for pink slips; how fast they race is set elsewhere */
+  rivalParts() {
+    const n = Math.min(3, this.chapter() - 1);
+    return n > 0 ? { engine: n, tyres: n, brakes: n } : {};
+  }
+  /** Note a pink slips stake: your car against theirs ({car, kept, back}). No car moves yet. Returns the stake's number, or 0 */
+  stake(rivalId, mine, theirs) {
+    const s = this.state;
+    if (!RIVALS[rivalId] || !s.cars[mine] || Object.keys(s.cars).length < 2 || s.slip?.stake || s.slip?.prize) return 0;
+    const slip = (s.slip ||= { n: 0, after: 0, won: [], lost: [] }),
+      { car, kept, back } = JSON.parse(JSON.stringify(theirs));
+    slip.stake = { n: ++slip.n, r: rivalId, mine, theirs: { car, kept }, ...(back ? { back: 1 } : {}) };
+    return slip.n;
+  }
+  /** The one place where a pink slips car changes hands. outcome: 'win', 'lose' or 'void'. A second call for the same stake does nothing */
+  settle(n, outcome) {
+    const s = this.state,
+      slip = s.slip,
+      st = slip?.stake;
+    if (!st || st.n !== n) return null;
+    delete slip.stake;
+    const { r, mine, back } = st,
+      car = st.theirs.car,
+      held = back ? slip.lost.findIndex(x => x.r === r && x.car === car && !x.tried) : -1,
+      out = { outcome: 'void', r, mine, car, back: !!back };
+    if (!s.cars[mine] || (back && held < 0) || (outcome !== 'win' && outcome !== 'lose')) return out;
+    if (outcome === 'lose') {
+      if (Object.keys(s.cars).length < 2) return out;
+      if (back) slip.lost[held].tried = 1;
+      slip.lost.push({ r, car: mine, kept: s.cars[mine], tried: 0 });
+      delete s.cars[mine];
+      if (s.current === mine) {
+        const left = Object.keys(s.cars),
+          next = EVENTS.find(e => !s.done[e.id] && this.status(e.id).status === 'open');
+        s.current = left.find(id => !next?.cls || CLASSES.indexOf(this.rating(id).class) <= CLASSES.indexOf(next.cls)) || left[0];
+      }
+    } else {
+      const kept = back ? slip.lost.splice(held, 1)[0].kept : st.theirs.kept;
+      if (!back) slip.won.push(r);
+      // a model already in the garage: the player chooses money or the look (take)
+      if (s.cars[car]) slip.prize = { r, car, kept };
+      else this.takeIn(car, kept, s.cars[mine]);
+      out.prize = !!slip.prize;
+    }
+    slip.after = s.stats.km + 20; // not again for 20 km of driving
+    out.outcome = outcome;
+    return out;
+  }
+  /** A car comes into the garage. As with a bought one, it starts with the gauges of the car you came in, unless it has its own */
+  takeIn(id, car, from) {
+    if (!car.gauge && from?.gauge) car.gauge = { ...from.gauge };
+    this.state.cars[id] = car;
+  }
+  /** A won car of a model already owned: 'money' for what it is worth, or 'look' to wear its paint and fittings */
+  take(choice) {
+    const s = this.state,
+      prize = s.slip?.prize;
+    if (!prize) return fail('Nothing to collect');
+    if (choice !== 'money' && choice !== 'look') return fail('Money or the look');
+    delete s.slip.prize;
+    const c = s.cars[prize.car];
+    if (choice === 'money') s.cash += carValue(prize.car, ownedParts(prize.kept));
+    else if (!c) this.takeIn(prize.car, prize.kept, this.car);
+    else {
+      c.look = { ...prize.kept.look };
+      for (const k in LOOK_COST) if (c.look[k] && !c.owned.includes(k + c.look[k])) c.owned.push(k + c.look[k]);
+    }
+    return { ok: true };
   }
   bankSkill(points) {
     const p = clamp(num(points), 0, 200000),
