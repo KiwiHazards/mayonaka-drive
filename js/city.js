@@ -586,7 +586,15 @@ function pass(t, camp) {
 }
 
 // ---------------------------------------------------------------- one car, one step
-const look = { dt: 0, speed: 0, brake: 0, t: 0, rain: 0 };
+const look = { dt: 0, speed: 0, brake: 0, t: 0, rain: 0, indicator: 0 };
+const AHEAD = 42; // metres before a turn that a car starts to signal, or three seconds if that is further
+/** What its indicators show: -1 left, 1 right, 2 hazard lights after a hard hit, 0 nothing. Looks only: nothing here moves a car */
+export function indicatorOf(t) {
+  const c = t.cs;
+  if (t.stun > 0 && abs(t.v) < 1.5) return 2;
+  if (c.next < 0 || !c.m.turn) return 0;
+  return c.arc || (c.cs - t.s) * t.dir - c.m.start < max(AHEAD, 3 * abs(t.v)) ? c.m.turn : 0;
+}
 function move(t, dt, camp, traffic) {
   const c = t.cs,
     dir = t.dir,
@@ -719,6 +727,7 @@ function pose(t, dt, camp) {
   look.brake = t.brake;
   look.t = camp.E.S.t;
   look.rain = camp.E.S.rain;
+  look.indicator = indicatorOf(t);
   t.o.update(look);
 }
 
