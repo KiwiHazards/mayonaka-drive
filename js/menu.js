@@ -1,5 +1,5 @@
 // The campaign's menus and HUD, built in the DOM inside `root`. Styles: campaign.css.
-import { createTuner, createSlideGauge } from './tuner.js';
+import { createTuner, createSlideGauge, createRide } from './tuner.js';
 import { createGps } from './gps.js';
 import { createBench, LIGHTS } from './gauges.js';
 import { meetScreens } from './meet.js';
@@ -471,11 +471,13 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
                     button('Setup', () => go('setup', k), { 'data-k': 'setup' }),
                     button('Look', () => go('look', k), { 'data-k': 'look' }),
                     button('Gauges', () => ((sel.gauge = null), go('gauges', k)), { 'data-k': 'gauges' }),
+                    tuner.hireButton(k),
                   ),
                 ],
               ),
             )
           : h('p', { class: 'cm-note', text: 'No car yet.' }),
+        payBar(),
       );
     },
     dealer() {
@@ -1346,6 +1348,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     render: () => render(),
     buy, // (what, price, run, { drop, key }): asks once more before paying; put payBar() in the panel's foot
     payBar,
+    tuneAt: (id, part) => ((sel.part = part), (sel.level = null), go('tune', id)),
   });
 
   // ------------------------------------------------------------ car meets (js/meet.js)
@@ -1738,6 +1741,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       text(H.promptText, st.prompt.text);
     }
     slide.update(st.slide);
+    ride.update(st.ride);
     vis(H.nitro, st.nitro != null);
     // shown while filling or burning, and for a moment after; money after it changes
     const now = performance.now(),
@@ -1754,8 +1758,9 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     H.money.classList.toggle('calm', now > (H.cashTill || 0));
     if (st.nitro != null) fill(H.nitroFill, st.nitro);
   }
-  const slide = createSlideGauge({ h });
-  hudEl.append(slide.el);
+  const slide = createSlideGauge({ h }),
+    ride = createRide({ h });
+  hudEl.append(slide.el, ride.el);
   function pop(msg, kind = 'good') {
     const p = h('div', { class: 'cm-pop ' + kind, text: msg });
     pops.append(p);

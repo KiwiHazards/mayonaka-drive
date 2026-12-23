@@ -8,6 +8,7 @@ import { arms } from './cams.js';
 import { Body, profile, accel, lapTime } from './drive.js';
 import { HULL, hull, box, collide } from './crash.js';
 import { DriftLog } from './drift.js';
+import { Ride } from './gen.js';
 import { Battles, FAR } from './battle.js';
 import { Meet } from './meet.js';
 import { Workshop } from './workshop.js';
@@ -481,6 +482,7 @@ export class Campaign {
     if (!hold) {
       this.log.step(dt, b, input, env, S);
       for (const f of this.log.take()) this.feat(f.name, f.pts, true);
+      (this.ride ||= new Ride()).step(dt, this, input, env, S); // Gen's night, when he has been hired
     }
     if (b.hit) this.crash(b.hit.v, b.hit.side, 'wall', b.hit.z);
     this.swap();
@@ -1259,6 +1261,7 @@ export class Campaign {
       run = this.mode === 'grid' || this.mode === 'run' || this.mode === 'done';
     return {
       slide,
+      ride: this.ride?.hud(this) || null,
       mode: run ? (this.mode === 'grid' ? 'grid' : 'run') : 'roam',
       type: ev?.type,
       cash: c.cash,
