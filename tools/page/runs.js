@@ -20,7 +20,7 @@ const out = [],
   read = C.read.bind(C),
   CAR = { 1: 'tsubame', 2: 'kagero', 3: 'suisei', 4: 'raiden', 5: 'raiden' };
 for (const id of Object.values(CAR)) C.career.owns(id) || C.career.addCar(id);
-for (const e of EVENTS.filter(e => e.road && ('IDS' === 'all' || 'IDS' === e.id))) {
+for (const e of EVENTS.filter(e => e.road && !e.city && ('IDS' === 'all' || 'IDS' === e.id))) {
   C.career.state.current = CAR[e.chapter];
   C.roam();
   C.start(e.id);

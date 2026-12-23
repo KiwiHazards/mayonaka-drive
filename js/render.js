@@ -1,5 +1,7 @@
 // Frame pipeline: live reflections on the cars, mirrored wet road, HDR scene, bloom, film grade, pixel finish.
 import { THREE, U, GLSL, V3 } from './kit.js';
+import * as LOD from './lod.js';
+import { order } from './pack.js';
 const VS = 'varying vec2 v; void main(){ v=uv; gl_Position=vec4(position.xy,0.,1.); }';
 const pass = (fs, un) =>
   new THREE.ShaderMaterial({
@@ -31,9 +33,17 @@ export class Pipeline {
     r.autoClear = false;
     r.setPixelRatio(1);
     r.info.autoReset = false;
+    r.setOpaqueSort(order);
     this.canvas = canvas;
     this.level = 0;
     this.look = 'pixel';
+    // Both act only in campaign mode; casual mode is drawn as it always was, whatever they say.
+    // lod: 0 everything in the main view, 1 leaves out what is under a pixel, 2 goes twice as far with that.
+    // reflect: 0 reflections drawn like the main view, 1 from thinner lists, 2 thinner still and only 420 m deep.
+    this.lod = 1;
+    this.reflect = 1;
+    this.campaign = false;
+    this.eye = V3(0, 0, 0);
     this.face = 0;
     this.n = 0;
     this.W = 0;
@@ -148,12 +158,19 @@ export class Pipeline {
     this.r.setRenderTarget(target);
     this.r.render(this.qs, this.qc);
   }
+  /** Borrow the thinner district lists that suit a view of `lines` rows. k stretches or shrinks the distances. */
+  thin(cam, lines, k, least = 0) {
+    this.eye.setFromMatrixPosition(cam.matrixWorld);
+    LOD.borrow(this.eye, ((lines / 2) * cam.projectionMatrix.elements[5]) / k, least);
+  }
   probe(scene, pos, all) {
     const cc = this.cc;
     cc.position.copy(pos);
     cc.updateMatrixWorld(true);
     const old = U.uMirror.value;
     U.uMirror.value = 0;
+    // one list for all six faces: the cube is 96 pixels a side and seen blurred on paint
+    if (this.campaign && this.reflect) this.thin(cc.children[0], 96, this.reflect, 1);
     for (let i = 0; i < (all ? 6 : 1); i++) {
       this.cube.texture.generateMipmaps = this.face === 5;
       this.r.setRenderTarget(this.cube, this.face);
@@ -161,6 +178,7 @@ export class Pipeline {
       this.r.render(scene, cc.children[this.face]);
       this.face = (this.face + 1) % 6;
     }
+    LOD.give();
     U.uMirror.value = old;
   }
   mirror(scene, cam, roadMats) {
@@ -176,7 +194,7 @@ export class Pipeline {
     vc.updateMatrixWorld(true);
     vc.projectionMatrix.copy(cam.projectionMatrix);
     {
-      const far = this.level ? 420 : 1100,
+      const far = this.level || (this.campaign && this.reflect > 1) ? 420 : 1100,
         n = cam.near,
         e = vc.projectionMatrix.elements;
       e[10] = -(far + n) / (far - n);
@@ -193,15 +211,23 @@ export class Pipeline {
     U.uMirror.value = 1;
     this.r.setRenderTarget(this.refl);
     this.r.clear();
+    // the road's ripples blur a reflection, so it needs half as much as the view itself
+    if (this.campaign && this.reflect) this.thin(vc, this.H, 2 * this.reflect);
     this.r.render(scene, vc);
+    LOD.give();
     U.uMirror.value = 0;
     for (const m of roadMats) {
       m.uniforms.uRefl.value = this.refl.texture;
       m.uniforms.uReflMat.value.copy(this.reflMat);
     }
   }
-  render(scene, cam, { roads, probeAt, fade = 0, wetLens = 0, expo = 1, back = null, full = false, rush = 0, flare = 0.55, mirror = 1 }) {
+  render(
+    scene,
+    cam,
+    { roads, probeAt, fade = 0, wetLens = 0, expo = 1, back = null, full = false, rush = 0, flare = 0.55, campaign = false, mirror = 1 },
+  ) {
     const r = this.r;
+    this.campaign = campaign;
     this.n++;
     r.info.reset();
     cam.updateMatrixWorld(true);
@@ -220,13 +246,17 @@ export class Pipeline {
       r.setRenderTarget(this.mirrorRT);
       r.clear();
       for (const m of roads) m.uniforms.uRefOn.value = 0;
+      if (campaign && this.lod) this.thin(this.mc, 72, this.lod);
       r.render(scene, this.mc);
+      LOD.give();
       back.mesh.visible = true;
     }
     for (const m of roads) m.uniforms.uRefOn.value = mirror; // the mirror is a level plane at height 0: no use on a hill
     r.setRenderTarget(this.main);
     r.clear();
+    if (campaign && this.lod) this.thin(cam, this.H, this.lod);
     r.render(scene, cam);
+    LOD.give();
     this.calls = r.info.render.calls;
     this.tris = r.info.render.triangles;
     const { pre, dn, up, fin, dl, ul } = this;

@@ -324,6 +324,7 @@ export function createGps(kit) {
     return Math.hypot(a.x - b.x, a.y - b.y) < 14;
   }
   function follow(dt, car) {
+    if (course?.city) return courseCard(car);
     if (!target || !guiding()) return showCard(null);
     if (!errand && arrived(car)) {
       kit.pop(`Arrived: ${target.name}`);
@@ -377,36 +378,45 @@ export function createGps(kit) {
   const put = (el, v) => {
     if (el.textContent !== v) el.textContent = v;
   };
-  function showCard(car) {
-    if (!car || !nav) {
+  /** A race on the streets: the same card reads its course, or the way back to it */
+  function courseCard(car) {
+    const back = course.back;
+    showCard(
+      car,
+      back ? { r: back, done: 0, i: 0, dir: dirOf(car) } : { r: { len: course.dist, turns: course.turns }, done: course.at, i: 1 },
+      back ? { name: 'the course', jp: 'コース', race: true } : { name: 'Finish', jp: 'ゴール', race: true },
+    );
+  }
+  function showCard(car, nav_ = nav, to = target) {
+    if (!car || !nav_) {
       if (!card.hidden) card.hidden = true;
       return;
     }
-    const { r } = nav,
-      left = Math.max(0, r.len - nav.done),
-      turn = r.turns.find(t => t.at > nav.done - 8);
+    const { r } = nav_,
+      left = Math.max(0, r.len - nav_.done),
+      turn = r.turns.find(t => t.at > nav_.done - 8);
     // route() turns round at a junction as two turns at one place
     const uturn = turn && r.turns.some(t => t !== turn && Math.abs(t.at - turn.at) < 1);
     let arrow = 'straight',
       what = 'Head to',
-      name = target.name,
-      jp = target.jp || '',
+      name = to.name,
+      jp = to.jp || '',
       dist = left;
-    if (r.back && nav.i === 0 && dirOf(car) === nav.dir) {
+    if (r.back && nav_.i === 0 && dirOf(car) === nav_.dir) {
       arrow = 'back';
       what = 'Turn round';
     } else if (uturn) {
-      dist = Math.max(0, turn.at - nav.done);
+      dist = Math.max(0, turn.at - nav_.done);
       arrow = 'back';
       what = 'Turn round at the junction';
       name = jp = '';
     } else if (turn) {
-      dist = Math.max(0, turn.at - nav.done);
+      dist = Math.max(0, turn.at - nav_.done);
       name = turn.name;
       jp = turn.jp;
       arrow = turn.kind === 'straight' ? 'stay' : turn.kind;
       what = { left: 'Turn left for', right: 'Turn right for', branch: 'Lane left for', straight: 'Right lane for' }[turn.kind];
-      const key = `${turn.road}:${Math.round(turn.s)}:${turn.kind}`;
+      const key = `${turn.road}:${Math.round(turn.s)}:${turn.kind}:${course?.city ? Math.round(turn.at) : ''}`; // every lap chimes
       if (chimed !== key && dist < (turn.kind === 'left' || turn.kind === 'right' ? 160 : 260)) {
         chimed = key;
         sound('ok');
@@ -420,17 +430,30 @@ export function createGps(kit) {
     put(C.what, what);
     put(C.road, arrow === 'back' ? '' : name);
     put(C.jp, arrow === 'back' ? '' : jp);
-    put(C.left, `${distText(left)} left · ${timeText(left, r.turns.filter(t => t.at > nav.done).length)}`);
+    // a race has its own clock: no guess at the time
+    const eta = to.race ? '' : ` · ${timeText(left, r.turns.filter(t => t.at > nav_.done).length)}`;
+    put(C.left, `${distText(left)} left${eta}`);
     if (card.hidden) card.hidden = false;
   }
 
   // ------------------------------------------------------------ the way a loop event goes
   function courseNow() {
     if (!course) return null;
-    const key = [course.di, course.s, course.dist, Math.round(course.gone / 8)].join();
+    const key = course.city
+      ? `${course.key}:${course.back?.len | 0}`
+      : [course.di, course.s, course.dist, Math.round(course.gone / 8)].join();
     if (key !== courseKey) {
       courseKey = key;
-      courseWas = courseLines(course);
+      const line = legs => routeLine({ legs });
+      courseWas = course.city
+        ? {
+            ahead: line(course.ahead),
+            behind: line(course.behind),
+            finish: course.finish,
+            left: course.left,
+            back: course.back && line(course.back.legs),
+          }
+        : courseLines(course);
     }
     return courseWas;
   }
@@ -542,6 +565,7 @@ export function createGps(kit) {
     if (way) {
       trace(way.behind, COL.driven);
       trace(way.ahead, COL.route);
+      if (way.back) trace(way.back, COL.route);
     } else if (nav && target && guiding()) trace(nav.line, COL.route);
     g.setTransform(1, 0, 0, 1, 0, 0);
     const rim = 6,
@@ -1045,6 +1069,7 @@ export function createGps(kit) {
       if (way) {
         lines([way.behind], Math.max(3, rw * 0.6), COL.driven);
         lines([way.ahead], Math.max(3, rw * 0.6), COL.route);
+        if (way.back) lines([way.back], Math.max(3, rw * 0.6), COL.route);
       } else if (mine) lines([routeLine(mine)], Math.max(3, rw * 0.6), COL.route);
       if (preview) lines([routeLine(preview)], 3, COL.preview, [7, 5]);
       g.setLineDash([]);

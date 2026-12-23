@@ -36,7 +36,7 @@ if (process.argv[2]) { const c = ['#f66', '#6cf', '#fd6'], P = N.LINES.map((l, i
 { const { path: P, half } = await import('../js/passroad.js'); let self = 1e9, thin = 9, steep = 0; const at = []; for (let s = 300; s < P.len; s += 2) at.push([s, P.at(s)]); for (const [s, a] of at) { for (const [q, c] of at) if (q - s > 90) self = Math.min(self, Math.hypot(a.x - c.x, a.z - c.z)); for (const d of [-1, 1]) { thin = Math.min(thin, half(s, d)); steep = Math.max(steep, Math.abs(P.curve(s))); } }
   ok(self > 30, `the pass comes within ${self} m of itself`); ok(thin > 4.5 && steep * 9 < 0.95, 'pass width'); console.log(`pass: ${P.len} m, never nearer than ${self.toFixed(1)} m to itself, tightest radius ${(1 / steep).toFixed(1)} m, narrowest half ${thin.toFixed(2)} m`); }
 // city runs: the stored distance is the shortest way, you set off facing it, and starts, goals and traps keep clear of crossings and tunnels
-for (const e of EVENTS.filter(e => e.road)) {
+for (const e of EVENTS.filter(e => e.road && !e.city)) {
   const clear = (q, m) => { const R = N.ROAD[q.road]; ok(!N.crossAt(q.road, q.s, m) && (!R.gated || (q.s > 310 && q.s < Math.min(R.mouth, R.to) - 10)), `${e.id} place ${q.road} ${q.s}`); }; clear(e, 22); if (!e.to) continue; clear(e.to, 22);
   const r = runRoute(e); ok(near(r.len, e.dist, 1) && !r.back, `${e.id} dist ${e.dist}, route ${r.len.toFixed(0)}${r.back ? ', starts the wrong way' : ''}`);
   console.log(e.id.padEnd(7), String(e.dist).padStart(5), 'm ', r.turns.map(t => t.kind + ' ' + t.name).join(', '));

@@ -1,6 +1,6 @@
 # Handoff
 
-**New work, December 2026:** tasks 7 to 9 (highway battles, car meets, pink slips) are built, see STATE.md. Tasks 10 to 12 (ghost races, changing nights, barn finds) are ready to start. Begin at [docs/tasks/7-12-start-here.md](docs/tasks/7-12-start-here.md). Everything below is earlier, finished work.
+**New work, December 2026:** tasks 7 to 15 are built, and with them gold ghosts, door mirrors, cabins, lamps and indicators, downtown shops, a speed test, chapter 5 beside the finale and an ending. See STATE.md for each. Four street races and duels put rivals downtown. Still being built on its own branch: fixes to signs and glow.
 
 ## The request being worked on
 The owner's words: "Keeping what we have now can we add a more advanced drift tuner and mechanic allowing more precision, add more sections of the map to make it an interconnected grid, and make an interactive minimap/guidance gps. use sonnet agents for these tasks since they already have stuff to go off".
@@ -23,10 +23,9 @@ Task 2 is the hard one and touches shared files, so one agent should do it alone
 Tasks 1 to 6 are built, checked and in `main` (see STATE.md). Left: update the artifact, step 4 of task 6 below. The artifact belongs to the account that made it; another account's Claude gets "not found" for it.
 
 ## Ideas for later
-- Rivals downtown: they drive by loop metres (`g`, `prof`), so they cannot leave the loop yet.
+- The renderer's gains (STATE.md) are counted, not timed: nobody has measured frame rate on a real graphics card since.
+- Rivals downtown in traffic: js/cityrace.js only runs closed courses.
 - If frame rate is poor on real hardware, start with downtown: `tools/page/passes.js` shows draw calls by pass.
-- Traffic downtown has no turn indicators: the car models have no lamps for them.
-- No shops downtown yet. `SHOPS` may carry `road`, like runs and traps.
 
 ## How to run a task
 ```bash

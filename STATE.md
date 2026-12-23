@@ -5,7 +5,7 @@ Last updated 23 December 2026.
 Repository: https://github.com/KiwiHazards/mayonaka-drive (public), default branch `main`.
 
 ## Live
-Artifact "Mayonaka drive: Tokyo", https://claude.ai/artifact/WRfDi1CqaMZNJMfxJpdX91 (public). Everything in `main` up to the commit that wrote this line, version `1797994721-3803`.
+Artifact "Mayonaka drive: Tokyo", https://claude.ai/artifact/WRfDi1CqaMZNJMfxJpdX91 (public). Everything in `main` up to the commit that wrote this line, version `1797998634-f324`.
 Newest part: lessons and How to play, a clean screen while driving, the race map, reversing, hitboxes and walls. Drifting is new too: the handbrake turns the car for as long as it is held (90s and 180s), slides hold at 25 to 50 degrees and swing over, all in `swing` and `loosen` in js/drive.js, checked by `tools/slides.mjs`. While no slide is on, the physics are bit for bit what they were. Its feel has not been judged by hand. Before that: start-up screens (HZRDS Studios, Chameleon Camps, autosave notice, start screen), save account, autosave icon, FPS counter. Start-up smoothness and its sounds have not been judged on real hardware.
 
 ## Police
@@ -26,6 +26,15 @@ Automatic driver, keyboard, stock cars, seconds or points (gold, silver, bronze)
 
 ## Next
 Tasks 7 to 15 (tracks A and B, the mountain pass, cabins and downtown shops), the police and the bar's story are built and joined, see their sections.
+
+## Street races downtown
+js/cityrace.js: four events against rivals on closed streets, optional like the rest. Ginza square (chapter 2, race, 4 laps), Lightning stairs (2, duel with Hideo), Outer streets (3, race), Switchbacks (4, duel with Emi). `tools/page/cityrace.js`: an automatic driver that keeps its line and ignores the others won 3 of 3, 3 of 3, 1 of 3 and 0 of 3. Against a clean lap alone the rivals are about as quick as those on the loop in the same chapter. Not judged by a person: the first two may be easy. A rival held against an inside corner can overlap a car driven into it for a moment.
+
+## Less to draw in the campaign
+js/lod.js, js/pack.js. Small unlit parts under a pixel are left out far away and in reflections, and the page no longer keeps a second copy of what is on the graphics card. Starts with the campaign; casual mode is drawn and kept as it always was. Triangles a frame, all passes: Roppongi 1.09 to 0.88 M, Chuo-dori 0.79 to 0.58 M, Shinjuku 1.42 to 1.24 M, bay and pass 2 to 6% less; draw calls the same. In 36 views at most 0.08% of the pixels change visibly. Not measured: frame rate on a real graphics card. The three loop districts are not packed, because that moved one casual pixel.
+
+## Joining tracks A and B, the police, the story and the pass
+What only shows when they are together, and is fixed: a barn find or the ending cannot be used to get out of a chase, and no patrol drives through a reveal; police cars keep their own lamps, without the traffic indicators; the bar gets no shop building; ghosts follow the road's height and slope, and the gold one paces itself on the climb; on a closed loop the gold ghost takes the racing line. `tools/page/hills.js` and `tools/page/joined.js` check all of it.
 
 ## Gauges
 Garage, Gauges: seven clusters (40,000 to 2,400,000 yen) besides the free standard one, five light colours, and four extras (shift light, boost gauge with peak hold, start-up sweep, speed chime). Bought once, fitted per car; a new car starts with those of the car you came in. Saved as `gauges` (owned) and `cars[id].gauge` (fitted), both checked on load. A cluster with a nitro bar replaces the separate one. Check with tools/gauges.mjs.

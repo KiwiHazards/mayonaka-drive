@@ -6,7 +6,15 @@ export const MODES = ['auto', 'high', 'low'];
 export const MOST = { casual: 3, camp: 5 };
 /** Whatever a level sets on the pipeline besides its number goes here, one object for each level 0 to 5 with the same
  *  names in all of them (for instance {reflect: 1, lod: 1}). The level itself is read by resize() and render(). */
-export const PER_LEVEL = [{}, {}, {}, {}, {}, {}];
+// lod and reflect act in the campaign only (render.js): 1 cannot be seen, 2 gives up a little far off.
+export const PER_LEVEL = [
+  { lod: 1, reflect: 1 },
+  { lod: 1, reflect: 1 },
+  { lod: 1, reflect: 1 },
+  { lod: 1, reflect: 2 },
+  { lod: 2, reflect: 2 },
+  { lod: 2, reflect: 2 },
+];
 export const apply = (pipe, level) => Object.assign(pipe, PER_LEVEL[level], { level });
 
 const KEY = 'mayonaka.quality',

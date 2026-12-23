@@ -28,13 +28,18 @@ export function theirsFor(career, rivalId) {
   const fitted = Object.entries(look).filter(([k, v]) => k !== 'paint' && v);
   return { car, kept: { parts, look: { ...look }, owned: fitted.map(([k, v]) => k + v) }, back: false };
 }
-/** The story event that only this car can enter, or null. Events of earlier chapters and this one with no medal yet, waiting on fans included */
+/** The story event that only this car can enter, or null. Events of earlier chapters and this one with no medal yet, waiting on fans included; street races gate nothing and are left out */
 export function onlyCarFor(career, carId) {
   const chapter = career.chapter(),
     fits = (id, e) => !e.cls || rank(id, {}) <= CLASSES.indexOf(e.cls); // on factory parts, which can always go back on
   return (
     EVENTS.find(
-      e => e.chapter <= chapter && !career.state.done[e.id] && fits(carId, e) && !owned(career).some(id => id !== carId && fits(id, e)),
+      e =>
+        !e.city &&
+        e.chapter <= chapter &&
+        !career.state.done[e.id] &&
+        fits(carId, e) &&
+        !owned(career).some(id => id !== carId && fits(id, e)),
     ) || null
   );
 }
