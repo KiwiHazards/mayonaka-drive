@@ -257,23 +257,23 @@ export class Ending {
     const state = this.camp.career.state,
       who = voices(state);
     const card = (from, to, cls, ...kids) => {
-      const e = el('section', 'end-card ' + cls, ...kids);
+      const e = el('section', 'dawn-card ' + cls, ...kids);
       this.cards.push({ e, from, to });
       return e;
     };
     this.cards = [];
-    const root = el('div', 'end');
+    const root = el('div', 'dawn');
     root.setAttribute('role', 'dialog');
     root.setAttribute('aria-label', 'The ending. Any key or touch skips it.');
     root.append(
-      card(1.5, 8, 'end-title', el('h2', '', 'Moonset'), ja('p', '', '月の入り')),
+      card(1.5, 8, 'dawn-title', el('h2', '', 'Moonset'), ja('p', '', '月の入り')),
       ...who.map((id, i) => {
         const r = RIVALS[id],
           from = 13 + i * 10;
         return card(
           from,
           from + 8,
-          'end-line',
+          'dawn-line',
           el('p', '', PARTING[id]),
           el('cite', '', r.name + ' ', ja('span', '', r.jp)),
         );
@@ -281,15 +281,15 @@ export class Ending {
       card(
         43,
         51.5,
-        'end-tally',
+        'dawn-tally',
         el('h2', '', 'Your nights ', ja('small', '', '夜明け')),
         el('dl', '', ...tally(state).map(([k, v]) => el('div', '', el('dt', '', k), el('dd', '', v)))),
       ),
-      card(52.5, 55.8, 'end-credits', pic(gameName(), 2.6, 'Mayonaka drive'), ja('p', 'end-jp', '真夜中ドライブ')),
+      card(52.5, 55.8, 'dawn-credits', pic(gameName(), 2.6, 'Mayonaka drive'), ja('p', 'dawn-jp', '真夜中ドライブ')),
       card(
         56,
         59.4,
-        'end-credits',
+        'dawn-credits',
         pic(hazardSign(), 2),
         pic(hazardName(), 2.6, 'HZRDS Studios'),
         pic(smallName('STUDIOS', '#f7ead8'), 2.6),
@@ -300,15 +300,15 @@ export class Ending {
       card(
         59.6,
         LENGTH,
-        'end-credits',
+        'dawn-credits',
         el('p', '', 'Music from the car radio'),
         el('p', '', TUNE + ' ', ja('span', '', '湾岸ブルー')),
         el('p', 'dim', 'Everyone and everything in this game is made up.'),
         el('p', '', 'Thank you for driving.'),
-        ja('p', 'end-jp', '安全運転で'),
+        ja('p', 'dawn-jp', '安全運転で'),
       ),
-      (this.veil = el('div', 'end-veil')),
-      el('p', 'end-skip', matchMedia('(hover: none)').matches ? 'Tap to skip' : 'Press any key to skip'),
+      (this.veil = el('div', 'dawn-veil')),
+      el('p', 'dawn-skip', matchMedia('(hover: none)').matches ? 'Tap to skip' : 'Press any key to skip'),
     );
     this.el = root;
     this.camp.E.stage.append(root);

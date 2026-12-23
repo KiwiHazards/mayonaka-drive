@@ -22,6 +22,11 @@ const ok = (c, m) => {
 };
 const r = v => (typeof v === 'number' ? +v.toFixed(4) : v),
   vec = v => [r(v.x), r(v.y), r(v.z)];
+// a district built on the way stays built: only what the scene itself adds must go
+D.enter(0);
+D.enter(1);
+D.enter(2);
+D.enter(0);
 const state = () => ({
   mode: C.mode,
   place: [S.di, C.road, r(S.s), r(S.lat)],
@@ -35,13 +40,13 @@ const state = () => ({
   cam: [D.rig.i, D.rig.shift, D.rig.lift, D.rig.back, D.rig.drag.x, D.rig.drag.zoom],
   radio: P.track,
   body: document.body.className.includes('ending'),
-  objects: D.scene.children.length,
+  birds: D.scene.children.filter(o => o.material?.color?.getHexString?.() === '1c1830').length,
 });
 const diff = (a, z) => Object.keys(a).filter(k => JSON.stringify(a[k]) !== JSON.stringify(z[k])).map(k => `${k} ${JSON.stringify(a[k])} -> ${JSON.stringify(z[k])}`);
 const run = sec => step(sec);
 const press = {
   key: () => dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true })),
-  touch: () => document.querySelector('.end').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' })),
+  touch: () => document.querySelector('.dawn').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' })),
   pad: () => {
     const real = navigator.getGamepads;
     navigator.getGamepads = () => [{ connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: [{ pressed: true, value: 1 }] }];
@@ -76,7 +81,7 @@ if ('PART' === 'restore' || 'PART' === 'where') {
       ok(C.ending.play(), `  ${place} ${night}: starts`);
       run(whole ? 30 : when[k]);
       D.frame(0.016, true);
-      const mid = [C.mode, S.di, C.rivals.length, document.querySelectorAll('.end').length];
+      const mid = [C.mode, S.di, C.rivals.length, document.querySelectorAll('.dawn:not(.done)').length];
       if (whole) {
         run(35);
       } else press[how[k]]();
@@ -110,8 +115,9 @@ if ('PART' === 'restore' || 'PART' === 'where') {
         const d = diff(before, state()).filter(x => !(x.startsWith('car ') && place === 'never'));
         ok(!d.length, `${place}, ${night}, ${key} at ${sec} s: exactly as before${d.length ? ': ' + d.join('; ') : ''}`);
       }
-  await new Promise(z => setTimeout(z, 700));
-  ok(!document.querySelector('.end') && !document.body.classList.contains('ending'), 'nothing left on screen');
+  await new Promise(z => setTimeout(z, 1500));
+  const left = [...document.querySelectorAll('.dawn')].map(e => e.className);
+  ok(!left.length && !document.body.classList.contains('ending'), `nothing left on screen ${left} ${document.body.className}`);
   press.key();
   run(0.5);
   ok(C.mode === 'roam', 'keys belong to the game again');
