@@ -203,6 +203,7 @@ export class Ending {
       !!c.career.car &&
       !!c.career.state.done.final &&
       !c.battle.on &&
+      c.police.state === 'calm' &&
       !c.meet.on &&
       !c.workshop.on &&
       !c.slips.on &&

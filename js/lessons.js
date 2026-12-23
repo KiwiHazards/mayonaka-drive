@@ -127,6 +127,12 @@ const GUIDE = [
       ['Drift', 'Long, wide, fast slides score most.'],
       ['Streets closed', 'No traffic, and fences across the side roads. Downtown there is one way round: follow the map.'],
       ['Tofu run', 'Brake early and ease through bends. Long hard turns, big slides and hits spill the water.'],
+      ['Shake them', 'The police are behind you from the start. Get out of sight before the time runs out.'],
+      [
+        'Jobs from the bar',
+        'Envelopes, escorts and other favours. The line at the top says what to do, and nobody minds if you try again.',
+      ],
+      ['Black sedans', 'They stop you by boxing you in. Keep moving, turn sharply, and use corners and traffic to lose them.'],
       ['Next events', 'Medals and fans unlock more.'],
       ['Ghost', 'On time trials your best run drives beside you. The number by the clock is the gap: plus means you are behind.'],
       ['Ghost switch', 'Turn it off or on from the event card.'],
@@ -147,6 +153,16 @@ const GUIDE = [
     ],
   ],
   [
+    'Police',
+    [
+      ['A warning first', 'A patrol car minds real speeding, the wrong side and crashes. When it lights up, slow down and it lets you go.'],
+      ['Get away', 'Break their line of sight and keep it broken until the bar is full. Tunnels, forks, corners and traffic all help.'],
+      ['Heat', 'Lamps at the top, one to four. The longer it lasts and the harder you hit them, the more cars come.'],
+      ['Pulled over', 'Stand still beside a police car for three seconds and you pay a small fine. You never lose a car or a part.'],
+      ['Rather not', 'Switch the police off under Settings in the menu.'],
+    ],
+  ],
+  [
     'Cars and money',
     [
       ['Garage', 'Night Owl Tuning in Roppongi: parts, setup, paint and glow.'],
@@ -158,6 +174,7 @@ const GUIDE = [
       ],
       ['Older parts', 'What you buy stays with the car. Go back to any older part, or to factory, for nothing: handy for a class limit.'],
       ['New cars', 'Harbour Motors by Tokyo Bay.'],
+      ['The bar', 'Last Chorus on Sotobori-dori opens with chapter 2. Its owner has jobs, and a story to go with them.'],
       ['Best first parts', 'Tyres and brakes make every event easier. Engine and turbo help on the expressway.'],
       ['Saving', 'It happens by itself, when you see the small card. Look under Save account for a backup.'],
       ['Barn finds', 'A rumour puts a circle on your map. Look for a lamp by a shutter, and stop beside it.'],

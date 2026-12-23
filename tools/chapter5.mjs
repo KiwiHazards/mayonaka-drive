@@ -13,9 +13,9 @@ const ok = (c, m) => {
   if (!c) bad++;
   console.log(c ? 'ok  ' : 'BAD ', m);
 };
-const added = B.EVENTS.filter(e => !A.EVENTS.some(x => x.id === e.id));
+const added = B.EVENTS.filter(e => e.beside);
 ok(added.length === 6 && added.every(e => e.chapter === 5 && !e.boss && !e.needFans && !e.cls), 'six new events, all chapter 5, none a boss, none gated');
-ok(A.EVENTS.every((e, i) => B.EVENTS[i].id === e.id && JSON.stringify(B.EVENTS[i]) === JSON.stringify(e)), 'the old events are untouched and in their old order');
+ok(A.EVENTS.every((e, i) => B.EVENTS[i]?.id === e.id && JSON.stringify(B.EVENTS[i]) === JSON.stringify(e)), 'the old events are untouched and in their old order');
 
 const upto = (c, over = {}) => ({
   cash: 5e6,
@@ -55,7 +55,9 @@ const seen = (M, S, save) => {
 };
 for (const [name, save] of Object.entries(SAVES)) {
   const a = seen(A, SA, save),
-    b = seen(B, SB, save),
+    b = seen(B, SB, save);
+  for (const k in b.state) if (!(k in a.state)) delete b.state[k]; // kept by something the old build did not have
+  const
     diff = Object.keys(a).filter(k => JSON.stringify(a[k]) !== JSON.stringify(b[k]));
   ok(!diff.length, `${name}: chapter ${b.chapter}, ¥${b.state.cash}, ${b.state.fans} fans, ${Object.keys(b.state.done).length} of ${B.EVENTS.length} cleared, finale ${b.status.find(s => s.startsWith('final:')).split(':')[1]}${diff.length ? ': differs in ' + diff : ''}`);
   const c = new B.Career(JSON.stringify(save)),

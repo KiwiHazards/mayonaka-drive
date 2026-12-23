@@ -1,6 +1,8 @@
 // The cars: the hero coupe (body, cabin, wheels, lamps) and the Tokyo traffic. Everything is lofted by code.
 // Car space: metres, origin on the ground under the middle, -z forward, +x right. Right-hand drive.
 import { THREE, U, GLSL, Mesher, Atlas, V3, nightMaterial, glowMaterial, glassMaterial, lin, clamp, lerp, rng } from './kit.js';
+import { blackCars } from './blackcars.js';
+import { squad } from './squad.js';
 const PI = Math.PI,
   M4 = THREE.Matrix4,
   mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t),
@@ -671,8 +673,8 @@ class Shell {
 }
 
 // ---------- materials ----------
-/** How bright an indicator lamp is at this vertex. uGlow[3]: -1 left, 1 right, 2 both (hazard lights) */
-const SIDED = '(abs(uGlow[3])>1.5?1.:step(0.,vO.x*uGlow[3])*abs(uGlow[3]))',
+/** How bright an indicator lamp is at this vertex. uGlow[3]: -1 left, 1 right, 2 both (hazard lights), 2 to 3 both at 0 to 1 (police) */
+const SIDED = '(abs(uGlow[3])>2.?abs(uGlow[3])-2.:abs(uGlow[3])>1.5?1.:step(0.,vO.x*uGlow[3])*abs(uGlow[3]))',
   INDICATOR = [1, 0.36, 0],
   BLINKS = 85 / 60; // flashes a second
 
@@ -3598,10 +3600,10 @@ export function createTraffic() {
       const m = def.body(),
         plain = m.i.length;
       panes(m);
-      def.lamps(m);
+      def.lamps?.(m); // the police and the black cars have their own
       const light = def.glow(),
         plainLight = light.i.length;
-      extraGlow(light, def.width, def.length);
+      if (def.lamps) extraGlow(light, def.width, def.length);
       return { bg: m.build(), plain, gg: light.build(), plainLight, wg: wheelGeo(...def.wheel), R: def.wheel[0] };
     };
     return {
@@ -3619,6 +3621,7 @@ export function createTraffic() {
         const paint = def.paints[made++ % def.paints.length],
           tint = V3(...lin(paint).map(v => v * (1 - 0.25 * v))),
           glow = [1, 1, 0, 0],
+          air = def.siren ? [1, 1, 0, 0] : glow, // light in the air and on the road has no left and right
           group = new THREE.Group(),
           car = new THREE.Group(),
           body = new THREE.Mesh(shared.bg, bodyM),
@@ -3634,7 +3637,7 @@ export function createTraffic() {
           bodyM.uniformsNeedUpdate = true;
         };
         beamM.onBeforeRender = () => {
-          glowM.uniforms.uGlow.value = glow;
+          glowM.uniforms.uGlow.value = air;
           glowM.uniformsNeedUpdate = true;
         };
         beamM.renderOrder = 2;
@@ -3652,15 +3655,21 @@ export function createTraffic() {
         turn();
         return {
           group,
-          /** indicator: -1 left, 1 right, 2 hazard lights */
-          update({ dt = 0, speed = 0, brake = 0, t = 0, indicator = 0 }) {
+          /** indicator: -1 left, 1 right, 2 hazard lights. siren, flash, pitch, roll: the police (squad.js) */
+          update({ dt = 0, speed = 0, brake = 0, t = 0, indicator = 0, siren = 0, flash = 1, pitch = 0, roll: lean = 0 }) {
             roll = (roll + (speed / shared.R) * dt) % (2 * PI);
             tail += (1 + brake * 2 - tail) * (1 - Math.exp(-dt * 20));
             nod += ((brake ? -0.012 : 0) - nod) * (1 - Math.exp(-dt * 6));
             glow[1] = tail;
             glow[2] = brake * 3.5;
-            glow[3] = indicator && (t * BLINKS + phase) % 1 < 0.5 ? indicator : 0;
-            car.rotation.x = nod;
+            glow[3] = siren || (indicator && (t * BLINKS + phase) % 1 < 0.5 ? indicator : 0);
+            if (def.siren) {
+              air[0] = glow[0] = flash;
+              air[1] = tail;
+              air[3] = siren && 2 + Math.abs(siren);
+              car.rotation.z = lean;
+            }
+            car.rotation.x = nod + pitch;
             car.position.y = Math.sin(t * 9 + made) * 0.003 * Math.min(1, speed / 8);
             turn();
           },
@@ -3668,6 +3677,7 @@ export function createTraffic() {
       },
     };
   };
+  let black; // the Yosame-kai's cars, built when a job wants them
   const lampY = [1, 0.8, 0.5],
     BLACKST = [RUB, 0, 0.4],
     hub = [CHROME, 0, 0.9, 14],
@@ -4652,7 +4662,16 @@ export function createTraffic() {
         },
       }),
   });
-  return [taxi, exec, van, deko, hatch, bus];
+  const all = [taxi, exec, van, deko, hatch, bus];
+  /** The police cars, only built for the campaign */
+  all.squad = () =>
+    (all.police ||= squad({
+      ...{ kind, sedan, Shell, smallCar, carGlow, pool, pad, panel, both, span, curve },
+      ...{ A, atlas, Atlas, LAMP, CHROME, WHITE, AMBER, RUB },
+    }));
+  all.black = () =>
+    (black ||= blackCars({ kind, smallCar, sedan, carGlow, A, atlas, span, both, pad, pool, CHROME, RUB, LAMP, RED, AMBER }));
+  return all;
 }
 
 // ---------- shared with the campaign cars in fleet.js ----------

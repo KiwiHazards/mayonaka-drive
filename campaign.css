@@ -1506,3 +1506,68 @@
 .inshop #touch {
   visibility: hidden;
 }
+
+/* The police: only there while they are after you. Lamps for heat, one thin bar for whatever is running out */
+.hud-law {
+  left: 50%;
+  top: 10px;
+  translate: -50% 0;
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  background: #1b0f24c4;
+  padding: 6px 14px 8px;
+  white-space: nowrap;
+}
+.hud-law b {
+  font-weight: 400;
+  font-size: 18px;
+  color: #f7ead8;
+}
+.hud-law small {
+  font-size: 13px;
+  color: #ffd9a0;
+}
+.hud-lamps {
+  display: flex;
+  gap: 5px;
+}
+.hud-lamps i {
+  width: 22px;
+  height: 8px;
+  background: #3a1a28;
+}
+.hud-lamps i.on {
+  background: #ff4438;
+  box-shadow: 0 0 8px #ff443899;
+}
+.cm-hud .hud-law .hud-gauge {
+  width: 150px;
+  height: 6px;
+}
+.hud-law[data-state='chase'] b {
+  display: none;
+}
+.hud-law[data-state='lose'] .hud-lamps i.on {
+  opacity: 0.45;
+}
+.cm-hud .hud-law[data-state='lose'] .hud-gauge i {
+  background: var(--vfd);
+}
+.cm-hud .hud-law[data-state='held'] .hud-gauge i {
+  background: #ff4438;
+}
+.hud-law[data-state='held'] b {
+  color: #ff9d8a;
+}
+.racing .hud-law {
+  top: 96px;
+}
+@media (hover: none) and (max-width: 560px) {
+  .cm-hud .hud-law {
+    top: 88px;
+  }
+  .cm-hud.racing .hud-law {
+    top: 106px;
+  }
+}
