@@ -13,9 +13,6 @@ const twins = new Map();
 function twin(mat) {
   let t = twins.get(mat);
   if (t) return t;
-  const theirs = Math.random; // three.js names materials from Math.random: keep that sequence as it was
-  let s = 1;
-  Math.random = () => (s = (s * 16807) % 2147483647) / 2147483647;
   t = new THREE.ShaderMaterial({
     vertexShader: mat.vertexShader,
     fragmentShader: mat.fragmentShader,
@@ -23,7 +20,6 @@ function twin(mat) {
     defines: { ...mat.defines, PACKED: 1 },
     uniforms: { ...mat.uniforms, uPal: { value: null } },
   });
-  Math.random = theirs;
   t.userData.order = mat.id;
   twins.set(mat, t);
   return t;
@@ -91,6 +87,10 @@ function index(g, table) {
 
 /** Call once a district is built (after lod.tag, which reads what is packed here) and before it is first drawn. */
 export function pack(root) {
+  // three.js names materials and textures from Math.random: keep that sequence as it was, so that seeded runs do not move
+  const theirs = Math.random;
+  let seed = 1;
+  Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const uses = new Map(); // geometry to the meshes that draw it
   root.traverse(o => o.geometry && (uses.get(o.geometry) || uses.set(o.geometry, []).get(o.geometry)).push(o));
   const tables = new Map();
@@ -123,4 +123,5 @@ export function pack(root) {
     tex.needsUpdate = true;
     t.uniforms.uPal.value = tex;
   }
+  Math.random = theirs;
 }
