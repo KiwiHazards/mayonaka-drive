@@ -155,7 +155,7 @@ export function courseLines(c) {
 function areaName(road, s) {
   const R = ROAD[road];
   if (R.ring) return DISTRICTS[R.di].name;
-  if (R.path.dead) return R.name;
+  if (R.path.dead || R.id === 'garage') return R.name;
   const p = plan(road, s);
   if (R.gated && (s < TUN || s > R.mouth)) return 'City tunnel';
   return quarter(p.x, p.y).name;
@@ -278,6 +278,7 @@ export function createGps(kit) {
   }
   /** During a run to a place the guidance leads there. Your own destination comes back afterwards. */
   let errand = null,
+    tandem = false,
     own = null;
   const guiding = () => mode === 'roam' || !!errand;
   function follows(goal) {
@@ -328,6 +329,7 @@ export function createGps(kit) {
   }
   function arrived(car) {
     if (car.road === target.road && Math.abs(car.s - target.s) < 25) return true;
+    if (car.road === 'garage') return false; // floors over floors
     const a = plan(car.road, car.s),
       b = plan(target.road, target.s);
     return Math.hypot(a.x - b.x, a.y - b.y) < 14;
@@ -356,7 +358,8 @@ export function createGps(kit) {
       done = progress(car);
     }
     if (done != null) nav.done = done;
-    showCard(car);
+    // up or down the garage there is only one way, and with someone sliding in front of you nobody reads a card
+    showCard(errand && (tandem || (car.road === 'garage' && nav.r.legs.length === 1)) ? null : car);
   }
 
   // ------------------------------------------------------------ the next-turn card
@@ -793,6 +796,7 @@ export function createGps(kit) {
     mode = st.mode;
     rivals = st.map?.rivals || [];
     course = st.map?.course || null;
+    tandem = !!st.duel && st.type === 'drift';
     follows(st.goal || null);
     if (!guiding()) showCard(null);
     if (st.car && now - lastUpdate > 250) run(dt, st.car);

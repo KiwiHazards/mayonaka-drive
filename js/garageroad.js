@@ -55,6 +55,22 @@ export const lane = () => 2.1;
 /** The camera stays inside the walls and under the floor above */
 path.room = (s, side) => half(s, side) - 0.35;
 path.top = s => 4 + 1.3 * step(IN - 10, IN + 14, s) + Math.max(0, s - PLACE.open) * 0.5;
+/** A camera fixed to the outside of the car, which would be in the wall when the car leans on it: over the rail, or beside a full wall */
+path.keep = (p, s) => {
+  let c = path.at(s);
+  const q = s + (p.x - c.x) * Math.sin(c.a) - (p.z - c.z) * Math.cos(c.a);
+  c = path.at(q);
+  const x = Math.cos(c.a),
+    z = Math.sin(c.a),
+    lat = (p.x - c.x) * x + (p.z - c.z) * z,
+    side = lat < 0 ? -1 : 1,
+    over = Math.abs(lat) - half(q, side),
+    rail = q > IN - 14;
+  if (over < -0.35) return;
+  if (rail) p.y = Math.max(p.y, c.y + 0.4 + 0.92 * step(-0.35, 0, over));
+  const back = over - (rail ? 0.2 : -0.1);
+  if (back > 0) ((p.x -= side * x * back), (p.z -= side * z * back));
+};
 
 /** Push a car that has left the road back onto it: the walls that follow its width, and one across each end. Returns the hardest hit. */
 export function walls(b) {

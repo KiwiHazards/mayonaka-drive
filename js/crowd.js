@@ -64,9 +64,10 @@ export class Praise {
 export const most = (ev, done) => Math.round(ev.reward.fans * (done ? 0.08 : 0.2));
 
 // ---------------------------------------------------------------- how they look
-const W = 18,
-  H = 34,
-  LOOKS = 12;
+const W = 26, // 3.6 cm to a pixel
+  H = 58,
+  BODY = 48, // the rest is room for raised arms
+  LOOKS = 14;
 /** All figures in one texture: a column for each person, below standing, above with their arms up */
 function picture() {
   const cv = document.createElement('canvas'),
@@ -79,45 +80,63 @@ function picture() {
     skin = ['#d8a07c', '#c98f6c', '#e2b08c'],
     hair = ['#17121a', '#2b1b1a', '#0f1018'];
   for (let i = 0; i < LOOKS; i++) {
-    const coat = coats[(r() * coats.length) | 0],
+    const coat = coats[i % coats.length],
       leg = legs[(r() * legs.length) | 0],
       sk = skin[(r() * 3) | 0],
       hr = hair[(r() * 3) | 0],
-      long = r() < 0.5,
+      long = i % 2 === 0,
       skirt = long && r() < 0.6,
-      band = r() < 0.4 ? '#f4efe4' : null;
+      open = !long && r() < 0.6, // a jacket over a white shirt
+      slim = long ? 1 : 0,
+      band = r() < 0.35 ? '#f4efe4' : null;
     for (const up of [0, 1]) {
       const x = i * W,
-        y = up ? 0 : H,
-        p = (c, a, b, w, h) => ((g.fillStyle = c), g.fillRect(x + a, y + b, w, h));
-      const hop = up ? 0 : 1;
-      p(leg, 6, 20 + hop, 3, 12 - hop);
-      p(leg, 9, 20 + hop, 3, 12 - hop);
-      if (up) p('#00000000', 0, 0, 0, 0);
-      p('#101018', 5, 31, 4, 2);
-      p('#101018', 9, 31, 4, 2);
-      if (skirt) p(coat, 5, 19 + hop, 8, 5);
-      p(coat, 4, 10 + hop, 10, 11); // the shoulders of the decade
-      p('rgba(0,0,0,.28)', 11, 11 + hop, 3, 10);
-      if (band) p(band, 4, 14 + hop, 10, 1);
-      p(sk, 6, 4 + hop, 6, 6);
-      p(hr, 5, 2 + hop, 8, 4);
-      if (long) {
-        p(hr, 4, 4 + hop, 2, 8);
-        p(hr, 12, 4 + hop, 2, 8);
-      }
-      p('#2a1a1c', 7, 7 + hop, 1, 1);
-      p('#2a1a1c', 10, 7 + hop, 1, 1);
-      if (up) {
-        p(coat, 2, 2, 2, 10);
-        p(coat, 14, 2, 2, 10);
-        p(sk, 2, 0, 2, 2);
-        p(sk, 14, 0, 2, 2);
+        y = (up ? 0 : H) + H - BODY - up, // up on their toes
+        p = (c, a, b, w, h) => ((g.fillStyle = c), g.fillRect(x + a, y + b, w, h)),
+        dark = (a, b, w, h) => p('rgba(8,6,20,.3)', a, b, w, h);
+      // legs, a gap between them, shoes
+      if (skirt) {
+        p(sk, 10, 33, 2, 13);
+        p(sk, 14, 33, 2, 13);
+        p(leg, 8 + slim, 25, 10 - 2 * slim, 3);
+        p(leg, 8, 28, 10, 6);
+        dark(14, 26, 4, 8);
       } else {
-        p(coat, 2, 12, 2, 8);
-        p(coat, 14, 12, 2, 8);
-        p(sk, 2, 20, 2, 2);
-        p(sk, 14, 20, 2, 2);
+        p(leg, 9, 25, 8, 5);
+        p(leg, 9, 30, 3, 16);
+        p(leg, 14, 30, 3, 16);
+        dark(14, 26, 3, 20);
+      }
+      p('#0d0c14', 8, 46, 4, 2);
+      p('#0d0c14', 14, 46, 4, 2);
+      // the coat: the wide shoulders of the decade, narrower at the waist
+      p(coat, 7 + slim, 10, 12 - 2 * slim, 3);
+      p(coat, 8 + slim, 13, 10 - 2 * slim, 13);
+      if (open) p('#ece6da', 12, 10, 2, 13);
+      if (band) p(band, 8 + slim, 16, 10 - 2 * slim, 2);
+      dark(15, 11, 4 - slim, 15);
+      // neck, face, hair
+      p(sk, 12, 8, 2, 3);
+      p(sk, 11, 2, 5, 7);
+      dark(14, 3, 2, 6);
+      p(hr, 10, 0, 6, 3);
+      p(hr, 10, 2, 1, long ? 10 : 4);
+      p(hr, 15, 1, 1, long ? 11 : 4);
+      if (long) p(hr, 9, 2, 1, 8);
+      if (up) {
+        // arms over the head, each a little bent
+        p(coat, 6 + slim, 4, 2, 8);
+        p(coat, 5 + slim, -3, 2, 8);
+        p(coat, 18 - slim, 4, 2, 8);
+        p(coat, 19 - slim, -3, 2, 8);
+        p(sk, 5 + slim, -6, 2, 3);
+        p(sk, 19 - slim, -6, 2, 3);
+      } else {
+        p(coat, 6 + slim, 11, 2, 12);
+        p(coat, 18 - slim, 11, 2, 12);
+        dark(18 - slim, 11, 2, 12);
+        p(sk, 6 + slim, 23, 2, 3);
+        p(sk, 18 - slim, 23, 2, 3);
       }
     }
   }
@@ -200,7 +219,7 @@ export class Crowd {
       rows.forEach((d, k) => {
         for (let s = q.from + 0.5 + k * 0.4; s < q.to - 0.4; s += 0.62 + r() * (0.5 + k * 0.75)) {
           const p = at(s, q.out + d + r() * 0.3, 0),
-            tall = 1.62 + r() * 0.22,
+            tall = ((1.58 + r() * 0.24) * H) / BODY,
             wide = (tall * W) / H / 2,
             look = (r() * LOOKS) | 0,
             seed = r(),

@@ -710,7 +710,7 @@ function city({ mat, glow }) {
 function solid(p, near) {
   const s = near ?? 0;
   let best = null;
-  for (let q = s - 14; q <= s + 14; q += 0.5) {
+  for (let q = s - 40; q <= s + 40; q += 0.5) {
     const c = path.at(q),
       d = Math.hypot(p.x - c.x, p.z - c.z);
     if (!best || d < best.d) best = { d, q, c };

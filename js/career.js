@@ -1376,7 +1376,7 @@ EVENTS.push(
     0,
     900000,
     800,
-    { long: true, target: [1500, 3400, 5600] },
+    { long: true, target: [1800, 4200, 7000] },
   ),
   ev(
     2,

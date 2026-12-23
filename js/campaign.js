@@ -234,7 +234,7 @@ export class Campaign {
     const { S, rig } = this.E;
     road ||= RING[di] || { [PASS]: 'pass', [GARAGE]: 'garage' }[di] || 'hibiya';
     if (di === PASS) lat = clamp(lat, -2.3, 2.3); // one lane each way
-    if (di === GARAGE) lat = clamp(lat, -2.1, 2.1);
+    if (di === GARAGE) ((lat = clamp(lat, -2.1, 2.1)), (s = clamp(s, 12, tower.path.len - 14)));
     if (S.di !== di) this.E.enter(di, road);
     else if (this.road !== road) this.E.setRoad(road);
     this.body.place(s, lat, v);
