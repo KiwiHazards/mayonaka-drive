@@ -372,7 +372,7 @@ export function createGps(kit) {
     showCard(
       car,
       back ? { r: back, done: 0, i: 0, dir: dirOf(car) } : { r: { len: course.dist, turns: course.turns }, done: course.at, i: 1 },
-      back ? { name: 'the course', jp: 'コース' } : { name: 'Finish', jp: 'ゴール' },
+      back ? { name: 'the course', jp: 'コース', race: true } : { name: 'Finish', jp: 'ゴール', race: true },
     );
   }
   function showCard(car, nav_ = nav, to = target) {
@@ -418,7 +418,9 @@ export function createGps(kit) {
     put(C.what, what);
     put(C.road, arrow === 'back' ? '' : name);
     put(C.jp, arrow === 'back' ? '' : jp);
-    put(C.left, `${distText(left)} left · ${timeText(left, r.turns.filter(t => t.at > nav_.done).length)}`);
+    // a race has its own clock: no guess at the time
+    const eta = to.race ? '' : ` · ${timeText(left, r.turns.filter(t => t.at > nav_.done).length)}`;
+    put(C.left, `${distText(left)} left${eta}`);
     if (card.hidden) card.hidden = false;
   }
 
