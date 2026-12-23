@@ -4,13 +4,13 @@ Plans for the next features, taken from the best racing games and some that are 
 
 | Task | What | Size | Track |
 |---|---|---|---|
-| 20 | [2 Fast 2 Furious pack](20-fast-pack.md) | big | being built |
-| 21 | [Hot pursuit pack](21-hot-pursuit.md) | big | A |
+| 20 | [2 Fast 2 Furious pack](20-fast-pack.md) | big | done |
+| 21 | [Hot pursuit pack](21-hot-pursuit.md) | big | done |
 | 22 | [Tokyo Drift pack](22-tokyo-drift.md) | big | B |
 | 23 | [The city plays along](23-city-plays-along.md) | big | B |
 | 24 | [Last train](24-last-train.md) | medium | B |
 | 25 | [Night taxi](25-night-taxi.md) | medium | A |
-| 26 | [Lights out](26-lights-out.md) | medium | A |
+| 26 | [Lights out](26-lights-out.md) | medium | done |
 | 27 | [Your car remembers](27-car-remembers.md) | medium | A |
 | 28 | [A rival who learns you](28-mystery-rival.md) | medium | A |
 | 29 | [Follow the sound](29-follow-the-sound.md) | medium | B |

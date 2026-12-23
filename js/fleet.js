@@ -2563,7 +2563,8 @@ function buildRival(id) {
       once('rival glass', () => carGlass({ alpha: 0.62, tint: [0.01, 0.013, 0.02] })),
     ),
   );
-  group.add(shadow(c.Wd - 0.02, c.L - 0.06));
+  const shade = shadow(c.Wd - 0.02, c.L - 0.06);
+  group.add(shade);
   group.add(new THREE.Mesh(light, glowM));
   glowM.uniforms.uGlow.value = skin.uniforms.uGlow.value;
   const W = new THREE.InstancedMesh(wheelGeo(id, 0, true)[0], skin, 4),
@@ -2599,6 +2600,7 @@ function buildRival(id) {
       specs,
       anchors: seat,
       paints: PAINTS,
+      shade,
       mirror: null,
       length: c.L,
       width: c.Wd,

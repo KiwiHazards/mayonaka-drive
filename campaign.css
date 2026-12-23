@@ -1812,3 +1812,100 @@
     --side: calc(var(--gauge-h) + 194px);
   }
 }
+
+/* Drag races (js/drag.js): the needle at the top, under the race line. On a phone the Drift button changes gear */
+#touch .alt,
+.stripped #touch [data-hold='hand'] span:not(.alt) {
+  display: none;
+}
+.stripped #touch .alt {
+  display: inline;
+}
+.hud-strip {
+  left: 50%;
+  top: 84px;
+  translate: -50% 0;
+  width: min(340px, 44cqw);
+  background: var(--ui-hud, #1b0f24c4);
+  padding: 7px 10px 4px;
+  display: grid;
+  gap: 2px;
+}
+.hud-strip > div:last-child {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  min-height: 24px;
+}
+.hud-strip b {
+  font-weight: 400;
+  font-size: 22px;
+  color: var(--vfd);
+}
+.hud-strip span {
+  font-size: 15px;
+}
+.hud-needle {
+  position: relative;
+  height: 14px;
+  background: var(--ui-pit, #120e1e);
+  box-shadow: 0 0 0 2px var(--ui-rim, #3b3150);
+}
+.hud-needle u {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: #2c6c63;
+}
+.hud-needle .best {
+  background: #58e0b8;
+}
+.hud-needle i {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 4px;
+  margin-left: -2px;
+  background: #fff0c8;
+}
+.hud-strip[data-how='perfect'] span {
+  color: #58e0b8;
+}
+.hud-strip:is([data-how='low'], [data-how='high'], [data-how='late']) span {
+  color: #ff9d8f;
+}
+.stripped .hud-strip.hot {
+  outline: 2px solid #58e0b8;
+}
+@media (hover: none) {
+  .stripped #touch [data-hold='hand'] {
+    color: #58e0b8;
+  }
+}
+@media (hover: none) and (max-width: 560px) {
+  .cm-hud .hud-strip {
+    left: 8px;
+    top: 100px;
+    translate: none;
+    width: calc(100cqw - 150px);
+  }
+}
+/* a phone in a drag race: the gap and the needle, nothing else */
+@media (hover: none) {
+  .cm-hud:has(.hud-strip:not([hidden])) .hud-race > :not(.hud-duel) {
+    display: none;
+  }
+  .cm-hud:has(.hud-strip:not([hidden])) .hud-race {
+    padding: 4px 10px;
+  }
+  .cm-hud .hud-strip {
+    top: 40px;
+    padding: 5px 10px 2px;
+  }
+}
+@media (hover: none) and (max-width: 560px) {
+  .cm-hud .hud-strip {
+    top: 38px;
+    width: calc(100cqw - 68px);
+  }
+}

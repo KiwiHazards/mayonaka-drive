@@ -11,8 +11,8 @@ const PUFFS = 720,
   RPTS = 48,
   JUMP = 6,
   SKID_LIFE = 12;
-const KINDS = ['race', 'time', 'drift', 'tofu', 'duel', 'garage', 'dealer', 'trap', 'meet', 'bar', 'job', 'shake', 'patrol'];
-const LABEL = ['レース', 'タイム', 'ドリフト', '豆腐', '対決', '整備', '販売', '速度', '集会', '酒場', '仕事', '追跡', '取締'];
+const KINDS = ['race', 'time', 'drift', 'tofu', 'duel', 'garage', 'dealer', 'trap', 'meet', 'bar', 'job', 'shake', 'jump', 'patrol'];
+const LABEL = ['レース', 'タイム', 'ドリフト', '豆腐', '対決', '整備', '販売', '速度', '集会', '酒場', '仕事', '追跡', '跳躍', '取締'];
 // 13 x 13 pixel icons
 const ICONS = [
   [
@@ -194,6 +194,21 @@ const ICONS = [
     '.###########.',
     '.##.......##.',
     '.............',
+  ],
+  [
+    '.............',
+    '.....####....',
+    '...##....#...',
+    '..#.......#..',
+    '..........#..',
+    '........#####',
+    '.........###.',
+    '..........#..',
+    '....#........',
+    '..###...###..',
+    '#####...#####',
+    '#####...#####',
+    '#####...#####',
   ],
   [
     '......#......',
@@ -828,14 +843,15 @@ export function createFx(scene) {
       c.th = st.throttle;
     }
     const n = c.nitro,
+      big = st.roar || 1,
       f = c.popLen ? c.pop / c.popLen : 0,
       flick = 0.85 + 0.15 * Math.sin(T * 61 + e[12]);
     for (let i = 0; i < sp.exhausts.length; i++) {
       const x = sp.exhausts[i],
         p = world(e, x[0], x[1], x[2] + 0.02);
       if (n > 0.03) {
-        const L = (0.95 + 0.25 * Math.sin(T * 47 + i * 2)) * n * flick;
-        addGlow(p[0], p[1], p[2], 1, bx * L, by * L, bz * L, 0.13 * n, 0.3, 0.25, 2.6 * n, i * 0.37);
+        const L = (0.95 + 0.25 * Math.sin(T * 47 + i * 2)) * n * flick * big;
+        addGlow(p[0], p[1], p[2], 1, bx * L, by * L, bz * L, 0.13 * n * (0.6 + 0.4 * big), 0.3, 0.25, 2.6 * n, i * 0.37);
         addGlow(p[0] + bx * 0.12, p[1], p[2] + bz * 0.12, 0, 0, 0, 0, 0.42, 0.28 * n, 0.12 * n, 0.85 * n, 0);
       } else if (f > 0 && (i === 0 || c.popLen > 0.2)) {
         const L = (0.55 + 0.45 * Math.sin((1 - f) * 2.6)) * (c.popLen > 0.2 ? 1.25 : 1) * (0.75 + 0.25 * Math.sin(T * 90 + i));

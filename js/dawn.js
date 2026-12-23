@@ -7,7 +7,7 @@ const LOOP = 6420; // metres of one lap (career.js LOOP_M)
  * One factor per type. time, tofu: times gold in the event's class. drift, shake: times the gold score or time.
  * race, duel: the lead at the line, as a share of the event's length.
  */
-export const K = { time: 0.93, tofu: 0.93, drift: 1.2, race: 0.02, duel: 0.02, shake: 0.95, patrol: 0.92 };
+export const K = { time: 0.93, tofu: 0.93, drift: 1.2, race: 0.02, duel: 0.02, shake: 0.95, patrol: 0.92, jump: 1.15, drag: 0.05 };
 /** Where that is more than a very good driver was seen to do: a clear win is enough, or the best score there with a little taken off */
 const SET = { boss2: 30, race4: 30, boss3: 30, race5: 30, duel3: 30, boss4: 30, final: 30, pass2: 3400 };
 /** Cargo that must arrive for a tofu dawn: the same as tofu gold asks */
@@ -23,8 +23,9 @@ export const open = s => !!s.done.final;
 export function target(e, par) {
   if (e.type === 'time' || e.type === 'tofu') return { kind: 'time', value: down(par * K[e.type], 0.5) };
   if (e.times) return { kind: 'time', value: down(e.times[0] * K[e.type], 1) }; // shake, patrol
+  if (e.type === 'jump') return { kind: 'metres', value: near(e.target[2] * K.jump, 1) };
   if (e.type === 'drift') return { kind: 'score', value: SET[e.id] || near(e.target[2] * K.drift, 100) };
-  return { kind: 'lead', value: SET[e.id] || near(length(e) * K[e.type], 10) };
+  return { kind: 'lead', value: SET[e.id] || near(length(e) * K[e.drag ? 'drag' : e.type], 10) };
 }
 
 /** What a result counts for, or null where the run cannot count. r: as given to Career.finish, with lead in metres */
@@ -32,6 +33,7 @@ export function measure(e, { place, time, score, won, lead } = {}) {
   if (e.type === 'race') return place === 1 && lead > 0 ? lead : null;
   if (e.type === 'duel') return won && lead > 0 ? lead : null;
   if (e.type === 'drift') return score > 0 ? score : null;
+  if (e.type === 'jump') return won !== false && score > 0 ? score : null;
   if (won === false || !(time > 0)) return null;
   if (e.type === 'tofu' && !(score >= CARGO)) return null;
   return time;

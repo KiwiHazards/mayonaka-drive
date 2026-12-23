@@ -130,7 +130,12 @@ export class Rig {
     this.lagLat += (lat - this.lagLat) * (1 - Math.exp(-dt * 5));
     if (this.lagS) this.lagS = Math.abs(this.lagS) < 1e-3 ? 0 : this.lagS * Math.exp(-dt * 5);
     this.lagV += (v - this.lagV) * (1 - Math.exp(-dt * 2.2));
-    const push = clamp((v - this.lagV) * 0.12, -0.8, 1.1);
+    // the bottle: the car pulls away from the camera, the view widens, and it trembles a little
+    const nos = st.calm ? 0 : st.nos || 0,
+      up = st.up || 0,
+      push = clamp((v - this.lagV) * 0.12, -0.8, 1.1) + nos * 0.9;
+    if (nos > 0.05) this.shake = Math.max(this.shake, 0.022 * nos + (nos > (this.nos || 0) ? 0.05 : 0));
+    this.nos = nos;
     const crossed = st.road && ROAD[st.road].cross.length > 0;
     const road = (ds, dl, y, lim = st.wide) => {
       const ss = s + ds,
@@ -150,10 +155,10 @@ export class Rig {
       pos = road(
         -Math.cos(a) * r * c + fw * cY + this.lagS,
         this.lagLat + Math.sin(a) * r * c + fw * sY,
-        Math.max(0.28, tgtY + Math.sin(e) * r),
+        Math.max(0.28, tgtY + Math.sin(e) * r) + up,
       );
-      look = road(tgtAhead * cY + 0.4 * this.lagS, lerp(this.lagLat, lat, 0.6) + tgtAhead * sY, tgtY, 99);
-      fov = f;
+      look = road(tgtAhead * cY + 0.4 * this.lagS, lerp(this.lagLat, lat, 0.6) + tgtAhead * sY, tgtY + up, 99);
+      fov = f + nos * 9;
     };
     const flip = this.back ? Math.PI : 0;
     if (id === 'chase') around((7.1 + push - sp * 0.2) * narrow, 0.17, flip, 0.98, this.back ? 0 : 1.4, 53 + sp * 15);

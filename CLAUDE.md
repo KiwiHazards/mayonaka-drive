@@ -81,6 +81,7 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/page/interiors.js` | Cabins from the seat, looking down, through the side windows, a barn find; `VIEW='"check"'` measures hidden gauges, hands, windscreen, triangles, casual mode |
 | `tools/page/perf.js`, `tools/page/lod.js AREAS='[0,1,2,3]' SAVE=0 DRIVE=1`, `tools/page/lighten.js` | Cost by pass and memory of the geometry, to compare two builds; pictures with the thinner lists off and on, and creeping; that casual mode keeps its districts whole |
 | `tools/seen.mjs`, `tools/page/unseen.js PART=0 LIMIT=50000` | Works out what can be seen from each stretch of Shinjuku (run it after any edit to that district, a few minutes); every camera and weather with the hidden buildings left out and drawn: 0 pixels may differ |
+| `tools/fast.mjs`, `tools/page.mjs OUT page/fast.js WHICH=jump1 CAR=tsubame HOW=good SHOTS=1` | Drag races and the bridge jump: who wins with which driving, speeds needed (Node); one driven to its end in the game |
 | `tools/preload.mjs [write]` | The list of modules in index.html. Run it with `write` after adding, removing or first importing a file in js/; `check.sh quick` says when it is out of date |
 | `tools/thumbs.mjs`, `TOUCH=1 W=390 H=760 tools/page.mjs OUT page/tilt.js` | Touch options: tilt in every way of holding the phone, automatic gas, broken settings (Node); steering by tilt in the game |
 | `tools/quality.mjs [OLD_DIR]`, `tools/page/speed.js` | The quality controller on made-up frame times (exits with 1); the speed test stepped by hand, everything as it was afterwards (`W=480 H=270`) |
@@ -170,6 +171,7 @@ The mountain pass (`di` 4, road `pass`, js/passroad.js) is the one road with hil
 | js/lod.js, js/pack.js | Campaign only, from its first start (`lighten()` in main.js): thinner index lists of the district meshes, borrowed by each view (`pipe.lod`, `pipe.reflect`, set per level in quality.js; `material.userData.whole` keeps a mesh complete), and less memory (`release` drops the page's copy of what is on the card, `pack` puts tint and fx of downtown and the pass in a table) |
 | app.webmanifest, art/icon-*.png | Name and icons for the home screen of a phone, when the game is served as a website |
 | js/phone.js | Phones: a quick second tap or two thumbs never zoom the page (the tap still counts as a click), and the screen stays on while driving |
+| js/drag.js, js/leap.js | Drag races (start, gear changes, the rival's settled race) and the bridge jump (flight, ramps, the gap). `Campaign.fast` holds the one being driven |
 | js/thumbs.js | Touch controls the player may change, read in `Campaign.read`: automatic gas, tilt steering, button size, see-through, hand. Rows in Settings |
 | sw.js | The website version only: a copy for playing offline, network first. Started by js/phone.js, never in the artifact |
 | js/road.js | Road surface shader, tunnels, lamp posts |

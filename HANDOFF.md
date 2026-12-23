@@ -2,7 +2,7 @@
 
 **New work, December 2026:** tasks 7 to 15 are built, and with them gold ghosts, door mirrors, cabins, lamps and indicators, downtown shops, a speed test, chapter 5 beside the finale and an ending. See STATE.md for each. Four street races and duels put rivals downtown. Tasks 16 (tonight's list), 17 (messages from rivals and rematches), 18 (after the ending) and notes on every event are built too.
 
-**Next:** tasks 21 and 26 (hot pursuit, lights out) are built, see STATE.md. Tasks 20 to 40 are planned, start at docs/tasks/19-start-here.md.
+**Next:** tasks 20, 21 and 26 (fast pack, hot pursuit, lights out) are built, see STATE.md. The rest of tasks 22 to 40 are planned, start at docs/tasks/19-start-here.md.
 
 ## The request being worked on
 The owner's words: "Keeping what we have now can we add a more advanced drift tuner and mechanic allowing more precision, add more sections of the map to make it an interconnected grid, and make an interactive minimap/guidance gps. use sonnet agents for these tasks since they already have stuff to go off".

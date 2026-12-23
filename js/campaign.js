@@ -34,6 +34,8 @@ import { Workshop } from './workshop.js';
 import { Slips } from './slips.js';
 import { createMail } from './messages-ui.js';
 import { CityRace } from './cityrace.js';
+import { DragRace } from './drag.js';
+import { Leap } from './leap.js';
 import { Career, CAR_STATS, EVENTS, TRAPS, RIVALS, SHOPS, eventLength, specOf } from './career.js';
 const HALF = 7.6, // past this inside a crossing the car belongs to the other road
   LANE = [-5.4, -2.1, 2.1, 5.4],
@@ -53,6 +55,7 @@ const TINT = {
     trap: '#c8b6ff',
     shake: '#6ea8ff',
     patrol: '#ff4a3c',
+    jump: '#ffb03a',
   },
   mod = (a, n) => ((a % n) + n) % n,
   sgn = x => (x < 0 ? -1 : 1);
@@ -94,6 +97,8 @@ export class Campaign {
     this.job = null; // a job from the bar under way: see jobs.js
     this.time = 0;
     this.manual = false;
+    this.pace = 1; // how fast time passes: slower in the air of a bridge jump
+    this.fast = null; // the drag race or the jump being driven (js/drag.js, js/leap.js)
     this.menu = null;
     this.passed = {};
     this.v3 = new THREE.Vector3();
@@ -407,6 +412,7 @@ export class Campaign {
     this.par = this.pars(ev);
     if (ev.type === 'job') this.job = new Job(this, ev);
     if (ev.type === 'patrol') this.job = new Patrol(this, ev);
+    if (ev.drag || ev.type === 'jump') this.fast = new (ev.drag ? DragRace : Leap)(this, ev);
     this.marks();
     if (ev.type === 'shake') this.police.stage(ev);
     this.E.P.intensity?.(0.3);
@@ -479,6 +485,8 @@ export class Campaign {
     if (this.mode === 'run' && this.ev && this.career.left(this.ev.id, this.time)) this.time = 0; // for your notes
     this.slips?.left(); // a slip race still open is being left
     this.battle.drop();
+    this.fast?.end();
+    this.fast = null;
     this.cr = null; // the race on the streets downtown, see js/cityrace.js
     for (const r of this.rivals) r.o.group.visible = false;
     this.rivals = [];
@@ -495,7 +503,7 @@ export class Campaign {
   }
   pars(ev) {
     // gold, silver, bronze
-    if (ev.type === 'drift') return [...ev.target].reverse();
+    if (ev.type === 'drift' || ev.type === 'jump') return [...ev.target].reverse();
     if (ev.type === 'duel' || ev.type === 'race' || ev.type === 'job') return null;
     if (ev.type === 'shake' || ev.type === 'patrol') return ev.times;
     const t = this.career.par(ev);
@@ -512,8 +520,8 @@ export class Campaign {
           ? this.place <= 3
           : ev.type === 'duel' || ev.type === 'job'
             ? won
-            : ev.type === 'drift'
-              ? this.score >= this.par[2]
+            : ev.type === 'drift' || ev.type === 'jump'
+              ? won && this.score >= this.par[2]
               : won && this.time <= this.par[2],
       res = {
         place: ev.type === 'race' ? this.place : undefined,
@@ -572,6 +580,7 @@ export class Campaign {
         this.goT = 1;
         P.sfx?.('go');
         P.intensity?.(0.75);
+        this.fast?.go();
         b.boost = b.thr > 0.5 ? 1 : 0;
       }
     }
@@ -581,7 +590,7 @@ export class Campaign {
     const hold = this.mode === 'grid',
       done = this.mode === 'done',
       back = done && this.free && Math.cos(b.psi) < 0; // a city run can end on the way down a road
-    const input = hold
+    let input = hold
       ? { ...i, gas: 0, brake: 1, steer: i.steer }
       : done
         ? {
@@ -601,16 +610,22 @@ export class Campaign {
       draft: this.draft || 0,
       manual: this.manual,
     };
+    if (this.fast && !hold) input = this.fast.input(dt, input, env);
     if (hold) {
       b.boost = i.gas;
       const u = b.u;
-      b.rpm = lerp(b.rpm, 950 + i.gas * (b.spec.redline * 0.72 + Math.sin(S.t * 31) * 260), 1 - Math.exp(-dt * 8));
+      const revs = this.fast?.grid(dt, i);
+      b.rpm =
+        revs != null
+          ? revs * b.spec.redline
+          : lerp(b.rpm, 950 + i.gas * (b.spec.redline * 0.72 + Math.sin(S.t * 31) * 260), 1 - Math.exp(-dt * 8));
       b.u = 0;
       b.w = 0;
       b.r = 0;
       b.thr = i.gas;
-    } else this.drive(dt, input, env);
-    if (!hold && !this.job?.patrol) {
+    } else if (!this.fast?.fly?.(dt)) this.drive(dt, input, env);
+    if (!hold) this.fast?.after(dt);
+    if (!hold && !this.fast && !this.job?.patrol) {
       this.log.step(dt, b, input, env, S);
       for (const f of this.log.take()) this.feat(f.name, f.pts, true);
       (this.ride ||= new Ride()).step(dt, this, input, env, S); // Gen's night, when he has been hired
@@ -889,7 +904,9 @@ export class Campaign {
     S.clock += dt / 4;
     if (S.flash > 0) S.flash -= dt;
     S.tun = path.open ? 0 : Math.max(1 - clamp((b.s - TUN + 24) / 30, 0, 1), clamp((b.s - ROAD[this.road].mouth + 6) / 30, 0, 1));
-    S.rush = clamp((b.speed - 38) / 45, 0, 1) + (b.burning ? 0.5 : 0);
+    this.nosT = clamp((this.nosT || 0) + (b.burning ? dt * 7 : -dt * 3), 0, 1);
+    S.nos = this.nosT;
+    S.rush = clamp((b.speed - 38) / 45, 0, 1) + this.nosT * 0.85;
     if (dt > 0 && S.di >= DOWN) this.lastG = null;
     else if (dt > 0) {
       const g = this.G(S.di, b.s),
@@ -1137,7 +1154,8 @@ export class Campaign {
       const gapMe = r.gone - this.gone;
       if (gapMe > 0) ahead++;
       let s = this.local(r.g);
-      if (r.goal != null || (run && this.time > r.react)) {
+      if (r.sim) r.g = mod(r.g + this.fast.rival(r, dt), this.loop);
+      else if (r.goal != null || (run && this.time > r.react)) {
         const ch = this.ev?.chapter || 1, // without an event js/battle.js sets the speed they aim for
           ease = 0.68 + 0.045 * ch - clamp((gapMe - 140) / 400, 0, 1) * (0.24 - 0.03 * ch),
           band = clamp(1 - (gapMe - 10) * (0.0031 - 0.0004 * ch), ease, this.ev?.type === 'duel' ? 1.05 : 1.04 + r.r.skill * 0.02);
@@ -1257,7 +1275,7 @@ export class Campaign {
           lock: 0,
           throttle: r.brake ? 0 : 1,
           brake: r.brake,
-          nitro: 0,
+          nitro: r.burn || 0,
           shift: false,
           rain: S.rain,
           tun: S.tun,
@@ -1351,8 +1369,11 @@ export class Campaign {
         this.leftT = 0.25;
         this.left = route({ road: this.road, s: b.s, dir: Math.cos(b.psi) < 0 ? -1 : 1 }, ev.to)?.len ?? this.left;
       }
+    } else if (ev.type === 'jump') {
+      if (this.time > 60) this.end(false, 'The bridge has closed again'); // else js/leap.js
     } else if (this.gone >= this.dist) this.end(true);
-    if (ev.type !== 'race' && this.par && ev.type !== 'drift' && this.time > this.par[2] * 1.3) this.end(false, 'Out of time');
+    if (ev.type !== 'race' && this.par && ev.type !== 'drift' && ev.type !== 'jump' && this.time > this.par[2] * 1.3)
+      this.end(false, 'Out of time');
   }
 
   // ---------- skill chains ----------
@@ -1556,6 +1577,8 @@ export class Campaign {
       job,
       mode: run ? (this.mode === 'grid' ? 'grid' : 'run') : 'roam',
       type: ev?.type,
+      head: ev?.drag ? 'Drag race' : '',
+      strip: (run && this.fast?.hud()) || null,
       cash: c.cash,
       fans: c.fans,
       place: job ? job.place : this.rivals.length ? this.place || 1 : null,
