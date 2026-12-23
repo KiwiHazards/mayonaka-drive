@@ -260,8 +260,21 @@ export function createTuner(kit) {
     if (!s) return [...out, h('div', { class: 'tn-note' }, h('p', { text: 'Not enough corners to go on. Drive some and hire me again.' }))];
     const free = career.slots(id).findIndex(x => !x),
       saved = career.slots(id).some(x => x && x.name === 'Gen' && same(id, x.setup, s.setup));
-    if (!s.changes.length)
-      out.push(h('div', { class: 'tn-note' }, h('p', { text: 'I cannot beat what you have by enough to matter. Leave it as it is.' })));
+    const has = s.factory || s.changes.length > 0;
+    if (s.factory)
+      out.push(
+        h('div', { class: 'tn-note' }, h('p', { text: 'Go back to factory settings. They beat what you have on the car.' })),
+        figureRows(s.figures),
+      );
+    else if (!has)
+      out.push(
+        h(
+          'div',
+          { class: 'tn-note' },
+          h('p', { text: 'I cannot beat what you have by enough to matter. Leave it as it is.' }),
+          h('p', { text: 'Pick another aim and I will look again.' }),
+        ),
+      );
     else {
       out.push(
         figureRows(s.figures),
@@ -292,11 +305,18 @@ export function createTuner(kit) {
       );
     }
     const putBack = !!fit && !same(id, now, fit.from);
+    // a slower lap is said before the button, with what it buys only if the figures show it
+    if (has && s.slower >= 0.05) {
+      const better = name => s.figures.some(f => f.name === name && f.better > 0),
+        buys = better('Wide moments') ? ', but calmer' : better('Slide held') ? ', but it holds a slide longer' : '',
+        by = s.slower < 1 ? 'Under a second' : `About ${Math.round(s.slower)} s`;
+      out.push(h('p', { class: 'tn-note tn-slower', text: `${by} slower on a lap${buys}.` }));
+    }
     out.push(
       h(
         'div',
         { class: 'tn-actions' },
-        s.changes.length
+        has
           ? button(
               fitted && same(id, now, s.setup) ? 'Fitted' : 'Fit it',
               () => {
@@ -323,7 +343,7 @@ export function createTuner(kit) {
               { 'data-k': 'gen-back', 'aria-disabled': putBack ? null : 'true', why: 'Yours is on the car' },
             )
           : null,
-        s.changes.length
+        has
           ? button(
               'Save as Gen',
               () => {
@@ -385,7 +405,7 @@ export function createTuner(kit) {
           'div',
           { class: 'tn-note' },
           x.changes.map(c => h('p', { text: `${c.name}: ${lv(c.part, c.from)} → ${lv(c.part, c.to)}` })),
-          h('div', { class: 'cm-sub' }, badge(x.before), h('span', { text: '→' }), badge(x.rating)),
+          h('p', {}, badge(x.before), ' to ', badge(x.rating)),
         ),
         figureRows(x.figures),
         button(
@@ -398,13 +418,13 @@ export function createTuner(kit) {
         ),
       );
     if (x.buy) {
-      const { part, level, cost, gain } = x.buy;
+      const { part, level, cost, says } = x.buy;
       out.push(
         h(
           'div',
           { class: 'tn-note' },
           h('p', { text: `Buy next: ${PART_LEVELS[part][level]}, ${money(cost)}.` }),
-          h('p', { text: `${(gain * 100).toFixed(1)}% better on your test.` }),
+          h('p', { text: says[0].toUpperCase() + says.slice(1) }),
           button(`See it under ${PARTS[part].name}`, () => kit.tuneAt(id, part), { 'data-k': 'gen-buy' }),
         ),
       );

@@ -810,7 +810,7 @@ function drive(spec, p, P, rough, seed) {
 
 /** The whole test for one car: every piece once with the driver as they are, the bends and slide twice more rough-handed */
 export function test(spec, P) {
-  const res = { pieces: {}, wides: 0, wide: 0, hits: 0, spins: 0, peak: 0 };
+  const res = { pieces: {}, wides: 0, wide: 0, hits: 0, spins: 0, peak: 0, off: 0, bumps: 0 }; // off, bumps: not weighted
   P.pieces.forEach((p, i) => {
     const x = (res.pieces[p.id] = drive(spec, p, P, false, i));
     res.spins += x.spin;
@@ -821,6 +821,8 @@ export function test(spec, P) {
       res.wide += (y.wide + x.wide) * p.w;
       res.hits += y.hit * p.w * 0.1 + x.hit * p.w;
       res.spins += y.spin;
+      res.off += y.wide + x.wide;
+      res.bumps += (y.hit ? 1 : 0) + (x.hit ? 1 : 0);
       res.peak = Math.max(res.peak, y.peak);
     }
   });
@@ -830,6 +832,8 @@ export function test(spec, P) {
   res.wide += z.wide * 0.3;
   res.hits += z.hit * 0.03;
   res.spins += z.spin;
+  res.off += z.wide;
+  res.bumps += z.hit ? 1 : 0;
   if (P.slide) {
     const x = (res.pieces.slide = drive(spec, P.slide, P, false, 40)),
       y = drive(spec, P.slide, P, true, 41);
@@ -1056,28 +1060,51 @@ export function* work(id, r, parts, now, aim) {
     }
     if (at.score < best.score) best = at;
   }
-  // put back every change that hardly matters, then keep the twelve that matter most
-  let set = best.set;
-  const worth = () =>
-    diffs(set, present, def)
-      .map(k => {
-        const back = { ...set };
-        if (k in present) back[k] = present[k];
-        else delete back[k];
-        return { k, back, lost: run(back).score - run(set).score };
-      })
-      .sort((a, b) => a.lost - b.lost);
-  for (let i = 0; i < 40; i++) {
-    const list = worth();
-    yield 0.87;
-    if (!list.length || (list[0].lost > 0.0007 && list.length <= 12)) break;
-    set = list[0].back;
-  }
-  // It has to hold on what it was not picked on: a second test with other bends, and whole laps of the loop. Against what
-  // you have and against factory, with no more spins.
+  const back = (set, k) => {
+    const x = { ...set };
+    if (k in present) x[k] = present[k];
+    else delete x[k];
+    return x;
+  };
+  // the second test, with other bends and speeds: a change has to pay there too
   const Q = plan(r, aim, 1),
     held = test(carSpec(id, parts, present), Q),
-    factory = score(test(carSpec(id, parts, {}), Q), held, aim, Q),
+    seen = new Map();
+  const other = set => {
+    const key = JSON.stringify(set, Object.keys(def));
+    if (!seen.has(key)) (seen.set(key, score(test(carSpec(id, parts, set), Q), held, aim, Q)), driven++);
+    return seen.get(key);
+  };
+  const reason = (set, k) => why(r, P, run(set).res, run(back(set, k)).res);
+  // Take each change out in turn: it goes when the score hardly notices, or when nothing it does is big enough to feel
+  const lost = (set, k) => run(back(set, k)).score - run(set).score;
+  const idle = (set, k) =>
+    lost(set, k) <= 0.001 ||
+    !reason(set, k) ||
+    other(back(set, k)) < other(set) ||
+    // on a sheet for sliding nothing may cost the slide, however much it gains elsewhere
+    (aim === 'Slide' && run(back(set, k)).res.slide < run(set).res.slide - 0.001);
+  const trim = function* (set) {
+    // least useful first; go round until a whole round drops nothing, as one change can have carried another
+    const order = diffs(set, present, def)
+      .map(k => [k, lost(set, k)])
+      .sort((a, b) => a[1] - b[1]);
+    for (let again = true; again; ) {
+      again = false;
+      for (const [k] of order) {
+        if ((set[k] ?? def[k]) === (present[k] ?? def[k])) continue;
+        if (idle(set, k)) ((set = back(set, k)), (again = true));
+        yield 0.88;
+      }
+    }
+    let list;
+    while ((list = diffs(set, present, def)).length > 12) set = back(set, list.sort((a, b) => lost(set, a) - lost(set, b))[0]);
+    return set;
+  };
+  const set = best.set;
+  // It has to hold on what it was not picked on: a second test with other bends, and whole laps of the loop. Against what
+  // you have and against factory, with no more spins.
+  const factory = other({}),
     plain = specOf(id, parts);
   const laps = new Map();
   const round = function* (s) {
@@ -1086,16 +1113,22 @@ export function* work(id, r, parts, now, aim) {
     if (!x) {
       let t = 0,
         pure = 0,
-        spins = 0;
-      for (const seed of [1, 2, 3, 4]) {
-        const l = lap(carSpec(id, parts, s), plain, P, seed),
+        spins = 0,
+        late = 0;
+      // four laps with their own hands, then two with later and shakier ones: a sheet must not need good hands
+      for (const seed of [1, 2, 3, 4, 5, 6]) {
+        const rough = seed > 4,
+          l = lap(carSpec(id, parts, s), plain, rough ? { ...P, lag: P.lag + 8, noise: P.noise * 3 } : P, seed),
           bad = l.wide * 0.5 + l.hits * 1.5 + l.spins * 4;
-        t += l.t + bad * (aim === 'Easy' ? 5 : 1);
-        pure += l.t / 4;
+        if (rough) late += (l.t + bad) / 2;
+        else {
+          t += l.t + bad * (aim === 'Easy' ? 5 : 1);
+          pure += l.t / 4;
+        }
         spins += l.spins;
         yield 0.92;
       }
-      laps.set(key, (x = { t: t / 4, pure, spins }));
+      laps.set(key, (x = { t: t / 4, pure, spins, late }));
     }
     return x;
   };
@@ -1117,126 +1150,138 @@ export function* work(id, r, parts, now, aim) {
     was = yield* round(present),
     made = yield* round({});
   let pick = null,
+    pace = null,
     least = Infinity;
-  for (const s of [set, halfway(set), walks[0].set, walks[1].set, halfway(halfway(set)), {}]) {
+  const tried = new Set();
+  for (const raw of [set, halfway(set), walks[0].set, walks[1].set, halfway(halfway(set)), {}]) {
+    const s = yield* trim(raw),
+      key = JSON.stringify(s, Object.keys(def));
     yield 0.92;
-    const x = run(s),
-      n = diffs(s, present, def).length;
-    // (factory may undo more than twelve: that is one press on Reset)
-    if (!n || (n > 12 && Object.keys(s).length)) continue;
+    if (tried.has(key) || !diffs(s, present, def).length) continue;
+    tried.add(key);
+    const x = run(s);
     if (x.score >= run(present).score - 0.005 || x.score > run({}).score + 0.0001) continue;
     const l = yield* round(s);
     // a sheet for sliding only has to keep the lap about where it was; the others have to better it
     const slip = aim === 'Slide';
     if (l.spins > was.spins || l.t > was.t * (slip ? 1.01 : 0.999) || l.t > made.t * (slip ? 1.01 : 1.001)) continue;
+    if (l.late > was.late * (slip ? 1.01 : 1.002) || l.late > Math.max(made.late * 1.01, was.late * 0.9)) continue;
     // steadier or sideways may cost a little pace, quicker may not
     if (l.pure > was.pure * (aim === 'Quick' ? 1.001 : 1.012)) continue;
-    const res = test(carSpec(id, parts, s), Q),
-      mine = score(res, held, aim, Q);
+    const mine = other(s);
     if (mine > 0.998 || mine > factory + 0.001 || rough(s) > spun) continue;
     const value = x.score + mine + (2 * l.t) / was.t;
-    if (value < least) ((least = value), (pick = x));
+    if (value < least) ((least = value), (pick = x), (pace = l));
+  }
+  // Nothing of his own holds up, but the factory settings plainly beat what is on the car: say so, as one change
+  let factoryBest = false;
+  const off = diffs({}, present, def).length;
+  if (!pick && off && other({}) < 0.99 && run({}).score < run(present).score - 0.005 && made.t < was.t * 0.99) {
+    if (made.spins <= was.spins && made.late <= was.late * 1.002 && rough({}) <= spun) {
+      factoryBest = true;
+      pick = run({});
+      pace = made;
+    }
   }
   const to = pick ? stored(pick.set, def) : present,
     after = pick ? pick.res : base,
     gain = pick ? 1 - (pick.score - charge(pick.set, present, def)) : 0;
-  // why each change: the part of the test that suffers most without it
-  const changes = pick
-    ? diffs(to, present, def).map(k => {
-        const back = { ...to };
-        if (k in present) back[k] = present[k];
-        else delete back[k];
-        const x = run(back).res;
-        return { key: k, from: present[k] ?? def[k], to: to[k] ?? def[k], why: why(r, P, pick.res, x) };
-      })
-    : [];
+  const changes =
+    pick && !factoryBest
+      ? diffs(to, present, def).map(k => ({ key: k, from: present[k] ?? def[k], to: to[k] ?? def[k], why: reason(pick.set, k) }))
+      : [];
+  // the lap he proved it on, so that a loss there is on the sheet too
+  const lapS = was.pure,
+    lapTo = pace ? pace.pure : was.pure;
   const spec0 = carSpec(id, parts, present),
     spec1 = carSpec(id, parts, to);
   return {
     aim,
     gain,
     changes,
+    factory: factoryBest,
     setup: to,
     from: present,
     driven,
-    figures: figures(P, base, after, spec0, spec1),
+    slower: lapTo - lapS,
+    figures: [row('A lap of the loop', lapS, lapTo, v => v.toFixed(1) + ' s'), ...figures(P, base, after, spec0, spec1)],
   };
+}
+/** One line of figures: better is 1, -1 or 0 by what is printed, so a loss is never drawn as a gain */
+function row(name, a, b, text, lower = true) {
+  return { name, before: text(a), after: text(b), better: text(a) === text(b) ? 0 : b < a === lower ? 1 : -1 };
 }
 const corners = (P, res) => P.pieces.reduce((s, p) => s + (p.type === 'corner' ? res.pieces[p.id].t : 0), 0);
 const times = n => (n === 1 ? 'once' : n + ' times');
-/** What the change does to the slide, the biggest part of it */
-function slideWhy(r, P, a, b) {
-  const angle = P.slide.angle * DEG,
-    mine = r.slides >= 4 && r.angle >= 16 ? `your ${Math.round(r.angle)} degree slide` : `a ${Math.round(angle)} degree slide`;
-  if (r.lockOuts >= 3 && b.lock > a.lock + 0.03) return `You ran out of lock ${times(r.lockOuts)}.`;
-  const gains = [
-    [b.err - a.err, `Holds ${mine} ${((b.err - a.err) * angle).toFixed(1)}° nearer the mark.`],
-    [(a.room - b.room) * 0.8, `${Math.round((a.room - b.room) * 100)}% more lock to spare in ${mine}.`],
-    [b.wob - a.wob, `${((b.wob - a.wob) * angle).toFixed(1)}° less wobble in ${mine}.`],
-    [a.held - b.held, `Stays sideways ${Math.round((a.held - b.held) * 100)}% longer in ${mine}.`],
-  ].sort((x, y) => y[0] - x[0]);
-  const [by, text] = gains[0];
-  return by > 0.004 && !/(^| )0(\.0)?[%°]/.test(text) ? text : `Settles ${mine} a little.`;
-}
-/** One short reason for a change, tied to a number from the night and one from the test. with/without: the test with it and without */
+/**
+ * One short reason for a change: the largest thing it does on the test, in that thing's own unit, tied to the night.
+ * with_, without: the test with it and without. null when nothing it does is big enough to feel
+ */
 function why(r, P, with_, without) {
-  const gains = P.pieces.map(p => [p, ((without.pieces[p.id].t - with_.pieces[p.id].t) / with_.pieces[p.id].t) * p.w]);
-  const calm =
-    (without.wide - with_.wide) * 0.03 +
-    (without.spins - with_.spins) * 0.06 +
-    (without.hits - with_.hits) * 0.08 +
-    (without.wander - with_.wander) * 0.012;
-  const slide = P.slide ? (without.slide - with_.slide) * 0.15 : 0;
-  const [p, most] = gains.sort((a, b) => b[1] - a[1])[0];
-  if (slide > most && slide > calm && slide > 0.00002) return slideWhy(r, P, with_.pieces.slide, without.pieces.slide);
-  if (calm > most && calm > 0.00002)
-    return r.spins
-      ? `Steadier in rough hands. You spun ${times(r.spins)}.`
-      : r.hits
-        ? `Steadier in rough hands. You touched something ${times(r.hits)}.`
-        : `Steadier in rough hands over your ${r.ncorner} corners.`;
-  if (most <= 0.00002) return `Only pays off with the other changes, over your ${r.ncorner} corners.`;
-  const sec = without.pieces[p.id].t - with_.pieces[p.id].t,
-    by = sec < 0.01 ? 'A touch' : `${sec.toFixed(2)} s`;
-  if (p.type === 'corner') {
-    const c = r.corners[KIND_C.indexOf(p.id)];
-    return `${by} quicker in your ${c.name} bends (${c.n} at ${Math.round(c.min)} km/h).`;
+  const found = [];
+  // how many times over the least that can be felt
+  const see = (by, least, text) => by >= least && found.push({ size: by / least, text });
+  for (const p of P.pieces) {
+    const a = with_.pieces[p.id],
+      b = without.pieces[p.id],
+      sec = b.t - a.t;
+    if (p.type === 'corner') {
+      const c = r.corners[KIND_C.indexOf(p.id)];
+      see(sec, 0.05, () => `${sec.toFixed(2)} s quicker in your ${c.name} bends (${c.n} at ${Math.round(c.min)} km/h).`);
+    } else if (p.type === 'launch') see(sec, 0.05, () => `${sec.toFixed(2)} s quicker up to ${Math.round(p.to * 3.6)} km/h.`);
+    else if (p.type === 'stop')
+      see(b.dist - a.dist, 0.5, () => `Stops ${(b.dist - a.dist).toFixed(1)} m shorter from ${Math.round(p.from * 3.6)} km/h.`);
+    else see(sec, 0.05, () => `${sec.toFixed(2)} s quicker on your straights (your best was ${Math.round(r.top)} km/h).`);
   }
-  if (p.type === 'launch') return `${by} quicker up to ${Math.round(p.to * 3.6)} km/h.`;
-  if (p.type === 'stop') {
-    const m = without.pieces.stop.dist - with_.pieces.stop.dist;
-    return `Stops ${m.toFixed(1)} m shorter from ${Math.round(p.from * 3.6)} km/h.`;
+  const touched = r.spins ? ` You spun ${times(r.spins)}.` : r.hits ? ` You touched something ${times(r.hits)}.` : '';
+  const off = without.off - with_.off;
+  see(off, 0.2, () => `${off.toFixed(1)} s less out wide in the test.${touched}`);
+  see(without.spins - with_.spins, 1, () => `Spins less often in rough hands.${touched}`);
+  see(without.bumps - with_.bumps, 1, () => `Keeps you off the wall in the test.${touched}`);
+  const weave = without.wander - with_.wander;
+  see(weave, 0.15, () => `Sits ${weave.toFixed(1)} m nearer your line through quick S bends.`);
+  const out = (without.peak - with_.peak) * DEG;
+  see(out, 2, () => `The tail steps out ${Math.round(out)}° less.`);
+  if (P.slide) {
+    const a = with_.pieces.slide,
+      b = without.pieces.slide,
+      angle = P.slide.angle * DEG,
+      mine = r.slides >= 4 && r.angle >= 16 ? `your ${Math.round(r.angle)} degree slide` : `a ${Math.round(angle)} degree slide`,
+      near = (b.err - a.err) * angle,
+      still = (b.wob - a.wob) * angle,
+      room = (a.room - b.room) * 100,
+      held = (a.held - b.held) * 100;
+    if (r.lockOuts >= 3) see((b.lock - a.lock) * 100, 3, () => `You ran out of lock ${times(r.lockOuts)}. This gives more.`);
+    see(near, 1, () => `Holds ${mine} ${near.toFixed(1)}° nearer the mark.`);
+    see(still, 1, () => `${still.toFixed(1)}° less wobble in ${mine}.`);
+    see(room, 3, () => `${Math.round(room)}% more lock to spare in ${mine}.`);
+    see(held, 3, () => `Stays sideways ${Math.round(held)}% longer in ${mine}.`);
   }
-  return `${by} quicker on your straights (your best was ${Math.round(r.top)} km/h).`;
+  found.sort((a, b) => b.size - a.size);
+  return found.length ? found[0].text() : null;
+}
+const FLAT = { curve: () => 0, half: 1e6, wet: 0, draft: 0 },
+  IDLE = { steer: 0, gas: 0, brake: 0, hand: 0, nos: 0 };
+function zeroTo100(spec) {
+  const b = new Body(spec);
+  let t = 0;
+  while (b.u < 27.8 && t < 40) (b.step(DT, { ...IDLE, gas: 1 }, FLAT), (t += DT));
+  return t;
+}
+function hundredTo0(spec) {
+  const b = new Body(spec);
+  b.place(0, 0, 27.8);
+  while (b.u > 0.5 && b.s < 400) b.step(DT, { ...IDLE, brake: 1 }, FLAT);
+  return b.s;
 }
 /** 0 to 100 and 100 to 0 on a flat road, and figures from their own test: { name, before, after, better (-1, 0, 1) } */
 function figures(P, base, after, spec0, spec1) {
-  const flat = { curve: () => 0, half: 1e6, wet: 0, draft: 0 },
-    idle = { steer: 0, gas: 0, brake: 0, hand: 0, nos: 0 };
-  const quick = s => {
-    const b = new Body(s);
-    let t = 0;
-    while (b.u < 27.8 && t < 40) (b.step(DT, { ...idle, gas: 1 }, flat), (t += DT));
-    return t;
-  };
-  const stop = s => {
-    const b = new Body(s);
-    b.place(0, 0, 27.8);
-    while (b.u > 0.5 && b.s < 400) b.step(DT, { ...idle, brake: 1 }, flat);
-    return b.s;
-  };
-  const row = (name, a, b, text, lower = true) => ({
-    name,
-    before: text(a),
-    after: text(b),
-    better: text(a) === text(b) ? 0 : b < a === lower ? 1 : -1,
-  });
   const s = v => v.toFixed(2) + ' s';
   const out = [
     row('Your corners', corners(P, base), corners(P, after), s),
     row('Wide moments', base.wides, after.wides, v => (v * 10).toFixed(1)),
-    row('0 to 100', quick(spec0), quick(spec1), v => v.toFixed(1) + ' s'),
-    row('100 to 0', stop(spec0), stop(spec1), v => v.toFixed(1) + ' m'),
+    row('0 to 100', zeroTo100(spec0), zeroTo100(spec1), v => v.toFixed(1) + ' s'),
+    row('100 to 0', hundredTo0(spec0), hundredTo0(spec1), v => v.toFixed(1) + ' m'),
   ];
   if (P.slide) {
     const a = base.pieces.slide,
@@ -1250,6 +1295,49 @@ function figures(P, base, after, spec0, spec1) {
 }
 
 // ---------------------------------------------------------------- the parts
+/** What a part changes, said by the figure that moves most, with the worst thing it costs. null when no gain can be felt */
+function felt(P, a, b, spec0, spec1) {
+  const straight = P.pieces.find(p => p.type === 'fast');
+  const list = [
+    [
+      corners(P, a),
+      corners(P, b),
+      0.05,
+      d => `${d.toFixed(1)} s quicker over your corners`,
+      d => `${d.toFixed(1)} s slower over your corners`,
+      2,
+    ],
+    [
+      zeroTo100(spec0),
+      zeroTo100(spec1),
+      0.05,
+      d => `${d.toFixed(1)} s quicker from 0 to 100`,
+      d => `${d.toFixed(1)} s slower from 0 to 100`,
+      1,
+    ],
+    [
+      hundredTo0(spec0),
+      hundredTo0(spec1),
+      0.3,
+      d => `${d.toFixed(1)} m shorter from 100 to 0`,
+      d => `${d.toFixed(1)} m longer from 100 to 0`,
+      1,
+    ],
+    [
+      a.pieces[straight.id].t,
+      b.pieces[straight.id].t,
+      0.05,
+      d => `${d.toFixed(1)} s quicker down a 700 m straight`,
+      d => `${d.toFixed(1)} s slower down a 700 m straight`,
+      1,
+    ],
+  ].map(([x, y, least, good, bad, places]) => ({ by: x - y, share: (x - y) / x, least, good, bad }));
+  // to one decimal, so under 0.05 would print as nothing
+  const gain = list.filter(x => x.by >= x.least).sort((x, y) => y.share - x.share)[0];
+  if (!gain) return null;
+  const loss = list.filter(x => -x.by >= x.least).sort((x, y) => x.share - y.share)[0];
+  return `${gain.good(gain.by)}${loss ? `, but ${loss.bad(-loss.by)}` : ''}.`;
+}
 const clsAt = (id, lv) => CLASSES.indexOf(ratingOf(id, lv).class);
 /** A quick reckoning of the test from the figures of a spec alone: only used to decide which mixes of parts to drive */
 function reckon(spec, P) {
@@ -1380,8 +1468,10 @@ export function* fitting(id, r, car, cls, aim, setup) {
     }
     yield;
     if (clsAt(id, lv) > limit || (lv[p] || 0) !== own + 1) continue;
-    const gain = 1 - score(test(carSpec(id, lv, setup), P), base, aim, P) / bestScore;
-    if (gain > 0.001 && (!buy || gain / cost > buy.gain / buy.cost)) buy = { part: p, level: have[p], cost, gain };
+    const then = test(carSpec(id, lv, setup), P),
+      gain = 1 - score(then, base, aim, P) / bestScore,
+      says = gain > 0.001 ? felt(P, res, then, carSpec(id, levels, setup), carSpec(id, lv, setup)) : null;
+    if (says && (!buy || gain / cost > buy.gain / buy.cost)) buy = { part: p, level: have[p], cost, gain, says };
   }
   const changes = PART_IDS.filter(p => (levels[p] || 0) !== (car.levels[p] || 0)).map(p => ({
     part: p,

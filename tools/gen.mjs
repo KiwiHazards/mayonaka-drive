@@ -341,9 +341,19 @@ if (want('drivers')) {
       for (const x of out.changes) console.log(`        ${x.key} ${x.from} > ${x.to}  ${x.why}`);
       console.log('      ' + out.figures.map(f => `${f.name} ${f.before} > ${f.after}`).join(', '));
       ok(out.changes.length <= 12, 'no more than 12 changes');
+      ok(out.changes.every(x => x.why && !/only pays|a touch|settles/i.test(x.why)), 'every change has a measured reason');
+      ok(out.figures.every(f => f.better <= 0 || f.after !== f.before), 'no unchanged figure drawn as better');
+      console.log(`      lap ${out.figures[0].before} > ${out.figures[0].after}`);
+      if (!out.changes.length)
+        for (const other of gen.AIMS.filter(a => a !== aim)) {
+          const o = gen.drain(gen.work(id, r, {}, {}, other));
+          console.log(`      asked for ${other}: ${o.changes.length} changes, ${o.driven} test drives, lap ${o.figures[0].before} > ${o.figures[0].after}`);
+          ok(o.driven > 20, other + ' really searches');
+        }
       const def = c.setupDefaults(id);
       ok(out.changes.every(x => { const { min, max } = sheet.range(x.key, def); return x.to > min && x.to < max; }), 'no slider at its end');
-      if (out.changes.length) {
+      if (out.factory) console.log('      says: back to factory');
+      if (out.changes.length || out.factory) {
         const mine = checkDrive(name, id, {}, out.setup, aim),
           now = checkDrive(name, id, {}, {}, aim);
         // factory is what this car has now
@@ -356,7 +366,8 @@ if (want('drivers')) {
       const a = checkDrive(name, id, {}, fix.setup, aim),
         b = checkDrive(name, id, {}, poor, aim);
       console.log(`      from a poor setup: ${(fix.gain * 100).toFixed(2)}% on his test; check drive ${b.all.toFixed(2)} > ${a.all.toFixed(2)}`);
-      if (fix.changes.length) ok(a.all < b.all * 1.001 && a.spins <= b.spins, 'better than the present setup on the check drive too');
+      if (fix.factory) console.log('      says: back to factory');
+      if (fix.changes.length || fix.factory) ok(a.all < b.all * 1.001 && a.spins <= b.spins, 'better than the present setup on the check drive too');
     }
 }
 
@@ -428,7 +439,7 @@ if (want('parts')) {
   const c = new Career({ cash: 5e6, cars: { tsubame: { parts: { engine: 1 } } }, current: 'tsubame' }),
     car = { levels: { engine: 1 }, have: { engine: 1 }, cost: p => c.partCost('tsubame', p) },
     x = gen.drain(gen.fitting('tsubame', nights[0], car, 'C', 'Quick', {}));
-  ok(x?.buy && x.buy.cost === c.partCost('tsubame', x.buy.part), `next to buy: ${x?.buy?.part} ${x?.buy?.level}, ${x?.buy?.cost}, ${(x?.buy?.gain * 100).toFixed(2)}%`);
+  ok(x?.buy && x.buy.cost === c.partCost('tsubame', x.buy.part), `next to buy: ${x?.buy?.part} ${x?.buy?.level}, ${x?.buy?.cost}, "${x?.buy?.says}"`);
 }
 console.log(failed ? failed + ' FAIL' : 'all ok');
 process.exit(failed ? 1 : 0);
