@@ -106,7 +106,7 @@ body.photo #mailnote {
 .mail-offer b {
   font-weight: 400;
 }
-.mail-offer small {
+.mail-offer p > small {
   display: block;
   font-size: 13px;
   color: var(--ui-dim, #c9a7b0);
@@ -122,5 +122,10 @@ body.photo #mailnote {
 @media (max-width: 600px) {
   #mailnote {
     top: 156px;
+  }
+}
+@media (max-height: 430px) {
+  .mail-note {
+    display: none;
   }
 }

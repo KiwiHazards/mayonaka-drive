@@ -5,7 +5,7 @@ import { RIVALS } from './career.js';
 import { PAINTS } from './fleet.js';
 import { RACE } from './slips.js';
 
-const LIFT = [-0.012, 0.003, 0.018]; // a rival's engine and grip in the first, second and third rematch, on top of a pink slips race
+const LIFT = [-0.047, -0.046, -0.046]; // a rival's engine and grip in the first, second and third rematch, on top of a pink slips race
 const mk = (tag, o = {}, ...kids) => {
   const e = Object.assign(document.createElement(tag), o);
   e.append(...kids.filter(k => k != null && k !== false));
@@ -47,7 +47,7 @@ function createNote(stage) {
           mk('b', {}, 'A message ', jp('伝言')),
           mk('em', { textContent: RIVALS[m.r].name }),
           mk('small', {
-            textContent: m.o ? 'They want a rematch. Open the menu to hear it.' : 'Open the menu to hear it.',
+            textContent: m.o ? 'A rematch is on offer. See the menu.' : 'Open the menu to hear it.',
           }),
         ),
       );
@@ -132,7 +132,7 @@ export function mailHub(hub, { career, button, h, icon, go, act, close, sound })
   if (s.mail?.box.length) {
     const n = M.unread(s),
       b = button(
-        [icon('star'), h('span', { text: 'Messages' }), n ? h('b', { class: 'mail-count', text: n + ' new' }) : null, jp('留守番電話')],
+        [icon('star'), h('span', { text: 'Messages' }), n ? h('b', { class: 'mail-count', text: n + ' new' }) : null, jp('留守電')],
         () => go('messages'),
         { class: 'cm-item', 'data-k': 'messages' },
       );
@@ -203,9 +203,9 @@ export function mailScreen({ career, button, h, panel, sound, back, close, act, 
   return panel(
     'card',
     'Messages',
-    '留守番電話',
+    '留守電',
     [
-      h('p', { class: 'cm-note', text: 'The answering machine at Night Owl Tuning. Any phone will play it.' }),
+      h('p', { class: 'cm-note mail-note', text: 'The answering machine at Night Owl Tuning. Any phone will play it.' }),
       M.inbox(s).map(m =>
         h(
           'article',

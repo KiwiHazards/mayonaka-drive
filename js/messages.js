@@ -218,7 +218,7 @@ export function raceFor(id, level) {
     rivals: [id],
     cls: null,
     lift: 0,
-    skill: 0.83 + 0.012 * level,
+    skill: 0.83 + 0.008 * level,
   };
 }
 

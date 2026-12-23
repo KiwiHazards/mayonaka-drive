@@ -196,6 +196,7 @@ menu.open('hub');
 ok(/1 new/.test(q('messages')?.textContent), 'Messages with a count in the menu');
 tap('messages');
 ok(menu.screen === 'messages' && w.document.querySelectorAll('.cm-screen .mail').length === 1, 'the list');
+ok(w.document.activeElement?.dataset.k === 'done', 'Done is focused, not Accept');
 ok(!M.unread(c.state) && /New/.test(w.document.querySelector('.cm-screen .mail').textContent), 'read, and still marked while open');
 tap('back');
 ok(menu.screen === 'hub' && !/new/.test(q('messages').textContent), 'Back, no count any more');

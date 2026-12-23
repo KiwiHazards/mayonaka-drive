@@ -1730,7 +1730,9 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
   // ------------------------------------------------------------ open, close, focus
   let keys = false;
   const focusables = () =>
-    [...veil.querySelectorAll('button:not([tabindex="-1"]), input, select, a[href]')].filter(el => el.offsetParent !== null);
+    [...veil.querySelectorAll('button:not([tabindex="-1"]), input, select, a[href], article[tabindex="0"]')].filter(
+      el => el.offsetParent !== null,
+    );
   function focus(el, quiet = true) {
     if (!el) return;
     const was = keys;
