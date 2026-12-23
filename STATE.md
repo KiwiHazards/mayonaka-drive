@@ -5,15 +5,22 @@ Last updated 23 December 2026.
 Repository: https://github.com/KiwiHazards/mayonaka-drive (public), default branch `main`.
 
 ## Live
-Artifact "Mayonaka drive: Tokyo", https://claude.ai/artifact/WRfDi1CqaMZNJMfxJpdX91 (public). Everything in `main` up to the commit that wrote this line, version `1797978649-e2fc`.
+Artifact "Mayonaka drive: Tokyo", https://claude.ai/artifact/WRfDi1CqaMZNJMfxJpdX91 (public). Everything in `main` up to the commit that wrote this line, version `1797993505-8690`.
 Newest part: lessons and How to play, a clean screen while driving, the race map, reversing, hitboxes and walls. Drifting is new too: the handbrake turns the car for as long as it is held (90s and 180s), slides hold at 25 to 50 degrees and swing over, all in `swing` and `loosen` in js/drive.js, checked by `tools/slides.mjs`. While no slide is on, the physics are bit for bit what they were. Its feel has not been judged by hand. Before that: start-up screens (HZRDS Studios, Chameleon Camps, autosave notice, start screen), save account, autosave icon, FPS counter. Start-up smoothness and its sounds have not been judged on real hardware.
+
+## Police
+js/police.js decides who comes, js/pursuit.js drives them, both used by the black cars of the bar's jobs too. Free roam only, after two finished events, never in a lesson or a highway battle: a warning first, then a chase with four levels of heat. Fines never take more than 4% of your money, never a car. Three "Shake them" events. A switch in the menu. Meets and battles cannot start until the police are calm (`Campaign.idle`). Checks: `tools/page/police.js` WHAT=notice, state, chase, soak.
+
+## The bar and its jobs
+Last Chorus on Sotobori-dori opens with chapter 2: nine jobs and a story with two sides (js/story.js, jobs.js, bar.js, faces.js, blackcars.js). `tools/page/jobs.js` IDS=all HOW=win, fail, quit or story. Hardest for the automatic driver: "Nine years slow" (1 of 5) and "Old rules" (3 of 5); the last duel's pace is `RULES.duel` in js/jobs.js.
+Checked after joining with battles, meets, pink slips and the workshop: casual mode 0.0, physics identical, and the scripts of both sides. Balance runs (win, soak) were made before that join. Not judged by hand: difficulty, sirens, frame rate in a four car chase.
 
 ## Street shutdowns
 Events with `closed: true` have no traffic, and fences across the side roads. On the loop: Closing time, Graveyard grand prix and Moonrise (fences in Roppongi, where the side streets are). Downtown: three new timed courses (shut1 to shut3) with one way round. `tools/page/shutdown.js`: an automatic driver finishes all three with silver or bronze, all 141 rams at 47 fences held. Difficulty has not been judged by hand.
 The barriers in the tunnel forks are gone: signs only, the lane picks the way.
 
 ## Next
-Tasks 7, 8 and 9 (track A) are built. Tasks 10 to 12 (track B) are open: docs/tasks/7-12-start-here.md. Police, a yakuza story and a mountain pass (task 13) are being built on their own branches.
+Tasks 7, 8 and 9 (track A) are built. Tasks 10 to 12 (track B) are open: docs/tasks/7-12-start-here.md. The mountain pass (task 13) is being built on its own branch.
 
 ## Gauges
 Garage, Gauges: seven clusters (40,000 to 2,400,000 yen) besides the free standard one, five light colours, and four extras (shift light, boost gauge with peak hold, start-up sweep, speed chime). Bought once, fitted per car; a new car starts with those of the car you came in. Saved as `gauges` (owned) and `cars[id].gauge` (fitted), both checked on load. A cluster with a nitro bar replaces the separate one. Check with tools/gauges.mjs.
