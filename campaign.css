@@ -151,6 +151,14 @@
 .cm-panel > footer button {
   flex: 1 1 auto;
 }
+.cm-panel .cm-ask {
+  flex: 1 1 100%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 12px;
+  margin: 0;
+}
 .cm .cm-primary {
   background: var(--red);
   color: #200b18;
@@ -308,6 +316,32 @@
 }
 .cm-pips i.on {
   background: #ffd9a0;
+}
+.cm-pips i.had {
+  box-shadow: inset 0 0 0 2px #8a7350;
+}
+/* the four levels of a part */
+.cm-levels {
+  display: grid;
+  gap: 4px;
+}
+.cm-levels button {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  align-items: center;
+  min-height: 40px;
+  text-align: left;
+}
+.cm-levels button small {
+  flex: none;
+}
+.cm-levels button span {
+  min-width: 0;
+  white-space: normal;
+}
+.cm-levels button.fitted small {
+  color: var(--vfd);
 }
 .cm-good {
   color: var(--vfd);
@@ -911,6 +945,36 @@
 .hud-race b {
   font-weight: 400;
 }
+.hud-battle {
+  left: 50%;
+  top: 10px;
+  translate: -50% 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  gap: 2px 12px;
+  max-width: min(420px, 60cqw);
+  text-align: center;
+  background: #1b0f24b3;
+  padding: 4px 14px 8px;
+}
+.hud-battle b {
+  flex-basis: 100%;
+  font-size: 32px;
+  font-weight: 400;
+  color: var(--vfd);
+}
+.hud-battle.behind b {
+  color: #ffb48a;
+}
+.hud-battle .hud-pay {
+  color: #ffd27a;
+}
+.hud-battle q {
+  flex-basis: 100%;
+  font-size: 14px;
+}
 .hud-line {
   display: flex;
   justify-content: center;
@@ -1152,6 +1216,16 @@
   .hud-money .cm-cash {
     font-size: 16px;
   }
+  .hud-battle {
+    top: 58px;
+    max-width: calc(100cqw - 24px);
+  }
+  .cm .hud-prompt {
+    width: max-content;
+    max-width: calc(100cqw - 24px);
+    height: auto;
+    white-space: normal;
+  }
   .hud-race {
     top: 58px;
     width: min(320px, calc(100cqw - 24px));
@@ -1214,6 +1288,12 @@
   .hud-map {
     top: auto;
     bottom: 176px;
+  }
+  .hud-battle {
+    top: 146px;
+  }
+  .hud-battle b {
+    font-size: 26px;
   }
   .hud-race {
     top: 84px;
@@ -1284,9 +1364,14 @@
 }
 .cm-ghost {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 4px 10px;
+}
+.cm-ghosts {
+  display: flex;
+  gap: 6px;
 }
 .cm-ghost .cm-btn {
   min-width: 64px;
@@ -1295,4 +1380,129 @@
 }
 .cm-ghost .cm-btn[aria-pressed='true'] {
   color: var(--vfd);
+  border-color: currentColor;
+}
+.cm-ghost [data-k='ghost-gold'][aria-pressed='true'],
+.cm-ghost p.gold,
+.cm-goldfact dt,
+.hud-ghost.gold {
+  color: #ffc85a;
+}
+.cm-ghost p {
+  flex-basis: 100%;
+}
+.hud-ghost.gold.behind {
+  color: #ff9a8a;
+}
+/* ---------------------------------------------------------------- pink slips */
+.cm-panel.cm-card:has(.cm-slip-cars) {
+  width: min(720px, calc(100% - 12px));
+  max-height: calc(100% - 12px);
+}
+.cm-slip-cars {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.cm-slip-car {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  background: #2b2340;
+  padding: 6px 8px;
+  line-height: 1.2;
+  min-width: 0;
+}
+.cm-slip-car h3 {
+  font-size: 13px;
+  color: #ffb48a;
+}
+.cm-slip-car > b {
+  font-weight: 400;
+  color: #ffd9a0;
+}
+.cm .cm-slip-pick {
+  border: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+.cm .cm-slip-pick button {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  flex: 1 1 160px;
+  line-height: 1.15;
+  padding: 3px 8px;
+}
+.cm .cm-slip-pick button small {
+  white-space: normal;
+}
+.cm .cm-slip-pick button {
+  min-width: 0;
+  white-space: normal;
+}
+.cm .cm-slip-pick button[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 3px var(--vfd);
+}
+.cm .cm-slip-terms {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 10px;
+}
+.cm-slip-terms dt {
+  color: #ffb48a;
+}
+/* a warning is never cut short in the two column menu */
+.cm .cm-menu .cm-wide-item {
+  grid-column: 1 / -1;
+  white-space: normal;
+}
+/* a phone on its side: both outcomes must be on screen before anything can be pressed */
+@media (max-height: 520px) {
+  .cm-panel.cm-card:has(.cm-slip-cars) .cm-body {
+    font-size: 14px;
+    line-height: 1.2;
+    gap: 4px;
+    padding-block: 4px;
+  }
+  .cm-slip-intro,
+  .cm-slip-car small[lang='ja'],
+  .cm .cm-slip-pick legend {
+    display: none;
+  }
+  .cm-slip-car {
+    flex-flow: row wrap;
+    align-items: center;
+    column-gap: 8px;
+    row-gap: 0;
+    padding-block: 3px;
+  }
+  .cm-slip-car h3,
+  .cm-slip-car > b,
+  .cm-slip-car > small:last-child {
+    flex-basis: 100%;
+  }
+  /* a full garage is one row to swipe along */
+  .cm .cm-slip-pick {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+  .cm .cm-slip-pick button {
+    flex: 0 0 190px;
+  }
+  .cm .cm-slip-terms {
+    row-gap: 1px;
+  }
+  .cm-panel.cm-card:has(.cm-slip-cars) .cm-note {
+    font-size: 13px;
+  }
+}
+/* in the workshop nothing is being driven */
+.inshop #dash,
+.inshop #gauge,
+.inshop #touch {
+  visibility: hidden;
 }

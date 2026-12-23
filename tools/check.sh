@@ -8,7 +8,7 @@ serve() { python3 -m http.server "$1" --directory "$2" >/dev/null 2>&1 & SERVERS
 trap 'kill "${SERVERS[@]}" 2>/dev/null' EXIT
 job() { local n=$1; shift; rm -f $O/$n.txt; (timeout 100 "$@" > $O/$n.txt 2>&1 || echo "FAILED, exit $?" >> $O/$n.txt) & JOBS+=($!); NAMES+=($n); }
 done_() { wait "${JOBS[@]}"; for n in "${NAMES[@]}"; do echo "== $n"; tail -n 7 $O/$n.txt | cut -c1-220; done; JOBS=(); NAMES=(); }
-if [ $WHAT = all ] || [ $WHAT = quick ]; then for f in js/*.js js/districts/*.js; do node --check --input-type=module < $f || echo "SYNTAX $f"; done; job physics node tools/physics.mjs $BASE; job crash node tools/crash.mjs; job slides node tools/slides.mjs; done_; fi
+if [ $WHAT = all ] || [ $WHAT = quick ]; then for f in js/*.js js/*/*.js js/*/*/*.js; do node --check --input-type=module < $f || echo "SYNTAX $f"; done; job physics node tools/physics.mjs $BASE; job crash node tools/crash.mjs; job slides node tools/slides.mjs; done_; fi
 [ $WHAT = quick ] && exit; serve $PORT .; [ -n "$BASE" ] && serve $((PORT + 1)) "$BASE"; sleep 1
 if [ $WHAT = all ] || [ $WHAT = browser ]; then
   job soak-forward node tools/page.mjs $O/soak0 page/soak.js REV=0; job soak-reverse node tools/page.mjs $O/soak1 page/soak.js REV=1; job drift node tools/page.mjs $O/drift page/drift.js CAR=tsubame; done_; fi

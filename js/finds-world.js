@@ -316,7 +316,7 @@ export function createFindsWorld(E, camp) {
   const free = () => {
     now.mode = camp.mode;
     now.ev = camp.ev;
-    return canStart(E.state(now));
+    return !camp.battle.on && canStart(E.state(now));
   };
 
   function dust() {

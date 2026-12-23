@@ -6,6 +6,7 @@ import { makeGrid, makeLayer, LOOK } from './grid.js';
 import { buildStreets } from './streets.js';
 import { buildBlocks } from './blocks.js';
 import { buildFork } from './forks.js';
+import { buildShops } from './quarters/shops.js';
 
 const DEF = { ...LOOK, road: 'City centre', moon: [-0.5, 0.42, -0.76] };
 
@@ -35,12 +36,13 @@ export default function buildDowntown() {
     lights = [],
     layers = [makeLayer(lights, { atlas: 1024, seed: 539 }), makeLayer(lights, { atlas: 2048, seed: 462 })],
     streets = buildStreets(layers[0], grid),
-    blocks = buildBlocks(layers[1], grid.BLOCKS, grid);
+    blocks = buildBlocks(layers[1], grid.BLOCKS, grid),
+    shops = buildShops(lights);
   for (const l of layers) {
     l.finish();
     group.add(l.group);
   }
-  group.add(mid);
+  group.add(shops.group, mid);
   return {
     mid,
     def: DEF,
@@ -55,6 +57,7 @@ export default function buildDowntown() {
         for (const l of layers) l.hide(info.cam.position);
         streets.update(dt, t, info);
         blocks.update(dt, t, info);
+        shops.update(info.cam.position);
       },
     },
     sky: DEF.sky.map(lin),
