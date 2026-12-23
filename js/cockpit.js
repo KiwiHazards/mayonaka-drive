@@ -24,7 +24,7 @@ const face = tex =>
 
 export function createCockpit(setLayer) {
   const group = new THREE.Group(),
-    solid = nightMaterial(),
+    solid = nightMaterial({ own: true }),
     quad = () => {
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(12, 3));

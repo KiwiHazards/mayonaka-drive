@@ -887,6 +887,7 @@ export function createGps(kit) {
       ['tofu', 'Tofu'],
       ['duel', 'Duel'],
       ['shake', 'Shake them'],
+      ['patrol', 'Patrol'],
       ['jump', 'Jump'],
       ['places', 'Places'],
     ];

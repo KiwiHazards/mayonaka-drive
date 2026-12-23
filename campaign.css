@@ -1180,6 +1180,42 @@
   background: repeating-linear-gradient(90deg, var(--vfd) 0 8px, transparent 8px 10px);
   margin-left: auto;
 }
+.hud-tool {
+  right: 204px;
+  bottom: 62px;
+  width: 130px;
+  display: grid;
+  gap: 4px;
+  font-size: 14px;
+}
+.hud-tool > div:first-child {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: flex-end;
+}
+.hud-tool b {
+  font-weight: 400;
+  color: var(--ui-gold, #ffd9a0);
+}
+.hud-tool.wait b {
+  opacity: 0.55;
+}
+.cm-hud .hud-tool i {
+  background: var(--vfd);
+  margin-left: auto;
+}
+.cm-hud .hud-tool.wait i {
+  background: var(--ui-lit, #594b76);
+}
+@media (hover: none) {
+  .cm-hud .hud-tool {
+    display: none; /* the button says it: js/thumbs.js */
+  }
+}
+.cm-trunk .cm-btn[aria-pressed='true'] {
+  box-shadow: inset 0 -3px 0 var(--vfd);
+}
 .cm-pops {
   position: absolute;
   left: 50%;
@@ -1568,8 +1604,17 @@
 .hud-law[data-state='lose'] .hud-lamps i.on {
   opacity: 0.45;
 }
+.hud-law[data-state='hide'] .hud-lamps i.on {
+  opacity: 0.25;
+}
 .cm-hud .hud-law[data-state='lose'] .hud-gauge i {
   background: var(--vfd);
+}
+.cm-hud .hud-law[data-state='hide'] .hud-gauge i {
+  background: #8fb4ff;
+}
+.hud-law[data-state='hide'] b {
+  color: #b9cfff;
 }
 .cm-hud .hud-law[data-state='held'] .hud-gauge i {
   background: #ff4438;

@@ -65,7 +65,8 @@ export const passReached = career =>
 /** Never the finale or anything with the police; open ones only if they are no boss's */
 const events = career =>
   EVENTS.filter(e => {
-    if (e.type === 'shake' || e.type === 'jump' || e.id === 'final' || (e.road === 'pass' && !passReached(career)) || e.lead) return false;
+    if (e.type === 'shake' || e.type === 'jump' || e.late || e.id === 'final' || (e.road === 'pass' && !passReached(career)) || e.lead)
+      return false;
     if (e.road === 'garage' && !['climb2', 'down4'].some(id => career.state.done[id])) return false;
     const st = career.status(e.id).status;
     return st === 'done' || (st === 'open' && !e.boss && e.chapter <= career.chapter());
@@ -203,7 +204,7 @@ const round = (v, q) => Math.round(v / q) * q;
 /** The shortest event of a chapter, as a measure */
 export const shortOf = chapter =>
   EVENTS.filter(
-    e => e.chapter === chapter && e.id !== 'final' && e.type !== 'shake' && e.road !== 'pass' && e.road !== 'garage' && !e.lead,
+    e => e.chapter === chapter && e.id !== 'final' && e.type !== 'shake' && !e.late && e.road !== 'pass' && e.road !== 'garage' && !e.lead,
   ).reduce((a, e) => (e.reward.cash < a.reward.cash ? e : a));
 const share = (chapter, k) => {
   const r = shortOf(chapter).reward;

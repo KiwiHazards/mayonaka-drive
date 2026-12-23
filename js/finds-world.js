@@ -134,7 +134,7 @@ function build(f, atlas, mat) {
   L.set('#ff9a3c', 0.28, 0, 1);
   L.quad([lx - 1.6, 0.2, 1.7], [lx + 1.9, 0.2, 1.7], [lx + 1.9, 0.2, -1.1], [lx - 1.6, 0.2, -1.1]);
   const lamp = new THREE.Group();
-  lamp.add(g.mesh(mat), L.mesh(glowMaterial()));
+  lamp.add(g.mesh(mat), L.mesh(glowMaterial({ own: true })));
   return { body: m.mesh(mat), lamp };
 }
 
@@ -335,7 +335,7 @@ export function createFindsWorld(E, camp) {
           d = 0.008 + rand() * 0.012;
         m.quad([x - d, y, z], [x, y - d, z], [x + d, y, z], [x, y + d, z], [0, 1, 1, 1]);
       }
-      const mesh = m.mesh(glowMaterial());
+      const mesh = m.mesh(glowMaterial({ own: true }));
       mesh.material.uniforms.uGlow = { value: [0, 0, 0, 0] };
       mesh.renderOrder = 12;
       motes.add(mesh);
@@ -351,7 +351,7 @@ export function createFindsWorld(E, camp) {
       b.quad([to[0] + s - 1.1, 0.25, to[1]], [to[0] + s + 1.1, 0.25, to[1]], [x + 0.1, 0.66, z], [x - 0.1, 0.66, z]);
       b.quad([to[0] + s, 0.2, to[1]], [to[0] + s, 1.9, to[1]], [x, 0.72, z], [x, 0.6, z]);
     }
-    const beams = b.mesh(glowMaterial());
+    const beams = b.mesh(glowMaterial({ own: true }));
     beams.material.uniforms.uGlow = { value: [0, 0, 0, 0] };
     beams.renderOrder = 11;
     motes.add(beams);

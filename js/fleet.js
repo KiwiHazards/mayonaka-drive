@@ -2155,7 +2155,7 @@ const wheelGeo = (id, i, coarse) => {
 
 /** Pool of coloured light under the car, and the same light on the sills. Colour comes from the uCol uniform */
 const underMat = () => {
-  const m = glowMaterial();
+  const m = glowMaterial({ own: true });
   m.fragmentShader = m.fragmentShader
     .replace('varying vec3 vP', 'uniform vec3 uCol; varying vec3 vP')
     .replace('vec4(vC*a', 'vec4(uCol*vC*a');
@@ -2554,7 +2554,7 @@ function buildRival(id) {
     group = new THREE.Group(),
     body = new THREE.Group(),
     skin = carMaterial({ map: art.atlas.tex }),
-    glowM = glowMaterial();
+    glowM = glowMaterial({ own: true });
   group.add(body);
   body.add(new THREE.Mesh(bg, skin));
   body.add(

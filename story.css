@@ -70,6 +70,11 @@
   align-items: center;
   color: var(--vfd);
 }
+.cm .st-under {
+  margin: 16px 0 2px;
+  font-size: 17px;
+  color: var(--ui-gold, #ffd9a0);
+}
 .cm .st-wait {
   display: flex;
   gap: 14px;

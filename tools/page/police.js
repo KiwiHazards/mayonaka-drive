@@ -1,4 +1,4 @@
-// PORT=8123 node tools/page.mjs OUT page/police.js WHAT=notice|state|chase|shake|soak [PLACE=ring|city LEVEL=1 WHO=average RUNS=4 MINUTES=10 FAST=1]
+// PORT=8123 node tools/page.mjs OUT page/police.js WHAT=notice|state|chase|shake|soak [PLACE=ring|city LEVEL=1 WHO=average RUNS=4 MINUTES=10 FAST=1 DARK=lit|unlit]
 // The police of js/police.js. notice: what a patrol minds and what it does not. state: caught, escaped, refused, saved, district changes.
 // chase: an automatic driver runs from them at one heat, how often and how fast it gets away. soak: minutes of driving with everything on, looking for
 // cars in walls or in each other, NaN and cars left over.
@@ -223,6 +223,7 @@ if (what === 'notice') {
     TC = [],
     peak = [],
     fines = [];
+  const dark = word('DARK', '');
   for (let i = 0; i < runs; i++) {
     const di = place === 'city' ? 3 : i % 3;
     C.roam();
@@ -231,6 +232,11 @@ if (what === 'notice') {
     const u = P.unit(0);
     P.sendOut(u, C.road, b.s - 32, -2.1, 20, 1);
     P.start(heat);
+    if (dark) {
+      C.nights.choose('dark');
+      C.blackout.cut('all', true);
+      C.blackout.lamps = dark === 'lit';
+    }
     card = null;
     let t = 0,
       top = heat;
@@ -265,7 +271,7 @@ if (what === 'notice') {
   }
   const mid = l => (l.length ? l.sort((a, c) => a - c)[l.length >> 1].toFixed(0) + ' s' : '-');
   out.push(
-    `${place} heat ${heat} ${who}: away ${away}, caught ${caught}, still running ${runs - away - caught} of ${runs}; median away ${mid(T)}, caught ${mid(TC)}; peak heat ${peak.join('')}; police spins ${spins}, wrecks ${wrecks}; blows ${JSON.stringify(blows)}; fines ${fines.join(' ')}; nan ${bad.nan} wall ${bad.wall} overlap ${bad.overlap}`,
+    `${place} heat ${heat} ${who}${dark && ', blackout, lamps ' + dark}: away ${away}, caught ${caught}, still running ${runs - away - caught} of ${runs}; median away ${mid(T)}, caught ${mid(TC)}; peak heat ${peak.join('')}; police spins ${spins}, wrecks ${wrecks}; blows ${JSON.stringify(blows)}; fines ${fines.join(' ')}; nan ${bad.nan} wall ${bad.wall} overlap ${bad.overlap}`,
   );
 } else if (what === 'state') {
   const say = (ok, text) => out.push((ok ? 'ok   ' : 'BAD  ') + text);
@@ -366,6 +372,8 @@ if (what === 'notice') {
     run(+word('LIMIT', 420), () => {
       after();
       tick();
+      // a driver who knows about the dark: lamps off as soon as nobody sees the car
+      if (word('DARK', '') === 'unlit') C.blackout.lamps = !(P.unseen > 0.4 || (!C.blackout.lamps && P.unseen > 0));
       sane();
       if (P.wave !== w) waves += ` ${(w = P.wave)}@${C.time.toFixed(0)}(heat ${P.heat})`;
       last = C.time;

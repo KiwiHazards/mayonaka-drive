@@ -53,7 +53,7 @@ export function createShutdown(scene) {
         const w = Atlas.measure('全面通行止', 16);
         for (const k of [0, 1]) Atlas.text(c, '全面通行止', Math.round((100 - w) / 2) + k, 10, '#ffffff', 16);
       });
-      mat = nightMaterial({ map: atlas.tex });
+      mat = nightMaterial({ map: atlas.tex, own: true });
     }
     const m = new Mesher();
     if (ev.course)

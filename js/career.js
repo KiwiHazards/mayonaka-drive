@@ -11,6 +11,7 @@ import { NIGHT, cleanGen } from './gen.js';
 /** Hiring Gen for a night (js/gen.js). About an eighth of a chapter 1 win, a sixteenth of a chapter 2 one */
 export const HIRE = 60000;
 import * as hot from './stash.js';
+import { TOOLS, cleanTools } from './toolbox.js';
 import { cleanNightly } from './nightly.js';
 import { cleanMail } from './messages.js';
 import * as notes from './notes.js';
@@ -545,6 +546,14 @@ const SPOT = {
   g2: [5, 904, 'garage'],
   // above the second hairpins of the pass
   p5: [4, 2344, 'pass'],
+  // the hot pursuit pack
+  n1: [3, 540, 'hakusan'],
+  n2: [3, 540, 'showa'],
+  n3: [3, 540, 'chuo'],
+  n4: [3, 540, 'sotobori'],
+  n5: [3, 560, 'harumi'],
+  n6: [3, 545, 'yasukuni'],
+  n7: [0, 520],
   // straight roads for drag races, and the run-up to the bridge jump
   q1: [0, 450],
   q2: [2, 830],
@@ -1459,7 +1468,159 @@ EVENTS.push(
     2100,
   ),
 );
+// The hot pursuit pack: night patrols in a police car (patrol.js), and three events in a blackout (blackout.js). After everything else and
+// needed for nothing. late: never on tonight's list, and not counted for the title that all dawn times give.
+// runners: who runs, unit: which police car, tools: what each of them carries, times: medals. dark: the street lamps are out, all of them.
+const LATE = EVENTS.length;
+const PATROL = (unit, times, runners, tools) => ({ unit, times, runners, tools, dist: 0 });
+EVENTS.push(
+  ev(
+    2,
+    'patrol1',
+    'patrol',
+    'n1',
+    PATROL(0, [25, 50, 120], ['momo']),
+    null,
+    'On patrol',
+    'パトロール',
+    'Tonight the car with the red lamps is yours. One little racer, one city block at a time.',
+    [],
+    0.25,
+    900000,
+    850,
+    {
+      from: {
+        who: { name: 'Sergeant Okabe', jp: '岡部巡査部長' },
+        before: 'Half my officers are ill and you know every corner. One night only. Stay on his bumper until he gives up.',
+        after: 'He says he is sorry. They always do. The car goes back where you found it.',
+      },
+    },
+  ),
+  ev(
+    3,
+    'patrol2',
+    'patrol',
+    'n2',
+    PATROL(0, [45, 90, 210], ['tsubame', 'kagero'], [[], ['decoy']]),
+    null,
+    'Two at once',
+    '二台同時',
+    'Two of them, and they will not stay together. One carries false tail lights.',
+    [],
+    0.25,
+    1600000,
+    1300,
+    {
+      from: {
+        who: { name: 'Sergeant Okabe', jp: '岡部巡査部長' },
+        before: 'Take the nearer one first. The other always slows down to see what happened.',
+        after: 'Two in one night. I will write that it was me.',
+      },
+    },
+  ),
+  ev(
+    4,
+    'patrol3',
+    'patrol',
+    'n3',
+    PATROL(1, [70, 120, 270], ['kagero', 'suisei', 'tsubame'], [['decoy'], ['pulse'], ['jammer']]),
+    null,
+    'Clean sweep',
+    '一斉取締',
+    'Three racers with toys of their own, and an interceptor to catch them with.',
+    [],
+    0.25,
+    2900000,
+    2200,
+    {
+      from: {
+        who: { name: 'Sergeant Okabe', jp: '岡部巡査部長' },
+        before: 'One of them can switch your engine off. Do not ask me how. Keep your distance until he has used it.',
+        after: 'Three. The tow truck driver asked for your name. I said you did not have one.',
+      },
+    },
+  ),
+  ev(
+    5,
+    'patrol4',
+    'patrol',
+    'n4',
+    PATROL(1, [90, 140, 380], ['gekko', 'suisei', 'kagero', 'tsubame'], [['pulse', 'jammer'], ['decoy'], ['jammer'], ['pulse']]),
+    null,
+    'Lights out',
+    '消灯',
+    'The power is gone and four of them are driving without lamps. Look for brake lights, and call the helicopter.',
+    [],
+    0.15,
+    3400000,
+    2300,
+    {
+      dark: true,
+      from: {
+        who: { name: 'Sergeant Okabe', jp: '岡部巡査部長' },
+        before: 'I cannot see my own shoes out here. Somebody will ring in when one of them goes by.',
+        after: 'The lights came back and there you were with all four. I nearly saluted.',
+      },
+    },
+  ),
+  ev(
+    3,
+    'dark3',
+    'race',
+    'n5',
+    COURSE('n5', 2, 3840, 'harumi', 'showa', 'kuramae', 'hibiya', 'harumi'),
+    'A',
+    'By headlight',
+    '前照灯だけ',
+    'Not one street lamp in the whole centre. Two laps by the light you brought with you.',
+    ['jun', 'yuki', 'nao'],
+    0,
+    1600000,
+    1300,
+    {
+      dark: true,
+      says: {
+        jun: ['All my signs are off. I feel ill.', 'You found the corners. I found a flower bed.'],
+        yuki: ['Follow my lamps, if you can keep up with them.', 'Next time I bring bigger bulbs.'],
+        nao: ['I deliver at four in the morning. This is bright.', 'You drive like you know where the kerb is.'],
+      },
+    },
+  ),
+  ev(
+    3,
+    'shake4',
+    'shake',
+    'n6',
+    SHAKE(2, 'yasukuni', 2, 90, 140, 250),
+    null,
+    'Shake them in the dark',
+    '闇に紛れて',
+    'Patrol cars behind you and no light in the streets. Turn a corner, switch your lamps off and roll.',
+    [],
+    0.2,
+    1650000,
+    1300,
+    { dark: true },
+  ),
+  ev(
+    4,
+    'dark4',
+    'drift',
+    'n7',
+    M(1300),
+    null,
+    'Sparks in the dark',
+    '闇夜の火花',
+    'The neon street without its neon. Your lamps swing with the car, so you will see where you were going.',
+    [],
+    0,
+    2750000,
+    2200,
+    { ...drift(1150), dark: true },
+  ),
+);
 for (const e of EVENTS.slice(BESIDE)) e.beside = true;
+for (const e of EVENTS.slice(LATE)) e.late = true;
 /** Hoshimi Parking and drifting for two (js/garageroad.js, js/tandem.js). At the very end, so that the order of the others stays as it was.
  *  long: scored as one long slide. lead: the rival who drifts with you; swap: where he lets you by, and the side he moves to for it;
  *  pace: how much slower than his recorded run he goes. */
@@ -1670,6 +1831,8 @@ export class Career {
     s.story = cleanStory(d.story, this.chapter());
     const stash = hot.cleanStash(d.stash, this.standing()); // hidden parts: kept only once one has been heard of
     if (stash) s.stash = stash;
+    const tools = cleanTools(d.tools); // from under the counter of the bar: kept only once there is one
+    if (tools) s.tools = tools;
     const nightly = cleanNightly(d.nightly); // tonight's list: kept only once one has been dealt
     if (nightly) s.nightly = nightly;
     for (const [id, c] of Object.entries(obj(d.cars))) {
@@ -2009,6 +2172,28 @@ export class Career {
     return { ok: true };
   }
 
+  // ---------- chase tools from the bar (toolbox.js) ----------
+  buyTool(id) {
+    const t = TOOLS[id],
+      s = this.state;
+    if (!t?.price) return fail('No such tool');
+    if (s.tools?.own.includes(id)) return fail('Already yours');
+    if (!this.pay(t.price)) return fail('Not enough money');
+    const k = (s.tools ||= { own: [], carry: [] });
+    k.own.push(id);
+    if (k.carry.length < 2) k.carry.push(id);
+    return { ok: true };
+  }
+  /** Take one along or leave it at the bar. Two fit in the car */
+  carryTool(id, on) {
+    const k = this.state.tools;
+    if (!k?.own.includes(id)) return fail('You do not own it');
+    if (on && k.carry.length >= 2 && !k.carry.includes(id)) return fail('Two at a time. Leave one here first');
+    k.carry = k.carry.filter(x => x !== id);
+    if (on) k.carry.push(id);
+    return { ok: true };
+  }
+
   // ---------- the Yosame-kai story (story.js) ----------
   /** Whether a shop is on the map yet: the bar opens with chapter 2, the others always were */
   welcome(shop) {
@@ -2112,7 +2297,7 @@ export class Career {
     if (e.type === 'race')
       medal = won === false && place == null ? null : ['gold', 'silver', 'bronze'][(place ?? (won ? 1 : 9)) - 1] || null;
     else if (e.type === 'duel') medal = won ? 'gold' : null;
-    else if (e.type === 'shake') medal = !won ? null : time <= e.times[0] ? 'gold' : time <= e.times[1] ? 'silver' : 'bronze';
+    else if (e.times) medal = !won ? null : time <= e.times[0] ? 'gold' : time <= e.times[1] ? 'silver' : 'bronze';
     else if (e.type === 'drift' || e.type === 'jump') {
       const v = won === false && e.type === 'jump' ? 0 : num(pts);
       medal = v >= e.target[2] ? 'gold' : v >= e.target[1] ? 'silver' : v >= e.target[0] ? 'bronze' : null;
@@ -2178,12 +2363,12 @@ export class Career {
     if (!e) return {}; // a race made on the fly
     const had = this.state.done[id]?.medal,
       out = this.finish(id, r),
-      gold = e.type === 'shake' ? e.times[0] : e.target ? e.target[2] : this.par(e);
+      gold = e.times ? e.times[0] : e.target ? e.target[2] : this.par(e);
     out.note = notes.ended(this.state, e, r, {
       medal: out.medal,
       had,
       gold,
-      car: barn.modelOf(this.state.current),
+      car: e.type === 'patrol' ? null : barn.modelOf(this.state.current), // a police car, not one of yours
       cls: this.rating().class,
     });
     return out;

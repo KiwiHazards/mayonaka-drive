@@ -49,17 +49,20 @@ export const U = {
   // daybreak (js/ending.js): lamps going out one by one and the sun in the moon's place. Nothing anywhere else
   uDay: { value: 0 },
   uSun: { value: 0 },
+  // a blackout (js/blackout.js): middle x and z, how far its edge has come in metres (0: the power is on, as always), how soft the edge is
+  uOut: { value: new THREE.Vector4(0, 0, 0, 1) },
 };
 
 export const GLSL = /* glsl */ `
 #define NL ${NL}
 uniform float uTime, uTun, uMirror, uRain, uBeat, uPx, uTilt; uniform vec3 uSky[5], uAmb[2], uMoon, uMoonCol, uFog, uHead, uHeadDir, uHeadCol; uniform vec4 uLamp[NL], uLampCol[NL];
-uniform float uStorm, uMist, uLate, uDay, uSun; uniform vec4 uBolt;
+uniform float uStorm, uMist, uLate, uDay, uSun; uniform vec4 uBolt, uOut;
 float mist(float d){ return uMist>0.? exp(-max(d-25.,0.)*uMist/85.) : 1.; } // on a foggy night far lights are lost
 float h11(float p){ p=fract(p*.1031); p*=p+33.33; p*=p+p; return fract(p); }
 float h21(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 float vnoise(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y); }
 float dayOut(vec3 p){ if(uDay<=0.) return 0.; float h=h21(floor(p.xz/17.))*.9; return smoothstep(h,h+.05,uDay); } // this lamp's turn to go out
+float power(vec3 p){ if(uOut.z<=0.) return 1.; vec2 b=floor(p.xz/34.),q=abs((b+.5)*34.-uOut.xy); return mix(.02,1.,smoothstep(0.,1.,(max(q.x,q.y)+h21(b+7.3)*30.-uOut.z)/uOut.w+1.)); } // block by block; the same sum is in js/blackout.js
 vec3 skyCol(vec3 d){ float y=max(d.y,0.); vec3 c=mix(uSky[0],uSky[1],smoothstep(0.,.09,y)); c=mix(c,uSky[2],smoothstep(.05,.24,y)); c=mix(c,uSky[3],smoothstep(.18,.5,y)); return mix(c,uSky[4],smoothstep(.42,.95,y)); }
 vec3 fogCol(vec3 d){ return mix(skyCol(vec3(d.x,max(d.y,0.)*.6+.015,d.z)), vec3(.13,.066,.026), uTun); }
 float fogAmt(float dist,float y){ float f=1.-exp(-pow(dist*uFog.x,uFog.y)); return f*mix(1.,uFog.z,smoothstep(0.,110.,y)); }
@@ -156,6 +159,9 @@ ${TOWN_GLOW}
 #endif
   if(uLate>0.&&(mode==1.||mode==3.||mode==5.)){ float out_=1.-smoothstep(uLate*.55-.006,uLate*.55,fract(seed*61.7+.77)); em*=1.-.96*out_; alb*=1.-.45*out_; } // 4 a.m.: some signs are off
   if(uDay>0.&&(mode<6.||mode==8.)) em*=1.-.85*dayOut(vP);
+#ifndef OWN
+  if(uOut.z>0.){ float on=power(vP); em*=max(on,mode==2.&&fract(seed*83.7)>.93?.3:0.); if(mode==1.||mode==5.||mode==8.) alb*=mix(.6,1.,on); } // a few houses have a generator
+#endif
   vec3 spec,amb=mix(uAmb[1],uAmb[0],N.y*.5+.5)*(1.-.7*uTun)+vec3(.09,.04,.012)*uTun; vec3 l=amb+uMoonCol*max(dot(N,uMoon),0.)*(1.-uTun)+lampLight(vP,N,V,gloss,spec); if(uNoHead<.5) l+=headLight(vP,N);
   l=l/(1.+.32*max(l.r,max(l.g,l.b))); vec3 col=alb*l; float fr=pow(1.-clamp(dot(N,V),0.,1.),4.);
 #ifdef CUBE
@@ -166,13 +172,14 @@ ${TOWN_GLOW}
   col+=spec*mix(vec3(1.),alb,.3); float fg=fogAmt(dist,vP.y); vec3 fc=fogCol(R); col=mix(col,fc,fg)+em*(1.-fg*.72)*mist(dist);
   gl_FragColor=vec4(col,uAlpha); }`;
 
-/** The world material. Give it an atlas texture if any geometry uses sign()/tex(). car:true adds live reflections. */
-export function nightMaterial({ map = null, car = false, paint = null, side = THREE.FrontSide, town = false } = {}) {
+/** The world material. Give it an atlas texture if any geometry uses sign()/tex(). car:true adds live reflections.
+ *  own: has its own battery, so a blackout leaves it alone, as with cars. */
+export function nightMaterial({ map = null, car = false, paint = null, side = THREE.FrontSide, town = false, own = car } = {}) {
   return new THREE.ShaderMaterial({
     vertexShader: VERT,
     fragmentShader: FRAG,
     side,
-    defines: { ...(car && { CUBE: 1 }), ...(town && { TOWN: 1 }) },
+    defines: { ...(car && { CUBE: 1 }), ...(town && { TOWN: 1 }), ...(own && { OWN: 1 }) },
     uniforms: {
       ...U,
       uMap: { value: map },
@@ -185,8 +192,9 @@ export function nightMaterial({ map = null, car = false, paint = null, side = TH
   });
 }
 /** Additive light: lamp cones, beams, halos on the ground. Vertex tint * fx.x, fading by uv.y (1 = bright end) and by view angle when fx.y > 0. */
-export function glowMaterial() {
+export function glowMaterial({ own = false } = {}) {
   return new THREE.ShaderMaterial({
+    defines: own ? { OWN: 1 } : {},
     transparent: true,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
@@ -194,7 +202,11 @@ export function glowMaterial() {
     vertexShader: VERT,
     uniforms: { ...U, uGlow: { value: [1, 1, 0, 0] } },
     fragmentShader: `precision highp float; varying vec3 vP,vN,vC,vO; varying vec2 vUv; varying vec4 vF; uniform float uGlow[4]; ${GLSL}
-  void main(){ if(uMirror>.5&&vP.y<.03) discard; vec3 I=vP-cameraPosition; float d=length(I); float a=vF.x*pow(clamp(vUv.y,0.,1.),1.7); if(vF.y>0.) a*=pow(abs(dot(normalize(vN),I/d)),1.5); if(vF.z>.5&&vF.z<1.5) a*=pow(max(0.,1.-length(vUv-.5)*2.),2.)/max(pow(clamp(vUv.y,.001,1.),1.7),.001); if(vF.z>=10.) a*=uGlow[int(vF.z+.5)-10]; a*=smoothstep(.3,3.,d); gl_FragColor=vec4(vC*a*(1.-fogAmt(d,vP.y)*.8)*mist(d)*(1.-dayOut(vP)),1.); }`,
+  void main(){ if(uMirror>.5&&vP.y<.03) discard; vec3 I=vP-cameraPosition; float d=length(I); float a=vF.x*pow(clamp(vUv.y,0.,1.),1.7); if(vF.y>0.) a*=pow(abs(dot(normalize(vN),I/d)),1.5); if(vF.z>.5&&vF.z<1.5) a*=pow(max(0.,1.-length(vUv-.5)*2.),2.)/max(pow(clamp(vUv.y,.001,1.),1.7),.001); if(vF.z>=10.) a*=uGlow[int(vF.z+.5)-10]; a*=smoothstep(.3,3.,d); gl_FragColor=vec4(vC*a*(1.-fogAmt(d,vP.y)*.8)*mist(d)*(1.-dayOut(vP)),1.);
+#ifndef OWN
+    gl_FragColor.rgb*=power(vP);
+#endif
+  }`,
   });
 }
 /** See-through glass with sky reflections; at rain it beads. */

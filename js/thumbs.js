@@ -96,6 +96,25 @@ export function createThumbs() {
       return i;
     },
     shown: false,
+    /** The two buttons that are only there while they do something. camp: the campaign, or null */
+    extra(camp) {
+      if (!TOUCH) return;
+      const out = camp && camp.blackout,
+        lamps = !!out && (out.dark > 0.3 || !out.lamps),
+        tool = (camp && camp.tools?.label?.()) || '';
+      if (lamps !== self.x1) document.body.classList.toggle('x-lamps', (self.x1 = lamps));
+      if (tool !== self.x2) {
+        document.body.classList.toggle('x-tool', !!tool);
+        const e = document.querySelector('[data-hold="tool"]');
+        if (e) e.textContent = tool;
+        self.x2 = tool;
+      }
+      const wait = !!(tool && camp.tools.waiting());
+      if (wait !== self.x3) document.querySelector('[data-hold="tool"]')?.classList.toggle('wait', (self.x3 = wait));
+    },
+    x1: false,
+    x2: '',
+    x3: false,
     /** Rows for Settings: [heading, buttons..., a line of help] */
     rows(mk) {
       if (!TOUCH) return [];

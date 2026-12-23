@@ -24,6 +24,8 @@ const NAMES = {
   map: ['J', 'Panel at top right, Menu, Map', 'J'],
   go: ['Enter', 'The sign on screen', 'Enter'],
   flash: ['G', 'tap the sign on screen', 'Y'],
+  lamps: ['L', 'the Lights button', 'D-pad down'],
+  tool: ['U', 'the Tool button', 'D-pad up'],
 };
 const name = k => NAMES[k][touch ? 1 : pad() ? 2 : 0];
 
@@ -137,6 +139,7 @@ const GUIDE = [
       ['Bridge jump', 'The middle of the bridge is raised. Speed is everything: use the nitro on the way up.'],
       ['Tofu run', 'Brake early and ease through bends. Long hard turns, big slides and hits spill the water.'],
       ['Shake them', 'The police are behind you from the start. Get out of sight before the time runs out.'],
+      ['Night patrol', 'You drive the police car. Stay close, box them in or knock them until they pull over. Two tools go in the boot.'],
       [
         'Jobs from the bar',
         'Envelopes, escorts and other favours. The line at the top says what to do, and nobody minds if you try again.',
@@ -167,6 +170,12 @@ const GUIDE = [
       ['A warning first', 'A patrol car minds real speeding, the wrong side and crashes. When it lights up, slow down and it lets you go.'],
       ['Get away', 'Break their line of sight and keep it broken until the bar is full. Tunnels, forks, corners and traffic all help.'],
       ['Heat', 'Lamps at the top, one to four. The longer it lasts and the harder you hit them, the more cars come.'],
+      [
+        'Lights out',
+        () =>
+          `In a blackout, switch your lamps off with ${name('lamps')}. They must come much closer to see you, but brake lamps give you away.`,
+      ],
+      ['Tools', () => `Sold at the bar: jammer, pulse and decoy. ${name('tool')} uses one while police chase you. Hold it to change.`],
       ['Pulled over', 'Stand still beside a police car for three seconds and you pay a small fine. You never lose a car or a part.'],
       ['Rather not', 'Switch the police off under Settings in the menu.'],
     ],

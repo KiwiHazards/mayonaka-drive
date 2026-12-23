@@ -17,7 +17,7 @@ for (const e of EVENTS) {
   const t = c.dawnTarget(e),
     par = c.par(e, D.dawnClass(e));
   if (e.type === 'time' || e.type === 'tofu') ok(t.kind === 'time' && t.value < par && t.value > par * 0.75, `${e.id}: ${t.value} against gold ${par}`);
-  else if (e.type === 'shake') ok(t.kind === 'time' && t.value < e.times[0] && t.value > e.times[0] * 0.6, e.id);
+  else if (e.times) ok(t.kind === 'time' && t.value < e.times[0] && t.value > e.times[0] * 0.6, e.id);
   else if (e.type === 'drift') ok(t.kind === 'score' && t.value > e.target[2] && t.value < e.target[2] * 2, e.id);
   else if (e.type === 'jump') ok(t.kind === 'metres' && t.value > e.target[2] && t.value < e.target[2] * 1.3, e.id);
   else ok(t.kind === 'lead' && t.value >= (e.drag ? 20 : 30) && t.value < D.length(e) * 0.1, `${e.id}: lead ${t.value} of ${D.length(e)}`);
