@@ -11,6 +11,7 @@ import { NIGHT, cleanGen } from './gen.js';
 /** Hiring Gen for a night (js/gen.js). About an eighth of a chapter 1 win, a sixteenth of a chapter 2 one */
 export const HIRE = 60000;
 import * as hot from './stash.js';
+import { cleanNightly } from './nightly.js';
 import { cleanMail } from './messages.js';
 import * as notes from './notes.js';
 import { BAR, GIFT_PAINT, SCENES, cleanStory, jobById, next, played } from './story.js';
@@ -1477,6 +1478,8 @@ export class Career {
     s.story = cleanStory(d.story, this.chapter());
     const stash = hot.cleanStash(d.stash, this.standing()); // hidden parts: kept only once one has been heard of
     if (stash) s.stash = stash;
+    const nightly = cleanNightly(d.nightly); // tonight's list: kept only once one has been dealt
+    if (nightly) s.nightly = nightly;
     for (const [id, c] of Object.entries(obj(d.cars))) {
       if (!CAR_STATS[id]) continue;
       const parts = {};

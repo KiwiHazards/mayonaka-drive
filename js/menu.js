@@ -9,6 +9,7 @@ import { ghostRow, ghostFact, ghostHud } from './ghost.js';
 import { restoring, owned, foundCount, restoreRows, rumourScreen } from './finds-ui.js';
 import { tipRows, backRoom } from './stash-ui.js';
 import { dawnRow, dawnResult, markMap, sealRows, garageGoals, recordLines, bookScreen } from './dawn-ui.js';
+import { nightlyScreen, nightlyCount, nightlyDue } from './nightly-ui.js';
 import * as notes from './notes.js';
 import { findOf } from './finds.js';
 import { meetScreens } from './meet.js';
@@ -327,6 +328,11 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     if (!career.state.style && career.styles().length > 1) b.classList.add('cm-new');
     return b;
   };
+  const nightlyItem = item => {
+    const b = item("Tonight's list", '今夜の三本', 'star', () => go('nightly'), 'nightly');
+    b.querySelector('span').append(h('b', { class: 'nl-count', text: '  ' + nightlyCount(career) }));
+    return b;
+  };
   const SCREENS = {
     starter() {
       const id = (sel.starter ||= STARTERS[0]);
@@ -390,6 +396,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       if (car()) preview(car());
       const on = act('racing'),
         slip = act('slipRace');
+      if (!on) nightlyDue(career);
       const item = (label, jp, ico, fn, k) =>
         button([icon(ico), h('span', { text: label }), h('small', { lang: 'ja', text: jp })], fn, { class: 'cm-item', 'data-k': k });
       const hub = panel(
@@ -448,6 +455,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
                   'quit',
                 )
               : null,
+            slip ? null : nightlyItem(item),
             item('Map', '地図', 'race', () => go('map'), 'map'),
             item('Garage', '車庫', 'garage', () => go('garage'), 'garage'),
             car() ? item('Mechanic', '整備士', 'garage', () => go('setup', car()), 'setup') : null,
@@ -1095,6 +1103,12 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       return backRoom(id, carName(id), { career, button, panel, badge, statBars, attempt });
     },
     rumours: () => rumourScreen(findsKit(), tipRows(findsKit())),
+    nightly: () =>
+      nightlyScreen({
+        ...findsKit(),
+        render: () => render(),
+        busy: !!act('racing') || !!act('battling') || !!act('chased'),
+      }),
     messages: () => mailScreen(mailKit()),
     mailResult: r => mailResult(r, mailKit()),
     event(id) {
@@ -1346,6 +1360,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
                 : null,
             h('div', { class: 'cm-money' }, h('dt', { text: 'Money' }), h('dd', {}, '+', money)),
             r.bonus ? h('div', {}, h('dt', { text: '4 a.m. bonus' }), h('dd', { text: '+' + yen(r.bonus) })) : null,
+            r.nightly ? h('div', {}, h('dt', { text: "Tonight's list" }), h('dd', { text: '+' + yen(r.nightly.cash) })) : null,
             h('div', {}, h('dt', { text: 'Fans' }), h('dd', { text: '+' + num(r.fans) })),
             ghostFact(r.ghost, h),
             dawnResult(e, r, clock),
@@ -1826,6 +1841,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       records: 'records',
       book: 'book',
       rumours: 'rumours',
+      nightly: 'nightly',
       messages: 'messages',
       settings: 'settings',
       styles: 'styles',
