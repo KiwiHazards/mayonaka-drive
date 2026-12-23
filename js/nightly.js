@@ -301,7 +301,7 @@ export function words(q) {
   const e = q.ev && event(q.ev),
     place = PLACES.find(p => p.id === q.at)?.name;
   return {
-    trap: () => ({ text: `Pass the ${TRAPS.find(t => t.id === q.at).name} speed trap at ${q.t} km/h` }),
+    trap: () => ({ text: `Speed trap, ${TRAPS.find(t => t.id === q.at).name}: ${q.t} km/h or more` }),
     chain: () => ({ text: `Bank a chain of ${num(q.t)} points in ${place}`, note: 'Free roam. Where the chain ends counts.' }),
     slide: () => ({ text: `Score ${num(q.t)} in one slide`, note: 'Free roam. Slide points, before the multiplier.' }),
     near: () => ({ text: `${q.t} near misses in one chain`, note: 'Free roam.' }),
