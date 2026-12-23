@@ -1,7 +1,7 @@
 // The inside of Night Owl Tuning, built once. Room space: x right, z towards the back wall, y up, the car's bay at 0, 0.
 // The shutter is the front wall (z = FRONT) and the lane runs beyond it. Walls are drawn in "wall space": x along the
 // wall, z out from it, so the same helpers furnish any side.
-import { THREE, Mesher, Atlas, V3, lin, rng } from '../kit.js';
+import { THREE, Mesher, Atlas, V3, rng } from '../kit.js';
 
 export const LEFT = -5.2,
   RIGHT = 4.6,
@@ -160,12 +160,12 @@ function pictures(atlas) {
   });
   P.fire = card(96, 36, '#c02a2a', g => centre(g, '火気注意', 96, 8, '#fff4e4', 20));
   P.rates = card(96, 120, '#ede6d2', g => {
-    centre(g, '工賃表', 96, 6, '#201c30', 18);
+    centre(g, '工賃', 96, 6, '#201c30', 18);
     g.fillStyle = '#c02a2a';
     g.fillRect(8, 28, 80, 2);
     ['オイル', 'タイヤ', 'ブレーキ', '車検', '板金'].forEach((s, i) => {
       text(g, s, 8, 36 + i * 16, '#201c30', 11);
-      text(g, ['¥2,500', '¥6,000', '¥9,800', '相談', '相談'][i], 56, 36 + i * 16, '#201c30', 11);
+      text(g, ['¥2,500', '¥6,000', '¥9,800', '¥15,000', '¥30,000'][i], 52, 36 + i * 16, '#201c30', 11);
     });
   });
   P.calendar = card(96, 128, '#f2eee2', g => {
@@ -318,7 +318,7 @@ function shell(m, g) {
 }
 
 // ---------------------------------------------------------------- along the walls
-function furnish(m, g, P, r, lamps) {
+function furnish(m, g, P, r) {
   const wall = name => m.move(SIDES[name].at[0], 0, SIDES[name].at[1], SIDES[name].ry);
   const hang = (rect, x, y, w, z = 0.075, k = 0.22) => {
     m.set('#ffffff', k, 0, 1).sign(rect, x, y, z, w);
@@ -833,4 +833,3 @@ export function mechanic(m) {
   m.bar([-0.06, 1.49, 0.09], [-0.1, 1.28, 0.2], 0.06).bar([0.07, 1.49, 0.085], [0.09, 1.36, 0.18], 0.055);
   return m;
 }
-export { lin };
