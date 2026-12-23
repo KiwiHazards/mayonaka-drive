@@ -4,6 +4,7 @@ import { createGps } from './gps.js';
 import { createBar } from './bar.js';
 import { GIFT_PAINT, jobById } from './story.js';
 import { createBench, LIGHTS } from './gauges.js';
+import { createGuideBench } from './guide.js';
 import { ghostRow, ghostFact, ghostHud } from './ghost.js';
 import { restoring, owned, foundCount, restoreRows, rumourScreen } from './finds-ui.js';
 import { tipRows, backRoom } from './stash-ui.js';
@@ -137,7 +138,8 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
   };
 
   root.classList.add('cm');
-  const bench = createBench();
+  const bench = createBench(),
+    road = createGuideBench();
   const veil = h('div', { class: 'cm-screen', hidden: true });
   const live = h('div', { class: 'cm-sr', role: 'status', 'aria-live': 'polite' });
   const settingsSlot = h('div', { class: 'cm-settings' });
@@ -211,7 +213,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       label,
     );
   const go = (screen, arg) => {
-    if (['garage', 'dealer', 'bar', 'setup', 'tune', 'look', 'gauges', 'mods'].includes(screen) && act('chased')) {
+    if (['garage', 'dealer', 'bar', 'setup', 'tune', 'look', 'gauges', 'gps', 'mods'].includes(screen) && act('chased')) {
       sound('deny');
       return pop('Lose the police first', 'warn');
     }
@@ -572,6 +574,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
                     button('Setup', () => go('setup', k), { 'data-k': 'setup' }),
                     button('Look', () => go('look', k), { 'data-k': 'look' }),
                     button('Gauges', () => ((sel.gauge = null), go('gauges', k)), { 'data-k': 'gauges' }),
+                    button('GPS', () => ((sel.gps = null), go('gps', k)), { 'data-k': 'gps' }),
                     career.state.stash ? button('Back room', () => go('mods', k), { 'data-k': 'mods' }) : null,
                     tuner.hireButton(k),
                   ),
@@ -945,6 +948,55 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
         ),
       ];
       return panel('side', 'Gauges', 'メーター', body, payBar());
+    },
+    /** What the navigation puts on the road: bought and fitted like a gauge cluster */
+    gps(id) {
+      preview(id, null, null, 'gauges');
+      const list = GAUGE_IDS.filter(k => GAUGES[k].kind === 'gps'),
+        now = list.find(k => career.gaugeFitted(id, k)),
+        open = (sel.gps ||= now);
+      road.show(open, GAUGES[open].name);
+      const take = k => {
+        const { name, price } = GAUGES[k];
+        if (career.ownsGauge(k)) {
+          settle();
+          return attempt(career.fitGauge(id, k), name + ' on');
+        }
+        buy(name, price, () => attempt(career.buyGauge(id, k), name + ' bought'), { key: 'fit' });
+      };
+      const body = [
+        road.el,
+        h('div', { class: 'cm-sub' }, h('span', { text: carName(id) }), h('small', { text: GAUGES[now].name })),
+        list.map(k => {
+          const g = GAUGES[k],
+            own = career.ownsGauge(k),
+            short = g.price - career.state.cash;
+          return row(
+            k,
+            k === open,
+            () => {
+              sel.gps = k;
+              settle();
+              render();
+            },
+            g.name,
+            k === now ? 'Fitted' : own ? 'Yours' : yen(g.price),
+            h('small', { lang: 'ja', text: g.jp }),
+            () => [
+              h('p', { text: g.desc }),
+              k === now
+                ? h('p', { class: 'cm-good', text: 'Fitted to this car.' })
+                : button(own ? 'Fit' : short > 0 ? `${yen(short)} short` : `Buy and fit for ${yen(g.price)}`, () => take(k), {
+                    class: 'cm-primary',
+                    'data-k': 'fit',
+                    ...(!own && short > 0 ? { 'aria-disabled': 'true', why: 'Not enough money' } : {}),
+                  }),
+            ],
+          );
+        }),
+        h('p', { class: 'cm-note', text: 'A line needs somewhere to go: set a destination on the map, or start an event.' }),
+      ];
+      return panel('side', 'GPS', 'ナビ', body, payBar());
     },
     records() {
       const st = career.state.stats,
@@ -1641,7 +1693,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       scroll = fresh ? [] : [...veil.querySelectorAll('.cm-body,.cm-events')].map(e => e.scrollTop);
     lastFocus = null;
     counter++;
-    if (!['starter', 'hub', 'garage', 'dealer', 'tune', 'look', 'gauges', 'setup', 'mods'].includes(screen)) endPreview();
+    if (!['starter', 'hub', 'garage', 'dealer', 'tune', 'look', 'gauges', 'gps', 'setup', 'mods'].includes(screen)) endPreview();
     veil.dataset.screen = screen;
     const el = SCREENS[screen](arg);
     styles.dress(screen, arg, el);
@@ -1704,6 +1756,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       tune: 'tune',
       look: 'look',
       gauges: 'gauges',
+      gps: 'gps',
       mods: 'mods',
       map: 'map',
       garage: 'garage',

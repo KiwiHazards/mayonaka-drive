@@ -1415,8 +1415,6 @@ export class Campaign {
   // ---------- what the HUD needs ----------
   /** For the maps: every rival's true place on the road network, and the way a loop event goes */
   mapState() {
-    const ev = this.ev,
-      run = this.mode === 'grid' || this.mode === 'run' || this.mode === 'done';
     return {
       rivals: this.job
         ? [
@@ -1436,15 +1434,16 @@ export class Campaign {
               return { road: RING[di], s, lat: r.lat };
             })
             .concat(this.police.marks()),
-      course:
-        run && this.cr
-          ? this.cr.course()
-          : run && !ev.road
-            ? { di: ev.di, s: ev.s, dist: this.dist, gone: this.gone }
-            : this.battle.now?.at
-              ? { ...this.battle.now.at, dist: FAR, gone: this.gone }
-              : null,
+      course: this.course,
     };
+  }
+  /** The way round the loop an event or a battle takes: {di, s, dist, gone}, a street race's own (js/cityrace.js), or null */
+  get course() {
+    const { ev, mode } = this;
+    const run = mode === 'grid' || mode === 'run' || mode === 'done';
+    if (run && this.cr) return this.cr.course();
+    if (run && !ev.road) return { di: ev.di, s: ev.s, dist: this.dist, gone: this.gone };
+    return this.battle.now?.at ? { ...this.battle.now.at, dist: FAR, gone: this.gone } : null;
   }
   rivalPrompt() {
     const r = this.mode === 'roam' ? this.battle.near : null;
