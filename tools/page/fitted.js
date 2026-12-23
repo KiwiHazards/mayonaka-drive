@@ -209,6 +209,114 @@ for (const id of CAR_IDS)
     h.setParts({});
   }
 
+// the number plate: whatever of it shows on the car as built must still show with the intercooler (and with everything) on it
+const PLATE = {
+    momo: [0.285, -1.735],
+    tsubame: [0.235, -2.155],
+    royale: [0.3, -2.33],
+    kagero: [0.27, -2.28],
+    suisei: [0.17, -2.15],
+    raiden: [0.41, -2.352],
+    gekko: [0.17, -2.23],
+  },
+  EYES = [
+    [0, 0.75, -7],
+    [0, 1.6, -5],
+    [2.4, 1, -5],
+    [-2.4, 1, -5],
+    [3.3, 1.25, -4.6],
+    [-3.3, 1.25, -4.6],
+    [4.5, 0.6, -4],
+    [-4.5, 0.6, -4],
+  ],
+  ray = new T.Raycaster();
+for (const id of CAR_IDS) {
+  const h = buildCar(id),
+    body = h.parts.body,
+    stock = new Set(meshes(h)),
+    [y0, z] = PLATE[id],
+    seen = [];
+  body.position.set(0, 0, 0);
+  body.rotation.set(0, 0, 0);
+  h.group.updateMatrixWorld(true);
+  // nearest solid thing on the line from the eye to a point of the plate, short of the plate itself
+  const hides = (list, eye, p, gap) => {
+    const e = new T.Vector3(...eye),
+      d = p.distanceTo(e);
+    ray.set(e, p.clone().sub(e).normalize());
+    ray.far = d - gap;
+    return ray.intersectObjects(list, false).length > 0;
+  };
+  const solid = [...stock].filter(o => body.children.includes(o) && !o.material.transparent);
+  for (let i = 0; i <= 32; i++)
+    for (let j = 0; j <= 16; j++) {
+      const p = new T.Vector3(-0.1627 + (0.326 * i) / 32, y0 + 0.002 + (0.161 * j) / 16, z);
+      for (const eye of EYES) if (!hides(solid, eye, p, 0.004)) seen.push([eye, p]);
+    }
+  for (const [label, parts] of [
+    ['turbo 2', { turbo: 2 }],
+    ['turbo 3', { turbo: 3 }],
+    ['everything', FULL],
+  ]) {
+    h.setParts(parts);
+    body.position.set(0, 0, 0);
+    h.group.updateMatrixWorld(true);
+    const added = addedTo(h, stock).filter(o => !o.isInstancedMesh),
+      lost = seen.filter(([eye, p]) => hides(added, eye, p, 0.001));
+    say(
+      !lost.length,
+      `${id}: ${label} covers none of the front plate (${lost.length} of ${seen.length} sight lines${
+        lost.length ? `, x ${Math.min(...lost.map(l => l[1].x)).toFixed(2)} to ${Math.max(...lost.map(l => l[1].x)).toFixed(2)}, y up to ${Math.max(...lost.map(l => l[1].y)).toFixed(3)}` : ''
+      })`,
+    );
+  }
+  h.setParts({});
+}
+
+// many previews, as on the Tune screen: what is kept stays bounded and nothing a car shows is thrown away
+{
+  const { kept } = await import('./js/fitted.js'),
+    cars = CAR_IDS.flatMap(id => [buildCar(id, { detail: 'rival' }), buildCar(id)]),
+    stocks = cars.map(h => new Set(meshes(h))),
+    gone = new Set(),
+    watched = new Set(),
+    wears = cars.map(() => ({})),
+    bound = () => kept().spare + kept().used,
+    before = kept().used;
+  const shape = (h, i) => addedTo(h, stocks[i]).filter(o => !o.isInstancedMesh).map(o => o.geometry);
+  const sizes = cars.map(() => null);
+  let most = 0,
+    lost = 0;
+  for (let n = 0; n < 300; n++) {
+    const i = rnd(cars.length),
+      h = cars[i];
+    wears[i] = { ...any(), aero: 1 + rnd(3), engine: rnd(4) };
+    h.setParts(wears[i]);
+    drive(h);
+    const [g] = shape(h, i);
+    sizes[i] = g.attributes.position.count;
+    if (!watched.has(g)) {
+      watched.add(g);
+      g.addEventListener('dispose', () => gone.add(g));
+    }
+    most = Math.max(most, kept().all);
+    if (kept().all > bound()) lost++;
+    // what every car shows is still the geometry it was given, whole
+    cars.forEach((c, j) => sizes[j] && shape(c, j).some(x => gone.has(x) || x.attributes.position.count !== sizes[j]) && lost++);
+  }
+  const limit = kept().spare + before + cars.length;
+  say(most <= limit && !lost, `300 mixes over ${cars.length} cars: at most ${most} merged bodies kept (bound ${limit}), ${lost} faults`);
+  say(gone.size > 100, `the unused ones are disposed (${gone.size} of ${watched.size})`);
+  // the same mix again after all that draws the same picture, on the player's seven
+  for (const id of CAR_IDS) {
+    const mix = { engine: 2, turbo: 3, aero: 2, nitro: 2, weight: 3 },
+      a = shot(id, mix, 'front');
+    for (let n = 0; n < 40; n++) D.useCar(id).setParts({ ...any(), aero: 1 + rnd(3) });
+    say(shot(id, mix, 'front') === a, `${id}: a mix built again after being thrown away gives the identical picture`);
+  }
+  cars.forEach(c => c.setParts({}));
+}
+
 // the picture itself: as built, then after wearing everything and taking it off again
 for (const id of CAR_IDS) {
   const a = shot(id, {}, 'rear');

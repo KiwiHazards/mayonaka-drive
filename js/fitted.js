@@ -21,7 +21,8 @@ const PAINT = [[1, 1, 1], 0, 0.85, 7],
 
 /**
  * Where each car's own bumpers are, which the parts have to follow. front, rear: [height of the lower edge, how far the bumper
- * stands out from the plan outline there]. core: the intercooler in the mouth [height, half height, half width, offset], at turbo 2 and 3.
+ * stands out from the plan outline there]. core: the intercooler, flush in the mouth, at turbo 2 and 3: [height, half height, from x, to x, how far the bumper stands out at its
+ * lower and upper edge, how far the pipes reach sideways]. From x above 0 it is two halves, either side of the number plate.
  * pipe: z where a new tailpipe ends (clear of the bumper, inside the hitbox).
  */
 const CAR = {
@@ -29,8 +30,8 @@ const CAR = {
     front: [0.2, 0.078],
     rear: [0.23, 0.074],
     core: [
-      [0.255, 0.035, 0.2, 0.082],
-      [0.262, 0.048, 0.235, 0.086],
+      [0.246, 0.026, 0, 0.2, 0.058, 0.069, 0.04],
+      [0.246, 0.03, 0, 0.215, 0.055, 0.069, 0.04],
     ],
     pipe: 1.778,
   },
@@ -38,8 +39,8 @@ const CAR = {
     front: [0.19, 0.074],
     rear: [0.25, 0.07],
     core: [
-      [0.285, 0.04, 0.27, 0.078],
-      [0.285, 0.052, 0.33, 0.082],
+      [0.272, 0.028, 0.214, 0.308, 0.075, 0.075, 0],
+      [0.272, 0.036, 0.228, 0.325, 0.075, 0.075, 0],
     ],
     pipe: 2.19,
   },
@@ -47,8 +48,8 @@ const CAR = {
     front: [0.175, 0.072],
     rear: [0.22, 0.09],
     core: [
-      [0.256, 0.032, 0.3, 0.118],
-      [0.258, 0.042, 0.34, 0.122],
+      [0.258, 0.026, 0, 0.29, 0.099, 0.115, 0],
+      [0.257, 0.031, 0, 0.312, 0.099, 0.115, 0.015],
     ],
     pipe: 2.358,
   },
@@ -56,8 +57,8 @@ const CAR = {
     front: [0.165, 0.04],
     rear: [0.17, 0.004],
     core: [
-      [0.275, 0.042, 0.31, 0.012],
-      [0.28, 0.056, 0.41, 0.016],
+      [0.285, 0.032, 0.2, 0.34, 0.005, 0.005, 0.03],
+      [0.285, 0.042, 0.195, 0.385, 0.005, 0.005, 0.05],
     ],
     pipe: 2.325,
   },
@@ -65,8 +66,8 @@ const CAR = {
     front: [0.16, 0.045],
     rear: [0.17, 0.008],
     core: [
-      [0.272, 0.048, 0.25, 0.012],
-      [0.272, 0.064, 0.32, 0.018],
+      [0.272, 0.043, 0, 0.24, 0.005, 0.005, 0.04],
+      [0.272, 0.058, 0, 0.3, 0.006, 0.006, 0.05],
     ],
     pipe: 2.215,
   },
@@ -74,8 +75,8 @@ const CAR = {
     front: [0.155, 0.11],
     rear: [0.2, 0.072],
     core: [
-      [0.31, 0.056, 0.32, 0.094],
-      [0.31, 0.072, 0.41, 0.098],
+      [0.31, 0.052, 0, 0.32, 0.087, 0.087, 0.05],
+      [0.31, 0.068, 0, 0.4, 0.087, 0.087, 0.06],
     ],
     pipe: 2.378,
   },
@@ -83,14 +84,32 @@ const CAR = {
     front: [0.12, 0.084],
     rear: [0.155, 0.032],
     core: [
-      [0.205, 0.038, 0.2, 0.012],
-      [0.212, 0.052, 0.22, 0.02],
+      [0.205, 0.035, 0, 0.19, 0.006, 0.006, 0.04],
+      [0.212, 0.05, 0, 0.22, 0.006, 0.006, 0.05],
     ],
     pipe: 2.315,
   },
 };
 
-const cache = new Map();
+// Merged bodywork by car, build and levels. The Tune screen previews a new mix at every focus, so only what some car shows and the
+// last SPARE others are kept; the rest is disposed. The wheel pieces are few (one per brake and tyre level) and stay.
+const cache = new Map(),
+  turning = new Map(),
+  SPARE = 24;
+/** How much merged bodywork is held, and how much of it is on a car (for the checks) */
+export const kept = () => ({ all: cache.size, used: [...cache.values()].filter(e => e.users).length, spare: SPARE });
+/** Drop the oldest of what nothing shows until SPARE are left */
+function trim() {
+  let spare = 0;
+  for (const e of cache.values()) if (!e.users) spare++;
+  for (const [key, e] of cache) {
+    if (spare <= SPARE) break;
+    if (e.users) continue;
+    e.g?.dispose();
+    cache.delete(key);
+    spare--;
+  }
+}
 
 /**
  * Called once for each car built (js/fleet.js). kit: {group, body, skin, S (its Shell), specs, wheels, coarse (a rival, seen from
@@ -105,6 +124,7 @@ export function fitted(id, kit) {
     disc = null,
     cal = null,
     base = null,
+    held = null,
     hooked = false;
   const lv = v => clamp(v | 0, 0, 3);
 
@@ -158,8 +178,8 @@ export function fitted(id, kit) {
 
     // ----- bodywork: everything that does not turn with a wheel -----
     const bk = `${id} ${coarse ? 1 : 0} ${e} ${t} ${we} ${ae} ${ni}`;
-    let g = cache.get(bk);
-    if (g === undefined) {
+    let entry = cache.get(bk);
+    if (!entry) {
       const m = new Mesher(),
         k = tools(m, id, kit);
       if (e) exhausts(k, e);
@@ -172,8 +192,16 @@ export function fitted(id, kit) {
       if (ae > 1) skirts(k, ae);
       if (ae > 2) race(k);
       if (ni) bottles(k, ni);
-      cache.set(bk, (g = m.empty ? null : m.build()));
+      entry = { g: m.empty ? null : m.build(), users: 0 };
     }
+    // newest at the end; what this car wore before is free to go unless another car wears it too
+    entry.users++;
+    cache.delete(bk);
+    cache.set(bk, entry);
+    if (held) held.users--;
+    held = entry;
+    trim();
+    const g = entry.g;
     if (g) {
       if (!mesh) {
         mesh = new THREE.Mesh(g, skin);
@@ -245,7 +273,7 @@ const M = new THREE.Matrix4(),
 /** disc: brake disc and tyre wall (they turn). caliper: the part that stays, drawn at the top and turned into place */
 function wheelBits(br, ty, disc, caliper) {
   return (
-    cache.get(`w ${br} ${ty} ${+disc} ${+caliper}`) ||
+    turning.get(`w ${br} ${ty} ${+disc} ${+caliper}`) ||
     (() => {
       const m = new Mesher(),
         s = st => m.set(...st),
@@ -363,7 +391,7 @@ function wheelBits(br, ty, disc, caliper) {
         sector(r1 - 0.008, r1 - 0.002, -A * 0.7, A * 0.7, 0.0318);
       }
       const g = m.build();
-      cache.set(`w ${br} ${ty} ${+disc} ${+caliper}`, g);
+      turning.set(`w ${br} ${ty} ${+disc} ${+caliper}`, g);
       return g;
     })()
   );
@@ -501,43 +529,54 @@ function exhausts(k, e) {
   }
 }
 
-/** A finned core in the front opening, with end tanks; at 3 it is bigger and the polished pipes show */
+/** A finned core let into the front opening, flush with it, with slim end tanks; at 3 it is bigger and the polished pipes show */
 function intercooler(k, t) {
   const { m, S, c } = k,
-    [y, hh, w, o] = c.core[t - 2],
-    at = (x, yy, more = 0) => k.out(Math.sign(x) || 1, S.uF(Math.abs(x)), yy, more, { ref: y, swept: o }),
-    strip = (x0, x1, y0, y1, more, n = 10) =>
-      patch(m, (x, v) => at(x, lerp(y0, y1, v), more), span(x0, x1, n), [0, 1], [0, 0, -1], { full: true });
-  k.s(MATT);
-  strip(-w - 0.012, w + 0.012, y - hh - 0.012, y + hh + 0.012, 0.001, 14);
-  // fins across the core, and fine uprights
-  const n = t === 2 ? 5 : 7;
-  for (let i = 0; i < n; i++) {
-    const a = y - hh + (2 * hh * i) / n;
-    k.s([[0.42, 0.45, 0.52], 0.32, 0.8, 0]);
-    strip(-w, w, a + 0.002, a + (2 * hh) / n - 0.005, 0.005, 14);
-  }
-  k.s(MATT);
-  for (let x = -w + 0.045; x < w - 0.02; x += 0.045) strip(x, x + 0.007, y - hh, y + hh, 0.007, 1);
-  // end tanks
-  for (const s of [-1, 1]) {
-    const a = at(s * (w + 0.012), y - hh - 0.012, 0.012),
-      b = at(s * (w + 0.012), y + hh + 0.012, 0.012);
-    k.s(CHROME);
-    m.bar(a, b, 0.038, 8);
-    if (t === 3) {
-      // boost pipe coming out of the tank and turning back into the body
-      const p = at(s * (w + 0.012), y - hh * 0.3, 0.016),
-        q = at(s * (w + 0.085), y - hh * 0.45, 0.02),
-        r = at(s * (w + 0.1), y - hh - 0.02, -0.03);
-      k.s([[0.6, 0.62, 0.68], 0.25, 0.95, 14]);
-      m.bar(p, q, 0.052, 8).bar(q, r, 0.052, 8);
-      k.s([[0.02, 0.09, 0.45], 0.25, 0.6, 0]); // silicone coupler
-      const mid = [0, 1, 2].map(i => lerp(p[i], q[i], 0.55)),
-        mid2 = [0, 1, 2].map(i => lerp(p[i], q[i], 0.85));
-      m.bar(mid, mid2, 0.062, 8);
+    [y, hh, x0, x1, o0, o1, reach] = c.core[t - 2],
+    at = (x, yy, more = 0) => {
+      const o = lerp(o0, o1, clamp((yy - y + hh) / (2 * hh), 0, 1));
+      return k.out(Math.sign(x) || 1, S.uF(Math.abs(x)), yy, more, { ref: yy, swept: o });
+    },
+    strip = (a, b, ya, yb, more, n) =>
+      patch(m, (x, v) => at(x, lerp(ya, yb, v), more), span(a, b, n), span(0, 1, yb - ya > 0.02 ? 6 : 1), [0, 0, -1], { full: true }),
+    n = t === 2 ? 4 : 6;
+  for (const [a, b] of x0
+    ? [
+        [-x1, -x0],
+        [x0, x1],
+      ]
+    : [[-x1, x1]]) {
+    const cols = x0 ? 5 : 14;
+    k.s(MATT);
+    strip(a - 0.006, b + 0.006, y - hh - 0.006, y + hh + 0.006, 0.0015, cols);
+    // fins across the core, and fine uprights
+    for (let i = 0; i < n; i++) {
+      const yy = y - hh + (2 * hh * i) / n;
+      k.s([[0.42, 0.45, 0.52], 0.3, 0.8, 0]);
+      strip(a, b, yy + 0.0015, yy + (2 * hh) / n - 0.004, 0.0045, cols);
     }
+    k.s(MATT);
+    for (let x = a + 0.035; x < b - 0.015; x += 0.035) strip(x, x + 0.005, y - hh, y + hh, 0.0062, 1);
+    // end tanks, half sunk into the opening
+    k.s(CHROME);
+    for (const x of [a - 0.006, b + 0.006]) m.bar(at(x, y - hh - 0.004, -0.009), at(x, y + hh + 0.004, -0.009), 0.028, 8);
   }
+  if (t === 3)
+    for (const s of [-1, 1]) {
+      // boost pipe out of the outer tank and back into the body
+      const p = at(s * (x1 + 0.006), y - hh * 0.4, -0.004),
+        q = at(s * (x1 + 0.006 + reach * 0.7), y - hh * 0.75, -0.006),
+        r = at(s * (x1 + 0.006 + reach), y - hh - 0.012, -0.034);
+      k.s([[0.6, 0.62, 0.68], 0.25, 0.95, 14]);
+      m.bar(p, q, 0.032, 8).bar(q, r, 0.032, 8);
+      k.s([[0.02, 0.09, 0.45], 0.25, 0.6, 0]); // silicone coupler
+      m.bar(
+        [0, 1, 2].map(i => lerp(p[i], q[i], 0.5)),
+        [0, 1, 2].map(i => lerp(p[i], q[i], 0.92)),
+        0.039,
+        8,
+      );
+    }
 }
 
 /** Twill over the bonnet: a fine weave following the metal, inside the shut lines, leaving the lamp lids painted */
