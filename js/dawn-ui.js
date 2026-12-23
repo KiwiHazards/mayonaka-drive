@@ -51,17 +51,9 @@ export function dawnResult(e, r, clock) {
 export function markMap(el, career, events) {
   if (!dawn.open(career.state)) return el;
   for (const e of events)
-    for (const at of el.querySelectorAll(`[data-k="ev-${e.id}"], [data-pin="${e.id}"]`)) {
-      const got = career.state.dawn?.[e.id] != null;
-      at.append(
-        mk('span', {
-          className: 'dw-mark' + (got ? ' won' : ''),
-          lang: 'ja',
-          textContent: '暁',
-          title: got ? 'Dawn reached' : 'Dawn open',
-        }),
-      );
-    }
+    if (career.state.dawn?.[e.id] != null)
+      for (const at of el.querySelectorAll(`[data-k="ev-${e.id}"], [data-pin="${e.id}"]`))
+        at.append(mk('span', { className: 'dw-mark', lang: 'ja', textContent: '暁', title: 'Dawn reached' }));
   return el;
 }
 

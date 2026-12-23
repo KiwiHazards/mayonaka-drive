@@ -21,16 +21,9 @@
   width: 16px;
   height: 16px;
   text-align: center;
-  color: var(--ui-gold, #ffd9a0);
-  border: 1px solid currentColor;
-  opacity: 0.6;
-}
-.cm .dw-mark.won,
-.cm .dw-seal {
-  opacity: 1;
   color: #1c1128;
   background: #ffd070;
-  border-color: #ffd070;
+  border: 1px solid #ffd070;
 }
 .cm .dw-seal {
   display: inline-block;
@@ -40,13 +33,10 @@
   position: absolute;
   right: -7px;
   top: -7px;
-  background: #1c1128;
-}
-.cm .cm-pin .dw-mark.won {
-  background: #ffd070;
 }
 .cm .dw-goals {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 3px;
   margin: 0;
   padding: 0;
@@ -59,7 +49,12 @@
   justify-content: space-between;
   gap: 10px;
 }
+.cm .dw-goals span {
+  flex: 1 1 0;
+  min-width: 0;
+}
 .cm .dw-goals b {
+  flex: none;
   font-weight: 400;
   white-space: nowrap;
   color: var(--ui-dim, #c9a7b0);
@@ -149,7 +144,9 @@
   border: 2px solid #ffd070;
   border-radius: 0;
 }
-#dawn-note[hidden] {
+#dawn-note[hidden],
+body:has(.cm-open) #dawn-note,
+body.photo #dawn-note {
   display: none;
 }
 #dawn-note b {
