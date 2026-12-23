@@ -101,6 +101,7 @@ export class Nights {
   want() {
     if (this.forced) return this.forced;
     if (this.camp.finds?.busy) return this.on; // a barn find opens under tonight's sky
+    if (this.camp.E.S.di === 5) return 'clear'; // from the parking garage you look at the city of a clear night
     return this.camp.mode === 'roam' && !this.off ? this.night : 'clear';
   }
   get dens() {

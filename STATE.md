@@ -54,6 +54,20 @@ Tsukimi Pass, 3.3 km, 144 m of climb, six hairpins, by the kerb lane of the nort
 Automatic driver, keyboard, stock cars, seconds or points (gold, silver, bronze): Up to the moon 115 (120, 128, 139); I, ro, ha 1,900 to 2,070 points (3,200, 2,000, 1,000); Breakfast in the valley 108 to 113 (124, 133, 144); Rain on the moon 109 to 114 (114, 122, 132); the duel is lost by 3 to 35 m.
 24 round trips in traffic with six cars: no bad value, no stop. Not checked: feel, sound and frame rate on real hardware; gold in the drift.
 
+## Tokyo Drift pack (task 22)
+Hoshimi Parking, a parking garage with a spiral up five floors to an open roof, by a door on Showa-dori in Akihabara (stop at the marker, Enter). Five events: Five floors up, one long slide (chapter 2), a time trial down (4), and tandems with Nao (2), Kaoru on the pass (3) and Shin (4): follow a rival's slide closely, then lead. Crowds behind rails at drift2, city3 and the garage's drifts win up to a fifth of the event's fans for clean slides close by. None of the five is needed for the story.
+
+| Check | Result |
+|---|---|
+| Walls, 520 throws at up to 280 km/h, both ways, three step sizes, twice | 80,604 steps, nobody out; one corner 12 cm deep for one step. R always puts the car right |
+| Ten cameras, 22,920 places | None in a wall or floor, none outside the building |
+| Tandem by automatic driver, stock cars | Good follower: gold in every event, in most cars. Hanging back or bumping: never gold |
+| Events in the game | climb2 gold with 11,000 to 15,000 points (gold 7,000), down4 48.4 s (gold 51); on/off keys: gold up, silver in the tandem |
+| Draw calls in the garage | 129 at most, 0.3 million triangles |
+| Joined with task 20, against `main` | Casual 0.0, physics identical, the loop events (`events.js`) the same, story order and battle prizes the same. Pass events differ by tenths with traffic only: new objects use up random numbers |
+
+Not checked by a person: how hard it is by hand (the automatic drivers slide far better than most people, so the drift medals may be too hard or too easy), the sound of the cheer, frame rate, real phones and gamepads. Royale, Raiden and Gekko are poor at following Shin when driven by the automatic driver.
+
 ## Next
 Tasks 7 to 15 (tracks A and B, the mountain pass, cabins and downtown shops), the police and the bar's story are built and joined, see their sections.
 

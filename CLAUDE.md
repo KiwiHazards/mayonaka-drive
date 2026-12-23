@@ -86,6 +86,7 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/ending.mjs OUT W H [1]`, `tools/page/ending.js` | Pictures of the ending; that it restores everything, from downtown too, and when it may start |
 | `tools/page/joined.js` | Features built apart, together: a changing night through the garage and a meet, a found car in the workshop and at a pink slip, a find that waits for a battle |
 | `tools/page/shops.js` | Downtown shops: clearance, guidance, drive up, buy, leave, stills |
+| `tools/tandem.mjs`, `tools/page/garage.js PART=walls\|cameras\|events\|door\|cost\|shots SNAP=0 KEYS=0 PHOTO=0 SHOTS=[]` | Hoshimi Parking, tandems and crowds. Node: the scoring, and three kinds of driver against the medals (good gets gold, hanging back or bumping does not; exits with 1); `record` makes js/tandemruns.js again, needed after a handling change. In the game: walls at any speed, all cameras, the events driven, the door, stills |
 | `tools/intro.mjs OUT W H [1]` | Start-up, title, save account, icon and counter, desktop or phone |
 | `tools/sheet.py`, `tools/diff.py` | Contact sheet, image difference |
 
@@ -99,6 +100,8 @@ Only one district is shown at a time. `di` 0 Roppongi (street, 2220 m), 1 Shinju
 `di` 3 is downtown: eight straight roads and 16 junctions in the middle of the loop, all in js/net.js. In free roam the kerb lane of a tunnel fork leads into it. Crossing a junction hands the car from one road's `s, lat` to the other's (`handOver`).
 
 The mountain pass (`di` 4, road `pass`, js/passroad.js) is the one road with hills: `path.climb` gives it height, `path.y(s)` and `path.slope(s)` read it, `path.pos` includes it. It is about 5 m wide each side (`half(s, side)`), has one lane each way, one tunnel at the bottom (`dead`) and a car park at the top. It is built on first use, never in casual mode. Police, highway battles and story cars do not go there (`carry`, `Police.due`, `Runner.through`); `WALL`, lanes at 5.4 and `LIMITS` in js/police.js only fit `di` 0 to 3. Events there may have `dir: -1` for downhill, and `to` together with `limit`.
+
+The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp, a spiral of five turns (radius 24 m, 151 m a turn) and an open roof, 920 m. Floors lie over floors, so x and z alone do not say where you are: use `s`, or `nearest(x, z, near)`. It has no traffic, police or weather. You enter by a door on Showa-dori (s 390) through a fade, not by a crossing: `route` knows the door only for ways that begin or end inside.
 
 ## Code map
 | File | What |
@@ -139,6 +142,9 @@ The mountain pass (`di` 4, road `pass`, js/passroad.js) is the one road with hil
 | js/squad.js | Patrol car and interceptor models |
 | js/passroad.js, js/passdrive.js | Mountain pass: plan, height, width, camera limits; its traffic and the rival of its duel |
 | js/districts/{pass,passland,passplaces}.js | Its world: road and sky; land, woods, distant city; lamps, signs, tea house, shrine, vending machines, lookout |
+| js/garageroad.js, js/garagedoor.js, js/districts/garage.js | Hoshimi Parking: plan, height, walls and camera limits (Node too); its door on the street, going in and out, what a long slide is worth; its world, built the first time you go in |
+| js/tandem.js, js/tandemruns.js | Tandem drifting (events with `lead`): `points` is the whole scoring, `Partner` the rival, who replays a recorded run at a pace to suit your car, `Tandem` joins them to the campaign (`camp.duo`). The runs are made by tools/tandem.mjs |
+| js/crowd.js | Crowd nights: `STANDS` (where, per event), `Praise` (when a slide wins fans), the figures, rail and parked cars. `camp.crowd` |
 | js/city.js | Downtown traffic: signals, queues, turns, collisions |
 | js/cityrace.js | Rivals on a fixed course through downtown: street races and duels, the start grid, wrong turns, recover, the course for the maps. `camp.cr` while one runs |
 | js/runs.js | Gold times for city runs, from the shortest route |

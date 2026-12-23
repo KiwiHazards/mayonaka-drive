@@ -4,7 +4,7 @@
 // to either side to drive, so that the whole bends as little as it can. The lane guide has little room and so stays in its lane; the
 // racing line has the whole side of the road, or the whole road when nobody comes the other way.
 import { clamp } from './kit.js';
-import { ROAD, FORK, PASS, exits } from './net.js';
+import { ROAD, FORK, PASS, GARAGE, exits } from './net.js';
 import { half, lane } from './passroad.js';
 
 export const H = 1.5; // metres from one place to the next
@@ -39,14 +39,17 @@ export function chart(legs, forks) {
       R = ROAD[l.road],
       dir = Math.sign(l.b - l.a) || 1,
       len = Math.abs(l.b - l.a);
-    let end = null;
+    let end = null,
+      door = false;
     if (q) {
-      if (R.gated && (Math.abs(l.b - R.to) < 0.5 || Math.abs(l.b - R.from) < 0.5) && exits(l.road, dir).includes(q.road)) end = 'gate';
+      // through the door of the garage is another world, as through a tunnel
+      if (q.road !== l.road && (R.di === GARAGE || ROAD[q.road].di === GARAGE)) ((end = 'gate'), (door = true));
+      else if (R.gated && (Math.abs(l.b - R.to) < 0.5 || Math.abs(l.b - R.from) < 0.5) && exits(l.road, dir).includes(q.road)) end = 'gate';
       else end = q.road === l.road ? 'back' : 'turn';
     }
-    const o = { ...l, i, R, dir, len, d, end, T, n };
+    const o = { ...l, i, R, dir, len, d, end, door, T, n };
     // the kerb lane of a tunnel leads to the branch, the inner one stays on the main road
-    if (end === 'gate' && forks && exits(l.road, dir)[1]) o.fork = exits(l.road, dir)[1] === q.road ? 'branch' : 'main';
+    if (end === 'gate' && !door && forks && exits(l.road, dir)[1]) o.fork = exits(l.road, dir)[1] === q.road ? 'branch' : 'main';
     o.cut = p?.end === 'turn' ? ARC : 0;
     o.stop = len - (end === 'turn' ? ARC : 0);
     o.straight = o.stop > o.cut ? Math.max(1, Math.round((o.stop - o.cut) / H)) : 0;
@@ -93,6 +96,12 @@ function room(l, prev, s, x, o) {
     hi = o.wide ? Math.min(SIDE, half(s, l.dir) - 1.35) : -1.05;
     want = clamp(-lane(s), lo, hi);
   }
+  if (l.R.di === GARAGE) {
+    lo = -Math.min(SIDE + 0.4, l.R.half(s, -l.dir) - 1.35);
+    hi = o.wide ? Math.min(SIDE, l.R.half(s, l.dir) - 1.35) : -1.05;
+    want = clamp(-l.R.lane(s), lo, hi);
+  }
+  if (l.door && l.R.di !== GARAGE) want += (KERB - want) * ease((60 - l.len + x) / 50); // the door is at the kerb
   // into the branch by the kerb lane and out of it again. x: metres of the leg
   const near = l.len - x;
   if (l.fork === 'branch') want += (KERB - want) * ease((190 - near) / 110);

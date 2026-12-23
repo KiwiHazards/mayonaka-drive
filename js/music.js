@@ -1784,6 +1784,11 @@ const Music = (() => {
         air(t + e * 3, 0.8, 'highpass', 6000, 6000, 0.6, 0.08 * a);
         break;
       }
+      case 'cheer': // a small crowd behind a rail: two rising voices of noise, and a few claps
+        air(t, 1.5, 'bandpass', 620, 1150, 1.1, 0.2 * a, 0.22, -0.4);
+        air(t + 0.08, 1.7, 'bandpass', 900, 1700, 1.4, 0.13 * a, 0.3, 0.45);
+        for (let i = 0; i < 9; i++) air(t + 0.15 + i * 0.13 + Math.random() * 0.05, 0.05, 'bandpass', 1900, 1500, 0.9, 0.09 * a, 0.002);
+        break;
       case 'lose': {
         const e = (30 / tr.bpm) * 1.3;
         tune(

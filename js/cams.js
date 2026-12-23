@@ -179,6 +179,7 @@ export class Rig {
       const a = hero.anchors[id],
         m = hero.group.matrixWorld;
       pos = a.clone().applyMatrix4(m);
+      if (id === 'wheel') path.keep?.(pos, s);
       const yaw = -d.x + flip,
         pitch = -d.y * 0.8 + (id === 'cockpit' ? -0.035 : id === 'wheel' ? -0.02 : -0.03);
       const dir = V3(Math.sin(-yaw) * -1, Math.tan(pitch), -Math.cos(yaw));

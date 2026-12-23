@@ -125,6 +125,9 @@ const GUIDE = [
       ['Duel', 'You against one driver. First to the finish wins.'],
       ['Time trial', 'Beat the clock. There is a time for bronze, silver and gold.'],
       ['Drift', 'Long, wide, fast slides score most.'],
+      ['Tandem', 'Follow close at the same angle, about one car length behind. A touch costs points. Then you lead and they follow.'],
+      ['Hoshimi Parking', 'A spiral up to a roof, from Showa-dori in Akihabara. The longer one slide lasts, the more it is worth.'],
+      ['Crowds', 'On some drift nights people stand behind the rail. A clean slide close to them wins fans.'],
       ['Streets closed', 'No traffic, and fences across the side roads. Downtown there is one way round: follow the map.'],
       [
         'Drag race',

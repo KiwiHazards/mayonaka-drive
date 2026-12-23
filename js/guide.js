@@ -149,8 +149,8 @@ export function createGuide({ scene, S, camp, gps, setLayer }) {
       f = j;
     while (C[e].end && C[e].end !== 'gate') e++;
     while (f > 0 && C[f - 1].end !== 'gate') f--;
-    const most = C[e].d + C[e].len + (C[e].end ? SWAP - 8 : 0),
-      least = f ? C[f].d - SWAP + 8 : -99;
+    const most = C[e].d + C[e].len + (C[e].end && !C[e].door ? SWAP - 8 : 0),
+      least = f ? C[f].d - (C[f - 1].door ? 0 : SWAP - 8) : -99;
     // the nearest place to the car
     const c = K.path.at(b.s),
       px = c.x + Math.cos(c.a) * b.lat,

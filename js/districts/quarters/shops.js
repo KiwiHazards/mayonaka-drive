@@ -212,7 +212,7 @@ function trolley(m, x, z) {
  * One of the game's own cars, its shape and materials taken from the model and folded into mesher m, so it costs no
  * draw call of its own. col: its paint. wheels false: up on stands with the wheels off.
  */
-function car(m, id, col, wheels = true) {
+export function car(m, id, col, wheels = true) {
   const h = buildCar(id, { detail: 'rival', spare: true }),
     paintLin = lin(col),
     M = new THREE.Matrix4(),
