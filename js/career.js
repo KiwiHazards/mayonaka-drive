@@ -8,6 +8,7 @@ import { NIGHT, cleanGen } from './gen.js';
 
 /** Hiring Gen for a night (js/gen.js). About an eighth of a chapter 1 win, a sixteenth of a chapter 2 one */
 export const HIRE = 60000;
+import { BAR, GIFT_PAINT, SCENES, cleanStory, jobById, next } from './story.js';
 
 const car = (name, jp, cls, price, kw, kg, grip, drive, top, more) => ({ name, jp, cls, price, kw, kg, grip, drive, top, ...more });
 export const CAR_STATS = {
@@ -403,6 +404,19 @@ const R = {
     'The city is quiet. Show me why they keep saying your name.',
     'So there is someone else awake who loves it this much.',
   ),
+  haruka: rival(
+    'Haruka Mineta',
+    '峰田遥',
+    'First Snow',
+    'suisei',
+    2,
+    1,
+    0,
+    2,
+    0.95,
+    'I learned to drive on this road. Follow my lamps, if you can still see them after the third bend.',
+    'You braked where the road told you to. Nobody from down there does that.',
+  ),
 };
 export const RIVALS = Object.fromEntries(Object.entries(R).map(([id, r]) => [id, { id, ...r }]));
 
@@ -454,6 +468,7 @@ export const SHOPS = [
     s: 128,
     note: 'Two cars in the window, all seven on the books.',
   },
+  BAR,
 ];
 export const TRAPS = [
   { id: 'trap-gaien', name: 'Gaien straight', di: 0, s: 1090, stars: [140, 180, 225] },
@@ -466,6 +481,7 @@ export const TRAPS = [
   { id: 'trap-books', name: 'Bookshop blast', di: 3, road: 'yasukuni', s: 805, stars: [150, 195, 240] },
   { id: 'trap-glide', name: 'Ginza glide', di: 3, road: 'chuo', s: 373, stars: [120, 150, 180] },
   { id: 'trap-tracks', name: 'Under the tracks', di: 3, road: 'harumi', s: 373, stars: [120, 150, 180] },
+  { id: 'trap-pass', name: 'Under the ridge', di: 4, road: 'pass', s: 2745, stars: [120, 150, 180] },
 ];
 
 // ---------------------------------------------------------------- events
@@ -498,6 +514,11 @@ const SPOT = {
   c4: [3, 80, 'sotobori'],
   c5: [3, 330, 'kuramae'],
   c6: [3, 80, 'showa'],
+  // the mountain pass: at its foot, below the first hairpins, and at the lookout
+  p1: [4, 384, 'pass'],
+  p2: [4, 850, 'pass'],
+  p3: [4, 3206, 'pass'],
+  p4: [4, 3246, 'pass'],
 };
 const L = laps => ({ laps });
 const M = dist => ({ dist });
@@ -965,11 +986,285 @@ EVENTS.push(
     2100,
     { closed: true, rain: true, course: ['showa', 'kuramae', 'hibiya', 'harumi', 'hakusan', 'sotobori'] },
   ),
+  // the mountain pass: up it, sideways through its hairpins, down it with tofu, down it in the wet, and down it against someone who lives there
+  ev(
+    2,
+    'pass1',
+    'time',
+    'p1',
+    TO('Tsukimi lookout', '月見峠展望台', 'pass', 3230, 2846),
+    'A',
+    'Up to the moon',
+    '月へ登る',
+    'Six hairpins and a hundred and forty metres of climb. The view at the top is free.',
+    [],
+    0.15,
+    1000000,
+    850,
+  ),
+  ev(
+    3,
+    'pass2',
+    'drift',
+    'p2',
+    { ...TO('Sixth bend', '六の曲がり', 'pass', 2330, 1480), limit: 120 },
+    'A',
+    'I, ro, ha',
+    'いろは坂の稽古',
+    'Six bends, named like the first lines of a song. Take every one of them sideways.',
+    [],
+    0,
+    1700000,
+    1300,
+    { closed: true, target: [1000, 2000, 3200] },
+  ),
+  ev(
+    3,
+    'pass3',
+    'tofu',
+    'p3',
+    TO('Foot of the pass', '月見峠の麓', 'pass', 372, 2834),
+    'A',
+    'Breakfast in the valley',
+    '麓の朝豆腐',
+    'The tea house makes it at three in the morning. Brake early, turn gently, let the hill do the work.',
+    [],
+    0.12,
+    1800000,
+    1400,
+    { dir: -1 },
+  ),
+  ev(
+    4,
+    'pass4',
+    'time',
+    'p3',
+    TO('Foot of the pass', '月見峠の麓', 'pass', 372, 2834),
+    null,
+    'Rain on the moon',
+    '雨月',
+    'Wet leaves, low cloud, downhill all the way.',
+    [],
+    0.12,
+    3000000,
+    2100,
+    { dir: -1, rain: true },
+  ),
+  ev(
+    4,
+    'pass5',
+    'duel',
+    'p4',
+    TO('Foot of the pass', '月見峠の麓', 'pass', 372, 2874),
+    null,
+    'Last one down',
+    '下り一番',
+    'Haruka has the road closed for you both. First to the tunnel.',
+    ['haruka'],
+    0,
+    3200000,
+    2300,
+    { dir: -1, closed: true },
+  ),
 );
+/** Shake them: the police are already behind you. heat 1 to 4, times: seconds for gold, silver and bronze. Any way through the city is open */
+const SHAKE = (heat, road, ...times) => ({ heat, road, times, dist: 0 });
+EVENTS.push(
+  ev(
+    2,
+    'shake1',
+    'shake',
+    'r6',
+    SHAKE(2, 'roppongi', 45, 75, 130),
+    null,
+    'Shake them',
+    '振り切れ',
+    'Two patrol cars, one tunnel ahead. Be somewhere else.',
+    [],
+    0.4,
+    900000,
+    850,
+  ),
+  ev(
+    3,
+    'shake2',
+    'shake',
+    'c3',
+    SHAKE(3, 'harumi', 60, 95, 160),
+    null,
+    'Ginza sirens',
+    '銀座サイレン',
+    'An interceptor has joined them. Use the corners.',
+    [],
+    0.4,
+    1700000,
+    1300,
+  ),
+  ev(
+    4,
+    'shake3',
+    'shake',
+    'b3',
+    SHAKE(4, 'bay', 80, 125, 200),
+    null,
+    'The whole precinct',
+    '総動員',
+    'Every car they have and a road block. Out of sight is the only way out.',
+    [],
+    0.4,
+    2900000,
+    2100,
+  ),
+);
+// The last night (chapter 5) beside the finale: none of these is needed for it, and none is a boss. They come at the very end,
+// so the order of the others stays as it was. beside: not counted when a highway battle's pay is worked out (prize below).
+// lift: how much faster than usual the rivals drive here. says: a new line before and after for a rival of this event.
+// from: the same from someone who is not on the road.
+const BESIDE = EVENTS.length;
+EVENTS.push(
+  ev(
+    5,
+    'friends5',
+    'race',
+    'r4',
+    L(1),
+    null,
+    'Still up',
+    'みんな起きてる',
+    'Everyone you met on the way, one more lap before anyone goes home.',
+    ['taichi', 'riku', 'saeko', 'nao', 'mari'],
+    0.3,
+    3600000,
+    2400,
+    {
+      lift: 0.09,
+      says: {
+        taichi: ['I closed early. Nobody tell the regulars.', 'Two extra eggs. Do not argue.'],
+        riku: ['I bought a scooter. Still brought the car.', 'Still faster than my scooter.'],
+        saeko: ['Day off tomorrow. My pulse can do what it likes.', 'Resting rate ninety. Worth it.'],
+        nao: ['The flower auction can start without me. Once.', 'I saved you a flower. It is slightly squashed.'],
+        mari: ['The band is listening on the radio. Play something fast.', 'No encore tonight. Soon.'],
+      },
+    },
+  ),
+  ev(
+    5,
+    'gen5',
+    'duel',
+    'r5',
+    L(1),
+    null,
+    'Off duty again',
+    'また非番',
+    'Gen wants the long way round, and he knows where it is quickest.',
+    ['gen'],
+    0.4,
+    3500000,
+    2300,
+    {
+      lift: 0.06,
+      says: { gen: ['I switched the meter off again. This one goes on no receipt.', 'No charge. Get home safe, boss.'] },
+    },
+  ),
+  ev(
+    5,
+    'wet5',
+    'drift',
+    'r3',
+    M(1200),
+    null,
+    'Wet neon',
+    '濡れたネオン',
+    'A rainy evening on the neon street. Paint it sideways.',
+    [],
+    0,
+    3000000,
+    2200,
+    {
+      ...drift(1300),
+      rain: true,
+      from: {
+        who: 'jun',
+        before: 'It is raining on my new signs. Go and splash some light on them.',
+        after: 'All that spray, and my signs still looked good. So did you.',
+      },
+    },
+  ),
+  ev(
+    5,
+    'last5',
+    'tofu',
+    'c2',
+    TO('the noodle stall', '屋台', 'shinjuku', 1900, 3938),
+    null,
+    'Last order',
+    '最後の注文',
+    'Silk tofu from the north side to Shinjuku, for the last bowl of the night.',
+    [],
+    0.35,
+    3300000,
+    2300,
+    {
+      from: {
+        who: { name: 'Chiyo Sawada', jp: '沢田千代' },
+        before: 'Taichi has parked his stall in Shinjuku. My last block of the night. If it breaks, you eat it.',
+        after: 'Not one corner broken. Come for breakfast.',
+      },
+    },
+  ),
+  ev(
+    5,
+    'lap5',
+    'time',
+    's7',
+    L(1),
+    null,
+    'Before moonset',
+    '月が沈む前に',
+    'The whole loop in one go, with nobody else on it. Every bend once, properly.',
+    [],
+    0,
+    3400000,
+    2300,
+    {
+      closed: true,
+      from: {
+        who: 'emi',
+        before: 'I drew half of these curves. Tonight nobody is standing on them.',
+        after: 'That is how I drew it. Very nearly.',
+      },
+    },
+  ),
+  ev(
+    5,
+    'dawn5',
+    'time',
+    'c4',
+    TO('Suidobashi', '水道橋', 'hakusan', 618, 3398),
+    null,
+    'First train',
+    '始発電車',
+    'The streets are shut for the sweepers. Cross the city before the first train does.',
+    [],
+    0,
+    3500000,
+    2400,
+    {
+      closed: true,
+      course: ['sotobori', 'showa', 'harumi', 'chuo', 'yasukuni', 'showa', 'kuramae', 'hibiya', 'harumi', 'hakusan'],
+      from: {
+        who: 'hideo',
+        before: 'My first bus leaves at five. I have always wanted to see the first train beaten.',
+        after: 'You got there with time to sit down. Very good.',
+      },
+    },
+  ),
+);
+for (const e of EVENTS.slice(BESIDE)) e.beside = true;
 const BY_ID = Object.fromEntries(EVENTS.map(e => [e.id, e]));
 /** Who is about at night: rivals first met in this chapter or the one before */
 const FIRST = Object.fromEntries(
-  Object.keys(RIVALS).map(id => [id, Math.min(...EVENTS.filter(e => e.rivals.includes(id)).map(e => e.chapter))]),
+  Object.keys(RIVALS).map(id => [id, Math.min(...EVENTS.filter(e => e.rivals.includes(id) && e.road !== 'pass').map(e => e.chapter))]),
 );
 export const rivalsFor = chapter => Object.keys(RIVALS).filter(id => FIRST[id] === chapter || FIRST[id] === chapter - 1);
 export const eventById = id => BY_ID[id];
@@ -979,7 +1274,8 @@ const MEDAL = { gold: 1, silver: 0.72, bronze: 0.52 };
 const RANK = { bronze: 1, silver: 2, gold: 3 };
 const num = (v, d = 0) => (Number.isFinite(+v) && +v >= 0 ? +v : d);
 const obj = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
-const cleanLook = l => Object.fromEntries(Object.entries(LOOK_MAX).map(([k, m]) => [k, clamp(obj(l)[k] | 0, 0, m)]));
+const cleanLook = (l, gift) =>
+  Object.fromEntries(Object.entries(LOOK_MAX).map(([k, m]) => [k, clamp(obj(l)[k] | 0, 0, k === 'paint' && gift ? GIFT_PAINT : m)]));
 const fail = why => ({ ok: false, why });
 /** Every part level that goes with a garage car: what is fitted, and better parts taken off and kept (had) */
 export const ownedParts = c => ({ ...c.parts, ...c.had });
@@ -1061,9 +1357,19 @@ export class Career {
       current: null,
       done: {},
       traps: {},
+      story: cleanStory(null, 1),
       gauges: Array.isArray(d.gauges) ? [...new Set(d.gauges)].filter(k => GAUGE_IDS.includes(k) && GAUGES[k].price) : [],
-      stats: { km: num(st.km), topKmh: num(st.topKmh), driftBest: num(st.driftBest), skillBest: num(st.skillBest) },
+      stats: {
+        km: num(st.km),
+        topKmh: num(st.topKmh),
+        driftBest: num(st.driftBest),
+        skillBest: num(st.skillBest),
+        escapes: num(st.escapes),
+      },
     });
+    for (const [id, r] of Object.entries(obj(d.done)))
+      if (BY_ID[id] && MEDAL[obj(r).medal]) s.done[id] = { medal: r.medal, best: num(r.best) };
+    s.story = cleanStory(d.story, this.chapter());
     for (const [id, c] of Object.entries(obj(d.cars))) {
       if (!CAR_STATS[id]) continue;
       const parts = {};
@@ -1071,7 +1377,7 @@ export class Career {
         const n = clamp(obj(obj(c).parts)[p] | 0, 0, 3);
         if (n) parts[p] = n;
       }
-      const look = cleanLook(obj(c).look),
+      const look = cleanLook(obj(c).look, this.gift),
         owned = Array.isArray(obj(c).owned) ? obj(c).owned.filter(x => typeof x === 'string') : [];
       s.cars[id] = { parts, look, owned };
       // parts taken off for older ones stay with the car: the best level bought, kept only where it is above the one fitted
@@ -1094,10 +1400,9 @@ export class Career {
       if (fit) s.cars[id].gauge = fit;
     }
     s.current = s.cars[d.current] ? d.current : Object.keys(s.cars)[0] || null;
-    for (const [id, r] of Object.entries(obj(d.done)))
-      if (BY_ID[id] && MEDAL[obj(r).medal]) s.done[id] = { medal: r.medal, best: num(r.best) };
     for (const t of TRAPS) if (num(obj(d.traps)[t.id])) s.traps[t.id] = num(d.traps[t.id]);
     s.finds = barn.cleanFinds(d.finds, s);
+    s.ending = clamp(d.ending | 0, 0, 2); // the ending: not yet offered, offered once, watched
     const nights = cleanNights(d.nights); // only the switch in Settings, and only while it is off
     if (nights) s.nights = nights;
     // highway battles: wins and losses against each rival, kept only once there are any
@@ -1219,7 +1524,7 @@ export class Career {
   lookCost(id, look) {
     const c = this.state.cars[id];
     if (!c) return 0;
-    const l = cleanLook({ ...c.look, ...look });
+    const l = cleanLook({ ...c.look, ...look }, this.gift);
     return Object.entries(LOOK_COST).reduce((a, [k, t]) => a + (l[k] === c.look[k] || c.owned.includes(k + l[k]) ? 0 : t[l[k]]), 0);
   }
   setLook(id, look) {
@@ -1227,7 +1532,7 @@ export class Career {
     if (!c) return fail('You do not own it');
     const cost = this.lookCost(id, look);
     if (!this.pay(cost)) return fail('Not enough money');
-    c.look = cleanLook({ ...c.look, ...look });
+    c.look = cleanLook({ ...c.look, ...look }, this.gift);
     for (const k in LOOK_COST) if (c.look[k] && !c.owned.includes(k + c.look[k])) c.owned.push(k + c.look[k]);
     return { ok: true };
   }
@@ -1350,6 +1655,51 @@ export class Career {
     return bars(specOf(id, this.state.cars[id]?.parts));
   }
 
+  // ---------- the Yosame-kai story (story.js) ----------
+  /** Whether a shop is on the map yet: the bar opens with chapter 2, the others always were */
+  welcome(shop) {
+    return !shop.chapter || this.chapter() >= shop.chapter;
+  }
+  /** What comes next: {scene | job, wait: the chapter it waits for or 0, done} */
+  beat() {
+    return next(this.state.story, this.chapter());
+  }
+  /** The story is over, so its paint is yours */
+  get gift() {
+    return !!this.state.story.side && next(this.state.story, 5).done;
+  }
+  /** A scene has been watched or skipped. side: the choice made in it */
+  sawScene(id, side) {
+    const b = this.beat(),
+      story = this.state.story,
+      { choose } = SCENES[id] || {};
+    if (b.scene !== id || b.wait) return fail('Not now');
+    if (choose && !choose.some(c => c.side === side)) return fail('Choose first');
+    if (choose) story.side = side;
+    story.step++;
+    return { ok: true };
+  }
+  /** A job can be driven when it is the next one, or has been done before */
+  jobOpen(id) {
+    const b = this.beat();
+    return !!jobById(id) && (Object.hasOwn(this.state.story.best, id) || (b.job === id && !b.wait));
+  }
+  finishJob(id, { won, time } = {}) {
+    const j = jobById(id),
+      s = this.state;
+    if (!won || !this.jobOpen(id)) return { won: false, cash: 0, fans: 0, first: false };
+    const old = s.story.best[id],
+      first = old === undefined,
+      share = first ? 1 : 0.35,
+      cash = round(j.reward.cash * share),
+      fans = Math.round(j.reward.fans * share);
+    if (first) s.story.step++;
+    s.story.best[id] = old && old <= num(time) ? old : num(time);
+    s.cash += cash;
+    s.fans += fans;
+    return { won: true, cash, fans, first };
+  }
+
   chapter() {
     let n = 1;
     for (const e of EVENTS) if (e.boss && this.state.done[e.id]) n = Math.max(n, Math.min(5, e.chapter + 1));
@@ -1393,6 +1743,7 @@ export class Career {
     if (e.type === 'race')
       medal = won === false && place == null ? null : ['gold', 'silver', 'bronze'][(place ?? (won ? 1 : 9)) - 1] || null;
     else if (e.type === 'duel') medal = won ? 'gold' : null;
+    else if (e.type === 'shake') medal = !won ? null : time <= e.times[0] ? 'gold' : time <= e.times[1] ? 'silver' : 'bronze';
     else if (e.type === 'drift') {
       const v = num(pts);
       medal = v >= e.target[2] ? 'gold' : v >= e.target[1] ? 'silver' : v >= e.target[0] ? 'bronze' : null;
@@ -1428,6 +1779,8 @@ export class Career {
     if (this.chapter() > chap) {
       const c = CHAPTERS[this.chapter() - 1];
       unlocked.push({ kind: 'chapter', id: c.n, name: c.name });
+      const b = this.beat();
+      if (!b.done && !b.wait) unlocked.push({ kind: 'bar', id: 'bar', name: 'Someone is waiting at ' + BAR.name });
     }
     for (const x of before)
       if (this.status(x.id).status === 'open') unlocked.push({ kind: x.boss ? 'boss' : 'event', id: x.id, name: x.name });
@@ -1441,7 +1794,7 @@ export class Career {
   }
   /** What beating this rival on the road pays now: near a short event of their chapter, less for a repeat, half again each time in one night */
   prize(id) {
-    const short = EVENTS.filter(e => e.chapter === FIRST[id]).reduce((a, e) => (e.reward.cash < a.reward.cash ? e : a)).reward,
+    const short = EVENTS.filter(e => e.chapter === FIRST[id] && !e.beside).reduce((a, e) => (e.reward.cash < a.reward.cash ? e : a)).reward,
       share = (this.record(id).won ? 0.35 : 0.6) * 0.5 ** Math.min(3, this.tonight?.[id] || 0);
     return { cash: round(short.cash * share, 10000), fans: Math.round(short.fans * share) };
   }

@@ -11,8 +11,8 @@ const PUFFS = 720,
   RPTS = 48,
   JUMP = 6,
   SKID_LIFE = 12;
-const KINDS = ['race', 'time', 'drift', 'tofu', 'duel', 'garage', 'dealer', 'trap', 'meet'];
-const LABEL = ['レース', 'タイム', 'ドリフト', '豆腐', '対決', '整備', '販売', '速度', '集会'];
+const KINDS = ['race', 'time', 'drift', 'tofu', 'duel', 'garage', 'dealer', 'trap', 'meet', 'bar', 'job', 'shake'];
+const LABEL = ['レース', 'タイム', 'ドリフト', '豆腐', '対決', '整備', '販売', '速度', '集会', '酒場', '仕事', '追跡'];
 // 13 x 13 pixel icons
 const ICONS = [
   [
@@ -150,6 +150,51 @@ const ICONS = [
     '..##.....##..',
     '.............',
   ],
+  [
+    '.............',
+    '.###########.',
+    '..#.......#..',
+    '...#.....#...',
+    '...#######...',
+    '....#####....',
+    '.....###.....',
+    '......#......',
+    '......#......',
+    '......#......',
+    '......#......',
+    '...#######...',
+    '.............',
+  ],
+  [
+    '.............',
+    '.............',
+    '.###########.',
+    '.##.......##.',
+    '.#.#.....#.#.',
+    '.#..#...#..#.',
+    '.#...#.#...#.',
+    '.#....#....#.',
+    '.#..##.##..#.',
+    '.#.#.....#.#.',
+    '.###########.',
+    '.............',
+    '.............',
+  ],
+  [
+    '..#..###..#..',
+    '...#.###.#...',
+    '.#..#####..#.',
+    '....#####....',
+    '.............',
+    '...#######...',
+    '..#.......#..',
+    '.###########.',
+    '.#..#####..#.',
+    '.###########.',
+    '.###########.',
+    '.##.......##.',
+    '.............',
+  ],
 ];
 
 const premult = {
@@ -184,6 +229,9 @@ export function createFx(scene) {
   const uT = { value: 0 },
     uTailP = { value: Array.from({ length: CARN }, () => new THREE.Vector3(0, -99, 0)) },
     uTailC = { value: Array.from({ length: CARN }, () => new THREE.Vector3()) };
+  let ground = null; // height of the road under (x, z) where it is not level; null in the city, where it is 0
+  const low = (x, z) => (ground ? ground(x, z) : 0),
+    uHill = { value: 0 };
   let T = 0,
     frameNo = 0,
     nTail = 0;
@@ -194,13 +242,13 @@ export function createFx(scene) {
     ['aP', 'aV', 'aS'],
     {
       ...premult,
-      uniforms: { ...U, uT, uTailP, uTailC },
-      vertexShader: `attribute vec4 aP,aV,aS; uniform float uT; uniform vec3 uTailP[${CARN}],uTailC[${CARN}]; varying vec2 q; varying vec3 vP,vLit,vSh; varying float vA,vSeed,vAge,vKind; ${GLSL}
+      uniforms: { ...U, uT, uTailP, uTailC, uHill },
+      vertexShader: `attribute vec4 aP,aV,aS; uniform float uT,uHill; uniform vec3 uTailP[${CARN}],uTailC[${CARN}]; varying vec2 q; varying vec3 vP,vLit,vSh; varying float vA,vSeed,vAge,vKind,vUp; ${GLSL}
     void main(){ float age=uT-aP.w, t=age/aV.w; if(age<0.||t>=1.){ gl_Position=vec4(2.,2.,2.,1.); return; }
       float kind=floor(aS.w), seed=fract(aS.w); float drag=2.2; vec3 c=aP.xyz+aV.xyz*(1.-exp(-drag*age))/drag; c.y+=age*age*(kind>1.5?.08:.22)+age*.12;
-      float r=mix(aS.x,aS.y,1.-exp(-2.6*t)); c.y=max(c.y,r*.42);
+      float r=mix(aS.x,aS.y,1.-exp(-2.6*t)); float gy=(aP.y-.2)*uHill; c.y=max(c.y,gy+r*.42);
       vec3 rt=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]), up=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]);
-      vec3 w=c+(rt*position.x*1.15+up*position.y)*r; vP=w; q=position.xy; vSeed=seed; vAge=age; vKind=kind;
+      vec3 w=c+(rt*position.x*1.15+up*position.y)*r; vP=w; vUp=w.y-gy; q=position.xy; vSeed=seed; vAge=age; vKind=kind;
       vec3 sp; vec3 l=lampLight(c+vec3(0,.3,0),vec3(0,1,0),vec3(0,1,0),0.,sp); l=l/(1.+.55*max(l.r,max(l.g,l.b)));
       vec3 tl=vec3(0.); for(int i=0;i<${CARN};i++){ vec3 d=uTailP[i]-c; tl+=uTailC[i]/(1.+dot(d,d)*.55); }
       vec3 base=kind>1.5?vec3(.30,.22,.17):vec3(.62,.58,.74); vec3 amb=mix(vec3(.11,.10,.19),vec3(.11,.062,.03),uTun);
@@ -208,13 +256,13 @@ export function createFx(scene) {
       vSh=base*(amb+l*.16)+tl*.45+hl*.5; vLit=base*(amb*1.7+l*.75+vec3(.035,.03,.055))+tl*.3+hl;
       float near=smoothstep(.8,3.2,length(c-cameraPosition));
       vA=aS.z*smoothstep(0.,.06,age)*pow(1.-t,1.35)*near; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`,
-      fragmentShader: `precision highp float; varying vec2 q; varying vec3 vP,vLit,vSh; varying float vA,vSeed,vAge,vKind; ${GLSL}
+      fragmentShader: `precision highp float; varying vec2 q; varying vec3 vP,vLit,vSh; varying float vA,vSeed,vAge,vKind,vUp; ${GLSL}
     void main(){ float an=vSeed*6.283+vAge*(vSeed-.5)*2.4; vec2 p=mat2(cos(an),-sin(an),sin(an),cos(an))*q;
       float n=vnoise(p*1.9+vSeed*41.+vAge*.5)*.65+vnoise(p*4.3+vSeed*17.-vAge*.8)*.35;
       float r=length(q)+(n-.5)*.95; float a=1.-smoothstep(.34,1.,r); a*=a*(3.-2.*a); if(a<.004) discard;
       // two soft painted tones: a lit crown over a cool underside, like cel smoke
       float lit=smoothstep(-.18,.3,q.y*.75+(n-.5)*1.3); vec3 c=mix(vSh,vLit,lit);
-      a*=vA*smoothstep(-.02,.3,vP.y); float d=length(vP-cameraPosition), fg=fogAmt(d,vP.y); c=mix(c,fogCol((vP-cameraPosition)/d),fg);
+      a*=vA*smoothstep(-.02,.3,vUp); float d=length(vP-cameraPosition), fg=fogAmt(d,vP.y); c=mix(c,fogCol((vP-cameraPosition)/d),fg);
       float solid=vKind==1.?.4:1.; gl_FragColor=vec4(c*a,a*solid); }`,
     },
     36,
@@ -282,7 +330,7 @@ export function createFx(scene) {
   const skidVert = (i, x, z, a, v) => {
     const o = i * 6;
     skidData[o] = x;
-    skidData[o + 1] = 0.012;
+    skidData[o + 1] = 0.012 + low(x, z);
     skidData[o + 2] = z;
     skidData[o + 3] = T;
     skidData[o + 4] = a;
@@ -484,8 +532,9 @@ export function createFx(scene) {
         bs[o] += bs[o + 3] * dt;
         bs[o + 1] += bs[o + 4] * dt;
         bs[o + 2] += bs[o + 5] * dt;
-        if (bs[o + 1] < 0.02) {
-          bs[o + 1] = 0.02;
+        const lie = 0.02 + low(bs[o], bs[o + 2]);
+        if (bs[o + 1] < lie) {
+          bs[o + 1] = lie;
           bs[o + 4] = Math.abs(bs[o + 4]) * (kind ? 0.25 : 0.45);
           bs[o + 3] *= 0.75;
           bs[o + 5] *= 0.75;
@@ -607,7 +656,7 @@ export function createFx(scene) {
     void main(){ m=aP.w; q=position.xy; vC=aC.rgb; sd=aX.y; vec3 base=aP.xyz; dist=length(base-cameraPosition); vec3 w; uvA=vec2(0.);
       vec3 rt=vec3(viewMatrix[0][0],0.,viewMatrix[2][0]); rt/=max(length(rt),1e-4);
       if(m<.5){ float H=22.+min(dist,400.)*.04; float half_=max(.34,dist*.0042); w=base+rt*q.x*half_+vec3(0,(q.y*.5+.5)*H,0); }
-      else if(m<1.5){ vec3 f=vec3(sin(aX.x),0.,-cos(aX.x)), r=vec3(cos(aX.x),0.,sin(aX.x)); w=base+(r*q.x+f*q.y)*4.1; w.y+=.025; }
+      else if(m<1.5){ vec3 f=vec3(sin(aX.x),0.,-cos(aX.x)), r=vec3(cos(aX.x),0.,sin(aX.x)); w=base+(r*q.x+f*q.y)*4.1; w.y+=.025+dot(w.xz-base.xz,aX.zw); }
       else { float s=max(1.,dist*.019); float bob=sin(uT*1.6+sd*6.)*.09; w=base+rt*q.x*.925*s+vec3(0,4.+bob+(s-1.)*1.7+q.y*1.13*s,0); uvA=vec2((aC.w+q.x*.5+.5)/${KINDS.length}.,q.y*.5+.5); }
       vP=w; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`,
       fragmentShader: `precision highp float; uniform float uT; uniform sampler2D uMap; varying vec2 q,uvA; varying vec3 vC,vP; varying float m,sd,dist; ${GLSL}
@@ -639,7 +688,8 @@ export function createFx(scene) {
         if (!m.on || n >= MARKS * 3) continue;
         const o = n++ * 12;
         d[o] = m.x;
-        d[o + 1] = 0;
+        const h = low(m.x, m.z);
+        d[o + 1] = h;
         d[o + 2] = m.z;
         d[o + 3] = part;
         d[o + 4] = m.c[0];
@@ -648,6 +698,8 @@ export function createFx(scene) {
         d[o + 7] = m.kind;
         d[o + 8] = m.a;
         d[o + 9] = m.phase;
+        d[o + 10] = ground ? (low(m.x + 2, m.z) - low(m.x - 2, m.z)) / 4 : 0;
+        d[o + 11] = ground ? (low(m.x, m.z + 2) - low(m.x, m.z - 2)) / 4 : 0;
       }
     // shafts, then rings, then signs, so a sign is never washed over by its own shaft
     marks.g.instanceCount = n;
@@ -711,7 +763,9 @@ export function createFx(scene) {
     c.z = e[14];
     const bx = e[8],
       by = e[9],
-      bz = e[10]; // the car's +z, pointing backwards
+      bz = e[10], // the car's +z, pointing backwards
+      rise = ground ? by : 0,
+      lie = (p, h) => (ground ? p[1] + h : h); // light and spray lie on the road
 
     // tail lamps: the outermost pair
     let li = 0,
@@ -777,11 +831,11 @@ export function createFx(scene) {
       const k = n > 0.03 ? n * flick : f * 0.55;
       addGlow(
         p[0],
-        0.03,
+        lie(p, 0.03),
         p[2],
         2,
         bx * 3.6,
-        0,
+        rise * 3.6,
         bz * 3.6,
         1.9,
         (n > 0.03 ? 0.2 : 0.75) * k,
@@ -789,13 +843,27 @@ export function createFx(scene) {
         (n > 0.03 ? 0.7 : 0.05) * k,
         0,
       );
-      if (n > 0.03) addGlow(p[0] - bx * 0.8, 0.032, p[2] - bz * 0.8, 2, bx * 1.2, 0, bz * 1.2, 1.1, 0.5 * k, 0.08 * k, 0.42 * k, 0);
+      if (n > 0.03)
+        addGlow(
+          p[0] - bx * 0.8,
+          lie(p, 0.032) - rise * 0.8,
+          p[2] - bz * 0.8,
+          2,
+          bx * 1.2,
+          rise * 1.2,
+          bz * 1.2,
+          1.1,
+          0.5 * k,
+          0.08 * k,
+          0.42 * k,
+          0,
+        );
     }
     // red light that the lamps throw on the road, and onto the smoke
     {
       const p = world(e, 0, 0, sp.tail[li][2] + 0.7),
         k = st.brake > 0.1 ? 0.2 : 0.055;
-      addGlow(p[0], 0.028, p[2], 2, bx * 1.7, 0, bz * 1.7, 1.35, k, k * 0.03, k * 0.06, 0);
+      addGlow(p[0], lie(p, 0.028), p[2], 2, bx * 1.7, rise * 1.7, bz * 1.7, 1.35, k, k * 0.03, k * 0.06, 0);
     }
     if (nTail < CARN) {
       uTailP.value[nTail].set(tx + bx * 0.35, ty, tz + bz * 0.35);
@@ -832,7 +900,7 @@ export function createFx(scene) {
           if (wet)
             puff(
               x,
-              0.18,
+              0.18 + (ground ? p[1] : 0),
               z,
               vx * 1.2,
               0.7 + Math.random(),
@@ -846,7 +914,7 @@ export function createFx(scene) {
           else
             puff(
               x,
-              0.2,
+              0.2 + (ground ? p[1] : 0),
               z,
               vx,
               0.2 + Math.random() * 0.5,
@@ -956,7 +1024,7 @@ export function createFx(scene) {
       }
       const k = f * flashes[o + 4];
       addGlow(flashes[o], flashes[o + 1], flashes[o + 2], 0, 0, 0, 0, 0.9 * k + 0.2, 2.2 * k, 1.1 * k, 0.4 * k, 0);
-      addGlow(flashes[o], 0.03, flashes[o + 2], 2, 2.6, 0, 0, 2.6, 0.8 * k, 0.38 * k, 0.1 * k, 0);
+      addGlow(flashes[o], 0.03 + low(flashes[o], flashes[o + 2]), flashes[o + 2], 2, 2.6, 0, 0, 2.6, 0.8 * k, 0.38 * k, 0.1 * k, 0);
     }
     glow.g.instanceCount = nGlow;
     glow.mesh.visible = nGlow > 0;
@@ -974,16 +1042,23 @@ export function createFx(scene) {
   return {
     car,
     update,
+    /** f(x, z): height of the road, or nothing where it is level */
+    setGround(f) {
+      ground = f || null;
+      uHill.value = f ? 1 : 0;
+      if (markers.size) writeMarks();
+    },
     sparks(pos, vel, n = 12) {
       const vx = vel?.x || 0,
         vy = vel?.y || 0,
-        vz = vel?.z || 0;
+        vz = vel?.z || 0,
+        gy = low(pos.x, pos.z);
       n = Math.min(60, n);
       for (let i = 0; i < n; i++) {
         const k = 0.3 + Math.random() * 0.6;
         bit(
           pos.x,
-          Math.max(0.05, pos.y),
+          Math.max(0.05 + gy, pos.y),
           pos.z,
           vx * k + (Math.random() - 0.5) * 6,
           vy * k + Math.random() * 3.6 - 0.4,
@@ -992,17 +1067,35 @@ export function createFx(scene) {
           0,
         );
       }
-      flash(pos.x, Math.max(0.05, pos.y), pos.z, Math.min(1, 0.3 + n / 30));
+      flash(pos.x, Math.max(0.05 + gy, pos.y), pos.z, Math.min(1, 0.3 + n / 30));
       stepBits(0);
     },
+    /** One slow puff from under the bonnet of a wreck */
+    steam(x, y, z) {
+      const r = Math.random;
+      puff(
+        x + r() * 0.5 - 0.25,
+        y,
+        z + r() * 0.5 - 0.25,
+        r() * 0.8 - 0.4,
+        1 + r() * 0.6,
+        r() * 0.8 - 0.4,
+        1.8 + r() * 0.7,
+        0.25,
+        1.1 + r() * 0.5,
+        0.32,
+        0,
+      );
+    },
     dust(pos, strength = 1) {
-      const k = clamp(strength, 0.2, 2.5);
+      const k = clamp(strength, 0.2, 2.5),
+        gy = low(pos.x, pos.z);
       for (let i = 0; i < 9 * k; i++) {
         const a = Math.random() * 6.283,
           s = (1 + Math.random() * 3) * k;
         puff(
           pos.x + Math.cos(a) * 0.3,
-          Math.max(0.2, pos.y * Math.random()),
+          gy + Math.max(0.2, (pos.y - gy) * Math.random()),
           pos.z + Math.sin(a) * 0.3,
           Math.cos(a) * s,
           Math.random() * 1.2,
@@ -1017,14 +1110,14 @@ export function createFx(scene) {
       for (let i = 0; i < 14 * k; i++) {
         const a = Math.random() * 6.283,
           s = 2 + Math.random() * 5;
-        bit(pos.x, Math.max(0.3, pos.y), pos.z, Math.cos(a) * s, 1 + Math.random() * 4, Math.sin(a) * s, 1 + Math.random(), 1);
+        bit(pos.x, Math.max(0.3 + gy, pos.y), pos.z, Math.cos(a) * s, 1 + Math.random() * 4, Math.sin(a) * s, 1 + Math.random(), 1);
       }
       for (let i = 0; i < 8 * k; i++) {
         const a = Math.random() * 6.283,
           s = 3 + Math.random() * 6;
-        bit(pos.x, Math.max(0.3, pos.y), pos.z, Math.cos(a) * s, Math.random() * 3, Math.sin(a) * s, 0.2 + Math.random() * 0.4, 0);
+        bit(pos.x, Math.max(0.3 + gy, pos.y), pos.z, Math.cos(a) * s, Math.random() * 3, Math.sin(a) * s, 0.2 + Math.random() * 0.4, 0);
       }
-      flash(pos.x, Math.max(0.3, pos.y), pos.z, Math.min(1, k));
+      flash(pos.x, Math.max(0.3 + gy, pos.y), pos.z, Math.min(1, k));
       stepBits(0);
     },
     marker(id, { pos, a = 0, color, kind = 'race', on = true }) {

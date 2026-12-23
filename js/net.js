@@ -5,6 +5,7 @@ import { TUN, HALF } from './road.js';
 import roppongi from './districts/roppongi.js';
 import shinjuku from './districts/shinjuku.js';
 import bay from './districts/bay.js';
+import { PASS, path as passPath, half, lane, PLACE as PASS_AT } from './passroad.js';
 
 export const DOWN = 3,
   SWAP = TUN / 2,
@@ -51,6 +52,7 @@ export const ROADS = [
   { id: 'yasukuni', di: DOWN, name: 'Yasukuni-dori', jp: '靖国通り', path: gated(AVE[0], STR[1], Math.PI / 2, FIRST) },
   str(2, 'harumi', 'Harumi-dori', '晴海通り'),
   str(3, 'sotobori', 'Sotobori-dori', '外堀通り'),
+  { id: 'pass', di: PASS, name: 'Tsukimi Pass', jp: '月見峠', path: passPath, half, lane },
 ];
 export const ROAD = Object.fromEntries(ROADS.map(r => [r.id, r]));
 const AVES = ['hakusan', 'hibiya', 'chuo', 'showa'],
@@ -61,7 +63,8 @@ for (const r of ROADS) {
   r.gated = !r.path.open;
   r.axis = AVES.includes(r.id) ? 0 : 1;
   r.from = r.gated ? SWAP : 0;
-  r.to = r.len - r.from;
+  r.to = r.path.dead ? PASS_AT.park[1] - 6 : r.len - r.from; // a road with a dead end has a tunnel at its start only
+  r.mouth = r.path.dead ? Infinity : r.len - TUN; // where the tunnel at its far end begins
   r.cross = []; // crossings in order of s
 }
 
@@ -176,7 +179,7 @@ export function reproject(from, to, s, lat) {
 // ---------------------------------------------------------------- joints: which starts an end can lead into. Ring roads come first.
 export const JOINTS = [
   { id: 'west', ends: ['roppongi'], starts: ['shinjuku', 'yasukuni'] },
-  { id: 'north', ends: ['shinjuku', 'hibiya'], starts: ['bay'] },
+  { id: 'north', ends: ['shinjuku', 'hibiya'], starts: ['bay', 'pass'] },
   { id: 'south', ends: ['bay', 'yasukuni'], starts: ['roppongi', 'hibiya'] },
 ];
 /** Roads you can reach out of the end (dir 1) or the start (dir -1) of a road: [ring road, branch?]. The kerb lane takes the branch. */
@@ -199,12 +202,12 @@ export const FORK = { lat: 3.75 }; // between the kerb lane, which takes the bra
 // ---------------------------------------------------------------- the plan: one flat map, x east, y south, a = heading (0 north, clockwise)
 // Downtown lies at true scale. The open part of each ring road keeps its shape and is moved to stand round it; tunnels are smooth curves between.
 const rad = d => (d * Math.PI) / 180,
-  PLACE = { roppongi: [-210, 1050, -42], shinjuku: [-1180, -560, 65], bay: [800, -950, 165] }, // where the open part starts, and which way it runs overall
+  PLACE = { roppongi: [-210, 1050, -42], shinjuku: [-1180, -560, 65], bay: [800, -950, 165], pass: [1150, -1120, 150] }, // where the open part starts, and which way it runs overall
   AT = { west: [-1235, -330, 12], north: [930, -1260, 125], south: [360, 1220, -82] };
-for (const id of RING) {
+for (const id of [...RING, 'pass']) {
   const { path } = ROAD[id],
     a = path.at(TUN),
-    b = path.at(path.len - TUN),
+    b = path.at(path.dead ? path.len : path.len - TUN),
     [x, y, d] = PLACE[id],
     r = rad(d) - Math.atan2(b.x - a.x, -(b.z - a.z));
   ROAD[id].put = { x, y, r, ax: a.x, az: a.z, c: Math.cos(r), q: Math.sin(r) };
@@ -237,18 +240,14 @@ for (const R of ROADS)
   if (R.gated) {
     const at = J => ({ x: AT[J.id][0], y: AT[J.id][1], a: rad(AT[J.id][2]) });
     R.tail = curve(at(JOINTS.find(j => j.starts.includes(R.id))), open(R, TUN));
-    R.head = curve(open(R, R.len - TUN), at(JOINTS.find(j => j.ends.includes(R.id))), ...(R.id === 'hibiya' ? [0.6, 0.7] : [])); // Hibiya keeps clear of the open road in Shinjuku
+    if (!R.path.dead)
+      R.head = curve(open(R, R.len - TUN), at(JOINTS.find(j => j.ends.includes(R.id))), ...(R.id === 'hibiya' ? [0.6, 0.7] : [])); // Hibiya keeps clear of the open road in Shinjuku
   }
 /** Where a place on a road lies on the map */
 export function plan(road, s, lat = 0) {
   const R = ROAD[road],
     s1 = clamp(s, R.from, R.to),
-    p =
-      !R.gated || (s1 >= TUN && s1 <= R.len - TUN)
-        ? open(R, s1)
-        : s1 < TUN
-          ? R.tail((s1 - SWAP) / SWAP)
-          : R.head((s1 - R.len + TUN) / SWAP);
+    p = !R.gated || (s1 >= TUN && s1 <= R.mouth) ? open(R, s1) : s1 < TUN ? R.tail((s1 - SWAP) / SWAP) : R.head((s1 - R.len + TUN) / SWAP);
   return { x: p.x + Math.cos(p.a) * lat, y: p.y + Math.sin(p.a) * lat, a: p.a };
 }
 /** Every road as a line of points on the map: {id, pts: [[x, y, s]...]}. Tunnels are stretched on the map, so points are spaced by map distance, not by s. */
@@ -272,8 +271,8 @@ export const LINES = ROADS.map(R => {
     };
   if (R.gated) {
     add(R.from, TUN);
-    add(TUN, R.len - TUN);
-    add(R.len - TUN, R.to);
+    add(TUN, Math.min(R.mouth, R.to));
+    if (R.mouth < R.to) add(R.mouth, R.to);
   } else add(R.from, R.to);
   const e = plan(R.id, R.to);
   pts.push([e.x, e.y, R.to]);
@@ -307,7 +306,8 @@ export function route(from, to, ways = streets.open) {
     key = (r, i, d) => r + i + (d > 0 ? '+' : '-');
   for (const R of ROADS) {
     const l = R.cross.map(c => ({ s: c.s, c }));
-    if (R.gated) l.push({ s: R.from, gate: -1 }, { s: R.to, gate: 1 });
+    if (R.gated) l.push({ s: R.from, gate: -1 });
+    if (R.gated && !R.path.dead) l.push({ s: R.to, gate: 1 });
     if (R.id === from.road) l.push({ s: clamp(from.s, R.from, R.to), a: 1 });
     if (R.id === to.road) l.push({ s: clamp(to.s, R.from, R.to), z: 1 });
     stops[R.id] = l.sort((p, q) => p.s - q.s);
@@ -389,4 +389,4 @@ function trace(n, stops, from) {
   });
   return { len, legs: legs.filter(l => l.a !== l.b || legs.length === 1), turns, back: !!from.dir && chain[0].dir !== from.dir };
 }
-export { HALF, TUN };
+export { HALF, TUN, PASS };

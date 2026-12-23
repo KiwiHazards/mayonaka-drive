@@ -151,7 +151,7 @@ ok(big.text.length < 3000, 'over 3 KB: ' + big.text.length);
         across = Math.max(across, Math.abs(mean(w, i)) * now);
       }
       const most = spec.grip * 9.81 * 1.05 + (spec.aero * top * top * spec.grip) / spec.mass;
-      ok(side <= -1.4 && wide <= 6.5, `${e.id} ${cls}: lane, ${side.toFixed(2)} from the centre line, ${wide.toFixed(2)} out`);
+      ok((side <= -1.4 || (e.closed && !e.road)) && wide <= 6.5, `${e.id} ${cls}: lane, ${side.toFixed(2)} from the centre line, ${wide.toFixed(2)} out`);
       ok(step < 1.5 && top <= spec.gears.at(-1) + 0.5, `${e.id} ${cls}: ${step.toFixed(2)} m in a frame, ${(top * 3.6).toFixed(0)} km/h`);
       ok(up <= spec.grip * 9.81 && down <= spec.brake * 9.81, `${e.id} ${cls}: pulls ${up.toFixed(1)}, brakes ${down.toFixed(1)}`);
       ok(across <= most * 1.02, `${e.id} ${cls}: ${across.toFixed(1)} across, the car has ${most.toFixed(1)}`);

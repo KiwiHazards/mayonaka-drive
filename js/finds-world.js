@@ -3,6 +3,7 @@
 import { THREE, U, Atlas, Mesher, nightMaterial, glowMaterial, clamp, lerp } from './kit.js';
 import { ROAD, DOWN } from './net.js';
 import { buildCar } from './fleet.js';
+import { callOff } from './pursuit.js';
 import { FINDS, FIND, HEARD, FOUND, canStart, discover, doors } from './finds.js';
 import { createCard, createCaption } from './finds-ui.js';
 
@@ -316,7 +317,7 @@ export function createFindsWorld(E, camp) {
   const free = () => {
     now.mode = camp.mode;
     now.ev = camp.ev;
-    return !camp.battle.on && canStart(E.state(now));
+    return !camp.battle.on && camp.police.state === 'calm' && canStart(E.state(now));
   };
 
   function dust() {
@@ -372,6 +373,8 @@ export function createFindsWorld(E, camp) {
     E.fade(() => {
       if (show !== s) return;
       s.t = 0;
+      camp.police.clear(); // a patrol does not drive through the picture
+      callOff(camp);
       camp.clearTraffic(90);
       // our own lamps on the door: the car turns in from the kerb lane, a little to the left of it
       camp.body.place(f.place.s - 2.7, -f.place.front + 4.6, 0, -Math.PI / 2 + 0.42);

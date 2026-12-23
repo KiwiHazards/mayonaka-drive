@@ -100,6 +100,7 @@ const rects = N.ROADS.filter(r => r.di === 3).map(r => {
   };
 });
 function inside() {
+  if (S.di === 4) return [-1, 1].every(d => d * b.lat + b.reach(0, d) <= N.ROAD.pass.half(b.s, d) + 0.1);
   const straight = C.path.open || (b.s > 350 && b.s < C.path.len - 350);
   if (S.di !== 3 || !straight) return Math.abs(b.lat) + half() <= (S.di === 3 ? W : 8.15) + 2e-3;
   const p = C.path.pos(b.s, b.lat),
@@ -200,7 +201,7 @@ const tunnels = N.ROADS.filter(r => !r.path.open);
 let runs = 0,
   free = 0;
 for (const R of tunnels)
-  for (const end of [SW, R.len - SW])
+  for (const end of R.path.dead ? [SW] : [SW, R.len - SW])
     for (const at of [-3.75, 3.75])
       for (const cross of [0, -1, 1]) {
         const dir = end === SW ? -1 : 1;
@@ -262,7 +263,7 @@ for (let t = 0, next = 0, jump = 0; t < MIN * 60; ) {
     jump = t + rnd(10, 40);
     const R = rnd() < 0.55 ? any(N.ROADS.filter(r => r.di === 3)) : any(tunnels);
     way = any([1, -1]);
-    const s = R.path.open ? any(R.cross).s + rnd(-6, 6) : way > 0 ? R.len - SW - rnd(20, 200) : SW + rnd(20, 200);
+    const s = R.path.open ? any(R.cross).s + rnd(-6, 6) : way > 0 && !R.path.dead ? R.len - SW - rnd(20, 200) : SW + rnd(20, 200);
     seat(R.id, s, any([-5.4, -2.1, 2.1, 5.4]), rnd(0, 30), way);
     if (R.path.open) C.recover();
   }

@@ -224,7 +224,7 @@ export class Pipeline {
   render(
     scene,
     cam,
-    { roads, probeAt, fade = 0, wetLens = 0, expo = 1, back = null, full = false, rush = 0, flare = 0.55, campaign = false },
+    { roads, probeAt, fade = 0, wetLens = 0, expo = 1, back = null, full = false, rush = 0, flare = 0.55, campaign = false, mirror = 1 },
   ) {
     const r = this.r;
     this.campaign = campaign;
@@ -236,7 +236,7 @@ export class Pipeline {
       for (const m of roads) m.uniforms.uRefOn.value = 0;
       this.probe(scene, probeAt, full);
     }
-    if (due || this.level < 3) this.mirror(scene, cam, roads);
+    if (mirror > 0 && (due || this.level < 3)) this.mirror(scene, cam, roads);
     if (back) {
       back.mesh.visible = false;
       back.setup(this.mc);
@@ -251,7 +251,7 @@ export class Pipeline {
       LOD.give();
       back.mesh.visible = true;
     }
-    for (const m of roads) m.uniforms.uRefOn.value = 1;
+    for (const m of roads) m.uniforms.uRefOn.value = mirror; // the mirror is a level plane at height 0: no use on a hill
     r.setRenderTarget(this.main);
     r.clear();
     if (campaign && this.lod) this.thin(cam, this.H, this.lod);
@@ -307,9 +307,9 @@ export function skyDome() {
       vertexShader:
         'varying vec3 d; void main(){ d=position; vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position*100.,1.); gl_Position=p.xyww; }',
       fragmentShader: `precision highp float; varying vec3 d; ${GLSL}
-    void main(){ vec3 r=normalize(d); vec3 c=skyCol(r); float up=smoothstep(.02,.4,r.y); vec2 q=vec2(atan(r.x,r.z)*95.,r.y*110.),id=floor(q),f=fract(q)-.5; float h=h21(id); float st=step(.965,h)*smoothstep(.34,.0,length(f))*(.6+.4*sin(uTime*2.+h*90.)); c+=vec3(.8,.88,1.)*st*up*(h>.99?1.8:.7);
+    void main(){ vec3 r=normalize(d); vec3 c=skyCol(r); float up=smoothstep(.02,.4,r.y); vec2 q=vec2(atan(r.x,r.z)*95.,r.y*110.),id=floor(q),f=fract(q)-.5; float h=h21(id); float st=step(.965,h)*smoothstep(.34,.0,length(f))*(.6+.4*sin(uTime*2.+h*90.)); c+=vec3(.8,.88,1.)*st*up*(h>.99?1.8:.7)*(1.-uDay);
       vec2 cp=r.xz/(r.y+.18)*1.6+uTime*.006; float cl=vnoise(cp)*.55+vnoise(cp*2.3+4.)*.3+vnoise(cp*5.1)*.15; cl=smoothstep(.5,.85,cl)*smoothstep(.03,.2,r.y); float md=dot(r,uMoon); c=mix(c,mix(uSky[1],uSky[2],.45)*1.25+vec3(.10,.10,.13)*pow(max(md,0.),24.),cl*.62);
-      float disc=smoothstep(.99885,.99905,md); vec3 mc=vec3(1.,.86,.62)*(1.7-.5*smoothstep(.45,.7,vnoise(r.xy*85.+3.)))*(1.-.75*uStorm)*(1.-.45*uLate); c=mix(c,mc,disc*(1.-cl*.55)); c+=vec3(.42,.4,.55)*(pow(max(md,0.),420.)*.5+pow(max(md,0.),40.)*.09); if(uBolt.w>0.){ float to=pow(max(dot(normalize(r.xz+1e-5),uBolt.xy),0.),7.); c+=vec3(.13,.15,.28)*uBolt.w*to*(1.-smoothstep(.1,.45,r.y))*(.4+cl); } if(uMist>0.) c=mix(c,skyCol(r),uMist*.96); c=mix(c,vec3(.03,.012,.004),uTun); gl_FragColor=vec4(c,1.); }`,
+      float disc=smoothstep(.99885,.99905,md); vec3 mc=vec3(1.,.86,.62)*(1.7-.5*smoothstep(.45,.7,vnoise(r.xy*85.+3.)))*(1.-.75*uStorm)*(1.-.45*uLate); mc=mix(mc,vec3(2.6,1.5,.8),uSun); c=mix(c,mc,disc*(1.-cl*.55)); c+=vec3(1.,.45,.2)*uSun*(pow(max(md,0.),60.)*.5+pow(max(md,0.),8.)*.16*(1.-smoothstep(.05,.45,r.y))); c+=vec3(.42,.4,.55)*(pow(max(md,0.),420.)*.5+pow(max(md,0.),40.)*.09); if(uBolt.w>0.){ float to=pow(max(dot(normalize(r.xz+1e-5),uBolt.xy),0.),7.); c+=vec3(.13,.15,.28)*uBolt.w*to*(1.-smoothstep(.1,.45,r.y))*(.4+cl); } if(uMist>0.) c=mix(c,skyCol(r),uMist*.96); c=mix(c,vec3(.03,.012,.004),uTun); gl_FragColor=vec4(c,1.); }`,
     }),
   );
   m.frustumCulled = false;

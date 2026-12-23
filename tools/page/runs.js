@@ -18,7 +18,7 @@ C.E.showResults = (e, r) => (res = r);
 const out = [],
   b = C.body,
   read = C.read.bind(C),
-  CAR = { 1: 'tsubame', 2: 'kagero', 3: 'suisei', 4: 'raiden' };
+  CAR = { 1: 'tsubame', 2: 'kagero', 3: 'suisei', 4: 'raiden', 5: 'raiden' };
 for (const id of Object.values(CAR)) C.career.owns(id) || C.career.addCar(id);
 for (const e of EVENTS.filter(e => e.road && ('IDS' === 'all' || 'IDS' === e.id))) {
   C.career.state.current = CAR[e.chapter];
@@ -60,11 +60,11 @@ C.read = read;
 C.roam();
 for (const t of TRAPS.filter(t => t.road)) {
   C.career.state.traps = {};
-  C.put(3, t.s - 60, -2.1, 40, t.road);
+  C.put(t.di, t.s - 60, -2.1, 40, t.road);
   step(3, { gas: true });
   const one = C.career.state.traps[t.id];
   C.career.state.traps = {};
-  C.put(3, t.s + 60, 2.1, 0, t.road);
+  C.put(t.di, t.s + 60, 2.1, 0, t.road);
   b.place(t.s + 60, 2.1, 40, Math.PI);
   step(3, { gas: true });
   out.push(`${t.id} up ${one} down ${C.career.state.traps[t.id]}`);

@@ -97,7 +97,7 @@
   .gps-card {
     left: auto;
     right: 8px;
-    top: 88px;
+    top: 156px; /* under the speedometer */
     translate: none;
     min-width: 0;
     width: calc(100cqw - 176px);
@@ -201,6 +201,9 @@
   touch-action: none;
 }
 .gps-board .cm-you,
+.gps-board .gps-foe.friend {
+  background: #ffd27a;
+}
 .gps-flag {
   position: absolute;
   translate: -50% -50%;
@@ -231,6 +234,10 @@
   box-shadow:
     0 0 0 2px #f7ead8,
     0 0 0 4px #0a0612;
+}
+.gps-board .gps-foe.police {
+  rotate: none;
+  background: #4f9dff;
 }
 .gps-flag {
   color: #ff6a5e;
