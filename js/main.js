@@ -17,6 +17,7 @@ import { createLessons } from './lessons.js';
 import { replay } from './intro.js';
 import { createMenu } from './menu.js';
 import { createGauges } from './gauges.js';
+import { createCockpit } from './cockpit.js';
 import { createFx } from './fx.js';
 import roppongi from './districts/roppongi.js';
 import shinjuku from './districts/shinjuku.js';
@@ -509,6 +510,15 @@ function frame(dt, full) {
         }
       : null;
   if (hero.mirror?.material.uniforms) hero.mirror.material.uniforms.uTex.value = pipe.mirrorRT.texture;
+  hero.campaign?.(S.camp);
+  for (const t of types) t.campaign(S.camp);
+  (cockpit ||= createCockpit(setLayer)).update(hero, S.camp ? gauges?.one : null);
+  if (hero.pane) {
+    const u = hero.pane.material.uniforms;
+    u.uBack.value = pipe.mirrorRT.texture;
+    u.uBackM.value = pipe.backM;
+    u.uLive.value = back ? 1 : 0;
+  }
   pipe.render(scene, cam, {
     roads: D.rms || [D.rm],
     probeAt: V3(0, 1.3, 0).applyMatrix4(hero.group.matrixWorld),
@@ -626,7 +636,7 @@ let camp, menu;
 const fxs = {},
   saves = createSaves(),
   corner = createCorner(stage, saves, save);
-let account, lessons, gauges;
+let account, lessons, gauges, cockpit;
 function fxCar(dt) {
   const b = camp.body,
     i = camp.inp;

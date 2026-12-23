@@ -76,6 +76,7 @@ export function dressFind(h, f) {
       if (DUST[stage]) m.uniforms.uTint.value.set(0.07, 0.058, 0.042);
       else m.uniforms.uTint.value.copy(was[i].tint);
     });
+    if (h.pane) h.pane.material.uniforms.uDust.value = DUST[stage];
     if (stage === 4 && !cabin) {
       cabin = cabinLight(h, f.glow);
       cabin.layers.mask = h.group.layers.mask;

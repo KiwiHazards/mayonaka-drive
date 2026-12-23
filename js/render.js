@@ -57,6 +57,7 @@ export class Pipeline {
     this.reflMat = new THREE.Matrix4();
     this.mirrorRT = rt(256, 72, { depthBuffer: true });
     this.mc = new THREE.PerspectiveCamera(24, 256 / 72, 0.5, 700);
+    this.backM = new THREE.Matrix4(); // from a direction in the world to a place in that picture, for the door mirrors
     // a broken (not a number) pixel fails every comparison: it is left out here, or the glow would grow it into a black block
     this.pre = pass(
       'uniform sampler2D t; uniform vec2 px; void main(){ vec3 c=vec3(0.); for(int i=0;i<4;i++){ vec2 o=vec2(i<2?-.5:.5,(i==0||i==2)?-.5:.5); vec3 x=texture2D(t,v+o*px).rgb; if(x.r<=1e9&&x.g<=1e9&&x.b<=1e9) c+=min(x,vec3(14.)); } c*=.25; float l=max(c.r,max(c.g,c.b)); gl_FragColor=vec4(c*smoothstep(.55,1.7,l),1.); }',
@@ -213,6 +214,7 @@ export class Pipeline {
       back.setup(this.mc);
       this.mc.layers.enable(1);
       this.mc.updateMatrixWorld(true);
+      this.backM.multiplyMatrices(this.mc.projectionMatrix, this.mc.matrixWorldInverse);
       r.setRenderTarget(this.mirrorRT);
       r.clear();
       for (const m of roads) m.uniforms.uRefOn.value = 0;

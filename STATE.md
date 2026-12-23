@@ -97,7 +97,7 @@ Frame rate on a real graphics card, music and engine sound by ear, handling feel
 ## Known small things
 Downtown: Akihabara and Ginza glow strongly up close, three corner designs per quarter repeat, far sign lettering is hard to read, parked taxis and bicycles are simple.
 Lifting off the gas alone does not start a slide at the default setup (it would change today's handling).
-Traffic cars overlap each other now and then in long drives. Every campaign car has the same dashboard in cockpit view.
+Traffic cars overlap each other now and then in long drives. Every campaign car has the same dashboard, wheel and radio in cockpit view; the gauges on it are the ones fitted. The raised lamps of the Tsubame and Kagero are plain boxes.
 
 ## Ghost races (task 10)
 Every finished time trial and city time run leaves a ghost: a see-through copy of the car that drove it, with the gap in seconds beside the clock, "Ghost: ..." and a switch on the event card, and "Beaten by" or "behind" on the result. All in js/ghost.js. Ghosts are in localStorage `mayonaka.ghosts` (switch in `mayonaka.ghost`), at most 60,000 characters, oldest out first, never in the campaign save. Stored points are chosen at the finish so that the curve stays within 0.3 m of a 20 Hz recording (not a fixed 5 a second). js/fleet.js gained `spare: true`, so the ghost's car leaves the game's own caches as they were.
@@ -133,3 +133,14 @@ Ghosts, nights and barn finds merged over `main` at 881e903. Two faults showed o
 | Money at 4 a.m. | The bonus is 1.40x. The same ten minutes at full speed paid 4.3x a clear night in all: an empty road reaches more speed traps, which pay once per star, so it comes sooner and is not extra |
 
 Known: a passer-by can walk through the Roppongi reveal. Raise `PHYSICS` in js/ghost.js whenever the driving changes, or old ghosts will be unfair.
+
+## Door mirrors and the gauges in the car
+js/mirrors.js: seven shapes of door mirror. The glass reflects what is round the car (the live reflections the paint uses); from the driver's seat it looks up the road behind in the picture already drawn for the rear-view mirror, so no view is drawn twice. Rivals and ghosts have a light version. The six traffic models have glass at the end of their mesh (`pane` in cars.js), left out by draw range in casual mode. The casual coupe keeps its first mirrors (`h.campaign`).
+js/cockpit.js: the dashboard shows the cluster fitted in the garage, from the same canvas as the one on the road. Boost gauge and shift light stand beside it. With the standard cluster, and in casual mode, the car keeps the display it was built with.
+Also fixed: the Gekko's wheel arch stuck up through its bonnet.
+
+| Check | Result |
+|---|---|
+| Casual coupe and six traffic models against `main` (881e903) | Every drawn triangle the same; `check.sh casual` 0.0 on 18 frames |
+| `tools/page/mirrors.js`: every cluster on every car, change of car, standard again, back to casual | Pass |
+| `check.sh` quick and keys, `gauges.mjs` money and look, `hull`, `finds` | Pass; physics and hitboxes the same |

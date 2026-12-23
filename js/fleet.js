@@ -4,6 +4,7 @@
 import { THREE, Mesher, Atlas, V3, glowMaterial, lin, clamp, lerp } from './kit.js';
 import { findOf } from './finds.js';
 import { dressFind } from './finds-look.js';
+import { mirrorShells, mirrorGlass } from './mirrors.js';
 import {
   createHero,
   setCoarse,
@@ -826,6 +827,14 @@ function edge(S, front) {
   };
 }
 
+/** Where a door mirror stands on the right side, and the door's top edge beside it */
+function mirrorAt(S) {
+  const g = S.g,
+    z = g.zb[0] + 0.15,
+    bx = g.xb(g.zb[0]),
+    by = S.top(bx, z);
+  return { x: S.W(z) + 0.035, y: by + 0.07, z, bx, by };
+}
 /** Everything a car body has in common: skin, arches, bonnet, boot, roof, pillars, shut lines, mirrors, underside */
 function coach(S, c, at, id, coarse) {
   const m = new Mesher(),
@@ -1034,21 +1043,7 @@ function coach(S, c, at, id, coarse) {
       k.band(sx, k.uz(b - 0.255, b - 0.095), hy - 0.006, hy + 0.022, 0.014);
     }
   });
-  // mirrors
-  const mz = g.zb[0] + 0.15,
-    mx = S.W(mz) + 0.035,
-    my = S.top(xb0, mz) + 0.07;
-  both(sx => {
-    m.set(...(c.lo || c.roof ? BLACK : HI));
-    pad(m, sx * mx, my, mz, 0.175, 0.105, 0.1, 0.035);
-    blk();
-    m.bar([sx * (mx - 0.08), my - 0.045, mz], [sx * (xb0 + 0.005), my - 0.065, mz], 0.045);
-    if (!coarse) {
-      m.box(sx * mx, my - 0.046, mz + 0.0515, 0.155, 0.09, 0.005, '');
-      m.set('#ffffff', 0.8, 0, 1);
-      m.sign(at.ca.back, sx * mx, my - 0.041, mz + 0.058, 0.145, 0.08);
-    }
-  });
+  mirrorShells(m, id, mirrorAt(S), c.lo || c.roof ? BLACK : HI, coarse);
   // under the car, plates, exhausts
   m.set('#0b0a0f');
   const w = c.wx[0] * 1.5,
@@ -2463,6 +2458,22 @@ function buildHero(id) {
         }
         w.r.children.find(o => o.material === blurM).geometry = geos[last];
       });
+  {
+    const at = mirrorAt(S),
+      eye = h.anchors.cockpit,
+      pane = mirrorGlass(id, at, eye),
+      doors = [pane];
+    if (id === 'royale') doors.push(mirrorShells(new Mesher(), id, at, HI).mesh(h.parts.skin));
+    h.parts.body.add(...doors);
+    h.pane = pane;
+    /** The coupe is also the car of casual mode, where it stays exactly as it was */
+    h.campaign = on => {
+      if (!h.plainMirrors) return;
+      h.plainMirrors.visible = !on;
+      for (const o of doors) o.visible = on;
+    };
+    h.campaign(false);
+  }
   h.id = id;
   h.specs = specs;
   h.setLook = dress(id, h.group, body, skin, swap, false);
@@ -2490,7 +2501,7 @@ function rivalParts(id) {
         art = artOf(),
         g = S.g,
         c = id === 'royale' ? { L: 4.65, Wd: 1.69, tyre: 0.31, kw: 1, wx: [0.728, 0.728], c: 0.835, ar: 0.93 } : { ...SPEC[id], id },
-        m = id === 'royale' ? heroBody(S, { ...art.at, ...art.ca }) : coach(S, c, art, id, true),
+        m = id === 'royale' ? mirrorShells(heroBody(S, { ...art.at, ...art.ca }), id, mirrorAt(S), HI, true) : coach(S, c, art, id, true),
         specs = specsOf(id);
       if (c.pods) {
         const p = podPose(S, c.pods)(1),

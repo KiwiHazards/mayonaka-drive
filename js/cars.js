@@ -519,25 +519,27 @@ class Shell {
           m,
           (i, v) => {
             const [y, z, x] = e(i);
-            return [sx * lerp(x - depth, inner, v), y, z];
+            const q = lerp(x - depth, inner, v);
+            return [sx * q, Math.min(y, this.top(q, z) - 0.02), z]; // stays under a low bonnet
           },
           I,
           [0, 1],
           down,
         );
+        const cap = z => Math.min(0.7, this.top(inner, z) - 0.02);
         m.quad(
           ...(sx > 0
             ? [
                 [inner, 0.16, q + 0.37],
                 [inner, 0.16, q - 0.37],
-                [inner, 0.7, q - 0.37],
-                [inner, 0.7, q + 0.37],
+                [inner, cap(q - 0.37), q - 0.37],
+                [inner, cap(q + 0.37), q + 0.37],
               ]
             : [
                 [-inner, 0.16, q - 0.37],
                 [-inner, 0.16, q + 0.37],
-                [-inner, 0.7, q + 0.37],
-                [-inner, 0.7, q - 0.37],
+                [-inner, cap(q + 0.37), q + 0.37],
+                [-inner, cap(q - 0.37), q - 0.37],
               ]),
         );
       }
@@ -822,6 +824,20 @@ const heroShell = () =>
       belly: 0.01,
     },
   });
+/** The coupe's first door mirrors. Casual mode keeps them; the campaign has those of mirrors.js */
+function plainMirrors(at) {
+  const m = new Mesher();
+  both(sx => {
+    m.set([1, 1, 1], 0, 0.85, 7);
+    pad(m, sx * 0.885, 0.985, -0.6, 0.185, 0.115, 0.085, 0.03);
+    m.set(RUB, 0, 0.4);
+    m.bar([sx * 0.8, 0.935, -0.6], [sx * 0.74, 0.918, -0.6], 0.05);
+    m.box(sx * 0.885, 0.935, -0.556, 0.165, 0.098, 0.006, '');
+    m.set('#ffffff', 0.8, 0, 1);
+    m.sign(at.back, sx * 0.885, 0.942, -0.549, 0.15, 0.084);
+  });
+  return m;
+}
 function heroBody(S, at) {
   const m = new Mesher(),
     hi = [[1, 1, 1], 0, 0.85, 7],
@@ -1169,14 +1185,6 @@ function heroBody(S, at) {
       13,
     );
     S.band(m, sx, zr(-0.98, -0.9, 1), 0.52, 0.55, 0.012);
-    // door mirrors
-    m.set(...hi);
-    pad(m, sx * 0.885, 0.985, -0.6, 0.185, 0.115, 0.085, 0.03);
-    blk(0.4);
-    m.bar([sx * 0.8, 0.935, -0.6], [sx * 0.74, 0.918, -0.6], 0.05);
-    m.box(sx * 0.885, 0.935, -0.556, 0.165, 0.098, 0.006, '');
-    m.set('#ffffff', 0.8, 0, 1);
-    m.sign(at.back, sx * 0.885, 0.942, -0.549, 0.15, 0.084);
   });
   // bumpers
   const wrap = q => lerp(0.17, 1, q),
@@ -2508,6 +2516,7 @@ export function createHero(o = {}) {
     vfd = nightMaterial({ map: gauges.tex });
   vfd.uniforms.uNoHead.value = 1;
   add(o.body || heroBody(S, { ...at, ...ca }), skin);
+  const plain = o.S ? null : add(plainMirrors(ca), skin);
   const gl = heroGlass(S, o.glass);
   add(gl.o, glassM);
   const screen = add(gl.w, screenM);
@@ -2521,11 +2530,15 @@ export function createHero(o = {}) {
   const him = add(figure('him'), trim);
   him.position.set(0.36 * (kx - 1), dy, dz);
   him.userData.hideInside = true;
-  // gauges and radio display
+  // gauges and radio display. The gauges are a piece of their own: a cluster from the garage takes their place (js/cockpit.js)
+  let dash;
   {
-    const m = new Mesher();
+    const g = new Mesher(),
+      m = new Mesher();
+    g.set('#ffffff', 1.5, 0, 1);
+    g.quad([0.18, 0.835, -0.338], [0.54, 0.835, -0.338], [0.54, 0.952, -0.35], [0.18, 0.952, -0.35], gauges.gauge);
+    dash = place(add(g, vfd));
     m.set('#ffffff', 1.5, 0, 1);
-    m.quad([0.18, 0.835, -0.338], [0.54, 0.835, -0.338], [0.54, 0.952, -0.35], [0.18, 0.952, -0.35], gauges.gauge);
     m.move(-0.01, 0.615, -0.32, 0.16, -0.05);
     m.quad([-0.088, 0.241, 0.0085], [0.088, 0.241, 0.0085], [0.088, 0.286, 0.0085], [-0.088, 0.286, 0.0085], gauges.radio);
     m.pop();
@@ -2674,6 +2687,8 @@ export function createHero(o = {}) {
     parts: { S, body, skin, glowM, wheels, blurM },
     paints: HERO_PAINTS,
     mirror,
+    plainMirrors: plain,
+    cabin: { dy, dz, kx, dash },
     length: o.length || 4.65,
     width: o.width || 1.69,
     setPaint(i) {
@@ -2741,6 +2756,23 @@ export function createHero(o = {}) {
 }
 
 // ---------- traffic ----------
+/** Note where a traffic car's mirror needs its glass: middle of the back face, size, and where an arm meets the door */
+const pane = (m, x, y, z, w, h, arm = null) => (m.panes ||= []).push([x, y, z, w, h, arm]);
+/** Dark rim, reflecting glass and arm for each. They come last in the mesh, so that casual mode can leave them out */
+function panes(m) {
+  for (const [x, y, z, w, h, arm] of m.panes || []) {
+    m.set('#0b0a0f', 0, 0.4);
+    m.box(x, y - h * 0.46, z + 0.004, w * 0.94, h * 0.92, 0.012, 'f');
+    if (arm) m.bar([x - Math.sign(x) * w * 0.3, y - h * 0.34, z - 0.045], arm, 0.03);
+    m.set([0.36, 0.42, 0.54], 0, 1, 14);
+    const a = w * 0.4,
+      b = h * 0.38,
+      q = z + 0.0135,
+      s = Math.sign(x) * 0.006; // turned a little towards the driver
+    m.quad([x - a, y - b, q + s], [x + a, y - b, q - s + 0.006], [x + a, y + b, q - s + 0.006], [x - a, y + b, q + s]);
+  }
+  return m;
+}
 /** Painted tiles for the traffic: cabins behind glass, lettering, the bus's passengers, the decorated truck's pictures */
 function trafficArt(A) {
   const R = (g, x, y, w, h, c) => {
@@ -3431,6 +3463,7 @@ function smallCar(S, A, o) {
       m.set(CHROME, 0, 0.9, 14);
       m.bar([sx * x, y - 0.01, z], [sx * (x + 0.02), y + 0.13, z - 0.03], 0.016);
       pad(m, sx * (x + 0.03), y + 0.165, z - 0.03, 0.15, 0.085, 0.07, 0.03, 1);
+      pane(m, sx * (x + 0.03), y + 0.165, z + 0.005, 0.15, 0.085);
     });
   else
     both(sx => {
@@ -3438,6 +3471,7 @@ function smallCar(S, A, o) {
         x = S.W(z);
       m.set(...(o.mirrorSt || hi));
       pad(m, sx * (x + 0.05), S.Y(z) + 0.08, z, 0.17, 0.11, 0.08, 0.03, 1);
+      pane(m, sx * (x + 0.05), S.Y(z) + 0.08, z + 0.04, 0.17, 0.11, [sx * (x - 0.02), S.Y(z) - 0.01, z - 0.01]);
     });
   return m;
 }
@@ -3472,14 +3506,20 @@ export function createTraffic() {
     let made = 0,
       shared;
     const build = () => {
-      const bg = def.body().build();
-      return { bg, gg: def.glow().build(), wg: wheelGeo(...def.wheel), R: def.wheel[0] };
+      const m = def.body(),
+        plain = m.i.length,
+        bg = panes(m).build();
+      return { bg, plain, gg: def.glow().build(), wg: wheelGeo(...def.wheel), R: def.wheel[0] };
     };
     return {
       name: def.name,
       length: def.length,
       width: def.width,
       kmh: def.kmh,
+      /** Glass in the mirrors: in the campaign, not in casual mode */
+      campaign(on) {
+        shared?.bg.setDrawRange(0, on ? Infinity : shared.plain);
+      },
       make() {
         shared ||= build();
         const paint = def.paints[made++ % def.paints.length],
@@ -3902,6 +3942,7 @@ export function createTraffic() {
           );
         m.set(RUB, 0, 0.4);
         pad(m, sx * 0.8, 1.18, -1.36, 0.1, 0.2, 0.05, 0.02, 1);
+        pane(m, sx * 0.8, 1.18, -1.335, 0.1, 0.2);
         m.bar([sx * 0.69, 1.12, -1.28], [sx * 0.79, 1.16, -1.35], 0.02);
       });
       m.set(...HI);
@@ -4073,6 +4114,7 @@ export function createTraffic() {
         chrome();
         m.bar([s * 1.1, 2.1, -3.85], [s * 1.36, 2.0, -4.1], 0.03);
         m.box(s * 1.36, 1.5, -4.1, 0.16, 0.5, 0.06, '');
+        pane(m, s * 1.36, 1.75, -4.07, 0.16, 0.5);
         m.cyl(s * 0.8, 2.6, -2.5, 0.07, 0.06, 0.9, 8);
       }
       m.set(WHITE, 1.2, 0.1, 1);
@@ -4442,6 +4484,7 @@ export function createTraffic() {
         m.bar([sx * 1.18, 2.5, -5.0], [sx * 1.42, 2.3, -5.3], 0.035);
         m.set(RUB, 0, 0.4);
         pad(m, sx * 1.43, 2.08, -5.3, 0.2, 0.42, 0.08, 0.03, 1);
+        pane(m, sx * 1.43, 2.08, -5.26, 0.2, 0.42);
         for (const us of [span(5, 3, 5).reverse(), span(0, 2, 6)]) {
           m.set(lin('#e6dcc0'), 0, 0.6);
           S.sweep(
