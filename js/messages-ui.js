@@ -105,6 +105,7 @@ export function createMail(C) {
       if (driving && C.mode !== 'show') M.drove(s, dt);
       const free = C.idle && !C.finds.busy && !otherCard();
       calm = free ? calm + dt : 0;
+      if (note?.open && !M.unread(s)) note.close(); // heard already
       note?.step(dt, free);
       // a few quiet seconds on the road first
       if (!note?.open && calm > 5 && driving) {

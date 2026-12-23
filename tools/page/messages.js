@@ -263,6 +263,7 @@ finish(true);
 ok(/mark by their name/.test(w.document.querySelector('.cm-screen').textContent) && M.won(c.state, 'mari') === 3, 'the third win ends the story');
 next();
 roam();
+ok(!note(), 'the card is gone once its message is heard');
 c.state.stats.km += 40;
 c.state.mail.s = M.GAP_S;
 drive(20);

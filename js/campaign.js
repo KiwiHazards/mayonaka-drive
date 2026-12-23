@@ -606,7 +606,13 @@ export class Campaign {
       const r = this.result,
         ev = this.ev;
       this.result = null;
-      const out = ev.slip ? { slip: this.slips.out } : ev.type === 'job' ? this.career.finishJob(ev.id, r) : this.career.ended(ev.id, r);
+      const out = ev.slip
+        ? { slip: this.slips.out }
+        : ev.mail
+          ? {}
+          : ev.type === 'job'
+            ? this.career.finishJob(ev.id, r)
+            : this.career.ended(ev.id, r);
       const bonus = ev.slip || ev.mail || ev.type === 'job' ? 0 : this.nights.timed(ev, out);
       this.save();
       this.E.showResults(ev, { ...r, ...out, bonus });
