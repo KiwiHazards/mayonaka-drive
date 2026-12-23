@@ -1284,9 +1284,14 @@
 }
 .cm-ghost {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 4px 10px;
+}
+.cm-ghosts {
+  display: flex;
+  gap: 6px;
 }
 .cm-ghost .cm-btn {
   min-width: 64px;
@@ -1295,4 +1300,17 @@
 }
 .cm-ghost .cm-btn[aria-pressed='true'] {
   color: var(--vfd);
+  border-color: currentColor;
+}
+.cm-ghost [data-k='ghost-gold'][aria-pressed='true'],
+.cm-ghost p.gold,
+.cm-goldfact dt,
+.hud-ghost.gold {
+  color: #ffc85a;
+}
+.cm-ghost p {
+  flex-basis: 100%;
+}
+.hud-ghost.gold.behind {
+  color: #ff9a8a;
 }
