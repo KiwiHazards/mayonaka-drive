@@ -73,6 +73,8 @@ const win = (M, id) => {
 };
 const [ra, ...wa] = win(A, 'final'),
   [rb, ...wb] = win(B, 'final');
+// a boss is worth a prototype token now, and the finale opens the events for class X cars (tools/xclass.mjs)
+rb.unlocked = rb.unlocked.filter(u => u.kind !== 'token' && u.id !== 'zero1');
 ok(JSON.stringify(wa) === JSON.stringify(wb) && JSON.stringify(ra) === JSON.stringify(rb), `the finale pays ¥${rb.cash} and ${rb.fans} fans, as before`);
 const c = new B.Career(JSON.stringify(SAVES['finale open']));
 for (const e of added) {

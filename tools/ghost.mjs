@@ -5,7 +5,7 @@ import { PerformanceObserver } from 'perf_hooks';
 import * as N from '../js/net.js';
 import * as G from '../js/ghost.js';
 import { EVENTS, eventById, eventLength, specOf } from '../js/career.js';
-import { goldRun, REF } from '../js/goldghost.js';
+import { goldRun, REF, refSpec } from '../js/goldghost.js';
 import { lapTime } from '../js/drive.js';
 import { cityRun } from '../js/runs.js';
 let bad = 0;
@@ -105,7 +105,7 @@ ok(big.text.length < 3000, 'over 3 KB: ' + big.text.length);
   for (const e of EVENTS.filter(e => e.type === 'time')) {
     const row = [];
     for (const cls of 'DCBAS') {
-      const spec = specOf(REF[cls], {}), g0 = e.road ? 0 : off[e.di] + e.s - N.SWAP,
+      const spec = refSpec(cls), g0 = e.road ? 0 : off[e.di] + e.s - N.SWAP,
         // the formula of parFn in campaign.js (tools/page/gold.js checks the game's own figure)
         gold = e.road ? cityRun(e, spec, paths)
           : lapTime(spec, curveG, loop, eventLength(e), { from: g0, skill: 0.9, line: 0.62, wet: e.rain ? 1 : 0 }) * (1.09 + 0.32 * e.traffic) + 1;
