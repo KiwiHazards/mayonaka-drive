@@ -19,6 +19,7 @@ const START = 420, // metres along the bridge road
 export const PARTING = {
   sayo: 'The moon is down. Same time tonight?',
   tetsuya: 'The cones are away. The road is yours again.',
+  haruka: 'You can see the bridge from up here. It suits you.',
   emi: 'I am going to draw one more curve. For next time.',
   shin: 'No complications. Go and sleep.',
   kaoru: 'Chairs are up and the floor is mopped. You can go home now.',

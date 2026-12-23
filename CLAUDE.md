@@ -30,6 +30,9 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/physics.mjs [OLD_DIR]` | Car figures; proves two builds have identical physics |
 | `tools/crash.mjs [OLD_DIR]`, `tools/page/{hull,reverse}.js` | Reversing, three-point turn, walls and car against car for all seven cars, with limits (exits with 1); the models measured against their hitboxes; reversing in the game from keys and gamepad |
 | `tools/slides.mjs [OLD_DIR]`, `tools/page/slides.js` | Drifting for all seven cars from keys and stick: start, hold, swing over, exit, 90, 180, donut, turn from reverse, no spins without the handbrake, dry and wet, three step sizes (exits with 1); 90s at every downtown junction and 180s in the game, with chase camera stills |
+| `tools/page/pass.js`, `tools/hills.mjs` | Mountain pass: driving it in traffic, joints, cameras, recovery, wheels on the ground, draw calls; hills in the physics (Node only) |
+| `tools/page/passruns.js`, `tools/page/passpolice.js`, `tools/passdriver.js` | Its events against their medals; nobody follows you up there; its automatic driver |
+| `tools/glyphs.py` | Japanese characters in use that the `jp` string in main.js lacks (prints nothing when all are there) |
 | `tools/page/flicker.js` | Flashing lights, measured: pixels that jump with time, with the car creeping, and with a far near plane (surfaces fighting for depth); heat maps. `PLACES=[...] FRAMES=30` |
 | `tools/screens.mjs`, `tools/keys.mjs`, `tools/save.mjs` | Menus as screenshots (desktop and phone), keyboard flow, saves against a stub |
 | `tools/setup.mjs`, `tools/grid.mjs`, `tools/net.mjs` | Setup sliders and mechanic, downtown layout, road network: Node only |
@@ -77,6 +80,8 @@ Metres, y up, road at y=0, driving on the left. `s` = metres along the current r
 Only one district is shown at a time. `di` 0 Roppongi (street, 2220 m), 1 Shinjuku (expressway, 2520 m), 2 Tokyo Bay (bridge, 2580 m). Every road begins and ends with the same 300 m tunnel curving right at 1/200, and the district is swapped 150 m in (`SWAP`), unseen. So an end tunnel can only lead into a start tunnel. The loop is 6420 m.
 `di` 3 is downtown: eight straight roads and 16 junctions in the middle of the loop, all in js/net.js. In free roam the kerb lane of a tunnel fork leads into it. Crossing a junction hands the car from one road's `s, lat` to the other's (`handOver`).
 
+The mountain pass (`di` 4, road `pass`, js/passroad.js) is the one road with hills: `path.climb` gives it height, `path.y(s)` and `path.slope(s)` read it, `path.pos` includes it. It is about 5 m wide each side (`half(s, side)`), has one lane each way, one tunnel at the bottom (`dead`) and a car park at the top. It is built on first use, never in casual mode. Police, highway battles and story cars do not go there (`carry`, `Police.due`, `Runner.through`); `WALL`, lanes at 5.4 and `LIMITS` in js/police.js only fit `di` 0 to 3. Events there may have `dir: -1` for downhill, and `to` together with `limit`.
+
 ## Code map
 | File | What |
 |---|---|
@@ -111,6 +116,8 @@ Only one district is shown at a time. `di` 0 Roppongi (street, 2220 m), 1 Shinju
 | js/police.js | `Police` (`camp.police`): patrols, warning, heat, road block, fines, Shake them events, siren and map marks. `HEAT` and `LIMITS` hold the balance |
 | js/pursuit.js | `Chaser`: a car that hunts the player on any road, knows nothing about police. `hunt` steps them all, `carry` takes them through tunnels |
 | js/squad.js | Patrol car and interceptor models |
+| js/passroad.js, js/passdrive.js | Mountain pass: plan, height, width, camera limits; its traffic and the rival of its duel |
+| js/districts/{pass,passland,passplaces}.js | Its world: road and sky; land, woods, distant city; lamps, signs, tea house, shrine, vending machines, lookout |
 | js/city.js | Downtown traffic: signals, queues, turns, collisions |
 | js/runs.js | Gold times for city runs, from the shortest route |
 | js/gps.js, gps.css | Minimap, next-turn card, full map with destinations. Made by menu.js, reached as `menu.gps` |

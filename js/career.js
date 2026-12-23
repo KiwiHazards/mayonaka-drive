@@ -404,6 +404,19 @@ const R = {
     'The city is quiet. Show me why they keep saying your name.',
     'So there is someone else awake who loves it this much.',
   ),
+  haruka: rival(
+    'Haruka Mineta',
+    '峰田遥',
+    'First Snow',
+    'suisei',
+    2,
+    1,
+    0,
+    2,
+    0.95,
+    'I learned to drive on this road. Follow my lamps, if you can still see them after the third bend.',
+    'You braked where the road told you to. Nobody from down there does that.',
+  ),
 };
 export const RIVALS = Object.fromEntries(Object.entries(R).map(([id, r]) => [id, { id, ...r }]));
 
@@ -468,6 +481,7 @@ export const TRAPS = [
   { id: 'trap-books', name: 'Bookshop blast', di: 3, road: 'yasukuni', s: 805, stars: [150, 195, 240] },
   { id: 'trap-glide', name: 'Ginza glide', di: 3, road: 'chuo', s: 373, stars: [120, 150, 180] },
   { id: 'trap-tracks', name: 'Under the tracks', di: 3, road: 'harumi', s: 373, stars: [120, 150, 180] },
+  { id: 'trap-pass', name: 'Under the ridge', di: 4, road: 'pass', s: 2745, stars: [120, 150, 180] },
 ];
 
 // ---------------------------------------------------------------- events
@@ -500,6 +514,11 @@ const SPOT = {
   c4: [3, 80, 'sotobori'],
   c5: [3, 330, 'kuramae'],
   c6: [3, 80, 'showa'],
+  // the mountain pass: at its foot, below the first hairpins, and at the lookout
+  p1: [4, 384, 'pass'],
+  p2: [4, 850, 'pass'],
+  p3: [4, 3206, 'pass'],
+  p4: [4, 3246, 'pass'],
 };
 const L = laps => ({ laps });
 const M = dist => ({ dist });
@@ -967,6 +986,86 @@ EVENTS.push(
     2100,
     { closed: true, rain: true, course: ['showa', 'kuramae', 'hibiya', 'harumi', 'hakusan', 'sotobori'] },
   ),
+  // the mountain pass: up it, sideways through its hairpins, down it with tofu, down it in the wet, and down it against someone who lives there
+  ev(
+    2,
+    'pass1',
+    'time',
+    'p1',
+    TO('Tsukimi lookout', '月見峠展望台', 'pass', 3230, 2846),
+    'A',
+    'Up to the moon',
+    '月へ登る',
+    'Six hairpins and a hundred and forty metres of climb. The view at the top is free.',
+    [],
+    0.15,
+    1000000,
+    850,
+  ),
+  ev(
+    3,
+    'pass2',
+    'drift',
+    'p2',
+    { ...TO('Sixth bend', '六の曲がり', 'pass', 2330, 1480), limit: 120 },
+    'A',
+    'I, ro, ha',
+    'いろは坂の稽古',
+    'Six bends, named like the first lines of a song. Take every one of them sideways.',
+    [],
+    0,
+    1700000,
+    1300,
+    { closed: true, target: [1000, 2000, 3200] },
+  ),
+  ev(
+    3,
+    'pass3',
+    'tofu',
+    'p3',
+    TO('Foot of the pass', '月見峠の麓', 'pass', 372, 2834),
+    'A',
+    'Breakfast in the valley',
+    '麓の朝豆腐',
+    'The tea house makes it at three in the morning. Brake early, turn gently, let the hill do the work.',
+    [],
+    0.12,
+    1800000,
+    1400,
+    { dir: -1 },
+  ),
+  ev(
+    4,
+    'pass4',
+    'time',
+    'p3',
+    TO('Foot of the pass', '月見峠の麓', 'pass', 372, 2834),
+    null,
+    'Rain on the moon',
+    '雨月',
+    'Wet leaves, low cloud, downhill all the way.',
+    [],
+    0.12,
+    3000000,
+    2100,
+    { dir: -1, rain: true },
+  ),
+  ev(
+    4,
+    'pass5',
+    'duel',
+    'p4',
+    TO('Foot of the pass', '月見峠の麓', 'pass', 372, 2874),
+    null,
+    'Last one down',
+    '下り一番',
+    'Haruka has the road closed for you both. First to the tunnel.',
+    ['haruka'],
+    0,
+    3200000,
+    2300,
+    { dir: -1, closed: true },
+  ),
 );
 /** Shake them: the police are already behind you. heat 1 to 4, times: seconds for gold, silver and bronze. Any way through the city is open */
 const SHAKE = (heat, road, ...times) => ({ heat, road, times, dist: 0 });
@@ -1165,7 +1264,7 @@ for (const e of EVENTS.slice(BESIDE)) e.beside = true;
 const BY_ID = Object.fromEntries(EVENTS.map(e => [e.id, e]));
 /** Who is about at night: rivals first met in this chapter or the one before */
 const FIRST = Object.fromEntries(
-  Object.keys(RIVALS).map(id => [id, Math.min(...EVENTS.filter(e => e.rivals.includes(id)).map(e => e.chapter))]),
+  Object.keys(RIVALS).map(id => [id, Math.min(...EVENTS.filter(e => e.rivals.includes(id) && e.road !== 'pass').map(e => e.chapter))]),
 );
 export const rivalsFor = chapter => Object.keys(RIVALS).filter(id => FIRST[id] === chapter || FIRST[id] === chapter - 1);
 export const eventById = id => BY_ID[id];

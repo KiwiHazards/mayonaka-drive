@@ -82,6 +82,7 @@ export function buildForks() {
       [R.len - SWAP, 1],
     ]) {
       const [main, branch = main] = exits(R.id, toward);
+      if (!main) continue; // a dead end
       set.add(buildFork(R.path, at, { toward, left: exitName(branch), right: exitName(main), atlas, mat }));
     }
   }

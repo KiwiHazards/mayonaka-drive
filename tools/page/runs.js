@@ -60,11 +60,11 @@ C.read = read;
 C.roam();
 for (const t of TRAPS.filter(t => t.road)) {
   C.career.state.traps = {};
-  C.put(3, t.s - 60, -2.1, 40, t.road);
+  C.put(t.di, t.s - 60, -2.1, 40, t.road);
   step(3, { gas: true });
   const one = C.career.state.traps[t.id];
   C.career.state.traps = {};
-  C.put(3, t.s + 60, 2.1, 0, t.road);
+  C.put(t.di, t.s + 60, 2.1, 0, t.road);
   b.place(t.s + 60, 2.1, 40, Math.PI);
   step(3, { gas: true });
   out.push(`${t.id} up ${one} down ${C.career.state.traps[t.id]}`);

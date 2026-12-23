@@ -134,9 +134,10 @@ export class Rig {
     const crossed = st.road && ROAD[st.road].cross.length > 0;
     const road = (ds, dl, y, lim = st.wide) => {
       const ss = s + ds,
-        out = path.open ? Infinity : Math.max(0, Math.min(ss - TUN - 2, path.len - TUN - 2 - ss)),
-        w = Math.min(lim, 7.7 + out * 0.4),
+        out = path.open ? Infinity : Math.max(0, Math.min(ss - TUN - 2, (path.dead ? Infinity : path.len - TUN - 2) - ss)),
+        w = Math.min(lim, 7.7 + out * 0.4, path.room && lim < 99 ? path.room(ss, Math.sign(dl)) : Infinity), // a narrow road sets its own limit
         c = crossed && lim < 99 && crossAt(st.road, ss, 60);
+      if (path.top) y = Math.min(y, path.top(ss)); // a roof
       if (c) return path.pos(...corner(st.road, c, ss, dl, w), Math.min(y, 4.9 + out * 0.5));
       return path.pos(ss, clamp(dl, -w, w), Math.min(y, 4.9 + out * 0.5));
     }; // dips smoothly to fit the tunnel mouths; side limits open at crossings

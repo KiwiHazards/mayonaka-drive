@@ -2,7 +2,7 @@
 // Or a gold one, at exactly the gold time (js/goldghost.js). The event card picks: your best, gold or none.
 // Recording and playback only read the game. Nothing here may change it or draw on its random numbers.
 // The top half is pure data (runs in Node, see tools/ghost.mjs); the car, the HUD number and the menu rows follow.
-import { THREE, U, clamp } from './kit.js';
+import { THREE, U, clamp, lean } from './kit.js';
 import { ROADS, ROAD, DOWN, SWAP, exits, reproject } from './net.js';
 import { eventById, eventLength, CAR_STATS, specOf } from './career.js';
 import { modelOf } from './finds.js';
@@ -743,8 +743,9 @@ export class Ghost {
       p = path.pt[i],
       n = path.pt[i + 1],
       a = p[2] + (n[2] - p[2]) * f;
-    g.position.set(p[0] + (n[0] - p[0]) * f + Math.cos(a) * lat, 0, p[1] + (n[1] - p[1]) * f + Math.sin(a) * lat);
+    g.position.set(p[0] + (n[0] - p[0]) * f + Math.cos(a) * lat, path.y(s), p[1] + (n[1] - p[1]) * f + Math.sin(a) * lat);
     g.rotation.set(0, -a - psi, 0);
+    lean(g, path, s, lat, psi); // up and down the mountain pass
     // wheel spin from how far it moved (it jumps when the district changes under it)
     const speed = dt > 0 ? Math.min(90, Math.hypot(g.position.x - this.px, g.position.z - this.pz) / dt) : 0;
     this.px = g.position.x;

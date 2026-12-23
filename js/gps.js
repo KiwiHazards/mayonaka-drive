@@ -70,7 +70,7 @@ const SHAPES = LINES.map(({ id, pts }) => {
     open = [],
     dark = [];
   for (let i = 0; i + 1 < pts.length; i++) {
-    const inside = R.gated && (pts[i + 1][2] <= TUN + 0.1 || pts[i][2] >= R.len - TUN - 0.1),
+    const inside = R.gated && (pts[i + 1][2] <= TUN + 0.1 || pts[i][2] >= R.mouth - 0.1),
       list = inside ? dark : open,
       last = list[list.length - 1];
     if (last && last[last.length - 1] === pts[i]) last.push(pts[i + 1]);
@@ -148,8 +148,9 @@ export function courseLines(c) {
 function areaName(road, s) {
   const R = ROAD[road];
   if (R.ring) return DISTRICTS[R.di].name;
+  if (R.path.dead) return R.name;
   const p = plan(road, s);
-  if (R.gated && (s < TUN || s > R.len - TUN)) return 'City tunnel';
+  if (R.gated && (s < TUN || s > R.mouth)) return 'City tunnel';
   return quarter(p.x, p.y).name;
 }
 

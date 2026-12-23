@@ -93,7 +93,8 @@ class Runner extends Chaser {
       d = sg(this.along()),
       deep = this.deep(d);
     if (deep < (this.camp.road === this.road ? 135 : 0) || this.speed < 0.5) return;
-    const to = pick(this.road, d, this.lat, !this.camp.E.forks);
+    // the city's own tunnels only: its cars have no business on the mountain pass
+    const to = pick(this.road, d, this.lat, !this.camp.E.forks || exits(this.road, d)[1] === 'pass');
     this.s += d > 0 ? 2 * SWAP - R.len : ROAD[to].len - 2 * SWAP;
     this.road = to;
     this.fork = exits(to, -d)[1] === R.id ? 1 : 0;

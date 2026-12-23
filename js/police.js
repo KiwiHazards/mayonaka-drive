@@ -110,10 +110,17 @@ export class Police {
   get busy() {
     return this.state === 'chase';
   }
-  /** Patrols are about: free roam, after the first two events, not during the lessons or a battle */
+  /** Patrols are about: free roam, after the first two events, not during the lessons or a battle, and not on the mountain pass */
   get due() {
     const { camp } = this;
-    return this.enabled && camp.mode === 'roam' && !camp.battle.on && !camp.E.lesson?.() && Object.keys(camp.career.state.done).length >= 2;
+    return (
+      this.enabled &&
+      camp.E.S.di <= DOWN &&
+      camp.mode === 'roam' &&
+      !camp.battle.on &&
+      !camp.E.lesson?.() &&
+      Object.keys(camp.career.state.done).length >= 2
+    );
   }
 
   // ---------- cars ----------
@@ -258,6 +265,7 @@ export class Police {
   // ---------- one step ----------
   step(dt) {
     const { camp } = this;
+    if (camp.E.S.di > DOWN) for (const u of this.units) if (u.busy) this.dismiss(u); // none on the mountain, not even on the way home
     if (this.state === 'calm' && !this.units.some(u => u.busy)) {
       // nobody about: next to nothing to do
       if (!this.due || (this.wait -= dt) > 0) return;
