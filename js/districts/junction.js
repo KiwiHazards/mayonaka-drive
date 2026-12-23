@@ -300,8 +300,8 @@ export function buildSignals(layer, grid, plate) {
     layer.group.add(o);
     return o;
   };
-  const a = make(lens, nightMaterial(), 0),
-    b = make(halo, glowMaterial(), 11),
+  const a = make(lens, nightMaterial({ own: true }), 0),
+    b = make(halo, glowMaterial({ own: true }), 11),
     COL = { g: lin('#2cf0bc'), y: lin('#ffb020'), r: lin('#ff2818') };
   let last = '';
   return t => {

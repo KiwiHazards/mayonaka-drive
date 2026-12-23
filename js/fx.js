@@ -11,8 +11,8 @@ const PUFFS = 720,
   RPTS = 48,
   JUMP = 6,
   SKID_LIFE = 12;
-const KINDS = ['race', 'time', 'drift', 'tofu', 'duel', 'garage', 'dealer', 'trap', 'meet', 'bar', 'job', 'shake'];
-const LABEL = ['レース', 'タイム', 'ドリフト', '豆腐', '対決', '整備', '販売', '速度', '集会', '酒場', '仕事', '追跡'];
+const KINDS = ['race', 'time', 'drift', 'tofu', 'duel', 'garage', 'dealer', 'trap', 'meet', 'bar', 'job', 'shake', 'patrol'];
+const LABEL = ['レース', 'タイム', 'ドリフト', '豆腐', '対決', '整備', '販売', '速度', '集会', '酒場', '仕事', '追跡', '取締'];
 // 13 x 13 pixel icons
 const ICONS = [
   [
@@ -193,6 +193,21 @@ const ICONS = [
     '.###########.',
     '.###########.',
     '.##.......##.',
+    '.............',
+  ],
+  [
+    '......#......',
+    '..#..###..#..',
+    '.###########.',
+    '.###########.',
+    '.####.#.####.',
+    '.###.....###.',
+    '.####...####.',
+    '..##..#..##..',
+    '..#########..',
+    '...#######...',
+    '....#####....',
+    '......#......',
     '.............',
   ],
 ];
@@ -776,6 +791,8 @@ export function createFx(scene) {
     }
     c.len = 14 * Math.pow(clamp((speed * 3.6 - 105) / 145, 0, 1), 0.85);
     c.bright = (st.brake > 0.1 ? 3.4 : 1.5) * clamp((speed * 3.6 - 105) / 40, 0, 1) * (1 - 0.25 * (st.tun || 0));
+    const out = st.unlit && !(st.brake > 0.1); // lamps switched off: no tail lights either
+    if (out) c.bright = 0;
     let tx = 0,
       ty = 0,
       tz = 0;
@@ -862,12 +879,12 @@ export function createFx(scene) {
     // red light that the lamps throw on the road, and onto the smoke
     {
       const p = world(e, 0, 0, sp.tail[li][2] + 0.7),
-        k = st.brake > 0.1 ? 0.2 : 0.055;
+        k = st.brake > 0.1 ? 0.2 : out ? 0 : 0.055;
       addGlow(p[0], lie(p, 0.028), p[2], 2, bx * 1.7, rise * 1.7, bz * 1.7, 1.35, k, k * 0.03, k * 0.06, 0);
     }
     if (nTail < CARN) {
       uTailP.value[nTail].set(tx + bx * 0.35, ty, tz + bz * 0.35);
-      uTailC.value[nTail].set((st.brake > 0.1 ? 0.85 : 0.21) + n * 0.2 + f * 0.8, 0.025 + f * 0.25 + n * 0.1, 0.04 + n * 1.3);
+      uTailC.value[nTail].set((st.brake > 0.1 ? 0.85 : out ? 0 : 0.21) + n * 0.2 + f * 0.8, 0.025 + f * 0.25 + n * 0.1, 0.04 + n * 1.3);
       nTail++;
     }
 

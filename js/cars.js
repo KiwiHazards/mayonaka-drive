@@ -2547,7 +2547,7 @@ export function createHero(o = {}) {
     screenM = screenGlass([0.47, -0.13].map(x => V3(...S.screen(x / 0.725, 0.012)))),
     trim = carMaterial({ map: atlas.tex }, 0.8),
     gauges = o.gauges || new Gauges(),
-    vfd = nightMaterial({ map: gauges.tex });
+    vfd = nightMaterial({ map: gauges.tex, own: true });
   vfd.uniforms.uNoHead.value = 1;
   add(o.body || heroBody(S, { ...at, ...ca }), skin);
   const plain = o.S ? null : add(plainMirrors(ca), skin);
@@ -2681,7 +2681,7 @@ export function createHero(o = {}) {
     wheels.push({ p, r, spin, x: Math.sign(x), front: z < 0 });
   }
   // light thrown on the road and through the damp air
-  const glowM = glowMaterial();
+  const glowM = glowMaterial({ own: true });
   add(roadLight(...(o.lamps || [0.56, 0.6, -2.2])), glowM, group);
   if (o.haze) add(o.haze, glowM);
   else {
@@ -3554,7 +3554,7 @@ export function createTraffic() {
     A = trafficArt(atlas),
     bodyM = carMaterial({ map: atlas.tex }, 1.7),
     wheelM = carMaterial({}, 1.7),
-    glowM = glowMaterial(),
+    glowM = glowMaterial({ own: true }),
     one = V3(1, 1, 1),
     im = new M4(),
     iq = new THREE.Quaternion(),

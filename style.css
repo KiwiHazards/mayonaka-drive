@@ -731,6 +731,30 @@ body {
     width: calc(2 * min(var(--thumb, 66px), 21vw) + 8px);
   }
 }
+/* Lights and Tool: a row of their own above Drift and Nitro, there only when they do something (js/thumbs.js 'extra') */
+#touch .x {
+  display: none;
+}
+.camp #touch div:last-child {
+  position: relative;
+}
+.camp.x-lamps #touch [data-hold='lamps'],
+.camp.x-tool #touch [data-hold='tool'] {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  bottom: calc(100% + 8px);
+  right: 0;
+  background: rgba(40, 60, 96, 0.82);
+  font-size: 14px;
+  padding: 0;
+}
+.camp.x-tool #touch [data-hold='lamps'] {
+  right: calc(min(var(--thumb, 66px), 21vw) + 8px);
+}
+.camp #touch [data-hold].wait {
+  opacity: 0.5;
+}
 .camp.t-swap #touch {
   flex-direction: row-reverse;
 }

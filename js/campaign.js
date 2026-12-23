@@ -20,8 +20,12 @@ import { createDawnNote } from './dawn-ui.js';
 import { createNightly } from './nightly-ui.js';
 import { knock, hurt } from './clash.js';
 import { Nights } from './nights.js';
+import { Blackout } from './blackout.js';
 import { Ending } from './ending.js';
 import { Job } from './jobs.js';
+import { Patrol } from './patrol.js';
+import { Tools } from './tools.js';
+import { Heli } from './heli.js';
 import { BAR, jobById } from './story.js';
 import { Ride } from './gen.js';
 import { Battles, FAR } from './battle.js';
@@ -48,6 +52,7 @@ const TINT = {
     job: '#ffd27a',
     trap: '#c8b6ff',
     shake: '#6ea8ff',
+    patrol: '#ff4a3c',
   },
   mod = (a, n) => ((a % n) + n) % n,
   sgn = x => (x < 0 ? -1 : 1);
@@ -58,6 +63,7 @@ export class Campaign {
     this.E = E;
     this.career = new Career(saved);
     this.nights = new Nights(this);
+    this.blackout = new Blackout(this); // power cuts and the headlamp switch
     this.paths = E.defs.map(d => new Path([[TUN + 30, 1 / 200], ...d.segs, [TUN + 30, 1 / 200]]));
     this.off = [];
     let o = 0;
@@ -94,6 +100,8 @@ export class Campaign {
     this.wrong = 0;
     this.ghost = new Ghost(this); // your best run of a timed event, see js/ghost.js
     this.police = new Police(this);
+    this.tools = new Tools(this); // spikes, jammers and the like, for both sides
+    this.heli = new Heli(this);
     this.log = new DriftLog(); // reads every step: the angle gauge, clean-slide feats and the mechanic's notes
     this.finds = createFindsWorld(E, this); // barn finds
     this.stash = createStash(E, this); // hidden parts
@@ -183,6 +191,8 @@ export class Campaign {
   }
   leaveMode() {
     this.ending.stop();
+    this.blackout.clear();
+    this.blackout.lit();
     const { S, U } = this.E;
     this.clearRivals();
     this.police.clear();
@@ -209,6 +219,7 @@ export class Campaign {
   }
   /** Seat the player in the chosen car with its parts and paint */
   fit() {
+    if (this.job?.patrol) return this.job.seat(); // a police car for the night
     const c = this.career,
       id = c.state.current,
       h = this.E.useCar(id, c.state.cars[id].look || {}, c.worn(id)),
@@ -297,6 +308,7 @@ export class Campaign {
     this.mode = 'roam';
     this.count = null;
     this.battle.ready();
+    this.blackout.lit();
     this.marks();
     this.E.rain(this.roamRain || false);
     this.nights.roam();
@@ -351,6 +363,7 @@ export class Campaign {
     this.tray = { x: 0, y: 0, hit: 0, add: 0, pouring: 0 };
     this.count = null;
     this.skill = null;
+    this.blackout.lit();
     this.fit();
     this.body.nitro = this.body.spec.nitro;
     const field = (ev.rivals || []).map(r => RIVALS[r]).filter(Boolean),
@@ -393,6 +406,7 @@ export class Campaign {
     this.cls = c.rating(c.state.current).class;
     this.par = this.pars(ev);
     if (ev.type === 'job') this.job = new Job(this, ev);
+    if (ev.type === 'patrol') this.job = new Patrol(this, ev);
     this.marks();
     if (ev.type === 'shake') this.police.stage(ev);
     this.E.P.intensity?.(0.3);
@@ -469,6 +483,13 @@ export class Campaign {
     for (const r of this.rivals) r.o.group.visible = false;
     this.rivals = [];
     this.ghost.clear();
+    if (this.job?.patrol) {
+      this.job.stop();
+      this.job = null;
+      this.tools.reset();
+      this.heli.clear();
+      if (this.career.state.current) this.fit(); // back in your own car
+    }
     this.job?.stop();
     this.job = null;
   }
@@ -476,7 +497,7 @@ export class Campaign {
     // gold, silver, bronze
     if (ev.type === 'drift') return [...ev.target].reverse();
     if (ev.type === 'duel' || ev.type === 'race' || ev.type === 'job') return null;
-    if (ev.type === 'shake') return ev.times;
+    if (ev.type === 'shake' || ev.type === 'patrol') return ev.times;
     const t = this.career.par(ev);
     return [1, 1.07, 1.16].map(k => t * k);
   }
@@ -510,7 +531,12 @@ export class Campaign {
     if (ev.type === 'job') this.ret = { di: this.E.S.di, road: this.road, s: this.body.s, lat: this.body.lat };
     else if (ev.road) {
       // carry on in the city: where you arrived, or back at the start
-      const at = ev.type === 'shake' ? { road: this.road, di: this.E.S.di, s: this.body.s } : ev.to && won && !why ? ev.to : ev;
+      const at =
+        ev.type === 'shake' || ev.type === 'patrol'
+          ? { road: this.road, di: this.E.S.di, s: this.body.s }
+          : ev.to && won && !why
+            ? ev.to
+            : ev;
       this.ret = { di: ROAD[at.road].di, road: at.road, s: at.s, lat: -2.1 };
     }
     P.sfx?.(good ? 'win' : 'lose');
@@ -550,8 +576,9 @@ export class Campaign {
       }
     }
     if (this.goT > 0 && (this.goT -= dt) <= 0) this.count = null;
-    const i = this.read(),
-      hold = this.mode === 'grid',
+    const i = this.read();
+    if (this.tools.stall > 0) i.gas = i.nos = 0; // a short pulse
+    const hold = this.mode === 'grid',
       done = this.mode === 'done',
       back = done && this.free && Math.cos(b.psi) < 0; // a city run can end on the way down a road
     const input = hold
@@ -583,7 +610,7 @@ export class Campaign {
       b.r = 0;
       b.thr = i.gas;
     } else this.drive(dt, input, env);
-    if (!hold) {
+    if (!hold && !this.job?.patrol) {
       this.log.step(dt, b, input, env, S);
       for (const f of this.log.take()) this.feat(f.name, f.pts, true);
       (this.ride ||= new Ride()).step(dt, this, input, env, S); // Gen's night, when he has been hired
@@ -597,6 +624,8 @@ export class Campaign {
     this.race(dt);
     if (this.mode === 'roam') this.battle.knocks(dt);
     this.police.step(dt);
+    this.tools.step(dt);
+    this.heli.step(dt);
     hunt(this, dt);
     this.job?.step(dt);
     if (this.job?.dirty) {
@@ -631,8 +660,8 @@ export class Campaign {
       this.E.showResults(ev, { ...r, ...out, bonus, nightly });
     }
     this.career.state.stats.km += (b.speed * dt) / 1000;
-    this.career.note('km', (b.speed * dt) / 1000); // the car book
-    if (S.di === 2) this.career.note('speed', b.speed * 3.6);
+    if (!this.job?.patrol) this.career.note('km', (b.speed * dt) / 1000); // the car book
+    if (S.di === 2 && !this.job?.patrol) this.career.note('speed', b.speed * 3.6);
     this.career.state.stats.topKmh = Math.max(this.career.state.stats.topKmh || 0, Math.round(b.speed * 3.6));
     if ((this.saveT = (this.saveT || 0) + dt) > 12) this.save();
   }
@@ -650,7 +679,9 @@ export class Campaign {
       hand = h.hand ? 1 : 0,
       nos = h.nos ? 1 : 0,
       up = 0,
-      down = 0;
+      down = 0,
+      tool = h.tool ? 1 : 0,
+      lamps = h.lamps ? 1 : 0;
     let pad = null;
     try {
       pad = [...(navigator.getGamepads?.() || [])].find(p => p?.connected && p.mapping === 'standard');
@@ -671,7 +702,12 @@ export class Campaign {
       const go = B(9) > 0.5 || B(8) > 0.5;
       if (go && this.go0 === false) this.padGo = true;
       this.go0 = go;
+      tool = B(12) > 0.5 ? 1 : tool;
+      lamps = B(13) > 0.5 ? 1 : lamps;
     }
+    if (lamps && !this.l0) this.blackout.toggle();
+    this.l0 = lamps;
+    i.tool = tool;
     if (!pad && this.E.thumbs) ({ st, gas } = this.E.thumbs.drive(h, { st, gas }, this.mode, this.body.u));
     const u = up || h.up ? 1 : 0,
       d = down || h.down ? 1 : 0;
@@ -1289,7 +1325,7 @@ export class Campaign {
   rules(dt) {
     const ev = this.ev,
       b = this.body;
-    if (ev.type === 'job') return; // jobs.js
+    if (this.job) return; // jobs.js, patrol.js
     if (ev.type === 'duel') {
       // first to the finish, nothing else
       const r = this.rivals[0];
@@ -1541,6 +1577,7 @@ export class Campaign {
       spill: run && ev.type === 'tofu' ? this.spill : null,
       pouring: this.mode === 'run' && this.tray?.pouring > 0,
       police: this.mode === 'done' ? null : this.police.hud(),
+      tool: this.mode === 'done' ? null : this.tools.hud(),
       wrongWay: this.wrong > 1.2 || !!this.cr?.wrong,
       prompt: this.near && this.mode === 'roam' ? { key: 'Enter', text: this.near.name } : this.rivalPrompt(),
       battle: this.mode === 'roam' ? this.battle.hud() : null,

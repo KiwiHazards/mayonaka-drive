@@ -883,6 +883,7 @@ export function createGps(kit) {
       ['tofu', 'Tofu'],
       ['duel', 'Duel'],
       ['shake', 'Shake them'],
+      ['patrol', 'Patrol'],
       ['places', 'Places'],
     ];
     const shown = [...events, ...places].filter(x => filter === 'all' || (filter === 'places' ? !x.e : x.kind === filter));

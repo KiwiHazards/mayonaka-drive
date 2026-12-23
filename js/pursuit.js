@@ -18,6 +18,8 @@
 //   h.lost true when a fork or a swap of district left it on another road (it has then already left)
 //   h.hit {v, by}: hardest knock since you last set h.hit.v = 0; by: 'player' (the player drove into it), 'ram' (it drove into the player),
 //   'wall', 'car', 'mate'
+// What a tool may do to it (tools.js): h.dead, seconds with no engine; h.flat, seconds on soft tyres. h.unlit: no lamps. h.eyes(h): one more thing
+// that must be true before it sees the player
 // Real rules apply: grip limits its corners, it brakes for them and for traffic, it can be blocked, spun, wrecked, and it overshoots.
 import { clamp } from './kit.js';
 import { Body, accel } from './drive.js';
@@ -133,6 +135,11 @@ export class Chaser extends Body {
       road,
       spun: 0,
       out: false,
+      dead: 0, // seconds without an engine
+      flat: 0, // seconds on soft tyres
+      wary: null, // a strip it has seen
+      unlit: false,
+      signal: 0,
       hurt: 0,
       still: 0,
       back: 0,
@@ -187,6 +194,7 @@ export class Chaser extends Body {
           );
         else if (down) this.see(o.cs, o.u, o.length, o.width);
       }
+    if (this.wary?.on && this.wary.road === this.road) this.near(this.wary.s, this.wary.lat, 0, 0.4, 5);
   }
   near(s, lat, v, len, wid) {
     if (abs(s - this.s) > 160 || obs > 30) return;
@@ -272,7 +280,7 @@ export class Chaser extends Body {
           k = abs(bend(this.road, this.s + d * x));
         if (k > 1e-4) want = min(want, sqrt((grip / k) * this.late + 2 * 6 * x));
       }
-    want = min(want, o.top);
+    want = min(want, this.flat > 0 ? min(o.top, 19) : o.top);
     this.aim.s = this.s + d * ld;
     this.aim.lat = this.to;
     this.keen = want;
@@ -391,8 +399,10 @@ export class Chaser extends Body {
   // ---------- the car itself ----------
   /** steer: the bend asked for (1/m), want: the speed asked for */
   drive_(dt, steer, want) {
+    if (this.dead > 0) this.dead -= dt;
+    if (this.flat > 0) this.flat -= dt;
     const p = this.spec,
-      mu = p.grip * (1 - 0.2 * this.wet) * G,
+      mu = p.grip * (1 - 0.2 * this.wet) * G * (this.flat > 0 ? 0.6 : 1), // soft tyres: js/tools.js
       loose = this.spun > 0,
       u = this.u;
     let ax;
@@ -400,7 +410,12 @@ export class Chaser extends Body {
     else if (want < 0) ax = clamp((want - u) / dt, -4.5, 6);
     else {
       const dv = want - u;
-      ax = dv > 0 ? min(dv / dt, u < -0.2 ? 8 : max(0.1, accel(p, max(u, 0)))) : max(dv / dt, -min(p.brake * 9, mu));
+      ax =
+        dv > 0 && this.dead > 0
+          ? -min(max(u, 0) / dt, 2.4)
+          : dv > 0
+            ? min(dv / dt, u < -0.2 ? 8 : max(0.1, accel(p, max(u, 0))))
+            : max(dv / dt, -min(p.brake * 9, mu));
     }
     this.brake = ax < -2 && want >= 0 ? 1 : 0;
     const side = mu * sqrt(max(0.3, 1 - (ax / mu) ** 2 * 0.7)) * (loose ? 0.45 : 1),
@@ -483,7 +498,7 @@ export class Chaser extends Body {
     this.gap = hypot(this.cs.x - me.x, this.cs.z - me.z);
     if ((this.look -= dt) <= 0) {
       this.look = 0.18;
-      this.sees = sight(this.road, this.s, this.lat, me.road, me.s, me.lat, this.far);
+      this.sees = sight(this.road, this.s, this.lat, me.road, me.s, me.lat, this.far) && (!this.eyes || this.eyes(this));
     }
   }
   walls_() {
@@ -545,6 +560,8 @@ export class Chaser extends Body {
     pose_.speed = this.u;
     pose_.steer = this.steerNow || 0;
     pose_.brake = this.brake;
+    pose_.lights = !this.unlit;
+    pose_.indicator = this.signal || 0;
     pose_.rain = S.rain;
     pose_.roll = clamp(this.r * this.u * 0.004, -0.05, 0.05);
     this.o.update(pose_);

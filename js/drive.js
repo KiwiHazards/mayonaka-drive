@@ -262,7 +262,7 @@ export class Body {
       W = m * G + down,
       Ff = W * clamp(0.5 - shift, 0.22, 0.78),
       Fr = W - Ff,
-      mu = p.grip * 1.16 * wet;
+      mu = p.grip * 1.16 * wet * (this.flat > 0 ? 0.68 : 1); // flat: soft tyres after a spike strip, tools.js
     let gas = inp.gas,
       brk = inp.brake;
     // reverse goes in after a moment at rest with the brake held, and comes out when the throttle has stopped the car

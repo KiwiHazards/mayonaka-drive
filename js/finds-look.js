@@ -36,7 +36,7 @@ function cabinLight(h, hex) {
   m.quad([-0.56, y, c.z + 0.92], [0.56, y, c.z + 0.92], [0.56, y + 0.02, c.z + 0.55], [-0.56, y + 0.02, c.z + 0.55]);
   m.set(hex, 0.9);
   m.quad([-0.6, y - 0.14, c.z - 0.5], [0.6, y - 0.14, c.z - 0.5], [0.6, y + 0.03, c.z - 0.52], [-0.6, y + 0.03, c.z - 0.52]);
-  const mesh = m.mesh(glowMaterial());
+  const mesh = m.mesh(glowMaterial({ own: true }));
   mesh.renderOrder = 3;
   return mesh;
 }

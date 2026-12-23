@@ -121,7 +121,27 @@ let hero,
   forks = null,
   D;
 /** Put the player in a car. look: {paint, wheels, wing, glow}; parts: {engine: 0 to 3, ...}, what of them shows */
+let unit = null; // a night patrol: the police car worn over the hero (js/patrol.js)
+/** Dress the hero as a police car: 0 the patrol car, 1 the interceptor. Its own shape stays for the view from the seat. null: take it off */
+function squadHero(kind) {
+  if (unit) {
+    for (const o of [...unit.own.children]) unit.hero.group.add(o);
+    unit.hero.group.remove(unit.own, unit.o.group);
+    unit = null;
+  }
+  if (kind == null) return;
+  const h = useCar(kind ? 'suisei' : 'royale', { paint: 0 }, {}),
+    o = ((garage.units ||= [])[kind] ||= types.squad()[kind].make()),
+    own = new THREE.Group();
+  for (const c of [...h.group.children]) if (c !== spray) own.add(c);
+  o.group.position.set(0, 0, 0);
+  o.group.rotation.set(0, 0, 0);
+  setLayer(o.group, 1);
+  h.group.add(own, o.group);
+  unit = { hero: h, own, o, pose: {} };
+}
 function useCar(id, look, parts) {
+  if (unit) squadHero(null);
   const h = (garage[id] ||= (o => {
     setLayer(o.group, 1);
     scene.add(o.group);
@@ -276,6 +296,8 @@ function pickAround() {
   setLamps();
 }
 function setLamps() {
+  if (S.camp) camp.blackout.light(best, rig.cam); // street lamps without power, and headlamps in their place
+  if (S.camp) camp.heli.light(best, rig.cam);
   const blue = S.camp && camp.police.lamp; // the nearest police car's roof bar
   if (blue?.on) best.push([Math.hypot(blue.x - rig.cam.position.x, blue.z - rig.cam.position.z) - 14, blue]);
   best.sort((x, y) => x[0] - y[0]);
@@ -492,7 +514,7 @@ function poseHero(dt) {
     steer: S.steer,
     brake: S.brake,
     indicator: S.sig ? Math.sign(S.sig) : Math.abs(S.ind) > 0.25 ? Math.sign(S.ind) : 0,
-    lights: S.run && !camp?.workshop.on, // off in the shop, so pop-up lamps are down
+    lights: S.run && !camp?.workshop.on && !(S.camp && !camp.blackout.lamps), // off in the shop, so pop-up lamps are down
     rain: S.rain,
     pitch: S.pitch,
     roll: S.roll,
@@ -500,11 +522,23 @@ function poseHero(dt) {
     clock: `${Math.floor(S.clock / 60) % 5}:${String(Math.floor(S.clock) % 60).padStart(2, '0')}`,
     freq: Music.TRACKS[P.track].freq,
   });
+  if (unit) {
+    const { pose } = unit;
+    pose.dt = dt;
+    pose.t = S.t;
+    pose.speed = S.v;
+    pose.brake = S.brake;
+    pose.siren = (camp.job?.bar || 0) * (S.run ? 1 : 0);
+    pose.pitch = S.pitch;
+    pose.roll = S.roll;
+    unit.o.update(pose);
+  }
   g.updateMatrixWorld(true);
   U.uHead.value.set(0, 0.62, Math.max(-2.3, hero.specs?.head?.[0][2] ?? -2.3)).applyMatrix4(g.matrixWorld);
   U.uHeadDir.value.set(0, -0.035, -1).transformDirection(g.matrixWorld);
-  const h = !S.run ? 0 : S.flash > 0 && ((S.flash * 8) | 0) % 2 ? 9 : 2.6; // two quick flashes of high beam
-  U.uHeadCol.value.set(h, h * 0.86, h * 0.62);
+  const h = !S.run || (S.camp && !camp.blackout.lamps) ? 0 : S.flash > 0 && ((S.flash * 8) | 0) % 2 ? 9 : 2.6; // two quick flashes of high beam
+  const eye = S.camp ? h * (1 + 2.6 * camp.blackout.dark) : h; // without street lamps the eye opens up
+  U.uHeadCol.value.set(eye, eye * 0.86, eye * 0.62);
 }
 
 // ---------- frame ----------
@@ -551,6 +585,10 @@ function frame(dt, full) {
   hero.group.traverse(o => {
     if (o.userData.hideInside) o.visible = !inside;
   });
+  if (unit) {
+    unit.own.visible = ['cockpit', 'hood', 'bumper'].includes(rig.id);
+    unit.o.group.visible = !unit.own.visible;
+  }
   rain.visible = S.rain > 0.02;
   spray.visible = (rain.visible && !rig.inside()) || (rain.visible && rig.id === 'wheel');
   spray.material.uniforms.uSpeed.value = S.v;
@@ -713,6 +751,7 @@ function fxCar(dt) {
     shift: b.shifted > 0,
     rain: S.rain,
     tun: S.tun,
+    unlit: !camp.blackout.lamps,
     player: true,
   });
   fx.car('me', fxs, dt);
@@ -742,6 +781,7 @@ function makeCampaign(saved) {
       },
       worlds: () => world,
       useCar,
+      squadHero,
       buildCar,
       squad: () => types.squad(),
       setLayer,
@@ -984,7 +1024,9 @@ function settings() {
     ['Manual gears on or off', 'T'],
     ['FPS counter', 'Y'],
     ['Flash the lights', 'G'],
-    ['Gamepad', 'Triggers, left stick, A slide, B nitro, Y lights'],
+    ['Lights on or off', 'L'],
+    ['Use a tool, hold to change', 'U'],
+    ['Gamepad', 'Triggers, left stick, A slide, B nitro, Y flash, D-pad up tool, down lights'],
   ])
     dl.append(mk('div', {}, mk('dt', { textContent: a }), mk('dd', { textContent: c })));
   const acc = mk('button', { type: 'button', className: 'cm-btn', textContent: 'Save account', onclick: () => account.open() }),
@@ -1408,9 +1450,10 @@ function bind() {
   const fingers = new Map(), // finger: the buttons it holds
     pedals = [...document.querySelectorAll('[data-hold]')];
   // in the campaign a thumb may slide from one button to the next; from the gas on to drift or nitro it holds both
+  const SOLO = new Set(['tool', 'lamps']); // these are tapped, never slid onto
   const slid = (keys, to) => {
     const side = k => (k === 'left' || k === 'right' ? 1 : 0);
-    if (!to || side(to) !== side(keys[0])) return keys;
+    if (!to || side(to) !== side(keys[0]) || SOLO.has(to) || SOLO.has(keys[0])) return keys;
     return (to === 'hand' || to === 'nos') && (keys.includes('gas') || to === keys[0])
       ? [...new Set(keys.includes('gas') ? ['gas', to] : [to])]
       : [to];
@@ -1471,7 +1514,7 @@ function bind() {
       },
     };
   const nk = e => (e.key.length === 1 ? e.key.toLowerCase() : e.key),
-    CK = { ' ': 'hand', Shift: 'nos', e: 'up', q: 'down', f: 'clutch', z: 'fine' },
+    CK = { ' ': 'hand', Shift: 'nos', e: 'up', q: 'down', f: 'clutch', z: 'fine', u: 'tool' },
     CT = {
       Enter: () => camp.action(),
       r: () => {
@@ -1486,6 +1529,7 @@ function bind() {
       j: () => openMap(),
       k: () => S.photo || menu.gps.cycle(),
       g: () => camp.flash(),
+      l: () => camp.blackout.toggle(),
     };
   addEventListener('keydown', e => {
     if (e.target.id === 'vol' || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -1643,8 +1687,10 @@ function loop(now) {
     gauges.tick(dt, b, camp.mode, live && !S.photo);
     if (b.shifted > 0) P.sfx?.(b.spec.turbo > 0.3 ? 'blowoff' : 'shift', 0.7);
     camp.police.sound(live && !S.photo);
+    camp.heli.sound(live && !S.photo);
     P.skid?.(live ? clamp((b.slip - 0.22) * 1.2 + b.lock * 0.5, 0, 1) * clamp(b.speed / 10, 0, 1) : 0, S.rain);
   }
+  thumbs.extra(S.camp && !menu.isOpen ? camp : null);
   ui(now);
   if (now - (loop.w || 0) > 110) {
     loop.w = now;
@@ -1673,7 +1719,7 @@ async function boot(data) {
   bar(0.1, 'Warming up');
   await tick();
   const jp =
-    '面封鎖独記録教習、。〜ぁあぃいぅうぇえぉおかがきぎくぐけげこごさざしじすずせぜそぞただちぢっつづてでとどなにぬねのはばぱひびぴふぶぷへべぺほぼぽまみむめもゃやゅゆょよらりるれろゎわゐゑをんァアィイゥウェエォオカガキギクグケゲコゴサザシジスズセゼソゾタダチヂッツヅテデトドナニヌネノハバパヒビピフブプヘベペホボポマミムメモャヤュユョヨラリルレロヮワヰヱヲンヴヵヶヷヸヹヺ・ー一丁三下不丑中串丸丹主乃也乱予二五井交京人今会価倉倶健備先光入全八公六兵円冴冷処出分切列初制刺刻前劇力動勝北千午半南占印原取口古台司名呑周味咲品員哲唄唐喫営噌四回団囲図国園地堂場塔塗塩士声売夏多夜夢大天太夫央奏奴姫子安定宝室宮宵宿寄富対寿将小局居屋山岸島川工差巳市席帯常平底店度座庫康彗影後心必急恋想意慎戸所手打拍揚摩放整文料新旅日明星映春時曜曲書替最月有朝木本杯東板枝校根桃桜棋森業極楽横樺橋橘機檬檸次歌歓止正武歩歯水永求汐江池決河油泉注洋浜浦海深渋港湘湯湾満源溜滑滞演漬潮瀬灯炉炒点烏焼煎煙煮熟熱燗牡物特状猫玉王珀珈珠理琥琲環生産田男町画番白百盛盤目直看真石碁確社祭禁福秀科穴空立端第筏管篠紅純紫絵絹緑線練美羽老職肉肌胃腐腸舗舟航船色芝花苑英茜茶荒荘華落葉蔵薇薔薫薬藤蘭虫蛸行街衛衣装西見覧観計記設話謡谷豆負貨販貸賊質赤走足路身車転輸辛辰込迎送逆通速運道邪部都酒醤野金鉛銀錨録長門閉間闘陸階際雀雨雪雫雲電青非靴鞄音風飛食飯餃館首馬駅駐高魚鮑鮨鮪鯛鰹鳥麦麺麻黒龍－２４万亭保免具内凪化卓合呉命和器型堀夕外婦家屑属岩嵐嶺帆年広廊弦徒御房技数斗昭晴服末村松柳栗比気汽波流火焙無版留発發神秋税筆粧紳絶翠自菓葵藍虎虹衆術譜貴賞超遊銘限雅霧露靖響須飲飾香鳳鳴鶏鶴巻政磁勤断早稽終角賃連蛍測橙始過給圧警告追加照号商噂師律暁材架洗艇調資騒豪上彩林緒袋軽集検証鷹稲妻付受性能省代沈沢濡起久九事仕住囮圭坂尾峰帳旧昔智桟渡礼筒簿署翔者若誠護郎振総停令跡察峠隧登遥麓幅減少標展望了段折体像基利敗傍溝灰燃用競箱裏伝再守戦言愛';
+    '同岡巡斉査消紛締闇面封鎖独記録教習、。〜ぁあぃいぅうぇえぉおかがきぎくぐけげこごさざしじすずせぜそぞただちぢっつづてでとどなにぬねのはばぱひびぴふぶぷへべぺほぼぽまみむめもゃやゅゆょよらりるれろゎわゐゑをんァアィイゥウェエォオカガキギクグケゲコゴサザシジスズセゼソゾタダチヂッツヅテデトドナニヌネノハバパヒビピフブプヘベペホボポマミムメモャヤュユョヨラリルレロヮワヰヱヲンヴヵヶヷヸヹヺ・ー一丁三下不丑中串丸丹主乃也乱予二五井交京人今会価倉倶健備先光入全八公六兵円冴冷処出分切列初制刺刻前劇力動勝北千午半南占印原取口古台司名呑周味咲品員哲唄唐喫営噌四回団囲図国園地堂場塔塗塩士声売夏多夜夢大天太夫央奏奴姫子安定宝室宮宵宿寄富対寿将小局居屋山岸島川工差巳市席帯常平底店度座庫康彗影後心必急恋想意慎戸所手打拍揚摩放整文料新旅日明星映春時曜曲書替最月有朝木本杯東板枝校根桃桜棋森業極楽横樺橋橘機檬檸次歌歓止正武歩歯水永求汐江池決河油泉注洋浜浦海深渋港湘湯湾満源溜滑滞演漬潮瀬灯炉炒点烏焼煎煙煮熟熱燗牡物特状猫玉王珀珈珠理琥琲環生産田男町画番白百盛盤目直看真石碁確社祭禁福秀科穴空立端第筏管篠紅純紫絵絹緑線練美羽老職肉肌胃腐腸舗舟航船色芝花苑英茜茶荒荘華落葉蔵薇薔薫薬藤蘭虫蛸行街衛衣装西見覧観計記設話謡谷豆負貨販貸賊質赤走足路身車転輸辛辰込迎送逆通速運道邪部都酒醤野金鉛銀錨録長門閉間闘陸階際雀雨雪雫雲電青非靴鞄音風飛食飯餃館首馬駅駐高魚鮑鮨鮪鯛鰹鳥麦麺麻黒龍－２４万亭保免具内凪化卓合呉命和器型堀夕外婦家屑属岩嵐嶺帆年広廊弦徒御房技数斗昭晴服末村松柳栗比気汽波流火焙無版留発發神秋税筆粧紳絶翠自菓葵藍虎虹衆術譜貴賞超遊銘限雅霧露靖響須飲飾香鳳鳴鶏鶴巻政磁勤断早稽終角賃連蛍測橙始過給圧警告追加照号商噂師律暁材架洗艇調資騒豪上彩林緒袋軽集検証鷹稲妻付受性能省代沈沢濡起久九事仕住囮圭坂尾峰帳旧昔智桟渡礼筒簿署翔者若誠護郎振総停令跡察峠隧登遥麓幅減少標展望了段折体像基利敗傍溝灰燃用競箱裏伝再守戦言愛';
   try {
     await Promise.race([document.fonts.load('16px DotGothic16', jp), new Promise(r => setTimeout(r, 4000))]);
   } catch {}

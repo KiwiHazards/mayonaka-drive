@@ -26,8 +26,14 @@ export const NIGHTS = {
     line: '4 a.m. tonight. Speed traps and time trials pay more.',
     icon: 'M2 0h3v1H4v1H3v3h1v1h3v1H6v1H2V6H1V5H0V2h1V1h1zM6 1h1v1H6z',
   },
+  dark: {
+    name: 'Blackouts',
+    jp: '停電',
+    line: 'Power cuts tonight. More fans in the dark.',
+    icon: 'M4 0h2v1H5v1H4v1h3v1H6v1H5v1H4v1H3v1H2V7h1V5H1V4h1V3h1V1h1z',
+  },
 };
-/** Extra share of what was earned: fans for slides and near misses in rain, for top speed and clean driving in fog, money at 4 a.m. */
+/** Extra share of what was earned: fans for slides and near misses in rain, for top speed and clean driving in fog, for anything in a blackout, money at 4 a.m. */
 export const BONUS = 0.4;
 const DENSITY = 0.8, // free roam traffic, as always
   EMPTY = 0.15, // and at 4 a.m.
@@ -37,13 +43,14 @@ const DENSITY = 0.8, // free roam traffic, as always
 /** The saved setting. Only there while the player has switched changing nights off, so an older save loads as it was. */
 export const cleanNights = d => (d && typeof d === 'object' && d.off === true ? { off: true } : null);
 
-/** Clear about half the time. not: the night that is ending */
+/** Clear a little under half the time. not: the night that is ending */
 export function pickNight(rand, not) {
   const list = [
       ['clear', 3],
       ['rain', 1],
       ['fog', 1],
       ['4am', 1],
+      ['dark', 1.2],
     ].filter(x => x[0] !== not),
     sum = list.reduce((a, x) => a + x[1], 0);
   let r = rand() * sum;
@@ -62,7 +69,9 @@ const BLUE = ['#3f86b4', '#22468a', '#111c4a', '#080c26', '#03040e'].map(lin),
   FOG_AMB = [0.85, 0.85, 0.95],
   FOG_SKY = [2.3, 1.4, 0.75, 0.4, 0.22],
   FOG_WARM = [0.2, 0.07, 0, 0, 0],
-  LATE_AMB = [0.62, 0.85, 1.3];
+  LATE_AMB = [0.62, 0.85, 1.3],
+  OUT_SKY = [0.3, 0.42, 0.7, 0.9, 1], // no city glow above the roofs
+  OUT_AMB = [0.3, 0.42, 0.62]; // moonlight only
 
 export class Nights {
   constructor(camp) {
@@ -101,6 +110,7 @@ export class Nights {
   want() {
     if (this.forced) return this.forced;
     if (this.camp.finds?.busy) return this.on; // a barn find opens under tonight's sky
+    if (this.camp.mode !== 'roam' && this.camp.ev?.dark) return 'dark';
     return this.camp.mode === 'roam' && !this.off ? this.night : 'clear';
   }
   get dens() {
@@ -158,6 +168,8 @@ export class Nights {
     E.P.storm = w === 'rain' ? 0.8 : 0;
     if (this.halos) this.halos.visible = false;
     if (w === '4am') U.uLate.value = 0.86;
+    if (w === 'dark') this.camp.blackout.begin();
+    else this.camp.blackout.clear();
     if (S.di != null && E.worlds()[S.di]) {
       E.enter(S.di, S.road); // the district's own values, exactly
       this.dress();
@@ -186,6 +198,7 @@ export class Nights {
     }
     if (dt <= 0) return;
     this.quiet += dt;
+    this.camp.blackout.step(dt);
     if (this.on === '4am') U.uLate.value = Math.min(1, U.uLate.value + dt / 1600); // one sign after another goes out, slowly
     if (this.on === 'rain') this.thunder(dt);
     if (!this.forced && !this.off && this.may()) {
@@ -237,7 +250,7 @@ export class Nights {
       D = E.worlds()[E.S.di];
     if (!D) return;
     // full outside, nothing deep in a tunnel, so a change there cannot be seen and fog is driven into
-    const k = this.outside(),
+    const k = w === 'dark' ? this.camp.blackout.dark : this.outside(),
       f = D.def.fog,
       sky = U.uSky.value,
       amb = U.uAmb.value;
@@ -267,6 +280,13 @@ export class Nights {
       }
       U.uFog.value.set(mix(f[0], 0.0136, k), mix(f[1], 1.5, k), mix(f[2], 1, k));
       U.uMist.value = k;
+    } else if (w === 'dark') {
+      for (let i = 0; i < 5; i++) {
+        const c = D.sky[i],
+          m = mix(1, OUT_SKY[i], k);
+        sky[i].set(c[0] * m, c[1] * m, c[2] * m);
+      }
+      U.uFog.value.set(f[0], f[1], f[2]);
     } else {
       for (let i = 0; i < 5; i++) {
         const c = D.sky[i],
@@ -276,7 +296,7 @@ export class Nights {
       }
       U.uFog.value.set(mix(f[0], f[0] * 0.8, k), f[1], f[2]);
     }
-    const m = w === 'rain' ? WET_AMB : w === 'fog' ? FOG_AMB : LATE_AMB;
+    const m = w === 'rain' ? WET_AMB : w === 'fog' ? FOG_AMB : w === 'dark' ? OUT_AMB : LATE_AMB;
     tint(amb[0], D.amb[0], 0.8, m, k); // 0.8 and 0.7 as in main.js's enter()
     tint(amb[1], D.amb[1], 0.7, m, k);
   }
@@ -323,15 +343,17 @@ export class Nights {
   /** Note on the skill chain which of its points this night likes */
   feat(chain, name, pts) {
     if (QUICK[this.on]?.includes(name)) chain.night = (chain.night || 0) + pts;
+    // anything done in a blackout counts, and twice with your lamps off
+    if (this.on === 'dark' && this.camp.blackout.dark > 0.5) chain.night = (chain.night || 0) + pts * (this.camp.blackout.lamps ? 1 : 2);
   }
   touch() {
     this.quiet = 0;
   }
   /** Extra fans for a banked chain. r: what the bank paid */
   banked(chain, r) {
-    if (this.on !== 'rain' && this.on !== 'fog') return 0;
+    if (this.on !== 'rain' && this.on !== 'fog' && this.on !== 'dark') return 0;
     if (this.on === 'rain' && this.camp.E.S.rain < 0.5) return 0; // the player switched the rain off
-    const share = this.on === 'fog' && this.quiet >= CLEAN ? 1 : clamp((chain.night || 0) / chain.points, 0, 1),
+    const share = this.on === 'fog' && this.quiet >= CLEAN ? 1 : clamp((chain.night || 0) / chain.points, 0, this.on === 'dark' ? 2 : 1),
       fans = Math.floor((r?.fans || 0) * BONUS * share);
     this.camp.career.state.fans += fans;
     return fans;

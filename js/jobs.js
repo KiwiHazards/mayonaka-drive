@@ -28,7 +28,7 @@ const MODELS = {
   kei: { hull: 'gekko', look: { paint: GIFT_PAINT, wheels: 2, wing: 1, glow: 4 }, car: 'gekko', spec: () => specOf('gekko'), skill: 1 },
 };
 /** The strength of a car that is to give this player a good run: between his own and what it really is */
-function fair(own, me) {
+export function fair(own, me) {
   const top = mix(me.gears.at(-1), own.gears.at(-1)) / own.gears.at(-1);
   return {
     ...own,
@@ -40,7 +40,7 @@ function fair(own, me) {
 }
 
 /** A Chaser that knows its way about the whole city and does not need the player near to stay in it */
-class Runner extends Chaser {
+export class Runner extends Chaser {
   constructor(camp, model, hull, spec) {
     super(camp, model, hull, spec);
     this.nav = { road: '', s: 0, lat: 0, v: 0, dir: 1 }; // the next place to drive at
@@ -168,7 +168,7 @@ const isAt = (o, to, r = 14) => o.road === to.road && abs(o.s - to.s) < r;
 const HELD = 2.6, // seconds pinned before they have you
   COUNT = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'];
 export class Job {
-  constructor(camp, ev) {
+  constructor(camp, ev, rule = RULES[ev.kind]) {
     this.camp = camp;
     this.ev = ev;
     this.cars = []; // everyone who takes part
@@ -184,7 +184,7 @@ export class Job {
     const st = camp.career.state;
     this.spec = specOf(st.current, st.cars[st.current]?.parts);
     this.cls = camp.career.rating().class;
-    this.rule = RULES[ev.kind];
+    this.rule = rule;
     this.rule.start(this);
     if (this.goal && !this.lights.length) this.light([this.goal]);
   }

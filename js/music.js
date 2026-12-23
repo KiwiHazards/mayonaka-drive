@@ -1437,6 +1437,38 @@ const Music = (() => {
       },
     };
   }
+  /** A helicopter some way up: filtered noise and a low tone, beaten by the blades eleven times a second */
+  function rotorRig(b) {
+    const ac = b.ac,
+      { G, F } = b,
+      pan = ac.createStereoPanner(),
+      out = G(0, pan),
+      chop = G(0.5, out),
+      low = F('lowpass', 420, 0.7, chop),
+      src = ac.createBufferSource(),
+      tone = ac.createOscillator(),
+      blades = ac.createOscillator(),
+      depth = G(0.45),
+      soft = G(0.35, low);
+    pan.connect(b.master);
+    src.buffer = b.noise;
+    src.loop = true;
+    src.connect(low);
+    tone.type = 'triangle';
+    tone.frequency.value = 58;
+    tone.connect(soft);
+    blades.frequency.value = 11;
+    blades.connect(depth);
+    depth.connect(chop.gain);
+    for (const x of [src, tone, blades]) x.start();
+    return {
+      set(q, t = ac.currentTime) {
+        out.gain.setTargetAtTime(q.on ? q.vol * 0.3 : 0, t, 0.25);
+        pan.pan.setTargetAtTime(q.pan || 0, t, 0.2);
+        low.frequency.setTargetAtTime(240 + 420 * (q.on ? q.vol : 0), t, 0.3);
+      },
+    };
+  }
   function skidRig(b) {
     const ac = b.ac,
       G = b.G,
@@ -1744,6 +1776,24 @@ const Music = (() => {
           0.05,
         );
         break;
+      case 'heart': // two soft thumps, felt more than heard
+        tune([[33, 0.09]], 'sine', 0.34 * a, 0.09, 260, t);
+        tune([[30, 0.1]], 'sine', 0.24 * a, 0.12, 220, t + 0.2);
+        break;
+      case 'pulse': // a short pulse: a low swell that drops away
+        air(t, 0.5, 'bandpass', 1500, 180, 3, 0.2 * a, 0.03);
+        tune(
+          [
+            [45, 0.12],
+            [33, 0.3],
+          ],
+          'sine',
+          0.2 * a,
+          0.2,
+          700,
+          t,
+        );
+        break;
       case 'radio': // squelch opens, a few clipped syllables of nothing, squelch shuts
         air(t, 0.05, 'bandpass', 2400, 2400, 0.8, 0.13 * a, 0.002);
         for (let i = 0; i < 5; i++)
@@ -1975,7 +2025,13 @@ const Music = (() => {
     sk ||= skidRig(b);
     sk.set(x, rain);
   };
-  let siren;
+  let siren, rotor;
+  /** The helicopter: {on, vol 0-1, pan} */
+  P.rotor = q => {
+    if (!b || (!rotor && !q.on)) return;
+    rotor ||= rotorRig(b);
+    rotor.set(q);
+  };
   /** {on, vol 0-1, pan -1..1, pitch: 1 plus what the closing speed adds} */
   P.siren = q => {
     if (!b || (!siren && !q.on)) return;

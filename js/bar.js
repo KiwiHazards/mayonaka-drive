@@ -1,6 +1,7 @@
 // Last Chorus: the bar where the story is told and its jobs are handed out. Three screens: the bar, a scene, the end of a job.
 // Made by menu.js. What is said and in which order: story.js. The pictures: faces.js. Styles: story.css.
 import { PEOPLE, SCENES, jobById, played } from './story.js';
+import { TOOLS, SHELF } from './toolbox.js';
 import { FACE_H, FACE_W, barRoom, crest, face } from './faces.js';
 
 /** What Michiyo says when nobody else has anything to say */
@@ -24,7 +25,7 @@ export function createBar(kit) {
   let room = null,
     line = 0, // of the scene on screen
     scene = null,
-    open = null, // the job unfolded in the list
+    open = null, // the job unfolded in the list, or a tool
     dark = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const picture = who => {
@@ -58,7 +59,7 @@ export function createBar(kit) {
       done = played(career.state.story),
       now = beat.job && !beat.wait ? jobById(beat.job) : null,
       list = [...(now ? [now] : []), ...done.reverse()],
-      sel = list.find(j => j.id === open) || list[0];
+      sel = TOOLS[open] ? null : list.find(j => j.id === open) || list[0];
     const rows = list.map(j => {
       const fresh = j === now,
         best = career.state.story.best[j.id];
@@ -112,6 +113,7 @@ export function createBar(kit) {
             h('div', {}, h('p', { text: HELLO[mood] }), h('cite', { text: PEOPLE.michiyo.name })),
           ),
           ...rows,
+          ...counter(),
           beat.wait ? h('p', { class: 'st-wait' }, crest(), h('span', { text: `The story goes on in chapter ${beat.wait}.` })) : null,
           beat.done
             ? h(
@@ -122,20 +124,57 @@ export function createBar(kit) {
               )
             : null,
         ],
-        button(
-          'Back to the road',
-          () => {
-            sound('back');
-            kit.close();
-            act('resume');
-          },
-          { 'data-k': 'road', 'data-first': list.length ? null : true },
-        ),
+        kit.payBar() ||
+          button(
+            'Back to the road',
+            () => {
+              sound('back');
+              kit.close();
+              act('resume');
+            },
+            { 'data-k': 'road', 'data-first': list.length ? null : true },
+          ),
         { back: false },
       ),
     );
   }
   const fact = (a, b) => h('div', {}, h('dt', { text: a }), h('dd', { text: b }));
+  /** What she keeps under the counter for people with police behind them (toolbox.js) */
+  function counter() {
+    const mine = career.state.tools;
+    return [
+      h('h3', { class: 'st-under' }, 'Under the counter ', h('span', { lang: 'ja', text: 'カウンターの下' })),
+      h('p', { class: 'cm-note', text: 'For nights with police behind you. Two fit in the car.' }),
+      ...SHELF.map(id => {
+        const t = TOOLS[id],
+          own = mine?.own.includes(id),
+          along = mine?.carry.includes(id);
+        return kit.row(
+          id,
+          open === id,
+          () => {
+            open = id;
+            kit.render();
+          },
+          t.name,
+          own ? (along ? 'In the car' : 'Yours, left at the bar') : yen(t.price),
+          own ? h('span', { class: 'st-done' }, icon(along ? 'done' : 'star')) : null,
+          () => [
+            h('p', { text: t.text }),
+            h('dl', { class: 'cm-facts' }, fact('Ready again after', t.cool + ' seconds')),
+            button(
+              own ? (along ? 'Leave it here' : 'Take it along') : 'Buy',
+              () => {
+                if (own) return kit.attempt(career.carryTool(id, !along), along ? 'Left at the bar' : 'In the car');
+                kit.buy(t.name, t.price, () => kit.attempt(career.buyTool(id), `${t.name} is yours`), { key: 'take-' + id });
+              },
+              { class: own ? '' : 'cm-primary', 'data-k': 'take-' + id },
+            ),
+          ],
+        );
+      }),
+    ];
+  }
 
   // ------------------------------------------------------------ a scene: one line at a time
   function tell(id) {

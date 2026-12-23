@@ -58,7 +58,7 @@ function build(h, mat) {
   L.set('#ff3a2c', 0.45, 0, 1).quad([x - 0.6, 1.08, -0.02], [x + 0.6, 1.08, -0.02], [x + 0.6, 2.28, -0.02], [x - 0.6, 2.28, -0.02]);
   L.set('#ff3a2c', 0.22, 0, 1).quad([x - 1.6, 0.06, 1.2], [x + 1.2, 0.06, 1.2], [x + 1.2, 0.06, -1.1], [x - 1.6, 0.06, -1.1]);
   const lamp = new THREE.Group();
-  lamp.add(g.mesh(mat), L.mesh(glowMaterial()));
+  lamp.add(g.mesh(mat), L.mesh(glowMaterial({ own: true })));
   return { body: m.mesh(mat), lamp };
 }
 
@@ -80,7 +80,7 @@ export function createStash(E, camp) {
       if (!p && heard) {
         const world = E.worlds()[ROAD[h.place.road].di];
         if (!world) continue;
-        const { body, lamp } = build(h, (mat ||= nightMaterial({})));
+        const { body, lamp } = build(h, (mat ||= nightMaterial({ own: true })));
         p = places[h.id] = { h, lamp, group: new THREE.Group() };
         p.group.matrixAutoUpdate = false;
         p.group.matrix.copy(pathOf(h.place).faceRoad(h.place.s, h.place.lat, h.place.lift || 0));

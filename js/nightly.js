@@ -65,7 +65,7 @@ export const passReached = career =>
 /** Never the finale or anything with the police; open ones only if they are no boss's */
 const events = career =>
   EVENTS.filter(e => {
-    if (e.type === 'shake' || e.id === 'final' || (e.road === 'pass' && !passReached(career))) return false;
+    if (e.type === 'shake' || e.late || e.id === 'final' || (e.road === 'pass' && !passReached(career))) return false;
     const st = career.status(e.id).status;
     return st === 'done' || (st === 'open' && !e.boss && e.chapter <= career.chapter());
   });
@@ -201,7 +201,7 @@ export function deal(career, day, before = []) {
 const round = (v, q) => Math.round(v / q) * q;
 /** The shortest event of a chapter, as a measure */
 export const shortOf = chapter =>
-  EVENTS.filter(e => e.chapter === chapter && e.id !== 'final' && e.type !== 'shake' && e.road !== 'pass').reduce((a, e) =>
+  EVENTS.filter(e => e.chapter === chapter && e.id !== 'final' && e.type !== 'shake' && !e.late && e.road !== 'pass').reduce((a, e) =>
     e.reward.cash < a.reward.cash ? e : a,
   );
 const share = (chapter, k) => {

@@ -46,7 +46,8 @@ export function ended(state, e, r, { medal, had, gold, car, cls }) {
   delete x.w;
   if (gold > 0 && (timed(e) || scored(e))) x.t = Math.round(gold * 100) / 100;
   if (e.type === 'duel' ? r.won : medal) x.w = 1;
-  x.car = car;
+  if (car) x.car = car;
+  else delete x.car; // a police car (patrol.js)
   x.cls = cls;
   return x;
 }

@@ -87,8 +87,12 @@
 <link rel="modulepreload" href="js/nightly-ui.js">
 <link rel="modulepreload" href="js/clash.js">
 <link rel="modulepreload" href="js/nights.js">
+<link rel="modulepreload" href="js/blackout.js">
 <link rel="modulepreload" href="js/ending.js">
 <link rel="modulepreload" href="js/jobs.js">
+<link rel="modulepreload" href="js/patrol.js">
+<link rel="modulepreload" href="js/tools.js">
+<link rel="modulepreload" href="js/heli.js">
 <link rel="modulepreload" href="js/gen.js">
 <link rel="modulepreload" href="js/battle.js">
 <link rel="modulepreload" href="js/meet.js">
@@ -107,6 +111,7 @@
 <link rel="modulepreload" href="js/dawn.js">
 <link rel="modulepreload" href="js/carbook.js">
 <link rel="modulepreload" href="js/stash.js">
+<link rel="modulepreload" href="js/toolbox.js">
 <link rel="modulepreload" href="js/nightly.js">
 <link rel="modulepreload" href="js/messages.js">
 <link rel="modulepreload" href="js/notes.js">
@@ -118,10 +123,10 @@
 <link rel="modulepreload" href="js/styles.js">
 <link rel="modulepreload" href="js/racingline.js">
 <link rel="modulepreload" href="vendor/three.core.min.js">
+<link rel="modulepreload" href="js/districts/viaduct.js">
 <link rel="modulepreload" href="js/workshop/room.js">
 <link rel="modulepreload" href="js/parts3d.js">
 <link rel="modulepreload" href="js/districts/junction.js">
-<link rel="modulepreload" href="js/districts/viaduct.js">
 <link rel="modulepreload" href="js/districts/quarters/shoplots.js">
 <link rel="modulepreload" href="js/districts/quarters/jimbocho.js">
 <link rel="modulepreload" href="js/districts/quarters/akihabara.js">
@@ -143,7 +148,7 @@
 </div>
 <div id="toast" role="status"></div>
 <div id="dash"><canvas id="tach" width="132" height="26" aria-hidden="true"></canvas><div><span id="kmh">0</span><span id="unit">km/h<b id="gear">P</b></span></div></div>
-<div id="touch"><div><button type="button" data-hold="left" aria-label="Steer left"><svg viewBox="0 0 8 8"><path d="M5 0h1v8H5V7H4V6H3V5H2V3h1V2h1V1h1z"/></svg></button><button type="button" data-hold="right" aria-label="Steer right"><svg viewBox="0 0 8 8"><path d="M3 0H2v8h1V7h1V6h1V5h1V3H5V2H4V1H3z"/></svg></button></div><div><button type="button" class="c" data-hold="hand">Drift</button><button type="button" class="c" data-hold="nos">Nitro</button><button type="button" data-hold="brake">Brake</button><button type="button" data-hold="gas">Gas</button></div></div>
+<div id="touch"><div><button type="button" data-hold="left" aria-label="Steer left"><svg viewBox="0 0 8 8"><path d="M5 0h1v8H5V7H4V6H3V5H2V3h1V2h1V1h1z"/></svg></button><button type="button" data-hold="right" aria-label="Steer right"><svg viewBox="0 0 8 8"><path d="M3 0H2v8h1V7h1V6h1V5h1V3H5V2H4V1H3z"/></svg></button></div><div><button type="button" class="c x" data-hold="lamps">Lights</button><button type="button" class="c x" data-hold="tool" aria-label="Use the tool">Tool</button><button type="button" class="c" data-hold="hand">Drift</button><button type="button" class="c" data-hold="nos">Nitro</button><button type="button" data-hold="brake">Brake</button><button type="button" data-hold="gas">Gas</button></div></div>
 <div id="now" role="status"></div>
 <button id="more" type="button" aria-label="Radio, camera and view" title="Radio, camera and view" aria-expanded="false" aria-controls="deck"><svg viewBox="0 0 10 8"><path d="M0 0h10v1H0zM0 3h10v1H0zM0 6h10v1H0z"/></svg></button>
 <div id="menus"></div>

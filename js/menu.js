@@ -12,6 +12,7 @@ import { dawnRow, dawnResult, markMap, sealRows, garageGoals, recordLines, bookS
 import { nightlyScreen, nightlyCount, nightlyDue } from './nightly-ui.js';
 import * as notes from './notes.js';
 import { findOf } from './finds.js';
+import { TOOLS, POLICE, trunk } from './toolbox.js';
 import { meetScreens } from './meet.js';
 import { createStyles } from './styles.js';
 import {
@@ -72,6 +73,7 @@ const ICON = {
   lock: 'M2 0h4v1h1v3h1v4H0V4h1V1h1zM2 1v3h4V1z',
   done: 'M7 1h1v2H7zM6 3h1v1H6zM5 4h1v1H5zM4 5h1v1H4zM3 6h1v1H3zM2 5h1v1H2zM1 4h1v1H1zM0 3h1v1H0z',
   shake: 'M3 0h2v1H3zM1 1h2v2H1zM5 1h2v2H5zM1 3h6v1H1zM0 4h8v3H0zM1 7h2v1H1zM5 7h2v1H5z',
+  patrol: 'M3 0h2v1h3v4H7v1H6v1H5v1H3V7H2V6H1V5H0V1h3zM3 2v1H2v1h1v1h2V4h1V3H5V2z',
   star: 'M3 0h2v2h3v2H6v2h1v2H5V7H3v1H1V6h1V4H0V2h3z',
   player: 'M3 0h2v2h1v2h1v2h1v2H5V7H3v1H0V6h1V4h1V2h1z',
 };
@@ -80,7 +82,16 @@ const icon = (name, cls = '') => {
   v.append(s('path', { d: ICON[name] || ICON.star }));
   return v;
 };
-const TYPE = { race: 'Race', time: 'Time trial', drift: 'Drift', tofu: 'Tofu run', duel: 'Duel', job: 'Job', shake: 'Shake them' };
+const TYPE = {
+  race: 'Race',
+  time: 'Time trial',
+  drift: 'Drift',
+  tofu: 'Tofu run',
+  duel: 'Duel',
+  job: 'Job',
+  shake: 'Shake them',
+  patrol: 'Night patrol',
+};
 const MEDAL = { gold: 'Gold', silver: 'Silver', bronze: 'Bronze' };
 const yen = n => '¥' + Math.round(n || 0).toLocaleString('en-US');
 const num = n => Math.round(n || 0).toLocaleString('en-US');
@@ -1115,7 +1126,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       const e = eventById(id),
         st = career.status(id),
         can = career.eligible(id);
-      return panel('card', e.name, e.jp, eventDetail(e, st, true).concat(ghostRow(e, { h, button, career, sound, render })), [
+      return panel('card', e.name, e.jp, eventDetail(e, st, true).concat(trunkRow(e), ghostRow(e, { h, button, career, sound, render })), [
         button(
           'Start',
           () => {
@@ -1326,8 +1337,10 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
           : r.medal
             ? e.type === 'shake'
               ? 'You got away'
-              : 'Cleared'
-            : e.type === 'shake'
+              : e.type === 'patrol'
+                ? 'All stopped'
+                : 'Cleared'
+            : e.times
               ? 'Not this time'
               : e.type === 'tofu' && r.won === false
                 ? 'Spilled'
@@ -1527,14 +1540,16 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
             ? 'First to the finish wins'
             : e.type === 'shake'
               ? `Lose ${e.waves} groups of police. Gold under ${clock(e.times[0])}`
-              : 'Finish in the top three';
+              : e.type === 'patrol'
+                ? `${e.runners.length > 1 ? `Stop all ${e.runners.length} of them` : 'Stop the racer'}. Gold under ${clock(e.times[0])}`
+                : 'Finish in the top three';
     return [
       h(
         'p',
         { class: 'cm-meta' },
         h('span', { class: 'cm-tag' }, icon(e.type), e.boss ? 'Boss duel' : TYPE[e.type]),
         h('span', {
-          text: `${DISTRICTS[e.di]?.name || (e.road === 'pass' ? 'Tsukimi Pass' : 'City centre')}${e.to && !e.city ? ' to ' + e.to.name : ''} · ${e.laps ? (e.laps === 1 ? '1 lap, ' : e.laps + ' laps, ') : ''}${e.rounds ? e.rounds + ' laps, ' : ''}${e.heat ? 'Heat ' + e.heat : e.limit ? e.limit + ' seconds' : km(eventLength(e))} · ${e.cls ? 'Class ' + e.cls + ' or lower' : 'Any class'}${e.rain ? ' · Rain' : ''}${e.closed ? ' · Streets closed' : ''}`,
+          text: `${DISTRICTS[e.di]?.name || (e.road === 'pass' ? 'Tsukimi Pass' : 'City centre')}${e.to && !e.city ? ' to ' + e.to.name : ''} · ${e.laps ? (e.laps === 1 ? '1 lap, ' : e.laps + ' laps, ') : ''}${e.rounds ? e.rounds + ' laps, ' : ''}${e.heat ? 'Heat ' + e.heat : e.runners ? (e.unit ? 'Interceptor' : 'Patrol car') : e.limit ? e.limit + ' seconds' : km(eventLength(e))} · ${e.cls ? 'Class ' + e.cls + ' or lower' : e.runners ? 'No car of yours needed' : 'Any class'}${e.rain ? ' · Rain' : ''}${e.closed ? ' · Streets closed' : ''}${e.dark ? ' · Blackout' : ''}`,
         }),
       ),
       h('p', { text: e.blurb }),
@@ -1609,10 +1624,40 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
   };
   /** A line from someone, with their name. who: a rival's id, or {name} */
   const said = (text, who) => h('blockquote', {}, h('p', { text }), h('cite', { text: (RIVALS[who] || who).name }));
+  /** On a night patrol's card: which two of the three tools go into the police car */
+  const trunkRow = e =>
+    e.type !== 'patrol'
+      ? []
+      : [
+          h(
+            'div',
+            { class: 'cm-trunk' },
+            h('p', { class: 'cm-note', text: 'In the boot, two of three:' }),
+            h(
+              'div',
+              { class: 'cm-actions' },
+              POLICE.map(id => {
+                const on = trunk.kit.includes(id);
+                return button(
+                  TOOLS[id].name,
+                  () => {
+                    if (on) return;
+                    trunk.kit = [trunk.kit[1], id];
+                    sound('ok');
+                    lastFocus = 'kit-' + id;
+                    render();
+                  },
+                  { 'data-k': 'kit-' + id, 'aria-pressed': String(on), title: TOOLS[id].text },
+                );
+              }),
+            ),
+            ...trunk.kit.map(id => h('p', { class: 'cm-note' }, h('b', { text: TOOLS[id].name + '. ' }), TOOLS[id].text)),
+          ),
+        ];
   /** On the finale's card: the rest of the last night is worth doing first, and none of it is needed */
   const finaleNote = e => {
     if (e.id !== 'final' || career.state.done.final) return null;
-    const n = EVENTS.filter(x => x.beside && !career.state.done[x.id]).length;
+    const n = EVENTS.filter(x => x.beside && !x.late && !career.state.done[x.id]).length;
     return n
       ? h('p', {
           class: 'cm-note',
@@ -1733,6 +1778,9 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     num,
     clock,
     countUp,
+    buy,
+    payBar,
+    attempt,
     pop: (...a) => pop(...a),
     go,
     root: veil,
@@ -2030,7 +2078,12 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
   );
   H.map = h('canvas', { class: 'hud-map', width: 96, height: 96, role: 'img', 'aria-label': 'Minimap' });
   H.nitro = el('hud-nitro', h('span', { text: 'Nitro' }), el('hud-gauge', (H.nitroFill = t('', 'i'))));
-  hudEl.append(H.money, H.race, H.battle, H.law, H.count, H.wrong, H.skill, H.near, H.prompt, H.map, H.nitro, gps.card);
+  H.tool = el(
+    'hud-tool',
+    el('', (H.toolKey = h('kbd', { text: 'U' })), (H.toolName = t('', 'b'))),
+    el('hud-gauge', (H.toolFill = t('', 'i'))),
+  );
+  hudEl.append(H.money, H.race, H.battle, H.law, H.count, H.wrong, H.skill, H.near, H.prompt, H.map, H.nitro, H.tool, gps.card);
   gps.attach(H.map);
   const seen = new Map();
   const set = (node, key, v, apply) => {
@@ -2148,6 +2201,12 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     slide.update(st.slide);
     ride.update(st.ride);
     vis(H.nitro, st.nitro != null);
+    vis(H.tool, !!st.tool);
+    if (st.tool) {
+      text(H.toolName, st.tool.name);
+      fill(H.toolFill, st.tool.k);
+      cls(H.tool, 'wait', !st.tool.ready);
+    }
     // shown while filling or burning, and for a moment after; money after it changes
     const now = performance.now(),
       cash = `${st.cash}/${st.fans}`;
