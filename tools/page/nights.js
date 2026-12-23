@@ -84,18 +84,24 @@ for (const night of ['rain', 'fog', '4am']) {
     step(0.2);
     check(N.on === night, `${night} did not come back after ${id}`);
   }
+  // the workshop has lamps of its own: the same whatever the night outside
+  const inShop = () => {
+    D.showroom('garage');
+    step(0.2);
+    S.rain = 0;
+    draw();
+    const s = look();
+    check(N.on === 'clear' && U.uStorm.value + U.uMist.value + U.uLate.value === 0, `${night}: shop is not clear`);
+    C.roam();
+    return s;
+  };
   go(PLACES[0]);
   step(0.5);
-  D.showroom('garage');
-  step(0.2);
-  draw();
-  S.rain = 0;
-  draw();
-  const s = look();
-  D.enter(S.di, S.road);
-  draw();
-  check(N.on === 'clear' && s === look() && U.uStorm.value + U.uMist.value + U.uLate.value === 0, `${night}: shop is not clear`);
-  C.roam();
+  const s = inShop();
+  N.choose('clear');
+  go(PLACES[0]);
+  step(0.5);
+  check(s === inShop(), `${night}: the shop looks different`);
 }
 go(PLACES[0]);
 N.choose('fog');
