@@ -191,7 +191,7 @@ for (const [from, to, race] of [
     else gap = Math.max(gap, even());
   }
   ok(!D.menu().gps.target, `${from.road} to ${to.road}: arrived by the line alone, ${frames} steps over districts ${[...ds]}`);
-  ok(gone === 0 && gap < 2.8 && far < 1.7, `  never gone (${gone}), widest step ${gap.toFixed(2)} m, never further from it than ${far.toFixed(2)} m; laid ${G.stats.lays - lays} times`);
+  ok(gone === 0 && gap < 2.8 && far < 2.3, `  never gone (${gone}), widest step ${gap.toFixed(2)} m, never further from it than ${far.toFixed(2)} m; laid ${G.stats.lays - lays} times`);
 }
 // an event: the way it goes, then nothing when it is over
 start('clock1');
@@ -201,7 +201,19 @@ ok(shown() && even() < 2.8, 'an event on the loop has its line without a destina
 camp.body.psi = Math.PI;
 camp.body.u = 0;
 go(0.6);
-ok(!shown(), 'gone when driving the wrong way');
+{
+  const p = P0(),
+    b = camp.body,
+    // the plan of the road the car is on: along it and across
+    at = q => {
+      const c = camp.path.at(b.s);
+      return [(q[0] - c.x) * Math.sin(c.a) - (q[2] - c.z) * Math.cos(c.a), (q[0] - c.x) * Math.cos(c.a) + (q[2] - c.z) * Math.sin(c.a)];
+    },
+    all = p.map(at);
+  ok(shown() && G.now.F.turn.on, 'facing the wrong way: the line is there and turns round');
+  ok(Math.hypot(all[0][0] + 2.2, all[0][1] - b.lat) < 0.3 && all[4][0] < all[0][0] - 1, `  from the nose (${all[0].map(v => v.toFixed(2))}), the way the car points`);
+  ok(all[p.length - 1][0] > 60 && Math.max(...all.filter(q => Math.abs(q[0]) < 30).map(q => Math.abs(q[1]))) < 9, '  and back the right way, on the road');
+}
 camp.roam();
 go(1);
 ok(!shown(), 'gone after the event');

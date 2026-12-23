@@ -5,8 +5,18 @@ Last updated 23 December 2026.
 Repository: https://github.com/KiwiHazards/mayonaka-drive (public), default branch `main`.
 
 ## Live
-Artifact "Mayonaka drive: Tokyo", https://claude.ai/artifact/WRfDi1CqaMZNJMfxJpdX91 (public). Everything in `main` up to the commit that wrote this line, version `1798061591-2933`.
+Artifact "Mayonaka drive: Tokyo", https://claude.ai/artifact/WRfDi1CqaMZNJMfxJpdX91 (public). Everything in `main` up to the commit that wrote this line, version `1798065350-670a`.
 Newest part: lessons and How to play, a clean screen while driving, the race map, reversing, hitboxes and walls. Drifting is new too: the handbrake turns the car for as long as it is held (90s and 180s), slides hold at 25 to 50 degrees and swing over, all in `swing` and `loosen` in js/drive.js, checked by `tools/slides.mjs`. While no slide is on, the physics are bit for bit what they were. Its feel has not been judged by hand. Before that: start-up screens (HZRDS Studios, Chameleon Camps, autosave notice, start screen), save account, autosave icon, FPS counter. Start-up smoothness and its sounds have not been judged on real hardware.
+
+## Lines that begin at the car (road and maps)
+
+- js/leadline.js is the one place for it, pure and tested in Node (`tools/leadline.mjs`). `leadOn` walks from the nose, steering as a car would, on to the way laid by js/racingline.js; `createTurn` decides when to turn round, to which side and how far ahead, and keeps to it; `createFollow` serves the road, `createMapLine` the minimap and the full map (in pixels, from the arrow's point, the way back beside the arrow, with an arrowhead).
+- One turn is shared: `gps.turn`. The road line updates it when it is showing (`turn.fed`), otherwise js/gps.js does. The card reads it: "Turn round" with the metres to where the turn begins.
+- `lay` in js/racingline.js also returns `h`, `dl`, `dr` (heading and drivable limits); after a change to road widths run `tools/leadline.mjs` and `tools/line.mjs`.
+- The line is no longer hidden when you face the wrong way: it turns round, in events too. `now.F` in js/guide.js is for tests.
+- On the full map the car is an arrow turned to its heading, standing on its place.
+- A slide does not start a turn: it begins beyond 115 degrees from the way and ends below 60.
+- Drawing the minimap costs a little more than before (about 0.1 to 0.3 ms a picture here, on a busy machine). Not tried on a real phone.
 
 ## Sound, GPS, nitro and police, after playing on a phone
 - **Nitro:** an empty bottle got a sliver back each frame and any sliver gave the full push, so holding the button never ran out. Now it stays shut (`Body.dry`) until the button is let go and 0.25 s is back in it. A 2 s bottle, held for 40 s: 40 s of push before, 4 s now.
@@ -14,6 +24,7 @@ Newest part: lessons and How to play, a clean screen while driving, the race map
 - **GPS (js/gps.js, gps.css):** round and sharp minimap, painted at three pixels a unit and at most 30 times a second; roads as on a real map (`paintPlan`, also for the full map), places off the map are lights on the rim, locked events are small dots. The turn card is smaller, and on a phone it says only which way, how far and which road.
 - **Police (js/police.js):** no warning first, except for driving without lamps. Speeding, a crash, the wrong side or hidden parts start a chase at once; three hard knocks in half a minute bring them without a patrol about (`reported`). Five levels of heat in free roam (`PACK`: 2, 3, 4, 5, 6 cars, and two more for a road block from heat 3); points come twice as fast, a wrecked police car adds 14. Left alone: heat 2 after 27 s, 3 after 82 s, 4 after 157 s, 5 after 211 s. The "Shake them" events keep their old numbers. Automatic driver: a quick one got away in 7 of 8 chases from heat 1 and 2 of 3 from heat 4, an average one downtown in 1 of 4 (2 of 4 before).
 - `tools/gps.mjs`: the limit for painting the minimap went from 0.5 to 1.5 ms, as it has nine times the pixels now (0.6 to 1.1 ms here without a graphics card). "arrows reach a place in the list" fails, and did before this change: with the keyboard, the places list on the full map is not reached. Still to fix.
+- The chase display (`.hud-law`) sits at the left edge under the minimap (above it with a mouse), clear of the turn card: heat as a number and five lamps, a red and a blue lamp taking turns once a second during a chase, still while they are losing you and for people who ask for less motion.
 - Not checked by a person: how the chases feel, the sound on a real iPhone, frame rate with six police cars.
 
 ## Hot pursuit pack and Lights out (tasks 21 and 26)

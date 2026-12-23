@@ -5,6 +5,7 @@ import { Chaser, aimAt, sight } from './pursuit.js';
 import { HULL, hull } from './crash.js';
 import { SQUAD_SPECS } from './squad.js';
 import { specOf } from './career.js';
+import { today } from './nightly.js';
 import { loud } from './stash.js';
 import { ROAD, DOWN, town } from './net.js';
 import { TUN } from './road.js';
@@ -780,6 +781,7 @@ export class Police {
     st.cash += pay.cash;
     st.fans += pay.fans;
     P.sfx?.('bank');
+    if (camp.career.outrun(this.heat, today())) camp.E.pop('Heat 5 shaken off. A prototype token is yours', 'cash');
     camp.E.pop(`You got away  +¥${pay.cash.toLocaleString('en')}  +${pay.fans} fans`, 'cash');
     camp.save();
     this.quiet(25);
@@ -865,7 +867,7 @@ export class Police {
       o.k = this.unseen / this.lose;
     } else {
       o.state = 'chase';
-      o.text = this.rest > 0 ? 'Next group coming' : 'Police';
+      o.text = this.rest > 0 ? 'Next group coming' : 'Police chase';
       if (this.age > 6 && this.why) this.why = '';
       o.sub = this.why || (this.camp.blackout.dark > 0.6 && this.camp.blackout.lamps && !group ? 'Lights off to hide' : group);
       o.k = 0;
