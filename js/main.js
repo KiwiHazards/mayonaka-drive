@@ -21,6 +21,7 @@ import { createLessons } from './lessons.js';
 import { replay } from './intro.js';
 import { createMenu } from './menu.js';
 import { createGauges } from './gauges.js';
+import { createGuide } from './guide.js';
 import { createCockpit } from './cockpit.js';
 import { createFx } from './fx.js';
 import roppongi from './districts/roppongi.js';
@@ -694,7 +695,7 @@ let camp, menu;
 const fxs = {},
   saves = createSaves(),
   corner = createCorner(stage, saves, save);
-let account, lessons, gauges, cockpit;
+let account, lessons, gauges, guide, cockpit;
 function fxCar(dt) {
   const b = camp.body,
     i = camp.inp;
@@ -858,7 +859,7 @@ function makeCampaign(saved) {
       focus: (what, level) => camp.workshop.focus(what, level),
       preview: (id, look, parts) => {
         if (camp.mode !== 'show') {
-          if (!['garage', 'dealer', 'tune', 'look', 'gauges', 'setup', 'mods'].includes(menu.screen)) return;
+          if (!['garage', 'dealer', 'tune', 'look', 'gauges', 'gps', 'setup', 'mods'].includes(menu.screen)) return;
           if (menu.screen === 'setup' && (camp.mode !== 'roam' || camp.battle.on)) return; // a setup may be changed in the middle of a race
           showroom(menu.screen);
         } else if (menu.screen === 'dealer' ? camp.showing !== 'dealer' : camp.showing === 'dealer') showroom(menu.screen);
@@ -1245,6 +1246,7 @@ function toTitle() {
   }
   lessons?.stop();
   gauges.off();
+  guide.off();
   S.run = false;
   S.v = S.cruise = S.vl = S.pitch = S.roll = S.rush = 0;
   S.lane = null;
@@ -1546,6 +1548,7 @@ function loop(now) {
   quality.beat(now - loop.beat);
   loop.beat = now;
   if (speed.isOpen) {
+    guide.hide();
     speed.tick(now);
     quality.hold(1);
     last = now;
@@ -1579,6 +1582,7 @@ function loop(now) {
       }
     }
   }
+  if (S.camp) guide.update(dt, !menu.isOpen);
   frame(S.photo ? 0 : dt);
   if (S.camp) {
     const b = camp.body,
@@ -1650,6 +1654,7 @@ async function boot(data) {
   S.tun = 0;
   bind();
   makeCampaign(data?.camp);
+  guide = createGuide({ scene, S, camp: () => camp, gps: () => menu.gps, setLayer });
   gauges = createGauges({ dash: $('dash'), stage, career: () => camp.career, sfx: n => P.sfx?.(n) });
   account = createAccount({
     saves,
@@ -1858,6 +1863,7 @@ window.__drive = {
   camp: () => camp,
   menu: () => menu,
   gauges: () => gauges,
+  guide: () => guide,
   held,
   pose: dt => {
     poseHero(dt);
