@@ -87,7 +87,7 @@ c.state.current = x.car;
 const same = said();
 c.state.current = was;
 ok(new Set([hello, beaten, lost, same]).size === (x.car === was ? 3 : 4), `${x.id} has a line for hello, beaten, lost, same car`);
-ok(Object.keys(RIVALS).every(id => M.line({ id, car: 'none' })), 'every rival has something to say');
+ok([1, 2, 3, 4, 5].flatMap(rivalsFor).every(id => M.line({ id, car: 'none' })), 'every rival who can come here has something to say');
 
 // ---------- the car a rival drives is asked of the career ----------
 M.leave();

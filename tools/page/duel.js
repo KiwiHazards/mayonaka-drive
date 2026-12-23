@@ -11,7 +11,8 @@ if (part === 'rules') {
     for (let i = 0; i < 30; i++) C.crash(20, 1, 'wall', 0); step(0.2); r.push(C.mode === 'run'); // wrecked: still on
     if (e.id === duels[0].id) { document.body.classList.add('driving', 'camp'); D.menu().hud(C.hud()); r.push(/ahead/.test(document.querySelector('.hud-duel').textContent)); out.push(document.querySelector('.hud-duel').textContent); }
     C.rivals[0].gone = C.dist + 1; C.rivals[0].done = C.time; step(0.1); r.push(C.result.won === false);
-    go(e.id); C.rivals[0].gone = 100; C.gone = C.dist + 1; step(0.05); r.push(C.result.won === true);
+    go(e.id); C.rivals[0].gone = 100; C.gone = C.dist + 1; if (e.road === 'pass') { C.body.place(e.to.s + 40, 2.2, 20, Math.PI); C.sync(0); step(4); } step(0.05); r.push(C.result.won === true); // the pass measures how far you are by the road itself
+   
     if (r.includes(false)) bad++; out.push(e.id + ' ' + r.join(' '));
   }
   out.push(bad ? 'FAILED ' + bad : `all ${duels.length} duels right`);
