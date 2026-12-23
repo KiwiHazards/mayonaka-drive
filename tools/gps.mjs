@@ -56,7 +56,7 @@ const src = fs.readFileSync(new URL('page/gps.js', import.meta.url), 'utf8').rep
 const dots = JSON.parse(
   await page.evaluate(src => new (Object.getPrototypeOf(async () => {}).constructor)('D', src)(window.__drive), src),
 );
-const net_n = await page.evaluate(() => net.ROADS.length);
+const net_n = await page.evaluate(() => net.ROADS.length * 2); // in two sizes
 const worst = Object.values(dots).reduce((a, d) => [Math.max(a[0], d.offPlan), a[1] + d.notRoad], [0, 0]);
 ok(Object.keys(dots).length === net_n && worst[0] < 1 && !worst[1], `${net_n}000 places: ${worst[1]} pixels off road, plan within ${worst[0]} m`);
 

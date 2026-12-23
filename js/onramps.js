@@ -117,7 +117,7 @@ export class Onramps {
     for (const X of RAMPS) {
       const R = [X.rh, X.rc].find(r => r.di === di);
       if (!R) continue;
-      const e = buildEnd(X, R.end, X.ringPath);
+      const e = buildEnd(X, R.end, X.ringPath, (x, z) => this.busy(X, di, x, z));
       e.X = X;
       e.R = R;
       e.group.visible = false;
@@ -154,7 +154,8 @@ export class Onramps {
             dz = z - g.z,
             along = (dx * sin(g.a) - dz * cos(g.a)) * way,
             across = dx * cos(g.a) + dz * sin(g.a);
-          if (along > -2 && along < 17 && abs(across) < (R.end === 'h' ? 17.5 : 24)) return y > (R.end === 'h' ? g.y - 9 : -0.2);
+          if (along > -2 && along < 17 && abs(across) < (R.end === 'h' ? 17.5 : 24))
+            return y > (R.end === 'h' ? max(g.y - 9, -11.5) : -0.2);
           // the slip road
           let q = null,
             d = 900;
@@ -192,9 +193,24 @@ export class Onramps {
         },
         roads,
       );
+      e.gap.on(true); // two of them can cut the same mesh: the next one starts from this one's cut
     }
+    for (const e of [...ends].reverse()) e.gap.on(false);
     for (const e of ends) w.group.add(e.group); // now, or they would be cut away as well
     return (this.sets[di] = { w, ends, lights: null, rms: w.rms, was: w.lights, open: false });
+  }
+  /** Does another slip road than X need this place in world di: its open part, or the house it runs into? */
+  busy(X, di, x, z) {
+    for (const Y of RAMPS) {
+      const R = [Y.rh, Y.rc].find(r => r.di === di);
+      if (Y === X || !R) continue;
+      const q = M.project(R.path, x, z, R.path.len / 2, R.path.len, Q),
+        u = R.u0 + q.s;
+      if (q.s < 0 || q.s > R.path.len || (u > Y.cover[0] + 17 && u < Y.cover[1] - 17)) continue;
+      const house = u > Y.cover[0] && u < Y.cover[1];
+      if (abs(q.lat) < (house ? 24 : min(12, M.half(Y, u, q.lat < 0 ? -1 : 1)) + 1.6)) return true;
+    }
+    return false;
   }
   inRing(ring, x, z, X) {
     return M.project(ring, x, z, X.n, 130, Q).lat;
@@ -202,6 +218,7 @@ export class Onramps {
   /** Show or hide those of every world there is */
   open(v) {
     this.shown = streets.ramps = v;
+    if (v) this.order ||= [...this.camp.E.traffic];
     for (let di = 0; di <= DOWN; di++) this.dress(di);
     if (!v) this.give();
   }
@@ -212,7 +229,7 @@ export class Onramps {
     const o = this.build(di);
     if (!o || !o.ends.length || o.open === this.shown) return;
     o.open = this.shown;
-    for (const e of o.ends) {
+    for (const e of o.open ? o.ends : [...o.ends].reverse()) {
       e.group.visible = o.open;
       e.gap.on(o.open);
     }
@@ -412,6 +429,11 @@ export class Onramps {
     if (this.dark) this.lift();
     this.open(false);
     this.last = null;
+    // casual mode takes the first few of the list: leave it as it was
+    const { traffic } = this.camp.E,
+      at = t => (this.order.includes(t) ? this.order.indexOf(t) : 99);
+    if (this.order) traffic.sort((p, q) => at(p) - at(q));
+    this.order = null;
     if (ROAD[S.road]?.ramp) setRoad(S.di < DOWN ? RING[S.di] : 'hibiya');
     this.arrive();
   }
@@ -750,7 +772,7 @@ export class Onramps {
       u = this.u - dir * d;
     if (di === X.rh.di && u < X.un === X.exit) {
       const s = X.at + X.f * (X.exit ? u : X.len - u);
-return { road: X.ring, s, lat: -5.4 * dir, dir };
+      return { road: X.ring, s, lat: -5.4 * dir, dir };
     }
     for (const R of [X.rh, X.rc])
       if (R.di === di && u > R.u0 + 4 && u < R.u0 + R.len - 4 && u > X.cover[0] && u < X.cover[1])

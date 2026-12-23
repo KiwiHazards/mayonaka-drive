@@ -190,16 +190,26 @@ function tube(m, path, s0, s1, off, tint, lights) {
 }
 
 // ---------------------------------------------------------------- a building with a way through
+/** Is any of this piece of ground (in the terms of M) needed by another slip road? */
+function taken(M, busy, x0, x1, z0, z1) {
+  const v = V3();
+  for (let i = 0; i <= 6; i++)
+    for (let j = 0; j <= 6; j++) if (busy(v.set(x0 + ((x1 - x0) * i) / 6, 0, z0 + ((z1 - z0) * j) / 6).applyMatrix4(M).x, v.z)) return true;
+  return false;
+}
 /** Stands over the road at s, its front looking back along `way` (1: drivers towards +s see it). foot: height of the ground */
-function gate(m, path, s, way, { foot, wide = 34, deep = 15, up = 15, wall, seed, tint }) {
+function gate(m, path, s, way, { foot, wide = 34, deep = 15, up = 15, wall, seed, tint, busy }) {
   const y = path.y(s),
     w = HALF + 0.55;
   m.at(path.frame(s, 0, 0, way > 0 ? 0 : PI)); // +z faces the driver, the house stands at -z
   const g = foot - y,
-    side = wide / 2 - w,
+    most = wide / 2 - w,
     o = { wall, seed, bright: 1.15, cw: 3, fh: 3.3 };
-  for (const sd of [-1, 1])
+  for (const sd of [-1, 1]) {
+    let side = most;
+    while (side > 2 && taken(m.M, busy, sd > 0 ? w : -w - side, sd > 0 ? w + side : -w, -deep, 0)) side -= 2;
     m.building(sd * (w + side / 2), g, -deep / 2, side, up - g - (sd > 0 ? 3.2 : 0), deep, { ...o, seed: seed + sd * 0.07 });
+  }
   m.building(0, HIGH + 0.7, -deep / 2 + 0.4, w * 2, up + 2.6 - HIGH - 0.7, deep, { ...o, style: 1 });
   if (-g > 2) m.set('#4c4a5a', 0.03).box(0, g, -deep / 2, w * 2, -g - 1.2, deep, '');
   // the mouth: a lit frame and stripes at its feet
@@ -270,8 +280,8 @@ function lamp(m, g, lights, path, s, lat, color = '#ffd2a0') {
 }
 
 /** The end of slip road X in one of the two worlds. end: 'h' beside the expressway, 'c' downtown; ring: the expressway's path
- *  Returns {group, deep (the part of the covered bend only seen from inside), rm (its road surface), lights} */
-export function buildEnd(X, end, ring) {
+ *  busy(x, z): does another slip road pass here? Returns {group, deep (the part of the covered bend only seen from inside), rm (its road surface), lights} */
+export function buildEnd(X, end, ring, busy) {
   const R = end === 'h' ? X.rh : X.rc,
     { path } = R,
     group = new THREE.Group(),
@@ -409,6 +419,7 @@ export function buildEnd(X, end, ring) {
     );
     const yf = path.y(mouth);
     gate(m, path, mouth, on, {
+      busy,
       foot: floorY,
       wide: 32,
       deep: 15.5,
@@ -541,7 +552,9 @@ export function buildEnd(X, end, ring) {
           back = max(h(at(j), side), h(s, side), h(at(j + w), side)) + 1.7 + r() * 0.6;
         m.at(path.frame(s, side * back, 0, side < 0 ? PI / 2 : -PI / 2)); // +z looks at the road
         const y = -path.y(s);
-        m.building(0, y, -9, w - 0.12, H, 18, {
+        let deep = 18;
+        while (deep > 3 && taken(m.M, busy, -w / 2, w / 2, -deep, 0)) deep -= 3;
+        m.building(0, y, -deep / 2, w - 0.12, H, deep, {
           wall: HUES[(n + (side > 0 ? 2 : 0)) % 5],
           style: (n * 2 + (side > 0 ? 1 : 0)) % 4,
           seed: r(),
@@ -563,7 +576,7 @@ export function buildEnd(X, end, ring) {
     }
     // before the first house, the kerb across the end of the street
     for (let j = 16; j < L - 8; j += 22) lamp(m, g, lights, path, at(j), (Math.round(j / 22) % 2 ? 1 : -1) * (HALF + 0.65), '#ffcf96');
-    gate(m, path, mouth, on, { foot: 0, wide: 46, deep: 15.5, up: 17, wall: '#3e3650', seed: 0.62, tint });
+    gate(m, path, mouth, on, { busy, foot: 0, wide: 46, deep: 15.5, up: 17, wall: '#3e3650', seed: 0.62, tint });
     if (!X.exit) {
       // the way on to the expressway: over the mouth, and at the kerb where the slope begins
       m.at(path.frame(at(L), 0, 0, 0));

@@ -2020,7 +2020,7 @@ const hot = window.claude?.hot;
 try {
   hot?.snapshot?.(() => {
     const p = S.di < DOWN ? S : S.casual; // the saved place is always on the ring
-    return { di: p.di, s: p.s, clock: S.clock, camp: camp?.career };
+    return { di: p.di, s: p === S && camp?.ramps.on ? camp.ramps.ringS : p.s, clock: S.clock, camp: camp?.career };
   });
 } catch {}
 const fail = e => {
