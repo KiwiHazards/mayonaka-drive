@@ -32,6 +32,7 @@ import {
   ownedParts,
 } from './career.js';
 import { card as slipCard } from './slips.js';
+import { mailHub, mailScreen, mailResult, mailRecords } from './messages-ui.js';
 
 // ---------------------------------------------------------------- small helpers
 const SVGNS = 'http://www.w3.org/2000/svg';
@@ -479,6 +480,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       if (slip) slipPause(hub, slip);
       else if (career.state.slip?.prize)
         hub.querySelector('.cm-menu').prepend(item('Collect winnings', '賞品', 'star', () => go('slipResult'), 'prize'));
+      mailHub(hub, mailKit());
       return hub;
     },
     /** The look of these menus: each style opens with progress in the campaign */
@@ -1007,6 +1009,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
           h(
             'div',
             {},
+            mailRecords(mailKit()),
             h('h3', { text: 'Events' }),
             done.length
               ? h(
@@ -1033,6 +1036,8 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       return backRoom(id, carName(id), { career, button, panel, badge, statBars, attempt });
     },
     rumours: () => rumourScreen(findsKit(), tipRows(findsKit())),
+    messages: () => mailScreen(mailKit()),
+    mailResult: r => mailResult(r, mailKit()),
     event(id) {
       const e = eventById(id),
         st = career.status(id),
@@ -1343,6 +1348,9 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       );
     },
   };
+
+  // what messages-ui.js needs to draw its parts of these menus
+  const mailKit = () => ({ career, h, button, panel, icon, sound, go, back, close, act, render, save: () => act('saveNow') });
 
   // what finds-ui.js needs to draw its parts of these menus
   const findsKit = () => ({ career, button, panel, row, attempt, yen, sound, gps, go, pop, price: m => CAR_STATS[m].price });
@@ -1710,6 +1718,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       dealer: 'dealer',
       records: 'records',
       rumours: 'rumours',
+      messages: 'messages',
       settings: 'settings',
       styles: 'styles',
       event: 'start',
@@ -2067,6 +2076,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       if (ev?.type === 'job') return open('jobend', { job: ev, result });
       const e = typeof ev === 'string' ? eventById(ev) : ev;
       if (e.slip) return open('slipResult', result?.slip);
+      if (e.mail) return open('mailResult', result?.mail);
       open('results', { ev: e, result: result || {} });
       if (result?.medal) sound('ok');
     },

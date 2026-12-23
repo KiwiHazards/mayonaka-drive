@@ -9,6 +9,7 @@ import { NIGHT, cleanGen } from './gen.js';
 /** Hiring Gen for a night (js/gen.js). About an eighth of a chapter 1 win, a sixteenth of a chapter 2 one */
 export const HIRE = 60000;
 import * as hot from './stash.js';
+import { cleanMail } from './messages.js';
 import { BAR, GIFT_PAINT, SCENES, cleanStory, jobById, next, played } from './story.js';
 
 const car = (name, jp, cls, price, kw, kg, grip, drive, top, more) => ({ name, jp, cls, price, kw, kg, grip, drive, top, ...more });
@@ -1517,6 +1518,8 @@ export class Career {
       const out = this.settle(slip.stake.n, slip.stake.left ? 'lose' : 'void');
       if (out?.outcome === 'lose') this.slipNews = out;
     }
+    const mail = cleanMail(d.mail, s.stats.km); // messages from rivals: kept only once there are any
+    if (mail) s.mail = mail;
   }
   /** Take over another save whole: some keys exist only when there is something in them, so none may be left behind */
   replace(saved) {
