@@ -663,7 +663,7 @@ export function buildFar(group) {
       uniforms: { ...U },
       vertexShader:
         'attribute float g; varying float v; varying vec3 vP; void main(){ v=g; vP=(modelMatrix*vec4(position,1.)).xyz; gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }',
-      fragmentShader: `precision highp float; varying float v; varying vec3 vP; ${GLSL} void main(){ if(uMirror>.5) discard; vec3 I=vP-cameraPosition; float d=length(I); float n=vnoise(vP.xz*.006)*.6+vnoise(vP.xz*.017)*.4; vec3 c=mix(vec3(.010,.011,.03),vec3(.16,.065,.05),clamp(v*n*1.25,0.,1.)); c+=vec3(.05,.02,.05)*v*smoothstep(500.,2000.,d); vec3 h=fogCol(vec3(I.x,0.,I.z)/d)+vec3(.16,.055,.035); gl_FragColor=vec4(mix(c,h,smoothstep(700.,2500.,d)*.75),1.); }`,
+      fragmentShader: `precision highp float; varying float v; varying vec3 vP; ${GLSL} void main(){ if(uMirror>.5) discard; vec3 I=vP-cameraPosition; float d=length(I); float n=vnoise(vP.xz*.006)*.6+vnoise(vP.xz*.017)*.4; vec3 c=mix(vec3(.010,.011,.03),vec3(.16,.065,.05),clamp(v*n*1.25,0.,1.)); c+=vec3(.05,.02,.05)*v*smoothstep(500.,2000.,d); vec3 h=fogCol(vec3(I.x,0.,I.z)/d)+vec3(.16,.055,.035); c=mix(c,h,smoothstep(700.,2500.,d)*.75); if(uMist>0.) c=mix(c,fogCol(I/d),uMist*.8); gl_FragColor=vec4(c,1.); }`,
     }),
   );
   plain.position.set(cx, CITY, 1350);
@@ -732,7 +732,7 @@ export function buildFar(group) {
       depthWrite: false,
       blending: THREE.AdditiveBlending,
       uniforms: { ...U },
-      vertexShader: `attribute vec4 c; varying vec3 vC; uniform float uPx; void main(){ vec4 v=viewMatrix*vec4(position,1.); gl_Position=projectionMatrix*v; float d=-v.z; gl_PointSize=max(1.6,c.w*mix(3.4,1.9,smoothstep(300.,1600.,d))*(uPx>1.5?1.:1.7)); vC=c.rgb*mix(1.1,.34,smoothstep(300.,1900.,d)); }`,
+      vertexShader: `attribute vec4 c; varying vec3 vC; uniform float uPx,uMist; void main(){ vec4 v=viewMatrix*vec4(position,1.); gl_Position=projectionMatrix*v; float d=-v.z; gl_PointSize=max(1.6,c.w*mix(3.4,1.9,smoothstep(300.,1600.,d))*(uPx>1.5?1.:1.7)); vC=c.rgb*mix(1.1,.34,smoothstep(300.,1900.,d))*(1.-.92*uMist); }`,
       fragmentShader: `precision highp float; varying vec3 vC; uniform float uMirror; void main(){ if(uMirror>.5) discard; float r=length(gl_PointCoord-.5)*2.; gl_FragColor=vec4(vC*(1.-smoothstep(.55,1.1,r)),1.); }`,
     }),
   );
