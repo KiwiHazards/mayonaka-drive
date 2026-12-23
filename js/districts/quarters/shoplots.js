@@ -7,8 +7,8 @@ import { WALK } from '../../road.js';
 const FRONT = WALK + 0.2, // building fronts, as grid.js SET
   SIZE = { garage: { w: 13, d: 10.5 }, dealer: { w: 18, d: 12 } };
 
-/** One lot per downtown shop, on the left of its road as s grows (lat negative, where the marker is). face: the block side that looks at the road. */
-export const LOTS = SHOPS.filter(q => q.road).map(shop => {
+/** One lot per downtown garage or dealer (the bar is only a light at the kerb), on the left of its road as s grows (lat negative, where the marker is). face: the block side that looks at the road. */
+export const LOTS = SHOPS.filter(q => q.road && SIZE[q.kind]).map(shop => {
   const path = ROAD[shop.road].path,
     p = path.pos(shop.s, -FRONT),
     a = path.at(shop.s).a,

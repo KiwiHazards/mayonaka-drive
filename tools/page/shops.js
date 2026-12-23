@@ -30,7 +30,7 @@ C.E.shop('garage');
 C.roam();
 C.E.pop = () => {};
 S.run = true;
-const shops = K.SHOPS.filter(q => q.road);
+const shops = K.SHOPS.filter(q => q.road && q.kind !== 'bar');
 ok(shops.filter(q => q.kind === 'garage').length === 2 && shops.filter(q => q.kind === 'dealer').length === 1, 'two garages and a dealer');
 ok(K.SHOPS[0].id === 'garage' && K.SHOPS[1].id === 'dealer', 'the first shops stay where they were');
 C.put(3, 300, -5.4, 0, 'harumi');
