@@ -1,7 +1,7 @@
 // An automatic driver for the mountain pass, up or down it. Used by page/pass.js and page/passruns.js.
 // passDriver(D, C, S, P, {skill, keys, line}): takes over C.read. go(dir) sets off that way; P is js/passroad.js.
 // skill: how much of the tyres it dares to use; keys: on/off steering and pedals like a keyboard; line 0 to 1: how far it cuts across bends
-export function passDriver(D, C, S, P, { skill = 0.8, keys = false, line = 0.6, slide = 0 } = {}) {
+export function passDriver(D, C, S, P, { skill = 0.8, keys = false, line = 0.6, slide = 0, nitro = false } = {}) {
   const b = C.body,
     clamp = (x, a, c) => Math.max(a, Math.min(c, x)),
     wrap = a => Math.atan2(Math.sin(a), Math.cos(a)),
@@ -9,7 +9,8 @@ export function passDriver(D, C, S, P, { skill = 0.8, keys = false, line = 0.6, 
   let dir = 1,
     want = null,
     still = 0,
-    back = 0;
+    back = 0,
+    jam = 0;
   function profile() {
     const sp = b.spec,
       v = new Float32Array(N),
@@ -58,9 +59,15 @@ export function passDriver(D, C, S, P, { skill = 0.8, keys = false, line = 0.6, 
     i.gas = b.speed < v ? (keys ? 1 : clamp((v - b.speed) * 0.5, 0.2, 1)) : 0;
     i.brake = b.speed > v + 1 && b.u > 1 ? (keys ? 1 : clamp((b.speed - v) * 0.4, 0.2, 1)) : 0;
     i.hand = slide && S.di === 4 && Math.abs(P.path.curve(b.s + dir * 9)) > 1 / 45 && b.speed > 9 && Math.abs(b.beta) < slide ? 1 : 0;
-    i.nos = i.up = i.down = 0;
+    i.up = i.down = 0;
+    i.nos = nitro && v > b.speed + 6 && Math.abs(b.beta) < 0.1 ? 1 : 0;
     if (still > 1.5 && v > 3 && back < -3) back = 1.4;
     if ((back -= 1 / 60) > 0) Object.assign(i, { gas: 0, brake: 0.8, steer: -i.steer });
+    jam = b.speed < 0.6 ? jam + 1 / 60 : 0; // nose to nose with someone: back off and go round
+    if (jam > 8) {
+      back = 1.6;
+      jam = 0;
+    }
     still = b.speed < 0.6 && v > 1 ? still + 1 / 60 : 0;
     return i;
   };

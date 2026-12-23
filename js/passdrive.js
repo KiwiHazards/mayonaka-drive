@@ -48,6 +48,7 @@ function spawn(t, camp, traffic, face) {
     spin: 0,
     side: 0,
     mad: 0,
+    jam: 0,
   });
   t.o.group.visible = true;
   return true;
@@ -70,7 +71,7 @@ export function passTraffic(camp, dt) {
       park = dir > 0 && t.s > PARK + 24; // a driver who has come this far stops to look at the city
     let want = Math.min(t.own, bend(t.s, dir, (SLOW[t.ty.name] ?? 0.8) < 0.8 ? 1.3 : 1.8));
     const look = (s, lat, v, len) => {
-      if (Math.abs(lat - t.lat) > 1.9) return;
+      if (Math.abs(lat - t.lat) > (park ? 2.6 : 1.9)) return;
       const gap = (s - t.s) * dir - (len + t.len) / 2;
       if (gap > -1 && gap < 8 + Math.abs(t.v) * 0.8) {
         want = Math.min(want, Math.max(0, v * dir + (gap - 5) * 0.5));
@@ -84,9 +85,16 @@ export function passTraffic(camp, dt) {
       t.mad = 1;
       P.horn?.();
     }
+    // nose to nose: after a moment the other driver waits, so that there is time to back off and go round
+    t.jam = mine && Math.abs(t.v) < 0.6 ? (t.jam || 0) + dt : Math.max(0, Math.min(t.jam || 0, 9) - dt);
+    if (t.jam > 3) want = 0;
     t.lane = -dir * lane(t.s) - dir * (mine && dir * b.along() < 4 ? 0.8 : 0); // oncoming drivers edge towards the rail
     if (park) {
-      t.lane = -11.5;
+      // over to the rail, but not into someone already there
+      const beside = traffic.some(
+        o => o !== t && o.on && o.lat < t.lat && t.lat - o.lat < 3 && Math.abs(o.s - t.s) < (o.len + t.len) / 2 + 1.5,
+      );
+      t.lane = beside ? t.lat : -11.5;
       want = Math.min(want, Math.max(0, (END - 14 - (traffic.indexOf(t) % 7) * 9 - t.s) * 0.35));
     }
     if (t.stun > 0) {
@@ -173,9 +181,10 @@ const LINE = (() => {
 /** Ready a rival, just made by the campaign, for this road */
 export function passRival(r, ev, wet) {
   const dir = ev.dir || 1,
-    mu = r.spec.grip * 1.02 * (1 - 0.2 * wet) * r.skill * r.skill,
+    mu = r.spec.grip * 0.84 * (1 - 0.2 * wet) * r.skill * r.skill,
     stop = r.spec.brake * 9.81 * 0.72 * r.skill * (1 - 0.2 * wet),
     top = r.spec.gears.at(-1);
+  r.pull *= 0.9;
   r.prof = new Float32Array(N);
   for (let i = 0; i < N; i++) r.prof[i] = Math.min(top, Math.sqrt((mu * 9.81) / Math.max(1e-4, Math.abs(path.curve(i * STEP)) * 0.84)));
   for (let q = 1; q < N; q++) {
@@ -202,7 +211,7 @@ export function passRace(camp, dt, run) {
     if (lead > 0) ahead++;
     if (run && camp.time > r.react) {
       const ch = ev.chapter,
-        band = clamp(1 - (lead - 8) * (0.0042 - 0.0004 * ch), 0.7 + 0.04 * ch, 1.06);
+        band = clamp(1 - (lead - 8) * (0.0068 - 0.0004 * ch), 0.68 + 0.03 * ch, 1.05);
       let want = r.prof[slot(r.s + dir * r.v * 0.12)] * r.pace * band * (r.done ? 0.5 : 1),
         to = LINE[slot(r.s + dir * (3 + r.v * 0.35))];
       const rel = (b.s - r.s) * dir, // + when the player is in front

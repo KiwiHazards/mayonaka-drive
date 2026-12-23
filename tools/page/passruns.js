@@ -1,4 +1,4 @@
-// PORT=8123 node tools/page.mjs OUT page/passruns.js IDS=all SKILL=0.75 KEYS=1 SLIDE=0 CARS=chapter TRAFFIC=-1
+// PORT=8123 node tools/page.mjs OUT page/passruns.js IDS=all SKILL=0.75 KEYS=1 SLIDE=0 CARS=chapter TRAFFIC=-1 NOS=0
 // The events of the mountain pass, driven by the automatic driver. Prints time or points against the medals, contacts, and for the duel how it went.
 // SKILL: share of the tyres it dares to use (0.7 careful, 0.95 very good). SLIDE: handbrake in the hairpins up to this angle. CARS: chapter, or a car's id.
 const P = await import('/js/passroad.js'),
@@ -32,7 +32,7 @@ for (const e of EVENTS.filter(e => e.road === 'pass' && ('IDS' === 'all' || 'IDS
   C.roam();
   C.start(e.id);
   if (TRAFFIC >= 0) C.ev = { ...C.ev, traffic: TRAFFIC };
-  const auto = passDriver(D, C, S, P, { keys: !!KEYS, skill: e.type === 'tofu' ? SKILL * 0.82 : SKILL, slide: e.type === 'drift' ? SLIDE : 0 });
+  const auto = passDriver(D, C, S, P, { nitro: !!NOS, keys: !!KEYS, skill: e.type === 'tofu' ? SKILL * 0.82 : SKILL, slide: e.type === 'drift' ? SLIDE : 0 });
   auto.go(e.dir || 1);
   res = null;
   hits = touch = 0;
