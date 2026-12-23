@@ -1,7 +1,7 @@
 // PORT=8123 node tools/page.mjs OUT page/garage.js PART=walls|cameras|events|door|cost|shots [IDS=all] [CARS=chapter] [SEED=1] [KEYS=0] [SNAP=0] [PHOTO=0]
 // Hoshimi Parking and what happens in it. walls: thrown at them at up to 280 km/h, both ways, in small and big steps: nobody gets out.
 // cameras: all ten, every few metres, never in a wall or a floor. events: its events and the tandems, driven by tools/slider.js, against
-// their medals. door: in from the street and out again, with the police about, leaving events. cost: draw calls and triangles.
+// their medals. door: in from the street and out again without a stop, by all ways and in all camera views, traffic, police, leaving events. cost: draw calls and triangles.
 const P = await import('/js/garageroad.js'),
   H = await import('/js/passroad.js'),
   { EVENTS } = await import('/js/career.js'),
@@ -25,7 +25,8 @@ C.save = () => {};
 const b = C.body,
   out = [],
   read = C.read;
-let bad = 0,
+let t = 0,
+  bad = 0,
   outside = 0,
   hits = 0,
   touch = 0,
@@ -38,7 +39,7 @@ C.crash = (v, s, w, z) => {
 };
 function watch(R = P) {
   if (![b.s, b.lat, b.u, b.w, b.r, b.psi, S.pitch, S.roll].every(Number.isFinite)) bad++;
-  // each corner of the car against the wall right beside it
+  // each corner of the car against the wall right beside it. Where the roof widens a corner may be 15 cm in, less than the wall is thick
   const c = Math.cos(b.psi),
     q = Math.sin(b.psi);
   for (const z of [b.reach(c, q), -b.reach(-c, -q)])
@@ -47,14 +48,15 @@ function watch(R = P) {
         cl = b.lat + z * q + x * c,
         o = Math.abs(cl) - R.half(cs, Math.sign(cl));
       worst = Math.max(worst, o);
-      if (o > 0.12) (outside++, where.push(`s ${cs.toFixed(1)} lat ${cl.toFixed(1)} by ${o.toFixed(2)}`));
+      if (o > 0.2) (outside++, where.push(`s ${cs.toFixed(1)} lat ${cl.toFixed(1)} by ${o.toFixed(2)}`));
     }
   if (R === P && (b.s + b.reach(1, 0) > P.PLACE.roof[1] + 0.12 || b.s - b.reach(-1, 0) < P.PLACE.door - 0.12)) (outside++, where.push(`s ${b.s.toFixed(1)} past the end`));
 }
 if (part === 'walls') {
   const inp = { ...C.inp };
   C.read = () => inp;
-  C.door.look = () => {};
+  C.door.step = () => {}; // the mouth stays shut: tools/mouth.mjs is about the open one
+  C.door.open = false;
   C.roam();
   let n = 0;
   for (const car of ['tsubame', 'gekko']) {
@@ -182,34 +184,152 @@ if (part === 'door') {
   let fades = 0;
   C.E.fade = fn => (fades++, fn());
   C.roam();
-  C.put(3, P.DOOR.s - 60, -5.4, 12, P.DOOR.road);
-  let t = 0;
-  C.read = () => Object.assign(C.inp, { steer: 0, gas: b.speed < 9 ? 0.5 : 0, brake: 0, hand: 0, nos: 0 });
-  while (t < 20 && C.near?.kind !== 'door') (step(0.1), (t += 0.1));
-  ok(C.near?.kind === 'door', `the marker is found at ${b.s.toFixed(0)} on ${C.road}`);
-  if (+'SNAP') (C.crash = () => {}), await snap('door');
-  ok(C.hud().prompt?.text === P.DOOR.name, 'the prompt names it');
-  const busy = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(C.police), 'busy');
-  Object.defineProperty(C.police, 'busy', { value: true, configurable: true });
-  C.action();
-  ok(S.di === 3, 'shut while the police are behind you');
-  delete C.police.busy;
-  void busy;
-  C.action();
-  ok(S.di === 5 && C.road === 'garage', 'Enter drives in');
+  /** To a place in the city by steering, as a driver would. Watches how the picture moves over the change of road */
+  const cam = D.rig.cam;
+  let camJump = 0,
+    turnJump = 0,
+    changes = 0;
+  function go(marks, most = 14, speed = 9) {
+    let i = 0,
+      t = 0,
+      last = null,
+      di = S.di;
+    const inp = Object.assign(C.inp, { steer: 0, gas: 0, brake: 0, hand: 0, nos: 0 });
+    C.read = () => {
+      const p = C.path.at(b.s),
+        x = p.x + Math.cos(p.a) * b.lat,
+        z = p.z + Math.sin(p.a) * b.lat;
+      if (i < marks.length - 1 && Math.hypot(marks[i][0] - x, marks[i][1] - z) < 5) i++;
+      let a = Math.atan2(marks[i][0] - x, z - marks[i][1]) - p.a - b.psi;
+      a -= Math.round(a / 6.28319) * 6.28319;
+      inp.steer = Math.max(-1, Math.min(1, a * 2.2));
+      inp.gas = b.speed < speed ? 0.7 : 0;
+      inp.brake = b.speed > speed + 2 ? 0.5 : 0;
+      return inp;
+    };
+    while (t < most) {
+      C.update(1 / 60);
+      D.frame(1 / 60, false);
+      t += 1 / 60;
+      const q = [cam.position.x, cam.position.y, cam.position.z, ...cam.matrixWorld.elements.slice(8, 11), hero().position.x, hero().position.z];
+      if (last) {
+        const d = Math.hypot(q[0] - last[0], q[1] - last[1], q[2] - last[2]),
+          r = Math.hypot(q[3] - last[3], q[4] - last[4], q[5] - last[5]);
+        if (S.di !== di && D.rig.id === 'cine') di = S.di; // television cuts to another shot here, as at every crossing
+        if (S.di !== di) {
+          changes++;
+          // against how it moved the frame before
+          if (d - was[0] > 0.05 || r - was[1] > 0.02) jumps.push(`${D.rig.id} ${(d - was[0]).toFixed(2)} m ${(r - was[1]).toFixed(2)} ${S.di === 5 ? 'in' : 'out'}`);
+          camJump = Math.max(camJump, d - was[0]);
+          turnJump = Math.max(turnJump, r - was[1]);
+          heroJump = Math.max(heroJump, Math.hypot(q[6] - last[6], q[7] - last[7]) - b.speed / 60);
+          di = S.di;
+        }
+        was = [d, r];
+      }
+      last = q;
+      const p = C.path.at(b.s),
+        x = p.x + Math.cos(p.a) * b.lat,
+        z = p.z + Math.sin(p.a) * b.lat;
+      if (i === marks.length - 1 && Math.hypot(marks[i][0] - x, marks[i][1] - z) < 6) return t;
+    }
+    return 0;
+  }
+  let was = [0, 0],
+    heroJump = 0;
+  const jumps = [];
+  const hero = () => D.hero().group;
+  D.pipe.render = () => {}; // everything but the drawing
+  // the garage is built on the way there, a piece a frame
+  C.put(3, 200, -2.1, 0, P.DOOR.road);
+  C.read = () => C.inp;
+  let built = 0;
+  const times = [];
+  for (let k = 0; k < 400 && !D.world[5]; k++) {
+    const t0 = performance.now();
+    C.update(1 / 60);
+    D.frame(1 / 60, false);
+    times.push(performance.now() - t0);
+    built++;
+  }
+  ok(!!D.world[5], `built within ${built} frames of coming near, the slowest ones ${times.sort((x, y) => y - x).slice(0, 5).map(x => x.toFixed(0)).join(' ')} ms, median ${times[times.length >> 1].toFixed(0)}`);
+  const X = P.AT.x,
+    Z = P.AT.z;
+  let missed = [];
+  for (let k = 0; k < 10; k++) {
+    D.rig.set(k);
+    for (const [name, s, lat, psi, marks] of [
+      ['in from the south', 350, -2.4, 0, [[X + 4, Z + 9], [X - 5, Z], [X - 45, Z - 2]]],
+      ['in from the north', 430, 2.4, Math.PI, [[X + 9, Z - 12], [X - 5, Z], [X - 45, Z + 2]]],
+    ]) {
+      C.put(3, s, lat, 9, P.DOOR.road);
+      b.place(s, lat, 9, psi);
+      D.rig.snap = true;
+      hits = 0;
+      if (!go(marks) || S.di !== 5) missed.push(`${name}, camera ${k}`);
+    }
+    for (const [name, marks] of [
+      ['out to the south', [[X - 4, Z], [X + 3, Z + 9], [X + 4.6, Z + 45]]],
+      ['out to the north', [[X - 4, Z], [X + 8, Z - 6], [X + 9.4, Z - 45]]],
+    ]) {
+      C.put(5, 45, 2);
+      b.place(45, 2, 9, Math.PI);
+      D.rig.snap = true;
+      if (!go(marks) || S.di !== 3 || C.road !== P.DOOR.road) missed.push(`${name}, camera ${k}`);
+    }
+  }
+  ok(!missed.length, `in and out to both sides in ${10} camera views, ${changes} changes of road${missed.length ? ': missed ' + missed.join('; ') : ''}`);
+  ok(fades === 0, 'no fade');
+  ok(heroJump < 0.02 && camJump < 0.05 && turnJump < 0.02, `over the change the car moves ${heroJump.toFixed(3)} m, the camera ${camJump.toFixed(3)} m more than in the frame before, its view ${turnJump.toFixed(4)} ${jumps.join(', ')}`);
+  D.rig.set(0);
+  ok(!C.near && !C.markers?.some?.(m => m.kind === 'door'), 'no marker to press at');
+  // the street goes on outside
+  C.put(5, 30, -2);
+  b.place(30, 2, 0, Math.PI);
+  C.read = () => Object.assign(C.inp, { steer: 0, gas: 0, brake: 0, hand: 0, nos: 0 });
+  step(20);
+  const now = D.traffic().filter(t => t.on).map(t => [t, t.s]);
+  step(2);
+  ok(now.filter(([t, s]) => Math.abs(t.s - s) > 2).length > 2, `${now.length} cars on the streets, ${now.filter(([t, s]) => Math.abs(t.s - s) > 2).length} of them moving`);
+  ok(b.speed < 0.1 && Math.abs(b.s - 30) < 0.5, 'and none of them runs into the car on the ramp');
+  // chased in: they come to the mouth, wait and lose you
+  C.put(3, 340, -2.4, 12, P.DOOR.road);
+  C.police.enabled = true;
+  const cop = C.police.unit(0);
+  C.police.enlist(cop, C.road, b.s - 25, -5.4, -5.4, 1, 11);
+  C.police.patrol = cop;
+  C.police.pursue('test', 1);
   step(1);
-  ok(C.on && b.s > 10 && !C.near, 'inside, facing up');
+  ok(C.police.busy, 'a chase is on');
+  go([[X + 4, Z + 9], [X - 5, Z], [X - 58, Z]], 14, 11);
+  ok(S.di === 5, 'the door is open in a chase');
   const drv = slider(P, { want: 0.62, dare: 0.8, tight: 1 / 28, at: 0, straight: -1.6 });
   C.read = () => Object.assign(C.inp, drv(b, 1 / 60));
-  for (t = 0; t < 90 && b.s < 880; t += 0.25) step(0.25, {}, () => watch());
-  ok(b.s >= 880, `up to the roof in ${t.toFixed(0)} s`);
+  let far = 0,
+    strange = 0,
+    seen = -9;
+  const said2 = [];
+  for (t = 0; t < 90 && b.s < 880; t += 0.25) {
+    step(0.25, {}, () => {
+      watch();
+      for (const u of C.police.units) if (u.busy && ![u.h.s, u.h.lat, u.h.v].every(Number.isFinite)) strange++;
+    });
+    if (t - seen >= 1 && C.police.busy) {
+      seen = t;
+      said2.push(`${t} s ${C.police.state}: ` + C.police.units.filter(u => u.busy).map(u => `${u.h.road} ${u.h.s.toFixed(0)}/${u.h.lat.toFixed(1)} at ${u.h.v.toFixed(0)}`).join(', '));
+    }
+  }
+  out.push('     ' + said2.join('\n     '));
+  far = t;
+  ok(b.s >= 880, `up to the roof in ${far.toFixed(0)} s`);
+  C.read = () => Object.assign(C.inp, { steer: 0, gas: 0, brake: 1, hand: 0, nos: 0 });
+  for (t = 0; t < 100 && C.police.busy; t += 0.5) step(0.5);
+  ok(!C.police.busy && !strange, `the police have lost him after ${(far + t).toFixed(0)} s`);
+  C.read = read;
   C.put(5, 60, 2);
   b.place(60, 2, 12, Math.PI);
-  C.read = () => Object.assign(C.inp, { steer: 0, gas: 0.3, brake: 0, hand: 0, nos: 0 });
-  for (t = 0; t < 20 && S.di === 5; t += 0.1) step(0.1);
-  ok(S.di === 3 && C.road === P.DOOR.road, `out at the bottom, on ${C.road} at ${b.s.toFixed(0)}`);
-  step(2);
-  ok(!C.battle.on && C.mode === 'roam' && bad === 0 && outside === 0, 'driving on');
+  go([[X - 4, Z], [X + 3, Z + 9], [X + 4.6, Z + 45]]);
+  ok(S.di === 3 && !C.battle.on && C.mode === 'roam' && bad === 0 && outside === 0, 'out again and driving on');
   // guidance to it and back
   const r = N.route({ road: 'chuo', s: 100, dir: 1 }, { road: 'garage', s: 30 });
   ok(r?.legs.at(-1).road === 'garage' && r.legs.at(-2).road === P.DOOR.road, `the way there: ${r?.turns.map(q => q.kind + ' ' + q.name).join(', ')}`);
@@ -228,7 +348,7 @@ if (part === 'door') {
     ok(!C.duo && !C.crowd.set && (!duo || !duo.o.group.visible) && (!set || !set.visible), `${id} left`);
   }
   C.leaveMode();
-  ok(!C.door.mesh.visible, 'nothing of it is left when the campaign is closed');
+  ok(!C.door.mesh?.visible, 'nothing of it is left when the campaign is closed');
 }
 if (part === 'cost') {
   const r = D.pipe.r,

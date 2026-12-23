@@ -2,6 +2,7 @@
 import { THREE, V3, clamp, lerp } from './kit.js';
 import { TUN } from './road.js';
 import { ROAD, crossAt } from './net.js';
+import { DOOR, eye } from './garageroad.js';
 /** Which sides of a road are open at crossing c: [towards -lat, towards +lat]. can: how to tell, see armOpen() */
 export function arms(road, c, can = (r, x, d) => (d > 0 ? x.on : x.back)) {
   const C = ROAD[c.road],
@@ -43,6 +44,7 @@ export const CAMS = [
   { id: 'cine', name: 'Cinematic' },
   { id: 'orbit', name: 'Orbit' },
 ];
+const at = V3(); // a place about the garage's mouth: s, height, lat
 export class Rig {
   constructor() {
     this.cam = new THREE.PerspectiveCamera(58, 1, 0.08, 2600);
@@ -88,7 +90,7 @@ export class Rig {
     this.lagLat = to + x * q + y * c;
     this.lagYaw += angle;
   }
-  /** st: {path, road, s, lat, v (m/s), dt, t, hero, bar, wide (outer limit for |lat|), frozen} */
+  /** st: {path, road, s, lat, v (m/s), dt, t, hero, bar, wide (outer limit for |lat|), frozen, door: the parking garage's mouth is open} */
   update(st) {
     const { path, s, lat, v, dt, hero } = st,
       id = this.id,
@@ -142,6 +144,11 @@ export class Rig {
         out = path.open ? Infinity : Math.max(0, Math.min(ss - TUN - 2, (path.dead ? Infinity : path.len - TUN - 2) - ss)),
         w = Math.min(lim, 7.7 + out * 0.4, path.room && lim < 99 ? path.room(ss, Math.sign(dl)) : Infinity), // a narrow road sets its own limit
         c = crossed && lim < 99 && crossAt(st.road, ss, 60);
+      if (st.door && lim < 99 && (st.road === DOOR.road ? Math.abs(ss - DOOR.s) < 47 : st.road === 'garage' && ss < 45)) {
+        // at the mouth of the parking garage
+        eye(st.road !== DOOR.road, ss, dl, y, at);
+        return path.pos(at.x, at.z, at.y);
+      }
       if (path.top) y = Math.min(y, path.top(ss)); // a roof
       if (c) return path.pos(...corner(st.road, c, ss, dl, w), Math.min(y, 4.9 + out * 0.5));
       return path.pos(ss, clamp(dl, -w, w), Math.min(y, 4.9 + out * 0.5));

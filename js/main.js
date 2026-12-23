@@ -8,12 +8,13 @@ import { buildCar, CARS, PAINTS, WHEELS, WINGS, GLOWS } from './fleet.js';
 import { Campaign } from './campaign.js';
 import { clearGhosts } from './ghost.js';
 import * as LOD from './lod.js';
-import { pack, release, letGo } from './pack.js';
+import { pack, packing, release, letGo } from './pack.js';
 import { ROAD, RING } from './net.js';
 import { createShutdown } from './shutdown.js';
 import buildDowntown, { buildForks } from './districts/downtown.js';
 import buildPass from './districts/pass.js';
-import buildGarage from './districts/garage.js';
+import { garageSteps } from './districts/garage.js';
+import { AT as MOUTH } from './garageroad.js';
 import { SHOPS, Career } from './career.js';
 import { BAR } from './story.js';
 import { createSaves } from './saves.js';
@@ -235,25 +236,65 @@ function buildMountain() {
   scene.add(w.group);
   return (world[PASS] = w);
 }
-/** Hoshimi Parking downtown: the same */
-function buildTower() {
-  if (world[GARAGE]) return world[GARAGE];
-  const w = buildGarage();
-  LOD.tag(w.group);
-  pack(w.group);
+/** Hoshimi Parking stands in downtown and is built when the player comes near it, a piece at a time: no frame waits for much */
+let tower = null;
+function* towerSteps() {
+  const w = yield* garageSteps();
+  for (const o of w.group.children) {
+    LOD.tag(w.group, o);
+    yield;
+  }
+  yield* packing(w.group);
   release(w.group);
   w.group.visible = false;
   scene.add(w.group);
-  return (world[GARAGE] = w);
+  world[GARAGE] = w;
+  yield;
+  // its shaders are put together by the driver on the side: some time for that before anything is drawn with them
+  pipe.r.setRenderTarget((warm.t ||= new THREE.WebGLRenderTarget(4, 4)));
+  pipe.r.compile(w.group, rig.cam, scene);
+  pipe.r.setRenderTarget(null);
+  for (let i = 0; i < 40; i++) yield;
+  // each piece once onto the card, out of sight, so that nothing is left to load at the mouth
+  for (const o of w.group.children) {
+    warm(w, o);
+    yield;
+  }
+}
+function buildTower() {
+  tower ||= towerSteps();
+  while (!world[GARAGE]) tower.next();
+  return world[GARAGE];
+}
+/** Is the parking garage to be drawn? From the street outside only near its mouth: the houses hide the rest of it */
+const towerSeen = () =>
+  S.di === GARAGE || (S.di === DOWN && Math.abs(rig.cam.position.x - MOUTH.x) < 45 && Math.abs(rig.cam.position.z - MOUTH.z) < 210);
+function tendTower() {
+  if (
+    S.camp &&
+    S.di === DOWN &&
+    tower !== false &&
+    (camp.mode === 'roam' || camp.mode === 'run') &&
+    Math.hypot(hero.group.position.x - MOUTH.x, hero.group.position.z - MOUTH.z) < 420
+  )
+    if ((tower ||= towerSteps()).next().done) tower = false;
+  if (world[GARAGE]) world[GARAGE].group.visible = towerSeen();
 }
 /** Same world, another road of it */
 function setRoad(road) {
   S.road = road;
   if (S.di >= DOWN) D.path = ROAD[road].path;
 }
+/** Rolling from the street into the parking garage or out again: one city, so the picture stays as it is */
+function roll(i, road) {
+  S.di = i;
+  D = i === GARAGE ? buildTower() : world[i];
+  setRoad(road);
+}
 function enter(i, road = i === DOWN ? 'hibiya' : i === PASS ? 'pass' : i === GARAGE ? 'garage' : RING[i]) {
+  if (i === GARAGE) buildGrid();
   D = i === DOWN ? buildGrid() : i === PASS ? buildMountain() : i === GARAGE ? buildTower() : buildDistrict(i);
-  world.forEach((w, k) => w && (w.group.visible = k === i));
+  world.forEach((w, k) => w && (w.group.visible = k === i || (k === DOWN && i === GARAGE)));
   S.di = i;
   setRoad(road);
   fx.setGround(D.ground);
@@ -291,6 +332,14 @@ function pickLights() {
   }
   setLamps();
 }
+const both = [];
+/** The lamps round a place. About the mouth of the parking garage those of the street and those inside, on whichever side of it one is */
+function lampsNear(x, z, r, y = 0) {
+  if (S.di === PASS || !world[GARAGE] || !world[DOWN] || Math.hypot(x - MOUTH.x, z - MOUTH.z) > 260) return D.near(x, z, r, y);
+  both.length = 0;
+  for (const w of [world[DOWN], world[GARAGE]]) for (const l of w.near(x, z, r, y)) both.push(l);
+  return both;
+}
 /** Downtown: lamps by place, whichever road they stand on. Those behind the view count for a little less, more and more as they fall behind. */
 function pickAround() {
   const c = rig.cam.position,
@@ -300,7 +349,7 @@ function pickAround() {
     fx = ahead.x / k,
     fz = ahead.z / k;
   best.length = 0;
-  for (const l of D.near(c.x, c.z, R, c.y)) {
+  for (const l of lampsNear(c.x, c.z, R, c.y)) {
     const dx = l.x - c.x,
       dz = l.z - c.z,
       q = Math.hypot(dx, l.y - c.y, dz) - l.r * 0.5 + clamp((-dx * fx - dz * fz - 2) * 1.5, 0, 22);
@@ -564,9 +613,19 @@ function poseHero(dt) {
 }
 
 // ---------- frame ----------
-/** How much of the mirror in the road to show: it is level, so on the pass only the start of the tunnel at its foot has one */
-const mirrored = () => (S.di === GARAGE ? 0 : D.path.hs ? 1 - clamp((S.s - 158) / 24, 0, 1) : 1);
-const tmpV = new THREE.Vector3();
+/** How much of the mirror in the road to show: it is level, so on the pass only the start of the tunnel at its foot has one,
+ *  and in the parking garage the first metres off the street */
+const mirrored = () => (S.di === GARAGE ? 1 - clamp((S.s - 9) / 14, 0, 1) : D.path.hs ? 1 - clamp((S.s - 158) / 24, 0, 1) : 1);
+const tmpV = new THREE.Vector3(),
+  info = {},
+  roads = [];
+/** The materials that show the mirror in the road */
+const surfaces = () => {
+  if (S.di < DOWN || S.di === PASS || !world[GARAGE]) return D.rms || [D.rm];
+  roads.length = 0;
+  for (const w of [world[DOWN], world[GARAGE]]) for (const m of w.rms) roads.push(m);
+  return roads;
+};
 function frame(dt, full) {
   U.uTime.value = S.t;
   U.uTun.value = S.tun;
@@ -592,7 +651,9 @@ function frame(dt, full) {
     up: (S.camp && S.air) || 0,
     nos: (S.camp && S.nos) || 0,
     calm,
+    door: S.camp && camp.door.open,
   });
+  tendTower();
   indoors()?.aim(cam, dt, stage.clientWidth, stage.clientHeight);
   pickLights();
   if (S.camp) camp.finds.frame(cam); // the barn find scene has its own camera and lamps
@@ -620,7 +681,13 @@ function frame(dt, full) {
   if (S.camp && camp.mode !== 'show') fxCar(dt);
   fx.update(dt, cam, S.t);
   rain.material.uniforms.uVel.value.copy(V3(0, 0, -S.v).transformDirection(hero.group.matrixWorld)).multiplyScalar(S.photo ? 0 : S.v);
-  D.live.update?.(dt, S.t, { s: S.s, lat: S.lat, rain: S.rain, beat: P.beat || 0, cam });
+  info.s = S.s;
+  info.lat = S.lat;
+  info.rain = S.rain;
+  info.beat = P.beat || 0;
+  info.cam = cam;
+  D.live.update?.(dt, S.t, info);
+  if (S.di === GARAGE) world[DOWN].live.update(dt, S.t, info);
   const back =
     inside && hero.mirror
       ? {
@@ -642,7 +709,7 @@ function frame(dt, full) {
     u.uLive.value = back ? 1 : 0;
   }
   pipe.render(scene, cam, {
-    roads: indoors()?.roads || D.rms || [D.rm],
+    roads: indoors()?.roads || surfaces(),
     probeAt: V3(0, 1.3, 0).applyMatrix4(hero.group.matrixWorld),
     fade: S.fade,
     flare: S.camp ? 1.9 : 0.55,
@@ -798,6 +865,8 @@ function makeCampaign(saved) {
       scene,
       defs: DEFS,
       enter,
+      roll,
+      lampsNear,
       lighten,
       pickLights,
       poseTraffic,
@@ -1838,12 +1907,16 @@ async function boot(data) {
   if (!DEV) requestAnimationFrame(loop);
   if (new URLSearchParams(location.search).has('speed')) speed.open();
 }
-function warm(w) {
+/** one: only this piece of it */
+function warm(w, one) {
   const t = (warm.t ||= new THREE.WebGLRenderTarget(4, 4)),
     vis = world.map(x => x && x.group.visible),
     c = new THREE.Camera();
   world.forEach(x => x && (x.group.visible = x === w));
-  const off = [];
+  const off = [],
+    mine = hero.group.visible,
+    rest = one ? w.group.children.map(o => o.visible) : null;
+  if (one) for (const o of w.group.children) o.visible = o === one;
   w.group.traverse(o => {
     if (o.frustumCulled) {
       off.push(o);
@@ -1856,7 +1929,8 @@ function warm(w) {
   pipe.r.render(scene, c);
   pipe.r.setRenderTarget(null);
   off.forEach(o => (o.frustumCulled = true));
-  hero.group.visible = true;
+  hero.group.visible = mine;
+  if (one) w.group.children.forEach((o, i) => (o.visible = rest[i]));
   world.forEach((x, i) => x && (x.group.visible = vis[i]));
 }
 

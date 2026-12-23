@@ -1,8 +1,10 @@
 // Hoshimi Parking (di 5): the way in from the street, a round ramp of five floors open to the city, the parking floors on its north side
-// and the roof. Its line, width and height come from js/garageroad.js. The city round it is a backdrop: nobody can go there.
+// and the roof. Its line, width and height come from js/garageroad.js. It stands in downtown (js/districts/downtown.js), which is drawn with it;
+// its front on the street is js/districts/mouth.js.
 import { THREE, Atlas, Chunks, V3, nightMaterial, glowMaterial, lin, rng } from '../kit.js';
 import { light, roadMaterial } from '../road.js';
-import { path, half, ground, stay, CORE, FLOORS, HALF, IN, PLACE, R, TOP } from '../garageroad.js';
+import { path, half, ground, stay, own, inCity, AT, CORE, FACE, FLOORS, HALF, IN, PLACE, R, TOP, WAY } from '../garageroad.js';
+import { LOOK } from './grid.js';
 import { car } from './quarters/shops.js';
 import { lowCar } from '../crowd.js';
 
@@ -12,11 +14,14 @@ const DEF = {
   jp: '星見パーキング',
   road: 'Hoshimi Parking',
   kind: 'express',
-  sky: ['#7a3350', '#4a2a5c', '#231d50', '#10123c', '#070820'],
-  amb: ['#5a5f9a', '#4a3446'],
-  fog: [0.0011, 1.2, 0.8],
-  moon: [0.42, 0.42, -0.8],
+  // the same air as in the streets round it: one drives from one into the other
+  sky: LOOK.sky,
+  amb: LOOK.amb,
+  fog: LOOK.fog,
+  moon: [-0.5, 0.42, -0.76],
 };
+/** From the ramp's own frame, which the walls, floors and the roof are laid out in, into the city */
+const HERE = new THREE.Matrix4().makeRotationY(Math.PI / 2).setPosition(AT.x, 0, AT.z);
 const g = x => x.toFixed(1),
   OUT = PLACE.spiral[1],
   SLAB = 0.42, // thickness of a floor
@@ -69,7 +74,7 @@ function roadMesh(mat) {
   const group = new THREE.Group(),
     w = V3(),
     STEP = 1.6;
-  for (let s0 = -2; s0 < path.len; s0 += 76) {
+  for (let s0 = FACE; s0 < path.len; s0 += 76) {
     const s1 = Math.min(path.len, s0 + 76),
       n = Math.ceil((s1 - s0) / STEP),
       A = { position: [], uv: [], normal: [], wide: [] },
@@ -116,7 +121,8 @@ const atBay = s => {
   return a > BAY[0] && a < BAY[1];
 };
 
-export default function buildGarage() {
+/** Built a piece at a time: js/main.js takes one step a frame while the player is on the way there. Returns the world */
+export function* garageSteps() {
   const group = new THREE.Group(),
     mid = new THREE.Group(),
     atlas = new Atlas(1024),
@@ -127,15 +133,29 @@ export default function buildGarage() {
   const rm = roadMaterial({ ...DEF, surface: SURFACE }, path, []);
   rm.uniforms.uEnds.value.set(PLACE.open, 1e6); // dry as far as there is a floor above
   group.add(roadMesh(rm));
-  ramp(ctx);
+  yield;
+  yield* ramp(ctx);
+  yield;
   entrance(ctx);
-  floors(ctx);
+  yield;
+  yield* floors(ctx);
   core(ctx);
-  roof(ctx);
-  ctx.chunks.addTo(group, mat);
+  yield;
+  yield* roof(ctx);
+  yield;
+  for (const m of ctx.chunks.map.values())
+    if (!m.empty) {
+      group.add(m.mesh(mat));
+      yield;
+    }
   ctx.glows.addTo(group, glow, 10);
-  const far = city(ctx);
-  group.add(far, mid);
+  group.add(mid);
+  for (const l of lights)
+    if (l.own) {
+      [l.x, l.z] = inCity(l.x, l.z);
+      l.own = false;
+    }
+  const some = [];
   return {
     mid,
     def: DEF,
@@ -147,12 +167,15 @@ export default function buildGarage() {
     live: {
       update(dt, t, { s }) {
         stay(s); // which floor smoke and tyre marks lie on
-        far.visible = s > IN - 40;
       },
     },
     ground,
-    // lamps by place, and only those of this floor and of the edge of the next: the floors keep the rest out
-    near: (x, z, r, y = 0) => lights.filter(l => l.y > y - 4.5 && l.y < y + 6.5 && (l.x - x) ** 2 + (l.z - z) ** 2 < r * r),
+    // lamps by place, and only those of this floor and of the edge of the next: the floors keep the rest out. The array is reused
+    near(x, z, r, y = 0) {
+      some.length = 0;
+      for (const l of lights) if (l.y > y - 4.5 && l.y < y + 6.5 && (l.x - x) ** 2 + (l.z - z) ** 2 < r * r) some.push(l);
+      return some;
+    },
     solid,
     sky: DEF.sky.map(lin),
     amb: DEF.amb.map(lin),
@@ -161,7 +184,7 @@ export default function buildGarage() {
 }
 
 // ---------------------------------------------------------------- the round ramp
-function ramp({ chunks, glows, lights, atlas }) {
+function* ramp({ chunks, glows, lights, atlas }) {
   const a = IN - 14,
     under = -SLAB,
     set =
@@ -183,6 +206,7 @@ function ramp({ chunks, glows, lights, atlas }) {
     true,
   );
   for (const side of [-1, 1]) {
+    yield;
     const w = s => side * (half(s, side) + 0.02),
       o = s => side * (half(s, side) + 0.3),
       flip = side > 0;
@@ -211,8 +235,9 @@ function ramp({ chunks, glows, lights, atlas }) {
         [o(s), under],
       ],
       2.6,
-      flip,
+      !flip,
     );
+    yield;
     along(
       chunks,
       IN,
@@ -231,6 +256,7 @@ function ramp({ chunks, glows, lights, atlas }) {
         P = (q, y) => path.pos(q, side * (half(q, side) + 0.16), y).toArray();
       m.bar(P(s, 1.16), P(e, 1.16), 0.07).bar(P(s, 0.84), P(s, 1.16), 0.06);
     }
+    yield;
     // columns to the floor above
     for (let s = IN + (side < 0 ? 0 : 6); s < PLACE.open - 2; s += side < 0 ? (2 * PI * R) / 12 : (2 * PI * R) / 8) {
       const m = chunks.at(s).at(path.frame(s, side * (half(s, side) + 0.62), 0));
@@ -240,6 +266,7 @@ function ramp({ chunks, glows, lights, atlas }) {
       m.set('#17151c').box(0, 1.06, 0, 0.645, 0.16, 0.645, 'td');
     }
   }
+  yield;
   // tubes along the ceiling, and a line of neon where the outer wall meets it
   let i = 0;
   for (let s = IN - 8; s < PLACE.open - 3; s += 6.28, i++) {
@@ -300,14 +327,15 @@ function ramp({ chunks, glows, lights, atlas }) {
 }
 
 // ---------------------------------------------------------------- the way in
-function entrance({ chunks, lights, atlas, glows }) {
+function entrance({ chunks, lights, atlas }) {
   const wall = (s, side) => side * (half(s, side) + 0.02),
     H = 4.5,
+    from = FACE + 0.05, // the front of the houses
     end = IN - 14;
   for (const side of [-1, 1]) {
     along(
       chunks,
-      -2,
+      from,
       end,
       m => m.set('#7c7682'),
       s => [
@@ -320,7 +348,7 @@ function entrance({ chunks, lights, atlas, glows }) {
     );
     along(
       chunks,
-      -2,
+      from,
       end,
       m => m.set('#ff8a3c', 0.16),
       s => [
@@ -333,7 +361,7 @@ function entrance({ chunks, lights, atlas, glows }) {
   }
   along(
     chunks,
-    -2,
+    from,
     end + 0.5,
     m => m.set('#4c4954'),
     s => [
@@ -349,50 +377,40 @@ function entrance({ chunks, lights, atlas, glows }) {
   const jamb = half(end, 1) + 0.03; // beside the road, not in it
   m.set('#5c5864').box(0, H, 0.2, 2 * HALF + 1.4, CEIL - H + 0.3, 0.6);
   for (const side of [-1, 1]) m.set('#7c7682').box(side * (jamb + 0.8), 0, 0.2, 1.6, H, 0.6);
-  const bar = atlas.sign('高さ制限 2.1m', { fg: '#17151c', bg: '#ffd24a', frame: '#17151c', size: 16 });
-  const b = chunks.at(18).at(path.frame(18, 0, 3.5));
-  b.set('#ffffff', 0.6, 0, 1).sign(bar, 0, 0, 0.1, 3.4);
-  b.set('#2a2630').box(0, -0.02, 0, 3.5, 0.62, 0.12).bar([-1.5, 0.6, 0], [-1.5, 1, 0], 0.03).bar([1.5, 0.6, 0], [1.5, 1, 0], 0.03);
   // sodium lamps on the walls
-  for (let s = 6, i = 0; s < end; s += 10, i++) {
+  for (let s = 9, i = 0; s < end; s += 8, i++) {
     const side = i % 2 ? 1 : -1,
       q = chunks.at(s).at(path.faceRoad(s, wall(s, side), 3.2));
     q.set('#33303a').box(0, 0, 0.1, 0.9, 0.24, 0.2);
     q.set('#ffb866', 5).box(0, 0.05, 0.22, 0.76, 0.14, 0.05);
     light(lights, path, s, wall(s, side) - side * 0.4, 3.1, { color: '#ff9a3c', reach: 15, power: 1.2, down: 0.2 });
   }
-  // the street outside the door: its light comes in under a half raised shutter, and that is where you drive out again
-  const d = chunks.at(0).at(path.frame(1, 0, 0));
-  d.set('#77717e').box(0, 3.4, 0, 9.4, 1.2, 0.3, '');
-  for (let y = 3.42; y < 4.4; y += 0.16) d.set('#4a4652').box(0, y, -0.16, 9.2, 0.04, 0.03, 'b');
-  const back = chunks.at(0).at(path.frame(-2, 0, 0));
-  back.set('#5a2f4a', 0.9).quad([-4.7, 0, 0], [4.7, 0, 0], [4.7, 3.5, 0], [-4.7, 3.5, 0]);
-  const R_ = rng(9),
-    neon = ['#ff6fa8', '#58e0c0', '#ffb04a', '#6aa8ff'];
-  for (let i = 0; i < 16; i++) {
-    const x = -4.3 + R_() * 8.6,
-      y = 0.6 + R_() * 2.4;
-    back
-      .set(neon[i % 4], 1.6 + R_() * 1.6)
-      .quad([x, y, 0.02], [x + 0.3 + R_() * 0.7, y, 0.02], [x + 0.6, y + 0.3, 0.02], [x, y + 0.3, 0.02]);
-  }
-  light(lights, path, 1, 0, 2.2, { color: '#ff7ab0', reach: 16, power: 0.9 });
+  // its roof, seen from the floors above
+  along(
+    chunks,
+    from + 1,
+    end,
+    m => m.set('#2b2832', 0, 0.05),
+    s => [
+      [wall(s, -1) - 0.5, 0],
+      [wall(s, -1) - 0.5, H + 0.4],
+      [wall(s, 1) + 0.5, H + 0.4],
+      [wall(s, 1) + 0.5, 0],
+    ],
+    4,
+  );
+  // the way out, for whoever comes down the ramp
   const out = atlas.sign('出口', { fg: '#ffffff', bg: '#0f5c3c', frame: '#dff5e6', size: 24, sub: 'Exit' });
   chunks
-    .at(4)
-    .at(path.frame(4, 0, 3.52))
+    .at(12)
+    .at(path.frame(12, 0, 3.4, Math.PI))
     .set('#ffffff', 1.2, 0, 1)
-    .sign(out, 0, 0, -0.3, 1.5, undefined, true);
-  glows
-    .at(3)
-    .at(path.frame(3, 0, 0))
-    .set('#ff7ab0', 0.05, 1)
-    .cyl(0, 0.05, 0, 4, 3.6, 3.2, 12, false);
+    .sign(out, 0, 0, 0, 1.7);
 }
 
 // ---------------------------------------------------------------- the parking floors
 const COLS = ['#c8c2d0', '#20232e', '#7a1c2a', '#28486a', '#b89a4a', '#e6e2dc', '#30463c'];
-function floors({ chunks, lights, atlas, rand }) {
+function* floors({ chunks, lights, atlas, rand }) {
   const back = -58, // the back wall, metres north of the ramp's middle
     N = 14,
     edge = i => {
@@ -404,7 +422,7 @@ function floors({ chunks, lights, atlas, rand }) {
     const s = IN + (PI / 2 + 2 * PI * k) * R,
       y = deck(k),
       top = k < FLOORS - 1 ? deck(k + 1) - 0.5 : TOP - 0.5,
-      m = chunks.at(s).at(new THREE.Matrix4()),
+      m = chunks.at(s).at(HERE),
       line = (y_, i) => [edge(i)[0], y_, edge(i)[1]],
       wall = (y_, i) => [edge(i)[0], y_, CORE.z + back];
     const row = (f, y_) => Array.from({ length: N + 1 }, (_, i) => f(y_, i));
@@ -447,7 +465,7 @@ function floors({ chunks, lights, atlas, rand }) {
     }
     for (const x of [-10, 10]) {
       const p = { x: CORE.x + x, y: top - 0.6, z: CORE.z - 40 };
-      lights.push({ s, ...p, r: 26, c: lin('#dcecd8').map(v => v * 2), down: 0.2 });
+      lights.push({ s, own: true, ...p, r: 26, c: lin('#dcecd8').map(v => v * 2), down: 0.2 });
     }
     // rows of parked cars: noses out of the bays, gaps here and there
     for (let i = 0, x = -17; x <= 17; x += 2.9, i++) {
@@ -455,12 +473,13 @@ function floors({ chunks, lights, atlas, rand }) {
       const col = COLS[(rand() * COLS.length) | 0];
       chunks
         .at(s)
-        .at(new THREE.Matrix4())
+        .at(HERE)
         .move(CORE.x + x, y, CORE.z + back + 3.1, rand() < 0.4 ? PI : 0);
       lowCar(chunks.at(s), col, rand);
       chunks.at(s).pop();
     }
     m.at(new THREE.Matrix4());
+    yield;
   }
 }
 // ---------------------------------------------------------------- the open middle
@@ -470,7 +489,7 @@ function core({ chunks, lights, atlas }) {
     // one ring of light for each floor on a dark shaft, and its sign up the side
     const s = IN + 2 * PI * R * (k + 0.3),
       y = path.y(Math.min(s, OUT)),
-      m = chunks.at(Math.min(s, OUT - 1)).at(new THREE.Matrix4());
+      m = chunks.at(Math.min(s, OUT - 1)).at(HERE);
     m.set('#2b2834', 0, 0.2).cyl(
       CORE.x,
       k ? y - 3 : -1,
@@ -484,7 +503,7 @@ function core({ chunks, lights, atlas }) {
     if (k === FLOORS) continue;
     m.set(HUE[k], 3).cyl(CORE.x, y + 2.9, CORE.z, 2.68, 2.68, 0.12, 24, false);
     m.set(HUE[k], 1.8).cyl(CORE.x, y - 1.2, CORE.z, 2.66, 2.66, 0.07, 24, false);
-    lights.push({ s, x: CORE.x, y: y + 1.5, z: CORE.z, r: 24, c: lin(HUE[k]).map(v => v * 1.6), down: 0 });
+    lights.push({ s, own: true, x: CORE.x, y: y + 1.5, z: CORE.z, r: 24, c: lin(HUE[k]).map(v => v * 1.6), down: 0 });
   }
   const tall = atlas.sign('星見', { fg: '#ffe9b8', bg: '#2b1430', frame: '#ffb04a', size: 32, pad: 8, vertical: true });
   for (let k = 0; k < FLOORS; k++)
@@ -492,7 +511,7 @@ function core({ chunks, lights, atlas }) {
       const y = path.y(IN + 2 * PI * R * (k + 0.3));
       chunks
         .at(IN + 2 * PI * R * (k + 0.3))
-        .at(new THREE.Matrix4())
+        .at(HERE)
         .move(CORE.x, y - 0.8, CORE.z, (i * 2 * PI) / 3)
         .set('#ffffff', 1.1, 0, 1)
         .sign(tall, 0, 0, 2.72, 1.7)
@@ -501,11 +520,11 @@ function core({ chunks, lights, atlas }) {
 }
 
 // ---------------------------------------------------------------- the roof
-function roof({ chunks, glows, lights, atlas }) {
-  const I = new THREE.Matrix4(),
+function* roof({ chunks, glows, lights, atlas }) {
+  const I = HERE,
     x0 = CORE.x - R - 14, // the building's west side
     x1 = CORE.x + 30,
-    z0 = path.at(path.len).z - 3,
+    z0 = own(path.at(path.len).x, path.at(path.len).z)[1] - 3,
     z1 = CORE.z - R - HALF - 1.5,
     m = chunks.at(r0 + 20).at(I);
   // the deck beyond the driving lanes, a little lower so the road's own surface shows
@@ -519,7 +538,7 @@ function roof({ chunks, glows, lights, atlas }) {
   const [w0, w1] = BAY.map(a => CORE.x - cos(a) * (R + HALF + 0.32));
   m.quad([x0, 0, z1], [w0, 0, z1], [w0, TOP, z1], [x0, TOP, z1]).quad([w1, 0, z1], [x1, 0, z1], [x1, TOP, z1], [w1, TOP, z1]);
   const p = path.at(r0 + 40),
-    lane = p.x;
+    lane = own(p.x, p.z)[0];
   // parapet all round
   const rail = (a, b) => {
     const n = Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 3);
@@ -537,20 +556,27 @@ function roof({ chunks, glows, lights, atlas }) {
   rail([x1, z0], [x1, z1]);
   rail([x1, z1], [lane + HALF + 1.4, z1]);
   rail([lane - HALF - 1.4, z1], [x0, z1]);
+  const at = (s, lat, y) => {
+    const { x, y: h, z } = path.pos(s, lat, y);
+    const [a, b] = own(x, z);
+    return [a, h, b];
+  };
+  yield;
   // low walls along the driving lanes, from where the ramp arrives to the far end
   for (const side of [-1, 1])
-    for (let s = r0; s < r1 + 5.9; s += 2) {
+    for (let s = r0, i = 0; s < r1 + 5.9; s += 2, i++) {
+      if (i % 12 === 11) yield;
       const e = Math.min(r1 + 5.9, s + 2),
-        P = (q, y) => path.pos(q, side * (half(q, side) + 0.2), y).toArray();
+        P = (q, y) => at(q, side * (half(q, side) + 0.2), y);
       m.set('#8d8794').bar(P(s, 0.2), P(e, 0.2), 0.36);
       m.set(((s / 2) | 0) % 2 ? '#d8a020' : '#1c1a22', 0.02).bar(P(s, 0.44), P(e, 0.44), 0.2);
     }
-  const w = V3();
   for (let x = -half(r1, -1) - 0.3; x < half(r1, 1) + 0.3; x += 2) {
-    path.pos(r1 + 0.25, x + 1, 0, w);
-    m.set('#8d8794').box(w.x, w.y, w.z, 2, 0.4, 0.36);
-    m.set(((x / 2) | 0) % 2 ? '#d8a020' : '#1c1a22', 0.02).box(w.x, w.y + 0.4, w.z, 2, 0.14, 0.38);
+    const [a, y, b] = at(r1 + 0.25, x + 1, 0);
+    m.set('#8d8794').box(a, y, b, 2, 0.4, 0.36);
+    m.set(((x / 2) | 0) % 2 ? '#d8a020' : '#1c1a22', 0.02).box(a, y + 0.4, b, 2, 0.14, 0.38);
   }
+  yield;
   // lamps on tall posts
   for (const [s, side] of [
     [r0 + 12, -1],
@@ -569,6 +595,7 @@ function roof({ chunks, glows, lights, atlas }) {
       .cyl(0, 0.05, 2.1, 3.8, 0.2, 6.3, 14, false);
     light(lights, path, s, side * (half(s, side) - 1.3), 6.2, { color: '#ffb066', reach: 26, power: 1.7, down: 0.7 });
   }
+  yield;
   // the stairs with a row of vending machines, the water tank on its legs, and the name in neon over the city
   const hut = chunks.at(r0 + 40).at(I);
   hut.set('#7a7484').box(lane + 25, TOP, z0 + 24, 9, 3.4, 7);
@@ -580,7 +607,7 @@ function roof({ chunks, glows, lights, atlas }) {
     for (let j = 0; j < 5; j++)
       hut.set(['#ff6a5a', '#58c0e0', '#ffcf5a'][(i + j) % 3], 0.9).box(lane + 19.6, TOP + 1.0, z - 0.34 + j * 0.17, 0.03, 0.26, 0.1, '');
   });
-  lights.push({ s: r0 + 40, x: lane + 18.6, y: TOP + 1.6, z: z0 + 25.5, r: 14, c: lin('#d8ecff').map(v => v * 2.4), down: 0 });
+  lights.push({ s: r0 + 40, own: true, x: lane + 18.6, y: TOP + 1.6, z: z0 + 25.5, r: 14, c: lin('#d8ecff').map(v => v * 2.4), down: 0 });
   for (const [x, z] of [
     [-1.6, -1.6],
     [1.6, -1.6],
@@ -608,107 +635,26 @@ function roof({ chunks, glows, lights, atlas }) {
   sign.set('#6ad8ff', 3.2).bar([-10.9, -0.5, 0], [-10.9, 5.9, 0], 0.11).bar([10.9, -0.5, 0], [10.9, 5.9, 0], 0.11);
   sign.pop();
   for (const x of [-7, 7])
-    lights.push({ s: r1, x: lane + 2 + x, y: TOP + 7, z: z0 + 5, r: 30, c: lin(x < 0 ? '#ff8ab8' : '#8ad8ff').map(v => v * 2.2), down: 0 });
+    lights.push({
+      s: r1,
+      own: true,
+      x: lane + 2 + x,
+      y: TOP + 7,
+      z: z0 + 5,
+      r: 30,
+      c: lin(x < 0 ? '#ff8ab8' : '#8ad8ff').map(v => v * 2.2),
+      down: 0,
+    });
   // cars whose owners have gone for a drink
   for (const [s, side, id, col] of [
     [r0 + 26, 1, 'suisei', '#c8c2d0'],
     [r0 + 31.4, 1, 'tsubame', '#7a1c2a'],
     [r0 + 52, -1, 'royale', '#20232e'],
   ]) {
+    yield;
     chunks.at(s).at(path.frame(s, side * (half(s, side) + 3.4), 0, (side * PI) / 2));
     car(chunks.at(s), id, col);
   }
-}
-
-// ---------------------------------------------------------------- the city below
-function city({ mat, glow }) {
-  const far = new THREE.Group(),
-    r = rng(77),
-    m = new Chunks(1),
-    gl = new Chunks(1),
-    I = new THREE.Matrix4(),
-    walls = ['#3a3448', '#2c3044', '#443644', '#2e3a48', '#4a3c3c', '#33304a'];
-  const G = m.at(0).at(I);
-  G.set('#15131d', 0, 0.05).quad([-900, -0.4, 900], [950, -0.4, 900], [950, -0.4, -1000], [-900, -0.4, -1000]);
-  // blocks on a grid with streets between them: low near the garage, towers beyond
-  const P = 46;
-  for (let i = -9; i <= 9; i++)
-    for (let j = -9; j <= 9; j++) {
-      const cx = CORE.x + i * P + (j % 2) * 4,
-        cz = CORE.z - 26 + j * P,
-        d = Math.hypot(cx - CORE.x, cz - CORE.z + 26);
-      if (Math.abs(i) < 1.5 && cz < CORE.z + 84 && cz > CORE.z - 130) continue; // the garage itself and its street
-      if (d > 430) continue;
-      const q = m.at(1 + (((i + 9) / 7) | 0) * 3 + (((j + 9) / 7) | 0)).at(I),
-        n = d < 120 ? 2 : 1;
-      for (let a = 0; a < n; a++)
-        for (let b = 0; b < n; b++) {
-          const w = (34 / n) * (0.72 + r() * 0.24),
-            e = (34 / n) * (0.72 + r() * 0.24),
-            tall = d < 80 ? 9 + r() * 15 : d < 170 ? 14 + r() * 34 : 24 + r() ** 2 * 120;
-          q.building(cx + (a - (n - 1) / 2) * (36 / n), -0.4, cz + (b - (n - 1) / 2) * (36 / n), w, tall, e, {
-            wall: walls[(r() * 6) | 0],
-            style: (r() * 5) | 0,
-            seed: r(),
-            bright: 0.75 + r() * 0.5,
-            cw: 2.8 + r(),
-          });
-          const x = cx + (a - (n - 1) / 2) * (36 / n),
-            z = cz + (b - (n - 1) / 2) * (36 / n);
-          if (tall > 60) q.set('#ff3030', 5).box(x - w / 2 + 0.6, tall, z - e / 2 + 0.6, 0.5, 0.9, 0.5);
-          if (r() < 0.3 && d < 260) {
-            // a neon board on the roof, or down the side
-            const c = HUE[(r() * 5) | 0],
-              h = 2 + r() * 3;
-            q.set('#201c28').box(x, tall, z, w * 0.62, h, 0.5);
-            for (const k of [-0.27, 0.27]) q.set(c, 2.4).box(x, tall + 0.4, z + k, w * 0.56, h - 0.8, 0.02, 'lrtd');
-          }
-          if (r() < 0.45) q.set(['#ffd9a0', '#bfe8ff', '#ffb0c8'][(r() * 3) | 0], 1.1).box(x, -0.4, z, w + 0.5, 3, e + 0.5, 'td');
-        }
-    }
-  // streets: lamps in rows, and head and tail lamps of cars standing at the lights
-  for (let i = -9; i <= 9; i++)
-    for (const way of [0, 1]) {
-      const q = m.at(20 + way).at(I),
-        h = gl.at(way).at(I);
-      for (let t = -400; t <= 400; t += 23) {
-        const x = way ? CORE.x + t : CORE.x + (i + 0.5) * P,
-          z = way ? CORE.z - 26 + (i + 0.5) * P : CORE.z - 26 + t;
-        if (Math.hypot(x - CORE.x, z - CORE.z) < 45 || (Math.abs(x - CORE.x) < 45 && z < CORE.z && z > CORE.z - 125)) continue;
-        q.set('#ffb866', 6).box(x + (way ? 0 : 4.2), 6.8, z + (way ? 4.2 : 0), 0.7, 0.2, 0.7, '');
-        h.set('#ff9a3c', 0.55, 0, 1).quad([x - 9, -0.2, z + 9], [x + 9, -0.2, z + 9], [x + 9, -0.2, z - 9], [x - 9, -0.2, z - 9]);
-        if (r() < 0.7) {
-          const o = r() < 0.5 ? -1.7 : 1.7,
-            c = o < 0 ? '#fff0d0' : '#ff3a3a';
-          for (const k of [-0.6, 0.6]) q.set(c, 5).box(x + (way ? r() * 8 : o + k), 0.4, z + (way ? o + k : r() * 8), 0.3, 0.24, 0.3, '');
-        }
-      }
-    }
-  // Tokyo's red and white tower in the south-west, lit from below
-  const T = m.at(30).at(I),
-    tx = CORE.x - 250,
-    tz = CORE.z + 260,
-    H = 150;
-  for (const [a, b] of [
-    [-1, -1],
-    [1, -1],
-    [1, 1],
-    [-1, 1],
-  ])
-    for (let i = 0; i < 12; i++) {
-      const y0 = (H * i) / 12,
-        y1 = (H * (i + 1)) / 12,
-        f = y => 26 * (1 - y / H) ** 1.9 + 1.1,
-        at = (y, u = 1, v = 1) => [tx + a * f(y) * u, y, tz + b * f(y) * v];
-      T.set(i % 3 === 2 ? '#fff0dc' : '#ff7a34', 1.25).bar(at(y0), at(y1), 1.5 - i * 0.08);
-      T.bar(at(y1), at(y1, a === b ? -1 : 1, a === b ? 1 : -1), 0.7);
-      T.bar(at(y0), at(y1, a === b ? -1 : 1, a === b ? 1 : -1), 0.45);
-    }
-  T.set('#ffe0b0', 1.6).box(tx, 66, tz, 15, 5, 15).box(tx, 112, tz, 6, 3, 6);
-  T.set('#ff7a34', 1.4).cyl(tx, H, tz, 0.8, 0.2, 26, 6);
-  m.addTo(far, mat);
-  gl.addTo(far, glow, 10);
-  return far;
 }
 
 /** What a point is inside of, or null: for the camera test. near: metres along the road where the car is */
@@ -724,8 +670,8 @@ function solid(p, near) {
     lat = (p.x - c.x) * cos(c.a) + (p.z - c.z) * sin(c.a),
     y = p.y - c.y;
   if (y < 0.2) return 'floor';
-  if (Math.abs(lat) > half(q, lat < 0 ? -1 : 1) && y < 1.2 && q < r0) return 'rail';
-  if (q < IN - 14 && (Math.abs(lat) > half(q, 1) || y > 4.5)) return 'way in';
+  if (q > FACE && Math.abs(lat) > half(q, lat < 0 ? -1 : 1) && y < 1.2 && q < r0) return 'rail';
+  if (q > FACE && q < IN - 14 && (Math.abs(lat) > half(q, 1) || y > 4.5)) return 'way in';
   if (!open(q) && q >= IN - 14 && y > CEIL && y < CEIL + SLAB + 0.1) return 'ceiling';
   return null;
 }

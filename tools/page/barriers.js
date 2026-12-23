@@ -133,14 +133,17 @@ if (where === 'garage') {
   // the stands of the drift nights too
   const { EVENTS } = await import('/js/career.js');
   C.career.pickStarter('tsubame');
+  // from the middle of the street in at the open mouth, over the cut in the pavement
+  const slant = s => P.WAY + P.SPLAY * Math.min(1, Math.max(0, (P.FACE - s) / (P.FACE - P.KERB)));
+  feel('mouth', hash([D.world[5].group, D.world[3].group]), P.path, -7, 30, s => slant(s) - 0.2, s => slant(s) - 0.2);
   for (const id of [null, ...EVENTS.filter(e => e.road === 'garage').map(e => e.id)]) {
     if (id) C.start(id);
-    const roots = [D.world[5].group];
+    const roots = [D.world[5].group, D.world[3].group];
     if (C.crowd.set) roots.push(C.crowd.set);
     feel(id || 'garage', hash(roots), P.path, P.PLACE.door, P.PLACE.roof[1], s => P.half(s, -1) - IN, s => P.half(s, 1) - IN);
   }
 } else if (where === 'down') {
-  const hit = hash([D.world[3]?.group || (D.enter(3), D.world[3].group)]);
+  const hit = hash([D.enter(5, 'garage'), D.world[3].group, D.world[5].group].filter(Boolean));
   for (const R of N.ROADS.filter(r => r.di === 3)) feel(R.id, hit, R.path, R.gated ? N.SWAP - 6 : 2, R.gated ? R.len - N.SWAP + 6 : R.len - 2, () => N.WALL - IN, () => N.WALL - IN);
 } else if (where === 'ring') {
   for (const i of [0, 1, 2]) {
