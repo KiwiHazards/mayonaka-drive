@@ -5,15 +5,27 @@ Last updated 23 December 2026.
 Repository: https://github.com/KiwiHazards/mayonaka-drive (public), default branch `main`.
 
 ## Live
-Artifact "Mayonaka drive: Tokyo", https://claude.ai/artifact/WRfDi1CqaMZNJMfxJpdX91 (public). Everything in `main` up to the commit that wrote this line, version `1797978649-e2fc`.
+Artifact "Mayonaka drive: Tokyo", https://claude.ai/artifact/WRfDi1CqaMZNJMfxJpdX91 (public). Everything in `main` up to the commit that wrote this line, version `1797994721-3803`.
 Newest part: lessons and How to play, a clean screen while driving, the race map, reversing, hitboxes and walls. Drifting is new too: the handbrake turns the car for as long as it is held (90s and 180s), slides hold at 25 to 50 degrees and swing over, all in `swing` and `loosen` in js/drive.js, checked by `tools/slides.mjs`. While no slide is on, the physics are bit for bit what they were. Its feel has not been judged by hand. Before that: start-up screens (HZRDS Studios, Chameleon Camps, autosave notice, start screen), save account, autosave icon, FPS counter. Start-up smoothness and its sounds have not been judged on real hardware.
+
+## Police
+js/police.js decides who comes, js/pursuit.js drives them, both used by the black cars of the bar's jobs too. Free roam only, after two finished events, never in a lesson or a highway battle: a warning first, then a chase with four levels of heat. Fines never take more than 4% of your money, never a car. Three "Shake them" events. A switch in the menu. Meets and battles cannot start until the police are calm (`Campaign.idle`). Checks: `tools/page/police.js` WHAT=notice, state, chase, soak.
+
+## The bar and its jobs
+Last Chorus on Sotobori-dori opens with chapter 2: nine jobs and a story with two sides (js/story.js, jobs.js, bar.js, faces.js, blackcars.js). `tools/page/jobs.js` IDS=all HOW=win, fail, quit or story. Hardest for the automatic driver: "Nine years slow" (1 of 5) and "Old rules" (3 of 5); the last duel's pace is `RULES.duel` in js/jobs.js.
+Checked after joining with battles, meets, pink slips and the workshop: casual mode 0.0, physics identical, and the scripts of both sides. Balance runs (win, soak) were made before that join. Not judged by hand: difficulty, sirens, frame rate in a four car chase.
 
 ## Street shutdowns
 Events with `closed: true` have no traffic, and fences across the side roads. On the loop: Closing time, Graveyard grand prix and Moonrise (fences in Roppongi, where the side streets are). Downtown: three new timed courses (shut1 to shut3) with one way round. `tools/page/shutdown.js`: an automatic driver finishes all three with silver or bronze, all 141 rams at 47 fences held. Difficulty has not been judged by hand.
 The barriers in the tunnel forks are gone: signs only, the lane picks the way.
 
+## Mountain pass (task 13)
+Tsukimi Pass, 3.3 km, 144 m of climb, six hairpins, by the kerb lane of the north tunnel from Shinjuku. Real hills with gravity in the physics. Five events (chapter 2: up; 3: drift, tofu; 4: rain, duel with Haruka) and a speed trap.
+Automatic driver, keyboard, stock cars, seconds or points (gold, silver, bronze): Up to the moon 115 (120, 128, 139); I, ro, ha 1,900 to 2,070 points (3,200, 2,000, 1,000); Breakfast in the valley 108 to 113 (124, 133, 144); Rain on the moon 109 to 114 (114, 122, 132); the duel is lost by 3 to 35 m.
+24 round trips in traffic with six cars: no bad value, no stop. Not checked: feel, sound and frame rate on real hardware; gold in the drift.
+
 ## Next
-Tasks 7 to 12 (tracks A and B), 14 and 15 are built and joined, see their sections. Police, a yakuza story and a mountain pass (task 13) are being built on their own branches.
+Tasks 7 to 15 (tracks A and B, the mountain pass, cabins and downtown shops), the police and the bar's story are built and joined, see their sections.
 
 ## Gauges
 Garage, Gauges: seven clusters (40,000 to 2,400,000 yen) besides the free standard one, five light colours, and four extras (shift light, boost gauge with peak hold, start-up sweep, speed chime). Bought once, fitted per car; a new car starts with those of the car you came in. Saved as `gauges` (owned) and `cars[id].gauge` (fitted), both checked on load. A cluster with a nitro bar replaces the separate one. Check with tools/gauges.mjs.
@@ -150,7 +162,7 @@ Frame rate on a real graphics card, music and engine sound by ear, handling feel
 ## Known small things
 Downtown: Akihabara and Ginza glow strongly up close, three corner designs per quarter repeat, far sign lettering is hard to read, parked taxis and bicycles are simple.
 Lifting off the gas alone does not start a slide at the default setup (it would change today's handling).
-Traffic cars overlap each other now and then in long drives. Every campaign car has the same dashboard, wheel and radio in cockpit view; the gauges on it are the ones fitted. `events.js` draws its random numbers after the cars are made, and three.js uses `Math.random` for the id of every object: adding or removing one mesh can shift rival times with no change in behaviour.
+Traffic cars overlap each other now and then in long drives. `events.js` draws its random numbers after the cars are made, and three.js uses `Math.random` for the id of every object: adding or removing one mesh can shift rival times with no change in behaviour.
 
 ## Ghost races (task 10)
 Every finished time trial and city time run leaves a ghost: a see-through copy of the car that drove it, with the gap in seconds beside the clock, "Ghost: ..." and a switch on the event card, and "Beaten by" or "behind" on the result. All in js/ghost.js. Ghosts are in localStorage `mayonaka.ghosts` (switch in `mayonaka.ghost`), at most 60,000 characters, oldest out first, never in the campaign save. Stored points are chosen at the finish so that the curve stays within 0.3 m of a 20 Hz recording (not a fixed 5 a second). js/fleet.js gained `spare: true`, so the ghost's car leaves the game's own caches as they were.
@@ -205,3 +217,12 @@ Tsubame and Kagero have modelled pop-up lamps (js/popups.js): lid along the bonn
 
 ## Shops downtown
 Two garages (Akihabara on Yasukuni-dori, Shimbashi on Harumi-dori) and a dealer (Ginza on Chuo-dori): `SHOPS` entries with `road`. A garage opens the workshop as any garage does; the Ginza dealer is its own showroom (`camp.stop`). Leaving puts you back where you stopped, facing the same way. The farthest point downtown is 714 m by road from a garage.
+
+## Interiors
+Each campaign car has its own cabin (js/interiors.js): dash, hood over the gauges, wheel, centre stack, console, seats, door cards and small things of its owner. The dashboard cluster and shift light follow each hood. The hoods still hide the top 11 to 24 % of the tallest clusters (25 % before). Rivals and casual mode are unchanged.
+
+## Speed test and picture quality
+Speed test (deck, or `?speed` in the address): six scenes in about 45 s, then a card with figures to copy. Use it to judge real machines: nothing here has been seen running on a graphics card. Quality is Auto (steps down, and now up again), High or Low, with a battery saver at 30 frames a second, stored in `mayonaka.quality`. Campaign has two more levels, 4 and 5; casual keeps its four. A phone that holds pages at 30 to save power keeps its good picture. On a busy machine `tools/keys.mjs` and the saves run out of time: `SLOW=6 tools/check.sh keys`.
+
+## Chapter 5 and the ending
+Chapter 5 has seven events: the finale, unchanged, and six beside it (flag `beside`) that are not needed for it: a race with old rivals, a duel with Gen, a drift in the rain, a last tofu run, a lap of the closed loop and a run through closed streets. Targets were set with the automatic driver; no person has judged them. After the first finale win the ending plays (about 64 s, any key skips it); saves that had already won find it in the menu. `state.ending`: 0 not offered, 1 offered, 2 watched. Such a save now shows 1 of 7 events in chapter 5 instead of 1 of 1.

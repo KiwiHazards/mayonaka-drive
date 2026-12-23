@@ -1,6 +1,8 @@
 // The campaign's menus and HUD, built in the DOM inside `root`. Styles: campaign.css.
 import { createTuner, createSlideGauge, createRide } from './tuner.js';
 import { createGps } from './gps.js';
+import { createBar } from './bar.js';
+import { GIFT_PAINT, jobById } from './story.js';
 import { createBench, LIGHTS } from './gauges.js';
 import { ghostRow, ghostFact, ghostHud } from './ghost.js';
 import { restoring, owned, foundCount, restoreRows, rumourScreen } from './finds-ui.js';
@@ -58,8 +60,10 @@ const ICON = {
   garage: 'M5 0h2v1H6v2h2V2v2H7v1H5v1H4v1H3v1H1V7H0V6h1V5h1V4h1V3h1V1h1z',
   dealer: 'M2 2h4v1h1v1h1v3H7v1H6V7H2v1H1V7H0V4h1V3h1zM2 3v1h4V3zM1 5v1h1V5zM6 5v1h1V5z',
   trap: 'M3 0h2v4H3zM3 6h2v2H3zM0 2h1v4H0zM7 2h1v4H7z',
+  bar: 'M0 0h8v1H7v1H6v1H5v3h1v1h1v1H1V7h1V6h1V3H2V2H1V1H0zM5 1v1h1V1z',
   lock: 'M2 0h4v1h1v3h1v4H0V4h1V1h1zM2 1v3h4V1z',
   done: 'M7 1h1v2H7zM6 3h1v1H6zM5 4h1v1H5zM4 5h1v1H4zM3 6h1v1H3zM2 5h1v1H2zM1 4h1v1H1zM0 3h1v1H0z',
+  shake: 'M3 0h2v1H3zM1 1h2v2H1zM5 1h2v2H5zM1 3h6v1H1zM0 4h8v3H0zM1 7h2v1H1zM5 7h2v1H5z',
   star: 'M3 0h2v2h3v2H6v2h1v2H5V7H3v1H1V6h1V4H0V2h3z',
   player: 'M3 0h2v2h1v2h1v2h1v2H5V7H3v1H0V6h1V4h1V2h1z',
 };
@@ -68,7 +72,7 @@ const icon = (name, cls = '') => {
   v.append(s('path', { d: ICON[name] || ICON.star }));
   return v;
 };
-const TYPE = { race: 'Race', time: 'Time trial', drift: 'Drift', tofu: 'Tofu run', duel: 'Duel' };
+const TYPE = { race: 'Race', time: 'Time trial', drift: 'Drift', tofu: 'Tofu run', duel: 'Duel', job: 'Job', shake: 'Shake them' };
 const MEDAL = { gold: 'Gold', silver: 'Silver', bronze: 'Bronze' };
 const yen = n => '¥' + Math.round(n || 0).toLocaleString('en-US');
 const num = n => Math.round(n || 0).toLocaleString('en-US');
@@ -116,7 +120,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
   const names = (list, n, fallback) => Array.from({ length: n }, (_, i) => list?.[i]?.name || `${fallback} ${i + 1}`);
   const PAINT =
     lists.PAINTS?.length >= 8
-      ? lists.PAINTS.slice(0, 8)
+      ? lists.PAINTS
       : ['#e8e4da', '#d8423c', '#f0b73f', '#3f8f6b', '#3566b8', '#7a2f45', '#8fa3b0', '#1c1a24'].map((hex, i) => ({
           name: 'Paint ' + (i + 1),
           hex,
@@ -204,6 +208,10 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       label,
     );
   const go = (screen, arg) => {
+    if (['garage', 'dealer', 'bar', 'setup', 'tune', 'look', 'gauges'].includes(screen) && act('chased')) {
+      sound('deny');
+      return pop('Lose the police first', 'warn');
+    }
     sound('ok');
     stack.push({ screen, arg });
     gps.deselect();
@@ -277,6 +285,30 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     const v = s('svg', { viewBox: '0 0 8 8', class: 'cm-ico', 'aria-hidden': 'true' });
     v.append(s('path', { d: n.icon }));
     return h('small', { class: 'cm-night' }, v, ` Tonight: ${n.name} `, h('span', { lang: 'ja', text: n.jp }));
+  };
+  // the ending (js/ending.js), once the finale is won: marked the first time it is there, and never pushed
+  let endingNew = false;
+  const ending = item => {
+    if (!career.state.done.final || act('racing')) return null;
+    if (!career.state.ending) {
+      endingNew = true;
+      act('offeredEnding');
+    }
+    const seen = career.state.ending === 2,
+      b = item(
+        seen ? 'Watch the ending again' : 'Watch the ending',
+        '夜明け',
+        'star',
+        () => {
+          if (!act('canEnding')) return pop('Not in the middle of something', 'warn');
+          sound('ok');
+          close();
+          act('ending');
+        },
+        'ending',
+      );
+    if (endingNew && !seen) b.classList.add('cm-new');
+    return b;
   };
   const SCREENS = {
     starter() {
@@ -359,9 +391,10 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
           h(
             'nav',
             { class: 'cm-menu' },
+            ending(item),
             on
               ? item(
-                  'Restart ' + eventById(on).name,
+                  'Restart ' + (eventById(on) || jobById(on)).name,
                   'もう一度',
                   'time',
                   () => {
@@ -448,6 +481,9 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       preview(id || car(), null, null, 'setup');
       return tuner.screen(id || car());
     },
+    bar: () => bar.screen(),
+    scene: id => bar.scene(id),
+    jobend: x => bar.ended(x),
     garage() {
       const ids = owned(career, CAR_IDS);
       const id = career.owns(sel.garage) || restoring(career, sel.garage) ? sel.garage : car();
@@ -700,6 +736,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
             'div',
             { class: 'cm-swatches' + (key === 'paint' ? ' paint' : '') },
             names_[key].map((name, i) => {
+              if (key === 'paint' && i === GIFT_PAINT && !career.gift) return null;
               const next = { ...wear, [key]: i },
                 cost = career.lookCost(id, { [key]: i }),
                 on = wear[key] === i;
@@ -878,6 +915,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
               fact('Gold medals', String(done.filter(d => d.medal === 'gold').length)),
               fact('Distance', st.km.toFixed(1) + ' km'),
               fact('Top speed', Math.round(st.topKmh) + ' km/h'),
+              st.escapes ? fact('Police shaken off', num(st.escapes)) : null,
               fact('Best drift', num(st.driftBest)),
               fact('Best skill chain', num(st.skillBest)),
               fact(
@@ -904,7 +942,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
                     {},
                     t.name,
                     h('small', {
-                      text: `${DISTRICTS[t.di]?.name || 'City centre'} · next star ${t.stars[n] ? t.stars[n] + ' km/h' : 'earned'}`,
+                      text: `${DISTRICTS[t.di]?.name || (t.road === 'pass' ? 'Tsukimi Pass' : 'City centre')} · next star ${t.stars[n] ? t.stars[n] + ' km/h' : 'earned'}`,
                     }),
                   ),
                   stars(n),
@@ -1103,6 +1141,43 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
         { back: false },
       );
     },
+    /** Stopped by the police: {fine, heat} */
+    pulled({ fine, heat }) {
+      return panel(
+        'card',
+        'Pulled over',
+        '停車命令',
+        [
+          h('p', {
+            text: [
+              '',
+              'Licence, please. Slower next time.',
+              'You gave us a run. Take it easy tonight.',
+              'That was half the precinct. Go home.',
+              'Every car we had. We will remember the plate.',
+            ][heat],
+          }),
+          h(
+            'dl',
+            { class: 'cm-facts' },
+            h('div', { class: 'cm-money' }, h('dt', { text: 'Fine' }), h('dd', { text: yen(fine) })),
+            h('div', {}, h('dt', { text: 'You keep' }), h('dd', { text: yen(career.state.cash) })),
+          ),
+        ],
+        [
+          button(
+            'Back to the road',
+            () => {
+              sound('ok');
+              close();
+              act('resume');
+            },
+            { class: 'cm-primary', 'data-k': 'road', 'data-first': true },
+          ),
+        ],
+        { back: false, money: false },
+      );
+    },
     results({ ev: e, result: r }) {
       const race = e.type === 'race',
         duel = e.type === 'duel';
@@ -1113,13 +1188,16 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
         : race && r.place
           ? ordinal(r.place) + ' place'
           : r.medal
-            ? 'Cleared'
-            : e.type === 'tofu' && r.won === false
-              ? 'Spilled'
-              : 'Missed it';
+            ? e.type === 'shake'
+              ? 'You got away'
+              : 'Cleared'
+            : e.type === 'shake'
+              ? 'Not this time'
+              : e.type === 'tofu' && r.won === false
+                ? 'Spilled'
+                : 'Missed it';
       const money = h('span', { class: 'cm-count', text: yen(0) });
       countUp(money, r.cash || 0);
-      const rival = duel ? RIVALS[e.rivals[0]] : null;
       return panel(
         'card',
         'Results',
@@ -1149,14 +1227,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
             h('div', {}, h('dt', { text: 'Fans' }), h('dd', { text: '+' + num(r.fans) })),
             ghostFact(r.ghost, h),
           ),
-          rival
-            ? h(
-                'blockquote',
-                {},
-                h('p', { text: r.medal ? rival.after : 'Good run. Same place, any night.' }),
-                h('cite', { text: rival.name }),
-              )
-            : null,
+          lastWord(e, r),
           r.unlocked?.length
             ? h(
                 'div',
@@ -1189,7 +1260,8 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
             () => {
               sound('ok');
               close();
-              act('resume');
+              // the finale won for the first time: the night ends
+              act(e.id === 'final' && r.first && r.medal ? 'ending' : 'resume');
             },
             { class: 'cm-primary', 'data-k': 'next', 'data-first': true },
           ),
@@ -1303,14 +1375,16 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
           ? `Gold at ${num(e.target[2])} points`
           : e.type === 'duel'
             ? 'First to the finish wins'
-            : 'Finish in the top three';
+            : e.type === 'shake'
+              ? `Out of sight and away. Gold under ${clock(e.times[0])}`
+              : 'Finish in the top three';
     return [
       h(
         'p',
         { class: 'cm-meta' },
         h('span', { class: 'cm-tag' }, icon(e.type), e.boss ? 'Boss duel' : TYPE[e.type]),
         h('span', {
-          text: `${DISTRICTS[e.di]?.name || 'City centre'}${e.to ? ' to ' + e.to.name : ''} · ${e.laps ? (e.laps === 1 ? '1 lap, ' : e.laps + ' laps, ') : ''}${e.limit ? e.limit + ' seconds' : km(eventLength(e))} · ${e.cls ? 'Class ' + e.cls + ' or lower' : 'Any class'}${e.rain ? ' · Rain' : ''}${e.closed ? ' · Streets closed' : ''}`,
+          text: `${DISTRICTS[e.di]?.name || (e.road === 'pass' ? 'Tsukimi Pass' : 'City centre')}${e.to ? ' to ' + e.to.name : ''} · ${e.laps ? (e.laps === 1 ? '1 lap, ' : e.laps + ' laps, ') : ''}${e.heat ? 'Heat ' + e.heat : e.limit ? e.limit + ' seconds' : km(eventLength(e))} · ${e.cls ? 'Class ' + e.cls + ' or lower' : 'Any class'}${e.rain ? ' · Rain' : ''}${e.closed ? ' · Streets closed' : ''}`,
         }),
       ),
       h('p', { text: e.blurb }),
@@ -1337,11 +1411,17 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
                   h('span', { lang: 'ja', text: r.jp }),
                   h('small', { text: `${r.crew} · ${carName(drives)}` }),
                 ),
-                full && (e.rivals.length === 1 || k === e.rivals[0]) ? h('q', { text: r.before }) : null,
+                e.says?.[k]
+                  ? h('q', { text: e.says[k][0] })
+                  : full && (e.rivals.length === 1 || k === e.rivals[0])
+                    ? h('q', { text: r.before })
+                    : null,
               );
             }),
           )
         : null,
+      e.from ? said(e.from.before, e.from.who) : null,
+      finaleNote(e),
       h(
         'dl',
         { class: 'cm-facts' },
@@ -1363,6 +1443,28 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       ),
     ];
   }
+
+  /** A line from someone, with their name. who: a rival's id, or {name} */
+  const said = (text, who) => h('blockquote', {}, h('p', { text }), h('cite', { text: (RIVALS[who] || who).name }));
+  /** On the finale's card: the rest of the last night is worth doing first, and none of it is needed */
+  const finaleNote = e => {
+    if (e.id !== 'final' || career.state.done.final) return null;
+    const n = EVENTS.filter(x => x.beside && !career.state.done[x.id]).length;
+    return n
+      ? h('p', {
+          class: 'cm-note',
+          text: `${n} other ${n === 1 ? 'event is' : 'events are'} still waiting tonight. Worth seeing first, but not needed.`,
+        })
+      : null;
+  };
+  /** What is said under a result */
+  const lastWord = (e, r) => {
+    const first = e.rivals[0],
+      quit = 'Good run. Same place, any night.';
+    if (e.from) return r.medal ? said(e.from.after, e.from.who) : null;
+    if (e.says) return said(r.medal ? e.says[first][1] : quit, first);
+    return e.type === 'duel' ? said(r.medal ? RIVALS[first].after : quit, first) : null;
+  };
 
   const tuner = createTuner({
     h,
@@ -1425,6 +1527,34 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     focusNext: k => (lastFocus = k),
   });
 
+  // ------------------------------------------------------------ the jazz bar and its story (js/bar.js)
+  const bar = createBar({
+    h,
+    icon,
+    button,
+    panel,
+    row: (...a) => row(...a),
+    career,
+    act,
+    sound,
+    say,
+    yen,
+    num,
+    clock,
+    countUp,
+    pop: (...a) => pop(...a),
+    go,
+    root: veil,
+    top: () => top()?.screen,
+    pop1: () => {
+      stack.pop();
+      if (bar.waiting) stack.push({ screen: 'scene', arg: bar.waiting }); // one leads straight to the next
+      render(true);
+    },
+    close: () => close(),
+    render: () => render(),
+  });
+
   // ------------------------------------------------------------ open, close, focus
   let keys = false;
   const focusables = () =>
@@ -1472,6 +1602,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     if (!career.state.current && screen !== 'results') screen = 'starter';
     sel.armed = null;
     stack = [{ screen, arg }];
+    if (screen === 'bar' && bar.waiting) stack.push({ screen: 'scene', arg: bar.waiting });
     gps.reset();
     show();
     render(true);
@@ -1491,8 +1622,9 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     if (screen === 'starter') return;
     sound('back');
     if (screen === 'map' && gps.unpick()) return;
+    if (screen === 'scene') return bar.skip();
     sel.armed = null;
-    if (stack.length === 1 || screen === 'results') {
+    if (stack.length === 1 || screen === 'results' || screen === 'jobend') {
       close();
       act('resume');
       return;
@@ -1655,12 +1787,21 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     el('hud-line', (H.place = t('hud-place', 'b')), (H.type = t('hud-type')), (H.time = t('hud-time', 'b'))),
     (H.prog = el('hud-prog', (H.progFill = t('', 'i')))),
     (H.par = t('hud-par', 'small')),
+    (H.job = el('hud-job', (H.jobText = t('')), (H.jobGauge = el('hud-gauge', (H.jobFill = t('', 'i')))))),
     (H.duel = el('hud-duel', (H.themName = t('')), (H.gap = t('hud-gap', 'small')))),
     (H.spill = el('hud-spill', (H.spillName = h('span', { text: 'Spill' })), el('hud-gauge', (H.spillFill = t('', 'i'))))),
     (H.drift = el('hud-drift', h('span', { text: 'Drift' }), (H.driftN = t('', 'b')))),
   );
   H.time.after((H.ghost = t('hud-ghost', 'small')));
   H.battle = el('hud-battle', (H.batGap = t('', 'b')), (H.batName = t('')), (H.batPay = t('hud-pay')), (H.batLine = t('', 'q')));
+  H.law = el(
+    'hud-law',
+    (H.lawLamps = el('hud-lamps', t('', 'i'), t('', 'i'), t('', 'i'), t('', 'i'))),
+    (H.lawText = t('', 'b')),
+    (H.lawSub = t('', 'small')),
+    (H.lawBar = el('hud-gauge', (H.lawFill = t('', 'i')))),
+  );
+  H.law.setAttribute('role', 'status');
   H.count = el('hud-count');
   H.wrong = el('hud-wrong', h('span', { text: 'Wrong way' }), h('small', { lang: 'ja', text: '逆走' }));
   H.skill = el(
@@ -1684,7 +1825,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
   );
   H.map = h('canvas', { class: 'hud-map', width: 96, height: 96, role: 'img', 'aria-label': 'Minimap' });
   H.nitro = el('hud-nitro', h('span', { text: 'Nitro' }), el('hud-gauge', (H.nitroFill = t('', 'i'))));
-  hudEl.append(H.money, H.race, H.battle, H.count, H.wrong, H.skill, H.near, H.prompt, H.map, H.nitro, gps.card);
+  hudEl.append(H.money, H.race, H.battle, H.law, H.count, H.wrong, H.skill, H.near, H.prompt, H.map, H.nitro, gps.card);
   gps.attach(H.map);
   const seen = new Map();
   const set = (node, key, v, apply) => {
@@ -1712,7 +1853,16 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     if (racing) {
       vis(H.place, st.place != null && st.of > 1);
       if (st.place != null) text(H.place, `${st.place}/${st.of}`);
-      text(H.type, TYPE[type] || '');
+      const job = st.job;
+      text(H.type, job ? job.head : TYPE[type] || '');
+      vis(H.job, !!job);
+      if (job) {
+        text(H.jobText, job.say);
+        vis(H.jobGauge, job.bar != null);
+        if (job.bar != null) fill(H.jobFill, job.bar);
+        cls(H.job, 'hot', job.hot);
+        cls(H.job, 'good', job.good);
+      }
       vis(H.time, st.time != null);
       if (st.time != null) text(H.time, clock(st.time));
       ghostHud(H.ghost, st.ghost);
@@ -1757,6 +1907,19 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     if (c != null) {
       text(H.count, String(c));
       cls(H.count, 'go', c === 'GO');
+    }
+    const law = st.police;
+    vis(H.law, !!law);
+    if (law) {
+      set(H.law, 's', law.state, v => (H.law.dataset.state = v));
+      set(H.law, 'h', law.heat, v => [...H.lawLamps.children].forEach((x, i) => x.classList.toggle('on', i < v)));
+      H.lawLamps.setAttribute('aria-label', 'Heat ' + law.heat);
+      vis(H.lawLamps, law.state !== 'warn');
+      text(H.lawText, law.text);
+      text(H.lawSub, law.sub);
+      vis(H.lawSub, !!law.sub);
+      vis(H.lawBar, law.state !== 'chase');
+      fill(H.lawFill, law.k);
     }
     vis(H.wrong, st.wrongWay);
     vis(H.skill, !!st.skill && !f);
@@ -1829,6 +1992,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       else open('slip', rivalId);
     },
     results(ev, result) {
+      if (ev?.type === 'job') return open('jobend', { job: ev, result });
       const e = typeof ev === 'string' ? eventById(ev) : ev;
       if (e.slip) return open('slipResult', result?.slip);
       open('results', { ev: e, result: result || {} });

@@ -1,5 +1,5 @@
 // The drive: districts, car, traffic, input, HUD and the frame loop.
-import { THREE, U, V3, Atlas, Chunks, Path, nightMaterial, glowMaterial, lin, clamp, lerp, rng, NL } from './kit.js';
+import { THREE, U, V3, Atlas, Chunks, Path, nightMaterial, glowMaterial, lin, clamp, lerp, lean, rng, NL } from './kit.js';
 import { roadMaterial, buildRoad, buildTunnels, lampPosts, light, LANES, TUN, HALF } from './road.js';
 import { Pipeline, skyDome, rainField, tyreSpray } from './render.js';
 import { Rig, CAMS } from './cams.js';
@@ -10,7 +10,9 @@ import { clearGhosts } from './ghost.js';
 import { ROAD, RING } from './net.js';
 import { createShutdown } from './shutdown.js';
 import buildDowntown, { buildForks } from './districts/downtown.js';
-import { SHOPS } from './career.js';
+import buildPass from './districts/pass.js';
+import { SHOPS, Career } from './career.js';
+import { BAR } from './story.js';
 import { createSaves } from './saves.js';
 import { createAccount, createCorner } from './account.js';
 import { createLessons } from './lessons.js';
@@ -23,6 +25,8 @@ import roppongi from './districts/roppongi.js';
 import shinjuku from './districts/shinjuku.js';
 import bay from './districts/bay.js';
 import Music from './music.js';
+import { Quality, apply as applyLevel, MODES } from './quality.js';
+import { createSpeedTest } from './speedtest.js';
 
 const $ = id => document.getElementById(id),
   P = Music.P,
@@ -31,6 +35,7 @@ const $ = id => document.getElementById(id),
 const stage = $('stage'),
   DEFS = [roppongi, shinjuku, bay],
   DOWN = DEFS.length,
+  PASS = 4,
   SWAP = TUN / 2;
 const S = {
   di: 0,
@@ -71,6 +76,7 @@ try {
   S.cam0 = o.cam | 0;
   if (LOOKS[o.look]) S.look = o.look;
   S.fps0 = !!o.fps;
+  S.police0 = o.police !== false;
   if (o.vol >= 0 && o.vol <= 1) $('vol').value = o.vol * 100;
 } catch {}
 const save = () => {
@@ -82,6 +88,7 @@ const save = () => {
       cam: rig.i,
       look: S.look,
       fps: corner.fps,
+      police: camp ? camp.police.on : S.police0,
     });
   } catch {}
 };
@@ -97,7 +104,12 @@ pipe.look = S.look;
 scene.matrixWorldAutoUpdate = true;
 const world = [],
   garage = {},
-  fx = createFx(scene);
+  fx = createFx(scene),
+  quality = new Quality({ start: matchMedia('(hover: none)').matches ? 1 : 0 });
+const setLevel = () => {
+  applyLevel(pipe, quality.level);
+  size();
+};
 let hero,
   types = [],
   traffic = [],
@@ -171,16 +183,25 @@ function buildGrid() {
   scene.add(w.group, forks.group);
   return (world[DOWN] = w);
 }
+/** The mountain pass: the same */
+function buildMountain() {
+  if (world[PASS]) return world[PASS];
+  const w = buildPass();
+  w.group.visible = false;
+  scene.add(w.group);
+  return (world[PASS] = w);
+}
 /** Same world, another road of it */
 function setRoad(road) {
   S.road = road;
-  if (S.di === DOWN) D.path = ROAD[road].path;
+  if (S.di >= DOWN) D.path = ROAD[road].path;
 }
-function enter(i, road = i === DOWN ? 'hibiya' : RING[i]) {
-  D = i === DOWN ? buildGrid() : buildDistrict(i);
+function enter(i, road = i === DOWN ? 'hibiya' : i === PASS ? 'pass' : RING[i]) {
+  D = i === DOWN ? buildGrid() : i === PASS ? buildMountain() : buildDistrict(i);
   world.forEach((w, k) => w && (w.group.visible = k === i));
   S.di = i;
   setRoad(road);
+  fx.setGround(D.ground);
   D.sky.forEach((c, k) => U.uSky.value[k].set(...c));
   U.uAmb.value[0].set(...D.amb[0]).multiplyScalar(0.8);
   U.uAmb.value[1].set(...D.amb[1]).multiplyScalar(0.7);
@@ -233,6 +254,8 @@ function pickAround() {
   setLamps();
 }
 function setLamps() {
+  const blue = S.camp && camp.police.lamp; // the nearest police car's roof bar
+  if (blue?.on) best.push([Math.hypot(blue.x - rig.cam.position.x, blue.z - rig.cam.position.z) - 14, blue]);
   best.sort((x, y) => x[0] - y[0]);
   const lim = best[NL] ? best[NL][0] : 1e9;
   for (let i = 0; i < NL; i++) {
@@ -310,8 +333,9 @@ function moveTraffic(dt) {
 function poseTraffic(t, dt) {
   const p = D.path.at(t.s),
     g = t.o.group;
-  g.position.set(p.x + Math.cos(p.a) * t.lat, 0, p.z + Math.sin(p.a) * t.lat);
+  g.position.set(p.x + Math.cos(p.a) * t.lat, p.y, p.z + Math.sin(p.a) * t.lat);
   g.rotation.set(0, -p.a + (t.dir < 0 ? Math.PI : 0), 0);
+  lean(g, D.path, t.s, t.lat, t.dir < 0 ? Math.PI : 0);
   t.o.update({ dt, speed: t.v, brake: t.brake, t: S.t, rain: S.rain });
   const c = rig.cam.position;
   g.visible =
@@ -430,10 +454,12 @@ function poseHero(dt) {
   const p = D.path.at(S.s),
     g = hero.group,
     bump = calm ? 0 : Math.sin(S.s * 1.7) * Math.sin(S.s * 0.43) * 0.006 * Math.min(1, S.v / 12);
-  g.position.set(p.x + Math.cos(p.a) * S.lat, bump, p.z + Math.sin(p.a) * S.lat);
+  g.position.set(p.x + Math.cos(p.a) * S.lat, p.y + bump, p.z + Math.sin(p.a) * S.lat);
   const yaw = S.camp ? S.yaw : Math.atan2(S.vl, Math.max(S.v, 3)) * 1.25;
   g.rotation.order = 'YXZ';
   g.rotation.set(0, -p.a - yaw, 0);
+  lean(g, D.path, S.s, S.lat, yaw);
+  U.uTilt.value = D.path.slope(S.s) * Math.cos(yaw);
   g.userData.roll = S.roll;
   hero.update({
     dt,
@@ -460,6 +486,8 @@ function poseHero(dt) {
 }
 
 // ---------- frame ----------
+/** How much of the mirror in the road to show: it is level, so on the pass only the start of the tunnel at its foot has one */
+const mirrored = () => (D.path.hs ? 1 - clamp((S.s - 158) / 24, 0, 1) : 1);
 const tmpV = new THREE.Vector3();
 function frame(dt, full) {
   U.uTime.value = S.t;
@@ -488,6 +516,7 @@ function frame(dt, full) {
   pickLights();
   if (S.camp) camp.finds.frame(cam); // the barn find scene has its own camera and lamps
   camp?.nights.frame(cam);
+  camp?.ending.frame(cam);
   for (const t of traffic)
     if (t.on) {
       const g = t.o.group;
@@ -536,6 +565,7 @@ function frame(dt, full) {
     expo: 1,
     back,
     full,
+    mirror: mirrored(),
   });
 }
 
@@ -578,8 +608,8 @@ const doRain = () => {
   doLook = () => {
     const k = Object.keys(LOOKS);
     S.look = pipe.look = k[(k.indexOf(S.look) + 1) % 3];
-    pipe.level = 0;
-    size();
+    quality.restart(0);
+    setLevel();
     toast(LOOKS[S.look] + ' look');
     save();
   };
@@ -677,6 +707,9 @@ function makeCampaign(saved) {
       scene,
       defs: DEFS,
       enter,
+      pickLights,
+      poseTraffic,
+      tracks: Music.TRACKS,
       setRoad,
       get forks() {
         return forks;
@@ -684,9 +717,17 @@ function makeCampaign(saved) {
       worlds: () => world,
       useCar,
       buildCar,
+      squad: () => types.squad(),
       setLayer,
       hero: () => hero,
       busy: () => menu.isOpen || !!hop || S.photo || lessons?.running >= 0,
+      /** One of the black cars, 'margrave' or 'regent' (blackcars.js) */
+      black: id => {
+        const o = types.black()[id]();
+        setLayer(o.group, 1);
+        scene.add(o.group);
+        return o;
+      },
       shutdown: createShutdown(scene),
       rain: on => {
         S.wantRain = on;
@@ -702,6 +743,11 @@ function makeCampaign(saved) {
       pop: (t, k) => menu.pop(t, k),
       flush: () => saves.flush(),
       slipCard: id => menu.slipCard(id),
+      lesson: () => lessons?.running >= 0,
+      pulled: o => {
+        for (const k in held) held[k] = false;
+        menu.open('pulled', o);
+      },
       shop,
       fade,
       held,
@@ -734,6 +780,27 @@ function makeCampaign(saved) {
     },
     saved,
   );
+  const resume = then => {
+    menu.close();
+    if (camp.mode === 'show' || camp.mode === 'done')
+      fade(() => {
+        const r = camp.ret;
+        camp.ret = null;
+        leaveShow();
+        if (r) camp.put(r.di, r.s, r.lat, 0, r.road);
+        if (r?.psi) camp.body.psi = r.psi; // out of a downtown shop, facing the way you came in
+        if (camp.career.state.current) camp.fit();
+        camp.roam();
+        if (!r) {
+          camp.put(SHOPS[0].di, SHOPS[0].s + 30, -5.4, 0, SHOPS[0].road);
+          hint();
+        }
+        then?.();
+      });
+    raceMusic(!!camp.ev, camp.ev?.id);
+  };
+  camp.police.gentle = calm;
+  camp.police.on = S.police0 !== false;
   menu = createMenu($('menus'), {
     career: camp.career,
     lists: { CARS, PAINTS, WHEELS, WINGS, GLOWS },
@@ -750,6 +817,8 @@ function makeCampaign(saved) {
           if (!camp.slips.start(rival, car)) camp.roam();
         }),
       battling: () => camp.battle.on,
+      shop: kind => shop(kind),
+      chased: () => camp.mode === 'roam' && camp.police.busy,
       driftLog: () => camp.log,
       meet: () => camp.meet,
       drag: () => rig.drag,
@@ -778,6 +847,7 @@ function makeCampaign(saved) {
       },
       startEvent: id =>
         !camp.slips.on &&
+        !chased() &&
         fade(() => {
           menu.close();
           leaveShow();
@@ -786,33 +856,29 @@ function makeCampaign(saved) {
         }),
       travel: id =>
         !camp.slips.on &&
+        !chased() &&
         fade(() => {
           const e = camp.spotOf(id);
           camp.ret = null; // the place left for a shop is not where to go back to any more
+          camp.wanted = id;
           menu.close();
           leaveShow();
           camp.roam();
           camp.put(e.di, e.s - 34, -5.4, 0, e.road);
           if (camp.career.state.current) camp.fit();
         }),
-      resume: then => {
+      resume,
+      // the ending, from the results of the finale or from the menu
+      canEnding: () => camp.ending.can(),
+      offeredEnding: () => camp.ending.offered(),
+      ending: () => {
+        const play = () => {
+          raceMusic(false); // the finale's tune is over
+          camp.ending.play();
+        };
+        if (camp.mode !== 'roam') return resume(play);
         menu.close();
-        if (camp.mode === 'show' || camp.mode === 'done')
-          fade(() => {
-            const r = camp.ret;
-            camp.ret = null;
-            leaveShow();
-            if (r) camp.put(r.di, r.s, r.lat, 0, r.road);
-            if (r?.psi) camp.body.psi = r.psi; // out of a downtown shop, facing the way you came in
-            if (camp.career.state.current) camp.fit();
-            camp.roam();
-            if (!r) {
-              camp.put(SHOPS[0].di, SHOPS[0].s + 30, -5.4, 0, SHOPS[0].road);
-              hint();
-            }
-            then?.();
-          });
-        raceMusic(!!camp.ev, camp.ev?.id);
+        fade(play);
       },
       toTitle: () => fade(() => toTitle()),
       changed: () => {
@@ -831,13 +897,20 @@ function settings() {
       return e;
     },
     gear = mk('button', { type: 'button', className: 'cm-btn' }),
+    law = mk('button', { type: 'button', className: 'cm-btn' }),
     wipe = mk('button', { type: 'button', className: 'cm-btn', textContent: 'Start the campaign over' });
   const say = () => {
     gear.textContent = camp.manual ? 'Gears: manual, Q and E' : 'Gears: automatic';
+    law.textContent = camp.police.on ? 'Police: on' : 'Police: off';
   };
   say();
   gear.onclick = () => {
     camp.manual = !camp.manual;
+    say();
+  };
+  law.onclick = () => {
+    camp.police.on = !camp.police.on;
+    save();
     say();
   };
   let sure = 0;
@@ -893,10 +966,22 @@ function settings() {
     sayNights();
   };
   sayNights();
-  el.replaceChildren(how, acc, fps, gear, nights, dl, wipe);
+  const qual = mk('button', { type: 'button', className: 'cm-btn', onclick: nextQuality }),
+    saver = mk('button', { type: 'button', className: 'cm-btn', onclick: flipSaver }),
+    sayBoth = () => {
+      qual.textContent = 'Quality: ' + quality.mode;
+      saver.textContent = 'Battery saver: ' + (quality.saver ? 'on' : 'off');
+    };
+  addEventListener('quality-changed', sayBoth);
+  sayBoth();
+  el.replaceChildren(how, acc, fps, qual, saver, gear, law, nights, dl, wipe);
 }
 /** The car stands on the street outside the shop while you choose */
-const SHOW = { garage: { di: 0, s: 448, lat: -5.4 }, dealer: { di: 2, s: 1985, lat: -5.4 } };
+const SHOW = {
+  garage: { di: 0, s: 448, lat: -5.4 },
+  dealer: { di: 2, s: 1985, lat: -5.4 },
+  bar: { di: BAR.di, road: BAR.road, s: BAR.s, lat: -5.4 },
+};
 function showroom(kind) {
   const at = camp.stop?.road && camp.stop.kind === kind ? camp.stop : null, // stopped at a shop downtown
     p = at ? { di: at.di, road: at.road, s: at.s, lat: -5.4 } : SHOW[kind] || SHOW.garage;
@@ -935,6 +1020,13 @@ const leaveShow = () => {
     rig.set(camp.camWas);
     camp.camWas = null;
   }
+};
+/** No shops, events or travel with the police behind you */
+const chased = () => {
+  if (camp.mode !== 'roam' || !camp.police.busy) return false;
+  P.sfx?.('deny');
+  menu.pop('Lose the police first', 'warn');
+  return true;
 };
 const shop = kind =>
   fade(() => {
@@ -975,19 +1067,101 @@ const showFps = on => {
   $('fpsb').textContent = on ? 'FPS: on' : 'FPS: off';
   $('fpsb').setAttribute('aria-pressed', on);
 };
+// ---------- picture quality and the speed test ----------
+const sayQuality = () => {
+    $('qmode').textContent = quality.mode;
+    $('saver').setAttribute('aria-pressed', quality.saver);
+    dispatchEvent(new Event('quality-changed'));
+  },
+  nextQuality = () => {
+    quality.set(MODES[(MODES.indexOf(quality.mode) + 1) % 3]);
+    setLevel();
+    sayQuality();
+    toast('Quality: ' + quality.mode);
+  },
+  flipSaver = () => {
+    quality.setSaver(!quality.saver);
+    sayQuality();
+    toast('Battery saver: ' + (quality.saver ? 'on, 30 frames a second' : 'off'));
+  };
+/** Why the speed test may not start now, or nothing */
+function speedBlocked() {
+  if (hop || camp.opening) return 'Wait a moment, then try again.';
+  if (!S.camp) return null;
+  if (camp.slips.on) return 'Finish the pink slip race first.';
+  if (camp.meet.on) return 'Leave the car meet first.';
+  if (camp.workshop.on) return 'Leave the workshop first.';
+  if (camp.mode === 'show') return 'Leave the shop first.';
+  if (camp.battle.on) return 'Finish the battle first.';
+  if (camp.mode !== 'roam') return 'Finish the event first.';
+  if (lessons.running >= 0) return 'Finish the lesson first.';
+  return camp.idle ? null : 'Not now. Try again in free roam.';
+}
+const speed = createSpeedTest({
+  S,
+  U,
+  pipe,
+  rig,
+  scene,
+  sky,
+  rain,
+  world,
+  fx,
+  quality,
+  cams: CAMS,
+  frame,
+  enter,
+  poseTraffic,
+  painted,
+  blocked: speedBlocked,
+  traffic: () => traffic,
+  hero: () => hero,
+  camp: () => camp,
+  buildGrid() {
+    if (world[DOWN]) return;
+    buildGrid();
+    forks.show(null); // casual mode never shows them
+  },
+  /** true: the car every test is driven in. Otherwise: how to get the player's own back */
+  car(test) {
+    if (test) {
+      useCar('royale', {});
+      return hero.setPaint(0);
+    }
+    const st = S.camp && camp.career.state,
+      mine = st && st.cars[st.current];
+    return mine
+      ? () => useCar(st.current, mine.look || {}, mine.parts)
+      : () => {
+          useCar('royale', {});
+          hero.setPaint(S.paint);
+        };
+  },
+  /** Put the game's own controls down before the card opens */
+  pause() {
+    panel(false);
+    if (S.photo) photo(false);
+    for (const k in held) held[k] = false;
+    rig.back = false;
+    P.engine?.({ on: false });
+    P.skid?.(0);
+  },
+});
 async function startCampaign() {
   if (S.run || camp.opening || !document.body.classList.contains('ready')) return;
   vol();
   P.start();
   const ask = !saves.settled && !saves.late;
-  if (ask || !world[DOWN]) {
+  if (ask || !world[PASS]) {
     camp.opening = true;
     $('go2').textContent = 'Opening';
     if (ask) await syncSave();
-    if (!world[DOWN]) {
+    if (!world[PASS]) {
       await painted();
       if (!S.run) {
         warm(buildGrid());
+        await painted();
+        warm(buildMountain());
       }
     }
     $('go2').textContent = 'Campaign';
@@ -1081,7 +1255,7 @@ function ui(now) {
   $('gear').textContent = S.run ? (S.v < 0.4 && !S.camp ? 'N' : S.gear) : 'P';
   if (S.camp) {
     lessons.update(Math.min(0.2, (now - (ui.was || now)) / 1000));
-    menu.hud(menu.isOpen || camp.mode === 'show' || S.photo ? null : camp.hud());
+    menu.hud(menu.isOpen || camp.mode === 'show' || camp.mode === 'ending' || S.photo ? null : camp.hud());
     document.body.classList.toggle('menu', menu.isOpen);
   }
   const e = (ui.e ||= $('eq').getContext('2d')),
@@ -1108,7 +1282,7 @@ function ui(now) {
   const key = [S.di, S.road, tun, P.track, P.on, S.wantRain, S.paint, S.look, S.photo].join();
   if (key === ui.k) return;
   ui.k = key;
-  const here = S.di === DOWN ? ROAD[S.road] : null;
+  const here = S.di >= DOWN ? ROAD[S.road] : null;
   $('place').textContent = tun ? 'トンネル' : here ? here.jp : D.def.jp;
   $('street').textContent = tun ? 'Tunnel' : here ? here.name : D.def.road;
   $('tune').textContent = tr.title;
@@ -1150,6 +1324,9 @@ function bind() {
   $('rain').onclick = doRain;
   $('paint').onclick = doPaint;
   $('look').onclick = doLook;
+  $('quality').onclick = nextQuality;
+  $('saver').onclick = flipSaver;
+  $('speedb').onclick = () => speed.open();
   $('photo').onclick = () => {
     camMenu(false);
     photo(!S.photo);
@@ -1339,25 +1516,24 @@ const size = () => {
   pipe.resize(stage.clientWidth, stage.clientHeight, Math.min(devicePixelRatio || 1, 2));
 };
 
-let last = 0,
-  slow = 0,
-  fast = 0;
+let last = 0;
 function loop(now) {
   requestAnimationFrame(loop);
+  quality.beat(now - loop.beat);
+  loop.beat = now;
+  if (speed.isOpen) {
+    speed.tick(now);
+    quality.hold(1);
+    last = now;
+    return;
+  }
+  if (quality.skip(now - last)) return; // the battery saver: the next frame drawn covers the whole time
   corner.frame((now - last) / 1000);
   const raw = (now - last) / 1000 || 0.016,
     dt = Math.min(0.05, raw);
   last = now;
-  if (raw < 0.5 && !document.hidden) {
-    if (raw > 0.026) {
-      slow += raw;
-      if (slow > 2.5 && pipe.level < 3) {
-        pipe.level++;
-        slow = 0;
-        size();
-      }
-    } else slow = Math.max(0, slow - raw * 0.7);
-  }
+  const idle = document.hidden || menu.isOpen || S.photo || !!hop || document.body.classList.contains('intro');
+  if (quality.frame(raw, { idle, camp: S.camp })) setLevel();
   if (!S.photo) {
     S.t += dt;
     S.rain += ((S.wantRain ? 1 : 0) - S.rain) * Math.min(1, dt * 0.9);
@@ -1382,7 +1558,7 @@ function loop(now) {
   frame(S.photo ? 0 : dt);
   if (S.camp) {
     const b = camp.body,
-      live = !menu.isOpen && camp.mode !== 'show';
+      live = !menu.isOpen && camp.mode !== 'show' && camp.mode !== 'ending';
     menu.gps.update(dt, live && !S.photo ? { road: S.road, s: b.s, lat: b.lat, psi: b.psi, v: b.speed } : null);
     P.engine?.({
       voice: b.spec.voice || 'four',
@@ -1397,6 +1573,7 @@ function loop(now) {
     });
     gauges.tick(dt, b, camp.mode, live && !S.photo);
     if (b.shifted > 0) P.sfx?.(b.spec.turbo > 0.3 ? 'blowoff' : 'shift', 0.7);
+    camp.police.sound(live && !S.photo);
     P.skid?.(live ? clamp((b.slip - 0.22) * 1.2 + b.lock * 0.5, 0, 1) * clamp(b.speed / 10, 0, 1) : 0, S.rain);
   }
   ui(now);
@@ -1427,7 +1604,7 @@ async function boot(data) {
   bar(0.1, 'Warming up');
   await tick();
   const jp =
-    '面封鎖独記録教習、。〜ぁあぃいぅうぇえぉおかがきぎくぐけげこごさざしじすずせぜそぞただちぢっつづてでとどなにぬねのはばぱひびぴふぶぷへべぺほぼぽまみむめもゃやゅゆょよらりるれろゎわゐゑをんァアィイゥウェエォオカガキギクグケゲコゴサザシジスズセゼソゾタダチヂッツヅテデトドナニヌネノハバパヒビピフブプヘベペホボポマミムメモャヤュユョヨラリルレロヮワヰヱヲンヴヵヶヷヸヹヺ・ー一丁三下不丑中串丸丹主乃也乱予二五井交京人今会価倉倶健備先光入全八公六兵円冴冷処出分切列初制刺刻前劇力動勝北千午半南占印原取口古台司名呑周味咲品員哲唄唐喫営噌四回団囲図国園地堂場塔塗塩士声売夏多夜夢大天太夫央奏奴姫子安定宝室宮宵宿寄富対寿将小局居屋山岸島川工差巳市席帯常平底店度座庫康彗影後心必急恋想意慎戸所手打拍揚摩放整文料新旅日明星映春時曜曲書替最月有朝木本杯東板枝校根桃桜棋森業極楽横樺橋橘機檬檸次歌歓止正武歩歯水永求汐江池決河油泉注洋浜浦海深渋港湘湯湾満源溜滑滞演漬潮瀬灯炉炒点烏焼煎煙煮熟熱燗牡物特状猫玉王珀珈珠理琥琲環生産田男町画番白百盛盤目直看真石碁確社祭禁福秀科穴空立端第筏管篠紅純紫絵絹緑線練美羽老職肉肌胃腐腸舗舟航船色芝花苑英茜茶荒荘華落葉蔵薇薔薫薬藤蘭虫蛸行街衛衣装西見覧観計記設話謡谷豆負貨販貸賊質赤走足路身車転輸辛辰込迎送逆通速運道邪部都酒醤野金鉛銀錨録長門閉間闘陸階際雀雨雪雫雲電青非靴鞄音風飛食飯餃館首馬駅駐高魚鮑鮨鮪鯛鰹鳥麦麺麻黒龍－２４万亭保免具内凪化卓合呉命和器型堀夕外婦家屑属岩嵐嶺帆年広廊弦徒御房技数斗昭晴服末村松柳栗比気汽波流火焙無版留発發神秋税筆粧紳絶翠自菓葵藍虎虹衆術譜貴賞超遊銘限雅霧露靖響須飲飾香鳳鳴鶏鶴巻政磁勤断早稽終角賃連蛍測橙始過給圧警告追加照号商噂師律暁材架洗艇調資騒豪上彩林緒袋軽集検証鷹稲妻付受';
+    '面封鎖独記録教習、。〜ぁあぃいぅうぇえぉおかがきぎくぐけげこごさざしじすずせぜそぞただちぢっつづてでとどなにぬねのはばぱひびぴふぶぷへべぺほぼぽまみむめもゃやゅゆょよらりるれろゎわゐゑをんァアィイゥウェエォオカガキギクグケゲコゴサザシジスズセゼソゾタダチヂッツヅテデトドナニヌネノハバパヒビピフブプヘベペホボポマミムメモャヤュユョヨラリルレロヮワヰヱヲンヴヵヶヷヸヹヺ・ー一丁三下不丑中串丸丹主乃也乱予二五井交京人今会価倉倶健備先光入全八公六兵円冴冷処出分切列初制刺刻前劇力動勝北千午半南占印原取口古台司名呑周味咲品員哲唄唐喫営噌四回団囲図国園地堂場塔塗塩士声売夏多夜夢大天太夫央奏奴姫子安定宝室宮宵宿寄富対寿将小局居屋山岸島川工差巳市席帯常平底店度座庫康彗影後心必急恋想意慎戸所手打拍揚摩放整文料新旅日明星映春時曜曲書替最月有朝木本杯東板枝校根桃桜棋森業極楽横樺橋橘機檬檸次歌歓止正武歩歯水永求汐江池決河油泉注洋浜浦海深渋港湘湯湾満源溜滑滞演漬潮瀬灯炉炒点烏焼煎煙煮熟熱燗牡物特状猫玉王珀珈珠理琥琲環生産田男町画番白百盛盤目直看真石碁確社祭禁福秀科穴空立端第筏管篠紅純紫絵絹緑線練美羽老職肉肌胃腐腸舗舟航船色芝花苑英茜茶荒荘華落葉蔵薇薔薫薬藤蘭虫蛸行街衛衣装西見覧観計記設話謡谷豆負貨販貸賊質赤走足路身車転輸辛辰込迎送逆通速運道邪部都酒醤野金鉛銀錨録長門閉間闘陸階際雀雨雪雫雲電青非靴鞄音風飛食飯餃館首馬駅駐高魚鮑鮨鮪鯛鰹鳥麦麺麻黒龍－２４万亭保免具内凪化卓合呉命和器型堀夕外婦家屑属岩嵐嶺帆年広廊弦徒御房技数斗昭晴服末村松柳栗比気汽波流火焙無版留発發神秋税筆粧紳絶翠自菓葵藍虎虹衆術譜貴賞超遊銘限雅霧露靖響須飲飾香鳳鳴鶏鶴巻政磁勤断早稽終角賃連蛍測橙始過給圧警告追加照号商噂師律暁材架洗艇調資騒豪上彩林緒袋軽集検証鷹稲妻付受性能省代沈沢濡起久九事仕住囮圭坂尾峰帳旧昔智桟渡礼筒簿署翔者若誠護郎振総停令跡察峠隧登遥麓幅減少標展望了';
   try {
     await Promise.race([document.fonts.load('16px DotGothic16', jp), new Promise(r => setTimeout(r, 4000))]);
   } catch {}
@@ -1506,10 +1683,8 @@ async function boot(data) {
   await tick();
   frame(0, true);
   bar(1, 'Casual drive');
-  if (matchMedia('(hover: none)').matches) {
-    pipe.level = 1;
-    size();
-  }
+  setLevel(); // a touch screen starts a level down, unless the player has chosen
+  sayQuality();
   if (document.body.classList.contains('intro')) orbitBehindIntro();
   document.body.classList.add('ready');
   $('key').disabled = $('go2').disabled = false;
@@ -1518,6 +1693,7 @@ async function boot(data) {
     if (e.detail) e.target.closest?.('button')?.blur();
   }); /* a mouse click hands the keyboard back to the car */
   if (!DEV) requestAnimationFrame(loop);
+  if (new URLSearchParams(location.search).has('speed')) speed.open();
 }
 function warm(w) {
   const t = (warm.t ||= new THREE.WebGLRenderTarget(4, 4)),
@@ -1541,7 +1717,7 @@ function warm(w) {
   world.forEach((x, i) => x && (x.group.visible = vis[i]));
 }
 
-/** Test hook: draw one still. {d: district 0-3, road (downtown), forks: show the signs, s, lat, cam: id, rain, kmh, dx, dy, zoom, traffic: [[ds, lat, dir, typeIndex]], t, steer, brake, look, car, fit: its look, parts} */
+/** Test hook: draw one still. {d: district 0-4, road (downtown), forks: show the signs, s, lat, cam: id, rain, kmh, dx, dy, zoom, traffic: [[ds, lat, dir, typeIndex]], t, steer, brake, look, car, fit: its look, parts} */
 function shot(o = {}) {
   if (o.car || o.fit || o.parts) useCar(o.car || hero.id, o.fit || {}, o.parts);
   if (o.look) pipe.look = S.look = o.look;
@@ -1571,7 +1747,7 @@ function shot(o = {}) {
   S.ind = o.ind || 0;
   if (o.paint != null) hero.setPaint((S.paint = o.paint));
   const L = D.path.len;
-  S.tun = D.path.open ? 0 : Math.max(1 - clamp((S.s - TUN + 24) / 30, 0, 1), clamp((S.s - (L - TUN) + 6) / 30, 0, 1));
+  S.tun = D.path.open ? 0 : Math.max(1 - clamp((S.s - TUN + 24) / 30, 0, 1), D.path.dead ? 0 : clamp((S.s - (L - TUN) + 6) / 30, 0, 1));
   traffic.forEach(t => {
     t.on = false;
     t.o.group.visible = false;
@@ -1612,7 +1788,12 @@ function shot(o = {}) {
     c.fov = o.fov || 55;
     c.updateProjectionMatrix();
     pickLights();
-    pipe.render(scene, c, { roads: D.rms || [D.rm], probeAt: V3(0, 1.3, 0).applyMatrix4(hero.group.matrixWorld), full: true });
+    pipe.render(scene, c, {
+      roads: D.rms || [D.rm],
+      probeAt: V3(0, 1.3, 0).applyMatrix4(hero.group.matrixWorld),
+      full: true,
+      mirror: mirrored(),
+    });
   }
   return { url: $('view').toDataURL('image/png'), calls: pipe.calls, tris: pipe.tris, W: pipe.W, H: pipe.H, len: D.path.len };
 }
@@ -1633,6 +1814,7 @@ window.__drive = {
   rig,
   setLook: l => {
     S.look = pipe.look = l;
+    quality.restart(0);
     pipe.level = 0;
     size();
   },
@@ -1659,6 +1841,8 @@ window.__drive = {
   startCampaign,
   showroom,
   toTitle,
+  speed,
+  quality,
   cutTo: id => {
     rig.set(CAMS.findIndex(c => c.id === id));
   },

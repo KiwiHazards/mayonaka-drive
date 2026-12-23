@@ -33,7 +33,7 @@ C.E.showResults = (e, r) => (res = r);
 const read = C.read.bind(C),
   prof = sp => profile(sp, g => C.curveG(g), C.loop, { skill: 0.95 }),
   still = () => Object.assign(C.inp, { steer: 0, gas: 0, brake: 1, hand: 0, nos: 0 }),
-  CAR = { 1: 'tsubame', 2: 'kagero', 3: 'suisei', 4: 'raiden' },
+  CAR = { 1: 'tsubame', 2: 'kagero', 3: 'suisei', 4: 'raiden', 5: 'raiden' },
   timed = EVENTS.filter(e => e.type === 'time');
 const begin = id => {
   C.roam();

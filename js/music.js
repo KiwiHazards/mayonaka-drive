@@ -1401,6 +1401,42 @@ const Music = (() => {
   }
 
   // Tyre squeal: two narrow noise bands and a soft wavering tone
+  /** The siren of the nearest police car: one voice that climbs and falls about every four seconds, through a small horn */
+  function sirenRig(b) {
+    const ac = b.ac,
+      { G, F } = b,
+      pan = ac.createStereoPanner(),
+      out = G(0, pan),
+      far = F('lowpass', 2400, 0.4, out),
+      horn = F('bandpass', 950, 0.9, far),
+      sweep = G(200);
+    pan.connect(b.master);
+    const o = ac.createOscillator(),
+      o2 = ac.createOscillator(),
+      wave = ac.createOscillator(),
+      low = G(0.4, horn);
+    o.type = 'sawtooth';
+    o2.type = 'triangle';
+    o.frequency.value = o2.frequency.value = 640;
+    o2.detune.value = 7;
+    wave.frequency.value = 0.24;
+    wave.connect(sweep);
+    sweep.connect(o.frequency);
+    sweep.connect(o2.frequency);
+    o.connect(low);
+    o2.connect(horn);
+    for (const x of [o, o2, wave]) x.start();
+    return {
+      set(q, t = ac.currentTime) {
+        const v = q.on ? Math.min(1.2, q.vol) : 0;
+        out.gain.setTargetAtTime(v * 0.085, t, q.on ? 0.12 : 0.05);
+        pan.pan.setTargetAtTime(q.pan, t, 0.1);
+        far.frequency.setTargetAtTime(700 + 2600 * v, t, 0.15);
+        o.detune.setTargetAtTime(1731 * Math.log(q.pitch), t, 0.12);
+        o2.detune.setTargetAtTime(7 + 1731 * Math.log(q.pitch), t, 0.12);
+      },
+    };
+  }
   function skidRig(b) {
     const ac = b.ac,
       G = b.G,
@@ -1693,6 +1729,27 @@ const Music = (() => {
           0.05,
         );
         break;
+      case 'chirp': // one short whoop of a siren
+        tune(
+          [
+            [62, 0.05],
+            [79, 0.16],
+            [64, 0.14],
+          ],
+          'sawtooth',
+          0.11 * a,
+          0.08,
+          2200,
+          t,
+          0.05,
+        );
+        break;
+      case 'radio': // squelch opens, a few clipped syllables of nothing, squelch shuts
+        air(t, 0.05, 'bandpass', 2400, 2400, 0.8, 0.13 * a, 0.002);
+        for (let i = 0; i < 5; i++)
+          air(t + 0.09 + i * 0.085, 0.06, 'bandpass', 700 + ((i * 7) % 5) * 260, 900 + ((i * 3) % 4) * 220, 5, 0.17 * a, 0.012);
+        air(t + 0.54, 0.09, 'highpass', 2200, 3200, 0.8, 0.1 * a, 0.002);
+        break;
       case 'trap':
         air(t, 0.022, 'bandpass', 4200, 4200, 1.2, 0.3 * a, 0.001);
         air(t + 0.065, 0.028, 'bandpass', 2600, 2600, 1.5, 0.24 * a, 0.001);
@@ -1917,6 +1974,13 @@ const Music = (() => {
     if (!b || (!sk && !(x > 0.01))) return;
     sk ||= skidRig(b);
     sk.set(x, rain);
+  };
+  let siren;
+  /** {on, vol 0-1, pan -1..1, pitch: 1 plus what the closing speed adds} */
+  P.siren = q => {
+    if (!b || (!siren && !q.on)) return;
+    siren ||= sirenRig(b);
+    siren.set(q);
   };
   P.sfx = (name, v = 1) => {
     if (!b) return;

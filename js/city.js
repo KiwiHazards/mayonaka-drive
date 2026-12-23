@@ -4,7 +4,7 @@
 import { clamp } from './kit.js';
 import { HALF, TUN } from './road.js';
 import { ROAD, JUNCTIONS, DOWN, signal, WALL } from './net.js';
-import { hull, box } from './crash.js';
+import { hull, box, collide } from './crash.js';
 
 export const LINE = 19; // a stopped car's front bumper, metres from the crossing: just short of the zebra
 const Q = Math.PI / 2,
@@ -199,7 +199,8 @@ const me = {
   lz: -1,
   high: false,
 };
-const P0 = { x: 0, z: 0, h: 0 };
+const player = me,
+  P0 = { x: 0, z: 0, h: 0 };
 function watch(camp) {
   const b = camp.body,
     R = ROAD[camp.E.S.road],
@@ -255,8 +256,12 @@ function seen(x, z, R, s) {
   if (min(pd, d) > 100 && (d > 370 || (dx * me.lx + dz * me.lz) / d < 0.5)) return false;
   if (R.gated && (s < TUN || s > R.len - TUN)) return d < 200 && R.id === me.road;
   if (me.high) return true;
-  const n = Math.ceil(d / 6);
-  for (let i = 1; i < n; i++) if (!inStreet(me.ex + (dx * i) / n, me.ez + (dz * i) / n)) return false;
+  return clearView(me.ex, me.ez, x, z);
+}
+/** No building between two places */
+export function clearView(x0, z0, x1, z1) {
+  const n = Math.ceil(hypot(x1 - x0, z1 - z0) / 6);
+  for (let i = 1; i < n; i++) if (!inStreet(x0 + ((x1 - x0) * i) / n, z0 + ((z1 - z0) * i) / n)) return false;
   return true;
 }
 
@@ -285,6 +290,7 @@ function settle(t) {
 
 /** First thing on the car's way within `look` metres of its front bumper. slow: only things barely moving, from u0.
  *  Returns the gap, and leaves the thing's speed along our way in hit.v and whether it is the player in hit.me */
+let hostile = []; // camp.hostiles, see pursuit.js
 const near = [],
   hit = { v: 0, me: false, car: null };
 function obstacle(t, traffic, u0, look, slow) {
@@ -296,6 +302,8 @@ function obstacle(t, traffic, u0, look, slow) {
       if (slow && abs(o.v) > 2) continue;
       near[n++] = o;
     }
+  for (const o of hostile)
+    if (o.on && abs(o.cs.x - c.x) < look + u0 + 16 && abs(o.cs.z - c.z) < look + u0 + 16 && !(slow && abs(o.v) > 2)) near[n++] = o;
   const mine = abs(me.x - c.x) < look + u0 + 16 && abs(me.z - c.z) < look + u0 + 16 && !(slow && hypot(me.vx, me.vz) > 2);
   if (!n && !mine) return 1e9;
   for (let u = u0; u <= u0 + look; u += 1.5) {
@@ -436,7 +444,8 @@ const nextCross = (R, s, dir) => {
   return d;
 };
 const ahead = [null, null];
-function spawn(t, camp, traffic) {
+/** Put t somewhere on the player's road or one that crosses it, out of view. False when the place it tried would not do */
+export function spawn(t, camp, traffic) {
   const b = camp.body,
     mine = ROAD[camp.E.S.road],
     face = cos(b.psi) < 0 ? -1 : 1;
@@ -492,12 +501,12 @@ function spawn(t, camp, traffic) {
 }
 
 // ---------------------------------------------------------------- the player
-function contact(t, camp, dt) {
+/** b, me: the car it may touch and that car in the world; without them, the player's. Returns how hard, in m/s */
+export function contact(t, camp, dt, b = camp.body, me = player) {
   const c = t.cs,
-    b = camp.body,
     dx = c.x - me.x,
     dz = c.z - me.z;
-  if (abs(dx) > 14 || abs(dz) > 14) return;
+  if (abs(dx) > 14 || abs(dz) > 14) return 0;
   const sp = t.v * t.dir,
     side = c.arc ? c.vo : t.vl * t.dir, // towards the driver's right
     hx = sin(c.h),
@@ -518,8 +527,9 @@ function contact(t, camp, dt) {
     l0 = box.lat,
     v0 = box.v,
     w0 = box.vl,
-    hard = camp.bump(box, dt);
-  if (box.s === s0 && box.lat === l0 && box.v === v0 && box.vl === w0) return;
+    mine = me === player,
+    hard = mine ? camp.bump(box, dt) : collide(b, box, dt)?.v || 0;
+  if (box.s === s0 && box.lat === l0 && box.v === v0 && box.vl === w0) return 0;
   const px = (box.s - s0) * me.fx + (box.lat - l0) * me.rx,
     pz = (box.s - s0) * me.fz + (box.lat - l0) * me.rz,
     ux = box.v * me.fx + box.vl * me.rx,
@@ -537,7 +547,7 @@ function contact(t, camp, dt) {
     t.lat += dr * t.dir;
     t.vl = nv * t.dir;
   }
-  t.struck = 3; // seconds since the player touched it, counting down
+  if (mine) t.struck = 3; // seconds since the player touched it, counting down
   if (hard > 2.5) {
     t.stun = 2.2 + Math.random() * 2;
     t.spin = box.r;
@@ -545,7 +555,8 @@ function contact(t, camp, dt) {
   }
   keep(t);
   settle(t);
-  watch(camp); // we have been moved too
+  if (mine) watch(camp); // we have been moved too
+  return hard;
 }
 /** Never beyond the kerb */
 function keep(t) {
@@ -754,6 +765,7 @@ export function cityTraffic(camp, dt) {
     most = Math.round(traffic.length * dens),
     spawning = camp.mode !== 'show' && camp.mode !== 'grid';
   me.road = S.road;
+  hostile = camp.hostiles;
   watch(camp);
   let n = 0;
   for (const t of traffic) {
