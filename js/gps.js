@@ -1245,9 +1245,7 @@ export function createGps(kit) {
         const sub = x.e
           ? `${x.e.boss ? 'Boss duel' : kit.TYPE[x.e.type]} · ${areaOf(x.e)}`
           : x.shop
-            ? x.shop.kind === 'garage'
-              ? 'Tuning shop'
-              : 'Car dealer'
+            ? `${x.shop.kind === 'garage' ? 'Tuning shop' : 'Car dealer'} · ${areaOf(x.shop)}`
             : `Speed trap · ${areaOf(x.trap)}`;
         const right = x.e
           ? status === 'done'
@@ -1328,7 +1326,9 @@ export function createGps(kit) {
             ? [
                 h('h3', {}, x.shop.name, ' ', h('small', { lang: 'ja', text: x.shop.jp })),
                 h('p', {
-                  text: x.shop.kind === 'garage' ? 'Parts and paint. The kettle is always on.' : 'Seven cars under one sodium lamp.',
+                  text:
+                    x.shop.note ||
+                    (x.shop.kind === 'garage' ? 'Parts and paint. The kettle is always on.' : 'Seven cars under one sodium lamp.'),
                 }),
                 h('p', { class: 'cm-meta', text: areaOf(x.shop) }),
                 far,
