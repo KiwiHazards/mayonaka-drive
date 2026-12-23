@@ -168,7 +168,9 @@ export function createAccount(kit) {
     where.textContent = {
       wait: 'Looking for your account.',
       account: 'Saved to your private account and to this browser. Sign in on another device to carry on there.',
-      browser: 'Saved in this browser only. Open the game signed in to save to your account too.',
+      browser: window.claude
+        ? 'Saved in this browser only. Open the game signed in to save to your account too.'
+        : 'Saved on this device only. To carry on somewhere else, copy your save code below.',
       late: 'Your account did not answer. Saving in this browser for now; reload to try again.',
     }[saves.where];
   }

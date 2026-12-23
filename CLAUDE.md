@@ -73,6 +73,7 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/page/slips.js PART=flow`, `meet` or `rate RACES= DRIVERS= SEED= TUNE={}` | Pink slips in the game, with real reloads; the same from a real car meet; how often the automatic driver (0.9 is average) wins, per car |
 | `tools/page/interiors.js` | Cabins from the seat, looking down, through the side windows, a barn find; `VIEW='"check"'` measures hidden gauges, hands, windscreen, triangles, casual mode |
 | `tools/page/perf.js`, `tools/page/lod.js AREAS='[0,1,2,3]' SAVE=0 DRIVE=1`, `tools/page/lighten.js` | Cost by pass and memory of the geometry, to compare two builds; pictures with the thinner lists off and on, and creeping; that casual mode keeps its districts whole |
+| `tools/seen.mjs`, `tools/page/unseen.js PART=0 LIMIT=50000` | Works out what can be seen from each stretch of Shinjuku (run it after any edit to that district, a few minutes); every camera and weather with the hidden buildings left out and drawn: 0 pixels may differ |
 | `tools/quality.mjs [OLD_DIR]`, `tools/page/speed.js` | The quality controller on made-up frame times (exits with 1); the speed test stepped by hand, everything as it was afterwards (`W=480 H=270`) |
 | `tools/chapter5.mjs OLD_DIR`, `tools/page/chapter5.js` | Old saves unchanged by the chapter 5 events (Node); those events driven beside the finale |
 | `tools/ending.mjs OUT W H [1]`, `tools/page/ending.js` | Pictures of the ending; that it restores everything, from downtown too, and when it may start |
@@ -150,6 +151,7 @@ The mountain pass (`di` 4, road `pass`, js/passroad.js) is the one road with hil
 | js/render.js | Pipeline: HDR, bloom, road mirror, speed smear, flares, pixel / sharp / tape looks |
 | js/kit.js | `Path`, `Mesher`, `Chunks`, `Atlas` (signs), night and glow materials, lamp shader code |
 | js/lod.js, js/pack.js | Campaign only, from its first start (`lighten()` in main.js): thinner index lists of the district meshes, borrowed by each view (`pipe.lod`, `pipe.reflect`, set per level in quality.js; `material.userData.whole` keeps a mesh complete), and less memory (`release` drops the page's copy of what is on the card, `pack` puts tint and fx of downtown and the pass in a table) |
+| app.webmanifest, art/icon-*.png | Name and icons for the home screen of a phone, when the game is served as a website |
 | js/road.js | Road surface shader, tunnels, lamp posts |
 | js/cams.js | Ten cameras, in road space |
 | js/districts/*.js | The three districts (big files: grep, read by range) |
