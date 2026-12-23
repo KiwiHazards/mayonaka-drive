@@ -205,3 +205,9 @@ Tsubame and Kagero have modelled pop-up lamps (js/popups.js): lid along the bonn
 
 ## Shops downtown
 Two garages (Akihabara on Yasukuni-dori, Shimbashi on Harumi-dori) and a dealer (Ginza on Chuo-dori): `SHOPS` entries with `road`. A garage opens the workshop as any garage does; the Ginza dealer is its own showroom (`camp.stop`). Leaving puts you back where you stopped, facing the same way. The farthest point downtown is 714 m by road from a garage.
+
+## Interiors
+Each campaign car has its own cabin (js/interiors.js): dash, hood over the gauges, wheel, centre stack, console, seats, door cards and small things of its owner. The dashboard cluster and shift light follow each hood. The hoods still hide the top 11 to 24 % of the tallest clusters (25 % before). Rivals and casual mode are unchanged.
+
+## Speed test and picture quality
+Speed test (deck, or `?speed` in the address): six scenes in about 45 s, then a card with figures to copy. Use it to judge real machines: nothing here has been seen running on a graphics card. Quality is Auto (steps down, and now up again), High or Low, with a battery saver at 30 frames a second, stored in `mayonaka.quality`. Campaign has two more levels, 4 and 5; casual keeps its four. A phone that holds pages at 30 to save power keeps its good picture. On a busy machine `tools/keys.mjs` and the saves run out of time: `SLOW=6 tools/check.sh keys`.

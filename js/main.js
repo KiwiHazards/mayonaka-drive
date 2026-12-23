@@ -25,6 +25,8 @@ import roppongi from './districts/roppongi.js';
 import shinjuku from './districts/shinjuku.js';
 import bay from './districts/bay.js';
 import Music from './music.js';
+import { Quality, apply as applyLevel, MODES } from './quality.js';
+import { createSpeedTest } from './speedtest.js';
 
 const $ = id => document.getElementById(id),
   P = Music.P,
@@ -99,7 +101,12 @@ pipe.look = S.look;
 scene.matrixWorldAutoUpdate = true;
 const world = [],
   garage = {},
-  fx = createFx(scene);
+  fx = createFx(scene),
+  quality = new Quality({ start: matchMedia('(hover: none)').matches ? 1 : 0 });
+const setLevel = () => {
+  applyLevel(pipe, quality.level);
+  size();
+};
 let hero,
   types = [],
   traffic = [],
@@ -587,8 +594,8 @@ const doRain = () => {
   doLook = () => {
     const k = Object.keys(LOOKS);
     S.look = pipe.look = k[(k.indexOf(S.look) + 1) % 3];
-    pipe.level = 0;
-    size();
+    quality.restart(0);
+    setLevel();
     toast(LOOKS[S.look] + ' look');
     save();
   };
@@ -902,7 +909,15 @@ function settings() {
     sayNights();
   };
   sayNights();
-  el.replaceChildren(how, acc, fps, gear, nights, dl, wipe);
+  const qual = mk('button', { type: 'button', className: 'cm-btn', onclick: nextQuality }),
+    saver = mk('button', { type: 'button', className: 'cm-btn', onclick: flipSaver }),
+    sayBoth = () => {
+      qual.textContent = 'Quality: ' + quality.mode;
+      saver.textContent = 'Battery saver: ' + (quality.saver ? 'on' : 'off');
+    };
+  addEventListener('quality-changed', sayBoth);
+  sayBoth();
+  el.replaceChildren(how, acc, fps, qual, saver, gear, nights, dl, wipe);
 }
 /** The car stands on the street outside the shop while you choose */
 const SHOW = { garage: { di: 0, s: 448, lat: -5.4 }, dealer: { di: 2, s: 1985, lat: -5.4 } };
@@ -984,6 +999,86 @@ const showFps = on => {
   $('fpsb').textContent = on ? 'FPS: on' : 'FPS: off';
   $('fpsb').setAttribute('aria-pressed', on);
 };
+// ---------- picture quality and the speed test ----------
+const sayQuality = () => {
+    $('qmode').textContent = quality.mode;
+    $('saver').setAttribute('aria-pressed', quality.saver);
+    dispatchEvent(new Event('quality-changed'));
+  },
+  nextQuality = () => {
+    quality.set(MODES[(MODES.indexOf(quality.mode) + 1) % 3]);
+    setLevel();
+    sayQuality();
+    toast('Quality: ' + quality.mode);
+  },
+  flipSaver = () => {
+    quality.setSaver(!quality.saver);
+    sayQuality();
+    toast('Battery saver: ' + (quality.saver ? 'on, 30 frames a second' : 'off'));
+  };
+/** Why the speed test may not start now, or nothing */
+function speedBlocked() {
+  if (hop || camp.opening) return 'Wait a moment, then try again.';
+  if (!S.camp) return null;
+  if (camp.slips.on) return 'Finish the pink slip race first.';
+  if (camp.meet.on) return 'Leave the car meet first.';
+  if (camp.workshop.on) return 'Leave the workshop first.';
+  if (camp.mode === 'show') return 'Leave the shop first.';
+  if (camp.battle.on) return 'Finish the battle first.';
+  if (camp.mode !== 'roam') return 'Finish the event first.';
+  if (lessons.running >= 0) return 'Finish the lesson first.';
+  return camp.idle ? null : 'Not now. Try again in free roam.';
+}
+const speed = createSpeedTest({
+  S,
+  U,
+  pipe,
+  rig,
+  scene,
+  sky,
+  rain,
+  world,
+  fx,
+  quality,
+  cams: CAMS,
+  frame,
+  enter,
+  poseTraffic,
+  painted,
+  blocked: speedBlocked,
+  traffic: () => traffic,
+  hero: () => hero,
+  camp: () => camp,
+  buildGrid() {
+    if (world[DOWN]) return;
+    buildGrid();
+    forks.show(null); // casual mode never shows them
+  },
+  /** true: the car every test is driven in. Otherwise: how to get the player's own back */
+  car(test) {
+    if (test) {
+      useCar('royale', {});
+      return hero.setPaint(0);
+    }
+    const st = S.camp && camp.career.state,
+      mine = st && st.cars[st.current];
+    return mine
+      ? () => useCar(st.current, mine.look || {}, mine.parts)
+      : () => {
+          useCar('royale', {});
+          hero.setPaint(S.paint);
+        };
+  },
+  /** Put the game's own controls down before the card opens */
+  pause() {
+    panel(false);
+    if (S.photo) photo(false);
+    for (const k in held) held[k] = false;
+    rig.back = false;
+    P.engine?.({ on: false });
+    P.skid?.(0);
+  },
+});
 async function startCampaign() {
   if (S.run || camp.opening || !document.body.classList.contains('ready')) return;
   vol();
@@ -1159,6 +1254,9 @@ function bind() {
   $('rain').onclick = doRain;
   $('paint').onclick = doPaint;
   $('look').onclick = doLook;
+  $('quality').onclick = nextQuality;
+  $('saver').onclick = flipSaver;
+  $('speedb').onclick = () => speed.open();
   $('photo').onclick = () => {
     camMenu(false);
     photo(!S.photo);
@@ -1348,25 +1446,24 @@ const size = () => {
   pipe.resize(stage.clientWidth, stage.clientHeight, Math.min(devicePixelRatio || 1, 2));
 };
 
-let last = 0,
-  slow = 0,
-  fast = 0;
+let last = 0;
 function loop(now) {
   requestAnimationFrame(loop);
+  quality.beat(now - loop.beat);
+  loop.beat = now;
+  if (speed.isOpen) {
+    speed.tick(now);
+    quality.hold(1);
+    last = now;
+    return;
+  }
+  if (quality.skip(now - last)) return; // the battery saver: the next frame drawn covers the whole time
   corner.frame((now - last) / 1000);
   const raw = (now - last) / 1000 || 0.016,
     dt = Math.min(0.05, raw);
   last = now;
-  if (raw < 0.5 && !document.hidden) {
-    if (raw > 0.026) {
-      slow += raw;
-      if (slow > 2.5 && pipe.level < 3) {
-        pipe.level++;
-        slow = 0;
-        size();
-      }
-    } else slow = Math.max(0, slow - raw * 0.7);
-  }
+  const idle = document.hidden || menu.isOpen || S.photo || !!hop || document.body.classList.contains('intro');
+  if (quality.frame(raw, { idle, camp: S.camp })) setLevel();
   if (!S.photo) {
     S.t += dt;
     S.rain += ((S.wantRain ? 1 : 0) - S.rain) * Math.min(1, dt * 0.9);
@@ -1436,7 +1533,7 @@ async function boot(data) {
   bar(0.1, 'Warming up');
   await tick();
   const jp =
-    '面封鎖独記録教習、。〜ぁあぃいぅうぇえぉおかがきぎくぐけげこごさざしじすずせぜそぞただちぢっつづてでとどなにぬねのはばぱひびぴふぶぷへべぺほぼぽまみむめもゃやゅゆょよらりるれろゎわゐゑをんァアィイゥウェエォオカガキギクグケゲコゴサザシジスズセゼソゾタダチヂッツヅテデトドナニヌネノハバパヒビピフブプヘベペホボポマミムメモャヤュユョヨラリルレロヮワヰヱヲンヴヵヶヷヸヹヺ・ー一丁三下不丑中串丸丹主乃也乱予二五井交京人今会価倉倶健備先光入全八公六兵円冴冷処出分切列初制刺刻前劇力動勝北千午半南占印原取口古台司名呑周味咲品員哲唄唐喫営噌四回団囲図国園地堂場塔塗塩士声売夏多夜夢大天太夫央奏奴姫子安定宝室宮宵宿寄富対寿将小局居屋山岸島川工差巳市席帯常平底店度座庫康彗影後心必急恋想意慎戸所手打拍揚摩放整文料新旅日明星映春時曜曲書替最月有朝木本杯東板枝校根桃桜棋森業極楽横樺橋橘機檬檸次歌歓止正武歩歯水永求汐江池決河油泉注洋浜浦海深渋港湘湯湾満源溜滑滞演漬潮瀬灯炉炒点烏焼煎煙煮熟熱燗牡物特状猫玉王珀珈珠理琥琲環生産田男町画番白百盛盤目直看真石碁確社祭禁福秀科穴空立端第筏管篠紅純紫絵絹緑線練美羽老職肉肌胃腐腸舗舟航船色芝花苑英茜茶荒荘華落葉蔵薇薔薫薬藤蘭虫蛸行街衛衣装西見覧観計記設話謡谷豆負貨販貸賊質赤走足路身車転輸辛辰込迎送逆通速運道邪部都酒醤野金鉛銀錨録長門閉間闘陸階際雀雨雪雫雲電青非靴鞄音風飛食飯餃館首馬駅駐高魚鮑鮨鮪鯛鰹鳥麦麺麻黒龍－２４万亭保免具内凪化卓合呉命和器型堀夕外婦家屑属岩嵐嶺帆年広廊弦徒御房技数斗昭晴服末村松柳栗比気汽波流火焙無版留発發神秋税筆粧紳絶翠自菓葵藍虎虹衆術譜貴賞超遊銘限雅霧露靖響須飲飾香鳳鳴鶏鶴巻政磁勤断早稽終角賃連蛍測橙始過給圧警告追加照号商噂師律暁材架洗艇調資騒豪上彩林緒袋軽集検証鷹稲妻付受';
+    '面封鎖独記録教習、。〜ぁあぃいぅうぇえぉおかがきぎくぐけげこごさざしじすずせぜそぞただちぢっつづてでとどなにぬねのはばぱひびぴふぶぷへべぺほぼぽまみむめもゃやゅゆょよらりるれろゎわゐゑをんァアィイゥウェエォオカガキギクグケゲコゴサザシジスズセゼソゾタダチヂッツヅテデトドナニヌネノハバパヒビピフブプヘベペホボポマミムメモャヤュユョヨラリルレロヮワヰヱヲンヴヵヶヷヸヹヺ・ー一丁三下不丑中串丸丹主乃也乱予二五井交京人今会価倉倶健備先光入全八公六兵円冴冷処出分切列初制刺刻前劇力動勝北千午半南占印原取口古台司名呑周味咲品員哲唄唐喫営噌四回団囲図国園地堂場塔塗塩士声売夏多夜夢大天太夫央奏奴姫子安定宝室宮宵宿寄富対寿将小局居屋山岸島川工差巳市席帯常平底店度座庫康彗影後心必急恋想意慎戸所手打拍揚摩放整文料新旅日明星映春時曜曲書替最月有朝木本杯東板枝校根桃桜棋森業極楽横樺橋橘機檬檸次歌歓止正武歩歯水永求汐江池決河油泉注洋浜浦海深渋港湘湯湾満源溜滑滞演漬潮瀬灯炉炒点烏焼煎煙煮熟熱燗牡物特状猫玉王珀珈珠理琥琲環生産田男町画番白百盛盤目直看真石碁確社祭禁福秀科穴空立端第筏管篠紅純紫絵絹緑線練美羽老職肉肌胃腐腸舗舟航船色芝花苑英茜茶荒荘華落葉蔵薇薔薫薬藤蘭虫蛸行街衛衣装西見覧観計記設話謡谷豆負貨販貸賊質赤走足路身車転輸辛辰込迎送逆通速運道邪部都酒醤野金鉛銀錨録長門閉間闘陸階際雀雨雪雫雲電青非靴鞄音風飛食飯餃館首馬駅駐高魚鮑鮨鮪鯛鰹鳥麦麺麻黒龍－２４万亭保免具内凪化卓合呉命和器型堀夕外婦家屑属岩嵐嶺帆年広廊弦徒御房技数斗昭晴服末村松柳栗比気汽波流火焙無版留発發神秋税筆粧紳絶翠自菓葵藍虎虹衆術譜貴賞超遊銘限雅霧露靖響須飲飾香鳳鳴鶏鶴巻政磁勤断早稽終角賃連蛍測橙始過給圧警告追加照号商噂師律暁材架洗艇調資騒豪上彩林緒袋軽集検証鷹稲妻付受性能省';
   try {
     await Promise.race([document.fonts.load('16px DotGothic16', jp), new Promise(r => setTimeout(r, 4000))]);
   } catch {}
@@ -1515,10 +1612,8 @@ async function boot(data) {
   await tick();
   frame(0, true);
   bar(1, 'Casual drive');
-  if (matchMedia('(hover: none)').matches) {
-    pipe.level = 1;
-    size();
-  }
+  setLevel(); // a touch screen starts a level down, unless the player has chosen
+  sayQuality();
   if (document.body.classList.contains('intro')) orbitBehindIntro();
   document.body.classList.add('ready');
   $('key').disabled = $('go2').disabled = false;
@@ -1527,6 +1622,7 @@ async function boot(data) {
     if (e.detail) e.target.closest?.('button')?.blur();
   }); /* a mouse click hands the keyboard back to the car */
   if (!DEV) requestAnimationFrame(loop);
+  if (new URLSearchParams(location.search).has('speed')) speed.open();
 }
 function warm(w) {
   const t = (warm.t ||= new THREE.WebGLRenderTarget(4, 4)),
@@ -1643,6 +1739,7 @@ window.__drive = {
   rig,
   setLook: l => {
     S.look = pipe.look = l;
+    quality.restart(0);
     pipe.level = 0;
     size();
   },
@@ -1669,6 +1766,8 @@ window.__drive = {
   startCampaign,
   showroom,
   toTitle,
+  speed,
+  quality,
   cutTo: id => {
     rig.set(CAMS.findIndex(c => c.id === id));
   },

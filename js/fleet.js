@@ -5,6 +5,7 @@ import { THREE, Mesher, Atlas, V3, glowMaterial, lin, clamp, lerp } from './kit.
 import { findOf } from './finds.js';
 import { dressFind } from './finds-look.js';
 import { mirrorShells, mirrorGlass } from './mirrors.js';
+import { interiorOf } from './interiors.js';
 import { podHinge, podLids, podWells, podMatrix, turnLids } from './popups.js';
 import {
   createHero,
@@ -2377,6 +2378,7 @@ function buildHero(id) {
       art,
       body: coach(S, c, art, id),
       gauges: once('gauges', () => new Gauges()),
+      inside: interiorOf(id),
       glass: { ar: c.ar ?? 0.93, s1: c.c + 0.002 },
       fit,
       wheels: specs.wheels,
@@ -2433,11 +2435,14 @@ function buildHero(id) {
     if (id === 'royale') doors.push(mirrorShells(new Mesher(), id, at, HI).mesh(h.parts.skin));
     h.parts.body.add(...doors);
     h.pane = pane;
+    // a cabin of its own in the campaign (js/interiors.js)
+    const cabin = id === 'royale' ? h.furnish(interiorOf(id)) : null;
     /** The coupe is also the car of casual mode, where it stays exactly as it was */
     h.campaign = on => {
       if (!h.plainMirrors) return;
       h.plainMirrors.visible = !on;
       for (const o of doors) o.visible = on;
+      cabin(on);
     };
     h.campaign(false);
   }
