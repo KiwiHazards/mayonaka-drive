@@ -8,6 +8,16 @@ Repository: https://github.com/KiwiHazards/mayonaka-drive (public), default bran
 Artifact "Mayonaka drive: Tokyo", https://claude.ai/artifact/WRfDi1CqaMZNJMfxJpdX91 (public). Everything in `main` up to the commit that wrote this line, version `1798062101-1fac`.
 Newest part: lessons and How to play, a clean screen while driving, the race map, reversing, hitboxes and walls. Drifting is new too: the handbrake turns the car for as long as it is held (90s and 180s), slides hold at 25 to 50 degrees and swing over, all in `swing` and `loosen` in js/drive.js, checked by `tools/slides.mjs`. While no slide is on, the physics are bit for bit what they were. Its feel has not been judged by hand. Before that: start-up screens (HZRDS Studios, Chameleon Camps, autosave notice, start screen), save account, autosave icon, FPS counter. Start-up smoothness and its sounds have not been judged on real hardware.
 
+## Lines that begin at the car (road and maps)
+
+- js/leadline.js is the one place for it, pure and tested in Node (`tools/leadline.mjs`). `leadOn` walks from the nose, steering as a car would, on to the way laid by js/racingline.js; `createTurn` decides when to turn round, to which side and how far ahead, and keeps to it; `createFollow` serves the road, `createMapLine` the minimap and the full map (in pixels, from the arrow's point, the way back beside the arrow, with an arrowhead).
+- One turn is shared: `gps.turn`. The road line updates it when it is showing (`turn.fed`), otherwise js/gps.js does. The card reads it: "Turn round" with the metres to where the turn begins.
+- `lay` in js/racingline.js also returns `h`, `dl`, `dr` (heading and drivable limits); after a change to road widths run `tools/leadline.mjs` and `tools/line.mjs`.
+- The line is no longer hidden when you face the wrong way: it turns round, in events too. `now.F` in js/guide.js is for tests.
+- On the full map the car is an arrow turned to its heading, standing on its place.
+- A slide does not start a turn: it begins beyond 115 degrees from the way and ends below 60.
+- Drawing the minimap costs a little more than before (about 0.1 to 0.3 ms a picture here, on a busy machine). Not tried on a real phone.
+
 ## Sound, GPS, nitro and police, after playing on a phone
 - **Nitro:** an empty bottle got a sliver back each frame and any sliver gave the full push, so holding the button never ran out. Now it stays shut (`Body.dry`) until the button is let go and 0.25 s is back in it. A 2 s bottle, held for 40 s: 40 s of push before, 4 s now.
 - **Sound (js/music.js):** notes missed while the page was busy are left out instead of all sounding at once (26 at once before, 0 now); a knob only gets an order when its value changes (`glide`, 60 frames: 2340 orders before, 119 now); the engine, tyres, sirens and road stop while the page is hidden (`b.road`); the sound comes back after a call or the lock screen (`wake`); no stuck screech or engine in photo mode; race tunes no longer go over full scale; the headlamp switch has its sound.
