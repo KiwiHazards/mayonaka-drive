@@ -1261,7 +1261,7 @@ export class Campaign {
       run = this.mode === 'grid' || this.mode === 'run' || this.mode === 'done';
     return {
       slide,
-      ride: this.ride?.hud() || null,
+      ride: this.ride?.hud(this) || null,
       mode: run ? (this.mode === 'grid' ? 'grid' : 'run') : 'roam',
       type: ev?.type,
       cash: c.cash,

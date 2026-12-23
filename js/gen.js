@@ -158,7 +158,7 @@ export class Ride {
   step(dt, camp, input, env, S) {
     const gen = camp.career.state.gen;
     if (this.sayT > 0) this.sayT -= dt;
-    if (!gen) return;
+    if (!gen) return (this.gen = null);
     if (gen !== this.gen) {
       // a new hire, or another save taken over
       this.gen = gen;
@@ -403,9 +403,11 @@ export class Ride {
     a[at + CTIME] += time;
   }
   /** For the road: minutes left and a line, or null when there is nothing of his to show */
-  hud() {
+  hud(camp) {
     if (!this.gen) return null;
-    const line = this.sayT > 0 ? this.say : null;
+    // no talk over a countdown, a battle or a slide
+    const quiet = camp && (camp.mode === 'grid' || camp.battle?.on || Math.abs(camp.body.beta) > 0.12),
+      line = this.sayT > 0 && !quiet ? this.say : null;
     if (this.left <= 0) return line ? { min: 0, line } : null;
     return { min: Math.ceil(this.left / 60), line };
   }
@@ -492,7 +494,7 @@ const HOW_SAY = {
 const pc = x => Math.round(x * 100);
 /** The aim he would pick for this driver */
 export function suggest(r) {
-  if (r.slideSec / r.t > 0.08 && r.slides >= 4) return 'Slide';
+  if (r.slideSec / r.t > 0.08 && r.slides >= 4 && r.angle >= 16) return 'Slide';
   return (r.hits + 2 * r.spins) / (r.t / 60) > 1.2 ? 'Easy' : 'Quick';
 }
 /** A few plain sentences about the driver, each true to the numbers and showing one */
@@ -515,9 +517,7 @@ export function picture(r) {
       `You took ${r.ncorner} corners, ${main.n === r.ncorner ? 'all' : main.n + ' of them'} ${main.name} ones, down to about ${Math.round(main.min)} km/h.`,
     );
   if (r.slides >= 4)
-    out.push(
-      `You slid ${r.slides} times at about ${Math.round(r.angle)} degrees, ${r.howN} of them started with ${HOW_SAY[r.how]}.`,
-    );
+    out.push(`You slid ${r.slides} times at about ${Math.round(r.angle)} degrees, ${r.howN} of them started with ${HOW_SAY[r.how]}.`);
   else out.push(r.slides ? `You hardly slid: ${r.slides} ${r.slides === 1 ? 'time' : 'times'} all night.` : 'You did not slide once.');
   if (r.trail > r.ncorner * 0.25) out.push(`You were still braking as you turned in on ${r.trail} of ${r.ncorner} corners.`);
   else if (r.brakes >= 3) out.push(`You braked ${r.brakes} times, ${r.brakeSec.toFixed(1)} s at a time.`);
@@ -573,7 +573,7 @@ export function plan(r, aim, vary = 0) {
   const wander = { type: 'wander', id: 'wander', v: clamp((r.top / 3.6) * 0.72 * fast, 18, 62), radius: 230 * bend };
   const share = r.slideSec / r.t;
   const slide =
-    aim === 'Slide' || share > 0.04
+    aim === 'Slide' || (share > 0.04 && r.angle >= 16)
       ? {
           type: 'slide',
           id: 'slide',
@@ -665,7 +665,14 @@ function drive(spec, p, P, rough, seed) {
         look = 9 + v * 0.5,
         ahead = env.curve(b.s + v * 0.25);
       inp.steer = steer(
-        clamp((Math.atan2(-b.lat, look) - b.psi) * 3 - (b.r - env.curve(b.s) * v) * 0.18 + ((ahead * v * v) / (G * spec.grip)) * 0.75 + b.beta * 1.6, -1, 1),
+        clamp(
+          (Math.atan2(-b.lat, look) - b.psi) * 3 -
+            (b.r - env.curve(b.s) * v) * 0.18 +
+            ((ahead * v * v) / (G * spec.grip)) * 0.75 +
+            b.beta * 1.6,
+          -1,
+          1,
+        ),
       );
       inp.gas = v < p.v ? 1 : 0;
       b.step(DT, inp, env);
@@ -720,7 +727,7 @@ function drive(spec, p, P, rough, seed) {
       inp.steer = steer(clamp(st, -1, 1));
       let gas = 1,
         brake = 0;
-      if (b.s < into && v > allow) (gas = 0), (brake = 1);
+      if (b.s < into && v > allow) ((gas = 0), (brake = 1));
       else if (b.s < start + arc && b.s > start - 10) {
         // feel for the limit: less throttle the wider it runs or the more the tail steps out, brake if it keeps going
         gas = clamp(Math.min((2.6 - outward) / 1.6, (0.3 - Math.abs(b.beta)) / 0.14, (cap - v) / 2 + 0.5), 0, 1);
@@ -768,7 +775,7 @@ function drive(spec, p, P, rough, seed) {
         gas = 1;
         if (p.how === 'hand' || spec.drive === 'fwd') inp.hand = t < 0.4 ? 1 : 0;
         else if (p.how === 'clutch') inp.clutch = t < 0.2 ? 1 : 0;
-        else if (p.how === 'brake' || p.how === 'lift') (gas = t < 0.25 ? 0 : 1), (inp.hand = t > 0.2 && t < 0.4 ? 1 : 0);
+        else if (p.how === 'brake' || p.how === 'lift') ((gas = t < 0.25 ? 0 : 1), (inp.hand = t > 0.2 && t < 0.4 ? 1 : 0));
         else inp.hand = t < 0.3 ? 1 : 0;
       } else {
         st = clamp(0.5 + (hold - D) * 2.4 - rate * 0.25, -1, 1);
@@ -847,16 +854,49 @@ export function score(res, base, aim, P) {
   }
   if (aim === 'Slide') return 0.55 * slide + 0.45 * (time + res1 - base1);
   // easy: fewer wide moments, spins and big angles, for no more than a little pace
-  const calm = 1 + (res1 - base1) * 3 + (res.peak - base.peak) * 0.12 + (P.slide ? (res.pieces.slide.wob - base.pieces.slide.wob) * 0.3 : 0);
+  const calm =
+    1 + (res1 - base1) * 3 + (res.peak - base.peak) * 0.12 + (P.slide ? (res.pieces.slide.wob - base.pieces.slide.wob) * 0.3 : 0);
   return 0.5 * calm + 0.5 * time + Math.max(0, time - 1.012) * 6;
 }
 
 // ---------------------------------------------------------------- the long check: a whole lap, to prove a pick
 // The loop as the three districts make it: metres, and curvature x 100000. tools/gen.mjs checks it against them.
 export const ROAD_SEGS = [
-  [[180, 500], [560, 0], [240, -333], [130, 0], [250, 333], [170, 0], [150, -238], [60, 0], [180, 500]],
-  [[180, 500], [100, 0], [205, -435], [50, 0], [240, 500], [130, 0], [230, -345], [120, 0], [180, 455], [230, -526], [110, 0], [190, 400], [75, 0], [180, 500]],
-  [[180, 500], [430, -465], [960, 0], [330, 417], [200, 0], [180, 500]],
+  [
+    [180, 500],
+    [560, 0],
+    [240, -333],
+    [130, 0],
+    [250, 333],
+    [170, 0],
+    [150, -238],
+    [60, 0],
+    [180, 500],
+  ],
+  [
+    [180, 500],
+    [100, 0],
+    [205, -435],
+    [50, 0],
+    [240, 500],
+    [130, 0],
+    [230, -345],
+    [120, 0],
+    [180, 455],
+    [230, -526],
+    [110, 0],
+    [190, 400],
+    [75, 0],
+    [180, 500],
+  ],
+  [
+    [180, 500],
+    [430, -465],
+    [960, 0],
+    [330, 417],
+    [200, 0],
+    [180, 500],
+  ],
 ].flat();
 const ROAD = [];
 for (const [len, k] of ROAD_SEGS) for (let i = 0; i < len; i += 5) ROAD.push(k / 1e5);
@@ -1040,7 +1080,7 @@ export function* work(id, r, parts, now, aim) {
     factory = score(test(carSpec(id, parts, {}), Q), held, aim, Q),
     plain = specOf(id, parts);
   const laps = new Map();
-  const round = s => {
+  const round = function* (s) {
     const key = JSON.stringify(s, Object.keys(def));
     let x = laps.get(key);
     if (!x) {
@@ -1053,6 +1093,7 @@ export function* work(id, r, parts, now, aim) {
         t += l.t + bad * (aim === 'Easy' ? 5 : 1);
         pure += l.t / 4;
         spins += l.spins;
+        yield 0.92;
       }
       laps.set(key, (x = { t: t / 4, pure, spins }));
     }
@@ -1073,8 +1114,8 @@ export function* work(id, r, parts, now, aim) {
     return half;
   };
   const spun = rough(present),
-    was = round(present),
-    made = round({});
+    was = yield* round(present),
+    made = yield* round({});
   let pick = null,
     least = Infinity;
   for (const s of [set, halfway(set), walks[0].set, walks[1].set, halfway(halfway(set)), {}]) {
@@ -1084,14 +1125,14 @@ export function* work(id, r, parts, now, aim) {
     // (factory may undo more than twelve: that is one press on Reset)
     if (!n || (n > 12 && Object.keys(s).length)) continue;
     if (x.score >= run(present).score - 0.005 || x.score > run({}).score + 0.0001) continue;
-    const l = round(s);
+    const l = yield* round(s);
     if (l.spins > was.spins || l.t > was.t * 0.999 || l.t > made.t * 1.001) continue;
     if (l.pure > was.pure * (aim === 'Easy' ? 1.012 : 1.001)) continue; // steadier may cost a little pace, nothing else may
     const res = test(carSpec(id, parts, s), Q),
       mine = score(res, held, aim, Q);
     if (mine > 0.998 || mine > factory + 0.001 || rough(s) > spun) continue;
     const value = x.score + mine + (2 * l.t) / was.t;
-    if (value < least) (least = value), (pick = x);
+    if (value < least) ((least = value), (pick = x));
   }
   const to = pick ? stored(pick.set, def) : present,
     after = pick ? pick.res : base,
@@ -1119,36 +1160,51 @@ export function* work(id, r, parts, now, aim) {
   };
 }
 const corners = (P, res) => P.pieces.reduce((s, p) => s + (p.type === 'corner' ? res.pieces[p.id].t : 0), 0);
-/** One short reason for a change, tied to a number from the night. with/without: the test with the change and with it undone */
+const times = n => (n === 1 ? 'once' : n + ' times');
+/** What the change does to the slide, the biggest part of it */
+function slideWhy(r, P, a, b) {
+  const angle = P.slide.angle * DEG,
+    mine = r.slides >= 4 && r.angle >= 16 ? `your ${Math.round(r.angle)} degree slide` : `a ${Math.round(angle)} degree slide`;
+  if (r.lockOuts >= 3 && b.lock > a.lock + 0.03) return `You ran out of lock ${times(r.lockOuts)}.`;
+  const gains = [
+    [b.err - a.err, `Holds ${mine} ${((b.err - a.err) * angle).toFixed(1)}° nearer the mark.`],
+    [(a.room - b.room) * 0.8, `${Math.round((a.room - b.room) * 100)}% more lock to spare in ${mine}.`],
+    [b.wob - a.wob, `${((b.wob - a.wob) * angle).toFixed(1)}° less wobble in ${mine}.`],
+    [a.held - b.held, `Stays sideways ${Math.round((a.held - b.held) * 100)}% longer in ${mine}.`],
+  ].sort((x, y) => y[0] - x[0]);
+  const [by, text] = gains[0];
+  return by > 0.004 && !/(^| )0(\.0)?[%°]/.test(text) ? text : `Settles ${mine} a little.`;
+}
+/** One short reason for a change, tied to a number from the night and one from the test. with/without: the test with it and without */
 function why(r, P, with_, without) {
   const gains = P.pieces.map(p => [p, ((without.pieces[p.id].t - with_.pieces[p.id].t) / with_.pieces[p.id].t) * p.w]);
-  const calm = (without.wide - with_.wide) * 0.03 + (without.spins - with_.spins) * 0.06 + (without.hits - with_.hits) * 0.08;
+  const calm =
+    (without.wide - with_.wide) * 0.03 +
+    (without.spins - with_.spins) * 0.06 +
+    (without.hits - with_.hits) * 0.08 +
+    (without.wander - with_.wander) * 0.012;
   const slide = P.slide ? (without.slide - with_.slide) * 0.15 : 0;
   const [p, most] = gains.sort((a, b) => b[1] - a[1])[0];
-  if (slide > most && slide > calm)
-    return r.slides
-      ? r.lockOuts >= 3 && without.pieces.slide.lock > with_.pieces.slide.lock + 0.03
-        ? `You ran out of lock ${r.lockOuts} times.`
-        : `Holds your ${Math.round(r.angle)} degree slides better.`
-      : 'Holds a 30 degree slide better: you made none to copy.';
-  if (calm > most && calm > 0)
+  if (slide > most && slide > calm && slide > 0.0005) return slideWhy(r, P, with_.pieces.slide, without.pieces.slide);
+  if (calm > most && calm > 0.0005)
     return r.spins
-      ? `Calmer: you spun ${r.spins === 1 ? 'once' : r.spins + ' times'}.`
+      ? `Steadier in rough hands. You spun ${times(r.spins)}.`
       : r.hits
-        ? `Fewer wide moments: you touched something ${r.hits} times.`
-        : `Fewer wide moments in your ${r.ncorner} corners.`;
-  if (most <= 0) return `Works with the other changes over your ${r.ncorner} corners.`;
+        ? `Steadier in rough hands. You touched something ${times(r.hits)}.`
+        : `Steadier in rough hands over your ${r.ncorner} corners.`;
+  if (most <= 0.00002) return `Only pays off with the other changes, over your ${r.ncorner} corners.`;
+  const sec = without.pieces[p.id].t - with_.pieces[p.id].t,
+    by = sec < 0.01 ? 'A touch' : `${sec.toFixed(2)} s`;
   if (p.type === 'corner') {
     const c = r.corners[KIND_C.indexOf(p.id)];
-    return `Faster in your ${c.name} bends: ${c.n} of them, down to ${Math.round(c.min)} km/h.`;
+    return `${by} quicker in your ${c.name} bends (${c.n} at ${Math.round(c.min)} km/h).`;
   }
-  if (p.type === 'launch')
-    return r.launches
-      ? `Away quicker from your ${r.launches} standing ${r.launches === 1 ? 'start' : 'starts'}.`
-      : `Pulls harder up to 100 km/h.`;
-  if (p.type === 'stop')
-    return r.brakes ? `Stops better: you braked from ${Math.round(r.brakeFrom)} km/h on average.` : 'Stops a little shorter.';
-  return `Faster on the straights: your best was ${Math.round(r.top)} km/h.`;
+  if (p.type === 'launch') return `${by} quicker up to ${Math.round(p.to * 3.6)} km/h.`;
+  if (p.type === 'stop') {
+    const m = without.pieces.stop.dist - with_.pieces.stop.dist;
+    return `Stops ${m.toFixed(1)} m shorter from ${Math.round(p.from * 3.6)} km/h.`;
+  }
+  return `${by} quicker on your straights (your best was ${Math.round(r.top)} km/h).`;
 }
 /** 0 to 100 and 100 to 0 on a flat road, and figures from their own test: { name, before, after, better (-1, 0, 1) } */
 function figures(P, base, after, spec0, spec1) {
@@ -1170,7 +1226,7 @@ function figures(P, base, after, spec0, spec1) {
     name,
     before: text(a),
     after: text(b),
-    better: text(a) === text(b) ? 0 : (b < a) === lower ? 1 : -1,
+    better: text(a) === text(b) ? 0 : b < a === lower ? 1 : -1,
   });
   const s = v => v.toFixed(2) + ' s';
   const out = [

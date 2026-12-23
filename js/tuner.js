@@ -1,6 +1,8 @@
 // The mechanic's bench: fine setup screen and the slide gauge.
 import { Body } from './drive.js';
-import { GROUPS, SLIDERS, PRESETS, preset, range } from './setup.js';
+import { GROUPS, SLIDERS, SLIDER, PRESETS, preset, range, clean } from './setup.js';
+import { AIMS, NIGHT, read as readNight, picture, suggest, work, fitting } from './gen.js';
+import { HIRE, CLASSES, PARTS, PART_IDS, PART_LEVELS, ratingOf } from './career.js';
 
 const DT = 1 / 60,
   FLAT = { curve: () => 0, half: 1e6, wet: 0, draft: 0 },
@@ -49,6 +51,13 @@ export function figures(spec) {
 }
 
 const MECHANIC = ['Gen', 'ゲンさん'];
+const money = n => '¥' + n.toLocaleString('en-US');
+const NIGHT_SAY = `A night is ${NIGHT / 60} minutes of driving. The clock stops when you do.`;
+const AIM_SAY = {
+  Quick: 'Least time over your corners and straights.',
+  Slide: 'Holds the angle you like, with lock to spare.',
+  Easy: 'Steadier, with fewer wide moments, for a little pace.',
+};
 const num = v => (Math.round(v * 100) / 100).toString();
 const show = (key, v, unit) =>
   key[0] === 'g' || key === 'fd' || unit === 'bar'
@@ -62,7 +71,7 @@ const show = (key, v, unit) =>
           : num(v);
 
 export function createTuner(kit) {
-  const { h, button, panel, badge, career, act, sound, say, pop, carName, render } = kit;
+  const { h, button, panel, badge, career, act, sound, say, pop, go, carName, render, buy, payBar } = kit;
   const sel = {};
   let timer = 0;
   // Backspace in the name box must edit the name, not leave the screen (this listener is added before the menu's own)
@@ -89,13 +98,358 @@ export function createTuner(kit) {
     say(msg);
   };
 
+  // ------------------------------------------------------------ Gen for a night (js/gen.js)
+  const jobs = new Map(); // finished and running sheets, by what they were worked out from
+  let working = null,
+    meter = null;
+  const gear = () => career.state.gen;
+  const nightOf = id => gear()?.cars[id];
+  const hire = () =>
+    buy(
+      'Gen for a night',
+      HIRE,
+      () => {
+        const r = career.hireGen();
+        if (!r.ok) return pop(r.why, 'warn');
+        jobs.clear();
+        redraw('Gen is riding with you');
+      },
+      { key: 'hire' },
+    );
+  /** A sheet worked out a little each frame: null until it is ready */
+  function job(key, make) {
+    let j = jobs.get(key);
+    if (!j) {
+      if (jobs.size > 12) jobs.delete(jobs.keys().next().value);
+      jobs.set(key, (j = { it: make(), at: 0, done: false, out: null }));
+    }
+    if (!j.done && working !== j) {
+      working = j;
+      const tick = () => {
+        // left for another job, or nobody is looking
+        if (working !== j || !meter?.isConnected) return (working = working === j ? null : working);
+        const from = performance.now();
+        do {
+          const x = j.it.next();
+          if (x.done) {
+            j.done = true;
+            j.out = x.value;
+            working = null;
+            return render();
+          }
+          j.at = x.value ?? j.at;
+        } while (performance.now() - from < 12);
+        if (meter.firstChild) meter.firstChild.style.width = Math.round(j.at * 100) + '%';
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    }
+    return j.done ? j : null;
+  }
+  const busy = () => {
+    meter = h('div', { class: 'tn-busy' }, h('i'));
+    return h('div', { class: 'tn-note', role: 'status' }, h('p', { text: 'Gen is working' }), meter);
+  };
+  const figureRows = rows =>
+    h(
+      'table',
+      { class: 'tn-figs' },
+      h('caption', { text: 'On your test drive' }),
+      rows.map(f =>
+        h(
+          'tr',
+          {},
+          h('th', { text: f.name }),
+          h('td', { text: f.before }),
+          h('td', { class: f.better > 0 ? 'cm-good' : f.better < 0 ? 'tn-worse' : '', text: f.after }),
+        ),
+      ),
+    );
+  const hireCard = again =>
+    h(
+      'div',
+      { class: 'tn-note' },
+      h('p', {
+        text: again
+          ? 'Another night starts his notes again.'
+          : 'He rides along, learns how you drive, then builds a whole setup and says which parts to fit.',
+      }),
+      h('p', { text: NIGHT_SAY }),
+      button(`Hire Gen for a night, ${money(HIRE)}`, hire, {
+        class: 'cm-primary',
+        'data-k': 'hire',
+        'aria-disabled': career.state.cash < HIRE ? 'true' : null,
+        why: 'Not enough money',
+      }),
+    );
+  const same = (id, a, b) => {
+    const def = career.setupDefaults(id);
+    return JSON.stringify(clean(a, def)) === JSON.stringify(clean(b, def));
+  };
+
+  function hired(id) {
+    const gen = gear(),
+      head = h('p', { class: 'tn-head tn-gen' }, 'Gen for a night ', h('span', { lang: 'ja', text: MECHANIC[1] }));
+    if (!gen) return [head, hireCard()];
+    const night = nightOf(id);
+    if (gen.left > 0) {
+      const seen = Math.floor((night?.[0] || 0) / 60);
+      return [
+        head,
+        h(
+          'div',
+          { class: 'tn-note' },
+          h('p', { text: `Riding with you: ${Math.ceil(gen.left / 60)} min left.` }),
+          h('p', { text: seen ? `He has had ${seen} min in this car.` : 'He has not ridden in this car yet.' }),
+          h('p', { text: NIGHT_SAY }),
+        ),
+      ];
+    }
+    const r = readNight(night);
+    if (!r)
+      return [
+        head,
+        h(
+          'div',
+          { class: 'tn-note' },
+          h('p', { text: night ? 'Too little time in this car to build a sheet.' : 'He did not ride in this one.' }),
+        ),
+        hireCard(true),
+      ];
+    return [head, ...report(id, r, night), hireCard(true)];
+  }
+
+  function report(id, r, night) {
+    const carState = career.state.cars[id],
+      fit = gear().fit?.[id],
+      now = carState.setup || {},
+      fitted = !!fit && same(id, now, fit.to),
+      // fitted or not, his sheet is measured from what you had
+      base = fitted ? fit.from : now,
+      pickAim = suggest(r),
+      aim = (sel.aim ||= {})[id] || pickAim,
+      parts = carState.parts,
+      stamp = JSON.stringify([id, aim, night, parts, base]);
+    const out = [
+      h(
+        'div',
+        { class: 'tn-note' },
+        picture(r).map(text => h('p', { text })),
+      ),
+      h(
+        'div',
+        { class: 'tn-chips', role: 'group', 'aria-label': 'Aim' },
+        AIMS.map(a =>
+          chip(
+            a === pickAim ? a + ' (his pick)' : a,
+            a === aim,
+            () => {
+              sel.aim[id] = a;
+              sound('ok');
+              render();
+            },
+            'aim-' + a,
+          ),
+        ),
+      ),
+      h('p', { class: 'tn-small', text: AIM_SAY[aim] }),
+    ];
+    const j = job('s' + stamp, () => work(id, r, parts, base, aim));
+    if (!j) return [...out, busy()];
+    const s = j.out;
+    if (!s) return [...out, h('div', { class: 'tn-note' }, h('p', { text: 'Not enough corners to go on. Drive some and hire me again.' }))];
+    const free = career.slots(id).findIndex(x => !x),
+      saved = career.slots(id).some(x => x && x.name === 'Gen' && same(id, x.setup, s.setup));
+    if (!s.changes.length)
+      out.push(h('div', { class: 'tn-note' }, h('p', { text: 'I cannot beat what you have by enough to matter. Leave it as it is.' })));
+    else {
+      out.push(
+        figureRows(s.figures),
+        ...GROUPS.map(([g, name]) => {
+          const list = s.changes.filter(c => SLIDER[c.key].group === g);
+          return list.length
+            ? h(
+                'div',
+                { class: 'tn-group' },
+                h('p', { class: 'tn-head', text: name }),
+                list.map(c =>
+                  h(
+                    'div',
+                    { class: 'tn-change' },
+                    h(
+                      'div',
+                      { class: 'tn-label' },
+                      h('span', { text: SLIDER[c.key].name }),
+                      h('b', { class: 'tn-value', text: show(c.key, c.from, SLIDER[c.key].unit) }),
+                      h('b', { class: 'tn-value tn-moved', text: '→ ' + show(c.key, c.to, SLIDER[c.key].unit) }),
+                    ),
+                    h('p', { class: 'tn-small', text: c.why }),
+                  ),
+                ),
+              )
+            : null;
+        }),
+      );
+    }
+    const putBack = !!fit && !same(id, now, fit.from);
+    out.push(
+      h(
+        'div',
+        { class: 'tn-actions' },
+        s.changes.length
+          ? button(
+              fitted && same(id, now, s.setup) ? 'Fitted' : 'Fit it',
+              () => {
+                const from = fitted ? fit.from : { ...now };
+                if (!career.applySheet(id, s.setup).ok) return;
+                (gear().fit ||= {})[id] = { aim, from: { ...from }, to: { ...s.setup } };
+                redraw("Gen's setup fitted");
+              },
+              {
+                class: 'cm-primary',
+                'data-k': 'gen-fit',
+                'aria-disabled': same(id, now, s.setup) ? 'true' : null,
+                why: 'It is on the car',
+              },
+            )
+          : null,
+        fit
+          ? button(
+              'Put mine back',
+              () => {
+                career.applySheet(id, fit.from);
+                redraw('Your own setup is back');
+              },
+              { 'data-k': 'gen-back', 'aria-disabled': putBack ? null : 'true', why: 'Yours is on the car' },
+            )
+          : null,
+        s.changes.length
+          ? button(
+              'Save as Gen',
+              () => {
+                career.applySheet(id, s.setup, free, 'Gen');
+                redraw('Saved');
+              },
+              {
+                'data-k': 'gen-save',
+                'aria-disabled': free < 0 || saved ? 'true' : null,
+                why: saved ? 'Already saved' : 'All three slots are full',
+              },
+            )
+          : null,
+      ),
+      ...partsSheet(id, r, night, aim, base),
+    );
+    return out;
+  }
+
+  function partsSheet(id, r, night, aim, base) {
+    const carState = career.state.cars[id],
+      levels = carState.parts,
+      have = Object.fromEntries(PART_IDS.map(p => [p, career.ownedLevel(id, p)])),
+      lowest = CLASSES.indexOf(ratingOf(id, {}).class),
+      current = career.rating(id).class;
+    sel.cls ||= {};
+    const cls = sel.cls[id] && CLASSES.indexOf(sel.cls[id]) >= lowest ? sel.cls[id] : current;
+    const out = [
+      h('p', { class: 'tn-head', text: 'Parts, from what you own' }),
+      h(
+        'div',
+        { class: 'tn-chips', role: 'group', 'aria-label': 'Class limit' },
+        CLASSES.slice(lowest).map(c =>
+          chip(
+            'Class ' + c,
+            c === cls,
+            () => {
+              sel.cls[id] = c;
+              sound('ok');
+              render();
+            },
+            'cls-' + c,
+          ),
+        ),
+      ),
+    ];
+    const j = job('p' + JSON.stringify([id, aim, cls, night, levels, have, base]), () =>
+      fitting(id, r, { levels: { ...levels }, have, cost: p => career.partCost(id, p) }, cls, aim, base),
+    );
+    if (!j) return [...out, busy()];
+    const x = j.out;
+    if (!x) return [...out, h('div', { class: 'tn-note' }, h('p', { text: `Nothing you own gets it down to class ${cls}.` }))];
+    const lv = (p, n) => PART_LEVELS[p][n];
+    if (!x.changes.length)
+      out.push(h('div', { class: 'tn-note' }, h('p', { text: `What is on it is the best you own for class ${cls}.` })));
+    else
+      out.push(
+        h(
+          'div',
+          { class: 'tn-note' },
+          x.changes.map(c => h('p', { text: `${c.name}: ${lv(c.part, c.from)} → ${lv(c.part, c.to)}` })),
+          h('div', { class: 'cm-sub' }, badge(x.before), h('span', { text: '→' }), badge(x.rating)),
+        ),
+        figureRows(x.figures),
+        button(
+          'Fit these: free',
+          () => {
+            for (const c of x.changes) career.fitPart(id, c.part, c.to);
+            redraw('Parts fitted');
+          },
+          { class: 'cm-primary', 'data-k': 'gen-parts' },
+        ),
+      );
+    if (x.buy) {
+      const { part, level, cost, gain } = x.buy;
+      out.push(
+        h(
+          'div',
+          { class: 'tn-note' },
+          h('p', { text: `Buy next: ${PART_LEVELS[part][level]}, ${money(cost)}.` }),
+          h('p', { text: `${(gain * 100).toFixed(1)}% better on your test.` }),
+          button(`See it under ${PARTS[part].name}`, () => kit.tuneAt(id, part), { 'data-k': 'gen-buy' }),
+        ),
+      );
+    }
+    return out;
+  }
+
+  /** The button for the open car in the garage */
+  function hireButton(id) {
+    const gen = gear(),
+      see = () => {
+        sel.car = id;
+        sel.tab = 'notes';
+        go('setup', id);
+      };
+    const props = { 'data-k': 'gen' };
+    if (gen?.left > 0) return button(`Gen: ${Math.ceil(gen.left / 60)} min left`, see, props);
+    if (gen && readNight(gen.cars[id])) return button("Gen's sheet", see, props);
+    return button(
+      'Hire Gen for a night',
+      () =>
+        buy(
+          'Gen for a night. ' + NIGHT_SAY,
+          HIRE,
+          () => {
+            const r = career.hireGen();
+            if (!r.ok) return pop(r.why, 'warn');
+            jobs.clear();
+            redraw('Gen is riding with you');
+          },
+          { key: 'gen' },
+        ),
+      props,
+    );
+  }
+
+  const chip = (label, on, fn, key) => button(label, fn, { 'data-k': key, 'aria-pressed': String(on), class: 'tn-chip' });
+
   function screen(id) {
     const def = career.setupDefaults(id),
       report = act('driftLog')?.report(career.spec(id)) || null,
       todo = report?.findings.filter(f => f.key && !f.done).length || 0;
     if (sel.car !== id) {
       sel.car = id;
-      sel.tab = todo ? 'notes' : 'steer';
+      sel.tab = todo || (gear() && !gear().left && readNight(nightOf(id))) ? 'notes' : 'steer';
       sel.before = null;
     }
     const tab = sel.tab;
@@ -226,11 +580,10 @@ export function createTuner(kit) {
       ];
     };
 
-    const chip = (label, on, fn, key) => button(label, fn, { 'data-k': key, 'aria-pressed': String(on), class: 'tn-chip' });
     const stored = JSON.stringify(career.state.cars[id]?.setup || {});
     const tabs = [['notes', todo ? `Notes (${todo})` : 'Notes'], ...GROUPS],
       drive = career.spec(id).drive;
-    const rows = tab === 'notes' ? notes() : SLIDERS.filter(s => s.group === tab && s.key in def).map(slider);
+    const rows = tab === 'notes' ? [...notes(), ...hired(id)] : SLIDERS.filter(s => s.group === tab && s.key in def).map(slider);
     paintSpeeds();
     figure();
 
@@ -323,7 +676,7 @@ export function createTuner(kit) {
           ),
         ),
       ],
-      read,
+      payBar() || read,
     );
     root.classList.add('tn-panel');
     // on a phone the tabs are one scrolling row: keep the open one in sight
@@ -334,7 +687,37 @@ export function createTuner(kit) {
     });
     return root;
   }
-  return { screen };
+  return { screen, hireButton };
+}
+
+/** While he rides: his name and the minutes left, quiet unless something changes, and now and then one line */
+export function createRide({ h }) {
+  const min = h('b'),
+    head = h('div', { class: 'tn-ride-head' }, h('span', { text: 'Gen' }), h('span', { lang: 'ja', text: 'ゲンさん' }), min),
+    line = h('p'),
+    el = h('div', { class: 'hud-gen', hidden: true, role: 'status' }, head, line);
+  const seen = {};
+  const set = (key, v, write) => seen[key] !== v && write((seen[key] = v));
+  let until = 0;
+  return {
+    el,
+    update(x) {
+      set('on', !!x, on => (el.hidden = !on));
+      if (!x) return;
+      const now = performance.now();
+      set('min', x.min, v => {
+        min.textContent = v ? v + ' min' : '';
+        until = now + 5000;
+      });
+      // the line says who is speaking itself
+      set('line', x.line || '', v => {
+        const text = v.replace(/^Gen: /, '');
+        line.textContent = text.charAt(0).toUpperCase() + text.slice(1);
+        line.hidden = !v;
+      });
+      set('calm', !x.line && now > until, v => el.classList.toggle('calm', v));
+    },
+  };
 }
 
 export function createSlideGauge({ h }) {
