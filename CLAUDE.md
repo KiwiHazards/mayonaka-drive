@@ -61,6 +61,7 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/page/popups.js`, `tools/page/signals.js` | Pop-up lamps shut, half and open from every side; downtown indicators over a drive, hazards, casual triangle counts, every traffic model signalling and braking |
 | `tools/finds.mjs`, `tools/page/finds.js` | Barn finds: money and saves over random runs, pacing (Node); clearance of each place and the drive from rumour to car, in the game |
 | `tools/stash.mjs`, `tools/page/stash.js` | Hidden parts: rules and saves (Node); clearance of each place, picking it up, a picture of each |
+| `tools/touch.mjs` | Phone: real touches from the title to the road, nothing lying over a button, gas and brake. Run it at 390 844 and 844 390 after touching the HUD or menus' CSS |
 | `tools/page/clash.js` | Rivals against traffic in the loop races: overlaps (must be 0), crashes, times. Also runs on an older build |
 | `tools/parts.mjs`, `tools/buys.mjs OUT W H` | Buying parts and going back to older ones at random, Node only; trying on, asking and paying in the garage by keyboard, desktop or phone (both exit with 1) |
 | `tools/gen.mjs [save] [drivers only=slider] [parts FROM COUNT]`, `tools/page/gen.js` | Gen: broken saves, three made-up drivers in three cars (his setups against factory and a poor one, on a drive he does not know), his parts against random and greedy ones. Slow: run the parts side by side, `parts` in fifties (exits with 1). In the game: hire, drive, report, fit, reload, put back |
