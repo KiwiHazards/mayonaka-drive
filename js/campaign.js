@@ -12,6 +12,7 @@ import { Ghost } from './ghost.js';
 import { REF } from './goldghost.js';
 import { createFindsWorld } from './finds-world.js';
 import { Nights } from './nights.js';
+import { Ending } from './ending.js';
 import { Ride } from './gen.js';
 import { Battles, FAR } from './battle.js';
 import { Meet } from './meet.js';
@@ -80,6 +81,7 @@ export class Campaign {
     this.battle = new Battles(this);
     this.meet = new Meet(this);
     this.workshop = new Workshop(this);
+    this.ending = new Ending(this);
     this.body = new Body({
       power: 1e5,
       mass: 1000,
@@ -155,6 +157,7 @@ export class Campaign {
     this.nights.begin();
   }
   leaveMode() {
+    this.ending.stop();
     const { S, U } = this.E;
     this.clearRivals();
     this.E.fx.clearMarkers();
@@ -227,8 +230,10 @@ export class Campaign {
       const at = {};
       for (const e of EVENTS)
         if (here(e)) {
-          const st = this.career.status(e.id).status;
-          if (st !== 'locked' && (!at[e.spot] || at[e.spot].st === 'done')) at[e.spot] = { e, st };
+          const st = this.career.status(e.id).status,
+            has = at[e.spot];
+          // events share spots: the one picked on the map, then the first still open
+          if (st !== 'locked' && (!has || e.id === this.wanted || (has.st === 'done' && has.e.id !== this.wanted))) at[e.spot] = { e, st };
         }
       for (const { e } of Object.values(at)) add(e, e.type, KERB);
       for (const s of SHOPS) if (here(s)) add(s, s.kind, KERB);
@@ -354,9 +359,10 @@ export class Campaign {
       me = specOf(st.current, st.cars[st.current]?.parts), // parts only: your setup must not change how fast rivals are
       own = specOf(ev.id && !ev.slip ? RIVALS[r.id].car : r.car, {}), // in the story a car they won does not change how quick they are
       spec = { ...own },
-      want = ev.skill ?? r.skill - 0.012 * (5 - ev.chapter),
+      skill = r.skill + (ev.lift || 0), // old friends have been practising
+      want = ev.skill ?? skill - 0.012 * (5 - ev.chapter),
       mix = (a, b) => a ** 0.6 * b ** 0.4;
-    spec.power = mix(me.power / me.mass, own.power / own.mass) * own.mass * lerp(0.94, 1.04, clamp((r.skill - 0.8) / 0.22, 0, 1));
+    spec.power = mix(me.power / me.mass, own.power / own.mass) * own.mass * lerp(0.94, 1.04, clamp((skill - 0.8) / 0.22, 0, 1));
     spec.grip = mix(me.grip, own.grip);
     spec.aero = lerp(me.aero, own.aero, 0.4);
     spec.brake = mix(me.brake, own.brake);
@@ -441,6 +447,7 @@ export class Campaign {
   update(dt) {
     const { S, P } = this.E,
       b = this.body;
+    if (this.mode === 'ending') return this.ending.step(dt); // it has the road to itself (js/ending.js)
     this.nights.step(dt);
     if (dt <= 0) return;
     this.finds.step(dt);

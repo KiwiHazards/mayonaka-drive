@@ -59,6 +59,8 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/page/slips.js PART=flow`, `meet` or `rate RACES= DRIVERS= SEED= TUNE={}` | Pink slips in the game, with real reloads; the same from a real car meet; how often the automatic driver (0.9 is average) wins, per car |
 | `tools/page/interiors.js` | Cabins from the seat, looking down, through the side windows, a barn find; `VIEW='"check"'` measures hidden gauges, hands, windscreen, triangles, casual mode |
 | `tools/quality.mjs [OLD_DIR]`, `tools/page/speed.js` | The quality controller on made-up frame times (exits with 1); the speed test stepped by hand, everything as it was afterwards (`W=480 H=270`) |
+| `tools/chapter5.mjs OLD_DIR`, `tools/page/chapter5.js` | Old saves unchanged by the chapter 5 events (Node); those events driven beside the finale |
+| `tools/ending.mjs OUT W H [1]`, `tools/page/ending.js` | Pictures of the ending; that it restores everything, from downtown too, and when it may start |
 | `tools/page/joined.js` | Features built apart, together: a changing night through the garage and a meet, a found car in the workshop and at a pink slip, a find that waits for a battle |
 | `tools/page/shops.js` | Downtown shops: clearance, guidance, drive up, buy, leave, stills |
 | `tools/intro.mjs OUT W H [1]` | Start-up, title, save account, icon and counter, desktop or phone |
@@ -96,6 +98,7 @@ Only one district is shown at a time. `di` 0 Roppongi (street, 2220 m), 1 Shinju
 | js/interiors.js | The seven campaign cabins: `interiorOf(id)` gives seat, front, door, odds, wheel, hood, radio. Built into the cabin by `heroCabin` and `createHero` in cars.js. The casual coupe keeps its first cabin (`h.campaign`) |
 | js/quality.js | Picture quality that follows frame times, down and up, and the battery saver; `PER_LEVEL` for what a level sets on the pipeline |
 | js/speedtest.js, speedtest.css | The speed test (deck or `?speed`): six fixed scenes, the result card. Nothing is sent and nothing of the player's changes |
+| js/ending.js, ending.css | The ending after the finale: daybreak on the bridge, rivals' lines, tally, credits; restores everything afterwards. `uDay` and `uSun` in kit.js are 0 everywhere else |
 | js/popups.js | Pop-up headlamps of the Tsubame and Kagero: lids, housings, wells, hinge. `hero.popUp(0..1 or null)` holds them for pictures |
 | js/mirrors.js | Door mirrors of the campaign cars: `STYLE` per car, `mirrorShells`, `mirrorGlass`. Traffic mirrors: `pane` in cars.js |
 | js/net.js, js/districts/grid.js | Road network and routes; downtown's plots and drawing helpers made from it |

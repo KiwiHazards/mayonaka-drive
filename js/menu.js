@@ -278,6 +278,30 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     v.append(s('path', { d: n.icon }));
     return h('small', { class: 'cm-night' }, v, ` Tonight: ${n.name} `, h('span', { lang: 'ja', text: n.jp }));
   };
+  // the ending (js/ending.js), once the finale is won: marked the first time it is there, and never pushed
+  let endingNew = false;
+  const ending = item => {
+    if (!career.state.done.final || act('racing')) return null;
+    if (!career.state.ending) {
+      endingNew = true;
+      act('offeredEnding');
+    }
+    const seen = career.state.ending === 2,
+      b = item(
+        seen ? 'Watch the ending again' : 'Watch the ending',
+        '夜明け',
+        'star',
+        () => {
+          if (!act('canEnding')) return pop('Not in the middle of something', 'warn');
+          sound('ok');
+          close();
+          act('ending');
+        },
+        'ending',
+      );
+    if (endingNew && !seen) b.classList.add('cm-new');
+    return b;
+  };
   const SCREENS = {
     starter() {
       const id = (sel.starter ||= STARTERS[0]);
@@ -359,6 +383,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
           h(
             'nav',
             { class: 'cm-menu' },
+            ending(item),
             on
               ? item(
                   'Restart ' + eventById(on).name,
@@ -1119,7 +1144,6 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
               : 'Missed it';
       const money = h('span', { class: 'cm-count', text: yen(0) });
       countUp(money, r.cash || 0);
-      const rival = duel ? RIVALS[e.rivals[0]] : null;
       return panel(
         'card',
         'Results',
@@ -1149,14 +1173,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
             h('div', {}, h('dt', { text: 'Fans' }), h('dd', { text: '+' + num(r.fans) })),
             ghostFact(r.ghost, h),
           ),
-          rival
-            ? h(
-                'blockquote',
-                {},
-                h('p', { text: r.medal ? rival.after : 'Good run. Same place, any night.' }),
-                h('cite', { text: rival.name }),
-              )
-            : null,
+          lastWord(e, r),
           r.unlocked?.length
             ? h(
                 'div',
@@ -1189,7 +1206,8 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
             () => {
               sound('ok');
               close();
-              act('resume');
+              // the finale won for the first time: the night ends
+              act(e.id === 'final' && r.first && r.medal ? 'ending' : 'resume');
             },
             { class: 'cm-primary', 'data-k': 'next', 'data-first': true },
           ),
@@ -1337,11 +1355,17 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
                   h('span', { lang: 'ja', text: r.jp }),
                   h('small', { text: `${r.crew} · ${carName(drives)}` }),
                 ),
-                full && (e.rivals.length === 1 || k === e.rivals[0]) ? h('q', { text: r.before }) : null,
+                e.says?.[k]
+                  ? h('q', { text: e.says[k][0] })
+                  : full && (e.rivals.length === 1 || k === e.rivals[0])
+                    ? h('q', { text: r.before })
+                    : null,
               );
             }),
           )
         : null,
+      e.from ? said(e.from.before, e.from.who) : null,
+      finaleNote(e),
       h(
         'dl',
         { class: 'cm-facts' },
@@ -1363,6 +1387,28 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       ),
     ];
   }
+
+  /** A line from someone, with their name. who: a rival's id, or {name} */
+  const said = (text, who) => h('blockquote', {}, h('p', { text }), h('cite', { text: (RIVALS[who] || who).name }));
+  /** On the finale's card: the rest of the last night is worth doing first, and none of it is needed */
+  const finaleNote = e => {
+    if (e.id !== 'final' || career.state.done.final) return null;
+    const n = EVENTS.filter(x => x.beside && !career.state.done[x.id]).length;
+    return n
+      ? h('p', {
+          class: 'cm-note',
+          text: `${n} other ${n === 1 ? 'event is' : 'events are'} still waiting tonight. Worth seeing first, but not needed.`,
+        })
+      : null;
+  };
+  /** What is said under a result */
+  const lastWord = (e, r) => {
+    const first = e.rivals[0],
+      quit = 'Good run. Same place, any night.';
+    if (e.from) return r.medal ? said(e.from.after, e.from.who) : null;
+    if (e.says) return said(r.medal ? e.says[first][1] : quit, first);
+    return e.type === 'duel' ? said(r.medal ? RIVALS[first].after : quit, first) : null;
+  };
 
   const tuner = createTuner({
     h,

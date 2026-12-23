@@ -495,6 +495,7 @@ function frame(dt, full) {
   pickLights();
   if (S.camp) camp.finds.frame(cam); // the barn find scene has its own camera and lamps
   camp?.nights.frame(cam);
+  camp?.ending.frame(cam);
   for (const t of traffic)
     if (t.on) {
       const g = t.o.group;
@@ -684,6 +685,9 @@ function makeCampaign(saved) {
       scene,
       defs: DEFS,
       enter,
+      pickLights,
+      poseTraffic,
+      tracks: Music.TRACKS,
       setRoad,
       get forks() {
         return forks;
@@ -741,6 +745,25 @@ function makeCampaign(saved) {
     },
     saved,
   );
+  const resume = then => {
+    menu.close();
+    if (camp.mode === 'show' || camp.mode === 'done')
+      fade(() => {
+        const r = camp.ret;
+        camp.ret = null;
+        leaveShow();
+        if (r) camp.put(r.di, r.s, r.lat, 0, r.road);
+        if (r?.psi) camp.body.psi = r.psi; // out of a downtown shop, facing the way you came in
+        if (camp.career.state.current) camp.fit();
+        camp.roam();
+        if (!r) {
+          camp.put(SHOPS[0].di, SHOPS[0].s + 30, -5.4, 0, SHOPS[0].road);
+          hint();
+        }
+        then?.();
+      });
+    raceMusic(!!camp.ev, camp.ev?.id);
+  };
   menu = createMenu($('menus'), {
     career: camp.career,
     lists: { CARS, PAINTS, WHEELS, WINGS, GLOWS },
@@ -796,30 +819,25 @@ function makeCampaign(saved) {
         fade(() => {
           const e = camp.spotOf(id);
           camp.ret = null; // the place left for a shop is not where to go back to any more
+          camp.wanted = id;
           menu.close();
           leaveShow();
           camp.roam();
           camp.put(e.di, e.s - 34, -5.4, 0, e.road);
           if (camp.career.state.current) camp.fit();
         }),
-      resume: then => {
+      resume,
+      // the ending, from the results of the finale or from the menu
+      canEnding: () => camp.ending.can(),
+      offeredEnding: () => camp.ending.offered(),
+      ending: () => {
+        const play = () => {
+          raceMusic(false); // the finale's tune is over
+          camp.ending.play();
+        };
+        if (camp.mode !== 'roam') return resume(play);
         menu.close();
-        if (camp.mode === 'show' || camp.mode === 'done')
-          fade(() => {
-            const r = camp.ret;
-            camp.ret = null;
-            leaveShow();
-            if (r) camp.put(r.di, r.s, r.lat, 0, r.road);
-            if (r?.psi) camp.body.psi = r.psi; // out of a downtown shop, facing the way you came in
-            if (camp.career.state.current) camp.fit();
-            camp.roam();
-            if (!r) {
-              camp.put(SHOPS[0].di, SHOPS[0].s + 30, -5.4, 0, SHOPS[0].road);
-              hint();
-            }
-            then?.();
-          });
-        raceMusic(!!camp.ev, camp.ev?.id);
+        fade(play);
       },
       toTitle: () => fade(() => toTitle()),
       changed: () => {
@@ -1176,7 +1194,7 @@ function ui(now) {
   $('gear').textContent = S.run ? (S.v < 0.4 && !S.camp ? 'N' : S.gear) : 'P';
   if (S.camp) {
     lessons.update(Math.min(0.2, (now - (ui.was || now)) / 1000));
-    menu.hud(menu.isOpen || camp.mode === 'show' || S.photo ? null : camp.hud());
+    menu.hud(menu.isOpen || camp.mode === 'show' || camp.mode === 'ending' || S.photo ? null : camp.hud());
     document.body.classList.toggle('menu', menu.isOpen);
   }
   const e = (ui.e ||= $('eq').getContext('2d')),
@@ -1479,7 +1497,7 @@ function loop(now) {
   frame(S.photo ? 0 : dt);
   if (S.camp) {
     const b = camp.body,
-      live = !menu.isOpen && camp.mode !== 'show';
+      live = !menu.isOpen && camp.mode !== 'show' && camp.mode !== 'ending';
     menu.gps.update(dt, live && !S.photo ? { road: S.road, s: b.s, lat: b.lat, psi: b.psi, v: b.speed } : null);
     P.engine?.({
       voice: b.spec.voice || 'four',
@@ -1524,7 +1542,7 @@ async function boot(data) {
   bar(0.1, 'Warming up');
   await tick();
   const jp =
-    '面封鎖独記録教習、。〜ぁあぃいぅうぇえぉおかがきぎくぐけげこごさざしじすずせぜそぞただちぢっつづてでとどなにぬねのはばぱひびぴふぶぷへべぺほぼぽまみむめもゃやゅゆょよらりるれろゎわゐゑをんァアィイゥウェエォオカガキギクグケゲコゴサザシジスズセゼソゾタダチヂッツヅテデトドナニヌネノハバパヒビピフブプヘベペホボポマミムメモャヤュユョヨラリルレロヮワヰヱヲンヴヵヶヷヸヹヺ・ー一丁三下不丑中串丸丹主乃也乱予二五井交京人今会価倉倶健備先光入全八公六兵円冴冷処出分切列初制刺刻前劇力動勝北千午半南占印原取口古台司名呑周味咲品員哲唄唐喫営噌四回団囲図国園地堂場塔塗塩士声売夏多夜夢大天太夫央奏奴姫子安定宝室宮宵宿寄富対寿将小局居屋山岸島川工差巳市席帯常平底店度座庫康彗影後心必急恋想意慎戸所手打拍揚摩放整文料新旅日明星映春時曜曲書替最月有朝木本杯東板枝校根桃桜棋森業極楽横樺橋橘機檬檸次歌歓止正武歩歯水永求汐江池決河油泉注洋浜浦海深渋港湘湯湾満源溜滑滞演漬潮瀬灯炉炒点烏焼煎煙煮熟熱燗牡物特状猫玉王珀珈珠理琥琲環生産田男町画番白百盛盤目直看真石碁確社祭禁福秀科穴空立端第筏管篠紅純紫絵絹緑線練美羽老職肉肌胃腐腸舗舟航船色芝花苑英茜茶荒荘華落葉蔵薇薔薫薬藤蘭虫蛸行街衛衣装西見覧観計記設話謡谷豆負貨販貸賊質赤走足路身車転輸辛辰込迎送逆通速運道邪部都酒醤野金鉛銀錨録長門閉間闘陸階際雀雨雪雫雲電青非靴鞄音風飛食飯餃館首馬駅駐高魚鮑鮨鮪鯛鰹鳥麦麺麻黒龍－２４万亭保免具内凪化卓合呉命和器型堀夕外婦家屑属岩嵐嶺帆年広廊弦徒御房技数斗昭晴服末村松柳栗比気汽波流火焙無版留発發神秋税筆粧紳絶翠自菓葵藍虎虹衆術譜貴賞超遊銘限雅霧露靖響須飲飾香鳳鳴鶏鶴巻政磁勤断早稽終角賃連蛍測橙始過給圧警告追加照号商噂師律暁材架洗艇調資騒豪上彩林緒袋軽集検証鷹稲妻付受性能省';
+    '面封鎖独記録教習、。〜ぁあぃいぅうぇえぉおかがきぎくぐけげこごさざしじすずせぜそぞただちぢっつづてでとどなにぬねのはばぱひびぴふぶぷへべぺほぼぽまみむめもゃやゅゆょよらりるれろゎわゐゑをんァアィイゥウェエォオカガキギクグケゲコゴサザシジスズセゼソゾタダチヂッツヅテデトドナニヌネノハバパヒビピフブプヘベペホボポマミムメモャヤュユョヨラリルレロヮワヰヱヲンヴヵヶヷヸヹヺ・ー一丁三下不丑中串丸丹主乃也乱予二五井交京人今会価倉倶健備先光入全八公六兵円冴冷処出分切列初制刺刻前劇力動勝北千午半南占印原取口古台司名呑周味咲品員哲唄唐喫営噌四回団囲図国園地堂場塔塗塩士声売夏多夜夢大天太夫央奏奴姫子安定宝室宮宵宿寄富対寿将小局居屋山岸島川工差巳市席帯常平底店度座庫康彗影後心必急恋想意慎戸所手打拍揚摩放整文料新旅日明星映春時曜曲書替最月有朝木本杯東板枝校根桃桜棋森業極楽横樺橋橘機檬檸次歌歓止正武歩歯水永求汐江池決河油泉注洋浜浦海深渋港湘湯湾満源溜滑滞演漬潮瀬灯炉炒点烏焼煎煙煮熟熱燗牡物特状猫玉王珀珈珠理琥琲環生産田男町画番白百盛盤目直看真石碁確社祭禁福秀科穴空立端第筏管篠紅純紫絵絹緑線練美羽老職肉肌胃腐腸舗舟航船色芝花苑英茜茶荒荘華落葉蔵薇薔薫薬藤蘭虫蛸行街衛衣装西見覧観計記設話謡谷豆負貨販貸賊質赤走足路身車転輸辛辰込迎送逆通速運道邪部都酒醤野金鉛銀錨録長門閉間闘陸階際雀雨雪雫雲電青非靴鞄音風飛食飯餃館首馬駅駐高魚鮑鮨鮪鯛鰹鳥麦麺麻黒龍－２４万亭保免具内凪化卓合呉命和器型堀夕外婦家屑属岩嵐嶺帆年広廊弦徒御房技数斗昭晴服末村松柳栗比気汽波流火焙無版留発發神秋税筆粧紳絶翠自菓葵藍虎虹衆術譜貴賞超遊銘限雅霧露靖響須飲飾香鳳鳴鶏鶴巻政磁勤断早稽終角賃連蛍測橙始過給圧警告追加照号商噂師律暁材架洗艇調資騒豪上彩林緒袋軽集検証鷹稲妻付受性能省代沈沢濡起';
   try {
     await Promise.race([document.fonts.load('16px DotGothic16', jp), new Promise(r => setTimeout(r, 4000))]);
   } catch {}

@@ -966,6 +966,151 @@ EVENTS.push(
     { closed: true, rain: true, course: ['showa', 'kuramae', 'hibiya', 'harumi', 'hakusan', 'sotobori'] },
   ),
 );
+// The last night (chapter 5) beside the finale: none of these is needed for it, and none is a boss. They come at the very end,
+// so the order of the others stays as it was. beside: not counted when a highway battle's pay is worked out (prize below).
+// lift: how much faster than usual the rivals drive here. says: a new line before and after for a rival of this event.
+// from: the same from someone who is not on the road.
+const BESIDE = EVENTS.length;
+EVENTS.push(
+  ev(
+    5,
+    'friends5',
+    'race',
+    'r4',
+    L(1),
+    null,
+    'Still up',
+    'みんな起きてる',
+    'Everyone you met on the way, one more lap before anyone goes home.',
+    ['taichi', 'riku', 'saeko', 'nao', 'mari'],
+    0.3,
+    3600000,
+    2400,
+    {
+      lift: 0.09,
+      says: {
+        taichi: ['I closed early. Nobody tell the regulars.', 'Two extra eggs. Do not argue.'],
+        riku: ['I bought a scooter. Still brought the car.', 'Still faster than my scooter.'],
+        saeko: ['Day off tomorrow. My pulse can do what it likes.', 'Resting rate ninety. Worth it.'],
+        nao: ['The flower auction can start without me. Once.', 'I saved you a flower. It is slightly squashed.'],
+        mari: ['The band is listening on the radio. Play something fast.', 'No encore tonight. Soon.'],
+      },
+    },
+  ),
+  ev(
+    5,
+    'gen5',
+    'duel',
+    'r5',
+    L(1),
+    null,
+    'Off duty again',
+    'また非番',
+    'Gen wants the long way round, and he knows where it is quickest.',
+    ['gen'],
+    0.4,
+    3500000,
+    2300,
+    {
+      lift: 0.06,
+      says: { gen: ['I switched the meter off again. This one goes on no receipt.', 'No charge. Get home safe, boss.'] },
+    },
+  ),
+  ev(
+    5,
+    'wet5',
+    'drift',
+    'r3',
+    M(1200),
+    null,
+    'Wet neon',
+    '濡れたネオン',
+    'A rainy evening on the neon street. Paint it sideways.',
+    [],
+    0,
+    3000000,
+    2200,
+    {
+      ...drift(1300),
+      rain: true,
+      from: {
+        who: 'jun',
+        before: 'It is raining on my new signs. Go and splash some light on them.',
+        after: 'All that spray, and my signs still looked good. So did you.',
+      },
+    },
+  ),
+  ev(
+    5,
+    'last5',
+    'tofu',
+    'c2',
+    TO('the noodle stall', '屋台', 'shinjuku', 1900, 3938),
+    null,
+    'Last order',
+    '最後の注文',
+    'Silk tofu from the north side to Shinjuku, for the last bowl of the night.',
+    [],
+    0.35,
+    3300000,
+    2300,
+    {
+      from: {
+        who: { name: 'Chiyo Sawada', jp: '沢田千代' },
+        before: 'Taichi has parked his stall in Shinjuku. My last block of the night. If it breaks, you eat it.',
+        after: 'Not one corner broken. Come for breakfast.',
+      },
+    },
+  ),
+  ev(
+    5,
+    'lap5',
+    'time',
+    's7',
+    L(1),
+    null,
+    'Before moonset',
+    '月が沈む前に',
+    'The whole loop in one go, with nobody else on it. Every bend once, properly.',
+    [],
+    0,
+    3400000,
+    2300,
+    {
+      closed: true,
+      from: {
+        who: 'emi',
+        before: 'I drew half of these curves. Tonight nobody is standing on them.',
+        after: 'That is how I drew it. Very nearly.',
+      },
+    },
+  ),
+  ev(
+    5,
+    'dawn5',
+    'time',
+    'c4',
+    TO('Suidobashi', '水道橋', 'hakusan', 618, 3398),
+    null,
+    'First train',
+    '始発電車',
+    'The streets are shut for the sweepers. Cross the city before the first train does.',
+    [],
+    0,
+    3500000,
+    2400,
+    {
+      closed: true,
+      course: ['sotobori', 'showa', 'harumi', 'chuo', 'yasukuni', 'showa', 'kuramae', 'hibiya', 'harumi', 'hakusan'],
+      from: {
+        who: 'hideo',
+        before: 'My first bus leaves at five. I have always wanted to see the first train beaten.',
+        after: 'You got there with time to sit down. Very good.',
+      },
+    },
+  ),
+);
+for (const e of EVENTS.slice(BESIDE)) e.beside = true;
 const BY_ID = Object.fromEntries(EVENTS.map(e => [e.id, e]));
 /** Who is about at night: rivals first met in this chapter or the one before */
 const FIRST = Object.fromEntries(
@@ -1098,6 +1243,7 @@ export class Career {
       if (BY_ID[id] && MEDAL[obj(r).medal]) s.done[id] = { medal: r.medal, best: num(r.best) };
     for (const t of TRAPS) if (num(obj(d.traps)[t.id])) s.traps[t.id] = num(d.traps[t.id]);
     s.finds = barn.cleanFinds(d.finds, s);
+    s.ending = clamp(d.ending | 0, 0, 2); // the ending: not yet offered, offered once, watched
     const nights = cleanNights(d.nights); // only the switch in Settings, and only while it is off
     if (nights) s.nights = nights;
     // highway battles: wins and losses against each rival, kept only once there are any
@@ -1441,7 +1587,7 @@ export class Career {
   }
   /** What beating this rival on the road pays now: near a short event of their chapter, less for a repeat, half again each time in one night */
   prize(id) {
-    const short = EVENTS.filter(e => e.chapter === FIRST[id]).reduce((a, e) => (e.reward.cash < a.reward.cash ? e : a)).reward,
+    const short = EVENTS.filter(e => e.chapter === FIRST[id] && !e.beside).reduce((a, e) => (e.reward.cash < a.reward.cash ? e : a)).reward,
       share = (this.record(id).won ? 0.35 : 0.6) * 0.5 ** Math.min(3, this.tonight?.[id] || 0);
     return { cash: round(short.cash * share, 10000), fans: Math.round(short.fans * share) };
   }
