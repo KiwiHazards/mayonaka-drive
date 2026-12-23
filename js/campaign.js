@@ -1,7 +1,7 @@
 // Campaign mode: free roam, traffic on both sides, rivals, events, skill chains. main.js draws; drive.js moves the car; career.js keeps the money.
 import { THREE, Path, clamp, lerp } from './kit.js';
 import { TUN } from './road.js';
-import { ROAD, RING, DOWN, SWAP, WALL, pick, exits, crossAt, reproject, route, streets, armOpen, courseOpen } from './net.js';
+import { ROAD, RING, DOWN, SWAP, WALL, town, pick, exits, crossAt, reproject, route, streets, armOpen, courseOpen } from './net.js';
 import { cityRun } from './runs.js';
 import { cityTraffic, clearCity } from './city.js';
 import { PASS, walls as passWalls, half as passHalf, grade } from './passroad.js';
@@ -55,7 +55,6 @@ const TINT = {
     garage: '#7ab8ff',
     dealer: '#7ab8ff',
     meet: '#ffac52',
-    door: '#ff6fa8',
     bar: '#ff9ec4',
     job: '#ffd27a',
     trap: '#c8b6ff',
@@ -287,7 +286,7 @@ export class Campaign {
       fx.marker(spot.id, { pos: p.pos(spot.s, lat, 0), a: at.a, color: TINT[kind], kind, on: 1 });
       if (on === road) this.spots.push({ ...spot, kind: as, lat });
     };
-    const here = o => ROAD[roadOf(o)]?.di === S.di;
+    const here = o => town(ROAD[roadOf(o)]?.di) === town(S.di);
     this.near = null;
     this.spots = [];
     if (this.battle.on) {
@@ -304,7 +303,6 @@ export class Campaign {
       for (const { e } of Object.values(at)) add(e, e.type, KERB);
       for (const s of SHOPS) if (here(s) && this.career.welcome(s)) add(s, s.kind, KERB);
       for (const t of TRAPS) if (here(t)) add(t, 'trap', 0);
-      this.door.marks(add);
     } else if (this.job) {
       for (const p of this.job.lights) if (here(p)) add(p, 'job', 0, 'race');
     } else if (this.ev?.road) {
@@ -767,10 +765,11 @@ export class Campaign {
   /** One step of the car: physics, the walls of a crossing and the hand-over to the crossing road */
   drive(dt, inp, env) {
     const b = this.body;
-    const pass = this.E.S.di === PASS || this.E.S.di === GARAGE,
-      hill = this.E.S.di === GARAGE ? tower : { grade, walls: passWalls };
-    let c = this.E.S.di === DOWN ? crossAt(this.road, b.s, 40) : null;
-    if (!c && !pass) b.step(dt, inp, env);
+    const door = this.door.near(); // at the mouth of the parking garage: its own walls, and the change from one road to the other
+    let pass = this.E.S.di === PASS || this.E.S.di === GARAGE;
+    const hill = pass && this.E.S.di === PASS ? { grade, walls: passWalls } : tower;
+    let c = this.E.S.di === DOWN && !door ? crossAt(this.road, b.s, 40) : null;
+    if (!c && !pass && !door) b.step(dt, inp, env);
     else {
       // near a crossing: our own walls, in steps as fine as the tyres', so no corner can be jumped
       const n = Math.ceil(dt / 0.006),
@@ -781,14 +780,17 @@ export class Campaign {
       env.half = 1e9;
       for (let k = 0; k < n; k++) {
         if (pass) env.slope = hill.grade(b.s, b.lat);
+        else env.slope = 0;
+        env.flow = pass && hill === tower ? tower.flow(b.s) : 0;
         b.step(dt / n, i, env);
         shifted ||= b.shifted;
-        const h = c ? this.walls(c) : pass ? hill.walls(b) : b.hit;
+        const h = c ? this.walls(c) : this.door.near() ? tower.mouth(b, pass) : pass ? hill.walls(b) : b.hit;
         if (h && (!hit || h.v > hit.v)) hit = h;
         if (c && Math.abs(b.lat) > HALF && Math.abs(b.s - c.s) <= WALL) {
           this.handOver(c);
           c = crossAt(this.road, b.s, 40);
         }
+        if (door && this.door.pass()) pass = this.E.S.di === GARAGE;
         if (i.up || i.down) i = { ...i, up: 0, down: 0 }; // one press, one gear
       }
       env.half = half;
@@ -850,6 +852,7 @@ export class Campaign {
     const b = this.body,
       c = this.E.S.di === DOWN ? crossAt(this.road, b.s, 40) : null;
     if (c) return this.walls(c);
+    if (this.door.near()) return tower.mouth(b, this.E.S.di === GARAGE);
     if (this.E.S.di === PASS) return passWalls(b);
     if (this.E.S.di === GARAGE) return tower.walls(b);
     const side = sgn(b.lat),
@@ -1022,13 +1025,13 @@ export class Campaign {
     t.o.group.visible = false;
   }
   clearTraffic(r) {
-    if (this.E.S.di === DOWN) return clearCity(this, r);
+    if (town(this.E.S.di) === DOWN) return clearCity(this, r);
     for (const t of this.E.traffic) if (t.on && Math.abs(t.s - this.body.s) < (r ?? 1e9)) this.drop(t);
   }
   traffic(dt) {
     if (this.E.S.di === DOWN) return cityTraffic(this, dt);
     if (this.E.S.di === PASS) return passTraffic(this, dt);
-    if (this.E.S.di === GARAGE) return; // nobody else is parking tonight
+    if (this.E.S.di === GARAGE) return cityTraffic(this, dt); // nobody else is parking tonight, but the street outside goes on
     const { S, traffic, P } = this.E,
       b = this.body,
       face = Math.cos(b.psi) < 0 ? -1 : 1,
@@ -1511,7 +1514,6 @@ export class Campaign {
     }
     this.finds.look();
     this.stash.look();
-    this.door.look();
   }
   /** Flash the headlights: a rival close by takes it as a challenge */
   flash() {
@@ -1529,7 +1531,6 @@ export class Campaign {
       this.E.pop('Lose the police first', 'warn');
       return true;
     }
-    if (p.kind === 'door') return this.door.in();
     if (p.kind === 'find') return this.finds.open(p.id);
     if (p.kind === 'stash') return this.stash.open(p.id);
     if (p.kind === 'garage' || p.kind === 'dealer') this.finds.visit();

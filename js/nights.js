@@ -110,7 +110,6 @@ export class Nights {
   want() {
     if (this.forced) return this.forced;
     if (this.camp.finds?.busy) return this.on; // a barn find opens under tonight's sky
-    if (this.camp.E.S.di === 5) return 'clear'; // from the parking garage you look at the city of a clear night
     if (this.camp.mode !== 'roam' && this.camp.ev?.dark) return 'dark';
     return this.camp.mode === 'roam' && !this.off ? this.night : 'clear';
   }
@@ -321,7 +320,7 @@ export class Nights {
       p = at.array,
       q = col.array;
     let n = 0;
-    for (const l of D.near ? D.near(c.x, c.z, R) : D.lights) {
+    for (const l of D.near ? E.lampsNear(c.x, c.z, R, c.y) : D.lights) {
       const d = Math.hypot(l.x - c.x, l.z - c.z);
       if (d >= R || n >= HALOS) continue;
       const top = Math.max(l.c[0], l.c[1], l.c[2], 1e-3),

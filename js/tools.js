@@ -2,7 +2,7 @@
 // Everything about a tool is one row of TOOLS in toolbox.js. use(name, by) is the only way to set one off: by is 'player' or the car (pursuit.js) that uses it.
 // They work in two places: against the police who are after you in free roam, and in the Night patrol events. Nowhere else (`legal`).
 import { THREE, Mesher, nightMaterial, glowMaterial, clamp } from './kit.js';
-import { ROAD, DOWN, crossAt } from './net.js';
+import { ROAD, DOWN, town, crossAt } from './net.js';
 import { TUN } from './road.js';
 import { TOOLS } from './toolbox.js';
 
@@ -188,7 +188,7 @@ export class Tools {
     const { camp } = this,
       b = camp.body;
     if ((o.t -= dt) <= 0) return this.lift(o);
-    o.mesh.visible = ROAD[o.road].di === camp.E.S.di;
+    o.mesh.visible = ROAD[o.road].di === town(camp.E.S.di);
     if (!o.mine) this.over(o, 'me', b, camp.road, () => this.soft());
     if (o.mine) for (const c of camp.job?.cars || []) if (c.on) this.over(o, c, c, c.road, () => this.hurt(c));
   }
@@ -299,7 +299,7 @@ export class Tools {
     const R = ROAD[f.road],
       { camp } = this;
     f.s += f.dir * f.v * dt;
-    if ((f.t -= dt) <= 0 || f.s < 10 || f.s > R.len - 10 || R.di !== camp.E.S.di) {
+    if ((f.t -= dt) <= 0 || f.s < 10 || f.s > R.len - 10 || R.di !== town(camp.E.S.di)) {
       f.on = false;
       this.fakeO.visible = false;
       return;

@@ -54,7 +54,7 @@ export default function buildDowntown() {
     near: lampGrid(lights),
     live: {
       update(dt, t, info) {
-        for (const l of layers) l.hide(info.cam.position);
+        for (const l of layers) l.hide(info.cam.position, info.far);
         streets.update(dt, t, info);
         blocks.update(dt, t, info);
         shops.update(info.cam.position);

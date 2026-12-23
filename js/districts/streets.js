@@ -5,6 +5,8 @@ import { SET, BOX, XS, ZS, QUARTERS, quarterAt } from './grid.js';
 import { ARMS, BAYS, groundMaterial, buildGround, buildSignals, between } from './junction.js';
 import { buildViaduct, VIA } from './viaduct.js';
 import { shopFront } from './quarters/shoplots.js';
+import { atMouth } from './mouth.js';
+import { DOOR } from '../garageroad.js';
 
 const UP = 0.16;
 const GATE = { n: ['湾岸', 'Bay'], s: ['湾岸', 'Bay'], w: ['新宿', 'Shinjuku'], e: ['六本木', 'Roppongi'] };
@@ -245,8 +247,16 @@ function furniture(layer, grid, say, faces) {
   const r = rng(4481),
     at = (road, s, side, lat) => {
       const M = road.path.faceRoad(s, side * lat),
-        p = road.path.pos(s, side * lat);
-      return { M, p, m: layer.solid(p.x, p.z).at(M), g: layer.haze(p.x, p.z).at(M), q: quarterAt(p.x, p.z) };
+        p = road.path.pos(s, side * lat),
+        gone = atMouth(road.id, s, side, 3); // not across the drive of the parking garage
+      return {
+        M,
+        p,
+        gone,
+        m: (gone ? new Mesher() : layer.solid(p.x, p.z)).at(M),
+        g: (gone ? new Mesher() : layer.haze(p.x, p.z)).at(M),
+        q: quarterAt(p.x, p.z),
+      };
     };
   const clear = (road, p, pad) => !(road.axis === 'x' && Math.abs(p.x - VIA.x) < pad);
   for (const road of grid.ROADS)
@@ -258,9 +268,10 @@ function furniture(layer, grid, say, faces) {
       // street lamps, alternating sides
       const n = Math.max(1, Math.round(len / 30));
       for (let i = 0; i < n; i++) {
-        const s = lo + ((i + 0.5) * len) / n,
-          side = i % 2 ? 1 : -1,
-          { p, m, g, q } = at(road, s, side, 8.15);
+        const side = i % 2 ? 1 : -1;
+        let s = lo + ((i + 0.5) * len) / n;
+        if (atMouth(road.id, s, side, 3)) s = DOOR.s + 12.5; // beside the drive
+        const { p, m, g, q } = at(road, s, side, 8.15);
         if (!clear(road, p, 9)) continue;
         const color = QUARTERS[q].lamp,
           c = lin(color);
@@ -301,7 +312,7 @@ function furniture(layer, grid, say, faces) {
         // clusters: vending machines, bicycles, a post box or a planter
         for (let s = lo + 8 + r() * 14; s < hi - 6; s += 26 + r() * 22) {
           const kind = r(),
-            { p, m, g, q } = at(road, s, side, 11.6);
+            { p, m, g, q, gone } = at(road, s, side, 11.6);
           if (!clear(road, p, 7) || shopFront(road.id, s, side, 4)) continue;
           if (kind < 0.42) {
             const k = 1 + ((r() * 2.6) | 0);
@@ -312,7 +323,7 @@ function furniture(layer, grid, say, faces) {
               [k + 0.1, UP + 0.02, 0.2],
               [-0.9, UP + 0.02, 0.2],
             );
-            if (r() < 0.6) layer.lamp(p.x, 1.6, p.z, { color: '#d8ecff', reach: 7, power: 0.7 });
+            if (r() < 0.6 && !gone) layer.lamp(p.x, 1.6, p.z, { color: '#d8ecff', reach: 7, power: 0.7 });
           } else if (kind < 0.8) {
             const at2 = at(road, s, side, 8.75);
             const k = 2 + ((r() * 3) | 0);

@@ -24,7 +24,8 @@
 import { clamp } from './kit.js';
 import { Body, accel } from './drive.js';
 import { box, collide } from './crash.js';
-import { ROAD, DOWN, SWAP, WALL, FORK, crossAt, exits, reproject } from './net.js';
+import { ROAD, DOWN, SWAP, WALL, FORK, town, crossAt, exits, reproject } from './net.js';
+import { GARAGE, DOOR } from './garageroad.js';
 import { TUN } from './road.js';
 import { contact as cityContact, clearView } from './city.js';
 
@@ -81,6 +82,9 @@ const V0 = { x: 0, z: 0, a: 0 },
   V1 = { x: 0, z: 0, a: 0 };
 /** Can one place see another? Both on the district now shown */
 export function sight(roadA, sA, latA, roadB, sB, latB, far = FAR) {
+  // into the parking garage one sees from in front of its mouth only, as far as the ramp is straight
+  if (roadB === 'garage' && roadA !== 'garage') return sight(roadB, sB, latB, roadA, sA, latA, far);
+  if (roadA === 'garage') return roadB === roadA || (roadB === DOOR.road && sA < 55 && abs(sB - DOOR.s) < 9 + 240 / (sA + 12));
   if (ROAD[roadA].di !== ROAD[roadB].di) return false;
   if (roadA === roadB) return alongView(roadA, sA, sB, far);
   locate(roadA, sA, latA, V0);
@@ -91,6 +95,15 @@ export function sight(roadA, sA, latA, roadB, sB, latB, far = FAR) {
 export function aimAt(camp, out = {}) {
   const b = camp.body,
     v = b.along();
+  if (camp.E.S.di === GARAGE) {
+    // nobody follows up the ramp: they come to its mouth and wait there
+    out.road = DOOR.road;
+    out.s = DOOR.s;
+    out.lat = -3.4;
+    out.dir ||= 1;
+    out.v = 0;
+    return out;
+  }
   out.road = camp.road;
   out.s = b.s;
   out.lat = b.lat;
@@ -548,7 +561,7 @@ export class Chaser extends Body {
     const S = this.camp.E.S,
       g = this.o.group,
       R = ROAD[this.road],
-      seen = this.on && R.di === S.di && (R.path.open || (this.s > 2 && this.s < R.len - 2));
+      seen = this.on && R.di === town(S.di) && (R.path.open || (this.s > 2 && this.s < R.len - 2));
     g.visible = seen;
     this.v = this.u; // for traffic, which looks at v * dir along the heading
     if (!seen) return;
@@ -663,7 +676,7 @@ export function hunt(camp, dt) {
       continue;
     }
     // the player
-    if (h.gap < 14 && (h.road === me.road || S.di === DOWN)) {
+    if (h.gap < 14 && (h.road === me.road || town(S.di) === DOWN)) {
       const A = h.cs;
       A.road = h.road;
       const dx = A.x - me.x,
@@ -678,7 +691,7 @@ export function hunt(camp, dt) {
       locate(me.road, b.s, b.lat, me);
     }
     // the traffic is only where the player is
-    for (const t of traffic) if (t.on && ROAD[h.road].di === S.di) S.di === DOWN ? cityHit(camp, h, t, dt) : ringHit(h, t, dt);
+    for (const t of traffic) if (t.on && ROAD[h.road].di === town(S.di)) town(S.di) === DOWN ? cityHit(camp, h, t, dt) : ringHit(h, t, dt);
     for (const o of list)
       if (o !== h && o.on && o.id > h.id && abs(o.cs.x - h.cs.x) < 12 && abs(o.cs.z - h.cs.z) < 12) {
         const A = h.cs,

@@ -12,6 +12,8 @@ export const DOWN = 3,
   SWAP = TUN / 2,
   RING = ['roppongi', 'shinjuku', 'bay'],
   WALL = 7.75; // where a car's side meets the kerb wall downtown
+/** The parking garage has a number of its own but stands in downtown: which part of the city a place belongs to */
+export const town = di => (di === tower.GARAGE ? DOWN : di);
 const EDGE = 8, // outer roads run this far past their last crossing
   AVE = [-370, -130, 120, 350],
   STR = [-350, -120, 130, 370],
@@ -214,15 +216,6 @@ for (const id of [...RING, 'pass']) {
     [x, y, d] = PLACE[id],
     r = rad(d) - Math.atan2(b.x - a.x, -(b.z - a.z));
   ROAD[id].put = { x, y, r, ax: a.x, az: a.z, c: Math.cos(r), q: Math.sin(r) };
-}
-{
-  // the garage stands beside the street its ramp opens from, square to it
-  const { path } = ROAD.garage,
-    { DOOR } = tower,
-    p = ROAD[DOOR.road].path.at(DOOR.s),
-    a = path.at(0),
-    r = p.a - Math.PI / 2;
-  ROAD.garage.put = { x: p.x, y: p.z, r, ax: a.x, az: a.z, c: Math.cos(r), q: Math.sin(r) };
 }
 function open(R, s) {
   const p = R.path.at(s),
