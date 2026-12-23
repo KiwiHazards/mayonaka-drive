@@ -1,0 +1,67 @@
+// Dawn times (暁の部): once the finale is won, every event has a fourth target above gold. Data and rules only, no DOM and no
+// three.js, so career.js can use it and Node can test it. The screens are in dawn-ui.js.
+// Medals and state.done are never touched: what was reached is kept apart in state.dawn, and only once there is something.
+const LOOP = 6420; // metres of one lap (career.js LOOP_M)
+
+/**
+ * One factor per type. time, tofu: times gold in the event's class. drift, shake: times the gold score or time.
+ * race, duel: the lead at the line, as a share of the event's length.
+ */
+export const K = { time: 0.93, tofu: 0.93, drift: 1.3, race: 0.03, duel: 0.03, shake: 0.85 };
+/** Cargo that must arrive for a tofu dawn: the same as tofu gold asks */
+export const CARGO = 0.9;
+export const length = e => (e.laps ? e.laps * LOOP : e.dist);
+/** The class a dawn time is set for: the event's limit, or the highest where any car may enter */
+export const dawnClass = e => e.cls || 'S';
+const down = (v, n) => Math.floor(v / n) * n,
+  near = (v, n) => Math.round(v / n) * n;
+export const open = s => !!s.done.final;
+
+/** par: gold in seconds for the class dawnClass(e); only time and tofu need it. Returns {kind: 'time'|'score'|'lead', value} */
+export function target(e, par) {
+  if (e.type === 'time' || e.type === 'tofu') return { kind: 'time', value: down(par * K[e.type], 0.5) };
+  if (e.type === 'shake') return { kind: 'time', value: down(e.times[0] * K.shake, 1) };
+  if (e.type === 'drift') return { kind: 'score', value: near(e.target[2] * K.drift, 100) };
+  return { kind: 'lead', value: near(length(e) * K[e.type], 10) };
+}
+
+/** What a result counts for, or null where the run cannot count. r: as given to Career.finish, with lead in metres */
+export function measure(e, { place, time, score, won, lead } = {}) {
+  if (e.type === 'race') return place === 1 && lead > 0 ? lead : null;
+  if (e.type === 'duel') return won && lead > 0 ? lead : null;
+  if (e.type === 'drift') return score > 0 ? score : null;
+  if (won === false || !(time > 0)) return null;
+  if (e.type === 'tofu' && !(score >= CARGO)) return null;
+  return time;
+}
+export const meets = (t, v) => v != null && (t.kind === 'time' ? v <= t.value : v >= t.value);
+
+/** A finished run. Returns {target, value, met, first} and keeps the best value that met the target; null before the finale */
+export function finish(s, e, par, result) {
+  if (!open(s)) return null;
+  const t = target(e, par),
+    value = measure(e, result),
+    met = meets(t, value),
+    old = s.dawn?.[e.id],
+    first = met && old == null;
+  if (met && (first || (t.kind === 'time' ? value < old : value > old))) (s.dawn ||= {})[e.id] = +value.toFixed(2);
+  return { target: t, value, met, first };
+}
+
+export const count = (s, events) => events.filter(e => s.dawn?.[e.id] != null).length;
+export const all = (s, events) => count(s, events) === events.length;
+export const TITLE = 'Master of the small hours';
+
+/** The saved fields, made safe. dawn: {event id: best}; told: the note that dawn times are open has been read */
+export function clean(saved, ids, done) {
+  if (!done.final) return {};
+  const out = {},
+    list = {};
+  if (saved.dawn && typeof saved.dawn === 'object')
+    for (const id of ids)
+      if (Object.hasOwn(saved.dawn, id) && typeof saved.dawn[id] === 'number' && saved.dawn[id] > 0 && saved.dawn[id] < 1e8)
+        list[id] = saved.dawn[id];
+  if (Object.keys(list).length) out.dawn = list;
+  if (saved.dawnTold === 1) out.dawnTold = 1;
+  return out;
+}

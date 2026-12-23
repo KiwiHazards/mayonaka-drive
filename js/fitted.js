@@ -91,6 +91,34 @@ const CAR = {
   },
 };
 
+/** The rear number plate of each car, as js/fleet.js (and cars.js for the Royale) place it: [y, extra z, width] */
+const PLATE = {
+  momo: [0.545, 0, 0.3],
+  tsubame: [0.3, 0.068],
+  royale: [0.335, 0, 0.33, 2.3215],
+  kagero: [0.375],
+  suisei: [0.35],
+  raiden: [0.33, 0.075],
+  gekko: [0.47, 0.006],
+};
+const BRASS = [[0.9, 0.56, 0.12], 0.55, 0.85, 14],
+  SEAL = [[0.7, 0.02, 0.015], 0.9, 0.6, 0];
+/** The car book's plate frame (js/carbook.js): a brass surround with a small red seal. Looks only */
+function plateFrame(id, S) {
+  const [y, off = 0, w = 0.33, fixed] = PLATE[id],
+    z = fixed ?? Math.max(S.skin(5, y - 0.02)[2], S.skin(5, y + w / 2 + 0.02)[2]) + 0.012 + off,
+    m = new Mesher(),
+    x = w / 2 + 0.024,
+    low = y - 0.024,
+    high = y + w / 2 + 0.012;
+  m.set(...BRASS);
+  for (const h of [low, high]) m.box(0, h, z + 0.008, x * 2 + 0.018, 0.018, 0.016, '');
+  for (const sx of [-x, x]) m.box(sx, low, z + 0.008, 0.018, high - low + 0.018, 0.016, '');
+  m.set(...SEAL);
+  m.box(x - 0.004, high - 0.008, z + 0.016, 0.036, 0.036, 0.008, '');
+  return m.build();
+}
+
 // Merged bodywork by car, build and levels. The Tune screen previews a new mix at every focus, so only what some car shows and the
 // last SPARE others are kept; the rest is disposed. The wheel pieces are few (one per brake and tyre level) and stay.
 const cache = new Map(),
@@ -125,6 +153,7 @@ export function fitted(id, kit) {
     cal = null,
     base = null,
     held = null,
+    frame = null,
     hooked = false;
   const lv = v => clamp(v | 0, 0, 3);
 
@@ -155,9 +184,17 @@ export function fitted(id, kit) {
       we = lv(parts.weight),
       ae = lv(parts.aero),
       ni = lv(parts.nitro),
-      key = e | (t << 2) | (ty << 4) | (su << 6) | (br << 8) | (we << 10) | (ae << 12) | (ni << 14);
+      plate = parts.frame && !coarse ? 1 : 0, // the car book's plate frame
+      key = e | (t << 2) | (ty << 4) | (su << 6) | (br << 8) | (we << 10) | (ae << 12) | (ni << 14) | (plate << 16);
     if (key === now) return;
     now = key;
+    if (plate && !frame) {
+      frame = new THREE.Mesh(plateFrame(id, S), skin);
+      frame.name = 'book-frame';
+      frame.layers.mask = group.layers.mask;
+      body.add(frame);
+    }
+    if (frame) frame.visible = !!plate;
 
     // ----- stance: ride height, camber, tyre width -----
     drop = Math.min([0, 0.012, 0.024, 0.035][su], id === 'momo' ? 0.031 : 1);

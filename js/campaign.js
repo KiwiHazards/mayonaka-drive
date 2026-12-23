@@ -16,6 +16,7 @@ import { Ghost } from './ghost.js';
 import { REF } from './goldghost.js';
 import { createFindsWorld } from './finds-world.js';
 import { createStash } from './stash-world.js';
+import { createDawnNote } from './dawn-ui.js';
 import { knock, hurt } from './clash.js';
 import { Nights } from './nights.js';
 import { Ending } from './ending.js';
@@ -94,6 +95,7 @@ export class Campaign {
     this.log = new DriftLog(); // reads every step: the angle gauge, clean-slide feats and the mechanic's notes
     this.finds = createFindsWorld(E, this); // barn finds
     this.stash = createStash(E, this); // hidden parts
+    this.dawnNote = createDawnNote(this); // dawn times are open (dawn-ui.js)
     this.battle = new Battles(this);
     this.meet = new Meet(this);
     this.workshop = new Workshop(this);
@@ -186,6 +188,7 @@ export class Campaign {
     this.mode = 'off';
     this.finds.leave();
     this.stash.leave();
+    this.dawnNote.close();
     this.nights.force(null);
     this.ev = null;
     this.shut(null);
@@ -201,7 +204,7 @@ export class Campaign {
   fit() {
     const c = this.career,
       id = c.state.current,
-      h = this.E.useCar(id, c.state.cars[id].look || {}, c.state.cars[id].parts),
+      h = this.E.useCar(id, c.state.cars[id].look || {}, c.worn(id)),
       b = this.body,
       v = b.u;
     const [length, width, off] = HULL[id];
@@ -489,6 +492,8 @@ export class Campaign {
         why,
       };
     this.result = res;
+    // how far ahead at the line, for the dawn targets of races and duels (dawn.js)
+    if (ev.type === 'race' || ev.type === 'duel') res.lead = this.gone - Math.max(...this.rivals.map(r => r.gone));
     res.ghost = this.ghost.finish(won && !why);
     if (ev.slip) this.slips.finish(won);
     if (ev.type === 'job') this.ret = { di: this.E.S.di, road: this.road, s: this.body.s, lat: this.body.lat };
@@ -512,6 +517,7 @@ export class Campaign {
     if (dt <= 0) return;
     this.finds.step(dt);
     this.stash.step(dt);
+    this.dawnNote.step(dt);
     if (this.mode === 'show') {
       this.sync(dt);
       return;
@@ -605,6 +611,8 @@ export class Campaign {
       this.E.showResults(ev, { ...r, ...out, bonus });
     }
     this.career.state.stats.km += (b.speed * dt) / 1000;
+    this.career.note('km', (b.speed * dt) / 1000); // the car book
+    if (S.di === 2) this.career.note('speed', b.speed * 3.6);
     this.career.state.stats.topKmh = Math.max(this.career.state.stats.topKmh || 0, Math.round(b.speed * 3.6));
     if ((this.saveT = (this.saveT || 0) + dt) > 12) this.save();
   }
@@ -1316,6 +1324,7 @@ export class Campaign {
       const total = Math.round(k.points * k.mult);
       if (total < 100) return;
       const r = this.career.bankSkill(total);
+      this.career.note('chain', total);
       this.career.state.stats.skillBest = Math.max(this.career.state.stats.skillBest || 0, total);
       this.E.P.sfx?.('bank');
       this.E.pop(`${total.toLocaleString('en')} points  +¥${(r?.cash || 0).toLocaleString('en')}`, 'cash');
@@ -1336,6 +1345,7 @@ export class Campaign {
       act('Drift', p * 0.45, 'dT');
       if (this.mode === 'run' && this.ev.type === 'drift') this.score += p * dt;
       this.dA = (this.dA || 0) + p * dt;
+      this.career.note('slide', this.dA);
     } else if (this.dT) {
       this.career.state.stats.driftBest = Math.max(this.career.state.stats.driftBest || 0, Math.round(this.dA || 0));
       if (this.dT > 1) {
