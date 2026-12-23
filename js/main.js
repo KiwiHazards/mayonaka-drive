@@ -195,6 +195,9 @@ function buildGrid() {
 function buildMountain() {
   if (world[PASS]) return world[PASS];
   const w = buildPass();
+  LOD.tag(w.group);
+  pack(w.group);
+  release(w.group);
   w.group.visible = false;
   scene.add(w.group);
   return (world[PASS] = w);

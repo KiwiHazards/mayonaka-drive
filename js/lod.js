@@ -142,7 +142,7 @@ export function tag(root) {
   Math.random = () => (s = (s * 16807) % 2147483647) / 2147483647;
   root.traverse(o => {
     const g = o.geometry;
-    if (!o.isMesh || o.isInstancedMesh || !o.material.uniforms?.uPaint || o.material.transparent) return;
+    if (!o.isMesh || o.isInstancedMesh || !o.material.uniforms?.uPaint || o.material.transparent || o.material.userData.whole) return;
     if (!g.index || !g.attributes.fx || g.attributes.position.count < 24) return;
     const levels = thin(g);
     if (levels[2] === g) return;

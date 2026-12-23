@@ -53,6 +53,9 @@ const VIEWS = [
   ['bay', { d: 2, s: 1000, cam: 'chase' }],
   ['chuo', { d: 3, road: 'chuo', s: 200, lat: -3.75, cam: 'chase' }],
   ['hibiya', { d: 3, road: 'hibiya', s: 800, lat: -3.75, cam: 'chase' }],
+  ['pass low', { d: 4, s: 600, lat: -2.2, cam: 'chase' }],
+  ['pass high', { d: 4, s: 1600, lat: -2.2, cam: 'chase' }],
+  ['pass lookout', { d: 4, s: 1600, lat: -2.2, cam: 'drone' }],
 ];
 for (const [name, o] of VIEWS) {
   D.shot({ ...o, kmh: 80 });
