@@ -33,7 +33,7 @@ console.log('Route lengths in metres, driving forward/backward at the start; u =
 console.log(`plan: longest step ${jump.toFixed(1)} m, ring keeps ${gap | 0} m from other roads, tunnels ${clear | 0} m, nearest within ${back.toFixed(2)} m`);
 if (process.argv[2]) { const c = ['#f66', '#6cf', '#fd6'], P = N.LINES.map((l, i) => `<polyline fill="none" stroke="${c[i] || '#fff'}" stroke-width="14" points="${l.pts.map(p => p[0].toFixed(0) + ',' + p[1].toFixed(0)).join(' ')}"/>`); fs.writeFileSync(process.argv[2], `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1700 -1700 3300 3300" width="800" height="800"><rect x="-1700" y="-1700" width="3300" height="3300" fill="#123"/>${P.join('')}</svg>`); }
 // city runs: the stored distance is the shortest way, you set off facing it, and starts, goals and traps keep clear of crossings and tunnels
-for (const e of EVENTS.filter(e => e.road)) {
+for (const e of EVENTS.filter(e => e.road && !e.city)) {
   const clear = (q, m) => { const R = N.ROAD[q.road]; ok(!N.crossAt(q.road, q.s, m) && (!R.gated || (q.s > 310 && q.s < R.len - 310)), `${e.id} place ${q.road} ${q.s}`); }; clear(e, 22); if (!e.to) continue; clear(e.to, 22);
   const r = runRoute(e); ok(near(r.len, e.dist, 1) && !r.back, `${e.id} dist ${e.dist}, route ${r.len.toFixed(0)}${r.back ? ', starts the wrong way' : ''}`);
   console.log(e.id.padEnd(7), String(e.dist).padStart(5), 'm ', r.turns.map(t => t.kind + ' ' + t.name).join(', '));

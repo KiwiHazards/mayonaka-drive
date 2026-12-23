@@ -13,11 +13,12 @@ const RADIUS = 30, // of the racing line through a junction
   WIDE = 4.6, // how far from the middle of the street the line runs between corners, on the outside of the next one
   BACK = 30, // the line starts this far behind the grid slots' front
   RUNOUT = 170, // and goes on this far past the finish
-  MARGIN = 1.25, // a car's middle never comes nearer a kerb wall than this
+  ROOM = [2.45, 1.3], // half the length and width a car keeps clear inside the open streets
   OFF = 14, // the player is off the course this far from the line
   SIDE = 3.2, // sideways speed at most
+  LINE = 0.86, // how much of a corner's curve a rival's braking counts (the loop's rivals: 0.62 of the road's)
   // by chapter, so that a race here asks as much of you as one on the loop: its rivals corner harder for the same skill
-  KEEN = { 2: 1.05, 3: 1.04, 4: 1.008 },
+  KEEN = { 2: 1.025, 3: 1.025, 4: 1 },
   { abs, min, max, hypot, sin, cos, sqrt, sign, floor, atan2, PI } = Math;
 
 /** Metres of one event, line to line: {line: [{x, z, h, k, road}] a metre apart, start, finish, turns, lap} */
@@ -115,7 +116,7 @@ export function courseTrack(ev) {
 }
 
 /** The open streets as rectangles [x0, x1, z0, z1], shrunk by m from the kerb walls */
-export function openRects(open = streets.open, m = MARGIN) {
+export function openRects(open = streets.open, m = 0) {
   const out = [],
     w = WALL - m;
   for (const R of Object.values(ROAD))
@@ -132,14 +133,21 @@ export function openRects(open = streets.open, m = MARGIN) {
   return out;
 }
 export const inRects = (rects, x, z) => rects.some(r => x >= r[0] && x <= r[1] && z >= r[2] && z <= r[3]);
-/** How far a car may be to the left (lo) and right (hi) of each metre of the line */
+/** How far a car may be to the left (lo) and right (hi) of each metre of the line, its whole body staying off the corners */
 export function limits(line, rects) {
   return line.map(p => {
     const rx = cos(p.h),
       rz = sin(p.h),
+      clear = e =>
+        [-1, 0, 1].every(f =>
+          [-1, 1].every(w => {
+            const d = e + w * ROOM[1];
+            return inRects(rects, p.x + rx * d + rz * f * ROOM[0], p.z + rz * d - rx * f * ROOM[0]);
+          }),
+        ),
       reach = way => {
         let e = 0;
-        while (e < 14 && inRects(rects, p.x + rx * (e + 0.25) * way, p.z + rz * (e + 0.25) * way)) e += 0.25;
+        while (e < 14 && clear((e + 0.25) * way)) e += 0.25;
         return e * way;
       };
     return [reach(-1), reach(1)];
@@ -201,7 +209,7 @@ export class CityRace {
         slip: 0,
         lift: 1,
         // the speed it aims at, and what its car could do there with a perfect driver
-        prof: profile(r.spec, curve, line.length, { skill: r.skill, wet, line: 1 }),
+        prof: profile(r.spec, curve, line.length, { skill: r.skill, wet, line: LINE }), // still under `most`
         most: profile(r.spec, curve, line.length, { skill: 1, wet, line: 1 }),
       };
       r.gone = at.u - T.start;
@@ -343,7 +351,7 @@ export class CityRace {
         g = r.o.group,
         vis = near && hypot(c.x - here.x, c.z - here.z) < 500;
       g.visible = vis;
-      r.psi = c.h + clamp(atan2(c.ve, max(r.v, 5)) * 1.3, -0.4, 0.4) + c.spin;
+      r.psi = c.h + clamp(atan2(c.ve, max(r.v, 5)), -0.25, 0.25) + c.spin;
       if (!vis) continue;
       g.position.set(c.x, 0, c.z);
       g.rotation.set(0, -r.psi, 0);
@@ -602,6 +610,12 @@ export class CityRace {
   // ------------------------------------------------------------ for the maps and the HUD
   /** The way the course goes, in the shape route() gives: from where you are, one round of it at most */
   course() {
+    const at = clamp(this.gone, 0, this.dist),
+      key = `${this.ev.id}:${floor(this.u) >> 3}`;
+    if (this.way?.key !== key) this.way = this.shape(key);
+    return { ...this.way, at, left: this.dist - at, back: this.back };
+  }
+  shape(key) {
     const { T } = this,
       { line, turns, lap } = T,
       here = clamp(floor(this.u), T.start, T.finish),
@@ -620,15 +634,12 @@ export class CityRace {
       f = line[T.finish];
     return {
       city: true,
-      key: `${this.ev.id}:${here >> 3}`,
+      key,
       dist: this.dist,
-      gone: here - T.start,
-      left: max(0, T.finish - this.u),
       turns: turns.filter(t => t.u > T.start && t.u <= T.finish).map(t => ({ ...t, at: t.u - T.start })),
       ahead: legs(here, end),
       behind: legs(max(T.start, end - floor(lap)), here),
       finish: { road: f.road, s: onRoad(f.road, f.x, f.z).s },
-      back: this.back,
     };
   }
   /** 'Lap 2/4', or nothing for a course driven once */

@@ -22,6 +22,7 @@ let res = null;
 C.E.showResults = (e, r) => (res = r);
 const CAR = { 2: 'kagero', 3: 'suisei', 4: 'raiden' }, out = [], b = C.body;
 for (const id of Object.values(CAR)) C.career.owns(id) || C.career.addCar(id);
+if ('PART' === 'rules') return await rules();
 /** how deep two cars are in each other, metres */
 const depth = (a, q) => {
   const ax = [[Math.sin(a.h), -Math.cos(a.h)], [Math.cos(a.h), Math.sin(a.h)], [Math.sin(q.h), -Math.cos(q.h)], [Math.cos(q.h), Math.sin(q.h)]],
@@ -92,3 +93,165 @@ for (const e of EVENTS.filter(e => e.city && ('IDS' === 'all' || 'IDS'.split(','
   }
 }
 return out.join('\n');
+
+// PART=rules: how every street event ends, retry, quit, pause, recover, turning round, leaving the course, a car parked across
+// the road, ramming, rewards through the real book keeping
+async function rules() {
+  let bad = 0;
+  const ok = (c, m) => (out.push((c ? 'ok   ' : 'FAIL ') + m), c || bad++),
+    { router } = await import('./tools/router.js'),
+    finish = Object.getPrototypeOf(C.career).finish,
+    menu = D.menu(),
+    go = (id, run = true) => {
+      C.roam();
+      delete C.read;
+      C.career.state.current = CAR[EVENTS.find(e => e.id === id).chapter];
+      C.start(id);
+      if (run) for (let i = 0; i < 900 && C.mode !== 'run'; i++) C.update(1 / 60);
+    },
+    rects = () => openRects(N.streets.open, -0.15),
+    inside = () =>
+      C.rivals.every(r => inRects(rects(), r.city.x, r.city.z)),
+    finishRun = () => {
+      for (let i = 0; i < 300 && C.mode !== 'roam' && (C.mode === 'run' || C.result); i++) C.update(1 / 60);
+    },
+    drive = (sec, input, f) => {
+      C.read = () => Object.assign(C.inp, { steer: 0, gas: 0, brake: 0, hand: 0, nos: 0, up: 0, down: 0 }, input());
+      step(sec, {}, f);
+      delete C.read;
+    },
+    hud = () => {
+      document.body.classList.add('driving', 'camp');
+      menu.hud(C.hud());
+      return C.hud();
+    };
+  delete C.career.finish;
+  for (const e of EVENTS.filter(e => e.city)) {
+    res = null;
+    go(e.id, false);
+    const p = C.path.pos(b.s, b.lat),
+      gaps = C.rivals.map(r => Math.hypot(r.city.x - p.x, r.city.z - p.z));
+    ok(C.road === e.road && Math.abs(b.s - e.s) < 25 && Math.min(...gaps) > 3, `${e.id} grid on ${C.road} at ${b.s | 0}, rivals ${gaps.map(x => x | 0)} m away`);
+    ok(N.streets.open && C.cr.dist === C.dist && Math.abs(C.dist - e.dist) < 3 && C.par === null && C.traffic && D.traffic().every(t => !t.on), `${e.id} streets closed, ${C.dist} m (card ${e.dist}), no traffic`);
+    // pause: no time passes
+    go(e.id);
+    const t0 = C.time,
+      u0 = C.rivals[0].city.u;
+    C.update(0);
+    ok(C.time === t0 && C.rivals[0].city.u === u0, `${e.id} paused: nothing moves`);
+    // far behind and battered: still on
+    drive(8, () => ({ gas: 0 }));
+    for (let i = 0; i < 20; i++) C.crash(20, 1, 'wall', 0);
+    ok(C.mode === 'run' && C.place === C.rivals.length + 1, `${e.id} left behind and crashed: still running, place ${C.place}`);
+    // a rival first
+    C.rivals.forEach(r => (r.city.u = C.cr.T.finish - 2));
+    drive(3, () => ({}));
+    if (e.type === 'duel') {
+      finishRun();
+      ok(res && res.won === false && res.medal === null, `${e.id} rival first: lost`);
+    } else ok(C.mode === 'run' && C.rivals.every(r => r.done), `${e.id} all rivals home, race goes on for you`);
+    // you first, the lot, with the real money and medals
+    res = null;
+    go(e.id);
+    const cash = C.career.state.cash,
+      was = C.career.state.done[e.id];
+    delete C.career.state.done[e.id];
+    drive(1, () => ({ gas: 1 }));
+    C.cr.u = C.cr.T.finish + 1;
+    const q = C.cr.T.line[C.cr.T.finish + 1],
+      at = (await import('./js/goldghost.js')).onRoad(q.road, q.x, q.z, q.h);
+    C.put(3, at.s, at.lat, 0, q.road);
+    b.place(at.s, at.lat, 10, at.psi);
+    C.update(1 / 60);
+    finishRun();
+    ok(res && res.medal === 'gold' && res.cash === e.reward.cash && C.career.state.cash === cash + e.reward.cash && (e.type === 'duel' ? res.won : res.place === 1), `${e.id} you first: ${res?.medal} ¥${res?.cash} ${res?.place || ''}`);
+    ok(C.ret?.road === e.road && N.streets.open !== undefined, `${e.id} back to the start street afterwards`);
+    // retry and quit
+    go(e.id, false);
+    ok(C.time === 0 && C.gone < 5 && C.rivals.every(r => !r.done && r.gone < 30) && C.cr.back === null, `${e.id} retry starts clean`);
+    C.roam();
+    step(0.5);
+    ok(!C.cr && N.streets.open === null && !C.rivals.length, `${e.id} quit: streets open, rivals gone`);
+    // the wrong way, then recover
+    go(e.id);
+    drive(6, () => ({ gas: 0.7 }));
+    const gone = C.gone;
+    b.place(b.s, b.lat, 0, b.psi + Math.PI);
+    drive(4.5, () => ({ gas: 0.6 }));
+    const h = hud();
+    ok(h.wrongWay && C.gone < gone, `${e.id} turned round: wrong way shown, progress back ${gone | 0} to ${C.gone | 0} m`);
+    drive(8, () => ({ gas: 0.6 }));
+    hud();
+    ok(C.cr.off > 0 && C.cr.back?.turns && !document.querySelector('.gps-next')?.hidden, `${e.id} far back past the start: off the course, way back ${C.cr.back?.len | 0} m, card "${document.querySelector('.gps-next')?.textContent}"`);
+    C.recover();
+    const me = C.cr.me(),
+      l = C.cr.T.line[C.cr.u | 0];
+    ok(C.cr.off === 0 && b.speed === 0 && Math.cos(me.h - l.h) > 0.95 && Math.hypot(me.x - l.x, me.z - l.z) < 6, `${e.id} recover: on the course at ${C.gone | 0} m facing on`);
+    // off on another street altogether (streets opened for this one test), and led back by the guidance
+    const shut = N.streets.open,
+      side = N.ROAD[e.road].cross.find(c => c.s > e.s);
+    N.streets.open = null;
+    const other = N.ROAD[side.road];
+    C.put(3, side.cs + (side.cs + 160 < other.len ? 130 : -130), -2.1, 0, side.road);
+    const before = C.gone;
+    drive(2, () => ({}));
+    ok(C.cr.off > 0.6 && C.cr.back && C.gone === before, `${e.id} on ${side.road}: off, progress held, way back ${C.cr.back?.len | 0} m`);
+    const auto = router(D, C, S, N, 24, true),
+      back = C.cr.back.legs.at(-1);
+    auto.trip({ road: back.road, s: back.b });
+    for (let i = 0; i < 90 * 60 && C.cr.off > 0; i++) step(1 / 60, {}, () => auto.tick());
+    delete C.read;
+    ok(C.cr.off === 0, `${e.id} drove back: on the course again at ${C.gone | 0} m`);
+    N.streets.open = shut;
+    // parked across the road in front of them: they go round
+    go(e.id);
+    drive(4, () => ({ gas: 0.8 }));
+    b.place(b.s, 0, 0, Math.PI / 2);
+    const u = C.cr.u;
+    C.rivals.forEach(r => (r.city.u = Math.min(r.city.u, u - 25 - 8 * C.rivals.indexOf(r))));
+    let still = 0,
+      out_ = 0;
+    drive(30, () => ({ brake: 0, gas: 0 }), () => {
+      if (C.rivals.some(r => r.v < 0.5)) still += 1 / 60;
+      if (!inside()) out_++;
+    });
+    ok(C.rivals.every(r => r.city.u > u + 30) && !out_, `${e.id} parked across the road: every rival got by (stopped ${still.toFixed(1)} s, off the street ${out_})`);
+    // ramming them
+    go(e.id);
+    drive(5, () => ({ gas: 0.8 }));
+    let worst = 0,
+      nan = 0;
+    for (let n = 0; n < 24; n++) {
+      const r = C.rivals[n % C.rivals.length],
+        { onRoad } = await import('./js/goldghost.js'),
+        a = [0, Math.PI, Math.PI / 2, -Math.PI / 2, 0.5, -0.5][n % 6],
+        h = r.city.h + a,
+        x = r.city.x - Math.sin(h) * 7,
+        z = r.city.z + Math.cos(h) * 7;
+      if (!inRects(rects(), x, z)) continue;
+      const p = onRoad(r.road, x, z, h);
+      C.put(3, p.s, p.lat, 0, r.road);
+      b.place(p.s, p.lat, 35, p.psi);
+      C.cr.u = r.city.u - 5;
+      drive(1.2, () => ({ gas: 1 }), () => {
+        if (!inside()) worst++;
+        if (C.rivals.some(r => ![r.v, r.city.u, r.city.e].every(Number.isFinite)) || !Number.isFinite(b.s + b.lat)) nan++;
+      });
+    }
+    C.put(3, e.s, -2.1, 0, e.road);
+    C.cr.u = 0;
+    const u1 = C.rivals.map(r => r.city.u);
+    drive(12, () => ({}));
+    ok(!worst && !nan && C.mode === 'run' && C.rivals.every((r, i) => r.done || r.city.u > u1[i] + 60), `${e.id} rammed 24 times: rivals in the street ${!worst}, all still racing (${C.rivals.map((r, i) => (r.city.u - u1[i]) | 0)} m in 12 s)`);
+    // the maps
+    const m = C.mapState();
+    ok(m.course.city && m.course.turns.length && m.course.ahead.length && m.rivals.every((q, i) => { const p = N.ROAD[q.road].path.pos(q.s, q.lat); return Math.hypot(p.x - C.rivals[i].city.x, p.z - C.rivals[i].city.z) < 1; }), `${e.id} maps: ${m.course.turns.length} turns, ${m.course.ahead.length} streets ahead, marks in place`);
+    hud();
+    ok(document.querySelector('.hud-race')?.textContent.includes('Lap ') , `${e.id} HUD "${document.querySelector('.hud-race')?.textContent}"`);
+    C.career.state.done[e.id] = was;
+    delete C.career.state.done[e.id];
+    C.roam();
+  }
+  out.push(bad ? 'FAILED ' + bad : 'all right');
+  return out.join('\n');
+}

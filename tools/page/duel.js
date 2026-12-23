@@ -2,7 +2,7 @@
 window.D_ = D;
 const { profile } = await import('./js/drive.js'), { EVENTS } = await import('./js/career.js'); eval(PILOT);
 D.shot({ d: 0, s: 478 }); const st = C.career.state, out = []; st.cash = 1e9; C.career.pickStarter('tsubame'); C.enterMode(); S.run = true; st.fans = 1e6; C.E.pop = () => {}; C.E.showResults = () => {};
-const go = id => { C.roam(); C.start(id); for (let i = 0; i < 900 && C.mode !== 'run'; i++) C.update(1 / 60); }, part = 'PART', duels = EVENTS.filter(e => e.type === 'duel');
+const go = id => { C.roam(); C.start(id); for (let i = 0; i < 900 && C.mode !== 'run'; i++) C.update(1 / 60); }, part = 'PART', duels = EVENTS.filter(e => e.type === 'duel' && !e.city); // the street duels: page/cityrace.js
 if (part === 'rules') {
   let bad = 0;
   for (const e of duels) {
