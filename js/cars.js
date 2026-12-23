@@ -521,25 +521,27 @@ class Shell {
           m,
           (i, v) => {
             const [y, z, x] = e(i);
-            return [sx * lerp(x - depth, inner, v), y, z];
+            const q = lerp(x - depth, inner, v);
+            return [sx * q, Math.min(y, this.top(q, z) - 0.02), z]; // stays under a low bonnet
           },
           I,
           [0, 1],
           down,
         );
+        const cap = z => Math.min(0.7, this.top(inner, z) - 0.02);
         m.quad(
           ...(sx > 0
             ? [
                 [inner, 0.16, q + 0.37],
                 [inner, 0.16, q - 0.37],
-                [inner, 0.7, q - 0.37],
-                [inner, 0.7, q + 0.37],
+                [inner, cap(q - 0.37), q - 0.37],
+                [inner, cap(q + 0.37), q + 0.37],
               ]
             : [
                 [-inner, 0.16, q - 0.37],
                 [-inner, 0.16, q + 0.37],
-                [-inner, 0.7, q + 0.37],
-                [-inner, 0.7, q - 0.37],
+                [-inner, cap(q + 0.37), q + 0.37],
+                [-inner, cap(q - 0.37), q - 0.37],
               ]),
         );
       }
@@ -671,6 +673,11 @@ class Shell {
 }
 
 // ---------- materials ----------
+/** How bright an indicator lamp is at this vertex. uGlow[3]: -1 left, 1 right, 2 both (hazard lights), 2 to 3 both at 0 to 1 (police) */
+const SIDED = '(abs(uGlow[3])>2.?abs(uGlow[3])-2.:abs(uGlow[3])>1.5?1.:step(0.,vO.x*uGlow[3])*abs(uGlow[3]))',
+  INDICATOR = [1, 0.36, 0],
+  BLINKS = 85 / 60; // flashes a second
+
 /** nightMaterial for bodywork: adds mode 14 (chrome) and rain beads on paint. If the shared shader changes, the extra touches simply drop out. */
 function carMaterial(o = {}, env = 2.1) {
   const m = nightMaterial({ car: true, ...o });
@@ -683,7 +690,7 @@ function carMaterial(o = {}, env = 2.1) {
   swap('e*(gloss*(.1+.75*fr))*uEnv', 'e*(mode==14.?.8:gloss*(mode==7.?.13+.9*fr:.1+.75*fr))*uEnv');
   swap('if(uNoHead<.5) l+=headLight(vP,N);', 'if(uNoHead<.5) l+=headLight(vP,N); if(mode==14.) spec*=1.6;');
   m.sided = m.fragmentShader.includes('uGlow[int(mode)-10]');
-  swap('uGlow[int(mode)-10]', '(mode==13.?(uGlow[3]>1.5?1.:step(0.,vO.x*uGlow[3])*abs(uGlow[3])):uGlow[int(mode)-10])');
+  swap('uGlow[int(mode)-10]', `(mode==13.?${SIDED}:uGlow[int(mode)-10])`);
   swap('col+=spec*mix', 'col+=min(spec,vec3(1.1))*mix');
   swap('l=l/(1.+.32', 'l*=mix(.6,1.,smoothstep(.12,.8,vO.y)); l=l/(1.+.32'); // the road shades the sills
   swap(
@@ -824,6 +831,20 @@ const heroShell = () =>
       belly: 0.01,
     },
   });
+/** The coupe's first door mirrors. Casual mode keeps them; the campaign has those of mirrors.js */
+function plainMirrors(at) {
+  const m = new Mesher();
+  both(sx => {
+    m.set([1, 1, 1], 0, 0.85, 7);
+    pad(m, sx * 0.885, 0.985, -0.6, 0.185, 0.115, 0.085, 0.03);
+    m.set(RUB, 0, 0.4);
+    m.bar([sx * 0.8, 0.935, -0.6], [sx * 0.74, 0.918, -0.6], 0.05);
+    m.box(sx * 0.885, 0.935, -0.556, 0.165, 0.098, 0.006, '');
+    m.set('#ffffff', 0.8, 0, 1);
+    m.sign(at.back, sx * 0.885, 0.942, -0.549, 0.15, 0.084);
+  });
+  return m;
+}
 function heroBody(S, at) {
   const m = new Mesher(),
     hi = [[1, 1, 1], 0, 0.85, 7],
@@ -1171,14 +1192,6 @@ function heroBody(S, at) {
       13,
     );
     S.band(m, sx, zr(-0.98, -0.9, 1), 0.52, 0.55, 0.012);
-    // door mirrors
-    m.set(...hi);
-    pad(m, sx * 0.885, 0.985, -0.6, 0.185, 0.115, 0.085, 0.03);
-    blk(0.4);
-    m.bar([sx * 0.8, 0.935, -0.6], [sx * 0.74, 0.918, -0.6], 0.05);
-    m.box(sx * 0.885, 0.935, -0.556, 0.165, 0.098, 0.006, '');
-    m.set('#ffffff', 0.8, 0, 1);
-    m.sign(at.back, sx * 0.885, 0.942, -0.549, 0.15, 0.084);
   });
   // bumpers
   const wrap = q => lerp(0.17, 1, q),
@@ -1859,83 +1872,8 @@ class Gauges {
   }
 }
 /** Seats, dash, doors and roof lining, in one mesh. Seen through the glass and from the driver's seat */
-/** fit places the furniture in another shell: dx dy dz moves, kx narrows, front = where the dash meets the screen, pb and pc = side pillars, rear 'bench' or 'hatch', trim = colours */
-function heroCabin(
-  S,
-  ca,
-  { dy = 0, dz = 0, kx = 1, front = null, pb = [0.48, 0.535], pc = 0.83, pa = [0.935, 0.035, 0.055], rear = 'bench', trim = null } = {},
-) {
-  const { VELOUR, VELOUR2, DASH, DASH2 } = { ...TRIM, ...trim },
-    T = new M4().makeScale(kx, 1, 1).setPosition(0, dy, dz),
-    ly = g => g.yt(g.zt[0]) - 1.288,
-    lz = g => g.zt[0] + 0.06;
-  const m = new Mesher(),
-    g = S.g,
-    st = (c, e = 0, gl = 0, md = 0) => m.set(c, e || (c === VELOUR || c === VELOUR2 ? 0.16 : 0), gl, md);
-  // floor, seats, rear bench, parcel shelf with speakers
-  st('#120d11').box(0, 0.22, 0.3 + dz, 1.36 * kx, 0.06, 2.1);
-  m.push(T);
-  for (const x of [-0.36, 0.36]) {
-    st(VELOUR);
-    pad(m, x, 0.44, 0.46, 0.5, 0.17, 0.52, 0.06);
-    for (const s of [-1, 1]) pad(m, x + s * 0.225, 0.48, 0.46, 0.09, 0.2, 0.5, 0.04);
-    m.move(x, 0.5, 0.72, 0, 0.2);
-    st(VELOUR);
-    pad(m, 0, 0.3, 0.06, 0.5, 0.6, 0.15, 0.06);
-    st(VELOUR2);
-    pad(m, 0, 0.27, -0.025, 0.3, 0.5, 0.05, 0.03);
-    for (const s of [-1, 1]) {
-      st(VELOUR);
-      pad(m, s * 0.22, 0.26, -0.02, 0.08, 0.5, 0.14, 0.04);
-    }
-    st('#1c171c');
-    for (const s of [-1, 1]) m.box(s * 0.06, 0.56, 0.07, 0.014, 0.1, 0.014);
-    st(VELOUR);
-    pad(m, 0, 0.66, 0.075, 0.25, 0.13, 0.09, 0.045);
-    m.pop();
-  }
-  if (rear === 'bench') {
-    m.move(0, 0.5, 0.95, 0, 0.16);
-    for (const x of [-0.31, 0.31]) {
-      st(VELOUR);
-      pad(m, x, 0.19, 0, 0.58, 0.44, 0.1, 0.04);
-      st(VELOUR2);
-      pad(m, x, 0.2, -0.045, 0.36, 0.34, 0.04, 0.02);
-    }
-    m.pop();
-    st('#1b1318');
-    m.quad([-0.66, 0.915, 1.44], [0.66, 0.915, 1.44], [0.62, 0.905, 1.0], [-0.62, 0.905, 1.0]);
-    m.quad([-0.62, 0.3, 1.02], [0.62, 0.3, 1.02], [0.62, 0.9, 1.02], [-0.62, 0.9, 1.02]);
-    for (const s of [-1, 1]) {
-      st('#17131a', 0, 0.3);
-      pad(m, s * 0.4, 0.965, 1.2, 0.24, 0.095, 0.15, 0.02);
-      st('#2b2430', 0, 0.4);
-      m.box(s * 0.4, 0.93, 1.277, 0.2, 0.07, 0.004, '');
-      st(TEAL, 1.5);
-      m.box(s * 0.4, 0.996, 1.279, 0.12, 0.008, 0.004, '');
-      st(RED, 2.2);
-      m.box(s * 0.4 + s * 0.075, 0.996, 1.279, 0.012, 0.008, 0.004, '');
-    }
-  } else {
-    // dark bulkhead, then carpet under the rear glass down to the tail
-    st('#1b1318');
-    m.quad([-0.68, 0.2, 0.92], [0.68, 0.2, 0.92], [0.68, 0.84, 0.92], [-0.68, 0.84, 0.92]);
-    m.pop();
-    const zb = a => g.zb[1] + g.bowBr * (1 - a * a);
-    st('#1a1419', 0.15);
-    patch(
-      m,
-      (a, b) => {
-        const z = lerp(0.9 + dz, zb(a) + 0.02, b),
-          x = a * (g.xb(z) - 0.01);
-        return [x, S.top(x, z) - lerp(0.05, 0.012, b), z];
-      },
-      span(-1, 1, 6),
-      span(0, 1, 6),
-      [0, 1, 0],
-    );
-    m.push(T);
-  }
+/** The first coupe's console, dash, centre stack and binnacle: the casual mode car keeps them as they are */
+function coupeDash(m, st, S, ca, { dy, dz, kx, front, DASH, DASH2 }) {
   // console between the seats
   st(DASH);
   pad(m, 0, 0.47, 0.3, 0.2, 0.16, 1.1, 0.03);
@@ -2112,6 +2050,124 @@ function heroCabin(
   st('#0e0b0e', 0, 0.4);
   m.bar([cx + 0.03, 0.842, -0.17], [cx + 0.165, 0.868, -0.19], 0.013, 6);
   m.bar([cx - 0.03, 0.842, -0.17], [cx - 0.165, 0.862, -0.19], 0.013, 6);
+}
+/** Demister slot, speaker grilles, the crown air freshener and two cassettes on the coupe's dash */
+function coupeOdds(m, st, front) {
+  // odds and ends on the dash: demister slot, speaker grilles, a crown air freshener, two cassettes
+  st('#120d11');
+  if (front == null) for (const x of [-0.42, -0.14, 0.14, 0.42]) m.box(x, 0.905, -0.7, 0.24, 0.012, 0.035);
+  for (const x of [-0.6, 0.62]) for (let i = 0; i < 4; i++) m.box(x, 0.893, -0.52 - i * 0.025, 0.1, 0.012, 0.01);
+  m.move(-0.235, 0.912, -0.47, 0.4, 0, 0, 0.78);
+  st([0.75, 0.35, 0.08], 0.1, 0.9);
+  m.cyl(0, 0, 0, 0.026, 0.028, 0.034, 8);
+  st([0.7, 0.5, 0.18], 0.05, 1);
+  m.cyl(0, 0.034, 0, 0.03, 0.03, 0.008, 8);
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * 2 * PI;
+    m.bar([Math.cos(a) * 0.026, 0.04, Math.sin(a) * 0.026], [Math.cos(a) * 0.031, 0.064, Math.sin(a) * 0.031], 0.008);
+  }
+  blob(m, 0, 0.058, 0, 0.012, 0.014, 0.012, 6, 4);
+  m.pop();
+  m.move(-0.47, 0.917, -0.44, -0.5, 0, 0, 0.85);
+  st('#e8d8c0', 0.04, 0.5);
+  m.box(0, 0, 0, 0.108, 0.015, 0.068);
+  st('#d2405a', 0.08, 0.3);
+  m.box(0, 0.0155, 0, 0.092, 0.002, 0.05);
+  m.pop();
+  m.move(-0.46, 0.931, -0.45, 0.15, 0, 0, 0.85);
+  st('#1f8f93', 0.06, 0.6);
+  m.box(0, 0, 0, 0.108, 0.015, 0.068);
+  st('#f0d8a0', 0.06, 0.3);
+  m.box(0, 0.0155, 0.008, 0.08, 0.002, 0.02);
+  m.pop();
+}
+/** fit places the furniture in another shell: dx dy dz moves, kx narrows, front = where the dash meets the screen, pb and pc = side pillars, rear 'bench' or 'hatch', trim = colours.
+ *  inside: a car's own cabin (js/interiors.js), which takes the place of the coupe's seats, dash, armrests and odds and ends */
+function heroCabin(
+  S,
+  ca,
+  { dy = 0, dz = 0, kx = 1, front = null, pb = [0.48, 0.535], pc = 0.83, pa = [0.935, 0.035, 0.055], rear = 'bench', trim = null } = {},
+  inside = null,
+) {
+  const colours = { ...TRIM, ...trim, ...inside?.trim },
+    { VELOUR, VELOUR2, DASH, DASH2 } = colours,
+    T = new M4().makeScale(kx, 1, 1).setPosition(0, dy, dz),
+    ly = g => g.yt(g.zt[0]) - 1.288,
+    lz = g => g.zt[0] + 0.06;
+  const m = new Mesher(),
+    g = S.g,
+    st = (c, e = 0, gl = 0, md = 0) => m.set(c, e || (c === VELOUR || c === VELOUR2 ? 0.16 : 0), gl, md),
+    k = inside && { m, st, S, ca, front, dy, dz, kx, V: colours };
+  // floor, seats, rear bench, parcel shelf with speakers
+  st('#120d11').box(0, 0.22, 0.3 + dz, 1.36 * kx, 0.06, 2.1);
+  m.push(T);
+  for (const x of [-0.36, 0.36]) {
+    if (inside) {
+      inside.seat(k, x);
+      continue;
+    }
+    st(VELOUR);
+    pad(m, x, 0.44, 0.46, 0.5, 0.17, 0.52, 0.06);
+    for (const s of [-1, 1]) pad(m, x + s * 0.225, 0.48, 0.46, 0.09, 0.2, 0.5, 0.04);
+    m.move(x, 0.5, 0.72, 0, 0.2);
+    st(VELOUR);
+    pad(m, 0, 0.3, 0.06, 0.5, 0.6, 0.15, 0.06);
+    st(VELOUR2);
+    pad(m, 0, 0.27, -0.025, 0.3, 0.5, 0.05, 0.03);
+    for (const s of [-1, 1]) {
+      st(VELOUR);
+      pad(m, s * 0.22, 0.26, -0.02, 0.08, 0.5, 0.14, 0.04);
+    }
+    st('#1c171c');
+    for (const s of [-1, 1]) m.box(s * 0.06, 0.56, 0.07, 0.014, 0.1, 0.014);
+    st(VELOUR);
+    pad(m, 0, 0.66, 0.075, 0.25, 0.13, 0.09, 0.045);
+    m.pop();
+  }
+  if (rear === 'bench') {
+    m.move(0, 0.5, 0.95, 0, 0.16);
+    for (const x of [-0.31, 0.31]) {
+      st(VELOUR);
+      pad(m, x, 0.19, 0, 0.58, 0.44, 0.1, 0.04);
+      st(VELOUR2);
+      pad(m, x, 0.2, -0.045, 0.36, 0.34, 0.04, 0.02);
+    }
+    m.pop();
+    st('#1b1318');
+    m.quad([-0.66, 0.915, 1.44], [0.66, 0.915, 1.44], [0.62, 0.905, 1.0], [-0.62, 0.905, 1.0]);
+    m.quad([-0.62, 0.3, 1.02], [0.62, 0.3, 1.02], [0.62, 0.9, 1.02], [-0.62, 0.9, 1.02]);
+    for (const s of [-1, 1]) {
+      st('#17131a', 0, 0.3);
+      pad(m, s * 0.4, 0.965, 1.2, 0.24, 0.095, 0.15, 0.02);
+      st('#2b2430', 0, 0.4);
+      m.box(s * 0.4, 0.93, 1.277, 0.2, 0.07, 0.004, '');
+      st(TEAL, 1.5);
+      m.box(s * 0.4, 0.996, 1.279, 0.12, 0.008, 0.004, '');
+      st(RED, 2.2);
+      m.box(s * 0.4 + s * 0.075, 0.996, 1.279, 0.012, 0.008, 0.004, '');
+    }
+  } else {
+    // dark bulkhead, then carpet under the rear glass down to the tail
+    st('#1b1318');
+    m.quad([-0.68, 0.2, 0.92], [0.68, 0.2, 0.92], [0.68, 0.84, 0.92], [-0.68, 0.84, 0.92]);
+    m.pop();
+    const zb = a => g.zb[1] + g.bowBr * (1 - a * a);
+    st('#1a1419', 0.15);
+    patch(
+      m,
+      (a, b) => {
+        const z = lerp(0.9 + dz, zb(a) + 0.02, b),
+          x = a * (g.xb(z) - 0.01);
+        return [x, S.top(x, z) - lerp(0.05, 0.012, b), z];
+      },
+      span(-1, 1, 6),
+      span(0, 1, 6),
+      [0, 1, 0],
+    );
+    m.push(T);
+  }
+  if (inside) inside.front(k);
+  else coupeDash(m, st, S, ca, { dy, dz, kx, front, DASH, DASH2 });
   // doors, pillars, roof lining, visors, room lamp
   m.pop();
   const zA = g.zb[0] - 0.06,
@@ -2141,13 +2197,16 @@ function heroCabin(
       0.005,
       4,
     );
-    st(DASH2, 0.04);
     m.push(T);
-    pad(m, sx * 0.635, 0.72, 0.2, 0.07, 0.05, 0.6, 0.02);
-    st([1, 0.6, 0.2], 1.6);
-    for (const z of [-0.02, 0.03, 0.08]) m.box(sx * 0.635, 0.7455, z, 0.012, 0.002, 0.022, 't'.replace('t', ''));
-    st('#0d0a0d', 0, 0.6);
-    m.cyl(sx * 0.705, 0.915, 0.42, 0.007, 0.009, 0.03, 6);
+    if (inside) inside.door(k, sx);
+    else {
+      st(DASH2, 0.04);
+      pad(m, sx * 0.635, 0.72, 0.2, 0.07, 0.05, 0.6, 0.02);
+      st([1, 0.6, 0.2], 1.6);
+      for (const z of [-0.02, 0.03, 0.08]) m.box(sx * 0.635, 0.7455, z, 0.012, 0.002, 0.022, 't'.replace('t', ''));
+      st('#0d0a0d', 0, 0.6);
+      m.cyl(sx * 0.705, 0.915, 0.42, 0.007, 0.009, 0.03, 6);
+    }
     m.pop();
     const pil = (fa, a0, a1, h0, h1, dx, dz, ref) =>
       patch(
@@ -2183,34 +2242,9 @@ function heroCabin(
   m.move(0, 1.232 + ly(g), -0.2 + lz(g), 0.33, -0.06);
   pad(m, 0, 0, -0.014, 0.236, 0.08, 0.03, 0.014);
   m.pop();
-  // odds and ends on the dash: demister slot, speaker grilles, a crown air freshener, two cassettes
   m.push(T);
-  st('#120d11');
-  if (front == null) for (const x of [-0.42, -0.14, 0.14, 0.42]) m.box(x, 0.905, -0.7, 0.24, 0.012, 0.035);
-  for (const x of [-0.6, 0.62]) for (let i = 0; i < 4; i++) m.box(x, 0.893, -0.52 - i * 0.025, 0.1, 0.012, 0.01);
-  m.move(-0.235, 0.912, -0.47, 0.4, 0, 0, 0.78);
-  st([0.75, 0.35, 0.08], 0.1, 0.9);
-  m.cyl(0, 0, 0, 0.026, 0.028, 0.034, 8);
-  st([0.7, 0.5, 0.18], 0.05, 1);
-  m.cyl(0, 0.034, 0, 0.03, 0.03, 0.008, 8);
-  for (let i = 0; i < 6; i++) {
-    const a = (i / 6) * 2 * PI;
-    m.bar([Math.cos(a) * 0.026, 0.04, Math.sin(a) * 0.026], [Math.cos(a) * 0.031, 0.064, Math.sin(a) * 0.031], 0.008);
-  }
-  blob(m, 0, 0.058, 0, 0.012, 0.014, 0.012, 6, 4);
-  m.pop();
-  m.move(-0.47, 0.917, -0.44, -0.5, 0, 0, 0.85);
-  st('#e8d8c0', 0.04, 0.5);
-  m.box(0, 0, 0, 0.108, 0.015, 0.068);
-  st('#d2405a', 0.08, 0.3);
-  m.box(0, 0.0155, 0, 0.092, 0.002, 0.05);
-  m.pop();
-  m.move(-0.46, 0.931, -0.45, 0.15, 0, 0, 0.85);
-  st('#1f8f93', 0.06, 0.6);
-  m.box(0, 0, 0, 0.108, 0.015, 0.068);
-  st('#f0d8a0', 0.06, 0.3);
-  m.box(0, 0.0155, 0.008, 0.08, 0.002, 0.02);
-  m.pop();
+  if (inside) inside.odds(k);
+  else coupeOdds(m, st, front);
   m.pop();
   return m;
 }
@@ -2334,13 +2368,9 @@ function figure(kind) {
   return m;
 }
 const HAND = '#b48d74';
-/** Steering wheel facing +z about its own hub, with the driver's hands on the rim */
-function heroSteering() {
-  const m = new Mesher(),
-    h = new Mesher(),
-    R = 0.183,
-    r = 0.0135,
-    f = (a, b) => [Math.cos(a) * (R + Math.cos(b) * r), Math.sin(a) * (R + Math.cos(b) * r), Math.sin(b) * r];
+/** The first coupe's wheel: two spokes and a pad */
+function coupeWheel(m, R, r) {
+  const f = (a, b) => [Math.cos(a) * (R + Math.cos(b) * r), Math.sin(a) * (R + Math.cos(b) * r), Math.sin(b) * r];
   m.set('#17121a', 0.03, 0.4);
   patch(m, f, span(0, 2 * PI, 40), span(0, 2 * PI, 9), [1, 0, 0], {
     nf: (a, b) => [Math.cos(a) * Math.cos(b), Math.sin(a) * Math.cos(b), Math.sin(b)],
@@ -2367,6 +2397,16 @@ function heroSteering() {
   m.box(0, -0.016, 0.0095, 0.03, 0.018, 0.003, '');
   m.set('#0c090c', 0, 0.3);
   for (const s of [-1, 1]) for (const y of [-0.03, 0.012]) m.box(s * 0.05, y, 0.0095, 0.026, 0.01, 0.003, '');
+}
+/** Steering wheel facing +z about its own hub, with the driver's hands on the rim. own: a car's own wheel { R, r, make(m, R, r) } */
+function heroSteering(own = null) {
+  const m = new Mesher(),
+    h = new Mesher(),
+    R = own?.R ?? 0.183,
+    r = own?.r ?? 0.0135,
+    grip = r - 0.0135; // the hands sit further out on a fatter rim
+  if (own) own.make(m, R, r);
+  else coupeWheel(m, R, r);
   h.set(HAND, 0.02, 0.1);
   const hands = [];
   for (const [s, a] of [
@@ -2375,7 +2415,7 @@ function heroSteering() {
   ]) {
     const x = Math.cos(a) * R,
       y = Math.sin(a) * R;
-    h.move(x, y, 0, 0, 0, a - PI / 2); // local x runs along the rim's tangent
+    h.move(x, y, grip, 0, 0, a - PI / 2); // local x runs along the rim's tangent
     h.set('#6a4d3e', 0.02);
     pad(h, 0, 0.012, 0.006, 0.074, 0.044, 0.034, 0.014);
     h.set(HAND, 0.02, 0.1);
@@ -2386,7 +2426,7 @@ function heroSteering() {
     }
     h.bar([s * 0.03, -0.012, 0.018], [s * -0.002, -0.024, 0.02], 0.018, 6);
     h.pop();
-    hands.push(V3(x + s * 0.006, y - 0.035, 0.045));
+    hands.push(V3(x + s * 0.006, y - 0.035, 0.045 + grip));
   }
   return { m, h, hands };
 }
@@ -2510,29 +2550,41 @@ export function createHero(o = {}) {
     vfd = nightMaterial({ map: gauges.tex });
   vfd.uniforms.uNoHead.value = 1;
   add(o.body || heroBody(S, { ...at, ...ca }), skin);
+  const plain = o.S ? null : add(plainMirrors(ca), skin);
   const gl = heroGlass(S, o.glass);
   add(gl.o, glassM);
   const screen = add(gl.w, screenM);
   add(gl.l, trim);
   group.add(shadow(...(o.shadow || [1.7, 4.6])));
-  add(heroCabin(S, ca, q), trim);
-  const lining = add(heroLining(S, 0), trim),
+  const cabin = add(heroCabin(S, ca, q, o.inside), trim),
+    lining = add(heroLining(S, 0), trim),
     lifted = add(heroLining(S, 1), trim);
   lifted.visible = false;
   if (!o.S) add(figure('her'), trim);
   const him = add(figure('him'), trim);
   him.position.set(0.36 * (kx - 1), dy, dz);
   him.userData.hideInside = true;
-  // gauges and radio display
-  {
-    const m = new Mesher();
+  // gauges and radio display. The gauges are a piece of their own: a cluster from the garage takes their place (js/cockpit.js)
+  const screens = inside => {
+    const g = new Mesher(),
+      m = new Mesher(),
+      r = inside?.radio;
+    g.set('#ffffff', 1.5, 0, 1);
+    g.quad([0.18, 0.835, -0.338], [0.54, 0.835, -0.338], [0.54, 0.952, -0.35], [0.18, 0.952, -0.35], gauges.gauge);
+    const dash = place(add(g, vfd));
     m.set('#ffffff', 1.5, 0, 1);
-    m.quad([0.18, 0.835, -0.338], [0.54, 0.835, -0.338], [0.54, 0.952, -0.35], [0.18, 0.952, -0.35], gauges.gauge);
-    m.move(-0.01, 0.615, -0.32, 0.16, -0.05);
-    m.quad([-0.088, 0.241, 0.0085], [0.088, 0.241, 0.0085], [0.088, 0.286, 0.0085], [-0.088, 0.286, 0.0085], gauges.radio);
+    if (r) {
+      const [x0, y0, x1, y1] = r.rect;
+      m.move(...r.at, r.ry, r.rx);
+      m.quad([x0, y0, r.z], [x1, y0, r.z], [x1, y1, r.z], [x0, y1, r.z], gauges.radio);
+    } else {
+      m.move(-0.01, 0.615, -0.32, 0.16, -0.05);
+      m.quad([-0.088, 0.241, 0.0085], [0.088, 0.241, 0.0085], [0.088, 0.286, 0.0085], [-0.088, 0.286, 0.0085], gauges.radio);
+    }
     m.pop();
-    place(add(m, vfd));
-  }
+    return [dash, place(add(m, vfd))];
+  };
+  const [dash, radio] = screens(o.inside);
   // steering wheel, hands and forearms
   const hub = new THREE.Group(),
     wheel = new THREE.Group();
@@ -2540,9 +2592,11 @@ export function createHero(o = {}) {
   hub.rotation.x = -0.44;
   body.add(hub);
   hub.add(wheel);
-  const st = heroSteering();
-  add(st.m, trim, wheel);
-  add(st.h, trim, wheel);
+  const steering = inside => {
+      const s = heroSteering(inside?.wheel);
+      return { objs: [add(s.m, trim, wheel), add(s.h, trim, wheel)], hands: s.hands };
+    },
+    st = steering(o.inside);
   const armG = forearm().build(),
     arms = [-1, 1].map((s, i) => {
       const a = new THREE.Mesh(armG, trim);
@@ -2676,6 +2730,24 @@ export function createHero(o = {}) {
     parts: { S, body, skin, glowM, wheels, blurM },
     paints: HERO_PAINTS,
     mirror,
+    plainMirrors: plain,
+    cabin: { dy, dz, kx, dash, hood: o.inside?.hood },
+    /** A second cabin beside the one built, hidden, for the coupe: casual mode keeps the first. Returns the switch between them */
+    furnish(inside) {
+      const mine = [add(heroCabin(S, ca, q, inside), trim), ...screens(inside)],
+        own = steering(inside),
+        sets = [
+          { objs: [cabin, dash, radio, ...st.objs], hands: st.hands, dash, hood: o.inside?.hood },
+          { objs: [...mine, ...own.objs], hands: own.hands, dash: mine[1], hood: inside.hood },
+        ];
+      return on => {
+        for (const [i, set] of sets.entries()) for (const x of set.objs) x.visible = i === (on ? 1 : 0);
+        const set = sets[on ? 1 : 0];
+        arms.forEach((a, i) => (a.hand = set.hands[i]));
+        this.cabin.dash = set.dash;
+        this.cabin.hood = set.hood;
+      };
+    },
     length: o.length || 4.65,
     width: o.width || 1.69,
     setPaint(i) {
@@ -2743,6 +2815,23 @@ export function createHero(o = {}) {
 }
 
 // ---------- traffic ----------
+/** Note where a traffic car's mirror needs its glass: middle of the back face, size, and where an arm meets the door */
+const pane = (m, x, y, z, w, h, arm = null) => (m.panes ||= []).push([x, y, z, w, h, arm]);
+/** Dark rim, reflecting glass and arm for each. They come last in the mesh, so that casual mode can leave them out */
+function panes(m) {
+  for (const [x, y, z, w, h, arm] of m.panes || []) {
+    m.set('#0b0a0f', 0, 0.4);
+    m.box(x, y - h * 0.46, z + 0.004, w * 0.94, h * 0.92, 0.012, 'f');
+    if (arm) m.bar([x - Math.sign(x) * w * 0.3, y - h * 0.34, z - 0.045], arm, 0.03);
+    m.set([0.36, 0.42, 0.54], 0, 1, 14);
+    const a = w * 0.4,
+      b = h * 0.38,
+      q = z + 0.0135,
+      s = Math.sign(x) * 0.006; // turned a little towards the driver
+    m.quad([x - a, y - b, q + s], [x + a, y - b, q - s + 0.006], [x + a, y + b, q - s + 0.006], [x - a, y + b, q + s]);
+  }
+  return m;
+}
 /** Painted tiles for the traffic: cabins behind glass, lettering, the bus's passengers, the decorated truck's pictures */
 function trafficArt(A) {
   const R = (g, x, y, w, h, c) => {
@@ -3433,6 +3522,7 @@ function smallCar(S, A, o) {
       m.set(CHROME, 0, 0.9, 14);
       m.bar([sx * x, y - 0.01, z], [sx * (x + 0.02), y + 0.13, z - 0.03], 0.016);
       pad(m, sx * (x + 0.03), y + 0.165, z - 0.03, 0.15, 0.085, 0.07, 0.03, 1);
+      pane(m, sx * (x + 0.03), y + 0.165, z + 0.005, 0.15, 0.085);
     });
   else
     both(sx => {
@@ -3440,6 +3530,7 @@ function smallCar(S, A, o) {
         x = S.W(z);
       m.set(...(o.mirrorSt || hi));
       pad(m, sx * (x + 0.05), S.Y(z) + 0.08, z, 0.17, 0.11, 0.08, 0.03, 1);
+      pane(m, sx * (x + 0.05), S.Y(z) + 0.08, z + 0.04, 0.17, 0.11, [sx * (x - 0.02), S.Y(z) - 0.01, z - 0.01]);
     });
   return m;
 }
@@ -3469,19 +3560,62 @@ export function createTraffic() {
     iq = new THREE.Quaternion(),
     ie = new THREE.Euler(),
     ip = V3(0, 0, 0);
-  /** def: {name, length, width, kmh, paints, body(): Mesher, glow(): Mesher, wheel: [radius, width, cap, dish], at: [[x, z], ...]} */
+  {
+    // indicator light on the road, one side at a time
+    const a = 'a*=uGlow[int(vF.z+.5)-10];';
+    if (glowM.fragmentShader.includes(a))
+      glowM.fragmentShader = glowM.fragmentShader.replace(a, `a*=vF.z>12.5?${SIDED}:uGlow[int(vF.z+.5)-10];`);
+  }
+  let flashers = 0;
+  /** Amber lamps wrapped round both corners of one end of a shell, so that they read from ahead, behind and the side */
+  const corners = (m, S, front, y, h = 0.09, off = 0.032) => {
+    const E = front ? S.F : S.R,
+      a = E.xc - 0.13,
+      b = E.xc + E.len + 0.17,
+      us = front ? span(S.uF(a), S.uF(b), 6) : span(S.uR(b), S.uR(a), 6);
+    m.set(INDICATOR, 4.2, 0.7, 13);
+    both(sx => S.band(m, sx, us, y, y + h, off));
+  };
+  /** A stop lamp up high, dark until the brakes are on */
+  const stopLamp = (m, y, z, w = 0.34) => {
+    m.set(RED, 2.6, 0.7, 12);
+    m.box(0, y, z, w, 0.05, 0.05, '');
+  };
+  /** Road light of the indicators and the stop lamp, for one model */
+  const extraGlow = (m, width, length) => {
+    for (const sx of [-1, 1])
+      for (const z of [-1, 1]) {
+        m.set(INDICATOR, 0.5, 0, 13);
+        pool(m, sx * (width / 2 + 0.2), z * (length / 2 - 0.05), 0.8, 0.95, 0.025, 12);
+      }
+    m.set(RED, 0.16, 0, 12);
+    pool(m, 0, length / 2 + 0.9, 1.25, 1.3, 0.027, 14, length / 2 + 0.2);
+  };
+  /** def: {name, length, width, kmh, paints, body(): Mesher, glow(): Mesher, wheel: [radius, width, cap, dish], at: [[x, z], ...],
+   *  lamps(m): indicators and stop lamps, drawn in the campaign only} */
   const kind = def => {
     let made = 0,
       shared;
     const build = () => {
-      const bg = def.body().build();
-      return { bg, gg: def.glow().build(), wg: wheelGeo(...def.wheel), R: def.wheel[0] };
+      const m = def.body(),
+        plain = m.i.length;
+      panes(m);
+      def.lamps?.(m); // the police and the black cars have their own
+      const light = def.glow(),
+        plainLight = light.i.length;
+      if (def.lamps) extraGlow(light, def.width, def.length);
+      return { bg: m.build(), plain, gg: light.build(), plainLight, wg: wheelGeo(...def.wheel), R: def.wheel[0] };
     };
     return {
       name: def.name,
       length: def.length,
       width: def.width,
       kmh: def.kmh,
+      /** Glass in the mirrors, indicator and stop lamps: in the campaign, not in casual mode */
+      campaign(on) {
+        shared?.bg.setDrawRange(0, on ? Infinity : shared.plain);
+        shared?.gg.setDrawRange(0, on ? Infinity : shared.plainLight);
+      },
       make() {
         shared ||= build();
         const paint = def.paints[made++ % def.paints.length],
@@ -3493,6 +3627,7 @@ export function createTraffic() {
           body = new THREE.Mesh(shared.bg, bodyM),
           beamM = new THREE.Mesh(shared.gg, glowM),
           wheels = new THREE.InstancedMesh(shared.wg, wheelM, def.at.length);
+        const phase = flashers++ * 0.618; // each car flashes in its own time
         let roll = made,
           tail = 1,
           nod = 0;
@@ -3520,17 +3655,18 @@ export function createTraffic() {
         turn();
         return {
           group,
-          update({ dt = 0, speed = 0, brake = 0, t = 0, siren = 0, flash = 1, pitch = 0, roll: lean = 0 }) {
+          /** indicator: -1 left, 1 right, 2 hazard lights. siren, flash, pitch, roll: the police (squad.js) */
+          update({ dt = 0, speed = 0, brake = 0, t = 0, indicator = 0, siren = 0, flash = 1, pitch = 0, roll: lean = 0 }) {
             roll = (roll + (speed / shared.R) * dt) % (2 * PI);
             tail += (1 + brake * 2 - tail) * (1 - Math.exp(-dt * 20));
             nod += ((brake ? -0.012 : 0) - nod) * (1 - Math.exp(-dt * 6));
             glow[1] = tail;
             glow[2] = brake * 3.5;
-            glow[3] = siren;
+            glow[3] = siren || (indicator && (t * BLINKS + phase) % 1 < 0.5 ? indicator : 0);
             if (def.siren) {
               air[0] = glow[0] = flash;
               air[1] = tail;
-              air[3] = Math.abs(siren);
+              air[3] = siren && 2 + Math.abs(siren);
               car.rotation.z = lean;
             }
             car.rotation.x = nod + pitch;
@@ -3624,6 +3760,11 @@ export function createTraffic() {
       [-0.74, 1.3],
       [0.74, 1.3],
     ],
+    lamps(m) {
+      corners(m, taxiS, true, 0.68);
+      corners(m, taxiS, false, 0.805);
+      stopLamp(m, 0.955, 2.2);
+    },
     body() {
       const S = taxiS,
         m = smallCar(S, A, {
@@ -3719,6 +3860,11 @@ export function createTraffic() {
       [-0.75, 1.34],
       [0.75, 1.34],
     ],
+    lamps(m) {
+      corners(m, execS, true, 0.69);
+      corners(m, execS, false, 0.815);
+      stopLamp(m, 0.955, 2.29);
+    },
     body() {
       const S = execS,
         m = smallCar(S, A, {
@@ -3804,6 +3950,11 @@ export function createTraffic() {
       [-0.62, 0.98],
       [0.62, 0.98],
     ],
+    lamps(m) {
+      corners(m, vanS, true, 0.85, 0.11);
+      corners(m, vanS, false, 0.88, 0.12);
+      stopLamp(m, 1.66, 1.585);
+    },
     body() {
       const S = vanS,
         m = new Mesher();
@@ -3912,6 +4063,7 @@ export function createTraffic() {
           );
         m.set(RUB, 0, 0.4);
         pad(m, sx * 0.8, 1.18, -1.36, 0.1, 0.2, 0.05, 0.02, 1);
+        pane(m, sx * 0.8, 1.18, -1.335, 0.1, 0.2);
         m.bar([sx * 0.69, 1.12, -1.28], [sx * 0.79, 1.16, -1.35], 0.02);
       });
       m.set(...HI);
@@ -3976,6 +4128,18 @@ export function createTraffic() {
       [-0.95, 2.35],
       [0.95, 2.35],
     ],
+    lamps(m) {
+      // big ones: they have to be seen among all the marker lamps
+      m.set(INDICATOR, 6, 0.7, 13);
+      for (const s of [-1, 1]) {
+        m.box(s * 1.09, 0.6, -4.49, 0.26, 0.24, 0.07, '');
+        m.box(s * 1.16, 1.08, 4.17, 0.24, 0.42, 0.12, '');
+        m.box(s * 1.1, 0.66, 4.28, 0.24, 0.18, 0.04, '');
+      }
+      m.set(RED, 2.8, 0.7, 12);
+      for (const s of [-1, 1]) m.box(s * 1.1, 0.48, 4.28, 0.2, 0.14, 0.04, '');
+      stopLamp(m, 3.23, 4.13, 0.7);
+    },
     body() {
       const S = cabS,
         m = new Mesher(),
@@ -4083,6 +4247,7 @@ export function createTraffic() {
         chrome();
         m.bar([s * 1.1, 2.1, -3.85], [s * 1.36, 2.0, -4.1], 0.03);
         m.box(s * 1.36, 1.5, -4.1, 0.16, 0.5, 0.06, '');
+        pane(m, s * 1.36, 1.75, -4.07, 0.16, 0.5);
         m.cyl(s * 0.8, 2.6, -2.5, 0.07, 0.06, 0.9, 8);
       }
       m.set(WHITE, 1.2, 0.1, 1);
@@ -4231,6 +4396,11 @@ export function createTraffic() {
       [-0.71, 1.15],
       [0.71, 1.15],
     ],
+    lamps(m) {
+      corners(m, hatS, true, 0.52);
+      corners(m, hatS, false, 0.755);
+      stopLamp(m, 0.9, 1.95);
+    },
     body() {
       const S = hatS,
         black = [lin('#17151c'), 0, 0.7],
@@ -4331,6 +4501,10 @@ export function createTraffic() {
       [-1.05, 2.35],
       [1.05, 2.35],
     ],
+    lamps(m) {
+      corners(m, busS, true, 1.02, 0.15);
+      corners(m, busS, false, 1.14, 0.16, 0.045);
+    },
     body() {
       const S = busS,
         m = new Mesher(),
@@ -4452,6 +4626,7 @@ export function createTraffic() {
         m.bar([sx * 1.18, 2.5, -5.0], [sx * 1.42, 2.3, -5.3], 0.035);
         m.set(RUB, 0, 0.4);
         pad(m, sx * 1.43, 2.08, -5.3, 0.2, 0.42, 0.08, 0.03, 1);
+        pane(m, sx * 1.43, 2.08, -5.26, 0.2, 0.42);
         for (const us of [span(5, 3, 5).reverse(), span(0, 2, 6)]) {
           m.set(lin('#e6dcc0'), 0, 0.6);
           S.sweep(

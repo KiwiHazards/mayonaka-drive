@@ -1,6 +1,9 @@
 // The campaign's book keeping: cars, parts, money, fans, events, rivals and speed traps. Pure logic, no DOM.
 
 import * as sheet from './setup.js';
+import * as barn from './finds.js';
+export { modelOf } from './finds.js';
+import { cleanNights } from './nights.js';
 import { NIGHT, cleanGen } from './gen.js';
 
 /** Hiring Gen for a night (js/gen.js). About an eighth of a chapter 1 win, a sixteenth of a chapter 2 one */
@@ -88,6 +91,7 @@ export const CAR_STATS = {
   }),
 };
 export const CAR_IDS = Object.keys(CAR_STATS);
+barn.registerFinds(CAR_STATS); // found cars: rows of their own, not in CAR_IDS
 export const STARTERS = ['momo', 'tsubame'];
 export const START_CASH = 300000;
 
@@ -433,6 +437,37 @@ export const SHOPS = [
   { id: 'garage', kind: 'garage', name: 'Night Owl Tuning', jp: 'ふくろう整備', di: 0, s: 800 },
   { id: 'dealer', kind: 'dealer', name: 'Harbour Motors', jp: '港モータース', di: 2, s: 1130 },
   { id: 'meet-bay', kind: 'meet', name: 'Shiokaze Parking', jp: '潮風パーキング', di: 2, s: 2030 },
+  // downtown: built by districts/quarters/shops.js, on the left of the road as s grows
+  {
+    id: 'garage-akiba',
+    kind: 'garage',
+    name: 'Spark Alley Garage',
+    jp: 'ひばな整備',
+    di: 3,
+    road: 'yasukuni',
+    s: 1048,
+    note: 'Parts and paint under blue light. The radio never stops.',
+  },
+  {
+    id: 'garage-shimbashi',
+    kind: 'garage',
+    name: 'Night Shift Garage',
+    jp: '夜勤整備',
+    di: 3,
+    road: 'harumi',
+    s: 170,
+    note: 'Parts and paint. Open until the first train.',
+  },
+  {
+    id: 'dealer-ginza',
+    kind: 'dealer',
+    name: 'Moonlit Motors',
+    jp: '月夜モータース',
+    di: 3,
+    road: 'chuo',
+    s: 128,
+    note: 'Two cars in the window, all seven on the books.',
+  },
   BAR,
 ];
 export const TRAPS = [
@@ -1081,6 +1116,151 @@ EVENTS.push(
     2100,
   ),
 );
+// The last night (chapter 5) beside the finale: none of these is needed for it, and none is a boss. They come at the very end,
+// so the order of the others stays as it was. beside: not counted when a highway battle's pay is worked out (prize below).
+// lift: how much faster than usual the rivals drive here. says: a new line before and after for a rival of this event.
+// from: the same from someone who is not on the road.
+const BESIDE = EVENTS.length;
+EVENTS.push(
+  ev(
+    5,
+    'friends5',
+    'race',
+    'r4',
+    L(1),
+    null,
+    'Still up',
+    'みんな起きてる',
+    'Everyone you met on the way, one more lap before anyone goes home.',
+    ['taichi', 'riku', 'saeko', 'nao', 'mari'],
+    0.3,
+    3600000,
+    2400,
+    {
+      lift: 0.09,
+      says: {
+        taichi: ['I closed early. Nobody tell the regulars.', 'Two extra eggs. Do not argue.'],
+        riku: ['I bought a scooter. Still brought the car.', 'Still faster than my scooter.'],
+        saeko: ['Day off tomorrow. My pulse can do what it likes.', 'Resting rate ninety. Worth it.'],
+        nao: ['The flower auction can start without me. Once.', 'I saved you a flower. It is slightly squashed.'],
+        mari: ['The band is listening on the radio. Play something fast.', 'No encore tonight. Soon.'],
+      },
+    },
+  ),
+  ev(
+    5,
+    'gen5',
+    'duel',
+    'r5',
+    L(1),
+    null,
+    'Off duty again',
+    'また非番',
+    'Gen wants the long way round, and he knows where it is quickest.',
+    ['gen'],
+    0.4,
+    3500000,
+    2300,
+    {
+      lift: 0.06,
+      says: { gen: ['I switched the meter off again. This one goes on no receipt.', 'No charge. Get home safe, boss.'] },
+    },
+  ),
+  ev(
+    5,
+    'wet5',
+    'drift',
+    'r3',
+    M(1200),
+    null,
+    'Wet neon',
+    '濡れたネオン',
+    'A rainy evening on the neon street. Paint it sideways.',
+    [],
+    0,
+    3000000,
+    2200,
+    {
+      ...drift(1300),
+      rain: true,
+      from: {
+        who: 'jun',
+        before: 'It is raining on my new signs. Go and splash some light on them.',
+        after: 'All that spray, and my signs still looked good. So did you.',
+      },
+    },
+  ),
+  ev(
+    5,
+    'last5',
+    'tofu',
+    'c2',
+    TO('the noodle stall', '屋台', 'shinjuku', 1900, 3938),
+    null,
+    'Last order',
+    '最後の注文',
+    'Silk tofu from the north side to Shinjuku, for the last bowl of the night.',
+    [],
+    0.35,
+    3300000,
+    2300,
+    {
+      from: {
+        who: { name: 'Chiyo Sawada', jp: '沢田千代' },
+        before: 'Taichi has parked his stall in Shinjuku. My last block of the night. If it breaks, you eat it.',
+        after: 'Not one corner broken. Come for breakfast.',
+      },
+    },
+  ),
+  ev(
+    5,
+    'lap5',
+    'time',
+    's7',
+    L(1),
+    null,
+    'Before moonset',
+    '月が沈む前に',
+    'The whole loop in one go, with nobody else on it. Every bend once, properly.',
+    [],
+    0,
+    3400000,
+    2300,
+    {
+      closed: true,
+      from: {
+        who: 'emi',
+        before: 'I drew half of these curves. Tonight nobody is standing on them.',
+        after: 'That is how I drew it. Very nearly.',
+      },
+    },
+  ),
+  ev(
+    5,
+    'dawn5',
+    'time',
+    'c4',
+    TO('Suidobashi', '水道橋', 'hakusan', 618, 3398),
+    null,
+    'First train',
+    '始発電車',
+    'The streets are shut for the sweepers. Cross the city before the first train does.',
+    [],
+    0,
+    3500000,
+    2400,
+    {
+      closed: true,
+      course: ['sotobori', 'showa', 'harumi', 'chuo', 'yasukuni', 'showa', 'kuramae', 'hibiya', 'harumi', 'hakusan'],
+      from: {
+        who: 'hideo',
+        before: 'My first bus leaves at five. I have always wanted to see the first train beaten.',
+        after: 'You got there with time to sit down. Very good.',
+      },
+    },
+  ),
+);
+for (const e of EVENTS.slice(BESIDE)) e.beside = true;
 const BY_ID = Object.fromEntries(EVENTS.map(e => [e.id, e]));
 /** Who is about at night: rivals first met in this chapter or the one before */
 const FIRST = Object.fromEntries(
@@ -1221,6 +1401,10 @@ export class Career {
     }
     s.current = s.cars[d.current] ? d.current : Object.keys(s.cars)[0] || null;
     for (const t of TRAPS) if (num(obj(d.traps)[t.id])) s.traps[t.id] = num(d.traps[t.id]);
+    s.finds = barn.cleanFinds(d.finds, s);
+    s.ending = clamp(d.ending | 0, 0, 2); // the ending: not yet offered, offered once, watched
+    const nights = cleanNights(d.nights); // only the switch in Settings, and only while it is off
+    if (nights) s.nights = nights;
     // highway battles: wins and losses against each rival, kept only once there are any
     for (const [id, r] of Object.entries(obj(d.rec))) {
       const [won, lost] = Array.isArray(r) ? r.map(n => Math.min(999, Math.floor(num(n)))) : [];
@@ -1274,11 +1458,20 @@ export class Career {
     return true;
   }
   buyCar(id) {
-    if (!CAR_STATS[id]) return fail('No such car');
+    if (!CAR_STATS[id] || CAR_STATS[id].find) return fail('No such car');
     if (this.owns(id)) return fail('Already in your garage');
     if (!this.pay(CAR_STATS[id].price)) return fail('Not enough money');
     this.addCar(id);
     return { ok: true };
+  }
+  /** A rumour that has become due, now heard, or null */
+  rumour() {
+    const bosses = EVENTS.filter(e => e.boss && this.state.done[e.id]).length;
+    return barn.hear(this.state, Object.keys(this.state.done).length, bosses);
+  }
+  /** The next step of restoring a found car */
+  restore(id) {
+    return barn.restore(this.state, id, CAR_STATS[barn.FIND[id]?.model]?.price);
   }
   select(id) {
     if (!this.owns(id)) return fail('You do not own it');
@@ -1601,7 +1794,7 @@ export class Career {
   }
   /** What beating this rival on the road pays now: near a short event of their chapter, less for a repeat, half again each time in one night */
   prize(id) {
-    const short = EVENTS.filter(e => e.chapter === FIRST[id]).reduce((a, e) => (e.reward.cash < a.reward.cash ? e : a)).reward,
+    const short = EVENTS.filter(e => e.chapter === FIRST[id] && !e.beside).reduce((a, e) => (e.reward.cash < a.reward.cash ? e : a)).reward,
       share = (this.record(id).won ? 0.35 : 0.6) * 0.5 ** Math.min(3, this.tonight?.[id] || 0);
     return { cash: round(short.cash * share, 10000), fans: Math.round(short.fans * share) };
   }
@@ -1636,7 +1829,8 @@ export class Career {
   /** Note a pink slips stake: your car against theirs ({car, kept, back}). No car moves yet. Returns the stake's number, or 0 */
   stake(rivalId, mine, theirs) {
     const s = this.state;
-    if (!RIVALS[rivalId] || !s.cars[mine] || Object.keys(s.cars).length < 2 || s.slip?.stake || s.slip?.prize) return 0;
+    if (!RIVALS[rivalId] || !s.cars[mine] || CAR_STATS[mine].find || Object.keys(s.cars).length < 2 || s.slip?.stake || s.slip?.prize)
+      return 0;
     const slip = (s.slip ||= { n: 0, after: 0, won: [], lost: [] }),
       { car, kept, back } = JSON.parse(JSON.stringify(theirs));
     slip.stake = { n: ++slip.n, r: rivalId, mine, theirs: { car, kept }, ...(back ? { back: 1 } : {}) };

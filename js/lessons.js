@@ -114,6 +114,8 @@ const GUIDE = [
       ['Bank it', 'Take a breath for three seconds and the points turn into money and fans.'],
       ['Lose it', 'A hard hit drops the chain.'],
       ['Nitro', () => `${name('nos')}, with the gas on. It needs a nitro bottle: fit one at the garage if your car has none.`],
+      ['Changing nights', 'Some nights bring heavy rain, fog, or a quiet 4 a.m. that pays extra. Events keep their own weather.'],
+      ['Always clear', 'If you would rather, switch it off under Settings.'],
     ],
   ],
   [
@@ -132,6 +134,8 @@ const GUIDE = [
       ],
       ['Black sedans', 'They stop you by boxing you in. Keep moving, turn sharply, and use corners and traffic to lose them.'],
       ['Next events', 'Medals and fans unlock more.'],
+      ['Ghost', 'On time trials your best run drives beside you. The number by the clock is the gap: plus means you are behind.'],
+      ['Ghost switch', 'Turn it off or on from the event card.'],
     ],
   ],
   [
@@ -173,6 +177,8 @@ const GUIDE = [
       ['The bar', 'Last Chorus on Sotobori-dori opens with chapter 2. Its owner has jobs, and a story to go with them.'],
       ['Best first parts', 'Tyres and brakes make every event easier. Engine and turbo help on the expressway.'],
       ['Saving', 'It happens by itself, when you see the small card. Look under Save account for a backup.'],
+      ['Barn finds', 'A rumour puts a circle on your map. Look for a lamp by a shutter, and stop beside it.'],
+      ['Restoring', 'Pay for each step in the garage. The finished car is one you cannot buy.'],
     ],
   ],
 ];

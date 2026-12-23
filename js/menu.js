@@ -4,6 +4,9 @@ import { createGps } from './gps.js';
 import { createBar } from './bar.js';
 import { GIFT_PAINT, jobById } from './story.js';
 import { createBench, LIGHTS } from './gauges.js';
+import { ghostRow, ghostFact, ghostHud } from './ghost.js';
+import { restoring, owned, foundCount, restoreRows, rumourScreen } from './finds-ui.js';
+import { findOf } from './finds.js';
 import { meetScreens } from './meet.js';
 import {
   GAUGES,
@@ -151,7 +154,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
   /** Show a car, as it is or with another look or parts. what: the thing to look at, as in js/workshop.js focus */
   const preview = (id, look, parts, what = 'car', level) => {
     previewing = true;
-    act('preview', id, look || career.state.cars[id]?.look || { paint: 0, wheels: 0, wing: 0, glow: 0 }, parts);
+    act('preview', id, look || career.state.cars[id]?.look || restoring(career, id) || { paint: 0, wheels: 0, wing: 0, glow: 0 }, parts);
     act('focus', what, level);
   };
   const endPreview = () => {
@@ -275,6 +278,38 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
   };
 
   // ------------------------------------------------------------ screens
+  // changing nights: a small mark in the pause menu, only when tonight is not clear
+  const tonight = () => {
+    const n = act('night');
+    if (!n) return null;
+    const v = s('svg', { viewBox: '0 0 8 8', class: 'cm-ico', 'aria-hidden': 'true' });
+    v.append(s('path', { d: n.icon }));
+    return h('small', { class: 'cm-night' }, v, ` Tonight: ${n.name} `, h('span', { lang: 'ja', text: n.jp }));
+  };
+  // the ending (js/ending.js), once the finale is won: marked the first time it is there, and never pushed
+  let endingNew = false;
+  const ending = item => {
+    if (!career.state.done.final || act('racing')) return null;
+    if (!career.state.ending) {
+      endingNew = true;
+      act('offeredEnding');
+    }
+    const seen = career.state.ending === 2,
+      b = item(
+        seen ? 'Watch the ending again' : 'Watch the ending',
+        '夜明け',
+        'star',
+        () => {
+          if (!act('canEnding')) return pop('Not in the middle of something', 'warn');
+          sound('ok');
+          close();
+          act('ending');
+        },
+        'ending',
+      );
+    if (endingNew && !seen) b.classList.add('cm-new');
+    return b;
+  };
   const SCREENS = {
     starter() {
       const id = (sel.starter ||= STARTERS[0]);
@@ -351,10 +386,12 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
             h('span', { text: `Chapter ${n}: ${ch.name}` }),
             h('small', { text: `${done} of ${mine.length} events` }),
             car() ? h('small', {}, carName(car()), ' ', badge(career.rating())) : null,
+            tonight(),
           ),
           h(
             'nav',
             { class: 'cm-menu' },
+            ending(item),
             on
               ? item(
                   'Restart ' + (eventById(on) || jobById(on)).name,
@@ -399,6 +436,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
             car() ? item('Mechanic', '整備士', 'garage', () => go('setup', car()), 'setup') : null,
             item('Dealer', '販売店', 'dealer', () => go('dealer'), 'dealer'),
             item('Records', '記録', 'time', () => go('records'), 'records'),
+            Object.keys(career.state.finds.at).length ? item('Rumours', '噂', 'star', () => go('rumours'), 'rumours') : null,
             item('Settings', '設定', 'star', () => go('settings'), 'settings'),
           ),
         ],
@@ -447,11 +485,11 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     scene: id => bar.scene(id),
     jobend: x => bar.ended(x),
     garage() {
-      const ids = CAR_IDS.filter(id => career.owns(id));
-      const id = career.owns(sel.garage) ? sel.garage : car();
+      const ids = owned(career, CAR_IDS);
+      const id = career.owns(sel.garage) || restoring(career, sel.garage) ? sel.garage : car();
       sel.garage = id;
       if (id) preview(id);
-      return panel(
+      const el = panel(
         'side',
         'Garage',
         '車庫',
@@ -490,6 +528,14 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
           : h('p', { class: 'cm-note', text: 'No car yet.' }),
         payBar(),
       );
+      // the cars still under restoration, after the ones that drive
+      el.querySelector('.cm-body').append(
+        ...restoreRows(findsKit(), id, k => {
+          sel.garage = k;
+          render();
+        }),
+      );
+      return el;
     },
     dealer() {
       const id = (sel.dealer ||= CAR_IDS.find(k => !career.owns(k)) || CAR_IDS[0]);
@@ -651,6 +697,10 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     },
     look(id) {
       const own = career.state.cars[id];
+      // a found car's first paint and wheels are its own
+      const mine = findOf(id),
+        paints = mine ? [mine.paint, ...PAINT.slice(1)] : PAINT,
+        names_ = mine ? { ...LOOKS, paint: paints.map(p => p.name), wheels: [mine.rim.name, ...LOOKS.wheels.slice(1)] } : LOOKS;
       // what is being tried on: any mix of paint, wheels, wing and light, paid for together
       const tried = (ask?.on === top() && ask.wear) || {},
         wear = { ...own.look, ...tried };
@@ -673,7 +723,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
           return render();
         }
         if (!cost) return wear();
-        const names = Object.entries(set).map(([k, n]) => LOOKS[k][n]);
+        const names = Object.entries(set).map(([k, n]) => names_[k][n]);
         // the focus stays on the swatch, so that more can be tried on: a second press goes to the price
         buy(names.join(', '), cost, wear, { key: key + i, stay: true, wear: set });
       };
@@ -685,12 +735,12 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
           h(
             'div',
             { class: 'cm-swatches' + (key === 'paint' ? ' paint' : '') },
-            LOOKS[key].map((name, i) => {
+            names_[key].map((name, i) => {
               if (key === 'paint' && i === GIFT_PAINT && !career.gift) return null;
               const next = { ...wear, [key]: i },
                 cost = career.lookCost(id, { [key]: i }),
                 on = wear[key] === i;
-              const hex = key === 'paint' ? PAINT[i].hex : key === 'glow' ? GLOW[i].hex : null;
+              const hex = key === 'paint' ? paints[i].hex : key === 'glow' ? GLOW[i].hex : null;
               const b = button(
                 [
                   hex != null
@@ -714,7 +764,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
           ),
         );
       const body = [
-        h('div', { class: 'cm-sub' }, h('span', { text: carName(id) }), h('small', { text: LOOKS.paint[wear.paint] })),
+        h('div', { class: 'cm-sub' }, h('span', { text: carName(id) }), h('small', { text: names_.paint[wear.paint] })),
         group('paint', 'Paint', '塗装'),
         group('wheels', 'Wheels', 'ホイール'),
         group('wing', 'Wing', '羽根'),
@@ -868,7 +918,10 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
               st.escapes ? fact('Police shaken off', num(st.escapes)) : null,
               fact('Best drift', num(st.driftBest)),
               fact('Best skill chain', num(st.skillBest)),
-              fact('Cars owned', `${Object.keys(career.state.cars).length} of ${CAR_IDS.length}`),
+              fact(
+                'Cars owned',
+                `${CAR_IDS.filter(id => career.owns(id)).length} of ${CAR_IDS.length}${foundCount(career) ? `, ${foundCount(career)} found` : ''}`,
+              ),
             ),
           ),
           h(
@@ -922,11 +975,12 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
         ),
       );
     },
+    rumours: () => rumourScreen(findsKit()),
     event(id) {
       const e = eventById(id),
         st = career.status(id),
         can = career.eligible(id);
-      return panel('card', e.name, e.jp, eventDetail(e, st, true), [
+      return panel('card', e.name, e.jp, eventDetail(e, st, true).concat(ghostRow(e, { h, button, career, sound, render })), [
         button(
           'Start',
           () => {
@@ -1144,7 +1198,6 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
                 : 'Missed it';
       const money = h('span', { class: 'cm-count', text: yen(0) });
       countUp(money, r.cash || 0);
-      const rival = duel ? RIVALS[e.rivals[0]] : null;
       return panel(
         'card',
         'Results',
@@ -1170,16 +1223,11 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
                 ? h('div', {}, h('dt', { text: 'Time' }), h('dd', { text: clock(r.time) }))
                 : null,
             h('div', { class: 'cm-money' }, h('dt', { text: 'Money' }), h('dd', {}, '+', money)),
+            r.bonus ? h('div', {}, h('dt', { text: '4 a.m. bonus' }), h('dd', { text: '+' + yen(r.bonus) })) : null,
             h('div', {}, h('dt', { text: 'Fans' }), h('dd', { text: '+' + num(r.fans) })),
+            ghostFact(r.ghost, h),
           ),
-          rival
-            ? h(
-                'blockquote',
-                {},
-                h('p', { text: r.medal ? rival.after : 'Good run. Same place, any night.' }),
-                h('cite', { text: rival.name }),
-              )
-            : null,
+          lastWord(e, r),
           r.unlocked?.length
             ? h(
                 'div',
@@ -1212,7 +1260,8 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
             () => {
               sound('ok');
               close();
-              act('resume');
+              // the finale won for the first time: the night ends
+              act(e.id === 'final' && r.first && r.medal ? 'ending' : 'resume');
             },
             { class: 'cm-primary', 'data-k': 'next', 'data-first': true },
           ),
@@ -1230,6 +1279,9 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       );
     },
   };
+
+  // what finds-ui.js needs to draw its parts of these menus
+  const findsKit = () => ({ career, button, panel, row, attempt, yen, sound, gps, go, pop, price: m => CAR_STATS[m].price });
 
   /** While a car is on the line there is no garage, map or restart, and leaving takes two presses */
   function slipPause(hub, { live }) {
@@ -1359,11 +1411,17 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
                   h('span', { lang: 'ja', text: r.jp }),
                   h('small', { text: `${r.crew} · ${carName(drives)}` }),
                 ),
-                full && (e.rivals.length === 1 || k === e.rivals[0]) ? h('q', { text: r.before }) : null,
+                e.says?.[k]
+                  ? h('q', { text: e.says[k][0] })
+                  : full && (e.rivals.length === 1 || k === e.rivals[0])
+                    ? h('q', { text: r.before })
+                    : null,
               );
             }),
           )
         : null,
+      e.from ? said(e.from.before, e.from.who) : null,
+      finaleNote(e),
       h(
         'dl',
         { class: 'cm-facts' },
@@ -1385,6 +1443,28 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       ),
     ];
   }
+
+  /** A line from someone, with their name. who: a rival's id, or {name} */
+  const said = (text, who) => h('blockquote', {}, h('p', { text }), h('cite', { text: (RIVALS[who] || who).name }));
+  /** On the finale's card: the rest of the last night is worth doing first, and none of it is needed */
+  const finaleNote = e => {
+    if (e.id !== 'final' || career.state.done.final) return null;
+    const n = EVENTS.filter(x => x.beside && !career.state.done[x.id]).length;
+    return n
+      ? h('p', {
+          class: 'cm-note',
+          text: `${n} other ${n === 1 ? 'event is' : 'events are'} still waiting tonight. Worth seeing first, but not needed.`,
+        })
+      : null;
+  };
+  /** What is said under a result */
+  const lastWord = (e, r) => {
+    const first = e.rivals[0],
+      quit = 'Good run. Same place, any night.';
+    if (e.from) return r.medal ? said(e.from.after, e.from.who) : null;
+    if (e.says) return said(r.medal ? e.says[first][1] : quit, first);
+    return e.type === 'duel' ? said(r.medal ? RIVALS[first].after : quit, first) : null;
+  };
 
   const tuner = createTuner({
     h,
@@ -1558,6 +1638,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       garage: 'garage',
       dealer: 'dealer',
       records: 'records',
+      rumours: 'rumours',
       settings: 'settings',
       event: 'start',
       meetlook: 'look',
@@ -1711,6 +1792,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     (H.spill = el('hud-spill', (H.spillName = h('span', { text: 'Spill' })), el('hud-gauge', (H.spillFill = t('', 'i'))))),
     (H.drift = el('hud-drift', h('span', { text: 'Drift' }), (H.driftN = t('', 'b')))),
   );
+  H.time.after((H.ghost = t('hud-ghost', 'small')));
   H.battle = el('hud-battle', (H.batGap = t('', 'b')), (H.batName = t('')), (H.batPay = t('hud-pay')), (H.batLine = t('', 'q')));
   H.law = el(
     'hud-law',
@@ -1783,6 +1865,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       }
       vis(H.time, st.time != null);
       if (st.time != null) text(H.time, clock(st.time));
+      ghostHud(H.ghost, st.ghost);
       vis(H.prog, st.progress != null);
       fill(H.progFill, st.progress);
       vis(H.par, st.par > 0);

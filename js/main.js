@@ -6,6 +6,7 @@ import { Rig, CAMS } from './cams.js';
 import { createTraffic } from './cars.js';
 import { buildCar, CARS, PAINTS, WHEELS, WINGS, GLOWS } from './fleet.js';
 import { Campaign } from './campaign.js';
+import { clearGhosts } from './ghost.js';
 import { ROAD, RING } from './net.js';
 import { createShutdown } from './shutdown.js';
 import buildDowntown, { buildForks } from './districts/downtown.js';
@@ -18,11 +19,14 @@ import { createLessons } from './lessons.js';
 import { replay } from './intro.js';
 import { createMenu } from './menu.js';
 import { createGauges } from './gauges.js';
+import { createCockpit } from './cockpit.js';
 import { createFx } from './fx.js';
 import roppongi from './districts/roppongi.js';
 import shinjuku from './districts/shinjuku.js';
 import bay from './districts/bay.js';
 import Music from './music.js';
+import { Quality, apply as applyLevel, MODES } from './quality.js';
+import { createSpeedTest } from './speedtest.js';
 
 const $ = id => document.getElementById(id),
   P = Music.P,
@@ -100,7 +104,12 @@ pipe.look = S.look;
 scene.matrixWorldAutoUpdate = true;
 const world = [],
   garage = {},
-  fx = createFx(scene);
+  fx = createFx(scene),
+  quality = new Quality({ start: matchMedia('(hover: none)').matches ? 1 : 0 });
+const setLevel = () => {
+  applyLevel(pipe, quality.level);
+  size();
+};
 let hero,
   types = [],
   traffic = [],
@@ -505,6 +514,9 @@ function frame(dt, full) {
   });
   indoors()?.aim(cam, dt, stage.clientWidth, stage.clientHeight);
   pickLights();
+  if (S.camp) camp.finds.frame(cam); // the barn find scene has its own camera and lamps
+  camp?.nights.frame(cam);
+  camp?.ending.frame(cam);
   for (const t of traffic)
     if (t.on) {
       const g = t.o.group;
@@ -534,6 +546,15 @@ function frame(dt, full) {
         }
       : null;
   if (hero.mirror?.material.uniforms) hero.mirror.material.uniforms.uTex.value = pipe.mirrorRT.texture;
+  hero.campaign?.(S.camp);
+  for (const t of types) t.campaign(S.camp);
+  (cockpit ||= createCockpit(setLayer)).update(hero, S.camp ? gauges?.one : null);
+  if (hero.pane) {
+    const u = hero.pane.material.uniforms;
+    u.uBack.value = pipe.mirrorRT.texture;
+    u.uBackM.value = pipe.backM;
+    u.uLive.value = back ? 1 : 0;
+  }
   pipe.render(scene, cam, {
     roads: indoors()?.roads || D.rms || [D.rm],
     probeAt: V3(0, 1.3, 0).applyMatrix4(hero.group.matrixWorld),
@@ -587,8 +608,8 @@ const doRain = () => {
   doLook = () => {
     const k = Object.keys(LOOKS);
     S.look = pipe.look = k[(k.indexOf(S.look) + 1) % 3];
-    pipe.level = 0;
-    size();
+    quality.restart(0);
+    setLevel();
     toast(LOOKS[S.look] + ' look');
     save();
   };
@@ -652,7 +673,7 @@ let camp, menu;
 const fxs = {},
   saves = createSaves(),
   corner = createCorner(stage, saves, save);
-let account, lessons, gauges;
+let account, lessons, gauges, cockpit;
 function fxCar(dt) {
   const b = camp.body,
     i = camp.inp;
@@ -686,6 +707,9 @@ function makeCampaign(saved) {
       scene,
       defs: DEFS,
       enter,
+      pickLights,
+      poseTraffic,
+      tracks: Music.TRACKS,
       setRoad,
       get forks() {
         return forks;
@@ -708,6 +732,11 @@ function makeCampaign(saved) {
       rain: on => {
         S.wantRain = on;
       },
+      toast,
+      dev: DEV,
+      calm,
+      newcomer: () => !!lessons?.due,
+      lesson: () => lessons?.running >= 0,
       save: () => {
         if (camp.career.state.current) saves.put(camp.career.state);
       },
@@ -720,6 +749,17 @@ function makeCampaign(saved) {
         menu.open('pulled', o);
       },
       shop,
+      fade,
+      held,
+      stage,
+      sfx: n => P.sfx?.(n),
+      state: o => {
+        o.menu = menu.isOpen;
+        o.photo = S.photo;
+        o.fade = S.fade > 0;
+        o.lesson = lessons.running >= 0;
+        return o;
+      },
       meet: () =>
         fade(() => {
           camp.meet.enter();
@@ -740,6 +780,25 @@ function makeCampaign(saved) {
     },
     saved,
   );
+  const resume = then => {
+    menu.close();
+    if (camp.mode === 'show' || camp.mode === 'done')
+      fade(() => {
+        const r = camp.ret;
+        camp.ret = null;
+        leaveShow();
+        if (r) camp.put(r.di, r.s, r.lat, 0, r.road);
+        if (r?.psi) camp.body.psi = r.psi; // out of a downtown shop, facing the way you came in
+        if (camp.career.state.current) camp.fit();
+        camp.roam();
+        if (!r) {
+          camp.put(SHOPS[0].di, SHOPS[0].s + 30, -5.4, 0, SHOPS[0].road);
+          hint();
+        }
+        then?.();
+      });
+    raceMusic(!!camp.ev, camp.ev?.id);
+  };
   camp.police.gentle = calm;
   camp.police.on = S.police0 !== false;
   menu = createMenu($('menus'), {
@@ -764,10 +823,15 @@ function makeCampaign(saved) {
       meet: () => camp.meet,
       drag: () => rig.drag,
       mapState: () => camp.mapState(),
+      night: () => camp.nights.badge(),
       quit: () => {
-        camp.ret = null;
-        camp.roam();
-        raceMusic(false);
+        const out = () => {
+          camp.ret = null;
+          camp.roam();
+          raceMusic(false);
+        };
+        if (camp.nights.night === 'clear') out();
+        else fade(out); // the night comes back unseen
       },
       focus: (what, level) => camp.workshop.focus(what, level),
       preview: (id, look, parts) => {
@@ -796,29 +860,25 @@ function makeCampaign(saved) {
         fade(() => {
           const e = camp.spotOf(id);
           camp.ret = null; // the place left for a shop is not where to go back to any more
+          camp.wanted = id;
           menu.close();
           leaveShow();
           camp.roam();
           camp.put(e.di, e.s - 34, -5.4, 0, e.road);
           if (camp.career.state.current) camp.fit();
         }),
-      resume: then => {
+      resume,
+      // the ending, from the results of the finale or from the menu
+      canEnding: () => camp.ending.can(),
+      offeredEnding: () => camp.ending.offered(),
+      ending: () => {
+        const play = () => {
+          raceMusic(false); // the finale's tune is over
+          camp.ending.play();
+        };
+        if (camp.mode !== 'roam') return resume(play);
         menu.close();
-        if (camp.mode === 'show' || camp.mode === 'done')
-          fade(() => {
-            const r = camp.ret;
-            camp.ret = null;
-            leaveShow();
-            if (r) camp.put(r.di, r.s, r.lat, 0, r.road);
-            if (camp.career.state.current) camp.fit();
-            camp.roam();
-            if (!r) {
-              camp.put(SHOPS[0].di, SHOPS[0].s + 30, -5.4, 0, SHOPS[0].road);
-              hint();
-            }
-            then?.();
-          });
-        raceMusic(!!camp.ev, camp.ev?.id);
+        fade(play);
       },
       toTitle: () => fade(() => toTitle()),
       changed: () => {
@@ -866,6 +926,7 @@ function settings() {
     }
     sure = 0;
     camp.career.replace();
+    clearGhosts();
     saves.put(camp.career.state);
     menu.gps.clear();
     wipe.textContent = 'Start the campaign over';
@@ -897,7 +958,23 @@ function settings() {
   addEventListener('fps-changed', sayFps);
   sayFps();
   const how = mk('button', { type: 'button', className: 'cm-btn', textContent: 'How to play', onclick: () => lessons.open() });
-  el.replaceChildren(how, acc, fps, gear, law, dl, wipe);
+  const nights = mk('button', { type: 'button', className: 'cm-btn' }),
+    sayNights = () => (nights.textContent = camp.nights.off ? 'Nights: always clear' : 'Nights: changing');
+  nights.onclick = () => {
+    camp.nights.off = !camp.nights.off;
+    camp.save();
+    sayNights();
+  };
+  sayNights();
+  const qual = mk('button', { type: 'button', className: 'cm-btn', onclick: nextQuality }),
+    saver = mk('button', { type: 'button', className: 'cm-btn', onclick: flipSaver }),
+    sayBoth = () => {
+      qual.textContent = 'Quality: ' + quality.mode;
+      saver.textContent = 'Battery saver: ' + (quality.saver ? 'on' : 'off');
+    };
+  addEventListener('quality-changed', sayBoth);
+  sayBoth();
+  el.replaceChildren(how, acc, fps, qual, saver, gear, law, nights, dl, wipe);
 }
 /** The car stands on the street outside the shop while you choose */
 const SHOW = {
@@ -906,23 +983,29 @@ const SHOW = {
   bar: { di: BAR.di, road: BAR.road, s: BAR.s, lat: -5.4 },
 };
 function showroom(kind) {
-  const p = SHOW[kind] || SHOW.garage;
+  const at = camp.stop?.road && camp.stop.kind === kind ? camp.stop : null, // stopped at a shop downtown
+    p = at ? { di: at.di, road: at.road, s: at.s, lat: -5.4 } : SHOW[kind] || SHOW.garage;
   camp.showing = kind === 'dealer' ? kind : 'garage';
-  if (camp.mode === 'roam') camp.ret = { di: S.di, road: S.road, s: S.s, lat: camp.body.lat };
+  if (camp.mode === 'roam') camp.ret = { di: S.di, road: S.road, s: S.s, lat: camp.body.lat, psi: at ? camp.body.psi : 0 };
   camp.clearRivals();
   camp.ev = null;
   camp.finish = null;
   camp.mode = 'show';
+  camp.nights.sync(); // tonight's sky goes before the workshop puts up its own
   fx.clearMarkers();
   camp.workshop.leave();
   if (camp.showing === 'garage') camp.workshop.enter();
-  else camp.put(p.di, p.s, p.lat, 0, p.road);
+  else {
+    camp.put(p.di, p.s, p.lat, 0, p.road);
+    if (at) camp.clearTraffic(60);
+  }
   document.body.classList.toggle('inshop', camp.workshop.on);
   S.wantRain = false;
   if (camp.camWas == null) camp.camWas = rig.i;
   rig.set(CAMS.findIndex(c => c.id === 'orbit'));
   rig.drag.x = 1.5;
   rig.drag.zoom = 1.08;
+  if (at && !camp.workshop.on) Object.assign(rig.drag, { x: 0.95, t: 8 }); // side on, the shop behind the car, before it turns
   rig.shift = innerWidth > 760 ? -0.38 : 0;
   rig.lift = innerWidth > 760 ? 0 : -0.56;
   if (innerWidth <= 760) rig.drag.zoom = 1.5;
@@ -984,6 +1067,86 @@ const showFps = on => {
   $('fpsb').textContent = on ? 'FPS: on' : 'FPS: off';
   $('fpsb').setAttribute('aria-pressed', on);
 };
+// ---------- picture quality and the speed test ----------
+const sayQuality = () => {
+    $('qmode').textContent = quality.mode;
+    $('saver').setAttribute('aria-pressed', quality.saver);
+    dispatchEvent(new Event('quality-changed'));
+  },
+  nextQuality = () => {
+    quality.set(MODES[(MODES.indexOf(quality.mode) + 1) % 3]);
+    setLevel();
+    sayQuality();
+    toast('Quality: ' + quality.mode);
+  },
+  flipSaver = () => {
+    quality.setSaver(!quality.saver);
+    sayQuality();
+    toast('Battery saver: ' + (quality.saver ? 'on, 30 frames a second' : 'off'));
+  };
+/** Why the speed test may not start now, or nothing */
+function speedBlocked() {
+  if (hop || camp.opening) return 'Wait a moment, then try again.';
+  if (!S.camp) return null;
+  if (camp.slips.on) return 'Finish the pink slip race first.';
+  if (camp.meet.on) return 'Leave the car meet first.';
+  if (camp.workshop.on) return 'Leave the workshop first.';
+  if (camp.mode === 'show') return 'Leave the shop first.';
+  if (camp.battle.on) return 'Finish the battle first.';
+  if (camp.mode !== 'roam') return 'Finish the event first.';
+  if (lessons.running >= 0) return 'Finish the lesson first.';
+  return camp.idle ? null : 'Not now. Try again in free roam.';
+}
+const speed = createSpeedTest({
+  S,
+  U,
+  pipe,
+  rig,
+  scene,
+  sky,
+  rain,
+  world,
+  fx,
+  quality,
+  cams: CAMS,
+  frame,
+  enter,
+  poseTraffic,
+  painted,
+  blocked: speedBlocked,
+  traffic: () => traffic,
+  hero: () => hero,
+  camp: () => camp,
+  buildGrid() {
+    if (world[DOWN]) return;
+    buildGrid();
+    forks.show(null); // casual mode never shows them
+  },
+  /** true: the car every test is driven in. Otherwise: how to get the player's own back */
+  car(test) {
+    if (test) {
+      useCar('royale', {});
+      return hero.setPaint(0);
+    }
+    const st = S.camp && camp.career.state,
+      mine = st && st.cars[st.current];
+    return mine
+      ? () => useCar(st.current, mine.look || {}, mine.parts)
+      : () => {
+          useCar('royale', {});
+          hero.setPaint(S.paint);
+        };
+  },
+  /** Put the game's own controls down before the card opens */
+  pause() {
+    panel(false);
+    if (S.photo) photo(false);
+    for (const k in held) held[k] = false;
+    rig.back = false;
+    P.engine?.({ on: false });
+    P.skid?.(0);
+  },
+});
 async function startCampaign() {
   if (S.run || camp.opening || !document.body.classList.contains('ready')) return;
   vol();
@@ -1038,7 +1201,7 @@ function toTitle() {
   if (S.camp) {
     camp.save();
     camp.leaveMode();
-    camp.ret = null;
+    camp.ret = camp.stop = null;
     forks?.show(null);
     leaveShow();
     menu.close();
@@ -1092,7 +1255,7 @@ function ui(now) {
   $('gear').textContent = S.run ? (S.v < 0.4 && !S.camp ? 'N' : S.gear) : 'P';
   if (S.camp) {
     lessons.update(Math.min(0.2, (now - (ui.was || now)) / 1000));
-    menu.hud(menu.isOpen || camp.mode === 'show' || S.photo ? null : camp.hud());
+    menu.hud(menu.isOpen || camp.mode === 'show' || camp.mode === 'ending' || S.photo ? null : camp.hud());
     document.body.classList.toggle('menu', menu.isOpen);
   }
   const e = (ui.e ||= $('eq').getContext('2d')),
@@ -1161,6 +1324,9 @@ function bind() {
   $('rain').onclick = doRain;
   $('paint').onclick = doPaint;
   $('look').onclick = doLook;
+  $('quality').onclick = nextQuality;
+  $('saver').onclick = flipSaver;
+  $('speedb').onclick = () => speed.open();
   $('photo').onclick = () => {
     camMenu(false);
     photo(!S.photo);
@@ -1350,25 +1516,24 @@ const size = () => {
   pipe.resize(stage.clientWidth, stage.clientHeight, Math.min(devicePixelRatio || 1, 2));
 };
 
-let last = 0,
-  slow = 0,
-  fast = 0;
+let last = 0;
 function loop(now) {
   requestAnimationFrame(loop);
+  quality.beat(now - loop.beat);
+  loop.beat = now;
+  if (speed.isOpen) {
+    speed.tick(now);
+    quality.hold(1);
+    last = now;
+    return;
+  }
+  if (quality.skip(now - last)) return; // the battery saver: the next frame drawn covers the whole time
   corner.frame((now - last) / 1000);
   const raw = (now - last) / 1000 || 0.016,
     dt = Math.min(0.05, raw);
   last = now;
-  if (raw < 0.5 && !document.hidden) {
-    if (raw > 0.026) {
-      slow += raw;
-      if (slow > 2.5 && pipe.level < 3) {
-        pipe.level++;
-        slow = 0;
-        size();
-      }
-    } else slow = Math.max(0, slow - raw * 0.7);
-  }
+  const idle = document.hidden || menu.isOpen || S.photo || !!hop || document.body.classList.contains('intro');
+  if (quality.frame(raw, { idle, camp: S.camp })) setLevel();
   if (!S.photo) {
     S.t += dt;
     S.rain += ((S.wantRain ? 1 : 0) - S.rain) * Math.min(1, dt * 0.9);
@@ -1393,7 +1558,7 @@ function loop(now) {
   frame(S.photo ? 0 : dt);
   if (S.camp) {
     const b = camp.body,
-      live = !menu.isOpen && camp.mode !== 'show';
+      live = !menu.isOpen && camp.mode !== 'show' && camp.mode !== 'ending';
     menu.gps.update(dt, live && !S.photo ? { road: S.road, s: b.s, lat: b.lat, psi: b.psi, v: b.speed } : null);
     P.engine?.({
       voice: b.spec.voice || 'four',
@@ -1439,7 +1604,7 @@ async function boot(data) {
   bar(0.1, 'Warming up');
   await tick();
   const jp =
-    '面封鎖独記録教習、。〜ぁあぃいぅうぇえぉおかがきぎくぐけげこごさざしじすずせぜそぞただちぢっつづてでとどなにぬねのはばぱひびぴふぶぷへべぺほぼぽまみむめもゃやゅゆょよらりるれろゎわゐゑをんァアィイゥウェエォオカガキギクグケゲコゴサザシジスズセゼソゾタダチヂッツヅテデトドナニヌネノハバパヒビピフブプヘベペホボポマミムメモャヤュユョヨラリルレロヮワヰヱヲンヴヵヶヷヸヹヺ・ー一丁三下不丑中串丸丹主乃也乱予二五井交京人今会価倉倶健備先光入全八公六兵円冴冷処出分切列初制刺刻前劇力動勝北千午半南占印原取口古台司名呑周味咲品員哲唄唐喫営噌四回団囲図国園地堂場塔塗塩士声売夏多夜夢大天太夫央奏奴姫子安定宝室宮宵宿寄富対寿将小局居屋山岸島川工差巳市席帯常平底店度座庫康彗影後心必急恋想意慎戸所手打拍揚摩放整文料新旅日明星映春時曜曲書替最月有朝木本杯東板枝校根桃桜棋森業極楽横樺橋橘機檬檸次歌歓止正武歩歯水永求汐江池決河油泉注洋浜浦海深渋港湘湯湾満源溜滑滞演漬潮瀬灯炉炒点烏焼煎煙煮熟熱燗牡物特状猫玉王珀珈珠理琥琲環生産田男町画番白百盛盤目直看真石碁確社祭禁福秀科穴空立端第筏管篠紅純紫絵絹緑線練美羽老職肉肌胃腐腸舗舟航船色芝花苑英茜茶荒荘華落葉蔵薇薔薫薬藤蘭虫蛸行街衛衣装西見覧観計記設話謡谷豆負貨販貸賊質赤走足路身車転輸辛辰込迎送逆通速運道邪部都酒醤野金鉛銀錨録長門閉間闘陸階際雀雨雪雫雲電青非靴鞄音風飛食飯餃館首馬駅駐高魚鮑鮨鮪鯛鰹鳥麦麺麻黒龍－２４万亭保免具内凪化卓合呉命和器型堀夕外婦家屑属岩嵐嶺帆年広廊弦徒御房技数斗昭晴服末村松柳栗比気汽波流火焙無版留発發神秋税筆粧紳絶翠自菓葵藍虎虹衆術譜貴賞超遊銘限雅霧露靖響須飲飾香鳳鳴鶏鶴巻政磁勤断早稽終角賃連蛍測橙始過給圧警告追加照上彩林緒袋軽集検証鷹稲妻久九事仕代住囮圭坂尾峰帳旧昔智桟沢渡礼筒簿署翔者若誠護郎振総停令跡察峠隧登遥麓幅減少標展望了';
+    '面封鎖独記録教習、。〜ぁあぃいぅうぇえぉおかがきぎくぐけげこごさざしじすずせぜそぞただちぢっつづてでとどなにぬねのはばぱひびぴふぶぷへべぺほぼぽまみむめもゃやゅゆょよらりるれろゎわゐゑをんァアィイゥウェエォオカガキギクグケゲコゴサザシジスズセゼソゾタダチヂッツヅテデトドナニヌネノハバパヒビピフブプヘベペホボポマミムメモャヤュユョヨラリルレロヮワヰヱヲンヴヵヶヷヸヹヺ・ー一丁三下不丑中串丸丹主乃也乱予二五井交京人今会価倉倶健備先光入全八公六兵円冴冷処出分切列初制刺刻前劇力動勝北千午半南占印原取口古台司名呑周味咲品員哲唄唐喫営噌四回団囲図国園地堂場塔塗塩士声売夏多夜夢大天太夫央奏奴姫子安定宝室宮宵宿寄富対寿将小局居屋山岸島川工差巳市席帯常平底店度座庫康彗影後心必急恋想意慎戸所手打拍揚摩放整文料新旅日明星映春時曜曲書替最月有朝木本杯東板枝校根桃桜棋森業極楽横樺橋橘機檬檸次歌歓止正武歩歯水永求汐江池決河油泉注洋浜浦海深渋港湘湯湾満源溜滑滞演漬潮瀬灯炉炒点烏焼煎煙煮熟熱燗牡物特状猫玉王珀珈珠理琥琲環生産田男町画番白百盛盤目直看真石碁確社祭禁福秀科穴空立端第筏管篠紅純紫絵絹緑線練美羽老職肉肌胃腐腸舗舟航船色芝花苑英茜茶荒荘華落葉蔵薇薔薫薬藤蘭虫蛸行街衛衣装西見覧観計記設話謡谷豆負貨販貸賊質赤走足路身車転輸辛辰込迎送逆通速運道邪部都酒醤野金鉛銀錨録長門閉間闘陸階際雀雨雪雫雲電青非靴鞄音風飛食飯餃館首馬駅駐高魚鮑鮨鮪鯛鰹鳥麦麺麻黒龍－２４万亭保免具内凪化卓合呉命和器型堀夕外婦家屑属岩嵐嶺帆年広廊弦徒御房技数斗昭晴服末村松柳栗比気汽波流火焙無版留発發神秋税筆粧紳絶翠自菓葵藍虎虹衆術譜貴賞超遊銘限雅霧露靖響須飲飾香鳳鳴鶏鶴巻政磁勤断早稽終角賃連蛍測橙始過給圧警告追加照号商噂師律暁材架洗艇調資騒豪上彩林緒袋軽集検証鷹稲妻付受性能省代沈沢濡起久九事仕住囮圭坂尾峰帳旧昔智桟渡礼筒簿署翔者若誠護郎振総停令跡察峠隧登遥麓幅減少標展望了';
   try {
     await Promise.race([document.fonts.load('16px DotGothic16', jp), new Promise(r => setTimeout(r, 4000))]);
   } catch {}
@@ -1518,10 +1683,8 @@ async function boot(data) {
   await tick();
   frame(0, true);
   bar(1, 'Casual drive');
-  if (matchMedia('(hover: none)').matches) {
-    pipe.level = 1;
-    size();
-  }
+  setLevel(); // a touch screen starts a level down, unless the player has chosen
+  sayQuality();
   if (document.body.classList.contains('intro')) orbitBehindIntro();
   document.body.classList.add('ready');
   $('key').disabled = $('go2').disabled = false;
@@ -1530,6 +1693,7 @@ async function boot(data) {
     if (e.detail) e.target.closest?.('button')?.blur();
   }); /* a mouse click hands the keyboard back to the car */
   if (!DEV) requestAnimationFrame(loop);
+  if (new URLSearchParams(location.search).has('speed')) speed.open();
 }
 function warm(w) {
   const t = (warm.t ||= new THREE.WebGLRenderTarget(4, 4)),
@@ -1571,6 +1735,11 @@ function shot(o = {}) {
   S.rpm = o.rpm ?? 3400;
   S.rain = o.rain ?? 0;
   S.wantRain = S.rain > 0;
+  if ('night' in o) {
+    camp.nights.force(o.night);
+    S.rain = o.rain ?? (o.night === 'rain' ? 1 : 0);
+    S.wantRain = S.rain > 0;
+  }
   S.steer = o.steer || 0;
   S.brake = o.brake || 0;
   S.vl = 0;
@@ -1645,6 +1814,7 @@ window.__drive = {
   rig,
   setLook: l => {
     S.look = pipe.look = l;
+    quality.restart(0);
     pipe.level = 0;
     size();
   },
@@ -1671,6 +1841,8 @@ window.__drive = {
   startCampaign,
   showroom,
   toTitle,
+  speed,
+  quality,
   cutTo: id => {
     rig.set(CAMS.findIndex(c => c.id === id));
   },

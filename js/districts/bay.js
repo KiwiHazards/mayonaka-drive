@@ -63,7 +63,7 @@ const sparkMaterial = () =>
     if(vM>4.5&&vM<5.5){ vec2 k=vec2(vK.x,vK.y*.5+.5); float n=vnoise(vec2(k.x*2.+vS*9.,k.y*2.6-t*3.2)),n2=vnoise(vec2(k.x*5.,k.y*6.-t*6.)); float wd=(.62-.55*k.y)*(.6+.8*n); a=smoothstep(wd,wd*.25,abs(k.x+(n-.5)*k.y*1.1))*smoothstep(0.,.08,k.y)*smoothstep(1.,.35+.5*n2,k.y); c=mix(vec3(1.,.16,.02),vec3(1.,.72,.3),a*a*(1.-k.y*.7)); }
     else if(vM>.5&&vM<1.5) a*=.65+.6*vnoise(vec2(t*1.7,vS*97.)); else if(vM>1.5&&vM<2.5) a*=.12+.88*smoothstep(.1,.9,sin(t*2.1+vS*6.283)*.5+.5); else if(vM>2.5&&vM<3.5) a*=step(fract(t*.75+vS),.07)+step(abs(fract(t*.75+vS)-.17),.03)+.02;
     else if(vM>3.5&&vM<4.5){ float w=sin(vS*19.-t*.55)*.5+.5,z=sin(vS*7.+t*.23)*.5+.5; c=mix(vec3(.62,1.,.74),mix(vec3(.4,.95,1.),vec3(1.,.72,.86),z),w*w*.8); a*=.62+.38*sin(vS*140.-t*1.6)+uBeat*.45; } else if(vM>5.5) a*=.15+.85*step(.5,fract(vS-t*.7));
-    gl_FragColor=vec4(c*vE*a*(1.-fogAmt(length(vP-cameraPosition),vP.y)*.62)*(1.-uTun*.9),0.); }`,
+    gl_FragColor=vec4(c*vE*a*(1.-fogAmt(length(vP-cameraPosition),vP.y)*.62)*(1.-uTun*.9)*mist(length(vP-cameraPosition))*(1.-.85*dayOut(vP)),0.); }`,
     {},
     ADD,
   );
@@ -97,7 +97,7 @@ const groundMaterial = () =>
     else if(k<3.5){ float n3=vnoise(p*4.); alb=vec3(.035,.08,.045)*(.35+.7*n+.8*n3); em=alb*vec3(1.1,1.,.6)*(.25+1.3*pow(n2,2.))+vec3(.5,.25,.3)*step(.93,h21(floor(p*2.5)))*(1.-smoothstep(.2,.8,fw))*.16; }
     else { vec2 q=p/2.4,f=abs(fract(q)-.5); float ln=smoothstep(.5-fwidth(q.x)*1.5-.02,.5,max(f.x,f.y)); alb=mix(vec3(.15,.125,.14),vec3(.12,.11,.135),step(.5,fract((floor(q.x)+floor(q.y))*.5)))*(1.-.4*ln)*(.8+.4*n); em=alb*vec3(1.,.7,.5)*.35; }
     if(k!=1.&&N.y<.93){ float l=vP.y/5.2,f=fract(l),fy=min(fwidth(l),.5); float st=smoothstep(.93,.8,N.y); float hb=h21(floor(vec2((p.x+p.y)/5.,l))); vec3 gr=vec3(.03,.06,.035)*(.4+n*1.3); float wl=smoothstep(.5-fy,.5+fy,f); alb=mix(alb,mix(vec3(.13,.11,.12),gr,wl),st); vec3 ed=mix(vec3(1.,.6,.3),vec3(1.,.4,.55),step(.8,hb)); float edge=exp(-pow((f-.06)/(.05+fy),2.)); float dash=mix(step(.4,fract((p.x-p.y)/9.+h11(floor(l))*7.)),.6,smoothstep(.15,.6,fw/9.)); float lit=.25+.75*vnoise(vec2((p.x-p.y)*.022,floor(l)*3.7)); em=mix(em,ed*edge*dash*lit*lit*.95*(1.-.6*smoothstep(.1,.5,fy))+gr*.5+ed*.07*(1.-wl)*lit,st); }
-    vec3 l=mix(uAmb[1],uAmb[0],.9)+uMoonCol*1.2+lampLight(vP,N,-R,.2,sp); vec3 col=alb*l+sp*.02; col=mix(col,fogCol(R),fg)+em*(1.-fg*.75); gl_FragColor=vec4(col*(1.-.0*uTun),1.); }`,
+    vec3 l=mix(uAmb[1],uAmb[0],.9)+uMoonCol*1.2+lampLight(vP,N,-R,.2,sp); vec3 col=alb*l+sp*.02; col=mix(col,fogCol(R),fg)+em*(1.-fg*.75)*(1.-.85*uDay); gl_FragColor=vec4(col*(1.-.0*uTun),1.); }`,
   );
 
 /** The wheel's lamps: one disc, every spoke a string of LEDs, new pattern every eight seconds */
@@ -115,7 +115,7 @@ const wheelMaterial = () =>
     return mix(vec3(.2,.9,.75),vec3(.35,.3,1.),.5+.5*sin(u*9.-t*1.4+a*12.566))*(.6+.6*sin(u*9.-t*1.4)); }
   void main(){ if(uMirror>.5&&vP.y<.03) discard; vec2 q=vO.xy; float r=length(q),a=atan(q.y,q.x)/6.2832; float fw=fwidth(r)+.02; float sp=fract(a*48.+uRot*48./6.2832)-.5; float d=abs(sp)*6.2832*r/48.; float line=1.-smoothstep(.16,.24+fw*.55,d); line*=smoothstep(4.,5.,r)*(1.-smoothstep(47.6,48.4,r)); float dot1=mix(.35+1.5*smoothstep(.5,.2,abs(fract(r/1.5)-.5)),1.,smoothstep(.2,.7,fw/1.5)); 
     float ring=(1.-smoothstep(.2,.35+fw*.5,abs(r-48.8)))+(1.-smoothstep(.12,.25+fw*.5,abs(r-24.)))*.6+(1.-smoothstep(.2,.4+fw*.5,abs(r-5.)))*1.2; float n=floor(uTime/8.),f=smoothstep(.86,1.,fract(uTime/8.)); vec3 c=mix(show(mod(n,6.),r,a,uTime),show(mod(n+1.,6.),r,a,uTime),f); float glow=exp(-r/26.)*.10*smoothstep(50.,44.,r);
-    vec3 em=c*(line*dot1*1.5+ring*1.0+smoothstep(50.,30.,r)*.05)+vec3(1.,.7,.6)*glow*.6; em*=1.+uBeat*.55*exp(-abs(r/50.-uBeat*.9)*3.); if(r>49.6) em*=0.; gl_FragColor=vec4(em*(1.-fogAmt(length(vP-cameraPosition),vP.y)*.6),0.); }`,
+    vec3 em=c*(line*dot1*1.5+ring*1.0+smoothstep(50.,30.,r)*.05)+vec3(1.,.7,.6)*glow*.6; em*=1.+uBeat*.55*exp(-abs(r/50.-uBeat*.9)*3.); if(r>49.6) em*=0.; gl_FragColor=vec4(em*(1.-fogAmt(length(vP-cameraPosition),vP.y)*.6)*mist(length(vP-cameraPosition)),0.); }`,
     { uRot: { value: 0 } },
     ADD,
   );

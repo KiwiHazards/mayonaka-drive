@@ -17,6 +17,8 @@ S.run = true;
 let res = null;
 C.E.showResults = (e, r) => (res = r);
 C.E.pop = () => {};
+// NIGHT=fog makes that the session's night: the events must not notice (js/nights.js)
+if ('NIGHT' !== 'NI' + 'GHT') C.nights.choose('NIGHT');
 const prof = sp => profile(sp, g => C.curveG(g), C.loop, C.ev?.type === 'tofu' ? { skill: 0.72, line: 1.05 } : { skill: 0.95 }),
   out = [];
 const LOOP = EVENTS.filter(e => !e.road); // the city runs have page/runs.js

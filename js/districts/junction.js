@@ -48,10 +48,10 @@ export function groundMaterial() {
         vec2 q=w/(.6+.3*east*south); vec2 g=abs(fract(q)-.5); float ln=smoothstep(.5-fwidth(q.x)*1.2-.03,.5,max(g.x,g.y))*(1.-smoothstep(.2,.7,fwidth(q.x))); alb=a*(.78+.4*h21(floor(q)))*(1.-.45*ln);
         if(al>.1){ alb=mix(alb,vec3(.42,.28,.04)*(.7+.3*step(.5,fract(s*3.3))),band(al,9.,.16)); alb=mix(alb,vec3(.24,.23,.235)*(1.-.4*step(fract(s/.9),.03)),1.-smoothstep(7.8,7.86,al)); }
         if(type>2.5) alb=vec3(.23,.22,.23)*(1.-.45*step(fract((w.x+w.y)/.9),.05)); }
-      float pud=smoothstep(.52,.72,n1*.75+n2*.25+uRain*.16)*(1.-walk*.6); float wet=mix(.62,1.,uRain)*(1.-.72*inTun); vec3 V=-R;
+      float pud=smoothstep(.52,.72,n1*.75+n2*.25+uRain*.16+uStorm*.1)*(1.-walk*.6); float wet=mix(.62,1.,uRain)*(1.-.72*inTun); vec3 V=-R;
       vec3 rn=vec3((n2-.5)*.05,1.,(vnoise(w.yx*2.7+9.)-.5)*.05); if(uRain>.05&&inTun<.5&&dist<60.){ for(int k=0;k<2;k++){ vec2 q=w*(1.5+float(k)*.7)+float(k)*4.7,id=floor(q),f=fract(q)-.5; float t=fract(uTime*1.5+h21(id)),r=length(f+.3*(vec2(h21(id+2.),h21(id+5.))-.5)); float wv=sin((r-t*.45)*48.)*smoothstep(.09,0.,abs(r-t*.45))*(1.-t)*uRain; rn.xz+=normalize(f+1e-3)*wv*.22; } }
       vec3 spec,l=mix(uAmb[1],uAmb[0],.9)*(1.-.7*uTun)+uMoonCol*.6*(1.-uTun)+lampLight(vP,N,V,.35,spec)+headLight(vP,N)*1.25; alb*=1.-.35*wet; vec3 col=alb*l;
-      vec4 rp=uReflMat*vec4(vP,1.); vec2 ru=rp.xy/rp.w; float cosv=max(dot(V,N),0.),fr=pow(1.-cosv,3.2); float rough=mix(1.,.16,pud)*(1.-.35*uRain); vec3 rc=vec3(0.); float tw=0.; float dn=h21(gl_FragCoord.xy+fract(uTime)*17.);
+      vec4 rp=uReflMat*vec4(vP,1.); vec2 ru=rp.xy/rp.w; float cosv=max(dot(V,N),0.),fr=pow(1.-cosv,3.2); float rough=mix(1.,.16,pud)*(1.-.35*uRain)*(1.-.3*uStorm); vec3 rc=vec3(0.); float tw=0.; float dn=h21(gl_FragCoord.xy+fract(uTime)*17.);
       ru+=vec2(rn.x*.55,rn.z*.8)*rough*min(1.,9./dist+.25); for(int i=0;i<9;i++){ float t=(float(i)+dn)/9.*2.-1.; float wt=1.-abs(t)*.75; vec2 o=vec2((h21(vec2(float(i),dn))-.5)*.006,t*.085)*rough; rc+=min(texture2D(uRefl,clamp(ru+o,.001,.999)).rgb,vec3(9.))*wt; tw+=wt; } rc/=tw; if(uRefOn<.5) rc=fogCol(vec3(R.x,-R.y,R.z))*.8;
       float k=(.085+.9*fr)*wet*mix(.72,1.12,pud)*(1.-walk*.6)*(1.-.35*clamp(paint,0.,1.))*(1.+metal*.6); col+=rc*k*vec3(.95,.97,1.08); col+=spec*alb*2.5*wet;
       col=mix(col,fogCol(R),fogAmt(dist,0.)*.9); gl_FragColor=vec4(col,1.); }`,

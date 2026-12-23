@@ -31,6 +31,7 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/crash.mjs [OLD_DIR]`, `tools/page/{hull,reverse}.js` | Reversing, three-point turn, walls and car against car for all seven cars, with limits (exits with 1); the models measured against their hitboxes; reversing in the game from keys and gamepad |
 | `tools/slides.mjs [OLD_DIR]`, `tools/page/slides.js` | Drifting for all seven cars from keys and stick: start, hold, swing over, exit, 90, 180, donut, turn from reverse, no spins without the handbrake, dry and wet, three step sizes (exits with 1); 90s at every downtown junction and 180s in the game, with chase camera stills |
 | `tools/page/pass.js`, `tools/hills.mjs` | Mountain pass: driving it in traffic, joints, cameras, recovery, wheels on the ground, draw calls; hills in the physics (Node only) |
+| `tools/page/hills.js` | What was built for flat roads, on the pass and with the police about: gold ghosts on the slope, nights, the ending and speed test from the lookout, a barn find that waits for the police, no broken shapes downtown |
 | `tools/page/passruns.js`, `tools/page/passpolice.js`, `tools/passdriver.js` | Its events against their medals; nobody follows you up there; its automatic driver |
 | `tools/glyphs.py` | Japanese characters in use that the `jp` string in main.js lacks (prints nothing when all are there) |
 | `tools/page/flicker.js` | Flashing lights, measured: pixels that jump with time, with the car creeping, and with a far near plane (surfaces fighting for depth); heat maps. `PLACES=[...] FRAMES=30` |
@@ -45,21 +46,35 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/downtown.mjs`, `tools/hide.mjs` | Downtown stills without the game; proof that hidden cells were not visible |
 | `tools/lessons.mjs OUT W H 0 look` or `drive` | Title, panel, How to play and start-up again; or every lesson done by driving. 1 in place of 0 for a phone |
 | `tools/page/shutdown.js` | Street shutdowns: courses driven against their times, every fence rammed, no traffic, all open again afterwards |
+| `tools/ghost.mjs`, `tools/page/{ghost,ghost-events,ghost-edges,gold}.js` | Ghosts: curve error and storage in Node; every timed event recorded and replayed; `events.js` with ghosts replaying; gap, quit, bad data |
+| `tools/page/{nights,nightpay}.js` | Changing nights: clear exactly clear again, changes only in tunnels, thunder, the 4 a.m. bonus; ten minutes of pay on each night. `shot({night})` and `camp().nights.choose` force one; `NIGHT=fog` on `events.js` |
+| `tools/page/together.js` | Ghosts, nights and barn finds at once: a find opened on every kind of night, a time trial from it, leaving |
 | `tools/page/police.js` | Police. `WHAT=notice` what a patrol minds, `state` caught, escaped, refused, saved, `chase PLACE=ring\|city LEVEL=1..4 WHO=average RUNS=10` share of escapes, `soak MINUTES=10` cars in walls, stuck or NaN |
 | `tools/page/duel.js` | Every duel: a win or loss only at the finish, crashes and gaps never end it |
 | `tools/page/battle.js`, `tools/racer.js` | Highway battles: every way one can end; who wins and how long it takes, by chapter and driver level; free roam with rivals about. The automatic driver that threads through traffic |
 | `tools/page/meet.js`, `tools/meet.mjs OUT W H keys\|touch\|pad\|visits` | The car meet in the game: who comes, what they say, offers, "Show yours" and its save, draw cost. A walk-through by real keys, touch or a made-up gamepad with stills; 40 visits counted for leftovers (exits with 1) |
 | `tools/page/jobs.js IDS=all HOW=win TRIES=1 TOP=26 CARS=own` | The jobs from the bar with an automatic driver. HOW=win, fail (every way to lose), quit (left at any moment), story (both sides, saves, bad saves) |
 | `tools/gauges.mjs money`, `shop OUT W H [1]` or `look OUT W H [1]` | Gauge clusters: buying, fitting and broken saves (Node only); the garage screen by keyboard; every cluster on the road at three revs, with a check that nothing lies over it. 1 for a phone |
+| `tools/page/mirrors.js` | Door mirrors and the gauges on the dashboard: pictures from the seat and outside, rivals, traffic, a found car; `VIEW='"rules"'` checks that the dashboard shows what is fitted |
+| `tools/page/popups.js`, `tools/page/signals.js` | Pop-up lamps shut, half and open from every side; downtown indicators over a drive, hazards, casual triangle counts, every traffic model signalling and braking |
+| `tools/finds.mjs`, `tools/page/finds.js` | Barn finds: money and saves over random runs, pacing (Node); clearance of each place and the drive from rumour to car, in the game |
 | `tools/parts.mjs`, `tools/buys.mjs OUT W H` | Buying parts and going back to older ones at random, Node only; trying on, asking and paying in the garage by keyboard, desktop or phone (both exit with 1) |
 | `tools/gen.mjs [save] [drivers only=slider] [parts FROM COUNT]`, `tools/page/gen.js` | Gen: broken saves, three made-up drivers in three cars (his setups against factory and a poor one, on a drive he does not know), his parts against random and greedy ones. Slow: run the parts side by side, `parts` in fifties (exits with 1). In the game: hire, drive, report, fit, reload, put back |
 | `tools/page/{workshop,parts3d,fitted}.js` | The shop: 30 visits, every view, framing (run with W and H at the three sizes); all 36 parts as stills with limits; bought parts on all seven cars, back to stock, inside the hitboxes |
 | `tools/slips.mjs [N]` | Pink slips, Node only: N (10,000) random sequences of stakes, wins, losses, quits, page closes, crashes, broken saves, failed writes and two devices; cars and money always add up (exits with 1) |
 | `tools/page/slips.js PART=flow`, `meet` or `rate RACES= DRIVERS= SEED= TUNE={}` | Pink slips in the game, with real reloads; the same from a real car meet; how often the automatic driver (0.9 is average) wins, per car |
+| `tools/page/interiors.js` | Cabins from the seat, looking down, through the side windows, a barn find; `VIEW='"check"'` measures hidden gauges, hands, windscreen, triangles, casual mode |
+| `tools/quality.mjs [OLD_DIR]`, `tools/page/speed.js` | The quality controller on made-up frame times (exits with 1); the speed test stepped by hand, everything as it was afterwards (`W=480 H=270`) |
+| `tools/chapter5.mjs OLD_DIR`, `tools/page/chapter5.js` | Old saves unchanged by the chapter 5 events (Node); those events driven beside the finale |
+| `tools/ending.mjs OUT W H [1]`, `tools/page/ending.js` | Pictures of the ending; that it restores everything, from downtown too, and when it may start |
+| `tools/page/joined.js` | Features built apart, together: a changing night through the garage and a meet, a found car in the workshop and at a pink slip, a find that waits for a battle |
+| `tools/page/shops.js` | Downtown shops: clearance, guidance, drive up, buy, leave, stills |
 | `tools/intro.mjs OUT W H [1]` | Start-up, title, save account, icon and counter, desktop or phone |
 | `tools/sheet.py`, `tools/diff.py` | Contact sheet, image difference |
 
 A headless browser renders at about 1 fps, so fades and countdowns take many real seconds: wait for state, never for time, or step the campaign by hand with `camp().update(1/60)`. `?dev` in the URL turns the loop off. It cannot judge real frame rate, sound or handling feel: say so instead of guessing.
+
+Under `?dev` the loop is off, so fades never finish: a page test calls `C.E.shop(...)` once first, and later fades happen at once.
 
 ## World
 Metres, y up, road at y=0, driving on the left. `s` = metres along the current road, `lat` = metres right of its centre, `psi` = car heading against the road. Lanes: ours −5.4, −2.1; oncoming +2.1, +5.4. Half width 7.6, pavement to 12.2, buildings from 12.4.
@@ -75,6 +90,7 @@ The mountain pass (`di` 4, road `pass`, js/passroad.js) is the one road with hil
 | js/campaign.js | `Campaign`: free roam, both-way traffic, rivals, events, skill chains, markers, `swap`, `hud()`. `G/local/where` convert between loop metres and a district's `s` |
 | js/drive.js | `Body`: tyre, engine and wall physics in road space (`touch` is the answer to any wall, `reach` the car's outline, `loose` 0 to 1 and `swing` the slide: while `loose` is 0 the car simply grips); `profile`, `accel`, `lapTime` for rivals and par times |
 | js/crash.js | `HULL`: every car's hitbox. `collide`: car against car, used by campaign.js `bump` and city.js `contact` |
+| js/nights.js | Changing nights in free roam: which night, its looks blended from the district's own values, thunder, fog halos, bonuses. `?dev` starts clear |
 | js/battle.js | Highway battles: rivals cruising the loop in free roam, the challenge by headlights, line-up, rules, result. `camp.battle`, `challenge(rivalId, stake)`. campaign.js `race` still moves the cars, to the speed set in `r.goal` |
 | js/meet.js, meet.css | The car meet at Shiokaze Parking (Tokyo Bay, s 2030): the place, who is there, talk, its camera, lamps and screens. `camp.meet`; push to `camp.meet.offers` to add a button on a rival's car |
 | js/slips.js | Pink slips: who offers, what may be staked, the race (an event made on the fly, `ev.slip`), quitting. `camp.slips`, `offer(rivalId)`, `start(rivalId, carId)`. Cars move only in career.js `settle` |
@@ -86,9 +102,17 @@ The mountain pass (`di` 4, road `pass`, js/passroad.js) is the one road with hil
 | js/parts3d.js, js/parts3d/*.js | `piece(part, level)`: the 36 parts as models for the stand, built when first asked for. Names of the levels: `PART_LEVELS` in career.js |
 | js/fitted.js | What bought parts look like on a car, the player's and rivals': `h.setParts(parts)`. Looks only. `{}` must leave a car exactly as built |
 | js/gauges.js, gauges.css | Gauge clusters for the campaign, drawn in code: `STYLES` (a baked `face`, a `live` part), `Cluster` (needles, sweep, redraws only on change), `createGauges` (road), `createBench` (garage preview). Prices and ownership: `GAUGES` in career.js. Casual mode always has the plain #dash |
+| js/cockpit.js | The fitted cluster on the dashboard, with the boost gauge and shift light, from the canvas of gauges.js |
+| js/interiors.js | The seven campaign cabins: `interiorOf(id)` gives seat, front, door, odds, wheel, hood, radio. Built into the cabin by `heroCabin` and `createHero` in cars.js. The casual coupe keeps its first cabin (`h.campaign`) |
+| js/quality.js | Picture quality that follows frame times, down and up, and the battery saver; `PER_LEVEL` for what a level sets on the pipeline |
+| js/speedtest.js, speedtest.css | The speed test (deck or `?speed`): six fixed scenes, the result card. Nothing is sent and nothing of the player's changes |
+| js/ending.js, ending.css | The ending after the finale: daybreak on the bridge, rivals' lines, tally, credits; restores everything afterwards. `uDay` and `uSun` in kit.js are 0 everywhere else |
+| js/popups.js | Pop-up headlamps of the Tsubame and Kagero: lids, housings, wells, hinge. `hero.popUp(0..1 or null)` holds them for pictures |
+| js/mirrors.js | Door mirrors of the campaign cars: `STYLE` per car, `mirrorShells`, `mirrorGlass`. Traffic mirrors: `pane` in cars.js |
 | js/net.js, js/districts/grid.js | Road network and routes; downtown's plots and drawing helpers made from it |
 | js/districts/downtown.js | Joins downtown's parts into `world[3]`, places the tunnel forks: `buildDowntown`, `buildForks` |
 | js/districts/{streets,junction,viaduct,forks,blocks}.js, quarters/ | The parts: ground and signals, railway, dividers and signs, buildings |
+| js/districts/quarters/shops.js, shoplots.js | Downtown's two garages and dealer, drawn within 420 m; the frontage they take, used by blocks.js and streets.js |
 | js/shutdown.js | Fences and signs for events with `closed`. What is open is `streets`, `courseOpen` and `armOpen` in net.js |
 | js/police.js | `Police` (`camp.police`): patrols, warning, heat, road block, fines, Shake them events, siren and map marks. `HEAT` and `LIMITS` hold the balance |
 | js/pursuit.js | `Chaser`: a car that hunts the player on any road, knows nothing about police. `hunt` steps them all, `carry` takes them through tunnels |
@@ -107,6 +131,8 @@ The mountain pass (`di` 4, road `pass`, js/passroad.js) is the one road with hil
 | js/blackcars.js | The black sedan and the limousine, built from the traffic's parts (`E.black(id)`) |
 | js/account.js | Save account window (driver name, save now, save codes), autosave icon, FPS counter (Y) |
 | js/fleet.js, js/cars.js | Seven campaign cars, rival builds, looks; the casual coupe and traffic models |
+| js/goldghost.js | The gold ghost: line, speeds and timing, as the same points a stored ghost has (Node too); `REF`, the stock car of each class |
+| js/ghost.js | Ghost races: recording, the stored runs (own localStorage keys, never the save), the see-through car, the gap, the card and result lines. Raise `PHYSICS` when a driving change makes old runs wrong |
 | js/fx.js | Tail-light trails, smoke, sparks, underglow, event beacons |
 | js/render.js | Pipeline: HDR, bloom, road mirror, speed smear, flares, pixel / sharp / tape looks |
 | js/kit.js | `Path`, `Mesher`, `Chunks`, `Atlas` (signs), night and glow materials, lamp shader code |
@@ -114,12 +140,15 @@ The mountain pass (`di` 4, road `pass`, js/passroad.js) is the one road with hil
 | js/cams.js | Ten cameras, in road space |
 | js/districts/*.js | The three districts (big files: grep, read by range) |
 | js/music.js | Six tunes, engine, tyres, effects |
+| js/finds.js | Barn finds, pure data and rules: the six finds, rumour pacing, restoring steps and their money. `modelOf(carId)` is the model of any car (a found car has its own id, `find-<model>`) |
+| js/finds-world.js, js/finds-look.js, js/finds-ui.js, finds.css | Their places at the kerb and the reveal; the dust, rust, primer and interior light on the car; rumour card, Rumours page, restoring rows in the garage |
 
 ## Things that bite
 - The deck is a panel (`body.panel`, button `#more`, key O), closed while driving. The HUD shows only what matters now: money and nitro fade when nothing changes (`.calm` in menu.js).
 - `D.path`, `S.di` and `% 3` assume three districts in a ring. Casual mode needs that to stay true for 0 to 2.
 - Downtown is `di` 3 (`DOWN`): `S.road` says which of its roads the car is on. It is not on the loop, so `G`, `local`, `loop`, `off` and `DEFS[3]` do not exist there. Use `camp.path` and `camp.road`.
 - Downtown and the forks are built when the campaign starts, never in casual mode: `E.forks` is null before that. Forks open only in free roam, and have signs but nothing in the road: the lane you are in at the swap point picks the way.
+- Traffic body and glow meshes end with parts for the campaign only (mirror glass, indicators, stop lamps), cut off by draw range in casual mode. Add new traffic parts there.
 - Signs: never lay one surface a centimetre over another, they flicker at a distance. Draw the whole face as one picture. Sign modes 1, 5 and 8 are drawn a few centimetres nearer in depth (`VERT` in kit.js) and outside cameras have their near plane at 0.3 m (cams.js) for this; check new places with `tools/page/flicker.js`. No sign blinks at random.
 - The centre barrier (`mid` groups) is hidden in campaign mode for every district, including those built later (`arrive()`).
 - Menu fades block input and take time: `S.fade`, `hop`. Resume from a shop must go through `fade()`.

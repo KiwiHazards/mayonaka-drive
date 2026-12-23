@@ -1555,6 +1555,11 @@ const Music = (() => {
     };
     const a = Math.min(1.5, Math.max(0, v));
     switch (name) {
+      case 'thunder': // far away: three slow low rolls
+        air(t, 1.4, 'lowpass', 260, 90, 0.6, 0.2 * a, 0.35);
+        air(t + 0.7, 1.5, 'lowpass', 190, 60, 0.7, 0.24 * a, 0.4);
+        air(t + 1.6, 1.5, 'lowpass', 140, 45, 0.7, 0.14 * a, 0.3);
+        break;
       case 'shift':
         thud(t, 150, 60, 0.09, 0.14 * a);
         air(t, 0.035, 'bandpass', 2400, 1500, 1.5, 0.13 * a);
@@ -1948,8 +1953,8 @@ const Music = (() => {
     s(amb.lp, 150 + rpm * 0.045 + load * 260);
     s(amb.road.g, v * (0.13 + tunnel * 0.16));
     s(amb.road.f, 220 + v * 380 + tunnel * 300);
-    s(amb.rain.g, rain * 0.05 * (1 - tunnel * 0.85));
-    s(amb.low.g, rain * 0.045 * (1 - tunnel * 0.7));
+    s(amb.rain.g, rain * 0.05 * (1 - tunnel * 0.85) * (1 + (P.storm || 0)));
+    s(amb.low.g, rain * 0.045 * (1 - tunnel * 0.7) * (1 + (P.storm || 0)));
     s(b.wet.gain, 0.5 + tunnel * 0.55);
     s(b.speaker.frequency, 15000 - tunnel * 6500);
     s(amb.road.g, v * (0.13 + tunnel * 0.16) * (1 - inside * 0.45));

@@ -261,7 +261,9 @@ function begin() {
   if (!root.isConnected) body.prepend(root);
   show(0);
 }
-if (new URLSearchParams(location.search).has('dev')) finish();
+const asked = new URLSearchParams(location.search);
+// ?speed goes straight to the speed test's card
+if (asked.has('dev') || asked.has('speed')) finish();
 else begin();
 /** See the start-up again from the title */
 export function replay() {

@@ -1,6 +1,7 @@
 // Car against car: the size of every body, and what happens when two of them meet. Pure arithmetic, no three.js.
 // Everything is in the road's frame: s along, lat to the right, headings against the road (+ = right).
 import { clamp } from './kit.js';
+import { FINDS } from './finds.js';
 
 /** Bodywork as drawn, without mirrors: length, width, and how far its middle is ahead of the car's origin.
  *  tools/page/hull.js measures the models and checks these. */
@@ -23,6 +24,8 @@ export const HULL = {
   Interceptor: [4.57, 1.83, 0.02],
   'City bus': [10.63, 2.52, 0.03],
 };
+// a found car is the size of its model
+for (const f of FINDS) Object.defineProperty(HULL, f.car, { value: HULL[f.model] });
 /** The same for a car in traffic, as the fields it keeps. (Its len is only for keeping distance.) */
 export const hull = t => {
   const [body, wid, off] = HULL[t.ty.name] || [t.len, t.ty.width || 1.75, 0];

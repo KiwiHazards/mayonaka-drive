@@ -210,6 +210,7 @@ export class Meet {
     C.finish = null;
     C.mode = 'show';
     C.showing = 'meet';
+    C.nights.sync(); // the meet is always under a clear sky
     E.fx.clearMarkers();
     E.rain(false);
     E.S.rain = 0;

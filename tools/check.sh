@@ -2,11 +2,12 @@
 # tools/check.sh [quick|browser|keys|casual] [BASE] : regression checks. With no argument, all of them. BASE is a folder with an older build to compare with:
 #   git worktree add /tmp/base 994f8cb && tools/check.sh all /tmp/base
 # quick   syntax, physics, crashes and slides, a few seconds, no browser       browser  soak both ways, drift score, keyboard flow, saves (two minutes; keys runs only those last two)
+# SLOW=5 in front gives everything five times as long, for a busy machine
 # casual  casual mode frames against BASE in all districts (about a minute)
 cd "$(dirname "$0")/.."; WHAT=${1:-all}; BASE=$2; O=tools/out; mkdir -p $O; export PORT=${PORT:-8123}; SERVERS=(); JOBS=()
 serve() { python3 -m http.server "$1" --directory "$2" >/dev/null 2>&1 & SERVERS+=($!); }
 trap 'kill "${SERVERS[@]}" 2>/dev/null' EXIT
-job() { local n=$1; shift; rm -f $O/$n.txt; (timeout 100 "$@" > $O/$n.txt 2>&1 || echo "FAILED, exit $?" >> $O/$n.txt) & JOBS+=($!); NAMES+=($n); }
+job() { local n=$1; shift; rm -f $O/$n.txt; (timeout $((100 * ${SLOW:-1})) "$@" > $O/$n.txt 2>&1 || echo "FAILED, exit $?" >> $O/$n.txt) & JOBS+=($!); NAMES+=($n); }
 done_() { wait "${JOBS[@]}"; for n in "${NAMES[@]}"; do echo "== $n"; tail -n 7 $O/$n.txt | cut -c1-220; done; JOBS=(); NAMES=(); }
 if [ $WHAT = all ] || [ $WHAT = quick ]; then for f in js/*.js js/*/*.js js/*/*/*.js; do node --check --input-type=module < $f || echo "SYNTAX $f"; done; job physics node tools/physics.mjs $BASE; job crash node tools/crash.mjs; job slides node tools/slides.mjs; done_; fi
 [ $WHAT = quick ] && exit; serve $PORT .; [ -n "$BASE" ] && serve $((PORT + 1)) "$BASE"; sleep 1

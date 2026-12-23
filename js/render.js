@@ -57,6 +57,7 @@ export class Pipeline {
     this.reflMat = new THREE.Matrix4();
     this.mirrorRT = rt(256, 72, { depthBuffer: true });
     this.mc = new THREE.PerspectiveCamera(24, 256 / 72, 0.5, 700);
+    this.backM = new THREE.Matrix4(); // from a direction in the world to a place in that picture, for the door mirrors
     // a broken (not a number) pixel fails every comparison: it is left out here, or the glow would grow it into a black block
     this.pre = pass(
       'uniform sampler2D t; uniform vec2 px; void main(){ vec3 c=vec3(0.); for(int i=0;i<4;i++){ vec2 o=vec2(i<2?-.5:.5,(i==0||i==2)?-.5:.5); vec3 x=texture2D(t,v+o*px).rgb; if(x.r<=1e9&&x.g<=1e9&&x.b<=1e9) c+=min(x,vec3(14.)); } c*=.25; float l=max(c.r,max(c.g,c.b)); gl_FragColor=vec4(c*smoothstep(.55,1.7,l),1.); }',
@@ -110,7 +111,8 @@ export class Pipeline {
     let s;
     const pix = this.look !== 'sharp';
     if (pix) s = Math.max(1, Math.round(Math.min(h / 340, w / 300))) || 1;
-    else s = [1, 1.25, 1.6, 2][this.level] * Math.max(1, Math.sqrt((w * h) / 2.6e6));
+    else s = [1, 1.25, 1.6, 2, 2, 2.5][this.level] * Math.max(1, Math.sqrt((w * h) / 2.6e6));
+    if (pix && this.level > 4) s += 1; // the last step: coarser pixels, still whole ones
     const W = Math.ceil(w / s),
       H = Math.ceil(h / s),
       key = [W, H, this.look, this.level].join();
@@ -125,7 +127,7 @@ export class Pipeline {
     [this.main, this.refl, this.streak, ...(this.dl || []), ...(this.ul || [])].forEach(x => x?.dispose());
     this.main = rt(W, H, { depthBuffer: true, samples: this.level > 2 ? 0 : 4 });
     this.streak = rt(W / 4, H / 4);
-    const k = pix ? 1 : [0.6, 0.5, 0.4, 0.3][this.level];
+    const k = pix ? 1 : [0.6, 0.5, 0.4, 0.3, 0.3, 0.3][this.level];
     this.refl = rt(W * k, H * k, { depthBuffer: true, samples: pix && this.level < 2 ? 4 : 0 });
     this.dl = [];
     this.ul = [];
@@ -203,16 +205,18 @@ export class Pipeline {
     this.n++;
     r.info.reset();
     cam.updateMatrixWorld(true);
-    if (full || this.level < 2 || this.n % 2) {
+    const due = full || this.n % (this.level > 3 ? 4 : 2) === 1; // the lowest levels redraw reflections less often
+    if (due || this.level < 2) {
       for (const m of roads) m.uniforms.uRefOn.value = 0;
       this.probe(scene, probeAt, full);
     }
-    if (mirror > 0 && (full || this.level < 3 || this.n % 2)) this.mirror(scene, cam, roads);
+    if (mirror > 0 && (due || this.level < 3)) this.mirror(scene, cam, roads);
     if (back) {
       back.mesh.visible = false;
       back.setup(this.mc);
       this.mc.layers.enable(1);
       this.mc.updateMatrixWorld(true);
+      this.backM.multiplyMatrices(this.mc.projectionMatrix, this.mc.matrixWorldInverse);
       r.setRenderTarget(this.mirrorRT);
       r.clear();
       for (const m of roads) m.uniforms.uRefOn.value = 0;
@@ -273,9 +277,9 @@ export function skyDome() {
       vertexShader:
         'varying vec3 d; void main(){ d=position; vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position*100.,1.); gl_Position=p.xyww; }',
       fragmentShader: `precision highp float; varying vec3 d; ${GLSL}
-    void main(){ vec3 r=normalize(d); vec3 c=skyCol(r); float up=smoothstep(.02,.4,r.y); vec2 q=vec2(atan(r.x,r.z)*95.,r.y*110.),id=floor(q),f=fract(q)-.5; float h=h21(id); float st=step(.965,h)*smoothstep(.34,.0,length(f))*(.6+.4*sin(uTime*2.+h*90.)); c+=vec3(.8,.88,1.)*st*up*(h>.99?1.8:.7);
+    void main(){ vec3 r=normalize(d); vec3 c=skyCol(r); float up=smoothstep(.02,.4,r.y); vec2 q=vec2(atan(r.x,r.z)*95.,r.y*110.),id=floor(q),f=fract(q)-.5; float h=h21(id); float st=step(.965,h)*smoothstep(.34,.0,length(f))*(.6+.4*sin(uTime*2.+h*90.)); c+=vec3(.8,.88,1.)*st*up*(h>.99?1.8:.7)*(1.-uDay);
       vec2 cp=r.xz/(r.y+.18)*1.6+uTime*.006; float cl=vnoise(cp)*.55+vnoise(cp*2.3+4.)*.3+vnoise(cp*5.1)*.15; cl=smoothstep(.5,.85,cl)*smoothstep(.03,.2,r.y); float md=dot(r,uMoon); c=mix(c,mix(uSky[1],uSky[2],.45)*1.25+vec3(.10,.10,.13)*pow(max(md,0.),24.),cl*.62);
-      float disc=smoothstep(.99885,.99905,md); vec3 mc=vec3(1.,.86,.62)*(1.7-.5*smoothstep(.45,.7,vnoise(r.xy*85.+3.))); c=mix(c,mc,disc*(1.-cl*.55)); c+=vec3(.42,.4,.55)*(pow(max(md,0.),420.)*.5+pow(max(md,0.),40.)*.09); c=mix(c,vec3(.03,.012,.004),uTun); gl_FragColor=vec4(c,1.); }`,
+      float disc=smoothstep(.99885,.99905,md); vec3 mc=vec3(1.,.86,.62)*(1.7-.5*smoothstep(.45,.7,vnoise(r.xy*85.+3.)))*(1.-.75*uStorm)*(1.-.45*uLate); mc=mix(mc,vec3(2.6,1.5,.8),uSun); c=mix(c,mc,disc*(1.-cl*.55)); c+=vec3(1.,.45,.2)*uSun*(pow(max(md,0.),60.)*.5+pow(max(md,0.),8.)*.16*(1.-smoothstep(.05,.45,r.y))); c+=vec3(.42,.4,.55)*(pow(max(md,0.),420.)*.5+pow(max(md,0.),40.)*.09); if(uBolt.w>0.){ float to=pow(max(dot(normalize(r.xz+1e-5),uBolt.xy),0.),7.); c+=vec3(.13,.15,.28)*uBolt.w*to*(1.-smoothstep(.1,.45,r.y))*(.4+cl); } if(uMist>0.) c=mix(c,skyCol(r),uMist*.96); c=mix(c,vec3(.03,.012,.004),uTun); gl_FragColor=vec4(c,1.); }`,
     }),
   );
   m.frustumCulled = false;
@@ -328,7 +332,7 @@ export function rainField(n = 2600) {
       blending: THREE.AdditiveBlending,
       uniforms: { ...U, uVel: { value: V3() }, uShift: { value: V3() } },
       vertexShader: `attribute vec4 seed; uniform vec3 uVel,uShift; varying float a; varying vec3 vP; ${GLSL}
-    void main(){ vec3 B=vec3(34.,15.,34.); vec3 c=cameraPosition; vec3 p=seed.xyz*B; p.y-=uTime*(12.+seed.w*4.); p-=c; p=mod(p,B)-B*.5+c; p.y+=4.; vec3 rel=vec3(0.,-13.,0.)-uVel; vec3 dir=normalize(rel); vec3 sd=normalize(cross(dir,p-c)); float L=.035*length(rel); vec3 w=p+sd*position.x*(.012+.0009*length(p-c)*uPx)-dir*position.y*min(L,1.6); vP=w; float dd=length(p-c); a=smoothstep(.7,3.,dd)*(1.-smoothstep(12.,17.,dd))*step(seed.w,uRain)*(1.-uTun); if(w.y<0.) a=0.; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`,
+    void main(){ vec3 B=vec3(34.,15.,34.); vec3 c=cameraPosition; vec3 p=seed.xyz*B; p.y-=uTime*(12.+seed.w*4.); p-=c; p=mod(p,B)-B*.5+c; p.y+=4.; vec3 rel=vec3(0.,-13.,0.)-uVel; vec3 dir=normalize(rel); vec3 sd=normalize(cross(dir,p-c)); float L=.035*length(rel); vec3 w=p+sd*position.x*(.012+.0009*length(p-c)*uPx)*(1.+uStorm*.2)-dir*position.y*min(L,1.6)*(1.+uStorm*.45); vP=w; float dd=length(p-c); a=smoothstep(.7,3.,dd)*(1.-smoothstep(12.,17.,dd))*step(seed.w,uRain)*(1.-uTun); if(w.y<0.) a=0.; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`,
       fragmentShader: `precision highp float; varying float a; varying vec3 vP; ${GLSL} void main(){ if(uMirror>.5) discard; vec3 s; vec3 l=lampLight(vP,normalize(cameraPosition-vP),vec3(0,1,0),0.,s)*.55+headLight(vP,normalize(uHead-vP))*.12+vec3(.05,.06,.09); gl_FragColor=vec4(l*a*.55,1.); }`,
     }),
   );

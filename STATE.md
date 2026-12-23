@@ -25,11 +25,19 @@ Automatic driver, keyboard, stock cars, seconds or points (gold, silver, bronze)
 24 round trips in traffic with six cars: no bad value, no stop. Not checked: feel, sound and frame rate on real hardware; gold in the drift.
 
 ## Next
-Tasks 7, 8 and 9 (track A) are built. Tasks 10 to 12 (track B) are open: docs/tasks/7-12-start-here.md. The mountain pass (task 13) is built on branch `add-pass`, see below.
+Tasks 7 to 15 (tracks A and B, the mountain pass, cabins and downtown shops), the police and the bar's story are built and joined, see their sections.
+
+## Joining tracks A and B, the police, the story and the pass
+What only shows when they are together, and is fixed: a barn find or the ending cannot be used to get out of a chase, and no patrol drives through a reveal; police cars keep their own lamps, without the traffic indicators; the bar gets no shop building; ghosts follow the road's height and slope, and the gold one paces itself on the climb; on a closed loop the gold ghost takes the racing line. `tools/page/hills.js` and `tools/page/joined.js` check all of it.
 
 ## Gauges
 Garage, Gauges: seven clusters (40,000 to 2,400,000 yen) besides the free standard one, five light colours, and four extras (shift light, boost gauge with peak hold, start-up sweep, speed chime). Bought once, fitted per car; a new car starts with those of the car you came in. Saved as `gauges` (owned) and `cars[id].gauge` (fitted), both checked on load. A cluster with a nitro bar replaces the separate one. Check with tools/gauges.mjs.
 
+## Changing nights
+Task 11, js/nights.js. A campaign session picks clear (half the time), heavy rain, fog or 4 a.m.; after 15 to 20 minutes of driving it changes, about 170 m inside a tunnel (never downtown, which has none, and never during a lesson). One line names the night, the pause menu shows a small mark, Settings can keep every night clear (`nights: {off: true}` in the save, only while off). Events, shops, the title and casual mode are clear; `events.js` gives the same 24 results on every night, casual frames are identical to `main`.
+Rain: wet grip, longer streaks, deeper puddles, darker sky, far thunder with a soft patch of light (none with reduced motion). Fog: about 120 m, a glow round each lamp, far lights lost. 4 a.m.: traffic 0.15 instead of 0.8 (about 2 cars instead of 10), some signs and windows dark, blue at the horizon. Bonuses are 40% on top: fans for slides and near misses (rain), for Flat out or a chain banked after 30 s without a touch (fog), money for speed traps and for time trials started from the road (4 a.m.).
+In ten simulated minutes (`tools/page/nightpay.js`) the bonus made the same drive pay at most 1.40x money and 1.29x fans. Raw totals differ more at 4 a.m. because an empty road means about half as far again and more speed traps reached.
+Not judged by a person: how often nights feel right, sounds, frame rate of the fog halos on real hardware.
 ## The shop and parts you can see (task 14)
 The garage screens are inside Night Owl Tuning (js/workshop.js, js/workshop/room.js): your car on the bay, a view for each screen, Gen by the bench, and the part you look at on a turning stand (js/parts3d.js, 36 models, one draw call each). Bought parts also show on the car, yours and rivals' (js/fitted.js); a rival wears the engine, tyres and brakes you would win from them in that chapter. Looks only: hitboxes and speeds are as before. The gearbox and the first turbo level show only on the stand. The dealer still stands on the street.
 Any level bought stays with the car (`cars[id].had`) and older ones, or factory, go back on for nothing. Nothing in the garage is paid for on the first press: it shows, then a bar asks.
@@ -157,4 +165,67 @@ Frame rate on a real graphics card, music and engine sound by ear, handling feel
 ## Known small things
 Downtown: Akihabara and Ginza glow strongly up close, three corner designs per quarter repeat, far sign lettering is hard to read, parked taxis and bicycles are simple.
 Lifting off the gas alone does not start a slide at the default setup (it would change today's handling).
-Traffic cars overlap each other now and then in long drives. Every campaign car has the same dashboard in cockpit view.
+Traffic cars overlap each other now and then in long drives. `events.js` draws its random numbers after the cars are made, and three.js uses `Math.random` for the id of every object: adding or removing one mesh can shift rival times with no change in behaviour.
+
+## Ghost races (task 10)
+Every finished time trial and city time run leaves a ghost: a see-through copy of the car that drove it, with the gap in seconds beside the clock, "Ghost: ..." and a switch on the event card, and "Beaten by" or "behind" on the result. All in js/ghost.js. Ghosts are in localStorage `mayonaka.ghosts` (switch in `mayonaka.ghost`), at most 60,000 characters, oldest out first, never in the campaign save. Stored points are chosen at the finish so that the curve stays within 0.3 m of a 20 Hz recording (not a fixed 5 a second). js/fleet.js gained `spare: true`, so the ghost's car leaves the game's own caches as they were.
+
+| Check | Result |
+|---|---|
+| All 10 timed events (the three closed courses too) replayed against where the car was, 60 frames a second | Worst 0.33 m, 3.4 degrees; no jump at any road change or tunnel |
+| `tools/ghost.mjs`: downtown corners, crossings, tunnels, hits, spins, recover | Worst 0.28 m |
+| Size | 417 to 2407 characters an event (the longest is two laps, 339 s) |
+| `tools/page/events.js` against `main`, recording, and with ghosts replaying (`ghost-events.js`) | All 24 the same |
+| Gap against the first run's own clock at the same place | Loop 0.02 s, city 0.29 s |
+
+Gold ghosts (js/goldghost.js): every timed event also has a gold-tinted car that finishes at the gold time for your class. It is worked out at the start and never stored. The event card picks Your best, Gold or Off (localStorage `mayonaka.ghost.pick`; Off is still `mayonaka.ghost`). The default is your best once you have one, gold until then. On the loop it keeps to our side of the road, and in fast classes runs up to 13% quicker than its simulated profile. Checked by `tools/ghost.mjs` and `tools/page/gold.js`. If a stored run is damaged in its points only, the card still offers it but the gold car drives.
+Nobody has judged by hand how the ghost looks in motion, how it fades, or whether the city gap reads well when you take another way than the ghost did.
+
+## Barn finds
+Six cars under sheets, one each in Roppongi (s759), Jimbocho (hibiya s1290), Ginza (harumi s624), Tokyo Bay (s530), Shinjuku (s1130) and Akihabara (yasukuni s1278). Campaign only.
+- A rumour (two lines and a picture, then on the map as a circle about 400 m wide, and under Rumours in the menu) comes from events won, kilometres driven, bosses beaten and shop visits, at least 32 km after the last. In `tools/finds.mjs`'s average player: minutes 8, 28, 48, 68, 88, 108.
+- Stop beside the lit shutter (kerb side, or press the prompt): a short scene, skippable with Enter, Esc, Space, tap or a gamepad button. The car is towed to Night Owl Tuning.
+- Restoring is clean, body, engine, paint: 8, 17, 20 and 10 per cent of the model's price (55 in all). The car is yours after the fourth step.
+- A found car is its own car (`find-<model>`), beside the model: its own colour, wheels, cabin light and one or two parts fitted. `modelOf(id)` gives the model; anything that moves cars between owners must move or delete `finds.at` with it, or the car is given back on the next load.
+- Save: one field, `finds: { at: {id: 0 heard, 1 found .. 5 done}, visits, km }`. An old save gets an empty one.
+- Not checked by a person: how the scene and the sounds feel on real hardware, frame rate, touch on a real phone, a real gamepad.
+
+## Track B joined
+Ghosts, nights and barn finds merged over `main` at 881e903. Two faults showed only once they were together, both fixed: a best time set in a found car had no ghost (now drawn as its model), and stopping at a find dropped tonight's weather before the fade (the night now stays through the scene).
+
+| Check on the joined build | Result |
+|---|---|
+| `tools/page/ghost-events.js` against `main`'s `events.js` | All 24 loop events the same, with ghosts replaying |
+| `tools/page/together.js`: finds on rainy, foggy and 4 a.m. nights, time trials from them | Pass |
+| `check.sh` quick, keys and casual | Pass; physics identical, casual difference 0.0 on 18 frames |
+| `nights`, `nightpay`, `finds`, `ghost`, `ghost-edges`, `errands`, `forks`, `routes`, `gps`, `soak` both ways, `city.mjs`; `shutdown` the same as `main`; all 8 duel rules | Pass |
+| Money at 4 a.m. | The bonus is 1.40x. The same ten minutes at full speed paid 4.3x a clear night in all: an empty road reaches more speed traps, which pay once per star, so it comes sooner and is not extra |
+
+Known: a passer-by can walk through the Roppongi reveal. Raise `PHYSICS` in js/ghost.js whenever the driving changes, or old ghosts will be unfair.
+
+## Door mirrors and the gauges in the car
+js/mirrors.js: seven shapes of door mirror. The glass reflects what is round the car (the live reflections the paint uses); from the driver's seat it looks up the road behind in the picture already drawn for the rear-view mirror, so no view is drawn twice. Rivals and ghosts have a light version. The six traffic models have glass at the end of their mesh (`pane` in cars.js), left out by draw range in casual mode. The casual coupe keeps its first mirrors (`h.campaign`).
+js/cockpit.js: the dashboard shows the cluster fitted in the garage, from the same canvas as the one on the road. Boost gauge and shift light stand beside it. With the standard cluster, and in casual mode, the car keeps the display it was built with.
+Also fixed: the Gekko's wheel arch stuck up through its bonnet.
+
+| Check | Result |
+|---|---|
+| Casual coupe and six traffic models against `main` (881e903) | Every drawn triangle the same; `check.sh casual` 0.0 on 18 frames |
+| `tools/page/mirrors.js`: every cluster on every car, change of car, standard again, back to casual | Pass |
+| `check.sh` quick and keys, `gauges.mjs` money and look, `hull`, `finds` | Pass; physics and hitboxes the same |
+
+## Pop-up lamps and traffic signals
+Tsubame and Kagero have modelled pop-up lamps (js/popups.js): lid along the bonnet, housing, reflector, lens, dark well. Downtown traffic indicates from 42 m or 3 s before a turn until it is through (`indicatorOf` in js/city.js only reads). Campaign traffic shows hazard lights when hit hard and stopped, and brake lamps while it stands in a queue. Loop traffic never changes lane, so it has no turn signals. Casual mode draws none of the new parts.
+`tools/page/signals.js`: 80 turns, every one signalled on the correct side, none when going straight. The city's traffic drives exactly as before (`tools/city.mjs`). Nobody has seen the flashing or the lids moving in real time.
+
+## Shops downtown
+Two garages (Akihabara on Yasukuni-dori, Shimbashi on Harumi-dori) and a dealer (Ginza on Chuo-dori): `SHOPS` entries with `road`. A garage opens the workshop as any garage does; the Ginza dealer is its own showroom (`camp.stop`). Leaving puts you back where you stopped, facing the same way. The farthest point downtown is 714 m by road from a garage.
+
+## Interiors
+Each campaign car has its own cabin (js/interiors.js): dash, hood over the gauges, wheel, centre stack, console, seats, door cards and small things of its owner. The dashboard cluster and shift light follow each hood. The hoods still hide the top 11 to 24 % of the tallest clusters (25 % before). Rivals and casual mode are unchanged.
+
+## Speed test and picture quality
+Speed test (deck, or `?speed` in the address): six scenes in about 45 s, then a card with figures to copy. Use it to judge real machines: nothing here has been seen running on a graphics card. Quality is Auto (steps down, and now up again), High or Low, with a battery saver at 30 frames a second, stored in `mayonaka.quality`. Campaign has two more levels, 4 and 5; casual keeps its four. A phone that holds pages at 30 to save power keeps its good picture. On a busy machine `tools/keys.mjs` and the saves run out of time: `SLOW=6 tools/check.sh keys`.
+
+## Chapter 5 and the ending
+Chapter 5 has seven events: the finale, unchanged, and six beside it (flag `beside`) that are not needed for it: a race with old rivals, a duel with Gen, a drift in the rain, a last tofu run, a lap of the closed loop and a run through closed streets. Targets were set with the automatic driver; no person has judged them. After the first finale win the ending plays (about 64 s, any key skips it); saves that had already won find it in the menu. `state.ending`: 0 not offered, 1 offered, 2 watched. Such a save now shows 1 of 7 events in chapter 5 instead of 1 of 1.

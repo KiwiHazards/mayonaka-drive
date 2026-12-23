@@ -12,6 +12,11 @@ import { HULL, hull, box, collide } from './crash.js';
 import { hunt, carry, callOff } from './pursuit.js';
 import { Police } from './police.js';
 import { DriftLog } from './drift.js';
+import { Ghost } from './ghost.js';
+import { REF } from './goldghost.js';
+import { createFindsWorld } from './finds-world.js';
+import { Nights } from './nights.js';
+import { Ending } from './ending.js';
 import { Job } from './jobs.js';
 import { BAR, jobById } from './story.js';
 import { Ride } from './gen.js';
@@ -22,7 +27,6 @@ import { Slips } from './slips.js';
 import { Career, CAR_STATS, EVENTS, TRAPS, RIVALS, SHOPS, eventLength, specOf } from './career.js';
 const HALF = 7.6, // past this inside a crossing the car belongs to the other road
   LANE = [-5.4, -2.1, 2.1, 5.4],
-  REF = { D: 'tsubame', C: 'kagero', B: 'suisei', A: 'raiden', S: 'gekko' },
   KERB = -5.4,
   TOUCH = globalThis.matchMedia?.('(hover: none)').matches;
 const TINT = {
@@ -47,6 +51,7 @@ export class Campaign {
   constructor(E, saved) {
     this.E = E;
     this.career = new Career(saved);
+    this.nights = new Nights(this);
     this.paths = E.defs.map(d => new Path([[TUN + 30, 1 / 200], ...d.segs, [TUN + 30, 1 / 200]]));
     this.off = [];
     let o = 0;
@@ -81,11 +86,14 @@ export class Campaign {
     this.passed = {};
     this.v3 = new THREE.Vector3();
     this.wrong = 0;
+    this.ghost = new Ghost(this); // your best run of a timed event, see js/ghost.js
     this.police = new Police(this);
     this.log = new DriftLog(); // reads every step: the angle gauge, clean-slide feats and the mechanic's notes
+    this.finds = createFindsWorld(E, this); // barn finds
     this.battle = new Battles(this);
     this.meet = new Meet(this);
     this.workshop = new Workshop(this);
+    this.ending = new Ending(this);
     this.body = new Body({
       power: 1e5,
       mass: 1000,
@@ -159,8 +167,10 @@ export class Campaign {
     this.E.worlds().forEach(w => w && (w.mid.visible = false));
     if (this.career.state.current) this.fit();
     rig.snap = true;
+    this.nights.begin();
   }
   leaveMode() {
+    this.ending.stop();
     const { S, U } = this.E;
     this.clearRivals();
     this.police.clear();
@@ -169,6 +179,8 @@ export class Campaign {
     this.E.forks?.show(null);
     this.E.fx.reset();
     this.mode = 'off';
+    this.finds.leave();
+    this.nights.force(null);
     this.ev = null;
     this.shut(null);
     this.skill = null;
@@ -209,6 +221,7 @@ export class Campaign {
     this.E.shutdown?.at(this.E.S.di);
     this.E.worlds().forEach(w => w && (w.mid.visible = false));
     this.E.fx.reset();
+    this.finds.arrive();
     this.marks();
     this.E.rig.snap = true;
   }
@@ -236,8 +249,10 @@ export class Campaign {
       const at = {};
       for (const e of EVENTS)
         if (here(e)) {
-          const st = this.career.status(e.id).status;
-          if (st !== 'locked' && (!at[e.spot] || at[e.spot].st === 'done')) at[e.spot] = { e, st };
+          const st = this.career.status(e.id).status,
+            has = at[e.spot];
+          // events share spots: the one picked on the map, then the first still open
+          if (st !== 'locked' && (!has || e.id === this.wanted || (has.st === 'done' && has.e.id !== this.wanted))) at[e.spot] = { e, st };
         }
       for (const { e } of Object.values(at)) add(e, e.type, KERB);
       for (const s of SHOPS) if (here(s) && this.career.welcome(s)) add(s, s.kind, KERB);
@@ -255,6 +270,7 @@ export class Campaign {
   }
   /** Leave the shop, menu or results and drive */
   roam() {
+    this.stop = null;
     this.clearRivals();
     this.police.clear();
     this.ev = null;
@@ -265,6 +281,7 @@ export class Campaign {
     this.battle.ready();
     this.marks();
     this.E.rain(this.roamRain || false);
+    this.nights.roam();
     this.E.P.intensity?.(0.6);
     if (!this.told && this.career.welcome(BAR) && !this.career.beat().done && !this.career.beat().wait) {
       this.told = true; // once a night is enough
@@ -303,9 +320,11 @@ export class Campaign {
       { S } = this.E,
       c = this.career;
     this.clearRivals();
+    this.nights.start(ev);
     this.ev = ev;
     this.shut(ev);
     this.mode = 'grid';
+    this.nights.sync();
     this.time = 0;
     this.t0 = 3.6;
     this.score = 0;
@@ -347,6 +366,7 @@ export class Campaign {
     this.marks();
     if (ev.type === 'shake') this.police.stage(ev);
     this.E.P.intensity?.(0.3);
+    this.ghost.begin();
   }
   /** A car of this model nobody is using, if there is one */
   spare(id) {
@@ -373,9 +393,10 @@ export class Campaign {
       me = specOf(st.current, st.cars[st.current]?.parts), // parts only: your setup must not change how fast rivals are
       own = specOf(ev.id && !ev.slip ? RIVALS[r.id].car : r.car, {}), // in the story a car they won does not change how quick they are
       spec = { ...own },
-      want = ev.skill ?? r.skill - 0.012 * (5 - ev.chapter),
+      skill = r.skill + (ev.lift || 0), // old friends have been practising
+      want = ev.skill ?? skill - 0.012 * (5 - ev.chapter),
       mix = (a, b) => a ** 0.6 * b ** 0.4;
-    spec.power = mix(me.power / me.mass, own.power / own.mass) * own.mass * lerp(0.94, 1.04, clamp((r.skill - 0.8) / 0.22, 0, 1));
+    spec.power = mix(me.power / me.mass, own.power / own.mass) * own.mass * lerp(0.94, 1.04, clamp((skill - 0.8) / 0.22, 0, 1));
     spec.grip = mix(me.grip, own.grip);
     spec.aero = lerp(me.aero, own.aero, 0.4);
     spec.brake = mix(me.brake, own.brake);
@@ -414,6 +435,7 @@ export class Campaign {
     this.battle.drop();
     for (const r of this.rivals) r.o.group.visible = false;
     this.rivals = [];
+    this.ghost.clear();
     this.job?.stop();
     this.job = null;
   }
@@ -447,6 +469,7 @@ export class Campaign {
         why,
       };
     this.result = res;
+    res.ghost = this.ghost.finish(won && !why);
     if (ev.slip) this.slips.finish(won);
     if (ev.type === 'job') this.ret = { di: this.E.S.di, road: this.road, s: this.body.s, lat: this.body.lat };
     else if (ev.road) {
@@ -464,7 +487,10 @@ export class Campaign {
   update(dt) {
     const { S, P } = this.E,
       b = this.body;
+    if (this.mode === 'ending') return this.ending.step(dt); // it has the road to itself (js/ending.js)
+    this.nights.step(dt);
     if (dt <= 0) return;
+    this.finds.step(dt);
     if (this.mode === 'show') {
       this.sync(dt);
       return;
@@ -540,6 +566,7 @@ export class Campaign {
       this.marks();
     }
     if (b.lat !== lat) this.shoved();
+    this.ghost.step(dt);
     this.feats(dt);
     this.slips.step();
     if (this.mode === 'roam') this.look(dt);
@@ -552,8 +579,9 @@ export class Campaign {
         ev = this.ev;
       this.result = null;
       const out = ev.slip ? { slip: this.slips.out } : ev.type === 'job' ? this.career.finishJob(ev.id, r) : this.career.finish(ev.id, r);
+      const bonus = ev.slip || ev.type === 'job' ? 0 : this.nights.timed(ev, out);
       this.save();
-      this.E.showResults(ev, { ...r, ...out });
+      this.E.showResults(ev, { ...r, ...out, bonus });
     }
     this.career.state.stats.km += (b.speed * dt) / 1000;
     this.career.state.stats.topKmh = Math.max(this.career.state.stats.topKmh || 0, Math.round(b.speed * 3.6));
@@ -788,6 +816,7 @@ export class Campaign {
     const { rig, fx, P, S } = this.E,
       b = this.body;
     this.scr = this.scr || 0;
+    this.nights.touch();
     if (v > 1.2) {
       rig.shake = Math.max(rig.shake, Math.min(0.5, v * 0.045));
       P.sfx?.(v > 3.5 ? 'hit' : 'scrape', clamp(v / 14, 0.25, 1));
@@ -867,7 +896,7 @@ export class Campaign {
     const { S, traffic, P } = this.E,
       b = this.body,
       face = Math.cos(b.psi) < 0 ? -1 : 1,
-      dens = this.mode === 'show' ? 0 : this.ev ? (this.ev.traffic ?? 0.5) : this.battle.on ? 0.3 : 0.8,
+      dens = this.mode === 'show' ? 0 : this.ev ? (this.ev.traffic ?? 0.5) : this.battle.on ? 0.3 : this.nights.dens,
       max = Math.round(traffic.length * dens),
       L = this.paths[S.di].len,
       on = traffic.filter(t => t.on).length;
@@ -947,7 +976,7 @@ export class Campaign {
         t.spin *= Math.exp(-dt * 2.4);
       } else t.yaw *= Math.exp(-dt * 2);
       const sp = t.v * dir;
-      t.brake = want < sp - 0.8 ? 1 : 0;
+      t.brake = want < sp - 0.8 || want < 0.3 ? 1 : 0; // held at a standstill counts, so queues show red
       t.v += clamp(want - sp, -(t.stun > 0 ? 7 : 9) * dt, 3 * dt) * dir;
       t.vl +=
         ((t.stun > 0 ? 0 : clamp((t.lane + dodge - sgn(t.lane) * aside - t.lat) * 1.6, -2.4, 2.4)) - t.vl) *
@@ -995,7 +1024,8 @@ export class Campaign {
       p = this.paths[this.E.S.di].at(t.s);
     g.position.set(p.x + Math.cos(p.a) * t.lat, p.y, p.z + Math.sin(p.a) * t.lat);
     g.rotation.set(0, -p.a + (t.dir < 0 ? Math.PI : 0) - t.yaw - Math.atan2(t.vl, Math.max(6, Math.abs(t.v))) * t.dir, 0);
-    t.o.update({ dt, speed: Math.abs(t.v), brake: t.brake, t: this.E.S.t, rain: this.E.S.rain });
+    const indicator = t.stun > 0 && Math.abs(t.v) < 1.5 ? 2 : 0; // hazard lights: hit hard and stopped
+    t.o.update({ dt, speed: Math.abs(t.v), brake: t.brake, t: this.E.S.t, rain: this.E.S.rain, indicator });
   }
 
   // ---------- rivals ----------
@@ -1190,6 +1220,7 @@ export class Campaign {
       this.E.pop(name, 'skill');
     }
     k.points += pts;
+    this.nights.feat(k, name, pts);
     k.left = 1;
     if (k.names[k.names.length - 1] !== name) {
       k.names.push(name);
@@ -1207,6 +1238,8 @@ export class Campaign {
       this.career.state.stats.skillBest = Math.max(this.career.state.stats.skillBest || 0, total);
       this.E.P.sfx?.('bank');
       this.E.pop(`${total.toLocaleString('en')} points  +¥${(r?.cash || 0).toLocaleString('en')}`, 'cash');
+      const fans = this.nights.banked(k, r);
+      if (fans) this.E.pop(`Tonight's bonus +${fans.toLocaleString('en')} fans`, 'cash');
     } else if (k.points > 150) this.E.pop('Chain lost', 'bad');
   }
   feats(dt) {
@@ -1259,14 +1292,17 @@ export class Campaign {
         if (this.passed[k] && this.passed[k] !== side && Math.abs(d) < 12) {
           const r = this.career.trap(p.id, Math.round(b.speed * 3.6));
           if (r) {
+            const extra = this.nights.trap(r);
             this.E.P.sfx?.('trap');
             this.E.pop(`${p.name}: ${Math.round(b.speed * 3.6)} km/h${r.cash ? `  +¥${r.cash.toLocaleString('en')}` : ''}`, 'cash');
+            if (extra) this.E.pop(`4 a.m. bonus +¥${extra.toLocaleString('en')}`, 'cash');
             this.save();
           }
         }
         this.passed[k] = side;
       } else if (Math.abs(d) < 13 && Math.abs(p.lat - b.lat) < 6.5 && b.speed < 24) this.near = p;
     }
+    this.finds.look();
   }
   /** Flash the headlights: a rival close by takes it as a challenge */
   flash() {
@@ -1284,6 +1320,9 @@ export class Campaign {
       this.E.pop('Lose the police first', 'warn');
       return true;
     }
+    if (p.kind === 'find') return this.finds.open(p.id);
+    if (p.kind === 'garage' || p.kind === 'dealer') this.finds.visit();
+    if (p.kind === 'garage' || p.kind === 'dealer') this.stop = p; // the showroom stays at this shop, if it is one downtown
     if (p.kind === 'garage' || p.kind === 'dealer' || p.kind === 'bar') this.E.shop(p.kind);
     else if (p.kind === 'meet') this.idle && this.E.meet();
     else this.E.card(p.id);
@@ -1356,6 +1395,7 @@ export class Campaign {
       job = (run && this.job?.hud()) || null;
     return {
       slide,
+      ghost: this.ghost.label,
       ride: this.ride?.hud(this) || null,
       job,
       mode: run ? (this.mode === 'grid' ? 'grid' : 'run') : 'roam',

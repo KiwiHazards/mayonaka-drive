@@ -358,6 +358,9 @@
   gap: 8px;
   align-items: center;
 }
+.cm-chapter small.cm-night {
+  color: #8ff5dc;
+}
 .cm-menu {
   display: grid;
   gap: 6px;
@@ -1349,6 +1352,47 @@
 }
 .racing .hud-money {
   display: none;
+}
+
+/* Ghost races: the gap beside the time, and the switch on the event card */
+.hud-ghost {
+  font-size: 16px;
+  color: var(--vfd);
+}
+.hud-ghost.behind {
+  color: #ff9a8a;
+}
+.cm-ghost {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 10px;
+}
+.cm-ghosts {
+  display: flex;
+  gap: 6px;
+}
+.cm-ghost .cm-btn {
+  min-width: 64px;
+  min-height: 40px;
+  text-align: center;
+}
+.cm-ghost .cm-btn[aria-pressed='true'] {
+  color: var(--vfd);
+  border-color: currentColor;
+}
+.cm-ghost [data-k='ghost-gold'][aria-pressed='true'],
+.cm-ghost p.gold,
+.cm-goldfact dt,
+.hud-ghost.gold {
+  color: #ffc85a;
+}
+.cm-ghost p {
+  flex-basis: 100%;
+}
+.hud-ghost.gold.behind {
+  color: #ff9a8a;
 }
 /* ---------------------------------------------------------------- pink slips */
 .cm-panel.cm-card:has(.cm-slip-cars) {

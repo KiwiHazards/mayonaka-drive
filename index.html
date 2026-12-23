@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Mayonaka drive: Tokyo</title>
-<meta name="claude:search" content="A 3D night drive through Tokyo in pixel art style, with an original city pop and jazz fusion radio. Steer a 1980s coupe past Roppongi neon, the Shinjuku expressway and Rainbow Bridge on wet, reflective roads. Casual mode is a relaxed cruise with lane keeping. Campaign mode is an open world street racing career: 24 events (races, time trials, drift runs, tofu deliveries, boss duels), seven fictional Japanese sports cars, tuning parts, paint and underglow, money, fans, speed traps, nitro and traffic both ways. Ten camera views including chase, cockpit, hood, drone and cinematic, plus rain, photo mode and a VHS tape look. Keyboard, touch or gamepad. Synthwave and lofi adjacent.">
+<meta name="claude:search" content="A 3D night drive through Tokyo in pixel art style, with an original city pop and jazz fusion radio. Steer a 1980s coupe past Roppongi neon, the Shinjuku expressway and Rainbow Bridge on wet, reflective roads. Casual mode is a relaxed cruise with lane keeping. Campaign mode is an open world street racing career: over 40 events (races, time trials, drift runs, tofu deliveries, boss duels), seven fictional Japanese sports cars, tuning parts, paint and underglow, money, fans, speed traps, nitro and traffic both ways. Ten camera views including chase, cockpit, hood, drone and cinematic, plus rain, photo mode and a VHS tape look. Keyboard, touch or gamepad. Synthwave and lofi adjacent.">
 <link rel="artifact-thumbnail" href="thumb.png">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -14,6 +14,9 @@
 <link rel="stylesheet" href="lessons.css">
 <link rel="stylesheet" href="story.css">
 <link rel="stylesheet" href="gauges.css">
+<link rel="stylesheet" href="finds.css">
+<link rel="stylesheet" href="speedtest.css">
+<link rel="stylesheet" href="ending.css">
 <link rel="stylesheet" href="meet.css">
 </head><body class="intro">
 <div id="intro"></div>
@@ -32,6 +35,7 @@
 <div id="glass"><p><span id="tune">Last Exit, Roppongi</span><small id="tunejp" lang="ja">FM 80.0</small></p><p><span id="place" lang="ja">六本木</span><small id="street">Gaien-Higashi Street</small></p><div id="eqw"><canvas id="eq" width="64" height="24" aria-hidden="true"></canvas><small id="clock">AM 0:07</small></div></div>
 <div id="keys"><button id="cam" type="button" aria-expanded="false" aria-controls="cams">Camera: <span id="camname">Chase</span></button><button id="rain" type="button" aria-pressed="false">Rain</button><button id="paint" type="button"><i></i>Paint</button><button id="look" type="button">Look: pixel</button><button id="photo" type="button" aria-pressed="false">Photo</button><button id="full" type="button">Full view</button><button id="fpsb" type="button" aria-pressed="false">FPS: off</button><button id="hub" type="button" class="c">Menu</button><button id="home" type="button">Title</button></div>
 <nav id="route" aria-label="Districts"><button type="button">Roppongi</button><button type="button">Shinjuku</button><button type="button">Tokyo Bay</button></nav>
+<div id="perf"><button id="quality" type="button">Quality <small lang="ja">画質</small>: <span id="qmode">auto</span></button><button id="saver" type="button" aria-pressed="false">Battery saver <small lang="ja">省エネ</small></button><button id="speedb" type="button">Speed test <small lang="ja">性能テスト</small></button></div>
 </footer>
 <script type="module" src="js/intro.js"></script>
 <script type="module" src="js/main.js"></script>

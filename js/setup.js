@@ -1,5 +1,7 @@
 // The setup sheet: every slider, each car's defaults, the presets, and what a setup does to the physics.
-// Pure data and maths, no DOM and no imports. At a car's defaults every factor is exactly 1 (or 0), so the physics do not change.
+// Pure data and maths, no DOM. At a car's defaults every factor is exactly 1 (or 0), so the physics do not change.
+import { modelOf } from './finds.js';
+
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 const S = (key, group, name, unit, min, max, step, help) => ({ key, group, name, unit, min, max, step, help });
@@ -84,7 +86,7 @@ const RATIOS = { 5: [3.15, 1.93, 1.37, 1.05, 0.85], 6: [3.48, 2.16, 1.54, 1.18, 
 
 /** A car's default sheet. Which keys exist depends on the car: front power only on 4WD, one gear slider per gear. */
 export function defaults(id, spec) {
-  const d = { ...BASE, ...CARS[id] };
+  const d = { ...BASE, ...CARS[modelOf(id)] };
   if (spec.drive !== 'awd') delete d.split;
   RATIOS[spec.gears.length]?.forEach((r, i) => (d['g' + (i + 1)] = r));
   return d;

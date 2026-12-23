@@ -2,6 +2,11 @@
 // new shells and details hung on the same machinery (see createHero), so lamps, wheels, wipers, gauges and hands all behave alike.
 // Car space as in cars.js: metres, origin on the ground under the middle, -z forward, +x right.
 import { THREE, Mesher, Atlas, V3, glowMaterial, lin, clamp, lerp } from './kit.js';
+import { findOf } from './finds.js';
+import { dressFind } from './finds-look.js';
+import { mirrorShells, mirrorGlass } from './mirrors.js';
+import { interiorOf } from './interiors.js';
+import { podHinge, podLids, podWells, podMatrix, turnLids } from './popups.js';
 import {
   createHero,
   setCoarse,
@@ -262,7 +267,7 @@ const SPEC = {
     c: 0.76,
     ar: 0.9,
     belt: BLACK,
-    pods: { x: 0.475, z: -1.62, w: 0.25, d: 0.2, h: 0.14 },
+    pods: { x: 0.475, z: -1.595, w: 0.25, d: 0.25 },
     trim: { VELOUR: '#4a3222', VELOUR2: '#8a5a30', DASH: '#5c4128', DASH2: '#7c5632' },
     exhaust: [
       [0.5, 0.235, 2.12, 0.032],
@@ -363,7 +368,7 @@ const SPEC = {
     c: 0.72,
     ar: 0.93,
     belt: BLACK,
-    pods: { x: 0.5, z: -1.72, w: 0.27, d: 0.21, h: 0.135 },
+    pods: { x: 0.495, z: -1.695, w: 0.27, d: 0.26 },
     trim: { VELOUR: '#262a38', VELOUR2: '#46588c', DASH: '#35425e', DASH2: '#4a5e86' },
     exhaust: [[0.5, 0.22, 2.27, 0.042]],
     rear: 'hatch',
@@ -672,10 +677,23 @@ const SPEC = {
   },
 };
 const memo = new Map(),
+  spares = new Map(),
   once = (key, make) => {
-    if (!memo.has(key)) memo.set(key, make());
-    return memo.get(key);
+    const m = sparing && !memo.has(key) ? spares : memo;
+    if (!m.has(key)) m.set(key, make());
+    return m.get(key);
   };
+// a car built as a spare (the ghost) takes what the game has made but adds nothing to it
+let sparing = false;
+const spared = f => {
+  const was = sparing;
+  sparing = true;
+  try {
+    return f();
+  } finally {
+    sparing = was;
+  }
+};
 const shellOf = id => once('shell ' + id, () => (id === 'royale' ? heroShell() : new Shell(SPEC[id].shell)));
 const artOf = () =>
   once('art', () => {
@@ -813,6 +831,14 @@ function edge(S, front) {
   };
 }
 
+/** Where a door mirror stands on the right side, and the door's top edge beside it */
+function mirrorAt(S) {
+  const g = S.g,
+    z = g.zb[0] + 0.15,
+    bx = g.xb(g.zb[0]),
+    by = S.top(bx, z);
+  return { x: S.W(z) + 0.035, y: by + 0.07, z, bx, by };
+}
 /** Everything a car body has in common: skin, arches, bonnet, boot, roof, pillars, shut lines, mirrors, underside */
 function coach(S, c, at, id, coarse) {
   const m = new Mesher(),
@@ -1021,21 +1047,7 @@ function coach(S, c, at, id, coarse) {
       k.band(sx, k.uz(b - 0.255, b - 0.095), hy - 0.006, hy + 0.022, 0.014);
     }
   });
-  // mirrors
-  const mz = g.zb[0] + 0.15,
-    mx = S.W(mz) + 0.035,
-    my = S.top(xb0, mz) + 0.07;
-  both(sx => {
-    m.set(...(c.lo || c.roof ? BLACK : HI));
-    pad(m, sx * mx, my, mz, 0.175, 0.105, 0.1, 0.035);
-    blk();
-    m.bar([sx * (mx - 0.08), my - 0.045, mz], [sx * (xb0 + 0.005), my - 0.065, mz], 0.045);
-    if (!coarse) {
-      m.box(sx * mx, my - 0.046, mz + 0.0515, 0.155, 0.09, 0.005, '');
-      m.set('#ffffff', 0.8, 0, 1);
-      m.sign(at.ca.back, sx * mx, my - 0.041, mz + 0.058, 0.145, 0.08);
-    }
-  });
+  mirrorShells(m, id, mirrorAt(S), c.lo || c.roof ? BLACK : HI, coarse);
   // under the car, plates, exhausts
   m.set('#0b0a0f');
   const w = c.wx[0] * 1.5,
@@ -1104,6 +1116,7 @@ function coach(S, c, at, id, coarse) {
   k.bak = bak;
   k.scr = scr;
   DETAIL[id](k, S, c, at, coarse);
+  if (c.pods) podWells(m, S, c.pods, id, coarse);
   return m;
 }
 
@@ -2140,42 +2153,6 @@ const wheelGeo = (id, i, coarse) => {
   );
 };
 
-/** Pop-up lamps: hinged at the back edge, flush with the bonnet when shut. Drawn in the lid's own frame */
-function podMesh(S, { x, w, d, h }, round) {
-  const m = new Mesher();
-  both(sx => {
-    const X = sx * x;
-    m.set(...HI);
-    pad(m, X, -0.008, -d / 2, w, 0.02, d, 0.01);
-    m.set(...HI);
-    m.box(X, -h, -d / 2, w - 0.012, h - 0.01, d - 0.02, 'dtf');
-    m.set('#0a090d', 0, 0.4);
-    m.box(X, -h, -d / 2 + 0.004, w - 0.014, h - 0.012, d - 0.02, 'dtlrb');
-    const f = -d + 0.012;
-    k(m, X, f, w, h);
-  });
-  return m;
-  function k(m, X, z, w, h) {
-    const y0 = -h + 0.012,
-      y1 = -0.022;
-    m.push(new THREE.Matrix4().makeRotationY(PI).setPosition(X, 0, z));
-    const q = (a, b, c, d, o) => m.quad([a, c, o], [b, c, o], [b, d, o], [a, d, o]);
-    m.set([0.42, 0.43, 0.47], 0, 0.95, 14);
-    q(-w / 2 + 0.016, w / 2 - 0.016, y0, y1, 0.004);
-    m.set(LAMP, 2.2, 0.9, 10);
-    q(-w / 2 + 0.026, w / 2 - 0.026, y0 + 0.009, y1 - 0.009, 0.006);
-    m.set(LAMP, 6.5, 0.9, 10);
-    q(-w / 2 + 0.06, w / 2 - 0.06, y0 + 0.026, y1 - 0.024, 0.008);
-    m.pop();
-  }
-}
-function podPose(S, p) {
-  const zh = p.z + p.d / 2,
-    y0 = S.top(p.x, zh),
-    dip = Math.atan2(y0 - S.top(p.x, p.z - p.d / 2), p.d);
-  return up => ({ y: y0 + 0.006 + up * (p.h - 0.012), z: zh, rx: lerp(-dip, 0.05, up) });
-}
-
 /** Pool of coloured light under the car, and the same light on the sills. Colour comes from the uCol uniform */
 const underMat = () => {
   const m = glowMaterial();
@@ -2356,8 +2333,18 @@ function dress(id, group, body, skin, swap, coarse) {
   };
 }
 
-export function buildCar(id, { detail = 'hero' } = {}) {
-  return detail === 'rival' ? buildRival(id) : buildHero(id);
+export function buildCar(id, { detail = 'hero', spare = false } = {}) {
+  if (!spare) {
+    const found = findOf(id); // a found car is its model, dressed as itself
+    if (found) return dressFind(buildCar(found.model, { detail }), found);
+    return detail === 'rival' ? buildRival(id) : buildHero(id);
+  }
+  return spared(() => {
+    const h = buildCar(id, { detail }),
+      look = h.setLook;
+    h.setLook = o => spared(() => look(o));
+    return h;
+  });
 }
 
 function buildHero(id) {
@@ -2392,6 +2379,7 @@ function buildHero(id) {
       art,
       body: coach(S, c, art, id),
       gauges: once('gauges', () => new Gauges()),
+      inside: interiorOf(id),
       glass: { ar: c.ar ?? 0.93, s1: c.c + 0.002 },
       fit,
       wheels: specs.wheels,
@@ -2408,17 +2396,17 @@ function buildHero(id) {
     });
     for (const w of h.parts.wheels) w.r.scale.set(c.kw, k, k);
     if (c.pods) {
-      const p = podMesh(S, c.pods).mesh(h.parts.skin),
-        pose = podPose(S, c.pods);
-      h.parts.body.add(p);
-      let up = null;
+      const H = podHinge(S, c.pods),
+        lids = podLids(new Mesher(), S, c.pods, id).mesh(h.parts.skin);
+      h.parts.body.add(lids);
+      let up = null,
+        hold = null;
+      /** For pictures and tests: 0 shut to 1 open, null to follow the lights again */
+      h.popUp = v => (hold = v);
       pods = (lights, dt, snap) => {
-        const to = lights ? 1 : 0;
-        up = up == null || snap ? to : clamp(to, up - dt * 2.6, up + dt * 2.6);
-        const e = up * up * (3 - 2 * up),
-          q = pose(e);
-        p.position.set(0, q.y, q.z);
-        p.rotation.x = q.rx;
+        const to = hold ?? (lights ? 1 : 0);
+        up = up == null || snap || hold != null ? to : clamp(to, up - dt * 2.6, up + dt * 2.6);
+        turnLids(lids, H, up * up * (3 - 2 * up) * H.open);
       };
       pods(true, 0, true);
     }
@@ -2440,6 +2428,25 @@ function buildHero(id) {
         }
         w.r.children.find(o => o.material === blurM).geometry = geos[last];
       });
+  {
+    const at = mirrorAt(S),
+      eye = h.anchors.cockpit,
+      pane = mirrorGlass(id, at, eye),
+      doors = [pane];
+    if (id === 'royale') doors.push(mirrorShells(new Mesher(), id, at, HI).mesh(h.parts.skin));
+    h.parts.body.add(...doors);
+    h.pane = pane;
+    // a cabin of its own in the campaign (js/interiors.js)
+    const cabin = id === 'royale' ? h.furnish(interiorOf(id)) : null;
+    /** The coupe is also the car of casual mode, where it stays exactly as it was */
+    h.campaign = on => {
+      if (!h.plainMirrors) return;
+      h.plainMirrors.visible = !on;
+      for (const o of doors) o.visible = on;
+      cabin(on);
+    };
+    h.campaign(false);
+  }
   h.id = id;
   h.specs = specs;
   h.setLook = dress(id, h.group, body, skin, swap, false);
@@ -2479,19 +2486,13 @@ function rivalParts(id) {
         art = artOf(),
         g = S.g,
         c = id === 'royale' ? { L: 4.65, Wd: 1.69, tyre: 0.31, kw: 1, wx: [0.728, 0.728], c: 0.835, ar: 0.93 } : { ...SPEC[id], id },
-        m = id === 'royale' ? heroBody(S, { ...art.at, ...art.ca }) : coach(S, c, art, id, true),
+        m = id === 'royale' ? mirrorShells(heroBody(S, { ...art.at, ...art.ca }), id, mirrorAt(S), HI, true) : coach(S, c, art, id, true),
         specs = specsOf(id);
       if (c.pods) {
-        const p = podPose(S, c.pods)(1),
-          q = podMesh(S, c.pods);
-        const M = new THREE.Matrix4().makeRotationX(p.rx).setPosition(0, p.y, p.z);
-        m.geo(q.build(), M);
-        const n = q.p.length / 3,
-          at = m.p.length / 3 - n;
-        for (let i = 0; i < n; i++) {
-          for (let j = 0; j < 3; j++) m.c[(at + i) * 3 + j] = q.c[i * 3 + j];
-          for (let j = 0; j < 4; j++) m.f[(at + i) * 4 + j] = q.f[i * 4 + j];
-        }
+        const H = podHinge(S, c.pods);
+        m.push(podMatrix(H, H.open));
+        podLids(m, S, c.pods, id, true);
+        m.pop();
       }
       // dark tub and one driver
       const ly = g.yt(g.zt[0]) - 1.288,
