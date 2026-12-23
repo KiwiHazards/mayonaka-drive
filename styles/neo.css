@@ -1,0 +1,427 @@
+/* Neo-Tokyo: red, black and paper, hard angles, large kanji. Also the frame of "The mix" ([data-style='mix']), whose cars and maps are holograms */
+.cm[data-look='neo'] {
+  --deck: #0a0708;
+  --edge: #0a0708;
+  --ink: #f3ead9;
+  --vfd: #f3ead9;
+  --red: #e5121b;
+  --ui-gold: #f3ead9;
+  --ui-peach: #ff8a80;
+  --ui-dim: #d8b9ae;
+  --ui-row: #240a0d;
+  --ui-head: #0a0708;
+  --ui-pit: #571218;
+  --ui-btn: #2e0c10;
+  --ui-hover: #4a1016;
+  --ui-lit: #6d1a20;
+  --ui-shade: #0a0708;
+  --ui-info: #170809;
+  --ui-line: #3b0a0e;
+  --ui-rim: #4a1016;
+  --ui-hud: #0a0708d9;
+  font-family: 'Chakra Petch', 'DotGothic16', sans-serif;
+  font-weight: 500;
+}
+.cm[data-style='mix'] {
+  --vfd: #5ff0ff;
+}
+.cm[data-look='neo']
+  :is(h2, h3, .cm-item span, .cm-row b, .cm-primary, .cm-cash, .cm-result strong, .cm-rivals b, .cm-money dd, .cm-ask b) {
+  font-family: 'Dela Gothic One', 'DotGothic16', sans-serif;
+  font-weight: 400;
+}
+.cm[data-look='neo'] .cm-panel {
+  box-shadow: none;
+  padding: 0;
+}
+.cm[data-look='neo'] .cm-panel.cm-side {
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: min(49cqw, 600px);
+  max-width: none;
+  padding: 14px 74px 10px 18px;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 70px) 100%, 0 100%);
+}
+.cm[data-look='neo'] .cm-panel.cm-full,
+.cm[data-look='neo'] .cm-panel.cm-wide {
+  inset: 0;
+  max-width: none;
+  padding: 12px 20px;
+}
+.cm[data-look='neo'] .cm-panel.cm-card {
+  left: auto;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  translate: none;
+  width: min(58cqw, 720px);
+  max-height: none;
+  padding: 14px 24px 12px 92px;
+  clip-path: polygon(88px 0, 100% 0, 100% 100%, 0 100%);
+}
+.cm[data-look='neo'] .cm-panel > header {
+  background: none;
+  align-items: flex-start;
+}
+.cm[data-look='neo'] .cm-panel h2 {
+  font-size: clamp(24px, 3.3cqw, 40px);
+  letter-spacing: -0.5px;
+}
+.cm[data-look='neo'] .cm-panel h2 small {
+  font-family: 'Dela Gothic One', 'DotGothic16', sans-serif;
+  font-size: 0.42em;
+  color: #ff4a44;
+  letter-spacing: 0;
+  margin-top: 5px;
+}
+.cm[data-look='neo'] .cm-panel > footer {
+  border: 0;
+}
+.cm[data-look='neo'] button {
+  box-shadow: none;
+  transition:
+    background 0.12s,
+    color 0.12s;
+}
+.cm[data-look='neo'] button:is(:hover, :focus-visible):not([aria-disabled='true']):not(.cm-pin) {
+  background: var(--red);
+  color: #fff;
+}
+.cm[data-look='neo'] button:is(:hover, :focus-visible):not([aria-disabled='true']) small {
+  color: #ffe3db;
+}
+.cm[data-look='neo'] :focus-visible {
+  outline: 3px solid #f3ead9;
+  outline-offset: -3px;
+}
+.cm[data-look='neo'] .cm-back {
+  background: none;
+}
+.cm[data-look='neo'] .cm-primary {
+  background: #f3ead9;
+  color: #0a0708;
+  font-size: 1.15em;
+}
+.cm[data-look='neo'] footer .cm-primary {
+  font-size: 1.4em;
+  min-height: 56px;
+  text-align: left;
+  padding-left: 22px;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 20px) 100%, 0 100%);
+}
+.cm[data-look='neo'] button[aria-disabled='true'] {
+  background: #1c0b0d;
+  color: #c2a79e;
+}
+.cm[data-look='neo'] .cm-menu {
+  gap: 3px;
+}
+.cm[data-look='neo'] .cm-item {
+  background: none;
+  min-height: 52px;
+  padding: 0 14px;
+  margin-left: -18px;
+  padding-left: 32px;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 20px) 100%, 0 100%);
+}
+.cm[data-look='neo'] .cm-item span {
+  flex: none;
+  font-size: 25px;
+}
+.cm[data-look='neo'] .cm-item > svg {
+  display: none;
+}
+.cm[data-look='neo'] .cm-item:is(:hover, :focus-visible) {
+  padding-left: 48px;
+}
+.cm[data-look='neo'] .cm-acc.open {
+  box-shadow: none;
+  padding: 0;
+}
+.cm[data-look='neo'] .cm-acc.open > .cm-row {
+  background: var(--red);
+  color: #fff;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 100%, 0 100%);
+  padding-right: 22px;
+}
+.cm[data-look='neo'] .cm-acc.open > .cm-row small {
+  color: #ffe3db;
+}
+.cm[data-look='neo'] .cm-rivals li {
+  padding: 8px 18px;
+  clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+}
+.cm[data-look='neo'] .cm-rivals li:first-child {
+  background: #8f0d14;
+}
+.cm[data-look='neo'] .cm-rivals li:first-child :is(small, q) {
+  color: #ffe3db;
+}
+.cm[data-look='neo'] .cm-bar {
+  height: 13px;
+}
+.cm[data-look='neo'] .cm-bar i {
+  background: #f3ead9;
+}
+.cm[data-look='neo'] .cm-bar u.good {
+  background: #5ff0ff;
+}
+.cm[data-look='neo'] .cm-bar::after {
+  display: none;
+}
+.cm[data-look='neo'] .cm-bars,
+.cm[data-look='neo'] small {
+  font-size: 14px;
+}
+.cm[data-look='neo'] .cm-badge {
+  background: #f3ead9;
+  color: #0a0708;
+}
+.cm[data-look='neo'] .cm-badge b {
+  color: #0a0708;
+}
+.cm[data-look='neo'] .cm-badge:not([class*='cm-c']) b,
+.cm[data-look='neo'] .cm-cD b {
+  background: #cfa89b;
+}
+.cm[data-look='neo'] .cm-result {
+  background: var(--red);
+  padding: 14px 20px;
+}
+.cm[data-look='neo'] :is(.cm-swatches, .cm-styles) button[aria-pressed='true'],
+.cm[data-look='neo'] .cm-levels button[aria-pressed='true'] {
+  outline: 3px solid #f3ead9;
+  outline-offset: -3px;
+  color: #fff;
+}
+.cm[data-look='neo'] :is(.cm-filters, .gps-tools, .cm-ghosts) button[aria-pressed='true'] {
+  background: var(--red);
+  color: #fff;
+}
+.cm[data-look='neo'] .cm-pin.shop {
+  background: #f3ead9;
+  color: #0a0708;
+}
+.cm[data-look='neo'] .cm-pin.open {
+  background: var(--red);
+  color: #fff;
+}
+.cm[data-look='neo'] :is(.hud-place, .hud-time, .hud-count, .hud-pts, .hud-battle b) {
+  font-family: 'Dela Gothic One', 'DotGothic16', sans-serif;
+}
+.cm[data-look='neo'] .hud-map {
+  border-color: var(--red);
+}
+
+.cm[data-look='neo'] .cm-panel {
+  color: var(--ink);
+}
+.cm[data-look='neo'] .cm-panel:is(.cm-card, .cm-full, .cm-wide) > header {
+  padding-right: 58px;
+}
+.cm[data-look='neo'] [data-screen='hub'] h2 {
+  font-size: clamp(22px, 2.5cqw, 32px);
+  white-space: nowrap;
+}
+
+/* behind the panels */
+.cm[data-look='neo'] .cm-decor {
+  background: #0a0708;
+  animation: neo-in 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes neo-in {
+  from {
+    clip-path: polygon(0 0, 0 0, -30% 100%, -30% 100%);
+  }
+  to {
+    clip-path: polygon(0 0, 130% 0, 100% 100%, 0 100%);
+  }
+}
+.cm[data-look='neo'] .sd-back {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.cm[data-look='neo'] .sd-giant {
+  font:
+    400 min(33cqw, 58cqh) / 0.9 'Dela Gothic One',
+    sans-serif;
+  color: var(--red);
+  right: -1cqw;
+  top: 2cqh;
+  white-space: nowrap;
+}
+.cm[data-look='neo'] .sd-back ~ .sd-giant {
+  font-size: min(19cqw, 34cqh);
+  color: #f3ead9;
+  left: 1.5cqw;
+  right: auto;
+  top: 2cqh;
+  text-shadow: 0.04em 0.04em 0 #0a0708;
+}
+.cm[data-look='neo'] .sd-floor {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 34cqh;
+  background: #f3ead9;
+  clip-path: polygon(0 34%, 100% 0, 100% 100%, 0 100%);
+}
+.cm[data-style='mix'] .sd-floor {
+  background: #0a0708;
+}
+.cm[data-look='neo'] .sd-car {
+  width: min(56cqw, 108cqh);
+  right: 1.5cqw;
+  bottom: 6cqh;
+}
+.cm[data-look='neo'] .sd-car.b {
+  bottom: 13cqh;
+}
+.cm[data-look='neo'] .sd-giant ~ .sd-car.a {
+  right: auto;
+  left: -3cqw;
+  width: min(54cqw, 100cqh);
+}
+.sd-trail {
+  left: 0;
+  width: 70cqw;
+  height: 5px;
+  border-radius: 9px;
+  background: linear-gradient(90deg, transparent, #ff2a2a 45%, #ffd9c8);
+  animation: sd-trail 2.6s linear infinite;
+}
+.sd-trail.t0 {
+  top: 69%;
+}
+.sd-trail.t1 {
+  top: 75%;
+  height: 3px;
+  animation-delay: -1s;
+  animation-duration: 1.9s;
+}
+.sd-trail.t2 {
+  top: 85%;
+  height: 8px;
+  animation-delay: -2.1s;
+  animation-duration: 3.4s;
+}
+.sd-trail.t3 {
+  top: 93%;
+  height: 4px;
+  animation-delay: -0.6s;
+  animation-duration: 2.3s;
+}
+@keyframes sd-trail {
+  from {
+    transform: translateX(-75cqw);
+  }
+  to {
+    transform: translateX(110cqw);
+  }
+}
+.cm[data-style='mix'] .sd-back ~ :is(.sd-holo, .sd-chart)::before {
+  content: '';
+  position: absolute;
+  inset: -4% -40% -60% -6%;
+  background: #0a0708d9;
+  clip-path: polygon(8% 0, 100% 0, 100% 100%, 0 100%);
+}
+@media (max-width: 620px) {
+  .cm[data-look='neo'] .cm-panel.cm-side,
+  .cm[data-look='neo'] .cm-panel.cm-card {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    top: 34%;
+    width: auto;
+    padding: 34px 10px 8px;
+    clip-path: polygon(0 34px, 100% 0, 100% 100%, 0 100%);
+  }
+  .cm[data-look='neo'] .cm-screen:is([data-screen='event'], [data-screen='results'], [data-screen='slip']) .cm-panel.cm-card {
+    top: 22%;
+  }
+  .cm[data-look='neo'] .cm-screen[data-screen='hub'] .cm-panel.cm-side {
+    top: 28%;
+  }
+  .cm[data-look='neo'] .cm-panel.cm-full,
+  .cm[data-look='neo'] .cm-panel.cm-wide {
+    padding: 6px;
+  }
+  .cm[data-look='neo'] .cm-item {
+    margin: 0;
+    padding: 0 12px;
+  }
+  .cm[data-look='neo'] .cm-item:is(:hover, :focus-visible) {
+    padding-left: 18px;
+  }
+  .cm[data-look='neo'] .cm-item span {
+    font-size: 18px;
+  }
+  .cm[data-look='neo'] .sd-car,
+  .cm[data-look='neo'] .sd-giant ~ .sd-car.a {
+    width: 88cqw;
+    left: 6cqw;
+    right: auto;
+    bottom: auto;
+    top: 6cqh;
+  }
+  .cm[data-look='neo'] .sd-back ~ .sd-giant,
+  .cm[data-look='neo'] .sd-giant {
+    font-size: 40cqw;
+    left: 3cqw;
+    right: auto;
+  }
+}
+@media (max-height: 520px) {
+  .cm[data-look='neo'] .cm-panel.cm-side {
+    padding: 4px 48px 4px 10px;
+    clip-path: polygon(0 0, 100% 0, calc(100% - 44px) 100%, 0 100%);
+  }
+  .cm[data-look='neo'] .cm-panel.cm-card {
+    padding: 4px 10px 4px 52px;
+    clip-path: polygon(48px 0, 100% 0, 100% 100%, 0 100%);
+  }
+  .cm[data-look='neo'] .cm-panel h2 {
+    font-size: 22px;
+  }
+  .cm[data-look='neo'] .cm-item {
+    min-height: 44px;
+    margin-left: 0;
+    padding: 0 12px;
+  }
+  .cm[data-look='neo'] .cm-item span {
+    font-size: 17px;
+  }
+  .cm[data-look='neo'] footer .cm-primary {
+    min-height: 44px;
+    font-size: 1.1em;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cm[data-look='neo'] .cm-decor {
+    animation: none;
+  }
+  .sd-trail {
+    display: none;
+  }
+}
+/* the giant characters: over the dark plate of the hologram, and out of the way of a drawn car on a phone held upright */
+.cm[data-style='mix'] .sd-back ~ .sd-giant {
+  z-index: 1;
+}
+@media (max-width: 620px) {
+  .cm[data-look='neo'] .sd-giant:has(~ .sd-car.a) {
+    display: none;
+  }
+}
+@media (max-height: 520px) {
+  .cm[data-look='neo'] [data-screen='hub'] h2 {
+    font-size: 18px;
+  }
+}
+/* three characters in the room of two */
+.cm[data-look='neo'] .sd-back ~ .sd-giant.long {
+  font-size: min(13cqw, 34cqh);
+}

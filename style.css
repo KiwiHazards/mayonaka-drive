@@ -50,7 +50,7 @@ canvas {
 button {
   font: inherit;
   color: var(--ink);
-  background: #3a3050;
+  background: var(--ui-btn, #3a3050);
   border: 0;
   height: 44px;
   padding: 0 12px;
@@ -640,7 +640,7 @@ body {
 }
 #more:hover,
 .panel #more {
-  background: #3a3050;
+  background: var(--ui-btn, #3a3050);
 }
 .menu #more,
 .intro:not(.arriving) #more {

@@ -5,8 +5,13 @@ Last updated 23 December 2026.
 Repository: https://github.com/KiwiHazards/mayonaka-drive (public), default branch `main`.
 
 ## Live
-Artifact "Mayonaka drive: Tokyo", https://claude.ai/artifact/WRfDi1CqaMZNJMfxJpdX91 (public). Everything in `main` up to the commit that wrote this line, version `1797998634-f324`.
+Artifact "Mayonaka drive: Tokyo", https://claude.ai/artifact/WRfDi1CqaMZNJMfxJpdX91 (public). Everything in `main` up to the commit that wrote this line, version `1798000486-e028`.
 Newest part: lessons and How to play, a clean screen while driving, the race map, reversing, hitboxes and walls. Drifting is new too: the handbrake turns the car for as long as it is held (90s and 180s), slides hold at 25 to 50 degrees and swing over, all in `swing` and `loosen` in js/drive.js, checked by `tools/slides.mjs`. While no slide is on, the physics are bit for bit what they were. Its feel has not been judged by hand. Before that: start-up screens (HZRDS Studios, Chameleon Camps, autosave notice, start screen), save account, autosave icon, FPS counter. Start-up smoothness and its sounds have not been judged on real hardware.
+
+## Menu styles
+Four looks for the campaign's menus besides the classic one, opened by progress: Neo-Tokyo after the first event cleared, Hologram at chapter 2, Living city at chapter 3, The mix at chapter 4 (worked out from the medals, so older saves have what they earned). Only the choice is saved (`state.style`). Chosen under Menu style in the hub, or from the results of the race that opened one. The driving display takes only their colours and lettering. A style's CSS, fonts and pictures load when it is put on.
+Checked: `tools/styles.mjs`; every screen looked at in 1280x720, the main four also in 390x844 and 844x390; in the classic look the computed colours, fonts and shadows of about 1,700 elements on 14 screens and the HUD are the same as before. Not checked by a person: how it feels, and frame rate on a phone.
+The pictures in art/ui are renders of the game's own cars and streets (holograms: 24 frames, 6 to a row, 512x232 each).
 
 ## Police
 js/police.js decides who comes, js/pursuit.js drives them, both used by the black cars of the bar's jobs too. Free roam only, after two finished events, never in a lesson or a highway battle: a warning first, then a chase with four levels of heat. Fines never take more than 4% of your money, never a car. Three "Shake them" events. A switch in the menu. Meets and battles cannot start until the police are calm (`Campaign.idle`). Checks: `tools/page/police.js` WHAT=notice, state, chase, soak.

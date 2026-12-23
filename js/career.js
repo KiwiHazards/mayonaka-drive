@@ -1414,6 +1414,15 @@ function cleanGauge(v, own) {
   return Object.keys(out).length ? out : null;
 }
 
+/** Looks for the campaign's menus (js/styles.js), in the order they open. need: what opens it, open: (events cleared, chapter) */
+export const STYLES = [
+  { id: 'classic', name: 'Classic', jp: '基本', need: '', open: () => true },
+  { id: 'neo', name: 'Neo-Tokyo', jp: 'ネオ東京', need: 'Clear your first event', open: n => n >= 1 },
+  { id: 'holo', name: 'Hologram', jp: '立体映像', need: 'Reach chapter 2', open: (n, ch) => ch >= 2 },
+  { id: 'city', name: 'Living city', jp: '生きる街', need: 'Reach chapter 3', open: (n, ch) => ch >= 3 },
+  { id: 'mix', name: 'The mix', jp: 'ミックス', need: 'Reach chapter 4', open: (n, ch) => ch >= 4 },
+];
+
 export class Career {
   constructor(saved) {
     if (typeof saved === 'string') {
@@ -1487,6 +1496,7 @@ export class Career {
     }
     // car meets: the distance driven when you last showed your car, kept only once you have
     if (typeof d.shown === 'number' && d.shown >= 0) s.shown = Math.min(d.shown, s.stats.km);
+    if (d.style !== 'classic' && this.styles().some(x => x.id === d.style)) s.style = d.style; // the look of the menus, once one is chosen
     // the mechanic's night: kept only once he has been hired
     const gen = cleanGen(d.gen);
     if (gen) s.gen = gen;
@@ -1509,6 +1519,19 @@ export class Career {
     return JSON.parse(JSON.stringify(this.state));
   }
 
+  /** The menu styles opened so far */
+  styles() {
+    const n = Object.keys(this.state.done).length,
+      ch = this.chapter();
+    return STYLES.filter(x => x.open(n, ch));
+  }
+  setStyle(id) {
+    const x = STYLES.find(k => k.id === id);
+    if (!x) return fail('No such style');
+    if (!this.styles().includes(x)) return fail(x.need + ' to open it');
+    this.state.style = id;
+    return { ok: true };
+  }
   get car() {
     return this.state.cars[this.state.current] || null;
   }
@@ -1837,7 +1860,8 @@ export class Career {
       return { medal: null, cash, fans: 0, first: false, unlocked: [] };
     }
     const before = EVENTS.filter(x => this.status(x.id).status === 'locked'),
-      chap = this.chapter();
+      chap = this.chapter(),
+      looks = this.styles();
     const old = s.done[eventId],
       first = !old,
       m = MEDAL[medal],
@@ -1859,6 +1883,7 @@ export class Career {
     }
     for (const x of before)
       if (this.status(x.id).status === 'open') unlocked.push({ kind: x.boss ? 'boss' : 'event', id: x.id, name: x.name });
+    for (const x of this.styles()) if (!looks.includes(x)) unlocked.push({ kind: 'style', id: x.id, name: x.name });
     if (e.id === 'final' && first) unlocked.push({ kind: 'title', id: 'champion', name: 'Lord of the loop' });
     return { medal, cash, fans, first, unlocked };
   }

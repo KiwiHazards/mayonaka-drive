@@ -1,0 +1,250 @@
+/* Hologram: projected light, cyan glass, the car and the map on their projectors */
+.cm[data-look='holo'] {
+  --deck: #06212cf2;
+  --edge: #2b8fa0;
+  --ink: #e4fbff;
+  --vfd: #5ff0ff;
+  --red: #5ff0ff;
+  --ui-gold: #ffffff;
+  --ui-peach: #8fe6f2;
+  --ui-dim: #a5dde6;
+  --ui-row: #0a2f3c;
+  --ui-head: #06212c;
+  --ui-pit: #021118;
+  --ui-btn: #0d4050;
+  --ui-hover: #146074;
+  --ui-lit: #2b8fa0;
+  --ui-shade: #021118;
+  --ui-info: #082833;
+  --ui-line: #1b5a68;
+  --ui-rim: #1b5a68;
+  --ui-hud: #04161fd9;
+  font-family: 'Chakra Petch', 'DotGothic16', sans-serif;
+  font-weight: 500;
+}
+.cm[data-look='holo'] .cm-panel {
+  background: linear-gradient(160deg, #0d4656f0, #051b25f5 45%, #0a3543f0);
+  box-shadow: none;
+  border: 1px solid #5ff0ff88;
+  clip-path: polygon(0 0, calc(100% - 26px) 0, 100% 26px, 100% 100%, 26px 100%, 0 calc(100% - 26px));
+  animation: holo-in 0.4s steps(6);
+}
+.cm[data-look='holo'] .cm-decor ~ .cm-panel.cm-card {
+  left: auto;
+  right: 3cqw;
+  translate: 0 -50%;
+}
+@keyframes holo-in {
+  0% {
+    opacity: 0.2;
+  }
+  30% {
+    opacity: 0.8;
+  }
+  45% {
+    opacity: 0.4;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+.cm[data-look='holo'] .cm-screen.same .cm-panel {
+  animation: none;
+}
+.cm[data-look='holo'] .cm-panel > header {
+  background: none;
+  padding: 12px 24px 6px 14px;
+}
+.cm[data-look='holo'] .cm-panel h2 {
+  font-size: clamp(22px, 2.7cqw, 32px);
+  font-weight: 600;
+  text-shadow: 0 0 20px #2fd6f0;
+}
+.cm[data-look='holo'] .cm-panel h2 small {
+  font-family: 'DotGothic16', sans-serif;
+  font-size: 15px;
+  color: #5ff0ff;
+}
+.cm[data-look='holo'] .cm-panel > footer {
+  border-top: 1px solid #5ff0ff55;
+  padding: 10px 12px 12px 26px;
+}
+.cm[data-look='holo'] button {
+  box-shadow: inset 0 0 0 1px #5ff0ff55;
+  transition: background 0.12s;
+}
+.cm[data-look='holo'] button:is(:hover, :focus-visible):not([aria-disabled='true']):not(.cm-pin) {
+  background: #5ff0ff;
+  color: #001018;
+}
+.cm[data-look='holo'] button:is(:hover, :focus-visible):not([aria-disabled='true']) :is(small, b, span) {
+  color: #001018;
+}
+.cm[data-look='holo'] button .cm-badge,
+.cm[data-look='holo'] button:is(:hover, :focus-visible) .cm-badge {
+  color: #e4fbff !important;
+}
+.cm[data-look='holo'] .cm-badge b {
+  color: #021118 !important;
+}
+.cm[data-look='holo'] :focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -2px;
+}
+.cm[data-look='holo'] .cm-primary {
+  background: #5ff0ff;
+  color: #001018;
+  font-weight: 700;
+}
+.cm[data-look='holo'] .cm-primary:is(:hover, :focus-visible) {
+  background: #fff !important;
+}
+.cm[data-look='holo'] footer .cm-primary {
+  min-height: 50px;
+  font-size: 1.15em;
+}
+.cm[data-look='holo'] button[aria-disabled='true'] {
+  background: #0a242d;
+  color: #a5c9d0;
+  box-shadow: none;
+}
+.cm[data-look='holo'] .cm-menu {
+  gap: 0;
+}
+.cm[data-look='holo'] .cm-item {
+  background: none;
+  box-shadow: none;
+  border-bottom: 1px solid #5ff0ff44;
+  min-height: 50px;
+  font-size: 20px;
+  font-weight: 600;
+}
+.cm[data-look='holo'] .cm-item > svg {
+  fill: #5ff0ff;
+}
+.cm[data-look='holo'] .cm-item:is(:hover, :focus-visible) > svg {
+  fill: #001018;
+}
+.cm[data-look='holo'] .cm-item small {
+  font:
+    400 16px 'DotGothic16',
+    sans-serif;
+  color: #5ff0ff;
+}
+.cm[data-look='holo'] .cm-acc.open {
+  box-shadow: inset 0 0 0 1px #5ff0ff;
+}
+.cm[data-look='holo'] :is(.cm-row, .cm-primary, .cm-rivals, .cm-result strong) b {
+  font-weight: 600;
+}
+.cm[data-look='holo'] .cm-bar {
+  height: 11px;
+}
+.cm[data-look='holo'] .cm-bar i {
+  background: #5ff0ff;
+}
+.cm[data-look='holo'] .cm-bar u.good {
+  background: #fff;
+}
+.cm[data-look='holo'] .cm-bar u.less {
+  background: #ff6a5e;
+}
+.cm[data-look='holo'] .cm-bar::after {
+  background: repeating-linear-gradient(90deg, transparent 0 6px, #06212c 6px 9px);
+}
+.cm[data-look='holo'] .cm-warn,
+.cm[data-look='holo'] .cm-pop.warn {
+  color: #ffb0a6;
+}
+.cm[data-look='holo'] small {
+  font-size: 14px;
+}
+.cm[data-look='holo'] button[aria-pressed='true'] {
+  background: #14788e;
+  color: #fff;
+  box-shadow: inset 0 0 0 2px #5ff0ff;
+}
+.cm[data-look='holo'] .cm-pin.shop {
+  background: #146074;
+}
+.cm[data-look='holo'] .cm-you {
+  color: #ff6a5e;
+}
+.cm[data-look='holo'] .hud-wrong {
+  background: #ff6a5e;
+}
+
+.cm[data-look='holo'] .cm-panel {
+  color: var(--ink);
+}
+.cm[data-look='holo'] .cm-panel:is(.cm-full, .cm-wide) > header {
+  padding-right: 68px;
+}
+
+/* behind the panels */
+.cm[data-look='holo'] .cm-decor {
+  background: radial-gradient(ellipse 70% 55% at 62% 70%, #0c4a5c, #062230 45%, #030b14 85%);
+}
+.cm[data-look='holo'] .cm-decor::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(0deg, #0000 0 3px, #00121c59 3px 4px);
+}
+.sd-grid {
+  left: -30%;
+  right: -30%;
+  bottom: -46%;
+  height: 86%;
+  background:
+    repeating-linear-gradient(90deg, #3fe8ff33 0 1px, transparent 1px 64px),
+    repeating-linear-gradient(0deg, #3fe8ff33 0 1px, transparent 1px 64px);
+  transform: perspective(520px) rotateX(64deg);
+}
+.cm[data-look='holo'] .sd-grid + .sd-chart:has(~ .sd-holo) {
+  left: auto;
+  right: 6cqw;
+  bottom: 38cqh;
+  opacity: 0.55;
+}
+.cm[data-look='holo'] .sd-chart:has(~ .sd-holo) .sd-pad {
+  display: none;
+}
+@media (max-width: 620px) {
+  .cm[data-look='holo'] .cm-decor ~ .cm-panel.cm-card {
+    right: 6px;
+    top: auto;
+    bottom: 6px;
+    translate: none;
+    max-height: 76%;
+  }
+  .cm[data-look='holo'] .cm-item {
+    font-size: 17px;
+  }
+  .cm[data-look='holo'] .sd-grid + .sd-chart:has(~ .sd-holo) {
+    display: none;
+  }
+}
+@media (max-height: 520px) {
+  .cm[data-look='holo'] .cm-panel > header {
+    padding: 4px 24px 2px 10px;
+  }
+  .cm[data-look='holo'] .cm-panel > footer {
+    padding: 5px 10px 5px 24px;
+  }
+  .cm[data-look='holo'] .cm-item,
+  .cm[data-look='holo'] footer .cm-primary {
+    min-height: 44px;
+    font-size: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cm[data-look='holo'] .cm-panel {
+    animation: none;
+  }
+}
+@media (max-height: 520px) {
+  .cm[data-look='holo'] .cm-decor ~ .cm-panel.cm-card > header {
+    padding-right: 44px;
+  }
+}
