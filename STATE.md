@@ -8,6 +8,17 @@ Repository: https://github.com/KiwiHazards/mayonaka-drive (public), default bran
 Artifact "Mayonaka drive: Tokyo", https://claude.ai/artifact/WRfDi1CqaMZNJMfxJpdX91 (public). Everything in `main` up to the commit that wrote this line, version `1798065350-670a`.
 Newest part: lessons and How to play, a clean screen while driving, the race map, reversing, hitboxes and walls. Drifting is new too: the handbrake turns the car for as long as it is held (90s and 180s), slides hold at 25 to 50 degrees and swing over, all in `swing` and `loosen` in js/drive.js, checked by `tools/slides.mjs`. While no slide is on, the physics are bit for bit what they were. Its feel has not been judged by hand. Before that: start-up screens (HZRDS Studios, Chameleon Camps, autosave notice, start screen), save account, autosave icon, FPS counter. Start-up smoothness and its sounds have not been judged on real hardware.
 
+## Class X (js/proto.js, js/career.js)
+
+- **Scale.** `strength(id, parts, mods)` is the raw figure, `shown(raw)` what is on the badge, always three digits: below 800 as it was, raw 800 to 1000 is S 800 to 899, raw 1000 up is X 900 to 999, levelling off. Classes come from the shown number (`CLASS_FROM`). Compare builds with `strength` only when 899 against 900 matters.
+- **Level 4 of every part** ("X" in the shop, `X_LEVEL`): money and one prototype token. Levels 0 to 3 of `specOf` are bit for bit what they were. Looks: the level 3 shape in violet (`prototype()` in js/parts3d.js, `proto()` in js/fitted.js).
+- **Tokens** are never stored as a balance. Earned is worked out from the save: five bosses, six barn finds at stage 5, and `state.proto.runs` (police shaken off at heat 5 in free roam, once a night). Spent is `state.proto.spent`, on load at least the tokens sitting in cars. So old saves have theirs at once, and nothing can be earned twice.
+- **Engine swaps** (`SWAPS`): one per car, after Moonrise, a token and money. Kept as `parts.swap = 1`; it changes the car's base row, so it counts whole. Taking it out is free.
+- **X events** zero1 to zero6 have `least: 'X'`, open once Moonrise is won or an X car is owned (`career.xOpen`), and ignore the chapter. No other event changed: an X car is asked for what an S car was (`career.parClass`), slips and highway battles count X as S. Rivals of the crew Zero Hour (tomo, kiko, rei) carry their own `parts` and send no messages.
+- **Gold in class X** is timed with a Gekko at level 2 (`refSpec('X')` in js/goldghost.js), because no stock car is X.
+- **Badge** `.cm-cX` in campaign.css uses !important on purpose: the menu styles colour badges with stronger selectors.
+- **Tests**: `node tools/xclass.mjs [OLD_DIR]` (scale, tokens, saves, prices, driving figures), `page/xclass.js` (shop screens, LOOK=neo and so on), `page/xevents.js` (events with the automatic driver, which hits walls in some bends with any car), `page/police.js WHAT=shake SHAKE=zero4`.
+
 ## Lines that begin at the car (road and maps)
 
 - js/leadline.js is the one place for it, pure and tested in Node (`tools/leadline.mjs`). `leadOn` walks from the nose, steering as a car would, on to the way laid by js/racingline.js; `createTurn` decides when to turn round, to which side and how far ahead, and keeps to it; `createFollow` serves the road, `createMapLine` the minimap and the full map (in pixels, from the arrow's point, the way back beside the arrow, with an arrowhead).
