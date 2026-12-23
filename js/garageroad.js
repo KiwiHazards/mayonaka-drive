@@ -8,7 +8,7 @@ export const GARAGE = 5;
 export const DOOR = { road: 'showa', s: 390, name: 'Hoshimi Parking', jp: '星見パーキング' };
 export const R = 24, // the spiral's centre line
   FLOORS = 5,
-  HALF = 6, // half the width of the ramp
+  HALF = 7.5, // half the width of the ramp: room for a slide held with keys or thumbs (tools/climb.mjs)
   IN = 62, // the ramp in: from the street door to the first bend
   TURN = 2 * Math.PI * R;
 const ROUND = Math.round(TURN * FLOORS),
@@ -49,7 +49,7 @@ export const CORE = (() => {
 export const TOP = path.y(LEN); // height of the roof
 /** How far the drivable road reaches from its centre at s, on the left (side -1) or the right (1) */
 export const half = (s, side) =>
-  4.6 + (HALF - 4.6) * step(IN - 34, IN - 8, s) + (side < 0 ? 5 : 9) * step(PLACE.roof[0] - 2, PLACE.roof[0] + 22, s);
+  4.6 + (HALF - 4.6) * step(IN - 34, IN - 8, s) + (side < 0 ? 11 - HALF : 15 - HALF) * step(PLACE.roof[0] - 2, PLACE.roof[0] + 22, s);
 /** The middle of our lane */
 export const lane = () => 2.1;
 /** The camera stays inside the walls and under the floor above */
@@ -121,4 +121,7 @@ export const ground = (x, z) => path.y(nearest(x, z));
 /** What a slide is worth in the garage: more the longer it has lasted without a break, up to twice as much after twelve seconds */
 export const longer = t => 1 + clamp(t / 12, 0, 1);
 /** Seconds the car may point straight before a slide counts as broken */
-export const PAUSE = 0.6;
+export const PAUSE = 1;
+/** On the polished floor of the spiral a slide is easier to keep: above this speed (m/s) the wheel and the gas held down do not become a
+ *  donut, and the car straightens more slowly when the wheel is let go. 0 elsewhere, and on the roof. Used by js/drive.js */
+export const flow = s => (s > IN - 20 && s < OUT + 4 ? 7 : 0);

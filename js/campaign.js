@@ -781,6 +781,7 @@ export class Campaign {
       env.half = 1e9;
       for (let k = 0; k < n; k++) {
         if (pass) env.slope = hill.grade(b.s, b.lat);
+        if (hill === tower) env.flow = tower.flow(b.s);
         b.step(dt / n, i, env);
         shifted ||= b.shifted;
         const h = c ? this.walls(c) : pass ? hill.walls(b) : b.hit;

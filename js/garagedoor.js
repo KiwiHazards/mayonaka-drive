@@ -10,7 +10,7 @@ export class Door {
     this.camp = camp;
     this.mesh = null;
     this.busy = false;
-    this.run = { t: 0, at: 0, best: 0, full: false }; // the slide of a climb that is scored as one
+    this.run = { t: 0, at: 0, best: 0, full: false, rail: 0 }; // the slide of a climb that is scored as one
   }
   /** The kerb lights of this world, asked for by campaign.js `marks` */
   marks(add) {
@@ -127,7 +127,10 @@ export class Door {
     const r = this.run,
       t = this.camp.time,
       dir = this.camp.ev.dir || 1;
-    if (t < r.at || r.ev !== this.camp.ev) Object.assign(r, { t: 0, at: t, best: s * dir - 1, ev: this.camp.ev, full: false });
+    if (t < r.at || r.ev !== this.camp.ev) Object.assign(r, { t: 0, at: t, best: s * dir - 1, ev: this.camp.ev, full: false, rail: 0 });
+    // along the rail is no slide: for longer than a pause it breaks one
+    if (this.camp.body.hit) r.rail = t + 0.15;
+    if (t < r.rail) return 0;
     if (t - r.at > PAUSE) r.t = 0;
     r.at = t;
     r.t += dt;

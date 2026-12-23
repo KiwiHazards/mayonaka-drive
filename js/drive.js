@@ -142,7 +142,7 @@ export class Body {
     this.gear = was;
     return pull > this.spec.mass * (G * slope * Math.cos(this.psi) + 0.3) + this.spec.drag * this.u * this.u;
   }
-  /** inp: {steer -1..1, gas 0..1, brake 0..1, hand 0|1, nos 0|1, up, down}; env: {curve(s), half, wet 0..1, draft 0..1, manual, slope: gradient of the road under the car, + = climbing along s, none on flat roads} */
+  /** inp: {steer -1..1, gas 0..1, brake 0..1, hand 0|1, nos 0|1, up, down}; env: {curve(s), half, wet 0..1, draft 0..1, manual, slope: gradient of the road under the car, + = climbing along s, none on flat roads, flow: see js/garageroad.js} */
   step(dt, inp, env) {
     this.hit = null;
     this.shifted = false;
@@ -227,7 +227,7 @@ export class Body {
   }
   /** The yaw rate the driver is asking for in a slide. Steer in for more angle, off to let it settle, across to swing it over.
    *  The handbrake turns the car for as long as it is held, right round if need be. */
-  swing(v, fx, fy, { gas, hand, pulled, fast, keep }) {
+  swing(v, fx, fy, { gas, hand, pulled, fast, keep, flow }) {
     const k = this.k,
       ang = Math.atan2(this.w, this.u), // where the car is going, seen from its nose
       steer = this.steer * this.way,
@@ -246,7 +246,7 @@ export class Body {
         Math.sqrt(k.gripF / k.gripR),
       firm = clamp(Math.max((Math.abs(this.held) - 0.05) / 0.3, (D - 0.15) / 0.15), 0, 1),
       aim = into > 0 ? into * lerp(0.2, full, firm) : into * full * 0.6 * clamp((Math.abs(this.held) - 0.05) / 0.25, 0, 1),
-      gain = into > 0 ? 3 : lerp(lerp(1.4, 0.2, gas), 2.4, clamp(this.ease / 0.8, 0, 1)) + 2.2 * -into;
+      gain = into > 0 ? 3 : lerp(lerp(1.4, 0.2, gas), 2.4, clamp(this.ease / 0.8, 0, 1)) * (flow ? 0.3 : 1) + 2.2 * -into;
     // with a lot of angle on, the car waits for its path to come round to the nose instead of swinging back
     const back = into < 0 ? 0.3 + 2.3 * -into : 0,
       least = -lerp(3.2, back, clamp((D - 0.75) / 0.3, 0, 1));
@@ -329,7 +329,7 @@ export class Body {
       gas > 0.9 &&
       brk < 0.1 &&
       Math.abs(this.steer) > 0.9 &&
-      v < (this.lit > 0.7 ? 18 : 12) &&
+      v < (env.flow || (this.lit > 0.7 ? 18 : 12)) &&
       (this.loose > 0.5 || (over > 0.05 && u > 1.5));
     this.lit = low ? this.lit + dt : 0;
     // it is the rear tyres that have to let go: on full lock at a jog the car also points across its path, without sliding
@@ -379,7 +379,7 @@ export class Body {
       w2 -= a * Math.sin(this.psi);
     }
     if (loose) {
-      const yaw = this.swing(v, fx, fy, { gas, hand: inp.hand, pulled, fast, keep }),
+      const yaw = this.swing(v, fx, fy, { gas, hand: inp.hand, pulled, fast, keep, flow: env.flow }),
         a = 1 - Math.exp(-dt * 11 * loose * k.help);
       r2 = lerp(r2, yaw, a);
       // sideways or on the handbrake the tyres scrub speed off; the throttle also stops a car that is still rolling backwards
@@ -395,7 +395,16 @@ export class Body {
           ),
       );
       const push =
-        gas * sliding * grab * (0.36 + 0.34 * keep) * mu * G * Math.abs(Math.sin(beta)) * dt * k.slidePush * clamp((v - 7) / 8, 0, 1) -
+        gas *
+          sliding *
+          grab *
+          (0.36 + 0.34 * keep) *
+          mu *
+          G *
+          Math.abs(Math.sin(beta)) *
+          dt *
+          k.slidePush *
+          clamp(env.flow ? (v - 3) / 6 : (v - 7) / 8, 0, 1) -
         scrub;
       u2 += (push * u) / Math.max(v, 1);
       w2 += (push * this.w) / Math.max(v, 1);

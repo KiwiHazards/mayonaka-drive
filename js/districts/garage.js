@@ -2,7 +2,7 @@
 // and the roof. Its line, width and height come from js/garageroad.js. The city round it is a backdrop: nobody can go there.
 import { THREE, Atlas, Chunks, V3, nightMaterial, glowMaterial, lin, rng } from '../kit.js';
 import { light, roadMaterial } from '../road.js';
-import { path, half, ground, stay, CORE, FLOORS, IN, PLACE, R, TOP } from '../garageroad.js';
+import { path, half, ground, stay, CORE, FLOORS, HALF, IN, PLACE, R, TOP } from '../garageroad.js';
 import { car } from './quarters/shops.js';
 import { lowCar } from '../crowd.js';
 
@@ -22,6 +22,8 @@ const g = x => x.toFixed(1),
   SLAB = 0.42, // thickness of a floor
   CEIL = path.y(OUT - 2 * Math.PI * R) - path.y(OUT - 4 * Math.PI * R) - SLAB, // from one floor up to the next
   { sin, cos, PI } = Math;
+/** Underside of the floor above, over the road at s: lower near the end, where the way out to the level roof crosses over */
+const ceil = s => Math.min(CEIL, path.y(s + 2 * PI * R) - path.y(s) - SLAB);
 /** One colour for every floor, so you always know how high you are */
 export const HUE = ['#ff6fa8', '#ffb04a', '#58e0c0', '#6aa8ff', '#b88cff', '#ff6fa8'];
 const floorOf = s => Math.max(0, Math.min(FLOORS, Math.floor((s - IN) / (2 * PI * R) + 1e-6)));
@@ -232,7 +234,8 @@ function ramp({ chunks, glows, lights, atlas }) {
     // columns to the floor above
     for (let s = IN + (side < 0 ? 0 : 6); s < PLACE.open - 2; s += side < 0 ? (2 * PI * R) / 12 : (2 * PI * R) / 8) {
       const m = chunks.at(s).at(path.frame(s, side * (half(s, side) + 0.62), 0));
-      m.set('#6f6a78').box(0, under, 0, 0.62, CEIL + SLAB * 2, 0.62, 'td');
+      // (the last ones stand under the way out to the roof)
+      m.set('#6f6a78').box(0, under, 0, 0.62, ceil(s) + SLAB * 2 - (ceil(s) < CEIL ? SLAB : 0), 0.62, 'td');
       m.set('#d8a020', 0.03).box(0, 0.9, 0, 0.64, 0.5, 0.64, 'td');
       m.set('#17151c').box(0, 1.06, 0, 0.645, 0.16, 0.645, 'td');
     }
@@ -241,24 +244,24 @@ function ramp({ chunks, glows, lights, atlas }) {
   let i = 0;
   for (let s = IN - 8; s < PLACE.open - 3; s += 6.28, i++) {
     const h = HUE[floorOf(s)],
-      y = CEIL,
+      y = ceil(s),
       m = chunks.at(s).at(path.frame(s, -1.5, y));
     m.set('#3c3a44').box(0, -0.12, 0, 0.3, 0.12, 2.6, 't');
     m.set('#e9f4e6', 2.6).box(0, -0.18, 0, 0.12, 0.07, 2.4, 't');
     if (i % 3 === 0) light(lights, path, s, -1.5, y - 0.3, { color: '#dcecd8', reach: 17, power: 0.85, down: 0.35 });
-    if (i % 3 === 1) light(lights, path, s, -5.4, 1.2, { color: h, reach: 15, power: 0.75 });
+    if (i % 3 === 1) light(lights, path, s, 0.6 - HALF, 1.2, { color: h, reach: 15, power: 0.75 });
   }
   for (let s = IN; s < PLACE.open - 3; s += 3.14) {
     const P = (q, x, y) => path.pos(q, x, y).toArray(),
       m = chunks.at(s).at(new THREE.Matrix4());
-    m.set(HUE[floorOf(s)], 3.4).bar(P(s, -5.9, CEIL - 0.1), P(s + 3.16, -5.9, CEIL - 0.1), 0.07);
+    m.set(HUE[floorOf(s)], 3.4).bar(P(s, 0.1 - HALF, ceil(s) - 0.1), P(s + 3.16, 0.1 - HALF, ceil(s + 3.16) - 0.1), 0.07);
   }
   // floor numbers where each turn begins, and arrows round the bend
   for (let k = 0; k <= FLOORS; k++) {
     const s = IN + 2 * PI * R * k + (k === FLOORS ? 6 : 3),
       num = k === FLOORS ? '屋上' : `${k + 1}F`,
       rect = atlas.sign(num, { fg: '#fff4dc', bg: '#181420', frame: HUE[k], size: k === FLOORS ? 32 : 40, pad: 7 }),
-      m = chunks.at(s).at(path.faceRoad(s, -half(s, -1) + 0.1, 1.5));
+      m = chunks.at(s).at(path.faceRoad(s, -half(s, -1) - 0.3, 1.5));
     m.set('#ffffff', 1.5, 0, 1).sign(rect, 0, 0, 0.02, 1.9);
     m.set('#2a2630').box(0, -0.05, -0.06, 2.0, 1.75, 0.08);
   }
@@ -286,7 +289,7 @@ function ramp({ chunks, glows, lights, atlas }) {
       .bar(P(s), P(Math.min(r0, s + 3.16)), 0.07);
   }
   for (let s = PLACE.open + 4, k = 0; s < r0; s += 15, k++)
-    light(lights, path, s, k % 2 ? 4.6 : -5, 1.7, { color: k % 2 ? '#ffcf9a' : HUE[FLOORS], reach: 17, power: 0.9 });
+    light(lights, path, s, k % 2 ? HALF - 1.4 : 1 - HALF, 1.7, { color: k % 2 ? '#ffcf9a' : HUE[FLOORS], reach: 17, power: 0.9 });
   // light that lies in the air under the tubes
   for (let s = IN - 8; s < PLACE.open - 6; s += 18.84)
     glows
@@ -343,8 +346,9 @@ function entrance({ chunks, lights, atlas, glows }) {
   );
   // where the low ramp opens into the round one: a beam with the clearance on it
   const m = chunks.at(end).at(path.frame(end, 0, 0));
-  m.set('#5c5864').box(0, H, 0.2, 13, CEIL - H + 1.4, 0.6);
-  m.set('#7c7682').box(-5.9, 0, 0.2, 2.4, H, 0.6).box(5.9, 0, 0.2, 2.4, H, 0.6);
+  const jamb = half(end, 1) + 0.03; // beside the road, not in it
+  m.set('#5c5864').box(0, H, 0.2, 2 * HALF + 1.4, CEIL - H + 0.3, 0.6);
+  for (const side of [-1, 1]) m.set('#7c7682').box(side * (jamb + 0.8), 0, 0.2, 1.6, H, 0.6);
   const bar = atlas.sign('高さ制限 2.1m', { fg: '#17151c', bg: '#ffd24a', frame: '#17151c', size: 16 });
   const b = chunks.at(18).at(path.frame(18, 0, 3.5));
   b.set('#ffffff', 0.6, 0, 1).sign(bar, 0, 0, 0.1, 3.4);
@@ -393,7 +397,7 @@ function floors({ chunks, lights, atlas, rand }) {
     N = 14,
     edge = i => {
       const a = BAY[0] + ((BAY[1] - BAY[0]) * i) / N,
-        r = R + 6.32;
+        r = R + HALF + 0.32;
       return [CORE.x - cos(a) * r, CORE.z - sin(a) * r];
     };
   for (let k = 0; k < FLOORS; k++) {
@@ -408,7 +412,8 @@ function floors({ chunks, lights, atlas, rand }) {
     m.set('#5c5965').surface([row(line, top), row(wall, top)], false, true);
     m.set('#6d6874').surface([row(wall, y), row(wall, top)]);
     m.set('#6d6874').surface([row(line, y - 1.6), row(line, y)]); // the lip over or under the ramp
-    m.set('#5c5965').surface([row(line, top), row(line, top + 1.4)]);
+    // the edge of the floor above. The last one ends under the roof, where the road crosses it
+    m.set('#5c5965').surface([row(line, top), row(line, k < FLOORS - 1 ? top + 1.4 : TOP - 0.08)]);
     for (const [i, side] of [
       [0, 1],
       [N, -1],
@@ -501,7 +506,7 @@ function roof({ chunks, glows, lights, atlas }) {
     x0 = CORE.x - R - 14, // the building's west side
     x1 = CORE.x + 30,
     z0 = path.at(path.len).z - 3,
-    z1 = CORE.z - R - 7.5,
+    z1 = CORE.z - R - HALF - 1.5,
     m = chunks.at(r0 + 20).at(I);
   // the deck beyond the driving lanes, a little lower so the road's own surface shows
   m.set('#3a3742', 0, 0.06).quad([x0, TOP - 0.06, z1], [x1, TOP - 0.06, z1], [x1, TOP - 0.06, z0], [x0, TOP - 0.06, z0]);
@@ -511,7 +516,7 @@ function roof({ chunks, glows, lights, atlas }) {
     .quad([x0, 0, z0], [x0, 0, z1], [x0, TOP, z1], [x0, TOP, z0]);
   m.quad([x1, 0, z0], [x0, 0, z0], [x0, TOP, z0], [x1, TOP, z0]);
   // its south side beside the open parking floors
-  const [w0, w1] = BAY.map(a => CORE.x - cos(a) * (R + 6.32));
+  const [w0, w1] = BAY.map(a => CORE.x - cos(a) * (R + HALF + 0.32));
   m.quad([x0, 0, z1], [w0, 0, z1], [w0, TOP, z1], [x0, TOP, z1]).quad([w1, 0, z1], [x1, 0, z1], [x1, TOP, z1], [w1, TOP, z1]);
   const p = path.at(r0 + 40),
     lane = p.x;
@@ -530,8 +535,8 @@ function roof({ chunks, glows, lights, atlas }) {
   rail([x0, z1], [x0, z0]);
   rail([x0, z0], [x1, z0]);
   rail([x1, z0], [x1, z1]);
-  rail([x1, z1], [lane + 7.4, z1]);
-  rail([lane - 7.4, z1], [x0, z1]);
+  rail([x1, z1], [lane + HALF + 1.4, z1]);
+  rail([lane - HALF - 1.4, z1], [x0, z1]);
   // low walls along the driving lanes, from where the ramp arrives to the far end
   for (const side of [-1, 1])
     for (let s = r0; s < r1 + 5.9; s += 2) {
@@ -632,7 +637,7 @@ function city({ mat, glow }) {
       const cx = CORE.x + i * P + (j % 2) * 4,
         cz = CORE.z - 26 + j * P,
         d = Math.hypot(cx - CORE.x, cz - CORE.z + 26);
-      if (Math.abs(i) < 1.5 && cz < CORE.z + 60 && cz > CORE.z - 130) continue; // the garage itself and its street
+      if (Math.abs(i) < 1.5 && cz < CORE.z + 84 && cz > CORE.z - 130) continue; // the garage itself and its street
       if (d > 430) continue;
       const q = m.at(1 + (((i + 9) / 7) | 0) * 3 + (((j + 9) / 7) | 0)).at(I),
         n = d < 120 ? 2 : 1;
