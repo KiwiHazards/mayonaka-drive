@@ -765,7 +765,7 @@ export function cityTraffic(camp, dt) {
     most = Math.round(traffic.length * dens),
     spawning = camp.mode !== 'show' && camp.mode !== 'grid';
   me.road = S.road;
-  hostile = camp.hostiles;
+  hostile = camp.hostiles || []; // tools/city.mjs has none
   watch(camp);
   let n = 0;
   for (const t of traffic) {

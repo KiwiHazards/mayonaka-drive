@@ -1384,7 +1384,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
         { class: 'cm-meta' },
         h('span', { class: 'cm-tag' }, icon(e.type), e.boss ? 'Boss duel' : TYPE[e.type]),
         h('span', {
-          text: `${DISTRICTS[e.di]?.name || (e.road === 'pass' ? 'Tsukimi Pass' : 'City centre')}${e.to ? ' to ' + e.to.name : ''} · ${e.laps ? (e.laps === 1 ? '1 lap, ' : e.laps + ' laps, ') : ''}${e.heat ? 'Heat ' + e.heat : e.limit ? e.limit + ' seconds' : km(eventLength(e))} · ${e.cls ? 'Class ' + e.cls + ' or lower' : 'Any class'}${e.rain ? ' · Rain' : ''}${e.closed ? ' · Streets closed' : ''}`,
+          text: `${DISTRICTS[e.di]?.name || (e.road === 'pass' ? 'Tsukimi Pass' : 'City centre')}${e.to && !e.city ? ' to ' + e.to.name : ''} · ${e.laps ? (e.laps === 1 ? '1 lap, ' : e.laps + ' laps, ') : ''}${e.rounds ? e.rounds + ' laps, ' : ''}${e.heat ? 'Heat ' + e.heat : e.limit ? e.limit + ' seconds' : km(eventLength(e))} · ${e.cls ? 'Class ' + e.cls + ' or lower' : 'Any class'}${e.rain ? ' · Rain' : ''}${e.closed ? ' · Streets closed' : ''}`,
         }),
       ),
       h('p', { text: e.blurb }),
@@ -1854,7 +1854,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       vis(H.place, st.place != null && st.of > 1);
       if (st.place != null) text(H.place, `${st.place}/${st.of}`);
       const job = st.job;
-      text(H.type, job ? job.head : TYPE[type] || '');
+      text(H.type, job ? job.head : [TYPE[type], st.lap].filter(Boolean).join(' · '));
       vis(H.job, !!job);
       if (job) {
         text(H.jobText, job.say);
