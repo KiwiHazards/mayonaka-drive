@@ -1612,7 +1612,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
           h('p', { text: x.desc }),
           h('p', {
             class: 'cm-note',
-            text: 'One for each car. It opens once Moonrise is won, and takes a prototype token as well as money.',
+            text: 'One for each car. It opens once Moonrise is won.',
           }),
           statBars(c.before, c.after),
           h(

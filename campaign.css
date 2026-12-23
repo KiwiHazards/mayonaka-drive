@@ -269,7 +269,7 @@
 /* class X: the one badge that is lit all over. Steady, in every style (the others colour only the letter) */
 .cm .cm-badge.cm-cX,
 .cm-badge.cm-cX {
-  background: linear-gradient(90deg, #4a12a0, #7a1f8c 60%, #a8316f);
+  background: linear-gradient(90deg, #4a12a0, #7a1f8c 60%, #a8316f) !important;
   color: #fff !important;
   box-shadow:
     0 0 0 1px #ffe3a0,
@@ -278,7 +278,7 @@
 .cm .cm-badge.cm-cX b,
 .cm-badge.cm-cX b {
   color: #1c0638 !important;
-  background: linear-gradient(135deg, #fffbe8 10%, #ffd76a 48%, #ff9ad8);
+  background: linear-gradient(135deg, #fffbe8 10%, #ffd76a 48%, #ff9ad8) !important;
 }
 .cm-x {
   display: inline-block;
