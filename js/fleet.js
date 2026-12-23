@@ -30,6 +30,7 @@ import {
   shadow,
   roadLight,
 } from './cars.js';
+import { fitted } from './fitted.js';
 const PI = Math.PI;
 
 export const CARS = [
@@ -50,6 +51,7 @@ export const PAINTS = [
   { name: 'Night plum', jp: '夜の紫', hex: '#5a2a8c' },
   { name: 'Lemon', jp: '檸檬', hex: '#f0c020' },
   { name: 'Graphite', jp: '黒鉛', hex: '#30343e' },
+  { name: 'Night rain', jp: '夜雨', hex: '#0a1730', lit: '#0d2748' }, // a gift, never sold: GIFT_PAINT in story.js
 ];
 export const WHEELS = [
   { name: 'Stock', jp: '純正' },
@@ -2441,6 +2443,18 @@ function buildHero(id) {
   h.id = id;
   h.specs = specs;
   h.setLook = dress(id, h.group, body, skin, swap, false);
+  h.setParts = fitted(id, {
+    group: h.group,
+    body,
+    skin,
+    S,
+    specs,
+    wheels,
+    coarse: false,
+    car: h,
+    edge: front => edge(S, front),
+    pods: SPEC[id]?.pods,
+  });
   if (id !== 'royale') {
     h.paints = PAINTS;
     h.setPaint = i => setPaintOf(skin, PAINTS[i % PAINTS.length]);
@@ -2562,7 +2576,9 @@ function buildRival(id) {
   const pose = steer => {
     specs.wheels.forEach(([x, z], i) => {
       M.makeRotationY((x < 0 ? PI : 0) + (i < 2 ? -steer * 0.42 : 0));
-      M.multiply(R.makeScale(c.kw, k, k))
+      const { camber = 0, wide = 1 } = W.userData; // set by the bought parts (fitted.js)
+      if (camber) M.multiply(R.makeRotationZ(camber));
+      M.multiply(R.makeScale(c.kw * wide, k, k))
         .multiply(R.makeRotationX(-roll * Math.sign(x)))
         .setPosition(x, c.tyre, z);
       W.setMatrixAt(i, M);
@@ -2612,5 +2628,18 @@ function buildRival(id) {
       },
     };
   h.setLook({});
+  h.setParts = fitted(id, {
+    group,
+    body,
+    skin,
+    S,
+    specs,
+    wheels: W,
+    coarse: true,
+    car: h,
+    edge: front => edge(S, front),
+    pods: c.pods,
+    kw: c.kw,
+  });
   return h;
 }

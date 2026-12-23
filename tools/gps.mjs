@@ -337,7 +337,7 @@ await page.evaluate(() => document.querySelector('[data-k="f-places"]').click())
 ok(
   await page.evaluate(async () => {
     const { SHOPS, TRAPS } = await import('./js/career.js');
-    return document.querySelectorAll('.cm-events .cm-row').length === SHOPS.length + TRAPS.length;
+    return document.querySelectorAll('.cm-events .cm-row').length === SHOPS.filter(s => !s.chapter).length + TRAPS.length;
   }),
   'filters still work',
 );

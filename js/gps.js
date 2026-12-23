@@ -19,13 +19,25 @@ const COL = {
   dark: '#0a0612',
   red: '#ff6a5e',
   rival: '#ff6a5e',
+  police: '#4f9dff',
   traffic: '#a99bc4',
   event: '#ffd9a0',
   trap: '#8ff5dc',
   shop: '#7fd3ff',
+  bar: '#ff9ec4',
+  friend: '#ffd27a',
 };
 const colourOf = kind =>
-  ({ trap: COL.trap, garage: COL.shop, dealer: COL.shop, shop: COL.shop, rival: COL.rival, traffic: COL.traffic })[kind] || COL.event;
+  ({
+    trap: COL.trap,
+    garage: COL.shop,
+    dealer: COL.shop,
+    meet: COL.event,
+    bar: COL.bar,
+    shop: COL.shop,
+    rival: COL.rival,
+    traffic: COL.traffic,
+  })[kind] || COL.event;
 // downtown quarters in plan metres: x0, y0, x1, y1
 const QUARTERS = [
   [-370, -350, -5, 5, 'rgba(120,190,150,.13)'],
@@ -189,7 +201,7 @@ export function createGps(kit) {
         ...placeList()
           .filter(q => q.st.status !== 'locked')
           .map(q => at(q.e, q.e.id, q.e.type, q.e.name)),
-        ...SHOPS.map(p => at(p, p.id, p.kind, p.name)),
+        ...SHOPS.filter(p => career.welcome(p)).map(p => at(p, p.id, p.kind, p.name)),
         ...TRAPS.map(t => at(t, t.id, 'trap', t.name)),
       ];
     }
@@ -528,7 +540,7 @@ export function createGps(kit) {
       g.fillStyle = COL.dark;
       g.fillRect(x - 4, y - 4, 8, 8);
       g.fillStyle = colourOf(kind);
-      if (kind === 'shop' || kind === 'garage' || kind === 'dealer') {
+      if (kind === 'shop' || kind === 'garage' || kind === 'dealer' || kind === 'bar') {
         g.fillRect(x - 3, y - 1, 6, 2);
         g.fillRect(x - 1, y - 3, 2, 6);
       } else if (kind === 'trap') {
@@ -600,7 +612,7 @@ export function createGps(kit) {
       ])
         g.fillRect(x + u, y + v, w, 3);
     }
-    // opponents, each at its own place on the road: a red diamond, hollow when held on the rim
+    // the other cars that matter, each at its own place on the road: a red diamond, yellow for a friend or a stop; hollow when held on the rim
     const opps = rivals.map(o => {
       const p = plan(o.road, o.s, o.lat),
         at = edge(X(p.x, p.y), Y(p.x, p.y));
@@ -608,8 +620,20 @@ export function createGps(kit) {
         g.fillStyle = colour;
         for (let v = -r; v <= r; v++) g.fillRect(at.x - (r - Math.abs(v)), at.y + v, 2 * (r - Math.abs(v)) + 1, 1);
       };
+      if (o.police) {
+        // a blue square, dark in the middle when held on the rim
+        for (const [r, colour] of [
+          [5, COL.dark],
+          [4, COL.police],
+          [at.off ? 2 : 1, at.off ? COL.dark : COL.ink],
+        ]) {
+          g.fillStyle = colour;
+          g.fillRect(at.x - r, at.y - r, 2 * r + 1, 2 * r + 1);
+        }
+        return at;
+      }
       diamond(5, COL.dark);
-      diamond(4, COL.rival);
+      diamond(4, o.friend ? COL.friend : COL.rival);
       if (at.off) diamond(2, COL.dark);
       else diamond(1, COL.ink);
       return at;
@@ -767,7 +791,8 @@ export function createGps(kit) {
     const events = EVENTS.map((e, i) => ({ key: e.id, kind: e.type, e, st: career.status(e.id), i })).sort(
       (a, b) => ({ open: 0, done: 1, locked: 2 })[a.st.status] - { open: 0, done: 1, locked: 2 }[b.st.status] || a.i - b.i,
     );
-    const places = [...SHOPS.map(p => ({ key: p.id, kind: p.kind, shop: p })), ...TRAPS.map(t => ({ key: t.id, kind: 'trap', trap: t }))];
+    const shops = SHOPS.filter(p => career.welcome(p));
+    const places = [...shops.map(p => ({ key: p.id, kind: p.kind, shop: p })), ...TRAPS.map(t => ({ key: t.id, kind: 'trap', trap: t }))];
     const FILTERS = [
       ['all', 'All'],
       ['race', 'Race'],
@@ -775,6 +800,7 @@ export function createGps(kit) {
       ['drift', 'Drift'],
       ['tofu', 'Tofu'],
       ['duel', 'Duel'],
+      ['shake', 'Shake them'],
       ['places', 'Places'],
     ];
     const shown = [...events, ...places].filter(x => filter === 'all' || (filter === 'places' ? !x.e : x.kind === filter));
@@ -857,7 +883,7 @@ export function createGps(kit) {
       el.append(b);
     };
     for (const t of TRAPS) pin(t, 'trap', 'trap', t.id, t.name, true);
-    for (const p of SHOPS) pin(p, 'shop', p.kind, p.id, p.name, true);
+    for (const p of shops) pin(p, p.kind === 'bar' ? 'shop bar' : 'shop', p.kind, p.id, p.name, true);
     for (const { e, st } of placeList()) {
       const shownHere = chosen?.e?.spot === e.spot ? chosen : null,
         v = shownHere ? shownHere.e : e,
@@ -871,7 +897,13 @@ export function createGps(kit) {
     if (flag) el.append(flag);
     const finish = way && h('span', { class: 'gps-finish', role: 'img', 'aria-label': 'Race finish' });
     if (finish) el.append(finish);
-    const foes = rivals.map(() => h('span', { class: 'gps-foe', role: 'img', 'aria-label': 'Opponent' }));
+    const foes = rivals.map(o =>
+      h('span', {
+        class: 'gps-foe' + (o.police ? ' police' : o.friend ? ' friend' : ''),
+        role: 'img',
+        'aria-label': o.police ? 'Police' : o.name || 'Opponent',
+      }),
+    );
     el.append(...foes);
     const shownRoute = preview || (course ? null : mine);
     const chip =
@@ -1202,9 +1234,7 @@ export function createGps(kit) {
         const sub = x.e
           ? `${x.e.boss ? 'Boss duel' : kit.TYPE[x.e.type]} · ${areaOf(x.e)}`
           : x.shop
-            ? x.shop.kind === 'garage'
-              ? 'Tuning shop'
-              : 'Car dealer'
+            ? { garage: 'Tuning shop', dealer: 'Car dealer', bar: 'Jazz bar', meet: 'Car meet' }[x.shop.kind]
             : `Speed trap · ${areaOf(x.trap)}`;
         const right = x.e
           ? status === 'done'
@@ -1285,7 +1315,12 @@ export function createGps(kit) {
             ? [
                 h('h3', {}, x.shop.name, ' ', h('small', { lang: 'ja', text: x.shop.jp })),
                 h('p', {
-                  text: x.shop.kind === 'garage' ? 'Parts and paint. The kettle is always on.' : 'Seven cars under one sodium lamp.',
+                  text: {
+                    garage: 'Parts and paint. The kettle is always on.',
+                    dealer: 'Seven cars under one sodium lamp.',
+                    meet: 'Engines off, lights on. A place to look, talk and find someone to race.',
+                    bar: 'Records, coffee and favours. Drive up to the light to go in.',
+                  }[x.shop.kind],
                 }),
                 h('p', { class: 'cm-meta', text: areaOf(x.shop) }),
                 far,
@@ -1315,13 +1350,18 @@ export function createGps(kit) {
               why: x.st.reason || can.why,
             })
           : null,
-        x?.shop
+        x?.shop && x.shop.kind !== 'meet' && x.shop.kind !== 'bar' // these are only entered by being there
           ? button(x.shop.kind === 'garage' ? 'Open garage' : 'Open dealer', () => kit.go(x.shop.kind), {
               class: 'cm-primary',
               'data-k': 'start',
             })
           : null,
-        x ? button('Drive there', travel, { 'data-k': x.trap ? 'start' : 'travel', class: x.trap ? 'cm-primary' : '' }) : null,
+        x
+          ? button('Drive there', travel, {
+              'data-k': x.trap || x.kind === 'bar' ? 'start' : 'travel',
+              class: x.trap || x.kind === 'bar' ? 'cm-primary' : '',
+            })
+          : null,
         destButton(),
       ];
       detail = h(
