@@ -161,3 +161,9 @@ body.photo #dawn-note {
     top: 156px; /* under the money and the map */
   }
 }
+
+.cm .dw-records button {
+  height: auto;
+  padding-block: 6px;
+  line-height: 1.3;
+}
