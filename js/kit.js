@@ -398,7 +398,7 @@ export class Mesher {
     return this;
   }
   get empty() {
-    return !this.i.length;
+    return !this.i?.length;
   }
   build() {
     const g = new THREE.BufferGeometry(),
@@ -414,6 +414,9 @@ export class Mesher {
         : new THREE.BufferAttribute(new Uint16Array(this.i), 1),
     );
     g.computeBoundingSphere();
+    // The lists are far bigger than what was just made from them, and district builders stay reachable from their
+    // updates: let them go. A Mesher is built once.
+    this.p = this.n = this.u = this.c = this.f = this.i = null;
     return g;
   }
   mesh(material) {
