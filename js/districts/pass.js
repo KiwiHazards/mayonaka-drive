@@ -86,6 +86,7 @@ export function ribbon(from, to, every, cols, mat, piece = 240) {
 /** Reflectors: dark until the headlamps find them, then as bright as a lamp */
 function reflectorMaterial() {
   const m = nightMaterial();
+  m.userData.whole = true; // unlit until the headlamps find them: lod.js must leave every one
   m.fragmentShader = `precision highp float; varying vec3 vP,vN,vC,vO; varying vec2 vUv; varying vec4 vF; ${GLSL}
   void main(){ if(uMirror>.5&&vP.y<.03) discard; vec3 v=vP-uHead; float a=length(v),c=dot(v/max(a,.01),uHeadDir); float on=smoothstep(.72,.97,c)*exp(-a/95.)*min(1.,a*.2)*step(.01,uHeadCol.r); float d=distance(vP,cameraPosition);
     gl_FragColor=vec4(vC*(.02+on*vF.x)*(1.-fogAmt(d,vP.y)*.6),1.); }`;

@@ -28,11 +28,55 @@ const DELAY = 0.35, // seconds before it moves off, as a person would
   STEP = 0.05,
   ROUND = 2 * Math.PI,
   BRAKE = 2; // as in ghost.js
-const wrap = a => a - Math.round(a / ROUND) * ROUND,
+export const wrap = a => a - Math.round(a / ROUND) * ROUND,
   ease = k => {
     k = clamp(k, 0, 1);
     return k * k * (3 - 2 * k);
   };
+
+// ---------------------------------------------------------------- turns at junctions, shared with js/cityrace.js
+/** An arc of radius r from the line through (ax, az) with heading h0 to the line through (bx, bz) with heading h1, the two being
+ *  square to each other. before: metres short of (ax, az) where it starts; after: metres past (bx, bz) where it ends */
+export function turnArc(ax, az, h0, bx, bz, h1, r) {
+  const fx = Math.sin(h0),
+    fz = -Math.cos(h0),
+    gx = Math.sin(h1),
+    gz = -Math.cos(h1),
+    along = (bx - ax) * fx + (bz - az) * fz,
+    kx = ax + fx * along,
+    kz = az + fz * along, // where the two lines meet
+    side = wrap(h1 - h0) > 0 ? 1 : -1,
+    nx = -fz * side, // towards the inside of the turn
+    nz = fx * side;
+  return {
+    fx,
+    fz,
+    h0,
+    side,
+    nx,
+    nz,
+    r,
+    cx: kx - fx * r + nx * r,
+    cz: kz - fz * r + nz * r,
+    before: r - along,
+    after: r + (kx - bx) * gx + (kz - bz) * gz,
+  };
+}
+/** The point and heading th radians round such an arc */
+export function arcAt(a, th) {
+  const c = Math.cos(th) * a.r,
+    q = Math.sin(th) * a.r;
+  return [a.cx - a.nx * c + a.fx * q, a.cz - a.nz * c + a.fz * q, a.h0 + a.side * th];
+}
+/** A place on the map of downtown as seen from a road. Measured from a crossing: the two roads with tunnels are straight only downtown */
+export function onRoad(id, x, z, h = 0) {
+  const R = ROAD[id],
+    c = R.cross[0].s,
+    p = R.path.at(c),
+    dx = x - p.x,
+    dz = z - p.z;
+  return { s: c + dx * Math.sin(p.a) - dz * Math.cos(p.a), lat: dx * Math.cos(p.a) + dz * Math.sin(p.a), psi: wrap(h - p.a) };
+}
 
 // ---------------------------------------------------------------- the line: {road (index), s, lat, psi, d}; d = metres of the event covered
 /** With the road to itself: from edge to edge, the way that bends least. k: the road's own bend at every metre. Returns lat at every metre. */
@@ -133,23 +177,12 @@ function cityLine(e) {
     let end = len,
       arc = null;
     if (l.turn) {
-      // the two lanes' lines meet at K; the arc leaves one ARC short of it and joins the other ARC past it
+      // the two lanes' lines meet; the arc leaves one ARC short of that point and joins the other ARC past it
       const [ax, az, aa] = xy(l.road, l.b, -l.dir * LANE),
-        [bx, bz, ba] = xy(q.road, q.a, -q.dir * LANE),
-        h0 = aa + (l.dir < 0 ? Math.PI : 0),
-        h1 = ba + (q.dir < 0 ? Math.PI : 0),
-        fx = Math.sin(h0),
-        fz = -Math.cos(h0),
-        gx = Math.sin(h1),
-        gz = -Math.cos(h1),
-        along = (bx - ax) * fx + (bz - az) * fz,
-        kx = ax + fx * along,
-        kz = az + fz * along,
-        side = wrap(h1 - h0) > 0 ? 1 : -1,
-        before = ARC - along, // from the arc's start to the junction, on this road
-        after = ARC + (kx - bx) * gx + (kz - bz) * gz; // and from the junction to its end, on the next
-      end = len - before;
-      arc = { kx, kz, fx, fz, h0, side, before, after, next: ROADS.indexOf(ROAD[q.road]) };
+        [bx, bz, ba] = xy(q.road, q.a, -q.dir * LANE);
+      arc = turnArc(ax, az, aa + (l.dir < 0 ? Math.PI : 0), bx, bz, ba + (q.dir < 0 ? Math.PI : 0), ARC);
+      arc.next = q.road;
+      end = len - arc.before;
     }
     const lane = x => {
       let v = ROAD[l.road].lane?.(l.a + l.dir * x) ?? LANE; // a narrow road has its own
@@ -165,30 +198,13 @@ function cityLine(e) {
     }
     cut = 0;
     if (arc) {
-      const { kx, kz, fx, fz, h0, side, before, after, next } = arc,
-        nx = -fz * side, // towards the inside of the turn
-        nz = fx * side,
-        cx = kx - fx * ARC + nx * ARC,
-        cz = kz - fz * ARC + nz * ARC,
+      const { before, after, next } = arc,
         n = Math.ceil((ARC * Math.PI) / 2),
         at = from + len;
       for (let j = 0; j < n; j++) {
-        const th = ((j / n) * Math.PI) / 2,
-          x = cx - nx * ARC * Math.cos(th) + fx * ARC * Math.sin(th),
-          z = cz - nz * ARC * Math.cos(th) + fz * ARC * Math.sin(th),
-          road = j < n / 2 ? id : next,
-          // measured from a crossing: the two roads with tunnels are straight only downtown
-          c = ROADS[road].cross[0].s,
-          p = ROADS[road].path.at(c),
-          dx = x - p.x,
-          dz = z - p.z;
-        line.push({
-          road,
-          s: c + dx * Math.sin(p.a) - dz * Math.cos(p.a),
-          lat: dx * Math.cos(p.a) + dz * Math.sin(p.a),
-          psi: wrap(h0 + side * th - p.a),
-          d: at - before + ((before + after) * j) / n,
-        });
+        const [x, z, h] = arcAt(arc, ((j / n) * Math.PI) / 2),
+          road = j < n / 2 ? l.road : next;
+        line.push({ road: ROADS.indexOf(ROAD[road]), ...onRoad(road, x, z, h), d: at - before + ((before + after) * j) / n });
       }
       cut = after;
     }

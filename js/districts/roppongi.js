@@ -1,7 +1,7 @@
 // Roppongi, 1980s: neon canyon, the elevated Shuto expressway at the crossing, and Tokyo Tower at the end of the street.
 // Local frame used nearly everywhere: path.faceRoad(s, side * 12.4, .16) = the foot of a facade. +z looks at the road, -z goes into the building, +x is the viewer's right.
 import { THREE, Mesher, Chunks, Atlas, nightMaterial, V3, rng, pick, lin, clamp, lerp } from '../kit.js';
-import { doors } from '../finds.js';
+import { doors, hush } from '../finds.js';
 
 const Q = Math.PI / 2,
   TAU = Math.PI * 2,
@@ -4794,6 +4794,26 @@ export default {
           h: k % 2 ? 0.93 : 1.01,
         })),
       );
+    WK.forEach(w => Object.assign(w, { s0: w.s, dir0: w.dir, o: null, turned: -9 }));
+    let cut = hush.cut;
+    // where a walker is, in metres from the car (-70 to 200), round and round
+    const along = (w, t, S) => ((((w.s + w.dir * w.v * t - S + 70) % 270) + 270) % 270) - 70;
+    /** A car waits at a door (hush.at): walkers on that side turn back short of it. unseen: move one that is inside. */
+    function keepOff(w, o, t, S, unseen) {
+      const half = (hush.to - hush.from) / 2,
+        rel = S + o - hush.at - (hush.from + half); // from the middle of the stretch
+      if (Math.abs(rel) >= half) return o;
+      const out = Math.sign(rel) || 1;
+      if (w.dir !== out) {
+        const u = w.s + w.dir * w.v * t;
+        w.dir = out;
+        w.s = u - w.dir * w.v * t;
+        w.turned = unseen ? -9 : t;
+      }
+      // fresh from the far end of the loop, or behind a fade: as far outside as it was inside
+      if (unseen || (w.o !== null && Math.abs(o - w.o) > 135)) w.s += out * 2 * (half - Math.abs(rel));
+      return along(w, t, S);
+    }
     const cv = new THREE.Color();
     walkers.forEach(w => {
       for (let i = 0; i < N; i++) w.setColorAt(i, cv.setRGB(0.65 + r() * 0.6, 0.65 + r() * 0.55, 0.65 + r() * 0.6));
@@ -4901,9 +4921,14 @@ export default {
             o.visible = (a < 150 && a > -230) === on;
           }
         const wet = (brolly.visible = info.rain > 0.3);
+        const unseen = cut !== hush.cut;
+        cut = hush.cut;
         WK.forEach((w, n) => {
-          const o = ((((w.s + w.dir * w.v * t - S + 70) % 270) + 270) % 270) - 70,
-            s = S + o;
+          if (!doors.length) ((w.s = w.s0), (w.dir = w.dir0)); // casual mode walks as it always has
+          let o = along(w, t, S);
+          if (hush.at !== null && w.sd < 0) o = keepOff(w, o, t, S, unseen);
+          w.o = o;
+          const s = S + o;
           if (s < T0 + 6 || s > T1 - 6) M.copy(HIDE);
           else {
             let out = w.l;
@@ -4911,7 +4936,8 @@ export default {
             if (w.sd < 0) for (const d of doors) out += (8.2 - w.l) * Math.max(0, Math.min(1, (6 - Math.abs(s - d)) / 2));
             const p = path.at(s),
               l = w.sd * out;
-            M.makeRotationY(-p.a + (w.dir > 0 ? Math.PI : 0));
+            const turn = Math.PI * Math.max(0, 1 - Math.abs(t - w.turned) / 0.5); // half a second to turn round
+            M.makeRotationY(-p.a + (w.dir > 0 ? Math.PI : 0) + turn);
             M.setPosition(p.x + Math.cos(p.a) * l, Y0, p.z + Math.sin(p.a) * l);
             if (w.h !== 1) M.scale(v2.set(w.h, w.h, w.h));
           }

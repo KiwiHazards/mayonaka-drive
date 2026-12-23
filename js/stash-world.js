@@ -88,10 +88,11 @@ export function createStash(E, camp) {
         p.group.add(body, lamp);
         world.group.add(p.group);
         p.group.updateMatrixWorld(true);
-        if (h.place.road === 'roppongi') doors.push(h.place.s); // people on the pavement step round it
       }
       if (!p) continue;
       p.group.visible = heard;
+      // people on the pavement step round it; the list is emptied whenever the campaign is left
+      if (heard && h.place.road === 'roppongi' && !doors.includes(h.place.s)) doors.push(h.place.s);
       p.lamp.visible = heard && !found(state(), h.id);
     }
   }

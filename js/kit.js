@@ -72,8 +72,17 @@ vec3 headLight(vec3 P,vec3 N){ vec3 v=P-uHead; float a=dot(v,uHeadDir); if(a<.2)
 `;
 
 const VERT = /* glsl */ `
-attribute vec3 tint; attribute vec4 fx; varying vec3 vP,vN,vC,vO; varying vec2 vUv; varying vec4 vF;
-void main(){ vec4 p=vec4(position,1.); vec3 n=normal; vC=tint; vUv=uv; vF=fx; vO=position;
+#ifdef PACKED
+attribute vec2 pal; uniform highp sampler2D uPal; // tint and fx out of a table: see pack.js
+#else
+attribute vec3 tint; attribute vec4 fx;
+#endif
+varying vec3 vP,vN,vC,vO; varying vec2 vUv; varying vec4 vF;
+void main(){
+#ifdef PACKED
+  int k=int(pal.x+.5)*2; vec4 ta=texelFetch(uPal,ivec2(k&2047,k>>11),0), tb=texelFetch(uPal,ivec2((k&2047)+1,k>>11),0); vec3 tint=ta.rgb; vec4 fx=vec4(ta.a,tb.rgb);
+#endif
+  vec4 p=vec4(position,1.); vec3 n=normal; vC=tint; vUv=uv; vF=fx; vO=position;
 #ifdef USE_INSTANCING
   p=instanceMatrix*p; n=mat3(instanceMatrix)*n;
 #endif
@@ -85,6 +94,19 @@ void main(){ vec4 p=vec4(position,1.); vec3 n=normal; vC=tint; vUv=uv; vF=fx; vO
   // they flashed. Pulled along the line of sight (same place on screen, nearer in depth), more with distance, 8 cm at most.
   float m=floor(fx.z+.5); if(m==1.||m==5.||m==8.){ float d=length(mv.xyz); mv.xyz*=1.-min(d*d*2e-6,.08)/max(d,1.); }
   gl_Position=projectionMatrix*mv; }`;
+
+// Downtown only (define TOWN): what its signs need. Casual mode's districts compile without any of it.
+// A painted picture seen smaller than it was painted is averaged from four places in the pixel on a finer mip level:
+// one sample of the blurred level lost whole strokes, and lettering on nothing was cut away with them.
+const TOWN_TEX = /* glsl */ `
+vec4 signTex(vec2 uv){ vec2 x=dFdx(uv)*1.5,y=dFdy(uv)*1.5,hx=x*.5,hy=y*.5;
+  return .25*(textureGrad(uMap,uv+x*.375+y*.125,hx,hy)+textureGrad(uMap,uv-x*.125+y*.375,hx,hy)+textureGrad(uMap,uv+x*.125-y*.375,hx,hy)+textureGrad(uMap,uv-x*.375-y*.125,hx,hy)); }`;
+// A pale sign glowed so hard that its bloom swallowed the lettering: signs shine at about two thirds, which keeps the
+// ink dark against its board, and what is still brighter than the knee is pressed down, keeping its colour. Far off (the
+// skyline) they shine as before. Ginza and Akihabara (x > -5) also hold back tubes and lamps close by, which burned white.
+const TOWN_GLOW = /* glsl */ `
+  if(mode==1.||mode==5.){ float far=smoothstep(120.,320.,dist); em*=mix(.68,1.,far); float lm=dot(em,vec3(.3,.59,.11)),K=mix(.55,3.,far); if(lm>K) em*=(K+(lm-K)*.15)/lm; alb*=mix(.65,1.,far); }
+  else if(vP.x>-5.&&mode<7.){ float hi=max(em.r,max(em.g,em.b)); if(hi>1.) em*=mix((1.+(hi-1.)*.3)/hi,1.,smoothstep(20.,110.,dist)); }`;
 
 const FRAG = /* glsl */ `
 precision highp float; varying vec3 vP,vN,vC,vO; varying vec2 vUv; varying vec4 vF; uniform sampler2D uMap; uniform vec3 uPaint; uniform float uEnv, uNoHead, uAlpha, uGlow[4];
@@ -110,9 +132,18 @@ vec3 facade(vec3 wall,vec3 N,vec3 R,out vec3 em){
   em=mix(e*mull*win,avg,lod)*bright; vec3 rf3=reflect(R,N); float fr=.06+.5*pow(1.-clamp(dot(-R,N),0.,1.),4.); vec3 sr=skyCol(vec3(rf3.x,abs(rf3.y)*.7+.16,rf3.z)); em+=mix(vec3(dot(sr,vec3(.3,.5,.2)))*vec3(.8,.95,1.25),sr,.35)*fr*mix(win,area,lod)*.85;
   float frame=mix((1.-win)*step(abs(f.x-.5),.5*(q.z-q.x)+.05)*step(abs(f.y-.5*(q.y+q.w)),.5*(q.w-q.y)+.05),0.,lod); vec3 alb=mix(wall*(1.-.35*frame),vec3(.012,.014,.025),mix(win,area,lod)); 
   if(style>3.5){ float rail=step(f.y,.3)*step(.04,f.y); alb*=1.+rail*.5; } return alb; }
+#ifdef TOWN
+${TOWN_TEX}
+#endif
 void main(){ if(uMirror>.5&&vP.y<.03) discard; vec3 N=normalize(vN); vec3 I=vP-cameraPosition; float dist=length(I); vec3 R=I/dist,V=-R; if(!gl_FrontFacing) N=-N;
   float mode=floor(vF.z+.5),gloss=vF.y,k=vF.x,seed=vF.w; vec3 alb=vC,em=vec3(0.);
-  if(mode==1.||mode==5.||mode==8.){ vec4 t=texture2D(uMap,vUv); if(t.a<.5) discard; alb=t.rgb*vC; em=mode==8.?vec3(0.):alb*k; if(mode==5.) em*=hum(seed); }
+#ifdef TOWN
+  vec4 town=signTex(vUv); // outside the branch: its slopes must be taken by every pixel alike
+#define SIGN town
+#else
+#define SIGN texture2D(uMap,vUv)
+#endif
+  if(mode==1.||mode==5.||mode==8.){ vec4 t=SIGN; if(t.a<.5) discard; alb=t.rgb*vC; em=mode==8.?vec3(0.):alb*k; if(mode==5.) em*=hum(seed); }
   else if(mode==2.){ alb=facade(vC,N,R,em); gloss=0.; }
   else if(mode==3.){ em=vC*k*hum(seed); }
   else if(mode==4.){ em=vC*k*smoothstep(.2,.9,sin(uTime*2.6+seed*6.283)*.5+.5); }
@@ -120,6 +151,9 @@ void main(){ if(uMirror>.5&&vP.y<.03) discard; vec3 N=normalize(vN); vec3 I=vP-c
   else if(mode==7.){ alb=vC*uPaint; }
   else if(mode>=10.&&mode<14.){ em=vC*k*uGlow[int(mode)-10]; } // switched lamps on a car: 10 head, 11 tail, 12 brake, 13 indicator
   else em=vC*k;
+#ifdef TOWN
+${TOWN_GLOW}
+#endif
   if(uLate>0.&&(mode==1.||mode==3.||mode==5.)){ float out_=1.-smoothstep(uLate*.55-.006,uLate*.55,fract(seed*61.7+.77)); em*=1.-.96*out_; alb*=1.-.45*out_; } // 4 a.m.: some signs are off
   if(uDay>0.&&(mode<6.||mode==8.)) em*=1.-.85*dayOut(vP);
   vec3 spec,amb=mix(uAmb[1],uAmb[0],N.y*.5+.5)*(1.-.7*uTun)+vec3(.09,.04,.012)*uTun; vec3 l=amb+uMoonCol*max(dot(N,uMoon),0.)*(1.-uTun)+lampLight(vP,N,V,gloss,spec); if(uNoHead<.5) l+=headLight(vP,N);
@@ -133,12 +167,12 @@ void main(){ if(uMirror>.5&&vP.y<.03) discard; vec3 N=normalize(vN); vec3 I=vP-c
   gl_FragColor=vec4(col,uAlpha); }`;
 
 /** The world material. Give it an atlas texture if any geometry uses sign()/tex(). car:true adds live reflections. */
-export function nightMaterial({ map = null, car = false, paint = null, side = THREE.FrontSide } = {}) {
+export function nightMaterial({ map = null, car = false, paint = null, side = THREE.FrontSide, town = false } = {}) {
   return new THREE.ShaderMaterial({
     vertexShader: VERT,
     fragmentShader: FRAG,
     side,
-    defines: car ? { CUBE: 1 } : {},
+    defines: { ...(car && { CUBE: 1 }), ...(town && { TOWN: 1 }) },
     uniforms: {
       ...U,
       uMap: { value: map },
@@ -404,7 +438,7 @@ export class Mesher {
     return this;
   }
   get empty() {
-    return !this.i.length;
+    return !this.i?.length;
   }
   build() {
     const g = new THREE.BufferGeometry(),
@@ -420,6 +454,9 @@ export class Mesher {
         : new THREE.BufferAttribute(new Uint16Array(this.i), 1),
     );
     g.computeBoundingSphere();
+    // The lists are far bigger than what was just made from them, and district builders stay reachable from their
+    // updates: let them go. A Mesher is built once.
+    this.p = this.n = this.u = this.c = this.f = this.i = null;
     return g;
   }
   mesh(material) {
@@ -467,7 +504,9 @@ export class Chunks {
 // ---------- sign atlas ----------
 const FONT = 'DotGothic16, "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif';
 export class Atlas {
-  constructor(size = 2048) {
+  /** bold: boxed signs are struck again a pixel right and down, so strokes survive distance and glow (downtown) */
+  constructor(size = 2048, { bold = false } = {}) {
+    this.bold = bold;
     this.size = size;
     this.cv = document.createElement('canvas');
     this.cv.width = this.cv.height = size;
@@ -553,7 +592,8 @@ export class Atlas {
       g.fillRect(0, 0, w, h);
       g.fillStyle = bg;
       g.fillRect(2, 2, w - 4, h - 4);
-      Atlas.text(g, s, Math.round((w - tw) / 2), pad, fg, size, vertical);
+      const strikes = this.bold ? [0, 1] : [0];
+      for (const dx of strikes) for (const dy of strikes) Atlas.text(g, s, Math.round((w - tw) / 2) + dx, pad + dy, fg, size, vertical);
       if (sub) Atlas.text(g, sub, Math.round((w - sw) / 2), pad + th + 3, fg, subSize);
     }));
   }

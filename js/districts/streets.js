@@ -23,15 +23,6 @@ function words(atlas) {
   };
 }
 
-/** Flat arrow on a board, pointing 'n' up, 'w' left, 'e' right */
-function arrow(m, dir, x, y, z, k = 1) {
-  const a = { n: 0, w: Math.PI / 2, e: -Math.PI / 2 }[dir];
-  m.move(x, y, z, 0, 0, a, k);
-  m.quad([-0.09, -0.4, 0], [0.09, -0.4, 0], [0.09, 0.12, 0], [-0.09, 0.12, 0]);
-  m.tri([-0.27, 0.08, 0], [0.27, 0.08, 0], [0, 0.45, 0]);
-  m.pop();
-}
-
 /** Where a driver leaving junction j by arm k gets to: [japanese, english] */
 function bound(j, k, grid) {
   const [dx, dz] = ARMS[k],
@@ -46,8 +37,77 @@ function bound(j, k, grid) {
   return [road.jp, road.name];
 }
 
+const BLUE = '#1c50a8',
+  RIM = '#d8dce0',
+  PX = 32; // painted pixels per metre of a board
+
+/** Japanese centred on cx, high pixels tall and no wider than max. Drawn at the font's own 16 px, then
+ * stretched without smoothing: enlarging that way loses no stroke, where asking the font for an odd size does. */
+function big(g, s, cx, y, high, max, color = '#ffffff') {
+  const c = document.createElement('canvas');
+  c.width = Atlas.measure(s, 16);
+  c.height = 18;
+  Atlas.text(c.getContext('2d'), s, 0, 0, color, 16);
+  const w = Math.round(Math.min(max, (c.width * high) / 16));
+  g.drawImage(c, Math.round(cx - w / 2), y, w, Math.round((18 * high) / 16));
+}
+/** The small English line, narrowed if it would be wider than max */
+function small(g, s, cx, y, max, color = '#ffffff') {
+  const c = document.createElement('canvas');
+  c.width = Atlas.measure(s, 12);
+  c.height = 13;
+  Atlas.text(c.getContext('2d'), s, 0, 0, color, 12);
+  const w = Math.min(max, c.width);
+  g.drawImage(c, Math.round(cx - w / 2), y, w, c.height);
+}
+
+/** One board's whole face as one picture, so it shrinks cleanly with distance. ways: {n, w, e} of [japanese, english] */
+function face(atlas, ways) {
+  return atlas.draw(196, 100, (g, w, h) => {
+    const bar = (x, y, bw, bh) => g.fillRect(x, y, bw, bh),
+      head = (x, y, dx, dy) => {
+        g.beginPath();
+        g.moveTo(x + dx * 10, y + dy * 10);
+        g.lineTo(x - dy * 8, y + dx * 8);
+        g.lineTo(x + dy * 8, y - dx * 8);
+        g.fill();
+      };
+    g.fillStyle = RIM;
+    bar(0, 0, w, h);
+    g.fillStyle = BLUE;
+    bar(3, 3, w - 6, h - 6);
+    g.fillStyle = '#ffffff';
+    // the junction: our way in from below, a branch to each road we may take. With no road ahead the names go up top.
+    const arm = ways.n ? 55 : 72;
+    bar(95, ways.n ? 52 : arm, 6, h - 4 - (ways.n ? 52 : arm));
+    if (ways.n) head(98, 54, 0, -1);
+    for (const [k, q] of [
+      ['w', -1],
+      ['e', 1],
+    ])
+      if (ways[k]) {
+        bar(q < 0 ? 52 : 98, arm, 46, 6);
+        head(98 + q * 46, arm + 3, q, 0);
+      }
+    if (ways.n) {
+      big(g, ways.n[0], 98, 3, 32, w - 10);
+      small(g, ways.n[1], 98, 36, w - 10);
+    }
+    for (const [k, x] of [
+      ['w', 49],
+      ['e', 147],
+    ])
+      if (ways[k]) {
+        const y = ways.n ? 61 : 24;
+        big(g, ways[k][0], x, y, ways.n ? 22 : 28, 92);
+        small(g, ways[k][1], x, y + (ways.n ? 22 : 30), 90, '#d8e8ff');
+      }
+  });
+}
+
 /** Blue overhead direction boards before each junction */
-function boards(layer, grid, say) {
+function boards(layer, grid) {
+  const made = {};
   for (const r of grid.ROADS)
     for (const { a, b, ja, jb } of between(grid, r, BOX))
       for (const [j, from, s, side] of [
@@ -65,47 +125,29 @@ function boards(layer, grid, say) {
         const m = layer.solid(p.x, p.z).at(new THREE.Matrix4().makeRotationY(Math.atan2(ux, uz)).setPosition(p.x, 0, p.z));
         m.set('#77767e', 0.05, 0.3).cyl(0, UP, 0, 0.16, 0.13, 7.6, 7);
         m.bar([0, 7.7, -0.12], [6.6, 7.7, -0.12], 0.14).bar([0, 6, -0.12], [2, 7.7, -0.12], 0.07);
-        // a dark back, a white rim and the blue face
-        const face = (x0, x1, y0, y1, z) => m.quad([x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]);
+        // a dark back and the face, rim and all
         m.set('#4a4c58', 0.08).box(4.1, 5.5, -0.02, 6.1, 3, 0.08, '');
         m.set('#77767e', 0.08).box(4.1, 6.2, -0.09, 5.9, 0.1, 0.07, '').box(4.1, 7.7, -0.09, 5.9, 0.1, 0.07, '');
-        m.set('#d8dce0', 0.35);
-        face(1.08, 7.12, 5.53, 8.47, 0.03);
-        m.set('#1c50a8', 0.42);
-        face(1.16, 7.04, 5.61, 8.39, 0.05);
-        const name = ([jp, en], x, y, k = 1) => {
-          say(m, jp, x, y, 0.08, 0.76 * k, '#ffffff', { emit: 0.95 });
-          say(m, en, x, y - 0.44, 0.08, 0.42 * k, '#ffffff', { emit: 0.9, size: 12 });
-        };
-        m.set('#ffffff', 0.75);
-        if (ways.n) {
-          arrow(m, 'n', 4.1, 6.55, 0.08, 1.35);
-          name(ways.n, 4.1, 7.55);
-        } else m.quad([2.9, 6.6, 0.08], [5.3, 6.6, 0.08], [5.3, 6.78, 0.08], [2.9, 6.78, 0.08]);
-        if (ways.n) m.set('#ffffff', 0.75).quad([4.01, 5.75, 0.08], [4.19, 5.75, 0.08], [4.19, 6.1, 0.08], [4.01, 6.1, 0.08]);
-        for (const [k, x, q] of [
-          ['w', 2.45, -1],
-          ['e', 5.75, 1],
-        ]) {
-          if (!ways[k]) continue;
-          m.set('#ffffff', 0.75).quad(
-            [4.1 + Math.min(0, q * 0.7), 6.62, 0.08],
-            [4.1 + Math.max(0, q * 0.7), 6.62, 0.08],
-            [4.1 + Math.max(0, q * 0.7), 6.78, 0.08],
-            [4.1 + Math.min(0, q * 0.7), 6.78, 0.08],
-          );
-          arrow(m, k, 4.1 + q * 0.95, 6.7, 0.08, 0.8);
-          name(ways[k], x, 6.13, 0.74);
-        }
+        const key = JSON.stringify(ways),
+          rect = (made[key] ||= face(layer.atlas, ways));
+        m.set('#ffffff', 0.75, 0, 1).sign(rect, 4.1, 5.53, 0.05, 6.04, 2.94);
       }
 }
 
 /** Street-name plate hung under a signal arm: the name of the road being crossed */
-const plate = say => (m, j, k) => {
-  const road = k === 'n' || k === 's' ? j.st : j.av;
-  m.set('#1c50a8', 0.4).box(2.3, 5.45, 0, 2.5, 0.68, 0.08, '');
-  say(m, road.jp, 2.3, 5.76, 0.06, 0.34);
-  say(m, road.name, 2.3, 5.49, 0.06, 0.24, '#d8e8ff', { size: 12 });
+const plate = atlas => {
+  const made = {};
+  return (m, j, k) => {
+    const road = k === 'n' || k === 's' ? j.st : j.av,
+      rect = (made[road.name] ||= atlas.draw(110, 30, (g, w, h) => {
+        g.fillStyle = BLUE;
+        g.fillRect(0, 0, w, h);
+        big(g, road.jp, w / 2, 0, 16, w - 2);
+        small(g, road.name, w / 2, 18, w - 2, '#d8e8ff');
+      }));
+    m.set(BLUE, 0.4).box(2.3, 5.45, 0, 2.5, 0.68, 0.08, 'bd'); // its back and edges; the face is the picture
+    m.set('#ffffff', 0.8, 0, 1).sign(rect, 2.3, 5.45, 0.04, 2.5, 0.68);
+  };
 };
 
 // ---------- kerbside things, local +z toward the road, +x along the kerb ----------
@@ -496,8 +538,8 @@ export function buildStreets(layer, grid) {
     faces = machines(layer.atlas),
     mat = groundMaterial();
   buildGround(grid, layer.group, mat);
-  const signals = buildSignals(layer, grid, plate(say));
-  boards(layer, grid, say);
+  const signals = buildSignals(layer, grid, plate(layer.atlas));
+  boards(layer, grid);
   furniture(layer, grid, say, faces);
   tunnels(layer, grid, say);
   const train = buildViaduct(layer, say);

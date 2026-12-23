@@ -386,6 +386,10 @@
   .cm[data-look='neo'] .cm-panel h2 {
     font-size: 22px;
   }
+  /* these panels are narrow here: room for the name beside the money */
+  .cm[data-look='neo'] .cm-panel.cm-side h2 {
+    font-size: 18px;
+  }
   .cm[data-look='neo'] .cm-item {
     min-height: 44px;
     margin-left: 0;

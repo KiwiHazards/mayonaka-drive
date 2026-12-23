@@ -17,7 +17,7 @@ const pipe = new Pipeline(document.getElementById('view')), scene = new THREE.Sc
 scene.add(sky, rain); const cam = new THREE.PerspectiveCamera(58, 1, .1, 1400); cam.layers.enable(1);
 const count = g => { let n = 0; g.traverse(o => { if (o.geometry) n += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); }); return Math.round(n); };
 const add = (name, size, fn) => { const t = performance.now(), layer = makeLayer(lights, { atlas: size, seed: name.length * 77 }), live = fn(layer) || {}; layer.finish(); (live.roads || []).forEach(m => roads.push(m)); scene.add(layer.group); lives.push([layer, live, name]); times[name] = Math.round(performance.now() - t); tris[name] = count(layer.group); };
-if (buildStreets) add('streets', 1024, l => buildStreets(l, grid));
+if (buildStreets) add('streets', 2048, l => buildStreets(l, grid));
 else for (const r of grid.ROADS) { const m = roadMaterial(LOOK, r.path, grid.JUNCTIONS.flatMap(j => j.roads.filter(q => q.road === r.id).map(q => q.s)).slice(0, 8)); roads.push(m); scene.add(buildRoad(LOOK, r.path, m)); for (let w = r.lo + 15; w < r.hi; w += 30) { const [x, z] = r.axis === 'z' ? [r.at + 6, w] : [w, r.at + 6]; lights.push({ x, y: 7, z, r: 27, c: lin(QUARTERS[quarterAt(x, z)].lamp).map(v => v * 5), down: 1 }); } }
 if (buildBlocks) add('blocks', 2048, l => buildBlocks(l, grid.BLOCKS, grid));
 LOOK.sky.forEach((c, k) => U.uSky.value[k].set(...lin(c))); U.uAmb.value[0].set(...lin(LOOK.amb[0])).multiplyScalar(.8); U.uAmb.value[1].set(...lin(LOOK.amb[1])).multiplyScalar(.7); U.uFog.value.set(...LOOK.fog);

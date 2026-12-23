@@ -127,6 +127,10 @@ const BY_CAR = Object.fromEntries(FINDS.map(f => [f.car, f]));
 export const CIRCLE = 200; // radius of a search area, metres
 /** Doors on Roppongi's pavement, metres along it: walkers there step round. Empty outside the campaign. */
 export const doors = [];
+/** While a car waits there (or its scene plays) walkers stay off the stretch from `from` to `to` metres past its door `at`:
+ * the scene's whole picture, which looks back down the road. `cut` counts the moments when nothing is seen, so anyone
+ * still inside may be moved at once. */
+export const hush = { at: null, cut: 0, from: -20, to: 11 };
 
 /** The find a car id stands for, or null for the seven models */
 export const findOf = car => (Object.hasOwn(BY_CAR, car) ? BY_CAR[car] : null);
