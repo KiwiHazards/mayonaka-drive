@@ -72,8 +72,17 @@ vec3 headLight(vec3 P,vec3 N){ vec3 v=P-uHead; float a=dot(v,uHeadDir); if(a<.2)
 `;
 
 const VERT = /* glsl */ `
-attribute vec3 tint; attribute vec4 fx; varying vec3 vP,vN,vC,vO; varying vec2 vUv; varying vec4 vF;
-void main(){ vec4 p=vec4(position,1.); vec3 n=normal; vC=tint; vUv=uv; vF=fx; vO=position;
+#ifdef PACKED
+attribute vec2 pal; uniform highp sampler2D uPal; // tint and fx out of a table: see pack.js
+#else
+attribute vec3 tint; attribute vec4 fx;
+#endif
+varying vec3 vP,vN,vC,vO; varying vec2 vUv; varying vec4 vF;
+void main(){
+#ifdef PACKED
+  int k=int(pal.x+.5)*2; vec4 ta=texelFetch(uPal,ivec2(k&2047,k>>11),0), tb=texelFetch(uPal,ivec2((k&2047)+1,k>>11),0); vec3 tint=ta.rgb; vec4 fx=vec4(ta.a,tb.rgb);
+#endif
+  vec4 p=vec4(position,1.); vec3 n=normal; vC=tint; vUv=uv; vF=fx; vO=position;
 #ifdef USE_INSTANCING
   p=instanceMatrix*p; n=mat3(instanceMatrix)*n;
 #endif
@@ -404,7 +413,7 @@ export class Mesher {
     return this;
   }
   get empty() {
-    return !this.i.length;
+    return !this.i?.length;
   }
   build() {
     const g = new THREE.BufferGeometry(),
@@ -420,6 +429,9 @@ export class Mesher {
         : new THREE.BufferAttribute(new Uint16Array(this.i), 1),
     );
     g.computeBoundingSphere();
+    // The lists are far bigger than what was just made from them, and district builders stay reachable from their
+    // updates: let them go. A Mesher is built once.
+    this.p = this.n = this.u = this.c = this.f = this.i = null;
     return g;
   }
   mesh(material) {

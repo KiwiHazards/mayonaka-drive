@@ -161,6 +161,7 @@ export class Campaign {
 
   // ---------- coming and going ----------
   enterMode() {
+    this.E.lighten();
     const { S, U, rig } = this.E;
     this.mode = 'roam';
     S.camp = true;

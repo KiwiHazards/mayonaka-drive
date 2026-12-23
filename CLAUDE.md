@@ -65,6 +65,7 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/slips.mjs [N]` | Pink slips, Node only: N (10,000) random sequences of stakes, wins, losses, quits, page closes, crashes, broken saves, failed writes and two devices; cars and money always add up (exits with 1) |
 | `tools/page/slips.js PART=flow`, `meet` or `rate RACES= DRIVERS= SEED= TUNE={}` | Pink slips in the game, with real reloads; the same from a real car meet; how often the automatic driver (0.9 is average) wins, per car |
 | `tools/page/interiors.js` | Cabins from the seat, looking down, through the side windows, a barn find; `VIEW='"check"'` measures hidden gauges, hands, windscreen, triangles, casual mode |
+| `tools/page/perf.js`, `tools/page/lod.js AREAS='[0,1,2,3]' SAVE=0 DRIVE=1`, `tools/page/lighten.js` | Cost by pass and memory of the geometry, to compare two builds; pictures with the thinner lists off and on, and creeping; that casual mode keeps its districts whole |
 | `tools/quality.mjs [OLD_DIR]`, `tools/page/speed.js` | The quality controller on made-up frame times (exits with 1); the speed test stepped by hand, everything as it was afterwards (`W=480 H=270`) |
 | `tools/chapter5.mjs OLD_DIR`, `tools/page/chapter5.js` | Old saves unchanged by the chapter 5 events (Node); those events driven beside the finale |
 | `tools/ending.mjs OUT W H [1]`, `tools/page/ending.js` | Pictures of the ending; that it restores everything, from downtown too, and when it may start |
@@ -138,6 +139,7 @@ The mountain pass (`di` 4, road `pass`, js/passroad.js) is the one road with hil
 | js/fx.js | Tail-light trails, smoke, sparks, underglow, event beacons |
 | js/render.js | Pipeline: HDR, bloom, road mirror, speed smear, flares, pixel / sharp / tape looks |
 | js/kit.js | `Path`, `Mesher`, `Chunks`, `Atlas` (signs), night and glow materials, lamp shader code |
+| js/lod.js, js/pack.js | Campaign only, from its first start (`lighten()` in main.js): thinner index lists of the district meshes, borrowed by each view (`pipe.lod`, `pipe.reflect`, set per level in quality.js; `material.userData.whole` keeps a mesh complete), and less memory (`release` drops the page's copy of what is on the card, `pack` puts tint and fx of downtown and the pass in a table) |
 | js/road.js | Road surface shader, tunnels, lamp posts |
 | js/cams.js | Ten cameras, in road space |
 | js/districts/*.js | The three districts (big files: grep, read by range) |
@@ -161,6 +163,7 @@ The mountain pass (`di` 4, road `pass`, js/passroad.js) is the one road with hil
 - Nothing in the garage is paid for on the first press: call `buy(what, price, run, opts)` in menu.js and put `payBar()` in the panel's foot. `parts` is what is fitted, `had` the better level still owned: value a car by `career.ownedParts`, rate it by `parts`.
 - A save is replaced with `career.replace(saved)`, never by assigning over the state: some keys exist only when there is something in them.
 - City runs are the events with `road`: `to` (a goal, any way there) or `limit` (seconds). `camp.free` is true in free roam and in them: forks are open, `gone` and `finish` are not used. With `course` (roads in order) only that way is open, and `route` keeps to it. Their `dist` is stored and `tools/net.mjs` checks it against the route.
+- A `Mesher` is built once. Once the campaign has started, district geometry other than positions and indices cannot be read after the first draw, and a restored graphics context reloads the page.
 - Events with `city` are street races (js/cityrace.js): they have `road`, `course`, `rounds` and `to` (the line), but are not city runs, so runs.js, tools/net.mjs and `onlyCarFor` skip them. They are closed to traffic; rivals there have not been balanced for any.
 - A placeholder cars file (cars-stub.js) and districts/stub.js document the interfaces; 2d-prototype/ is the first version, kept for reference.
 
