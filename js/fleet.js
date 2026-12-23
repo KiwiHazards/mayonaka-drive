@@ -5,6 +5,7 @@ import { THREE, Mesher, Atlas, V3, glowMaterial, lin, clamp, lerp } from './kit.
 import { findOf } from './finds.js';
 import { dressFind } from './finds-look.js';
 import { mirrorShells, mirrorGlass } from './mirrors.js';
+import { podHinge, podLids, podWells, podMatrix, turnLids } from './popups.js';
 import {
   createHero,
   setCoarse,
@@ -263,7 +264,7 @@ const SPEC = {
     c: 0.76,
     ar: 0.9,
     belt: BLACK,
-    pods: { x: 0.475, z: -1.62, w: 0.25, d: 0.2, h: 0.14 },
+    pods: { x: 0.475, z: -1.595, w: 0.25, d: 0.25 },
     trim: { VELOUR: '#4a3222', VELOUR2: '#8a5a30', DASH: '#5c4128', DASH2: '#7c5632' },
     exhaust: [
       [0.5, 0.235, 2.12, 0.032],
@@ -364,7 +365,7 @@ const SPEC = {
     c: 0.72,
     ar: 0.93,
     belt: BLACK,
-    pods: { x: 0.5, z: -1.72, w: 0.27, d: 0.21, h: 0.135 },
+    pods: { x: 0.495, z: -1.695, w: 0.27, d: 0.26 },
     trim: { VELOUR: '#262a38', VELOUR2: '#46588c', DASH: '#35425e', DASH2: '#4a5e86' },
     exhaust: [[0.5, 0.22, 2.27, 0.042]],
     rear: 'hatch',
@@ -1112,6 +1113,7 @@ function coach(S, c, at, id, coarse) {
   k.bak = bak;
   k.scr = scr;
   DETAIL[id](k, S, c, at, coarse);
+  if (c.pods) podWells(m, S, c.pods, id, coarse);
   return m;
 }
 
@@ -2148,42 +2150,6 @@ const wheelGeo = (id, i, coarse) => {
   );
 };
 
-/** Pop-up lamps: hinged at the back edge, flush with the bonnet when shut. Drawn in the lid's own frame */
-function podMesh(S, { x, w, d, h }, round) {
-  const m = new Mesher();
-  both(sx => {
-    const X = sx * x;
-    m.set(...HI);
-    pad(m, X, -0.008, -d / 2, w, 0.02, d, 0.01);
-    m.set(...HI);
-    m.box(X, -h, -d / 2, w - 0.012, h - 0.01, d - 0.02, 'dtf');
-    m.set('#0a090d', 0, 0.4);
-    m.box(X, -h, -d / 2 + 0.004, w - 0.014, h - 0.012, d - 0.02, 'dtlrb');
-    const f = -d + 0.012;
-    k(m, X, f, w, h);
-  });
-  return m;
-  function k(m, X, z, w, h) {
-    const y0 = -h + 0.012,
-      y1 = -0.022;
-    m.push(new THREE.Matrix4().makeRotationY(PI).setPosition(X, 0, z));
-    const q = (a, b, c, d, o) => m.quad([a, c, o], [b, c, o], [b, d, o], [a, d, o]);
-    m.set([0.42, 0.43, 0.47], 0, 0.95, 14);
-    q(-w / 2 + 0.016, w / 2 - 0.016, y0, y1, 0.004);
-    m.set(LAMP, 2.2, 0.9, 10);
-    q(-w / 2 + 0.026, w / 2 - 0.026, y0 + 0.009, y1 - 0.009, 0.006);
-    m.set(LAMP, 6.5, 0.9, 10);
-    q(-w / 2 + 0.06, w / 2 - 0.06, y0 + 0.026, y1 - 0.024, 0.008);
-    m.pop();
-  }
-}
-function podPose(S, p) {
-  const zh = p.z + p.d / 2,
-    y0 = S.top(p.x, zh),
-    dip = Math.atan2(y0 - S.top(p.x, p.z - p.d / 2), p.d);
-  return up => ({ y: y0 + 0.006 + up * (p.h - 0.012), z: zh, rx: lerp(-dip, 0.05, up) });
-}
-
 /** Pool of coloured light under the car, and the same light on the sills. Colour comes from the uCol uniform */
 const underMat = () => {
   const m = glowMaterial();
@@ -2426,17 +2392,17 @@ function buildHero(id) {
     });
     for (const w of h.parts.wheels) w.r.scale.set(c.kw, k, k);
     if (c.pods) {
-      const p = podMesh(S, c.pods).mesh(h.parts.skin),
-        pose = podPose(S, c.pods);
-      h.parts.body.add(p);
-      let up = null;
+      const H = podHinge(S, c.pods),
+        lids = podLids(new Mesher(), S, c.pods, id).mesh(h.parts.skin);
+      h.parts.body.add(lids);
+      let up = null,
+        hold = null;
+      /** For pictures and tests: 0 shut to 1 open, null to follow the lights again */
+      h.popUp = v => (hold = v);
       pods = (lights, dt, snap) => {
-        const to = lights ? 1 : 0;
-        up = up == null || snap ? to : clamp(to, up - dt * 2.6, up + dt * 2.6);
-        const e = up * up * (3 - 2 * up),
-          q = pose(e);
-        p.position.set(0, q.y, q.z);
-        p.rotation.x = q.rx;
+        const to = hold ?? (lights ? 1 : 0);
+        up = up == null || snap || hold != null ? to : clamp(to, up - dt * 2.6, up + dt * 2.6);
+        turnLids(lids, H, up * up * (3 - 2 * up) * H.open);
       };
       pods(true, 0, true);
     }
@@ -2504,16 +2470,10 @@ function rivalParts(id) {
         m = id === 'royale' ? mirrorShells(heroBody(S, { ...art.at, ...art.ca }), id, mirrorAt(S), HI, true) : coach(S, c, art, id, true),
         specs = specsOf(id);
       if (c.pods) {
-        const p = podPose(S, c.pods)(1),
-          q = podMesh(S, c.pods);
-        const M = new THREE.Matrix4().makeRotationX(p.rx).setPosition(0, p.y, p.z);
-        m.geo(q.build(), M);
-        const n = q.p.length / 3,
-          at = m.p.length / 3 - n;
-        for (let i = 0; i < n; i++) {
-          for (let j = 0; j < 3; j++) m.c[(at + i) * 3 + j] = q.c[i * 3 + j];
-          for (let j = 0; j < 4; j++) m.f[(at + i) * 4 + j] = q.f[i * 4 + j];
-        }
+        const H = podHinge(S, c.pods);
+        m.push(podMatrix(H, H.open));
+        podLids(m, S, c.pods, id, true);
+        m.pop();
       }
       // dark tub and one driver
       const ly = g.yt(g.zt[0]) - 1.288,
