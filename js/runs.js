@@ -9,7 +9,7 @@ export const runRoute = e => route({ road: e.road, s: e.s, dir: 1 }, e.to, cours
 
 /** Seconds for gold. paths: the ring's own paths */
 export function cityRun(e, spec, paths) {
-  if (!e.to) return 0;
+  if (!e.to || e.city) return 0; // races have no clock (js/cityrace.js)
   const r = runRoute(e),
     turns = r.turns.filter(t => t.kind === 'left' || t.kind === 'right'),
     legs = [];
