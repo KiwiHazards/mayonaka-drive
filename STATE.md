@@ -38,6 +38,19 @@ What only shows when they are together, and is fixed: a barn find or the ending 
 ## Gauges
 Garage, Gauges: seven clusters (40,000 to 2,400,000 yen) besides the free standard one, five light colours, and four extras (shift light, boost gauge with peak hold, start-up sweep, speed chime). Bought once, fitted per car; a new car starts with those of the car you came in. Saved as `gauges` (owned) and `cars[id].gauge` (fitted), both checked on load. A cluster with a nitro bar replaces the separate one. Check with tools/gauges.mjs.
 
+## GPS lines on the road
+Garage, GPS: besides the free map, the road line (150,000 yen, a blue line in your lane, all the way) and the racing line (600,000 yen, the fastest way through each bend for the car as it is, yellow to ease off, red to brake from the speed it is doing). Bought once, fitted per car, saved with the gauges (`gauges`, `cars[id].gauge.gps`). They follow the destination on the map, or the way of an event or battle; with neither, facing the wrong way, in photo mode or in casual mode there is no line. The racing line uses the whole width only in events without traffic, otherwise it stays on our side.
+js/racingline.js works the line out (data only, Node too), js/guide.js draws it.
+
+| Check | Result |
+|---|---|
+| `tools/line.mjs` with Tsubame, Suisei and Gekko | All good: every event, 800 random routes each, no gap or kink. A driver who only obeys the colours stays within 2.3 m of the line, and is faster on nearly every event than one with the plain line |
+| `tools/page/line.js` | All good: four drives through tunnels, forks and crossings on the line alone; when it shows and when not; stills looked at |
+| `tools/gauges.mjs` money, shop, gps (1280x720, 390x844) | All good: buying, too dear, fitting, reloading, broken saves |
+| `tools/check.sh` in parts, `net`, `gps`, `racemap`, `styles` | Pass. Physics identical, casual mode 0.0 against `main` |
+
+Laying more of the line takes 5 to 20 ms in Node, once every 340 m or so. Not judged by a person: whether that is ever felt, how braking on red feels, the brightness on a real screen, frame rate on a phone, whether the prices are right.
+
 ## Changing nights
 Task 11, js/nights.js. A campaign session picks clear (half the time), heavy rain, fog or 4 a.m.; after 15 to 20 minutes of driving it changes, about 170 m inside a tunnel (never downtown, which has none, and never during a lesson). One line names the night, the pause menu shows a small mark, Settings can keep every night clear (`nights: {off: true}` in the save, only while off). Events, shops, the title and casual mode are clear; `events.js` gives the same 24 results on every night, casual frames are identical to `main`.
 Rain: wet grip, longer streaks, deeper puddles, darker sky, far thunder with a soft patch of light (none with reduced motion). Fog: about 120 m, a glow round each lamp, far lights lost. 4 a.m.: traffic 0.15 instead of 0.8 (about 2 cars instead of 10), some signs and windows dark, blue at the horizon. Bonuses are 40% on top: fans for slides and near misses (rain), for Flat out or a chain banked after 30 s without a touch (fog), money for speed traps and for time trials started from the road (4 a.m.).

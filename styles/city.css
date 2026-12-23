@@ -201,6 +201,7 @@
     [data-screen='setup'],
     [data-screen='look'],
     [data-screen='gauges'],
+    [data-screen='gps'],
     [data-screen='starter']
   ) {
   --deck: #22302b;
@@ -224,6 +225,7 @@
     [data-screen='setup'],
     [data-screen='look'],
     [data-screen='gauges'],
+    [data-screen='gps'],
     [data-screen='starter']
   )
   .cm-panel {

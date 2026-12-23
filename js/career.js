@@ -122,7 +122,8 @@ export const PART_LEVELS = {
 };
 const PART_RATE = [0.035, 0.058, 0.09];
 export const LOOK_COST = { wheels: [0, 60000, 120000], wing: [0, 50000, 110000], glow: [0, 40000, 40000, 40000, 40000, 40000] };
-// Gauges: bought once for the whole garage, fitted car by car. kind: cluster, light (its colour) or extra (switched on and off)
+// Gauges and GPS: bought once for the whole garage, fitted car by car. kind: cluster, light (its colour), extra (switched on and off)
+// or gps (what the navigation puts on the road, js/guide.js)
 const gauge = (kind, name, jp, price, desc) => ({ kind, name, jp, price, desc });
 export const GAUGES = {
   std: gauge('cluster', 'Standard', '純正', 0, 'Digits and a bar of revs. Nothing in the way.'),
@@ -148,6 +149,15 @@ export const GAUGES = {
     'Every needle runs to the top and back as you set off. Not for the standard cluster.',
   ),
   chime: gauge('extra', 'Speed chime', '速度警告音', 10000, 'Rings three times past 105 km/h, like the family car did.'),
+  map: gauge('gps', 'Map only', '地図', 0, 'The minimap and the turn cards. Nothing on the road.'),
+  line: gauge('gps', 'Road line', '路面ガイド', 150000, 'A blue line on the road itself, in your lane, all the way there.'),
+  race: gauge(
+    'gps',
+    'Racing line',
+    'レコードライン',
+    600000,
+    'The fastest way through every bend, for this car. Yellow: ease off. Red: brake.',
+  ),
 };
 export const GAUGE_IDS = Object.keys(GAUGES);
 const LOOK_MAX = { paint: 7, wheels: 2, wing: 2, glow: 5 };
@@ -1335,6 +1345,7 @@ function cleanGauge(v, own) {
     out = {};
   if (has(o.cluster, 'cluster')) out.cluster = o.cluster;
   if (has(o.light, 'light')) out.light = o.light;
+  if (has(o.gps, 'gps')) out.gps = o.gps;
   for (const k of GAUGE_IDS) if (o[k] === true && has(k, 'extra')) out[k] = true;
   return Object.keys(out).length ? out : null;
 }
@@ -1565,6 +1576,7 @@ export class Career {
   gaugeFitted(id, k) {
     const f = this.state.cars[id]?.gauge,
       kind = GAUGES[k]?.kind;
+    if (kind === 'gps') return (f?.gps || 'map') === k;
     return kind === 'extra' ? !!f?.[k] : kind === 'light' ? f?.light === k : (f?.cluster || 'std') === k;
   }
   /** Buying also fits it, except the chime, which stays off until it is switched on */

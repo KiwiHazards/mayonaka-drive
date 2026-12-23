@@ -120,20 +120,25 @@ export function coursePlace(c, d) {
   }
 }
 const lapLength = RING.reduce((n, id) => n + ROAD[id].to - ROAD[id].from, 0);
+/** The way a loop event goes from metre a to metre b, as the legs of a route */
+export function courseLegs(c, a, b) {
+  const legs = [];
+  let { road, s } = coursePlace(c, a),
+    left = b - a;
+  while (left > 0.01) {
+    const R = ROAD[road],
+      n = Math.min(left, R.to - s);
+    if (n > 0.01) legs.push({ road, a: s, b: s + n });
+    left -= n;
+    road = RING[(RING.indexOf(road) + 1) % RING.length];
+    s = ROAD[road].from;
+  }
+  return legs;
+}
 /** A loop event's way as lines on the plan: what is still to drive (a lap of it at most) and what is behind */
 export function courseLines(c) {
   const line = (a, b) => {
-    const legs = [];
-    let { road, s } = coursePlace(c, a),
-      left = b - a;
-    while (left > 0.01) {
-      const R = ROAD[road],
-        n = Math.min(left, R.to - s);
-      if (n > 0.01) legs.push({ road, a: s, b: s + n });
-      left -= n;
-      road = RING[(RING.indexOf(road) + 1) % RING.length];
-      s = ROAD[road].from;
-    }
+    const legs = courseLegs(c, a, b);
     return legs.length ? routeLine({ legs }) : [];
   };
   const gone = clamp(c.gone, 0, c.dist),
@@ -1501,6 +1506,10 @@ export function createGps(kit) {
     stats,
     get nav() {
       return nav;
+    },
+    /** The route being followed, or null when nothing is guided: for the line on the road (js/guide.js) */
+    get following() {
+      return target && nav && guiding() ? nav : null;
     },
     get view() {
       return view;
