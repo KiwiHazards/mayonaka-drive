@@ -35,8 +35,10 @@ export class Pipeline {
     this.canvas = canvas;
     this.level = 0;
     this.look = 'pixel';
-    // Acts only in campaign mode; casual mode is drawn as it always was, whatever it says.
+    // Both act only in campaign mode; casual mode is drawn as it always was, whatever they say.
+    // lod: 0 everything in the main view, 1 leaves out what is under a pixel, 2 goes twice as far with that.
     // reflect: 0 reflections drawn like the main view, 1 from thinner lists, 2 thinner still and only 420 m deep.
+    this.lod = 1;
     this.reflect = 1;
     this.campaign = false;
     this.eye = V3(0, 0, 0);
@@ -240,13 +242,17 @@ export class Pipeline {
       r.setRenderTarget(this.mirrorRT);
       r.clear();
       for (const m of roads) m.uniforms.uRefOn.value = 0;
+      if (campaign && this.lod) this.thin(this.mc, 72, this.lod);
       r.render(scene, this.mc);
+      LOD.give();
       back.mesh.visible = true;
     }
     for (const m of roads) m.uniforms.uRefOn.value = 1;
     r.setRenderTarget(this.main);
     r.clear();
+    if (campaign && this.lod) this.thin(cam, this.H, this.lod);
     r.render(scene, cam);
+    LOD.give();
     this.calls = r.info.render.calls;
     this.tris = r.info.render.triangles;
     const { pre, dn, up, fin, dl, ul } = this;
