@@ -22,10 +22,10 @@ export function steering(angle) {
 }
 
 export function createThumbs() {
-  const set = { auto: false, tilt: false, clear: false, swap: false, size: 'normal' };
+  const set = { auto: false, tilt: false, clear: false, swap: false, slide: false, size: 'normal' };
   try {
     const o = JSON.parse(localStorage[KEY] || '{}');
-    for (const k of ['auto', 'tilt', 'clear', 'swap']) set[k] = o[k] === true;
+    for (const k of ['auto', 'tilt', 'clear', 'swap', 'slide']) set[k] = o[k] === true;
     if (Object.hasOwn(SIZES, o.size)) set.size = o.size;
   } catch {}
   let angle = 0,
@@ -40,6 +40,7 @@ export function createThumbs() {
       st = document.body.style;
     c.toggle('t-swap', set.swap);
     c.toggle('t-clear', set.clear);
+    c.toggle('t-slide', set.slide);
     if (set.size === 'normal') (st.removeProperty('--thumb'), st.removeProperty('--thumb-lift'));
     else (st.setProperty('--thumb', SIZES[set.size] + 'px'), st.setProperty('--thumb-lift', Math.max(0, SIZES[set.size] - 66) + 'px'));
   };
@@ -137,6 +138,7 @@ export function createThumbs() {
         ),
         button(() => 'Buttons: ' + (set.clear ? 'see-through' : 'solid'), flick('clear')),
         button(() => 'Gas and brake: ' + (set.swap ? 'left hand' : 'right hand'), flick('swap')),
+        button(() => 'Drift gauge: ' + (set.slide ? 'shown' : 'hidden'), flick('slide')),
         help,
       ];
     },

@@ -1328,7 +1328,7 @@ export class Campaign {
       k.mult = Math.min(6, 1 + k.n * 0.5);
       this.body.nitro = Math.min(this.body.spec.nitro, this.body.nitro + 0.35);
       this.E.P.sfx?.(snd || 'skill', clamp(k.mult / 6, 0.2, 1));
-      this.E.pop(name, 'skill');
+      this.E.pop(name, 'skill trick');
     }
     k.points += pts;
     this.nights.feat(k, name, pts);

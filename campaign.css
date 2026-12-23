@@ -1675,3 +1675,95 @@
   inset: 0;
   overflow: hidden;
 }
+
+/* ---- a phone while driving: nothing in the middle of the road. Skill points and messages are plain bright text at the right, under the speed */
+@media (hover: none) {
+  body:not(.t-slide) .cm .hud-slide {
+    display: none;
+  }
+  body:not(.menu) .cm {
+    --side: 138px;
+  }
+  body:not(.menu) .cm:has(.cm-hud.racing) {
+    --side: 172px;
+  }
+  body:not(.menu) .gauged .cm {
+    --side: calc(var(--gauge-h) + 66px);
+  }
+  body:not(.menu) .gauged .cm:has(.cm-hud.racing) {
+    --side: calc(var(--gauge-h) + 100px);
+  }
+  body:not(.menu) .cm .cm-hud .hud-skill,
+  body:not(.menu) .cm .cm-pops {
+    left: auto;
+    right: 12px;
+    translate: none;
+    justify-items: end;
+    text-align: right;
+    pointer-events: none;
+  }
+  body:not(.menu) .cm .cm-hud .hud-skill {
+    top: var(--side);
+    min-width: 0;
+    max-width: 60cqw;
+    padding: 0;
+    gap: 0;
+    background: none;
+    box-shadow: none;
+  }
+  body:not(.menu) .cm .hud-skill .hud-gauge {
+    display: none;
+  }
+  body:not(.menu) .cm .hud-skill *,
+  body:not(.menu) .cm .cm-pops .cm-pop {
+    color: #fff04d !important;
+    text-shadow:
+      1px 1px 0 #0a0612,
+      -1px 1px 0 #0a0612,
+      0 0 4px #0a0612;
+  }
+  body:not(.menu) .cm .hud-pts,
+  body:not(.menu) .cm .hud-mult {
+    font-size: 20px;
+  }
+  body:not(.menu) .cm .hud-names {
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  body:not(.menu) .cm .cm-pops {
+    top: calc(var(--side) + 42px) !important;
+    gap: 0;
+    white-space: normal;
+    max-width: 52%;
+  }
+  body:not(.menu) .cm .cm-pops .cm-pop {
+    padding: 0;
+    font-size: 15px;
+    background: none;
+    box-shadow: none;
+    clip-path: none;
+    border: 0;
+  }
+  body:not(.menu) .cm .cm-pops .cm-pop:is(.warn, .bad) {
+    color: #ff9d8f !important;
+  }
+  /* each trick is already named under the points */
+  body:not(.menu) .cm .cm-pops .trick {
+    display: none;
+  }
+}
+/* upright, the turn card is at the right as well: below it */
+@media (hover: none) and (max-width: 560px) {
+  body:not(.menu) .cm:has(.gps-card:not([hidden])) {
+    --side: 244px;
+  }
+  body:not(.menu) .cm:has(.cm-hud.racing .gps-card:not([hidden])) {
+    --side: 286px;
+  }
+  body:not(.menu) .gauged .cm:has(.gps-card:not([hidden])) {
+    --side: calc(var(--gauge-h) + 158px);
+  }
+  body:not(.menu) .gauged .cm:has(.cm-hud.racing .gps-card:not([hidden])) {
+    --side: calc(var(--gauge-h) + 194px);
+  }
+}
