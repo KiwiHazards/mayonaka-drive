@@ -5,14 +5,14 @@ Last updated 23 December 2026.
 Repository: https://github.com/KiwiHazards/mayonaka-drive (public), default branch `main`.
 
 ## Live
-Artifact "Mayonaka drive: Tokyo", https://claude.ai/artifact/WRfDi1CqaMZNJMfxJpdX91 (public). Everything in `main` up to the commit that wrote this line, version `1798008365-4394`.
+Artifact "Mayonaka drive: Tokyo", https://claude.ai/artifact/WRfDi1CqaMZNJMfxJpdX91 (public). Everything in `main` up to the commit that wrote this line, version `1798018467-d4df`.
 Newest part: lessons and How to play, a clean screen while driving, the race map, reversing, hitboxes and walls. Drifting is new too: the handbrake turns the car for as long as it is held (90s and 180s), slides hold at 25 to 50 degrees and swing over, all in `swing` and `loosen` in js/drive.js, checked by `tools/slides.mjs`. While no slide is on, the physics are bit for bit what they were. Its feel has not been judged by hand. Before that: start-up screens (HZRDS Studios, Chameleon Camps, autosave notice, start screen), save account, autosave icon, FPS counter. Start-up smoothness and its sounds have not been judged on real hardware.
 
 ## Tried and dropped: leaving out hidden buildings in Shinjuku
 A baked list of what each 10 m of road can see: with a safe margin it saved only 6 to 7% of a frame's triangles (the blocks are 90 m long, so most show somewhere) and a few pixels still differed. An iPhone holds 60 fps in five of six scenes of the speed test and 56 in Shinjuku with heavy traffic, so it was not worth it.
 
 ## Website and home screen
-The files run as they are on any web server. GitHub Pages (Settings, Pages, Deploy from a branch, main) has to be switched on by the owner of the repository; the address is then https://kiwihazards.github.io/mayonaka-drive/. On an iPhone: Safari, Share, Add to Home Screen opens it full screen with its own icon.
+The files run as they are on any web server. GitHub Pages serves `main` at https://kiwihazards.github.io/mayonaka-drive/, a minute or two after every push. On an iPhone: Safari, Share, Add to Home Screen opens it full screen with its own icon.
 There is no cloud copy of saves there: they stay on the device, and the home screen app and Safari each keep their own. Save account, "Move a save by code" carries one over.
 
 ## Hidden parts, tougher "Shake them", rivals that crash
