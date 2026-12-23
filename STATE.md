@@ -5,7 +5,7 @@ Last updated 23 December 2026.
 Repository: https://github.com/KiwiHazards/mayonaka-drive (public), default branch `main`.
 
 ## Live
-Artifact "Mayonaka drive: Tokyo", https://claude.ai/artifact/WRfDi1CqaMZNJMfxJpdX91 (public). Everything in `main` up to the commit that wrote this line, version `1798003279-5ff8`.
+Artifact "Mayonaka drive: Tokyo", https://claude.ai/artifact/WRfDi1CqaMZNJMfxJpdX91 (public). Everything in `main` up to the commit that wrote this line, version `1798008365-4394`.
 Newest part: lessons and How to play, a clean screen while driving, the race map, reversing, hitboxes and walls. Drifting is new too: the handbrake turns the car for as long as it is held (90s and 180s), slides hold at 25 to 50 degrees and swing over, all in `swing` and `loosen` in js/drive.js, checked by `tools/slides.mjs`. While no slide is on, the physics are bit for bit what they were. Its feel has not been judged by hand. Before that: start-up screens (HZRDS Studios, Chameleon Camps, autosave notice, start screen), save account, autosave icon, FPS counter. Start-up smoothness and its sounds have not been judged on real hardware.
 
 ## Hidden parts, tougher "Shake them", rivals that crash
