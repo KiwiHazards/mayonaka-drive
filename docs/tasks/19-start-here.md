@@ -1,0 +1,63 @@
+# Tasks 20 to 40: start here
+
+Plans for the next features, taken from the best racing games and some that are new. Read this page, then CLAUDE.md and STATE.md, then one brief. One task at a time, one branch and one pull request for each.
+
+| Task | What | Size | Track |
+|---|---|---|---|
+| 20 | [2 Fast 2 Furious pack](20-fast-pack.md) | big | being built |
+| 21 | [Hot pursuit pack](21-hot-pursuit.md) | big | A |
+| 22 | [Tokyo Drift pack](22-tokyo-drift.md) | big | B |
+| 23 | [The city plays along](23-city-plays-along.md) | big | B |
+| 24 | [Last train](24-last-train.md) | medium | B |
+| 25 | [Night taxi](25-night-taxi.md) | medium | A |
+| 26 | [Lights out](26-lights-out.md) | medium | A |
+| 27 | [Your car remembers](27-car-remembers.md) | medium | A |
+| 28 | [A rival who learns you](28-mystery-rival.md) | medium | A |
+| 29 | [Follow the sound](29-follow-the-sound.md) | medium | B |
+| 30 | [Rewind](30-rewind.md) | medium | A |
+| 31 | [Seasons](31-seasons.md) | big | B |
+| 32 | [Custom paint](32-paint-shop.md) | big | B |
+| 33 | [Friend ghosts](33-friend-ghosts.md) | small | B |
+| 34 | [Takedowns](34-takedowns.md) | small | A |
+| 35 | [Pick your own way](35-free-routes.md) | big | A |
+| 36 | [The gutter trick](36-gutter-trick.md) | small | B |
+| 37 | [Jump into traffic](37-jump-in.md) | big | A |
+| 38 | [Slide boost](38-slide-boost.md) | small | B |
+| 39 | [Film replays](39-replays.md) | big | after 30 |
+| 40 | [Racing online](40-online-races.md) | very big | not now |
+
+Two people can work at once: track A is mostly rivals, police and driving, track B is mostly places, looks and sound. Suggested order for A: 21, 26, 30, 25, then the rest. For B: 23, 24, 22, 33, then the rest. Before starting, look at the open pull requests, so that nothing is built twice.
+
+## To begin
+Tell your assistant: "Read docs/tasks/19-start-here.md in KiwiHazards/mayonaka-drive and do task 21" (or another number).
+
+```bash
+git fetch origin main
+```
+```bash
+git switch -c task-21-hot-pursuit origin/main
+```
+
+## What the owner has decided
+- Casual mode never changes: not a pixel, not a sound. Everything here is for the campaign.
+- Very little on the screen while driving, like other racing games. **On a phone nothing may cover the middle of the road**: messages and points are plain bright text at the right, under the speed. The drift gauge stays hidden there.
+- No health or spirit bars. A duel is won on the road. Bosses never crash.
+- Signs and lamps never flash at random. No barriers inside tunnels.
+- Events should be fun and possible first, then hard. The tofu runs were once impossible, and the first Shake them too easy.
+- Look and sound: jazz, late night, Tokyo, high quality pixel art.
+
+## Rules for all of them
+- Only add. Existing events, prices, rewards, times and their order stay as they are. New events go at the end of `EVENTS`, are never needed for the story, and pay no less than the cheapest event of their chapter.
+- The feature lives in its own files. Shared files (campaign.js, main.js, menu.js, career.js) get small hooks, with nothing moved or reformatted.
+- Only one activity at a time in free roam. Nothing starts during an event, a chase, a lesson or a menu.
+- Keyboard, touch and gamepad, at 1280x720, 390x844 and 844x390. A new phone button needs a very good reason: reuse one that has no meaning at that moment.
+- Must stay smooth on an iPhone: nothing made per frame, cars from a pool, no cost while it is not in use.
+- New save fields are checked on load, small, and left out until there is something in them. A broken one never costs a player anything.
+- Only invented names and brands. Plain, short words in sentence case, small Japanese accents, no long dashes. New Japanese characters: tools/glyphs.py.
+- After adding a file in js/: `node tools/preload.mjs write`. Two or three lines in How to play (js/lessons.js).
+
+## Handing it over
+1. `tools/check.sh quick`, `tools/check.sh keys`, `tools/touch.mjs` in both phone sizes and `tools/check.sh casual BASE` pass, with your own test added to CLAUDE.md's table.
+2. Pictures of it on desktop and phone, looked at.
+3. A short section in STATE.md: what it does, what was checked with numbers, what nobody has checked. Feel, sound and frame rate cannot be judged in a headless browser.
+4. A pull request. Do not push to `main`: it is the live website. The owner's session merges, puts it live and updates the artifact.
