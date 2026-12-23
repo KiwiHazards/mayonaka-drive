@@ -190,6 +190,10 @@ const GLOW = [
   ['akiba-front', 'chuo', [-5.4, 1.6, 600], [-16, 6, 612]],
   ['akiba-corner', 'chuo', [-5.4, 1.6, 462], [-14, 9, 490]],
   ['akiba-far', 'chuo', [-2.1, 3, 340], [0, 7, 640]],
+  // the shops' own neon, from the lane
+  ['shop-yasukuni', 'yasukuni', [-2.1, 1.6, 1024], [-12, 4.5, 1048]],
+  ['shop-harumi', 'harumi', [-2.1, 1.6, 146], [-12, 4.5, 170]],
+  ['shop-chuo', 'chuo', [-2.1, 1.6, 104], [-12, 4.5, 128]],
 ];
 async function glow() {
   for (const night of ['clear', 'rain', 'fog']) {
