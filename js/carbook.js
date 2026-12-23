@@ -5,9 +5,9 @@ import { modelOf } from './finds.js';
 const g = (kind, need) => ({ kind, need });
 export const BOOK = {
   momo: [g('km', 30), g('tofu', 2), g('limit', 3), g('chain', 4000)],
-  tsubame: [g('km', 40), g('slide', 1500), g('limit', 3), g('slides', 2)],
+  tsubame: [g('km', 40), g('slide', 500), g('limit', 3), g('slides', 2)],
   royale: [g('km', 80), g('tofu', 3), g('speed', 200), g('battle', 2)],
-  kagero: [g('km', 50), g('slide', 2500), g('chain', 10000), g('slides', 3)],
+  kagero: [g('km', 50), g('slide', 1000), g('chain', 10000), g('slides', 3)],
   suisei: [g('km', 60), g('speed', 250), g('chain', 12000), g('clock', 3)],
   raiden: [g('km', 80), g('speed', 260), g('rain', 3), g('battle', 3)],
   gekko: [g('km', 100), g('speed', 300), g('clock', 4), g('battle', 3)],

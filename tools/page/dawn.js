@@ -1,8 +1,13 @@
-// PORT=8123 node tools/page.mjs OUT page/dawn.js ONLY=all WHO=good SEEDS=1 PART=drive : the dawn targets and the car book in the game.
-// PART=drive: each event of ONLY (comma list, or all) is driven after the finale by an automatic driver in a well-built car of the
-// event's class (S where any car may enter), and the line shows gold, the dawn target, what was reached and whether it counted.
-// WHO=average drives like an average player (skill 0.9, no nitro). THIN=0 clears the road: the automatic driver is poor at
-// traffic, and this shows the pace of the car and the line. USE: a car id instead. SEEDS: tries, until one meets it.
+// PORT=8123 node tools/page.mjs OUT page/dawn.js PART=rules|frame|drive [ONLY= WHO= SEEDS= THIN= USE= TOP=] : dawn times and the car
+// book in the game.
+// PART=rules: for every type of event, a run that ends just short of its dawn target and one that reaches it, through the real end of
+// an event, with what the event card and the results card show; then a goal of every kind of the car book, reached in the game.
+// PART=frame: the plate frame on all seven cars: inside the hitbox, switched off again, and the car as built without it.
+// PART=drive: each event of ONLY (comma list, all, or the sample) is driven after the finale by an automatic driver in a well-built
+// car of the event's class (S where any car may enter); the line shows gold, the dawn target, what was reached and whether it counted.
+// WHO=average drives like an average player (skill 0.9, no nitro). SEEDS: tries, until one meets it. USE: a car id instead.
+// THIN=0 clears the road: the automatic driver is poor in traffic, and this shows the pace of the car and the line.
+// "Shake them" is driven by the police's own driver: page/police.js WHAT=shake SHAKE=shake3 WHO=quick RUNS=8.
 const { profile } = await import('./js/drive.js'),
   K = await import('./js/career.js'),
   N = await import('./js/net.js'),
@@ -21,7 +26,9 @@ const arg = (v, d) => (/^[A-Z]+$/.test(v) ? d : v),
   who = arg('WHO', 'good'),
   good = who === 'good',
   seeds = +arg('SEEDS', 1),
-  only = arg('ONLY', 'all'),
+  SAMPLE = 'hello,boss1,clock1,clock2,tofu1,tofu2,drift1,drift3,city1,city5,shut1,pass5,street1,wet5',
+  only = arg('ONLY', SAMPLE),
+  part = arg('PART', 'drive'),
   out = [],
   b = C.body;
 let seed = 1;
@@ -156,9 +163,9 @@ function driver(e) {
     const a = passDriver(D, C, S, P, {
       nitro: good && !tofu,
       keys: false,
-      skill: tofu ? (good ? 0.8 : 0.62) : good ? 0.97 : 0.82,
+      skill: tofu ? (good ? 0.62 : 0.55) : good ? 0.97 : 0.82,
       slide: e.type === 'drift' ? 0.55 : 0,
-      line: good ? 0.8 : 0.6,
+      line: good && !tofu ? 0.8 : 0.6,
     });
     a.go(e.dir || 1);
     return () => {};
@@ -225,7 +232,7 @@ function driver(e) {
     }
     const line = cityLine(e);
     if (line) return () => C.mode === 'run' && follow(line, tofu ? (good ? 0.86 : 0.72) : good ? 1 : 0.9);
-    const a = router(D, C, S, N, tofu ? 30 : good ? 52 : 34, false, good ? 11 : 9, true);
+    const a = router(D, C, S, N, tofu ? +arg('TOP', 43) : good ? 52 : 34, false, tofu ? 9 : good ? 11 : 9, true);
     let set = false;
     return () => {
       if (C.mode !== 'run') return;
@@ -236,7 +243,7 @@ function driver(e) {
   if (e.type === 'drift') return drifter(good ? 27 : 24);
   if (tofu) {
     // slow hands and feet, as page/tofu.js's careful driver: early, soft, and no nitro
-    const prof = sp => profile(sp, g => C.curveG(g), C.loop, { skill: good ? TOFU : 0.74, line: good ? 0.95 : 1.05, wet: e.rain ? 1 : 0 });
+    const prof = sp => profile(sp, g => C.curveG(g), C.loop, { skill: good ? 0.72 : 0.74, line: good ? 0.95 : 1.05, wet: e.rain ? 1 : 0 });
     return () => {
       window.pilot(C, S, { prof });
       const read = C.read;
@@ -368,8 +375,10 @@ function drive(e, id, parts) {
   return res;
 }
 
-if ('PART' === 'drive' || /^[A-Z]+$/.test('PART')) {
-  car0.state.done.final = { medal: 'gold', best: 300 };
+car0.state.done.final = { medal: 'gold', best: 300 };
+if (part === 'rules') await rules();
+if (part === 'frame') await frame();
+if (part === 'drive') {
   for (const e of K.EVENTS) {
     if (only !== 'all' && !only.split(',').includes(e.id)) continue;
     if (e.type === 'shake') continue; // driven by the police's own driver: page/police.js WHAT=shake
@@ -387,6 +396,7 @@ if ('PART' === 'drive' || /^[A-Z]+$/.test('PART')) {
       // the drifter suits some cars better than others: any car of the class may be taken
       let using = id,
         kit = parts;
+      if (e.type === 'tofu' && n % 2) kit = {}; // a gentle run can be easier in the car as built
       if (e.type === 'drift' && !/^[a-z]/.test('USE')) {
         // cars of the class, as built and then as bought
         const fit = ['raiden', 'kagero', 'tsubame', 'suisei', 'gekko'].filter(x => K.CLASSES.indexOf(K.ratingOf(x, {}).class) <= K.CLASSES.indexOf(cls));
@@ -405,6 +415,191 @@ if ('PART' === 'drive' || /^[A-Z]+$/.test('PART')) {
         ` (time ${best.time?.toFixed(1)} score ${+(best.score ?? 0).toFixed(2)} place ${best.place ?? '-'} lead ${best.lead?.toFixed(0) ?? '-'} ${best.medal ?? best.why ?? 'no medal'})` +
         ` ratio ${best.v == null || !par ? (t.kind === 'lead' && best.lead != null ? (best.lead / DAWN.length(e)).toFixed(3) : '-') : (best.v / par).toFixed(3)} ${best.met ? 'MET' : 'missed'}${text}`,
     );
+  }
+}
+
+/** Ends the run under way as if it had gone like this, and waits for the results */
+function finishAs(e, over) {
+  res = null;
+  for (let i = 0; i < 900 && C.mode !== 'run'; i++) C.update(1 / 60);
+  if (over.time != null) C.time = over.time;
+  if (over.spill != null) C.spill = over.spill;
+  if (over.score != null) C.score = over.score;
+  if (over.lead != null) {
+    C.place = 1;
+    C.gone = Math.max(...C.rivals.map(r => r.gone)) + over.lead;
+  }
+  C.end(true);
+  for (let i = 0; i < 600 && !res; i++) C.update(1 / 60);
+  return res;
+}
+function begin(e, id = 'gekko') {
+  car0.state.current = id;
+  C.roam();
+  C.fit();
+  C.start(e.id);
+}
+
+async function rules() {
+  const say = (ok, text) => out.push(`${ok ? 'ok  ' : 'FAIL'} ${text}`),
+    menu = D.menu(),
+    text = () => document.querySelector('.cm')?.textContent || '';
+  // one of every type, and of every kind of street
+  for (const eid of ['clock1', 'tofu1', 'drift1', 'hello', 'boss1', 'shake1', 'city1', 'shut1', 'pass1', 'pass5', 'street1', 'street2']) {
+    const e = K.eventById(eid),
+      cls = DAWN.dawnClass(e),
+      id = MODEL[cls];
+    car0.state.cars[id].parts = build(id, cls);
+    delete car0.state.dawn;
+    const t = car0.dawnTarget(e),
+      at = d =>
+        t.kind === 'time'
+          ? { time: t.value + d, spill: 0.05 }
+          : t.kind === 'score'
+            ? { score: Math.round(t.value - d * 10) }
+            : { time: 100, lead: t.value - d };
+    begin(e, id);
+    const miss = finishAs(e, at(t.kind === 'lead' ? 1 : 0.1));
+    say(miss?.dawn && !miss.dawn.met && !car0.state.dawn, `${eid} ${e.type}: just short (${miss?.dawn?.value?.toFixed(1)} against ${t.value}), nothing kept`);
+    menu.results(e, miss);
+    say(/Dawn/.test(text()) && /Not yet/.test(text()), `${eid}: the results say not yet`);
+    menu.close();
+    const medal = car0.state.done[eid]?.medal;
+    begin(e, id);
+    const hit = finishAs(e, at(t.kind === 'lead' ? -1 : -0.1));
+    say(hit?.dawn?.met && hit.dawn.first && car0.state.dawn?.[eid] != null, `${eid}: reached (${hit?.dawn?.value?.toFixed(1)}) and kept; medal ${medal} then ${car0.state.done[eid]?.medal}`);
+    menu.results(e, hit);
+    say(/Reached/.test(text()), `${eid}: the results say reached`);
+    menu.close();
+    menu.open('event', eid);
+    say(/Dawn/.test(text()) && /Reached:/.test(text()), `${eid}: the card shows the target and what was reached`);
+    menu.close();
+  }
+  delete car0.state.dawn;
+  begin(K.eventById('tofu1'), 'kagero');
+  say(!finishAs(K.eventById('tofu1'), { time: 1, spill: 0.2 }).dawn.met, 'tofu with a fifth spilled does not count, however quick');
+  delete car0.state.done.final;
+  begin(K.eventById('clock1'), 'kagero');
+  say(!finishAs(K.eventById('clock1'), { time: 1 }).dawn && !car0.state.dawn, 'before the finale there is no dawn');
+  menu.open('event', 'clock1');
+  say(!/Dawn/.test(text()), 'and the card says nothing of it');
+  menu.close();
+  menu.open('records');
+  say(!/Dawn times/.test(text()) && /Car book/.test(text()), 'Records has the car book but no dawn line yet');
+  menu.close();
+  car0.state.done.final = { medal: 'gold', best: 300 };
+
+  // ---- the car book: a goal of every kind, reached in the game
+  delete car0.state.book;
+  const row = (m, k) => car0.state.book?.[m]?.[k] || 0,
+    need = m => ((car0.state.book ||= {})[m] ||= {}),
+    take = id => {
+      car0.state.cars[id].parts = build(id, 'S');
+      car0.state.current = id;
+      delete C.read;
+      C.roam();
+      C.fit();
+    };
+  take('tsubame');
+  C.put(1, 400, -2.1, 25);
+  C.clearTraffic();
+  step(3, { gas: true });
+  say(row('tsubame', 'km') > 0.04, `km: ${row('tsubame', 'km').toFixed(3)} after three seconds of road`);
+  need('tsubame').km = 39.99;
+  step(3, { gas: true });
+  say(row('tsubame', 'km') === 40, 'km: the goal is reached and it stops there');
+  // one long slide: the stock car, swung from side to side on the longest straight downtown
+  car0.state.cars.tsubame.parts = {};
+  C.fit();
+  C.start('city3');
+  for (let i = 0; i < 900 && C.mode !== 'run'; i++) C.update(1 / 60);
+  C.E.setRoad('yasukuni');
+  b.place(200, -2.1, 21.2, 0);
+  C.dA = C.dT = C.time = 0;
+  let side = 1;
+  // (found by trying many ways of holding the wheel)
+  C.read = () => {
+    const i = C.inp,
+      off = b.psi + b.beta + b.lat * 0.14;
+    if (off > 0.22) side = -1;
+    if (off < -0.22) side = 1;
+    i.nos = i.brake = i.hand = i.up = i.down = 0;
+    i.steer = Math.max(-1, Math.min(1, side * 1.36 - off * 1.07 - (b.r || 0) * 0.037));
+    i.gas = Math.abs(b.beta) > 1.23 || b.speed > 33.8 ? 0.37 : 1;
+    if (C.time < 0.3) i.hand = 1;
+    return i;
+  };
+  for (let t = 0; t < 25 && b.s < 1380 && row('tsubame', 'slide') < 500; t += 1 / 60) C.update(1 / 60);
+  delete C.read;
+  say(row('tsubame', 'slide') === 500, `slide: ${row('tsubame', 'slide')} points in one slide`);
+  take('momo');
+  for (let i = 0; i < 12; i++) C.feat('Near miss', 400, true);
+  C.dropSkill(true);
+  say(row('momo', 'chain') === 4000, `chain: banked, ${row('momo', 'chain')}`);
+  take('royale');
+  C.put(1, 500, -2.1, 62);
+  step(1, { gas: true });
+  say(row('royale', 'speed') === 0, 'speed: nothing on the expressway');
+  take('suisei');
+  C.put(2, 500, -2.1, 72);
+  C.clearTraffic();
+  step(1, { gas: true });
+  say(row('suisei', 'speed') === 250, `speed: ${row('suisei', 'speed')} km/h on Tokyo Bay`);
+  take('raiden');
+  for (let i = 0; i < 3; i++) C.career.battle('riku', true);
+  say(row('raiden', 'battle') === 3, 'battle: three highway battles won');
+  const gold = (eid, id, over, times) => {
+    for (let i = 0; i < times; i++) {
+      begin(K.eventById(eid), id);
+      finishAs(K.eventById(eid), over);
+    }
+  };
+  need('momo').km = 30;
+  gold('clock1', 'momo', { time: 5 }, 3);
+  say(row('momo', 'limit') === 3, 'limit: three golds in a class-limit event');
+  gold('tofu1', 'momo', { time: 5, spill: 0 }, 2);
+  say(row('momo', 'tofu') === 2 && car0.worn('momo', {}).frame === 1, 'tofu: delivered whole twice; all four of the Momo done, frame on');
+  gold('drift1', 'tsubame', { score: 9000 }, 2);
+  say(row('tsubame', 'slides') === 2, 'slides: two drift golds');
+  gold('clock2', 'suisei', { time: 5 }, 3);
+  say(row('suisei', 'clock') === 3, 'clock: three time trial golds');
+  gold('tofu2', 'raiden', { time: 5, spill: 0 }, 3);
+  say(row('raiden', 'rain') === 3, 'rain: three golds in the rain');
+  menu.open('book');
+  say(/Plate frame: on/.test(text()), 'the book page shows the Momo complete');
+  document.querySelector('[data-k="book-momo"]').click();
+  say(/Plate frame: off/.test(text()) && !car0.worn('momo', {}).frame, 'a press takes the frame off');
+  document.querySelector('[data-k="book-momo"]').click();
+  say(car0.worn('momo', {}).frame === 1, 'and another puts it back');
+  menu.close();
+  menu.open('garage');
+  say(/Car book/.test(text()) && !!document.querySelector('.dw-seal'), 'the garage shows the open car’s goals and the seal');
+  menu.close();
+}
+
+async function frame() {
+  const { buildCar } = await import('./js/fleet.js'),
+    { HULL } = await import('./js/crash.js'),
+    say = (ok, text) => out.push(`${ok ? 'ok  ' : 'FAIL'} ${text}`);
+  for (const id of K.CAR_IDS) {
+    const h = buildCar(id),
+      meshes = () => {
+        let n = 0;
+        h.group.traverse(o => o.isMesh && o.visible && n++);
+        return n;
+      },
+      before = meshes();
+    h.setParts({ frame: 1 });
+    const f = h.group.getObjectByName('book-frame');
+    f.geometry.computeBoundingBox();
+    const box = f.geometry.boundingBox,
+      [len, wid, off = 0] = HULL[id];
+    say(
+      meshes() === before + 1 && box.max.z <= len / 2 + off + 0.001 && box.min.z > 1.4 && Math.max(-box.min.x, box.max.x) < wid / 2,
+      `${id}: frame y ${box.min.y.toFixed(2)} to ${box.max.y.toFixed(2)}, z to ${box.max.z.toFixed(3)} (hitbox ends ${(len / 2 + off).toFixed(3)}), ${f.geometry.index.count / 3} triangles`,
+    );
+    h.setParts({});
+    say(meshes() === before && !f.visible, `${id}: off again, as built`);
   }
 }
 return out.join('\n');

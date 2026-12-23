@@ -112,10 +112,10 @@ function plateFrame(id, S) {
     low = y - 0.024,
     high = y + w / 2 + 0.012;
   m.set(...BRASS);
-  for (const h of [low, high]) m.box(0, h, z + 0.008, x * 2 + 0.018, 0.018, 0.016, '');
-  for (const sx of [-x, x]) m.box(sx, low, z + 0.008, 0.018, high - low + 0.018, 0.016, '');
+  for (const h of [low, high]) m.box(0, h, z + 0.004, x * 2 + 0.018, 0.018, 0.008, '');
+  for (const sx of [-x, x]) m.box(sx, low, z + 0.004, 0.018, high - low + 0.018, 0.008, '');
   m.set(...SEAL);
-  m.box(x - 0.004, high - 0.008, z + 0.016, 0.036, 0.036, 0.008, '');
+  m.box(x - 0.004, high - 0.008, z + 0.009, 0.036, 0.036, 0.006, '');
   return m.build();
 }
 
