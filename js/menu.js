@@ -8,6 +8,7 @@ import { createGuideBench } from './guide.js';
 import { ghostRow, ghostFact, ghostHud } from './ghost.js';
 import { restoring, owned, foundCount, restoreRows, rumourScreen } from './finds-ui.js';
 import { tipRows, backRoom } from './stash-ui.js';
+import { dawnRow, dawnResult, markMap, sealRows, garageGoals, recordLines, bookScreen } from './dawn-ui.js';
 import { nightlyScreen, nightlyCount, nightlyDue } from './nightly-ui.js';
 import * as notes from './notes.js';
 import { findOf } from './finds.js';
@@ -539,7 +540,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
           : h('p', { class: 'cm-note', text: 'Nothing to set here yet. Sound and camera controls are on the deck below.' }),
       ]);
     },
-    map: () => gps.screen(),
+    map: () => markMap(gps.screen(), career, EVENTS),
     meet: () => meets.screen(),
     meetlook: () => meets.close(),
     setup: id => {
@@ -589,12 +590,14 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
                     career.state.stash ? button('Back room', () => go('mods', k), { 'data-k': 'mods' }) : null,
                     tuner.hireButton(k),
                   ),
+                  garageGoals(career, k), // the car book (dawn-ui.js)
                 ],
               ),
             )
           : h('p', { class: 'cm-note', text: 'No car yet.' }),
         payBar(),
       );
+      sealRows(el, career, ids);
       // the cars still under restoration, after the ones that drive
       el.querySelector('.cm-body').append(
         ...restoreRows(findsKit(), id, k => {
@@ -1039,6 +1042,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
                 `${CAR_IDS.filter(id => career.owns(id)).length} of ${CAR_IDS.length}${foundCount(career) ? `, ${foundCount(career)} found` : ''}`,
               ),
             ),
+            recordLines({ career, button, go }, EVENTS),
           ),
           h(
             'div',
@@ -1093,6 +1097,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
         ),
       );
     },
+    book: () => bookScreen({ career, button, panel, attempt, say }, CAR_STATS),
     mods(id) {
       preview(id);
       return backRoom(id, carName(id), { career, button, panel, badge, statBars, attempt });
@@ -1358,6 +1363,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
             r.nightly ? h('div', {}, h('dt', { text: "Tonight's list" }), h('dd', { text: '+' + yen(r.nightly.cash) })) : null,
             h('div', {}, h('dt', { text: 'Fans' }), h('dd', { text: '+' + num(r.fans) })),
             ghostFact(r.ghost, h),
+            dawnResult(e, r, clock),
             r.note
               ? h('div', {}, h('dt', { text: 'Try' }), h('dd', { text: [r.note.n, notes.off(e, r.note)].filter(Boolean).join(' · ') }))
               : null,
@@ -1570,6 +1576,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
         'dl',
         { class: 'cm-facts' },
         h('div', {}, h('dt', { text: 'Goal' }), h('dd', { text: goal })),
+        dawnRow(career, e, clock),
         h(
           'div',
           {},
@@ -1832,6 +1839,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       garage: 'garage',
       dealer: 'dealer',
       records: 'records',
+      book: 'book',
       rumours: 'rumours',
       nightly: 'nightly',
       messages: 'messages',

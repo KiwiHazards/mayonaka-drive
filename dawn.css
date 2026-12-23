@@ -1,0 +1,169 @@
+/* Goals after the ending (js/dawn-ui.js): dawn rows, map marks, the car book, the note on the road. Colours come from the menu style. */
+.cm .dw-row dd {
+  color: var(--ui-gold, #ffd9a0);
+}
+.cm .dw-row dd small {
+  color: var(--ui-dim, #c9a7b0);
+}
+.cm .dw-row.won dd::before {
+  content: '';
+  width: 9px;
+  height: 9px;
+  rotate: 45deg;
+  background: var(--ui-gold, #ffd9a0);
+}
+.cm .dw-mark,
+.cm .dw-seal {
+  flex: none;
+  box-sizing: border-box;
+  font-size: 11px;
+  line-height: 14px;
+  width: 16px;
+  height: 16px;
+  text-align: center;
+  color: #1c1128;
+  background: #ffd070;
+  border: 1px solid #ffd070;
+}
+.cm .dw-seal {
+  display: inline-block;
+  vertical-align: 1px;
+}
+.cm .cm-pin .dw-mark {
+  position: absolute;
+  right: -7px;
+  top: -7px;
+}
+.cm .dw-goals {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+  line-height: 1.3;
+}
+.cm .dw-goals li {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+.cm .dw-goals span {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.cm .dw-goals b {
+  flex: none;
+  font-weight: 400;
+  white-space: nowrap;
+  color: var(--ui-dim, #c9a7b0);
+}
+.cm .dw-goals li.done b {
+  color: var(--ui-gold, #ffd9a0);
+}
+.cm .dw-garage h4 {
+  margin: 4px 0;
+  font-weight: 400;
+  color: var(--ui-gold, #ffd9a0);
+}
+.cm .dw-records {
+  display: grid;
+  gap: 4px;
+  margin-top: 8px;
+}
+.cm .dw-records button small {
+  display: block;
+  font-size: 12px;
+}
+.cm .dw-records p {
+  margin: 0;
+}
+.cm .dw-title {
+  color: var(--ui-gold, #ffd9a0);
+}
+.cm .dw-book {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 8px;
+}
+.cm button.dw-car {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 5px;
+  padding: 9px 11px;
+  text-align: left;
+  text-transform: none;
+  white-space: normal;
+}
+.cm .dw-car .dw-name {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.cm .dw-car strong {
+  font-weight: 400;
+}
+.cm .dw-car > small {
+  color: var(--ui-dim, #c9a7b0);
+}
+.cm .dw-car em {
+  margin-top: auto;
+  min-height: 18px;
+  font-style: normal;
+  font-size: 13px;
+  color: var(--ui-dim, #c9a7b0);
+}
+.cm .dw-car.done {
+  box-shadow: inset 0 0 0 2px #ffd070;
+}
+
+#dawn-note {
+  position: absolute;
+  left: 50%;
+  top: 12px;
+  translate: -50% 0;
+  z-index: 5;
+  box-sizing: border-box;
+  width: min(340px, calc(100% - 24px));
+  height: auto;
+  display: grid;
+  gap: 3px;
+  padding: 8px 12px;
+  text-align: left;
+  text-transform: none;
+  white-space: normal;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.35;
+  color: #f7ead8;
+  background: rgba(18, 11, 30, 0.93);
+  border: 2px solid #ffd070;
+  border-radius: 0;
+}
+#dawn-note[hidden],
+body:has(.cm-open) #dawn-note,
+body.photo #dawn-note {
+  display: none;
+}
+#dawn-note b {
+  font-weight: 400;
+  color: #ffd070;
+}
+#dawn-note p {
+  margin: 0;
+}
+@media (max-width: 600px) {
+  #dawn-note {
+    top: 156px; /* under the money and the map */
+  }
+}
+
+.cm .dw-records button {
+  height: auto;
+  padding-block: 6px;
+  line-height: 1.3;
+}

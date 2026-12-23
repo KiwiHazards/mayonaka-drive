@@ -1,6 +1,6 @@
 # Handoff
 
-**New work, December 2026:** tasks 7 to 15 are built, and with them gold ghosts, door mirrors, cabins, lamps and indicators, downtown shops, a speed test, chapter 5 beside the finale and an ending. See STATE.md for each. Four street races and duels put rivals downtown. Being built now, each on its own branch: tasks 16 (tonight's list), 17 (messages from rivals and rematches), 18 (after the ending) and notes on each event.
+**New work, December 2026:** tasks 7 to 15 are built, and with them gold ghosts, door mirrors, cabins, lamps and indicators, downtown shops, a speed test, chapter 5 beside the finale and an ending. See STATE.md for each. Four street races and duels put rivals downtown. Tasks 16 (tonight's list), 17 (messages from rivals and rematches), 18 (after the ending) and notes on every event are built too.
 
 ## The request being worked on
 The owner's words: "Keeping what we have now can we add a more advanced drift tuner and mechanic allowing more precision, add more sections of the map to make it an interconnected grid, and make an interactive minimap/guidance gps. use sonnet agents for these tasks since they already have stuff to go off".
@@ -23,6 +23,7 @@ Task 2 is the hard one and touches shared files, so one agent should do it alone
 Tasks 1 to 6 are built, checked and in `main` (see STATE.md). Left: update the artifact, step 4 of task 6 below. The artifact belongs to the account that made it; another account's Claude gets "not found" for it.
 
 ## Ideas for later
+- Difficulty needs a person: Records has "Copy my event notes". Try the dawn targets no automatic driver reached (list in STATE.md) and change `K` and `SET` in js/dawn.js.
 - The renderer's gains (STATE.md) are counted, not timed: nobody has measured frame rate on a real graphics card since.
 - Rivals downtown in traffic: js/cityrace.js only runs closed courses.
 - If frame rate is poor on real hardware, start with downtown: `tools/page/passes.js` shows draw calls by pass.

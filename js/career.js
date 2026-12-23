@@ -2,6 +2,8 @@
 
 import * as sheet from './setup.js';
 import * as barn from './finds.js';
+import * as dawn from './dawn.js';
+import * as book from './carbook.js';
 export { modelOf } from './finds.js';
 import { cleanNights } from './nights.js';
 import { NIGHT, cleanGen } from './gen.js';
@@ -1509,6 +1511,9 @@ export class Career {
       const mods = hot.cleanMods(obj(c).mods, s);
       if (mods.length) s.cars[id].mods = mods;
     }
+    Object.assign(s, dawn.clean(d, Object.keys(BY_ID), s.done)); // dawn times: only after the finale
+    const pages = book.clean(d.book); // the car book: only once something is in it
+    if (pages) s.book = pages;
     s.current = s.cars[d.current] ? d.current : Object.keys(s.cars)[0] || null;
     for (const t of TRAPS) if (num(obj(d.traps)[t.id])) s.traps[t.id] = num(d.traps[t.id]);
     s.finds = barn.cleanFinds(d.finds, s);
@@ -1887,8 +1892,23 @@ export class Career {
     if (this.parFn) return this.parFn(e, c);
     return (eventLength(e) / (PAR_KMH[c] / 3.6)) * (e.type === 'tofu' ? 1.25 : 1);
   }
+  /** The dawn target of an event, for the class it is set in (dawn.js) */
+  dawnTarget(e) {
+    return dawn.target(e, this.dawnPar(e));
+  }
+  dawnPar(e) {
+    return e.type === 'time' || e.type === 'tofu' ? this.par(e, dawn.dawnClass(e)) : 0;
+  }
+  /** The parts to hand to a car's setParts, with the car book's plate frame when it is earned and on */
+  worn(id, parts = this.state.cars[id]?.parts) {
+    return book.framed(this.state, id) ? { ...parts, frame: 1 } : parts;
+  }
+  /** Progress in the car book for the car being driven */
+  note(kind, v) {
+    return book.note(this.state, this.state.current, kind, v);
+  }
   /** result: {place, time, score, won}. Race: place. Duel: won. Time: time. Drift: score. Tofu: time, score = share of cargo intact 0..1, won:false if spilled. */
-  finish(eventId, { place, time, score: pts, won } = {}) {
+  finish(eventId, { place, time, score: pts, won, lead } = {}) {
     const e = BY_ID[eventId],
       s = this.state;
     if (!e) return { medal: null, cash: 0, fans: 0, first: false, unlocked: [] };
@@ -1916,8 +1936,16 @@ export class Career {
       // a little something for turning up to a race
       const cash = e.type === 'race' && place ? round(e.reward.cash * 0.1) : 0;
       s.cash += cash;
-      return { medal: null, cash, fans: 0, first: false, unlocked: [] };
+      return { medal: null, cash, fans: 0, first: false, unlocked: [], ...this.atDawn(e, { place, time, score: pts, won, lead }) };
     }
+    if (medal === 'gold') {
+      if (e.cls) this.note('limit', 1);
+      const kind = { drift: 'slides', time: 'clock' }[e.type];
+      if (kind) this.note(kind, 1);
+      if (e.rain) this.note('rain', 1);
+    }
+    if (e.type === 'tofu' && pts >= dawn.CARGO) this.note('tofu', 1);
+    const dawned = this.atDawn(e, { place, time, score: pts, won, lead }); // before done changes: not the finale's own first win
     const before = EVENTS.filter(x => this.status(x.id).status === 'locked'),
       chap = this.chapter(),
       looks = this.styles();
@@ -1944,7 +1972,12 @@ export class Career {
       if (this.status(x.id).status === 'open') unlocked.push({ kind: x.boss ? 'boss' : 'event', id: x.id, name: x.name });
     for (const x of this.styles()) if (!looks.includes(x)) unlocked.push({ kind: 'style', id: x.id, name: x.name });
     if (e.id === 'final' && first) unlocked.push({ kind: 'title', id: 'champion', name: 'Lord of the loop' });
-    return { medal, cash, fans, first, unlocked };
+    if (dawned.dawn?.first && dawn.all(s, EVENTS)) unlocked.push({ kind: 'title', id: 'dawn', name: dawn.TITLE });
+    return { medal, cash, fans, first, unlocked, ...dawned };
+  }
+  atDawn(e, result) {
+    if (!dawn.open(this.state)) return {};
+    return { dawn: dawn.finish(this.state, e, this.dawnPar(e), result) };
   }
   /** An event driven to its end: `finish`, and a line in your notes */
   ended(id, r) {
@@ -1984,6 +2017,7 @@ export class Career {
     if (won && stake != null) pay.cash = Math.round(num(stake));
     rec[won ? 0 : 1] = Math.min(999, rec[won ? 0 : 1] + 1);
     if (won) (this.tonight ||= {})[id] = (this.tonight[id] || 0) + 1;
+    if (won) this.note('battle', 1);
     this.state.cash += pay.cash;
     this.state.fans += pay.fans;
     return pay;
