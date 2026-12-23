@@ -347,7 +347,7 @@ export function createGps(kit) {
   }
   const dirOf = car => (Math.cos(car.psi) >= 0 ? 1 : -1);
   function compute(car) {
-    const from = { road: car.road, s: car.s, dir: dirOf(car) },
+    const from = { road: car.road, s: car.s, lat: car.lat, dir: dirOf(car) },
       r = route(from, { road: target.road, s: target.s });
     stats.routes++;
     turnedFor = 0;

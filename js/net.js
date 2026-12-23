@@ -322,8 +322,9 @@ export function nearest(x, y) {
 
 // ---------------------------------------------------------------- routes
 const TURN = 25, // metres of driving a turn is worth
-  BACK = 250; // and turning round
-/** Shortest way from {road, s, dir} to {road, s}. dir 1 = driving towards higher s; leave it out if either way will do.
+  BACK = 250, // and turning round
+  LATE = 60; // metres before the tip of an exit from which it cannot be reached any more
+/** Shortest way from {road, s, dir, lat} to {road, s}. dir 1 = driving towards higher s; leave it out if either way will do.
  *  ways: the stretches that may be used, see `streets`.
  *  Returns {len, legs: [{road, a, b}], turns: [{at, kind: left | right | straight | branch | exit, name, jp, road, s}], back: true when you must turn round first} or null. */
 export function route(from, to, ways = streets.open) {
@@ -386,7 +387,9 @@ export function route(from, to, ways = streets.open) {
     // slip roads, one way only: on to one, over from one world to the other, and off it
     const X = q.slip || (slips && q.c?.ramp),
       S = ROAD[n.road].ramp;
-    if (X && n.dir > 0 && X.exit === !!q.slip) {
+    // (too late for an exit that is just ahead, unless he is over in its lane)
+    const late = q.slip && n.road === from.road && n.c < LATE + BACK && Math.abs(q.s - from.s) < LATE && from.lat > -7;
+    if (X && n.dir > 0 && X.exit === !!q.slip && !late) {
       const R = X.roads[0].id;
       add(
         R,

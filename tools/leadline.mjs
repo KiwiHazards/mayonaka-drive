@@ -118,7 +118,7 @@ console.log(`${N} places, angles and speeds on ${ROADS.length} roads`);
     const B = ROADS[Math.floor(rnd(ROADS.length))],
       // as the GPS would lead him, or as an event does, whichever way he faces
       dir = rnd() < 0.5 ? (cos(q.psi) < 0 ? -1 : 1) : rnd() < 0.5 ? 1 : -1,
-      r = route({ road: q.road, s: q.s, dir }, { road: B.id, s: rnd(B.from + 5, B.to - 5) }, null);
+      r = route({ road: q.road, s: q.s, lat: q.lat, dir }, { road: B.id, s: rnd(B.from + 5, B.to - 5) }, null);
     if (!r || r.len < 60) continue;
     const race = rnd() < 0.5,
       F = createFollow(createTurn());
