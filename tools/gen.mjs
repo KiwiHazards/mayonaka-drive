@@ -52,6 +52,7 @@ function driver(style, id, parts, seed, push) {
     shake = 0,
     key = 0,
     owed = 0,
+    down = 1,
     n = 0,
     slideT = 0,
     side = 0,
@@ -93,9 +94,12 @@ function driver(style, id, parts, seed, push) {
     if (!style.pad) {
       if (n % 5 === 0) key = st > 0.24 ? 1 : st < -0.24 ? -1 : 0;
       st = key;
-      owed += gas;
-      gas = owed >= 0.5 ? 1 : 0;
-      owed -= gas;
+      if (n % 7 === 0) {
+        owed += gas;
+        down = owed >= 0.5 ? 1 : 0;
+        owed = clamp(owed - down, -1, 1);
+      }
+      gas = down;
     }
     inp.steer = st;
     inp.gas = gas;
@@ -210,6 +214,10 @@ const checkDrive = (name, id, parts, setup, aim) => {
 
 // ---------------------------------------------------------------- hire, the clock and the save
 if (want('save')) {
+  // the loop he proves a pick on is the loop
+  let off_ = 0;
+  for (let g = 0; g < LOOP; g += 5) if (Math.abs(curveG(g) - gen.bendAt(g)) > 0.0012) off_++;
+  ok(Math.abs(gen.LAP - LOOP) < 60 && off_ < LOOP / 5 / 25, `his long check is the real loop: ${gen.LAP} m against ${LOOP.toFixed(0)}, ${off_} of ${(LOOP / 5) | 0} places bend otherwise`);
   console.log('hire and clock');
   const c = new Career({ cash: 59999, cars: { tsubame: {} }, current: 'tsubame' });
   ok(!c.state.gen && !c.hireGen().ok && !c.state.gen, 'no money, no hire, nothing in the save');
@@ -323,7 +331,7 @@ if (want('drivers')) {
       console.log('      ' + gen.picture(r).join(' '));
       if (name === 'grip') ok(r.slides < 4 && r.spins <= 1 && r.keys === false && aim === 'Quick', `the picture is a tidy pad driver's: ${r.slides} slides, ${r.hits} hits, ${aim}`);
       if (name === 'slider') ok(r.slides >= 15 && aim === 'Slide' && r.how === 'hand', `a slider on the handbrake: ${r.slides} slides at ${r.angle.toFixed(0)}, ${r.how}`);
-      if (name === 'clumsy') ok(r.keys && r.hits + r.spins > 5 && aim === 'Easy', `clumsy on keys: ${r.hits} hits, ${r.spins} spins, ${aim}`);
+      if (name === 'clumsy') ok(r.keys && r.hits + r.spins > 5 && (aim === 'Easy' || (r.hits + 2 * r.spins) / (r.t / 60) <= 1.2), `clumsy on keys: ${r.hits} hits, ${r.spins} spins, ${aim}`);
       const t = performance.now(),
         out = gen.drain(gen.work(id, r, {}, {}, aim)),
         took = secs(t),

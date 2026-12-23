@@ -1,6 +1,6 @@
 // Hiring Gen for a night: what he notes while you drive, the test drive he builds from it, the setup and parts he picks.
 // Plain data and maths, no DOM. The same night gives the same sheet every time.
-import { Body, accel } from './drive.js';
+import { Body, accel, profile } from './drive.js';
 import * as sheet from './setup.js';
 import { PARTS, PART_IDS, CLASSES, CAR_STATS, specOf, ratingOf } from './career.js';
 
@@ -559,7 +559,7 @@ export function plan(r, aim, vary = 0) {
   });
   if (!pieces.length) return null;
   const straight = Math.max(r.t * 0.15, r.t - cornerTime - r.slideSec);
-  pieces.push({ type: 'fast', id: 'straight', from: clamp((r.top / 3.6) * 0.62 * fast, 18, 70), nitro: r.nitro / r.t, w: straight * 0.6 });
+  pieces.push({ type: 'fast', id: 'straight', from: clamp((r.top / 3.6) * 0.75 * fast, 18, 70), nitro: r.nitro / r.t, w: straight * 0.6 });
   pieces.push({ type: 'launch', id: 'launch', to: vary ? 33 : 27.8, w: clamp(r.launches * 6, r.t * 0.04, r.t * 0.15) });
   pieces.push({
     type: 'stop',
@@ -569,6 +569,8 @@ export function plan(r, aim, vary = 0) {
   });
   const sum = pieces.reduce((s, p) => s + p.w, 0);
   for (const p of pieces) p.w /= sum;
+  // bends that swing one way then the other at speed, from off line: whether the car can be placed or weaves about
+  const wander = { type: 'wander', id: 'wander', v: clamp((r.top / 3.6) * 0.72 * fast, 18, 62), radius: 230 * bend };
   const share = r.slideSec / r.t;
   const slide =
     aim === 'Slide' || share > 0.04
@@ -581,8 +583,12 @@ export function plan(r, aim, vary = 0) {
           share,
         }
       : null;
+  // how near the limit they take their bends, by what they were doing at the slowest point
+  const near = r.corners.reduce((s, c) => s + (c ? (c.n * (c.min / 3.6) ** 2) / c.radius / (G * 1.1) : 0), 0) / Math.max(1, r.ncorner);
   return {
     pieces,
+    pace: clamp(0.3 + Math.sqrt(near) * 0.7, 0.72, 1.08),
+    wander,
     slide,
     keys: r.keys,
     wet: r.wet,
@@ -601,7 +607,7 @@ function drive(spec, p, P, rough, seed) {
     ring = new Float64Array(lag + 1),
     env = { curve: () => 0, half: 1e6, wet: P.wet > 0.5 ? 1 : 0, draft: 0, manual: false },
     inp = { steer: 0, gas: 0, brake: 0, hand: 0, nos: 0, clutch: 0, pad: !P.keys },
-    out = { t: 0, wide: 0, wides: 0, hit: 0, spin: 0, lock: 0, peak: 0, angle: 0, err: 0, held: 0, wob: 0, room: 0 };
+    out = { t: 0, wide: 0, wides: 0, hit: 0, spin: 0, lock: 0, peak: 0, angle: 0, err: 0, held: 0, wob: 0, room: 0, wander: 0 };
   let shake = 0,
     acc = 0,
     key = 0,
@@ -642,12 +648,36 @@ function drive(spec, p, P, rough, seed) {
     env.half = 7.6;
     inp.gas = 1;
     inp.nos = p.nitro > 0.01 ? 1 : 0;
-    for (; n < 1500 && b.s < 450; n++) {
+    for (; n < 1800 && b.s < 700; n++) {
       inp.steer = steer(clamp(-b.lat * 0.04 - b.psi * 2.5, -0.3, 0.3));
       b.step(DT, inp, env);
       watch();
       if (b.hit) out.hit++;
     }
+    out.t = n * DT;
+  } else if (p.type === 'wander') {
+    const k = Math.min(1 / p.radius, (G * spec.grip * 0.7) / (p.v * p.v));
+    env.half = 7.6;
+    env.curve = s => (s < 40 || s > 360 ? 0 : s < 200 ? k : -k);
+    b.place(0, 2.5, p.v);
+    for (; n < 1200 && b.s < 460; n++) {
+      const v = b.speed,
+        look = 9 + v * 0.5,
+        ahead = env.curve(b.s + v * 0.25);
+      inp.steer = steer(
+        clamp((Math.atan2(-b.lat, look) - b.psi) * 3 - (b.r - env.curve(b.s) * v) * 0.18 + ((ahead * v * v) / (G * spec.grip)) * 0.75 + b.beta * 1.6, -1, 1),
+      );
+      inp.gas = v < p.v ? 1 : 0;
+      b.step(DT, inp, env);
+      watch();
+      if (b.hit && b.hit.v > 0.8) out.hit++;
+      if (b.s > 80) out.wander += Math.abs(b.lat);
+      const w = Math.abs(b.lat) > 4.2;
+      if (w && !wasWide) out.wides++;
+      if (w) out.wide += DT;
+      wasWide = w;
+    }
+    out.wander /= Math.max(1, n);
     out.t = n * DT;
   } else if (p.type === 'stop') {
     b.place(0, 0, p.from);
@@ -675,7 +705,8 @@ function drive(spec, p, P, rough, seed) {
     env.curve = s => (s > start && s < start + arc ? k : 0);
     b.place(0, -1, p.entry);
     let pedal = 0,
-      owed = 0;
+      owed = 0,
+      held = 1;
     for (; n < 2400 && b.s < end; n++) {
       const v = b.speed,
         look = 9 + v * 0.45,
@@ -698,9 +729,13 @@ function drive(spec, p, P, rough, seed) {
       // keys have no half throttle: it is feathered
       pedal += 0.35 * (gas - pedal);
       if (P.keys) {
-        owed += pedal;
-        gas = owed >= 0.5 ? 1 : 0;
-        owed -= gas;
+        // a key is held for a moment, not flickered
+        if (n % 9 === 0) {
+          owed += pedal;
+          held = owed >= 0.5 ? 1 : 0;
+          owed = clamp(owed - held, -1, 1);
+        }
+        gas = held;
       } else gas = pedal;
       inp.gas = gas;
       inp.brake = brake;
@@ -782,6 +817,12 @@ export function test(spec, P) {
       res.peak = Math.max(res.peak, y.peak);
     }
   });
+  const z = drive(spec, P.wander, P, true, 70);
+  res.wander = z.wander;
+  res.wides += z.wides * 0.3;
+  res.wide += z.wide * 0.3;
+  res.hits += z.hit * 0.03;
+  res.spins += z.spin;
   if (P.slide) {
     const x = (res.pieces.slide = drive(spec, P.slide, P, false, 40)),
       y = drive(spec, P.slide, P, true, 41);
@@ -796,7 +837,7 @@ export function score(res, base, aim, P) {
     base1 = 0,
     res1 = 0;
   for (const p of P.pieces) time += (p.w * res.pieces[p.id].t) / base.pieces[p.id].t;
-  const trouble = r => r.wide * 0.03 + r.wides * 0.02 + r.hits * 0.08 + r.spins * 0.06;
+  const trouble = r => r.wide * 0.03 + r.wides * 0.02 + r.hits * 0.08 + r.spins * 0.06 + r.wander * 0.012;
   const slide = P.slide ? (res.slide + 0.8) / (base.slide + 0.8) : 1;
   res1 = trouble(res);
   base1 = trouble(base);
@@ -810,9 +851,85 @@ export function score(res, base, aim, P) {
   return 0.5 * calm + 0.5 * time + Math.max(0, time - 1.012) * 6;
 }
 
+// ---------------------------------------------------------------- the long check: a whole lap, to prove a pick
+// The loop as the three districts make it: metres, and curvature x 100000. tools/gen.mjs checks it against them.
+export const ROAD_SEGS = [
+  [[180, 500], [560, 0], [240, -333], [130, 0], [250, 333], [170, 0], [150, -238], [60, 0], [180, 500]],
+  [[180, 500], [100, 0], [205, -435], [50, 0], [240, 500], [130, 0], [230, -345], [120, 0], [180, 455], [230, -526], [110, 0], [190, 400], [75, 0], [180, 500]],
+  [[180, 500], [430, -465], [960, 0], [330, 417], [200, 0], [180, 500]],
+].flat();
+const ROAD = [];
+for (const [len, k] of ROAD_SEGS) for (let i = 0; i < len; i += 5) ROAD.push(k / 1e5);
+export const LAP = ROAD.length * 5;
+// eased in and out over a few tens of metres, as the real road is
+const EASED = ROAD.map((_, i) => {
+  let sum = 0;
+  for (let j = -3; j <= 3; j++) sum += ROAD[(i + j + ROAD.length) % ROAD.length];
+  return sum / 7;
+});
+export const bendAt = s => EASED[Math.floor((((s % LAP) + LAP) % LAP) / 5)];
+
+/** A lap at the driver's own pace and with their own hands, feeling for the limit. Returns seconds and what went wrong */
+export function lap(spec, plain, P, seed) {
+  const b = new Body(spec),
+    rand = rng(P.seed + seed * 77),
+    speeds = profile(plain, bendAt, LAP, { skill: P.pace, wet: P.wet, line: 1 }),
+    env = { curve: bendAt, half: 7.6, wet: P.wet, draft: 0 },
+    inp = { steer: 0, gas: 0, brake: 0, hand: 0, nos: 0, pad: !P.keys },
+    ring = [],
+    out = { t: 0, wide: 0, hits: 0, spins: 0 };
+  let shake = 0,
+    key = 0,
+    owed = 0,
+    held = 1,
+    n = 0,
+    spun = false,
+    last = -1;
+  b.place(0, -2, 30);
+  for (; b.s < LAP && n < 24000; n++) {
+    const v = b.speed,
+      k = bendAt(b.s + 6 + v * 0.45),
+      to = Math.atan2(-2 - b.lat, 9 + v * 0.55),
+      want = speeds[Math.floor((((b.s + v * 0.35) % LAP) + LAP) / 5) % speeds.length],
+      brake = v > want + 2 ? 1 : 0,
+      out_ = k ? -b.lat * Math.sign(k) : 0;
+    let st = (to - b.psi) * 3 - (b.r - bendAt(b.s) * v) * 0.12 + ((bendAt(b.s + v * 0.2) * v * v) / (G * plain.grip)) * 0.8 + b.beta * 1.4;
+    let gas = brake ? 0 : clamp(Math.min((3.5 - out_) / 2, (0.34 - Math.abs(b.beta)) / 0.15, (want - v) / 2 + 0.6), 0, 1);
+    shake += (rand() * 2 - 1 - shake) * 0.06;
+    ring.push(clamp(st + shake * P.noise * 5, -1, 1));
+    st = ring.length > P.lag ? ring.shift() : 0;
+    if (P.keys) {
+      if (n % 5 === 0) key = st > 0.24 ? 1 : st < -0.24 ? -1 : 0;
+      st = key;
+      if (n % 9 === 0) {
+        owed += gas;
+        held = owed >= 0.5 ? 1 : 0;
+        owed = clamp(owed - held, -1, 1);
+      }
+      gas = held;
+    }
+    inp.steer = st;
+    inp.gas = gas;
+    inp.brake = brake;
+    b.step(DT, inp, env);
+    const beta = Math.abs(b.beta);
+    if (Math.abs(b.lat + 2) > 4) out.wide += DT;
+    if (b.hit && b.hit.v > 1 && n - last > 30) (out.hits++, (last = n));
+    if (!spun && (beta > 1.25 || b.u < -1)) {
+      out.spins++;
+      spun = true;
+      b.place(b.s, -2, 8);
+    } else if (spun && beta < 0.3) spun = false;
+  }
+  out.t = n * DT;
+  return out;
+}
+
 // ---------------------------------------------------------------- the setup
 const SKIP = ['linear', 'dead']; // the stick's feel: nothing a test drive can judge
 const PRESET = { Quick: 'Grip', Slide: 'Drift', Easy: 'Wet' };
+// for Easy he only moves these one way: steering no sharper, help no weaker, the tail no looser
+const CALM = { turnIn: -1, help: 1, toeR: 1 };
 /** A pick is charged a little for moving far, and more for sitting at the end of a slider */
 function charge(set, from, def) {
   let c = 0;
@@ -861,6 +978,7 @@ export function* work(id, r, parts, now, aim) {
       lo = Math.min(was, def[k] - 0.75 * (def[k] - min)),
       hi = Math.max(was, def[k] + 0.75 * (max - def[k])),
       v = sheet.snap(k, clamp(was + by, lo, hi), def);
+    if (aim === 'Easy' && by * (CALM[k] || 0) < 0) return null;
     if (v === was || v < lo - 1e-6 || v > hi + 1e-6) return null;
     const next = { ...set, [k]: v };
     if (v === def[k]) delete next[k];
@@ -915,40 +1033,65 @@ export function* work(id, r, parts, now, aim) {
     if (!list.length || (list[0].lost > 0.0007 && list.length <= 12)) break;
     set = list[0].back;
   }
-  // it has to hold on a second test it was not picked on, against what you have and against factory, with no more spins
+  // It has to hold on what it was not picked on: a second test with other bends, and whole laps of the loop. Against what
+  // you have and against factory, with no more spins.
   const Q = plan(r, aim, 1),
     held = test(carSpec(id, parts, present), Q),
-    factory = test(carSpec(id, parts, {}), Q),
-    spins = s => {
-      const spec = carSpec(id, parts, s);
-      let n = 0;
-      for (const seed of [300, 600, 900]) n += test(spec, { ...Q, seed, noise: Q.noise * 1.4 }).spins;
-      return n;
-    },
-    spun = spins(present);
-  const stands = s => {
+    factory = score(test(carSpec(id, parts, {}), Q), held, aim, Q),
+    plain = specOf(id, parts);
+  const laps = new Map();
+  const round = s => {
+    const key = JSON.stringify(s, Object.keys(def));
+    let x = laps.get(key);
+    if (!x) {
+      let t = 0,
+        pure = 0,
+        spins = 0;
+      for (const seed of [1, 2, 3, 4]) {
+        const l = lap(carSpec(id, parts, s), plain, P, seed),
+          bad = l.wide * 0.5 + l.hits * 1.5 + l.spins * 4;
+        t += l.t + bad * (aim === 'Easy' ? 5 : 1);
+        pure += l.t / 4;
+        spins += l.spins;
+      }
+      laps.set(key, (x = { t: t / 4, pure, spins }));
+    }
+    return x;
+  };
+  const rough = s => {
+    const spec = carSpec(id, parts, s);
+    let n = 0;
+    for (const seed of [300, 600]) n += test(spec, { ...Q, seed, noise: Q.noise * 1.4 }).spins;
+    return n;
+  };
+  const halfway = s => {
+    const half = {};
+    for (const k in def) {
+      const v = sheet.snap(k, ((s[k] ?? def[k]) + (present[k] ?? def[k])) / 2, def);
+      if (v !== def[k]) half[k] = v;
+    }
+    return half;
+  };
+  const spun = rough(present),
+    was = round(present),
+    made = round({});
+  let pick = null,
+    least = Infinity;
+  for (const s of [set, halfway(set), walks[0].set, walks[1].set, halfway(halfway(set)), {}]) {
+    yield 0.92;
+    const x = run(s),
+      n = diffs(s, present, def).length;
+    // (factory may undo more than twelve: that is one press on Reset)
+    if (!n || (n > 12 && Object.keys(s).length)) continue;
+    if (x.score >= run(present).score - 0.005 || x.score > run({}).score + 0.0001) continue;
+    const l = round(s);
+    if (l.spins > was.spins || l.t > was.t * 0.999 || l.t > made.t * 1.001) continue;
+    if (l.pure > was.pure * (aim === 'Easy' ? 1.012 : 1.001)) continue; // steadier may cost a little pace, nothing else may
     const res = test(carSpec(id, parts, s), Q),
       mine = score(res, held, aim, Q);
-    return mine < 0.998 && mine < score(factory, held, aim, Q) + 0.001 && spins(s) <= spun;
-  };
-  const tries = [set];
-  const half = {};
-  for (const k in def) {
-    const v = sheet.snap(k, ((set[k] ?? def[k]) + (present[k] ?? def[k])) / 2, def);
-    if (v !== def[k]) half[k] = v;
-  }
-  tries.push(half, {});
-  let pick = null;
-  for (const s of tries) {
-    yield 0.92;
-    const x = run(s);
-    if (x.score < run(present).score - 0.005 && x.score <= run({}).score + 0.0001 && diffs(s, present, def).length && stands(s)) {
-      // half way and factory may undo the limit of twelve
-      if (diffs(s, present, def).length <= 12 || Object.keys(s).length === 0) {
-        pick = x;
-        break;
-      }
-    }
+    if (mine > 0.998 || mine > factory + 0.001 || rough(s) > spun) continue;
+    const value = x.score + mine + (2 * l.t) / was.t;
+    if (value < least) (least = value), (pick = x);
   }
   const to = pick ? stored(pick.set, def) : present,
     after = pick ? pick.res : base,
@@ -1001,7 +1144,7 @@ function why(r, P, with_, without) {
   }
   if (p.type === 'launch')
     return r.launches
-      ? `Away quicker: ${r.launches} standing starts, ${r.launchSpin.toFixed(1)} s of wheelspin.`
+      ? `Away quicker from your ${r.launches} standing ${r.launches === 1 ? 'start' : 'starts'}.`
       : `Pulls harder up to 100 km/h.`;
   if (p.type === 'stop')
     return r.brakes ? `Stops better: you braked from ${Math.round(r.brakeFrom)} km/h on average.` : 'Stops a little shorter.';
@@ -1064,12 +1207,12 @@ function reckon(spec, P) {
     } else if (p.type === 'fast') {
       let v = p.from,
         s = 0;
-      while (s < 450) {
+      while (s < 700) {
         v = Math.min(spec.gears.at(-1), v + Math.max(0, accel(spec, v) + (p.nitro > 0.01 && spec.nitro ? 1.6 : 0)));
         s += v;
         t++;
       }
-      t -= (s - 450) / v;
+      t -= (s - 700) / v;
     } else t = p.from / (spec.brake * G);
     sum += p.w * t * (p.type === 'corner' ? 0.25 : p.type === 'stop' ? 0.3 : 0.1);
   }
