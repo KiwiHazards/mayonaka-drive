@@ -58,6 +58,7 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/slips.mjs [N]` | Pink slips, Node only: N (10,000) random sequences of stakes, wins, losses, quits, page closes, crashes, broken saves, failed writes and two devices; cars and money always add up (exits with 1) |
 | `tools/page/slips.js PART=flow`, `meet` or `rate RACES= DRIVERS= SEED= TUNE={}` | Pink slips in the game, with real reloads; the same from a real car meet; how often the automatic driver (0.9 is average) wins, per car |
 | `tools/page/interiors.js` | Cabins from the seat, looking down, through the side windows, a barn find; `VIEW='"check"'` measures hidden gauges, hands, windscreen, triangles, casual mode |
+| `tools/quality.mjs [OLD_DIR]`, `tools/page/speed.js` | The quality controller on made-up frame times (exits with 1); the speed test stepped by hand, everything as it was afterwards (`W=480 H=270`) |
 | `tools/page/joined.js` | Features built apart, together: a changing night through the garage and a meet, a found car in the workshop and at a pink slip, a find that waits for a battle |
 | `tools/page/shops.js` | Downtown shops: clearance, guidance, drive up, buy, leave, stills |
 | `tools/intro.mjs OUT W H [1]` | Start-up, title, save account, icon and counter, desktop or phone |
@@ -93,6 +94,8 @@ Only one district is shown at a time. `di` 0 Roppongi (street, 2220 m), 1 Shinju
 | js/gauges.js, gauges.css | Gauge clusters for the campaign, drawn in code: `STYLES` (a baked `face`, a `live` part), `Cluster` (needles, sweep, redraws only on change), `createGauges` (road), `createBench` (garage preview). Prices and ownership: `GAUGES` in career.js. Casual mode always has the plain #dash |
 | js/cockpit.js | The fitted cluster on the dashboard, with the boost gauge and shift light, from the canvas of gauges.js |
 | js/interiors.js | The seven campaign cabins: `interiorOf(id)` gives seat, front, door, odds, wheel, hood, radio. Built into the cabin by `heroCabin` and `createHero` in cars.js. The casual coupe keeps its first cabin (`h.campaign`) |
+| js/quality.js | Picture quality that follows frame times, down and up, and the battery saver; `PER_LEVEL` for what a level sets on the pipeline |
+| js/speedtest.js, speedtest.css | The speed test (deck or `?speed`): six fixed scenes, the result card. Nothing is sent and nothing of the player's changes |
 | js/popups.js | Pop-up headlamps of the Tsubame and Kagero: lids, housings, wells, hinge. `hero.popUp(0..1 or null)` holds them for pictures |
 | js/mirrors.js | Door mirrors of the campaign cars: `STYLE` per car, `mirrorShells`, `mirrorGlass`. Traffic mirrors: `pane` in cars.js |
 | js/net.js, js/districts/grid.js | Road network and routes; downtown's plots and drawing helpers made from it |

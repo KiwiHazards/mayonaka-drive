@@ -47,7 +47,8 @@ export class Quality {
   restart(level = this.start) {
     this.level = this.mode === 'high' ? 0 : this.mode === 'low' ? this.most : level;
     this.need = Array(6).fill(ROOM); // seconds of room wanted before going up to each level
-    this.slow = this.room = 0;
+    this.slow = this.room = this.even = this.quick = 0;
+    this.capped = false; // the machine gives a page 30 frames a second and no more, as a phone saving power does
     this.wait = 1;
   }
   set(mode) {
@@ -100,8 +101,24 @@ export class Quality {
     else this.judge(raw);
     return was !== this.level;
   }
+  /** An even 30 a second at the lowest level is not slowness: a poorer picture gains nothing. So go back up, and call 30 enough. */
+  thirty(raw) {
+    if (this.capped) {
+      this.quick = raw < 0.022 ? this.quick + raw : 0;
+      if (this.quick < 5) return;
+      this.capped = false; // the limit is gone
+    } else {
+      this.even = this.level === this.most && !this.saver && Math.abs(raw - 1 / 30) < 0.003 ? this.even + raw : 0;
+      if (this.even < 4) return;
+      this.capped = true;
+      this.level = this.start;
+      this.hold(0.5);
+    }
+    this.quick = this.even = 0;
+  }
   judge(raw) {
-    const cap = this.saver ? this.every / this.hz : 0,
+    this.thirty(raw);
+    const cap = Math.max(this.saver ? this.every / this.hz : 0, this.capped ? 1 / 30 : 0),
       slowAt = Math.max(SLOW, cap * 1.25),
       roomAt = Math.max(1.12 / this.hz, 0.0187, cap * 1.08);
     if (raw > slowAt) {

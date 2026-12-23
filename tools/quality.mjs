@@ -100,6 +100,20 @@ ok(hot >= 3 && log.length <= 14, `hot phone: down to ${hot}, ${log.length} chang
 log = run(q, 1500, phone, { camp: true, t0: 600 });
 ok(q.level === 1, `cooled: back to 1 (${path(log)})`);
 
+// a phone saving power gives every page 30 frames a second, however little there is to draw
+const held = f => (L, t) => Math.max(1 / 30, f(L, t));
+q = make({ start: 1 });
+log = run(q, 600, held(fixed(9)), { camp: true });
+ok(q.level === 1 && path(log) === '2 3 4 5 1', `held at 30 by the phone: finds out and goes back to 1 (${path(log)}, after ${log.at(-1)?.[0]} s)`);
+log = run(q, 300, fixed(9), { camp: true });
+ok(q.level === 1 && !log.length && !q.capped, 'the limit lifted: nothing changes');
+q = make({ start: 1 });
+log = run(q, 900, held(by([70, 60, 50, 30, 25, 24])), { camp: true });
+ok(q.level === 3 && log.length <= 14, `held at 30 and slow besides: settles at the level that makes 30 (${path(log)})`);
+q = make({ start: 1 });
+log = run(q, 600, by([60, 50, 40, 32, 28, 25]), { camp: true });
+ok(q.level <= 3 && log.length <= 14, `never faster than 30 at any level: the best picture that makes 30 (${path(log)})`);
+
 // battery saver
 for (const [hz, every] of [[60, 2], [90, 3], [120, 4], [144, 5]]) {
   q = make();
