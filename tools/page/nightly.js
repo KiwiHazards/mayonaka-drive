@@ -97,8 +97,9 @@ if (part === 'a') {
   step(2);
   await once(set({ k: 'near', t: 3 }), () => {
     C.skill = null;
-    for (let i = 0; i < 3; i++) {
-      C.put(0, 300 + i * 200, -2.1, 34);
+    // the traffic is random: a car or two more than asked for, in case one pass is not counted
+    for (let i = 0; i < 8 && !C.career.state.nightly.list[0].done; i++) {
+      C.put(0, 300 + i * 150, -2.1, 34);
       drive(34);
       step(0.1);
       const car = D.traffic().find(x => x.on);
