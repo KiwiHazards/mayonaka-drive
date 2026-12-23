@@ -17,14 +17,20 @@ Plans for the next features, taken from the best racing games and some that are 
 | 30 | [Rewind](30-rewind.md) | medium | A |
 | 31 | [Seasons](31-seasons.md) | big | B |
 | 32 | [Custom paint](32-paint-shop.md) | big | B |
-| 33 | [Friend ghosts](33-friend-ghosts.md) | small | B |
+| 33 | [Friend ghosts](33-friend-ghosts.md) | small | not wanted |
 | 34 | [Takedowns](34-takedowns.md) | small | A |
 | 35 | [Pick your own way](35-free-routes.md) | big | A |
 | 36 | [The gutter trick](36-gutter-trick.md) | small | B |
 | 37 | [Jump into traffic](37-jump-in.md) | big | A |
 | 38 | [Slide boost](38-slide-boost.md) | small | B |
 | 39 | [Film replays](39-replays.md) | big | after 30 |
-| 40 | [Racing online](40-online-races.md) | very big | not now |
+| 40 | [Racing online](40-online-races.md) | very big | not wanted |
+| 41 | [Radio stations and music panel](41-radio.md) | big | B |
+| 42 | [One save on every device](42-save-sync.md) | medium | A |
+| 43 | [Choose your own keys](43-keys.md) | small | A |
+| 44 | [A second car meet](44-second-meet.md) | medium | B |
+
+**Being built now (December 2026):** the owner asked for all of them except 33 and 40, and for no work on gamepads beyond keeping what works. Agents follow [agents.md](agents.md); order: 41, 42, 30, 25, then 23, 39, 34, 24, 32, 27, then 28, 35, 31, 36, 38, then 37, 29, 43, 44.
 
 Two people can work at once: track A is mostly rivals, police and driving, track B is mostly places, looks and sound. Suggested order for A: 21, 26, 30, 25, then the rest. For B: 23, 24, 22, 33, then the rest. Before starting, look at the open pull requests, so that nothing is built twice.
 
