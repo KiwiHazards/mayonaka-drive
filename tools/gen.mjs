@@ -391,7 +391,7 @@ if (want('parts')) {
       have = {},
       levels = {};
     for (const p of PART_IDS) {
-      have[p] = Math.max(0, ((r() * 5) | 0) - 1);
+      have[p] = Math.max(0, ((r() * 6) | 0) - 1);
       levels[p] = r() < 0.6 ? have[p] : (r() * (have[p] + 1)) | 0;
     }
     const lo = CLASSES.indexOf(ratingOf(id, {}).class),

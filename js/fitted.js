@@ -17,7 +17,10 @@ const PAINT = [[1, 1, 1], 0, 0.85, 7],
   ALU = [[0.32, 0.34, 0.38], 0.1, 0.8, 14],
   GOLD = [[0.65, 0.42, 0.12], 0.12, 0.85, 14],
   RED = [[0.55, 0.012, 0.01], 0.3, 0.7, 0],
-  NOS = [[0.012, 0.11, 0.62], 0.55, 0.9, 0];
+  NOS = [[0.012, 0.11, 0.62], 0.55, 0.9, 0],
+  VIOLET = [[0.34, 0.07, 0.72], 0.3, 0.9, 14];
+/** Prototype parts are the level 3 shapes in violet where those are gold or red */
+const proto = f => (f === GOLD || (f[0][0] > 0.5 && f[0][1] < 0.03) ? VIOLET : f);
 
 /**
  * Where each car's own bumpers are, which the parts have to follow. front, rear: [height of the lower edge, how far the bumper
@@ -155,7 +158,8 @@ export function fitted(id, kit) {
     held = null,
     frame = null,
     hooked = false;
-  const lv = v => clamp(v | 0, 0, 3);
+  const lv = v => clamp(v | 0, 0, 3), // a prototype (4) has the shape of 3 and its own finish
+    px = v => +(v >= 4);
 
   /** After the car's own update: the body sits lower, and the cameras on it with it */
   const hook = () => {
@@ -184,8 +188,25 @@ export function fitted(id, kit) {
       we = lv(parts.weight),
       ae = lv(parts.aero),
       ni = lv(parts.nitro),
+      xe = px(parts.engine) || px(parts.turbo),
+      xt = px(parts.tyres),
+      xb = px(parts.brakes),
+      xa = px(parts.aero),
       plate = parts.frame && !coarse ? 1 : 0, // the car book's plate frame
-      key = e | (t << 2) | (ty << 4) | (su << 6) | (br << 8) | (we << 10) | (ae << 12) | (ni << 14) | (plate << 16);
+      key =
+        e |
+        (t << 2) |
+        (ty << 4) |
+        (su << 6) |
+        (br << 8) |
+        (we << 10) |
+        (ae << 12) |
+        (ni << 14) |
+        (plate << 16) |
+        (xe << 17) |
+        (xt << 18) |
+        (xb << 19) |
+        (xa << 20);
     if (key === now) return;
     now = key;
     if (plate && !frame) {
@@ -214,20 +235,21 @@ export function fitted(id, kit) {
     }
 
     // ----- bodywork: everything that does not turn with a wheel -----
-    const bk = `${id} ${coarse ? 1 : 0} ${e} ${t} ${we} ${ae} ${ni}`;
+    const bk = `${id} ${coarse ? 1 : 0} ${e} ${t} ${we} ${ae} ${ni} ${xe} ${xa}`;
     let entry = cache.get(bk);
     if (!entry) {
       const m = new Mesher(),
-        k = tools(m, id, kit);
-      if (e) exhausts(k, e);
+        k = tools(m, id, kit),
+        as = x => (x ? { ...k, s: f => k.s(proto(f)) } : k);
+      if (e) exhausts(as(xe), e);
       if (t > 1) intercooler(k, t);
       if (we === 3) carbonBonnet(k);
       if (e === 3 || t === 3) vents(k, e === 3, t === 3);
       if (we) bucket(k);
       if (we > 1) hoop(k);
-      if (ae) lip(k, ae);
-      if (ae > 1) skirts(k, ae);
-      if (ae > 2) race(k);
+      if (ae) lip(as(xa), ae);
+      if (ae > 1) skirts(as(xa), ae);
+      if (ae > 2) race(as(xa));
       if (ni) bottles(k, ni);
       entry = { g: m.empty ? null : m.build(), users: 0 };
     }
@@ -251,10 +273,12 @@ export function fitted(id, kit) {
 
     // ----- brakes and tyre walls, four of each -----
     if (coarse) {
-      disc = fit(disc, br || ty ? wheelBits(br, ty, true, true) : null, carried);
+      disc = fit(disc, br || ty ? wheelBits(br, ty, xb, xt, true, true) : null, carried);
     } else {
-      disc = fit(disc, br || ty ? wheelBits(br, ty, true, false) : null, (m, i) => turn(m, i, wheels[i].spin.rotation.x));
-      cal = fit(cal, br ? wheelBits(br, ty, false, true) : null, (m, i) => turn(m, i, (wheels[i].front ? 1.25 : -1.25) * wheels[i].x));
+      disc = fit(disc, br || ty ? wheelBits(br, ty, xb, xt, true, false) : null, (m, i) => turn(m, i, wheels[i].spin.rotation.x));
+      cal = fit(cal, br ? wheelBits(br, ty, xb, xt, false, true) : null, (m, i) =>
+        turn(m, i, (wheels[i].front ? 1.25 : -1.25) * wheels[i].x),
+      );
     }
   };
 
@@ -308,18 +332,18 @@ const M = new THREE.Matrix4(),
 
 // ---------- what turns with a wheel, in wheel space: axle along x, outer face +x, drawn for a .31 m tyre ----------
 /** disc: brake disc and tyre wall (they turn). caliper: the part that stays, drawn at the top and turned into place */
-function wheelBits(br, ty, disc, caliper) {
+function wheelBits(br, ty, xb, xt, disc, caliper) {
   return (
-    turning.get(`w ${br} ${ty} ${+disc} ${+caliper}`) ||
+    turning.get(`w ${br} ${ty} ${xb}${xt} ${+disc} ${+caliper}`) ||
     (() => {
       const m = new Mesher(),
-        s = st => m.set(...st),
+        s = st => m.set(...(xb ? proto(st) : st)),
         q = (r, a, x) => [x, Math.cos(a) * r, Math.sin(a) * r],
         /** flat piece of a ring on the face x, from radius r0 to r1 and angle a to b; lean twists the outer end */
         sector = (r0, r1, a, b, x, lean = 0) => m.quad(q(r0, b, x), q(r0, a, x), q(r1, a + lean, x), q(r1, b + lean, x)),
         rd = [0, 0.146, 0.162, 0.176][br];
       if (disc && br) {
-        s([[0.42, 0.43, 0.46], 0.12, 0.85, 14]);
+        s(xb ? [[0.075, 0.078, 0.09], 0.06, 0.7, 0] : [[0.42, 0.43, 0.46], 0.12, 0.85, 14]); // ceramic is dark
         lathe(
           m,
           [
@@ -388,7 +412,7 @@ function wheelBits(br, ty, disc, caliper) {
         }
         if (ty === 3) {
           // lettering on the wall, two words opposite each other
-          s([[0.5, 0.5, 0.52], 0.2, 0.2, 0]);
+          s(xt ? [[0.42, 0.16, 0.8], 0.6, 0.2, 0] : [[0.5, 0.5, 0.52], 0.2, 0.2, 0]);
           for (const a0 of [-0.55, PI - 0.55])
             for (let i = 0, a = a0; i < 8; i++) {
               const w = [0.09, 0.05, 0.11, 0.07, 0.035, 0.1, 0.08, 0.09][i];
@@ -428,7 +452,7 @@ function wheelBits(br, ty, disc, caliper) {
         sector(r1 - 0.008, r1 - 0.002, -A * 0.7, A * 0.7, 0.0318);
       }
       const g = m.build();
-      turning.set(`w ${br} ${ty} ${+disc} ${+caliper}`, g);
+      turning.set(`w ${br} ${ty} ${xb}${xt} ${+disc} ${+caliper}`, g);
       return g;
     })()
   );

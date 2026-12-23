@@ -253,7 +253,8 @@ export class Battles {
       { C } = this;
     if (!r || !C.idle) return;
     const c = C.career,
-      step = CLASSES.indexOf(c.rating().class) - CLASSES.indexOf(c.rivalRating(r.r.id).class),
+      rank = x => Math.min(CLASSES.indexOf('S'), CLASSES.indexOf(x.class)), // a class X car is met as S was
+      step = rank(c.rating()) - rank(c.rivalRating(r.r.id)),
       no = step >= 3 ? 'That car is too fast for me.' : step <= -2 ? 'Come back with a faster car.' : null;
     if (no) {
       r.tired = true;

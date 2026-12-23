@@ -53,7 +53,7 @@ export function canStake(career, rivalId, carId) {
   const only = onlyCarFor(career, carId);
   if (only) return no(`Your only car for ${only.name}`);
   const t = theirsFor(career, rivalId),
-    cls = rank(t.car, t.kept.parts),
+    cls = Math.min(CLASSES.indexOf('S'), rank(t.car, t.kept.parts)), // S is good enough for a class X car
     least = carValue(t.car, ownedParts(t.kept)) / 2;
   // a rival giving your own car back does not mind the class
   if (!t.back && rank(carId, car.parts) < cls) return no(`They want class ${CLASSES[cls]} or better`);

@@ -264,6 +264,7 @@ export function createGps(kit) {
     for (const e of EVENTS) {
       const st = career.status(e.id),
         o = spots.get(e.spot);
+      if (e.least && o && st.status === o.st.status) continue; // class X shares a spot, and never hides what was there
       if (!o || order[st.status] < order[o.st.status] || (st.status === o.st.status && st.status !== 'locked'))
         spots.set(e.spot, { e, st });
     }

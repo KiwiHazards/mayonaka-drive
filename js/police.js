@@ -5,6 +5,7 @@ import { Chaser, aimAt, sight } from './pursuit.js';
 import { HULL, hull } from './crash.js';
 import { SQUAD_SPECS } from './squad.js';
 import { specOf } from './career.js';
+import { today } from './nightly.js';
 import { loud } from './stash.js';
 import { ROAD, DOWN } from './net.js';
 import { TUN } from './road.js';
@@ -779,6 +780,7 @@ export class Police {
     st.cash += pay.cash;
     st.fans += pay.fans;
     P.sfx?.('bank');
+    if (camp.career.outrun(this.heat, today())) camp.E.pop('Heat 5 shaken off. A prototype token is yours', 'cash');
     camp.E.pop(`You got away  +¥${pay.cash.toLocaleString('en')}  +${pay.fans} fans`, 'cash');
     camp.save();
     this.quiet(25);

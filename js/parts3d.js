@@ -1,7 +1,7 @@
 // Parts as things you could pick up: every level of every part, modelled for the workshop's stand.
 import { THREE, Mesher } from './kit.js';
 import { PART_IDS } from './career.js';
-import { material } from './parts3d/kit.js';
+import { FINISH, material } from './parts3d/kit.js';
 import { engine } from './parts3d/engine.js';
 import { turbo, nitro } from './parts3d/boost.js';
 import { gearbox, tyres } from './parts3d/driveline.js';
@@ -10,17 +10,36 @@ import { weight, aero } from './parts3d/body.js';
 
 const BUILD = { engine, turbo, gearbox, tyres, suspension, brakes, weight, aero, nitro };
 const made = new Map();
+// A prototype is the race part in other metal: violet anodising for the gold and red, bare pale castings for the black ones
+const VIOLET = [[0.26, 0.07, 0.62], 0.05, 0.9, 14],
+  PALE = ['#c9c4d6', 0, 0.6, 0],
+  METAL = new Map([
+    [FINISH.gold[0], VIOLET],
+    [FINISH.brass[0], VIOLET],
+    [FINISH.red[0], VIOLET],
+    [FINISH.anoRed[0], VIOLET],
+    [FINISH.yellow[0], VIOLET],
+    [FINISH.anoBlue[0], FINISH.titan],
+    [FINISH.black[0], PALE],
+  ]);
+function prototype(m, build) {
+  const set = m.set;
+  m.set = (c, ...more) => set.apply(m, METAL.get(c) || [c, ...more]);
+  build();
+  delete m.set;
+}
 /**
- * One part at one level (0 factory to 3), as named in PART_LEVELS. Made once and kept. Metres, true to size; origin under its middle on
+ * One part at one level (0 factory to 3, 4 the prototype), as named in PART_LEVELS. Made once and kept. Metres, true to size; origin under its middle on
  * the ground, y up, its best side to -z. userData.size is [width, height, depth].
  */
 export function piece(part, level) {
   if (!PART_IDS.includes(part)) return null;
-  level = Math.max(0, Math.min(3, level | 0));
+  level = Math.max(0, Math.min(4, level | 0));
   const key = part + level;
   if (!made.has(key)) {
     const m = new Mesher();
-    BUILD[part](m, level);
+    if (level === 4) prototype(m, () => BUILD[part](m, 3));
+    else BUILD[part](m, level);
     const mesh = m.mesh(material());
     const g = mesh.geometry;
     g.computeBoundingBox();
