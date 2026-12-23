@@ -262,8 +262,8 @@ function begin() {
   show(0);
 }
 const asked = new URLSearchParams(location.search);
-if (asked.has('dev') || asked.has('speed'))
-  finish(); // the speed test goes straight to its card
+// ?speed goes straight to the speed test's card
+if (asked.has('dev') || asked.has('speed')) finish();
 else begin();
 /** See the start-up again from the title */
 export function replay() {

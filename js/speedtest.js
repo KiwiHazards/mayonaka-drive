@@ -222,6 +222,7 @@ export function createSpeedTest(kit) {
     rig.set(o.rig.i);
     Object.assign(rig, { back: o.rig.back, shift: o.rig.shift, lift: o.rig.lift, shake: o.rig.shake, drag: o.rig.drag });
     for (const u of o.uni) u();
+    if (o.S.camp) kit.camp().marks(); // the lights on the road went with the effects
     kit.frame(0, true);
   }
 
