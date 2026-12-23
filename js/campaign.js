@@ -9,12 +9,12 @@ import { Body, profile, accel, lapTime } from './drive.js';
 import { HULL, hull, box, collide } from './crash.js';
 import { DriftLog } from './drift.js';
 import { Ghost } from './ghost.js';
+import { REF } from './goldghost.js';
 import { createFindsWorld } from './finds-world.js';
 import { Nights } from './nights.js';
 import { Career, EVENTS, TRAPS, RIVALS, SHOPS, eventLength, specOf } from './career.js';
 const HALF = 7.6, // past this inside a crossing the car belongs to the other road
   LANE = [-5.4, -2.1, 2.1, 5.4],
-  REF = { D: 'tsubame', C: 'kagero', B: 'suisei', A: 'raiden', S: 'gekko' },
   KERB = -5.4;
 const TINT = {
     race: '#ff5a6e',

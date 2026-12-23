@@ -1,16 +1,19 @@
 // Ghost races: your best finished run of each timed event, driven again beside you by a see-through copy of the car.
+// Or a gold one, at exactly the gold time (js/goldghost.js). The event card picks: your best, gold or none.
 // Recording and playback only read the game. Nothing here may change it or draw on its random numbers.
 // The top half is pure data (runs in Node, see tools/ghost.mjs); the car, the HUD number and the menu rows follow.
 import { THREE, U, clamp } from './kit.js';
 import { ROADS, ROAD, DOWN, SWAP, exits, reproject } from './net.js';
-import { eventById, eventLength, CAR_STATS } from './career.js';
+import { eventById, eventLength, CAR_STATS, specOf } from './career.js';
 import { modelOf } from './finds.js';
+import { goldRun, REF, GOLD_CAR } from './goldghost.js';
 
 /** Raise this whenever a change to the driving makes old runs unfair or wrong: ghosts that carry another number are ignored */
 export const PHYSICS = 1;
 export const RATE = 20; // samples a second held while driving
 const KEY = 'mayonaka.ghosts',
   SWITCH = 'mayonaka.ghost',
+  PICKS = 'mayonaka.ghost.pick', // which ghost, for the events where it was chosen
   LIMIT = 60000, // characters in storage, all events together
   MAX = 16384, // samples: more than 13 minutes
   GAP = 32, // at most this many samples between stored points (1.6 s)
@@ -485,8 +488,35 @@ export function store(id, g) {
   }
 }
 export function clearGhosts() {
+  chosen = {};
   try {
     localStorage.removeItem(KEY);
+    localStorage.removeItem(PICKS);
+  } catch {}
+}
+let chosen = {}; // picks made while storage is blocked
+function picks() {
+  try {
+    const o = JSON.parse(localStorage[PICKS]);
+    if (o && typeof o === 'object' && !Array.isArray(o)) return { ...o, ...chosen };
+  } catch {}
+  return chosen;
+}
+/** Which ghost an event gets: 'own', 'gold' or 'off'. Off is the old switch, for every event. Otherwise what was chosen on the
+ *  event's card, and if nothing was: your best once you have one, gold until then. */
+export function choice(id) {
+  if (!ghostsOn()) return 'off';
+  const own = !!load(id);
+  return picks()[id] === 'gold' || !own ? 'gold' : 'own';
+}
+export function setChoice(id, v) {
+  setGhosts(v !== 'off');
+  if (v === 'off') return;
+  const o = { ...picks(), [id]: v };
+  chosen = o;
+  try {
+    localStorage[PICKS] = JSON.stringify(o);
+    chosen = {};
   } catch {}
 }
 
@@ -557,7 +587,7 @@ export function ghostCar(E, id) {
       }
   };
   dress();
-  h.wear = ([p = 0, wheels = 0, wing = 0] = []) => {
+  h.wear = ([p = 0, wheels = 0, wing = 0] = [], gold = false) => {
     h.setLook({ paint: p, wheels, wing, glow: 0 });
     dress(); // a wing may be new
     for (const [o, d] of meshes) {
@@ -566,7 +596,8 @@ export function ghostCar(E, id) {
     }
     // pale, with a breath of the car's own colour
     const c = new THREE.Color(h.paints[p % h.paints.length].hex);
-    see.uniforms.uTint.value.set(0.3 + c.r * 0.22, 0.62 + c.g * 0.14, 0.78 + c.b * 0.14);
+    if (gold) see.uniforms.uTint.value.set(1.05, 0.7, 0.16);
+    else see.uniforms.uTint.value.set(0.3 + c.r * 0.22, 0.62 + c.g * 0.14, 0.78 + c.b * 0.14);
     E.setLayer(h.group, 1);
   };
   h.group.visible = false;
@@ -587,6 +618,8 @@ export class Ghost {
     this.pool = {};
     this.label = null; // the gap, for the HUD: {text, behind}
     this.at = { i: 0 };
+    this.gold = false; // the ghost being played is the gold one
+    this.golds = {};
   }
   get roads() {
     return !!this.camp.ev?.road;
@@ -608,14 +641,24 @@ export class Ghost {
     const g = load(ev.id),
       K = g && unpack(g.d);
     this.was = K ? g.t : 0; // one that cannot be read is replaced by the next finished run
-    if (!K || !ghostsOn()) return;
-    this.run = K;
-    this.time = g.t;
+    const pick = choice(ev.id);
+    if (pick === 'off') return;
+    // one that cannot be read gives way to the gold one
+    this.gold = pick === 'gold' || !K;
+    if (this.gold) {
+      const gold = c.par[0],
+        key = `${ev.id} ${c.cls} ${gold}`;
+      this.run = this.golds[key] ||= goldRun(ev, gold, specOf(REF[c.cls]));
+      this.time = gold;
+    } else {
+      this.run = K;
+      this.time = g.t;
+    }
     this.at.i = 0;
     quietly(() => {
-      const id = modelOf(g.car); // a found car's ghost is its model
+      const id = this.gold ? GOLD_CAR[ev.chapter] : modelOf(g.car); // a found car's ghost is its model
       this.car = this.pool[id] ||= ghostCar(c.E, id);
-      this.car.wear(g.look);
+      this.car.wear(this.gold ? [] : g.look, this.gold);
     });
     this.px = this.pz = 0;
     this.pose(0);
@@ -623,6 +666,7 @@ export class Ghost {
   clear() {
     this.on = false;
     this.run = null;
+    this.gold = false;
     this.label = null;
     if (this.car) this.car.group.visible = false;
     this.car = null;
@@ -658,7 +702,7 @@ export class Ghost {
     const t = reached(this.run, v);
     if (t < 0) return;
     const g = c.time - t;
-    if (Math.abs(g) < 60) this.label = { text: gapText(g), behind: g > 0 };
+    if (Math.abs(g) < 60) this.label = { text: gapText(g), behind: g > 0, gold: this.gold };
   }
   pose(dt) {
     const c = this.camp,
@@ -730,6 +774,7 @@ export class Ghost {
     this.label = null;
     const was = this.was,
       out = { was, time, saved: false };
+    if (this.run && this.gold) out.gold = this.time;
     if (this.rec.full || (was && time >= was)) return out;
     const id = c.career.state.current,
       look = c.career.state.cars[id]?.look || {};
@@ -751,41 +796,58 @@ const clock = t => {
   const c = Math.round(t * 100);
   return `${Math.floor(c / 6000)}:${String(Math.floor(c / 100) % 60).padStart(2, '0')}.${String(c % 100).padStart(2, '0')}`;
 };
-/** The line on the event card, with its switch. Null when there is no ghost to race. */
+/** The line on the event card: which ghost to race. Null for events that have none. */
 export function ghostRow(e, { h, button, career, sound, render }) {
-  const g = e.type === 'time' && load(e.id);
-  if (!g) return null;
-  const best = career.state.done[e.id]?.best,
-    on = ghostsOn();
+  if (e.type !== 'time') return null;
+  const g = load(e.id),
+    pick = choice(e.id),
+    best = career.state.done[e.id]?.best,
+    one = (v, label, name) =>
+      button(
+        label,
+        () => {
+          setChoice(e.id, v);
+          sound('move');
+          render();
+        },
+        { 'data-k': 'ghost-' + v, 'aria-pressed': String(pick === v), 'aria-label': name },
+      );
   return h(
     'div',
     { class: 'cm-ghost' },
-    h('span', {}, `Ghost: ${clock(g.t)}${!best || g.t <= best + 0.005 ? ', your best' : ''} `, h('small', { lang: 'ja', text: '影' })),
-    button(
-      on ? 'On' : 'Off',
-      () => {
-        setGhosts(!on);
-        sound('move');
-        render();
-      },
-      { 'data-k': 'ghost', 'aria-pressed': String(on), 'aria-label': 'Ghost car' },
+    h('span', {}, 'Ghost ', h('small', { lang: 'ja', text: '影' })),
+    h(
+      'div',
+      { class: 'cm-ghosts', role: 'group', 'aria-label': 'Ghost car' },
+      g ? one('own', 'Your best', 'Race your best run') : null,
+      one('gold', ['Gold ', h('small', { lang: 'ja', text: '金' })], 'Race the gold ghost'),
+      one('off', 'Off', 'No ghost car'),
     ),
+    h('p', {
+      class: pick === 'gold' ? 'gold' : '',
+      text:
+        pick === 'off'
+          ? 'No ghost.'
+          : pick === 'gold'
+            ? `A gold car drives ${clock(career.par(e))}, the gold time.`
+            : `Your car drives ${clock(g.t)}${!best || g.t <= best + 0.005 ? ', your best' : ''}.`,
+    }),
   );
 }
-/** The line on the result card */
+/** The lines on the result card */
 export function ghostFact(r, h) {
-  if (!r || (!r.was && !r.saved)) return null;
-  const text = !r.was
-    ? 'Saved for next time'
-    : r.time < r.was
-      ? `Beaten by ${(r.was - r.time).toFixed(2)} s`
-      : `${(r.time - r.was).toFixed(2)} s behind`;
-  return h('div', {}, h('dt', { text: 'Ghost' }), h('dd', { text }));
+  if (!r) return null;
+  const line = (label, text, cls = '') => h('div', { class: cls }, h('dt', {}, label), h('dd', { text })),
+    against = t => (r.time < t ? `Beaten by ${(t - r.time).toFixed(2)} s` : `${(r.time - t).toFixed(2)} s behind`),
+    own = r.was || r.saved ? line(r.gold ? 'Your ghost' : 'Ghost', r.was ? against(r.was) : 'Saved for next time') : null;
+  if (!r.gold) return own;
+  return [line(['Gold ghost ', h('small', { lang: 'ja', text: '金' })], against(r.gold), 'cm-goldfact'), own].filter(Boolean);
 }
 /** The small number beside the time */
 export function ghostHud(node, gap) {
-  const text = gap ? gap.text : '';
+  const text = !gap ? '' : gap.gold ? `Gold 金 ${gap.text}` : gap.text;
   if (node.textContent !== text) node.textContent = text;
   node.hidden = !text;
   node.classList.toggle('behind', !!gap?.behind);
+  node.classList.toggle('gold', !!gap?.gold);
 }
