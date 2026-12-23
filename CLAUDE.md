@@ -48,6 +48,7 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/page/duel.js` | Every duel: a win or loss only at the finish, crashes and gaps never end it |
 | `tools/gauges.mjs money`, `shop OUT W H [1]` or `look OUT W H [1]` | Gauge clusters: buying, fitting and broken saves (Node only); the garage screen by keyboard; every cluster on the road at three revs, with a check that nothing lies over it. 1 for a phone |
 | `tools/page/mirrors.js` | Door mirrors and the gauges on the dashboard: pictures from the seat and outside, rivals, traffic, a found car; `VIEW='"rules"'` checks that the dashboard shows what is fitted |
+| `tools/page/popups.js`, `tools/page/signals.js` | Pop-up lamps shut, half and open from every side; downtown indicators over a drive, hazards, casual triangle counts, every traffic model signalling and braking |
 | `tools/finds.mjs`, `tools/page/finds.js` | Barn finds: money and saves over random runs, pacing (Node); clearance of each place and the drive from rumour to car, in the game |
 | `tools/intro.mjs OUT W H [1]` | Start-up, title, save account, icon and counter, desktop or phone |
 | `tools/sheet.py`, `tools/diff.py` | Contact sheet, image difference |
@@ -72,6 +73,7 @@ Only one district is shown at a time. `di` 0 Roppongi (street, 2220 m), 1 Shinju
 | js/setup.js, js/drift.js, js/tuner.js, tuner.css | Car setup (data and limits), what the mechanic reads from your driving and the slide gauge's data, the setup screen |
 | js/gauges.js, gauges.css | Gauge clusters for the campaign, drawn in code: `STYLES` (a baked `face`, a `live` part), `Cluster` (needles, sweep, redraws only on change), `createGauges` (road), `createBench` (garage preview). Prices and ownership: `GAUGES` in career.js. Casual mode always has the plain #dash |
 | js/cockpit.js | The fitted cluster on the dashboard, with the boost gauge and shift light, from the canvas of gauges.js |
+| js/popups.js | Pop-up headlamps of the Tsubame and Kagero: lids, housings, wells, hinge. `hero.popUp(0..1 or null)` holds them for pictures |
 | js/mirrors.js | Door mirrors of the campaign cars: `STYLE` per car, `mirrorShells`, `mirrorGlass`. Traffic mirrors: `pane` in cars.js |
 | js/net.js, js/districts/grid.js | Road network and routes; downtown's plots and drawing helpers made from it |
 | js/districts/downtown.js | Joins downtown's parts into `world[3]`, places the tunnel forks: `buildDowntown`, `buildForks` |
@@ -102,6 +104,7 @@ Only one district is shown at a time. `di` 0 Roppongi (street, 2220 m), 1 Shinju
 - `D.path`, `S.di` and `% 3` assume three districts in a ring. Casual mode needs that to stay true for 0 to 2.
 - Downtown is `di` 3 (`DOWN`): `S.road` says which of its roads the car is on. It is not on the loop, so `G`, `local`, `loop`, `off` and `DEFS[3]` do not exist there. Use `camp.path` and `camp.road`.
 - Downtown and the forks are built when the campaign starts, never in casual mode: `E.forks` is null before that. Forks open only in free roam, and have signs but nothing in the road: the lane you are in at the swap point picks the way.
+- Traffic body and glow meshes end with parts for the campaign only (mirror glass, indicators, stop lamps), cut off by draw range in casual mode. Add new traffic parts there.
 - Signs: never lay one surface a centimetre over another, they flicker at a distance. Draw the whole face as one picture. Sign modes 1, 5 and 8 are drawn a few centimetres nearer in depth (`VERT` in kit.js) and outside cameras have their near plane at 0.3 m (cams.js) for this; check new places with `tools/page/flicker.js`. No sign blinks at random.
 - The centre barrier (`mid` groups) is hidden in campaign mode for every district, including those built later (`arrive()`).
 - Menu fades block input and take time: `S.fade`, `hop`. Resume from a shop must go through `fade()`.

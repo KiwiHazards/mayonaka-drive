@@ -97,7 +97,7 @@ Frame rate on a real graphics card, music and engine sound by ear, handling feel
 ## Known small things
 Downtown: Akihabara and Ginza glow strongly up close, three corner designs per quarter repeat, far sign lettering is hard to read, parked taxis and bicycles are simple.
 Lifting off the gas alone does not start a slide at the default setup (it would change today's handling).
-Traffic cars overlap each other now and then in long drives. Every campaign car has the same dashboard, wheel and radio in cockpit view; the gauges on it are the ones fitted. The raised lamps of the Tsubame and Kagero are plain boxes.
+Traffic cars overlap each other now and then in long drives. Every campaign car has the same dashboard, wheel and radio in cockpit view; the gauges on it are the ones fitted. `events.js` draws its random numbers after the cars are made, and three.js uses `Math.random` for the id of every object: adding or removing one mesh can shift rival times with no change in behaviour.
 
 ## Ghost races (task 10)
 Every finished time trial and city time run leaves a ghost: a see-through copy of the car that drove it, with the gap in seconds beside the clock, "Ghost: ..." and a switch on the event card, and "Beaten by" or "behind" on the result. All in js/ghost.js. Ghosts are in localStorage `mayonaka.ghosts` (switch in `mayonaka.ghost`), at most 60,000 characters, oldest out first, never in the campaign save. Stored points are chosen at the finish so that the curve stays within 0.3 m of a 20 Hz recording (not a fixed 5 a second). js/fleet.js gained `spare: true`, so the ghost's car leaves the game's own caches as they were.
@@ -145,3 +145,7 @@ Also fixed: the Gekko's wheel arch stuck up through its bonnet.
 | Casual coupe and six traffic models against `main` (881e903) | Every drawn triangle the same; `check.sh casual` 0.0 on 18 frames |
 | `tools/page/mirrors.js`: every cluster on every car, change of car, standard again, back to casual | Pass |
 | `check.sh` quick and keys, `gauges.mjs` money and look, `hull`, `finds` | Pass; physics and hitboxes the same |
+
+## Pop-up lamps and traffic signals
+Tsubame and Kagero have modelled pop-up lamps (js/popups.js): lid along the bonnet, housing, reflector, lens, dark well. Downtown traffic indicates from 42 m or 3 s before a turn until it is through (`indicatorOf` in js/city.js only reads). Campaign traffic shows hazard lights when hit hard and stopped, and brake lamps while it stands in a queue. Loop traffic never changes lane, so it has no turn signals. Casual mode draws none of the new parts.
+`tools/page/signals.js`: 80 turns, every one signalled on the correct side, none when going straight. The city's traffic drives exactly as before (`tools/city.mjs`). Nobody has seen the flashing or the lids moving in real time.
