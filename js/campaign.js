@@ -17,6 +17,7 @@ import { Battles, FAR } from './battle.js';
 import { Meet } from './meet.js';
 import { Workshop } from './workshop.js';
 import { Slips } from './slips.js';
+import { CityRace } from './cityrace.js';
 import { Career, CAR_STATS, EVENTS, TRAPS, RIVALS, SHOPS, eventLength, specOf } from './career.js';
 const HALF = 7.6, // past this inside a crossing the car belongs to the other road
   LANE = [-5.4, -2.1, 2.1, 5.4],
@@ -258,6 +259,7 @@ export class Campaign {
     this.E.P.intensity?.(0.6);
   }
   recover() {
+    if (this.cr && this.mode === 'run') return (this.dropSkill(), this.cr.recover()); // back on the course
     const b = this.body,
       face = Math.cos(b.psi) < 0 && this.free ? -1 : 1;
     let s = b.s;
@@ -323,6 +325,17 @@ export class Campaign {
       const [s, lat] = ev.type === 'duel' ? [ev.s, -2.1] : slot(i);
       this.addRival(r, ev, s, lat, i);
     });
+    if (ev.city) {
+      const grid = i => (([s, lat]) => ({ s, lat }))(ev.type === 'duel' ? [ev.s, i < 0 ? -5.4 : -2.1] : slot(i < 0 ? n : i));
+      this.cr = new CityRace(
+        this,
+        ev,
+        field.map((_, i) => grid(i)),
+        grid(-1),
+      );
+      this.left = this.dist = this.cr.dist;
+      this.gone = this.cr.gone;
+    }
     this.cls = c.rating(c.state.current).class;
     this.par = this.pars(ev);
     this.marks();
@@ -392,6 +405,7 @@ export class Campaign {
   clearRivals() {
     this.slips?.left(); // a slip race still open is being left
     this.battle.drop();
+    this.cr = null; // the race on the streets downtown, see js/cityrace.js
     for (const r of this.rivals) r.o.group.visible = false;
     this.rivals = [];
     this.ghost.clear();
@@ -954,6 +968,7 @@ export class Campaign {
 
   // ---------- rivals ----------
   race(dt) {
+    if (this.cr) return this.cr.step(dt);
     const { S, traffic, fx, P } = this.E,
       b = this.body,
       run = this.mode === 'run' || this.mode === 'done';
@@ -1115,7 +1130,7 @@ export class Campaign {
       if (this.time >= ev.limit) this.end(true);
       return;
     }
-    if (ev.to) {
+    if (ev.to && !this.cr) {
       if (this.road === ev.to.road && Math.abs(b.s - ev.to.s) < 14) return this.end(true);
       if ((this.leftT -= dt) <= 0) {
         this.leftT = 0.25;
@@ -1248,15 +1263,18 @@ export class Campaign {
       run = this.mode === 'grid' || this.mode === 'run' || this.mode === 'done';
     return {
       rivals: this.rivals.map(r => {
+        if (this.cr) return { road: r.road, s: r.s, lat: r.lat };
         const [di, s] = this.where(r.g);
         return { road: RING[di], s, lat: r.lat };
       }),
       course:
-        run && !ev.road
-          ? { di: ev.di, s: ev.s, dist: this.dist, gone: this.gone }
-          : this.battle.now?.at
-            ? { ...this.battle.now.at, dist: FAR, gone: this.gone }
-            : null,
+        run && this.cr
+          ? this.cr.course()
+          : run && !ev.road
+            ? { di: ev.di, s: ev.s, dist: this.dist, gone: this.gone }
+            : this.battle.now?.at
+              ? { ...this.battle.now.at, dist: FAR, gone: this.gone }
+              : null,
     };
   }
   rivalPrompt() {
@@ -1301,9 +1319,12 @@ export class Campaign {
       fans: c.fans,
       place: this.rivals.length ? this.place || 1 : null,
       of: this.rivals.length + 1,
-      progress: !run ? 0 : clamp(ev.limit ? this.time / ev.limit : ev.to ? 1 - this.left / this.dist : this.gone / this.dist, 0, 1),
+      progress: !run
+        ? 0
+        : clamp(ev.limit ? this.time / ev.limit : ev.to && !this.cr ? 1 - this.left / this.dist : this.gone / this.dist, 0, 1),
       time: run && ev.limit ? Math.max(0, ev.limit - this.time) : this.time,
-      goal: (run && ev.to) || null,
+      goal: (run && !this.cr && ev.to) || null,
+      lap: (run && this.cr?.lap) || '',
       par: this.par ? this.par[0] : null,
       count: this.count,
       nitro: b.spec.nitro ? b.nitro / b.spec.nitro : null,
@@ -1312,7 +1333,7 @@ export class Campaign {
       drift: run && ev.type === 'drift' ? Math.round(this.score) : null,
       spill: run && ev.type === 'tofu' ? this.spill : null,
       pouring: this.mode === 'run' && this.tray?.pouring > 0,
-      wrongWay: this.wrong > 1.2,
+      wrongWay: this.wrong > 1.2 || !!this.cr?.wrong,
       prompt: this.near && this.mode === 'roam' ? { key: 'Enter', text: this.near.name } : this.rivalPrompt(),
       battle: this.mode === 'roam' ? this.battle.hud() : null,
       near: this.near && this.mode === 'roam' ? { name: this.near.name, kind: this.near.kind } : null,

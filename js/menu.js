@@ -1310,7 +1310,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
         { class: 'cm-meta' },
         h('span', { class: 'cm-tag' }, icon(e.type), e.boss ? 'Boss duel' : TYPE[e.type]),
         h('span', {
-          text: `${DISTRICTS[e.di]?.name || 'City centre'}${e.to ? ' to ' + e.to.name : ''} · ${e.laps ? (e.laps === 1 ? '1 lap, ' : e.laps + ' laps, ') : ''}${e.limit ? e.limit + ' seconds' : km(eventLength(e))} · ${e.cls ? 'Class ' + e.cls + ' or lower' : 'Any class'}${e.rain ? ' · Rain' : ''}${e.closed ? ' · Streets closed' : ''}`,
+          text: `${DISTRICTS[e.di]?.name || 'City centre'}${e.to && !e.city ? ' to ' + e.to.name : ''} · ${e.laps ? (e.laps === 1 ? '1 lap, ' : e.laps + ' laps, ') : ''}${e.rounds > 1 ? e.rounds + ' laps, ' : ''}${e.limit ? e.limit + ' seconds' : km(eventLength(e))} · ${e.cls ? 'Class ' + e.cls + ' or lower' : 'Any class'}${e.rain ? ' · Rain' : ''}${e.closed ? ' · Streets closed' : ''}`,
         }),
       ),
       h('p', { text: e.blurb }),
@@ -1712,7 +1712,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     if (racing) {
       vis(H.place, st.place != null && st.of > 1);
       if (st.place != null) text(H.place, `${st.place}/${st.of}`);
-      text(H.type, TYPE[type] || '');
+      text(H.type, [TYPE[type], st.lap].filter(Boolean).join(' · '));
       vis(H.time, st.time != null);
       if (st.time != null) text(H.time, clock(st.time));
       ghostHud(H.ghost, st.ghost);
