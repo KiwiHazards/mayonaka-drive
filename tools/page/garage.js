@@ -256,6 +256,9 @@ if (part === 'door') {
   const X = P.AT.x,
     Z = P.AT.z;
   let missed = [];
+  // nobody else on the street for this: a car coming along could get in the way
+  C.traffic = () => {};
+  for (const q of D.traffic()) q.on = false;
   for (let k = 0; k < 10; k++) {
     D.rig.set(k);
     for (const [name, s, lat, psi, marks] of [
@@ -278,6 +281,7 @@ if (part === 'door') {
       if (!go(marks) || S.di !== 3 || C.road !== P.DOOR.road) missed.push(`${name}, camera ${k}`);
     }
   }
+  delete C.traffic;
   ok(!missed.length, `in and out to both sides in ${10} camera views, ${changes} changes of road${missed.length ? ': missed ' + missed.join('; ') : ''}`);
   ok(fades === 0, 'no fade');
   ok(heroJump < 0.02 && camJump < 0.05 && turnJump < 0.02, `over the change the car moves ${heroJump.toFixed(3)} m, the camera ${camJump.toFixed(3)} m more than in the frame before, its view ${turnJump.toFixed(4)} ${jumps.join(', ')}`);

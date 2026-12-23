@@ -267,8 +267,10 @@ function buildTower() {
   return world[GARAGE];
 }
 /** Is the parking garage to be drawn? From the street outside only near its mouth: the houses hide the rest of it */
-const towerSeen = () =>
-  S.di === GARAGE || (S.di === DOWN && Math.abs(rig.cam.position.x - MOUTH.x) < 45 && Math.abs(rig.cam.position.z - MOUTH.z) < 210);
+const towerSeen = () => {
+  const { x, y, z } = rig.cam.position;
+  return S.di === GARAGE || (S.di === DOWN && Math.abs(x - MOUTH.x) < 45 && Math.abs(z - MOUTH.z) < (y > 8 ? 210 : 120));
+};
 function tendTower() {
   if (
     S.camp &&
@@ -278,7 +280,8 @@ function tendTower() {
     Math.hypot(hero.group.position.x - MOUTH.x, hero.group.position.z - MOUTH.z) < 420
   )
     if ((tower ||= towerSteps()).next().done) tower = false;
-  if (world[GARAGE]) world[GARAGE].group.visible = towerSeen();
+  const w = world[GARAGE];
+  if (w && (w.group.visible = towerSeen())) w.look(rig.cam.position.y, S.di === GARAGE);
 }
 /** Same world, another road of it */
 function setRoad(road) {
@@ -686,6 +689,8 @@ function frame(dt, full) {
   info.rain = S.rain;
   info.beat = P.beat || 0;
   info.cam = cam;
+  // under the floors of the parking garage the houses next door hide what is far off; the higher up, the less
+  info.far = S.di === GARAGE ? clamp(340 + (cam.position.y - 9) * 17, 340, 640) : 640;
   D.live.update?.(dt, S.t, info);
   if (S.di === GARAGE) world[DOWN].live.update(dt, S.t, info);
   const back =
@@ -1916,7 +1921,10 @@ function warm(w, one) {
   const off = [],
     mine = hero.group.visible,
     rest = one ? w.group.children.map(o => o.visible) : null;
-  if (one) for (const o of w.group.children) o.visible = o === one;
+  if (one) {
+    w.look?.(0, true);
+    for (const o of w.group.children) o.visible = o === one;
+  }
   w.group.traverse(o => {
     if (o.frustumCulled) {
       off.push(o);

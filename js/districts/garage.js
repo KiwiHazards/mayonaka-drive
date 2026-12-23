@@ -129,10 +129,12 @@ export function* garageSteps() {
     mat = nightMaterial({ map: atlas.tex }),
     glow = glowMaterial(),
     lights = [],
-    ctx = { group, atlas, mat, glow, lights, chunks: new Chunks(75), glows: new Chunks(150), rand: rng(515) };
+    ctx = { group, atlas, mat, glow, lights, chunks: new Chunks(75), decks: new Chunks(1), glows: new Chunks(150), rand: rng(515) };
   const rm = roadMaterial({ ...DEF, surface: SURFACE }, path, []);
   rm.uniforms.uEnds.value.set(PLACE.open, 1e6); // dry as far as there is a floor above
-  group.add(roadMesh(rm));
+  const road = roadMesh(rm),
+    high = road.children.slice(2); // what is behind or above the row of houses, seen from the street
+  group.add(road);
   yield;
   yield* ramp(ctx);
   yield;
@@ -143,12 +145,23 @@ export function* garageSteps() {
   yield;
   yield* roof(ctx);
   yield;
-  for (const m of ctx.chunks.map.values())
+  for (const [k, m] of ctx.chunks.map)
     if (!m.empty) {
-      group.add(m.mesh(mat));
+      const o = m.mesh(mat);
+      group.add(o);
+      if (k > 1) high.push(o);
       yield;
     }
-  ctx.glows.addTo(group, glow, 10);
+  // the parking floors, each on its own: only those one can see into are drawn
+  const decks = [];
+  for (const [k, m] of ctx.decks.map) {
+    decks[k] = m.mesh(mat);
+    group.add(decks[k]);
+    yield;
+  }
+  const lit = ctx.glows.addTo(new THREE.Group(), glow, 10);
+  group.add(lit);
+  high.push(lit);
   group.add(mid);
   for (const l of lights)
     if (l.own) {
@@ -168,6 +181,13 @@ export function* garageSteps() {
       update(dt, t, { s }) {
         stay(s); // which floor smoke and tyre marks lie on
       },
+    },
+    /** From the street only the way in and the lowest floor can be seen, in at the mouth, unless the camera (at height y) flies over the
+     *  houses; on the ramp the parking floors a turn above and below */
+    look(y, inside) {
+      const all = inside || y > 8;
+      for (const o of high) o.visible = all;
+      for (let k = 0; k < decks.length; k++) decks[k].visible = inside ? Math.abs(deck(k) + 3 - y) < 11 : !k;
     },
     ground,
     // lamps by place, and only those of this floor and of the edge of the next: the floors keep the rest out. The array is reused
@@ -403,14 +423,14 @@ function entrance({ chunks, lights, atlas }) {
   const out = atlas.sign('出口', { fg: '#ffffff', bg: '#0f5c3c', frame: '#dff5e6', size: 24, sub: 'Exit' });
   chunks
     .at(12)
-    .at(path.frame(12, 0, 3.4, Math.PI))
+    .at(path.frame(12, 0, 3.02, Math.PI))
     .set('#ffffff', 1.2, 0, 1)
-    .sign(out, 0, 0, 0, 1.7);
+    .sign(out, 0, 0, 0, 1.4);
 }
 
 // ---------------------------------------------------------------- the parking floors
 const COLS = ['#c8c2d0', '#20232e', '#7a1c2a', '#28486a', '#b89a4a', '#e6e2dc', '#30463c'];
-function* floors({ chunks, lights, atlas, rand }) {
+function* floors({ decks, lights, atlas, rand }) {
   const back = -58, // the back wall, metres north of the ramp's middle
     N = 14,
     edge = i => {
@@ -422,7 +442,7 @@ function* floors({ chunks, lights, atlas, rand }) {
     const s = IN + (PI / 2 + 2 * PI * k) * R,
       y = deck(k),
       top = k < FLOORS - 1 ? deck(k + 1) - 0.5 : TOP - 0.5,
-      m = chunks.at(s).at(HERE),
+      m = decks.at(k).at(HERE),
       line = (y_, i) => [edge(i)[0], y_, edge(i)[1]],
       wall = (y_, i) => [edge(i)[0], y_, CORE.z + back];
     const row = (f, y_) => Array.from({ length: N + 1 }, (_, i) => f(y_, i));
@@ -471,12 +491,9 @@ function* floors({ chunks, lights, atlas, rand }) {
     for (let i = 0, x = -17; x <= 17; x += 2.9, i++) {
       if (rand() < 0.3) continue;
       const col = COLS[(rand() * COLS.length) | 0];
-      chunks
-        .at(s)
-        .at(HERE)
-        .move(CORE.x + x, y, CORE.z + back + 3.1, rand() < 0.4 ? PI : 0);
-      lowCar(chunks.at(s), col, rand);
-      chunks.at(s).pop();
+      m.move(CORE.x + x, y, CORE.z + back + 3.1, rand() < 0.4 ? PI : 0);
+      lowCar(m, col, rand);
+      m.pop();
     }
     m.at(new THREE.Matrix4());
     yield;

@@ -23,7 +23,7 @@ export const atMouth = (road, s, side, pad = 0) => side < 0 && road === DOOR.roa
 
 /** c: a drawing context as in blocks.js, standing at the house line in the middle of the mouth, +z towards the street. from, to: the gap along x */
 export function buildFront(c, atlas, from, to) {
-  const { m, d, g } = c,
+  const { m, g } = c,
     H = 4.5, // height of the way in
     TOP = 14.2,
     w = WAY + 0.03,
@@ -68,6 +68,10 @@ export function buildFront(c, atlas, from, to) {
     blade = atlas.sign('P', { fg: '#ffffff', bg: '#1c4ea8', frame: '#dfe9ff', size: 40, pad: 8 });
   m.set('#ffffff', 1.25, 0, 1).sign(name, 0, H + 0.24, -0.07, 10.6, 1.56);
   m.set('#ffffff', 0.7, 0, 1).sign(limit, 0, H - 0.72, -0.62, 3.2);
+  // room free, on the broader piece of wall beside it
+  const free = atlas.sign('空車', { fg: '#8dffb8', bg: '#0e2a1c', frame: '#8dffb8', size: 32, pad: 8 }),
+    wide = to - w > -w - from ? [w + 0.6, to] : [from, -w - 0.6];
+  if (wide[1] - wide[0] > 2.6) m.set('#ffffff', 1.3, 0, 1).sign(free, (wide[0] + wide[1]) / 2, 2.1, -0.08, 2.1);
   // a tall P over the pavement that can be read a long way along the street, from both sides, high enough to walk and drive under
   const bx = w + 1.1;
   m.set('#23262f', 0.05).box(bx, 6.1, 1.25, 0.2, 2.5, 2.3, '');
@@ -81,5 +85,4 @@ export function buildFront(c, atlas, from, to) {
   // its light on the drive
   g.set('#ff6fa8', 0.16, 0, 1).quad([-w, 0.05, 4.6], [w, 0.05, 4.6], [w, 0.05, 0.2], [-w, 0.05, 0.2]);
   c.lamp(0, 5.2, 1.6, { color: '#ff8ab4', reach: 17, power: 1.5, down: 0.3 });
-  void d;
 }
