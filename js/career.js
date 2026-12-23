@@ -1,6 +1,10 @@
 // The campaign's book keeping: cars, parts, money, fans, events, rivals and speed traps. Pure logic, no DOM.
 
 import * as sheet from './setup.js';
+import { NIGHT, cleanGen } from './gen.js';
+
+/** Hiring Gen for a night (js/gen.js). About an eighth of a chapter 1 win, a sixteenth of a chapter 2 one */
+export const HIRE = 60000;
 
 const car = (name, jp, cls, price, kw, kg, grip, drive, top, more) => ({ name, jp, cls, price, kw, kg, grip, drive, top, ...more });
 export const CAR_STATS = {
@@ -1065,6 +1069,9 @@ export class Career {
     }
     // car meets: the distance driven when you last showed your car, kept only once you have
     if (typeof d.shown === 'number' && d.shown >= 0) s.shown = Math.min(d.shown, s.stats.km);
+    // the mechanic's night: kept only once he has been hired
+    const gen = cleanGen(d.gen);
+    if (gen) s.gen = gen;
     // pink slips. A race still open here was left behind: a loss if the page was closed on it, else it never happened
     const slip = cleanSlip(d.slip, s.cars, s.gauges);
     if (slip) s.slip = slip;
@@ -1241,6 +1248,28 @@ export class Career {
     if (!this.owns(id)) return fail('You do not own it');
     if (!sheet.PRESETS[name]) return fail('No such preset');
     this.writeSetup(id, sheet.preset(name, this.setupDefaults(id), CAR_STATS[id].drive));
+    return { ok: true };
+  }
+  /** Hire Gen for a night. A new night replaces the last one's notes; the setups kept to put back stay */
+  hireGen() {
+    const s = this.state;
+    if (s.gen?.left > 0) return fail('Gen is still riding with you');
+    if (!this.pay(HIRE)) return fail('Not enough money');
+    const fit = s.gen?.fit;
+    s.gen = { left: NIGHT, cars: {}, ...(fit ? { fit } : {}) };
+    return { ok: true };
+  }
+  /** Fit a whole stored setup at once, or with `slot` save it there without fitting it. Every value is held to the car's limits */
+  applySheet(id, stored, slot, name) {
+    if (!this.owns(id)) return fail('You do not own it');
+    const set = sheet.clean(stored, this.setupDefaults(id));
+    if (slot === undefined) this.writeSetup(id, set);
+    else {
+      if (![0, 1, 2].includes(slot)) return fail('No such slot');
+      const slots = [...this.slots(id)];
+      slots[slot] = { name: slotName(name, slot), setup: set };
+      this.state.cars[id].slots = slots;
+    }
     return { ok: true };
   }
   /** The three save slots of a car: each null or { name, setup } */
