@@ -1,0 +1,55 @@
+// PORT=8123 node tools/page.mjs OUT page/notes.js : event notes in the game: an end, leaving, starting again, retry, a bar job and free roam.
+const out = [],
+  c = C.career,
+  ok = (name, yes, got = '') => out.push((yes ? 'ok   ' : 'WRONG ') + name + (yes ? '' : ' ' + JSON.stringify(got)));
+D.shot({ d: 0, s: 478 });
+c.state.cash = 1e6;
+c.state.fans = 1e6;
+c.pickStarter('tsubame');
+C.enterMode();
+C.save = () => {};
+S.run = true;
+let shown = null;
+C.E.showResults = (ev, r) => (shown = r);
+const go = id => {
+  C.start(id);
+  for (let i = 0; i < 900 && C.mode !== 'run'; i++) C.update(1 / 60);
+};
+C.roam();
+step(12);
+ok('free roam writes nothing', !c.state.notes, c.state.notes);
+go('hello');
+step(3);
+C.roam();
+ok('left at once: nothing', !c.state.notes, c.state.notes);
+go('hello');
+step(12);
+C.roam();
+ok('left after a while', c.state.notes?.hello?.q === 1 && c.state.notes.hello.n === 0, c.state.notes);
+C.roam();
+C.clearRivals();
+ok('counted once', c.state.notes.hello.q === 1, c.state.notes);
+go('clock1');
+step(12);
+C.start('clock1');
+ok('started again', c.state.notes.clock1?.q === 1, c.state.notes);
+for (let i = 0; i < 900 && C.mode !== 'run'; i++) C.update(1 / 60);
+C.time = 500;
+C.end(true);
+step(4);
+ok('driven to the end', c.state.notes.clock1.n === 1 && shown?.note === c.state.notes.clock1 && c.state.notes.clock1.v === 500, [c.state.notes, shown]);
+C.start('clock1');
+ok('retry after the end is not leaving', c.state.notes.clock1.q === 1, c.state.notes);
+C.roam();
+go('street1');
+step(12);
+C.leaveMode();
+ok('to the title', c.state.notes.street1?.q === 1, c.state.notes);
+C.enterMode();
+C.roam();
+go('duel1');
+C.end(true);
+step(4);
+ok('a duel', c.state.notes.duel1?.w === 1, c.state.notes);
+out.push(out.some(x => x.startsWith('WRONG')) ? 'FAILED' : 'all right');
+return out.join('\n');
