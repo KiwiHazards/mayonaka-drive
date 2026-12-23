@@ -615,6 +615,37 @@ export class CityRace {
     if (this.way?.key !== key) this.way = this.shape(key);
     return { ...this.way, at, left: this.dist - at, back: this.back };
   }
+  /** The whole course as the legs of a route, corner to corner, for the line on the road (js/guide.js); u: where on the course each begins */
+  get legs() {
+    if (this.whole) return this.whole;
+    const { T } = this,
+      out = [],
+      last = min(T.line.length - 1, T.finish + 40);
+    for (let i = T.start; i <= last; i++) {
+      const { road, x, z } = T.line[i],
+        leg = out[out.length - 1],
+        s = onRoad(road, x, z).s;
+      if (leg?.road === road) {
+        leg.b = s;
+        continue;
+      }
+      if (leg) leg.b = ROAD[leg.road].cross.find(c => c.road === road).s;
+      out.push({ road, a: leg ? ROAD[road].cross.find(c => c.road === leg.road).s : s, b: s, u: i });
+    }
+    return (this.whole = out);
+  }
+  /** How far along those legs the player is, metres */
+  get along() {
+    const { line, start, finish } = this.T,
+      u = clamp(floor(this.u), start, finish),
+      p = line[u];
+    let d = 0;
+    for (const [i, l] of this.legs.entries()) {
+      if (u < (this.legs[i + 1]?.u ?? Infinity)) return d + clamp((onRoad(p.road, p.x, p.z).s - l.a) * sign(l.b - l.a), 0, abs(l.b - l.a));
+      d += abs(l.b - l.a);
+    }
+    return d;
+  }
   shape(key) {
     const { T } = this,
       { line, turns, lap } = T,

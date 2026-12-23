@@ -44,6 +44,9 @@ js/cityrace.js: four events against rivals on closed streets, optional like the 
 ## Less to draw in the campaign
 js/lod.js, js/pack.js. Small unlit parts under a pixel are left out far away and in reflections, and the page no longer keeps a second copy of what is on the graphics card. Starts with the campaign; casual mode is drawn and kept as it always was. Triangles a frame, all passes: Roppongi 1.09 to 0.88 M, Chuo-dori 0.79 to 0.58 M, Shinjuku 1.42 to 1.24 M, bay and pass 2 to 6% less; draw calls the same. In 36 views at most 0.08% of the pixels change visibly. Not measured: frame rate on a real graphics card. The three loop districts are not packed, because that moved one casual pixel.
 
+## Notes on events
+Every event card says how often you tried, how often you left early, on which go the first medal and gold came, and how the last go went ("1.6 s off gold", place, car). Results say which try it was. Records has "Copy my event notes": all of it as plain text, to judge the difficulty by. Leaving in the first 10 s is not counted. Medals won before this have no notes. Money, fans and medals are untouched (`tools/notes.mjs` compares).
+
 ## Signs and glow downtown
 Road boards are one painted picture each with larger names, still readable at 150 m where only the arrow was left before. Shop signs keep their lettering at 40 m, and Ginza and Akihabara no longer burn out: pixels that are pure white went from 0.94% to 0.04% of the stills on a clear night (`tools/page/legible.js`). Done in the downtown material only (`town: true` in kit.js, define `TOWN`); the loop districts and casual mode compile without it. Roppongi's walkers stay out of the picture of the barn find there (`hush` in finds.js). Shimmer (`tools/page/flicker.js`, 11 places): with the car standing about two fifths less, creeping the same in total, better at some places and worse at others (Akihabara, Jimbocho). Cost: four reads of the sign picture for each downtown pixel instead of one, not timed on a real graphics card.
 
@@ -52,6 +55,21 @@ What only shows when they are together, and is fixed: a barn find or the ending 
 
 ## Gauges
 Garage, Gauges: seven clusters (40,000 to 2,400,000 yen) besides the free standard one, five light colours, and four extras (shift light, boost gauge with peak hold, start-up sweep, speed chime). Bought once, fitted per car; a new car starts with those of the car you came in. Saved as `gauges` (owned) and `cars[id].gauge` (fitted), both checked on load. A cluster with a nitro bar replaces the separate one. Check with tools/gauges.mjs.
+
+## GPS lines on the road
+Garage, GPS: besides the free map, the road line (150,000 yen, a blue line in your lane, all the way) and the racing line (600,000 yen, the fastest way through each bend for the car as it is, yellow to ease off, red to brake from the speed it is doing). Bought once, fitted per car, saved with the gauges (`gauges`, `cars[id].gauge.gps`). They follow the destination on the map, or the way of an event or battle; with neither, facing the wrong way, in photo mode or in casual mode there is no line. The racing line uses the whole width only in events without traffic, otherwise it stays on our side.
+js/racingline.js works the line out (data only, Node too), js/guide.js draws it.
+
+| Check | Result |
+|---|---|
+| `tools/line.mjs` with Tsubame, Suisei and Gekko | All good: every event, 800 random routes each, no gap or kink. A driver who only obeys the colours stays within 2.3 m of the line, and is faster on nearly every event than one with the plain line |
+| `tools/page/line.js` | All good: four drives through tunnels, forks and crossings on the line alone; when it shows and when not; stills looked at |
+| `tools/gauges.mjs` money, shop, gps (1280x720, 390x844) | All good: buying, too dear, fitting, reloading, broken saves |
+| `tools/check.sh` in parts, `net`, `gps`, `racemap`, `styles` | Pass. Physics identical, casual mode 0.0 against `main` |
+
+Joined with the hidden parts: the racing line counts them, bald slicks in the rain too (`MODS=slicks`).
+
+Laying more of the line takes 5 to 20 ms in Node, once every 340 m or so. Not judged by a person: whether that is ever felt, how braking on red feels, the brightness on a real screen, frame rate on a phone, whether the prices are right.
 
 ## Changing nights
 Task 11, js/nights.js. A campaign session picks clear (half the time), heavy rain, fog or 4 a.m.; after 15 to 20 minutes of driving it changes, about 170 m inside a tunnel (never downtown, which has none, and never during a lesson). One line names the night, the pause menu shows a small mark, Settings can keep every night clear (`nights: {off: true}` in the save, only while off). Events, shops, the title and casual mode are clear; `events.js` gives the same 24 results on every night, casual frames are identical to `main`.

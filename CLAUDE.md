@@ -56,17 +56,20 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/page/battle.js`, `tools/racer.js` | Highway battles: every way one can end; who wins and how long it takes, by chapter and driver level; free roam with rivals about. The automatic driver that threads through traffic |
 | `tools/page/meet.js`, `tools/meet.mjs OUT W H keys\|touch\|pad\|visits` | The car meet in the game: who comes, what they say, offers, "Show yours" and its save, draw cost. A walk-through by real keys, touch or a made-up gamepad with stills; 40 visits counted for leftovers (exits with 1) |
 | `tools/page/jobs.js IDS=all HOW=win TRIES=1 TOP=26 CARS=own` | The jobs from the bar with an automatic driver. HOW=win, fail (every way to lose), quit (left at any moment), story (both sides, saves, bad saves) |
-| `tools/gauges.mjs money`, `shop OUT W H [1]` or `look OUT W H [1]` | Gauge clusters: buying, fitting and broken saves (Node only); the garage screen by keyboard; every cluster on the road at three revs, with a check that nothing lies over it. 1 for a phone |
+| `tools/line.mjs [IDS=] [CARS=] [MODS=slicks]` or `grip`, `tools/page/line.js WHAT=stills\|drive` | The GPS lines: every event and random routes, with a driver who obeys only the colours; the cornering table (Node, both exit with 1). In the game: stills; when it shows, no gaps through tunnels, forks and crossings |
+| `tools/gauges.mjs money`, `shop OUT`, `gps OUT W H [1]` or `look OUT W H [1]` | Gauge clusters and GPS lines: buying, fitting and broken saves (Node only); the garage screens by keyboard; every cluster on the road at three revs, with a check that nothing lies over it. 1 for a phone |
 | `tools/page/mirrors.js` | Door mirrors and the gauges on the dashboard: pictures from the seat and outside, rivals, traffic, a found car; `VIEW='"rules"'` checks that the dashboard shows what is fitted |
 | `tools/page/popups.js`, `tools/page/signals.js` | Pop-up lamps shut, half and open from every side; downtown indicators over a drive, hazards, casual triangle counts, every traffic model signalling and braking |
 | `tools/finds.mjs`, `tools/page/finds.js` | Barn finds: money and saves over random runs, pacing (Node); clearance of each place and the drive from rumour to car, in the game |
 | `tools/stash.mjs`, `tools/page/stash.js` | Hidden parts: rules and saves (Node); clearance of each place, picking it up, a picture of each |
 | `tools/touch.mjs` | Phone: real touches from the title to the road, nothing lying over a button, gas and brake. Run it at 390 844 and 844 390 after touching the HUD or menus' CSS |
+| `tools/page/streetline.js` | The racing line along the street races downtown: no gap, no jump, a picture of each |
 | `tools/page/clash.js` | Rivals against traffic in the loop races: overlaps (must be 0), crashes, times. Also runs on an older build |
 | `tools/parts.mjs`, `tools/buys.mjs OUT W H` | Buying parts and going back to older ones at random, Node only; trying on, asking and paying in the garage by keyboard, desktop or phone (both exit with 1) |
 | `tools/gen.mjs [save] [drivers only=slider] [parts FROM COUNT]`, `tools/page/gen.js` | Gen: broken saves, three made-up drivers in three cars (his setups against factory and a poor one, on a drive he does not know), his parts against random and greedy ones. Slow: run the parts side by side, `parts` in fifties (exits with 1). In the game: hire, drive, report, fit, reload, put back |
 | `tools/page/{workshop,parts3d,fitted}.js` | The shop: 30 visits, every view, framing (run with W and H at the three sizes); all 36 parts as stills with limits; bought parts on all seven cars, back to stock, inside the hitboxes |
 | `tools/styles.mjs` | Menu styles: what opens each, what a save keeps, choosing one, starting over, art for every car |
+| `tools/notes.mjs`, `tools/page/notes.js` | Event notes: counting, words and saves (Node); ends, leaving, starting again in the game |
 | `tools/slips.mjs [N]` | Pink slips, Node only: N (10,000) random sequences of stakes, wins, losses, quits, page closes, crashes, broken saves, failed writes and two devices; cars and money always add up (exits with 1) |
 | `tools/page/slips.js PART=flow`, `meet` or `rate RACES= DRIVERS= SEED= TUNE={}` | Pink slips in the game, with real reloads; the same from a real car meet; how often the automatic driver (0.9 is average) wins, per car |
 | `tools/page/interiors.js` | Cabins from the seat, looking down, through the side windows, a barn find; `VIEW='"check"'` measures hidden gauges, hands, windscreen, triangles, casual mode |
@@ -110,6 +113,8 @@ The mountain pass (`di` 4, road `pass`, js/passroad.js) is the one road with hil
 | js/parts3d.js, js/parts3d/*.js | `piece(part, level)`: the 36 parts as models for the stand, built when first asked for. Names of the levels: `PART_LEVELS` in career.js |
 | js/fitted.js | What bought parts look like on a car, the player's and rivals': `h.setParts(parts)`. Looks only. `{}` must leave a car exactly as built |
 | js/gauges.js, gauges.css | Gauge clusters for the campaign, drawn in code: `STYLES` (a baked `face`, a `live` part), `Cluster` (needles, sweep, redraws only on change), `createGauges` (road), `createBench` (garage preview). Prices and ownership: `GAUGES` in career.js. Casual mode always has the plain #dash |
+| js/guide.js | The GPS upgrades: the line on the road (`createGuide`) and its preview in the garage (`createGuideBench`). Which is fitted: kind `gps` in `GAUGES`. The way comes from `camp.course` or `menu.gps.following` |
+| js/racingline.js | That line as pure data (Node too): `chart` of the way, `lay` the line, `pace` its speeds, `advise` blue, yellow or red. Its cornering table follows js/drive.js: after a handling change run `tools/line.mjs grip` |
 | js/cockpit.js | The fitted cluster on the dashboard, with the boost gauge and shift light, from the canvas of gauges.js |
 | js/interiors.js | The seven campaign cabins: `interiorOf(id)` gives seat, front, door, odds, wheel, hood, radio. Built into the cabin by `heroCabin` and `createHero` in cars.js. The casual coupe keeps its first cabin (`h.campaign`) |
 | js/quality.js | Picture quality that follows frame times, down and up, and the battery saver; `PER_LEVEL` for what a level sets on the pipeline |
@@ -141,6 +146,7 @@ The mountain pass (`di` 4, road `pass`, js/passroad.js) is the one road with hil
 | js/account.js | Save account window (driver name, save now, save codes), autosave icon, FPS counter (Y) |
 | js/fleet.js, js/cars.js | Seven campaign cars, rival builds, looks; the casual coupe and traffic models |
 | js/goldghost.js | The gold ghost: line, speeds and timing, as the same points a stored ghost has (Node too); `REF`, the stock car of each class |
+| js/notes.js | Your notes on every event: goes, first medal and gold, the last go. `career.ended` (an event's end, around `finish`) and `career.left`; `state.notes`, only once there is one. Shown on the event card, results and Records |
 | js/ghost.js | Ghost races: recording, the stored runs (own localStorage keys, never the save), the see-through car, the gap, the card and result lines. Raise `PHYSICS` when a driving change makes old runs wrong |
 | js/fx.js | Tail-light trails, smoke, sparks, underglow, event beacons |
 | js/render.js | Pipeline: HDR, bloom, road mirror, speed smear, flares, pixel / sharp / tape looks |

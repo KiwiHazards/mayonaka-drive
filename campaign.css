@@ -450,6 +450,19 @@
 .cm-cols .cm-facts > div {
   grid-template-columns: 1fr auto;
 }
+.cm-notes {
+  width: 100%;
+  margin-top: 8px;
+  padding: 8px;
+  border: 0;
+  resize: vertical;
+  font: inherit;
+  font-size: 13px;
+  color: inherit;
+  background: rgba(0, 0, 0, 0.35);
+  user-select: text;
+  -webkit-user-select: text;
+}
 .cm-list li {
   display: grid;
   grid-template-columns: 1fr auto 76px;

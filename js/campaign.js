@@ -27,6 +27,7 @@ import { Battles, FAR } from './battle.js';
 import { Meet } from './meet.js';
 import { Workshop } from './workshop.js';
 import { Slips } from './slips.js';
+import { createMail } from './messages-ui.js';
 import { CityRace } from './cityrace.js';
 import { Career, CAR_STATS, EVENTS, TRAPS, RIVALS, SHOPS, eventLength, specOf } from './career.js';
 const HALF = 7.6, // past this inside a crossing the car belongs to the other road
@@ -117,6 +118,7 @@ export class Campaign {
       redline: 7500,
     });
     this.slips = new Slips(this); // last, so it finds the meets
+    this.mail = createMail(this); // messages from rivals and their rematches
   }
   get on() {
     return this.mode !== 'off';
@@ -189,6 +191,7 @@ export class Campaign {
     this.finds.leave();
     this.stash.leave();
     this.dawnNote.close();
+    this.mail.leave();
     this.nights.force(null);
     this.ev = null;
     this.shut(null);
@@ -413,7 +416,7 @@ export class Campaign {
     // rivals drive cars that fit the event: tuned to sit near the player, a little up or down by skill
     const st = this.career.state,
       me = specOf(st.current, st.cars[st.current]?.parts), // parts only: your setup must not change how fast rivals are
-      own = specOf(ev.id && !ev.slip ? RIVALS[r.id].car : r.car, {}), // in the story a car they won does not change how quick they are
+      own = specOf(ev.id && !ev.slip && !ev.mail ? RIVALS[r.id].car : r.car, {}), // in the story a car they won does not change how quick they are
       spec = { ...own },
       skill = r.skill + (ev.lift || 0), // old friends have been practising
       want = ev.skill ?? skill - 0.012 * (5 - ev.chapter),
@@ -425,6 +428,7 @@ export class Campaign {
     const top = mix(me.gears.at(-1), own.gears.at(-1)) / own.gears.at(-1);
     spec.gears = own.gears.map(g => g * top);
     if (ev.slip) this.slips.tune(spec, me, own);
+    if (ev.mail) this.mail.tune(spec, me, own, ev);
     this.rivals.push({
       r,
       o,
@@ -453,6 +457,7 @@ export class Campaign {
     if (ev.di === PASS) passRival(this.rivals[this.rivals.length - 1], ev, this.wet);
   }
   clearRivals() {
+    if (this.mode === 'run' && this.ev && this.career.left(this.ev.id, this.time)) this.time = 0; // for your notes
     this.slips?.left(); // a slip race still open is being left
     this.battle.drop();
     this.cr = null; // the race on the streets downtown, see js/cityrace.js
@@ -496,6 +501,7 @@ export class Campaign {
     if (ev.type === 'race' || ev.type === 'duel') res.lead = this.gone - Math.max(...this.rivals.map(r => r.gone));
     res.ghost = this.ghost.finish(won && !why);
     if (ev.slip) this.slips.finish(won);
+    res.mail = this.mail.raced(ev, won); // who was raced may ring; a rematch is settled
     if (ev.type === 'job') this.ret = { di: this.E.S.di, road: this.road, s: this.body.s, lat: this.body.lat };
     else if (ev.road) {
       // carry on in the city: where you arrived, or back at the start
@@ -596,6 +602,7 @@ export class Campaign {
     this.ghost.step(dt);
     this.feats(dt);
     this.slips.step();
+    this.mail.step(dt);
     if (this.mode === 'roam') this.look(dt);
     if (this.padGo) {
       this.padGo = false;
@@ -605,8 +612,14 @@ export class Campaign {
       const r = this.result,
         ev = this.ev;
       this.result = null;
-      const out = ev.slip ? { slip: this.slips.out } : ev.type === 'job' ? this.career.finishJob(ev.id, r) : this.career.finish(ev.id, r);
-      const bonus = ev.slip || ev.type === 'job' ? 0 : this.nights.timed(ev, out);
+      const out = ev.slip
+        ? { slip: this.slips.out }
+        : ev.mail
+          ? {}
+          : ev.type === 'job'
+            ? this.career.finishJob(ev.id, r)
+            : this.career.ended(ev.id, r);
+      const bonus = ev.slip || ev.mail || ev.type === 'job' ? 0 : this.nights.timed(ev, out);
       this.save();
       this.E.showResults(ev, { ...r, ...out, bonus });
     }
@@ -1425,8 +1438,6 @@ export class Campaign {
   // ---------- what the HUD needs ----------
   /** For the maps: every rival's true place on the road network, and the way a loop event goes */
   mapState() {
-    const ev = this.ev,
-      run = this.mode === 'grid' || this.mode === 'run' || this.mode === 'done';
     return {
       rivals: this.job
         ? [
@@ -1446,15 +1457,16 @@ export class Campaign {
               return { road: RING[di], s, lat: r.lat };
             })
             .concat(this.police.marks()),
-      course:
-        run && this.cr
-          ? this.cr.course()
-          : run && !ev.road
-            ? { di: ev.di, s: ev.s, dist: this.dist, gone: this.gone }
-            : this.battle.now?.at
-              ? { ...this.battle.now.at, dist: FAR, gone: this.gone }
-              : null,
+      course: this.course,
     };
+  }
+  /** The way round the loop an event or a battle takes: {di, s, dist, gone}, a street race's own (js/cityrace.js), or null */
+  get course() {
+    const { ev, mode } = this;
+    const run = mode === 'grid' || mode === 'run' || mode === 'done';
+    if (run && this.cr) return this.cr.course();
+    if (run && !ev.road) return { di: ev.di, s: ev.s, dist: this.dist, gone: this.gone };
+    return this.battle.now?.at ? { ...this.battle.now.at, dist: FAR, gone: this.gone } : null;
   }
   rivalPrompt() {
     const r = this.mode === 'roam' ? this.battle.near : null;

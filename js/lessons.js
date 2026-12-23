@@ -167,6 +167,7 @@ const GUIDE = [
     [
       ['Garage', 'Night Owl Tuning in Roppongi: parts, setup, paint and glow.'],
       ['Gauges', 'Also at the garage. Buy a cluster once and fit it to any of your cars.'],
+      ['GPS', 'At the garage too: a blue line on the road to follow, or the racing line, yellow to ease off and red to brake.'],
       ['Try before you pay', 'Paint, wheels, gauges and parts show at once. Nothing is paid for until you confirm.'],
       [
         'Hire Gen',

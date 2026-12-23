@@ -4,10 +4,12 @@ import { createGps } from './gps.js';
 import { createBar } from './bar.js';
 import { GIFT_PAINT, jobById } from './story.js';
 import { createBench, LIGHTS } from './gauges.js';
+import { createGuideBench } from './guide.js';
 import { ghostRow, ghostFact, ghostHud } from './ghost.js';
 import { restoring, owned, foundCount, restoreRows, rumourScreen } from './finds-ui.js';
 import { tipRows, backRoom } from './stash-ui.js';
 import { dawnRow, dawnResult, markMap, sealRows, garageGoals, recordLines, bookScreen } from './dawn-ui.js';
+import * as notes from './notes.js';
 import { findOf } from './finds.js';
 import { meetScreens } from './meet.js';
 import { createStyles } from './styles.js';
@@ -33,6 +35,7 @@ import {
   ownedParts,
 } from './career.js';
 import { card as slipCard } from './slips.js';
+import { mailHub, mailScreen, mailResult, mailRecords } from './messages-ui.js';
 
 // ---------------------------------------------------------------- small helpers
 const SVGNS = 'http://www.w3.org/2000/svg';
@@ -138,7 +141,8 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
   };
 
   root.classList.add('cm');
-  const bench = createBench();
+  const bench = createBench(),
+    road = createGuideBench();
   const veil = h('div', { class: 'cm-screen', hidden: true });
   const live = h('div', { class: 'cm-sr', role: 'status', 'aria-live': 'polite' });
   const settingsSlot = h('div', { class: 'cm-settings' });
@@ -212,7 +216,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       label,
     );
   const go = (screen, arg) => {
-    if (['garage', 'dealer', 'bar', 'setup', 'tune', 'look', 'gauges', 'mods'].includes(screen) && act('chased')) {
+    if (['garage', 'dealer', 'bar', 'setup', 'tune', 'look', 'gauges', 'gps', 'mods'].includes(screen) && act('chased')) {
       sound('deny');
       return pop('Lose the police first', 'warn');
     }
@@ -480,6 +484,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       if (slip) slipPause(hub, slip);
       else if (career.state.slip?.prize)
         hub.querySelector('.cm-menu').prepend(item('Collect winnings', '賞品', 'star', () => go('slipResult'), 'prize'));
+      mailHub(hub, mailKit());
       return hub;
     },
     /** The look of these menus: each style opens with progress in the campaign */
@@ -573,6 +578,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
                     button('Setup', () => go('setup', k), { 'data-k': 'setup' }),
                     button('Look', () => go('look', k), { 'data-k': 'look' }),
                     button('Gauges', () => ((sel.gauge = null), go('gauges', k)), { 'data-k': 'gauges' }),
+                    button('GPS', () => ((sel.gps = null), go('gps', k)), { 'data-k': 'gps' }),
                     career.state.stash ? button('Back room', () => go('mods', k), { 'data-k': 'mods' }) : null,
                     tuner.hireButton(k),
                   ),
@@ -949,6 +955,55 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       ];
       return panel('side', 'Gauges', 'メーター', body, payBar());
     },
+    /** What the navigation puts on the road: bought and fitted like a gauge cluster */
+    gps(id) {
+      preview(id, null, null, 'gauges');
+      const list = GAUGE_IDS.filter(k => GAUGES[k].kind === 'gps'),
+        now = list.find(k => career.gaugeFitted(id, k)),
+        open = (sel.gps ||= now);
+      road.show(open, GAUGES[open].name);
+      const take = k => {
+        const { name, price } = GAUGES[k];
+        if (career.ownsGauge(k)) {
+          settle();
+          return attempt(career.fitGauge(id, k), name + ' on');
+        }
+        buy(name, price, () => attempt(career.buyGauge(id, k), name + ' bought'), { key: 'fit' });
+      };
+      const body = [
+        road.el,
+        h('div', { class: 'cm-sub' }, h('span', { text: carName(id) }), h('small', { text: GAUGES[now].name })),
+        list.map(k => {
+          const g = GAUGES[k],
+            own = career.ownsGauge(k),
+            short = g.price - career.state.cash;
+          return row(
+            k,
+            k === open,
+            () => {
+              sel.gps = k;
+              settle();
+              render();
+            },
+            g.name,
+            k === now ? 'Fitted' : own ? 'Yours' : yen(g.price),
+            h('small', { lang: 'ja', text: g.jp }),
+            () => [
+              h('p', { text: g.desc }),
+              k === now
+                ? h('p', { class: 'cm-good', text: 'Fitted to this car.' })
+                : button(own ? 'Fit' : short > 0 ? `${yen(short)} short` : `Buy and fit for ${yen(g.price)}`, () => take(k), {
+                    class: 'cm-primary',
+                    'data-k': 'fit',
+                    ...(!own && short > 0 ? { 'aria-disabled': 'true', why: 'Not enough money' } : {}),
+                  }),
+            ],
+          );
+        }),
+        h('p', { class: 'cm-note', text: 'A line needs somewhere to go: set a destination on the map, or start an event.' }),
+      ];
+      return panel('side', 'GPS', 'ナビ', body, payBar());
+    },
     records() {
       const st = career.state.stats,
         done = Object.values(career.state.done);
@@ -1011,7 +1066,9 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
           h(
             'div',
             {},
+            mailRecords(mailKit()),
             h('h3', { text: 'Events' }),
+            copyNotes(),
             done.length
               ? h(
                   'ul',
@@ -1038,6 +1095,8 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       return backRoom(id, carName(id), { career, button, panel, badge, statBars, attempt });
     },
     rumours: () => rumourScreen(findsKit(), tipRows(findsKit())),
+    messages: () => mailScreen(mailKit()),
+    mailResult: r => mailResult(r, mailKit()),
     event(id) {
       const e = eventById(id),
         st = career.status(id),
@@ -1290,6 +1349,9 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
             h('div', {}, h('dt', { text: 'Fans' }), h('dd', { text: '+' + num(r.fans) })),
             ghostFact(r.ghost, h),
             dawnResult(e, r, clock),
+            r.note
+              ? h('div', {}, h('dt', { text: 'Try' }), h('dd', { text: [r.note.n, notes.off(e, r.note)].filter(Boolean).join(' · ') }))
+              : null,
           ),
           lastWord(e, r),
           r.unlocked?.length
@@ -1349,6 +1411,9 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       );
     },
   };
+
+  // what messages-ui.js needs to draw its parts of these menus
+  const mailKit = () => ({ career, h, button, panel, icon, sound, go, back, close, act, render, save: () => act('saveNow') });
 
   // what finds-ui.js needs to draw its parts of these menus
   const findsKit = () => ({ career, button, panel, row, attempt, yen, sound, gps, go, pop, price: m => CAR_STATS[m].price });
@@ -1511,10 +1576,22 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
               h('dd', {}, medalIcon(d.medal), ' ' + [MEDAL[d.medal], bestText(e, d.best)].filter(Boolean).join(' ')),
             )
           : null,
+        ...noteFacts(e, full),
       ),
     ];
   }
 
+  /** Your own notes on an event: goes so far, and how the last one went (js/notes.js) */
+  const noteFacts = (e, full) => {
+    const x = full && career.state.notes?.[e.id];
+    if (!x) return [];
+    return [
+      ['Tries', notes.tries(x)],
+      ['Last', [notes.last(e, x, clock), x.car && carName(x.car)].filter(Boolean).join(' · ')],
+    ]
+      .filter(([, text]) => text)
+      .map(([name, text]) => h('div', {}, h('dt', { text: name }), h('dd', { text })));
+  };
   /** A line from someone, with their name. who: a rival's id, or {name} */
   const said = (text, who) => h('blockquote', {}, h('p', { text }), h('cite', { text: (RIVALS[who] || who).name }));
   /** On the finale's card: the rest of the last night is worth doing first, and none of it is needed */
@@ -1527,6 +1604,34 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
           text: `${n} other ${n === 1 ? 'event is' : 'events are'} still waiting tonight. Worth seeing first, but not needed.`,
         })
       : null;
+  };
+  /** Records: every note as plain text, to paste somewhere. Without a clipboard the text is there to be copied by hand */
+  const copyNotes = () => {
+    if (!career.state.notes) return null;
+    const box = h('textarea', { class: 'cm-notes', readonly: true, rows: 5, 'aria-label': 'My event notes', hidden: true }),
+      say = h('p', { class: 'cm-note', role: 'status' });
+    return h(
+      'div',
+      {},
+      button(
+        'Copy my event notes',
+        async () => {
+          sound('ok');
+          box.value = notes.sheet(career.state, EVENTS, { clock, carName });
+          try {
+            await navigator.clipboard.writeText(box.value);
+            say.textContent = 'Copied. Paste it anywhere.';
+          } catch {
+            box.hidden = false;
+            box.select();
+            say.textContent = 'Copy it from the box.';
+          }
+        },
+        { 'data-k': 'notes' },
+      ),
+      say,
+      box,
+    );
   };
   /** What is said under a result */
   const lastWord = (e, r) => {
@@ -1632,7 +1737,9 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
   // ------------------------------------------------------------ open, close, focus
   let keys = false;
   const focusables = () =>
-    [...veil.querySelectorAll('button:not([tabindex="-1"]), input, select, a[href]')].filter(el => el.offsetParent !== null);
+    [...veil.querySelectorAll('button:not([tabindex="-1"]), input, select, a[href], article[tabindex="0"]')].filter(
+      el => el.offsetParent !== null,
+    );
   function focus(el, quiet = true) {
     if (!el) return;
     const was = keys;
@@ -1648,7 +1755,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       scroll = fresh ? [] : [...veil.querySelectorAll('.cm-body,.cm-events')].map(e => e.scrollTop);
     lastFocus = null;
     counter++;
-    if (!['starter', 'hub', 'garage', 'dealer', 'tune', 'look', 'gauges', 'setup', 'mods'].includes(screen)) endPreview();
+    if (!['starter', 'hub', 'garage', 'dealer', 'tune', 'look', 'gauges', 'gps', 'setup', 'mods'].includes(screen)) endPreview();
     veil.dataset.screen = screen;
     const el = SCREENS[screen](arg);
     styles.dress(screen, arg, el);
@@ -1711,6 +1818,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       tune: 'tune',
       look: 'look',
       gauges: 'gauges',
+      gps: 'gps',
       mods: 'mods',
       map: 'map',
       garage: 'garage',
@@ -1718,6 +1826,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       records: 'records',
       book: 'book',
       rumours: 'rumours',
+      messages: 'messages',
       settings: 'settings',
       styles: 'styles',
       event: 'start',
@@ -2075,6 +2184,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       if (ev?.type === 'job') return open('jobend', { job: ev, result });
       const e = typeof ev === 'string' ? eventById(ev) : ev;
       if (e.slip) return open('slipResult', result?.slip);
+      if (e.mail) return open('mailResult', result?.mail);
       open('results', { ev: e, result: result || {} });
       if (result?.medal) sound('ok');
     },
