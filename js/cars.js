@@ -4070,12 +4070,12 @@ export function createTraffic() {
       // big ones: they have to be seen among all the marker lamps
       m.set(INDICATOR, 6, 0.7, 13);
       for (const s of [-1, 1]) {
-        m.box(s * 1.12, 0.6, -4.52, 0.26, 0.24, 0.1, '');
+        m.box(s * 1.09, 0.6, -4.49, 0.26, 0.24, 0.07, '');
         m.box(s * 1.16, 1.08, 4.17, 0.24, 0.42, 0.12, '');
-        m.box(s * 1.12, 0.66, 4.3, 0.24, 0.18, 0.06, '');
+        m.box(s * 1.1, 0.66, 4.28, 0.24, 0.18, 0.04, '');
       }
       m.set(RED, 2.8, 0.7, 12);
-      for (const s of [-1, 1]) m.box(s * 1.12, 0.48, 4.29, 0.2, 0.14, 0.06, '');
+      for (const s of [-1, 1]) m.box(s * 1.1, 0.48, 4.28, 0.2, 0.14, 0.04, '');
       stopLamp(m, 3.23, 4.13, 0.7);
     },
     body() {
