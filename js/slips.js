@@ -24,8 +24,7 @@ export function theirsFor(career, rivalId) {
   const held = career.state.slip?.lost.findLast(x => x.r === rivalId && !x.tried);
   if (held) return { car: held.car, kept: held.kept, back: true };
   const { car, look } = RIVALS[rivalId],
-    n = Math.min(3, career.chapter() - 1),
-    parts = n > 0 ? { engine: n, tyres: n, brakes: n } : {};
+    parts = career.rivalParts();
   const fitted = Object.entries(look).filter(([k, v]) => k !== 'paint' && v);
   return { car, kept: { parts, look: { ...look }, owned: fitted.map(([k, v]) => k + v) }, back: false };
 }

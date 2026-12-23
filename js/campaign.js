@@ -331,7 +331,7 @@ export class Campaign {
     r = { ...r, ...this.career.rivalCar(r.id, ev.cls) }; // what they drive now
     const o = this.poolCar(r.car);
     o.setLook(r.look || {});
-    o.setParts(r.parts || {});
+    o.setParts(Object.keys(r.parts || {}).length ? r.parts : this.career.rivalParts());
     o.group.visible = true;
     // rivals drive cars that fit the event: tuned to sit near the player, a little up or down by skill
     const st = this.career.state,

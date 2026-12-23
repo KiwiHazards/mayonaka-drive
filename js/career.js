@@ -1392,6 +1392,11 @@ export class Career {
       return { car: mine.car, parts: { ...mine.kept.parts }, look: { ...mine.kept.look } };
     return { car, parts: {}, look };
   }
+  /** Parts on a rival's own car: what you would win from them in this chapter. For the eye and for pink slips; how fast they race is set elsewhere */
+  rivalParts() {
+    const n = Math.min(3, this.chapter() - 1);
+    return n > 0 ? { engine: n, tyres: n, brakes: n } : {};
+  }
   /** Note a pink slips stake: your car against theirs ({car, kept, back}). No car moves yet. Returns the stake's number, or 0 */
   stake(rivalId, mine, theirs) {
     const s = this.state;
