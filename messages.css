@@ -92,6 +92,15 @@ body.photo #mailnote {
   font-size: 13px;
   color: var(--ui-gold, #ffd27a);
 }
+.mail-count i {
+  font-style: normal;
+}
+/* the wide letters of this look leave room for the number only */
+@media (max-width: 620px), (max-height: 480px) {
+  .cm[data-look='neo'] .mail-count i {
+    display: none;
+  }
+}
 .mail-offer {
   display: grid;
   grid-template-columns: 1fr 1fr;
