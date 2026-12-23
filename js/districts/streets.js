@@ -63,7 +63,7 @@ function small(g, s, cx, y, max, color = '#ffffff') {
 
 /** One board's whole face as one picture, so it shrinks cleanly with distance. ways: {n, w, e} of [japanese, english] */
 function face(atlas, ways) {
-  return atlas.draw(196, 96, (g, w, h) => {
+  return atlas.draw(196, 100, (g, w, h) => {
     const bar = (x, y, bw, bh) => g.fillRect(x, y, bw, bh),
       head = (x, y, dx, dy) => {
         g.beginPath();
