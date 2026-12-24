@@ -1,0 +1,265 @@
+/* Jump into traffic (js/jumpin-ui.js): the choosing screen over the street, what people say, and the button.
+   Menu colours are written var(--ui-..., fallback) so that styles/city.css could set them */
+#jumpin {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  animation: jp-in 0.35s ease-out;
+}
+#jumpin[hidden],
+#jumpline[hidden],
+#jumpb[hidden] {
+  display: none;
+}
+@keyframes jp-in {
+  from {
+    opacity: 0;
+  }
+}
+.jp-veil {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 46%, #1a113000 30%, #120a2466 72%, #0b0618cc 100%);
+}
+.jp-head {
+  position: absolute;
+  top: 12px;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  align-items: baseline;
+  gap: 10px;
+  pointer-events: none;
+  color: #ffd27a;
+  font-size: 19px;
+  text-shadow: 0 2px 0 #171126, 0 0 12px #171126;
+}
+.jp-head b {
+  font-weight: normal;
+}
+.jp-head small {
+  color: #8ff5dc;
+  font-size: 13px;
+}
+.jp-tag {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 30px;
+  padding: 3px 7px;
+  font: inherit;
+  font-size: 12px;
+  color: #f4efe4;
+  white-space: nowrap;
+  background: #171126d9;
+  border: 2px solid var(--c, #594b76);
+  border-radius: 5px;
+  cursor: pointer;
+}
+.jp-tag[hidden] {
+  display: none;
+}
+.jp-tag span {
+  display: none;
+}
+.jp-tag.sel {
+  z-index: 2;
+  background: #2b2340;
+  box-shadow: 0 0 0 2px #171126, 0 0 18px var(--c);
+}
+.jp-tag.sel span {
+  display: inline;
+}
+.jp-icon {
+  width: 36px;
+  height: 18px;
+  image-rendering: pixelated;
+}
+.jp-foot {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+.jp-card {
+  box-sizing: border-box;
+  width: min(440px, 100%);
+  padding: 8px 14px 10px;
+  color: #f4efe4;
+  text-align: center;
+  background: #171126e6;
+  border: 2px solid var(--ui-lit, #594b76);
+  border-top-color: var(--c, #594b76);
+  border-radius: 6px;
+}
+.jp-card h3 {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  gap: 2px 10px;
+  font-size: 17px;
+  font-weight: normal;
+}
+.jp-card h3 b {
+  color: var(--c, #ffd27a);
+  font-weight: normal;
+}
+.jp-card h3 span {
+  font-size: 12px;
+  color: #b9aed4;
+}
+.jp-card p {
+  margin: 4px 0;
+  font-size: 14px;
+}
+.jp-card small {
+  font-size: 11px;
+  color: #8ff5dc;
+}
+.jp-back {
+  pointer-events: auto;
+  min-height: 44px;
+  padding: 6px 18px;
+  font: inherit;
+  font-size: 13px;
+  color: #f4efe4;
+  background: #171126e6;
+  border: 2px solid var(--ui-lit, #594b76);
+  border-radius: 6px;
+  cursor: pointer;
+}
+#jumpline {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  top: 8px;
+  transform: translateX(-50%);
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(460px, 100% - 16px);
+  padding: 6px 14px 8px;
+  text-align: center;
+  color: #f4efe4;
+  background: #171126d9;
+  border: 2px solid var(--ui-lit, #594b76);
+  border-radius: 6px;
+  pointer-events: none;
+}
+#jumpline b {
+  font-weight: normal;
+  font-size: 12px;
+  color: #ffd27a;
+}
+#jumpline p {
+  margin: 2px 0 0;
+  font-size: 15px;
+  line-height: 1.35;
+}
+#jumpb {
+  position: absolute;
+  z-index: 3;
+  left: 176px;
+  bottom: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 60px;
+  height: 48px;
+  padding: 0 0 4px;
+  overflow: hidden;
+  font: inherit;
+  font-size: 13px;
+  color: #ffd27a;
+  background: #171126d9;
+  border: 2px solid var(--ui-lit, #594b76);
+  border-radius: 6px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  cursor: pointer;
+}
+#jumpb b {
+  font-weight: normal;
+}
+#jumpb small {
+  color: #8ff5dc;
+  font-size: 10px;
+}
+#jumpb i {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 5px;
+  background: #8ff5dc;
+  transform-origin: left;
+  transform: scaleX(var(--k, 0));
+}
+/* a keyboard: only while the key is down, low in the middle */
+#jumpb.mid {
+  left: 50%;
+  bottom: 18%;
+  transform: translateX(-50%);
+  width: 110px;
+}
+.photo #jumpb,
+.menu #jumpb,
+.bare #jumpb,
+.inshop #jumpb,
+.photo #jumpline,
+.menu #jumpline,
+.photo #jumpin,
+.menu #jumpin {
+  display: none;
+}
+/* while the view is up, only the city and the choice */
+.jp-up #touch,
+.jp-up #dash,
+.jp-up .hud-map,
+.jp-up .gps-card,
+.jp-up #rewind,
+.jp-up #minirad,
+.jp-up #nightline {
+  visibility: hidden;
+}
+@media (max-height: 500px) {
+  .jp-head {
+    top: 4px;
+    font-size: 15px;
+  }
+  .jp-foot {
+    bottom: 6px;
+    flex-direction: row;
+    justify-content: center;
+    align-items: flex-end;
+  }
+  .jp-card {
+    width: min(420px, 62%);
+    padding: 4px 10px 6px;
+  }
+  .jp-card h3 {
+    font-size: 14px;
+  }
+  .jp-card p {
+    font-size: 12px;
+  }
+}

@@ -210,6 +210,7 @@ function watch(camp) {
     fz = -cos(at.h),
     vs = b.along(),
     vl = b.across();
+  me.ghost = !!camp.jump?.ghost; // jump into traffic: nobody is in the player's car
   me.fx = fx;
   me.fz = fz;
   me.rx = -fz;
@@ -306,7 +307,7 @@ function obstacle(t, traffic, u0, look, slow) {
     }
   for (const o of hostile)
     if (o.on && abs(o.cs.x - c.x) < look + u0 + 16 && abs(o.cs.z - c.z) < look + u0 + 16 && !(slow && abs(o.v) > 2)) near[n++] = o;
-  const mine = abs(me.x - c.x) < look + u0 + 16 && abs(me.z - c.z) < look + u0 + 16 && !(slow && hypot(me.vx, me.vz) > 2);
+  const mine = !me.ghost && abs(me.x - c.x) < look + u0 + 16 && abs(me.z - c.z) < look + u0 + 16 && !(slow && hypot(me.vx, me.vz) > 2);
   if (!n && !mine) return 1e9;
   for (let u = u0; u <= u0 + look; u += 1.5) {
     routeAt(t, u, A);
@@ -786,7 +787,7 @@ export function cityTraffic(camp, dt) {
   }
   for (const t of traffic) {
     if (!t.on) {
-      if (spawning && n < most && Math.random() < dt * 6 && spawn(t, camp, traffic)) n++;
+      if (!t.taken && spawning && n < most && Math.random() < dt * 6 && spawn(t, camp, traffic)) n++;
       else continue;
     }
     const c = t.cs;

@@ -129,6 +129,20 @@ let hero,
   forks = null,
   D;
 /** Put the player in a car. look: {paint, wheels, wing, glow}; parts: {engine: 0 to 3, ...}, what of them shows */
+let lent = null; // your own car while another is driven (js/jumpin-ui.js)
+/** Another car in the hero's place: the camera, the sound and the lights follow h. null: your own again */
+function lendHero(h) {
+  if (h) {
+    lent ||= hero;
+    hero = h;
+  } else if (lent) {
+    hero = lent;
+    lent = null;
+    hero.group.visible = true;
+  } else return;
+  if (h) scene.add(h.group);
+  hero.group.add(spray);
+}
 let unit = null; // a night patrol: the police car worn over the hero (js/patrol.js)
 /** Dress the hero as a police car: 0 the patrol car, 1 the interceptor. Its own shape stays for the view from the seat. null: take it off */
 function squadHero(kind) {
@@ -150,6 +164,7 @@ function squadHero(kind) {
 }
 function useCar(id, look, parts) {
   if (unit) squadHero(null);
+  lendHero(null);
   const h = (garage[id] ||= (o => {
     setLayer(o.group, 1);
     scene.add(o.group);
@@ -675,7 +690,9 @@ function frame(dt, full) {
     up: (S.camp && S.air) || 0,
     nos: (S.camp && S.nos) || 0,
     calm,
-    film: S.camp && !S.photo ? camp.replay.film || camp.takedown.film : null,
+    film: S.camp && !S.photo ? camp.replay.film || camp.takedown.film || camp.jump.film : null,
+    big: S.camp ? camp.jump.big : 0,
+    tall: S.camp ? camp.jump.tall : 0,
     door: S.camp && camp.door.open,
   });
   tendTower();
@@ -768,6 +785,7 @@ const toast = s => {
   e.classList.add('on');
 };
 const setCam = i => {
+  if (S.camp && camp.jump.lent) i = camp.jump.cam(i); // only the ones that work in another's car
   rig.set(i);
   $('camname').textContent = CAMS[rig.i].name;
   document.querySelectorAll('#cams button').forEach((b, k) => b.setAttribute('aria-pressed', k === rig.i));
@@ -904,6 +922,7 @@ function makeCampaign(saved) {
       },
       worlds: () => world,
       useCar,
+      lend: lendHero,
       squadHero,
       buildCar,
       squad: () => types.squad(),
@@ -996,6 +1015,8 @@ function makeCampaign(saved) {
     sound: n => P.sfx?.(n),
     actions: {
       covered: () => radioUI.isOpen, // the radio panel counts as a menu
+      jumped: () => camp.jump.on,
+      jumpQuit: () => camp.jump.quit(),
       radio: () => openRadio(true),
       where: () => ({ di: S.di, s: S.s, road: S.road }),
       replay: () => camp.replay,
@@ -1538,7 +1559,7 @@ function loadSave(o) {
   if (on) startCampaign();
 }
 /** An event, a chase or a stake is on: not the moment to change saves */
-const busy = () => S.camp && (!!camp.ev || !!camp.battle.on || !!camp.slips.on || !['roam', 'show'].includes(camp.mode) || chased());
+const busy = () => S.camp && (camp.jump.on || !!camp.ev || !!camp.battle.on || !!camp.slips.on || !['roam', 'show'].includes(camp.mode) || chased());
 function ui(now) {
   if (now - (ui.t || 0) < 60) return;
   ui.was = ui.t || now;
@@ -1566,7 +1587,7 @@ function ui(now) {
   $('gear').textContent = S.run ? (S.v < 0.4 && !S.camp ? 'N' : S.gear) : 'P';
   if (S.camp) {
     lessons.update(Math.min(0.2, (now - (ui.was || now)) / 1000));
-    menu.hud(menu.isOpen || camp.mode === 'show' || camp.mode === 'ending' || camp.mode === 'replay' || S.photo ? null : camp.hud());
+    menu.hud(menu.isOpen || camp.mode === 'show' || camp.mode === 'ending' || camp.mode === 'replay' || S.photo ? null : camp.jump.dress(camp.hud()));
     document.body.classList.toggle('menu', menu.isOpen);
   }
   const e = (ui.e ||= $('eq').getContext('2d')),
@@ -1819,7 +1840,7 @@ function bind() {
       e.key === 'Escape' || e.key === 'Tab'
         ? e.key
         : keys.actionOf(keys.codeOf(e), S.camp ? 'camp' : 'casual') || (e.key.length === 1 ? e.key.toLowerCase() : e.key),
-    CK = { hand: 'hand', nos: 'nos', up: 'up', down: 'down', clutch: 'clutch', fine: 'fine', tool: 'tool', rew: 'rew' },
+    CK = { hand: 'hand', nos: 'nos', up: 'up', down: 'down', clutch: 'clutch', fine: 'fine', tool: 'tool', rew: 'rew', jump: 'jump' },
     CT = {
       go: () => camp.action(),
       recover: () => {
@@ -1991,7 +2012,8 @@ function loop(now) {
       on: live && !S.photo,
       shift: b.shifted,
     });
-    gauges.tick(dt, b, camp.mode, live && !S.photo);
+    if (camp.jump.lent) gauges.off(); // the plain ones in another's car
+    else gauges.tick(dt, b, camp.mode, live && !S.photo);
     if (b.shifted > 0 && live) P.sfx?.(b.spec.turbo > 0.3 ? 'blowoff' : 'shift', 0.7);
     camp.police.sound(live && !S.photo);
     camp.heli.sound(live && !S.photo);

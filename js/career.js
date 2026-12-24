@@ -3,6 +3,7 @@
 import * as sheet from './setup.js';
 import * as barn from './finds.js';
 import { cleanTaxi } from './taxi.js';
+import { cleanJumps } from './jumpin.js';
 import * as dawn from './dawn.js';
 import * as book from './carbook.js';
 import * as history from './history.js';
@@ -2186,6 +2187,8 @@ export class Career {
     }
     const taxi = cleanTaxi(d.taxi); // night taxi: kept only once a ride has been finished
     if (taxi) s.taxi = taxi;
+    const jumps = cleanJumps(d.jumps); // jump into traffic: whose night you have driven, once there is one
+    if (jumps) s.jumps = jumps;
     Object.assign(s, dawn.clean(d, Object.keys(BY_ID), s.done)); // dawn times: only after the finale
     const pages = book.clean(d.book); // the car book: only once something is in it
     if (pages) s.book = pages;
