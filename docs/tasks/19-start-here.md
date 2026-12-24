@@ -1,4 +1,4 @@
-# Tasks 20 to 40: start here
+# Tasks 20 to 45: start here
 
 Plans for the next features, taken from the best racing games and some that are new. Read this page, then CLAUDE.md and STATE.md, then one brief. One task at a time, one branch and one pull request for each.
 
@@ -7,7 +7,7 @@ Plans for the next features, taken from the best racing games and some that are 
 | 20 | [2 Fast 2 Furious pack](20-fast-pack.md) | big | done |
 | 21 | [Hot pursuit pack](21-hot-pursuit.md) | big | done |
 | 22 | [Tokyo Drift pack](22-tokyo-drift.md) | big | done |
-| 23 | [The city plays along](23-city-plays-along.md) | big | B |
+| 23 | [The city plays along](23-city-plays-along.md) | big | done |
 | 24 | [Last train](24-last-train.md) | medium | B |
 | 25 | [Night taxi](25-night-taxi.md) | medium | A |
 | 26 | [Lights out](26-lights-out.md) | medium | done |
@@ -29,6 +29,7 @@ Plans for the next features, taken from the best racing games and some that are 
 | 42 | [One save on every device](42-save-sync.md) | medium | A |
 | 43 | [Choose your own keys](43-keys.md) | small | A |
 | 44 | [A second car meet](44-second-meet.md) | medium | B |
+| 45 | [The big map](45-map-expansion.md) | very big, in nine parts | part A alone, then side by side |
 
 **Being built now (December 2026):** the owner asked for all of them except 33 and 40, and for no work on gamepads beyond keeping what works. Agents follow [agents.md](agents.md); order: 41, 42, 30, 25, then 23, 39, 34, 24, 32, 27, then 28, 35, 31, 36, 38, then 37, 29, 43, 44.
 

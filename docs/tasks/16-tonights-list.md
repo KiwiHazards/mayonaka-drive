@@ -20,4 +20,4 @@ Save: `state.nightly`, present only once there is something in it, cleaned on lo
 ## Done when
 - tools/nightly.mjs: 400 days for saves of every chapter: always three, all possible for that save, never the same three two days running, rewards within limits, midnight, clock backwards, broken saves, no double pay. Economy: a week of full lists stays below what the same time in events of that chapter pays.
 - tools/page/nightly.js: every kind finished once in the real game, by driving or stepping, and paid once.
-- Screens at 1280x720, 740x360 and 390x844 in the classic look and in all four menu styles.
+- Screens at 1280x720, 740x360 and 390x844 in the menus' one look.

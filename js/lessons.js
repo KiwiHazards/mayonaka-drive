@@ -103,6 +103,8 @@ const GUIDE = [
       ],
       ...(touch ? [] : [['Change the song', '< goes back, > skips, M plays or pauses. They work in the middle of a race.']]),
       ['Favourites', 'Tap the heart on a song. The Favourites key plays only those.'],
+      ['The band follows you', 'It builds as you go faster. Hold a long slide for a sax solo. There is a switch in Radio and Settings.'],
+      ['On the beat', 'Near misses, new slides and manual gear changes on the beat count. Several in a row earn fans.'],
       ['Stuck', touch ? 'Brake to back away from the wall, then steer out.' : 'Press R to put the car back on the road.'],
       ['Slipstream', 'Sit close behind another car. You go faster and the nitro fills.'],
       [
@@ -232,7 +234,7 @@ const GUIDE = [
   ],
 ];
 
-/** kit: {stage, menu, camp(), state() for the lessons, sfx(name), startCampaign(), replay()} */
+/** kit: {stage, menu, camp(), state() for the lessons, sfx(name), startCampaign(), busy(), replay()} */
 export function createLessons(kit) {
   let at = -1, // the lesson running, or -1
     notes = {},
@@ -408,7 +410,7 @@ export function createLessons(kit) {
     );
   api.open = () => {
     page(0);
-    win.querySelector('#again').hidden = kit.driving();
+    win.querySelector('#again').hidden = kit.busy();
     win.showModal();
   };
   return api;

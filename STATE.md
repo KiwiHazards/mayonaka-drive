@@ -5,7 +5,7 @@ Last updated 23 December 2026.
 Repository: https://github.com/KiwiHazards/mayonaka-drive (public), default branch `main`.
 
 ## Live
-Artifact "Mayonaka drive: Tokyo", https://claude.ai/artifact/WRfDi1CqaMZNJMfxJpdX91 (public). Everything in `main` up to the commit that wrote this line, version `1798065350-670a`.
+Artifact "Mayonaka drive: Tokyo", https://claude.ai/artifact/WRfDi1CqaMZNJMfxJpdX91 (public). Everything in `main` up to the commit that wrote this line, version `1798073758-6d5d`.
 Newest part: lessons and How to play, a clean screen while driving, the race map, reversing, hitboxes and walls. Drifting is new too: the handbrake turns the car for as long as it is held (90s and 180s), slides hold at 25 to 50 degrees and swing over, all in `swing` and `loosen` in js/drive.js, checked by `tools/slides.mjs`. While no slide is on, the physics are bit for bit what they were. Its feel has not been judged by hand. Before that: start-up screens (HZRDS Studios, Chameleon Camps, autosave notice, start screen), save account, autosave icon, FPS counter. Start-up smoothness and its sounds have not been judged on real hardware.
 
 ## Rewind
@@ -22,6 +22,8 @@ weaving in traffic and a loop race; 20 times each for a time trial, street race,
 
 What goes back is one list, `world` in js/rewind.js. Chance: the numbers traffic and rivals draw are noted and drawn again.
 Sparks, sound and weather looks draw their own and are not kept.
+
+Slip roads take cars out of `E.traffic` and put them back at its end: the tape keeps which cars they have and the order of the rest (`traffics`). On a slip road itself Rewind is off ("Not on a slip road"), and rolling through the mouth of the parking garage clears the tape.
 
 Limits:
 - The tape is cleared by travel, the garage, a new event, a change of night, a rival arriving or leaving in free roam, and a
@@ -61,7 +63,73 @@ Not checked by a person:
 - How any of the new tunes sounds. Sound files of all nine are in tools/out (radio-*.wav, 16 bars each).
 - A real iPhone: feel of the taps and the volume slider, safe areas, frame cost of the meter.
 - Real touches inside the panel (the test clicks and measures the sizes). A gamepad cannot open or move around the panel.
-- The panel with the pause menu: it is not reached from there, only from the deck and the key.
+
+## The band follows your driving (task 23)
+- Campaign only, on by default. Switch "Music follows your driving" in the radio panel (beside the other two) and in Settings; kept in `mayonaka.radio`, not in the save. Casual is as before.
+- Bass, keys and the song's tune play at every speed. Standing still: brushes, and the tune a little further back. Only a chase takes the tune away; the sax may rest it.
+- Speed is the energy (smoothed over about 1.5 s): the full kit by 60 km/h (hard only from about 130), guitar by 85, pad, ride and small things by 130, everything up a little from 170 and with nitro. Downtown and the pass count at 0.7 of the loop's speeds, the garage at 0.45 (`PACE`). In events the drums stay in.
+- Parts change on a bar line with a short fade and hold at least four bars. Nitro: the whole band. Hunted: the bass alone, drums after four bars, a guitar from heat 3 after twelve.
+- A slide held 1.2 s: a sax solo from the next beat, made of the chord's notes, ending on a closing note at most a beat after the slide. The tune rests to the end of that bar.
+- On time: a near miss, the start of a slide or a manual gear change within 90 ms of a beat (allowing `outputLatency`). Every third in a row pays fans: 20, 40, then 60. Off the beat starts the row again, nothing else. A rewind takes back the row and its fans.
+- Lamps and signs show less of their beat when the band is thin, never more than before.
+- Follows all 15 tunes (station, race, menu and the first three). The whole band, as written, while the radio panel is open, in the garage and in the ending.
+- The pause menu has a Radio button; closing the radio returns to it.
+- Checked: `node tools/band.mjs` (15 tunes over four made-up drives and one recorded: no part comes and goes within four bars, 800 solo notes all in their chords, outside a chase the tune sounds 100% of the time, and without the band all tunes play note for note as before). `tools/page/band.js PART=rules` at 1280x720, 390x844, 844x390. check.sh quick, keys and casual (0.0), touch.mjs in both sizes, physics identical, radio.mjs, radio.js flow, rewind.mjs and page/rewind.js exact, counts and rules.
+
+Not checked by a person:
+- How any of it sounds: the balance of the sax and the extra brushes, whether the fades are smooth, whether four bars feels slow.
+- Whether 60, 85, 130 and 170 km/h are the right speeds for the kit, guitar, pad and lift (`POINTS`, `TOP`), and `PACE` for the slower roads.
+- On time by hand: whether 90 ms is fair, and the delay on a real phone or Bluetooth. Safari has no `outputLatency`; `baseLatency` or nothing is used.
+- The recorded drive is by the automatic driver, with its slides held on the road by the script and the chase kept going by it.
+- A real iPhone.
+
+## Class X (js/proto.js, js/career.js)
+
+- **Scale.** `strength(id, parts, mods)` is the raw figure, `shown(raw)` what is on the badge, always three digits: below 800 as it was, raw 800 to 1000 is S 800 to 899, raw 1000 up is X 900 to 999, levelling off. Classes come from the shown number (`CLASS_FROM`). Compare builds with `strength` only when 899 against 900 matters.
+- **Level 4 of every part** ("X" in the shop, `X_LEVEL`): money and one prototype token. Levels 0 to 3 of `specOf` are bit for bit what they were. Looks: the level 3 shape in violet (`prototype()` in js/parts3d.js, `proto()` in js/fitted.js).
+- **Tokens** are never stored as a balance. Earned is worked out from the save: five bosses, six barn finds at stage 5, and `state.proto.runs` (police shaken off at heat 5 in free roam, once a night). Spent is `state.proto.spent`, on load at least the tokens sitting in cars. So old saves have theirs at once, and nothing can be earned twice.
+- **Engine swaps** (`SWAPS`): one per car, after Moonrise, a token and money. Kept as `parts.swap = 1`; it changes the car's base row, so it counts whole. Taking it out is free.
+- **X events** zero1 to zero6 have `least: 'X'`, open once Moonrise is won or an X car is owned (`career.xOpen`), and ignore the chapter. No other event changed: an X car is asked for what an S car was (`career.parClass`), slips and highway battles count X as S. Rivals of the crew Zero Hour (tomo, kiko, rei) carry their own `parts` and send no messages.
+- **Gold in class X** is timed with a Gekko at level 2 (`refSpec('X')` in js/goldghost.js), because no stock car is X.
+- **Badge** `.cm-cX` in campaign.css uses !important on purpose: the menu styles colour badges with stronger selectors.
+- **Tests**: `node tools/xclass.mjs [OLD_DIR]` (scale, tokens, saves, prices, driving figures), `page/xclass.js` (shop screens, LOOK=neo and so on), `page/xevents.js` (events with the automatic driver, which hits walls in some bends with any car), `page/police.js WHAT=shake SHAKE=zero4`.
+
+## Hoshimi Parking stands in the street
+
+- One place in one city. Its ramp leaves Showa-dori at s 390 towards the west (js/garageroad.js: `AT`, `DOOR`; `own`/`inCity` turn between the ramp's own frame, which js/districts/garage.js is laid out in, and the city). It still has its own number, di 5; `town(di)` in js/net.js says 3 for it: use that wherever "is he downtown?" is meant (police, helicopter, lights out, tools, lines).
+- In and out: js/garagedoor.js. `near()` = the mouth's own walls count (`mouth()` in js/garageroad.js, one shape for both roads), `pass()` = the car's place is counted along the other road from now on (in at 4 m past the kerb line's start, out at 2 m). `E.roll` in js/main.js swaps road and lights without touching the picture. No marker, no fade, no button.
+- The mouth is open in free roam only (chases too). In events a shutter and a barrier close it, never on top of a car.
+- Front: js/districts/mouth.js. js/districts/blocks.js draws the houses in the way into nothing, so the houses after them stay as they were; js/districts/streets.js and junction.js leave the drive clear and cut the pavement.
+- Built while driving there (within 420 m), a piece a frame (`towerSteps` in js/main.js, `garageSteps` in js/districts/garage.js, `packing` in js/pack.js). Inside, downtown is drawn too; `look()` hides the garage's upper floors from the street and parking floors far from the camera; `info.far` draws less of the city low on the ramp.
+- Police come to the mouth and wait while they can see you; round the first bend you get away. Traffic outside goes on.
+- Width of the ramp 15 m (`HALF`), and `flow` in js/drive.js makes a slide easier to keep on its floor: `tools/climb.mjs` says who can hold one over the whole length.
+- Tests: `tools/mouth.mjs` (in and out at all speeds and angles), `tools/climb.mjs`, `tools/page/garage.js PART=door|walls|cameras|events|cost`, `tools/page/barriers.js WHERE=garage|down|ring|pass` (is anything standing where one drives?).
+
+## Slip roads between the expressways and downtown (wip-ramps)
+
+Four, free roam only, each 372 to 421 m with 12 m of height, at most 6.6 % steep, bends of 46 to 52 m radius, one covered bend of about 170 to 210 m:
+
+| id | from | to | tip on the ring |
+| --- | --- | --- | --- |
+| chuo-exit | Shinjuku | Chuo-dori | s 1808 |
+| hakusan-entry | Hakusan-dori | Shinjuku | s 868 |
+| kuramae-exit | Tokyo Bay | Kuramaebashi-dori | s 802 |
+| showa-entry | Showa-dori | Tokyo Bay | s 392 |
+
+- Every slip road is two roads in `ROADS`: `x-h` in the ring's world and `x-c` in the city. Both contain the same covered bend, so the world changes in the middle of it (`Onramps.swap`) while nothing else can be seen. `u` = metres along the whole slip road the way traffic goes, `s = u - R.u0`.
+- Files: js/ramps.js (maths, `SITES`), js/onramps.js (`camp.ramps`), js/districts/ramps.js (looks, `carve`).
+- `streets.ramps` is true in free roam only. In events the original walls, houses and lamps are back and the roads are closed. Lap lengths, par times and rivals are unchanged; casual mode never sees them.
+- `carve` gives district meshes shorter index lists. Two slip roads can cut the same mesh: open in order, close in reverse order.
+- Built and drawn once when the campaign opens (`prepare`), about 1.3 s on the test machine. The change of world itself takes about 1 ms at most.
+- One way for traffic and routes, but they can be driven both ways. `route({lat})` leaves out an exit less than 60 m ahead unless the car is already in its lane.
+- Police follow down, up and the wrong way. About half the chases keep a car after the slip road; above 30 m/s you can shake them there.
+
+Open:
+- A crash into the tip of the barrier can push the car up to about 2 m in one step.
+- Where you have to turn round on a slip road (8.4 m wide) the line on the road can shift up to 3 m from one frame to the next. `tools/leadline.mjs` allows 3 m there, 1.2 m elsewhere. With other seeds a few lines in 1700 still cut an edge; main has some of those too.
+- Rivals in highway battles do not follow: the battle ends when you take an exit.
+- Not tried on a phone.
+- Opening the campaign takes about a fifth longer than before (16 s instead of 13 on the test machine, with software drawing).
 
 ## Lines that begin at the car (road and maps)
 
@@ -117,10 +185,12 @@ Eight parts that are not road legal (js/stash.js), one to three jobs' worth at a
 Rivals on the loop now collide with traffic and with each other (js/clash.js), slew, lose speed and get going again. Downtown has no races with rivals and traffic yet, and the pass duel has no other cars.
 Checked: `tools/stash.mjs`, `tools/page/stash.js`, `tools/page/clash.js` (five races: 0 steps inside a car, before up to 61), police notice, state and soak, finds, slips, saves, styles, gps, quick; casual 0.0. The automatic driver, which does not try to hide, got away in some runs of shake1 and none of shake2 and shake3 (about half in the old ones). Difficulty and feel not judged by a person.
 
-## Menu styles
-Four looks for the campaign's menus besides the classic one, opened by progress: Neo-Tokyo after the first event cleared, Hologram at chapter 2, Living city at chapter 3, The mix at chapter 4 (worked out from the medals, so older saves have what they earned). Only the choice is saved (`state.style`). Chosen under Menu style in the hub, or from the results of the race that opened one. The driving display takes only their colours and lettering. A style's CSS, fonts and pictures load when it is put on.
-Checked: `tools/styles.mjs`; every screen looked at in 1280x720, the main four also in 390x844 and 844x390; in the classic look the computed colours, fonts and shadows of about 1,700 elements on 14 screens and the HUD are the same as before. Not checked by a person: how it feels, and frame rate on a phone.
-The pictures in art/ui are renders of the game's own cars and streets (holograms: 24 frames, 6 to a row, 512x232 each).
+## Start-up and menus, one way in
+- The logos cover the building of the whole campaign (`buildCampaign` in js/main.js) and the reading of the save. The account's copy is waited for (6 s) only after the building, so a busy phone is not taken for a silent account.
+- The start screen shows the player's own car driving itself round the ring (js/title.js: `SPOTS`, `SHOTS`), with driver, chapter and car under the name. One press opens the campaign under the flash (`intro-go` in the press for the sound, `intro-cut`, `intro-over`). There is no title card any more.
+- Casual drive and Save account are in the campaign's menu (hub, and the first car screen). A save code can be loaded while driving about, not in an event, a chase or a battle (`busy`). Title in the casual deck and Leave to title go to the start screen.
+- The menus have one look, Living city (styles/city.css, always loaded). The other styles, their unlocks and pictures (art/ui) are gone; `style` in an old save is ignored.
+- Checked: `tools/intro.mjs` (new and old player, phone both ways, desktop), saves, touch in both sizes, keys, lessons, tonight's list, police, class X; casual frames 0.0. Not checked: a real phone, how long the start takes there, sound of the first press.
 
 ## Police
 js/police.js decides who comes, js/pursuit.js drives them, both used by the black cars of the bar's jobs too. Free roam only, after two finished events, never in a lesson or a highway battle: a warning first, then a chase with four levels of heat. Fines never take more than 4% of your money, never a car. Three "Shake them" events. A switch in the menu. Meets and battles cannot start until the police are calm (`Campaign.idle`). Checks: `tools/page/police.js` WHAT=notice, state, chase, soak.
@@ -153,6 +223,8 @@ Hoshimi Parking, a parking garage with a spiral up five floors to an open roof, 
 Not checked by a person: how hard it is by hand (the automatic drivers slide far better than most people, so the drift medals may be too hard or too easy), the sound of the cheer, frame rate, real phones and gamepads. Royale, Raiden and Gekko are poor at following Shin when driven by the automatic driver.
 
 ## Next
+The big map: docs/tasks/45-map-expansion.md, part A first. The owner gives it to another agent.
+
 Tasks 7 to 15 (tracks A and B, the mountain pass, cabins and downtown shops), the police and the bar's story are built and joined, see their sections.
 
 ## Street races downtown

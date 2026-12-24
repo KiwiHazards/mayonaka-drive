@@ -14,7 +14,7 @@ const SET = { boss2: 30, race4: 30, boss3: 30, race5: 30, duel3: 30, boss4: 30, 
 export const CARGO = 0.9;
 export const length = e => (e.laps ? e.laps * LOOP : e.dist);
 /** The class a dawn time is set for: the event's limit, or the highest where any car may enter */
-export const dawnClass = e => e.cls || 'S';
+export const dawnClass = e => e.cls || e.least || 'S';
 const down = (v, n) => Math.floor(v / n) * n,
   near = (v, n) => Math.round(v / n) * n;
 export const open = s => !!s.done.final;

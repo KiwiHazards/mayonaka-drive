@@ -35,7 +35,7 @@ export const today = () => dayOf(time.now());
 export const dayOf = date => `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
 export const dayNo = day => Math.round(Date.parse(day + 'T00:00:00Z') / 864e5);
 export const dayAt = no => new Date(no * 864e5).toISOString().slice(0, 10);
-const isDay = d => typeof d === 'string' && /^\d{4}-\d\d-\d\d$/.test(d) && Number.isFinite(dayNo(d)) && dayAt(dayNo(d)) === d;
+export const isDay = d => typeof d === 'string' && /^\d{4}-\d\d-\d\d$/.test(d) && Number.isFinite(dayNo(d)) && dayAt(dayNo(d)) === d;
 
 /** Numbers that are the same every time for the same words. The game's own Math.random is left alone */
 function seeded(text) {

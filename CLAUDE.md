@@ -38,6 +38,7 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/page/legible.js ONLY_ARG=signs` or `glow` | Downtown lettering at 40, 80 and 150 m against what was painted; how much of Ginza and Akihabara burns out, clear, rain and fog. Compare two builds |
 | `tools/screens.mjs`, `tools/keys.mjs`, `tools/save.mjs` | Menus as screenshots (desktop and phone), keyboard flow, saves against a stub |
 | `tools/setup.mjs`, `tools/grid.mjs`, `tools/net.mjs` | Setup sliders and mechanic, downtown layout, road network: Node only |
+| `tools/ramps.mjs`, `page/ramps.js`, `page/rampchase.js`, `page/ramptraffic.js`, `page/barriers.js WHERE=ramps` | Slip roads: maths and routes (Node), driven both ways and at random, police over them, traffic on them, nothing standing in the way |
 | `tools/city.mjs` | Downtown traffic alone, in Node |
 | `tools/gps.mjs`, `tools/page/gps.js` | Map, guidance and minimap at three screen sizes; the dot on every road |
 | `tools/racemap.mjs` | The maps in events: opponents' marks against the road network, the race route and finish, your destination afterwards |
@@ -72,7 +73,7 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/parts.mjs`, `tools/buys.mjs OUT W H` | Buying parts and going back to older ones at random, Node only; trying on, asking and paying in the garage by keyboard, desktop or phone (both exit with 1) |
 | `tools/gen.mjs [save] [drivers only=slider] [parts FROM COUNT]`, `tools/page/gen.js` | Gen: broken saves, three made-up drivers in three cars (his setups against factory and a poor one, on a drive he does not know), his parts against random and greedy ones. Slow: run the parts side by side, `parts` in fifties (exits with 1). In the game: hire, drive, report, fit, reload, put back |
 | `tools/page/{workshop,parts3d,fitted}.js` | The shop: 30 visits, every view, framing (run with W and H at the three sizes); all 36 parts as stills with limits; bought parts on all seven cars, back to stock, inside the hitboxes |
-| `tools/styles.mjs` | Menu styles: what opens each, what a save keeps, choosing one, starting over, art for every car |
+| `tools/intro.mjs OUT W H phone\|desk logos\|save\|new` | The start-up: logos; an old player's start screen, one press into the campaign, account, loading a save, casual and back; a new player |
 | `tools/nightly.mjs`, `tools/page/nightly.js PART=a\|b\|c\|shots` | Tonight's list: 400 days per save, broken saves, no double pay, pay beside events (Node); every kind met once in the game, the screen in every style, the driving line |
 | `tools/messages.mjs`, `tools/page/messages.js PART=flow\|all\|rate`, `tools/page/rematch.js WHO= LEVEL= CAR= PACE= SKILL=0` | Messages: texts, pacing, money, saves (Node); in the game; how often the automatic driver wins on the loop; rematches downtown and on the pass driven over the line |
 | `tools/dawn.mjs`, `tools/page/dawn.js PART=rules\|frame\|drive` | Dawn times and the car book: rules and saves (Node); targets missed and met in the game, book goals, the plate frame on all cars, events driven to their targets (`THIN=0` clears the road) |
@@ -94,7 +95,7 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/rewind.mjs`, `tools/page/rewind.js PART=exact TIMES=100`, `soak`, `rules`, `counts` or `shots` | Rewind: the recorder alone (Node); the same drive after a rewind to a millimetre; free roam with everything on; where it is off, records, money, the button; stills with a check that nothing lies under it (exits with 1 in Node) |
 | `tools/radio.mjs`, `tools/page/radio.js PART=sound\|flow` | Stations, bars, ranges and chords of the new tunes, song length, settings and rules (Node, exits with 1); loudness, peaks and sound files of all tunes; the panel by keyboard, favourites, race music, pictures (W, H) |
 | `tools/page/miniradio.js PART=look` or `race` | The small radio: beside the minimap at every size, names fit; its keys in the middle of a race with gas and nitro held, what plays after a restart, that it leaves by itself |
-| `tools/intro.mjs OUT W H [1]` | Start-up, title, save account, icon and counter, desktop or phone |
+| `tools/band.mjs [OLD_DIR] [TABLE=1]`, `tools/page/band.js PART=record\|sound\|rules`, `tools/bandscenes.js` | The band that follows your driving: which parts play over made-up and recorded drives, four bars, solo notes, on the beat, unchanged without it (Node, exits with 1); recording a drive into tools/banddrive.json, sound files of Sodium Lamp Avenue, the switches and fans in the game |
 | `tools/sheet.py`, `tools/diff.py` | Contact sheet, image difference |
 
 A headless browser renders at about 1 fps, so fades and countdowns take many real seconds: wait for state, never for time, or step the campaign by hand with `camp().update(1/60)`. `?dev` in the URL turns the loop off. It cannot judge real frame rate, sound or handling feel: say so instead of guessing.
@@ -123,7 +124,8 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 | js/slips.js | Pink slips: who offers, what may be staked, the race (an event made on the fly, `ev.slip`), quitting. `camp.slips`, `offer(rivalId)`, `start(rivalId, carId)`. Cars move only in career.js `settle` |
 | js/career.js | Pure data and money: cars, parts, `specOf`, events, rivals, traps, shops, `Career` (state, prices, medals) |
 | js/menu.js, campaign.css | Campaign screens and HUD, keyboard focus. `SCREENS`, `mapScreen`, `drawMap`, `hud` |
-| js/styles.js, styles/*.css, art/ui | Looks of the menus: Neo-Tokyo, Hologram, Living city, The mix, over the same screens. Which are open: `STYLES` in career.js. `dress` puts the backdrop behind a screen, `wear` puts a style on |
+| styles/city.css | The one look of the campaign's menus, Living city, over campaign.css (`data-look="city"` set in menu.js) |
+| js/title.js | The start screen's picture: the player's car drives itself, `SPOTS` and `SHOTS`. `S.show` is true meanwhile |
 | js/setup.js, js/drift.js, js/tuner.js, tuner.css | Car setup (data and limits), what the mechanic reads from your driving and the slide gauge's data, the setup screen |
 | js/gen.js | Gen for a night: what he notes while you drive, what he says about it, the search for a setup (`work`) and for parts (`fitting`), all as generators run a few ms a frame. Saved as `state.gen`, only once hired. Screens and the road line: js/tuner.js. `LAP`'s bends are a copy of the loop's: tools/gen.mjs checks them |
 | js/workshop.js, js/workshop/room.js | The garage screens' place: Night Owl Tuning, its lamps, mirror floor, a camera view for each screen (`focus(what, level)`, called by menu.js `preview`) and the stand that shows a part. The dealer still stands on the street |
@@ -133,6 +135,9 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 | js/guide.js | The GPS upgrades: the line on the road (`createGuide`) and its preview in the garage (`createGuideBench`). Which is fitted: kind `gps` in `GAUGES`. The way comes from `camp.course` or `menu.gps.following` |
 | js/racingline.js | That line as pure data (Node too): `chart` of the way, `lay` the line, `pace` its speeds, `advise` blue, yellow or red. Its cornering table follows js/drive.js: after a handling change run `tools/line.mjs grip` |
 | js/leadline.js | From the nose of the car on to the way, for the road and the maps: `leadOn` steers the line, `createTurn` keeps one turn round (shared: `gps.turn`), `createFollow` for the road, `createMapLine` for the maps (pure, Node) |
+| js/ramps.js | The four slip roads between the expressways and downtown as pure maths (Node): where they lie, height, width, walls, when a car goes over from one road to the next. Places to change: `SITES` |
+| js/onramps.js | The slip roads in the campaign (`camp.ramps`): built and opened in free roam, closed in events (`open`), the change of world in the covered bend (`swap`), their traffic, lamps, what police need there |
+| js/districts/ramps.js | How they look: road, barriers, boards, covered bend, houses at the mouth; `carve` makes the room for them with shorter index lists, given back when they close |
 | js/cockpit.js | The fitted cluster on the dashboard, with the boost gauge and shift light, from the canvas of gauges.js |
 | js/interiors.js | The seven campaign cabins: `interiorOf(id)` gives seat, front, door, odds, wheel, hood, radio. Built into the cabin by `heroCabin` and `createHero` in cars.js. The casual coupe keeps its first cabin (`h.campaign`) |
 | js/quality.js | Picture quality that follows frame times, down and up, and the battery saver; `PER_LEVEL` for what a level sets on the pipeline |
@@ -162,7 +167,7 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 | js/runs.js | Gold times for city runs, from the shortest route |
 | js/gps.js, gps.css | Minimap, next-turn card, full map with destinations. Made by menu.js, reached as `menu.gps` |
 | js/saves.js | localStorage plus a private per-user cloud copy (`window.claude.use('db')`); never writes before it has read |
-| js/intro.js, js/pixels.js, intro.css | Start-up: studio logos, autosave notice, start screen, the change into the title. CSS moves only, because the city is being built meanwhile. Skipped by `?dev`; goes away by itself when driving starts |
+| js/intro.js, js/pixels.js, intro.css | Start-up: studio logos, autosave notice, start screen, the change into the campaign (`showStart` shows it again). CSS moves only, because the city is being built meanwhile. Skipped by `?dev`; goes away by itself when driving starts |
 | js/lessons.js, lessons.css | First-drive lessons (one card at a time, checks what the car does) and the How to play window |
 | js/story.js | The story of the bar Last Chorus: people, scenes, `JOBS` and their order, the save's `story` (`cleanStory`, `next`) |
 | js/jobs.js | Rules of the bar's jobs: `RULES` per kind, `Job` (cars, goal, HUD line, ways to fail), `Runner` (a pursuit.js car that finds its own way through the whole city). Hooks: `this.job` in campaign.js |
@@ -190,6 +195,7 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 | js/radio-ui.js, radio.css | The radio panel; its own window over the game, so it needs no campaign menu |
 | js/miniradio.js, miniradio.css | The small radio beside the minimap for a keyboard, in the campaign: up for some seconds after a radio key, the game goes on. Its keys: `radioKey` in main.js and `keyOf` in js/radio.js. `radio.skip` goes on from the player's own song while race music plays; `radio.picked` keeps that choice when the same event starts again |
 | js/tunes.js | The stations' songs. `extra: true` keeps one out of race and menu music; `mode: 'radio'` is played by `play3` in music.js |
+| js/bandleader.js | The band follows your driving, rules only (Node): `createLeader` (parts, `POINTS`, `HOLD`, the sax), `onTime`, `createGroove` (`camp.groove`: what the car does, fans on the beat) |
 | js/road.js | Road surface shader, tunnels, lamp posts |
 | js/cams.js | Ten cameras, in road space |
 | js/districts/*.js | The three districts (big files: grep, read by range) |
@@ -200,7 +206,7 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 | js/clash.js | Rivals on the loop hitting traffic and each other, and what it does to the driver |
 
 ## Things that bite
-- Menu colours: write `var(--ui-row, #2b2340)` in the menu CSS, not the bare colour, or the menu styles cannot change it. The fallback is the classic look, which must not change. The styles hook on `.cm[data-look]` and `[data-screen]`; a new screen gets their colours by itself, and a backdrop only if `scene` in js/styles.js names it. Never put one behind tune, look, setup, gauges or dealer: the real car is there.
+- Menu colours: write `var(--ui-row, #2b2340)` in the menu CSS, not the bare colour: styles/city.css sets them for `.cm[data-look]`, and a new screen gets them by itself.
 - The deck is a panel (`body.panel`, button `#more`, key O), closed while driving. The HUD shows only what matters now: money and nitro fade when nothing changes (`.calm` in menu.js).
 - `D.path`, `S.di` and `% 3` assume three districts in a ring. Casual mode needs that to stay true for 0 to 2.
 - Downtown is `di` 3 (`DOWN`): `S.road` says which of its roads the car is on. It is not on the loop, so `G`, `local`, `loop`, `off` and `DEFS[3]` do not exist there. Use `camp.path` and `camp.road`.
@@ -228,6 +234,9 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 - The radio panel counts as an open menu through `actions.covered` (menu.js `isOpen`).
 - `P.turn(n)` is asked by the scheduler before every step; the radio uses it to put on the next song. `P.tune(i, 'song')` has no tuning noise, `'join'` follows on in time.
 - `play3` (station songs) takes `b.parts = { base, comp, lead, extra }`, all in when not set: meant for task 23. `play2` (race and menu) has its own intensity layers as before.
+- Every instrument call in `step`, `play2` and `play3` (music.js) goes through `part(b, name)`: a new one must too, or it plays whatever the car does. With `b.parts` unset it is `b.I`. `b.parts` is now the leader's answer (bass, drums, brush, keys, guitar, tune, colour, solo), no longer `{ base, comp, lead, extra }`.
+- `groove.hit` is called from `camp.traffic` (near misses): it must draw no chance numbers. `row` and `idle` are on Rewind's tape.
+- `P.band` is set every frame by `conduct()` in main.js; `leader.free` means the whole band from the next bar.
 - A placeholder cars file (cars-stub.js) and districts/stub.js document the interfaces; 2d-prototype/ is the first version, kept for reference.
 
 ## Saving usage

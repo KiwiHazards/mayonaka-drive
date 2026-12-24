@@ -6,7 +6,7 @@
 // 4. The route on the maps begins at the point of the car's arrow.
 // 3. The same car sliding, spinning and driving on past the turn: the line stays calm.
 import { createTurn, createFollow, createMapLine, NOSE } from '../js/leadline.js';
-import { ROAD, ROADS, LINES, plan, route, PASS, GARAGE, DOWN } from '../js/net.js';
+import { ROAD, ROADS, LINES, plan, route, streets, PASS, GARAGE, DOWN } from '../js/net.js';
 import { edge, CAR } from '../js/racingline.js';
 import { Body } from '../js/drive.js';
 import { specOf } from '../js/career.js';
@@ -17,6 +17,14 @@ const arg = Object.fromEntries(process.argv.slice(2).map(a => a.split('='))),
   { sin, cos, abs, max, min, hypot, PI, sign } = Math,
   wrap = a => Math.atan2(sin(a), cos(a)),
   deg = a => ((a * 180) / PI).toFixed(1);
+streets.ramps = true; // the slip roads are open, as in free roam
+/** In the bend under cover both halves of a slip road are there: is a car on this one? */
+const mine = (R, s) => {
+  const X = R.ramp,
+    u = s + R.u0;
+  // (and beyond the tip it is on the expressway)
+  return !X || ((R === X.roads[0] ? u < X.mid : u > X.mid) && (R !== X.rh || (X.exit ? u > X.un : u < X.un)));
+};
 let seed = +(arg.SEED || 1),
   bad = 0;
 const rnd = (a = 1, b) => ((seed = (seed * 16807) % 2147483647), b === undefined ? (seed / 2147483647) * a : a + ((b - a) * seed) / 2147483647),
@@ -106,11 +114,11 @@ console.log(`${N} places, angles and speeds on ${ROADS.length} roads`);
   for (let i = 0; i < N; i++) {
     const R = ROADS[i % ROADS.length],
       q = { road: R.id, s: rnd(R.from + 8, R.to - 8), lat: rnd(-9, 9), psi: rnd(-PI, PI), v: rnd() < 0.3 ? 0 : rnd(45) };
-    if (!fits(R, q)) continue;
+    if (!fits(R, q) || !mine(R, q.s)) continue;
     const B = ROADS[Math.floor(rnd(ROADS.length))],
       // as the GPS would lead him, or as an event does, whichever way he faces
       dir = rnd() < 0.5 ? (cos(q.psi) < 0 ? -1 : 1) : rnd() < 0.5 ? 1 : -1,
-      r = route({ road: q.road, s: q.s, dir }, { road: B.id, s: rnd(B.from + 5, B.to - 5) }, null);
+      r = route({ road: q.road, s: q.s, lat: q.lat, dir }, { road: B.id, s: rnd(B.from + 5, B.to - 5) }, null);
     if (!r || r.len < 60) continue;
     const race = rnd() < 0.5,
       F = createFollow(createTurn());
@@ -198,11 +206,12 @@ const copy = P => ({ n: P.n, x: P.x.slice(0, P.n), z: P.z.slice(0, P.n), u: P.u.
 const legsOf = (road, s, dir) => [{ road, a: s, b: dir > 0 ? min(ROAD[road].to, s + 900) : max(ROAD[road].from, s - 900) }];
 
 console.log('a driver who follows the line, facing the wrong way');
+streets.ramps = false; // his walls know nothing of slip lanes
 {
   const rows = {};
   for (const R of ROADS)
     for (let i = 0; i < 24; i++) {
-      const dir = i % 2 ? 1 : -1,
+      const dir = i % 2 || R.ramp ? 1 : -1, // a slip road is one way
         s = rnd(R.from + 60, R.to - 60),
         R2 = ROAD[R.id],
         lane = (R2.lane ? R2.lane(s) : 2.1) * dir, // his own lane, the wrong way
@@ -271,9 +280,9 @@ console.log('a driver who follows the line, facing the wrong way');
       row.hits += hits ? 1 : 0;
     }
   for (const [id, r] of Object.entries(rows)) {
-    const narrow = ROAD[id].di === PASS || ROAD[id].di === GARAGE;
+    const narrow = ROAD[id].di === PASS || ROAD[id].di === GARAGE || !!ROAD[id].ramp;
     ok(
-      r.done === r.n && !r.flips && r.move < 1.2 && (narrow || r.first === r.n),
+      r.done === r.n && !r.flips && r.move < (ROAD[id].ramp ? 3 : 1.2) && (narrow || r.first === r.n),
       `${id.padEnd(9)} ${r.done} of ${r.n} round, ${r.first} in one sweep, ${r.time.toFixed(0)} s at most, line moved ${r.move.toFixed(2)} m in a frame at most, ${r.flips} changes of side`,
     );
     if (arg.SHOW) console.log('        ', r.at);

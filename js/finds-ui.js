@@ -162,7 +162,11 @@ export function restoreRows(kit, selected, select) {
           ),
           button(
             short ? `${yen(cost - career.state.cash)} short` : `${STEPS[n].name}: ${yen(cost)}`,
-            () => attempt(career.restore(f.id), n + 1 === STEPS.length ? f.name + ' is finished' : STEPS[n].did),
+            () =>
+              attempt(
+                career.restore(f.id),
+                n + 1 === STEPS.length ? f.name + ' is finished. It earned you a prototype token' : STEPS[n].did,
+              ),
             { class: 'cm-primary', 'data-k': 'restore', 'aria-disabled': short ? 'true' : null, why: 'Not enough money' },
           ),
         ];

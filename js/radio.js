@@ -65,11 +65,12 @@ const EVERY = STATIONS.flatMap(s => s.songs);
 
 /** Stored settings as far as they make sense: anything else is left at its default. station is null when none was stored */
 export function clean(o) {
-  const out = { station: null, song: null, fav: [], auto: true, race: true };
+  const out = { station: null, song: null, fav: [], auto: true, race: true, follow: true };
   if (!o || typeof o !== 'object' || Array.isArray(o)) return out;
   if (Array.isArray(o.fav)) out.fav = EVERY.filter(t => o.fav.includes(t));
   if (typeof o.auto === 'boolean') out.auto = o.auto;
   if (typeof o.race === 'boolean') out.race = o.race;
+  if (typeof o.follow === 'boolean') out.follow = o.follow;
   if (o.station === FAV ? out.fav.length : stationById(o.station)) out.station = o.station;
   if (out.station) {
     const list = out.station === FAV ? out.fav : stationById(out.station).songs;

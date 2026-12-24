@@ -30,7 +30,6 @@ const COL = {
   bar: '#ff9ec4',
   friend: '#ffd27a',
 };
-const USUAL = { ...COL };
 const colourOf = kind =>
   ({
     trap: COL.trap,
@@ -102,7 +101,7 @@ const GLOW = {
   bay: '#2a74b8',
   pass: '#3c8a5c',
 };
-const CITY = LINES.filter(l => ROAD[l.id].di === 3 && !ROAD[l.id].gated).map(l => l.id);
+const CITY = LINES.filter(l => ROAD[l.id].di === 3 && !ROAD[l.id].gated && !ROAD[l.id].ramp).map(l => l.id);
 /** The plan without anything on it: land, district glow, blocks and roads. g: a context whose units are plan metres times u (pixels), X and Y
  *  place a plan point. w: how wide a road is in pixels */
 function paintPlan(g, X, Y, u, w) {
@@ -267,6 +266,7 @@ export function createGps(kit) {
     for (const e of EVENTS) {
       const st = career.status(e.id),
         o = spots.get(e.spot);
+      if (e.least && o && st.status === o.st.status) continue; // class X shares a spot, and never hides what was there
       if (!o || order[st.status] < order[o.st.status] || (st.status === o.st.status && st.status !== 'locked'))
         spots.set(e.spot, { e, st });
     }
@@ -346,7 +346,7 @@ export function createGps(kit) {
   }
   const dirOf = car => (Math.cos(car.psi) >= 0 ? 1 : -1);
   function compute(car) {
-    const from = { road: car.road, s: car.s, dir: dirOf(car) },
+    const from = { road: car.road, s: car.s, lat: car.lat, dir: dirOf(car) },
       r = route(from, { road: target.road, s: target.s });
     stats.routes++;
     turnedFor = 0;
@@ -501,8 +501,15 @@ export function createGps(kit) {
       dist = Math.max(0, turn.at - nav_.done);
       name = turn.name;
       jp = turn.jp;
-      arrow = turn.kind === 'straight' ? 'stay' : turn.kind;
-      what = { left: 'Turn left for', right: 'Turn right for', branch: 'Lane left for', straight: 'Right lane for' }[turn.kind];
+      const off = turn.kind === 'exit' && ROAD[turn.road].ring; // a slip road: down from the expressway, or up to it
+      arrow = turn.kind === 'straight' ? 'stay' : turn.kind === 'exit' ? (off ? 'branch' : 'straight') : turn.kind;
+      what = {
+        left: 'Turn left for',
+        right: 'Turn right for',
+        branch: 'Lane left for',
+        straight: 'Right lane for',
+        exit: off ? 'Exit to' : 'On-ramp to',
+      }[turn.kind];
       const key = `${turn.road}:${Math.round(turn.s)}:${turn.kind}:${course?.city ? Math.round(turn.at) : ''}`; // every lap chimes
       if (chimed !== key && dist < (turn.kind === 'left' || turn.kind === 'right' ? 160 : 260)) {
         chimed = key;
@@ -1406,14 +1413,14 @@ export function createGps(kit) {
       else for (const [name, jp, x, y] of Q) label(350 * z > 90 ? name : jp, X(x), Y(y), 13, COL.ink, around(12));
       if (z > 0.35)
         for (const R of ROADS)
-          if (!R.ring) {
+          if (!R.ring && !(R.ramp && (z < 0.6 || R.end === 'c'))) {
             // as near the middle of what is shown as the road comes
             const seen = SHAPES.find(q => q.id === R.id)
               .pts.filter((p, i) => i % 5 === 2)
               .map(p => [X(p[0]), Y(p[1])])
               .filter(([x, y]) => x > 0 && x < w && y > 0 && y < ht)
               .sort((a, b) => Math.hypot(a[0] - w / 2, a[1] - ht / 2) - Math.hypot(b[0] - w / 2, b[1] - ht / 2));
-            for (const [x, y] of seen) if (label(z > 0.6 ? `${R.name} ${R.jp}` : R.jp, x, y, 12, '#c9a7b0')) break;
+            for (const [x, y] of seen) if (label(R.ramp ? R.name : z > 0.6 ? `${R.name} ${R.jp}` : R.jp, x, y, 12, '#c9a7b0')) break;
           }
       if (z > 0.7) for (const J of JUNCTIONS) label(J.jp, X(J.x), Y(J.z), 12, COL.route, [[0, 16]]);
       if (grab) {
@@ -1712,14 +1719,7 @@ export function createGps(kit) {
     return true;
   }
 
-  /** Other colours for the map and the minimap, or none for the usual ones (js/styles.js) */
-  const tint = c => {
-    Object.assign(COL, USUAL, c);
-    for (const k in sheets) delete sheets[k];
-  };
-
   return {
-    tint,
     setTarget,
     clear,
     get target() {
