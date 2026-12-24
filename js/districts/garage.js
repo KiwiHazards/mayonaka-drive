@@ -132,6 +132,8 @@ export function* garageSteps() {
     ctx = { group, atlas, mat, glow, lights, chunks: new Chunks(75), decks: new Chunks(1), glows: new Chunks(150), rand: rng(515) };
   const rm = roadMaterial({ ...DEF, surface: SURFACE }, path, []);
   rm.uniforms.uEnds.value.set(PLACE.open, 1e6); // dry as far as there is a floor above
+  // and in winter snow only lies on the roof
+  mat.defines.SHELTER = rm.defines.SHELTER = (TOP - 1).toFixed(2);
   const road = roadMesh(rm),
     high = road.children.slice(2); // what is behind or above the row of houses, seen from the street
   group.add(road);

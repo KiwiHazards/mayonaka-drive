@@ -455,6 +455,26 @@ Not checked by a person:
 - Rewind across the moment the following rival changes his way was not aimed at on purpose.
 - Sound: taking a light uses an existing effect.
 
+## Seasons (task 31)
+Campaign only. The season follows the player's date (March to May spring, and so on); Settings has one button: by the date, or always one. Saved as `season` only while one is chosen.
+- **Spring**: pink blossom on the trees of Roppongi, the bay, downtown and the pass; petals falling and lying.
+- **Summer**: green trees, warmer sky, a wet sheen, rain nights more often, fireworks far off in one quarter of the sky.
+- **Autumn**: a gold ginkgo avenue on Yasukuni-dori, gold leaves falling and drifted at the kerb.
+- **Winter**: snow in the air, on roofs, trees, pavements and kerbs, dark wheel tracks and clear lane lines. A rain night is a night of heavy snow. Under the parking garage's floors nothing lies or falls.
+- **The avenue** (js/districts/avenue.js) stands on Yasukuni-dori in every season and only then.
+- **Grip** (free roam and the season's own events only): snow is `env.wet` 1.15, a little less than rain; snow tyres 0.3; autumn leaves 0.8 at the kerb only. Every event from before, its ghosts, duels, pink slips, the bar's jobs and battles are unchanged. Said once on screen.
+- **Snow tyres**: ¥80,000 a car, in the garage, asked before paying. `state.cars[id].snow`, only once bought.
+- **Eight events**, two a season, at the end of `EVENTS`, open in their season only, chapter 2 pay, `late` and `beside`: Blossom climb, Petal slides, Fireworks night, Sudden shower, Gold avenue, Leaf sweeper, First snow, White slides.
+- The GPS colours are told the snow is slipperier than it is, so that their advice holds for the hardest cars on the steepest bends.
+
+Checked (software rendering): casual mode 0.0 against mayo-live, physics identical. With no season, campaign stills at 14 places match the base build pixel for pixel, apart from random rain streaks and fog at 0.0005, which differ by as much between two runs of the base. `tools/seasons.mjs`, `tools/page/seasons.js PART=rules|drive`, `tools/line.mjs` and `SNOW=1`, Rewind `PART=exact` in winter. No depth fighting (`flicker.js`, winter and autumn). Interleaved frame times: heavy snow is not above heavy rain in Roppongi (497 to 523 ms) or Shinjuku (614 to 621). On Yasukuni-dori it is (882 to 799), almost all of it the avenue's trees, which stand in every season (about 55 more draw calls, 50,000 triangles).
+
+Not checked by a person:
+- A real phone or graphics card: frame rate, and the fine snow and leaves on a high-density screen.
+- How snow feels to drive. The drift targets of the three season drifts and Fireworks night's rivals are by comparison with older events: the automatic driver does not slide, and came third and fourth in the race.
+- Police and rivals in free roam do not slow down for snow.
+- Film replays in a season by eye (the season is read from the date, so a film shows the one the run was driven in).
+
 ## Lines that begin at the car (road and maps)
 
 - js/leadline.js is the one place for it, pure and tested in Node (`tools/leadline.mjs`). `leadOn` walks from the nose, steering as a car would, on to the way laid by js/racingline.js; `createTurn` decides when to turn round, to which side and how far ahead, and keeps to it; `createFollow` serves the road, `createMapLine` the minimap and the full map (in pixels, from the arrow's point, the way back beside the arrow, with an arrowhead).

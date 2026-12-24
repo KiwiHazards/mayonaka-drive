@@ -55,7 +55,10 @@ export class SlideBoost {
       ev = c.ev;
     if (c.mode === 'roam') return !c.battle.on && !c.battle.shut && c.police.state !== 'warn' && c.police.state !== 'chase';
     if (c.mode !== 'run' || !ev || c.job) return false;
-    return (ev.type === 'race' || ev.type === 'drift') && !(ev.lead || ev.slip || ev.mail || ev.shadow || ev.drag || (ev.late && !ev.open));
+    return (
+      (ev.type === 'race' || ev.type === 'drift') &&
+      !(ev.lead || ev.slip || ev.mail || ev.shadow || ev.drag || (ev.late && !ev.open && !ev.season))
+    );
   }
   /** Steps stored by sliding: 0 to 3 */
   get ready() {

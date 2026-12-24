@@ -2,6 +2,8 @@
 // 1. The line itself on every event with a way to go: inside its room, never a kink, the right lane at every fork, no jump when more of it is laid.
 // 2. A driver who only follows the line and its colours, full throttle on blue, nothing on yellow, full brakes on red, in the game's own car
 //    physics: how far off the line that takes it, and how its time compares with a driver who only has the blue line and the same eyes for speed.
+// SNOW=1 as well: every event on snow, the colours read with the margin the game gives them (js/seasons.js); WET= and SEE= set the
+// road's wetness and what the line is told.
 // node tools/line.mjs grip: how much of its tyres' grip each car really turns with at each speed, beside the table in js/racingline.js.
 import { chart, lay, pace, advise, cornering } from '../js/racingline.js';
 import { ROAD, RING, DOWN, SWAP, FORK, JUNCTIONS, route } from '../js/net.js';
@@ -11,6 +13,7 @@ import { Body, accel } from '../js/drive.js';
 import { half } from '../js/passroad.js';
 import { EVENTS, CAR_STATS, specOf } from '../js/career.js';
 import { withMods } from '../js/stash.js';
+import { SNOW, TYRED } from '../js/seasons.js';
 const arg = Object.fromEntries(process.argv.slice(2).map(a => a.split('='))),
   loop = RING.reduce((n, id) => n + ROAD[id].len - 2 * SWAP, 0),
   mods = arg.MODS ? arg.MODS.split(',') : [],
@@ -20,14 +23,15 @@ const ok = (c, m) => {
   if (!c) bad++;
   if (!c || !m.startsWith('.')) console.log((c ? '  ok   ' : '  FAIL ') + m.replace(/^\./, ''));
 };
+if (arg.SNOW) (arg.WET = SNOW), (arg.SEE = SNOW + 0.6);
 if ('grip' in arg) {
   const V = [10, 20, 30, 40, 50, 60];
   let short = 0;
   for (const car of Object.keys(CAR_STATS)) {
     const spec = withMods(specOf(car, {}), mods);
-    for (const wet of [0, 1])
+    for (const wet of [0, TYRED, 1, SNOW])
       console.log(
-        car.padEnd(9) + (wet ? 'wet ' : 'dry ') +
+        car.padEnd(9) + ({ 0: 'dry ', 1: 'wet ', [SNOW]: 'snow ', [TYRED]: 'tyres ' }[wet]) +
           V.filter(v => v < spec.gears.at(-1))
             .map(v => {
               let best = 0;
@@ -156,8 +160,8 @@ for (const e of list) {
     ok(jump < 0.01, `.${tag}: stays put when more is laid (${jump.toFixed(3)} m)`);
     for (const car of cars) {
       const spec = withMods(specOf(car, {}), mods),
-        wet = e.rain ? 1 : 0,
-        r = drive(L, pace(L, spec, wet), spec, wet);
+        wet = arg.WET !== undefined ? +arg.WET : e.rain ? 1 : 0,
+        r = drive(L, pace(L, spec, +(arg.SEE ?? wet)), spec, wet);
       sum.push({ id: e.id, race, car, ...r });
       ok(r.done && r.worst < 2.3, `.${tag}, ${car}: ${r.worst.toFixed(2)} m ${r.sign > 0 ? 'inside' : 'outside'} the line at ${r.where.toFixed(0)}, ${r.t.toFixed(1)} s${r.done ? '' : ', never arrived'}`);
     }
