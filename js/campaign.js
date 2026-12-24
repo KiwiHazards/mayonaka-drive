@@ -48,6 +48,7 @@ import { createMail } from './messages-ui.js';
 import { Shadow } from './shadow-drive.js';
 import { whoIs } from './shadow.js';
 import { CityRace } from './cityrace.js';
+import { OpenRace } from './openrace.js';
 import { DragRace } from './drag.js';
 import { Leap } from './leap.js';
 import { LastTrain } from './train.js';
@@ -174,7 +175,7 @@ export class Campaign {
   }
   /** Any road may be taken: free roam and city runs. Battles and other events keep to the loop. */
   get free() {
-    return (this.mode === 'roam' && !this.battle.on && !this.battle.shut) || !!this.ev?.road;
+    return (this.mode === 'roam' && !this.battle.on && !this.battle.shut) || (!!this.ev?.road && !this.ev.open);
   }
   /** May something start in free roam now? The one place to ask: anything that keeps the player busy gets its line here. */
   get idle() {
@@ -400,9 +401,9 @@ export class Campaign {
   // ---------- events ----------
   /** Close the streets for an event, or open them all again */
   shut(ev) {
-    streets.open = ev?.course ? courseOpen(ev) : null;
+    streets.open = ev?.course || ev?.open ? courseOpen(ev) : null;
     this.ramps.open(!ev && this.mode !== 'off');
-    this.E.shutdown?.show(ev?.closed ? ev : null);
+    this.E.shutdown?.show(ev?.closed || ev?.open ? ev : null); // open: only the tunnels out
     this.E.shutdown?.at(this.E.S.di);
     if (ev?.closed) this.E.pop('Streets closed. No traffic.', 'good');
   }
@@ -458,9 +459,9 @@ export class Campaign {
       const [s, lat] = ev.type === 'duel' ? [ev.s, -2.1] : slot(i);
       this.addRival(r, ev, s, lat, i);
     });
-    if (ev.city) {
+    if (ev.city || ev.open) {
       const grid = i => (([s, lat]) => ({ s, lat }))(ev.type === 'duel' ? [ev.s, i < 0 ? -5.4 : -2.1] : slot(i < 0 ? n : i));
-      this.cr = new CityRace(
+      this.cr = new (ev.open ? OpenRace : CityRace)(
         this,
         ev,
         field.map((_, i) => grid(i)),
@@ -568,6 +569,7 @@ export class Campaign {
     this.fast = null;
     this.train?.leave();
     this.train = null;
+    this.openLights?.hide();
     this.cr = null; // the race on the streets downtown, see js/cityrace.js
     this.duo?.leave();
     this.duo = null; // a drift for two, see js/tandem.js
@@ -1710,7 +1712,13 @@ export class Campaign {
               const [di, s] = this.where(r.g);
               return { road: RING[di], s, lat: r.lat };
             })
-            .concat(this.duo ? [this.duo.mark] : [], this.train ? [this.train.mark] : [], this.police.marks(), this.taxi.mark() || []),
+            .concat(
+              this.cr?.marks || [],
+              this.duo ? [this.duo.mark] : [],
+              this.train ? [this.train.mark] : [],
+              this.police.marks(),
+              this.taxi.mark() || [],
+            ),
       course: this.course,
     };
   }

@@ -19,7 +19,7 @@ Plans for the next features, taken from the best racing games and some that are 
 | 32 | [Custom paint](32-paint-shop.md) | big | done |
 | 33 | [Friend ghosts](33-friend-ghosts.md) | small | not wanted |
 | 34 | [Takedowns](34-takedowns.md) | small | done |
-| 35 | [Pick your own way](35-free-routes.md) | big | A |
+| 35 | [Pick your own way](35-free-routes.md) | big | done |
 | 36 | [The gutter trick](36-gutter-trick.md) | small | done |
 | 37 | [Jump into traffic](37-jump-in.md) | big | A |
 | 38 | [Slide boost](38-slide-boost.md) | small | done |

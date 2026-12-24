@@ -204,7 +204,7 @@ const types = {};
 for (const ev of EVENTS) {
   const c = camp({ mode: 'run', ev }),
     may = new SlideBoost(c).allowed(),
-    kind = ev.drag ? 'drag' : ev.lead ? 'tandem' : ev.shadow ? 'shadow' : ev.late ? 'hot pursuit' : ev.type;
+    kind = ev.drag ? 'drag' : ev.lead ? 'tandem' : ev.shadow ? 'shadow' : ev.late && !ev.open ? 'hot pursuit' : ev.type;
   (types[kind] ||= new Set()).add(may);
 }
 for (const [kind, may] of Object.entries(types))

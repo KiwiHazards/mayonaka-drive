@@ -632,6 +632,10 @@ const SPOT = {
   // the rival who learns you
   d5: [3, 800, 'hibiya'],
   d6: [3, 1050, 'yasukuni'],
+  // pick your own way (js/openrace.js): three starts of their own
+  o1: [3, 345, 'hakusan'],
+  o2: [3, 130, 'chuo'],
+  o3: [3, 570, 'showa'],
   // Hoshimi Parking: at the foot of its ramp, and up on the roof
   g1: [5, 30, 'garage'],
   g2: [5, 904, 'garage'],
@@ -1659,7 +1663,7 @@ EVENTS.push(
     'dark3',
     'race',
     'n5',
-    COURSE('n5', 2, 3840, 'harumi', 'showa', 'kuramae', 'hibiya', 'harumi'),
+    COURSE('n5', 2, 3811, 'harumi', 'showa', 'kuramae', 'hibiya', 'harumi'),
     'A',
     'By headlight',
     '前照灯だけ',
@@ -1922,7 +1926,7 @@ EVENTS.push(
     2,
     'shadow2',
     'd5',
-    COURSE('d5', 2, 4830, 'hibiya', 'yasukuni', 'chuo', 'harumi', 'hibiya'),
+    COURSE('d5', 2, 1971, 'hibiya', 'yasukuni', 'chuo', 'harumi', 'hibiya'),
     'Second page',
     '二頁目',
     'Closed streets, four corners, and somebody who has been counting.',
@@ -1932,7 +1936,7 @@ EVENTS.push(
     4,
     'shadow4',
     'd6',
-    COURSE('d6', 2, 4830, 'yasukuni', 'chuo', 'sotobori', 'showa', 'yasukuni'),
+    COURSE('d6', 2, 2531, 'yasukuni', 'chuo', 'sotobori', 'showa', 'yasukuni'),
     'Fourth page',
     '四頁目',
     'They chose the streets this time. They have clearly walked them.',
@@ -2012,6 +2016,69 @@ EVENTS.push(
       'My wife takes the last train home from Asanagi. Fifty years today. I want to be on the platform.',
       'She pretended she was not pleased. Thank you, driver.',
     ),
+  ),
+);
+// Pick your own way (js/openrace.js): checkpoints at junctions downtown and no road between them. checks: their names, the finish last;
+// free: from which to which of them may be taken in any order. rivals: the careful one, the one who takes the short streets, the one
+// who follows you. dist: about the quickest way. beside and late: needed for nothing and counted for nothing else
+// keen: how hard their engines and nerve are, so that an average driver wins about half
+const OPEN = (chapter, id, spot, dist, keen, cls, checks, free, name, jp, blurb, rivals, traffic, cash, fans) =>
+  ev(chapter, id, 'race', spot, { open: true, dist, checks, free }, cls, name, jp, blurb, rivals, traffic, cash, fans, {
+    keen,
+    beside: true,
+    late: true,
+  });
+EVENTS.push(
+  OPEN(
+    2,
+    'open1',
+    'o1',
+    3230,
+    1.03,
+    'B',
+    ['Ochanomizu', 'Higashi-Ginza', 'Shimbashi', 'Sudacho'],
+    null,
+    'Pick your own way',
+    '道は自由',
+    'Four lights in the centre and no road between them. Fewer corners can beat a shorter way.',
+    ['saeko', 'hideo', 'mari'],
+    0.35,
+    900000,
+    800,
+  ),
+  OPEN(
+    3,
+    'open2',
+    'o2',
+    4880,
+    0.85,
+    'A',
+    ['Okachimachi', 'Jimbocho', 'Ginza 4-chome', 'Toranomon', 'Iwamotocho', 'Sudacho'],
+    [3, 5],
+    'Six lanterns',
+    '六つの灯',
+    'Three lights in order, then two in whichever order you like, then home.',
+    ['kaoru', 'jun', 'yuki'],
+    0.4,
+    1750000,
+    1300,
+  ),
+  OPEN(
+    4,
+    'open3',
+    'o3',
+    5410,
+    0.75,
+    null,
+    ['Ochanomizu', 'Ginza 8-chome', 'Jimbocho', 'Suehirocho', 'Shiodome', 'Hibiya', 'Ogawamachi', 'Ginza 4-chome'],
+    [3, 7],
+    'The whole centre',
+    '都心ぜんぶ',
+    'Eight lights. The last four before the finish are yours to order. Nobody will tell you the best way.',
+    ['emi', 'shin', 'tetsuya'],
+    0.4,
+    3200000,
+    2300,
   ),
 );
 const BY_ID = Object.fromEntries(EVENTS.map(e => [e.id, e]));

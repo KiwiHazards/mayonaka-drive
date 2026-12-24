@@ -45,7 +45,7 @@ export class Shadow {
   get watching() {
     const C = this.camp,
       ev = C.ev;
-    return C.mode === 'run' && !!ev && !ev.drag && WATCHED.includes(ev.type);
+    return C.mode === 'run' && !!ev && !ev.drag && !ev.open && WATCHED.includes(ev.type);
   }
   /** What a run showed so far */
   get seen() {
@@ -62,7 +62,7 @@ export class Shadow {
   }
   /** A run is driven to its end: what it showed goes into the counters. One left early is not counted */
   end(ev, won) {
-    if (!ev || ev.drag || !WATCHED.includes(ev.type)) return null;
+    if (!ev || ev.drag || ev.open || !WATCHED.includes(ev.type)) return null;
     R.learn(this.state, this.seen);
     const said = ev.shadow ? { n: ev.shadow, won, learned: L.learned(this.plan, this.seen), word: L.afterDuel(ev.shadow, won) } : null;
     for (const k of SEEN) this.t[k] = 0;

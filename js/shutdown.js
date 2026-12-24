@@ -56,7 +56,7 @@ export function createShutdown(scene) {
       mat = nightMaterial({ map: atlas.tex, own: true });
     }
     const m = new Mesher();
-    if (ev.course)
+    if (ev.course || ev.open)
       for (const f of fences(courseOpen(ev))) {
         m.at(ROAD[f.road].path.frame(f.s + f.dir * 8.7, 0, 0, f.dir > 0 ? 0 : Math.PI));
         row(m, 15.4);
@@ -69,7 +69,7 @@ export function createShutdown(scene) {
             row(m, 5.8);
           }
     mesh = m.mesh(mat);
-    home = ev.course ? DOWN : 0;
+    home = ev.course || ev.open ? DOWN : 0;
     scene.add(mesh);
   };
   return {

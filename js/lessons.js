@@ -174,6 +174,7 @@ const GUIDE = [
   [
     'Events',
     [
+      ['Pick your own way', 'Race across the centre with no set road. Drive through each light. Fewer corners can beat a shorter way.'],
       ['Race', 'Finish in the top three. The red diamonds on the map are the others.'],
       [
         'Takedowns',
