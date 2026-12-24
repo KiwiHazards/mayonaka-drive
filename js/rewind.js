@@ -341,6 +341,7 @@ function counters(r, camp) {
   camp.nightly?.keep(r);
   camp.taxi?.keep(r); // what a passenger is measuring
   camp.shadow?.keep(r); // what the run has shown of your habits
+  camp.tale?.keep(r); // what the car's book will say of this drive
   const praise = camp.crowd?.praise;
   if (praise) {
     r.num(praise, 'won');

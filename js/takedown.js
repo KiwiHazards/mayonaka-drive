@@ -199,6 +199,7 @@ export class Takedown {
       b = c.body,
       pay = fans(chapter);
     this.n++;
+    if (who >= 0) c.tale?.takedown(c.rivals[who].r.id);
     const bonus = this.n === 3 ? THREE : 0;
     c.career.state.fans += pay + bonus;
     c.rewind.bank(0, pay + bonus); // a rewind takes them back

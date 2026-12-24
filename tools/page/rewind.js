@@ -60,6 +60,9 @@ const seen = () => {
   a.push(C.ramps.cars.length);
   for (const r of C.rivals) a.push(r.city ? r.city.u : (r.s ?? r.g), r.city ? r.city.e : r.lat);
   if (C.duo) a.push(C.duo.him.s, C.duo.him.lat, C.duo.score / 1000);
+  // what the car's book will say of this drive (js/history.js): a page taken back must not stay
+  const d = C.tale;
+  a.push(d.km * 1000, d.hit, d.slide / 1000, d.calls, d.scrapes, d.knocks, d.panels, d.td);
   return a;
 };
 /** Keep to a lane with on and off keys; brake above v */

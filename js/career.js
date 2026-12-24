@@ -5,6 +5,7 @@ import * as barn from './finds.js';
 import { cleanTaxi } from './taxi.js';
 import * as dawn from './dawn.js';
 import * as book from './carbook.js';
+import * as history from './history.js';
 export { modelOf } from './finds.js';
 import { cleanNights } from './nights.js';
 import { cleanDesign } from './livery.js';
@@ -2107,6 +2108,8 @@ export class Career {
       if (fit) s.cars[id].gauge = fit;
       const mods = hot.cleanMods(obj(c).mods, s);
       if (mods.length) s.cars[id].mods = mods;
+      const tale = history.clean(obj(c).tale); // what has happened to it: kept only once there is something
+      if (tale) s.cars[id].tale = tale;
     }
     const taxi = cleanTaxi(d.taxi); // night taxi: kept only once a ride has been finished
     if (taxi) s.taxi = taxi;
@@ -2174,6 +2177,7 @@ export class Career {
     if (Object.keys(this.state.cars).length) return fail('You already have a car');
     if (!STARTERS.includes(id)) return fail('Not a starter car');
     this.addCar(id);
+    history.add(this.state.cars[id], id, 'g');
     return { ok: true };
   }
   pay(n) {
@@ -2186,6 +2190,7 @@ export class Career {
     if (this.owns(id)) return fail('Already in your garage');
     if (!this.pay(CAR_STATS[id].price)) return fail('Not enough money');
     this.addCar(id);
+    history.add(this.state.cars[id], id, 'g', { value: 1 });
     return { ok: true };
   }
   /** A rumour that has become due, now heard, or null */
@@ -2195,7 +2200,23 @@ export class Career {
   }
   /** The next step of restoring a found car */
   restore(id) {
-    return barn.restore(this.state, id, CAR_STATS[barn.FIND[id]?.model]?.price);
+    const r = barn.restore(this.state, id, CAR_STATS[barn.FIND[id]?.model]?.price),
+      car = barn.FIND[id]?.car,
+      got = r.ok && this.state.cars[car];
+    if (got && !got.tale) {
+      history.add(got, car, 'f', { where: id });
+      history.add(got, car, 'z');
+    }
+    return r;
+  }
+  /** The garage puts a car's wear right. It changes nothing but how it looks, and goes in its book */
+  repair(id) {
+    const c = this.state.cars[id],
+      cost = history.repairCost(c);
+    if (!cost) return fail('Nothing to put right');
+    if (!this.pay(cost)) return fail('Not enough money');
+    history.repair(c, id);
+    return { ok: true };
   }
   select(id) {
     if (!this.owns(id)) return fail('You do not own it');
@@ -2571,9 +2592,13 @@ export class Career {
   }
   /** The parts to hand to a car's setParts, with the car book's plate frame when it is earned and on */
   worn(id, parts = this.state.cars[id]?.parts) {
-    const design = this.state.cars[id]?.design,
-      on = design ? { ...parts, design } : parts;
-    return book.framed(this.state, id) ? { ...on, frame: 1 } : on;
+    const { design } = this.state.cars[id] || {},
+      wear = history.wearOf(this.state.cars[id]), // the marks of its life, see js/wear.js
+      out = { ...parts };
+    if (design) out.design = design;
+    if (book.framed(this.state, id)) out.frame = 1;
+    if (wear) out.wear = wear;
+    return out;
   }
   /** Custom paint (js/livery.js): free, and nothing is kept for an empty design */
   setDesign(id, list) {
@@ -2702,6 +2727,7 @@ export class Career {
       rec = ((this.state.rec ||= {})[id] ||= [0, 0]);
     if (won && stake != null) pay.cash = Math.round(num(stake));
     rec[won ? 0 : 1] = Math.min(999, rec[won ? 0 : 1] + 1);
+    if (won && this.car) history.add(this.car, this.state.current, 'v', { where: id });
     if (won) (this.tonight ||= {})[id] = (this.tonight[id] || 0) + 1;
     if (won) this.note('battle', 1);
     this.state.cash += pay.cash;
@@ -2750,6 +2776,7 @@ export class Career {
     if (outcome === 'lose') {
       if (Object.keys(s.cars).length < 2) return out;
       if (back) slip.lost[held].tried = 1;
+      history.add(s.cars[mine], mine, 'l', { where: r });
       slip.lost.push({ r, car: mine, kept: s.cars[mine], tried: 0 });
       delete s.cars[mine];
       if (s.current === mine) {
@@ -2760,6 +2787,9 @@ export class Career {
     } else {
       const kept = back ? slip.lost.splice(held, 1)[0].kept : st.theirs.kept;
       if (!back) slip.won.push(r);
+      // the car comes with its pages: theirs for a new one, your own again for one won back
+      if (back) history.add(kept, car, 'r', { where: r });
+      else history.fromRival(kept, car, r);
       // a model already in the garage: the player chooses money or the look (take)
       if (s.cars[car]) slip.prize = { r, car, kept };
       else this.takeIn(car, kept, s.cars[mine]);

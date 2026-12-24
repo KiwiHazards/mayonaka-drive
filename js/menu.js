@@ -11,6 +11,7 @@ import { ghostRow, ghostFact, ghostHud } from './ghost.js';
 import { restoring, owned, foundCount, restoreRows, rumourScreen } from './finds-ui.js';
 import { tipRows, backRoom } from './stash-ui.js';
 import { dawnRow, dawnResult, markMap, sealRows, garageGoals, recordLines, bookScreen } from './dawn-ui.js';
+import { garageStory, bookStory } from './history-ui.js';
 import { nightlyScreen, nightlyCount, nightlyDue } from './nightly-ui.js';
 import { liveryScreen } from './livery-ui.js';
 import * as notes from './notes.js';
@@ -584,6 +585,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
                       tuner.hireButton(k),
                     ),
                     garageGoals(career, k), // the car book (dawn-ui.js)
+                    garageStory({ career, button, buy, attempt, go }, k), // and what has happened to it (history-ui.js)
                   ],
                 ),
               ),
@@ -1124,7 +1126,12 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
         ),
       );
     },
-    book: () => bookScreen({ career, button, panel, attempt, say }, CAR_STATS),
+    book() {
+      const el = bookScreen({ career, button, panel, attempt, say }, CAR_STATS),
+        story = bookStory({ career, button, render });
+      if (story) el.querySelector('.cm-body').append(story);
+      return el;
+    },
     livery: id => (paintShop ||= liveryScreen({ h, button, panel, career, act, render, sound, say, preview, top }))(id),
     mods(id) {
       preview(id);

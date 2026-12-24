@@ -12,8 +12,8 @@ const R = await import('./js/shadow.js'),
 let seed = 1;
 Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const M = await import('./js/shadow-drive.js');
-if ('SKILL' !== 'x') R.WHO.skill = +'SKILL';
-if ('LIFT' !== 'x') M.TUNE.lift = +'LIFT';
+if (Number.isFinite(+'SKILL')) R.WHO.skill = +'SKILL';
+if (Number.isFinite(+'LIFT')) M.TUNE.lift = +'LIFT';
 D.shot({ d: 0, s: 478 });
 const career = C.career,
   st = career.state,

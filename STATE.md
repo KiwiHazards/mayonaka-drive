@@ -284,6 +284,28 @@ Not checked by a person:
 - The balance for other cars than a Kagero with level 2 engine, tyres and nitro, and for a slower or faster driver.
 - Without a nitro bottle the nitro habit is never counted and they have none either.
 
+## Your car remembers (task 27)
+Every campaign car keeps a book (`state.cars[id].tale`, only once there is something in it): how it came (first car, bought, found, won on pink slips, with three lines from the old owner), first win, bosses, dawn targets, the car book completed, highway battles and takedowns (once a rival), worst hit, longest slide, most close calls, longest jump, police heat shaken off, night taxi rides, distance marks, nights out, pink slips lost and won back, repairs. At most 40 lines a car, the least important go first. It is told under the goals in the garage and on the car book page.
+- What a drive does (hits, slides, close calls, takedowns, kilometres, wear) is held back and written only at an end: an event's end or leaving it, a garage, meet or title visit, closing the page. rewind.js keeps those counters, so what is taken back never reaches the book.
+- Wear is looks only: stone chips on the nose and behind the front wheels (from kilometres and knocks), scratches along the sill and scuffed corners (from walls), a panel that does not quite match after a hit of 7 m/s or more. One more layer in the paint shader (js/wear.js), seeded by the car; no new draw calls, geometry or textures. Never in casual mode.
+- Garage: "Repair" (¥15,000 to ¥60,000, asked twice like everything there), or leave it. A repair is a line in the book.
+- Car meet: showing a car with a book pays 2 extra fans a line (6 more if worn, 60 at most), and whoever stops says something about a real line of it.
+- Speed, setup, rating and worth are untouched.
+
+Checked: `tools/history.mjs` (seven full books 4.2 KB; broken and random tales cleaned without throwing; save round trip and sync's test; spec, rating, setup and value identical; pink slips carry the books); `tools/reads.mjs` over it and ten other tests, all read back whole; `page/history.js` rules in the game; `page/rewind.js PART=exact TIMES=20` with the pending counters added to what is compared, 0.000000 mm and all equal; physics identical to live; casual mode 0.0; keys, saves, touch at both phone sizes; stills of all seven cars.
+
+Not checked by a person:
+- A real screen: whether the wear reads as honest at the pixel size on a phone, and how often a real player earns each mark. The thresholds (`wearOf`, `PANEL_HIT`) are guesses checked only with made-up drives.
+- Frame rate on an iPhone (the layer only runs on car paint pixels).
+- The lines, by a reader who did not write them.
+- Two devices merging books: sync takes one save whole, as before.
+
+Left out or different:
+- A rival driving a car won from you shows no wear (their book still comes back with the car).
+- Cars already owned before this have no "how it came" line.
+- The 6 KB is for the seven models; all thirteen cars with 40 lines each would be about 8 KB.
+- Changed tests: `page/slips.js` compares a won-back car without its book (which has grown by two lines, checked separately); `page/rewind.js` compares more.
+
 ## Lines that begin at the car (road and maps)
 
 - js/leadline.js is the one place for it, pure and tested in Node (`tools/leadline.mjs`). `leadOn` walks from the nose, steering as a car would, on to the way laid by js/racingline.js; `createTurn` decides when to turn round, to which side and how far ahead, and keeps to it; `createFollow` serves the road, `createMapLine` the minimap and the full map (in pixels, from the arrow's point, the way back beside the arrow, with an arrowhead).
