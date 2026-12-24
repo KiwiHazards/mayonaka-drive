@@ -178,7 +178,8 @@ function mark(m, r, cu, cv, R, a0, a1, w) {
 function scene({ meet, group, atlas, mat, glow, m, stand, lamp, pool, bays }) {
   const r = rng(2024);
   // years of circles: the two tracks of each
-  m.set('#08070b', 0, 0.25);
+  // (emit: black gives no light, but the snow of winter does not settle on what glows, so they stay as tracks in it)
+  m.set('#08070b', 0.5, 0.25);
   for (const [cu, cv, R, a0, a1] of [
     [-2.2, -0.5, 4.2, 0.3, 6.2],
     [2.6, 1.8, 3.6, 2.6, 8.2],

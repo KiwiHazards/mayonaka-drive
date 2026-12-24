@@ -238,9 +238,11 @@ if (how === 'touch') {
   // a finger drawn across the picture
   const cdp = await p.context().newCDPSession(p),
     send = (type, x) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: x == null ? [] : [{ x, y: H * 0.3 }] });
-  log('     under the finger:', await p.evaluate(([x, y]) => document.elementFromPoint(x, y)?.id, [W * 0.7, H * 0.3]));
-  await send('touchStart', W * 0.7);
-  for (let i = 1; i <= 5; i++) await send('touchMove', W * (0.7 - i * 0.1));
+  // a phone on its side has the card at the right: the finger starts left of it
+  const from = +W > +H ? 0.55 : 0.7;
+  log('     under the finger:', await p.evaluate(([x, y]) => document.elementFromPoint(x, y)?.id, [W * from, H * 0.3]));
+  await send('touchStart', W * from);
+  for (let i = 1; i <= 5; i++) await send('touchMove', W * (from - i * 0.1));
   await send('touchEnd');
   await p.waitForTimeout(500);
 } else await step(1);
