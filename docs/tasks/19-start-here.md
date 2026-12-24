@@ -11,8 +11,8 @@ Plans for the next features, taken from the best racing games and some that are 
 | 24 | [Last train](24-last-train.md) | medium | B |
 | 25 | [Night taxi](25-night-taxi.md) | medium | done |
 | 26 | [Lights out](26-lights-out.md) | medium | done |
-| 27 | [Your car remembers](27-car-remembers.md) | medium | A |
-| 28 | [A rival who learns you](28-mystery-rival.md) | medium | A |
+| 27 | [Your car remembers](27-car-remembers.md) | medium | done |
+| 28 | [A rival who learns you](28-mystery-rival.md) | medium | done |
 | 29 | [Follow the sound](29-follow-the-sound.md) | medium | B |
 | 30 | [Rewind](30-rewind.md) | medium | done |
 | 31 | [Seasons](31-seasons.md) | big | B |

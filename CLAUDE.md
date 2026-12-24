@@ -77,6 +77,7 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/taxi.mjs`, `tools/page/taxi.js RUN=all\|tour\|moods\|rewind\|roads\|lines` | Night taxi: words, places, moods, money, stories, saves (Node, exits with 1); in the game: somebody waves, every place driven to, every mood both ways, lines measured (run `lines` with TOUCH=1 at both phone sizes) |
 | `tools/sync.mjs [N] [SEED]`, `browser [OUT]` | One save on every device against a made-up GitHub: N random sequences (Node, exits with 1); the same in the game, no request without a set-up, stills. Never calls the real API |
 | `tools/livery.mjs`, `tools/page/livery.js PART=check\|cars\|kits\|designs\|stickers`, `tools/paintshop.mjs W H [OUT]` | Custom paint: codes, saves and where paint lands (Node, exits with 1); no change without a design, test pattern on all cars, body kits, ready-made designs, sticker sheet; the paint shop by real keys or touch (needs a server, exits with 1) |
+| `tools/shadow.mjs`, `tools/page/shadow.js PART=rate HABIT=same,mix SEEDS=4 PACE=0.9 ONLY=all SKILL=x LIFT=x`, `flow` or `shots` | The rival who learns you: counters, saves, lines against numbers (Node, exits with 1); in the game: how often a driver who repeats or mixes wins, the rules, pictures. About 5 minutes for one habit |
 | `tools/intro.mjs OUT W H phone\|desk logos\|save\|new` | The start-up: logos; an old player's start screen, one press into the campaign, account, loading a save, casual and back; a new player |
 | `tools/nightly.mjs`, `tools/page/nightly.js PART=a\|b\|c\|shots` | Tonight's list: 400 days per save, broken saves, no double pay, pay beside events (Node); every kind met once in the game, the screen in every style, the driving line |
 | `tools/messages.mjs`, `tools/page/messages.js PART=flow\|all\|rate`, `tools/page/rematch.js WHO= LEVEL= CAR= PACE= SKILL=0` | Messages: texts, pacing, money, saves (Node); in the game; how often the automatic driver wins on the loop; rematches downtown and on the pass driven over the line |
@@ -210,6 +211,8 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 | js/livery.js | Designs: data, cleaning, codes, ready-made ones, painting the canvas (Node too); `wear` patches the car's paint shader, `attach` gives `h.setDesign` |
 | js/stickers.js | The 40 stickers, drawn in code: `STICKERS`, `raster(i)` |
 | js/livery-ui.js, livery.css | The paint shop screen (`menu.js` screen `livery`), dragging and pinching on the car |
+| js/shadow.js, js/shadow-lines.js | The rival who learns you, pure (Node): habits, forgetting, the save's `shadow`, what their car does (`drive`), every line |
+| js/shadow-drive.js | The same on the road (`camp.shadow`): watching, their car, the card, what the menus show |
 | js/road.js | Road surface shader, tunnels, lamp posts |
 | js/cams.js | Ten cameras, in road space |
 | js/districts/*.js | The three districts (big files: grep, read by range) |
@@ -277,6 +280,11 @@ campaign.js (hooks only; `idle` also asks `taxi.riding`; `hud().goal` falls back
 - The menu's key handler swallows Enter before a text field sees it: the code field is in a form.
 - A car's paint shader is patched only when it first gets a design. Change kit.js `alb=vC*uPaint;` and `wear` throws.
 - Give a car its parts through `career.worn(id)`, or it loses its design.
+- Events with `shadow` have `rivals: []`: their driver is not in `RIVALS`, so nothing else meets them. Code that reads
+  `e.rivals[0]` for a duel must look at `e.shadow` first.
+- A new habit or counter goes into `SEEN` in js/shadow-drive.js, or a rewind counts it twice.
+- A change to how rivals or the player drive moves the balance: run `page/shadow.js` with both habits.
+- Paints above `LOOK_MAX.paint` are prizes: 8 is the story's, 9 (`SHADOW_PAINT`) is theirs.
 - A placeholder cars file (cars-stub.js) and districts/stub.js document the interfaces; 2d-prototype/ is the first version, kept for reference.
 
 ## Saving usage

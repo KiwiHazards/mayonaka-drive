@@ -21,6 +21,7 @@ window.racer = (C, S, o = {}) => {
       if (c < best) { best = c; m.to = l; }
     }
   }
+  if (o.lane) m.to = o.lane(m.to); // a test driver with habits (page/shadow.js)
   for (const [s, la, ov, len, w] of cars) {
     const gap = s - b.s - (len + b.length) / 2;
     const need = (w + b.width) / 2 + 0.1, off = Math.abs(la - b.lat);

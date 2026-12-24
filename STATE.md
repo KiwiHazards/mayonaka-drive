@@ -241,6 +241,49 @@ Not checked by a person:
   the car but too far off to judge. They all use the same car model.
 - Frame cost on a slow phone of repainting the canvas while a sticker is dragged.
 
+### A rival who learns you (task 28)
+A driver with no name counts four habits and drives six duels with them, from chapter 3. Events `shadow1` to `shadow6` at the
+end of `EVENTS` (late, beside, closed streets): First page to Last page, each opened by winning the one before, on four loop
+roads and two downtown courses. ¥1.9m to ¥2.4m and 1,400 to 1,900 fans. A card on the road says they have written; the line
+is on the event card and in Messages, worked out from the counters at the moment you read it. After each duel one sentence
+says what they had learned and how often you did it that night. Winning the sixth gives their name (Mio Kazuhara, who counts
+cars for the city) and their paint, Last count. They are never taken down. Films record the duels.
+
+| Habit | Counted as | What their car does with it |
+|---|---|---|
+| Side you pass on | a car beside you going from ahead to behind | ahead of you, sits towards that side |
+| Braking | each brake for a bend: late or with room to spare | carries more (up to 10%) into bends |
+| Nitro | each burn over 0.4 s: first or second half of the run | keeps theirs for that half and answers yours |
+| Somebody behind you | you move across within 2 s, or hold your line | behind you, shows one side and takes the other, or goes straight for the room |
+
+Counted in races, duels and time trials driven to their end (their own duels too). Not in events left early, drag races,
+jumps, jobs, highway battles or free roam. Braking is not counted in downtown time trials. A count fades to 95% with each new
+one of its kind. A habit starts above 6 in 10 and four sightings. Tonight's driving counts at once: do the other thing once
+and they are unsure, twice and they are caught out (they lift). Duel 1 is at half strength, duel 6 at full.
+Their car is matched to yours (`TUNE` in js/shadow-drive.js, `skill` in js/shadow.js, `lift` per event) and never pulls
+harder than it can.
+
+Checked with tools/page/shadow.js (racer.js and citypilot.js at pace 0.9, four runs a duel, each driven again from the same
+numbers with nothing counted):
+
+| | Wins, counted | Wins, nothing counted |
+|---|---|---|
+| Takes turns at each habit | 20 of 24 | 20 of 24 |
+| Always the same (left, late, early nitro, moves across) | 10 of 24 | 19 of 24 |
+
+By duel for the one who repeats: 2, 4, 0, 3, 1, 0 of 4. It gets harder overall but not evenly: the roads differ.
+Node: tools/shadow.mjs, 151,641 checks (forgetting, saves, every line against its counters, the events). In the game
+(`PART=flow`): counted only at the end, a rewind takes back the tally, no pull above the car's, a film, the card, the save.
+Each of the six ends rightly: far behind and wrecked do not end it, the line does. Casual 0.0, physics identical, keys, touch
+at both sizes.
+
+Not checked by a person:
+- Whether a person feels the cover, the feint and the saved nitro. Only numbers say they do something.
+- Whether a person's braking falls into late and early as the automatic driver's does.
+- Sound, frame rate, real phones. The card on a phone sits where the answering machine's card does, over the upper road.
+- The balance for other cars than a Kagero with level 2 engine, tyres and nitro, and for a slower or faster driver.
+- Without a nitro bottle the nitro habit is never counted and they have none either.
+
 ## Lines that begin at the car (road and maps)
 
 - js/leadline.js is the one place for it, pure and tested in Node (`tools/leadline.mjs`). `leadOn` walks from the nose, steering as a car would, on to the way laid by js/racingline.js; `createTurn` decides when to turn round, to which side and how far ahead, and keeps to it; `createFollow` serves the road, `createMapLine` the minimap and the full map (in pixels, from the arrow's point, the way back beside the arrow, with an arrowhead).

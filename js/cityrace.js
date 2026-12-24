@@ -379,7 +379,7 @@ export class CityRace {
           lock: 0,
           throttle: r.brake ? 0 : 1,
           brake: r.brake,
-          nitro: 0,
+          nitro: r.burn || 0,
           shift: false,
           rain: S.rain,
           tun: 0,
@@ -424,6 +424,7 @@ export class CityRace {
     want = min(want, this.speedAt(c.most, c.u));
     const bend = line[floor(min(end, c.u + 8 + r.v * 0.5))].k;
     want *= sqrt(clamp(1 - bend * c.e, 0.55, 1));
+    if (r.most) want = camp.shadow.street(r, want, dt, this.speedAt(c.most, c.u)); // the one who learns you
     if (done) want = min(want * 0.5, sqrt(max(0, 2 * 3 * (end - 6 - c.u))));
     const out = r.down > 0; // taken down: see js/takedown.js
     if (out) want = min(want, limp(camp.takedown.out(r), r.v, dt));
@@ -481,14 +482,17 @@ export class CityRace {
       r.brake = 0;
     } else {
       const dv = want - r.v,
-        a = dv > 0 ? min(dv / dt, max(0, accel(r.spec, max(0, r.v))) * min(1, r.pull)) : max(dv / dt, -r.spec.brake * 9.81);
+        a =
+          dv > 0
+            ? min(dv / dt, r.most ? camp.shadow.pull(r) : max(0, accel(r.spec, max(0, r.v))) * min(1, r.pull))
+            : max(dv / dt, -r.spec.brake * 9.81);
       r.brake = a < -2.5 ? 1 : 0;
       r.v += a * dt;
       if (r.v < 0) r.v = min(0, r.v + 9 * dt);
     }
     // sideways only as fast as it rolls
     const roll = c.stuck > 0.3 || c.back > 0 ? 1.6 : min(abs(r.v) * 0.14, SIDE),
-      ve = out ? 0 : clamp((c.to - c.e) * 1.5, -1, 1) * roll;
+      ve = out ? 0 : clamp(((r.veer ?? c.to) - c.e) * 1.5, -1, 1) * roll;
     c.ve += (ve - c.ve) * (1 - Math.exp(-dt * (out ? 2 : 5)));
     c.ve = camp.takedown.adrift(r) ?? c.ve; // shoved
     const i = floor(c.u);

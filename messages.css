@@ -1,5 +1,6 @@
 /* The answering machine (js/messages-ui.js): the card on the road, the Messages screen and the name stamps. */
-#mailnote {
+#mailnote,
+#shadownote {
   position: absolute;
   left: 50%;
   top: 12px;
@@ -25,23 +26,30 @@
   animation: bf-in 0.5s ease-out;
 }
 #mailnote[hidden],
+#shadownote[hidden],
+body:has(.cm-open) #shadownote,
+body.photo #shadownote,
 body:has(.cm-open) #mailnote,
 body.photo #mailnote {
   display: none;
 }
-#mailnote > span:last-child {
+#mailnote > span:last-child,
+#shadownote > span:last-child {
   display: grid;
   gap: 1px;
 }
-#mailnote b {
+#mailnote b,
+#shadownote b {
   font-weight: 400;
   color: #7ad6c8;
 }
-#mailnote em {
+#mailnote em,
+#shadownote em {
   font-style: normal;
   font-size: 16px;
 }
-#mailnote small {
+#mailnote small,
+#shadownote small {
   font-size: 12px;
   color: #c9a7b0;
 }
@@ -129,7 +137,8 @@ body.photo #mailnote {
   font-size: 16px;
 }
 @media (max-width: 600px) {
-  #mailnote {
+  #mailnote,
+  #shadownote {
     top: 156px;
   }
 }

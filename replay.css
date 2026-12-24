@@ -92,6 +92,7 @@
   flex: 0 0 96px;
   pointer-events: auto;
 }
-body.replaying :is(#dash, #touch, #deck, #more, #hub, #now, #toast, #corner, #lesson, #mailnote, #dawn-note, #rewind, #radio, #miniradio) {
+body.replaying
+  :is(#dash, #touch, #deck, #more, #hub, #now, #toast, #corner, #lesson, #mailnote, #shadownote, #dawn-note, #rewind, #radio, #miniradio) {
   display: none !important;
 }
