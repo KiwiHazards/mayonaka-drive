@@ -61,6 +61,7 @@ const press = async k => {
     const el = await p.$(q(k));
     if (!el) return ok(false, k + ' is not there');
     await el.scrollIntoViewIfNeeded();
+    await p.waitForTimeout(250); // a finger comes down on what has stopped moving
     const r = await el.boundingBox(),
       at = [r.x + r.width / 2, r.y + r.height / 2];
     await finger('touchStart', [at]);
