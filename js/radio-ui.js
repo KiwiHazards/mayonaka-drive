@@ -1,6 +1,7 @@
 // The radio panel: a car stereo of the 1980s. Stations and rules: js/radio.js. Styles: radio.css.
 // It is its own window over the game, so that casual mode can have it too (CASUAL_RADIO).
 import { STATIONS, FAV, BAND, keyOf } from './radio.js';
+import { actionOf, codeOf } from './keys.js';
 
 export const mk = (tag, o = {}, ...kids) => {
   const e = document.createElement(tag);
@@ -595,15 +596,16 @@ export function createRadioUI(root, { radio, P, volume, play, paused = () => fal
       if (!open || e.ctrlKey || e.metaKey || e.altKey) return;
       e.stopImmediatePropagation();
       const d = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key],
-        k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+        k = e.key,
+        does = actionOf(codeOf(e), 'camp');
       if (d && !(e.target === ui.vol && d[0])) {
         e.preventDefault();
         move(...d);
-      } else if (k === 'Escape' || k === 'Backspace' || k === 'i') {
+      } else if (k === 'Escape' || k === 'Backspace' || does === 'radio') {
         e.preventDefault();
         if (!e.repeat) api.close();
-      } else if (k === 'n' || k === 'b') act(() => radio.station(k === 'n' ? 1 : -1))();
-      else if (k === 'm') act(play)();
+      } else if (does === 'stationNext' || does === 'stationPrev') act(() => radio.station(does === 'stationNext' ? 1 : -1))();
+      else if (does === 'play') act(play)();
       else if (keyOf(e)) act(() => radio.song(keyOf(e) === 'next' ? 1 : -1))();
       else if (k === 'Tab') {
         const all = [...ui.el.querySelectorAll('button, input')].filter(x => x.offsetParent),

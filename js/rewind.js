@@ -3,6 +3,7 @@
 // score, the tofu. `world` below is the one list of what is kept, read by the same code that wrote it. Between two frames the
 // picture is blended; on letting go a real frame is put back exactly, so the same input gives the same result again.
 // `Tape` knows nothing of the game (film replays can have one of their own, with `world` as its list).
+import { nameOf } from './keys.js';
 import { clamp, lean } from './kit.js';
 import { ROAD, RAMPS, DOWN, town } from './net.js';
 import { TRAPS } from './career.js';
@@ -761,12 +762,13 @@ export class Rewind {
         make('span', { textContent: '◀◀ Rewind' }),
         this.count,
         make('small', { lang: 'ja', textContent: '巻き戻し' }),
-        make('kbd', { textContent: 'Hold Backspace' }),
+        (this.cap = make('kbd', { textContent: 'Hold ' + nameOf('rew') })),
         this.bar,
       ),
       held = this.camp.E.held,
       up = () => (held.rew = false);
     el.setAttribute('aria-label', 'Rewind, hold');
+    addEventListener('keys-changed', () => (this.cap.textContent = 'Hold ' + nameOf('rew')));
     el.addEventListener('pointerdown', e => {
       e.preventDefault();
       held.rew = true;

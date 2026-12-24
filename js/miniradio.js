@@ -2,6 +2,7 @@
 // seconds and goes by itself. The game never waits for it. Stations and rules: js/radio.js. The big panel: js/radio-ui.js.
 import { STATIONS, BAND } from './radio.js';
 import { mk, icon, logo } from './radio-ui.js';
+import { nameOf } from './keys.js';
 
 export const STAY = 3.6, // seconds after a song changed
   LONG = 6; // after it was asked for with its own key
@@ -22,9 +23,9 @@ export function createMiniRadio(stage, { radio, P, run }) {
   const bins = new Uint8Array(64);
 
   function build() {
-    const key = (name, cap, label, fn, ...kids) => {
+    const key = (name, does, label, fn, ...kids) => {
       const b = mk('button', { type: 'button', class: 'mr-key mr-' + name, tabindex: '-1', 'aria-label': label, title: label }, ...kids);
-      if (cap) b.append(mk('kbd', { text: cap }));
+      b.append(mk('kbd', { 'data-does': does }));
       // never the focus: the keys go on driving the car
       b.addEventListener('pointerdown', e => e.preventDefault());
       b.onclick = () => (fn(), press(name));
@@ -45,10 +46,10 @@ export function createMiniRadio(stage, { radio, P, run }) {
       mk(
         'div',
         { class: 'mr-keys' },
-        key('prev', '<', 'Previous song', () => run.song(-1), icon('prev')),
-        key('play', 'M', 'Play or pause', run.play, icon('play'), icon('pause')),
-        key('next', '>', 'Next song', () => run.song(1), icon('next')),
-        key('open', 'I', 'Open the whole radio', run.open, icon('radio')),
+        key('prev', 'songPrev', 'Previous song', () => run.song(-1), icon('prev')),
+        key('play', 'play', 'Play or pause', run.play, icon('play'), icon('pause')),
+        key('next', 'songNext', 'Next song', () => run.song(1), icon('next')),
+        key('open', 'radio', 'Open the whole radio', run.open, icon('radio')),
       ),
       u.dial,
     );
@@ -135,6 +136,7 @@ export function createMiniRadio(stage, { radio, P, run }) {
       const now = performance.now();
       until = Math.max(until, now + stay * 1000);
       el.hidden = false;
+      for (const c of el.querySelectorAll('kbd')) c.textContent = nameOf(c.dataset.does);
       write();
       if (name) press(name);
       if (frame) return;

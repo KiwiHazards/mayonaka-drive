@@ -306,6 +306,22 @@ Left out or different:
 - The 6 KB is for the seven models; all thirteen cars with 40 lines each would be about 8 KB.
 - Changed tests: `page/slips.js` compares a won-back car without its book (which has grown by two lines, checked separately); `page/rewind.js` compares more.
 
+## Your own keys (task 43)
+Campaign, Settings, Keys (not shown on a phone without a keyboard): 36 actions in four groups (Driving, Car, Radio, Screens). Press Enter (or click) on a key, then the new one. Gas, brake, left and right have two keys each, the rest one. A key already in use changes places with the old one and says so. "Back to standard" is at the foot.
+- Keys are read by `code` (their place), so every layout works; the letter printed on the key is shown where `navigator.keyboard.getLayoutMap` answers. On a French or German keyboard the standard driving keys are now the same places as on an English one.
+- Kept in `localStorage['mayonaka.keys']`, only what was changed. Anything wrong in it and every key is the standard one.
+- Fixed: Escape and Tab open the menu, Escape goes back, Enter chooses, arrows move about in menus, 1 to 0 pick a camera. Enter can only be the key for "Start an event, enter a shop", which may also be moved off it.
+- Casual mode uses the changed keys too (it has no screen of its own for them).
+- Every text that names a key follows: How to play, lesson cards, the sign on the road, Settings' list, the gear and first-drive messages, the drag race card, the Rewind button, the small radio, the film's camera and photo buttons, the tool in the HUD.
+- The gamepad is as it was.
+
+Checked: `tools/keymap.mjs` (1,000 broken settings give the standard keys; 20,000 random changes never leave a key with two jobs); `browser`: the screen by keyboard alone, every action on a changed key in casual and campaign, 19 shown texts with no old key name, a reload, broken settings. `tools/check.sh quick` and `keys` pass, casual frames against the live build 0.0, physics identical, `tools/touch.mjs` in both phone sizes, `page/miniradio.js PART=race`, `page/radio.js PART=flow`, `tools/lessons.mjs ... drive`.
+
+Not checked by a person:
+- A real keyboard with another layout (French, German, Japanese), and what `getLayoutMap` answers there; checked only with a made-up one. Inside the claude.ai frame the browser may not tell, then the English names are shown.
+- The sound of choosing a key, and how quick it feels.
+- A Mac (Option and Command are left to the browser).
+
 ## Lines that begin at the car (road and maps)
 
 - js/leadline.js is the one place for it, pure and tested in Node (`tools/leadline.mjs`). `leadOn` walks from the nose, steering as a car would, on to the way laid by js/racingline.js; `createTurn` decides when to turn round, to which side and how far ahead, and keeps to it; `createFollow` serves the road, `createMapLine` the minimap and the full map (in pixels, from the arrow's point, the way back beside the arrow, with an arrowhead).

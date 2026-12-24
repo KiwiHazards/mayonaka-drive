@@ -1,4 +1,5 @@
 // The radio stations and the rules of the panel. No DOM, so tools/radio.mjs can run it. The panel is js/radio-ui.js.
+import { actionOf, codeOf } from './keys.js';
 
 /** The panel, its key and its stations in casual mode too. Off: casual keeps its deck and its three tunes */
 export const CASUAL_RADIO = false;
@@ -7,9 +8,8 @@ export const KEY = 'mayonaka.radio';
 export const FAV = 'fav';
 export const BAND = [76, 90]; // MHz on the dial
 
-/** The keys for songs, while driving too. By place on the keyboard first: Shift is nitro, and turns a comma into something else */
-export const keyOf = e =>
-  ({ Comma: 'prev', Period: 'next' })[e.code] || { ',': 'prev', '<': 'prev', '.': 'next', '>': 'next' }[e.key] || null;
+/** The keys for songs, while driving too (js/keys.js) */
+export const keyOf = e => ({ songPrev: 'prev', songNext: 'next' })[actionOf(codeOf(e), 'camp')] || null;
 
 /* In the order of the dial */
 export const STATIONS = [

@@ -80,6 +80,7 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/shadow.mjs`, `tools/page/shadow.js PART=rate HABIT=same,mix SEEDS=4 PACE=0.9 ONLY=all SKILL=x LIFT=x`, `flow` or `shots` | The rival who learns you: counters, saves, lines against numbers (Node, exits with 1); in the game: how often a driver who repeats or mixes wins, the rules, pictures. About 5 minutes for one habit |
 | `tools/page/paintwear.js` | Custom paint and wear on one car, whichever came first, and each taken off again: 0 pixels may differ |
 | `tools/history.mjs [lines]`, `tools/page/history.js PART=cars\|rules\|menus` | Your car remembers: books, size, broken saves, pink slips, every line (Node, `lines` prints them; exits with 1); all seven cars new and worn as stills, a drive written only at its end, the garage, book and meet |
+| `tools/keymap.mjs`, `browser [OUT] [screen\|drive\|kept]` | Your own keys: broken settings and swaps (Node, exits with 1); in the game: the screen by keyboard, every action on a changed key, no old key name in any shown text (nothing is drawn but for stills) |
 | `tools/intro.mjs OUT W H phone\|desk logos\|save\|new` | The start-up: logos; an old player's start screen, one press into the campaign, account, loading a save, casual and back; a new player |
 | `tools/nightly.mjs`, `tools/page/nightly.js PART=a\|b\|c\|shots` | Tonight's list: 400 days per save, broken saves, no double pay, pay beside events (Node); every kind met once in the game, the screen in every style, the driving line |
 | `tools/messages.mjs`, `tools/page/messages.js PART=flow\|all\|rate`, `tools/page/rematch.js WHO= LEVEL= CAR= PACE= SKILL=0` | Messages: texts, pacing, money, saves (Node); in the game; how often the automatic driver wins on the loop; rematches downtown and on the pass driven over the line |
@@ -218,6 +219,7 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 | js/history.js | Each car's book and wear: entries (packed into one string), the drive waiting to be written (`Drive`), repair, words, meet remarks (pure, Node). `add(car, id, kind, ...)` writes a line, a new kind needs a line in `KINDS`, `words` and tools/history.mjs |
 | js/history-ui.js | The story in the garage and under the car book page, and the repair button. Styles in dawn.css (`.hs-*`) |
 | js/wear.js | Wear as a layer in a car's paint shader. Called from fitted.js `setParts(parts)` with `parts.wear`, which `career.worn(id)` adds; `{}` turns it off. Door shut lines per model are copied in `DOOR` |
+| js/keys.js, js/keys-ui.js, keys.css | Which key does what (`ACTIONS`, `actionOf`, `assign`, saved on the device) and the words for keys (`nameOf`, `namesOf`); Node too. The screen under Settings |
 | js/road.js | Road surface shader, tunnels, lamp posts |
 | js/cams.js | Ten cameras, in road space |
 | js/districts/*.js | The three districts (big files: grep, read by range) |
@@ -293,6 +295,10 @@ campaign.js (hooks only; `idle` also asks `taxi.riding`; `hud().goal` falls back
 - What a drive counts for the book goes into `Drive` (in rewind's `counters`), never straight into the save while driving. `camp.written()` writes it.
 - A car's look goes through `career.worn(id)`, or it shows no wear.
 - js/wear.js goes in just before `vec3 spec,amb=` in the car material, the same anchor js/finds-look.js uses. Each puts itself before the anchor and keeps it, so layers stack in the order they were added. A paint or sticker layer (task 32) should use the same anchor and be added when the car is built or dressed, before `setParts`, so wear lies on top. Wear reads `alb`, `gloss`, `mode` (7 paint; 0 black trim, scratches and scuffs only) and `vO`.
+- Never compare `e.key` for a driving action and never write a key's letter in a text: add the action to `ACTIONS` in js/keys.js, read it with `actionOf(codeOf(e), 'camp' | 'casual')` and name it with `nameOf(id)`. A text that stays on screen listens for `keys-changed`.
+- A new action needs a standard key that nothing read in the same place already has, or `clean` turns every changed setting down.
+- A later build may give a new action a key that some player has chosen: the player's choice stays and the new action goes to a free key (`giveWay`).
+- js/keys-ui.js adds its key listener as the file loads, so that it hears a key before menu.js does.
 - A placeholder cars file (cars-stub.js) and districts/stub.js document the interfaces; 2d-prototype/ is the first version, kept for reference.
 
 ## Saving usage
