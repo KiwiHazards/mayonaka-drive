@@ -454,7 +454,8 @@ const Music = (() => {
     round.connect(ac.destination);
     const road = G(1, master); // everything of the car and the street
     const trim = G(1, master),
-      speaker = F('lowpass', 15000, 0.3, trim);
+      duck = G(1, trim), // the music only, turned down for somebody in the car
+      speaker = F('lowpass', 15000, 0.3, duck);
     comp.connect(speaker);
     comp.connect(an); // trim: per-tune level
     const music = G(0.9, comp);
@@ -891,6 +892,7 @@ const Music = (() => {
       limit,
       comp,
       trim,
+      duck,
       music,
       conv,
       speaker,
@@ -2146,6 +2148,7 @@ const Music = (() => {
     if (!AC) return false;
     b = band(new AC());
     P.an = b.an;
+    b.duck.gain.value = P.ducked ?? 1;
     b.ixTo = mix;
     level(b.ac.currentTime);
     const eg = b.G(0, b.road),
@@ -2254,6 +2257,11 @@ const Music = (() => {
     b.music.gain.setTargetAtTime(0, t, 0.05);
     b.music.gain.setTargetAtTime(on, next - 0.05, 0.012);
     b.echo.delayTime.setValueAtTime(echoTime, t + (how === 'song' ? 0.25 : 0.4));
+  };
+  /** The music turned down to k of itself (the taxi); the volume set by the player stays as it is */
+  P.duck = k => {
+    P.ducked = k;
+    if (b) b.duck.gain.setTargetAtTime(k, b.ac.currentTime, 0.25);
   };
   P.volume = v => {
     P.vol = v;

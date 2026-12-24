@@ -1,4 +1,4 @@
-// PORT=8123 node tools/page.mjs OUT page/taxi.js RUN=all|tour|moods|lines (the last: TOUCH=1 W=390 H=844 too)
+// PORT=8123 node tools/page.mjs OUT page/taxi.js RUN=all|tour|moods|rewind|lines (the last: TOUCH=1 W=390 H=844 too)
 // The night taxi in the game. Nobody in casual mode or before chapter 2; somebody waves in chapter 2 and is picked up by
 // stopping and pressing Enter; every place is driven to by the automatic driver; every mood driven for real, to both ends;
 // the black car; the line at the top; leaving, events and saves.
@@ -171,7 +171,7 @@ box.hidden = true;
 if (WHICH === 'lines') return [...out, bad.length ? 'FAIL\n' + bad.join('\n') : 'lines: all well'].join('\n');
 
 // ---- every place can be driven to and stopped at
-if (WHICH !== 'moods') {
+if (WHICH === 'all' || WHICH === 'tour') {
   const order = [...T.PLACES],
     other = make(17, true, 5);
   let got = 0,
@@ -205,7 +205,7 @@ if (WHICH !== 'moods') {
 }
 
 // ---- every mood, driven for real, to both ends
-if (WHICH !== 'tour') {
+if (WHICH === 'all' || WHICH === 'moods') {
   const ride = (mood, from, to, extra, bad_) => {
     const via = mood === 'sad' ? 'bath' : undefined,
       o = taxi.offer({ mood, at: from, to, via, hi: 'Go.', good: 'Pleased.', bad: 'Cross.', face: 'p1' });
@@ -269,6 +269,138 @@ if (WHICH !== 'tour') {
       taxi.ride.time += 1.2;
       taxi.touch(6);
     }, true);
+}
+
+// ---- rewind: what a ride measures goes back with the car; a pick-up and a fare are never gone back over
+if (WHICH === 'all' || WHICH === 'rewind') {
+  const R = C.rewind,
+    h = D.held,
+    P = C.E.P,
+    dt = 1 / 60,
+    KEYS = ['left', 'right', 'gas', 'brake'],
+    one = () => {
+      S.t += dt;
+      C.update(dt);
+    },
+    hold = m => KEYS.forEach((k, i) => (h[k] = !!(m & (1 << i)))),
+    lane = (lat, v) => {
+      const face = Math.cos(b.psi) < 0 ? -1 : 1,
+        off = face > 0 ? b.psi : b.psi - Math.PI * Math.sign(b.psi),
+        err = (lat * face - b.lat) * face * 0.12 - off * 2.2;
+      return (err < -0.12 ? 1 : 0) | (err > 0.12 ? 2 : 0) | (b.speed < v ? 4 : 0) | (b.speed > v + 4 ? 8 : 0);
+    },
+    now = () => {
+      const r = taxi.ride,
+        q = taxi.behind,
+        a = [b.s, b.lat, b.psi, b.u, r?.time, r?.driven, r?.load, r?.gap, r?.near, r?.nsaid, ...Object.values(r?.m || {}), q?.d, q?.at, q?.x, q?.z];
+      for (const t of C.E.traffic) a.push(t.on ? 1 : 0, t.on ? t.s : 0, t.on ? t.lat : 0);
+      return a.map(x => x || 0);
+    },
+    far = (x, y) => Math.max(...x.map((v, i) => Math.abs(v - y[i]))),
+    drive = secs => {
+      for (let i = 0; i < secs * 60; i++) (hold(lane(-2.1, 14)), one());
+      hold(0);
+    },
+    /** Hold the button for some seconds, then let go */
+    back = secs => {
+      h.rew = true;
+      for (let i = 0; i < secs * 60; i++) one();
+      const on = R.on;
+      h.rew = false;
+      one();
+      return on;
+    },
+    ask = (mood, from, to, via) => taxi.offer({ mood, at: from, to, via, hi: 'Go.', good: 'Pleased.', bad: 'Cross.', face: 'p1' });
+  C.roam();
+  S.run = true;
+  // the black car, the measures and the traffic: the same keys again give the same drive
+  ok(pick(ask('tail', 'noodles', 'curry')), 'rewind: pick up');
+  ok(R.tape.n <= 1, 'the pick-up can be gone back over: ' + R.tape.n + ' frames');
+  drive(3);
+  const noted = [];
+  for (let i = 0; i < 360; i++) {
+    const m = lane(i < 200 ? -2.1 : -5.4, 14);
+    hold(m);
+    one();
+    noted.push({ m, t: R.clock, a: now() });
+  }
+  hold(0);
+  ok(back(2), 'the button did nothing with a passenger aboard');
+  const i0 = noted.findIndex(q => Math.abs(q.t - R.clock) < 1e-9);
+  ok(i0 >= 0 && i0 < 300, 'went back to no step that was noted: ' + i0);
+  let worst = 0;
+  if (i0 >= 0) {
+    worst = far(now(), noted[i0].a);
+    for (let i = i0 + 1; i < noted.length; i++) (hold(noted[i].m), one(), (worst = Math.max(worst, far(now(), noted[i].a))));
+  }
+  hold(0);
+  ok(worst < 0.001, 'the drive after a rewind differs by ' + worst);
+  out.push(`rewind: ${((noted.length - i0) / 60).toFixed(1)} s driven again, apart by ${(worst * 1000).toFixed(3)} mm at most (car, traffic, black car, measures)`);
+  // knocks, near misses (the band hears them too), time, the car shaken off
+  const was = { hits: taxi.ride.m.hits, near: taxi.ride.near, fun: taxi.ride.m.fun, time: taxi.ride.time };
+  let beat = 0;
+  const hit = C.groove.hit.bind(C.groove);
+  C.groove.hit = () => (beat++, hit());
+  drive(1);
+  taxi.touch(6);
+  C.feat('Near miss', 100, true, 'near');
+  taxi.ride.m.shaken = 1;
+  drive(1);
+  ok(taxi.ride.m.hits === was.hits + 1 && taxi.ride.near === was.near + 1 && beat === 1, `knock ${taxi.ride.m.hits}, near ${taxi.ride.near}, band ${beat}`);
+  back(2);
+  C.groove.hit = hit;
+  ok(taxi.ride.m.hits === was.hits && taxi.ride.near === was.near && taxi.ride.m.fun <= was.fun + 1 && taxi.ride.time < was.time + 0.2 && !taxi.ride.m.shaken, `not taken back: hits ${taxi.ride.m.hits}, near ${taxi.ride.near}, time ${taxi.ride.time - was.time}, shaken ${taxi.ride.m.shaken}`);
+  // a slide: the passenger counts it and the band still hears the car
+  drive(0.5);
+  const slid = taxi.ride.m.slide;
+  b.u = 14;
+  b.w = 7;
+  for (let i = 0; i < 20; i++) one();
+  ok(taxi.ride.m.slide > slid, 'a slide was not measured');
+  taxi.moved();
+  // the quiet place, passed and then not passed
+  C.roam();
+  S.run = true;
+  ok(pick(ask('sad', 'cinema', 'bench', 'bath')), 'rewind: sad pick up');
+  drive(3);
+  const via = T.PLACE.bath;
+  (b.place(via.s - (Math.cos(b.psi) < 0 ? -12 : 12), b.lat, 0, b.psi), C.sync(0));
+  if (C.road !== via.road) C.E.setRoad?.(via.road);
+  drive(0.3);
+  taxi.ride.m.via = 0;
+  taxi.ride.goal.s = -1;
+  drive(1);
+  const before_ = R.tape.n;
+  taxi.ride.m.via = 1;
+  drive(1);
+  back(1.5);
+  ok(taxi.ride.m.via === 0 && taxi.ride.goal.s === via.s && before_ > 2, `the quiet place stayed passed: via ${taxi.ride.m.via}, goal ${taxi.ride.goal.s}`);
+  // the radio: turned down beside the player's own volume, which is never touched
+  const slider = document.getElementById('vol'),
+    set = v => ((slider.value = v), slider.dispatchEvent(new Event('input'))),
+    stored = () => Math.round(JSON.parse(localStorage.mayonaka || '{}').vol * 100);
+  set(60);
+  ok(P.ducked === 0.25 && P.vol === 0.6 && stored() === 60, `volume changed in a ride: ducked ${P.ducked}, vol ${P.vol}, stored ${stored()}`);
+  set(70);
+  dispatchEvent(new Event('pagehide'));
+  ok(stored() === 70, 'the page closed mid ride would keep ' + stored());
+  // the fare: rewinding after it takes nothing back and pays nothing twice
+  C.career.state.cash = 0;
+  taxi.arrive();
+  ok(P.ducked === 1 && P.vol === 0.7, `after the ride: ducked ${P.ducked}, vol ${P.vol}`);
+  const paid = JSON.stringify([C.career.state.cash, C.career.state.taxi]);
+  drive(1);
+  back(3);
+  ok(!taxi.riding && JSON.stringify([C.career.state.cash, C.career.state.taxi]) === paid, 'the fare was touched by a rewind');
+  // a pick-up just made cannot be rewound, so the music stays as the ride has it
+  drive(3);
+  ok(pick(ask('sad', 'cinema', 'bench', 'bath')), 'rewind: third pick up');
+  back(1);
+  ok(taxi.riding && P.ducked === 0.25, 'rewound over a pick-up');
+  taxi.moved();
+  ok(P.ducked === 1, 'left ducked');
+  h.rew = false;
+  if (WHICH === 'rewind') return [...out, bad.length ? 'FAIL\n' + bad.join('\n') : 'rewind: all well'].join('\n');
 }
 
 // ---- the story, the save and Records

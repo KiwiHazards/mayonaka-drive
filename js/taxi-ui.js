@@ -16,6 +16,7 @@ const mk = (tag, o = {}, ...kids) => {
 const yen = v => '¥' + v.toLocaleString('en-US');
 const Name = s => s[0].toUpperCase() + s.slice(1);
 const COATS = [0, 2, 3, 6, 8, 10, 11, 1];
+const ROADS = Object.keys(ROAD);
 const SEE = [70, 600], // how far ahead of you somebody may start waving, metres
   WAIT = { begin: 20, ride: 40, passed: 25 }, // seconds before the next one
   CAR = { speed: 12, turn: 40, near: 14, start: 30, lost: 220 }; // the black car (in town it dawdles): m/s, metres lost at a corner, and its gaps
@@ -33,13 +34,14 @@ export function createTaxi(E, camp) {
     say = { text: '', who: '', face: null, left: 0 },
     figure = null,
     car = null, // the black car
-    armed = 0, // a first Enter at a marker with someone in the back
-    ducked = null;
+    armed = 0; // a first Enter at a marker with someone in the back
   const seen = new Set(); // regulars met since the page was opened: once a night each
   const state = () => camp.career.state;
   const dirNow = () => (Math.cos(camp.body.psi) < 0 ? -1 : 1);
   const pathOf = road => (ROAD[road].di < DOWN ? camp.paths[ROAD[road].di] : ROAD[road].path);
   const at = (road, p, r = 16) => camp.road === road && Math.abs(camp.body.s - p.s) < r;
+  // a pick-up and an end of a ride are points a rewind cannot cross: no fare, story or passenger happens twice
+  const cut = () => camp.rewind?.clear();
   const busy = () => E.busy() || camp.police.state === 'chase' || camp.police.state === 'warn';
 
   // ---------------------------------------------------------------- who
@@ -250,30 +252,31 @@ export function createTaxi(E, camp) {
     ride = T.newRide({ ...o, from: o.at, comfort });
     ride.offer = o;
     ride.goal = o.mood === 'lost' ? null : goalTo(o.via || o.to);
-    ride.said = {};
-    ride.hits = 0;
+    ride.said = []; // turns called: the first nsaid of it
+    ride.nsaid = 0;
+    ride.close = 0; // the lost one has said where it was
+    ride.next = 0;
+    ride.asideIn = 0;
     if (o.reg) seen.add(o.reg);
     empty('ride');
     camp.near = null;
     spoken(o, o.hi, 7);
-    if (o.mood === 'sleepy' && comfort !== 'plain') ride.aside = [7, comfort === 'hard' ? ASIDES.grumble : ASIDES.soft];
+    if (o.mood === 'sleepy' && comfort !== 'plain') ((ride.asideIn = 7), (ride.aside = comfort === 'hard' ? ASIDES.grumble : ASIDES.soft));
     if (o.mood === 'tail') follow(true);
-    if (o.mood === 'sad' && E.P.vol > 0) {
-      ducked = [E.P.vol, E.P.vol * 0.45]; // the radio low
-      E.P.volume?.(ducked[1]);
-    }
+    if (o.mood === 'sad') E.P.duck?.(0.25); // the radio low; the volume you set is not touched
     camp.marks();
+    cut();
   }
   /** The ride is over without a fare, or done */
   function over(why = 'ride') {
-    if (ducked && E.P.vol === ducked[1]) E.P.volume(ducked[0]);
-    ducked = null;
+    E.P.duck?.(1);
     if (car) car.o.group.visible = false;
     const had = ride;
     ride = null;
     armed = 0;
     wait = WAIT[why];
     if (had && camp.mode === 'roam') camp.marks();
+    if (had) cut();
   }
   function arrive() {
     const o = ride.offer,
@@ -317,20 +320,29 @@ export function createTaxi(E, camp) {
     const b = camp.body,
       t = car.trail;
     car.d += b.speed * dt;
+    // points from a stretch since rewound: dropped only now, so that going back destroys nothing
+    while (t.length > 1 && t[t.length - 1].d > car.d) t.pop();
     if (car.d - t[t.length - 1].d >= 2) t.push({ d: car.d, road: camp.road, s: b.s, lat: b.lat, psi: b.psi });
     const corner = camp.road !== car.road;
     car.road = camp.road;
     const v = car.at >= car.d - CAR.near ? 0 : CAR.speed;
     car.at = Math.max(t[0].d, Math.min(car.d - CAR.near, car.at + CAR.speed * dt - (corner ? CAR.turn : 0)));
     ride.gap = car.d - car.at;
-    while (t.length > 2 && t[1].d < car.at - 40) t.shift();
-    const g = car.o.group;
+    while (t.length > 2 && t[1].d < car.at - 400) t.shift(); // far enough back for any rewind
     if (ride.gap > CAR.lost) {
       ride.m.shaken = 1;
-      g.visible = false;
+      car.o.group.visible = false;
       spoken(ride.offer, ASIDES.shaken, 4);
       return;
     }
+    show(dt, v);
+  }
+  /** The black car where car.at says */
+  function show(dt, v) {
+    const t = car.trail,
+      g = car.o.group;
+    g.visible = false;
+    if (ride.m.shaken) return;
     let i = t.length - 1;
     while (i > 0 && t[i - 1].d >= car.at) i--;
     const p = t[i],
@@ -348,6 +360,38 @@ export function createTaxi(E, camp) {
     car.o.update?.({ dt, speed: v, brake: v ? 0 : 1, t: E.S.t, rain: E.S.rain });
   }
 
+  // ---------------------------------------------------------------- rewind
+  const MEASURES = ['clock', 'hits', 'fun', 'rough', 'fast', 'slide', 'way', 'via', 'shaken'];
+  /** Where the GPS should lead, from what has happened so far */
+  const aim = () => (ride.mood === 'lost' && !ride.close ? null : goalTo(ride.via && !ride.m.via ? ride.via : ride.to));
+  /** For rewind.js: everything a ride measures. Never the pick-up or the fare, which it cannot go back over */
+  function keep(r) {
+    if (!r.value(ride ? 1 : 0) || !ride) return;
+    r.pos(ride, 'time');
+    r.pos(ride, 'driven');
+    for (const k of ['load', 'lastHit', 'near', 'close', 'nsaid', 'next', 'asideIn']) r.num(ride, k);
+    for (const k of MEASURES) r.num(ride.m, k);
+    armed = r.value(armed);
+    if (ride.mood === 'tail') {
+      r.pos(ride, 'gap');
+      r.pos(car, 'd');
+      r.pos(car, 'at');
+      r.pick(car, 'road', ROADS);
+    }
+    if (!r.back) return;
+    const g = aim();
+    if (g?.road !== ride.goal?.road || g?.s !== ride.goal?.s) {
+      ride.goal = g;
+      camp.marks();
+    }
+  }
+  /** While time runs backwards nothing is stepped: only shown */
+  function pose() {
+    if (!ride) return;
+    if (ride.mood === 'tail') show(0, 0);
+    draw(0);
+  }
+
   // ---------------------------------------------------------------- the lost one says the way
   function guide(dt) {
     if ((ride.next = (ride.next || 0) - dt) > 0) return;
@@ -356,12 +400,14 @@ export function createTaxi(E, camp) {
       r = route({ road: camp.road, s: camp.body.s, dir: dirNow() }, to);
     if (!r) return;
     const once = (key, text) => {
-      if (ride.said[key]) return;
-      ride.said[key] = true;
+      ride.said.length = ride.nsaid;
+      if (ride.said.includes(key)) return;
+      ride.nsaid = ride.said.push(key);
       spoken(ride.offer, text, 4);
     };
     if (r.len < 150) {
-      if (!ride.goal) {
+      if (!ride.close) {
+        ride.close = 1;
         ride.goal = goalTo(ride.to);
         camp.marks();
         once('close', ASIDES.close);
@@ -384,10 +430,7 @@ export function createTaxi(E, camp) {
       deg: b.speed > 6 && !b.rev ? Math.abs(Math.atan2(b.w, b.u)) * 57.3 : 0,
     });
     armed -= dt;
-    if (ride.aside && (ride.aside[0] -= dt) <= 0) {
-      spoken(ride.offer, ride.aside[1], 4);
-      ride.aside = null;
-    }
+    if (ride.asideIn > 0 && (ride.asideIn -= dt) <= 0) spoken(ride.offer, ride.aside, 4);
     if (ride.mood === 'tail') chase(dt);
     if (ride.mood === 'lost') guide(dt);
     const via = ride.via && !ride.m.via ? T.PLACE[ride.via] : null;
@@ -431,6 +474,10 @@ export function createTaxi(E, camp) {
     },
     get waiting() {
       return waiting?.offer || null;
+    },
+    /** The black car: how far you and it have come, and where it is drawn */
+    get behind() {
+      return car && ride?.mood === 'tail' ? { d: car.d, at: car.at, x: car.o.group.position.x, z: car.o.group.position.z } : null;
     },
     begin() {
       wait = WAIT.begin;
@@ -507,6 +554,8 @@ export function createTaxi(E, camp) {
       const p = T.PLACE[waiting.offer.at];
       return { road: p.road, s: p.s, lat: waiting.side * 7, friend: true, name: 'Passenger' };
     },
+    keep,
+    pose,
     // for tests
     offer,
     regular,
