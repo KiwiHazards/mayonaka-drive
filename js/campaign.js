@@ -338,7 +338,7 @@ export class Campaign {
           if (st !== 'locked' && (!has || e.id === this.wanted || (has.st === 'done' && has.e.id !== this.wanted))) at[e.spot] = { e, st };
         }
       for (const { e } of Object.values(at)) add(e, e.type, KERB);
-      for (const s of SHOPS) if (here(s) && this.career.welcome(s)) add(s, s.kind, KERB);
+      for (const s of SHOPS) if (here(s) && this.career.welcome(s)) add(s, s.kind, s.lat ?? KERB);
       for (const t of TRAPS) if (here(t)) add(t, 'trap', 0);
     } else if (this.job) {
       for (const p of this.job.lights) if (here(p)) add(p, 'job', 0, 'race');

@@ -543,6 +543,20 @@ export const SHOPS = [
   { id: 'garage', kind: 'garage', name: 'Night Owl Tuning', jp: 'ふくろう整備', di: 0, s: 800 },
   { id: 'dealer', kind: 'dealer', name: 'Harbour Motors', jp: '港モータース', di: 2, s: 1130 },
   { id: 'meet-bay', kind: 'meet', name: 'Shiokaze Parking', jp: '潮風パーキング', di: 2, s: 2030 },
+  // the second meet (js/meet-roof.js), at the near end of the roof of Hoshimi Parking. quiet: tonight's list sends nobody up
+  {
+    id: 'meet-roof',
+    kind: 'meet',
+    name: 'Hoshimi Rooftop',
+    jp: '星見屋上',
+    di: 5,
+    road: 'garage',
+    s: 874,
+    lat: -6, // not at the rail like a marker at a kerb: one comes back from the meet into our lane, and it is there
+    chapter: 2,
+    quiet: true,
+    note: 'Shin and the drifters, five floors up. Wind, tyre marks and a radio cassette.',
+  },
   // downtown: built by districts/quarters/shops.js, on the left of the road as s grows
   {
     id: 'garage-akiba',
@@ -2270,6 +2284,7 @@ export class Career {
     if (d.gutter === 1) s.gutter = 1; // Haruka has told you about the drains of the pass
     // car meets: the distance driven when you last showed your car, kept only once you have
     if (typeof d.shown === 'number' && d.shown >= 0) s.shown = Math.min(d.shown, s.stats.km);
+    if (typeof d.shownRoof === 'number' && d.shownRoof >= 0) s.shownRoof = Math.min(d.shownRoof, s.stats.km);
     const own = notes.cleanNotes(d.notes, BY_ID, CAR_IDS, CLASSES); // your notes on the events, once there are any
     if (own) s.notes = own;
     // the mechanic's night: kept only once he has been hired

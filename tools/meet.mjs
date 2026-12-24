@@ -1,9 +1,12 @@
-// node tools/meet.mjs OUT [W H touch|keys|pad|visits]: a car meet in the real page, walked through with real keys, touch or a
+// node tools/meet.mjs OUT [W H touch|keys|pad|visits] [meet-roof]: a car meet (Shiokaze Parking unless the roof is named) in the real page, walked through with real keys, touch or a
 // made-up gamepad, with screenshots (menus included). "visits" goes in and out 20 times twice and counts what is left. Start at the marker, step round, look closer, show, challenge, leave.
 // The loop runs at about 1 fps here, so it waits for state and never for time. Exits with 1 if a step fails.
 import { createRequire } from 'module';
 const pw = createRequire(import.meta.url)('playwright');
-const [, , out = 'tools/out/meet', W = 1280, H = 720, how = 'keys'] = process.argv;
+const [, , out = 'tools/out/meet', W = 1280, H = 720, how = 'keys', id = 'meet-bay'] = process.argv;
+// where its marker is, the lane one stops in there, and how far along "back at the marker" may be
+const roof = id === 'meet-roof',
+  AT = roof ? { di: 5, s: 874, lat: -2.1, road: 'garage' } : { di: 2, s: 2030, lat: -5.4 };
 const T0 = Date.now(),
   log = (...a) => console.log(((Date.now() - T0) / 1000).toFixed(1), ...a);
 let bad = 0;
@@ -22,7 +25,7 @@ await p.addInitScript(() => {
     at: 9,
     cars: { tsubame: { parts: { engine: 2, tyres: 1 }, look: { paint: 1, wheels: 2, wing: 1, glow: 1 } } },
     current: 'tsubame',
-    done: { hello: { medal: 'gold', best: 60 } },
+    done: { hello: { medal: 'gold', best: 60 }, boss1: { medal: 'gold', best: 60 } },
     rec: { riku: [1, 0], nao: [0, 2] },
   });
   // a gamepad to press: window.__pad.tap(button)
@@ -93,17 +96,18 @@ async function visits(n) {
         await p.waitForTimeout(100);
         await p.keyboard.press('Escape');
         await until(() => __drive.camp().mode === 'roam' && !__drive.S.fade, 'out ' + k);
-        const at = await p.evaluate(() => {
+        const at = await p.evaluate(at => {
           const c = __drive.camp();
-          return !c.meet.on && !__drive.menu().isOpen && __drive.S.di === 2 && Math.abs(c.body.s - 2030) < 14 && c.body.lat < 0;
-        });
+          return !c.meet.on && !__drive.menu().isOpen && __drive.S.di === at.di && Math.abs(c.body.s - at.s) < 14 && c.near?.kind === 'meet';
+        }, AT);
+        if (!at) await p.evaluate(at => __drive.camp().put(at.di, at.s, at.lat, 0, at.road), AT);
         if (!at) lost++;
       }
       // the place left and back on the road, the same way every time before counting
-      await p.evaluate(() => {
+      await p.evaluate(at => {
         __drive.camp().clearRivals();
-        __drive.camp().put(2, 2030, -5.4, 0);
-      });
+        __drive.camp().put(at.di, at.s, at.lat, 0, at.road);
+      }, AT);
       await p.waitForTimeout(500);
       return lost;
     };
@@ -171,9 +175,9 @@ await until(() => __drive.camp().mode === 'roam' && !__drive.S.fade, 'campaign')
 // no meet while a lesson is on: end them first
 await p.waitForTimeout(2500);
 await p.evaluate(() => [...document.querySelectorAll('button')].find(x => x.textContent === 'End lessons')?.click());
-await p.evaluate(() => {
+await p.evaluate(at => {
   __drive.camp().meet.seed = 11;
-  __drive.camp().put(2, 2030, -5.4, 0);
+  __drive.camp().put(at.di, at.s, at.lat, 0, at.road);
   window.__challenged = [];
   // note how the battle is asked for, and let it begin
   const B = __drive.camp().battle,
@@ -185,7 +189,7 @@ await p.evaluate(() => {
     window.__challenged.push(at);
     return at.began;
   };
-});
+}, AT);
 if (how === 'visits') {
   await visits(20);
   await b.close();
@@ -222,7 +226,7 @@ await shot('shown');
 // to the first car with a driver who will race
 for (let i = 0; i < 8; i++) {
   await step(1);
-  if (await p.evaluate(() => !!__drive.camp().meet.now?.id)) break;
+  if (await p.evaluate(() => (m => !!m.now?.id && m.pool.has(m.now.id))(__drive.camp().meet))) break;
 }
 const who = await p.evaluate(() => [__drive.camp().meet.i, __drive.camp().meet.now.id]);
 await p.waitForTimeout(5000);
@@ -267,10 +271,10 @@ if (how === 'keys') await key('Enter');
 else if (how === 'pad') await press(9);
 await p.waitForTimeout(2000);
 ok(!(await st()).on, 'no way in while the battle is on');
-await p.evaluate(() => {
+await p.evaluate(at => {
   __drive.camp().clearRivals();
-  __drive.camp().put(2, 2030, -5.4, 0);
-});
+  __drive.camp().put(at.di, at.s, at.lat, 0, at.road);
+}, AT);
 await until(() => __drive.camp().near?.kind === 'meet', 'at the marker again');
 // and out again by the other door
 await p.waitForTimeout(1500);
@@ -280,8 +284,24 @@ else if (how === 'pad') await press(1);
 else await touch('.cm-screen [data-k="back"]');
 await until(() => __drive.camp().mode === 'roam' && !__drive.S.fade, 'left');
 s = await st();
-ok(!s.on && !s.screen && s.di === 2 && Math.abs(s.s - 2030) < 14, `left: back on the road at s ${s.s}`);
+ok(!s.on && !s.screen && s.di === AT.di && Math.abs(s.s - AT.s) < 14, `left: back on the road at s ${s.s}`);
 await shot('left');
+if (roof) {
+  // and the roof's own offer: a drift for two with whoever will have you
+  await until(() => __drive.camp().near?.kind === 'meet', 'at the marker after leaving');
+  await enter();
+  for (let i = 0; i < 8 && !(await p.evaluate(() => __drive.camp().meet.now?.id === 'nao')); i++) await step(1);
+  ok(await p.evaluate(() => __drive.camp().meet.now?.id === 'nao'), 'Nao is up here');
+  await shot('nao');
+  await use('offer-tandem');
+  await until(() => __drive.camp().duo && !__drive.S.fade && !__drive.menu().isOpen, 'the tandem starts');
+  const t = await p.evaluate(() => {
+    const c = __drive.camp();
+    return { ev: c.ev?.id, di: __drive.S.di, on: c.meet.on, group: c.meet.group.visible, low: c.E.worlds()[3].low.visible };
+  });
+  ok(t.ev === 'tandem2' && t.di === 5 && !t.on && !t.group && t.low, `tandem: ${t.ev}, meet gone, streets back`);
+  await shot('tandem');
+}
 await b.close();
 log(bad ? `${bad} failed` : 'all passed', how);
 process.exit(bad ? 1 : 0);
