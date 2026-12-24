@@ -543,6 +543,35 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       mailHub(hub, mailKit());
       return hub;
     },
+    jumped: () =>
+      panel(
+        'side',
+        'Somebody else’s car',
+        '乗り換え中',
+        [h('p', { class: 'cm-note', text: 'Your own car is waiting at the kerb. Nothing that happens in this one is written down.' })],
+        [
+          button(
+            'Keep driving',
+            () => {
+              sound('ok');
+              close();
+              act('resume');
+            },
+            { class: 'cm-primary', 'data-k': 'road', 'data-first': true },
+          ),
+          button(
+            'Back to my car',
+            () => {
+              sound('back');
+              close();
+              act('resume');
+              act('jumpQuit');
+            },
+            { 'data-k': 'quit' },
+          ),
+        ],
+        { back: false, money: false },
+      ),
     keys: () => keysScreen({ panel, button, h, sound, say, render }),
     settings() {
       return panel('side', 'Settings', '設定', [
@@ -2036,6 +2065,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
   }
   function open(screen = 'hub', arg) {
     if (!career.state.current && screen !== 'results') screen = 'starter';
+    if (act('jumped') && (screen === 'hub' || screen === 'map')) screen = 'jumped'; // in somebody else's car
     sel.armed = null;
     stack = [{ screen, arg }];
     if (screen === 'bar' && bar.waiting) stack.push({ screen: 'scene', arg: bar.waiting });

@@ -428,6 +428,12 @@ if (PART_ === 'rules') {
     off();
     out.push(`${name}: waits`);
   }
+  // somebody else's car: the step never reaches us, so the sound itself has to stop it
+  out14();
+  C.jump.on || Object.defineProperty(C.jump, 'on', { value: true, configurable: true });
+  G.sound(true);
+  ok(G.S.phase === 'off' && !G.heard, 'quiet in a borrowed car');
+  delete C.jump.on;
   // an event ends it for the night, with nothing lost
   out14();
   C.start('hello');

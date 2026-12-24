@@ -268,7 +268,8 @@ export function createLegend(E, camp) {
     !camp.finds.busy &&
     !camp.door.busy &&
     !camp.meet.on &&
-    !camp.workshop.on;
+    !camp.workshop.on &&
+    !camp.jump.on; // somebody else's car is not yours to follow it in
   function listen() {
     const b = camp.body,
       path = camp.path,
@@ -387,6 +388,11 @@ export function createLegend(E, camp) {
     },
     /** Every frame, from main.js: the sound of it, and everything else making room. live: no menu, no photo */
     sound(live) {
+      // a jump into traffic takes the step away from us: stop here rather than hold the last note
+      if (camp.jump.on && (S.phase !== 'off' || h)) {
+        quiet();
+        if (ui) ui.light.hidden = ui.ask.hidden = true;
+      }
       const P = E.P,
         on = live && !!h && h.heard > 0 && !!h.car;
       const k = on ? clamp((h.heard - 0.04) * 7, 0, 1) : 0;
