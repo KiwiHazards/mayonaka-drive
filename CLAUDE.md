@@ -286,14 +286,6 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 - Anything new that a ride measures goes into `keep` in js/taxi-ui.js, or a rewind leaves it behind.
 - `P.duck(k)` turns the music alone down; never set the volume for an effect.
 - `figures(cheer, lift)` in js/crowd.js is shared with the passenger.
-
-## Small changes to shared files
-campaign.js (hooks only; `idle` also asks `taxi.riding`; `hud().goal` falls back to the passenger's), career.js (load `taxi`), menu.js (Records), lessons.js (two lines), crowd.js (`figures` exported with a `lift`, 0 for the crowd), faces.js (painting helpers exported), main.js (five characters in `jp`), rewind.js (`taxi.keep` in `counters`, `taxi.pose` in `draw3d`), music.js (`duck` gain and `P.duck`), index.html (taxi.css, module list).
-
-## Differences from the brief
-- "Sad (a quiet way round, the radio low)": the quiet way is a second place to pass through; the radio is turned down by the game, the player does nothing for it.
-- No pickups on the expressway, the bridge or the pass.
-- The car behind is not solid and ignores traffic: it only replays your own path.
 - The local save has a `from` key (js/sync.js). `saves.put` keeps it; anything that writes `mayonaka.campaign` another way drops it and the next start asks "Which save?".
 - A stored save is taken only if `Career` loses nothing of it (`keeps` in js/sync.js). A change that removes or lowers a saved field on loading makes a device refuse an older file as "newer": keep the field, or raise `v` and handle it.
 - `#menus > .cm-screen` takes every pointer. The paint shop switches that off for itself so the car can be touched.
@@ -308,7 +300,7 @@ campaign.js (hooks only; `idle` also asks `taxi.riding`; `hud().goal` falls back
 - Paints above `LOOK_MAX.paint` are prizes: 8 is the story's, 9 (`SHADOW_PAINT`) is theirs.
 - What a drive counts for the book goes into `Drive` (in rewind's `counters`), never straight into the save while driving. `camp.written()` writes it.
 - A car's look goes through `career.worn(id)`, or it shows no wear.
-- js/wear.js goes in just before `vec3 spec,amb=` in the car material, the same anchor js/finds-look.js uses. Each puts itself before the anchor and keeps it, so layers stack in the order they were added. A paint or sticker layer (task 32) should use the same anchor and be added when the car is built or dressed, before `setParts`, so wear lies on top. Wear reads `alb`, `gloss`, `mode` (7 paint; 0 black trim, scratches and scuffs only) and `vO`.
+- js/wear.js goes in just before `vec3 spec,amb=` in the car material, the same anchor js/finds-look.js uses. Each puts itself before the anchor and keeps it, so layers stack in the order they were added. The paint layer (js/livery.js) goes in first, so wear lies on top. Wear reads `alb`, `gloss`, `mode` (7 paint; 0 black trim, scratches and scuffs only) and `vO`.
 - Never compare `e.key` for a driving action and never write a key's letter in a text: add the action to `ACTIONS` in js/keys.js, read it with `actionOf(codeOf(e), 'camp' | 'casual')` and name it with `nameOf(id)`. A text that stays on screen listens for `keys-changed`.
 - A new action needs a standard key that nothing read in the same place already has, or `clean` turns every changed setting down.
 - A later build may give a new action a key that some player has chosen: the player's choice stays and the new action goes to a free key (`giveWay`).
