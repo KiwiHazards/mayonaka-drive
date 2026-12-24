@@ -27,7 +27,8 @@ say(
   `${L.PRESETS.length} ready-made designs, all readable and all different`,
 );
 
-const codes = [];
+const codes = [],
+  lists = [];
 let back = 0,
   tried = 0,
   longest = 0;
@@ -39,6 +40,7 @@ for (let i = 0; i < 3000; i++) {
   longest = Math.max(longest, code.length);
   if (L.decode(code)?.join() === a.join() && L.decode(' ' + code.toLowerCase().replace(/-/g, ' ') + '\n')?.join() === a.join()) back++;
   codes.push(code);
+  lists.push(a);
 }
 say(back === tried, `${back} of ${tried} designs come back from their code, also in small letters with spaces; longest ${longest} characters`);
 
@@ -105,6 +107,22 @@ say(c.setDesign('momo', null).ok && !('design' in c.state.cars.momo), 'taking it
 say(!c.setDesign('raiden', good).ok, 'not on a car you do not own');
 const again = new Career(JSON.stringify(make(good)));
 say(again.state.cars.momo.design.join() === good.join(), 'there and back through a saved string');
+
+// exactly what was saved comes back after loading, twice over, and a design changes nothing else in the save
+const bare = JSON.stringify(make(undefined).state);
+let same = 0,
+  alone = 0;
+for (const d of lists) {
+  const one = make(undefined);
+  one.setDesign('momo', d);
+  const saved = JSON.stringify(one.state),
+    twice = JSON.stringify(new Career(JSON.stringify(new Career(saved).state)).state);
+  if (twice === saved && JSON.parse(twice).cars.momo.design.join() === d.join()) same++;
+  one.setDesign('momo', null);
+  if (JSON.stringify(one.state) === bare) alone++;
+}
+say(same === lists.length, `${same} of ${lists.length} saves with a design load back exactly as written`);
+say(alone === lists.length, `${alone} of ${lists.length} saves are as before once the design is taken off`);
 
 // where paint lands: a car of the usual shape
 const S = {

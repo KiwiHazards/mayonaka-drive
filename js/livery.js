@@ -150,11 +150,7 @@ export function encode(a) {
 /** The saved list a code stands for, or null. Spaces, dashes and small letters do not matter */
 export function decode(text) {
   if (typeof text !== 'string' || text.length > 400) return null;
-  const t = text
-    .toUpperCase()
-    .replace(/[\s-]/g, '')
-    .replace(/[IL]/g, '1')
-    .replace(/O/g, '0');
+  const t = text.toUpperCase().replace(/[\s-]/g, '').replace(/[IL]/g, '1').replace(/O/g, '0');
   if (!t.startsWith('YK') || t.length < 10) return null;
   const bytes = [];
   let bits = 0,
@@ -189,31 +185,39 @@ const design = (name, jp, two, stripe, st, n = null) => ({ name, jp, d: pack({ t
 export const PRESETS = [
   design('Midnight cruise', '真夜中', [1, 10], [5, 12], [...sides(ID['Midnight'], 122, 150, 3), st(ID['Crescent moon'], 2, 128, 52, 6)]),
   design('Sunset drive', '夕日', [0, 0], [8, 0], [...sides(ID['Palm evening'], 122, 146, 4), st(ID['Palm evening'], 2, 128, 52, 6)]),
-  design('Great wave', '大波', [2, 10], [0, 0], [
-    ...sides(ID['Great wave'], 110, 146, 4, 0, 0, 1),
-    st(ID['Wave crest'], 2, 128, 52, 6),
-  ]),
+  design('Great wave', '大波', [2, 10], [0, 0], [...sides(ID['Great wave'], 110, 146, 4, 0, 0, 1), st(ID['Wave crest'], 2, 128, 52, 6)]),
   design('Jazz bar', 'ジャズ', [3, 14], [4, 15], [...sides(ID['Saxophone'], 112, 150, 4), ...sides(ID['Music notes'], 154, 142, 2, 16)]),
-  design('Paper crane', '鶴', [7, 2], [6, 2], [...sides(ID['Crane in flight'], 122, 142, 4, 0, 0, 1), st(ID['Paper crane'], 2, 128, 52, 6)]),
-  design('Tanuki night', '月見', [1, 6], [4, 1], [
-    ...sides(ID['Tanuki'], 112, 152, 4),
-    ...sides(ID['Red lantern'], 156, 150, 2),
-    st(ID['Moon and cloud'], 2, 128, 54, 5),
-  ]),
+  design(
+    'Paper crane',
+    '鶴',
+    [7, 2],
+    [6, 2],
+    [...sides(ID['Crane in flight'], 122, 142, 4, 0, 0, 1), st(ID['Paper crane'], 2, 128, 52, 6)],
+  ),
+  design(
+    'Tanuki night',
+    '月見',
+    [1, 6],
+    [4, 1],
+    [...sides(ID['Tanuki'], 112, 152, 4), ...sides(ID['Red lantern'], 156, 150, 2), st(ID['Moon and cloud'], 2, 128, 54, 5)],
+  ),
   design('Racing 27', '走る', [0, 0], [2, 2], [...sides(ID['Chequered flag'], 174, 154, 2, 0, 0, 1)], num(27, 1, 0, 0, 118, 150, 3)),
   design('Wangan flame', '炎', [4, 14], [0, 0], [...sides(ID['Flame'], 96, 148, 5, 0, 0, 1), st(ID['Lightning'], 2, 128, 52, 6)]),
   design('Last train', '終電', [2, 6], [5, 1], [...sides(ID['Last train'], 122, 140, 4), st(ID['Night city'], 2, 128, 54, 5)]),
-  design('Spring night', '桜', [0, 0], [4, 12], [
-    ...sides(ID['Sakura'], 106, 146, 4),
-    ...sides(ID['Sakura'], 140, 166, 2, 1, 2),
-    st(ID['Sakura'], 2, 108, 46, 5),
-    st(ID['Sakura'], 2, 156, 72, 3, 1, 3),
-  ]),
+  design(
+    'Spring night',
+    '桜',
+    [0, 0],
+    [4, 12],
+    [
+      ...sides(ID['Sakura'], 106, 146, 4),
+      ...sides(ID['Sakura'], 140, 166, 2, 1, 2),
+      st(ID['Sakura'], 2, 108, 46, 5),
+      st(ID['Sakura'], 2, 156, 72, 3, 1, 3),
+    ],
+  ),
   design('Lucky cat', '招き猫', [3, 2], [5, 15], [...sides(ID['Lucky cat'], 122, 150, 4), st(ID['Daruma'], 2, 128, 52, 6)]),
-  design('Night wind', '夜風', [5, 7], [6, 8], [
-    ...sides(ID['Night wind'], 112, 148, 4),
-    st(ID['Radio tower'], 2, 128, 52, 5),
-  ]),
+  design('Night wind', '夜風', [5, 7], [6, 8], [...sides(ID['Night wind'], 112, 148, 4), st(ID['Radio tower'], 2, 128, 52, 5)]),
 ];
 
 // ---------- painting ----------

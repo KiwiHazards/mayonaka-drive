@@ -273,28 +273,9 @@ export function liveryScreen(kit) {
       ),
     ],
     body: d => [
-      choices(
-        'Two-tone',
-        L.TWO,
-        d.two[0],
-        n => edit(e => (e.two[0] = n)),
-        'two',
-      ),
-      d.two[0]
-        ? swatches(
-            'Second colour',
-            d.two[1],
-            n => edit(e => (e.two[1] = n)),
-            'twocol',
-          )
-        : null,
-      choices(
-        'Stripes',
-        L.STRIPES,
-        d.stripe[0],
-        n => edit(e => (e.stripe[0] = n)),
-        'stripe',
-      ),
+      choices('Two-tone', L.TWO, d.two[0], n => edit(e => (e.two[0] = n)), 'two'),
+      d.two[0] ? swatches('Second colour', d.two[1], n => edit(e => (e.two[1] = n)), 'twocol') : null,
+      choices('Stripes', L.STRIPES, d.stripe[0], n => edit(e => (e.stripe[0] = n)), 'stripe'),
       d.stripe[0] && d.stripe[0] !== 8 ? swatches('Stripe colour', d.stripe[1], n => edit(e => (e.stripe[1] = n)), 'stripecol') : null,
     ],
     number(d) {
@@ -449,10 +430,7 @@ export function liveryScreen(kit) {
     if (!first || first.object.material !== car.parts.skin) return null;
     const body = car.parts.body,
       p = body.worldToLocal(first.point.clone()),
-      n = first.face.normal
-        .clone()
-        .transformDirection(first.object.matrixWorld)
-        .transformDirection(body.matrixWorld.clone().invert()),
+      n = first.face.normal.clone().transformDirection(first.object.matrixWorld).transformDirection(body.matrixWorld.clone().invert()),
       ax = Math.abs(n.x),
       ay = Math.abs(n.y),
       az = Math.abs(n.z);

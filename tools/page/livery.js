@@ -1,4 +1,7 @@
-// PORT=8270 node tools/page.mjs OUT page/livery.js PART=stickers|designs|cars|check
+// PORT=8270 node tools/page.mjs OUT page/livery.js PART=stickers|designs|cars|kits|check
+// stickers, designs, cars (a test pattern on all seven from five sides), kits (bought bodywork up to class X with a design):
+// pictures to look at. check: ok and FAIL lines. A car without a design is drawn pixel for pixel as it was, before one was
+// ever put on and after it is taken off; so is the casual coupe; a found car under dust and finished.
 const L = await import('./js/livery.js'),
   { STICKERS, raster } = await import('./js/stickers.js'),
   part = 'PART';
@@ -147,4 +150,81 @@ if (part === 'designs') {
   }
   await save('designs', c.toDataURL('image/png'));
   return 'ok';
+}
+if (part === 'kits') {
+  const full = level => Object.fromEntries(['engine', 'turbo', 'aero', 'weight', 'suspension', 'tyres', 'nitro'].map(k => [k, level]));
+  VIEW.quarter = { e: [-4.6, 2.4, -4.6], t: [0, 0.6, 0], fov: 32 };
+  VIEW.back = { e: [-4.6, 2.4, 4.6], t: [0, 0.6, 0], fov: 32 };
+  for (const level of [3, 4]) {
+    const c = document.createElement('canvas'),
+      g = c.getContext('2d');
+    c.width = 1280;
+    c.height = 360 * cars.length;
+    for (const [i, id] of cars.entries())
+      for (const [j, view] of ['quarter', 'back'].entries()) {
+        const d = L.PRESETS[[0, 2, 6, 7, 8, 11, 1][i % 7]].d,
+          free = [LAT + VIEW[view].e[0], VIEW[view].e[1], -VIEW[view].e[2], LAT, 0.6, 0],
+          url = D.shot({ d: 0, s: 690, lat: LAT, car: id, fit: { paint: 0 }, parts: { ...full(level), design: d }, kmh: 0, traffic: [], cam: 'orbit', free, fov: 32, t: 5 }).url;
+        g.drawImage(await image(url), j * 640, i * 360, 640, 360);
+      }
+    await save('level' + level, c.toDataURL('image/png'));
+  }
+  return 'ok';
+}
+if (part === 'check') {
+  const { FINDS } = await import('./js/finds.js'),
+    out = [],
+    say = (ok, text) => out.push(`${ok ? 'ok  ' : 'FAIL'} ${text}`),
+    design = L.PRESETS[2].d;
+  VIEW.quarter = { e: [-4.2, 2.3, -4.2], t: [0, 0.6, 0], fov: 32 };
+  const at = (car, d, fit = { paint: 0 }) => {
+    const free = [LAT + VIEW.quarter.e[0], VIEW.quarter.e[1], -VIEW.quarter.e[2], LAT, 0.6, 0];
+    return D.shot({ d: 0, s: 690, lat: LAT, car, fit, parts: d ? { design: d } : {}, kmh: 0, traffic: [], cam: 'orbit', free, fov: 32, t: 5 }).url;
+  };
+  const pixels = async url => {
+    const im = await image(url),
+      c = document.createElement('canvas');
+    c.width = im.width;
+    c.height = im.height;
+    const g = c.getContext('2d');
+    g.drawImage(im, 0, 0);
+    return g.getImageData(0, 0, c.width, c.height).data;
+  };
+  const differ = async (a, b) => {
+    const x = await pixels(a),
+      y = await pixels(b);
+    let n = 0;
+    for (let i = 0; i < x.length; i += 4) if (x[i] !== y[i] || x[i + 1] !== y[i + 1] || x[i + 2] !== y[i + 2]) n++;
+    return n;
+  };
+  for (const id of CAR_IDS) {
+    at(id);
+    const before = at(id),
+      again = at(id),
+      patched = () => D.hero().parts.skin.fragmentShader.includes('designed(');
+    const fresh = !patched();
+    const on = at(id, design),
+      off = at(id);
+    const n = await differ(before, on);
+    say(fresh && before === again, `${id}: without a design its paint shader is as built`);
+    say(n > 1500, `${id}: a design shows (${n} pixels change)`);
+    say((await differ(before, off)) === 0, `${id}: taken off again, ${await differ(before, off)} pixels differ`);
+  }
+  // the casual coupe is the royale model: it must lose whatever the campaign one wore
+  at('royale', null, {});
+  const plain = at('royale', null, {}),
+    steady = await differ(plain, at('royale', null, {}));
+  say(steady === 0, `casual coupe: the same still twice (${steady} pixels differ)`);
+  at('royale', design, {});
+  say((await differ(plain, at('royale', null, {}))) === 0, 'casual coupe after a design on the Royale: as before');
+  for (const f of FINDS) {
+    const dusty = at(f.car, null, { stage: 0 }),
+      dustyOn = at(f.car, design, { stage: 0 }),
+      done = at(f.car, null, {}),
+      doneOn = at(f.car, design, {});
+    const a = await differ(dusty, dustyOn),
+      b = await differ(done, doneOn);
+    say(b > 1500 && a < b, `${f.car}: a design on the finished car (${b} pixels), dust lies over it before (${a})`);
+  }
+  return out.join('\n');
 }
