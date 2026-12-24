@@ -233,9 +233,6 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 - Every instrument call in `step`, `play2` and `play3` (music.js) goes through `part(b, name)`: a new one must too, or it plays whatever the car does. With `b.parts` unset it is `b.I`. `b.parts` is now the leader's answer (bass, drums, brush, keys, guitar, tune, colour, solo), no longer `{ base, comp, lead, extra }`.
 - `groove.hit` is called from `camp.traffic` (near misses): it must draw no chance numbers. `row` and `idle` are on Rewind's tape.
 - `P.band` is set every frame by `conduct()` in main.js; `leader.free` means the whole band from the next bar.
-
-## To listen to
-Only a person can judge these. In tools/out (not committed), made by `PART=sound`, as .wav and .mp3: band-cruise, band-fast (nitro at 33 s), band-slide (solos from about 9 s and 28 s), band-chase (hunted from 6 to 44 s), band-drive (two minutes of the recorded drive).
 - A placeholder cars file (cars-stub.js) and districts/stub.js document the interfaces; 2d-prototype/ is the first version, kept for reference.
 
 ## Saving usage
