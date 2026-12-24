@@ -86,8 +86,12 @@ const before = measure();
 for (let i = 3000; i < 23000; i++) round(i);
 const kept = measure() - before;
 ok(kept < 200000, `20,000 rounds of keep and show: ${(kept / 1024).toFixed(1)} KB more memory in use afterwards`);
-// Nothing is kept, but the engine boxes numbers it reads through a list like this: short-lived, watched so that it stays small.
-// A frame is shown once a step while rewinding and kept ten times a second.
+// Nothing is kept: the ring is made once. But the list reads fields of many kinds of object through one piece of code (o[k]), and
+// the engine hands each decimal it reads that way over as a new short-lived number. A sampling profile puts over nine tenths of it
+// there, not in Reel.value, closures or indexOf. Ending it would take a written-out copy function for every kind of object, and
+// the one list would be lost. So the limits are what was measured with room over it (about 6 and 0.5 KB), to catch growth.
+const KEPT = 9000,
+  SHOWN = 1500;
 const each = f => {
   for (let i = 0; i < 3000; i++) f(i + 30000);
   gc();
@@ -97,7 +101,10 @@ const each = f => {
 };
 const keep = each(i => t.keep(i / RATE, rw.list)),
   show = each(i => t.show((i - 3.5) / RATE, rw.list));
-ok(keep < 9000 && show < 1500, `left to collect: ${(keep / 1024).toFixed(1)} KB a frame kept, ${(show / 1024).toFixed(1)} KB a frame shown`);
+ok(
+  keep < KEPT && show < SHOWN,
+  `garbage from boxed numbers: ${(keep / 1024).toFixed(1)} KB a frame kept (limit ${(KEPT / 1024).toFixed(1)}), ${(show / 1024).toFixed(1)} KB shown (limit ${(SHOWN / 1024).toFixed(1)}); kept ${RATE} a second is ${((keep * RATE) / 1024).toFixed(0)} KB a second`,
+);
 
 // ---- chance numbers come again after going back
 let n = 0;

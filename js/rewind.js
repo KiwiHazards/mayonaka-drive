@@ -6,6 +6,7 @@
 import { clamp, lean } from './kit.js';
 import { ROAD, DOWN } from './net.js';
 import { TRAPS } from './career.js';
+import { modelOf } from './finds.js';
 import { PASS, path as passPath } from './passroad.js';
 import { passPose } from './passdrive.js';
 
@@ -275,6 +276,7 @@ function skill(r, camp) {
   r.num(k, 'mult');
   r.num(k, 'left');
   r.num(k, 'n');
+  r.num(k, 'near'); // near misses in this chain, for tonight's list
   r.num(k, 'night');
   const n = r.value(k.names.length);
   for (let i = 0; i < 4; i++) {
@@ -287,6 +289,26 @@ function skill(r, camp) {
     if (r.back && i < n) k.names[i] = words[w];
   }
   if (r.back) k.names.length = n;
+}
+
+/** What counts towards something: it must not count twice */
+function counters(r, camp) {
+  camp.nightly?.keep(r);
+  const praise = camp.crowd?.praise;
+  if (praise) {
+    r.num(praise, 'won');
+    r.num(praise, 'heat');
+    r.num(praise, 'quiet');
+    r.pick(praise, 'at', praise.stands);
+    if (r.back && praise.at === undefined) praise.at = null;
+  }
+  if (camp.nights) r.num(camp.nights, 'quiet');
+  // kilometres, for the stats and the car book
+  const state = camp.career.state;
+  r.pos(state.stats, 'km');
+  const row = state.book?.[modelOf(state.current)],
+    km = r.value(row?.km ?? NaN, LINEAR);
+  if (r.back && row && km === km) row.km = km;
 }
 
 /** Everything that has to go back with the car. camp: the campaign; rewind: its Rewind, or nothing (a replay keeps no money) */
@@ -341,6 +363,7 @@ export function world(r, camp, rewind) {
   }
 
   if (!rewind) return;
+  counters(r, camp);
   // which chance numbers have been used
   r.num(rewind, 'cursor');
   // money a skill chain has paid comes back out, or it would be paid twice
@@ -398,7 +421,7 @@ export class Rewind {
     this.bankFans = 0;
     this.padOn = false;
     this.padSince = 0;
-    this.sig = { mode: '', ev: null, spec: null, night: '' };
+    this.sig = { mode: '', ev: null, spec: null, night: '', list: null };
     this.el = null;
     this.placed = 0;
     this.clock = 0; // seconds of driving, only ever compared with itself
@@ -462,13 +485,20 @@ export class Rewind {
     const c = this.camp,
       s = this.sig,
       list = c.rivals;
-    let same = s.mode === c.mode && s.ev === c.ev && s.spec === c.body.spec && s.night === c.nights.on && list.length === this.cast.length;
+    let same =
+      s.mode === c.mode &&
+      s.ev === c.ev &&
+      s.spec === c.body.spec &&
+      s.night === c.nights.on &&
+      s.list === c.career.state.nightly?.list &&
+      list.length === this.cast.length;
     for (let i = 0; same && i < list.length; i++) same = list[i] === this.cast[i];
     if (same) return true;
     s.mode = c.mode;
     s.ev = c.ev;
     s.spec = c.body.spec;
     s.night = c.nights.on;
+    s.list = c.career.state.nightly?.list; // a new day's list
     this.cast.length = list.length;
     for (let i = 0; i < list.length; i++) this.cast[i] = list[i];
     return false;

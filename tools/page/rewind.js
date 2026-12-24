@@ -3,6 +3,7 @@
 //   (car, traffic, rivals), through a tunnel, a turn at a crossing and in events. ONLY=tunnel,crossing picks scenarios.
 // rules: where it is off, three an event, no ghost, record or dawn time, money not paid twice, the tofu, the button.
 // soak: free roam with police, rivals and nights, rewinding at any moment: no errors, no broken numbers.
+// counts: tonight's list, crowd, kilometres and best times do not count twice.
 // shots: pictures of it running (W and H from the environment).
 const { EVENTS } = await import('./js/career.js'),
   N = await import('./js/net.js'),
@@ -449,6 +450,92 @@ if (mode === 'soak') {
     if (C.mode !== 'roam') C.roam();
   }
   ok(n > 30 && !nan, `free roam soak: ${n} rewinds of 60 tries, ${nan} broken numbers`);
+}
+if (mode === 'counts') {
+  const N = await import('./js/nightly.js'),
+    state = C.career.state,
+    run = (n, f) => {
+      for (let i = 0; i < n; i++) {
+        f?.();
+        one();
+      }
+    },
+    go = lane(-2.1, 30),
+    back = sec => {
+      clear();
+      h.rew = true;
+      run(Math.round(sec * 60));
+      h.rew = false;
+      run(1);
+    },
+    deal = tasks => (state.nightly = { day: N.today(), list: tasks });
+  C.police.on = false;
+  C.roam();
+  // near misses: one task not met, one met by a single miss
+  deal([
+    { k: 'near', c: 1, t: 6 },
+    { k: 'near', c: 1, t: 1 },
+    { k: 'clean', c: 1, t: 90 },
+  ]);
+  C.put(0, 500, -2.1, 25);
+  run(120, go);
+  const [six, single, clean] = state.nightly.list,
+    cash = state.cash,
+    fans = state.fans,
+    km = state.stats.km,
+    at = clean.n || 0;
+  let paid = 0;
+  for (let i = 0; i < 10; i++) {
+    run(30, go);
+    C.skill = null;
+    C.feat('Near miss', 100, true);
+    paid ||= state.cash - cash;
+    run(20, go);
+    back(1);
+  }
+  ok(!six.n && !C.skill?.near, `ten near misses, each rewound: the task has ${six.n || 0}`);
+  ok(single.done === 1 && paid > 0 && state.cash - cash === paid && state.fans > fans, `a task met in rewound seconds stays met, paid once: +${state.cash - cash}, first pay ${paid}`);
+  run(30, go);
+  C.feat('Near miss', 100, true);
+  run(2, go);
+  ok(six.n === 1, `then one kept: the task has ${six.n}`);
+  C.skill = null;
+  // distance driven and taken back
+  const k0 = state.stats.km,
+    c0 = clean.n || 0,
+    row = () => state.book?.kagero?.km || 0,
+    b0 = row();
+  run(1, go);
+  run(240, go);
+  const gained = state.stats.km - k0;
+  back(4);
+  ok(gained > 0.08 && state.stats.km - k0 < 0.01 && (clean.n || 0) - c0 < 0.01 && row() - b0 < 0.01, `${gained.toFixed(3)} km driven and rewound: stats +${(state.stats.km - k0).toFixed(3)}, clean drive +${((clean.n || 0) - c0).toFixed(3)}, car book +${(row() - b0).toFixed(3)}`);
+  // the crowd
+  const ev = EVENTS.find(e => e.type === 'drift' && !e.lead && (C.crowd.begin(e), C.crowd.praise));
+  C.crowd.leave();
+  C.start(ev.id);
+  clear();
+  while (C.mode === 'grid') one();
+  run(90, go);
+  const f0 = state.fans;
+  let first = 0;
+  for (let i = 0; i < 3; i++) {
+    run(20, go);
+    Object.assign(C.crowd.praise, { heat: 1.4, quiet: 1 });
+    run(1, go);
+    first ||= state.fans - f0;
+    back(0.8);
+  }
+  ok(first > 0 && state.fans === f0 && C.crowd.praise.won === 0, `crowd at ${ev.id} paid ${first} fans three times over, rewound each: +${state.fans - f0}`);
+  // an event's first medal from a rewound run: no time yet, and the next clean run sets one
+  const race = EVENTS.find(e => e.type === 'race').id;
+  delete state.done[race];
+  const r1 = C.career.finish(race, { place: 1, time: 50, won: true, rewound: true });
+  C.career.replace(JSON.parse(JSON.stringify(state)));
+  const d = () => C.career.state.done[race];
+  ok(r1.medal === 'gold' && d().best === 0, `rewound first medal, saved and loaded: ${d().medal}, best ${d().best}`);
+  C.career.finish(race, { place: 1, time: 55, won: true });
+  ok(d().best === 55, 'the next clean run sets a best: ' + d().best);
 }
 if (mode === 'shots') {
   C.police.on = false;
