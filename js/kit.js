@@ -76,11 +76,14 @@ vec3 seasonGround(inout vec3 alb,out float cover,out float wet,float lat,float s
     alb=mix(alb,vec3(.6,.67,.86)*(.86+.28*vnoise(vec2(lat*7.,s*5.))),c); glow+=vec3(.016,.024,.058)*c;
   }
   float fall=max(uSeason.y,uSeason.z)*trees*open;
-  if(fall>0.){ float petal=step(uSeason.y,uSeason.z); float cell=mix(.21,.12,petal); vec2 q=vec2(lat,s)/cell, id=floor(q); float h=h21(id+3.), h2=h21(id+11.), h3=h21(id+29.);
+  if(fall>0.){ float petal=step(uSeason.y,uSeason.z); float cell=mix(.17,.1,petal); vec2 q=vec2(lat,s)/cell, id=floor(q); float h=h21(id+3.), h2=h21(id+11.), h3=h21(id+29.);
     float drift=smoothstep(w-1.7-.9*vnoise(vec2(s*.23,lat)),w-.2,al)*(1.-walk); float patch_=smoothstep(.45,.8,vnoise(vec2(lat*.9,s*.31)));
     float d=mix(.012+.13*patch_*patch_+.78*drift, .1+.3*patch_+.4*smoothstep(8.8,7.7,al), walk);
     vec2 f=fract(q)-.5-(vec2(h2,h3)-.5)*.3; float a=h3*6.283; f=mat2(cos(a),-sin(a),sin(a),cos(a))*f;
-    float shape=step(length(f*vec2(1.,mix(1.25,1.7,petal))),.46)*(1.-(1.-petal)*step(abs(f.x),.05)*step(0.,f.y));
+    f*=1.+.5*h; // no two the same size
+    vec2 g=f+vec2(0.,.34); float fan=step(length(g),.8)*step(abs(g.x),g.y*1.25+.01)*(1.-step(abs(f.x),.06)*step(.24,f.y)); // a ginkgo leaf: a fan, split at the top, on a stalk
+    fan=max(fan,step(abs(f.x),.055)*step(abs(f.y+.42),.1));
+    float shape=mix(fan,step(length(f*vec2(1.,1.7)),.48),petal);
     float far=smoothstep(.45,1.3,fwidth(q.x)+fwidth(q.y)); float m=mix(shape*step(h,d),d*.42,far)*fall*(1.-.85*clamp(paint*2.,0.,1.));
     vec3 lc=mix(mix(vec3(.55,.28,.015),vec3(1.,.68,.04),h2), mix(vec3(.82,.4,.56),vec3(1.,.8,.86),h2), petal);
     alb=mix(alb,lc,m); glow+=lc*m*.05;
