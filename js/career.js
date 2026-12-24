@@ -2213,7 +2213,7 @@ EVENTS.push(
     'tonari',
     'duel',
     'd7',
-    COURSE('d7', 2, 4840, 'yasukuni', 'showa', 'sotobori', 'hakusan', 'yasukuni'),
+    COURSE('d7', 2, 4811, 'yasukuni', 'showa', 'sotobori', 'hakusan', 'yasukuni'),
     null,
     'Follow the sound',
     '遠鳴り',
@@ -2987,7 +2987,7 @@ export class Career {
     if (before.some(x => x.least && this.status(x.id).status === 'open'))
       unlocked.push({ kind: 'event', id: 'zero1', name: 'Six events for class X cars. A crew called Zero Hour is waiting' });
     if (e.legend && first) {
-      s.legend = { ...s.legend, n: legend.NIGHTS, won: 1 };
+      s.legend = legend.cleanLegend({ ...s.legend, won: 1 }, s.done); // as a reload would read it
       unlocked.push({ kind: 'paint', id: 'tonari', name: 'His engine and his colour, in the garage' });
     }
     if (e.shadow === shadow.DUELS && first) unlocked.push({ kind: 'paint', id: 'page', name: 'Their paint, Last count' });
