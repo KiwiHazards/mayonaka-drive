@@ -84,7 +84,7 @@ vec3 seasonGround(inout vec3 alb,out float cover,out float wet,float lat,float s
     vec2 g=f+vec2(0.,.34); float fan=step(length(g),.8)*step(abs(g.x),g.y*1.25+.01)*(1.-step(abs(f.x),.06)*step(.24,f.y)); // a ginkgo leaf: a fan, split at the top, on a stalk
     fan=max(fan,step(abs(f.x),.055)*step(abs(f.y+.42),.1));
     float shape=mix(fan,step(length(f*vec2(1.,1.7)),.48),petal);
-    float far=smoothstep(.45,1.3,fwidth(q.x)+fwidth(q.y)); float m=mix(shape*step(h,d),d*.42,far)*fall*(1.-.85*clamp(paint*2.,0.,1.));
+    float far=smoothstep(.2,.75,fwidth(q.x)+fwidth(q.y)); float m=mix(shape*step(h,d),d*.3,far)*fall*(1.-.85*clamp(paint*2.,0.,1.));
     vec3 lc=mix(mix(vec3(.55,.28,.015),vec3(1.,.68,.04),h2), mix(vec3(.82,.4,.56),vec3(1.,.8,.86),h2), petal);
     alb=mix(alb,lc,m); glow+=lc*m*.05;
   }
