@@ -99,9 +99,7 @@ export class Shadow {
           ? { who: r, ds: r.city.u - cr.u, dl: r.city.e - cr.e, v: r.v, gap: r.gone - C.gone }
           : { who: r, ds: C.local(r.g) - b.s, dl: r.lat - b.lat, v: r.v, gap: r.gone - C.gone },
       );
-    if (loop)
-      for (const c of traffic)
-        if (c.on && c.dir > 0) cars.push({ who: c, ds: c.s - b.s, dl: c.lat - b.lat, v: c.v });
+    if (loop) for (const c of traffic) if (c.on && c.dir > 0) cars.push({ who: c, ds: c.s - b.s, dl: c.lat - b.lat, v: c.v });
 
     // which side you pass on: a car beside you goes from ahead to behind
     for (const c of cars) {
@@ -261,7 +259,7 @@ export class Shadow {
         'span',
         {},
         mk('b', {}, 'A message ', jp('伝言')),
-        mk('em', { textContent: lines.slice(1).join(' ') }),
+        mk('em', { textContent: lines[1] }),
         mk('small', { textContent: `No name given. ${eventById('shadow' + n).name} is on the map.` }),
       ),
     );

@@ -128,6 +128,12 @@ const duel = (id, who, pace, s) => {
 
 const ids = EVENTS.filter(e => e.shadow).map(e => e.id);
 
+/** What a player who has raced a while arrives with */
+const before = who => {
+  delete st.shadow;
+  for (let i = 0; i < 6; i++)
+    R.learn(st, Object.fromEntries(R.KEYS.map(k => [k, who === 'same' ? [1, 0] : i % 2 ? [1, 0] : [0, 1]])));
+};
 if ('PART' === 'flow') {
   let bad = 0;
   const ok = (v, what) => (v || bad++, out.push((v ? 'ok  ' : 'NOT ') + what));
@@ -233,6 +239,7 @@ if ('PART' === 'shots') {
   step(12, { gas: true });
   step(0.5, { gas: true });
   hud();
+  await new Promise(r => setTimeout(r, 1500));
   await photo('card');
   C.shadow.hide();
   menu.open('messages');
@@ -247,6 +254,10 @@ if ('PART' === 'shots') {
   for (let i = 0; i < 900 && C.mode !== 'run'; i++) step(1 / 60);
   const d = driver('mix', 0.9);
   step(14, {}, () => d());
+  C.rivals[0].g += C.gone - C.rivals[0].gone + 9; // theirs, ahead, to be seen
+  C.rivals[0].gone = C.gone + 9;
+  C.rivals[0].lat = C.body.lat + 2.4;
+  step(0.05);
   hud();
   await photo('duel');
   delete C.read;
@@ -266,12 +277,6 @@ if ('PART' === 'shots') {
   await photo('last');
   return 'pictures taken';
 }
-/** What a player who has raced a while arrives with */
-const before = who => {
-  delete st.shadow;
-  for (let i = 0; i < 6; i++)
-    R.learn(st, Object.fromEntries(R.KEYS.map(k => [k, who === 'same' ? [1, 0] : i % 2 ? [1, 0] : [0, 1]])));
-};
 for (const who of 'HABIT'.split(',')) {
   const all = ids.map(() => ({ with: [], blank: [] }));
   for (let n = 0; n < SEEDS; n++) {

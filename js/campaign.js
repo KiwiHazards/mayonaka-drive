@@ -489,7 +489,10 @@ export class Campaign {
     // rivals drive cars that fit the event: tuned to sit near the player, a little up or down by skill
     const st = this.career.state,
       me = specOf(st.current, st.cars[st.current]?.parts), // parts only: your setup must not change how fast rivals are
-      own = specOf(ev.id && !ev.slip && !ev.mail && !ev.shadow ? RIVALS[r.id].car : r.car, ev.least ? { ...ALL3, ...RIVALS[r.id].parts } : {}), // in the story a car they won does not change how quick they are
+      own = specOf(
+        ev.id && !ev.slip && !ev.mail && !ev.shadow ? RIVALS[r.id].car : r.car,
+        ev.least ? { ...ALL3, ...RIVALS[r.id].parts } : {},
+      ), // in the story a car they won does not change how quick they are
       spec = { ...own },
       skill = r.skill + (ev.lift || 0), // old friends have been practising
       want = ev.skill ?? skill - 0.012 * (5 - ev.chapter),
@@ -1321,7 +1324,10 @@ export class Campaign {
         if (out) want = Math.min(want, limp(this.takedown.out(r), r.v, dt));
         if (r.most) want = this.shadow.loop(r, want, dt); // the one who learns you: lane, speed and nitro
         const dv = want - r.v,
-          a = dv > 0 ? Math.min(dv / dt, r.most ? this.shadow.pull(r) : Math.max(0, accel(r.spec, r.v)) * r.pull) : Math.max(dv / dt, -r.spec.brake * 9.81);
+          a =
+            dv > 0
+              ? Math.min(dv / dt, r.most ? this.shadow.pull(r) : Math.max(0, accel(r.spec, r.v)) * r.pull)
+              : Math.max(dv / dt, -r.spec.brake * 9.81);
         r.brake = a < -2.5 ? 1 : 0;
         r.v = Math.max(0, r.v + a * dt);
         // at a stand after a crash it may still pull out round what it hit

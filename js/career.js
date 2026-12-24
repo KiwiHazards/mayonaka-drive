@@ -1916,9 +1916,26 @@ const SHADOW = (n, id, spot, len, name, jp, blurb, lift = 0) =>
   });
 EVENTS.push(
   SHADOW(1, 'shadow1', 'r6', M(3000), 'First page', '一頁目', 'A message with no name on it. A time, a place, nobody else on the road.'),
-  SHADOW(2, 'shadow2', 'd5', COURSE('d5', 2, 4830, 'hibiya', 'yasukuni', 'chuo', 'harumi', 'hibiya'), 'Second page', '二頁目', 'Closed streets, four corners, and somebody who has been counting.'),
+  SHADOW(
+    2,
+    'shadow2',
+    'd5',
+    COURSE('d5', 2, 4830, 'hibiya', 'yasukuni', 'chuo', 'harumi', 'hibiya'),
+    'Second page',
+    '二頁目',
+    'Closed streets, four corners, and somebody who has been counting.',
+  ),
   SHADOW(3, 'shadow3', 'b4', M(3400), 'Third page', '三頁目', 'Out over the bay. The barrier is down and the lamps are all theirs.'),
-  SHADOW(4, 'shadow4', 'd6', COURSE('d6', 2, 4830, 'yasukuni', 'chuo', 'sotobori', 'showa', 'yasukuni'), 'Fourth page', '四頁目', 'They chose the streets this time. They have clearly walked them.', -0.035),
+  SHADOW(
+    4,
+    'shadow4',
+    'd6',
+    COURSE('d6', 2, 4830, 'yasukuni', 'chuo', 'sotobori', 'showa', 'yasukuni'),
+    'Fourth page',
+    '四頁目',
+    'They chose the streets this time. They have clearly walked them.',
+    -0.055,
+  ),
   SHADOW(5, 'shadow5', 's6', M(4200), 'Fifth page', '五頁目', 'The expressway, emptied for you. The last pages are thin.', -0.025),
   SHADOW(6, 'shadow6', 'r2', L(1), 'Last page', '最後の頁', 'One whole lap. After it you may look at them.'),
 );

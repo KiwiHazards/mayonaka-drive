@@ -482,7 +482,10 @@ export class CityRace {
       r.brake = 0;
     } else {
       const dv = want - r.v,
-        a = dv > 0 ? min(dv / dt, r.most ? camp.shadow.pull(r) : max(0, accel(r.spec, max(0, r.v))) * min(1, r.pull)) : max(dv / dt, -r.spec.brake * 9.81);
+        a =
+          dv > 0
+            ? min(dv / dt, r.most ? camp.shadow.pull(r) : max(0, accel(r.spec, max(0, r.v))) * min(1, r.pull))
+            : max(dv / dt, -r.spec.brake * 9.81);
       r.brake = a < -2.5 ? 1 : 0;
       r.v += a * dt;
       if (r.v < 0) r.v = min(0, r.v + 9 * dt);
