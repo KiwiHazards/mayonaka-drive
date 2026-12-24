@@ -777,6 +777,7 @@ export class Police {
       pay = HEAT[this.heat],
       st = camp.career.state;
     st.stats.escapes = (st.stats.escapes || 0) + 1;
+    camp.tale?.escape(this.heat);
     P.intensity?.(0.6);
     if (camp.ev) {
       if (this.wave < camp.ev.waves) return this.shaken();

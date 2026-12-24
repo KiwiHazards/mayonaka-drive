@@ -241,6 +241,8 @@ const GUIDE = [
       ...(touch ? [] : [['Long lists', 'Page Up and Page Down jump through events and places, Home and End go to the ends.']]),
       ['Barn finds', 'A rumour puts a circle on your map. Look for a lamp by a shutter, and stop beside it.'],
       ['Restoring', 'Pay for each step in the garage. The finished car is one you cannot buy.'],
+      ['Its story', 'Each car writes down its nights: in the garage and the car book. People at car meets have heard about them.'],
+      ['Wear', 'Chips, scratches and odd panels are looks only. Repair them in the garage, or leave them.'],
     ],
   ],
 ];

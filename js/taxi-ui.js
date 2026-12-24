@@ -1,5 +1,6 @@
 // Night taxi in free roam, campaign only: someone waves at the kerb, you stop, hear a line, and drive them there. One line at
 // the top of the screen, a waving figure and, for one kind of passenger, a black car behind. Rules: taxi.js. Styles: taxi.css.
+import * as history from './history.js';
 import { THREE, Mesher, glowMaterial } from './kit.js';
 import { ROAD, DOWN, town, route } from './net.js';
 import { modelOf } from './finds.js';
@@ -283,7 +284,11 @@ export function createTaxi(E, camp) {
     const o = ride.offer,
       out = T.settle(camp.career, ride),
       // a regular's last ride ends their story by all five, not by this one
-      happy = out.ending ?? out.good;
+      happy = out.ending ?? out.good,
+      st = camp.career.state,
+      story = out.ending != null ? ride.reg : out.good ? ride.mood : null; // for the car's book
+    camp.written();
+    if (story) history.add(st.cars[st.current], st.current, 'x', { where: story });
     over();
     spoken(o, happy ? o.good : o.bad, 9);
     say.who = `${o.name ? o.name + '  ' : ''}+${yen(out.cash)}${out.tip ? ' with a tip' : ''}`;

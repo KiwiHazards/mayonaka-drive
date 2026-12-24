@@ -39,6 +39,8 @@ import { Battles, FAR } from './battle.js';
 import { Meet } from './meet.js';
 import { Workshop } from './workshop.js';
 import { Slips } from './slips.js';
+import * as history from './history.js';
+import { complete as bookComplete } from './carbook.js';
 import { createMail } from './messages-ui.js';
 import { CityRace } from './cityrace.js';
 import { DragRace } from './drag.js';
@@ -126,6 +128,8 @@ export class Campaign {
     this.finds = createFindsWorld(E, this); // barn finds
     this.stash = createStash(E, this); // hidden parts
     this.taxi = createTaxi(E, this); // night taxi
+    this.tale = new history.Drive(); // what this drive will put in the car's book, see js/history.js
+    globalThis.addEventListener?.('pagehide', () => this.written() && this.E.flush?.());
     this.dawnNote = createDawnNote(this); // dawn times are open (dawn-ui.js)
     this.nightly = createNightly(E, this); // tonight's list
     this.battle = new Battles(this);
@@ -525,7 +529,16 @@ export class Campaign {
     });
     if (ev.di === PASS) passRival(this.rivals[this.rivals.length - 1], ev, this.wet);
   }
+  /** The drive so far goes into the car's book: only at an end, so a rewind never has to take a page back */
+  written() {
+    const s = this.career.state,
+      id = this.tale.car || s.current;
+    const done = history.commit(s, this.tale, id, bookComplete(s, id));
+    if (done) this.save();
+    return done;
+  }
   clearRivals() {
+    this.written();
     if (this.mode === 'run' && this.ev && this.career.left(this.ev.id, this.time)) this.time = 0; // for your notes
     this.slips?.left(); // a slip race still open is being left
     this.battle.drop();
@@ -561,6 +574,7 @@ export class Campaign {
     if (this.mode !== 'run') return;
     const ev = this.ev,
       P = this.E.P;
+    this.written(); // before a car can change hands
     this.mode = 'done';
     this.dropSkill(true);
     const good =
@@ -615,6 +629,7 @@ export class Campaign {
     this.stash.step(dt);
     this.dawnNote.step(dt);
     if (this.mode === 'show') {
+      if (!this.tale.empty) this.written();
       this.sync(dt);
       return;
     }
@@ -733,6 +748,7 @@ export class Campaign {
           : ev.type === 'job'
             ? this.career.finishJob(ev.id, r)
             : this.career.ended(ev.id, r);
+      if (!ev.slip && !ev.mail && ev.type !== 'job') history.ended(this.career.state, ev, out, r.score); // the car's book
       const bonus = ev.slip || ev.mail || ev.type === 'job' ? 0 : this.nights.timed(ev, out);
       const nightly = this.nightly.finished(ev, out, r);
       this.save();
@@ -740,6 +756,7 @@ export class Campaign {
     }
     this.career.state.stats.km += (b.speed * dt) / 1000;
     if (!this.job?.patrol) this.career.note('km', (b.speed * dt) / 1000); // the car book
+    if (!this.job?.patrol) this.tale.step(dt, (b.speed * dt) / 1000, this.career.state.current);
     if (S.di === 2 && !this.job?.patrol) this.career.note('speed', b.speed * 3.6);
     this.career.state.stats.topKmh = Math.max(this.career.state.stats.topKmh || 0, Math.round(b.speed * 3.6));
     if ((this.saveT = (this.saveT || 0) + dt) > 12) this.save();
@@ -1017,6 +1034,7 @@ export class Campaign {
     this.taxi.touch(v);
     this.rewind.crashed(v);
     this.takedown.crashed(v);
+    if (!this.job?.patrol) this.tale.crash(v, what, side, z, this.road);
     if (v > 1.2) {
       rig.shake = Math.max(rig.shake, Math.min(0.5, v * 0.045));
       P.sfx?.(v > 3.5 ? 'hit' : 'scrape', clamp(v / 14, 0.25, 1));
@@ -1509,7 +1527,7 @@ export class Campaign {
       this.E.P.sfx?.(snd || 'skill', clamp(k.mult / 6, 0.2, 1));
       this.E.pop(name, 'skill trick');
     }
-    if (name.startsWith('Near miss')) this.groove.hit(); // on the beat?
+    if (name.startsWith('Near miss')) (this.groove.hit(), this.tale.call(this.road)); // on the beat?
     k.points += pts;
     this.nights.feat(k, name, pts);
     this.nightly.feat(k, name);
@@ -1553,6 +1571,7 @@ export class Campaign {
         this.score += p * dt * (this.ev.long ? this.door.worth(dt, b.s) : 1);
       this.dA = (this.dA || 0) + p * dt;
       this.career.note('slide', this.dA);
+      if (!this.job?.patrol) this.tale.slid(this.dA, this.road);
     } else if (this.dT) {
       this.career.state.stats.driftBest = Math.max(this.career.state.stats.driftBest || 0, Math.round(this.dA || 0));
       if (this.dT > 1) {
