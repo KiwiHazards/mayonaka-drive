@@ -1,4 +1,4 @@
-// PORT=8123 node tools/page.mjs OUT page/barriers.js WHERE=garage|down|ring|pass : is anything you can see standing where you can drive?
+// PORT=8123 node tools/page.mjs OUT page/barriers.js WHERE=garage|down|ring|ramps|pass : is anything you can see standing where you can drive?
 // Straight feelers along and across the whole drivable width, 0.3 to 1.5 m over the road, against every solid triangle of the place.
 const N = await import('/js/net.js'),
   P = await import('/js/garageroad.js'),
@@ -144,7 +144,38 @@ if (where === 'garage') {
   }
 } else if (where === 'down') {
   const hit = hash([D.enter(5, 'garage'), D.world[3].group, D.world[5].group].filter(Boolean));
-  for (const R of N.ROADS.filter(r => r.di === 3)) feel(R.id, hit, R.path, R.gated ? N.SWAP - 6 : 2, R.gated ? R.len - N.SWAP + 6 : R.len - 2, () => N.WALL - IN, () => N.WALL - IN);
+  for (const R of N.ROADS.filter(r => r.di === 3 && !r.ramp)) feel(R.id, hit, R.path, R.gated ? N.SWAP - 6 : 2, R.gated ? R.len - N.SWAP + 6 : R.len - 2, () => N.WALL - IN, () => N.WALL - IN);
+} else if (where === 'ramps') {
+  // the slip roads: the open parts among everything there, the covered bend alone, and the lane beside the expressway
+  const M = await import('/js/ramps.js');
+  C.career.pickStarter('tsubame');
+  D.enter(5, 'garage');
+  for (const i of [1, 2, 3]) D.enter(i);
+  C.roam();
+  C.ramps.open(true);
+  for (const i of [1, 2, 3]) {
+    const w = D.world[i];
+    if (w.mid) w.mid.visible = false;
+    for (const e of C.ramps.sets[i].ends) {
+      const { X, R } = e,
+        hs = s => M.half(X, s + R.u0, -1) - IN,
+        // the lane beside the expressway is open to it, as far as its middle
+        hd = s => (M.half(X, s + R.u0, 1) > 20 ? 4 : M.half(X, s + R.u0, 1) - IN);
+      e.deep.visible = false;
+      const all = hash([...w.group.children.filter(o => o !== w.mid), ...(i === 3 ? [D.world[5].group] : [])]);
+      const [a, b] = X.cover.map(u => u - R.u0),
+        lone = hash([e.group]);
+      if (a > 4) feel(`${R.id} open`, all, R.path, 1, a + 4, hs, hd);
+      if (b < R.len - 4) feel(`${R.id} open`, all, R.path, b - 4, R.end === 'h' ? X.un - R.u0 - 2 : R.len - 1, hs, hd);
+      feel(`${R.id} under cover`, lone, R.path, Math.max(1, a + 4), Math.min(R.len - 1, b - 4), hs, hd);
+      if (R.end === 'h') {
+        const p = X.ringPath,
+          s0 = Math.min(X.z0, X.n),
+          s1 = Math.max(X.z0, X.n);
+        feel(`${X.ring} beside ${X.id}`, all, p, s0 + (X.exit ? 1 : 3), s1 - (X.exit ? 3 : 0), s => M.edge(X, X.exit ? s : Math.max(s, X.n + 3), -99) - IN, () => N.WALL - IN);
+      }
+    }
+  }
 } else if (where === 'ring') {
   for (const i of [0, 1, 2]) {
     D.enter(i);

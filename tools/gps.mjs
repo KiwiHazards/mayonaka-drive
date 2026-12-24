@@ -88,7 +88,7 @@ const routes = await page.evaluate(() => {
     const before = gps.stats.routes,
       arrivals = gps.stats.arrivals;
     gps.update(0.05, car);
-    const want = route({ ...a, dir: psi ? -1 : 1 }, b);
+    const want = route({ ...a, lat: 0, dir: psi ? -1 : 1 }, b);
     if (JSON.stringify(gps.nav.r) === JSON.stringify(want)) res.same++;
     let r = gps.nav.r;
     if (r.back) {

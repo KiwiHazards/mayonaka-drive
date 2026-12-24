@@ -129,7 +129,7 @@ function noEntry(atlas) {
 
 // ---------------------------------------------------------------- the covered bend
 const PROF = [
-  [HALF + 0.12, 0],
+  [HALF + 0.12, -0.4],
   [HALF + 0.12, 0.95],
   [HALF + 0.12, 1.1],
   [HALF + 0.12, 3.1],
@@ -575,7 +575,10 @@ export function buildEnd(X, end, ring, busy) {
       }
     }
     // before the first house, the kerb across the end of the street
-    for (let j = 16; j < L - 8; j += 22) lamp(m, g, lights, path, at(j), (Math.round(j / 22) % 2 ? 1 : -1) * (HALF + 0.65), '#ffcf96');
+    for (let j = 16; j < L - 8; j += 22) {
+      const sd = Math.round(j / 22) % 2 ? 1 : -1;
+      lamp(m, g, lights, path, at(j), sd * (h(at(j), sd) + 0.65), '#ffcf96');
+    }
     gate(m, path, mouth, on, { busy, foot: 0, wide: 46, deep: 15.5, up: 17, wall: '#3e3650', seed: 0.62, tint });
     if (!X.exit) {
       // the way on to the expressway: over the mouth, and at the kerb where the slope begins

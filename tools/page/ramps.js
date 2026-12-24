@@ -123,7 +123,7 @@ for (const X of N.RAMPS)
         rig.set(runs % 10);
         const down = (way > 0) === X.exit, // from the ring to the street
           city = X.exit ? 'c' : 'c';
-        if (down) seat(X.ring, X.at - X.f * Math.max(95, 40 + v * 2.4), -5.4, way < 0 ? Math.min(v, 45) : v, X.f);
+        if (down) seat(X.ring, X.at - X.f * Math.max(95, 40 + v * 2.4), -5.4, way < 0 ? Math.min(v, 38) : v, X.f);
         else seat(X.street, X.cross - 60, X.exit ? 3.1 : -3.1, v, 1);
         const sw = st.swaps;
         let t = 0,
@@ -132,7 +132,7 @@ for (const X of N.RAMPS)
           const R = N.ROAD[C.road];
           if (R.ramp) keep(0, v, down === X.exit ? 1 : -1);
           else if (R.ring) {
-            keep(down ? ((b.s - X.z0) * X.f > 20 ? 4.3 - M.edge(X, b.s, -99) : -5.4) : -5.4, way < 0 ? Math.min(v, 45) : v, down ? X.f : -X.f); // the bay bends just before the mouth that faces the wrong way
+            keep(down ? ((b.s - X.z0) * X.f > 20 ? 4.3 - M.edge(X, b.s, -99) : -5.4) : -5.4, way < 0 ? Math.min(v, 38) : v, down ? X.f : -X.f); // the bay bends just before the mouth that faces the wrong way
             if (!down && t > 2 && (b.s - X.z0) * X.f < -30) ok = true;
           } else {
             keep(down ? (X.exit ? 2.5 : -2.5) : X.exit ? 3.1 : -3.1, v, down ? -1 : 1);
