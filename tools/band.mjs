@@ -7,7 +7,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
 import Music from '../js/music.js';
-import { PARTS, HOLD, WINDOW, createLeader, createGroove, onTime, tones, beatFans } from '../js/bandleader.js';
+import { PARTS, HOLD, WINDOW, PACE, createLeader, createGroove, onTime, tones, beatFans } from '../js/bandleader.js';
 import { SCENES, recorded, perform } from './bandscenes.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url)),
@@ -85,7 +85,12 @@ for (const [name, scene] of Object.entries(scenes))
       const s = abs % 16,
         bar = (n / 16) | 0;
       if (car.nitro) nitroBar = true;
-      if (s === 0) sec = bars[bar] = { t, level: leader.level, on: PARTS.filter(leader.has), solo: 0, calls: new Set() };
+      if (s === 0)
+        sec = bars[bar] = { t, level: leader.level, on: PARTS.filter(leader.has), solo: 0, hunted: false, tune: 0, steps: 0, calls: new Set() };
+      sec.hunted ||= car.hunted;
+      // the tune sounds: its part is up, or the sax is standing in for it
+      sec.tune += !parts || parts.tune > 0 || !!parts.soloing;
+      sec.steps++;
       for (const p of PARTS) {
         const q = state[p],
           on = leader.has(p);
@@ -129,15 +134,42 @@ ok(soloTunes.size === tunes.length, `every one of the ${tunes.length} tunes has 
 const T = 'Sodium Lamp Avenue';
 const bars = name => heard[name][T];
 const at = (name, t) => bars(name).findLast(x => x.t <= t);
+const share = list => list.reduce((a, x) => a + x.tune, 0) / list.reduce((a, x) => a + x.steps, 0);
+// the player who picks a song hears it: every tune, over every drive, outside a chase
+for (const name of Object.keys(scenes)) {
+  const least = Math.min(...Object.values(heard[name]).map(list => share(list.filter(x => !x.hunted))));
+  ok(least >= 0.9, `${name}: outside a chase the tune sounds ${(least * 100).toFixed(1)}% of the time or more`);
+}
+const sung = bars('drive').filter(x => !x.hunted);
+const voiced = sung.filter(x => x.calls.has('sax')).length / sung.length;
+ok(voiced >= 0.9, `${T} in the recorded drive: the sax is heard in ${(voiced * 100).toFixed(0)}% of the bars outside the chase`);
+
+/** The band after half a minute at one speed */
+const settled = (kmh, o = {}) => {
+  const leader = createLeader();
+  let parts;
+  for (let n = 0; n < 16 * 14; n++) {
+    leader.drive(1 / 8, { v: kmh / 3.6, ...o });
+    parts = leader.step(n % 16, Music.chordAt(tunes[0], n));
+  }
+  return { on: PARTS.filter(leader.has).join(), lifted: leader.lifted, parts: { ...parts } };
+};
+const stand = settled(0);
+ok(stand.on === 'bass,brush,keys,tune' && stand.parts.tune < 0.9, 'standing still: bass, brushes, keys and the tune a little further back');
+ok(settled(40).on === 'bass,brush,keys,tune', 'at 40 km/h the same');
+ok(settled(60).on.includes('drums'), 'the full kit by 60 km/h');
+ok(settled(85).on === 'bass,drums,keys,guitar,tune', 'the guitar by 85');
+ok(settled(130).on === 'bass,drums,keys,guitar,tune,colour' && !settled(130).lifted, 'pad, ride and small things by 130');
+ok(settled(175).lifted && settled(175).parts.bass > 1 && settled(60, { nitro: true }).lifted, 'everything up a little at 170 and with nitro');
 ok(
-  bars('cruise').every(x => x.on.join() === 'bass,brush,keys' && !x.solo),
-  'cruising: bass, brushes and soft keys, nothing else',
+  settled(45, { pace: PACE[3] }).on.includes('drums') && settled(62, { pace: PACE[3] }).on.includes('guitar') && !settled(45).on.includes('drums'),
+  'downtown and the pass build up at their own, lower speeds',
 );
 ok(
-  bars('cruise').every(x => x.calls.has('brush') && x.calls.has('bass') && x.calls.has('keys') && ![...x.calls].some(k => DRUMS.has(k) || k === 'sax')),
-  'and that is what is played: no drums and no tune',
+  bars('cruise').every(x => x.on.join() === 'bass,drums,keys,guitar,tune' && !x.solo),
+  'cruising: the song as it is on the radio, without pad and ride',
 );
-ok(at('fast', 30).on.includes('drums') && at('fast', 30).on.includes('tune') && !at('fast', 30).on.includes('brush'), 'faster: the drums open up and the tune comes');
+ok(bars('cruise').every(x => ['bass', 'keys', 'gtr', 'sax', 'kick'].every(k => x.calls.has(k))), 'and that is what is played');
 ok(at('fast', 39).on.join() === 'bass,drums,keys,guitar,tune,colour', 'nitro: the whole band');
 ok(bars('slide').filter(x => x.solo).length >= 4 && !at('slide', 1).solo && !at('slide', 40).solo, 'a long slide brings the sax, a short one does not');
 const hunt = bars('chase').filter(x => x.t > 6 && x.t < 44);
@@ -145,6 +177,7 @@ ok(
   hunt.some(x => x.on.join() === 'bass') && at('chase', 22).on.join() === 'bass,drums' && at('chase', 43).on.join() === 'bass,drums,guitar',
   'hunted: the bass alone, then drums, a guitar when it gets serious',
 );
+ok(at('chase', 54).on.includes('tune'), 'and the tune is back when it is over');
 
 // ---------- without the band, or with it standing aside ----------
 const free = createLeader();

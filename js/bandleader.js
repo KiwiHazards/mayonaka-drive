@@ -3,8 +3,14 @@
 // createGroove (below) tells the leader what the car is doing.
 
 export const PARTS = ['bass', 'drums', 'brush', 'keys', 'guitar', 'tune', 'colour'];
-/** How hard you drive, 0 to 1, at which a part comes in and, lower, goes out again. Bass and soft keys never leave a cruise */
-export const POINTS = { drums: [0.42, 0.3], guitar: [0.54, 0.42], tune: [0.62, 0.48], colour: [0.82, 0.68] };
+/**
+ * The band's energy, 0 to 1, is your speed out of TOP km/h on the loop: where a part comes in and, lower, goes out again.
+ * Bass, keys and the song's tune play at every speed; only a chase takes the tune away. LIFT: everything up a little.
+ */
+export const TOP = 200;
+export const POINTS = { drums: [0.28, 0.2], guitar: [0.34, 0.25], colour: [0.62, 0.52], lift: [0.84, 0.76] };
+/** What is normal for a road, against the loop, by district: downtown and the pass are slower, the garage slower still */
+export const PACE = { 3: 0.7, 4: 0.7, 5: 0.45 };
 export const HOLD = 4; // bars a part stays once it has changed
 export const SMOOTH = 1.5; // seconds: how slowly the number for your driving moves
 export const LONG = 1.2; // seconds of sliding before the sax stands up
@@ -47,6 +53,7 @@ export function createLeader() {
     now = false, // and still on
     huntBars = 0,
     full = true,
+    lift = false, // nitro, or very fast
     solo = null,
     stood = false; // the sax has played in this bar: the tune waits for the next one
   const car = { hunted: false, heat: 0 };
@@ -54,7 +61,8 @@ export function createLeader() {
   const on = {},
     since = {};
   for (const p of PARTS) ((on[p] = p !== 'brush'), (since[p] = -HOLD));
-  const out = { solo: null };
+  const out = { solo: null },
+    loud = {}; // how loud each part is for this bar
 
   /** What the driving calls for, before any part is held to its four bars */
   function want(p) {
@@ -65,7 +73,7 @@ export function createLeader() {
       if (p === 'drums') return huntBars > HOLD;
       return p === 'guitar' && car.heat >= 3 && huntBars > 3 * HOLD;
     }
-    if (p === 'bass' || p === 'keys') return true;
+    if (p === 'bass' || p === 'keys' || p === 'tune') return true;
     if (p === 'brush') return !on.drums;
     const [come, go] = POINTS[p];
     return level >= come ? true : level < go ? false : on[p];
@@ -85,6 +93,13 @@ export function createLeader() {
       // nitro may call a part back early, never send one home early
       if (w !== on[p] && (bars - since[p] >= HOLD || (nitro && w))) ((on[p] = w), (since[p] = bars));
     }
+    lift = nitro || level >= POINTS.lift[0] || (lift && level >= POINTS.lift[1]);
+    // set at the bar line like everything else: standing still the tune is a little further back and the drums are never hard
+    const up = lift ? 1.08 : 1;
+    for (const p of PARTS) loud[p] = up;
+    loud.tune *= 0.8 + 0.2 * clamp(level / 0.3);
+    loud.brush *= 0.75 + 0.25 * clamp(level / 0.25);
+    loud.drums *= 0.7 + 0.3 * clamp((level - 0.34) / 0.3);
     nitro = now;
   }
 
@@ -135,7 +150,7 @@ export function createLeader() {
 
   const leader = {
     free: false, // the whole band: the switch is off for a moment, or you are choosing a song
-    /** What the car does, every step of the game. v: m/s. floor: the least the level may be */
+    /** What the car does, every step of the game. v: m/s. floor: the least the level may be. pace: PACE of the road */
     drive(dt, c) {
       fresh = 9;
       car.hunted = !!c.hunted;
@@ -145,7 +160,7 @@ export function createLeader() {
       if (c.sliding) ((slid = gap < 0.5 ? slid + dt : dt), (gap = 0));
       else gap += dt;
       extra *= Math.exp(-dt / 4);
-      const target = clamp(Math.max(c.floor || 0, 0.9 * clamp((c.v - 8) / 47) + (c.sliding ? 0.15 : 0) + extra));
+      const target = clamp(Math.max(c.floor || 0, (c.v * 3.6) / (TOP * (c.pace || 1)) + (c.sliding ? 0.08 : 0) + extra));
       level += (target - level) * (1 - Math.exp(-dt / SMOOTH));
     },
     /** A car has been passed */
@@ -160,13 +175,16 @@ export function createLeader() {
       for (const p of PARTS) {
         const changed = since[p] === bars;
         // a short fade: in over half a bar, out over the first beat
-        out[p] = on[p] ? (changed ? 0.4 + 0.6 * Math.min(1, s / 8) : 1) : changed && s < 4 ? 0.6 * (1 - s / 4) : 0;
+        out[p] = (loud[p] || 1) * (on[p] ? (changed ? 0.4 + 0.6 * Math.min(1, s / 8) : 1) : changed && s < 4 ? 0.6 * (1 - s / 4) : 0);
       }
       out.solo = play(s, chord);
       out.soloing = stood ||= !!solo || !!out.solo;
       return out;
     },
     has: p => on[p],
+    get lifted() {
+      return lift && !leader.free;
+    },
     get level() {
       return level;
     },
@@ -199,11 +217,12 @@ export function createGroove(camp) {
       if (dt <= 0) return;
       const b = camp.body;
       car.v = b.speed;
+      car.pace = PACE[camp.E.S?.di] || 1;
       car.sliding = Math.abs(b.beta) > 0.21 && b.speed > 11 && b.u > 0;
       car.nitro = !!b.burning;
       car.hunted = camp.police.state === 'chase';
       car.heat = camp.police.heat;
-      car.floor = camp.mode === 'run' ? 0.45 : 0; // in an event the drums stay up
+      car.floor = camp.mode === 'run' ? 0.32 : 0; // in an event the drums stay up
       leader.drive(dt, car);
       if (car.sliding) {
         if (calm > 0.6 && !held) groove.hit();
