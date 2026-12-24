@@ -9,7 +9,7 @@ Plans for the next features, taken from the best racing games and some that are 
 | 22 | [Tokyo Drift pack](22-tokyo-drift.md) | big | done |
 | 23 | [The city plays along](23-city-plays-along.md) | big | done |
 | 24 | [Last train](24-last-train.md) | medium | B |
-| 25 | [Night taxi](25-night-taxi.md) | medium | being built |
+| 25 | [Night taxi](25-night-taxi.md) | medium | done |
 | 26 | [Lights out](26-lights-out.md) | medium | done |
 | 27 | [Your car remembers](27-car-remembers.md) | medium | A |
 | 28 | [A rival who learns you](28-mystery-rival.md) | medium | A |

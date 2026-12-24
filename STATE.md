@@ -156,6 +156,30 @@ Not checked by a person:
   press of Watch it).
 - A film after a pink slip race or a rematch (the button is hooked to their screens the same way).
 
+## Night taxi (task 25)
+From chapter 2 somebody waves at the kerb in free roam (Roppongi and the eight downtown streets, 25 named places). Stop beside them and the line at the top is theirs; Enter or a tap on the usual sign takes them. The GPS leads there (your own destination comes back afterwards), and stopping there pays.
+
+- Six moods, each a few rules on what is measured (`MOODS` in js/taxi.js): in a hurry (time, at most one knock), wants a thrill (near misses, slides, past 80 km/h), sleepy (no knocks, gentle weight), feeling low (by way of a quiet place, no knocks, under 90 km/h, no slides; the radio is turned down for the ride), knows the way (no destination shown, they call the turns; at most 1.45 times the shortest way), being followed (a black sedan drives where you have just been; lose it by 220 m).
+- Eight regulars, five rides each, two endings (pleased three times in five or not). Each is met once per page load ("a night"). 42 strangers' lines. 217 lines in all, the longest 61 characters.
+- Pay by distance, mood and chapter, plus a tip. A soft car (Royale) helps sleepy riders; a hard one (Gekko, Raiden, level 3 suspension, stiff springs) makes them grumble and the limit is tighter.
+- A marker (shop, event, meet) with somebody in the back: the first press says so, the second lets them out. An event, the map's travel, the pass, being caught by police or 7 minutes end a ride without a fare. While somebody is aboard `camp.idle` is false.
+- Records has the count and each regular met, with where they wait next or how their story ended. Two lines in How to play.
+- Save: `state.taxi = {n, good, earned, reg: {id: [rides, pleased]}}`, only once a ride has been finished.
+- Rewind takes back what a ride measures (time, knocks, near misses, slides, speed, the quiet place, the turns called, the black car). A pick-up and the end of a ride clear the tape, so no fare, story or passenger happens twice (`cut` in js/taxi-ui.js, as the garage door does).
+- A ride goes on over a slip road and into the parking garage; neither counts as a corner for the black car. The pass still ends a ride. Rewind is off on slip roads as before.
+- For a passenger who feels low only the music is turned down (`P.duck` in js/music.js, its own gain): the volume set and saved is never touched.
+- On phones the turn card is hidden for the few seconds a line is up, so nothing stacks down onto the road.
+
+Checked, on the branch joined with the live build and film replays (compared with /workspace/mayo-live): `tools/taxi.mjs` (every mood passes and fails; all 600 trips between places have a route with and without the slip roads, and 75 ways back from the expressways go over one; places 30 m clear of markers, the garage mouth and the slip roads; an hour of taxi at its very best 3.9 / 5.5 / 7.1 / 8.6 million yen in chapters 2 to 5 against 13.5 / 21.5 / 26.5 / 35.3 for events won again). `tools/page/taxi.js` (all 25 places; every mood both ways; a rewind with a passenger drives again 0.000 mm apart; over a slip road and into the garage and out; no line over two lines at 1280x720, 390x844, 844x390). The line and the small radio do not overlap at 1280x720 and 844x480. check.sh quick and keys, touch.mjs in both sizes, casual 0.0, physics identical, rewind.mjs, replay.mjs, rewind.js rules.
+
+Known: `tools/page/rewind.js PART=exact` reports one failure, "ramps: no car on a slip road", with and without night taxi (the same on claude/exciting-mendel-942r96 alone; `ONLY=ramps` passes). The hurry and thrill rides in the page test get three goes, because the automatic driver is sometimes boxed in or run into; the goes are printed.
+
+Not checked by a person:
+- By a person: whether the limits feel fair with keys, touch or a pad (the automatic driver is the only one who has tried), above all the time allowed, the thrill goal, how gentle "sleepy" wants you to be, and how hard the black car is to lose in real traffic.
+- The radio turned down, by ear (a quarter of its own loudness).
+- Frame rate on a phone. The cost is one figure, one light pool and, for one mood, one black sedan (built the first time, while stopped).
+- A real phone under load: where the line lands while the turn card, money and map are all up.
+
 ## Lines that begin at the car (road and maps)
 
 - js/leadline.js is the one place for it, pure and tested in Node (`tools/leadline.mjs`). `leadOn` walks from the nose, steering as a car would, on to the way laid by js/racingline.js; `createTurn` decides when to turn round, to which side and how far ahead, and keeps to it; `createFollow` serves the road, `createMapLine` the minimap and the full map (in pixels, from the arrow's point, the way back beside the arrow, with an arrowhead).

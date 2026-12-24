@@ -336,6 +336,7 @@ function skill(r, camp) {
 /** What counts towards something: it must not count twice */
 function counters(r, camp) {
   camp.nightly?.keep(r);
+  camp.taxi?.keep(r); // what a passenger is measuring
   const praise = camp.crowd?.praise;
   if (praise) {
     r.num(praise, 'won');
@@ -696,6 +697,7 @@ export class Rewind {
         p.indicator = 0;
         r.o.update(p);
       }
+    c.taxi?.pose(); // the black car and the line
     c.ghost.step(0);
   }
 

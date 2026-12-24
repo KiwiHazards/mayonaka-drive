@@ -2,6 +2,7 @@
 
 import * as sheet from './setup.js';
 import * as barn from './finds.js';
+import { cleanTaxi } from './taxi.js';
 import * as dawn from './dawn.js';
 import * as book from './carbook.js';
 export { modelOf } from './finds.js';
@@ -2059,6 +2060,8 @@ export class Career {
       const mods = hot.cleanMods(obj(c).mods, s);
       if (mods.length) s.cars[id].mods = mods;
     }
+    const taxi = cleanTaxi(d.taxi); // night taxi: kept only once a ride has been finished
+    if (taxi) s.taxi = taxi;
     Object.assign(s, dawn.clean(d, Object.keys(BY_ID), s.done)); // dawn times: only after the finale
     const pages = book.clean(d.book); // the car book: only once something is in it
     if (pages) s.book = pages;

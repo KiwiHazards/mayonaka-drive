@@ -74,6 +74,7 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/gen.mjs [save] [drivers only=slider] [parts FROM COUNT]`, `tools/page/gen.js` | Gen: broken saves, three made-up drivers in three cars (his setups against factory and a poor one, on a drive he does not know), his parts against random and greedy ones. Slow: run the parts side by side, `parts` in fifties (exits with 1). In the game: hire, drive, report, fit, reload, put back |
 | `tools/page/{workshop,parts3d,fitted}.js` | The shop: 30 visits, every view, framing (run with W and H at the three sizes); all 36 parts as stills with limits; bought parts on all seven cars, back to stock, inside the hitboxes |
 | `tools/replay.mjs`, `tools/replay.mjs touch [W H]`, `tools/page/replay.js PART=exact\|restore\|cuts DI=0..5\|shots` | Film replays: moments, length, tape accuracy and memory (Node, exits with 1); every button by real touches (needs a server); in the game: places, everything put back, no camera in a car or behind a wall, pictures |
+| `tools/taxi.mjs`, `tools/page/taxi.js RUN=all\|tour\|moods\|rewind\|roads\|lines` | Night taxi: words, places, moods, money, stories, saves (Node, exits with 1); in the game: somebody waves, every place driven to, every mood both ways, lines measured (run `lines` with TOUCH=1 at both phone sizes) |
 | `tools/intro.mjs OUT W H phone\|desk logos\|save\|new` | The start-up: logos; an old player's start screen, one press into the campaign, account, loading a save, casual and back; a new player |
 | `tools/nightly.mjs`, `tools/page/nightly.js PART=a\|b\|c\|shots` | Tonight's list: 400 days per save, broken saves, no double pay, pay beside events (Node); every kind met once in the game, the screen in every style, the driving line |
 | `tools/messages.mjs`, `tools/page/messages.js PART=flow\|all\|rate`, `tools/page/rematch.js WHO= LEVEL= CAR= PACE= SKILL=0` | Messages: texts, pacing, money, saves (Node); in the game; how often the automatic driver wins on the loop; rematches downtown and on the pass driven over the line |
@@ -199,6 +200,7 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 | js/bandleader.js | The band follows your driving, rules only (Node): `createLeader` (parts, `POINTS`, `HOLD`, the sax), `onTime`, `createGroove` (`camp.groove`: what the car does, fans on the beat) |
 | js/replay.js, replay.css | Film replays. `Replay` (`camp.replay`): records on a `Tape`, `plan` casts the angles, `step` and `show` pose the cars, `leave` puts everything back, the buttons |
 | js/director.js | Pure: `moments`, `cut` (which stretches, how long, how slow), `SHOTS` and `SUITS` (the angles), `inside` (a point in a car) |
+| js/taxi.js, js/taxi-lines.js, js/taxi-ui.js, js/taxi-faces.js, taxi.css | Night taxi: places, mood rules, measuring, pay and save (Node too); everything said; the passenger at the kerb, the line, the black car, Records, `camp.taxi`; portraits built with faces.js |
 | js/road.js | Road surface shader, tunnels, lamp posts |
 | js/cams.js | Ten cameras, in road space |
 | js/districts/*.js | The three districts (big files: grep, read by range) |
@@ -244,6 +246,19 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
   drag or jump must be added there and posed in `show`, or it stands still or is missing in the film.
 - Watching sets `camp.mode` to `'replay'`. Anything in main.js that runs by mode must treat it like a menu.
 - `Rig.update` takes `st.film(road, st)`: a camera given from outside. Keep it to `road()` so walls and roofs still hold.
+- A new marker, building or find on a road: `tools/taxi.mjs` checks that taxi places stay 30 m clear of them.
+- `camp.put` sends a passenger away (`taxi.moved`); a test that repositions during a ride uses `body.place`.
+- Anything new that a ride measures goes into `keep` in js/taxi-ui.js, or a rewind leaves it behind.
+- `P.duck(k)` turns the music alone down; never set the volume for an effect.
+- `figures(cheer, lift)` in js/crowd.js is shared with the passenger.
+
+## Small changes to shared files
+campaign.js (hooks only; `idle` also asks `taxi.riding`; `hud().goal` falls back to the passenger's), career.js (load `taxi`), menu.js (Records), lessons.js (two lines), crowd.js (`figures` exported with a `lift`, 0 for the crowd), faces.js (painting helpers exported), main.js (five characters in `jp`), rewind.js (`taxi.keep` in `counters`, `taxi.pose` in `draw3d`), music.js (`duck` gain and `P.duck`), index.html (taxi.css, module list).
+
+## Differences from the brief
+- "Sad (a quiet way round, the radio low)": the quiet way is a second place to pass through; the radio is turned down by the game, the player does nothing for it.
+- No pickups on the expressway, the bridge or the pass.
+- The car behind is not solid and ignores traffic: it only replays your own path.
 - A placeholder cars file (cars-stub.js) and districts/stub.js document the interfaces; 2d-prototype/ is the first version, kept for reference.
 
 ## Saving usage

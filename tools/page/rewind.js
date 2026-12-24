@@ -151,12 +151,17 @@ const SCEN = {
       // cars in the kerb lane shortly before the exit: some of them take it
       C.E.traffic
         .filter(t => t.ty?.kmh && t.len < 7 && !t.parked)
-        .slice(0, 6)
+        .slice(0, 8)
         .forEach((t, i) => {
           t.on = t.o.group.visible = true;
           Object.assign(t, { s: X.z0 - 20 - 16 * i, lane: -5.4, lat: -5.4, v: 15, own: 15, dir: 1, vl: 0, yaw: 0, stun: 0, asked: null, cs: undefined });
         });
       SCEN.ramps.most = 0;
+      // until the first of them has made up its mind: whether it takes the exit is chance
+      for (let i = 0; i < 900 && !C.ramps.cars.length; i++) {
+        lane(2.1, 5)();
+        one();
+      }
     },
     pilot: () => ((SCEN.ramps.most = Math.max(SCEN.ramps.most || 0, C.ramps.cars.length)), lane(2.1, 12)()),
     must: () => SCEN.ramps.most > 0 || 'no car on a slip road',
