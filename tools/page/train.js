@@ -372,7 +372,7 @@ if (what === 'pace') {
     const par = R.distances({ line: e.line, di: e.di, s: e.s }).map((d, i) => C.career.parFn({ ...e, id: `${e.id}:${i}`, dist: d }, R.LINES[e.line].cls));
     for (const nos of [false]) {
       const id = begin(e);
-      C.train.run.close = par.map(() => 1e9);
+      C.train.run.legs = par.map(() => 1e9);
       let t = 0;
       const made = [];
       while (!res && t < 300 && C.train) {
@@ -388,7 +388,7 @@ if (what === 'drive') {
   for (const e of trains) {
     if (only !== 'ON' + 'LY' && only !== e.id) continue;
     const id = begin(e),
-      T0 = C.train.run.close.slice(),
+      T0 = () => C.train.run.d.map((_, i) => +C.train.run.close(i).toFixed(1)),
       dist = C.train.run.d;
     let t = 0,
       crashed = false,
@@ -407,10 +407,59 @@ if (what === 'drive') {
     }
     const made = C.train.run.made;
     out.push(
-      `${e.id} ${id} ${res?.medal ?? 'none'} score ${res?.score} time ${C.time.toFixed(1)} made ${made.length}/${dist.length}${res?.why ? ' (' + res.why + ')' : ''}\n  doors ${T0.join(' ')}\n  reached ${made.map(x => x.toFixed(1)).join(' ')}\n  spare ${made.map((x, i) => (T0[i] - x).toFixed(1)).join(' ')}\n  train ahead by (every 5 s) ${gaps.filter((_, i) => i % 5 === 4).join(' ')}`,
+      `${e.id} ${id} ${res?.medal ?? 'none'} score ${res?.score} time ${C.time.toFixed(1)} made ${made.length}/${dist.length}${res?.why ? ' (' + res.why + ')' : ''}\n  doors ${T0().join(" ")}\n  reached ${made.map(x => x.toFixed(1)).join(' ')}\n  spare ${made.map((x, i) => C.train.run.spare(i).toFixed(1)).join(' ')}\n  train ahead by (every 5 s) ${gaps.filter((_, i) => i % 5 === 4).join(' ')}`,
     );
   }
   return out.join('\n');
+}
+if (what === 'record') {
+  // careful: takes bends at the speed their real curve allows, as somebody who does not use the whole road does
+  const careful = sp => profile(sp, g => C.curveG(g), C.loop, { skill: 0.95, line: 1 });
+  // how far the car has got, twice a second, with the doors left open for ever: tools/train-fit.mjs works out doors and train from it.
+  // KS='[0.85,0.9]' paces, SEEDS='[1,2,3,4]', THIN=1 with traffic, DRIVER=racer or pilot
+  eval(RACER);
+  const rows = [];
+  for (const e of trains) {
+    if (only !== 'ON' + 'LY' && only !== e.id) continue;
+    for (const k of JSON.parse('KS'))
+      for (const seed of JSON.parse('SEEDS')) {
+        let n = seed * 7919 + e.chapter;
+        Math.random = () => (n = (n * 16807) % 2147483647) / 2147483647;
+        begin(e);
+        C.train.run.step = () => null;
+        const d = C.train.run.d,
+          gone = [],
+          made = [];
+        let i = 0,
+          still = 0,
+          back = 0,
+          backed = 0;
+        while (C.mode !== 'done' && made.length < d.length && i < 24000) {
+          step(1 / 60, {}, () => {
+            if (THIN === 0) for (const t of D.traffic()) t.on = false;
+            window['DRIVER'](C, S, { prof: careful, k, lane: l => Math.min(l, -1.6) }); // careful: keeps to our own lanes
+            // the driver has no reverse of its own: stood against something, it backs off as anybody would
+            still = C.mode === 'run' && C.body.speed < 3 && !back ? still + 1 / 60 : 0;
+            if (still > 1.5) ((back = 1.6), (still = 0), backed++);
+            if (back > 0) {
+              back = Math.max(0, back - 1 / 60);
+              const i_ = C.inp;
+              C.read = () => Object.assign(i_, { steer: Math.max(-1, Math.min(1, C.body.psi * 2)), gas: 0, brake: 1, hand: 0, up: 0, down: 0, nos: 0 });
+            }
+          });
+          if (C.mode !== 'run') continue;
+          if (C.gone >= d[made.length]) made.push(+C.time.toFixed(2));
+          if (i++ % 30 === 0) gone.push(Math.round(C.gone));
+          if ('SLOWLOG' === '1' && i % 60 === 1 && C.time > 8 && C.body.speed < 14) {
+            const b = C.body;
+            out.push(`${C.time.toFixed(0)} v ${b.speed.toFixed(0)} di ${S.di} s ${b.s.toFixed(0)} lat ${b.lat.toFixed(1)} psi ${b.psi.toFixed(2)} | ${D.traffic().filter(t => t.on && Math.abs(t.s - b.s) < 30).map(t => `[${(t.s - b.s).toFixed(0)} ${t.lat.toFixed(1)} v${t.v.toFixed(0)} len${t.len.toFixed(0)}]`).join('')}`);
+          }
+        }
+        rows.push({ id: e.id, k, seed, thin: THIN, driver: 'DRIVER', made, gone, backed });
+        delete C.read;
+      }
+  }
+  return out.join('\n') + '\nREC ' + JSON.stringify(rows);
 }
 if (what === 'rules') {
   // rewind takes the train back with the clock, forgets a station, and it can be made again; quitting leaves nothing behind

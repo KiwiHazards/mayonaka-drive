@@ -161,7 +161,10 @@ const GUIDE = [
       ['Duel', 'You against one driver. First to the finish wins.'],
       ['Time trial', 'Beat the clock. There is a time for bronze, silver and gold.'],
       ['Drift', 'Long, wide, fast slides score most.'],
-      ['Last train', 'Be at each station before its doors shut. The train beside the road is your clock, and the line at the top counts down.'],
+      [
+        'Last train',
+        'Be at each station before its doors shut. The train leaves when you do, and the line at the top counts down to the next.',
+      ],
       ['Early is better', 'Seconds to spare at every station add up to the medal. The doors wait one second for a car that is close.'],
       ['Tandem', 'Follow close at the same angle, about one car length behind. A touch costs points. Then you lead and they follow.'],
       ['Hoshimi Parking', 'A spiral up to a roof, from Showa-dori in Akihabara. The longer one slide lasts, the more it is worth.'],

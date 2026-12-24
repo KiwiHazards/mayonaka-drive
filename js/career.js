@@ -1943,7 +1943,8 @@ EVENTS.push(
 );
 // The last train (js/train.js): a race against its timetable, station by station, on the loop. late, as above: needed for nothing.
 // target: bronze, silver, gold in seconds early, all stations added up. dist: to the last station, checked by tools/train.mjs.
-const TRAIN = (dist, stations, silver, gold) => ({ dist, stations, target: [1, silver, gold], beside: true, late: true });
+// apart: metres at least between two cars going your way, so there is always a way through.
+const TRAIN = (dist, stations, silver, gold) => ({ dist, stations, target: [1, silver, gold], beside: true, late: true, apart: 150 });
 const TRAIN_WHO = (name, jp, before, after) => ({ from: { who: { name, jp }, before, after } });
 EVENTS.push(
   ev(
@@ -1951,13 +1952,13 @@ EVENTS.push(
     'train2',
     'train',
     'b1',
-    { ...TRAIN(4720, 3, 22, 40), line: 'train2' },
+    { ...TRAIN(4720, 3, 17, 26), line: 'train2' },
     'B',
     'Last train: Shore line',
     '終電 潮風線',
     'Three stations before the doors close. The train is beside you all the way: do not let it leave without you.',
     [],
-    0.18,
+    0.08,
     900000,
     900,
     TRAIN_WHO(
@@ -1972,13 +1973,13 @@ EVENTS.push(
     'train3',
     'train',
     'r1',
-    { ...TRAIN(5260, 4, 34, 62), line: 'train3' },
+    { ...TRAIN(5260, 4, 22, 35), line: 'train3' },
     'A',
     'Last train: Moon line',
     '終電 月影線',
     'Four stations in the rain. The line runs high over Roppongi and comes down to your side by the water.',
     [],
-    0.18,
+    0.08,
     1600000,
     1500,
     {
@@ -1996,13 +1997,13 @@ EVENTS.push(
     'train4',
     'train',
     's1',
-    { ...TRAIN(7840, 5, 34, 56), line: 'train4' },
+    { ...TRAIN(7840, 5, 32, 50), line: 'train4' },
     null,
     'Last train: night loop',
     '終電 終夜環状線',
     'Five stations, once round the city and on. The very last train, and it waits for nobody for long.',
     [],
-    0.18,
+    0.08,
     2900000,
     2400,
     TRAIN_WHO(

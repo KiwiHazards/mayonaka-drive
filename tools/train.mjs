@@ -32,36 +32,63 @@ for (const e of trains) {
   ok(e.target[0] === 1 && e.target[1] > 1 && e.target[2] > e.target[1], `${e.id}: medals ${e.target}`);
   ok(dawn.target(e, 0)?.value > e.target[2], `${e.id}: has a dawn target`);
 
-  // the timetable, with a made-up reference driver at 45 m/s
-  const close = T.timetable(e, x => x.dist / 45 + 1),
-    run = new T.Run(d, close);
-  ok(
-    close.every((c, i) => c > (close[i - 1] || 0) + T.DWELL + T.HOLD),
-    `${e.id}: doors close in order ${close.join(' ')}`,
-  );
-  let last = 0,
-    jump = 0,
-    back = false;
-  for (let t = 0; t < close.at(-1) + 5; t += 1 / 60) {
-    const n = run.nose(t);
-    if (n < last - 1e-6) back = true;
-    if (t) jump = Math.max(jump, n - last);
-    last = n;
-  }
-  ok(!back && jump < 2, `${e.id}: the train only goes forward, at most ${(jump * 60).toFixed(0)} m/s`);
-  for (let i = 0; i < d.length; i++) {
-    const t = close[i] - T.DWELL / 2;
-    ok(Math.abs(run.nose(t) - d[i] - T.STOP) < 0.01 && run.doors(t) === 1, `${e.id}: stands at station ${i + 1} with its doors open`);
-    ok(run.doors(close[i] + 0.02) === 0, `${e.id}: and they are shut when the time is up`);
+  // the timetable, with a made-up reference driver at 45 m/s, and drivers who keep up with it or not
+  const par = x => x.dist / 45 + 1,
+    legs = T.timetable(e, par),
+    ref = T.legTimes(e, par);
+  ok(legs.length === d.length && legs.every(c => c > T.DWELL + T.HOLD), `${e.id}: each station waits ${legs.join(' ')} s`);
+  for (const pace of [0.85, 1, 1.2, null]) {
+    const run = new T.Run(d, legs, ref);
+    // null: nobody arrives at all
+    let t = 0,
+      last = null,
+      jump = 0,
+      back = false,
+      stood = 0;
+    const made = [];
+    if (pace)
+      d.forEach((_, i) => {
+        run.made = made.slice();
+        made.push((i ? run.leaves(i - 1) : 0) + Math.min(legs[i] - 0.1, pace * ref[i]));
+      });
+    run.made = made;
+    for (let i = 0; i < d.length; i++) {
+      const shut = run.shuts(i);
+      if (i) ok(run.close(i) === run.leaves(i - 1) + legs[i], `${e.id} ${pace}: station ${i + 1} counts from the train leaving`);
+      if (pace) ok(Math.abs(run.leaves(i) - made[i] - Math.min(T.GO, shut - made[i])) < 1e-9, `${e.id} ${pace}: leaves ${T.GO} s after you`);
+    }
+    for (t = 0; t < run.shuts(d.length - 1) + 5; t += 1 / 60) {
+      const n = run.nose(t);
+      if (last != null) {
+        if (n < last - 1e-6) back = true;
+        jump = Math.max(jump, n - last);
+      }
+      if (run.doors(t) === 1) stood++;
+      last = n;
+    }
+    ok(!back && jump * 60 < T.TOP + 1, `${e.id} ${pace}: the train only goes forward, never jumps (at most ${(jump * 60).toFixed(0)} m/s)`);
+    if (!pace)
+      for (let i = 0; i < d.length; i++) {
+        const t = run.shuts(i) - 2;
+        ok(Math.abs(run.nose(t) - d[i] - T.STOP) < 0.01 && run.doors(t) === 1, `${e.id}: late, and it stands at station ${i + 1} with its doors open`);
+        ok(run.doors(run.shuts(i) + 0.02) === 0 && run.nose(run.shuts(i) + 4) > d[i] + T.STOP + 5, `${e.id}: then it leaves`);
+      }
+    // what the clock says is all there is: the same with what is still to come taken away
+    const half = run.shuts(1) - 1,
+      early = new T.Run(d, legs, ref);
+    early.made = made.filter(m => m <= half);
+    ok(early.nose(half) === run.nose(half) && early.doors(half) === run.doors(half), `${e.id} ${pace}: nothing later than the clock counts`);
+    const q = [5, 15, 25, 35].map(x => run.nose(x));
+    ok([35, 25, 15, 5].map(x => run.nose(x)).reverse().join() === q.join(), `${e.id} ${pace}: the same whichever way it is asked`);
   }
 }
 
 // reaching, missing, holding, and going back in time
-const run = () => new T.Run([1000, 2000], [20, 40]);
+const run = () => new T.Run([1000, 2000], [20, 20]);
 let r = run();
 ok(r.step(10, 500) === null && r.step(18, 1000)?.made === 0 && r.made[0] === 18, 'a station is made in time');
-ok(r.spare(0) === 2 && r.early === 2, 'two seconds early');
-ok(r.step(39, 2000)?.made === 1 && r.done && r.early === 3, 'and the last one');
+ok(r.spare(0) === 2 && r.early === 2 && r.close(1) === 39.5, 'two seconds early, and the next counts from 1.5 s later');
+ok(r.step(38, 2000)?.made === 1 && r.done && r.early === 3.5, 'and the last one');
 r = run();
 ok(r.step(19.99, 700) === null && r.step(20.01, 700)?.missed === 0, 'missed when far off');
 r = run();
@@ -79,9 +106,6 @@ r = run();
 r.step(20.01, 990);
 r.step(12, 700);
 ok(r.held[0] == null && r.shuts(0) === 20, 'and forgets held doors');
-const a = run(),
-  nose = [5, 15, 25, 35].map(t => a.nose(t));
-ok([35, 25, 15, 5].map(t => a.nose(t)).reverse().join() === nose.join(), 'where the train is depends on the clock alone');
 
 // medals: seconds early, and nothing for a missed train
 const c = new Career(),
