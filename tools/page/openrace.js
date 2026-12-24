@@ -41,6 +41,10 @@ const go = async (e, n) => {
 };
 
 if ('PART' === 'rules') await rules();
+if ('PART' === 'shots') await shots();
+if ('PART' === 'flicker') await flicker();
+if ('PART' === 'menu') await menus();
+if ('PART' === 'ways') await ways();
 if ('PART' === 'rate') {
   const rects = openRects(null, -0.15),
     score = {};
@@ -52,6 +56,7 @@ if ('PART' === 'rate') {
         near = 0,
         ran = 0,
         walls = 0,
+        worst = 0,
         longest = 0,
         meets = 0,
         sight = 0,
@@ -76,7 +81,11 @@ if ('PART' === 'rate') {
               for (const s of [1, -1]) {
                 const x = c.x + (Math.sin(r.psi) * f * r.len) / 2 + (Math.cos(r.psi) * s * r.wid) / 2,
                   z = c.z - (Math.cos(r.psi) * f * r.len) / 2 + (Math.sin(r.psi) * s * r.wid) / 2;
-                if (!inRects(rects, x, z) && !walls++) console.error('off', e.id, n, c.style, x.toFixed(1), z.toFixed(1), 'e', c.e.toFixed(1), c.lim[c.u | 0].map(v => v.toFixed(1)), 'u', c.u | 0, 'arc', !!c.T.line[c.u | 0].arc, 'back', c.back.toFixed(1), 'spin', c.spin.toFixed(2), 'psi-h', (r.psi - c.h).toFixed(2), 'v', r.v.toFixed(1), c.plans.length);
+                const deep = Math.min(...rects.map(q => Math.hypot(Math.max(q[0] - x, 0, x - q[1]), Math.max(q[2] - z, 0, z - q[3]))));
+                if (!inRects(rects, x, z)) {
+                  walls++;
+                  if (deep > worst + 0.1) ((worst = deep), console.error('deep', deep.toFixed(2), r.len, r.wid, e.id, n, c.style, x.toFixed(1), z.toFixed(1), 'e', c.e.toFixed(1), c.lim[c.u | 0].map(v => v.toFixed(1)), 'u', c.u | 0, 'arc', !!c.T.line[c.u | 0].arc, 'back', c.back.toFixed(1), 'spin', c.spin.toFixed(2), 'psi-h', (r.psi - c.h).toFixed(2), 'v', r.v.toFixed(1), c.plans.length));
+                }
               }
             const d = Math.hypot(c.x - me.x, c.z - me.z);
             close = Math.min(close, d);
@@ -95,7 +104,7 @@ if ('PART' === 'rate') {
       out.push(
         `${e.id} #${n} ${CAR[e.chapter]}: ${res ? 'place ' + res.place : 'NOT FINISHED ' + C.cr.n + '/' + C.cr.checks.length} in ${C.time.toFixed(0)} s | rivals ${C.rivals
           .map((r, i) => `${r.city.style} ${r.done ? r.done.toFixed(0) + ' s' : lights[i] + ' lights'} (${r.city.plans.length - 1} changes)`)
-          .join(', ')} | longest stop ${longest.toFixed(1)} s, corners off the streets ${walls}, within 60 m ${((100 * near) / ran).toFixed(0)}%, within 200 m ${((100 * sight) / ran).toFixed(0)}%, meetings at a light ${meets}, nan ${nan} | you: under 29 km/h ${slow.toFixed(0)} s, recovered ${pilot.recovered}`,
+          .join(', ')} | longest stop ${longest.toFixed(1)} s, corners off the streets ${walls} (deepest ${worst.toFixed(2)} m), within 60 m ${((100 * near) / ran).toFixed(0)}%, within 200 m ${((100 * sight) / ran).toFixed(0)}%, meetings at a light ${meets}, nan ${nan} | you: under 29 km/h ${slow.toFixed(0)} s, recovered ${pilot.recovered}`,
       );
     }
   for (const [id, p] of Object.entries(score)) out.push(`${id}: won ${p.filter(x => x === 1).length} of ${p.length}, places ${p.join('')}`);
@@ -183,4 +192,165 @@ async function rules() {
   ok(EVENTS.slice(-list.length).every(e => e.open && e.late && e.beside), 'at the end of the list, needed for nothing');
   for (const car of Object.values(CAR)) ok(!onlyCarFor(C.career, car)?.open, `${car}: never held back from a pink slip for one of these`);
   out.push(bad ? bad + ' FAILED' : 'all right');
+}
+
+// PART=shots: a light ahead from the car in the clear, rain and fog; the race; the maps. NEAR: metres short of the light
+async function shots() {
+  C.E.pop = () => {};
+  const e = list[0];
+  C.roam();
+  C.career.state.current = CAR[e.chapter];
+  C.start(e.id);
+  for (let i = 0; i < 200 && C.mode !== 'run'; i++) step(1 / 60);
+  step(3, {});
+  D.menu().hud(C.hud());
+  D.frame(0.016, true);
+  await photo('start');
+  const { onRoad } = await import('./js/goldghost.js'),
+    pilot = await openpilot(C, { profile, k: PACE, skill: SKILL, turn: TURN }),
+    hud = () => D.menu().hud(C.hud()),
+    J = () => N.JUNCTIONS[C.cr.checks[C.cr.n].n],
+    look = async (name, back) => {
+      const u = pilot.T.line.findIndex((p, i) => i > 60 && Math.hypot(p.x - J().x, p.z - J().z) < back),
+        p = pilot.T.line[u],
+        q = onRoad(p.road, p.x, p.z, p.h);
+      C.put(3, q.s, q.lat, 0, p.road);
+      C.body.place(q.s, q.lat, 0, q.psi);
+      C.sync(0);
+      step(1.5, {});
+      D.frame(0.016, true);
+      hud();
+      await photo(name);
+    };
+  await look('far', 300);
+  await look('near', 70);
+  S.wantRain = true;
+  S.rain = 1;
+  step(1, {});
+  await look('rain-far', 220);
+  await look('rain-near', 60);
+  S.wantRain = false;
+  S.rain = 0;
+  C.nights.force('fog');
+  step(4, {});
+  await look('fog-far', 220);
+  await look('fog-near', 60);
+  C.nights.force(null);
+  D.menu().open('map');
+  step(0.5, {});
+  await photo('map');
+}
+
+// PART=flicker: pixels that go there and back over 30 frames, car standing, the clock running, with the lights and without
+// (and in rain); and what the lights cost to draw
+async function flicker() {
+  C.E.pop = () => {};
+  const e = list[0],
+    r = D.pipe.r,
+    view = document.getElementById('view'),
+    cv = document.createElement('canvas'),
+    g = cv.getContext('2d', { willReadFrequently: true });
+  C.roam();
+  C.career.state.current = CAR[e.chapter];
+  C.ev = null;
+  C.start(e.id);
+  for (let i = 0; i < 200 && C.mode !== 'run'; i++) step(1 / 60);
+  C.read = () => Object.assign(C.inp, { steer: 0, gas: 0, brake: 0 });
+  const J = N.JUNCTIONS[C.cr.checks[0].n],
+    { onRoad } = await import('./js/goldghost.js'),
+    pilot = await openpilot(C, { profile, k: PACE, skill: SKILL, turn: TURN });
+  for (const r of C.rivals) ((r.o.group.visible = false), (r.gone = 0));
+  r.info.autoReset = false;
+  for (const [name, back, rain] of [['far', 250, 0], ['near', 60, 0], ['rain', 60, 1]]) {
+    const u = pilot.T.line.findIndex((p, i) => i > 60 && Math.hypot(p.x - J.x, p.z - J.z) < back),
+      p = pilot.T.line[u],
+      q = onRoad(p.road, p.x, p.z, p.h);
+    C.put(3, q.s, q.lat, 0, p.road);
+    C.body.place(q.s, q.lat, 0, q.psi);
+    C.sync(0);
+    S.wantRain = !!rain;
+    S.rain = rain;
+    step(3);
+    const found = [];
+    for (const lit of [true, false]) {
+      C.openLights.list.forEach((m, i) => (m.material.visible = lit));
+      let prev, dir, flash, w, h, calls;
+      for (let f = 0; f < 30; f++) {
+        S.t += 0.1;
+        r.info.reset();
+        D.frame(1 / 60, false);
+        calls = `${r.info.render.calls} calls ${(r.info.render.triangles / 1e3).toFixed(0)}k`;
+        w = cv.width = view.width;
+        h = cv.height = view.height;
+        g.drawImage(view, 0, 0);
+        const d = g.getImageData(0, 0, w, h).data,
+          lum = new Float32Array(w * h);
+        for (let i = 0; i < w * h; i++) lum[i] = 0.3 * d[i * 4] + 0.59 * d[i * 4 + 1] + 0.11 * d[i * 4 + 2];
+        if (prev)
+          for (let i = 0; i < w * h; i++) {
+            const x = lum[i] - prev[i];
+            if (Math.abs(x) <= 40) continue;
+            const way = x > 0 ? 1 : -1;
+            if (dir[i] && dir[i] !== way) flash[i] = 1;
+            dir[i] = way;
+          }
+        else ((dir = new Int8Array(w * h)), (flash = new Uint8Array(w * h)));
+        prev = lum;
+      }
+      found.push(`${lit ? 'lit' : 'unlit'}: ${flash.reduce((a, v) => a + v, 0)} flashing pixels of ${w * h}, ${calls}`);
+    }
+    out.push(`${name}: ${found.join(' | ')}`);
+  }
+}
+
+// PART=menu: the event's card, and the road with the HUD, at W H (TOUCH=1 for a phone)
+async function menus() {
+  C.E.pop = () => {};
+  const e = list[0],
+    { onRoad } = await import('./js/goldghost.js');
+  C.roam();
+  C.career.state.current = CAR[e.chapter];
+  D.menu().event(e.id);
+  await new Promise(r => setTimeout(r, 1200));
+  await photo('card');
+  D.menu().close();
+  C.start(e.id);
+  for (let i = 0; i < 200 && C.mode !== 'run'; i++) step(1 / 60);
+  const J = N.JUNCTIONS[C.cr.checks[0].n],
+    pilot = await openpilot(C, { profile, k: PACE, skill: SKILL, turn: TURN }),
+    u = pilot.T.line.findIndex((p, i) => i > 60 && Math.hypot(p.x - J.x, p.z - J.z) < 150),
+    p = pilot.T.line[u],
+    q = onRoad(p.road, p.x, p.z, p.h);
+  C.put(3, q.s, q.lat, 0, p.road);
+  C.body.place(q.s, q.lat, 0, q.psi);
+  C.sync(0);
+  step(2);
+  D.menu().hud(C.hud());
+  D.frame(0.016, true);
+  await new Promise(r => setTimeout(r, 600));
+  await photo('road');
+}
+
+// PART=ways: alone on the road, the same driver takes the fewest corners, the shortest way and the best of both
+async function ways() {
+  C.E.pop = () => {};
+  for (const e of list) {
+    const row = [];
+    for (const [name, turn] of Object.entries(O['TU' + 'RN'])) {
+      C.roam();
+      C.career.state.current = CAR[e.chapter];
+      C.ev = null;
+      res = null;
+      C.start(e.id);
+      C.ev = { ...C.ev, traffic: 0 };
+      C.clearTraffic();
+      C.rivals.length = 0;
+      for (let i = 0; i < 300 && C.mode !== 'run'; i++) step(1 / 60);
+      const pilot = await openpilot(C, { profile, k: PACE, skill: SKILL, turn }),
+        corners = pilot.T.line.reduce((a, p, i, l) => a + (p.arc && !l[i - 1]?.arc ? 1 : 0), 0);
+      for (let i = 0; i < 36000 && !res; i++) step(1 / 60, {}, () => pilot.step());
+      row.push(`${name} ${pilot.T.line.length} m ${corners} corners ${res ? C.time.toFixed(1) : '-'} s (recovered ${pilot.recovered})`);
+    }
+    out.push(`${e.id} ${CAR[e.chapter]}: ${row.join(' | ')}`);
+  }
 }

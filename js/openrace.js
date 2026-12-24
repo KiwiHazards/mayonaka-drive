@@ -4,7 +4,7 @@
 // his own, with traffic about. The grid, the choosing of ways and their lines are plain data and run in Node.
 import { clamp } from './kit.js';
 import { ROAD, JUNCTIONS, streets } from './net.js';
-import { CityRace, lineOf, limits, openRects, project } from './cityrace.js';
+import { CityRace, lineOf, limits, openRects, inRects, project } from './cityrace.js';
 import { profile } from './drive.js';
 import { Lights } from './openlights.js';
 
@@ -516,6 +516,21 @@ export class OpenRace extends CityRace {
     Object.assign(this.pos, this.me());
     this.gone = camp.gone = clamp(this.total - this.rest(this.pos, this.got), 0, this.total - 1);
     this.steer(true);
+  }
+
+  /** A knock or a shove at a corner would swing a tail through the wall: straighten him as far as it takes */
+  square(r) {
+    const c = r.city;
+    if (r.down > 0) return;
+    const out = () =>
+      [-1, 1].some(f =>
+        [-1, 1].some(w => {
+          const s = sin(r.psi),
+            k = cos(r.psi);
+          return !inRects(this.rects, c.x + (s * f * r.len + k * w * r.wid) / 2, c.z + (-k * f * r.len + s * w * r.wid) / 2);
+        }),
+      );
+    for (let i = 0; i < 4 && out(); i++) r.psi = i < 3 ? c.h + (r.psi - c.h) * 0.5 : c.h;
   }
 
   // ------------------------------------------------------------ one step

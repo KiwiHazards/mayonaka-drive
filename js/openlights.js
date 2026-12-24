@@ -2,7 +2,7 @@
 // as what counts, and slow motes rising in it. Everything moves smoothly: nothing blinks. In rain it is streaked, in fog it swells.
 import { THREE, U, GLSL } from './kit.js';
 
-const HIGH = 46, // metres of the column
+const HIGH = 70, // metres of the column
   MOTES = 26,
   // state: colour, strength, height
   LOOK = {
@@ -32,7 +32,7 @@ function shape() {
 }
 const VERT = `uniform float uHigh,uReach; varying vec3 vP,vQ;
 void main(){ vec3 c=modelMatrix[3].xyz,to=cameraPosition-c; float flat_=max(length(to.xz),.001); vec3 right=vec3(to.z,0.,-to.x)/flat_, q=position, p=c;
-  if(q.z<.5){ float w=max(3.4,flat_*.02)*(1.+uMist*1.1); p+=right*q.x*w+vec3(0.,q.y*uHigh,0.); }
+  if(q.z<.5){ float w=max(4.6,flat_*.034)*(1.+uMist*1.1); p+=right*q.x*w+vec3(0.,q.y*uHigh,0.); }
   else if(q.z<1.5){ p+=vec3(q.x*uReach,.05,q.y*uReach); }
   else { float n=q.z-2.,f=fract(n*.618+uTime*(.045+.02*fract(n*.37))),a=n*2.4+uTime*.3*(mod(n,2.)-.5),r=.8+2.6*fract(n*.713), s=max(.11,length(to)*.0016);
     p+=vec3(cos(a)*r,f*uHigh*.55,sin(a)*r)+(right*q.x+vec3(0.,q.y,0.))*s; q.y=q.x*q.x+q.y*q.y; q.x=f; }
@@ -42,11 +42,11 @@ void main(){ if(uMirror>.5&&vP.y<.06) discard; float d=length(vP-cameraPosition)
   float far=(1.-fogAmt(d,0.)*.42)*mix(mist(d),1.,.55);
   if(vQ.z<.5){ float x=vQ.x,y=vQ.y, core=exp(-x*x*90.), halo=exp(-x*x*7.)*(1.-x*x), rise=smoothstep(0.,.015,y)*pow(1.-y,1.5);
     float band=.86+.14*sin(y*uHigh*.55-uTime*1.5);
-    a=(core*.85+halo*.36)*rise*band; a+=halo*exp(-y*22.)*.3; c=mix(c,vec3(1.4,1.3,1.15),core*.42*(1.-y));
+    a=(core*1.25+halo*.6)*rise*band; a+=halo*exp(-y*22.)*.3; c=mix(c,vec3(1.4,1.3,1.15),core*.42*(1.-y));
     if(uRain>.01){ float s=vnoise(vec2(x*16.,y*uHigh*.55+uTime*9.)); a*=1.+uRain*(smoothstep(.55,.9,s)*1.6-.22)*(1.-smoothstep(60.,190.,d)); a+=uRain*halo*rise*.09; }
     a*=.3+.7*smoothstep(3.,34.,length(vP.xz-cameraPosition.xz)); }
   else if(vQ.z<1.5){ float r=length(vQ.xy), w=max(.035,fwidth(r)*1.5), ring=exp(-pow((r-.9)/w,2.)), t=fract(uTime*.28), wave=exp(-pow((r-t*.9)/(w*2.2),2.))*sin(t*3.14159);
-    a=ring*.55+wave*.2+exp(-r*r*14.)*.5+smoothstep(1.,.2,r)*.07; a*=1.-smoothstep(.94,1.,r); }
+    a=ring*.8+wave*.3+exp(-r*r*14.)*.5+smoothstep(1.,.2,r)*.07; a*=1.-smoothstep(.94,1.,r); }
   else { float f=vQ.x; a=exp(-vQ.y*3.5)*(1.-step(1.,vQ.y))*sin(f*3.14159)*.8; c=mix(c,vec3(1.3),.3); }
   gl_FragColor=vec4(c*a*uPower*far*(1.-dayOut(vP)),1.); }`;
 

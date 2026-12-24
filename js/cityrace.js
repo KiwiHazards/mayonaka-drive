@@ -376,6 +376,8 @@ export class CityRace {
   beside(r) {
     return [r.city.u - this.u, r.city.e - this.e];
   }
+  /** Rival r's heading is set: a chance to straighten him (js/openrace.js) */
+  square(r) {}
   /** After everyone has moved: the slipstream, the rivals drawn, places and rules */
   after(dt, ahead) {
     const camp = this.camp,
@@ -396,6 +398,7 @@ export class CityRace {
         vis = near && hypot(c.x - here.x, c.z - here.z) < 500;
       g.visible = vis;
       r.psi = c.h + clamp(atan2(c.ve, max(r.v, 5)), -0.25, 0.25) + c.spin + camp.takedown.angle(r);
+      this.square(r);
       if (!vis) continue;
       g.position.set(c.x, 0, c.z);
       g.rotation.set(0, -r.psi, 0);
