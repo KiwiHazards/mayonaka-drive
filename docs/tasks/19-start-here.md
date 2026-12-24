@@ -28,7 +28,7 @@ Plans for the next features, taken from the best racing games and some that are 
 | 41 | [Radio stations and music panel](41-radio.md) | big | done |
 | 42 | [One save on every device](42-save-sync.md) | medium | done |
 | 43 | [Choose your own keys](43-keys.md) | small | done |
-| 44 | [A second car meet](44-second-meet.md) | medium | B |
+| 44 | [A second car meet](44-second-meet.md) | medium | done |
 | 45 | [The big map](45-map-expansion.md) | very big, in nine parts | part A alone, then side by side |
 
 **Being built now (December 2026):** the owner asked for all of them except 33 and 40, and for no work on gamepads beyond keeping what works. Agents follow [agents.md](agents.md); order: 41, 42, 30, 25, then 23, 39, 34, 24, 32, 27, then 28, 35, 31, 36, 38, then 37, 29, 43, 44.

@@ -51,6 +51,7 @@ export default function buildDowntown() {
     def: DEF,
     path: ROAD.hibiya.path,
     group,
+    low: layers[0].group, // the street level: the roof meet leaves it out
     trees: avenue.group,
     rm: streets.roads[0],
     rms: streets.roads,

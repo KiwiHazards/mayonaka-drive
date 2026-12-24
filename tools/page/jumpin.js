@@ -178,7 +178,9 @@ const save = () => {
 };
 const home = () => ({ di: S.di, road: C.road, s: b.s, lat: b.lat, psi: b.psi });
 
+const figures = () => JSON.stringify([b.width, b.length, b.off, b.spec]);
 if (part === 'cycle') {
+  const mine = figures();
   const n = runs || 200,
     seen = {},
     how = {};
@@ -230,6 +232,8 @@ if (part === 'cycle') {
       miss = now.di !== own.di || now.road !== own.road ? 1e9 : Math.hypot(now.s - own.s, now.lat - own.lat);
     off = Math.max(off, miss);
     if (miss > 0.05 || Math.abs(Math.cos(now.psi) - Math.cos(own.psi)) > 0.01) bad.push(`${road}: own car ${miss.toFixed(2)} m out after ${kind}: ${JSON.stringify(now)} left at ${own.di} ${own.road} ${own.s.toFixed(2)} ${own.lat.toFixed(2)}`);
+    // your car is your car again: its size, its weight and its engine, not those of the one you were in
+    if (!C.jump.on && figures() !== mine) bad.push(`${road}: own car came back changed after ${kind}: ${figures()} instead of ${mine}`);
     if (save() !== before) {
       saved++;
       const a = JSON.parse(before),

@@ -87,6 +87,7 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/openrace.mjs`, `tools/page/openrace.js PART=rate\|rules\|ways\|shots\|menu\|flicker`, `tools/openpilot.js` | Pick your own way: every way and order, leg times (Node, exits with 1); in the game: win rate and rivals (`KEENNESS=` tries another strength), rules, ways timed, pictures; the automatic driver that picks a way |
 | `tools/seasons.mjs [OLD_DIR]`, `tools/page/seasons.js PART=rules\|drive\|shots` | Seasons: date, saved choice, snow tyres, the eight events, older events untouched (Node, exits with 1); what each season switches on and off and the grip, the events driven, stills |
 | `tools/jumpin.mjs`, `tools/page/jumpin.js PART=cycle\|rules\|rate\|season\|stills IDS= RUNS= SEASON=` | Jump into traffic: how the kinds feel, rules, pay, the save (Node, exits with 1); in the game: in and out on every road, every challenge won and lost, how often an average driver wins, pictures |
+| `tools/page/meet.js MEETID=meet-bay\|meet-roof`, `tools/meet.mjs OUT W H keys\|touch\|pad\|visits [meet-roof]`, `tools/meetsave.mjs` | Both car meets in the game: who comes, what they say, offers, "Show yours" and its save, draw cost. A walk-through by real keys, touch or a made-up gamepad with stills; 40 visits counted for leftovers. The save in Node (all exit with 1) |
 | `tools/intro.mjs OUT W H phone\|desk logos\|save\|new` | The start-up: logos; an old player's start screen, one press into the campaign, account, loading a save, casual and back; a new player |
 | `tools/nightly.mjs`, `tools/page/nightly.js PART=a\|b\|c\|shots` | Tonight's list: 400 days per save, broken saves, no double pay, pay beside events (Node); every kind met once in the game, the screen in every style, the driving line |
 | `tools/messages.mjs`, `tools/page/messages.js PART=flow\|all\|rate`, `tools/page/rematch.js WHO= LEVEL= CAR= PACE= SKILL=0` | Messages: texts, pacing, money, saves (Node); in the game; how often the automatic driver wins on the loop; rematches downtown and on the pass driven over the line |
@@ -237,6 +238,8 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 | js/districts/avenue.js | The ginkgo avenue on Yasukuni-dori, hidden without a season |
 | js/jumpin.js, js/jumpin-lines.js | Jump into traffic, pure (Node): the kinds of car and their specs, tasks, `Run` (the four rules), pay, `cleanJumps`; the twelve drivers |
 | js/jumpin-ui.js, jumpin.css | The same in the game (`camp.jump`): the rise, choosing, the borrowed car in the hero's place (`E.lend`), the way there, handing the car back, what stands on the screen |
+| js/meet.js, meet.css | The car meets: `PLACES` (a place is data: where, who may come, talk, praise, camera, scene), walking round, offers, screens. Shiokaze Parking is `BAY` here. `camp.meet`; push to `camp.meet.offers` to add a button on a rival's car |
+| js/meet-roof.js | The meet on the roof of Hoshimi Parking: `ROOF` (its data, people, talk and scene) |
 | js/road.js | Road surface shader, tunnels, lamp posts |
 | js/cams.js | Ten cameras, in road space |
 | js/districts/*.js | The three districts (big files: grep, read by range) |
@@ -328,8 +331,13 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 - While `camp.jump.on`, `Campaign.update` does nothing but `jump.step`, with `mode` still `'roam'`. Something new that should go on
   meanwhile (weather, traffic) needs a line there; something that counts for the player's car must not.
 - `camp.put` ends a jump at once, unless jumpin-ui.js itself is moving the car.
+- `camp.fit()` does nothing during a jump: `fit(true)` gives the player's own size, weight and engine back. `PART=cycle` compares them.
 - A traffic car with `taken` set is in the player's hands: the pools must not use it again.
 - `body` is the borrowed car during a jump: anything that reads it to count something of yours must ask `camp.jump.on`.
+- A new meet is an entry in `PLACES` (js/meet.js) and one in `SHOPS` with `kind: 'meet'`. On the garage road `put` keeps `lat` within 2.1, so the marker has its own `lat` near where the car can be.
+- `quiet: true` on a shop keeps tonight's list from sending anybody there.
+- The roof meet hides downtown's street layer (`world[3].low`) while it is open, for draw calls. Something new that must be seen from the roof cannot go in that group.
+- On a roof nothing shelters from snow. Paint that must stay dark in winter needs a little emit (black gives no light).
 - A placeholder cars file (cars-stub.js) and districts/stub.js document the interfaces; 2d-prototype/ is the first version, kept for reference.
 
 ## Saving usage

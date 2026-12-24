@@ -1,15 +1,16 @@
-// Car meets: a parking area beside the bay, built on the first visit. Cars under sodium lamps, the people round them,
-// a camera that drifts and steps from car to car, and the screens that go with it (made by menu.js).
+// Car meets: a place to park, built on the first visit. Cars under lamps, the people round them, a camera that drifts
+// and steps from car to car, and the screens that go with it (made by menu.js). Each meet is data (PLACES): where it is,
+// who may come, what they say, its lamps and how it is built. The first is here, the second in meet-roof.js.
 // Deck space used below: u metres forward along the road, v metres out from it, y up. The centre of the aisle is 0, 0.
 import { THREE, U, Mesher, Atlas, NL, V3, clamp, lin, nightMaterial, glowMaterial, rng } from './kit.js';
 import { roadMaterial } from './road.js';
 import * as history from './history.js';
 import { NAMES } from './history-ui.js';
+import { ROOF } from './meet-roof.js';
 import { PART_IDS, EVENTS, RIVALS, SHOPS, rivalsFor, ratingFor, barsFor } from './career.js';
 
 export const NIGHT_KM = 10; // after showing your car, drive this far and it is another night
-const LAT = -36, // the aisle, metres from the middle of the road
-  RADIUS = 10.5, // the cars stand on an arc round it
+const RADIUS = 10.5, // the cars stand on an arc round it
   SLOTS = [0, -34, 34, -68, 68, -102, 102, -136].map(a => (a * Math.PI) / 180),
   SODIUM = '#ffac52';
 
@@ -169,6 +170,184 @@ const RARE = {
 };
 const PRAISE = ['Somebody has been busy.', 'That is a lot of hours under one car.', 'Look at that. It is all in the details.'];
 
+/** Shiokaze Parking: the deck over the bay */
+function bayScene({ meet, world, group, atlas, m, g, lamp, box, stand, pool, bays }) {
+  // the deck: the road's own wet asphalt, so it takes reflections and lamp light
+  meet.ground = meet.deck(world, -23, 23, -12.6, 15.5);
+  group.add(new THREE.Mesh(meet.ground.userData.geo, meet.ground));
+  m.set('#3a3644', 0.04);
+  box(0, -1.6, 15.75, 46.5, 1.75, 0.5);
+  box(-23.25, -1.6, 1.45, 0.5, 1.75, 28.6);
+  box(23.25, -1.6, 1.45, 0.5, 1.75, 28.6);
+  // railing over the view
+  m.set('#8a8496', 0.06, 0.5);
+  for (let u = -22.5; u <= 22.5; u += 1.8) box(u, 0.1, 15.5, 0.09, 1.0, 0.09);
+  for (const y of [0.62, 1.08]) box(0, y, 15.5, 45.4, 0.07, 0.11);
+  bays();
+  // sodium lamps
+  for (const [u, v] of [
+    [-13.5, 11],
+    [2.5, 14.4],
+    [15, 10.5],
+    [-12, -8],
+    [12, -8],
+  ]) {
+    const du = -u / Math.hypot(u, v),
+      dv = -v / Math.hypot(u, v),
+      hu = u + du * 1.5,
+      hv = v + dv * 1.5;
+    m.set('#4a4652', 0.02, 0.5).cyl(-v, 0, -u, 0.13, 0.09, 6.4, 6).bar([-v, 6.3, -u], [-hv, 6.55, -hu], 0.11);
+    m.set(SODIUM, 7).box(-hv, 6.36, -hu, 0.5, 0.14, 0.5, '');
+    m.set('#3a3640').box(-hv, 6.5, -hu, 0.62, 0.16, 0.62);
+    meet.cone(g, -hv, 6.35, -hu, 2.9, SODIUM, 0.11);
+    pool(hu, hv, 3.4, 3.4, SODIUM, 0.16);
+    lamp(hu, 5.9, hv, SODIUM, 19, 2.3, 0.55);
+  }
+
+  // vending machines: two of drinks and one of noodles
+  const face = (name, body, trim, rows) =>
+    atlas.draw(64, 100, c => {
+      c.fillStyle = body;
+      c.fillRect(0, 0, 64, 100);
+      c.fillStyle = trim;
+      c.fillRect(3, 3, 58, 16);
+      Atlas.text(c, name, 32 - Atlas.measure(name, 12) / 2, 5, body, 12);
+      const can = ['#d8423c', '#f0b73f', '#3f8f6b', '#3566b8', '#e8e4da', '#7a2f45'];
+      for (let j = 0; j < rows; j++) {
+        c.fillStyle = '#eefaff';
+        c.fillRect(4, 22 + j * 21, 56, 19);
+        for (let i = 0; i < 6; i++) {
+          c.fillStyle = can[(i + j * 2 + name.length) % can.length];
+          c.fillRect(7 + i * 9, 25 + j * 21, 6, 10);
+          c.fillStyle = 'rgba(255,255,255,.55)';
+          c.fillRect(8 + i * 9, 26 + j * 21, 1, 8);
+          c.fillStyle = i % 3 === 2 && j === 2 ? '#e0453c' : '#2a5ab8';
+          c.fillRect(7 + i * 9, 37 + j * 21, 6, 2);
+        }
+      }
+      c.fillStyle = '#10121c';
+      c.fillRect(8, 87, 48, 9);
+    });
+  const drinks = face('つめたい', '#1c4a9a', '#f4f8ff', 3),
+    warm = face('あったかい', '#a82c36', '#fff0d8', 3),
+    noodle = face('うどん', '#e8e0c8', '#c0302a', 2);
+  const vend = (u, v, rect) =>
+    stand(u, v, () => {
+      m.set('#2c2a36', 0.05, 0.4).box(0, 0, -0.36, 1.18, 1.96, 0.66);
+      m.set('#ffffff', 0.72, 0, 1).sign(rect, 0, 0.06, 0, 1.16, 1.86);
+    });
+  vend(-15.4, 5.2, drinks);
+  vend(-14.7, 6.5, warm);
+  vend(-13.9, 7.8, noodle);
+  pool(-13.6, 5.6, 2.6, 2.6, '#cfe4ff', 0.17);
+  lamp(-13.8, 1.7, 5.6, '#bcd8ff', 9, 1.4);
+  stand(-13, 8.9, () => m.set('#3a5a4a', 0.08).cyl(0, 0, 0, 0.27, 0.3, 0.85, 8).set('#1a1a20').cyl(0, 0.85, 0, 0.3, 0.28, 0.08, 8));
+
+  // the rest house: windows, a noren and its name in neon
+  const noren = atlas.draw(130, 40, c => {
+    [...'そばうどん'].forEach((ch, i) => {
+      c.fillStyle = '#1e2c6a';
+      c.fillRect(i * 26, 0, 25, 40);
+      Atlas.text(c, ch, i * 26 + 3, 11, '#f4ecd8', 20);
+    });
+    c.fillStyle = '#1e2c6a';
+    c.fillRect(0, 0, 128, 7);
+  });
+  const open = atlas.sign('軽食コーナー', { fg: '#8ff5dc', bg: '#12202a', size: 24, sub: 'OPEN ALL NIGHT', subSize: 12 });
+  stand(16.8, 6.2, () => {
+    m.building(0, 0, -2.6, 8.4, 3.3, 5, { wall: '#5a4a52', style: 1, seed: 0.62, bright: 1.1, cw: 2.8, fh: 3.3 });
+    m.set('#ffd9a0', 0.9).box(0, 0.05, -0.08, 2.6, 2.3, 0.06, '');
+    m.set('#2a1c20').box(0, 0.05, -0.04, 0.09, 2.3, 0.05, '');
+    m.set('#ffffff', 0.55, 0, 1).sign(noren, 0, 1.62, 0.06, 2.8);
+    m.set('#ffffff', 2.4, 0, 1).sign(open, 0, 3.5, -0.05, 4.6);
+    m.set('#6a2a30', 0.25).box(0, 2.55, 0.25, 8.6, 0.16, 0.7);
+  });
+  pool(14.6, 5.4, 3, 3, '#ffc478', 0.2);
+  lamp(14.4, 2.2, 5.4, '#ffc478', 11, 1.8);
+
+  // a green public telephone in its lit box
+  stand(11.6, 12.2, () => {
+    m.set('#8a96a0', 0.1, 0.6);
+    for (const x of [-0.48, 0.48]) for (const z of [-0.48, 0.48]) m.box(x, 0, z, 0.08, 2.3, 0.08);
+    m.box(0, 2.3, 0, 1.1, 0.22, 1.1);
+    m.set('#dff4ff', 1.5).box(0, 2.24, 0, 0.8, 0.05, 0.8, '');
+    m.set('#2f9a68', 0.5).box(0, 1.05, -0.28, 0.42, 0.5, 0.26).set('#14202a').box(0, 0, -0.3, 0.3, 1.05, 0.2);
+  });
+  pool(11.3, 11.8, 1.6, 1.6, '#cfeaff', 0.2);
+  lamp(11.4, 2, 11.9, '#bfe4ff', 7, 1.2);
+
+  // the name of the place on its post
+  const sign = atlas.sign('潮風パーキング', { fg: '#fff4e0', bg: '#14406a', size: 30, pad: 8, sub: 'SHIOKAZE PARKING', subSize: 14 }),
+    p = atlas.sign('P', { fg: '#ffffff', bg: '#1c56c8', size: 36, pad: 10 });
+  stand(-8.5, 13.6, () => {
+    m.set('#5a5668', 0.04, 0.4).box(-1.6, 0, -0.1, 0.16, 4.4, 0.16).box(1.6, 0, -0.1, 0.16, 4.4, 0.16);
+    m.set('#ffffff', 1.1, 0, 1).sign(sign, 0, 3.1, 0, 5.4);
+    m.set('#ffffff', 1.3, 0, 1).sign(p, 0, 4.55, 0, 1.3);
+  });
+  lamp(-8, 3.6, 12.4, '#8ab8ff', 9, 1.1);
+  // benches by the rail, and a cone someone forgot
+  for (const u of [-3, 7.2])
+    stand(u, 13.7, () => {
+      m.set('#8a5a3c', 0.12).box(0, 0.42, 0, 1.9, 0.09, 0.55).box(0, 0.62, -0.3, 1.9, 0.38, 0.07);
+      m.set('#33303c').box(-0.75, 0, 0, 0.1, 0.42, 0.5).box(0.75, 0, 0, 0.1, 0.42, 0.5);
+    });
+  m.set('#e8602a', 0.25).cyl(-10.8, 0, 13.2, 0.24, 0.05, 0.62, 8).set('#f4f0e8', 0.4).cyl(-10.8, 0.26, 13.2, 0.151, 0.115, 0.1, 8);
+  // two more lamps' worth of light on the faces of the cars
+  lamp(0, 4.6, 1, '#ffb878', 15, 0.8, 0.7);
+  lamp(-6, 3.4, -4, '#7a86ff', 12, 0.7);
+  lamp(7, 3.4, -3, '#ff6a9a', 12, 0.55);
+}
+
+// ---------------------------------------------------------------- the places
+const BAY = {
+  id: 'meet-bay',
+  name: 'Shiokaze Parking',
+  jp: '潮風パーキング',
+  lat: -36, // the aisle, metres from the middle of the road
+  yaw: 0, // the deck's u runs along the road, v out from it
+  shownKey: 'shown', // in the save: when the car was last shown here
+  blurb: 'Engines off, lights on. The bay smells of salt and canned coffee.',
+  sub: n => `${n} cars and yours`,
+  talk: TALK,
+  regulars: REGULARS,
+  rare: RARE,
+  praise: PRAISE,
+  poses: ['stand', 'hip', 'can', 'can', 'squat'],
+  coats: [
+    ['#1c1828', '#14121c'],
+    ['#4a1c2a', '#14161e'],
+    ['#182c40', '#1a1814'],
+    ['#4a4650', '#121018'],
+    ['#242e24', '#16141c'],
+  ],
+  hair: ['#14100e', '#2a1a12', '#14100e', '#3a2416', '#101018'],
+  build: bayScene,
+  /** Work in the car: what the people here come to see */
+  judge(car) {
+    const w = work(car),
+      story = history.storyFans(car); // a car that has been places
+    return { ...w, story, fans: w.fans + story };
+  },
+  hint: w => `Part levels ${w.parts}, changes to the look ${w.looks}${w.story ? ', and a story' : ''}. Somebody will notice.`,
+  /** The whole place from the road side: the camera and where it looks, as [u, y, v]. A tall screen looks along the row from one end */
+  whole(tall, sway, bob) {
+    const q = sway * 0.16 + (tall ? 1.15 : 0),
+      r = tall ? 23 : 15;
+    return {
+      from: [Math.sin(q) * r - (tall ? 0 : 1), (tall ? 11 : 4.3) + bob * 0.2, 3 - Math.cos(q) * r],
+      to: [0, tall ? -0.5 : 1.1, tall ? 3 : 4],
+      fov: tall ? 68 : 52,
+    };
+  },
+  /** and a couple watching the bay */
+  extras(put, r) {
+    put('lean', -0.5 + r(), 15.05, 0, 40);
+    put('lean', 0.5 + r() * 0.6, 15.05, 2, 40);
+    if (r() < 0.6) put('lean', -11 + r() * 3, 15.05, -11, 40);
+  },
+};
+export const PLACES = { [BAY.id]: BAY, [ROOF.id]: ROOF };
+
 /** Levels of parts fitted, and the looks that are not stock */
 function work(car) {
   const parts = PART_IDS.reduce((n, p) => n + (car?.parts?.[p] || 0), 0),
@@ -186,10 +365,29 @@ export class Meet {
     this.taken = new Set(); // cars from the pool that are standing here
     this.seed = null; // tests set this to choose who is there
     this.group = null;
+    this.sets = {}; // each place, built on its first visit
+    this.at = null; // {s, lat}: the middle of its aisle on the road
+    this.place = BAY;
+    this.next = null; // tests name the place to go to
+    this.gossiped = false;
+    this.pool = new Set(); // rivals who may be challenged tonight
     this.ui = null; // {go, render, back, act, pop, say, sound}: menu.js, for offers that open screens of their own
     /** Buttons on a rival's car. when(rivalId) shows it, label is a string or (rivalId) => string, go(rivalId) is the press. */
     const prize = id => `Challenge · ¥${C.career.prize(id).cash.toLocaleString('en-US')}`;
-    this.offers = [{ id: 'challenge', label: prize, when: id => !!RIVALS[id], go: id => this.challenge(id) }];
+    this.offers = [
+      {
+        id: 'tandem',
+        label: () => 'Tandem on the ramps',
+        when: id => !!this.tandemFor(id),
+        go: id => this.ui.act('startEvent', this.tandemFor(id)),
+      },
+      {
+        id: 'challenge',
+        label: id => (this.place.loop ? prize(id).replace('Challenge', 'Loop race') : prize(id)),
+        when: id => !!RIVALS[id] && this.pool.has(id),
+        go: id => this.challenge(id),
+      },
+    ];
     this.cp = V3(0, 0, 0);
     this.cl = V3(0, 0, 0);
     this.tp = V3(0, 0, 0);
@@ -201,11 +399,14 @@ export class Meet {
   }
 
   // ---------- coming and going ----------
-  enter() {
+  enter(id = this.next || (this.C.near?.kind === 'meet' ? this.C.near.id : BAY.id)) {
     const C = this.C,
       E = C.E,
-      spot = SHOPS.find(s => s.kind === 'meet');
+      place = PLACES[id],
+      spot = SHOPS.find(s => s.id === id);
+    this.place = place;
     this.spot = spot;
+    this.at = { s: place.s ?? spot.s, lat: place.lat };
     if (C.mode === 'roam') C.ret = { di: E.S.di, road: E.S.road, s: E.S.s, lat: C.body.lat };
     C.clearRivals();
     C.ev = null;
@@ -217,12 +418,13 @@ export class Meet {
     E.rain(false);
     E.S.rain = 0;
     for (const k in C.inp) C.inp[k] = 0;
-    C.put(spot.di, spot.s, LAT, 0);
+    C.put(spot.di, this.at.s, this.at.lat, 0, spot.road);
     const world = E.worlds()[spot.di];
     this.build(world);
     this.group.visible = true;
     this.on = true;
-    this.roads = [...(world.rms || [world.rm]), this.ground];
+    place.around?.(this, true);
+    this.roads = [...(world.rms || [world.rm]), ...(this.ground ? [this.ground] : [])];
     this.visits++;
     this.lineup();
     this.i = 0;
@@ -235,16 +437,26 @@ export class Meet {
     if (!this.on) return;
     this.on = false;
     this.group.visible = false;
+    this.place.around?.(this, false);
     for (const x of this.list) if (x.o && !x.me) x.o.group.visible = false;
     this.list = [];
     this.taken.clear();
   }
   /** Out of the meet through the fade, back on the road in free roam, then the battle */
   challenge(id) {
-    const name = RIVALS[id].name;
+    const name = RIVALS[id].name,
+      to = this.place.loop;
+    // no highway battle on a roof: leaving puts you down on the loop, and it starts there
+    if (to) this.C.ret = { ...to };
     this.ui.act('resume', () => {
       if (!this.C.battle.challenge(id)) this.ui.pop(`${name} is not up for it just now`, 'warn');
     });
+  }
+  /** The drift for two this rival can be asked for from here, if you have come far enough */
+  tandemFor(id) {
+    const ev = this.place.tandem?.[id],
+      c = this.C.career;
+    return ev && c.status(ev).status !== 'locked' && c.eligible(ev).ok ? ev : null;
   }
   drag0() {
     Object.assign(this.C.E.rig.drag, { x: 0, y: 0, t: 0, zoom: 1 });
@@ -278,13 +490,17 @@ export class Meet {
     // whoever has a car of yours to win back comes first, whatever the chapter: this is the only place to ask them
     const holds = new Set(career.state.slip?.lost.filter(x => !x.tried).map(x => x.r));
     holds.forEach(id => pool.add(id));
-    const rivals = shuffle([...pool])
-        .sort((a, b) => holds.has(b) - holds.has(a))
-        .slice(0, 4 + ((r() * 3) | 0)),
-      others = Math.min(7, rivals.length + 1 + (r() < 0.45 ? 1 : 0)),
+    const place = this.place;
+    this.pool = pool;
+    const rivals = place.rivals
+        ? place.rivals(pool, holds, r, shuffle, chapter)
+        : shuffle([...pool])
+            .sort((a, b) => holds.has(b) - holds.has(a))
+            .slice(0, 4 + ((r() * 3) | 0)),
+      others = Math.min(7, rivals.length + (place.least || 1) + (r() < 0.45 ? 1 : 0)),
       rare = r() < 1 / 6,
-      regulars = shuffle([...REGULARS]).slice(0, others - rivals.length);
-    if (rare) regulars[0] = RARE;
+      regulars = shuffle([...place.regulars]).slice(0, others - rivals.length);
+    if (rare) regulars[0] = place.rare;
     const guests = shuffle([
       ...rivals.map(id => ({ id, ...RIVALS[id], ...career.rivalCar(id) })),
       ...regulars.map(g => ({ ...g, id: null, parts: {}, line: g.lines[(r() * g.lines.length) | 0] })),
@@ -309,8 +525,8 @@ export class Meet {
       // the road's own heading: 0 is along it, positive turns towards +lat, which is -v
       const psi = Math.atan2(-x.face[1], x.face[0]);
       if (x.me) {
-        C.put(this.spot.di, this.spot.s + u, LAT - v, 0);
-        C.body.psi = psi;
+        C.put(this.spot.di, this.at.s, this.at.lat, 0, this.spot.road);
+        C.body.psi = psi - this.place.yaw;
         C.sync(0);
         x.o = C.E.hero();
         this.settle(x);
@@ -325,7 +541,17 @@ export class Meet {
         x.o.update(this.pose);
       }
     });
+    this.gossip();
     this.furnish(r);
+  }
+  /** Something said once: a regular who has a story only for some drivers */
+  gossip() {
+    const g = this.place.gossip;
+    if (!g || this.gossiped || !g.when(this.C.career)) return;
+    const x = this.list.find(y => y.name === g.name);
+    if (!x) return;
+    x.line = g.line;
+    this.gossiped = true;
   }
   /** The player's car stands on the deck by the road's own reckoning, which curves: put it exactly in its bay */
   settle(x) {
@@ -342,7 +568,7 @@ export class Meet {
       q += dx * Math.sin(p.a) - dz * Math.cos(p.a);
       lat = dx * Math.cos(p.a) + dz * Math.sin(p.a);
     }
-    const psi = this.C.body.psi + path.at(this.spot.s).a - path.at(q).a;
+    const psi = this.C.body.psi + path.at(this.at.s).a - path.at(q).a;
     this.C.body.place(q, lat, 0);
     this.C.body.psi = psi;
     this.C.sync(0);
@@ -356,7 +582,7 @@ export class Meet {
     if (x.me) return null;
     if (!x.id) return x.line;
     const career = this.C.career,
-      t = TALK[x.id],
+      t = this.place.talk[x.id] || TALK[x.id],
       rec = career.record(x.id),
       duel = EVENTS.some(e => e.type === 'duel' && e.rivals[0] === x.id && career.state.done[e.id]),
       won = rec.won + (duel ? 1 : 0);
@@ -365,31 +591,33 @@ export class Meet {
     return career.state.current === x.car ? t.same : t.hello;
   }
   work() {
-    const car = this.C.career.car,
-      w = work(car),
-      story = history.storyFans(car); // a car that has been places
-    return { ...w, story, fans: w.fans + story };
+    return this.place.judge(this.C.career.car);
   }
   canShow() {
-    const s = this.C.career.state;
-    return s.shown == null || s.stats.km - s.shown >= NIGHT_KM;
+    const s = this.C.career.state,
+      was = s[this.place.shownKey];
+    return was == null || s.stats.km - was >= NIGHT_KM;
   }
   /** Once a night: fans for the work in your car. Returns {fans, who, text} or null. */
   show() {
     if (!this.canShow()) return null;
     const C = this.C,
       s = C.career.state,
-      { fans } = this.work();
+      w = this.work(),
+      { fans } = w;
     s.fans += fans;
-    s.shown = s.stats.km;
+    s[this.place.shownKey] = s.stats.km;
     C.save();
     const near = this.list.filter(x => !x.me && !x.rare),
       who = near[this.visits % near.length],
-      about = history.talking(C.career.car, this.visits); // something real from its book, when it has one
+      about = history.talking(C.career.car, this.visits), // something real from its book, when it has one
+      praise = this.place.praises?.(w, this.visits);
     return {
       fans,
       who: who.name,
-      text: about ? history.remark(about, NAMES, C.career.car.tale.s) : PRAISE[(this.visits + fans) % PRAISE.length],
+      text:
+        praise ||
+        (about ? history.remark(about, NAMES, C.career.car.tale.s) : this.place.praise[(this.visits + fans) % this.place.praise.length]),
     };
   }
   clock() {
@@ -412,13 +640,10 @@ export class Meet {
       bob = Math.sin(this.t * 0.13 + 1);
     let fov;
     if (!x) {
-      // the whole place, from the road side
-      // (a tall screen looks along the row from one end, so the cars stack up the picture)
-      const q = sway * 0.16 + (tall ? 1.15 : 0),
-        r = tall ? 23 : 15;
-      this.world(Math.sin(q) * r - (tall ? 0 : 1), (tall ? 11 : 4.3) + bob * 0.2, 3 - Math.cos(q) * r, tp);
-      this.world(0, tall ? -0.5 : 1.1, tall ? 3 : 4, tl);
-      fov = tall ? 68 : 52;
+      const w = this.place.whole(tall, sway, bob);
+      this.world(...w.from, tp);
+      this.world(...w.to, tl);
+      fov = w.fov;
     } else {
       const to = Math.atan2(x.in[0], x.in[1]),
         orbit = this.looking;
@@ -459,6 +684,7 @@ export class Meet {
     this.pose.dt = dt;
     this.pose.t = E.S.t;
     for (const c of this.list) if (!c.me) c.o.update(this.pose);
+    this.place.live?.(this, dt);
   }
   /** The dozen lamps of the car park */
   lamps() {
@@ -479,28 +705,27 @@ export class Meet {
   // ---------- the place itself, made once ----------
   build(world) {
     this.path = world.path;
-    if (this.group) return;
-    const s0 = this.spot.s;
-    this.M = world.path.frame(s0, LAT, 0, 0).clone();
-    this.yaw = -world.path.at(s0).a;
-    this.group = new THREE.Group();
-    const atlas = new Atlas(512),
+    const have = this.sets[this.place.id];
+    if (have) return Object.assign(this, have);
+    const { s: s0, lat } = this.at,
+      M = world.path.frame(s0, lat, 0, this.place.yaw).clone(),
+      group = new THREE.Group(),
+      atlas = new Atlas(512),
       mat = nightMaterial({ map: atlas.tex }),
       glow = glowMaterial(),
-      m = new Mesher().at(this.M),
-      g = new Mesher().at(this.M);
-    this.mat = mat;
-    this.lights = [];
+      m = new Mesher().at(M),
+      g = new Mesher().at(M);
+    Object.assign(this, { M, group, mat, lights: [], ground: null, anim: null, yaw: -world.path.at(s0).a + this.place.yaw });
     const lamp = (u, y, v, color, reach, power, down = 0) => {
       const p = this.world(u, y, v, V3(0, 0, 0));
-      this.lights.push({ x: p.x, y, z: p.z, r: reach, c: lin(color).map(c => c * power * 2.2), down });
+      this.lights.push({ x: p.x, y: p.y, z: p.z, r: reach, c: lin(color).map(c => c * power * 2.2), down });
     };
     // deck space to the mesher's own: x = -v, z = -u
     const box = (u, y, v, w, h, d, faces) => m.box(-v, y, -u, d, h, w, faces);
     const flat = (mesh, u0, v0, u1, v1, y, uv) => mesh.quad([-v0, y, -u0], [-v0, y, -u1], [-v1, y, -u1], [-v1, y, -u0], uv);
-    /** turned to face the aisle */
-    const stand = (u, v, fn) => {
-      m.move(-v, 0, -u, Math.atan2(v, u));
+    /** turned to face the aisle, or to (lu, lv) */
+    const stand = (u, v, fn, lu = 0, lv = 0) => {
+      m.move(-v, 0, -u, Math.atan2(v - lv, u - lu));
       fn();
       m.pop();
     };
@@ -508,147 +733,27 @@ export class Meet {
       g.set(color, k, 0, 1);
       flat(g, u - rz, v - rx, u + rz, v + rx, y);
     };
-
-    // the deck: the road's own wet asphalt, so it takes reflections and lamp light
-    this.ground = this.deck(world, -23, 23, -12.6, 15.5);
-    this.group.add(new THREE.Mesh(this.ground.userData.geo, this.ground));
-    m.set('#3a3644', 0.04);
-    box(0, -1.6, 15.75, 46.5, 1.75, 0.5);
-    box(-23.25, -1.6, 1.45, 0.5, 1.75, 28.6);
-    box(23.25, -1.6, 1.45, 0.5, 1.75, 28.6);
-    // railing over the view
-    m.set('#8a8496', 0.06, 0.5);
-    for (let u = -22.5; u <= 22.5; u += 1.8) box(u, 0.1, 15.5, 0.09, 1.0, 0.09);
-    for (const y of [0.62, 1.08]) box(0, y, 15.5, 45.4, 0.07, 0.11);
-    // bays and wheel stops
-    for (let i = 0; i < SLOTS.length; i++) {
-      const a = SLOTS[i];
-      m.move(-Math.cos(a) * RADIUS, 0, -Math.sin(a) * RADIUS, Math.atan2(Math.cos(a), Math.sin(a)));
-      m.set('#b9b3c4', 0.05);
-      for (const x of [-1.55, 1.55])
-        m.quad([x - 0.06, 0.008, 2.7], [x + 0.06, 0.008, 2.7], [x + 0.06, 0.008, -2.4], [x - 0.06, 0.008, -2.4]);
-      m.set('#8a8090', 0.04).box(-0.62, 0, -2.75, 0.55, 0.13, 0.2).box(0.62, 0, -2.75, 0.55, 0.13, 0.2);
-      m.pop();
-    }
-    // sodium lamps
-    for (const [u, v] of [
-      [-13.5, 11],
-      [2.5, 14.4],
-      [15, 10.5],
-      [-12, -8],
-      [12, -8],
-    ]) {
-      const du = -u / Math.hypot(u, v),
-        dv = -v / Math.hypot(u, v),
-        hu = u + du * 1.5,
-        hv = v + dv * 1.5;
-      m.set('#4a4652', 0.02, 0.5).cyl(-v, 0, -u, 0.13, 0.09, 6.4, 6).bar([-v, 6.3, -u], [-hv, 6.55, -hu], 0.11);
-      m.set(SODIUM, 7).box(-hv, 6.36, -hu, 0.5, 0.14, 0.5, '');
-      m.set('#3a3640').box(-hv, 6.5, -hu, 0.62, 0.16, 0.62);
-      this.cone(g, -hv, 6.35, -hu, 2.9, SODIUM, 0.11);
-      pool(hu, hv, 3.4, 3.4, SODIUM, 0.16);
-      lamp(hu, 5.9, hv, SODIUM, 19, 2.3, 0.55);
-    }
-
-    // vending machines: two of drinks and one of noodles
-    const face = (name, body, trim, rows) =>
-      atlas.draw(64, 100, c => {
-        c.fillStyle = body;
-        c.fillRect(0, 0, 64, 100);
-        c.fillStyle = trim;
-        c.fillRect(3, 3, 58, 16);
-        Atlas.text(c, name, 32 - Atlas.measure(name, 12) / 2, 5, body, 12);
-        const can = ['#d8423c', '#f0b73f', '#3f8f6b', '#3566b8', '#e8e4da', '#7a2f45'];
-        for (let j = 0; j < rows; j++) {
-          c.fillStyle = '#eefaff';
-          c.fillRect(4, 22 + j * 21, 56, 19);
-          for (let i = 0; i < 6; i++) {
-            c.fillStyle = can[(i + j * 2 + name.length) % can.length];
-            c.fillRect(7 + i * 9, 25 + j * 21, 6, 10);
-            c.fillStyle = 'rgba(255,255,255,.55)';
-            c.fillRect(8 + i * 9, 26 + j * 21, 1, 8);
-            c.fillStyle = i % 3 === 2 && j === 2 ? '#e0453c' : '#2a5ab8';
-            c.fillRect(7 + i * 9, 37 + j * 21, 6, 2);
-          }
-        }
-        c.fillStyle = '#10121c';
-        c.fillRect(8, 87, 48, 9);
-      });
-    const drinks = face('つめたい', '#1c4a9a', '#f4f8ff', 3),
-      warm = face('あったかい', '#a82c36', '#fff0d8', 3),
-      noodle = face('うどん', '#e8e0c8', '#c0302a', 2);
-    const vend = (u, v, rect) =>
-      stand(u, v, () => {
-        m.set('#2c2a36', 0.05, 0.4).box(0, 0, -0.36, 1.18, 1.96, 0.66);
-        m.set('#ffffff', 0.72, 0, 1).sign(rect, 0, 0.06, 0, 1.16, 1.86);
-      });
-    vend(-15.4, 5.2, drinks);
-    vend(-14.7, 6.5, warm);
-    vend(-13.9, 7.8, noodle);
-    pool(-13.6, 5.6, 2.6, 2.6, '#cfe4ff', 0.17);
-    lamp(-13.8, 1.7, 5.6, '#bcd8ff', 9, 1.4);
-    stand(-13, 8.9, () => m.set('#3a5a4a', 0.08).cyl(0, 0, 0, 0.27, 0.3, 0.85, 8).set('#1a1a20').cyl(0, 0.85, 0, 0.3, 0.28, 0.08, 8));
-
-    // the rest house: windows, a noren and its name in neon
-    const noren = atlas.draw(130, 40, c => {
-      [...'そばうどん'].forEach((ch, i) => {
-        c.fillStyle = '#1e2c6a';
-        c.fillRect(i * 26, 0, 25, 40);
-        Atlas.text(c, ch, i * 26 + 3, 11, '#f4ecd8', 20);
-      });
-      c.fillStyle = '#1e2c6a';
-      c.fillRect(0, 0, 128, 7);
-    });
-    const open = atlas.sign('軽食コーナー', { fg: '#8ff5dc', bg: '#12202a', size: 24, sub: 'OPEN ALL NIGHT', subSize: 12 });
-    stand(16.8, 6.2, () => {
-      m.building(0, 0, -2.6, 8.4, 3.3, 5, { wall: '#5a4a52', style: 1, seed: 0.62, bright: 1.1, cw: 2.8, fh: 3.3 });
-      m.set('#ffd9a0', 0.9).box(0, 0.05, -0.08, 2.6, 2.3, 0.06, '');
-      m.set('#2a1c20').box(0, 0.05, -0.04, 0.09, 2.3, 0.05, '');
-      m.set('#ffffff', 0.55, 0, 1).sign(noren, 0, 1.62, 0.06, 2.8);
-      m.set('#ffffff', 2.4, 0, 1).sign(open, 0, 3.5, -0.05, 4.6);
-      m.set('#6a2a30', 0.25).box(0, 2.55, 0.25, 8.6, 0.16, 0.7);
-    });
-    pool(14.6, 5.4, 3, 3, '#ffc478', 0.2);
-    lamp(14.4, 2.2, 5.4, '#ffc478', 11, 1.8);
-
-    // a green public telephone in its lit box
-    stand(11.6, 12.2, () => {
-      m.set('#8a96a0', 0.1, 0.6);
-      for (const x of [-0.48, 0.48]) for (const z of [-0.48, 0.48]) m.box(x, 0, z, 0.08, 2.3, 0.08);
-      m.box(0, 2.3, 0, 1.1, 0.22, 1.1);
-      m.set('#dff4ff', 1.5).box(0, 2.24, 0, 0.8, 0.05, 0.8, '');
-      m.set('#2f9a68', 0.5).box(0, 1.05, -0.28, 0.42, 0.5, 0.26).set('#14202a').box(0, 0, -0.3, 0.3, 1.05, 0.2);
-    });
-    pool(11.3, 11.8, 1.6, 1.6, '#cfeaff', 0.2);
-    lamp(11.4, 2, 11.9, '#bfe4ff', 7, 1.2);
-
-    // the name of the place on its post
-    const sign = atlas.sign('潮風パーキング', { fg: '#fff4e0', bg: '#14406a', size: 30, pad: 8, sub: 'SHIOKAZE PARKING', subSize: 14 }),
-      p = atlas.sign('P', { fg: '#ffffff', bg: '#1c56c8', size: 36, pad: 10 });
-    stand(-8.5, 13.6, () => {
-      m.set('#5a5668', 0.04, 0.4).box(-1.6, 0, -0.1, 0.16, 4.4, 0.16).box(1.6, 0, -0.1, 0.16, 4.4, 0.16);
-      m.set('#ffffff', 1.1, 0, 1).sign(sign, 0, 3.1, 0, 5.4);
-      m.set('#ffffff', 1.3, 0, 1).sign(p, 0, 4.55, 0, 1.3);
-    });
-    lamp(-8, 3.6, 12.4, '#8ab8ff', 9, 1.1);
-    // benches by the rail, and a cone someone forgot
-    for (const u of [-3, 7.2])
-      stand(u, 13.7, () => {
-        m.set('#8a5a3c', 0.12).box(0, 0.42, 0, 1.9, 0.09, 0.55).box(0, 0.62, -0.3, 1.9, 0.38, 0.07);
-        m.set('#33303c').box(-0.75, 0, 0, 0.1, 0.42, 0.5).box(0.75, 0, 0, 0.1, 0.42, 0.5);
-      });
-    m.set('#e8602a', 0.25).cyl(-10.8, 0, 13.2, 0.24, 0.05, 0.62, 8).set('#f4f0e8', 0.4).cyl(-10.8, 0.26, 13.2, 0.151, 0.115, 0.1, 8);
-    // two more lamps' worth of light on the faces of the cars
-    lamp(0, 4.6, 1, '#ffb878', 15, 0.8, 0.7);
-    lamp(-6, 3.4, -4, '#7a86ff', 12, 0.7);
-    lamp(7, 3.4, -3, '#ff6a9a', 12, 0.55);
-
-    this.group.add(m.mesh(mat));
+    /** bays and wheel stops round the aisle */
+    const bays = (paint = '#b9b3c4') => {
+      for (let i = 0; i < SLOTS.length; i++) {
+        const a = SLOTS[i];
+        m.move(-Math.cos(a) * RADIUS, 0, -Math.sin(a) * RADIUS, Math.atan2(Math.cos(a), Math.sin(a)));
+        m.set(paint, 0.05);
+        for (const x of [-1.55, 1.55])
+          m.quad([x - 0.06, 0.008, 2.7], [x + 0.06, 0.008, 2.7], [x + 0.06, 0.008, -2.4], [x - 0.06, 0.008, -2.4]);
+        m.set('#8a8090', 0.04).box(-0.62, 0, -2.75, 0.55, 0.13, 0.2).box(0.62, 0, -2.75, 0.55, 0.13, 0.2);
+        m.pop();
+      }
+    };
+    this.place.build({ meet: this, world, M, group, atlas, mat, glow, m, g, lamp, box, flat, stand, pool, bays });
+    group.add(m.mesh(mat));
     const gm = g.mesh(glow);
     gm.renderOrder = 10;
-    this.group.add(gm);
+    group.add(gm);
     this.people(glow);
-    this.C.E.scene.add(this.group);
+    this.C.E.scene.add(group);
+    const { yaw, lights, ground, anim, folk, crowd, pools } = this;
+    this.sets[this.place.id] = { M, group, mat, yaw, lights, ground, anim, folk, crowd, pools };
   }
   /** A flat sheet that the road shader draws as open asphalt: lat 5 has no paint on it, and s runs with u */
   deck(world, u0, u1, v0, v1) {
@@ -665,7 +770,7 @@ export class Meet {
           v = v0 + ((v1 - v0) * j) / k;
         this.world(u, 0, v, w);
         P.push(w.x, 0, w.z);
-        T.push(5, this.spot.s + u);
+        T.push(5, this.at.s + u);
         N.push(0, 1, 0);
       }
     for (let j = 0; j < k; j++)
@@ -701,30 +806,27 @@ export class Meet {
 
   // ---------- people ----------
   people(glow) {
-    const coats = [
-        ['#1c1828', '#14121c'],
-        ['#4a1c2a', '#14161e'],
-        ['#182c40', '#1a1814'],
-        ['#4a4650', '#121018'],
-        ['#242e24', '#16141c'],
-      ],
-      poses = ['stand', 'hip', 'can', 'squat', 'lean'];
+    const { coats, hair, caps } = this.place,
+      poses = ['stand', 'hip', 'can', 'squat', 'lean', ...(this.place.more || [])];
     this.folk = {};
     for (const pose of poses)
       this.folk[pose] = coats.map(([coat, legs], n) => {
         const m = new Mesher(),
           squat = pose === 'squat',
           rail = pose === 'lean',
-          hip = squat ? 0.42 : 0.86,
+          sit = pose === 'sit',
+          hip = squat ? 0.42 : sit ? 0.5 : 0.86,
           skin = '#8a6250',
           fwd = rail ? -0.22 : squat ? -0.12 : 0,
           chest = [0, hip + 0.56, fwd];
         m.set(legs, 0.02);
         for (const s of [-1, 1])
           if (squat) m.bar([s * 0.12, 0.42, 0.05], [s * 0.2, 0.5, -0.32], 0.15).bar([s * 0.2, 0.5, -0.32], [s * 0.2, 0.03, -0.24], 0.13);
+          else if (sit)
+            m.bar([s * 0.11, hip, 0], [s * 0.15, 0.48, -0.42], 0.16).bar([s * 0.15, 0.48, -0.42], [s * 0.17, 0.03, -0.46], 0.13);
           else m.bar([s * 0.11, hip, 0], [s * (pose === 'hip' ? 0.2 : 0.13), 0.04, s > 0 && rail ? 0.22 : 0], 0.16);
         m.set('#14121a', 0.02);
-        for (const s of [-1, 1]) m.box(s * (pose === 'hip' ? 0.2 : 0.13), 0, squat ? -0.28 : -0.05, 0.14, 0.08, 0.27);
+        for (const s of [-1, 1]) m.box(s * (pose === 'hip' ? 0.2 : 0.13), 0, squat ? -0.28 : sit ? -0.5 : -0.05, 0.14, 0.08, 0.27);
         // jacket with the shoulders of the decade
         m.set(coat, 0.04, 0.18)
           .bar([0, hip - 0.04, 0.01], [0, hip + 0.3, fwd * 0.5], 0.33)
@@ -744,10 +846,18 @@ export class Meet {
             m.set(coat, 0.04, 0.18)
               .bar(a, [s * 0.24, 1.14, -0.3], 0.1)
               .bar([s * 0.24, 1.14, -0.3], [s * 0.02, 1.15, -0.45], 0.09);
-          else if (squat)
+          else if (pose === 'cross')
             m.set(coat, 0.04, 0.18)
-              .bar(a, [s * 0.3, 0.6, -0.2], 0.11)
-              .bar([s * 0.3, 0.6, -0.2], [s * 0.12, 0.55, -0.42], 0.09);
+              .bar(a, [s * 0.31, hip + 0.24, -0.06], 0.11)
+              .bar([s * 0.31, hip + 0.24, -0.06], [-s * 0.12, hip + 0.3 + s * 0.03, -0.23], 0.09);
+          else if (pose === 'sweep')
+            m.set(coat, 0.04, 0.18)
+              .bar(a, [s * 0.24, hip + 0.22, -0.16], 0.11)
+              .bar([s * 0.24, hip + 0.22, -0.16], [0.04, hip + 0.18 + s * 0.1, -0.36], 0.09);
+          else if (squat || sit)
+            m.set(coat, 0.04, 0.18)
+              .bar(a, [s * 0.3, hip + 0.18, -0.2], 0.11)
+              .bar([s * 0.3, hip + 0.18, -0.2], [s * 0.12, hip + 0.13, -0.42], 0.09);
           else
             m.set(coat, 0.04, 0.18)
               .bar(a, [s * 0.33, hip + 0.22, 0.02], 0.11)
@@ -756,10 +866,14 @@ export class Meet {
         if (pose === 'can') m.set('#e8423c', 0.8).cyl(0.13, hip + 0.4, -0.27, 0.035, 0.035, 0.12, 6);
         const hy = hip + 0.75;
         m.set(skin, 0.06).geo(new THREE.IcosahedronGeometry(0.115, 1), new THREE.Matrix4().setPosition(0, hy, fwd * 1.2));
-        m.set(['#14100e', '#2a1a12', '#14100e', '#3a2416', '#101018'][n], 0.02, 0.08).geo(
+        m.set(hair[n], 0.02, 0.08).geo(
           new THREE.IcosahedronGeometry(n % 2 ? 0.15 : 0.13, 1),
           new THREE.Matrix4().compose(V3(0, hy + 0.045, fwd * 1.2 + 0.035), new THREE.Quaternion(), V3(1, n % 2 ? 1.05 : 0.8, 1)),
         );
+        if (caps?.[n])
+          m.set(caps[n], 0.12)
+            .cyl(0, hy + 0.08, fwd * 1.2, 0.13, 0.11, 0.09, 8)
+            .box(0, hy + 0.09, fwd * 1.2 - 0.15, 0.17, 0.025, 0.12);
         return m;
       });
     this.crowd = new THREE.Mesh(new THREE.BufferGeometry(), this.mat);
@@ -797,16 +911,13 @@ export class Meet {
         pv = iu * x.side,
         by = (side, out) => [x.u + px * side - iu * out, x.v + pv * side - iv * out];
       const [u, v] = by(1.65, (r() - 0.3) * 1.2);
-      put(['stand', 'hip', 'can', 'can', 'squat'][(r() * 5) | 0], u, v, x.u * 0.3, x.v * 0.3);
+      put(this.place.poses[(r() * 5) | 0], u, v, x.u * 0.3, x.v * 0.3);
       if (!x.me && r() < 0.45) {
         const [bu, bv] = by(1.9 + r() * 0.5, 1.4 + r());
         put(r() < 0.5 ? 'stand' : 'hip', bu, bv, u, v);
       }
     });
-    // and a couple watching the bay
-    put('lean', -0.5 + r(), 15.05, 0, 40);
-    put('lean', 0.5 + r() * 0.6, 15.05, 2, 40);
-    if (r() < 0.6) put('lean', -11 + r() * 3, 15.05, -11, 40);
+    this.place.extras(put, r);
     for (const [o, m] of [
       [this.crowd, crowd],
       [this.pools, pools],
@@ -880,10 +991,11 @@ export function meetScreens(kit) {
         h('span', { class: 'meet-count', text: m.i ? `${m.i} of ${n}` : '' }),
         leave,
       );
+    const place = m.place;
     if (!x)
-      return card('Shiokaze Parking', [
-        head('Shiokaze Parking', '潮風パーキング', `${m.clock()} · ${n - 1} cars and yours`),
-        h('p', { class: 'meet-line', text: 'Engines off, lights on. The bay smells of salt and canned coffee.' }),
+      return card(place.name, [
+        head(place.name, place.jp, `${m.clock()} · ${place.sub(n - 1)}`),
+        h('p', { class: 'meet-line', text: place.blurb }),
         h(
           'footer',
           {},
@@ -900,11 +1012,7 @@ export function meetScreens(kit) {
         model(x.car, x.parts),
         h('p', {
           class: 'meet-line',
-          text:
-            m.said ||
-            (can
-              ? `Part levels ${w.parts}, changes to the look ${w.looks}${w.story ? ', and a story' : ''}. Somebody will notice.`
-              : `You have shown it tonight. Drive ${NIGHT_KM} km and it is another night.`),
+          text: m.said || (can ? place.hint(w) : `You have shown it tonight. Drive ${NIGHT_KM} km and it is another night.`),
         }),
         h(
           'footer',

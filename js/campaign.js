@@ -272,9 +272,10 @@ export class Campaign {
     this.E.P.skid?.(0);
   }
   /** Seat the player in the chosen car with its parts and paint */
-  fit() {
+  /** back: your own again after another's (js/jumpin-ui.js), which nothing else may cut short */
+  fit(back) {
     if (this.job?.patrol) return this.job.seat(); // a police car for the night
-    if (this.jump.lent) return; // somebody else's car for a minute
+    if (this.jump.lent && !back) return; // somebody else's car for a minute
     const c = this.career,
       id = c.state.current,
       h = this.E.useCar(id, c.state.cars[id].look || {}, c.worn(id)),
@@ -348,7 +349,7 @@ export class Campaign {
           if (st !== 'locked' && (!has || e.id === this.wanted || (has.st === 'done' && has.e.id !== this.wanted))) at[e.spot] = { e, st };
         }
       for (const { e } of Object.values(at)) add(e, e.type, KERB);
-      for (const s of SHOPS) if (here(s) && this.career.welcome(s)) add(s, s.kind, KERB);
+      for (const s of SHOPS) if (here(s) && this.career.welcome(s)) add(s, s.kind, s.lat ?? KERB);
       for (const t of TRAPS) if (here(t)) add(t, 'trap', 0);
     } else if (this.job) {
       for (const p of this.job.lights) if (here(p)) add(p, 'job', 0, 'race');

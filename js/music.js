@@ -2107,6 +2107,14 @@ const Music = (() => {
         air(t + e * 3, 0.8, 'highpass', 6000, 6000, 0.6, 0.08 * a);
         break;
       }
+      case 'tick': // metal cooling: two tiny clicks
+        air(t, 0.018, 'bandpass', 4200, 3600, 6, 0.05 * a, 0.001, 0.3);
+        air(t + 0.11 + Math.random() * 0.2, 0.014, 'bandpass', 3100, 2800, 7, 0.035 * a, 0.001, 0.3);
+        break;
+      case 'gust': // wind over a parapet
+        air(t, 3.2, 'bandpass', 320, 640, 1.6, 0.09 * a, 1.4, -0.5);
+        air(t + 0.6, 2.8, 'bandpass', 700, 420, 3, 0.04 * a, 1.2, 0.5);
+        break;
       case 'cheer': // a small crowd behind a rail: two rising voices of noise, and a few claps
         air(t, 1.5, 'bandpass', 620, 1150, 1.1, 0.2 * a, 0.22, -0.4);
         air(t + 0.08, 1.7, 'bandpass', 900, 1700, 1.4, 0.13 * a, 0.3, 0.45);

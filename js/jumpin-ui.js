@@ -1074,7 +1074,7 @@ export function createJumpin(E, camp) {
   function seat() {
     const b = body();
     E.lend(null);
-    camp.fit();
+    camp.fit(true);
     b.nitro = own.nitro;
     b.place(own.s, own.lat, 0, own.psi);
     camp.passed = {};

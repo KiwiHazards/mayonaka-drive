@@ -96,7 +96,7 @@ function way(a, b) {
   const len = dir => route({ road: roadOf(a), s: a.s, dir }, { road: roadOf(b), s: b.s })?.len ?? Infinity;
   return Math.min(len(1), len(-1));
 }
-export const stops = career => SHOPS.filter(s => career.welcome(s));
+export const stops = career => SHOPS.filter(s => !s.quiet && career.welcome(s));
 export const placeOf = id => SHOPS.find(s => s.id === id);
 
 // ---------------------------------------------------------------- one task of each kind: null if this player cannot do it
