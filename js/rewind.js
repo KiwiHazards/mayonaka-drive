@@ -343,6 +343,7 @@ function skill(r, camp) {
 function counters(r, camp) {
   camp.nightly?.keep(r);
   camp.taxi?.keep(r); // what a passenger is measuring
+  camp.legend?.keep(r); // the engine being followed
   camp.shadow?.keep(r); // what the run has shown of your habits
   camp.tale?.keep(r); // what the car's book will say of this drive
   const praise = camp.crowd?.praise;
@@ -709,6 +710,7 @@ export class Rewind {
         r.o.update(p);
       }
     c.taxi?.pose(); // the black car and the line
+    c.legend?.pose();
     c.ghost.step(0);
   }
 

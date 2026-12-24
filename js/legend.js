@@ -54,11 +54,7 @@ export const SCENES = [
     title: 'A shutter, down',
     jp: '閉じた扉',
     face: false,
-    lines: [
-      'You lifted off. I heard you do it.',
-      'Most people chase a sound with their foot down, and lose it.',
-      'Come another night.',
-    ],
+    lines: ['You lifted off. I heard you do it.', 'Most people chase a sound with their foot down, and lose it.', 'Come another night.'],
   },
   {
     title: 'A shutter, half up',

@@ -25,7 +25,7 @@ export const PUSH = 2, // seconds a push counts
   THREE = 150; // fans for the third in one race
 
 /** Bosses never crash, here or in any race or battle they turn up in */
-export const BOSSES = new Set([...EVENTS.filter(e => e.boss).flatMap(e => e.rivals || []), 'shadow']); // and who learns you
+export const BOSSES = new Set([...EVENTS.filter(e => e.boss).flatMap(e => e.rivals || []), 'shadow', 'onda']); // and who learns you, and the keeper
 export const fans = chapter => 30 + 10 * clamp(chapter | 0, 1, 5);
 
 /**

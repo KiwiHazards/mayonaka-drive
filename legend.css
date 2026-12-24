@@ -1,0 +1,138 @@
+/* Follow the sound: the glow of Show sounds, the offer of it, and the words at the shutter. */
+#hear {
+  position: absolute;
+  width: 46vmin;
+  height: 46vmin;
+  translate: -50% -50%;
+  z-index: 3;
+  pointer-events: none;
+  border-radius: 50%;
+  /* a warm middle and two rings going out from it: it has to read as a sound, not as one more lamp */
+  background: radial-gradient(
+    closest-side,
+    rgba(255, 246, 220, 0.95),
+    rgba(255, 180, 120, 0.7) 24%,
+    rgba(210, 130, 255, 0.3) 42%,
+    transparent 52%,
+    rgba(214, 220, 255, 0.95) 56%,
+    rgba(150, 160, 255, 0.25) 60%,
+    transparent 68%,
+    transparent 80%,
+    rgba(214, 220, 255, 0.75) 84%,
+    transparent 90%
+  );
+  transition:
+    left 0.18s linear,
+    top 0.18s linear,
+    opacity 0.18s linear;
+}
+#hear.calm {
+  transition: none;
+}
+#hear[hidden],
+#hearask[hidden],
+#onda[hidden] {
+  display: none;
+}
+#hearask,
+#onda {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  z-index: 5;
+  box-sizing: border-box;
+  color: #f7ead8;
+  background: rgba(18, 11, 30, 0.94);
+  border: 2px solid #9ca6ff;
+  font-size: 14px;
+  line-height: 1.4;
+}
+#hearask {
+  top: 12px;
+  width: min(340px, calc(100% - 24px));
+  padding: 8px 12px;
+}
+#hearask b,
+#onda h3 {
+  font-weight: 400;
+  color: #b9c2ff;
+}
+#hearask p {
+  margin: 3px 0 6px;
+}
+#hearask div {
+  display: flex;
+  gap: 8px;
+}
+#hearask button,
+#onda button {
+  font: inherit;
+  color: #f7ead8;
+  background: #2b2340;
+  border: 2px solid #9ca6ff;
+  border-radius: 0;
+  padding: 6px 14px;
+  cursor: pointer;
+}
+#hearask > small {
+  display: block;
+  margin-top: 5px;
+  font-size: 12px;
+  color: #b7aecb;
+}
+#onda {
+  bottom: 12px;
+  width: min(520px, calc(100% - 24px));
+  padding: 10px 14px 12px;
+  max-height: calc(100% - 24px);
+  overflow: auto;
+}
+#onda h3 {
+  margin: 0 0 6px;
+  font-size: 16px;
+}
+#onda .onda-row {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+#onda .onda-face {
+  width: 120px;
+  height: 136px;
+  flex: none;
+  image-rendering: pixelated;
+  border: 2px solid #3f3760;
+}
+#onda cite {
+  display: block;
+  font-style: normal;
+  font-size: 12px;
+  color: #ffc27a;
+}
+#onda p {
+  margin: 0 0 6px;
+  animation: onda-in 0.7s ease-out both;
+}
+#onda button {
+  display: block;
+  margin-left: auto;
+}
+@keyframes onda-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #onda p {
+    animation: none;
+  }
+}
+@media (max-width: 500px) {
+  #hearask {
+    top: 156px;
+  }
+  #onda .onda-face {
+    width: 90px;
+    height: 102px;
+  }
+}

@@ -35,8 +35,7 @@ export function snap(x, z, road) {
 }
 
 /** The crossings on a street: {u along it, x, z} */
-const nodesOf = a =>
-  a.axis ? XS.map(x => ({ u: x, x, z: ZS[a.k] })) : ZS.map(z => ({ u: z, x: XS[a.k], z }));
+const nodesOf = a => (a.axis ? XS.map(x => ({ u: x, x, z: ZS[a.k] })) : ZS.map(z => ({ u: z, x: XS[a.k], z })));
 
 /** The shortest way along the streets from one snapped place to another: {d, via: corners in order, then the far place} */
 export function along(a, A, b, B) {
