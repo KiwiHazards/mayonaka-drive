@@ -209,7 +209,7 @@ async function rules() {
     drive(4, () => ({ gas: 0.8 }));
     b.place(b.s, 0, 0, Math.PI / 2);
     const u = C.cr.u;
-    C.rivals.forEach(r => (r.city.u = Math.min(r.city.u, u - 25 - 8 * C.rivals.indexOf(r))));
+    C.rivals.forEach(r => (r.city.u = Math.max(0, Math.min(r.city.u, u - 25 - 8 * C.rivals.indexOf(r)))));
     let still = 0,
       out_ = 0;
     drive(30, () => ({ brake: 0, gas: 0 }), () => {

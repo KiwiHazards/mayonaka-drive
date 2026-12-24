@@ -9,6 +9,7 @@ import * as book from './carbook.js';
 import * as history from './history.js';
 export { modelOf } from './finds.js';
 import { cleanNights } from './nights.js';
+import { SEASONS, SNOW_TYRES, cleanSeason } from './seasons.js';
 import { cleanDesign } from './livery.js';
 import { NIGHT, cleanGen } from './gen.js';
 
@@ -633,6 +634,10 @@ const SPOT = {
   // the rival who learns you
   d5: [3, 800, 'hibiya'],
   d6: [3, 1050, 'yasukuni'],
+  // pick your own way (js/openrace.js): three starts of their own
+  o1: [3, 345, 'hakusan'],
+  o2: [3, 130, 'chuo'],
+  o3: [3, 570, 'showa'],
   // Hoshimi Parking: at the foot of its ramp, and up on the roof
   g1: [5, 30, 'garage'],
   g2: [5, 904, 'garage'],
@@ -646,6 +651,12 @@ const SPOT = {
   n5: [3, 560, 'harumi'],
   n6: [3, 545, 'yasukuni'],
   n7: [0, 520],
+  // the seasons' events (only one season's are ever out)
+  h1: [4, 1400, 'pass'],
+  h2: [0, 1355],
+  h3: [2, 1360],
+  h4: [1, 1070],
+  h5: [3, 360, 'yasukuni'],
   // straight roads for drag races, and the run-up to the bridge jump
   q1: [0, 450],
   q2: [2, 830],
@@ -1660,7 +1671,7 @@ EVENTS.push(
     'dark3',
     'race',
     'n5',
-    COURSE('n5', 2, 3840, 'harumi', 'showa', 'kuramae', 'hibiya', 'harumi'),
+    COURSE('n5', 2, 3811, 'harumi', 'showa', 'kuramae', 'hibiya', 'harumi'),
     'A',
     'By headlight',
     '前照灯だけ',
@@ -1923,7 +1934,7 @@ EVENTS.push(
     2,
     'shadow2',
     'd5',
-    COURSE('d5', 2, 4830, 'hibiya', 'yasukuni', 'chuo', 'harumi', 'hibiya'),
+    COURSE('d5', 2, 1971, 'hibiya', 'yasukuni', 'chuo', 'harumi', 'hibiya'),
     'Second page',
     '二頁目',
     'Closed streets, four corners, and somebody who has been counting.',
@@ -1933,11 +1944,11 @@ EVENTS.push(
     4,
     'shadow4',
     'd6',
-    COURSE('d6', 2, 4830, 'yasukuni', 'chuo', 'sotobori', 'showa', 'yasukuni'),
+    COURSE('d6', 2, 2851, 'yasukuni', 'showa', 'sotobori', 'chuo', 'yasukuni'),
     'Fourth page',
     '四頁目',
     'They chose the streets this time. They have clearly walked them.',
-    -0.055,
+    -0.02,
   ),
   SHADOW(5, 'shadow5', 's6', M(4200), 'Fifth page', '五頁目', 'The expressway, emptied for you. The last pages are thin.', -0.025),
   SHADOW(6, 'shadow6', 'r2', L(1), 'Last page', '最後の頁', 'One whole lap. After it you may look at them.'),
@@ -2015,12 +2026,190 @@ EVENTS.push(
     ),
   ),
 );
+// Pick your own way (js/openrace.js): checkpoints at junctions downtown and no road between them. checks: their names, the finish last;
+// free: from which to which of them may be taken in any order. rivals: the careful one, the one who takes the short streets, the one
+// who follows you. dist: about the quickest way. beside and late: needed for nothing and counted for nothing else
+// keen: how hard their engines and nerve are, so that an average driver wins about half
+const OPEN = (chapter, id, spot, dist, keen, cls, checks, free, name, jp, blurb, rivals, traffic, cash, fans) =>
+  ev(chapter, id, 'race', spot, { open: true, dist, checks, free }, cls, name, jp, blurb, rivals, traffic, cash, fans, {
+    keen,
+    beside: true,
+    late: true,
+  });
+EVENTS.push(
+  OPEN(
+    2,
+    'open1',
+    'o1',
+    3230,
+    1.03,
+    'B',
+    ['Ochanomizu', 'Higashi-Ginza', 'Shimbashi', 'Sudacho'],
+    null,
+    'Pick your own way',
+    '道は自由',
+    'Four lights in the centre and no road between them. Fewer corners can beat a shorter way.',
+    ['saeko', 'hideo', 'mari'],
+    0.35,
+    900000,
+    800,
+  ),
+  OPEN(
+    3,
+    'open2',
+    'o2',
+    4880,
+    0.85,
+    'A',
+    ['Okachimachi', 'Jimbocho', 'Ginza 4-chome', 'Toranomon', 'Iwamotocho', 'Sudacho'],
+    [3, 5],
+    'Six lanterns',
+    '六つの灯',
+    'Three lights in order, then two in whichever order you like, then home.',
+    ['kaoru', 'jun', 'yuki'],
+    0.4,
+    1750000,
+    1300,
+  ),
+  OPEN(
+    4,
+    'open3',
+    'o3',
+    5410,
+    0.75,
+    null,
+    ['Ochanomizu', 'Ginza 8-chome', 'Jimbocho', 'Suehirocho', 'Shiodome', 'Hibiya', 'Ogawamachi', 'Ginza 4-chome'],
+    [3, 7],
+    'The whole centre',
+    '都心ぜんぶ',
+    'Eight lights. The last four before the finish are yours to order. Nobody will tell you the best way.',
+    ['emi', 'shin', 'tetsuya'],
+    0.4,
+    3200000,
+    2300,
+  ),
+);
+// Seasons (js/seasons.js): two events for each time of the year, there in that season only. On start spots of their own. late and
+// beside, so they count for nothing else.
+const SEASON = (season, id, type, at, len, cls, name, jp, blurb, rivals, traffic, more) =>
+  ev(2, id, type, at, len, cls, name, jp, blurb, rivals, traffic, 900000, 800, { season, beside: true, late: true, ...more });
+EVENTS.push(
+  SEASON(
+    'spring',
+    'spring1',
+    'time',
+    'h1',
+    TO('Tsukimi lookout', '月見峠展望台', 'pass', 3230, 1830),
+    'A',
+    'Blossom climb',
+    '花見の峠',
+    'The cherry trees on the pass are out. Up to the lookout while they last.',
+    [],
+    0.1,
+  ),
+  SEASON(
+    'spring',
+    'spring2',
+    'drift',
+    'h2',
+    M(800),
+    'B',
+    'Petal slides',
+    '花吹雪',
+    'Sideways down a street of falling petals.',
+    [],
+    0.1,
+    drift(800),
+  ),
+  SEASON(
+    'summer',
+    'summer1',
+    'race',
+    'h3',
+    M(2600),
+    'B',
+    'Fireworks night',
+    '花火の夜',
+    'The whole bay is looking up. The bridge is yours and three others.',
+    ['mari', 'nao', 'saeko'],
+    0.15,
+  ),
+  SEASON(
+    'summer',
+    'summer2',
+    'time',
+    'h4',
+    M(3000),
+    'B',
+    'Sudden shower',
+    '夕立',
+    'A warm downpour on the expressway, and a stopwatch.',
+    [],
+    0.3,
+    { rain: true },
+  ),
+  SEASON(
+    'autumn',
+    'autumn1',
+    'time',
+    'h5',
+    TO('Yasukuni-dori, east end', '靖国通り東', 'yasukuni', 1270, 910),
+    'B',
+    'Gold avenue',
+    '銀杏並木',
+    'The ginkgo are gold from end to end. Mind the leaves at the kerb.',
+    [],
+    0,
+    { closed: true, course: ['yasukuni'] },
+  ),
+  SEASON(
+    'autumn',
+    'autumn2',
+    'drift',
+    'h2',
+    M(800),
+    'B',
+    'Leaf sweeper',
+    '落葉の舞',
+    'Swing wide and the leaves will take you wider.',
+    [],
+    0.1,
+    drift(850),
+  ),
+  SEASON(
+    'winter',
+    'winter1',
+    'time',
+    'h4',
+    M(3000),
+    'B',
+    'First snow',
+    '初雪',
+    'The expressway before the ploughs. Less grip than rain: snow tyres earn their price here.',
+    [],
+    0.28,
+  ),
+  SEASON(
+    'winter',
+    'winter2',
+    'drift',
+    'h2',
+    M(800),
+    'B',
+    'White slides',
+    '雪の横滑り',
+    'Snow asks very little of you to let go.',
+    [],
+    0.1,
+    drift(800),
+  ),
+);
 const BY_ID = Object.fromEntries(EVENTS.map(e => [e.id, e]));
 /** Who is about at night: rivals first met in this chapter or the one before */
 const FIRST = Object.fromEntries(
   Object.keys(RIVALS).map(id => [
     id,
-    Math.min(...EVENTS.filter(e => e.rivals.includes(id) && e.road !== 'pass' && !e.least).map(e => e.chapter)),
+    Math.min(...EVENTS.filter(e => e.rivals.includes(id) && e.road !== 'pass' && !e.least && !e.season).map(e => e.chapter)),
   ]),
 );
 export const rivalsFor = chapter => Object.keys(RIVALS).filter(id => FIRST[id] === chapter || FIRST[id] === chapter - 1);
@@ -2182,6 +2371,7 @@ export class Career {
       if (fit) s.cars[id].gauge = fit;
       const mods = hot.cleanMods(obj(c).mods, s);
       if (mods.length) s.cars[id].mods = mods;
+      if (obj(c).snow === 1) s.cars[id].snow = 1; // snow tyres, only once bought
       const tale = history.clean(obj(c).tale); // what has happened to it: kept only once there is something
       if (tale) s.cars[id].tale = tale;
     }
@@ -2198,11 +2388,14 @@ export class Career {
     s.ending = clamp(d.ending | 0, 0, 2); // the ending: not yet offered, offered once, watched
     const nights = cleanNights(d.nights); // only the switch in Settings, and only while it is off
     if (nights) s.nights = nights;
+    const season = cleanSeason(d.season); // the switch in Settings, only while one season is picked
+    if (season) s.season = season;
     // highway battles: wins and losses against each rival, kept only once there are any
     for (const [id, r] of Object.entries(obj(d.rec))) {
       const [won, lost] = Array.isArray(r) ? r.map(n => Math.min(999, Math.floor(num(n)))) : [];
       if (RIVALS[id] && (won || lost)) (s.rec ||= {})[id] = [won || 0, lost || 0];
     }
+    if (d.gutter === 1) s.gutter = 1; // Haruka has told you about the drains of the pass
     // car meets: the distance driven when you last showed your car, kept only once you have
     if (typeof d.shown === 'number' && d.shown >= 0) s.shown = Math.min(d.shown, s.stats.km);
     const own = notes.cleanNotes(d.notes, BY_ID, CAR_IDS, CLASSES); // your notes on the events, once there are any
@@ -2400,6 +2593,14 @@ export class Career {
     if (!this.pay(cost)) return fail('Not enough money');
     c.look = cleanLook({ ...c.look, ...look }, this.gift, this.page);
     for (const k in LOOK_COST) if (c.look[k] && !c.owned.includes(k + c.look[k])) c.owned.push(k + c.look[k]);
+    return { ok: true };
+  }
+  /** Snow tyres go with one car and stay on it: they change nothing off the snow */
+  buySnow(id) {
+    if (!this.owns(id)) return fail('You do not own it');
+    if (this.state.cars[id].snow) return fail('Already yours');
+    if (!this.pay(SNOW_TYRES.price)) return fail('Not enough money');
+    this.state.cars[id].snow = 1;
     return { ok: true };
   }
   ownsGauge(k) {
@@ -2629,6 +2830,8 @@ export class Career {
   status(eventId) {
     const e = BY_ID[eventId];
     if (!e) return { status: 'locked', reason: 'Unknown event' };
+    // a season's events are there in their season only. career.season is set by js/seasons.js, never saved
+    if (e.season && e.season !== this.season) return { status: 'locked', reason: `Comes back in ${SEASONS[e.season].name.toLowerCase()}` };
     if (this.state.done[eventId]) return { status: 'done', reason: '' };
     if (e.least) return this.xOpen ? { status: 'open', reason: '' } : { status: 'locked', reason: 'Win Moonrise or own a class X car' };
     if (e.shadow > 1 && !this.state.done['shadow' + (e.shadow - 1)]) return { status: 'locked', reason: 'Win the page before it' };

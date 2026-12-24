@@ -12,6 +12,7 @@ import { Door } from './garagedoor.js';
 import { Tandem } from './tandem.js';
 import { Crowd } from './crowd.js';
 import { passTraffic, passRival, passRace } from './passdrive.js';
+import { Hook, tell } from './gutter.js';
 import { arms } from './cams.js';
 import { Body, profile, accel, lapTime } from './drive.js';
 import { HULL, hull, box, collide } from './crash.js';
@@ -48,12 +49,14 @@ import { createMail } from './messages-ui.js';
 import { Shadow } from './shadow-drive.js';
 import { whoIs } from './shadow.js';
 import { CityRace } from './cityrace.js';
+import { OpenRace } from './openrace.js';
 import { DragRace } from './drag.js';
 import { Leap } from './leap.js';
 import { LastTrain } from './train.js';
 import { Rewind } from './rewind.js';
 import { Replay } from './replay.js';
 import { createGroove } from './bandleader.js';
+import { Seasons, wetOf } from './seasons.js';
 import { ALL3, Career, CAR_STATS, EVENTS, TRAPS, RIVALS, SHOPS, eventLength, specOf } from './career.js';
 const { GARAGE } = tower,
   HALF = 7.6, // past this inside a crossing the car belongs to the other road
@@ -89,6 +92,7 @@ export class Campaign {
     this.duo = null; // the rival of a tandem
     this.career = new Career(saved);
     this.nights = new Nights(this);
+    this.seasons = new Seasons(this); // the time of year, see js/seasons.js
     this.blackout = new Blackout(this); // power cuts and the headlamp switch
     this.paths = E.defs.map(d => new Path([[TUN + 30, 1 / 200], ...d.segs, [TUN + 30, 1 / 200]]));
     this.off = [];
@@ -106,7 +110,7 @@ export class Campaign {
             from: this.G(e.di, e.s),
             skill: e.type === 'tofu' ? 0.74 : 0.9,
             line: e.type === 'tofu' ? 1 : 0.62,
-            wet: e.rain ? 1 : 0,
+            wet: wetOf(e),
           }) *
             (1.09 + 0.32 * e.traffic) +
           1);
@@ -132,6 +136,7 @@ export class Campaign {
     this.tools = new Tools(this); // spikes, jammers and the like, for both sides
     this.heli = new Heli(this);
     this.log = new DriftLog(); // reads every step: the angle gauge, clean-slide feats and the mechanic's notes
+    this.gutter = new Hook(); // the car's hold on an open drain of the pass (js/gutter.js)
     this.finds = createFindsWorld(E, this); // barn finds
     this.stash = createStash(E, this); // hidden parts
     this.taxi = createTaxi(E, this); // night taxi
@@ -174,7 +179,7 @@ export class Campaign {
   }
   /** Any road may be taken: free roam and city runs. Battles and other events keep to the loop. */
   get free() {
-    return (this.mode === 'roam' && !this.battle.on && !this.battle.shut) || !!this.ev?.road;
+    return (this.mode === 'roam' && !this.battle.on && !this.battle.shut) || (!!this.ev?.road && !this.ev.open);
   }
   /** May something start in free roam now? The one place to ask: anything that keeps the player busy gets its line here. */
   get idle() {
@@ -291,6 +296,7 @@ export class Campaign {
     else if (this.road !== road) this.E.setRoad(road);
     if (!(this.mode === 'run' && this.cr)) this.rewind.clear(); // travel is for keeps; a race's recover is not
     this.body.place(s, lat, v);
+    this.gutter.reset();
     this.sync(0);
     rig.snap = true;
     this.police.clear();
@@ -405,9 +411,9 @@ export class Campaign {
   // ---------- events ----------
   /** Close the streets for an event, or open them all again */
   shut(ev) {
-    streets.open = ev?.course ? courseOpen(ev) : null;
+    streets.open = ev?.course || ev?.open ? courseOpen(ev) : null;
     this.ramps.open(!ev && this.mode !== 'off');
-    this.E.shutdown?.show(ev?.closed ? ev : null);
+    this.E.shutdown?.show(ev?.closed || ev?.open ? ev : null); // open: only the tunnels out
     this.E.shutdown?.at(this.E.S.di);
     if (ev?.closed) this.E.pop('Streets closed. No traffic.', 'good');
   }
@@ -458,14 +464,16 @@ export class Campaign {
     this.lastG = this.G(S.di, this.body.s);
     this.gone = this.lastG - this.g0;
     this.E.rain(!!ev.rain);
-    this.wet = ev.rain ? 1 : 0;
+    this.wet = wetOf(ev);
+    if (ev.season === 'winter') this.E.pop('Snow on the road: less grip', 'warn');
+    if (ev.season === 'autumn') this.E.pop('Leaves at the kerb are slippery', 'warn');
     field.forEach((r, i) => {
       const [s, lat] = ev.type === 'duel' ? [ev.s, -2.1] : slot(i);
       this.addRival(r, ev, s, lat, i);
     });
-    if (ev.city) {
+    if (ev.city || ev.open) {
       const grid = i => (([s, lat]) => ({ s, lat }))(ev.type === 'duel' ? [ev.s, i < 0 ? -5.4 : -2.1] : slot(i < 0 ? n : i));
-      this.cr = new CityRace(
+      this.cr = new (ev.open ? OpenRace : CityRace)(
         this,
         ev,
         field.map((_, i) => grid(i)),
@@ -573,6 +581,7 @@ export class Campaign {
     this.fast = null;
     this.train?.leave();
     this.train = null;
+    this.openLights?.hide();
     this.cr = null; // the race on the streets downtown, see js/cityrace.js
     this.duo?.leave();
     this.duo = null; // a drift for two, see js/tandem.js
@@ -654,6 +663,7 @@ export class Campaign {
     if (this.jump.on) return (this.groove.hold(), this.jump.step(dt)); // in somebody else's car, or on the way: nothing of yours moves
     if (this.rewind.step(dt)) return (this.takedown.rest(), this.groove.hold()); // going back: nothing else moves
     this.nights.step(dt);
+    this.seasons.step(dt);
     if (dt <= 0) return;
     this.finds.step(dt);
     this.stash.step(dt);
@@ -702,7 +712,7 @@ export class Campaign {
     const env = {
       curve: s => this.path.curve(s),
       half: this.half(),
-      wet: S.rain * (1 - S.tun),
+      wet: Math.max(S.rain * (1 - S.tun), this.seasons.wet()),
       draft: this.draft || 0,
       manual: this.manual,
     };
@@ -721,6 +731,7 @@ export class Campaign {
       b.r = 0;
       b.thr = i.gas;
     } else if (!this.fast?.fly?.(dt)) this.drive(dt, input, env);
+    tell(this, dt); // the gutters of the pass
     if (!hold) this.fast?.after(dt);
     if (!hold && !this.fast && !this.job?.patrol) {
       this.log.step(dt, b, input, env, S);
@@ -781,6 +792,7 @@ export class Campaign {
             ? this.career.finishJob(ev.id, r)
             : this.career.ended(ev.id, r);
       if (!ev.slip && !ev.mail && ev.type !== 'job') history.ended(this.career.state, ev, out, r.score); // the car's book
+      if (ev.id === 'pass5' && !this.career.state.gutter) this.career.state.gutter = out.teach = 1; // her lesson, once
       const bonus = ev.slip || ev.mail || ev.type === 'job' ? 0 : this.nights.timed(ev, out);
       const nightly = this.nightly.finished(ev, out, r);
       this.save();
@@ -880,9 +892,11 @@ export class Campaign {
         else env.slope = 0;
         env.flow = pass && hill === tower ? tower.flow(b.s) : 0;
         b.step(dt / n, i, env);
+        if (this.E.S.di === PASS) this.gutter.step(b, dt / n, i, env.wet);
         shifted ||= b.shifted;
         const h = c ? this.walls(c) : this.door.near() ? tower.mouth(b, pass) : pass ? hill.walls(b) : b.hit;
         if (h && (!hit || h.v > hit.v)) hit = h;
+        if (h) this.gutter.spoil();
         if (c && Math.abs(b.lat) > HALF && Math.abs(b.s - c.s) <= WALL) {
           this.handOver(c);
           c = crossAt(this.road, b.s, 40);
@@ -1034,7 +1048,7 @@ export class Campaign {
     S.load = lerp(S.load, this.inp.gas, 1 - Math.exp(-dt * 9));
     S.steer = clamp(b.steer * 0.55 + clamp(b.beta, -0.6, 0.6) * (b.rev ? -1.1 : 1.1), -1, 1);
     S.pitch = lerp(S.pitch, clamp(b.ax * 0.0036, -0.034, 0.026), 1 - Math.exp(-dt * 6));
-    S.roll = lerp(S.roll, clamp(b.r * b.u * 0.0042, -0.055, 0.055), 1 - Math.exp(-dt * 6));
+    S.roll = lerp(S.roll, clamp(b.r * b.u * 0.0042, -0.055, 0.055) - this.gutter.lean, 1 - Math.exp(-dt * 6));
     S.ind = 0;
     S.sig = 0;
     S.clock += dt / 4;
@@ -1718,7 +1732,13 @@ export class Campaign {
               const [di, s] = this.where(r.g);
               return { road: RING[di], s, lat: r.lat };
             })
-            .concat(this.duo ? [this.duo.mark] : [], this.train ? [this.train.mark] : [], this.police.marks(), this.taxi.mark() || []),
+            .concat(
+              this.cr?.marks || [],
+              this.duo ? [this.duo.mark] : [],
+              this.train ? [this.train.mark] : [],
+              this.police.marks(),
+              this.taxi.mark() || [],
+            ),
       course: this.course,
     };
   }

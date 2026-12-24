@@ -245,6 +245,20 @@ own car furthest from where it was left: ${off.toFixed(4)} m; saves that differe
 ${bad.length ? 'FAIL\n' + [...new Set(bad)].slice(0, 20).join('\n') : 'ok'}`;
 }
 
+if ('SEASON' !== 'SEAS' + 'ON') C.seasons.force('SEASON');
+if (part === 'season') {
+  // snow and leaves are under a borrowed car as under any other, and your snow tyres stay with your car
+  C.seasons.force('winter');
+  C.career.car.snow = true;
+  somewhere(PLACES[3]);
+  step(2);
+  const mine = C.seasons.wet();
+  if (!jumpIn('ogata', PLACES[3])) return 'FAIL no car';
+  const theirs = C.seasons.wet();
+  C.jump.abort();
+  return `snow with your tyres ${mine.toFixed(2)}, in a borrowed taxi ${theirs.toFixed(2)}, after ${C.seasons.wet().toFixed(2)}: ${mine > 0 && theirs > mine && C.seasons.wet() === mine ? 'ok' : 'FAIL'}`;
+}
+
 if (part === 'rules' || part === 'rate') {
   const out = [];
   for (const id of ids) {

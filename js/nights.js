@@ -6,6 +6,12 @@ import { THREE, U, GLSL, lin, rng, clamp } from './kit.js';
 import { TUN } from './road.js';
 import { SWAP } from './net.js';
 
+const SNOWFALL = {
+  name: 'Heavy snow',
+  jp: '大雪',
+  line: 'Heavy snow tonight. Slides and near misses win more fans.',
+  icon: 'M3 0h1v3h1V2h1v1h1v1H5v1h2v1H6v1H5V5H4v3H3V5H2v2H1V6H0V5h2V4H0V3h1V2h1v1h1z',
+};
 export const NIGHTS = {
   clear: { name: 'Clear', jp: '晴れ' },
   rain: {
@@ -44,10 +50,10 @@ const DENSITY = 0.8, // free roam traffic, as always
 export const cleanNights = d => (d && typeof d === 'object' && d.off === true ? { off: true } : null);
 
 /** Clear a little under half the time. not: the night that is ending */
-export function pickNight(rand, not) {
+export function pickNight(rand, not, season) {
   const list = [
       ['clear', 3],
-      ['rain', 1],
+      ['rain', season === 'summer' ? 3 : season === 'winter' ? 1.6 : 1], // summer's warm downpours, winter's snow
       ['fog', 1],
       ['4am', 1],
       ['dark', 1.2],
@@ -113,19 +119,23 @@ export class Nights {
     if (this.camp.mode !== 'roam' && this.camp.ev?.dark) return 'dark';
     return this.camp.mode === 'roam' && !this.off ? this.night : 'clear';
   }
+  /** In winter a night of rain is a night of heavy snow (js/seasons.js) */
+  get snowy() {
+    return this.camp.seasons?.now === 'winter';
+  }
   get dens() {
     return this.on === '4am' ? EMPTY : DENSITY;
   }
   /** For the pause menu */
   badge() {
-    return this.on === 'clear' ? null : NIGHTS[this.on];
+    return this.on === 'clear' ? null : this.on === 'rain' && this.snowy ? SNOWFALL : NIGHTS[this.on];
   }
 
   // ---------- which night ----------
   /** A campaign session starts. A first drive, and ?dev, start clear. */
   begin() {
     const { dev, newcomer } = this.camp.E;
-    this.night = dev || newcomer?.() ? 'clear' : pickNight(this.rand);
+    this.night = dev || newcomer?.() ? 'clear' : pickNight(this.rand, undefined, this.camp.seasons?.now);
     this.forced = this.next = this.late = null;
     this.said = null;
     this.restart();
@@ -158,14 +168,15 @@ export class Nights {
       was = this.on;
     if (was === 'clear') this.rainWas = S.rain;
     this.on = w;
-    E.rain(w === 'rain');
-    if (instant) S.rain = w === 'rain' ? 1 : w === 'clear' || was === 'rain' ? this.rainWas : S.rain;
-    this.fading = !instant && w !== 'rain';
+    const wet = w === 'rain' && !this.snowy;
+    E.rain(wet);
+    if (instant) S.rain = wet ? 1 : w === 'clear' || was === 'rain' ? this.rainWas : S.rain;
+    this.fading = !instant && !wet;
     if (w === 'rain') this.wait = 8 + this.rand() * 20;
     U.uStorm.value = U.uMist.value = U.uLate.value = 0;
     U.uBolt.value.w = 0;
     this.flash = -1;
-    E.P.storm = w === 'rain' ? 0.8 : 0;
+    E.P.storm = wet ? 0.8 : 0;
     if (this.halos) this.halos.visible = false;
     if (w === '4am') U.uLate.value = 0.86;
     if (w === 'dark') this.camp.blackout.begin();
@@ -178,7 +189,7 @@ export class Nights {
   /** Free roam again (roam() has just switched the rain off) */
   roam() {
     if (this.want() === this.on) {
-      if (this.on !== 'clear') this.camp.E.rain(this.on === 'rain');
+      if (this.on !== 'clear') this.camp.E.rain(this.on === 'rain' && !this.snowy);
     } else this.sync();
   }
   /** Any event is about to start. A 4 a.m. time trial from free roam keeps its bonus through restarts */
@@ -200,10 +211,10 @@ export class Nights {
     this.quiet += dt;
     this.camp.blackout.step(dt);
     if (this.on === '4am') U.uLate.value = Math.min(1, U.uLate.value + dt / 1600); // one sign after another goes out, slowly
-    if (this.on === 'rain') this.thunder(dt);
+    if (this.on === 'rain' && !this.snowy) this.thunder(dt);
     if (!this.forced && !this.off && this.may()) {
       if (body.speed > 3) this.driven += dt;
-      if (!this.next && this.driven >= this.due) this.next = pickNight(this.rand, this.night);
+      if (!this.next && this.driven >= this.due) this.next = pickNight(this.rand, this.night, this.camp.seasons?.now);
       if (this.next && S.tun > 0.999 && this.depth() <= SWAP + 20) {
         this.night = this.next;
         this.next = null;
@@ -213,7 +224,7 @@ export class Nights {
     }
     if (this.on !== 'clear' && this.said !== this.on && this.camp.mode === 'roam' && body.speed > 6 && S.tun < 0.5) {
       this.said = this.on;
-      E.toast?.(NIGHTS[this.on].line);
+      E.toast?.(this.badge().line);
     }
     if (this.on === 'clear') this.said = null;
     this.dress();
@@ -257,7 +268,7 @@ export class Nights {
     if (w === 'rain') {
       for (let i = 0; i < 5; i++) tint(sky[i], D.sky[i], 1, WET_SKY, k);
       U.uFog.value.set(mix(f[0], f[0] * (f[0] < 0.001 ? 2.6 : 1.7), k), f[1], mix(f[2], Math.min(1, f[2] * 1.3), k));
-      U.uStorm.value = k;
+      U.uStorm.value = this.snowy ? 0 : k;
     } else if (w === 'fog') {
       // the district's own horizon colour, richer and darker: layers of it, never grey. A warmer, brighter band low down
       const a = D.sky[1],
@@ -352,7 +363,7 @@ export class Nights {
   /** Extra fans for a banked chain. r: what the bank paid */
   banked(chain, r) {
     if (this.on !== 'rain' && this.on !== 'fog' && this.on !== 'dark') return 0;
-    if (this.on === 'rain' && this.camp.E.S.rain < 0.5) return 0; // the player switched the rain off
+    if (this.on === 'rain' && !this.snowy && this.camp.E.S.rain < 0.5) return 0; // the player switched the rain off
     const share = this.on === 'fog' && this.quiet >= CLEAN ? 1 : clamp((chain.night || 0) / chain.points, 0, this.on === 'dark' ? 2 : 1),
       fans = Math.floor((r?.fans || 0) * BONUS * share);
     this.camp.career.state.fans += fans;

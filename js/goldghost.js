@@ -5,6 +5,7 @@
 // Last, the clock is stretched or squeezed so that the finish falls on the gold time. In the city and on closed streets it
 // only ever slows the car. On the loop, where gold assumes the whole width of the road and the ghost keeps to its side, it can
 // quicken it by up to a seventh in the fastest classes; tools/ghost.mjs checks the result against what the car can do.
+import { wetOf } from './seasons.js';
 import { clamp } from './kit.js';
 import { ROADS, ROAD, DOWN, SWAP, exits } from './net.js';
 import { profile, accel } from './drive.js';
@@ -272,7 +273,7 @@ export function goldRun(e, gold, spec) {
         return k;
       },
       U,
-      { skill: SKILL, wet: e.rain ? 1 : 0, line: 0.95, slope },
+      { skill: SKILL, wet: wetOf(e), line: 0.95, slope },
     ),
     vAt = u => {
       const i = Math.min(v.length - 1, Math.floor(u / 5)),

@@ -908,7 +908,13 @@ export function createJumpin(E, camp) {
   }
   function physics(dt, inp) {
     const b = body(),
-      env = { curve: s => camp.path.curve(s), half: camp.half(), wet: S.rain * (1 - S.tun), draft: 0, manual: false };
+      env = {
+        curve: s => camp.path.curve(s),
+        half: camp.half(),
+        wet: max(S.rain * (1 - S.tun), camp.seasons.wet()),
+        draft: 0,
+        manual: false,
+      };
     camp.drive(dt, inp, env);
     if (b.hit) crash(b.hit.v, b.hit.side, 'wall', b.hit.z);
     camp.swap();

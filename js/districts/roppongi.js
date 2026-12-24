@@ -3253,7 +3253,7 @@ function ginkgo(m, X, r, x, z, h = 6.6) {
     const a = i * 2.1,
       y = h * (0.52 + i * 0.15),
       q = 0.5 - i * 0.14;
-    m.set(['#a86a18', '#c88422', '#b87820', '#8a5614'][i], [0.3, 0.24, 0.16, 0.1][i]);
+    m.set(['#a86a18', '#c88422', '#b87820', '#8a5614'][i], [0.3, 0.24, 0.16, 0.1][i], 0, 0.25); // a quarter: foliage, see kit.js
     m.geo(
       BLOB,
       new THREE.Matrix4().compose(
@@ -3271,7 +3271,7 @@ function ginkgo(m, X, r, x, z, h = 6.6) {
       s = 1.9 - t * 0.5,
       k = X.leaf[i % 3];
     m.move(Math.cos(a) * q, y - s / 2, Math.sin(a) * q, Q - a + (r() - 0.5), (r() - 0.5) * 0.7);
-    tex(m, lerp(0.85, 0.22, t), 1, LEAF).sign(k, 0, 0, 0, s, s, true);
+    tex(m, lerp(0.85, 0.22, t), 1.25, LEAF).sign(k, 0, 0, 0, s, s, true);
     m.pop();
   }
   m.pop();

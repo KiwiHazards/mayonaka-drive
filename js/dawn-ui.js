@@ -83,7 +83,12 @@ const goalList = goals =>
   );
 /** The open car's four goals, for the garage */
 export function garageGoals(career, car) {
-  return mk('div', { className: 'dw-garage' }, mk('h4', {}, 'Car book ', jp('愛車手帳')), goalList(book.goals(career.state, car)));
+  return mk(
+    'div',
+    { className: 'dw-garage' },
+    mk('h4', {}, 'Car book ', jp('愛車手帳')),
+    goalList([...book.goals(career.state, car), book.extra(career.state, car)]),
+  );
 }
 
 /** Records: the way to the book, and the lines for what is done. EVENTS: all of them */
@@ -110,6 +115,10 @@ export function bookScreen({ career, button, panel, attempt, say }, cars) {
       className: 'cm-note',
       textContent: 'Four goals for each car. A found car counts as its model. All four earn a brass plate frame.',
     }),
+    mk('p', {
+      className: 'cm-note',
+      textContent: 'The fifth line is from Tsukimi Pass, and nothing waits for it.',
+    }),
     mk(
       'div',
       { className: 'dw-book' },
@@ -121,7 +130,7 @@ export function bookScreen({ career, button, panel, attempt, say }, cars) {
           [
             mk('span', { className: 'dw-name' }, mk('strong', { textContent: cars[m].name }), done ? seal() : null),
             mk('small', { lang: 'ja', textContent: cars[m].jp }),
-            goalList(book.goals(s, m)),
+            goalList([...book.goals(s, m), book.extra(s, m)]),
             mk('em', { textContent: done ? `Plate frame: ${on ? 'on' : 'off'}` : mine ? '' : 'Not in your garage' }),
           ],
           () => {

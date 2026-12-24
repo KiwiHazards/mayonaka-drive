@@ -138,7 +138,7 @@ const BALL = new THREE.IcosahedronGeometry(1, 1),
 function leafy(m, atlas, tone, e, x, y, z, a, b, c) {
   const n = m.u.length,
     r = leafTile(atlas).uv;
-  m.set(tone, e, 0, 1).geo(BALL, new THREE.Matrix4().compose(V3(x, y, z), new THREE.Quaternion(), V3(a, b, c)));
+  m.set(tone, e, 0, 1.25).geo(BALL, new THREE.Matrix4().compose(V3(x, y, z), new THREE.Quaternion(), V3(a, b, c)));
   for (let i = n; i < m.u.length; i += 2) {
     m.u[i] = lerp(r[0], r[2], ((((m.u[i] * 2) % 1) + 1) % 1) * 0.88 + 0.06);
     m.u[i + 1] = lerp(r[1], r[3], clamp(m.u[i + 1], 0.06, 0.94));

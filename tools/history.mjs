@@ -180,7 +180,7 @@ const names = {
   rider: id => REGULARS.find(x => x.id === id)?.name,
 };
 for (const id of Object.keys(RIVALS)) ok(H.OLD_LINES[id]?.length === 3, 'old owner lines for ' + id);
-const where = { g: '', f: 'momo', p: 'emi', o: 'emi', l: 'jun', r: 'jun', w: 'clock1', b: 'boss1', c: '', z: '', h: 'w-bay', s: 'chuo', j: 'jump1', n: 'shinjuku', q: '', e: '', m: '', a: 'clock1', v: 'riku', t: 'riku', x: 'sleepy', u: '', k: '' };
+const where = { g: '', f: 'momo', p: 'emi', o: 'emi', l: 'jun', r: 'jun', w: 'clock1', b: 'boss1', c: '', z: '', h: 'w-bay', s: 'chuo', j: 'jump1', n: 'shinjuku', q: '', e: '', m: '', a: 'clock1', v: 'riku', t: 'riku', x: 'sleepy', u: '', k: '', y: '' };
 const all = new Set();
 for (const kind in H.KINDS) {
   ok(kind in where, 'a test for ' + kind);

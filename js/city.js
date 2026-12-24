@@ -3,7 +3,7 @@
 // s, lat, v and dir always describe it against t.road, as on the ring.
 import { clamp } from './kit.js';
 import { HALF, TUN } from './road.js';
-import { ROAD, JUNCTIONS, DOWN, signal, WALL } from './net.js';
+import { ROAD, JUNCTIONS, DOWN, signal, WALL, streets, armOpen } from './net.js';
 import { DOOR, AT, WAY } from './garageroad.js';
 import { hull, box, collide } from './crash.js';
 
@@ -362,8 +362,10 @@ function plan(t, camp) {
     tc = C.cross.find(x => x.j === next.j),
     ch = roadAt(C, tc.s, 0, B).h,
     d2 = turn => sgn(cos(h + turn * Q - ch)),
-    arm = turn => (d2(turn) > 0 ? tc.on : tc.back),
-    on = t.dir > 0 ? next.on : next.back,
+    // streets closed for an event: the two tunnels' arms in a race of your own way (js/openrace.js)
+    free = (road, x, d) => (d > 0 ? x.on : x.back) && (!streets.open || armOpen(road, x, d)),
+    arm = turn => free(next.road, tc, d2(turn)),
+    on = free(t.road, next, t.dir),
     o = abs(t.lane),
     kerb = o > 3;
   let turn = 0;
@@ -476,6 +478,7 @@ export function spawn(t, camp, traffic) {
   }
   if (s < 16 || s > R.len - 16) return false;
   for (const c of R.cross) if (abs(c.s - s) < LINE + 12) return false;
+  if (streets.open && !streets.open.has(`${R.id}:${R.cross.findLastIndex(c => c.s <= s)}`)) return false;
   const dir = Math.random() < 0.5 ? -1 : 1,
     lane = (Math.random() < 0.5 ? -5.4 : -2.1) * dir,
     at = roadAt(R, s, lane, B),

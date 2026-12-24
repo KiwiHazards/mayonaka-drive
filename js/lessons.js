@@ -169,11 +169,20 @@ const GUIDE = [
       ['Nitro', () => `${name('nos')}, with the gas on. It needs a nitro bottle: fit one at the garage if your car has none.`],
       ['Changing nights', 'Some nights bring heavy rain, fog, or a quiet 4 a.m. that pays extra. Events keep their own weather.'],
       ['Always clear', 'If you would rather, switch it off under Settings.'],
+      [
+        'Seasons 四季',
+        'The city follows your date: blossom, summer rain and fireworks, gold ginkgo, snow. Settings can keep one all year.',
+      ],
+      [
+        'Snow and leaves',
+        'On snow, and on fallen leaves at the kerb, free roam and season events grip a little less. The garage sells snow tyres.',
+      ],
     ],
   ],
   [
     'Events',
     [
+      ['Pick your own way', 'Race across the centre with no set road. Drive through each light. Fewer corners can beat a shorter way.'],
       ['Race', 'Finish in the top three. The red diamonds on the map are the others.'],
       [
         'Takedowns',
@@ -189,6 +198,10 @@ const GUIDE = [
       ],
       ['Early is better', 'Seconds to spare at every station add up to the medal. The doors wait one second for a car that is close.'],
       ['Tandem', 'Follow close at the same angle, about one car length behind. A touch costs points. Then you lead and they follow.'],
+      [
+        'Gutters',
+        'The hairpins of Tsukimi Pass have a drain inside. Inside wheels in, no slide, and it holds you. Unwind before the iron bars.',
+      ],
       ['Hoshimi Parking', 'A spiral up to a roof, from Showa-dori in Akihabara. The longer one slide lasts, the more it is worth.'],
       ['Crowds', 'On some drift nights people stand behind the rail. A clean slide close to them wins fans.'],
       ['Streets closed', 'No traffic, and fences across the side roads. Downtown there is one way round: follow the map.'],
