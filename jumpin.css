@@ -39,7 +39,9 @@
   pointer-events: none;
   color: #ffd27a;
   font-size: 19px;
-  text-shadow: 0 2px 0 #171126, 0 0 12px #171126;
+  text-shadow:
+    0 2px 0 #171126,
+    0 0 12px #171126;
 }
 .jp-head b {
   font-weight: normal;
@@ -75,7 +77,9 @@
 .jp-tag.sel {
   z-index: 2;
   background: #2b2340;
-  box-shadow: 0 0 0 2px #171126, 0 0 18px var(--c);
+  box-shadow:
+    0 0 0 2px #171126,
+    0 0 18px var(--c);
 }
 .jp-tag.sel span {
   display: inline;

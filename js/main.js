@@ -1559,7 +1559,8 @@ function loadSave(o) {
   if (on) startCampaign();
 }
 /** An event, a chase or a stake is on: not the moment to change saves */
-const busy = () => S.camp && (camp.jump.on || !!camp.ev || !!camp.battle.on || !!camp.slips.on || !['roam', 'show'].includes(camp.mode) || chased());
+const busy = () =>
+  S.camp && (camp.jump.on || !!camp.ev || !!camp.battle.on || !!camp.slips.on || !['roam', 'show'].includes(camp.mode) || chased());
 function ui(now) {
   if (now - (ui.t || 0) < 60) return;
   ui.was = ui.t || now;
@@ -1587,7 +1588,11 @@ function ui(now) {
   $('gear').textContent = S.run ? (S.v < 0.4 && !S.camp ? 'N' : S.gear) : 'P';
   if (S.camp) {
     lessons.update(Math.min(0.2, (now - (ui.was || now)) / 1000));
-    menu.hud(menu.isOpen || camp.mode === 'show' || camp.mode === 'ending' || camp.mode === 'replay' || S.photo ? null : camp.jump.dress(camp.hud()));
+    menu.hud(
+      menu.isOpen || camp.mode === 'show' || camp.mode === 'ending' || camp.mode === 'replay' || S.photo
+        ? null
+        : camp.jump.dress(camp.hud()),
+    );
     document.body.classList.toggle('menu', menu.isOpen);
   }
   const e = (ui.e ||= $('eq').getContext('2d')),
@@ -2012,7 +2017,8 @@ function loop(now) {
       on: live && !S.photo,
       shift: b.shifted,
     });
-    if (camp.jump.lent) gauges.off(); // the plain ones in another's car
+    if (camp.jump.lent)
+      gauges.off(); // the plain ones in another's car
     else gauges.tick(dt, b, camp.mode, live && !S.photo);
     if (b.shifted > 0 && live) P.sfx?.(b.spec.turbo > 0.3 ? 'blowoff' : 'shift', 0.7);
     camp.police.sound(live && !S.photo);

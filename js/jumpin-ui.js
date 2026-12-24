@@ -26,12 +26,45 @@ const BEHIND = 90, // metres of street from your own car within which cars can b
 const CAM_OK = ['chase', 'far', 'bumper', 'side', 'drone', 'cine', 'orbit'];
 /** The pixel silhouettes on the tags: rectangles [x, y, w, h] on a grid of 24 by 12. 1 body, 0 glass */
 const ICONS = {
-  kei: [[3, 2, 16, 7, 1], [19, 5, 2, 4, 1], [5, 3, 5, 3, 0], [11, 3, 5, 3, 0], [17, 3, 3, 3, 0]],
-  taxi: [[8, 2, 8, 3, 1], [11, 0, 3, 2, 1], [2, 5, 20, 4, 1], [9, 3, 3, 2, 0], [13, 3, 2, 2, 0]],
-  saloon: [[7, 3, 9, 3, 1], [1, 6, 22, 3, 1], [8, 4, 3, 2, 0], [12, 4, 3, 2, 0]],
-  coupe: [[9, 3, 7, 3, 1], [3, 5, 18, 4, 1], [10, 4, 4, 2, 0]],
-  truck: [[8, 0, 16, 9, 1], [1, 2, 6, 7, 1], [2, 3, 4, 3, 0], [9, 2, 14, 1, 0]],
-  bus: [[1, 1, 22, 8, 1], [3, 3, 3, 3, 0], [7, 3, 3, 3, 0], [11, 3, 3, 3, 0], [15, 3, 3, 3, 0], [19, 3, 2, 3, 0]],
+  kei: [
+    [3, 2, 16, 7, 1],
+    [19, 5, 2, 4, 1],
+    [5, 3, 5, 3, 0],
+    [11, 3, 5, 3, 0],
+    [17, 3, 3, 3, 0],
+  ],
+  taxi: [
+    [8, 2, 8, 3, 1],
+    [11, 0, 3, 2, 1],
+    [2, 5, 20, 4, 1],
+    [9, 3, 3, 2, 0],
+    [13, 3, 2, 2, 0],
+  ],
+  saloon: [
+    [7, 3, 9, 3, 1],
+    [1, 6, 22, 3, 1],
+    [8, 4, 3, 2, 0],
+    [12, 4, 3, 2, 0],
+  ],
+  coupe: [
+    [9, 3, 7, 3, 1],
+    [3, 5, 18, 4, 1],
+    [10, 4, 4, 2, 0],
+  ],
+  truck: [
+    [8, 0, 16, 9, 1],
+    [1, 2, 6, 7, 1],
+    [2, 3, 4, 3, 0],
+    [9, 2, 14, 1, 0],
+  ],
+  bus: [
+    [1, 1, 22, 8, 1],
+    [3, 3, 3, 3, 0],
+    [7, 3, 3, 3, 0],
+    [11, 3, 3, 3, 0],
+    [15, 3, 3, 3, 0],
+    [19, 3, 2, 3, 0],
+  ],
 };
 
 const mk = (tag, o = {}, ...kids) => {
@@ -111,12 +144,23 @@ export function createJumpin(E, camp) {
     if (ui || !stage) return ui;
     const veil = mk('div', { className: 'jp-veil' }),
       tags = mk('div', { className: 'jp-tags' }),
-      head = mk('div', { className: 'jp-head' }, mk('b', { textContent: 'Whose night?' }), mk('small', { lang: 'ja', textContent: '誰の夜' })),
+      head = mk(
+        'div',
+        { className: 'jp-head' },
+        mk('b', { textContent: 'Whose night?' }),
+        mk('small', { lang: 'ja', textContent: '誰の夜' }),
+      ),
       card = mk('div', { className: 'jp-card' }),
       back = mk('button', { type: 'button', className: 'jp-back', textContent: 'Back to my car' }),
       choose = mk('div', { id: 'jumpin', hidden: true }, veil, tags, head, mk('div', { className: 'jp-foot' }, card, back)),
       line = mk('div', { id: 'jumpline', hidden: true }, mk('b'), mk('p')),
-      ring = mk('button', { type: 'button', id: 'jumpb', hidden: true }, mk('b', { textContent: 'Jump' }), mk('small', { lang: 'ja', textContent: '乗り換え' }), mk('i'));
+      ring = mk(
+        'button',
+        { type: 'button', id: 'jumpb', hidden: true },
+        mk('b', { textContent: 'Jump' }),
+        mk('small', { lang: 'ja', textContent: '乗り換え' }),
+        mk('i'),
+      );
     line.setAttribute('role', 'status');
     ring.setAttribute('aria-label', 'Hold to jump into traffic');
     back.onclick = () => phase === 'choose' && leave();
@@ -167,23 +211,45 @@ export function createJumpin(E, camp) {
     u.ring.style.setProperty('--k', k.toFixed(3));
     const holding = !TOUCH();
     u.ring.classList.toggle('mid', holding);
-    if (holding) return void (u.ring.style.left = u.ring.style.top = '');
+    if (holding) return void (u.ring.style.left = u.ring.style.top = u.ring.style.bottom = '');
     if (u.placed++ % 15) return;
-    // beside the minimap, on whichever side has room; above the rewind button when that is there
+    // among the player's own buttons, whichever hand and size they chose: in the gap between the two groups when there is one,
+    // otherwise on top of the group that holds the arrows
     const stage = E.stage.getBoundingClientRect(),
-      map = E.stage.querySelector('.hud-map')?.getBoundingClientRect();
-    if (!map?.width) return;
-    const w = u.ring.offsetWidth,
+      groups = [...document.querySelectorAll('#touch > div')]
+        .map(d => {
+          const all = [...d.children].map(c => c.getBoundingClientRect()).filter(r => r.width);
+          return all.length && { l: min(...all.map(r => r.left)), r: max(...all.map(r => r.right)), t: min(...all.map(r => r.top)) };
+        })
+        .filter(Boolean)
+        .sort((a, b) => a.l - b.l);
+    if (groups.length < 2) return;
+    const [a, b] = groups,
+      w = u.ring.offsetWidth,
       h = u.ring.offsetHeight,
-      right = map.right - stage.left + 10,
-      left = right + w < stage.width - 8 ? right : map.left - stage.left - w - 10,
-      y = map.top - stage.top;
-    let top = y + (y < stage.height / 3 ? (map.height - h) / 2 : map.height / 2 - h);
+      gap = b.l - a.r,
+      arrows = document.querySelector('#touch [data-hold="left"]')?.getBoundingClientRect().left < b.l ? a : b;
+    let left, top;
+    if (gap >= w + 16) {
+      left = a.r + (gap - w) / 2 - stage.left;
+      top = stage.height - h - 14;
+    } else {
+      left = (arrows === a ? a.l : b.r - w) - stage.left;
+      top = arrows.t - stage.top - h - 10;
+    }
+    // the rewind button, wherever it has settled
     const rew = document.querySelector('#rewind:not([hidden])')?.getBoundingClientRect();
-    if (rew && rew.left - stage.left < left + w && rew.right - stage.left > left && rew.top - stage.top < top + h && rew.bottom - stage.top > top)
-      top = rew.top - stage.top - h - 8;
+    if (rew?.width) {
+      const x = rew.left - stage.left,
+        y = rew.top - stage.top;
+      if (x < left + w && x + rew.width > left && y < top + h && y + rew.height > top) {
+        if (x + rew.width + 8 + w < b.l - stage.left) left = x + rew.width + 8;
+        else top = y - h - 8;
+      }
+    }
     u.ring.style.left = round(left) + 'px';
     u.ring.style.top = round(top) + 'px';
+    u.ring.style.bottom = 'auto';
   }
   function line(who, text, secs) {
     say = { who, text, left: secs };
@@ -207,7 +273,15 @@ export function createJumpin(E, camp) {
     let top = base.top + 8;
     for (const e of document.querySelectorAll('.gps-card, .hud-money, .hud-map, .hud-race, .hud-job, #more, #hub')) {
       const r = e.getBoundingClientRect();
-      if (r.width && getComputedStyle(e).visibility !== 'hidden' && r.top < base.top + base.height / 3 && r.left < me.right && r.right > me.left && r.top < top + me.height + 4 && r.bottom > top - 4)
+      if (
+        r.width &&
+        getComputedStyle(e).visibility !== 'hidden' &&
+        r.top < base.top + base.height / 3 &&
+        r.left < me.right &&
+        r.right > me.left &&
+        r.top < top + me.height + 4 &&
+        r.bottom > top - 4
+      )
         top = r.bottom + 6;
     }
     u.line.style.top = round(top - base.top) + 'px';
@@ -446,7 +520,23 @@ export function createJumpin(E, camp) {
   }
 
   // ---------------------------------------------------------------- your car, waiting
-  const pose = { dt: 0, t: 0, speed: 0, kmh: 0, rpm: 900, steer: 0, brake: 0, indicator: 2, lights: true, rain: 0, pitch: 0, roll: 0, cam: 'chase', clock: '', freq: '' };
+  const pose = {
+    dt: 0,
+    t: 0,
+    speed: 0,
+    kmh: 0,
+    rpm: 900,
+    steer: 0,
+    brake: 0,
+    indicator: 2,
+    lights: true,
+    rain: 0,
+    pitch: 0,
+    roll: 0,
+    cam: 'chase',
+    clock: '',
+    freq: '',
+  };
   function waiting(dt, s = own.s, lat = own.lat, psi = own.psi) {
     const h = own.hero,
       g = h.group,
@@ -754,8 +844,7 @@ export function createJumpin(E, camp) {
     for (const leg of r?.legs || []) {
       const d = sign(leg.b - leg.a) || here.face,
         long = abs(leg.b - leg.a);
-      for (; want <= gone + long && out.length < n; want += 15)
-        if (lay(leg.road, leg.a + d * (want - gone), d)) want += J.GATE_EVERY - 15;
+      for (; want <= gone + long && out.length < n; want += 15) if (lay(leg.road, leg.a + d * (want - gone), d)) want += J.GATE_EVERY - 15;
       gone += long;
     }
     return out;
@@ -809,7 +898,13 @@ export function createJumpin(E, camp) {
       face = faceOf(),
       err = wrap(b.psi - (face < 0 ? PI : 0)),
       lane = sign(took.lane) === -face ? took.lane : -face * 2.1;
-    return { steer: clamp((lane - b.lat) * face * 0.1 - err * 2, -0.6, 0.6), gas: !brake && b.speed < speed ? 0.35 : 0, brake: b.u > 1 ? brake : 0, hand: 0, nos: 0 };
+    return {
+      steer: clamp((lane - b.lat) * face * 0.1 - err * 2, -0.6, 0.6),
+      gas: !brake && b.speed < speed ? 0.35 : 0,
+      brake: b.u > 1 ? brake : 0,
+      hand: 0,
+      nos: 0,
+    };
   }
   function physics(dt, inp) {
     const b = body(),
@@ -901,7 +996,12 @@ export function createJumpin(E, camp) {
     if (run.rule === 'care') return { say: p.task, bar: run.load, hot: run.load > 0.66 };
     if (run.rule === 'gates')
       return { say: `${run.done} through, ${run.missed} of ${run.task.miss} misses`, bar: null, hot: run.missed >= run.task.miss };
-    if (run.rule === 'stops') return { say: `Stop at ${way.goal?.name || p.stops[p.stops.length - 1]}, ${min(run.done + 1, run.n)} of ${run.n}`, bar: null, hot: run.left < 12 };
+    if (run.rule === 'stops')
+      return {
+        say: `Stop at ${way.goal?.name || p.stops[p.stops.length - 1]}, ${min(run.done + 1, run.n)} of ${run.n}`,
+        bar: null,
+        hot: run.left < 12,
+      };
     return { say: p.task, bar: null, hot: run.left < 10 };
   }
 

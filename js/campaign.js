@@ -178,7 +178,9 @@ export class Campaign {
   }
   /** May something start in free roam now? The one place to ask: anything that keeps the player busy gets its line here. */
   get idle() {
-    return this.mode === 'roam' && !this.battle.on && this.police.state === 'calm' && !this.E.busy() && !this.taxi?.riding && !this.jump?.on;
+    return (
+      this.mode === 'roam' && !this.battle.on && this.police.state === 'calm' && !this.E.busy() && !this.taxi?.riding && !this.jump?.on
+    );
   }
   /** The road the player is on */
   get road() {
