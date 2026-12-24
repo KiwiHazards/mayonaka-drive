@@ -1,7 +1,9 @@
 // An automatic driver for the mountain pass, up or down it. Used by page/pass.js and page/passruns.js.
 // passDriver(D, C, S, P, {skill, keys, line}): takes over C.read. go(dir) sets off that way; P is js/passroad.js.
 // skill: how much of the tyres it dares to use; keys: on/off steering and pedals like a keyboard; line 0 to 1: how far it cuts across bends
-export function passDriver(D, C, S, P, { skill = 0.8, keys = false, line = 0.6, slide = 0, nitro = false } = {}) {
+export function passDriver(D, C, S, P, { skill = 0.8, keys = false, line = 0.6, slide = 0, nitro = false, gutter = null } = {}) {
+  // gutter: js/gutter.js, to have it put its inside wheels in the drains and take those bends on them
+  const drain = s => gutter?.GUTTERS.find(g => (dir > 0 ? s > g.from - 14 && s < g.to - 3 : s > g.from + 3 && s < g.to + 14));
   const b = C.body,
     clamp = (x, a, c) => Math.max(a, Math.min(c, x)),
     wrap = a => Math.atan2(Math.sin(a), Math.cos(a)),
@@ -19,6 +21,9 @@ export function passDriver(D, C, S, P, { skill = 0.8, keys = false, line = 0.6, 
     for (let i = 0; i < N; i++) {
       const k = Math.abs(P.path.curve(i * 4));
       v[i] = Math.min(60, Math.sqrt(a / Math.max(1e-4, k * (1 - 0.22 * line))));
+      // on the inside the bend is tighter, and the drain holds a fifth more
+      const q = gutter?.GUTTERS.find(g => i * 4 > g.from && i * 4 < g.to);
+      if (q) v[i] = Math.sqrt((a * 0.95) / (k / (1 - k * (P.half(i * 4, q.side) - 1.5))));
     }
     const last = dir > 0 ? Math.floor((P.PLACE.park[1] - 26) / 4) : -1;
     if (dir > 0) for (let i = last; i < N; i++) v[i] = 0;
@@ -33,13 +38,15 @@ export function passDriver(D, C, S, P, { skill = 0.8, keys = false, line = 0.6, 
     const i = C.inp;
     want ||= profile();
     const base = dir > 0 ? 0 : Math.PI,
-      look = 5 + b.speed * 0.34,
+      look = drain(b.s) ? 3.5 + b.speed * 0.25 : 5 + b.speed * 0.34, // shorter on a drain, so as not to cut
       s = b.s + dir * look,
       k = P.path.curve(s + dir * 6);
     let lat = -dir * 2.2,
       v = want[clamp(Math.round((b.s + dir * b.speed * 0.12) / 4), 0, N - 1)];
     if (line) lat = clamp(lat + clamp(k * 60, -1, 1) * 3 * line, -P.half(s, -1) + 1.3, P.half(s, 1) - 1.3);
     if (S.di !== 4) lat = -dir * 2.1;
+    const q = drain(s) || drain(b.s);
+    if (q) lat = gutter.seat(s, q.side, b.width) + q.side * 0.15;
     // whatever is in the way: stay behind it, or keep to our own lane when it comes towards us
     for (const t of [...D.traffic().filter(t => t.on), ...C.rivals.map(r => ({ s: r.s, lat: r.lat, v: r.vs, len: r.len }))]) {
       const gap = (t.s - b.s) * dir,
@@ -52,7 +59,7 @@ export function passDriver(D, C, S, P, { skill = 0.8, keys = false, line = 0.6, 
       m = C.path.pos(b.s, b.lat),
       h = C.path.at(b.s).a + b.psi,
       e = wrap(Math.atan2(p.x - m.x, m.z - p.z) - h);
-    let st = clamp(e * 2.4 - b.r * 0.06, -1, 1);
+    let st = clamp(e * 2.4 - b.r * 0.06 + (q ? (gutter.seat(b.s, q.side, b.width) - b.lat) * dir * 0.45 : 0), -1, 1);
     if (Math.abs(wrap(b.psi - base)) > 1.2) v = Math.min(v, 7);
     if (keys) st = Math.abs(st) < 0.2 ? 0 : Math.sign(st);
     i.steer = st;

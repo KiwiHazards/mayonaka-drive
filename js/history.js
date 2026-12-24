@@ -3,6 +3,8 @@
 //   {s: seed, l: 'entries', k: km together, n: nights out, d: the last of them, t: km that night, w: [km, scrapes, knocks, panels]}
 // An entry is {kind, value, where, night}, packed as a letter, the day in base 36, ':value' and '.where'. Words are made when read.
 
+import * as book from './carbook.js';
+
 export const MOST = 40;
 const EPOCH = Date.UTC(2026, 0, 1);
 /** Tests set the date */
@@ -37,6 +39,7 @@ export const KINDS = {
   x: { name: 'passenger', weight: 10, per: 1 },
   u: { name: 'nights out', weight: 9 },
   k: { name: 'repaired', weight: 5 },
+  y: { name: 'first clean hook', weight: 16, one: 1 }, // a gutter of the pass (js/gutter.js)
 };
 
 /** Places, by number too: rewind.js keeps numbers only */
@@ -181,7 +184,7 @@ export function repair(car, id) {
 export const PANEL_HIT = 7, // m/s of closing speed that costs a panel
   KNOCK = 3.5,
   RECORD_HIT = 4;
-const NUMS = ['km', 'hit', 'hitAt', 'hitCar', 'slide', 'slideAt', 'calls', 'callsAt', 'scrapes', 'knocks', 'panels', 'esc', 'td'];
+const NUMS = ['km', 'hit', 'hitAt', 'hitCar', 'slide', 'slideAt', 'calls', 'callsAt', 'scrapes', 'knocks', 'panels', 'esc', 'td', 'hooks'];
 
 /**
  * What the drive under way has done. All numbers, so rewind.js can take them back with the car (keep), and nothing of it is in
@@ -269,7 +272,7 @@ export function commit(state, d, id = state.current, complete = false) {
     return false;
   }
   // a car that has only been looked at is not a story yet
-  if (!car.tale && d.km < 0.3 && !d.scrapes && !d.knocks && !d.calls && !d.slide) return false;
+  if (!car.tale && d.km < 0.3 && !d.scrapes && !d.knocks && !d.calls && !d.slide && !d.hooks) return false;
   const t = taleOf(car, id),
     night = today(),
     before = t.k || 0,
@@ -298,6 +301,7 @@ export function commit(state, d, id = state.current, complete = false) {
   if (d.slide >= 300) add(car, id, 's', { value: d.slide, where: PLACES[d.slideAt] });
   if (d.calls >= 3) add(car, id, 'n', { value: d.calls, where: PLACES[d.callsAt] });
   if (d.esc) add(car, id, 'e', { value: d.esc });
+  if (d.hooks) (add(car, id, 'y'), book.note(state, id, 'gutter', d.hooks));
   for (let i = 0; i < d.rivals.length; i++) if (d.td & (1 << i)) add(car, id, 't', { where: d.rivals[i] });
   if (complete) add(car, id, 'c');
   if (Object.keys(t).length < 2) delete car.tale; // nothing in it after all
@@ -524,6 +528,11 @@ export function words(e, names, seed = 0) {
       return v === 1
         ? say(['First night out. Home later than planned.', 'First night out together. Nowhere in particular.'])
         : say([`${v} nights out now. Neither of us sleeps much.`, `Night number ${v}. Same roads, still not tired of them.`]);
+    case 'y':
+      return say([
+        'First clean hook in a gutter on the pass. The hairpin looked surprised.',
+        'Dropped two wheels in a drain on purpose, and it came out clean.',
+      ]);
     case 'k': {
       const p = panelNames(v);
       if (p.length === 1) return `New ${p[0]} at Night Owl. The colour is very nearly right.`;
@@ -578,6 +587,11 @@ export function remark(e, names, seed = 0) {
       return say([`You got it back off ${rival}. That is loyalty.`, 'Lost it and fetched it. Hold on to it now.']);
     case 'k':
       return say(['Fresh paint in places. I can tell, and I like it.', 'Somebody has been looking after it.']);
+    case 'y':
+      return say([
+        'You use the drains up on the pass, do you? Mind your wheels.',
+        'Somebody saw this one hooked into a hairpin. Very tidy.',
+      ]);
   }
   return say(['That car has been places.', 'It has a face on it, this one.']);
 }

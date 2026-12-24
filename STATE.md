@@ -382,6 +382,38 @@ Not checked by a person:
 - A real phone, and frame rate with the extra smoke.
 - A gamepad.
 
+## The gutter trick (task 36)
+The six hairpins of Tsukimi Pass have an open drain along the inside edge. Inside wheels in it, wheel turned in, little slide, over 25 km/h: the car is held on the tighter line and takes the bend about 8 % faster. Only on the pass; js/drive.js is untouched (the hold turns the car from outside, after each physics step).
+- Seeing it: pale concrete lips, a dark bed with water shining in it (it mirrors the lamps, dry or wet), painted arrows on the last 36 m into it from either side, amber studs along it that light up in the headlamps, red ones and an iron grate at each end. No HUD sign.
+- Feeling it: the body leans in, a low scrape while it holds. A clean one is "Clean hook", 250 points into the skill chain.
+- Letting go: easing the wheel is silent. Too fast ("Too fast for the gutter") or still turned in where the grate is ("Left the gutter too late") gives a small jolt, 4 % of the speed. A jolt only comes after it has been pulling hard, so a car that brushes it gets nothing. A tofu run loses a little water to a jolt.
+- Haruka tells you about it under the result of her duel (pass5), once (`state.gutter`). In her duel and rematches her car goes into the drains; her times and decisions are what they were.
+- Car book: a fifth line on each car, "Extra: 20 clean gutter hooks on the pass". Neither the plate frame nor the title waits for it. Car's story: "first clean hook", once.
+- Unchanged: ghosts (`PHYSICS` stays 1: a stored run is only replayed, and the gold ghost is worked out without gutters), the GPS line (it does not use them), medals, dawn times.
+
+Checked: `tools/gutter.mjs CARS=all`, speed held through each hairpin, both ways, dry and wet: with the drain 4.6 to 9.6 % faster than without on the same line, mean 8.2 (light and heavy car below). Too fast and too late each let go in 12 of 12. Lanes, crawling, handbrake, slanting across: no jolt, and in the lane the car is where it was to the last bit. On/off keys 139 of 168 clean (all seven cars; 45 of 48 for Tsubame and Royale). Save round trip and sync's test. `page/rewind.js PART=exact ONLY=gutter,pass TIMES=40`: 0.000000 mm. Physics and slides identical to live, casual 0.0, keys, touch at both phone sizes, history, dawn, ghost, line, rewind, notes, messages tests.
+
+## Speed through each hairpin
+km/h, without the drain > with it, on the same inside line (`node tools/gutter.mjs`). Hairpins by their metres; u up, d down.
+
+| Car | 913 u/d | 1255 u/d | 1520 u/d | 1742 u/d | 1966 u/d | 2237 u/d |
+|---|---|---|---|---|---|---|
+| Tsubame, dry | 37>40, 37>40 | 37>40, 37>40 | 36>39, 36>39 | 36>39, 36>39 | 40>42, 39>42 | 39>42, 39>42 |
+| Royale, dry | 36>39, 36>39 | 36>39, 36>39 | 35>38, 35>39 | 35>38, 35>39 | 39>41, 39>42 | 38>42, 38>42 |
+| Tsubame, wet | 33>35, 33>35 | 33>36, 33>36 | 32>35, 32>35 | 32>35, 32>35 | 35>38, 35>38 | 35>38, 35>38 |
+| Royale, wet | 32>35, 32>35 | 32>35, 32>35 | 31>34, 31>34 | 31>34, 31>34 | 34>37, 34>37 | 34>37, 34>37 |
+
+## The events of the pass
+`page/passruns.js` with on/off keys (share of the tyres 0.75), same driver on its usual line: with the drains switched off pass1 117.2 s, pass3 112.4 s, pass5 111.1 s; with them there (it brushes them by chance) 115.7, 112.7, 110.8. So gold (120 s on pass1) is at most about 2 s easier, and dawn times (0.93 of gold) stay sensible. With `DRAINS=1` it takes them on purpose and gets 6 clean in pass1, pass2, pass3, pass5 and tandem3, 3 in pass4 (rain): that driver is slower overall in this mode (it crosses the road and brakes early), so its times say nothing about the trick.
+
+Not checked by a person:
+- A person at the wheel: how easy the drain is to find with a thumb or a key, whether 0.07 s to take hold and the jolt feel right. The limits come from automatic drivers.
+- Tilt steering and a gamepad stick in the drain.
+- The scrape and the jolt by ear.
+- A real screen at night, on a phone: whether the arrows and studs are seen in time at speed; frame rate (a few more instructions for every road pixel of the pass).
+- Haruka's words by a reader who did not write them.
+- Snow or autumn beside the drain (task 31 is built separately).
+
 ## Lines that begin at the car (road and maps)
 
 - js/leadline.js is the one place for it, pure and tested in Node (`tools/leadline.mjs`). `leadOn` walks from the nose, steering as a car would, on to the way laid by js/racingline.js; `createTurn` decides when to turn round, to which side and how far ahead, and keeps to it; `createFollow` serves the road, `createMapLine` the minimap and the full map (in pixels, from the arrow's point, the way back beside the arrow, with an arrowhead).

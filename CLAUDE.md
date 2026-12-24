@@ -32,7 +32,7 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/slides.mjs [OLD_DIR]`, `tools/page/slides.js` | Drifting for all seven cars from keys and stick: start, hold, swing over, exit, 90, 180, donut, turn from reverse, no spins without the handbrake, dry and wet, three step sizes (exits with 1); 90s at every downtown junction and 180s in the game, with chase camera stills |
 | `tools/page/pass.js`, `tools/hills.mjs` | Mountain pass: driving it in traffic, joints, cameras, recovery, wheels on the ground, draw calls; hills in the physics (Node only) |
 | `tools/page/hills.js` | What was built for flat roads, on the pass and with the police about: gold ghosts on the slope, nights, the ending and speed test from the lookout, a barn find that waits for the police, no broken shapes downtown |
-| `tools/page/passruns.js`, `tools/page/passpolice.js`, `tools/passdriver.js` | Its events against their medals; nobody follows you up there; its automatic driver |
+| `tools/page/passruns.js`, `tools/page/passpolice.js`, `tools/passdriver.js` | Its events against their medals; nobody follows you up there; its automatic driver. `DRAINS=1`: it takes the hairpins on their drains |
 | `tools/glyphs.py` | Japanese characters in use that the `jp` string in main.js lacks (prints nothing when all are there) |
 | `tools/page/flicker.js` | Flashing lights, measured: pixels that jump with time, with the car creeping, and with a far near plane (surfaces fighting for depth); heat maps. `PLACES=[...] FRAMES=30` |
 | `tools/page/legible.js ONLY_ARG=signs` or `glow` | Downtown lettering at 40, 80 and 150 m against what was painted; how much of Ginza and Akihabara burns out, clear, rain and fog. Compare two builds |
@@ -83,6 +83,7 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/keymap.mjs`, `browser [OUT] [screen\|drive\|kept]` | Your own keys: broken settings and swaps (Node, exits with 1); in the game: the screen by keyboard, every action on a changed key, no old key name in any shown text (nothing is drawn but for stills) |
 | `tools/train.mjs`, `tools/train-fit.mjs`, `tools/page/train.js PART=drive\|pace\|record\|rules\|check\|plan\|way\|station\|shots` | The last train. Node: timetable, doors, hold, rewind, medals, pay, saves (exits with 1). Balance: `record` drives once, train-fit runs the drives through any timetable. In the game: the lines driven, rewind and leaving, the track against every triangle of the ring districts (`check`, about 8 minutes), a new plan (`plan`, about 10; `DIS=0` for one district), pictures |
 | `tools/slideboost.mjs`, `tools/page/slideboost.js PART=drift\|laps\|shots` | Slide boost: off changes nothing, gain per step, real slides, what takes it away, where it works (Node, exits with 1); in the game: drift scores, seconds saved, the smoke |
+| `tools/gutter.mjs` (`CARS=all`) | The gutter trick: speed through each hairpin with and without its drain, nothing by chance, too fast and too late, on/off keys, the save (Node, exits with 1) |
 | `tools/intro.mjs OUT W H phone\|desk logos\|save\|new` | The start-up: logos; an old player's start screen, one press into the campaign, account, loading a save, casual and back; a new player |
 | `tools/nightly.mjs`, `tools/page/nightly.js PART=a\|b\|c\|shots` | Tonight's list: 400 days per save, broken saves, no double pay, pay beside events (Node); every kind met once in the game, the screen in every style, the driving line |
 | `tools/messages.mjs`, `tools/page/messages.js PART=flow\|all\|rate`, `tools/page/rematch.js WHO= LEVEL= CAR= PACE= SKILL=0` | Messages: texts, pacing, money, saves (Node); in the game; how often the automatic driver wins on the loop; rematches downtown and on the pass driven over the line |
@@ -225,6 +226,8 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 | js/train.js, train.css | Last train: stations in order (`LINES`), the timetable (`Run`, pure), the event (`camp.train`), the line of stations on the HUD |
 | js/districts/tracks.js | Its railway: `PLAN` (where the track runs, made by `tools/page/train.js PART=plan`), track, stations, train |
 | js/slideboost.js | Slide boost, an option: `SlideBoost` (`camp.slideboost`): charge, push, the smoke's `tint`, where it is allowed, `used` (no best for that run). `STEPS` and `PUSH` hold the balance |
+| js/gutter.js | The drains in the six hairpins of the pass: where they are, the hold on a car (`Hook`, after each physics step), what happens when it lets go (`tell`), Haruka's words (`LESSON`). Data and rules also in Node |
+| js/districts/gutter.js | Their look, all in one place: GLSL drawn into the pass's road surface (`SURFACE`, `WET`) and the studs |
 | js/road.js | Road surface shader, tunnels, lamp posts |
 | js/cams.js | Ten cameras, in road space |
 | js/districts/*.js | The three districts (big files: grep, read by range) |
@@ -310,6 +313,8 @@ campaign.js (hooks only; `idle` also asks `taxi.riding`; `hud().goal` falls back
 - Slide boost's state is in `world` of js/rewind.js (`KEPT` in js/slideboost.js): a new field that changes the drive goes there.
 - A new kind of event is without Slide boost until `allowed()` in js/slideboost.js names it.
 - Smoke kinds 3, 4, 5 in js/fx.js are the three colours; `car()` takes `tint`.
+- A gutter is paint in the road's shader, not geometry. Weather that covers the pass's road must add to js/districts/pass.js `SURFACE` before `${GUTTER}`, or the drain is covered too. road.js takes `def.puddle`, a line after its puddles.
+- The `Hook`'s numbers are in rewind's `world` (`NUMS` of js/gutter.js): a new field there needs to be in that list.
 - A placeholder cars file (cars-stub.js) and districts/stub.js document the interfaces; 2d-prototype/ is the first version, kept for reference.
 
 ## Saving usage

@@ -1,4 +1,5 @@
 // The campaign's menus and HUD, built in the DOM inside `root`. Styles: campaign.css.
+import { LESSON } from './gutter.js';
 import { eventFor, nameOf } from './keys.js';
 import { keysScreen } from './keys-ui.js';
 import { createTrainHud } from './train.js';
@@ -1838,7 +1839,8 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     if (e.from) return r.medal ? said(e.from.after, e.from.who) : null;
     if (e.shadow) return shadowResult(career, r, h);
     if (e.says) return said(r.medal ? e.says[first][1] : quit, first);
-    return e.type === 'duel' ? said(r.medal ? RIVALS[first].after : quit, first) : null;
+    const word = e.type === 'duel' ? said(r.medal ? RIVALS[first].after : quit, first) : null;
+    return r.teach ? h('div', {}, word, said(LESSON.lines, LESSON.who)) : word; // the gutters (js/gutter.js)
   };
 
   const tuner = createTuner({

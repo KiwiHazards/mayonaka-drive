@@ -12,6 +12,7 @@ import { Door } from './garagedoor.js';
 import { Tandem } from './tandem.js';
 import { Crowd } from './crowd.js';
 import { passTraffic, passRival, passRace } from './passdrive.js';
+import { Hook, tell } from './gutter.js';
 import { arms } from './cams.js';
 import { Body, profile, accel, lapTime } from './drive.js';
 import { HULL, hull, box, collide } from './crash.js';
@@ -131,6 +132,7 @@ export class Campaign {
     this.tools = new Tools(this); // spikes, jammers and the like, for both sides
     this.heli = new Heli(this);
     this.log = new DriftLog(); // reads every step: the angle gauge, clean-slide feats and the mechanic's notes
+    this.gutter = new Hook(); // the car's hold on an open drain of the pass (js/gutter.js)
     this.finds = createFindsWorld(E, this); // barn finds
     this.stash = createStash(E, this); // hidden parts
     this.taxi = createTaxi(E, this); // night taxi
@@ -284,6 +286,7 @@ export class Campaign {
     else if (this.road !== road) this.E.setRoad(road);
     if (!(this.mode === 'run' && this.cr)) this.rewind.clear(); // travel is for keeps; a race's recover is not
     this.body.place(s, lat, v);
+    this.gutter.reset();
     this.sync(0);
     rig.snap = true;
     this.police.clear();
@@ -712,6 +715,7 @@ export class Campaign {
       b.r = 0;
       b.thr = i.gas;
     } else if (!this.fast?.fly?.(dt)) this.drive(dt, input, env);
+    tell(this, dt); // the gutters of the pass
     if (!hold) this.fast?.after(dt);
     if (!hold && !this.fast && !this.job?.patrol) {
       this.log.step(dt, b, input, env, S);
@@ -772,6 +776,7 @@ export class Campaign {
             ? this.career.finishJob(ev.id, r)
             : this.career.ended(ev.id, r);
       if (!ev.slip && !ev.mail && ev.type !== 'job') history.ended(this.career.state, ev, out, r.score); // the car's book
+      if (ev.id === 'pass5' && !this.career.state.gutter) this.career.state.gutter = out.teach = 1; // her lesson, once
       const bonus = ev.slip || ev.mail || ev.type === 'job' ? 0 : this.nights.timed(ev, out);
       const nightly = this.nightly.finished(ev, out, r);
       this.save();
@@ -870,9 +875,11 @@ export class Campaign {
         else env.slope = 0;
         env.flow = pass && hill === tower ? tower.flow(b.s) : 0;
         b.step(dt / n, i, env);
+        if (this.E.S.di === PASS) this.gutter.step(b, dt / n, i, env.wet);
         shifted ||= b.shifted;
         const h = c ? this.walls(c) : this.door.near() ? tower.mouth(b, pass) : pass ? hill.walls(b) : b.hit;
         if (h && (!hit || h.v > hit.v)) hit = h;
+        if (h) this.gutter.spoil();
         if (c && Math.abs(b.lat) > HALF && Math.abs(b.s - c.s) <= WALL) {
           this.handOver(c);
           c = crossAt(this.road, b.s, 40);
@@ -1024,7 +1031,7 @@ export class Campaign {
     S.load = lerp(S.load, this.inp.gas, 1 - Math.exp(-dt * 9));
     S.steer = clamp(b.steer * 0.55 + clamp(b.beta, -0.6, 0.6) * (b.rev ? -1.1 : 1.1), -1, 1);
     S.pitch = lerp(S.pitch, clamp(b.ax * 0.0036, -0.034, 0.026), 1 - Math.exp(-dt * 6));
-    S.roll = lerp(S.roll, clamp(b.r * b.u * 0.0042, -0.055, 0.055), 1 - Math.exp(-dt * 6));
+    S.roll = lerp(S.roll, clamp(b.r * b.u * 0.0042, -0.055, 0.055) - this.gutter.lean, 1 - Math.exp(-dt * 6));
     S.ind = 0;
     S.sig = 0;
     S.clock += dt / 4;
