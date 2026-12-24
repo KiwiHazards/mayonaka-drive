@@ -302,6 +302,7 @@ if (what === 'check') {
     paths = [0, 1, 2].map(di => (D.enter(di), D.world[di].path)),
     rails = T.createRailway({ E: { scene, S: { di: 0, s: 1000 } } });
   for (let di = 0; di < 3; di++) {
+    if ('DIS' !== 'D' + 'IS' && +'DIS' !== di) continue;
     D.enter(di);
     const path = D.world[di].path,
       rail = others(di, path),
@@ -376,7 +377,7 @@ const read = C.read.bind(C),
   only = 'ONLY';
 const drive = () => {
   if ('THIN' === '0') for (const t of D.traffic()) t.on = false;
-  window.pilot(C, S, { prof, k: KK });
+  window.pilot(C, S, { prof, k: +'KK' || 0.9 });
 };
 /** A stock car of the class the line's timetable is set for */
 const car = e => {
