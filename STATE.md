@@ -30,6 +30,32 @@ Newest part: lessons and How to play, a clean screen while driving, the race map
 - Width of the ramp 15 m (`HALF`), and `flow` in js/drive.js makes a slide easier to keep on its floor: `tools/climb.mjs` says who can hold one over the whole length.
 - Tests: `tools/mouth.mjs` (in and out at all speeds and angles), `tools/climb.mjs`, `tools/page/garage.js PART=door|walls|cameras|events|cost`, `tools/page/barriers.js WHERE=garage|down|ring|pass` (is anything standing where one drives?).
 
+## Slip roads between the expressways and downtown (wip-ramps)
+
+Four, free roam only, each 372 to 421 m with 12 m of height, at most 6.6 % steep, bends of 46 to 52 m radius, one covered bend of about 170 to 210 m:
+
+| id | from | to | tip on the ring |
+| --- | --- | --- | --- |
+| chuo-exit | Shinjuku | Chuo-dori | s 1808 |
+| hakusan-entry | Hakusan-dori | Shinjuku | s 868 |
+| kuramae-exit | Tokyo Bay | Kuramaebashi-dori | s 802 |
+| showa-entry | Showa-dori | Tokyo Bay | s 392 |
+
+- Every slip road is two roads in `ROADS`: `x-h` in the ring's world and `x-c` in the city. Both contain the same covered bend, so the world changes in the middle of it (`Onramps.swap`) while nothing else can be seen. `u` = metres along the whole slip road the way traffic goes, `s = u - R.u0`.
+- Files: js/ramps.js (maths, `SITES`), js/onramps.js (`camp.ramps`), js/districts/ramps.js (looks, `carve`).
+- `streets.ramps` is true in free roam only. In events the original walls, houses and lamps are back and the roads are closed. Lap lengths, par times and rivals are unchanged; casual mode never sees them.
+- `carve` gives district meshes shorter index lists. Two slip roads can cut the same mesh: open in order, close in reverse order.
+- Built and drawn once when the campaign opens (`prepare`), about 1.3 s on the test machine. The change of world itself takes about 1 ms at most.
+- One way for traffic and routes, but they can be driven both ways. `route({lat})` leaves out an exit less than 60 m ahead unless the car is already in its lane.
+- Police follow down, up and the wrong way. About half the chases keep a car after the slip road; above 30 m/s you can shake them there.
+
+Open:
+- A crash into the tip of the barrier can push the car up to about 2 m in one step.
+- Where you have to turn round on a slip road (8.4 m wide) the line on the road can shift up to 3 m from one frame to the next. `tools/leadline.mjs` allows 3 m there, 1.2 m elsewhere. With other seeds a few lines in 1700 still cut an edge; main has some of those too.
+- Rivals in highway battles do not follow: the battle ends when you take an exit.
+- Not tried on a phone.
+- Opening the campaign takes about a fifth longer than before (16 s instead of 13 on the test machine, with software drawing).
+
 ## Lines that begin at the car (road and maps)
 
 - js/leadline.js is the one place for it, pure and tested in Node (`tools/leadline.mjs`). `leadOn` walks from the nose, steering as a car would, on to the way laid by js/racingline.js; `createTurn` decides when to turn round, to which side and how far ahead, and keeps to it; `createFollow` serves the road, `createMapLine` the minimap and the full map (in pixels, from the arrow's point, the way back beside the arrow, with an arrowhead).
