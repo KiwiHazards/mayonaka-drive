@@ -485,7 +485,8 @@ if (what === 'record') {
             out.push(`${C.time.toFixed(0)} v ${b.speed.toFixed(0)} di ${S.di} s ${b.s.toFixed(0)} lat ${b.lat.toFixed(1)} psi ${b.psi.toFixed(2)} | ${D.traffic().filter(t => t.on && Math.abs(t.s - b.s) < 30).map(t => `[${(t.s - b.s).toFixed(0)} ${t.lat.toFixed(1)} v${t.v.toFixed(0)} len${t.len.toFixed(0)}]`).join('')}`);
           }
         }
-        rows.push({ id: e.id, k, seed, thin: THIN, driver: 'DRIVER', made, gone, backed });
+        const par = d.map((dist, j) => +C.career.parFn({ ...e, id: `${e.id}:${j}`, dist }, R.LINES[e.line].cls).toFixed(1));
+        rows.push({ id: e.id, k, seed, thin: THIN, driver: 'DRIVER', par, made, gone, backed });
         delete C.read;
       }
   }

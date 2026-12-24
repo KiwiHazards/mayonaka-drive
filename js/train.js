@@ -22,9 +22,9 @@ export const LAP = 6420, // metres of the loop
 export { STATIONS };
 /** The three lines, by event. pace: the doors close at this many times the reference driver's time (career.parFn) */
 export const LINES = {
-  train2: { cls: 'B', name: 'Shore line', jp: '潮風線', stops: ['todai', 'hoshimi', 'tsukikage'], pace: 1.3 },
+  train2: { cls: 'B', name: 'Shore line', jp: '潮風線', stops: ['todai', 'hoshimi', 'tsukikage'], pace: 1.36 },
   train3: { cls: 'A', name: 'Moon line', jp: '月影線', stops: ['hoshimi', 'asanagi', 'shioiri', 'todai'], pace: 1.3 },
-  train4: { cls: 'S', name: 'Night loop', jp: '終夜環状線', stops: ['tsukikage', 'shioiri', 'todai', 'hoshimi', 'asanagi'], pace: 1.49 },
+  train4: { cls: 'S', name: 'Night loop', jp: '終夜環状線', stops: ['tsukikage', 'shioiri', 'todai', 'hoshimi', 'asanagi'], pace: 1.55 },
 };
 
 export const loopAt = (di, s) => (((OFF[di] + s - SWAP) % LAP) + LAP) % LAP;

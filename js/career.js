@@ -1973,7 +1973,7 @@ EVENTS.push(
     'train3',
     'train',
     'r1',
-    { ...TRAIN(5260, 4, 22, 35), line: 'train3' },
+    { ...TRAIN(5260, 4, 20, 31), line: 'train3' },
     'A',
     'Last train: Moon line',
     '終電 月影線',
