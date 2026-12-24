@@ -168,17 +168,17 @@ export const KIND_OF = Object.fromEntries(Object.entries(KINDS).map(([k, v]) => 
 /** len: metres of road asked for. base: seconds on top of len / pace. For care: the g the load stands, braking and cornering */
 export const TASKS = {
   ogata: { len: 1150, base: 8 },
-  kanae: { len: 950, base: 40, brake: 0.36, turn: 0.42 },
+  kanae: { len: 1300, base: 40, brake: 0.42, turn: 0.46 },
   sakamoto: { len: 960, base: 34 },
-  teru: { len: 1000, base: 24, gates: 8, miss: 2, gap: 1.15 },
-  gonda: { len: 850, base: 45, brake: 0.25, turn: 0.34 },
-  goro: { len: 950, base: 12 },
-  kuroda: { len: 1000, base: 40, brake: 0.5, turn: 0.3 },
-  mori: { len: 1250, base: 7 },
-  rei: { len: 1300, base: 7 },
-  sho: { len: 1050, base: 20, gates: 8, miss: 2, gap: 1.15 },
+  teru: { len: 1250, base: 24, gates: 8, miss: 2, gap: 1.15 },
+  gonda: { len: 1350, base: 45, brake: 0.25, turn: 0.34 },
+  goro: { len: 1300, base: 12 },
+  kuroda: { len: 1450, base: 40, brake: 0.5, turn: 0.4 },
+  mori: { len: 1600, base: 7 },
+  rei: { len: 1700, base: 7 },
+  sho: { len: 1250, base: 20, gates: 8, miss: 2, gap: 1.15 },
   hayashi: { len: 900, base: 40 },
-  ichiro: { len: 800, base: 45, brake: 0.25, turn: 0.33 },
+  ichiro: { len: 1250, base: 45, brake: 0.25, turn: 0.33 },
 };
 export const GATE_EVERY = 105, // metres between two pairs of cones
   STOP_SPEED = 2.5, // m/s: stopped enough
@@ -197,7 +197,9 @@ export class Run {
     this.n = n;
     this.done = 0; // stops made or gates passed
     this.missed = 0;
-    this.load = 0; // care: 1 and it is spoilt
+    this.load = 0;
+    this.at = -9; // when the last knock was, and what it was worth
+    this.worth = 0; // care: 1 and it is spoilt
     this.time = 0;
     this.x = 0; // g felt sideways and along, a moment behind
     this.y = 0;
@@ -232,7 +234,13 @@ export class Run {
   /** A wall or a car, v: how hard in m/s */
   knock(v) {
     if (this.end || this.rule !== 'care' || v < 0.8) return null;
-    this.load = Math.min(1, this.load + Math.min(0.45, (v - 0.8) * 0.09));
+    // scraping along a car is one knock, not one a frame: within a second only a harder one adds, and only what it is harder by
+    const worth = Math.min(0.45, (v - 0.8) * 0.09),
+      was = this.time - this.at < 1.2 ? this.worth : 0;
+    if (worth <= was) return null;
+    if (!was) this.at = this.time;
+    this.worth = worth;
+    this.load = Math.min(1, this.load + worth - was);
     return this.load >= 1 ? this.finish(false, 'load') : null;
   }
   /** A gate went by. through: between the cones */
