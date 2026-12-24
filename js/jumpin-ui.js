@@ -192,13 +192,16 @@ export function createJumpin(E, camp) {
     say.left -= dt;
     const u = build();
     if (!u) return;
-    const show = say.left > 0 && !E.busy() && phase !== 'choose';
+    // on a phone, while driving, what they say stands where the task does, so that nothing more lies over the road
+    const show = say.left > 0 && !E.busy() && phase !== 'choose' && !(TOUCH() && (phase === 'drive' || phase === 'done'));
     u.line.hidden = !show;
     if (!show) return;
     const [b, p] = u.line.children;
     if (b.textContent !== say.who) b.textContent = say.who;
     if (p.textContent !== say.text) p.textContent = say.text;
-    // below whatever is at the top already
+    // a keyboard: low in the middle, where nothing is. A phone has its pedals there: below whatever is at the top already
+    u.line.classList.toggle('low', !TOUCH());
+    if (!TOUCH()) return void (u.line.style.top = '');
     const base = E.stage.getBoundingClientRect(),
       me = u.line.getBoundingClientRect();
     let top = base.top + 8;
@@ -240,10 +243,16 @@ export function createJumpin(E, camp) {
         h = tag.offsetHeight || 30;
       let x = clamp(q[0], w / 2 + 4, r.width - w / 2 - 4),
         y = clamp(q[1] - h / 2 - 4, 60 + h / 2, r.height - 190);
-      for (let i = 0; i < 6; i++) {
+      // out of each other's way: upwards, and beside when there is no more sky under the title
+      const y0 = y;
+      for (let i = 0; i < 9; i++) {
         const hit = placed.find(p => abs(p[0] - x) < (p[2] + w) / 2 + 3 && abs(p[1] - y) < (p[3] + h) / 2 + 3);
         if (!hit) break;
         y = hit[1] - (hit[3] + h) / 2 - 4;
+        if (y < 44 + h / 2) {
+          y = y0;
+          x = clamp(hit[0] + (x < hit[0] ? -1 : 1) * ((hit[2] + w) / 2 + 4), w / 2 + 4, r.width - w / 2 - 4);
+        }
       }
       placed.push([x, y, w, h]);
       tag.style.transform = `translate(${round(x - w / 2)}px, ${round(y - h / 2)}px)`;
@@ -562,6 +571,7 @@ export function createJumpin(E, camp) {
     E.P.whoosh?.(0, 1);
     E.P.duck?.(0.45);
     document.body.classList.add('jp-up');
+    if (ui) ui.ring.hidden = true;
     goalMark();
   }
 
@@ -1222,6 +1232,7 @@ export function createJumpin(E, camp) {
       if (phase !== 'drive' && phase !== 'done') return null;
       const d = hud(),
         job = took && d ? { head: took.person.who, place: null, of: 1, good: false, marks: [], ...d } : null;
+      if (job && TOUCH() && say.left > 0) job.say = '“' + say.text + '”';
       return {
         ...h,
         mode: 'run',

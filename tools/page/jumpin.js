@@ -19,6 +19,10 @@ D.menu().close();
 C.roam();
 C.workshop.leave();
 document.body.classList.remove('inshop');
+C.E.rig.set(0);
+C.E.rig.shift = C.E.rig.lift = 0;
+C.E.rig.drag.x = 0;
+C.E.rig.drag.zoom = 1;
 C.police.enabled = false;
 C.police.step = () => {};
 S.run = true;
@@ -297,12 +301,15 @@ if (part === 'rules' || part === 'rate') {
 if (part === 'stills') {
   window.keepui = 1;
   document.querySelectorAll('style').forEach(e => e.textContent.startsWith('#deck,#title') && e.remove());
+  // a headless browser draws about once a second: fades would be caught half way
+  document.head.append(Object.assign(document.createElement('style'), { textContent: '#jumpin{animation:none}' }));
   const hud = () => D.menu().hud(C.jump.dress(C.hud())),
     shot = async n => {
       D.frame(0.016, true);
       hud();
       step(0.02);
       D.frame(0.016, true);
+      await new Promise(r => setTimeout(r, 900)); // css fades
       await photo(n);
     };
   const places = { roppongi: PLACES[0], shinjuku: PLACES[1], bay: PLACES[2], down: PLACES.find(p => p[1] === 'hakusan') };
@@ -313,6 +320,7 @@ if (part === 'stills') {
     for (let go = 0; go < 14; go++) {
       somewhere(at);
       step(6);
+      D.frame(0.016, true); // the camera where the player would have it
       if (!C.jump.begin()) continue;
       step(0.45);
       if (id === ids[0]) await shot('rise');

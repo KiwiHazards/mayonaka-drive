@@ -162,6 +162,10 @@
   border-radius: 6px;
   pointer-events: none;
 }
+#jumpline.low {
+  top: auto;
+  bottom: 14px;
+}
 #jumpline b {
   font-weight: normal;
   font-size: 12px;
