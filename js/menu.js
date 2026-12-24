@@ -1,4 +1,5 @@
 // The campaign's menus and HUD, built in the DOM inside `root`. Styles: campaign.css.
+import { SNOW_TYRES } from './seasons.js';
 import { eventFor, nameOf } from './keys.js';
 import { keysScreen } from './keys-ui.js';
 import { createTuner, createSlideGauge, createRide } from './tuner.js';
@@ -278,6 +279,16 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     render();
   };
   /** The bar for the panel's foot, or null */
+  /** Snow tyres for one car, in the garage: asked before paying like everything else, and they stay on it */
+  const snowButton = k => {
+    const short = career.state.cash < SNOW_TYRES.price;
+    if (career.state.cars[k].snow) return h('p', { class: 'cm-note', text: 'Snow tyres on. Most of the grip back on snow.' });
+    return button(
+      `${SNOW_TYRES.name} ${yen(SNOW_TYRES.price)}`,
+      () => buy(SNOW_TYRES.name, SNOW_TYRES.price, () => attempt(career.buySnow(k), SNOW_TYRES.name + ' fitted'), { key: 'snow' }),
+      { 'data-k': 'snow', ...(short ? { 'aria-disabled': 'true', why: 'Not enough money' } : {}) },
+    );
+  };
   const payBar = () => {
     if (ask && ask.on !== top()) ask = null;
     if (!ask) return null;
@@ -409,7 +420,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     hub() {
       const n = career.chapter(),
         ch = CHAPTERS[n - 1],
-        mine = EVENTS.filter(e => e.chapter === n && !e.least),
+        mine = EVENTS.filter(e => e.chapter === n && !e.least && !e.season),
         done = mine.filter(e => career.state.done[e.id]).length;
       if (car()) preview(car());
       const on = act('racing'),
@@ -586,6 +597,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
                       button('GPS', () => ((sel.gps = null), go('gps', k)), { 'data-k': 'gps' }),
                       career.state.stash ? button('Back room', () => go('mods', k), { 'data-k': 'mods' }) : null,
                       tuner.hireButton(k),
+                      snowButton(k),
                     ),
                     garageGoals(career, k), // the car book (dawn-ui.js)
                     garageStory({ career, button, buy, attempt, go }, k), // and what has happened to it (history-ui.js)

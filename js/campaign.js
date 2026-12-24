@@ -51,6 +51,7 @@ import { Leap } from './leap.js';
 import { Rewind } from './rewind.js';
 import { Replay } from './replay.js';
 import { createGroove } from './bandleader.js';
+import { Seasons, wetOf } from './seasons.js';
 import { ALL3, Career, CAR_STATS, EVENTS, TRAPS, RIVALS, SHOPS, eventLength, specOf } from './career.js';
 const { GARAGE } = tower,
   HALF = 7.6, // past this inside a crossing the car belongs to the other road
@@ -86,6 +87,7 @@ export class Campaign {
     this.duo = null; // the rival of a tandem
     this.career = new Career(saved);
     this.nights = new Nights(this);
+    this.seasons = new Seasons(this); // the time of year, see js/seasons.js
     this.blackout = new Blackout(this); // power cuts and the headlamp switch
     this.paths = E.defs.map(d => new Path([[TUN + 30, 1 / 200], ...d.segs, [TUN + 30, 1 / 200]]));
     this.off = [];
@@ -103,7 +105,7 @@ export class Campaign {
             from: this.G(e.di, e.s),
             skill: e.type === 'tofu' ? 0.74 : 0.9,
             line: e.type === 'tofu' ? 1 : 0.62,
-            wet: e.rain ? 1 : 0,
+            wet: wetOf(e),
           }) *
             (1.09 + 0.32 * e.traffic) +
           1);
@@ -443,7 +445,9 @@ export class Campaign {
     this.lastG = this.G(S.di, this.body.s);
     this.gone = this.lastG - this.g0;
     this.E.rain(!!ev.rain);
-    this.wet = ev.rain ? 1 : 0;
+    this.wet = wetOf(ev);
+    if (ev.season === 'winter') this.E.pop('Snow on the road: less grip', 'warn');
+    if (ev.season === 'autumn') this.E.pop('Leaves at the kerb are slippery', 'warn');
     field.forEach((r, i) => {
       const [s, lat] = ev.type === 'duel' ? [ev.s, -2.1] : slot(i);
       this.addRival(r, ev, s, lat, i);
@@ -635,6 +639,7 @@ export class Campaign {
     if (this.replay.on) return (this.groove.hold(), this.replay.step(dt)); // watching a film of it: nothing else moves
     if (this.rewind.step(dt)) return (this.takedown.rest(), this.groove.hold()); // going back: nothing else moves
     this.nights.step(dt);
+    this.seasons.step(dt);
     if (dt <= 0) return;
     this.finds.step(dt);
     this.stash.step(dt);
@@ -683,7 +688,7 @@ export class Campaign {
     const env = {
       curve: s => this.path.curve(s),
       half: this.half(),
-      wet: S.rain * (1 - S.tun),
+      wet: Math.max(S.rain * (1 - S.tun), this.seasons.wet()),
       draft: this.draft || 0,
       manual: this.manual,
     };

@@ -51,19 +51,56 @@ export const U = {
   uSun: { value: 0 },
   // a blackout (js/blackout.js): middle x and z, how far its edge has come in metres (0: the power is on, as always), how soft the edge is
   uOut: { value: new THREE.Vector4(0, 0, 0, 1) },
+  // the season (js/seasons.js): snow lying, ginkgo leaves, cherry petals, summer night. All nothing: the picture as it always was
+  uSeason: { value: new THREE.Vector4(0, 0, 0, 0) },
+  uFire: { value: V3(0, 0, -1) }, // where the summer fireworks are, seen from here
 };
+
+/** What a season lays on a road or pavement (road.js, districts/junction.js; after GLSL, with its band()).
+ *  lat: metres from the middle, w: half width, walk: pavement, trees: whether leaves and petals fall here. Changes alb, returns
+ *  what glows of its own; cover: how much is snow; wet: how much the dark wheel tracks and slush shine. */
+export const GROUND = /* glsl */ `
+vec3 seasonGround(inout vec3 alb,out float cover,out float wet,float lat,float s,float w,float walk,float paint,float trees,float inTun){
+  cover=0.; wet=0.; vec3 glow=vec3(0.); float al=abs(lat), open=1.-inTun, clear=1.-clamp(paint*2.5,0.,1.);
+  if(uSeason.x>0.){ float x=al+(vnoise(vec2(s*.9,lat*1.7))-.5)*.3, narrow=step(w,6.6);
+    float track=mix(max(max(band(x,1.3,.38),band(x,2.9,.38)),max(band(x,4.6,.38),band(x,6.2,.38))), max(band(x,1.45,.42),band(x,3.1,.42)),narrow);
+    float line=mix(min(min(al,abs(al-3.75)),abs(al-7.05)), min(al,abs(al-w+.5)),narrow);
+    float ridge=mix(max(band(x,2.1,.3),band(x,5.4,.34)),band(x,2.3,.34),narrow);
+    float d=mix(.26,.4,ridge); d*=mix(.55,1.,smoothstep(.3,.7,vnoise(vec2(lat*.4,s*.09+4.)))); d=max(d,smoothstep(w-.75,w-.35,al)*1.05); d*=(1.-track)*smoothstep(.16,.4,line); d=mix(d,.76+.3*smoothstep(8.6,7.7,al),walk);
+    float n=vnoise(vec2(lat*2.3,s*.55))*.56+vnoise(vec2(lat*8.,s*3.1))*.24+vnoise(vec2(lat*.6,s*.12))*.4-.1;
+    float far=smoothstep(.25,.9,fwidth(s)*.8); float c=mix(smoothstep(-.04,.1,n-(1.-d)),clamp(d*.95-.08,0.,1.),far);
+    c*=clear*open*uSeason.x; cover=c;
+    wet=open*uSeason.x*(1.-c)*(1.-walk);
+    alb*=1.-.3*track*wet; // the dark tracks
+    alb=mix(alb,vec3(.16,.19,.3),.35*open*uSeason.x*(1.-track)*(1.-walk)*clear*smoothstep(.45,.75,vnoise(vec2(lat*5.,s*1.3)))); // slush
+    alb=mix(alb,vec3(.6,.67,.86)*(.86+.28*vnoise(vec2(lat*7.,s*5.))),c); glow+=vec3(.016,.024,.058)*c;
+  }
+  float fall=max(uSeason.y,uSeason.z)*trees*open;
+  if(fall>0.){ float petal=step(uSeason.y,uSeason.z); float cell=mix(.21,.12,petal); vec2 q=vec2(lat,s)/cell, id=floor(q); float h=h21(id+3.), h2=h21(id+11.), h3=h21(id+29.);
+    float drift=smoothstep(w-1.7-.9*vnoise(vec2(s*.23,lat)),w-.2,al)*(1.-walk); float patch_=smoothstep(.45,.8,vnoise(vec2(lat*.9,s*.31)));
+    float d=mix(.012+.13*patch_*patch_+.78*drift, .1+.3*patch_+.4*smoothstep(8.8,7.7,al), walk);
+    vec2 f=fract(q)-.5-(vec2(h2,h3)-.5)*.3; float a=h3*6.283; f=mat2(cos(a),-sin(a),sin(a),cos(a))*f;
+    float shape=step(length(f*vec2(1.,mix(1.25,1.7,petal))),.46)*(1.-(1.-petal)*step(abs(f.x),.05)*step(0.,f.y));
+    float far=smoothstep(.45,1.3,fwidth(q.x)+fwidth(q.y)); float m=mix(shape*step(h,d),d*.42,far)*fall*(1.-.85*clamp(paint*2.,0.,1.));
+    vec3 lc=mix(mix(vec3(.55,.28,.015),vec3(1.,.68,.04),h2), mix(vec3(.82,.4,.56),vec3(1.,.8,.86),h2), petal);
+    alb=mix(alb,lc,m); glow+=lc*m*.05;
+  }
+  return glow; }`;
 
 export const GLSL = /* glsl */ `
 #define NL ${NL}
 uniform float uTime, uTun, uMirror, uRain, uBeat, uPx, uTilt; uniform vec3 uSky[5], uAmb[2], uMoon, uMoonCol, uFog, uHead, uHeadDir, uHeadCol; uniform vec4 uLamp[NL], uLampCol[NL];
-uniform float uStorm, uMist, uLate, uDay, uSun; uniform vec4 uBolt, uOut;
+uniform float uStorm, uMist, uLate, uDay, uSun; uniform vec4 uBolt, uOut, uSeason; uniform vec3 uFire;
+bool season(){ return dot(uSeason,vec4(1.))>0.; }
+// the air of a season, over the night sky and everything that takes its colour from it
+vec3 seasonAir(vec3 c,float y){ float l=dot(c,vec3(.3,.59,.11)); c=mix(c,l*vec3(.6,.85,1.55),.6*uSeason.x); c*=mix(vec3(1.),vec3(1.06,.96,1.12),uSeason.z); c*=mix(vec3(1.),vec3(1.1,.98,.8),uSeason.y); return mix(c,c*vec3(.55,.62,.88)+vec3(.085,.022,.028)*(1.-smoothstep(0.,.22,y)),uSeason.w); }
 float mist(float d){ return uMist>0.? exp(-max(d-25.,0.)*uMist/85.) : 1.; } // on a foggy night far lights are lost
 float h11(float p){ p=fract(p*.1031); p*=p+33.33; p*=p+p; return fract(p); }
 float h21(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 float vnoise(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y); }
 float dayOut(vec3 p){ if(uDay<=0.) return 0.; float h=h21(floor(p.xz/17.))*.9; return smoothstep(h,h+.05,uDay); } // this lamp's turn to go out
 float power(vec3 p){ if(uOut.z<=0.) return 1.; vec2 b=floor(p.xz/34.),q=abs((b+.5)*34.-uOut.xy); return mix(.02,1.,smoothstep(0.,1.,(max(q.x,q.y)+h21(b+7.3)*30.-uOut.z)/uOut.w+1.)); } // block by block; the same sum is in js/blackout.js
-vec3 skyCol(vec3 d){ float y=max(d.y,0.); vec3 c=mix(uSky[0],uSky[1],smoothstep(0.,.09,y)); c=mix(c,uSky[2],smoothstep(.05,.24,y)); c=mix(c,uSky[3],smoothstep(.18,.5,y)); return mix(c,uSky[4],smoothstep(.42,.95,y)); }
+vec3 skyCol(vec3 d){ float y=max(d.y,0.); vec3 c=mix(uSky[0],uSky[1],smoothstep(0.,.09,y)); c=mix(c,uSky[2],smoothstep(.05,.24,y)); c=mix(c,uSky[3],smoothstep(.18,.5,y)); c=mix(c,uSky[4],smoothstep(.42,.95,y)); return season()?seasonAir(c,y):c; }
 vec3 fogCol(vec3 d){ return mix(skyCol(vec3(d.x,max(d.y,0.)*.6+.015,d.z)), vec3(.13,.066,.026), uTun); }
 float fogAmt(float dist,float y){ float f=1.-exp(-pow(dist*uFog.x,uFog.y)); return f*mix(1.,uFog.z,smoothstep(0.,110.,y)); }
 // lamps and neon spill; w of the position is reach, w of the colour is how much it only shines down
@@ -156,6 +193,22 @@ void main(){ if(uMirror>.5&&vP.y<.03) discard; vec3 N=normalize(vN); vec3 I=vP-c
   else em=vC*k;
 #ifdef TOWN
 ${TOWN_GLOW}
+#endif
+#ifndef SHELTER
+#define SHELTER -1e4
+#endif
+#ifndef CUBE
+  if(season()){ float tag=fract(vF.z);
+    if(tag>.1&&tag<.4){ // foliage (a quarter added to its mode): the same trees, in the colour of the season
+      float lum=dot(alb,vec3(.3,.59,.11)), v=vnoise(vP.xz*.45+vP.y*.7), lit=dot(em,vec3(.3,.59,.11))/max(lum,.02);
+      alb=mix(alb,mix(vec3(.95,.36,.56),vec3(1.,.74,.82),v)*(lum*1.1+.34),uSeason.z); lit=mix(lit,max(lit,.42),uSeason.z);
+      alb=mix(alb,mix(vec3(.07,.26,.2),vec3(.16,.4,.16),v)*(lum*1.3+.3),uSeason.w);
+      alb=mix(alb,mix(vec3(1.,.56,.02),vec3(1.,.8,.1),v)*(lum*1.4+.22),uSeason.y);
+      if(h21(floor(vP.xz*9.)+floor(vP.y*9.)*17.)<.62*uSeason.x) discard; // bare in winter
+      alb=mix(alb,vec3(.46,.52,.7)*(lum*.8+.3),uSeason.x); em=alb*min(lit,1.6)*(1.-.75*uSeason.x); gloss=0.; }
+    if(uSeason.x>0.&&vP.y>SHELTER&&N.y>.55&&(mode<3.||mode==8.)&&k<(mode==0.?.45:.9)){ // snow lies on what looks up, thinner towards its edges
+      float c=smoothstep(.55,.85,N.y)*smoothstep(.2,.3,vnoise(vP.xz*1.4+vP.y)*.55+vnoise(vP.xz*6.)*.45)*(1.-uTun)*uSeason.x;
+      alb=mix(alb,vec3(.6,.67,.86)*(.9+.2*vnoise(vP.xz*11.)),c); em=mix(em,vec3(.016,.024,.058),c); gloss*=1.-c; } }
 #endif
   if(uLate>0.&&(mode==1.||mode==3.||mode==5.)){ float out_=1.-smoothstep(uLate*.55-.006,uLate*.55,fract(seed*61.7+.77)); em*=1.-.96*out_; alb*=1.-.45*out_; } // 4 a.m.: some signs are off
   if(uDay>0.&&(mode<6.||mode==8.)) em*=1.-.85*dayOut(vP);
@@ -409,7 +462,7 @@ export class Mesher {
   }
   /** Rectangle from the atlas standing upright at x,y0,z facing +z (rotate with move()). rect from Atlas; h defaults from the rect's proportions */
   sign(rect, x, y0, z, w, h = (w * rect.h) / rect.w, both = false) {
-    if (this.fx[2] === 1 || this.fx[2] === 8) {
+    if (Math.round(this.fx[2]) === 1 || Math.round(this.fx[2]) === 8) {
       // kept for what follows too: the back of a two-faced sign goes dark with its front
       const p = this._v.set(x, y0, z).applyMatrix4(this.M),
         n = Math.sin(p.x * 12.9898 + p.y * 78.233 + p.z * 37.719) * 43758.5453;

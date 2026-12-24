@@ -125,7 +125,7 @@ function thin(g) {
       const i = I[t],
         r = part[i];
       // mode 0 with little or no glow of its own: it only shows what lamps throw on it
-      const unlit = F[i * 4 + 2] === 0 && F[i * 4] < 0.35;
+      const unlit = Math.round(F[i * 4 + 2]) === 0 && F[i * 4] < 0.35;
       if (!(unlit && (mid[r] < f * 0.5 || long[r] < f * 1.5))) list.push(i, I[t + 1], I[t + 2]);
     }
     const last = out[out.length - 1];
