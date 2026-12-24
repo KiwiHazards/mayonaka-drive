@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="theme-color" content="#120f24">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Dela+Gothic+One&family=DotGothic16&display=swap">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="campaign.css">
 <link rel="stylesheet" href="tuner.css">
@@ -29,6 +29,7 @@
 <link rel="stylesheet" href="meet.css">
 <link rel="stylesheet" href="dawn.css">
 <link rel="stylesheet" href="messages.css">
+<link rel="stylesheet" href="styles/city.css">
 <!-- modules: tools/preload.mjs -->
 <link rel="modulepreload" href="js/pixels.js">
 <link rel="modulepreload" href="js/kit.js">
@@ -53,6 +54,7 @@
 <link rel="modulepreload" href="js/account.js">
 <link rel="modulepreload" href="js/lessons.js">
 <link rel="modulepreload" href="js/thumbs.js">
+<link rel="modulepreload" href="js/title.js">
 <link rel="modulepreload" href="js/menu.js">
 <link rel="modulepreload" href="js/gauges.js">
 <link rel="modulepreload" href="js/guide.js">
@@ -130,7 +132,6 @@
 <link rel="modulepreload" href="js/bar.js">
 <link rel="modulepreload" href="js/finds-ui.js">
 <link rel="modulepreload" href="js/stash-ui.js">
-<link rel="modulepreload" href="js/styles.js">
 <link rel="modulepreload" href="js/racingline.js">
 <link rel="modulepreload" href="js/leadline.js">
 <link rel="modulepreload" href="vendor/three.core.min.js">
@@ -158,8 +159,6 @@
 </head><body class="intro">
 <div id="intro"></div>
 <main id="stage"><canvas id="view" role="img" aria-label="3D pixel art view of a coupe driving through Tokyo at night"></canvas>
-<div id="title"><h1 lang="ja">真夜中<br>ドライブ</h1><p id="note">Tokyo, a little after midnight. Cruise with the radio on, or race the loop until dawn.</p><div id="modes"><button id="key" type="button" disabled>Loading</button><button id="go2" type="button" disabled>Campaign</button></div><div id="extras"><button id="how" type="button">How to play</button><button id="acc" type="button">Save account</button></div><div id="bar"></div>
-</div>
 <div id="toast" role="status"></div>
 <div id="dash"><canvas id="tach" width="132" height="26" aria-hidden="true"></canvas><div><span id="kmh">0</span><span id="unit">km/h<b id="gear">P</b></span></div></div>
 <div id="touch"><div><button type="button" data-hold="left" aria-label="Steer left"><svg viewBox="0 0 8 8"><path d="M5 0h1v8H5V7H4V6H3V5H2V3h1V2h1V1h1z"/></svg></button><button type="button" data-hold="right" aria-label="Steer right"><svg viewBox="0 0 8 8"><path d="M3 0H2v8h1V7h1V6h1V5h1V3H5V2H4V1H3z"/></svg></button></div><div><button type="button" class="c x" data-hold="lamps">Lights</button><button type="button" class="c x" data-hold="tool" aria-label="Use the tool">Tool</button><button type="button" class="c" data-hold="hand"><span>Drift</span><span class="alt">Shift</span></button><button type="button" class="c" data-hold="nos">Nitro</button><button type="button" data-hold="brake">Brake</button><button type="button" data-hold="gas">Gas</button></div></div>

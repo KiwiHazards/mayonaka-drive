@@ -244,6 +244,7 @@ export class Rig {
   }
   // Television direction: a new angle every four bars of the tune
   cine(st, road) {
+    if (this.film) return this.film(st, road);
     const cut = Math.floor((st.bar ?? st.t / 2.3) / 4),
       S = this.shot,
       past = S && S.fixed && (st.s - S.s0 > 26 || st.s < S.s0 - 130);

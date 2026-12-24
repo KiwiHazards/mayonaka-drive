@@ -30,7 +30,6 @@ const COL = {
   bar: '#ff9ec4',
   friend: '#ffd27a',
 };
-const USUAL = { ...COL };
 const colourOf = kind =>
   ({
     trap: COL.trap,
@@ -1720,14 +1719,7 @@ export function createGps(kit) {
     return true;
   }
 
-  /** Other colours for the map and the minimap, or none for the usual ones (js/styles.js) */
-  const tint = c => {
-    Object.assign(COL, USUAL, c);
-    for (const k in sheets) delete sheets[k];
-  };
-
   return {
-    tint,
     setTarget,
     clear,
     get target() {

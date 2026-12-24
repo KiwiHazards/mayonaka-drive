@@ -110,10 +110,12 @@ Eight parts that are not road legal (js/stash.js), one to three jobs' worth at a
 Rivals on the loop now collide with traffic and with each other (js/clash.js), slew, lose speed and get going again. Downtown has no races with rivals and traffic yet, and the pass duel has no other cars.
 Checked: `tools/stash.mjs`, `tools/page/stash.js`, `tools/page/clash.js` (five races: 0 steps inside a car, before up to 61), police notice, state and soak, finds, slips, saves, styles, gps, quick; casual 0.0. The automatic driver, which does not try to hide, got away in some runs of shake1 and none of shake2 and shake3 (about half in the old ones). Difficulty and feel not judged by a person.
 
-## Menu styles
-Four looks for the campaign's menus besides the classic one, opened by progress: Neo-Tokyo after the first event cleared, Hologram at chapter 2, Living city at chapter 3, The mix at chapter 4 (worked out from the medals, so older saves have what they earned). Only the choice is saved (`state.style`). Chosen under Menu style in the hub, or from the results of the race that opened one. The driving display takes only their colours and lettering. A style's CSS, fonts and pictures load when it is put on.
-Checked: `tools/styles.mjs`; every screen looked at in 1280x720, the main four also in 390x844 and 844x390; in the classic look the computed colours, fonts and shadows of about 1,700 elements on 14 screens and the HUD are the same as before. Not checked by a person: how it feels, and frame rate on a phone.
-The pictures in art/ui are renders of the game's own cars and streets (holograms: 24 frames, 6 to a row, 512x232 each).
+## Start-up and menus, one way in
+- The logos cover the building of the whole campaign (`buildCampaign` in js/main.js) and the reading of the save. The account's copy is waited for (6 s) only after the building, so a busy phone is not taken for a silent account.
+- The start screen shows the player's own car driving itself round the ring (js/title.js: `SPOTS`, `SHOTS`), with driver, chapter and car under the name. One press opens the campaign under the flash (`intro-go` in the press for the sound, `intro-cut`, `intro-over`). There is no title card any more.
+- Casual drive and Save account are in the campaign's menu (hub, and the first car screen). A save code can be loaded while driving about, not in an event, a chase or a battle (`busy`). Title in the casual deck and Leave to title go to the start screen.
+- The menus have one look, Living city (styles/city.css, always loaded). The other styles, their unlocks and pictures (art/ui) are gone; `style` in an old save is ignored.
+- Checked: `tools/intro.mjs` (new and old player, phone both ways, desktop), saves, touch in both sizes, keys, lessons, tonight's list, police, class X; casual frames 0.0. Not checked: a real phone, how long the start takes there, sound of the first press.
 
 ## Police
 js/police.js decides who comes, js/pursuit.js drives them, both used by the black cars of the bar's jobs too. Free roam only, after two finished events, never in a lesson or a highway battle: a warning first, then a chase with four levels of heat. Fines never take more than 4% of your money, never a car. Three "Shake them" events. A switch in the menu. Meets and battles cannot start until the police are calm (`Campaign.idle`). Checks: `tools/page/police.js` WHAT=notice, state, chase, soak.
@@ -146,6 +148,8 @@ Hoshimi Parking, a parking garage with a spiral up five floors to an open roof, 
 Not checked by a person: how hard it is by hand (the automatic drivers slide far better than most people, so the drift medals may be too hard or too easy), the sound of the cheer, frame rate, real phones and gamepads. Royale, Raiden and Gekko are poor at following Shin when driven by the automatic driver.
 
 ## Next
+The big map: docs/tasks/45-map-expansion.md, part A first. The owner gives it to another agent.
+
 Tasks 7 to 15 (tracks A and B, the mountain pass, cabins and downtown shops), the police and the bar's story are built and joined, see their sections.
 
 ## Street races downtown

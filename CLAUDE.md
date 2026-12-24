@@ -73,7 +73,7 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/parts.mjs`, `tools/buys.mjs OUT W H` | Buying parts and going back to older ones at random, Node only; trying on, asking and paying in the garage by keyboard, desktop or phone (both exit with 1) |
 | `tools/gen.mjs [save] [drivers only=slider] [parts FROM COUNT]`, `tools/page/gen.js` | Gen: broken saves, three made-up drivers in three cars (his setups against factory and a poor one, on a drive he does not know), his parts against random and greedy ones. Slow: run the parts side by side, `parts` in fifties (exits with 1). In the game: hire, drive, report, fit, reload, put back |
 | `tools/page/{workshop,parts3d,fitted}.js` | The shop: 30 visits, every view, framing (run with W and H at the three sizes); all 36 parts as stills with limits; bought parts on all seven cars, back to stock, inside the hitboxes |
-| `tools/styles.mjs` | Menu styles: what opens each, what a save keeps, choosing one, starting over, art for every car |
+| `tools/intro.mjs OUT W H phone\|desk logos\|save\|new` | The start-up: logos; an old player's start screen, one press into the campaign, account, loading a save, casual and back; a new player |
 | `tools/nightly.mjs`, `tools/page/nightly.js PART=a\|b\|c\|shots` | Tonight's list: 400 days per save, broken saves, no double pay, pay beside events (Node); every kind met once in the game, the screen in every style, the driving line |
 | `tools/messages.mjs`, `tools/page/messages.js PART=flow\|all\|rate`, `tools/page/rematch.js WHO= LEVEL= CAR= PACE= SKILL=0` | Messages: texts, pacing, money, saves (Node); in the game; how often the automatic driver wins on the loop; rematches downtown and on the pass driven over the line |
 | `tools/dawn.mjs`, `tools/page/dawn.js PART=rules\|frame\|drive` | Dawn times and the car book: rules and saves (Node); targets missed and met in the game, book goals, the plate frame on all cars, events driven to their targets (`THIN=0` clears the road) |
@@ -92,7 +92,6 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/page/joined.js` | Features built apart, together: a changing night through the garage and a meet, a found car in the workshop and at a pink slip, a find that waits for a battle |
 | `tools/page/shops.js` | Downtown shops: clearance, guidance, drive up, buy, leave, stills |
 | `tools/tandem.mjs`, `tools/page/garage.js PART=walls\|cameras\|events\|door\|cost\|shots SNAP=0 KEYS=0 PHOTO=0 SHOTS=[]` | Hoshimi Parking, tandems and crowds. Node: the scoring, and three kinds of driver against the medals (good gets gold, hanging back or bumping does not; exits with 1); `record` makes js/tandemruns.js again, needed after a handling change. In the game: walls at any speed, all cameras, the events driven, the door, stills |
-| `tools/intro.mjs OUT W H [1]` | Start-up, title, save account, icon and counter, desktop or phone |
 | `tools/sheet.py`, `tools/diff.py` | Contact sheet, image difference |
 
 A headless browser renders at about 1 fps, so fades and countdowns take many real seconds: wait for state, never for time, or step the campaign by hand with `camp().update(1/60)`. `?dev` in the URL turns the loop off. It cannot judge real frame rate, sound or handling feel: say so instead of guessing.
@@ -121,7 +120,8 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 | js/slips.js | Pink slips: who offers, what may be staked, the race (an event made on the fly, `ev.slip`), quitting. `camp.slips`, `offer(rivalId)`, `start(rivalId, carId)`. Cars move only in career.js `settle` |
 | js/career.js | Pure data and money: cars, parts, `specOf`, events, rivals, traps, shops, `Career` (state, prices, medals) |
 | js/menu.js, campaign.css | Campaign screens and HUD, keyboard focus. `SCREENS`, `mapScreen`, `drawMap`, `hud` |
-| js/styles.js, styles/*.css, art/ui | Looks of the menus: Neo-Tokyo, Hologram, Living city, The mix, over the same screens. Which are open: `STYLES` in career.js. `dress` puts the backdrop behind a screen, `wear` puts a style on |
+| styles/city.css | The one look of the campaign's menus, Living city, over campaign.css (`data-look="city"` set in menu.js) |
+| js/title.js | The start screen's picture: the player's car drives itself, `SPOTS` and `SHOTS`. `S.show` is true meanwhile |
 | js/setup.js, js/drift.js, js/tuner.js, tuner.css | Car setup (data and limits), what the mechanic reads from your driving and the slide gauge's data, the setup screen |
 | js/gen.js | Gen for a night: what he notes while you drive, what he says about it, the search for a setup (`work`) and for parts (`fitting`), all as generators run a few ms a frame. Saved as `state.gen`, only once hired. Screens and the road line: js/tuner.js. `LAP`'s bends are a copy of the loop's: tools/gen.mjs checks them |
 | js/workshop.js, js/workshop/room.js | The garage screens' place: Night Owl Tuning, its lamps, mirror floor, a camera view for each screen (`focus(what, level)`, called by menu.js `preview`) and the stand that shows a part. The dealer still stands on the street |
@@ -163,7 +163,7 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 | js/runs.js | Gold times for city runs, from the shortest route |
 | js/gps.js, gps.css | Minimap, next-turn card, full map with destinations. Made by menu.js, reached as `menu.gps` |
 | js/saves.js | localStorage plus a private per-user cloud copy (`window.claude.use('db')`); never writes before it has read |
-| js/intro.js, js/pixels.js, intro.css | Start-up: studio logos, autosave notice, start screen, the change into the title. CSS moves only, because the city is being built meanwhile. Skipped by `?dev`; goes away by itself when driving starts |
+| js/intro.js, js/pixels.js, intro.css | Start-up: studio logos, autosave notice, start screen, the change into the campaign (`showStart` shows it again). CSS moves only, because the city is being built meanwhile. Skipped by `?dev`; goes away by itself when driving starts |
 | js/lessons.js, lessons.css | First-drive lessons (one card at a time, checks what the car does) and the How to play window |
 | js/story.js | The story of the bar Last Chorus: people, scenes, `JOBS` and their order, the save's `story` (`cleanStory`, `next`) |
 | js/jobs.js | Rules of the bar's jobs: `RULES` per kind, `Job` (cars, goal, HUD line, ways to fail), `Runner` (a pursuit.js car that finds its own way through the whole city). Hooks: `this.job` in campaign.js |
@@ -196,7 +196,7 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 | js/clash.js | Rivals on the loop hitting traffic and each other, and what it does to the driver |
 
 ## Things that bite
-- Menu colours: write `var(--ui-row, #2b2340)` in the menu CSS, not the bare colour, or the menu styles cannot change it. The fallback is the classic look, which must not change. The styles hook on `.cm[data-look]` and `[data-screen]`; a new screen gets their colours by itself, and a backdrop only if `scene` in js/styles.js names it. Never put one behind tune, look, setup, gauges or dealer: the real car is there.
+- Menu colours: write `var(--ui-row, #2b2340)` in the menu CSS, not the bare colour: styles/city.css sets them for `.cm[data-look]`, and a new screen gets them by itself.
 - The deck is a panel (`body.panel`, button `#more`, key O), closed while driving. The HUD shows only what matters now: money and nitro fade when nothing changes (`.calm` in menu.js).
 - `D.path`, `S.di` and `% 3` assume three districts in a ring. Casual mode needs that to stay true for 0 to 2.
 - Downtown is `di` 3 (`DOWN`): `S.road` says which of its roads the car is on. It is not on the loop, so `G`, `local`, `loop`, `off` and `DEFS[3]` do not exist there. Use `camp.path` and `camp.road`.

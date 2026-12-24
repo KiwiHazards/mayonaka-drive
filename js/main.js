@@ -15,13 +15,14 @@ import buildDowntown, { buildForks } from './districts/downtown.js';
 import buildPass from './districts/pass.js';
 import { garageSteps } from './districts/garage.js';
 import { AT as MOUTH } from './garageroad.js';
-import { SHOPS, Career } from './career.js';
+import { SHOPS, CAR_STATS, Career } from './career.js';
 import { BAR } from './story.js';
 import { createSaves } from './saves.js';
 import { createAccount, createCorner } from './account.js';
 import { createLessons } from './lessons.js';
 import { createThumbs } from './thumbs.js';
-import { replay } from './intro.js';
+import { status, showStart } from './intro.js';
+import { createTitle } from './title.js';
 import { createMenu } from './menu.js';
 import { createGauges } from './gauges.js';
 import { createGuide } from './guide.js';
@@ -92,7 +93,7 @@ const save = () => {
       paint: S.paint,
       rain: S.wantRain,
       vol: $('vol').value / 100,
-      cam: rig.i,
+      cam: S.show ? title.cam : rig.i,
       look: S.look,
       fps: corner.fps,
       police: camp ? camp.police.on : S.police0,
@@ -595,7 +596,7 @@ function poseHero(dt) {
     steer: S.steer,
     brake: S.brake,
     indicator: S.sig ? Math.sign(S.sig) : Math.abs(S.ind) > 0.25 ? Math.sign(S.ind) : 0,
-    lights: S.run && !camp?.workshop.on && !(S.camp && !camp.blackout.lamps), // off in the shop, so pop-up lamps are down
+    lights: (S.run || S.show) && !camp?.workshop.on && !(S.camp && !camp.blackout.lamps), // off in the shop, so pop-up lamps are down
     rain: S.rain,
     pitch: S.pitch,
     roll: S.roll,
@@ -617,7 +618,7 @@ function poseHero(dt) {
   g.updateMatrixWorld(true);
   U.uHead.value.set(0, 0.62, Math.max(-2.3, hero.specs?.head?.[0][2] ?? -2.3)).applyMatrix4(g.matrixWorld);
   U.uHeadDir.value.set(0, -0.035, -1).transformDirection(g.matrixWorld);
-  const h = !S.run || (S.camp && !camp.blackout.lamps) ? 0 : S.flash > 0 && ((S.flash * 8) | 0) % 2 ? 9 : 2.6; // two quick flashes of high beam
+  const h = !(S.run || S.show) || (S.camp && !camp.blackout.lamps) ? 0 : S.flash > 0 && ((S.flash * 8) | 0) % 2 ? 9 : 2.6; // two quick flashes of high beam
   const eye = S.camp ? h * (1 + 2.6 * camp.blackout.dark) : h; // without street lamps the eye opens up
   U.uHeadCol.value.set(eye, eye * 0.86, eye * 0.62);
 }
@@ -846,7 +847,7 @@ let camp, menu;
 const fxs = {},
   saves = createSaves(),
   corner = createCorner(stage, saves, save);
-let account, lessons, gauges, guide, cockpit;
+let title, account, lessons, gauges, guide, cockpit;
 function fxCar(dt) {
   const b = camp.body,
     i = camp.inp;
@@ -1075,6 +1076,8 @@ function makeCampaign(saved) {
         fade(play);
       },
       toTitle: () => fade(() => toTitle()),
+      casual: () => fade(casual),
+      account: () => account.open(),
       changed: () => {
         camp.save();
         if (camp.career.state.current && camp.mode !== 'show') camp.fit();
@@ -1124,7 +1127,7 @@ function settings() {
     saves.put(camp.career.state);
     menu.gps.clear();
     wipe.textContent = 'Start the campaign over';
-    toTitle();
+    fade(toTitle);
   };
   const dl = mk('dl', { className: 'cm-facts' });
   for (const [a, c] of [
@@ -1253,11 +1256,7 @@ const painted = () =>
 async function syncSave() {
   const s = await saves.best();
   if (s && s !== saves.local && !S.run) camp.career.replace(s);
-  greet();
 }
-const greet = () => {
-  if (camp.career.state.current) $('note').textContent = `Welcome back${saves.name ? ', ' + saves.name : ''}. The city is still awake.`;
-};
 const showFps = on => {
   corner.setFps(on);
   $('fpsb').textContent = on ? 'FPS: on' : 'FPS: off';
@@ -1293,6 +1292,24 @@ function speedBlocked() {
   if (lessons.running >= 0) return 'Finish the lesson first.';
   return camp.idle ? null : 'Not now. Try again in free roam.';
 }
+const casualCar = () => {
+  useCar('royale', {});
+  hero.setPaint(S.paint);
+};
+/** The player's car as it stands in the garage, or the casual one before there is any */
+function ownCar() {
+  const st = camp.career.state,
+    mine = st.cars[st.current];
+  mine ? useCar(st.current, mine.look || {}, camp.career.worn(st.current, mine.parts)) : casualCar();
+}
+/** Other cars, but only new ones: for a jump to another place */
+function clearRoad() {
+  traffic.forEach(t => {
+    t.on = false;
+    t.o.group.visible = false;
+  });
+  traffic.slice(0, 7).forEach(t => place(t, true));
+}
 const speed = createSpeedTest({
   S,
   U,
@@ -1326,12 +1343,7 @@ const speed = createSpeedTest({
     }
     const st = S.camp && camp.career.state,
       mine = st && st.cars[st.current];
-    return mine
-      ? () => useCar(st.current, mine.look || {}, camp.career.worn(st.current, mine.parts))
-      : () => {
-          useCar('royale', {});
-          hero.setPaint(S.paint);
-        };
+    return mine ? ownCar : casualCar;
   },
   /** Put the game's own controls down before the card opens */
   pause() {
@@ -1343,35 +1355,41 @@ const speed = createSpeedTest({
     P.skid?.(0);
   },
 });
+/** Everything only the campaign drives through. say(k, words): how far it is, 0 to 1 */
+async function buildCampaign(say = () => {}) {
+  if (world[PASS]) return;
+  const steps = [
+    ['Opening downtown', () => warm(buildGrid())],
+    ['Climbing the pass', () => warm(buildMountain())],
+  ];
+  for (const [i, [words, f]] of steps.entries()) {
+    say(i / 3, words);
+    await tick();
+    f();
+  }
+  say(2 / 3, 'Joining the roads');
+  await tick();
+  for (const w of camp.ramps.prepare()) {
+    warm(w);
+    await tick();
+  }
+  lighten();
+  forks?.show(null); // the start screen and casual mode never show them
+}
 async function startCampaign() {
   if (S.run || camp.opening || !document.body.classList.contains('ready')) return;
   vol();
   P.start();
-  const ask = !saves.settled && !saves.late;
-  if (ask || !world[PASS]) {
+  if (!world[PASS]) {
+    // only when the start-up was skipped (?dev, ?speed)
     camp.opening = true;
-    $('go2').textContent = 'Opening';
-    if (ask) await syncSave();
-    if (!world[PASS]) {
-      await painted();
-      if (!S.run) {
-        warm(buildGrid());
-        await painted();
-        warm(buildMountain());
-        await painted();
-        for (const w of camp.ramps.prepare()) {
-          warm(w);
-          await painted();
-        }
-        lighten();
-      }
-    }
-    $('go2').textContent = 'Campaign';
+    await syncSave();
+    await buildCampaign();
     camp.opening = false;
     if (S.run) return;
   }
+  title.off();
   S.run = true;
-  S.casual = { di: S.di, s: S.s, lat: S.lat };
   document.body.classList.add('driving', 'camp');
   camp.enterMode();
   rain.visible = false;
@@ -1399,7 +1417,9 @@ const hint = () => {
       900,
     );
 };
-function toTitle() {
+/** Back to nothing: neither mode runs */
+function leaveMode() {
+  if (S.run && !S.camp) S.casual = { di: S.di, s: S.s, lat: S.lat };
   if (S.camp) {
     camp.save();
     camp.leaveMode();
@@ -1408,18 +1428,13 @@ function toTitle() {
     leaveShow();
     menu.close();
     raceMusic(false);
-    useCar('royale', {});
-    hero.setPaint(S.paint);
+    casualCar();
     S.wantRain = false;
     const c = S.casual || { di: 0, s: D.def.startAt ?? TUN + 90, lat: LANES.ours[0] };
     enter(c.di);
     S.s = c.s;
     S.lat = c.lat;
-    traffic.forEach(t => {
-      t.on = false;
-      t.o.group.visible = false;
-    });
-    traffic.slice(0, 7).forEach(t => place(t, true));
+    clearRoad();
   }
   lessons?.stop();
   gauges.off();
@@ -1432,6 +1447,28 @@ function toTitle() {
   menu.hud(null);
   rig.snap = true;
 }
+/** The start screen again, or the whole start-up with its logos */
+function toTitle(logos) {
+  leaveMode();
+  title.on();
+  showStart(logos === true);
+}
+/** The casual drive, from the campaign's menu */
+function casual() {
+  leaveMode();
+  start();
+}
+/** Another save in place of this one: the campaign begins again from it */
+function loadSave(o) {
+  const on = S.camp;
+  if (on) leaveMode();
+  camp.career.replace(o);
+  camp.slips.replaced();
+  saves.put(camp.career.state);
+  if (on) startCampaign();
+}
+/** An event, a chase or a stake is on: not the moment to change saves */
+const busy = () => S.camp && (!!camp.ev || !!camp.battle.on || !!camp.slips.on || !['roam', 'show'].includes(camp.mode) || chased());
 function ui(now) {
   if (now - (ui.t || 0) < 60) return;
   ui.was = ui.t || now;
@@ -1517,8 +1554,6 @@ function bind() {
     document.body.classList.toggle('camopen', on);
     $('cam').setAttribute('aria-expanded', on);
   };
-  $('key').onclick = start;
-  $('go2').onclick = startCampaign;
   $('home').onclick = () => fade(toTitle);
   $('hub').onclick = () => openHub();
   $('prev').onclick = () => tune(-1);
@@ -1768,6 +1803,7 @@ function loop(now) {
   if (!S.photo) {
     S.t += dt;
     S.rain += ((S.wantRain ? 1 : 0) - S.rain) * Math.min(1, dt * 0.9);
+    title.update(dt);
     if (S.camp) camp.update(menu.isOpen && camp.mode !== 'show' ? 0 : dt);
     else {
       drive(dt);
@@ -1817,23 +1853,26 @@ function loop(now) {
   }
 }
 const tick = () => new Promise(r => setTimeout(r, 0)),
+  /** What the start screen says while it waits */
   bar = (p, s) => {
-    $('bar').style.setProperty('--p', p);
-    $('key').textContent = s;
+    status.p = p;
+    status.word = s;
   };
-/** The car turns slowly behind the start screen */
-function orbitBehindIntro() {
-  const was = rig.id === 'orbit' ? S.cam0 || 0 : rig.i;
-  rig.set(CAMS.findIndex(c => c.id === 'orbit'));
-  rig.drag.x = 2.6;
-  const back = () => {
-    removeEventListener('intro-cut', back);
-    removeEventListener('intro-over', back);
-    if (rig.id === 'orbit' && !S.run) rig.set(was);
-  };
-  addEventListener('intro-cut', back);
-  addEventListener('intro-over', back);
-}
+/** Under the name: whose drive it is */
+const whose = () => {
+  const c = camp.career,
+    s = c.state;
+  if (!s.current) return '';
+  const r = c.rating();
+  return [saves.name, 'Chapter ' + c.chapter(), `${CAR_STATS[s.current].name} ${r.class} ${r.pi}`].filter(Boolean).join(' · ');
+};
+// the start screen opens into the campaign under its flash
+addEventListener('intro-go', () => {
+  vol();
+  P.start(); // in the press itself, or a phone keeps it silent
+});
+addEventListener('intro-cut', startCampaign);
+addEventListener('intro-over', () => menu.isOpen && menu.focus());
 async function boot(data) {
   bar(0.1, 'Warming up');
   await tick();
@@ -1866,18 +1905,12 @@ async function boot(data) {
     saves,
     career: () => camp.career,
     playing: () => S.run,
+    busy,
     sync: syncSave,
-    renamed: greet,
-    load: o => {
-      camp.career.replace(o);
-      camp.slips.replaced();
-      saves.put(camp.career.state);
-      greet();
-    },
+    load: loadSave,
   });
   settings();
   showFps(S.fps0);
-  greet();
   lessons = createLessons({
     stage,
     driving: () => S.run && S.camp,
@@ -1891,44 +1924,64 @@ async function boot(data) {
     }),
     sfx: n => P.sfx?.(n),
     resume: () => menu.isOpen && camp.mode !== 'show' && menu.close(),
-    startCampaign: () => !$('go2').disabled && startCampaign(),
-    replay: () => {
-      replay();
-      orbitBehindIntro();
-    },
+    startCampaign,
+    busy,
+    replay: () => fade(() => toTitle(true)),
   });
-  $('how').onclick = () => lessons.open();
-  $('acc').onclick = () => account.open();
   $('fpsb').onclick = () => showFps(!corner.fps);
   rig.set(S.cam0 || 0);
   $('camname').textContent = CAMS[rig.i].name;
   document.querySelectorAll('#cams button')[rig.i].setAttribute('aria-pressed', true);
   S.t = 1;
+  S.casual = { di: S.di, s: S.s, lat: S.lat };
+  title = createTitle({
+    S,
+    rig,
+    cine: CAMS.findIndex(c => c.id === 'cine'),
+    speed: calm ? 12 : 19,
+    car: ownCar,
+    go(di, at) {
+      enter(di);
+      S.s = lerp(SWAP, D.path.len - SWAP, at);
+      S.lat = LANES.ours[0];
+      clearRoad();
+    },
+  });
   traffic.slice(0, 7).forEach(t => place(t, true));
   if (!DEV) {
     let n = 0;
     for (let i = 0; i < 3; i++)
       if (!world[i]) {
-        bar(0.7 + 0.12 * n++, ['Lighting Roppongi', 'Lighting Shinjuku', 'Raising the bridge'][i]);
+        bar(0.55 + 0.1 * n++, ['Lighting Roppongi', 'Lighting Shinjuku', 'Raising the bridge'][i]);
         await tick();
         warm(buildDistrict(i));
       }
+    await buildCampaign((k, words) => bar(0.75 + 0.2 * k, words));
+    bar(0.95, 'Finding your car');
+    await syncSave(); // asked for since the page opened. Its patience starts here: a busy page must not be taken for an account that is silent
   }
   /* all built now, so nothing stutters on the road */ bar(0.94, 'Turning the key');
   await tick();
   frame(0, true);
-  bar(1, 'Casual drive');
+  bar(1, 'Ready');
   setLevel(); // a touch screen starts a level down, unless the player has chosen
   sayQuality();
-  if (document.body.classList.contains('intro')) orbitBehindIntro();
+  status.line = whose;
+  if (document.body.classList.contains('intro')) title.on();
   document.body.classList.add('ready');
-  $('key').disabled = $('go2').disabled = false;
   new ResizeObserver(size).observe(stage);
   addEventListener('click', e => {
     if (e.detail) e.target.closest?.('button')?.blur();
   }); /* a mouse click hands the keyboard back to the car */
   if (!DEV) requestAnimationFrame(loop);
-  if (new URLSearchParams(location.search).has('speed')) speed.open();
+  if (new URLSearchParams(location.search).has('speed')) {
+    speed.open();
+    const wait = setInterval(() => {
+      if (speed.isOpen) return;
+      clearInterval(wait);
+      if (!S.run) toTitle();
+    }, 300);
+  }
 }
 /** one: only this piece of it */
 function warm(w, one) {
@@ -2087,6 +2140,8 @@ window.__drive = {
   startCampaign,
   showroom,
   toTitle,
+  title: () => title,
+  casual,
   speed,
   quality,
   cutTo: id => {
@@ -2112,8 +2167,7 @@ try {
 const fail = e => {
   console.error(e);
   bar(1, 'Could not start 3D');
-  $('note').textContent =
-    'This browser could not start WebGL 2. Try a recent Chrome, Edge, Firefox or Safari with graphics acceleration on.';
+  status.line = () => 'This browser could not start WebGL 2. Try a recent Chrome, Edge, Firefox or Safari with graphics acceleration on.';
 };
 const begin = d =>
   boot(d)

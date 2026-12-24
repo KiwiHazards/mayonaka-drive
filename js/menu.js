@@ -14,7 +14,6 @@ import * as notes from './notes.js';
 import { findOf } from './finds.js';
 import { TOOLS, POLICE, trunk } from './toolbox.js';
 import { meetScreens } from './meet.js';
-import { createStyles } from './styles.js';
 import {
   GAUGES,
   GAUGE_IDS,
@@ -32,7 +31,6 @@ import {
   RIVALS,
   CHAPTERS,
   DISTRICTS,
-  STYLES,
   LOOK_COST,
   eventById,
   eventLength,
@@ -336,15 +334,6 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     if (endingNew && !seen) b.classList.add('cm-new');
     return b;
   };
-  const wear = (id, key) => {
-    lastFocus = key;
-    if (attempt(career.setStyle(id), STYLES.find(x => x.id === id).name + ' menus on')) styles.wear();
-  };
-  const styleItem = item => {
-    const b = item('Menu style', '装い', 'star', () => go('styles'), 'styles');
-    if (!career.state.style && career.styles().length > 1) b.classList.add('cm-new');
-    return b;
-  };
   const nightlyItem = item => {
     const b = item("Tonight's list", '今夜の三本', 'star', () => go('nightly'), 'nightly');
     b.querySelector('span').append(h('b', { class: 'nl-count', text: '  ' + nightlyCount(career) }));
@@ -393,15 +382,18 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
             ),
           ),
         ],
-        button(
-          'Leave to title',
-          () => {
-            sound('back');
-            close();
-            act('toTitle');
-          },
-          { 'data-k': 'title' },
-        ),
+        [
+          button(
+            'Casual drive',
+            () => {
+              sound('ok');
+              close();
+              act('casual');
+            },
+            { 'data-k': 'casual' },
+          ),
+          button('Save account', () => act('account'), { 'data-k': 'account' }),
+        ],
         { back: false, money: false },
       );
     },
@@ -481,8 +473,21 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
             Object.keys(career.state.finds.at).length || career.state.stash
               ? item('Rumours', '噂', 'star', () => go('rumours'), 'rumours')
               : null,
-            styleItem(item),
             item('Settings', '設定', 'star', () => go('settings'), 'settings'),
+            item('Save account', 'セーブ', 'player', () => act('account'), 'account'),
+            on || slip || act('battling')
+              ? null
+              : item(
+                  'Casual drive',
+                  'ドライブ',
+                  'race',
+                  () => {
+                    sound('ok');
+                    close();
+                    act('casual');
+                  },
+                  'casual',
+                ),
           ),
         ],
         [
@@ -511,43 +516,6 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
         hub.querySelector('.cm-menu').prepend(item('Collect winnings', '賞品', 'star', () => go('slipResult'), 'prize'));
       mailHub(hub, mailKit());
       return hub;
-    },
-    /** The look of these menus: each style opens with progress in the campaign */
-    styles() {
-      const mine = career.styles(),
-        now = career.state.style || 'classic';
-      return panel('side', 'Menu style', '画面の装い', [
-        h('p', { class: 'cm-note', text: 'New styles open as you get further in the campaign.' }),
-        h(
-          'div',
-          { class: 'cm-styles' },
-          STYLES.map(x => {
-            const open = mine.includes(x);
-            return button(
-              [
-                h('i', { class: 'cm-style-' + x.id, 'aria-hidden': 'true' }, h('i'), h('i'), h('i')),
-                h(
-                  'span',
-                  {},
-                  x.name,
-                  ' ',
-                  h('small', { lang: 'ja', text: x.jp }),
-                  h('small', { text: open ? (x.id === now ? 'In use' : 'Open') : x.need }),
-                ),
-                open ? null : icon('lock'),
-              ],
-              () => wear(x.id, 'style-' + x.id),
-              {
-                'data-k': 'style-' + x.id,
-                'aria-pressed': String(x.id === now),
-                'data-first': x.id === now,
-                'aria-disabled': open ? null : 'true',
-                why: x.need + ' to open it',
-              },
-            );
-          }),
-        ),
-      ]);
     },
     settings() {
       return panel('side', 'Settings', '設定', [
@@ -1447,9 +1415,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
                           ? 'Boss duel: '
                           : u.kind === 'title'
                             ? 'Title: '
-                            : u.kind === 'style'
-                              ? 'Menu style: '
-                              : '') + u.name,
+                            : '') + u.name,
                     ),
                   ),
                 ),
@@ -1476,10 +1442,6 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
             },
             { 'data-k': 'retry' },
           ),
-          // a style just opened can be put on from here; the last one, when two open at once
-          (u => u && career.state.style !== u.id && button(`Use ${u.name} menus`, () => wear(u.id, 'next'), { 'data-k': 'wear' }))(
-            r.unlocked?.findLast(u => u.kind === 'style'),
-          ) || null,
         ],
         { back: false },
       );
@@ -1937,8 +1899,8 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     render: () => render(),
   });
 
-  // ------------------------------------------------------------ how it all looks (js/styles.js)
-  const styles = createStyles({ root, veil, h, career, gps, garage: () => sel.garage || car() });
+  root.dataset.look = 'city'; // the look of all these menus: styles/city.css
+  let shown = ''; // the screen on show: drawn again, it does not slide in again
 
   // ------------------------------------------------------------ open, close, focus
   let keys = false;
@@ -1964,7 +1926,9 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     if (!['starter', 'hub', 'garage', 'dealer', 'tune', 'look', 'gauges', 'gps', 'setup', 'mods'].includes(screen)) endPreview();
     veil.dataset.screen = screen;
     const el = SCREENS[screen](arg);
-    styles.dress(screen, arg, el);
+    veil.replaceChildren(el);
+    veil.classList.toggle('same', screen === shown);
+    shown = screen;
     veil.querySelectorAll('.cm-body,.cm-events').forEach((e, i) => (e.scrollTop = scroll[i] || 0));
     const all = focusables();
     const want =
@@ -2001,7 +1965,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     stack = [];
     counter++;
     veil.hidden = true;
-    styles.undress();
+    shown = '';
     veil.replaceChildren();
     root.classList.remove('cm-open');
     endPreview();
@@ -2406,6 +2370,8 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     open,
     close,
     back,
+    /** The keyboard's place in the menu, taken again after something lay over it */
+    focus: () => focus(focusables().find(e => e.dataset.k === lastFocus || e.dataset.first != null) || focusables()[0]),
     hud,
     pop,
     gps,

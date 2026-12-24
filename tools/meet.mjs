@@ -167,7 +167,6 @@ for (let i = 0; i < 40 && (await p.evaluate(() => document.body.classList.contai
   else await p.keyboard.press('Space');
   await p.waitForTimeout(700);
 }
-how === 'touch' ? await touch('#go2') : await p.evaluate(() => document.getElementById('go2').click());
 await until(() => __drive.camp().mode === 'roam' && !__drive.S.fade, 'campaign');
 // no meet while a lesson is on: end them first
 await p.waitForTimeout(2500);

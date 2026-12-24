@@ -20,4 +20,4 @@ A broken save must never break loading. Ghosts, gold ghosts, par times and rewar
 ## Done when
 - tools/dawn.mjs: every event has a target harder than gold and possible; books for all cars; saves, broken saves, a save without the finale looks exactly as before.
 - tools/page/dawn.js: a sample of every event type driven to its dawn target or shown to be reachable by the right car and driver, one just missed, a book goal of every kind reached, the small thing on all seven cars and inside the hitbox.
-- Screens at 1280x720, 740x360 and 390x844 in the classic look and in all four menu styles.
+- Screens at 1280x720, 740x360 and 390x844 in the menus' one look.

@@ -26,7 +26,6 @@ D.shot({ d: 0, s: 690 });
 C.career.replace({ cash: 6e7, fans: 5e4, style: look, cars: { raiden: { parts: all3 }, momo: { parts: { engine: 2 } } }, current: 'raiden', done: {} });
 C.enterMode();
 S.run = true;
-document.getElementById('title')?.remove();
 M.open('tune', 'raiden');
 await wait(500);
 const c = C.career;

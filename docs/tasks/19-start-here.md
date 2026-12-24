@@ -1,4 +1,4 @@
-# Tasks 20 to 40: start here
+# Tasks 20 to 45: start here
 
 Plans for the next features, taken from the best racing games and some that are new. Read this page, then CLAUDE.md and STATE.md, then one brief. One task at a time, one branch and one pull request for each.
 
@@ -25,6 +25,7 @@ Plans for the next features, taken from the best racing games and some that are 
 | 38 | [Slide boost](38-slide-boost.md) | small | B |
 | 39 | [Film replays](39-replays.md) | big | after 30 |
 | 40 | [Racing online](40-online-races.md) | very big | not now |
+| 45 | [The big map](45-map-expansion.md) | very big, in nine parts | part A alone, then side by side |
 
 Two people can work at once: track A is mostly rivals, police and driving, track B is mostly places, looks and sound. Suggested order for A: 21, 26, 30, 25, then the rest. For B: 23, 24, 22, 33, then the rest. Before starting, look at the open pull requests, so that nothing is built twice.
 

@@ -72,8 +72,9 @@ export function createCorner(stage, saves, keep) {
   };
 }
 
-/** kit: {saves, career(), playing(), sync(), load(state), sound} */
+/** kit: {saves, career(), playing(), busy(): no other save may be loaded now, sync(), load(state)} */
 export function createAccount(kit) {
+  let shut;
   const { saves } = kit,
     name = mk('input', { maxLength: 14, autocomplete: 'off', spellcheck: false, placeholder: 'Driver' }),
     facts = mk('dl'),
@@ -133,11 +134,7 @@ export function createAccount(kit) {
       mk('div', { className: 'row' }, now),
       more,
       say,
-      mk(
-        'div',
-        { className: 'row', style: 'margin:0' },
-        button('Close', () => win.close()),
-      ),
+      mk('div', { className: 'row', style: 'margin:0' }, (shut = button('Close', () => win.close()))),
     );
   document.body.append(win);
   /** An older copy must not be stamped as the newest before the account's copy has been read */
@@ -150,8 +147,8 @@ export function createAccount(kit) {
       has = !!st.current;
     load.sure = false;
     load.textContent = 'Load code';
-    load.disabled = kit.playing();
-    load.title = kit.playing() ? 'Leave to the title first' : '';
+    load.disabled = kit.busy();
+    load.title = kit.busy() ? 'Finish what you are doing first' : '';
     now.disabled = copy.disabled = !has;
     if (document.activeElement !== name) name.value = saves.name;
     const rows = has
@@ -179,7 +176,6 @@ export function createAccount(kit) {
     await known();
     saves.name = v;
     if (kit.career().state.current) saves.put(kit.career().state);
-    kit.renamed?.();
   };
   // keys typed here never reach the car or the menus
   for (const n of ['keydown', 'keyup'])
@@ -194,7 +190,9 @@ export function createAccount(kit) {
     async open() {
       say.textContent = '';
       more.open = false;
+      name.value = saves.name;
       win.showModal();
+      shut.focus(); // not the name: a phone would bring its keyboard up
       draw();
       await known();
       if (win.open) draw();
