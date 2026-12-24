@@ -149,20 +149,22 @@ function picture() {
 }
 const CHEER = { value: 0 };
 let paint = null;
-const material = () =>
-  (paint ||= new THREE.ShaderMaterial({
-    uniforms: { ...U, uMap: { value: picture() }, uCheer: CHEER },
+const material = () => (paint ||= figures(CHEER));
+/** The figures' material. cheer: {value: 0 to 1}, how much their arms are up. Also the night taxi's passenger (taxi-ui.js) */
+export const figures = (cheer, lift = 0) =>
+  new THREE.ShaderMaterial({
+    uniforms: { ...U, uMap: { value: picture() }, uCheer: cheer, uLift: { value: lift } },
     // each figure turns to the camera on its feet. Arms go up now and then, and all together when there is something to see
     vertexShader: `attribute vec4 who; uniform float uCheer; varying vec3 vP; varying vec2 vUv; varying float vK; ${GLSL}
     void main(){ vec3 to=cameraPosition-position; vec2 r=normalize(vec2(to.z,-to.x)+1e-4); float t=uTime*mix(1.1,5.2,uCheer)+who.w*7.; float up=step(mix(.93,.42,uCheer),fract(t*.5));
       float hop=up*uCheer*.12*abs(sin(t*3.1)); vec3 p=position+vec3(r.x*who.x,who.y+hop,r.y*who.x); vP=p; vK=fract(who.w*3.7);
       vUv=vec2((floor(who.z)+(who.x>0.?.98:.02))/${LOOKS}.,(who.y>.5?.495:.005)+up*.5); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`,
-    fragmentShader: `precision highp float; varying vec3 vP; varying vec2 vUv; varying float vK; uniform sampler2D uMap; ${GLSL}
+    fragmentShader: `precision highp float; varying vec3 vP; varying vec2 vUv; varying float vK; uniform sampler2D uMap; uniform float uLift; ${GLSL}
     void main(){ if(uMirror>.5&&vP.y<.03) discard; vec4 t=texture2D(uMap,vUv); if(t.a<.5) discard; vec3 I=vP-cameraPosition; float d=length(I); vec3 V=-I/d,N=normalize(vec3(V.x,.35,V.z)),sp;
       vec3 l=mix(uAmb[1],uAmb[0],.6)*(1.-.5*uTun)+vec3(.05,.045,.06)+lampLight(vP,N,V,0.,sp)+headLight(vP,N)*.7; l=l/(1.+.32*max(l.r,max(l.g,l.b)));
-      vec3 c=t.rgb*l*(.8+.4*vK); float f=fogAmt(d,vP.y); gl_FragColor=vec4(mix(c,fogCol(-V),f),1.); }`,
+      vec3 c=t.rgb*(l*(.8+.4*vK)+uLift); float f=fogAmt(d,vP.y); gl_FragColor=vec4(mix(c,fogCol(-V),f),1.); }`,
     side: THREE.DoubleSide,
-  }));
+  });
 
 const COLS = ['#c8c2d0', '#20232e', '#7a1c2a', '#28486a', '#b89a4a', '#e6e2dc', '#30463c'];
 export class Crowd {

@@ -20,6 +20,7 @@ import { Ghost } from './ghost.js';
 import { REF } from './goldghost.js';
 import { createFindsWorld } from './finds-world.js';
 import { createStash } from './stash-world.js';
+import { createTaxi } from './taxi-ui.js';
 import { createDawnNote } from './dawn-ui.js';
 import { createNightly } from './nightly-ui.js';
 import { knock, hurt } from './clash.js';
@@ -119,6 +120,7 @@ export class Campaign {
     this.log = new DriftLog(); // reads every step: the angle gauge, clean-slide feats and the mechanic's notes
     this.finds = createFindsWorld(E, this); // barn finds
     this.stash = createStash(E, this); // hidden parts
+    this.taxi = createTaxi(E, this); // night taxi
     this.dawnNote = createDawnNote(this); // dawn times are open (dawn-ui.js)
     this.nightly = createNightly(E, this); // tonight's list
     this.battle = new Battles(this);
@@ -153,7 +155,7 @@ export class Campaign {
   }
   /** May something start in free roam now? The one place to ask: anything that keeps the player busy gets its line here. */
   get idle() {
-    return this.mode === 'roam' && !this.battle.on && this.police.state === 'calm' && !this.E.busy();
+    return this.mode === 'roam' && !this.battle.on && this.police.state === 'calm' && !this.E.busy() && !this.taxi?.riding;
   }
   /** The road the player is on */
   get road() {
@@ -203,6 +205,7 @@ export class Campaign {
     rig.snap = true;
     this.nights.begin();
     this.nightly.begin();
+    this.taxi.begin();
   }
   leaveMode() {
     this.ending.stop();
@@ -221,6 +224,7 @@ export class Campaign {
     this.door.leave();
     this.dawnNote.close();
     this.nightly.leave();
+    this.taxi.leave();
     this.mail.leave();
     this.nights.force(null);
     this.ev = null;
@@ -260,6 +264,7 @@ export class Campaign {
     callOff(this);
     this.clearTraffic();
     this.nightly.moved();
+    this.taxi.moved();
     this.arrive();
   }
   arrive() {
@@ -314,6 +319,7 @@ export class Campaign {
       const s = this.local(this.finish);
       if (s > 20 && s < this.path.len - 20) add({ id: 'finish', name: 'Finish', di: S.di, s }, this.ev.type, 0, 'race');
     }
+    this.taxi.marks();
     this.E.forks?.show(this.free ? road : null);
   }
   /** Leave the shop, menu or results and drive */
@@ -675,6 +681,7 @@ export class Campaign {
     this.door.step();
     this.feats(dt);
     this.nightly.step(dt);
+    this.taxi.step(dt);
     this.slips.step();
     this.mail.step(dt);
     if (this.mode === 'roam') this.look(dt);
@@ -952,6 +959,7 @@ export class Campaign {
     this.scr = this.scr || 0;
     this.nights.touch();
     this.nightly.touch(v);
+    this.taxi.touch(v);
     if (v > 1.2) {
       rig.shake = Math.max(rig.shake, Math.min(0.5, v * 0.045));
       P.sfx?.(v > 3.5 ? 'hit' : 'scrape', clamp(v / 14, 0.25, 1));
@@ -1423,6 +1431,7 @@ export class Campaign {
     k.points += pts;
     this.nights.feat(k, name, pts);
     this.nightly.feat(k, name);
+    this.taxi.feat(name);
     k.left = 1;
     if (k.names[k.names.length - 1] !== name) {
       k.names.push(name);
@@ -1512,6 +1521,7 @@ export class Campaign {
     this.finds.look();
     this.stash.look();
     this.door.look();
+    this.taxi.look();
   }
   /** Flash the headlights: a rival close by takes it as a challenge */
   flash() {
@@ -1529,6 +1539,7 @@ export class Campaign {
       this.E.pop('Lose the police first', 'warn');
       return true;
     }
+    if (this.taxi.action(p)) return true;
     if (p.kind === 'door') return this.door.in();
     if (p.kind === 'find') return this.finds.open(p.id);
     if (p.kind === 'stash') return this.stash.open(p.id);
@@ -1561,7 +1572,7 @@ export class Campaign {
               const [di, s] = this.where(r.g);
               return { road: RING[di], s, lat: r.lat };
             })
-            .concat(this.duo ? [this.duo.mark] : [], this.police.marks()),
+            .concat(this.duo ? [this.duo.mark] : [], this.police.marks(), this.taxi.mark() || []),
       course: this.course,
     };
   }
@@ -1625,7 +1636,7 @@ export class Campaign {
           ? null
           : clamp(ev.limit ? this.time / ev.limit : ev.to && !this.cr ? 1 - this.left / this.dist : this.gone / this.dist, 0, 1),
       time: job ? job.time : run && ev.limit ? Math.max(0, ev.limit - this.time) : this.time,
-      goal: job ? this.job.goal : (run && !this.cr && ev.to) || null,
+      goal: job ? this.job.goal : (run && !this.cr && ev.to) || this.taxi.goal,
       lap: (run && this.cr?.lap) || '',
       par: this.par ? this.par[0] : null,
       count: this.count,

@@ -12,6 +12,7 @@ import { dawnRow, dawnResult, markMap, sealRows, garageGoals, recordLines, bookS
 import { nightlyScreen, nightlyCount, nightlyDue } from './nightly-ui.js';
 import * as notes from './notes.js';
 import { findOf } from './finds.js';
+import { taxiRecords } from './taxi-ui.js';
 import { TOOLS, POLICE, trunk } from './toolbox.js';
 import { meetScreens } from './meet.js';
 import { createStyles } from './styles.js';
@@ -1057,6 +1058,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
               ),
             ),
             recordLines({ career, button, go }, EVENTS),
+            ...taxiRecords(career),
           ),
           h(
             'div',

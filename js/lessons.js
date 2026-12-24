@@ -202,6 +202,8 @@ const GUIDE = [
       ['The bar', 'Last Chorus on Sotobori-dori opens with chapter 2. Its owner has jobs, and a story to go with them.'],
       ['Best first parts', 'Tyres and brakes make every event easier. Engine and turbo help on the expressway.'],
       ['Saving', 'It happens by itself, when you see the small card. Look under Save account for a backup.'],
+      ['Night taxi', 'From chapter 2 people wave at the kerb. Stop beside them and press Enter, or tap the sign.'],
+      ['Passengers', 'The line at the top says what they like. Please them for a tip. Eight of them come back.'],
       ['Barn finds', 'A rumour puts a circle on your map. Look for a lamp by a shutter, and stop beside it.'],
       ['Restoring', 'Pay for each step in the garage. The finished car is one you cannot buy.'],
     ],

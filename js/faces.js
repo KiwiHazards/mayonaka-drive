@@ -34,7 +34,7 @@ const SKIN = {
  * One portrait. o: {skin, rim (the neon on the right side), room [dark, light], jaw (half width at the chin), cheek, top (y of the crown), chin,
  *  hair(q) paints hair and returns true where it covers, coat(q) the clothes, face(b) the features}
  */
-const bust = o =>
+export const bust = o =>
   canvas(FACE_W, FACE_H, g => {
     const b = brush(g),
       cx = 29,
@@ -107,7 +107,12 @@ const bust = o =>
     o.over?.(b, skin, cx, eye, chin);
   });
 /** Eyes: w wide, looking towards `look`; lid colour; heavy 0..2 for tired or narrow */
-const eyes = (b, cx, y, { gap = 4, w = 6, white = '#f4e6d2', iris = '#2a1a1c', lid = '#2a1018', look = 0, narrow = 0, lash = 0 }) => {
+export const eyes = (
+  b,
+  cx,
+  y,
+  { gap = 4, w = 6, white = '#f4e6d2', iris = '#2a1a1c', lid = '#2a1018', look = 0, narrow = 0, lash = 0 },
+) => {
   for (const s of [-1, 1]) {
     const x0 = s < 0 ? cx - gap - w + 1 : cx + gap;
     b.rect(lid, x0, y - 1, w, 1);
@@ -120,12 +125,12 @@ const eyes = (b, cx, y, { gap = 4, w = 6, white = '#f4e6d2', iris = '#2a1a1c', l
     b.rect('#7a4038', x0 + 1, y + (narrow ? 1 : 2), w - 2, 1);
   }
 };
-const brows = (b, cx, y, c, { gap = 3, w = 7, tilt = 0, thick = 1 }) => {
+export const brows = (b, cx, y, c, { gap = 3, w = 7, tilt = 0, thick = 1 }) => {
   for (const s of [-1, 1])
     for (let i = 0; i < w; i++)
       b.rect(c, s < 0 ? cx - gap - i : cx + gap + i, Math.round(y - (i / w) * tilt), 1, i < 2 || thick < 2 ? 1 : thick);
 };
-const mouth = (b, cx, y, w, c, { smile = 0, lip } = {}) => {
+export const mouth = (b, cx, y, w, c, { smile = 0, lip } = {}) => {
   for (let x = -w; x <= w; x++) {
     const up = abs(x) > w - 2 ? smile : 0;
     b.dot(cx + x, y - up, c);
@@ -137,10 +142,10 @@ const noise = (x, y) => {
   const s = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
   return s - Math.floor(s);
 };
-const BLACK = ['#08060c', '#14111c', '#241d2e', '#3b3046', '#5b4a63'],
+export const BLACK = ['#08060c', '#14111c', '#241d2e', '#3b3046', '#5b4a63'],
   shirt = ['#5c5064', '#9a8a92', '#d6c8c0', '#fff4e4'];
 /** A jacket with lapels over a shirt. v: rows below the chin */
-const suit =
+export const suit =
   (cloth, { tie = null, tieAt = 1, open = 5, wide = 27, collar = shirt } = {}) =>
   (u, v) => {
     const slope = 5 + abs(u) * 0.3 + Math.max(0, abs(u) - 20) * 0.5;
