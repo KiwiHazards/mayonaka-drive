@@ -5,6 +5,7 @@ import { TUN, buildRoad, buildTunnels, roadMaterial } from '../road.js';
 import { path, half, walled, ground, HAIRPINS, PLACE } from '../passroad.js';
 import { buildLand, buildFar, plant, land } from './passland.js';
 import { buildPlaces, mothPoints, clearOf } from './passplaces.js';
+import { SURFACE as GUTTER, WET, studs } from './gutter.js';
 
 const DEF = {
   id: 'pass',
@@ -31,7 +32,8 @@ const SURFACE = `float w=lat<0.?vW.x:vW.y, walk=smoothstep(w+.02,w+.06,al), pain
       float bay=max(band(mod(s,2.8),.12,.05)*step(w-5.4,al)*step(al,w-.4),band(al,w-5.4,.05))*parked*step(s,${g(park[1] - 6)}); paint=max(paint,bay);
       paint*=.35+.65*smoothstep(.2,.6,n2+.3*n1); alb=mix(alb,pc,clamp(paint,0.,1.)*.8);
       float litter=smoothstep(w-1.3-n1*1.1,w+.1,al)*step(.52,h21(floor(vP.xz*5.)))*(1.-tun); alb=mix(alb,mix(vec3(.11,.05,.018),vec3(.05,.065,.02),h21(floor(vP.xz*5.)+9.)),litter*.75);
-      alb=mix(alb,vec3(.12,.12,.125)*(.6+.6*n2),walk);`;
+      alb=mix(alb,vec3(.12,.12,.125)*(.6+.6*n2),walk);
+      ${GUTTER}`;
 
 /** Which way the road's surface faces at s */
 function normal(s) {
@@ -190,7 +192,7 @@ export default function buildPass() {
     shine = new Chunks(300),
     ctx = { path, group, atlas, mat, glow, lights, median: new Chunks(90), chunks: new Chunks(200), glows: new Chunks(260), rand: rng(71) };
   const inside = roadMaterial(DEF, path, []),
-    open = roadMaterial({ ...DEF, surface: SURFACE }, path, []);
+    open = roadMaterial({ ...DEF, surface: SURFACE, puddle: WET }, path, []);
   open.uniforms.uEnds.value.y = 1e6;
   group.add(buildRoad(DEF, path, inside, [[0, TUN]]));
   group.add(
@@ -212,6 +214,7 @@ export default function buildPass() {
   );
   buildTunnels(ctx);
   rails(ctx, shine);
+  studs(shine);
   const built = buildPlaces(ctx, shine);
   const out = new THREE.Group(); // the land: out of sight from deep in the tunnel, which bends
   group.add(out);

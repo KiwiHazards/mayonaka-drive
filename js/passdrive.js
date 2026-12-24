@@ -3,6 +3,7 @@ import { clamp, lean } from './kit.js';
 import { HULL, hull, box } from './crash.js';
 import { accel } from './drive.js';
 import { path, half, lane, grade, PLACE } from './passroad.js';
+import { GUTTERS, at, seat } from './gutter.js';
 
 const SLOW = { 'City bus': 0.55, 'Kei van': 1, Taxi: 1, Saloon: 1 }, // who drives here this late, and how lively
   sgn = x => (x < 0 ? -1 : 1),
@@ -192,7 +193,7 @@ export function passRival(r, ev, wet) {
       n = r.prof[i + dir];
     r.prof[i] = Math.min(r.prof[i], Math.sqrt(n * n + 2 * Math.max(2, stop + 9.81 * path.slope(i * STEP) * dir) * STEP));
   }
-  Object.assign(r, { s: ev.s, dir, lat: 2.3 * dir, to: 2.3 * dir, vs: 0, gone: 0, slide: 0 });
+  Object.assign(r, { s: ev.s, dir, lat: 2.3 * dir, to: 2.3 * dir, vs: 0, gone: 0, slide: 0, tuck: 0 });
 }
 /** One step of a duel here: the clock, both cars' progress, and the other driver, who gives room but no presents */
 export function passRace(camp, dt, run) {
@@ -248,10 +249,18 @@ export function passRace(camp, dt, run) {
       hair = clamp((Math.abs(k) - 0.03) * 40, 0, 1) * clamp((r.v - 6) / 5, 0, 1); // round the hairpins with the tail out
     r.slide += (hair * Math.sign(k) * 0.42 - r.slide) * (1 - Math.exp(-dt * 4));
     r.psi += (yaw - r.psi) * (1 - Math.exp(-dt * 8));
-    const was = [r.s, r.lat];
+    // Haruka's line: her inside wheels go into the drains. Only where she is seen and bumps: her progress is as it was
+    const drain = r.r.id === 'haruka' ? GUTTERS[at(r.s)] : null,
+      clear = Math.abs(r.s - b.s) > r.len + 3 || Math.abs(r.lat - b.lat) > 3,
+      tuck =
+        drain && clear && r.s > drain.from - 6 && r.s < drain.to - 2
+          ? drain.side * clamp(drain.side * (seat(r.s, drain.side, r.wid) - r.lat), 0, 1.2)
+          : 0;
+    r.tuck += (tuck - r.tuck) * (1 - Math.exp(-dt * 5));
+    const was = [r.s, r.lat + r.tuck];
     Object.assign(box, {
       s: r.s,
-      lat: r.lat,
+      lat: r.lat + r.tuck,
       psi: r.psi + r.slide,
       v: r.vs,
       vl: r.vl,
@@ -263,7 +272,7 @@ export function passRace(camp, dt, run) {
     });
     if (camp.bump(box, dt) || box.s !== was[0] || box.lat !== was[1]) {
       r.s = box.s;
-      r.lat = clamp(box.lat, r.wid / 2 - half(r.s, -1), half(r.s, 1) - r.wid / 2);
+      r.lat = clamp(box.lat - r.tuck, r.wid / 2 - half(r.s, -1), half(r.s, 1) - r.wid / 2);
       r.v = Math.max(0, box.v * dir);
       r.vs = r.v * dir;
       r.vl = box.vl;
@@ -275,9 +284,10 @@ export function passRace(camp, dt, run) {
     const p = path.at(r.s),
       g = r.o.group,
       turn = (dir < 0 ? Math.PI : 0) + r.psi + r.slide;
-    g.position.set(p.x + Math.cos(p.a) * r.lat, p.y, p.z + Math.sin(p.a) * r.lat);
+    const lat = r.lat + r.tuck;
+    g.position.set(p.x + Math.cos(p.a) * lat, p.y, p.z + Math.sin(p.a) * lat);
     g.rotation.set(0, -p.a - turn, 0);
-    lean(g, path, r.s, r.lat, turn);
+    lean(g, path, r.s, lat, turn);
     g.updateMatrixWorld(true);
     r.o.update({
       dt,
@@ -288,7 +298,7 @@ export function passRace(camp, dt, run) {
       lights: true,
       rain: S.rain,
       pitch: 0,
-      roll: clamp(k * r.v * r.v * 0.003, -0.04, 0.04),
+      roll: clamp(k * r.v * r.v * 0.003, -0.04, 0.04) - Math.sign(r.tuck) * dir * Math.min(1, Math.abs(r.tuck) * 3) * 0.06,
       indicator: 0,
     });
     fx.car(

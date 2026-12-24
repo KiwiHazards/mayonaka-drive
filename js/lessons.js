@@ -187,6 +187,10 @@ const GUIDE = [
       ],
       ['Early is better', 'Seconds to spare at every station add up to the medal. The doors wait one second for a car that is close.'],
       ['Tandem', 'Follow close at the same angle, about one car length behind. A touch costs points. Then you lead and they follow.'],
+      [
+        'Gutters',
+        'The hairpins of Tsukimi Pass have a drain inside. Inside wheels in, no slide, and it holds you. Unwind before the iron bars.',
+      ],
       ['Hoshimi Parking', 'A spiral up to a roof, from Showa-dori in Akihabara. The longer one slide lasts, the more it is worth.'],
       ['Crowds', 'On some drift nights people stand behind the rail. A clean slide close to them wins fans.'],
       ['Streets closed', 'No traffic, and fences across the side roads. Downtown there is one way round: follow the map.'],

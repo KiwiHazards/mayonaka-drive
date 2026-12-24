@@ -1843,6 +1843,11 @@ const Music = (() => {
         air(t, 0.22, 'lowpass', 3000, 250, 0.7, 0.34 * a, 0.002);
         air(t + 0.015, 0.12, 'bandpass', 1700, 800, 3, 0.14 * a);
         break;
+      case 'gutter':
+        // two wheels running in a drain: low and gritty, again and again while hooked
+        air(t, 0.24, 'bandpass', 210, 170, 3.5, 0.2 * a, 0.03);
+        air(t, 0.2, 'lowpass', 520, 300, 0.8, 0.12 * a, 0.02);
+        break;
       case 'scrape':
         air(t, 0.34, 'bandpass', 2600, 1900, 5, 0.17 * a, 0.03);
         air(t, 0.3, 'bandpass', 900, 600, 2, 0.1 * a, 0.02);
@@ -2320,7 +2325,7 @@ const Music = (() => {
   P.sfx = (name, v = 1) => {
     if (!b) return;
     const t = b.ac.currentTime,
-      gap = name === 'scrape' ? 0.22 : 0.045;
+      gap = name === 'scrape' ? 0.22 : name === 'gutter' ? 0.17 : 0.045;
     if (t - (last[name] ?? -9) < gap) return;
     last[name] = t;
     sfxPlay(b, TRACKS[P.track], name, v);

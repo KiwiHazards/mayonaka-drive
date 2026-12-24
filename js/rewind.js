@@ -10,6 +10,7 @@ import { TRAPS } from './career.js';
 import { modelOf } from './finds.js';
 import { PASS, path as passPath } from './passroad.js';
 import { passPose } from './passdrive.js';
+import { NUMS as HOOK } from './gutter.js';
 
 export const RATE = 10, // frames a second
   SPAN = 8, // seconds kept
@@ -194,7 +195,7 @@ const BODY = {
   },
   TURN = ['h', 'turn', 'o1', 'o2', 'r', 'start', 'len', 'end'],
   RIVAL = {
-    pos: ['g', 'gone', 'lat', 'v', 's'],
+    pos: ['g', 'gone', 'lat', 'v', 's', 'tuck'],
     ang: ['psi'],
     num: 'to vl think out brake done rpm goal hold jam stun slew sore haz burn steer crashes dir vs slide push shove down spin wary'.split(
       ' ',
@@ -373,6 +374,7 @@ export function world(r, camp, rewind) {
   fields(r, S, SCENE);
   r.pick(camp, 'count', COUNT);
   if (camp.tray) each(r, camp.tray, ['x', 'y', 'hit', 'add', 'pouring']);
+  if (camp.gutter) each(r, camp.gutter, HOOK); // the hold on a gutter of the pass
   skill(r, camp);
   for (let i = 0; i < TRAPS.length; i++) r.num(camp.passed, TRAPS[i].id); // which side of each speed trap
   const run = camp.door.run;
