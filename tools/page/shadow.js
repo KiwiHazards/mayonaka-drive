@@ -14,6 +14,7 @@ Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const M = await import('./js/shadow-drive.js');
 if (Number.isFinite(+'SKILL')) R.WHO.skill = +'SKILL';
 if (Number.isFinite(+'LIFT')) M.TUNE.lift = +'LIFT';
+if (Number.isFinite(+'OWN')) for (const e of EVENTS) if (e.shadow) e.lift = +'OWN'; // tries another strength for the duel in ONLY
 D.shot({ d: 0, s: 478 });
 const career = C.career,
   st = career.state,

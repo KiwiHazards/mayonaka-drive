@@ -5,7 +5,7 @@ import { TUN, buildRoad, buildTunnels, roadMaterial } from '../road.js';
 import { path, half, walled, ground, HAIRPINS, PLACE } from '../passroad.js';
 import { buildLand, buildFar, plant, land } from './passland.js';
 import { buildPlaces, mothPoints, clearOf } from './passplaces.js';
-import { SURFACE as GUTTER, WET, studs } from './gutter.js';
+import { SURFACE as GUTTER, WET, BARE, studs } from './gutter.js';
 
 const DEF = {
   id: 'pass',
@@ -192,7 +192,7 @@ export default function buildPass() {
     shine = new Chunks(300),
     ctx = { path, group, atlas, mat, glow, lights, median: new Chunks(90), chunks: new Chunks(200), glows: new Chunks(260), rand: rng(71) };
   const inside = roadMaterial(DEF, path, []),
-    open = roadMaterial({ ...DEF, surface: SURFACE, puddle: WET }, path, []);
+    open = roadMaterial({ ...DEF, surface: SURFACE, puddle: WET, bare: BARE }, path, []);
   open.uniforms.uEnds.value.y = 1e6;
   group.add(buildRoad(DEF, path, inside, [[0, TUN]]));
   group.add(

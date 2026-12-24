@@ -1,5 +1,5 @@
 // Downtown's ground (carriageways, junction boxes, kerbs, pavements, paint) and the traffic signals that show phase().
-import { THREE, U, GLSL, Mesher, V3, lin, nightMaterial, glowMaterial } from '../kit.js';
+import { THREE, U, GLSL, GROUND, Mesher, V3, lin, nightMaterial, glowMaterial } from '../kit.js';
 import { TUN } from '../road.js';
 import { BOX, SET, CELL, phase } from './grid.js';
 import { DOOR, WAY, SPLAY } from '../garageroad.js';
@@ -29,6 +29,7 @@ export function groundMaterial() {
       m=max(m,s*box1(q.y,1.,2.7)*step(abs(q.x),(2.7-q.y)*.34));
       for(int k=0;k<2;k++){ float on=k==0?l:r, x=k==0?-q.x:q.x; m=max(m,on*max(box1(x,0.,.6)*box1(q.y,.05,.5),box1(x,.55,1.35)*step(abs(q.y-.27),(1.35-x)*1.05))); }
       return m; }
+${GROUND}
     void main(){ if(uMirror>.5) discard; float lat=vU.x,s=vU.y,al=abs(lat),type=vK.x,inTun=vK.y; vec3 I=vP-cameraPosition; float dist=length(I); vec3 R=I/dist,N=vec3(0,1,0); vec2 w=vP.xz;
       float n1=vnoise(w*.35),n2=vnoise(w*2.3),n3=h21(floor(w*14.)); float walk=step(1.5,type), paint=0., metal=0.; vec3 pc=vec3(.62,.6,.58); vec3 alb;
       if(walk<.5){ alb=vec3(.076,.073,.086)*(.75+.5*n2+.35*(n3-.5)*smoothstep(1.5,9.,dist));
@@ -49,12 +50,15 @@ export function groundMaterial() {
         vec2 q=w/(.6+.3*east*south); vec2 g=abs(fract(q)-.5); float ln=smoothstep(.5-fwidth(q.x)*1.2-.03,.5,max(g.x,g.y))*(1.-smoothstep(.2,.7,fwidth(q.x))); alb=a*(.78+.4*h21(floor(q)))*(1.-.45*ln);
         if(al>.1){ alb=mix(alb,vec3(.42,.28,.04)*(.7+.3*step(.5,fract(s*3.3))),band(al,9.,.16)); alb=mix(alb,vec3(.24,.23,.235)*(1.-.4*step(fract(s/.9),.03)),1.-smoothstep(7.8,7.86,al)); }
         if(type>2.5) alb=vec3(.23,.22,.23)*(1.-.45*step(fract((w.x+w.y)/.9),.05)); }
-      float pud=smoothstep(.52,.72,n1*.75+n2*.25+uRain*.16+uStorm*.1)*(1.-walk*.6); float wet=mix(.62,1.,uRain)*(1.-.72*inTun); vec3 V=-R;
+      vec3 sg=vec3(0.); float snow=0., slick=0.; if(season()){ // in a junction box wheels cross every way: only thin patches lie there
+        if(walk<.5&&min(vJ.x,vJ.y)<6.){ float n=vnoise(w*1.7)*.6+vnoise(w*6.)*.4; snow=uSeason.x*.8*smoothstep(.6,.72,n)*(1.-clamp(paint*2.5,0.,1.)); slick=uSeason.x*(1.-snow); alb=mix(alb,vec3(.6,.67,.86),snow); sg=vec3(.016,.024,.058)*snow; }
+        else sg=seasonGround(alb,snow,slick,walk>.5?max(al,7.7):lat,s,7.6,walk,paint,1.,inTun); }
+      float pud=smoothstep(.52,.72,n1*.75+n2*.25+uRain*.16+uStorm*.1)*(1.-walk*.6); pud=max(pud,.85*slick); float wet=mix(.62,1.,uRain)*(1.-.72*inTun); wet=mix(wet,1.,max(slick,.7*uSeason.w*(1.-inTun))); vec3 V=-R;
       vec3 rn=vec3((n2-.5)*.05,1.,(vnoise(w.yx*2.7+9.)-.5)*.05); if(uRain>.05&&inTun<.5&&dist<60.){ for(int k=0;k<2;k++){ vec2 q=w*(1.5+float(k)*.7)+float(k)*4.7,id=floor(q),f=fract(q)-.5; float t=fract(uTime*1.5+h21(id)),r=length(f+.3*(vec2(h21(id+2.),h21(id+5.))-.5)); float wv=sin((r-t*.45)*48.)*smoothstep(.09,0.,abs(r-t*.45))*(1.-t)*uRain; rn.xz+=normalize(f+1e-3)*wv*.22; } }
-      vec3 spec,l=mix(uAmb[1],uAmb[0],.9)*(1.-.7*uTun)+uMoonCol*.6*(1.-uTun)+lampLight(vP,N,V,.35,spec)+headLight(vP,N)*1.25; alb*=1.-.35*wet; vec3 col=alb*l;
+      vec3 spec,l=mix(uAmb[1],uAmb[0],.9)*(1.-.7*uTun)+uMoonCol*.6*(1.-uTun)+lampLight(vP,N,V,.35,spec)+headLight(vP,N)*1.25; alb*=1.-.35*wet*(1.-snow); if(snow>0.) l/=1.+.55*snow*max(l.r,max(l.g,l.b)); vec3 col=alb*l+sg;
       vec4 rp=uReflMat*vec4(vP,1.); vec2 ru=rp.xy/rp.w; float cosv=max(dot(V,N),0.),fr=pow(1.-cosv,3.2); float rough=mix(1.,.16,pud)*(1.-.35*uRain)*(1.-.3*uStorm); vec3 rc=vec3(0.); float tw=0.; float dn=h21(gl_FragCoord.xy+fract(uTime)*17.);
       ru+=vec2(rn.x*.55,rn.z*.8)*rough*min(1.,9./dist+.25); for(int i=0;i<9;i++){ float t=(float(i)+dn)/9.*2.-1.; float wt=1.-abs(t)*.75; vec2 o=vec2((h21(vec2(float(i),dn))-.5)*.006,t*.085)*rough; rc+=min(texture2D(uRefl,clamp(ru+o,.001,.999)).rgb,vec3(9.))*wt; tw+=wt; } rc/=tw; if(uRefOn<.5) rc=fogCol(vec3(R.x,-R.y,R.z))*.8;
-      float k=(.085+.9*fr)*wet*mix(.72,1.12,pud)*(1.-walk*.6)*(1.-.35*clamp(paint,0.,1.))*(1.+metal*.6); col+=rc*k*vec3(.95,.97,1.08); col+=spec*alb*2.5*wet;
+      float k=(.085+.9*fr)*wet*mix(.72,1.12,pud)*(1.-walk*.6)*(1.-.35*clamp(paint,0.,1.))*(1.+metal*.6)*(1.-.9*snow); col+=rc*k*vec3(.95,.97,1.08); col+=spec*alb*2.5*wet*(1.-.8*snow);
       col=mix(col,fogCol(R),fogAmt(dist,0.)*.9); gl_FragColor=vec4(col,1.); }`,
   });
 }

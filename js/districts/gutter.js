@@ -9,14 +9,14 @@ const g = x => x.toFixed(2),
   LEAD = 36; // metres of arrows before an end
 
 /** For the surface of the pass's road: s, lat, al, w, alb, paint, vP, n1 and n2 are road.js's own */
-export const SURFACE = `float drain=0.; {
+export const SURFACE = `float drain=0., bare=0.; {
   ${GUTTERS.map(q => {
     const d = `(w-al)`, // metres in from the edge of the road
       c = `(w-al-${g(EDGE)})`; // from the channel's middle
     return `if(${q.side > 0 ? 'lat>0.' : 'lat<0.'} && s>${g(q.from - LEAD)} && s<${g(q.to + LEAD)}){
       float in_=step(${g(q.from)},s)*step(s,${g(q.to)}), c=${c};
       float bed=band(c,0.,${g(WIDE / 2)})*in_, lip=(band(c,${g(WIDE / 2 + 0.07)},.07)+band(c,${g(-WIDE / 2 - 0.07)},.07))*in_;
-      alb=mix(alb,vec3(.66,.6,.5)*(.8+.4*n2)*(.75+.25*step(.12,fract(s/1.1))),min(lip,1.)); paint*=1.-min(bed+lip,1.);
+      alb=mix(alb,vec3(.66,.6,.5)*(.8+.4*n2)*(.75+.25*step(.12,fract(s/1.1))),min(lip,1.)); paint*=1.-min(bed+lip,1.); bare=max(bare,min(bed+lip,1.));
       alb=mix(alb,vec3(.006,.007,.01),bed);
       float run=c+.1*sin(s*1.7)+.06*sin(s*4.3); drain=max(drain,bed*(.55+.45*band(run,0.,.13)));
       // the shine on the water: broken, and brighter where it is wet out
@@ -30,6 +30,9 @@ export const SURFACE = `float drain=0.; {
 }`;
 /** After road.js has its puddles: the water in the channel mirrors the lamps, rain or not */
 export const WET = 'pud=max(pud,drain); wet=max(wet,drain*.9);';
+
+/** Where neither snow nor leaves may lie (js/road.js, def.bare): the water carries them off */
+export const BARE = 'bare';
 
 /** The studs. shine: the reflector chunks of districts/pass.js */
 export function studs(shine) {

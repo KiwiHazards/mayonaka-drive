@@ -38,6 +38,7 @@ export function onlyCarFor(career, carId) {
         !e.city &&
         e.type !== 'train' && // needed for nothing: it holds no car back
         !e.open &&
+        !e.season &&
         e.chapter <= chapter &&
         !career.state.done[e.id] &&
         fits(carId, e) &&

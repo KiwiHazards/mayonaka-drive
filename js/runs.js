@@ -1,4 +1,5 @@
 // Gold times for runs in the city: the shortest route as one line of bends, driven by the same simulated reference car as the loop's.
+import { wetOf } from './seasons.js';
 import { ROAD, DOWN, route, courseOpen } from './net.js';
 import { lapTime } from './drive.js';
 const CORNER = 11, // metres before and after a junction that a turn takes
@@ -38,7 +39,7 @@ export function cityRun(e, spec, paths) {
     lapTime(spec, bend, r.len, r.len, {
       skill: tofu ? 0.82 : 0.9,
       line: tofu ? 1 : hilly ? 0.82 : 0.62, // a narrow road leaves little to cut
-      wet: e.rain ? 1 : 0,
+      wet: wetOf(e),
       slope,
     }) *
       ((hilly ? 1.04 : 1.09) + 0.45 * e.traffic) +
