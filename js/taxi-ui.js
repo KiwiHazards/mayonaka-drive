@@ -1,7 +1,7 @@
 // Night taxi in free roam, campaign only: someone waves at the kerb, you stop, hear a line, and drive them there. One line at
 // the top of the screen, a waving figure and, for one kind of passenger, a black car behind. Rules: taxi.js. Styles: taxi.css.
 import { THREE, Mesher, glowMaterial } from './kit.js';
-import { ROAD, DOWN, route } from './net.js';
+import { ROAD, DOWN, town, route } from './net.js';
 import { modelOf } from './finds.js';
 import { figures } from './crowd.js';
 import { taxiFace } from './taxi-faces.js';
@@ -38,7 +38,8 @@ export function createTaxi(E, camp) {
   const seen = new Set(); // regulars met since the page was opened: once a night each
   const state = () => camp.career.state;
   const dirNow = () => (Math.cos(camp.body.psi) < 0 ? -1 : 1);
-  const pathOf = road => (ROAD[road].di < DOWN ? camp.paths[ROAD[road].di] : ROAD[road].path);
+  // the loop's three roads are drawn by their districts; a street, a slip road and the garage carry their own line
+  const pathOf = road => (ROAD[road].ring ? camp.paths[ROAD[road].di] : ROAD[road].path);
   const at = (road, p, r = 16) => camp.road === road && Math.abs(camp.body.s - p.s) < r;
   // a pick-up and an end of a ride are points a rewind cannot cross: no fare, story or passenger happens twice
   const cut = () => camp.rewind?.clear();
@@ -323,7 +324,8 @@ export function createTaxi(E, camp) {
     // points from a stretch since rewound: dropped only now, so that going back destroys nothing
     while (t.length > 1 && t[t.length - 1].d > car.d) t.pop();
     if (car.d - t[t.length - 1].d >= 2) t.push({ d: car.d, road: camp.road, s: b.s, lat: b.lat, psi: b.psi });
-    const corner = camp.road !== car.road;
+    // (on to a slip road or into the parking garage is no corner: you have not turned off anywhere it cannot see)
+    const corner = camp.road !== car.road && ![camp.road, car.road].some(r => ROAD[r].ramp || r === 'garage');
     car.road = camp.road;
     const v = car.at >= car.d - CAR.near ? 0 : CAR.speed;
     car.at = Math.max(t[0].d, Math.min(car.d - CAR.near, car.at + CAR.speed * dt - (corner ? CAR.turn : 0)));
@@ -397,7 +399,7 @@ export function createTaxi(E, camp) {
     if ((ride.next = (ride.next || 0) - dt) > 0) return;
     ride.next = 0.4;
     const to = T.PLACE[ride.to],
-      r = route({ road: camp.road, s: camp.body.s, dir: dirNow() }, to);
+      r = route({ road: camp.road, s: camp.body.s, dir: dirNow(), lat: camp.body.lat }, to);
     if (!r) return;
     const once = (key, text) => {
       ride.said.length = ride.nsaid;
@@ -422,7 +424,7 @@ export function createTaxi(E, camp) {
 
   function under(dt) {
     const b = camp.body;
-    if (camp.police.state === 'off' || E.S.di > DOWN || ride.time > 420) return leaveCar();
+    if (camp.police.state === 'off' || town(E.S.di) > DOWN || ride.time > 420) return leaveCar();
     T.measure(ride, dt, {
       v: b.speed,
       lat: (b.r * b.u) / 9.81,

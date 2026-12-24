@@ -21,4 +21,4 @@ Leave highway battles, pink slips and the car meet's own offers as they are.
 ## Done when
 - tools/messages.mjs: every rival has every message, random careers over 300 km: pacing holds, no more than two offers, three rematches at most, saves and broken saves, money within limits.
 - tools/page/messages.js: a race ends, the message comes, is read, accepted, the rematch is driven to a win and to a loss, quit in the middle, reload with one waiting; every rival's rematch starts and can be won and lost.
-- Screens at 1280x720, 740x360 and 390x844 in the classic look and in all four menu styles.
+- Screens at 1280x720, 740x360 and 390x844 in the menus' one look.

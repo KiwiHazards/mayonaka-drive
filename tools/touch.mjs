@@ -49,7 +49,7 @@ const buttons = () =>
     for (const end = Date.now() + ms * (process.env.SLOW || 1); Date.now() < end; await wait(200)) if (await f.evaluate(g, arg)) return true;
     return false;
   };
-for (let i = 0; i < 10 && (await f.evaluate(() => document.body.classList.contains('intro'))); i++) {
+for (let i = 0; i < 40 && (await f.evaluate(() => document.body.classList.contains('intro'))); i++) {
   await tap({ x: W / 2, y: H / 2 });
   await wait(1200);
 }
@@ -60,7 +60,7 @@ const press = async (k, g) => {
   await tap(q);
   ok(await until(g), k + ' does something');
 };
-await press('go2', () => !!document.querySelector('.cm-panel'));
+ok(await until(() => !!document.querySelector('.cm-panel')), 'a touch on the start screen opens the campaign');
 await wait(800);
 await press('take', () => !document.querySelector('[data-screen=starter]'));
 await wait(800);

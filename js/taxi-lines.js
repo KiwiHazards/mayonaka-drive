@@ -487,6 +487,7 @@ export const ASIDES = {
   right: 'Right coming up. Or my other right.',
   straight: 'Straight on. Stay out of the kerb lane.',
   branch: 'Kerb lane, into the tunnel.',
+  exit: 'The slip road ahead. Take it, I think.',
   round: 'Sorry. I meant the other way round.',
   close: 'This is it. Just here, please.',
   out: 'I will walk from here. Good night.',

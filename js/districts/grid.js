@@ -31,7 +31,7 @@ export function makeGrid() {
     X3 = XS[3],
     Z0 = ZS[0],
     Z3 = ZS[3];
-  const ROADS = NET.filter(r => r.di === DOWN).map(r => {
+  const ROADS = NET.filter(r => r.di === DOWN && !r.ramp).map(r => {
       const z = r.axis === 0,
         c = r.cross[0],
         o = r.gated ? OUT : 0;

@@ -1,4 +1,4 @@
-// PORT=8123 node tools/page.mjs OUT page/taxi.js RUN=all|tour|moods|rewind|lines (the last: TOUCH=1 W=390 H=844 too)
+// PORT=8123 node tools/page.mjs OUT page/taxi.js RUN=all|tour|moods|rewind|roads|lines (the last: TOUCH=1 W=390 H=844 too)
 // The night taxi in the game. Nobody in casual mode or before chapter 2; somebody waves in chapter 2 and is picked up by
 // stopping and pressing Enter; every place is driven to by the automatic driver; every mood driven for real, to both ends;
 // the black car; the line at the top; leaving, events and saves.
@@ -250,7 +250,7 @@ if (WHICH === 'all' || WHICH === 'moods') {
   ride('sleepy', 'bakery', 'flowers');
   ride('sad', 'cinema', 'bench');
   const said = ride('lost', 'toys', 'flowers');
-  ok([...said].some(t => [L.ASIDES.left, L.ASIDES.right, L.ASIDES.straight, L.ASIDES.branch].includes(t)), 'the lost one said no way: ' + [...said]);
+  ok([...said].some(t => [L.ASIDES.left, L.ASIDES.right, L.ASIDES.straight, L.ASIDES.branch, L.ASIDES.exit].includes(t)), 'the lost one said no way: ' + [...said]);
   const gone = ride('tail', 'noodles', 'curry');
   ok(gone.has(L.ASIDES.shaken), 'never said they were gone');
   // badly: a knock, or too long about it
@@ -401,6 +401,82 @@ if (WHICH === 'all' || WHICH === 'rewind') {
   ok(P.ducked === 1, 'left ducked');
   h.rew = false;
   if (WHICH === 'rewind') return [...out, bad.length ? 'FAIL\n' + bad.join('\n') : 'rewind: all well'].join('\n');
+}
+
+// ---- a ride over a slip road and one into the parking garage: it goes on, nothing breaks, rewind keeps out of the way
+if (WHICH === 'all' || WHICH === 'roads') {
+  const R = C.rewind,
+    one = () => {
+      S.t += 1 / 60;
+      C.update(1 / 60);
+    },
+    /** Down the middle of whatever road this is, until there() */
+    along = (there, lat, v, secs = 90) => {
+      let n = 0,
+        off = 0,
+        broken = 0;
+      C.read = () => {
+        const i = C.inp,
+          d = Math.cos(b.psi) < 0 ? -1 : 1,
+          want = N.ROAD[C.road].ramp ? 0 : lat * d,
+          psi = b.psi - (d < 0 ? Math.PI : 0);
+        i.hand = i.nos = i.up = i.down = 0;
+        i.steer = clamp((clamp(((want - b.lat) * d) / 9, -0.35, 0.35) - Math.atan2(Math.sin(psi), Math.cos(psi))) * 2.5, -1, 1);
+        i.gas = b.speed < v ? 0.6 : 0;
+        i.brake = b.speed > v + 3 ? 0.6 : 0;
+        return i;
+      };
+      while (n < secs * 60 && !there()) {
+        (one(), n++);
+        C.clearTraffic(60);
+        if (C.ramps.on) off += R.tape.n ? 1 : 0;
+        const q = taxi.behind;
+        if (![b.s, b.lat, taxi.ride?.time ?? 0, taxi.ride?.gap ?? 0, q?.x ?? 0, q?.z ?? 0].every(Number.isFinite)) broken++;
+      }
+      C.read = driver;
+      ok(!broken, 'a broken number on the way');
+      ok(!off, 'the tape kept frames on a slip road');
+      return there();
+    };
+  C.roam();
+  S.run = true;
+  // on to the expressway from the end of Hakusan-dori, somebody who is being followed in the back
+  const o = taxi.offer({ mood: 'tail', at: 'bath', to: 'billiards', hi: 'Go.', good: 'Pleased.', bad: 'Cross.', face: 'p1' });
+  ok(pick(o), 'roads: pick up');
+  (b.place(700, 2.1 * (Math.cos(b.psi) < 0 ? -1 : 1), 12, 0), C.sync(0));
+  let slip = 0;
+  ok(
+    along(() => (C.ramps.on && (slip ||= R.why()), S.di === 1 && !C.ramps.on), 2.1, 24),
+    'never got over the slip road: ' + C.road + ' ' + (b.s | 0),
+  );
+  ok(slip === 'Not on a slip road', 'rewind on a slip road: ' + slip);
+  ok(taxi.riding && C.hud().goal?.name, 'the ride did not live through the slip road');
+  along(() => false, -2.1, 24, 6);
+  ok(taxi.riding && R.why() === null && R.tape.n > 2, `after the slip road: riding ${taxi.riding}, rewind "${R.why()}", ${R.tape.n} frames`);
+  out.push(`over the slip road with a passenger: still aboard on ${C.road}, the black car ${taxi.ride?.gap | 0} m back (shaken ${taxi.ride?.m.shaken})`);
+  taxi.moved();
+  // into the parking garage and out again
+  C.roam();
+  S.run = true;
+  ok(pick(taxi.offer({ mood: 'tail', at: 'school', to: 'market', hi: 'Go.', good: 'Pleased.', bad: 'Cross.', face: 'p1' })), 'garage: pick up');
+  const door = N.DOOR;
+  (b.place(door.s, -8.5, 7, -Math.PI / 2), C.sync(0));
+  C.read = () => ((C.inp.gas = b.speed < 7 ? 0.5 : 0), (C.inp.steer = C.inp.brake = 0), C.inp);
+  for (let n = 0; n < 600 && S.di !== 5; n++) one();
+  C.read = driver;
+  ok(S.di === 5, `not in the garage: di ${S.di}, ${C.road} s ${b.s | 0} lat ${b.lat.toFixed(1)}`);
+  along(() => b.s > 45, 2, 8, 20);
+  ok(taxi.riding && !taxi.waiting && C.hud().goal?.name && R.why() === null, 'the ride did not go on in the garage');
+  step(1);
+  D.pose(1 / 60);
+  (b.place(12, -2, 7, Math.PI), C.sync(0));
+  C.read = () => ((C.inp.gas = b.speed < 7 ? 0.5 : 0), (C.inp.steer = C.inp.brake = 0), C.inp);
+  for (let n = 0; n < 600 && S.di === 5; n++) one();
+  C.read = driver;
+  ok(S.di === 3 && taxi.riding, `out of the garage: di ${S.di}, riding ${taxi.riding}`);
+  out.push(`into the parking garage and out with a passenger: still aboard on ${C.road}`);
+  taxi.moved();
+  if (WHICH === 'roads') return [...out, bad.length ? 'FAIL\n' + bad.join('\n') : 'roads: all well'].join('\n');
 }
 
 // ---- the story, the save and Records

@@ -7,11 +7,14 @@ import shinjuku from './districts/shinjuku.js';
 import bay from './districts/bay.js';
 import { PASS, path as passPath, half, lane, PLACE as PASS_AT } from './passroad.js';
 import * as tower from './garageroad.js';
+import { build as buildRamps } from './ramps.js';
 
 export const DOWN = 3,
   SWAP = TUN / 2,
   RING = ['roppongi', 'shinjuku', 'bay'],
   WALL = 7.75; // where a car's side meets the kerb wall downtown
+/** The parking garage has a number of its own but stands in downtown: which part of the city a place belongs to */
+export const town = di => (di === tower.GARAGE ? DOWN : di);
 const EDGE = 8, // outer roads run this far past their last crossing
   AVE = [-370, -130, 120, 350],
   STR = [-350, -120, 130, 370],
@@ -56,12 +59,15 @@ export const ROADS = [
   { id: 'pass', di: PASS, name: 'Tsukimi Pass', jp: '月見峠', path: passPath, half, lane },
   { id: 'garage', di: tower.GARAGE, name: 'Hoshimi Parking', jp: '星見パーキング', path: tower.path, half: tower.half, lane: tower.lane },
 ];
+/** The slip roads between the expressways and the streets (js/ramps.js), two roads each */
+export const { list: RAMPS, roads: SLIP } = buildRamps(id => ROADS.find(r => r.id === id));
+ROADS.push(...SLIP);
 export const ROAD = Object.fromEntries(ROADS.map(r => [r.id, r]));
 const AVES = ['hakusan', 'hibiya', 'chuo', 'showa'],
   STRS = ['kuramae', 'yasukuni', 'harumi', 'sotobori'];
 for (const r of ROADS) {
   r.len = r.path.len;
-  r.ring = r.di < DOWN;
+  r.ring = r.di < DOWN && !r.ramp;
   r.gated = !r.path.open;
   r.axis = AVES.includes(r.id) ? 0 : 1;
   r.from = r.gated ? SWAP : 0;
@@ -107,6 +113,8 @@ STRS.forEach((st, j) =>
   }),
 );
 for (const r of ROADS) r.cross.sort((a, b) => a.s - b.s);
+// where a street goes on as a slip road, past its last crossing
+for (const X of RAMPS) ROAD[X.street].cross.find(c => c.s === X.cross).ramp = X;
 // a corner with only two arms needs no signal
 for (const J of JUNCTIONS) J.lights = J.roads.reduce((n, q) => n + (q.s > 20) + (ROAD[q.road].len - q.s > 20), 0) > 2;
 
@@ -116,11 +124,13 @@ export function crossAt(road, s, r = 30) {
   return null;
 }
 // ---------------------------------------------------------------- closed streets
-/** open: the stretches of road an event leaves open, as `road:n` (n = the crossing before it, -1 for none), or null when nothing is closed */
-export const streets = { open: null };
+/** open: the stretches of road an event leaves open, as `road:n` (n = the crossing before it, -1 for none), or null when nothing is closed.
+ *  ramps: are the slip roads open? Only in free roam */
+export const streets = { open: null, ramps: false };
 /** May you drive from crossing c along its road, dir 1 or -1? */
 export const armOpen = (road, c, dir, open = streets.open) =>
-  (dir > 0 ? c.on : c.back) && (!open || open.has(`${road}:${ROAD[road].cross.indexOf(c) - (dir > 0 ? 0 : 1)}`));
+  (dir > 0 ? c.on || (streets.ramps && !!c.ramp) : c.back) &&
+  (!open || open.has(`${road}:${ROAD[road].cross.indexOf(c) - (dir > 0 ? 0 : 1)}`));
 /** The stretches of a fixed course. e: {road, s, course: [roads in order], to: {s}} */
 export function courseOpen(e) {
   if (!e.course) return null;
@@ -215,15 +225,6 @@ for (const id of [...RING, 'pass']) {
     r = rad(d) - Math.atan2(b.x - a.x, -(b.z - a.z));
   ROAD[id].put = { x, y, r, ax: a.x, az: a.z, c: Math.cos(r), q: Math.sin(r) };
 }
-{
-  // the garage stands beside the street its ramp opens from, square to it
-  const { path } = ROAD.garage,
-    { DOOR } = tower,
-    p = ROAD[DOOR.road].path.at(DOOR.s),
-    a = path.at(0),
-    r = p.a - Math.PI / 2;
-  ROAD.garage.put = { x: p.x, y: p.z, r, ax: a.x, az: a.z, c: Math.cos(r), q: Math.sin(r) };
-}
 function open(R, s) {
   const p = R.path.at(s),
     t = R.put;
@@ -255,10 +256,23 @@ for (const R of ROADS)
     if (!R.path.dead)
       R.head = curve(open(R, R.len - TUN), at(JOINTS.find(j => j.ends.includes(R.id))), ...(R.id === 'hibiya' ? [0.6, 0.7] : [])); // Hibiya keeps clear of the open road in Shinjuku
   }
+for (const X of RAMPS) {
+  X.rh.put = ROAD[X.ring].put;
+  // past the tip the map draws a slip road as one easy curve between the two places: its covered bend is stretched, like the tunnels
+  const up = open(X.rh, X.un - X.uh),
+    down = open(X.rc, X.exit ? X.rc.len : 0);
+  X.arc = X.exit ? curve(up, down) : curve(down, up);
+}
 /** Where a place on a road lies on the map */
 export function plan(road, s, lat = 0) {
   const R = ROAD[road],
-    s1 = clamp(s, R.from, R.to),
+    X = R.ramp,
+    k = !X ? -1 : X.exit ? (s + R.u0 - X.un) / (X.len - X.un) : (s + R.u0) / X.un;
+  if (k >= 0 && k <= 1) {
+    const p = X.arc(k);
+    return { x: p.x + Math.cos(p.a) * lat, y: p.y + Math.sin(p.a) * lat, a: p.a };
+  }
+  const s1 = clamp(s, R.from, R.to),
     p = !R.gated || (s1 >= TUN && s1 <= R.mouth) ? open(R, s1) : s1 < TUN ? R.tail((s1 - SWAP) / SWAP) : R.head((s1 - R.len + TUN) / SWAP);
   return { x: p.x + Math.cos(p.a) * lat, y: p.y + Math.sin(p.a) * lat, a: p.a };
 }
@@ -308,14 +322,22 @@ export function nearest(x, y) {
 
 // ---------------------------------------------------------------- routes
 const TURN = 25, // metres of driving a turn is worth
-  BACK = 250; // and turning round
-/** Shortest way from {road, s, dir} to {road, s}. dir 1 = driving towards higher s; leave it out if either way will do.
+  BACK = 250, // and turning round
+  LATE = 60; // metres before the tip of an exit from which it cannot be reached any more
+/** Shortest way from {road, s, dir, lat} to {road, s}. dir 1 = driving towards higher s; leave it out if either way will do.
  *  ways: the stretches that may be used, see `streets`.
- *  Returns {len, legs: [{road, a, b}], turns: [{at, kind: left | right | straight | branch, name, jp, road, s}], back: true when you must turn round first} or null. */
+ *  Returns {len, legs: [{road, a, b}], turns: [{at, kind: left | right | straight | branch | exit, name, jp, road, s}], back: true when you must turn round first} or null. */
 export function route(from, to, ways = streets.open) {
+  const on = ROAD[from.road].ramp;
+  // half way round a slip road's covered bend either half may be asked about: the first ends in the middle
+  if (on && from.road === on.roads[0].id && ROAD[from.road].u0 + from.s > on.mid)
+    from = { ...from, road: on.roads[1].id, s: ROAD[from.road].u0 + from.s - on.roads[1].u0 };
+  if (from.road === on?.rh.id && !on.exit) from = { ...from, s: Math.min(from.s, on.un - on.uh - 1) }; // it ends at the tip
   // stops on each road: tunnel joints, crossings, and the two places asked for. A state is a stop and a direction.
   const { DOOR } = tower,
+    onward = x => x.on || (slips && x.ramp && !x.ramp.exit),
     inside = (from.road === 'garage') !== (to.road === 'garage'),
+    slips = streets.ramps && !ways,
     stops = {},
     key = (r, i, d) => r + i + (d > 0 ? '+' : '-');
   for (const R of ROADS) {
@@ -325,6 +347,10 @@ export function route(from, to, ways = streets.open) {
     // the garage has a door on a street: a stop there, for ways that begin or end inside
     if (inside && R.id === 'garage') l.push({ s: R.from, door: DOOR.road });
     if (inside && R.id === DOOR.road) l.push({ s: DOOR.s, door: 'garage' });
+    if (slips) {
+      for (const X of RAMPS) if (X.ring === R.id) l.push({ s: X.n, slip: X });
+      if (R.ramp) l.push({ s: R.end === 'h' ? R.ramp.un - R.u0 : R.ramp.exit ? R.len : 0, tip: 1 }, { s: R.ramp.mid - R.u0, mid: 1 });
+    }
     if (R.id === from.road) l.push({ s: clamp(from.s, R.from, R.to), a: 1 });
     if (R.id === to.road) l.push({ s: clamp(to.s, R.from, R.to), z: 1 });
     stops[R.id] = l.sort((p, q) => p.s - q.s);
@@ -338,7 +364,7 @@ export function route(from, to, ways = streets.open) {
       open.push({ road, i, dir, c, prev, how });
     },
     i0 = stops[from.road].findIndex(q => q.a);
-  for (const d of [1, -1]) add(from.road, i0, d, from.dir && d !== from.dir ? BACK : 0, null, null);
+  for (const d of ROAD[from.road].ramp ? [1] : [1, -1]) add(from.road, i0, d, from.dir && d !== from.dir ? BACK : 0, null, null);
   while (open.length) {
     let m = 0;
     for (let i = 1; i < open.length; i++) if (open[i].c < open[m].c) m = i;
@@ -349,7 +375,7 @@ export function route(from, to, ways = streets.open) {
     if (q.z) return trace(n, stops, from);
     if (q.c)
       for (const d of [1, -1])
-        if (d > 0 ? ROAD[q.c.road].cross.find(x => x.j === q.c.j).on : ROAD[q.c.road].cross.find(x => x.j === q.c.j).back)
+        if (d > 0 ? onward(ROAD[q.c.road].cross.find(x => x.j === q.c.j)) : ROAD[q.c.road].cross.find(x => x.j === q.c.j).back)
           add(
             q.c.road,
             stops[q.c.road].findIndex(x => x.c?.j === q.c.j),
@@ -358,6 +384,44 @@ export function route(from, to, ways = streets.open) {
             n,
             'turn',
           );
+    // slip roads, one way only: on to one, over from one world to the other, and off it
+    const X = q.slip || (slips && q.c?.ramp),
+      S = ROAD[n.road].ramp;
+    // (too late for an exit that is just ahead, unless he is over in its lane)
+    const late = q.slip && n.road === from.road && n.c < LATE + BACK && Math.abs(q.s - from.s) < LATE && from.lat > -7;
+    if (X && n.dir > 0 && X.exit === !!q.slip && !late) {
+      const R = X.roads[0].id;
+      add(
+        R,
+        stops[R].findIndex(x => x.tip),
+        1,
+        n.c + TURN / 2,
+        n,
+        'exit',
+      );
+    }
+    if (S && q.mid && n.road === S.roads[0].id) {
+      const R = S.roads[1].id;
+      add(
+        R,
+        stops[R].findIndex(x => x.mid),
+        1,
+        n.c,
+        n,
+        'join',
+      );
+    }
+    if (S && q.tip && n.road === S.roads[1].id) {
+      const R = S.exit ? S.street : S.ring;
+      add(
+        R,
+        stops[R].findIndex(x => (S.exit ? x.c?.ramp : x.slip) === S),
+        S.exit ? -1 : 1,
+        n.c + 8,
+        n,
+        'join',
+      );
+    }
     if (q.door)
       for (const d of q.door === 'garage' ? [1] : [1, -1])
         add(
@@ -399,7 +463,7 @@ function trace(n, stops, from) {
     if (!k || m.how) {
       if (k && m.how !== 'join') {
         const p = chain[k - 1],
-          R = m.how === 'turn' ? ROAD[m.road] : exitName(m.road);
+          R = m.how === 'turn' ? ROAD[m.road] : m.how === 'exit' ? ROAD[m.road].ramp : exitName(m.road);
         let kind = m.how;
         if (kind === 'turn') {
           const a = ROAD[p.road].path.at(s(p)).a + (p.dir < 0 ? Math.PI : 0),

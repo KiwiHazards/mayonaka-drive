@@ -8,19 +8,21 @@ import { buildCar, CARS, PAINTS, WHEELS, WINGS, GLOWS } from './fleet.js';
 import { Campaign } from './campaign.js';
 import { clearGhosts } from './ghost.js';
 import * as LOD from './lod.js';
-import { pack, release, letGo } from './pack.js';
+import { pack, packing, release, letGo } from './pack.js';
 import { ROAD, RING } from './net.js';
 import { createShutdown } from './shutdown.js';
 import buildDowntown, { buildForks } from './districts/downtown.js';
 import buildPass from './districts/pass.js';
-import buildGarage from './districts/garage.js';
-import { SHOPS, Career } from './career.js';
+import { garageSteps } from './districts/garage.js';
+import { AT as MOUTH } from './garageroad.js';
+import { SHOPS, CAR_STATS, Career } from './career.js';
 import { BAR } from './story.js';
 import { createSaves } from './saves.js';
 import { createAccount, createCorner } from './account.js';
 import { createLessons } from './lessons.js';
 import { createThumbs } from './thumbs.js';
-import { replay } from './intro.js';
+import { status, showStart } from './intro.js';
+import { createTitle } from './title.js';
 import { createMenu } from './menu.js';
 import { createGauges } from './gauges.js';
 import { createGuide } from './guide.js';
@@ -94,7 +96,7 @@ const save = () => {
       paint: S.paint,
       rain: S.wantRain,
       vol: $('vol').value / 100,
-      cam: rig.i,
+      cam: S.show ? title.cam : rig.i,
       look: S.look,
       fps: corner.fps,
       police: camp ? camp.police.on : S.police0,
@@ -238,25 +240,73 @@ function buildMountain() {
   scene.add(w.group);
   return (world[PASS] = w);
 }
-/** Hoshimi Parking downtown: the same */
-function buildTower() {
-  if (world[GARAGE]) return world[GARAGE];
-  const w = buildGarage();
-  LOD.tag(w.group);
-  pack(w.group);
+/** Hoshimi Parking stands in downtown and is built when the player comes near it, a piece at a time: no frame waits for much */
+let tower = null;
+function* towerSteps() {
+  const w = yield* garageSteps();
+  for (const o of w.group.children) {
+    LOD.tag(w.group, o);
+    yield;
+  }
+  yield* packing(w.group);
   release(w.group);
   w.group.visible = false;
   scene.add(w.group);
-  return (world[GARAGE] = w);
+  world[GARAGE] = w;
+  yield;
+  // its shaders are put together by the driver on the side: some time for that before anything is drawn with them
+  pipe.r.setRenderTarget((warm.t ||= new THREE.WebGLRenderTarget(4, 4)));
+  pipe.r.compile(w.group, rig.cam, scene);
+  pipe.r.setRenderTarget(null);
+  for (let i = 0; i < 40; i++) yield;
+  // each piece once onto the card, out of sight, so that nothing is left to load at the mouth
+  for (const o of w.group.children) {
+    warm(w, o);
+    yield;
+  }
+}
+function buildTower() {
+  tower ||= towerSteps();
+  while (!world[GARAGE]) tower.next();
+  return world[GARAGE];
+}
+/** Is the parking garage to be drawn? From the street outside only near its mouth: the houses hide the rest of it */
+const towerSeen = () => {
+  const { x, y, z } = rig.cam.position;
+  return S.di === GARAGE || (S.di === DOWN && Math.abs(x - MOUTH.x) < 45 && Math.abs(z - MOUTH.z) < (y > 8 ? 210 : 120));
+};
+function tendTower() {
+  if (
+    S.camp &&
+    S.di === DOWN &&
+    tower !== false &&
+    (camp.mode === 'roam' || camp.mode === 'run') &&
+    Math.hypot(hero.group.position.x - MOUTH.x, hero.group.position.z - MOUTH.z) < 420
+  )
+    if ((tower ||= towerSteps()).next().done) tower = false;
+  const w = world[GARAGE];
+  if (w && (w.group.visible = towerSeen())) w.look(rig.cam.position.y, S.di === GARAGE);
 }
 /** Same world, another road of it */
 function setRoad(road) {
   S.road = road;
   if (S.di >= DOWN) D.path = ROAD[road].path;
+  else if (D.own || ROAD[road]?.ramp) {
+    // a slip road beside the expressway, or back from one
+    D.own ||= D.path;
+    D.path = ROAD[road]?.ramp ? ROAD[road].path : D.own;
+  }
+}
+/** Rolling from the street into the parking garage or out again: one city, so the picture stays as it is */
+function roll(i, road) {
+  S.di = i;
+  D = i === GARAGE ? buildTower() : world[i];
+  setRoad(road);
 }
 function enter(i, road = i === DOWN ? 'hibiya' : i === PASS ? 'pass' : i === GARAGE ? 'garage' : RING[i]) {
+  if (i === GARAGE) buildGrid();
   D = i === DOWN ? buildGrid() : i === PASS ? buildMountain() : i === GARAGE ? buildTower() : buildDistrict(i);
-  world.forEach((w, k) => w && (w.group.visible = k === i));
+  world.forEach((w, k) => w && (w.group.visible = k === i || (k === DOWN && i === GARAGE)));
   S.di = i;
   setRoad(road);
   fx.setGround(D.ground);
@@ -274,12 +324,13 @@ const indoors = () => (camp?.meet.on ? camp.meet : camp?.workshop.on ? camp.work
 function pickLights() {
   if (indoors()) return indoors().lamps();
   // the nearest dozen lamps, fading in at the edge so none pops
-  if (D.near) return pickAround();
+  if (D.near || camp?.ramps.on) return pickAround();
   const c = rig.cam.position,
     L = D.lights,
     f = S.camp && Math.cos(S.yaw) < 0 ? -1 : 1,
-    s0 = S.s - (f > 0 ? 60 : 190),
-    s1 = S.s + (f > 0 ? 190 : 60);
+    here = camp?.ramps.on ? camp.ramps.ringS : S.s,
+    s0 = here - (f > 0 ? 60 : 190),
+    s1 = here + (f > 0 ? 190 : 60);
   best.length = 0;
   let a = 0,
     b = L.length;
@@ -289,10 +340,18 @@ function pickLights() {
   }
   for (; a < L.length && L[a].s < s1; a++) {
     const l = L[a],
-      q = Math.hypot(l.x - c.x, l.y - c.y, l.z - c.z) - l.r * 0.5 + clamp((-(l.s - S.s) * f - 4) * 2.75, 0, 22); // eased in, so no lamp is dropped at a stroke
+      q = Math.hypot(l.x - c.x, l.y - c.y, l.z - c.z) - l.r * 0.5 + clamp((-(l.s - here) * f - 4) * 2.75, 0, 22); // eased in, so no lamp is dropped at a stroke
     best.push([q, l]);
   }
   setLamps();
+}
+const both = [];
+/** The lamps round a place. About the mouth of the parking garage those of the street and those inside, on whichever side of it one is */
+function lampsNear(x, z, r, y = 0) {
+  if (S.di === PASS || !world[GARAGE] || !world[DOWN] || Math.hypot(x - MOUTH.x, z - MOUTH.z) > 260) return D.near(x, z, r, y);
+  both.length = 0;
+  for (const w of [world[DOWN], world[GARAGE]]) for (const l of w.near(x, z, r, y)) both.push(l);
+  return both;
 }
 /** Downtown: lamps by place, whichever road they stand on. Those behind the view count for a little less, more and more as they fall behind. */
 function pickAround() {
@@ -303,7 +362,8 @@ function pickAround() {
     fx = ahead.x / k,
     fz = ahead.z / k;
   best.length = 0;
-  for (const l of D.near(c.x, c.z, R, c.y)) {
+  if (S.camp) camp.ramps.lamps(best, rig.cam);
+  for (const l of D.near ? lampsNear(c.x, c.z, R, c.y) : camp.ramps.ringLamps(c, R)) {
     const dx = l.x - c.x,
       dz = l.z - c.z,
       q = Math.hypot(dx, l.y - c.y, dz) - l.r * 0.5 + clamp((-dx * fx - dz * fz - 2) * 1.5, 0, 22);
@@ -539,7 +599,7 @@ function poseHero(dt) {
     steer: S.steer,
     brake: S.brake,
     indicator: S.sig ? Math.sign(S.sig) : Math.abs(S.ind) > 0.25 ? Math.sign(S.ind) : 0,
-    lights: S.run && !camp?.workshop.on && !(S.camp && !camp.blackout.lamps), // off in the shop, so pop-up lamps are down
+    lights: (S.run || S.show) && !camp?.workshop.on && !(S.camp && !camp.blackout.lamps), // off in the shop, so pop-up lamps are down
     rain: S.rain,
     pitch: S.pitch,
     roll: S.roll,
@@ -561,15 +621,32 @@ function poseHero(dt) {
   g.updateMatrixWorld(true);
   U.uHead.value.set(0, 0.62, Math.max(-2.3, hero.specs?.head?.[0][2] ?? -2.3)).applyMatrix4(g.matrixWorld);
   U.uHeadDir.value.set(0, -0.035, -1).transformDirection(g.matrixWorld);
-  const h = !S.run || (S.camp && !camp.blackout.lamps) ? 0 : S.flash > 0 && ((S.flash * 8) | 0) % 2 ? 9 : 2.6; // two quick flashes of high beam
+  const h = !(S.run || S.show) || (S.camp && !camp.blackout.lamps) ? 0 : S.flash > 0 && ((S.flash * 8) | 0) % 2 ? 9 : 2.6; // two quick flashes of high beam
   const eye = S.camp ? h * (1 + 2.6 * camp.blackout.dark) : h; // without street lamps the eye opens up
   U.uHeadCol.value.set(eye, eye * 0.86, eye * 0.62);
 }
 
 // ---------- frame ----------
-/** How much of the mirror in the road to show: it is level, so on the pass only the start of the tunnel at its foot has one */
-const mirrored = () => (S.di === GARAGE ? 0 : D.path.hs ? 1 - clamp((S.s - 158) / 24, 0, 1) : 1);
-const tmpV = new THREE.Vector3();
+/** How much of the mirror in the road to show: it is level, so on the pass only the start of the tunnel at its foot has one,
+ *  in the parking garage the first metres off the street, and on a slip road what is level with the others */
+const mirrored = () =>
+  S.di === GARAGE
+    ? 1 - clamp((S.s - 9) / 14, 0, 1)
+    : ROAD[S.road]?.ramp
+      ? 1 - clamp(Math.abs(D.path.y(S.s)) / 0.5, 0, 1)
+      : D.path.hs
+        ? 1 - clamp((S.s - 158) / 24, 0, 1)
+        : 1;
+const tmpV = new THREE.Vector3(),
+  info = {},
+  roads = [];
+/** The materials that show the mirror in the road */
+const surfaces = () => {
+  if (S.di < DOWN || S.di === PASS || !world[GARAGE]) return D.rms || [D.rm];
+  roads.length = 0;
+  for (const w of [world[DOWN], world[GARAGE]]) for (const m of w.rms) roads.push(m);
+  return roads;
+};
 function frame(dt, full) {
   U.uTime.value = S.t;
   U.uTun.value = S.tun;
@@ -596,7 +673,9 @@ function frame(dt, full) {
     up: (S.camp && S.air) || 0,
     nos: (S.camp && S.nos) || 0,
     calm,
+    door: S.camp && camp.door.open,
   });
+  tendTower();
   indoors()?.aim(cam, dt, stage.clientWidth, stage.clientHeight);
   pickLights();
   if (S.camp) camp.finds.frame(cam); // the barn find scene has its own camera and lamps
@@ -624,7 +703,15 @@ function frame(dt, full) {
   if (S.camp && camp.mode !== 'show') fxCar(dt);
   fx.update(dt, cam, S.t);
   rain.material.uniforms.uVel.value.copy(V3(0, 0, -S.v).transformDirection(hero.group.matrixWorld)).multiplyScalar(S.photo ? 0 : S.v);
-  D.live.update?.(dt, S.t, { s: S.s, lat: S.lat, rain: S.rain, beat: P.beat || 0, cam });
+  info.s = S.s;
+  info.lat = S.lat;
+  info.rain = S.rain;
+  info.beat = P.beat || 0;
+  info.cam = cam;
+  // under the floors of the parking garage the houses next door hide what is far off; the higher up, the less
+  info.far = S.di === GARAGE ? clamp(340 + (cam.position.y - 9) * 17, 340, 640) : 640;
+  D.live.update?.(dt, S.t, info);
+  if (S.di === GARAGE) world[DOWN].live.update(dt, S.t, info);
   const back =
     inside && hero.mirror
       ? {
@@ -646,7 +733,7 @@ function frame(dt, full) {
     u.uLive.value = back ? 1 : 0;
   }
   pipe.render(scene, cam, {
-    roads: indoors()?.roads || D.rms || [D.rm],
+    roads: indoors()?.roads || surfaces(),
     probeAt: V3(0, 1.3, 0).applyMatrix4(hero.group.matrixWorld),
     fade: S.fade,
     flare: S.camp ? 1.9 : 0.55,
@@ -761,7 +848,7 @@ let camp, menu;
 const fxs = {},
   saves = createSaves(),
   corner = createCorner(stage, saves, save);
-let account, lessons, gauges, guide, cockpit;
+let title, account, lessons, gauges, guide, cockpit;
 function fxCar(dt) {
   const b = camp.body,
     i = camp.inp;
@@ -799,6 +886,8 @@ function makeCampaign(saved) {
       scene,
       defs: DEFS,
       enter,
+      roll,
+      lampsNear,
       lighten,
       pickLights,
       poseTraffic,
@@ -990,6 +1079,8 @@ function makeCampaign(saved) {
         fade(play);
       },
       toTitle: () => fade(() => toTitle()),
+      casual: () => fade(casual),
+      account: () => account.open(),
       changed: () => {
         camp.save();
         if (camp.career.state.current && camp.mode !== 'show') camp.fit();
@@ -1045,7 +1136,7 @@ function settings() {
     saves.put(camp.career.state);
     menu.gps.clear();
     wipe.textContent = 'Start the campaign over';
-    toTitle();
+    fade(toTitle);
   };
   const dl = mk('dl', { className: 'cm-facts' });
   for (const [a, c] of [
@@ -1187,11 +1278,7 @@ const painted = () =>
 async function syncSave() {
   const s = await saves.best();
   if (s && s !== saves.local && !S.run) camp.career.replace(s);
-  greet();
 }
-const greet = () => {
-  if (camp.career.state.current) $('note').textContent = `Welcome back${saves.name ? ', ' + saves.name : ''}. The city is still awake.`;
-};
 const showFps = on => {
   corner.setFps(on);
   $('fpsb').textContent = on ? 'FPS: on' : 'FPS: off';
@@ -1227,6 +1314,24 @@ function speedBlocked() {
   if (lessons.running >= 0) return 'Finish the lesson first.';
   return camp.idle ? null : 'Not now. Try again in free roam.';
 }
+const casualCar = () => {
+  useCar('royale', {});
+  hero.setPaint(S.paint);
+};
+/** The player's car as it stands in the garage, or the casual one before there is any */
+function ownCar() {
+  const st = camp.career.state,
+    mine = st.cars[st.current];
+  mine ? useCar(st.current, mine.look || {}, camp.career.worn(st.current, mine.parts)) : casualCar();
+}
+/** Other cars, but only new ones: for a jump to another place */
+function clearRoad() {
+  traffic.forEach(t => {
+    t.on = false;
+    t.o.group.visible = false;
+  });
+  traffic.slice(0, 7).forEach(t => place(t, true));
+}
 const speed = createSpeedTest({
   S,
   U,
@@ -1260,12 +1365,7 @@ const speed = createSpeedTest({
     }
     const st = S.camp && camp.career.state,
       mine = st && st.cars[st.current];
-    return mine
-      ? () => useCar(st.current, mine.look || {}, camp.career.worn(st.current, mine.parts))
-      : () => {
-          useCar('royale', {});
-          hero.setPaint(S.paint);
-        };
+    return mine ? ownCar : casualCar;
   },
   /** Put the game's own controls down before the card opens */
   pause() {
@@ -1277,32 +1377,42 @@ const speed = createSpeedTest({
     P.skid?.(0);
   },
 });
+/** Everything only the campaign drives through. say(k, words): how far it is, 0 to 1 */
+async function buildCampaign(say = () => {}) {
+  if (world[PASS]) return;
+  const steps = [
+    ['Opening downtown', () => warm(buildGrid())],
+    ['Climbing the pass', () => warm(buildMountain())],
+  ];
+  for (const [i, [words, f]] of steps.entries()) {
+    say(i / 3, words);
+    await tick();
+    f();
+  }
+  say(2 / 3, 'Joining the roads');
+  await tick();
+  for (const w of camp.ramps.prepare()) {
+    warm(w);
+    await tick();
+  }
+  lighten();
+  forks?.show(null); // the start screen and casual mode never show them
+}
 async function startCampaign() {
   if (S.run || camp.opening || !document.body.classList.contains('ready')) return;
   vol();
   radio.enter();
   P.start();
-  const ask = !saves.settled && !saves.late;
-  if (ask || !world[PASS]) {
+  if (!world[PASS]) {
+    // only when the start-up was skipped (?dev, ?speed)
     camp.opening = true;
-    $('go2').textContent = 'Opening';
-    if (ask) await syncSave();
-    if (!world[PASS]) {
-      await painted();
-      if (!S.run) {
-        warm(buildGrid());
-        await painted();
-        warm(buildMountain());
-        await painted();
-        lighten();
-      }
-    }
-    $('go2').textContent = 'Campaign';
+    await syncSave();
+    await buildCampaign();
     camp.opening = false;
     if (S.run) return;
   }
+  title.off();
   S.run = true;
-  S.casual = { di: S.di, s: S.s, lat: S.lat };
   document.body.classList.add('driving', 'camp');
   camp.enterMode();
   rain.visible = false;
@@ -1330,7 +1440,9 @@ const hint = () => {
       900,
     );
 };
-function toTitle() {
+/** Back to nothing: neither mode runs */
+function leaveMode() {
+  if (S.run && !S.camp) S.casual = { di: S.di, s: S.s, lat: S.lat };
   if (S.camp) {
     camp.save();
     camp.leaveMode();
@@ -1340,18 +1452,13 @@ function toTitle() {
     menu.close();
     raceMusic(false);
     radio.leave();
-    useCar('royale', {});
-    hero.setPaint(S.paint);
+    casualCar();
     S.wantRain = false;
     const c = S.casual || { di: 0, s: D.def.startAt ?? TUN + 90, lat: LANES.ours[0] };
     enter(c.di);
     S.s = c.s;
     S.lat = c.lat;
-    traffic.forEach(t => {
-      t.on = false;
-      t.o.group.visible = false;
-    });
-    traffic.slice(0, 7).forEach(t => place(t, true));
+    clearRoad();
   }
   lessons?.stop();
   gauges.off();
@@ -1365,6 +1472,28 @@ function toTitle() {
   menu.hud(null);
   rig.snap = true;
 }
+/** The start screen again, or the whole start-up with its logos */
+function toTitle(logos) {
+  leaveMode();
+  title.on();
+  showStart(logos === true);
+}
+/** The casual drive, from the campaign's menu */
+function casual() {
+  leaveMode();
+  start();
+}
+/** Another save in place of this one: the campaign begins again from it */
+function loadSave(o) {
+  const on = S.camp;
+  if (on) leaveMode();
+  camp.career.replace(o);
+  camp.slips.replaced();
+  saves.put(camp.career.state);
+  if (on) startCampaign();
+}
+/** An event, a chase or a stake is on: not the moment to change saves */
+const busy = () => S.camp && (!!camp.ev || !!camp.battle.on || !!camp.slips.on || !['roam', 'show'].includes(camp.mode) || chased());
 function ui(now) {
   if (now - (ui.t || 0) < 60) return;
   ui.was = ui.t || now;
@@ -1523,8 +1652,6 @@ function bind() {
     document.body.classList.toggle('camopen', on);
     $('cam').setAttribute('aria-expanded', on);
   };
-  $('key').onclick = start;
-  $('go2').onclick = startCampaign;
   $('home').onclick = () => fade(toTitle);
   $('hub').onclick = () => openHub();
   $('radiob').onclick = openRadio;
@@ -1779,6 +1906,7 @@ function loop(now) {
   if (!S.photo) {
     S.t += dt;
     S.rain += ((S.wantRain ? 1 : 0) - S.rain) * Math.min(1, dt * 0.9);
+    title.update(dt);
     if (S.camp) camp.update(menu.isOpen && camp.mode !== 'show' ? 0 : dt);
     else {
       drive(dt);
@@ -1828,28 +1956,31 @@ function loop(now) {
   }
 }
 const tick = () => new Promise(r => setTimeout(r, 0)),
+  /** What the start screen says while it waits */
   bar = (p, s) => {
-    $('bar').style.setProperty('--p', p);
-    $('key').textContent = s;
+    status.p = p;
+    status.word = s;
   };
-/** The car turns slowly behind the start screen */
-function orbitBehindIntro() {
-  const was = rig.id === 'orbit' ? S.cam0 || 0 : rig.i;
-  rig.set(CAMS.findIndex(c => c.id === 'orbit'));
-  rig.drag.x = 2.6;
-  const back = () => {
-    removeEventListener('intro-cut', back);
-    removeEventListener('intro-over', back);
-    if (rig.id === 'orbit' && !S.run) rig.set(was);
-  };
-  addEventListener('intro-cut', back);
-  addEventListener('intro-over', back);
-}
+/** Under the name: whose drive it is */
+const whose = () => {
+  const c = camp.career,
+    s = c.state;
+  if (!s.current) return '';
+  const r = c.rating();
+  return [saves.name, 'Chapter ' + c.chapter(), `${CAR_STATS[s.current].name} ${r.class} ${r.pi}`].filter(Boolean).join(' · ');
+};
+// the start screen opens into the campaign under its flash
+addEventListener('intro-go', () => {
+  vol();
+  P.start(); // in the press itself, or a phone keeps it silent
+});
+addEventListener('intro-cut', startCampaign);
+addEventListener('intro-over', () => menu.isOpen && menu.focus());
 async function boot(data) {
   bar(0.1, 'Warming up');
   await tick();
   const jp =
-    '面封鎖独記録教習、。〜ぁあぃいぅうぇえぉおかがきぎくぐけげこごさざしじすずせぜそぞただちぢっつづてでとどなにぬねのはばぱひびぴふぶぷへべぺほぼぽまみむめもゃやゅゆょよらりるれろゎわゐゑをんァアィイゥウェエォオカガキギクグケゲコゴサザシジスズセゼソゾタダチヂッツヅテデトドナニヌネノハバパヒビピフブプヘベペホボポマミムメモャヤュユョヨラリルレロヮワヰヱヲンヴヵヶヷヸヹヺ・ー一丁三下不丑中串丸丹主乃也乱予二五井交京人今会価倉倶健備先光入全八公六兵円冴冷処出分切列初制刺刻前劇力動勝北千午半南占印原取口古台司名呑周味咲品員哲唄唐喫営噌四回団囲図国園地堂場塔塗塩士声売夏多夜夢大天太夫央奏奴姫子安定宝室宮宵宿寄富対寿将小局居屋山岸島川工差巳市席帯常平底店度座庫康彗影後心必急恋想意慎戸所手打拍揚摩放整文料新旅日明星映春時曜曲書替最月有朝木本杯東板枝校根桃桜棋森業極楽横樺橋橘機檬檸次歌歓止正武歩歯水永求汐江池決河油泉注洋浜浦海深渋港湘湯湾満源溜滑滞演漬潮瀬灯炉炒点烏焼煎煙煮熟熱燗牡物特状猫玉王珀珈珠理琥琲環生産田男町画番白百盛盤目直看真石碁確社祭禁福秀科穴空立端第筏管篠紅純紫絵絹緑線練美羽老職肉肌胃腐腸舗舟航船色芝花苑英茜茶荒荘華落葉蔵薇薔薫薬藤蘭虫蛸行街衛衣装西見覧観計記設話謡谷豆負貨販貸賊質赤走足路身車転輸辛辰込迎送逆通速運道邪部都酒醤野金鉛銀錨録長門閉間闘陸階際雀雨雪雫雲電青非靴鞄音風飛食飯餃館首馬駅駐高魚鮑鮨鮪鯛鰹鳥麦麺麻黒龍－２４万亭保免具内凪化卓合呉命和器型堀夕外婦家屑属岩嵐嶺帆年広廊弦徒御房技数斗昭晴服末村松柳栗比気汽波流火焙無版留発發神秋税筆粧紳絶翠自菓葵藍虎虹衆術譜貴賞超遊銘限雅霧露靖響須飲飾香鳳鳴鶏鶴巻政磁勤断早稽終角賃連蛍測橙始過給圧警告追加照号商噂師律暁材架洗艇調資騒豪上彩林緒袋軽集検証鷹稲妻付受性能省代沈沢濡起久九事仕住囮圭坂尾峰帳旧昔智桟渡礼筒簿署翔者若誠護郎振総停令跡察峠隧登遥麓幅減少標展望了段折体像基利敗傍溝灰燃用競箱裏伝再守戦言愛信跳躍建旋渦螺同岡巡斉査消紛締闇戻曙十崎机窓哀愁激眠迷';
+    '面封鎖独記録教習、。〜ぁあぃいぅうぇえぉおかがきぎくぐけげこごさざしじすずせぜそぞただちぢっつづてでとどなにぬねのはばぱひびぴふぶぷへべぺほぼぽまみむめもゃやゅゆょよらりるれろゎわゐゑをんァアィイゥウェエォオカガキギクグケゲコゴサザシジスズセゼソゾタダチヂッツヅテデトドナニヌネノハバパヒビピフブプヘベペホボポマミムメモャヤュユョヨラリルレロヮワヰヱヲンヴヵヶヷヸヹヺ・ー一丁三下不丑中串丸丹主乃也乱予二五井交京人今会価倉倶健備先光入全八公六兵円冴冷処出分切列初制刺刻前劇力動勝北千午半南占印原取口古台司名呑周味咲品員哲唄唐喫営噌四回団囲図国園地堂場塔塗塩士声売夏多夜夢大天太夫央奏奴姫子安定宝室宮宵宿寄富対寿将小局居屋山岸島川工差巳市席帯常平底店度座庫康彗影後心必急恋想意慎戸所手打拍揚摩放整文料新旅日明星映春時曜曲書替最月有朝木本杯東板枝校根桃桜棋森業極楽横樺橋橘機檬檸次歌歓止正武歩歯水永求汐江池決河油泉注洋浜浦海深渋港湘湯湾満源溜滑滞演漬潮瀬灯炉炒点烏焼煎煙煮熟熱燗牡物特状猫玉王珀珈珠理琥琲環生産田男町画番白百盛盤目直看真石碁確社祭禁福秀科穴空立端第筏管篠紅純紫絵絹緑線練美羽老職肉肌胃腐腸舗舟航船色芝花苑英茜茶荒荘華落葉蔵薇薔薫薬藤蘭虫蛸行街衛衣装西見覧観計記設話謡谷豆負貨販貸賊質赤走足路身車転輸辛辰込迎送逆通速運道邪部都酒醤野金鉛銀錨録長門閉間闘陸階際雀雨雪雫雲電青非靴鞄音風飛食飯餃館首馬駅駐高魚鮑鮨鮪鯛鰹鳥麦麺麻黒龍－２４万亭保免具内凪化卓合呉命和器型堀夕外婦家屑属岩嵐嶺帆年広廊弦徒御房技数斗昭晴服末村松柳栗比気汽波流火焙無版留発發神秋税筆粧紳絶翠自菓葵藍虎虹衆術譜貴賞超遊銘限雅霧露靖響須飲飾香鳳鳴鶏鶴巻政磁勤断早稽終角賃連蛍測橙始過給圧警告追加照号商噂師律暁材架洗艇調資騒豪上彩林緒袋軽集検証鷹稲妻付受性能省代沈沢濡起久九事仕住囮圭坂尾峰帳旧昔智桟渡礼筒簿署翔者若誠護郎振総停令跡察峠隧登遥麓幅減少標展望了段折体像基利敗傍溝灰燃用競箱裏伝再守戦言愛信跳躍建旋渦螺同岡巡斉査消紛締闇戻曙十崎机窓境奈季零雷格規載弁当炎燕陽鼓写哀愁激眠迷';
   try {
     await Promise.race([document.fonts.load('16px DotGothic16', jp), new Promise(r => setTimeout(r, 4000))]);
   } catch {}
@@ -1877,18 +2008,12 @@ async function boot(data) {
     saves,
     career: () => camp.career,
     playing: () => S.run,
+    busy,
     sync: syncSave,
-    renamed: greet,
-    load: o => {
-      camp.career.replace(o);
-      camp.slips.replaced();
-      saves.put(camp.career.state);
-      greet();
-    },
+    load: loadSave,
   });
   settings();
   showFps(S.fps0);
-  greet();
   lessons = createLessons({
     stage,
     driving: () => S.run && S.camp,
@@ -1902,51 +2027,78 @@ async function boot(data) {
     }),
     sfx: n => P.sfx?.(n),
     resume: () => menu.isOpen && camp.mode !== 'show' && menu.close(),
-    startCampaign: () => !$('go2').disabled && startCampaign(),
-    replay: () => {
-      replay();
-      orbitBehindIntro();
-    },
+    startCampaign,
+    busy,
+    replay: () => fade(() => toTitle(true)),
   });
-  $('how').onclick = () => lessons.open();
-  $('acc').onclick = () => account.open();
   $('fpsb').onclick = () => showFps(!corner.fps);
   rig.set(S.cam0 || 0);
   $('camname').textContent = CAMS[rig.i].name;
   document.querySelectorAll('#cams button')[rig.i].setAttribute('aria-pressed', true);
   S.t = 1;
+  S.casual = { di: S.di, s: S.s, lat: S.lat };
+  title = createTitle({
+    S,
+    rig,
+    cine: CAMS.findIndex(c => c.id === 'cine'),
+    speed: calm ? 12 : 19,
+    car: ownCar,
+    go(di, at) {
+      enter(di);
+      S.s = lerp(SWAP, D.path.len - SWAP, at);
+      S.lat = LANES.ours[0];
+      clearRoad();
+    },
+  });
   traffic.slice(0, 7).forEach(t => place(t, true));
   if (!DEV) {
     let n = 0;
     for (let i = 0; i < 3; i++)
       if (!world[i]) {
-        bar(0.7 + 0.12 * n++, ['Lighting Roppongi', 'Lighting Shinjuku', 'Raising the bridge'][i]);
+        bar(0.55 + 0.1 * n++, ['Lighting Roppongi', 'Lighting Shinjuku', 'Raising the bridge'][i]);
         await tick();
         warm(buildDistrict(i));
       }
+    await buildCampaign((k, words) => bar(0.75 + 0.2 * k, words));
+    bar(0.95, 'Finding your car');
+    await syncSave(); // asked for since the page opened. Its patience starts here: a busy page must not be taken for an account that is silent
   }
   /* all built now, so nothing stutters on the road */ bar(0.94, 'Turning the key');
   await tick();
   frame(0, true);
-  bar(1, 'Casual drive');
+  bar(1, 'Ready');
   setLevel(); // a touch screen starts a level down, unless the player has chosen
   sayQuality();
-  if (document.body.classList.contains('intro')) orbitBehindIntro();
+  status.line = whose;
+  if (document.body.classList.contains('intro')) title.on();
   document.body.classList.add('ready');
-  $('key').disabled = $('go2').disabled = false;
   new ResizeObserver(size).observe(stage);
   addEventListener('click', e => {
     if (e.detail) e.target.closest?.('button')?.blur();
   }); /* a mouse click hands the keyboard back to the car */
   if (!DEV) requestAnimationFrame(loop);
-  if (new URLSearchParams(location.search).has('speed')) speed.open();
+  if (new URLSearchParams(location.search).has('speed')) {
+    speed.open();
+    const wait = setInterval(() => {
+      if (speed.isOpen) return;
+      clearInterval(wait);
+      if (!S.run) toTitle();
+    }, 300);
+  }
 }
-function warm(w) {
+/** one: only this piece of it */
+function warm(w, one) {
   const t = (warm.t ||= new THREE.WebGLRenderTarget(4, 4)),
     vis = world.map(x => x && x.group.visible),
     c = new THREE.Camera();
   world.forEach(x => x && (x.group.visible = x === w));
-  const off = [];
+  const off = [],
+    mine = hero.group.visible,
+    rest = one ? w.group.children.map(o => o.visible) : null;
+  if (one) {
+    w.look?.(0, true);
+    for (const o of w.group.children) o.visible = o === one;
+  }
   w.group.traverse(o => {
     if (o.frustumCulled) {
       off.push(o);
@@ -1959,7 +2111,8 @@ function warm(w) {
   pipe.r.render(scene, c);
   pipe.r.setRenderTarget(null);
   off.forEach(o => (o.frustumCulled = true));
-  hero.group.visible = true;
+  hero.group.visible = mine;
+  if (one) w.group.children.forEach((o, i) => (o.visible = rest[i]));
   world.forEach((x, i) => x && (x.group.visible = vis[i]));
 }
 
@@ -2090,6 +2243,8 @@ window.__drive = {
   startCampaign,
   showroom,
   toTitle,
+  title: () => title,
+  casual,
   speed,
   quality,
   cutTo: id => {
@@ -2109,14 +2264,13 @@ const hot = window.claude?.hot;
 try {
   hot?.snapshot?.(() => {
     const p = S.di < DOWN ? S : S.casual; // the saved place is always on the ring
-    return { di: p.di, s: p.s, clock: S.clock, camp: camp?.career };
+    return { di: p.di, s: p === S && camp?.ramps.on ? camp.ramps.ringS : p.s, clock: S.clock, camp: camp?.career };
   });
 } catch {}
 const fail = e => {
   console.error(e);
   bar(1, 'Could not start 3D');
-  $('note').textContent =
-    'This browser could not start WebGL 2. Try a recent Chrome, Edge, Firefox or Safari with graphics acceleration on.';
+  status.line = () => 'This browser could not start WebGL 2. Try a recent Chrome, Edge, Firefox or Safari with graphics acceleration on.';
 };
 const begin = d =>
   boot(d)

@@ -13,7 +13,9 @@ import { NIGHT, cleanGen } from './gen.js';
 export const HIRE = 60000;
 import * as hot from './stash.js';
 import { TOOLS, cleanTools } from './toolbox.js';
-import { cleanNightly } from './nightly.js';
+import { cleanNightly, dayNo, isDay } from './nightly.js';
+import * as proto from './proto.js';
+export { SWAPS, swapOf } from './proto.js';
 import { cleanMail } from './messages.js';
 import * as notes from './notes.js';
 import { BAR, GIFT_PAINT, SCENES, cleanStory, jobById, next, played } from './story.js';
@@ -103,7 +105,10 @@ barn.registerFinds(CAR_STATS); // found cars: rows of their own, not in CAR_IDS
 export const STARTERS = ['momo', 'tsubame'];
 export const START_CASH = 300000;
 
-const part = (name, desc, w) => ({ name, desc, w, levels: 3 });
+const part = (name, desc, w) => ({ name, desc, w });
+/** Levels money alone buys, and the prototype level above them, shown as X (js/proto.js) */
+export const TOP_LEVEL = 3,
+  X_LEVEL = proto.X;
 export const PARTS = {
   engine: part('Engine', 'More power everywhere in the rev range.', 1.2),
   turbo: part('Turbo', 'Big extra push once the boost builds.', 1.2),
@@ -116,19 +121,24 @@ export const PARTS = {
   nitro: part('Nitro', 'A bottle of boost on a button.', 0.8),
 };
 export const PART_IDS = Object.keys(PARTS);
+/** The best of everything that money buys */
+export const ALL3 = Object.fromEntries(PART_IDS.map(p => [p, 3]));
 /** What each level of a part is, factory first. js/parts3d.js models them one by one */
 export const PART_LEVELS = {
-  engine: ['Factory engine', 'Sports intake and exhaust', 'Cams and throttle bodies', 'Built race engine'],
-  turbo: ['Factory intake', 'Small turbo', 'Big turbo and intercooler', 'Twin turbos, race intercooler'],
-  gearbox: ['Factory gearbox', 'Short shifter and clutch', 'Close-ratio six-speed', 'Race gearbox'],
-  tyres: ['Factory tyres', 'Sports tyres', 'Semi-slicks', 'Wide semi-slicks'],
-  suspension: ['Factory springs', 'Lowering springs', 'Coilovers', 'Race coilovers and arms'],
-  brakes: ['Factory discs', 'Slotted discs', 'Four-pot calipers', 'Six-pots and big discs'],
-  weight: ['Full interior', 'Bucket seat', 'Stripped cabin', 'Carbon bonnet'],
-  aero: ['Factory bodywork', 'Front lip', 'Lip and side skirts', 'Splitter, canards, diffuser'],
-  nitro: ['No nitro', 'Small bottle', 'Big bottle', 'Twin bottles'],
+  engine: ['Factory engine', 'Sports intake and exhaust', 'Cams and throttle bodies', 'Built race engine', 'Titanium prototype engine'],
+  turbo: ['Factory intake', 'Small turbo', 'Big turbo and intercooler', 'Twin turbos, race intercooler', 'Prototype twin turbos, no lag'],
+  gearbox: ['Factory gearbox', 'Short shifter and clutch', 'Close-ratio six-speed', 'Race gearbox', 'Seamless prototype gearbox'],
+  tyres: ['Factory tyres', 'Sports tyres', 'Semi-slicks', 'Wide semi-slicks', 'Prototype compound slicks'],
+  suspension: ['Factory springs', 'Lowering springs', 'Coilovers', 'Race coilovers and arms', 'Active prototype suspension'],
+  brakes: ['Factory discs', 'Slotted discs', 'Four-pot calipers', 'Six-pots and big discs', 'Carbon-ceramic brakes'],
+  weight: ['Full interior', 'Bucket seat', 'Stripped cabin', 'Carbon bonnet', 'Carbon tub and doors'],
+  aero: ['Factory bodywork', 'Front lip', 'Lip and side skirts', 'Splitter, canards, diffuser', 'Ground effect floor'],
+  nitro: ['No nitro', 'Small bottle', 'Big bottle', 'Twin bottles', 'Pressurised twin bottles'],
 };
 const PART_RATE = [0.035, 0.058, 0.09];
+/** What level n (1 to 4) of a part costs on this car. A prototype costs the same on a cheap car as on one of ¥4,000,000 */
+const partPrice = (id, p, n) =>
+  round((n === X_LEVEL ? Math.max(CAR_STATS[id].price, 4e6) * proto.X_RATE : CAR_STATS[id].price * PART_RATE[n - 1]) * PARTS[p].w);
 export const LOOK_COST = { wheels: [0, 60000, 120000], wing: [0, 50000, 110000], glow: [0, 40000, 40000, 40000, 40000, 40000] };
 // Gauges and GPS: bought once for the whole garage, fitted car by car. kind: cluster, light (its colour), extra (switched on and off)
 // or gps (what the navigation puts on the road, js/guide.js)
@@ -170,36 +180,39 @@ export const GAUGES = {
 export const GAUGE_IDS = Object.keys(GAUGES);
 const LOOK_MAX = { paint: 7, wheels: 2, wing: 2, glow: 5 };
 
-export const CLASSES = ['D', 'C', 'B', 'A', 'S'];
-const CLASS_FROM = { D: 100, C: 380, B: 520, A: 660, S: 800 };
+export const CLASSES = ['D', 'C', 'B', 'A', 'S', 'X'];
+const CLASS_FROM = { D: 100, C: 380, B: 520, A: 660, S: 800, X: 900 }; // on the shown scale, see shown()
 export const classOf = pi => [...CLASSES].reverse().find(c => pi >= CLASS_FROM[c]) || 'D';
-export const PAR_KMH = { D: 128, C: 142, B: 160, A: 176, S: 192 };
+export const PAR_KMH = { D: 128, C: 142, B: 160, A: 176, S: 192, X: 205 };
 export const LOOP_M = 6420;
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const round = (v, n = 1000) => Math.round(v / n) * n;
 
+/** The car as built. A level up to 3 adds `each`, the prototype level `x` in all */
 export function specOf(id, parts = {}) {
-  const c = CAR_STATS[id],
-    L = k => clamp(parts[k] | 0, 0, 3);
-  const power = c.kw * 1000 * (1 + 0.1 * L('engine')) * (1 + 0.14 * L('turbo'));
-  const top = (c.top / 3.6) * (1 + 0.02 * L('gearbox') + 0.03 * L('engine') + 0.0167 * L('turbo'));
+  const c = parts.swap ? proto.swapped(id, CAR_STATS[id]) : CAR_STATS[id],
+    L = k => clamp(parts[k] | 0, 0, X_LEVEL),
+    add = (k, each, x) => (L(k) === X_LEVEL ? x : each * L(k)),
+    x = k => +(L(k) === X_LEVEL);
+  const power = c.kw * 1000 * (1 + add('engine', 0.1, 0.46)) * (1 + add('turbo', 0.14, 0.62));
+  const top = (c.top / 3.6) * (1 + add('gearbox', 0.02, 0.08) + add('engine', 0.03, 0.105) + add('turbo', 0.0167, 0.056));
   const speeds = c.speeds === 6 || L('gearbox') >= 2 ? 6 : 5;
   const ratios = speeds === 6 ? [0.23, 0.37, 0.52, 0.68, 0.84, 1] : [0.27, 0.44, 0.62, 0.81, 1];
   return {
     power,
-    mass: c.kg * (1 - (0.13 / 3) * L('weight')),
-    grip: c.grip + 0.08 * L('tyres') + (0.08 / 3) * L('suspension'),
+    mass: c.kg * (1 - add('weight', 0.13 / 3, 0.19) - 0.015 * x('brakes')), // carbon-ceramic discs are light
+    grip: c.grip + add('tyres', 0.08, 0.35) + add('suspension', 0.08 / 3, 0.14) + 0.035 * x('aero'), // a ground effect floor holds at any speed
     drive: c.drive,
     drag: clamp(c.drag + 0.006 * L('aero'), 0.33, 0.42),
-    aero: clamp(c.aero + 0.2 * L('aero'), 0, 1.6),
-    brake: clamp(c.brake + 0.083 * L('brakes'), 0.95, 1.7),
+    aero: clamp(c.aero + add('aero', 0.2, 0.85), 0, x('aero') ? 1.9 : 1.6),
+    brake: clamp(c.brake + add('brakes', 0.083, 0.36), 0.95, x('brakes') ? 1.9 : 1.7),
     steer: clamp(c.steer + 0.025 * L('suspension'), 0.85, 1.25),
     slide: c.slide,
-    turbo: clamp(c.turbo + 0.15 * L('turbo'), 0, 1),
-    nitro: [0, 2, 3, 4.5][L('nitro')],
+    turbo: clamp(c.turbo + add('turbo', 0.15, 0.35), 0, 1), // lag: the prototype has less of it than the big twins
+    nitro: [0, 2, 3, 4.5, 6.5][L('nitro')],
     gears: ratios.map(r => +(r * top).toFixed(2)),
-    shift: +(0.32 - 0.065 * L('gearbox')).toFixed(3),
+    shift: +(0.32 - add('gearbox', 0.065, 0.25)).toFixed(3),
     redline: c.redline,
     voice: c.voice,
   };
@@ -212,10 +225,30 @@ const score = s =>
   5 * s.aero +
   4 * s.nitro +
   (s.drive === 'awd' ? 35 : 0);
-/** mods: hidden parts fitted (stash.js), if any */
+const stock = parts => Object.fromEntries(Object.entries(parts || {}).map(([p, n]) => [p, p === 'swap' ? n : Math.min(n, TOP_LEVEL)]));
+/** How strong a car is, with no upper end. Upgrades count for a little over half of what they do, prototype parts for more; an engine
+ *  swap counts whole, as if the car had been built with it. mods: hidden parts fitted (stash.js), if any */
+export function strength(id, parts = {}, mods) {
+  const base = score(specOf(id, parts.swap ? { swap: 1 } : {})),
+    x = Object.values(parts).some(n => n >= X_LEVEL),
+    most = score(specOf(id, x ? stock(parts) : parts)),
+    all = x ? score(specOf(id, parts)) : most;
+  let raw = 280 + base + 0.55 * (most - base);
+  if (x) raw += 0.9 * (all - most);
+  if (mods?.length) raw += 0.55 * (score(hot.withMods(specOf(id, parts), mods)) - all);
+  return raw;
+}
+/** The number on the badge, always three digits. Up to 800 it is the strength itself; S takes 200 of it for its 100 points, and X
+ *  (900 up) flattens out until only a car with everything on it reads 998 or 999 */
+const FULL = 400;
+export const shown = raw =>
+  raw < 800
+    ? Math.round(Math.max(100, raw))
+    : raw < 1000
+      ? Math.floor(800 + (raw - 800) / 2)
+      : Math.floor(900 + 99 * (1 - (1 - Math.min(1, (raw - 1000) / FULL)) ** 2));
 export function ratingOf(id, parts, mods) {
-  const base = score(specOf(id)),
-    pi = Math.round(clamp(280 + base + 0.55 * (score(hot.withMods(specOf(id, parts), mods)) - base), 100, 999));
+  const pi = shown(strength(id, parts || {}, mods));
   return { pi, class: classOf(pi) };
 }
 const bars = s => ({
@@ -230,6 +263,8 @@ export const ratingFor = (id, parts = {}) => ratingOf(id, parts);
 export const barsFor = (id, parts = {}) => bars(specOf(id, parts));
 
 // ---------------------------------------------------------------- rivals
+// prototype parts on a Zero Hour car
+const ZERO = { engine: 4, turbo: 4, gearbox: 4, tyres: 4, suspension: 4, brakes: 3, weight: 4, aero: 4, nitro: 3 };
 const rival = (name, jp, crew, car, paint, wheels, wing, glow, skill, before, after) => ({
   name,
   jp,
@@ -436,6 +471,55 @@ const R = {
     'I learned to drive on this road. Follow my lamps, if you can still see them after the third bend.',
     'You braked where the road told you to. Nobody from down there does that.',
   ),
+  // Zero Hour: the crew of the class X events
+  tomo: {
+    ...rival(
+      'Tomo Asahina',
+      '朝比奈智',
+      'Zero Hour',
+      'raiden',
+      5,
+      2,
+      2,
+      3,
+      0.99,
+      'My car was a drawing until March. Please be gentle with it. I will not be.',
+      'I have eleven things to change before tomorrow. Thank you for all of them.',
+    ),
+    parts: ZERO,
+  },
+  kiko: {
+    ...rival(
+      'Kiko Nagase',
+      '長瀬季子',
+      'Zero Hour',
+      'suisei',
+      4,
+      1,
+      2,
+      5,
+      1,
+      'By day I test lifts. They never let me do more than one floor a second.',
+      'That was forty floors a second, I think. I counted.',
+    ),
+    parts: ZERO,
+  },
+  rei: {
+    ...rival(
+      'Rei Kuroda',
+      '黒田零',
+      'Zero Hour',
+      'gekko',
+      3,
+      2,
+      2,
+      4,
+      1.03,
+      'There is a minute at midnight that belongs to neither day. That is where I drive.',
+      'So this is what my tail lights look like to other people.',
+    ),
+    parts: { ...ZERO, swap: 1 },
+  },
 };
 export const RIVALS = Object.fromEntries(Object.entries(R).map(([id, r]) => [id, { id, ...r }]));
 
@@ -1640,7 +1724,7 @@ EVENTS.push(
     0,
     900000,
     800,
-    { long: true, target: [1800, 4200, 7000] },
+    { long: true, target: [2200, 5000, 8500] },
   ),
   ev(
     2,
@@ -1707,10 +1791,122 @@ EVENTS.push(
     { dir: -1 },
   ),
 );
+// Class X: the nights of Zero Hour. least: the class a car needs at least. They open with the finale won or the first class X car,
+// whatever the chapter, and are needed for nothing: never on tonight's list, and not counted for the title of the dawn times.
+const ONLY_X = { least: 'X', beside: true, late: true };
+EVENTS.push(
+  ev(
+    5,
+    'zero1',
+    'race',
+    'b5',
+    L(2),
+    null,
+    'Zero hour',
+    '零時',
+    'Two laps on closed roads against cars that were never meant to leave the workshop.',
+    ['kiko', 'tomo', 'sayo', 'tetsuya'],
+    0,
+    6000000,
+    4000,
+    { ...ONLY_X, closed: true, lift: -0.04 },
+  ),
+  ev(
+    5,
+    'zero2',
+    'race',
+    'd3',
+    COURSE('d3', 2, 5731, 'kuramae', 'showa', 'sotobori', 'hakusan', 'kuramae'),
+    null,
+    'Concrete river',
+    'コンクリートの川',
+    'The widest corners in the centre, and three cars that need all of them.',
+    ['tomo', 'kiko', 'emi'],
+    0,
+    6000000,
+    4000,
+    { ...ONLY_X, lift: -0.04 },
+  ),
+  ev(
+    5,
+    'zero3',
+    'time',
+    's4',
+    L(2),
+    null,
+    'Stopped clock',
+    '止まった時計',
+    'Twice round an empty loop. The best time belongs to Rei, and Rei would like it to be harder to keep.',
+    [],
+    0,
+    5500000,
+    3600,
+    {
+      ...ONLY_X,
+      closed: true,
+      from: {
+        who: 'rei',
+        before: 'My watch stopped the night I set that time. I never had it mended.',
+        after: 'It is ticking again. You may have that, too.',
+      },
+    },
+  ),
+  ev(
+    5,
+    'zero4',
+    'shake',
+    's1',
+    SHAKE(4, 'shinjuku', 3, 75, 120, 220),
+    null,
+    'Nothing held back',
+    '総力戦',
+    'They have seen your car on the news. Interceptors from the first metre, in three groups, and road blocks.',
+    [],
+    0.4,
+    6500000,
+    4200,
+    ONLY_X,
+  ),
+  ev(
+    5,
+    'zero5',
+    'duel',
+    'q3',
+    DRAG(804, 1),
+    null,
+    'Thunder straight',
+    '雷の直線',
+    'Tomo has one question about his gearbox, and it takes eight hundred metres to ask.',
+    ['tomo'],
+    0,
+    5000000,
+    3200,
+    ONLY_X,
+  ),
+  ev(
+    5,
+    'zero6',
+    'duel',
+    'b2',
+    L(2),
+    null,
+    'Between two days',
+    '日付の境目',
+    'Rei Kuroda, two laps, nobody else on the road. It starts at midnight and ends when it ends.',
+    ['rei'],
+    0,
+    12000000,
+    9000,
+    { ...ONLY_X, closed: true },
+  ),
+);
 const BY_ID = Object.fromEntries(EVENTS.map(e => [e.id, e]));
 /** Who is about at night: rivals first met in this chapter or the one before */
 const FIRST = Object.fromEntries(
-  Object.keys(RIVALS).map(id => [id, Math.min(...EVENTS.filter(e => e.rivals.includes(id) && e.road !== 'pass').map(e => e.chapter))]),
+  Object.keys(RIVALS).map(id => [
+    id,
+    Math.min(...EVENTS.filter(e => e.rivals.includes(id) && e.road !== 'pass' && !e.least).map(e => e.chapter)),
+  ]),
 );
 export const rivalsFor = chapter => Object.keys(RIVALS).filter(id => FIRST[id] === chapter || FIRST[id] === chapter - 1);
 export const eventById = id => BY_ID[id];
@@ -1720,6 +1916,12 @@ const MEDAL = { gold: 1, silver: 0.72, bronze: 0.52 };
 const RANK = { bronze: 1, silver: 2, gold: 3 };
 const num = (v, d = 0) => (Number.isFinite(+v) && +v >= 0 ? +v : d);
 const obj = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
+/** A part level out of a save. More than there is counts as the best that money buys */
+const cleanLevel = (parts, p) => {
+  const n = obj(parts)[p] | 0;
+  return p === 'swap' ? +(n === 1) : n > X_LEVEL ? TOP_LEVEL : Math.max(0, n);
+};
+const FITTED = [...PART_IDS, 'swap'];
 const cleanLook = (l, gift) =>
   Object.fromEntries(Object.entries(LOOK_MAX).map(([k, m]) => [k, clamp(obj(l)[k] | 0, 0, k === 'paint' && gift ? GIFT_PAINT : m)]));
 const fail = why => ({ ok: false, why });
@@ -1729,8 +1931,8 @@ export const ownedParts = c => ({ ...c.parts, ...c.had });
 export function carValue(id, parts = {}) {
   const price = CAR_STATS[id].price;
   return PART_IDS.reduce(
-    (a, p) => a + PART_RATE.slice(0, clamp(parts[p] | 0, 0, 3)).reduce((b, r) => b + round(price * r * PARTS[p].w), 0),
-    price,
+    (a, p) => a + [1, 2, 3, X_LEVEL].reduce((b, n) => b + (parts[p] >= n ? partPrice(id, p, n) : 0), 0),
+    price + (parts.swap ? proto.swapOf(id).price : 0),
   );
 }
 /** The pink slips record of a save, or null. Anything that does not add up is dropped, and the player keeps their cars */
@@ -1786,15 +1988,6 @@ function cleanGauge(v, own) {
   return Object.keys(out).length ? out : null;
 }
 
-/** Looks for the campaign's menus (js/styles.js), in the order they open. need: what opens it, open: (events cleared, chapter) */
-export const STYLES = [
-  { id: 'classic', name: 'Classic', jp: '基本', need: '', open: () => true },
-  { id: 'neo', name: 'Neo-Tokyo', jp: 'ネオ東京', need: 'Clear your first event', open: n => n >= 1 },
-  { id: 'holo', name: 'Hologram', jp: '立体映像', need: 'Reach chapter 2', open: (n, ch) => ch >= 2 },
-  { id: 'city', name: 'Living city', jp: '生きる街', need: 'Reach chapter 3', open: (n, ch) => ch >= 3 },
-  { id: 'mix', name: 'The mix', jp: 'ミックス', need: 'Reach chapter 4', open: (n, ch) => ch >= 4 },
-];
-
 export class Career {
   constructor(saved) {
     if (typeof saved === 'string') {
@@ -1839,8 +2032,8 @@ export class Career {
     for (const [id, c] of Object.entries(obj(d.cars))) {
       if (!CAR_STATS[id]) continue;
       const parts = {};
-      for (const p of PART_IDS) {
-        const n = clamp(obj(obj(c).parts)[p] | 0, 0, 3);
+      for (const p of FITTED) {
+        const n = cleanLevel(obj(c).parts, p);
         if (n) parts[p] = n;
       }
       const look = cleanLook(obj(c).look, this.gift),
@@ -1848,8 +2041,8 @@ export class Career {
       s.cars[id] = { parts, look, owned };
       // parts taken off for older ones stay with the car: the best level bought, kept only where it is above the one fitted
       const had = {};
-      for (const p of PART_IDS) {
-        const n = clamp(obj(obj(c).had)[p] | 0, 0, 3);
+      for (const p of FITTED) {
+        const n = cleanLevel(obj(c).had, p);
         if (n > (parts[p] || 0)) had[p] = n;
       }
       if (Object.keys(had).length) s.cars[id].had = had;
@@ -1885,7 +2078,6 @@ export class Career {
     }
     // car meets: the distance driven when you last showed your car, kept only once you have
     if (typeof d.shown === 'number' && d.shown >= 0) s.shown = Math.min(d.shown, s.stats.km);
-    if (d.style !== 'classic' && this.styles().some(x => x.id === d.style)) s.style = d.style; // the look of the menus, once one is chosen
     const own = notes.cleanNotes(d.notes, BY_ID, CAR_IDS, CLASSES); // your notes on the events, once there are any
     if (own) s.notes = own;
     // the mechanic's night: kept only once he has been hired
@@ -1898,6 +2090,10 @@ export class Career {
       const out = this.settle(slip.stake.n, slip.stake.left ? 'lose' : 'void');
       if (out?.outcome === 'lose') this.slipNews = out;
     }
+    // prototype tokens: what was spent and what the police gave, kept only once there is any of it
+    const held = Object.values(s.cars).reduce((a, c) => a + proto.tokensIn(ownedParts(c), PART_IDS), 0),
+      tokens = proto.cleanProto(d.proto, held, isDay);
+    if (tokens) s.proto = tokens;
     const mail = cleanMail(d.mail, s.stats.km); // messages from rivals: kept only once there are any
     if (mail) s.mail = mail;
   }
@@ -1912,19 +2108,6 @@ export class Career {
     return JSON.parse(JSON.stringify(this.state));
   }
 
-  /** The menu styles opened so far */
-  styles() {
-    const n = Object.keys(this.state.done).length,
-      ch = this.chapter();
-    return STYLES.filter(x => x.open(n, ch));
-  }
-  setStyle(id) {
-    const x = STYLES.find(k => k.id === id);
-    if (!x) return fail('No such style');
-    if (!this.styles().includes(x)) return fail(x.need + ' to open it');
-    this.state.style = id;
-    return { ok: true };
-  }
   get car() {
     return this.state.cars[this.state.current] || null;
   }
@@ -1979,21 +2162,66 @@ export class Career {
   /** Price of the next level to buy, or null when there is none. */
   partCost(id, p) {
     const n = this.ownedLevel(id, p);
-    return n >= 3 || !PARTS[p] ? null : round(CAR_STATS[id].price * PART_RATE[n] * PARTS[p].w);
+    return n >= X_LEVEL || !PARTS[p] ? null : partPrice(id, p, n + 1);
+  }
+  /** Prototype tokens to spend, and where they come from (proto.js) */
+  get tokens() {
+    return proto.tokens(this.state);
+  }
+  tokenSources() {
+    return proto.sources(this.state);
+  }
+  /** What the next level to buy lacks besides money: null, or a reason in words */
+  partLack(id, p) {
+    return this.ownedLevel(id, p) === TOP_LEVEL && this.tokens < 1 ? 'Needs a prototype token' : null;
+  }
+  /** The engine swap of a car: what is in the way of buying it, money apart, or null */
+  swapLack(id) {
+    if (!this.state.done.final) return 'Win Moonrise first';
+    return this.tokens < 1 ? 'Needs a prototype token' : null;
+  }
+  buySwap(id) {
+    const x = proto.swapOf(id);
+    if (!this.owns(id)) return fail('You do not own it');
+    if (this.ownedLevel(id, 'swap')) return fail('Already yours');
+    const lack = this.swapLack(id);
+    if (lack) return fail(lack);
+    if (!this.pay(x.price)) return fail('Not enough money');
+    proto.spend(this.state);
+    this.setLevel(id, 'swap', 1);
+    return { ok: true };
+  }
+  /** Got away from the police in free roam. True if it was worth a token */
+  outrun(heat, day) {
+    return proto.outrun(this.state, heat, day, dayNo);
+  }
+  /** A class X car in the garage, or the finale won: the class X events are open, and stay open */
+  get xOpen() {
+    return !!(this.state.proto?.seen || this.state.done.final || Object.keys(this.state.cars).some(id => this.rating(id).class === 'X'));
+  }
+  /** True once, the first time a car of yours is class X */
+  firstX() {
+    if (this.state.proto?.seen || !Object.keys(this.state.cars).some(id => this.rating(id).class === 'X')) return false;
+    (this.state.proto ||= {}).seen = 1;
+    return true;
   }
   buyPart(id, p) {
     if (!this.owns(id)) return fail('You do not own it');
     if (!PARTS[p]) return fail('No such part');
     const cost = this.partCost(id, p);
     if (cost == null) return fail('Fully upgraded');
+    const lack = this.partLack(id, p),
+      token = this.ownedLevel(id, p) === TOP_LEVEL;
+    if (lack) return fail(lack);
     if (!this.pay(cost)) return fail('Not enough money');
+    if (token) proto.spend(this.state);
     this.setLevel(id, p, this.ownedLevel(id, p) + 1);
     return { ok: true };
   }
   /** Fit any level already bought, or the factory part (0). Free, both ways. */
   fitPart(id, p, n) {
     if (!this.owns(id)) return fail('You do not own it');
-    if (!PARTS[p]) return fail('No such part');
+    if (!FITTED.includes(p)) return fail('No such part');
     if (!Number.isInteger(n) || n < 0 || n > this.ownedLevel(id, p)) return fail('Buy it first');
     this.setLevel(id, p, n);
     return { ok: true };
@@ -2140,7 +2368,7 @@ export class Career {
   /** The car now, and with this part at level n (the next one if not given) */
   compare(id, p, n) {
     const parts = this.state.cars[id]?.parts || {},
-      next = { ...parts, [p]: clamp(n ?? (parts[p] || 0) + 1, 0, 3) };
+      next = { ...parts, [p]: p === 'swap' ? n : clamp(n ?? (parts[p] || 0) + 1, 0, X_LEVEL) };
     const mods = this.mods(id),
       now = p => bars(hot.withMods(specOf(id, p), mods));
     return { before: now(parts), after: now(next), piBefore: ratingOf(id, parts, mods), piAfter: ratingOf(id, next, mods) };
@@ -2251,6 +2479,7 @@ export class Career {
     const e = BY_ID[eventId];
     if (!e) return { status: 'locked', reason: 'Unknown event' };
     if (this.state.done[eventId]) return { status: 'done', reason: '' };
+    if (e.least) return this.xOpen ? { status: 'open', reason: '' } : { status: 'locked', reason: 'Win Moonrise or own a class X car' };
     if (e.chapter > this.chapter()) return { status: 'locked', reason: `Beat the chapter ${e.chapter - 1} boss` };
     if (e.needFans > this.state.fans) return { status: 'locked', reason: `Needs ${e.needFans.toLocaleString('en-US')} fans` };
     return { status: 'open', reason: '' };
@@ -2261,14 +2490,20 @@ export class Career {
       st = this.status(eventId);
     if (st.status === 'locked') return fail(st.reason);
     if (!this.car) return fail('Choose a car first');
+    if (e.least && CLASSES.indexOf(this.rating().class) < CLASSES.indexOf(e.least))
+      return fail(`Class ${e.least} cars only. Prototype parts from the garage get you there.`);
     if (e.cls && CLASSES.indexOf(this.rating().class) > CLASSES.indexOf(e.cls))
       return fail(`Class ${e.cls} or lower. Change car or fit older parts in the garage.`);
     return { ok: true };
   }
+  /** The class an event's times are worked out for. Events from before class X ask of it what they ask of S */
+  parClass(e, cls = this.car ? this.rating().class : 'D') {
+    return cls === 'X' && !e.least ? 'S' : cls;
+  }
   /** Gold time in seconds. Silver is 7% slower, bronze 16%. Tofu gets 25% more for care. */
   par(event, cls) {
     const e = typeof event === 'string' ? BY_ID[event] : event,
-      c = cls || (this.car ? this.rating().class : 'D');
+      c = this.parClass(e, cls);
     if (this.parFn) return this.parFn(e, c);
     return (eventLength(e) / (PAR_KMH[c] / 3.6)) * (e.type === 'tofu' ? 1.25 : 1);
   }
@@ -2326,9 +2561,9 @@ export class Career {
     }
     if (e.type === 'tofu' && pts >= dawn.CARGO) this.note('tofu', 1);
     const dawned = this.atDawn(e, { place, time, score: pts, won, lead, rewound }); // before done changes: not the finale's own first win
-    const before = EVENTS.filter(x => this.status(x.id).status === 'locked'),
-      chap = this.chapter(),
-      looks = this.styles();
+    const tokens = this.tokens,
+      before = EVENTS.filter(x => this.status(x.id).status === 'locked'),
+      chap = this.chapter();
     const old = s.done[eventId],
       first = !old,
       m = MEDAL[medal],
@@ -2350,9 +2585,11 @@ export class Career {
       if (!b.done && !b.wait) unlocked.push({ kind: 'bar', id: 'bar', name: 'Someone is waiting at ' + BAR.name });
     }
     for (const x of before)
-      if (this.status(x.id).status === 'open') unlocked.push({ kind: x.boss ? 'boss' : 'event', id: x.id, name: x.name });
-    for (const x of this.styles()) if (!looks.includes(x)) unlocked.push({ kind: 'style', id: x.id, name: x.name });
+      if (!x.least && this.status(x.id).status === 'open') unlocked.push({ kind: x.boss ? 'boss' : 'event', id: x.id, name: x.name });
+    if (before.some(x => x.least && this.status(x.id).status === 'open'))
+      unlocked.push({ kind: 'event', id: 'zero1', name: 'Six events for class X cars. A crew called Zero Hour is waiting' });
     if (e.id === 'final' && first) unlocked.push({ kind: 'title', id: 'champion', name: 'Lord of the loop' });
+    if (this.tokens > tokens) unlocked.push({ kind: 'token', id: 'token', name: 'A prototype token for class X parts' });
     if (dawned.dawn?.first && dawn.all(s, EVENTS)) unlocked.push({ kind: 'title', id: 'dawn', name: dawn.TITLE });
     return { medal, cash, fans, first, unlocked, ...dawned };
   }
@@ -2409,11 +2646,11 @@ export class Career {
   }
   /** The car a rival drives now, with its parts and look: yours, once they have won one. Not where it is over the class limit */
   rivalCar(id, cls) {
-    const { car, look } = RIVALS[id],
+    const { car, look, parts = {} } = RIVALS[id],
       mine = this.state.slip?.lost.findLast(x => x.r === id);
     if (mine && !(cls && CLASSES.indexOf(ratingOf(mine.car, mine.kept.parts).class) > CLASSES.indexOf(cls)))
       return { car: mine.car, parts: { ...mine.kept.parts }, look: { ...mine.kept.look } };
-    return { car, parts: {}, look };
+    return { car, parts: { ...parts }, look };
   }
   /** Parts on a rival's own car: what you would win from them in this chapter. For the eye and for pink slips; how fast they race is set elsewhere */
   rivalParts() {
@@ -2477,6 +2714,8 @@ export class Career {
     if (choice !== 'money' && choice !== 'look') return fail('Money or the look');
     delete s.slip.prize;
     const c = s.cars[prize.car];
+    const back = c || choice === 'money' ? proto.tokensIn(ownedParts(prize.kept), PART_IDS) : 0;
+    if (back) proto.spend(s, -back); // that car goes, the tokens in it do not
     if (choice === 'money') s.cash += carValue(prize.car, ownedParts(prize.kept));
     else if (!c) this.takeIn(prize.car, prize.kept, this.car);
     else {

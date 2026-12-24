@@ -15,7 +15,6 @@ const F = await import('./js/finds.js'),
   },
   sky = () => JSON.stringify([U.uAmb.value, U.uSky.value, U.uMoonCol.value, U.uFog?.value, U.uMist.value, U.uLate.value]),
   find = F.FINDS[0];
-document.getElementById('title')?.remove();
 D.shot({ d: 0, s: 478 });
 c.replace({ cash: 9e7, fans: 1e6, cars: { suisei: {}, raiden: {} }, current: 'suisei', finds: { at: { [find.id]: F.DONE } } });
 C.enterMode();

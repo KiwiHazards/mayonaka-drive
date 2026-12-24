@@ -14,7 +14,6 @@ const ok = (v, what) => {
   out.push((v ? 'ok   ' : 'FAIL ') + what);
   if (!v) bad++;
 };
-document.getElementById('title')?.remove();
 D.shot({ d: 0, s: 448 });
 c.replace({ cash: 9e6, cars: { momo: {}, royale: {}, gekko: {} }, current: 'royale' });
 C.enterMode();

@@ -3,7 +3,7 @@
 // same sum here for the street lamps. Nothing is written while the power is on, so every other night looks exactly as before.
 // With your lamps off the police see you from much less far (`shows`, `eyes`), and in the dark they have to look for you (`search`).
 import { U, clamp, rng } from './kit.js';
-import { ROAD, DOWN, crossAt, quarter } from './net.js';
+import { ROAD, DOWN, town, crossAt, quarter } from './net.js';
 import { TUN } from './road.js';
 
 const { abs, min, max, sin, cos, hypot, floor, atan2, PI } = Math,
@@ -83,7 +83,7 @@ export class Blackout {
   /** Cut the power of a place: 'quarter' of the player, or 'all' of the district. now: it has been out for a while */
   cut(what = 'quarter', now = false) {
     const { camp } = this,
-      di = camp.E.S.di;
+      di = town(camp.E.S.di);
     if (di > DOWN) return false;
     let at = PLACES.all;
     this.name = ROAD[camp.road].name;
@@ -109,12 +109,12 @@ export class Blackout {
   }
   /** What the picture is told: only the district that is on screen */
   show() {
-    const here = this.on && this.camp.E.S.di === this.di;
+    const here = this.on && town(this.camp.E.S.di) === this.di;
     U.uOut.value.set(here ? this.x : 0, here ? this.z : 0, here ? max(0, this.edge) : 0, SOFT);
   }
   /** Power at a place: 1 on, 0.02 out. The same sum as in kit.js */
   power(x, z) {
-    if (!this.on || this.edge <= 0 || this.camp.E.S.di !== this.di) return 1;
+    if (!this.on || this.edge <= 0 || town(this.camp.E.S.di) !== this.di) return 1;
     const a = floor(x / 34),
       b = floor(z / 34),
       q = max(abs((a + 0.5) * 34 - this.x), abs((b + 0.5) * 34 - this.z)) + h21(a + 7.3, b + 7.3) * 30 - this.edge,
@@ -133,7 +133,7 @@ export class Blackout {
     }
     if (ev) {
       // an event's blackout is there from the start and stays
-      if (!this.on || this.di !== S.di) this.cut('all', true);
+      if (!this.on || this.di !== town(S.di)) this.cut('all', true);
     } else if (this.on) {
       if (this.going) {
         this.edge = clamp(this.edge + this.going * PACE * dt, 0, this.full);
@@ -164,7 +164,15 @@ export class Blackout {
     const { camp } = this,
       { S } = camp.E,
       R = ROAD[camp.road];
-    if (S.di > DOWN || S.tun > 0.02 || camp.mode !== 'roam' || camp.battle.on || camp.meet?.on || camp.finds?.busy || camp.body.speed < 4)
+    if (
+      town(S.di) > DOWN ||
+      S.tun > 0.02 ||
+      camp.mode !== 'roam' ||
+      camp.battle.on ||
+      camp.meet?.on ||
+      camp.finds?.busy ||
+      camp.body.speed < 4
+    )
       return false;
     return R.path.open || (camp.body.s > TUN + 120 && camp.body.s < R.len - TUN - 200);
   }
@@ -219,7 +227,7 @@ export class Blackout {
       { camp } = this,
       b = camp.body;
     g.t -= dt;
-    if (g.t > 0 && g.road && ROAD[g.road].di === camp.E.S.di && !(g.road === h.road && abs(g.s - h.s) < 14)) return g;
+    if (g.t > 0 && g.road && ROAD[g.road].di === town(camp.E.S.di) && !(g.road === h.road && abs(g.s - h.s) < 14)) return g;
     const heard = this.rand() < clamp((b.speed - 9) / 30, 0.06, 0.6),
       road = heard ? camp.road : ghost.road,
       s = heard ? b.s : ghost.s,

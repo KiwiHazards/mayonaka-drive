@@ -2,6 +2,7 @@
 import { THREE, U, GLSL, Mesher, V3, lin, nightMaterial, glowMaterial } from '../kit.js';
 import { TUN } from '../road.js';
 import { BOX, SET, CELL, phase } from './grid.js';
+import { DOOR, WAY, SPLAY } from '../garageroad.js';
 
 const R = 2.6, // kerb radius at a corner
   C = BOX + R,
@@ -167,12 +168,9 @@ export function buildGround(grid, group, mat) {
     for (const { a, b } of between(grid, r, SET))
       for (const sd of [-1, 1]) {
         const bays = BAYS.filter(q => q.road === r.id && q.side === sd),
-          S = cuts(
-            r,
-            a,
-            b,
-            bays.flatMap(q => [q.from, q.to]),
-          );
+          wide = WAY + SPLAY,
+          drive = r.id === DOOR.road && sd < 0 && DOOR.s > a && DOOR.s < b ? [DOOR.s - wide, DOOR.s + wide] : [], // into the parking garage
+          S = cuts(r, a, b, [...bays.flatMap(q => [q.from, q.to]), ...drive]);
         for (let i = 0; i + 1 < S.length; i++) {
           const [p, q] = [S[i], S[i + 1]],
             m = (p + q) / 2,
@@ -181,6 +179,19 @@ export function buildGround(grid, group, mat) {
             lo = bay ? BAYLAT : BOX,
             hi = t ? 8.6 : SET,
             v = (s, lat, y, type) => P(s, sd * lat, y, [999, 999, 0, 0, type, t]);
+          if (drive.length && m > drive[0] && m < drive[1]) {
+            // the pavement is cut down to the road between two slanted kerbs
+            if (p > drive[0] + 0.01) continue;
+            G.fan([v(drive[0], BOX, 0, 1), v(DOOR.s - WAY, SET, 0, 1), v(DOOR.s + WAY, SET, 0, 1), v(drive[1], BOX, 0, 1)]);
+            for (const [e, f] of [
+              [drive[0], DOOR.s - WAY],
+              [drive[1], DOOR.s + WAY],
+            ]) {
+              G.fan([v(e, lo, UP, 2), v(e, SET, UP, 2), v(f, SET, UP, 2)]);
+              G.fan([v(e, lo, 0, 3), v(e, lo, UP, 3), v(f, SET, UP, 3), v(f, SET, 0, 3)]);
+            }
+            continue;
+          }
           if (bay) G.fan([v(p, BOX, 0, 1), v(p, BAYLAT, 0, 1), v(q, BAYLAT, 0, 1), v(q, BOX, 0, 1)]);
           G.fan([v(p, lo, UP, 2), v(p, hi, UP, 2), v(q, hi, UP, 2), v(q, lo, UP, 2)]);
           G.fan([v(p, lo, 0, 3), v(p, lo, UP, 3), v(q, lo, UP, 3), v(q, lo, 0, 3)]);

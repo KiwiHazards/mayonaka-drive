@@ -4,7 +4,7 @@
 // picture is blended; on letting go a real frame is put back exactly, so the same input gives the same result again.
 // `Tape` knows nothing of the game (film replays can have one of their own, with `world` as its list).
 import { clamp, lean } from './kit.js';
-import { ROAD, DOWN } from './net.js';
+import { ROAD, RAMPS, DOWN, town } from './net.js';
 import { TRAPS } from './career.js';
 import { modelOf } from './finds.js';
 import { PASS, path as passPath } from './passroad.js';
@@ -159,6 +159,7 @@ export class Tape {
 
 // ---------------------------------------------------------------- what is kept
 const ROADS = Object.keys(ROAD),
+  EXITS = RAMPS.map(X => X.id),
   COUNT = [null, 1, 2, 3, 'GO', 'CLEAR'],
   PARTS = ['lead', 'wait', 'follow'],
   words = []; // names of skills met so far
@@ -204,6 +205,7 @@ const BODY = {
   LOG = { num: ['t', 'calm', 'side', 'held', 'pull', 'mean', 'ref', 'steady'], bool: ['sliding', 'spun'] },
   AGO = ['clutch', 'hand', 'brake', 'lift', 'flick'],
   LAST = ['gas', 'steer', 'steerAgo', 'lockOut', 'hand'],
+  RAMP = { pos: ['u', 'lat', 'off'], num: ['v', 'own', 'side'], bool: ['ring'] },
   BANK = ['bankCash', 'bankFans'];
 
 function fields(r, o, list) {
@@ -247,6 +249,7 @@ function car(r, camp, t) {
   }
   fields(r, t, CAR);
   r.pick(t, 'road', ROADS);
+  r.pick(t, 'asked', EXITS); // the slip road it has already made up its mind about
   let c = t.cs;
   if (!r.value(c ? 1 : 0)) {
     if (r.back) t.cs = undefined;
@@ -263,6 +266,45 @@ function car(r, camp, t) {
     c.to = to < 0 ? null : ROAD[ROADS[to]];
     c.tc = tc < 0 ? null : c.to.cross[tc];
   }
+}
+
+/** Every car of the traffic, always in the same order: the slip roads take cars out of E.traffic and put them back at its end.
+ *  Which of them the slip roads have, and the order of the others, are kept as well: the chance numbers are drawn in that order */
+const pools = new WeakMap(),
+  idle = [];
+function pool(camp) {
+  const list = camp.E.traffic,
+    out = camp.ramps.cars;
+  let all = pools.get(list);
+  if (!all) pools.set(list, (all = []));
+  if (all.length !== list.length + out.length) {
+    for (const t of list) if (!all.includes(t)) all.push(t);
+    for (const c of out) if (!all.includes(c.t)) all.push(c.t);
+  }
+  return all;
+}
+function traffics(r, camp) {
+  const all = pool(camp),
+    list = camp.E.traffic,
+    out = camp.ramps.cars,
+    n = r.value(list.length),
+    m = r.value(out.length);
+  if (r.back) {
+    list.length = n;
+    while (out.length > m) idle.push(out.pop());
+    while (out.length < m) out.push(idle.pop() || {});
+  }
+  for (let i = 0; i < n; i++) {
+    const k = r.value(r.back ? 0 : all.indexOf(list[i]));
+    if (r.back) list[i] = all[k];
+  }
+  for (let i = 0; i < m; i++) {
+    const c = out[i];
+    r.pick(c, 't', all);
+    r.pick(c, 'X', RAMPS);
+    fields(r, c, RAMP);
+  }
+  for (let i = 0; i < all.length; i++) if (!isPolice(camp, all[i])) car(r, camp, all[i]);
 }
 
 function skill(r, camp) {
@@ -328,7 +370,7 @@ export function world(r, camp, rewind) {
   skill(r, camp);
   for (let i = 0; i < TRAPS.length; i++) r.num(camp.passed, TRAPS[i].id); // which side of each speed trap
   const run = camp.door.run;
-  each(r, run, ['t', 'at', 'best']);
+  each(r, run, ['t', 'at', 'best', 'rail']);
   r.bool(run, 'full');
   // what the slide watcher remembers: its feats fill the nitro bottle
   const log = camp.log;
@@ -339,8 +381,7 @@ export function world(r, camp, rewind) {
   r.num(log.cool, 'swap');
   if (camp.ghost.run || camp.ghost.on) each(r, camp.ghost, ['far', 'best', 'gapT']);
 
-  const traffic = E.traffic;
-  for (let i = 0; i < traffic.length; i++) if (!isPolice(camp, traffic[i])) car(r, camp, traffic[i]);
+  traffics(r, camp);
 
   const rivals = camp.rivals;
   for (let i = 0; i < rivals.length; i++) {
@@ -474,6 +515,7 @@ export class Rewind {
       { E, ev, police } = c;
     if (police.state === 'warn' || police.state === 'chase') return 'Not during a police chase';
     if (c.mode === 'roam') {
+      if (c.ramps.on) return 'Not on a slip road';
       if (c.battle.on || c.battle.shut) return 'Not in a battle';
       return E.lesson?.() || c.meet.on || c.finds.busy || c.door.busy ? '' : null;
     }
@@ -609,7 +651,7 @@ export class Rewind {
     for (const t of E.traffic) {
       if (!t.on) continue;
       if (S.di === PASS) passPose(c, t, dt);
-      else if (S.di !== DOWN) c.poseCar(t, dt);
+      else if (town(S.di) !== DOWN) c.poseCar(t, dt);
       else if (t.cs) {
         const k = t.cs,
           g = t.o.group,
@@ -621,6 +663,10 @@ export class Rewind {
         p.indicator = 0;
         t.o.update(p);
       }
+    }
+    for (const q of c.ramps.cars) {
+      const at = c.ramps.where(q);
+      if (at) c.ramps.pose(q, at, dt);
     }
     if (c.duo) c.duo.draw(dt, S, E.fx);
     else

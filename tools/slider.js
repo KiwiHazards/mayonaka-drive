@@ -83,6 +83,7 @@ export function runner(R, Body, spec, hull, { s, lat = 0, v = 0, dir = 1, wet = 
       let hit = null;
       for (let i = 0; i < n; i++) {
         env.slope = R.grade(b.s, b.lat);
+        env.flow = R.flow?.(b.s);
         b.step(dt / n, inp, env);
         const h = R.walls(b);
         if (h && (!hit || h.v > hit.v)) hit = h;

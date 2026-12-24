@@ -4,6 +4,7 @@ const T = await import('../js/taxi.js'),
   N = await import('../js/net.js'),
   F = await import('../js/finds.js'),
   S = await import('../js/stash.js'),
+  G = await import('../js/garageroad.js'),
   { Career, EVENTS, SHOPS, TRAPS, eventLength } = await import('../js/career.js');
 let bad = 0;
 const ok = (c, what) => {
@@ -29,6 +30,7 @@ const others = [
   ...[...EVENTS, ...SHOPS, ...TRAPS].map(o => ({ road: o.road || N.RING[o.di], s: o.s })),
   ...F.FINDS.map(f => f.place),
   ...Object.values(S.HOT).map(f => f.place),
+  G.DOOR, // the mouth of the parking garage
 ];
 ok(Object.values(S.HOT).every(f => f.place), 'the hidden parts were counted');
 for (const p of T.PLACES) {
@@ -37,6 +39,9 @@ for (const p of T.PLACES) {
   if (R.gated) ok(p.s > N.TUN + 30 && p.s < R.len - N.TUN - 30, p.id + ': in the open');
   for (const o of others) if (o.road === p.road) ok(Math.abs(o.s - p.s) >= 30, `${p.id}: ${Math.abs(o.s - p.s)} m from a marker`);
   for (const c of R.cross) ok(Math.abs(c.s - p.s) >= 30, p.id + ': at a crossing');
+  // and clear of the slip roads: the lane beside the expressway, and the crossing a street's one leaves from
+  for (const X of N.RAMPS)
+    ok(X.ring !== p.road || p.s < Math.min(X.z0, X.n) - 30 || p.s > Math.max(X.z0, X.n) + 30, `${p.id}: beside ${X.id}`);
 }
 const way = (a, b) => N.route({ road: T.PLACE[a].road, s: T.PLACE[a].s }, { road: T.PLACE[b].road, s: T.PLACE[b].s });
 let pairs = 0,
@@ -60,6 +65,27 @@ for (const r of L.REGULARS)
     ok(len > 300 && len < 3600, `${r.id} ${n}: ${len | 0} m`);
     rides.push({ reg: r.id, n, mood, from, to, via, len, turns: legs.reduce((a, l) => a + l.turns.length, 0) });
   });
+// the same trips with the slip roads open, as they are in free roam
+N.streets.ramps = true;
+let over = 0;
+for (const a of T.PLACES)
+  for (const b of T.PLACES)
+    if (a !== b) {
+      const r = way(a.id, b.id);
+      ok(r && r.len > 0 && r.len < 9000, `no way from ${a.id} to ${b.id} with the slip roads`);
+      if (r?.turns.some(t => t.kind === 'exit')) over++;
+    }
+// no two places are nearer over a slip road; somebody who strays on to the expressway in a ride is led back over one
+for (const road of ['shinjuku', 'bay'])
+  for (const s of [350, 900, 1700])
+    for (const p of T.PLACES) {
+      const r = N.route({ road, s, dir: 1 }, { road: p.road, s: p.s });
+      ok(r && r.len < 12000, `no way from ${road} ${s} to ${p.id}`);
+      if (r?.turns.some(t => t.kind === 'exit')) over++;
+    }
+ok(over > 0, 'no way back goes over a slip road');
+console.log(`${over} ways back from the expressways go over a slip road`);
+N.streets.ramps = false;
 for (const m of T.MOOD_IDS) ok(rides.some(r => r.mood === m), 'no regular ride is ' + m);
 
 // ---- every mood ends both ways, from what a drive measures

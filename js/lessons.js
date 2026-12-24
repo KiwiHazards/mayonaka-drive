@@ -236,7 +236,7 @@ const GUIDE = [
   ],
 ];
 
-/** kit: {stage, menu, camp(), state() for the lessons, sfx(name), startCampaign(), replay()} */
+/** kit: {stage, menu, camp(), state() for the lessons, sfx(name), startCampaign(), busy(), replay()} */
 export function createLessons(kit) {
   let at = -1, // the lesson running, or -1
     notes = {},
@@ -412,7 +412,7 @@ export function createLessons(kit) {
     );
   api.open = () => {
     page(0);
-    win.querySelector('#again').hidden = kit.driving();
+    win.querySelector('#again').hidden = kit.busy();
     win.showModal();
   };
   return api;

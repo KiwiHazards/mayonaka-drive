@@ -26,6 +26,12 @@ if (heat > 2 || what === 'soak') {
   Object.assign(C.career.state.cars.kagero.parts, { engine: 1, turbo: 1, tyres: 2, brakes: 1 });
 }
 for (const id of ['hello', 'clock1']) C.career.state.done[id] = { medal: 'gold', best: 1 };
+if ('SHAKE'.startsWith('zero')) {
+  // class X: a car with every prototype part, but its own engine
+  C.career.addCar('raiden');
+  for (const p of ['engine', 'turbo', 'gearbox', 'tyres', 'suspension', 'brakes', 'weight', 'aero', 'nitro']) C.career.state.cars.raiden.parts[p] = 4;
+  C.career.state.current = 'raiden';
+}
 C.enterMode();
 S.run = true;
 C.roam();
@@ -54,7 +60,7 @@ function drive(q = DRIVER) {
       goal = null;
     C.read = () => {
       if (!goal || route.still > 6 || (C.road === goal.road && Math.abs(b.s - goal.s) < 22) || S.di < 3) {
-        const roads = Object.values(N.ROAD).filter(r => r.di === 3),
+        const roads = Object.values(N.ROAD).filter(r => r.di === 3 && !r.ramp),
           dir = Math.cos(b.psi) < 0 ? -1 : 1;
         // somewhere that needs no turning round
         for (let i = 0; i < 30; i++) {
