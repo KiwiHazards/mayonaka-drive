@@ -1165,6 +1165,7 @@ const painted = () =>
 async function syncSave() {
   const s = await saves.best();
   if (s && s !== saves.local && !S.run) camp.career.replace(s);
+  await account?.ready();
   greet();
 }
 const greet = () => {
@@ -1259,7 +1260,7 @@ async function startCampaign() {
   if (S.run || camp.opening || !document.body.classList.contains('ready')) return;
   vol();
   P.start();
-  const ask = !saves.settled && !saves.late;
+  const ask = (!saves.settled && !saves.late) || account?.syncing;
   if (ask || !world[PASS]) {
     camp.opening = true;
     $('go2').textContent = 'Opening';
@@ -1339,6 +1340,7 @@ function toTitle() {
   document.body.classList.remove('driving', 'camp', 'bare', 'menu');
   menu.hud(null);
   rig.snap = true;
+  account?.home();
 }
 function ui(now) {
   if (now - (ui.t || 0) < 60) return;
@@ -1774,6 +1776,7 @@ async function boot(data) {
     saves,
     career: () => camp.career,
     playing: () => S.run,
+    opening: () => camp.opening,
     sync: syncSave,
     renamed: greet,
     load: o => {
@@ -1782,7 +1785,15 @@ async function boot(data) {
       saves.put(camp.career.state);
       greet();
     },
+    // another device's save, already kept by saves.adopt (js/sync.js)
+    apply: o => {
+      camp.career.replace(o);
+      camp.slips.replaced();
+      greet();
+    },
+    keep: () => S.run && S.camp && camp.save(),
   });
+  account.begin();
   settings();
   showFps(S.fps0);
   greet();

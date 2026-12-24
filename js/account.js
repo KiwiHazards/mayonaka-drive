@@ -1,5 +1,8 @@
 // The save account window, the autosave icon and the frame rate counter. Styles: intro.css.
 import { saveCard } from './pixels.js';
+import { createSync, createBackups, hasCars } from './sync.js';
+import { browser } from './saves.js';
+import { Career, CAR_STATS, eventById, modelOf } from './career.js';
 const mk = (tag, o = {}, ...kids) => {
   const e = Object.assign(document.createElement(tag), o);
   e.append(...kids);
@@ -15,6 +18,80 @@ const ago = at => {
         ? Math.max(1, Math.round(s / 60)) + ' min ago'
         : new Date(at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
 };
+/** Nothing in it that this version of the game would drop: else it comes from a newer one and is left alone */
+const reads = o => Object.keys(o.cars).every(id => CAR_STATS[modelOf(id)]) && Object.keys(o.done || {}).every(id => eventById(id));
+/** What tells two saves apart */
+const describe = o => {
+  const c = new Career(JSON.parse(JSON.stringify(o)));
+  return [
+    ['Driver', (typeof o.name === 'string' && o.name.slice(0, 14)) || 'No name'],
+    ['Chapter', String(c.chapter())],
+    ['Money', '¥' + c.state.cash.toLocaleString('en')],
+    ['Cars', String(Object.keys(c.state.cars).length)],
+    ['Driven', c.state.stats.km.toFixed(1) + ' km'],
+    ['Saved', o.at ? new Date(o.at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : 'Unknown'],
+  ];
+};
+const list = rows => rows.map(([a, b]) => mk('div', {}, mk('dt', { textContent: a }), mk('dd', { textContent: b })));
+/** What the window says about syncing */
+const SYNC = {
+  offline: 'Could not reach GitHub. Saving on this device; it will sync later.',
+  key: 'The key no longer works. Stop syncing here, then set up again with a new key.',
+  denied: 'The key may not write there. It needs Contents, read and write, on that repository.',
+  norepo: 'GitHub does not show that repository to this key. Check the name and the key.',
+  public: 'That repository is public, so nothing is sent to it. Make it private first.',
+  later: 'GitHub asked to wait. Syncing again soon.',
+  broken: 'The file in the repository is not a save this game can read. Nothing was changed.',
+  newer: 'The save in the repository is from a newer version of the game. Reload the page.',
+  waiting: 'Another device has saved too. Leave to the title to finish syncing.',
+  held: 'Two different saves. Press Sync now to choose one.',
+  full: 'This device has no room for a backup, so nothing was replaced.',
+  badrepo: 'Type the repository as yourname/repository.',
+  badkey: 'That is not a fine-grained key. It begins with github_pat_.',
+};
+const STEPS = [
+  'On github.com, make a new repository. Choose Private and tick Add a README.',
+  'Open your picture, Settings, Developer settings, Personal access tokens, Fine-grained tokens, Generate new token.',
+  'Repository access: Only select repositories, then that one. Permissions: add Contents, Read and write. Nothing else.',
+  'Generate it, copy the key, and type both here. Do this once on each device.',
+];
+
+/** Two saves that have both gone on: which one stays. Resolves 'here', 'there' or null (decide later) */
+function choose(here, there) {
+  return new Promise(done => {
+    let pick = null;
+    const side = (who, title, save) =>
+        mk(
+          'section',
+          {},
+          mk('h3', { textContent: title }),
+          mk('dl', {}, ...list(describe(save))),
+          mk('button', { type: 'button', textContent: 'Keep this one', onclick: () => ((pick = who), win.close()) }),
+        ),
+      later = mk('button', { type: 'button', textContent: 'Decide later', autofocus: true, onclick: () => win.close() }),
+      win = mk(
+        'dialog',
+        { id: 'choose', className: 'window', ariaLabel: 'Which save to keep' },
+        mk('h2', {}, 'Which save?', mk('small', { lang: 'ja', textContent: '記録' })),
+        mk('p', { textContent: 'Both have gone on since they last matched. The other one is kept on this device as a backup.' }),
+        mk('div', { className: 'two' }, side('here', 'This device', here), side('there', 'Your repository', there)),
+        mk('div', { className: 'row', style: 'margin:0' }, later),
+      );
+    win.onclose = () => {
+      win.remove();
+      done(pick);
+    };
+    // never over the logos at start-up
+    const show = () => {
+      if (document.body.classList.contains('intro')) return setTimeout(show, 300);
+      document.body.append(win);
+      win.showModal();
+      later.focus();
+    };
+    show();
+  });
+}
+
 const encode = o => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o)))),
   decode = t => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.replace(/\s/g, '')), c => c.charCodeAt(0))));
 
@@ -72,7 +149,7 @@ export function createCorner(stage, saves, keep) {
   };
 }
 
-/** kit: {saves, career(), playing(), sync(), load(state), sound} */
+/** kit: {saves, career(), playing(), opening(), sync(), load(state), apply(state), keep(), renamed(), sound} */
 export function createAccount(kit) {
   const { saves } = kit,
     name = mk('input', { maxLength: 14, autocomplete: 'off', spellcheck: false, placeholder: 'Driver' }),
@@ -86,6 +163,7 @@ export function createAccount(kit) {
       await known();
       saves.put(kit.career().state);
       say.textContent = (await saves.flush()) ? 'Saved.' : 'Could not save here.';
+      if (sync?.on) await sync.now();
       draw();
     }),
     copy = button('Copy my code', async () => {
@@ -104,25 +182,88 @@ export function createAccount(kit) {
         o = decode(code.value);
       } catch {}
       if (!o || typeof o !== 'object' || !o.cars || !Object.keys(o.cars).length) return (say.textContent = 'That is not a save code.');
-      if (!load.sure && kit.career().state.current) {
+      // one press: the save that was here is kept below. A second press only if it could not be
+      const mine = keepMine();
+      if (!mine && !load.sure) {
         load.sure = true;
         load.textContent = 'Replace my save?';
         return;
       }
-      if (typeof o.name === 'string') saves.name = o.name.slice(0, 14);
-      kit.load(o);
-      say.textContent = 'Save loaded.';
+      takeOver(o);
       code.value = '';
-      draw();
     }),
+    paste = button('Paste', async () => {
+      try {
+        const t = await navigator.clipboard.readText();
+        code.value = t;
+        say.textContent = t ? 'Pasted. Press Load code.' : 'There is nothing to paste.';
+      } catch {
+        code.focus();
+        say.textContent = 'Hold in the box, or press Ctrl+V, and paste it there.';
+      }
+    }),
+    kept = mk('div', { className: 'kept' }),
     more = mk(
       'details',
       {},
       mk('summary', { textContent: 'Move a save by code' }),
       mk('p', { textContent: 'A code holds your whole campaign. Use it for a backup, or to carry a save to another browser.' }),
       code,
-      mk('div', { className: 'row', style: 'margin-top:8px' }, copy, load),
+      mk('div', { className: 'row', style: 'margin-top:8px' }, copy, paste, load),
+      kept,
     ),
+    // syncing: never inside the artifact, whose save follows the account already
+    repo = mk('input', { autocomplete: 'off', spellcheck: false, autocapitalize: 'off', placeholder: 'yourname/mayonaka-save' }),
+    key = mk('input', { type: 'password', autocomplete: 'off', spellcheck: false, placeholder: 'github_pat_...' }),
+    told = mk('p', { className: 'told', role: 'status' }),
+    begin = button('Start syncing', async () => {
+      told.textContent = 'Asking GitHub';
+      begin.disabled = true;
+      await known();
+      // a campaign already under way here is kept first, so that it is weighed against the stored one
+      if (kit.career().state.current && !saves.local) saves.put(kit.career().state);
+      const r = await sync.setup(repo.value, key.value);
+      begin.disabled = false;
+      if (sync.on) key.value = repo.value = '';
+      draw();
+      if (!sync.on) told.textContent = SYNC[r] || SYNC.offline;
+    }),
+    setUp = mk(
+      'div',
+      {},
+      mk('p', { textContent: 'Keep one save for your phone and computer in a private GitHub repository of your own.' }),
+      mk('ol', {}, ...STEPS.map(textContent => mk('li', { textContent }))),
+      mk('label', {}, 'Repository', repo),
+      mk('label', {}, 'Key (stays on this device)', key),
+      mk('div', { className: 'row' }, begin),
+    ),
+    again = button('Sync now', async () => {
+      told.textContent = 'Syncing';
+      await sync.now();
+      draw();
+    }),
+    repair = button('Write over that file', async () => {
+      await sync.repair();
+      draw();
+    }),
+    running = mk(
+      'div',
+      {},
+      mk(
+        'div',
+        { className: 'row' },
+        again,
+        repair,
+        button('Stop syncing here', () => {
+          sync.stop();
+          told.textContent = '';
+          draw();
+        }),
+      ),
+    ),
+    synced = window.claude
+      ? ''
+      : mk('details', { className: 'sync' }, mk('summary', { textContent: 'Sync my devices' }), told, setUp, running),
     win = mk(
       'dialog',
       { id: 'account', className: 'window', ariaLabel: 'Save account' },
@@ -132,6 +273,7 @@ export function createAccount(kit) {
       where,
       mk('div', { className: 'row' }, now),
       more,
+      synced,
       say,
       mk(
         'div',
@@ -143,7 +285,74 @@ export function createAccount(kit) {
   /** An older copy must not be stamped as the newest before the account's copy has been read */
   const known = async () => {
     if (!kit.playing() && saves.where === 'wait') await kit.sync();
+    await ready();
   };
+
+  // ---------- backups, and one save on every device (js/sync.js) ----------
+  let late = false, // the campaign is starting without waiting any longer: it counts as on the road already
+    first = null;
+  const playing = () => kit.playing() || (late && kit.opening());
+  const sync = window.claude
+      ? null
+      : createSync({
+          fetch: (...a) => fetch(...a),
+          store: browser,
+          local: () => saves.local,
+          stored: saves.stored,
+          mark: saves.mark,
+          adopt: (o, from) => {
+            if (!saves.adopt(o, from)) return false;
+            kit.apply(o);
+            if (win.open) draw();
+            return true;
+          },
+          playing,
+          ask: choose,
+          reads,
+          changed: () => win.open && tell(),
+        }),
+    backups = sync?.backups || createBackups(browser);
+  /** Keep the save that is about to be replaced. False if there is one and it could not be kept */
+  const keepMine = () => {
+    const c = kit.career();
+    return !c.state.current || backups.add({ ...c.state, name: saves.name, at: saves.at || Date.now() }, 'replaced');
+  };
+  const takeOver = o => {
+    if (typeof o.name === 'string') saves.name = o.name.slice(0, 14);
+    kit.load(o);
+    draw();
+    say.textContent = 'Save loaded.';
+  };
+  function tell() {
+    const s = sync.state;
+    setUp.hidden = sync.on;
+    running.hidden = !sync.on;
+    repair.hidden = s !== 'broken';
+    told.hidden = !sync.on && !told.textContent;
+    if (sync.on) told.textContent = SYNC[s] || `Syncing with ${sync.repo}. Last matched: ${ago(sync.at).toLowerCase()}.`;
+  }
+  /** Wait for the first look at the repository, but not for ever: the game goes on as it is */
+  async function ready(ms = 6000) {
+    if (!first) return;
+    let done = false;
+    first.then(() => (done = true));
+    for (let t = 0; !done && (sync.asking || t < ms); t += 100) await new Promise(f => setTimeout(f, 100));
+    late = !done;
+    if (done) first = null;
+  }
+  if (sync) {
+    saves.changed = () => sync.touched();
+    addEventListener('pagehide', () => sync.closing());
+    document.addEventListener('visibilitychange', () => {
+      if (!sync.on) return;
+      if (document.hidden) {
+        kit.keep?.();
+        sync.closing();
+      } else if (!playing()) sync.start();
+      else sync.touched();
+    });
+    addEventListener('online', () => sync.on && (playing() ? sync.touched() : sync.start()));
+  }
   function draw() {
     const c = kit.career(),
       st = c.state,
@@ -152,6 +361,24 @@ export function createAccount(kit) {
     load.textContent = 'Load code';
     load.disabled = kit.playing();
     load.title = kit.playing() ? 'Leave to the title first' : '';
+    const old = backups.list();
+    kept.replaceChildren(
+      ...(old.length ? [mk('p', { textContent: 'Kept on this device, from before something replaced them:' })] : []),
+      ...old.map(x => {
+        const d = Object.fromEntries(describe(x.save)),
+          back = button('Load', () => {
+            if (!keepMine() && !back.sure) {
+              back.sure = true;
+              back.textContent = 'Replace my save?';
+              return;
+            }
+            takeOver(x.save);
+          });
+        back.disabled = kit.playing() || !hasCars(x.save);
+        return mk('div', {}, mk('span', { textContent: `${d.Driver}, chapter ${d.Chapter}, ${d.Money}, ${d.Saved}` }), back);
+      }),
+    );
+    if (sync) tell();
     now.disabled = copy.disabled = !has;
     if (document.activeElement !== name) name.value = saves.name;
     const rows = has
@@ -165,14 +392,16 @@ export function createAccount(kit) {
         ]
       : [['Campaign', 'Not started yet']];
     facts.replaceChildren(...rows.map(([a, b]) => mk('div', {}, mk('dt', { textContent: a }), mk('dd', { textContent: b }))));
-    where.textContent = {
-      wait: 'Looking for your account.',
-      account: 'Saved to your private account and to this browser. Sign in on another device to carry on there.',
-      browser: window.claude
-        ? 'Saved in this browser only. Open the game signed in to save to your account too.'
-        : 'Saved on this device only. To carry on somewhere else, copy your save code below.',
-      late: 'Your account did not answer. Saving in this browser for now; reload to try again.',
-    }[saves.where];
+    where.textContent = sync?.on
+      ? 'Saved on this device, and kept in step with your repository.'
+      : {
+          wait: 'Looking for your account.',
+          account: 'Saved to your private account and to this browser. Sign in on another device to carry on there.',
+          browser: window.claude
+            ? 'Saved in this browser only. Open the game signed in to save to your account too.'
+            : 'Saved on this device only. To carry on somewhere else, copy your save code below.',
+          late: 'Your account did not answer. Saving in this browser for now; reload to try again.',
+        }[saves.where];
   }
   name.onchange = async () => {
     const v = name.value.trim();
@@ -186,14 +415,30 @@ export function createAccount(kit) {
     addEventListener(
       n,
       e => {
-        if (win.open) e.stopImmediatePropagation();
+        if (win.open || document.getElementById('choose')) e.stopImmediatePropagation();
       },
       true,
     );
   return {
+    /** At start-up: read the stored save and take whichever is newer. Nothing is sent unless it was set up */
+    begin() {
+      if (sync?.on) first = sync.start();
+    },
+    get syncing() {
+      return !!first;
+    },
+    ready,
+    /** Back on the title: whatever had to wait for that happens now */
+    home() {
+      late = false;
+      if (sync?.on) sync.start();
+    },
     async open() {
       say.textContent = '';
+      if (sync && !sync.on) told.textContent = '';
+      name.value = saves.name; // the box has the keyboard at once, so draw() leaves it alone
       more.open = false;
+      if (synced) synced.open = false;
       win.showModal();
       draw();
       await known();
