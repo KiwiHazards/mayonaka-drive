@@ -1,0 +1,50 @@
+/* Settings, Keys (js/keys-ui.js). Colours through --ui-*, which styles/city.css sets */
+.cm .ky-list {
+  columns: 320px 2;
+  column-gap: 22px;
+}
+.cm .ky-group {
+  break-inside: avoid;
+  padding-bottom: 10px;
+}
+.cm .ky-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 0;
+}
+.cm .ky-row > span {
+  flex: 1;
+  min-width: 0;
+}
+.cm .ky-row.changed > span {
+  color: var(--ui-gold, #ffd9a0);
+}
+.cm .ky-row .cm-btn.ky-key {
+  flex: none;
+  width: 104px;
+  min-height: 30px;
+  padding: 2px 4px;
+  text-align: center;
+  justify-content: center;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.cm .ky-row .cm-btn.ky-key.wait {
+  background: var(--ui-gold, #ffd9a0);
+  color: var(--ui-pit, #120e1e);
+}
+.cm [data-screen='keys'] .cm-panel > footer {
+  flex-wrap: wrap;
+  align-items: center;
+}
+.cm .ky-told {
+  flex: 1 1 260px;
+  min-width: 0;
+  margin: 0;
+  text-align: left;
+}
+.cm [data-screen='keys'] .cm-panel > footer .cm-btn {
+  flex: none;
+  margin-left: auto;
+}

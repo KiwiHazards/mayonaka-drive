@@ -1,4 +1,6 @@
 // The campaign's menus and HUD, built in the DOM inside `root`. Styles: campaign.css.
+import { eventFor, nameOf } from './keys.js';
+import { keysScreen } from './keys-ui.js';
 import { createTuner, createSlideGauge, createRide } from './tuner.js';
 import { createGps } from './gps.js';
 import { createBar } from './bar.js';
@@ -525,6 +527,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       mailHub(hub, mailKit());
       return hub;
     },
+    keys: () => keysScreen({ panel, button, h, sound, say, render }),
     settings() {
       return panel('side', 'Settings', '設定', [
         settingsSlot,
@@ -1661,7 +1664,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
             ? `Gold for ${num(e.target[2])} m through the air. The gap is ${e.gap} m`
             : e.type === 'duel'
               ? e.drag
-                ? `Hold the needle in the green, then change gear with ${matchMedia('(hover: none)').matches ? 'Shift' : 'Space or E'}`
+                ? `Hold the needle in the green, then change gear with ${matchMedia('(hover: none)').matches ? 'Shift' : `${nameOf('hand')} or ${nameOf('up')}`}`
                 : 'First to the finish wins'
               : e.type === 'shake'
                 ? `Lose ${e.waves} groups of police. Gold under ${clock(e.times[0])}`
@@ -2038,6 +2041,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       nightly: 'nightly',
       messages: 'messages',
       settings: 'settings',
+      keys: 'keys',
       styles: 'styles',
       event: 'start',
       meetlook: 'look',
@@ -2243,8 +2247,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     {
       type: 'button',
       class: 'hud-prompt',
-      onclick: () =>
-        dispatchEvent(new KeyboardEvent('keydown', { key: H.promptKey, code: 'Key' + H.promptKey.toUpperCase(), bubbles: true })),
+      onclick: () => dispatchEvent(new KeyboardEvent('keydown', eventFor(H.promptKey === 'Enter' ? 'go' : 'flash'))),
     },
     H.key,
     (H.promptText = t('')),
@@ -2253,7 +2256,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
   H.nitro = el('hud-nitro', h('span', { text: 'Nitro' }), el('hud-gauge', (H.nitroFill = t('', 'i'))));
   H.tool = el(
     'hud-tool',
-    el('', (H.toolKey = h('kbd', { text: 'U' })), (H.toolName = t('', 'b'))),
+    el('', (H.toolKey = h('kbd', { text: nameOf('tool') })), (H.toolName = t('', 'b'))),
     el('hud-gauge', (H.toolFill = t('', 'i'))),
   );
   // drag races: the needle, where it should be, and how the last gear change was
@@ -2392,7 +2395,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     vis(H.prompt, !!st.prompt);
     if (st.prompt) {
       H.promptKey = st.prompt.key;
-      text(H.key, st.prompt.show || st.prompt.key);
+      text(H.key, st.prompt.show || (st.prompt.key === 'Enter' ? nameOf('go') : st.prompt.key));
       text(H.promptText, st.prompt.text);
     }
     slide.update(st.slide);
@@ -2401,6 +2404,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     vis(H.tool, !!st.tool);
     if (st.tool) {
       text(H.toolName, st.tool.name);
+      text(H.toolKey, nameOf('tool'));
       fill(H.toolFill, st.tool.k);
       cls(H.tool, 'wait', !st.tool.ready);
     }
@@ -2434,6 +2438,8 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     open,
     close,
     back,
+    /** A screen over the one that is open, with Back leading to it */
+    go,
     /** The keyboard's place in the menu, taken again after something lay over it */
     focus: () => focus(focusables().find(e => e.dataset.k === lastFocus || e.dataset.first != null) || focusables()[0]),
     hud,

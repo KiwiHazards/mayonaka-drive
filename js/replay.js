@@ -2,6 +2,7 @@
 // tape (js/rewind.js has the machine), at most three minutes of it, never saved. Watching poses the cars from the tape while
 // no physics, traffic, clock or money runs: campaign.update hands every step to `step`, and everything that was moved is put
 // back on leaving. Which moments and angles: js/director.js.
+import { actionOf, codeOf, keysOf, nameOf } from './keys.js';
 import { THREE, clamp } from './kit.js';
 import { ROADS, ROAD, DOWN } from './net.js';
 import { GARAGE } from './garageroad.js';
@@ -700,6 +701,8 @@ export class Replay {
         this.buttons[what] = name;
         return b;
       };
+    // camera and photo are on the player's own keys; pause and slow are the film's, and win if the two meet
+    const own = id => (['Space', 'KeyS'].includes(keysOf(id)[0]) ? '' : nameOf(id));
     this.buttons = {};
     this.camname = make('b', {});
     this.again = make('em', { textContent: 'Once more', hidden: true });
@@ -715,16 +718,17 @@ export class Replay {
         'nav',
         {},
         button('pause', 'Space'),
-        button('camera', 'C'),
+        button('camera', own('cam')),
         button('slow', 'S'),
-        button('photo', 'P'),
+        button('photo', own('photo')),
         button('leave', 'Esc'),
       );
     bar.setAttribute('aria-label', 'Replay');
     this.el = make('div', { id: 'replay' }, head, bar);
     this.camp.E.stage.append(this.el);
     document.body.classList.add('replaying');
-    const KEY = { ' ': 'pause', c: 'camera', s: 'slow', p: 'photo', Escape: 'leave' };
+    const KEY = { ' ': 'pause', s: 'slow', Escape: 'leave' },
+      OWN = { cam: 'camera', photo: 'photo' };
     this.onKey = e => {
       if (e.ctrlKey || e.metaKey || e.altKey || e.key === 'Tab') return;
       e.stopImmediatePropagation(); // the game's own keys are asleep
@@ -739,7 +743,8 @@ export class Replay {
           i = all.indexOf(document.activeElement);
         return all[(i + (k === 'ArrowLeft' ? all.length - 1 : 1)) % all.length].focus();
       }
-      if (KEY[k]) this.press(KEY[k]);
+      const what = KEY[k] || OWN[actionOf(codeOf(e), 'camp')];
+      if (what) this.press(what);
     };
     addEventListener('keydown', this.onKey, true);
     document.activeElement?.blur?.();

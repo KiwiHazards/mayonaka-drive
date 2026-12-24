@@ -1,4 +1,5 @@
 // Learning to drive: a short first drive with one thing to do at a time, and a How to play window. Styles: lessons.css.
+import { isStandard, keysOf, label, nameOf, namesOf } from './keys.js';
 const mk = (tag, o = {}, ...kids) => {
   const e = Object.assign(document.createElement(tag), o);
   e.append(...kids);
@@ -13,21 +14,28 @@ const pad = () => {
     return false;
   }
 };
-/** The words for a control on what the player is holding: keyboard, touch or gamepad */
+/** The words for a control on what the player is holding: keyboard (their own keys, js/keys.js), touch or gamepad */
+const pair = (a, b) =>
+  [0, 1]
+    .map(i => `${label(keysOf(a)[i])} and ${label(keysOf(b)[i]).replace(/^(Right|Left|Up|Down)$/, w => w.toLowerCase())}`)
+    .join(', or ');
 const NAMES = {
-  gas: ['Up or W', 'Gas', 'Right trigger'],
-  steer: ['Left and right, or A and D', 'The arrows', 'Left stick'],
-  brake: ['Down or S', 'Brake', 'Left trigger'],
-  hand: ['Space', 'Drift', 'A'],
-  nos: ['Shift', 'Nitro', 'B'],
-  cam: ['C', 'Camera, in the panel at top right', 'C'],
-  map: ['J', 'Panel at top right, Menu, Map', 'J'],
-  go: ['Enter', 'The sign on screen', 'Enter'],
-  flash: ['G', 'tap the sign on screen', 'Y'],
-  lamps: ['L', 'the Lights button', 'D-pad down'],
-  tool: ['U', 'the Tool button', 'D-pad up'],
+  gas: [() => namesOf('gas'), 'Gas', 'Right trigger'],
+  steer: [() => (isStandard('left', 'right') ? 'Left and right, or A and D' : pair('left', 'right')), 'The arrows', 'Left stick'],
+  brake: [() => namesOf('brake'), 'Brake', 'Left trigger'],
+  hand: [() => nameOf('hand'), 'Drift', 'A'],
+  nos: [() => nameOf('nos'), 'Nitro', 'B'],
+  cam: [() => nameOf('cam'), 'Camera, in the panel at top right', () => nameOf('cam')],
+  map: [() => nameOf('map'), 'Panel at top right, Menu, Map', () => nameOf('map')],
+  go: [() => nameOf('go'), 'The sign on screen', () => nameOf('go')],
+  flash: [() => nameOf('flash'), 'tap the sign on screen', 'Y'],
+  lamps: [() => nameOf('lamps'), 'the Lights button', 'D-pad down'],
+  tool: [() => nameOf('tool'), 'the Tool button', 'D-pad up'],
 };
-const name = k => NAMES[k][touch ? 1 : pad() ? 2 : 0];
+const name = k => {
+  const w = NAMES[k][touch ? 1 : pad() ? 2 : 0];
+  return typeof w === 'function' ? w() : w;
+};
 
 /* Each lesson: what to press, what to do, and done(c, m), which looks at the car. c: {b: body, i: input, mode, cam, target}, m: this lesson's own notes.
    It returns how far along it is, 0 to 1. */
@@ -93,26 +101,38 @@ const GUIDE = [
       ['Gas, brake, steer', () => `${name('gas')}. ${name('brake')}. ${name('steer')}.`],
       ['Corners', 'Brake in a straight line first, then turn, then gas. Too much of everything at once and the front slides wide.'],
       ['Reverse', 'Stop, then keep holding the brake. Press the gas to go forward again.'],
-      ['Radio, camera and view', () => (touch ? 'The button at top right.' : 'The button at top right, or O.')],
+      ['Radio, camera and view', () => (touch ? 'The button at top right.' : `The button at top right, or ${nameOf('panel')}.`)],
       [
         'Radio stations',
         () =>
           touch
             ? 'The button at top right, then Radio.'
-            : 'N and B change station. Press I for the small radio, I again for the whole one.',
+            : `${nameOf('stationNext')} and ${nameOf('stationPrev')} change station. Press ${nameOf('radio')} for the small radio, ${nameOf('radio')} again for the whole one.`,
       ],
-      ...(touch ? [] : [['Change the song', '< goes back, > skips, M plays or pauses. They work in the middle of a race.']]),
+      ...(touch
+        ? []
+        : [
+            [
+              'Change the song',
+              () =>
+                `${nameOf('songPrev')} goes back, ${nameOf('songNext')} skips, ${nameOf('play')} plays or pauses. They work in the middle of a race.`,
+            ],
+          ]),
       ['Favourites', 'Tap the heart on a song. The Favourites key plays only those.'],
       ['The band follows you', 'It builds as you go faster. Hold a long slide for a sax solo. There is a switch in Radio and Settings.'],
       ['On the beat', 'Near misses, new slides and manual gear changes on the beat count. Several in a row earn fans.'],
-      ['Stuck', touch ? 'Brake to back away from the wall, then steer out.' : 'Press R to put the car back on the road.'],
+      [
+        'Stuck',
+        () => (touch ? 'Brake to back away from the wall, then steer out.' : `Press ${nameOf('recover')} to put the car back on the road.`),
+      ],
+      ...(touch ? [] : [['Your own keys', 'Settings, then Keys. Press Enter on a key, then the new one.']]),
       ['Slipstream', 'Sit close behind another car. You go faster and the nitro fills.'],
       [
         'Rewind',
         () =>
           touch
             ? 'After a crash, hold the button by the map to take back up to eight seconds. Let go to drive on.'
-            : `Hold ${pad() ? 'X' : 'Backspace'} to take back up to eight seconds. Let go to drive on.`,
+            : `Hold ${pad() ? 'X' : nameOf('rew')} to take back up to eight seconds. Let go to drive on.`,
       ],
       [
         'Rewind in events',
@@ -130,7 +150,7 @@ const GUIDE = [
   [
     'Sliding',
     [
-      ['Start a slide', () => `Turn in, tap ${touch || pad() ? name('hand') : 'Space'}, keep the gas on.`],
+      ['Start a slide', () => `Turn in, tap ${name('hand')}, keep the gas on.`],
       ['Hold it', 'Gas on, and steer into the corner for more angle. Let go of the wheel and it settles.'],
       ['Change sides', 'Steer the other way and hold it: the car swings over into the next corner.'],
       ['Turn right round', () => `Hold ${name('hand')} and full steering at 50 to 90 km/h. Let go where you want to point, then gas.`],
@@ -168,7 +188,7 @@ const GUIDE = [
       [
         'Drag race',
         () =>
-          `Hold the needle in the green until the start. Then change gear in the green: ${matchMedia('(hover: none)').matches ? 'the Shift button' : 'Space or E, A on a gamepad'}.`,
+          `Hold the needle in the green until the start. Then change gear in the green: ${matchMedia('(hover: none)').matches ? 'the Shift button' : `${nameOf('hand')} or ${nameOf('up')}, A on a gamepad`}.`,
       ],
       ['Bridge jump', 'The middle of the bridge is raised. Speed is everything: use the nitro on the way up.'],
       ['Tofu run', 'Brake early and ease through bends. Long hard turns, big slides and hits spill the water.'],
@@ -243,7 +263,7 @@ const GUIDE = [
       ['The bar', 'Last Chorus on Sotobori-dori opens with chapter 2. Its owner has jobs, and a story to go with them.'],
       ['Best first parts', 'Tyres and brakes make every event easier. Engine and turbo help on the expressway.'],
       ['Saving', 'It happens by itself, when you see the small card. Look under Save account for a backup.'],
-      ['Night taxi', 'From chapter 2 people wave at the kerb. Stop beside them and press Enter, or tap the sign.'],
+      ['Night taxi', () => `From chapter 2 people wave at the kerb. Stop beside them and press ${nameOf('go')}, or tap the sign.`],
       ['Passengers', 'The line at the top says what they like. Please them for a tip. Eight of them come back.'],
       ...(touch ? [] : [['Long lists', 'Page Up and Page Down jump through events and places, Home and End go to the ends.']]),
       ['Barn finds', 'A rumour puts a circle on your map. Look for a lamp by a shutter, and stop beside it.'],
@@ -410,6 +430,9 @@ export function createLessons(kit) {
       ),
     );
   document.body.append(win);
+  addEventListener('keys-changed', () => {
+    if (at >= 0 && LESSONS[at]) key.textContent = name(LESSONS[at].key);
+  });
   function page(i) {
     [...tabs.children].forEach((b, k) => b.setAttribute('aria-pressed', k === i));
     list.replaceChildren(

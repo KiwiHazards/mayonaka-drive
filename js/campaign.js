@@ -1,4 +1,5 @@
 // Campaign mode: free roam, traffic on both sides, rivals, events, skill chains. main.js draws; drive.js moves the car; career.js keeps the money.
+import { nameOf } from './keys.js';
 import { THREE, Path, clamp, lerp } from './kit.js';
 import { TUN } from './road.js';
 import { Onramps } from './onramps.js';
@@ -1705,7 +1706,7 @@ export class Campaign {
     const c = this.career;
     return {
       key: 'g',
-      show: this.inp.pad ? 'Y' : TOUCH ? 'Flash' : 'G',
+      show: this.inp.pad ? 'Y' : TOUCH ? 'Flash' : nameOf('flash'),
       text: `${r.r.name}, ${CAR_STATS[r.r.car].name}, ¥${c.prize(r.r.id).cash.toLocaleString('en')}`,
     };
   }

@@ -33,6 +33,7 @@ import shinjuku from './districts/shinjuku.js';
 import bay from './districts/bay.js';
 import Music from './music.js';
 import { createRadio, CASUAL_RADIO, CASUAL_TUNES, keyOf } from './radio.js';
+import * as keys from './keys.js';
 import { createMiniRadio, LONG } from './miniradio.js';
 import { createRadioUI } from './radio-ui.js';
 import { Quality, apply as applyLevel, MODES } from './quality.js';
@@ -1111,7 +1112,7 @@ function settings() {
     const td = camp.takedown;
     shot.textContent = 'Takedown slow shot: ' + (td.calm ? 'off, reduced motion' : td.shots ? 'on' : 'off');
     band.textContent = radio.state.follow ? 'Music follows your driving: on' : 'Music follows your driving: off';
-    gear.textContent = camp.manual ? 'Gears: manual, Q and E' : 'Gears: automatic';
+    gear.textContent = camp.manual ? `Gears: manual, ${keys.nameOf('down')} and ${keys.nameOf('up')}` : 'Gears: automatic';
     law.textContent = camp.police.on ? 'Police: on' : 'Police: off';
   };
   say();
@@ -1152,23 +1153,39 @@ function settings() {
     fade(toTitle);
   };
   const dl = mk('dl', { className: 'cm-facts' });
-  for (const [a, c] of [
-    ['Steer, gas, brake', 'Arrow keys or WASD'],
-    ['Slide', 'Space'],
-    ['Nitro', 'Shift, once fitted'],
-    ['Start an event, enter a shop', 'Enter'],
-    ['Put the car back on the road', 'R'],
-    ['Camera, look behind', 'C, X'],
-    ['Full map, minimap size', 'J, K'],
-    ['Radio, camera and view', 'O'],
-    ['Manual gears on or off', 'T'],
-    ['FPS counter', 'Y'],
-    ['Flash the lights', 'G'],
-    ['Lights on or off', 'L'],
-    ['Use a tool, hold to change', 'U'],
-    ['Gamepad', 'Triggers, left stick, A slide, B nitro, Y flash, D-pad up tool, down lights'],
-  ])
-    dl.append(mk('div', {}, mk('dt', { textContent: a }), mk('dd', { textContent: c })));
+  const facts = () => {
+    const k = keys.nameOf;
+    const drive = keys.isStandard('gas', 'brake', 'left', 'right')
+      ? 'Arrow keys or WASD'
+      : `Left ${keys.namesOf('left')}, right ${keys.namesOf('right')}, gas ${keys.namesOf('gas')}, brake ${keys.namesOf('brake')}`;
+    dl.replaceChildren(
+      ...[
+        ['Steer, gas, brake', drive],
+        ['Slide', k('hand')],
+        ['Nitro', `${k('nos')}, once fitted`],
+        ['Start an event, enter a shop', k('go')],
+        ['Put the car back on the road', k('recover')],
+        ['Camera, look behind', `${k('cam')}, ${k('rear')}`],
+        ['Full map, minimap size', `${k('map')}, ${k('mini')}`],
+        ['Radio, camera and view', k('panel')],
+        ['Manual gears on or off', k('manual')],
+        ['FPS counter', k('fps')],
+        ['Flash the lights', k('flash')],
+        ['Lights on or off', k('lamps')],
+        ['Use a tool, hold to change', k('tool')],
+        ['Gamepad', 'Triggers, left stick, A slide, B nitro, Y flash, D-pad up tool, down lights'],
+      ].map(([a, c]) => mk('div', {}, mk('dt', { textContent: a }), mk('dd', { textContent: c }))),
+    );
+  };
+  facts();
+  // a phone has no keys to change
+  const keyb = mk('button', { type: 'button', className: 'cm-btn', textContent: 'Keys', onclick: () => menu.go('keys') });
+  keyb.dataset.k = 'keys';
+  keyb.hidden = matchMedia('(hover: none)').matches;
+  addEventListener('keys-changed', () => {
+    facts();
+    say();
+  });
   const acc = mk('button', { type: 'button', className: 'cm-btn', textContent: 'Save account', onclick: () => account.open() }),
     fps = mk('button', { type: 'button', className: 'cm-btn' }),
     sayFps = () => (fps.textContent = corner.fps ? 'FPS counter: on' : 'FPS counter: off');
@@ -1196,7 +1213,7 @@ function settings() {
   addEventListener('quality-changed', sayBoth);
   sayBoth();
   addEventListener('radio-closed', say); // the panel has the same switch
-  el.replaceChildren(...thumbs.rows(mk), how, acc, fps, qual, saver, gear, law, nights, band, shot, dl, wipe);
+  el.replaceChildren(...thumbs.rows(mk), how, keyb, acc, fps, qual, saver, gear, law, nights, band, shot, dl, wipe);
 }
 /** The car stands on the street outside the shop while you choose */
 const SHOW = {
@@ -1449,7 +1466,7 @@ const hint = () => {
         toast(
           matchMedia('(hover: none)').matches
             ? 'Drive to a light on the road, or pick from the map in the menu'
-            : 'Space slides, Shift burns nitro, Enter starts events, Esc opens the menu',
+            : `${keys.nameOf('hand')} slides, ${keys.nameOf('nos')} burns nitro, ${keys.nameOf('go')} starts events, Esc opens the menu`,
         ),
       900,
     );
@@ -1644,11 +1661,11 @@ const radioKey = (e, k) => {
     radio.skip(song === 'next' ? 1 : -1);
     if (!P.on) play();
     mini.show(undefined, song);
-  } else if (k === 'm' || k === 'n' || k === 'b') {
+  } else if (k === 'play' || k === 'stationNext' || k === 'stationPrev') {
     if (e.repeat) return true;
-    k === 'm' ? play() : tune(k === 'n' ? 1 : -1);
-    mini.show(undefined, k === 'm' ? 'play' : '');
-  } else if (k === 'i') {
+    k === 'play' ? play() : tune(k === 'stationNext' ? 1 : -1);
+    mini.show(undefined, k === 'play' ? 'play' : '');
+  } else if (k === 'radio') {
     if (e.repeat) return true;
     mini.on ? openRadio() : mini.show(LONG);
   } else return false;
@@ -1757,25 +1774,26 @@ function bind() {
     for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) e.addEventListener(n, up);
     e.addEventListener('contextmenu', x => x.preventDefault());
   }
-  const KEY = { ArrowUp: 'gas', w: 'gas', ArrowDown: 'brake', s: 'brake', ArrowLeft: 'left', a: 'left', ArrowRight: 'right', d: 'right' },
+  // keys are known by what they do (js/keys.js). Escape and Tab are never anything else
+  const KEY = { gas: 'gas', brake: 'brake', left: 'left', right: 'right' },
     TAP = {
-      c: () => setCam(rig.i + 1),
-      v: () => setCam(rig.i - 1),
-      r: doRain,
-      g: doPaint,
-      l: doLook,
-      p: () => photo(!S.photo),
-      y: () => {
+      cam: () => setCam(rig.i + 1),
+      camBack: () => setCam(rig.i - 1),
+      rain: doRain,
+      paint: doPaint,
+      look: doLook,
+      photo: () => photo(!S.photo),
+      fps: () => {
         showFps(!corner.fps);
         dispatchEvent(new Event('fps-changed'));
       },
-      n: () => tune(1),
-      b: () => tune(-1),
-      m: play,
-      o: () => $('more').click(),
-      i: openRadio,
-      h: () => P.horn?.(),
-      f: () => bare(!document.body.classList.contains('bare')),
+      stationNext: () => tune(1),
+      stationPrev: () => tune(-1),
+      play,
+      panel: () => $('more').click(),
+      radio: openRadio,
+      horn: () => P.horn?.(),
+      full: () => bare(!document.body.classList.contains('bare')),
       Escape: () => {
         const c = document.body.classList;
         if (!S.camp && !c.contains('photo') && !c.contains('bare')) panel(!c.contains('panel'));
@@ -1784,23 +1802,26 @@ function bind() {
         bare(false);
       },
     };
-  const nk = e => (e.key.length === 1 ? e.key.toLowerCase() : e.key),
-    CK = { ' ': 'hand', Shift: 'nos', e: 'up', q: 'down', f: 'clutch', z: 'fine', u: 'tool', Backspace: 'rew' },
+  const nk = e =>
+      e.key === 'Escape' || e.key === 'Tab'
+        ? e.key
+        : keys.actionOf(keys.codeOf(e), S.camp ? 'camp' : 'casual') || (e.key.length === 1 ? e.key.toLowerCase() : e.key),
+    CK = { hand: 'hand', nos: 'nos', up: 'up', down: 'down', clutch: 'clutch', fine: 'fine', tool: 'tool', rew: 'rew' },
     CT = {
-      Enter: () => camp.action(),
-      r: () => {
+      go: () => camp.action(),
+      recover: () => {
         if (camp.mode === 'run' || camp.mode === 'roam') camp.recover();
       },
-      t: () => {
+      manual: () => {
         camp.manual = !camp.manual;
-        toast(camp.manual ? 'Manual gears: Q and E' : 'Automatic gears');
+        toast(camp.manual ? `Manual gears: ${keys.nameOf('down')} and ${keys.nameOf('up')}` : 'Automatic gears');
       },
       Escape: () => (S.photo || document.body.classList.contains('bare') ? TAP.Escape() : openHub()),
       Tab: () => openHub(),
-      j: () => openMap(),
-      k: () => S.photo || menu.gps.cycle(),
-      g: () => camp.flash(),
-      l: () => camp.blackout.toggle(),
+      map: () => openMap(),
+      mini: () => S.photo || menu.gps.cycle(),
+      flash: () => camp.flash(),
+      lamps: () => camp.blackout.toggle(),
     };
   addEventListener('keydown', e => {
     if (e.target.id === 'vol' || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -1820,13 +1841,13 @@ function bind() {
         e.preventDefault();
         return;
       }
-    } else if (document.body.classList.contains('driving') === false && k === 'Enter') return;
+    } else if (document.body.classList.contains('driving') === false && e.key === 'Enter') return;
     if (radioKey(e, k)) return e.preventDefault();
     if (KEY[k]) {
       start();
       held[KEY[k]] = true;
       e.preventDefault();
-    } else if (k === 'x') rig.back = true;
+    } else if (k === 'rear') rig.back = true;
     else if (/^\d$/.test(k)) setCam((+k + 9) % 10);
     else if (TAP[k] && !e.repeat) {
       TAP[k]();
@@ -1837,10 +1858,9 @@ function bind() {
     }
   });
   addEventListener('keyup', e => {
-    const k = nk(e);
-    if (KEY[k]) held[KEY[k]] = false;
-    if (CK[k]) held[CK[k]] = false;
-    if (k === 'x') rig.back = false;
+    const code = keys.codeOf(e);
+    for (const id of keys.HELD) if (keys.has(id, code)) held[id] = false;
+    if (keys.has('rear', code)) rig.back = false;
   });
   addEventListener('blur', () => {
     for (const k in held) held[k] = false;
