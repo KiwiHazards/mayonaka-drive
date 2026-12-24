@@ -2408,6 +2408,8 @@ export class Career {
     for (const t of TRAPS) if (num(obj(d.traps)[t.id])) s.traps[t.id] = num(d.traps[t.id]);
     s.finds = barn.cleanFinds(d.finds, s);
     s.ending = clamp(d.ending | 0, 0, 2); // the ending: not yet offered, offered once, watched
+    // to the end of the save, where a win in play puts it: the cars above needed it for their colour
+    if (far) (delete s.legend, (s.legend = far));
     const nights = cleanNights(d.nights); // only the switch in Settings, and only while it is off
     if (nights) s.nights = nights;
     const season = cleanSeason(d.season); // the switch in Settings, only while one season is picked
