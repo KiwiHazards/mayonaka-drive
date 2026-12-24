@@ -156,7 +156,7 @@ body:not(.intro) #intro {
   content: '';
   position: absolute;
   inset: 0;
-  background: radial-gradient(ellipse at 50% 48%, #1b0f24aa 0 30%, #0a0612e6 90%);
+  background: linear-gradient(#0a0612d9, #0a061299 34%, #0a061200 58%, #0a061266);
   opacity: 0;
 }
 #intro.lit .in-start {
@@ -251,6 +251,44 @@ body:not(.intro) #intro {
   font-size: clamp(18px, 2.4vw, 26px);
   color: #cbb8d6;
   text-shadow: 2px 2px 0 #0a0612;
+}
+.in-who {
+  margin: 8px 0 0;
+  min-height: 1.4em;
+  font-size: clamp(16px, 2vw, 21px);
+  color: #ffd9a0;
+  text-shadow: 2px 2px 0 #0a0612;
+}
+.in-load {
+  position: absolute;
+  left: 50%;
+  bottom: calc(15vh + 4%);
+  width: min(60vw, 320px);
+  height: 4px;
+  translate: -50% 0;
+  background: #3b2338;
+}
+.in-load div {
+  height: 100%;
+  background: #ff6a5e;
+  transform-origin: 0 0;
+  transform: scaleX(var(--p, 0));
+}
+.in-load[hidden] {
+  display: none;
+}
+.lit .in-start .in-logo {
+  translate: 0 -17vh;
+}
+.lit .in-bar {
+  height: 11vh;
+}
+.lit .in-bar.top {
+  height: 6vh;
+}
+.lit .in-press {
+  bottom: 0;
+  line-height: 11vh; /* in the bar, clear of the car */
 }
 .in-press.on {
   color: #8ff5dc;
@@ -352,16 +390,7 @@ body:not(.intro) #intro {
 .leave .in-start::before {
   animation: in-gone 0.3s 0.5s both;
 }
-.arriving #title {
-  animation: in-menu 0.75s 0.75s cubic-bezier(0.15, 0.9, 0.25, 1) both;
-}
-@keyframes in-menu {
-  from {
-    transform: translateX(-120%);
-  }
-}
-.intro:not(.arriving) #deck,
-.intro:not(.arriving) #title {
+.intro:not(.arriving) #deck {
   visibility: hidden;
 }
 
@@ -427,16 +456,6 @@ body:not(.intro) #intro {
     height: 28px;
     font-size: 14px;
   }
-}
-#extras {
-  display: flex;
-  gap: 8px;
-  margin-top: 10px;
-  flex-wrap: wrap;
-}
-#extras button {
-  height: 44px;
-  font-size: 16px;
 }
 .window {
   border: 0;
@@ -602,11 +621,17 @@ body:not(.intro) #intro {
   color: #ffd9a0;
 }
 @media (max-height: 560px) {
-  #extras {
-    margin-top: 8px;
+  #intro .in-name {
+    width: min(calc(var(--w) * 1px), 54vw);
   }
-  #extras button {
-    height: 38px;
+  .in-jp {
+    font-size: 34px;
+  }
+  .in-who {
+    margin: 2px 0 0;
+  }
+  .lit .in-start .in-logo {
+    translate: 0 -21vh;
   }
   .in-lizard {
     max-height: 40vh;
@@ -618,7 +643,6 @@ body:not(.intro) #intro {
 }
 @media (prefers-reduced-motion: reduce) {
   #intro *,
-  .arriving #title,
   #saving canvas {
     animation-duration: 0.01s !important;
     animation-delay: 0s !important;

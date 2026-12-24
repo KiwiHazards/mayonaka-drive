@@ -25,7 +25,7 @@ const b = C.body,
     const p = C.path.pos(b.s, b.lat);
     return { x: p.x, z: p.z, h: C.path.at(b.s).a + b.psi };
   };
-const rects = N.ROADS.filter(r => r.di === 3).map(r => {
+const rects = N.ROADS.filter(r => r.di === 3 && !r.ramp).map(r => {
   // measured from the first crossing, on the straight part (gated roads start in a curve)
   const o = r.path.at(r.cross[0].s),
     open = r.path.open;

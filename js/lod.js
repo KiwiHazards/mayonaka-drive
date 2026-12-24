@@ -17,7 +17,7 @@ const meshes = [],
   swapped = [];
 
 /** Vertices at one place count as one; triangles that share any of them are one part. Returns the part of every vertex. */
-function parts(P, I, n) {
+export function parts(P, I, n) {
   const up = new Int32Array(n),
     find = i => {
       while (up[i] !== i) i = up[i] = up[up[i]];
@@ -135,12 +135,12 @@ function thin(g) {
 }
 
 /** Call once a district is built, before it is first drawn (its vertex data is read here). */
-export function tag(root) {
+export function tag(root, part = root) {
   // three.js names every geometry from Math.random: keep that sequence as it was, so that seeded runs do not move
   const theirs = Math.random;
   let s = 1;
   Math.random = () => (s = (s * 16807) % 2147483647) / 2147483647;
-  root.traverse(o => {
+  part.traverse(o => {
     const g = o.geometry;
     if (!o.isMesh || o.isInstancedMesh || !o.material.uniforms?.uPaint || o.material.transparent || o.material.userData.whole) return;
     if (!g.index || !g.attributes.fx || g.attributes.position.count < 24) return;

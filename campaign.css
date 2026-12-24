@@ -266,6 +266,113 @@
 .cm-cS b {
   background: #ff6a5e;
 }
+/* class X: the one badge that is lit all over. Steady, in every style (the others colour only the letter) */
+.cm .cm-badge.cm-cX,
+.cm-badge.cm-cX {
+  background: linear-gradient(90deg, #4a12a0, #7a1f8c 60%, #a8316f) !important;
+  color: #fff !important;
+  box-shadow:
+    0 0 0 1px #ffe3a0,
+    0 0 9px rgba(190, 90, 255, 0.55);
+}
+.cm .cm-badge.cm-cX b,
+.cm-badge.cm-cX b {
+  color: #1c0638 !important;
+  background: linear-gradient(135deg, #fffbe8 10%, #ffd76a 48%, #ff9ad8) !important;
+}
+.cm-x {
+  display: inline-block;
+  min-width: 18px;
+  margin-right: 7px;
+  text-align: center;
+  font-weight: 400;
+  color: #1c0638;
+  background: linear-gradient(135deg, #fffbe8 10%, #ffd76a 48%, #ff9ad8);
+}
+.cm-tokens {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+.cm-tokens i {
+  width: 12px;
+  height: 12px;
+  background: linear-gradient(135deg, #ffd76a, #c04dff);
+  transform: rotate(45deg);
+}
+.cm-proto {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border-left: 3px solid #a45cff;
+  background: rgba(120, 50, 200, 0.14);
+  font-size: 14px;
+}
+.cm-proto ul {
+  display: grid;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cm-proto li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.cm-proto li b {
+  flex: none;
+  font-weight: 400;
+}
+.cm-swap {
+  flex: none;
+  font-size: 13px;
+}
+.cm-swap.on {
+  color: var(--vfd);
+}
+/* the first class X car: comes in once, then stands still */
+.cm-xnews {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px;
+  color: #fff;
+  background: linear-gradient(100deg, #2a0a5c, #5a1a86 60%, #8f2a68);
+  box-shadow: 0 0 0 1px #ffe3a0;
+  animation: cm-xnews 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.cm-xnews h3 {
+  margin: 0 0 4px;
+  color: #ffe3a0;
+}
+.cm-xnews p {
+  margin: 0;
+  color: #fff;
+  font-size: 14px;
+}
+.cm-xmark {
+  flex: none;
+  width: 58px;
+  font-size: 44px;
+  line-height: 58px;
+  text-align: center;
+  font-weight: 400;
+  color: #1c0638;
+  background: linear-gradient(135deg, #fffbe8 10%, #ffd76a 48%, #ff9ad8);
+}
+@keyframes cm-xnews {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cm-xnews {
+    animation: none;
+  }
+}
 .cm-bars {
   display: grid;
   gap: 3px;
@@ -316,6 +423,13 @@
 }
 .cm-pips i.on {
   background: var(--ui-gold, #ffd9a0);
+}
+.cm-pips i.x {
+  margin-left: 2px;
+  box-shadow: inset 0 0 0 1px #a45cff;
+}
+.cm-pips i.x.on {
+  background: linear-gradient(135deg, #ffd76a, #c04dff);
 }
 .cm-pips i.had {
   box-shadow: inset 0 0 0 2px #8a7350;
@@ -1698,93 +1812,6 @@
     height: 7px;
   }
 }
-/* ---------------------------------------------------------------- menu styles (js/styles.js, styles/) */
-.cm-styles {
-  display: grid;
-  gap: 6px;
-}
-.cm .cm-styles button {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 6px 10px;
-  text-align: left;
-  white-space: normal;
-  line-height: 1.25;
-}
-.cm-styles button > span {
-  flex: 1;
-}
-.cm-styles span small:last-child {
-  display: block;
-}
-.cm-styles button > i {
-  --a: #231d33;
-  --b: #ff6a5e;
-  --c: #ffd9a0;
-  position: relative;
-  width: 72px;
-  height: 44px;
-  flex: none;
-  overflow: hidden;
-  background: var(--a);
-}
-.cm-styles i i {
-  position: absolute;
-}
-.cm-styles i i:nth-child(1) {
-  inset: 6px auto 6px 6px;
-  width: 26px;
-  background: var(--b);
-}
-.cm-styles i i:nth-child(2) {
-  left: 38px;
-  right: 6px;
-  top: 10px;
-  height: 6px;
-  background: var(--c);
-}
-.cm-styles i i:nth-child(3) {
-  left: 38px;
-  right: 14px;
-  top: 24px;
-  height: 6px;
-  background: var(--c);
-  opacity: 0.6;
-}
-.cm-styles .cm-style-neo {
-  --a: #0a0708;
-  --b: #e5121b;
-  --c: #f3ead9;
-}
-.cm-styles .cm-style-holo {
-  --a: #062230;
-  --b: #1d7c8f;
-  --c: #5ff0ff;
-}
-.cm-styles .cm-style-city {
-  --a: #3a1d4a;
-  --b: #ffb52e;
-  --c: #ff4d6d;
-}
-.cm-styles .cm-style-mix {
-  --a: #0a0708;
-  --b: #e5121b;
-  --c: #5ff0ff;
-}
-.cm-styles .cm-style-neo i:nth-child(1),
-.cm-styles .cm-style-mix i:nth-child(1) {
-  clip-path: polygon(0 0, 100% 0, 55% 100%, 0 100%);
-}
-.cm-decor,
-.cm-decor * {
-  position: absolute;
-  pointer-events: none;
-}
-.cm-decor {
-  inset: 0;
-  overflow: hidden;
-}
 
 /* ---- a phone while driving: nothing in the middle of the road. Skill points and messages are plain bright text at the right, under the speed */
 @media (hover: none) {
@@ -1972,5 +1999,19 @@
   .cm-hud .hud-strip {
     top: 38px;
     width: calc(100cqw - 68px);
+  }
+}
+/* the nitro bar stands above the buttons, not on them: on its side a phone has one row or two, upright two or three */
+@media (hover: none) {
+  .camp:is(.x-lamps, .x-tool) .cm-hud .hud-nitro {
+    bottom: 170px;
+  }
+}
+@media (hover: none) and (max-width: 560px) {
+  .cm-hud .hud-nitro {
+    bottom: 162px;
+  }
+  .camp:is(.x-lamps, .x-tool) .cm-hud .hud-nitro {
+    bottom: 236px;
   }
 }

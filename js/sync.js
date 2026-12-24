@@ -73,6 +73,18 @@ export function decide(local, there, repo) {
   return 'ask';
 }
 
+/**
+ * True if `read`, what this copy of the game makes of `save`, has lost nothing of it. A save from a newer copy must not
+ * be taken and sent back thinner. Empty things may go, and numbers and words may only grow: anything else is a loss.
+ */
+export function keeps(save, read) {
+  if (save === read) return true;
+  if (Array.isArray(save)) return Array.isArray(read) && read.length >= save.length && save.every((v, i) => keeps(v, read[i]));
+  if (isObj(save)) return Object.keys(save).every(k => (read && k in read ? keeps(save[k], read[k]) : empty(save[k])));
+  return typeof save === 'number' && typeof read === 'number' && read >= save;
+}
+const empty = v => !v || (typeof v === 'object' && Object.values(v).every(empty));
+
 /** Saves that something else replaced, kept on this device. store: {get, set}, both may throw */
 export function createBackups(store, now = Date.now) {
   const list = () => {
@@ -118,7 +130,8 @@ export function createBackups(store, now = Date.now) {
 }
 
 /**
- * kit: {fetch, store: {get, set, remove}, local(), stored(), mark(from), adopt(save, from), playing(),
+ * kit: {fetch, store: {get, set, remove}, local(), stored(), mark(from), adopt(save, from), playing(asked by hand),
+ *       fresh(): keep what is under way before the save is read,
  *       ask(here, there) -> 'here' | 'there' | null, reads(save), changed(), now(), later(fn, ms), cancel(t)}
  */
 export function createSync(kit) {
@@ -263,6 +276,7 @@ export function createSync(kit) {
         }
       } else if (r.status !== 404) return set(why(r));
       // from here to the next wait nothing else can run: the save read now is the one acted on
+      if (manual) kit.fresh?.();
       const local = kit.local(),
         what = there ? decide(local, there, c.repo) : sha ? 'push' : decide(local, null, c.repo);
       if (what === 'none') return set('ok');
@@ -277,7 +291,7 @@ export function createSync(kit) {
         if (r.status === 409 || r.status === 422) continue; // another device wrote in between: read again
         return set(r.status === 404 ? 'denied' : why(r));
       }
-      if (kit.playing()) return set('waiting'); // nothing is replaced on the road
+      if (kit.playing(manual)) return set('waiting'); // nothing is replaced on the road
       if (what === 'take') return set(take(c, there, 'replaced'));
       if (held && !manual) return set('held');
       asking = true;
@@ -290,7 +304,8 @@ export function createSync(kit) {
       if (!still(c)) return state;
       held = choice !== 'here' && choice !== 'there';
       if (held) return set('held');
-      if (kit.playing()) return set('waiting');
+      if (kit.playing(manual)) return set('waiting');
+      kit.fresh?.();
       if (choice === 'there') return set(take(c, there, 'choice'));
       if (!backups.add(there.save, 'choice')) return set('full');
       note(c.repo, there.sha, there.h, there.past); // this device's now counts as the newer one; the next turn sends it

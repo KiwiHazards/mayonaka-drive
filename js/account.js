@@ -1,8 +1,8 @@
 // The save account window, the autosave icon and the frame rate counter. Styles: intro.css.
 import { saveCard } from './pixels.js';
-import { createSync, createBackups, hasCars } from './sync.js';
+import { createSync, createBackups, hasCars, keeps } from './sync.js';
 import { browser } from './saves.js';
-import { Career, CAR_STATS, eventById, modelOf } from './career.js';
+import { Career } from './career.js';
 const mk = (tag, o = {}, ...kids) => {
   const e = Object.assign(document.createElement(tag), o);
   e.append(...kids);
@@ -18,8 +18,17 @@ const ago = at => {
         ? Math.max(1, Math.round(s / 60)) + ' min ago'
         : new Date(at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
 };
-/** Nothing in it that this version of the game would drop: else it comes from a newer one and is left alone */
-const reads = o => Object.keys(o.cars).every(id => CAR_STATS[modelOf(id)]) && Object.keys(o.done || {}).every(id => eventById(id));
+/** Nothing in it that this copy of the game would drop or cut down: else it comes from a newer one and is left alone */
+const reads = o => {
+  const raw = JSON.parse(JSON.stringify(o));
+  delete raw.name;
+  delete raw.at;
+  // a race left open is settled on loading, which changes cars and money of its own accord
+  if (raw.slip) delete raw.slip.stake;
+  const got = new Career(JSON.parse(JSON.stringify(raw))).toJSON();
+  delete raw.slip;
+  return keeps(raw, got);
+};
 /** What tells two saves apart */
 const describe = o => {
   const c = new Career(JSON.parse(JSON.stringify(o)));
@@ -43,7 +52,7 @@ const SYNC = {
   later: 'GitHub asked to wait. Syncing again soon.',
   broken: 'The file in the repository is not a save this game can read. Nothing was changed.',
   newer: 'The save in the repository is from a newer version of the game. Reload the page.',
-  waiting: 'Another device has saved too. Leave to the title to finish syncing.',
+  waiting: 'Another device has saved too. When nothing is under way, press Sync now.',
   held: 'Two different saves. Press Sync now to choose one.',
   full: 'This device has no room for a backup, so nothing was replaced.',
   badrepo: 'Type the repository as yourname/repository.',
@@ -81,9 +90,10 @@ function choose(here, there) {
       win.remove();
       done(pick);
     };
-    // never over the logos at start-up
+    // never over the logos at start-up: on the start screen, which waits for the answer
     const show = () => {
-      if (document.body.classList.contains('intro')) return setTimeout(show, 300);
+      const start = document.getElementById('intro');
+      if (document.body.classList.contains('intro') && !start?.classList.contains('open')) return setTimeout(show, 300);
       document.body.append(win);
       win.showModal();
       later.focus();
@@ -149,8 +159,10 @@ export function createCorner(stage, saves, keep) {
   };
 }
 
-/** kit: {saves, career(), playing(), opening(), sync(), load(state), apply(state), keep(), renamed(), sound} */
+/** kit: {saves, career(), playing(), busy(): no other save may be loaded now, fresh(): keep what is under way, apply(keep),
+ *  sync(), load(state)} */
 export function createAccount(kit) {
+  let shut;
   const { saves } = kit,
     name = mk('input', { maxLength: 14, autocomplete: 'off', spellcheck: false, placeholder: 'Driver' }),
     facts = mk('dl'),
@@ -275,11 +287,7 @@ export function createAccount(kit) {
       more,
       synced,
       say,
-      mk(
-        'div',
-        { className: 'row', style: 'margin:0' },
-        button('Close', () => win.close()),
-      ),
+      mk('div', { className: 'row', style: 'margin:0' }, (shut = button('Close', () => win.close()))),
     );
   document.body.append(win);
   /** An older copy must not be stamped as the newest before the account's copy has been read */
@@ -289,9 +297,9 @@ export function createAccount(kit) {
   };
 
   // ---------- backups, and one save on every device (js/sync.js) ----------
-  let late = false, // the campaign is starting without waiting any longer: it counts as on the road already
-    first = null;
-  const playing = () => kit.playing() || (late && kit.opening());
+  let first = null;
+  /** Nothing is replaced or asked on the road, except by hand with this window open and nothing under way */
+  const playing = manual => (manual && win.open ? !!kit.busy() : kit.playing());
   const sync = window.claude
       ? null
       : createSync({
@@ -301,11 +309,11 @@ export function createAccount(kit) {
           stored: saves.stored,
           mark: saves.mark,
           adopt: (o, from) => {
-            if (!saves.adopt(o, from)) return false;
-            kit.apply(o);
+            const done = kit.apply(() => saves.adopt(o, from));
             if (win.open) draw();
-            return true;
+            return done;
           },
+          fresh: () => kit.fresh(),
           playing,
           ask: choose,
           reads,
@@ -331,14 +339,13 @@ export function createAccount(kit) {
     told.hidden = !sync.on && !told.textContent;
     if (sync.on) told.textContent = SYNC[s] || `Syncing with ${sync.repo}. Last matched: ${ago(sync.at).toLowerCase()}.`;
   }
-  /** Wait for the first look at the repository, but not for ever: the game goes on as it is */
+  /** Wait for the first look at the repository, but once only and not for ever: the game goes on as it is */
   async function ready(ms = 6000) {
     if (!first) return;
     let done = false;
     first.then(() => (done = true));
     for (let t = 0; !done && (sync.asking || t < ms); t += 100) await new Promise(f => setTimeout(f, 100));
-    late = !done;
-    if (done) first = null;
+    first = null;
   }
   if (sync) {
     saves.changed = () => sync.touched();
@@ -346,12 +353,12 @@ export function createAccount(kit) {
     document.addEventListener('visibilitychange', () => {
       if (!sync.on) return;
       if (document.hidden) {
-        kit.keep?.();
+        kit.fresh();
         sync.closing();
-      } else if (!playing()) sync.start();
+      } else if (!kit.playing()) sync.start();
       else sync.touched();
     });
-    addEventListener('online', () => sync.on && (playing() ? sync.touched() : sync.start()));
+    addEventListener('online', () => sync.on && (kit.playing() ? sync.touched() : sync.start()));
   }
   function draw() {
     const c = kit.career(),
@@ -359,8 +366,8 @@ export function createAccount(kit) {
       has = !!st.current;
     load.sure = false;
     load.textContent = 'Load code';
-    load.disabled = kit.playing();
-    load.title = kit.playing() ? 'Leave to the title first' : '';
+    load.disabled = kit.busy();
+    load.title = kit.busy() ? 'Finish what you are doing first' : '';
     const old = backups.list();
     kept.replaceChildren(
       ...(old.length ? [mk('p', { textContent: 'Kept on this device, from before something replaced them:' })] : []),
@@ -374,7 +381,7 @@ export function createAccount(kit) {
             }
             takeOver(x.save);
           });
-        back.disabled = kit.playing() || !hasCars(x.save);
+        back.disabled = kit.busy() || !hasCars(x.save);
         return mk('div', {}, mk('span', { textContent: `${d.Driver}, chapter ${d.Chapter}, ${d.Money}, ${d.Saved}` }), back);
       }),
     );
@@ -408,7 +415,6 @@ export function createAccount(kit) {
     await known();
     saves.name = v;
     if (kit.career().state.current) saves.put(kit.career().state);
-    kit.renamed?.();
   };
   // keys typed here never reach the car or the menus
   for (const n of ['keydown', 'keyup'])
@@ -424,13 +430,9 @@ export function createAccount(kit) {
     begin() {
       if (sync?.on) first = sync.start();
     },
-    get syncing() {
-      return !!first;
-    },
     ready,
     /** Back on the title: whatever had to wait for that happens now */
     home() {
-      late = false;
       if (sync?.on) sync.start();
     },
     async open() {
@@ -440,6 +442,7 @@ export function createAccount(kit) {
       more.open = false;
       if (synced) synced.open = false;
       win.showModal();
+      shut.focus(); // not the name: a phone would bring its keyboard up
       draw();
       await known();
       if (win.open) draw();

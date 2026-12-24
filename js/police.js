@@ -5,8 +5,9 @@ import { Chaser, aimAt, sight } from './pursuit.js';
 import { HULL, hull } from './crash.js';
 import { SQUAD_SPECS } from './squad.js';
 import { specOf } from './career.js';
+import { today } from './nightly.js';
 import { loud } from './stash.js';
-import { ROAD, DOWN } from './net.js';
+import { ROAD, DOWN, town } from './net.js';
 import { TUN } from './road.js';
 import { spawn as citySpawn, clearView } from './city.js';
 
@@ -140,7 +141,7 @@ export class Police {
     const { camp } = this;
     return (
       this.enabled &&
-      camp.E.S.di <= DOWN &&
+      town(camp.E.S.di) <= DOWN &&
       camp.mode === 'roam' &&
       !camp.battle.on &&
       !camp.E.lesson?.() &&
@@ -210,7 +211,7 @@ export class Police {
   /** Out of the traffic and under its own command, on the same spot */
   wake(u) {
     const t = u.t,
-      road = this.camp.E.S.di === DOWN ? t.road : this.camp.road,
+      road = town(this.camp.E.S.di) === DOWN ? t.road : this.camp.road,
       at = [road, t.s, t.lat, abs(t.v), t.dir];
     this.park(u);
     this.sendOut(u, ...at);
@@ -231,7 +232,7 @@ export class Police {
   goHome(u, dt) {
     const { camp } = this,
       h = u.h,
-      down = camp.E.S.di === DOWN;
+      down = town(camp.E.S.di) === DOWN;
     u.lit = max(0, u.lit - dt * 1.5);
     if (h.out || h.spun > 0) {
       h.order.mode = 'hold';
@@ -243,6 +244,7 @@ export class Police {
     Object.assign(h.order, { mode: 'go', t: (u.path ||= {}), top: 13 });
     Object.assign(u.path, this.away);
     if (h.gap > 240 || h.lost) return this.dismiss(u);
+    if (ROAD[h.road].ramp) return; // off the slip road first
     if (
       abs(sin(h.psi)) < 0.06 &&
       h.speed > 7 &&
@@ -293,7 +295,7 @@ export class Police {
   // ---------- one step ----------
   step(dt) {
     const { camp } = this;
-    if (camp.E.S.di > DOWN) for (const u of this.units) if (u.busy) this.dismiss(u); // none on the mountain, not even on the way home
+    if (town(camp.E.S.di) > DOWN) for (const u of this.units) if (u.busy) this.dismiss(u); // none on the mountain, not even on the way home
     if (camp.job?.patrol) {
       // you are the police tonight: these are your colleagues, and js/patrol.js tells them what to do
       this.time = (this.time || 0) + dt;
@@ -379,8 +381,8 @@ export class Police {
       { S, traffic } = camp.E,
       b = camp.body,
       u = this.unit(0);
-    if (!u) return;
-    if (S.di === DOWN) {
+    if (!u || camp.ramps.on) return;
+    if (town(S.di) === DOWN) {
       const t = u.t;
       this.enlist(u, 'chuo', 0, 0, -5.4, 1, 11);
       t.on = false;
@@ -419,7 +421,7 @@ export class Police {
       return;
     }
     const kmh = b.speed * 3.6;
-    this.over = kmh > LIMITS[S.di][1] ? this.over + dt : max(0, this.over - dt);
+    this.over = kmh > LIMITS[town(S.di)][1] ? this.over + dt : max(0, this.over - dt);
     this.wrong = b.lat * cos(b.psi) > 1.6 && abs(cos(b.psi)) > 0.8 && kmh > 50 ? this.wrong + dt : 0;
     if (camp.hitCar > 3.2) this.bang = 0.6;
     this.bang = max(0, this.bang - dt);
@@ -427,7 +429,7 @@ export class Police {
     this.look = 0.15;
     if (t.stun > 0) return this.pursue('You hit a police car', 2);
     const seen = loud(camp.career.mods());
-    const road = S.di === DOWN ? t.road : camp.road,
+    const road = town(S.di) === DOWN ? t.road : camp.road,
       dim = camp.blackout.shows(), // your own lamps off: he has to be nearer
       far = (this.over > 0.7 || this.bang > 0 ? 95 : 60) * dim;
     this.unlit = !camp.blackout.lamps && camp.blackout.dark < 0.5 && kmh > 20 ? this.unlit + 0.15 : 0;
@@ -438,7 +440,8 @@ export class Police {
     if (!(this.over > 0.7 || this.wrong > 1.8 || this.bang > 0 || this.unlit > 1.5) || !sight(camp.road, b.s, b.lat, road, t.s, t.lat, far))
       return;
     if (this.bang > 0) return this.pursue('You hit a car');
-    if (this.over > 0.7) return this.pursue(`${Math.round(kmh)} in a ${LIMITS[S.di][0]} zone`, kmh > LIMITS[S.di][1] * 1.6 ? 2 : 1);
+    if (this.over > 0.7)
+      return this.pursue(`${Math.round(kmh)} in a ${LIMITS[town(S.di)][0]} zone`, kmh > LIMITS[town(S.di)][1] * 1.6 ? 2 : 1);
     if (this.wrong > 1.8) return this.pursue('Wrong side of the road');
     this.warn('No lights on'); // the one thing he only flashes at you for
   }
@@ -478,7 +481,7 @@ export class Police {
     h.order.dl = ahead ? clamp(-5.6 - b.lat * this.T.dir, -9, 0) : 0;
     if (this.age > 1.2 && h.hit.v > 3 && h.hit.by === 'player') return this.start(1);
     h.hit.v = 0;
-    this.calmT = kmh < LIMITS[camp.E.S.di][0] + 14 ? this.calmT + dt : 0;
+    this.calmT = kmh < LIMITS[town(camp.E.S.di)][0] + 14 ? this.calmT + dt : 0;
     if (this.calmT > 0.7) {
       camp.E.P.sfx?.('radio', 0.5);
       camp.E.pop('Let off with a warning', 'good');
@@ -578,7 +581,7 @@ export class Police {
       this.ghostT = 0;
       camp.tools.police(dt, this.heat, seen);
       // at the highest heat a helicopter comes, stays as long as its fuel lasts, and comes back
-      if (this.heat >= 4 && !camp.ev && S.di <= DOWN && !camp.heli.on && camp.heli.rest <= 0 && S.tun < 0.1 && this.age > 6) {
+      if (this.heat >= 4 && !camp.ev && town(S.di) <= DOWN && !camp.heli.on && camp.heli.rest <= 0 && S.tun < 0.1 && this.age > 6) {
         camp.heli.call('player');
         camp.E.pop('Helicopter overhead', 'warn');
       }
@@ -637,7 +640,7 @@ export class Police {
   /** They drive on to where you were last seen, and look about there */
   follow(dt) {
     const g = this.ghost;
-    if (!g.road || ROAD[g.road].di !== this.camp.E.S.di) Object.assign(g, this.T);
+    if (!g.road || ROAD[g.road].di !== town(this.camp.E.S.di)) Object.assign(g, this.T);
     this.ghostT += dt;
     const v = this.ghostT < 2.5 ? g.v : min(g.v, 15);
     g.s = clamp(g.s + g.dir * v * dt, 4, ROAD[g.road].len - 4);
@@ -649,7 +652,7 @@ export class Police {
     for (const u of this.units) if (u.busy && u.h.on && !u.h.out && !u.still) list.push(u);
     list.sort((p, q) => p.h.gap - (p.role === 0 ? 8 : 0) - (q.h.gap - (q.role === 0 ? 8 : 0)));
     const held = b.speed < 7;
-    const down = this.camp.E.S.di === DOWN,
+    const down = town(this.camp.E.S.di) === DOWN,
       top = HEAT[this.heat].top[down ? 0 : 1];
     list.forEach((u, i) => {
       u.h.far = down ? 115 : 180;
@@ -693,6 +696,10 @@ export class Police {
       b = camp.body,
       { S } = camp.E,
       v = clamp(b.speed + 3, 12, 48);
+    if (camp.ramps.on) {
+      const at = camp.ramps.behind(T.dir, 150 + random() * 40);
+      return at && this.sendOut(u, at.road, at.s, at.lat, min(v, 24), at.dir);
+    }
     if (S.di < DOWN) {
       const s = b.s - T.dir * ((this.camp.ev?.waves ? 70 + 14 * i : 125) + random() * (this.camp.ev?.waves ? 8 : 40));
       if (s > ROAD[camp.road].len + 60 || s < -60) return;
@@ -700,7 +707,7 @@ export class Police {
     }
     const p = camp.path.pos(b.s, b.lat);
     for (let i = 0; i < 8; i++) {
-      const R = ROAD[camp.road],
+      const R = ROAD[T.road], // the player's own, or the street outside while he is in the parking garage
         c = R.cross[(random() * R.cross.length) | 0],
         X = ROAD[c.road],
         side = random() < 0.5 ? -1 : 1,
@@ -711,7 +718,7 @@ export class Police {
         dir = -side;
       if (along) {
         road = R.id;
-        at = b.s - T.dir * (95 + random() * 60);
+        at = T.s - T.dir * (95 + random() * 60);
         dir = T.dir;
       }
       if (at < 20 || at > ROAD[road].len - 20) continue;
@@ -728,7 +735,7 @@ export class Police {
     const { camp, T } = this,
       s = camp.body.s + T.dir * 340,
       L = ROAD[camp.road].len;
-    if (s < TUN + 50 || s > L - TUN - 50) return;
+    if (camp.ramps.on || s < TUN + 50 || s > L - TUN - 50) return;
     const a = this.unit(0),
       gap = [-5.2, 0, 5.2][(random() * 3) | 0],
       lats = gap ? [-sg(gap) * 0.1, -sg(gap) * 5.2] : [-5.35, 5.35];
@@ -779,6 +786,7 @@ export class Police {
     st.cash += pay.cash;
     st.fans += pay.fans;
     P.sfx?.('bank');
+    if (camp.career.outrun(this.heat, today())) camp.E.pop('Heat 5 shaken off. A prototype token is yours', 'cash');
     camp.E.pop(`You got away  +¥${pay.cash.toLocaleString('en')}  +${pay.fans} fans`, 'cash');
     camp.save();
     this.quiet(25);
@@ -878,7 +886,7 @@ export class Police {
       if (!u.busy) continue;
       if (u.h.on && !u.h.out) out.push({ road: u.h.road, s: u.h.s, lat: u.h.lat, police: true });
       else if (u.t.on && u === this.patrol) {
-        const road = this.camp.E.S.di === DOWN ? u.t.road : this.camp.road;
+        const road = town(this.camp.E.S.di) === DOWN ? u.t.road : this.camp.road;
         if (road !== this.camp.road || abs(u.t.s - this.camp.body.s) < (this.fitted('scanner') ? 900 : 260))
           out.push({ road, s: u.t.s, lat: u.t.lat, police: true });
       }

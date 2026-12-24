@@ -1,0 +1,69 @@
+/* The Rewind button (js/rewind.js): by the minimap for a moment after a crash, and the sign while it runs.
+   The minimap moves with the screen and with what is going on, so the script puts the button beside it; this is where it goes without one */
+#rewind {
+  position: absolute;
+  z-index: 3;
+  left: 176px;
+  bottom: 14px;
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 1px 10px;
+  align-items: center;
+  justify-items: start;
+  height: auto;
+  min-height: 48px;
+  padding: 6px 12px 12px;
+  font: inherit;
+  color: #f4efe4;
+  text-align: left;
+  background: #171126e6;
+  border: 2px solid var(--ui-lit, #594b76);
+  border-radius: 6px;
+  overflow: hidden;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+#rewind[hidden] {
+  display: none;
+}
+#rewind b {
+  color: #ffd27a;
+  font-weight: normal;
+}
+#rewind small {
+  color: #8ff5dc;
+}
+#rewind kbd {
+  font: inherit;
+  font-size: 11px;
+  opacity: 0.75;
+}
+#rewind i {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 4px;
+  background: #8ff5dc;
+  transform-origin: left;
+  display: none;
+}
+#rewind.on {
+  border-color: #8ff5dc;
+}
+#rewind.on i {
+  display: block;
+}
+@media (hover: none) {
+  #rewind kbd {
+    display: none;
+  }
+}
+.photo #rewind,
+.menu #rewind,
+.bare #rewind:not(.on) {
+  display: none;
+}

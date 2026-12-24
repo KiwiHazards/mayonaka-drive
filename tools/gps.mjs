@@ -56,8 +56,9 @@ const src = fs.readFileSync(new URL('page/gps.js', import.meta.url), 'utf8').rep
 const dots = JSON.parse(
   await page.evaluate(src => new (Object.getPrototypeOf(async () => {}).constructor)('D', src)(window.__drive), src),
 );
+const net_n = await page.evaluate(() => net.ROADS.length * 2); // in two sizes
 const worst = Object.values(dots).reduce((a, d) => [Math.max(a[0], d.offPlan), a[1] + d.notRoad], [0, 0]);
-ok(Object.keys(dots).length === 26 && worst[0] < 1 && !worst[1], `26000 places: ${worst[1]} pixels off road, plan within ${worst[0]} m`);
+ok(Object.keys(dots).length === net_n && worst[0] < 1 && !worst[1], `${net_n}000 places: ${worst[1]} pixels off road, plan within ${worst[0]} m`);
 
 console.log('routes');
 const routes = await page.evaluate(() => {
@@ -68,7 +69,8 @@ const routes = await page.evaluate(() => {
   let seed = 7;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const somewhere = () => {
-    const R = ROADS[(rnd() * ROADS.length) | 0];
+    const L = ROADS.filter(r => !r.ramp), // nothing to go to lies on a slip road
+      R = L[(rnd() * L.length) | 0];
     return { road: R.id, s: R.from + 5 + rnd() * (R.to - R.from - 10) };
   };
   gps.setSize('near');
@@ -86,7 +88,7 @@ const routes = await page.evaluate(() => {
     const before = gps.stats.routes,
       arrivals = gps.stats.arrivals;
     gps.update(0.05, car);
-    const want = route({ ...a, dir: psi ? -1 : 1 }, b);
+    const want = route({ ...a, lat: 0, dir: psi ? -1 : 1 }, b);
     if (JSON.stringify(gps.nav.r) === JSON.stringify(want)) res.same++;
     let r = gps.nav.r;
     if (r.back) {
@@ -309,6 +311,21 @@ await walk('map');
 await page.keyboard.press('Enter');
 await page.waitForTimeout(100);
 ok(await walk('ev-garage'), 'arrows reach a place in the list');
+await page.keyboard.press('Home');
+const home = (await state()).k;
+let pages = 0;
+while (pages < 20 && (await state()).k !== 'ev-garage') {
+  pages++;
+  await page.keyboard.press('PageDown');
+  if (await page.evaluate(() => document.activeElement.getBoundingClientRect().top >= document.querySelector('[data-k="ev-garage"]').getBoundingClientRect().top)) break;
+}
+await walk('ev-garage');
+ok(home === 'ev-hello' && pages < 11 && (await state()).k === 'ev-garage', `Home and ${pages} times Page Down reach it too`);
+await page.keyboard.press('End');
+const end = (await state()).k;
+await page.keyboard.press('PageUp');
+ok(end !== 'ev-garage' && (await state()).k !== end, `End (${end}) and Page Up`);
+await walk('ev-garage');
 await page.keyboard.press('Enter');
 await page.waitForTimeout(100);
 ok((await state()).k === 'start', 'a pick from the list focuses its first button, as before');

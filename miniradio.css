@@ -1,0 +1,206 @@
+/* The small radio beside the minimap (js/miniradio.js). --c is the station's own colour */
+#miniradio[hidden] {
+  display: none;
+}
+#miniradio {
+  --c: #ff6fa5;
+  position: absolute;
+  z-index: 4;
+  left: max(14px, env(safe-area-inset-left)); /* without a minimap; beside it: js/miniradio.js */
+  bottom: 16px;
+  width: 386px;
+  height: 68px;
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 8px 11px 6px;
+  /* smoked glass over dark metal, a chrome edge on top, the station's lamp along the left */
+  background:
+    linear-gradient(100deg, color-mix(in srgb, var(--c) 20%, transparent), transparent 46%), linear-gradient(#2c2440f2, #17111ff2);
+  box-shadow:
+    inset 0 1px 0 #a594bd,
+    inset 0 -1px 0 #08060d,
+    0 0 0 2px #0a0712,
+    0 6px 18px #0009;
+  color: #fff3e2;
+  opacity: 0;
+  translate: -18px 0;
+  pointer-events: none;
+  transition:
+    opacity 0.28s,
+    translate 0.28s cubic-bezier(0.3, 0, 0.7, 0.4);
+}
+#miniradio.on {
+  opacity: 1;
+  translate: 0 0;
+  pointer-events: auto;
+  transition:
+    opacity 0.14s,
+    translate 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+#miniradio .mr-logo {
+  width: 48px;
+  height: 48px;
+  image-rendering: pixelated;
+  box-shadow:
+    0 0 0 1px var(--c),
+    0 0 10px color-mix(in srgb, var(--c) 45%, transparent);
+}
+#miniradio .mr-text {
+  min-width: 0;
+  display: grid;
+  gap: 5px;
+}
+#miniradio .mr-sub {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+#miniradio .mr-title {
+  font-weight: 400;
+  font-size: 16px;
+  line-height: 18px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#miniradio .mr-title.long {
+  font-size: 14px;
+}
+#miniradio .mr-sub {
+  font-size: 12px;
+  line-height: 13px;
+  color: var(--c);
+}
+#miniradio .mr-freq {
+  color: #ffd99a;
+}
+#miniradio .mr-eq {
+  flex: none;
+  display: flex;
+  align-items: flex-end;
+  gap: 1px;
+  height: 12px;
+}
+#miniradio .mr-eq i {
+  width: 2px;
+  height: 12px;
+  background: #8ff5dc;
+  transform: scaleY(0.17);
+  transform-origin: bottom;
+}
+#miniradio .mr-keys {
+  display: flex;
+  gap: 3px;
+}
+#miniradio .mr-key {
+  appearance: none;
+  border: 0;
+  margin: 0;
+  width: 27px;
+  height: 46px;
+  padding: 5px 0 3px;
+  display: grid;
+  justify-items: center;
+  align-content: space-between;
+  font: inherit;
+  color: #f7ead8;
+  background: linear-gradient(#4b4163, #2c2540);
+  box-shadow:
+    inset 0 1px 0 #7d6f98,
+    inset 0 -2px 0 #171224,
+    0 0 0 1px #0a0712;
+  cursor: pointer;
+}
+#miniradio .mr-key:hover {
+  background: linear-gradient(#5d5179, #372e50);
+}
+#miniradio .mr-play {
+  width: 32px;
+  color: #2a160a;
+  background: linear-gradient(#ffe0a6, #d99b4c);
+  box-shadow:
+    inset 0 1px 0 #fff3d6,
+    inset 0 -2px 0 #8a5620,
+    0 0 0 1px #0a0712;
+}
+#miniradio .mr-play:hover {
+  background: linear-gradient(#ffeac0, #e6aa5c);
+}
+#miniradio .mr-open {
+  margin-left: 4px;
+  color: #cbbfe0;
+}
+#miniradio .mr-key .rd-i {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+  shape-rendering: crispEdges;
+}
+#miniradio .mr-key kbd {
+  font: inherit;
+  font-size: 12px;
+  line-height: 12px;
+  opacity: 0.9;
+}
+#miniradio .rd-i-pause,
+#miniradio.playing .rd-i-play {
+  display: none;
+}
+#miniradio.playing .rd-i-pause {
+  display: block;
+}
+#miniradio .mr-key.hit {
+  animation: mr-hit 0.32s ease-out;
+}
+@keyframes mr-hit {
+  0% {
+    translate: 0 2px;
+    background: var(--c);
+    color: #1a1020;
+  }
+  100% {
+    translate: 0 0;
+  }
+}
+#miniradio .mr-dial {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 6px;
+  image-rendering: pixelated;
+}
+/* it says the song's name: not twice */
+.mini-on #now {
+  display: none;
+}
+body:has(.cm-open) #miniradio,
+.menu #miniradio,
+.photo #miniradio,
+.bare #miniradio {
+  display: none;
+}
+/* a small window */
+@media (max-width: 1000px) {
+  #miniradio {
+    width: 300px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px;
+    padding-left: 10px;
+  }
+  #miniradio .mr-logo,
+  #miniradio .mr-open {
+    display: none; /* the key still opens the whole radio */
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #miniradio {
+    translate: none;
+  }
+  #miniradio .mr-key.hit {
+    animation: none;
+  }
+}

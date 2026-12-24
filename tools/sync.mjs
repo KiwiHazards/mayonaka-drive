@@ -115,6 +115,7 @@ function open(world, d) {
       return true;
     },
     playing: () => d.playing,
+    fresh: () => {},
     ask: (here, there) =>
       new Promise(done => {
         page.asking = true;
@@ -485,9 +486,9 @@ async function browse(out) {
       [seed && JSON.stringify(seed), artifact],
     );
     const load = async () => {
-      await p.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 60000 * slow });
-      for (let i = 0; i < 60 && (await p.evaluate(() => document.body.classList.contains('intro'))); i++) {
-        await p.keyboard.press('Space');
+      await p.waitForFunction(() => document.querySelector('#choose[open]') || document.body.classList.contains('ready'), null, { timeout: 90000 * slow, polling: 500 });
+      for (let i = 0; i < 120 && !(await p.evaluate(() => !!document.querySelector('.in-press.on, #choose[open]'))); i++) {
+        if (!(await p.evaluate(() => !!document.querySelector('.in-start')))) await p.keyboard.press('Space');
         await p.waitForTimeout(400);
       }
       await p.waitForTimeout(600);
@@ -495,17 +496,27 @@ async function browse(out) {
     await p.goto(base + '/index.html');
     await load();
     const press = t => p.evaluate(t => [...document.querySelectorAll('dialog button, dialog summary')].find(e => e.textContent === t && e.offsetParent).click(), t);
-    const account = async () => {
-      await p.evaluate(() => document.getElementById('acc').click());
-      await p.waitForSelector('#account[open]');
-    };
     const wait = f =>
       p.waitForFunction(f, null, { timeout: 90000 * slow, polling: 500 }).catch(async e => {
         await p.screenshot({ path: out + '/stuck.png' });
-        console.log('stuck', await p.evaluate(() => [__drive.camp().mode, document.body.className, document.getElementById('go2').textContent, document.querySelector('dialog[open]')?.id].join(' | ')));
+        console.log('stuck', await p.evaluate(() => [__drive.camp().mode, document.body.className, document.querySelector('dialog[open]')?.id].join(' | ')));
         throw e;
       });
-    return { c, p, away, said, load, press, account, wait, cash: () => p.evaluate(() => __drive.camp().career.state.cash) };
+    // the start screen opens straight into the campaign; the save account is in its menu
+    const campaign = async () => {
+      await p.keyboard.press('Space');
+      await wait(() => __drive.S.run && __drive.S.camp && !document.body.classList.contains('intro'));
+      await p.waitForTimeout(800);
+    };
+    const account = async () => {
+      await p.evaluate(() => {
+        if (!__drive.menu().isOpen) __drive.menu().open('hub');
+      });
+      await p.waitForTimeout(600);
+      await p.evaluate(() => document.querySelector('[data-k=account]').click());
+      await p.waitForSelector('#account[open]');
+    };
+    return { c, p, away, said, load, press, account, campaign, wait, cash: () => p.evaluate(() => __drive.camp().career.state.cash) };
   };
   const setup = async v => {
     await v.account();
@@ -517,8 +528,15 @@ async function browse(out) {
   const nowhere = (v, what) =>
     v.p.evaluate(key => [document.documentElement.outerHTML, location.href, ...[...document.querySelectorAll('input,textarea')].map(e => e.value), localStorage['mayonaka.campaign'] || '', localStorage['mayonaka.backup'] || ''].filter(t => t.includes(key.slice(0, 18))).length, KEY).then(n => ok(!n && !v.said.join().includes('github_pat_MADE'), 'the key is in no page, field, address, save or message: ' + what));
 
+  const open = sel => phone.p.evaluate(sel => !!document.querySelector(sel), sel);
+  const stored = v => v.p.evaluate(() => JSON.parse(localStorage['mayonaka.campaign']));
+  const sent = async (v, cash) => {
+    for (let i = 0; i < 60 && hub.save().cash !== cash; i++) await v.p.waitForTimeout(500);
+  };
+
   // never set up: a whole visit without one request elsewhere
   let v = await visit(save(1000, 3));
+  await v.campaign();
   await v.account();
   await v.press('Sync my devices');
   await v.p.screenshot({ path: out + '/steps-desktop.png' });
@@ -531,9 +549,8 @@ async function browse(out) {
   await v.wait(() => document.querySelector('#account textarea').value.length > 100);
   ok(true, 'paste is one press');
   await v.press('Close');
-  await v.p.click('#go2');
-  await v.wait(() => __drive.camp().mode === 'roam');
   await v.p.evaluate(() => {
+    __drive.menu().close();
     const c = __drive.camp();
     c.career.state.cash += 5;
     c.save();
@@ -546,12 +563,14 @@ async function browse(out) {
 
   // inside the artifact the whole thing is hidden
   v = await visit(save(1000, 3), { artifact: true });
+  await v.campaign();
   await v.account();
   ok(await v.p.evaluate(() => !document.querySelector('#account .sync')), 'hidden in the artifact');
   await v.c.close();
 
   // computer: set up, the save goes up
   const pc = await visit(save(111000, 40));
+  await pc.campaign();
   hub.private = false;
   await setup(pc);
   await pc.wait(() => /public/.test(document.querySelector('#account .told').textContent));
@@ -564,74 +583,101 @@ async function browse(out) {
   await pc.p.screenshot({ path: out + '/syncing-desktop.png' });
   await pc.press('Close');
 
-  // phone, empty: takes it without a question, by the next start too
+  // phone, new: takes it without a question, and drives on in it
   const phone = await visit(null, { width: 390, height: 844, touch: true });
+  await phone.campaign();
   await setup(phone);
-  await phone.wait(() => __drive.camp().career.state.cash === 111000);
-  ok(!(await phone.p.$('#choose')), 'the phone takes it without a question');
+  await phone.wait(() => __drive.camp().career.state.cash === 111000 && __drive.camp().mode === 'roam');
+  ok(!(await open('#choose')), 'the phone takes it without a question');
   await phone.p.screenshot({ path: out + '/syncing-phone.png' });
   await phone.press('Close');
 
-  // the computer plays on; the phone gets it when opened again
-  await pc.p.click('#go2');
-  await pc.wait(() => __drive.camp().mode === 'roam');
+  // the computer plays on; the phone gets it when opened again, before anything is pressed
   await pc.p.evaluate(() => {
+    __drive.menu().close();
     const c = __drive.camp();
     c.career.state.cash = 222000;
     c.save();
   });
-  await pc.wait(() => true);
-  for (let i = 0; i < 40 && hub.save().cash !== 222000; i++) await pc.p.waitForTimeout(500);
+  await sent(pc, 222000);
   if (hub.save().cash !== 222000) await pc.p.evaluate(() => dispatchEvent(new Event('pagehide')));
   await pc.p.waitForTimeout(800);
   ok(hub.save().cash === 222000, 'the computer sends what was played');
   await phone.p.reload();
   await phone.load();
   await phone.wait(() => __drive.camp().career.state.cash === 222000);
-  ok(!(await phone.p.$('#choose')), 'the phone takes the newer one at start');
+  ok(!(await open('#choose')) && !(await phone.p.evaluate(() => __drive.S.run)), 'the phone has the newer one on its start screen');
 
-  // both go on
-  const go = (v, cash) =>
-    v.p.evaluate(cash => {
-      const c = __drive.camp();
-      c.career.state.cash = cash;
-      c.save();
-    }, cash);
-  hub.put(toBase64(JSON.stringify({ game: 'mayonaka', v: 1, past: [], save: { ...save(333000, 55), at: Date.now() } })));
-  // (the phone played without a connection meanwhile)
+  // both go on (the phone played without a connection meanwhile)
   await phone.p.evaluate(() => {
     const s = JSON.parse(localStorage['mayonaka.campaign']);
     localStorage['mayonaka.campaign'] = JSON.stringify({ ...s, cash: 222500, at: Date.now() });
   });
+  hub.put(toBase64(JSON.stringify({ game: 'mayonaka', v: 1, past: [], save: { ...save(333000, 55), at: Date.now() } })));
   await phone.p.reload();
   await phone.load();
+  await phone.wait(() => document.querySelector('#choose[open]') && document.querySelector('#intro.open'));
+  await phone.p.keyboard.press('Escape'); // "decide later", and then it is asked for again by hand
+  await phone.p.waitForTimeout(1000);
+  ok(!(await open('#choose')) && !(await phone.p.evaluate(() => __drive.S.run)), 'the question is over the start screen and Escape starts nothing');
+  await phone.load();
+  await phone.campaign();
+  await phone.account();
+  await phone.press('Sync my devices');
+  await phone.press('Sync now');
   await phone.wait(() => document.querySelector('#choose[open]'));
-  await phone.p.waitForTimeout(500);
-  if (!(await phone.p.$('#choose[open]'))) fail('no question on the phone');
   await phone.p.screenshot({ path: out + '/choose-phone.png' });
   await phone.p.setViewportSize({ width: 844, height: 390 });
   await phone.p.screenshot({ path: out + '/choose-phone-wide.png' });
   await phone.p.setViewportSize({ width: 1280, height: 720 });
   await phone.p.screenshot({ path: out + '/choose-desktop.png' });
   await phone.press('Keep this one'); // the first: this device
-  for (let i = 0; i < 20 && hub.save().cash !== 222500; i++) await phone.p.waitForTimeout(500);
-  ok((await phone.cash()) === 222500 && hub.save().cash === 222500, 'this device kept and sent');
+  await sent(phone, 222500);
+  ok((await phone.cash()) === 222500 && hub.save().cash === 222500, `this device kept and sent: ${await phone.cash()} ${hub.save().cash}`);
   ok(await phone.p.evaluate(() => JSON.parse(localStorage['mayonaka.backup']).some(x => x.why === 'choice' && x.save.cash === 333000)), 'the other is a backup on the device');
+  await phone.press('Close');
+  await phone.p.evaluate(() => __drive.menu().close());
+
+  // a newer one arrives while driving about: it waits, and Sync now brings it in
+  const from = (await stored(phone)).from;
+  hub.put(toBase64(JSON.stringify({ game: 'mayonaka', v: 1, past: [...from.past, from.h], save: { ...(({ from, ...s }) => s)(await stored(phone)), cash: 666000, at: Date.now() } })));
+  await phone.p.evaluate(() => dispatchEvent(new Event('online')));
+  await phone.p.evaluate(() => {
+    const c = __drive.camp();
+    c.career.state.cash += 1;
+    c.save();
+  });
+  await phone.p.waitForTimeout(2500);
+  ok(!(await open('dialog[open]')) && (await phone.cash()) === 222501 && hub.save().cash === 666000, 'nothing is replaced or asked on the road, nothing written over');
+  await phone.account();
+  await phone.press('Sync my devices');
+  await phone.press('Sync now');
+  await phone.wait(() => document.querySelector('#choose[open]')); // both have gone on by now
+  await phone.p.evaluate(() => document.querySelectorAll('#choose section button')[1].click());
+  await phone.wait(() => __drive.camp().career.state.cash === 666000 && __drive.S.camp && __drive.camp().mode === 'roam');
+  await phone.p.waitForTimeout(1000);
+  ok((await stored(phone)).cash === 666000 && hub.save().cash === 666000, 'the stored one is taken while driving about, and stays');
+  await phone.press('Close');
+
+  // a save from a newer copy of the game is left alone
+  const newer = toBase64(JSON.stringify({ game: 'mayonaka', v: 1, past: [], save: { ...save(1, 1), somethingNew: { n: 1 } } }));
+  hub.put(newer);
+  await phone.account();
+  await phone.press('Sync my devices');
+  await phone.press('Sync now');
+  await phone.wait(() => /newer version/.test(document.querySelector('#account .told').textContent));
+  ok(hub.file.content === newer && (await phone.cash()) === 666000, 'a save with something this copy does not know is left alone');
+  await phone.press('Close');
 
   // a key that has expired: the game goes on, a note in the window only
-  await phone.p.reload();
-  await phone.load();
   await phone.p.evaluate(() => (localStorage['mayonaka.sync'] = localStorage['mayonaka.sync'].replace('MADEUP', 'GONE00')));
   await phone.p.reload();
   await phone.load();
-  await phone.p.click('#go2');
-  await phone.wait(() => __drive.camp().mode === 'roam');
-  await go(phone, 444000);
-  await phone.p.waitForTimeout(1500);
-  ok(!(await phone.p.$('dialog[open]')) && (await phone.cash()) === 444000, 'an expired key: nothing on the road, the game goes on');
+  await phone.campaign();
+  await phone.p.waitForTimeout(1000);
+  ok(!(await open('dialog[open]')) && (await phone.cash()) === 666000, 'an expired key: nothing on the road, the game goes on');
   await phone.p.setViewportSize({ width: 844, height: 390 });
   await phone.account();
-  await phone.p.waitForTimeout(500);
   await phone.press('Sync my devices');
   ok(await phone.p.evaluate(() => /key no longer works/.test(document.querySelector('#account .told').textContent)), 'the window says the key no longer works');
   await phone.p.evaluate(() => document.querySelector('#account .told').scrollIntoView({ block: 'center' }));
@@ -640,7 +686,12 @@ async function browse(out) {
   ok(await phone.p.evaluate(() => !localStorage['mayonaka.sync']), 'stop syncing here removes the key');
   const n = phone.away.length;
   await phone.press('Close');
-  await go(phone, 555000);
+  await phone.p.evaluate(() => {
+    __drive.menu().close();
+    const c = __drive.camp();
+    c.career.state.cash += 1;
+    c.save();
+  });
   await phone.p.waitForTimeout(1500);
   ok(phone.away.length === n, 'and no request after it');
   ok(![...pc.away, ...phone.away].some(u => !u.startsWith('https://api.github.com/repos/' + REPO) || u.includes('github_pat')), 'only the repository was ever asked');

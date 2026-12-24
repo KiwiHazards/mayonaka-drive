@@ -1,4 +1,4 @@
-// Start-up: two studio logos, the autosave notice, then the start screen that opens into the title menu.
+// Start-up: two studio logos, the autosave notice, then the start screen, which opens straight into the campaign.
 // It runs while main.js builds the city, so everything that moves is a CSS transform or fade (style: intro.css).
 import { gameName, hazardName, hazardSign, smallName, campsName, chameleon, saveCard } from './pixels.js';
 
@@ -122,7 +122,11 @@ const streaks = () =>
 const text = (tag, cls, t) => Object.assign(document.createElement(tag), { className: cls, textContent: t });
 const kanji = text('p', 'in-jp', '真夜中ドライブ');
 kanji.lang = 'ja';
-const press = text('p', 'in-press', 'Loading');
+const press = text('p', 'in-press', 'Loading'),
+  line = text('p', 'in-who', ''),
+  fill = el('in-load', el(''));
+/** What main.js is at: a word, how far (0 to 1), and the line under the name */
+export const status = { word: 'Loading', p: 0, line: () => '' };
 const SCENES = [
   {
     id: 'hzrds',
@@ -154,7 +158,14 @@ const SCENES = [
   },
   {
     id: 'start',
-    make: () => [streaks(), el('in-bar top'), el('in-bar'), el('in-logo', kanji, pic(gameName(), 'in-name', 2.6), el('in-line')), press],
+    make: () => [
+      streaks(),
+      el('in-bar top'),
+      el('in-bar'),
+      el('in-logo', kanji, pic(gameName(), 'in-name', 2.6), el('in-line'), line),
+      press,
+      fill,
+    ],
   },
 ];
 let at = -1,
@@ -162,6 +173,10 @@ let at = -1,
   since = 0,
   over = false,
   leaving = false;
+/** The page under the start-up can be used, or not */
+const awake = on => {
+  for (const id of ['stage', 'deck']) document.getElementById(id).inert = !on;
+};
 const ready = () => body.classList.contains('ready');
 function show(i) {
   clearTimeout(timer);
@@ -187,13 +202,16 @@ function invite() {
   // the start screen waits for the city, then for the player
   if (over || leaving) return;
   if (!ready()) {
-    const word = document.getElementById('key').textContent;
-    press.textContent = word === 'Loading' ? word : word + '...';
+    press.textContent = status.word === 'Loading' || status.p === 1 ? status.word : status.word + '...';
+    line.textContent = status.p === 1 ? status.line() : '';
+    fill.style.setProperty('--p', status.p);
     timer = setTimeout(invite, 120);
     return;
   }
   press.textContent = touch ? 'Tap to start' : 'Press any key';
   press.classList.add('on');
+  line.textContent = status.line();
+  fill.hidden = true;
   root.classList.add('lit');
 }
 function finish() {
@@ -210,43 +228,47 @@ function finish() {
     },
     leaving ? 600 : 0,
   );
-  for (const id of ['stage', 'deck']) document.getElementById(id).inert = false;
+  awake(true);
   dispatchEvent(new Event('intro-over'));
 }
 function next() {
   wake();
+  if (document.querySelector('dialog[open]')) return; // a question is in the way (js/account.js)
   if (over || leaving || performance.now() - since < 250) return;
   if (SCENES[at].id !== 'start') return show(at + 1);
   if (!ready()) return;
   leaving = true;
   SOUND.go();
   ac?.state === 'suspended' && ac.resume().then(SOUND.go);
+  dispatchEvent(new Event('intro-go'));
   root.classList.add('leave');
   body.classList.add('arriving');
-  setTimeout(() => dispatchEvent(new Event('intro-cut')), 520); // the camera changes under the flash
-  setTimeout(
-    () => {
-      finish();
-      document.getElementById('key').focus({ preventScroll: true });
-    },
-    calm ? 560 : 1500,
-  );
+  setTimeout(() => {
+    awake(true);
+    dispatchEvent(new Event('intro-cut')); // the campaign takes over under the flash
+  }, 520);
+  setTimeout(finish, calm ? 560 : 1500);
 }
 function onKey(e) {
   if (e.ctrlKey || e.metaKey || e.altKey || e.key === 'F5' || e.key === 'F12') return;
+  if (document.querySelector('dialog[open]')) return; // its keys are its own
   e.stopImmediatePropagation();
   e.preventDefault();
   if (e.type === 'keydown' && !e.repeat) next();
 }
 // a test or a hot reload that starts driving by itself takes the start-up away
-const watch = new MutationObserver(() => body.classList.contains('driving') && finish());
-function begin() {
+const watch = new MutationObserver(() => !leaving && body.classList.contains('driving') && finish());
+function begin(from = 0) {
   over = leaving = false;
   body.classList.remove('arriving');
   body.classList.add('intro');
-  for (const id of ['stage', 'deck']) document.getElementById(id).inert = true;
+  awake(false);
+  root.replaceChildren();
+  root.className = '';
   watch.observe(body, { attributes: true, attributeFilter: ['class'] });
   for (const n of ['keydown', 'keyup']) addEventListener(n, onKey, true);
+  press.className = 'in-press';
+  fill.hidden = false;
   root.addEventListener('pointerdown', next);
   const pad = () => {
     if (over) return;
@@ -259,16 +281,13 @@ function begin() {
   };
   pad();
   if (!root.isConnected) body.prepend(root);
-  show(0);
+  show(from);
 }
 const asked = new URLSearchParams(location.search);
 // ?speed goes straight to the speed test's card
 if (asked.has('dev') || asked.has('speed')) finish();
 else begin();
-/** See the start-up again from the title */
-export function replay() {
-  if (!over) return;
-  root.replaceChildren();
-  root.className = '';
-  begin();
+/** The start screen again. logos: with everything that comes before it */
+export function showStart(logos) {
+  if (over) begin(logos ? 0 : SCENES.length - 1);
 }

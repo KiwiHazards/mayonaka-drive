@@ -1,5 +1,6 @@
 // PORT=8123 node tools/touch.mjs [W H [OUT]] : the game as it is on a phone (no ?dev), inside a frame as on claude.ai, with real touches: into the campaign,
 // first car, back to the road, then every driving button. Fails if anything lies over a button or a button does nothing. About a minute.
+// SLOW=4 in front waits four times as long, for a busy machine
 import { createRequire } from 'module';
 const pw = createRequire(import.meta.url)('playwright'),
   [, , W = 390, H = 844, out] = process.argv,
@@ -45,10 +46,10 @@ const buttons = () =>
     await finger('touchEnd');
   },
   until = async (g, ms = 15000, arg) => {
-    for (const end = Date.now() + ms; Date.now() < end; await wait(200)) if (await f.evaluate(g, arg)) return true;
+    for (const end = Date.now() + ms * (process.env.SLOW || 1); Date.now() < end; await wait(200)) if (await f.evaluate(g, arg)) return true;
     return false;
   };
-for (let i = 0; i < 10 && (await f.evaluate(() => document.body.classList.contains('intro'))); i++) {
+for (let i = 0; i < 40 && (await f.evaluate(() => document.body.classList.contains('intro'))); i++) {
   await tap({ x: W / 2, y: H / 2 });
   await wait(1200);
 }
@@ -59,7 +60,7 @@ const press = async (k, g) => {
   await tap(q);
   ok(await until(g), k + ' does something');
 };
-await press('go2', () => !!document.querySelector('.cm-panel'));
+ok(await until(() => !!document.querySelector('.cm-panel')), 'a touch on the start screen opens the campaign');
 await wait(800);
 await press('take', () => !document.querySelector('[data-screen=starter]'));
 await wait(800);
@@ -67,6 +68,28 @@ await press('road', () => !document.querySelector('.cm-panel') && !document.body
 await wait(1500);
 if (out) await p.screenshot({ path: out });
 for (const q of await buttons()) ok(q.free, `${q.k} can be touched on the road${q.free ? '' : ', under ' + q.by}`);
+// the nitro bar never on a button, with the third row of buttons there or not. Shown for the measurement: the first car has no bottle
+for (const row of ['', 'x-lamps', 'x-tool'])
+  ok(
+    await f.evaluate(row => {
+      const B = document.body,
+        n = document.querySelector('.hud-nitro'),
+        was = [n.hidden, n.style.cssText],
+        camp = document.querySelector('.camp');
+      if (row) camp.classList.add(row);
+      n.hidden = false;
+      n.style.cssText += ';display:grid';
+      const a = n.getBoundingClientRect(),
+        clear = [...B.querySelectorAll('#touch button')].every(e => {
+          const r = e.getBoundingClientRect();
+          return !r.width || a.right <= r.left || a.left >= r.right || a.bottom <= r.top || a.top >= r.bottom;
+        });
+      if (row) camp.classList.remove(row);
+      [n.hidden, n.style.cssText] = was;
+      return a.width > 20 && clear;
+    }, row),
+    `nitro bar clear of the buttons ${row}`,
+  );
 const at = async k => (await buttons()).find(q => q.k === k),
   kmh = () => f.evaluate(() => +document.querySelector('#kmh').textContent);
 await finger('touchStart', await at('gas'));

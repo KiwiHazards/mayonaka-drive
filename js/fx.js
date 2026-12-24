@@ -1191,6 +1191,34 @@ export function createFx(scene) {
       markers.clear();
       writeMarks();
     },
+    /** The world has been laid elsewhere under the car: smoke and tyre marks go with it. put(v) moves a point, turn is the angle */
+    shift(put, turn) {
+      const c = Math.cos(turn),
+        n = Math.sin(turn),
+        v = new THREE.Vector3(),
+        go = (d, o) => {
+          put(v.set(d[o], d[o + 1], d[o + 2]));
+          d[o] = v.x;
+          d[o + 1] = v.y;
+          d[o + 2] = v.z;
+        };
+      for (let i = 0, d = smoke.data; i < d.length; i += smoke.stride) {
+        if (!d[i + 7]) continue;
+        go(d, i);
+        const x = d[i + 4],
+          z = d[i + 6];
+        d[i + 4] = x * c - z * n;
+        d[i + 6] = x * n + z * c;
+      }
+      smoke.buf.clearUpdateRanges?.();
+      smoke.buf.needsUpdate = true;
+      for (let i = 0; i < skidData.length; i += 6) if (skidData[i] || skidData[i + 2]) go(skidData, i);
+      skidBuf.clearUpdateRanges();
+      skidBuf.needsUpdate = true;
+      cars.clear();
+      bs.fill(0);
+      bitLive = 0;
+    },
     reset() {
       cars.clear();
       markers.clear();

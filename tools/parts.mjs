@@ -12,7 +12,7 @@ const ok = (v, what) => {
 // the same whatever order the keys were written in
 const flat = o =>
   JSON.stringify(o, (k, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v));
-ok(PART_IDS.every(p => PART_LEVELS[p]?.length === 4 && PARTS[p]), 'four names for every part');
+ok(PART_IDS.every(p => PART_LEVELS[p]?.length === 5 && PARTS[p]), 'five names for every part');
 
 const c = new Career({ cash: 1e9, cars: { kagero: {} }, current: 'kagero' });
 for (let i = 0; i < 3; i++) c.buyPart('kagero', 'engine');
@@ -20,7 +20,7 @@ const full = c.rating('kagero').pi,
   cash = c.state.cash;
 ok(c.fitPart('kagero', 'engine', 1).ok && c.level('kagero', 'engine') === 1 && c.ownedLevel('kagero', 'engine') === 3, 'back to level 1, level 3 kept');
 ok(c.rating('kagero').pi < full && c.state.cash === cash, 'a lower rating, no money');
-ok(c.partCost('kagero', 'engine') === null, 'nothing to buy twice');
+ok(!c.buyPart('kagero', 'engine').ok && c.state.cash === cash, 'nothing to buy twice: the level above takes a token (tools/xclass.mjs)');
 const again = new Career(JSON.stringify(c));
 ok(flat(again.state) === flat(c.state), 'the save comes back the same');
 ok(again.fitPart('kagero', 'engine', 3).ok && !again.state.cars.kagero.had && again.rating('kagero').pi === full, 'and up again for nothing');
