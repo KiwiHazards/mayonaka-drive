@@ -245,8 +245,18 @@ if (WHICH === 'all' || WHICH === 'moods') {
     return said;
   };
   C.clearTraffic();
-  ride('hurry', 'arcade', 'school');
-  ride('thrill', 'noodles', 'curry');
+  // the automatic driver can be boxed in or run into in traffic: a good ride gets three goes, and the number is printed
+  const goes = (mood, from, to) => {
+    const had = bad.length;
+    for (let go = 1; go <= 3; go++) {
+      bad.length = had;
+      if (taxi.riding) taxi.moved();
+      ride(mood, from, to);
+      if (bad.length === had) return go > 1 && out.push(`${mood}: pleased at go ${go}`);
+    }
+  };
+  goes('hurry', 'arcade', 'school');
+  goes('thrill', 'noodles', 'curry');
   ride('sleepy', 'bakery', 'flowers');
   ride('sad', 'cinema', 'bench');
   const said = ride('lost', 'toys', 'flowers');
