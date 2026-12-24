@@ -30,7 +30,7 @@ export const WHO = {
   car: 'kagero',
   look: { paint: 9, wheels: 2, wing: 0, glow: 0 }, // 9: SHADOW_PAINT, the prize
   parts: {},
-  skill: 0.95,
+  skill: 0.86, // with TUNE in shadow-drive.js, an average driver's match (tools/page/shadow.js)
 };
 export const REVEAL = { name: 'Mio Kazuhara', jp: '数原澪', crew: 'Counts cars for the city' };
 export const SHADOW_PAINT = 9;

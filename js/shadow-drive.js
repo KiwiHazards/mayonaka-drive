@@ -9,8 +9,8 @@ import { eventById } from './career.js';
 import { RACE } from './slips.js';
 import { clamp } from './kit.js';
 
-const LIFT = -0.046, // on their engine and grip over a pink slips race: tools/page/shadow.js holds an average driver to it
-  WATCHED = ['race', 'duel', 'time'], // the kinds of event they count. Drag races and jumps are another sort of driving
+export const TUNE = { lift: -0.088 }; // on their engine and grip over a pink slips race: tools/page/shadow.js holds an average driver to it
+const WATCHED = ['race', 'duel', 'time'], // the kinds of event they count. Drag races and jumps are another sort of driving
   SEEN = R.KEYS.flatMap(k => [k + '0', k + '1']),
   EPISODE = ['braking', 'eased', 'burnt', 'lit', 'wait', 'since', 'side', 'from'];
 
@@ -117,10 +117,11 @@ export class Shadow {
       if (!t.braking && forward && b.speed > 22) {
         const bend = loop ? this.bend(C.G(S.di, b.s), b.spec.grip) : this.turn(cr.u, b.spec.grip),
           blocked = cars.some(c => c.ds > 0 && c.ds < 45 && Math.abs(c.dl) < 1.8 && c.v < b.speed - 4);
-        if (bend && !blocked && b.speed > bend.v + 3) {
+        if (bend && !blocked && b.speed > bend.v + 5) {
           t.braking = 1;
+          // late: less room left than a steady foot would want
           const need = (b.speed ** 2 - bend.v ** 2) / (2 * b.spec.brake * 9.81 * 0.7);
-          this.see('brake', (bend.d - need) / b.speed < 0.6 ? 0 : 1);
+          this.see('brake', bend.d < need * 1.25 + 5 ? 0 : 1);
         }
       }
     } else if (t.braking && (t.eased += dt) > 1) t.braking = 0;
@@ -157,7 +158,7 @@ export class Shadow {
   // ---------------------------------------------------------------- their car
   /** Their car is like yours, a little down. Returns nothing: spec is changed */
   tune(spec, me, own) {
-    const hand = (RACE.hand[this.state.current] ?? 0.93) + LIFT;
+    const hand = (RACE.hand[this.state.current] ?? 0.93) + TUNE.lift;
     spec.power = (me.power / me.mass) * own.mass * hand;
     spec.grip = me.grip * (hand + 0.02);
     spec.aero = me.aero;

@@ -62,7 +62,8 @@ export function learned(p, seen) {
     both = b ? `${s.after} and that ${SAID[b][p.h[b].dir].after}` : s.after,
     mine = seen?.[a] || [0, 0],
     all = mine[0] + mine[1];
-  const tonight = all ? `, and tonight you ${s.did} ${mine[p.h[a].dir]} ${all === 1 ? 'time out of 1' : `times out of ${all}`}` : '';
+  const got = mine[p.h[a].dir],
+    tonight = all ? `, and tonight you ${s.did} ${got} ${got === 1 ? 'time' : 'times'} out of ${all}` : '';
   return `They had learned that ${both}${tonight}.`;
 }
 /** What they say when the last one is yours */

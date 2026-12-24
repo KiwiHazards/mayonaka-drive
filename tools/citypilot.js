@@ -20,6 +20,7 @@ window.citypilot = (C, o = {}) => {
     }
     if (cost < best) (best = cost), (e = c);
   }
+  if (o.lane) e = o.lane(e); // a test driver with habits (page/shadow.js)
   cr._pe += (e - cr._pe) * 0.05;
   const i = Math.min(n - 1, Math.round(u + look)), p = line[i],
     x = p.x + Math.cos(p.h) * cr._pe, z = p.z + Math.sin(p.h) * cr._pe,
