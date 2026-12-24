@@ -1,9 +1,11 @@
-// PORT=8123 node tools/page.mjs OUT page/passruns.js IDS=all SKILL=0.75 KEYS=1 SLIDE=0 CARS=chapter TRAFFIC=-1 NOS=0
+// PORT=8123 node tools/page.mjs OUT page/passruns.js IDS=all SKILL=0.75 DRAINS=0 KEYS=1 SLIDE=0 CARS=chapter TRAFFIC=-1 NOS=0
 // The events of the mountain pass, driven by the automatic driver. Prints time or points against the medals, contacts, and for the duel how it went.
+// DRAINS=1: it takes the hairpins on their drains (js/gutter.js).
 // SKILL: share of the tyres it dares to use (0.7 careful, 0.95 very good). SLIDE: handbrake in the hairpins up to this angle. CARS: chapter, or a car's id.
 const P = await import('/js/passroad.js'),
   { EVENTS } = await import('/js/career.js'),
-  { passDriver } = await import('/tools/passdriver.js');
+  { passDriver } = await import('/tools/passdriver.js'),
+  G = await import('/js/gutter.js');
 let seed = 7;
 Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 D.shot({ d: 0, s: 478 });
@@ -15,6 +17,9 @@ C.E.pop = () => {};
 C.save = () => {};
 let res = null;
 C.E.showResults = (e, r) => (res = r);
+const feat = C.feat.bind(C);
+let clean = 0;
+C.feat = (n, ...a) => (n === 'Clean hook' && clean++, feat(n, ...a));
 const out = [],
   b = C.body,
   CAR = { 1: 'tsubame', 2: 'kagero', 3: 'suisei', 4: 'raiden' };
@@ -32,17 +37,18 @@ for (const e of EVENTS.filter(e => e.road === 'pass' && ('IDS' === 'all' || 'IDS
   C.roam();
   C.start(e.id);
   if (TRAFFIC >= 0) C.ev = { ...C.ev, traffic: TRAFFIC };
-  const auto = passDriver(D, C, S, P, { nitro: !!NOS, keys: !!KEYS, skill: e.type === 'tofu' ? SKILL * 0.82 : SKILL, slide: e.type === 'drift' ? SLIDE : 0 });
+  const auto = passDriver(D, C, S, P, { nitro: !!NOS, keys: !!KEYS, skill: e.type === 'tofu' ? SKILL * 0.82 : SKILL, slide: e.type === 'drift' ? SLIDE : 0, gutter: DRAINS ? G : null });
   auto.go(e.dir || 1);
   res = null;
-  hits = touch = 0;
+  hits = touch = clean = 0;
   let bad = 0,
     outside = 0,
     t = 0,
     swaps = 0,
     was = 0,
     most = 0,
-    slow = 99;
+    slow = 99,
+    jolts = 0;
   const gaps = [];
   while (!res && t < 420) {
     step(0.25, {}, () => {
@@ -64,7 +70,7 @@ for (const e of EVENTS.filter(e => e.road === 'pass' && ('IDS' === 'all' || 'IDS
   }
   const p = C.par || [];
   out.push(
-    `${e.id} ${car.padEnd(8)} time ${C.time.toFixed(1)} medals ${p.map(x => x.toFixed(0)).join(' ')} score ${Math.round(C.score)} spill ${C.spill.toFixed(2)} ${res ? res.medal || 'no medal' : 'NOT FINISHED'} walls ${hits} cars ${touch} bad ${bad} outside ${outside} ends ${C.road} ${b.s.toFixed(0)}` +
+    `${e.id} ${car.padEnd(8)} time ${C.time.toFixed(1)} medals ${p.map(x => x.toFixed(0)).join(' ')} score ${Math.round(C.score)} spill ${C.spill.toFixed(2)} ${res ? res.medal || 'no medal' : 'NOT FINISHED'} walls ${hits} cars ${touch} hooks ${clean} bad ${bad} outside ${outside} ends ${C.road} ${b.s.toFixed(0)}` +
       (gaps.length ? `\n   rival ${(slow * 3.6).toFixed(0)}-${(most * 3.6).toFixed(0)} km/h, lead changes ${swaps}, its lead every 15 s: ${gaps.join(' ')}` : ''),
   );
 }

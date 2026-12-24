@@ -15,8 +15,8 @@ export const WIDE = 0.72,
 export const HOLD = 0.135;
 const G = 9.81,
   SLOW = 7, // m/s: under this a gutter is only a gutter
-  IN = 0.55, // how far short of the channel's middle the wheels still find it
-  OUT = 0.8, // and how far pushed out of it before they are gone
+  IN = 0.65, // how far short of the channel's middle the wheels still find it
+  OUT = 0.85, // and how far pushed out of it before they are gone
   PULL = 0.3, // share of the hold in use from which letting go is felt
   FELT = 0.2, // seconds of hard pull before there is a jolt to speak of: a car that only brushed it gets none
   CLEAN = 0.6, // seconds hooked for a clean one
@@ -41,6 +41,7 @@ export class Hook {
     this.got = 0; // seconds hooked in the bend as a whole: taps of a key may let go and take hold again
     this.bend = -1; // the bend `got` belongs to
     this.ease = 0; // seconds the wheel has been straight
+    this.lock = 0; // the wheel turned into the bend, smoothed: taps of a key count for what they add up to
     this.work = 0; // seconds of hard pull
     this.pull = 0; // share of the hold in use now
     this.level = 0; // 0 out .. 1 in, eased: for the lean and the sound
@@ -91,21 +92,23 @@ export class Hook {
       want = seat(b.s, side, b.width),
       off = side * (b.lat - want), // + = further in than the channel's middle
       past = way > 0 ? b.s - g.to : g.from - b.s,
-      straight = Math.abs(b.beta) < 0.17 && Math.abs(Math.atan2(Math.sin(b.psi), Math.abs(Math.cos(b.psi)))) < 0.5,
+      straight = Math.abs(b.beta) < 0.23 && Math.abs(Math.atan2(Math.sin(b.psi), Math.abs(Math.cos(b.psi)))) < 0.5,
       sound = !inp.hand && !b.rev && Math.abs(vs) > SLOW && straight;
     if (!held) {
       if (past > -END) this.pay();
       this.near = sound && n !== this.used && into > 0.08 && off > -IN && past < -6 ? this.near + dt : 0;
       if (this.near > 0.07) {
         this.i = n;
+        this.lock = into;
         this.dir = side * way;
       }
       return;
     }
     this.t += dt;
+    this.lock += (into - this.lock) * Math.min(1, dt * 5);
     this.got += dt;
     // where the channel stops: still pulling on the wheel is too late, a wheel already unwinding is clean
-    if (past > 0) return this.let(into > LATE ? 3 : 0);
+    if (past > 0) return this.let(this.lock > LATE && into > 0.15 ? 3 : 0);
     if (!sound) return this.let(0);
     this.ease = into < 0.03 ? this.ease + dt : 0;
     if (into < -0.2 || this.ease > EASE) return this.let(0); // steered out of it
@@ -113,7 +116,8 @@ export class Hook {
     // pull the car's path back towards the channel: the whole car is turned a little, so the tyres notice nothing
     const hold = HOLD * b.spec.grip * G * (1 - 0.2 * wet),
       inward = side * b.across(),
-      need = clamp(-off * 3 - inward * 1.4 + 0.25 * into, -0.35, 1);
+      // the channel has two walls: it keeps the wheel from going further in as well
+      need = clamp(-off * 3 - inward * 1.4 + 0.25 * into, -0.8, 1);
     this.pull = Math.max(0, need);
     if (this.pull > 0.85) this.work += dt;
     b.psi += (side * need * hold * dt) / vs;
@@ -162,4 +166,4 @@ export const LESSON = {
     'Ask too much and it throws you out. Straighten the wheel before the iron bars.',
 };
 /** What rewind.js keeps */
-export const NUMS = ['i', 'near', 't', 'got', 'bend', 'ease', 'work', 'pull', 'level', 'dir', 'used', 'out'];
+export const NUMS = ['i', 'near', 't', 'got', 'bend', 'ease', 'lock', 'work', 'pull', 'level', 'dir', 'used', 'out'];
