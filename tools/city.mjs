@@ -21,7 +21,7 @@ const TYPES = [
 ];
 const AVE = [-370, -130, 120, 350],
   STR = [-350, -120, 130, 370],
-  CITY = N.ROADS.filter(r => r.di === N.DOWN);
+  CITY = N.ROADS.filter(r => r.di === N.DOWN && !r.ramp);
 let rnd;
 const mulberry = a => () => {
   a = (a + 0x6d2b79f5) | 0;

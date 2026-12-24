@@ -1,4 +1,4 @@
-// node tools/lessons.mjs OUT W H [1 for a phone, or 0] [look|drive] : look = title, panel, How to play, the start-up again; drive = every lesson done by driving
+// node tools/lessons.mjs OUT W H [1 for a phone, or 0] [look|drive] : look = settings, How to play, the start-up again; drive = every lesson done by driving
 import { createRequire } from 'module';
 const pw = createRequire(import.meta.url)('playwright'), [, , out, W = 1280, H = 720, phone, part = 'look'] = process.argv, T = Date.now(), log = (...a) => console.log(((Date.now() - T) / 1000).toFixed(1), ...a);
 const mob = phone === '1', b = await pw.chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: +W, height: +H }, hasTouch: !!mob, isMobile: !!mob });
@@ -8,13 +8,13 @@ const snap = async n => { await p.screenshot({ path: `${out}-${n}.png` }).catch(
 await p.addInitScript(() => { window.claude = { hot: { data: {}, ready: f => f({ di: 0, s: 500 }), snapshot() {} } }; });
 await p.goto(`http://localhost:${process.env.PORT || 8123}/index.html`); await until("document.body.classList.contains('ready')");
 log('start-up shows with restore data:', await val("document.body.classList.contains('intro')"));
-for (let i = 0; i < 40 && (await val("document.body.classList.contains('intro')")); i++) { await p.keyboard.press('Space'); await wait(300); }
-await wait(900);
+for (let i = 0; i < 60 && (await val("!__drive.S.camp || document.body.classList.contains('intro')")); i++) { await p.keyboard.press('Space'); await wait(300); }
+await until("__drive.menu().screen === 'starter'"); await click('[data-k=take]'); await wait(400);
 if (part === 'look') {
-await snap('0title'); await click('#more'); await wait(900); await snap('1panel'); await click('#more'); await click('#how'); await wait(500); await snap('2how'); await click('#howto #again'); await wait(600);
+await click('[data-k=settings]'); await wait(500); await snap('1settings'); await val("[...document.querySelectorAll('.cm-settings button')].find(b => b.textContent === 'How to play').click()"); await wait(500); await snap('2how'); await click('#howto #again'); await wait(2500);
 log('start-up again:', await val("document.body.classList.contains('intro') && !!document.querySelector('.in-hzrds')"));
 await b.close(); process.exit(0); }
-await click('#go2'); await until("__drive.menu().screen === 'starter'"); await click('[data-k=take]'); await wait(400); await click('[data-k=road]'); await until("__drive.camp().mode === 'roam' && !document.getElementById('lesson').hidden"); await wait(500); await snap('3lesson');
+await click('[data-k=road]'); await until("__drive.camp().mode === 'roam' && !document.getElementById('lesson').hidden"); await wait(500); await snap('3lesson');
 const seen = [];
 for (let i = 0; i < 60; i++) {
   const t = await val("document.getElementById('lesson').hidden ? '' : document.querySelector('#lesson b').textContent + (document.getElementById('lesson').classList.contains('good') ? ' +' : '')");

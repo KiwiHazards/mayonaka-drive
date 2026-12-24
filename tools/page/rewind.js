@@ -56,6 +56,8 @@ const seen = () => {
     if (C.police.units.some(u => u.t === t)) continue;
     a.push(t.on ? 1 : 0, t.on ? t.s : 0, t.on ? t.lat : 0);
   }
+  for (const c of C.ramps.cars) a.push(c.u, c.off, c.v);
+  a.push(C.ramps.cars.length);
   for (const r of C.rivals) a.push(r.city ? r.city.u : (r.s ?? r.g), r.city ? r.city.e : r.lat);
   if (C.duo) a.push(C.duo.him.s, C.duo.him.lat, C.duo.score / 1000);
   return a;
@@ -135,6 +137,29 @@ const SCEN = {
       h.hand = Math.sin(t * 0.9) > 0.93;
       h.nos = Math.sin(t * 0.5) > 0;
     },
+  },
+  // past the slip roads: cars leave the traffic for them and come back from them all the time
+  ramps: {
+    setup: () => {
+      const X = N.RAMPS.find(x => x.id === 'chuo-exit');
+      C.roam();
+      C.put(N.ROAD[X.ring].di, X.at - 330, 2.1, 12, X.ring);
+      for (let i = 0; i < 300; i++) {
+        lane(2.1, 9)();
+        one();
+      }
+      // cars in the kerb lane shortly before the exit: some of them take it
+      C.E.traffic
+        .filter(t => t.ty?.kmh && t.len < 7 && !t.parked)
+        .slice(0, 6)
+        .forEach((t, i) => {
+          t.on = t.o.group.visible = true;
+          Object.assign(t, { s: X.z0 - 20 - 16 * i, lane: -5.4, lat: -5.4, v: 15, own: 15, dir: 1, vl: 0, yaw: 0, stun: 0, asked: null, cs: undefined });
+        });
+      SCEN.ramps.most = 0;
+    },
+    pilot: () => ((SCEN.ramps.most = Math.max(SCEN.ramps.most || 0, C.ramps.cars.length)), lane(2.1, 12)()),
+    must: () => SCEN.ramps.most > 0 || 'no car on a slip road',
   },
   race: { setup: event(EVENTS.find(e => e.type === 'race' && !e.city && !e.road && e.di < 3).id, () => tunnelFrom(130, 32)()), pilot: lane(-2.1, 34), must: (a, z) => a[0] !== z[0] || 'no tunnel' },
   timed: { setup: event(EVENTS.find(e => e.type === 'time' && !e.road && e.di < 3).id, () => tunnelFrom(130, 32)()), pilot: lane(-2.1, 34), must: (a, z) => a[0] !== z[0] || 'no tunnel' },
@@ -227,7 +252,7 @@ function exact(name, times) {
 const mode = arg('PART', 'exact');
 if (mode === 'exact') {
   const names = arg('ONLY', Object.keys(SCEN).join()).split(',');
-  for (const n of names) exact(n, ['tunnel', 'crossing', 'rough', 'race'].includes(n) ? +arg('TIMES', 100) : Math.min(20, +arg('TIMES', 100)));
+  for (const n of names) exact(n, ['tunnel', 'crossing', 'rough', 'ramps', 'race'].includes(n) ? +arg('TIMES', 100) : Math.min(20, +arg('TIMES', 100)));
 }
 if (mode === 'rules') {
   const run = (n, f) => {
@@ -266,6 +291,12 @@ if (mode === 'rules') {
   C.put(0, 800, -2.1, 20);
   run(1, go);
   ok(rew(2) < 0.2, 'after travelling there is nothing to go back to');
+  // on a slip road it is off, and nothing before it can be gone back to
+  const X = N.RAMPS[0];
+  C.put(X.rc.di, 60, 0, 10, X.rc.id);
+  run(30, lane(0, 10));
+  ok(rew(1) < 0.1 && pops.includes('Not on a slip road'), 'a slip road: ' + pops);
+  C.put(0, 800, -2.1, 20);
   // skill money is not paid twice
   run(120, go);
   const cash = C.career.state.cash,

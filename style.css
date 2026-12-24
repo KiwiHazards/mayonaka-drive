@@ -86,58 +86,6 @@ svg {
   margin: auto;
   shape-rendering: crispEdges;
 }
-#title {
-  position: absolute;
-  left: max(4vw, 16px);
-  top: max(5vh, 16px);
-  width: min(46%, 390px);
-  padding: 22px 24px;
-  background: #1b0f24;
-  box-shadow:
-    inset 0 0 0 3px #1b0f24,
-    inset 0 0 0 6px var(--red),
-    6px 6px 0 #0a0612;
-  transition: opacity 0.7s;
-}
-h1 {
-  font-size: clamp(34px, 5vw, 58px);
-  line-height: 1.05;
-  margin: 0;
-  font-weight: 400;
-  color: #ffd9a0;
-}
-#title p {
-  margin: 10px 0 16px;
-  font-size: 17px;
-  color: #f3d5c6;
-}
-#key {
-  background: var(--red);
-  color: #200b18;
-  height: 52px;
-  padding: 0 22px;
-  font-size: 19px;
-  box-shadow:
-    inset -3px -3px 0 #c23a4c,
-    inset 3px 3px 0 #ffb09c;
-}
-#key:hover {
-  background: #ff8272;
-}
-#key:disabled {
-  background: #6b4256;
-  color: #f3d5c6;
-  cursor: wait;
-  box-shadow: none;
-}
-#bar {
-  height: 4px;
-  margin-top: 10px;
-  background: linear-gradient(90deg, var(--red) calc(var(--p, 0) * 100%), #3b2338 0);
-}
-.ready #bar {
-  display: none;
-}
 #help {
   margin: 16px 0 0;
   font-size: 15px;
@@ -153,13 +101,6 @@ dt {
 }
 dd {
   margin: 0;
-}
-.driving #title {
-  opacity: 0;
-  visibility: hidden;
-  transition:
-    opacity 0.7s,
-    visibility 0s 0.7s;
 }
 #dash {
   position: absolute;
@@ -500,15 +441,6 @@ dd {
   #look {
     grid-column: span 2;
   }
-  #title {
-    width: auto;
-    right: 16px;
-    padding: 18px 20px;
-  }
-  #title p {
-    font-size: 15px;
-    margin: 8px 0 12px;
-  }
   h1 br {
     display: none;
   }
@@ -521,7 +453,6 @@ dd {
   }
 }
 @media (max-height: 560px) {
-  #title p,
   #help {
     display: none;
   }
@@ -535,33 +466,11 @@ dd {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  #view,
-  #title {
+  #view {
     transition: none;
   }
 }
 
-#modes {
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-#go2 {
-  height: 52px;
-  padding: 0 22px;
-  font-size: 19px;
-  color: #1b0f24;
-  background: #8ff5dc;
-  box-shadow:
-    inset -3px -3px 0 #4aa893,
-    inset 3px 3px 0 #d8fff4;
-}
-#go2:hover {
-  background: #b2ffec;
-}
-#go2:disabled {
-  display: none;
-}
 .c {
   display: none;
 }
@@ -699,11 +608,6 @@ body {
   #deck,
   .panel #deck {
     transition: none;
-  }
-}
-@media (max-width: 760px) {
-  #title {
-    top: 64px;
   }
 }
 

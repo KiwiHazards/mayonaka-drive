@@ -132,7 +132,7 @@ export class Battles {
     const { C } = this,
       { S } = C.E;
     if (this.last && (this.last.t -= dt) <= 0) this.last = null;
-    if (S.di >= DOWN) {
+    if (S.di >= DOWN || C.ramps.on) {
       this.near = null;
       this.shut = false;
       if (C.rivals.length) C.clearRivals();
@@ -181,7 +181,7 @@ export class Battles {
   knocks(dt) {
     const { C } = this,
       { S, traffic } = C.E;
-    if (S.di >= DOWN) return;
+    if (S.di >= DOWN || C.ramps.on) return;
     for (const r of C.rivals) {
       if (!r.o.group.visible) continue;
       const s = C.local(r.g);
@@ -253,7 +253,8 @@ export class Battles {
       { C } = this;
     if (!r || !C.idle) return;
     const c = C.career,
-      step = CLASSES.indexOf(c.rating().class) - CLASSES.indexOf(c.rivalRating(r.r.id).class),
+      rank = x => Math.min(CLASSES.indexOf('S'), CLASSES.indexOf(x.class)), // a class X car is met as S was
+      step = rank(c.rating()) - rank(c.rivalRating(r.r.id)),
       no = step >= 3 ? 'That car is too fast for me.' : step <= -2 ? 'Come back with a faster car.' : null;
     if (no) {
       r.tired = true;
@@ -267,7 +268,7 @@ export class Battles {
     const { C } = this,
       { S, traffic, P } = C.E,
       b = C.body;
-    if (this.now || C.mode !== 'roam' || S.di >= DOWN || !RIVALS[rivalId] || !C.career.car) return false;
+    if (this.now || C.mode !== 'roam' || S.di >= DOWN || C.ramps.on || !RIVALS[rivalId] || !C.career.car) return false;
     let r = C.rivals.find(x => x.r.id === rivalId);
     if (!r) {
       const lat = b.lat < -3.75 ? -2.1 : -5.4,

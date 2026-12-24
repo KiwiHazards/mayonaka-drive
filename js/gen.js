@@ -2,7 +2,7 @@
 // Plain data and maths, no DOM. The same night gives the same sheet every time.
 import { Body, accel, profile } from './drive.js';
 import * as sheet from './setup.js';
-import { PARTS, PART_IDS, CLASSES, CAR_STATS, specOf, ratingOf } from './career.js';
+import { PARTS, PART_IDS, X_LEVEL, CLASSES, CAR_STATS, specOf, ratingOf } from './career.js';
 
 export const NIGHT = 1200; // seconds behind the wheel
 export const AIMS = ['Quick', 'Slide', 'Easy'];
@@ -1369,12 +1369,13 @@ function reckon(spec, P) {
 function* mix(id, have, cls, P, aim, setup, base, first = [], keepN = 14) {
   // every mix, reckoned cheaply
   const ids = PART_IDS.filter(p => have[p] > 0),
-    levels = {},
+    swap = first[0]?.swap ? { swap: 1 } : {}, // the engine that is in stays in
+    levels = { ...swap },
     top = [],
     kinds = new Map(); // the best for each pair of engine and tyres, so that the list is not one idea fourteen times
   let count = 0;
   const all = ids.reduce((n, p) => n * (have[p] + 1), 1),
-    stride = all > 20000 ? 7 : 1; // a full house is sampled, then walked from the best
+    stride = all > 400000 ? 53 : all > 20000 ? 7 : 1; // a full house is sampled, then walked from the best
   for (let n = 0; n < all; n += stride) {
     let k = n;
     for (const p of ids) {
@@ -1384,7 +1385,7 @@ function* mix(id, have, cls, P, aim, setup, base, first = [], keepN = 14) {
     if (++count % 1500 === 0) yield;
     const spec = specOf(id, levels),
       cost = reckon(spec, P);
-    const kind = (levels.engine || 0) * 4 + (levels.tyres || 0),
+    const kind = (levels.engine || 0) * 5 + (levels.tyres || 0),
       late = top.length === keepN && cost >= top[keepN - 1].cost;
     if (late && cost >= (kinds.get(kind)?.cost ?? Infinity)) continue;
     if (clsAt(id, levels) > cls) continue;
@@ -1413,7 +1414,7 @@ function* mix(id, have, cls, P, aim, setup, base, first = [], keepN = 14) {
     if (x && !starts.includes(x)) starts.push(x);
     yield;
   }
-  if (!starts.length) starts.push(run({}));
+  if (!starts.length) starts.push(run(swap));
   starts.sort((a, b) => a.score - b.score);
   // walk from the best, and from the best with another engine or other tyres
   const other = starts.find(x => ['engine', 'tyres'].some(p => (x.levels[p] || 0) !== (starts[0].levels[p] || 0))),
@@ -1470,7 +1471,7 @@ export function* fitting(id, r, car, cls, aim, setup) {
   for (const p of PART_IDS) {
     const own = car.have[p] || 0,
       cost = car.cost(p);
-    if (own >= 3 || cost == null) continue;
+    if (own >= X_LEVEL || cost == null) continue;
     const have = { ...car.have, [p]: own + 1 };
     // start from the pick with the new part on, taking levels off until it is in class
     const lv = { ...levels, [p]: own + 1 };

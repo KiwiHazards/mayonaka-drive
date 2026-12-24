@@ -91,10 +91,15 @@ function index(g, table) {
 
 /** Call once a district is built (after lod.tag, which reads what is packed here) and before it is first drawn. */
 export function pack(root) {
+  for (const _ of packing(root));
+}
+/** The same one mesh at a time, for a place that is built while driving */
+export function* packing(root) {
   // three.js names materials and textures from Math.random: keep that sequence as it was, so that seeded runs do not move
-  const theirs = Math.random;
-  let seed = 1;
-  Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  let theirs = Math.random,
+    seed = 1;
+  const ours = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  Math.random = ours;
   const uses = new Map(); // geometry to the meshes that draw it
   root.traverse(o => o.geometry && (uses.get(o.geometry) || uses.set(o.geometry, []).get(o.geometry)).push(o));
   const tables = new Map();
@@ -118,6 +123,10 @@ export function pack(root) {
       }
       o.material = t;
     }
+    Math.random = theirs;
+    yield;
+    theirs = Math.random;
+    Math.random = ours;
   }
   for (const [t, table] of tables) {
     const rows = Math.ceil((table.map.size * 2) / WIDE) || 1,
