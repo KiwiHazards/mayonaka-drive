@@ -96,6 +96,11 @@ const GUIDE = [
       ['Radio, camera and view', () => (touch ? 'The button at top right.' : 'The button at top right, or O.')],
       ['Radio stations', () => (touch ? 'The button at top right, then Radio.' : 'Press I, or Radio in the panel at top right.')],
       ['Favourites', 'Tap the heart on a song. The Favourites key plays only those.'],
+      [
+        'The band follows you',
+        'It thins at a cruise and fills as you push. Hold a long slide for a sax solo. A switch in Radio and Settings.',
+      ],
+      ['On the beat', 'Near misses, new slides and manual gear changes on the beat count. Several in a row earn fans.'],
       ['Stuck', touch ? 'Brake to back away from the wall, then steer out.' : 'Press R to put the car back on the road.'],
       ['Slipstream', 'Sit close behind another car. You go faster and the nitro fills.'],
       [

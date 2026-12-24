@@ -1,6 +1,7 @@
 // The car stereo: original tunes played live by a small Web Audio band, plus engine, tyre and effect sounds.
 // Melodies are "note.length" tokens, lengths in sixteenths, one string per bar.
 import { TUNES } from './tunes.js';
+import { onTime } from './bandleader.js';
 const Music = (() => {
   const QUAL = {
     // rootless voicings, semitones above the root
@@ -927,11 +928,57 @@ const Music = (() => {
     return out;
   }
 
+  /** The chord sounding at sixteenth n */
+  function chordAt(tr, n) {
+    const s = n % 16,
+      bar = (n / 16) | 0,
+      bi = bar % 8,
+      half = s < 8 ? 0 : 1;
+    if (tr.mode) return tr.S[tr.form[((bar / 8) | 0) % tr.form.length]].c[bi][half];
+    const at = bar < 8 ? 0 : 1 + ((((bar / 8) | 0) - 1) % (tr.form.length - 1));
+    return (tr.form[at] === 'B' ? tr.B : tr.A)[bi][half];
+  }
+
+  // When the band follows your driving (js/bandleader.js) b.parts holds how loud each part is, 0 for out. part() gives
+  // the instruments as that part plays them; with no b.parts it is simply b.I. VOL: which argument is the volume
+  const VOL = { kick: 1, snare: 1, brush: 1, rim: 1, hat: 1, ride: 1, thump: 1, crash: 1, shaker: 1, tom: 2 };
+  function part(b, name) {
+    if (!b.parts) return b.I;
+    b.views ||= {};
+    return (b.views[name] ||= Object.fromEntries(
+      Object.entries(b.I).map(([k, play]) => [
+        k,
+        (...a) => {
+          const g = b.parts[name];
+          if (!g) return;
+          if (g !== 1) a[VOL[k] ?? 3] *= g;
+          play(...a);
+        },
+      ]),
+    ));
+  }
+  /** What only the following band plays: brushes while the drums are out, and the sax over a long slide */
+  function extras(b, tr, n, t) {
+    const p = b.parts,
+      S = 60 / tr.bpm / 4,
+      s = n % 16;
+    // the jazz tunes have their own brushes
+    if (p.brush && tr.mode !== 'menu' && tr.feel !== 'ballad' && s % 4 !== 1 && s % 4 !== 3 && s % 8)
+      b.I.brush(t, (s % 8 === 4 ? 0.85 : 0.25) * p.brush);
+    if (p.solo) b.I.sax(t + (s % 2 ? tr.swing * S : 0), p.solo.m, p.solo.l * S * 0.92, p.solo.end ? 0.6 : 0.68);
+  }
+
   // One sixteenth-note step of a tune, scheduled at time t
   function step(b, tr, n, t) {
+    if (b.parts) extras(b, tr, n, t);
     if (tr.mode === 'radio') return play3(b, tr, n, t);
     if (tr.mode) return play2(b, tr, n, t);
     const I = b.I,
+      D = part(b, 'drums'),
+      K = part(b, 'keys'),
+      Gt = part(b, 'guitar'),
+      Tn = part(b, 'tune'),
+      soloing = !!b.parts?.soloing,
       S = 60 / tr.bpm / 4,
       s = n % 16,
       bar = (n / 16) | 0,
@@ -953,15 +1000,15 @@ const Music = (() => {
       h = lvl[d.h[s]],
       fill = bi === 7 && s >= 12 && feel !== 'ballad';
     if (!intro || feel === 'bossa') {
-      if (k) I.kick(t, k * (feel === 'funk' ? 0.95 : 0.55) * hum());
-      if (sn && !fill) feel === 'funk' ? I.snare(t, sn * 0.75 * hum()) : feel === 'ballad' ? I.brush(t, 0.8) : I.rim(t, 0.7 * hum());
-      if (fill) feel === 'funk' ? I.snare(t, 0.35 + (s - 12) * 0.13) : I.rim(t, 0.6);
+      if (k) D.kick(t, k * (feel === 'funk' ? 0.95 : 0.55) * hum());
+      if (sn && !fill) feel === 'funk' ? D.snare(t, sn * 0.75 * hum()) : feel === 'ballad' ? D.brush(t, 0.8) : D.rim(t, 0.7 * hum());
+      if (fill) feel === 'funk' ? D.snare(t, 0.35 + (s - 12) * 0.13) : D.rim(t, 0.6);
     }
     if (feel === 'ballad') {
-      if (h) I.ride(t, h * 0.5 * hum());
-      if (s === 4 || s === 12) I.hat(t, 0.3);
+      if (h) D.ride(t, h * 0.5 * hum());
+      if (s === 4 || s === 12) D.hat(t, 0.3);
       if (s % 4 === 0 && !intro) I.brush(t, 0.22);
-    } else if (h && !(intro && bi < 2)) I.hat(t, h * (feel === 'funk' ? 0.75 : 0.42) * hum(), feel === 'funk' && s === 14 && bi % 2 === 1);
+    } else if (h && !(intro && bi < 2)) D.hat(t, h * (feel === 'funk' ? 0.75 : 0.42) * hum(), feel === 'funk' && s === 14 && bi % 2 === 1);
     if (!intro || bi > 1)
       for (const [bs, deg, l] of BASS[feel])
         if (bs === s) {
@@ -969,7 +1016,7 @@ const Music = (() => {
             r = pcIn(c.root, lo),
             nx = pcIn(next.root, lo),
             fifth = c.q === 'm7b5' ? 6 : 7;
-          I.bass(
+          part(b, 'bass').bass(
             t,
             deg === 'r'
               ? r
@@ -988,26 +1035,26 @@ const Music = (() => {
     for (const [cs0, l] of COMP[feel])
       if (cs0 === s || (split && feel === 'ballad' && s === 8 && cs0 === 10))
         voice(c, sec === 'B' ? 57 : 55).forEach((m, i) =>
-          I.keys(t + i * (feel === 'ballad' ? 0.016 : 0.004), m, l * S, (0.3 + (s ? 0 : 0.05)) * hum()),
+          K.keys(t + i * (feel === 'ballad' ? 0.016 : 0.004), m, l * S, (0.3 + (s ? 0 : 0.05)) * hum()),
         );
     if (s === 0 || (split && s === 8))
       if ((sec !== 'i' && feel !== 'bossa') || sec === 'B')
-        voice(c, 62).forEach(m => I.pad(t, m, (split ? 8 : 15) * S, sec === 'B' ? 0.55 : 0.38));
+        voice(c, 62).forEach(m => part(b, 'colour').pad(t, m, (split ? 8 : 15) * S, sec === 'B' ? 0.55 : 0.38));
     if (feel === 'funk' && !intro && 'x.xx..x..xx..x.x'[s] === 'x') {
       const v = voice(c, 64),
         mute = s % 4 !== 2;
-      v.slice(1).forEach((m, i) => I.gtr(t + i * 0.006, m, mute ? 0.035 : 0.14, (mute ? 0.34 : 0.5) * hum()));
+      v.slice(1).forEach((m, i) => Gt.gtr(t + i * 0.006, m, mute ? 0.035 : 0.14, (mute ? 0.34 : 0.5) * hum()));
     }
-    if (feel === 'bossa' && [0, 3, 6, 10, 13].includes(s)) voice(c, 52).forEach((m, i) => I.gtr(t + i * 0.009, m, 2.4 * S, 0.5 * hum()));
+    if (feel === 'bossa' && [0, 3, 6, 10, 13].includes(s)) voice(c, 52).forEach((m, i) => Gt.gtr(t + i * 0.009, m, 2.4 * S, 0.5 * hum()));
     if (feel === 'ballad' && sec === 'B' && s % 4 === 2) {
       const v = voice(c, 67);
-      I.gtr(t, v[((n / 4) | 0) % v.length], 0.7, 0.32);
+      Gt.gtr(t, v[((n / 4) | 0) % v.length], 0.7, 0.32);
     }
     const line = sec === 'A' ? tr.mA[bi] : sec === 'B' ? tr.mB[bi] : null;
-    if (line) for (const e of line) if (e.s === s) I[tr.lead](t, e.m, e.l * S * 0.93, 0.72 * hum());
-    if (sec === 's') {
+    if (line && !soloing) for (const e of line) if (e.s === s) Tn[tr.lead](t, e.m, e.l * S * 0.93, 0.72 * hum());
+    if (sec === 's' && !soloing) {
       if (s === 0) tr._solo = bi % 4 === 3 ? [] : solo(tr, cs[bi], bar);
-      for (const e of tr._solo || []) if (e.s === s) I[tr.lead](t, e.m, e.l * S * 0.85, 0.62 * hum());
+      for (const e of tr._solo || []) if (e.s === s) Tn[tr.lead](t, e.m, e.l * S * 0.85, 0.62 * hum());
     }
   }
 
@@ -1031,9 +1078,7 @@ const Music = (() => {
     return k * k * (3 - 2 * k);
   };
 
-  // Station songs: the same 8-bar sections, in parts that can be left out one by one (b.parts, all in when not set):
-  // base (drums, bass), comp (keys, guitar), lead (the tune), extra (pad and small things)
-  const ALL = { base: 1, comp: 1, lead: 1, extra: 1 };
+  // Station songs: the same 8-bar sections, each instrument in one of the parts of js/bandleader.js
   const GROOVE = {
     // x = hit, o = soft hit. bass: step, chord degree (r root, o octave, 5 fifth, a approach), length
     citypop: {
@@ -1084,7 +1129,10 @@ const Music = (() => {
     },
   };
   function play3(b, tr, n, t) {
-    const I = b.I,
+    const D = part(b, 'drums'),
+      K = part(b, 'keys'),
+      Gt = part(b, 'guitar'),
+      Cl = part(b, 'colour'),
       S = 60 / tr.bpm / 4,
       s = n % 16,
       bar = (n / 16) | 0,
@@ -1099,58 +1147,69 @@ const Music = (() => {
       lift = name === 'B',
       feel = tr.feel,
       g = GROOVE[feel],
-      on = b.parts || ALL,
       lvl = { x: 1, o: 0.42 },
       hum = () => 0.92 + Math.random() * 0.16;
     if (s % 2) t += tr.swing * S;
-    if (on.base) {
+    {
       const k = lvl[g.kick[s]],
         sn = lvl[g.snare[s]],
         h = lvl[g.hat[s]],
         fill = feel === 'citypop' && bi === 7 && s >= 12;
-      if (k) I.kick(t, k * (feel === 'citypop' ? 0.85 : 0.45) * hum());
-      if (fill) I.snare(t, 0.3 + (s - 12) * 0.12);
-      else if (sn) feel === 'citypop' ? I.snare(t, sn * 0.66 * hum()) : I.rim(t, sn * (feel === 'study' ? 0.42 : 0.66) * hum());
+      if (k) D.kick(t, k * (feel === 'citypop' ? 0.85 : 0.45) * hum());
+      if (fill) D.snare(t, 0.3 + (s - 12) * 0.12);
+      else if (sn) feel === 'citypop' ? D.snare(t, sn * 0.66 * hum()) : D.rim(t, sn * (feel === 'study' ? 0.42 : 0.66) * hum());
       if (h) {
-        if (feel === 'study') I.hat(t, h * 0.22 * hum());
-        else I.hat(t, h * (feel === 'citypop' ? 0.62 : 0.34) * hum(), feel === 'citypop' && s === 14 && bi % 2 === 1);
+        if (feel === 'study') D.hat(t, h * 0.22 * hum());
+        else D.hat(t, h * (feel === 'citypop' ? 0.62 : 0.34) * hum(), feel === 'citypop' && s === 14 && bi % 2 === 1);
       }
-      if (feel === 'study' && s % 8 === 0) I.brush(t, 0.5);
+      if (feel === 'study' && s % 8 === 0) D.brush(t, 0.5);
       for (const [a, deg, l] of g.bass)
         if (a === s) {
           const r = pcIn(c.root, 28),
             nx = pcIn(next.root, 28),
             fifth = c.q === 'm7b5' ? 6 : 7;
-          I.bass(t, deg === 'r' ? r : deg === 'o' ? r + 12 : deg === '5' ? r + fifth : nx + (nx > r ? -1 : 1), l * S * 0.9, 0.8 * hum());
+          part(b, 'bass').bass(
+            t,
+            deg === 'r' ? r : deg === 'o' ? r + 12 : deg === '5' ? r + fifth : nx + (nx > r ? -1 : 1),
+            l * S * 0.9,
+            0.8 * hum(),
+          );
         }
     }
-    if (on.comp) {
-      for (const [cp, l] of g.comp) if (cp === s) voice(c, lift ? 57 : 55).forEach((m, i) => I.keys(t + i * 0.006, m, l * S, 0.27 * hum()));
+    {
+      for (const [cp, l] of g.comp) if (cp === s) voice(c, lift ? 57 : 55).forEach((m, i) => K.keys(t + i * 0.006, m, l * S, 0.27 * hum()));
       if (feel === 'citypop' && 'x.xx..x.x.xx..x.'[s] === 'x')
         voice(c, 64)
           .slice(1)
-          .forEach((m, i) => I.gtr(t + i * 0.006, m, s % 4 === 2 ? 0.14 : 0.035, (s % 4 === 2 ? 0.46 : 0.3) * hum()));
-      if (feel === 'bossa' && [0, 3, 6, 10, 13].includes(s)) voice(c, 52).forEach((m, i) => I.gtr(t + i * 0.009, m, 2.4 * S, 0.46 * hum()));
+          .forEach((m, i) => Gt.gtr(t + i * 0.006, m, s % 4 === 2 ? 0.14 : 0.035, (s % 4 === 2 ? 0.46 : 0.3) * hum()));
+      if (feel === 'bossa' && [0, 3, 6, 10, 13].includes(s))
+        voice(c, 52).forEach((m, i) => Gt.gtr(t + i * 0.009, m, 2.4 * S, 0.46 * hum()));
       // slow broken chords under the desk lamp
       if (feel === 'study') {
         const v = voice(c, 55);
-        if (s === 0 || (split && s === 8)) v.forEach((m, i) => I.keys(t + i * 0.07, m, (split ? 7 : 12) * S, 0.2 * hum()));
-        if (s === 6 || s === 14) I.gtr(t, v[(bar + (s > 8 ? 2 : 0)) % v.length] + 12, 4 * S, 0.22 * hum());
+        if (s === 0 || (split && s === 8)) v.forEach((m, i) => K.keys(t + i * 0.07, m, (split ? 7 : 12) * S, 0.2 * hum()));
+        if (s === 6 || s === 14) K.gtr(t, v[(bar + (s > 8 ? 2 : 0)) % v.length] + 12, 4 * S, 0.22 * hum());
       }
     }
-    if (on.lead)
+    if (!b.parts?.soloing)
       for (const e of (sec.m && sec.m[bi]) || [])
-        if (e.s === s) I[tr.lead](t, e.m, e.l * S * 0.93, (tr.lead === 'keys' ? 0.42 : 0.68) * hum());
-    if (on.extra) {
+        if (e.s === s) part(b, 'tune')[tr.lead](t, e.m, e.l * S * 0.93, (tr.lead === 'keys' ? 0.42 : 0.68) * hum());
+    {
       if ((lift || feel === 'study') && (s === 0 || (split && s === 8)))
-        voice(c, 62).forEach(m => I.pad(t, m, (split ? 8 : 15) * S, feel === 'study' ? 0.26 : 0.42));
-      if (feel === 'citypop' && lift && s % 4 === 2) I.ride(t, 0.16);
+        voice(c, 62).forEach(m => Cl.pad(t, m, (split ? 8 : 15) * S, feel === 'study' ? 0.26 : 0.42));
+      if (feel === 'citypop' && lift && s % 4 === 2) Cl.ride(t, 0.16);
     }
   }
 
   // Race and menu tunes: 8-bar sections, fills at each section end
   function play2(b, tr, n, t) {
     const I = b.I,
+      D = part(b, 'drums'),
+      Bs = part(b, 'bass'),
+      K = part(b, 'keys'),
+      Cl = part(b, 'colour'),
+      Tn = part(b, 'tune'),
+      soloing = !!b.parts?.soloing,
       X = b.X,
       S = 60 / tr.bpm / 4,
       s = n % 16,
@@ -1178,12 +1237,12 @@ const Music = (() => {
     if (tr.mode === 'menu') {
       if (s === 0) I.sweep(t, S * 7.5, 0.2);
       if (s === 8) I.sweep(t, S * 7.5, 0.17);
-      if (s % 8 === 0) I.kick(t, (s ? 0.2 : 0.3) * hum());
+      if (s % 8 === 0) D.kick(t, (s ? 0.2 : 0.3) * hum());
       if (s === 4 || s === 12) {
         I.brush(t, 1.15 * hum());
-        I.hat(t, 0.34);
+        D.hat(t, 0.34);
       }
-      if ('x...x..xx...x..x'[s] === 'x') I.ride(t, (s % 4 ? 0.2 : 0.32) * hum());
+      if ('x...x..xx...x..x'[s] === 'x') D.ride(t, (s % 4 ? 0.2 : 0.32) * hum());
       if (fill && bi === 7 && s >= 12) I.brush(t, 0.3 + (s - 12) * 0.14);
       // Two-feel in A, walking in the bridge and the solo
       const walk = lift || name === 'S',
@@ -1203,12 +1262,12 @@ const Music = (() => {
                     ? r + fifth
                     : r + fifth - 12
                   : nr + (Math.random() < 0.5 ? 1 : -1);
-        I.upright(t, m, 3.7 * S, (q % 2 ? 0.44 : 0.52) * hum());
+        Bs.upright(t, m, 3.7 * S, (q % 2 ? 0.44 : 0.52) * hum());
       }
       if (!walk) {
-        if (s === 0) I.upright(t, r, 6 * S, 0.52);
-        else if (s === 8) I.upright(t, split ? r : r + fifth, 5.5 * S, 0.46);
-        else if (s === (split ? 6 : 14)) I.upright(t, nr + (nr > r ? -1 : 1), 1.8 * S, 0.36);
+        if (s === 0) Bs.upright(t, r, 6 * S, 0.52);
+        else if (s === 8) Bs.upright(t, split ? r : r + fifth, 5.5 * S, 0.46);
+        else if (s === (split ? 6 : 14)) Bs.upright(t, nr + (nr > r ? -1 : 1), 1.8 * S, 0.36);
       }
       for (const [cp, l] of split
         ? [
@@ -1219,40 +1278,43 @@ const Music = (() => {
             [0, 9],
             [10, 5],
           ])
-        if (cp === s) voice(c, 55).forEach((m, i) => I.keys(t + i * 0.018, m, l * S, (s % 8 ? 0.22 : 0.3) * hum()));
-      if (lift && (s === 0 || (split && s === 8))) voice(c, 60).forEach(m => I.pad(t, m, (split ? 8 : 15) * S, 0.3));
-      if (line) for (const e of line) if (e.s === s) I.vibes(t, e.m, e.l * S, 0.5 * hum());
-      if (name === 'S') {
+        if (cp === s) voice(c, 55).forEach((m, i) => K.keys(t + i * 0.018, m, l * S, (s % 8 ? 0.22 : 0.3) * hum()));
+      if (lift && (s === 0 || (split && s === 8))) voice(c, 60).forEach(m => Cl.pad(t, m, (split ? 8 : 15) * S, 0.3));
+      if (line && !soloing) for (const e of line) if (e.s === s) Tn.vibes(t, e.m, e.l * S, 0.5 * hum());
+      if (name === 'S' && !soloing) {
         if (s === 0) tr._solo = bi % 4 === 3 ? [] : solo(tr, cs[bi], bar);
-        for (const e of tr._solo || []) if (e.s === s && e.s % 8 !== 3) I.keys(t, e.m, e.l * S * 0.9, 0.34 * hum());
+        for (const e of tr._solo || []) if (e.s === s && e.s % 8 !== 3) Tn.keys(t, e.m, e.l * S * 0.9, 0.34 * hum());
       }
       return;
     }
-    // Intensity glides about one bar; each layer has its own window
+    // Intensity glides about one bar; each layer has its own window. A following band says for itself
     b.ix = b.ix === null ? b.ixTo : b.ix + (b.ixTo - b.ix) * 0.14;
-    const lv = { comp: ramp(0.1, 0.45, b.ix), lead: ramp(0.3, 0.65, b.ix), extra: ramp(0.7, 1, b.ix) };
+    const p = b.parts,
+      lv = p
+        ? { comp: p.guitar, lead: p.soloing ? 0 : p.tune, extra: p.colour }
+        : { comp: ramp(0.1, 0.45, b.ix), lead: ramp(0.3, 0.65, b.ix), extra: ramp(0.7, 1, b.ix) };
     for (const k in lv) {
-      b.L[k].g.gain.setTargetAtTime(lv[k], t, 0.12);
-      b.L[k].r.gain.setTargetAtTime(lv[k], t, 0.12);
+      b.L[k].g.gain.setTargetAtTime(lv[k], t, p ? 0.05 : 0.12);
+      b.L[k].r.gain.setTargetAtTime(lv[k], t, p ? 0.05 : 0.12);
     }
     const has = k => lv[k] > 0.01,
       duel = tr.feel === 'duel';
-    if (bi === 0 && s === 0) I.crash(t, lift || si === 0 ? 0.26 : 0.17);
+    if (bi === 0 && s === 0) D.crash(t, lift || si === 0 ? 0.26 : 0.17);
     // Drums
     if (duel ? s % 4 === 0 || (lift && s === 14) : 'x.....x.x.x....x'[s] === 'x' || (s === 4 && lift))
-      I.thump(t, (s % 8 ? 0.66 : 0.76) * hum());
+      D.thump(t, (s % 8 ? 0.66 : 0.76) * hum());
     if (!fill) {
-      if (s === 4 || s === 12) I.snare(t, 0.56 * hum());
-      else if (!duel && (s === 7 || s === 9 || s === 15)) I.snare(t, 0.13 * hum());
-      if (duel) I.hat(t, (s % 4 === 2 ? 0.7 : s % 2 ? 0.24 : 0.34) * hum(), s % 4 === 2);
-      else I.hat(t, (s % 4 === 0 ? 0.7 : s % 2 ? 0.3 : 0.5) * hum(), s === 14 && bi % 2 === 1);
+      if (s === 4 || s === 12) D.snare(t, 0.56 * hum());
+      else if (!duel && (s === 7 || s === 9 || s === 15)) D.snare(t, 0.13 * hum());
+      if (duel) D.hat(t, (s % 4 === 2 ? 0.7 : s % 2 ? 0.24 : 0.34) * hum(), s % 4 === 2);
+      else D.hat(t, (s % 4 === 0 ? 0.7 : s % 2 ? 0.3 : 0.5) * hum(), s === 14 && bi % 2 === 1);
     } else {
       if (s >= 12 || s === 10) {
-        I.snare(t, 0.24 + (s - 10) * 0.065);
-        if (s >= 12) I.tom(t, [190, 155, 122, 96][s - 12], 0.42);
-      } else if (s % 2 === 0) I.snare(t, 0.44);
+        D.snare(t, 0.24 + (s - 10) * 0.065);
+        if (s >= 12) D.tom(t, [190, 155, 122, 96][s - 12], 0.42);
+      } else if (s % 2 === 0) D.snare(t, 0.44);
     }
-    if (lift && s % 2 === 0 && !fill) I.ride(t, (s % 4 ? 0.18 : 0.26) * hum());
+    if (lift && s % 2 === 0 && !fill) D.ride(t, (s % 4 ? 0.18 : 0.26) * hum());
     // Bass
     if (duel) {
       if (s % 2 === 0) {
@@ -1260,8 +1322,8 @@ const Music = (() => {
           m = split
             ? [r, r + 12, r + fifth, nr + (nr > r ? -1 : 1)][q / 2]
             : [r, r, r + 12, r, r + fifth, r + sev, r + 12, s < 8 ? r + fifth : nr + (nr > r ? -1 : 1)][s / 2];
-        I.slap(t, m, 1.6 * S, (s % 4 ? 0.66 : 0.82) * hum(), s % 4 === 2 && m >= r + 12);
-      } else if (s === 7 || s === 15) I.slap(t, r, 0.7 * S, 0.4);
+        Bs.slap(t, m, 1.6 * S, (s % 4 ? 0.66 : 0.82) * hum(), s % 4 === 2 && m >= r + 12);
+      } else if (s === 7 || s === 15) Bs.slap(t, r, 0.7 * S, 0.4);
     } else {
       const pat = split
         ? [
@@ -1285,7 +1347,7 @@ const Music = (() => {
             [13, r + 12, 1, 1],
             [14, nr + (nr > r ? -1 : 1), 2],
           ];
-      for (const [a, m, l, p] of list) if (a === s) I.slap(t, m, l * S * 0.9, (p ? 0.62 : 0.84) * hum(), p);
+      for (const [a, m, l, p] of list) if (a === s) Bs.slap(t, m, l * S * 0.9, (p ? 0.62 : 0.84) * hum(), p);
     }
     // Keys
     for (const [cp, l] of split
@@ -1307,8 +1369,8 @@ const Music = (() => {
             [6, 2],
             [11, 4],
           ])
-      if (cp === s) voice(c, lift ? 57 : 55).forEach((m, i) => I.keys(t + i * 0.004, m, l * S, 0.3 * hum()));
-    if (lift && (s === 0 || (split && s === 8))) voice(c, 64).forEach(m => I.pad(t, m, (split ? 8 : 15) * S, 0.48));
+      if (cp === s) voice(c, lift ? 57 : 55).forEach((m, i) => K.keys(t + i * 0.004, m, l * S, 0.3 * hum()));
+    if (lift && (s === 0 || (split && s === 8))) voice(c, 64).forEach(m => Cl.pad(t, m, (split ? 8 : 15) * S, 0.48));
     // Chanks and shaker
     if (has('comp')) {
       const p = duel ? '..x...xx..x...x.' : 'x.xx..x.x.xx..x.';
@@ -2129,6 +2191,9 @@ const Music = (() => {
     if (next < now - 2) next = now + 0.06;
     while (next < now + ahead) {
       if (P.turn?.(n)) return; // the song is over and the radio has put on another
+      const tune = TRACKS[P.track];
+      b.parts = P.band ? P.band.step(n % 16, chordAt(tune, n)) : null;
+      if (n % 4 === 0) ((P.beatAt = next), (P.beatLen = 60 / tune.bpm));
       // the page was busy for a moment: what should have sounded by now is left out, or it would all come at once
       if (next > now + 0.004) step(b, tr, n, next);
       q.push([next, n]);
@@ -2212,6 +2277,10 @@ const Music = (() => {
     s(amb.road.g, v * (0.13 + tunnel * 0.16) * (1 - inside * 0.45));
     if (eng) s(eng.verb, tunnel * 0.35);
   };
+  /** Is this moment on the beat, as it is heard? */
+  P.onBeat = () =>
+    !!(P.on && P.beatLen && b?.ac.state === 'running') &&
+    onTime(b.ac.currentTime, b.ac.outputLatency || b.ac.baseLatency || 0, P.beatAt, P.beatLen);
   P.intensity = x => {
     mix = Math.min(1, Math.max(0, +x || 0));
     if (b) b.ixTo = mix;
@@ -2286,6 +2355,6 @@ const Music = (() => {
       o.stop(t + 0.4);
     });
   };
-  return { TRACKS, P, band, step, engineRig, skidRig, sfxPlay, VOICES };
+  return { TRACKS, P, band, step, chordAt, engineRig, skidRig, sfxPlay, VOICES };
 })();
 export default Music;
