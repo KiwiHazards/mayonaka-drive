@@ -206,7 +206,9 @@ if (PART === 'cuts') {
     const w = C.E.worlds()[S.di],
       list = [];
     w.group.traverse(o => {
-      if (o.isMesh && !o.isInstancedMesh && o.material && !o.material.transparent && o.material.depthWrite !== false) list.push(o);
+      let seen = true;
+      for (let a = o; a && a !== w.group; a = a.parent) seen &&= a.visible; // not the hidden centre barrier
+      if (seen && o.isMesh && !o.isInstancedMesh && o.material && !o.material.transparent && o.material.depthWrite !== false) list.push(o);
     });
     return list;
   };

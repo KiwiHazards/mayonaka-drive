@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Film replays without the game (exits with 1): which moments are chosen, how long the film is, where the shots begin and
 // end, the float tape's accuracy and memory, and the test for a camera inside a car. The game itself: tools/page/replay.js.
+// `PORT=8123 node tools/replay.mjs touch [W H]` with a server running: Watch it and every button of the film by real touches.
 import { Tape } from '../js/rewind.js';
 import { RATE, LIMIT, HEAD, CAR } from '../js/replay.js';
 import { moments, cut, filmLength, inside, SHOTS, SUITS, INSIDE, LEAST, MOST } from '../js/director.js';
@@ -98,6 +99,55 @@ ok(worst < 0.05, `a place read back is within ${(worst * 1000).toFixed(2)} mm`);
 const car = { x: 10, y: 0, z: 5, qx: 0, qy: Math.SQRT1_2, qz: 0, qw: Math.SQRT1_2, len: 8, wid: 2.4 };
 ok(inside({ x: 13.5, y: 1, z: 5 }, car) && !inside({ x: 10, y: 1, z: 8.5 }, car), 'a turned truck: along it is inside, beside it not');
 ok(!inside({ x: 10, y: 4.5, z: 5 }, car), 'over its roof is not');
+
+// ---- by real touches, on a phone
+if (process.argv[2] === 'touch') {
+  const { createRequire } = await import('node:module'),
+    pw = createRequire(import.meta.url)('playwright'),
+    [W = 390, H = 844] = process.argv.slice(3).map(Number),
+    b = await pw.chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }),
+    p = await b.newPage({ viewport: { width: W, height: H }, hasTouch: true, isMobile: true });
+  p.on('pageerror', e => ok(false, 'error on the page: ' + e.message));
+  await p.goto(`http://localhost:${process.env.PORT || 8123}/index.html?dev`);
+  await p.waitForFunction('window.__drive&&window.__drive.ready', null, { timeout: 90000 });
+  await p.evaluate(async () => {
+    const D = __drive,
+      C = D.camp();
+    await D.startCampaign();
+    D.menu().close();
+    C.career.pickStarter('tsubame');
+    C.roam();
+    C.start('drag1');
+    D.held.gas = true;
+    for (let i = 0; i < 3600 && !D.menu().isOpen; i++) {
+      D.S.t += 1 / 60;
+      C.update(1 / 60);
+      D.pose(1 / 60);
+    }
+    D.held.gas = false;
+    D.frame(0.016, true);
+  });
+  const tap = async k => {
+      await p.locator(`[data-k="${k}"]`).last().tap({ timeout: 60000 });
+      return p.evaluate(() => {
+        const C = __drive.camp(),
+          R = C.replay;
+        return { on: R.on, paused: R.paused, slow: R.slow, mine: R.mine, photo: __drive.S.photo, screen: __drive.menu().screen };
+      });
+    },
+    size = `${W} by ${H}: `;
+  let s = await tap('watch');
+  ok(s.on && !s.screen, size + 'a tap on Watch it starts the film');
+  ok((await tap('pause')).paused, '  Pause');
+  ok((await tap('pause')).paused === false, '  Play');
+  ok((await tap('camera')).mine === 0, '  Camera');
+  ok((await tap('slow')).slow, '  Slow');
+  ok((await tap('photo')).photo, '  Photo');
+  ok(!(await tap('photo')).photo, '  Back from the photo');
+  s = await tap('leave');
+  ok(!s.on && s.screen === 'results', '  Leave, back on the results');
+  await b.close();
+}
 
 console.log(bad ? `${bad} FAILED` : 'all passed');
 process.exit(bad ? 1 : 0);
