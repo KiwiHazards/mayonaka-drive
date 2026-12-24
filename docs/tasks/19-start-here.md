@@ -9,7 +9,7 @@ Plans for the next features, taken from the best racing games and some that are 
 | 22 | [Tokyo Drift pack](22-tokyo-drift.md) | big | done |
 | 23 | [The city plays along](23-city-plays-along.md) | big | done |
 | 24 | [Last train](24-last-train.md) | medium | B |
-| 25 | [Night taxi](25-night-taxi.md) | medium | A |
+| 25 | [Night taxi](25-night-taxi.md) | medium | being built |
 | 26 | [Lights out](26-lights-out.md) | medium | done |
 | 27 | [Your car remembers](27-car-remembers.md) | medium | A |
 | 28 | [A rival who learns you](28-mystery-rival.md) | medium | A |
@@ -23,7 +23,7 @@ Plans for the next features, taken from the best racing games and some that are 
 | 36 | [The gutter trick](36-gutter-trick.md) | small | B |
 | 37 | [Jump into traffic](37-jump-in.md) | big | A |
 | 38 | [Slide boost](38-slide-boost.md) | small | B |
-| 39 | [Film replays](39-replays.md) | big | after 30 |
+| 39 | [Film replays](39-replays.md) | big | done |
 | 40 | [Racing online](40-online-races.md) | very big | not wanted |
 | 41 | [Radio stations and music panel](41-radio.md) | big | done |
 | 42 | [One save on every device](42-save-sync.md) | medium | A |

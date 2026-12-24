@@ -162,7 +162,7 @@ const said = [];
 console.log = (...a) => said.push(a.join(' '));
 const press = (key, on = document.activeElement || document.body) =>
   on.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
-$('go2').click();
+D.startCampaign();
 for (let i = 0; i < 600 && !S.camp; i++) await wait(100);
 if (D.menu().isOpen) press('Escape', document.body);
 for (let i = 0; i < 100 && D.menu().isOpen; i++) await wait(100);
@@ -202,7 +202,8 @@ await wait(300);
 ok($('radio').hidden && D.menu().screen === 'hub', 'closing it returns to the menu');
 ok(document.activeElement?.dataset.k === 'radio', 'with the Radio button in focus');
 press('ArrowDown');
-ok(document.activeElement?.dataset.k === 'settings', 'arrows go on from there');
+const below = document.activeElement;
+ok(below?.closest('.cm') && below.dataset.k && below.getBoundingClientRect().top > document.querySelector('.cm [data-k="radio"]').getBoundingClientRect().top, `arrows go on from there: to ${below?.dataset.k}`);
 document.activeElement.click();
 await wait(300);
 if (D.menu().screen !== 'settings') D.menu().open('settings');

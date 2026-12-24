@@ -5,7 +5,7 @@ Last updated 23 December 2026.
 Repository: https://github.com/KiwiHazards/mayonaka-drive (public), default branch `main`.
 
 ## Live
-Artifact "Mayonaka drive: Tokyo", https://claude.ai/artifact/WRfDi1CqaMZNJMfxJpdX91 (public). Everything in `main` up to the commit that wrote this line, version `1798073758-6d5d`.
+Artifact "Mayonaka drive: Tokyo", https://claude.ai/artifact/WRfDi1CqaMZNJMfxJpdX91 (public). Version `1798073758-6d5d`: `main` as it was at commit 340b334. Not in the artifact yet, only on the website: rewind, the radio and the small radio, the band that follows your driving, long lists by keyboard.
 Newest part: lessons and How to play, a clean screen while driving, the race map, reversing, hitboxes and walls. Drifting is new too: the handbrake turns the car for as long as it is held (90s and 180s), slides hold at 25 to 50 degrees and swing over, all in `swing` and `loosen` in js/drive.js, checked by `tools/slides.mjs`. While no slide is on, the physics are bit for bit what they were. Its feel has not been judged by hand. Before that: start-up screens (HZRDS Studios, Chameleon Camps, autosave notice, start screen), save account, autosave icon, FPS counter. Start-up smoothness and its sounds have not been judged on real hardware.
 
 ## Rewind
@@ -130,6 +130,31 @@ Open:
 - Rivals in highway battles do not follow: the battle ends when you take an exit.
 - Not tried on a phone.
 - Opening the campaign takes about a fifth longer than before (16 s instead of 13 on the test machine, with software drawing).
+
+## Film replays
+After a race, duel, time trial, drag race or the bridge jump (pink slips and rematches too) the results have **Watch it**:
+a film of 30 to 60 seconds. It always has the start, the end, the biggest slide, the closest pass and any jump; a short race,
+drag or jump is shown again slowly from other places. A director looks ahead in the recording, picks an angle that is clear
+for the whole shot and cuts on the half bar of the tune. Pause, Camera (the director, then each of the game's cameras), Slow,
+Photo from any moment, Leave. Keys Space, C, S, P, Esc and arrows; touch; a gamepad can pause, change camera and leave.
+
+Recording: every car's place ten times a second in floats, at most three minutes (the newest), about 2.3 MB with a full
+road. Never saved, thrown away on the next event or on driving off. Nothing else costs anything until Watch it is pressed.
+No physics, traffic, clock or money runs while watching, and everything moved is put back.
+
+**Slip roads and the parking garage's door:** both are shut during every event (`Campaign.shut` calls `ramps.open(false)`,
+`Door.step` lowers the shutter), and only events are recorded, so a film crosses neither. As a guard, should a car get
+through, the tape starts again on the other side. The downhill time trial inside the garage (`down4`) has its film.
+
+Checked (headless): places within 0.01 cm of the race over seven events; 100 cuts in each of districts 0 to 5 with no camera
+in a car and no wall between a director's camera and the car; money, save, cars, district and camera as before after leaving
+at any moment; real touches on every button at 390x844 and 844x390; casual 0.0 and physics identical against the live build.
+
+Not checked by a person:
+- How it looks moving: the timing of the cuts to the music, whether the angles are good television.
+- A real iPhone, a real gamepad, real frame rate, and the time the director takes to plan on a phone (it runs once, on the
+  press of Watch it).
+- A film after a pink slip race or a rematch (the button is hooked to their screens the same way).
 
 ## Lines that begin at the car (road and maps)
 

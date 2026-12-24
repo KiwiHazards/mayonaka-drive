@@ -6,7 +6,7 @@ let src = fs.readFileSync(file.includes('/') && fs.existsSync(file) ? file : her
 
 const b = await pw.chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: +W, height: +H }, ...(process.env.TOUCH ? { hasTouch: true, isMobile: true, permissions: ['accelerometer', 'gyroscope'] } : {}) }); p.on('pageerror', e => console.log('PAGE ERROR', e.message, e.stack?.slice(0, 700))); p.on('console', m => m.type() === 'error' && console.log('error', m.text().slice(0, 900)));
 await p.exposeFunction('save', (n, u) => fs.writeFileSync(`${out}-${n}.png`, Buffer.from(u.split(',')[1], 'base64')));
-await p.exposeFunction('photo', n => p.screenshot({ path: `${out}-${n}.png`, timeout: 30000 })); // the whole page, menus and all
+await p.exposeFunction('photo', n => p.screenshot({ path: `${out}-${n}.png`, timeout: 30000 * (process.env.SLOW || 1) })); // the whole page, menus and all
 if (process.env.TOUCH) await p.addInitScript(() => (localStorage['mayonaka.touch'] = '{"tilt":true}')); // the options of js/thumbs.js
 await p.addInitScript(() => addEventListener('DOMContentLoaded', () => { if (!window.keepui) { const s = document.createElement('style'); s.textContent = '#deck,#title,#toast,#touch{display:none!important}'; document.head.append(s); } }));
 await p.goto(`http://localhost:${port}/index.html?dev`); await p.waitForFunction('window.__drive&&window.__drive.ready', null, { timeout: 45000 }).catch(e => console.log('not ready')); 

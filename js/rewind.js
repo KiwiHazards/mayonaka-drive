@@ -81,14 +81,14 @@ export class Reel {
 
 /** A ring of frames. list(reel, ctx) names what a frame holds */
 export class Tape {
-  constructor(frames, width = WIDTH) {
+  constructor(frames, width = WIDTH, Store = Float64Array) {
     this.cap = frames;
     this.width = width;
-    this.data = new Float64Array(frames * width);
+    this.data = new Store(frames * width); // films keep floats, half the size
     this.kinds = new Uint8Array(frames * width);
     this.times = new Float64Array(frames);
     this.used = new Int32Array(frames);
-    this.mix = new Float64Array(width);
+    this.mix = new Store(width);
     this.reel = new Reel();
     this.clear();
   }

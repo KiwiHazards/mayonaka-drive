@@ -1,0 +1,97 @@
+/* Film replays (js/replay.js): a tag above and a row of buttons below, nothing over the middle of the road */
+#replay {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom))
+    max(8px, env(safe-area-inset-left));
+  color: #f4ead8;
+}
+#replay p {
+  align-self: flex-start;
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  text-shadow: 2px 2px 0 #0b0920;
+  padding: 4px 10px;
+  background: #171232b0;
+}
+#replay p strong {
+  font-size: 18px;
+  color: #ff9ec4;
+}
+#replay p small {
+  color: #8ff5dc;
+}
+#replay p b {
+  font-weight: normal;
+  opacity: 0.85;
+}
+#replay p em {
+  font-style: normal;
+  color: #ffd27a;
+}
+#replay nav {
+  display: flex;
+  gap: 6px;
+  width: min(100%, 560px);
+  pointer-events: auto;
+}
+#replay button {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 2px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font: inherit;
+  font-size: 15px;
+  color: #f4ead8;
+  background: #171232d0;
+  border: 2px solid #4a3d70;
+  border-radius: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+#replay button:focus-visible {
+  outline: 3px solid #8ff5dc;
+  outline-offset: 1px;
+}
+#replay button[aria-pressed='true'] {
+  border-color: #ffd27a;
+  color: #ffd27a;
+}
+#replay kbd {
+  font: inherit;
+  font-size: 11px;
+  opacity: 0.55;
+}
+@media (hover: none) {
+  #replay kbd {
+    display: none;
+  }
+}
+/* in photo mode only the way back stays */
+#replay.photo p,
+#replay.photo button:not([data-k='photo']) {
+  display: none;
+}
+#replay.photo nav {
+  justify-content: flex-end;
+  pointer-events: none;
+}
+#replay.photo button {
+  flex: 0 0 96px;
+  pointer-events: auto;
+}
+body.replaying :is(#dash, #touch, #deck, #more, #hub, #now, #toast, #corner, #lesson, #mailnote, #dawn-note, #rewind, #radio, #miniradio) {
+  display: none !important;
+}
