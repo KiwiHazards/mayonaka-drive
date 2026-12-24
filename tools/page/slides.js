@@ -60,7 +60,7 @@ function ninety(road, c, dir, side, kmh, before, watch) {
   return o;
 }
 const list = [];
-for (const r of N.ROADS.filter(r => r.di === 3))
+for (const r of N.ROADS.filter(r => r.di === 3 && !r.ramp))
   for (const c of N.ROAD[r.id].cross) for (const dir of [1, -1]) list.push([r.id, { ...c, road: c.road }, dir]);
 for (const kmh of [60, 75, 90]) {
   let tried = 0,

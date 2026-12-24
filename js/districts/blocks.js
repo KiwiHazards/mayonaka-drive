@@ -7,6 +7,8 @@ import { ginza } from './quarters/ginza.js';
 import * as K from './quarters/common.js';
 import { VIA } from './viaduct.js';
 import { shopSpans } from './quarters/shoplots.js';
+import { DOOR, AT } from '../garageroad.js';
+import { inGarage, inMouth, buildFront, PITS } from './mouth.js';
 
 const Y = 0.16, // pavement height
   END = 24.8, // width of what closes a road
@@ -33,30 +35,32 @@ export function buildBlocks(layer, blocks, grid) {
   };
   const M = new THREE.Matrix4(),
     v = new THREE.Vector3();
-  /** a drawing context for a lot whose frame stands at x, z turned by ry */
-  function context(x, z, ry, w, D, shift = 0) {
-    M.makeRotationY(ry).setPosition(x, Y, z);
+  /** a drawing context for a lot whose frame stands at x, z turned by ry. gone: nothing of it is kept, so that the houses after it are the same */
+  function context(x, z, ry, w, D, shift = 0, gone = false, y = Y) {
+    M.makeRotationY(ry).setPosition(x, y, z);
     const world = M.clone(),
       c = {
         w,
         D,
         shift,
         r,
-        m: layer.solid(x, z).at(world),
-        d: detail(x, z).at(world),
-        g: layer.haze(x, z).at(world),
+        m: (gone ? new Mesher() : layer.solid(x, z)).at(world),
+        d: (gone ? new Mesher() : detail(x, z)).at(world),
+        g: (gone ? new Mesher() : layer.haze(x, z)).at(world),
         lamp(lx, ly, lz, o) {
+          if (gone) return;
           c.m.at(c.m.M);
           v.set(lx, ly, lz).applyMatrix4(c.m.M);
           layer.lamp(v.x, v.y, v.z, o);
         },
         steam(lx, ly, lz, s = 1) {
           v.set(lx, ly, lz).applyMatrix4(c.m.M);
-          steam.push([v.x, v.y, v.z, s, r()]);
+          const k = r();
+          if (!gone) steam.push([v.x, v.y, v.z, s, k]);
         },
         spin(lx, ly, lz, s = 1) {
           v.set(lx, ly, lz).applyMatrix4(c.m.M);
-          spins.push([v.x, v.y, v.z, s]);
+          if (!gone) spins.push([v.x, v.y, v.z, s]);
         },
       };
     return c;
@@ -112,7 +116,8 @@ export function buildBlocks(layer, blocks, grid) {
         D = Math.min(Q.depth, (along ? bd : bw) / 2);
       let from = lo,
         i = 0;
-      const shift = (bi * 5 + side.charCodeAt(0)) % 17;
+      const shift = (bi * 5 + side.charCodeAt(0)) % 17,
+        mouth = f.road === DOOR.road && side === 'e' && lo < AT.z && hi > AT.z ? [1e9, -1e9] : null; // the way into the parking garage
       for (const [a, z] of [...taken[side].sort((p, q) => p[0] - q[0]), [hi, hi]]) {
         let len = a - from;
         while (len > 2.5) {
@@ -120,7 +125,9 @@ export function buildBlocks(layer, blocks, grid) {
           let w = wl + r() * (wh - wl);
           if (len - w < wl) w = len <= wh * 1.15 ? len : len / 2;
           const mid = from + w / 2,
-            c = context(along ? mid : edge, along ? edge : mid, RY[side], w, D, shift);
+            gone = !!mouth && inMouth(from, from + w),
+            c = context(along ? mid : edge, along ? edge : mid, RY[side], w, D, shift, gone);
+          if (gone) ((mouth[0] = Math.min(mouth[0], from)), (mouth[1] = Math.max(mouth[1], from + w)));
           if (w < 4) K.body(c, 0, 0, w, 9, D, { wall: pick(r, Q.mid.walls), style: 0, seed: r() });
           else Q.front(c, i++);
           from += w;
@@ -128,10 +135,23 @@ export function buildBlocks(layer, blocks, grid) {
         }
         from = Math.max(from, z);
       }
+      if (mouth) buildFront(context(edge, AT.z, RY[side], 12, D, 0, false, 0), layer.atlas, AT.z - mouth[1], AT.z - mouth[0]);
     }
     // ground, and the taller buildings behind the front row
     const g = layer.solid(cx, cz).at(new THREE.Matrix4());
-    g.set('#24202a', 0.02).quad([b.x0, Y - 0.005, b.z1], [b.x1, Y - 0.005, b.z1], [b.x1, Y - 0.005, b.z0], [b.x0, Y - 0.005, b.z0]);
+    const floor = (x0, z0, x1, z1, y = Y - 0.005) => g.quad([x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0]);
+    g.set('#24202a', 0.02);
+    if (b.x0 < AT.x && b.x1 > AT.x - 40 && b.z0 < AT.z && b.z1 > AT.z) {
+      // lower under the ramp of the parking garage
+      const [[ax, az, bx, bz], [, cz, dx, dz]] = PITS;
+      floor(b.x0, b.z0, ax, b.z1);
+      floor(ax, b.z0, bx, az);
+      if (b.z1 > bz) floor(ax, bz, bx, b.z1);
+      floor(ax, az, bx, Math.min(bz, b.z1), -0.14);
+      floor(bx, b.z0, b.x1, cz);
+      floor(bx, dz, b.x1, b.z1);
+      floor(bx, cz, b.x1, dz, -0.14);
+    } else floor(b.x0, b.z0, b.x1, b.z1);
     const inset = s => (sides.has(s) ? Q.depth + 0.8 : 1),
       x0 = b.x0 + inset('w'),
       x1 = b.x1 - inset('e'),
@@ -146,7 +166,7 @@ export function buildBlocks(layer, blocks, grid) {
       for (let k = 0; k < nz; k++) {
         const x = x0 + (i + 0.5) * sx,
           z = z0 + (k + 0.5) * sz,
-          m = layer.solid(x, z).at(new THREE.Matrix4()),
+          m = (inGarage(x, z, sx, sz) ? new Mesher() : layer.solid(x, z)).at(new THREE.Matrix4()),
           [hl, hh] = Q.mid.h,
           h = hl + r() * (hh - hl) * (i && k && i < nx - 1 && k < nz - 1 ? 1 : 0.75),
           w = sx - 1.5 - r() * 3,

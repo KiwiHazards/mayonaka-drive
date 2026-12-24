@@ -4,6 +4,7 @@
 // back on leaving. Which moments and angles: js/director.js.
 import { THREE, clamp } from './kit.js';
 import { ROADS, ROAD, DOWN } from './net.js';
+import { GARAGE } from './garageroad.js';
 import { CAMS, Rig } from './cams.js';
 import { Tape } from './rewind.js';
 import { SHOTS, SUITS, INSIDE, moments, cut, filmLength, inside } from './director.js';
@@ -115,7 +116,7 @@ export class Replay {
   }
   make() {
     const c = this.camp,
-      traffic = c.E.traffic,
+      traffic = [...c.E.traffic], // our own list: the slip roads take cars out of the game's and put them back at its end
       cars = traffic.length + c.rivals.length;
     this.traffic = traffic;
     this.rivals = [...c.rivals];
@@ -135,6 +136,12 @@ export class Replay {
       return;
     }
     if (!this.tape) this.make();
+    // The slip roads and the garage's door are shut during an event. Should a car get through all the same, the film
+    // begins on the other side: a tape never holds a crossing
+    const inside = c.E.S.di === GARAGE;
+    if (c.ramps.on || (this.tape.n && inside !== this.inside)) this.tape.clear();
+    this.inside = inside;
+    if (c.ramps.on) return;
     this.clock += dt;
     this.acc += dt;
     // a rewind has taken the race back: what was taken back is not in the film

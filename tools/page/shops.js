@@ -104,7 +104,7 @@ for (const l of LOTS) {
 
 // ---- how far any place downtown is from a garage, by road
 const far = [];
-for (const R of N.ROADS.filter(r => r.di === 3))
+for (const R of N.ROADS.filter(r => r.di === 3 && !r.ramp))
   for (let s = R.from; s < R.to; s += 40) {
     const p = N.plan(R.id, s);
     if (R.gated && (s < 320 || s > R.len - 320)) continue;

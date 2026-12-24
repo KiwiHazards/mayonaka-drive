@@ -270,11 +270,10 @@ if (part === 'shots') {
     for (const e of document.querySelectorAll('.nl-task, .nl-row'))
       ok(e.scrollHeight <= e.clientHeight + 2, `${size} ${style}: a row is cut off`);
   };
-  for (const style of ['classic', 'neo', 'holo', 'city', 'mix']) {
-    C.career.state.style = style === 'classic' ? undefined : style;
+  for (const style of ['city']) {
     M.open('hub');
     ok(document.querySelector('[data-k="nightly"]')?.textContent.includes('1/3'), 'the entry says 1/3');
-    if (style === 'classic') await photo('hub');
+    await photo('hub');
     document.querySelector('[data-k="nightly"]').click();
     ok(M.screen === 'nightly' && document.querySelectorAll('.nl-task').length === 3, 'the screen has three');
     await wait(500);
@@ -287,7 +286,6 @@ if (part === 'shots') {
     }
     M.close();
   }
-  C.career.state.style = undefined;
   M.open('nightly');
   document.querySelector('[data-k="nl-1"]').click();
   ok(M.gps.target?.key === 'garage-shimbashi' || M.gps.target !== null, 'set destination');

@@ -2,7 +2,7 @@
 import { Body } from './drive.js';
 import { GROUPS, SLIDERS, SLIDER, PRESETS, preset, range, clean } from './setup.js';
 import { AIMS, NIGHT, read as readNight, picture, suggest, work, fitting } from './gen.js';
-import { HIRE, CLASSES, PARTS, PART_IDS, PART_LEVELS, ratingOf } from './career.js';
+import { HIRE, CLASSES, PARTS, PART_IDS, PART_LEVELS, X_LEVEL, ratingOf } from './career.js';
 
 const DT = 1 / 60,
   FLAT = { curve: () => 0, half: 1e6, wet: 0, draft: 0 },
@@ -367,7 +367,7 @@ export function createTuner(kit) {
     const carState = career.state.cars[id],
       levels = carState.parts,
       have = Object.fromEntries(PART_IDS.map(p => [p, career.ownedLevel(id, p)])),
-      lowest = CLASSES.indexOf(ratingOf(id, {}).class),
+      lowest = CLASSES.indexOf(ratingOf(id, levels.swap ? { swap: 1 } : {}).class),
       current = career.rating(id).class;
     sel.cls ||= {};
     const cls = sel.cls[id] && CLASSES.indexOf(sel.cls[id]) >= lowest ? sel.cls[id] : current;
@@ -391,7 +391,7 @@ export function createTuner(kit) {
       ),
     ];
     const j = job('p' + JSON.stringify([id, aim, cls, night, levels, have, base]), () =>
-      fitting(id, r, { levels: { ...levels }, have, cost: p => career.partCost(id, p) }, cls, aim, base),
+      fitting(id, r, { levels: { ...levels }, have, cost: p => (career.partLack(id, p) ? null : career.partCost(id, p)) }, cls, aim, base),
     );
     if (!j) return [...out, busy()];
     const x = j.out;
@@ -423,7 +423,7 @@ export function createTuner(kit) {
         h(
           'div',
           { class: 'tn-note' },
-          h('p', { text: `Buy next: ${PART_LEVELS[part][level]}, ${money(cost)}.` }),
+          h('p', { text: `Buy next: ${PART_LEVELS[part][level]}, ${money(cost)}${level === X_LEVEL ? ' and a prototype token' : ''}.` }),
           h('p', { text: says[0].toUpperCase() + says.slice(1) }),
           button(`See it under ${PARTS[part].name}`, () => kit.tuneAt(id, part), { 'data-k': 'gen-buy' }),
         ),

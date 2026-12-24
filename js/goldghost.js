@@ -10,9 +10,13 @@ import { ROADS, ROAD, DOWN, SWAP, exits } from './net.js';
 import { profile, accel } from './drive.js';
 import { runRoute } from './runs.js';
 import { into, RATE } from './ghost.js';
+import { specOf } from './career.js';
 
 /** The stock car of each class that gold times are found with (campaign.js) */
-export const REF = { D: 'tsubame', C: 'kagero', B: 'suisei', A: 'raiden', S: 'gekko' };
+export const REF = { D: 'tsubame', C: 'kagero', B: 'suisei', A: 'raiden', S: 'gekko', X: 'gekko' };
+/** Class X has no stock car: it is measured by a Gekko that has only just got there */
+const REF_X = Object.fromEntries(['engine', 'turbo', 'gearbox', 'tyres', 'suspension', 'brakes', 'weight', 'aero'].map(p => [p, 2]));
+export const refSpec = cls => specOf(REF[cls], cls === 'X' ? REF_X : {});
 /** The car the gold ghost is seen as, by the event's chapter */
 export const GOLD_CAR = { 1: 'tsubame', 2: 'kagero', 3: 'suisei', 4: 'raiden', 5: 'gekko' };
 

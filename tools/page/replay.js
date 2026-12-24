@@ -78,6 +78,7 @@ if (PART === 'exact') {
   const list = [first('race', e => !e.drag && !e.road), first('duel', e => !e.city), first('time', e => !e.road), EVENTS.find(e => e.drag), first('jump')].filter(Boolean);
   const city = first('race', e => e.city);
   if (city) list.push(city);
+  list.push(EVENTS.find(e => e.id === 'down4')); // the parking garage
   for (const ev of list) {
     const seen = new Map();
     run(ev.id, {

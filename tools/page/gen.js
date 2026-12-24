@@ -29,7 +29,6 @@ D.shot({ d: 1, s: 500 });
 C.career.replace({ cash: 500000, cars: { tsubame: {} }, current: 'tsubame' });
 C.enterMode();
 S.run = true;
-document.getElementById('title')?.remove();
 C.roam();
 C.E.pop = () => {};
 

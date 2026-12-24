@@ -4,9 +4,9 @@
 // The top half is pure data (runs in Node, see tools/ghost.mjs); the car, the HUD number and the menu rows follow.
 import { THREE, U, clamp, lean } from './kit.js';
 import { ROADS, ROAD, DOWN, SWAP, exits, reproject } from './net.js';
-import { eventById, eventLength, CAR_STATS, specOf } from './career.js';
+import { eventById, eventLength, CAR_STATS } from './career.js';
 import { modelOf } from './finds.js';
-import { goldRun, REF, GOLD_CAR } from './goldghost.js';
+import { goldRun, refSpec, GOLD_CAR } from './goldghost.js';
 
 /** Raise this whenever a change to the driving makes old runs unfair or wrong: ghosts that carry another number are ignored */
 export const PHYSICS = 1;
@@ -648,7 +648,7 @@ export class Ghost {
     if (this.gold) {
       const gold = c.par[0],
         key = `${ev.id} ${c.cls} ${gold}`;
-      this.run = this.golds[key] ||= goldRun(ev, gold, specOf(REF[c.cls]));
+      this.run = this.golds[key] ||= goldRun(ev, gold, refSpec(c.cls));
       this.time = gold;
     } else {
       this.run = K;

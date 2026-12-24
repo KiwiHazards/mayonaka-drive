@@ -1,4 +1,4 @@
-// PORT=8123 node tools/page.mjs OUT page/fitted.js [SHEETS=0] : the bought parts on the car (js/fitted.js).
+// PORT=8123 node tools/page.mjs OUT page/fitted.js [SHEETS=0] [FULLX=4] : the bought parts on the car (js/fitted.js).
 // OUT-front.png, -side.png, -rear.png: all seven cars, as built and with everything at level 3.
 // Prints ok and FAIL lines: parts set and unset at random leave the car exactly as built (player's and rival's), nothing outside
 // the hitbox, nothing near the cameras on the car, draw calls, wheels clear of the arches.
@@ -7,7 +7,7 @@ const { buildCar } = await import('./js/fleet.js'),
   { CAR_IDS } = await import('./js/career.js'),
   T = D.THREE,
   PARTS = ['engine', 'turbo', 'gearbox', 'tyres', 'suspension', 'brakes', 'weight', 'aero', 'nitro'],
-  FULL = Object.fromEntries(PARTS.map(p => [p, 3])),
+  FULL = Object.fromEntries(PARTS.map(p => [p, +'@FULLX'.slice(1) || 3])),
   out = [],
   say = (ok, text) => out.push(`${ok ? 'ok  ' : 'FAIL'} ${text}`),
   v = new T.Vector3(),
@@ -16,7 +16,7 @@ let seed = 7;
 const rnd = n => (seed = (seed * 48271) % 2147483647) % n,
   any = () => {
     const p = {};
-    for (const k of PARTS) if (rnd(3)) p[k] = rnd(4);
+    for (const k of PARTS) if (rnd(3)) p[k] = rnd(5);
     return p;
   };
 const L = -2.1,
@@ -118,7 +118,7 @@ for (const id of CAR_IDS)
       tris = 0,
       far = null,
       flat = 0;
-    for (const parts of [...PARTS.flatMap(p => [1, 2, 3].map(n => ({ [p]: n }))), FULL]) {
+    for (const parts of [...PARTS.flatMap(p => [1, 2, 3, 4].map(n => ({ [p]: n }))), FULL]) {
       h.setParts(parts);
       drive(h);
       h.group.updateMatrixWorld(true);
@@ -290,7 +290,7 @@ for (const id of CAR_IDS) {
   for (let n = 0; n < 300; n++) {
     const i = rnd(cars.length),
       h = cars[i];
-    wears[i] = { ...any(), aero: 1 + rnd(3), engine: rnd(4) };
+    wears[i] = { ...any(), aero: 1 + rnd(3), engine: rnd(5) };
     h.setParts(wears[i]);
     drive(h);
     const [g] = shape(h, i);

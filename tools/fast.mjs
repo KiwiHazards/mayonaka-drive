@@ -8,7 +8,7 @@ const ok = (x, what) => x || (bad++, console.log('WRONG', what)),
   how = { slow: { start: 0.3, at: 0.6 }, good: {}, perfect: { start: 0.65, at: 0.92 } };
 ok(grade(0.65, LAUNCH) === 'perfect' && grade(0.2, LAUNCH) === 'low' && grade(1, LAUNCH) === 'high' && grade(0.92, SHIFT) === 'perfect', 'grades');
 const cars = Object.keys(CAR_STATS),
-  levels = [0, 1, 2, 3].map(n => Object.fromEntries(['engine', 'turbo', 'tyres', 'nitro', 'gearbox', 'weight'].filter(k => PARTS[k]).map(k => [k, n]))),
+  levels = [0, 1, 2, 3, 4].map(n => Object.fromEntries(['engine', 'turbo', 'tyres', 'nitro', 'gearbox', 'weight'].filter(k => PARTS[k]).map(k => [k, n]))),
   rank = c => CLASSES.indexOf(c),
   out = [];
 for (const e of EVENTS.filter(e => e.drag)) {
@@ -18,10 +18,12 @@ for (const e of EVENTS.filter(e => e.drag)) {
     hi = 0,
     gain = 0;
   for (const c of cars)
-    for (const p of levels) {
+    for (const q of levels) {
+      const p = e.least ? { ...q, suspension: 3, brakes: 3, aero: 3, swap: 1 } : q; // class X takes an engine swap in most cars
+      if (e.least ? rank(ratingOf(c, p).class) < rank(e.least) : q === levels[4]) continue;
       if (e.cls && rank(ratingOf(c, p).class) > rank(e.cls)) continue;
       const me = specOf(c, p),
-        him = plan(me, specOf(RIVALS[e.rivals[0]].car, {}), e.dist, e.pace, e.rain ? 1 : 0);
+        him = plan(me, specOf(RIVALS[e.rivals[0]].car, (e.least && RIVALS[e.rivals[0]].parts) || {}), e.dist, e.pace, e.rain ? 1 : 0);
       n++;
       lo = Math.min(lo, him.time);
       hi = Math.max(hi, him.time);
