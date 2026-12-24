@@ -322,6 +322,29 @@ Not checked by a person:
 - The sound of choosing a key, and how quick it feels.
 - A Mac (Option and Command are left to the browser).
 
+### The last train (task 24)
+Three events, a race against the final train: Shore line (chapter 2, class B, 3 stations, bay), Moon line (chapter 3, class A,
+4 stations, Roppongi), Night loop (chapter 4, class S, 5 stations, Shinjuku). Appended to EVENTS, `late` and `beside`: needed
+for nothing, and they hold no car back from a pink slip.
+- A raised track beside the three ring roads (over the oncoming side in Roppongi, on frames from kerb to kerb), shown only
+  while a line is raced. Seven cars of one mesh with lit windows, passengers, sliding doors. No driver AI.
+- Five stations: platform and canopy behind the track, and over the road a lit gate with the station's name. That gate is the
+  line to reach. Somebody waves at the last station; a line before and a line of thanks after, on the card and the results.
+- The train leaves with you: 1.5 s after you reach a station, or when its doors' time is up. The next station's doors are
+  counted from there: the reference driver's leg time x 1.36 (Shore), 1.3 (Moon), 1.55 (night loop). Between stations it runs
+  for where it expects you to be, from the leg you drove last. It is a pure function of the event's clock and the arrival
+  times, so rewind and film replays need nothing else. It never jumps: it passes a station it cannot make. The doors are held
+  one second for a car within 70 m. Late, you find it standing open, then leaving (it goes on behind the result).
+- Medals are seconds early, added over all legs (silver / gold: 17 / 26, 20 / 31, 32 / 50). Missing a train is no medal.
+- At most one car or so of traffic your way at a time (`traffic: 0.08`, `apart: 150` metres between two going your way).
+- Film replays: `train` is in TYPES, the train's clock is on the tape (`tt`).
+- A line of stations with a count down sits under the event's clock (one line on a phone held sideways).
+- A save gets nothing new, only the usual `done`, `notes` and dawn entries for the three ids; they come back after loading.
+
+Not checked by a person:
+Real frame rate, and whether building a district's track the first time it is seen hitches. Sound (the train has none of its
+own; the chime on reaching a station is its bell). Medal times and the balance by a person.
+
 ## Lines that begin at the car (road and maps)
 
 - js/leadline.js is the one place for it, pure and tested in Node (`tools/leadline.mjs`). `leadOn` walks from the nose, steering as a car would, on to the way laid by js/racingline.js; `createTurn` decides when to turn round, to which side and how far ahead, and keeps to it; `createFollow` serves the road, `createMapLine` the minimap and the full map (in pixels, from the arrow's point, the way back beside the arrow, with an arrowhead).

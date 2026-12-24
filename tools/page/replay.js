@@ -79,12 +79,21 @@ if (PART === 'exact') {
   const city = first('race', e => e.city);
   if (city) list.push(city);
   list.push(EVENTS.find(e => e.id === 'down4')); // the parking garage
+  const only = arg('ONLY', ''); // one event by its id, say a line of the last train
+  if (only) list.splice(0, list.length, EVENTS.find(e => e.id === only));
+  // the last train's seven cars are one mesh: where each one of them stands
+  const train = () => {
+    let out = null;
+    if (C.train) C.E.scene.traverse(o => o.isInstancedMesh && o.count === 7 && o.parent.children.some(c => c.count === 84) && (out = [...Array(7).keys()].map(i => [...o.instanceMatrix.array.slice(i * 16 + 12, i * 16 + 15), o.parent.visible])));
+    return out;
+  };
   for (const ev of list) {
-    const seen = new Map();
+    const seen = new Map(),
+      rail = new Map();
     run(ev.id, {
-      steer: () => drive(ev.city ? 16 : 34),
+      steer: () => drive(ev.city ? 16 : ev.type === 'train' ? 55 : 34),
       sec: 150,
-      note: t => seen.set(t, all().map(g => g && [g.position.x, g.position.y, g.position.z, C.E.S.di])),
+      note: t => (seen.set(t, all().map(g => g && [g.position.x, g.position.y, g.position.z, C.E.S.di])), rail.set(t, train())),
     });
     ok(R.ready, `${ev.id} (${ev.type}): there is a film, ${(R.tape.n / 10).toFixed(0)} s, ${(R.tape.data.byteLength / 1e6).toFixed(2)} MB + ${(R.tape.kinds.byteLength / 1e6).toFixed(2)}`);
     R.start(() => {});
@@ -102,6 +111,20 @@ if (PART === 'exact') {
         worst = Math.max(worst, w[3] === S.di ? Math.hypot(g.position.x - w[0], g.position.y - w[1], g.position.z - w[2]) : 99);
         n++;
       });
+    }
+    if (C.train) {
+      let off = 0,
+        cars = 0;
+      for (const [t, was] of rail) {
+        if (t < R.tape.time(0) || !was) continue;
+        R.t = t;
+        R.show(0);
+        train()?.forEach((now, i) => {
+          off = Math.max(off, Math.hypot(now[0] - was[i][0], now[1] - was[i][1], now[2] - was[i][2]));
+          cars++;
+        });
+      }
+      ok(cars > 100 && off < 0.6, `  the train placed within ${(off * 100).toFixed(1)} cm over ${cars} cars and moments`);
     }
     const film = R.length,
       tags = R.shots.map(s => s.tag),
@@ -281,8 +304,8 @@ if (PART === 'cuts') {
 
 if (PART === 'shots') {
   window.keepui = true;
-  const ev = EVENTS.find(e => e.id === arg('EV', first('race', e => !e.drag && !e.road).id));
-  run(ev.id, { steer: () => drive(32), sec: 120 });
+  const ev = EVENTS.find(e => e.id === arg('ONLY', first('race', e => !e.drag && !e.road).id));
+  run(ev.id, { steer: () => drive(ev.type === 'train' ? 55 : 32), sec: 120 });
   D.menu().results(results.ev, results.r);
   D.frame(0.016, true);
   await photo('results');

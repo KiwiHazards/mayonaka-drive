@@ -48,6 +48,7 @@ import { whoIs } from './shadow.js';
 import { CityRace } from './cityrace.js';
 import { DragRace } from './drag.js';
 import { Leap } from './leap.js';
+import { LastTrain } from './train.js';
 import { Rewind } from './rewind.js';
 import { Replay } from './replay.js';
 import { createGroove } from './bandleader.js';
@@ -119,6 +120,7 @@ export class Campaign {
     this.manual = false;
     this.pace = 1; // how fast time passes: slower in the air of a bridge jump
     this.fast = null; // the drag race or the jump being driven (js/drag.js, js/leap.js)
+    this.train = null; // the line being raced, see js/train.js
     this.menu = null;
     this.passed = {};
     this.v3 = new THREE.Vector3();
@@ -464,6 +466,7 @@ export class Campaign {
     if (ev.type === 'job') this.job = new Job(this, ev);
     if (ev.lead) this.duo = new Tandem(this, ev);
     this.crowd.begin(ev);
+    if (ev.type === 'train') this.train = new LastTrain(this, ev);
     if (ev.type === 'patrol') this.job = new Patrol(this, ev);
     if (ev.drag || ev.type === 'jump') this.fast = new (ev.drag ? DragRace : Leap)(this, ev);
     this.marks();
@@ -555,6 +558,8 @@ export class Campaign {
     this.takedown.stop();
     this.fast?.end();
     this.fast = null;
+    this.train?.leave();
+    this.train = null;
     this.cr = null; // the race on the streets downtown, see js/cityrace.js
     this.duo?.leave();
     this.duo = null; // a drift for two, see js/tandem.js
@@ -574,7 +579,7 @@ export class Campaign {
   }
   pars(ev) {
     // gold, silver, bronze
-    if (ev.type === 'drift' || ev.type === 'jump') return [...ev.target].reverse();
+    if (ev.type === 'drift' || ev.type === 'jump' || ev.type === 'train') return [...ev.target].reverse();
     if (ev.type === 'duel' || ev.type === 'race' || ev.type === 'job') return null;
     if (ev.type === 'shake' || ev.type === 'patrol') return ev.times;
     const t = this.career.par(ev);
@@ -592,7 +597,7 @@ export class Campaign {
           ? this.place <= 3
           : ev.type === 'duel' || ev.type === 'job'
             ? won
-            : ev.type === 'drift' || ev.type === 'jump'
+            : ev.type === 'drift' || ev.type === 'jump' || ev.type === 'train'
               ? won && this.score >= this.par[2]
               : won && this.time <= this.par[2],
       res = {
@@ -1036,6 +1041,7 @@ export class Campaign {
       this.lastG = g;
       if (Math.abs(d) < 60) this.gone += d;
     }
+    this.train?.draw(); // the last train is where the clock says, while rewinding too
   }
   crash(v, side, what, z = -0.8) {
     const { rig, fx, P, S } = this.E,
@@ -1150,6 +1156,7 @@ export class Campaign {
           s < 6 ||
           s > L - 6 ||
           traffic.some(o => o.on && Math.abs(o.lat - lane) < 1.6 && Math.abs(o.s - s) < 26) ||
+          (dir === face && this.ev?.apart && traffic.some(o => o.on && o.dir === dir && Math.abs(o.s - s) < this.ev.apart)) || // never a wall of cars
           this.rivals.some(r => Math.abs(this.local(r.g) - s) < 26 && Math.abs(r.lat - lane) < 2)
         )
           continue;
@@ -1500,6 +1507,7 @@ export class Campaign {
     const ev = this.ev,
       b = this.body;
     if (this.job) return; // jobs.js, patrol.js
+    if (this.train) return this.train.rules(); // train.js
     if (ev.type === 'duel') {
       // first to the finish, nothing else
       const r = this.rivals[0];
@@ -1688,7 +1696,7 @@ export class Campaign {
               const [di, s] = this.where(r.g);
               return { road: RING[di], s, lat: r.lat };
             })
-            .concat(this.duo ? [this.duo.mark] : [], this.police.marks(), this.taxi.mark() || []),
+            .concat(this.duo ? [this.duo.mark] : [], this.train ? [this.train.mark] : [], this.police.marks(), this.taxi.mark() || []),
       course: this.course,
     };
   }
@@ -1736,6 +1744,7 @@ export class Campaign {
     return {
       slide,
       ghost: this.ghost.label,
+      train: (this.mode === 'grid' || this.mode === 'run') && this.train ? this.train.hud() : null,
       ride: this.ride?.hud(this) || null,
       job,
       mode: run ? (this.mode === 'grid' ? 'grid' : 'run') : 'roam',

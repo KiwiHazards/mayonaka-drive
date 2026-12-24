@@ -1,0 +1,97 @@
+/* The last train's line of stations, under the event's clock in the race panel (js/train.js). */
+.hud-train {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  color: #fff4dc;
+  text-shadow:
+    0 1px 0 #14101e,
+    0 0 8px #14101e;
+  white-space: nowrap;
+  pointer-events: none;
+  font-size: 13px;
+  line-height: 1.2;
+}
+.hud-train[hidden] {
+  display: none;
+}
+.hud-train .tr-line {
+  display: flex;
+  gap: 22px;
+  position: relative;
+  padding: 2px 0;
+}
+.hud-train .tr-line::before {
+  content: '';
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  top: 50%;
+  margin-top: -1px;
+  height: 2px;
+  background: #3fae74;
+  box-shadow: 0 1px 0 #14101e;
+}
+.hud-train .tr-line i {
+  position: relative;
+  width: 9px;
+  height: 9px;
+  background: #14101e;
+  border: 2px solid #9a92a8;
+}
+.hud-train .tr-line i.made {
+  background: #3fae74;
+  border-color: #b8ffd8;
+}
+.hud-train .tr-line i.next {
+  background: #ffc860;
+  border-color: #fff4dc;
+}
+.hud-train .tr-next {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+}
+.hud-train small {
+  font-size: 11px;
+  color: #d8cfe8;
+}
+.hud-train strong {
+  font-size: 20px;
+  color: #ffd070;
+  min-width: 2.8em;
+  font-variant-numeric: tabular-nums;
+}
+.hud-train .tr-note {
+  font-size: 11px;
+  color: #d8cfe8;
+}
+.hud-train.open .tr-note {
+  color: #ffd070;
+}
+.hud-train.late strong {
+  color: #ff6a5a;
+}
+/* a phone on its side: one line, so that the road stays clear */
+@media (max-height: 500px) {
+  .hud-train {
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+  }
+  .hud-train .tr-line {
+    gap: 8px;
+  }
+  .hud-train .tr-next small,
+  .hud-train .tr-note {
+    display: none;
+  }
+  .hud-train.open .tr-note {
+    display: inline;
+  }
+  .hud-train strong {
+    font-size: 17px;
+  }
+}

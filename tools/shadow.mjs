@@ -69,7 +69,11 @@ ok(R.whoIs(won.state).name === R.REVEAL.name && R.whoIs({ done: {} }).name === '
 
 // the events: at the end, one after another, from chapter 3, counting for nothing else
 const six = EVENTS.filter(e => e.shadow);
-ok(six.length === 6 && EVENTS.slice(-6).every((e, i) => e.id === 'shadow' + (i + 1)), 'six, at the end of EVENTS');
+const from = EVENTS.indexOf(six[0]);
+ok(
+  six.length === 6 && six.every((e, i) => EVENTS[from + i].id === 'shadow' + (i + 1)) && EVENTS.slice(from).every(e => e.late),
+  'six, one after another, with nothing after them that counts',
+);
 ok(six.every(e => e.late && e.beside && e.type === 'duel' && e.chapter === 3 && e.closed && !e.rivals.length && !e.boss), 'late duels of chapter 3');
 ok(new Set(six.map(e => e.spot)).size === 6, 'a new road each time');
 const least = Math.min(...EVENTS.filter(e => e.chapter === 3 && !e.late).map(e => e.reward.cash));

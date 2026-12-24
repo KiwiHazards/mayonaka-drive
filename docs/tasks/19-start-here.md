@@ -8,7 +8,7 @@ Plans for the next features, taken from the best racing games and some that are 
 | 21 | [Hot pursuit pack](21-hot-pursuit.md) | big | done |
 | 22 | [Tokyo Drift pack](22-tokyo-drift.md) | big | done |
 | 23 | [The city plays along](23-city-plays-along.md) | big | done |
-| 24 | [Last train](24-last-train.md) | medium | B |
+| 24 | [Last train](24-last-train.md) | medium | done |
 | 25 | [Night taxi](25-night-taxi.md) | medium | done |
 | 26 | [Lights out](26-lights-out.md) | medium | done |
 | 27 | [Your car remembers](27-car-remembers.md) | medium | done |

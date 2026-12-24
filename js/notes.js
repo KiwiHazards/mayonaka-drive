@@ -31,8 +31,8 @@ export function cleanNotes(saved, events, cars, classes) {
   return Object.keys(out).length ? out : null;
 }
 
-const scored = e => e.type === 'drift' || e.type === 'jump',
-  timed = e => !['race', 'duel', 'drift', 'jump'].includes(e.type);
+const scored = e => e.type === 'drift' || e.type === 'jump' || e.type === 'train',
+  timed = e => !['race', 'duel', 'drift', 'jump', 'train'].includes(e.type);
 
 /** An event has ended. r: what campaign.js measured, medal: what it was worth, had: the medal before, gold: the target then */
 export function ended(state, e, r, { medal, had, gold, car, cls }) {
@@ -44,7 +44,7 @@ export function ended(state, e, r, { medal, had, gold, car, cls }) {
     e.type === 'race'
       ? r.place
       : scored(e)
-        ? r.won === false && e.type === 'jump'
+        ? r.won === false && e.type !== 'drift'
           ? 0
           : r.score
         : r.won === false && e.type !== 'duel'

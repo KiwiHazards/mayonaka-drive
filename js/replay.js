@@ -12,11 +12,11 @@ import { SHOTS, SUITS, INSIDE, moments, cut, filmLength, inside } from './direct
 
 export const RATE = 10, // frames a second
   LIMIT = 180; // seconds kept
-const TYPES = ['race', 'duel', 'time', 'jump'],
+const TYPES = ['race', 'duel', 'time', 'jump', 'train'],
   SLOWED = 0.35,
   HIGH = 3.8; // above every roof: a camera higher than this is in no car
 const NUM = 'di zero road ct go done vs vl2 gear brake air nose under td'.split(' '),
-  POS = 'st s lat v vl rpm steer load pitch roll nos rush rain tun clock wide beta slip lock gas burn'.split(' '),
+  POS = 'st s lat v vl rpm steer load pitch roll nos rush rain tun clock wide beta slip lock gas burn tt'.split(' '),
   ROADNAME = ROADS.map(r => r.id);
 export const HEAD = NUM.length + POS.length + 9, // numbers in a frame besides the cars: these, t, yaw and your own place
   CAR = 13; // for each car
@@ -192,6 +192,7 @@ export class Replay {
     v.td = c.takedown.n;
     v.under = S.under || 0;
     v.st = S.t;
+    v.tt = c.train?.now ?? 0; // the last train's clock: it goes on after the result
     v.yaw = S.yaw;
     for (const k of ['s', 'lat', 'v', 'vl', 'rpm', 'steer', 'load', 'pitch', 'roll', 'rain', 'tun', 'clock', 'beta']) v[k] = S[k];
     v.nos = S.nos || 0;
@@ -526,6 +527,7 @@ export class Replay {
     S.t = v.st;
     S.wantRain = v.rain > 0.5;
     S.flash = 0;
+    c.train?.shown(v.tt); // where the train is follows from its clock and your arrivals
     const n = this.traffic.length,
       p = (this.p ||= { lights: true, pitch: 0, roll: 0 });
     p.dt = dt;

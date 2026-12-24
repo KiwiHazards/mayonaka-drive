@@ -430,7 +430,7 @@ export function world(r, camp, rewind) {
 }
 
 // ---------------------------------------------------------------- in the game
-const ALLOWED = ['race', 'time', 'drift', 'tofu'], // kinds of event
+const ALLOWED = ['race', 'time', 'drift', 'tofu', 'train'], // kinds of event
   DRAWS = 1 << 15; // chance numbers remembered: more than eight seconds of the busiest road take
 
 export class Rewind {
