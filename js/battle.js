@@ -205,6 +205,7 @@ export class Battles {
         const h = collide(them, box, dt);
         if (!h) continue;
         hit = Math.max(hit, h.v, 0.01);
+        C.takedown.struck(r, h.v);
         t.s = box.s;
         t.lat = clamp(box.lat, t.wid / 2 - WALL, WALL - t.wid / 2);
         t.v = box.v;
@@ -285,6 +286,8 @@ export class Battles {
     r.prof = profile(r.spec, g => C.curveG(g), C.loop, { skill: r.skill + up * 0.006, wet: S.rain > 0.5 ? 1 : 0 });
     r.haz = 1.6;
     r.tired = true;
+    C.takedown.reset();
+    r.push = r.down = r.wary = undefined; // a new battle is a new start
     this.now = {
       r,
       stake,

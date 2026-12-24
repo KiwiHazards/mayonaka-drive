@@ -14,7 +14,7 @@ export const RATE = 10, // frames a second
 const TYPES = ['race', 'duel', 'time', 'jump'],
   SLOWED = 0.35,
   HIGH = 3.8; // above every roof: a camera higher than this is in no car
-const NUM = 'di zero road ct go done vs vl2 gear brake air nose under'.split(' '),
+const NUM = 'di zero road ct go done vs vl2 gear brake air nose under td'.split(' '),
   POS = 'st s lat v vl rpm steer load pitch roll nos rush rain tun clock wide beta slip lock gas burn'.split(' '),
   ROADNAME = ROADS.map(r => r.id);
 export const HEAD = NUM.length + POS.length + 9, // numbers in a frame besides the cars: these, t, yaw and your own place
@@ -188,6 +188,7 @@ export class Replay {
     v.brake = S.brake;
     v.air = S.air || 0;
     v.nose = S.nose || 0;
+    v.td = c.takedown.n;
     v.under = S.under || 0;
     v.st = S.t;
     v.yaw = S.yaw;
@@ -251,6 +252,7 @@ export class Replay {
         v: Math.abs(v.v),
         slide: v.beta,
         air: v.air > 0.2,
+        td: v.td,
         me: { ...v.me, wid: b.width },
         cars: v.cars.map((c, i) => ({ on: c.on, x: c.x, z: c.z, wid: this.size(i)[1] })),
       });
