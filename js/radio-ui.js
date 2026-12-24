@@ -1,8 +1,8 @@
 // The radio panel: a car stereo of the 1980s. Stations and rules: js/radio.js. Styles: radio.css.
 // It is its own window over the game, so that casual mode can have it too (CASUAL_RADIO).
-import { STATIONS, FAV, BAND } from './radio.js';
+import { STATIONS, FAV, BAND, keyOf } from './radio.js';
 
-const mk = (tag, o = {}, ...kids) => {
+export const mk = (tag, o = {}, ...kids) => {
   const e = document.createElement(tag);
   for (const [k, v] of Object.entries(o)) {
     if (k === 'class') e.className = v;
@@ -24,9 +24,10 @@ const ICON = {
   fore: 'M8 3v4H7V6H5V4H3V3H2v10h1v-1h2v-2h2V9h1v4h1v-1h2v-2h2V9h1V7h-1V6h-2V4H9V3z',
   heart: 'M3 3h3v1h1v1h2V4h1V3h3v1h1v1h1v4h-1v1h-1v1h-1v1h-1v1h-1v1H7v-1H6v-1H5v-1H4v-1H3V9H2V5h1z',
   close: 'M3 4h1V3h2v1h1v1h2V4h1V3h2v1h1v2h-1v1h-1v2h1v1h1v2h-1v1h-2v-1H9v-1H7v1H6v1H4v-1H3v-2h1V9h1V7H4V6H3z',
+  radio: 'M11 1h1v1h-2v1H8v1H6v1h8v9H2V5h2V4h2V3h2V2h2V1zM4 7v2h8V7zM4 11v1h2v-1zM9 10v3h3v-3z',
   vol: 'M2 6h3V5h1V4h1V3h2v10H7v-1H6v-1H5v-1H2zM11 5h1v1h1v4h-1v1h-1V9h1V7h-1zM13 3h1v1h1v8h-1v1h-1v-2h1V5h-1z',
 };
-const icon = name => {
+export const icon = name => {
   const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'),
     p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
   s.setAttribute('viewBox', '0 0 16 16');
@@ -38,7 +39,7 @@ const icon = name => {
 };
 
 // ---------- station logos, 48 x 48 pixels ----------
-function logo(g, id) {
+export function logo(g, id) {
   const r = (c, x, y, w, h) => ((g.fillStyle = c), g.fillRect(x, y, w, h)),
     disc = (c, x, y, rad) => {
       for (let i = -rad; i <= rad; i++) {
@@ -602,6 +603,7 @@ export function createRadioUI(root, { radio, P, volume, play, paused = () => fal
         if (!e.repeat) api.close();
       } else if (k === 'n' || k === 'b') act(() => radio.station(k === 'n' ? 1 : -1))();
       else if (k === 'm') act(play)();
+      else if (keyOf(e)) act(() => radio.song(keyOf(e) === 'next' ? 1 : -1))();
       else if (k === 'Tab') {
         const all = [...ui.el.querySelectorAll('button, input')].filter(x => x.offsetParent),
           i = all.indexOf(document.activeElement);

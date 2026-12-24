@@ -7,6 +7,10 @@ export const KEY = 'mayonaka.radio';
 export const FAV = 'fav';
 export const BAND = [76, 90]; // MHz on the dial
 
+/** The keys for songs, while driving too. By place on the keyboard first: Shift is nitro, and turns a comma into something else */
+export const keyOf = e =>
+  ({ Comma: 'prev', Period: 'next' })[e.code] || { ',': 'prev', '<': 'prev', '.': 'next', '>': 'next' }[e.key] || null;
+
 /* In the order of the dial */
 export const STATIONS = [
   {
@@ -103,6 +107,7 @@ export function createRadio({ P, tracks, store }) {
   const radio = {
     state,
     over: false, // race or menu music is on in place of the player's own
+    picked: false, // the player has chosen something since main.js last set this back: it outlives a restart of the event
     live: CASUAL_RADIO, // songs follow each other: the campaign, or casual mode when the radio is on there
     list,
     /** What is heard: the tune, the station that carries it, the preset lit */
@@ -121,6 +126,7 @@ export function createRadio({ P, tracks, store }) {
       state.station = id;
       state.song = last[id] = song;
       radio.over = false;
+      radio.picked = true;
       if (at(song) !== P.track) P.tune(at(song), how);
       save();
       return true;
@@ -139,6 +145,13 @@ export function createRadio({ P, tracks, store }) {
         i = songs.indexOf(n.track.title),
         next = songs[i < 0 ? 0 : (i + d + songs.length) % songs.length];
       radio.choose(list(id).length ? id : n.station.id, next, how);
+    },
+    /** The same from the road: while race music plays, on from the player's own song, not from the race's station */
+    skip(d) {
+      const songs = radio.over && state.station ? list(state.station) : [],
+        i = songs.indexOf(state.song);
+      if (i < 0) radio.song(d);
+      else radio.choose(state.station, songs[(i + d + songs.length) % songs.length], 'song');
     },
     heart(title = tracks[P.track].title) {
       const had = state.fav.includes(title);

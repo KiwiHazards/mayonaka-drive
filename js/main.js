@@ -30,7 +30,8 @@ import roppongi from './districts/roppongi.js';
 import shinjuku from './districts/shinjuku.js';
 import bay from './districts/bay.js';
 import Music from './music.js';
-import { createRadio, CASUAL_RADIO, CASUAL_TUNES } from './radio.js';
+import { createRadio, CASUAL_RADIO, CASUAL_TUNES, keyOf } from './radio.js';
+import { createMiniRadio, LONG } from './miniradio.js';
 import { createRadioUI } from './radio-ui.js';
 import { Quality, apply as applyLevel, MODES } from './quality.js';
 import { createSpeedTest } from './speedtest.js';
@@ -1141,13 +1142,18 @@ const shop = kind =>
     showroom(kind);
     menu.open(kind);
   });
-let ownTune = 0;
+let ownTune = 0,
+  ran = null; // the event whose music was put on last
 /** Race and menu music over the player's own station, and that station back afterwards */
 function raceMusic(race, id, lounge) {
   const T = Music.TRACKS,
-    cur = T[P.track],
-    want = lounge ? 'menu' : race ? 'race' : null;
+    cur = T[P.track];
   if (!radio.over) ownTune = P.track;
+  const again = race && ran === id;
+  if (!lounge) ran = race ? id : null;
+  if (!again && !lounge) radio.picked = false;
+  else if (again && radio.picked) race = false; // the same event once more: the song chosen in it stays
+  const want = lounge ? 'menu' : race ? 'race' : null;
   if (!want) {
     if (radio.over) {
       radio.over = false;
@@ -1345,6 +1351,7 @@ function toTitle() {
   S.v = S.cruise = S.vl = S.pitch = S.roll = S.rush = 0;
   S.lane = null;
   if (P.on) P.stop();
+  mini.hide(true);
   document.body.classList.remove('driving', 'camp', 'bare', 'menu');
   menu.hud(null);
   rig.snap = true;
@@ -1369,6 +1376,7 @@ function ui(now) {
     jp.textContent = $('tunejp').textContent;
     $('now').replaceChildren(tuned, jp);
     ui.tunedTill = now + 4200;
+    if (S.camp && laptop.matches && !menu.isOpen && camp.mode !== 'show') mini.show();
   }
   $('now').classList.toggle('on', now < (ui.tunedTill || 0));
   $('kmh').textContent = Math.round(S.v * 3.6);
@@ -1443,7 +1451,41 @@ const openRadio = () => {
   panel(false);
   for (const k in held) held[k] = false;
   rig.back = false;
+  mini.hide(true);
   radioUI.open();
+};
+// the small one beside the minimap, for a keyboard: the game goes on
+const laptop = matchMedia('(hover: hover)'),
+  mini = createMiniRadio(stage, {
+    radio,
+    P,
+    run: {
+      song: d => {
+        radio.skip(d);
+        if (!P.on) play();
+      },
+      play: () => play(),
+      open: () => openRadio(),
+    },
+  });
+/** A radio key on the road. True when it was one */
+const radioKey = (e, k) => {
+  if (!S.camp || !laptop.matches) return false;
+  const song = keyOf(e);
+  if (song) {
+    if (e.repeat) return true;
+    radio.skip(song === 'next' ? 1 : -1);
+    if (!P.on) play();
+    mini.show(undefined, song);
+  } else if (k === 'm' || k === 'n' || k === 'b') {
+    if (e.repeat) return true;
+    k === 'm' ? play() : tune(k === 'n' ? 1 : -1);
+    mini.show(undefined, k === 'm' ? 'play' : '');
+  } else if (k === 'i') {
+    if (e.repeat) return true;
+    mini.on ? openRadio() : mini.show(LONG);
+  } else return false;
+  return true;
 };
 const openHub = () => {
   if (hop || camp.mode === 'grid' || camp.mode === 'done' || camp.mode === 'show') return;
@@ -1614,6 +1656,7 @@ function bind() {
         return;
       }
     } else if (document.body.classList.contains('driving') === false && k === 'Enter') return;
+    if (radioKey(e, k)) return e.preventDefault();
     if (KEY[k]) {
       start();
       held[KEY[k]] = true;

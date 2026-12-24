@@ -93,6 +93,7 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/tandem.mjs`, `tools/page/garage.js PART=walls\|cameras\|events\|door\|cost\|shots SNAP=0 KEYS=0 PHOTO=0 SHOTS=[]` | Hoshimi Parking, tandems and crowds. Node: the scoring, and three kinds of driver against the medals (good gets gold, hanging back or bumping does not; exits with 1); `record` makes js/tandemruns.js again, needed after a handling change. In the game: walls at any speed, all cameras, the events driven, the door, stills |
 | `tools/rewind.mjs`, `tools/page/rewind.js PART=exact TIMES=100`, `soak`, `rules`, `counts` or `shots` | Rewind: the recorder alone (Node); the same drive after a rewind to a millimetre; free roam with everything on; where it is off, records, money, the button; stills with a check that nothing lies under it (exits with 1 in Node) |
 | `tools/radio.mjs`, `tools/page/radio.js PART=sound\|flow` | Stations, bars, ranges and chords of the new tunes, song length, settings and rules (Node, exits with 1); loudness, peaks and sound files of all tunes; the panel by keyboard, favourites, race music, pictures (W, H) |
+| `tools/page/miniradio.js PART=look` or `race` | The small radio: beside the minimap at every size, names fit; its keys in the middle of a race with gas and nitro held, what plays after a restart, that it leaves by itself |
 | `tools/intro.mjs OUT W H [1]` | Start-up, title, save account, icon and counter, desktop or phone |
 | `tools/sheet.py`, `tools/diff.py` | Contact sheet, image difference |
 
@@ -187,6 +188,7 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 | js/rewind.js, rewind.css | Rewind. `Tape` (a ring of frames, `Reel` writes and reads one list; knows nothing of the game), `world` (everything that goes back), `Rewind` (`camp.rewind`: when allowed, ten frames a second, chance numbers, the button) |
 | js/radio.js | Stations, settings, what plays next (no DOM): `CASUAL_RADIO`, `STATIONS`, `createRadio` |
 | js/radio-ui.js, radio.css | The radio panel; its own window over the game, so it needs no campaign menu |
+| js/miniradio.js, miniradio.css | The small radio beside the minimap for a keyboard, in the campaign: up for some seconds after a radio key, the game goes on. Its keys: `radioKey` in main.js and `keyOf` in js/radio.js. `radio.skip` goes on from the player's own song while race music plays; `radio.picked` keeps that choice when the same event starts again |
 | js/tunes.js | The stations' songs. `extra: true` keeps one out of race and menu music; `mode: 'radio'` is played by `play3` in music.js |
 | js/road.js | Road surface shader, tunnels, lamp posts |
 | js/cams.js | Ten cameras, in road space |

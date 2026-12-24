@@ -108,8 +108,13 @@ const shot = async name => {
   await wait(700);
   await photo(name);
 };
+/** The whole radio: with a keyboard the first press shows the small one (tools/page/miniradio.js) */
+const big = () => {
+  press('i', document.body);
+  if (!$('radio') || $('radio').hidden) press('i', document.body);
+};
 step(1);
-press('i', document.body);
+big();
 ok($('radio') && !$('radio').hidden && D.menu().isOpen, 'I opens the radio, and the game stands still like behind a menu');
 ok(document.activeElement.dataset.k === 'play', 'play has the focus');
 press('ArrowRight');
@@ -162,7 +167,7 @@ Q('[data-k="play"]').click();
 ok(P.on, 'play');
 Q('[data-k="p-jazz"]').click();
 press('Escape');
-press('i', document.body); // as it opens: from the top, play in focus
+big(); // as it opens: from the top, play in focus
 await shot('panel');
 Q('.rd-unit').scrollTop = 1e5;
 if (Q('.rd-side')) Q('.rd-side').scrollTop = 1e5;
@@ -205,13 +210,13 @@ const quit = async () => {
 };
 await start('race3');
 ok(playing() === 'Tatsumi Overtake', `an event plays the race tune (${playing()})`);
-press('i', document.body);
+big();
 ok($('radio').hidden === false && !Q('.rd-event').hidden, 'the radio opens in an event and says Event music');
 await shot('panel-event');
 press('Escape');
 await quit();
 ok(playing() === mine, `back to your own song afterwards (${playing()})`);
-press('i', document.body);
+big();
 Q('[data-k="race"]').click();
 press('Escape');
 await start('race3');
