@@ -79,52 +79,65 @@ const cashing = (drive, at) => {
 };
 
 if ('PART' === 'drift') {
-  const runs = [
-    ['drift1', 'tsubame', () => slalom(27)],
-    ['drift2', 'tsubame', () => slalom(27)],
-    ['drift3', 'kagero', () => slalom(27)],
-    ['drift4', 'kagero', () => slalom(24)],
-    ['pass2', 'kagero', null],
-  ];
-  for (const [id, car, make] of runs.filter(r => 'IDS' === 'IDS' || 'IDS'.split('+').includes(r[0]))) {
+  // every line is the mean of several drivers a little apart (top speed on the loop, share of the tyres on the pass): one
+  // driver alone hits a wall or not by a hair, and that would be read as the boost's doing
+  const LOOP = [23, 24, 25, 26, 27, 28],
+    PASS = [0.7, 0.73, 0.76, 0.79, 0.82, 0.85],
+    runs = [
+      ['drift1', 'tsubame'],
+      ['drift2', 'tsubame'],
+      ['drift3', 'kagero'],
+      ['drift4', 'kagero'],
+      ['pass2', 'kagero'],
+    ];
+  for (const [id, car] of runs.filter(r => 'IDS' === 'IDS' || 'IDS'.split('+').includes(r[0]))) {
     const ev = EVENTS.find(e => e.id === id),
+      onPass = ev.road === 'pass',
       row = [];
     for (const [name, on, at] of [
       ['off', false, 0],
       ['on', true, 0],
-      ['on, cashed at 1 step', true, 1],
-      ['on, cashed at 2 steps', true, 2],
+      ['on, straightens at 1 step', true, 1],
+      ['on, straightens at 2 steps', true, 2],
     ]) {
-      C.career.state.current = car;
-      C.career.state.done = {};
-      SB.on = on;
-      C.roam();
-      fresh();
-      C.start(id);
-      let drive;
-      if (make) drive = make();
-      else {
-        const a = passDriver(D, C, S, P, { skill: 0.75, slide: 0.55 });
-        a.go(ev.dir || 1);
-        drive = C.read;
+      const sum = { score: 0, time: 0, hits: 0, push: 0, gold: 0, medal: 0 };
+      for (const v of onPass ? PASS : LOOP) {
+        C.career.state.current = car;
+        C.career.state.done = {};
+        SB.on = on;
+        C.roam();
+        fresh();
+        C.start(id);
+        let drive;
+        if (!onPass) drive = slalom(v);
+        else {
+          const a = passDriver(D, C, S, P, { skill: v, slide: 0.55 });
+          a.go(ev.dir || 1);
+          drive = C.read;
+        }
+        C.read = at ? cashing(drive, at) : drive;
+        let t = 0,
+          score = 0;
+        const crash = C.crash;
+        C.crash = (speed, side, w, z) => {
+          if (speed > 2.6) sum.hits++;
+          crash.call(C, speed, side, w, z);
+        };
+        while (!res && t < 200) {
+          step(1 / 60, {}, count);
+          t += 1 / 60;
+          if (C.mode === 'run') score = C.score;
+        }
+        C.crash = crash;
+        sum.score += res?.score ?? score;
+        sum.time += res?.time ?? t;
+        sum.push += pushes[0] + pushes[1] + pushes[2];
+        sum.gold += res?.medal === 'gold';
+        sum.medal += !!res?.medal;
       }
-      C.read = at ? cashing(drive, at) : drive;
-      let t = 0,
-        hits = 0,
-        score = 0;
-      const crash = C.crash;
-      C.crash = (v, s, w, z) => {
-        if (v > 2.6) hits++;
-        crash.call(C, v, s, w, z);
-      };
-      while (!res && t < 200) {
-        step(1 / 60, {}, count);
-        t += 1 / 60;
-        if (C.mode === 'run') score = C.score;
-      }
-      C.crash = crash;
+      const n = LOOP.length;
       row.push(
-        `  ${name.padEnd(22)} ${String(Math.round(res?.score ?? score)).padStart(6)} points  ${(res?.medal || 'no medal').padEnd(8)} ${(+(res?.time ?? t)).toFixed(1)} s  pushes ${pushes.join('/')}  hits ${hits}${res?.rewound ? '  no best' : ''}`,
+        `  ${name.padEnd(28)} ${String(Math.round(sum.score / n)).padStart(5)} points  ${(sum.time / n).toFixed(1)} s  gold ${sum.gold}/${n}, a medal ${sum.medal}/${n}  ${(sum.push / n).toFixed(1)} pushes  ${(sum.hits / n).toFixed(1)} hits`,
       );
     }
     out.push(`${id} ${ev.name}, ${car}, targets ${ev.target.join(' ')}`, ...row);
@@ -158,7 +171,8 @@ if ('PART' === 'laps') {
         };
         if (where === 'downtown') {
           C.start('street1');
-          C.clearRivals();
+          for (const r of C.rivals) r.o.group.visible = false;
+          C.rivals.length = 0;
           while (C.mode === 'grid') step(1 / 60);
           C.clearTraffic();
           const len = C.cr.T.line.length;
@@ -170,22 +184,19 @@ if ('PART' === 'laps') {
           }
           times.push(C.time);
         } else {
-          D.enter(4);
-          C.arrive();
-          C.put(4, P.PLACE.start?.[0] ?? 60, -2.2, 0);
-          C.E.traffic.forEach(x => ((x.on = false), (x.o.group.visible = false)));
+          // the climb's time trial, called a race so that the boost may work in it
+          const ev = EVENTS.find(e => e.road === 'pass' && e.type === 'time' && (e.dir || 1) > 0);
+          C.start(ev.id);
+          C.ev = { ...C.ev, type: 'race', traffic: 0 };
           const a = passDriver(D, C, S, P, { skill: 0.8 });
           a.go(1);
-          const end = P.PLACE.park[1] - 60;
-          while (b.s < end && t < 400) {
-            step(1 / 60, {}, () => {
-              C.E.traffic.forEach(x => ((x.on = false), (x.o.group.visible = false)));
-              exit(C.path.curve(b.s));
-              count();
-            });
+          while (C.mode === 'grid') step(1 / 60);
+          while (C.mode === 'run' && t < 400) {
+            C.clearTraffic();
+            step(1 / 60, {}, () => (exit(C.path.curve(b.s)), count()));
             t += 1 / 60;
           }
-          times.push(t);
+          times.push(C.time);
         }
         given.push(pushes[0] + pushes[1] + pushes[2]);
       }
