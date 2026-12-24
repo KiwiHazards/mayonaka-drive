@@ -94,8 +94,33 @@ const GUIDE = [
       ['Corners', 'Brake in a straight line first, then turn, then gas. Too much of everything at once and the front slides wide.'],
       ['Reverse', 'Stop, then keep holding the brake. Press the gas to go forward again.'],
       ['Radio, camera and view', () => (touch ? 'The button at top right.' : 'The button at top right, or O.')],
+      [
+        'Radio stations',
+        () =>
+          touch
+            ? 'The button at top right, then Radio.'
+            : 'N and B change station. Press I for the small radio, I again for the whole one.',
+      ],
+      ...(touch ? [] : [['Change the song', '< goes back, > skips, M plays or pauses. They work in the middle of a race.']]),
+      ['Favourites', 'Tap the heart on a song. The Favourites key plays only those.'],
+      ['The band follows you', 'It builds as you go faster. Hold a long slide for a sax solo. There is a switch in Radio and Settings.'],
+      ['On the beat', 'Near misses, new slides and manual gear changes on the beat count. Several in a row earn fans.'],
       ['Stuck', touch ? 'Brake to back away from the wall, then steer out.' : 'Press R to put the car back on the road.'],
       ['Slipstream', 'Sit close behind another car. You go faster and the nitro fills.'],
+      [
+        'Rewind',
+        () =>
+          touch
+            ? 'After a crash, hold the button by the map to take back up to eight seconds. Let go to drive on.'
+            : `Hold ${pad() ? 'X' : 'Backspace'} to take back up to eight seconds. Let go to drive on.`,
+      ],
+      [
+        'Rewind in events',
+        () =>
+          touch
+            ? 'Three an event, free in free roam. The button shows for three seconds, only after a crash. A rewound run sets no record.'
+            : 'Three an event, free in free roam. Not in duels, chases or drag races. A rewound run sets no record.',
+      ],
     ],
   ],
   [
@@ -204,6 +229,7 @@ const GUIDE = [
       ['Saving', 'It happens by itself, when you see the small card. Look under Save account for a backup.'],
       ['Night taxi', 'From chapter 2 people wave at the kerb. Stop beside them and press Enter, or tap the sign.'],
       ['Passengers', 'The line at the top says what they like. Please them for a tip. Eight of them come back.'],
+      ...(touch ? [] : [['Long lists', 'Page Up and Page Down jump through events and places, Home and End go to the ends.']]),
       ['Barn finds', 'A rumour puts a circle on your map. Look for a lamp by a shutter, and stop beside it.'],
       ['Restoring', 'Pay for each step in the garage. The finished car is one you cannot buy.'],
     ],

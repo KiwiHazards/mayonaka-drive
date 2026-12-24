@@ -77,6 +77,7 @@ const ICON = {
   patrol: 'M3 0h2v1h3v4H7v1H6v1H5v1H3V7H2V6H1V5H0V1h3zM3 2v1H2v1h1v1h2V4h1V3H5V2z',
   jump: 'M2 0h3v1H2zM1 1h1v1H1zM5 1h1v1H5zM6 2h1v1H6zM5 3h3v1H5zM6 4h1v1H6zM0 5h3v3H0zM5 6h3v2H5z',
   star: 'M3 0h2v2h3v2H6v2h1v2H5V7H3v1H1V6h1V4H0V2h3z',
+  note: 'M3 0h5v6H7v1H5V5h2V2H4v5H3v1H1V6h2z',
   player: 'M3 0h2v2h1v2h1v2h1v2H5V7H3v1H0V6h1V4h1V2h1z',
 };
 const icon = (name, cls = '') => {
@@ -480,6 +481,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
               ? item('Rumours', '噂', 'star', () => go('rumours'), 'rumours')
               : null,
             styleItem(item),
+            item('Radio', 'ラジオ', 'note', () => act('radio'), 'radio'),
             item('Settings', '設定', 'star', () => go('settings'), 'settings'),
           ),
         ],
@@ -1104,7 +1106,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
                       {},
                       h('span', {}, e.name, h('small', { text: typeName(e) })),
                       medalIcon(d.medal),
-                      h('b', { text: bestText(e, d.best) }),
+                      h('b', { text: bestText(e, d.best) || noBest(e).slice(2) }),
                     );
                   }),
                 )
@@ -1525,6 +1527,8 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
   const medalIcon = (m, cls = '') =>
     h('span', { class: `cm-medal cm-${m} ${cls}`, role: 'img', 'aria-label': MEDAL[m] + ' medal' }, h('i'));
   const bestText = (e, v) => (!v ? '' : e.type === 'drift' ? num(v) : clock(v));
+  // a medal won with a rewind, or a time that no longer counts (career.js)
+  const noBest = e => (e.type === 'drift' || e.type === 'jump' ? ', no score yet' : ', no time yet');
   function countUp(el, to) {
     const id = ++counter;
     if (matchMedia('(prefers-reduced-motion: reduce)').matches || !to) {
@@ -1620,7 +1624,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
               'div',
               {},
               h('dt', { text: 'Best' }),
-              h('dd', {}, medalIcon(d.medal), ' ' + [MEDAL[d.medal], bestText(e, d.best)].filter(Boolean).join(' ')),
+              h('dd', {}, medalIcon(d.medal), ' ' + MEDAL[d.medal] + (d.best ? ' ' + bestText(e, d.best) : noBest(e))),
             )
           : null,
         ...noteFacts(e, full),
@@ -1942,6 +1946,28 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       focus(best, false);
     }
   }
+  /** Page Up, Page Down, Home and End in a long list: about a screenful, or to its ends. False outside a list */
+  function leap(key) {
+    const cur = document.activeElement,
+      box = cur?.closest?.('.cm-events, .cm-body, .cm-scroll');
+    if (!box || !veil.contains(box)) return false;
+    const all = focusables().filter(el => box.contains(el)),
+      far = box.clientHeight * 0.85,
+      y = el => el.getBoundingClientRect().top - cur.getBoundingClientRect().top;
+    const to =
+      key === 'Home'
+        ? all[0]
+        : key === 'End'
+          ? all.at(-1)
+          : key === 'PageDown'
+            ? all.find(el => y(el) >= far) || all.at(-1)
+            : all.findLast(el => y(el) <= -far) || all[0];
+    if (to !== cur) {
+      sound('move');
+      focus(to, false);
+    }
+    return true;
+  }
   addEventListener(
     'keydown',
     e => {
@@ -1963,6 +1989,9 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       if (d && !(field && d[0])) {
         e.preventDefault();
         move(...d);
+      } else if (!field && ['PageUp', 'PageDown', 'Home', 'End'].includes(e.key)) {
+        if (!leap(e.key)) return;
+        e.preventDefault();
       } else if (e.key === 'Escape' || e.key === 'Backspace') {
         e.preventDefault();
         back();
@@ -2285,7 +2314,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     gps,
     settingsSlot,
     get isOpen() {
-      return stack.length > 0;
+      return stack.length > 0 || !!actions.covered?.(); // the radio panel stops the game like a menu
     },
     get screen() {
       return top()?.screen || null;

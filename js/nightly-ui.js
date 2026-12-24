@@ -154,6 +154,25 @@ export function createNightly(E, camp) {
         line.hidden = hold <= 0 || E.busy() || !!document.querySelector('#rumour:not([hidden]), #tip:not([hidden]), .notice:not([hidden])');
       }
     },
+    /** What a rewind takes back (js/rewind.js): how far each task has got, and its clock. A task that is met stays met and paid */
+    keep(r) {
+      const tasks = list();
+      for (let i = 0; i < 3; i++) {
+        const q = tasks[i],
+          n = r.value(q?.n ?? NaN);
+        if (r.back && q && !q.done) {
+          if (n === n) q.n = n;
+          else delete q.n;
+        }
+        const t = trips[i],
+          time = r.value(t ? t.time : NaN),
+          armed = r.value(t?.armed ? 1 : 0);
+        if (r.back && time === time) Object.assign((trips[i] ||= {}), { time, armed: !!armed });
+        else if (r.back) trips[i] = undefined;
+      }
+      const d = r.value(dirty ? 1 : 0);
+      if (r.back) dirty = !!d;
+    },
     /** A wall or a car, v: how hard */
     touch(v) {
       if (v < KERB) return;

@@ -8,6 +8,80 @@ Repository: https://github.com/KiwiHazards/mayonaka-drive (public), default bran
 Artifact "Mayonaka drive: Tokyo", https://claude.ai/artifact/WRfDi1CqaMZNJMfxJpdX91 (public). Everything in `main` up to the commit that wrote this line, version `1798065350-670a`.
 Newest part: lessons and How to play, a clean screen while driving, the race map, reversing, hitboxes and walls. Drifting is new too: the handbrake turns the car for as long as it is held (90s and 180s), slides hold at 25 to 50 degrees and swing over, all in `swing` and `loosen` in js/drive.js, checked by `tools/slides.mjs`. While no slide is on, the physics are bit for bit what they were. Its feel has not been judged by hand. Before that: start-up screens (HZRDS Studios, Chameleon Camps, autosave notice, start screen), save account, autosave icon, FPS counter. Start-up smoothness and its sounds have not been judged on real hardware.
 
+## Rewind
+Hold Backspace (X held on a gamepad, or the button by the minimap for three seconds after a crash) and the last eight seconds
+run backwards at 1.5 times; let go to drive on. Free in free roam, three times in races, time trials, drift events and tofu
+runs (tandems and street races among them). Off in duels, pink slips, rematches, highway battles, police chases, Shake them,
+hot pursuit, drag races, the bridge jump and the bar's jobs. A rewound run wins medals and money as usual, but sets no best
+time or score (an event first won that way says "no time yet" until a clean run), keeps no ghost and judges no dawn target. Rivals, traffic, tofu, score, clock and skill chain go back too,
+and money a chain or a crowd had already paid comes back out. So do the counts: tonight's list, near misses, kilometres
+(stats and car book) and the crowd's praise. How to play has two lines on it.
+
+The same input after a rewind gives the same drive (0.000000 mm, 100 times each through a tunnel, a turn at a crossing,
+weaving in traffic and a loop race; 20 times each for a time trial, street race, tofu, tandem and the pass).
+
+What goes back is one list, `world` in js/rewind.js. Chance: the numbers traffic and rivals draw are noted and drawn again.
+Sparks, sound and weather looks draw their own and are not kept.
+
+Limits:
+- The tape is cleared by travel, the garage, a new event, a change of night, a rival arriving or leaving in free roam, and a
+  police chase. Nothing before that can be gone back to. In a busy stretch of free roam this may make the eight seconds shorter.
+- Downtown, which cars are spawned depends on where the camera is. The camera is not put back, so far-off traffic may differ
+  after a rewind in the real game. The tests run without a moving camera.
+- The mechanic's notes, Gen's watching and the pacing of barn find rumours do not go back.
+- A task on tonight's list that is met in seconds then rewound stays met and paid, once. Speed trap money likewise (a record).
+- A gold medal won with a rewind counts for the finale and tonight's list like any other.
+
+Garbage: the ring is made once and nothing accumulates, but writing a frame leaves about 6 KB of short-lived numbers (10
+frames a second) and showing one 0.5 KB. A sampling profile puts over 90% in the generic field read `o[k]` in `fields`, where
+the engine boxes each decimal; not in `Reel.value`, closures or `indexOf`. Removing it needs a written-out copy function per
+kind of object, losing the one list, so it was left. tools/rewind.mjs fails above 9000 bytes kept or 1500 shown.
+
+Not checked by a person:
+- How it feels: speed of running back, the eight seconds, the 450 ms before X counts (a touch of X is still the clutch).
+- A real phone (the touch button was driven by made-up pointer events) and a real gamepad.
+- Real frame rate. See the garbage note below.
+- Downtown in the real loop, for the camera point above.
+- Police patrols that are about (not chasing) stay where they are while the rest goes back.
+
+## Small radio for laptops
+Asked for by the owner: change songs in the middle of a race. With a keyboard, in the campaign: comma and full stop (printed < and >) go back and skip, M plays or pauses, N and B change station, at any time on the road. A small radio slides in beside the minimap for 3.6 s and leaves by itself; I shows it for 6 s, I again opens the whole radio, which pauses the game. Its buttons work by mouse and never take the focus. The keys go by place on the keyboard, so they work with Shift (nitro) held.
+While race music plays, a skip goes on from the player's own song, and that choice stays when the same event is started again. Phones and casual mode are as they were. `tools/page/miniradio.js` passes at 1280x720, 960x540 and 844x480. Not judged by a person: whether 3.6 s is the right time.
+
+## Radio (task 41)
+- Campaign only. A car stereo of the 1980s: Radio in the deck, a tap on the deck's display, or key I. The game stands still behind it, like behind a menu. `CASUAL_RADIO` in js/radio.js switches it on in casual mode too; casual keeps its deck, sound and three tunes.
+- Five stations, three songs each: Blue Hour 76.5, Night Desk 78.2, Neon City 80.0, Komorebi Kissa 84.7, Wangan Express 86.9. Nine new tunes in js/tunes.js, in the campaign form (sections S).
+- Tuning dial, station logos drawn in code, level meter from the analyser, play, previous and next song and station, volume (the deck's own), six preset keys (five stations and Favourites), song list with hearts.
+- Songs follow by themselves after two or three times through. "Next song by itself" and "Race music in events" are switches. Station, song, favourites and switches are kept in localStorage `mayonaka.radio`, checked on load, never in the save.
+- Race, garage and ending music work as before and give the player's station and song back. The new tunes are never picked for them.
+- In the campaign the deck's arrows and the keys N and B now change station (they stepped through the six tunes before), and the song's name shows at the right edge instead of bottom centre.
+- Checked: `node tools/radio.mjs` all pass (5000 broken settings, none got through). Loudness of the nine new tunes -1.4 to +1.0 dB from the mean of the six old ones, no sample at full scale. tools/page/radio.js flow passes at 1280x720, 390x844 and 844x390 (arrows reach every control, all at least 44 px). check.sh quick, keys and casual (0.0), touch.mjs in both sizes, physics identical.
+
+Not checked by a person:
+- How any of the new tunes sounds. Sound files of all nine are in tools/out (radio-*.wav, 16 bars each).
+- A real iPhone: feel of the taps and the volume slider, safe areas, frame cost of the meter.
+- Real touches inside the panel (the test clicks and measures the sizes). A gamepad cannot open or move around the panel.
+- The panel with the pause menu: it is not reached from there, only from the deck and the key.
+
+## The band follows your driving (task 23)
+- Campaign only, on by default. Switch "Music follows your driving" in the radio panel (beside the other two) and in Settings; kept in `mayonaka.radio`, not in the save. Casual is as before.
+- Bass, keys and the song's tune play at every speed. Standing still: brushes, and the tune a little further back. Only a chase takes the tune away; the sax may rest it.
+- Speed is the energy (smoothed over about 1.5 s): the full kit by 60 km/h (hard only from about 130), guitar by 85, pad, ride and small things by 130, everything up a little from 170 and with nitro. Downtown and the pass count at 0.7 of the loop's speeds, the garage at 0.45 (`PACE`). In events the drums stay in.
+- Parts change on a bar line with a short fade and hold at least four bars. Nitro: the whole band. Hunted: the bass alone, drums after four bars, a guitar from heat 3 after twelve.
+- A slide held 1.2 s: a sax solo from the next beat, made of the chord's notes, ending on a closing note at most a beat after the slide. The tune rests to the end of that bar.
+- On time: a near miss, the start of a slide or a manual gear change within 90 ms of a beat (allowing `outputLatency`). Every third in a row pays fans: 20, 40, then 60. Off the beat starts the row again, nothing else. A rewind takes back the row and its fans.
+- Lamps and signs show less of their beat when the band is thin, never more than before.
+- Follows all 15 tunes (station, race, menu and the first three). The whole band, as written, while the radio panel is open, in the garage and in the ending.
+- The pause menu has a Radio button; closing the radio returns to it.
+- Checked: `node tools/band.mjs` (15 tunes over four made-up drives and one recorded: no part comes and goes within four bars, 800 solo notes all in their chords, outside a chase the tune sounds 100% of the time, and without the band all tunes play note for note as before). `tools/page/band.js PART=rules` at 1280x720, 390x844, 844x390. check.sh quick, keys and casual (0.0), touch.mjs in both sizes, physics identical, radio.mjs, radio.js flow, rewind.mjs and page/rewind.js exact, counts and rules.
+
+Not checked by a person:
+- How any of it sounds: the balance of the sax and the extra brushes, whether the fades are smooth, whether four bars feels slow.
+- Whether 60, 85, 130 and 170 km/h are the right speeds for the kit, guitar, pad and lift (`POINTS`, `TOP`), and `PACE` for the slower roads.
+- On time by hand: whether 90 ms is fair, and the delay on a real phone or Bluetooth. Safari has no `outputLatency`; `baseLatency` or nothing is used.
+- The recorded drive is by the automatic driver, with its slides held on the road by the script and the chase kept going by it.
+- A real iPhone.
+
 ## Lines that begin at the car (road and maps)
 
 - js/leadline.js is the one place for it, pure and tested in Node (`tools/leadline.mjs`). `leadOn` walks from the nose, steering as a car would, on to the way laid by js/racingline.js; `createTurn` decides when to turn round, to which side and how far ahead, and keeps to it; `createFollow` serves the road, `createMapLine` the minimap and the full map (in pixels, from the arrow's point, the way back beside the arrow, with an arrowhead).
@@ -23,7 +97,7 @@ Newest part: lessons and How to play, a clean screen while driving, the race map
 - **Sound (js/music.js):** notes missed while the page was busy are left out instead of all sounding at once (26 at once before, 0 now); a knob only gets an order when its value changes (`glide`, 60 frames: 2340 orders before, 119 now); the engine, tyres, sirens and road stop while the page is hidden (`b.road`); the sound comes back after a call or the lock screen (`wake`); no stuck screech or engine in photo mode; race tunes no longer go over full scale; the headlamp switch has its sound.
 - **GPS (js/gps.js, gps.css):** round and sharp minimap, painted at three pixels a unit and at most 30 times a second; roads as on a real map (`paintPlan`, also for the full map), places off the map are lights on the rim, locked events are small dots. The turn card is smaller, and on a phone it says only which way, how far and which road.
 - **Police (js/police.js):** no warning first, except for driving without lamps. Speeding, a crash, the wrong side or hidden parts start a chase at once; three hard knocks in half a minute bring them without a patrol about (`reported`). Five levels of heat in free roam (`PACK`: 2, 3, 4, 5, 6 cars, and two more for a road block from heat 3); points come twice as fast, a wrecked police car adds 14. Left alone: heat 2 after 27 s, 3 after 82 s, 4 after 157 s, 5 after 211 s. The "Shake them" events keep their old numbers. Automatic driver: a quick one got away in 7 of 8 chases from heat 1 and 2 of 3 from heat 4, an average one downtown in 1 of 4 (2 of 4 before).
-- `tools/gps.mjs`: the limit for painting the minimap went from 0.5 to 1.5 ms, as it has nine times the pixels now (0.6 to 1.1 ms here without a graphics card). "arrows reach a place in the list" fails, and did before this change: with the keyboard, the places list on the full map is not reached. Still to fix.
+- `tools/gps.mjs`: the limit for painting the minimap went from 0.5 to 1.5 ms, as it has nine times the pixels now (0.6 to 1.1 ms here without a graphics card). "arrows reach a place in the list" failed only because the test gave up after 60 presses while the list has 70 rows. Night Owl Tuning was 69 presses away: Page Up, Page Down, Home and End now move through any list in the menus (`leap` in js/menu.js), seven presses.
 - The chase display (`.hud-law`) sits at the left edge under the minimap (above it with a mouse), clear of the turn card: heat as a number and five lamps, a red and a blue lamp taking turns once a second during a chase, still while they are losing you and for people who ask for less motion.
 - Not checked by a person: how the chases feel, the sound on a real iPhone, frame rate with six police cars.
 

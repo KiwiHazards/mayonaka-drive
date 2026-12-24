@@ -30,6 +30,9 @@ import roppongi from './districts/roppongi.js';
 import shinjuku from './districts/shinjuku.js';
 import bay from './districts/bay.js';
 import Music from './music.js';
+import { createRadio, CASUAL_RADIO, CASUAL_TUNES, keyOf } from './radio.js';
+import { createMiniRadio, LONG } from './miniradio.js';
+import { createRadioUI } from './radio-ui.js';
 import { Quality, apply as applyLevel, MODES } from './quality.js';
 import { createSpeedTest } from './speedtest.js';
 
@@ -542,7 +545,7 @@ function poseHero(dt) {
     roll: S.roll,
     cam: rig.id,
     clock: `${Math.floor(S.clock / 60) % 5}:${String(Math.floor(S.clock) % 60).padStart(2, '0')}`,
-    freq: Music.TRACKS[P.track].freq,
+    freq: S.camp ? radio.now().freq : Music.TRACKS[P.track].freq,
   });
   if (unit) {
     const { pose } = unit;
@@ -571,7 +574,8 @@ function frame(dt, full) {
   U.uTime.value = S.t;
   U.uTun.value = S.tun;
   U.uRain.value = S.rain;
-  U.uBeat.value = P.beat || 0;
+  conduct();
+  U.uBeat.value = (P.beat || 0) * (S.camp ? camp.groove.leader.breath : 1);
   U.uPx.value = pipe.look !== 'sharp' ? 2.2 : 1;
   poseHero(dt);
   rig.cam.aspect = pipe.W / pipe.H;
@@ -701,11 +705,8 @@ const doRain = () => {
     save();
   };
 const tune = d => {
-    let i = P.track,
-      n = Music.TRACKS.length;
-    do i = (i + d + n) % n;
-    while (!S.camp && Music.TRACKS[i].mode);
-    P.tune(i);
+    if (S.camp || CASUAL_RADIO) radio.station(d);
+    else P.tune(((P.track < CASUAL_TUNES ? P.track : 0) + d + CASUAL_TUNES) % CASUAL_TUNES);
     if (!P.on) {
       vol();
       P.start();
@@ -899,6 +900,8 @@ function makeCampaign(saved) {
     lists: { CARS, PAINTS, WHEELS, WINGS, GLOWS },
     sound: n => P.sfx?.(n),
     actions: {
+      covered: () => radioUI.isOpen, // the radio panel counts as a menu
+      radio: () => openRadio(true),
       where: () => ({ di: S.di, s: S.s, road: S.road }),
       racing: () => (camp.mode === 'run' && !camp.ev.slip && !camp.ev.mail ? camp.ev.id : null),
       rematchOn: () => (camp.mail.on && camp.mode !== 'done' ? camp.ev.rivals[0] : null),
@@ -1004,14 +1007,20 @@ function settings() {
     },
     gear = mk('button', { type: 'button', className: 'cm-btn' }),
     law = mk('button', { type: 'button', className: 'cm-btn' }),
-    wipe = mk('button', { type: 'button', className: 'cm-btn', textContent: 'Start the campaign over' });
+    wipe = mk('button', { type: 'button', className: 'cm-btn', textContent: 'Start the campaign over' }),
+    band = mk('button', { type: 'button', className: 'cm-btn' });
   const say = () => {
+    band.textContent = radio.state.follow ? 'Music follows your driving: on' : 'Music follows your driving: off';
     gear.textContent = camp.manual ? 'Gears: manual, Q and E' : 'Gears: automatic';
     law.textContent = camp.police.on ? 'Police: on' : 'Police: off';
   };
   say();
   gear.onclick = () => {
     camp.manual = !camp.manual;
+    say();
+  };
+  band.onclick = () => {
+    radio.set('follow', !radio.state.follow);
     say();
   };
   law.onclick = () => {
@@ -1082,7 +1091,8 @@ function settings() {
     };
   addEventListener('quality-changed', sayBoth);
   sayBoth();
-  el.replaceChildren(...thumbs.rows(mk), how, acc, fps, qual, saver, gear, law, nights, dl, wipe);
+  addEventListener('radio-closed', say); // the panel has the same switch
+  el.replaceChildren(...thumbs.rows(mk), how, acc, fps, qual, saver, gear, law, nights, band, dl, wipe);
 }
 /** The car stands on the street outside the shop while you choose */
 const SHOW = {
@@ -1141,19 +1151,31 @@ const shop = kind =>
     showroom(kind);
     menu.open(kind);
   });
-let ownTune = 0;
+let ownTune = 0,
+  ran = null; // the event whose music was put on last
+/** Race and menu music over the player's own station, and that station back afterwards */
 function raceMusic(race, id, lounge) {
   const T = Music.TRACKS,
-    cur = T[P.track],
-    want = lounge ? 'menu' : race ? 'race' : null;
-  if (!cur.mode) ownTune = P.track;
+    cur = T[P.track];
+  if (!radio.over) ownTune = P.track;
+  const again = race && ran === id;
+  if (!lounge) ran = race ? id : null;
+  if (!again && !lounge) radio.picked = false;
+  else if (again && radio.picked) race = false; // the same event once more: the song chosen in it stays
+  const want = lounge ? 'menu' : race ? 'race' : null;
   if (!want) {
-    if (cur.mode) P.tune(ownTune);
+    if (radio.over) {
+      radio.over = false;
+      P.tune(ownTune);
+    }
     return;
   }
-  if (cur.mode === want && !race) return;
-  const L = T.map((t, i) => (t.mode === want ? i : -1)).filter(i => i >= 0);
-  if (L.length) P.tune(L[race && /duel|boss/.test(id || '') ? L.length - 1 : 0]);
+  if ((race && !radio.state.race) || (cur.mode === want && !race)) return;
+  const L = T.map((t, i) => (t.mode === want && !t.extra ? i : -1)).filter(i => i >= 0);
+  if (L.length) {
+    radio.over = true;
+    P.tune(L[race && /duel|boss/.test(id || '') ? L.length - 1 : 0]);
+  }
 }
 /** Let the button show its new text before the page is busy for a moment */
 const painted = () =>
@@ -1258,6 +1280,7 @@ const speed = createSpeedTest({
 async function startCampaign() {
   if (S.run || camp.opening || !document.body.classList.contains('ready')) return;
   vol();
+  radio.enter();
   P.start();
   const ask = !saves.settled && !saves.late;
   if (ask || !world[PASS]) {
@@ -1316,6 +1339,7 @@ function toTitle() {
     leaveShow();
     menu.close();
     raceMusic(false);
+    radio.leave();
     useCar('royale', {});
     hero.setPaint(S.paint);
     S.wantRain = false;
@@ -1336,6 +1360,7 @@ function toTitle() {
   S.v = S.cruise = S.vl = S.pitch = S.roll = S.rush = 0;
   S.lane = null;
   if (P.on) P.stop();
+  mini.hide(true);
   document.body.classList.remove('driving', 'camp', 'bare', 'menu');
   menu.hud(null);
   rig.snap = true;
@@ -1360,6 +1385,7 @@ function ui(now) {
     jp.textContent = $('tunejp').textContent;
     $('now').replaceChildren(tuned, jp);
     ui.tunedTill = now + 4200;
+    if (S.camp && laptop.matches && !menu.isOpen && camp.mode !== 'show') mini.show();
   }
   $('now').classList.toggle('on', now < (ui.tunedTill || 0));
   $('kmh').textContent = Math.round(S.v * 3.6);
@@ -1390,14 +1416,14 @@ function ui(now) {
     x.style.setProperty('--p', i === S.di ? pr : 0);
     x.setAttribute('aria-current', i === S.di);
   });
-  const key = [S.di, S.road, tun, P.track, P.on, S.wantRain, S.paint, S.look, S.photo].join();
+  const key = [S.di, S.road, tun, P.track, P.on, S.wantRain, S.paint, S.look, S.photo, S.camp].join();
   if (key === ui.k) return;
   ui.k = key;
   const here = S.di >= DOWN ? ROAD[S.road] : null;
   $('place').textContent = tun ? 'トンネル' : here ? here.jp : D.def.jp;
   $('street').textContent = tun ? 'Tunnel' : here ? here.name : D.def.road;
   $('tune').textContent = tr.title;
-  $('tunejp').textContent = `FM ${tr.freq}  ${tr.jp}`;
+  $('tunejp').textContent = `FM ${S.camp ? radio.now().freq : tr.freq}  ${tr.jp}`;
   $('play').classList.toggle('on', P.on);
   $('play').setAttribute('aria-label', P.on ? 'Pause music' : 'Play music');
   $('rain').setAttribute('aria-pressed', S.wantRain);
@@ -1412,6 +1438,78 @@ const openMap = () => {
   menu.open('map');
 };
 let panel = () => {};
+// ---------- the radio (js/radio.js, js/radio-ui.js) ----------
+let stored = null;
+try {
+  stored = window.localStorage;
+} catch {} // no storage in this frame
+const radio = createRadio({ P, tracks: Music.TRACKS, store: stored });
+P.tracks = Music.TRACKS;
+P.turn = n => radio.turn(n);
+const radioUI = createRadioUI(document.body, {
+  radio,
+  P,
+  volume: $('vol'),
+  play,
+  paused: () => S.camp,
+  // closed again over the pause menu: back to its button
+  // over the pause menu: back to its button
+  closed: () => {
+    dispatchEvent(new Event('radio-closed'));
+    if (S.camp && menu.screen === 'hub') document.querySelector('.cm [data-k="radio"]')?.focus({ preventScroll: true });
+  },
+});
+/** The band follows your driving (js/bandleader.js): campaign only, and the whole band while you choose a song */
+function conduct() {
+  const g = S.camp && camp.groove;
+  if (!g) return void (P.band = null);
+  g.on = radio.state.follow && ['roam', 'grid', 'run', 'done'].includes(camp.mode);
+  g.leader.free = !g.on || radioUI.isOpen;
+  P.band = g.leader;
+}
+const openRadio = fromMenu => {
+  if (!(S.camp || CASUAL_RADIO) || S.fade > 0 || radioUI.isOpen || document.body.classList.contains('intro')) return;
+  if (S.camp && ((menu.isOpen && fromMenu !== true) || camp.mode === 'done' || camp.mode === 'ending')) return;
+  if (S.photo) photo(false);
+  panel(false);
+  for (const k in held) held[k] = false;
+  rig.back = false;
+  mini.hide(true);
+  radioUI.open();
+};
+// the small one beside the minimap, for a keyboard: the game goes on
+const laptop = matchMedia('(hover: hover)'),
+  mini = createMiniRadio(stage, {
+    radio,
+    P,
+    run: {
+      song: d => {
+        radio.skip(d);
+        if (!P.on) play();
+      },
+      play: () => play(),
+      open: () => openRadio(),
+    },
+  });
+/** A radio key on the road. True when it was one */
+const radioKey = (e, k) => {
+  if (!S.camp || !laptop.matches) return false;
+  const song = keyOf(e);
+  if (song) {
+    if (e.repeat) return true;
+    radio.skip(song === 'next' ? 1 : -1);
+    if (!P.on) play();
+    mini.show(undefined, song);
+  } else if (k === 'm' || k === 'n' || k === 'b') {
+    if (e.repeat) return true;
+    k === 'm' ? play() : tune(k === 'n' ? 1 : -1);
+    mini.show(undefined, k === 'm' ? 'play' : '');
+  } else if (k === 'i') {
+    if (e.repeat) return true;
+    mini.on ? openRadio() : mini.show(LONG);
+  } else return false;
+  return true;
+};
 const openHub = () => {
   if (hop || camp.mode === 'grid' || camp.mode === 'done' || camp.mode === 'show') return;
   if (S.photo) photo(false);
@@ -1429,6 +1527,9 @@ function bind() {
   $('go2').onclick = startCampaign;
   $('home').onclick = () => fade(toTitle);
   $('hub').onclick = () => openHub();
+  $('radiob').onclick = openRadio;
+  if (CASUAL_RADIO) $('radiob').classList.remove('c');
+  $('glass').onclick = openRadio;
   $('prev').onclick = () => tune(-1);
   $('next').onclick = () => tune(1);
   $('play').onclick = play;
@@ -1530,6 +1631,7 @@ function bind() {
       b: () => tune(-1),
       m: play,
       o: () => $('more').click(),
+      i: openRadio,
       h: () => P.horn?.(),
       f: () => bare(!document.body.classList.contains('bare')),
       Escape: () => {
@@ -1541,7 +1643,7 @@ function bind() {
       },
     };
   const nk = e => (e.key.length === 1 ? e.key.toLowerCase() : e.key),
-    CK = { ' ': 'hand', Shift: 'nos', e: 'up', q: 'down', f: 'clutch', z: 'fine', u: 'tool' },
+    CK = { ' ': 'hand', Shift: 'nos', e: 'up', q: 'down', f: 'clutch', z: 'fine', u: 'tool', Backspace: 'rew' },
     CT = {
       Enter: () => camp.action(),
       r: () => {
@@ -1577,6 +1679,7 @@ function bind() {
         return;
       }
     } else if (document.body.classList.contains('driving') === false && k === 'Enter') return;
+    if (radioKey(e, k)) return e.preventDefault();
     if (KEY[k]) {
       start();
       held[KEY[k]] = true;
@@ -1746,7 +1849,7 @@ async function boot(data) {
   bar(0.1, 'Warming up');
   await tick();
   const jp =
-    '面封鎖独記録教習、。〜ぁあぃいぅうぇえぉおかがきぎくぐけげこごさざしじすずせぜそぞただちぢっつづてでとどなにぬねのはばぱひびぴふぶぷへべぺほぼぽまみむめもゃやゅゆょよらりるれろゎわゐゑをんァアィイゥウェエォオカガキギクグケゲコゴサザシジスズセゼソゾタダチヂッツヅテデトドナニヌネノハバパヒビピフブプヘベペホボポマミムメモャヤュユョヨラリルレロヮワヰヱヲンヴヵヶヷヸヹヺ・ー一丁三下不丑中串丸丹主乃也乱予二五井交京人今会価倉倶健備先光入全八公六兵円冴冷処出分切列初制刺刻前劇力動勝北千午半南占印原取口古台司名呑周味咲品員哲唄唐喫営噌四回団囲図国園地堂場塔塗塩士声売夏多夜夢大天太夫央奏奴姫子安定宝室宮宵宿寄富対寿将小局居屋山岸島川工差巳市席帯常平底店度座庫康彗影後心必急恋想意慎戸所手打拍揚摩放整文料新旅日明星映春時曜曲書替最月有朝木本杯東板枝校根桃桜棋森業極楽横樺橋橘機檬檸次歌歓止正武歩歯水永求汐江池決河油泉注洋浜浦海深渋港湘湯湾満源溜滑滞演漬潮瀬灯炉炒点烏焼煎煙煮熟熱燗牡物特状猫玉王珀珈珠理琥琲環生産田男町画番白百盛盤目直看真石碁確社祭禁福秀科穴空立端第筏管篠紅純紫絵絹緑線練美羽老職肉肌胃腐腸舗舟航船色芝花苑英茜茶荒荘華落葉蔵薇薔薫薬藤蘭虫蛸行街衛衣装西見覧観計記設話謡谷豆負貨販貸賊質赤走足路身車転輸辛辰込迎送逆通速運道邪部都酒醤野金鉛銀錨録長門閉間闘陸階際雀雨雪雫雲電青非靴鞄音風飛食飯餃館首馬駅駐高魚鮑鮨鮪鯛鰹鳥麦麺麻黒龍－２４万亭保免具内凪化卓合呉命和器型堀夕外婦家屑属岩嵐嶺帆年広廊弦徒御房技数斗昭晴服末村松柳栗比気汽波流火焙無版留発發神秋税筆粧紳絶翠自菓葵藍虎虹衆術譜貴賞超遊銘限雅霧露靖響須飲飾香鳳鳴鶏鶴巻政磁勤断早稽終角賃連蛍測橙始過給圧警告追加照号商噂師律暁材架洗艇調資騒豪上彩林緒袋軽集検証鷹稲妻付受性能省代沈沢濡起久九事仕住囮圭坂尾峰帳旧昔智桟渡礼筒簿署翔者若誠護郎振総停令跡察峠隧登遥麓幅減少標展望了段折体像基利敗傍溝灰燃用競箱裏伝再守戦言愛信跳躍建旋渦螺同岡巡斉査消紛締闇哀愁激眠迷';
+    '面封鎖独記録教習、。〜ぁあぃいぅうぇえぉおかがきぎくぐけげこごさざしじすずせぜそぞただちぢっつづてでとどなにぬねのはばぱひびぴふぶぷへべぺほぼぽまみむめもゃやゅゆょよらりるれろゎわゐゑをんァアィイゥウェエォオカガキギクグケゲコゴサザシジスズセゼソゾタダチヂッツヅテデトドナニヌネノハバパヒビピフブプヘベペホボポマミムメモャヤュユョヨラリルレロヮワヰヱヲンヴヵヶヷヸヹヺ・ー一丁三下不丑中串丸丹主乃也乱予二五井交京人今会価倉倶健備先光入全八公六兵円冴冷処出分切列初制刺刻前劇力動勝北千午半南占印原取口古台司名呑周味咲品員哲唄唐喫営噌四回団囲図国園地堂場塔塗塩士声売夏多夜夢大天太夫央奏奴姫子安定宝室宮宵宿寄富対寿将小局居屋山岸島川工差巳市席帯常平底店度座庫康彗影後心必急恋想意慎戸所手打拍揚摩放整文料新旅日明星映春時曜曲書替最月有朝木本杯東板枝校根桃桜棋森業極楽横樺橋橘機檬檸次歌歓止正武歩歯水永求汐江池決河油泉注洋浜浦海深渋港湘湯湾満源溜滑滞演漬潮瀬灯炉炒点烏焼煎煙煮熟熱燗牡物特状猫玉王珀珈珠理琥琲環生産田男町画番白百盛盤目直看真石碁確社祭禁福秀科穴空立端第筏管篠紅純紫絵絹緑線練美羽老職肉肌胃腐腸舗舟航船色芝花苑英茜茶荒荘華落葉蔵薇薔薫薬藤蘭虫蛸行街衛衣装西見覧観計記設話謡谷豆負貨販貸賊質赤走足路身車転輸辛辰込迎送逆通速運道邪部都酒醤野金鉛銀錨録長門閉間闘陸階際雀雨雪雫雲電青非靴鞄音風飛食飯餃館首馬駅駐高魚鮑鮨鮪鯛鰹鳥麦麺麻黒龍－２４万亭保免具内凪化卓合呉命和器型堀夕外婦家屑属岩嵐嶺帆年広廊弦徒御房技数斗昭晴服末村松柳栗比気汽波流火焙無版留発發神秋税筆粧紳絶翠自菓葵藍虎虹衆術譜貴賞超遊銘限雅霧露靖響須飲飾香鳳鳴鶏鶴巻政磁勤断早稽終角賃連蛍測橙始過給圧警告追加照号商噂師律暁材架洗艇調資騒豪上彩林緒袋軽集検証鷹稲妻付受性能省代沈沢濡起久九事仕住囮圭坂尾峰帳旧昔智桟渡礼筒簿署翔者若誠護郎振総停令跡察峠隧登遥麓幅減少標展望了段折体像基利敗傍溝灰燃用競箱裏伝再守戦言愛信跳躍建旋渦螺同岡巡斉査消紛締闇戻曙十崎机窓哀愁激眠迷';
   try {
     await Promise.race([document.fonts.load('16px DotGothic16', jp), new Promise(r => setTimeout(r, 4000))]);
   } catch {}

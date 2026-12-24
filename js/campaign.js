@@ -41,6 +41,8 @@ import { createMail } from './messages-ui.js';
 import { CityRace } from './cityrace.js';
 import { DragRace } from './drag.js';
 import { Leap } from './leap.js';
+import { Rewind } from './rewind.js';
+import { createGroove } from './bandleader.js';
 import { Career, CAR_STATS, EVENTS, TRAPS, RIVALS, SHOPS, eventLength, specOf } from './career.js';
 const { GARAGE } = tower,
   HALF = 7.6, // past this inside a crossing the car belongs to the other road
@@ -145,6 +147,8 @@ export class Campaign {
     });
     this.slips = new Slips(this); // last, so it finds the meets
     this.mail = createMail(this); // messages from rivals and their rematches
+    this.rewind = new Rewind(this); // hold to go back (js/rewind.js)
+    this.groove = createGroove(this); // the band follows your driving (js/bandleader.js)
   }
   get on() {
     return this.mode !== 'off';
@@ -208,6 +212,7 @@ export class Campaign {
     this.taxi.begin();
   }
   leaveMode() {
+    this.rewind.reset();
     this.ending.stop();
     this.blackout.clear();
     this.blackout.lit();
@@ -257,6 +262,7 @@ export class Campaign {
     if (di === GARAGE) ((lat = clamp(lat, -2.1, 2.1)), (s = clamp(s, 12, tower.path.len - 14)));
     if (S.di !== di) this.E.enter(di, road);
     else if (this.road !== road) this.E.setRoad(road);
+    if (!(this.mode === 'run' && this.cr)) this.rewind.clear(); // travel is for keeps; a race's recover is not
     this.body.place(s, lat, v);
     this.sync(0);
     rig.snap = true;
@@ -332,6 +338,7 @@ export class Campaign {
     this.finish = null;
     this.mode = 'roam';
     this.count = null;
+    this.rewind.reset();
     this.battle.ready();
     this.blackout.lit();
     this.marks();
@@ -378,6 +385,7 @@ export class Campaign {
       { S } = this.E,
       c = this.career;
     this.clearRivals();
+    this.rewind.reset();
     this.nights.start(ev);
     this.ev = ev;
     this.shut(ev);
@@ -559,6 +567,7 @@ export class Campaign {
         why,
       };
     this.result = res;
+    res.rewound = this.rewind.spoiled;
     // how far ahead at the line, for the dawn targets of races and duels (dawn.js)
     if (ev.type === 'race' || ev.type === 'duel') res.lead = this.gone - Math.max(...this.rivals.map(r => r.gone));
     res.ghost = this.ghost.finish(won && !why);
@@ -586,6 +595,7 @@ export class Campaign {
     const { S, P } = this.E,
       b = this.body;
     if (this.mode === 'ending') return this.ending.step(dt); // it has the road to itself (js/ending.js)
+    if (this.rewind.step(dt)) return this.groove.hold(); // going back: nothing else moves
     this.nights.step(dt);
     if (dt <= 0) return;
     this.finds.step(dt);
@@ -663,8 +673,13 @@ export class Campaign {
     this.sync(dt);
     if (this.mode === 'roam') this.battle.update(dt);
     const lat = b.lat;
-    this.traffic(dt);
-    this.race(dt);
+    this.rewind.enter(); // the chance numbers of traffic and rivals are noted, to be drawn again
+    try {
+      this.traffic(dt);
+      this.race(dt);
+    } finally {
+      this.rewind.leave();
+    }
     if (this.mode === 'roam') this.battle.knocks(dt);
     this.police.step(dt);
     this.tools.step(dt);
@@ -680,6 +695,7 @@ export class Campaign {
     this.crowd.step(dt);
     this.door.step();
     this.feats(dt);
+    this.groove.step(dt);
     this.nightly.step(dt);
     this.taxi.step(dt);
     this.slips.step();
@@ -710,6 +726,7 @@ export class Campaign {
     if (S.di === 2 && !this.job?.patrol) this.career.note('speed', b.speed * 3.6);
     this.career.state.stats.topKmh = Math.max(this.career.state.stats.topKmh || 0, Math.round(b.speed * 3.6));
     if ((this.saveT = (this.saveT || 0) + dt) > 12) this.save();
+    this.rewind.record(dt);
   }
   save() {
     this.saveT = 0;
@@ -732,6 +749,7 @@ export class Campaign {
     try {
       pad = [...(navigator.getGamepads?.() || [])].find(p => p?.connected && p.mapping === 'standard');
     } catch {}
+    this.rewind.pad(pad); // X held
     if (pad) {
       const x = pad.axes[0];
       if (Math.abs(x) > 0.12) st = sgn(x) * ((Math.abs(x) - 0.12) / 0.88) ** 1.5;
@@ -960,6 +978,7 @@ export class Campaign {
     this.nights.touch();
     this.nightly.touch(v);
     this.taxi.touch(v);
+    this.rewind.crashed(v);
     if (v > 1.2) {
       rig.shake = Math.max(rig.shake, Math.min(0.5, v * 0.045));
       P.sfx?.(v > 3.5 ? 'hit' : 'scrape', clamp(v / 14, 0.25, 1));
@@ -1151,6 +1170,7 @@ export class Campaign {
       if (t.side && t.side !== 9 && sgn(rel) !== t.side && hit === 0) {
         const dv = Math.abs(b.along() - t.v);
         P.whoosh?.(clamp((t.lat - b.lat) * 0.3, -0.9, 0.9), clamp(dv / 55, 0.3, 1));
+        this.groove.leader.passed();
         if (gap < 1.15 && dv > 12 && b.speed > 14)
           this.feat(
             t.dir * b.along() < 0 ? 'Near miss, head-on' : 'Near miss',
@@ -1428,6 +1448,7 @@ export class Campaign {
       this.E.P.sfx?.(snd || 'skill', clamp(k.mult / 6, 0.2, 1));
       this.E.pop(name, 'skill trick');
     }
+    if (name.startsWith('Near miss')) this.groove.hit(); // on the beat?
     k.points += pts;
     this.nights.feat(k, name, pts);
     this.nightly.feat(k, name);
@@ -1452,6 +1473,7 @@ export class Campaign {
       this.nightly.banked(total);
       this.E.pop(`${total.toLocaleString('en')} points  +¥${(r?.cash || 0).toLocaleString('en')}`, 'cash');
       const fans = this.nights.banked(k, r);
+      this.rewind.bank(r?.cash || 0, (r?.fans || 0) + fans);
       if (fans) this.E.pop(`Tonight's bonus +${fans.toLocaleString('en')} fans`, 'cash');
     } else if (k.points > 150) this.E.pop('Chain lost', 'bad');
   }

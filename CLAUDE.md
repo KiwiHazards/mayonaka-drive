@@ -91,6 +91,10 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/page/joined.js` | Features built apart, together: a changing night through the garage and a meet, a found car in the workshop and at a pink slip, a find that waits for a battle |
 | `tools/page/shops.js` | Downtown shops: clearance, guidance, drive up, buy, leave, stills |
 | `tools/tandem.mjs`, `tools/page/garage.js PART=walls\|cameras\|events\|door\|cost\|shots SNAP=0 KEYS=0 PHOTO=0 SHOTS=[]` | Hoshimi Parking, tandems and crowds. Node: the scoring, and three kinds of driver against the medals (good gets gold, hanging back or bumping does not; exits with 1); `record` makes js/tandemruns.js again, needed after a handling change. In the game: walls at any speed, all cameras, the events driven, the door, stills |
+| `tools/rewind.mjs`, `tools/page/rewind.js PART=exact TIMES=100`, `soak`, `rules`, `counts` or `shots` | Rewind: the recorder alone (Node); the same drive after a rewind to a millimetre; free roam with everything on; where it is off, records, money, the button; stills with a check that nothing lies under it (exits with 1 in Node) |
+| `tools/radio.mjs`, `tools/page/radio.js PART=sound\|flow` | Stations, bars, ranges and chords of the new tunes, song length, settings and rules (Node, exits with 1); loudness, peaks and sound files of all tunes; the panel by keyboard, favourites, race music, pictures (W, H) |
+| `tools/page/miniradio.js PART=look` or `race` | The small radio: beside the minimap at every size, names fit; its keys in the middle of a race with gas and nitro held, what plays after a restart, that it leaves by itself |
+| `tools/band.mjs [OLD_DIR] [TABLE=1]`, `tools/page/band.js PART=record\|sound\|rules`, `tools/bandscenes.js` | The band that follows your driving: which parts play over made-up and recorded drives, four bars, solo notes, on the beat, unchanged without it (Node, exits with 1); recording a drive into tools/banddrive.json, sound files of Sodium Lamp Avenue, the switches and fans in the game |
 | `tools/intro.mjs OUT W H [1]` | Start-up, title, save account, icon and counter, desktop or phone |
 | `tools/sheet.py`, `tools/diff.py` | Contact sheet, image difference |
 
@@ -182,6 +186,12 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 | js/drag.js, js/leap.js | Drag races (start, gear changes, the rival's settled race) and the bridge jump (flight, ramps, the gap). `Campaign.fast` holds the one being driven |
 | js/thumbs.js | Touch controls the player may change, read in `Campaign.read`: automatic gas, tilt steering, button size, see-through, hand. Rows in Settings |
 | sw.js | The website version only: a copy for playing offline, network first. Started by js/phone.js, never in the artifact |
+| js/rewind.js, rewind.css | Rewind. `Tape` (a ring of frames, `Reel` writes and reads one list; knows nothing of the game), `world` (everything that goes back), `Rewind` (`camp.rewind`: when allowed, ten frames a second, chance numbers, the button) |
+| js/radio.js | Stations, settings, what plays next (no DOM): `CASUAL_RADIO`, `STATIONS`, `createRadio` |
+| js/radio-ui.js, radio.css | The radio panel; its own window over the game, so it needs no campaign menu |
+| js/miniradio.js, miniradio.css | The small radio beside the minimap for a keyboard, in the campaign: up for some seconds after a radio key, the game goes on. Its keys: `radioKey` in main.js and `keyOf` in js/radio.js. `radio.skip` goes on from the player's own song while race music plays; `radio.picked` keeps that choice when the same event starts again |
+| js/tunes.js | The stations' songs. `extra: true` keeps one out of race and menu music; `mode: 'radio'` is played by `play3` in music.js |
+| js/bandleader.js | The band follows your driving, rules only (Node): `createLeader` (parts, `POINTS`, `HOLD`, the sax), `onTime`, `createGroove` (`camp.groove`: what the car does, fans on the beat) |
 | js/road.js | Road surface shader, tunnels, lamp posts |
 | js/cams.js | Ten cameras, in road space |
 | js/districts/*.js | The three districts (big files: grep, read by range) |
@@ -212,6 +222,17 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 - Something that adds fields to a `Chaser` or `Runner` (js/patrol.js) must not reuse a name the class has: `back`, `to`, `dodge`, `still` and others are its own, and nothing complains.
 - Events with `late` (the hot pursuit pack) count for nothing: not the finale's tally, the dawn title or tonight's list.
 - Events with `city` are street races (js/cityrace.js): they have `road`, `course`, `rounds` and `to` (the line), but are not city runs, so runs.js, tools/net.mjs and `onlyCarFor` skip them. They are closed to traffic; rivals there have not been balanced for any.
+- Anything new that changes the drive (a field of the body, a rival, a traffic car, a counter that pays) must be added to
+  `world` in js/rewind.js, or a rewind gives a different result. `tools/page/rewind.js PART=exact` shows it.
+- Chance in `camp.traffic` and `camp.race` comes from Rewind's tape. Something called from inside them that draws only for
+  show must be set aside, as fx and sounds are in the `Rewind` constructor.
+- The first three tracks of `Music.TRACKS` are casual's, the next three are chosen by place in `raceMusic` and ending.js: add new tunes at the end, with `extra: true`, and put each on a station.
+- The radio panel counts as an open menu through `actions.covered` (menu.js `isOpen`).
+- `P.turn(n)` is asked by the scheduler before every step; the radio uses it to put on the next song. `P.tune(i, 'song')` has no tuning noise, `'join'` follows on in time.
+- `play3` (station songs) takes `b.parts = { base, comp, lead, extra }`, all in when not set: meant for task 23. `play2` (race and menu) has its own intensity layers as before.
+- Every instrument call in `step`, `play2` and `play3` (music.js) goes through `part(b, name)`: a new one must too, or it plays whatever the car does. With `b.parts` unset it is `b.I`. `b.parts` is now the leader's answer (bass, drums, brush, keys, guitar, tune, colour, solo), no longer `{ base, comp, lead, extra }`.
+- `groove.hit` is called from `camp.traffic` (near misses): it must draw no chance numbers. `row` and `idle` are on Rewind's tape.
+- `P.band` is set every frame by `conduct()` in main.js; `leader.free` means the whole band from the next bar.
 - A placeholder cars file (cars-stub.js) and districts/stub.js document the interfaces; 2d-prototype/ is the first version, kept for reference.
 
 ## Saving usage

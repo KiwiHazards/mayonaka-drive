@@ -280,6 +280,7 @@ export class Crowd {
       up = clamp(praise.heat / 0.9, 0, 1);
     if (fans > 0) {
       camp.career.state.fans += fans;
+      camp.rewind.bank(0, fans); // taken back with the slide that won them
       camp.E.P.sfx?.('cheer', clamp(0.6 + fans / praise.max, 0.6, 1.3));
       camp.E.pop(`The crowd loves it  +${fans.toLocaleString('en')} fans`, 'cash');
       this.after = 2.2;

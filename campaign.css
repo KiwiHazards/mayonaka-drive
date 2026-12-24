@@ -1974,3 +1974,17 @@
     width: calc(100cqw - 68px);
   }
 }
+/* the nitro bar stands above the buttons, not on them: on its side a phone has one row or two, upright two or three */
+@media (hover: none) {
+  .camp:is(.x-lamps, .x-tool) .cm-hud .hud-nitro {
+    bottom: 170px;
+  }
+}
+@media (hover: none) and (max-width: 560px) {
+  .cm-hud .hud-nitro {
+    bottom: 162px;
+  }
+  .camp:is(.x-lamps, .x-tool) .cm-hud .hud-nitro {
+    bottom: 236px;
+  }
+}
