@@ -180,6 +180,26 @@ Not checked by a person:
 - Frame rate on a phone. The cost is one figure, one light pool and, for one mood, one black sedan (built the first time, while stopped).
 - A real phone under load: where the line lands while the turn card, money and map are all up.
 
+## One save on every device (task 42)
+On the website, Save account has "Sync my devices": the save is kept as `mayonaka-save.json` in the owner's private repository (GitHub contents API), with a fine-grained key that stays in `localStorage['mayonaka.sync']` of each device. Off until set up: no request is made and nothing else changes. Hidden in the artifact.
+- Read at start-up (asked for as the page opens; the start screen waits at most 6 s after the city is built), and when the start screen or the page is returned to; written at most once a minute while playing, and once when the page is hidden or closed (`keepalive`).
+- No clocks decide. The local save carries `from` (the version it grew from); the file carries the hashes of earlier versions. Only one side gone on: that side wins, silently. Both, or a file that does not descend from this device's: "Which save?" with driver, chapter, money, cars, km and time. Never asked or replaced while driving: a question at start-up sits over the start screen; one found later waits for Sync now in Save account (refused while an event, chase or stake is on), and the campaign begins again from the taken save.
+- Whatever is replaced is kept on the device (`mayonaka.backup`, six, chosen-over ones last to go) and can be loaded under "Move a save by code". No room for a backup: nothing is replaced.
+- Refuses a repository that is not private (checked before every write, except the one on closing, which uses the last check), classic keys, a file it cannot read, and a file from a newer copy of the game: anything this copy would drop or cut down on loading (`keeps`), such as a new field, a car, or class X parts.
+- Move a save by code: Copy, Paste and Load are one press each; the save that was there is kept.
+- sw.js stores only the game's own files and font.
+
+Checked: `tools/sync.mjs 5000` with seeds 1, 2 and 3 (two or three devices, about 90,000 pieces of progress and 12,000 questions each run, offline, closing mid-request, 401/403/404/409/422/429/500, rate limit, broken file, public repository, full storage): nothing lost without a question, nothing thrown, the key only ever in the request header. Breaking the rules on purpose (never ask, no descent check, no backup) makes it fail. `tools/sync.mjs browser`: no request without a set-up, hidden with `window.claude`, two devices through the window, expired key, stop.
+
+Not checked by a person:
+- The real GitHub: every answer here is made up from its documentation. In particular CORS, the `keepalive` write on closing, and what a fine-grained key gets when a permission is missing.
+- A real iPhone or home screen app: paste button, password field, whether the closing write gets through (if not, the next start sends it).
+- The set-up steps against today's GitHub pages (names of buttons).
+- Two copies of the game of different ages against one repository (checked only with a made-up unknown field; the older copy stops syncing until reloaded).
+- Two tabs of the game open on one device still share one local save, as before; syncing asks before the older tab writes over the repository.
+
+Not done: no line in How to play (it is for the owner alone, and players who never open it see no change).
+
 ## Lines that begin at the car (road and maps)
 
 - js/leadline.js is the one place for it, pure and tested in Node (`tools/leadline.mjs`). `leadOn` walks from the nose, steering as a car would, on to the way laid by js/racingline.js; `createTurn` decides when to turn round, to which side and how far ahead, and keeps to it; `createFollow` serves the road, `createMapLine` the minimap and the full map (in pixels, from the arrow's point, the way back beside the arrow, with an arrowhead).

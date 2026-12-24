@@ -26,7 +26,7 @@ Plans for the next features, taken from the best racing games and some that are 
 | 39 | [Film replays](39-replays.md) | big | done |
 | 40 | [Racing online](40-online-races.md) | very big | not wanted |
 | 41 | [Radio stations and music panel](41-radio.md) | big | done |
-| 42 | [One save on every device](42-save-sync.md) | medium | A |
+| 42 | [One save on every device](42-save-sync.md) | medium | done |
 | 43 | [Choose your own keys](43-keys.md) | small | A |
 | 44 | [A second car meet](44-second-meet.md) | medium | B |
 | 45 | [The big map](45-map-expansion.md) | very big, in nine parts | part A alone, then side by side |

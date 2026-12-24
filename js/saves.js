@@ -8,7 +8,20 @@ const parse = t => {
     return null;
   }
 };
-export function createSaves() {
+/** The browser's own storage, asked for each time: it may be refused altogether */
+export const browser = {
+  get: k => localStorage.getItem(k),
+  set: (k, v) => localStorage.setItem(k, v),
+  remove: k => localStorage.removeItem(k),
+};
+export function createSaves(box = browser) {
+  const stored = () => {
+    try {
+      return parse(box.get(KEY));
+    } catch {
+      return null;
+    }
+  };
   let far = 0,
     first = 0, // when the copy found at start was made
     doc = null,
@@ -17,15 +30,7 @@ export function createSaves() {
     kept = false,
     sent = 0,
     timer = 0;
-  let local = parse(
-    (() => {
-      try {
-        return localStorage[KEY];
-      } catch {
-        return null;
-      }
-    })(),
-  );
+  let local = stored();
   first = local?.at || 0;
   const tell = what => saves.on?.(what);
   const push = async () => {
@@ -123,11 +128,12 @@ export function createSaves() {
         return local;
       },
       put: state => {
-        const o = { ...JSON.parse(JSON.stringify(state)), name: saves.name, at: Date.now() };
+        // `from` says which stored version this grew from (js/sync.js): it goes on with the save
+        const o = { ...JSON.parse(JSON.stringify(state)), name: saves.name, at: Date.now(), ...(local?.from && { from: local.from }) };
         local = o;
         kept = true;
         try {
-          localStorage[KEY] = JSON.stringify(o);
+          box.set(KEY, JSON.stringify(o));
         } catch {
           kept = false;
         }
@@ -137,6 +143,32 @@ export function createSaves() {
           later();
         }
         tell(kept || doc ? 'saved' : 'failed');
+        saves.changed?.();
+      },
+      changed: null,
+      stored,
+      /** Note what this save grew from. Another tab's newer copy in storage is left alone */
+      mark: from => {
+        if (!local) return;
+        const was = stored();
+        local = { ...local, from };
+        if (was?.at > local.at) return;
+        try {
+          box.set(KEY, JSON.stringify(local));
+        } catch {}
+      },
+      /** Take another device's save as this one's. False, and nothing changed, if it could not be kept */
+      adopt: (save, from) => {
+        const o = { ...save, from };
+        try {
+          box.set(KEY, JSON.stringify(o));
+        } catch {
+          return false;
+        }
+        local = o;
+        kept = true;
+        if (typeof o.name === 'string') saves.name = o.name.slice(0, 14);
+        return true;
       },
     };
   addEventListener('pagehide', push);

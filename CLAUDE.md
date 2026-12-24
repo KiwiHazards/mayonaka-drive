@@ -8,7 +8,7 @@ Start with STATE.md (what is true now) and HANDOFF.md (what to do next). Update 
 - Mood: Kingo Hamada's "Midnight Cruisin'", 1980s city pop, jazz bars, sodium lamps, neon on wet asphalt. Premium HD pixel art in full 3D: strong silhouettes, layered light, no flat empty walls.
 - Invent every brand, car, person and song. Real Tokyo place names are fine. Correct, natural Japanese only.
 - UI copy: plain, short, sentence case, English with small Japanese accents, no em dashes. Never name an AI model or tool in game files.
-- No network calls, bundling or minifying. The page runs in a sandbox: refer to its own files by relative path.
+- No network calls (but one, asked for by the owner: js/sync.js, on the website only, off until they set it up), bundling or minifying. The page runs in a sandbox: refer to its own files by relative path.
 - New Japanese characters must be added to the `jp` string in `boot()` in js/main.js, or signs may draw before the font has them.
 - Format after editing: `npx prettier@3 --write "js/**/*.js" "*.css"`. Statement per line keeps reads, edits and merges cheap.
 
@@ -75,6 +75,7 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/page/{workshop,parts3d,fitted}.js` | The shop: 30 visits, every view, framing (run with W and H at the three sizes); all 36 parts as stills with limits; bought parts on all seven cars, back to stock, inside the hitboxes |
 | `tools/replay.mjs`, `tools/replay.mjs touch [W H]`, `tools/page/replay.js PART=exact\|restore\|cuts DI=0..5\|shots` | Film replays: moments, length, tape accuracy and memory (Node, exits with 1); every button by real touches (needs a server); in the game: places, everything put back, no camera in a car or behind a wall, pictures |
 | `tools/taxi.mjs`, `tools/page/taxi.js RUN=all\|tour\|moods\|rewind\|roads\|lines` | Night taxi: words, places, moods, money, stories, saves (Node, exits with 1); in the game: somebody waves, every place driven to, every mood both ways, lines measured (run `lines` with TOUCH=1 at both phone sizes) |
+| `tools/sync.mjs [N] [SEED]`, `browser [OUT]` | One save on every device against a made-up GitHub: N random sequences (Node, exits with 1); the same in the game, no request without a set-up, stills. Never calls the real API |
 | `tools/intro.mjs OUT W H phone\|desk logos\|save\|new` | The start-up: logos; an old player's start screen, one press into the campaign, account, loading a save, casual and back; a new player |
 | `tools/nightly.mjs`, `tools/page/nightly.js PART=a\|b\|c\|shots` | Tonight's list: 400 days per save, broken saves, no double pay, pay beside events (Node); every kind met once in the game, the screen in every style, the driving line |
 | `tools/messages.mjs`, `tools/page/messages.js PART=flow\|all\|rate`, `tools/page/rematch.js WHO= LEVEL= CAR= PACE= SKILL=0` | Messages: texts, pacing, money, saves (Node); in the game; how often the automatic driver wins on the loop; rematches downtown and on the pass driven over the line |
@@ -98,6 +99,7 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/radio.mjs`, `tools/page/radio.js PART=sound\|flow` | Stations, bars, ranges and chords of the new tunes, song length, settings and rules (Node, exits with 1); loudness, peaks and sound files of all tunes; the panel by keyboard, favourites, race music, pictures (W, H) |
 | `tools/page/miniradio.js PART=look` or `race` | The small radio: beside the minimap at every size, names fit; its keys in the middle of a race with gas and nitro held, what plays after a restart, that it leaves by itself |
 | `tools/band.mjs [OLD_DIR] [TABLE=1]`, `tools/page/band.js PART=record\|sound\|rules`, `tools/bandscenes.js` | The band that follows your driving: which parts play over made-up and recorded drives, four bars, solo notes, on the beat, unchanged without it (Node, exits with 1); recording a drive into tools/banddrive.json, sound files of Sodium Lamp Avenue, the switches and fans in the game |
+| `node --import ./tools/reads.mjs tools/taxi.mjs` | Listens in on another Node test and checks that each save it makes can be read back whole. Run it over a few tests after adding a field to the save: js/sync.js leaves a save alone that this copy would cut down |
 | `tools/sheet.py`, `tools/diff.py` | Contact sheet, image difference |
 
 A headless browser renders at about 1 fps, so fades and countdowns take many real seconds: wait for state, never for time, or step the campaign by hand with `camp().update(1/60)`. `?dev` in the URL turns the loop off. It cannot judge real frame rate, sound or handling feel: say so instead of guessing.
@@ -201,6 +203,8 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 | js/replay.js, replay.css | Film replays. `Replay` (`camp.replay`): records on a `Tape`, `plan` casts the angles, `step` and `show` pose the cars, `leave` puts everything back, the buttons |
 | js/director.js | Pure: `moments`, `cut` (which stretches, how long, how slow), `SHOTS` and `SUITS` (the angles), `inside` (a point in a car) |
 | js/taxi.js, js/taxi-lines.js, js/taxi-ui.js, js/taxi-faces.js, taxi.css | Night taxi: places, mood rules, measuring, pay and save (Node too); everything said; the passenger at the kerb, the line, the black car, Records, `camp.taxi`; portraits built with faces.js |
+| js/readable.js | `reads(save)`: can this copy of the game take that save without losing anything? |
+| js/sync.js | One save on every device (website only): rules, `decide`, backups, GitHub's contents API. `fetch` and storage handed in. The window and the question are in account.js |
 | js/road.js | Road surface shader, tunnels, lamp posts |
 | js/cams.js | Ten cameras, in road space |
 | js/districts/*.js | The three districts (big files: grep, read by range) |
@@ -259,6 +263,8 @@ campaign.js (hooks only; `idle` also asks `taxi.riding`; `hud().goal` falls back
 - "Sad (a quiet way round, the radio low)": the quiet way is a second place to pass through; the radio is turned down by the game, the player does nothing for it.
 - No pickups on the expressway, the bridge or the pass.
 - The car behind is not solid and ignores traffic: it only replays your own path.
+- The local save has a `from` key (js/sync.js). `saves.put` keeps it; anything that writes `mayonaka.campaign` another way drops it and the next start asks "Which save?".
+- A stored save is taken only if `Career` loses nothing of it (`keeps` in js/sync.js). A change that removes or lowers a saved field on loading makes a device refuse an older file as "newer": keep the field, or raise `v` and handle it.
 - A placeholder cars file (cars-stub.js) and districts/stub.js document the interfaces; 2d-prototype/ is the first version, kept for reference.
 
 ## Saving usage

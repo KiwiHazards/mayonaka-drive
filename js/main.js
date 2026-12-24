@@ -1283,6 +1283,7 @@ const painted = () =>
 async function syncSave() {
   const s = await saves.best();
   if (s && s !== saves.local && !S.run) camp.career.replace(s);
+  await account?.ready(); // the repository, if the owner set one up (js/sync.js)
 }
 const showFps = on => {
   corner.setFps(on);
@@ -1476,6 +1477,7 @@ function leaveMode() {
   document.body.classList.remove('driving', 'camp', 'bare', 'menu');
   menu.hud(null);
   rig.snap = true;
+  account?.home();
 }
 /** The start screen again, or the whole start-up with its logos */
 function toTitle(logos) {
@@ -2016,7 +2018,26 @@ async function boot(data) {
     busy,
     sync: syncSave,
     load: loadSave,
+    // another device's save (js/sync.js). keep() writes it to this browser
+    apply: keep => {
+      const on = S.camp;
+      if (on) leaveMode(); // which saves what was here: before the other is written
+      const done = keep();
+      if (done) {
+        camp.career.replace(saves.local);
+        camp.slips.replaced();
+      }
+      if (on) startCampaign();
+      else if (done && S.show) {
+        title.on(); // the other save's car on the start screen
+        const who = document.querySelector('#intro .in-who');
+        if (who?.textContent) who.textContent = whose();
+      }
+      return done;
+    },
+    fresh: () => S.run && S.camp && camp.save(),
   });
+  account.begin();
   settings();
   showFps(S.fps0);
   lessons = createLessons({
