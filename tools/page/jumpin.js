@@ -185,14 +185,14 @@ if (part === 'cycle') {
   for (let i = 0; done < n && i < n * 2; i++) {
     const road = somewhere(PLACES[i % PLACES.length]);
     step(1.5 + rnd() * 3);
-    const before = save(),
-      was = home();
     if (!C.jump.begin()) {
       refused++;
       how[C.jump.why()] = (how[C.jump.why()] || 0) + 1;
       continue;
     }
-    const own = { ...C.jump.own };
+    // your own drive up to here is written down as you leave it (history.js): the comparison is from then on
+    const before = save(),
+      own = { ...C.jump.own };
     // leave at any moment: rising, choosing, dropping in, driving
     const when = (rnd() * 6) | 0;
     let kind = 'rise';
@@ -217,7 +217,7 @@ if (part === 'cycle') {
     if (end < 0.15) (C.jump.abort(), (how.abort = (how.abort || 0) + 1));
     else {
       if (C.jump.on && C.jump.phase !== 'done') C.jump.quit();
-      for (let t = 0; t < 14 && C.jump.on; t += 0.25) step(0.25);
+      for (let t = 0; t < 14 && C.jump.on; t += 1 / 60) step(1 / 60);
     }
     if (C.jump.on) (bad.push('still on ' + C.jump.phase), C.jump.abort());
     done++;
@@ -225,7 +225,7 @@ if (part === 'cycle') {
     const now = home(),
       miss = now.di !== own.di || now.road !== own.road ? 1e9 : Math.hypot(now.s - own.s, now.lat - own.lat);
     off = Math.max(off, miss);
-    if (miss > 0.05 || Math.abs(Math.cos(now.psi) - Math.cos(own.psi)) > 0.01) bad.push(`${road}: own car ${miss.toFixed(2)} m out after ${kind}`);
+    if (miss > 0.05 || Math.abs(Math.cos(now.psi) - Math.cos(own.psi)) > 0.01) bad.push(`${road}: own car ${miss.toFixed(2)} m out after ${kind}: ${JSON.stringify(now)} left at ${own.di} ${own.road} ${own.s.toFixed(2)} ${own.lat.toFixed(2)}`);
     if (save() !== before) {
       saved++;
       const a = JSON.parse(before),
@@ -235,7 +235,6 @@ if (part === 'cycle') {
     // the car it was is back among the traffic or gone, never held
     if (D.traffic().some(t => t.taken || (t.on && t.o.group.parent !== D.scene && t.o.group.parent?.type !== 'Scene'))) bad.push(road + ': a car was not handed back');
     if (b.speed > 0.01) bad.push(road + ': own car moving');
-    void was;
   }
   return `in and out ${done} times on ${Object.keys(seen).length} roads (${Object.keys(seen).join(' ')}), refused ${refused}; ${JSON.stringify(how)}
 own car furthest from where it was left: ${off.toFixed(4)} m; saves that differed: ${saved}

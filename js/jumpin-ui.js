@@ -1001,7 +1001,7 @@ export function createJumpin(E, camp) {
       api.moving = true;
       const to = own;
       E.lend(null);
-      if (S.di !== to.di) camp.put(to.di, to.s, to.lat, 0, to.road);
+      if (camp.ramps.on || S.di !== to.di || camp.road !== to.road) camp.put(to.di, to.s, to.lat, 0, to.road);
       seat();
       api.moving = false;
     }
