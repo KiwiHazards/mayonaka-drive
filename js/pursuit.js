@@ -476,6 +476,9 @@ export class Chaser extends Body {
     this.beta = atan2(this.w, max(abs(this.u), 3));
   }
   knock(v, by) {
+    // taken down? only in Shake them, see js/takedown.js
+    if (by === 'player') this.camp.takedown?.shoved(this, v);
+    else if (by !== 'ram') this.camp.takedown?.slammed(this, v);
     if (v > this.hit.v) {
       this.hit.v = v;
       this.hit.by = by;

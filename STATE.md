@@ -156,6 +156,20 @@ Not checked by a person:
   press of Watch it).
 - A film after a pink slip race or a rematch (the button is hooked to their screens the same way).
 
+## Takedowns
+js/takedown.js. In a race (loop or street) or a highway battle, shove a rival into a wall or a car and he spins
+once, limps and gathers himself for 3.5 s. It counts when he hits within two seconds of your push. A push has to be meant:
+the wheel held at least 0.6 into his side with 1.5 m/s of sideways speed, or the gas into his tail at 5 m/s more than his.
+Round a corner downtown there is no side push. Worth 30 + 10 x chapter fans (rewind takes them back) and 0.6 s of nitro,
+with 150 fans more at the third. A rival who has been taken down keeps away from you. Never bosses (gen, kaoru, emi, tetsuya,
+sayo), duels, pink slips, rematches, tandems, drag races, jobs or free roam. Police only in Shake them.
+
+The slow shot: 1.2 s by the clock at a third speed from a camera beside him, the car steering itself. It waits for a calm
+moment (up to 1.2 s), is left out if there is none, is never closer than 15 s to the last one, and the brake or handbrake
+ends it at once. Off with reduced motion, or in Settings. A film of a race shows takedowns.
+
+The feel of a shove, the slowed sound and a film of a takedown have not been judged by a person.
+
 ## Night taxi (task 25)
 From chapter 2 somebody waves at the kerb in free roam (Roppongi and the eight downtown streets, 25 named places). Stop beside them and the line at the top is theirs; Enter or a tap on the usual sign takes them. The GPS leads there (your own destination comes back afterwards), and stopping there pays.
 
@@ -199,6 +213,16 @@ Not checked by a person:
 - Two tabs of the game open on one device still share one local save, as before; syncing asks before the older tab writes over the repository.
 
 Not done: no line in How to play (it is for the owner alone, and players who never open it see no change).
+
+
+
+Not checked by a person:
+- How it feels: whether a shove is easy enough on keys, touch, tilt and a pad, and whether 3.5 s and the slow shot are right.
+  The automatic driver is not a person. A player who steers hard into a rival by accident can take him down.
+- The sound at a third speed, and real frame rate.
+- Police takedowns in a long chase: rules are tested, but the automatic driver almost never does one (nine Shake them
+  runs: one shove, no takedown). police.js WHAT=shake differs between two runs of the same build, so it cannot show fairness.
+- A film replay of a takedown watched on screen (only the choice of moments is tested).
 
 ## Lines that begin at the car (road and maps)
 

@@ -100,6 +100,7 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/page/miniradio.js PART=look` or `race` | The small radio: beside the minimap at every size, names fit; its keys in the middle of a race with gas and nitro held, what plays after a restart, that it leaves by itself |
 | `tools/band.mjs [OLD_DIR] [TABLE=1]`, `tools/page/band.js PART=record\|sound\|rules`, `tools/bandscenes.js` | The band that follows your driving: which parts play over made-up and recorded drives, four bars, solo notes, on the beat, unchanged without it (Node, exits with 1); recording a drive into tools/banddrive.json, sound files of Sodium Lamp Avenue, the switches and fans in the game |
 | `node --import ./tools/reads.mjs tools/taxi.mjs` | Listens in on another Node test and checks that each save it makes can be read back whole. Run it over a few tests after adding a field to the save: js/sync.js leaves a save alone that this copy would cut down |
+| `tools/takedown.mjs`, `tools/page/takedown.js PART=rules\|duels\|races\|shots COUNT=50 WHO=push\|clean` | Takedowns: what counts as a push, the slow shot's rules, who can be taken down (Node, exits with 1); in the game: rules and rewind, forced pushes in duels, 50 races by the automatic driver, pictures |
 | `tools/sheet.py`, `tools/diff.py` | Contact sheet, image difference |
 
 A headless browser renders at about 1 fps, so fades and countdowns take many real seconds: wait for state, never for time, or step the campaign by hand with `camp().update(1/60)`. `?dev` in the URL turns the loop off. It cannot judge real frame rate, sound or handling feel: say so instead of guessing.
@@ -212,6 +213,7 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 | js/finds.js | Barn finds, pure data and rules: the six finds, rumour pacing, restoring steps and their money. `modelOf(carId)` is the model of any car (a found car has its own id, `find-<model>`) |
 | js/finds-world.js, js/finds-look.js, js/finds-ui.js, finds.css | Their places at the kerb and the reveal; the dust, rust, primer and interior light on the car; rumour card, Rumours page, restoring rows in the garage |
 | js/stash.js, js/stash-world.js, js/stash-ui.js | Hidden parts that are not road legal: data, levels and rules; the props with a red lantern; the card, Rumours rows and Back room screen. Fitted parts are `state.cars[id].mods`, found ones `state.stash`; both only exist once there is something in them |
+| js/takedown.js | Takedowns: the push, the spin, fans and nitro, the slow shot and its camera. `camp.takedown` |
 | js/clash.js | Rivals on the loop hitting traffic and each other, and what it does to the driver |
 
 ## Things that bite
@@ -246,6 +248,7 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 - Every instrument call in `step`, `play2` and `play3` (music.js) goes through `part(b, name)`: a new one must too, or it plays whatever the car does. With `b.parts` unset it is `b.I`. `b.parts` is now the leader's answer (bass, drums, brush, keys, guitar, tune, colour, solo), no longer `{ base, comp, lead, extra }`.
 - `groove.hit` is called from `camp.traffic` (near misses): it must draw no chance numbers. `row` and `idle` are on Rewind's tape.
 - `P.band` is set every frame by `conduct()` in main.js; `leader.free` means the whole band from the next bar.
+- A rival is out while `r.down > 0`; `r.wary` stays for the race. Both are in RIVAL in js/rewind.js. The slow shot sets `camp.pace` and a camera through `film` in main.js, as a replay does; a film replay comes first.
 - A film shows only what `list` in js/replay.js records. Something new that moves or lights up during a race, duel, time trial,
   drag or jump must be added there and posed in `show`, or it stands still or is missing in the film.
 - Watching sets `camp.mode` to `'replay'`. Anything in main.js that runs by mode must treat it like a menu.

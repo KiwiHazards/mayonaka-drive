@@ -25,6 +25,7 @@ import { createTaxi } from './taxi-ui.js';
 import { createDawnNote } from './dawn-ui.js';
 import { createNightly } from './nightly-ui.js';
 import { knock, hurt } from './clash.js';
+import { Takedown, limp } from './takedown.js';
 import { Nights } from './nights.js';
 import { Blackout } from './blackout.js';
 import { Ending } from './ending.js';
@@ -151,6 +152,7 @@ export class Campaign {
     this.mail = createMail(this); // messages from rivals and their rematches
     this.rewind = new Rewind(this); // hold to go back (js/rewind.js)
     this.replay = new Replay(this); // film replays of an event, see js/replay.js
+    this.takedown = new Takedown(this); // rivals pushed into traffic or a wall, see js/takedown.js
     this.groove = createGroove(this); // the band follows your driving (js/bandleader.js)
   }
   get on() {
@@ -394,6 +396,7 @@ export class Campaign {
     this.clearRivals();
     this.rewind.reset();
     this.replay.reset();
+    this.takedown.reset();
     this.nights.start(ev);
     this.ev = ev;
     this.shut(ev);
@@ -526,6 +529,7 @@ export class Campaign {
     if (this.mode === 'run' && this.ev && this.career.left(this.ev.id, this.time)) this.time = 0; // for your notes
     this.slips?.left(); // a slip race still open is being left
     this.battle.drop();
+    this.takedown.stop();
     this.fast?.end();
     this.fast = null;
     this.cr = null; // the race on the streets downtown, see js/cityrace.js
@@ -604,7 +608,7 @@ export class Campaign {
       b = this.body;
     if (this.mode === 'ending') return this.ending.step(dt); // it has the road to itself (js/ending.js)
     if (this.replay.on) return (this.groove.hold(), this.replay.step(dt)); // watching a film of it: nothing else moves
-    if (this.rewind.step(dt)) return this.groove.hold(); // going back: nothing else moves
+    if (this.rewind.step(dt)) return (this.takedown.rest(), this.groove.hold()); // going back: nothing else moves
     this.nights.step(dt);
     if (dt <= 0) return;
     this.finds.step(dt);
@@ -658,6 +662,7 @@ export class Campaign {
       manual: this.manual,
     };
     if (this.fast && !hold) input = this.fast.input(dt, input, env);
+    if (!hold && !done) input = this.takedown.input(input, env); // held for the slow shot
     if (hold) {
       b.boost = i.gas;
       const u = b.u;
@@ -696,6 +701,7 @@ export class Campaign {
     this.tools.step(dt);
     this.heli.step(dt);
     hunt(this, dt);
+    this.takedown.step(dt);
     this.job?.step(dt);
     if (this.job?.dirty) {
       this.job.dirty = false;
@@ -1010,6 +1016,7 @@ export class Campaign {
     this.nightly.touch(v);
     this.taxi.touch(v);
     this.rewind.crashed(v);
+    this.takedown.crashed(v);
     if (v > 1.2) {
       rig.shake = Math.max(rig.shake, Math.min(0.5, v * 0.045));
       P.sfx?.(v > 3.5 ? 'hit' : 'scrape', clamp(v / 14, 0.25, 1));
@@ -1066,9 +1073,13 @@ export class Campaign {
     this.spill = clamp(this.spill + (rise || (load < 0.6 ? -0.025 : -0.01)) * dt, 0, 1);
   }
   /** Meet another car: see collide(). Returns how hard it was, in m/s. o: {s, lat, psi, v (along the road), vl, len, wid, off, mass} */
-  bump(o, dt) {
-    const hit = collide(this.body, o, dt);
+  bump(o, dt, who) {
+    const b = this.body,
+      // as they were before the blow: whose push was it?
+      was = who && [b.along(), b.across(), o.v, o.vl, o.s - b.s, o.lat - b.lat],
+      hit = collide(b, o, dt);
     if (!hit) return 0;
+    if (was && hit.v > 0.8) this.takedown.touched(who, ...was);
     if (hit.v > 0.8) this.crash(hit.v, hit.side, 'car', hit.z);
     this.hitCar = Math.max(this.hitCar || 0, hit.v);
     return hit.v;
@@ -1273,6 +1284,7 @@ export class Campaign {
             for (const t of traffic) if (t.on) block(t.s, t.lat, t.v, t.len, t.wid || 1.8);
             for (const o of this.rivals) if (o !== r) block(this.local(o.g), o.lat, o.v, o.len, o.wid);
             block(b.s, b.lat, vs, b.length, b.width);
+            c += this.takedown.shy(r, l, b.s - s, b.lat);
             if (c < best) {
               best = c;
               to = l;
@@ -1297,14 +1309,26 @@ export class Campaign {
           want = Math.min(want, r.v - 5 * dt);
           r.psi += r.slew * dt * 3;
         }
+        const out = r.down > 0; // taken down: see js/takedown.js
+        if (out) want = Math.min(want, limp(this.takedown.out(r), r.v, dt));
         const dv = want - r.v,
           a = dv > 0 ? Math.min(dv / dt, Math.max(0, accel(r.spec, r.v)) * r.pull) : Math.max(dv / dt, -r.spec.brake * 9.81);
         r.brake = a < -2.5 ? 1 : 0;
         r.v = Math.max(0, r.v + a * dt);
         // at a stand after a crash it may still pull out round what it hit
-        const vl = held ? r.vl * 0.9 : clamp((r.to - r.lat) * 1.5, -1, 1) * Math.min(Math.max(r.v * 0.13, r.sore > 0 ? 1.4 : 0), 5.2);
+        const vl = out
+          ? r.vl * 0.9
+          : held
+            ? r.vl * 0.9
+            : clamp((r.to - r.lat) * 1.5, -1, 1) * Math.min(Math.max(r.v * 0.13, r.sore > 0 ? 1.4 : 0), 5.2);
         r.vl += (vl - r.vl) * (1 - Math.exp(-dt * 5));
+        r.vl = this.takedown.adrift(r) ?? r.vl; // shoved: see js/takedown.js
         r.lat = clamp(r.lat + r.vl * dt, -7, 7);
+        if (out) {
+          // turning round takes more room: he comes off the wall
+          const most = WALL - this.takedown.room(r);
+          r.lat += clamp(clamp(r.lat, -most, most) - r.lat, -8 * dt, 8 * dt);
+        }
         const k = this.curveG(r.g),
           ds = (r.v * dt) / (1 - k * r.lat);
         r.g = mod(r.g + ds, this.loop);
@@ -1330,7 +1354,7 @@ export class Campaign {
         mass: r.mass,
         r: 0,
       });
-      const hit = this.bump(box, dt);
+      const hit = this.bump(box, dt, r);
       if (box.s !== s || box.lat !== r.lat || hit) {
         r.g = mod(r.g + box.s - s, this.loop);
         r.gone += box.s - s;
@@ -1343,7 +1367,10 @@ export class Campaign {
       dr(s, r.lat, r.len);
       const p = this.paths[S.di].at(s),
         g = r.o.group;
-      r.psi = lerp(r.psi, Math.atan2(r.vl, Math.max(r.v, 5)) * 1.3 + this.curveG(r.g) * r.v * 0.045, 1 - Math.exp(-dt * 8));
+      r.psi =
+        r.down > 0
+          ? this.takedown.angle(r)
+          : lerp(r.psi, Math.atan2(r.vl, Math.max(r.v, 5)) * 1.3 + this.curveG(r.g) * r.v * 0.045, 1 - Math.exp(-dt * 8));
       g.position.set(p.x + Math.cos(p.a) * r.lat, p.y, p.z + Math.sin(p.a) * r.lat);
       g.rotation.set(0, -p.a - r.psi, 0);
       g.updateMatrixWorld(true);
@@ -1357,7 +1384,7 @@ export class Campaign {
         rain: S.rain,
         pitch: 0,
         roll: clamp(this.curveG(r.g) * r.v * r.v * 0.003, -0.04, 0.04),
-        indicator: r.haz > 0 ? 2 : 0, // both sides
+        indicator: r.haz > 0 || r.down > 0 ? 2 : 0, // both sides
       });
       fx.car(
         r.r.id,
@@ -1394,6 +1421,7 @@ export class Campaign {
       if (!t.on || Math.abs(t.s - s) > 12) continue;
       const k = knock(r, t, t.s - s, t.lat - r.lat, (r.len + t.body) / 2, (r.wid + t.wid) / 2);
       if (!k) continue;
+      this.takedown.struck(r, k.hit, Math.abs(r.v - t.v));
       this.nudge(r, k.a);
       t.s += k.b[0];
       t.lat += k.b[1];

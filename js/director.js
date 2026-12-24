@@ -18,7 +18,7 @@ export function heading(o) {
  *  Returns the moments that must be in the film: {start, end, finish, slide, pass, air: [from, to] | null} */
 export function moments(rows) {
   const n = rows.length,
-    out = { start: rows[0].t, end: rows[n - 1].t, finish: rows[n - 1].t, slide: null, pass: null, air: null, scores: [] };
+    out = { start: rows[0].t, end: rows[n - 1].t, finish: rows[n - 1].t, slide: null, pass: null, air: null, down: null, scores: [] };
   let go = null,
     most = 0,
     close = Infinity,
@@ -50,6 +50,7 @@ export function moments(rows) {
       }
     }
     before = at;
+    if (k && r.td > rows[k - 1].td) out.down = r.t; // a takedown (js/takedown.js): not to be missed
     if (r.air) {
       if (!out.air) out.air = [r.t, r.t];
       else out.air[1] = r.t;
@@ -84,6 +85,7 @@ export function stretches(rows, m) {
   if (m.slide !== null) put(m.slide - 2.5, m.slide + 2.5);
   if (m.pass !== null) put(m.pass - 2.5, m.pass + 2);
   if (m.air) put(m.air[0] - 3, m.air[1] + 2);
+  if (m.down != null) put(m.down - 2, m.down + 3);
   // the rest of the time goes to the busiest five seconds not yet in it
   const busy = [];
   for (let k = 0, from = 0, sum = 0; k < rows.length; k++) {
@@ -109,7 +111,7 @@ export function cut(rows, m, bar = 2) {
       if (m.air && f < m.air[1] + 0.5 && t > m.air[0] - 1) return 'jump';
       if (t > m.finish + 0.3 && f <= m.finish) return 'finish';
       if (has(m.slide)) return 'slide';
-      if (has(m.pass)) return 'pass';
+      if (has(m.pass) || has(m.down)) return 'pass';
       if (f <= m.start + 0.5) return 'start';
       return 'road';
     },
