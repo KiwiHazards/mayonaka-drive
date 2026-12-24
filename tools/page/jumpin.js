@@ -165,7 +165,7 @@ function drive(how) {
   for (let t = 0; t < 200 && C.jump.results.length === before && C.jump.on; t += 0.5) step(0.5);
   const r = C.jump.results[before] || { why: 'never ended', won: false };
   C.read = read0;
-  for (let t = 0; t < 12 && C.jump.on; t += 0.5) step(0.5);
+  for (let t = 0; t < 12 && C.jump.on; t += 1 / 60) step(1 / 60); // not a step of free roam after: that is yours again
   if (C.jump.on) (bad.push('still on'), C.jump.abort());
   return r;
 }
@@ -272,7 +272,12 @@ if (part === 'rules' || part === 'rate') {
           const before = save(),
             fans = C.career.state.fans || 0;
           r = drive(how);
-          if (save() !== before) bad.push(id + ': save differs');
+          if (save() !== before) {
+            const a = JSON.parse(before),
+              z = JSON.parse(save());
+            for (const k in { ...a, ...z })
+              if (JSON.stringify(a[k]) !== JSON.stringify(z[k])) bad.push(`${id}: save differs in ${k}: ${JSON.stringify(a[k])?.slice(0, 300)} now ${JSON.stringify(z[k])?.slice(0, 300)}`);
+          }
           const got = (C.career.state.fans || 0) - fans;
           if (got !== (r.won ? r.fans : 0)) bad.push(`${id}: fans ${got} for ${r.won}`);
         }
