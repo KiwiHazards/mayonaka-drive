@@ -51,6 +51,7 @@ const car = i => ({
   camp = {
     E: { S: { di: 0, t: 0, clock: 0 }, traffic: Array.from({ length: 17 }, (_, i) => car(i)), fx: {}, P: {} },
     road: 'chuo',
+    ramps: { cars: [] },
     police: { units: [] },
     ramps: { cars: [] },
     nights: {},
