@@ -132,6 +132,21 @@ let hero,
   forks = null,
   D;
 /** Put the player in a car. look: {paint, wheels, wing, glow}; parts: {engine: 0 to 3, ...}, what of them shows */
+let lent = null; // your own car while another is driven (js/jumpin-ui.js)
+/** Another car in the hero's place: the camera, the sound and the lights follow h. null: your own again */
+function lendHero(h) {
+  document.body.classList.toggle('borrowed', !!h);
+  if (h) {
+    lent ||= hero;
+    hero = h;
+  } else if (lent) {
+    hero = lent;
+    lent = null;
+    hero.group.visible = true;
+  } else return;
+  if (h) scene.add(h.group);
+  hero.group.add(spray);
+}
 let unit = null; // a night patrol: the police car worn over the hero (js/patrol.js)
 /** Dress the hero as a police car: 0 the patrol car, 1 the interceptor. Its own shape stays for the view from the seat. null: take it off */
 function squadHero(kind) {
@@ -153,6 +168,7 @@ function squadHero(kind) {
 }
 function useCar(id, look, parts) {
   if (unit) squadHero(null);
+  lendHero(null);
   const h = (garage[id] ||= (o => {
     setLayer(o.group, 1);
     scene.add(o.group);
@@ -678,7 +694,9 @@ function frame(dt, full) {
     up: (S.camp && S.air) || 0,
     nos: (S.camp && S.nos) || 0,
     calm,
-    film: S.camp && !S.photo ? camp.replay.film || camp.takedown.film : null,
+    film: S.camp && !S.photo ? camp.replay.film || camp.takedown.film || camp.jump.film : null,
+    big: S.camp ? camp.jump.big : 0,
+    tall: S.camp ? camp.jump.tall : 0,
     door: S.camp && camp.door.open,
   });
   tendTower();
@@ -773,6 +791,7 @@ const toast = s => {
   e.classList.add('on');
 };
 const setCam = i => {
+  if (S.camp && camp.jump.lent) i = camp.jump.cam(i); // only the ones that work in another's car
   rig.set(i);
   $('camname').textContent = CAMS[rig.i].name;
   document.querySelectorAll('#cams button').forEach((b, k) => b.setAttribute('aria-pressed', k === rig.i));
@@ -909,6 +928,7 @@ function makeCampaign(saved) {
       },
       worlds: () => world,
       useCar,
+      lend: lendHero,
       squadHero,
       buildCar,
       squad: () => types.squad(),
@@ -1001,6 +1021,8 @@ function makeCampaign(saved) {
     sound: n => P.sfx?.(n),
     actions: {
       covered: () => radioUI.isOpen, // the radio panel counts as a menu
+      jumped: () => camp.jump.on,
+      jumpQuit: () => camp.jump.quit(),
       radio: () => openRadio(true),
       where: () => ({ di: S.di, s: S.s, road: S.road }),
       replay: () => camp.replay,
@@ -1574,7 +1596,8 @@ function loadSave(o) {
   if (on) startCampaign();
 }
 /** An event, a chase or a stake is on: not the moment to change saves */
-const busy = () => S.camp && (!!camp.ev || !!camp.battle.on || !!camp.slips.on || !['roam', 'show'].includes(camp.mode) || chased());
+const busy = () =>
+  S.camp && (camp.jump.on || !!camp.ev || !!camp.battle.on || !!camp.slips.on || !['roam', 'show'].includes(camp.mode) || chased());
 function ui(now) {
   if (now - (ui.t || 0) < 60) return;
   ui.was = ui.t || now;
@@ -1602,7 +1625,11 @@ function ui(now) {
   $('gear').textContent = S.run ? (S.v < 0.4 && !S.camp ? 'N' : S.gear) : 'P';
   if (S.camp) {
     lessons.update(Math.min(0.2, (now - (ui.was || now)) / 1000));
-    menu.hud(menu.isOpen || camp.mode === 'show' || camp.mode === 'ending' || camp.mode === 'replay' || S.photo ? null : camp.hud());
+    menu.hud(
+      menu.isOpen || camp.mode === 'show' || camp.mode === 'ending' || camp.mode === 'replay' || S.photo
+        ? null
+        : camp.jump.dress(camp.hud()),
+    );
     document.body.classList.toggle('menu', menu.isOpen);
   }
   const e = (ui.e ||= $('eq').getContext('2d')),
@@ -1855,7 +1882,7 @@ function bind() {
       e.key === 'Escape' || e.key === 'Tab'
         ? e.key
         : keys.actionOf(keys.codeOf(e), S.camp ? 'camp' : 'casual') || (e.key.length === 1 ? e.key.toLowerCase() : e.key),
-    CK = { hand: 'hand', nos: 'nos', up: 'up', down: 'down', clutch: 'clutch', fine: 'fine', tool: 'tool', rew: 'rew' },
+    CK = { hand: 'hand', nos: 'nos', up: 'up', down: 'down', clutch: 'clutch', fine: 'fine', tool: 'tool', rew: 'rew', jump: 'jump' },
     CT = {
       go: () => camp.action(),
       recover: () => {
@@ -2027,7 +2054,9 @@ function loop(now) {
       on: live && !S.photo,
       shift: b.shifted,
     });
-    gauges.tick(dt, b, camp.mode, live && !S.photo);
+    if (camp.jump.lent)
+      gauges.off(); // the plain ones in another's car
+    else gauges.tick(dt, b, camp.mode, live && !S.photo);
     if (b.shifted > 0 && live) P.sfx?.(b.spec.turbo > 0.3 ? 'blowoff' : 'shift', 0.7);
     camp.police.sound(live && !S.photo);
     camp.heli.sound(live && !S.photo);
@@ -2065,7 +2094,7 @@ async function boot(data) {
   bar(0.1, 'Warming up');
   await tick();
   const jp =
-    '並吹杏舞冬由爺遠面封鎖独記録教習、。〜ぁあぃいぅうぇえぉおかがきぎくぐけげこごさざしじすずせぜそぞただちぢっつづてでとどなにぬねのはばぱひびぴふぶぷへべぺほぼぽまみむめもゃやゅゆょよらりるれろゎわゐゑをんァアィイゥウェエォオカガキギクグケゲコゴサザシジスズセゼソゾタダチヂッツヅテデトドナニヌネノハバパヒビピフブプヘベペホボポマミムメモャヤュユョヨラリルレロヮワヰヱヲンヴヵヶヷヸヹヺ・ー一丁三下不丑中串丸丹主乃也乱予二五井交京人今会価倉倶健備先光入全八公六兵円冴冷処出分切列初制刺刻前劇力動勝北千午半南占印原取口古台司名呑周味咲品員哲唄唐喫営噌四回団囲図国園地堂場塔塗塩士声売夏多夜夢大天太夫央奏奴姫子安定宝室宮宵宿寄富対寿将小局居屋山岸島川工差巳市席帯常平底店度座庫康彗影後心必急恋想意慎戸所手打拍揚摩放整文料新旅日明星映春時曜曲書替最月有朝木本杯東板枝校根桃桜棋森業極楽横樺橋橘機檬檸次歌歓止正武歩歯水永求汐江池決河油泉注洋浜浦海深渋港湘湯湾満源溜滑滞演漬潮瀬灯炉炒点烏焼煎煙煮熟熱燗牡物特状猫玉王珀珈珠理琥琲環生産田男町画番白百盛盤目直看真石碁確社祭禁福秀科穴空立端第筏管篠紅純紫絵絹緑線練美羽老職肉肌胃腐腸舗舟航船色芝花苑英茜茶荒荘華落葉蔵薇薔薫薬藤蘭虫蛸行街衛衣装西見覧観計記設話謡谷豆負貨販貸賊質赤走足路身車転輸辛辰込迎送逆通速運道邪部都酒醤野金鉛銀錨録長門閉間闘陸階際雀雨雪雫雲電青非靴鞄音風飛食飯餃館首馬駅駐高魚鮑鮨鮪鯛鰹鳥麦麺麻黒龍－２４万亭保免具内凪化卓合呉命和器型堀夕外婦家屑属岩嵐嶺帆年広廊弦徒御房技数斗昭晴服末村松柳栗比気汽波流火焙無版留発發神秋税筆粧紳絶翠自菓葵藍虎虹衆術譜貴賞超遊銘限雅霧露靖響須飲飾香鳳鳴鶏鶴巻政磁勤断早稽終角賃連蛍測橙始過給圧警告追加照号商噂師律暁材架洗艇調資騒豪上彩林緒袋軽集検証鷹稲妻付受性能省代沈沢濡起久九事仕住囮圭坂尾峰帳旧昔智桟渡礼筒簿署翔者若誠護郎振総停令跡察峠隧登遥麓幅減少標展望了段折体像基利敗傍溝灰燃用競箱裏伝再守戦言愛信跳躍建旋渦螺同岡巡斉査消紛締闇戻曙十崎机窓境奈季零雷格規載弁当炎燕陽鼓写哀愁激眠迷招頁澪履歴';
+    '並吹杏舞冬由爺遠面封鎖独記録教習、。〜ぁあぃいぅうぇえぉおかがきぎくぐけげこごさざしじすずせぜそぞただちぢっつづてでとどなにぬねのはばぱひびぴふぶぷへべぺほぼぽまみむめもゃやゅゆょよらりるれろゎわゐゑをんァアィイゥウェエォオカガキギクグケゲコゴサザシジスズセゼソゾタダチヂッツヅテデトドナニヌネノハバパヒビピフブプヘベペホボポマミムメモャヤュユョヨラリルレロヮワヰヱヲンヴヵヶヷヸヹヺ・ー一丁三下不丑中串丸丹主乃也乱予二五井交京人今会価倉倶健備先光入全八公六兵円冴冷処出分切列初制刺刻前劇力動勝北千午半南占印原取口古台司名呑周味咲品員哲唄唐喫営噌四回団囲図国園地堂場塔塗塩士声売夏多夜夢大天太夫央奏奴姫子安定宝室宮宵宿寄富対寿将小局居屋山岸島川工差巳市席帯常平底店度座庫康彗影後心必急恋想意慎戸所手打拍揚摩放整文料新旅日明星映春時曜曲書替最月有朝木本杯東板枝校根桃桜棋森業極楽横樺橋橘機檬檸次歌歓止正武歩歯水永求汐江池決河油泉注洋浜浦海深渋港湘湯湾満源溜滑滞演漬潮瀬灯炉炒点烏焼煎煙煮熟熱燗牡物特状猫玉王珀珈珠理琥琲環生産田男町画番白百盛盤目直看真石碁確社祭禁福秀科穴空立端第筏管篠紅純紫絵絹緑線練美羽老職肉肌胃腐腸舗舟航船色芝花苑英茜茶荒荘華落葉蔵薇薔薫薬藤蘭虫蛸行街衛衣装西見覧観計記設話謡谷豆負貨販貸賊質赤走足路身車転輸辛辰込迎送逆通速運道邪部都酒醤野金鉛銀錨録長門閉間闘陸階際雀雨雪雫雲電青非靴鞄音風飛食飯餃館首馬駅駐高魚鮑鮨鮪鯛鰹鳥麦麺麻黒龍－２４万亭保免具内凪化卓合呉命和器型堀夕外婦家屑属岩嵐嶺帆年広廊弦徒御房技数斗昭晴服末村松柳栗比気汽波流火焙無版留発發神秋税筆粧紳絶翠自菓葵藍虎虹衆術譜貴賞超遊銘限雅霧露靖響須飲飾香鳳鳴鶏鶴巻政磁勤断早稽終角賃連蛍測橙始過給圧警告追加照号商噂師律暁材架洗艇調資騒豪上彩林緒袋軽集検証鷹稲妻付受性能省代沈沢濡起久九事仕住囮圭坂尾峰帳旧昔智桟渡礼筒簿署翔者若誠護郎振総停令跡察峠隧登遥麓幅減少標展望了段折体像基利敗傍溝灰燃用競箱裏伝再守戦言愛信跳躍建旋渦螺同岡巡斉査消紛締闇戻曙十崎机窓境奈季零雷格規載弁当炎燕陽鼓写哀愁激眠迷招頁澪履歴乗換誰';
   try {
     await Promise.race([document.fonts.load('16px DotGothic16', jp), new Promise(r => setTimeout(r, 4000))]);
   } catch {}

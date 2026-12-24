@@ -283,6 +283,11 @@ const GUIDE = [
       ['The bar', 'Last Chorus on Sotobori-dori opens with chapter 2. Its owner has jobs, and a story to go with them.'],
       ['Best first parts', 'Tyres and brakes make every event easier. Engine and turbo help on the expressway.'],
       ['Saving', 'It happens by itself, when you see the small card. Look under Save account for a backup.'],
+      [
+        'Jump into traffic',
+        () =>
+          `In free roam, hold ${nameOf('jump')} or the Jump button. Take any car in the traffic for a minute. Your own waits at the kerb.`,
+      ],
       ['Night taxi', () => `From chapter 2 people wave at the kerb. Stop beside them and press ${nameOf('go')}, or tap the sign.`],
       ['Passengers', 'The line at the top says what they like. Please them for a tip. Eight of them come back.'],
       ...(touch ? [] : [['Long lists', 'Page Up and Page Down jump through events and places, Home and End go to the ends.']]),

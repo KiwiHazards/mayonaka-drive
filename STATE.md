@@ -475,6 +475,17 @@ Not checked by a person:
 - Police and rivals in free roam do not slow down for snow.
 - Film replays in a season by eye (the season is read from the date, so a film shows the one the run was driven in).
 
+**Jump into traffic (task 37).** In free roam, hold `/` or the Jump button: the view rises over the street, you take a car in the
+traffic for one short challenge (twelve drivers, six kinds of car, four rules), and come back to your own car at the kerb. Fans
+only; the save gains `jumps`. Nothing of your car or career counts meanwhile.
+
+Not checked by a person:
+- How it feels in real time: the rise, the slow city while choosing, the weight of the truck and bus. Only stills and stepped tests.
+- Real frame rate and sound.
+- A real person at any challenge. Whether the Japanese words in the lines read well to a native speaker.
+- Real touch on the Jump button (held) and on a car; a gamepad.
+- Every driver in every district, at night kinds other than clear, or in a blackout.
+
 ## Lines that begin at the car (road and maps)
 
 - js/leadline.js is the one place for it, pure and tested in Node (`tools/leadline.mjs`). `leadOn` walks from the nose, steering as a car would, on to the way laid by js/racingline.js; `createTurn` decides when to turn round, to which side and how far ahead, and keeps to it; `createFollow` serves the road, `createMapLine` the minimap and the full map (in pixels, from the arrow's point, the way back beside the arrow, with an arrowhead).

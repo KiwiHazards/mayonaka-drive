@@ -21,6 +21,7 @@ export const GROUPS = [
       a('clutch', 'Clutch', ['KeyF']),
       a('fine', 'Gentle steering and gas', ['KeyZ']),
       a('rew', 'Rewind, hold', ['Backspace']),
+      a('jump', 'Jump into traffic, hold', ['Slash']),
     ],
   ],
   [
@@ -67,7 +68,7 @@ export const GROUPS = [
 export const ACTIONS = GROUPS.flatMap(g => g[1]);
 const BY = Object.fromEntries(ACTIONS.map(x => [x.id, x]));
 /** Read as long as they are down */
-export const HELD = ['gas', 'brake', 'left', 'right', 'hand', 'nos', 'up', 'down', 'clutch', 'fine', 'tool', 'rew'];
+export const HELD = ['gas', 'brake', 'left', 'right', 'hand', 'nos', 'up', 'down', 'clutch', 'fine', 'tool', 'rew', 'jump'];
 
 const OK =
   /^(Key[A-Z]|Arrow(Up|Down|Left|Right)|Shift|Space|Backspace|Comma|Period|Semicolon|Quote|Bracket(Left|Right)|Backslash|Slash|Minus|Equal|Backquote|Intl(Backslash|Ro|Yen)|Delete|Insert|Home|End|Page(Up|Down)|Numpad(Add|Subtract|Multiply|Divide|Decimal|Comma|Equal))$/;

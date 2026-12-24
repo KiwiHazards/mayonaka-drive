@@ -17,7 +17,7 @@ export class Door {
   near() {
     const { body: b, E } = this.camp,
       { S } = E;
-    if (!this.open) return false;
+    if (!this.open || this.camp.jump.on) return false;
     return S.di === GARAGE ? b.s < 14 : S.di === DOWN && S.road === DOOR.road && Math.abs(b.s - DOOR.s) < NEAR;
   }
   /** Rolling through: the car's place is counted along the other road from here. Speed, slip and spin are in its own frame and stay.
