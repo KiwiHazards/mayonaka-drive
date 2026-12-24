@@ -1,5 +1,6 @@
 // The car stereo: original tunes played live by a small Web Audio band, plus engine, tyre and effect sounds.
 // Melodies are "note.length" tokens, lengths in sixteenths, one string per bar.
+import { TUNES } from './tunes.js';
 const Music = (() => {
   const QUAL = {
     // rootless voicings, semitones above the root
@@ -331,6 +332,7 @@ const Music = (() => {
       },
     },
   ];
+  TRACKS.push(...TUNES); // the radio stations' songs, after the six above, whose places others count on
   for (const tr of TRACKS)
     if (tr.S)
       for (const k in tr.S) {
@@ -927,6 +929,7 @@ const Music = (() => {
 
   // One sixteenth-note step of a tune, scheduled at time t
   function step(b, tr, n, t) {
+    if (tr.mode === 'radio') return play3(b, tr, n, t);
     if (tr.mode) return play2(b, tr, n, t);
     const I = b.I,
       S = 60 / tr.bpm / 4,
@@ -1027,6 +1030,123 @@ const Music = (() => {
     const k = Math.min(1, Math.max(0, (x - a) / (z - a)));
     return k * k * (3 - 2 * k);
   };
+
+  // Station songs: the same 8-bar sections, in parts that can be left out one by one (b.parts, all in when not set):
+  // base (drums, bass), comp (keys, guitar), lead (the tune), extra (pad and small things)
+  const ALL = { base: 1, comp: 1, lead: 1, extra: 1 };
+  const GROOVE = {
+    // x = hit, o = soft hit. bass: step, chord degree (r root, o octave, 5 fifth, a approach), length
+    citypop: {
+      kick: 'x......x..x.....',
+      snare: '....x.......x..o',
+      hat: 'x.xox.xox.xox.xx',
+      bass: [
+        [0, 'r', 3],
+        [3, 'o', 1],
+        [6, 'r', 2],
+        [8, '5', 2],
+        [10, 'r', 1],
+        [11, 'o', 2],
+        [14, 'a', 2],
+      ],
+      comp: [
+        [0, 3],
+        [3, 2],
+        [7, 4],
+        [12, 2],
+      ],
+    },
+    bossa: {
+      kick: 'x.....xxx.....xx',
+      snare: 'x..x..x...x..x..',
+      hat: 'xoxoxoxoxoxoxoxo',
+      bass: [
+        [0, 'r', 5],
+        [6, '5', 2],
+        [8, '5', 5],
+        [14, 'r', 2],
+      ],
+      comp: [
+        [0, 6],
+        [10, 4],
+      ],
+    },
+    study: {
+      kick: 'x.........o.....',
+      snare: '....x.......x...',
+      hat: 'x.o.x.o.x.o.x.oo',
+      bass: [
+        [0, 'r', 9],
+        [10, '5', 4],
+        [14, 'a', 2],
+      ],
+      comp: [],
+    },
+  };
+  function play3(b, tr, n, t) {
+    const I = b.I,
+      S = 60 / tr.bpm / 4,
+      s = n % 16,
+      bar = (n / 16) | 0,
+      bi = bar % 8,
+      si = ((bar / 8) | 0) % tr.form.length,
+      name = tr.form[si],
+      sec = tr.S[name],
+      cs = sec.c,
+      c = cs[bi][s < 8 ? 0 : 1],
+      next = s < 8 ? cs[bi][1] : tr.S[bi === 7 ? tr.form[(si + 1) % tr.form.length] : name].c[(bi + 1) % 8][0],
+      split = cs[bi][0] !== cs[bi][1],
+      lift = name === 'B',
+      feel = tr.feel,
+      g = GROOVE[feel],
+      on = b.parts || ALL,
+      lvl = { x: 1, o: 0.42 },
+      hum = () => 0.92 + Math.random() * 0.16;
+    if (s % 2) t += tr.swing * S;
+    if (on.base) {
+      const k = lvl[g.kick[s]],
+        sn = lvl[g.snare[s]],
+        h = lvl[g.hat[s]],
+        fill = feel === 'citypop' && bi === 7 && s >= 12;
+      if (k) I.kick(t, k * (feel === 'citypop' ? 0.85 : 0.45) * hum());
+      if (fill) I.snare(t, 0.3 + (s - 12) * 0.12);
+      else if (sn) feel === 'citypop' ? I.snare(t, sn * 0.66 * hum()) : I.rim(t, sn * (feel === 'study' ? 0.42 : 0.66) * hum());
+      if (h) {
+        if (feel === 'study') I.hat(t, h * 0.22 * hum());
+        else I.hat(t, h * (feel === 'citypop' ? 0.62 : 0.34) * hum(), feel === 'citypop' && s === 14 && bi % 2 === 1);
+      }
+      if (feel === 'study' && s % 8 === 0) I.brush(t, 0.5);
+      for (const [a, deg, l] of g.bass)
+        if (a === s) {
+          const r = pcIn(c.root, 28),
+            nx = pcIn(next.root, 28),
+            fifth = c.q === 'm7b5' ? 6 : 7;
+          I.bass(t, deg === 'r' ? r : deg === 'o' ? r + 12 : deg === '5' ? r + fifth : nx + (nx > r ? -1 : 1), l * S * 0.9, 0.8 * hum());
+        }
+    }
+    if (on.comp) {
+      for (const [cp, l] of g.comp) if (cp === s) voice(c, lift ? 57 : 55).forEach((m, i) => I.keys(t + i * 0.006, m, l * S, 0.27 * hum()));
+      if (feel === 'citypop' && 'x.xx..x.x.xx..x.'[s] === 'x')
+        voice(c, 64)
+          .slice(1)
+          .forEach((m, i) => I.gtr(t + i * 0.006, m, s % 4 === 2 ? 0.14 : 0.035, (s % 4 === 2 ? 0.46 : 0.3) * hum()));
+      if (feel === 'bossa' && [0, 3, 6, 10, 13].includes(s)) voice(c, 52).forEach((m, i) => I.gtr(t + i * 0.009, m, 2.4 * S, 0.46 * hum()));
+      // slow broken chords under the desk lamp
+      if (feel === 'study') {
+        const v = voice(c, 55);
+        if (s === 0 || (split && s === 8)) v.forEach((m, i) => I.keys(t + i * 0.07, m, (split ? 7 : 12) * S, 0.2 * hum()));
+        if (s === 6 || s === 14) I.gtr(t, v[(bar + (s > 8 ? 2 : 0)) % v.length] + 12, 4 * S, 0.22 * hum());
+      }
+    }
+    if (on.lead)
+      for (const e of (sec.m && sec.m[bi]) || [])
+        if (e.s === s) I[tr.lead](t, e.m, e.l * S * 0.93, (tr.lead === 'keys' ? 0.42 : 0.68) * hum());
+    if (on.extra) {
+      if ((lift || feel === 'study') && (s === 0 || (split && s === 8)))
+        voice(c, 62).forEach(m => I.pad(t, m, (split ? 8 : 15) * S, feel === 'study' ? 0.26 : 0.42));
+      if (feel === 'citypop' && lift && s % 4 === 2) I.ride(t, 0.16);
+    }
+  }
 
   // Race and menu tunes: 8-bar sections, fills at each section end
   function play2(b, tr, n, t) {
@@ -2008,6 +2128,7 @@ const Music = (() => {
       ahead = document.hidden ? 1.6 : 0.35;
     if (next < now - 2) next = now + 0.06;
     while (next < now + ahead) {
+      if (P.turn?.(n)) return; // the song is over and the radio has put on another
       // the page was busy for a moment: what should have sounded by now is left out, or it would all come at once
       if (next > now + 0.004) step(b, tr, n, next);
       q.push([next, n]);
@@ -2043,22 +2164,31 @@ const Music = (() => {
     b.music.gain.cancelScheduledValues(b.ac.currentTime);
     b.music.gain.setTargetAtTime(0, b.ac.currentTime, 0.08);
   };
-  P.tune = i => {
+  /** how: nothing for another station (tuning noise), 'song' for another song, 'join' to follow on in time */
+  P.tune = (i, how) => {
     P.track = (i + TRACKS.length) % TRACKS.length;
     n = 0;
     q = [];
     if (!b) return;
     const t = b.ac.currentTime;
     level(t);
-    b.hit(t, 0.34, 'bandpass', 2400, 1.4, 0.2, b.master);
-    b.hit(t + 0.2, 0.25, 'bandpass', 4100, 2, 0.12, b.master);
-    next = t + 0.55;
+    const echoTime = Math.min(0.9, (60 / TRACKS[P.track].bpm) * 0.75);
+    if (how === 'join') {
+      next = Math.max(next, t) + 0.5; // a breath between two songs; what is on its way rings out
+      b.echo.delayTime.setValueAtTime(echoTime, next - 0.1);
+      return;
+    }
+    if (how !== 'song') {
+      b.hit(t, 0.34, 'bandpass', 2400, 1.4, 0.2, b.master);
+      b.hit(t + 0.2, 0.25, 'bandpass', 4100, 2, 0.12, b.master);
+    }
+    next = t + (how === 'song' ? 0.3 : 0.55);
     // the old tune, and what was already on its way of it, goes under the noise between two stations
     const on = P.on ? 0.9 : 0;
     b.music.gain.cancelScheduledValues(t);
     b.music.gain.setTargetAtTime(0, t, 0.05);
     b.music.gain.setTargetAtTime(on, next - 0.05, 0.012);
-    b.echo.delayTime.setValueAtTime(Math.min(0.9, (60 / TRACKS[P.track].bpm) * 0.75), t + 0.4);
+    b.echo.delayTime.setValueAtTime(echoTime, t + (how === 'song' ? 0.25 : 0.4));
   };
   P.volume = v => {
     P.vol = v;

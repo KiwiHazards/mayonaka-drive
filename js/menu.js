@@ -2310,7 +2310,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     gps,
     settingsSlot,
     get isOpen() {
-      return stack.length > 0;
+      return stack.length > 0 || !!actions.covered?.(); // the radio panel stops the game like a menu
     },
     get screen() {
       return top()?.screen || null;

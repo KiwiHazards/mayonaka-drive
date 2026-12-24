@@ -1,0 +1,184 @@
+// The radio stations and the rules of the panel. No DOM, so tools/radio.mjs can run it. The panel is js/radio-ui.js.
+
+/** The panel, its key and its stations in casual mode too. Off: casual keeps its deck and its three tunes */
+export const CASUAL_RADIO = false;
+export const CASUAL_TUNES = 3; // the first three tracks of music.js
+export const KEY = 'mayonaka.radio';
+export const FAV = 'fav';
+export const BAND = [76, 90]; // MHz on the dial
+
+/* In the order of the dial */
+export const STATIONS = [
+  {
+    id: 'jazz',
+    name: 'Blue Hour',
+    jp: '青の時間',
+    freq: '76.5',
+    colour: '#ffb85c',
+    line: 'Late jazz from a bar with one seat left.',
+    songs: ['Bayshore Blue', 'Garage After Two', 'Half a Highball'],
+  },
+  {
+    id: 'study',
+    name: 'Night Desk',
+    jp: '夜ふかし',
+    freq: '78.2',
+    colour: '#a9a4ff',
+    line: 'Slow and soft, for one more page.',
+    songs: ['Desk Lamp', 'Rain on the Balcony', 'Page Forty Two'],
+  },
+  {
+    id: 'city',
+    name: 'Neon City',
+    jp: 'ネオン放送',
+    freq: '80.0',
+    colour: '#ff6fa5',
+    line: 'City pop for the long way home.',
+    songs: ['Last Exit, Roppongi', 'Sodium Lamp Avenue', 'Second Floor Telephone'],
+  },
+  {
+    id: 'kissa',
+    name: 'Komorebi Kissa',
+    jp: 'こもれび喫茶',
+    freq: '84.7',
+    colour: '#7fe0a8',
+    line: 'Bossa nova and a second cup.',
+    songs: ['Kissaten Bossa', 'Morning Set at Midnight', 'Cream Soda Window'],
+  },
+  {
+    id: 'express',
+    name: 'Wangan Express',
+    jp: '湾岸急行',
+    freq: '86.9',
+    colour: '#ff7a4d',
+    line: 'The race tunes. Both lanes, no brakes.',
+    songs: ['Tatsumi Overtake', 'Shibaura Duel', 'Hakozaki Junction'],
+  },
+];
+const stationOf = title => STATIONS.find(s => s.songs.includes(title));
+const stationById = id => STATIONS.find(s => s.id === id);
+const EVERY = STATIONS.flatMap(s => s.songs);
+
+/** Stored settings as far as they make sense: anything else is left at its default. station is null when none was stored */
+export function clean(o) {
+  const out = { station: null, song: null, fav: [], auto: true, race: true };
+  if (!o || typeof o !== 'object' || Array.isArray(o)) return out;
+  if (Array.isArray(o.fav)) out.fav = EVERY.filter(t => o.fav.includes(t));
+  if (typeof o.auto === 'boolean') out.auto = o.auto;
+  if (typeof o.race === 'boolean') out.race = o.race;
+  if (o.station === FAV ? out.fav.length : stationById(o.station)) out.station = o.station;
+  if (out.station) {
+    const list = out.station === FAV ? out.fav : stationById(out.station).songs;
+    out.song = list.includes(o.song) ? o.song : list[0];
+  }
+  return out;
+}
+
+/** Sixteenths a tune plays before the next one: two times through, three for a short one */
+export function songSteps(tr) {
+  const legacy = !tr.S, // 'iABsA': the intro is played once
+    once = tr.form.length * 128,
+    again = once - (legacy ? 128 : 0),
+    times = (once * 15) / tr.bpm < 65 ? 3 : 2;
+  return once + (times - 1) * again;
+}
+
+/** P: the player of music.js. tracks: its list. store: localStorage or something like it */
+export function createRadio({ P, tracks, store }) {
+  let read;
+  try {
+    read = JSON.parse(store.getItem(KEY));
+  } catch {}
+  const state = clean(read);
+  const last = {}; // the song each preset was left on
+  let casual = 0;
+  const at = title => tracks.findIndex(t => t.title === title);
+  const save = () => {
+    try {
+      store.setItem(KEY, JSON.stringify(state));
+    } catch {} // private browsing, or full
+  };
+  const list = id => (id === FAV ? state.fav : stationById(id).songs);
+
+  const radio = {
+    state,
+    over: false, // race or menu music is on in place of the player's own
+    live: CASUAL_RADIO, // songs follow each other: the campaign, or casual mode when the radio is on there
+    list,
+    /** What is heard: the tune, the station that carries it, the preset lit */
+    now() {
+      const track = tracks[P.track],
+        own = !radio.over && state.song === track.title,
+        preset = own ? state.station : stationOf(track.title)?.id,
+        station = stationOf(track.title) || STATIONS[0];
+      return { track, station, preset, freq: station.freq, fav: state.fav.includes(track.title) };
+    },
+    /** Put on a preset, and a song of it: the one asked for, or where it was left. False when there is nothing to play */
+    choose(id, title, how) {
+      const songs = list(id);
+      if (!songs.length) return false;
+      const song = songs.includes(title) ? title : songs.includes(last[id]) ? last[id] : songs[0];
+      state.station = id;
+      state.song = last[id] = song;
+      radio.over = false;
+      if (at(song) !== P.track) P.tune(at(song), how);
+      save();
+      return true;
+    },
+    /** Next (1) or previous (-1) station on the dial, Favourites at the end when there are any */
+    station(d) {
+      const ids = STATIONS.map(s => s.id);
+      if (state.fav.length) ids.push(FAV);
+      const i = ids.indexOf(radio.now().preset);
+      radio.choose(ids[(i + d + ids.length) % ids.length]);
+    },
+    song(d, how = 'song') {
+      const n = radio.now(),
+        id = radio.over || !state.station ? n.station.id : state.station,
+        songs = list(id).length ? list(id) : n.station.songs,
+        i = songs.indexOf(n.track.title),
+        next = songs[i < 0 ? 0 : (i + d + songs.length) % songs.length];
+      radio.choose(list(id).length ? id : n.station.id, next, how);
+    },
+    heart(title = tracks[P.track].title) {
+      const had = state.fav.includes(title);
+      state.fav = EVERY.filter(t => (t === title ? !had : state.fav.includes(t)));
+      // the last heart taken back while Favourites is on: the song stays, on its own station
+      if (state.station === FAV && !state.fav.length) state.station = stationOf(state.song).id;
+      save();
+    },
+    set(k, v) {
+      state[k] = !!v;
+      save();
+    },
+    /** From the scheduler before step n: true if it put another song on */
+    turn(n) {
+      const tr = tracks[P.track];
+      if (!radio.live || radio.over || !state.auto || n < songSteps(tr) || state.song !== tr.title) return false;
+      const songs = list(state.station);
+      if (songs.length === 1 && songs[0] === tr.title) return false; // the only favourite: round again
+      radio.song(1, 'join');
+      return true;
+    },
+    /** Into the campaign: the radio as it was left. With nothing stored, what is playing stays */
+    enter() {
+      if (P.track < CASUAL_TUNES) casual = P.track;
+      radio.live = true;
+      radio.over = false;
+      if (state.station) {
+        if (at(state.song) !== P.track) P.tune(at(state.song), 'song');
+      } else {
+        state.song = tracks[P.track].title;
+        state.station = stationOf(state.song)?.id || STATIONS[0].id;
+      }
+    },
+    /** Back to the title: casual gets one of its own three tunes */
+    leave() {
+      radio.live = CASUAL_RADIO;
+      radio.over = false;
+      if (!CASUAL_RADIO && P.track >= CASUAL_TUNES) P.tune(casual, 'song');
+      else if (P.track < CASUAL_TUNES) casual = P.track;
+    },
+  };
+  return radio;
+}

@@ -25,7 +25,7 @@ Plans for the next features, taken from the best racing games and some that are 
 | 38 | [Slide boost](38-slide-boost.md) | small | B |
 | 39 | [Film replays](39-replays.md) | big | after 30 |
 | 40 | [Racing online](40-online-races.md) | very big | not wanted |
-| 41 | [Radio stations and music panel](41-radio.md) | big | B |
+| 41 | [Radio stations and music panel](41-radio.md) | big | done |
 | 42 | [One save on every device](42-save-sync.md) | medium | A |
 | 43 | [Choose your own keys](43-keys.md) | small | A |
 | 44 | [A second car meet](44-second-meet.md) | medium | B |

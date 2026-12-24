@@ -44,6 +44,21 @@ Not checked by a person:
 - Downtown in the real loop, for the camera point above.
 - Police patrols that are about (not chasing) stay where they are while the rest goes back.
 
+## Radio (task 41)
+- Campaign only. A car stereo of the 1980s: Radio in the deck, a tap on the deck's display, or key I. The game stands still behind it, like behind a menu. `CASUAL_RADIO` in js/radio.js switches it on in casual mode too; casual keeps its deck, sound and three tunes.
+- Five stations, three songs each: Blue Hour 76.5, Night Desk 78.2, Neon City 80.0, Komorebi Kissa 84.7, Wangan Express 86.9. Nine new tunes in js/tunes.js, in the campaign form (sections S).
+- Tuning dial, station logos drawn in code, level meter from the analyser, play, previous and next song and station, volume (the deck's own), six preset keys (five stations and Favourites), song list with hearts.
+- Songs follow by themselves after two or three times through. "Next song by itself" and "Race music in events" are switches. Station, song, favourites and switches are kept in localStorage `mayonaka.radio`, checked on load, never in the save.
+- Race, garage and ending music work as before and give the player's station and song back. The new tunes are never picked for them.
+- In the campaign the deck's arrows and the keys N and B now change station (they stepped through the six tunes before), and the song's name shows at the right edge instead of bottom centre.
+- Checked: `node tools/radio.mjs` all pass (5000 broken settings, none got through). Loudness of the nine new tunes -1.4 to +1.0 dB from the mean of the six old ones, no sample at full scale. tools/page/radio.js flow passes at 1280x720, 390x844 and 844x390 (arrows reach every control, all at least 44 px). check.sh quick, keys and casual (0.0), touch.mjs in both sizes, physics identical.
+
+Not checked by a person:
+- How any of the new tunes sounds. Sound files of all nine are in tools/out (radio-*.wav, 16 bars each).
+- A real iPhone: feel of the taps and the volume slider, safe areas, frame cost of the meter.
+- Real touches inside the panel (the test clicks and measures the sizes). A gamepad cannot open or move around the panel.
+- The panel with the pause menu: it is not reached from there, only from the deck and the key.
+
 ## Lines that begin at the car (road and maps)
 
 - js/leadline.js is the one place for it, pure and tested in Node (`tools/leadline.mjs`). `leadOn` walks from the nose, steering as a car would, on to the way laid by js/racingline.js; `createTurn` decides when to turn round, to which side and how far ahead, and keeps to it; `createFollow` serves the road, `createMapLine` the minimap and the full map (in pixels, from the arrow's point, the way back beside the arrow, with an arrowhead).
