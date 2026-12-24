@@ -502,6 +502,24 @@ Not checked by a person:
 - The Japanese (names, banner and the words in the talk) by a native reader.
 - The roof with snow by eye in every weather; it was looked at on a clear winter night.
 
+## Follow the sound (task 29)
+Some nights an engine is heard somewhere downtown, with no marker, circle or words on the map. It is Musashi Tonari, a silver car kept by Tetsuo Onda (Onda Engine Works, a shed on Yasukuni-dori). Followed home three times, it can be raced once.
+- When: after 3 events cleared or 15 km, after 12 s of free driving downtown. The next night comes 3 km of driving later, or at once in a new session, so nobody waits days. A night nobody follows comes back after 2 km. It never starts in an event, a job, a battle, a police chase or search, a taxi ride, a barn find scene, a car meet, a jump into traffic, the garage, the pass or the expressways, and goes home if one of those begins.
+- Where it leads: only downtown's eight streets (no forks, slip roads or pass), so it can always be followed. Within 60 m and not behind buildings, or within 30 m, it drives off. It waits for you if you fall back.
+- Sound: a six with its own voice, loudness by the air or along the streets (whichever is louder), duller behind buildings, side by stereo, echo between walls and in tunnels. The music steps back to 0.2, rain and wind to half, and your own engine by 12 dB off the throttle and 3 dB flat out. In mono the loudness alone leads there.
+- Show sounds: a warm glow with two rings at the screen's edge, on its side, brighter and larger the nearer. Offered the first time it is heard, then in Settings. No pulsing with reduced motion.
+- At the shutter: a few lines each night; the door is down, half up, then open with his face and name.
+- The prize: event "Follow the sound" (two laps of closed streets against him, `late` and `secret`, listed nowhere until three nights are done). Winning gives the engine voice (a button in the garage, per car) and the paint Far roar. No eighth car and no change in performance.
+- Saved as `state.legend`, only once there is something in it.
+
+Not checked by a person:
+- Nobody has listened to the sound. It was judged by spectra and levels only: whether it is beautiful, whether it gives goose bumps, how the echo and the dulling behind walls feel.
+- No phone speaker, no headphones, no mono device.
+- Nobody has driven it by hand: whether the pace it flees at feels right, and how hard it is to find for a person.
+- The words and his portrait have had no second reader.
+- On a phone the card at the shutter lies at the bottom, over where the pedals are, until "Go on" is tapped. It was not seen with the pedals showing.
+- Frame rate on real hardware.
+
 ## Lines that begin at the car (road and maps)
 
 - js/leadline.js is the one place for it, pure and tested in Node (`tools/leadline.mjs`). `leadOn` walks from the nose, steering as a car would, on to the way laid by js/racingline.js; `createTurn` decides when to turn round, to which side and how far ahead, and keeps to it; `createFollow` serves the road, `createMapLine` the minimap and the full map (in pixels, from the arrow's point, the way back beside the arrow, with an arrowhead).

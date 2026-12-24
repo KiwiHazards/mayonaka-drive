@@ -24,6 +24,7 @@ import { cleanMail } from './messages.js';
 import * as notes from './notes.js';
 import { BAR, GIFT_PAINT, SCENES, cleanStory, jobById, next, played } from './story.js';
 import * as shadow from './shadow.js';
+import * as legend from './legend.js';
 
 const car = (name, jp, cls, price, kw, kg, grip, drive, top, more) => ({ name, jp, cls, price, kw, kg, grip, drive, top, ...more });
 export const CAR_STATS = {
@@ -648,6 +649,7 @@ const SPOT = {
   // the rival who learns you
   d5: [3, 800, 'hibiya'],
   d6: [3, 1050, 'yasukuni'],
+  d7: [3, 500, 'yasukuni'], // a little past the shutter of the engine works (js/legend.js)
   // pick your own way (js/openrace.js): three starts of their own
   o1: [3, 345, 'hakusan'],
   o2: [3, 130, 'chuo'],
@@ -2218,6 +2220,26 @@ EVENTS.push(
     drift(800),
   ),
 );
+// The engine nobody sees (js/legend.js), once it has been followed home three times. late, as above, and secret: listed
+// nowhere until then.
+EVENTS.push(
+  ev(
+    1,
+    'tonari',
+    'duel',
+    'd7',
+    COURSE('d7', 2, 4811, 'yasukuni', 'showa', 'sotobori', 'hakusan', 'yasukuni'),
+    null,
+    'Follow the sound',
+    '遠鳴り',
+    'Two laps of closed streets against the engine you followed home. Listen for it in the corners.',
+    [],
+    0,
+    2500000,
+    1500,
+    { closed: true, beside: true, late: true, legend: true, secret: true },
+  ),
+);
 const BY_ID = Object.fromEntries(EVENTS.map(e => [e.id, e]));
 /** Who is about at night: rivals first met in this chapter or the one before */
 const FIRST = Object.fromEntries(
@@ -2241,11 +2263,12 @@ const cleanLevel = (parts, p) => {
 };
 const FITTED = [...PART_IDS, 'swap'];
 // paints above LOOK_MAX are prizes: the story's (gift) and the rival's who learns you (page)
-const cleanLook = (l, gift, page) =>
+const cleanLook = (l, gift, page, far) =>
   Object.fromEntries(
     Object.entries(LOOK_MAX).map(([k, m]) => {
       const n = obj(l)[k] | 0;
-      return [k, k === 'paint' && page && n === shadow.SHADOW_PAINT ? n : clamp(n, 0, k === 'paint' && gift ? GIFT_PAINT : m)];
+      const prize = k === 'paint' && ((page && n === shadow.SHADOW_PAINT) || (far && n === legend.PAINT));
+      return [k, prize ? n : clamp(n, 0, k === 'paint' && gift ? GIFT_PAINT : m)];
     }),
   );
 const fail = why => ({ ok: false, why });
@@ -2347,6 +2370,8 @@ export class Career {
         s.done[id] = { medal: r.medal, best: best < (BY_ID[id].waves || 0) * 13 ? 0 : best };
       }
     s.story = cleanStory(d.story, this.chapter());
+    const far = legend.cleanLegend(d.legend, s.done); // the engine you followed (js/legend.js): only once there is something
+    if (far) s.legend = far;
     const stash = hot.cleanStash(d.stash, this.standing()); // hidden parts: kept only once one has been heard of
     if (stash) s.stash = stash;
     const tools = cleanTools(d.tools); // from under the counter of the bar: kept only once there is one
@@ -2360,7 +2385,7 @@ export class Career {
         const n = cleanLevel(obj(c).parts, p);
         if (n) parts[p] = n;
       }
-      const look = cleanLook(obj(c).look, this.gift, this.page),
+      const look = cleanLook(obj(c).look, this.gift, this.page, this.far),
         owned = Array.isArray(obj(c).owned) ? obj(c).owned.filter(x => typeof x === 'string') : [];
       s.cars[id] = { parts, look, owned };
       const design = cleanDesign(obj(c).design); // custom paint: kept only while there is something on the car
@@ -2400,6 +2425,8 @@ export class Career {
     for (const t of TRAPS) if (num(obj(d.traps)[t.id])) s.traps[t.id] = num(d.traps[t.id]);
     s.finds = barn.cleanFinds(d.finds, s);
     s.ending = clamp(d.ending | 0, 0, 2); // the ending: not yet offered, offered once, watched
+    // to the end of the save, where a win in play puts it: the cars above needed it for their colour
+    if (far) (delete s.legend, (s.legend = far));
     const nights = cleanNights(d.nights); // only the switch in Settings, and only while it is off
     if (nights) s.nights = nights;
     const season = cleanSeason(d.season); // the switch in Settings, only while one season is picked
@@ -2598,7 +2625,7 @@ export class Career {
   lookCost(id, look) {
     const c = this.state.cars[id];
     if (!c) return 0;
-    const l = cleanLook({ ...c.look, ...look }, this.gift, this.page);
+    const l = cleanLook({ ...c.look, ...look }, this.gift, this.page, this.far);
     return Object.entries(LOOK_COST).reduce((a, [k, t]) => a + (l[k] === c.look[k] || c.owned.includes(k + l[k]) ? 0 : t[l[k]]), 0);
   }
   setLook(id, look) {
@@ -2606,7 +2633,7 @@ export class Career {
     if (!c) return fail('You do not own it');
     const cost = this.lookCost(id, look);
     if (!this.pay(cost)) return fail('Not enough money');
-    c.look = cleanLook({ ...c.look, ...look }, this.gift, this.page);
+    c.look = cleanLook({ ...c.look, ...look }, this.gift, this.page, this.far);
     for (const k in LOOK_COST) if (c.look[k] && !c.owned.includes(k + c.look[k])) c.owned.push(k + c.look[k]);
     return { ok: true };
   }
@@ -2802,6 +2829,10 @@ export class Career {
     return shadow.revealed(this.state);
   }
   /** The story is over, so its paint is yours */
+  /** The keeper's engine and colour are won */
+  get far() {
+    return !!this.state.legend?.won;
+  }
   get gift() {
     return !!this.state.story.side && next(this.state.story, 5).done;
   }
@@ -2849,6 +2880,7 @@ export class Career {
     if (e.season && e.season !== this.season) return { status: 'locked', reason: `Comes back in ${SEASONS[e.season].name.toLowerCase()}` };
     if (this.state.done[eventId]) return { status: 'done', reason: '' };
     if (e.least) return this.xOpen ? { status: 'open', reason: '' } : { status: 'locked', reason: 'Win Moonrise or own a class X car' };
+    if (e.legend && !(this.state.legend?.n >= legend.NIGHTS)) return { status: 'locked', reason: 'Not yet' };
     if (e.shadow > 1 && !this.state.done['shadow' + (e.shadow - 1)]) return { status: 'locked', reason: 'Win the page before it' };
     if (e.chapter > this.chapter()) return { status: 'locked', reason: `Beat the chapter ${e.chapter - 1} boss` };
     if (e.needFans > this.state.fans) return { status: 'locked', reason: `Needs ${e.needFans.toLocaleString('en-US')} fans` };
@@ -2974,6 +3006,10 @@ export class Career {
       if (!x.least && this.status(x.id).status === 'open') unlocked.push({ kind: x.boss ? 'boss' : 'event', id: x.id, name: x.name });
     if (before.some(x => x.least && this.status(x.id).status === 'open'))
       unlocked.push({ kind: 'event', id: 'zero1', name: 'Six events for class X cars. A crew called Zero Hour is waiting' });
+    if (e.legend && first) {
+      s.legend = legend.cleanLegend({ ...s.legend, won: 1 }, s.done); // as a reload would read it
+      unlocked.push({ kind: 'paint', id: 'tonari', name: 'His engine and his colour, in the garage' });
+    }
     if (e.shadow === shadow.DUELS && first) unlocked.push({ kind: 'paint', id: 'page', name: 'Their paint, Last count' });
     if (e.id === 'final' && first) unlocked.push({ kind: 'title', id: 'champion', name: 'Lord of the loop' });
     if (this.tokens > tokens) unlocked.push({ kind: 'token', id: 'token', name: 'A prototype token for class X parts' });

@@ -88,6 +88,7 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/seasons.mjs [OLD_DIR]`, `tools/page/seasons.js PART=rules\|drive\|shots` | Seasons: date, saved choice, snow tyres, the eight events, older events untouched (Node, exits with 1); what each season switches on and off and the grip, the events driven, stills |
 | `tools/jumpin.mjs`, `tools/page/jumpin.js PART=cycle\|rules\|rate\|season\|stills IDS= RUNS= SEASON=` | Jump into traffic: how the kinds feel, rules, pay, the save (Node, exits with 1); in the game: in and out on every road, every challenge won and lost, how often an average driver wins, pictures |
 | `tools/page/meet.js MEETID=meet-bay\|meet-roof`, `tools/meet.mjs OUT W H keys\|touch\|pad\|visits [meet-roof]`, `tools/meetsave.mjs` | Both car meets in the game: who comes, what they say, offers, "Show yours" and its save, draw cost. A walk-through by real keys, touch or a made-up gamepad with stills; 40 visits counted for leftovers. The save in Node (all exit with 1) |
+| `tools/legend.mjs [RUNS=30] [SEED=1]`, `tools/page/legend.js PART=sound\|flow\|rules\|shots` | The engine found by ear: loudness and side from 200 places, a driver with only the loudness or only the glow, saves and the race (Node, exits with 1); in the game: sound files and spectra at four distances, three nights and the race, what it waits for, rewind, stills |
 | `tools/intro.mjs OUT W H phone\|desk logos\|save\|new` | The start-up: logos; an old player's start screen, one press into the campaign, account, loading a save, casual and back; a new player |
 | `tools/nightly.mjs`, `tools/page/nightly.js PART=a\|b\|c\|shots` | Tonight's list: 400 days per save, broken saves, no double pay, pay beside events (Node); every kind met once in the game, the screen in every style, the driving line |
 | `tools/messages.mjs`, `tools/page/messages.js PART=flow\|all\|rate`, `tools/page/rematch.js WHO= LEVEL= CAR= PACE= SKILL=0` | Messages: texts, pacing, money, saves (Node); in the game; how often the automatic driver wins on the loop; rematches downtown and on the pass driven over the line |
@@ -240,6 +241,9 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 | js/jumpin-ui.js, jumpin.css | The same in the game (`camp.jump`): the rise, choosing, the borrowed car in the hero's place (`E.lend`), the way there, handing the car back, what stands on the screen |
 | js/meet.js, meet.css | The car meets: `PLACES` (a place is data: where, who may come, talk, praise, camera, scene), walking round, offers, screens. Shiokaze Parking is `BAY` here. `camp.meet`; push to `camp.meet.offers` to add a button on a rival's car |
 | js/meet-roof.js | The meet on the roof of Hoshimi Parking: `ROOF` (its data, people, talk and scene) |
+| js/hearing.js | What is heard of a car among downtown's buildings: `hear` (level, side, walls) and `glow` (pure, Node) |
+| js/legend.js | Follow the sound: the car, its keeper and lines, its nights and way about, the save (`cleanLegend`), pure (Node) |
+| js/legend-world.js, legend.css | The same in the game (`camp.legend`): the car, his shutter, sound, glow, offer and cards |
 | js/road.js | Road surface shader, tunnels, lamp posts |
 | js/cams.js | Ten cameras, in road space |
 | js/districts/*.js | The three districts (big files: grep, read by range) |
@@ -338,6 +342,9 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 - `quiet: true` on a shop keeps tonight's list from sending anybody there.
 - The roof meet hides downtown's street layer (`world[3].low`) while it is open, for draw calls. Something new that must be seen from the roof cannot go in that group.
 - On a roof nothing shelters from snow. Paint that must stay dark in winter needs a little emit (black gives no light).
+- `HOME` in js/legend.js is a place at the kerb: `tools/legend.mjs` wants it 30 m clear of everything else on its road. A new start spot or marker on Yasukuni-dori can fail it.
+- The keeper is not in `RIVALS`: events with `legend` have `rivals: []`, as those with `shadow` do.
+- `P.legend` must be called every frame it sounds; `camp.legend.room` takes your own engine down.
 - A placeholder cars file (cars-stub.js) and districts/stub.js document the interfaces; 2d-prototype/ is the first version, kept for reference.
 
 ## Saving usage

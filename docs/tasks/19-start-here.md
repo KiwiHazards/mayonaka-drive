@@ -13,7 +13,7 @@ Plans for the next features, taken from the best racing games and some that are 
 | 26 | [Lights out](26-lights-out.md) | medium | done |
 | 27 | [Your car remembers](27-car-remembers.md) | medium | done |
 | 28 | [A rival who learns you](28-mystery-rival.md) | medium | done |
-| 29 | [Follow the sound](29-follow-the-sound.md) | medium | B |
+| 29 | [Follow the sound](29-follow-the-sound.md) | medium | done |
 | 30 | [Rewind](30-rewind.md) | medium | done |
 | 31 | [Seasons](31-seasons.md) | big | done |
 | 32 | [Custom paint](32-paint-shop.md) | big | done |

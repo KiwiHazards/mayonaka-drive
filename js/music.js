@@ -1502,12 +1502,31 @@ const Music = (() => {
       gain: 0.62,
     },
   };
+  // The engine nobody sees (js/legend.js), and yours once you have won it: a small six that revs very high and sings.
+  // Its firing note sits between 250 and 450 Hz and the body of it under 2 kHz, so a phone's speaker has all of it
+  VOICES.tonari = {
+    order: 3,
+    h: k => [0, 0.8, 1, 0.3, 0.62, 0.16, 0.3, 0.07, 0.16][k] ?? 0.9 / k ** 1.9,
+    sub: [
+      [1.007, 0.34], // a second bank a hair sharp: the two beat against each other, and that is the song
+      [2.004, 0.2],
+    ],
+    drive: 1.6,
+    lp: [1500, 5600],
+    f1: [820, 7],
+    f2: [2050, 9],
+    hp: 210,
+    lump: [0.5, 0.015],
+    intake: [1100, 3200],
+    gain: 0.9,
+  };
   const ENG = 0.17; // overall engine level against the music
-  function engineRig(b) {
+  /** to: where it plays, the road unless it is a car of its own somewhere else */
+  function engineRig(b, to = b.road) {
     const ac = b.ac,
       G = b.G,
       F = b.F,
-      out = G(0, b.road),
+      out = G(0, to),
       cab = F('lowpass', 12000, 0.4, out),
       verb = G(0, b.conv);
     out.connect(verb);
@@ -1624,7 +1643,57 @@ const Music = (() => {
         to(air.g, tb * spool * spool * 0.22, 0.06);
         to(hiss.g, nitro * 0.22);
         to(cab.frequency, inside ? 1800 : 12000, 0.1);
-        to(out.gain, ENG * V.gain * (0.5 + k * 0.3 + load * 0.35 + idle * 0.4 + nitro * 0.12) * (inside ? 1.05 : 1), 0.05);
+        // room: stepped back while another engine is being listened for
+        const far = 1 - (p.room || 0);
+        to(out.gain, ENG * V.gain * (0.5 + k * 0.3 + load * 0.35 + idle * 0.4 + nitro * 0.12) * (inside ? 1.05 : 1) * far, 0.05);
+      },
+    };
+  }
+
+  /** Somebody else's six, somewhere in the streets: distance, side, what stands between, and the walls it comes back off */
+  function legendRig(b) {
+    const ac = b.ac,
+      { G, F } = b,
+      pan = ac.createStereoPanner(),
+      vol = G(0, pan),
+      lp = F('lowpass', 3000, 0.5, vol),
+      hp = F('highpass', 230, 0.6, lp),
+      eng = engineRig(b, hp);
+    pan.connect(b.road);
+    // two slaps off high fronts, one to each side; in a tunnel they go round and round
+    const taps = [
+      [0.137, -0.75],
+      [0.229, 0.75],
+      [0.061, -0.3],
+    ].map(([time, side]) => {
+      const d = ac.createDelay(1),
+        soft = F('lowpass', 2300, 0.4, d),
+        back = G(0, soft),
+        send = G(0, soft),
+        p = ac.createStereoPanner();
+      d.delayTime.value = time;
+      p.pan.value = side;
+      vol.connect(send);
+      d.connect(back);
+      d.connect(p);
+      p.connect(b.road);
+      return { send: send.gain, back: back.gain };
+    });
+    return {
+      /** q: {on, level 0-1, rpm (0: switched off), load, pan, walls 0-1, behind, tunnel 0-1} */
+      set(q, t = ac.currentTime) {
+        const on = q.on && q.rpm > 0,
+          v = on ? Math.min(1, Math.max(0, q.level)) : 0,
+          wall = q.walls || 0,
+          tun = q.tunnel || 0;
+        eng.set({ on, voice: 'tonari', rpm: q.rpm, redline: 9500, load: q.load }, t);
+        glide(vol.gain, v > 0.02 ? 0.36 + 2.1 * v ** 1.5 : 0, t, on ? 0.09 : 0.4);
+        glide(pan.pan, 0.92 * (q.pan || 0), t, 0.12);
+        glide(lp.frequency, (1600 + 8000 * v * v) * (1 - 0.35 * wall) * (q.behind ? 0.65 : 1), t, 0.15);
+        taps.forEach((x, i) => {
+          glide(x.send, i < 2 ? 0.16 + 0.34 * wall + 0.4 * tun : 0.55 * tun, t, 0.2);
+          glide(x.back, i < 2 ? 0.22 + 0.16 * wall + 0.36 * tun : 0.5 * tun, t, 0.2);
+        });
       },
     };
   }
@@ -2320,17 +2389,18 @@ const Music = (() => {
     const t = b.ac.currentTime,
       v = Math.min(kmh / 140, 1),
       s = (p, x) => glide(p, x, t, 0.15),
-      f = (rpm / 60) * 1.5;
+      f = (rpm / 60) * 1.5,
+      still = 1 - 0.5 * (b.hush || 0); // wind and road, while another engine is being listened for
     s(amb.eg, running && !eng?.on ? 0.045 + v * 0.025 + load * 0.05 : 0);
     s(amb.o1, f);
     s(amb.o2, f * 2.01);
     s(amb.lp, 150 + rpm * 0.045 + load * 260);
     s(amb.road.f, 220 + v * 380 + tunnel * 300);
-    s(amb.rain.g, rain * 0.05 * (1 - tunnel * 0.85) * (1 + (P.storm || 0)));
-    s(amb.low.g, rain * 0.045 * (1 - tunnel * 0.7) * (1 + (P.storm || 0)));
+    s(amb.rain.g, rain * 0.05 * (1 - tunnel * 0.85) * (1 + (P.storm || 0)) * still);
+    s(amb.low.g, rain * 0.045 * (1 - tunnel * 0.7) * (1 + (P.storm || 0)) * still);
     s(b.wet.gain, 0.5 + tunnel * 0.55);
     s(b.speaker.frequency, 15000 - tunnel * 6500);
-    s(amb.road.g, v * (0.13 + tunnel * 0.16) * (1 - inside * 0.45));
+    s(amb.road.g, v * (0.13 + tunnel * 0.16) * (1 - inside * 0.45) * still);
     if (eng) s(eng.verb, tunnel * 0.35);
   };
   /** Is this moment on the beat, as it is heard? */
@@ -2352,7 +2422,14 @@ const Music = (() => {
     sk ||= skidRig(b);
     sk.set(x, rain);
   };
-  let siren, rotor;
+  let siren, rotor, far;
+  /** The engine of js/legend.js, as legendRig takes it. hush 0 to 1: how much the car's own noises step back for it */
+  P.legend = q => {
+    if (!b || (!far && !q.on)) return;
+    far ||= legendRig(b);
+    b.hush = q.on ? q.hush || 0 : 0;
+    far.set(q);
+  };
   /** The helicopter: {on, vol 0-1, pan} */
   P.rotor = q => {
     if (!b || (!rotor && !q.on)) return;
@@ -2411,6 +2488,6 @@ const Music = (() => {
       o.stop(t + 0.4);
     });
   };
-  return { TRACKS, P, band, step, chordAt, engineRig, skidRig, sfxPlay, VOICES };
+  return { TRACKS, P, band, step, chordAt, engineRig, legendRig, skidRig, sfxPlay, VOICES };
 })();
 export default Music;

@@ -24,6 +24,8 @@ import { SlideBoost } from './slideboost.js';
 import { refSpec } from './goldghost.js';
 import { createFindsWorld } from './finds-world.js';
 import { createStash } from './stash-world.js';
+import { createLegend } from './legend-world.js';
+import { KEEPER } from './legend.js';
 import { createTaxi } from './taxi-ui.js';
 import { createJumpin } from './jumpin-ui.js';
 import { createDawnNote } from './dawn-ui.js';
@@ -139,6 +141,7 @@ export class Campaign {
     this.gutter = new Hook(); // the car's hold on an open drain of the pass (js/gutter.js)
     this.finds = createFindsWorld(E, this); // barn finds
     this.stash = createStash(E, this); // hidden parts
+    this.legend = createLegend(E, this); // the engine you can only find by ear (js/legend.js)
     this.taxi = createTaxi(E, this); // night taxi
     this.jump = createJumpin(E, this); // jump into traffic (js/jumpin-ui.js)
     this.tale = new history.Drive(); // what this drive will put in the car's book, see js/history.js
@@ -184,7 +187,13 @@ export class Campaign {
   /** May something start in free roam now? The one place to ask: anything that keeps the player busy gets its line here. */
   get idle() {
     return (
-      this.mode === 'roam' && !this.battle.on && this.police.state === 'calm' && !this.E.busy() && !this.taxi?.riding && !this.jump?.on
+      this.mode === 'roam' &&
+      !this.battle.on &&
+      this.police.state === 'calm' &&
+      !this.E.busy() &&
+      !this.taxi?.riding &&
+      !this.legend?.busy &&
+      !this.jump?.on
     );
   }
   /** The road the player is on */
@@ -254,6 +263,7 @@ export class Campaign {
     this.mode = 'off';
     this.finds.leave();
     this.stash.leave();
+    this.legend.leave();
     this.door.leave();
     this.dawnNote.close();
     this.nightly.leave();
@@ -282,7 +292,7 @@ export class Campaign {
       b = this.body,
       v = b.u;
     const [length, width, off] = HULL[id];
-    b.set(c.spec(id), width, length);
+    b.set(this.legend.seat(id, c.spec(id)), width, length);
     b.off = off;
     b.u = v;
   }
@@ -305,6 +315,7 @@ export class Campaign {
     this.clearTraffic();
     this.nightly.moved();
     this.taxi.moved();
+    this.legend.moved();
     this.arrive();
   }
   arrive() {
@@ -444,7 +455,7 @@ export class Campaign {
     this.blackout.lit();
     this.fit();
     this.body.nitro = this.body.spec.nitro;
-    const field = ev.shadow ? [whoIs(c.state)] : (ev.rivals || []).map(r => RIVALS[r]).filter(Boolean),
+    const field = ev.legend ? [KEEPER] : ev.shadow ? [whoIs(c.state)] : (ev.rivals || []).map(r => RIVALS[r]).filter(Boolean),
       n = field.length,
       slot = i => [ev.s + (14 - i * 5.5) * (ev.dir || 1), [-5.4, -2.1][i % 2]];
     if (ev.type === 'duel') this.put(ev.di, ev.s, -5.4, 0, ev.road);
@@ -511,7 +522,8 @@ export class Campaign {
     return h;
   }
   addRival(r, ev, s, lat, i) {
-    if (!ev.shadow) r = { ...r, ...this.career.rivalCar(r.id, ev.cls) }; // what they drive now
+    const stranger = ev.shadow || ev.legend; // not one of RIVALS
+    if (!stranger) r = { ...r, ...this.career.rivalCar(r.id, ev.cls) }; // what they drive now
     const o = this.poolCar(r.car);
     o.setLook(r.look || {});
     o.setParts(Object.keys(r.parts || {}).length ? r.parts : this.career.rivalParts());
@@ -520,7 +532,7 @@ export class Campaign {
     const st = this.career.state,
       me = specOf(st.current, st.cars[st.current]?.parts), // parts only: your setup must not change how fast rivals are
       own = specOf(
-        ev.id && !ev.slip && !ev.mail && !ev.shadow ? RIVALS[r.id].car : r.car,
+        ev.id && !ev.slip && !ev.mail && !stranger ? RIVALS[r.id].car : r.car,
         ev.least ? { ...ALL3, ...RIVALS[r.id].parts } : {},
       ), // in the story a car they won does not change how quick they are
       spec = { ...own },
@@ -668,6 +680,7 @@ export class Campaign {
     if (dt <= 0) return;
     this.finds.step(dt);
     this.stash.step(dt);
+    this.legend.step(dt);
     this.dawnNote.step(dt);
     if (this.mode === 'show') {
       if (!this.tale.empty) this.written();
@@ -1693,6 +1706,7 @@ export class Campaign {
     return [...EVENTS, ...SHOPS, ...TRAPS].find(e => e.id === id) || SHOPS[0];
   }
   action() {
+    if (this.legend.action()) return true;
     if (this.jump.action()) return true;
     const p = this.near;
     if (this.mode !== 'roam' || !p) return false;

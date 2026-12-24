@@ -21,6 +21,7 @@ import { nightlyScreen, nightlyCount, nightlyDue } from './nightly-ui.js';
 import { liveryScreen } from './livery-ui.js';
 import * as notes from './notes.js';
 import { findOf } from './finds.js';
+import { KEEPER, CAR, PAINT, sings, setSing } from './legend.js';
 import { taxiRecords } from './taxi-ui.js';
 import { TOOLS, POLICE, trunk } from './toolbox.js';
 import { meetScreens } from './meet.js';
@@ -424,7 +425,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     hub() {
       const n = career.chapter(),
         ch = CHAPTERS[n - 1],
-        mine = EVENTS.filter(e => e.chapter === n && !e.least && !e.season),
+        mine = EVENTS.filter(e => e.chapter === n && !e.least && !e.season && !(e.secret && career.status(e.id).status === 'locked')),
         done = mine.filter(e => career.state.done[e.id]).length;
       if (car()) preview(car());
       const on = act('racing'),
@@ -629,6 +630,19 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
                       button('Gauges', () => ((sel.gauge = null), go('gauges', k)), { 'data-k': 'gauges' }),
                       button('GPS', () => ((sel.gps = null), go('gps', k)), { 'data-k': 'gps' }),
                       career.state.stash ? button('Back room', () => go('mods', k), { 'data-k': 'mods' }) : null,
+                      career.far
+                        ? button(
+                            sings(career.state, k) ? 'Engine voice: his' : 'Engine voice: its own',
+                            () => {
+                              const on = !sings(career.state, k);
+                              setSing(career.state, k, on);
+                              act('changed');
+                              say(on ? `${carName(k)} now sings like the ${CAR.name}` : `${carName(k)} sounds like itself again`);
+                              render();
+                            },
+                            { 'data-k': 'voice' },
+                          )
+                        : null,
                       tuner.hireButton(k),
                       snowButton(k),
                     ),
@@ -882,6 +896,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
             names_[key].map((name, i) => {
               if (key === 'paint' && i === GIFT_PAINT && !career.gift) return null;
               if (key === 'paint' && i === SHADOW_PAINT && !career.page) return null;
+              if (key === 'paint' && i === PAINT && !career.far) return null;
               const next = { ...wear, [key]: i },
                 cost = career.lookCost(id, { [key]: i }),
                 on = wear[key] === i;
@@ -1767,6 +1782,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
           )
         : null,
       e.shadow ? shadowCard(career, e, h, carName('kagero')) : null,
+      e.legend ? said(KEEPER.before, KEEPER) : null,
       e.from ? said(e.from.before, e.from.who) : null,
       finaleNote(e),
       h(
@@ -1881,6 +1897,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       quit = 'Good run. Same place, any night.';
     if (e.from) return r.medal ? said(e.from.after, e.from.who) : null;
     if (e.shadow) return shadowResult(career, r, h);
+    if (e.legend) return said(r.medal ? KEEPER.after : quit, KEEPER);
     if (e.says) return said(r.medal ? e.says[first][1] : quit, first);
     const word = e.type === 'duel' ? said(r.medal ? RIVALS[first].after : quit, first) : null;
     return r.teach ? h('div', {}, word, said(LESSON.lines, LESSON.who)) : word; // the gutters (js/gutter.js)

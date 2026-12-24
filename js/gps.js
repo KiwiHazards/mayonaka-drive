@@ -266,6 +266,7 @@ export function createGps(kit) {
     for (const e of EVENTS) {
       const st = career.status(e.id),
         o = spots.get(e.spot);
+      if (e.secret && st.status === 'locked') continue;
       if (e.least && o && st.status === o.st.status) continue; // class X shares a spot, and never hides what was there
       if (!o || order[st.status] < order[o.st.status] || (st.status === o.st.status && st.status !== 'locked'))
         spots.set(e.spot, { e, st });
@@ -1052,6 +1053,7 @@ export function createGps(kit) {
       dest = course ? null : target; // your own destination waits while a loop event runs
     const events = EVENTS.filter(e => !e.season || e.season === career.season)
       .map((e, i) => ({ key: e.id, kind: e.type, e, st: career.status(e.id), i }))
+      .filter(q => !(q.e.secret && q.st.status === 'locked'))
       .sort((a, b) => ({ open: 0, done: 1, locked: 2 })[a.st.status] - { open: 0, done: 1, locked: 2 }[b.st.status] || a.i - b.i);
     const shops = SHOPS.filter(p => career.welcome(p));
     const places = [...shops.map(p => ({ key: p.id, kind: p.kind, shop: p })), ...TRAPS.map(t => ({ key: t.id, kind: 'trap', trap: t }))];

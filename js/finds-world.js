@@ -30,7 +30,7 @@ function quietly(make) {
 }
 
 /** Walls, floor, roof and doorway, then what makes this kind of place itself. x: the viewer's right, +z: towards the road */
-function build(f, atlas, mat) {
+export function build(f, atlas, mat) {
   const m = new Mesher(),
     g = new Mesher(),
     W = WIDE,
@@ -139,7 +139,7 @@ function build(f, atlas, mat) {
 }
 
 /** The shutter hangs from its top edge: scale it to raise it */
-function shutter(mat) {
+export function shutter(mat) {
   const m = new Mesher(),
     w = WIDE - 1.2,
     h = OPEN_H - FLOOR;
