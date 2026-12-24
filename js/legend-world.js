@@ -317,7 +317,7 @@ export function createLegend(E, camp) {
     step(dt) {
       if (camp.mode === 'off' || dt <= 0) return;
       const free = clear();
-      if (card && (!free || camp.body.speed > 6)) closeCard();
+      if (card && (!free || (camp.body.speed > 6 && camp.inp.gas > 0))) closeCard(); // you drove off (a knock from traffic is not that)
       // during the race it is the car beside you
       if (camp.ev?.legend) {
         const r = camp.rivals[0];

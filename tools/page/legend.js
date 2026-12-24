@@ -293,10 +293,13 @@ const night = async (driven, snaps) => {
   if (snaps) await snaps('far');
   behind(22);
   step(0.5);
-  if (snaps) b.place(b.s, Math.sign(b.lat) * 5.4, b.psi, 0); // beside its lane, so the pictures see it
+  if (snaps) b.place(b.s, Math.sign(b.lat) * 5.4, 0, b.psi); // beside its lane, so the pictures see it
   ok(G.S.phase === 'lead' && G.busy && !C.idle, 'it did not drive off: ' + G.S.phase);
   if (snaps) {
     step(0.4);
+    behind(15);
+    b.place(b.s, Math.sign(b.lat) * 5.4, 0, b.psi);
+    C.clearTraffic(90);
     await snaps('lamps');
   }
   let secs = 0,
@@ -334,6 +337,7 @@ const night = async (driven, snaps) => {
     }
     ok(G.S.phase === 'home' || G.S.phase === 'in', 'did not come home: ' + G.S.phase);
     stand(L.HOME.road, L.HOME.s + 14, -2.1, Math.PI);
+    C.clearTraffic(60);
     step(4);
   }
   return { secs, lost };
@@ -502,6 +506,8 @@ if (PART_ === 'shots') {
     D.rig.set(0);
     D.rig.snap = true;
     step(0.05);
+    const card = $('rumour'); // a barn find's card may come up meanwhile: not the picture's subject
+    if (card) card.hidden = true;
     D.frame(0.016, true);
     await wait(n.startsWith('card') ? 6000 : 700); // the lines come in one by one
     const el = $('hear');
@@ -524,7 +530,8 @@ if (PART_ === 'shots') {
   await shot('card3');
   C.action();
   step(2);
-  stand(L.HOME.road, L.HOME.s - 17, -5.4, -0.22);
+  stand(L.HOME.road, L.HOME.s - 9, 2.1, -0.75);
+  C.clearTraffic(80);
   step(0.2);
   await shot('door');
   roam();

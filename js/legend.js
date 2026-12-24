@@ -78,10 +78,6 @@ export const SCENES = [
     ],
   },
 ];
-export const AFTER = [
-  'It will sing in any car you ask it to. The shed door is not locked.',
-  'Lift off now and then. Somebody may be listening.',
-];
 
 // ---------------------------------------------------------------- the save
 const whole = (v, max) => (Number.isFinite(+v) ? clamp(Math.floor(+v), 0, max) : 0);
