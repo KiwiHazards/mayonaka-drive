@@ -346,6 +346,8 @@ export function createAccount(kit) {
     first.then(() => (done = true));
     for (let t = 0; !done && (sync.asking || t < ms); t += 100) await new Promise(f => setTimeout(f, 100));
     first = null;
+    // no answer (a busy page can outlast a request): look once more, on the start screen
+    if (done && sync.state === 'offline' && !kit.playing()) sync.start();
   }
   if (sync) {
     saves.changed = () => sync.touched();

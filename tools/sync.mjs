@@ -469,6 +469,7 @@ async function browse(out) {
       said = [];
     p.on('pageerror', e => fail('page error', e.message));
     p.on('console', m => said.push(m.text()));
+    c.on('requestfailed', r => r.url().includes('api.github') && console.log('   (request failed:', r.failure()?.errorText + ')'));
     c.on('request', r => !r.url().startsWith(base) && !/^(data|blob):|fonts\.(googleapis|gstatic)/.test(r.url()) && away.push(r.url()));
     // nothing ever leaves this machine
     await c.route(/^https:\/\/api\.github\.com\//, route => {
@@ -499,7 +500,7 @@ async function browse(out) {
     const wait = f =>
       p.waitForFunction(f, null, { timeout: 90000 * slow, polling: 500 }).catch(async e => {
         await p.screenshot({ path: out + '/stuck.png' });
-        console.log('stuck', await p.evaluate(() => [__drive.camp().mode, document.body.className, document.querySelector('dialog[open]')?.id].join(' | ')));
+        console.log('stuck', await p.evaluate(() => [__drive.camp().mode, document.body.className, document.querySelector('dialog[open]')?.id, document.querySelector('#account .told')?.textContent, localStorage['mayonaka.campaign']?.slice(-300)].join(' | ')), hub.save()?.cash, away.length);
         throw e;
       });
     // the start screen opens straight into the campaign; the save account is in its menu

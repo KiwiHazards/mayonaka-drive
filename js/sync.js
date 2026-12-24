@@ -183,7 +183,7 @@ export function createSync(kit) {
         cache: 'no-store',
         credentials: 'omit',
         referrerPolicy: 'no-referrer',
-        ...(!opts.keepalive && globalThis.AbortSignal?.timeout && { signal: AbortSignal.timeout(20000) }),
+        ...(!opts.keepalive && globalThis.AbortSignal?.timeout && { signal: AbortSignal.timeout(30000) }),
       });
       let json = null;
       try {
