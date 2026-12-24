@@ -169,11 +169,13 @@ export class Rig {
       look = road(tgtAhead * cY + 0.4 * this.lagS, lerp(this.lagLat, lat, 0.6) + tgtAhead * sY, tgtY + up, 99);
       fov = f + nos * 9;
     };
-    const flip = this.back ? Math.PI : 0;
+    const flip = this.back ? Math.PI : 0,
+      big = st.big || 0, // a longer and taller car than any of yours (js/jumpin-ui.js)
+      tall = st.tall || 0;
     if (st.film)
       [pos, look, fov, roll] = st.film(road, st); // a film replay's director (js/replay.js)
-    else if (id === 'chase') around((7.1 + push - sp * 0.2) * narrow, 0.17, flip, 0.98, this.back ? 0 : 1.4, 53 + sp * 15);
-    else if (id === 'far') around((13 + push * 1.6) * narrow, 0.235, flip, 1.3, this.back ? 0 : 3, 50 + sp * 10);
+    else if (id === 'chase') around((7.1 + push - sp * 0.2) * narrow + big, 0.17, flip, 0.98 + tall, this.back ? 0 : 1.4, 53 + sp * 15);
+    else if (id === 'far') around((13 + push * 1.6) * narrow + big, 0.235, flip, 1.3 + tall, this.back ? 0 : 3, 50 + sp * 10);
     else if (id === 'drone') around(27 * narrow, 0.44, flip + Math.sin(st.t * 0.07) * 0.2, 1, 11, 52);
     else if (id === 'orbit') {
       if (!d.on && d.t <= 0 && !st.frozen) d.x += dt * 0.16;

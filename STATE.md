@@ -5,7 +5,9 @@ Last updated 23 December 2026.
 Repository: https://github.com/KiwiHazards/mayonaka-drive (public), default branch `main`.
 
 ## Live
-Artifact "Mayonaka drive: Tokyo", https://claude.ai/artifact/WRfDi1CqaMZNJMfxJpdX91 (public). Version `1798076112-46e3`: the same game as `main` and the website, with rewind, the radio and the small radio, and the band that follows your driving.
+Website, https://kiwihazards.github.io/mayonaka-drive/ (what is on `main`): since 24 December 2026 with film replays, night taxi, one save on every device, takedowns, custom paint, cars that remember, the mystery rival, your own keys, last train, slide boost, the gutter trick, pick your own way, seasons and jump into traffic. Still to come: follow the sound (29) and a second car meet (44). None of these has been judged by a person for feel, sound or frame rate.
+
+Artifact "Mayonaka drive: Tokyo", https://claude.ai/artifact/WRfDi1CqaMZNJMfxJpdX91 (public). Version `1798076112-46e3`: older than the website, from before the features above, with rewind, the radio and the small radio, and the band that follows your driving.
 Newest part: lessons and How to play, a clean screen while driving, the race map, reversing, hitboxes and walls. Drifting is new too: the handbrake turns the car for as long as it is held (90s and 180s), slides hold at 25 to 50 degrees and swing over, all in `swing` and `loosen` in js/drive.js, checked by `tools/slides.mjs`. While no slide is on, the physics are bit for bit what they were. Its feel has not been judged by hand. Before that: start-up screens (HZRDS Studios, Chameleon Camps, autosave notice, start screen), save account, autosave icon, FPS counter. Start-up smoothness and its sounds have not been judged on real hardware.
 
 ## Rewind
@@ -474,6 +476,17 @@ Not checked by a person:
 - How snow feels to drive. The drift targets of the three season drifts and Fireworks night's rivals are by comparison with older events: the automatic driver does not slide, and came third and fourth in the race.
 - Police and rivals in free roam do not slow down for snow.
 - Film replays in a season by eye (the season is read from the date, so a film shows the one the run was driven in).
+
+**Jump into traffic (task 37).** In free roam, hold `/` or the Jump button: the view rises over the street, you take a car in the
+traffic for one short challenge (twelve drivers, six kinds of car, four rules), and come back to your own car at the kerb. Fans
+only; the save gains `jumps`. Nothing of your car or career counts meanwhile.
+
+Not checked by a person:
+- How it feels in real time: the rise, the slow city while choosing, the weight of the truck and bus. Only stills and stepped tests.
+- Real frame rate and sound.
+- A real person at any challenge. Whether the Japanese words in the lines read well to a native speaker.
+- Real touch on the Jump button (held) and on a car; a gamepad.
+- Every driver in every district, at night kinds other than clear, or in a blackout.
 
 ## Lines that begin at the car (road and maps)
 

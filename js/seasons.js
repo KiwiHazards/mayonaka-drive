@@ -79,7 +79,7 @@ export class Seasons {
 
   // ---------- grip ----------
   get tyres() {
-    return !!this.camp.career.car?.snow;
+    return !this.camp.jump?.on && !!this.camp.career.car?.snow; // never in a borrowed car (js/jumpin-ui.js)
   }
   /** Whether the season may touch the grip: free roam, and the season's own events. Never a battle, a duel or any event from before */
   grips() {

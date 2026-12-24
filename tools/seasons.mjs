@@ -74,9 +74,13 @@ ok(!('season' in all.toJSON()), 'the season of today is never saved');
 // an older build: nothing it had may differ
 if (process.argv[2]) {
   const old = await import(pathToFileURL(resolve(process.argv[2], 'js/career.js')));
-  const plain = list => JSON.stringify(list);
+  // the length on a street race's card may have been corrected since (tools/net.mjs checks it)
+  const plain = list => JSON.stringify(list, (k, v) => (v?.city ? { ...v, dist: 0 } : v));
   ok(plain(old.EVENTS) === plain(EVENTS.slice(0, old.EVENTS.length)), 'every event of the older build, in its place');
-  ok(EVENTS.length === old.EVENTS.length + mine.length, 'and only the season events after them');
+  ok(
+    EVENTS.slice(old.EVENTS.length).every(e => !old.EVENTS.some(o => o.id === e.id)),
+    'and only new ones after them',
+  );
   ok(plain(Object.keys(old.CAR_STATS).map(k => old.CAR_STATS[k])) === plain(Object.keys(old.CAR_STATS).map(k => CAR_STATS[k])), 'cars');
 }
 console.log(bad ? bad + ' wrong' : 'seasons: all well');

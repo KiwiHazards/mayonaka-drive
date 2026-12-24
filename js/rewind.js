@@ -525,6 +525,7 @@ export class Rewind {
   why() {
     const c = this.camp,
       { E, ev, police } = c;
+    if (c.jump.on) return 'Not in a borrowed car';
     if (police.state === 'warn' || police.state === 'chase') return 'Not during a police chase';
     if (c.mode === 'roam') {
       if (c.ramps.on) return 'Not on a slip road';

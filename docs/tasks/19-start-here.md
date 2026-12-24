@@ -21,7 +21,7 @@ Plans for the next features, taken from the best racing games and some that are 
 | 34 | [Takedowns](34-takedowns.md) | small | done |
 | 35 | [Pick your own way](35-free-routes.md) | big | done |
 | 36 | [The gutter trick](36-gutter-trick.md) | small | done |
-| 37 | [Jump into traffic](37-jump-in.md) | big | A |
+| 37 | [Jump into traffic](37-jump-in.md) | big | done |
 | 38 | [Slide boost](38-slide-boost.md) | small | done |
 | 39 | [Film replays](39-replays.md) | big | done |
 | 40 | [Racing online](40-online-races.md) | very big | not wanted |

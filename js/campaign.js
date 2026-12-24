@@ -25,6 +25,7 @@ import { refSpec } from './goldghost.js';
 import { createFindsWorld } from './finds-world.js';
 import { createStash } from './stash-world.js';
 import { createTaxi } from './taxi-ui.js';
+import { createJumpin } from './jumpin-ui.js';
 import { createDawnNote } from './dawn-ui.js';
 import { createNightly } from './nightly-ui.js';
 import { knock, hurt } from './clash.js';
@@ -139,6 +140,7 @@ export class Campaign {
     this.finds = createFindsWorld(E, this); // barn finds
     this.stash = createStash(E, this); // hidden parts
     this.taxi = createTaxi(E, this); // night taxi
+    this.jump = createJumpin(E, this); // jump into traffic (js/jumpin-ui.js)
     this.tale = new history.Drive(); // what this drive will put in the car's book, see js/history.js
     globalThis.addEventListener?.('pagehide', () => this.written() && this.E.flush?.());
     this.dawnNote = createDawnNote(this); // dawn times are open (dawn-ui.js)
@@ -181,7 +183,9 @@ export class Campaign {
   }
   /** May something start in free roam now? The one place to ask: anything that keeps the player busy gets its line here. */
   get idle() {
-    return this.mode === 'roam' && !this.battle.on && this.police.state === 'calm' && !this.E.busy() && !this.taxi?.riding;
+    return (
+      this.mode === 'roam' && !this.battle.on && this.police.state === 'calm' && !this.E.busy() && !this.taxi?.riding && !this.jump?.on
+    );
   }
   /** The road the player is on */
   get road() {
@@ -235,6 +239,7 @@ export class Campaign {
     this.taxi.begin();
   }
   leaveMode() {
+    this.jump.abort();
     this.rewind.reset();
     this.ending.stop();
     this.blackout.clear();
@@ -269,6 +274,7 @@ export class Campaign {
   /** Seat the player in the chosen car with its parts and paint */
   fit() {
     if (this.job?.patrol) return this.job.seat(); // a police car for the night
+    if (this.jump.lent) return; // somebody else's car for a minute
     const c = this.career,
       id = c.state.current,
       h = this.E.useCar(id, c.state.cars[id].look || {}, c.worn(id)),
@@ -280,6 +286,7 @@ export class Campaign {
     b.u = v;
   }
   put(di, s, lat, v = 0, road) {
+    if (this.jump.on && !this.jump.moving) this.jump.abort();
     this.slideboost.lose();
     const { S, rig } = this.E;
     road ||= RING[di] || { [PASS]: 'pass', [GARAGE]: 'garage' }[di] || 'hibiya';
@@ -310,6 +317,7 @@ export class Campaign {
     this.E.rig.snap = true;
   }
   marks() {
+    if (this.jump.on) return this.jump.marks();
     // event lights: all of this world's, though only those on the player's road can be used
     const { fx, S } = this.E,
       road = this.road,
@@ -652,6 +660,7 @@ export class Campaign {
       b = this.body;
     if (this.mode === 'ending') return this.ending.step(dt); // it has the road to itself (js/ending.js)
     if (this.replay.on) return (this.groove.hold(), this.replay.step(dt)); // watching a film of it: nothing else moves
+    if (this.jump.on) return (this.groove.hold(), this.jump.step(dt)); // in somebody else's car, or on the way: nothing of yours moves
     if (this.rewind.step(dt)) return (this.takedown.rest(), this.groove.hold()); // going back: nothing else moves
     this.nights.step(dt);
     this.seasons.step(dt);
@@ -797,6 +806,7 @@ export class Campaign {
     if ((this.saveT = (this.saveT || 0) + dt) > 12) this.save();
     this.rewind.record(dt);
     this.replay.tick(dt);
+    this.jump.watch(dt);
   }
   save() {
     this.saveT = 0;
@@ -996,7 +1006,7 @@ export class Campaign {
       dir = b.s >= L - SWAP && !path.dead ? 1 : b.s < SWAP ? -1 : 0;
     if (!dir) return;
     const from = this.road,
-      away = this.ev && this.ev.road !== 'pass' && dir > 0, // a run through the city never strays up the mountain
+      away = (this.jump.on || (this.ev && this.ev.road !== 'pass')) && dir > 0, // a run through the city never strays up the mountain
       to = pick(from, dir, b.lat, !this.free || !this.E.forks || (away && exits(from, dir)[1] === 'pass')),
       di = ROAD[to].di,
       len = di < DOWN ? this.paths[di].len : ROAD[to].len,
@@ -1064,6 +1074,7 @@ export class Campaign {
     this.train?.draw(); // the last train is where the clock says, while rewinding too
   }
   crash(v, side, what, z = -0.8) {
+    if (this.jump.on) return this.jump.crash(v, side, what, z);
     const { rig, fx, P, S } = this.E,
       b = this.body;
     this.scr = this.scr || 0;
@@ -1131,6 +1142,7 @@ export class Campaign {
   }
   /** Meet another car: see collide(). Returns how hard it was, in m/s. o: {s, lat, psi, v (along the road), vl, len, wid, off, mass} */
   bump(o, dt, who) {
+    if (this.jump.ghost) return 0; // nobody is in the car
     const b = this.body,
       // as they were before the blow: whose push was it?
       was = who && [b.along(), b.across(), o.v, o.vl, o.s - b.s, o.lat - b.lat],
@@ -1166,7 +1178,7 @@ export class Campaign {
     let n = on;
     for (const t of traffic) {
       if (!t.on) {
-        if (n >= max || Math.random() > dt * 3.2) continue;
+        if (t.taken || n >= max || Math.random() > dt * 3.2) continue;
         const lane = LANE[(Math.random() * 4) | 0],
           dir = lane < 0 ? 1 : -1,
           own = ((t.ty.kmh[0] + Math.random() * (t.ty.kmh[1] - t.ty.kmh[0])) / 3.6) * 1.12,
@@ -1227,7 +1239,7 @@ export class Campaign {
             want = Math.min(want, Math.sqrt(Math.max(0, -gap - t.len / 2 - 6) * 10)); // a road block
           if (gap > 0 && gap < 50 && h.along() * dir > t.v * dir + 4) aside = Math.abs(t.lane) > 4 ? -1 : -0.6;
         }
-      const mine = look(b.s, b.lat, b.along(), b.length);
+      const mine = !this.jump.ghost && look(b.s, b.lat, b.along(), b.length);
       if (mine && dir * b.along() < -6 && !t.mad) {
         t.mad = 1;
         P.horn?.();
@@ -1563,6 +1575,7 @@ export class Campaign {
 
   // ---------- skill chains ----------
   feat(name, pts, once, snd) {
+    if (this.jump.on) return; // not your car, not your points
     if (this.mode === 'done' || this.mode === 'grid') return;
     const k = (this.skill ||= { points: 0, mult: 1, names: [], left: 1, n: 0 });
     if (once) {
@@ -1672,12 +1685,14 @@ export class Campaign {
   /** Flash the headlights: a rival close by takes it as a challenge */
   flash() {
     this.E.S.flash = 0.5;
+    if (this.jump.on) return;
     if (this.mode === 'roam') this.battle.ask();
   }
   spotOf(id) {
     return [...EVENTS, ...SHOPS, ...TRAPS].find(e => e.id === id) || SHOPS[0];
   }
   action() {
+    if (this.jump.action()) return true;
     const p = this.near;
     if (this.mode !== 'roam' || !p) return false;
     if (this.police.busy) {
