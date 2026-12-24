@@ -648,9 +648,9 @@ const SPOT = {
   n7: [0, 520],
   // the seasons' events (only one season's are ever out)
   h1: [4, 1400, 'pass'],
-  h2: [0, 1390],
-  h3: [2, 1430],
-  h4: [1, 1130],
+  h2: [0, 1355],
+  h3: [2, 1360],
+  h4: [1, 1070],
   h5: [3, 360, 'yasukuni'],
   // straight roads for drag races, and the run-up to the bridge jump
   q1: [0, 450],
