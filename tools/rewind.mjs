@@ -53,7 +53,6 @@ const car = i => ({
     road: 'chuo',
     ramps: { cars: [] },
     police: { units: [] },
-    ramps: { cars: [] },
     nights: {},
     body: { s: 1, lat: 0, u: 20, psi: 0 },
     passed: {},
