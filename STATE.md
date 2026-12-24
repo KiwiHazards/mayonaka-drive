@@ -271,7 +271,7 @@ numbers with nothing counted):
 | Takes turns at each habit | 20 of 24 | 20 of 24 |
 | Always the same (left, late, early nitro, moves across) | 10 of 24 | 19 of 24 |
 
-By duel for the one who repeats: 2, 4, 0, 3, 1, 0 of 4. It gets harder overall but not evenly: the roads differ.
+By duel for the one who repeats: 2, 4, 0, 3, 1, 0 of 4. (Duel 4 has since been turned round, because you set off facing away from its course, and measured again: six runs each, takes turns 5 of 6, the same 6 of 6 but 76 m less in hand than with nothing counted.) It gets harder overall but not evenly: the roads differ.
 Node: tools/shadow.mjs, 151,641 checks (forgetting, saves, every line against its counters, the events). In the game
 (`PART=flow`): counted only at the end, a rewind takes back the tally, no pull above the car's, a film, the card, the save.
 Each of the six ends rightly: far behind and wrecked do not end it, the line does. Casual 0.0, physics identical, keys, touch
@@ -413,6 +413,67 @@ Not checked by a person:
 - A real screen at night, on a phone: whether the arrows and studs are seen in time at speed; frame rate (a few more instructions for every road pixel of the pass).
 - Haruka's words by a reader who did not write them.
 - Snow or autumn beside the drain (task 31 is built separately).
+
+## Pick your own way (task 35)
+Three races across downtown with no set road, against three rivals and with traffic: `open1` "Pick your own way" (chapter 2, 4 lights, class B), `open2` "Six lanterns" (chapter 3, 6 lights, two in any order, class A), `open3` "The whole centre" (chapter 4, 8 lights, four in any order). At the end of `EVENTS`, `late` and `beside`: no tally, no story, never hold a car back from a pink slip.
+- A tall soft light with a ring on the road stands on every checkpoint (amber next, teal any order, rose finish, violet later); 15 m round it takes it. It moves slowly and never blinks. Streaked in rain, wider in fog.
+- The GPS card, minimap and road line show one good way and make it again when you leave it. Unchecked lights are marks on the maps. Only the tunnel forks are closed.
+- Rivals: one takes few corners, one the shortest streets, one the best by time and changes his way towards yours. Takedowns, rewind (0.000000 mm) and film replays work in these races. The rival who learns you does not count them.
+
+Choosing a way, in the game, alone on the road, one driver (skill 0.9) in the class's stock car:
+
+| Race | Fewest corners | Shortest |
+|---|---|---|
+| open1 | 3265 m, 5 corners, 92.0 s | 3242 m, 12 corners, 118.8 s |
+| open2 | 4908 m, 11 corners, 151.7 s | 4902 m, 13 corners, 158.8 s |
+| open3 | 5444 m, 12 corners, 167.5 s | 5431 m, 16 corners, 181.7 s |
+
+By leg (`node tools/openrace.mjs`, modelled):
+
+| To | Fewest corners | Shortest |
+|---|---|---|
+| Ochanomizu (open1) | 845 m, 26.3 s | 839 m, 32.7 s |
+| Higashi-Ginza (open1) | 1325 m, 35.6 s | 1312 m, 50.6 s |
+| Iwamotocho (open2) | 1578 m, 48.4 s | 1571 m, 55.8 s |
+| Ginza 8-chome (open3) | 1322 m, 38.8 s | 1335 m, 47.0 s |
+| Shiodome (open3) | 1302 m, 39.4 s | 1295 m, 46.0 s |
+
+In all three whole races the way with the fewest corners is also the quickest there is. The shortest is 7 to 27 s slower. The player's choice is real against the GPS-like instinct for short streets and in the free-order parts, but there is no event where a way with more corners wins.
+
+Checked (game, traffic on, automatic driver at skill 0.9):
+- 132 races, 396 rival runs: longest stop 5.0 s, no car corner through a wall or fence, none unfinished, no broken numbers.
+- The driver won 67 of 132 (21/44, 23/44, 23/44). Results vary by about 15 points between sets of 12.
+- A rival within 60 m for 75, 60 and 59 % of a race on average (worst single race 40, 15, 19 %), within 200 m for 98, 88, 88 %. A rival takes a light within 60 m of you 4.5, 8.0 and 7.6 times a race.
+- `page/openrace.js PART=rules`: order and free order, the finish waits, recover, pause, takedown and back on the way, retry, quit, pink slips. `page/rewind.js PART=exact ONLY=open`, `page/replay.js PART=exact` (0.00 cm).
+- Lights: no more flashing pixels than without them (far, near, rain), 2 draw calls each.
+
+Older test failures seen, the same on the base commit 90864e8: `page/cityrace.js PART=rules` fails `dark3` (card length) and stops with an error in the mystery rival's street events (rival at u = -25, speed NaN; not looked into whether the game itself can get there); `page/duel.js PART=rules` stops with an error. `page/cityrace.js PART=drive` needs `CAR=x`. `tools/gps.mjs` fails its draw-time limit on the busy machine.
+
+Not checked by a person:
+- A person driving: whether the lights are read in time, whether the choice is felt, whether about half is right. The automatic driver often needs recover after a crash.
+- Real frame rate, a real phone.
+- Rewind across the moment the following rival changes his way was not aimed at on purpose.
+- Sound: taking a light uses an existing effect.
+
+## Seasons (task 31)
+Campaign only. The season follows the player's date (March to May spring, and so on); Settings has one button: by the date, or always one. Saved as `season` only while one is chosen.
+- **Spring**: pink blossom on the trees of Roppongi, the bay, downtown and the pass; petals falling and lying.
+- **Summer**: green trees, warmer sky, a wet sheen, rain nights more often, fireworks far off in one quarter of the sky.
+- **Autumn**: a gold ginkgo avenue on Yasukuni-dori, gold leaves falling and drifted at the kerb.
+- **Winter**: snow in the air, on roofs, trees, pavements and kerbs, dark wheel tracks and clear lane lines. A rain night is a night of heavy snow. Under the parking garage's floors nothing lies or falls.
+- **The avenue** (js/districts/avenue.js) stands on Yasukuni-dori in every season and only then.
+- **Grip** (free roam and the season's own events only): snow is `env.wet` 1.15, a little less than rain; snow tyres 0.3; autumn leaves 0.8 at the kerb only. Every event from before, its ghosts, duels, pink slips, the bar's jobs and battles are unchanged. Said once on screen.
+- **Snow tyres**: ¥80,000 a car, in the garage, asked before paying. `state.cars[id].snow`, only once bought.
+- **Eight events**, two a season, at the end of `EVENTS`, open in their season only, chapter 2 pay, `late` and `beside`: Blossom climb, Petal slides, Fireworks night, Sudden shower, Gold avenue, Leaf sweeper, First snow, White slides.
+- The GPS colours are told the snow is slipperier than it is, so that their advice holds for the hardest cars on the steepest bends.
+
+Checked (software rendering): casual mode 0.0 against mayo-live, physics identical. With no season, campaign stills at 14 places match the base build pixel for pixel, apart from random rain streaks and fog at 0.0005, which differ by as much between two runs of the base. `tools/seasons.mjs`, `tools/page/seasons.js PART=rules|drive`, `tools/line.mjs` and `SNOW=1`, Rewind `PART=exact` in winter. No depth fighting (`flicker.js`, winter and autumn). Interleaved frame times: heavy snow is not above heavy rain in Roppongi (497 to 523 ms) or Shinjuku (614 to 621). On Yasukuni-dori it is (882 to 799), almost all of it the avenue's trees, which stand in every season (about 55 more draw calls, 50,000 triangles).
+
+Not checked by a person:
+- A real phone or graphics card: frame rate, and the fine snow and leaves on a high-density screen.
+- How snow feels to drive. The drift targets of the three season drifts and Fireworks night's rivals are by comparison with older events: the automatic driver does not slide, and came third and fourth in the race.
+- Police and rivals in free roam do not slow down for snow.
+- Film replays in a season by eye (the season is read from the date, so a film shows the one the run was driven in).
 
 ## Lines that begin at the car (road and maps)
 

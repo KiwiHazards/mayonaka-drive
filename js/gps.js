@@ -470,7 +470,7 @@ export function createGps(kit) {
     showCard(
       car,
       back ? { r: back, done: 0, i: 0, dir: dirOf(car) } : { r: { len: course.dist, turns: course.turns }, done: course.at, i: 1 },
-      back ? { name: 'the course', jp: 'コース', race: true } : { name: 'Finish', jp: 'ゴール', race: true },
+      back ? { name: 'the course', jp: 'コース', race: true } : { name: course.name || 'Finish', jp: course.jp || 'ゴール', race: true },
     );
   }
   function showCard(car, nav_ = nav, to = target) {
@@ -511,7 +511,7 @@ export function createGps(kit) {
         straight: 'Right lane for',
         exit: off ? 'Exit to' : 'On-ramp to',
       }[turn.kind];
-      const key = `${turn.road}:${Math.round(turn.s)}:${turn.kind}:${course?.city ? Math.round(turn.at) : ''}`; // every lap chimes
+      const key = `${turn.road}:${Math.round(turn.s)}:${turn.kind}:${course?.city && !course.open ? Math.round(turn.at) : ''}`; // every lap chimes
       if (chimed !== key && dist < (turn.kind === 'left' || turn.kind === 'right' ? 160 : 260)) {
         chimed = key;
         sound('ok');
@@ -1051,7 +1051,8 @@ export function createGps(kit) {
     if (now) ({ rivals, course } = now);
     const way = courseNow(),
       dest = course ? null : target; // your own destination waits while a loop event runs
-    const events = EVENTS.map((e, i) => ({ key: e.id, kind: e.type, e, st: career.status(e.id), i }))
+    const events = EVENTS.filter(e => !e.season || e.season === career.season)
+      .map((e, i) => ({ key: e.id, kind: e.type, e, st: career.status(e.id), i }))
       .filter(q => !(q.e.secret && q.st.status === 'locked'))
       .sort((a, b) => ({ open: 0, done: 1, locked: 2 })[a.st.status] - { open: 0, done: 1, locked: 2 }[b.st.status] || a.i - b.i);
     const shops = SHOPS.filter(p => career.welcome(p));

@@ -133,8 +133,10 @@ function landMaterial() {
         float moss=smoothstep(.35,.75,vnoise(q*vec2(1.1,.8))*.55+vnoise(q*4.3)*.3+.5*exp(-top*1.3)+.32*exp(-q.y*2.2)); alb=mix(alb,mix(vec3(.05,.085,.03),vec3(.10,.13,.045),n2),moss*.88);
         float hang=smoothstep(.0,.25,.9*vnoise(vec2(q.x*2.7,3.))+.35*vnoise(vec2(q.x*9.,8.))-top); alb=mix(alb,vec3(.055,.10,.035)*(.6+.8*n3),hang); }
       else { alb=vec3(.17,.165,.18)*(.75+.4*n2); alb=mix(alb,vec3(.06,.085,.035),smoothstep(.55,.8,n1*.5+n2*.5)*.8); }
+      float snow=0.; if(season()){ float fallen=step(.6,n3)*step(vM.x,.5)*near; alb=mix(alb,vec3(.42,.2,.015),fallen*uSeason.y); alb=mix(alb,vec3(.27,.12,.14),fallen*uSeason.z*step(.93,n3));
+        snow=smoothstep(.45,.85,N.y)*smoothstep(.22,.42,n1*.5+n2*.3+.25)*uSeason.x; alb=mix(alb,vec3(.34,.39,.56),snow); }
       vec3 s,l=mix(uAmb[1],uAmb[0],N.y*.5+.5)*(1.-.7*uTun)+uMoonCol*1.6*max(dot(N,uMoon),0.)+town(N)+lampLight(vP,N,V,.12+.3*uRain,s)*1.15+headLight(vP,N)*1.35; l=l/(1.+.2*max(l.r,max(l.g,l.b)));
-      vec3 c=alb*l*1.9+s*alb*(.6+uRain); gl_FragColor=vec4(air(c,vP,vM.w),1.); }`,
+      vec3 c=alb*l*1.9+s*alb*(.6+uRain)+vec3(.012,.018,.044)*snow; gl_FragColor=vec4(air(c,vP,vM.w),1.); }`,
   });
 }
 
@@ -299,8 +301,11 @@ function plantMaterial() {
     fragmentShader: `precision highp float; varying vec3 vP,vR; varying vec2 vUv; varying vec4 vI; varying float vH; uniform sampler2D uMap; ${GLSL} ${AIR}
     void main(){ ${cull} vec4 t=texture2D(uMap,vUv); if(t.a<.42) discard; vec3 I=vP-cameraPosition; float d=length(I); vec3 V=-I/d,N=normalize(normalize(vR)*1.1+V*.55); float k=vI.x,v=t.r;
       vec3 a= k<1.5?mix(vec3(.045,.085,.05),vec3(.085,.105,.04),vI.y): k<2.5?mix(vec3(.10,.15,.045),vec3(.17,.17,.06),vI.y): k<3.5?mix(vec3(.06,.09,.035),vec3(.20,.075,.03),step(.72,vI.y)*vI.y): k<4.5?mix(vec3(.12,.11,.05),vec3(.33,.29,.23),smoothstep(.6,.8,v)): vec3(.07,.12,.04);
+      vec3 frost=vec3(0.); if(season()){ if(k>2.5&&k<3.5){ // the broadleaf trees of the pass: cherry, maple
+          a=mix(a,mix(vec3(.5,.17,.3),vec3(.62,.36,.44),vI.y),uSeason.z); a=mix(a,mix(vec3(.36,.05,.015),vec3(.46,.25,.01),vI.y),uSeason.y); a=mix(a,vec3(.05,.12,.06),uSeason.w); frost=vec3(.03,.012,.018)*v*uSeason.z; }
+        float white=smoothstep(.38,.72,v+.25*vH-.1+.2*(vnoise(vUv*vec2(70.,48.))-.5))*uSeason.x; a=mix(a,vec3(.26,.31,.48),white); frost+=vec3(.012,.018,.046)*white; }
       vec3 alb=a*(.25+1.7*v*v+.25*v); float deep=k<3.5?mix(.35,1.,smoothstep(0.,.7,vH)):1.; vec3 s,l=mix(uAmb[1],uAmb[0],N.y*.5+.5)*deep+uMoonCol*2.2*max(dot(N,uMoon),0.)*deep+town(N)*1.5*deep+lampLight(vP,N,V,0.,s)*1.25+headLight(vP,N)*1.5; l=l/(1.+.18*max(l.r,max(l.g,l.b)));
-      gl_FragColor=vec4(air(alb*l*2.1,vP,vI.z),1.); }`,
+      gl_FragColor=vec4(air(alb*l*2.1+frost,vP,vI.z),1.); }`,
   });
 }
 /** Upright cards crossed: three for a tree, two for what grows low */

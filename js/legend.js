@@ -41,9 +41,9 @@ export const KEEPER = {
 /** Where he keeps it: a shutter on Yasukuni-dori, west of the last crossing. side: the door faces the road from its north */
 export const HOME = {
   road: 'yasukuni',
-  s: 380,
+  s: 400,
   front: 8.6,
-  x: XS[0] - 60,
+  x: XS[0] - 40,
   z: ZS[1] - 10.4,
   board: '恩田発動機',
 };

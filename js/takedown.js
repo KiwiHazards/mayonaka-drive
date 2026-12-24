@@ -153,7 +153,7 @@ export class Takedown {
     if (!p || this.t > 0 || !this.counts(r)) return;
     // round a corner downtown both cars are moving across the road and everybody's wheel is over: no side push there
     const cr = this.camp.cr;
-    if (p.side && cr && cr.T.line[Math.floor(cr.u)].arc) return;
+    if (p.side && cr && cr.bent(1)) return;
     r.push = PUSH;
     // a shunt must not forget a shove a moment before it
     if (p.side || !(r.shove && r.push > 0)) r.shove = p.side;
@@ -314,11 +314,7 @@ export class Takedown {
     for (let d = 0; d <= v * 1.6; d += 8) if (Math.abs(path.curve(b.s + face * d)) * v * v > b.spec.grip * 9.81 * 0.45) return null;
     if (S.di === DOWN) {
       for (let d = -5; d <= v * 2 + 15; d += 10) if (crossAt(c.road, b.s + face * d, 0)) return null;
-      if (c.cr) {
-        const u = Math.floor(c.cr.u),
-          line = c.cr.T.line;
-        for (let i = u; i < u + v * 2 + 10 && i < line.length; i++) if (line[i].arc) return null;
-      }
+      if (c.cr && c.cr.bent(v * 2 + 10)) return null;
     } else if (!path.open) {
       // not where the road hands over to the next one
       const L = path.len;
@@ -458,7 +454,7 @@ export class Takedown {
       at = 0;
     if (city) {
       const i = Math.floor(r.city.u),
-        lim = c.cr.lim[i];
+        lim = c.cr.limOf(r)[i];
       if (r.city.e <= lim[0] + 0.15) way = -1;
       else if (r.city.e >= lim[1] - 0.15) way = 1;
       at = r.city.ve;

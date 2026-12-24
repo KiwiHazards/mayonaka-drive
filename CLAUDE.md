@@ -84,6 +84,8 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/train.mjs`, `tools/train-fit.mjs`, `tools/page/train.js PART=drive\|pace\|record\|rules\|check\|plan\|way\|station\|shots` | The last train. Node: timetable, doors, hold, rewind, medals, pay, saves (exits with 1). Balance: `record` drives once, train-fit runs the drives through any timetable. In the game: the lines driven, rewind and leaving, the track against every triangle of the ring districts (`check`, about 8 minutes), a new plan (`plan`, about 10; `DIS=0` for one district), pictures |
 | `tools/slideboost.mjs`, `tools/page/slideboost.js PART=drift\|laps\|shots` | Slide boost: off changes nothing, gain per step, real slides, what takes it away, where it works (Node, exits with 1); in the game: drift scores, seconds saved, the smoke |
 | `tools/gutter.mjs` (`CARS=all`) | The gutter trick: speed through each hairpin with and without its drain, nothing by chance, too fast and too late, on/off keys, the save (Node, exits with 1) |
+| `tools/openrace.mjs`, `tools/page/openrace.js PART=rate\|rules\|ways\|shots\|menu\|flicker`, `tools/openpilot.js` | Pick your own way: every way and order, leg times (Node, exits with 1); in the game: win rate and rivals (`KEENNESS=` tries another strength), rules, ways timed, pictures; the automatic driver that picks a way |
+| `tools/seasons.mjs [OLD_DIR]`, `tools/page/seasons.js PART=rules\|drive\|shots` | Seasons: date, saved choice, snow tyres, the eight events, older events untouched (Node, exits with 1); what each season switches on and off and the grip, the events driven, stills |
 | `tools/intro.mjs OUT W H phone\|desk logos\|save\|new` | The start-up: logos; an old player's start screen, one press into the campaign, account, loading a save, casual and back; a new player |
 | `tools/nightly.mjs`, `tools/page/nightly.js PART=a\|b\|c\|shots` | Tonight's list: 400 days per save, broken saves, no double pay, pay beside events (Node); every kind met once in the game, the screen in every style, the driving line |
 | `tools/messages.mjs`, `tools/page/messages.js PART=flow\|all\|rate`, `tools/page/rematch.js WHO= LEVEL= CAR= PACE= SKILL=0` | Messages: texts, pacing, money, saves (Node); in the game; how often the automatic driver wins on the loop; rematches downtown and on the pass driven over the line |
@@ -228,6 +230,10 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 | js/slideboost.js | Slide boost, an option: `SlideBoost` (`camp.slideboost`): charge, push, the smoke's `tint`, where it is allowed, `used` (no best for that run). `STEPS` and `PUSH` hold the balance |
 | js/gutter.js | The drains in the six hairpins of the pass: where they are, the hold on a car (`Hook`, after each physics step), what happens when it lets go (`tell`), Haruka's words (`LESSON`). Data and rules also in Node |
 | js/districts/gutter.js | Their look, all in one place: GLSL drawn into the pass's road surface (`SURFACE`, `WET`) and the studs |
+| js/openrace.js | Races with no set road (events with `open`, `checks`, `free`): ways over junctions, `solve`, a track per rival, the follower, the player's lights and guidance. A subclass of `CityRace` |
+| js/openlights.js | The lights on the checkpoints |
+| js/seasons.js | Seasons: which one, what it costs in grip (`wetOf`, `Seasons.wet`), falling things and uniforms per frame, snow tyres' price. `camp.seasons`; `force(s)` or `shot({season})` for tests |
+| js/districts/avenue.js | The ginkgo avenue on Yasukuni-dori, hidden without a season |
 | js/road.js | Road surface shader, tunnels, lamp posts |
 | js/cams.js | Ten cameras, in road space |
 | js/districts/*.js | The three districts (big files: grep, read by range) |
@@ -313,8 +319,17 @@ campaign.js (hooks only; `idle` also asks `taxi.riding`; `hud().goal` falls back
 - Slide boost's state is in `world` of js/rewind.js (`KEPT` in js/slideboost.js): a new field that changes the drive goes there.
 - A new kind of event is without Slide boost until `allowed()` in js/slideboost.js names it.
 - Smoke kinds 3, 4, 5 in js/fx.js are the three colours; `car()` takes `tint`.
-- A gutter is paint in the road's shader, not geometry. Weather that covers the pass's road must add to js/districts/pass.js `SURFACE` before `${GUTTER}`, or the drain is covered too. road.js takes `def.puddle`, a line after its puddles.
+- A gutter is paint in the road's shader, not geometry. road.js takes `def.puddle`, a line after its puddles, and `def.bare`, where neither snow nor leaves may lie: the drains use both.
 - The `Hook`'s numbers are in rewind's `world` (`NUMS` of js/gutter.js): a new field there needs to be in that list.
+- An open race's rivals each have their own line: use `cr.of(r)`, `cr.limOf(r)` and `cr.progress(r)`, never `cr.T`, for a rival.
+- Events with `open` have no `city`, `course` or `to`. `keen` on the event is how strong its rivals are: after a change to handling or to these events, run `PART=rate`.
+- A new downtown road or junction changes the ways: run `tools/openrace.mjs`.
+- Under `?dev` there is no season unless one is chosen or forced, so that tests do not turn with the calendar.
+- `uSeason` all zero must stay exactly the old picture: every season branch in a shader goes behind `season()` or its own component.
+- Foliage is tagged by adding 0.25 to its mode (`fx.z`): read modes with `Math.round`, never compare them for equality.
+- Snow lies on anything that faces up and does not glow. A new interior needs `SHELTER` (as in js/districts/garage.js).
+- Something built for the seasons goes through `aside()`: three.js draws names from `Math.random`, and the traffic's chance must not move.
+- An event's road wetness is `wetOf(e)`, not `e.rain` (par times, gold ghosts, city runs, tools/ghost.mjs).
 - A placeholder cars file (cars-stub.js) and districts/stub.js document the interfaces; 2d-prototype/ is the first version, kept for reference.
 
 ## Saving usage

@@ -7,6 +7,8 @@ import { buildStreets } from './streets.js';
 import { buildBlocks } from './blocks.js';
 import { buildFork } from './forks.js';
 import { buildShops } from './quarters/shops.js';
+import { buildAvenue } from './avenue.js';
+import { aside } from '../seasons.js';
 
 const DEF = { ...LOOK, road: 'City centre', moon: [-0.5, 0.42, -0.76] };
 
@@ -42,12 +44,14 @@ export default function buildDowntown() {
     l.finish();
     group.add(l.group);
   }
-  group.add(shops.group, mid);
+  const avenue = aside(() => buildAvenue(grid)); // trees for the seasons, hidden without one
+  group.add(shops.group, avenue.group, mid);
   return {
     mid,
     def: DEF,
     path: ROAD.hibiya.path,
     group,
+    trees: avenue.group,
     rm: streets.roads[0],
     rms: streets.roads,
     lights,
@@ -55,6 +59,7 @@ export default function buildDowntown() {
     live: {
       update(dt, t, info) {
         for (const l of layers) l.hide(info.cam.position, info.far);
+        if (avenue.group.visible) avenue.hide(info.cam.position, info.far);
         streets.update(dt, t, info);
         blocks.update(dt, t, info);
         shops.update(info.cam.position);

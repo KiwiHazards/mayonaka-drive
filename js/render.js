@@ -295,6 +295,21 @@ export class Pipeline {
   }
 }
 
+// Summer: fireworks far off, low over the city towards uFire. Three in the air by turns, each a rising thread, then a ring that
+// opens, droops and dies. Slow and small: they are a long way away.
+const FIREWORKS = /* glsl */ `
+vec3 fireworks(vec3 r){ if(r.y<0.||r.y>.5) return vec3(0.); vec3 sum=vec3(0.); float az=atan(r.x,-r.z), mid=atan(uFire.x,-uFire.z);
+  for(int i=0;i<6;i++){ float fi=float(i), T=uTime/(3.8+fi*.41)+fi*.37, n=floor(T), t=fract(T); float a=h11(n*7.3+fi), b=h11(n*3.1+fi*5.+1.), c=h11(n*11.7+fi+2.);
+    float x=az-mid-(a-.5)*1.25-step(.8,fract(a*7.))*sign(c-.5)*1.7; x=mod(x+3.14159,6.28318)-3.14159; vec2 p=vec2(x,r.y-(.11+.16*c)); if(abs(p.x)>.26||abs(p.y)>.34) continue;
+    vec3 col= b<.3?vec3(1.,.55,.16): b<.55?vec3(1.,.24,.5): b<.75?vec3(.3,.8,1.): vec3(.95,.85,.4);
+    if(t<.2){ float up=t/.2; vec2 q=p-vec2(0.,-.14*(1.-up)*(1.-up)); sum+=vec3(1.,.7,.35)*smoothstep(.0035,0.,length(q*vec2(1.6,.35)))*.8; continue; }
+    float u=(t-.2)/.8, R=(.045+.06*c)*(1.-exp(-u*5.)); p.y+=u*u*.05; float len=length(p), ang=atan(p.y,p.x), spokes=floor(18.+a*10.);
+    float fade=(1.-u)*(1.-u); float k=(floor(ang/6.28318*spokes)+.5)/spokes*6.28318; vec2 dir=vec2(cos(k),sin(k));
+    float dot1=smoothstep(.0062,.001,length(p-dir*R*(.93+.12*h11(k*9.+n)))), tail=smoothstep(.003,0.,abs(dot(p,vec2(-dir.y,dir.x))))*smoothstep(R*.45,R,len)*step(len,R)*.5;
+    float inner=smoothstep(.0052,.001,length(p-dir*R*.55))*step(.3,h11(n*5.+fi));
+    sum+=(col*(dot1*3.2+tail*1.8)+mix(col,vec3(1.,.92,.8),.6)*inner*2.2)*fade + col*exp(-len*len/.009)*.3*(1.-u)*smoothstep(0.,.08,u); }
+  return sum*smoothstep(.0,.05,r.y); }`;
+
 /** Sky dome: city haze, stars, moon and slow cloud lit from below */
 export function skyDome() {
   const m = new THREE.Mesh(
@@ -306,10 +321,10 @@ export function skyDome() {
       uniforms: { ...U },
       vertexShader:
         'varying vec3 d; void main(){ d=position; vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position*100.,1.); gl_Position=p.xyww; }',
-      fragmentShader: `precision highp float; varying vec3 d; ${GLSL}
+      fragmentShader: `precision highp float; varying vec3 d; ${GLSL} ${FIREWORKS}
     void main(){ vec3 r=normalize(d); vec3 c=skyCol(r); float up=smoothstep(.02,.4,r.y); vec2 q=vec2(atan(r.x,r.z)*95.,r.y*110.),id=floor(q),f=fract(q)-.5; float h=h21(id); float st=step(.965,h)*smoothstep(.34,.0,length(f))*(.6+.4*sin(uTime*2.+h*90.)); c+=vec3(.8,.88,1.)*st*up*(h>.99?1.8:.7)*(1.-uDay);
       vec2 cp=r.xz/(r.y+.18)*1.6+uTime*.006; float cl=vnoise(cp)*.55+vnoise(cp*2.3+4.)*.3+vnoise(cp*5.1)*.15; cl=smoothstep(.5,.85,cl)*smoothstep(.03,.2,r.y); float md=dot(r,uMoon); c=mix(c,mix(uSky[1],uSky[2],.45)*1.25+vec3(.10,.10,.13)*pow(max(md,0.),24.),cl*.62);
-      float disc=smoothstep(.99885,.99905,md); vec3 mc=vec3(1.,.86,.62)*(1.7-.5*smoothstep(.45,.7,vnoise(r.xy*85.+3.)))*(1.-.75*uStorm)*(1.-.45*uLate); mc=mix(mc,vec3(2.6,1.5,.8),uSun); c=mix(c,mc,disc*(1.-cl*.55)); c+=vec3(1.,.45,.2)*uSun*(pow(max(md,0.),60.)*.5+pow(max(md,0.),8.)*.16*(1.-smoothstep(.05,.45,r.y))); c+=vec3(.42,.4,.55)*(pow(max(md,0.),420.)*.5+pow(max(md,0.),40.)*.09); if(uBolt.w>0.){ float to=pow(max(dot(normalize(r.xz+1e-5),uBolt.xy),0.),7.); c+=vec3(.13,.15,.28)*uBolt.w*to*(1.-smoothstep(.1,.45,r.y))*(.4+cl); } if(uMist>0.) c=mix(c,skyCol(r),uMist*.96); c=mix(c,vec3(.03,.012,.004),uTun); gl_FragColor=vec4(c,1.); }`,
+      float disc=smoothstep(.99885,.99905,md); vec3 mc=vec3(1.,.86,.62)*(1.7-.5*smoothstep(.45,.7,vnoise(r.xy*85.+3.)))*(1.-.75*uStorm)*(1.-.45*uLate); mc=mix(mc,vec3(2.6,1.5,.8),uSun); c=mix(c,mc,disc*(1.-cl*.55)); c+=vec3(1.,.45,.2)*uSun*(pow(max(md,0.),60.)*.5+pow(max(md,0.),8.)*.16*(1.-smoothstep(.05,.45,r.y))); c+=vec3(.42,.4,.55)*(pow(max(md,0.),420.)*.5+pow(max(md,0.),40.)*.09); if(uBolt.w>0.){ float to=pow(max(dot(normalize(r.xz+1e-5),uBolt.xy),0.),7.); c+=vec3(.13,.15,.28)*uBolt.w*to*(1.-smoothstep(.1,.45,r.y))*(.4+cl); } if(uMist>0.) c=mix(c,skyCol(r),uMist*.96); if(uSeason.w>0.) c+=fireworks(r)*uSeason.w*(1.-uMist)*(1.-uStorm*.7); c=mix(c,vec3(.03,.012,.004),uTun); gl_FragColor=vec4(c,1.); }`,
     }),
   );
   m.frustumCulled = false;
@@ -369,5 +384,48 @@ export function rainField(n = 2600) {
   m.frustumCulled = false;
   m.renderOrder = 50;
   m.layers.set(3);
+  return m;
+}
+
+/** What falls in a season, around the camera: cherry petals (kind 1), ginkgo leaves (2), snowflakes (3). Lit by the lamps it drifts through. */
+export function seasonField(n = 2400) {
+  const g = new THREE.InstancedBufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3));
+  g.setIndex([0, 1, 2, 0, 2, 3]);
+  const a = new Float32Array(n * 4);
+  // our own numbers: Math.random's sequence stays as it was
+  for (let i = 0, r = 12345; i < a.length; i++) a[i] = (r = (r * 16807) % 2147483647) / 2147483647;
+  g.setAttribute('seed', new THREE.InstancedBufferAttribute(a, 4));
+  g.instanceCount = 0;
+  const m = new THREE.Mesh(
+    g,
+    new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      uniforms: { ...U, uKind: { value: 3 } },
+      vertexShader: `attribute vec4 seed; uniform float uKind; varying vec2 q; varying float a; varying vec3 vP; varying float vT; ${GLSL}
+    void main(){ float leaf=step(1.5,uKind)*(1.-step(2.5,uKind)), snow=step(2.5,uKind); vec3 B=vec3(26.,11.,26.); vec3 c=cameraPosition; vec3 p=seed.xyz*B;
+      float fall=mix(mix(.75,1.,leaf),1.25,snow)*(.7+seed.w*.6); p.y-=uTime*fall; float ph=seed.w*40.+seed.x*13.;
+      p.x+=sin(uTime*(.7+seed.y*.6)+ph)*mix(.7,.35,snow)+uTime*.45; p.z+=cos(uTime*(.5+seed.x*.7)+ph*1.7)*mix(.6,.3,snow);
+      p-=c; p=mod(p,B)-B*.5+c; p.y+=3.; vP=p; float dd=length(p-c); a=smoothstep(.9,3.2,dd)*(1.-smoothstep(B.x*.36,B.x*.52,dd))*(1.-uTun)*step(.02,p.y); vT=seed.w;
+      float size=mix(mix(.058,.105,leaf),.026+.03*seed.y*seed.y,snow); size=max(size,dd*.0008*uPx*mix(1.25,1.,snow));
+      float spin=uTime*(1.2+seed.z*2.)*(seed.z<.5?-1.:1.)+ph; q=position.xy; vec2 o=position.xy*size;
+      if(snow<.5){ o.x*=mix(.25,1.,abs(cos(uTime*(1.6+seed.x*2.)+ph))); o=mat2(cos(spin),sin(spin),-sin(spin),cos(spin))*o; }
+      vec4 v=viewMatrix*vec4(p,1.); v.xy+=o; gl_Position=projectionMatrix*v; }`,
+      fragmentShader: `precision highp float; uniform float uKind; varying vec2 q; varying float a; varying vec3 vP; varying float vT; ${GLSL}
+    void main(){ if(uMirror>.5||a<=0.) discard; vec3 s,l=lampLight(vP,normalize(cameraPosition-vP),vec3(0,1,0),0.,s)+headLight(vP,normalize(uHead-vP))*.45; l=l/(1.+.45*max(l.r,max(l.g,l.b)));
+      vec3 col; float k=1.;
+      if(uKind<1.5){ if(length(q*vec2(1.15,1.))>.95||(q.y>.35&&abs(q.x)<(q.y-.35)*.55)) discard; col=mix(vec3(.9,.42,.6),vec3(1.,.82,.87),vT)*(.42+l*1.25); }
+      else if(uKind<2.5){ float r=length(q-vec2(0.,-.55)), an=atan(q.x,q.y+.55); bool fan=r<1.45&&abs(an)<1.05&&!(r>.9&&abs(an)<.11); if(!fan&&!(abs(q.x)<.09&&q.y<-.4)) discard;
+        col=mix(vec3(.85,.45,.02),vec3(1.,.78,.1),vT)*(.34+l*1.5)*(.8+.2*smoothstep(.2,1.2,r)); }
+      else { float r=length(q); if(r>1.) discard; col=vec3(.62,.72,.95)*(.42+l*1.15); k=smoothstep(1.,.25,r)*.92; }
+      gl_FragColor=vec4(col,a*k); }`,
+    }),
+  );
+  m.frustumCulled = false;
+  m.renderOrder = 49;
+  m.layers.set(3);
+  m.visible = false;
   return m;
 }

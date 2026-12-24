@@ -43,5 +43,9 @@ for (const e of EVENTS.filter(e => e.road && !e.city)) {
   const r = runRoute(e); ok(near(r.len, e.dist, 1) && !r.back, `${e.id} dist ${e.dist}, route ${r.len.toFixed(0)}${r.back ? ', starts the wrong way' : ''}`);
   console.log(e.id.padEnd(7), String(e.dist).padStart(5), 'm ', r.turns.map(t => t.kind + ' ' + t.name).join(', '));
 }
+// street races: the length on the card is the length of the course, and you set off facing it
+const { courseTrack } = await import('../js/cityrace.js');
+for (const e of EVENTS.filter(e => e.city)) { const T = courseTrack(e); ok(near(T.finish - T.start, e.dist, 1), `${e.id} dist ${e.dist}, course ${(T.finish - T.start).toFixed(0)}`);
+  ok(Math.cos(T.line[T.start].h - N.ROAD[e.road].path.at(e.s).a) > 0.9, `${e.id} sets off facing its course`); }
 for (const t of TRAPS.filter(t => t.road)) ok(!N.crossAt(t.road, t.s, 40), t.id);
 console.log(bad ? `${bad} FAILED` : 'network ok'); process.exit(bad ? 1 : 0);

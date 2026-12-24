@@ -89,7 +89,7 @@ export function createGuide({ scene, S, camp, gps, setLayer }) {
   /** The way to follow now: {key, d, legs()}, or null */
   function way() {
     const { cr } = camp();
-    if (cr) return { key: cr, d: cr.along, legs: () => cr.legs };
+    if (cr) return { key: cr.guide || cr, d: cr.along, legs: () => cr.legs }; // guide: a way that may be made again
     const c = camp().course;
     if (c) return { key: [c.di, c.s, c.dist].join(), d: clamp(c.gone, 0, c.dist), legs: () => courseLegs(c, 0, c.dist + 40) };
     const nav = gps().following;
@@ -161,7 +161,7 @@ export function createGuide({ scene, S, camp, gps, setLayer }) {
       j = F.leg;
     if (Q.n < 2) return false;
     phase = (phase + F.moved) % 2500;
-    const damp = Math.round(S.rain * 4) / 4;
+    const damp = Math.max(Math.round(S.rain * 4) / 4, camp()?.seasons.lineWet() || 0);
     if (!C.race) P = laid = level = null;
     else if (laid !== L || spec !== b.spec || wet !== damp) {
       P = pace(L, (spec = b.spec), (wet = damp));

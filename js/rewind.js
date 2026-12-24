@@ -405,6 +405,7 @@ export function world(r, camp, rewind) {
   const cr = camp.cr;
   if (cr) {
     fields(r, cr, RACE);
+    cr.keep?.(r); // checkpoints taken and the rivals' ways (js/openrace.js)
     if (r.back) {
       cr.way = null; // worked out again from where he is
       if (!(cr.off > 0.6)) cr.back = null;
@@ -680,6 +681,7 @@ export class Rewind {
       const at = c.ramps.where(q);
       if (at) c.ramps.pose(q, at, dt);
     }
+    c.cr?.draw?.();
     if (c.duo) c.duo.draw(dt, S, E.fx);
     else
       for (const r of c.rivals) {

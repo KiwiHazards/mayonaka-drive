@@ -78,6 +78,7 @@ if (PART === 'exact') {
   const list = [first('race', e => !e.drag && !e.road), first('duel', e => !e.city), first('time', e => !e.road), EVENTS.find(e => e.drag), first('jump')].filter(Boolean);
   const city = first('race', e => e.city);
   if (city) list.push(city);
+  list.push(EVENTS.find(e => e.open)); // your own way (js/openrace.js)
   list.push(EVENTS.find(e => e.id === 'down4')); // the parking garage
   const only = arg('ONLY', ''); // one event by its id, say a line of the last train
   if (only) list.splice(0, list.length, EVENTS.find(e => e.id === only));
@@ -91,7 +92,7 @@ if (PART === 'exact') {
     const seen = new Map(),
       rail = new Map();
     run(ev.id, {
-      steer: () => drive(ev.city ? 16 : ev.type === 'train' ? 55 : 34),
+      steer: () => drive(ev.city || ev.open ? 16 : ev.type === 'train' ? 55 : 34),
       sec: 150,
       note: t => (seen.set(t, all().map(g => g && [g.position.x, g.position.y, g.position.z, C.E.S.di])), rail.set(t, train())),
     });

@@ -1,5 +1,6 @@
 // The campaign's menus and HUD, built in the DOM inside `root`. Styles: campaign.css.
 import { LESSON } from './gutter.js';
+import { SNOW_TYRES } from './seasons.js';
 import { eventFor, nameOf } from './keys.js';
 import { keysScreen } from './keys-ui.js';
 import { createTrainHud } from './train.js';
@@ -283,6 +284,16 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     render();
   };
   /** The bar for the panel's foot, or null */
+  /** Snow tyres for one car, in the garage: asked before paying like everything else, and they stay on it */
+  const snowButton = k => {
+    const short = career.state.cash < SNOW_TYRES.price;
+    if (career.state.cars[k].snow) return h('p', { class: 'cm-note', text: 'Snow tyres on. Most of the grip back on snow.' });
+    return button(
+      `${SNOW_TYRES.name} ${yen(SNOW_TYRES.price)}`,
+      () => buy(SNOW_TYRES.name, SNOW_TYRES.price, () => attempt(career.buySnow(k), SNOW_TYRES.name + ' fitted'), { key: 'snow' }),
+      { 'data-k': 'snow', ...(short ? { 'aria-disabled': 'true', why: 'Not enough money' } : {}) },
+    );
+  };
   const payBar = () => {
     if (ask && ask.on !== top()) ask = null;
     if (!ask) return null;
@@ -414,7 +425,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     hub() {
       const n = career.chapter(),
         ch = CHAPTERS[n - 1],
-        mine = EVENTS.filter(e => e.chapter === n && !e.least && !(e.secret && career.status(e.id).status === 'locked')),
+        mine = EVENTS.filter(e => e.chapter === n && !e.least && !e.season && !(e.secret && career.status(e.id).status === 'locked')),
         done = mine.filter(e => career.state.done[e.id]).length;
       if (car()) preview(car());
       const on = act('racing'),
@@ -604,6 +615,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
                           )
                         : null,
                       tuner.hireButton(k),
+                      snowButton(k),
                     ),
                     garageGoals(career, k), // the car book (dawn-ui.js)
                     garageStory({ career, button, buy, attempt, go }, k), // and what has happened to it (history-ui.js)
@@ -1695,14 +1707,16 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
                   ? `Lose ${e.waves} groups of police. Gold under ${clock(e.times[0])}`
                   : e.type === 'patrol'
                     ? `${e.runners.length > 1 ? `Stop all ${e.runners.length} of them` : 'Stop the racer'}. Gold under ${clock(e.times[0])}`
-                    : 'Finish in the top three';
+                    : e.open
+                      ? 'Take every light and finish in the top three'
+                      : 'Finish in the top three';
     return [
       h(
         'p',
         { class: 'cm-meta' },
         h('span', { class: 'cm-tag' }, icon(e.type), e.boss ? 'Boss duel' : typeName(e)),
         h('span', {
-          text: `${DISTRICTS[e.di]?.name || (e.road === 'pass' ? 'Tsukimi Pass' : e.road === 'garage' ? 'Hoshimi Parking' : 'City centre')}${e.to && !e.city ? ' to ' + e.to.name : ''} · ${e.laps ? (e.laps === 1 ? '1 lap, ' : e.laps + ' laps, ') : ''}${e.rounds ? e.rounds + ' laps, ' : ''}${e.heat ? 'Heat ' + e.heat : e.runners ? (e.unit ? 'Interceptor' : 'Patrol car') : e.limit ? e.limit + ' seconds' : km(eventLength(e))} · ${e.least ? `Class ${e.least} only` : e.cls ? 'Class ' + e.cls + ' or lower' : e.runners ? 'No car of yours needed' : 'Any class'}${e.rain ? ' · Rain' : ''}${e.closed ? ' · Streets closed' : ''}${e.dark ? ' · Blackout' : ''}`,
+          text: `${DISTRICTS[e.di]?.name || (e.road === 'pass' ? 'Tsukimi Pass' : e.road === 'garage' ? 'Hoshimi Parking' : 'City centre')}${e.to && !e.city ? ' to ' + e.to.name : ''} · ${e.laps ? (e.laps === 1 ? '1 lap, ' : e.laps + ' laps, ') : ''}${e.rounds ? e.rounds + ' laps, ' : ''}${e.heat ? 'Heat ' + e.heat : e.runners ? (e.unit ? 'Interceptor' : 'Patrol car') : e.limit ? e.limit + ' seconds' : km(eventLength(e))} · ${e.least ? `Class ${e.least} only` : e.cls ? 'Class ' + e.cls + ' or lower' : e.runners ? 'No car of yours needed' : 'Any class'}${e.rain ? ' · Rain' : ''}${e.open ? ' · ' + e.checks.length + ' lights, any way' : ''}${e.closed ? ' · Streets closed' : ''}${e.dark ? ' · Blackout' : ''}`,
         }),
       ),
       h('p', { text: e.blurb }),
