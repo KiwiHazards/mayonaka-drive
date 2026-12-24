@@ -325,7 +325,12 @@ ok(race(r, mine), `putting up the ${mine} for it`);
 ok(camp.rivals[0].r.car === lostCar, 'they race in it');
 finish(true);
 ok(c.owns(lostCar) && !c.state.slip.lost.some(x => x.r === holder), `won back: ${garage()}`);
-ok(JSON.stringify(c.state.cars[lostCar]) === lostLook, 'with its parts and look');
+// its book has grown by where it has been (js/history.js): everything else is as it was
+const bare = car => JSON.stringify({ ...car, tale: undefined });
+ok(bare(c.state.cars[lostCar]) === bare(JSON.parse(lostLook)), 'with its parts and look');
+const pages = c.state.cars[lostCar].tale.l,
+  old = JSON.parse(lostLook).tale?.l || '';
+ok(pages.startsWith(old) && /l\w+\.\w+ r\w+\.\w+$/.test(pages), `and its book, lost and won back: ${pages}`);
 if (q('later')) tap('money');
 else tap('next');
 

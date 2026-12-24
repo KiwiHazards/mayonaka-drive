@@ -121,6 +121,10 @@ const GUIDE = [
             ? 'Three an event, free in free roam. The button shows for three seconds, only after a crash. A rewound run sets no record.'
             : 'Three an event, free in free roam. Not in duels, chases or drag races. A rewound run sets no record.',
       ],
+      [
+        'Watch it',
+        'After a race, duel, time trial, jump or drag, watch it again as a film. Pause, change camera, slow it or take a photo.',
+      ],
     ],
   ],
   [
@@ -149,6 +153,11 @@ const GUIDE = [
     'Events',
     [
       ['Race', 'Finish in the top three. The red diamonds on the map are the others.'],
+      [
+        'Takedowns',
+        'In a race or highway battle, shove a rival into traffic or a wall and they spin out. Fans and a little nitro, and a bonus at three.',
+      ],
+      ['Who cannot', 'Bosses, duels and tandem partners stay up. In Shake them, police cars can be taken down too.'],
       ['Duel', 'You against one driver. First to the finish wins.'],
       ['Time trial', 'Beat the clock. There is a time for bronze, silver and gold.'],
       ['Drift', 'Long, wide, fast slides score most.'],
@@ -184,6 +193,11 @@ const GUIDE = [
       ['Highway battle', () => `Get close behind and flash your lights: ${name('flash')}. Line up at 80 km/h, then go.`],
       ['Win it', 'Be 200 m ahead, or in front after 5 km. Stopping, turning round or entering a shop gives up.'],
       ['Next time', 'Beat someone and they come back a little faster. Losing costs nothing.'],
+      [
+        'No name',
+        'From chapter 3 someone writes. They count which side you pass, when you brake, where the nitro goes, what you do when followed.',
+      ],
+      ['Six pages', 'Six duels against what they counted. Do the thing they are not waiting for.'],
       ['Car meet', 'Stop at Shiokaze Parking on Tokyo Bay. See their cars, challenge one, or show yours once a night: every 10 km.'],
       ['Gamepad menus', 'Start enters a place you have stopped at. D-pad moves, A chooses, B goes back.'],
       ['Pink slips', 'From chapter 2 a rival at a car meet may race you for keeps. You pick the car you put up, and confirm twice.'],
@@ -220,6 +234,8 @@ const GUIDE = [
       ['Gauges', 'Also at the garage. Buy a cluster once and fit it to any of your cars.'],
       ['GPS', 'At the garage too: a blue line on the road to follow, or the racing line, yellow to ease off and red to brake.'],
       ['Try before you pay', 'Paint, wheels, gauges and parts show at once. Nothing is paid for until you confirm.'],
+      ['Paint shop', 'Under Look in the garage: two-tone, stripes, a number and up to six stickers. It costs nothing.'],
+      ['Share a design', 'Every design has a short code. Copy yours under Code, or type in somebody else’s.'],
       [
         'Hire Gen',
         'Pay him for a night and he learns how you drive for 20 minutes at the wheel. Then he offers a setup and the best parts you own.',
@@ -229,9 +245,13 @@ const GUIDE = [
       ['The bar', 'Last Chorus on Sotobori-dori opens with chapter 2. Its owner has jobs, and a story to go with them.'],
       ['Best first parts', 'Tyres and brakes make every event easier. Engine and turbo help on the expressway.'],
       ['Saving', 'It happens by itself, when you see the small card. Look under Save account for a backup.'],
+      ['Night taxi', 'From chapter 2 people wave at the kerb. Stop beside them and press Enter, or tap the sign.'],
+      ['Passengers', 'The line at the top says what they like. Please them for a tip. Eight of them come back.'],
       ...(touch ? [] : [['Long lists', 'Page Up and Page Down jump through events and places, Home and End go to the ends.']]),
       ['Barn finds', 'A rumour puts a circle on your map. Look for a lamp by a shutter, and stop beside it.'],
       ['Restoring', 'Pay for each step in the garage. The finished car is one you cannot buy.'],
+      ['Its story', 'Each car writes down its nights: in the garage and the car book. People at car meets have heard about them.'],
+      ['Wear', 'Chips, scratches and odd panels are looks only. Repair them in the garage, or leave them.'],
     ],
   ],
 ];

@@ -4,15 +4,20 @@ import { createTuner, createSlideGauge, createRide } from './tuner.js';
 import { createGps } from './gps.js';
 import { createBar } from './bar.js';
 import { GIFT_PAINT, jobById } from './story.js';
+import { SHADOW_PAINT } from './shadow.js';
+import { shadowCard, shadowResult } from './shadow-drive.js';
 import { createBench, LIGHTS } from './gauges.js';
 import { createGuideBench } from './guide.js';
 import { ghostRow, ghostFact, ghostHud } from './ghost.js';
 import { restoring, owned, foundCount, restoreRows, rumourScreen } from './finds-ui.js';
 import { tipRows, backRoom } from './stash-ui.js';
 import { dawnRow, dawnResult, markMap, sealRows, garageGoals, recordLines, bookScreen } from './dawn-ui.js';
+import { garageStory, bookStory } from './history-ui.js';
 import { nightlyScreen, nightlyCount, nightlyDue } from './nightly-ui.js';
+import { liveryScreen } from './livery-ui.js';
 import * as notes from './notes.js';
 import { findOf } from './finds.js';
+import { taxiRecords } from './taxi-ui.js';
 import { TOOLS, POLICE, trunk } from './toolbox.js';
 import { meetScreens } from './meet.js';
 import {
@@ -236,7 +241,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       label,
     );
   const go = (screen, arg) => {
-    if (['garage', 'dealer', 'bar', 'setup', 'tune', 'look', 'gauges', 'gps', 'mods'].includes(screen) && act('chased')) {
+    if (['garage', 'dealer', 'bar', 'setup', 'tune', 'look', 'gauges', 'gps', 'mods', 'livery'].includes(screen) && act('chased')) {
       sound('deny');
       return pop('Lose the police first', 'warn');
     }
@@ -343,6 +348,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     b.querySelector('span').append(h('b', { class: 'nl-count', text: '  ' + nightlyCount(career) }));
     return b;
   };
+  let paintShop;
   const SCREENS = {
     starter() {
       const id = (sel.starter ||= STARTERS[0]);
@@ -582,6 +588,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
                       tuner.hireButton(k),
                     ),
                     garageGoals(career, k), // the car book (dawn-ui.js)
+                    garageStory({ career, button, buy, attempt, go }, k), // and what has happened to it (history-ui.js)
                   ],
                 ),
               ),
@@ -829,6 +836,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
             { class: 'cm-swatches' + (key === 'paint' ? ' paint' : '') },
             names_[key].map((name, i) => {
               if (key === 'paint' && i === GIFT_PAINT && !career.gift) return null;
+              if (key === 'paint' && i === SHADOW_PAINT && !career.page) return null;
               const next = { ...wear, [key]: i },
                 cost = career.lookCost(id, { [key]: i }),
                 on = wear[key] === i;
@@ -861,6 +869,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
         group('wheels', 'Wheels', 'ホイール'),
         group('wing', 'Wing', '羽根'),
         group('glow', 'Underglow', '下回りの光'),
+        button('Paint shop: stickers and stripes', () => go('livery', id), { 'data-k': 'livery', class: 'lv-open' }),
       ];
       return panel('side', 'Look', '見た目', body, payBar());
     },
@@ -1065,6 +1074,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
               ),
             ),
             recordLines({ career, button, go }, EVENTS),
+            ...taxiRecords(career),
           ),
           h(
             'div',
@@ -1119,7 +1129,13 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
         ),
       );
     },
-    book: () => bookScreen({ career, button, panel, attempt, say }, CAR_STATS),
+    book() {
+      const el = bookScreen({ career, button, panel, attempt, say }, CAR_STATS),
+        story = bookStory({ career, button, render });
+      if (story) el.querySelector('.cm-body').append(story);
+      return el;
+    },
+    livery: id => (paintShop ||= liveryScreen({ h, button, panel, career, act, render, sound, say, preview, top }))(id),
     mods(id) {
       preview(id);
       return backRoom(id, carName(id), { career, button, panel, badge, statBars, attempt });
@@ -1703,6 +1719,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
             }),
           )
         : null,
+      e.shadow ? shadowCard(career, e, h, carName('kagero')) : null,
       e.from ? said(e.from.before, e.from.who) : null,
       finaleNote(e),
       h(
@@ -1816,6 +1833,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     const first = e.rivals[0],
       quit = 'Good run. Same place, any night.';
     if (e.from) return r.medal ? said(e.from.after, e.from.who) : null;
+    if (e.shadow) return shadowResult(career, r, h);
     if (e.says) return said(r.medal ? e.says[first][1] : quit, first);
     return e.type === 'duel' ? said(r.medal ? RIVALS[first].after : quit, first) : null;
   };
@@ -1936,12 +1954,13 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       scroll = fresh ? [] : [...veil.querySelectorAll('.cm-body,.cm-events')].map(e => e.scrollTop);
     lastFocus = null;
     counter++;
-    if (!['starter', 'hub', 'garage', 'dealer', 'tune', 'look', 'gauges', 'gps', 'setup', 'mods'].includes(screen)) endPreview();
+    if (!['starter', 'hub', 'garage', 'dealer', 'tune', 'look', 'gauges', 'gps', 'setup', 'mods', 'livery'].includes(screen)) endPreview();
     veil.dataset.screen = screen;
     const el = SCREENS[screen](arg);
     veil.replaceChildren(el);
     veil.classList.toggle('same', screen === shown);
     shown = screen;
+    if (screen === 'results' || screen === 'slipResult' || screen === 'mailResult') watchIt(el, screen, arg);
     veil.querySelectorAll('.cm-body,.cm-events').forEach((e, i) => (e.scrollTop = scroll[i] || 0));
     const all = focusables();
     const want =
@@ -1954,6 +1973,21 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     ctx.from = null;
     focus(want);
     if (screen === 'starter') veil.querySelector('.cm-primary')?.scrollIntoView({ block: 'nearest' }); // a phone on its side has room for little else
+  }
+  /** After a race: the film of it (js/replay.js), and back to this screen */
+  function watchIt(el, screen, arg) {
+    const film = act('replay'),
+      next = el.querySelector('[data-k="next"], [data-k="money"]');
+    if (!film?.ready || !next) return;
+    const watch = () => {
+      sound('ok');
+      close();
+      film.start(() => {
+        open(screen, arg);
+        focus(veil.querySelector('[data-k="watch"]'));
+      });
+    };
+    next.after(button('Watch it', watch, { 'data-k': 'watch' }));
   }
   function show() {
     veil.hidden = false;
@@ -2003,6 +2037,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       gauges: 'gauges',
       gps: 'gps',
       mods: 'mods',
+      livery: 'livery',
       map: 'map',
       garage: 'garage',
       dealer: 'dealer',
@@ -2083,7 +2118,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
         }
       }
       const d = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key];
-      const field = e.target.matches?.('input, select');
+      const field = e.target.matches?.('input, select, textarea');
       keys = true;
       if (d && !(field && d[0])) {
         e.preventDefault();
@@ -2091,7 +2126,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       } else if (!field && ['PageUp', 'PageDown', 'Home', 'End'].includes(e.key)) {
         if (!leap(e.key)) return;
         e.preventDefault();
-      } else if (e.key === 'Escape' || e.key === 'Backspace') {
+      } else if (e.key === 'Escape' || (e.key === 'Backspace' && !e.target.matches?.('input, textarea'))) {
         e.preventDefault();
         back();
       } else if (e.key === 'Enter' || e.key === ' ') {

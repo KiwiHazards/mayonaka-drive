@@ -233,6 +233,7 @@ function finish() {
 }
 function next() {
   wake();
+  if (document.querySelector('dialog[open]')) return; // a question is in the way (js/account.js)
   if (over || leaving || performance.now() - since < 250) return;
   if (SCENES[at].id !== 'start') return show(at + 1);
   if (!ready()) return;
@@ -250,6 +251,7 @@ function next() {
 }
 function onKey(e) {
   if (e.ctrlKey || e.metaKey || e.altKey || e.key === 'F5' || e.key === 'F12') return;
+  if (document.querySelector('dialog[open]')) return; // its keys are its own
   e.stopImmediatePropagation();
   e.preventDefault();
   if (e.type === 'keydown' && !e.repeat) next();

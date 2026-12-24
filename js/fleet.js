@@ -4,6 +4,7 @@
 import { THREE, Mesher, Atlas, V3, glowMaterial, lin, clamp, lerp } from './kit.js';
 import { findOf } from './finds.js';
 import { dressFind } from './finds-look.js';
+import { attach } from './livery.js';
 import { mirrorShells, mirrorGlass } from './mirrors.js';
 import { interiorOf } from './interiors.js';
 import { podHinge, podLids, podWells, podMatrix, turnLids } from './popups.js';
@@ -57,6 +58,7 @@ export const PAINTS = [
   { name: 'Lemon', jp: '檸檬', hex: '#f0c020' },
   { name: 'Graphite', jp: '黒鉛', hex: '#30343e' },
   { name: 'Night rain', jp: '夜雨', hex: '#0a1730', lit: '#0d2748' }, // a gift, never sold: GIFT_PAINT in story.js
+  { name: 'Last count', jp: '集計緑', hex: '#0f4a3c', lit: '#16705a' }, // a prize: SHADOW_PAINT in shadow.js
 ];
 export const WHEELS = [
   { name: 'Stock', jp: '純正' },
@@ -2467,6 +2469,12 @@ function buildHero(id) {
     h.setPaint = i => setPaintOf(skin, PAINTS[i % PAINTS.length]);
     h.setLook({});
   }
+  attach(THREE, h);
+  const fit = h.setParts;
+  h.setParts = parts => {
+    fit(parts);
+    h.setDesign(parts?.design); // custom paint comes with the parts (career.worn)
+  };
   if (pods) {
     const up = h.update;
     h.update = o => {

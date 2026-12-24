@@ -2,10 +2,13 @@
 
 import * as sheet from './setup.js';
 import * as barn from './finds.js';
+import { cleanTaxi } from './taxi.js';
 import * as dawn from './dawn.js';
 import * as book from './carbook.js';
+import * as history from './history.js';
 export { modelOf } from './finds.js';
 import { cleanNights } from './nights.js';
+import { cleanDesign } from './livery.js';
 import { NIGHT, cleanGen } from './gen.js';
 
 /** Hiring Gen for a night (js/gen.js). About an eighth of a chapter 1 win, a sixteenth of a chapter 2 one */
@@ -18,6 +21,7 @@ export { SWAPS, swapOf } from './proto.js';
 import { cleanMail } from './messages.js';
 import * as notes from './notes.js';
 import { BAR, GIFT_PAINT, SCENES, cleanStory, jobById, next, played } from './story.js';
+import * as shadow from './shadow.js';
 
 const car = (name, jp, cls, price, kw, kg, grip, drive, top, more) => ({ name, jp, cls, price, kw, kg, grip, drive, top, ...more });
 export const CAR_STATS = {
@@ -625,6 +629,9 @@ const SPOT = {
   d2: [3, 300, 'showa'],
   d3: [3, 200, 'kuramae'],
   d4: [3, 300, 'hakusan'],
+  // the rival who learns you
+  d5: [3, 800, 'hibiya'],
+  d6: [3, 1050, 'yasukuni'],
   // Hoshimi Parking: at the foot of its ramp, and up on the roof
   g1: [5, 30, 'garage'],
   g2: [5, 904, 'garage'],
@@ -1899,6 +1906,41 @@ EVENTS.push(
     { ...ONLY_X, closed: true },
   ),
 );
+// A rival who learns you (js/shadow.js): six duels, one after another, from chapter 3. No rival of RIVALS is in them, so their
+// driver is never met anywhere else. shadow: which of the six. late, so they count for nothing else.
+const SHADOW = (n, id, spot, len, name, jp, blurb, lift = 0) =>
+  ev(3, 'shadow' + n, 'duel', spot, len, null, name, jp, blurb, [], 0, 1800000 + n * 100000, 1300 + n * 100, {
+    closed: true,
+    beside: true,
+    late: true,
+    shadow: n,
+    lift, // evens out what a road gives their car
+  });
+EVENTS.push(
+  SHADOW(1, 'shadow1', 'r6', M(3000), 'First page', '一頁目', 'A message with no name on it. A time, a place, nobody else on the road.'),
+  SHADOW(
+    2,
+    'shadow2',
+    'd5',
+    COURSE('d5', 2, 4830, 'hibiya', 'yasukuni', 'chuo', 'harumi', 'hibiya'),
+    'Second page',
+    '二頁目',
+    'Closed streets, four corners, and somebody who has been counting.',
+  ),
+  SHADOW(3, 'shadow3', 'b4', M(3400), 'Third page', '三頁目', 'Out over the bay. The barrier is down and the lamps are all theirs.'),
+  SHADOW(
+    4,
+    'shadow4',
+    'd6',
+    COURSE('d6', 2, 4830, 'yasukuni', 'chuo', 'sotobori', 'showa', 'yasukuni'),
+    'Fourth page',
+    '四頁目',
+    'They chose the streets this time. They have clearly walked them.',
+    -0.055,
+  ),
+  SHADOW(5, 'shadow5', 's6', M(4200), 'Fifth page', '五頁目', 'The expressway, emptied for you. The last pages are thin.', -0.025),
+  SHADOW(6, 'shadow6', 'r2', L(1), 'Last page', '最後の頁', 'One whole lap. After it you may look at them.'),
+);
 // The last train (js/train.js): a race against its timetable, station by station, on the loop. late, as above: needed for nothing.
 // target: bronze, silver, gold in seconds early, all stations added up. dist: to the last station, checked by tools/train.mjs.
 const TRAIN = (dist, stations, silver, gold) => ({ dist, stations, target: [1, silver, gold], beside: true, late: true });
@@ -1993,8 +2035,14 @@ const cleanLevel = (parts, p) => {
   return p === 'swap' ? +(n === 1) : n > X_LEVEL ? TOP_LEVEL : Math.max(0, n);
 };
 const FITTED = [...PART_IDS, 'swap'];
-const cleanLook = (l, gift) =>
-  Object.fromEntries(Object.entries(LOOK_MAX).map(([k, m]) => [k, clamp(obj(l)[k] | 0, 0, k === 'paint' && gift ? GIFT_PAINT : m)]));
+// paints above LOOK_MAX are prizes: the story's (gift) and the rival's who learns you (page)
+const cleanLook = (l, gift, page) =>
+  Object.fromEntries(
+    Object.entries(LOOK_MAX).map(([k, m]) => {
+      const n = obj(l)[k] | 0;
+      return [k, k === 'paint' && page && n === shadow.SHADOW_PAINT ? n : clamp(n, 0, k === 'paint' && gift ? GIFT_PAINT : m)];
+    }),
+  );
 const fail = why => ({ ok: false, why });
 /** Every part level that goes with a garage car: what is fitted, and better parts taken off and kept (had) */
 export const ownedParts = c => ({ ...c.parts, ...c.had });
@@ -2107,9 +2155,11 @@ export class Career {
         const n = cleanLevel(obj(c).parts, p);
         if (n) parts[p] = n;
       }
-      const look = cleanLook(obj(c).look, this.gift),
+      const look = cleanLook(obj(c).look, this.gift, this.page),
         owned = Array.isArray(obj(c).owned) ? obj(c).owned.filter(x => typeof x === 'string') : [];
       s.cars[id] = { parts, look, owned };
+      const design = cleanDesign(obj(c).design); // custom paint: kept only while there is something on the car
+      if (design) s.cars[id].design = design;
       // parts taken off for older ones stay with the car: the best level bought, kept only where it is above the one fitted
       const had = {};
       for (const p of FITTED) {
@@ -2130,7 +2180,11 @@ export class Career {
       if (fit) s.cars[id].gauge = fit;
       const mods = hot.cleanMods(obj(c).mods, s);
       if (mods.length) s.cars[id].mods = mods;
+      const tale = history.clean(obj(c).tale); // what has happened to it: kept only once there is something
+      if (tale) s.cars[id].tale = tale;
     }
+    const taxi = cleanTaxi(d.taxi); // night taxi: kept only once a ride has been finished
+    if (taxi) s.taxi = taxi;
     Object.assign(s, dawn.clean(d, Object.keys(BY_ID), s.done)); // dawn times: only after the finale
     const pages = book.clean(d.book); // the car book: only once something is in it
     if (pages) s.book = pages;
@@ -2165,6 +2219,8 @@ export class Career {
     if (tokens) s.proto = tokens;
     const mail = cleanMail(d.mail, s.stats.km); // messages from rivals: kept only once there are any
     if (mail) s.mail = mail;
+    const learnt = shadow.clean(d.shadow); // what the rival who learns you has counted
+    if (learnt) s.shadow = learnt;
   }
   /** Take over another save whole: some keys exist only when there is something in them, so none may be left behind */
   replace(saved) {
@@ -2193,6 +2249,7 @@ export class Career {
     if (Object.keys(this.state.cars).length) return fail('You already have a car');
     if (!STARTERS.includes(id)) return fail('Not a starter car');
     this.addCar(id);
+    history.add(this.state.cars[id], id, 'g');
     return { ok: true };
   }
   pay(n) {
@@ -2205,6 +2262,7 @@ export class Career {
     if (this.owns(id)) return fail('Already in your garage');
     if (!this.pay(CAR_STATS[id].price)) return fail('Not enough money');
     this.addCar(id);
+    history.add(this.state.cars[id], id, 'g', { value: 1 });
     return { ok: true };
   }
   /** A rumour that has become due, now heard, or null */
@@ -2214,7 +2272,23 @@ export class Career {
   }
   /** The next step of restoring a found car */
   restore(id) {
-    return barn.restore(this.state, id, CAR_STATS[barn.FIND[id]?.model]?.price);
+    const r = barn.restore(this.state, id, CAR_STATS[barn.FIND[id]?.model]?.price),
+      car = barn.FIND[id]?.car,
+      got = r.ok && this.state.cars[car];
+    if (got && !got.tale) {
+      history.add(got, car, 'f', { where: id });
+      history.add(got, car, 'z');
+    }
+    return r;
+  }
+  /** The garage puts a car's wear right. It changes nothing but how it looks, and goes in its book */
+  repair(id) {
+    const c = this.state.cars[id],
+      cost = history.repairCost(c);
+    if (!cost) return fail('Nothing to put right');
+    if (!this.pay(cost)) return fail('Not enough money');
+    history.repair(c, id);
+    return { ok: true };
   }
   select(id) {
     if (!this.owns(id)) return fail('You do not own it');
@@ -2312,7 +2386,7 @@ export class Career {
   lookCost(id, look) {
     const c = this.state.cars[id];
     if (!c) return 0;
-    const l = cleanLook({ ...c.look, ...look }, this.gift);
+    const l = cleanLook({ ...c.look, ...look }, this.gift, this.page);
     return Object.entries(LOOK_COST).reduce((a, [k, t]) => a + (l[k] === c.look[k] || c.owned.includes(k + l[k]) ? 0 : t[l[k]]), 0);
   }
   setLook(id, look) {
@@ -2320,7 +2394,7 @@ export class Career {
     if (!c) return fail('You do not own it');
     const cost = this.lookCost(id, look);
     if (!this.pay(cost)) return fail('Not enough money');
-    c.look = cleanLook({ ...c.look, ...look }, this.gift);
+    c.look = cleanLook({ ...c.look, ...look }, this.gift, this.page);
     for (const k in LOOK_COST) if (c.look[k] && !c.owned.includes(k + c.look[k])) c.owned.push(k + c.look[k]);
     return { ok: true };
   }
@@ -2503,6 +2577,10 @@ export class Career {
   beat() {
     return next(this.state.story, this.chapter());
   }
+  /** All six pages won: their paint is yours */
+  get page() {
+    return shadow.revealed(this.state);
+  }
   /** The story is over, so its paint is yours */
   get gift() {
     return !!this.state.story.side && next(this.state.story, 5).done;
@@ -2549,6 +2627,7 @@ export class Career {
     if (!e) return { status: 'locked', reason: 'Unknown event' };
     if (this.state.done[eventId]) return { status: 'done', reason: '' };
     if (e.least) return this.xOpen ? { status: 'open', reason: '' } : { status: 'locked', reason: 'Win Moonrise or own a class X car' };
+    if (e.shadow > 1 && !this.state.done['shadow' + (e.shadow - 1)]) return { status: 'locked', reason: 'Win the page before it' };
     if (e.chapter > this.chapter()) return { status: 'locked', reason: `Beat the chapter ${e.chapter - 1} boss` };
     if (e.needFans > this.state.fans) return { status: 'locked', reason: `Needs ${e.needFans.toLocaleString('en-US')} fans` };
     return { status: 'open', reason: '' };
@@ -2585,7 +2664,23 @@ export class Career {
   }
   /** The parts to hand to a car's setParts, with the car book's plate frame when it is earned and on */
   worn(id, parts = this.state.cars[id]?.parts) {
-    return book.framed(this.state, id) ? { ...parts, frame: 1 } : parts;
+    const { design } = this.state.cars[id] || {},
+      wear = history.wearOf(this.state.cars[id]), // the marks of its life, see js/wear.js
+      out = { ...parts };
+    if (design) out.design = design;
+    if (book.framed(this.state, id)) out.frame = 1;
+    if (wear) out.wear = wear;
+    return out;
+  }
+  /** Custom paint (js/livery.js): free, and nothing is kept for an empty design */
+  setDesign(id, list) {
+    const c = this.state.cars[id];
+    if (!c) return fail('You do not own it');
+    const design = cleanDesign(list);
+    if (list && !design) return fail('That design cannot be read');
+    if (design) c.design = design;
+    else delete c.design;
+    return { ok: true };
   }
   /** Progress in the car book for the car being driven */
   note(kind, v) {
@@ -2657,6 +2752,7 @@ export class Career {
       if (!x.least && this.status(x.id).status === 'open') unlocked.push({ kind: x.boss ? 'boss' : 'event', id: x.id, name: x.name });
     if (before.some(x => x.least && this.status(x.id).status === 'open'))
       unlocked.push({ kind: 'event', id: 'zero1', name: 'Six events for class X cars. A crew called Zero Hour is waiting' });
+    if (e.shadow === shadow.DUELS && first) unlocked.push({ kind: 'paint', id: 'page', name: 'Their paint, Last count' });
     if (e.id === 'final' && first) unlocked.push({ kind: 'title', id: 'champion', name: 'Lord of the loop' });
     if (this.tokens > tokens) unlocked.push({ kind: 'token', id: 'token', name: 'A prototype token for class X parts' });
     if (dawned.dawn?.first && dawn.all(s, EVENTS)) unlocked.push({ kind: 'title', id: 'dawn', name: dawn.TITLE });
@@ -2703,6 +2799,7 @@ export class Career {
       rec = ((this.state.rec ||= {})[id] ||= [0, 0]);
     if (won && stake != null) pay.cash = Math.round(num(stake));
     rec[won ? 0 : 1] = Math.min(999, rec[won ? 0 : 1] + 1);
+    if (won && this.car) history.add(this.car, this.state.current, 'v', { where: id });
     if (won) (this.tonight ||= {})[id] = (this.tonight[id] || 0) + 1;
     if (won) this.note('battle', 1);
     this.state.cash += pay.cash;
@@ -2751,6 +2848,7 @@ export class Career {
     if (outcome === 'lose') {
       if (Object.keys(s.cars).length < 2) return out;
       if (back) slip.lost[held].tried = 1;
+      history.add(s.cars[mine], mine, 'l', { where: r });
       slip.lost.push({ r, car: mine, kept: s.cars[mine], tried: 0 });
       delete s.cars[mine];
       if (s.current === mine) {
@@ -2761,6 +2859,9 @@ export class Career {
     } else {
       const kept = back ? slip.lost.splice(held, 1)[0].kept : st.theirs.kept;
       if (!back) slip.won.push(r);
+      // the car comes with its pages: theirs for a new one, your own again for one won back
+      if (back) history.add(kept, car, 'r', { where: r });
+      else history.fromRival(kept, car, r);
       // a model already in the garage: the player chooses money or the look (take)
       if (s.cars[car]) slip.prize = { r, car, kept };
       else this.takeIn(car, kept, s.cars[mine]);
@@ -2789,6 +2890,7 @@ export class Career {
     else if (!c) this.takeIn(prize.car, prize.kept, this.car);
     else {
       c.look = { ...prize.kept.look };
+      if (prize.kept.design) c.design = [...prize.kept.design];
       for (const k in LOOK_COST) if (c.look[k] && !c.owned.includes(k + c.look[k])) c.owned.push(k + c.look[k]);
     }
     return { ok: true };

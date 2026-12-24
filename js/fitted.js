@@ -2,6 +2,7 @@
 // Car space: metres, origin on the ground under the middle, -z forward, +x right. Everything follows the car's own Shell.
 // Cost: one merged mesh in the body (bodywork material), and the brakes as one instanced mesh of four (two for the player: discs turn,
 // calipers do not). Nothing is built until a part is fitted; merged geometry is kept by car, levels and build.
+import { showWear } from './wear.js';
 import { THREE, Mesher, clamp, lerp } from './kit.js';
 import { patch, lathe, pad, span } from './cars.js';
 import { HULL } from './crash.js';
@@ -180,6 +181,7 @@ export function fitted(id, kit) {
   };
 
   return (parts = {}) => {
+    showWear(skin, parts.wear, id, S); // the marks of the car's life: paint only (js/wear.js)
     const e = lv(parts.engine),
       t = lv(parts.turbo),
       ty = lv(parts.tyres),

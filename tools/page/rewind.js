@@ -60,6 +60,9 @@ const seen = () => {
   a.push(C.ramps.cars.length);
   for (const r of C.rivals) a.push(r.city ? r.city.u : (r.s ?? r.g), r.city ? r.city.e : r.lat);
   if (C.duo) a.push(C.duo.him.s, C.duo.him.lat, C.duo.score / 1000);
+  // what the car's book will say of this drive (js/history.js): a page taken back must not stay
+  const d = C.tale;
+  a.push(d.km * 1000, d.hit, d.slide / 1000, d.calls, d.scrapes, d.knocks, d.panels, d.td);
   return a;
 };
 /** Keep to a lane with on and off keys; brake above v */
@@ -151,17 +154,61 @@ const SCEN = {
       // cars in the kerb lane shortly before the exit: some of them take it
       C.E.traffic
         .filter(t => t.ty?.kmh && t.len < 7 && !t.parked)
-        .slice(0, 6)
+        .slice(0, 8)
         .forEach((t, i) => {
           t.on = t.o.group.visible = true;
           Object.assign(t, { s: X.z0 - 20 - 16 * i, lane: -5.4, lat: -5.4, v: 15, own: 15, dir: 1, vl: 0, yaw: 0, stun: 0, asked: null, cs: undefined });
         });
       SCEN.ramps.most = 0;
+      // until the first of them has made up its mind: whether it takes the exit is chance
+      for (let i = 0; i < 900 && !C.ramps.cars.length; i++) {
+        lane(2.1, 5)();
+        one();
+      }
     },
     pilot: () => ((SCEN.ramps.most = Math.max(SCEN.ramps.most || 0, C.ramps.cars.length)), lane(2.1, 12)()),
     must: () => SCEN.ramps.most > 0 || 'no car on a slip road',
   },
   race: { setup: event(EVENTS.find(e => e.type === 'race' && !e.city && !e.road && e.di < 3).id, () => tunnelFrom(130, 32)()), pilot: lane(-2.1, 34), must: (a, z) => a[0] !== z[0] || 'no tunnel' },
+  // a takedown in the stretch (js/takedown.js): the rival is held beside the car, then shoved into the wall with the keys,
+  // so the push, the count, the fans and the slow shot all happen again from the same keys
+  racedown: {
+    setup: event(EVENTS.find(e => e.type === 'race' && !e.city && !e.road && e.di < 3).id, () => {
+      C.ev = { ...C.ev, traffic: 0 };
+      C.clearTraffic();
+      b.place(700, -2.1, 26);
+      C.sync(0);
+      C.rivals.forEach((r, i) => ((r.g = C.G(S.di, b.s + (i ? 60 + 15 * i : 0))), (r.gone = r.g - C.g0), (r.v = r.goal = 26), (r.hold = r.to = r.lat = i ? 2.4 : -5.0)));
+      SCEN.racedown.n = 0;
+      C.takedown.calm = false;
+    }),
+    pilot: () => {
+      const n = C.time;
+      lane(-2.1, 26)();
+      if (n > SCEN.racedown.at + 3.6 && n < SCEN.racedown.at + 4.2) ((h.left = true), (h.right = false), (h.gas = true));
+    },
+    at: 0,
+    takedown: true,
+  },
+  streetdown: {
+    setup: event(EVENTS.find(e => e.city && e.type === 'race').id, () => {
+      C.takedown.calm = false;
+      // the street made narrow on the rivals' side, so that any of them can be shoved into its wall at any moment
+      C.cr.lim = C.cr.lim.map(() => [-10.4, -9.6]);
+      for (const r of C.rivals) r.pace = 0.45;
+    }),
+    pilot: () => {
+      const r = C.rivals.reduce((a, q) => (Math.abs(C.takedown.place(q).s - b.s) < Math.abs(C.takedown.place(a).s - b.s) ? q : a)),
+        p = C.takedown.place(r),
+        d = p.s - b.s;
+      lane(-2.4, 16)();
+      h.gas = d > 0 ? b.speed < 26 : b.speed < 9;
+      h.brake = d < -4 && b.speed > 9;
+      if (C.time > SCEN.streetdown.at + 3.3 && !C.takedown.n && Math.abs(d) < 3.5 && p.lat < b.lat) ((h.right = false), (h.left = true), (h.gas = true));
+    },
+    at: 0,
+    takedown: true,
+  },
   timed: { setup: event(EVENTS.find(e => e.type === 'time' && !e.road && e.di < 3).id, () => tunnelFrom(130, 32)()), pilot: lane(-2.1, 34), must: (a, z) => a[0] !== z[0] || 'no tunnel' },
   street: { setup: event(EVENTS.find(e => e.city && e.type === 'race').id), pilot: lane(-2.1, 16) },
   tofu: { setup: event('tofu1'), pilot: () => (lane(-2.1, 30)(), (h.left ||= Math.sin(C.time * 3) > 0.8)) },
@@ -181,6 +228,7 @@ function exact(name, times) {
     s.pilot();
     one();
   }
+  s.at = C.time || 0;
   const t0 = R.clock,
     draws = R.cursor,
     held = [],
@@ -202,7 +250,9 @@ function exact(name, times) {
     cars = Math.max(cars, C.E.traffic.filter(t => t.on).length);
     if (b.hit) hits++;
   }
-  const drawn = R.cursor - draws;
+  const drawn = R.cursor - draws,
+    downs = C.takedown.n,
+    shot = C.takedown.cool > 0;
   C.crash = crash;
   const at = () => Math.round((R.clock - t0) * 60),
     moved = s.must?.(trace[0], trace[STEPS]);
@@ -246,6 +296,7 @@ function exact(name, times) {
     done++;
   }
   ok(done === times && worst < 0.001 && moved !== 'x', `${name}: ${done} times, ${(back / done).toFixed(2)} s back on average, worst ${(worst * 1000).toFixed(6)} mm${worst >= 0.001 ? ' (' + where + ')' : ''}, ${trace[0].length} values, up to ${cars} cars, ${drawn} chance numbers, ${hits} steps against a wall, ${knocks} knocks from cars`);
+  if (s.takedown) ok(downs > 0, `${name}: ${downs} takedown in the stretch, slow shot ${shot ? 'run' : 'left out'}, ${C.takedown.n} counted after all the rewinds`);
   if (s.must) ok(typeof moved !== 'string', `${name}: ${typeof moved === 'string' ? moved : 'the swap is inside the stretch'}`);
 }
 

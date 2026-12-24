@@ -81,14 +81,14 @@ export class Reel {
 
 /** A ring of frames. list(reel, ctx) names what a frame holds */
 export class Tape {
-  constructor(frames, width = WIDTH) {
+  constructor(frames, width = WIDTH, Store = Float64Array) {
     this.cap = frames;
     this.width = width;
-    this.data = new Float64Array(frames * width);
+    this.data = new Store(frames * width); // films keep floats, half the size
     this.kinds = new Uint8Array(frames * width);
     this.times = new Float64Array(frames);
     this.used = new Int32Array(frames);
-    this.mix = new Float64Array(width);
+    this.mix = new Store(width);
     this.reel = new Reel();
     this.clear();
   }
@@ -195,12 +195,15 @@ const BODY = {
   RIVAL = {
     pos: ['g', 'gone', 'lat', 'v', 's'],
     ang: ['psi'],
-    num: 'to vl think out brake done rpm goal hold jam stun slew sore haz burn steer crashes dir vs slide'.split(' '),
+    num: 'to vl think out brake done rpm goal hold jam stun slew sore haz burn steer crashes dir vs slide push shove down spin wary'.split(
+      ' ',
+    ),
     bool: [],
   },
   STREET = { pos: ['u', 'e', 'x', 'z'], ang: ['h'], num: 'to ve spin stuck back turn slip lift k'.split(' '), bool: [] },
   RACE = { pos: ['u', 'e', 'gone'], num: ['off', 'against', 'left'], bool: ['wrong'] },
   DUO = { num: ['score', 'sore', 'touches', 'lost', 'rate', 'gap'] },
+  TAKE = ['n', 't', 'cool', 'wait', 'who', 'lat', 'cs', 'cl'], // takedowns, and the slow shot
   HIM = { pos: ['T', 's', 'lat'], ang: ['psi'], num: 'rate ease off v vl slide brake waited tape'.split(' ') },
   LOG = { num: ['t', 'calm', 'side', 'held', 'pull', 'mean', 'ref', 'steady'], bool: ['sliding', 'spun'] },
   AGO = ['clutch', 'hand', 'brake', 'lift', 'flick'],
@@ -336,6 +339,9 @@ function skill(r, camp) {
 /** What counts towards something: it must not count twice */
 function counters(r, camp) {
   camp.nightly?.keep(r);
+  camp.taxi?.keep(r); // what a passenger is measuring
+  camp.shadow?.keep(r); // what the run has shown of your habits
+  camp.tale?.keep(r); // what the car's book will say of this drive
   const praise = camp.crowd?.praise;
   if (praise) {
     r.num(praise, 'won');
@@ -381,6 +387,7 @@ export function world(r, camp, rewind) {
   if (camp.ghost.run || camp.ghost.on) each(r, camp.ghost, ['far', 'best', 'gapT']);
 
   traffics(r, camp);
+  if (camp.takedown) each(r, camp.takedown, TAKE);
 
   const rivals = camp.rivals;
   for (let i = 0; i < rivals.length; i++) {
@@ -696,6 +703,7 @@ export class Rewind {
         p.indicator = 0;
         r.o.update(p);
       }
+    c.taxi?.pose(); // the black car and the line
     c.ghost.step(0);
   }
 

@@ -121,6 +121,61 @@
   box-shadow: inset 0 0 0 2px #ffd070;
 }
 
+/* a car's story: history-ui.js */
+.cm .hs-garage h4,
+.cm .hs-book h4 {
+  margin: 10px 0 4px;
+  font-weight: 400;
+  color: var(--ui-gold, #ffd9a0);
+}
+.cm .hs-list {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+  line-height: 1.35;
+}
+.cm .hs-list li {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  gap: 8px;
+}
+.cm .hs-list time {
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--ui-dim, #c9a7b0);
+}
+.cm .hs-marks,
+.cm .hs-leave {
+  margin: 6px 0 0;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--ui-dim, #c9a7b0);
+}
+.cm .hs-garage .cm-actions {
+  margin-top: 6px;
+}
+.cm .hs-book {
+  margin-top: 10px;
+}
+.cm .hs-cars {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.cm .hs-cars button[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 2px #ffd070;
+}
+.cm .hs-name {
+  margin: 0 0 8px;
+}
+.cm .hs-book .hs-list {
+  max-width: 720px;
+}
+
 #dawn-note {
   position: absolute;
   left: 50%;

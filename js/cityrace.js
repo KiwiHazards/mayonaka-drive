@@ -8,6 +8,7 @@ import { ROAD, WALL, streets, route } from './net.js';
 import { turnArc, arcAt, onRoad, wrap, ease } from './goldghost.js';
 import { profile, accel } from './drive.js';
 import { HULL, box, collide } from './crash.js';
+import { limp } from './takedown.js';
 
 const RADIUS = 30, // of the racing line through a junction
   WIDE = 4.6, // how far from the middle of the street the line runs between corners, on the outside of the next one
@@ -351,7 +352,7 @@ export class CityRace {
         g = r.o.group,
         vis = near && hypot(c.x - here.x, c.z - here.z) < 500;
       g.visible = vis;
-      r.psi = c.h + clamp(atan2(c.ve, max(r.v, 5)), -0.25, 0.25) + c.spin;
+      r.psi = c.h + clamp(atan2(c.ve, max(r.v, 5)), -0.25, 0.25) + c.spin + camp.takedown.angle(r);
       if (!vis) continue;
       g.position.set(c.x, 0, c.z);
       g.rotation.set(0, -r.psi, 0);
@@ -378,7 +379,7 @@ export class CityRace {
           lock: 0,
           throttle: r.brake ? 0 : 1,
           brake: r.brake,
-          nitro: 0,
+          nitro: r.burn || 0,
           shift: false,
           rain: S.rain,
           tun: 0,
@@ -423,7 +424,10 @@ export class CityRace {
     want = min(want, this.speedAt(c.most, c.u));
     const bend = line[floor(min(end, c.u + 8 + r.v * 0.5))].k;
     want *= sqrt(clamp(1 - bend * c.e, 0.55, 1));
+    if (r.most) want = camp.shadow.street(r, want, dt, this.speedAt(c.most, c.u)); // the one who learns you
     if (done) want = min(want * 0.5, sqrt(max(0, 2 * 3 * (end - 6 - c.u))));
+    const out = r.down > 0; // taken down: see js/takedown.js
+    if (out) want = min(want, limp(camp.takedown.out(r), r.v, dt));
     const mine = o => o.who === r || (o.only && o.only !== r),
       see = o => {
         if (mine(o)) return;
@@ -456,6 +460,7 @@ export class CityRace {
           if (g < 6) cost += abs(o.e - c.e) < 1.7 ? 6 : 14;
           else if (close > 0 && g / close < 3.4) cost += (3.4 - g / close) * 9;
         }
+        cost += camp.takedown.shy(r, e, this.u - c.u, this.e);
         if (cost < best) {
           best = cost;
           to = e;
@@ -464,7 +469,7 @@ export class CityRace {
       c.to = to;
     }
     // stuck against something: back off and go round
-    if (!done && camp.mode === 'run' && camp.time > 3 && abs(r.v) < 1.5) c.stuck += dt;
+    if (!done && !out && camp.mode === 'run' && camp.time > 3 && abs(r.v) < 1.5) c.stuck += dt;
     else c.stuck = max(0, c.stuck - dt * 2);
     if (c.stuck > 1.6 && c.back <= 0) {
       c.back = 1.3;
@@ -477,17 +482,28 @@ export class CityRace {
       r.brake = 0;
     } else {
       const dv = want - r.v,
-        a = dv > 0 ? min(dv / dt, max(0, accel(r.spec, max(0, r.v))) * min(1, r.pull)) : max(dv / dt, -r.spec.brake * 9.81);
+        a =
+          dv > 0
+            ? min(dv / dt, r.most ? camp.shadow.pull(r) : max(0, accel(r.spec, max(0, r.v))) * min(1, r.pull))
+            : max(dv / dt, -r.spec.brake * 9.81);
       r.brake = a < -2.5 ? 1 : 0;
       r.v += a * dt;
       if (r.v < 0) r.v = min(0, r.v + 9 * dt);
     }
     // sideways only as fast as it rolls
     const roll = c.stuck > 0.3 || c.back > 0 ? 1.6 : min(abs(r.v) * 0.14, SIDE),
-      ve = clamp((c.to - c.e) * 1.5, -1, 1) * roll;
-    c.ve += (ve - c.ve) * (1 - Math.exp(-dt * 5));
+      ve = out ? 0 : clamp(((r.veer ?? c.to) - c.e) * 1.5, -1, 1) * roll;
+    c.ve += (ve - c.ve) * (1 - Math.exp(-dt * (out ? 2 : 5)));
+    c.ve = camp.takedown.adrift(r) ?? c.ve; // shoved
     const i = floor(c.u);
     c.e = clamp(c.e + c.ve * dt, this.lim[i][0], this.lim[i][1]);
+    if (out) {
+      // turning round takes more room: he comes off the kerb
+      const more = camp.takedown.room(r) - r.wid / 2,
+        lo = min(0, this.lim[i][0] + more),
+        hi = max(0, this.lim[i][1] - more);
+      c.e += clamp(clamp(c.e, lo, hi) - c.e, -8 * dt, 8 * dt);
+    }
     const k = line[i].k;
     c.u = clamp(c.u + (r.v * dt) / clamp(1 - k * c.e, 0.7, 1.4), 0, end);
     r.gone = c.u - this.T.start;
@@ -547,7 +563,7 @@ export class CityRace {
         l0 = box.lat,
         v0 = box.v,
         w0 = box.vl;
-      camp.bump(box, dt);
+      camp.bump(box, dt, r);
       if (box.s === s0 && box.lat === l0 && box.v === v0 && box.vl === w0) continue;
       moved(
         r,
@@ -602,7 +618,8 @@ export class CityRace {
         if (t.on && t.cs) {
           const k = t.cs,
             v = t.v * t.dir;
-          pair(r, k.x, k.z, { v: cos(k.h) * v, vl: sin(k.h) * v, psi: k.h, len: t.body, wid: t.wid, off: t.off, mass: t.mass });
+          if (pair(r, k.x, k.z, { v: cos(k.h) * v, vl: sin(k.h) * v, psi: k.h, len: t.body, wid: t.wid, off: t.off, mass: t.mass }))
+            camp.takedown.struck(r, 9);
         }
     }
   }

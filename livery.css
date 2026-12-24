@@ -1,0 +1,138 @@
+/* The paint shop (js/livery-ui.js). Colours come from the menu look through var(--ui-…) */
+.cm .lv-tabs,
+.cm .lv-row,
+.cm .lv-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.cm .lv-tabs button,
+.cm .lv-row button,
+.cm .lv-choices button {
+  flex: 1 1 auto;
+  min-height: 44px;
+  padding: 0 8px;
+  white-space: nowrap;
+}
+.cm [data-screen='livery'] button[aria-pressed='true'] {
+  background: var(--ui-lit, #594b76);
+  box-shadow: inset 0 0 0 3px var(--ui-gold, #ffd27a);
+}
+.cm .lv-colours,
+.cm .lv-keys,
+.cm .lv-pad,
+.cm .lv-placed,
+.cm .lv-stickers,
+.cm .lv-designs {
+  display: grid;
+  gap: 6px;
+}
+.cm .lv-colours {
+  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+}
+.cm .lv-colours button {
+  min-height: 44px;
+  padding: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.cm .lv-colours i {
+  width: 100%;
+  height: 100%;
+  min-height: 26px;
+  box-shadow: 0 0 0 2px var(--ui-shade, #1c1629);
+}
+.cm .lv-keys {
+  grid-template-columns: repeat(5, 1fr);
+}
+.cm .lv-pad {
+  grid-template-columns: repeat(4, 1fr);
+}
+.cm .lv-keys button,
+.cm .lv-pad button {
+  min-height: 44px;
+  font-size: 20px;
+}
+.cm .lv-keys button:nth-child(n + 11) {
+  grid-column: span 2;
+  font-size: 16px;
+}
+.cm .lv-placed,
+.cm .lv-stickers {
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+}
+.cm .lv-placed button,
+.cm .lv-stickers button {
+  min-height: 60px;
+  padding: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.cm .lv-designs {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.cm .lv-designs button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 4px;
+  line-height: 1.1;
+}
+.cm .lv-designs canvas {
+  width: 100%;
+  max-width: 256px;
+  image-rendering: pixelated;
+}
+.cm .lv-placed canvas,
+.cm .lv-stickers canvas {
+  width: 72px;
+  height: 56px;
+  image-rendering: pixelated;
+}
+.cm .lv-number {
+  margin: 0;
+  text-align: center;
+  font-size: 30px;
+  color: var(--vfd);
+}
+.cm .lv-note {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+}
+.cm .lv-note button {
+  min-height: 44px;
+  padding: 0 14px;
+}
+.cm .lv-share {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.cm .lv-share button {
+  min-height: 44px;
+}
+.cm .lv-code {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 6px 8px;
+  font:
+    16px 'DotGothic16',
+    monospace;
+  color: var(--vfd);
+  background: var(--ui-shade, #1c1629);
+  border: 2px solid var(--ui-lit, #594b76);
+  resize: none;
+  user-select: text;
+  -webkit-user-select: text;
+}
+/* the car itself is touched here, so the screen over it lets fingers through; the panel still takes them */
+#menus > .cm-screen[data-screen='livery'] {
+  pointer-events: none;
+}

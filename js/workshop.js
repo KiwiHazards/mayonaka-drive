@@ -45,6 +45,10 @@ const CAR_AT = {
   wing: { b: 2.5, e: 0.38, fov: 36, t: (o, W, H) => triple(o, 0, 0.95, H - 0.45), box: [0.95, 0.4, 0.55] },
   gauges: { b: 1.62, e: 0.46, fov: 36, t: (o, W) => triple(o, W - 0.25, 0.95, 0.05), box: [0.45, 0.4, 0.7] },
   setup: { b: 0.62, tall: 0.45, e: 0.17, fov: 42 },
+  // the paint shop: each side that a sticker can be on, square to it
+  left: { b: -Math.PI / 2, e: 0.14, fov: 32 },
+  right: { b: Math.PI / 2, e: 0.14, fov: 32 },
+  top: { b: Math.PI, e: 1.05, fov: 36 },
 };
 const ease = t => t * t * (3 - 2 * t);
 const GLIDE = ['el', 'd', 'fov', 'x', 'y', 'z', 'sx', 'sy'];

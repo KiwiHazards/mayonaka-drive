@@ -3,6 +3,8 @@
 // Deck space used below: u metres forward along the road, v metres out from it, y up. The centre of the aisle is 0, 0.
 import { THREE, U, Mesher, Atlas, NL, V3, clamp, lin, nightMaterial, glowMaterial, rng } from './kit.js';
 import { roadMaterial } from './road.js';
+import * as history from './history.js';
+import { NAMES } from './history-ui.js';
 import { PART_IDS, EVENTS, RIVALS, SHOPS, rivalsFor, ratingFor, barsFor } from './career.js';
 
 export const NIGHT_KM = 10; // after showing your car, drive this far and it is another night
@@ -363,7 +365,10 @@ export class Meet {
     return career.state.current === x.car ? t.same : t.hello;
   }
   work() {
-    return work(this.C.career.car);
+    const car = this.C.career.car,
+      w = work(car),
+      story = history.storyFans(car); // a car that has been places
+    return { ...w, story, fans: w.fans + story };
   }
   canShow() {
     const s = this.C.career.state;
@@ -379,8 +384,13 @@ export class Meet {
     s.shown = s.stats.km;
     C.save();
     const near = this.list.filter(x => !x.me && !x.rare),
-      who = near[this.visits % near.length];
-    return { fans, who: who.name, text: PRAISE[(this.visits + fans) % PRAISE.length] };
+      who = near[this.visits % near.length],
+      about = history.talking(C.career.car, this.visits); // something real from its book, when it has one
+    return {
+      fans,
+      who: who.name,
+      text: about ? history.remark(about, NAMES, C.career.car.tale.s) : PRAISE[(this.visits + fans) % PRAISE.length],
+    };
   }
   clock() {
     const m = Math.floor(this.C.E.S.clock);
@@ -893,7 +903,7 @@ export function meetScreens(kit) {
           text:
             m.said ||
             (can
-              ? `Part levels ${w.parts}, changes to the look ${w.looks}. Somebody will notice.`
+              ? `Part levels ${w.parts}, changes to the look ${w.looks}${w.story ? ', and a story' : ''}. Somebody will notice.`
               : `You have shown it tonight. Drive ${NIGHT_KM} km and it is another night.`),
         }),
         h(

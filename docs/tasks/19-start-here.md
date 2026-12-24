@@ -9,24 +9,24 @@ Plans for the next features, taken from the best racing games and some that are 
 | 22 | [Tokyo Drift pack](22-tokyo-drift.md) | big | done |
 | 23 | [The city plays along](23-city-plays-along.md) | big | done |
 | 24 | [Last train](24-last-train.md) | medium | B |
-| 25 | [Night taxi](25-night-taxi.md) | medium | A |
+| 25 | [Night taxi](25-night-taxi.md) | medium | done |
 | 26 | [Lights out](26-lights-out.md) | medium | done |
-| 27 | [Your car remembers](27-car-remembers.md) | medium | A |
-| 28 | [A rival who learns you](28-mystery-rival.md) | medium | A |
+| 27 | [Your car remembers](27-car-remembers.md) | medium | done |
+| 28 | [A rival who learns you](28-mystery-rival.md) | medium | done |
 | 29 | [Follow the sound](29-follow-the-sound.md) | medium | B |
 | 30 | [Rewind](30-rewind.md) | medium | done |
 | 31 | [Seasons](31-seasons.md) | big | B |
-| 32 | [Custom paint](32-paint-shop.md) | big | B |
+| 32 | [Custom paint](32-paint-shop.md) | big | done |
 | 33 | [Friend ghosts](33-friend-ghosts.md) | small | not wanted |
-| 34 | [Takedowns](34-takedowns.md) | small | A |
+| 34 | [Takedowns](34-takedowns.md) | small | done |
 | 35 | [Pick your own way](35-free-routes.md) | big | A |
 | 36 | [The gutter trick](36-gutter-trick.md) | small | B |
 | 37 | [Jump into traffic](37-jump-in.md) | big | A |
 | 38 | [Slide boost](38-slide-boost.md) | small | B |
-| 39 | [Film replays](39-replays.md) | big | after 30 |
+| 39 | [Film replays](39-replays.md) | big | done |
 | 40 | [Racing online](40-online-races.md) | very big | not wanted |
 | 41 | [Radio stations and music panel](41-radio.md) | big | done |
-| 42 | [One save on every device](42-save-sync.md) | medium | A |
+| 42 | [One save on every device](42-save-sync.md) | medium | done |
 | 43 | [Choose your own keys](43-keys.md) | small | A |
 | 44 | [A second car meet](44-second-meet.md) | medium | B |
 | 45 | [The big map](45-map-expansion.md) | very big, in nine parts | part A alone, then side by side |

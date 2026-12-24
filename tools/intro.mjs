@@ -95,7 +95,7 @@ if (part === 'logos') {
     // another save, loaded while driving
     await val(`(() => { const B = t => [...document.querySelectorAll('#account button')].find(b => b.textContent.startsWith(t)), x = document.querySelector('#account textarea');
       B('Copy').click(); const o = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(x.value), c => c.charCodeAt(0)))); o.cash = 123456; o.current = 'momo'; o.cars = { momo: {} };
-      x.value = btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o)))); B('Load').click(); B('Replace').click(); })()`);
+      x.value = btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o)))); B('Load').click(); B('Replace')?.click(); })()`);
     await wait(800);
     const s = JSON.parse(await val('JSON.stringify({ cash: __drive.camp().career.state.cash, car: __drive.hero().id, mode: __drive.camp().mode, kept: JSON.parse(localStorage["mayonaka.campaign"]).cash })'));
     ok(s.cash === 123456 && s.car === 'momo' && s.mode === 'roam' && s.kept === 123456, 'a loaded save drives on at once', JSON.stringify(s));

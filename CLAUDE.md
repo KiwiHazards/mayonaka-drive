@@ -8,7 +8,7 @@ Start with STATE.md (what is true now) and HANDOFF.md (what to do next). Update 
 - Mood: Kingo Hamada's "Midnight Cruisin'", 1980s city pop, jazz bars, sodium lamps, neon on wet asphalt. Premium HD pixel art in full 3D: strong silhouettes, layered light, no flat empty walls.
 - Invent every brand, car, person and song. Real Tokyo place names are fine. Correct, natural Japanese only.
 - UI copy: plain, short, sentence case, English with small Japanese accents, no em dashes. Never name an AI model or tool in game files.
-- No network calls, bundling or minifying. The page runs in a sandbox: refer to its own files by relative path.
+- No network calls (but one, asked for by the owner: js/sync.js, on the website only, off until they set it up), bundling or minifying. The page runs in a sandbox: refer to its own files by relative path.
 - New Japanese characters must be added to the `jp` string in `boot()` in js/main.js, or signs may draw before the font has them.
 - Format after editing: `npx prettier@3 --write "js/**/*.js" "*.css"`. Statement per line keeps reads, edits and merges cheap.
 
@@ -73,6 +73,13 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/parts.mjs`, `tools/buys.mjs OUT W H` | Buying parts and going back to older ones at random, Node only; trying on, asking and paying in the garage by keyboard, desktop or phone (both exit with 1) |
 | `tools/gen.mjs [save] [drivers only=slider] [parts FROM COUNT]`, `tools/page/gen.js` | Gen: broken saves, three made-up drivers in three cars (his setups against factory and a poor one, on a drive he does not know), his parts against random and greedy ones. Slow: run the parts side by side, `parts` in fifties (exits with 1). In the game: hire, drive, report, fit, reload, put back |
 | `tools/page/{workshop,parts3d,fitted}.js` | The shop: 30 visits, every view, framing (run with W and H at the three sizes); all 36 parts as stills with limits; bought parts on all seven cars, back to stock, inside the hitboxes |
+| `tools/replay.mjs`, `tools/replay.mjs touch [W H]`, `tools/page/replay.js PART=exact\|restore\|cuts DI=0..5\|shots` | Film replays: moments, length, tape accuracy and memory (Node, exits with 1); every button by real touches (needs a server); in the game: places, everything put back, no camera in a car or behind a wall, pictures |
+| `tools/taxi.mjs`, `tools/page/taxi.js RUN=all\|tour\|moods\|rewind\|roads\|lines` | Night taxi: words, places, moods, money, stories, saves (Node, exits with 1); in the game: somebody waves, every place driven to, every mood both ways, lines measured (run `lines` with TOUCH=1 at both phone sizes) |
+| `tools/sync.mjs [N] [SEED]`, `browser [OUT]` | One save on every device against a made-up GitHub: N random sequences (Node, exits with 1); the same in the game, no request without a set-up, stills. Never calls the real API |
+| `tools/livery.mjs`, `tools/page/livery.js PART=check\|cars\|kits\|designs\|stickers`, `tools/paintshop.mjs W H [OUT]` | Custom paint: codes, saves and where paint lands (Node, exits with 1); no change without a design, test pattern on all cars, body kits, ready-made designs, sticker sheet; the paint shop by real keys or touch (needs a server, exits with 1) |
+| `tools/shadow.mjs`, `tools/page/shadow.js PART=rate HABIT=same,mix SEEDS=4 PACE=0.9 ONLY=all SKILL=x LIFT=x`, `flow` or `shots` | The rival who learns you: counters, saves, lines against numbers (Node, exits with 1); in the game: how often a driver who repeats or mixes wins, the rules, pictures. About 5 minutes for one habit |
+| `tools/page/paintwear.js` | Custom paint and wear on one car, whichever came first, and each taken off again: 0 pixels may differ |
+| `tools/history.mjs [lines]`, `tools/page/history.js PART=cars\|rules\|menus` | Your car remembers: books, size, broken saves, pink slips, every line (Node, `lines` prints them; exits with 1); all seven cars new and worn as stills, a drive written only at its end, the garage, book and meet |
 | `tools/intro.mjs OUT W H phone\|desk logos\|save\|new` | The start-up: logos; an old player's start screen, one press into the campaign, account, loading a save, casual and back; a new player |
 | `tools/nightly.mjs`, `tools/page/nightly.js PART=a\|b\|c\|shots` | Tonight's list: 400 days per save, broken saves, no double pay, pay beside events (Node); every kind met once in the game, the screen in every style, the driving line |
 | `tools/messages.mjs`, `tools/page/messages.js PART=flow\|all\|rate`, `tools/page/rematch.js WHO= LEVEL= CAR= PACE= SKILL=0` | Messages: texts, pacing, money, saves (Node); in the game; how often the automatic driver wins on the loop; rematches downtown and on the pass driven over the line |
@@ -96,6 +103,8 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/radio.mjs`, `tools/page/radio.js PART=sound\|flow` | Stations, bars, ranges and chords of the new tunes, song length, settings and rules (Node, exits with 1); loudness, peaks and sound files of all tunes; the panel by keyboard, favourites, race music, pictures (W, H) |
 | `tools/page/miniradio.js PART=look` or `race` | The small radio: beside the minimap at every size, names fit; its keys in the middle of a race with gas and nitro held, what plays after a restart, that it leaves by itself |
 | `tools/band.mjs [OLD_DIR] [TABLE=1]`, `tools/page/band.js PART=record\|sound\|rules`, `tools/bandscenes.js` | The band that follows your driving: which parts play over made-up and recorded drives, four bars, solo notes, on the beat, unchanged without it (Node, exits with 1); recording a drive into tools/banddrive.json, sound files of Sodium Lamp Avenue, the switches and fans in the game |
+| `node --import ./tools/reads.mjs tools/taxi.mjs` | Listens in on another Node test and checks that each save it makes can be read back whole. Run it over a few tests after adding a field to the save: js/sync.js leaves a save alone that this copy would cut down |
+| `tools/takedown.mjs`, `tools/page/takedown.js PART=rules\|duels\|races\|shots COUNT=50 WHO=push\|clean` | Takedowns: what counts as a push, the slow shot's rules, who can be taken down (Node, exits with 1); in the game: rules and rewind, forced pushes in duels, 50 races by the automatic driver, pictures |
 | `tools/sheet.py`, `tools/diff.py` | Contact sheet, image difference |
 
 A headless browser renders at about 1 fps, so fades and countdowns take many real seconds: wait for state, never for time, or step the campaign by hand with `camp().update(1/60)`. `?dev` in the URL turns the loop off. It cannot judge real frame rate, sound or handling feel: say so instead of guessing.
@@ -196,6 +205,19 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 | js/miniradio.js, miniradio.css | The small radio beside the minimap for a keyboard, in the campaign: up for some seconds after a radio key, the game goes on. Its keys: `radioKey` in main.js and `keyOf` in js/radio.js. `radio.skip` goes on from the player's own song while race music plays; `radio.picked` keeps that choice when the same event starts again |
 | js/tunes.js | The stations' songs. `extra: true` keeps one out of race and menu music; `mode: 'radio'` is played by `play3` in music.js |
 | js/bandleader.js | The band follows your driving, rules only (Node): `createLeader` (parts, `POINTS`, `HOLD`, the sax), `onTime`, `createGroove` (`camp.groove`: what the car does, fans on the beat) |
+| js/replay.js, replay.css | Film replays. `Replay` (`camp.replay`): records on a `Tape`, `plan` casts the angles, `step` and `show` pose the cars, `leave` puts everything back, the buttons |
+| js/director.js | Pure: `moments`, `cut` (which stretches, how long, how slow), `SHOTS` and `SUITS` (the angles), `inside` (a point in a car) |
+| js/taxi.js, js/taxi-lines.js, js/taxi-ui.js, js/taxi-faces.js, taxi.css | Night taxi: places, mood rules, measuring, pay and save (Node too); everything said; the passenger at the kerb, the line, the black car, Records, `camp.taxi`; portraits built with faces.js |
+| js/readable.js | `reads(save)`: can this copy of the game take that save without losing anything? |
+| js/sync.js | One save on every device (website only): rules, `decide`, backups, GitHub's contents API. `fetch` and storage handed in. The window and the question are in account.js |
+| js/livery.js | Designs: data, cleaning, codes, ready-made ones, painting the canvas (Node too); `wear` patches the car's paint shader, `attach` gives `h.setDesign` |
+| js/stickers.js | The 40 stickers, drawn in code: `STICKERS`, `raster(i)` |
+| js/livery-ui.js, livery.css | The paint shop screen (`menu.js` screen `livery`), dragging and pinching on the car |
+| js/shadow.js, js/shadow-lines.js | The rival who learns you, pure (Node): habits, forgetting, the save's `shadow`, what their car does (`drive`), every line |
+| js/shadow-drive.js | The same on the road (`camp.shadow`): watching, their car, the card, what the menus show |
+| js/history.js | Each car's book and wear: entries (packed into one string), the drive waiting to be written (`Drive`), repair, words, meet remarks (pure, Node). `add(car, id, kind, ...)` writes a line, a new kind needs a line in `KINDS`, `words` and tools/history.mjs |
+| js/history-ui.js | The story in the garage and under the car book page, and the repair button. Styles in dawn.css (`.hs-*`) |
+| js/wear.js | Wear as a layer in a car's paint shader. Called from fitted.js `setParts(parts)` with `parts.wear`, which `career.worn(id)` adds; `{}` turns it off. Door shut lines per model are copied in `DOOR` |
 | js/road.js | Road surface shader, tunnels, lamp posts |
 | js/cams.js | Ten cameras, in road space |
 | js/districts/*.js | The three districts (big files: grep, read by range) |
@@ -203,6 +225,7 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 | js/finds.js | Barn finds, pure data and rules: the six finds, rumour pacing, restoring steps and their money. `modelOf(carId)` is the model of any car (a found car has its own id, `find-<model>`) |
 | js/finds-world.js, js/finds-look.js, js/finds-ui.js, finds.css | Their places at the kerb and the reveal; the dust, rust, primer and interior light on the car; rumour card, Rumours page, restoring rows in the garage |
 | js/stash.js, js/stash-world.js, js/stash-ui.js | Hidden parts that are not road legal: data, levels and rules; the props with a red lantern; the card, Rumours rows and Back room screen. Fitted parts are `state.cars[id].mods`, found ones `state.stash`; both only exist once there is something in them |
+| js/takedown.js | Takedowns: the push, the spin, fans and nitro, the slow shot and its camera. `camp.takedown` |
 | js/clash.js | Rivals on the loop hitting traffic and each other, and what it does to the driver |
 
 ## Things that bite
@@ -237,6 +260,39 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 - Every instrument call in `step`, `play2` and `play3` (music.js) goes through `part(b, name)`: a new one must too, or it plays whatever the car does. With `b.parts` unset it is `b.I`. `b.parts` is now the leader's answer (bass, drums, brush, keys, guitar, tune, colour, solo), no longer `{ base, comp, lead, extra }`.
 - `groove.hit` is called from `camp.traffic` (near misses): it must draw no chance numbers. `row` and `idle` are on Rewind's tape.
 - `P.band` is set every frame by `conduct()` in main.js; `leader.free` means the whole band from the next bar.
+- A rival is out while `r.down > 0`; `r.wary` stays for the race. Both are in RIVAL in js/rewind.js. The slow shot sets `camp.pace` and a camera through `film` in main.js, as a replay does; a film replay comes first.
+- A film shows only what `list` in js/replay.js records. Something new that moves or lights up during a race, duel, time trial,
+  drag or jump must be added there and posed in `show`, or it stands still or is missing in the film.
+- Watching sets `camp.mode` to `'replay'`. Anything in main.js that runs by mode must treat it like a menu.
+- `Rig.update` takes `st.film(road, st)`: a camera given from outside. Keep it to `road()` so walls and roofs still hold.
+- A new marker, building or find on a road: `tools/taxi.mjs` checks that taxi places stay 30 m clear of them.
+- `camp.put` sends a passenger away (`taxi.moved`); a test that repositions during a ride uses `body.place`.
+- Anything new that a ride measures goes into `keep` in js/taxi-ui.js, or a rewind leaves it behind.
+- `P.duck(k)` turns the music alone down; never set the volume for an effect.
+- `figures(cheer, lift)` in js/crowd.js is shared with the passenger.
+
+## Small changes to shared files
+campaign.js (hooks only; `idle` also asks `taxi.riding`; `hud().goal` falls back to the passenger's), career.js (load `taxi`), menu.js (Records), lessons.js (two lines), crowd.js (`figures` exported with a `lift`, 0 for the crowd), faces.js (painting helpers exported), main.js (five characters in `jp`), rewind.js (`taxi.keep` in `counters`, `taxi.pose` in `draw3d`), music.js (`duck` gain and `P.duck`), index.html (taxi.css, module list).
+
+## Differences from the brief
+- "Sad (a quiet way round, the radio low)": the quiet way is a second place to pass through; the radio is turned down by the game, the player does nothing for it.
+- No pickups on the expressway, the bridge or the pass.
+- The car behind is not solid and ignores traffic: it only replays your own path.
+- The local save has a `from` key (js/sync.js). `saves.put` keeps it; anything that writes `mayonaka.campaign` another way drops it and the next start asks "Which save?".
+- A stored save is taken only if `Career` loses nothing of it (`keeps` in js/sync.js). A change that removes or lowers a saved field on loading makes a device refuse an older file as "newer": keep the field, or raise `v` and handle it.
+- `#menus > .cm-screen` takes every pointer. The paint shop switches that off for itself so the car can be touched.
+- The player's car is on layer 1: a raycaster needs `layers.enableAll()`.
+- The menu's key handler swallows Enter before a text field sees it: the code field is in a form.
+- A car's paint shader is patched only when it first gets a design. Change kit.js `alb=vC*uPaint;` and `wear` throws.
+- Give a car its parts through `career.worn(id)`, or it loses its design.
+- Events with `shadow` have `rivals: []`: their driver is not in `RIVALS`, so nothing else meets them. Code that reads
+  `e.rivals[0]` for a duel must look at `e.shadow` first.
+- A new habit or counter goes into `SEEN` in js/shadow-drive.js, or a rewind counts it twice.
+- A change to how rivals or the player drive moves the balance: run `page/shadow.js` with both habits.
+- Paints above `LOOK_MAX.paint` are prizes: 8 is the story's, 9 (`SHADOW_PAINT`) is theirs.
+- What a drive counts for the book goes into `Drive` (in rewind's `counters`), never straight into the save while driving. `camp.written()` writes it.
+- A car's look goes through `career.worn(id)`, or it shows no wear.
+- js/wear.js goes in just before `vec3 spec,amb=` in the car material, the same anchor js/finds-look.js uses. Each puts itself before the anchor and keeps it, so layers stack in the order they were added. A paint or sticker layer (task 32) should use the same anchor and be added when the car is built or dressed, before `setParts`, so wear lies on top. Wear reads `alb`, `gloss`, `mode` (7 paint; 0 black trim, scratches and scuffs only) and `vO`.
 - A placeholder cars file (cars-stub.js) and districts/stub.js document the interfaces; 2d-prototype/ is the first version, kept for reference.
 
 ## Saving usage

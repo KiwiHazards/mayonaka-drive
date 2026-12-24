@@ -5,7 +5,7 @@ Last updated 23 December 2026.
 Repository: https://github.com/KiwiHazards/mayonaka-drive (public), default branch `main`.
 
 ## Live
-Artifact "Mayonaka drive: Tokyo", https://claude.ai/artifact/WRfDi1CqaMZNJMfxJpdX91 (public). Everything in `main` up to the commit that wrote this line, version `1798073758-6d5d`.
+Artifact "Mayonaka drive: Tokyo", https://claude.ai/artifact/WRfDi1CqaMZNJMfxJpdX91 (public). Version `1798076112-46e3`: the same game as `main` and the website, with rewind, the radio and the small radio, and the band that follows your driving.
 Newest part: lessons and How to play, a clean screen while driving, the race map, reversing, hitboxes and walls. Drifting is new too: the handbrake turns the car for as long as it is held (90s and 180s), slides hold at 25 to 50 degrees and swing over, all in `swing` and `loosen` in js/drive.js, checked by `tools/slides.mjs`. While no slide is on, the physics are bit for bit what they were. Its feel has not been judged by hand. Before that: start-up screens (HZRDS Studios, Chameleon Camps, autosave notice, start screen), save account, autosave icon, FPS counter. Start-up smoothness and its sounds have not been judged on real hardware.
 
 ## Rewind
@@ -130,6 +130,181 @@ Open:
 - Rivals in highway battles do not follow: the battle ends when you take an exit.
 - Not tried on a phone.
 - Opening the campaign takes about a fifth longer than before (16 s instead of 13 on the test machine, with software drawing).
+
+## Film replays
+After a race, duel, time trial, drag race or the bridge jump (pink slips and rematches too) the results have **Watch it**:
+a film of 30 to 60 seconds. It always has the start, the end, the biggest slide, the closest pass and any jump; a short race,
+drag or jump is shown again slowly from other places. A director looks ahead in the recording, picks an angle that is clear
+for the whole shot and cuts on the half bar of the tune. Pause, Camera (the director, then each of the game's cameras), Slow,
+Photo from any moment, Leave. Keys Space, C, S, P, Esc and arrows; touch; a gamepad can pause, change camera and leave.
+
+Recording: every car's place ten times a second in floats, at most three minutes (the newest), about 2.3 MB with a full
+road. Never saved, thrown away on the next event or on driving off. Nothing else costs anything until Watch it is pressed.
+No physics, traffic, clock or money runs while watching, and everything moved is put back.
+
+**Slip roads and the parking garage's door:** both are shut during every event (`Campaign.shut` calls `ramps.open(false)`,
+`Door.step` lowers the shutter), and only events are recorded, so a film crosses neither. As a guard, should a car get
+through, the tape starts again on the other side. The downhill time trial inside the garage (`down4`) has its film.
+
+Checked (headless): places within 0.01 cm of the race over seven events; 100 cuts in each of districts 0 to 5 with no camera
+in a car and no wall between a director's camera and the car; money, save, cars, district and camera as before after leaving
+at any moment; real touches on every button at 390x844 and 844x390; casual 0.0 and physics identical against the live build.
+
+Not checked by a person:
+- How it looks moving: the timing of the cuts to the music, whether the angles are good television.
+- A real iPhone, a real gamepad, real frame rate, and the time the director takes to plan on a phone (it runs once, on the
+  press of Watch it).
+- A film after a pink slip race or a rematch (the button is hooked to their screens the same way).
+
+## Takedowns
+js/takedown.js. In a race (loop or street) or a highway battle, shove a rival into a wall or a car and he spins
+once, limps and gathers himself for 3.5 s. It counts when he hits within two seconds of your push. A push has to be meant:
+the wheel held at least 0.6 into his side with 1.5 m/s of sideways speed, or the gas into his tail at 5 m/s more than his.
+Round a corner downtown there is no side push. Worth 30 + 10 x chapter fans (rewind takes them back) and 0.6 s of nitro,
+with 150 fans more at the third. A rival who has been taken down keeps away from you. Never bosses (gen, kaoru, emi, tetsuya,
+sayo), duels, pink slips, rematches, tandems, drag races, jobs or free roam. Police only in Shake them.
+
+The slow shot: 1.2 s by the clock at a third speed from a camera beside him, the car steering itself. It waits for a calm
+moment (up to 1.2 s), is left out if there is none, is never closer than 15 s to the last one, and the brake or handbrake
+ends it at once. Off with reduced motion, or in Settings. A film of a race shows takedowns.
+
+The feel of a shove, the slowed sound and a film of a takedown have not been judged by a person.
+
+## Night taxi (task 25)
+From chapter 2 somebody waves at the kerb in free roam (Roppongi and the eight downtown streets, 25 named places). Stop beside them and the line at the top is theirs; Enter or a tap on the usual sign takes them. The GPS leads there (your own destination comes back afterwards), and stopping there pays.
+
+- Six moods, each a few rules on what is measured (`MOODS` in js/taxi.js): in a hurry (time, at most one knock), wants a thrill (near misses, slides, past 80 km/h), sleepy (no knocks, gentle weight), feeling low (by way of a quiet place, no knocks, under 90 km/h, no slides; the radio is turned down for the ride), knows the way (no destination shown, they call the turns; at most 1.45 times the shortest way), being followed (a black sedan drives where you have just been; lose it by 220 m).
+- Eight regulars, five rides each, two endings (pleased three times in five or not). Each is met once per page load ("a night"). 42 strangers' lines. 217 lines in all, the longest 61 characters.
+- Pay by distance, mood and chapter, plus a tip. A soft car (Royale) helps sleepy riders; a hard one (Gekko, Raiden, level 3 suspension, stiff springs) makes them grumble and the limit is tighter.
+- A marker (shop, event, meet) with somebody in the back: the first press says so, the second lets them out. An event, the map's travel, the pass, being caught by police or 7 minutes end a ride without a fare. While somebody is aboard `camp.idle` is false.
+- Records has the count and each regular met, with where they wait next or how their story ended. Two lines in How to play.
+- Save: `state.taxi = {n, good, earned, reg: {id: [rides, pleased]}}`, only once a ride has been finished.
+- Rewind takes back what a ride measures (time, knocks, near misses, slides, speed, the quiet place, the turns called, the black car). A pick-up and the end of a ride clear the tape, so no fare, story or passenger happens twice (`cut` in js/taxi-ui.js, as the garage door does).
+- A ride goes on over a slip road and into the parking garage; neither counts as a corner for the black car. The pass still ends a ride. Rewind is off on slip roads as before.
+- For a passenger who feels low only the music is turned down (`P.duck` in js/music.js, its own gain): the volume set and saved is never touched.
+- On phones the turn card is hidden for the few seconds a line is up, so nothing stacks down onto the road.
+
+Checked, on the branch joined with the live build and film replays (compared with /workspace/mayo-live): `tools/taxi.mjs` (every mood passes and fails; all 600 trips between places have a route with and without the slip roads, and 75 ways back from the expressways go over one; places 30 m clear of markers, the garage mouth and the slip roads; an hour of taxi at its very best 3.9 / 5.5 / 7.1 / 8.6 million yen in chapters 2 to 5 against 13.5 / 21.5 / 26.5 / 35.3 for events won again). `tools/page/taxi.js` (all 25 places; every mood both ways; a rewind with a passenger drives again 0.000 mm apart; over a slip road and into the garage and out; no line over two lines at 1280x720, 390x844, 844x390). The line and the small radio do not overlap at 1280x720 and 844x480. check.sh quick and keys, touch.mjs in both sizes, casual 0.0, physics identical, rewind.mjs, replay.mjs, rewind.js rules.
+
+Known: `tools/page/rewind.js PART=exact` reports one failure, "ramps: no car on a slip road", with and without night taxi (the same on claude/exciting-mendel-942r96 alone; `ONLY=ramps` passes). The hurry and thrill rides in the page test get three goes, because the automatic driver is sometimes boxed in or run into; the goes are printed.
+
+Not checked by a person:
+- By a person: whether the limits feel fair with keys, touch or a pad (the automatic driver is the only one who has tried), above all the time allowed, the thrill goal, how gentle "sleepy" wants you to be, and how hard the black car is to lose in real traffic.
+- The radio turned down, by ear (a quarter of its own loudness).
+- Frame rate on a phone. The cost is one figure, one light pool and, for one mood, one black sedan (built the first time, while stopped).
+- A real phone under load: where the line lands while the turn card, money and map are all up.
+
+## One save on every device (task 42)
+On the website, Save account has "Sync my devices": the save is kept as `mayonaka-save.json` in the owner's private repository (GitHub contents API), with a fine-grained key that stays in `localStorage['mayonaka.sync']` of each device. Off until set up: no request is made and nothing else changes. Hidden in the artifact.
+- Read at start-up (asked for as the page opens; the start screen waits at most 6 s after the city is built), and when the start screen or the page is returned to; written at most once a minute while playing, and once when the page is hidden or closed (`keepalive`).
+- No clocks decide. The local save carries `from` (the version it grew from); the file carries the hashes of earlier versions. Only one side gone on: that side wins, silently. Both, or a file that does not descend from this device's: "Which save?" with driver, chapter, money, cars, km and time. Never asked or replaced while driving: a question at start-up sits over the start screen; one found later waits for Sync now in Save account (refused while an event, chase or stake is on), and the campaign begins again from the taken save.
+- Whatever is replaced is kept on the device (`mayonaka.backup`, six, chosen-over ones last to go) and can be loaded under "Move a save by code". No room for a backup: nothing is replaced.
+- Refuses a repository that is not private (checked before every write, except the one on closing, which uses the last check), classic keys, a file it cannot read, and a file from a newer copy of the game: anything this copy would drop or cut down on loading (`keeps`), such as a new field, a car, or class X parts.
+- Move a save by code: Copy, Paste and Load are one press each; the save that was there is kept.
+- sw.js stores only the game's own files and font.
+
+Checked: `tools/sync.mjs 5000` with seeds 1, 2 and 3 (two or three devices, about 90,000 pieces of progress and 12,000 questions each run, offline, closing mid-request, 401/403/404/409/422/429/500, rate limit, broken file, public repository, full storage): nothing lost without a question, nothing thrown, the key only ever in the request header. Breaking the rules on purpose (never ask, no descent check, no backup) makes it fail. `tools/sync.mjs browser`: no request without a set-up, hidden with `window.claude`, two devices through the window, expired key, stop.
+
+Not checked by a person:
+- The real GitHub: every answer here is made up from its documentation. In particular CORS, the `keepalive` write on closing, and what a fine-grained key gets when a permission is missing.
+- A real iPhone or home screen app: paste button, password field, whether the closing write gets through (if not, the next start sends it).
+- The set-up steps against today's GitHub pages (names of buttons).
+- Two copies of the game of different ages against one repository (checked only with a made-up unknown field; the older copy stops syncing until reloaded).
+- Two tabs of the game open on one device still share one local save, as before; syncing asks before the older tab writes over the repository.
+
+Not done: no line in How to play (it is for the owner alone, and players who never open it see no change).
+
+
+
+Not checked by a person:
+- How it feels: whether a shove is easy enough on keys, touch, tilt and a pad, and whether 3.5 s and the slow shot are right.
+  The automatic driver is not a person. A player who steers hard into a rival by accident can take him down.
+- The sound at a third speed, and real frame rate.
+- Police takedowns in a long chase: rules are tested, but the automatic driver almost never does one (nine Shake them
+  runs: one shove, no takedown). police.js WHAT=shake differs between two runs of the same build, so it cannot show fairness.
+- A film replay of a takedown watched on screen (only the choice of moments is tested).
+
+**Paint shop** (garage, Look, "Paint shop: stickers and stripes"). Free. Per car: two-tone (7 areas), stripes (8 kinds), a number up
+to 999 in three styles, up to six of 40 stickers (side, place, size, turn, mirror, colour), 12 ready-made designs, and a code
+(`YK-…`, at most 118 characters) to copy or type in. Undo takes back the last whole change (a ready-made design, a typed code,
+taking everything off). On a phone a sticker is dragged on the car and pinched; everything also has buttons.
+
+The design is saved with the car as `cars[id].design`, a short list of numbers, only when there is one. It is cleaned on load; a
+broken one is dropped. It is drawn on one 512x512 canvas per car on screen, which the paint shader reads by projection from the
+left, right, top, nose and tail. Only painted panels take it: glass, wheels, carbon bonnets, unpainted roofs and bumpers do not
+(the Gekko's black roof shows nothing). Rivals, ghosts, the police car and the casual coupe have none.
+
+Not checked by a person:
+- A real phone: dragging, pinching, and copying the code with the clipboard inside the claude.ai sandbox.
+- A gamepad in the paint shop.
+- Pictures of a design on the start screen, in a film replay and in the car's own door mirrors; at the car meet the design was on
+  the car but too far off to judge. They all use the same car model.
+- Frame cost on a slow phone of repainting the canvas while a sticker is dragged.
+
+### A rival who learns you (task 28)
+A driver with no name counts four habits and drives six duels with them, from chapter 3. Events `shadow1` to `shadow6` at the
+end of `EVENTS` (late, beside, closed streets): First page to Last page, each opened by winning the one before, on four loop
+roads and two downtown courses. ¥1.9m to ¥2.4m and 1,400 to 1,900 fans. A card on the road says they have written; the line
+is on the event card and in Messages, worked out from the counters at the moment you read it. After each duel one sentence
+says what they had learned and how often you did it that night. Winning the sixth gives their name (Mio Kazuhara, who counts
+cars for the city) and their paint, Last count. They are never taken down. Films record the duels.
+
+| Habit | Counted as | What their car does with it |
+|---|---|---|
+| Side you pass on | a car beside you going from ahead to behind | ahead of you, sits towards that side |
+| Braking | each brake for a bend: late or with room to spare | carries more (up to 10%) into bends |
+| Nitro | each burn over 0.4 s: first or second half of the run | keeps theirs for that half and answers yours |
+| Somebody behind you | you move across within 2 s, or hold your line | behind you, shows one side and takes the other, or goes straight for the room |
+
+Counted in races, duels and time trials driven to their end (their own duels too). Not in events left early, drag races,
+jumps, jobs, highway battles or free roam. Braking is not counted in downtown time trials. A count fades to 95% with each new
+one of its kind. A habit starts above 6 in 10 and four sightings. Tonight's driving counts at once: do the other thing once
+and they are unsure, twice and they are caught out (they lift). Duel 1 is at half strength, duel 6 at full.
+Their car is matched to yours (`TUNE` in js/shadow-drive.js, `skill` in js/shadow.js, `lift` per event) and never pulls
+harder than it can.
+
+Checked with tools/page/shadow.js (racer.js and citypilot.js at pace 0.9, four runs a duel, each driven again from the same
+numbers with nothing counted):
+
+| | Wins, counted | Wins, nothing counted |
+|---|---|---|
+| Takes turns at each habit | 20 of 24 | 20 of 24 |
+| Always the same (left, late, early nitro, moves across) | 10 of 24 | 19 of 24 |
+
+By duel for the one who repeats: 2, 4, 0, 3, 1, 0 of 4. It gets harder overall but not evenly: the roads differ.
+Node: tools/shadow.mjs, 151,641 checks (forgetting, saves, every line against its counters, the events). In the game
+(`PART=flow`): counted only at the end, a rewind takes back the tally, no pull above the car's, a film, the card, the save.
+Each of the six ends rightly: far behind and wrecked do not end it, the line does. Casual 0.0, physics identical, keys, touch
+at both sizes.
+
+Not checked by a person:
+- Whether a person feels the cover, the feint and the saved nitro. Only numbers say they do something.
+- Whether a person's braking falls into late and early as the automatic driver's does.
+- Sound, frame rate, real phones. The card on a phone sits where the answering machine's card does, over the upper road.
+- The balance for other cars than a Kagero with level 2 engine, tyres and nitro, and for a slower or faster driver.
+- Without a nitro bottle the nitro habit is never counted and they have none either.
+
+## Your car remembers (task 27)
+Every campaign car keeps a book (`state.cars[id].tale`, only once there is something in it): how it came (first car, bought, found, won on pink slips, with three lines from the old owner), first win, bosses, dawn targets, the car book completed, highway battles and takedowns (once a rival), worst hit, longest slide, most close calls, longest jump, police heat shaken off, night taxi rides, distance marks, nights out, pink slips lost and won back, repairs. At most 40 lines a car, the least important go first. It is told under the goals in the garage and on the car book page.
+- What a drive does (hits, slides, close calls, takedowns, kilometres, wear) is held back and written only at an end: an event's end or leaving it, a garage, meet or title visit, closing the page. rewind.js keeps those counters, so what is taken back never reaches the book.
+- Wear is looks only: stone chips on the nose and behind the front wheels (from kilometres and knocks), scratches along the sill and scuffed corners (from walls), a panel that does not quite match after a hit of 7 m/s or more. One more layer in the paint shader (js/wear.js), seeded by the car; no new draw calls, geometry or textures. Never in casual mode.
+- Garage: "Repair" (¥15,000 to ¥60,000, asked twice like everything there), or leave it. A repair is a line in the book.
+- Car meet: showing a car with a book pays 2 extra fans a line (6 more if worn, 60 at most), and whoever stops says something about a real line of it.
+- Speed, setup, rating and worth are untouched.
+
+Checked: `tools/history.mjs` (seven full books 4.2 KB; broken and random tales cleaned without throwing; save round trip and sync's test; spec, rating, setup and value identical; pink slips carry the books); `tools/reads.mjs` over it and ten other tests, all read back whole; `page/history.js` rules in the game; `page/rewind.js PART=exact TIMES=20` with the pending counters added to what is compared, 0.000000 mm and all equal; physics identical to live; casual mode 0.0; keys, saves, touch at both phone sizes; stills of all seven cars.
+
+Not checked by a person:
+- A real screen: whether the wear reads as honest at the pixel size on a phone, and how often a real player earns each mark. The thresholds (`wearOf`, `PANEL_HIT`) are guesses checked only with made-up drives.
+- Frame rate on an iPhone (the layer only runs on car paint pixels).
+- The lines, by a reader who did not write them.
+- Two devices merging books: sync takes one save whole, as before.
+
+Left out or different:
+- A rival driving a car won from you shows no wear (their book still comes back with the car).
+- Cars already owned before this have no "how it came" line.
+- The 6 KB is for the seven models; all thirteen cars with 40 lines each would be about 8 KB.
+- Changed tests: `page/slips.js` compares a won-back car without its book (which has grown by two lines, checked separately); `page/rewind.js` compares more.
 
 ## Lines that begin at the car (road and maps)
 

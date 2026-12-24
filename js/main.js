@@ -618,6 +618,7 @@ function poseHero(dt) {
     pose.roll = S.roll;
     unit.o.update(pose);
   }
+  if (S.camp) camp.replay.pose(g); // records, or poses from the film
   g.updateMatrixWorld(true);
   U.uHead.value.set(0, 0.62, Math.max(-2.3, hero.specs?.head?.[0][2] ?? -2.3)).applyMatrix4(g.matrixWorld);
   U.uHeadDir.value.set(0, -0.035, -1).transformDirection(g.matrixWorld);
@@ -673,6 +674,7 @@ function frame(dt, full) {
     up: (S.camp && S.air) || 0,
     nos: (S.camp && S.nos) || 0,
     calm,
+    film: S.camp && !S.photo ? camp.replay.film || camp.takedown.film : null,
     door: S.camp && camp.door.open,
   });
   tendTower();
@@ -689,7 +691,7 @@ function frame(dt, full) {
       const p = g.worldToLocal(tmpV.copy(cam.position));
       g.visible = Math.abs(p.x) > 1.6 || Math.abs(p.z) > t.len / 2 + 0.5 || p.y > 3.6;
     } // never look out from inside another car
-  const inside = rig.id === 'cockpit';
+  const inside = rig.id === 'cockpit' && !camp?.takedown.film;
   hero.group.traverse(o => {
     if (o.userData.hideInside) o.visible = !inside;
   });
@@ -700,7 +702,7 @@ function frame(dt, full) {
   rain.visible = S.rain > 0.02;
   spray.visible = (rain.visible && !rig.inside()) || (rain.visible && rig.id === 'wheel');
   spray.material.uniforms.uSpeed.value = S.v;
-  if (S.camp && camp.mode !== 'show') fxCar(dt);
+  if (S.camp && camp.mode !== 'show') camp.replay.on ? camp.replay.fx(dt) : fxCar(dt);
   fx.update(dt, cam, S.t);
   rain.material.uniforms.uVel.value.copy(V3(0, 0, -S.v).transformDirection(hero.group.matrixWorld)).multiplyScalar(S.photo ? 0 : S.v);
   info.s = S.s;
@@ -886,6 +888,8 @@ function makeCampaign(saved) {
       scene,
       defs: DEFS,
       enter,
+      district: () => D,
+      photo: on => photo(on),
       roll,
       lampsNear,
       lighten,
@@ -992,6 +996,7 @@ function makeCampaign(saved) {
       covered: () => radioUI.isOpen, // the radio panel counts as a menu
       radio: () => openRadio(true),
       where: () => ({ di: S.di, s: S.s, road: S.road }),
+      replay: () => camp.replay,
       racing: () => (camp.mode === 'run' && !camp.ev.slip && !camp.ev.mail ? camp.ev.id : null),
       rematchOn: () => (camp.mail.on && camp.mode !== 'done' ? camp.ev.rivals[0] : null),
       rematchBusy: () => (camp.slips.on ? 'Finish the pink slip race first' : camp.battle.on ? 'Finish the battle first' : null),
@@ -1031,9 +1036,10 @@ function makeCampaign(saved) {
         else fade(out); // the night comes back unseen
       },
       focus: (what, level) => camp.workshop.focus(what, level),
+      paintKit: () => ({ THREE, hero: () => hero, camera: rig.cam, canvas: $('view') }),
       preview: (id, look, parts) => {
         if (camp.mode !== 'show') {
-          if (!['garage', 'dealer', 'tune', 'look', 'gauges', 'gps', 'setup', 'mods'].includes(menu.screen)) return;
+          if (!['garage', 'dealer', 'tune', 'look', 'gauges', 'gps', 'setup', 'mods', 'livery'].includes(menu.screen)) return;
           if (menu.screen === 'setup' && (camp.mode !== 'roam' || camp.battle.on)) return; // a setup may be changed in the middle of a race
           showroom(menu.screen);
         } else if (menu.screen === 'dealer' ? camp.showing !== 'dealer' : camp.showing === 'dealer') showroom(menu.screen);
@@ -1099,8 +1105,11 @@ function settings() {
     gear = mk('button', { type: 'button', className: 'cm-btn' }),
     law = mk('button', { type: 'button', className: 'cm-btn' }),
     wipe = mk('button', { type: 'button', className: 'cm-btn', textContent: 'Start the campaign over' }),
-    band = mk('button', { type: 'button', className: 'cm-btn' });
+    band = mk('button', { type: 'button', className: 'cm-btn' }),
+    shot = mk('button', { type: 'button', className: 'cm-btn' });
   const say = () => {
+    const td = camp.takedown;
+    shot.textContent = 'Takedown slow shot: ' + (td.calm ? 'off, reduced motion' : td.shots ? 'on' : 'off');
     band.textContent = radio.state.follow ? 'Music follows your driving: on' : 'Music follows your driving: off';
     gear.textContent = camp.manual ? 'Gears: manual, Q and E' : 'Gears: automatic';
     law.textContent = camp.police.on ? 'Police: on' : 'Police: off';
@@ -1112,6 +1121,10 @@ function settings() {
   };
   band.onclick = () => {
     radio.set('follow', !radio.state.follow);
+    say();
+  };
+  shot.onclick = () => {
+    camp.takedown.set(!camp.takedown.shots);
     say();
   };
   law.onclick = () => {
@@ -1183,7 +1196,7 @@ function settings() {
   addEventListener('quality-changed', sayBoth);
   sayBoth();
   addEventListener('radio-closed', say); // the panel has the same switch
-  el.replaceChildren(...thumbs.rows(mk), how, acc, fps, qual, saver, gear, law, nights, band, dl, wipe);
+  el.replaceChildren(...thumbs.rows(mk), how, acc, fps, qual, saver, gear, law, nights, band, shot, dl, wipe);
 }
 /** The car stands on the street outside the shop while you choose */
 const SHOW = {
@@ -1278,6 +1291,7 @@ const painted = () =>
 async function syncSave() {
   const s = await saves.best();
   if (s && s !== saves.local && !S.run) camp.career.replace(s);
+  await account?.ready(); // the repository, if the owner set one up (js/sync.js)
 }
 const showFps = on => {
   corner.setFps(on);
@@ -1471,6 +1485,7 @@ function leaveMode() {
   document.body.classList.remove('driving', 'camp', 'bare', 'menu');
   menu.hud(null);
   rig.snap = true;
+  account?.home();
 }
 /** The start screen again, or the whole start-up with its logos */
 function toTitle(logos) {
@@ -1521,7 +1536,7 @@ function ui(now) {
   $('gear').textContent = S.run ? (S.v < 0.4 && !S.camp ? 'N' : S.gear) : 'P';
   if (S.camp) {
     lessons.update(Math.min(0.2, (now - (ui.was || now)) / 1000));
-    menu.hud(menu.isOpen || camp.mode === 'show' || camp.mode === 'ending' || S.photo ? null : camp.hud());
+    menu.hud(menu.isOpen || camp.mode === 'show' || camp.mode === 'ending' || camp.mode === 'replay' || S.photo ? null : camp.hud());
     document.body.classList.toggle('menu', menu.isOpen);
   }
   const e = (ui.e ||= $('eq').getContext('2d')),
@@ -1900,6 +1915,7 @@ function loop(now) {
   corner.frame((now - last) / 1000);
   const raw = (now - last) / 1000 || 0.016,
     dt = Math.min(0.05, raw) * (S.camp ? camp.pace : 1);
+  if (S.camp) camp.takedown.tick(raw); // the slow shot is short by the clock too
   last = now;
   const idle = document.hidden || menu.isOpen || S.photo || !!hop || document.body.classList.contains('intro');
   if (quality.frame(raw, { idle, camp: S.camp })) setLevel();
@@ -1925,11 +1941,11 @@ function loop(now) {
       }
     }
   }
-  if (S.camp) guide.update(dt, !menu.isOpen);
-  frame(S.photo ? 0 : dt);
+  if (S.camp) guide.update(dt, !menu.isOpen && camp.mode !== 'replay');
+  frame(S.photo ? 0 : S.camp && camp.replay.on ? camp.replay.dt : dt);
   if (S.camp) {
     const b = camp.body,
-      live = !menu.isOpen && camp.mode !== 'show' && camp.mode !== 'ending';
+      live = !menu.isOpen && camp.mode !== 'show' && camp.mode !== 'ending' && camp.mode !== 'replay';
     menu.gps.update(dt, live && !S.photo ? { road: S.road, s: b.s, lat: b.lat, psi: b.psi, v: b.speed } : null);
     P.engine?.({
       voice: b.spec.voice || 'four',
@@ -1948,7 +1964,7 @@ function loop(now) {
     camp.heli.sound(live && !S.photo);
     P.skid?.(live && !S.photo ? clamp((b.slip - 0.22) * 1.2 + b.lock * 0.5, 0, 1) * clamp(b.speed / 10, 0, 1) : 0, S.rain);
   }
-  thumbs.extra(S.camp && !menu.isOpen ? camp : null);
+  thumbs.extra(S.camp && !menu.isOpen && camp.mode !== 'replay' ? camp : null);
   ui(now);
   if (now - (loop.w || 0) > 110) {
     loop.w = now;
@@ -1980,7 +1996,7 @@ async function boot(data) {
   bar(0.1, 'Warming up');
   await tick();
   const jp =
-    '爺遠面封鎖独記録教習、。〜ぁあぃいぅうぇえぉおかがきぎくぐけげこごさざしじすずせぜそぞただちぢっつづてでとどなにぬねのはばぱひびぴふぶぷへべぺほぼぽまみむめもゃやゅゆょよらりるれろゎわゐゑをんァアィイゥウェエォオカガキギクグケゲコゴサザシジスズセゼソゾタダチヂッツヅテデトドナニヌネノハバパヒビピフブプヘベペホボポマミムメモャヤュユョヨラリルレロヮワヰヱヲンヴヵヶヷヸヹヺ・ー一丁三下不丑中串丸丹主乃也乱予二五井交京人今会価倉倶健備先光入全八公六兵円冴冷処出分切列初制刺刻前劇力動勝北千午半南占印原取口古台司名呑周味咲品員哲唄唐喫営噌四回団囲図国園地堂場塔塗塩士声売夏多夜夢大天太夫央奏奴姫子安定宝室宮宵宿寄富対寿将小局居屋山岸島川工差巳市席帯常平底店度座庫康彗影後心必急恋想意慎戸所手打拍揚摩放整文料新旅日明星映春時曜曲書替最月有朝木本杯東板枝校根桃桜棋森業極楽横樺橋橘機檬檸次歌歓止正武歩歯水永求汐江池決河油泉注洋浜浦海深渋港湘湯湾満源溜滑滞演漬潮瀬灯炉炒点烏焼煎煙煮熟熱燗牡物特状猫玉王珀珈珠理琥琲環生産田男町画番白百盛盤目直看真石碁確社祭禁福秀科穴空立端第筏管篠紅純紫絵絹緑線練美羽老職肉肌胃腐腸舗舟航船色芝花苑英茜茶荒荘華落葉蔵薇薔薫薬藤蘭虫蛸行街衛衣装西見覧観計記設話謡谷豆負貨販貸賊質赤走足路身車転輸辛辰込迎送逆通速運道邪部都酒醤野金鉛銀錨録長門閉間闘陸階際雀雨雪雫雲電青非靴鞄音風飛食飯餃館首馬駅駐高魚鮑鮨鮪鯛鰹鳥麦麺麻黒龍－２４万亭保免具内凪化卓合呉命和器型堀夕外婦家屑属岩嵐嶺帆年広廊弦徒御房技数斗昭晴服末村松柳栗比気汽波流火焙無版留発發神秋税筆粧紳絶翠自菓葵藍虎虹衆術譜貴賞超遊銘限雅霧露靖響須飲飾香鳳鳴鶏鶴巻政磁勤断早稽終角賃連蛍測橙始過給圧警告追加照号商噂師律暁材架洗艇調資騒豪上彩林緒袋軽集検証鷹稲妻付受性能省代沈沢濡起久九事仕住囮圭坂尾峰帳旧昔智桟渡礼筒簿署翔者若誠護郎振総停令跡察峠隧登遥麓幅減少標展望了段折体像基利敗傍溝灰燃用競箱裏伝再守戦言愛信跳躍建旋渦螺同岡巡斉査消紛締闇戻曙十崎机窓境奈季零雷格規載弁当炎燕陽鼓写';
+    '爺遠面封鎖独記録教習、。〜ぁあぃいぅうぇえぉおかがきぎくぐけげこごさざしじすずせぜそぞただちぢっつづてでとどなにぬねのはばぱひびぴふぶぷへべぺほぼぽまみむめもゃやゅゆょよらりるれろゎわゐゑをんァアィイゥウェエォオカガキギクグケゲコゴサザシジスズセゼソゾタダチヂッツヅテデトドナニヌネノハバパヒビピフブプヘベペホボポマミムメモャヤュユョヨラリルレロヮワヰヱヲンヴヵヶヷヸヹヺ・ー一丁三下不丑中串丸丹主乃也乱予二五井交京人今会価倉倶健備先光入全八公六兵円冴冷処出分切列初制刺刻前劇力動勝北千午半南占印原取口古台司名呑周味咲品員哲唄唐喫営噌四回団囲図国園地堂場塔塗塩士声売夏多夜夢大天太夫央奏奴姫子安定宝室宮宵宿寄富対寿将小局居屋山岸島川工差巳市席帯常平底店度座庫康彗影後心必急恋想意慎戸所手打拍揚摩放整文料新旅日明星映春時曜曲書替最月有朝木本杯東板枝校根桃桜棋森業極楽横樺橋橘機檬檸次歌歓止正武歩歯水永求汐江池決河油泉注洋浜浦海深渋港湘湯湾満源溜滑滞演漬潮瀬灯炉炒点烏焼煎煙煮熟熱燗牡物特状猫玉王珀珈珠理琥琲環生産田男町画番白百盛盤目直看真石碁確社祭禁福秀科穴空立端第筏管篠紅純紫絵絹緑線練美羽老職肉肌胃腐腸舗舟航船色芝花苑英茜茶荒荘華落葉蔵薇薔薫薬藤蘭虫蛸行街衛衣装西見覧観計記設話謡谷豆負貨販貸賊質赤走足路身車転輸辛辰込迎送逆通速運道邪部都酒醤野金鉛銀錨録長門閉間闘陸階際雀雨雪雫雲電青非靴鞄音風飛食飯餃館首馬駅駐高魚鮑鮨鮪鯛鰹鳥麦麺麻黒龍－２４万亭保免具内凪化卓合呉命和器型堀夕外婦家屑属岩嵐嶺帆年広廊弦徒御房技数斗昭晴服末村松柳栗比気汽波流火焙無版留発發神秋税筆粧紳絶翠自菓葵藍虎虹衆術譜貴賞超遊銘限雅霧露靖響須飲飾香鳳鳴鶏鶴巻政磁勤断早稽終角賃連蛍測橙始過給圧警告追加照号商噂師律暁材架洗艇調資騒豪上彩林緒袋軽集検証鷹稲妻付受性能省代沈沢濡起久九事仕住囮圭坂尾峰帳旧昔智桟渡礼筒簿署翔者若誠護郎振総停令跡察峠隧登遥麓幅減少標展望了段折体像基利敗傍溝灰燃用競箱裏伝再守戦言愛信跳躍建旋渦螺同岡巡斉査消紛締闇戻曙十崎机窓境奈季零雷格規載弁当炎燕陽鼓写哀愁激眠迷招頁澪履歴';
   try {
     await Promise.race([document.fonts.load('16px DotGothic16', jp), new Promise(r => setTimeout(r, 4000))]);
   } catch {}
@@ -2011,7 +2027,26 @@ async function boot(data) {
     busy,
     sync: syncSave,
     load: loadSave,
+    // another device's save (js/sync.js). keep() writes it to this browser
+    apply: keep => {
+      const on = S.camp;
+      if (on) leaveMode(); // which saves what was here: before the other is written
+      const done = keep();
+      if (done) {
+        camp.career.replace(saves.local);
+        camp.slips.replaced();
+      }
+      if (on) startCampaign();
+      else if (done && S.show) {
+        title.on(); // the other save's car on the start screen
+        const who = document.querySelector('#intro .in-who');
+        if (who?.textContent) who.textContent = whose();
+      }
+      return done;
+    },
+    fresh: () => S.run && S.camp && camp.save(),
   });
+  account.begin();
   settings();
   showFps(S.fps0);
   lessons = createLessons({

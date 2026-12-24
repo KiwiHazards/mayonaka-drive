@@ -1,0 +1,91 @@
+/* Night taxi: one line at the top while driving, and its part of Records. */
+#taxi {
+  position: absolute;
+  left: 50%;
+  top: 8px;
+  translate: -50% 0;
+  z-index: 2;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(440px, calc(100cqw - 24px));
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 4px 10px;
+  background: var(--ui-hud, #1b0f24d9);
+  color: #f7ead8;
+  font-size: 14px;
+  line-height: 1.3;
+  text-align: left;
+  pointer-events: none;
+}
+#taxi[hidden],
+#taxi [hidden],
+.cm-open #taxi {
+  display: none;
+}
+#taxi canvas {
+  width: 45px;
+  height: 51px;
+  flex: none;
+  image-rendering: pixelated;
+}
+#taxi p {
+  margin: 0;
+}
+#taxi b {
+  font-weight: 400;
+  font-size: 12px;
+  color: var(--ui-gold, #ffd9a0);
+  display: block;
+}
+#taxi small {
+  display: block;
+  font-size: 12px;
+  color: var(--ui-peach, #ffb48a);
+  white-space: pre-wrap;
+}
+.cm .tx-one {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  justify-content: flex-start;
+}
+.cm .tx-one canvas {
+  width: 45px;
+  height: 51px;
+  flex: none;
+  image-rendering: pixelated;
+}
+.cm .tx-one span {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.cm .tx-one strong {
+  font-weight: 400;
+}
+.cm .tx-one small {
+  white-space: normal;
+}
+/* a phone held upright: the small line fits between the money and the buttons; somebody talking takes the whole width
+   for a few seconds, under the map and the speed, and the turn card steps aside so that the road stays clear */
+@media (hover: none) and (max-width: 560px) {
+  #taxi {
+    max-width: 190px;
+  }
+  #taxi.talk {
+    width: calc(100cqw - 16px);
+    max-width: none;
+  }
+}
+/* on any phone the turn card steps aside while a line is up, so that the two never stack down onto the road */
+@media (hover: none) and (max-width: 560px), (hover: none) and (max-height: 500px) {
+  #stage:has(#taxi.talk:not([hidden])) .gps-card {
+    visibility: hidden;
+  }
+}
+
+.tx-head {
+  margin-top: 16px; /* it follows a button */
+}
