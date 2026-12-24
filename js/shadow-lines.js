@@ -33,8 +33,13 @@ export const OPEN = [
 export const UNSEEN = 'I have not seen enough of you. Drive. I will watch.';
 export const MIXED = 'I looked for a pattern. Lately you have not given me one.';
 
-/** "About 8 times in 10, lately." True of the counter to the nearest tenth */
-export const often = share => `About ${Math.round(share * 10)} times in 10, lately.`;
+/** "About 8 times in 10, lately." True of the counter to the nearest tenth. Nothing else seen at all, or nearly: said plainly */
+export const often = share =>
+  share >= 0.995
+    ? 'Every time, lately.'
+    : share >= 0.95
+      ? 'Nearly every time, lately.'
+      : `About ${Math.round(share * 10)} times in 10, lately.`;
 
 /** The habits worth speaking of, the strongest first */
 export function known(h) {

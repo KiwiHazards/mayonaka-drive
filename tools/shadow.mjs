@@ -114,6 +114,8 @@ const lineCheck = (state, lines) => {
       ok(share > 0.6 && pair[0] + pair[1] > 3, line + ' against ' + pair);
       const said = /About (\d+) times in 10/.exec(line);
       if (said) ok(Math.abs(said[1] / 10 - share) <= 0.05 + 1e-9, said[0] + ' against ' + share);
+      if (/Every time, lately/.test(line)) ok(share >= 0.995, line + ' against ' + share);
+      if (/Nearly every time/.test(line)) ok(share >= 0.95, line + ' against ' + share);
     }
     ok(!line.includes('—') && !line.includes('–'), 'no long dashes');
   }
