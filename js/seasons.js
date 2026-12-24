@@ -43,7 +43,6 @@ export class Seasons {
   constructor(camp) {
     this.camp = camp;
     this.forced = null; // tests and stills: a season, '' for none, null to let go
-    this.shown = null;
     this.told = null;
     this.driven = 0;
     this.sync();
@@ -98,9 +97,11 @@ export class Seasons {
       return LEAVES * (1 - S.tun);
     return 0;
   }
-  /** The same for the GPS line, which lies along the lane: snow, never the leaves at the kerb */
+  /** The same for the GPS line, which lies along the lane: snow, never the leaves at the kerb. With a margin, so that its
+   *  advice holds for the hardest cars on the steepest bends (tools/line.mjs WET=1.15 SEE=1.75, and WET=0.3 SEE=0.6) */
   lineWet() {
-    return this.now === 'winter' ? this.wet() : 0;
+    const w = this.now === 'winter' ? this.wet() : 0;
+    return w && w + (w > 1 ? 0.6 : 0.3);
   }
   /** Where trees stand beside the road: the street, downtown and the pass. Not the expressway or the bridge */
   leafy(di) {

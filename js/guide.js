@@ -161,7 +161,7 @@ export function createGuide({ scene, S, camp, gps, setLayer }) {
       j = F.leg;
     if (Q.n < 2) return false;
     phase = (phase + F.moved) % 2500;
-    const damp = Math.round(Math.max(S.rain * 4, (camp()?.seasons.lineWet() || 0) * 4)) / 4;
+    const damp = Math.max(Math.round(S.rain * 4) / 4, camp()?.seasons.lineWet() || 0);
     if (!C.race) P = laid = level = null;
     else if (laid !== L || spec !== b.spec || wet !== damp) {
       P = pace(L, (spec = b.spec), (wet = damp));

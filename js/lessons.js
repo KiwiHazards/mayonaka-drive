@@ -167,6 +167,14 @@ const GUIDE = [
       ['Nitro', () => `${name('nos')}, with the gas on. It needs a nitro bottle: fit one at the garage if your car has none.`],
       ['Changing nights', 'Some nights bring heavy rain, fog, or a quiet 4 a.m. that pays extra. Events keep their own weather.'],
       ['Always clear', 'If you would rather, switch it off under Settings.'],
+      [
+        'Seasons 四季',
+        'The city follows your date: blossom, summer rain and fireworks, gold ginkgo, snow. Settings can keep one all year.',
+      ],
+      [
+        'Snow and leaves',
+        'On snow, and on fallen leaves at the kerb, free roam and season events grip a little less. The garage sells snow tyres.',
+      ],
     ],
   ],
   [

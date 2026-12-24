@@ -2004,7 +2004,7 @@ EVENTS.push(
     '夕立',
     'A warm downpour on the expressway, and a stopwatch.',
     [],
-    0.15,
+    0.3,
     { rain: true },
   ),
   SEASON(
@@ -2046,7 +2046,7 @@ EVENTS.push(
     '初雪',
     'The expressway before the ploughs. Less grip than rain: snow tyres earn their price here.',
     [],
-    0.1,
+    0.28,
   ),
   SEASON(
     'winter',
