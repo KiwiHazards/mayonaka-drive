@@ -8,6 +8,42 @@ Repository: https://github.com/KiwiHazards/mayonaka-drive (public), default bran
 Artifact "Mayonaka drive: Tokyo", https://claude.ai/artifact/WRfDi1CqaMZNJMfxJpdX91 (public). Everything in `main` up to the commit that wrote this line, version `1798065350-670a`.
 Newest part: lessons and How to play, a clean screen while driving, the race map, reversing, hitboxes and walls. Drifting is new too: the handbrake turns the car for as long as it is held (90s and 180s), slides hold at 25 to 50 degrees and swing over, all in `swing` and `loosen` in js/drive.js, checked by `tools/slides.mjs`. While no slide is on, the physics are bit for bit what they were. Its feel has not been judged by hand. Before that: start-up screens (HZRDS Studios, Chameleon Camps, autosave notice, start screen), save account, autosave icon, FPS counter. Start-up smoothness and its sounds have not been judged on real hardware.
 
+## Rewind
+Hold Backspace (X held on a gamepad, or the button by the minimap for three seconds after a crash) and the last eight seconds
+run backwards at 1.5 times; let go to drive on. Free in free roam, three times in races, time trials, drift events and tofu
+runs (tandems and street races among them). Off in duels, pink slips, rematches, highway battles, police chases, Shake them,
+hot pursuit, drag races, the bridge jump and the bar's jobs. A rewound run wins medals and money as usual, but sets no best
+time or score (an event first won that way says "no time yet" until a clean run), keeps no ghost and judges no dawn target. Rivals, traffic, tofu, score, clock and skill chain go back too,
+and money a chain or a crowd had already paid comes back out. So do the counts: tonight's list, near misses, kilometres
+(stats and car book) and the crowd's praise. How to play has two lines on it.
+
+The same input after a rewind gives the same drive (0.000000 mm, 100 times each through a tunnel, a turn at a crossing,
+weaving in traffic and a loop race; 20 times each for a time trial, street race, tofu, tandem and the pass).
+
+What goes back is one list, `world` in js/rewind.js. Chance: the numbers traffic and rivals draw are noted and drawn again.
+Sparks, sound and weather looks draw their own and are not kept.
+
+Limits:
+- The tape is cleared by travel, the garage, a new event, a change of night, a rival arriving or leaving in free roam, and a
+  police chase. Nothing before that can be gone back to. In a busy stretch of free roam this may make the eight seconds shorter.
+- Downtown, which cars are spawned depends on where the camera is. The camera is not put back, so far-off traffic may differ
+  after a rewind in the real game. The tests run without a moving camera.
+- The mechanic's notes, Gen's watching and the pacing of barn find rumours do not go back.
+- A task on tonight's list that is met in seconds then rewound stays met and paid, once. Speed trap money likewise (a record).
+- A gold medal won with a rewind counts for the finale and tonight's list like any other.
+
+Garbage: the ring is made once and nothing accumulates, but writing a frame leaves about 6 KB of short-lived numbers (10
+frames a second) and showing one 0.5 KB. A sampling profile puts over 90% in the generic field read `o[k]` in `fields`, where
+the engine boxes each decimal; not in `Reel.value`, closures or `indexOf`. Removing it needs a written-out copy function per
+kind of object, losing the one list, so it was left. tools/rewind.mjs fails above 9000 bytes kept or 1500 shown.
+
+Not checked by a person:
+- How it feels: speed of running back, the eight seconds, the 450 ms before X counts (a touch of X is still the clutch).
+- A real phone (the touch button was driven by made-up pointer events) and a real gamepad.
+- Real frame rate. See the garbage note below.
+- Downtown in the real loop, for the camera point above.
+- Police patrols that are about (not chasing) stay where they are while the rest goes back.
+
 ## Lines that begin at the car (road and maps)
 
 - js/leadline.js is the one place for it, pure and tested in Node (`tools/leadline.mjs`). `leadOn` walks from the nose, steering as a car would, on to the way laid by js/racingline.js; `createTurn` decides when to turn round, to which side and how far ahead, and keeps to it; `createFollow` serves the road, `createMapLine` the minimap and the full map (in pixels, from the arrow's point, the way back beside the arrow, with an arrowhead).

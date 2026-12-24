@@ -14,7 +14,7 @@ Plans for the next features, taken from the best racing games and some that are 
 | 27 | [Your car remembers](27-car-remembers.md) | medium | A |
 | 28 | [A rival who learns you](28-mystery-rival.md) | medium | A |
 | 29 | [Follow the sound](29-follow-the-sound.md) | medium | B |
-| 30 | [Rewind](30-rewind.md) | medium | A |
+| 30 | [Rewind](30-rewind.md) | medium | done |
 | 31 | [Seasons](31-seasons.md) | big | B |
 | 32 | [Custom paint](32-paint-shop.md) | big | B |
 | 33 | [Friend ghosts](33-friend-ghosts.md) | small | not wanted |
