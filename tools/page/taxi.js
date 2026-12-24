@@ -1,4 +1,4 @@
-// PORT=8123 node tools/page.mjs OUT page/taxi.js RUN=all|tour|moods
+// PORT=8123 node tools/page.mjs OUT page/taxi.js RUN=all|tour|moods|lines (the last: TOUCH=1 W=390 H=844 too)
 // The night taxi in the game. Nobody in casual mode or before chapter 2; somebody waves in chapter 2 and is picked up by
 // stopping and pressing Enter; every place is driven to by the automatic driver; every mood driven for real, to both ends;
 // the black car; the line at the top; leaving, events and saves.
@@ -152,6 +152,7 @@ step(1);
 const el = document.querySelector('#taxi p'),
   box = document.getElementById('taxi');
 box.hidden = false;
+box.classList.add('talk'); // as wide as when somebody is talking
 box.querySelector('b').hidden = false;
 box.querySelector('b').textContent = 'Mr Okuda';
 box.querySelector('span').hidden = false;
@@ -167,6 +168,7 @@ for (const t of every) {
 }
 out.push(`${every.length} lines, at most ${most} high at ${innerWidth}x${innerHeight}`);
 box.hidden = true;
+if (WHICH === 'lines') return [...out, bad.length ? 'FAIL\n' + bad.join('\n') : 'lines: all well'].join('\n');
 
 // ---- every place can be driven to and stopped at
 if (WHICH !== 'moods') {
@@ -223,7 +225,7 @@ if (WHICH !== 'tour') {
       while (t < 420 && taxi.riding && !(road() === p.road && Math.abs(b.s - p.s) < (k < legs.length - 1 ? 25 : 45))) {
         step(0.5, {}, () => {
           d.tick();
-          if (mood === 'sleepy' || mood === 'sad') C.clearTraffic(60); // this driver cannot brake gently for anyone
+          if (mood === 'sleepy' || mood === 'sad' || mood === 'tail') C.clearTraffic(60); // this driver cannot brake gently, or weave
         });
         t += 0.5;
         const q = document.querySelector('#taxi p');
