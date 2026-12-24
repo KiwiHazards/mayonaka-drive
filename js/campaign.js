@@ -40,6 +40,8 @@ import { Meet } from './meet.js';
 import { Workshop } from './workshop.js';
 import { Slips } from './slips.js';
 import { createMail } from './messages-ui.js';
+import { Shadow } from './shadow-drive.js';
+import { whoIs } from './shadow.js';
 import { CityRace } from './cityrace.js';
 import { DragRace } from './drag.js';
 import { Leap } from './leap.js';
@@ -150,6 +152,7 @@ export class Campaign {
     });
     this.slips = new Slips(this); // last, so it finds the meets
     this.mail = createMail(this); // messages from rivals and their rematches
+    this.shadow = new Shadow(this); // the rival who learns you
     this.rewind = new Rewind(this); // hold to go back (js/rewind.js)
     this.replay = new Replay(this); // film replays of an event, see js/replay.js
     this.takedown = new Takedown(this); // rivals pushed into traffic or a wall, see js/takedown.js
@@ -397,6 +400,7 @@ export class Campaign {
     this.rewind.reset();
     this.replay.reset();
     this.takedown.reset();
+    this.shadow.begin(ev);
     this.nights.start(ev);
     this.ev = ev;
     this.shut(ev);
@@ -413,7 +417,7 @@ export class Campaign {
     this.blackout.lit();
     this.fit();
     this.body.nitro = this.body.spec.nitro;
-    const field = (ev.rivals || []).map(r => RIVALS[r]).filter(Boolean),
+    const field = ev.shadow ? [whoIs(c.state)] : (ev.rivals || []).map(r => RIVALS[r]).filter(Boolean),
       n = field.length,
       slot = i => [ev.s + (14 - i * 5.5) * (ev.dir || 1), [-5.4, -2.1][i % 2]];
     if (ev.type === 'duel') this.put(ev.di, ev.s, -5.4, 0, ev.road);
@@ -477,7 +481,7 @@ export class Campaign {
     return h;
   }
   addRival(r, ev, s, lat, i) {
-    r = { ...r, ...this.career.rivalCar(r.id, ev.cls) }; // what they drive now
+    if (!ev.shadow) r = { ...r, ...this.career.rivalCar(r.id, ev.cls) }; // what they drive now
     const o = this.poolCar(r.car);
     o.setLook(r.look || {});
     o.setParts(Object.keys(r.parts || {}).length ? r.parts : this.career.rivalParts());
@@ -485,7 +489,7 @@ export class Campaign {
     // rivals drive cars that fit the event: tuned to sit near the player, a little up or down by skill
     const st = this.career.state,
       me = specOf(st.current, st.cars[st.current]?.parts), // parts only: your setup must not change how fast rivals are
-      own = specOf(ev.id && !ev.slip && !ev.mail ? RIVALS[r.id].car : r.car, ev.least ? { ...ALL3, ...RIVALS[r.id].parts } : {}), // in the story a car they won does not change how quick they are
+      own = specOf(ev.id && !ev.slip && !ev.mail && !ev.shadow ? RIVALS[r.id].car : r.car, ev.least ? { ...ALL3, ...RIVALS[r.id].parts } : {}), // in the story a car they won does not change how quick they are
       spec = { ...own },
       skill = r.skill + (ev.lift || 0), // old friends have been practising
       want = ev.skill ?? skill - 0.012 * (5 - ev.chapter),
@@ -498,6 +502,7 @@ export class Campaign {
     spec.gears = own.gears.map(g => g * top);
     if (ev.slip) this.slips.tune(spec, me, own);
     if (ev.mail) this.mail.tune(spec, me, own, ev);
+    if (ev.shadow) this.shadow.tune(spec, me, own);
     this.rivals.push({
       r,
       o,
@@ -524,6 +529,7 @@ export class Campaign {
       rpm: 3000,
     });
     if (ev.di === PASS) passRival(this.rivals[this.rivals.length - 1], ev, this.wet);
+    if (ev.shadow) this.shadow.ready(this.rivals[this.rivals.length - 1]);
   }
   clearRivals() {
     if (this.mode === 'run' && this.ev && this.career.left(this.ev.id, this.time)) this.time = 0; // for your notes
@@ -585,6 +591,7 @@ export class Campaign {
     res.ghost = this.ghost.finish(won && !why);
     if (ev.slip) this.slips.finish(won);
     res.mail = this.mail.raced(ev, won); // who was raced may ring; a rematch is settled
+    res.shadow = this.shadow.end(ev, won); // your habits are counted, once the run is driven to its end
     if (ev.type === 'job') this.ret = { di: this.E.S.di, road: this.road, s: this.body.s, lat: this.body.lat };
     else if (ev.road) {
       // carry on in the city: where you arrived, or back at the start
@@ -717,6 +724,7 @@ export class Campaign {
     this.taxi.step(dt);
     this.slips.step();
     this.mail.step(dt);
+    this.shadow.step(dt);
     if (this.mode === 'roam') this.look(dt);
     if (this.padGo) {
       this.padGo = false;
@@ -1311,8 +1319,9 @@ export class Campaign {
         }
         const out = r.down > 0; // taken down: see js/takedown.js
         if (out) want = Math.min(want, limp(this.takedown.out(r), r.v, dt));
+        if (r.most) want = this.shadow.loop(r, want, dt); // the one who learns you: lane, speed and nitro
         const dv = want - r.v,
-          a = dv > 0 ? Math.min(dv / dt, Math.max(0, accel(r.spec, r.v)) * r.pull) : Math.max(dv / dt, -r.spec.brake * 9.81);
+          a = dv > 0 ? Math.min(dv / dt, r.most ? this.shadow.pull(r) : Math.max(0, accel(r.spec, r.v)) * r.pull) : Math.max(dv / dt, -r.spec.brake * 9.81);
         r.brake = a < -2.5 ? 1 : 0;
         r.v = Math.max(0, r.v + a * dt);
         // at a stand after a crash it may still pull out round what it hit
@@ -1320,7 +1329,7 @@ export class Campaign {
           ? r.vl * 0.9
           : held
             ? r.vl * 0.9
-            : clamp((r.to - r.lat) * 1.5, -1, 1) * Math.min(Math.max(r.v * 0.13, r.sore > 0 ? 1.4 : 0), 5.2);
+            : clamp(((r.veer ?? r.to) - r.lat) * 1.5, -1, 1) * Math.min(Math.max(r.v * 0.13, r.sore > 0 ? 1.4 : 0), 5.2);
         r.vl += (vl - r.vl) * (1 - Math.exp(-dt * 5));
         r.vl = this.takedown.adrift(r) ?? r.vl; // shoved: see js/takedown.js
         r.lat = clamp(r.lat + r.vl * dt, -7, 7);

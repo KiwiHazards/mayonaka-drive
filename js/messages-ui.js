@@ -4,6 +4,7 @@ import * as M from './messages.js';
 import { RIVALS } from './career.js';
 import { PAINTS } from './fleet.js';
 import { RACE } from './slips.js';
+import { shadowMail } from './shadow-drive.js';
 
 const LIFT = [-0.047, -0.046, -0.046]; // a rival's engine and grip in the first, second and third rematch, on top of a pink slips race
 const mk = (tag, o = {}, ...kids) => {
@@ -129,7 +130,7 @@ export function createMail(C) {
 export function mailHub(hub, { career, button, h, icon, go, act, close, sound }) {
   const s = career.state,
     menu = hub.querySelector('.cm-menu');
-  if (s.mail?.box.length) {
+  if (s.mail?.box.length || s.shadow?.told) {
     const n = M.unread(s),
       b = button(
         [
@@ -211,6 +212,7 @@ export function mailScreen({ career, button, h, panel, sound, back, close, act, 
     '留守電',
     [
       h('p', { class: 'cm-note mail-note', text: 'The answering machine at Night Owl Tuning. Any phone will play it.' }),
+      shadowMail(career, h),
       M.inbox(s).map(m =>
         h(
           'article',

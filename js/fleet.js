@@ -57,6 +57,7 @@ export const PAINTS = [
   { name: 'Lemon', jp: '檸檬', hex: '#f0c020' },
   { name: 'Graphite', jp: '黒鉛', hex: '#30343e' },
   { name: 'Night rain', jp: '夜雨', hex: '#0a1730', lit: '#0d2748' }, // a gift, never sold: GIFT_PAINT in story.js
+  { name: 'Last count', jp: '集計緑', hex: '#0f4a3c', lit: '#16705a' }, // a prize: SHADOW_PAINT in shadow.js
 ];
 export const WHEELS = [
   { name: 'Stock', jp: '純正' },

@@ -3,6 +3,8 @@ import { createTuner, createSlideGauge, createRide } from './tuner.js';
 import { createGps } from './gps.js';
 import { createBar } from './bar.js';
 import { GIFT_PAINT, jobById } from './story.js';
+import { SHADOW_PAINT } from './shadow.js';
+import { shadowCard, shadowResult } from './shadow-drive.js';
 import { createBench, LIGHTS } from './gauges.js';
 import { createGuideBench } from './guide.js';
 import { ghostRow, ghostFact, ghostHud } from './ghost.js';
@@ -827,6 +829,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
             { class: 'cm-swatches' + (key === 'paint' ? ' paint' : '') },
             names_[key].map((name, i) => {
               if (key === 'paint' && i === GIFT_PAINT && !career.gift) return null;
+              if (key === 'paint' && i === SHADOW_PAINT && !career.page) return null;
               const next = { ...wear, [key]: i },
                 cost = career.lookCost(id, { [key]: i }),
                 on = wear[key] === i;
@@ -1696,6 +1699,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
             }),
           )
         : null,
+      e.shadow ? shadowCard(career, e, h, carName('kagero')) : null,
       e.from ? said(e.from.before, e.from.who) : null,
       finaleNote(e),
       h(
@@ -1809,6 +1813,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     const first = e.rivals[0],
       quit = 'Good run. Same place, any night.';
     if (e.from) return r.medal ? said(e.from.after, e.from.who) : null;
+    if (e.shadow) return shadowResult(career, r, h);
     if (e.says) return said(r.medal ? e.says[first][1] : quit, first);
     return e.type === 'duel' ? said(r.medal ? RIVALS[first].after : quit, first) : null;
   };

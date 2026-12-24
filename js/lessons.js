@@ -191,6 +191,8 @@ const GUIDE = [
       ['Highway battle', () => `Get close behind and flash your lights: ${name('flash')}. Line up at 80 km/h, then go.`],
       ['Win it', 'Be 200 m ahead, or in front after 5 km. Stopping, turning round or entering a shop gives up.'],
       ['Next time', 'Beat someone and they come back a little faster. Losing costs nothing.'],
+      ['No name', 'From chapter 3 someone writes. They count which side you pass, when you brake, where the nitro goes, what you do when followed.'],
+      ['Six pages', 'Six duels against what they counted. Do the thing they are not waiting for.'],
       ['Car meet', 'Stop at Shiokaze Parking on Tokyo Bay. See their cars, challenge one, or show yours once a night: every 10 km.'],
       ['Gamepad menus', 'Start enters a place you have stopped at. D-pad moves, A chooses, B goes back.'],
       ['Pink slips', 'From chapter 2 a rival at a car meet may race you for keeps. You pick the car you put up, and confirm twice.'],
