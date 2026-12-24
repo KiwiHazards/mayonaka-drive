@@ -1,0 +1,79 @@
+/* The last train's line of stations, at the top of the screen (js/train.js). Part of the campaign's HUD (.cm-hud). */
+.hud-train {
+  position: absolute;
+  top: 92px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  color: #fff4dc;
+  text-shadow:
+    0 1px 0 #14101e,
+    0 0 8px #14101e;
+  white-space: nowrap;
+  pointer-events: none;
+  font-size: 13px;
+  line-height: 1.2;
+}
+.hud-train[hidden] {
+  display: none;
+}
+.hud-train .tr-line {
+  display: flex;
+  gap: 22px;
+  position: relative;
+  padding: 2px 0;
+}
+.hud-train .tr-line::before {
+  content: '';
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  top: 50%;
+  margin-top: -1px;
+  height: 2px;
+  background: #3fae74;
+  box-shadow: 0 1px 0 #14101e;
+}
+.hud-train .tr-line i {
+  position: relative;
+  width: 9px;
+  height: 9px;
+  background: #14101e;
+  border: 2px solid #9a92a8;
+}
+.hud-train .tr-line i.made {
+  background: #3fae74;
+  border-color: #b8ffd8;
+}
+.hud-train .tr-line i.next {
+  background: #ffc860;
+  border-color: #fff4dc;
+}
+.hud-train .tr-next {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+}
+.hud-train small {
+  font-size: 11px;
+  color: #d8cfe8;
+}
+.hud-train strong {
+  font-size: 20px;
+  color: #ffd070;
+  min-width: 2.8em;
+  font-variant-numeric: tabular-nums;
+}
+.hud-train .tr-note {
+  font-size: 11px;
+  color: #d8cfe8;
+}
+.hud-train.open .tr-note {
+  color: #ffd070;
+}
+.hud-train.late strong {
+  color: #ff6a5a;
+}

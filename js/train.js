@@ -2,7 +2,7 @@
 // doors close. The train is a timetable: where it is depends only on the event's clock, so it is always fair and goes back by itself
 // when the clock is rewound. The one thing the player changes: doors are held a second for someone close behind.
 // The timetable and the doors are pure data (Node too, tools/train.mjs). The railway, train and stations: js/districts/tracks.js.
-import { createRailway, createStops } from './districts/tracks.js';
+import { STATIONS, CARS, PITCH, createRailway } from './districts/tracks.js';
 
 export const LAP = 6420, // metres of the loop
   OFF = [0, 1920, 4140], // where each district begins on it (campaign.js G)
@@ -11,21 +11,15 @@ export const LAP = 6420, // metres of the loop
   HOLD = 1, // held for you, when you are this close behind
   CLOSE = 70,
   STOP = 14, // the train's nose stops this far past the line you must cross
-  AHEAD = 24, // and starts this far ahead of you
+  AHEAD = 90, // and starts this far ahead of you
   EASE = 6; // seconds to get up to speed, and to stop
 
-export const STATIONS = {
-  hoshimi: { di: 0, s: 1400, name: 'Hoshimizaka', jp: '星見坂' },
-  tsukikage: { di: 1, s: 900, name: 'Tsukikagebashi', jp: '月影橋' },
-  asanagi: { di: 1, s: 1800, name: 'Asanagi', jp: '朝凪' },
-  shioiri: { di: 2, s: 700, name: 'Shioiri', jp: '汐入' },
-  todai: { di: 2, s: 1500, name: 'Todaimae', jp: '灯台前' },
-};
+export { STATIONS };
 /** The three lines, by event. pace: the doors close at this many times the reference driver's time (career.parFn) */
 export const LINES = {
-  train2: { name: 'Shore line', jp: '潮風線', stops: ['todai', 'hoshimi', 'tsukikage'], pace: 1.12 },
-  train3: { name: 'Moon line', jp: '月影線', stops: ['hoshimi', 'asanagi', 'shioiri', 'todai'], pace: 1.12 },
-  train4: { name: 'Night loop', jp: '終夜環状線', stops: ['tsukikage', 'shioiri', 'todai', 'hoshimi', 'asanagi'], pace: 1.11 },
+  train2: { cls: 'B', name: 'Shore line', jp: '潮風線', stops: ['todai', 'hoshimi', 'tsukikage'], pace: 1.16 },
+  train3: { cls: 'A', name: 'Moon line', jp: '月影線', stops: ['hoshimi', 'asanagi', 'shioiri', 'todai'], pace: 1.16 },
+  train4: { cls: 'S', name: 'Night loop', jp: '終夜環状線', stops: ['tsukikage', 'shioiri', 'todai', 'hoshimi', 'asanagi'], pace: 1.17 },
 };
 
 export const loopAt = (di, s) => (((OFF[di] + s - SWAP) % LAP) + LAP) % LAP;
@@ -129,12 +123,11 @@ export class LastTrain {
     this.ev = ev;
     this.line = LINES[ev.line];
     const d = distances(ev),
-      par = e => camp.career.parFn(e, ev.cls);
+      par = e => camp.career.parFn(e, this.line.cls);
     this.run = new Run(d, timetable(ev, par));
-    this.stops = createStops(this.line.stops.map((id, i) => ({ ...STATIONS[id], d: d[i] })));
     this.beep = 0;
     const E = camp.E;
-    railway ||= createRailway(E);
+    railway ||= createRailway(camp);
     railway.show(this);
     this.draw();
     E.pop(`${this.line.name}: ${d.length} stations`, 'skill');
@@ -184,16 +177,17 @@ export class LastTrain {
       i = Math.min(this.count, n - 1),
       st = STATIONS[this.line.stops[i]],
       t = Math.max(0, this.time),
-      gap = r.nose(t) - c.gone - AHEAD;
+      ahead = r.nose(t) - c.gone, // metres the front of the train is past the car
+      tail = ahead - CARS * PITCH; // and its end
     return {
       line: this.line.jp,
-      stops: this.stops,
+      stops: this.line.stops,
       made: this.count,
       name: st.name,
       jp: st.jp,
       left: Math.max(0, r.shuts(i) - t),
       far: Math.max(0, r.d[i] - c.gone),
-      gap,
+      gap: tail > 0 ? tail : Math.min(0, ahead),
       open: t >= r.close[i] - DWELL && t < r.shuts(i),
       held: r.held[i] != null,
     };
@@ -235,7 +229,13 @@ export function createTrainHud() {
         [...dots.children].forEach((d, i) => (d.className = i < made ? 'made' : i === made ? 'next' : ''));
       }
       const gap = Math.round(Math.abs(h.gap) / 5) * 5,
-        train = h.open ? (h.held ? 'Doors held for you' : 'Doors open') : gap < 15 ? 'Train beside you' : `Train ${gap} m ${h.gap > 0 ? 'ahead' : 'behind'}`,
+        train = h.open
+          ? h.held
+            ? 'Doors held for you'
+            : 'Doors open'
+          : gap === 0
+            ? 'Train beside you'
+            : `Train ${gap} m ${h.gap > 0 ? 'ahead' : 'behind'}`,
         key = `${h.name}|${h.left.toFixed(1)}|${train}|${Math.round(h.far / 10)}`;
       if (key === last) return;
       last = key;

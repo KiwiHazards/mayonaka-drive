@@ -2,7 +2,7 @@
 // plan: surveys the three ring districts and prints where the line can run beside them (paste into PLAN in tracks.js).
 // check: every triangle of each district against the room the track, train and stations take, the whole way; the line against the other railways.
 // drive: every line driven by the automatic driver in the stock car of its class. CRASH=1: it stops dead once. rules: doors, hold, rewind, leaving.
-// shots: pictures from the driver's place (W, H from the environment). LINE=train2 AT=20,45 for one line at those seconds.
+// shots: pictures from the driver's place (W, H from the environment). ONLY=train2 TIMES='[20,45]' for one line at those seconds.
 const what = 'PART';
 const T = await import('./js/districts/tracks.js'),
   R = await import('./js/train.js'),
@@ -47,6 +47,7 @@ function survey(di, group, fine, fn) {
   };
   group.traverse(o => {
     if (!o.isMesh || o.isInstancedMesh || o.material.blending === THREE.AdditiveBlending) return;
+    for (let q = o; q && q !== group; q = q.parent) if (!q.visible) return; // the slip roads are shut in an event, and not drawn
     o.updateMatrixWorld(true);
     const P = o.geometry.attributes.position,
       I = o.geometry.index,
@@ -67,7 +68,7 @@ function survey(di, group, fine, fn) {
         c = (I ? I.getX(t + 2) : t + 2) * 3,
         far = (p, q) => Math.hypot(V[p] - V[q], V[p + 1] - V[q + 1], V[p + 2] - V[q + 2]),
         e = Math.max(far(a, b), far(a, c), far(b, c));
-      if (e > 900) continue;
+      if (e > 900 || Math.max(V[a + 1], V[b + 1], V[c + 1]) < 1.4) continue; // the ground: under anything the line does
       const k = Math.max(1, Math.ceil(e / fine));
       for (let u = 0; u <= k; u++)
         for (let v = 0; v <= k - u; v++) {
@@ -119,7 +120,7 @@ function others(di, path) {
 
 const lats = [],
   ys = [];
-for (let l = -20; l <= 6; l += 0.5) lats.push(l);
+for (let l = -29.5; l <= 6; l += 0.5) lats.push(l);
 for (let y = 2; y <= 13; y += 0.5) ys.push(y);
 
 if (what === 'plan') {
@@ -131,7 +132,7 @@ if (what === 'plan') {
       n = Math.floor((path.len - 604) / STEP) + 1,
       NL = 128,
       occ = new Uint8Array(n * NL * 52);
-    survey(di, D.world[di].group, 0.7, (s, lat, y) => {
+    survey(di, D.world[di].group, 0.45, (s, lat, y) => {
       const i = Math.round((s - from) / STEP),
         j = Math.floor((lat + 32) * 2),
         h = Math.floor((y + 4) * 2);
@@ -158,11 +159,11 @@ if (what === 'plan') {
         for (let b = 0; b < H; b++) {
           const lat = lats[a],
             y = ys[b],
-            l0 = lat - (station ? 5 : 2),
+            l0 = lat - (station ? 5 : 1.7),
             y1 = y + (station ? 4.6 : 3.9);
           let c = 0.04 * Math.abs(lat + 12) + 0.1 * Math.max(0, y - 3) + 0.2 * Math.max(0, -15 - lat) + (lat > -8 ? 0.35 : 0);
           if (lat > -9.5 && y < 7.5) c += 1000; // over the road: clear of the lorries
-          if (any(i, l0, lat + 2, y - 0.9, y1)) c += 1000;
+          if (any(i, l0, lat + 1.7, y - 0.7, y1)) c += 1000;
           for (const [rl, half, r0, r1] of rail(s, lat)) if (l0 < rl + half && lat + 2 > rl - half && y - 0.9 < r1 && y1 > r0) c += 1000;
           if (station) c += 0.5 * Math.max(0, y - 4);
           here[a * H + b] = c;
@@ -216,6 +217,17 @@ if (what === 'plan') {
       }
       return [+(l / c).toFixed(1), +(y / c).toFixed(1)];
     });
+    // the easing can cut a corner into something: there the line goes back to the way first found, which has room to spare
+    const blocked = i => {
+      const s = from + i * STEP,
+        [l, y] = soft[i],
+        st = stops.some(st => s > st - T.PLATFORM[0] - 2 && s < st + T.PLATFORM[1] + 2);
+      return (l > -9.3 && y < 6.8) || any(i, l - (st ? T.PLATFORM[2] : 1.6), l + 1.6, y - 0.55, y + (st ? 4.3 : 3.75));
+    };
+    for (let pass = 0; pass < 4; pass++)
+      for (let i = 0; i < n; i++)
+        if (blocked(i)) for (let j = Math.max(0, i - 1 - pass * 2); j <= Math.min(n - 1, i + 1 + pass * 2); j++) soft[j] = [...way[j]];
+    bad = [...Array(n).keys()].filter(blocked).map(i => from + i * STEP);
     // columns where there is room for one from the ground to under the deck
     const columns = [];
     let last = -99;
@@ -227,12 +239,22 @@ if (what === 'plan') {
       columns.push(s);
       last = s;
     }
-    plan.push({ from, step: 8, way: soft.filter((_, i) => !(i & 1)).flat(), columns });
+    plan.push({ from, step: STEP, way: soft.flat(), columns });
     out.push(`di ${di}: ${bad.length} of ${n} places blocked ${bad.slice(0, 30).join(' ')}`);
   }
   return out.join('\n') + '\nPLAN ' + JSON.stringify(plan);
 }
 
+if (what === 'probe') {
+  D.enter(1);
+  const at_ = [1180, 1198, 1208, 1216, 1224, 1240, 1260, 1276], grid_ = at_.map(() => new Set());
+  survey(1, D.world[1].group, 0.45, (s, lat, y) => at_.forEach((q, i) => Math.abs(s - q) < 3 && grid_[i].add(Math.round(lat) + ',' + Math.round(y))));
+  at_.forEach((q, i) => {
+    out.push(`s ${q}: across lat -22..0, up y 13..1`);
+    for (let y = 13; y >= 1; y--) out.push(y.toString().padStart(2) + ' ' + Array.from({ length: 23 }, (_, k) => (grid_[i].has(k - 22 + ',' + y) ? '#' : '.')).join(''));
+  });
+  return out.join('\n');
+}
 if (what === 'check') {
   for (let di = 0; di < 3; di++) {
     D.enter(di);
@@ -246,18 +268,159 @@ if (what === 'check') {
           station = T.STOPS[di].some(st => s > st - T.PLATFORM[0] && s < st + T.PLATFORM[1]);
         return lat > l - (station ? T.PLATFORM[2] : 1.6) && lat < l + 1.6 && y > h - 0.55 && y < h + (station ? 4.3 : 3.75);
       };
-    survey(di, D.world[di].group, 0.35, (s, lat, y) => {
+    survey(di, D.world[di].group, 0.45, (s, lat, y) => {
       if (room(s, lat, y)) hit.set(Math.round(s / 4) * 4, `${lat.toFixed(1)},${y.toFixed(1)}`);
     });
     for (let s = 302; s <= path.len - 302; s += 2) {
       const [l, h] = T.at(di, s);
       for (const [rl, half, r0, r1] of rail(s, l))
         if (l - 1.6 < rl + half - 0.6 && l + 1.6 > rl - half + 0.6 && h - 0.55 < r1 && h + 3.75 > r0) hit.set(s, 'another railway');
-      if (Math.abs(l) < 9.6 && h < 6.5) hit.set(s, 'low over the road');
+      if (Math.abs(l) < 9.2 && h < 6.5) hit.set(s, 'low over the road');
     }
     out.push(
       `di ${di}: ${Math.round(path.len - 604)} m checked, ${hit.size} places touched ${[...hit].slice(0, 25).map(([s, v]) => s + ':' + v).join(' ')}`,
     );
+  }
+  return out.join('\n');
+}
+// ---------------------------------------------------------------- in the game
+const { profile } = await import('./js/drive.js'),
+  C2 = C;
+window.D_ = D;
+eval(PILOT);
+D.shot({ d: 0, s: 478 });
+C.career.state.cash = 1e9;
+C.career.pickStarter('tsubame');
+C.career.state.fans = 1e6;
+C.enterMode();
+S.run = true;
+C.save = () => {};
+const pops = [];
+C.E.pop = t => pops.push(t);
+let res = null;
+C.E.showResults = (e, r) => (res = r);
+const read = C.read.bind(C),
+  prof = sp => profile(sp, g => C.curveG(g), C.loop, { skill: 0.95 }),
+  trains = EVENTS.filter(e => e.type === 'train'),
+  only = 'ONLY';
+const drive = () => {
+  if (THIN === 0) for (const t of D.traffic()) t.on = false;
+  window.pilot(C, S, { prof, k: KK });
+};
+/** A stock car of the class the line's timetable is set for */
+const car = e => {
+  const id = { B: 'suisei', A: 'raiden', S: 'gekko' }[R.LINES[e.line].cls];
+  C.career.owns(id) || C.career.addCar(id);
+  C.career.state.current = id;
+  return id;
+};
+const begin = e => {
+  delete C.read;
+  C.roam();
+  res = null;
+  const id = car(e);
+  C.fit();
+  C.start(e.id);
+  C._pf = null;
+  return id;
+};
+const run = (sec, f) => step(sec, {}, () => (C.mode !== 'done' && drive(), f?.()));
+if (what === 'pace') {
+  // no doors: when the automatic driver gets to each station, against the reference time the doors are made from
+  for (const e of trains) {
+    const par = R.distances({ line: e.line, di: e.di, s: e.s }).map((d, i) => C.career.parFn({ ...e, id: `${e.id}:${i}`, dist: d }, R.LINES[e.line].cls));
+    for (const nos of [false]) {
+      const id = begin(e);
+      C.train.run.close = par.map(() => 1e9);
+      let t = 0;
+      const made = [];
+      while (!res && t < 300 && C.train) {
+        step(1, {}, () => C.mode !== 'done' && (drive(), C.train && made.splice(0, 9, ...C.train.run.made)));
+        t++;
+      }
+      out.push(`${e.id} ${id} par ${par.map(v => v.toFixed(1)).join(' ')}\n  reached ${made.map(v => v.toFixed(1)).join(' ')}\n  ratio ${made.map((v, i) => (v / par[i]).toFixed(3)).join(' ')}`);
+    }
+  }
+  return out.join('\n');
+}
+if (what === 'drive') {
+  for (const e of trains) {
+    if (only !== 'ON' + 'LY' && only !== e.id) continue;
+    const id = begin(e),
+      T0 = C.train.run.close.slice(),
+      dist = C.train.run.d;
+    let t = 0,
+      crashed = false,
+      worst = 1e9,
+      gaps = [];
+    while (!res && t < 300) {
+      run(1, () => {
+        if ('CRASH' === '1' && !crashed && C.mode === 'run' && C.time > 30) {
+          crashed = true;
+          C.body.u = 0; // as into a wall: stopped dead
+          C.body.w = 0;
+        }
+      });
+      t++;
+      if (C.train && C.mode === 'run') gaps.push(Math.round(C.train.run.nose(C.time) - C.gone));
+    }
+    const made = C.train.run.made;
+    out.push(
+      `${e.id} ${id} ${res?.medal ?? 'none'} score ${res?.score} time ${C.time.toFixed(1)} made ${made.length}/${dist.length}${res?.why ? ' (' + res.why + ')' : ''}\n  doors ${T0.join(' ')}\n  reached ${made.map(x => x.toFixed(1)).join(' ')}\n  spare ${made.map((x, i) => (T0[i] - x).toFixed(1)).join(' ')}\n  train ahead by (every 5 s) ${gaps.filter((_, i) => i % 5 === 4).join(' ')}`,
+    );
+  }
+  return out.join('\n');
+}
+if (what === 'rules') {
+  // rewind takes the train back with the clock, forgets a station, and it can be made again; quitting leaves nothing behind
+  const ok = (v, what_) => out.push(`${v ? 'ok  ' : 'FAIL'} ${what_}`),
+    e = trains[0];
+  begin(e);
+  const nose = () => C.train.run.nose(C.time);
+  // to just before the first station, then over it
+  while (C.mode !== 'done' && C.gone < C.train.run.d[0] - 120) run(0.2);
+  const before = { t: C.time, gone: C.gone, nose: nose() };
+  while (C.mode === 'run' && !C.train.run.made.length) run(0.2);
+  ok(C.train.run.made.length === 1, `station 1 made at ${C.train.run.made[0]?.toFixed(2)}`);
+  run(1);
+  const R_ = C.rewind,
+    score = C.score;
+  delete C.read;
+  C.read = read;
+  D.held.rew = true;
+  for (let i = 0; i < 600 && C.time > before.t - 0.5; i++) step(1 / 60);
+  D.held.rew = false;
+  step(2);
+  ok(C.time < before.t + 2.5 && C.train.run.made.length === 0, `after rewinding to ${C.time.toFixed(2)} the station is forgotten, score ${score.toFixed(1)} to ${C.score.toFixed(1)}`);
+  ok(Math.abs(nose() - C.train.run.nose(C.time)) < 0.01 && C.score === 0, 'the train is where the clock says and nothing is scored');
+  while (C.mode === 'run' && !C.train.run.made.length) run(0.2);
+  ok(C.train.run.made.length === 1 && R_.uses > 0, `made again at ${C.train.run.made[0]?.toFixed(2)}, rewinds left ${R_.uses}`);
+  const scene = () => {
+    let n = 0;
+    D.S.camp && C.E.scene.traverse(o => o.visible && o.isInstancedMesh && o.count === 7 && n++);
+    return n;
+  };
+  const rootShown = () => C.E.scene.children.filter(o => o.visible && o.children.some(c => c.isInstancedMesh && c.count === 84)).length;
+  ok(rootShown() === 1, 'the train is in the scene');
+  delete C.read;
+  C.roam();
+  ok(!C.train && rootShown() === 0 && !C.hud().train, 'after leaving: no train, no line of stations');
+  begin(e);
+  ok(C.train.run.made.length === 0 && rootShown() === 1, 'starting again starts clean');
+  return out.join('\n');
+}
+if (what === 'shots') {
+  window.keepui = false;
+  const e = trains.find(q => q.id === (only === 'ON' + 'LY' ? 'train2' : only));
+  begin(e);
+  const at = JSON.parse('TIMES');
+  for (const t of at) {
+    while (C.mode === 'grid' && t > 0) run(0.2);
+    while (C.mode === 'run' && C.time < t) run(0.2);
+    D.menu().hud(C.hud());
+    D.frame(0.016, true);
+    await photo(`${e.id}-${t}`);
+    out.push(`${e.id} t ${t}: di ${S.di} s ${S.s.toFixed(0)} mode ${C.mode} train nose-you ${(C.train.run.nose(Math.max(0, C.train.time)) - C.gone).toFixed(0)}`);
   }
   return out.join('\n');
 }

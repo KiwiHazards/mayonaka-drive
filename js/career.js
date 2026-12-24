@@ -1899,6 +1899,78 @@ EVENTS.push(
     { ...ONLY_X, closed: true },
   ),
 );
+// The last train (js/train.js): a race against its timetable, station by station, on the loop. late, as above: needed for nothing.
+// target: bronze, silver, gold in seconds early, all stations added up. dist: to the last station, checked by tools/train.mjs.
+const TRAIN = (dist, stations, silver, gold) => ({ dist, stations, target: [1, silver, gold], beside: true, late: true });
+const TRAIN_WHO = (name, jp, before, after) => ({ from: { who: { name, jp }, before, after } });
+EVENTS.push(
+  ev(
+    2,
+    'train2',
+    'train',
+    'b1',
+    { ...TRAIN(4720, 3, 22, 40), line: 'train2' },
+    'B',
+    'Last train: Shore line',
+    '終電 潮風線',
+    'Three stations before the doors close. The train is beside you all the way: do not let it leave without you.',
+    [],
+    0.18,
+    900000,
+    900,
+    TRAIN_WHO(
+      'Mrs. Endo',
+      '遠藤さん',
+      'My daughter is on the night shift at Tsukikagebashi and she forgot her keys. The car is faster than me.',
+      'You made it. She will not have to sleep on the step, thank you.',
+    ),
+  ),
+  ev(
+    3,
+    'train3',
+    'train',
+    'r1',
+    { ...TRAIN(5260, 4, 34, 62), line: 'train3' },
+    'A',
+    'Last train: Moon line',
+    '終電 月影線',
+    'Four stations in the rain. The line runs high over Roppongi and comes down to your side by the water.',
+    [],
+    0.18,
+    1600000,
+    1500,
+    {
+      rain: true,
+      ...TRAIN_WHO(
+        'Kenji the sax player',
+        'サックスの健二',
+        'I left my reeds on a chair at Todaimae and the second set starts at one.',
+        'Every one still dry. Come by the bar, this song is yours.',
+      ),
+    },
+  ),
+  ev(
+    4,
+    'train4',
+    'train',
+    's1',
+    { ...TRAIN(7840, 5, 34, 56), line: 'train4' },
+    null,
+    'Last train: night loop',
+    '終電 終夜環状線',
+    'Five stations, once round the city and on. The very last train, and it waits for nobody for long.',
+    [],
+    0.18,
+    2900000,
+    2400,
+    TRAIN_WHO(
+      'Old Mr. Hayase',
+      '早瀬の爺さん',
+      'My wife takes the last train home from Asanagi. Fifty years today. I want to be on the platform.',
+      'She pretended she was not pleased. Thank you, driver.',
+    ),
+  ),
+);
 const BY_ID = Object.fromEntries(EVENTS.map(e => [e.id, e]));
 /** Who is about at night: rivals first met in this chapter or the one before */
 const FIRST = Object.fromEntries(
@@ -2533,8 +2605,8 @@ export class Career {
       medal = won === false && place == null ? null : ['gold', 'silver', 'bronze'][(place ?? (won ? 1 : 9)) - 1] || null;
     else if (e.type === 'duel') medal = won ? 'gold' : null;
     else if (e.times) medal = !won ? null : time <= e.times[0] ? 'gold' : time <= e.times[1] ? 'silver' : 'bronze';
-    else if (e.type === 'drift' || e.type === 'jump') {
-      const v = won === false && e.type === 'jump' ? 0 : num(pts);
+    else if (e.type === 'drift' || e.type === 'jump' || e.type === 'train') {
+      const v = won === false && e.type !== 'drift' ? 0 : num(pts);
       medal = v >= e.target[2] ? 'gold' : v >= e.target[1] ? 'silver' : v >= e.target[0] ? 'bronze' : null;
       if (e.type === 'drift' && !rewound) s.stats.driftBest = Math.max(s.stats.driftBest, Math.round(v));
     } else if (won !== false) {
@@ -2570,7 +2642,7 @@ export class Career {
       fans = Math.round(e.reward.fans * share);
     s.cash += cash;
     s.fans += fans;
-    const score = e.type === 'drift' || e.type === 'jump',
+    const score = e.type === 'drift' || e.type === 'jump' || e.type === 'train',
       mine = score ? num(pts) : num(time),
       better = !rewound && (!old?.best || (score ? mine > old.best : mine > 0 && mine < old.best)); // a rewound run sets no record
     s.done[eventId] = { medal: old && RANK[old.medal] > RANK[medal] ? old.medal : medal, best: better ? mine : old?.best || 0 };

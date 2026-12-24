@@ -1,4 +1,5 @@
 // The campaign's menus and HUD, built in the DOM inside `root`. Styles: campaign.css.
+import { createTrainHud } from './train.js';
 import { createTuner, createSlideGauge, createRide } from './tuner.js';
 import { createGps } from './gps.js';
 import { createBar } from './bar.js';
@@ -75,6 +76,7 @@ const ICON = {
   done: 'M7 1h1v2H7zM6 3h1v1H6zM5 4h1v1H5zM4 5h1v1H4zM3 6h1v1H3zM2 5h1v1H2zM1 4h1v1H1zM0 3h1v1H0z',
   shake: 'M3 0h2v1H3zM1 1h2v2H1zM5 1h2v2H5zM1 3h6v1H1zM0 4h8v3H0zM1 7h2v1H1zM5 7h2v1H5z',
   patrol: 'M3 0h2v1h3v4H7v1H6v1H5v1H3V7H2V6H1V5H0V1h3zM3 2v1H2v1h1v1h2V4h1V3H5V2z',
+  train: 'M1 0h6v1h1v5H7v1H1V6H0V1h1zM1 2v2h2V2zM5 2v2h2V2zM1 7h1v1H1zM6 7h1v1H6z',
   jump: 'M2 0h3v1H2zM1 1h1v1H1zM5 1h1v1H5zM6 2h1v1H6zM5 3h3v1H5zM6 4h1v1H6zM0 5h3v3H0zM5 6h3v2H5z',
   star: 'M3 0h2v2h3v2H6v2h1v2H5V7H3v1H1V6h1V4H0V2h3z',
   note: 'M3 0h5v6H7v1H5V5h2V2H4v5H3v1H1V6h2z',
@@ -95,6 +97,7 @@ const TYPE = {
   shake: 'Shake them',
   patrol: 'Night patrol',
   jump: 'Bridge jump',
+  train: 'Last train',
 };
 const typeName = e => (e.drag ? 'Drag race' : TYPE[e.type]);
 const MEDAL = { gold: 'Gold', silver: 'Silver', bronze: 'Bronze' };
@@ -1351,11 +1354,13 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
                 : 'Cleared'
             : e.times
               ? 'Not this time'
-              : e.type === 'jump' && r.won === false
-                ? 'Into the bay'
-                : e.type === 'tofu' && r.won === false
-                  ? 'Spilled'
-                  : 'Missed it';
+              : e.type === 'train'
+                ? 'Missed the train'
+                : e.type === 'jump' && r.won === false
+                  ? 'Into the bay'
+                  : e.type === 'tofu' && r.won === false
+                    ? 'Spilled'
+                    : 'Missed it';
       const money = h('span', { class: 'cm-count', text: yen(0) });
       countUp(money, r.cash || 0);
       return panel(
@@ -1384,9 +1389,11 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
                   h('dt', { text: e.type === 'jump' ? 'Flown' : 'Score' }),
                   h('dd', { text: num(r.score) + (e.type === 'jump' ? ' m' : '') }),
                 )
-              : r.time > 0
-                ? h('div', {}, h('dt', { text: 'Time' }), h('dd', { text: clock(r.time) }))
-                : null,
+              : e.type === 'train' && r.medal
+                ? h('div', {}, h('dt', { text: 'Early by' }), h('dd', { text: num(r.score) + ' s' }))
+                : r.time > 0
+                  ? h('div', {}, h('dt', { text: 'Time' }), h('dd', { text: clock(r.time) }))
+                  : null,
             h('div', { class: 'cm-money' }, h('dt', { text: 'Money' }), h('dd', {}, '+', money)),
             r.bonus ? h('div', {}, h('dt', { text: '4 a.m. bonus' }), h('dd', { text: '+' + yen(r.bonus) })) : null,
             r.nightly ? h('div', {}, h('dt', { text: "Tonight's list" }), h('dd', { text: '+' + yen(r.nightly.cash) })) : null,
@@ -1614,9 +1621,9 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     );
   const medalIcon = (m, cls = '') =>
     h('span', { class: `cm-medal cm-${m} ${cls}`, role: 'img', 'aria-label': MEDAL[m] + ' medal' }, h('i'));
-  const bestText = (e, v) => (!v ? '' : e.type === 'drift' ? num(v) : clock(v));
+  const bestText = (e, v) => (!v ? '' : e.type === 'drift' ? num(v) : e.type === 'train' ? num(v) + ' s early' : clock(v));
   // a medal won with a rewind, or a time that no longer counts (career.js)
-  const noBest = e => (e.type === 'drift' || e.type === 'jump' ? ', no score yet' : ', no time yet');
+  const noBest = e => (e.type === 'drift' || e.type === 'jump' || e.type === 'train' ? ', no score yet' : ', no time yet');
   function countUp(el, to) {
     const id = ++counter;
     if (matchMedia('(prefers-reduced-motion: reduce)').matches || !to) {
@@ -1641,17 +1648,19 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
         ? `Gold under ${clock(par)}`
         : e.type === 'drift'
           ? `Gold at ${num(e.target[2])} points`
-          : e.type === 'jump'
-            ? `Gold for ${num(e.target[2])} m through the air. The gap is ${e.gap} m`
-            : e.type === 'duel'
-              ? e.drag
-                ? `Hold the needle in the green, then change gear with ${matchMedia('(hover: none)').matches ? 'Shift' : 'Space or E'}`
-                : 'First to the finish wins'
-              : e.type === 'shake'
-                ? `Lose ${e.waves} groups of police. Gold under ${clock(e.times[0])}`
-                : e.type === 'patrol'
-                  ? `${e.runners.length > 1 ? `Stop all ${e.runners.length} of them` : 'Stop the racer'}. Gold under ${clock(e.times[0])}`
-                  : 'Finish in the top three';
+          : e.type === 'train'
+            ? `Make all ${e.stations} stations. Gold for ${e.target[2]} seconds early in all`
+            : e.type === 'jump'
+              ? `Gold for ${num(e.target[2])} m through the air. The gap is ${e.gap} m`
+              : e.type === 'duel'
+                ? e.drag
+                  ? `Hold the needle in the green, then change gear with ${matchMedia('(hover: none)').matches ? 'Shift' : 'Space or E'}`
+                  : 'First to the finish wins'
+                : e.type === 'shake'
+                  ? `Lose ${e.waves} groups of police. Gold under ${clock(e.times[0])}`
+                  : e.type === 'patrol'
+                    ? `${e.runners.length > 1 ? `Stop all ${e.runners.length} of them` : 'Stop the racer'}. Gold under ${clock(e.times[0])}`
+                    : 'Finish in the top three';
     return [
       h(
         'p',
@@ -2229,6 +2238,8 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
   );
   hudEl.append(H.strip, H.money, H.race, H.battle, H.law, H.count, H.wrong, H.skill, H.near, H.prompt, H.map, H.nitro, H.tool, gps.card);
   gps.attach(H.map);
+  const trainHud = createTrainHud(); // the line of stations (train.js)
+  hudEl.append(trainHud.el);
   const seen = new Map();
   const set = (node, key, v, apply) => {
     let o = seen.get(node);
@@ -2246,6 +2257,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     vis(hudEl, !!st);
     gps.hud(st);
     if (!st) return;
+    trainHud.set(st.train);
     const racing = st.mode !== 'roam',
       type = st.type;
     cls(hudEl, 'racing', racing);
@@ -2271,7 +2283,18 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       vis(H.prog, st.progress != null);
       fill(H.progFill, st.progress);
       vis(H.par, st.par > 0);
-      if (st.par > 0) text(H.par, 'Gold ' + (type === 'drift' ? num(st.par) : type === 'jump' ? num(st.par) + ' m' : clock(st.par)));
+      if (st.par > 0)
+        text(
+          H.par,
+          'Gold ' +
+            (type === 'drift'
+              ? num(st.par)
+              : type === 'jump'
+                ? num(st.par) + ' m'
+                : type === 'train'
+                  ? st.par + ' s early'
+                  : clock(st.par)),
+        );
       vis(H.duel, !!st.duel);
       if (st.duel) {
         const m = Math.round(st.duel.gap);
