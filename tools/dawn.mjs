@@ -8,7 +8,7 @@ const ok = (c, what) => {
 };
 const sorted = v => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map(k => [k, sorted(v[k])])) : v);
 const J = c => JSON.stringify(sorted(c.toJSON())); // the order of the fields does not matter
-const SCORED = e => e.type === 'drift' || e.type === 'jump';
+const SCORED = e => e.type === 'drift' || e.type === 'jump' || e.type === 'train';
 const gold = e => ({ place: 1, time: 1, score: SCORED(e) ? 1e6 : 1, won: true, lead: 1e5 });
 
 // ---- every event has a target, harder than gold and not beyond reason
@@ -20,6 +20,7 @@ for (const e of EVENTS) {
   else if (e.times) ok(t.kind === 'time' && t.value < e.times[0] && t.value > e.times[0] * 0.6, e.id);
   else if (e.type === 'drift') ok(t.kind === 'score' && t.value > e.target[2] && t.value < e.target[2] * 2, e.id);
   else if (e.type === 'jump') ok(t.kind === 'metres' && t.value > e.target[2] && t.value < e.target[2] * 1.3, e.id);
+  else if (e.type === 'train') ok(t.kind === 'score' && t.value > e.target[2] && t.value < e.target[2] * 1.3, e.id);
   else ok(t.kind === 'lead' && t.value >= (e.drag ? 20 : 30) && t.value < D.length(e) * 0.1, `${e.id}: lead ${t.value} of ${D.length(e)}`);
   // a run that only just meets it, and one that just misses
   const near = d => (t.kind === 'time' ? { ...gold(e), time: t.value + d } : t.kind === 'score' || t.kind === 'metres' ? { ...gold(e), score: t.value - d } : { ...gold(e), lead: t.value - d });
