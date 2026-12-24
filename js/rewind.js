@@ -9,6 +9,7 @@ import { ROAD, RAMPS, DOWN, town } from './net.js';
 import { TRAPS } from './career.js';
 import { modelOf } from './finds.js';
 import { PASS, path as passPath } from './passroad.js';
+import { KEPT } from './slideboost.js';
 import { passPose } from './passdrive.js';
 
 export const RATE = 10, // frames a second
@@ -385,6 +386,7 @@ export function world(r, camp, rewind) {
   each(r, log.last, LAST);
   r.num(log.cool, 'hold');
   r.num(log.cool, 'swap');
+  fields(r, camp.slideboost, KEPT);
   if (camp.ghost.run || camp.ghost.on) each(r, camp.ghost, ['far', 'best', 'gapT']);
 
   traffics(r, camp);

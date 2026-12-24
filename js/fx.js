@@ -275,7 +275,7 @@ export function createFx(scene) {
       uniforms: { ...U, uT, uTailP, uTailC, uHill },
       vertexShader: `attribute vec4 aP,aV,aS; uniform float uT,uHill; uniform vec3 uTailP[${CARN}],uTailC[${CARN}]; varying vec2 q; varying vec3 vP,vLit,vSh; varying float vA,vSeed,vAge,vKind,vUp; ${GLSL}
     void main(){ float age=uT-aP.w, t=age/aV.w; if(age<0.||t>=1.){ gl_Position=vec4(2.,2.,2.,1.); return; }
-      float kind=floor(aS.w), seed=fract(aS.w); float drag=2.2; vec3 c=aP.xyz+aV.xyz*(1.-exp(-drag*age))/drag; c.y+=age*age*(kind>1.5?.08:.22)+age*.12;
+      float kind=floor(aS.w), seed=fract(aS.w); float drag=2.2; vec3 c=aP.xyz+aV.xyz*(1.-exp(-drag*age))/drag; c.y+=age*age*(kind>1.5&&kind<2.5?.08:.22)+age*.12;
       float r=mix(aS.x,aS.y,1.-exp(-2.6*t)); float gy=(aP.y-.2)*uHill; c.y=max(c.y,gy+r*.42);
       vec3 rt=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]), up=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]);
       vec3 w=c+(rt*position.x*1.15+up*position.y)*r; vP=w; vUp=w.y-gy; q=position.xy; vSeed=seed; vAge=age; vKind=kind;
@@ -284,6 +284,8 @@ export function createFx(scene) {
       vec3 base=kind>1.5?vec3(.30,.22,.17):vec3(.62,.58,.74); vec3 amb=mix(vec3(.11,.10,.19),vec3(.11,.062,.03),uTun);
       vec3 hl=headLight(c,vec3(0,1,0))*.25;
       vSh=base*(amb+l*.16)+tl*.45+hl*.5; vLit=base*(amb*1.7+l*.75+vec3(.035,.03,.055))+tl*.3+hl;
+      // Slide boost: kinds 3, 4 and 5 are mint, amber and pink, lit from inside so that they read at night and in the rain
+      if(kind>2.5){ vec3 n=kind<3.5?vec3(.16,1.,.62):kind<4.5?vec3(1.,.5,.04):vec3(1.,.12,.55); vSh=n*.42+tl*.15; vLit=n*1.15+tl*.1; }
       float near=smoothstep(.8,3.2,length(c-cameraPosition));
       vA=aS.z*smoothstep(0.,.06,age)*pow(1.-t,1.35)*near; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`,
       fragmentShader: `precision highp float; varying vec2 q; varying vec3 vP,vLit,vSh; varying float vA,vSeed,vAge,vKind,vUp; ${GLSL}
@@ -773,6 +775,11 @@ export function createFx(scene) {
     return W;
   };
 
+  const TINTS = [
+    [0.04, 0.3, 0.17],
+    [0.34, 0.16, 0.01],
+    [0.34, 0.03, 0.18],
+  ];
   function car(id, st, dt) {
     let c = cars.get(id);
     if (!c) cars.set(id, (c = newCar()));
@@ -907,20 +914,29 @@ export function createFx(scene) {
     // skid marks and smoke
     const slip = clamp(((st.slip || 0) - 0.25) / 0.75, 0, 1),
       lock = clamp(((st.lock || 0) - 0.25) / 0.75, 0, 1),
-      moving = speed > 2 || (st.throttle > 0.5 && (st.slip || 0) > 0.25);
+      moving = speed > 2 || (st.throttle > 0.5 && (st.slip || 0) > 0.25),
+      tint = st.tint | 0; // Slide boost: 1 to 3 colours the rear smoke
     for (let i = 0; i < 4; i++) {
       const wh = sp.wheels[i],
         k = i < 2 ? lock : slip,
         p = world(e, wh[0], 0, wh[1]);
       skid(c.wheels[i], p[0], p[2], k > 0 ? (0.6 + 0.4 * k) * (1 - rain * 0.55) : 0);
     }
-    if (dt > 0 && moving && (slip > 0 || lock > 0)) {
+    if (tint) {
+      // the colour on the road under the rear wheels, as a neon sign would lay it
+      const col = TINTS[tint - 1];
+      for (let i = 2; i < 4; i++) {
+        const p = world(e, sp.wheels[i][0], 0, sp.wheels[i][1] + 0.3);
+        addGlow(p[0], lie(p, 0.033), p[2], 2, bx * 1.3, rise * 1.3, bz * 1.3, 0.85, col[0], col[1], col[2], 0);
+      }
+    }
+    if (dt > 0 && moving && (slip > 0 || lock > 0 || tint)) {
       const wet = rain > 0.5;
-      c.acc += dt * (14 + 30 * Math.max(slip, lock * 0.7));
+      c.acc += dt * (14 + 30 * Math.max(slip, lock * 0.7, tint ? 0.45 : 0));
       while (c.acc >= 1) {
         c.acc -= 1;
-        for (let i = slip > 0 ? 2 : 0; i < (slip > 0 ? 4 : 2); i++) {
-          const k = i < 2 ? lock * 0.7 : slip,
+        for (let i = slip > 0 || tint ? 2 : 0; i < (slip > 0 || tint ? 4 : 2); i++) {
+          const k = i < 2 ? lock * 0.7 : tint ? Math.max(slip, 0.45) : slip,
             wh = sp.wheels[i],
             p = world(e, wh[0] * 1.08, 0, wh[1] + sp.tyreR * 0.8),
             back = Math.random() * dt; // spread along the frame's travel
@@ -930,7 +946,22 @@ export function createFx(scene) {
             kick = 0.5 + Math.random() * 1.1;
           const vx = c.vx * 0.22 + bx * (0.6 + Math.random()) + e[0] * side * kick + (Math.random() - 0.5) * 0.8,
             vz = c.vz * 0.22 + bz * (0.6 + Math.random()) + e[2] * side * kick + (Math.random() - 0.5) * 0.8;
-          if (wet)
+          if (tint)
+            // thinner than the usual smoke, so that the colour stays a colour
+            puff(
+              x,
+              0.22 + (ground ? p[1] : 0),
+              z,
+              vx,
+              0.3 + Math.random() * 0.5,
+              vz,
+              0.7 + Math.random() * 0.3,
+              0.24,
+              0.85 + Math.random() * 0.35,
+              wet ? 0.34 : 0.46,
+              2 + tint,
+            );
+          else if (wet)
             puff(
               x,
               0.18 + (ground ? p[1] : 0),

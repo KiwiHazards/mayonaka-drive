@@ -19,6 +19,7 @@ import { hunt, carry, callOff } from './pursuit.js';
 import { Police } from './police.js';
 import { DriftLog } from './drift.js';
 import { Ghost } from './ghost.js';
+import { SlideBoost } from './slideboost.js';
 import { refSpec } from './goldghost.js';
 import { createFindsWorld } from './finds-world.js';
 import { createStash } from './stash-world.js';
@@ -158,6 +159,7 @@ export class Campaign {
     this.slips = new Slips(this); // last, so it finds the meets
     this.mail = createMail(this); // messages from rivals and their rematches
     this.shadow = new Shadow(this); // the rival who learns you
+    this.slideboost = new SlideBoost(this); // the option: a push out of a long slide
     this.rewind = new Rewind(this); // hold to go back (js/rewind.js)
     this.replay = new Replay(this); // film replays of an event, see js/replay.js
     this.takedown = new Takedown(this); // rivals pushed into traffic or a wall, see js/takedown.js
@@ -271,6 +273,7 @@ export class Campaign {
     b.u = v;
   }
   put(di, s, lat, v = 0, road) {
+    this.slideboost.lose();
     const { S, rig } = this.E;
     road ||= RING[di] || { [PASS]: 'pass', [GARAGE]: 'garage' }[di] || 'hibiya';
     if (di === PASS) lat = clamp(lat, -2.3, 2.3); // one lane each way
@@ -354,6 +357,7 @@ export class Campaign {
     this.mode = 'roam';
     this.count = null;
     this.rewind.reset();
+    this.slideboost.reset();
     this.battle.ready();
     this.blackout.lit();
     this.marks();
@@ -404,6 +408,7 @@ export class Campaign {
     this.clearRivals();
     this.rewind.reset();
     this.replay.reset();
+    this.slideboost.reset();
     this.takedown.reset();
     this.shadow.begin(ev);
     this.nights.start(ev);
@@ -603,7 +608,7 @@ export class Campaign {
         why,
       };
     this.result = res;
-    res.rewound = this.rewind.spoiled;
+    res.rewound = this.rewind.spoiled || this.slideboost.used; // neither run sets a best or a dawn time (career.finish)
     // how far ahead at the line, for the dawn targets of races and duels (dawn.js)
     if (ev.type === 'race' || ev.type === 'duel') res.lead = this.gone - Math.max(...this.rivals.map(r => r.gone));
     res.ghost = this.ghost.finish(won && !why);
@@ -708,6 +713,7 @@ export class Campaign {
       for (const f of this.log.take()) this.feat(f.name, f.pts, true);
       (this.ride ||= new Ride()).step(dt, this, input, env, S); // Gen's night, when he has been hired
     }
+    if (!hold) this.slideboost.step(dt, input, b);
     if (b.hit) this.crash(b.hit.v, b.hit.side, 'wall', b.hit.z);
     this.swap();
     this.sync(dt);
@@ -1045,6 +1051,7 @@ export class Campaign {
     this.nightly.touch(v);
     this.taxi.touch(v);
     this.rewind.crashed(v);
+    if (v > 1.2) this.slideboost.lose();
     this.takedown.crashed(v);
     if (!this.job?.patrol) this.tale.crash(v, what, side, z, this.road);
     if (v > 1.2) {

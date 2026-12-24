@@ -60,6 +60,8 @@ const seen = () => {
   a.push(C.ramps.cars.length);
   for (const r of C.rivals) a.push(r.city ? r.city.u : (r.s ?? r.g), r.city ? r.city.e : r.lat);
   if (C.duo) a.push(C.duo.him.s, C.duo.him.lat, C.duo.score / 1000);
+  const sb = C.slideboost;
+  a.push(sb.charge, sb.left, sb.level, sb.off, sb.clean);
   // what the car's book will say of this drive (js/history.js): a page taken back must not stay
   const d = C.tale;
   a.push(d.km * 1000, d.hit, d.slide / 1000, d.calls, d.scrapes, d.knocks, d.panels, d.td);
@@ -214,6 +216,36 @@ const SCEN = {
   tofu: { setup: event('tofu1'), pilot: () => (lane(-2.1, 30)(), (h.left ||= Math.sin(C.time * 3) > 0.8)) },
   tandem: { setup: event(EVENTS.find(e => e.lead).id), pilot: () => ((h.gas = b.speed < 17), (h.left = Math.sin(C.time * 1.7) > 0.3), (h.right = Math.sin(C.time * 1.7) < -0.5), (h.brake = false)) },
   pass: { setup: event(EVENTS.find(e => e.di === 4 && e.type !== 'duel').id), pilot: lane(-2, 18) },
+  // Slide boost on: handbrake slides and straightening up, so that charge and push lie in the stretch. No walls, for room.
+  boost: {
+    setup: () => {
+      C.roam();
+      C.put(0, 300, -2.1, 26);
+      C.slideboost.on = true;
+      C.half = () => 400;
+      C.battle.update = () => {};
+      C.clearTraffic();
+      SCEN.boost.t0 = R.clock;
+      SCEN.boost.n = 0;
+    },
+    pilot: () => {
+      const t = (R.clock - SCEN.boost.t0) % 3.5,
+        side = Math.floor((R.clock - SCEN.boost.t0) / 3.5) % 2 ? -1 : 1,
+        deg = (-b.beta * side * 180) / Math.PI,
+        st = t < 0.35 ? side : t < 1.8 ? (deg < 30 ? side : deg > 44 ? -side : 0) : b.psi > 0.04 ? -1 : b.psi < -0.04 ? 1 : 0;
+      h.left = st < 0;
+      h.right = st > 0;
+      h.hand = t < 0.35;
+      h.gas = b.speed < 32;
+      h.brake = h.nos = false;
+      if (C.slideboost.left > 0) SCEN.boost.n++;
+    },
+    must: () => SCEN.boost.n > 20 || 'no push in the stretch: ' + SCEN.boost.n,
+    done: () => {
+      C.slideboost.on = false;
+      delete C.half;
+    },
+  },
 };
 
 function exact(name, times) {
@@ -298,6 +330,7 @@ function exact(name, times) {
   ok(done === times && worst < 0.001 && moved !== 'x', `${name}: ${done} times, ${(back / done).toFixed(2)} s back on average, worst ${(worst * 1000).toFixed(6)} mm${worst >= 0.001 ? ' (' + where + ')' : ''}, ${trace[0].length} values, up to ${cars} cars, ${drawn} chance numbers, ${hits} steps against a wall, ${knocks} knocks from cars`);
   if (s.takedown) ok(downs > 0, `${name}: ${downs} takedown in the stretch, slow shot ${shot ? 'run' : 'left out'}, ${C.takedown.n} counted after all the rewinds`);
   if (s.must) ok(typeof moved !== 'string', `${name}: ${typeof moved === 'string' ? moved : 'the swap is inside the stretch'}`);
+  s.done?.();
 }
 
 const mode = arg('PART', 'exact');
