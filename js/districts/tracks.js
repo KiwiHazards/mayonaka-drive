@@ -534,7 +534,7 @@ function station(id, path, P, mat, glow) {
     arch.set('#ffc860', 4).box(x, 0.8, 0.13, 0.12, 4.8, 0.05, '').box(x, 6.3, 0, 0.5, 0.4, 0.5, '');
   }
   arch.set('#2f5c50', 0.3).box(0, 6.0, 0, 16.1, 0.22, 0.22, '');
-  for (const x of [-3.8, 3.8]) arch.set('#ffffff', 1.3, 0, 1).sign(P.names[id], x, 4.55, 0.14, 3.0);
+  for (const x of [-3.8, 3.8]) arch.set('#ffffff', 1.3, 0, 1).sign(P.names[id], x, 5.05, 0.14, 3.0);
   band.at(path.frame(s, 0, 0));
   band.set('#ffc860', 0.9).quad([-7.6, 0.04, 4.5], [7.6, 0.04, 4.5], [7.6, 0.04, 0], [-7.6, 0.04, 0]);
   band.set('#fff0c0', 1.4).quad([-7.6, 0.05, -0.6], [7.6, 0.05, -0.6], [7.6, 0.05, 0], [-7.6, 0.05, 0]);

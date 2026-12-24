@@ -297,6 +297,10 @@ if (what === 'probe') {
   return out.join('\n');
 }
 if (what === 'check') {
+  // our own gates and frames: what stands or hangs on or beside the road
+  const scene = new THREE.Scene(),
+    paths = [0, 1, 2].map(di => (D.enter(di), D.world[di].path)),
+    rails = T.createRailway({ E: { scene, S: { di: 0, s: 1000 } } });
   for (let di = 0; di < 3; di++) {
     D.enter(di);
     const path = D.world[di].path,
@@ -309,9 +313,35 @@ if (what === 'check') {
           station = T.STOPS[di].some(st => s > st - T.PLATFORM[0] && s < st + T.PLATFORM[1]);
         return lat > l - (station ? T.PLATFORM[2] : 1.6) && lat < l + 1.6 && y > h - 0.55 && y < h + (station ? 4.3 : 3.75);
       };
+    const gates = Object.values(T.STATIONS).filter(q => q.di === di).map(q => q.s),
+      frames = T.PLAN[di].frames || [],
+      // where their posts stand and their beams hang
+      posts = (s, lat, y) => {
+        const x = Math.abs(lat);
+        if (gates.some(g => Math.abs(s - g) < 0.6)) return (x > 7.75 && x < 8.25 && y < 6.6) || (x <= 7.75 && y > 3.9 && y < 6.2);
+        return frames.some(f => Math.abs(s - f) < 0.6 && ((x > 7.8 && x < 8.3 && y < T.at(di, f)[1] - 0.55) || (x <= 7.8 && Math.abs(y - (T.at(di, f)[1] - 0.95)) < 0.3)));
+      };
     survey(di, D.world[di].group, 0.45, (s, lat, y) => {
       if (room(s, lat, y)) hit.set(Math.round(s / 4) * 4, `${lat.toFixed(1)},${y.toFixed(1)}`);
+      if (posts(s, lat, y)) hit.set(Math.round(s), `post or beam ${lat.toFixed(1)},${y.toFixed(1)}`);
     });
+    // and the lowest thing of ours over the road itself (a lorry is under 3.6 m)
+    D.enter(di);
+    let low = 99,
+      inner = 99;
+    T.STOPS[di].forEach((_, n) => {
+      const ids = Object.keys(T.STATIONS).filter(id => T.STATIONS[id].di === di);
+      rails.show({ line: { stops: ids } });
+      rails.draw({ E: { S: { di, s: 1000 } }, paths, g0: 0, off: R.OFF, loop: R.LAP, mode: 'run' }, 0, 0, n);
+      const root = scene.children[0];
+      root.updateMatrixWorld(true);
+      survey(di, root, 0.3, (s, lat, y) => {
+        if (s < 302 || s > path.len - 302) return;
+        if (Math.abs(lat) < 7.75 && y > 1.4) low = Math.min(low, y);
+        else if (y > 1.4) inner = Math.min(inner, Math.abs(lat));
+      });
+    });
+    out.push(`di ${di}: ${gates.length} gates, ${frames.length} frames; lowest of ours over the road ${low.toFixed(2)} m, nearest beside it ${inner.toFixed(2)} m from the middle`);
     for (let s = 302; s <= path.len - 302; s += 2) {
       const [l, h] = T.at(di, s);
       for (const [rl, half, r0, r1] of rail(s, l))
