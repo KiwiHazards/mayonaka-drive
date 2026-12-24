@@ -27,7 +27,7 @@ const measure = (name, g) => {
   if (!ok) bad++;
   out.push(`${ok ? 'ok  ' : 'BAD '} ${name}: model ${(z1 - z0).toFixed(2)} x ${(2 * x1).toFixed(2)}, middle ${(-(z0 + z1) / 2).toFixed(2)} ahead; hitbox ${len} x ${wid}, ${off}`);
 };
-for (const id of CAR_IDS) measure(id, D.camp().E.buildCar(id, {}).group);
+for (const id of [...CAR_IDS, 'shuten', 'hannya', 'kaguya']) measure(id, D.camp().E.buildCar(id, {}).group);
 const seen = new Set();
 for (const t of D.traffic())
   if (!seen.has(t.ty.name)) {

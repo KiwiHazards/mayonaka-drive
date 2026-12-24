@@ -2,6 +2,7 @@
 // How many tokens there are to spend is never stored: it is what has been earned (read from the save itself, so nothing can pay
 // twice and an older save has its share) less what has been spent (state.proto.spent).
 import { DONE, FINDS, modelOf } from './finds.js';
+import { MOD_IDS } from './myths.js';
 
 export const BOSSES = ['boss1', 'boss2', 'boss3', 'boss4', 'final'];
 /** The level of a prototype part, and its price as a share of the car's */
@@ -111,8 +112,8 @@ export const swapped = (id, row) => (rows[id] ||= { ...row, ...SWAPS[modelOf(id)
 
 // ---------------------------------------------------------------- tokens
 const whole = v => (Number.isFinite(+v) && +v > 0 ? Math.min(MOST, Math.floor(+v)) : 0);
-/** Prototype parts and swaps among the parts of a car, fitted or kept: a token each */
-export const tokensIn = (parts, ids) => ids.filter(p => parts[p] >= X).length + (parts.swap ? 1 : 0);
+/** Prototype parts, swaps and extreme modifications (js/myths.js) among the parts of a car, fitted or kept: a token each */
+export const tokensIn = (parts, ids) => ids.filter(p => parts[p] >= X).length + (parts.swap ? 1 : 0) + MOD_IDS.filter(p => parts[p]).length;
 /** Where tokens come from, and how many each has given: [{ name, have, of }] (of: 0 for no end) */
 export const sources = s => [
   { name: 'Chapter bosses beaten', have: BOSSES.filter(id => s.done[id]).length, of: BOSSES.length },

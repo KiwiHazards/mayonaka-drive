@@ -447,6 +447,11 @@ export function words(e, names, seed = 0) {
     event = names.event(w) || 'an event';
   switch (e.kind) {
     case 'g':
+      if (v > 1)
+        return say([
+          'Won it from its keeper. It started before the key was turned.',
+          'Nobody sells one of these. Somebody lost one, once.',
+        ]);
       return v
         ? say(['Bought it. The seats still had their wrapping.', 'Picked it up from the dealer and took the long way home.'])
         : say(['The first car. Everything after gets compared to it.', 'Chose this one first. No regrets written down yet.']);

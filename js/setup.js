@@ -80,6 +80,9 @@ const CARS = {
   kagero: { lock: 42, fd: 4.1, diffPower: 55 },
   suisei: { lock: 40, fd: 4.45, camberF: -2, camberR: -1.4, springF: 110, springR: 110 },
   raiden: { lock: 36, fd: 4.1, diffPower: 45, split: 38, camberF: -2, camberR: -1.5, springF: 115, springR: 115 },
+  shuten: { lock: 44, fd: 3.8, diffPower: 60, camberF: -2.6, camberR: -1.6, springF: 125, springR: 120 },
+  hannya: { lock: 40, fd: 3.7, diffPower: 50, camberF: -2.8, camberR: -2, springF: 135, springR: 135 },
+  kaguya: { lock: 38, fd: 3.5, diffPower: 45, split: 35, camberF: -2.8, camberR: -2, springF: 140, springR: 140 },
   gekko: { lock: 40, fd: 3.9, diffPower: 50, camberF: -2.4, camberR: -1.8, springF: 125, springR: 125 },
 };
 const RATIOS = { 5: [3.15, 1.93, 1.37, 1.05, 0.85], 6: [3.48, 2.16, 1.54, 1.18, 0.95, 0.8] };

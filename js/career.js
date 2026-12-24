@@ -25,6 +25,7 @@ import * as notes from './notes.js';
 import { BAR, GIFT_PAINT, SCENES, cleanStory, jobById, next, played } from './story.js';
 import * as shadow from './shadow.js';
 import * as legend from './legend.js';
+import * as myths from './myths.js';
 
 const car = (name, jp, cls, price, kw, kg, grip, drive, top, more) => ({ name, jp, cls, price, kw, kg, grip, drive, top, ...more });
 export const CAR_STATS = {
@@ -108,6 +109,7 @@ export const CAR_STATS = {
 };
 export const CAR_IDS = Object.keys(CAR_STATS);
 barn.registerFinds(CAR_STATS); // found cars: rows of their own, not in CAR_IDS
+myths.registerMyths(CAR_STATS); // the three nobody sells (js/myths.js), the same way
 export const STARTERS = ['momo', 'tsubame'];
 export const START_CASH = 300000;
 
@@ -186,10 +188,11 @@ export const GAUGES = {
 export const GAUGE_IDS = Object.keys(GAUGES);
 const LOOK_MAX = { paint: 7, wheels: 2, wing: 2, glow: 5 };
 
-export const CLASSES = ['D', 'C', 'B', 'A', 'S', 'X'];
-const CLASS_FROM = { D: 100, C: 380, B: 520, A: 660, S: 800, X: 900 }; // on the shown scale, see shown()
+/** YY and ZZ are past the end: only the cars of js/myths.js get there */
+export const CLASSES = ['D', 'C', 'B', 'A', 'S', 'X', 'YY', 'ZZ'];
+const CLASS_FROM = { D: 100, C: 380, B: 520, A: 660, S: 800, X: 900, YY: myths.YY, ZZ: myths.ZZ }; // on the shown scale, see shown()
 export const classOf = pi => [...CLASSES].reverse().find(c => pi >= CLASS_FROM[c]) || 'D';
-export const PAR_KMH = { D: 128, C: 142, B: 160, A: 176, S: 192, X: 205 };
+export const PAR_KMH = { D: 128, C: 142, B: 160, A: 176, S: 192, X: 205, YY: 214, ZZ: 222 };
 export const LOOP_M = 6420;
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -197,6 +200,7 @@ const round = (v, n = 1000) => Math.round(v / n) * n;
 
 /** The car as built. A level up to 3 adds `each`, the prototype level `x` in all */
 export function specOf(id, parts = {}) {
+  if (CAR_STATS[id].myth) return myths.mythSpec(CAR_STATS[id], parts);
   const c = parts.swap ? proto.swapped(id, CAR_STATS[id]) : CAR_STATS[id],
     L = k => clamp(parts[k] | 0, 0, X_LEVEL),
     add = (k, each, x) => (L(k) === X_LEVEL ? x : each * L(k)),
@@ -235,6 +239,10 @@ const stock = parts => Object.fromEntries(Object.entries(parts || {}).map(([p, n
 /** How strong a car is, with no upper end. Upgrades count for a little over half of what they do, prototype parts for more; an engine
  *  swap counts whole, as if the car had been built with it. mods: hidden parts fitted (stash.js), if any */
 export function strength(id, parts = {}, mods) {
+  if (CAR_STATS[id].myth) {
+    const all = score(specOf(id, parts));
+    return 280 + all + (mods?.length ? 0.55 * (score(hot.withMods(specOf(id, parts), mods)) - all) : 0);
+  }
   const base = score(specOf(id, parts.swap ? { swap: 1 } : {})),
     x = Object.values(parts).some(n => n >= X_LEVEL),
     most = score(specOf(id, x ? stock(parts) : parts)),
@@ -254,14 +262,16 @@ export const shown = raw =>
       ? Math.floor(800 + (raw - 800) / 2)
       : Math.floor(900 + 99 * (1 - (1 - Math.min(1, (raw - 1000) / FULL)) ** 2));
 export function ratingOf(id, parts, mods) {
-  const pi = shown(strength(id, parts || {}, mods));
+  const raw = strength(id, parts || {}, mods),
+    pi = CAR_STATS[id].myth ? myths.mythShown(raw) : shown(raw);
   return { pi, class: classOf(pi) };
 }
-const bars = s => ({
-  power: clamp(s.power / 600000, 0, 1),
-  top: clamp((s.gears.at(-1) * 3.6) / 400, 0, 1),
-  grip: clamp((s.grip - 0.8) / 1, 0, 1),
-  brakes: clamp((s.brake - 0.7) / 1, 0, 1),
+/** past: the longer scale of the cars nobody sells, which fill every bar of the ordinary one */
+const bars = (s, past = false) => ({
+  power: clamp(s.power / (past ? 1400000 : 600000), 0, 1),
+  top: clamp(past ? (s.gears.at(-1) * 3.6 - 250) / 210 : (s.gears.at(-1) * 3.6) / 400, 0, 1),
+  grip: clamp((s.grip - 0.8) / (past ? 1.55 : 1), 0, 1),
+  brakes: clamp((s.brake - 0.7) / (past ? 1.45 : 1), 0, 1),
   weight: clamp(s.mass / 1600, 0, 1),
 });
 /** The badge and bars of a car that is not one of yours */
@@ -526,6 +536,55 @@ const R = {
     ),
     parts: { ...ZERO, swap: 1 },
   },
+  // the keepers of the three cars nobody sells (js/myths.js). Met in their own events only
+  domon: {
+    ...rival(
+      'Ibuki Domon',
+      '土門伊吹',
+      'The long drink',
+      'shuten',
+      0,
+      0,
+      0,
+      4,
+      1,
+      'Four cups and still standing. Good. Now we see if you can drive.',
+      'It never liked the way I changed gear. Go on. It has decided.',
+    ),
+    parts: { m4: 1 },
+  },
+  kiyo: {
+    ...rival(
+      'Kiyo Anzai',
+      '安西清',
+      'The mask shop',
+      'hannya',
+      0,
+      0,
+      0,
+      1,
+      1.01,
+      'People say she looks angry. Look again when I am in front of you.',
+      'There. From behind she is only sad. I did not want to be the one to see it.',
+    ),
+    parts: { m2: 1 },
+  },
+  teru: {
+    ...rival(
+      'Teru Miyako',
+      '都照',
+      'The bamboo hangar',
+      'kaguya',
+      0,
+      0,
+      0,
+      2,
+      1.03,
+      'Everyone who brought the five gifts was lying about one of them. You were not, so I have run out of excuses.',
+      'She always goes back to the moon in the end. Drive her until then.',
+    ),
+    parts: { m3: 1 },
+  },
 };
 export const RIVALS = Object.fromEntries(Object.entries(R).map(([id, r]) => [id, { id, ...r }]));
 
@@ -606,6 +665,8 @@ export const TRAPS = [
   { id: 'trap-tracks', name: 'Under the tracks', di: 3, road: 'harumi', s: 373, stars: [120, 150, 180] },
   { id: 'trap-pass', name: 'Under the ridge', di: 4, road: 'pass', s: 2745, stars: [120, 150, 180] },
 ];
+
+myths.useTraps(TRAPS);
 
 // ---------------------------------------------------------------- events
 // Twenty start spots, at least 250 m apart. Events from different chapters share them.
@@ -2240,12 +2301,121 @@ EVENTS.push(
     { closed: true, beside: true, late: true, legend: true, secret: true },
   ),
 );
+// The cars nobody sells (js/myths.js): a duel with the keeper of each, on the map only while the trials are done and the car is not
+// yours, and the night parade, three events only those cars may enter. late and beside, as above; secret: not listed while locked.
+const MYTH = { closed: true, beside: true, late: true, secret: true },
+  PARADE = { ...MYTH, least: 'YY' };
+EVENTS.push(
+  ev(
+    3,
+    'myth1',
+    'duel',
+    's3',
+    L(1),
+    null,
+    'The last cup',
+    '最後の一献',
+    'Ibuki Domon, one lap of the expressway, and the car nobody has ever bought from him. Win it and it is yours.',
+    ['domon'],
+    0,
+    3000000,
+    3000,
+    { ...MYTH, myth: 'shuten' },
+  ),
+  ev(
+    4,
+    'myth2',
+    'duel',
+    'd4',
+    COURSE('d4', 2, 5731, 'hakusan', 'kuramae', 'showa', 'sotobori', 'hakusan'),
+    null,
+    'Behind the mask',
+    '面の裏',
+    'Two laps of closed streets with Kiyo Anzai. Win, and the mask goes home with you.',
+    ['kiyo'],
+    0,
+    4500000,
+    4500,
+    { ...MYTH, myth: 'hannya' },
+  ),
+  ev(
+    5,
+    'myth3',
+    'duel',
+    'b6',
+    L(2),
+    null,
+    'Back to the moon',
+    '月へ帰る',
+    'Two laps with Teru Miyako before the moon goes down. Five gifts got you here. Only this gets you the car.',
+    ['teru'],
+    0,
+    9000000,
+    9000,
+    { ...MYTH, myth: 'kaguya' },
+  ),
+  ev(
+    5,
+    'parade1',
+    'race',
+    's6',
+    L(2),
+    null,
+    'The night parade',
+    '百鬼夜行',
+    'Once a year the three of them went out together. Now there are four, so there is a race.',
+    ['domon', 'kiyo', 'teru'],
+    0,
+    9000000,
+    6000,
+    { ...PARADE, lift: -0.03 },
+  ),
+  ev(
+    5,
+    'parade2',
+    'time',
+    'r4',
+    L(2),
+    null,
+    'Faster than its light',
+    '光より先',
+    'Two empty laps, timed for cars like yours. Nothing else in Tokyo has a time here.',
+    [],
+    0,
+    8000000,
+    5000,
+    {
+      ...PARADE,
+      from: {
+        who: 'teru',
+        before: 'I was told that the headlamps have trouble keeping up. Would you check?',
+        after: 'I saw the car, then I saw the light. I am going to sit down for a while.',
+      },
+    },
+  ),
+  ev(
+    5,
+    'parade3',
+    'duel',
+    'q3',
+    DRAG(1200, 1),
+    null,
+    'Twelve hundred metres of thunder',
+    '千二百米の雷',
+    'Domon and his pipes, one straight line, and every window in Shinagawa.',
+    ['domon'],
+    0,
+    8000000,
+    5000,
+    PARADE,
+  ),
+);
 const BY_ID = Object.fromEntries(EVENTS.map(e => [e.id, e]));
 /** Who is about at night: rivals first met in this chapter or the one before */
 const FIRST = Object.fromEntries(
   Object.keys(RIVALS).map(id => [
     id,
-    Math.min(...EVENTS.filter(e => e.rivals.includes(id) && e.road !== 'pass' && !e.least && !e.season).map(e => e.chapter)),
+    Math.min(...EVENTS.filter(e => e.rivals.includes(id) && e.road !== 'pass' && !e.least && !e.season && !e.myth).map(e => e.chapter)),
   ]),
 );
 export const rivalsFor = chapter => Object.keys(RIVALS).filter(id => FIRST[id] === chapter || FIRST[id] === chapter - 1);
@@ -2259,9 +2429,13 @@ const obj = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 /** A part level out of a save. More than there is counts as the best that money buys */
 const cleanLevel = (parts, p) => {
   const n = obj(parts)[p] | 0;
-  return p === 'swap' ? +(n === 1) : n > X_LEVEL ? TOP_LEVEL : Math.max(0, n);
+  return switched(p) ? +(n === 1) : n > X_LEVEL ? TOP_LEVEL : Math.max(0, n);
 };
-const FITTED = [...PART_IDS, 'swap'];
+const FITTED = [...PART_IDS, 'swap'],
+  /** What can be fitted to a car: the nine parts and the swap, or the four modifications of a car nobody sells */
+  fitting = id => (CAR_STATS[id].myth ? myths.MOD_IDS : FITTED),
+  /** On or off, not levels */
+  switched = p => p === 'swap' || myths.MOD_IDS.includes(p);
 // paints above LOOK_MAX are prizes: the story's (gift) and the rival's who learns you (page)
 const cleanLook = (l, gift, page, far) =>
   Object.fromEntries(
@@ -2277,6 +2451,7 @@ export const ownedParts = c => ({ ...c.parts, ...c.had });
 /** What a car is worth: its price and every part level fitted to it */
 export function carValue(id, parts = {}) {
   const price = CAR_STATS[id].price;
+  if (CAR_STATS[id].myth) return price + myths.MYTH[id].mods.reduce((a, m, i) => a + (parts[myths.MOD_IDS[i]] ? m.price : 0), 0);
   return PART_IDS.reduce(
     (a, p) => a + [1, 2, 3, X_LEVEL].reduce((b, n) => b + (parts[p] >= n ? partPrice(id, p, n) : 0), 0),
     price + (parts.swap ? proto.swapOf(id).price : 0),
@@ -2379,9 +2554,9 @@ export class Career {
     const nightly = cleanNightly(d.nightly); // tonight's list: kept only once one has been dealt
     if (nightly) s.nightly = nightly;
     for (const [id, c] of Object.entries(obj(d.cars))) {
-      if (!CAR_STATS[id]) continue;
+      if (!CAR_STATS[id] || (CAR_STATS[id].myth && !s.done[myths.MYTH[id].event])) continue; // one of the three is only ever won
       const parts = {};
-      for (const p of FITTED) {
+      for (const p of fitting(id)) {
         const n = cleanLevel(obj(c).parts, p);
         if (n) parts[p] = n;
       }
@@ -2392,7 +2567,7 @@ export class Career {
       if (design) s.cars[id].design = design;
       // parts taken off for older ones stay with the car: the best level bought, kept only where it is above the one fitted
       const had = {};
-      for (const p of FITTED) {
+      for (const p of fitting(id)) {
         const n = cleanLevel(obj(c).had, p);
         if (n > (parts[p] || 0)) had[p] = n;
       }
@@ -2414,6 +2589,10 @@ export class Career {
       const tale = history.clean(obj(c).tale); // what has happened to it: kept only once there is something
       if (tale) s.cars[id].tale = tale;
     }
+    // one of the three nobody sells, won: it cannot be lost, whatever the save says
+    for (const m of myths.MYTHS) if (s.done[m.event] && !s.cars[m.id]) s.cars[m.id] = { parts: {}, look: cleanLook(), owned: [] };
+    const told = Array.isArray(d.myths) ? myths.MYTHS.map(m => m.id).filter(id => d.myths.includes(id)) : []; // whose keeper has called
+    if (told.length) s.myths = told;
     const taxi = cleanTaxi(d.taxi); // night taxi: kept only once a ride has been finished
     if (taxi) s.taxi = taxi;
     const jumps = cleanJumps(d.jumps); // jump into traffic: whose night you have driven, once there is one
@@ -2497,7 +2676,7 @@ export class Career {
     return true;
   }
   buyCar(id) {
-    if (!CAR_STATS[id] || CAR_STATS[id].find) return fail('No such car');
+    if (!CAR_STATS[id] || CAR_STATS[id].find || CAR_STATS[id].myth) return fail('No such car');
     if (this.owns(id)) return fail('Already in your garage');
     if (!this.pay(CAR_STATS[id].price)) return fail('Not enough money');
     this.addCar(id);
@@ -2544,7 +2723,7 @@ export class Career {
   /** Price of the next level to buy, or null when there is none. */
   partCost(id, p) {
     const n = this.ownedLevel(id, p);
-    return n >= X_LEVEL || !PARTS[p] ? null : partPrice(id, p, n + 1);
+    return n >= X_LEVEL || !PARTS[p] || CAR_STATS[id].myth ? null : partPrice(id, p, n + 1);
   }
   /** Prototype tokens to spend, and where they come from (proto.js) */
   get tokens() {
@@ -2573,13 +2752,45 @@ export class Career {
     this.setLevel(id, 'swap', 1);
     return { ok: true };
   }
+  /** An extreme modification, for one of the three only: money and a prototype token */
+  modLack() {
+    return this.tokens < 1 ? 'Needs a prototype token' : null;
+  }
+  buyMod(id, p) {
+    const m = myths.MYTH[id]?.mods[myths.MOD_IDS.indexOf(p)];
+    if (!m || !this.owns(id)) return fail('No such part');
+    if (this.ownedLevel(id, p)) return fail('Already yours');
+    const lack = this.modLack();
+    if (lack) return fail(lack);
+    if (!this.pay(m.price)) return fail('Not enough money');
+    proto.spend(this.state);
+    this.setLevel(id, p, 1);
+    return { ok: true };
+  }
+  /** A keeper who has just asked for the duel, said once: the car's id, or null */
+  mythCall() {
+    const m = myths.MYTHS.find(x => !this.state.myths?.includes(x.id) && this.mythState(x.id) === 'called');
+    if (!m) return null;
+    this.state.myths = [...(this.state.myths || []), m.id];
+    return m.id;
+  }
+  /** How far the way to one of the three has been walked: 'unheard', 'trials', 'called' (the duel is on the map) or 'yours' */
+  mythState(id) {
+    if (this.owns(id)) return 'yours';
+    const n = this.chapter();
+    return myths.called(id, this.state, n) ? 'called' : myths.heardOf(myths.MYTH[id], this.state, n) ? 'trials' : 'unheard';
+  }
   /** Got away from the police in free roam. True if it was worth a token */
   outrun(heat, day) {
     return proto.outrun(this.state, heat, day, dayNo);
   }
   /** A class X car in the garage, or the finale won: the class X events are open, and stay open */
   get xOpen() {
-    return !!(this.state.proto?.seen || this.state.done.final || Object.keys(this.state.cars).some(id => this.rating(id).class === 'X'));
+    return !!(
+      this.state.proto?.seen ||
+      this.state.done.final ||
+      Object.keys(this.state.cars).some(id => this.rating(id).pi >= CLASS_FROM.X)
+    );
   }
   /** True once, the first time a car of yours is class X */
   firstX() {
@@ -2589,7 +2800,7 @@ export class Career {
   }
   buyPart(id, p) {
     if (!this.owns(id)) return fail('You do not own it');
-    if (!PARTS[p]) return fail('No such part');
+    if (!PARTS[p] || CAR_STATS[id].myth) return fail('No such part');
     const cost = this.partCost(id, p);
     if (cost == null) return fail('Fully upgraded');
     const lack = this.partLack(id, p),
@@ -2603,7 +2814,7 @@ export class Career {
   /** Fit any level already bought, or the factory part (0). Free, both ways. */
   fitPart(id, p, n) {
     if (!this.owns(id)) return fail('You do not own it');
-    if (!FITTED.includes(p)) return fail('No such part');
+    if (!fitting(id).includes(p)) return fail('No such part');
     if (!Number.isInteger(n) || n < 0 || n > this.ownedLevel(id, p)) return fail('Buy it first');
     this.setLevel(id, p, n);
     return { ok: true };
@@ -2758,13 +2969,17 @@ export class Career {
   /** The car now, and with this part at level n (the next one if not given) */
   compare(id, p, n) {
     const parts = this.state.cars[id]?.parts || {},
-      next = { ...parts, [p]: p === 'swap' ? n : clamp(n ?? (parts[p] || 0) + 1, 0, X_LEVEL) };
+      next = { ...parts, [p]: switched(p) ? n : clamp(n ?? (parts[p] || 0) + 1, 0, X_LEVEL) };
     const mods = this.mods(id),
-      now = p => bars(hot.withMods(specOf(id, p), mods));
+      now = p => bars(hot.withMods(specOf(id, p), mods), !!CAR_STATS[id].myth);
     return { before: now(parts), after: now(next), piBefore: ratingOf(id, parts, mods), piAfter: ratingOf(id, next, mods) };
   }
-  bars(id) {
-    return bars(hot.withMods(specOf(id, this.state.cars[id]?.parts), this.mods(id)));
+  bars(id, parts = this.state.cars[id]?.parts) {
+    return bars(hot.withMods(specOf(id, parts), this.mods(id)), !!CAR_STATS[id].myth && !this.state.cars[id]);
+  }
+  /** The rating of any car with these parts, or as it is */
+  ratingOf(id, parts = this.state.cars[id]?.parts) {
+    return ratingOf(id, parts, this.mods(id));
   }
 
   // ---------- hidden parts (stash.js) ----------
@@ -2879,6 +3094,18 @@ export class Career {
     // a season's events are there in their season only. career.season is set by js/seasons.js, never saved
     if (e.season && e.season !== this.season) return { status: 'locked', reason: `Comes back in ${SEASONS[e.season].name.toLowerCase()}` };
     if (this.state.done[eventId]) return { status: 'done', reason: '' };
+    if (e.myth) {
+      const at = this.mythState(e.myth);
+      return at === 'yours'
+        ? { status: 'done', reason: '' }
+        : at === 'called'
+          ? { status: 'open', reason: '' }
+          : { status: 'locked', reason: 'Not yet' };
+    }
+    if (e.least === 'YY')
+      return myths.MYTHS.some(m => this.owns(m.id))
+        ? { status: 'open', reason: '' }
+        : { status: 'locked', reason: 'For the cars nobody sells' };
     if (e.least) return this.xOpen ? { status: 'open', reason: '' } : { status: 'locked', reason: 'Win Moonrise or own a class X car' };
     if (e.legend && !(this.state.legend?.n >= legend.NIGHTS)) return { status: 'locked', reason: 'Not yet' };
     if (e.shadow > 1 && !this.state.done['shadow' + (e.shadow - 1)]) return { status: 'locked', reason: 'Win the page before it' };
@@ -2893,14 +3120,19 @@ export class Career {
     if (st.status === 'locked') return fail(st.reason);
     if (!this.car) return fail('Choose a car first');
     if (e.least && CLASSES.indexOf(this.rating().class) < CLASSES.indexOf(e.least))
-      return fail(`Class ${e.least} cars only. Prototype parts from the garage get you there.`);
+      return fail(
+        e.least === 'YY'
+          ? 'For the cars nobody sells. See Legends.'
+          : `Class ${e.least} cars only. Prototype parts from the garage get you there.`,
+      );
     if (e.cls && CLASSES.indexOf(this.rating().class) > CLASSES.indexOf(e.cls))
       return fail(`Class ${e.cls} or lower. Change car or fit older parts in the garage.`);
     return { ok: true };
   }
   /** The class an event's times are worked out for. Events from before class X ask of it what they ask of S */
   parClass(e, cls = this.car ? this.rating().class : 'D') {
-    return cls === 'X' && !e.least ? 'S' : cls;
+    if (e.least === 'YY') return CLASSES.indexOf(cls) < CLASSES.indexOf('YY') ? 'YY' : cls;
+    return CLASSES.indexOf(cls) >= CLASSES.indexOf('X') ? (e.least ? 'X' : 'S') : cls;
   }
   /** Gold time in seconds. Silver is 7% slower, bronze 16%. Tofu gets 25% more for care. */
   par(event, cls) {
@@ -3002,9 +3234,22 @@ export class Career {
       const b = this.beat();
       if (!b.done && !b.wait) unlocked.push({ kind: 'bar', id: 'bar', name: 'Someone is waiting at ' + BAR.name });
     }
+    if (e.myth && first && !this.owns(e.myth)) {
+      const c = (s.cars[e.myth] = { parts: {}, look: cleanLook(), owned: [] });
+      if (this.car?.gauge) c.gauge = { ...this.car.gauge };
+      history.add(c, e.myth, 'g', { value: 2 });
+      unlocked.push({ kind: 'car', id: e.myth, name: `${CAR_STATS[e.myth].name} is yours. Class ${this.rating(e.myth).class}` });
+    }
     for (const x of before)
-      if (!x.least && this.status(x.id).status === 'open') unlocked.push({ kind: x.boss ? 'boss' : 'event', id: x.id, name: x.name });
-    if (before.some(x => x.least && this.status(x.id).status === 'open'))
+      if (!x.least && this.status(x.id).status === 'open')
+        unlocked.push({
+          kind: x.boss ? 'boss' : 'event',
+          id: x.id,
+          name: x.myth ? `${CAR_STATS[x.myth].name}: its keeper is waiting` : x.name,
+        });
+    if (before.some(x => x.least === 'YY' && this.status(x.id).status === 'open'))
+      unlocked.push({ kind: 'event', id: 'parade1', name: 'The night parade: three events for these cars alone' });
+    if (before.some(x => x.least === 'X' && this.status(x.id).status === 'open'))
       unlocked.push({ kind: 'event', id: 'zero1', name: 'Six events for class X cars. A crew called Zero Hour is waiting' });
     if (e.legend && first) {
       s.legend = legend.cleanLegend({ ...s.legend, won: 1 }, s.done); // as a reload would read it
@@ -3084,7 +3329,15 @@ export class Career {
   /** Note a pink slips stake: your car against theirs ({car, kept, back}). No car moves yet. Returns the stake's number, or 0 */
   stake(rivalId, mine, theirs) {
     const s = this.state;
-    if (!RIVALS[rivalId] || !s.cars[mine] || CAR_STATS[mine].find || Object.keys(s.cars).length < 2 || s.slip?.stake || s.slip?.prize)
+    if (
+      !RIVALS[rivalId] ||
+      !s.cars[mine] ||
+      CAR_STATS[mine].find ||
+      CAR_STATS[mine].myth ||
+      Object.keys(s.cars).length < 2 ||
+      s.slip?.stake ||
+      s.slip?.prize
+    )
       return 0;
     const slip = (s.slip ||= { n: 0, after: 0, won: [], lost: [] }),
       { car, kept, back } = JSON.parse(JSON.stringify(theirs));

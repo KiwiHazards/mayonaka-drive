@@ -192,7 +192,7 @@ for (const proto of [null, 1, 'x', [], { spent: -5 }, { spent: 'a', runs: NaN },
 }
 
 // ---------- the events
-const zero = EVENTS.filter(e => e.least);
+const zero = EVENTS.filter(e => e.least === 'X');
 ok(zero.length === 6 && zero.every(e => e.least === 'X' && e.late && e.beside && !e.boss), 'six events for class X');
 c = new Career({ cash: 1, cars: { gekko: { parts: all(3) }, momo: {} }, current: 'gekko' });
 ok(zero.every(e => c.eligible(e.id).ok), 'the first class X car opens them');
@@ -216,7 +216,7 @@ for (const id of CAR_IDS) {
   console.log(`${id.padEnd(8)} parts to 3: ¥${((carValue(id, all(3)) - CAR_STATS[id].price) / 1e6).toFixed(1)}M  prototypes: ¥${(proto / 1e6).toFixed(1)}M  swap: ¥${(SWAPS[id].price / 1e6).toFixed(1)}M`);
 }
 console.log(`chapters 4 and 5 pay ¥${(last / 1e6).toFixed(0)}M once, class X ¥${(paid / 1e6).toFixed(0)}M`);
-ok(Math.min(...zero.map(e => e.reward.cash)) > Math.max(...EVENTS.filter(e => e.chapter === 5 && !e.least && e.id !== 'final').map(e => e.reward.cash)), 'they pay more than the last night');
+ok(Math.min(...zero.map(e => e.reward.cash)) > Math.max(...EVENTS.filter(e => e.chapter === 5 && !e.least && !e.myth && e.id !== 'final').map(e => e.reward.cash)), 'they pay more than the last night');
 
 // ---------- how the cars drive: figures, and nothing that spins by itself
 const { Body } = K.drive,

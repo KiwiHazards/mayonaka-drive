@@ -21,6 +21,8 @@ import { nightlyScreen, nightlyCount, nightlyDue } from './nightly-ui.js';
 import { liveryScreen } from './livery-ui.js';
 import * as notes from './notes.js';
 import { findOf } from './finds.js';
+import { MYTHS, digits, isMyth } from './myths.js';
+import { legendsScreen, modsScreen, ownLook, ownedMyths } from './myths-ui.js';
 import { KEEPER, CAR, PAINT, sings, setSing } from './legend.js';
 import { taxiRecords } from './taxi-ui.js';
 import { TOOLS, POLICE, trunk } from './toolbox.js';
@@ -122,7 +124,7 @@ const clock = t => {
 const km = m => (m / 1000).toFixed(1) + ' km';
 const ordinal = n => n + (['th', 'st', 'nd', 'rd'][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] || 'th');
 const badge = r =>
-  h('span', { class: 'cm-badge cm-c' + r.class, title: 'Class and performance index' }, h('b', { text: r.class }), String(r.pi));
+  h('span', { class: 'cm-badge cm-c' + r.class, title: 'Class and performance index' }, h('b', { text: r.class }), digits(r.pi));
 const BAR_NAMES = { power: 'Power', top: 'Top speed', grip: 'Grip', brakes: 'Brakes', weight: 'Weight' };
 function statBars(before, after) {
   return h(
@@ -246,7 +248,10 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       label,
     );
   const go = (screen, arg) => {
-    if (['garage', 'dealer', 'bar', 'setup', 'tune', 'look', 'gauges', 'gps', 'mods', 'livery'].includes(screen) && act('chased')) {
+    if (
+      ['garage', 'dealer', 'bar', 'setup', 'tune', 'look', 'gauges', 'gps', 'mods', 'livery', 'legends'].includes(screen) &&
+      act('chased')
+    ) {
       sound('deny');
       return pop('Lose the police first', 'warn');
     }
@@ -425,7 +430,9 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     hub() {
       const n = career.chapter(),
         ch = CHAPTERS[n - 1],
-        mine = EVENTS.filter(e => e.chapter === n && !e.least && !e.season && !(e.secret && career.status(e.id).status === 'locked')),
+        mine = EVENTS.filter(
+          e => e.chapter === n && !e.least && !e.season && !e.myth && !(e.secret && career.status(e.id).status === 'locked'),
+        ),
         done = mine.filter(e => career.state.done[e.id]).length;
       if (car()) preview(car());
       const on = act('racing'),
@@ -494,6 +501,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
             item('Garage', '車庫', 'garage', () => go('garage'), 'garage'),
             car() ? item('Mechanic', '整備士', 'garage', () => go('setup', car()), 'setup') : null,
             item('Dealer', '販売店', 'dealer', () => go('dealer'), 'dealer'),
+            career.chapter() > 1 ? item('Legends', '伝説', 'star', () => go('legends'), 'legends') : null,
             item('Records', '記録', 'time', () => go('records'), 'records'),
             Object.keys(career.state.finds.at).length || career.state.stash
               ? item('Rumours', '噂', 'star', () => go('rumours'), 'rumours')
@@ -592,7 +600,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     scene: id => bar.scene(id),
     jobend: x => bar.ended(x),
     garage() {
-      const ids = owned(career, CAR_IDS);
+      const ids = [...ownedMyths(career), ...owned(career, CAR_IDS)];
       const id = career.owns(sel.garage) || restoring(career, sel.garage) ? sel.garage : car();
       sel.garage = id;
       if (id) preview(id);
@@ -715,7 +723,9 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
         payBar(),
       );
     },
+    legends: () => legendsScreen(mythKit(), sel),
     tune(id) {
+      if (isMyth(id)) return modsScreen(mythKit(), sel, id);
       const open = (sel.part ||= PART_IDS[0]),
         swap = open === 'swap', // the engine swap is a row of its own, below the parts
         lv = career.level(id, open),
@@ -856,7 +866,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     look(id) {
       const own = career.state.cars[id];
       // a found car's first paint and wheels are its own
-      const mine = findOf(id),
+      const mine = findOf(id) || ownLook(id),
         paints = mine ? [mine.paint, ...PAINT.slice(1)] : PAINT,
         names_ = mine ? { ...LOOKS, paint: paints.map(p => p.name), wheels: [mine.rim.name, ...LOOKS.wheels.slice(1)] } : LOOKS;
       // what is being tried on: any mix of paint, wheels, wing and light, paid for together
@@ -927,7 +937,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
         h('div', { class: 'cm-sub' }, h('span', { text: carName(id) }), h('small', { text: names_.paint[wear.paint] })),
         group('paint', 'Paint', '塗装'),
         group('wheels', 'Wheels', 'ホイール'),
-        group('wing', 'Wing', '羽根'),
+        isMyth(id) ? null : group('wing', 'Wing', '羽根'), // theirs are extreme modifications
         group('glow', 'Underglow', '下回りの光'),
         button('Paint shop: stickers and stripes', () => go('livery', id), { 'data-k': 'livery', class: 'lv-open' }),
       ];
@@ -1130,7 +1140,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
               fact('Best skill chain', num(st.skillBest)),
               fact(
                 'Cars owned',
-                `${CAR_IDS.filter(id => career.owns(id)).length} of ${CAR_IDS.length}${foundCount(career) ? `, ${foundCount(career)} found` : ''}`,
+                `${CAR_IDS.filter(id => career.owns(id)).length} of ${CAR_IDS.length}${foundCount(career) ? `, ${foundCount(career)} found` : ''}${ownedMyths(career).length ? `, ${ownedMyths(career).length} of ${MYTHS.length} legends` : ''}`,
               ),
             ),
             recordLines({ career, button, go }, EVENTS),
@@ -1493,7 +1503,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
                     h(
                       'li',
                       {},
-                      icon(['event', 'style', 'token'].includes(u.kind) ? 'star' : 'duel'),
+                      icon(['event', 'style', 'token', 'car'].includes(u.kind) ? 'star' : 'duel'),
                       (u.kind === 'chapter'
                         ? `Chapter ${u.id}: `
                         : u.kind === 'boss'
@@ -1634,6 +1644,28 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       ),
     );
   };
+  const mythKit = () => ({
+    ...{
+      career,
+      button,
+      panel,
+      row,
+      badge,
+      statBars,
+      go,
+      render,
+      preview,
+      sound,
+      num,
+      buy,
+      attempt,
+      settle,
+      yen,
+      tokenNote,
+      payBar,
+      events: EVENTS,
+    },
+  });
   function swapRow(id, open) {
     const x = swapOf(id),
       own = career.ownedLevel(id, 'swap'),
@@ -2019,7 +2051,8 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       scroll = fresh ? [] : [...veil.querySelectorAll('.cm-body,.cm-events')].map(e => e.scrollTop);
     lastFocus = null;
     counter++;
-    if (!['starter', 'hub', 'garage', 'dealer', 'tune', 'look', 'gauges', 'gps', 'setup', 'mods', 'livery'].includes(screen)) endPreview();
+    if (!['starter', 'hub', 'garage', 'dealer', 'tune', 'look', 'gauges', 'gps', 'setup', 'mods', 'livery', 'legends'].includes(screen))
+      endPreview();
     veil.dataset.screen = screen;
     const el = SCREENS[screen](arg);
     veil.replaceChildren(el);

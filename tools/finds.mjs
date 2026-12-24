@@ -78,7 +78,7 @@ for (let run = 0; run < RUNS; run++) {
     if (what === 0) {
       c.drive(rnd() * 60);
       if (rnd() < 0.4) c.state.finds.visits++;
-      if (rnd() < 0.5) c.state.done[pick(EVENTS).id] = { medal: 'gold', best: 100 };
+      if (rnd() < 0.5) c.state.done[pick(EVENTS.filter(e => !e.myth)).id] = { medal: 'gold', best: 100 };
     } else if (what === 1) {
       const n = c.rumour();
       if (n) {

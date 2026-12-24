@@ -2,6 +2,7 @@
 import { Body } from './drive.js';
 import { GROUPS, SLIDERS, SLIDER, PRESETS, preset, range, clean } from './setup.js';
 import { AIMS, NIGHT, read as readNight, picture, suggest, work, fitting } from './gen.js';
+import { isMyth } from './myths.js';
 import { HIRE, CLASSES, PARTS, PART_IDS, PART_LEVELS, X_LEVEL, ratingOf } from './career.js';
 
 const DT = 1 / 60,
@@ -358,7 +359,7 @@ export function createTuner(kit) {
             )
           : null,
       ),
-      ...partsSheet(id, r, night, aim, base),
+      ...(isMyth(id) ? [] : partsSheet(id, r, night, aim, base)), // no part of his fits those
     );
     return out;
   }
@@ -376,7 +377,7 @@ export function createTuner(kit) {
       h(
         'div',
         { class: 'tn-chips', role: 'group', 'aria-label': 'Class limit' },
-        CLASSES.slice(lowest).map(c =>
+        CLASSES.slice(lowest, CLASSES.indexOf('X') + 1).map(c =>
           chip(
             'Class ' + c,
             c === cls,

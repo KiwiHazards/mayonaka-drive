@@ -66,6 +66,7 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/page/mirrors.js` | Door mirrors and the gauges on the dashboard: pictures from the seat and outside, rivals, traffic, a found car; `VIEW='"rules"'` checks that the dashboard shows what is fitted |
 | `tools/page/popups.js`, `tools/page/signals.js` | Pop-up lamps shut, half and open from every side; downtown indicators over a drive, hazards, casual triangle counts, every traffic model signalling and braking |
 | `tools/finds.mjs`, `tools/page/finds.js` | Barn finds: money and saves over random runs, pacing (Node); clearance of each place and the drive from rumour to car, in the game |
+| `tools/myths.mjs`, `tools/page/myths.js` | The cars past class X: ratings, trials, duels, modifications, saves (Node); their screens in the game |
 | `tools/stash.mjs`, `tools/page/stash.js` | Hidden parts: rules and saves (Node); clearance of each place, picking it up, a picture of each |
 | `tools/touch.mjs` | Phone: real touches from the title to the road, nothing lying over a button, gas and brake. Run it at 390 844 and 844 390 after touching the HUD or menus' CSS |
 | `tools/page/streetline.js` | The racing line along the street races downtown: no gap, no jump, a picture of each |
@@ -249,6 +250,7 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 | js/districts/*.js | The three districts (big files: grep, read by range) |
 | js/music.js | Six tunes, engine, tyres, effects |
 | js/finds.js | Barn finds, pure data and rules: the six finds, rumour pacing, restoring steps and their money. `modelOf(carId)` is the model of any car (a found car has its own id, `find-<model>`) |
+| js/myths.js, js/mythcars.js, js/myths-ui.js | The three cars nobody sells (YY, ZZ): data, trials, rating and modifications (no DOM); bodies and `KIT`; the Legends and Extreme mods screens |
 | js/finds-world.js, js/finds-look.js, js/finds-ui.js, finds.css | Their places at the kerb and the reveal; the dust, rust, primer and interior light on the car; rumour card, Rumours page, restoring rows in the garage |
 | js/stash.js, js/stash-world.js, js/stash-ui.js | Hidden parts that are not road legal: data, levels and rules; the props with a red lantern; the card, Rumours rows and Back room screen. Fitted parts are `state.cars[id].mods`, found ones `state.stash`; both only exist once there is something in them |
 | js/takedown.js | Takedowns: the push, the spin, fans and nitro, the slow shot and its camera. `camp.takedown` |
@@ -342,6 +344,7 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 - `quiet: true` on a shop keeps tonight's list from sending anybody there.
 - The roof meet hides downtown's street layer (`world[3].low`) while it is open, for draw calls. Something new that must be seen from the roof cannot go in that group.
 - On a roof nothing shelters from snow. Paint that must stay dark in winter needs a little emit (black gives no light).
+- A rating is printed with `digits(pi)` (js/myths.js): past X the badge has two digits, `pi` itself has four. `isMyth(id)` before anything that assumes nine parts or a shop price.
 - `HOME` in js/legend.js is a place at the kerb: `tools/legend.mjs` wants it 30 m clear of everything else on its road. A new start spot or marker on Yasukuni-dori can fail it.
 - The keeper is not in `RIVALS`: events with `legend` have `rivals: []`, as those with `shadow` do.
 - `P.legend` must be called every frame it sounds; `camp.legend.room` takes your own engine down.

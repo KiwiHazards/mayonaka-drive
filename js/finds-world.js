@@ -1,6 +1,7 @@
 // Barn finds in the world, campaign only: the six places at the kerb, the quiet signs, stopping there and the short
 // scene when the shutter goes up. Rules and data are in finds.js.
 import { THREE, U, Atlas, Mesher, nightMaterial, glowMaterial, clamp, lerp } from './kit.js';
+import { CAR_STATS } from './career.js';
 import { ROAD, DOWN } from './net.js';
 import { buildCar } from './fleet.js';
 import { callOff } from './pursuit.js';
@@ -510,6 +511,12 @@ export function createFindsWorld(E, camp) {
       if ((tick -= dt) <= 0) {
         tick = 1;
         if (ok && !card.open) {
+          const call = camp.career.mythCall(); // one of the cars nobody sells is there to be won (js/myths.js)
+          if (call) {
+            camp.save();
+            E.pop(`${CAR_STATS[call].name}: its keeper is waiting. See Legends`, 'near');
+            E.sfx('skill');
+          }
           const f = camp.career.rumour();
           if (f) {
             camp.save();

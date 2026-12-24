@@ -96,6 +96,18 @@ Not checked by a person:
 - **Badge** `.cm-cX` in campaign.css uses !important on purpose: the menu styles colour badges with stronger selectors.
 - **Tests**: `node tools/xclass.mjs [OLD_DIR]` (scale, tokens, saves, prices, driving figures), `page/xclass.js` (shop screens, LOOK=neo and so on), `page/xevents.js` (events with the automatic driver, which hits walls in some bends with any car), `page/police.js WHAT=shake SHAKE=zero4`.
 
+## The three cars nobody sells: YY and ZZ (js/myths.js, js/mythcars.js, js/myths-ui.js)
+
+- **The cars.** Ginza Shuten (chapter 3, YY 18), Aoyama Hannya (chapter 4, YY 63), Musashi Kaguya (after Moonrise and with the other two, ZZ 21). Each has its own body, wheels, paint and number plate, and takes four extreme modifications that change how it looks and drives. All four on: YY 99, ZZ 43, ZZ 99.
+- **The number.** Past X the badge has two digits (`digits(pi)`). Inside it goes on: 1000 to 1099 is YY, 1100 to 1199 is ZZ (`mythShown`). Ordinary cars still stop at X 999. Print a rating with `digits`, never `pi` itself.
+- **The way there.** Trials (`MYTHS[].trials`) are read from the save's own records, so nothing is stored and an older save has its share. All done: the keeper asks once (`career.mythCall`, saved in `state.myths`) and the duel (`myth1` to `myth3`, flag `myth`) opens. Winning it is the only way to own the car. They cannot be bought, sold, staked or given ordinary parts. A save that has the duel but not the car gets it back; one that has the car but not the duel loses it.
+- **Keepers** (domon, kiyo, teru) drive cars tuned to yours (`tuneKeeper`): 3% more power for its weight, 1.5% less grip. They send no messages and are met in no other story event.
+- **Modifications** are `parts.m1` to `m4`, one token and money each, then on and off for nothing. Looks: `KIT` in js/mythcars.js.
+- **The night parade**: parade1 to parade3, `least: 'YY'`, open with the first of the cars. Gold is timed with a stock Shuten or Kaguya.
+- **Screens**: Legends in the menu from chapter 2 (a car nobody has told you about is a black shape with its lamps lit), Extreme mods in place of Tune. Their bars there use a longer scale (`bars(s, true)`).
+- **Tests**: `node tools/myths.mjs`, `page/myths.js` (W=390 H=760 too), `page/hull.js`. Casual frames 0.0 against the build before. Not judged by a person: how the duels feel, how long the trials take, 450 km/h on a real phone. The automatic driver hits walls at that speed and loses the duels, as it loses the bosses.
+- `tools/gps.mjs` did not finish in 105 s on the machine used, with the build before either.
+
 ## Hoshimi Parking stands in the street
 
 - One place in one city. Its ramp leaves Showa-dori at s 390 towards the west (js/garageroad.js: `AT`, `DOOR`; `own`/`inCity` turn between the ramp's own frame, which js/districts/garage.js is laid out in, and the city). It still has its own number, di 5; `town(di)` in js/net.js says 3 for it: use that wherever "is he downtown?" is meant (police, helicopter, lights out, tools, lines).

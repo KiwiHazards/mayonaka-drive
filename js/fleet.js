@@ -37,6 +37,8 @@ import {
   roadLight,
 } from './cars.js';
 import { fitted } from './fitted.js';
+import { MYTH_DETAIL, mythArt, mythKit, mythPaint, mythSpecs } from './mythcars.js';
+import { isMyth } from './myths.js';
 const PI = Math.PI;
 
 export const CARS = [
@@ -679,6 +681,8 @@ const SPEC = {
     fit: { pa: [0.965, 0.022, 0.03] },
   },
 };
+// the three nobody sells (js/mythcars.js): rows of their own, built like the rest
+Object.assign(SPEC, mythSpecs(G));
 const memo = new Map(),
   spares = new Map(),
   once = (key, make) => {
@@ -714,6 +718,7 @@ const artOf = () =>
         Atlas.text(g, no, 12, 11, fg, 20);
       });
     }
+    a.myth = mythArt(a.atlas);
     a.turbo = a.atlas.draw(31, 7, g => {
       g.fillStyle = '#ffffff';
       [
@@ -1043,7 +1048,7 @@ function coach(S, c, at, id, coarse) {
       0.012,
     );
     const hy = S.C(b) + 0.045;
-    if (id !== 'gekko') {
+    if (id !== 'gekko' && !isMyth(id)) {
       m.set(...DARK);
       k.face(sx, k.uz(b - 0.27, b - 0.08), hy - 0.022, hy + 0.024, 0.003);
       m.set(...(c.lo ? BLACK : HI));
@@ -1055,7 +1060,7 @@ function coach(S, c, at, id, coarse) {
   m.set('#0b0a0f');
   const w = c.wx[0] * 1.5,
     L = S.ZR - S.ZF;
-  m.box(0, 0.15, (S.ZF + S.ZR) / 2, w, 0.05, L - 0.2, '');
+  m.box(0, 0.15, (S.ZF + S.ZR) / 2, c.belly?.[0] ?? w, 0.05, c.belly?.[1] ?? L - 0.2, '');
   m.box(0, 0.19, S.axles[0], w * 0.9, S.Y(S.axles[0]) - 0.32, 0.8, '');
   m.box(0, 0.19, S.axles[1], w * 0.9, S.Y(S.axles[1]) - 0.36, 0.8, '');
   for (const [x, y, z, r] of c.exhaust)
@@ -1097,7 +1102,7 @@ function coach(S, c, at, id, coarse) {
     m.set('#ffffff', 0.1, 0.1, 1);
     m.move(0, 0, z, PI).sign(at.plates[id], 0, y, 0, 0.33).pop();
   };
-  k.sideSign = (r, z, y, w, col, e = 0.15, off = 0.006) =>
+  k.sideSign = (r, z, y, w, col, e = 0.15, off = 0.006, rows = [0, 1]) =>
     both(sx => {
       const h = (w * r.h) / r.w,
         [u0, v0, u1, v1] = r.uv;
@@ -1109,7 +1114,7 @@ function coach(S, c, at, id, coarse) {
           return [sx * p[0], p[1], p[2]];
         },
         [0, 0.5, 1],
-        [0, 1],
+        rows,
         [sx, 0, 0],
         { uv: (t, v) => [lerp(u0, u1, t), lerp(v0, v1, v)], full: true },
       );
@@ -1118,7 +1123,8 @@ function coach(S, c, at, id, coarse) {
   k.eR = eR;
   k.bak = bak;
   k.scr = scr;
-  DETAIL[id](k, S, c, at, coarse);
+  k.at = at;
+  (DETAIL[id] || MYTH_DETAIL[id])(k, S, c, at, coarse);
   if (c.pods) podWells(m, S, c.pods, id, coarse);
   return m;
 }
@@ -1983,14 +1989,27 @@ function wheelMesh(style, coarse) {
       );
       m.quad(...(n[0] * ref[0] + n[1] * ref[1] + n[2] * ref[2] < 0 ? [P[1], P[0], P[3], P[2]] : P));
     };
-  const dish = style === 'deep' ? 0.012 : 0.05,
+  const dish = style === 'deep' || style === 'oni' ? 0.012 : 0.05,
     SIL = [[0.6, 0.61, 0.66], 0, 1, 14],
     GUN = [[0.16, 0.16, 0.19], 0, 0.9, 14],
     BRZ = [[0.5, 0.3, 0.12], 0, 0.85, 14],
     GOLD = [[0.62, 0.45, 0.2], 0, 0.8, 14],
     WHT = ['#d9d8dc', 0, 0.7, 0],
-    sp = { dish: WHT, eight: GUN, seven: SIL, turbine: SIL, six: BRZ, dial: SIL, five: SIL, deep: GOLD }[style],
-    lipC = style === 'dish' ? WHT : SIL;
+    INK = [[0.05, 0.05, 0.062], 0.03, 0.9, 14],
+    sp = {
+      oni: INK,
+      claw: INK,
+      moon: [[0.62, 0.66, 0.78], 0.05, 0.95, 14],
+      dish: WHT,
+      eight: GUN,
+      seven: SIL,
+      turbine: SIL,
+      six: BRZ,
+      dial: SIL,
+      five: SIL,
+      deep: GOLD,
+    }[style],
+    lipC = style === 'dish' ? WHT : style === 'oni' || style === 'claw' ? [[0.78, 0.5, 0.14], 0.1, 0.95, 14] : SIL;
   m.set('#121116', 0, 0.22);
   lathe(
     m,
@@ -2060,13 +2079,19 @@ function wheelMesh(style, coarse) {
       side.map(v => -v),
     );
   };
-  const N = { dish: 8, eight: 8, seven: 7, turbine: 10, six: 6, dial: 5, five: 5, deep: coarse ? 10 : 12 }[style];
+  const N = { oni: 5, claw: 9, moon: 1, dish: 8, eight: 8, seven: 7, turbine: 10, six: 6, dial: 5, five: 5, deep: coarse ? 10 : 12 }[style];
   m.set(...sp);
   const X = dish;
   for (let i = 0; i < N; i++) {
     const a = (i / N) * 2 * PI + 0.1;
     if (style === 'five') spoke(a, 0.03, 0.2, 0.034, 0.022, 0.078, X + 0.008);
-    else if (style === 'six') {
+    else if (style === 'oni') {
+      spoke(a, 0.03, 0.2, 0.05, 0.036, 0.05, X + 0.012);
+      for (const d of [-0.42, 0.42]) spoke(a + d, 0.06, 0.196, 0.006, 0.006, 0.03, X + 0.004, 0, 0.02);
+    } else if (style === 'claw') {
+      spoke(a, 0.035, 0.13, 0.017, 0.022, 0.075, 0.066, 0.45);
+      spoke(a + 0.45, 0.13, 0.2, 0.022, 0.006, 0.066, X + 0.01, 0.5);
+    } else if (style === 'six') {
       spoke(a, 0.03, 0.2, 0.022, 0.019, 0.075, X + 0.006);
     } else if (style === 'eight') spoke(a, 0.03, 0.2, 0.015, 0.013, 0.05, X);
     else if (style === 'seven') spoke(a, 0.03, 0.2, 0.013, 0.017, 0.07, X + 0.008);
@@ -2102,7 +2127,41 @@ function wheelMesh(style, coarse) {
         { full: true },
       );
   }
-  m.set(...(style === 'deep' ? SIL : sp));
+  if (style === 'moon') {
+    // a closed disc, a ring of cold light let into it
+    const on = r => 0.084 - 0.02 * (r / 0.2) ** 2;
+    lathe(
+      m,
+      [
+        [0.2, on(0.2) - 0.004],
+        [0.16, on(0.16)],
+        [0.156, on(0.156) - 0.006],
+      ],
+      coarse ? 18 : 40,
+    );
+    lathe(
+      m,
+      [
+        [0.142, on(0.142) - 0.006],
+        [0.138, on(0.138)],
+        [0.05, on(0.05)],
+      ],
+      coarse ? 18 : 40,
+    );
+    m.set([0.42, 0.72, 1], 1.9, 0.3, 0);
+    lathe(
+      m,
+      [
+        [0.156, on(0.15) - 0.006],
+        [0.142, on(0.15) - 0.006],
+      ],
+      coarse ? 18 : 40,
+    );
+    // three notches, so that it can be seen to turn
+    m.set('#0b0a0e');
+    for (let i = 0; i < 3; i++) spoke((i / 3) * 2 * PI, 0.07, 0.125, 0.006, 0.009, on(0.07) + 0.002, on(0.125) + 0.002, 0.25, 0.002);
+  }
+  m.set(...(style === 'deep' ? SIL : style === 'oni' || style === 'claw' ? lipC : sp));
   lathe(
     m,
     [
@@ -2221,7 +2280,7 @@ function underMesh(id) {
 /** The bright breath of the tail lamps on the bumper, and the light over the number plate */
 function hazeMesh(S, c) {
   const m = new Mesher(),
-    T = TAIL[c.id],
+    T = TAIL[c.id] || c.tail,
     us = span(S.uR(T.s), 5, 12);
   m.set(RED, 0.4, 0, 11);
   both(sx => {
@@ -2263,7 +2322,7 @@ const LAMPS = {
 function specsOf(id) {
   const S = shellOf(id),
     c = SPEC[id],
-    l = LAMPS[id],
+    l = LAMPS[id] || c.lamps,
     r = c?.tyre || 0.31,
     wx = c?.wx || [0.728, 0.728],
     [zf, zr] = S.axles,
@@ -2277,17 +2336,19 @@ function specsOf(id) {
       [-wx[1], zr],
       [wx[1], zr],
     ],
-    exhausts: c
-      ? c.exhaust[0][0] < 0.4
-        ? c.exhaust.flatMap(([x, y, z]) => [
-            [-x, y, z],
-            [x, y, z],
-          ])
-        : c.exhaust.map(([x, y, z]) => [(['raiden', 'suisei', 'kagero'].includes(id) ? 1 : -1) * x, y, z])
-      : [
-          [-0.47, 0.232, 2.29],
-          [0.47, 0.232, 2.29],
-        ],
+    exhausts: c?.pipes
+      ? c.pipes.map(p => [...p])
+      : c
+        ? c.exhaust[0][0] < 0.4
+          ? c.exhaust.flatMap(([x, y, z]) => [
+              [-x, y, z],
+              [x, y, z],
+            ])
+          : c.exhaust.map(([x, y, z]) => [(['raiden', 'suisei', 'kagero'].includes(id) ? 1 : -1) * x, y, z])
+        : [
+            [-0.47, 0.232, 2.29],
+            [0.47, 0.232, 2.29],
+          ],
     tail: [
       [-l.tail[0], l.tail[1], zt],
       [l.tail[0], l.tail[1], zt],
@@ -2305,10 +2366,11 @@ function dress(id, group, body, skin, swap, coarse) {
   let wing = null,
     glow = null,
     mat = null;
-  return ({ paint = 0, wheels = 0, wing: w = 0, glow: gl = 0 } = {}) => {
-    setPaintOf(skin, PAINTS[paint % PAINTS.length]);
+  return ({ paint = 0, wheels = 0, wing: w = 0, glow: gl = 0, veil = 0 } = {}) => {
+    // veil: a car nobody has told you about yet, a shape with its lamps lit
+    setPaintOf(skin, veil ? { hex: '#010103' } : (!paint && mythPaint(id)) || PAINTS[paint % PAINTS.length]);
     swap(wheelGeo(id, wheels, coarse), wheels);
-    const g = once(`wing ${id} ${w}`, () => wingMesh(id, w)?.build() || null);
+    const g = isMyth(id) ? null : once(`wing ${id} ${w}`, () => wingMesh(id, w)?.build() || null);
     if (g) {
       if (!wing) {
         wing = new THREE.Mesh(g, skin);
@@ -2373,7 +2435,7 @@ function buildHero(id) {
         ...c.fit,
       };
     fit.front = g.zb[0] - g.bowB - 0.02 - fit.dz;
-    const l = LAMPS[id],
+    const l = LAMPS[id] || c.lamps,
       zc = specs.head[0][2],
       k = c.tyre / 0.31,
       W = wheelGeo(id, 0);
@@ -2382,7 +2444,7 @@ function buildHero(id) {
       art,
       body: coach(S, c, art, id),
       gauges: once('gauges', () => new Gauges()),
-      inside: interiorOf(id),
+      inside: interiorOf(c.cabin || id),
       glass: { ar: c.ar ?? 0.93, s1: c.c + 0.002 },
       fit,
       wheels: specs.wheels,
@@ -2391,7 +2453,7 @@ function buildHero(id) {
       shadow: [c.Wd - 0.02, c.L - 0.06],
       lamps: [l.head[0], l.head[1], zc, S.ZR + 0.5],
       haze: hazeMesh(S, c),
-      hood: [0, S.top(0, g.zb[0] - g.bowB) + 0.2, g.zb[0] - 0.02],
+      hood: c.hood || [0, S.top(0, g.zb[0] - g.bowB) + 0.2, g.zb[0] - 0.02],
       bumper: [0, 0.5, S.ZF - 0.2],
       wheelCam: [-(c.Wd / 2 + 0.42), 0.4, S.axles[1] + 0.76],
       length: c.L,
@@ -2453,7 +2515,7 @@ function buildHero(id) {
   h.id = id;
   h.specs = specs;
   h.setLook = dress(id, h.group, body, skin, swap, false);
-  h.setParts = fitted(id, {
+  h.setParts = (isMyth(id) ? mythKit : fitted)(id, {
     group: h.group,
     body,
     skin,
@@ -2549,7 +2611,7 @@ function rivalParts(id) {
           [sx, 0.3, 0],
         ),
       );
-      const l = LAMPS[id],
+      const l = LAMPS[id] || c.lamps,
         light = roadLight(l.head[0], l.head[1], specs.head[0][2], S.ZR + 0.5);
       return { c, S, specs, body: m.build(), glass: w.build(), light: light.build() };
     } finally {
@@ -2640,7 +2702,7 @@ function buildRival(id) {
       },
     };
   h.setLook({});
-  h.setParts = fitted(id, {
+  h.setParts = (isMyth(id) ? mythKit : fitted)(id, {
     group,
     body,
     skin,

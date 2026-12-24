@@ -13,6 +13,9 @@ const DOOR = {
   suisei: [-0.66, 0.52],
   raiden: [-0.6, 0.6],
   gekko: [-0.86, 0.4],
+  shuten: [-0.5, 0.62],
+  hannya: [-0.84, 0.36],
+  kaguya: [-0.78, 0.36],
 };
 const ANCHOR = 'vec3 spec,amb=';
 const UNIFORMS = 'uniform vec4 uMarks, uPanels, uShape; uniform float uSill;\n';

@@ -179,7 +179,7 @@ const names = {
   find: id => FINDS.find(f => f.id === id)?.name,
   rider: id => REGULARS.find(x => x.id === id)?.name,
 };
-for (const id of Object.keys(RIVALS)) ok(H.OLD_LINES[id]?.length === 3, 'old owner lines for ' + id);
+for (const id of Object.keys(RIVALS).filter(id => !CAR_STATS[RIVALS[id].car].myth)) ok(H.OLD_LINES[id]?.length === 3, 'old owner lines for ' + id);
 const where = { g: '', f: 'momo', p: 'emi', o: 'emi', l: 'jun', r: 'jun', w: 'clock1', b: 'boss1', c: '', z: '', h: 'w-bay', s: 'chuo', j: 'jump1', n: 'shinjuku', q: '', e: '', m: '', a: 'clock1', v: 'riku', t: 'riku', x: 'sleepy', u: '', k: '', y: '' };
 const all = new Set();
 for (const kind in H.KINDS) {

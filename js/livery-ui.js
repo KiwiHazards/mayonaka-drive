@@ -5,6 +5,7 @@ import * as L from './livery.js';
 import { STICKERS, raster } from './stickers.js';
 import { PAINTS } from './fleet.js';
 import { findOf } from './finds.js';
+import { ownLook } from './myths-ui.js';
 
 const TABS = [
   ['designs', 'Designs'],
@@ -105,7 +106,8 @@ export function liveryScreen(kit) {
   function thumb(n) {
     const S = act('paintKit').hero().parts.S,
       look = career.state.cars[id].look,
-      paint = findOf(id) && !look.paint ? findOf(id).paint.hex : PAINTS[look.paint].hex,
+      own = findOf(id)?.paint || ownLook(id)?.paint,
+      paint = own && !look.paint ? own.hex : PAINTS[look.paint].hex,
       key = id + paint + n;
     let c = thumbs.get(key);
     if (c) return c;

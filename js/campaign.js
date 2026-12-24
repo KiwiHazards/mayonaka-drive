@@ -22,6 +22,7 @@ import { DriftLog } from './drift.js';
 import { Ghost } from './ghost.js';
 import { SlideBoost } from './slideboost.js';
 import { refSpec } from './goldghost.js';
+import { tuneKeeper } from './myths.js';
 import { createFindsWorld } from './finds-world.js';
 import { createStash } from './stash-world.js';
 import { createLegend } from './legend-world.js';
@@ -548,6 +549,7 @@ export class Campaign {
     if (ev.slip) this.slips.tune(spec, me, own);
     if (ev.mail) this.mail.tune(spec, me, own, ev);
     if (ev.shadow) this.shadow.tune(spec, me, own);
+    if (ev.myth) tuneKeeper(spec, me); // nobody can match these cars before they own one
     this.rivals.push({
       r,
       o,

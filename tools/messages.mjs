@@ -2,7 +2,7 @@
 // random careers of 300 km and more: pacing holds, never more than two offers, three rematches at most, money within limits,
 // saves come back as they were and broken ones never break the save. Exits with 1.
 import { isDeepStrictEqual } from 'util';
-import { Career, RIVALS } from '../js/career.js';
+import { CAR_STATS, Career, RIVALS } from '../js/career.js';
 import * as M from '../js/messages.js';
 
 let bad = 0;
@@ -13,7 +13,7 @@ const ok = (v, what) => {
   }
   return v;
 };
-const ids = Object.keys(RIVALS).filter(id => RIVALS[id].crew !== 'Zero Hour'); // who never ring
+const ids = Object.keys(RIVALS).filter(id => RIVALS[id].crew !== 'Zero Hour' && !CAR_STATS[RIVALS[id].car].myth); // who never ring
 
 // ---------- the words ----------
 let count = 0;

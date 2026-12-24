@@ -267,7 +267,8 @@ export function createGps(kit) {
       const st = career.status(e.id),
         o = spots.get(e.spot);
       if (e.secret && st.status === 'locked') continue;
-      if (e.least && o && st.status === o.st.status) continue; // class X shares a spot, and never hides what was there
+      // class X and the duels already won (js/myths.js) share a spot, and never hide what was there
+      if ((e.least || (e.myth && st.status === 'done')) && o && st.status === o.st.status) continue;
       if (!o || order[st.status] < order[o.st.status] || (st.status === o.st.status && st.status !== 'locked'))
         spots.set(e.spot, { e, st });
     }

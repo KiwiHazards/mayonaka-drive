@@ -52,6 +52,7 @@ export function canStake(career, rivalId, carId) {
     no = why => ({ ok: false, why });
   if (!car) return no('You do not own it');
   if (owned(career).length < 2) return no('Your only car stays with you');
+  if (CAR_STATS[carId].myth) return no('Nobody would dare take this one');
   if (CAR_STATS[carId].find) return no('You found this one, so it stays with you'); // a find is told apart by being yours, see cleanFinds
   const only = onlyCarFor(career, carId);
   if (only) return no(`Your only car for ${only.name}`);

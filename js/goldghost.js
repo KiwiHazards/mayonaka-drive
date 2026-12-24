@@ -14,7 +14,7 @@ import { into, RATE } from './ghost.js';
 import { specOf } from './career.js';
 
 /** The stock car of each class that gold times are found with (campaign.js) */
-export const REF = { D: 'tsubame', C: 'kagero', B: 'suisei', A: 'raiden', S: 'gekko', X: 'gekko' };
+export const REF = { D: 'tsubame', C: 'kagero', B: 'suisei', A: 'raiden', S: 'gekko', X: 'gekko', YY: 'shuten', ZZ: 'kaguya' };
 /** Class X has no stock car: it is measured by a Gekko that has only just got there */
 const REF_X = Object.fromEntries(['engine', 'turbo', 'gearbox', 'tyres', 'suspension', 'brakes', 'weight', 'aero'].map(p => [p, 2]));
 export const refSpec = cls => specOf(REF[cls], cls === 'X' ? REF_X : {});
