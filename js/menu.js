@@ -1839,6 +1839,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     veil.dataset.screen = screen;
     const el = SCREENS[screen](arg);
     styles.dress(screen, arg, el);
+    if (screen === 'results' || screen === 'slipResult' || screen === 'mailResult') watchIt(el, screen, arg);
     veil.querySelectorAll('.cm-body,.cm-events').forEach((e, i) => (e.scrollTop = scroll[i] || 0));
     const all = focusables();
     const want =
@@ -1851,6 +1852,21 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     ctx.from = null;
     focus(want);
     if (screen === 'starter') veil.querySelector('.cm-primary')?.scrollIntoView({ block: 'nearest' }); // a phone on its side has room for little else
+  }
+  /** After a race: the film of it (js/replay.js), and back to this screen */
+  function watchIt(el, screen, arg) {
+    const film = act('replay'),
+      next = el.querySelector('[data-k="next"], [data-k="money"]');
+    if (!film?.ready || !next) return;
+    const watch = () => {
+      sound('ok');
+      close();
+      film.start(() => {
+        open(screen, arg);
+        focus(veil.querySelector('[data-k="watch"]'));
+      });
+    };
+    next.after(button('Watch it', watch, { 'data-k': 'watch' }));
   }
   function show() {
     veil.hidden = false;

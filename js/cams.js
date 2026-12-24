@@ -161,7 +161,9 @@ export class Rig {
       fov = f + nos * 9;
     };
     const flip = this.back ? Math.PI : 0;
-    if (id === 'chase') around((7.1 + push - sp * 0.2) * narrow, 0.17, flip, 0.98, this.back ? 0 : 1.4, 53 + sp * 15);
+    if (st.film)
+      [pos, look, fov, roll] = st.film(road, st); // a film replay's director (js/replay.js)
+    else if (id === 'chase') around((7.1 + push - sp * 0.2) * narrow, 0.17, flip, 0.98, this.back ? 0 : 1.4, 53 + sp * 15);
     else if (id === 'far') around((13 + push * 1.6) * narrow, 0.235, flip, 1.3, this.back ? 0 : 3, 50 + sp * 10);
     else if (id === 'drone') around(27 * narrow, 0.44, flip + Math.sin(st.t * 0.07) * 0.2, 1, 11, 52);
     else if (id === 'orbit') {
@@ -194,7 +196,7 @@ export class Rig {
       fov = ({ cockpit: 66, hood: 62, bumper: 66, wheel: 64 }[id] * (this.cam.aspect < 0.8 ? 1.12 : 1)) / clamp(d.zoom, 0.6, 1.4) + sp * 8;
       roll = hero.group.userData.roll * (id === 'cockpit' ? 0.55 : 0.8) || 0;
     }
-    if (this.inside() || id === 'cine' || id === 'orbit' || st.frozen) {
+    if (this.inside() || id === 'cine' || id === 'orbit' || st.frozen || st.film) {
       this.pos.copy(pos);
       this.look.copy(look);
     } else {
@@ -206,7 +208,7 @@ export class Rig {
         this.look.copy(look);
       }
     }
-    this.fov = this.snap || this.inside() ? fov : lerp(this.fov, fov, k);
+    this.fov = this.snap || this.inside() || st.film ? fov : lerp(this.fov, fov, k);
     const c = this.cam;
     c.position.copy(this.pos);
     if (this.shake > 0.001) {
