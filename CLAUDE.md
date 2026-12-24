@@ -73,6 +73,7 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/parts.mjs`, `tools/buys.mjs OUT W H` | Buying parts and going back to older ones at random, Node only; trying on, asking and paying in the garage by keyboard, desktop or phone (both exit with 1) |
 | `tools/gen.mjs [save] [drivers only=slider] [parts FROM COUNT]`, `tools/page/gen.js` | Gen: broken saves, three made-up drivers in three cars (his setups against factory and a poor one, on a drive he does not know), his parts against random and greedy ones. Slow: run the parts side by side, `parts` in fifties (exits with 1). In the game: hire, drive, report, fit, reload, put back |
 | `tools/page/{workshop,parts3d,fitted}.js` | The shop: 30 visits, every view, framing (run with W and H at the three sizes); all 36 parts as stills with limits; bought parts on all seven cars, back to stock, inside the hitboxes |
+| `tools/replay.mjs`, `tools/replay.mjs touch [W H]`, `tools/page/replay.js PART=exact\|restore\|cuts DI=0..5\|shots` | Film replays: moments, length, tape accuracy and memory (Node, exits with 1); every button by real touches (needs a server); in the game: places, everything put back, no camera in a car or behind a wall, pictures |
 | `tools/intro.mjs OUT W H phone\|desk logos\|save\|new` | The start-up: logos; an old player's start screen, one press into the campaign, account, loading a save, casual and back; a new player |
 | `tools/nightly.mjs`, `tools/page/nightly.js PART=a\|b\|c\|shots` | Tonight's list: 400 days per save, broken saves, no double pay, pay beside events (Node); every kind met once in the game, the screen in every style, the driving line |
 | `tools/messages.mjs`, `tools/page/messages.js PART=flow\|all\|rate`, `tools/page/rematch.js WHO= LEVEL= CAR= PACE= SKILL=0` | Messages: texts, pacing, money, saves (Node); in the game; how often the automatic driver wins on the loop; rematches downtown and on the pass driven over the line |
@@ -196,6 +197,8 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 | js/miniradio.js, miniradio.css | The small radio beside the minimap for a keyboard, in the campaign: up for some seconds after a radio key, the game goes on. Its keys: `radioKey` in main.js and `keyOf` in js/radio.js. `radio.skip` goes on from the player's own song while race music plays; `radio.picked` keeps that choice when the same event starts again |
 | js/tunes.js | The stations' songs. `extra: true` keeps one out of race and menu music; `mode: 'radio'` is played by `play3` in music.js |
 | js/bandleader.js | The band follows your driving, rules only (Node): `createLeader` (parts, `POINTS`, `HOLD`, the sax), `onTime`, `createGroove` (`camp.groove`: what the car does, fans on the beat) |
+| js/replay.js, replay.css | Film replays. `Replay` (`camp.replay`): records on a `Tape`, `plan` casts the angles, `step` and `show` pose the cars, `leave` puts everything back, the buttons |
+| js/director.js | Pure: `moments`, `cut` (which stretches, how long, how slow), `SHOTS` and `SUITS` (the angles), `inside` (a point in a car) |
 | js/road.js | Road surface shader, tunnels, lamp posts |
 | js/cams.js | Ten cameras, in road space |
 | js/districts/*.js | The three districts (big files: grep, read by range) |
@@ -237,6 +240,10 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 - Every instrument call in `step`, `play2` and `play3` (music.js) goes through `part(b, name)`: a new one must too, or it plays whatever the car does. With `b.parts` unset it is `b.I`. `b.parts` is now the leader's answer (bass, drums, brush, keys, guitar, tune, colour, solo), no longer `{ base, comp, lead, extra }`.
 - `groove.hit` is called from `camp.traffic` (near misses): it must draw no chance numbers. `row` and `idle` are on Rewind's tape.
 - `P.band` is set every frame by `conduct()` in main.js; `leader.free` means the whole band from the next bar.
+- A film shows only what `list` in js/replay.js records. Something new that moves or lights up during a race, duel, time trial,
+  drag or jump must be added there and posed in `show`, or it stands still or is missing in the film.
+- Watching sets `camp.mode` to `'replay'`. Anything in main.js that runs by mode must treat it like a menu.
+- `Rig.update` takes `st.film(road, st)`: a camera given from outside. Keep it to `road()` so walls and roofs still hold.
 - A placeholder cars file (cars-stub.js) and districts/stub.js document the interfaces; 2d-prototype/ is the first version, kept for reference.
 
 ## Saving usage

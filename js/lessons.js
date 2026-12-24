@@ -121,6 +121,7 @@ const GUIDE = [
             ? 'Three an event, free in free roam. The button shows for three seconds, only after a crash. A rewound run sets no record.'
             : 'Three an event, free in free roam. Not in duels, chases or drag races. A rewound run sets no record.',
       ],
+      ['Watch it', 'After a race, duel, time trial, jump or drag, watch it again as a film. Pause, change camera, slow it or take a photo.'],
     ],
   ],
   [

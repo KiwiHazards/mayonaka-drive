@@ -42,6 +42,7 @@ import { CityRace } from './cityrace.js';
 import { DragRace } from './drag.js';
 import { Leap } from './leap.js';
 import { Rewind } from './rewind.js';
+import { Replay } from './replay.js';
 import { createGroove } from './bandleader.js';
 import { ALL3, Career, CAR_STATS, EVENTS, TRAPS, RIVALS, SHOPS, eventLength, specOf } from './career.js';
 const { GARAGE } = tower,
@@ -147,6 +148,7 @@ export class Campaign {
     this.slips = new Slips(this); // last, so it finds the meets
     this.mail = createMail(this); // messages from rivals and their rematches
     this.rewind = new Rewind(this); // hold to go back (js/rewind.js)
+    this.replay = new Replay(this); // film replays of an event, see js/replay.js
     this.groove = createGroove(this); // the band follows your driving (js/bandleader.js)
   }
   get on() {
@@ -385,6 +387,7 @@ export class Campaign {
       c = this.career;
     this.clearRivals();
     this.rewind.reset();
+    this.replay.reset();
     this.nights.start(ev);
     this.ev = ev;
     this.shut(ev);
@@ -594,6 +597,7 @@ export class Campaign {
     const { S, P } = this.E,
       b = this.body;
     if (this.mode === 'ending') return this.ending.step(dt); // it has the road to itself (js/ending.js)
+    if (this.replay.on) return (this.groove.hold(), this.replay.step(dt)); // watching a film of it: nothing else moves
     if (this.rewind.step(dt)) return this.groove.hold(); // going back: nothing else moves
     this.nights.step(dt);
     if (dt <= 0) return;
@@ -727,6 +731,7 @@ export class Campaign {
     this.career.state.stats.topKmh = Math.max(this.career.state.stats.topKmh || 0, Math.round(b.speed * 3.6));
     if ((this.saveT = (this.saveT || 0) + dt) > 12) this.save();
     this.rewind.record(dt);
+    this.replay.tick(dt);
   }
   save() {
     this.saveT = 0;

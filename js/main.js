@@ -618,6 +618,7 @@ function poseHero(dt) {
     pose.roll = S.roll;
     unit.o.update(pose);
   }
+  if (S.camp) camp.replay.pose(g); // records, or poses from the film
   g.updateMatrixWorld(true);
   U.uHead.value.set(0, 0.62, Math.max(-2.3, hero.specs?.head?.[0][2] ?? -2.3)).applyMatrix4(g.matrixWorld);
   U.uHeadDir.value.set(0, -0.035, -1).transformDirection(g.matrixWorld);
@@ -673,6 +674,7 @@ function frame(dt, full) {
     up: (S.camp && S.air) || 0,
     nos: (S.camp && S.nos) || 0,
     calm,
+    film: S.camp && !S.photo ? camp.replay.film : null,
     door: S.camp && camp.door.open,
   });
   tendTower();
@@ -700,7 +702,7 @@ function frame(dt, full) {
   rain.visible = S.rain > 0.02;
   spray.visible = (rain.visible && !rig.inside()) || (rain.visible && rig.id === 'wheel');
   spray.material.uniforms.uSpeed.value = S.v;
-  if (S.camp && camp.mode !== 'show') fxCar(dt);
+  if (S.camp && camp.mode !== 'show') camp.replay.on ? camp.replay.fx(dt) : fxCar(dt);
   fx.update(dt, cam, S.t);
   rain.material.uniforms.uVel.value.copy(V3(0, 0, -S.v).transformDirection(hero.group.matrixWorld)).multiplyScalar(S.photo ? 0 : S.v);
   info.s = S.s;
@@ -886,6 +888,8 @@ function makeCampaign(saved) {
       scene,
       defs: DEFS,
       enter,
+      district: () => D,
+      photo: on => photo(on),
       roll,
       lampsNear,
       lighten,
@@ -992,6 +996,7 @@ function makeCampaign(saved) {
       covered: () => radioUI.isOpen, // the radio panel counts as a menu
       radio: () => openRadio(true),
       where: () => ({ di: S.di, s: S.s, road: S.road }),
+      replay: () => camp.replay,
       racing: () => (camp.mode === 'run' && !camp.ev.slip && !camp.ev.mail ? camp.ev.id : null),
       rematchOn: () => (camp.mail.on && camp.mode !== 'done' ? camp.ev.rivals[0] : null),
       rematchBusy: () => (camp.slips.on ? 'Finish the pink slip race first' : camp.battle.on ? 'Finish the battle first' : null),
@@ -1521,7 +1526,7 @@ function ui(now) {
   $('gear').textContent = S.run ? (S.v < 0.4 && !S.camp ? 'N' : S.gear) : 'P';
   if (S.camp) {
     lessons.update(Math.min(0.2, (now - (ui.was || now)) / 1000));
-    menu.hud(menu.isOpen || camp.mode === 'show' || camp.mode === 'ending' || S.photo ? null : camp.hud());
+    menu.hud(menu.isOpen || camp.mode === 'show' || camp.mode === 'ending' || camp.mode === 'replay' || S.photo ? null : camp.hud());
     document.body.classList.toggle('menu', menu.isOpen);
   }
   const e = (ui.e ||= $('eq').getContext('2d')),
@@ -1925,11 +1930,11 @@ function loop(now) {
       }
     }
   }
-  if (S.camp) guide.update(dt, !menu.isOpen);
-  frame(S.photo ? 0 : dt);
+  if (S.camp) guide.update(dt, !menu.isOpen && camp.mode !== 'replay');
+  frame(S.photo ? 0 : S.camp && camp.replay.on ? camp.replay.dt : dt);
   if (S.camp) {
     const b = camp.body,
-      live = !menu.isOpen && camp.mode !== 'show' && camp.mode !== 'ending';
+      live = !menu.isOpen && camp.mode !== 'show' && camp.mode !== 'ending' && camp.mode !== 'replay';
     menu.gps.update(dt, live && !S.photo ? { road: S.road, s: b.s, lat: b.lat, psi: b.psi, v: b.speed } : null);
     P.engine?.({
       voice: b.spec.voice || 'four',
@@ -1948,7 +1953,7 @@ function loop(now) {
     camp.heli.sound(live && !S.photo);
     P.skid?.(live && !S.photo ? clamp((b.slip - 0.22) * 1.2 + b.lock * 0.5, 0, 1) * clamp(b.speed / 10, 0, 1) : 0, S.rain);
   }
-  thumbs.extra(S.camp && !menu.isOpen ? camp : null);
+  thumbs.extra(S.camp && !menu.isOpen && camp.mode !== 'replay' ? camp : null);
   ui(now);
   if (now - (loop.w || 0) > 110) {
     loop.w = now;

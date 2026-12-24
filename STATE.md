@@ -131,6 +131,31 @@ Open:
 - Not tried on a phone.
 - Opening the campaign takes about a fifth longer than before (16 s instead of 13 on the test machine, with software drawing).
 
+## Film replays
+After a race, duel, time trial, drag race or the bridge jump (pink slips and rematches too) the results have **Watch it**:
+a film of 30 to 60 seconds. It always has the start, the end, the biggest slide, the closest pass and any jump; a short race,
+drag or jump is shown again slowly from other places. A director looks ahead in the recording, picks an angle that is clear
+for the whole shot and cuts on the half bar of the tune. Pause, Camera (the director, then each of the game's cameras), Slow,
+Photo from any moment, Leave. Keys Space, C, S, P, Esc and arrows; touch; a gamepad can pause, change camera and leave.
+
+Recording: every car's place ten times a second in floats, at most three minutes (the newest), about 2.3 MB with a full
+road. Never saved, thrown away on the next event or on driving off. Nothing else costs anything until Watch it is pressed.
+No physics, traffic, clock or money runs while watching, and everything moved is put back.
+
+**Slip roads and the parking garage's door:** both are shut during every event (`Campaign.shut` calls `ramps.open(false)`,
+`Door.step` lowers the shutter), and only events are recorded, so a film crosses neither. As a guard, should a car get
+through, the tape starts again on the other side. The downhill time trial inside the garage (`down4`) has its film.
+
+Checked (headless): places within 0.01 cm of the race over seven events; 100 cuts in each of districts 0 to 5 with no camera
+in a car and no wall between a director's camera and the car; money, save, cars, district and camera as before after leaving
+at any moment; real touches on every button at 390x844 and 844x390; casual 0.0 and physics identical against the live build.
+
+Not checked by a person:
+- How it looks moving: the timing of the cuts to the music, whether the angles are good television.
+- A real iPhone, a real gamepad, real frame rate, and the time the director takes to plan on a phone (it runs once, on the
+  press of Watch it).
+- A film after a pink slip race or a rematch (the button is hooked to their screens the same way).
+
 ## Lines that begin at the car (road and maps)
 
 - js/leadline.js is the one place for it, pure and tested in Node (`tools/leadline.mjs`). `leadOn` walks from the nose, steering as a car would, on to the way laid by js/racingline.js; `createTurn` decides when to turn round, to which side and how far ahead, and keeps to it; `createFollow` serves the road, `createMapLine` the minimap and the full map (in pixels, from the arrow's point, the way back beside the arrow, with an arrowhead).
