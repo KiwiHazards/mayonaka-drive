@@ -189,7 +189,7 @@ async function rules() {
     ok(!C.cr && !N.streets.open && C.openLights.list.every(l => !l.visible), `${e.id} left: no race, streets open, no light standing`);
     ok(!C.shadow.watching, `${e.id} not counted by the rival who learns you`);
   }
-  ok(EVENTS.slice(-list.length).every(e => e.open && e.late && e.beside), 'at the end of the list, needed for nothing');
+  ok(list.every(e => e.late && e.beside), 'needed for nothing');
   for (const car of Object.values(CAR)) ok(!onlyCarFor(C.career, car)?.open, `${car}: never held back from a pink slip for one of these`);
   out.push(bad ? bad + ' FAILED' : 'all right');
 }

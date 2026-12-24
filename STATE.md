@@ -271,7 +271,7 @@ numbers with nothing counted):
 | Takes turns at each habit | 20 of 24 | 20 of 24 |
 | Always the same (left, late, early nitro, moves across) | 10 of 24 | 19 of 24 |
 
-By duel for the one who repeats: 2, 4, 0, 3, 1, 0 of 4. It gets harder overall but not evenly: the roads differ.
+By duel for the one who repeats: 2, 4, 0, 3, 1, 0 of 4. (Duel 4 has since been turned round, because you set off facing away from its course, and measured again: six runs each, takes turns 5 of 6, the same 6 of 6 but 76 m less in hand than with nothing counted.) It gets harder overall but not evenly: the roads differ.
 Node: tools/shadow.mjs, 151,641 checks (forgetting, saves, every line against its counters, the events). In the game
 (`PART=flow`): counted only at the end, a rewind takes back the tally, no pull above the car's, a film, the card, the save.
 Each of the six ends rightly: far behind and wrecked do not end it, the line does. Casual 0.0, physics identical, keys, touch
