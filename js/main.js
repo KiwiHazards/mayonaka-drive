@@ -574,7 +574,8 @@ function frame(dt, full) {
   U.uTime.value = S.t;
   U.uTun.value = S.tun;
   U.uRain.value = S.rain;
-  U.uBeat.value = P.beat || 0;
+  conduct();
+  U.uBeat.value = (P.beat || 0) * (S.camp ? camp.groove.leader.breath : 1);
   U.uPx.value = pipe.look !== 'sharp' ? 2.2 : 1;
   poseHero(dt);
   rig.cam.aspect = pipe.W / pipe.H;
@@ -900,6 +901,7 @@ function makeCampaign(saved) {
     sound: n => P.sfx?.(n),
     actions: {
       covered: () => radioUI.isOpen, // the radio panel counts as a menu
+      radio: () => openRadio(true),
       where: () => ({ di: S.di, s: S.s, road: S.road }),
       racing: () => (camp.mode === 'run' && !camp.ev.slip && !camp.ev.mail ? camp.ev.id : null),
       rematchOn: () => (camp.mail.on && camp.mode !== 'done' ? camp.ev.rivals[0] : null),
@@ -1005,14 +1007,20 @@ function settings() {
     },
     gear = mk('button', { type: 'button', className: 'cm-btn' }),
     law = mk('button', { type: 'button', className: 'cm-btn' }),
-    wipe = mk('button', { type: 'button', className: 'cm-btn', textContent: 'Start the campaign over' });
+    wipe = mk('button', { type: 'button', className: 'cm-btn', textContent: 'Start the campaign over' }),
+    band = mk('button', { type: 'button', className: 'cm-btn' });
   const say = () => {
+    band.textContent = radio.state.follow ? 'Music follows your driving: on' : 'Music follows your driving: off';
     gear.textContent = camp.manual ? 'Gears: manual, Q and E' : 'Gears: automatic';
     law.textContent = camp.police.on ? 'Police: on' : 'Police: off';
   };
   say();
   gear.onclick = () => {
     camp.manual = !camp.manual;
+    say();
+  };
+  band.onclick = () => {
+    radio.set('follow', !radio.state.follow);
     say();
   };
   law.onclick = () => {
@@ -1083,7 +1091,8 @@ function settings() {
     };
   addEventListener('quality-changed', sayBoth);
   sayBoth();
-  el.replaceChildren(...thumbs.rows(mk), how, acc, fps, qual, saver, gear, law, nights, dl, wipe);
+  addEventListener('radio-closed', say); // the panel has the same switch
+  el.replaceChildren(...thumbs.rows(mk), how, acc, fps, qual, saver, gear, law, nights, band, dl, wipe);
 }
 /** The car stands on the street outside the shop while you choose */
 const SHOW = {
@@ -1443,10 +1452,24 @@ const radioUI = createRadioUI(document.body, {
   volume: $('vol'),
   play,
   paused: () => S.camp,
+  // closed again over the pause menu: back to its button
+  // over the pause menu: back to its button
+  closed: () => {
+    dispatchEvent(new Event('radio-closed'));
+    if (S.camp && menu.screen === 'hub') document.querySelector('.cm [data-k="radio"]')?.focus({ preventScroll: true });
+  },
 });
-const openRadio = () => {
+/** The band follows your driving (js/bandleader.js): campaign only, and the whole band while you choose a song */
+function conduct() {
+  const g = S.camp && camp.groove;
+  if (!g) return void (P.band = null);
+  g.on = radio.state.follow && ['roam', 'grid', 'run', 'done'].includes(camp.mode);
+  g.leader.free = !g.on || radioUI.isOpen;
+  P.band = g.leader;
+}
+const openRadio = fromMenu => {
   if (!(S.camp || CASUAL_RADIO) || S.fade > 0 || radioUI.isOpen || document.body.classList.contains('intro')) return;
-  if (S.camp && (menu.isOpen || camp.mode === 'done' || camp.mode === 'ending')) return;
+  if (S.camp && ((menu.isOpen && fromMenu !== true) || camp.mode === 'done' || camp.mode === 'ending')) return;
   if (S.photo) photo(false);
   panel(false);
   for (const k in held) held[k] = false;

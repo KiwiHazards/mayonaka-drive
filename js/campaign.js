@@ -41,6 +41,7 @@ import { CityRace } from './cityrace.js';
 import { DragRace } from './drag.js';
 import { Leap } from './leap.js';
 import { Rewind } from './rewind.js';
+import { createGroove } from './bandleader.js';
 import { Career, CAR_STATS, EVENTS, TRAPS, RIVALS, SHOPS, eventLength, specOf } from './career.js';
 const { GARAGE } = tower,
   HALF = 7.6, // past this inside a crossing the car belongs to the other road
@@ -145,6 +146,7 @@ export class Campaign {
     this.slips = new Slips(this); // last, so it finds the meets
     this.mail = createMail(this); // messages from rivals and their rematches
     this.rewind = new Rewind(this); // hold to go back (js/rewind.js)
+    this.groove = createGroove(this); // the band follows your driving (js/bandleader.js)
   }
   get on() {
     return this.mode !== 'off';
@@ -587,7 +589,7 @@ export class Campaign {
     const { S, P } = this.E,
       b = this.body;
     if (this.mode === 'ending') return this.ending.step(dt); // it has the road to itself (js/ending.js)
-    if (this.rewind.step(dt)) return; // going back: nothing else moves
+    if (this.rewind.step(dt)) return this.groove.hold(); // going back: nothing else moves
     this.nights.step(dt);
     if (dt <= 0) return;
     this.finds.step(dt);
@@ -687,6 +689,7 @@ export class Campaign {
     this.crowd.step(dt);
     this.door.step();
     this.feats(dt);
+    this.groove.step(dt);
     this.nightly.step(dt);
     this.slips.step();
     this.mail.step(dt);
@@ -1159,6 +1162,7 @@ export class Campaign {
       if (t.side && t.side !== 9 && sgn(rel) !== t.side && hit === 0) {
         const dv = Math.abs(b.along() - t.v);
         P.whoosh?.(clamp((t.lat - b.lat) * 0.3, -0.9, 0.9), clamp(dv / 55, 0.3, 1));
+        this.groove.leader.passed();
         if (gap < 1.15 && dv > 12 && b.speed > 14)
           this.feat(
             t.dir * b.along() < 0 ? 'Near miss, head-on' : 'Near miss',
@@ -1436,6 +1440,7 @@ export class Campaign {
       this.E.P.sfx?.(snd || 'skill', clamp(k.mult / 6, 0.2, 1));
       this.E.pop(name, 'skill trick');
     }
+    if (name.startsWith('Near miss')) this.groove.hit(); // on the beat?
     k.points += pts;
     this.nights.feat(k, name, pts);
     this.nightly.feat(k, name);

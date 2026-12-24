@@ -209,9 +209,9 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 
 /**
  * radio: createRadio. P: the player. volume: the deck's volume input. play: play or pause. paused(): the game stands still behind.
- * opened, closed: hooks.
+ * campaign(): the campaign is on. closed: hook.
  */
-export function createRadioUI(root, { radio, P, volume, play, paused = () => false, closed = () => {} }) {
+export function createRadioUI(root, { radio, P, volume, play, paused = () => false, campaign = paused, closed = () => {} }) {
   let open = false,
     built = false,
     ui,
@@ -377,6 +377,7 @@ export function createRadioUI(root, { radio, P, volume, play, paused = () => fal
         u.list,
         rocker('auto', 'Next song by itself', 'When one has played for a while'),
         rocker('race', 'Race music in events', 'Off: your station stays on'),
+        campaign() && rocker('follow', 'Music follows your driving', 'The band answers the car'),
       ),
       u.toast,
     );
@@ -424,7 +425,7 @@ export function createRadioUI(root, { radio, P, volume, play, paused = () => fal
         p.b.classList.toggle('empty', !k);
       }
     }
-    for (const k of ['auto', 'race']) u['sw' + k].setAttribute('aria-checked', radio.state[k]);
+    for (const k of ['auto', 'race', 'follow']) u['sw' + k]?.setAttribute('aria-checked', radio.state[k]);
     u.listName.textContent = listId === FAV ? 'Your favourites' : 'On ' + s.name;
     const had = document.activeElement?.dataset?.k;
     u.list.replaceChildren(

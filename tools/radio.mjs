@@ -94,19 +94,20 @@ const store = init => {
 const sound = o => {
   const fine = o.station === null ? o.song === null : o.station === FAV ? o.fav.includes(o.song) : STATIONS.find(s => s.id === o.station)?.songs.includes(o.song);
   return (
-    Object.keys(o).join() === 'station,song,fav,auto,race' &&
+    Object.keys(o).join() === 'station,song,fav,auto,race,follow' &&
     fine &&
     o.fav.every(t => titles.includes(t)) &&
     new Set(o.fav).size === o.fav.length &&
     typeof o.auto === 'boolean' &&
-    typeof o.race === 'boolean'
+    typeof o.race === 'boolean' &&
+    typeof o.follow === 'boolean'
   );
 };
 const junk = [null, undefined, 0, -1, 1e99, NaN, '', 'x', 'city', FAV, true, false, [], {}, ['Desk Lamp', 'Desk Lamp', 'nothing', 5], 'Desk Lamp', '__proto__', 'constructor', 'toString'];
 const pick = () => junk[(Math.random() * junk.length) | 0];
 let broken = 0;
 for (let i = 0; i < 5000; i++) {
-  const o = i % 10 ? { station: pick(), song: pick(), fav: pick(), auto: pick(), race: pick() } : pick();
+  const o = i % 10 ? { station: pick(), song: pick(), fav: pick(), auto: pick(), race: pick(), follow: pick() } : pick();
   if (!sound(clean(o))) broken++;
 }
 ok(!broken, `5000 broken settings, ${broken} got through`);

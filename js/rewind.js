@@ -303,6 +303,8 @@ function counters(r, camp) {
     if (r.back && praise.at === undefined) praise.at = null;
   }
   if (camp.nights) r.num(camp.nights, 'quiet');
+  // the row of things done on the beat, or its fans could be won twice
+  if (camp.groove) (r.num(camp.groove, 'row'), r.num(camp.groove, 'idle'));
   // kilometres, for the stats and the car book
   const state = camp.career.state;
   r.pos(state.stats, 'km');
