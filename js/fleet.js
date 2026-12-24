@@ -4,6 +4,7 @@
 import { THREE, Mesher, Atlas, V3, glowMaterial, lin, clamp, lerp } from './kit.js';
 import { findOf } from './finds.js';
 import { dressFind } from './finds-look.js';
+import { attach } from './livery.js';
 import { mirrorShells, mirrorGlass } from './mirrors.js';
 import { interiorOf } from './interiors.js';
 import { podHinge, podLids, podWells, podMatrix, turnLids } from './popups.js';
@@ -2467,6 +2468,12 @@ function buildHero(id) {
     h.setPaint = i => setPaintOf(skin, PAINTS[i % PAINTS.length]);
     h.setLook({});
   }
+  attach(THREE, h);
+  const fit = h.setParts;
+  h.setParts = parts => {
+    fit(parts);
+    h.setDesign(parts?.design); // custom paint comes with the parts (career.worn)
+  };
   if (pods) {
     const up = h.update;
     h.update = o => {

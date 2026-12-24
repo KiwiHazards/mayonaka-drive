@@ -7,6 +7,7 @@ import * as dawn from './dawn.js';
 import * as book from './carbook.js';
 export { modelOf } from './finds.js';
 import { cleanNights } from './nights.js';
+import { cleanDesign } from './livery.js';
 import { NIGHT, cleanGen } from './gen.js';
 
 /** Hiring Gen for a night (js/gen.js). About an eighth of a chapter 1 win, a sixteenth of a chapter 2 one */
@@ -2039,6 +2040,8 @@ export class Career {
       const look = cleanLook(obj(c).look, this.gift),
         owned = Array.isArray(obj(c).owned) ? obj(c).owned.filter(x => typeof x === 'string') : [];
       s.cars[id] = { parts, look, owned };
+      const design = cleanDesign(obj(c).design); // custom paint: kept only while there is something on the car
+      if (design) s.cars[id].design = design;
       // parts taken off for older ones stay with the car: the best level bought, kept only where it is above the one fitted
       const had = {};
       for (const p of FITTED) {
@@ -2516,7 +2519,19 @@ export class Career {
   }
   /** The parts to hand to a car's setParts, with the car book's plate frame when it is earned and on */
   worn(id, parts = this.state.cars[id]?.parts) {
-    return book.framed(this.state, id) ? { ...parts, frame: 1 } : parts;
+    const design = this.state.cars[id]?.design,
+      on = design ? { ...parts, design } : parts;
+    return book.framed(this.state, id) ? { ...on, frame: 1 } : on;
+  }
+  /** Custom paint (js/livery.js): free, and nothing is kept for an empty design */
+  setDesign(id, list) {
+    const c = this.state.cars[id];
+    if (!c) return fail('You do not own it');
+    const design = cleanDesign(list);
+    if (list && !design) return fail('That design cannot be read');
+    if (design) c.design = design;
+    else delete c.design;
+    return { ok: true };
   }
   /** Progress in the car book for the car being driven */
   note(kind, v) {
@@ -2720,6 +2735,7 @@ export class Career {
     else if (!c) this.takeIn(prize.car, prize.kept, this.car);
     else {
       c.look = { ...prize.kept.look };
+      if (prize.kept.design) c.design = [...prize.kept.design];
       for (const k in LOOK_COST) if (c.look[k] && !c.owned.includes(k + c.look[k])) c.owned.push(k + c.look[k]);
     }
     return { ok: true };

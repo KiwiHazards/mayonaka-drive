@@ -1036,9 +1036,10 @@ function makeCampaign(saved) {
         else fade(out); // the night comes back unseen
       },
       focus: (what, level) => camp.workshop.focus(what, level),
+      paintKit: () => ({ THREE, hero: () => hero, camera: rig.cam, canvas: $('view') }),
       preview: (id, look, parts) => {
         if (camp.mode !== 'show') {
-          if (!['garage', 'dealer', 'tune', 'look', 'gauges', 'gps', 'setup', 'mods'].includes(menu.screen)) return;
+          if (!['garage', 'dealer', 'tune', 'look', 'gauges', 'gps', 'setup', 'mods', 'livery'].includes(menu.screen)) return;
           if (menu.screen === 'setup' && (camp.mode !== 'roam' || camp.battle.on)) return; // a setup may be changed in the middle of a race
           showroom(menu.screen);
         } else if (menu.screen === 'dealer' ? camp.showing !== 'dealer' : camp.showing === 'dealer') showroom(menu.screen);

@@ -10,6 +10,7 @@ import { restoring, owned, foundCount, restoreRows, rumourScreen } from './finds
 import { tipRows, backRoom } from './stash-ui.js';
 import { dawnRow, dawnResult, markMap, sealRows, garageGoals, recordLines, bookScreen } from './dawn-ui.js';
 import { nightlyScreen, nightlyCount, nightlyDue } from './nightly-ui.js';
+import { liveryScreen } from './livery-ui.js';
 import * as notes from './notes.js';
 import { findOf } from './finds.js';
 import { taxiRecords } from './taxi-ui.js';
@@ -234,7 +235,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       label,
     );
   const go = (screen, arg) => {
-    if (['garage', 'dealer', 'bar', 'setup', 'tune', 'look', 'gauges', 'gps', 'mods'].includes(screen) && act('chased')) {
+    if (['garage', 'dealer', 'bar', 'setup', 'tune', 'look', 'gauges', 'gps', 'mods', 'livery'].includes(screen) && act('chased')) {
       sound('deny');
       return pop('Lose the police first', 'warn');
     }
@@ -341,6 +342,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     b.querySelector('span').append(h('b', { class: 'nl-count', text: '  ' + nightlyCount(career) }));
     return b;
   };
+  let paintShop;
   const SCREENS = {
     starter() {
       const id = (sel.starter ||= STARTERS[0]);
@@ -859,6 +861,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
         group('wheels', 'Wheels', 'ホイール'),
         group('wing', 'Wing', '羽根'),
         group('glow', 'Underglow', '下回りの光'),
+        button('Paint shop: stickers and stripes', () => go('livery', id), { 'data-k': 'livery', class: 'lv-open' }),
       ];
       return panel('side', 'Look', '見た目', body, payBar());
     },
@@ -1119,6 +1122,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       );
     },
     book: () => bookScreen({ career, button, panel, attempt, say }, CAR_STATS),
+    livery: id => (paintShop ||= liveryScreen({ h, button, panel, career, act, render, sound, say, preview, top }))(id),
     mods(id) {
       preview(id);
       return backRoom(id, carName(id), { career, button, panel, badge, statBars, attempt });
@@ -1929,7 +1933,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       scroll = fresh ? [] : [...veil.querySelectorAll('.cm-body,.cm-events')].map(e => e.scrollTop);
     lastFocus = null;
     counter++;
-    if (!['starter', 'hub', 'garage', 'dealer', 'tune', 'look', 'gauges', 'gps', 'setup', 'mods'].includes(screen)) endPreview();
+    if (!['starter', 'hub', 'garage', 'dealer', 'tune', 'look', 'gauges', 'gps', 'setup', 'mods', 'livery'].includes(screen)) endPreview();
     veil.dataset.screen = screen;
     const el = SCREENS[screen](arg);
     veil.replaceChildren(el);
@@ -2012,6 +2016,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       gauges: 'gauges',
       gps: 'gps',
       mods: 'mods',
+      livery: 'livery',
       map: 'map',
       garage: 'garage',
       dealer: 'dealer',
@@ -2092,7 +2097,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
         }
       }
       const d = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key];
-      const field = e.target.matches?.('input, select');
+      const field = e.target.matches?.('input, select, textarea');
       keys = true;
       if (d && !(field && d[0])) {
         e.preventDefault();
@@ -2100,7 +2105,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       } else if (!field && ['PageUp', 'PageDown', 'Home', 'End'].includes(e.key)) {
         if (!leap(e.key)) return;
         e.preventDefault();
-      } else if (e.key === 'Escape' || e.key === 'Backspace') {
+      } else if (e.key === 'Escape' || (e.key === 'Backspace' && !e.target.matches?.('input, textarea'))) {
         e.preventDefault();
         back();
       } else if (e.key === 'Enter' || e.key === ' ') {
