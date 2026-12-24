@@ -6,6 +6,7 @@ import { keeps } from '../js/sync.js';
 import { reads } from '../js/readable.js';
 const P = Career.prototype,
   bad = new Map();
+const MOST = +process.env.MOST || 1500;
 const EVERY = +process.env.EVERY || 97;
 let busy = false,
   seen = 0,
@@ -21,7 +22,7 @@ for (const k of Object.getOwnPropertyNames(P)) {
   if (k === 'constructor' || typeof d.value !== 'function' || k === 'toJSON') continue;
   P[k] = function (...a) {
     const r = d.value.apply(this, a);
-    if (busy || seen > 1500 || ++calls % EVERY) return r;
+    if (busy || seen > MOST || ++calls % EVERY) return r;
     busy = true;
     try {
       const s = JSON.parse(JSON.stringify(this.state));

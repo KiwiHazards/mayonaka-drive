@@ -76,6 +76,7 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/replay.mjs`, `tools/replay.mjs touch [W H]`, `tools/page/replay.js PART=exact\|restore\|cuts DI=0..5\|shots` | Film replays: moments, length, tape accuracy and memory (Node, exits with 1); every button by real touches (needs a server); in the game: places, everything put back, no camera in a car or behind a wall, pictures |
 | `tools/taxi.mjs`, `tools/page/taxi.js RUN=all\|tour\|moods\|rewind\|roads\|lines` | Night taxi: words, places, moods, money, stories, saves (Node, exits with 1); in the game: somebody waves, every place driven to, every mood both ways, lines measured (run `lines` with TOUCH=1 at both phone sizes) |
 | `tools/sync.mjs [N] [SEED]`, `browser [OUT]` | One save on every device against a made-up GitHub: N random sequences (Node, exits with 1); the same in the game, no request without a set-up, stills. Never calls the real API |
+| `tools/livery.mjs`, `tools/page/livery.js PART=check\|cars\|kits\|designs\|stickers`, `tools/paintshop.mjs W H [OUT]` | Custom paint: codes, saves and where paint lands (Node, exits with 1); no change without a design, test pattern on all cars, body kits, ready-made designs, sticker sheet; the paint shop by real keys or touch (needs a server, exits with 1) |
 | `tools/intro.mjs OUT W H phone\|desk logos\|save\|new` | The start-up: logos; an old player's start screen, one press into the campaign, account, loading a save, casual and back; a new player |
 | `tools/nightly.mjs`, `tools/page/nightly.js PART=a\|b\|c\|shots` | Tonight's list: 400 days per save, broken saves, no double pay, pay beside events (Node); every kind met once in the game, the screen in every style, the driving line |
 | `tools/messages.mjs`, `tools/page/messages.js PART=flow\|all\|rate`, `tools/page/rematch.js WHO= LEVEL= CAR= PACE= SKILL=0` | Messages: texts, pacing, money, saves (Node); in the game; how often the automatic driver wins on the loop; rematches downtown and on the pass driven over the line |
@@ -206,6 +207,9 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 | js/taxi.js, js/taxi-lines.js, js/taxi-ui.js, js/taxi-faces.js, taxi.css | Night taxi: places, mood rules, measuring, pay and save (Node too); everything said; the passenger at the kerb, the line, the black car, Records, `camp.taxi`; portraits built with faces.js |
 | js/readable.js | `reads(save)`: can this copy of the game take that save without losing anything? |
 | js/sync.js | One save on every device (website only): rules, `decide`, backups, GitHub's contents API. `fetch` and storage handed in. The window and the question are in account.js |
+| js/livery.js | Designs: data, cleaning, codes, ready-made ones, painting the canvas (Node too); `wear` patches the car's paint shader, `attach` gives `h.setDesign` |
+| js/stickers.js | The 40 stickers, drawn in code: `STICKERS`, `raster(i)` |
+| js/livery-ui.js, livery.css | The paint shop screen (`menu.js` screen `livery`), dragging and pinching on the car |
 | js/road.js | Road surface shader, tunnels, lamp posts |
 | js/cams.js | Ten cameras, in road space |
 | js/districts/*.js | The three districts (big files: grep, read by range) |
@@ -268,6 +272,11 @@ campaign.js (hooks only; `idle` also asks `taxi.riding`; `hud().goal` falls back
 - The car behind is not solid and ignores traffic: it only replays your own path.
 - The local save has a `from` key (js/sync.js). `saves.put` keeps it; anything that writes `mayonaka.campaign` another way drops it and the next start asks "Which save?".
 - A stored save is taken only if `Career` loses nothing of it (`keeps` in js/sync.js). A change that removes or lowers a saved field on loading makes a device refuse an older file as "newer": keep the field, or raise `v` and handle it.
+- `#menus > .cm-screen` takes every pointer. The paint shop switches that off for itself so the car can be touched.
+- The player's car is on layer 1: a raycaster needs `layers.enableAll()`.
+- The menu's key handler swallows Enter before a text field sees it: the code field is in a form.
+- A car's paint shader is patched only when it first gets a design. Change kit.js `alb=vC*uPaint;` and `wear` throws.
+- Give a car its parts through `career.worn(id)`, or it loses its design.
 - A placeholder cars file (cars-stub.js) and districts/stub.js document the interfaces; 2d-prototype/ is the first version, kept for reference.
 
 ## Saving usage

@@ -227,6 +227,8 @@ const GUIDE = [
       ['Gauges', 'Also at the garage. Buy a cluster once and fit it to any of your cars.'],
       ['GPS', 'At the garage too: a blue line on the road to follow, or the racing line, yellow to ease off and red to brake.'],
       ['Try before you pay', 'Paint, wheels, gauges and parts show at once. Nothing is paid for until you confirm.'],
+      ['Paint shop', 'Under Look in the garage: two-tone, stripes, a number and up to six stickers. It costs nothing.'],
+      ['Share a design', 'Every design has a short code. Copy yours under Code, or type in somebody else’s.'],
       [
         'Hire Gen',
         'Pay him for a night and he learns how you drive for 20 minutes at the wheel. Then he offers a setup and the best parts you own.',

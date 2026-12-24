@@ -224,6 +224,23 @@ Not checked by a person:
   runs: one shove, no takedown). police.js WHAT=shake differs between two runs of the same build, so it cannot show fairness.
 - A film replay of a takedown watched on screen (only the choice of moments is tested).
 
+**Paint shop** (garage, Look, "Paint shop: stickers and stripes"). Free. Per car: two-tone (7 areas), stripes (8 kinds), a number up
+to 999 in three styles, up to six of 40 stickers (side, place, size, turn, mirror, colour), 12 ready-made designs, and a code
+(`YK-…`, at most 118 characters) to copy or type in. Undo takes back the last whole change (a ready-made design, a typed code,
+taking everything off). On a phone a sticker is dragged on the car and pinched; everything also has buttons.
+
+The design is saved with the car as `cars[id].design`, a short list of numbers, only when there is one. It is cleaned on load; a
+broken one is dropped. It is drawn on one 512x512 canvas per car on screen, which the paint shader reads by projection from the
+left, right, top, nose and tail. Only painted panels take it: glass, wheels, carbon bonnets, unpainted roofs and bumpers do not
+(the Gekko's black roof shows nothing). Rivals, ghosts, the police car and the casual coupe have none.
+
+Not checked by a person:
+- A real phone: dragging, pinching, and copying the code with the clipboard inside the claude.ai sandbox.
+- A gamepad in the paint shop.
+- Pictures of a design on the start screen, in a film replay and in the car's own door mirrors; at the car meet the design was on
+  the car but too far off to judge. They all use the same car model.
+- Frame cost on a slow phone of repainting the canvas while a sticker is dragged.
+
 ## Lines that begin at the car (road and maps)
 
 - js/leadline.js is the one place for it, pure and tested in Node (`tools/leadline.mjs`). `leadOn` walks from the nose, steering as a car would, on to the way laid by js/racingline.js; `createTurn` decides when to turn round, to which side and how far ahead, and keeps to it; `createFollow` serves the road, `createMapLine` the minimap and the full map (in pixels, from the arrow's point, the way back beside the arrow, with an arrowhead).

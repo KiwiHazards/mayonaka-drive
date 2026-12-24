@@ -16,7 +16,7 @@ Plans for the next features, taken from the best racing games and some that are 
 | 29 | [Follow the sound](29-follow-the-sound.md) | medium | B |
 | 30 | [Rewind](30-rewind.md) | medium | done |
 | 31 | [Seasons](31-seasons.md) | big | B |
-| 32 | [Custom paint](32-paint-shop.md) | big | B |
+| 32 | [Custom paint](32-paint-shop.md) | big | done |
 | 33 | [Friend ghosts](33-friend-ghosts.md) | small | not wanted |
 | 34 | [Takedowns](34-takedowns.md) | small | done |
 | 35 | [Pick your own way](35-free-routes.md) | big | A |
