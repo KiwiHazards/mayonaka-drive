@@ -36,6 +36,7 @@ export function onlyCarFor(career, carId) {
     EVENTS.find(
       e =>
         !e.city &&
+        !e.open &&
         e.chapter <= chapter &&
         !career.state.done[e.id] &&
         fits(carId, e) &&

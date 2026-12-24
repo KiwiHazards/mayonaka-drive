@@ -37,6 +37,27 @@ export function courseTrack(ev) {
     legs.push({ road, a: s, b, dir: sign(b - s) || 1 });
     s = c?.cs;
   });
+  const { line, turns, map } = lineOf(legs);
+  for (const t of turns) t.u = map[t.i];
+  const N = line.length;
+  // the finish is where the start is, `rounds` times round
+  let finish = N - 1;
+  const F = at(first, ev.s, 0),
+    f = ROAD[first].path.at(ev.s).a;
+  for (let i = max(0, N - RUNOUT - 40); i < N; i++) {
+    const p = line[i];
+    if ((p.x - F.x) * sin(f) - (p.z - F.z) * cos(f) >= 0) {
+      finish = i;
+      break;
+    }
+  }
+  const start = BACK; // the line is straight here, so metres of road are metres of line
+  return { line, start, finish, turns, lap: (finish - start) / rounds, rounds };
+}
+/** The racing line along legs [{road, a, b, dir}], each a street from a to b, a corner between each two. A point every metre;
+ *  turns: the corners, at point i of the unresampled line, map[i] in metres */
+export function lineOf(legs) {
+  const at = (road, s, lat) => ROAD[road].path.pos(s, lat);
   // each corner: which way, and the arc
   legs.forEach((l, i) => {
     const q = legs[i + 1];
@@ -56,8 +77,8 @@ export function courseTrack(ev) {
       next = l.arc,
       from = prev ? prev.after : 0,
       to = abs(l.b - l.a) - (next ? next.before : 0),
-      in_ = -(prev || next).side * WIDE, // metres right of the middle of the street
-      out = -(next || prev).side * WIDE;
+      in_ = -((prev || next)?.side ?? 0) * WIDE, // metres right of the middle of the street
+      out = -((next || prev)?.side ?? 0) * WIDE;
     for (let d = from; d < to; d++) {
       // cross to the other side in the middle of the straight
       const k = ease((d - from - 0.2 * (to - from)) / (0.6 * (to - from))),
@@ -100,20 +121,7 @@ export function courseTrack(ev) {
     p.h = atan2(b.x - a.x, a.z - b.z);
   });
   line.forEach((p, i) => (p.k = p.arc ? p.arc / RADIUS : wrap(line[min(N - 1, i + 1)].h - line[max(0, i - 1)].h) / 2));
-  for (const t of turns) t.u = map[t.i];
-  // the finish is where the start is, `rounds` times round
-  let finish = N - 1;
-  const F = at(first, ev.s, 0),
-    f = ROAD[first].path.at(ev.s).a;
-  for (let i = max(0, N - RUNOUT - 40); i < N; i++) {
-    const p = line[i];
-    if ((p.x - F.x) * sin(f) - (p.z - F.z) * cos(f) >= 0) {
-      finish = i;
-      break;
-    }
-  }
-  const start = BACK; // the line is straight here, so metres of road are metres of line
-  return { line, start, finish, turns, lap: (finish - start) / rounds, rounds };
+  return { line, turns, map };
 }
 
 /** The open streets as rectangles [x0, x1, z0, z1], shrunk by m from the kerb walls */
@@ -137,13 +145,14 @@ export const inRects = (rects, x, z) => rects.some(r => x >= r[0] && x <= r[1] &
 /** How far a car may be to the left (lo) and right (hi) of each metre of the line, its whole body staying off the corners */
 export function limits(line, rects) {
   return line.map(p => {
-    const rx = cos(p.h),
+    const near = rects.filter(r => p.x > r[0] - 20 && p.x < r[1] + 20 && p.z > r[2] - 20 && p.z < r[3] + 20),
+      rx = cos(p.h),
       rz = sin(p.h),
       clear = e =>
         [-1, 0, 1].every(f =>
           [-1, 1].every(w => {
             const d = e + w * ROOM[1];
-            return inRects(rects, p.x + rx * d + rz * f * ROOM[0], p.z + rz * d - rx * f * ROOM[0]);
+            return inRects(near, p.x + rx * d + rz * f * ROOM[0], p.z + rz * d - rx * f * ROOM[0]);
           }),
         ),
       reach = way => {
@@ -175,9 +184,10 @@ export function project(line, x, z, a, b) {
 
 export class CityRace {
   /** The player and the rivals are on their grid slots already (campaign.js). slots: [{s, lat}] for each rival, me: the player's */
-  constructor(camp, ev, slots, me) {
+  constructor(camp, ev, slots, me, own) {
     this.camp = camp;
     this.ev = ev;
+    if (own) return; // js/openrace.js sets itself up: no one course
     const T = (this.T = courseTrack(ev)),
       line = T.line;
     this.lim = limits(line, openRects());
@@ -217,10 +227,31 @@ export class CityRace {
       this.put(r);
     });
   }
+  /** The line rival r drives, how far to each side of it he may be, and his race metres. js/openrace.js has one for each */
+  of() {
+    return this.T;
+  }
+  limOf() {
+    return this.lim;
+  }
+  progress(r) {
+    r.gone = r.city.u - this.T.start;
+  }
+  /** The other rivals as rival r sees them */
+  peers() {
+    return this.camp.rivals.map(q => ({ u: q.city.u, e: q.city.e, v: q.v, len: q.len, wid: q.wid, who: q }));
+  }
+  /** Is there a corner within d metres of the player, on his way? (js/takedown.js) */
+  bent(d) {
+    const { line } = this.T,
+      u = floor(this.u);
+    for (let i = u; i < u + d && i < line.length; i++) if (line[i].arc) return true;
+    return false;
+  }
   /** World place, road place and heading of a rival from its u and e */
   put(r) {
     const c = r.city,
-      { line } = this.T,
+      { line } = this.of(r),
       i = floor(c.u),
       a = line[i],
       b = line[min(line.length - 1, i + 1)],
@@ -301,7 +332,7 @@ export class CityRace {
   // ------------------------------------------------------------ one step
   step(dt) {
     const camp = this.camp,
-      { S, fx, traffic } = camp.E,
+      { traffic } = camp.E,
       b = camp.body,
       { line } = this.T,
       run = camp.mode === 'run' || camp.mode === 'done';
@@ -339,11 +370,23 @@ export class CityRace {
       this.put(r);
     }
     this.hits(dt, me);
+    this.after(dt, ahead);
+  }
+  /** How far ahead of the player rival r is, and how far to one side: for the slipstream */
+  beside(r) {
+    return [r.city.u - this.u, r.city.e - this.e];
+  }
+  /** After everyone has moved: the slipstream, the rivals drawn, places and rules */
+  after(dt, ahead) {
+    const camp = this.camp,
+      { S, fx } = camp.E,
+      b = camp.body;
     // the slipstream of whoever is just ahead
     const vs = b.along();
     for (const r of camp.rivals) {
-      const gap = (r.city.u - this.u) * sign(vs) - (r.len + b.length) / 2;
-      if (gap > 0 && gap < 28 && abs(r.city.e - this.e) < 1.5 && abs(vs) > 22) camp.draft = max(camp.draft, 1 - gap / 28);
+      const [along, across] = this.beside(r),
+        gap = along * sign(vs) - (r.len + b.length) / 2;
+      if (gap > 0 && gap < 28 && abs(across) < 1.5 && abs(vs) > 22) camp.draft = max(camp.draft, 1 - gap / 28);
     }
     const here = this.me(),
       near = S.di === 3;
@@ -419,7 +462,7 @@ export class CityRace {
       c.slip = 0;
       c.lift = 1;
     }
-    let want = this.speedAt(c.prof, c.u) * r.pace * band * c.lift * (KEEN[ch] || 1);
+    let want = this.speedAt(c.prof, c.u) * r.pace * band * c.lift * (this.ev.keen || KEEN[ch] || 1);
     // never more than the car can do, and less on the inside, where the corner is tighter
     want = min(want, this.speedAt(c.most, c.u));
     const bend = line[floor(min(end, c.u + 8 + r.v * 0.5))].k;
@@ -435,7 +478,7 @@ export class CityRace {
         if (g > -1.5 && g < 7 + (r.v - o.v) * 1.1 && abs(o.e - c.e) < (o.wid + r.wid) / 2 + 0.15)
           want = min(want, max(o.v + (g - 0.8) * 0.8, 0));
       },
-      all = others.concat(camp.rivals.map(q => ({ u: q.city.u, e: q.city.e, v: q.v, len: q.len, wid: q.wid, who: q })));
+      all = others.concat(this.peers(r));
     all.forEach(see);
     if ((r.think -= dt) <= 0) {
       r.think = 0.14;
@@ -519,7 +562,6 @@ export class CityRace {
       fz = -cos(me.road),
       rx = -fz,
       rz = fx,
-      { line } = this.T,
       list = camp.rivals;
     // velocity of a rival, and its place and speed set again after a knock
     const vel = r => {
@@ -528,16 +570,18 @@ export class CityRace {
       },
       moved = (r, dx, dz, vx, vz, spin) => {
         const c = r.city,
+          { line } = this.of(r),
+          lim = this.limOf(r),
           p = project(line, c.x + dx, c.z + dz, c.u - 6, c.u + 6),
           i = floor(p.u),
           h = line[i].h;
         c.u = p.u;
-        c.e = clamp(p.e, this.lim[i][0], this.lim[i][1]);
+        c.e = clamp(p.e, lim[i][0], lim[i][1]);
         r.v = vx * sin(h) - vz * cos(h);
         if (c.back <= 0) r.v = max(0, r.v);
         c.ve = clamp(vx * cos(h) + vz * sin(h), -8, 8);
         c.spin = clamp(c.spin + spin * 0.08, -0.6, 0.6);
-        r.gone = c.u - this.T.start;
+        this.progress(r);
         this.put(r);
       };
     // against the player, in his road's frame

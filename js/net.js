@@ -131,8 +131,16 @@ export const streets = { open: null, ramps: false };
 export const armOpen = (road, c, dir, open = streets.open) =>
   (dir > 0 ? c.on || (streets.ramps && !!c.ramp) : c.back) &&
   (!open || open.has(`${road}:${ROAD[road].cross.indexOf(c) - (dir > 0 ? 0 : 1)}`));
+/** Every street downtown, but not the ways out through the two tunnels (js/openrace.js) */
+function grid() {
+  const open = new Set();
+  for (const r of ROADS)
+    if (r.cross.length) for (let n = r.gated ? 0 : -1; n < r.cross.length - (r.gated ? 1 : 0); n++) open.add(`${r.id}:${n}`);
+  return open;
+}
 /** The stretches of a fixed course. e: {road, s, course: [roads in order], to: {s}} */
 export function courseOpen(e) {
+  if (e.open) return grid();
   if (!e.course) return null;
   const open = new Set();
   let s = e.s;

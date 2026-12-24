@@ -59,6 +59,8 @@ const seen = () => {
   for (const c of C.ramps.cars) a.push(c.u, c.off, c.v);
   a.push(C.ramps.cars.length);
   for (const r of C.rivals) a.push(r.city ? r.city.u : (r.s ?? r.g), r.city ? r.city.e : r.lat);
+  // a race of your own way (js/openrace.js): the lights taken, and each rival's way
+  if (C.cr?.checks) a.push(C.cr.got, C.cr.n, ...C.rivals.flatMap(r => [r.city.got, r.city.plan, r.city.plans.length, r.done]));
   if (C.duo) a.push(C.duo.him.s, C.duo.him.lat, C.duo.score / 1000);
   // what the car's book will say of this drive (js/history.js): a page taken back must not stay
   const d = C.tale;
@@ -211,6 +213,18 @@ const SCEN = {
   },
   timed: { setup: event(EVENTS.find(e => e.type === 'time' && !e.road && e.di < 3).id, () => tunnelFrom(130, 32)()), pilot: lane(-2.1, 34), must: (a, z) => a[0] !== z[0] || 'no tunnel' },
   street: { setup: event(EVENTS.find(e => e.city && e.type === 'race').id), pilot: lane(-2.1, 16) },
+  // your own way (js/openrace.js): through the first light with the rivals round about
+  open: {
+    setup: event('open2', () => {
+      for (let i = 0; i < 420; i++) one();
+      const q = N.JUNCTIONS[C.cr.checks[0].n].roads[0];
+      C.put(3, q.s - 45, -2.1, 14, q.road);
+      C.body.place(q.s - 45, -2.1, 14, 0);
+      C.sync(0);
+    }),
+    pilot: lane(-2.1, 14),
+    must: (a, z) => C.cr.n > 0 || 'no light taken in the stretch',
+  },
   tofu: { setup: event('tofu1'), pilot: () => (lane(-2.1, 30)(), (h.left ||= Math.sin(C.time * 3) > 0.8)) },
   tandem: { setup: event(EVENTS.find(e => e.lead).id), pilot: () => ((h.gas = b.speed < 17), (h.left = Math.sin(C.time * 1.7) > 0.3), (h.right = Math.sin(C.time * 1.7) < -0.5), (h.brake = false)) },
   pass: { setup: event(EVENTS.find(e => e.di === 4 && e.type !== 'duel').id), pilot: lane(-2, 18) },

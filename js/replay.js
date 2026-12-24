@@ -14,7 +14,7 @@ export const RATE = 10, // frames a second
 const TYPES = ['race', 'duel', 'time', 'jump'],
   SLOWED = 0.35,
   HIGH = 3.8; // above every roof: a camera higher than this is in no car
-const NUM = 'di zero road ct go done vs vl2 gear brake air nose under td'.split(' '),
+const NUM = 'di zero road ct go done vs vl2 gear brake air nose under td cp'.split(' '),
   POS = 'st s lat v vl rpm steer load pitch roll nos rush rain tun clock wide beta slip lock gas burn'.split(' '),
   ROADNAME = ROADS.map(r => r.id);
 export const HEAD = NUM.length + POS.length + 9, // numbers in a frame besides the cars: these, t, yaw and your own place
@@ -189,6 +189,7 @@ export class Replay {
     v.air = S.air || 0;
     v.nose = S.nose || 0;
     v.td = c.takedown.n;
+    v.cp = c.cr?.got || 0; // checkpoints taken, for their lights (js/openrace.js)
     v.under = S.under || 0;
     v.st = S.t;
     v.yaw = S.yaw;
@@ -530,6 +531,7 @@ export class Replay {
     p.dt = dt;
     p.t = S.t;
     p.rain = S.rain;
+    c.cr?.draw?.(v.cp);
     for (let i = 0; i < v.cars.length; i++) {
       const o = v.cars[i],
         car = i < n ? this.traffic[i] : this.rivals[i - n],
@@ -626,6 +628,7 @@ export class Replay {
     rig.shot = null;
     rig.snap = true;
     E.fx.reset();
+    c.cr?.draw?.(); // the lights as the race left them
     removeEventListener('keydown', this.onKey, true);
     this.el.remove();
     this.el = null;
