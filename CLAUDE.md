@@ -38,6 +38,7 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/page/legible.js ONLY_ARG=signs` or `glow` | Downtown lettering at 40, 80 and 150 m against what was painted; how much of Ginza and Akihabara burns out, clear, rain and fog. Compare two builds |
 | `tools/screens.mjs`, `tools/keys.mjs`, `tools/save.mjs` | Menus as screenshots (desktop and phone), keyboard flow, saves against a stub |
 | `tools/setup.mjs`, `tools/grid.mjs`, `tools/net.mjs` | Setup sliders and mechanic, downtown layout, road network: Node only |
+| `tools/ramps.mjs`, `page/ramps.js`, `page/rampchase.js`, `page/ramptraffic.js`, `page/barriers.js WHERE=ramps` | Slip roads: maths and routes (Node), driven both ways and at random, police over them, traffic on them, nothing standing in the way |
 | `tools/city.mjs` | Downtown traffic alone, in Node |
 | `tools/gps.mjs`, `tools/page/gps.js` | Map, guidance and minimap at three screen sizes; the dot on every road |
 | `tools/racemap.mjs` | The maps in events: opponents' marks against the road network, the race route and finish, your destination afterwards |
@@ -130,6 +131,9 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 | js/guide.js | The GPS upgrades: the line on the road (`createGuide`) and its preview in the garage (`createGuideBench`). Which is fitted: kind `gps` in `GAUGES`. The way comes from `camp.course` or `menu.gps.following` |
 | js/racingline.js | That line as pure data (Node too): `chart` of the way, `lay` the line, `pace` its speeds, `advise` blue, yellow or red. Its cornering table follows js/drive.js: after a handling change run `tools/line.mjs grip` |
 | js/leadline.js | From the nose of the car on to the way, for the road and the maps: `leadOn` steers the line, `createTurn` keeps one turn round (shared: `gps.turn`), `createFollow` for the road, `createMapLine` for the maps (pure, Node) |
+| js/ramps.js | The four slip roads between the expressways and downtown as pure maths (Node): where they lie, height, width, walls, when a car goes over from one road to the next. Places to change: `SITES` |
+| js/onramps.js | The slip roads in the campaign (`camp.ramps`): built and opened in free roam, closed in events (`open`), the change of world in the covered bend (`swap`), their traffic, lamps, what police need there |
+| js/districts/ramps.js | How they look: road, barriers, boards, covered bend, houses at the mouth; `carve` makes the room for them with shorter index lists, given back when they close |
 | js/cockpit.js | The fitted cluster on the dashboard, with the boost gauge and shift light, from the canvas of gauges.js |
 | js/interiors.js | The seven campaign cabins: `interiorOf(id)` gives seat, front, door, odds, wheel, hood, radio. Built into the cabin by `heroCabin` and `createHero` in cars.js. The casual coupe keeps its first cabin (`h.campaign`) |
 | js/quality.js | Picture quality that follows frame times, down and up, and the battery saver; `PER_LEVEL` for what a level sets on the pipeline |

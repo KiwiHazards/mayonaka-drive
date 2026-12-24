@@ -100,6 +100,9 @@ const rects = N.ROADS.filter(r => r.di === 3 && !r.ramp).map(r => {
   };
 });
 function inside() {
+  // on a slip road, beside one or at its foot: page/ramps.js measures there
+  for (const X of N.RAMPS)
+    if (N.ROAD[C.road].ramp || (C.road === X.ring && b.s > Math.min(X.z0, X.n) - 8 && b.s < Math.max(X.z0, X.n) + 8) || (C.road === X.street && b.s > X.cross)) return true;
   if (S.di === 4) return [-1, 1].every(d => d * b.lat + b.reach(0, d) <= N.ROAD.pass.half(b.s, d) + 0.1);
   const straight = C.path.open || (b.s > 350 && b.s < C.path.len - 350);
   if (S.di !== 3 || !straight) return Math.abs(b.lat) + half() <= (S.di === 3 ? W : 8.15) + 2e-3;
