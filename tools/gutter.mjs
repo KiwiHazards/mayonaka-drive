@@ -2,7 +2,11 @@
 // CARS=all every car), dry and wet: the fastest the bend can be held on the inside line with the channel and without it. Then the
 // rules: driving over one by chance does nothing, too fast and too late let go, and on/off keys get most of them. Exits with 1.
 import { Body } from '../js/drive.js';
-import { CAR_IDS, specOf } from '../js/career.js';
+import { Career, CAR_IDS, specOf } from '../js/career.js';
+import { keeps } from '../js/sync.js';
+import { reads } from '../js/readable.js';
+import * as history from '../js/history.js';
+import * as book from '../js/carbook.js';
 import { path, half, walls, grade, PASS } from '../js/passroad.js';
 import { GUTTERS, Hook, seat } from '../js/gutter.js';
 
@@ -88,6 +92,30 @@ function fastest(id, g, way, o) {
   return { set: lo, ...bend(id, g, way, lo, o) };
 }
 
+/** What the gutters put in the save comes back exactly: Haruka's lesson, the car book's extra line and the first clean hook */
+function saves() {
+  const c = new Career();
+  c.pickStarter('momo');
+  const json = () => JSON.stringify(c.state);
+  ok(!/gutter|hooks/.test(json()), 'a new game has nothing of the gutters');
+  const d = new history.Drive();
+  d.step(1, 0.4, 'momo');
+  d.hooks = 3;
+  history.commit(c.state, d, 'momo');
+  c.state.gutter = 1;
+  ok(book.extra(c.state, 'momo').have === 3, 'the car book counts them');
+  ok(history.entries(c.state.cars.momo.tale).filter(e => e.kind === 'y').length === 1, 'the first hook is written once');
+  ok(!book.complete(c.state, 'momo') && book.goals(c.state, 'momo').length === 4, 'the four goals are as they were');
+  const s = JSON.parse(json()),
+    back = JSON.parse(JSON.stringify(new Career(s).state));
+  ok(back.gutter === 1 && back.book.momo.gutter === 3 && back.cars.momo.tale.l === s.cars.momo.tale.l, 'comes back exactly');
+  ok(keeps(s, back) && reads(s), 'sync takes the save');
+  d.hooks = 40;
+  history.commit(c.state, d, 'momo');
+  ok(book.extra(c.state, 'momo').done && history.entries(c.state.cars.momo.tale).filter(e => e.kind === 'y').length === 1, 'capped, once');
+  console.log('saves: checked');
+}
+
 const main = process.argv[1]?.endsWith('gutter.mjs');
 if (main) {
   const cars = process.env.CARS === 'all' ? CAR_IDS : ['tsubame', 'royale'],
@@ -167,6 +195,7 @@ if (main) {
         }
   console.log(`on/off keys: ${got} of ${n} clean`);
   ok(got > n * 0.7, 'keys do not get most of them');
+  saves();
   console.log(bad ? `${bad} failed` : 'all passed');
   process.exit(bad ? 1 : 0);
 }

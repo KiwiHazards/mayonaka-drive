@@ -63,6 +63,9 @@ const seen = () => {
   // what the car's book will say of this drive (js/history.js): a page taken back must not stay
   const d = C.tale;
   a.push(d.km * 1000, d.hit, d.slide / 1000, d.calls, d.scrapes, d.knocks, d.panels, d.td);
+  // the hold on a gutter of the pass (js/gutter.js): what it does to the car next depends on all of it
+  const q = C.gutter;
+  a.push(q.i, q.got, q.t, q.lock, q.ease, q.work, q.used, q.level, d.hooks);
   return a;
 };
 /** Keep to a lane with on and off keys; brake above v */
@@ -91,6 +94,7 @@ const tunnelFrom = (back, v) => () => {
   C.sync(0);
   C.rivals.forEach((r, i) => ((r.g = C.G(S.di, b.s + 12 + 9 * i)), (r.gone = r.g - C.g0), (r.v = v)));
 };
+const drains = await import('/js/gutter.js');
 const SCEN = {
   tunnel: {
     setup: () => {
@@ -214,6 +218,30 @@ const SCEN = {
   tofu: { setup: event('tofu1'), pilot: () => (lane(-2.1, 30)(), (h.left ||= Math.sin(C.time * 3) > 0.8)) },
   tandem: { setup: event(EVENTS.find(e => e.lead).id), pilot: () => ((h.gas = b.speed < 17), (h.left = Math.sin(C.time * 1.7) > 0.3), (h.right = Math.sin(C.time * 1.7) < -0.5), (h.brake = false)) },
   pass: { setup: event(EVENTS.find(e => e.di === 4 && e.type !== 'duel').id), pilot: lane(-2, 18) },
+  // into hairpin 2 and out of it with the inside wheels in its drain, on on and off keys
+  gutter: {
+    setup: () => {
+      C.roam();
+      const g = drains.GUTTERS[1];
+      C.put(4, g.from - 30, -2.3, 10);
+      C.clearTraffic();
+    },
+    pilot: () => {
+      const g = drains.GUTTERS[1],
+        near = b.s > g.from - 16 && b.s < g.to - 3,
+        line = s => (near ? drains.seat(s, g.side, b.width) + 0.15 * g.side : -2.3),
+        s = b.s + 3.5 + b.speed * 0.25,
+        p = C.path.pos(s, line(s)),
+        m = C.path.pos(b.s, b.lat),
+        e = Math.atan2(p.x - m.x, m.z - p.z) - C.path.at(b.s).a - b.psi,
+        st = Math.atan2(Math.sin(e), Math.cos(e)) * 2.4 + (near ? (line(b.s) - b.lat) * 0.45 : 0);
+      h.left = st < -0.2;
+      h.right = st > 0.2;
+      h.gas = b.speed < 11;
+      h.brake = b.speed > 12;
+    },
+    must: (a, z) => z.at(-1) > a.at(-1) || 'no clean hook in the stretch',
+  },
 };
 
 function exact(name, times) {
@@ -303,7 +331,7 @@ function exact(name, times) {
 const mode = arg('PART', 'exact');
 if (mode === 'exact') {
   const names = arg('ONLY', Object.keys(SCEN).join()).split(',');
-  for (const n of names) exact(n, ['tunnel', 'crossing', 'rough', 'ramps', 'race'].includes(n) ? +arg('TIMES', 100) : Math.min(20, +arg('TIMES', 100)));
+  for (const n of names) exact(n, ['tunnel', 'crossing', 'rough', 'ramps', 'race', 'gutter'].includes(n) ? +arg('TIMES', 100) : Math.min(20, +arg('TIMES', 100)));
 }
 if (mode === 'rules') {
   const run = (n, f) => {
