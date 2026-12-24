@@ -94,6 +94,8 @@ const GUIDE = [
       ['Corners', 'Brake in a straight line first, then turn, then gas. Too much of everything at once and the front slides wide.'],
       ['Reverse', 'Stop, then keep holding the brake. Press the gas to go forward again.'],
       ['Radio, camera and view', () => (touch ? 'The button at top right.' : 'The button at top right, or O.')],
+      ['Radio stations', () => (touch ? 'The button at top right, then Radio.' : 'Press I, or Radio in the panel at top right.')],
+      ['Favourites', 'Tap the heart on a song. The Favourites key plays only those.'],
       ['Stuck', touch ? 'Brake to back away from the wall, then steer out.' : 'Press R to put the car back on the road.'],
       ['Slipstream', 'Sit close behind another car. You go faster and the nitro fills.'],
     ],

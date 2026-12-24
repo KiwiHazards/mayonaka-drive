@@ -1,0 +1,759 @@
+/* The radio panel (js/radio-ui.js): a car stereo of the 1980s. --c is the station's own colour */
+#radio[hidden] {
+  display: none;
+}
+#radio {
+  --c: #ff6fa5;
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  display: grid;
+  place-items: center;
+  padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom))
+    max(10px, env(safe-area-inset-left));
+  background:
+    radial-gradient(120% 80% at 50% 110%, #ffb35c2e, transparent 60%), radial-gradient(90% 70% at 10% -10%, #6d3c9a3a, transparent 70%),
+    #07050fc4;
+}
+#radio .rd-unit {
+  position: relative;
+  width: min(1040px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  display: grid;
+  grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
+  grid-template-rows: auto auto auto;
+  grid-template-areas: 'head head' 'now side' 'presets side';
+  gap: 10px 16px;
+  padding: 12px 18px 18px;
+  /* brushed dark metal, a chrome edge, a screw in each corner */
+  background:
+    radial-gradient(circle at 9px 9px, #0d0a16 2px, #8a7a98 3px, #2a2236 4px, transparent 5px),
+    radial-gradient(circle at calc(100% - 9px) 9px, #0d0a16 2px, #8a7a98 3px, #2a2236 4px, transparent 5px),
+    radial-gradient(circle at 9px calc(100% - 9px), #0d0a16 2px, #8a7a98 3px, #2a2236 4px, transparent 5px),
+    radial-gradient(circle at calc(100% - 9px) calc(100% - 9px), #0d0a16 2px, #8a7a98 3px, #2a2236 4px, transparent 5px),
+    repeating-linear-gradient(0deg, #ffffff08 0 1px, transparent 1px 3px), linear-gradient(175deg, #3c3450, #251e36 30%, #1b1529);
+  box-shadow:
+    inset 0 2px 0 #9a89b0,
+    inset 2px 0 0 #5a4c72,
+    inset -2px 0 0 #120d1c,
+    inset 0 -3px 0 #0c0913,
+    0 0 0 3px #0a0712,
+    0 24px 60px #000c;
+}
+#radio header {
+  grid-area: head;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+#radio .rd-brand {
+  font-size: 22px;
+  letter-spacing: 0.22em;
+  color: #f7ead8;
+  text-shadow: 2px 2px 0 #0a0712;
+  white-space: nowrap;
+}
+#radio .rd-brand [lang] {
+  margin-left: 6px;
+  color: #ffb85c;
+  letter-spacing: 0;
+}
+#radio .rd-model {
+  flex: 1;
+  font-size: 13px;
+  color: #a596b4;
+  white-space: nowrap;
+  overflow: hidden;
+  border-bottom: 3px double #59486c;
+  line-height: 1.6;
+}
+#radio .rd-paused {
+  font-size: 13px;
+  color: #ffd27a;
+}
+#radio button {
+  font: inherit;
+  color: #f7ead8;
+  border: 0;
+  border-radius: 0;
+  cursor: pointer;
+  margin: 0;
+  height: auto;
+  min-width: 0;
+}
+#radio button:focus-visible,
+#radio .rd-vol:focus-visible {
+  outline: 3px solid #ffd27a;
+  outline-offset: 1px;
+}
+#radio .rd-i {
+  width: 22px;
+  height: 22px;
+  fill: currentColor;
+  shape-rendering: crispEdges;
+  flex: none;
+}
+#radio .rd-close {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+#radio .rd-key {
+  background: linear-gradient(#4d4264, #352c49 55%, #2a2239);
+  box-shadow:
+    inset 0 2px 0 #7d6c96,
+    inset 2px 0 0 #5c4e76,
+    inset -2px 0 0 #1a1427,
+    inset 0 -4px 0 #130f1d,
+    0 3px 0 #08060e;
+}
+#radio .rd-key:hover {
+  filter: brightness(1.15);
+}
+#radio .rd-key:active {
+  translate: 0 2px;
+  box-shadow:
+    inset 0 3px 0 #130f1d,
+    0 1px 0 #08060e;
+}
+#radio .rd-now {
+  grid-area: now;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* the display: smoked glass */
+#radio .rd-glass {
+  position: relative;
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  grid-template-areas: 'logo tuned' 'song song' 'meter meter';
+  gap: 8px 14px;
+  padding: 12px;
+  color: #8ff5dc;
+  background:
+    linear-gradient(115deg, #ffffff12 0 18%, transparent 18.2% 24%, #ffffff0a 24.2% 30%, transparent 30.2%),
+    radial-gradient(120% 90% at 50% 0%, #0f2f33, #061417 75%);
+  box-shadow:
+    inset 4px 4px 0 #02090b,
+    inset -2px -2px 0 #2b5a5e,
+    0 0 0 3px #100c19,
+    0 0 0 5px #51436a;
+  margin: 3px 5px;
+}
+#radio .rd-logo {
+  grid-area: logo;
+  width: 112px;
+  height: 112px;
+  image-rendering: pixelated;
+  box-shadow:
+    0 0 0 2px var(--c),
+    0 0 18px -2px var(--c);
+}
+#radio .rd-tuned {
+  grid-area: tuned;
+  align-self: center;
+}
+#radio .rd-mhz {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+#radio .rd-freq {
+  font-size: 46px;
+  font-weight: 400;
+  line-height: 1;
+  color: #ffd9a0;
+  text-shadow: 0 0 12px #ff9a3c88;
+}
+#radio .rd-mhz small {
+  font-size: 13px;
+  color: #c99a68;
+}
+#radio .rd-event {
+  margin-left: auto;
+  font-style: normal;
+  font-size: 12px;
+  padding: 1px 6px;
+  color: #ff8a7e;
+  box-shadow: inset 0 0 0 1px #ff6a5e;
+  white-space: nowrap;
+}
+#radio .rd-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 10px;
+  margin-top: 4px;
+}
+#radio .rd-station {
+  font-size: 22px;
+  color: var(--c);
+  text-shadow: 0 0 10px color-mix(in srgb, var(--c) 55%, transparent);
+}
+#radio .rd-station-jp {
+  font-size: 14px;
+  color: #cfe9e2;
+}
+#radio .rd-line {
+  margin: 4px 0 0;
+  font-size: 13px;
+  line-height: 1.3;
+  color: #6cc4b4;
+}
+#radio .rd-song {
+  grid-area: song;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-top: 2px dotted #1f5a52;
+  padding-top: 8px;
+}
+#radio .rd-song > div {
+  flex: 1;
+}
+#radio .rd-title {
+  display: block;
+  font-size: 21px;
+  font-weight: 400;
+  line-height: 1.2;
+  color: #e9fff8;
+}
+#radio .rd-title-jp {
+  display: block;
+  font-size: 14px;
+  color: #6cc4b4;
+}
+#radio .rd-heart {
+  width: 48px;
+  height: 46px;
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+#radio .rd-heart .rd-i,
+#radio .rd-fav .rd-i {
+  color: #6d5f80;
+}
+#radio .rd-heart[aria-pressed='true'] .rd-i,
+#radio .rd-fav[aria-pressed='true'] .rd-i {
+  color: #ff5f8a;
+  filter: drop-shadow(0 0 4px #ff5f8a99);
+}
+#radio .rd-meter {
+  grid-area: meter;
+  width: 100%;
+  height: 44px;
+}
+#radio .rd-dial {
+  width: 100%;
+  height: 58px;
+  flex: none;
+  cursor: pointer;
+  box-shadow:
+    0 0 0 3px #100c19,
+    0 0 0 5px #8a7a98,
+    0 0 22px -6px #ffb35c;
+  margin: 2px 5px;
+  width: calc(100% - 10px);
+}
+
+#radio .rd-keys {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.35fr 1fr 1fr;
+  gap: 6px;
+}
+#radio .rd-keys .rd-key {
+  height: 58px;
+  padding: 4px 0 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+#radio .rd-keys small {
+  font-size: 12px;
+  color: #b9abc8;
+}
+#radio .rd-keys .rd-st {
+  color: #ffd9a0;
+}
+#radio .rd-keys .rd-play {
+  background: linear-gradient(#f4dcae, #d9a866 60%, #b98548);
+  color: #2a1410;
+  box-shadow:
+    inset 0 2px 0 #fff3d6,
+    inset -2px 0 0 #8a5c2e,
+    inset 0 -4px 0 #6d451f,
+    0 3px 0 #08060e,
+    0 0 16px -4px #ffb35c;
+}
+#radio .rd-play small {
+  color: #4a2a14;
+}
+#radio .rd-play .rd-i-pause,
+#radio .rd-play.on .rd-i-play {
+  display: none;
+}
+#radio .rd-play.on .rd-i-pause {
+  display: block;
+}
+
+#radio .rd-volume {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #b9abc8;
+  padding: 0 4px;
+}
+#radio .rd-vol {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: 1;
+  width: auto;
+  height: 44px;
+  margin: 0;
+  background: none;
+  cursor: pointer;
+  touch-action: none;
+}
+#radio .rd-vol::-webkit-slider-runnable-track {
+  height: 10px;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 7px, #08060e 7px 9px), linear-gradient(90deg, #ffb35c var(--p, 80%), #191325 0);
+  box-shadow: 0 0 0 2px #0a0712;
+}
+#radio .rd-vol::-moz-range-track {
+  height: 10px;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 7px, #08060e 7px 9px), linear-gradient(90deg, #ffb35c var(--p, 80%), #191325 0);
+}
+#radio .rd-vol::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 22px;
+  height: 32px;
+  margin-top: -11px;
+  background: linear-gradient(90deg, transparent 9px, #5a4a66 9px 13px, transparent 13px), linear-gradient(#f0e4ea, #a8979f);
+  box-shadow:
+    inset -2px -3px 0 #7a6a7e,
+    0 3px 0 #08060e;
+}
+#radio .rd-vol::-moz-range-thumb {
+  width: 22px;
+  height: 32px;
+  border: 0;
+  border-radius: 0;
+  background: #d9c8cf;
+}
+
+/* preset keys */
+#radio .rd-presets {
+  grid-area: presets;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px 6px;
+  align-content: start;
+}
+#radio .rd-preset {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 54px;
+  padding: 6px 6px 8px;
+  text-align: left;
+}
+#radio .rd-preset canvas {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  image-rendering: pixelated;
+}
+#radio .rd-pn {
+  display: block;
+  font-size: 14px;
+  line-height: 1.15;
+}
+#radio .rd-pn > span {
+  display: block;
+}
+#radio .rd-pf {
+  font-size: 12px;
+  color: #b9abc8;
+}
+#radio .rd-lamp {
+  position: absolute;
+  top: 4px;
+  right: 5px;
+  width: 10px;
+  height: 4px;
+  background: #120e1e;
+}
+#radio .rd-preset[aria-pressed='true'] {
+  background: linear-gradient(#2a2139, #3b2f4c);
+  box-shadow:
+    inset 0 3px 0 #130f1d,
+    inset 0 0 0 2px var(--c),
+    0 0 14px -3px var(--c);
+  translate: 0 2px;
+}
+#radio .rd-preset[aria-pressed='true'] .rd-lamp {
+  background: var(--c);
+  box-shadow: 0 0 8px var(--c);
+}
+#radio .rd-preset.empty canvas {
+  filter: grayscale(0.8) brightness(0.7);
+}
+
+/* the song list and the switches */
+#radio .rd-side {
+  grid-area: side;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+#radio h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 400;
+  color: #ffd9a0;
+}
+#radio .rd-songs {
+  list-style: none;
+  margin: 0;
+  padding: 3px;
+  background: #0d0a17;
+  box-shadow:
+    inset 3px 3px 0 #05030a,
+    0 0 0 2px #43375a;
+  overflow: auto;
+  flex: 0 1 auto;
+  min-height: 100px;
+}
+#radio .rd-songs li {
+  display: flex;
+  gap: 2px;
+  border-bottom: 1px solid #241c36;
+}
+#radio .rd-row,
+#radio .rd-fav {
+  background: none;
+  box-shadow: none;
+}
+#radio .rd-row {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 4px 8px;
+  text-align: left;
+}
+#radio .rd-row:hover,
+#radio .rd-fav:hover {
+  background: #2a2140;
+}
+#radio .rd-no {
+  color: #6d5f80;
+  font-size: 13px;
+  width: 1.2em;
+  flex: none;
+}
+#radio .rd-t {
+  display: block;
+  line-height: 1.2;
+  font-size: 15px;
+}
+#radio .rd-t > span {
+  display: block;
+}
+#radio .rd-t [lang] {
+  font-size: 12px;
+  color: #8d7f9d;
+}
+#radio .rd-row[aria-current='true'] {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--c) 26%, transparent), transparent);
+  box-shadow: inset 3px 0 0 var(--c);
+}
+#radio .rd-row[aria-current='true'] .rd-no {
+  color: var(--c);
+}
+#radio .rd-fav {
+  width: 46px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+#radio .rd-switch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 6px 10px;
+  text-align: left;
+  background: #221b33;
+  box-shadow: inset 0 0 0 2px #43375a;
+  flex: none;
+}
+#radio .rd-switch span {
+  flex: 1;
+}
+#radio .rd-switch b {
+  display: block;
+  font-weight: 400;
+  font-size: 14px;
+  line-height: 1.2;
+}
+#radio .rd-switch small {
+  display: block;
+  font-size: 12px;
+  line-height: 1.25;
+  color: #9d8fae;
+}
+#radio .rd-switch i {
+  width: 42px;
+  height: 22px;
+  flex: none;
+  background: linear-gradient(#cdbfd0, #8d7f96) 3px 3px / 16px 16px no-repeat #0d0a17;
+  box-shadow: 0 0 0 2px #5a4c72;
+}
+#radio .rd-switch[aria-checked='true'] i {
+  background: linear-gradient(#fff0c8, #e0a85a) 23px 3px / 16px 16px no-repeat #5a3a1c;
+  box-shadow: 0 0 0 2px #c98e46;
+}
+#radio .rd-say {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  top: 58px;
+  width: max-content;
+  max-width: 90%;
+  padding: 8px 14px;
+  font-size: 14px;
+  color: #ffe9c4;
+  background: #1a0f22f2;
+  box-shadow: inset 0 0 0 2px #c98e46;
+  pointer-events: none;
+  visibility: hidden;
+  z-index: 2;
+}
+#radio .rd-say.on {
+  visibility: visible;
+}
+
+/* a phone held upright: one column, scrolled as a whole */
+@media (max-width: 700px) {
+  #radio {
+    padding: max(6px, env(safe-area-inset-top)) 6px max(6px, env(safe-area-inset-bottom));
+  }
+  #radio .rd-unit {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'head' 'now' 'presets' 'side';
+    gap: 9px;
+    padding: 8px 12px 16px;
+    align-self: stretch;
+    align-content: start;
+  }
+  /* the way out stays on screen while the panel is scrolled */
+  #radio header {
+    position: sticky;
+    top: -8px;
+    z-index: 3;
+    margin: -8px -12px 0;
+    padding: 8px 12px 4px;
+    background: #2f2842;
+    box-shadow: 0 3px 0 #0c0913;
+  }
+  #radio .rd-songs {
+    flex: none;
+    overflow: visible;
+  }
+  #radio .rd-brand {
+    font-size: 18px;
+    letter-spacing: 0.14em;
+  }
+  #radio .rd-model {
+    visibility: hidden;
+  }
+  #radio .rd-glass {
+    grid-template-columns: 88px minmax(0, 1fr);
+    padding: 10px;
+    gap: 6px 12px;
+  }
+  #radio .rd-logo {
+    width: 88px;
+    height: 88px;
+  }
+  #radio .rd-freq {
+    font-size: 40px;
+  }
+  #radio .rd-station {
+    font-size: 19px;
+  }
+  #radio .rd-line {
+    display: none;
+  }
+  #radio .rd-title {
+    font-size: 18px;
+  }
+  #radio .rd-meter {
+    height: 36px;
+  }
+  #radio .rd-dial {
+    height: 54px;
+  }
+  #radio .rd-presets {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+/* a phone on its side: the radio on the left, presets and songs on the right */
+@media (max-height: 560px) and (min-width: 701px) {
+  #radio {
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+  #radio .rd-unit {
+    height: 100%;
+    overflow: hidden;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr);
+    grid-template-areas: 'head head' 'now presets' 'now side';
+    gap: 6px 14px;
+    padding: 6px 16px 10px;
+  }
+  #radio .rd-now {
+    gap: 7px;
+    min-height: 0;
+    overflow: auto;
+    padding-bottom: 3px;
+  }
+  #radio .rd-glass {
+    grid-template-columns: 72px minmax(0, 1fr) minmax(0, 0.9fr);
+    grid-template-areas: 'logo tuned meter' 'song song song';
+    padding: 8px;
+    gap: 6px 10px;
+  }
+  #radio .rd-logo {
+    width: 72px;
+    height: 72px;
+  }
+  #radio .rd-freq {
+    font-size: 32px;
+  }
+  #radio .rd-station {
+    font-size: 16px;
+  }
+  #radio .rd-station-jp,
+  #radio .rd-line {
+    display: none;
+  }
+  #radio .rd-meter {
+    height: 100%;
+    min-height: 0;
+    align-self: stretch;
+  }
+  #radio .rd-song {
+    padding-top: 4px;
+  }
+  #radio .rd-title {
+    font-size: 17px;
+  }
+  #radio .rd-title-jp {
+    font-size: 12px;
+  }
+  #radio .rd-heart {
+    height: 44px;
+  }
+  #radio .rd-dial {
+    height: 44px;
+  }
+  #radio .rd-keys .rd-key {
+    height: 48px;
+    gap: 0;
+  }
+  #radio .rd-volume {
+    margin-top: -3px;
+  }
+  #radio .rd-presets {
+    gap: 6px 5px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #radio .rd-preset {
+    min-height: 44px;
+    padding: 3px 5px 5px;
+  }
+  #radio .rd-preset canvas {
+    width: 32px;
+    height: 32px;
+  }
+  #radio .rd-pn {
+    font-size: 13px;
+  }
+  #radio .rd-side {
+    overflow: auto;
+    padding: 0 2px 2px;
+  }
+  #radio .rd-songs {
+    flex: none;
+    overflow: visible;
+  }
+}
+
+/* in the game */
+.radio-open #now,
+.radio-open #toast {
+  display: none;
+}
+.camp #glass {
+  cursor: pointer;
+}
+#radiob small {
+  opacity: 0.75;
+}
+/* in the campaign the song's name sits at the edge, clear of the road */
+.camp #now {
+  left: auto;
+  right: max(14px, env(safe-area-inset-right));
+  translate: none;
+  bottom: auto;
+  top: 36%;
+  max-width: 250px;
+  padding: 4px 0;
+  text-align: right;
+  background: none;
+  box-shadow: none;
+  font-size: 15px;
+  text-shadow:
+    2px 2px 0 #0a0712,
+    -1px -1px 0 #0a0712;
+}
+.camp #now small {
+  font-size: 12px;
+  opacity: 0.9;
+}
+@media (max-width: 700px) {
+  .camp #now {
+    max-width: 150px;
+    font-size: 13px;
+  }
+}
+/* on a phone: under the speed, where the other messages are */
+@media (hover: none) {
+  .camp #now {
+    top: 156px;
+  }
+}
+/* the deck's buttons are narrow on a phone held upright */
+@media (max-width: 620px) {
+  #radiob small {
+    display: none;
+  }
+}
