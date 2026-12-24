@@ -195,12 +195,15 @@ const BODY = {
   RIVAL = {
     pos: ['g', 'gone', 'lat', 'v', 's'],
     ang: ['psi'],
-    num: 'to vl think out brake done rpm goal hold jam stun slew sore haz burn steer crashes dir vs slide'.split(' '),
+    num: 'to vl think out brake done rpm goal hold jam stun slew sore haz burn steer crashes dir vs slide push shove down spin wary'.split(
+      ' ',
+    ),
     bool: [],
   },
   STREET = { pos: ['u', 'e', 'x', 'z'], ang: ['h'], num: 'to ve spin stuck back turn slip lift k'.split(' '), bool: [] },
   RACE = { pos: ['u', 'e', 'gone'], num: ['off', 'against', 'left'], bool: ['wrong'] },
   DUO = { num: ['score', 'sore', 'touches', 'lost', 'rate', 'gap'] },
+  TAKE = ['n', 't', 'cool', 'wait', 'who', 'lat', 'cs', 'cl'], // takedowns, and the slow shot
   HIM = { pos: ['T', 's', 'lat'], ang: ['psi'], num: 'rate ease off v vl slide brake waited tape'.split(' ') },
   LOG = { num: ['t', 'calm', 'side', 'held', 'pull', 'mean', 'ref', 'steady'], bool: ['sliding', 'spun'] },
   AGO = ['clutch', 'hand', 'brake', 'lift', 'flick'],
@@ -381,6 +384,7 @@ export function world(r, camp, rewind) {
   if (camp.ghost.run || camp.ghost.on) each(r, camp.ghost, ['far', 'best', 'gapT']);
 
   traffics(r, camp);
+  if (camp.takedown) each(r, camp.takedown, TAKE);
 
   const rivals = camp.rivals;
   for (let i = 0; i < rivals.length; i++) {

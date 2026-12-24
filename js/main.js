@@ -674,7 +674,7 @@ function frame(dt, full) {
     up: (S.camp && S.air) || 0,
     nos: (S.camp && S.nos) || 0,
     calm,
-    film: S.camp && !S.photo ? camp.replay.film : null,
+    film: S.camp && !S.photo ? camp.replay.film || camp.takedown.film : null,
     door: S.camp && camp.door.open,
   });
   tendTower();
@@ -691,7 +691,7 @@ function frame(dt, full) {
       const p = g.worldToLocal(tmpV.copy(cam.position));
       g.visible = Math.abs(p.x) > 1.6 || Math.abs(p.z) > t.len / 2 + 0.5 || p.y > 3.6;
     } // never look out from inside another car
-  const inside = rig.id === 'cockpit';
+  const inside = rig.id === 'cockpit' && !camp?.takedown.film;
   hero.group.traverse(o => {
     if (o.userData.hideInside) o.visible = !inside;
   });
@@ -1104,8 +1104,11 @@ function settings() {
     gear = mk('button', { type: 'button', className: 'cm-btn' }),
     law = mk('button', { type: 'button', className: 'cm-btn' }),
     wipe = mk('button', { type: 'button', className: 'cm-btn', textContent: 'Start the campaign over' }),
-    band = mk('button', { type: 'button', className: 'cm-btn' });
+    band = mk('button', { type: 'button', className: 'cm-btn' }),
+    shot = mk('button', { type: 'button', className: 'cm-btn' });
   const say = () => {
+    const td = camp.takedown;
+    shot.textContent = 'Takedown slow shot: ' + (td.calm ? 'off, reduced motion' : td.shots ? 'on' : 'off');
     band.textContent = radio.state.follow ? 'Music follows your driving: on' : 'Music follows your driving: off';
     gear.textContent = camp.manual ? 'Gears: manual, Q and E' : 'Gears: automatic';
     law.textContent = camp.police.on ? 'Police: on' : 'Police: off';
@@ -1117,6 +1120,10 @@ function settings() {
   };
   band.onclick = () => {
     radio.set('follow', !radio.state.follow);
+    say();
+  };
+  shot.onclick = () => {
+    camp.takedown.set(!camp.takedown.shots);
     say();
   };
   law.onclick = () => {
@@ -1188,7 +1195,7 @@ function settings() {
   addEventListener('quality-changed', sayBoth);
   sayBoth();
   addEventListener('radio-closed', say); // the panel has the same switch
-  el.replaceChildren(...thumbs.rows(mk), how, acc, fps, qual, saver, gear, law, nights, band, dl, wipe);
+  el.replaceChildren(...thumbs.rows(mk), how, acc, fps, qual, saver, gear, law, nights, band, shot, dl, wipe);
 }
 /** The car stands on the street outside the shop while you choose */
 const SHOW = {
@@ -1905,6 +1912,7 @@ function loop(now) {
   corner.frame((now - last) / 1000);
   const raw = (now - last) / 1000 || 0.016,
     dt = Math.min(0.05, raw) * (S.camp ? camp.pace : 1);
+  if (S.camp) camp.takedown.tick(raw); // the slow shot is short by the clock too
   last = now;
   const idle = document.hidden || menu.isOpen || S.photo || !!hop || document.body.classList.contains('intro');
   if (quality.frame(raw, { idle, camp: S.camp })) setLevel();

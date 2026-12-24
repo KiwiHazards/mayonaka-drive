@@ -153,6 +153,11 @@ const GUIDE = [
     'Events',
     [
       ['Race', 'Finish in the top three. The red diamonds on the map are the others.'],
+      [
+        'Takedowns',
+        'In a race or highway battle, shove a rival into traffic or a wall and he spins out. Fans and a little nitro, and a bonus at three.',
+      ],
+      ['Who cannot', 'Bosses, duels and tandem partners stay up. In Shake them, police cars can be taken down too.'],
       ['Duel', 'You against one driver. First to the finish wins.'],
       ['Time trial', 'Beat the clock. There is a time for bronze, silver and gold.'],
       ['Drift', 'Long, wide, fast slides score most.'],
