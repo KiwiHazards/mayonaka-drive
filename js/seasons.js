@@ -159,6 +159,18 @@ export class Seasons {
     U.uFire.value.copy(V3(Math.sin(a), 0, -Math.cos(a)));
   }
 }
+/** Make something for the seasons without moving Math.random on (three.js names its objects from it): traffic, rain and
+ *  seeded tests stay exactly as they were */
+export function aside(make) {
+  const theirs = Math.random;
+  let s = 1;
+  Math.random = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  try {
+    return make();
+  } finally {
+    Math.random = theirs;
+  }
+}
 export function noSeason(field) {
   U.uSeason.value.set(0, 0, 0, 0);
   field.visible = false;

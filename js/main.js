@@ -2,7 +2,7 @@
 import { THREE, U, V3, Atlas, Chunks, Path, nightMaterial, glowMaterial, lin, clamp, lerp, lean, rng, NL } from './kit.js';
 import { roadMaterial, buildRoad, buildTunnels, lampPosts, light, LANES, TUN, HALF } from './road.js';
 import { Pipeline, skyDome, rainField, tyreSpray, seasonField } from './render.js';
-import { ORDER as SEASON_ORDER, SEASONS, noSeason } from './seasons.js';
+import { ORDER as SEASON_ORDER, SEASONS, noSeason, aside } from './seasons.js';
 import { Rig, CAMS } from './cams.js';
 import { createTraffic } from './cars.js';
 import { buildCar, CARS, PAINTS, WHEELS, WINGS, GLOWS } from './fleet.js';
@@ -114,7 +114,7 @@ const pipe = new Pipeline($('view')),
   spray = tyreSpray(),
   rig = new Rig();
 scene.add(sky, rain);
-const falling = seasonField(); // petals, leaves or snow, campaign only (js/seasons.js)
+const falling = aside(seasonField); // petals, leaves or snow, campaign only (js/seasons.js)
 scene.add(falling);
 pipe.look = S.look;
 scene.matrixWorldAutoUpdate = true;

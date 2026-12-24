@@ -8,6 +8,7 @@ import { buildBlocks } from './blocks.js';
 import { buildFork } from './forks.js';
 import { buildShops } from './quarters/shops.js';
 import { buildAvenue } from './avenue.js';
+import { aside } from '../seasons.js';
 
 const DEF = { ...LOOK, road: 'City centre', moon: [-0.5, 0.42, -0.76] };
 
@@ -43,7 +44,7 @@ export default function buildDowntown() {
     l.finish();
     group.add(l.group);
   }
-  const avenue = buildAvenue(grid); // trees for the seasons, hidden without one
+  const avenue = aside(() => buildAvenue(grid)); // trees for the seasons, hidden without one
   group.add(shops.group, avenue.group, mid);
   return {
     mid,
