@@ -37,10 +37,10 @@ function node() {
         return JSON.stringify({ [id]: Array(pick([0, n + 1, n + 5])).fill('Slash') });
       case 4: // a key nobody may have
         return JSON.stringify({ [id]: Array.from({ length: n }, () => pick(['Escape', 'Tab', 'Digit4', 'AltLeft', 'F12', 7, null, ''])) });
-      case 5: { // a key with two jobs: one that another action read in the same place already holds
+      case 5: { // a key with two jobs, both of them chosen
         const others = K.ACTIONS.filter(y => y !== x && (x.scope === 'both' || y.scope === 'both' || x.scope === y.scope));
         const y = pick(others.filter(o => o.id !== 'go'));
-        return JSON.stringify({ [id]: x.keys.map((c, i) => (i ? c : y.keys[0])) });
+        return JSON.stringify({ [id]: x.keys.map((c, i) => (i ? c : y.keys[0])), [y.id]: y.keys });
       }
       default: { // one good change and one broken one: all standard
         return JSON.stringify({ horn: ['Slash'], [id === 'horn' ? 'gas' : id]: ['Escape'] });
@@ -61,6 +61,22 @@ function node() {
     }
   }
   ok(!wrong && !threw, `1,000 broken settings: ${wrong} not standard, ${threw} threw`);
+  // a new action on a key the player already uses (a later build): theirs stay, the new one goes to a free key
+  let taken = 0;
+  for (let i = 0; i < 1000; i++) {
+    K.reset();
+    for (let j = 0; j < 1 + rnd(6); j++) K.assign(pick(ids), 0, pick(['KeyE', 'KeyU', 'Slash', 'Quote', 'KeyI', 'KeyK', 'Home', 'KeyL']));
+    const kept = JSON.parse(store['mayonaka.keys'] || '{}'),
+      gone = pick(Object.keys(kept)); // as if that action had not been there when they chose
+    if (!gone) continue;
+    delete kept[gone];
+    store['mayonaka.keys'] = JSON.stringify(kept);
+    K.load();
+    const now = Object.fromEntries(K.ACTIONS.map(x => [x.id, K.keysOf(x.id)]));
+    if (!K.sound(now) || Object.keys(kept).some(k => String(now[k]) !== String(kept[k]))) taken++;
+  }
+  K.reset();
+  ok(!taken, `a new action never takes a chosen key: ${taken} of 1,000 lost one`);
   delete store['mayonaka.keys'];
   K.load();
 
@@ -488,7 +504,7 @@ async function browser(out, part = 'all') {
   await down(p, 'KeyI');
   ok(await v(p, () => __drive.held.gas), 'the change is there after a reload');
   await p.context().close();
-  for (const s of ['{', '{"gas":["Escape","Escape"]}', '[]', '"x"', '{"gas":["KeyS","KeyW"]}']) {
+  for (const s of ['{', '{"gas":["Escape","Escape"]}', '[]', '"x"', '{"gas":["KeyS","KeyW"],"brake":["KeyS","ArrowDown"]}']) {
     p = await open({ keys: s });
     await campaign(p);
     await down(p, 'KeyW');

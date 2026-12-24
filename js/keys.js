@@ -81,6 +81,40 @@ export const sound = map =>
   ACTIONS.every(x =>
     map[x.id].every((c, i) => ACTIONS.every(y => !meet(x, y) || map[y.id].every((d, j) => d !== c || (x === y && i === j)))),
   );
+const SPARE = [...'QWERTYUIOPASDFGHJKLZXCVBNM']
+  .map(c => 'Key' + c)
+  .concat(
+    'Slash',
+    'Semicolon',
+    'Quote',
+    'BracketLeft',
+    'BracketRight',
+    'Minus',
+    'Equal',
+    'Insert',
+    'Delete',
+    'Home',
+    'End',
+    'PageUp',
+    'PageDown',
+    'Backquote',
+    'Backslash',
+  );
+/** An action the player never touched gives way when they had put something else on its key: it is newer than their settings.
+ *  It goes to the first free key, theirs stay */
+function giveWay(map, stored) {
+  const used = new Set(ACTIONS.flatMap(x => map[x.id])),
+    theirs = ACTIONS.filter(x => Object.hasOwn(stored, x.id));
+  for (const x of ACTIONS)
+    if (!Object.hasOwn(stored, x.id))
+      map[x.id] = map[x.id].map(c => {
+        if (!theirs.some(y => meet(x, y) && map[y.id].includes(c))) return c;
+        const free = SPARE.find(k => !used.has(k));
+        used.add(free);
+        return free || c;
+      });
+  return map;
+}
 /** Stored settings as a whole map. Anything wrong in them and every key is the standard one */
 export function clean(stored) {
   const map = standard();
@@ -91,7 +125,7 @@ export function clean(stored) {
     if (!Array.isArray(v) || v.length !== x.keys.length || !v.every(c => bindable(c, x.id))) return standard();
     map[x.id] = [...v];
   }
-  return sound(map) ? map : standard();
+  return sound(map) || sound(giveWay(map, stored)) ? map : standard();
 }
 
 // ---------------------------------------------------------------- what the player has
