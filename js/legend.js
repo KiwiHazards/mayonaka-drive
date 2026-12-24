@@ -92,7 +92,7 @@ const whole = (v, max) => (Number.isFinite(+v) ? clamp(Math.floor(+v), 0, max) :
 export function cleanLegend(raw, done) {
   const d = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {},
     out = {};
-  const won = d.won === 1 || d.won === true || !!done?.tonari;
+  const won = d.won === 1 || d.won === true || (!!done?.tonari && raw != null); // a save with no record of him at all is left as it is
   const n = won ? NIGHTS : whole(d.n, NIGHTS);
   if (n) ((out.n = n), (out.at = whole(d.at, 1e9)));
   if (d.show) out.show = 1;
