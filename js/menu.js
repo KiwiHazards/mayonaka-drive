@@ -2239,7 +2239,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
   hudEl.append(H.strip, H.money, H.race, H.battle, H.law, H.count, H.wrong, H.skill, H.near, H.prompt, H.map, H.nitro, H.tool, gps.card);
   gps.attach(H.map);
   const trainHud = createTrainHud(); // the line of stations (train.js)
-  hudEl.append(trainHud.el);
+  H.race.append(trainHud.el); // under the clock, wherever that is
   const seen = new Map();
   const set = (node, key, v, apply) => {
     let o = seen.get(node);

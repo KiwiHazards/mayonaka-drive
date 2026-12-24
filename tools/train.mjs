@@ -6,6 +6,7 @@ import * as dawn from '../js/dawn.js';
 import { TUN } from '../js/road.js';
 
 let bad = 0;
+const sorted = o => JSON.stringify(o, Object.keys(o || {}).sort()); // the order of keys means nothing
 const ok = (v, what) => {
   if (!v) bad++;
   console.log((v ? 'ok   ' : 'FAIL ') + what);
@@ -93,6 +94,24 @@ const medal = (pts, won) => {
 ok(medal(0, false) === null && medal(30, false) === null, 'a missed train is no medal');
 ok(medal(0.4, true) === null, 'under a second early is no medal');
 ok(medal(3, true) === 'bronze' && medal(ev.target[1], true) === 'silver' && medal(ev.target[2], true) === 'gold', 'bronze, silver, gold by seconds');
+
+// what a save gets: nothing new, only the usual entries for an event, and all of it comes back after loading
+const s1 = new Career();
+s1.pickStarter('tsubame');
+s1.state.done.final = { medal: 'gold', best: 100 };
+for (const e of trains) {
+  s1.ended(e.id, { won: true, time: 90, score: e.target[2] + 0.3, place: null });
+  s1.ended(e.id, { won: false, time: 40, score: 3, place: null });
+}
+const text = JSON.stringify(s1.state),
+  s2 = new Career(JSON.parse(text));
+for (const e of trains) {
+  ok(JSON.stringify(s2.state.done[e.id]) === JSON.stringify(s1.state.done[e.id]) && s2.state.done[e.id].medal === 'gold', `${e.id}: medal and best come back`);
+  ok(sorted(s2.state.notes?.[e.id]) === sorted(s1.state.notes[e.id]), `${e.id}: notes come back ${sorted(s2.state.notes?.[e.id])}`);
+}
+s1.state.dawn = { train2: 50 };
+ok(new Career(JSON.parse(JSON.stringify(s1.state))).state.dawn?.train2 === 50, 'a dawn target comes back');
+ok(JSON.stringify(new Career().state).includes('train') === false, 'a new save has nothing of the trains');
 
 // the line itself
 ok(PLAN.length === 3 && PLAN.every((p, di) => p.way.length / 2 >= (LEN[di] - 2 * TUN) / p.step), 'a plan for each district, portal to portal');

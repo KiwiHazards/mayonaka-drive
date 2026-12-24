@@ -1,9 +1,5 @@
-/* The last train's line of stations, at the top of the screen (js/train.js). Part of the campaign's HUD (.cm-hud). */
+/* The last train's line of stations, under the event's clock in the race panel (js/train.js). */
 .hud-train {
-  position: absolute;
-  top: 92px;
-  left: 50%;
-  transform: translateX(-50%);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -76,4 +72,26 @@
 }
 .hud-train.late strong {
   color: #ff6a5a;
+}
+/* a phone on its side: one line, so that the road stays clear */
+@media (max-height: 500px) {
+  .hud-train {
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+  }
+  .hud-train .tr-line {
+    gap: 8px;
+  }
+  .hud-train .tr-next small,
+  .hud-train .tr-note {
+    display: none;
+  }
+  .hud-train.open .tr-note {
+    display: inline;
+  }
+  .hud-train strong {
+    font-size: 17px;
+  }
 }

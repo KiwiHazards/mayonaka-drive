@@ -126,6 +126,10 @@ for (let y = 2; y <= 13; y += 0.5) ys.push(y);
 if (what === 'plan') {
   const plan = [];
   for (let di = 0; di < 3; di++) {
+    if ('DIS' !== 'D' + 'IS' && +'DIS' !== di) {
+      plan.push(null);
+      continue;
+    }
     D.enter(di);
     const path = D.world[di].path,
       from = 302,
@@ -161,7 +165,11 @@ if (what === 'plan') {
             y = ys[b],
             l0 = lat - (station ? 5 : 1.7),
             y1 = y + (station ? 4.6 : 3.9);
-          let c = 0.04 * Math.abs(lat + 12) + 0.1 * Math.max(0, y - 3) + 0.2 * Math.max(0, -15 - lat) + (lat > -8 ? 0.35 : 0);
+          // Roppongi has no room beside the road: there the line runs over it, and as low as it can so that the train is seen
+          let c =
+            di === 0
+              ? 0.05 * Math.abs(lat - 3.5) + 0.45 * Math.max(0, y - 8) // over the oncoming side: its windows show from our lane
+              : 0.04 * Math.abs(lat + 12) + 0.1 * Math.max(0, y - 3) + 0.2 * Math.max(0, -15 - lat) + (lat > -8 ? 0.35 : 0);
           if (lat > -9.5 && y < 7.5) c += 1000; // over the road: clear of the lorries
           if (any(i, l0, lat + 1.7, y - 0.7, y1)) c += 1000;
           for (const [rl, half, r0, r1] of rail(s, lat)) if (l0 < rl + half && lat + 2 > rl - half && y - 0.9 < r1 && y1 > r0) c += 1000;
@@ -228,18 +236,51 @@ if (what === 'plan') {
       for (let i = 0; i < n; i++)
         if (blocked(i)) for (let j = Math.max(0, i - 1 - pass * 2); j <= Math.min(n - 1, i + 1 + pass * 2); j++) soft[j] = [...way[j]];
     bad = [...Array(n).keys()].filter(blocked).map(i => from + i * STEP);
+    // by hand, where the easing is not enough: [s, value, or null for what was found], straight between
+    const HAND = {
+      1: [
+        [0, [[1166, null], [1178, -11.4], [1196, -11.4], [1210, -15], [1220, -15], [1230, -10.6], [1246, -10.4], [1334, -10.4], [1358, null]]],
+        [0, [[2130, null], [2150, -11], [2170, -11], [2190, null]]],
+        [1, [[1130, null], [1158, 2.4], [1240, 2.4], [1262, null]]],
+      ],
+    };
+    for (const [k, pts] of HAND[di] || []) {
+      const base = soft.map(v => [...v]),
+        i0 = s => Math.floor((s - from) / STEP),
+        val = (s, v) => v ?? base[i0(s)][k];
+      pts.slice(1).forEach(([b, vb], n) => {
+        const [a, va] = pts[n],
+          x = val(a, va),
+          y = val(b, vb);
+        for (let i = 0; i < soft.length; i++) {
+          const q = from + i * STEP;
+          if (q >= from + i0(a) * STEP && q <= from + i0(b) * STEP) soft[i][k] = +(x + ((y - x) * (q - a)) / (b - a)).toFixed(2);
+        }
+      });
+    }
     // columns where there is room for one from the ground to under the deck
     const columns = [];
     let last = -99;
     for (let i = 2; i < n - 2; i++) {
       const s = from + i * STEP,
         [lat, y] = soft[i];
-      if (s - last < 24 || (Math.abs(lat) < 9 && s - last < 1e9) || stops.some(st => s > st - 6 && s < st + 6)) continue;
+      if ((di === 1 && s >= 1140 && s <= 1345) || s - last < 24 || (Math.abs(lat) < 9 && s - last < 1e9) || stops.some(st => s > st - 6 && s < st + 6)) continue;
       if (any(i, lat - 0.7, lat + 0.7, -4, y - 1) || rail(s, lat).some(([rl, half]) => Math.abs(rl - lat) < half + 0.7)) continue;
       columns.push(s);
       last = s;
     }
-    plan.push({ from, step: STEP, way: soft.flat(), columns });
+    // where it is over the road: a frame across, from kerb to kerb, wherever one fits
+    const frames = [];
+    let prev = -99;
+    for (let i = 2; i < n - 2; i++) {
+      const s = from + i * STEP,
+        [lat, y] = soft[i];
+      if (lat < -8 || s - prev < 36 || stops.some(st => s > st - 60 && s < st + 20)) continue;
+      if (any(i, -8.3, -7.8, 0.5, y - 0.9) || any(i, 7.8, 8.3, 0.5, y - 0.9) || any(i, -8, 8, y - 1.1, y - 0.6)) continue;
+      frames.push(s);
+      prev = s;
+    }
+    plan.push({ from, step: STEP, way: soft.flat(), columns, frames });
     out.push(`di ${di}: ${bad.length} of ${n} places blocked ${bad.slice(0, 30).join(' ')}`);
   }
   return out.join('\n') + '\nPLAN ' + JSON.stringify(plan);
@@ -408,6 +449,59 @@ if (what === 'rules') {
   begin(e);
   ok(C.train.run.made.length === 0 && rootShown() === 1, 'starting again starts clean');
   return out.join('\n');
+}
+if (what === 'way') {
+  // the whole way in pictures: the player put every STEPM metres, the train beside, from behind the car
+  window.keepui = false;
+  const e = trains[2];
+  begin(e);
+  while (C.mode === 'grid') run(0.2);
+  for (let di = 0; di < 3; di++) {
+    const len = [2220, 2520, 2580][di];
+    for (let s = 400; s < len - 340; s += 200) {
+      C.E.enter(di);
+      C.body.place(s, -2.1, 0);
+      C.train.run.nose = () => (((C.G(di, s + 70) - C.g0) % C.loop) + C.loop) % C.loop;
+      C.sync(0);
+      for (let i = 0; i < 20; i++) D.pose(1 / 30);
+      C.train.draw();
+      D.frame(0.016, true);
+      await snap(`way-${di}-${String(s).padStart(4, '0')}`);
+      out.push(`${di}:${s}`);
+    }
+  }
+  return out.join(' ');
+}
+if (what === 'station') {
+  // each station from the car, coming up to it
+  window.keepui = false;
+  const e = trains[2];
+  begin(e);
+  while (C.mode === 'grid') run(0.2);
+  const line = R.LINES[e.line].stops;
+  for (const id of line) {
+    const q = R.STATIONS[id];
+    C.E.enter(q.di);
+    C.body.place(q.s - 45, -4, 0);
+    C.train.run.made = Array(line.indexOf(id)).fill(0);
+    C.train.run.nose = () => (((C.G(q.di, q.s + 14) - C.g0) % C.loop) + C.loop) % C.loop;
+    C.train.run.doors = () => 1;
+    C.sync(0);
+    for (let i = 0; i < 20; i++) D.pose(1 / 30);
+    C.train.draw();
+    D.frame(0.016, true);
+    await snap(`stop-${id}`);
+    const root = C.E.scene.children.find(o => o.children.some(c => c.isInstancedMesh && c.count === 84));
+    const THREE = await import('./vendor/three.module.min.js').catch(() => null);
+    out.push(
+      `${id} car ${D.S.s.toFixed(0)} di ${D.S.di} root ${root?.visible} ` +
+        root.children
+          .filter(o => o.type === 'Group')
+          .map(o => `${o.visible ? '+' : '-'}${o.children.map(c => `${c.type}:${c.geometry?.attributes.position.count ?? c.children?.length}${c.geometry ? (c.geometry.computeBoundingBox(), '@' + c.geometry.boundingBox.min.toArray().map(Math.round) + '/' + C.path.pos(q.s, -14).toArray?.().map(Math.round)) : ''}`).join(' ')}`)
+          .join(' | ') + '\n',
+    );
+  }
+  return out.join(' ');
 }
 if (what === 'shots') {
   window.keepui = false;
