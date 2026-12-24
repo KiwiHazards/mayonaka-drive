@@ -1102,7 +1102,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
                       {},
                       h('span', {}, e.name, h('small', { text: typeName(e) })),
                       medalIcon(d.medal),
-                      h('b', { text: bestText(e, d.best) }),
+                      h('b', { text: bestText(e, d.best) || noBest(e).slice(2) }),
                     );
                   }),
                 )
@@ -1523,6 +1523,8 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
   const medalIcon = (m, cls = '') =>
     h('span', { class: `cm-medal cm-${m} ${cls}`, role: 'img', 'aria-label': MEDAL[m] + ' medal' }, h('i'));
   const bestText = (e, v) => (!v ? '' : e.type === 'drift' ? num(v) : clock(v));
+  // a medal won with a rewind, or a time that no longer counts (career.js)
+  const noBest = e => (e.type === 'drift' || e.type === 'jump' ? ', no score yet' : ', no time yet');
   function countUp(el, to) {
     const id = ++counter;
     if (matchMedia('(prefers-reduced-motion: reduce)').matches || !to) {
@@ -1618,7 +1620,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
               'div',
               {},
               h('dt', { text: 'Best' }),
-              h('dd', {}, medalIcon(d.medal), ' ' + [MEDAL[d.medal], bestText(e, d.best)].filter(Boolean).join(' ')),
+              h('dd', {}, medalIcon(d.medal), ' ' + MEDAL[d.medal] + (d.best ? ' ' + bestText(e, d.best) : noBest(e))),
             )
           : null,
         ...noteFacts(e, full),

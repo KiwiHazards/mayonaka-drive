@@ -2285,7 +2285,7 @@ export class Career {
     return book.note(this.state, this.state.current, kind, v);
   }
   /** result: {place, time, score, won}. Race: place. Duel: won. Time: time. Drift: score. Tofu: time, score = share of cargo intact 0..1, won:false if spilled. */
-  finish(eventId, { place, time, score: pts, won, lead } = {}) {
+  finish(eventId, { place, time, score: pts, won, lead, rewound } = {}) {
     const e = BY_ID[eventId],
       s = this.state;
     if (!e) return { medal: null, cash: 0, fans: 0, first: false, unlocked: [] };
@@ -2301,7 +2301,7 @@ export class Career {
     else if (e.type === 'drift' || e.type === 'jump') {
       const v = won === false && e.type === 'jump' ? 0 : num(pts);
       medal = v >= e.target[2] ? 'gold' : v >= e.target[1] ? 'silver' : v >= e.target[0] ? 'bronze' : null;
-      if (e.type === 'drift') s.stats.driftBest = Math.max(s.stats.driftBest, Math.round(v));
+      if (e.type === 'drift' && !rewound) s.stats.driftBest = Math.max(s.stats.driftBest, Math.round(v));
     } else if (won !== false) {
       medal = byTime();
       if (medal && e.type === 'tofu' && pts != null) {
@@ -2313,7 +2313,7 @@ export class Career {
       // a little something for turning up to a race
       const cash = e.type === 'race' && place ? round(e.reward.cash * 0.1) : 0;
       s.cash += cash;
-      return { medal: null, cash, fans: 0, first: false, unlocked: [], ...this.atDawn(e, { place, time, score: pts, won, lead }) };
+      return { medal: null, cash, fans: 0, first: false, unlocked: [], ...this.atDawn(e, { place, time, score: pts, won, lead, rewound }) };
     }
     if (medal === 'gold') {
       if (e.cls) this.note('limit', 1);
@@ -2322,7 +2322,7 @@ export class Career {
       if (e.rain) this.note('rain', 1);
     }
     if (e.type === 'tofu' && pts >= dawn.CARGO) this.note('tofu', 1);
-    const dawned = this.atDawn(e, { place, time, score: pts, won, lead }); // before done changes: not the finale's own first win
+    const dawned = this.atDawn(e, { place, time, score: pts, won, lead, rewound }); // before done changes: not the finale's own first win
     const before = EVENTS.filter(x => this.status(x.id).status === 'locked'),
       chap = this.chapter(),
       looks = this.styles();
@@ -2337,8 +2337,8 @@ export class Career {
     s.fans += fans;
     const score = e.type === 'drift' || e.type === 'jump',
       mine = score ? num(pts) : num(time),
-      better = !old?.best || (score ? mine > old.best : mine > 0 && mine < old.best);
-    s.done[eventId] = { medal: old && RANK[old.medal] > RANK[medal] ? old.medal : medal, best: better ? mine : old.best };
+      better = !rewound && (!old?.best || (score ? mine > old.best : mine > 0 && mine < old.best)); // a rewound run sets no record
+    s.done[eventId] = { medal: old && RANK[old.medal] > RANK[medal] ? old.medal : medal, best: better ? mine : old?.best || 0 };
     const unlocked = [];
     if (this.chapter() > chap) {
       const c = CHAPTERS[this.chapter() - 1];
@@ -2354,7 +2354,7 @@ export class Career {
     return { medal, cash, fans, first, unlocked, ...dawned };
   }
   atDawn(e, result) {
-    if (!dawn.open(this.state)) return {};
+    if (!dawn.open(this.state) || result.rewound) return {};
     return { dawn: dawn.finish(this.state, e, this.dawnPar(e), result) };
   }
   /** An event driven to its end: `finish`, and a line in your notes */
