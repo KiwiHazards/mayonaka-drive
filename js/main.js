@@ -871,6 +871,7 @@ function fxCar(dt) {
     tun: S.tun,
     unlit: !camp.blackout.lamps,
     player: true,
+    tint: camp.slideboost.tint, // the step a slide has stored, js/slideboost.js
   });
   fx.car('me', fxs, dt);
 }
@@ -1204,6 +1205,18 @@ function settings() {
     sayNights();
   };
   sayNights();
+  const boost = mk('button', { type: 'button', className: 'cm-btn' }),
+    sayBoost = () => (boost.textContent = 'Slide boost: ' + (camp.slideboost.on ? 'on' : 'off'));
+  boost.dataset.k = 'slideboost';
+  boost.onclick = () => {
+    camp.slideboost.choose(!camp.slideboost.on);
+    sayBoost();
+  };
+  sayBoost();
+  const boostNote = mk('p', {
+    className: 'cm-note',
+    textContent: 'Hold a slide, then straighten up for a short push. Mint, amber, pink smoke: small, medium, large.',
+  });
   const qual = mk('button', { type: 'button', className: 'cm-btn', onclick: nextQuality }),
     saver = mk('button', { type: 'button', className: 'cm-btn', onclick: flipSaver }),
     sayBoth = () => {
@@ -1213,7 +1226,7 @@ function settings() {
   addEventListener('quality-changed', sayBoth);
   sayBoth();
   addEventListener('radio-closed', say); // the panel has the same switch
-  el.replaceChildren(...thumbs.rows(mk), how, keyb, acc, fps, qual, saver, gear, law, nights, band, shot, dl, wipe);
+  el.replaceChildren(...thumbs.rows(mk), how, keyb, acc, fps, qual, saver, gear, law, nights, band, boost, boostNote, shot, dl, wipe);
 }
 /** The car stands on the street outside the shop while you choose */
 const SHOW = {

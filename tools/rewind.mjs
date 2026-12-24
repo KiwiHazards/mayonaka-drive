@@ -52,6 +52,7 @@ const car = i => ({
     E: { S: { di: 0, t: 0, clock: 0 }, traffic: Array.from({ length: 17 }, (_, i) => car(i)), fx: {}, P: {} },
     road: 'chuo',
     ramps: { cars: [] },
+    slideboost: { charge: 0, off: 0, clean: 0, left: 0, level: 0, sliding: 0 },
     police: { units: [] },
     nights: {},
     body: { s: 1, lat: 0, u: 20, psi: 0 },

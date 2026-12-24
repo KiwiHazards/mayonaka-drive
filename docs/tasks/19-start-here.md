@@ -22,7 +22,7 @@ Plans for the next features, taken from the best racing games and some that are 
 | 35 | [Pick your own way](35-free-routes.md) | big | A |
 | 36 | [The gutter trick](36-gutter-trick.md) | small | B |
 | 37 | [Jump into traffic](37-jump-in.md) | big | A |
-| 38 | [Slide boost](38-slide-boost.md) | small | B |
+| 38 | [Slide boost](38-slide-boost.md) | small | done |
 | 39 | [Film replays](39-replays.md) | big | done |
 | 40 | [Racing online](40-online-races.md) | very big | not wanted |
 | 41 | [Radio stations and music panel](41-radio.md) | big | done |

@@ -82,6 +82,7 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/history.mjs [lines]`, `tools/page/history.js PART=cars\|rules\|menus` | Your car remembers: books, size, broken saves, pink slips, every line (Node, `lines` prints them; exits with 1); all seven cars new and worn as stills, a drive written only at its end, the garage, book and meet |
 | `tools/keymap.mjs`, `browser [OUT] [screen\|drive\|kept]` | Your own keys: broken settings and swaps (Node, exits with 1); in the game: the screen by keyboard, every action on a changed key, no old key name in any shown text (nothing is drawn but for stills) |
 | `tools/train.mjs`, `tools/train-fit.mjs`, `tools/page/train.js PART=drive\|pace\|record\|rules\|check\|plan\|way\|station\|shots` | The last train. Node: timetable, doors, hold, rewind, medals, pay, saves (exits with 1). Balance: `record` drives once, train-fit runs the drives through any timetable. In the game: the lines driven, rewind and leaving, the track against every triangle of the ring districts (`check`, about 8 minutes), a new plan (`plan`, about 10; `DIS=0` for one district), pictures |
+| `tools/slideboost.mjs`, `tools/page/slideboost.js PART=drift\|laps\|shots` | Slide boost: off changes nothing, gain per step, real slides, what takes it away, where it works (Node, exits with 1); in the game: drift scores, seconds saved, the smoke |
 | `tools/intro.mjs OUT W H phone\|desk logos\|save\|new` | The start-up: logos; an old player's start screen, one press into the campaign, account, loading a save, casual and back; a new player |
 | `tools/nightly.mjs`, `tools/page/nightly.js PART=a\|b\|c\|shots` | Tonight's list: 400 days per save, broken saves, no double pay, pay beside events (Node); every kind met once in the game, the screen in every style, the driving line |
 | `tools/messages.mjs`, `tools/page/messages.js PART=flow\|all\|rate`, `tools/page/rematch.js WHO= LEVEL= CAR= PACE= SKILL=0` | Messages: texts, pacing, money, saves (Node); in the game; how often the automatic driver wins on the loop; rematches downtown and on the pass driven over the line |
@@ -223,6 +224,7 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 | js/keys.js, js/keys-ui.js, keys.css | Which key does what (`ACTIONS`, `actionOf`, `assign`, saved on the device) and the words for keys (`nameOf`, `namesOf`); Node too. The screen under Settings |
 | js/train.js, train.css | Last train: stations in order (`LINES`), the timetable (`Run`, pure), the event (`camp.train`), the line of stations on the HUD |
 | js/districts/tracks.js | Its railway: `PLAN` (where the track runs, made by `tools/page/train.js PART=plan`), track, stations, train |
+| js/slideboost.js | Slide boost, an option: `SlideBoost` (`camp.slideboost`): charge, push, the smoke's `tint`, where it is allowed, `used` (no best for that run). `STEPS` and `PUSH` hold the balance |
 | js/road.js | Road surface shader, tunnels, lamp posts |
 | js/cams.js | Ten cameras, in road space |
 | js/districts/*.js | The three districts (big files: grep, read by range) |
@@ -305,6 +307,9 @@ campaign.js (hooks only; `idle` also asks `taxi.riding`; `hud().goal` falls back
 - A change to `PACE`, a line's `pace` or the parFn needs `PART=record` and tools/train-fit.mjs again, then the medals.
 - After any change to a ring district's geometry run `tools/page.mjs OUT page/train.js PART=check`. If it fails run `PART=plan`
   and paste the plan into js/districts/tracks.js. A few metres in Shinjuku are laid by hand (`HAND` in the test).
+- Slide boost's state is in `world` of js/rewind.js (`KEPT` in js/slideboost.js): a new field that changes the drive goes there.
+- A new kind of event is without Slide boost until `allowed()` in js/slideboost.js names it.
+- Smoke kinds 3, 4, 5 in js/fx.js are the three colours; `car()` takes `tint`.
 - A placeholder cars file (cars-stub.js) and districts/stub.js document the interfaces; 2d-prototype/ is the first version, kept for reference.
 
 ## Saving usage

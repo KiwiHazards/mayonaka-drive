@@ -1864,6 +1864,41 @@ const Music = (() => {
           0.06,
         );
         break;
+      // Slide boost: a muted vibraphone note for each step stored, one higher each time, and a breath of air for the push
+      case 'charge1':
+        tune([[pent(0), 0.1]], 'sine', 0.055 * a, 0.14, 3200);
+        break;
+      case 'charge2':
+        tune([[pent(2), 0.1]], 'sine', 0.055 * a, 0.16, 3600);
+        break;
+      case 'charge3':
+        tune(
+          [
+            [pent(4), 0.07],
+            [pent(6), 0.1],
+          ],
+          'sine',
+          0.05 * a,
+          0.18,
+          4200,
+        );
+        break;
+      case 'boost':
+        air(t, 0.55, 'bandpass', 420, 2100, 0.9, 0.09 * a, 0.14);
+        thud(t, 96, 52, 0.2, 0.09 * a);
+        tune(
+          [
+            [pent(0, 60), 0.05],
+            [pent(2, 60), 0.05],
+            [pent(4, 60), 0.2],
+          ],
+          'triangle',
+          0.026 * a,
+          0.18,
+          1700,
+          t + 0.03,
+        );
+        break;
       case 'near':
         air(t, 0.34, 'bandpass', 2600, 600, 1.6, 0.2 * a, 0.09, Math.random() < 0.5 ? -1 : 1);
         break;

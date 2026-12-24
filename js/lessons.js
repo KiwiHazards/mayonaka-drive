@@ -156,6 +156,8 @@ const GUIDE = [
       ['Turn right round', () => `Hold ${name('hand')} and full steering at 50 to 90 km/h. Let go where you want to point, then gas.`],
       ['Too much', 'Ease off the gas and straighten the wheel. Do not brake hard.'],
       ['Make it easier', 'The mechanic in the garage reads your driving and suggests a setup.'],
+      ['Slide boost', 'Off unless you switch it on under Settings. Hold a slide, then straighten up cleanly for a short push.'],
+      ['Its colours', 'Mint, amber, pink smoke: one, two, three seconds. Not where times are compared, such as duels and time trials.'],
     ],
   ],
   [

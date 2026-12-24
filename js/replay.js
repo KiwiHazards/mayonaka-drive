@@ -15,7 +15,7 @@ export const RATE = 10, // frames a second
 const TYPES = ['race', 'duel', 'time', 'jump', 'train'],
   SLOWED = 0.35,
   HIGH = 3.8; // above every roof: a camera higher than this is in no car
-const NUM = 'di zero road ct go done vs vl2 gear brake air nose under td'.split(' '),
+const NUM = 'di zero road ct go done vs vl2 gear brake air nose under td tint'.split(' '),
   POS = 'st s lat v vl rpm steer load pitch roll nos rush rain tun clock wide beta slip lock gas burn tt'.split(' '),
   ROADNAME = ROADS.map(r => r.id);
 export const HEAD = NUM.length + POS.length + 9, // numbers in a frame besides the cars: these, t, yaw and your own place
@@ -190,6 +190,7 @@ export class Replay {
     v.air = S.air || 0;
     v.nose = S.nose || 0;
     v.td = c.takedown.n;
+    v.tint = c.slideboost.tint; // the colour of the rear smoke, js/slideboost.js
     v.under = S.under || 0;
     v.st = S.t;
     v.tt = c.train?.now ?? 0; // the last train's clock: it goes on after the result
@@ -592,6 +593,7 @@ export class Replay {
         tun: v.tun,
         unlit: !this.camp.blackout.lamps,
         player: true,
+        tint: v.tint,
       },
       dt,
     );

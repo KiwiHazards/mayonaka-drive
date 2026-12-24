@@ -375,7 +375,7 @@ const read = C.read.bind(C),
   trains = EVENTS.filter(e => e.type === 'train'),
   only = 'ONLY';
 const drive = () => {
-  if (THIN === 0) for (const t of D.traffic()) t.on = false;
+  if ('THIN' === '0') for (const t of D.traffic()) t.on = false;
   window.pilot(C, S, { prof, k: KK });
 };
 /** A stock car of the class the line's timetable is set for */
@@ -466,7 +466,7 @@ if (what === 'record') {
           backed = 0;
         while (C.mode !== 'done' && made.length < d.length && i < 24000) {
           step(1 / 60, {}, () => {
-            if (THIN === 0) for (const t of D.traffic()) t.on = false;
+            if ('THIN' === '0') for (const t of D.traffic()) t.on = false;
             window['DRIVER'](C, S, { prof: careful, k, lane: l => Math.min(l, -1.6) }); // careful: keeps to our own lanes
             // the driver has no reverse of its own: stood against something, it backs off as anybody would
             still = C.mode === 'run' && C.body.speed < 3 && !back ? still + 1 / 60 : 0;
@@ -486,7 +486,7 @@ if (what === 'record') {
           }
         }
         const par = d.map((dist, j) => +C.career.parFn({ ...e, id: `${e.id}:${j}`, dist }, R.LINES[e.line].cls).toFixed(1));
-        rows.push({ id: e.id, k, seed, thin: THIN, driver: 'DRIVER', par, made, gone, backed });
+        rows.push({ id: e.id, k, seed, thin: 'THIN' === '0' ? 0 : 1, driver: 'DRIVER', par, made, gone, backed });
         delete C.read;
       }
   }
