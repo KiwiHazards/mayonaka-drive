@@ -9,6 +9,7 @@ export const reads = o => {
   delete raw.at;
   // a race left open is settled on loading, which changes cars and money of its own accord
   if (raw.slip) delete raw.slip.stake;
+  if (raw.cup) (delete raw.cup.live, delete raw.cup.left);
   const got = new Career(JSON.parse(JSON.stringify(raw))).toJSON();
   delete raw.slip;
   return keeps(raw, got);

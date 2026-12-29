@@ -237,6 +237,11 @@ const GUIDE = [
       ],
       ['Six pages', 'Six duels against what they counted. Do the thing they are not waiting for.'],
       ['Car meet', 'Stop at Shiokaze Parking on Tokyo Bay. See their cars, challenge one, or show yours once a night: every 10 km.'],
+      [
+        'Night cups',
+        'Cups in the menu: the same five rivals over several rounds, points for places. Enter with one car and keep it to the end.',
+      ],
+      ['Between rounds', 'Drive about, change parts or stop for the night: the cup waits. Leaving a round gives no points for it.'],
       ['Gamepad menus', 'Start enters a place you have stopped at. D-pad moves, A chooses, B goes back.'],
       ['Pink slips', 'From chapter 2 a rival at a car meet may race you for keeps. You pick the car you put up, and confirm twice.'],
       ['Leaving one', 'Quitting or closing after the first 10 seconds loses it. A page crash never does.'],

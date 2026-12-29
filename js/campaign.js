@@ -52,6 +52,8 @@ import { Battles, FAR } from './battle.js';
 import { Meet } from './meet.js';
 import { Workshop } from './workshop.js';
 import { Slips } from './slips.js';
+import { CupRun } from './cups-ui.js';
+import { PLACES, follow } from './cups.js';
 import * as history from './history.js';
 import { complete as bookComplete } from './carbook.js';
 import { createMail } from './messages-ui.js';
@@ -182,6 +184,7 @@ export class Campaign {
       redline: 7500,
     });
     this.slips = new Slips(this); // last, so it finds the meets
+    this.cup = new CupRun(this); // night cups: several rounds against the same five (js/cups.js)
     this.mail = createMail(this); // messages from rivals and their rematches
     this.shadow = new Shadow(this); // the rival who learns you
     this.slideboost = new SlideBoost(this); // the option: a push out of a long slide
@@ -569,7 +572,7 @@ export class Campaign {
       ), // in the story a car they won does not change how quick they are
       spec = { ...own },
       skill = r.skill + (ev.lift || 0), // old friends have been practising
-      want = ev.skill ?? skill - 0.012 * (5 - ev.chapter),
+      want = ev.skills?.[r.id] ?? ev.skill ?? skill - 0.012 * (5 - ev.chapter),
       mix = (a, b) => a ** 0.6 * b ** 0.4;
     spec.power = mix(me.power / me.mass, own.power / own.mass) * own.mass * lerp(0.94, 1.04, clamp((skill - 0.8) / 0.22, 0, 1));
     spec.grip = mix(me.grip, own.grip);
@@ -621,6 +624,7 @@ export class Campaign {
     this.written();
     if (this.mode === 'run' && this.ev && this.career.left(this.ev.id, this.time)) this.time = 0; // for your notes
     this.slips?.left(); // a slip race still open is being left
+    this.cup?.left(); // and so is a round of a cup
     this.battle.drop();
     this.takedown.stop();
     this.fast?.end();
@@ -647,6 +651,7 @@ export class Campaign {
   }
   pars(ev) {
     // gold, silver, bronze
+    if (ev.times) return ((t = [...ev.times].sort((a, b) => a - b)) => [t[0], t[2], t[4]])(); // a round of a cup: theirs
     if (ev.type === 'drift' || ev.type === 'jump' || ev.type === 'train') return [...ev.target].reverse();
     if (ev.type === 'duel' || ev.type === 'race' || ev.type === 'job') return null;
     if (ev.type === 'shake' || ev.type === 'patrol') return ev.times;
@@ -681,7 +686,8 @@ export class Campaign {
     if (ev.type === 'race' || ev.type === 'duel') res.lead = this.gone - Math.max(...this.rivals.map(r => r.gone));
     res.ghost = this.ghost.finish(won && !why);
     if (ev.slip) this.slips.finish(won);
-    res.mail = this.mail.raced(ev, won); // who was raced may ring; a rematch is settled
+    if (ev.cup) this.cup.finish(won && !why);
+    else res.mail = this.mail.raced(ev, won); // who was raced may ring; a rematch is settled
     res.shadow = this.shadow.end(ev, won); // your habits are counted, once the run is driven to its end
     if (ev.type === 'job') this.ret = { di: this.E.S.di, road: this.road, s: this.body.s, lat: this.body.lat };
     else if (ev.road) {
@@ -696,6 +702,7 @@ export class Campaign {
     }
     P.sfx?.(good ? 'win' : 'lose');
     this.count = why ? null : ev.type === 'race' ? ['1st', '2nd', '3rd', '4th', '5th', '6th'][this.place - 1] : good ? 'CLEAR' : null;
+    if (ev.times && this.cup.out?.place && !why) this.count = PLACES[this.cup.out.place - 1];
     if (why) this.E.pop(why, 'bad');
     this.endT = 1.9;
   }
@@ -826,6 +833,7 @@ export class Campaign {
     this.nightly.step(dt);
     this.taxi.step(dt);
     this.slips.step();
+    this.cup.step();
     this.mail.step(dt);
     this.shadow.step(dt);
     if (this.mode === 'roam') this.look(dt);
@@ -839,15 +847,17 @@ export class Campaign {
       this.result = null;
       const out = ev.slip
         ? { slip: this.slips.out }
-        : ev.mail
-          ? {}
-          : ev.type === 'job'
-            ? this.career.finishJob(ev.id, r)
-            : this.career.ended(ev.id, r);
-      if (!ev.slip && !ev.mail && ev.type !== 'job') history.ended(this.career.state, ev, out, r.score); // the car's book
+        : ev.cup
+          ? { cup: this.cup.out }
+          : ev.mail
+            ? {}
+            : ev.type === 'job'
+              ? this.career.finishJob(ev.id, r)
+              : this.career.ended(ev.id, r);
+      if (!ev.slip && !ev.mail && !ev.cup && ev.type !== 'job') history.ended(this.career.state, ev, out, r.score); // the car's book
       if (ev.id === 'pass5' && !this.career.state.gutter) this.career.state.gutter = out.teach = 1; // her lesson, once
-      const bonus = ev.slip || ev.mail || ev.type === 'job' ? 0 : this.nights.timed(ev, out);
-      const nightly = this.nightly.finished(ev, out, r);
+      const bonus = ev.slip || ev.mail || ev.cup || ev.type === 'job' ? 0 : this.nights.timed(ev, out);
+      const nightly = ev.cup ? null : this.nightly.finished(ev, out, r);
       this.save();
       this.E.showResults(ev, { ...r, ...out, bonus, nightly });
     }
@@ -1388,7 +1398,9 @@ export class Campaign {
       else if (r.goal != null || (run && this.time > r.react)) {
         const ch = this.ev?.chapter || 1, // without an event js/battle.js sets the speed they aim for
           ease = 0.68 + 0.045 * ch - clamp((gapMe - 140) / 400, 0, 1) * (0.24 - 0.03 * ch),
-          band = clamp(1 - (gapMe - 10) * (0.0031 - 0.0004 * ch), ease, this.ev?.type === 'duel' ? 1.05 : 1.04 + r.r.skill * 0.02);
+          band = this.ev?.cup
+            ? follow(gapMe)
+            : clamp(1 - (gapMe - 10) * (0.0031 - 0.0004 * ch), ease, this.ev?.type === 'duel' ? 1.05 : 1.04 + r.r.skill * 0.02);
         let want = r.goal ?? r.prof[Math.floor(r.g / 5) % r.prof.length] * r.pace * band * (r.done ? 0.55 : 1);
         if ((r.think -= dt) <= 0) {
           r.think = 0.14;
@@ -1850,7 +1862,7 @@ export class Campaign {
       job,
       mode: run ? (this.mode === 'grid' ? 'grid' : 'run') : 'roam',
       type: ev?.type,
-      head: ev?.drag ? 'Drag race' : '',
+      head: ev?.drag ? 'Drag race' : run && ev?.cup ? this.cup.head(ev) : '',
       strip: (run && this.fast?.hud()) || null,
       cash: c.cash,
       fans: c.fans,
@@ -1865,6 +1877,7 @@ export class Campaign {
       goal: job ? this.job.goal : (run && !this.cr && ev.to) || this.taxi.goal,
       lap: (run && this.cr?.lap) || '',
       par: this.par ? this.par[0] : null,
+      beat: ev?.times && ev.cup ? 'To beat ' : null,
       count: this.count,
       nitro: b.spec.nitro ? b.nitro / b.spec.nitro : null,
       dry: b.dry,

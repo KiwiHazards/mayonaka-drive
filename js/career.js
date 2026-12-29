@@ -26,6 +26,7 @@ import { cleanNightly, dayNo, isDay } from './nightly.js';
 import * as proto from './proto.js';
 export { SWAPS, swapOf } from './proto.js';
 import { cleanMail } from './messages.js';
+import * as cups from './cups.js';
 import * as notes from './notes.js';
 import { BAR, GIFT_PAINT, SCENES, cleanStory, jobById, next, played } from './story.js';
 import * as shadow from './shadow.js';
@@ -2669,6 +2670,11 @@ export class Career {
     if (tokens) s.proto = tokens;
     const mail = cleanMail(d.mail, s.stats.km); // messages from rivals: kept only once there are any
     if (mail) s.mail = mail;
+    const shelf = cups.cleanCups(d.cups); // night cups: best finishes, and the one under way
+    if (shelf) s.cups = shelf;
+    const cup = cups.cleanCup(d.cup, s.cars);
+    if (cup) s.cup = cup;
+    if (cup?.left) this.cupNews = cups.settle(s, null); // the page was closed in the middle of a round
     const learnt = shadow.clean(d.shadow); // what the rival who learns you has counted
     if (learnt) s.shadow = learnt;
   }
@@ -2678,6 +2684,7 @@ export class Career {
     for (const k in this.state) delete this.state[k];
     Object.assign(this.state, next.state);
     this.slipNews = next.slipNews;
+    this.cupNews = next.cupNews;
   }
   toJSON() {
     return JSON.parse(JSON.stringify(this.state));
