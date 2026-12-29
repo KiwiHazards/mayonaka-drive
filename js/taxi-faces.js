@@ -15,7 +15,7 @@ const HAIR = {
   brown: ['#0c070e', '#241216', '#44242a', '#70423a', '#a86a4c'],
   silver: ['#2a2a38', '#5a5c6c', '#8e92a0', '#c8ccd2', '#f8f6f0'],
 };
-const CLOTH = {
+export const CLOTH = {
   navy: ['#0e1430', '#1b2752', '#2f4480', '#5876b8'],
   wine: ['#2a0f1c', '#6c1f34', '#a83a4a', '#d8646a'],
   olive: ['#131a12', '#2a3822', '#4a5c32', '#7a8a4c'],
@@ -48,7 +48,7 @@ const LOOKS = {
   p3: { room: 'green', hair: ['mop', 'brown'], coat: ['charcoal', 'olive'], young: true },
 };
 
-function paint(o) {
+export function paint(o) {
   const [style, colour] = o.hair,
     H = HAIR[colour];
   const coat =

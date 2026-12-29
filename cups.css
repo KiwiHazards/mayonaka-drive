@@ -1,0 +1,306 @@
+/* Night cups (js/cups-ui.js): the Cups screen, the table after a round, Records. */
+.cup-count {
+  font-weight: 400;
+  color: var(--ui-gold, #ffd27a);
+}
+.cup-note {
+  margin: 0 0 8px;
+}
+.cup-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr));
+  gap: 10px;
+  align-items: start;
+}
+.cup-card {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  background: var(--ui-row, #2b2340);
+  border-top: 4px solid var(--cup);
+}
+.cup-card.mine {
+  grid-column: 1 / -1;
+  box-shadow: inset 0 0 0 2px var(--cup);
+}
+.cup-card > header {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.cup-trophy {
+  flex: none;
+  width: 80px;
+  height: 80px;
+  image-rendering: pixelated;
+}
+.cup-card h3 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 400;
+  color: var(--cup);
+}
+.cup-card h3 small {
+  color: var(--ui-peach, #ffb48a);
+}
+.cup-card p {
+  margin: 0;
+}
+.cup-sub,
+.cup-best {
+  font-size: 14px;
+  color: var(--ui-dim, #c9a7b0);
+}
+.cup-best {
+  color: var(--ui-gold, #ffd27a);
+}
+.cup-rounds,
+.cup-field {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.cup-rounds {
+  grid-template-columns: repeat(auto-fit, minmax(76px, 1fr));
+}
+.cup-rounds li {
+  display: flex;
+  flex-direction: column;
+  font-size: 13px;
+  line-height: 1.25;
+}
+.cup-rounds canvas {
+  width: 100%;
+  max-width: 120px;
+  aspect-ratio: 60 / 44;
+  image-rendering: pixelated;
+  border: 2px solid var(--ui-line, #463a66);
+}
+.cup-rounds .next canvas {
+  border-color: var(--cup);
+}
+.cup-rounds .gone {
+  opacity: 0.75;
+}
+.cup-rounds small {
+  font-size: 12px;
+  color: var(--ui-dim, #c9a7b0);
+}
+.cup-field {
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+}
+.cup-field li {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 14px;
+  line-height: 1.2;
+}
+.cup-field canvas {
+  flex: none;
+  width: 45px;
+  height: 51px;
+  image-rendering: pixelated;
+}
+.cup-field small {
+  display: block;
+  font-size: 12px;
+  color: var(--ui-dim, #c9a7b0);
+}
+.cup-field .form {
+  color: var(--vfd, #8ff0d0);
+}
+.cup-pay {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  font-size: 14px;
+}
+.cup-pay b {
+  font-weight: 400;
+  color: var(--ui-gold, #ffd27a);
+}
+.cup-pay small {
+  color: var(--ui-dim, #c9a7b0);
+}
+.cup-do {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+}
+.cup-do p {
+  flex: 1 0 100%;
+}
+.cup-do small {
+  flex: 1 1 150px;
+  font-size: 13px;
+  color: var(--ui-dim, #c9a7b0);
+}
+.cup-card.shut .cup-rounds,
+.cup-card.shut .cup-field {
+  opacity: 0.55;
+}
+.cup-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+.cup-out {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.cup-table th {
+  font-weight: 400;
+  text-align: left;
+}
+.cup-table thead th {
+  font-size: 12px;
+  color: var(--ui-dim, #c9a7b0);
+}
+.cup-table td,
+.cup-table th {
+  padding: 2px 6px;
+}
+.cup-table tbody tr {
+  border-bottom: 1px solid var(--ui-line, #463a66);
+}
+.cup-table tbody th {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cup-table tbody th canvas,
+.cup-me {
+  flex: none;
+  width: 30px;
+  height: 34px;
+  object-fit: cover;
+  image-rendering: pixelated;
+}
+.cup-me {
+  display: grid;
+  background: linear-gradient(135deg, var(--ui-gold, #ffd27a) 50%, #0000 0) 4px 9px / 22px 16px no-repeat;
+}
+.cup-table .you {
+  background: color-mix(in srgb, var(--ui-gold, #ffd27a) 22%, transparent);
+}
+.cup-table td:last-child,
+.cup-table td:nth-last-child(2),
+.cup-table thead th:nth-last-child(-n + 2) {
+  text-align: right;
+}
+.cup-table td b {
+  font-weight: 400;
+  font-size: 17px;
+}
+.cup-table td small {
+  color: var(--ui-dim, #c9a7b0);
+}
+.cup-each i {
+  display: inline-block;
+  width: 20px;
+  margin-right: 2px;
+  text-align: center;
+  font-style: normal;
+  font-size: 13px;
+  color: var(--ui-dim, #c9a7b0);
+}
+.cup-each .p0 {
+  color: #2a1712;
+  background: #ffcf5a;
+}
+.cup-each .p1 {
+  color: #2a1712;
+  background: #cfd3e0;
+}
+.cup-each .p2 {
+  color: #2a1712;
+  background: #d8925a;
+}
+.cup-quote {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-top: 8px;
+}
+.cup-quote canvas {
+  flex: none;
+  width: 60px;
+  height: 68px;
+  image-rendering: pixelated;
+}
+.cup-quote p {
+  margin: 0;
+}
+.cup-quote b {
+  display: block;
+  font-weight: 400;
+  font-size: 13px;
+  color: var(--ui-dim, #c9a7b0);
+}
+.cup-end {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.cup-end .cup-trophy {
+  width: 120px;
+  height: 120px;
+}
+.cup-end:not(.won) .cup-trophy {
+  opacity: 0.4;
+}
+.cup-end strong {
+  display: block;
+  font-weight: 400;
+  font-size: 24px;
+  line-height: 1.15;
+}
+.cup-end span,
+.cup-end small {
+  display: block;
+}
+.cup-end b {
+  font-weight: 400;
+  font-size: 20px;
+  color: var(--ui-gold, #ffd27a);
+}
+.cup-now {
+  margin-bottom: 6px;
+}
+.cup-list .cup-trophy {
+  width: 40px;
+  height: 40px;
+}
+@media (max-width: 620px) {
+  .cup-card > header .cup-trophy {
+    width: 60px;
+    height: 60px;
+  }
+  .cup-field {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-height: 480px) {
+  .cup-table tbody th canvas,
+  .cup-me {
+    width: 22px;
+    height: 24px;
+    background-size: 16px 12px;
+  }
+  .cup-table td,
+  .cup-table th {
+    padding: 0 6px;
+  }
+  .cup-end .cup-trophy {
+    width: 80px;
+    height: 80px;
+  }
+}

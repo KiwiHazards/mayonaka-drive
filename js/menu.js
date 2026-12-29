@@ -52,6 +52,7 @@ import {
 } from './career.js';
 import { card as slipCard } from './slips.js';
 import { mailHub, mailScreen, mailResult, mailRecords } from './messages-ui.js';
+import { cupHub, cupScreen, cupResult, cupRecords, cupCalm } from './cups-ui.js';
 
 // ---------------------------------------------------------------- small helpers
 const SVGNS = 'http://www.w3.org/2000/svg';
@@ -549,6 +550,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       else if (career.state.slip?.prize)
         hub.querySelector('.cm-menu').prepend(item('Collect winnings', '賞品', 'star', () => go('slipResult'), 'prize'));
       mailHub(hub, mailKit());
+      cupHub(hub, cupKit());
       return hub;
     },
     jumped: () =>
@@ -1176,6 +1178,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
           h(
             'div',
             {},
+            cupRecords(mailKit()),
             mailRecords(mailKit()),
             h('h3', { text: 'Events' }),
             copyNotes(),
@@ -1219,6 +1222,8 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       }),
     messages: () => mailScreen(mailKit()),
     mailResult: r => mailResult(r, mailKit()),
+    cups: () => cupScreen(cupKit()),
+    cupResult: r => cupResult(r, cupKit()),
     event(id) {
       const e = eventById(id),
         st = career.status(id),
@@ -1545,6 +1550,8 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
 
   // what messages-ui.js needs to draw its parts of these menus
   const mailKit = () => ({ career, h, button, panel, icon, sound, go, back, close, act, render, save: () => act('saveNow') });
+
+  const cupKit = () => ({ ...mailKit(), say, pop });
 
   // what finds-ui.js needs to draw its parts of these menus
   const findsKit = () => ({ career, button, panel, row, attempt, yen, sound, gps, go, pop, price: m => CAR_STATS[m].price });
@@ -2121,6 +2128,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     const { screen } = top();
     if (screen === 'starter') return;
     sound('back');
+    cupCalm();
     if (screen === 'map' && gps.unpick()) return;
     if (screen === 'scene') return bar.skip();
     sel.armed = null;
@@ -2145,6 +2153,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       rumours: 'rumours',
       nightly: 'nightly',
       messages: 'messages',
+      cups: 'cups',
       settings: 'settings',
       keys: 'keys',
       styles: 'styles',
@@ -2420,7 +2429,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       if (st.par > 0)
         text(
           H.par,
-          'Gold ' +
+          (st.beat || 'Gold ') +
             (type === 'drift'
               ? num(st.par)
               : type === 'jump'
@@ -2585,6 +2594,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       const e = typeof ev === 'string' ? eventById(ev) : ev;
       if (e.slip) return open('slipResult', result?.slip);
       if (e.mail) return open('mailResult', result?.mail);
+      if (e.cup) return open('cupResult', result?.cup);
       open('results', { ev: e, result: result || {} });
       if (result?.medal) sound('ok');
     },

@@ -9,6 +9,7 @@ import { turnArc, arcAt, onRoad, wrap, ease } from './goldghost.js';
 import { profile, accel } from './drive.js';
 import { HULL, box, collide } from './crash.js';
 import { limp } from './takedown.js';
+import { follow } from './cups.js';
 
 const RADIUS = 30, // of the racing line through a junction
   WIDE = 4.6, // how far from the middle of the street the line runs between corners, on the outside of the next one
@@ -449,7 +450,9 @@ export class CityRace {
       ch = this.ev.chapter,
       // as the loop's rivals: a little kinder when you are far behind, a little keener when you lead
       slack = 0.68 + 0.045 * ch - clamp((gapMe - 140) / 400, 0, 1) * (0.24 - 0.03 * ch),
-      band = clamp(1 - (gapMe - 10) * (0.0031 - 0.0004 * ch), slack, this.ev.type === 'duel' ? 1.05 : 1.04 + r.r.skill * 0.02),
+      band = this.ev.cup
+        ? follow(gapMe)
+        : clamp(1 - (gapMe - 10) * (0.0031 - 0.0004 * ch), slack, this.ev.type === 'duel' ? 1.05 : 1.04 + r.r.skill * 0.02),
       end = line.length - 4,
       done = r.done > 0;
     // at each corner a driver may get it wrong: run wide, or brake far too early
