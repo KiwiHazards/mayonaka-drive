@@ -200,7 +200,7 @@ export default {
       door: [-0.3, 0.86],
       pillars: [],
       c: 0.6,
-      ar: 0.9,
+      ar: 0.7,
       belt: BRIGHT,
       trim: { VELOUR: '#141318', VELOUR2: '#201f26', DASH: '#131217', DASH2: '#5a3a20' },
       // the pipes run along the sills and end ahead of the back wheels
@@ -348,8 +348,8 @@ export default {
             const p = S.rear(a, h + v * 0.11);
             return [p[0], p[1] + 0.012 + 0.03 * v * l, p[2] + 0.006];
           };
-        patch(m, (a, v) => f(a, v, 1), span(-0.8, 0.8, 4), [0, 1], [0, 1, 1]);
-        patch(m, (a, v) => f(a, 1, v), span(-0.8, 0.8, 4), [0, 1], [0, 0, -1]);
+        patch(m, (a, v) => f(a, v, 1), span(-0.92, 0.92, 4), [0, 1], [0, 1, 1]);
+        patch(m, (a, v) => f(a, 1, v), span(-0.92, 0.92, 4), [0, 1], [0, 0, -1]);
       }
       // a duck's tail turned up on the boot's edge
       const zl = S.R.zE - 0.02,

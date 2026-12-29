@@ -118,9 +118,9 @@ export default {
     spec: {
       L: 4.2,
       Wd: 2.0,
-      tyre: 0.33,
+      tyre: 0.305,
       kw: 1.3,
-      wx: [0.815, 0.835],
+      wx: [0.775, 0.835],
       stock: 'star',
       shell: {
         ZF: -2.07,
@@ -132,9 +132,9 @@ export default {
         leanF: 0.6,
         leanR: 0.03,
         flare: 0.03,
-        arch: 0.372,
+        arch: 0.332,
         axles: [-1.24, 1.22],
-        hub: 0.33,
+        hub: 0.305,
         lip: 0.016,
         roll: 0.018,
         sideLean: 0.3,
@@ -150,8 +150,8 @@ export default {
         // one straight line from the nose to the roof, another from the roof to the tail
         Y: [
           [-2.07, 0.41],
-          [-1.3, 0.585],
-          [-0.9, 0.675],
+          [-1.3, 0.642],
+          [-0.9, 0.69],
           [-0.2, 0.735],
           [0.6, 0.8],
           [1.3, 0.85],
@@ -272,22 +272,10 @@ export default {
         k.band(sx, uz(-0.84, 0.82), 0.12, 0.2, 0.022);
         m.set(...IRON);
         k.face(sx, uz(-0.84, 0.82), 0.2, 0.215, 0.006);
-        // a black strip along the flank from wheel to wheel, and a dart cut into the door that feeds the gill
+        // two black lines along the flank from wheel to wheel, running into the gill
         m.set(...IRON);
-        k.face(sx, uz(-0.84, 0.44, 5), 0.39, 0.415, 0.004);
-        m.set('#030304', 0, 0.2);
-        patch(
-          m,
-          (t, v) => {
-            const z = lerp(-0.5, 0.44, t),
-              mid = S.C(z) + 0.075,
-              p = S.skin(S.uz(z), lerp(mid - 0.07 * t, mid + 0.07 * t, v), 0.004);
-            return [sx * p[0], p[1], p[2]];
-          },
-          span(0, 1, 5),
-          [0, 1],
-          [sx, 0, 0],
-        );
+        k.face(sx, uz(-0.84, 0.44, 5), 0.385, 0.403, 0.004);
+        k.face(sx, uz(-0.84, 0.44, 5), 0.43, 0.444, 0.004);
         // the gill ahead of the back wheel: a tall dark slot, three blades of the body's colour across it
         m.set('#030304', 0, 0.2);
         k.face(sx, uz(0.46, 0.78, 3), 0.27, z => S.C(S.out(z)[1]) + 0.1, 0.004);
@@ -298,7 +286,7 @@ export default {
           z1 = 1.56,
           xi = 0.6,
           xo = z => S.xi(z) + 0.02,
-          hi = t => 0.15 * (1 - t) ** 0.8 + 0.004,
+          hi = t => 0.085 * (1 - t) ** 0.8 + 0.004,
           P = (a, t) => {
             const z = lerp(z0, z1, t),
               x = lerp(xi, xo(z), a);
