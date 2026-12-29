@@ -37,7 +37,8 @@ if (part === 'stickers') {
   return 'ok';
 }
 const { CAR_IDS } = await import('./js/career.js'),
-  cars = 'CARS' === 'CA' + 'RS' ? CAR_IDS : 'CARS'.split(',');
+  { LOT_IDS } = await import('./js/lot.js'),
+  cars = 'CARS' === 'CA' + 'RS' ? [...CAR_IDS, ...LOT_IDS] : 'CARS'.split(',');
 const LAT = -2.1,
   VIEW = {
     left: { e: [-5.2, 1.3, 0], t: [0, 0.6, 0], fov: 46 },

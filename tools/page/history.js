@@ -3,6 +3,8 @@
 // PART=rules: a drive written only when it ends, an event's pages, a meet, a repair; speed and worth unchanged (ok and FAIL lines).
 // PART=menus: the garage, the car book page and the meet with a car that has a story (the whole page: OUT-garage.png and so on).
 const K = await import('./js/career.js'),
+  { LOT_IDS } = await import('./js/lot.js'),
+  ALL = [...K.CAR_IDS, ...LOT_IDS],
   H = await import('./js/history.js'),
   { buildCar } = await import('./js/fleet.js'),
   arg = (v, d) => (/^[A-Z]+$/.test(v) ? d : v),
@@ -11,9 +13,9 @@ const K = await import('./js/career.js'),
   say = (ok, text) => out.push(`${ok ? 'ok  ' : 'FAIL'} ${text}`);
 
 if (part === 'cars') {
-  const only = arg('ONLY', K.CAR_IDS.join(',')).split(','),
+  const only = arg('ONLY', ALL.join(',')).split(','),
     paint = +arg('PAINT', -1),
-    PAINT = { momo: 0, tsubame: 1, royale: 7, kagero: 6, suisei: 2, raiden: 4, gekko: 5 };
+    PAINT = { momo: 0, tsubame: 1, royale: 7, kagero: 6, suisei: 2, raiden: 4, gekko: 5, hakobi: 3, shirakaba: 2, shinkiro: 1 };
   const WORN = { chips: 0.85, sill: 0.9, scuff: 0.8, panels: H.PANELS.doorL, seed: 41 };
   const image = url =>
     new Promise(k => {
@@ -57,7 +59,7 @@ if (part === 'cars') {
     g.fillText('worn', 16, 580);
     await save(id, c.toDataURL('image/png'));
   }
-  for (const id of K.CAR_IDS)
+  for (const id of ALL)
     for (const detail of ['hero', 'rival']) {
       const h = buildCar(id, { detail });
       h.setParts({});

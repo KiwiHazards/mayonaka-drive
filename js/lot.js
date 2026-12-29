@@ -4,12 +4,13 @@
 
 const row = (name, jp, cls, price, kw, kg, grip, drive, top, more) => ({ name, jp, cls, price, kw, kg, grip, drive, top, ...more });
 const LOT = {
-  hakobi: row('Hoshi Hakobi 360', '星ハコビ360', 'D', 280000, 36, 570, 0.97, 'rwd', 155, {
+  hakobi: row('Hoshi Hakobi 360', '星ハコビ360', 'D', 280000, 40, 570, 0.98, 'rwd', 182, {
+    real: 149, // long gears, or it could not pull itself round out of a wet spin; the air stops it here
     drag: 0.42,
     aero: 0,
     brake: 0.96,
     steer: 1.2,
-    slide: 1,
+    slide: 0.95,
     turbo: 0,
     redline: 8500,
     speeds: 5,

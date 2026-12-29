@@ -1,15 +1,15 @@
-// PORT=8123 node tools/page.mjs OUT page/interiors.js [CARS='["momo"]'] [VIEW='"seat"'] [OLD='null'] : the seven cabins.
+// PORT=8123 node tools/page.mjs OUT page/interiors.js [CARS='["momo"]'] [VIEW='"seat"'] [OLD='null'] : the ten cabins.
 // VIEW seat: from the driver's seat with the standard display; down: the same seat looking down at the console;
 // side: from outside through the driver's and the passenger's windows; find: a car out of a barn.
 // check (no pictures): every gauge cluster, the standard display, the boost gauge and the shift light can be seen past the
 // hood and the wheel; the hands stay on the rim as it turns; triangles, draw calls, how much of the windscreen the cabin
 // covers, and what casual mode draws. It prints those figures as one line of JSON; give the line another build printed
 // (the same script, VIEW='"check"') as OLD to compare. All if VIEW is left out.
-const cars = typeof CARS === 'undefined' ? ['momo', 'tsubame', 'royale', 'kagero', 'suisei', 'raiden', 'gekko'] : CARS,
+const cars = typeof CARS === 'undefined' ? ['momo', 'tsubame', 'royale', 'kagero', 'suisei', 'raiden', 'gekko', 'hakobi', 'shirakaba', 'shinkiro'] : CARS,
   view = typeof VIEW === 'undefined' ? null : VIEW,
   old = typeof OLD === 'undefined' ? null : OLD,
   styles = ['taxi', 'pods', 'vfd', 'moon', 'bay', 'pit', 'vu'],
-  pick = { momo: 'taxi', tsubame: 'pods', royale: 'vu', kagero: 'vfd', suisei: 'moon', raiden: 'pit', gekko: 'bay' },
+  pick = { momo: 'taxi', tsubame: 'pods', royale: 'vu', kagero: 'vfd', suisei: 'moon', raiden: 'pit', gekko: 'bay', hakobi: 'taxi', shirakaba: 'moon', shinkiro: 'vfd' },
   T = D.THREE,
   snapTo = n => save(n, document.getElementById('view').toDataURL()),
   out = [],

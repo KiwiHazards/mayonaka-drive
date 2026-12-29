@@ -1,4 +1,4 @@
-// node tools/crash.mjs [OLD_REPO_DIR] : reversing, turning round, walls and car against car, for all seven cars, in Node.
+// node tools/crash.mjs [OLD_REPO_DIR] : reversing, turning round, walls and car against car, for all ten cars, in Node.
 // Prints the figures (with a second folder, that build's too, as "was") and exits with 1 when a limit is broken.
 import { resolve } from 'path';
 import { existsSync } from 'fs';
@@ -13,6 +13,7 @@ const DT = 1 / 60,
   NEW = await load(here),
   OLD = process.argv[2] ? await load(process.argv[2]) : null,
   { HULL } = NEW.hull,
+  CARS = [...NEW.CAR_IDS, ...['hakobi', 'shirakaba', 'shinkiro'].filter(id => NEW.CAR_STATS[id])], // the seven and the second-hand lot (js/lot.js)
   street = { curve: () => 0, half: 7.75, wet: 0, draft: 0 },
   open = { ...street, half: 1e9 },
   key = o => ({ steer: 0, gas: 0, brake: 0, hand: 0, nos: 0, ...o }),
@@ -39,7 +40,7 @@ const through = (b, half = 7.75) => {
 /** Print a line of figures, the old build's beside them */
 const show = (name, fn, id, ...a) => {
   const n = fn(NEW, id, ...a),
-    o = OLD && fn(OLD, id, ...a),
+    o = OLD?.CAR_STATS[id] && fn(OLD, id, ...a),
     txt = x => x.map(v => (typeof v === 'number' ? f1(v) : (v ?? 'never'))).join(' ');
   console.log(id.padEnd(8), name.padEnd(24), txt(n), o ? `   was ${txt(o)}` : '');
   return n;
@@ -115,7 +116,7 @@ const walk = (B, id) => {
   return [crept, b.u, r];
 };
 console.log('reversing, brake held: seconds to move off, km/h after 1.5 s, most km/h, then throttle: seconds to 11 km/h forwards, gear changes, right way round');
-for (const id of NEW.CAR_IDS) {
+for (const id of CARS) {
   for (const steer of [0, 1]) {
     const [go, at, most, away, flip, turned] = show(steer ? 'full lock' : 'straight', reverse, id, steer);
     limit(go !== null && go <= 0.35, `${id} takes ${go} s to start reversing`);
@@ -127,14 +128,14 @@ for (const id of NEW.CAR_IDS) {
   }
 }
 console.log('turning round, keys only: seconds, moves');
-for (const id of NEW.CAR_IDS) {
+for (const id of CARS) {
   const [t] = show('9 m street', turnRound, id, 4.5),
     [u] = show('full road (15.5 m)', turnRound, id, 7.75);
   limit(t !== null && t < 14, `${id} takes ${t} s to turn round in a 9 m street`);
   limit(u !== null && u < 9, `${id} takes ${u} s to turn round in the road`);
 }
 console.log('wheel turned: metres crept in 4 s at a stop, m/s at a walking pace, radius of the turn in metres');
-for (const id of NEW.CAR_IDS) {
+for (const id of CARS) {
   const [crept, u, r] = show('walking pace', walk, id);
   limit(crept < 0.02, `${id} creeps ${crept.toFixed(2)} m with the wheel turned`);
   limit(u > 1.2 && r > 3 && r < 6, `${id} cannot turn at walking pace`);
@@ -185,7 +186,7 @@ const wall = (B, id, kmh, deg, gas) => {
   return [hit, before, after, bounce, psi, hard, jump * DEG, free, deep];
 };
 console.log('walls: m/s into it, km/h along it before, km/h 0.2 s after, m/s of bounce, heading 2 s after, hard hits, most degrees turned in a frame, seconds to get away');
-for (const id of NEW.CAR_IDS)
+for (const id of CARS)
   for (const kmh of [40, 100, 200])
     for (const deg of [4, 15, 40, 65, 90])
       for (const gas of [0, 1]) {
@@ -250,7 +251,7 @@ const cases = {
   'parked across, 60': [60, { s: 8, psi: Math.PI / 2 }],
 };
 console.log('cars: m/s of the hit, our km/h after, theirs, our most spin deg/s, most m/s sideways, hard hits, most metres moved by it in a frame');
-for (const id of NEW.CAR_IDS)
+for (const id of CARS)
   for (const [name, [kmh, o]] of Object.entries(cases)) {
     if (id === 'tsubame' || name.startsWith('rear end, 100')) show(name, (B, id) => line(meet(B, id, kmh, o)), id);
     for (const dt of [DT, 0.05]) {
@@ -267,7 +268,7 @@ for (const id of NEW.CAR_IDS)
     }
   }
 // side by side at 120: we steer gently into them. And leaning on a parked car's bumper with the throttle on
-for (const id of NEW.CAR_IDS) {
+for (const id of CARS) {
   const run = (B, id) => {
     const r = meet(B, id, 120, { s: 0, lat: 2.4, v: 120 / 3.6 }, { psi: 0.06 });
     return [r.first ?? 0, r.b.along() * 3.6, r.o.v * 3.6, r.b.psi * DEG, r.side, r.hits, r.shift];

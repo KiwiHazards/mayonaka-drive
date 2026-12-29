@@ -1,10 +1,12 @@
-// PORT=8123 node tools/page.mjs OUT page/fitted.js [SHEETS=0] [FULLX=4] : the bought parts on the car (js/fitted.js).
-// OUT-front.png, -side.png, -rear.png: all seven cars, as built and with everything at level 3.
+// PORT=8123 node tools/page.mjs OUT page/fitted.js [SHEETS=0] [ONLY=hakobi] [FULLX=4] : the bought parts on the car (js/fitted.js).
+// OUT-front.png, -side.png, -rear.png: all ten cars, as built and with everything at level 3.
 // Prints ok and FAIL lines: parts set and unset at random leave the car exactly as built (player's and rival's), nothing outside
 // the hitbox, nothing near the cameras on the car, draw calls, wheels clear of the arches.
 const { buildCar } = await import('./js/fleet.js'),
   { HULL } = await import('./js/crash.js'),
-  { CAR_IDS } = await import('./js/career.js'),
+  { CAR_IDS: SEVEN } = await import('./js/career.js'),
+  { LOT_IDS } = await import('./js/lot.js'),
+  CAR_IDS = 'ONLY' === 'ON' + 'LY' ? [...SEVEN, ...LOT_IDS] : 'ONLY'.split(','),
   T = D.THREE,
   PARTS = ['engine', 'turbo', 'gearbox', 'tyres', 'suspension', 'brakes', 'weight', 'aero', 'nitro'],
   FULL = Object.fromEntries(PARTS.map(p => [p, +'@FULLX'.slice(1) || 3])),
@@ -218,6 +220,9 @@ const PLATE = {
     suisei: [0.17, -2.15],
     raiden: [0.41, -2.352],
     gekko: [0.17, -2.23],
+    hakobi: [0.312, -1.685],
+    shirakaba: [0.415, -2.41],
+    shinkiro: [0.205, -2.175],
   },
   EYES = [
     [0, 0.75, -7],

@@ -2,10 +2,10 @@
 // VIEW seat: from the driver's seat, one picture per car, each with another cluster. outside: every car's mirror from behind and in front.
 // others: rivals, traffic, a car found in a barn. rules (no pictures): the dashboard shows what is fitted, for every cluster, light and
 // extra, through a change of car; casual mode has its own mirrors and display again. All four if VIEW is left out.
-const cars = typeof CARS === 'undefined' ? ['momo', 'tsubame', 'royale', 'kagero', 'suisei', 'raiden', 'gekko'] : CARS,
+const cars = typeof CARS === 'undefined' ? ['momo', 'tsubame', 'royale', 'kagero', 'suisei', 'raiden', 'gekko', 'hakobi', 'shirakaba', 'shinkiro'] : CARS,
   view = typeof VIEW === 'undefined' ? null : VIEW,
   styles = ['taxi', 'pods', 'vfd', 'moon', 'bay', 'pit', 'vu'],
-  pick = { momo: 'taxi', tsubame: 'pods', royale: 'vu', kagero: 'vfd', suisei: 'moon', raiden: 'pit', gekko: 'bay' },
+  pick = { momo: 'taxi', tsubame: 'pods', royale: 'vu', kagero: 'vfd', suisei: 'moon', raiden: 'pit', gekko: 'bay', hakobi: 'taxi', shirakaba: 'moon', shinkiro: 'vfd' },
   snapTo = n => save(n, document.getElementById('view').toDataURL()),
   out = [];
 let bad = 0;

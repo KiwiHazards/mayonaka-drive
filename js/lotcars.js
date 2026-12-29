@@ -568,7 +568,7 @@ export const LOT_DETAIL = {
       k.face(sx, k.uR(0, 0.63, 2), 0.572, 0.58, 0.003);
     });
     k.plate(0.415, 0.022, 0.26);
-    k.plateF(0.3, -1.685);
+    k.plateF(0.312, -1.685);
     // the star on its forehead
     k.chrome();
     both(sx =>
