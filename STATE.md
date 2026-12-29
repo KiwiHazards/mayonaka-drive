@@ -105,6 +105,8 @@ Rewind is off on the Chuo Expressway ("Not on this road yet"): its traffic is no
 
 Joined later the same day, on the branch only and not on `main`: task 53 part B (three cars and a rival). Run with them in, all passing: check.sh quick, casual 0.0 in 18 frames, car.mjs for all thirteen (227 checks), lot, history, messages, meetsave, stamps, cups, chase, car.mjs browser for the Kamome and the Fubuki. touch.mjs passed at both phone sizes on the build that went live.
 
+Then task 54 part B (bounty, wanted levels, the board, police boxes), also on the branch only. Run with it in, all passing: check.sh quick, casual 0.0 in 18 frames, keys and saves, touch at 390x844, wanted (123,299 checks) and its saves read back whole, car.mjs for all thirteen, lot, chase, livery, messages, meetsave, stamps, nightly, history, cups, sell 200, slips 300; in the game page/wanted.js PART=flow (50 of 50) and page/chase.js PART=flow. For the join the new rival Isao got his two lines for the board, and tools/wanted.mjs counts the cast from the people of js/messages.js instead of a fixed 15.
+
 Not run on the joined build: soaks, touch, the police, patrol and slip road tests in the game, the cups' and school's drives, events.js, rewind exact.
 
 ## A chase you can hear and see (task 54 part A)
