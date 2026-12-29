@@ -7,6 +7,7 @@ import * as barn from './finds.js';
 import { cleanTaxi } from './taxi.js';
 import { cleanJumps } from './jumpin.js';
 import { cleanStamps } from './stamps.js';
+import { NAME as SCHOOL, JP as SCHOOL_JP, cleanSchool, paintsOf } from './school.js';
 import * as dawn from './dawn.js';
 import * as book from './carbook.js';
 import * as history from './history.js';
@@ -657,6 +658,17 @@ export const SHOPS = [
     note: 'Two cars in the window, all seven on the books.',
   },
   BAR,
+  // licence tests (js/school.js)
+  {
+    id: 'school',
+    kind: 'school',
+    name: SCHOOL,
+    jp: SCHOOL_JP,
+    di: 0,
+    s: 1165,
+    quiet: true,
+    note: 'Fifteen short tests in the school’s own cars. Open all night.',
+  },
 ];
 export const TRAPS = [
   { id: 'trap-gaien', name: 'Gaien straight', di: 0, s: 1090, stars: [140, 180, 225] },
@@ -2446,12 +2458,12 @@ const FITTED = [...PART_IDS, 'swap'],
   fitting = id => (CAR_STATS[id].myth ? myths.MOD_IDS : FITTED),
   /** On or off, not levels */
   switched = p => p === 'swap' || myths.MOD_IDS.includes(p);
-// paints above LOOK_MAX are prizes: the story's (gift) and the rival's who learns you (page)
-const cleanLook = (l, gift, page, far) =>
+// paints above LOOK_MAX are prizes: the story's (gift), the rival's who learns you (page) and the driving school's (lic)
+const cleanLook = (l, gift, page, far, lic) =>
   Object.fromEntries(
     Object.entries(LOOK_MAX).map(([k, m]) => {
       const n = obj(l)[k] | 0;
-      const prize = k === 'paint' && ((page && n === shadow.SHADOW_PAINT) || (far && n === legend.PAINT));
+      const prize = k === 'paint' && ((page && n === shadow.SHADOW_PAINT) || (far && n === legend.PAINT) || lic?.includes(n));
       return [k, prize ? n : clamp(n, 0, k === 'paint' && gift ? GIFT_PAINT : m)];
     }),
   );
@@ -2569,6 +2581,8 @@ export class Career {
     if (nightly) s.nightly = nightly;
     const sold = sale.cleanSold(d.sold, CAR_STATS); // cars sold to the dealer (js/sell.js): before the finds, which ask
     if (sold) s.sold = sold;
+    const school = cleanSchool(d.school); // licence tests, once there is a medal. Before the cars: some wear its prizes
+    if (school) s.school = school;
     for (const [id, c] of Object.entries(obj(d.cars))) {
       if (!CAR_STATS[id] || (CAR_STATS[id].myth && !s.done[myths.MYTH[id].event])) continue; // one of the three is only ever won
       const parts = {};
@@ -2576,7 +2590,7 @@ export class Career {
         const n = cleanLevel(obj(c).parts, p);
         if (n) parts[p] = n;
       }
-      const look = cleanLook(obj(c).look, this.gift, this.page, this.far),
+      const look = cleanLook(obj(c).look, this.gift, this.page, this.far, paintsOf(s)),
         owned = Array.isArray(obj(c).owned) ? obj(c).owned.filter(x => typeof x === 'string') : [];
       s.cars[id] = { parts, look, owned };
       const design = cleanDesign(obj(c).design); // custom paint: kept only while there is something on the car
@@ -2881,7 +2895,7 @@ export class Career {
   lookCost(id, look) {
     const c = this.state.cars[id];
     if (!c) return 0;
-    const l = cleanLook({ ...c.look, ...look }, this.gift, this.page, this.far);
+    const l = cleanLook({ ...c.look, ...look }, this.gift, this.page, this.far, paintsOf(this.state));
     return Object.entries(LOOK_COST).reduce((a, [k, t]) => a + (l[k] === c.look[k] || c.owned.includes(k + l[k]) ? 0 : t[l[k]]), 0);
   }
   setLook(id, look) {
@@ -2889,7 +2903,7 @@ export class Career {
     if (!c) return fail('You do not own it');
     const cost = this.lookCost(id, look);
     if (!this.pay(cost)) return fail('Not enough money');
-    c.look = cleanLook({ ...c.look, ...look }, this.gift, this.page, this.far);
+    c.look = cleanLook({ ...c.look, ...look }, this.gift, this.page, this.far, paintsOf(this.state));
     for (const k in LOOK_COST) if (c.look[k] && !c.owned.includes(k + c.look[k])) c.owned.push(k + c.look[k]);
     return { ok: true };
   }
