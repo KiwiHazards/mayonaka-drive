@@ -1,6 +1,6 @@
 # State
 
-Last updated 24 December 2026.
+Last updated 29 December 2026.
 
 Repository: https://github.com/KiwiHazards/mayonaka-drive (public), default branch `main`.
 
@@ -11,6 +11,31 @@ Artifact "Mayonaka drive: Tokyo", https://claude.ai/artifact/WRfDi1CqaMZNJMfxJpd
 Newest part: lessons and How to play, a clean screen while driving, the race map, reversing, hitboxes and walls. Drifting is new too: the handbrake turns the car for as long as it is held (90s and 180s), slides hold at 25 to 50 degrees and swing over, all in `swing` and `loosen` in js/drive.js, checked by `tools/slides.mjs`. While no slide is on, the physics are bit for bit what they were. Its feel has not been judged by hand. Before that: start-up screens (HZRDS Studios, Chameleon Camps, autosave notice, start screen), save account, autosave icon, FPS counter. Start-up smoothness and its sounds have not been judged on real hardware.
 
 
+
+## Tasks 46 to 52 joined (29 December 2026)
+On the branch `claude/ecstatic-knuth-18wlex`, not on `main` and not in the artifact: three new cars, the driving school, zones, the stamp book, lucky cats, night cups, test drives with the dyno and selling. Each has its section below.
+
+Put right while joining:
+- The school, a lucky cat and a zone's far gate had all taken the same gap on the Roppongi street (s 1165 to 1170). The school now stands at s 1585.
+- The school and the dealer's test drive both lend a car: wherever campaign.js or main.js asks one, it asks both, and jump into traffic.
+- A car entered in a cup under way cannot be sold (js/sell.js); selling it would have dropped the cup on the next load.
+- No stamp is inked while you sit in a borrowed car (the jump cycle test found the save changed).
+
+| Check on the joined build | Result |
+|---|---|
+| `tools/physics.mjs` against the live build | The seven identical |
+| `tools/check.sh casual` against the live build | 0.0 |
+| `tools/page/events.js`, all three parts, against the live build | Every line the same; two lines more, the estate's and the wedge's time trials |
+| `tools/check.sh quick` and `keys`, `tools/touch.mjs` at 390 844 and 844 390 | Pass |
+| Node: `lot`, `school`, `zones`, `stamps`, `cats`, `cups`, `dyno`, `sell`, `taxi`, `legend`, `finds`, `stash`, `nightly`, `parts` | Pass |
+| In the game: `school.js PART=rules`, `cups.js PART=flow`, `zones.js PART=rules`, `cats.js PART=flow`, `stamps.js`, `testdrive.js PART=all` (with the three lot cars), `lot.js PART=screens`, `rewind.js PART=exact TIMES=20` | Pass |
+| `tools/page/jumpin.js PART=cycle`, 200 jumps a run | First run: one save differed in its stamps (put right, above) and once on Showa-dori your own car stood 118 m from where it was left, moving, with kilometres counted. Four more runs (seeds 7, 8, 9, 10) passed, as did four of the live build |
+
+Open: the car that rolled on Showa-dori. Seen once in 1000 jumps, not seen in 800 of the live build, never explained. If it shows again: wrap `camp.put` and the jump's `abort` in the test and print who called.
+
+Failing in the live build as well, not looked into: `tools/notes.mjs` ("money, fans and medals as without them"), `tools/ghost.mjs` ("a gold ghost takes too long to work out", on a busy machine), `tools/gps.mjs quick` (minimap draw time in the software renderer), and by the school agent's report `tools/chapter5.mjs` and `tools/page/shops.js`.
+
+Not run on the joined build: the long drives of each task (`school.js PART=drive`, `cups.js PART=rate`, `zones.js PART=drive`, `cats.js PART=reach`), `tools/buys.mjs`, the stills at three sizes. Each passed on its own branch.
 
 ## The second-hand lot, three new cars (task 46)
 **The second-hand lot (中古車).** Harbour Motors has a second heading under the seven: Hoshi Hakobi 360 (星ハコビ360, kei truck, D, rear drive, ¥280,000, from chapter 1), Hayama Shirakaba Turbo (葉山シラカバ ターボ, estate, C near the top, all-wheel drive, from chapter 2) and Aoyama Shinkiro (青山シンキロウ, mid-engined wedge, A, rear drive, from chapter 4). They have what the seven have: nine parts with looks, engine swap, setups, gauges, paint and stickers, wear and book, pink slips, own cabins and mirrors, goals in the car book. Each has one event at the end of EVENTS, only for that car: a street race where everybody drives the truck, a loop time trial in traffic for the estate, a loop time trial on a closed road for the wedge. The events count for nothing else (`late`, `beside`). `CAR_IDS` is still the seven; the three are `LOT_IDS`. Casual mode knows nothing of them.
