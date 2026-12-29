@@ -1735,6 +1735,75 @@ const Music = (() => {
       },
     };
   }
+  /** The Interceptor's siren: a quick yelp, higher and through a narrower horn, so that you know by ear which car is behind you */
+  function yelpRig(b) {
+    const ac = b.ac,
+      { G, F } = b,
+      pan = ac.createStereoPanner(),
+      out = G(0, pan),
+      far = F('lowpass', 3000, 0.4, out),
+      horn = F('bandpass', 1250, 1.6, far),
+      sweep = G(310);
+    pan.connect(b.road);
+    const o = ac.createOscillator(),
+      o2 = ac.createOscillator(),
+      wave = ac.createOscillator(),
+      low = G(0.3, horn);
+    o.type = 'square';
+    o2.type = 'sawtooth';
+    o.frequency.value = o2.frequency.value = 930;
+    o2.detune.value = -9;
+    wave.type = 'sawtooth'; // climbs, and drops back at once
+    wave.frequency.value = 2.9;
+    wave.connect(sweep);
+    sweep.connect(o.frequency);
+    sweep.connect(o2.frequency);
+    o.connect(low);
+    o2.connect(horn);
+    for (const x of [o, o2, wave]) x.start();
+    return {
+      set(q, t = ac.currentTime) {
+        const v = q.on ? Math.min(1.2, q.vol) : 0;
+        glide(out.gain, v * 0.105, t, q.on ? 0.12 : 0.05);
+        glide(pan.pan, q.pan, t, 0.1);
+        glide(far.frequency, 900 + 2900 * v, t, 0.15);
+        glide(o.detune, 1731 * Math.log(q.pitch), t, 0.12);
+        glide(o2.detune, -9 + 1731 * Math.log(q.pitch), t, 0.12);
+      },
+    };
+  }
+  /** One long blast of a heavy unit's air horn: two low reeds a little apart, a second and a half. pan -1..1, v 0..1 */
+  function hornBlast(b, pan = 0, v = 1, t = b.ac.currentTime) {
+    const ac = b.ac,
+      p = ac.createStereoPanner(),
+      g = b.G(0, p),
+      f = b.F('lowpass', 1500, 0.7, g),
+      LEN = 1.5;
+    p.pan.value = pan;
+    p.connect(b.road);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(0.16 * v, t + 0.07);
+    g.gain.setValueAtTime(0.16 * v, t + LEN - 0.22);
+    g.gain.linearRampToValueAtTime(0, t + LEN);
+    f.frequency.setValueAtTime(700, t);
+    f.frequency.linearRampToValueAtTime(1700, t + 0.12);
+    for (const [hz, type, cents] of [
+      [147, 'sawtooth', -6],
+      [185, 'sawtooth', 5],
+      [294, 'square', 0],
+    ]) {
+      const o = ac.createOscillator(),
+        og = b.G(type === 'square' ? 0.18 : 0.5, f);
+      o.type = type;
+      o.frequency.setValueAtTime(hz * 0.97, t); // the reeds come up to their note
+      o.frequency.linearRampToValueAtTime(hz, t + 0.1);
+      o.detune.value = cents;
+      o.connect(og);
+      o.start(t);
+      o.stop(t + LEN + 0.05);
+    }
+    if (ac.constructor.name !== 'OfflineAudioContext') setTimeout(() => p.disconnect(), (LEN + 0.4) * 1000);
+  }
   /** A helicopter some way up: filtered noise and a low tone, beaten by the blades eleven times a second */
   function rotorRig(b) {
     const ac = b.ac,
@@ -2422,7 +2491,7 @@ const Music = (() => {
     sk ||= skidRig(b);
     sk.set(x, rain);
   };
-  let siren, rotor, far;
+  let siren, yelp, rotor, far;
   /** The engine of js/legend.js, as legendRig takes it. hush 0 to 1: how much the car's own noises step back for it */
   P.legend = q => {
     if (!b || (!far && !q.on)) return;
@@ -2438,10 +2507,26 @@ const Music = (() => {
   };
   /** {on, vol 0-1, pan -1..1, pitch: 1 plus what the closing speed adds} */
   P.siren = q => {
-    if (!b || (!siren && !q.on)) return;
+    if (!b) return;
+    // kind 1: the Interceptor's own siren (js/police.js). One of the two sounds at a time
+    if (q.kind === 1) {
+      if (siren && sirenOn) (siren.set(HUSH), (sirenOn = false));
+      if (!yelp && !q.on) return;
+      (yelp ||= yelpRig(b)).set(q);
+      yelpOn = q.on;
+      return;
+    }
+    if (yelp && yelpOn) (yelp.set(HUSH), (yelpOn = false));
+    if (!siren && !q.on) return;
     siren ||= sirenRig(b);
     siren.set(q);
+    sirenOn = q.on;
   };
+  let sirenOn = false,
+    yelpOn = false;
+  const HUSH = { on: false, vol: 0, pan: 0, pitch: 1 };
+  /** The heavy unit's horn, once: {pan, vol} */
+  P.blast = (pan = 0, v = 1) => b && hornBlast(b, pan, v);
   P.sfx = (name, v = 1) => {
     if (!b) return;
     const t = b.ac.currentTime,
@@ -2488,6 +2573,6 @@ const Music = (() => {
       o.stop(t + 0.4);
     });
   };
-  return { TRACKS, P, band, step, chordAt, engineRig, legendRig, skidRig, sfxPlay, VOICES };
+  return { TRACKS, P, band, step, chordAt, engineRig, legendRig, skidRig, sfxPlay, VOICES, sirenRig, yelpRig, hornBlast };
 })();
 export default Music;

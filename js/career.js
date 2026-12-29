@@ -5,6 +5,7 @@ import * as barn from './finds.js';
 import { cleanTaxi } from './taxi.js';
 import { cleanJumps } from './jumpin.js';
 import { cleanStamps } from './stamps.js';
+import { cleanChase } from './chase.js';
 import * as dawn from './dawn.js';
 import * as book from './carbook.js';
 import * as history from './history.js';
@@ -2609,6 +2610,8 @@ export class Career {
     if (jumps) s.jumps = jumps;
     const stamps = cleanStamps(d.stamps); // the stamp book: what has been shown and paid, once there is any
     if (stamps) s.stamps = stamps;
+    const chase = cleanChase(d.chase); // police chases in free roam: the best of each, once there has been one
+    if (chase) s.chase = chase;
     Object.assign(s, dawn.clean(d, Object.keys(BY_ID), s.done)); // dawn times: only after the finale
     const pages = book.clean(d.book); // the car book: only once something is in it
     if (pages) s.book = pages;

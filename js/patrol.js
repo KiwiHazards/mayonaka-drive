@@ -82,6 +82,7 @@ const RULE = {
     const { ev, view: v, camp } = j;
     let near = null,
       left = 0;
+    if (!camp.police.wire.duty && camp.mode === 'run') camp.police.wire.patrol(ev.runners.length); // js/chase.js: tonight you hear your own side
     j.quiet -= dt;
     j.grace -= dt;
     j.fresh -= dt;
@@ -107,6 +108,10 @@ const RULE = {
     }
     if (camp.time > ev.times[2]) return j.end(false, 'Out of time');
     const far = near.gap > FAR || (near.gap > 140 && !near.sees);
+    if (near.nerve <= 0.3 && !near.wired) {
+      near.wired = true;
+      camp.police.wire.tell('runner', 'slows', left);
+    }
     const spot = camp.heli.on && camp.heli.lit && camp.heli.after !== 'player';
     if (j.watch('far', far && !spot && j.grace <= 0, dt, GONE, 3)) return j.end(false, left > 1 ? 'They got away' : 'He got away');
     v.good = near.gap < 16;
@@ -176,6 +181,7 @@ export class Patrol extends Job {
       flee: null,
       homing: false,
       tools: ev.tools?.[i] || [],
+      wired: false, // the radio has said that he is slowing
       last: c.last || { road: '', s: 0, lat: 0, name: who.name },
     });
     c.skill = c.base;
@@ -311,6 +317,7 @@ export class Patrol extends Job {
     if (camp.heli.after === c) camp.heli.going = true;
     camp.E.P.sfx?.('bank');
     camp.E.pop(`${c.who.name.replace(/^t/, 'T')} pulls over`, 'cash');
+    camp.police.wire.tell('runner', 'stops', this.ev.runners.length - this.stopped);
   }
   /** Out of the way to the kerb, and stand there with the indicator going */
   park(c, dt) {
@@ -395,6 +402,7 @@ export class Patrol extends Job {
   }
   sound(live) {
     const q = (this.horn ||= { on: false, vol: 0.34, pan: 0, pitch: 1 });
+    q.kind = this.ev.unit ? 1 : 0; // in the Interceptor you hear its own siren
     q.on = !!live && !this.over && this.camp.mode === 'run';
     if (q.on || this.heard) this.camp.E.P.siren?.(q);
     this.heard = q.on;
@@ -402,12 +410,14 @@ export class Patrol extends Job {
   /** Lost: they drive on */
   end(won, why) {
     if (won) return super.end(won, why);
+    if (why !== 'Out of time') this.camp.police.wire.tell('runner', 'away', this.ev.runners.length - this.stopped);
     this.over = true;
     this.view.bar = null;
     this.camp.end(won, why);
   }
   stop() {
     super.stop();
+    this.camp.police.wire.finish('end');
     this.camp.E.P.siren?.({ on: false, vol: 0, pan: 0, pitch: 1 });
     for (const u of this.camp.police.units) this.camp.police.dismiss(u);
     this.blocks.length = 0;

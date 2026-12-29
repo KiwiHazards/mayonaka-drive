@@ -119,6 +119,7 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/stamps.mjs`, `tools/page/stamps.js` | The stamp book: every stamp reachable and none from an empty save, pay once, broken saves (Node, exits with 1); in the game: the line on the road, the book by keyboard, stills and a sheet of all seals (also with `TOUCH=1` at both phone sizes) |
 | `tools/cats.mjs`, `tools/page/cats.js PART=clear\|reach\|flow\|shots ONLY=` | Lucky cats: places against the roads and all that stands there, pay, saves (Node, exits with 1); in the game: nothing inside a cat and each seen from the road, every one driven to from 100 m, the paw, the line, the gold cat, stills |
 | `tools/lot.mjs`, `tools/page/lot.js PART=screens\|race\|drive` | The second-hand lot: prices, chapters, laps against their class, swaps, saves, events (Node, exits with 1); in the game: dealer, garage, book and cards as whole pages, buying by the buttons; the truck race and that the next race has its own cars; both time trials driven |
+| `tools/chase.mjs`, `tools/page/chase.js PART=flow\|fit\|shots\|sound`, `tools/page/mirrorcost.js` | A chase told as events: 400 made-up chases against the grammar, every radio line filled and within the HUD's width, colours and names of every car, one line at a time, no chance drawn, the report and its save (Node, exits with 1). In the game: a unit put out in free roam, the slow shots, a road block called and passed, card, Records, the switch, a "Shake them" and a patrol; every line measured in the real font (run `fit` with TOUCH=1 at both phone sizes too); stills; sound files of both sirens and the horn. What a rear-view strip would cost with a full chase on |
 | `tools/sheet.py`, `tools/diff.py` | Contact sheet, image difference |
 
 A headless browser renders at about 1 fps, so fades and countdowns take many real seconds: wait for state, never for time, or step the campaign by hand with `camp().update(1/60)`. `?dev` in the URL turns the loop off. It cannot judge real frame rate, sound or handling feel: say so instead of guessing.
@@ -265,6 +266,9 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 | js/lot.js | The second-hand cars as data: `LOT_IDS`, cars, swaps, `LOT_FROM` (chapter), `LOT_SAYS`, book goals, their three events |
 | js/lotcars.js | Their bodies, in the way of js/fleet.js |
 | js/lotcabins.js | Their cabins, in the way of js/interiors.js |
+| js/chase.js | The chase as plain events, pure (Node): `createWire` (`camp.police.wire`: `tell`, `listen`, `begin`, `next`, `patrol`, `frame`, `finish`), `order` (the grammar), `createReport`, `rows`, `cleanChase`, `keep` (the bests in `state.chase`) |
+| js/police-lines.js, js/police-radio.js | Everything the police say (`LINES`, `UNITS`, `ROADS`); which line, when and for how long, pure (Node): `createScanner`, `RANK`, `colourOf`, `fill`, `WORST` (the longest words a line must hold) |
+| js/chase-ui.js, chase.css | The same in the game (`camp.chase`): the line, the report card, sparks at a blow, the held touch on the Heat box, `chaseFacts` and `chaseRecords` for menu.js |
 
 ## Things that bite
 - Menu colours: write `var(--ui-row, #2b2340)` in the menu CSS, not the bare colour: styles/city.css sets them for `.cm[data-look]`, and a new screen gets them by itself.
@@ -371,6 +375,14 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 - A cabin's `hood.cup` moves the boost gauge where a pillar or a wide hood would hide it.
 - `hand` in slips.js is steep for a slow car: 0.05 is about 100 m at the end of a race.
 - tools/seasons.mjs and tools/legend.mjs now also leave out events with `only`, which come after theirs.
+- Anything that wants to know what a chase did listens to `camp.police.wire`; nothing reads police.js's insides. A listener must draw no chance and change nothing of the drive: `tools/chase.mjs` counts `Math.random` over the scanner and wants 0.
+- A new kind of event on the wire needs a line in `KINDS` and in `order` (js/chase.js), a rank in `RANK` and words in js/police-lines.js, or the radio is silent about it.
+- A radio line must fit with the words in `WORST` (js/police-radio.js) inside `FIT` letters: a longer car, colour or road name goes into `WORST` first, then `tools/page/chase.js PART=fit` at 390 px.
+- The radio names a car by its paint: a new paint far from the colours `colourOf` knows gets the nearest word. `tools/chase.mjs` prints nothing for it; look at `COLOURS`.
+- A police car put out in free roam is not on Rewind's tape: a rewind is refused while the police warn or chase, and the tape is cleared. Only the slow shot's `kind` was added to `TAKE` in js/rewind.js.
+- Film replays record no police, as before: a unit put out is not in a film.
+- `P.siren(q)` takes `q.kind` (1: the Interceptor's). One of the two sounds at a time.
+- The report card and `state.chase` are for free-roam chases only (`!camp.ev`).
 - A placeholder cars file (cars-stub.js) and districts/stub.js document the interfaces; 2d-prototype/ is the first version, kept for reference.
 
 ## Saving usage

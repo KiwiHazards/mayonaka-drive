@@ -94,6 +94,21 @@ export class Takedown {
     this.slowed = false;
     this.list = [];
     this.cam = (road, st) => this.shoot(road, st);
+    // the police (js/chase.js tells it): a unit put out, a road block passed at its gap, the moment a chase is lost
+    camp.police?.wire.listen((kind, a, b) => {
+      if (kind === 'out') this.ask(0, a);
+      else if (kind === 'through' && a) this.ask(1, b);
+      else if (kind === 'away') this.ask(2, null);
+    });
+  }
+  /** A slow shot of something the police did or had done to them. kind: 0 from beside the car h, 1 and 2 looking back past your own */
+  ask(kind, h) {
+    if (!this.shots || this.calm || this.cool > 0 || this.t > 0 || this.wait > 0) return;
+    const i = h ? this.camp.hostiles.indexOf(h) : -1;
+    if (i < 0 && !kind) return;
+    this.kind = kind;
+    this.who = i < 0 ? -1e6 : -i - 1; // nobody: the shot of a chase lost needs no other car
+    this.wait = LATE;
   }
   /** The setting, kept in this browser */
   set(on) {
@@ -110,6 +125,7 @@ export class Takedown {
     this.cool = 0; // until another shot may start
     this.wait = 0; // for a safe moment to start one
     this.who = 0; // rivals[who], or hostiles[-who - 1]
+    this.kind = 0; // of shot: 0 beside the car that was hit; for the police also 1 past a road block, 2 a chase lost
     this.lat = 0; // where the car is held
     this.cs = 0; // the camera's place on the road
     this.cl = 0;
@@ -141,6 +157,11 @@ export class Takedown {
   }
   get police() {
     return this.camp.mode === 'run' && this.camp.ev?.type === 'shake';
+  }
+  /** A chase in free roam: there a shove that is meant puts a police car out for the rest of it */
+  get roam() {
+    const c = this.camp;
+    return c.mode === 'roam' && c.police.state === 'chase' && !c.jump?.on;
   }
 
   // ---------- pushes and what they lead to ----------
@@ -175,7 +196,7 @@ export class Takedown {
   }
   /** The player has driven into police car h (pursuit.js) */
   shoved(h, v) {
-    if (!this.police || v < 2 || h.out || this.t > 0) return;
+    if (!(this.police || this.roam) || v < 2 || h.out || this.t > 0) return;
     // as with a rival, it has to be meant: the wheel towards it, or the gas into the back of it
     const b = this.camp.body,
       i = this.camp.inp,
@@ -186,6 +207,14 @@ export class Takedown {
   }
   /** and it has hit a wall or a car */
   slammed(h, v) {
+    if (this.roam && h.tdT > 0 && v >= 2.5 && !h.out) {
+      // js/police.js sees that it is out, says so, and the slow shot follows from there
+      h.tdT = 0;
+      h.tdOut = h.out = true;
+      h.spun = Math.max(h.spun, 1.5);
+      h.r += (h.r < 0 ? -1 : 1) * 2;
+      return;
+    }
     if (!this.police || !(h.tdT > 0) || h.tdDown > -GUARD || v < 2.5) return;
     h.tdT = 0;
     h.tdDown = OUT;
@@ -208,6 +237,7 @@ export class Takedown {
     c.E.pop(`${what}  +${pay} fans`, 'cash');
     if (bonus) c.E.pop(`Three takedowns  +${bonus} fans`, 'cash');
     this.who = who;
+    this.kind = 0;
     this.wait = this.shots && !this.calm && !(this.cool > 0) ? LATE : 0;
   }
   target() {
@@ -325,10 +355,10 @@ export class Takedown {
       it = this.target();
     // and not while the car is still on its way across the road: it would take too long to stop it short of the wall
     const across = v * Math.sin(b.psi);
-    if (!it || Math.abs(across) > 2.2 || Math.abs(b.lat + across * 0.45) > room + 0.3) return null;
+    if ((!it && !this.kind) || Math.abs(across) > 2.2 || Math.abs(b.lat + across * 0.45) > room + 0.3) return null;
     const me = { v, lat: 0, len: b.length, wid: b.width },
       cars = this.around(),
-      away = this.place(it).lat < b.lat ? face : -face;
+      away = !it ? 0 : this.place(it).lat < b.lat ? face : -face;
     // the lane it is in, or a little further from him
     for (const shift of [0, away * 0.8, away * 1.6]) {
       const lat = clamp(b.lat + shift, -room, room);
@@ -342,8 +372,18 @@ export class Takedown {
   begin(lat) {
     const c = this.camp,
       b = c.body,
-      it = this.target(),
-      p = this.place(it),
+      it = this.target();
+    if (this.kind) {
+      // looking back past your own car: on the side with more road
+      this.cl = b.lat > 0 ? -1 : 1;
+      this.lat = lat;
+      this.t = SHOT;
+      this.cool = APART;
+      this.wait = this.real = 0;
+      c.E.rig && (c.E.rig.snap = true);
+      return;
+    }
+    const p = this.place(it),
       face = Math.cos(b.psi) < 0 ? -1 : 1;
     if (Math.abs(p.s - b.s) > 45) return;
     // beside it, on the side with the road: a little further on than where it is now
@@ -377,6 +417,14 @@ export class Takedown {
     c.E.rig && (c.E.rig.snap = true);
   }
   shoot(road, st) {
+    if (this.kind) {
+      // from in front of your car, low, looking back at it and at what is left behind
+      const face = Math.cos(this.camp.body.psi) < 0 ? -1 : 1,
+        near = this.kind === 1,
+        pos = road(face * (near ? 8.5 : 6.2), st.lat + this.cl * (near ? 2.6 : 1.9), near ? 1.25 : 0.85),
+        look = road(-face * (near ? 9 : 26), st.lat, near ? 0.9 : 1.5, 99);
+      return [pos, look, near ? 46 : 40, this.cl * 0.02];
+    }
     const p = this.place(this.target()),
       look = road(p.s - st.s, p.lat, 0.75, 99),
       pos = road(this.cs - st.s, this.cl, 1.35),
@@ -425,7 +473,7 @@ export class Takedown {
     }
     if (this.cool > 0) this.cool -= dt;
     const on = (c.mode === 'run' && c.ev) || c.battle.now || c.mode === 'roam';
-    if (!on || (!this.target() && (this.t > 0 || this.wait > 0))) return this.stop();
+    if (!on || (!this.target() && !this.kind && (this.t > 0 || this.wait > 0))) return this.stop();
     if (this.wait > 0) {
       this.wait -= dt;
       const lat = this.calmMoment();
@@ -440,7 +488,7 @@ export class Takedown {
     this.apply();
   }
   apply() {
-    if (this.t > 0 && this.target() && this.shots && !this.calm) {
+    if (this.t > 0 && (this.target() || this.kind) && this.shots && !this.calm) {
       this.film = this.cam;
       this.slowed = true;
       this.camp.pace = SLOW;
