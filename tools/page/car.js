@@ -123,6 +123,7 @@ if ('PART' === 'memory') {
   for (let v = 1; v <= n; v++) {
     C.E.shop('dealer');
     for (const id of every) {
+      if (!el('row-' + id)) el('group-' + list?.groupOf(id).id)?.click(); // the dealer shows one group at a time (js/dealer.js)
       el('row-' + id)?.click();
       D.frame(0.016, true);
     }
@@ -365,6 +366,7 @@ for (const id of ids) {
   // ---------- the dealer's and the garage's cameras ----------
   for (const shop of ['dealer', 'garage']) {
     C.E.shop(shop);
+    if (!el('row-' + id)) el('group-' + list.groupOf(id).id)?.click(); // the dealer shows one group at a time (js/dealer.js)
     el('row-' + id)?.click();
     D.frame(0.05, true);
     D.frame(0.05, true);
