@@ -1,0 +1,164 @@
+// The places of the big map come and go: one is built a piece at a time while the player drives towards it, and taken down
+// again, with everything it had on the graphics card, when he is far away. The city, the pass and the parking garage are
+// built once and kept, as they always were. What a place is: js/places.js. How one is built: js/districts/far.js.
+import * as LOD from './lod.js';
+import { packing, release, forget } from './pack.js';
+import { JOINTS, ROAD, SWAP } from './net.js';
+import { FAR, PLACES, isFar, apart } from './places.js';
+import { CHUODO } from './chuodo.js';
+import { chuodoSteps } from './districts/chuodo.js';
+
+const BUILD = { [CHUODO]: chuodoSteps };
+export const KEEP = 2, // places of the big map alive at once: the one you are in and one more
+  LEAD = 420, // metres before the change of world at which building begins when standing still
+  SPARE = 5.5, // and the seconds of driving added to that
+  EASY = 3, // milliseconds a frame for building while there is time
+  HURRY = 12, // and when the player is nearly there
+  AWAY = 20, // seconds out of a place before it may be taken down
+  FRAME = 1; // what a step yields to say: no more this frame
+
+/** How far it is along the player's road to where the world changes into place p, and whether he is driving towards it */
+export function toJoint(p, road, s, face) {
+  const J = p.join && JOINTS.find(j => j.id === p.join.joint);
+  if (!J) return { d: Infinity, toward: false };
+  const end = p.join.by === 'end';
+  if (!(end ? J.starts : J.ends).includes(road)) return { d: Infinity, toward: false };
+  return end ? { d: s - SWAP, toward: face < 0 } : { d: ROAD[road].len - SWAP - s, toward: face > 0 };
+}
+/** From how far off a place must be begun at speed v (m/s): the heavier, the earlier */
+export const leadOf = (p, v) => LEAD + v * SPARE * Math.max(1, (p.heavy || 300) / 300);
+
+/** scene, world: the list of built places by number. warm(w, piece): draws one piece once, out of sight. compile(w): readies its shaders.
+ *  now(): {S, camp} */
+export function createWorlds({ scene, world, warm, compile, now, memory }) {
+  const jobs = {},
+    seen = {},
+    clock = { t: 0 },
+    stats = { built: 0, dropped: 0, longest: 0, last: null };
+  function* steps(di) {
+    const w = yield* BUILD[di]();
+    for (const o of w.group.children) {
+      LOD.tag(w.group, o);
+      yield;
+    }
+    yield* packing(w.group);
+    release(w.group);
+    w.group.visible = false;
+    w.far = true;
+    scene.add(w.group);
+    world[di] = w; // from here on it can be driven into; what follows only keeps the first frame there short
+    stats.built++;
+    yield FRAME;
+    compile(w);
+    for (let i = 0; i < 30; i++) yield FRAME;
+    for (const o of [...w.group.children]) {
+      // each piece once onto the card, out of sight
+      if (world[di] !== w) return;
+      warm(w, o);
+      yield;
+    }
+  }
+  const job = di => (jobs[di] ||= { gen: steps(di), done: false, steps: 0, frames: 0, ms: 0, longest: 0 });
+  /** Some of the work, for at most `ms` milliseconds */
+  function work(di, ms) {
+    const j = job(di),
+      t0 = performance.now();
+    let t = t0;
+    while (!j.done) {
+      const r = j.gen.next();
+      j.steps++;
+      j.done = r.done;
+      t = performance.now();
+      if (r.value === FRAME || t - t0 >= ms) break;
+    }
+    j.frames++;
+    j.ms += t - t0;
+    j.longest = Math.max(j.longest, t - t0);
+    if (j.done) stats.last = { di, steps: j.steps, frames: j.frames, ms: j.ms, longest: j.longest };
+    stats.longest = Math.max(stats.longest, t - t0);
+    return j.done;
+  }
+  /** Take a place down: off the scene, and everything it had on the card given back */
+  function drop(di) {
+    const w = world[di];
+    delete jobs[di];
+    if (!w || !w.far) return false;
+    world[di] = undefined;
+    scene.remove(w.group);
+    LOD.untag(w.group);
+    const mats = new Set([w.mat, ...(w.rms || [w.rm])]),
+      geos = new Set();
+    w.group.traverse(o => {
+      if (o.geometry) geos.add(o.geometry);
+      for (const g of o.userData.lod || []) geos.add(g);
+      if (o.material) mats.add(o.material);
+    });
+    for (const g of geos) g.dispose();
+    for (const m of mats) {
+      const twin = forget(m);
+      if (twin) mats.add(twin);
+    }
+    for (const m of mats) {
+      m.uniforms?.uPal?.value?.dispose?.();
+      m.dispose();
+    }
+    for (const t of w.owns || []) t.dispose();
+    w.lights.length = 0;
+    stats.dropped++;
+    return true;
+  }
+  return {
+    stats,
+    jobs,
+    /** The place, finished at once if it is not there yet: for arriving before it was ready, tests and stills */
+    build(di) {
+      const j = job(di);
+      while (!world[di]) {
+        j.done = j.gen.next().done;
+        j.steps++;
+      }
+      return world[di];
+    },
+    drop,
+    /** Is anything still being built? */
+    get busy() {
+      return Object.values(jobs).some(j => !j.done);
+    },
+    /** Once a frame: begin what lies ahead, go on with what is begun, take down what is far behind */
+    tend(dt = 0) {
+      const { S, camp } = now();
+      if (!S.camp || !camp) {
+        // casual mode never sees them
+        for (const p of FAR) if (world[p.di] && S.di !== p.di && !S.photo) drop(p.di);
+        return;
+      }
+      const T = (clock.t += dt);
+      const roam = camp.mode === 'roam' && !camp.ev && !camp.jump?.on,
+        b = camp.body,
+        face = Math.cos(b.psi) < 0 ? -1 : 1;
+      for (const p of FAR) {
+        const j = jobs[p.di];
+        if (S.di === p.di) {
+          seen[p.di] = T;
+          if (j && !j.done) work(p.di, EASY);
+          continue;
+        }
+        const { d, toward } = S.di > 5 || !ROAD[camp.road] ? { d: Infinity, toward: false } : toJoint(p, camp.road, b.s, face),
+          lead = leadOf(p, b.speed);
+        if (j && !j.done) work(p.di, d / Math.max(b.speed, 8) < 2.5 ? HURRY : EASY);
+        else if (!world[p.di] && roam && ((toward && d < lead) || d < 300)) {
+          seen[p.di] = T;
+          work(p.di, EASY);
+        } else if (world[p.di] && T - (seen[p.di] ?? -1e9) > AWAY && (apart(S.di, p.di) > 1 || d > lead + 600)) drop(p.di);
+      }
+      // never more than KEEP of them: the farthest goes, then the one not seen for longest
+      const alive = FAR.filter(p => world[p.di] && p.di !== S.di);
+      while (alive.length > KEEP - (isFar(S.di) ? 1 : 0)) {
+        alive.sort((x, y) => apart(S.di, y.di) - apart(S.di, x.di) || (seen[x.di] ?? 0) - (seen[y.di] ?? 0));
+        drop(alive.shift().di);
+      }
+    },
+    /** What is on the card now: for the tests */
+    memory: () => ({ ...memory(), places: PLACES.filter(p => world[p.di]).map(p => p.id) }),
+  };
+}

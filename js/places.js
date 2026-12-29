@@ -1,0 +1,69 @@
+// Every place of the map in one list: its number, its roads, what lies next to it, how it is built and how heavy it is.
+// Pure data, so it also runs in Node. `di` 0 to 5 keep their numbers for good (saves, events and tests know them);
+// a new place goes on from 6 and brings its road as a js/farroad.js road.
+//
+// kind: ring (the three districts of the loop, the only ones casual mode knows), city (downtown), pass, garage, far.
+// town: the part of the city a place stands in, where that is not itself (the parking garage stands downtown).
+// keep: built once and never taken away. Without it a place is built on the way there and taken down when the player is far off.
+// lonely: no police, highway battles, story cars or helicopter come here.
+// heavy: about how many thousand triangles it has: the heavier, the earlier its building starts.
+// next: the places one can drive to from here without a place in between.
+// join: which tunnel joint a far road hangs on, by its end ('end') or its start ('start').
+// put: where its open road starts on the map and which way it runs overall (x, y, degrees), as PLACE in js/net.js.
+import { PASS } from './passroad.js';
+import { GARAGE } from './garageroad.js';
+import * as chuodo from './chuodo.js';
+
+export const LOOP = 3, // districts on the ring: casual mode counts round them with % 3
+  DOWNTOWN = 3;
+export const PLACES = [
+  { di: 0, id: 'roppongi', kind: 'ring', keep: true, heavy: 880, roads: ['roppongi'], next: [1, 2, 3] },
+  { di: 1, id: 'shinjuku', kind: 'ring', keep: true, heavy: 1240, roads: ['shinjuku'], next: [0, 2, 3, 4, chuodo.CHUODO] },
+  { di: 2, id: 'bay', kind: 'ring', keep: true, heavy: 700, roads: ['bay'], next: [0, 1, 3, 4] },
+  { di: DOWNTOWN, id: 'downtown', kind: 'city', keep: true, heavy: 790, next: [0, 1, 2, GARAGE, chuodo.CHUODO] },
+  { di: PASS, id: 'pass', kind: 'pass', keep: true, lonely: true, heavy: 420, roads: ['pass'], next: [1, 2, 3] },
+  { di: GARAGE, id: 'garage', kind: 'garage', keep: true, town: DOWNTOWN, heavy: 260, roads: ['garage'], next: [3] },
+  {
+    di: chuodo.CHUODO,
+    id: 'chuodo',
+    kind: 'far',
+    lonely: true,
+    heavy: 300,
+    name: 'Chuo Expressway',
+    jp: '中央道',
+    roads: ['chuodo'],
+    next: [1, 3],
+    road: chuodo.road,
+    look: chuodo.LOOK,
+    join: { joint: 'west', by: 'end' },
+    put: [-6478, 2824, 59.4],
+  },
+];
+/** The place with this number. A number nobody knows counts as downtown, as it always has */
+export const placeOf = di => PLACES[di] || PLACES[DOWNTOWN];
+/** The road of a place of the big map (width, lanes, walls, height), or null in the city */
+export const farOf = di => PLACES[di]?.road || null;
+/** Is this one of the places that are built on the way and taken down again? */
+export const isFar = di => PLACES[di]?.kind === 'far';
+/** Do police, battles and story cars stay away from here? */
+export const lonely = di => !!PLACES[di]?.lonely;
+/** The road a place is entered on when nothing else is said */
+export const homeRoad = di => PLACES[di]?.roads?.[0] || 'hibiya';
+/** The places of the big map, each with its road */
+export const FAR = PLACES.filter(p => p.kind === 'far');
+/** How many places lie between two (0 the same, 1 neighbours): what to keep and what to take down goes by this */
+export function apart(a, b) {
+  if (a === b) return 0;
+  const seen = new Set([a]);
+  let edge = [a];
+  for (let n = 1; edge.length; n++) {
+    const more = [];
+    for (const i of edge)
+      for (const j of PLACES[i]?.next || []) {
+        if (j === b) return n;
+        if (!seen.has(j)) (seen.add(j), more.push(j));
+      }
+    edge = more;
+  }
+  return Infinity;
+}

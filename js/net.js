@@ -8,13 +8,14 @@ import bay from './districts/bay.js';
 import { PASS, path as passPath, half, lane, PLACE as PASS_AT } from './passroad.js';
 import * as tower from './garageroad.js';
 import { build as buildRamps } from './ramps.js';
+import { PLACES, FAR, lonely } from './places.js';
 
 export const DOWN = 3,
   SWAP = TUN / 2,
   RING = ['roppongi', 'shinjuku', 'bay'],
   WALL = 7.75; // where a car's side meets the kerb wall downtown
 /** The parking garage has a number of its own but stands in downtown: which part of the city a place belongs to */
-export const town = di => (di === tower.GARAGE ? DOWN : di);
+export const town = di => PLACES[di]?.town ?? di;
 const EDGE = 8, // outer roads run this far past their last crossing
   AVE = [-370, -130, 120, 350],
   STR = [-350, -120, 130, 370],
@@ -59,6 +60,9 @@ export const ROADS = [
   { id: 'pass', di: PASS, name: 'Tsukimi Pass', jp: '月見峠', path: passPath, half, lane },
   { id: 'garage', di: tower.GARAGE, name: 'Hoshimi Parking', jp: '星見パーキング', path: tower.path, half: tower.half, lane: tower.lane },
 ];
+// the roads of the big map (js/places.js), each with its own width, lanes and height
+for (const p of FAR)
+  ROADS.push({ id: p.roads[0], di: p.di, name: p.name, jp: p.jp, path: p.road.path, half: p.road.half, lane: p.road.lane, far: p.road });
 /** The slip roads between the expressways and the streets (js/ramps.js), two roads each */
 export const { list: RAMPS, roads: SLIP } = buildRamps(id => ROADS.find(r => r.id === id));
 ROADS.push(...SLIP);
@@ -74,6 +78,7 @@ for (const r of ROADS) {
   r.to = r.path.dead ? PASS_AT.park[1] - 6 : r.len - r.from; // a road with a dead end has a tunnel at its start only
   r.mouth = r.path.dead ? Infinity : r.len - TUN; // where the tunnel at its far end begins
   if (r.id === 'garage') r.to = tower.PLACE.roof[1] - 6;
+  if (r.far?.from != null) ((r.from = r.far.from + 8), (r.to = r.len - SWAP)); // it ends in a wall out there: no way on yet
   r.cross = []; // crossings in order of s
 }
 
@@ -203,6 +208,9 @@ export const JOINTS = [
   { id: 'north', ends: ['shinjuku', 'hibiya'], starts: ['bay', 'pass'] },
   { id: 'south', ends: ['bay', 'yasukuni'], starts: ['roppongi', 'hibiya'] },
 ];
+for (const p of FAR) if (p.join) JOINTS.find(j => j.id === p.join.joint)[p.join.by === 'end' ? 'ends' : 'starts'].push(p.roads[0]);
+/** Is this road in a place where police, battles and story cars do not go? Ask before sending anybody through a fork */
+export const remote = id => !!id && lonely(ROAD[id].di);
 /** Roads you can reach out of the end (dir 1) or the start (dir -1) of a road: [ring road, branch?]. The kerb lane takes the branch. */
 export function exits(road, dir) {
   for (const j of JOINTS) {
@@ -225,7 +233,8 @@ export const FORK = { lat: 3.75 }; // between the kerb lane, which takes the bra
 const rad = d => (d * Math.PI) / 180,
   PLACE = { roppongi: [-210, 1050, -42], shinjuku: [-1180, -560, 65], bay: [800, -950, 165], pass: [1150, -1120, 150] }, // where the open part starts, and which way it runs overall
   AT = { west: [-1235, -330, 12], north: [930, -1260, 125], south: [360, 1220, -82] };
-for (const id of [...RING, 'pass']) {
+for (const p of FAR) PLACE[p.roads[0]] = p.put;
+for (const id of [...RING, 'pass', ...FAR.map(p => p.roads[0])]) {
   const { path } = ROAD[id],
     a = path.at(TUN),
     b = path.at(path.dead ? path.len : path.len - TUN),
@@ -260,7 +269,8 @@ const curve = (p, q, i = 1.15, o = 1.15) => {
 for (const R of ROADS)
   if (R.gated) {
     const at = J => ({ x: AT[J.id][0], y: AT[J.id][1], a: rad(AT[J.id][2]) });
-    R.tail = curve(at(JOINTS.find(j => j.starts.includes(R.id))), open(R, TUN));
+    const before = JOINTS.find(j => j.starts.includes(R.id));
+    if (before) R.tail = curve(at(before), open(R, TUN)); // a road shut at its start has no way in there
     if (!R.path.dead)
       R.head = curve(open(R, R.len - TUN), at(JOINTS.find(j => j.ends.includes(R.id))), ...(R.id === 'hibiya' ? [0.6, 0.7] : [])); // Hibiya keeps clear of the open road in Shinjuku
   }
@@ -305,7 +315,7 @@ export const LINES = ROADS.map(R => {
     };
   if (R.gated) {
     add(R.from, TUN);
-    add(TUN, Math.min(R.mouth, R.to));
+    add(Math.max(TUN, R.from), Math.min(R.mouth, R.to));
     if (R.mouth < R.to) add(R.mouth, R.to);
   } else add(R.from, R.to);
   const e = plan(R.id, R.to);

@@ -11,6 +11,8 @@ import { clearGhosts } from './ghost.js';
 import * as LOD from './lod.js';
 import { pack, packing, release, letGo } from './pack.js';
 import { ROAD, RING } from './net.js';
+import { isFar, homeRoad } from './places.js';
+import { createWorlds } from './worlds.js';
 import { createShutdown } from './shutdown.js';
 import buildDowntown, { buildForks } from './districts/downtown.js';
 import buildPass from './districts/pass.js';
@@ -308,6 +310,19 @@ function tendTower() {
   const w = world[GARAGE];
   if (w && (w.group.visible = towerSeen())) w.look(rig.cam.position.y, S.di === GARAGE);
 }
+/** The places of the big map: built on the way there, taken down when far behind (js/worlds.js) */
+const places = createWorlds({
+  scene,
+  world,
+  warm: (w, o) => warm(w, o),
+  compile(w) {
+    pipe.r.setRenderTarget((warm.t ||= new THREE.WebGLRenderTarget(4, 4)));
+    pipe.r.compile(w.group, rig.cam, scene);
+    pipe.r.setRenderTarget(null);
+  },
+  now: () => ({ S, camp }),
+  memory: () => ({ ...pipe.r.info.memory, programs: pipe.r.info.programs.length }),
+});
 /** Same world, another road of it */
 function setRoad(road) {
   S.road = road;
@@ -324,9 +339,9 @@ function roll(i, road) {
   D = i === GARAGE ? buildTower() : world[i];
   setRoad(road);
 }
-function enter(i, road = i === DOWN ? 'hibiya' : i === PASS ? 'pass' : i === GARAGE ? 'garage' : RING[i]) {
+function enter(i, road = i === DOWN ? 'hibiya' : i === PASS ? 'pass' : i === GARAGE ? 'garage' : RING[i] || homeRoad(i)) {
   if (i === GARAGE) buildGrid();
-  D = i === DOWN ? buildGrid() : i === PASS ? buildMountain() : i === GARAGE ? buildTower() : buildDistrict(i);
+  D = i === DOWN ? buildGrid() : i === PASS ? buildMountain() : i === GARAGE ? buildTower() : isFar(i) ? places.build(i) : buildDistrict(i);
   world.forEach((w, k) => w && (w.group.visible = k === i || (k === DOWN && i === GARAGE)));
   S.di = i;
   setRoad(road);
@@ -656,15 +671,17 @@ const mirrored = () =>
     ? 1 - clamp((S.s - 9) / 14, 0, 1)
     : ROAD[S.road]?.ramp
       ? 1 - clamp(Math.abs(D.path.y(S.s)) / 0.5, 0, 1)
-      : D.path.hs
-        ? 1 - clamp((S.s - 158) / 24, 0, 1)
-        : 1;
+      : D.mirror
+        ? D.mirror(S.s)
+        : D.path.hs
+          ? 1 - clamp((S.s - 158) / 24, 0, 1)
+          : 1;
 const tmpV = new THREE.Vector3(),
   info = {},
   roads = [];
 /** The materials that show the mirror in the road */
 const surfaces = () => {
-  if (S.di < DOWN || S.di === PASS || !world[GARAGE]) return D.rms || [D.rm];
+  if (S.di < DOWN || S.di === PASS || isFar(S.di) || !world[GARAGE]) return D.rms || [D.rm];
   roads.length = 0;
   for (const w of [world[DOWN], world[GARAGE]]) for (const m of w.rms) roads.push(m);
   return roads;
@@ -701,6 +718,7 @@ function frame(dt, full) {
     door: S.camp && camp.door.open,
   });
   tendTower();
+  places.tend(dt);
   indoors()?.aim(cam, dt, stage.clientWidth, stage.clientHeight);
   pickLights();
   if (S.camp) camp.finds.frame(cam); // the barn find scene has its own camera and lamps
@@ -928,6 +946,7 @@ function makeCampaign(saved) {
         return forks;
       },
       worlds: () => world,
+      places,
       useCar,
       lend: lendHero,
       squadHero,
@@ -2109,7 +2128,7 @@ async function boot(data) {
   bar(0.1, 'Warming up');
   await tick();
   const jp =
-    '壁楼蜃築伊土帰清献米鬼説改造魔仏双怨樽睨突竹糸翼般莱蓬貝輝輪鉄鉢鼠並吹杏舞冬由爺遠面封鎖独記録教習、。〜ぁあぃいぅうぇえぉおかがきぎくぐけげこごさざしじすずせぜそぞただちぢっつづてでとどなにぬねのはばぱひびぴふぶぷへべぺほぼぽまみむめもゃやゅゆょよらりるれろゎわゐゑをんァアィイゥウェエォオカガキギクグケゲコゴサザシジスズセゼソゾタダチヂッツヅテデトドナニヌネノハバパヒビピフブプヘベペホボポマミムメモャヤュユョヨラリルレロヮワヰヱヲンヴヵヶヷヸヹヺ・ー一丁三下不丑中串丸丹主乃也乱予二五井交京人今会価倉倶健備先光入全八公六兵円冴冷処出分切列初制刺刻前劇力動勝北千午半南占印原取口古台司名呑周味咲品員哲唄唐喫営噌四回団囲図国園地堂場塔塗塩士声売夏多夜夢大天太夫央奏奴姫子安定宝室宮宵宿寄富対寿将小局居屋山岸島川工差巳市席帯常平底店度座庫康彗影後心必急恋想意慎戸所手打拍揚摩放整文料新旅日明星映春時曜曲書替最月有朝木本杯東板枝校根桃桜棋森業極楽横樺橋橘機檬檸次歌歓止正武歩歯水永求汐江池決河油泉注洋浜浦海深渋港湘湯湾満源溜滑滞演漬潮瀬灯炉炒点烏焼煎煙煮熟熱燗牡物特状猫玉王珀珈珠理琥琲環生産田男町画番白百盛盤目直看真石碁確社祭禁福秀科穴空立端第筏管篠紅純紫絵絹緑線練美羽老職肉肌胃腐腸舗舟航船色芝花苑英茜茶荒荘華落葉蔵薇薔薫薬藤蘭虫蛸行街衛衣装西見覧観計記設話謡谷豆負貨販貸賊質赤走足路身車転輸辛辰込迎送逆通速運道邪部都酒醤野金鉛銀錨録長門閉間闘陸階際雀雨雪雫雲電青非靴鞄音風飛食飯餃館首馬駅駐高魚鮑鮨鮪鯛鰹鳥麦麺麻黒龍－２４万亭保免具内凪化卓合呉命和器型堀夕外婦家屑属岩嵐嶺帆年広廊弦徒御房技数斗昭晴服末村松柳栗比気汽波流火焙無版留発發神秋税筆粧紳絶翠自菓葵藍虎虹衆術譜貴賞超遊銘限雅霧露靖響須飲飾香鳳鳴鶏鶴巻政磁勤断早稽終角賃連蛍測橙始過給圧警告追加照号商噂師律暁材架洗艇調資騒豪上彩林緒袋軽集検証鷹稲妻付受性能省代沈沢濡起久九事仕住囮圭坂尾峰帳旧昔智桟渡礼筒簿署翔者若誠護郎振総停令跡察峠隧登遥麓幅減少標展望了段折体像基利敗傍溝灰燃用競箱裏伝再守戦言愛信跳躍建旋渦螺同岡巡斉査消紛締闇戻曙十崎机窓境奈季零雷格規載弁当炎燕陽鼓写哀愁激眠迷招頁澪履歴乗換誰颯恩扉スタンプ帳始賞金旅速撮一着勝大将制覇計時直線滑り舞弧華双連街豆腐辻道乗三夜峠月下り峰溝匠更逃影番客闇終電人競集酒頼文賭車二台全蔵整極彩収拾蒐宝遠暁秘密音鏡鬼明超済粁';
+    '延伸壁楼蜃築伊土帰清献米鬼説改造魔仏双怨樽睨突竹糸翼般莱蓬貝輝輪鉄鉢鼠並吹杏舞冬由爺遠面封鎖独記録教習、。〜ぁあぃいぅうぇえぉおかがきぎくぐけげこごさざしじすずせぜそぞただちぢっつづてでとどなにぬねのはばぱひびぴふぶぷへべぺほぼぽまみむめもゃやゅゆょよらりるれろゎわゐゑをんァアィイゥウェエォオカガキギクグケゲコゴサザシジスズセゼソゾタダチヂッツヅテデトドナニヌネノハバパヒビピフブプヘベペホボポマミムメモャヤュユョヨラリルレロヮワヰヱヲンヴヵヶヷヸヹヺ・ー一丁三下不丑中串丸丹主乃也乱予二五井交京人今会価倉倶健備先光入全八公六兵円冴冷処出分切列初制刺刻前劇力動勝北千午半南占印原取口古台司名呑周味咲品員哲唄唐喫営噌四回団囲図国園地堂場塔塗塩士声売夏多夜夢大天太夫央奏奴姫子安定宝室宮宵宿寄富対寿将小局居屋山岸島川工差巳市席帯常平底店度座庫康彗影後心必急恋想意慎戸所手打拍揚摩放整文料新旅日明星映春時曜曲書替最月有朝木本杯東板枝校根桃桜棋森業極楽横樺橋橘機檬檸次歌歓止正武歩歯水永求汐江池決河油泉注洋浜浦海深渋港湘湯湾満源溜滑滞演漬潮瀬灯炉炒点烏焼煎煙煮熟熱燗牡物特状猫玉王珀珈珠理琥琲環生産田男町画番白百盛盤目直看真石碁確社祭禁福秀科穴空立端第筏管篠紅純紫絵絹緑線練美羽老職肉肌胃腐腸舗舟航船色芝花苑英茜茶荒荘華落葉蔵薇薔薫薬藤蘭虫蛸行街衛衣装西見覧観計記設話謡谷豆負貨販貸賊質赤走足路身車転輸辛辰込迎送逆通速運道邪部都酒醤野金鉛銀錨録長門閉間闘陸階際雀雨雪雫雲電青非靴鞄音風飛食飯餃館首馬駅駐高魚鮑鮨鮪鯛鰹鳥麦麺麻黒龍－２４万亭保免具内凪化卓合呉命和器型堀夕外婦家屑属岩嵐嶺帆年広廊弦徒御房技数斗昭晴服末村松柳栗比気汽波流火焙無版留発發神秋税筆粧紳絶翠自菓葵藍虎虹衆術譜貴賞超遊銘限雅霧露靖響須飲飾香鳳鳴鶏鶴巻政磁勤断早稽終角賃連蛍測橙始過給圧警告追加照号商噂師律暁材架洗艇調資騒豪上彩林緒袋軽集検証鷹稲妻付受性能省代沈沢濡起久九事仕住囮圭坂尾峰帳旧昔智桟渡礼筒簿署翔者若誠護郎振総停令跡察峠隧登遥麓幅減少標展望了段折体像基利敗傍溝灰燃用競箱裏伝再守戦言愛信跳躍建旋渦螺同岡巡斉査消紛締闇戻曙十崎机窓境奈季零雷格規載弁当炎燕陽鼓写哀愁激眠迷招頁澪履歴乗換誰颯恩扉スタンプ帳始賞金旅速撮一着勝大将制覇計時直線滑り舞弧華双連街豆腐辻道乗三夜峠月下り峰溝匠更逃影番客闇終電人競集酒頼文賭車二台全蔵整極彩収拾蒐宝遠暁秘密音鏡鬼明超済粁';
   try {
     await Promise.race([document.fonts.load('16px DotGothic16', jp), new Promise(r => setTimeout(r, 4000))]);
   } catch {}
@@ -2379,6 +2398,7 @@ window.__drive = {
   setRoad,
   thumbs,
   forks: () => forks,
+  places,
   frame,
   camp: () => camp,
   menu: () => menu,

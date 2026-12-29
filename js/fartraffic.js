@@ -1,0 +1,163 @@
+// Cars on a road of the big map (js/farroad.js): any number of lanes each way, hills, both directions. The fast lane is the one
+// by the centre line; a driver held up moves over to pass and back to the kerb side when it is clear.
+// The same fields as the traffic everywhere else, so cars come through a tunnel from the ring and go back, and Rewind keeps them.
+import { clamp, lean } from './kit.js';
+import { hull, box } from './crash.js';
+import { ROAD } from './net.js';
+import { farOf } from './places.js';
+import { LANE, FIRST } from './farroad.js';
+
+const sgn = x => (x < 0 ? -1 : 1),
+  END = 150; // metres before a shut end where the last drivers pull over
+export function farTraffic(camp, dt) {
+  const { traffic, P, S } = camp.E,
+    far = farOf(S.di),
+    { path } = far,
+    R = ROAD[camp.road],
+    b = camp.body,
+    face = Math.cos(b.psi) < 0 ? -1 : 1,
+    dens = camp.mode === 'show' ? 0 : camp.nights.dens * 0.85,
+    max = Math.round(traffic.length * dens),
+    lo = (far.from ?? 0) + 6,
+    hi = R.len - 2;
+  let n = 0;
+  for (const t of traffic) if (t.on) n++;
+  const index = t => clamp(Math.round((Math.abs(t.lane) - FIRST) / LANE), 0, far.lanes(t.s) - 1);
+  for (const t of traffic) {
+    if (!t.on) {
+      if (t.taken || camp.mode === 'grid' || n >= max || Math.random() > dt * 2.6) continue;
+      const dir = Math.random() < 0.5 ? 1 : -1,
+        own = ((t.ty.kmh[0] + Math.random() * (t.ty.kmh[1] - t.ty.kmh[0])) / 3.6) * 1.35,
+        slow = dir !== face || own < b.speed + 1,
+        s = b.s + face * (slow ? 190 + Math.random() * 260 : -70 - Math.random() * 60),
+        lanes = far.lanes(s),
+        // the quick ones nearer the middle
+        li = clamp(Math.floor((1 - (own - 16) / 14) * lanes + Math.random() - 0.5), 0, lanes - 1),
+        lat = -dir * far.laneAt(li);
+      if (s < lo + (dir > 0 ? 40 : END + 60) || s > hi - 6) continue;
+      let taken = false;
+      for (const o of traffic) if (o.on && Math.abs(o.lat - lat) < 1.8 && Math.abs(o.s - s) < 34) taken = true;
+      if (taken) continue;
+      Object.assign(t, {
+        on: true,
+        road: R.id,
+        s,
+        lat,
+        lane: lat,
+        own,
+        v: own * dir,
+        vl: 0,
+        dir,
+        brake: 0,
+        ...hull(t),
+        mass: t.len > 8 ? 9500 : t.len > 6 ? 5200 : t.len < 3.6 ? 850 : 1350,
+        yaw: 0,
+        stun: 0,
+        spin: 0,
+        side: 0,
+        mad: 0,
+        jam: 0,
+      });
+      t.o.group.visible = true;
+      n++;
+    }
+    if (!t.body) Object.assign(t, hull(t)); // came through the tunnel
+    t.own ||= Math.abs(t.v) || 22;
+    const { dir } = t,
+      lanes = far.lanes(t.s),
+      stop = far.from != null && dir < 0 && t.s < far.from + END; // nowhere to go on: over to the kerb and wait
+    let li = index(t),
+      want = t.own,
+      held = false;
+    const look = (s, lat, v, len, to = t.lat, reach = 8 + Math.abs(t.v) * 0.9) => {
+      if (Math.abs(lat - to) > 1.9) return 0;
+      const gap = (s - t.s) * dir - (len + t.len) / 2;
+      if (gap > -1 && gap < reach) {
+        if (to === t.lat) want = Math.min(want, Math.max(0, v * dir + (gap - 6) * 0.5));
+        return 1;
+      }
+      return 0;
+    };
+    /** Is the lane at lateral `to` free of everybody from `back` metres behind to `on` ahead? */
+    const free = (to, back, on) => {
+      const room = (s, lat, len) => Math.abs(lat - to) < 2.2 && (s - t.s) * dir > -back - len && (s - t.s) * dir < on + len;
+      for (const o of traffic) if (o !== t && o.on && room(o.s, o.lat, o.len)) return false;
+      return !room(b.s, b.lat, b.length);
+    };
+    for (const o of traffic) if (o !== t && o.on && look(o.s, o.lat, o.v, o.len) && o.v * dir < t.own - 2) held = true;
+    const mine = look(b.s, b.lat, b.along(), b.length);
+    if (mine && dir * b.along() < -6 && !t.mad) {
+      t.mad = 1;
+      P.horn?.();
+    }
+    if (mine && b.along() * dir < t.own - 2) held = true;
+    // nose to nose: after a moment the other driver waits, so that there is time to back off and go round
+    t.jam = mine && Math.abs(t.v) < 0.6 ? (t.jam || 0) + dt : Math.max(0, Math.min(t.jam || 0, 9) - dt);
+    if (t.jam > 3) want = 0;
+    if (!(t.stun > 0) && !stop) {
+      if (held && li > 0 && free(-dir * far.laneAt(li - 1), 18, 30 + Math.abs(t.v))) li--;
+      else if (!held && li < lanes - 1 && free(-dir * far.laneAt(li + 1), 30, 90 + Math.abs(t.v) * 2)) li++;
+    }
+    t.lane = -dir * far.laneAt(Math.min(li, lanes - 1));
+    if (stop) {
+      t.lane = -dir * (far.half(t.s) - 1.6);
+      want = Math.min(want, Math.max(0, (t.s - far.from - 12 - (traffic.indexOf(t) % 6) * 9) * 0.4));
+    }
+    if (t.stun > 0) {
+      t.stun -= dt;
+      want = 0;
+      t.yaw += t.spin * dt;
+      t.spin *= Math.exp(-dt * 2.4);
+    } else t.yaw *= Math.exp(-dt * 2);
+    const sp = t.v * dir;
+    t.brake = want < sp - 0.5 || (stop && sp < 0.3) ? 1 : 0;
+    t.v += clamp(want - sp, -7 * dt, 2.2 * dt) * dir;
+    const most = clamp(Math.abs(t.v) * 0.22, 0, 2.2);
+    t.vl += ((t.stun > 0 ? 0 : clamp((t.lane - t.lat) * 1.2, -most, most)) - t.vl) * (1 - Math.exp(-dt * (t.stun > 0 ? 2.5 : 4)));
+    const edge = far.half(t.s) - t.wid / 2,
+      hold = lat => clamp(lat, -edge, edge);
+    t.lat = hold(t.lat + t.vl * dt);
+    t.s += (t.v * dt) / (1 - path.curve(t.s) * t.lat);
+    const d = (t.s - b.s) * face;
+    if (d < -150 || d > 480 || t.s < lo || t.s > hi) {
+      camp.drop(t);
+      n--;
+      continue;
+    }
+    Object.assign(box, { s: t.s, lat: t.lat, v: t.v, vl: t.vl, r: 0, len: t.body, wid: t.wid, off: t.off * dir, mass: t.mass });
+    box.psi = t.yaw + Math.atan2(t.vl, Math.max(6, Math.abs(t.v))) * dir;
+    const hit = camp.bump(box, dt);
+    t.s = box.s;
+    t.lat = hold(box.lat);
+    t.v = box.v;
+    t.vl = box.vl;
+    if (hit > 2.5) {
+      t.stun = 2.2 + Math.random() * 2;
+      t.spin = box.r;
+      t.side = 9;
+    }
+    const rel = t.s - b.s,
+      gap = Math.abs(t.lat - b.lat) - (t.wid + b.width) / 2;
+    if (t.side && t.side !== 9 && sgn(rel) !== t.side && hit === 0) {
+      const dv = Math.abs(b.along() - t.v),
+        head = t.dir * b.along() < 0;
+      P.whoosh?.(clamp((t.lat - b.lat) * 0.3, -0.9, 0.9), clamp(dv / 55, 0.3, 1));
+      if (gap < 1.15 && dv > 12 && b.speed > 12)
+        camp.feat(head ? 'Near miss, head-on' : 'Near miss', Math.round((head ? 300 : 160) * clamp(dv / 30, 0.6, 2.2)), true, 'near');
+      t.side = sgn(rel);
+    } else if (!t.side) t.side = sgn(rel);
+    farPose(camp, t, dt, path);
+  }
+}
+/** Stand a car on the road, along its slope */
+export function farPose(camp, t, dt, path) {
+  const g = t.o.group,
+    p = path.at(t.s),
+    { S } = camp.E,
+    turn = (t.dir < 0 ? Math.PI : 0) + t.yaw + Math.atan2(t.vl, Math.max(6, Math.abs(t.v))) * t.dir;
+  g.position.set(p.x + Math.cos(p.a) * t.lat, p.y, p.z + Math.sin(p.a) * t.lat);
+  g.rotation.set(0, -p.a - turn, 0);
+  lean(g, path, t.s, t.lat, turn);
+  const indicator = t.stun > 0 && Math.abs(t.v) < 1.5 ? 2 : 0; // hazard lights: hit hard and stopped
+  t.o.update({ dt, speed: Math.abs(t.v), brake: t.brake, t: S.t, rain: S.rain, indicator });
+}
