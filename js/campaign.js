@@ -925,7 +925,7 @@ export class Campaign {
   /** One step of the car: physics, the walls of a crossing and the hand-over to the crossing road */
   drive(dt, inp, env) {
     const b = this.body;
-    const door = !this.tdrive.on && this.door.near(); // at the mouth of the parking garage: its own walls, and the change from one road to the other
+    const door = !this.tdrive?.on && this.door.near(); // at the mouth of the parking garage: its own walls, and the change from one road to the other
     let pass = this.E.S.di === PASS || this.E.S.di === GARAGE,
       hill = this.E.S.di === PASS ? { grade, walls: passWalls } : tower;
     const slip = !pass && !door && this.ramps.hill();

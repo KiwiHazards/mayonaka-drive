@@ -665,7 +665,7 @@ export const SHOPS = [
     name: SCHOOL,
     jp: SCHOOL_JP,
     di: 0,
-    s: 1165,
+    s: 1585, // clear of the cat at 1165, the zone gate at 1170 and everything else on this crowded street
     quiet: true,
     note: 'Fifteen short tests in the school’s own cars. Open all night.',
   },

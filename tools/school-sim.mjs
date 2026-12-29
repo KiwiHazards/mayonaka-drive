@@ -30,6 +30,7 @@ export class Car {
       mode: 'roam',
       battle: {},
       jump: { on: false, lent: false },
+      tdrive: { on: false },
       school: { on: true },
       arrive: none,
       marks: none,
