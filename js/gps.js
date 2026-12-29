@@ -3,6 +3,7 @@ import { ROAD, ROADS, RING, LINES, JUNCTIONS, TUN, plan, nearest, route, quarter
 import { EVENTS, SHOPS, TRAPS, DISTRICTS } from './career.js';
 import { areas as rumours } from './finds.js';
 import { areas as tips } from './stash.js';
+import { pawNear, onMap as catsOnMap, has as hasCat } from './cats.js';
 import { createTurn, createMapLine } from './leadline.js';
 
 const SVGNS = 'http://www.w3.org/2000/svg';
@@ -209,6 +210,25 @@ function areaName(road, s) {
   const p = plan(road, s);
   if (R.gated && (s < TUN || s > R.mouth)) return 'City tunnel';
   return quarter(p.x, p.y).name;
+}
+
+/** A cat's paw: a pad and three toes, on a dark disc of radius r */
+function paw(g, x, y, r) {
+  const dot = (dx, dy, k, c) => {
+    g.fillStyle = c;
+    g.beginPath();
+    g.arc(x + dx * r, y + dy * r, k * r, 0, 2 * Math.PI);
+    g.fill();
+  };
+  dot(0, 0, 1.2, '#1a0e1c');
+  dot(0, 0, 1, '#ffd27a');
+  dot(0, 0.2, 0.36, '#7a2430');
+  for (const [dx, dy] of [
+    [-0.46, -0.24],
+    [0, -0.5],
+    [0.46, -0.24],
+  ])
+    dot(dx, dy, 0.19, '#7a2430');
 }
 
 /** Search areas: of rumoured cars and of hidden parts */
@@ -851,6 +871,15 @@ export function createGps(kit) {
     }
     // darker towards the rim, so that the middle is what you read
     g.drawImage(shadeOf(W), 0, 0, W, W);
+    // a lucky cat close by and not yet found: a small paw on the rim, the way to it and nothing more
+    const cat = mode === 'roam' && pawNear(career.state, car.road, me.x, me.y);
+    if (cat) {
+      const dx = X(cat.x, cat.y) - cx,
+        dy = Y(cat.x, cat.y) - cy,
+        d = Math.hypot(dx, dy) || 1,
+        at = edge(cx + (dx / d) * W, cy + (dy / d) * W);
+      paw(g, at.x, at.y, 6);
+    }
     // north, on the rim
     const nx = W / 2 - sn * (W / 2 - 7),
       ny = W / 2 - cs * (W / 2 - 7);
@@ -1302,6 +1331,8 @@ export function createGps(kit) {
       g.setLineDash([]);
       g.globalAlpha = 1;
       for (const a of areas(career.state, plan)) softCircle(g, X(a.x), Y(a.y), a.r * z, 1.9, a.rgb);
+      // lucky cats already found
+      for (const p of catsOnMap()) if (hasCat(career.state, p.cat.id)) paw(g, X(p.x), Y(p.y), w < 420 ? 4.5 : 5.5);
 
       // things on the map, then labels that keep clear of them and of each other
       const ps = el.querySelector('.cm-pin')?.offsetWidth || 24,

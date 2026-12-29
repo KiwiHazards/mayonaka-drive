@@ -1,7 +1,7 @@
 // Roppongi, 1980s: neon canyon, the elevated Shuto expressway at the crossing, and Tokyo Tower at the end of the street.
 // Local frame used nearly everywhere: path.faceRoad(s, side * 12.4, .16) = the foot of a facade. +z looks at the road, -z goes into the building, +x is the viewer's right.
 import { THREE, Mesher, Chunks, Atlas, nightMaterial, V3, rng, pick, lin, clamp, lerp } from '../kit.js';
-import { doors, hush } from '../finds.js';
+import { doors, perches, hush } from '../finds.js';
 
 const Q = Math.PI / 2,
   TAU = Math.PI * 2,
@@ -4934,6 +4934,9 @@ export default {
             let out = w.l;
             // round a barn find's door, on the kerb side of it (campaign only)
             if (w.sd < 0) for (const d of doors) out += (8.2 - w.l) * Math.max(0, Math.min(1, (6 - Math.abs(s - d)) / 2));
+            // and round the far side of a lucky cat (campaign only)
+            for (const [at, side] of perches)
+              if (w.sd === side) out += Math.max(0, 9.3 - out) * Math.max(0, Math.min(1, 2.5 - Math.abs(s - at)));
             const p = path.at(s),
               l = w.sd * out;
             const turn = Math.PI * Math.max(0, 1 - Math.abs(t - w.turned) / 0.5); // half a second to turn round

@@ -294,6 +294,8 @@ const GUIDE = [
       ['Barn finds', 'A rumour puts a circle on your map. Look for a lamp by a shutter, and stop beside it.'],
       ['By ear', 'Some nights an engine can be heard downtown, and nothing shows it. Go where it gets louder. Lift off to listen.'],
       ['Show sounds', 'Under Settings: a soft glow at the edge of the screen on the side that engine is on.'],
+      ['Lucky cats', 'Thirty small cats 招き猫 wait about the city. In free roam, pull up slowly beside one and it is yours.'],
+      ['The paw', 'A paw at the edge of the minimap means a cat is near. The full map marks those you have found.'],
       ['Restoring', 'Pay for each step in the garage. The finished car is one you cannot buy.'],
       ['Its story', 'Each car writes down its nights: in the garage and the car book. People at car meets have heard about them.'],
       ['Wear', 'Chips, scratches and odd panels are looks only. Repair them in the garage, or leave them.'],

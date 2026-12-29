@@ -25,6 +25,7 @@ import { refSpec } from './goldghost.js';
 import { tuneKeeper } from './myths.js';
 import { createFindsWorld } from './finds-world.js';
 import { createStash } from './stash-world.js';
+import { createCats } from './cats-world.js';
 import { createLegend } from './legend-world.js';
 import { KEEPER } from './legend.js';
 import { createTaxi } from './taxi-ui.js';
@@ -142,6 +143,7 @@ export class Campaign {
     this.gutter = new Hook(); // the car's hold on an open drain of the pass (js/gutter.js)
     this.finds = createFindsWorld(E, this); // barn finds
     this.stash = createStash(E, this); // hidden parts
+    this.cats = createCats(E, this); // lucky cats
     this.legend = createLegend(E, this); // the engine you can only find by ear (js/legend.js)
     this.taxi = createTaxi(E, this); // night taxi
     this.jump = createJumpin(E, this); // jump into traffic (js/jumpin-ui.js)
@@ -264,6 +266,7 @@ export class Campaign {
     this.mode = 'off';
     this.finds.leave();
     this.stash.leave();
+    this.cats.leave();
     this.legend.leave();
     this.door.leave();
     this.dawnNote.close();
@@ -326,6 +329,7 @@ export class Campaign {
     this.E.fx.reset();
     this.finds.arrive();
     this.stash.arrive();
+    this.cats.arrive();
     this.marks();
     this.E.rig.snap = true;
   }
@@ -682,6 +686,7 @@ export class Campaign {
     if (dt <= 0) return;
     this.finds.step(dt);
     this.stash.step(dt);
+    this.cats.step(dt);
     this.legend.step(dt);
     this.dawnNote.step(dt);
     if (this.mode === 'show') {

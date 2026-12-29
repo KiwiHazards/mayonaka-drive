@@ -16,6 +16,7 @@ import { NIGHT, cleanGen } from './gen.js';
 /** Hiring Gen for a night (js/gen.js). About an eighth of a chapter 1 win, a sixteenth of a chapter 2 one */
 export const HIRE = 60000;
 import * as hot from './stash.js';
+import { cleanCats } from './cats.js';
 import { TOOLS, cleanTools } from './toolbox.js';
 import { cleanNightly, dayNo, isDay } from './nightly.js';
 import * as proto from './proto.js';
@@ -2549,6 +2550,8 @@ export class Career {
     if (far) s.legend = far;
     const stash = hot.cleanStash(d.stash, this.standing()); // hidden parts: kept only once one has been heard of
     if (stash) s.stash = stash;
+    const cats = cleanCats(d.cats); // lucky cats: kept only once one is found
+    if (cats) s.cats = cats;
     const tools = cleanTools(d.tools); // from under the counter of the bar: kept only once there is one
     if (tools) s.tools = tools;
     const nightly = cleanNightly(d.nightly); // tonight's list: kept only once one has been dealt
