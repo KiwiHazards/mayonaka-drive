@@ -530,6 +530,7 @@ export class Rewind {
     if (police.state === 'warn' || police.state === 'chase') return 'Not during a police chase';
     if (c.mode === 'roam') {
       if (c.ramps.on) return 'Not on a slip road';
+      if (ROAD[c.road]?.far) return 'Not on this road yet'; // a road of the big map: its traffic is not on the tape
       if (c.battle.on || c.battle.shut) return 'Not in a battle';
       return E.lesson?.() || c.meet.on || c.finds.busy || c.door.busy ? '' : null;
     }

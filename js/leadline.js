@@ -164,7 +164,7 @@ export function leadOn(W, m, x, z, h, o, P) {
   // on along the way itself; what little is left of the distance to it goes within a few metres
   if (n < size && u < o.len) n++;
   for (let v = 0; n < size && u < o.len && m < W.n - 1; n++) {
-    for (let left = step; left > 1e-9 && m < W.n - 1; ) {
+    for (let left = step; left > 1e-9 && m < W.n - 1;) {
       look(W, m);
       const f = floor(m + 1e-9) + 1 - m,
         d = min(left, f * g.gap);
@@ -238,7 +238,15 @@ export function createTurn() {
       swing = 5.5 * sqrt(clamp(want, 0, max(0, (T.side > 0 ? left : right) - CAR))),
       nose = car.s + go * NOSE;
     let end =
-      go > 0 ? (R.gated && !R.path.dead ? 1e9 : (R.path.dead || R.id === 'garage' ? R.to + 6 : R.len) - nose) : R.gated ? 1e9 : nose;
+      go > 0
+        ? R.gated && !R.path.dead
+          ? 1e9
+          : (R.path.dead || R.id === 'garage' ? R.to + 6 : R.len) - nose
+        : R.far?.from != null
+          ? nose - R.far.from
+          : R.gated
+            ? 1e9
+            : nose;
     for (const c of R.cross) if ((c.s - nose) * go > 0 && !armOpen(R.id, c, go)) end = min(end, (c.s - nose) * go + 7.75);
     end = max(0, end - CAR - min(ROUND, width / 2));
     const moved = (car.s - was) * go;
@@ -444,7 +452,7 @@ export function createFollow(turn, size = 460, long = 235) {
             l = all[0],
             R = ROAD[l.road],
             dir = sign(l.b - l.a) || way.dir || 1,
-            lo = R.gated ? 5 : R.from,
+            lo = R.gated && R.far?.from == null ? 5 : R.from,
             hi = R.gated && !R.path.dead ? R.len - 5 : R.to;
           l.a = dir > 0 ? max(min(lo, l.a), l.a - LEAD) : min(max(hi, l.a), l.a + LEAD);
           if (l.b === l.a) l.b += dir;

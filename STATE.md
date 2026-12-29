@@ -12,6 +12,29 @@ Newest part: lessons and How to play, a clean screen while driving, the race map
 
 
 
+## The big map, part A (task 45)
+- js/places.js is the list of places: number, kind, roads, neighbours, how heavy, whether it is kept. `di` 0 to 5 are what
+  they were. A far place (`kind: 'far'`) is built on the way there and taken down afterwards.
+- The first one is the Chuo Expressway (`di` 6, road `chuodo`): out of the west tunnel backwards from Shinjuku or
+  Yasukuni-dori in the kerb lane (lat above 3.75), 6 km to a shut end, and back into the same joint (inner lane to
+  Shinjuku, kerb lane to Yasukuni-dori). Free roam only: in an event or a jump the branch is shut (`swap` in campaign.js).
+- It is `lonely`: no police, battles, takedowns, story cars, jump-in or blackout. No events, markers, shops or finds.
+- Driving uses the pass's hill physics (`far` as `hill` in `Campaign.drive`); traffic is js/fartraffic.js.
+- Nothing was added to `world` in js/rewind.js: far traffic uses the fields the ring's traffic has (the lane comes from
+  `t.lane`), and the rewind draws it through `camp.poseCar`. Not measured with `tools/page/rewind.js PART=exact`.
+- Measured (headless, software rendering, other work on the machine at the same time):
+  - draw calls out there 76 to 221 (the level run near the city with the road mirror is the dearest), 79k to 245k triangles;
+  - one build: 525 pieces over 92 to 120 frames, 270 to 660 ms in all; the longest frame of each of ten builds was
+    26, 142, 11, 23, 164, 15, 16, 11, 270 and 20 ms. The three long ones fell on a different piece each time, pieces that
+    take a few milliseconds in the other builds, so they are stalls of the machine or the garbage collector and not one
+    heavy piece. **The 50 ms limit is therefore not shown to hold in every build**: measure on a quiet machine and a phone;
+  - ten times in and out: 296 geometries, 29 textures, 37 programs after each of the last five (425, 31 and 37 inside).
+    The first four visits still add what the game makes once and keeps;
+  - through the tunnel: lat, heading and speed move 0.013 at most in the step of the change (0.013 in the old tunnel from
+    Shinjuku to the Bay), the camera against the car 0.46 to 1.13 m (0.61 to 1.13 in the old tunnel: the game's own snap);
+  - one drive out and back in traffic, 30,745 steps: 0 bad values, 0 times outside the road, 0 overlaps in traffic.
+- Nobody has driven it by hand, on a phone, or judged feel, sound or frame rate.
+
 ## A chase you can hear and see (task 54 part A)
 - **One place that knows what happened.** `camp.police.wire` (js/chase.js, pure): a chase tells its story as plain events (`KINDS`: start, wave, seen, lost, found, heat, join, knock, crash, out, block, through, spikes, flat, missed, heli, tool, boxed, caught, away, warn, calm, duty, runner, end, tick). Written to from police.js, pursuit.js, tools.js and patrol.js. Between chases only `warn`, `calm` and `end` get through. `order(log)` is the grammar a test can hold a story against. Listeners draw no chance and change nothing of the drive.
 - **The police radio** (js/police-radio.js, js/police-lines.js, js/chase-ui.js): one green line at a time, three seconds, a breath between, never two. A road block, being caught and getting away cut in; small talk older than 2.5 s is dropped. 174 lines in their own file, chosen by counting, never by chance. Words come from what is true: colour and model of the car you sit in (lot cars, found cars and the three legends too), road and compass direction, speed, heat, which unit, the distance to a road block (to 50 m). The `radio` effect clicks with each, at 0.22. On a night patrol HQ talks to you instead. Settings: "Police radio: on/off" (kept on the device, `mayonaka.policeradio`).

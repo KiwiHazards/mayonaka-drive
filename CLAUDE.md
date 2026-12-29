@@ -120,6 +120,8 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/cats.mjs`, `tools/page/cats.js PART=clear\|reach\|flow\|shots ONLY=` | Lucky cats: places against the roads and all that stands there, pay, saves (Node, exits with 1); in the game: nothing inside a cat and each seen from the road, every one driven to from 100 m, the paw, the line, the gold cat, stills |
 | `tools/lot.mjs`, `tools/page/lot.js PART=screens\|race\|drive` | The second-hand lot: prices, chapters, laps against their class, swaps, saves, events (Node, exits with 1); in the game: dealer, garage, book and cards as whole pages, buying by the buttons; the truck race and that the next race has its own cars; both time trials driven |
 | `tools/chase.mjs`, `tools/page/chase.js PART=flow\|fit\|shots\|sound`, `tools/page/mirrorcost.js` | A chase told as events: 400 made-up chases against the grammar, every radio line filled and within the HUD's width, colours and names of every car, one line at a time, no chance drawn, the report and its save (Node, exits with 1). In the game: a unit put out in free roam, the slow shots, a road block called and passed, card, Records, the switch, a "Shake them" and a patrol; every line measured in the real font (run `fit` with TOUCH=1 at both phone sizes too); stills; sound files of both sirens and the horn. What a rear-view strip would cost with a full chase on |
+| `tools/places.mjs` | The list of places and a far road, Node only: old numbers kept, the join at the tunnel and the lanes of the fork, length, lanes, width, height, walls, the wall across the end, mirror, ways there (exits with 1) |
+| `tools/page/far.js PART=drive\|memory\|shots SPEED=45 TIMES=10` | The Chuo Expressway in the game: built on the way out of Shinjuku, to its end and back in traffic, what moves in the tunnel, draw calls, the longest frame of building; in and out TIMES times with what is on the graphics card counted; stills and the minimap |
 | `tools/sheet.py`, `tools/diff.py` | Contact sheet, image difference |
 
 A headless browser renders at about 1 fps, so fades and countdowns take many real seconds: wait for state, never for time, or step the campaign by hand with `camp().update(1/60)`. `?dev` in the URL turns the loop off. It cannot judge real frame rate, sound or handling feel: say so instead of guessing.
@@ -269,6 +271,12 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 | js/chase.js | The chase as plain events, pure (Node): `createWire` (`camp.police.wire`: `tell`, `listen`, `begin`, `next`, `patrol`, `frame`, `finish`), `order` (the grammar), `createReport`, `rows`, `cleanChase`, `keep` (the bests in `state.chase`) |
 | js/police-lines.js, js/police-radio.js | Everything the police say (`LINES`, `UNITS`, `ROADS`); which line, when and for how long, pure (Node): `createScanner`, `RANK`, `colourOf`, `fill`, `WORST` (the longest words a line must hold) |
 | js/chase-ui.js, chase.css | The same in the game (`camp.chase`): the line, the report card, sparks at a blow, the held touch on the Heat box, `chaseFacts` and `chaseRecords` for menu.js |
+| js/places.js | Every place of the map: `PLACES`, `farOf(di)` (its road, or null in the city), `isFar`, `lonely`, `homeRoad`, `apart`. Pure |
+| js/farroad.js | A road of the big map as maths (Node): `farRoad({line, climb, zero, lanes, shut})` gives path, `half`, `lanes`, `laneAt`, `walls`, `grade`, `mirror` |
+| js/chuodo.js, js/districts/chuodo.js | The Chuo Expressway: its line, height and lanes; its land, signs, houses and the closed end |
+| js/districts/far.js | Builds any far place a piece at a time: road, barriers, lamps, land, sign bridges (`farSteps`, `gantry`, `board`) |
+| js/fartraffic.js | Traffic on a far road: any number of lanes, overtaking, lanes that end, the queue at a shut end |
+| js/worlds.js | `E.places`: when a far place is begun (`leadOf`), a few milliseconds a frame (`tend`), `drop` gives everything back, `prime` readies its shaders when the campaign opens |
 
 ## Things that bite
 - Menu colours: write `var(--ui-row, #2b2340)` in the menu CSS, not the bare colour: styles/city.css sets them for `.cm[data-look]`, and a new screen gets them by itself.
@@ -383,6 +391,13 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 - Film replays record no police, as before: a unit put out is not in a film.
 - `P.siren(q)` takes `q.kind` (1: the Interceptor's). One of the two sounds at a time.
 - The report card and `state.chase` are for free-roam chases only (`!camp.ev`).
+- A new place goes at the end of `PLACES` and its road at the end of `ROADS`: stored ghosts know a road by its number.
+- Above downtown, ask `farOf(di)` or `ROAD[id].far` for width and walls: `WALL`, 7.6 and lanes at 5.4 are the city's.
+- A far place is gone when the player is away: nothing may keep a mesh, a light or a marker of it. What it owns besides
+  geometry and materials goes into the world's `owns`.
+- Something that sends a car through a tunnel by itself asks `remote(exits(road, dir)[1])` first (jobs.js `through`).
+- A page test must not name a variable like one of its `NAME=VALUE` arguments: tools/page.mjs replaces the word everywhere.
+- The frame times of a headless run are not the game's: say how loaded the machine was.
 - A placeholder cars file (cars-stub.js) and districts/stub.js document the interfaces; 2d-prototype/ is the first version, kept for reference.
 
 ## Saving usage

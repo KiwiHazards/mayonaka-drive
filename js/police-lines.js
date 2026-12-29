@@ -16,6 +16,7 @@ export const ROADS = {
   kuramae: 'Kuramaebashi',
   garage: 'the car park',
   pass: 'the pass',
+  chuodo: 'Chuo line',
 };
 
 export const LINES = {

@@ -153,6 +153,11 @@ export function tag(root, part = root) {
   Math.random = theirs;
 }
 
+/** A place is taken down again: forget its meshes. Its thinner lists are in each mesh's userData.lod, for whoever frees them. */
+export function untag(root) {
+  for (let i = meshes.length - 1; i >= 0; i--) if (meshes[i].root === root) meshes.splice(i, 1);
+}
+
 /** Give every mesh the list that suits one view: eye position, pixels per radian, and the least level wanted. */
 export function borrow(eye, ppr, least = 0) {
   for (const m of meshes) {
