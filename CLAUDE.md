@@ -298,6 +298,9 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 | js/cups.js | Night cups, pure (Node): `CUPS` (rounds, field, pay, `base`: how strong the field is), `FORM`, `skills`, `times` for rounds against the clock (`CLOCK`), `raceFor` (the event of the next round), `settle`, `cleanCup`, `cleanCups` |
 | js/cups-ui.js, cups.css | The same in the game (`camp.cup`): starting and ending a round, leaving, the screens, road pictures, the cup in 2D and on the shelf (`shelf`, called by js/workshop.js) |
 | js/cup-faces.js | The fifteen rivals' portraits, from the parts of js/taxi-faces.js |
+| js/cars/kamome.js, js/cars/kirara.js, js/cars/fubuki.js | The three new cars of part B, each a record with its body, wheels, cabin and event |
+| js/fleet.js | `open: true` in a car's spec: no roof, no glass behind the screen (hero, rival and lining); `wingMirror: z` in a spec: mirrors on stalks on the front wings (`mirrorAt(S, c)`) |
+| js/interiors.js | A car's cabin is also handed `collar`, `eyeVent`, `round` and `stripe` |
 
 ## Things that bite
 - Menu colours: write `var(--ui-row, #2b2340)` in the menu CSS, not the bare colour: styles/city.css sets them for `.cm[data-look]`, and a new screen gets them by itself.
@@ -473,6 +476,19 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 - The ring is closed to traffic in the cups: five rivals at even pace and traffic made the result chance.
 - A car entered in a cup under way (`state.cup.car`) cannot be sold (js/sell.js `canSell`): something new that holds on to a car id needs a line there.
 - Three things lend the player a car: jump into traffic, the dealer's test drive (`camp.tdrive`) and the driving school (`camp.school`). Wherever campaign.js or main.js asks one of them, it asks all three.
+- An open car keeps a whole greenhouse in its shell (`g`), because the cabin, the eye and the screen are placed from it: only
+  the drawing of roof, side and rear glass is left out. Its roof spot is the rail over the screen.
+- A rival with `from` on their row in `R` (js/career.js) is out from that chapter with no event to their name: `FIRST` and
+  `chapterOf` in js/messages.js read it. Such a rival still needs `OLD_LINES` (js/history.js), `TEXT` and `PLACE`
+  (js/messages.js) and `TALK` (js/meet.js), or tools/history.mjs and tools/messages.mjs fail.
+- `page/car.js` wants a mirror's glass further out than the body. Wing mirrors lean out over the wing's edge for that
+  (`mirrorAt`): do not move them inboard.
+- The hull of a record is what `page/car.js` measures, tail pipe and leaning tail included: measure, then write it down
+  (the Kamome's middle is 2 cm behind the origin).
+- A dial or switch on a dashboard between x -0.1 and 0.1 lies behind the radio stack: put small things further towards the
+  passenger.
+- `page/cityrace.js` and `page/drift.js` do not give the player a car: for an event with `only`, a copy that calls
+  `career.addCar` first was used (not committed).
 - A placeholder cars file (cars-stub.js) and districts/stub.js document the interfaces; 2d-prototype/ is the first version, kept for reference.
 
 ## Saving usage

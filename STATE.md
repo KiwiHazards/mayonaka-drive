@@ -14,6 +14,29 @@ Newest part: lessons and How to play, a clean screen while driving, the race map
 
 
 
+## Three new cars and a rival (task 53, part B)
+
+Harbour Motors sells three more new cars. Each has its own body, wheels, cabin, engine swap, car book page and one event that
+only it may enter (at the end of EVENTS, `beside` and `late`: needed for nothing).
+
+| Car | What | Class, rating | Price | From | Lap, average driver | Voice | Event |
+|---|---|---|---|---|---|---|---|
+| Hayama Kamome 葉山カモメ (`kamome`, 11) | two-seat roadster, roof down, rear drive | D 348 | ¥680,000 | chapter 2 | 129.5 s (Tsubame, best of D: 125.9) | `four` | `kamome1` Wind in your hair: down the pass against the clock |
+| Hoshi Kirara 16V 星キララ16V (`kirara`, 12) | hot hatch, front drive | C 412 | ¥1,350,000 | chapter 2 | 123.3 s (Kagero, best of C: 117.2) | `triple` | `kirara1` Sixteen valve cup: four Kirara, two laps of closed streets |
+| Musashi Fubuki 2000 武蔵フブキ2000 (`fubuki`, 13) | boxy early seventies coupe, mirrors on the wings, rear drive | C 390 | ¥2,200,000 | chapter 3 | 125.6 s | `carb6` | `fubuki1` Old iron sideways: a drift in Roppongi |
+
+- The Kamome is the first open car: `open: true` in its spec leaves out the roof, the glass behind the screen and the lining.
+  The player's driver is the figure every car has; a rival's Kamome has the light build's driver in a pale jacket, with hair,
+  in a deeper tub with seats in the trim's colour. Rain and snow do nothing in the cabin.
+- The Fubuki's mirrors stand on the front wings (`wingMirror` in its spec) and are seen from the seat.
+- The voices `carb6` and `triple` are now in use (`UNHEARD` in js/voices.js is three shorter).
+- Isao Tachibana 橘勲 (`isao`, crew Six Throats) drives a tuned Fubuki. He is in no event: `from: 3` on his row puts him out on
+  the loop for highway battles in chapters 3 and 4, at the car meets, among those who offer pink slips, and he writes messages
+  with rematches in Roppongi. He has a portrait in js/cup-faces.js, lines at the meets, three lines as a car's old owner and
+  one at dawn.
+- Left out: "three found on the road" (no barn find of these cars), and the Kirara's lifted rear wheel as something seen (its
+  front drive and low `slide` are what the physics already has).
+
 ## Cars as records (task 53 part A)
 **Cars as records (task 53, part A).** Every car that can be bought is one record in `js/cars/<id>.js`, listed by one line in
 `js/cars/index.js` and read through `js/carlist.js`. The tables that were kept by car (CAR_STATS, the engine swaps, the car
@@ -71,6 +94,8 @@ Run on the joined build, all passing: check.sh quick (physics of the seven ident
 Two tests were changed for the join, not the game. page/chase.js stood on the brake pedal to be caught, which at rest is reverse into the car behind: it stands on the handbrake now. page/testdrive.js compared the model object before and after a drive, and clicked a dealer row without opening its group: it compares which car, and opens the group.
 
 Rewind is off on the Chuo Expressway ("Not on this road yet"): its traffic is not on the tape.
+
+Joined later the same day, on the branch only and not on `main`: task 53 part B (three cars and a rival). Run with them in, all passing: check.sh quick, casual 0.0 in 18 frames, car.mjs for all thirteen (227 checks), lot, history, messages, meetsave, stamps, cups, chase, car.mjs browser for the Kamome and the Fubuki. touch.mjs passed at both phone sizes on the build that went live.
 
 Not run on the joined build: soaks, touch, the police, patrol and slip road tests in the game, the cups' and school's drives, events.js, rewind exact.
 
