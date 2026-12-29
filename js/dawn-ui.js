@@ -1,5 +1,6 @@
 // What the goals after the ending show: the dawn row on event cards and results, the mark on the map, the car book page and
 // its few lines in the garage and Records, and the one note on the road that says dawn times are open. Styles: dawn.css.
+import { LOT_IDS } from './lot.js';
 import * as dawn from './dawn.js';
 import * as book from './carbook.js';
 
@@ -122,7 +123,7 @@ export function bookScreen({ career, button, panel, attempt, say }, cars) {
     mk(
       'div',
       { className: 'dw-book' },
-      ...book.MODELS.map(m => {
+      ...[...book.MODELS, ...LOT_IDS].map(m => {
         const done = book.complete(s, m),
           on = book.framed(s, m),
           mine = career.owns(m) || career.owns('find-' + m);

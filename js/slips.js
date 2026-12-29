@@ -13,7 +13,18 @@ export const RACE = {
   dist: 4200,
   skill: 0.83,
   // the engine of the rival's car beside yours, by the car you put up: they do not all race alike. Its grip is 0.02 more
-  hand: { momo: 0.845, tsubame: 0.92, royale: 0.925, kagero: 0.975, suisei: 0.98, raiden: 0.91, gekko: 0.933 },
+  hand: {
+    momo: 0.845,
+    tsubame: 0.92,
+    royale: 0.925,
+    kagero: 0.975,
+    suisei: 0.98,
+    raiden: 0.91,
+    gekko: 0.933,
+    hakobi: 0.757,
+    shirakaba: 0.95,
+    shinkiro: 1,
+  },
 };
 
 const rank = (id, parts) => CLASSES.indexOf(ratingOf(id, parts).class);
@@ -39,6 +50,7 @@ export function onlyCarFor(career, carId) {
         e.type !== 'train' && // needed for nothing: it holds no car back
         !e.open &&
         !e.season &&
+        !e.only &&
         e.chapter <= chapter &&
         !career.state.done[e.id] &&
         fits(carId, e) &&

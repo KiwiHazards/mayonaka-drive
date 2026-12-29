@@ -21,7 +21,7 @@ C.career.finish = () => ({ medal: null, cash: 0, fans: 0, unlocked: [] });
 let res = null;
 C.E.showResults = (e, r) => (res = r);
 const CAR = { 2: 'kagero', 3: 'suisei', 4: 'raiden', 5: 'raiden' }, out = [], b = C.body;
-for (const id of Object.values(CAR)) C.career.owns(id) || C.career.addCar(id);
+for (const id of [...Object.values(CAR), 'hakobi']) C.career.owns(id) || C.career.addCar(id);
 if ('PART' === 'rules') return await rules();
 /** how deep two cars are in each other, metres */
 const depth = (a, q) => {
@@ -32,7 +32,7 @@ const depth = (a, q) => {
 for (const e of EVENTS.filter(e => e.city && ('IDS' === 'all' || 'IDS'.split(',').includes(e.id)))) {
   for (let n = 0; n < SEEDS; n++) {
     seed = 11 + n * 97 + e.s;
-    C.career.state.current = 'CAR' === 'x' ? CAR[e.chapter] : 'CAR';
+    C.career.state.current = 'CAR' === 'x' ? e.only || CAR[e.chapter] : 'CAR';
     if (e.least) for (const p of Object.keys(ALL3)) C.career.state.cars[C.career.state.current].parts[p] = 4; // class X
     C.roam();
     delete C.read;

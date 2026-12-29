@@ -2,6 +2,7 @@
 // The outline is taken between the sills and the waist, 0.15 to 0.62 m up for the width: mirrors and flat glow on the road do not count.
 const { HULL } = await import('./js/crash.js'),
   { CAR_IDS } = await import('./js/career.js'),
+  { LOT_IDS } = await import('./js/lot.js'),
   v = new D.THREE.Vector3(),
   out = [];
 let bad = 0;
@@ -27,7 +28,7 @@ const measure = (name, g) => {
   if (!ok) bad++;
   out.push(`${ok ? 'ok  ' : 'BAD '} ${name}: model ${(z1 - z0).toFixed(2)} x ${(2 * x1).toFixed(2)}, middle ${(-(z0 + z1) / 2).toFixed(2)} ahead; hitbox ${len} x ${wid}, ${off}`);
 };
-for (const id of [...CAR_IDS, 'shuten', 'hannya', 'kaguya']) measure(id, D.camp().E.buildCar(id, {}).group);
+for (const id of [...CAR_IDS, ...LOT_IDS, 'shuten', 'hannya', 'kaguya']) measure(id, D.camp().E.buildCar(id, {}).group);
 const seen = new Set();
 for (const t of D.traffic())
   if (!seen.has(t.ty.name)) {

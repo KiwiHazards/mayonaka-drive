@@ -25,8 +25,8 @@ const differ = (a, b) => {
   return n;
 };
 const kits = PRESETS.map(k => k.design || k.d || k.code || k[1]);
-for (const [i, id] of ['suisei', 'momo', 'royale', 'gekko'].entries()) {
-  const design = kits[i * 2 + 1],
+for (const [i, id] of ['suisei', 'momo', 'royale', 'gekko', 'hakobi', 'shirakaba', 'shinkiro'].entries()) {
+  const design = kits[(i * 2 + 1) % kits.length],
     see = parts =>
       pixels(
         D.shot({ d: 0, s: 690, car: id, fit: { paint: 0 }, parts, kmh: 0, traffic: [], cam: 'orbit', free: [-5.8, 1.25, 3.6, -2.4, 0.45, 1.0], fov: 32, t: 5 }).url,

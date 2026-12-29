@@ -25,6 +25,21 @@ const STYLE = {
   shuten: { w: 0.19, h: 0.1, d: 0.115, n: 4.6, nose: [0.03, -0.022], toe: 0.12, arms: 1, thick: [0.02, 0.042] },
   hannya: { w: 0.17, h: 0.08, d: 0.19, n: 2.2, nose: [0.05, -0.014], toe: 0.18, lift: 0.03, out: 0.05, arms: 2, thick: [0.009, 0.019] },
   kaguya: { w: 0.15, h: 0.08, d: 0.2, n: 2.1, nose: [0.05, -0.01], toe: 0.18, lift: 0.05, out: 0.02, arms: 2, thick: [0.008, 0.016] },
+  hakobi: {
+    w: 0.115,
+    h: 0.19,
+    d: 0.05,
+    n: 4.2,
+    nose: [0.004, -0.002],
+    toe: 0.12,
+    lift: 0.13,
+    out: 0.045,
+    arms: 2,
+    thick: [0.007, 0.008],
+    rim: 'chrome',
+  },
+  shirakaba: { w: 0.19, h: 0.125, d: 0.1, n: 4, nose: [0.024, -0.014], toe: 0.1, arms: 1, thick: [0.022, 0.044], foot: -0.45 },
+  shinkiro: { w: 0.19, h: 0.085, d: 0.13, n: 5, nose: [0.036, -0.02], toe: 0.16, lift: 0.01, out: 0.02, arms: 1, thick: [0.014, 0.05] },
   gekko: { w: 0.18, h: 0.09, d: 0.17, n: 2.4, nose: [0.04, -0.014], toe: 0.16, lift: 0.022, out: 0.03, arms: 2, thick: [0.009, 0.019] },
 };
 const LIP = 0.009, // width of the rim

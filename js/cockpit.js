@@ -182,6 +182,8 @@ export function createCockpit(setLayer) {
         for (const o of [cup, hoodLamp]) o.scale.x = 1 / kx;
         // in the narrowest car the windscreen pillar would hide it
         cup.position.set(CUP.x - Math.max(0, 0.95 - kx) * 0.35, CUP.y - Math.max(0, 0.95 - kx) * 0.12, CUP.z);
+        const { cup: by } = hero.cabin.hood; // moved in a cabin where something else stands before it
+        if (by) cup.position.add(V3(...by));
         // the shift light sits on top of whatever hood this is
         hoodLamp.position.y = hoodTop(hero.cabin.hood, LAMP.x - 0.36) + 0.015;
         hero.parts.body.add(group);

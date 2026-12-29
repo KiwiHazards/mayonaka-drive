@@ -93,7 +93,42 @@ const CAR = {
     ],
     pipe: 2.315,
   },
+  // the second-hand lot (js/lot.js). lz: where the bucket seat stands lengthwise, seat: how tall it is, where the usual one does not fit
+  hakobi: {
+    front: [0.33, 0.062],
+    rear: [0.33, 0.004],
+    core: [
+      [0.318, 0.026, 0, 0.24, 0.006, 0.006, 0.04],
+      [0.316, 0.034, 0, 0.32, 0.006, 0.006, 0.05],
+    ],
+    pipe: 1.652,
+    lz: -1.1,
+  },
+  shirakaba: {
+    front: [0.205, 0.076],
+    rear: [0.205, 0.076],
+    core: [
+      [0.305, 0.034, 0, 0.3, 0.081, 0.083, 0.03],
+      [0.303, 0.046, 0, 0.34, 0.081, 0.083, 0.03],
+    ],
+    pipe: 2.385,
+  },
+  shinkiro: {
+    front: [0.13, 0.08],
+    rear: [0.15, 0.006],
+    core: [
+      [0.258, 0.036, 0.22, 0.5, 0.006, 0.006, 0],
+      [0.26, 0.05, 0.215, 0.62, 0.006, 0.006, 0],
+    ],
+    pipe: 2.165,
+    lz: -0.32,
+    seat: 0.56,
+  },
 };
+/** The truck has no bonnet and no boot: carbon goes on its roof, bottles and hoop stand on the bed */
+const TRUCK = 'hakobi',
+  small = id => id === 'momo' || id === TRUCK,
+  mid = id => id === 'gekko' || id === 'shinkiro';
 
 /** The rear number plate of each car, as js/fleet.js (and cars.js for the Royale) place it: [y, extra z, width] */
 const PLATE = {
@@ -104,6 +139,9 @@ const PLATE = {
   suisei: [0.35],
   raiden: [0.33, 0.075],
   gekko: [0.47, 0.006],
+  hakobi: [0.415, 0.022, 0.26],
+  shirakaba: [0.575, 0.002],
+  shinkiro: [0.385, 0.006],
 };
 const BRASS = [[0.9, 0.56, 0.12], 0.55, 0.85, 14],
   SEAL = [[0.7, 0.02, 0.015], 0.9, 0.6, 0];
@@ -220,7 +258,7 @@ export function fitted(id, kit) {
     if (frame) frame.visible = !!plate;
 
     // ----- stance: ride height, camber, tyre width -----
-    drop = Math.min([0, 0.012, 0.024, 0.035][su], id === 'momo' ? 0.031 : 1);
+    drop = Math.min([0, 0.012, 0.024, 0.035][su], small(id) ? 0.031 : 1);
     if (drop && !hooked) hook();
     body.position.y = drop ? -drop : 0;
     const camber = su === 3 ? 0.045 : 0,
@@ -245,7 +283,7 @@ export function fitted(id, kit) {
         as = x => (x ? { ...k, s: f => k.s(proto(f)) } : k);
       if (e) exhausts(as(xe), e);
       if (t > 1) intercooler(k, t);
-      if (we === 3) carbonBonnet(k);
+      if (we === 3) (id === TRUCK ? carbonRoof : carbonBonnet)(k);
       if (e === 3 || t === 3) vents(k, e === 3, t === 3);
       if (we) bucket(k);
       if (we > 1) hoop(k);
@@ -471,7 +509,7 @@ function tools(m, id, kit) {
     zMin = -(len / 2 + off + 0.052),
     zMax = len / 2 - off + 0.055,
     ly = g.yt(g.zt[0]) - 1.288,
-    lz = g.zt[0] + 0.06;
+    lz = c.lz ?? g.zt[0] + 0.06;
   const k = {
     m,
     S,
@@ -523,7 +561,7 @@ function tools(m, id, kit) {
 function exhausts(k, e) {
   const { m, c, kit, id } = k,
     all = kit.specs.exhausts,
-    small = id === 'momo' ? 0.82 : 1;
+    size = small(id) ? 0.82 : 1;
   const tip = (x, y, r, z1, blued) => {
     const z0 = z1 - 0.2,
       L = z1 - z0;
@@ -575,7 +613,7 @@ function exhausts(k, e) {
     const P = all.filter(p => Math.sign(p[0]) === side);
     if (!P.length) continue;
     const y = P[0][1],
-      r0 = id === 'momo' || id === 'tsubame' || id === 'royale' ? 0.035 : 0.048;
+      r0 = small(id) || id === 'tsubame' || id === 'royale' ? 0.035 : 0.048;
     if (P.length > 1) {
       // two pipes already: each gets fatter and longer
       const gap = Math.abs(P[0][0] - P[1][0]),
@@ -583,11 +621,11 @@ function exhausts(k, e) {
       for (const p of P) tip(p[0], y, r, c.pipe - [0, 0.022, 0, 0][e], e === 3);
     } else {
       const x = P[0][0];
-      if (e === 1) tip(x, y, Math.max(r0 + 0.014, 0.058) * small, c.pipe - 0.008, false);
+      if (e === 1) tip(x, y, Math.max(r0 + 0.014, 0.058) * size, c.pipe - 0.008, false);
       else if (e === 2) {
-        const r = 0.047 * small;
+        const r = 0.047 * size;
         for (const s of [-1, 1]) tip(x + s * (r + 0.003), y, r, c.pipe - 0.004, false);
-      } else tip(x, y + 0.008, 0.08 * small, c.pipe, true);
+      } else tip(x, y + 0.008, 0.08 * size, c.pipe, true);
     }
   }
 }
@@ -686,10 +724,25 @@ function carbonBonnet(k) {
     }
 }
 
+/** The same twill over a roof */
+function carbonRoof(k) {
+  const { m, S, coarse } = k,
+    nx = coarse ? 12 : 22,
+    nz = coarse ? 12 : 24,
+    P = (i, j) => {
+      const p = S.roof(((2 * i) / nx - 1) * 0.94, 0.02 + (0.96 * j) / nz);
+      return [p[0], p[1] + 0.0035, p[2]];
+    };
+  for (let i = 0; i < nx; i++)
+    for (let j = 0; j < nz; j++) {
+      k.s((i + j) % 4 < 2 ? CARBON2 : CARBON);
+      m.quad(P(i, j + 1), P(i + 1, j + 1), P(i + 1, j), P(i, j));
+    }
+}
+
 /** Louvres for the engine, a forward-facing scoop for the turbo. On the mid-engined car both go on the rear deck */
 function vents(k, engine, turbo) {
   const { m, S, id } = k,
-    mid = id === 'gekko',
     zf = k.nose(0),
     zr = k.cowl(0);
   const top = (x, z, h) => [x, S.top(x, z) + h, z];
@@ -715,7 +768,7 @@ function vents(k, engine, turbo) {
       );
   };
   /** a raised scoop with its mouth to the front, painted, with a dark throat */
-  const scoop = (z0, len, w, h) => {
+  const scoop = (z0, len, w, h, over = (x, z) => S.top(x, z)) => {
     const H = [
         [0, 0.8],
         [0.07, 1],
@@ -728,7 +781,7 @@ function vents(k, engine, turbo) {
           q = z0 + len * lerp(H[i][0], H[i + 1][0], t),
           e = Math.min(1, (1 - Math.abs(a)) * 5),
           x = a * w * (1 - 0.12 * (v / 3));
-        return [x, S.top(x, q) + 0.004 + h * lerp(H[i][1], H[i + 1][1], t) * e, q];
+        return [x, over(x, q) + 0.004 + h * lerp(H[i][1], H[i + 1][1], t) * e, q];
       };
     k.s(PAINT);
     patch(m, f, [-1, -0.92, -0.8, -0.4, 0, 0.4, 0.8, 0.92, 1], [0, 0.5, 1, 1.5, 2, 2.5, 3], [0, 1, 0], { full: true });
@@ -737,7 +790,7 @@ function vents(k, engine, turbo) {
       m,
       (a, b) => {
         const p = f(a * 0.96, 0);
-        return [p[0], lerp(S.top(p[0], z0) + 0.002, p[1] - 0.006, b), z0 + 0.004];
+        return [p[0], lerp(over(p[0], z0) + 0.002, p[1] - 0.006, b), z0 + 0.004];
       },
       [-1, -0.8, 0, 0.8, 1],
       [0, 1],
@@ -751,7 +804,13 @@ function vents(k, engine, turbo) {
       4,
     );
   };
-  if (mid) {
+  if (id === TRUCK) {
+    // slats in the boards over the engine, and a scoop on the roof
+    if (engine) for (const s of [-1, 1]) louvre(s * 0.2, 0.86, 0.17, 0.26);
+    if (turbo) scoop(-1.05, 0.5, 0.2, 0.085, (x, z) => S.roof(x / S.g.xt(z), (z - S.g.zt[0]) / (S.g.zt[1] - S.g.zt[0]))[1]);
+    return;
+  }
+  if (mid(id)) {
     // over the engine, behind the canopy
     if (engine) scoop(1.34, 0.56, 0.2, 0.105);
     if (turbo) for (const s of [-1, 1]) louvre(s * 0.55, 1.7, 0.15, 0.34);
@@ -771,7 +830,7 @@ function vents(k, engine, turbo) {
 
 /** A high-backed bucket behind the driver: carbon shell, red edge, the harness through its slots */
 function bucket(k) {
-  const { m, S, g, coarse, royale, ly, lz } = k,
+  const { m, S, g, c, coarse, royale, ly, lz } = k,
     x0 = 0.36 * (coarse ? g.xb(0) / 0.735 : royale ? 1 : g.xb(-0.3 + lz) / 0.735),
     y0 = 0.56 + ly,
     z0 = 0.83 + lz,
@@ -789,7 +848,7 @@ function bucket(k) {
       while (i < W.length - 2 && v > W[i + 1][0]) i++;
       return lerp(W[i][1], W[i + 1][1], clamp((v - W[i][0]) / (W[i + 1][0] - W[i][0]), 0, 1));
     },
-    H = 0.69,
+    H = c.seat ?? 0.69,
     at = (a, v, o = 0) => [x0 + a * half(v), y0 + v * H, z0 + 0.13 * v - 0.075 * a * a + o],
     vs = [0, 0.15, 0.3, 0.42, 0.55, 0.63, 0.7, 0.78, 0.85, 0.92, 1];
   k.s([[0.1, 0.11, 0.135], 0.35, 0.9, 0]);
@@ -824,8 +883,33 @@ const roofAt = (S, z) => {
 };
 /** Roll hoop behind the seats, stays down to the rear deck, one diagonal */
 function hoop(k) {
+  if (k.id === TRUCK) {
+    // a bar standing on the bed, over the gate frame
+    k.s([[0.75, 0.76, 0.8], 0.28, 0.9, 14]);
+    const a = 0.545,
+      f = 0.645,
+      T = 1.53;
+    k.m.tube(
+      [
+        [-a, f, 0.2],
+        [-a, T - 0.16, 0.2],
+        [-a + 0.04, T - 0.04, 0.2],
+        [-a + 0.14, T, 0.2],
+        [a - 0.14, T, 0.2],
+        [a - 0.04, T - 0.04, 0.2],
+        [a, T - 0.16, 0.2],
+        [a, f, 0.2],
+      ],
+      0.026,
+      8,
+    );
+    for (const s of [-1, 1]) k.m.bar([s * (a - 0.01), T - 0.12, 0.2], [s * (a - 0.01), f, 0.86], 0.036, 6);
+    k.s([[0.55, 0.01, 0.012], 0.3, 0.2, 0]);
+    k.m.bar([-0.3, T, 0.2], [0.3, T, 0.2], 0.066, 8);
+    return;
+  }
   const { m, S, g, lz, id } = k,
-    z = id === 'gekko' ? 0.68 : Math.min(1.02 + lz, lerp(g.zt[1], g.zb[1], 0.45)),
+    z = mid(id) ? 0.68 : Math.min(1.02 + lz, lerp(g.zt[1], g.zb[1], 0.45)),
     top = roofAt(S, z) - (z > g.zt[1] ? 0.055 : 0.06),
     w = Math.min(g.xt(Math.min(z, g.zt[1])) - 0.045, 0.6),
     zs = lerp(z, g.zb[1], 0.72),
@@ -1041,14 +1125,16 @@ function race(k) {
 /** Nitrous bottles lying across the car behind the rear glass; at 3 also a purge pipe at the foot of the screen */
 function bottles(k, n) {
   const { m, S, g, id, coarse } = k,
+    bed = id === TRUCK,
+    hatch = id === 'momo' || id === 'shirakaba',
     // the tsubame's slats would hide them: there the tail panel is cut open between the lamps. Momo's tailgate is nearly upright
     open = id === 'tsubame',
     back = open ? k.out(1, S.uR(0), 0.72, 0)[2] : 0,
-    z = open ? back + 0.05 : lerp(g.zt[1], g.zb[1], id === 'momo' ? -0.6 : 0.56),
+    z = open ? back + 0.05 : bed ? 0.4 : lerp(g.zt[1], g.zb[1], hatch ? -0.6 : 0.56),
     r = [0, 0.05, 0.068, 0.062][n],
     deck = open ? 0.6 : S.top(0, z) - 0.03,
-    roof = open ? 0 : roofAt(S, z) - 0.05,
-    y = open ? 0.716 : id === 'momo' ? deck + r + 0.1 : Math.min(Math.max(deck + r, roof - r - 0.085), roof - r),
+    roof = open || bed ? 0 : roofAt(S, z) - 0.05,
+    y = open ? 0.716 : hatch || bed ? deck + r + 0.1 : Math.min(Math.max(deck + r, roof - r - 0.085), roof - r),
     seg = coarse ? 10 : 18;
   if (open) {
     k.s(MATT);

@@ -2106,3 +2106,7 @@
   gap: 10px;
   width: 100%;
 }
+/* the second-hand lot, under the seven at the dealer */
+.cm-lot {
+  margin: 18px 0 6px;
+}

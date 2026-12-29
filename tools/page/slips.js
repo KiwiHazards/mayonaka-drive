@@ -1,7 +1,7 @@
 // Pink slips in the game. PART=flow: win, lose, quit early and late, the title button, reload and crash in the middle, a won car of a model
 // already owned, winning a car back, and what the rival then drives. It plays in a second copy of the game in a frame, so reloads are real.
 // PART=meet: the same through the real car meet, with its buttons and fades, and winning a car back chapters later.
-// PART=rate: how often an average driver (tools/racer.js at DRIVERS=0.9) wins against a rival of their own class. RACES=races per car.
+// PART=rate: how often an average driver (tools/racer.js at DRIVERS=0.9) wins against a rival of their own class. RACES=races per car, ONLY=car,car.
 const KEY = 'mayonaka.campaign',
   part = 'PART';
 if (part === 'rate') {
@@ -22,7 +22,7 @@ if (part === 'rate') {
   for (const e of EVENTS) if (e.chapter < 3) st.done[e.id] = { medal: 'gold', best: 1 };
   Object.assign(RACE, JSON.parse('TUNE'));
   // one rival and one player car of each class
-  const PAIRS = [['momo', 'riku'], ['tsubame', 'nao'], ['royale', 'hideo'], ['kagero', 'yuki'], ['suisei', 'emi'], ['raiden', 'shin'], ['gekko', 'sayo']];
+  const PAIRS = [['momo', 'riku'], ['tsubame', 'nao'], ['royale', 'hideo'], ['kagero', 'yuki'], ['suisei', 'emi'], ['raiden', 'shin'], ['gekko', 'sayo'], ['hakobi', 'riku'], ['shirakaba', 'yuki'], ['shinkiro', 'shin']].filter(p => 'ONLY' === 'ON' + 'LY' || 'ONLY'.split(',').includes(p[0]));
   let seed = SEED;
   const rnd = () => ((seed = (seed * 48271) % 2147483647), seed / 2147483647),
     out = [],

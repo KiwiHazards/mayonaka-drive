@@ -1,6 +1,7 @@
 // The car book (愛車手帳): four goals for each of the seven cars, worked on from the start of the campaign. A found car counts
 // as its model. Data and rules only, no DOM and no three.js. state.book: {model: {goal kind: progress, off: 1}}, only what there is.
 import { modelOf } from './finds.js';
+import { LOT_IDS, registerPages } from './lot.js';
 
 const g = (kind, need) => ({ kind, need });
 export const BOOK = {
@@ -12,6 +13,7 @@ export const BOOK = {
   raiden: [g('km', 80), g('speed', 260), g('rain', 3), g('battle', 3)],
   gekko: [g('km', 100), g('speed', 300), g('clock', 4), g('battle', 3)],
 };
+registerPages(BOOK, g); // the second-hand lot: pages of their own, but the title does not wait for them
 /** One more on every car's page, from the pass (js/gutter.js). Extra: neither the plate frame nor the title waits for it */
 export const EXTRA = g('gutter', 20);
 const num = v => v.toLocaleString('en-US');
@@ -73,7 +75,7 @@ export function note(s, car, kind, v) {
 /** The saved field, made safe, or null for none */
 export function clean(saved) {
   const out = {};
-  for (const m of MODELS) {
+  for (const m of [...MODELS, ...LOT_IDS]) {
     const row = saved && typeof saved === 'object' && Object.hasOwn(saved, m) ? saved[m] : null;
     if (!row || typeof row !== 'object') continue;
     const keep = {};

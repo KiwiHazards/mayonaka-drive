@@ -28,6 +28,7 @@ import { BAR, GIFT_PAINT, SCENES, cleanStory, jobById, next, played } from './st
 import * as shadow from './shadow.js';
 import * as legend from './legend.js';
 import * as myths from './myths.js';
+import * as lot from './lot.js';
 
 const car = (name, jp, cls, price, kw, kg, grip, drive, top, more) => ({ name, jp, cls, price, kw, kg, grip, drive, top, ...more });
 export const CAR_STATS = {
@@ -112,6 +113,7 @@ export const CAR_STATS = {
 export const CAR_IDS = Object.keys(CAR_STATS);
 barn.registerFinds(CAR_STATS); // found cars: rows of their own, not in CAR_IDS
 myths.registerMyths(CAR_STATS); // the three nobody sells (js/myths.js), the same way
+lot.registerLot(CAR_STATS); // and the three on the second-hand lot (js/lot.js)
 export const STARTERS = ['momo', 'tsubame'];
 export const START_CASH = 300000;
 
@@ -2412,12 +2414,16 @@ EVENTS.push(
     PARADE,
   ),
 );
+// One for each car from the second-hand lot, for that car only (js/lot.js). late and beside, as above
+EVENTS.push(...lot.lotEvents({ ev, L, COURSE }).map(e => ({ ...e, beside: true, late: true })));
 const BY_ID = Object.fromEntries(EVENTS.map(e => [e.id, e]));
 /** Who is about at night: rivals first met in this chapter or the one before */
 const FIRST = Object.fromEntries(
   Object.keys(RIVALS).map(id => [
     id,
-    Math.min(...EVENTS.filter(e => e.rivals.includes(id) && e.road !== 'pass' && !e.least && !e.season && !e.myth).map(e => e.chapter)),
+    Math.min(
+      ...EVENTS.filter(e => e.rivals.includes(id) && e.road !== 'pass' && !e.least && !e.season && !e.myth && !e.only).map(e => e.chapter),
+    ),
   ]),
 );
 export const rivalsFor = chapter => Object.keys(RIVALS).filter(id => FIRST[id] === chapter || FIRST[id] === chapter - 1);
@@ -2625,7 +2631,7 @@ export class Career {
     // car meets: the distance driven when you last showed your car, kept only once you have
     if (typeof d.shown === 'number' && d.shown >= 0) s.shown = Math.min(d.shown, s.stats.km);
     if (typeof d.shownRoof === 'number' && d.shownRoof >= 0) s.shownRoof = Math.min(d.shownRoof, s.stats.km);
-    const own = notes.cleanNotes(d.notes, BY_ID, CAR_IDS, CLASSES); // your notes on the events, once there are any
+    const own = notes.cleanNotes(d.notes, BY_ID, [...CAR_IDS, ...lot.LOT_IDS], CLASSES); // your notes on the events, once there are any
     if (own) s.notes = own;
     // the mechanic's night: kept only once he has been hired
     const gen = cleanGen(d.gen);
@@ -2684,9 +2690,10 @@ export class Career {
   buyCar(id) {
     if (!CAR_STATS[id] || CAR_STATS[id].find || CAR_STATS[id].myth) return fail('No such car');
     if (this.owns(id)) return fail('Already in your garage');
+    if (lot.LOT_FROM[id] > this.chapter()) return fail(`On the lot from chapter ${lot.LOT_FROM[id]}`);
     if (!this.pay(CAR_STATS[id].price)) return fail('Not enough money');
     this.addCar(id);
-    history.add(this.state.cars[id], id, 'g', { value: 1 });
+    history.add(this.state.cars[id], id, 'g', { value: lot.isLot(id) ? 3 : 1 });
     return { ok: true };
   }
   /** A rumour that has become due, now heard, or null */
@@ -3125,6 +3132,10 @@ export class Career {
       st = this.status(eventId);
     if (st.status === 'locked') return fail(st.reason);
     if (!this.car) return fail('Choose a car first');
+    if (e.only && this.state.current !== e.only)
+      return fail(
+        `For the ${CAR_STATS[e.only].name} only. ${this.owns(e.only) ? 'Yours is in the garage.' : 'The second-hand lot at Harbour Motors has one.'}`,
+      );
     if (e.least && CLASSES.indexOf(this.rating().class) < CLASSES.indexOf(e.least))
       return fail(
         e.least === 'YY'

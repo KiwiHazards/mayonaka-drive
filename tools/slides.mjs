@@ -1,11 +1,11 @@
-// node tools/slides.mjs [OLD_REPO_DIR] : drifting, in Node. Drives all seven cars with what a player has (keys, or a stick) and
+// node tools/slides.mjs [OLD_REPO_DIR] : drifting, in Node. Drives all ten cars with what a player has (keys, or a stick) and
 // checks the slides: start, hold, change of angle, swing to the other side, exit, 90 and 180 degree turns, donuts, turning from
 // reverse, no spins without the handbrake, dry and wet, at 30, 60 and 120 steps a second. Prints the figures, exits 1 when a
 // target is missed. With an older build: its figures too, and proof that gripping (no handbrake, no slide) is bit for bit the same.
 import { resolve } from 'path';
 const load = async d => {
   const [a, b, c] = await Promise.all(['drive', 'career', 'setup'].map(f => import(resolve(d, `js/${f}.js`)).catch(() => null)));
-  return { Body: a.Body, specOf: b.specOf, ids: b.CAR_IDS, sheet: c || { apply: (id, spec) => spec } };
+  return { Body: a.Body, specOf: b.specOf, ids: [...b.CAR_IDS, ...['hakobi', 'shirakaba', 'shinkiro'].filter(id => b.CAR_STATS[id])], sheet: c || { apply: (id, spec) => spec } };
 };
 const NEW = await load(new URL('..', import.meta.url).pathname),
   OLD = process.argv[2] ? await load(process.argv[2]) : null;
@@ -304,7 +304,7 @@ if (OLD) {
     skip = 0,
     diff = 0;
   const KEYS = ['s', 'lat', 'psi', 'u', 'w', 'r', 'steer', 'gear', 'rpm', 'boost', 'shift', 'ax', 'slip', 'lock', 'beta', 'nitro'];
-  for (const id of m.ids)
+  for (const id of OLD.ids)
     for (const wet of [0, 1]) {
       const a = new Drive(NEW, id, 60).b,
         b = new Drive(OLD, id, 60).b,

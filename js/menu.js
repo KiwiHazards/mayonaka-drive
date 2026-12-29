@@ -26,6 +26,7 @@ import { MYTHS, digits, isMyth } from './myths.js';
 import { legendsScreen, modsScreen, ownLook, ownedMyths } from './myths-ui.js';
 import { KEEPER, CAR, PAINT, sings, setSing } from './legend.js';
 import { taxiRecords } from './taxi-ui.js';
+import { LOT_IDS, LOT_FROM, LOT_SAYS } from './lot.js';
 import { TOOLS, POLICE, trunk } from './toolbox.js';
 import { meetScreens } from './meet.js';
 import {
@@ -438,7 +439,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       const n = career.chapter(),
         ch = CHAPTERS[n - 1],
         mine = EVENTS.filter(
-          e => e.chapter === n && !e.least && !e.season && !e.myth && !(e.secret && career.status(e.id).status === 'locked'),
+          e => e.chapter === n && !e.least && !e.season && !e.myth && !e.only && !(e.secret && career.status(e.id).status === 'locked'),
         ),
         done = mine.filter(e => career.state.done[e.id]).length;
       if (car()) preview(car());
@@ -608,7 +609,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     scene: id => bar.scene(id),
     jobend: x => bar.ended(x),
     garage() {
-      const ids = [...ownedMyths(career), ...owned(career, CAR_IDS)];
+      const ids = [...ownedMyths(career), ...owned(career, [...CAR_IDS, ...LOT_IDS])];
       const id = career.owns(sel.garage) || restoring(career, sel.garage) ? sel.garage : car();
       sel.garage = id;
       if (id) preview(id);
@@ -688,11 +689,12 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
         'side',
         'Dealer',
         '販売店',
-        CAR_IDS.map(k => {
+        [...CAR_IDS, ...LOT_IDS].map(k => {
           const c = CAR_STATS[k],
             own = career.owns(k),
-            short = !own && career.state.cash < c.price;
-          return row(
+            soon = !own && LOT_FROM[k] > career.chapter(), // the lot fills up chapter by chapter
+            short = !own && (soon || career.state.cash < c.price);
+          const line = row(
             k,
             k === id,
             () => {
@@ -701,15 +703,16 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
               render();
             },
             c.name,
-            own ? 'In your garage' : yen(c.price),
+            own ? 'In your garage' : soon ? `From chapter ${LOT_FROM[k]}` : yen(c.price),
             badge(career.rating(k)),
             () => [
               h(
                 'p',
                 {},
                 h('span', { lang: 'ja', text: c.jp }),
-                ` · ${Math.round(c.kw * 1.341)} hp · ${num(c.kg)} kg · ${c.drive.toUpperCase()} · ${c.top} km/h`,
+                ` · ${Math.round(c.kw * 1.341)} hp · ${num(c.kg)} kg · ${c.drive.toUpperCase()} · ${c.real || c.top} km/h`,
               ),
+              LOT_SAYS[k] ? h('p', { class: 'cm-note', text: LOT_SAYS[k] }) : null,
               statBars(career.bars(k)),
               own
                 ? button(
@@ -721,12 +724,24 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
                     { 'data-k': 'buy' },
                   )
                 : button(
-                    short ? `${yen(c.price - career.state.cash)} short` : `Buy for ${yen(c.price)}`,
+                    soon
+                      ? `On the lot from chapter ${LOT_FROM[k]}`
+                      : short
+                        ? `${yen(c.price - career.state.cash)} short`
+                        : `Buy for ${yen(c.price)}`,
                     () => buy(c.name, c.price, () => attempt(career.buyCar(k), c.name + ' bought'), { key: 'buy' }),
-                    { class: 'cm-primary', 'data-k': 'buy', 'aria-disabled': short ? 'true' : null, why: 'Not enough money' },
+                    {
+                      class: 'cm-primary',
+                      'data-k': 'buy',
+                      'aria-disabled': short ? 'true' : null,
+                      why: soon ? 'Not on the lot yet' : 'Not enough money',
+                    },
                   ),
             ],
           );
+          return k === LOT_IDS[0]
+            ? h('div', {}, h('h3', { class: 'cm-lot' }, 'Second-hand lot ', h('small', { lang: 'ja', text: '中古車' })), line)
+            : line;
         }),
         payBar(),
       );
@@ -1148,7 +1163,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
               fact('Best skill chain', num(st.skillBest)),
               fact(
                 'Cars owned',
-                `${CAR_IDS.filter(id => career.owns(id)).length} of ${CAR_IDS.length}${foundCount(career) ? `, ${foundCount(career)} found` : ''}${ownedMyths(career).length ? `, ${ownedMyths(career).length} of ${MYTHS.length} legends` : ''}`,
+                `${CAR_IDS.filter(id => career.owns(id)).length} of ${CAR_IDS.length}${LOT_IDS.some(id => career.owns(id)) ? `, ${LOT_IDS.filter(id => career.owns(id)).length} of ${LOT_IDS.length} second-hand` : ''}${foundCount(career) ? `, ${foundCount(career)} found` : ''}${ownedMyths(career).length ? `, ${ownedMyths(career).length} of ${MYTHS.length} legends` : ''}`,
               ),
             ),
             recordLines({ career, button, go }, EVENTS),
@@ -1785,7 +1800,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
         { class: 'cm-meta' },
         h('span', { class: 'cm-tag' }, icon(e.type), e.boss ? 'Boss duel' : typeName(e)),
         h('span', {
-          text: `${DISTRICTS[e.di]?.name || (e.road === 'pass' ? 'Tsukimi Pass' : e.road === 'garage' ? 'Hoshimi Parking' : 'City centre')}${e.to && !e.city ? ' to ' + e.to.name : ''} · ${e.laps ? (e.laps === 1 ? '1 lap, ' : e.laps + ' laps, ') : ''}${e.rounds ? e.rounds + ' laps, ' : ''}${e.heat ? 'Heat ' + e.heat : e.runners ? (e.unit ? 'Interceptor' : 'Patrol car') : e.limit ? e.limit + ' seconds' : km(eventLength(e))} · ${e.least ? `Class ${e.least} only` : e.cls ? 'Class ' + e.cls + ' or lower' : e.runners ? 'No car of yours needed' : 'Any class'}${e.rain ? ' · Rain' : ''}${e.open ? ' · ' + e.checks.length + ' lights, any way' : ''}${e.closed ? ' · Streets closed' : ''}${e.dark ? ' · Blackout' : ''}`,
+          text: `${DISTRICTS[e.di]?.name || (e.road === 'pass' ? 'Tsukimi Pass' : e.road === 'garage' ? 'Hoshimi Parking' : 'City centre')}${e.to && !e.city ? ' to ' + e.to.name : ''} · ${e.laps ? (e.laps === 1 ? '1 lap, ' : e.laps + ' laps, ') : ''}${e.rounds ? e.rounds + ' laps, ' : ''}${e.heat ? 'Heat ' + e.heat : e.runners ? (e.unit ? 'Interceptor' : 'Patrol car') : e.limit ? e.limit + ' seconds' : km(eventLength(e))} · ${e.only ? `${CAR_STATS[e.only].name} only` : e.least ? `Class ${e.least} only` : e.cls ? 'Class ' + e.cls + ' or lower' : e.runners ? 'No car of yours needed' : 'Any class'}${e.rain ? ' · Rain' : ''}${e.open ? ' · ' + e.checks.length + ' lights, any way' : ''}${e.closed ? ' · Streets closed' : ''}${e.dark ? ' · Blackout' : ''}`,
         }),
       ),
       h('p', { text: e.blurb }),
@@ -1800,7 +1815,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
             { class: 'cm-rivals' },
             e.rivals.map(k => {
               const r = RIVALS[k],
-                drives = career.rivalCar(k, e.cls).car;
+                drives = e.fleet || career.rivalCar(k, e.cls).car;
               return h(
                 'li',
                 {},
