@@ -180,6 +180,8 @@ Then task 54 part B (bounty, wanted levels, the board, police boxes), also on th
 
 Then task 45 part C (the Wangan line), on the branch only. Run with it in, all passing: check.sh quick, casual 0.0 in 18 frames, places, net, ramps, car.mjs for all thirteen, lot, chase, wanted, zones, cats, taxi, finds, stash, legend, seasons, stamps, nightly, cups, ghost; in the game page/wangan.js PART=way (out 8 of 8, back 12 of 12) and PART=events, page/far.js PART=drive (one frame of building took 163 ms with a load average of 8 and three browsers running; 43 ms when the machine was quieter), page/wanted.js PART=flow, page/zones.js PART=rules, and a still of a bridge without its wall. tools/leadline.mjs fails at the default seed with it in (two lines closer than half a car to an edge, 1.27 m at most); the build before it fails the same check at seeds 2 and 3 (5.27 m), so the weakness is older than the road and is not put right.
 
+Then task 53 part C (the Inazuma, the Miyabi, the Yadokari and the rival Chiaki), on the branch only. Run with them in, all passing: check.sh quick (14,185 slide checks, all sixteen cars), casual 0.0 in 18 frames, car.mjs for all sixteen (281 checks) and in the game for the Yadokari and the Miyabi, dealer.mjs at 390x844, lot, wanted and its saves, messages, history, meetsave, stamps, nightly, cups, chase, places, net, zones, cats, seasons, legend, slips 300, sell 200, page/wanted.js PART=flow. For the join Chiaki got her two lines for the board.
+
 Not run on the joined build: soaks, touch, the police, patrol and slip road tests in the game, the cups' and school's drives, events.js, rewind exact.
 
 ## A chase you can hear and see (task 54 part A)
