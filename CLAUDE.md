@@ -118,6 +118,8 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/stamps.mjs`, `tools/page/stamps.js` | The stamp book: every stamp reachable and none from an empty save, pay once, broken saves (Node, exits with 1); in the game: the line on the road, the book by keyboard, stills and a sheet of all seals (also with `TOUCH=1` at both phone sizes) |
 | `tools/cats.mjs`, `tools/page/cats.js PART=clear\|reach\|flow\|shots ONLY=` | Lucky cats: places against the roads and all that stands there, pay, saves (Node, exits with 1); in the game: nothing inside a cat and each seen from the road, every one driven to from 100 m, the paw, the line, the gold cat, stills |
 | `tools/lot.mjs`, `tools/page/lot.js PART=screens\|race\|drive` | The second-hand lot: prices, chapters, laps against their class, swaps, saves, events (Node, exits with 1); in the game: dealer, garage, book and cards as whole pages, buying by the buttons; the truck race and that the next race has its own cars; both time trials driven |
+| `tools/dyno.mjs`, `tools/page/dyno.js` | Dyno figures against a straight-line drive (Node, exits with 1); in the game: the screen, before and after, the garage's sell buttons, the car book |
+| `tools/sell.mjs [N]`, `tools/page/testdrive.js PART=all\|stills` | Selling: random buy, sell, stake and reload, money and references (Node, exits with 1); test drives ended every way with nothing counted, stills |
 | `tools/sheet.py`, `tools/diff.py` | Contact sheet, image difference |
 
 A headless browser renders at about 1 fps, so fades and countdowns take many real seconds: wait for state, never for time, or step the campaign by hand with `camp().update(1/60)`. `?dev` in the URL turns the loop off. It cannot judge real frame rate, sound or handling feel: say so instead of guessing.
@@ -264,6 +266,9 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 | js/lot.js | The second-hand cars as data: `LOT_IDS`, cars, swaps, `LOT_FROM` (chapter), `LOT_SAYS`, book goals, their three events |
 | js/lotcars.js | Their bodies, in the way of js/fleet.js |
 | js/lotcabins.js | Their cabins, in the way of js/interiors.js |
+| js/testdrive.js, testdrive.css | Test drives from the dealer (`camp.tdrive`): start, clock, the salesman's lines, giving your car back |
+| js/dyno.js, js/dyno-ui.js, dyno.css | The dyno: figures from drive.js (pure, Node); the print-out screen |
+| js/sell.js | Selling a car: price, who may be sold, the save's `sold` (pure, Node) |
 
 ## Things that bite
 - Menu colours: write `var(--ui-row, #2b2340)` in the menu CSS, not the bare colour: styles/city.css sets them for `.cm[data-look]`, and a new screen gets them by itself.
@@ -369,6 +374,10 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 - A cabin's `hood.cup` moves the boost gauge where a pillar or a wide hood would hide it.
 - `hand` in slips.js is steep for a slow car: 0.05 is about 100 m at the end of a race.
 - tools/seasons.mjs and tools/legend.mjs now also leave out events with `only`, which come after theirs.
+- While `camp.tdrive.on`, `Campaign.update` does nothing but `tdrive.step`, as in a jump. Anything that should go on meanwhile needs a line there.
+- A car that can be sold can be missing from `state.cars`: never assume an id there. A new thing that keeps a car id must be handled in `sellCar` (career.js) and tried by tools/sell.mjs.
+- A barn find is put back into the garage on load unless `state.sold` has it.
+- A change to Body.step's gear shift or forces changes the dyno; run tools/dyno.mjs.
 - A placeholder cars file (cars-stub.js) and districts/stub.js document the interfaces; 2d-prototype/ is the first version, kept for reference.
 
 ## Saving usage

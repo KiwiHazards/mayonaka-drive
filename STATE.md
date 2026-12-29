@@ -86,6 +86,32 @@ Not checked by a person:
 - A player's car wider or longer than the Tsubame was not driven to the cats (the Node test uses the narrowest car's width).
 - The automatic driver touches a wall lightly on the way to two cats (office, shrine).
 
+
+
+## Test drive, dyno, selling (task 52)
+- Test drive: at Harbour Motors, "Test drive" beside "Buy" for any car you do not own. Ninety seconds in it, stock, with traffic, outside the shop. The clock is under the speed (over it on a desk); Enter, the button or the pause menu brings it back early. Nothing counts and a crash costs nothing. Back at the dealer, on that car, the salesman says one line about how you drove.
+- Dyno 馬力測定: under the car you are in, in the garage. Power and torque over revs, peak figures, 0-100, 0-400 m, 100-200 and top speed from the game's own physics, on a print-out. The second colour is the last run of this visit, or the car as built. The engine is heard while the rollers turn.
+- Selling: "Sell" in the garage for any car but the one you are in, your last one, a legend, one staked and a slip prize. Price 60% of what it is worth, to the nearest ¥1,000. Parts, paint and setup go; its page and story stay, marked sold. A sold model bought again is a new car. A sold barn find does not come back.
+- Save: `state.sold = {id: {tale?}}`, only once something is sold.
+- A found car is worth all its restoring steps plus parts bought beyond those it came with, so restoring one and selling it loses money. A car still being restored cannot be sold.
+
+| Check | Result |
+|---|---|
+| `tools/dyno.mjs` | Seven cars and three tuned, within 0.80% of a straight-line drive at 60, 120 and 144 frames |
+| `tools/page/dyno.js` at 1280x720, 390x844, 844x390 | All seven against the campaign's own drive: 0.00% apart at 60 frames; before and after, selling, the car book |
+| `tools/sell.mjs 3000` | 3,000 sequences of 80 moves: money always added up, no broken reference; old and broken saves |
+| `tools/page/testdrive.js` | Six cars timed out, key, button, pause menu, crash, ended from outside: save, money, car and counts as before |
+| `buys.mjs`, `parts.mjs`, `slips.mjs 2000`, `history.mjs`, `jumpin.mjs`, `jumpin.js` cycle and rules | Pass |
+| `check.sh quick`, `keys`, `casual` against the live build; `physics.mjs`; `touch.mjs` both phone sizes | Pass; casual 0.0; physics identical |
+
+One limit: at 30 frames a second the car itself is up to 1.6% off the dyno's times, because gear shifts are counted in whole frames. That is the game's physics as it was; the dyno uses steps of 1/60.
+
+Not checked by a person:
+- A real phone or gamepad; how the engine on the dyno sounds; how the test drive feels.
+- The automatic driver in the page test hits walls and traffic a lot, so only the wall line was seen in a real run; the other salesman lines were not each seen in the game.
+- Tonight's list may still ask for a model that has just been sold, until the next night.
+- Whether 60% is a good price for the economy.
+
 ## Rewind
 Hold Backspace (X held on a gamepad, or the button by the minimap for three seconds after a crash) and the last eight seconds
 run backwards at 1.5 times; let go to drive on. Free in free roam, three times in races, time trials, drift events and tofu

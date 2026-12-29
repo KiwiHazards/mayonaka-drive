@@ -2,6 +2,7 @@
 // all: every car at the dealer driven and timed out, brought back by key, button and the pause menu, ended from outside; after each,
 // your car, the counts, the money and the save are as before; no event starts meanwhile. stills: the dealer, the drive, the line after.
 const { CAR_IDS, ALL3 } = await import('./js/career.js'),
+  { LOT_IDS } = await import('./js/lot.js'),
   { HULL } = await import('./js/crash.js'),
   part = 'PART',
   b = C.body;
@@ -101,7 +102,8 @@ const back = (id, before, how) => {
 };
 
 if (part === 'all') {
-  const others = CAR_IDS.filter(id => !C.career.owns(id));
+  C.career.chapter = () => 5; // the whole lot is in
+  const others = [...CAR_IDS, ...LOT_IDS].filter(id => !C.career.owns(id));
   for (const id of others) {
     openRow(id);
     const before = mine();
