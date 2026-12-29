@@ -3,6 +3,7 @@
 // twice and an older save has its share) less what has been spent (state.proto.spent).
 import { DONE, FINDS, modelOf } from './finds.js';
 import { MOD_IDS } from './myths.js';
+import { registerSwaps } from './lot.js';
 
 export const BOSSES = ['boss1', 'boss2', 'boss3', 'boss4', 'final'];
 /** The level of a prototype part, and its price as a share of the car's */
@@ -105,6 +106,7 @@ export const SWAPS = {
     voice: 'vee',
   }),
 };
+registerSwaps(SWAPS, swap); // those of the second-hand lot, not listed with the seven
 export const swapOf = id => SWAPS[modelOf(id)] || null;
 const rows = {};
 /** The car's row with the swapped engine in it */

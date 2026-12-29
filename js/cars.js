@@ -2146,7 +2146,7 @@ function heroCabin(
       st(RED, 2.2);
       m.box(s * 0.4 + s * 0.075, 0.996, 1.279, 0.012, 0.008, 0.004, '');
     }
-  } else {
+  } else if (rear !== 'cab') {
     // dark bulkhead, then carpet under the rear glass down to the tail
     st('#1b1318');
     m.quad([-0.68, 0.2, 0.92], [0.68, 0.2, 0.92], [0.68, 0.84, 0.92], [-0.68, 0.84, 0.92]);

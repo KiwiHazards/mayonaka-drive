@@ -16,6 +16,9 @@ const DOOR = {
   shuten: [-0.5, 0.62],
   hannya: [-0.84, 0.36],
   kaguya: [-0.78, 0.36],
+  hakobi: [-1.28, -0.1],
+  shirakaba: [-0.68, 0.45],
+  shinkiro: [-0.95, 0.36],
 };
 const ANCHOR = 'vec3 spec,amb=';
 const UNIFORMS = 'uniform vec4 uMarks, uPanels, uShape; uniform float uSill;\n';
