@@ -92,7 +92,7 @@ export default {
   /** The front door's shut lines, z along the car (js/wear.js) */
   door: [-0.6, 0.42],
   /** Door mirrors (js/mirrors.js): a round bullet on a short arm */
-  mirror: { w: 0.15, h: 0.11, d: 0.13, n: 2.3, nose: [0.03, -0.01], toe: 0.1, arms: 1, thick: [0.016, 0.03] },
+  mirror: { w: 0.15, h: 0.11, d: 0.13, n: 2.3, nose: [0.03, -0.01], toe: 0.1, out: 0.05, arms: 1, thick: [0.016, 0.03] },
   /** Where bought parts go (js/fitted.js): the bumpers' lower edges, the intercooler, the end of a new tailpipe, the rear plate [y, extra z, width];
    *  and what kind of car it is for them */
   parts: {

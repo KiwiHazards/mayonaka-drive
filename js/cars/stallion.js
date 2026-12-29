@@ -67,7 +67,7 @@ export default {
       'stallion1',
       'duel',
       'q3',
-      { dist: 402, pace: 0.985, drag: true, closed: true },
+      { dist: 402, pace: 0.998, drag: true, closed: true },
       null,
       'A quarter mile, American',
       'アメリカ式ゼロヨン',
