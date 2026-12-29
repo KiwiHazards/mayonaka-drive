@@ -3,7 +3,10 @@
 // rate: each event RUNS times at each pace: place, caught or not, time, racers stopped, blocks passed without a touch, takes
 //   the wide gap (and its spikes) unless TIGHT=1. No car may be inside another for longer than a step.
 // rules: every way one can end, a rival caught, a rival through a gap and one who is not, you through each gap, tools,
-//   medals and pay, the save, a rewind. shots: stills.
+//   medals and pay, the save, a rewind.
+// shots: stills with the real HUD (also with TOUCH=1 W=390 H=844: nothing may lie over the middle of the road).
+// cost: draw calls of the heaviest frame against 550. trace: one race written down every two seconds.
+// The other arguments must be given every time, as in the line above: their names are replaced in this file.
 const { profile } = await import('./js/drive.js'),
   { EVENTS } = await import('./js/career.js'),
   H = await import('./js/hotrace.js');
@@ -533,6 +536,7 @@ if ('PART' === 'rules') {
   ok(c.state.done.hot1?.medal === 'gold', 'the gold stays');
   C.roam();
   ok(!C.hot && !C.rivals.some(r => r.cop), 'after the result no police car is left');
+  // a film of it is tried by tools/page/replay.js PART=exact ONLY=hot1: the police cars are rivals on its tape
   // nothing new in the save but what an event and a chase got away from leave there
   ok(!Object.keys(c.state).some(key => /hot|pursuit/i.test(key)), `no field of its own in the save (${Object.keys(c.state).length} keys)`);
 }
@@ -707,6 +711,63 @@ if ('PART' === 'shots') {
   }
   out.push(...shots);
   ok(!shots.some(x => /OVER THE ROAD/.test(x)), 'nothing lies over the middle of the road in any still');
+}
+if ('PART' === 'cost') {
+  // draw calls and triangles of a whole frame of the showpiece with everything in sight at once: five rivals, four police
+  // cars after them, two across the road with the strip, the helicopter, rain. And the same frame without the police
+  const r = D.pipe.r,
+    draw = r.render,
+    sum = [0, 0];
+  r.render = (scene, cam) => {
+    const i = r.info.render,
+      n = i.calls,
+      t = i.triangles;
+    draw.call(r, scene, cam);
+    sum[0] += i.calls - n;
+    sum[1] += i.triangles - t;
+  };
+  const frame = () => {
+      D.rig.snap = true;
+      D.frame(0.016, false);
+      sum[0] = sum[1] = 0;
+      D.frame(0.016, false);
+      return [sum[0], Math.round(sum[1] / 1000)];
+    },
+    hold = (sec, gas = 0) => {
+      for (let n = 0; n < sec * 60 && !res; n++) {
+        S.t += dt;
+        C.read = () => Object.assign(C.inp, { gas, brake: 0, steer: 0, hand: 0, nos: 0, up: 0, down: 0 });
+        C.update(dt);
+      }
+      delete C.read;
+    },
+    put = (q, ahead, lat, v) => ((q.gone = C.gone + ahead), (q.g = (((C.g0 + q.gone) % C.loop) + C.loop) % C.loop), (q.lat = q.to = lat), (q.v = v), (q.vl = 0));
+  D.rig.set(0);
+  for (const id of ['hot6', 'hot3']) {
+    begin(id);
+    for (let n = 0; C.mode === 'grid' && n < 1500; n++) hold(dt, 0);
+    const h = C.hot;
+    h.joinAt = 0;
+    hold(1, 1);
+    let n = 0;
+    while (h.k.bs < 2 && !res && n++ < 90 * 60) drive(0.9, 0);
+    const B = h.blocksAt[h.k.bi];
+    jump(B.at - C.gone - 60, -2.1, 30);
+    h.k.heat = h.d.heat;
+    h.racers.forEach((q, i) => put(q, 12 + 8 * i, [-5.4, 2.1, -2.1, 5.4, 0][i % 5], 30));
+    h.units.filter(u => u.duty === 1).forEach((u, i) => (put(u, -8 + 9 * i, [5.4, -5.4, 2.1, -2.1][i % 4], 30), (u.rest = u.fool = 60)));
+    hold(0.3, 0.6);
+    const near = h.units.filter(u => u.duty && Math.abs(u.gone - C.gone) < 90).length,
+      all = frame();
+    await snap(`cost-${id}`);
+    for (const u of h.units) u.o.group.visible = false;
+    const none = frame();
+    for (const u of h.units) u.o.group.visible = true;
+    out.push(`${id}: ${all[0]} draw calls, ${all[1]}k triangles with ${h.racers.length} rivals, ${near} police cars within 90 m${C.heli.on ? ', the helicopter' : ''}${C.ev.rain ? ', rain' : ''}; ${none[0]} calls, ${none[1]}k with the police cars hidden`);
+    ok(all[0] <= 550, `${id}: no more than 550 draw calls (${all[0]})`);
+    C.roam();
+  }
+  r.render = draw;
 }
 if ('PART' === 'trace') {
   // one race written down: every two seconds where everybody is, and every message as it comes

@@ -190,15 +190,19 @@ const SCEN = {
   // block is being put up and one racer is close to being stopped
   pursuit: {
     setup: event('hot1', () => {
-      b.place(1300, -2.1, 34);
+      const H = C.hot,
+        by = H.blocksAt[0].at - 420 - C.gone, // the first block is called inside the stretch that is rewound
+        put = (r, ahead, v) => ((r.gone = C.gone + ahead), (r.g = C.G(S.di, b.s + ahead)), (r.v = v));
+      b.place(b.s + by, -2.1, 34);
+      C.gone += by; // a jump is not counted by itself
+      C.lastG = C.G(S.di, b.s);
       C.sync(0);
-      const H = C.hot;
-      H.racers.forEach((r, i) => ((r.g = C.G(S.di, b.s + 14 + 10 * i)), (r.gone = r.g - C.g0), (r.v = 34)));
+      H.racers.forEach((r, i) => put(r, 14 + 10 * i, 34));
       H.joinAt = 0;
       one();
       one();
       const u = H.units.find(x => x.duty === 1);
-      if (u) ((u.g = C.G(S.di, b.s - 22)), (u.gone = u.g - C.g0), (u.v = 38), (u.lat = -5.4));
+      if (u) (put(u, -22, 38), (u.lat = -5.4));
       H.racers[0].nab = 4.6;
     }),
     pilot: lane(-2.1, 34),

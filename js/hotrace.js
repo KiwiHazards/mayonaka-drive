@@ -522,8 +522,7 @@ export class HotRace {
       }
       const boss = BOSSES.has(q.r.id);
       if (boss) q.nab = min(q.nab, 3);
-      // shoved out by you with one of them in sight, or boxed for long enough
-      // shoved out by you with one of them near: theirs, whatever they have stopped already
+      // boxed for long enough; or shoved out by you with one of them near: then theirs, whatever they have stopped already
       if (!boss && q.down > 0 && by && far < 90) this.bust(q, by, 'shove');
       else if (!boss && q.nab >= 6 + (q.skill - 0.8) * 30 && k.busts < most) this.bust(q, by);
       else if (k.busts >= most) q.nab = min(q.nab, 3); // they have stopped all they may
