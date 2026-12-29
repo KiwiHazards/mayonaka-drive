@@ -737,7 +737,7 @@ function frame(dt, full) {
     calm,
     film: S.camp && !S.photo ? camp.replay.film || camp.takedown.film || camp.jump.film : null,
     big: S.camp ? camp.jump.big : 0,
-    tall: S.camp ? camp.jump.tall : 0,
+    tall: S.camp ? camp.jump.tall || hero.tall || 0 : 0,
     door: S.camp && camp.door.open,
   });
   tendTower();
