@@ -14,6 +14,48 @@ Newest part: lessons and How to play, a clean screen while driving, the race map
 
 
 
+## The Wangan line (task 45, part C)
+- The Wangan line (湾岸線, `di` 7, road `wangan`, js/wangan.js) is the first new place of the big map: 14.5 km from Tokyo
+  Bay towards Yokohama, 13.9 km of it open, three lanes each way (20.3 m between the walls), bends of 1500 m and wider,
+  4 % at the steepest. Free roam and its own events only, campaign only, never in casual mode.
+- **Out:** on the Tokyo Bay boulevard the kerb lane opens into an exit at s 2103 (gore at 2212), just before the tunnel,
+  announced by two boards (湾岸線 横浜, at s 1853 and 2088) and one at the gore. The slip road is 387 m and goes into
+  the hill through a portal of its own beside the tunnel's; its bend (radius 90 m, good for about 100 km/h) is covered
+  from 110 to 283 m, and the change of world happens in the middle of the cover. It joins the Wangan's kerb lane at
+  s 590. No fade, no teleport.
+- The exit stands in the one stretch of the boulevard's kerb with room: behind the drift zone's last gate (2070) and
+  before the cat `harbour` (2245), 30 m clear of both. So its lane opens in 50 m and does not run beside the others for
+  45 m first, as the four in the city do. Nothing that existed was moved: no cat, no zone, no gate.
+- **Back:** towards Tokyo the road ends in the usual tunnel: the inner lane comes out on Tokyo Bay, the kerb lane on
+  Yasukuni-dori. Nobody enters the Wangan by tunnel. In an event the exit on the boulevard is shut by a row of blocks.
+- Along it, from the city: container port with cranes and ships (1250 to 2150), toll gate with five islands to thread
+  (2330), airport with hangars, tower, terminal, aircraft on the apron and four coming in across the road (3100 to 4750),
+  the tunnel under the fairway with two rows of lamps every 11 m (5330 to 6520, no barrier in it), the works with columns,
+  tanks, chimneys, two flares and two pipe bridges (6750 to 8450), two cable-stayed bridges 26 m up with a low wall in
+  the middle (9443 to 10850), Yokohama across the water with its wheel (11200 to 12700), the closed exit to Daikoku
+  (12950, left), hills with houses, and the shut end (14143). Seven sign bridges, five invented firms on boards.
+- Traffic is js/fartraffic.js: lorries and buses keep to the kerb lane, nobody changes lane in the toll gate, a queue at
+  the shut end.
+- To do there: three speed traps at the end of `TRAPS` (`trap-haneda` s 3600, `trap-tube` s 5925, `trap-span` s 10150),
+  and two events at the end of `EVENTS`, both `beside`, `late` and `far`: `wangan1` "Under the fairway" (chapter 3, class A
+  or lower, 5820 m in light traffic, pays 1.95 M) and `wangan2` "Top end" (chapter 4, any class, 6200 m of empty road,
+  pays 3.56 M). The top speed run is a timed run on an empty road, not a new kind of event. Par times come from
+  `career.parFn`.
+- Rewind is off out there, in free roam and in the events ("Not on this road yet"). No police, battles, takedowns,
+  rivals, meet, garage or dealer on it.
+- The road is built in six parts on the way; meshes more than 3.3 km along the road are not drawn. When the car is put
+  where nothing stands yet (an event start), building takes 30 ms a frame instead of 3 until it does.
+- The land beside a far road faced down since part A (js/districts/far.js): turned over. The Chuo Expressway's hills
+  show now.
+- Measured (headless, software rendering, another headless browser at work on the machine most of the time):
+  draw calls 133 to 326 (limit 550), triangles 89k to 353k (limit 1.1 M); 589 geometries and 33 textures with the place
+  up against 318 and 23 without; after five visits everything of the place is given back but two shapes that every
+  visit uses again. The longest frame of building was 30 to 58 ms: see the report.
+- Left: places for part I (the coast road goes straight on behind the wall at s 14143, through the tunnel that already
+  stands there) and part D (Daikoku leaves at s 12950 on the left, where the rings and the closed sign stand).
+
+After the join the low wall in the middle of the two bridges was taken out (js/wangan.js): the guidance line sent a car facing the wrong way through it, and it stood 0.23 m from the inner lane. Nothing stands between the two ways now, as everywhere in the campaign.
+
 ## Bounty and the wanted board (task 54 part B)
 - **Bounty 懸賞金.** A free roam chase you get away from is worth a bounty, worked out from its report (js/wanted.js `bountyOf`): what the heat reached is worth (¥30,000 to ¥320,000), ¥300 a second times the heat for the first five minutes, ¥50,000 and ¥10,000 a heat level for every unit put out, ¥40,000 for a road block passed, ¥15,000 for spikes missed. Caught: nothing, the fine as before. An event's chase: nothing. It is fame, not money: `state.wanted` holds the total, the count and the five best chases, only once there is one. It stands under the report card (on a phone on its side, beside it) and in Records.
 - **Wanted level 手配度**, 1 to 10 from the total (table in docs/reports/54b.md). Each level gives one thing, and none of them changes a race: a sticker, the tools' second and third levels (your own, in a free roam chase only: a jammer of 12 and 15 s, a pulse of 60 and 75 m, decoys of 10 s and then two sets), a black plate frame, the paint Getaway 逃げ足 (number 14), and at level 10 the ready-made design Black and white パンダ for any car. The level starts nothing and makes nothing harder.
@@ -106,6 +148,8 @@ Rewind is off on the Chuo Expressway ("Not on this road yet"): its traffic is no
 Joined later the same day, on the branch only and not on `main`: task 53 part B (three cars and a rival). Run with them in, all passing: check.sh quick, casual 0.0 in 18 frames, car.mjs for all thirteen (227 checks), lot, history, messages, meetsave, stamps, cups, chase, car.mjs browser for the Kamome and the Fubuki. touch.mjs passed at both phone sizes on the build that went live.
 
 Then task 54 part B (bounty, wanted levels, the board, police boxes), also on the branch only. Run with it in, all passing: check.sh quick, casual 0.0 in 18 frames, keys and saves, touch at 390x844, wanted (123,299 checks) and its saves read back whole, car.mjs for all thirteen, lot, chase, livery, messages, meetsave, stamps, nightly, history, cups, sell 200, slips 300; in the game page/wanted.js PART=flow (50 of 50) and page/chase.js PART=flow. For the join the new rival Isao got his two lines for the board, and tools/wanted.mjs counts the cast from the people of js/messages.js instead of a fixed 15.
+
+Then task 45 part C (the Wangan line), on the branch only. tools/leadline.mjs fails at the default seed with it in (two lines closer than half a car to an edge, 1.27 m at most); the build before it fails the same check at seeds 2 and 3 (5.27 m), so the weakness is older than the road and is not put right.
 
 Not run on the joined build: soaks, touch, the police, patrol and slip road tests in the game, the cups' and school's drives, events.js, rewind exact.
 

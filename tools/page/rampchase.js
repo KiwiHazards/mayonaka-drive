@@ -37,7 +37,7 @@ let kept = 0,
   off = 0,
   stuck = 0,
   slow = 0;
-for (const X of N.RAMPS)
+for (const X of N.RAMPS.filter(x => !x.far)) // (nobody hunts on the one out to the Wangan line)
   for (const way of [1, -1])
     for (const [v, traffic] of [
       [16, false],

@@ -6,6 +6,7 @@ import { ROAD, RAMPS, RING, DOWN, WALL, streets, signal } from './net.js';
 import * as M from './ramps.js';
 import { buildEnd, carve } from './districts/ramps.js';
 import { hull, box } from './crash.js';
+import { lonely, homeRoad } from './places.js';
 
 const { sin, cos, abs, min, max, hypot, PI } = Math,
   sg = x => (x < 0 ? -1 : 1),
@@ -62,7 +63,7 @@ export function move(b, road) {
       b.psi = wrap(b.psi + turn.a);
       return to.id;
     }
-  } else if (R.ring) {
+  } else if (R.ring || R.far?.slip) {
     const X = beside(road, b.s);
     if (!X || !M.offRing(b, X)) return null;
     to = X.rh;
@@ -121,12 +122,18 @@ export class Onramps {
   /** Everything of world di, built once */
   build(di) {
     const w = this.camp.E.worlds()[di];
-    if (this.sets[di] || !w || di > DOWN) return this.sets[di];
+    if (di > DOWN) {
+      // a place of the big map builds its own end of a slip road, and is taken down again: what it has now
+      if (!w?.ends) return (this.sets[di] = undefined);
+      if (this.sets[di]?.w !== w) this.sets[di] = { w, ends: w.ends, lights: null, rms: w.rms, was: w.lights, open: null };
+      return this.sets[di];
+    }
+    if (this.sets[di] || !w) return this.sets[di];
     const ends = [],
       roads = w.rms || [w.rm]; // the roads keep their surface
     for (const X of RAMPS) {
       const R = [X.rh, X.rc].find(r => r.di === di);
-      if (!R) continue;
+      if (!R || (X.far && R !== X.rh)) continue;
       const e = buildEnd(X, R.end, X.ringPath, (x, z) => this.busy(X, di, x, z));
       e.X = X;
       e.R = R;
@@ -230,6 +237,7 @@ export class Onramps {
     this.open(true);
     const l = [];
     for (const di in this.sets) {
+      if (!this.sets[di]) continue;
       for (const e of this.sets[di].ends) e.deep.visible = true;
       if (this.sets[di].ends.length) l.push(this.sets[di].w);
     }
@@ -239,7 +247,7 @@ export class Onramps {
   open(v) {
     this.shown = streets.ramps = v;
     if (v) this.order ||= [...this.camp.E.traffic];
-    for (let di = 0; di <= DOWN; di++) this.dress(di);
+    for (let di = 0; di < this.camp.E.worlds().length; di++) if (di <= DOWN || this.camp.E.worlds()[di]?.ends) this.dress(di);
     if (!v) this.give();
   }
   /** Bring one world up to date */
@@ -250,7 +258,7 @@ export class Onramps {
     if (!o || !o.ends.length || o.open === this.shown) return;
     o.open = this.shown;
     for (const e of o.open ? o.ends : [...o.ends].reverse()) {
-      e.group.visible = o.open;
+      e.group.visible = o.open || di > DOWN; // out there the lane stays, shut by a row of blocks
       e.gap.on(o.open);
     }
     const { w } = o;
@@ -307,7 +315,7 @@ export class Onramps {
     camp.E.setRoad(to);
     camp.passed = {};
     camp.marks();
-    camp.E.fx.setGround(ROAD[to].ramp ? this.ground : null);
+    camp.E.fx.setGround(ROAD[to].ramp ? this.ground : camp.E.worlds()[camp.E.S.di]?.ground || null);
     return true;
   }
   /** Height of the road under a point, for smoke and tyre marks */
@@ -342,6 +350,8 @@ export class Onramps {
         v.set(q.x + x * c - z * n, v.y - p.y + q.y, q.z + x * n + z * c);
       };
     for (const t of camp.E.traffic) if (t.on) camp.drop(t);
+    // between two expressways the same cars drive on: they are on the other half now
+    if (X.other) for (const q of this.cars) if (q.X === X) q.X = X.other;
     camp.E.enter(T.di, T.id);
     this.dress(T.di);
     put(rig.pos);
@@ -364,6 +374,7 @@ export class Onramps {
       { S } = E;
     for (const di in this.sets) {
       const o = this.sets[di];
+      if (!o) continue;
       for (const e of o.ends) {
         const here = o.open && +di === S.di && X === e.X,
           u = here ? this.u : 0,
@@ -399,7 +410,7 @@ export class Onramps {
   /** The colour of the air goes over from one world's to the other's under the cover */
   tint(X, w) {
     const A = w,
-      T = this.camp.E.worlds()[w === this.camp.E.worlds()[DOWN] ? X.rh.di : DOWN];
+      T = this.camp.E.worlds()[X.other ? X.other.rh.di : w === this.camp.E.worlds()[DOWN] ? X.rh.di : DOWN];
     if (!T) return;
     this.tinted = true;
     this.sky(A, T, 0.5 * (1 - clamp((abs(this.u - X.mid) - 4) / 50, 0, 1)));
@@ -456,7 +467,7 @@ export class Onramps {
       at = t => (this.order.includes(t) ? this.order.indexOf(t) : 99);
     if (this.order) traffic.sort((p, q) => at(p) - at(q));
     this.order = null;
-    if (ROAD[S.road]?.ramp) setRoad(S.di < DOWN ? RING[S.di] : 'hibiya');
+    if (ROAD[S.road]?.ramp) setRoad(S.di < DOWN ? RING[S.di] : homeRoad(S.di));
     this.arrive();
   }
   /** Somewhere else all at once */
@@ -481,7 +492,7 @@ export class Onramps {
   // ---------- traffic ----------
   /** While the player is on the upper road the ring's traffic runs on by itself, and sees a ghost of him far to the side */
   ghost() {
-    if (!this.on || this.camp.E.S.di >= DOWN) return null;
+    if (!this.on || (this.camp.E.S.di >= DOWN && !this.on.far)) return null;
     const e = this.eye,
       b = this.camp.body;
     e.s = clamp(this.ringS, 0, this.on.ringPath.len);
@@ -522,12 +533,13 @@ export class Onramps {
   rise(traffic) {
     const { S } = this.camp.E,
       b = this.camp.body,
-      down = S.di === DOWN;
-    const X = RAMPS.find(x => (down ? x.exit : !x.exit && x.ring === RING[S.di]));
+      down = S.di === DOWN,
+      ring = RING[S.di] || (this.sets[S.di] ? homeRoad(S.di) : null); // the expressway here, out on the big map too
+    const X = RAMPS.find(x => (down ? x.exit && !x.far : !x.exit && x.ring === ring));
     let best = null,
       d = 1e9;
     for (const x of RAMPS) {
-      if (down ? !x.exit : x.exit || x.ring !== RING[S.di]) continue;
+      if (down ? !x.exit || x.far : x.exit || x.ring !== ring) continue;
       if (this.on === x) return;
       const R = down ? x.rc : x.rh,
         p = R.path.at(down ? R.len : R.len),
@@ -804,10 +816,11 @@ export class Onramps {
   }
   /** After the player's world changed: count everybody's place in it where the two overlap; too far off, and they have lost him */
   follow() {
+    const far = lonely(this.camp.E.S.di); // nobody hunts out there
     for (const h of this.camp.hostiles) {
       if (!h.on) continue;
-      this.relabel(h);
-      const g = this.gap(h);
+      if (!far) this.relabel(h);
+      const g = far ? null : this.gap(h);
       if (g === null || g > 420) {
         h.lost = true;
         h.leave();

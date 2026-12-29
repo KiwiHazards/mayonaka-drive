@@ -29,7 +29,7 @@ Plans for the next features, taken from the best racing games and some that are 
 | 42 | [One save on every device](42-save-sync.md) | medium | done |
 | 43 | [Choose your own keys](43-keys.md) | small | done |
 | 44 | [A second car meet](44-second-meet.md) | medium | done |
-| 45 | [The big map](45-map-expansion.md) | very big, in nine parts | part A built in part (docs/reports/45a.md: the Chuo Expressway, 6 km), parts B to I not begun |
+| 45 | [The big map](45-map-expansion.md) | very big, in nine parts | part A built in part (docs/reports/45a.md: the Chuo Expressway, 6 km), part C built (docs/reports/45c.md: the Wangan line, 14.5 km), parts B and D to I not begun |
 | 46 | [The second-hand lot: three new cars](46-used-lot.md) | big | done |
 | 47 | [Driving school](47-driving-school.md) | big | done |
 | 48 | [Speed zones and drift zones](48-zones.md) | medium | done |

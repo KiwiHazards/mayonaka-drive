@@ -190,7 +190,7 @@ function cityLine(e) {
       end = len - arc.before;
     }
     const lane = x => {
-      let v = ROAD[l.road].lane?.(l.a + l.dir * x) ?? LANE; // a narrow road has its own
+      let v = (ROAD[l.road].far ? null : ROAD[l.road].lane?.(l.a + l.dir * x)) ?? LANE; // a narrow road has its own; on a road of the big map `lane` is the lorries'
       if (l.branch) v += (KERB - LANE) * ease((x - (len - 190)) / 110);
       if (prev?.branch) v += (KERB - LANE) * (1 - ease((x - 20) / 110));
       return -l.dir * v;

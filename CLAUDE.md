@@ -131,6 +131,8 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/school.mjs [IDS=a4,s2] [ONLY=rules\|drive]`, `tools/page/school.js PART=drive\|rules\|shots [IDS=]`, `tools/schooldriver.js`, `tools/school-sim.mjs` | Driving school. Node: rules, medals, pay once, saves, and a driver with on/off keys who must reach every gold (about 5 minutes, exits with 1). In the game: every test driven to a medal, every way to fail, going again, your own car back to the last number, draw calls, pictures. The driver; the campaign's own driving without a browser |
 | `tools/cups.mjs`, `tools/page/cups.js PART=flow\|rate\|rewind\|shots`, `rate CUPS=sodium+neon PACES=[0.9,1] TRIES=10 CARX=auto TUNE={}`, `shots WHAT=menus\|road\|shelf` | Night cups: points, ties, the save at every moment, broken saves, pay once (Node, exits with 1); in the game: a whole cup with real reloads and buttons, how often the automatic drivers win, rewind in a round, stills (W, H, TOUCH) |
 | `tools/wanted.mjs [RUNS=300] [SEED=1]`, `tools/page/wanted.js PART=flow\|shots` | Bounty and the wanted board. Node: bounty from random reports, the levels and how many chases they take, every prize exactly once, tools no worse and `TOOLS` untouched, the board over months and chapters, who leaves a message, old and broken saves, `reads`, the police boxes 30 m clear of everything else at a kerb, no chance drawn (exits with 1). In the game: caught and away, the card, nothing under it (run it with TOUCH=1 at both phone sizes too), an event gives nothing, two decoys, the board and the frame at the bar, Records, the boxes (nothing of the world inside, seen from the lane, one mesh, painted again only for a change), the message; stills |
+| `tools/page/wangan.js PART=way\|drive\|fast\|memory\|events\|shots SPEED=60 TIMES=5 ONLY=03-toll,06-tube` | The Wangan line in the game: out by the slip road and back by the tunnel in every lane; the whole road both ways in traffic and flat out (bad values, leaving the road, cars in one another, lorries out of the kerb lane, draw calls and triangles every 400 m against 550 and 1.1 M, the longest frame of building); in and out TIMES times with every geometry that stays on the card named; the three traps and two events driven; stills |
+| `tools/places.mjs`, `tools/net.mjs`, `tools/ramps.mjs` | Now also: the Wangan's length, lanes, heights and bends, its one-way joint and its events' distances, the slip road between two worlds |
 | `tools/sheet.py`, `tools/diff.py` | Contact sheet, image difference |
 
 A headless browser renders at about 1 fps, so fades and countdowns take many real seconds: wait for state, never for time, or step the campaign by hand with `camp().update(1/60)`. `?dev` in the URL turns the loop off. It cannot judge real frame rate, sound or handling feel: say so instead of guessing.
@@ -305,6 +307,9 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 | js/wanted.js, js/wanted-lines.js | Bounty and wanted level, pure (Node): `bountyOf`, `LEVELS`, `PRIZES`, `toolOf` (your tool at your level), `bank` (a chase into `state.wanted`), `board`, `others`, `cleanWanted`, `BOXES` (the police boxes); the rivals' two lines each for the board |
 | js/wanted-ui.js | The lines under the report card, Records, the board and the tools' rows at the bar |
 | js/wanted-world.js | The two police boxes and their notice boards (`camp.chase.boxes`): `raise`, `step`, `shows`, `picture` |
+| js/wangan.js | The Wangan line as data (Node too): `PLACE` (where everything stands, by metres from the city), `ISLE` (the toll islands), `LINK` (the slip road from Odaiba), the road itself from `farRoad` |
+| js/districts/wangan.js | What stands along it, each piece a generator that builds a little a frame: `first` (every sign drawn once), `part(ctx, a, b)` (calls the pieces for a stretch), `planes` (four from a pool), `done` (slip road end, what is hidden when far off). `DRESS` is what js/districts/far.js is given |
+| js/ramps.js `link`, js/onramps.js | A slip road may now join two worlds: an exit on one road and an entry on another that share one covered bend (`X.far`). The four in the city are `RAMPS.filter(x => !x.far)` |
 
 ## Things that bite
 - Menu colours: write `var(--ui-row, #2b2340)` in the menu CSS, not the bare colour: styles/city.css sets them for `.cm[data-look]`, and a new screen gets them by itself.
@@ -503,6 +508,21 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 - `tools/page/flicker.js` does not step the campaign, so the boxes are not there in it: call `C.chase.boxes.raise()` first (tools/out/flicker-boxes.js was a copy with that line).
 - A message of kind `board` never carries an offer. `tell(state, id, kind)` in js/messages.js owes one from outside a race.
 - A new rival who writes messages needs two lines in `BOARD_LINES` (js/wanted-lines.js), at the same place as in `TEXT` of js/messages.js: tools/wanted.mjs compares the order.
+- A far place's events and traps carry `far: true`: tonight's list, the last-events filters of tools/seasons.mjs and tools/legend.mjs and the menu's place name ask it. Events out there are `beside` and `late`.
+- `race()` in campaign.js has no rivals on a far road: it only runs `rules`. An event there is you and the clock.
+- The gold ghost and the racing line keep the lane beside the centre line on a far road: `ROAD[id].lane` there is the kerb lane, the lorries' (js/goldghost.js).
+- `box(x, y0, z, w, h, d, skip)`: `skip` names the faces to leave out; `''` draws all six, and the default leaves the bottom out.
+- A mesh of a far place is hidden beyond 3.3 km only if it has `userData.at` (chunks get it in js/districts/far.js). Something put in one big mesh is either always drawn or, with `at`, gone when its middle is far: build by chunk (`ctx.chunks.at(s)`, `ctx.lands.at(s)`).
+- A piece of a far place must `yield` often: one step is the shortest a frame of building can be. Drawing signs counts too.
+- `w.reach` says how far along a far road stands; js/worlds.js builds with `LATE` (30 ms a frame) while the car is beyond it.
+- A sixth entry of `ISLE` (js/wangan.js) would be a low wall between the two ways on the bridges; it was taken out, because the lines of js/leadline.js know no wall in the middle of a road. js/fartraffic.js `gate` takes only blocks shorter than 60 m for a toll gate.
+- A slip road's site may ask for `lane` (metres it runs beside the others, 45) and `taper` (metres it opens over, 55) and name its own `boards`: the Wangan's exit has `lane: 0, taper: 50` because nothing longer fits between the gate at 2070 and the cat at 2245. Something new on the bay's kerb between 2073 and 2243 clashes with it: `tools/zones.mjs` and `tools/cats.mjs` say so.
+- Its near board stands behind the drift zone's finish gate (s 2088): in front of it, it hid the gate's own board.
+- `tools/leadline.mjs` depends on its seed: with some (2 and 3 before the Wangan, 1 since) a line or two comes closer than half a car to an edge. Not put right.
+- Events of a far place stand before the cars' own events (`only`), which must be last in `EVENTS` (tools/car.mjs).
+- The slip road's covered bend has a radius of 90 m: an automatic driver takes it at 27 m/s or less, and the tunnel home at 40.
+- The planes' height is given over the road at s 3900; nothing taller than a lamp post may stand under their way down (lat 3600 to −640 there).
+- New signs out there: their characters must be in the `jp` string (`方頭` were added).
 - A placeholder cars file (cars-stub.js) and districts/stub.js document the interfaces; 2d-prototype/ is the first version, kept for reference.
 
 ## Saving usage
