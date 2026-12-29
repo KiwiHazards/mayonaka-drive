@@ -27,6 +27,7 @@ const LOOKS = {
   haruka: { room: 'green', hair: ['bun', 'black'], coat: ['navy', 'olive'], young: true },
   isao: { room: 'amber', hair: ['short', 'silver'], coat: ['olive', 'cream'], skin: 'warm', old: true, glasses: true, tired: 1 },
   chiaki: { room: 'violet', hair: ['bun', 'black'], coat: ['wine', 'cream'], lip: '#b8324a', tired: 1 },
+  kuga: { room: 'blue', hair: ['short', 'silver'], coat: ['charcoal', 'cream'], old: true, glasses: true },
 };
 export const CUP_FACES = Object.keys(LOOKS);
 const made = {};

@@ -108,6 +108,12 @@ const TALK = {
     'Fifth gear is patience. Come and sit in it some time.',
     'A Miyabi. Then you also dislike arriving.',
   ),
+  kuga: talk(
+    'Evening. Look all you like. Yes, the engine is at the wrong end.',
+    'You kept your foot in where I lifted. I have told customers that for years.',
+    'Slow in, and then do not change your mind. That is the whole car.',
+    'A Falkner. Then you have met the back of it too.',
+  ),
   sayo: talk(
     'Stay a while. The moon is doing something.',
     'I have been thinking about that corner all week.',
