@@ -407,7 +407,7 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 - A rating is printed with `digits(pi)` (js/myths.js): past X the badge has two digits, `pi` itself has four. `isMyth(id)` before anything that assumes nine parts or a shop price.
 - `HOME` in js/legend.js is a place at the kerb: `tools/legend.mjs` wants it 30 m clear of everything else on its road. A new start spot or marker on Yasukuni-dori can fail it.
 - The keeper is not in `RIVALS`: events with `legend` have `rivals: []`, as those with `shadow` do.
-- `P.legend` must be called every frame it sounds; `camp.legend.room` takes your own engine down.
+- `P.legend` must be called every frame it sounds; `camp.legend.room` takes your own engine down, only while `camp.legend.following`.
 - A stamp is a rule over the save: something that renames or drops a saved field changes what is inked. Run `tools/stamps.mjs`. Never add a count only for a stamp.
 - A new stamp id is fine; never reuse or rename one, `state.stamps.got` holds them. A removed one makes `reads` refuse an older file.
 - The phone's pause menu has five signs across on its side once there are thirteen (end of stamps.css).

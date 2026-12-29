@@ -26,6 +26,7 @@ import { findOf } from './finds.js';
 import { MYTHS, digits, isMyth } from './myths.js';
 import { legendsScreen, modsScreen, ownLook, ownedMyths } from './myths-ui.js';
 import { KEEPER, CAR, PAINT, sings, setSing } from './legend.js';
+import { legendRow } from './legend-world.js';
 import { taxiRecords } from './taxi-ui.js';
 import { chaseFacts, chaseRecords } from './chase-ui.js';
 import { LOT_IDS, LOT_FROM, LOT_SAYS } from './lot.js';
@@ -561,7 +562,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
             career.chapter() > 1 ? item('Legends', '伝説', 'star', () => go('legends'), 'legends') : null,
             item('Records', '記録', 'time', () => go('records'), 'records'),
             stampsItem(item),
-            Object.keys(career.state.finds.at).length || career.state.stash
+            Object.keys(career.state.finds.at).length || career.state.stash || career.state.legend?.asked || career.state.legend?.n
               ? item('Rumours', '噂', 'star', () => go('rumours'), 'rumours')
               : null,
             item('Radio', 'ラジオ', 'note', () => act('radio'), 'radio'),
@@ -1341,7 +1342,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       preview(id);
       return backRoom(id, carName(id), { career, button, panel, badge, statBars, attempt });
     },
-    rumours: () => rumourScreen(findsKit(), tipRows(findsKit())),
+    rumours: () => rumourScreen(findsKit(), [...legendRow({ ...findsKit(), legend: () => act('listen') }), ...tipRows(findsKit())]),
     nightly: () =>
       nightlyScreen({
         ...findsKit(),
