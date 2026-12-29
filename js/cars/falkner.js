@@ -418,7 +418,7 @@ export default {
     return {
       // five dials in a row under one low brow, the big one in the middle
       hood: {
-        shape: t.round(0.252, 0.962, 3.2, x => 0.03 * Math.exp(-((x / 0.09) ** 2))),
+        shape: t.round(0.252, 0.968, 3.2, x => 0.03 * Math.exp(-((x / 0.14) ** 2))),
         thick: 0.014,
       },
       radio: { ...STACK, rect: [-0.075, 0.19, 0.075, 0.226], z: 0.012 },
@@ -504,7 +504,7 @@ export default {
         t.speaker(k, sx, 0.52, -0.16, 0.06, [CHROME, 0.14, 0.9]);
       },
       wheel: {
-        R: 0.19,
+        R: 0.183,
         r: 0.013,
         make(m, R, r) {
           // four spokes in a flat X and a soft pad the size of a hand

@@ -418,7 +418,7 @@ export default {
       red = [1, 0.12, 0.06];
     return {
       // one wide flat brow with a bright edge, as long as the wheel is wide
-      hood: { shape: t.round(0.255, 0.972, 4.5), thick: 0.02 },
+      hood: { shape: t.round(0.255, 0.99, 4.5), thick: 0.02, cup: [0.02, 0.02, 0.02] },
       radio: { ...STACK, rect: [-0.08, 0.2, 0.08, 0.236], z: 0.012 },
       front(k) {
         const { m, st, V } = k;
@@ -440,9 +440,10 @@ export default {
         });
         t.face(k, f, V.DASH, V.DASH);
         st(WOOD, 0.08, 0.5);
-        m.box(-0.2, 0.775, -0.33, 1.02, 0.1, 0.008, '');
+        // the band stops at the hood, so that it never lies over a fitted cluster
+        m.box(-0.31, 0.775, -0.33, 0.8, 0.1, 0.008, '');
         st(BRIGHT, 0.14, 0.95);
-        for (const y of [0.722, 0.828]) m.box(-0.2, y, -0.327, 1.02, 0.006, 0.006, '');
+        for (const y of [0.722, 0.828]) m.box(-0.31, y, -0.327, 0.8, 0.006, 0.006, '');
         t.column(k, V.DASH);
         t.binnacle(k, this.hood, { skin: V.DASH, lip: [CHROME, 0.14, 0.9], trim: null, glow: white });
         // three round dials in the wood, a rally clock in front of the passenger, toggles under the dash
@@ -515,14 +516,14 @@ export default {
         t.speaker(k, sx, 0.46, -0.16, 0.07, [CHROME, 0.14, 0.9]);
       },
       wheel: {
-        R: 0.2,
+        R: 0.19,
         r: 0.011,
         make(m, R, r) {
-          // a big thin rim of wood, three bright spokes each cut by slots, a horn button with the horse left out
+          // a big thin rim of wood, three bright spokes that hang low so the dials show over them, each cut by holes
           t.rim(m, R, r, () => [WOOD, 0.08, 0.6]);
           m.set(BRIGHT, 0.16, 0.95);
-          for (const a of [0, 180, 270]) t.spoke(m, t.polar(a * RAD, 0.03), t.polar(a * RAD, R * 0.98), 0.07, 0.04, -0.03);
-          for (const a of [0, 180, 270]) t.holes(m, t.polar(a * RAD, 0), t.polar(a * RAD, R), [0.4, 0.55, 0.7], 0.011, 0.002);
+          for (const a of [198, 342, 270]) t.spoke(m, t.polar(a * RAD, 0.03), t.polar(a * RAD, R * 0.98), 0.045, 0.03, -0.03);
+          for (const a of [198, 342, 270]) t.holes(m, t.polar(a * RAD, 0), t.polar(a * RAD, R), [0.4, 0.55, 0.7], 0.009, 0.002);
           t.boss(m, 0.04, ['#0c0b0e', 0.04, 0.4]);
           m.set(red, 0.5, 0.6);
           m.box(0, -0.004, 0.012, 0.022, 0.022, 0.002, '');

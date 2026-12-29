@@ -441,7 +441,7 @@ export default {
           [0.215, BASE],
         ]),
         thick: 0.018,
-        cup: [0.015, 0.015, 0.02],
+        cup: [-0.01, 0.03, 0.04],
       },
       radio: { at: [-0.01, 0.6, -0.3], ry: 0.16, rx: -0.3, rect: [-0.08, 0.2, 0.08, 0.24], z: 0.012 },
       front(k) {
@@ -553,10 +553,10 @@ export default {
         m.box(sx * 0.63, 0.86, 0.05, 0.012, 0.012, 0.2, '');
       },
       wheel: {
-        R: 0.172,
+        R: 0.19,
         r: 0.015,
         make(m, R, r) {
-          // small, thick and deep: three bright spokes drilled with holes, a round boss with the bull's horns left out
+          // thick and deep: three bright spokes drilled with holes, a round boss with the bull's horns left out
           t.rim(m, R, r, () => ['#141217', 0.03, 0.35]);
           m.set(BRIGHT, 0.16, 0.95);
           for (const a of [0, 180, 270]) t.spoke(m, t.polar(a * RAD, 0.035), t.polar(a * RAD, R * 0.97), 0.05, 0.03, -0.014);
