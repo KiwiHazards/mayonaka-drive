@@ -1,6 +1,6 @@
 // node tools/ramps.mjs : the slip roads (js/ramps.js) as numbers: bends, climbs, the two halves against each other, the routes over them and the line on the road.
 import { ROADS, ROAD, RAMPS, route, streets, plan } from '../js/net.js';
-import { edge } from '../js/ramps.js';
+import { edge, beside } from '../js/ramps.js';
 import { chart, lay } from '../js/racingline.js';
 let bad = 0;
 const ok = (c, t) => (console.log(`${c ? '  ok  ' : '  FAIL'} ${t}`), c || bad++);
@@ -36,7 +36,9 @@ for (const X of RAMPS) {
   const up = at(X.rh, X.mid).y - at(X.rc, X.mid).y; // the deck is y 0 up there and the street is y 0 down here
   console.log(`${X.id.padEnd(15)} ${X.len.toFixed(0).padStart(5)}  R ${r.toFixed(0)} m    ${(g * 100).toFixed(1)} %    ${(-up).toFixed(2)} m  s ${X.n.toFixed(0)} of ${X.ring}`);
   ok(apart < 1e-6 && turn < 1e-6, `${X.id}: the bend is the same in both worlds, within ${apart.toExponential(1)} m`);
-  ok(g < 0.085 && r > 40 && Math.abs(up + 12) < 0.05, `${X.id}: climbs 12 m, never steeper than 8 %, no bend under 40 m`);
+  // (one between two expressways falls only as far as its drop: both its ends are roads at y 0)
+  if (X.far) ok(g < 0.085 && r > 40 && Math.abs(Math.abs(up) - X.drop) < 0.05, `${X.id}: ${X.drop.toFixed(1)} m between its ends, never steeper than 8 %, no bend under 40 m`);
+  else ok(g < 0.085 && r > 40 && Math.abs(up + 12) < 0.05, `${X.id}: climbs 12 m, never steeper than 8 %, no bend under 40 m`);
 }
 console.log('routes');
 const L = ROADS.filter(r => !r.ramp);
@@ -60,8 +62,16 @@ for (const A of L)
         const o = route(from, to);
         streets.ramps = true;
         n++;
-        if (!r || !o) {
+        if (!r || (!o && !B.far?.slip)) {
           none++;
+          continue;
+        }
+        // (the Wangan line is reached by its slip road alone: shut, there is no way there)
+        if (!o) {
+          const via = r.legs.filter(l => ROAD[l.road].ramp);
+          if (via.length) used++;
+          for (const l of via) seen.add(ROAD[l.road].ramp.id);
+          saved += 0;
           continue;
         }
         const via = r.legs.filter(l => ROAD[l.road].ramp);
@@ -84,9 +94,9 @@ for (const A of L)
             if (l.R.ramp) {
               const s = l.a + l.dir * (q.d[m] - l.d);
               if (Math.abs(q.off[m]) > l.R.half(s, Math.sign(q.off[m] * l.dir)) - 0.9) outside++;
-            } else if (l.slip && l.R.ring) {
+            } else if (l.slip && (l.R.ring || l.R.far?.slip)) {
               const s = l.a + l.dir * (q.d[m] - l.d);
-              if (-q.off[m] > edge(l.slip, s, -99) - 0.9) outside++;
+              if (-q.off[m] > edge(l.came && beside(l.came, s) ? l.came : l.slip, s, -99) - 0.9) outside++;
             }
           }
         }

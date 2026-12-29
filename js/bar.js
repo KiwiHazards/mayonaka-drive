@@ -3,6 +3,7 @@
 import { PEOPLE, SCENES, jobById, played } from './story.js';
 import { TOOLS, SHELF } from './toolbox.js';
 import { FACE_H, FACE_W, barRoom, crest, face } from './faces.js';
+import { toolFacts, wantedBoard } from './wanted-ui.js';
 
 /** What Michiyo says when nobody else has anything to say */
 const HELLO = {
@@ -59,7 +60,7 @@ export function createBar(kit) {
       done = played(career.state.story),
       now = beat.job && !beat.wait ? jobById(beat.job) : null,
       list = [...(now ? [now] : []), ...done.reverse()],
-      sel = TOOLS[open] ? null : list.find(j => j.id === open) || list[0];
+      sel = TOOLS[open] || open === 'board' ? null : list.find(j => j.id === open) || list[0];
     const rows = list.map(j => {
       const fresh = j === now,
         best = career.state.story.best[j.id];
@@ -113,6 +114,11 @@ export function createBar(kit) {
             h('div', {}, h('p', { text: HELLO[mood] }), h('cite', { text: PEOPLE.michiyo.name })),
           ),
           ...rows,
+          // this month's ten best chases, and what your wanted level gives (js/wanted-ui.js)
+          ...wantedBoard(kit, open === 'board', () => {
+            open = 'board';
+            kit.render();
+          }),
           ...counter(),
           beat.wait ? h('p', { class: 'st-wait' }, crest(), h('span', { text: `The story goes on in chapter ${beat.wait}.` })) : null,
           beat.done
@@ -161,7 +167,12 @@ export function createBar(kit) {
           own ? h('span', { class: 'st-done' }, icon(along ? 'done' : 'star')) : null,
           () => [
             h('p', { text: t.text }),
-            h('dl', { class: 'cm-facts' }, fact('Ready again after', t.cool + ' seconds')),
+            h(
+              'dl',
+              { class: 'cm-facts' },
+              fact('Ready again after', t.cool + ' seconds'),
+              ...toolFacts(career.state, id).map(([a, b]) => fact(a, b)),
+            ),
             button(
               own ? (along ? 'Leave it here' : 'Take it along') : 'Buy',
               () => {

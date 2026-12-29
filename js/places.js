@@ -9,18 +9,21 @@
 // heavy: about how many thousand triangles it has: the heavier, the earlier its building starts.
 // next: the places one can drive to from here without a place in between.
 // join: which tunnel joint a far road hangs on, by its end ('end') or its start ('start').
+//   back: true makes it a way back only (a: its own heading at the joint on the map, degrees): out of the far road into that joint, never from the joint into the far road.
+// link: a slip road from the ring that leads there (js/ramps.js `link`), where no tunnel has a lane free.
 // put: where its open road starts on the map and which way it runs overall (x, y, degrees), as PLACE in js/net.js.
 import { PASS } from './passroad.js';
 import { GARAGE } from './garageroad.js';
 import * as chuodo from './chuodo.js';
+import * as wangan from './wangan.js';
 
 export const LOOP = 3, // districts on the ring: casual mode counts round them with % 3
   DOWNTOWN = 3;
 export const PLACES = [
   { di: 0, id: 'roppongi', kind: 'ring', keep: true, heavy: 880, roads: ['roppongi'], next: [1, 2, 3] },
   { di: 1, id: 'shinjuku', kind: 'ring', keep: true, heavy: 1240, roads: ['shinjuku'], next: [0, 2, 3, 4, chuodo.CHUODO] },
-  { di: 2, id: 'bay', kind: 'ring', keep: true, heavy: 700, roads: ['bay'], next: [0, 1, 3, 4] },
-  { di: DOWNTOWN, id: 'downtown', kind: 'city', keep: true, heavy: 790, next: [0, 1, 2, PASS, GARAGE, chuodo.CHUODO] },
+  { di: 2, id: 'bay', kind: 'ring', keep: true, heavy: 700, roads: ['bay'], next: [0, 1, 3, 4, wangan.WANGAN] },
+  { di: DOWNTOWN, id: 'downtown', kind: 'city', keep: true, heavy: 790, next: [0, 1, 2, PASS, GARAGE, chuodo.CHUODO, wangan.WANGAN] },
   { di: PASS, id: 'pass', kind: 'pass', keep: true, lonely: true, heavy: 420, roads: ['pass'], next: [1, 2, 3] },
   { di: GARAGE, id: 'garage', kind: 'garage', keep: true, town: DOWNTOWN, heavy: 260, roads: ['garage'], next: [3] },
   {
@@ -37,6 +40,22 @@ export const PLACES = [
     look: chuodo.LOOK,
     join: { joint: 'west', by: 'end' },
     put: [-6478, 2824, 59.4],
+  },
+  {
+    di: wangan.WANGAN,
+    id: 'wangan',
+    kind: 'far',
+    lonely: true,
+    heavy: 300, // what is built before you can drive in: the rest follows while you are there
+    name: 'Wangan line',
+    jp: '湾岸線',
+    roads: ['wangan'],
+    next: [2, 3],
+    road: wangan.road,
+    look: wangan.LOOK,
+    join: { joint: 'south', by: 'start', back: true, a: 150 }, // (a: which way it leaves the joint on the map)
+    link: wangan.LINK,
+    put: [1000, 1250, 126],
   },
 ];
 /** The place with this number. A number nobody knows counts as downtown, as it always has */

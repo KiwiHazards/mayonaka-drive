@@ -3,23 +3,33 @@
 // built once and kept, as they always were. What a place is: js/places.js. How one is built: js/districts/far.js.
 import * as LOD from './lod.js';
 import { packing, release, forget } from './pack.js';
-import { JOINTS, ROAD, SWAP } from './net.js';
+import { JOINTS, ROAD, RAMPS, SWAP } from './net.js';
 import { FAR, PLACES, isFar, apart } from './places.js';
 import { CHUODO } from './chuodo.js';
 import { chuodoSteps, chuodoSample } from './districts/chuodo.js';
+import { WANGAN } from './wangan.js';
+import { wanganSteps, wanganSample } from './districts/wangan.js';
 
-const BUILD = { [CHUODO]: chuodoSteps },
-  SAMPLE = { [CHUODO]: chuodoSample };
+const BUILD = { [CHUODO]: chuodoSteps, [WANGAN]: wanganSteps },
+  SAMPLE = { [CHUODO]: chuodoSample, [WANGAN]: wanganSample };
 export const KEEP = 2, // places of the big map alive at once: the one you are in and one more
   LEAD = 420, // metres before the change of world at which building begins when standing still
   SPARE = 5.5, // and the seconds of driving added to that
   EASY = 3, // milliseconds a frame for building while there is time
   HURRY = 12, // and when the player is nearly there
+  LATE = 30, // and when he stands where nothing is built yet: put there behind a fade, by an event or the map
   AWAY = 20, // seconds out of a place before it may be taken down
   FRAME = 1; // what a step yields to say: no more this frame
 
 /** How far it is along the player's road to where the world changes into place p, and whether he is driving towards it */
 export function toJoint(p, road, s, face) {
+  if (p.link) {
+    // by a slip road: along the ring to its tip, then round to the middle of its covered bend
+    const X = RAMPS.find(x => x.far && x.exit && x.other.ring === p.roads[0]);
+    if (ROAD[road].ramp === X) return { d: X.mid - s, toward: face > 0 };
+    if (road !== X.ring || s > X.n + 5) return { d: Infinity, toward: false };
+    return { d: X.n - s + X.mid - X.un, toward: face > 0 };
+  }
   const J = p.join && JOINTS.find(j => j.id === p.join.joint);
   if (!J) return { d: Infinity, toward: false };
   const end = p.join.by === 'end';
@@ -38,26 +48,19 @@ export function createWorlds({ scene, world, warm, compile, draw, now, memory })
     seen = {},
     clock = { t: 0 },
     stats = { built: 0, dropped: 0, longest: 0, last: null };
-  function* steps(di) {
-    const w = yield* BUILD[di]();
-    for (const o of w.group.children) {
+  /** New meshes of a place: their thinner lists, their colours packed, the page's copy let go once they are on the card */
+  function* finish(w, list) {
+    const root = { traverse: f => list.forEach(o => o.traverse(f)) };
+    for (const o of list) {
       LOD.tag(w.group, o);
       yield;
     }
-    yield* packing(w.group);
-    release(w.group);
-    w.group.visible = false;
-    w.far = true;
-    scene.add(w.group);
-    world[di] = w; // from here on it can be driven into; what follows only keeps the first frame there short
-    stats.built++;
-    yield FRAME;
-    w.group.visible = true; // only what can be seen is made ready
-    compile(w);
-    w.group.visible = S().di === di;
-    for (let i = 0; i < 30; i++) yield FRAME;
-    for (const o of [...w.group.children]) {
-      // each piece once onto the card, out of sight
+    yield* packing(root);
+    release(root);
+  }
+  /** Each piece once onto the card, out of sight */
+  function* upload(w, di, list) {
+    for (const o of list) {
       if (world[di] !== w) return;
       // all of its buffers go over, but only one triangle is drawn for it
       const whole = [];
@@ -70,6 +73,38 @@ export function createWorlds({ scene, world, warm, compile, draw, now, memory })
       warm(w, o);
       for (const [g, from, count] of whole) g.setDrawRange(from, count);
       yield;
+    }
+  }
+  function* steps(di) {
+    const w = yield* BUILD[di]();
+    yield* finish(w, [...w.group.children]);
+    w.group.visible = false;
+    w.far = true;
+    scene.add(w.group);
+    world[di] = w; // from here on it can be driven into; what follows only keeps the first frame there short
+    stats.built++;
+    yield FRAME;
+    w.group.visible = true; // only what can be seen is made ready
+    compile(w);
+    w.group.visible = S().di === di;
+    for (let i = 0; i < 30; i++) yield FRAME;
+    yield* upload(w, di, [...w.group.children]);
+    // a long road: the parts farther on, while the player is on his way to them
+    for (let r = w.more?.next(); r && !r.done; r = w.more.next()) {
+      if (world[di] !== w) return;
+      if (!Array.isArray(r.value)) {
+        yield r.value;
+        continue;
+      }
+      yield* finish(w, r.value);
+      for (const o of r.value) {
+        o.visible = false;
+        w.group.add(o);
+      }
+      yield* upload(w, di, r.value);
+      for (const o of r.value) o.visible = true;
+      w.added?.(r.value);
+      w.built = (w.built || 1) + 1;
     }
   }
   const job = di => (jobs[di] ||= { gen: steps(di), done: false, steps: 0, frames: 0, ms: 0, longest: 0, slow: [0, 0] });
@@ -102,7 +137,7 @@ export function createWorlds({ scene, world, warm, compile, draw, now, memory })
     world[di] = undefined;
     scene.remove(w.group);
     LOD.untag(w.group);
-    const mats = new Set([w.mat, ...(w.rms || [w.rm])]),
+    const mats = new Set([w.mat, ...(w.mats || []), ...(w.rms || [w.rm])]),
       geos = new Set();
     w.group.traverse(o => {
       if (o.geometry) geos.add(o.geometry);
@@ -125,6 +160,7 @@ export function createWorlds({ scene, world, warm, compile, draw, now, memory })
       m.dispose();
     }
     for (const t of w.owns || []) t.dispose();
+    w.gone?.();
     w.lights.length = 0;
     stats.dropped++;
     return true;
@@ -173,7 +209,7 @@ export function createWorlds({ scene, world, warm, compile, draw, now, memory })
         const j = jobs[p.di];
         if (S.di === p.di) {
           seen[p.di] = T;
-          if (j && !j.done) work(p.di, EASY);
+          if (j && !j.done) work(p.di, world[p.di]?.reach < b.s + 900 ? LATE : EASY);
           continue;
         }
         const { d, toward } = S.di > 5 || !ROAD[camp.road] ? { d: Infinity, toward: false } : toJoint(p, camp.road, b.s, face),

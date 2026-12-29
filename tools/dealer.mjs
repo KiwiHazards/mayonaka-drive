@@ -3,6 +3,8 @@
 // and back; nothing lies over a group's button; the open group is in view. A still of each group in OUT-*.png. Exits with 1.
 import { createRequire } from 'module';
 const pw = createRequire(import.meta.url)('playwright');
+// the cars of a group, in the order of their numbers (the seven, then the new cars after them)
+const { inGroup } = await import('../js/carlist.js');
 const [, , W = 1280, H = 720, out = 'tools/out/dealer'] = process.argv,
   port = process.env.PORT || 8123,
   phone = +W < 900;
@@ -73,7 +75,7 @@ const snap = async n => {
 };
 const s0 = await st();
 say(s0.groups === 'new used' && s0.open === 'group-new', `the groups that hold a car: ${s0.groups}; open: ${s0.open}`);
-say(s0.rows === 'momo tsubame royale kagero suisei raiden gekko' && s0.car === 'row-momo' && s0.focus === 'row-momo', `its cars: ${s0.rows}; looking at ${s0.car}, focus on ${s0.focus}`);
+say(s0.rows === inGroup('new').join(' ') && s0.car === 'row-momo' && s0.focus === 'row-momo', `its cars: ${s0.rows}; looking at ${s0.car}, focus on ${s0.focus}`);
 
 // ---------- by keys, then by gamepad: up to the groups, across, in, down to its cars, and back ----------
 for (const [how, up, down, left, right, go] of [
