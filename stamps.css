@@ -1,0 +1,359 @@
+/* The stamp book (js/stamps-ui.js): a page of paper under a lamp, and the one line on the road. Menu colours come from the style. */
+.cm .stk-desk {
+  --sz: clamp(84px, 21vh, 156px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(200px, 270px);
+  gap: 12px;
+  align-items: stretch;
+  flex: none;
+  margin: auto 0;
+}
+.cm .stk-book {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  min-width: 0;
+}
+.cm[data-look] .stk-book .stk-turn,
+.cm .stk-book .stk-turn {
+  flex: none;
+  width: 34px;
+  min-width: 0;
+  padding: 0;
+  justify-content: center;
+  text-align: center;
+  font-size: 26px;
+}
+.cm .stk-turn[aria-disabled='true'] {
+  opacity: 0.25;
+}
+.cm .stk-paper {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  padding: 12px 14px;
+  color: #3c2a22;
+  touch-action: pan-y;
+  user-select: none;
+  /* the lamp from above left, the gutter of the binding at the left edge, old paper */
+  background:
+    radial-gradient(ellipse 90% 75% at 34% 8%, #fff6d8cc, #fff0c800 70%),
+    linear-gradient(90deg, #00000038, #00000000 22px, #ffffff30 27px, #00000000 44px),
+    repeating-linear-gradient(0deg, #7a50280a 0 1px, #00000000 1px 4px),
+    repeating-linear-gradient(90deg, #7a502807 0 1px, #00000000 1px 7px), linear-gradient(165deg, #f0e2c0, #d9c296 100%);
+  box-shadow:
+    inset 0 0 40px #7a4a2066,
+    0 3px 0 #b49a70,
+    0 6px 0 #8a7050,
+    0 10px 24px #00000080;
+}
+.cm .stk-paper header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0 10px;
+  margin: 0;
+  padding: 0 0 4px;
+  background: none;
+  border: 0;
+  border-bottom: 2px solid #8a3a2a66;
+}
+.cm .stk-paper h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0;
+  color: #3c2a22;
+  font-size: 15px;
+  text-shadow: none;
+}
+.cm .stk-paper h3 .stk-jp {
+  font-size: 22px;
+  color: #8a2a24;
+}
+.cm .stk-paper p {
+  margin: 0;
+  color: #6a4c3a;
+  font-size: 13px;
+  text-shadow: none;
+}
+.cm .stk-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.cm[data-look] .stk-grid .stk-slot,
+.cm .stk-grid .stk-slot {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 2px;
+  width: auto;
+  min-width: 0;
+  padding: 4px 2px;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  clip-path: none;
+  color: #4a3428;
+  text-shadow: none;
+  text-align: center;
+}
+.cm[data-look] .stk-grid .stk-slot:is(:hover, :focus-visible),
+.cm .stk-grid .stk-slot:is(:hover, :focus-visible) {
+  background: #8a5a2a1c;
+  outline: 2px dashed #8a2a24;
+  outline-offset: -2px;
+}
+.cm .stk-bed {
+  position: relative;
+  display: block;
+  width: var(--sz);
+  height: var(--sz);
+}
+.cm .stk-seal {
+  display: block;
+  width: 100%;
+  height: 100%;
+  mix-blend-mode: multiply;
+}
+.cm .stk-ring {
+  position: absolute;
+  inset: 7%;
+  border: 2px solid #7a50302e;
+  box-shadow:
+    inset 0 0 0 6px #00000000,
+    inset 0 0 0 7px #7a503018;
+  border-radius: 8px;
+}
+.cm .stk-ring.stk-round {
+  border-radius: 50%;
+}
+.cm .stk-new {
+  position: absolute;
+  right: -4px;
+  top: -2px;
+  rotate: 8deg;
+  padding: 0 5px;
+  font-size: 11px;
+  font-weight: 400;
+  color: #fff4dc;
+  background: #a8262e;
+}
+.cm .stk-name {
+  font-size: 13px;
+  line-height: 1.2;
+  min-height: 2.4em;
+  overflow-wrap: break-word;
+}
+.cm .stk-slot:not(.got) .stk-name {
+  color: #6a4c3acc;
+}
+.cm .stk-paper footer {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  min-height: 30px;
+  margin: 0;
+  padding: 4px 0 0;
+  background: none;
+  border: 0;
+  border-top: 2px solid #8a3a2a33;
+}
+.cm .stk-done {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  rotate: -8deg;
+  font-size: 18px;
+  color: #a8262e;
+  border: 2px solid #a8262e;
+  border-radius: 50%;
+}
+.cm .stk-side {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  min-width: 0;
+}
+.cm .stk-slip {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  min-height: 112px;
+  padding: 10px 12px;
+  background: var(--ui-row, #2b2340);
+}
+.cm .stk-slip h3 {
+  margin: 0;
+  font-size: 15px;
+  color: var(--ui-gold, #ffd9a0);
+}
+.cm .stk-slip p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.35;
+}
+.cm .stk-slip .stk-state {
+  color: var(--ui-peach, #ffb48a);
+}
+.cm .stk-dots {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+.cm[data-look] .stk-dots button,
+.cm .stk-dots button {
+  width: 22px;
+  height: 22px;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 7px solid transparent;
+  background: var(--ui-lit, #5a4068) padding-box;
+  box-shadow: none;
+  clip-path: none;
+  cursor: pointer;
+}
+.cm[data-look] .stk-dots button.full,
+.cm .stk-dots button.full {
+  background-color: #c03a40;
+}
+.cm[data-look] .stk-dots button.on,
+.cm .stk-dots button.on {
+  background-color: var(--ui-gold, #ffd9a0);
+}
+.cm .stk-paid {
+  margin: 0;
+  font-size: 13px;
+  text-align: center;
+  color: var(--ui-gold, #ffd9a0);
+}
+.cm .stk-total {
+  margin: 0;
+  font-size: 13px;
+  text-align: center;
+  color: var(--ui-dim, #c9a7b0);
+}
+
+/* upright: two stamps across, what the stamp is below the book */
+@media (max-width: 700px) {
+  .cm .stk-desk {
+    --sz: clamp(78px, min(26vw, 13vh), 116px);
+    grid-template-columns: minmax(0, 1fr);
+    margin: 0;
+  }
+  .cm .stk-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cm .stk-paper {
+    padding: 10px 8px;
+  }
+  .cm[data-look] .stk-book .stk-turn,
+  .cm .stk-book .stk-turn {
+    width: 26px;
+  }
+  .cm .stk-slip {
+    min-height: 0;
+    height: 118px;
+  }
+}
+/* on its side: everything smaller, so that a page is seen whole */
+@media (max-height: 480px) and (min-width: 560px) {
+  .cm .stk-desk {
+    --sz: clamp(62px, 22vh, 104px);
+    grid-template-columns: minmax(0, 1fr) minmax(180px, 230px);
+    margin: 0;
+  }
+  .cm .stk-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2px;
+  }
+  .cm .stk-paper {
+    gap: 3px;
+    padding: 6px 10px;
+  }
+  .cm .stk-paper h3 .stk-jp {
+    font-size: 17px;
+  }
+  .cm[data-look] .stk-grid .stk-slot,
+  .cm .stk-grid .stk-slot {
+    padding: 1px;
+    gap: 0;
+  }
+  .cm .stk-name {
+    min-height: 1.2em;
+    font-size: 12px;
+  }
+  .cm .stk-paper footer {
+    min-height: 0;
+    padding-top: 2px;
+  }
+  .cm .stk-done {
+    width: 20px;
+    height: 20px;
+    font-size: 13px;
+  }
+  .cm .stk-slip {
+    min-height: 90px;
+    padding: 8px 10px;
+  }
+  .cm[data-look] .stk-dots button,
+  .cm .stk-dots button {
+    width: 19px;
+    height: 19px;
+    border-width: 6px;
+  }
+  .cm .stk-dots {
+    gap: 1px;
+  }
+}
+
+/* the line on the road: at the right, over the speed on a desk */
+#stampline {
+  position: absolute;
+  right: 14px;
+  bottom: 124px;
+  z-index: 2;
+  max-width: min(46cqw, 320px);
+  padding: 3px 10px;
+  background: var(--ui-hud, #1b0f24b3);
+  color: var(--ui-gold, #ffd9a0);
+  font-size: 14px;
+  text-align: right;
+  pointer-events: none;
+}
+#stampline[hidden],
+.cm-open #stampline,
+body.menu #stampline,
+body.panel #stampline,
+body.photo #stampline {
+  display: none;
+}
+.gauged #stampline {
+  bottom: calc(var(--gauge-h) + 34px);
+}
+/* a phone: plain bright text under the speed, like every other message (campaign.css) */
+@media (hover: none) {
+  body:not(.menu) .cm #stampline,
+  body:not(.menu) .gauged .cm #stampline {
+    top: var(--side);
+    bottom: auto;
+    right: 12px;
+    max-width: 52%;
+    padding: 0;
+    background: none;
+    color: #fff04d;
+    font-size: 15px;
+    text-shadow:
+      1px 1px 0 #0a0612,
+      -1px 1px 0 #0a0612,
+      0 0 4px #0a0612;
+  }
+}

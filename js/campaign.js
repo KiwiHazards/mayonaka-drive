@@ -31,6 +31,7 @@ import { createTaxi } from './taxi-ui.js';
 import { createJumpin } from './jumpin-ui.js';
 import { createDawnNote } from './dawn-ui.js';
 import { createNightly } from './nightly-ui.js';
+import { createStampLine } from './stamps-ui.js';
 import { knock, hurt } from './clash.js';
 import { Takedown, limp } from './takedown.js';
 import { Nights } from './nights.js';
@@ -149,6 +150,7 @@ export class Campaign {
     globalThis.addEventListener?.('pagehide', () => this.written() && this.E.flush?.());
     this.dawnNote = createDawnNote(this); // dawn times are open (dawn-ui.js)
     this.nightly = createNightly(E, this); // tonight's list
+    this.stamps = createStampLine(this); // the stamp book's line on the road
     this.battle = new Battles(this);
     this.meet = new Meet(this);
     this.workshop = new Workshop(this);
@@ -268,6 +270,7 @@ export class Campaign {
     this.door.leave();
     this.dawnNote.close();
     this.nightly.leave();
+    this.stamps.leave();
     this.taxi.leave();
     this.mail.leave();
     this.nights.force(null);
@@ -673,6 +676,7 @@ export class Campaign {
   update(dt) {
     const { S, P } = this.E,
       b = this.body;
+    this.stamps.step(dt); // it looks after itself: nothing is said but in free roam (js/stamps-ui.js)
     if (this.mode === 'ending') return this.ending.step(dt); // it has the road to itself (js/ending.js)
     if (this.replay.on) return (this.groove.hold(), this.replay.step(dt)); // watching a film of it: nothing else moves
     if (this.jump.on) return (this.groove.hold(), this.jump.step(dt)); // in somebody else's car, or on the way: nothing of yours moves

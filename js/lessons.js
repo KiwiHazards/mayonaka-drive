@@ -297,6 +297,8 @@ const GUIDE = [
       ['Restoring', 'Pay for each step in the garage. The finished car is one you cannot buy.'],
       ['Its story', 'Each car writes down its nights: in the garage and the car book. People at car meets have heard about them.'],
       ['Wear', 'Chips, scratches and odd panels are looks only. Repair them in the garage, or leave them.'],
+      ['Stamp book', 'Sixty ink stamps for things done, under the pause menu. A finished page pays once.'],
+      ['Turning pages', 'Move past the edge of a page, press Page Up or Page Down, or swipe across the paper.'],
     ],
   ],
 ];
