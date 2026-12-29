@@ -16,6 +16,15 @@ Newest part: lessons and How to play, a clean screen while driving, the race map
 
 
 
+## The sound that crackled and broke off
+Reported by the owner: glitches from the speaker, then no sound at all. Every note, drum hit and effect left its parts in the audio
+graph after it had rung out, until the browser cleared its memory. The tune alone went from 0.17 to 0.57 of a processor core within
+80 seconds. Now each sound is taken off the desk when its last source ends (`once` and `own` in js/music.js) and the work stays at
+0.15. The sound itself is the same to within 0.0008. Also new: `watch` starts the sound again, every two seconds at most, when it has
+stopped or its clock stands still, without waiting for a touch or a key.
+- Checked: `tools/soundload.mjs` (fails on the build before), `watch` with a stopped and a frozen clock, band.mjs, radio.mjs, keymap.mjs, check.sh quick and keys, the sound files of radio.js and chase.js.
+- Not checked: a real loudspeaker or phone. The complete cut was not reproduced here, only the growing work that leads to crackling.
+
 ## Cars as records (task 53 part A)
 **Cars as records (task 53, part A).** Every car that can be bought is one record in `js/cars/<id>.js`, listed by one line in
 `js/cars/index.js` and read through `js/carlist.js`. The tables that were kept by car (CAR_STATS, the engine swaps, the car
