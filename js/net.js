@@ -60,12 +60,12 @@ export const ROADS = [
   { id: 'pass', di: PASS, name: 'Tsukimi Pass', jp: '月見峠', path: passPath, half, lane },
   { id: 'garage', di: tower.GARAGE, name: 'Hoshimi Parking', jp: '星見パーキング', path: tower.path, half: tower.half, lane: tower.lane },
 ];
-// the roads of the big map (js/places.js), each with its own width, lanes and height
-for (const p of FAR)
-  ROADS.push({ id: p.roads[0], di: p.di, name: p.name, jp: p.jp, path: p.road.path, half: p.road.half, lane: p.road.lane, far: p.road });
 /** The slip roads between the expressways and the streets (js/ramps.js), two roads each */
 export const { list: RAMPS, roads: SLIP } = buildRamps(id => ROADS.find(r => r.id === id));
 ROADS.push(...SLIP);
+// the roads of the big map (js/places.js), each with its own width, lanes and height. They come last: stored ghosts know a road by its number
+for (const p of FAR)
+  ROADS.push({ id: p.roads[0], di: p.di, name: p.name, jp: p.jp, path: p.road.path, half: p.road.half, lane: p.road.lane, far: p.road });
 export const ROAD = Object.fromEntries(ROADS.map(r => [r.id, r]));
 const AVES = ['hakusan', 'hibiya', 'chuo', 'showa'],
   STRS = ['kuramae', 'yasukuni', 'harumi', 'sotobori'];

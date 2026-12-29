@@ -71,7 +71,7 @@ function driver(dir, v0, want) {
   const face = dir > 0 ? 0 : Math.PI;
   C.read = () => {
     const f = PL.farOf(S.di),
-      n = f ? f.lanes(b.s) : 2,
+      n = f ? Math.min(f.lanes(b.s), f.lanes(b.s + dir * b.speed * 5)) : 2, // out of a lane that ends in good time
       at = i => -dir * (2.1 + 3.3 * i),
       gap = i => {
         let g = 999,
@@ -227,7 +227,8 @@ if (part === 'memory') {
     out.push(`${i + 1}: in after ${t}s (${inside}); gone ${t2}s later at s ${b.s.toFixed(0)} of ${C.road}: ${mem()}`);
   }
   out.push(
-    seen.every(m => m === seen[0]) ? `level over ${times} changes` : 'NOT LEVEL',
+    // the first visits also make what the game makes once and keeps (thinner lists of the ring, traffic, effects): the second half must be level
+    seen.slice(times >> 1).every(m => m === seen[seen.length - 1]) ? `level over the last ${times - (times >> 1)} of ${times} changes` : 'NOT LEVEL',
     `built ${D.places.stats.built}, dropped ${D.places.stats.dropped}, bad ${bad}`,
     `longest frame of each build, ms: ${slices.map(x => x.toFixed(0)).join(' ')} (its slowest single piece: ${pieces.join(' ')})`,
   );
@@ -253,5 +254,30 @@ if (part === 'shots') {
   await at('7-end', 430, 2.1, -1);
   await at('8-city', 5300, -5.4, 1, 'hood');
   await at('9-down', 1100, -5.4, 1);
+  // the minimap out there and in the tunnel where the city's picture ends: is the road on it, from the car to its rim?
+  const gps = D.menu().gps,
+    t0 = performance.now(),
+    rows = [];
+  for (const [road, s] of [
+    ['shinjuku', N.SWAP + 260],
+    ['shinjuku', N.SWAP + 4],
+    ['chuodo', R.to - 4],
+    ['chuodo', 5200],
+    ['chuodo', 2600],
+    ['chuodo', 430],
+  ]) {
+    const cv = document.createElement('canvas');
+    gps.mini(cv, { road, s, lat: 5.4, psi: Math.PI, v: 30 });
+    const w = cv.width,
+      d = cv.getContext('2d').getImageData(0, 0, w, w).data,
+      lit = (x0, y0, x1, y1) => {
+        let n = 0;
+        for (let y = Math.round(y0 * w); y < y1 * w; y++) for (let x = Math.round(x0 * w); x < x1 * w; x++) if (d[(y * w + x) * 4] + d[(y * w + x) * 4 + 1] + d[(y * w + x) * 4 + 2] > 150) n++;
+        return n;
+      };
+    // the car looks up the picture: the road ahead of it is in the upper half, the road behind in the lowest fifth
+    rows.push(`${road} ${Math.round(s)}: ${lit(0.2, 0.05, 0.8, 0.3)} bright pixels ahead, ${lit(0.2, 0.82, 0.8, 0.98)} behind`);
+  }
+  out.push(`six minimaps in ${(performance.now() - t0).toFixed(0)} ms`, ...rows.map(r => '  ' + r));
 }
 return out.join('\n');

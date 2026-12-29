@@ -34,6 +34,7 @@ export const leadOf = (p, v) => LEAD + v * SPARE * Math.max(1, (p.heavy || 300) 
 export function createWorlds({ scene, world, warm, compile, draw, now, memory }) {
   const S = () => now().S;
   const jobs = {},
+    spare = {},
     seen = {},
     clock = { t: 0 },
     stats = { built: 0, dropped: 0, longest: 0, last: null };
@@ -116,6 +117,11 @@ export function createWorlds({ scene, world, warm, compile, draw, now, memory })
     for (const m of mats) {
       if (m.userData.kept) continue; // its program is wanted again next time (js/districts/far.js)
       m.uniforms?.uPal?.value?.dispose?.();
+      if (m.uniforms?.uPal && !spare[di]) {
+        // one material of the first visit stays, without its table: it holds the program the next visit would have to make again
+        spare[di] = m;
+        continue;
+      }
       m.dispose();
     }
     for (const t of w.owns || []) t.dispose();

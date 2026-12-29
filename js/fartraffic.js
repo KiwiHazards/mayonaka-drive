@@ -77,7 +77,8 @@ export function farTraffic(camp, dt) {
         closing = Math.max(0, t.v * dir - v * dir);
       // (whoever is ahead by its middle counts, so that two cars that have met part again)
       if ((s - t.s) * dir > 0.01 && gap < 8 + Math.abs(t.v) * 0.9 + (closing * closing) / 9) {
-        want = Math.min(want, Math.max(0, v * dir + (gap - 6) * 0.5));
+        // (from far off no faster than a calm stop behind them takes: half the brakes these cars have)
+        want = Math.min(want, Math.max(0, v * dir + Math.min((gap - 6) * 0.5, Math.sqrt(9 * Math.max(0, gap - 6)))));
         return 1;
       }
       return 0;
@@ -112,7 +113,9 @@ export function farTraffic(camp, dt) {
     }
     t.lane = -dir * far.laneAt(Math.min(li, lanes - 1));
     if (stop) {
-      t.lane = -dir * (far.half(t.s) - 1.6);
+      // over to the kerb where there is room beside, or wait in lane
+      const kerb = -dir * (far.half(t.s) - 1.6);
+      if (Math.abs(t.lat - kerb) < 1.2 || free(kerb, 14, 22)) t.lane = kerb;
       want = Math.min(want, Math.max(0, (t.s - far.from - 12 - (traffic.indexOf(t) % 6) * 9) * 0.4));
     }
     if (t.stun > 0) {

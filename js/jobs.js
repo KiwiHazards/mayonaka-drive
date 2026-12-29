@@ -2,7 +2,7 @@
 // The other cars are Chasers (pursuit.js): real cars on the road network that can be blocked, pushed, spun and wrecked.
 import { clamp } from './kit.js';
 import { Chaser, aimAt } from './pursuit.js';
-import { ROAD, DOWN, SWAP, JUNCTIONS, exits, pick, route } from './net.js';
+import { ROAD, DOWN, SWAP, JUNCTIONS, exits, pick, route, remote } from './net.js';
 import { HULL } from './crash.js';
 import { specOf } from './career.js';
 import { GIFT_PAINT } from './story.js';
@@ -94,7 +94,7 @@ export class Runner extends Chaser {
       deep = this.deep(d);
     if (deep < (this.camp.road === this.road ? 135 : 0) || this.speed < 0.5) return;
     // the city's own tunnels only: its cars have no business on the mountain pass
-    const to = pick(this.road, d, this.lat, !this.camp.E.forks || exits(this.road, d)[1] === 'pass');
+    const to = pick(this.road, d, this.lat, !this.camp.E.forks || remote(exits(this.road, d)[1]));
     this.s += d > 0 ? 2 * SWAP - R.len : ROAD[to].len - 2 * SWAP;
     this.road = to;
     this.fork = exits(to, -d)[1] === R.id ? 1 : 0;

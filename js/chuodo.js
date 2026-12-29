@@ -1,5 +1,5 @@
 // The Chuo Expressway (di 6): the first road of the big map, out of the west tunnel from Shinjuku towards Tama.
-// Six kilometres, three lanes each way, 80 m of climb. Pure data: its line, height and lanes. Its look: js/districts/chuodo.js
+// Six kilometres, three lanes each way, 88 m of climb. Pure data: its line, height and lanes. Its look: js/districts/chuodo.js
 import { TUN } from './road.js';
 import { farRoad } from './farroad.js';
 
@@ -19,7 +19,7 @@ export const PLACE = {
 };
 export const road = farRoad({
   line: LINE,
-  // down from the far end to the city, 82 m lower: one long hill, a crest, a second hill and a dip before the level run in
+  // down from the far end to the city, 88 m lower: one long hill, a crest, a second hill and a dip before the level run in
   climb: [
     [0, 0],
     [420, 0],
