@@ -2376,10 +2376,9 @@ EVENTS.push(
     PARADE,
   ),
 );
-// One for each car from the second-hand lot, for that car only (js/lot.js). late and beside, as above
-EVENTS.push(...lot.lotEvents({ ev, L, COURSE }).map(e => ({ ...e, beside: true, late: true })));
 // The Wangan line (js/wangan.js), a road of the big map: a time trial in its traffic and a flat-out run on an empty road.
-// far: out there; late and beside, as above: needed for nothing and counted for nothing else
+// far: out there; late and beside, as above: needed for nothing and counted for nothing else. Before the cars' own events,
+// which come last (tools/car.mjs)
 const WANGAN = { far: true, beside: true, late: true };
 EVENTS.push(
   ev(
@@ -2415,6 +2414,8 @@ EVENTS.push(
     WANGAN,
   ),
 );
+// One for each car from the second-hand lot, for that car only (js/lot.js). late and beside, as above
+EVENTS.push(...lot.lotEvents({ ev, L, COURSE }).map(e => ({ ...e, beside: true, late: true })));
 const BY_ID = Object.fromEntries(EVENTS.map(e => [e.id, e]));
 /** Who is about at night: rivals first met in this chapter or the one before */
 const FIRST = Object.fromEntries(

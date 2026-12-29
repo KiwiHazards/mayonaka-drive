@@ -319,7 +319,8 @@ if (part === 'way') {
   for (let i = 0; i < 400 && C.mode !== 'run'; i++) tick();
   b.place(A.z0 - 60, -5.4, 30, 0);
   C.read = () => inp;
-  for (let t = 0; t < 14; t += 1 / 60) (keep(b.s - A.z0 > 20 ? lane() : -5.4, 30, 1), tick());
+  // (as far as 45 m past the tip: the tunnel to the next district begins soon after)
+  for (let t = 0; t < 14 && C.road === 'bay' && b.s < A.n + 45; t += 1 / 60) (keep(b.s - A.z0 > 20 ? lane() : -5.4, 30, 1), tick());
   out.push(`in an event, driven at the exit: on ${C.road} at s ${f1(b.s)}, lat ${f1(b.lat)} (the tip is at ${f1(A.n)})`);
   if (C.road !== 'bay') out.push('  THROUGH THE SHUT EXIT');
   C.roam();
@@ -500,7 +501,8 @@ if (part === 'events') {
 
 if (part === 'shots') {
   const list = [
-    ['01-exit', 'bay', 1985, -8.6, 1, 'chase'],
+    ['01-exit', 'bay', 2085, -5.4, 1, 'chase'],
+    ['00-boards', 'bay', 1958, -5.4, 1, 'chase'],
     ['02-port', 'wangan', 1420, -5.4, 1, 'chase'],
     ['03-toll', 'wangan', 2262, -5.4, 1, 'chase'],
     ['04-airport', 'wangan', 3560, -5.4, 1, 'chase'],

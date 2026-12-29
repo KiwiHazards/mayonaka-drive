@@ -432,10 +432,12 @@ export function buildEnd(X, end, ring, busy, kept) {
       tint,
     });
     if (X.exit) {
-      const far = [
-        [X.z0 - 300, '300 m', -PI / 4],
-        [X.z0 - 32, '', -PI / 4],
-      ];
+      const far = (
+        X.boards || [
+          [-300, '300 m'],
+          [-32, ''],
+        ]
+      ).map(([d, note]) => [X.z0 + d, note, -PI / 4]);
       for (const [s, note, arrow] of far) {
         m.at(ring.frame(s, 0, 0));
         gantry(m, board(atlas, { ...X, top: '出口 EXIT', note, arrow }), { post: -9, x: -4.2, w: 8 });

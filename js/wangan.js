@@ -51,7 +51,20 @@ export const LINK = {
   name: 'Wangan, Yokohama',
   jp: '湾岸線 横浜',
   tint: '#ffd24a',
-  from: { ring: 'bay', at: 2060, high: [[36, 0]] },
+  // The one stretch of the boulevard's kerb with room: after the drift zone's last gate (2070) and before the cat by the
+  // tunnel (2245), 30 m clear of both. So the lane opens in 50 m and does not run beside the others first, and the boards
+  // stand where they hide no gate: [metres before the opening, what it says]
+  from: {
+    ring: 'bay',
+    at: 2153,
+    lane: 0,
+    taper: 50,
+    boards: [
+      [-250, '250 m'],
+      [-15, ''], // behind that gate, so that its own board is read first
+    ],
+    high: [[36, 0]],
+  },
   to: { ring: 'wangan', at: PLACE.join, high: [[30, 0]] },
   cover: [
     [16, 0],

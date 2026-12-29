@@ -168,13 +168,15 @@ function make(d, pathOf, cross) {
   X.un = u; // the tip of the barrier in u
   X.n = at(u).s; // and on the ring
   // the expressway's left edge, metre by metre, from where the slip lane opens to well past the tip
-  X.z0 = d.at - f * (LANE + TAPER); // the far end of the opening
+  // (a site may ask for less of both where the road has no room for more: lane, taper)
+  const taper = d.taper ?? TAPER;
+  X.z0 = d.at - f * ((d.lane ?? LANE) + taper); // the far end of the opening
   X.zs = min(X.z0, X.n + f * 60);
   X.ze = max(X.z0, X.n + f * 60);
   X.edge = [];
   for (let s = Math.floor(X.zs); s <= X.ze + 1; s++) {
     const t = (s - X.z0) * f,
-      open = EDGE + (WIDE - EDGE) * ease(0, TAPER, t);
+      open = EDGE + (WIDE - EDGE) * ease(0, taper, t);
     let e = open;
     const on = (s - d.at) * f;
     if (on > 0) {
@@ -311,6 +313,9 @@ export function link(d, find) {
           exit,
           ring: q.ring,
           at: q.at,
+          lane: q.lane,
+          taper: q.taper,
+          boards: q.boards,
           street: '-',
           high: q.high,
           cover,
