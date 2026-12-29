@@ -851,9 +851,16 @@ function edge(S, front) {
 }
 
 /** Where a door mirror stands on the right side, and the door's top edge beside it */
-function mirrorAt(S) {
-  const g = S.g,
-    z = g.zb[0] + 0.15,
+function mirrorAt(S, c) {
+  const g = S.g;
+  if (c?.wingMirror) {
+    // an early car: on a stalk on the front wing, far ahead of the door. wingMirror: z along the car
+    const z = c.wingMirror,
+      x = S.W(z) - 0.15,
+      by = S.top(x, z);
+    return { x, y: by + 0.115, z, bx: x + 0.05, by: by + 0.03 };
+  }
+  const z = g.zb[0] + 0.15,
     bx = g.xb(g.zb[0]),
     by = S.top(bx, z);
   return { x: S.W(z) + 0.035, y: by + 0.07, z, bx, by };
@@ -935,7 +942,8 @@ function coach(S, c, at, id, coarse) {
   );
   // roof, pillars, window trim
   m.set(...roof);
-  patch(m, (a, b) => S.roof(a, b), A, span(0, 1, 8), [0, 1, 0]);
+  // c.open: no roof, no glass behind the screen. What is left is the screen in its frame
+  if (!c.open) patch(m, (a, b) => S.roof(a, b), A, span(0, 1, 8), [0, 1, 0]);
   both(sx => {
     const F = k.sideF(sx),
       out = (s, h) => {
@@ -945,9 +953,9 @@ function coach(S, c, at, id, coarse) {
       };
     m.set(...roof);
     patch(m, F, [0, 0.022, 0.045], span(0, 1, 4), [sx, 0.3, 0]);
-    patch(m, F, span(cp, 1, 4), span(0, 1, 4), [sx, 0.3, 0]);
+    if (!c.open) patch(m, F, span(cp, 1, 4), span(0, 1, 4), [sx, 0.3, 0]);
     patch(m, (a, h) => S.screen(sx * a, h), [0.955, 1], span(0, 1, 4), [0, 1, -1]);
-    patch(m, (a, h) => S.rear(sx * a, h), [ar, (1 + ar) / 2, 1], span(0, 1, 6), [0, 1, 1]);
+    if (!c.open) patch(m, (a, h) => S.rear(sx * a, h), [ar, (1 + ar) / 2, 1], span(0, 1, 6), [0, 1, 1]);
     for (const [a, b, s] of c.pillars) {
       m.set(...s);
       patch(m, out, [a, b], span(0, 1, 4), [sx, 0.3, 0]);
@@ -960,15 +968,16 @@ function coach(S, c, at, id, coarse) {
       });
     m.tube(e(0, cp, 0.015), 0.011, 4);
     if (!coarse) {
-      m.tube(e(0.03, cp, 0.985), 0.009, 4);
-      m.tube(
-        span(0.02, 0.98, 3).map(h => {
-          const p = S.side(cp, h);
-          return [sx * (p[0] + 0.004), p[1], p[2]];
-        }),
-        0.008,
-        4,
-      );
+      if (!c.open) m.tube(e(0.03, cp, 0.985), 0.009, 4);
+      if (!c.open)
+        m.tube(
+          span(0.02, 0.98, 3).map(h => {
+            const p = S.side(cp, h);
+            return [sx * (p[0] + 0.004), p[1], p[2]];
+          }),
+          0.008,
+          4,
+        );
       m.tube(
         span(0.02, 0.97, 3).map(h => {
           const p = S.side(0.048, h);
@@ -983,7 +992,7 @@ function coach(S, c, at, id, coarse) {
   for (const [f, a0, h0, h1, w, up] of [
     [(a, h) => S.screen(a, h), 0.945, 0.015, 0.965, 0.03, -1],
     [(a, h) => S.rear(a, h), ar - 0.015, 0.02, 0.955, 0.034, 1],
-  ]) {
+  ].slice(0, c.open ? 1 : 2)) {
     const N = [[0, 1, up]];
     ribbon(
       m,
@@ -1071,7 +1080,7 @@ function coach(S, c, at, id, coarse) {
       k.band(sx, k.uz(b - 0.255, b - 0.095), hy - 0.006, hy + 0.022, 0.014);
     }
   });
-  mirrorShells(m, id, mirrorAt(S), c.lo || c.roof ? BLACK : HI, coarse);
+  mirrorShells(m, id, mirrorAt(S, c), c.lo || c.roof ? BLACK : HI, coarse);
   // under the car, plates, exhausts
   m.set('#0b0a0f');
   const w = c.wx[0] * 1.5,
@@ -2534,6 +2543,7 @@ function buildHero(id, as = id) {
       gauges: once('gauges', () => new Gauges()),
       inside: interiorOf(c.cabin || id),
       glass: { ar: c.ar ?? 0.93, s1: c.c + 0.002 },
+      open: !!c.open,
       fit,
       wheels: specs.wheels,
       tyreR: c.tyre,
@@ -2582,7 +2592,7 @@ function buildHero(id, as = id) {
         w.r.children.find(o => o.material === blurM).geometry = geos[last];
       });
   {
-    const at = mirrorAt(S),
+    const at = mirrorAt(S, specOf(id)),
       eye = h.anchors.cockpit,
       pane = mirrorGlass(id, at, eye),
       doors = [pane];
@@ -2654,10 +2664,11 @@ function rivalParts(id) {
         podLids(m, S, c.pods, id, true);
         m.pop();
       }
-      // dark tub and one driver
+      // dark tub and one driver. With the roof down both are in plain sight: a deeper tub, seats in the car's own cloth
+      // and a driver in a pale jacket (c.open)
       const ly = g.yt(g.zt[0]) - 1.288,
         lz = g.zt[0] + 0.06,
-        y0 = S.top(0, g.zb[0]) - 0.12,
+        y0 = S.top(0, g.zb[0]) - (c.open ? 0.3 : 0.12),
         x = (0.36 * g.xb(0)) / 0.735;
       m.set('#0a090c');
       m.quad(
@@ -2666,7 +2677,7 @@ function rivalParts(id) {
         [g.xb(g.zb[0]), y0, g.zb[0] - 0.05],
         [-g.xb(g.zb[0]), y0, g.zb[0] - 0.05],
       );
-      m.set('#1b1a22', 0.04);
+      m.set(c.open ? '#d9cbb0' : '#1b1a22', 0.04);
       limb(
         m,
         [
@@ -2677,9 +2688,14 @@ function rivalParts(id) {
         ],
         8,
       );
-      m.set('#3a2c2a', 0.06);
+      m.set(c.open ? '#b57d5e' : '#3a2c2a', 0.06);
       blob(m, x, 1.115 + ly, 0.6 + lz, 0.085, 0.105, 0.1, 8, 6);
-      m.set('#15141a', 0.02);
+      if (c.open) {
+        m.set('#1c1518', 0.06, 0.12);
+        blob(m, x, 1.15 + ly, 0.625 + lz, 0.088, 0.085, 0.095, 8, 6, 0, 0.56);
+        blob(m, x, 1.115 + ly, 0.65 + lz, 0.082, 0.09, 0.07, 8, 6);
+      }
+      m.set(c.open ? c.trim?.VELOUR || '#15141a' : '#15141a', 0.02);
       pad(m, -x, 0.86 + ly, 0.74 + lz, 0.44, 0.5, 0.1, 0.04, 1);
       pad(m, x, 0.86 + ly, 0.76 + lz, 0.46, 0.5, 0.1, 0.04, 1);
       m.set('#17161c', 0.02);
@@ -2687,18 +2703,20 @@ function rivalParts(id) {
       const w = new Mesher();
       w.set('#fff');
       patch(w, (a, h) => S.screen(a, h), span(-0.95, 0.95, 8), span(0.005, 0.985, 4), [0, 1, -1]);
-      patch(w, (a, h) => S.rear(a, h), span(-(c.ar ?? 0.93), c.ar ?? 0.93, 8), span(0.01, 0.98, 4), [0, 1, 1]);
-      both(sx =>
-        patch(
-          w,
-          (s, h) => {
-            const p = S.side(s, h);
-            return [sx * p[0], p[1], p[2]];
-          },
-          span(0.045, c.c, 8),
-          [0, 0.5, 0.98],
-          [sx, 0.3, 0],
-        ),
+      if (!c.open) patch(w, (a, h) => S.rear(a, h), span(-(c.ar ?? 0.93), c.ar ?? 0.93, 8), span(0.01, 0.98, 4), [0, 1, 1]);
+      both(
+        sx =>
+          c.open ||
+          patch(
+            w,
+            (s, h) => {
+              const p = S.side(s, h);
+              return [sx * p[0], p[1], p[2]];
+            },
+            span(0.045, c.c, 8),
+            [0, 0.5, 0.98],
+            [sx, 0.3, 0],
+          ),
       );
       const l = LAMPS[id] || c.lamps,
         light = roadLight(l.head[0], l.head[1], specs.head[0][2], S.ZR + 0.5);
