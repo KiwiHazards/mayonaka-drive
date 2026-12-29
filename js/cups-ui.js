@@ -128,7 +128,9 @@ export class CupRun {
   }
   /** For the HUD: what stands over the race */
   head(ev) {
-    return `${CUP[ev.cup.id].name}, round ${ev.cup.round} of ${ev.cup.of}`;
+    const { id, round, of } = ev.cup,
+      name = CUP[id].name;
+    return ev.rounds > 1 ? `${name} ${round}/${of}` : `${name}, round ${round} of ${of}`; // the lap stands beside it
   }
 }
 

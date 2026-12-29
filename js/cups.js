@@ -55,7 +55,7 @@ export const FORM = {
   rain: { text: 'Quick in the rain', on: r => (r.rain ? 0.03 : -0.006) },
   dry: { text: 'Careful in the rain', on: r => (r.rain ? -0.03 : 0.008) },
   fade: { text: 'Starts fast, then fades', on: (r, i, n) => lerp(0.022, -0.026, i / (n - 1)) },
-  late: { text: 'Wakes up late', on: (r, i, n) => lerp(-0.024, 0.026, i / (n - 1)) },
+  late: { text: 'Wakes up late', on: (r, i, n) => lerp(-0.022, 0.018, i / (n - 1)) },
   street: { text: 'At home downtown', on: r => (r.kind === 'street' ? 0.026 : -0.008) },
   ring: { text: 'At home on the ring', on: r => (r.kind === 'ring' ? 0.012 : -0.016) },
   hill: { text: 'At home on the pass', on: r => (r.kind === 'pass' ? 0.022 : -0.01) },
@@ -77,13 +77,13 @@ export const CUPS = [
     blurb: 'Three rounds on the ring, all of it under orange lamps.',
     pay: [1400000, 800000, 450000],
     fans: [900, 500, 300],
-    base: { ring: 0.79, wet: 0.8 },
+    base: { ring: 0.794, wet: 0.803 },
     field: [
-      ['mari', 'late', 0.018],
-      ['nao', 'steady', 0.01],
-      ['saeko', 'rain', 0],
-      ['taichi', 'fade', -0.008],
-      ['riku', 'dry', -0.02],
+      ['mari', 'late', 0.016],
+      ['nao', 'steady', 0.002],
+      ['saeko', 'rain', -0.014],
+      ['taichi', 'fade', -0.028],
+      ['riku', 'dry', -0.042],
     ],
     rounds: [
       ring('Under the lamps', '灯の下', 0, 380, 3400, { closed: true }),
@@ -128,10 +128,10 @@ export const CUPS = [
     fans: [2300, 1400, 900],
     base: { pass: 0.9, garage: 0.9 },
     field: [
-      ['haruka', 'hill', 0.016],
-      ['yuki', 'fade', 0.01],
-      ['kaoru', 'dry', 0.002],
-      ['jun', 'walls', -0.004],
+      ['haruka', 'hill', 0.012],
+      ['yuki', 'fade', 0.012],
+      ['kaoru', 'dry', 0.008],
+      ['jun', 'walls', 0.004],
       ['hideo', 'steady', -0.02],
     ],
     rounds: [
@@ -150,9 +150,9 @@ export const CUPS = [
     blurb: 'Long nights at full speed. The last round is two laps of the whole ring.',
     pay: [10000000, 5500000, 3200000],
     fans: [3600, 2200, 1400],
-    base: { ring: 0.78, wet: 0.82 },
+    base: { ring: 0.767, wet: 0.807 },
     field: [
-      ['tetsuya', 'ring', 0.012],
+      ['tetsuya', 'ring', 0.004],
       ['emi', 'late', 0.012],
       ['shin', 'steady', 0.002],
       ['kaoru', 'fade', -0.004],
@@ -176,7 +176,7 @@ export const CUPS = [
     blurb: 'Five rounds over everything there is: the ring, the streets, the pass, the parking house, and two laps to end it.',
     pay: [14000000, 8000000, 4500000],
     fans: [5000, 3000, 2000],
-    base: { ring: 0.82, street: 0.86, pass: 0.9, garage: 0.9 },
+    base: { ring: 0.803, street: 0.85, pass: 0.9, garage: 0.9 },
     field: [
       ['sayo', 'steady', 0.014],
       ['tetsuya', 'ring', 0.006],
@@ -273,14 +273,16 @@ const nth = id => CUPS.findIndex(c => c.id === id);
 
 /** How well each of the five drives this round, best number is fastest */
 export function skills(cup, i, seed) {
-  const r = cup.rounds[i];
+  const r = cup.rounds[i],
+    all = (mixed(seed, nth(cup.id), 99) - 0.5) * 0.03; // some nights the whole field is awake, some nights none of it
   return cup.field.map(
     ([, form, off], k) =>
       cup.base[r.kind === 'ring' && r.rain ? 'wet' : r.kind] +
       off +
+      all +
       FORM[form].on(r, i, cup.rounds.length) +
-      (mixed(seed, nth(cup.id), k) - 0.5) * 0.022 + // the night they are having
-      (mixed(seed, nth(cup.id), k, i + 1) - 0.5) * 0.022, // and this round
+      (mixed(seed, nth(cup.id), k) - 0.5) * 0.026 + // the night they are having
+      (mixed(seed, nth(cup.id), k, i + 1) - 0.5) * 0.026, // and this round
   );
 }
 /** Their car beside yours, as in the races of the story (campaign.js addRival): your parts count, your setup does not */

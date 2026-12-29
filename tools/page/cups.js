@@ -3,6 +3,7 @@
 // one, 0.8 a poor one. Prints the places round by round and at the end. CARX=one car for all, else a car of the cup's class.
 // PART=flow: a second copy of the game in a frame, with its buttons, fades and real reloads: a whole cup from the first round to the shelf,
 // leaving and closing at every moment, pay exactly once. PART=shots: every screen, WHAT=menus|road|shelf (run it at the three sizes).
+// PART=rewind: rewind in a round of every kind, the same drive after it, three times and no more.
 const part = 'PART',
   KEY = 'mayonaka.campaign',
   { CUP, CUPS, table, enter } = await import('./js/cups.js'),
@@ -465,4 +466,80 @@ if (part === 'shots') {
   }
   return 'done';
 }
-return 'PART=rate, flow or shots';
+// ---------------------------------------------------------------- rewind in a round, the same drive again after it, three times and no more
+if (part === 'rewind') {
+  const dt = 1 / 60,
+    h = D.held,
+    b = C.body,
+    R = C.rewind,
+    st = C.career.state;
+  D.shot({ d: 0, s: 478 });
+  C.career.pickStarter('tsubame');
+  C.enterMode();
+  S.run = true;
+  C.E.showResults = () => {};
+  C.E.pop = () => {};
+  C.save = () => {};
+  for (const e of EVENTS) st.done[e.id] = { medal: 'gold', best: 60 };
+  const one = () => {
+      S.t += dt;
+      C.update(dt);
+    },
+    seen = () => [C.time, b.s, b.lat, b.u, ...C.rivals.flatMap(r => (r.city ? [r.city.u, r.city.e] : [r.s ?? r.g, r.lat]))],
+    press = i => {
+      h.gas = i % 97 < 80;
+      h.left = i % 50 < 6;
+      h.right = i % 50 > 25 && i % 50 < 32;
+    };
+  for (const [id, n] of [
+    ['neon', 0],
+    ['neon', 1],
+    ['touge', 0],
+    ['touge', 2],
+  ]) {
+    delete st.cup;
+    st.cars.tsubame.parts = {};
+    enter(C.career, id, 'tsubame', 3);
+    while (st.cup.done.length < n) st.cup.done.push(['me', ...CUP[id].field.map(q => q[0])]);
+    C.cup.start();
+    h.gas = h.left = h.right = h.rew = false;
+    while (C.mode === 'grid') one();
+    const log = [];
+    let i = 0,
+      worst = 0,
+      used = 0;
+    const go = k => {
+      for (let j = 0; j < k; j++, i++) {
+        press(i);
+        one();
+        const now = seen(),
+          then = log[i];
+        if (then) now.forEach((v, q) => (worst = Math.max(worst, Math.abs(v - then[q]))));
+        log[i] = now;
+      }
+    };
+    go(420);
+    for (let k = 0; k < 4; k++) {
+      const at = C.time;
+      h.gas = h.left = h.right = false;
+      h.rew = true;
+      for (let j = 0; j < 80; j++) one();
+      h.rew = false;
+      one();
+      for (let j = 0; R.on && j < 200; j++) one();
+      if (C.time > at) break;
+      used++;
+      // one step has already gone by with other keys: put it right from the next rewind on by finding where we are
+      i = log.findIndex(q => q[0] > C.time - dt / 2) + 1;
+      go(200);
+    }
+    ok(used === 3 && C.mode === 'run', `${id} round ${n + 1}: ${used} rewinds, a fourth is refused`);
+    ok(worst < 0.5, `the same drive again: ${worst.toFixed(3)} m apart at most`);
+    C.end(true);
+    ok(st.cup.done.length === n + 1 && !st.cup.live, 'and the round counts');
+    C.roam();
+  }
+  out.push(bad ? `FAILED ${bad}` : 'all of it right');
+  return out.join('\n');
+}
+return 'PART=rate, flow, rewind or shots';
