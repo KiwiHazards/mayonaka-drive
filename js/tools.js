@@ -82,7 +82,7 @@ export class Tools {
       this.ringT += dt;
       const k = this.ringT / 0.7;
       this.ring.visible = k < 1;
-      this.ring.scale.setScalar(4 + 42 * k);
+      this.ring.scale.setScalar(4 + ((this.ringR || 45) - 3) * k);
       this.ring.material.uniforms.uGlow.value[0] = (1 - k) ** 2;
     }
   }
@@ -275,6 +275,7 @@ export class Tools {
     this.ring ||= this.model('ring');
     this.ring.position.set(at.x, 0.5, at.z);
     this.ringT = 0;
+    this.ringR = t.range; // a better pulse (js/wanted.js) is seen to reach further
     this.ring.visible = true;
     camp.E.P.sfx?.('pulse');
     return true;
