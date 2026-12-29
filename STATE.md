@@ -213,12 +213,15 @@ Four, free roam only, each 372 to 421 m with 12 m of height, at most 6.6 % steep
 - Built and drawn once when the campaign opens (`prepare`), about 1.3 s on the test machine. The change of world itself takes about 1 ms at most.
 - One way for traffic and routes, but they can be driven both ways. `route({lat})` leaves out an exit less than 60 m ahead unless the car is already in its lane.
 - Police follow down, up and the wrong way. About half the chases keep a car after the slip road; above 30 m/s you can shake them there.
+- Their cars and everybody else's: along the kerb lane, where an exit's car leaves it and an entry's car joins it, the ring's traffic sees them (`Onramps.kerb`) and they keep behind whoever is ahead; an entry's car waits for a gap before it moves over (`GIVE`). At the foot of an exit a car slows to its stop line and is the street's own car from there, so it takes the crossing by the street's rules. Before, both sides were blind to each other: a car from an exit was put into the middle of the crossing, into a lorry or bus that was turning there, the two waited for each other for good and every next car drove into the pile; at an entry cars moved over into a bus. `tools/page/rampcars.js` watches six places for ten minutes each: 52 s with one car in another before (29 s of them with a lorry or bus, 2.2 m deep), 0 s now; the longest wait at an exit's line is 35 s.
+- Lorries and buses take no slip road (`leaveRing`, `rise`), though they would fit: 2.6 m inside the walls and 1.7 m under the roof at the worst (`PART=models`).
 
 Open:
 - A crash into the tip of the barrier can push the car up to about 2 m in one step.
 - Where you have to turn round on a slip road (8.4 m wide) the line on the road can shift up to 3 m from one frame to the next. `tools/leadline.mjs` allows 3 m there, 1.2 m elsewhere. With other seeds a few lines in 1700 still cut an edge; main has some of those too.
 - Rivals in highway battles do not follow: the battle ends when you take an exit.
 - Not tried on a phone.
+- `where` still gives a place to an entry's car past the end of the city's half of the road. Only cars you have passed driving an entry the wrong way get there, behind you in the bend; not seen in a picture.
 - Opening the campaign takes about a fifth longer than before (16 s instead of 13 on the test machine, with software drawing).
 
 ## Film replays
