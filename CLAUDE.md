@@ -115,6 +115,8 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/band.mjs [OLD_DIR] [TABLE=1]`, `tools/page/band.js PART=record\|sound\|rules`, `tools/bandscenes.js` | The band that follows your driving: which parts play over made-up and recorded drives, four bars, solo notes, on the beat, unchanged without it (Node, exits with 1); recording a drive into tools/banddrive.json, sound files of Sodium Lamp Avenue, the switches and fans in the game |
 | `node --import ./tools/reads.mjs tools/taxi.mjs` | Listens in on another Node test and checks that each save it makes can be read back whole. Run it over a few tests after adding a field to the save: js/sync.js leaves a save alone that this copy would cut down |
 | `tools/takedown.mjs`, `tools/page/takedown.js PART=rules\|duels\|races\|shots COUNT=50 WHO=push\|clean` | Takedowns: what counts as a push, the slow shot's rules, who can be taken down (Node, exits with 1); in the game: rules and rewind, forced pushes in duels, 50 races by the automatic driver, pictures |
+| `tools/stamps.mjs`, `tools/page/stamps.js` | The stamp book: every stamp reachable and none from an empty save, pay once, broken saves (Node, exits with 1); in the game: the line on the road, the book by keyboard, stills and a sheet of all seals (also with `TOUCH=1` at both phone sizes) |
+| `tools/cats.mjs`, `tools/page/cats.js PART=clear\|reach\|flow\|shots ONLY=` | Lucky cats: places against the roads and all that stands there, pay, saves (Node, exits with 1); in the game: nothing inside a cat and each seen from the road, every one driven to from 100 m, the paw, the line, the gold cat, stills |
 | `tools/sheet.py`, `tools/diff.py` | Contact sheet, image difference |
 
 A headless browser renders at about 1 fps, so fades and countdowns take many real seconds: wait for state, never for time, or step the campaign by hand with `camp().update(1/60)`. `?dev` in the URL turns the loop off. It cannot judge real frame rate, sound or handling feel: say so instead of guessing.
@@ -255,6 +257,9 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 | js/stash.js, js/stash-world.js, js/stash-ui.js | Hidden parts that are not road legal: data, levels and rules; the props with a red lantern; the card, Rumours rows and Back room screen. Fitted parts are `state.cars[id].mods`, found ones `state.stash`; both only exist once there is something in them |
 | js/takedown.js | Takedowns: the push, the spin, fans and nitro, the slow shot and its camera. `camp.takedown` |
 | js/clash.js | Rivals on the loop hitting traffic and each other, and what it does to the driver |
+| js/stamps.js, js/stamps-ui.js, stamps.css | The stamp book: the sixty rules, pages, pay and save (pure, Node); seals, the screen, and `camp.stamps`, the line on the road |
+| js/cats.js | Lucky cats, pure (Node too): the thirty places, pay, `take`, `cleanCats`, `pawNear` |
+| js/cats-world.js | The cat and its settings built in code, the pooled mesh and light (`camp.cats`), finding, the gold cat (`shelf`, called by workshop.js). The paw and the map pins are in gps.js |
 
 ## Things that bite
 - Menu colours: write `var(--ui-row, #2b2340)` in the menu CSS, not the bare colour: styles/city.css sets them for `.cm[data-look]`, and a new screen gets them by itself.
@@ -348,6 +353,11 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 - `HOME` in js/legend.js is a place at the kerb: `tools/legend.mjs` wants it 30 m clear of everything else on its road. A new start spot or marker on Yasukuni-dori can fail it.
 - The keeper is not in `RIVALS`: events with `legend` have `rivals: []`, as those with `shadow` do.
 - `P.legend` must be called every frame it sounds; `camp.legend.room` takes your own engine down.
+- A stamp is a rule over the save: something that renames or drops a saved field changes what is inked. Run `tools/stamps.mjs`. Never add a count only for a stamp.
+- A new stamp id is fine; never reuse or rename one, `state.stamps.got` holds them. A removed one makes `reads` refuse an older file.
+- The phone's pause menu has five signs across on its side once there are thirteen (end of stamps.css).
+- A new marker, find or building near a road: `tools/cats.mjs` wants every cat 30 m clear of them, and `page/cats.js PART=clear` wants nothing inside a cat or between it and the road. Run `clear` after changing a district.
+- `perches` in js/finds.js: where walkers keep to the far side of a cat. Empty outside the campaign.
 - A placeholder cars file (cars-stub.js) and districts/stub.js document the interfaces; 2d-prototype/ is the first version, kept for reference.
 
 ## Saving usage

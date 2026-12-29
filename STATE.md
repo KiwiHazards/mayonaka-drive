@@ -10,6 +10,65 @@ Website, https://kiwihazards.github.io/mayonaka-drive/ (what is on `main`): sinc
 Artifact "Mayonaka drive: Tokyo", https://claude.ai/artifact/WRfDi1CqaMZNJMfxJpdX91 (public). Version `1798133426-84b4`: the same game as the website at commit 565ea0f, the YY and ZZ cars included.
 Newest part: lessons and How to play, a clean screen while driving, the race map, reversing, hitboxes and walls. Drifting is new too: the handbrake turns the car for as long as it is held (90s and 180s), slides hold at 25 to 50 degrees and swing over, all in `swing` and `loosen` in js/drive.js, checked by `tools/slides.mjs`. While no slide is on, the physics are bit for bit what they were. Its feel has not been judged by hand. Before that: start-up screens (HZRDS Studios, Chameleon Camps, autosave notice, start screen), save account, autosave icon, FPS counter. Start-up smoothness and its sounds have not been judged on real hardware.
 
+
+
+## The stamp book (task 49)
+スタンプ帳, under the pause menu beside Records. Sixty ink stamps on ten pages of six (First nights, Racing, Sliding, The city, The pass, After dark, People, Cars, Collector, Secrets), round or square, red, indigo or green, drawn in code on one canvas when the book is first opened. Every stamp is a rule over the save as it is (js/stamps.js), so an older save finds what it has done. Secrets show "???" until earned.
+- Save: `state.stamps = {got, paid, book}`, only once there is something. `got` is what has been shown: a shown stamp stays inked even if the thing is gone (a car lost on pink slips, a broken run of nights).
+- Pay, once each, money only: pages ¥150,000 rising to ¥800,000 (¥3,850,000 in all), and ¥3,000,000 more for the whole book. Paid when the book is opened or, in free roam, within a second of the page being full.
+- On the road: "Stamp: First gold" for three seconds, free roam only, not while a message, the skill count or a card is up. On a phone it is bright text under the speed; on a desk it stands at the right over the speed (there is no room under it there). More than five new at once (an old save) are one line, "Stamps: 23 new".
+- Keys: arrows go stamp to stamp and past the edge to the next page; Page Up, Page Down, Home, End; the two arrow buttons, the dots, a swipe.
+
+| Check | Result |
+|---|---|
+| `tools/stamps.mjs` | Every one of the 60 earned from a save of its own after cleaning, none from an empty save; 300 random saves; an old save paid once over five reloads; the whole book once; broken fields. All right |
+| `node --import ./tools/reads.mjs tools/stamps.mjs` | 38 saves looked at, 0 not read back whole |
+| `tools/page/stamps.js` at 1280x720, 390x844, 844x390 | All right: line said once and for 3 s, not beside another card or in an event, book by keyboard |
+| `check.sh quick`, `keys`, `casual` against the live build; `physics.mjs` | Pass; casual 0.0 on 18 frames; physics identical |
+| `touch.mjs` at 390x844 and 844x390 | All right |
+
+`tools/notes.mjs` has one WRONG ("money, fans and medals as without them") on the live build as well as here: it was there before this task and was not looked into.
+
+Not checked by a person:
+- A real phone: swipe (tried with made-up pointer events only), how the small two-character seals read, the line's place beside real thumbs.
+- A real gamepad (the d-pad goes through the same `move` as the arrow keys, not run here).
+- The line over a fitted gauge cluster on a desk was placed by the CSS numbers, not seen with the cluster drawn.
+- Whether the pay (¥6,850,000 for everything) sits well with the economy, and whether any stamp feels too hard.
+- Sound (the payment uses the existing bank and buy sounds).
+
+
+
+## Lucky cats (task 50: js/cats.js, js/cats-world.js)
+Thirty beckoning cats (招き猫) stand about the city: six on each ring district, eight downtown, four on the pass. In free roam
+(`camp.idle`), come within 2.5 m of one at under 40 km/h: it hops, two soft bells ring, and one line says
+"Lucky cat 7 of 30  +¥..." (where all the campaign's short lines show: top middle on a desktop, at the right on a phone). Its
+light goes out; the cat stays where it is. Pay: ¥4,000 for the first and ¥600 more for each next one, with ¥60,000, ¥150,000
+and ¥400,000 more at 10, 20 and 30 (¥991,000 in all). Within 80 m of one not yet found the minimap shows a small paw at its
+rim; the full map marks the found ones with paws. At thirty a gold cat stands on a shelf over the shutter of Night Owl Tuning.
+Nothing else depends on cats. A rewind does not take a cat or its money back, as with speed traps. Save: `state.cats`, a list
+of ids, only once there is one; unknown ids are dropped. Not in casual mode.
+
+Street cats stand on pedestals on the pavement so that they look over the guard rails; on the expressway and bridge they sit
+on the parapet; on the pass they are on the rail side (the other side is rock). Roppongi's walkers pass behind them. One mesh
+for the cats nearby and one for their light: two more draw calls a frame, in every district (not drawn into the wet road or
+the cars' reflections).
+
+Checked: `node tools/cats.mjs` passes (30 places, nothing of the game within 36 m along the road; 500 random orders of pay
+and saves; old and broken saves). In the game `page/cats.js`: `clear` (no world geometry inside any cat or its setting, each
+seen from the kerb lane 12 m back), `reach` 30 of 30 picked up by an automatic driver from 100 m, `flow` (paw, not at speed,
+the line, the bell, the hop, hidden in events, rewind, gold cat, a fresh load keeps them), stills of all thirty.
+Casual mode 0.0 against the live build and physics identical.
+Also run and passing: `check.sh quick` and `keys` (with the save tests; `keys` timed out once while the machine was heavily
+loaded and passed on the second go), `page/events.js` all three parts the same as the live build, `touch.mjs` at 390 844 and
+844 390, `taxi.mjs`, `finds.mjs`, `stash.mjs`, `legend.mjs`, `nightly.mjs`.
+
+Not checked by a person:
+- Feel of looking for them, the bell's loudness, and frame rate on a real phone.
+- From 60 m the warm light reads on the pass and in quieter streets; among Roppongi's neon it is easy to miss, and the paw
+  is what leads there.
+- A player's car wider or longer than the Tsubame was not driven to the cats (the Node test uses the narrowest car's width).
+- The automatic driver touches a wall lightly on the way to two cats (office, shrine).
+
 ## Rewind
 Hold Backspace (X held on a gamepad, or the button by the minimap for three seconds after a crash) and the last eight seconds
 run backwards at 1.5 times; let go to drive on. Free in free roam, three times in races, time trials, drift events and tofu
