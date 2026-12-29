@@ -236,8 +236,8 @@ export class Campaign {
   half() {
     const S = this.E.S;
     if (S.di === PASS) return passHalf(this.body.s, sgn(this.body.lat));
-    if (farOf(S.di)) return farOf(S.di).half(this.body.s, sgn(this.body.lat));
     if (this.ramps.on) return ROAD[S.road].half(this.body.s, sgn(this.body.lat));
+    if (farOf(S.di)) return farOf(S.di).half(this.body.s, sgn(this.body.lat));
     if (S.di === GARAGE) return tower.half(this.body.s, sgn(this.body.lat));
     // the elevated roads are wider than their tunnels: they narrow over the length of the mouth, so nobody is moved over in one go
     return S.di === DOWN || this.E.defs[S.di].kind === 'street' ? WALL : lerp(8.15, WALL, S.tun);
@@ -907,7 +907,7 @@ export class Campaign {
   drive(dt, inp, env) {
     const b = this.body;
     const door = this.door.near(); // at the mouth of the parking garage: its own walls, and the change from one road to the other
-    const far = farOf(this.E.S.di); // a road of the big map: its own width and hills
+    const far = this.ramps.on ? null : farOf(this.E.S.di); // a road of the big map: its own width and hills
     let pass = this.E.S.di === PASS || this.E.S.di === GARAGE || !!far,
       hill = far || (this.E.S.di === PASS ? { grade, walls: passWalls } : tower);
     const slip = !pass && !door && this.ramps.hill();
@@ -936,9 +936,9 @@ export class Campaign {
           this.handOver(c);
           c = crossAt(this.road, b.s, 40);
         }
-        if ((c || slip) && this.ramps.step()) {
+        if ((c || slip || far?.slip) && this.ramps.step()) {
           // on to a slip road or off it
-          const on = this.ramps.hill();
+          const on = this.ramps.hill() || farOf(this.E.S.di);
           pass = !!on;
           hill = on || hill;
           env.slope = 0;
@@ -1008,8 +1008,8 @@ export class Campaign {
     if (c) return this.walls(c);
     if (this.door.near()) return tower.mouth(b, this.E.S.di === GARAGE);
     if (this.E.S.di === PASS) return passWalls(b);
-    if (farOf(this.E.S.di)) return farOf(this.E.S.di).walls(b);
     if (this.ramps.hill()) return this.ramps.hill().walls(b);
+    if (farOf(this.E.S.di)) return farOf(this.E.S.di).walls(b);
     if (this.E.S.di === GARAGE) return tower.walls(b);
     const side = sgn(b.lat),
       max = this.half() - b.reach(0, side);
@@ -1097,7 +1097,11 @@ export class Campaign {
           ? this.ramps.covered
           : path.open
             ? 0
-            : Math.max(1 - clamp((b.s - TUN + 24) / 30, 0, 1), clamp((b.s - ROAD[this.road].mouth + 6) / 30, 0, 1));
+            : Math.max(
+                1 - clamp((b.s - TUN + 24) / 30, 0, 1),
+                clamp((b.s - ROAD[this.road].mouth + 6) / 30, 0, 1),
+                ROAD[this.road].far?.roofed(b.s) || 0,
+              );
     this.nosT = clamp((this.nosT || 0) + (b.burning ? dt * 7 : -dt * 3), 0, 1);
     S.nos = this.nosT;
     S.rush = clamp((b.speed - 38) / 45, 0, 1) + this.nosT * 0.85;

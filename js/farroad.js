@@ -21,8 +21,13 @@ export const widthOf = n => FIRST + (n - 1) * LANE + EDGE;
  *   zero: where the road is at height 0 (a tunnel that joins the city),
  *   lanes: [[from, to, lanes each way, metres it takes to widen]...], two where nothing is said,
  *   shut: the road ends here in a wall right across (the far end of a road that goes no further yet), or null,
+ *   till: the same at its other end: nobody gets past this s,
+ *   more: [[from, to, metres, metres it takes]...] wider by so much on both sides, whatever the lanes,
+ *   roof: [[from, to]...] stretches under a roof besides the two tunnels at its ends,
+ *   blocks: [[s0, s1, lat0, lat1]...] islands that stand in the road (a toll gate),
+ *   own(b): walls of its own somewhere along it (where a slip road joins): the hit or null, undefined where it has no say,
  * }
- * Returns {path, half, lane, lanes, laneAt, walls, grade, nearest, ground, mirror, from}
+ * Returns {path, half, lane, lanes, laneAt, walls, grade, nearest, ground, mirror, from, till, roofed}
  */
 export function farRoad(def) {
   const segs = [[TUN + 30, 1 / 200]];
@@ -46,8 +51,11 @@ export function farRoad(def) {
     const base = path.y(def.zero ?? LEN);
     for (let i = 0; i < path.hs.length; i++) path.hs[i] -= base;
   }
-  const wide = (def.lanes || []).map(([a, b, n, k = 120]) => [a, b, widthOf(n) - IN_TUNNEL, k, n]),
-    shut = def.shut ?? null;
+  const wide = [...(def.lanes || []).map(([a, b, n, k = 120]) => [a, b, widthOf(n) - IN_TUNNEL, k, n]), ...(def.more || [])],
+    shut = def.shut ?? null,
+    till = def.till ?? null,
+    blocks = def.blocks || [],
+    roof = def.roof || [];
   /** How far the drivable road reaches from its centre at s, on the left (side -1) or the right (1) */
   const half = s => {
     let w = IN_TUNNEL;
@@ -65,14 +73,42 @@ export function farRoad(def) {
   const lane = s => laneAt(lanes(s) - 1);
   /** Push a car that has left the road back onto it. Returns the hardest hit. */
   function walls(b) {
-    let hit = null;
-    const meet = (deep, nx, ny) => {
+    let hit = def.own?.(b);
+    if (hit !== undefined) return hit;
+    hit = null;
+    const meet = (deep, nx, ny, open) => {
       if (deep <= 0) return;
       b.s -= nx * deep;
       b.lat -= ny * deep;
-      const t = b.touch(nx, ny);
+      const t = b.touch(nx, ny, open);
       if (t && (!hit || t.v > hit.v)) hit = t;
     };
+    // an island in the road: the car meets it flat on a face, or with its own side against a corner (as the corner of a crossing)
+    for (const [s0, s1, l0, l1] of blocks) {
+      if (b.s < s0 - 6 || b.s > s1 + 6) continue;
+      const cs = Math.cos(b.psi),
+        sn = Math.sin(b.psi);
+      // how deep the car's outline is in it along each of the six ways that could part them: the least is the way out
+      let deep = 1e9,
+        nx = 0,
+        ny = 0;
+      const least = (d, ax, ay) => d < deep && ((deep = d), (nx = ax), (ny = ay));
+      least(b.s + b.reach(1, 0) - s0, 1, 0);
+      least(s1 - b.s + b.reach(-1, 0), -1, 0);
+      least(b.lat + b.reach(0, 1) - l0, 0, 1);
+      least(l1 - b.lat + b.reach(0, -1), 0, -1);
+      for (const [ax, ay] of [
+        [cs, sn],
+        [-cs, -sn],
+        [-sn, cs],
+        [sn, -cs],
+      ]) {
+        // the island's corner that lies deepest in the car along this way
+        const far_ = Math.min((s0 - b.s) * ax, (s1 - b.s) * ax) + Math.min((l0 - b.lat) * ay, (l1 - b.lat) * ay);
+        least(b.reach(ax, ay) - far_, ax, ay);
+      }
+      meet(deep, nx, ny);
+    }
     const w = half(b.s),
       k = (half(b.s + 1) - half(b.s - 1)) / 2, // how fast it widens here
       c = 1 / Math.hypot(1, k);
@@ -82,6 +118,7 @@ export function farRoad(def) {
       meet((side * b.lat - w) * c + b.reach(nx, ny), nx, ny);
     }
     if (shut != null) meet(shut - b.s + b.reach(-1, 0), -1, 0);
+    if (till != null) meet(b.s + b.reach(1, 0) - till, 1, 0);
     return hit;
   }
   /** The gradient a car feels at s, lat: steeper on the inside of a bend, where the same climb is shorter */
@@ -140,7 +177,14 @@ export function farRoad(def) {
     for (const [a, b] of flat) m = Math.max(m, Math.min(a < 1 ? 1 : (s - a - 120) / 160, b >= LEN ? 1 : (b - 120 - s) / 160));
     return clamp(m, 0, 1);
   };
-  // cameras stay between the walls
+  /** How much of a roof there is over s besides the end tunnels, 0 to 1, eased over the mouths as a tunnel's is */
+  const roofed = s => {
+    let m = 0;
+    for (const [a, b] of roof) m = Math.max(m, Math.min(clamp((s - a + 24) / 30, 0, 1), clamp((b + 24 - s) / 30, 0, 1)));
+    return m;
+  };
+  // cameras stay between the walls, and under a roof
   path.room = (s, side) => half(s, side) - 0.35;
-  return { path, half, lane, lanes, laneAt, walls, grade, nearest, ground, mirror, from: shut, len: LEN };
+  if (roof.length) path.top = s => 5.6 + 60 * (1 - step(0, 1, Math.max(...roof.map(([a, b]) => Math.min((s - a) / 6, (b - s) / 6)))));
+  return { path, half, lane, lanes, laneAt, walls, grade, nearest, ground, mirror, from: shut, till, roofed, blocks, len: LEN };
 }

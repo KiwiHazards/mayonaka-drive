@@ -4,7 +4,7 @@
 import { clamp, lean } from './kit.js';
 import { hull, box } from './crash.js';
 import { ROAD } from './net.js';
-import { farOf } from './places.js';
+import { farOf, homeRoad } from './places.js';
 import { LANE, FIRST } from './farroad.js';
 
 const sgn = x => (x < 0 ? -1 : 1),
@@ -13,16 +13,19 @@ export function farTraffic(camp, dt) {
   const { traffic, P, S } = camp.E,
     far = farOf(S.di),
     { path } = far,
-    R = ROAD[camp.road],
-    b = camp.body,
+    R = ROAD[homeRoad(S.di)],
+    away = camp.ramps.ghost(), // the player is on a slip road beside it: the others see him far to the side
+    b = away || camp.body,
     face = Math.cos(b.psi) < 0 ? -1 : 1,
     dens = camp.mode === 'show' ? 0 : camp.nights.dens * 0.85,
     max = Math.round(traffic.length * dens),
     lo = (far.from ?? 0) + 6,
-    hi = R.len - 2;
+    hi = (far.till ?? R.len + 4) - 6;
   let n = 0;
   for (const t of traffic) if (t.on) n++;
-  const index = t => clamp(Math.round((Math.abs(t.lane) - FIRST) / LANE), 0, far.lanes(t.s) - 1);
+  const index = t => clamp(Math.round((Math.abs(t.lane) - FIRST) / LANE), 0, far.lanes(t.s) - 1),
+    big = t => t.len > 6, // lorries and buses keep to the kerb lane
+    gate = s => far.blocks.some(k => s > k[0] - 90 && s < k[1] + 40); // between a toll gate's islands nobody changes lanes
   for (const t of traffic) {
     if (!t.on) {
       if (t.taken || camp.mode === 'grid' || n >= max || Math.random() > dt * 2.6) continue;
@@ -32,9 +35,9 @@ export function farTraffic(camp, dt) {
         s = b.s + face * (slow ? 190 + Math.random() * 260 : -70 - Math.random() * 60),
         lanes = far.lanes(s),
         // the quick ones nearer the middle
-        li = clamp(Math.floor((1 - (own - 16) / 14) * lanes + Math.random() - 0.5), 0, lanes - 1),
+        li = big(t) ? lanes - 1 : clamp(Math.floor((1 - (own - 16) / 14) * lanes + Math.random() - 0.5), 0, lanes - 1),
         lat = -dir * far.laneAt(li);
-      if (s < lo + (dir > 0 ? 40 : END + 60) || s > hi - 6) continue;
+      if (s < lo + (dir > 0 ? 40 : END + 60) || s > hi - (dir > 0 && far.till != null ? END + 60 : 6)) continue;
       let taken = false;
       for (const o of traffic)
         if (o.on && (Math.abs(o.lat - lat) < 1.8 || Math.abs(o.lane - lat) < 1.8) && Math.abs(o.s - s) < 34) taken = true;
@@ -66,7 +69,8 @@ export function farTraffic(camp, dt) {
     t.own ||= Math.abs(t.v) || 22;
     const { dir } = t,
       lanes = far.lanes(t.s),
-      stop = far.from != null && dir < 0 && t.s < far.from + END; // nowhere to go on: over to the kerb and wait
+      wall = dir < 0 ? far.from : far.till, // the road ends in one this way, or goes on
+      stop = wall != null && (wall - t.s) * dir < END; // nowhere to go on: over to the kerb and wait
     let li = index(t),
       want = t.own,
       held = false;
@@ -100,7 +104,7 @@ export function farTraffic(camp, dt) {
     t.jam = mine && Math.abs(t.v) < 0.6 ? (t.jam || 0) + dt : Math.max(0, Math.min(t.jam || 0, 9) - dt);
     if (t.jam > 3) want = 0;
     const soon = far.lanes(t.s + dir * 260); // fewer lanes ahead: out of the one that ends as soon as there is room
-    if (!(t.stun > 0) && !stop) {
+    if (!(t.stun > 0) && !stop && !gate(t.s)) {
       if (li > soon - 1) {
         if (free(-dir * far.laneAt(li - 1), 16, 24 + Math.abs(t.v) * 0.6)) li--;
         else {
@@ -108,7 +112,8 @@ export function farTraffic(camp, dt) {
           const near = k => far.lanes(t.s + dir * k) < li + 1;
           want = Math.min(want, near(40) ? 0 : near(110) ? 5 : t.own * 0.55);
         }
-      } else if (held && li > 0 && free(-dir * far.laneAt(li - 1), 18, 30 + Math.abs(t.v))) li--;
+      } else if (big(t)) li += li < soon - 1 && free(-dir * far.laneAt(li + 1), 30, 90 + Math.abs(t.v) * 2) ? 1 : 0;
+      else if (held && li > 0 && free(-dir * far.laneAt(li - 1), 18, 30 + Math.abs(t.v))) li--;
       else if (!held && li < soon - 1 && free(-dir * far.laneAt(li + 1), 30, 90 + Math.abs(t.v) * 2)) li++;
     }
     t.lane = -dir * far.laneAt(Math.min(li, lanes - 1));
@@ -116,7 +121,7 @@ export function farTraffic(camp, dt) {
       // over to the kerb where there is room beside, or wait in lane
       const kerb = -dir * (far.half(t.s) - 1.6);
       if (Math.abs(t.lat - kerb) < 1.2 || free(kerb, 14, 22)) t.lane = kerb;
-      want = Math.min(want, Math.max(0, (t.s - far.from - 12 - (traffic.indexOf(t) % 6) * 9) * 0.4));
+      want = Math.min(want, Math.max(0, ((wall - t.s) * dir - 12 - (traffic.indexOf(t) % 6) * 9) * 0.4));
     }
     if (t.stun > 0) {
       t.stun -= dt;
@@ -141,7 +146,7 @@ export function farTraffic(camp, dt) {
     }
     Object.assign(box, { s: t.s, lat: t.lat, v: t.v, vl: t.vl, r: 0, len: t.body, wid: t.wid, off: t.off * dir, mass: t.mass });
     box.psi = t.yaw + Math.atan2(t.vl, Math.max(6, Math.abs(t.v))) * dir;
-    const hit = camp.bump(box, dt);
+    const hit = away ? 0 : camp.bump(box, dt);
     t.s = box.s;
     t.lat = hold(box.lat);
     t.v = box.v;

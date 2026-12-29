@@ -6,7 +6,7 @@ import { HALF, half, edge } from '../ramps.js';
 import { parts } from '../lod.js';
 
 const { sin, cos, abs, min, max, hypot, floor, ceil, PI } = Math,
-  FLOOR = { shinjuku: -12.2, bay: -40 }, // the ground under the two expressways
+  FLOOR = { shinjuku: -12.2, bay: -40, wangan: -3 }, // the ground under the expressways
   RIM = 0.42, // thickness of a barrier
   HIGH = 5.2; // the ceiling of the covered bend
 
@@ -279,9 +279,12 @@ function lamp(m, g, lights, path, s, lat, color = '#ffd2a0') {
   light(lights, path, s, lat + q * 1.9, H - 0.2, { color, reach: 24, power: 2.1, down: 1 });
 }
 
+/** The road surface of a slip road's end by itself */
+export const surfaceOf = X =>
+  roadMaterial({ kind: 'express', surface: paint(X.tint).replace('TINTED', X.exit ? '1.' : '0.') }, X.rh.path, []);
 /** The end of slip road X in one of the two worlds. end: 'h' beside the expressway, 'c' downtown; ring: the expressway's path
- *  busy(x, z): does another slip road pass here? Returns {group, deep (the part of the covered bend only seen from inside), rm (its road surface), lights} */
-export function buildEnd(X, end, ring, busy) {
+ *  busy(x, z): does another slip road pass here? kept: a road surface made earlier with `surfaceOf`. Returns {group, deep (the part of the covered bend only seen from inside), rm (its road surface), lights} */
+export function buildEnd(X, end, ring, busy, kept) {
   const R = end === 'h' ? X.rh : X.rc,
     { path } = R,
     group = new THREE.Group(),
@@ -300,7 +303,7 @@ export function buildEnd(X, end, ring, busy) {
     on = first ? 1 : -1, // the way in, along the path
     tint = X.tint,
     def = { kind: 'express', surface: paint(tint).replace('TINTED', X.exit ? '1.' : '0.') },
-    rm = roadMaterial(def, path, []),
+    rm = kept || roadMaterial(def, path, []), // a place that comes and goes keeps this one, for its program
     h = (s, side) => min(half(X, s + R.u0, side), 11);
   rm.uniforms.uEnds.value.set(first ? -1e6 : mouth, first ? mouth : 1e6);
   rm.polygonOffset = true;
