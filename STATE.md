@@ -5,116 +5,16 @@ Last updated 29 December 2026.
 Repository: https://github.com/KiwiHazards/mayonaka-drive (public), default branch `main`.
 
 ## Live
-Since 29 December 2026 the website also has tasks 46 to 52 and, from the same day, the slip road fix, the police radio and chase report (task 54 part A), cars as records with the dealer in groups (task 53 part A) and the first road of the big map, the Chuo Expressway (task 45 part A). The artifact has the same since 29 December 2026, 19:07 UTC (it was not updated from this branch's session). None of it has been judged by a person for feel, sound or frame rate.
+Since 29 December 2026 the website also has tasks 46 to 52 and, from the same day, the slip road fix, the police radio and chase report (task 54 part A), cars as records with the dealer in groups (task 53 part A) and the first road of the big map, the Chuo Expressway (task 45 part A). None of it has been judged by a person for feel, sound or frame rate.
 
 Website, https://kiwihazards.github.io/mayonaka-drive/ (what is on `main`): since 24 December 2026 with film replays, night taxi, one save on every device, takedowns, custom paint, cars that remember, the mystery rival, your own keys, last train, slide boost, the gutter trick, pick your own way, seasons, jump into traffic, the second car meet and follow the sound (the owner has listened to its engine and likes it). Nothing else here has been judged by a person for feel, sound or frame rate.
 
-Artifact "Mayonaka drive: Tokyo", https://claude.ai/artifact/GJPEsApWwxb2zoU4AJbgwU (private: the link opens for the owner only). Version `1798571240-891f`, 29 December 2026: the game as on `main` that day (ten cars, tasks 46 to 52, the police radio, the Chuo Expressway), without the six new cars, the wanted board and the Wangan line. The older link https://claude.ai/artifact/WRfDi1CqaMZNJMfxJpdX91 is no longer found.
+Two artifacts are called "Mayonaka drive: Tokyo", one in each of the owner's accounts. A Claude session reaches only the one of its own account; the other answers "not found".
+- https://claude.ai/artifact/GJPEsApWwxb2zoU4AJbgwU (slug `7be66de6-1979-4d86-8b72-dff940cf1113`, private to its owner). Version `1798571240-891f`, updated on 29 December 2026: the same game as the website at the merge after commit 94fb0ff (tasks 46 to 52, the slip road fix, task 54 part A, task 53 part A, task 45 part A). Before that day it held the build of commit 565ea0f. To update it: `git diff --name-status <commit it holds> HEAD -- index.html '*.css' js styles thumb.png vendor`, send what changed with `publish_files` in patch mode and name deleted files in `remove`.
+- https://claude.ai/artifact/WRfDi1CqaMZNJMfxJpdX91 (public). Version `1798133426-84b4`: the game at commit 565ea0f, the YY and ZZ cars included. Not updated since: the sessions of 29 December could not reach it.
 Newest part: lessons and How to play, a clean screen while driving, the race map, reversing, hitboxes and walls. Drifting is new too: the handbrake turns the car for as long as it is held (90s and 180s), slides hold at 25 to 50 degrees and swing over, all in `swing` and `loosen` in js/drive.js, checked by `tools/slides.mjs`. While no slide is on, the physics are bit for bit what they were. Its feel has not been judged by hand. Before that: start-up screens (HZRDS Studios, Chameleon Camps, autosave notice, start screen), save account, autosave icon, FPS counter. Start-up smoothness and its sounds have not been judged on real hardware.
 
 
-
-## Three more new cars and a rival (task 53, part C)
-
-Harbour Motors sells three more new cars. Each has its own body, wheels, cabin, engine swap, car book page and one event that
-only it may enter (at the end of EVENTS, `beside` and `late`: needed for nothing).
-
-| Car | What | Class, rating | Price | From | Lap, average driver | Voice | Event |
-|---|---|---|---|---|---|---|---|
-| Kitano Inazuma 4WD 北野イナズマ4WD (`inazuma`, 14) | short rally saloon, box arches, mud flaps, two yellow lamps on the bumper, a flap on the roof, four-wheel drive | B 554 | ¥4,300,000 | chapter 3 | 114.4 s (Suisei, best of B: 106.1) | `four` | `inazuma1` Special stage: up the pass in the rain against the clock |
-| Ginza Miyabi GT 銀座 雅 GT (`miyabi`, 15) | long, low, heavy twin-turbo grand tourer, no pillar between the side windows, two colours, rear drive | B 585 | ¥6,400,000 | chapter 4 | 114.1 s | `six` | `miyabi1` Grand touring: four Miyabi, one lap of the ring from Shinjuku |
-| Hayama Yadokari 葉山ヤドカリ (`yadokari`, 16) | lowered one-box van, engine under the seats, driver over the front wheels, rear drive | C 387 | ¥1,120,000 | chapter 2 | 125.6 s (Kagero, best of C: 117.2) | `triple` | `yadokari1` Shell game: a drift on the bridge |
-
-- The Inazuma is the wet and winter car: 162 kW, 1,190 kg, grip 1.2, four-wheel drive, only 226 km/h. Its tail lamps are red
-  outlines with the small lamps inside, its wheels six gold spokes. Cabin: three more dials in a pod, a trip meter, bucket seats.
-- The Miyabi is the expressway car: 206 kW, 1,560 kg, 282 km/h, `steer` 0.9. Six small lamps in a band of dark glass across
-  the nose, three red lines across the tail, disc wheels. Cabin: a band of dark glass with light bars across the dashboard,
-  ten sliders, a telephone, buttoned velour. Its ride counts as soft and comfortable for the taxi.
-- The Yadokari is the drift van: 132 kW, 1,160 kg, `slide` 1, 1.78 m tall and 1.6 m wide. Two square lamps a side in a black
-  mask, tall tail lamps beside the rear glass, a round window in the blind side, a sunset stripe, a ladder, steel wheels in
-  the body's colour. Cabin: an upright dashboard close under the screen, a big thin wheel, the gear lever on the column, a
-  bead seat cover, a futon and a board in the back. Its record has `tall: 0.3`: the outside cameras look that much higher.
-- No voice of `UNHEARD` was used (flat6, v8 and v12 are still without a car). The swaps: Inazuma `four`, Miyabi `vee`,
-  Yadokari `rotary`.
-- Chiaki Mikage 御影千秋 (`chiaki`, crew Velvet Hour) drives a tuned Miyabi GT (rated A 696). She is in no event: `from: 4` on
-  her row puts her out on the loop for highway battles in chapters 4 and 5, at the car meets, among those who offer pink
-  slips, and she writes messages with a rematch on the Shinjuku expressway. She has a portrait in js/cup-faces.js, lines at
-  the meets, three lines as a car's old owner and one at dawn.
-- Left out: "three found on the road" (no barn find of these cars). The Miyabi's event is on the ring, not on the Chuo
-  Expressway.
-
-## The Wangan line (task 45, part C)
-- The Wangan line (湾岸線, `di` 7, road `wangan`, js/wangan.js) is the first new place of the big map: 14.5 km from Tokyo
-  Bay towards Yokohama, 13.9 km of it open, three lanes each way (20.3 m between the walls), bends of 1500 m and wider,
-  4 % at the steepest. Free roam and its own events only, campaign only, never in casual mode.
-- **Out:** on the Tokyo Bay boulevard the kerb lane opens into an exit at s 2103 (gore at 2212), just before the tunnel,
-  announced by two boards (湾岸線 横浜, at s 1853 and 2088) and one at the gore. The slip road is 387 m and goes into
-  the hill through a portal of its own beside the tunnel's; its bend (radius 90 m, good for about 100 km/h) is covered
-  from 110 to 283 m, and the change of world happens in the middle of the cover. It joins the Wangan's kerb lane at
-  s 590. No fade, no teleport.
-- The exit stands in the one stretch of the boulevard's kerb with room: behind the drift zone's last gate (2070) and
-  before the cat `harbour` (2245), 30 m clear of both. So its lane opens in 50 m and does not run beside the others for
-  45 m first, as the four in the city do. Nothing that existed was moved: no cat, no zone, no gate.
-- **Back:** towards Tokyo the road ends in the usual tunnel: the inner lane comes out on Tokyo Bay, the kerb lane on
-  Yasukuni-dori. Nobody enters the Wangan by tunnel. In an event the exit on the boulevard is shut by a row of blocks.
-- Along it, from the city: container port with cranes and ships (1250 to 2150), toll gate with five islands to thread
-  (2330), airport with hangars, tower, terminal, aircraft on the apron and four coming in across the road (3100 to 4750),
-  the tunnel under the fairway with two rows of lamps every 11 m (5330 to 6520, no barrier in it), the works with columns,
-  tanks, chimneys, two flares and two pipe bridges (6750 to 8450), two cable-stayed bridges 26 m up with a low wall in
-  the middle (9443 to 10850), Yokohama across the water with its wheel (11200 to 12700), the closed exit to Daikoku
-  (12950, left), hills with houses, and the shut end (14143). Seven sign bridges, five invented firms on boards.
-- Traffic is js/fartraffic.js: lorries and buses keep to the kerb lane, nobody changes lane in the toll gate, a queue at
-  the shut end.
-- To do there: three speed traps at the end of `TRAPS` (`trap-haneda` s 3600, `trap-tube` s 5925, `trap-span` s 10150),
-  and two events at the end of `EVENTS`, both `beside`, `late` and `far`: `wangan1` "Under the fairway" (chapter 3, class A
-  or lower, 5820 m in light traffic, pays 1.95 M) and `wangan2` "Top end" (chapter 4, any class, 6200 m of empty road,
-  pays 3.56 M). The top speed run is a timed run on an empty road, not a new kind of event. Par times come from
-  `career.parFn`.
-- Rewind is off out there, in free roam and in the events ("Not on this road yet"). No police, battles, takedowns,
-  rivals, meet, garage or dealer on it.
-- The road is built in six parts on the way; meshes more than 3.3 km along the road are not drawn. When the car is put
-  where nothing stands yet (an event start), building takes 30 ms a frame instead of 3 until it does.
-- The land beside a far road faced down since part A (js/districts/far.js): turned over. The Chuo Expressway's hills
-  show now.
-- Measured (headless, software rendering, another headless browser at work on the machine most of the time):
-  draw calls 133 to 326 (limit 550), triangles 89k to 353k (limit 1.1 M); 589 geometries and 33 textures with the place
-  up against 318 and 23 without; after five visits everything of the place is given back but two shapes that every
-  visit uses again. The longest frame of building was 30 to 58 ms: see the report.
-- Left: places for part I (the coast road goes straight on behind the wall at s 14143, through the tunnel that already
-  stands there) and part D (Daikoku leaves at s 12950 on the left, where the rings and the closed sign stand).
-
-After the join the low wall in the middle of the two bridges was taken out (js/wangan.js): the guidance line sent a car facing the wrong way through it, and it stood 0.23 m from the inner lane. Nothing stands between the two ways now, as everywhere in the campaign. The plan (docs/tasks/45-map-expansion.md, part C) asks for that wall on bridges: it is the owner's to decide whether it comes back, and then js/leadline.js must learn of it (restore the `ISLE.push` line in js/wangan.js).
-
-## Bounty and the wanted board (task 54 part B)
-- **Bounty 懸賞金.** A free roam chase you get away from is worth a bounty, worked out from its report (js/wanted.js `bountyOf`): what the heat reached is worth (¥30,000 to ¥320,000), ¥300 a second times the heat for the first five minutes, ¥50,000 and ¥10,000 a heat level for every unit put out, ¥40,000 for a road block passed, ¥15,000 for spikes missed. Caught: nothing, the fine as before. An event's chase: nothing. It is fame, not money: `state.wanted` holds the total, the count and the five best chases, only once there is one. It stands under the report card (on a phone on its side, beside it) and in Records.
-- **Wanted level 手配度**, 1 to 10 from the total (table in docs/reports/54b.md). Each level gives one thing, and none of them changes a race: a sticker, the tools' second and third levels (your own, in a free roam chase only: a jammer of 12 and 15 s, a pulse of 60 and 75 m, decoys of 10 s and then two sets), a black plate frame, the paint Getaway 逃げ足 (number 14), and at level 10 the ready-made design Black and white パンダ for any car. The level starts nothing and makes nothing harder.
-- **The board 手配書** at Last Chorus: this month's ten best chases. Nine are made up from the fifteen rivals who leave messages, with their own cars; who is on it changes with the month, the sums rise with the chapter (the first place is about ¥531,000 in chapter 1 and about ¥1,180,000 in chapter 5, six per cent either way by the month). Your row is your best chase this month. Go past somebody and they leave a message about it, each of them once ever (kind `board` in js/messages.js, two lines each, never a rematch with it). Under the board: the ten levels and the switch for the plate frame.
-- **Police boxes 交番.** Two small ones, built the first time you drive downtown: Hibiya-dori 1225 (Jimbocho) and Showa-dori 660 (Akihabara), on the left pavement. One mesh each, not drawn beyond 260 m, a steady red lamp. The notice board beside each is one picture on a canvas: road safety week until wanted level 3, then your car from the side in its paint, its colour and model in words and your bounty. It is painted again only when the car, its paint or the sum changes.
-- **How to play** has two lines about it under Police.
-- **Left out:** the retired patrol car at a police auction (as agreed), and the kind "Raise your bounty by N" for tonight's list: it would change what is dealt on which day and needs the police switched on, so it is not small.
-
-## Three new cars and a rival (task 53, part B)
-
-Harbour Motors sells three more new cars. Each has its own body, wheels, cabin, engine swap, car book page and one event that
-only it may enter (at the end of EVENTS, `beside` and `late`: needed for nothing).
-
-| Car | What | Class, rating | Price | From | Lap, average driver | Voice | Event |
-|---|---|---|---|---|---|---|---|
-| Hayama Kamome 葉山カモメ (`kamome`, 11) | two-seat roadster, roof down, rear drive | D 348 | ¥680,000 | chapter 2 | 129.5 s (Tsubame, best of D: 125.9) | `four` | `kamome1` Wind in your hair: down the pass against the clock |
-| Hoshi Kirara 16V 星キララ16V (`kirara`, 12) | hot hatch, front drive | C 412 | ¥1,350,000 | chapter 2 | 123.3 s (Kagero, best of C: 117.2) | `triple` | `kirara1` Sixteen valve cup: four Kirara, two laps of closed streets |
-| Musashi Fubuki 2000 武蔵フブキ2000 (`fubuki`, 13) | boxy early seventies coupe, mirrors on the wings, rear drive | C 390 | ¥2,200,000 | chapter 3 | 125.6 s | `carb6` | `fubuki1` Old iron sideways: a drift in Roppongi |
-
-- The Kamome is the first open car: `open: true` in its spec leaves out the roof, the glass behind the screen and the lining.
-  The player's driver is the figure every car has; a rival's Kamome has the light build's driver in a pale jacket, with hair,
-  in a deeper tub with seats in the trim's colour. Rain and snow do nothing in the cabin.
-- The Fubuki's mirrors stand on the front wings (`wingMirror` in its spec) and are seen from the seat.
-- The voices `carb6` and `triple` are now in use (`UNHEARD` in js/voices.js is three shorter).
-- Isao Tachibana 橘勲 (`isao`, crew Six Throats) drives a tuned Fubuki. He is in no event: `from: 3` on his row puts him out on
-  the loop for highway battles in chapters 3 and 4, at the car meets, among those who offer pink slips, and he writes messages
-  with rematches in Roppongi. He has a portrait in js/cup-faces.js, lines at the meets, three lines as a car's old owner and
-  one at dawn.
-- Left out: "three found on the road" (no barn find of these cars), and the Kirara's lifted rear wheel as something seen (its
-  front drive and low `slide` are what the physics already has).
 
 ## Cars as records (task 53 part A)
 **Cars as records (task 53, part A).** Every car that can be bought is one record in `js/cars/<id>.js`, listed by one line in
@@ -174,14 +74,6 @@ Two tests were changed for the join, not the game. page/chase.js stood on the br
 
 Rewind is off on the Chuo Expressway ("Not on this road yet"): its traffic is not on the tape.
 
-Joined later the same day, on the branch only and not on `main`: task 53 part B (three cars and a rival). Run with them in, all passing: check.sh quick, casual 0.0 in 18 frames, car.mjs for all thirteen (227 checks), lot, history, messages, meetsave, stamps, cups, chase, car.mjs browser for the Kamome and the Fubuki. touch.mjs passed at both phone sizes on the build that went live.
-
-Then task 54 part B (bounty, wanted levels, the board, police boxes), also on the branch only. Run with it in, all passing: check.sh quick, casual 0.0 in 18 frames, keys and saves, touch at 390x844, wanted (123,299 checks) and its saves read back whole, car.mjs for all thirteen, lot, chase, livery, messages, meetsave, stamps, nightly, history, cups, sell 200, slips 300; in the game page/wanted.js PART=flow (50 of 50) and page/chase.js PART=flow. For the join the new rival Isao got his two lines for the board, and tools/wanted.mjs counts the cast from the people of js/messages.js instead of a fixed 15.
-
-Then task 45 part C (the Wangan line), on the branch only. Run with it in, all passing: check.sh quick, casual 0.0 in 18 frames, places, net, ramps, car.mjs for all thirteen, lot, chase, wanted, zones, cats, taxi, finds, stash, legend, seasons, stamps, nightly, cups, ghost; in the game page/wangan.js PART=way (out 8 of 8, back 12 of 12) and PART=events, page/far.js PART=drive (one frame of building took 163 ms with a load average of 8 and three browsers running; 43 ms when the machine was quieter), page/wanted.js PART=flow, page/zones.js PART=rules, and a still of a bridge without its wall. tools/leadline.mjs fails at the default seed with it in (two lines closer than half a car to an edge, 1.27 m at most); the build before it fails the same check at seeds 2 and 3 (5.27 m), so the weakness is older than the road and is not put right.
-
-Then task 53 part C (the Inazuma, the Miyabi, the Yadokari and the rival Chiaki), on the branch only. Run with them in, all passing: check.sh quick (14,185 slide checks, all sixteen cars), casual 0.0 in 18 frames, car.mjs for all sixteen (281 checks) and in the game for the Yadokari and the Miyabi, dealer.mjs at 390x844, lot, wanted and its saves, messages, history, meetsave, stamps, nightly, cups, chase, places, net, zones, cats, seasons, legend, slips 300, sell 200, page/wanted.js PART=flow. For the join Chiaki got her two lines for the board.
-
 Not run on the joined build: soaks, touch, the police, patrol and slip road tests in the game, the cups' and school's drives, events.js, rewind exact.
 
 ## A chase you can hear and see (task 54 part A)
@@ -194,7 +86,7 @@ Not run on the joined build: soaks, touch, the police, patrol and slip road test
 - **Sound.** The Interceptor has its own siren (a quick yelp, higher, a narrower horn): you hear the nearest car's, and your own on a patrol in the Interceptor. `P.blast(pan, vol)` is a heavy unit's long horn, for part D: nothing calls it yet.
 - Measured and not run: docs/reports/54a.md. Shares of escapes were compared at two heats only (the same as before in both), the nine police events were not driven again, and nobody has heard the sirens or felt the slow shots.
 ## Tasks 46 to 52 joined (29 December 2026)
-On the branch `claude/ecstatic-knuth-18wlex`, not on `main` and not in the artifact: three new cars, the driving school, zones, the stamp book, lucky cats, night cups, test drives with the dyno and selling. Each has its section below.
+In `main` and in the first artifact above since 29 December 2026: three new cars, the driving school, zones, the stamp book, lucky cats, night cups, test drives with the dyno and selling. Each has its section below.
 
 Put right while joining:
 - The school, a lucky cat and a zone's far gate had all taken the same gap on the Roppongi street (s 1165 to 1170). The school now stands at s 1585.
