@@ -462,7 +462,7 @@ if (part === 'events') {
     out.push(`${t.id} (${t.name}) at s ${t.s}: ${got} km/h kept, stars ${t.stars.filter(v => got >= v).length} of ${t.stars}`);
     if (!got) out.push('  NOT COUNTED');
   }
-  out.push(`traps paid ${(C.career.state.cash - cash0).toLocaleString('en')}`);
+  out.push(`traps paid ${(C.career.state.cash - cash0).toLocaleString('en')}`, `rewind in free roam out there: "${C.rewind.why()}"`);
   delete C.traffic;
   delete C.ramps.traffic;
   for (const [id, car, v0, flat] of [
@@ -481,6 +481,7 @@ if (part === 'events') {
     let n = 0;
     for (; n < 600 && C.mode !== 'run'; n++) tick();
     const shut = !C.ramps.sets?.[FAR]?.[0]?.open;
+    out.push(`  rewind in it: "${C.rewind.why()}"`);
     drive(1, v0, flat);
     let top = 0;
     const t = until(() => ((top = Math.max(top, b.speed)), C.mode !== 'run'), 400);
