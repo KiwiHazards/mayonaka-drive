@@ -1216,7 +1216,8 @@ export class Campaign {
           s > L - 6 ||
           traffic.some(o => o.on && Math.abs(o.lat - lane) < 1.6 && Math.abs(o.s - s) < 26) ||
           (dir === face && this.ev?.apart && traffic.some(o => o.on && o.dir === dir && Math.abs(o.s - s) < this.ev.apart)) || // never a wall of cars
-          this.rivals.some(r => Math.abs(this.local(r.g) - s) < 26 && Math.abs(r.lat - lane) < 2)
+          this.rivals.some(r => Math.abs(this.local(r.g) - s) < 26 && Math.abs(r.lat - lane) < 2) ||
+          this.ramps.kerb().some(o => Math.abs(o.lat - lane) < 1.6 && Math.abs(o.s - s) < 26) // a slip road's car in the kerb lane
         )
           continue;
         Object.assign(t, {
@@ -1257,6 +1258,7 @@ export class Campaign {
           else if (o.lat * t.lane > 0 && gap > -8 && gap < 45) aside = Math.max(aside, Math.abs(t.lane) > 4 ? 1.2 : 0.25);
         }
       for (const r of this.rivals) if (r.v > 8 || r.sore > 0) look(this.local(r.g), r.lat, r.v, r.len);
+      for (const o of this.ramps.kerb()) look(o.s, o.lat, o.v, o.len); // those leaving by a slip road, or coming in from one
       for (const h of this.hostiles)
         if (h.on && h.road === this.road) {
           look(h.s, h.lat, h.along(), h.length);

@@ -39,6 +39,7 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/screens.mjs`, `tools/keys.mjs`, `tools/save.mjs` | Menus as screenshots (desktop and phone), keyboard flow, saves against a stub |
 | `tools/setup.mjs`, `tools/grid.mjs`, `tools/net.mjs` | Setup sliders and mechanic, downtown layout, road network: Node only |
 | `tools/ramps.mjs`, `page/ramps.js`, `page/rampchase.js`, `page/ramptraffic.js`, `page/barriers.js WHERE=ramps` | Slip roads: maths and routes (Node), driven both ways and at random, police over them, traffic on them, nothing standing in the way |
+| `tools/page/rampcars.js PART=through\|models MINUTES=10 SEED=1 SHOT=0` | Slip roads' cars against everybody else: no car in another (a lorry, a bus) where an exit leaves, an entry joins and an exit meets its street, every car drawn once, fixed chance numbers; every traffic model every 10 m of every slip road against road, walls and roof |
 | `tools/city.mjs` | Downtown traffic alone, in Node |
 | `tools/gps.mjs`, `tools/page/gps.js` | Map, guidance and minimap at three screen sizes; the dot on every road |
 | `tools/racemap.mjs` | The maps in events: opponents' marks against the road network, the race route and finish, your destination afterwards |
@@ -283,6 +284,7 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 - A save is replaced with `career.replace(saved)`, never by assigning over the state: some keys exist only when there is something in them.
 - City runs are the events with `road`: `to` (a goal, any way there) or `limit` (seconds). `camp.free` is true in free roam and in them: forks are open, `gone` and `finish` are not used. With `course` (roads in order) only that way is open, and `route` keeps to it. Their `dist` is stored and `tools/net.mjs` checks it against the route.
 - A `Mesher` is built once. Once the campaign has started, district geometry other than positions and indices cannot be read after the first draw, and a restored graphics context reloads the page.
+- A slip road's car is in `camp.ramps.cars`, not in `E.traffic`: nobody sees it unless told. The ring's traffic asks `ramps.kerb()`; at the foot of an exit the car joins the street's traffic at its stop line, before the crossing. Something new that keeps clear of traffic near a slip road must ask too.
 - Something that adds fields to a `Chaser` or `Runner` (js/patrol.js) must not reuse a name the class has: `back`, `to`, `dodge`, `still` and others are its own, and nothing complains.
 - Events with `late` (the hot pursuit pack) count for nothing: not the finale's tally, the dawn title or tonight's list.
 - Events with `city` are street races (js/cityrace.js): they have `road`, `course`, `rounds` and `to` (the line), but are not city runs, so runs.js, tools/net.mjs and `onlyCarFor` skip them. They are closed to traffic; rivals there have not been balanced for any.

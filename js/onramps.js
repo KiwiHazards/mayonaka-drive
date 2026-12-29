@@ -12,6 +12,10 @@ const { sin, cos, abs, min, max, hypot, PI } = Math,
   wrap = a => a - Math.round(a / (2 * PI)) * 2 * PI,
   BLIND = 78, // this far into the covered bend nothing outside can be seen
   Q = {};
+const GIVE = 28, // an entry's car is this far along the kerb lane before it is over its edge: until here it can wait for a gap
+  AT = {},
+  KERB = [],
+  SEEN = [];
 
 /** The slip road whose lane opens beside this s of a ring road, or null */
 export function beside(road, s) {
@@ -581,7 +585,24 @@ export class Onramps {
     out.k = path.slope(s);
     out.s = s;
     out.lat = lat;
+    out.ring = path === X.ringPath; // along the kerb lane, in the ring's own s and lat
     return out;
+  }
+  /** For the ring's own traffic, which does not have these cars in its list: those along its kerb lane, as [{s, lat, v, len}] */
+  kerb() {
+    let n = 0;
+    for (const c of this.cars)
+      if (this.where(c, c.u, AT) && AT.ring) {
+        const o = (KERB[n] = SEEN[n] ||= {});
+        n++;
+        o.s = AT.s;
+        // an entry's car that has begun to move over counts as in the lane: who comes from behind makes room for it
+        o.lat = c.X.exit || c.u - c.X.len < GIVE ? AT.lat : -5.4 + c.off;
+        o.v = c.v;
+        o.len = c.t.len;
+      }
+    KERB.length = n;
+    return KERB;
   }
   drive(c, dt) {
     const { camp } = this,
@@ -622,6 +643,12 @@ export class Onramps {
       const j = ROAD[X.street].cross[ROAD[X.street].cross.length - 1].j,
         gap = X.len - 12 - c.u - t.len / 2;
       if (signal(j, ROAD[X.street].axis, S.t) !== 'go' && gap > -1) want = min(want, max(0, gap * 0.45));
+      // no faster to its line than it could stop there: from the line on it is one of the street's own cars, who know whose turn it is.
+      // Behind the one that waits there already
+      want = min(want, Math.sqrt(9 * max(0, gap + 0.5)));
+      for (const o of traffic)
+        if (o.on && o.road === X.street && o.dir < 0 && abs(o.lat - 3.1 + c.off) < 2.2)
+          stopFor(X.len + X.cross + 7.75 - o.s - c.u - (o.len + t.len) / 2, -o.v);
     }
     if (!X.exit && c.u > X.un - 25) {
       // merging: behind whoever is alongside in the kerb lane
@@ -632,6 +659,17 @@ export class Onramps {
           if (gap > -o.len - t.len - 6 && past < 60) want = min(want, max(3, o.v + min(gap, 8) * 0.4 - 1));
         }
     }
+    if (p.ring)
+      for (const o of traffic)
+        if (o.on && o.dir > 0 && (X.exit ? abs(o.lat - p.lat) < (o.wid + t.wid) / 2 + 0.2 : o.lat < -3.6)) {
+          // along the kerb lane, whose own cars see it only when it is in their way: behind the one ahead, and an entry's car does
+          // not move over beside one, or so close before one that he could not slow down. then: the gap when it gets there
+          const gap = o.s - p.s - (o.len + t.len) / 2,
+            then = gap + ((o.v - c.v) * max(0, GIVE - past)) / max(c.v, 3);
+          stopFor(gap, o.v);
+          if (past > 0 && past < GIVE && min(gap, then) < 2 && max(gap, then) > -o.len - t.len - 4 - max(0, o.v - c.v) ** 2 / 12)
+            want = min(want, Math.sqrt(12 * max(0, GIVE - 2 - past)));
+        }
     if (t.stun > 0) {
       t.stun -= dt;
       want = 0;
@@ -682,7 +720,7 @@ export class Onramps {
     t.s = p.s;
     t.lat = p.lat;
     t.v = c.v;
-    // back to the others: past the end of the lane, or over the line at the crossing
+    // back to the others: past the end of the lane, or at the line before the crossing, where the street's cars wait as well
     if (past > 95) {
       t.lane = -5.4;
       t.lat = -5.4 + c.off;
@@ -691,12 +729,12 @@ export class Onramps {
       t.asked = null;
       return back(false);
     }
-    if (X.exit && c.u > X.len + 3 && S.di === DOWN) {
+    if (X.exit && c.u > X.len - 14 - t.len / 2 && S.di === DOWN) {
       const R = ROAD[X.street];
       Object.assign(t, {
         road: X.street,
         dir: -1,
-        s: R.cross[R.cross.length - 1].s + WALL - 3,
+        s: R.cross[R.cross.length - 1].s + 7.75 + X.len - c.u,
         lane: 2.1,
         lat: 3.1 - c.off,
         v: -c.v,
