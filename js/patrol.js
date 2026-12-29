@@ -77,12 +77,12 @@ const RULE = {
     j.seat();
     camp.body.nitro = j.spec.nitro;
     ev.runners.forEach((r, i) => j.racer(r, i));
-    camp.police.wire.patrol(ev.runners.length); // js/chase.js: tonight you hear your own side
   },
   step(j, dt) {
     const { ev, view: v, camp } = j;
     let near = null,
       left = 0;
+    if (!camp.police.wire.duty && camp.mode === 'run') camp.police.wire.patrol(ev.runners.length); // js/chase.js: tonight you hear your own side
     j.quiet -= dt;
     j.grace -= dt;
     j.fresh -= dt;
@@ -402,6 +402,7 @@ export class Patrol extends Job {
   }
   sound(live) {
     const q = (this.horn ||= { on: false, vol: 0.34, pan: 0, pitch: 1 });
+    q.kind = this.ev.unit ? 1 : 0; // in the Interceptor you hear its own siren
     q.on = !!live && !this.over && this.camp.mode === 'run';
     if (q.on || this.heard) this.camp.E.P.siren?.(q);
     this.heard = q.on;

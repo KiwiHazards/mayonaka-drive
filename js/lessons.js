@@ -264,7 +264,10 @@ const GUIDE = [
       ['Pulled over', 'Stand still beside a police car for three seconds and you pay a small fine. You never lose a car or a part.'],
       ['Their radio', 'Green lines at the right are the police talking about you. A road block is called with its distance.'],
       ['Put one out', 'In a chase, steer into a police car until it hits a wall or traffic. It stays there. Heat rises.'],
-      ['Look behind', () => `Hold ${name('rear')}. On a phone, hold the Heat box. After a chase a report shows what it cost the city 被害額.`],
+      [
+        'Look behind',
+        () => `Hold ${name('rear')}. On a phone, hold the Heat box. After a chase a report shows what it cost the city 被害額.`,
+      ],
       ['Rather not', 'Switch the police off under Settings in the menu.'],
     ],
   ],

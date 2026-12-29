@@ -26,16 +26,16 @@ export function carWords(state) {
 }
 
 /** The report's rows as a list of facts, for the card, the "Pulled over" screen and Records */
-export function chaseFacts(r, best = []) {
+export function chaseFacts(r, best = [], narrow = false) {
   const keys = FIELDS;
   return mk(
     'dl',
     { className: 'cm-facts ch-facts' },
-    ...rows(r).map(([name, v, jp], i) =>
+    ...rows(r).map(([name, v, jp, short], i) =>
       mk(
         'div',
         { className: best.includes(keys[i]) ? 'ch-best' : '' },
-        mk('dt', { textContent: name + ' ' }, jp ? mk('small', { lang: 'ja', textContent: jp }) : null),
+        mk('dt', { textContent: ((narrow && short) || name) + ' ' }, jp ? mk('small', { lang: 'ja', textContent: jp }) : null),
         mk('dd', { textContent: v + (best.includes(keys[i]) ? '  best' : '') }),
       ),
     ),
@@ -62,7 +62,8 @@ export function createChase(camp) {
     law = null, // the Heat box: held on a phone, it looks behind
     held = false,
     block = null; // { road, s } of the road block that was called
-  let sparkT = 0;
+  let sparkT = 0,
+    shown = ''; // what the line on the screen says
   try {
     scanner.on = localStorage[KEY] !== 'off';
   } catch {}
@@ -99,7 +100,10 @@ export function createChase(camp) {
       card.setAttribute('role', 'status');
       document.getElementById('menus')?.append(card);
     }
-    card.replaceChildren(mk('strong', { textContent: 'Chase report ' }, mk('small', { lang: 'ja', textContent: '追跡記録' })), chaseFacts(r, best));
+    card.replaceChildren(
+      mk('strong', { textContent: 'Chase report ' }, mk('small', { lang: 'ja', textContent: '追跡記録' })),
+      chaseFacts(r, best, matchMedia('(hover: none)').matches),
+    );
     card.hidden = false;
     cardT = CARD;
   }
@@ -127,9 +131,9 @@ export function createChase(camp) {
     step(dt) {
       if (cardT > 0 && ((cardT -= dt) <= 0 || camp.mode !== 'roam')) hide();
       if (sparkT > 0) sparkT -= dt;
-      const was = scanner.text;
       if (scanner.step(dt, now)) camp.E.P.sfx?.('radio', 0.22); // the squelch, turned down
-      if (scanner.text === was) return;
+      if (scanner.text === shown) return;
+      shown = scanner.text;
       if (!line) {
         line = mk('div', { id: 'policeradio', hidden: true }, mk('span'));
         line.setAttribute('aria-hidden', 'true');

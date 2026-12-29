@@ -947,6 +947,7 @@ export class Police {
       const d = max(4, h.gap),
         close = this.wasGap === undefined || this.wasU !== u ? 0 : clamp((this.wasGap - h.gap) / max(0.008, S.t - this.wasAt), -40, 40);
       s.vol = clamp(1.15 - d / 170, 0, 1) ** 2 * (S.tun > 0.5 ? 1.15 : 1);
+      s.kind = u.kind; // the Interceptor has a siren of its own
       s.pan = clamp((p.x * cos(a) + p.z * sin(a)) / (d + 6), -0.85, 0.85);
       s.pitch = 1 + close / 340;
       if (S.t !== this.wasAt || this.wasU !== u) {

@@ -224,15 +224,15 @@ export const sum = r => ({
 
 const clock = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`,
   yen = v => '¥' + v.toLocaleString('en');
-/** The rows of the card and of Records: [name, value, Japanese] */
+/** The rows of the card and of Records: [name, value, Japanese, a short name for a narrow card] */
 export const rows = r => [
   ['Time', clock(r.t)],
   ['Top speed', r.top + ' km/h'],
-  ['Units put out', String(r.out)],
-  ['Road blocks passed', String(r.blocks)],
+  ['Units put out', String(r.out), '', 'Units out'],
+  ['Road blocks passed', String(r.blocks), '', 'Blocks passed'],
   ['Spikes missed', String(r.spikes)],
-  ['Cost to the city', yen(r.cost), '被害額'],
-  ['Heat reached', String(r.heat)],
+  ['Cost to the city', yen(r.cost), '被害額', 'Damage'],
+  ['Heat reached', String(r.heat), '', 'Heat'],
 ];
 
 /** The save's `chase`: the best of each and how many chases, or null when there is nothing worth keeping */

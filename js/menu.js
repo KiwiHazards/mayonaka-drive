@@ -1433,7 +1433,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
             h('div', { class: 'cm-money' }, h('dt', { text: 'Fine' }), h('dd', { text: yen(fine) })),
             h('div', {}, h('dt', { text: 'You keep' }), h('dd', { text: yen(career.state.cash) })),
           ),
-          report ? chaseFacts(report, report.best) : null,
+          report ? chaseFacts(report, report.best, true) : null,
         ],
         [
           button(

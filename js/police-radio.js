@@ -67,7 +67,23 @@ export function colourOf(hex) {
   if (h < 300) return 'purple';
   return 'pink';
 }
-export const COLOURS = ['black', 'white', 'silver', 'grey', 'red', 'brown', 'gold', 'orange', 'yellow', 'green', 'teal', 'navy', 'blue', 'purple', 'pink'];
+export const COLOURS = [
+  'black',
+  'white',
+  'silver',
+  'grey',
+  'red',
+  'brown',
+  'gold',
+  'orange',
+  'yellow',
+  'green',
+  'teal',
+  'navy',
+  'blue',
+  'purple',
+  'pink',
+];
 /** "Hayama Tsubame GT" is a Tsubame on the air */
 export const modelWord = name => String(name || '').split(' ')[1] || String(name || 'car');
 /** Which way a car points: a is the heading of js/kit.js paths, 0 looks up the map */
@@ -83,7 +99,8 @@ const wide = text => {
 };
 export const widthOf = wide;
 /** One line with its words in. Words that are missing stay as they are, for the test to find */
-export const fill = (line, words) => line.replace(/\{(\w+)\}/g, (m, k) => (words[k] === undefined || words[k] === '' ? m : String(words[k])));
+export const fill = (line, words) =>
+  line.replace(/\{(\w+)\}/g, (m, k) => (words[k] === undefined || words[k] === '' ? m : String(words[k])));
 /** The longest every word can be */
 export const WORST = {
   car: 'purple Shirakaba',
@@ -143,8 +160,21 @@ export function createScanner() {
       }
       if (duty) {
         // your own side
-        if (kind === 'runner') return a === 'stops' ? (b > 0 ? sc.want('stops', RANK.stops, b) : sc.want('stopsAll', RANK.stopsAll)) : a === 'away' ? sc.want('gone', RANK.gone, b) : sc.want('slows', RANK.slows);
-        if (kind === 'tool') return sc.want((b === 'player' ? { spikes: 'mySpikes', block: 'myBlock', lamp: 'myLamp' } : { jammer: 'hisJammer', pulse: 'hisPulse', decoy: 'hisDecoy' })[a], RANK.tool);
+        if (kind === 'runner')
+          return a === 'stops'
+            ? b > 0
+              ? sc.want('stops', RANK.stops, b)
+              : sc.want('stopsAll', RANK.stopsAll)
+            : a === 'away'
+              ? sc.want('gone', RANK.gone, b)
+              : sc.want('slows', RANK.slows);
+        if (kind === 'tool')
+          return sc.want(
+            (b === 'player'
+              ? { spikes: 'mySpikes', block: 'myBlock', lamp: 'myLamp' }
+              : { jammer: 'hisJammer', pulse: 'hisPulse', decoy: 'hisDecoy' })[a],
+            RANK.tool,
+          );
         if (kind === 'flat' && a === 'runner') return sc.want('hisFlat', RANK.flat);
         return;
       }

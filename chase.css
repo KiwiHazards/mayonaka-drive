@@ -31,7 +31,10 @@ body.photo :is(#policeradio, #chasecard) {
 @media (hover: none) {
   body:not(.menu) .cm #policeradio,
   body:not(.menu) .gauged .cm #policeradio {
-    top: calc(var(--side) + 96px); /* under the points and the three messages that may stand there */
+    top: min(
+      calc(var(--side) + 96px),
+      calc(100cqh - 132px)
+    ); /* under the points and the three messages that may stand there, over the buttons */
     bottom: auto;
     right: 12px;
     max-width: 52%;
@@ -44,15 +47,6 @@ body.photo :is(#policeradio, #chasecard) {
       -1px 1px 0 #03100b,
       0 0 4px #03100b;
   }
-  /* held on its side there is no room under the messages: beside them, towards the middle but clear of the road ahead */
-  @media (max-height: 480px) {
-    body:not(.menu) .cm #policeradio,
-    body:not(.menu) .gauged .cm #policeradio {
-      top: 12px;
-      right: 150px;
-      max-width: 34%;
-    }
-  }
 }
 
 /* the report: at the left edge, where the Heat box stood until a moment ago. The game goes on */
@@ -61,7 +55,7 @@ body.photo :is(#policeradio, #chasecard) {
   left: 0;
   bottom: 250px;
   z-index: 2;
-  width: 236px;
+  width: 250px;
   padding: 8px 12px 9px 16px;
   background: var(--ui-hud, #1b0f24d8);
   box-shadow: inset 7px 0 0 #2f8f6c;
@@ -98,6 +92,9 @@ body.photo :is(#policeradio, #chasecard) {
   margin: 0;
   font-size: 13px;
 }
+#chasecard .ch-facts dt {
+  white-space: nowrap;
+}
 .ch-facts .ch-best dd {
   color: var(--ui-gold, #ffd9a0);
 }
@@ -105,7 +102,7 @@ body.photo :is(#policeradio, #chasecard) {
   #chasecard {
     top: 160px;
     bottom: auto;
-    width: 188px;
+    width: 172px;
     padding: 6px 8px 7px 14px;
   }
   .cm:has(.hud-map[data-size='wide']) #chasecard {
