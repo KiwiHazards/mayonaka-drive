@@ -96,6 +96,12 @@ const TALK = {
     'My road. My hours. Come back when you know it.',
     'A Raiden. Then you know what she wants: room.',
   ),
+  isao: talk(
+    'Do not touch the bonnet. It is hot, and it is older than you.',
+    'I went home and checked the jets. They were right. You were better.',
+    'Forty years she and I have practised that. Come again.',
+    'A Fubuki. Then you know about cold mornings.',
+  ),
   sayo: talk(
     'Stay a while. The moon is doing something.',
     'I have been thinking about that corner all week.',

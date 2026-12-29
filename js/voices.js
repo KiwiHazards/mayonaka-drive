@@ -198,4 +198,4 @@ Object.assign(VOICES, {
   },
 });
 /** The voices no car has yet: kept out of anything that plays until the owner has listened */
-export const UNHEARD = ['carb6', 'flat6', 'v8', 'v12', 'triple'];
+export const UNHEARD = ['flat6', 'v8', 'v12'];

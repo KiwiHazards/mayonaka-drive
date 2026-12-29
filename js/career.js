@@ -515,6 +515,24 @@ const R = {
     ),
     parts: { m3: 1 },
   },
+  // old iron (js/cars/fubuki.js): in no event. from: the chapter he is first out on the loop
+  isao: {
+    ...rival(
+      'Isao Tachibana',
+      '橘勲',
+      'Six Throats',
+      'fubuki',
+      4,
+      0,
+      1,
+      0,
+      0.93,
+      'Three carburettors and no computer. Listen at the lights and you will know what I am about to do.',
+      'You heard it coming and went by all the same. She has not had a lesson like that in forty years.',
+    ),
+    parts: { engine: 2, tyres: 2, suspension: 1, brakes: 1 },
+    from: 3,
+  },
 };
 export const RIVALS = Object.fromEntries(Object.entries(R).map(([id, r]) => [id, { id, ...r }]));
 
@@ -2358,9 +2376,12 @@ const BY_ID = Object.fromEntries(EVENTS.map(e => [e.id, e]));
 const FIRST = Object.fromEntries(
   Object.keys(RIVALS).map(id => [
     id,
-    Math.min(
-      ...EVENTS.filter(e => e.rivals.includes(id) && e.road !== 'pass' && !e.least && !e.season && !e.myth && !e.only).map(e => e.chapter),
-    ),
+    RIVALS[id].from ??
+      Math.min(
+        ...EVENTS.filter(e => e.rivals.includes(id) && e.road !== 'pass' && !e.least && !e.season && !e.myth && !e.only).map(
+          e => e.chapter,
+        ),
+      ),
   ]),
 );
 export const rivalsFor = chapter => Object.keys(RIVALS).filter(id => FIRST[id] === chapter || FIRST[id] === chapter - 1);

@@ -2551,10 +2551,12 @@ export function createHero(o = {}) {
   vfd.uniforms.uNoHead.value = 1;
   add(o.body || heroBody(S, { ...at, ...ca }), skin);
   const plain = o.S ? null : add(plainMirrors(ca), skin);
-  const gl = heroGlass(S, o.glass);
-  add(gl.o, glassM);
-  const screen = add(gl.w, screenM);
-  add(gl.l, trim);
+  const gl = heroGlass(S, o.glass),
+    panes = add(gl.o, glassM),
+    screen = add(gl.w, screenM),
+    wires = add(gl.l, trim);
+  // o.open: a car with its roof down has the screen and nothing behind it
+  if (o.open) panes.visible = wires.visible = false;
   const shade = shadow(...(o.shadow || [1.7, 4.6]));
   group.add(shade);
   const cabin = add(heroCabin(S, ca, q, o.inside), trim),
@@ -2775,8 +2777,8 @@ export function createHero(o = {}) {
       freq,
     }) {
       const inside = cam === 'cockpit';
-      lining.visible = !inside;
-      lifted.visible = inside;
+      lining.visible = !inside && !o.open;
+      lifted.visible = inside && !o.open;
       const idle = lights ? Math.sin(t * 61) * 0.0006 * (1 - clamp(speed / 6, 0, 1)) : 0;
       body.rotation.set(pitch, 0, lean + idle);
       body.position.set(lean * 0.35, 0, 0);
