@@ -1,6 +1,7 @@
 // The setup sheet: every slider, each car's defaults, the presets, and what a setup does to the physics.
 // Pure data and maths, no DOM. At a car's defaults every factor is exactly 1 (or 0), so the physics do not change.
 import { modelOf } from './finds.js';
+import { rows } from './carlist.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -74,31 +75,10 @@ const BASE = {
   help: 60,
 };
 const CARS = {
-  momo: { lock: 40, fd: 4.45, diffPower: 20, camberF: -1.2, presF: 2.0, presR: 1.9 },
-  tsubame: { lock: 38, fd: 4.3 },
-  royale: { lock: 36, fd: 3.7, diffPower: 30, springF: 90, springR: 90, arbF: 4, arbR: 4 },
-  kagero: { lock: 42, fd: 4.1, diffPower: 55 },
-  suisei: { lock: 40, fd: 4.45, camberF: -2, camberR: -1.4, springF: 110, springR: 110 },
-  raiden: { lock: 36, fd: 4.1, diffPower: 45, split: 38, camberF: -2, camberR: -1.5, springF: 115, springR: 115 },
+  ...rows('setup'), // the cars that can be bought: each in its own file (js/cars)
   shuten: { lock: 44, fd: 3.8, diffPower: 60, camberF: -2.6, camberR: -1.6, springF: 125, springR: 120 },
   hannya: { lock: 40, fd: 3.7, diffPower: 50, camberF: -2.8, camberR: -2, springF: 135, springR: 135 },
   kaguya: { lock: 38, fd: 3.5, diffPower: 45, split: 35, camberF: -2.8, camberR: -2, springF: 140, springR: 140 },
-  hakobi: {
-    lock: 44,
-    fd: 4.7,
-    diffPower: 15,
-    camberF: -0.6,
-    camberR: 0,
-    springF: 80,
-    springR: 105,
-    arbF: 3,
-    arbR: 2,
-    presF: 1.9,
-    presR: 2.2,
-  },
-  shirakaba: { lock: 37, fd: 3.9, diffPower: 35, split: 42, camberF: -1.4, springF: 95, springR: 100 },
-  shinkiro: { lock: 41, fd: 4.0, diffPower: 55, camberF: -2.2, camberR: -1.6, springF: 115, springR: 120 },
-  gekko: { lock: 40, fd: 3.9, diffPower: 50, camberF: -2.4, camberR: -1.8, springF: 125, springR: 125 },
 };
 const RATIOS = { 5: [3.15, 1.93, 1.37, 1.05, 0.85], 6: [3.48, 2.16, 1.54, 1.18, 0.95, 0.8] };
 

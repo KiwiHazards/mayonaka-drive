@@ -3,6 +3,7 @@
 // rear-view mirror already draws each frame, looked up by the direction the light comes from, so no view is drawn twice.
 import { THREE, U, Mesher } from './kit.js';
 import { patch, both, span, norm } from './cars.js';
+import { rows } from './carlist.js';
 
 const PI = Math.PI,
   DARK = ['#0b0a0f', 0, 0.45, 0],
@@ -16,31 +17,10 @@ const PI = Math.PI,
  * arms: how many, thick: their size. rim: chrome or dark.
  */
 const STYLE = {
-  momo: { w: 0.15, h: 0.112, d: 0.08, n: 2.7, nose: [0.012, -0.004], toe: 0.1, arms: 1, thick: [0.017, 0.026], rim: 'chrome' },
-  tsubame: { w: 0.19, h: 0.1, d: 0.115, n: 4.6, nose: [0.03, -0.022], toe: 0.12, arms: 1, thick: [0.02, 0.042] },
-  royale: { w: 0.186, h: 0.115, d: 0.1, n: 3.4, nose: [0.02, -0.006], toe: 0.1, arms: 1, thick: [0.02, 0.036], foot: -0.62, rim: 'chrome' },
-  kagero: { w: 0.185, h: 0.1, d: 0.135, n: 3.1, nose: [0.034, -0.012], toe: 0.14, arms: 1, thick: [0.017, 0.044] },
-  suisei: { w: 0.18, h: 0.112, d: 0.165, n: 2.3, nose: [0.026, -0.006], toe: 0.12, lift: 0.012, arms: 2, thick: [0.01, 0.017] },
-  raiden: { w: 0.196, h: 0.12, d: 0.118, n: 3.2, nose: [0.024, -0.012], toe: 0.12, arms: 1, thick: [0.022, 0.046], foot: -0.5 },
+  ...rows('mirror'), // the cars that can be bought: each in its own file (js/cars)
   shuten: { w: 0.19, h: 0.1, d: 0.115, n: 4.6, nose: [0.03, -0.022], toe: 0.12, arms: 1, thick: [0.02, 0.042] },
   hannya: { w: 0.17, h: 0.08, d: 0.19, n: 2.2, nose: [0.05, -0.014], toe: 0.18, lift: 0.03, out: 0.05, arms: 2, thick: [0.009, 0.019] },
   kaguya: { w: 0.15, h: 0.08, d: 0.2, n: 2.1, nose: [0.05, -0.01], toe: 0.18, lift: 0.05, out: 0.02, arms: 2, thick: [0.008, 0.016] },
-  hakobi: {
-    w: 0.115,
-    h: 0.19,
-    d: 0.05,
-    n: 4.2,
-    nose: [0.004, -0.002],
-    toe: 0.12,
-    lift: 0.13,
-    out: 0.045,
-    arms: 2,
-    thick: [0.007, 0.008],
-    rim: 'chrome',
-  },
-  shirakaba: { w: 0.19, h: 0.125, d: 0.1, n: 4, nose: [0.024, -0.014], toe: 0.1, arms: 1, thick: [0.022, 0.044], foot: -0.45 },
-  shinkiro: { w: 0.19, h: 0.085, d: 0.13, n: 5, nose: [0.036, -0.02], toe: 0.16, lift: 0.01, out: 0.02, arms: 1, thick: [0.014, 0.05] },
-  gekko: { w: 0.18, h: 0.09, d: 0.17, n: 2.4, nose: [0.04, -0.014], toe: 0.16, lift: 0.022, out: 0.03, arms: 2, thick: [0.009, 0.019] },
 };
 const LIP = 0.009, // width of the rim
   SUNK = 0.011; // the glass lies this far inside it

@@ -122,6 +122,9 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/chase.mjs`, `tools/page/chase.js PART=flow\|fit\|shots\|sound`, `tools/page/mirrorcost.js` | A chase told as events: 400 made-up chases against the grammar, every radio line filled and within the HUD's width, colours and names of every car, one line at a time, no chance drawn, the report and its save (Node, exits with 1). In the game: a unit put out in free roam, the slow shots, a road block called and passed, card, Records, the switch, a "Shake them" and a patrol; every line measured in the real font (run `fit` with TOUCH=1 at both phone sizes too); stills; sound files of both sirens and the horn. What a rear-view strip would cost with a full chase on |
 | `tools/places.mjs` | The list of places and a far road, Node only: old numbers kept, the join at the tunnel and the lanes of the fork, length, lanes, width, height, walls, the wall across the end, mirror, ways there (exits with 1) |
 | `tools/page/far.js PART=drive\|memory\|shots SPEED=45 TIMES=10` | The Chuo Expressway in the game: built on the way out of Shinjuku, to its end and back in traffic, what moves in the tunnel, draw calls, the longest frame of building; in and out TIMES times with what is on the graphics card counted; stills and the minimap |
+| `tools/car.mjs [ID ...]` (`FAST=1`), `tools/car.mjs browser [ID ...] [PART=sound]`, `tools/page/car.js ID= PART=check\|stills\|memory\|roof\|sound VISITS=10` | The one test of a whole car. Node: its record, rating and class, a lap against its class, buying, parts and swap, saves, setup sheet, book, taxi and pink slips, its event, slides and walls for that car alone (`FAST=1` leaves those two out). In the game: model against hitbox and roof spot, parts on and off, paint, design, wear, cabin, mirrors, dealer and garage cameras, a race and its film, let go and built again. One table each, exits with 1. `stills` and `tools/same.py A B` compare two builds pixel by pixel; `memory` counts geometries and textures over dealer visits; `sound` writes each engine voice as a sound file |
+| `tools/dealer.mjs [W H] [OUT]` | The dealer's groups by real keys, a made-up gamepad and touch or mouse: up to the groups, across, in, down, back; nothing over a button, the focus never under the row of groups. Run it at 1280 720, 390 844 and 844 390 (exits with 1) |
+| `tools/same.py A B` | Counts the pixels that differ between `A-*.png` and `B-*.png` (exits with 1) |
 | `tools/sheet.py`, `tools/diff.py` | Contact sheet, image difference |
 
 A headless browser renders at about 1 fps, so fades and countdowns take many real seconds: wait for state, never for time, or step the campaign by hand with `camp().update(1/60)`. `?dev` in the URL turns the loop off. It cannot judge real frame rate, sound or handling feel: say so instead of guessing.
@@ -266,8 +269,6 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 | js/cats.js | Lucky cats, pure (Node too): the thirty places, pay, `take`, `cleanCats`, `pawNear` |
 | js/cats-world.js | The cat and its settings built in code, the pooled mesh and light (`camp.cats`), finding, the gold cat (`shelf`, called by workshop.js). The paw and the map pins are in gps.js |
 | js/lot.js | The second-hand cars as data: `LOT_IDS`, cars, swaps, `LOT_FROM` (chapter), `LOT_SAYS`, book goals, their three events |
-| js/lotcars.js | Their bodies, in the way of js/fleet.js |
-| js/lotcabins.js | Their cabins, in the way of js/interiors.js |
 | js/chase.js | The chase as plain events, pure (Node): `createWire` (`camp.police.wire`: `tell`, `listen`, `begin`, `next`, `patrol`, `frame`, `finish`), `order` (the grammar), `createReport`, `rows`, `cleanChase`, `keep` (the bests in `state.chase`) |
 | js/police-lines.js, js/police-radio.js | Everything the police say (`LINES`, `UNITS`, `ROADS`); which line, when and for how long, pure (Node): `createScanner`, `RANK`, `colourOf`, `fill`, `WORST` (the longest words a line must hold) |
 | js/chase-ui.js, chase.css | The same in the game (`camp.chase`): the line, the report card, sparks at a blow, the held touch on the Heat box, `chaseFacts` and `chaseRecords` for menu.js |
@@ -277,6 +278,11 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 | js/districts/far.js | Builds any far place a piece at a time: road, barriers, lamps, land, sign bridges (`farSteps`, `gantry`, `board`) |
 | js/fartraffic.js | Traffic on a far road: any number of lanes, overtaking, lanes that end, the queue at a shut end |
 | js/worlds.js | `E.places`: when a far place is begun (`leadOf`), a few milliseconds a frame (`tend`), `drop` gives everything back, `prime` readies its shaders when the campaign opens |
+| js/cars/index.js, js/cars/*.js | One line and one file for each car that can be bought. A record: `id`, `no` (its place in every list), `group`, `from`, `stats` (its CAR_STATS row), `swap`, `book`, `hull`, `roof`, `setup`, `door`, `mirror`, `parts` (where bought parts go), `wing`, `lamps`, and for a car past the seven `body(kit)`, `cabin(tools)`, `events(o)`, `says`, `tag`. No imports, so Node reads them too |
+| js/carlist.js | The registry: `RECORDS`, `recordOf`, `FIRST_IDS`, `EXTRA_IDS`, `BUY_IDS`, `GROUPS`, `groupOf`, `fromOf`, `inGroup`, `shapeOf`, `rows(key)` (one field of every record as a table) |
+| js/lot.js | Now only the old names over the registry: `LOT_IDS`, `isLot`, `isUsed`, `LOT_FROM`, `LOT_SAYS`, `lotEvents`, and what career.js, proto.js and carbook.js fill their tables with |
+| js/dealer.js | The dealer's groups: `grouped({ h, open, owns, pick, line })` gives the row of group names and the rows of the open group. The row of one car is still made in js/menu.js (`carLine`) |
+| js/voices.js | Engine voices as data: `VOICES`, read by `engineRig` in js/music.js; `UNHEARD` names the ones no car has yet |
 
 ## Things that bite
 - Menu colours: write `var(--ui-row, #2b2340)` in the menu CSS, not the bare colour: styles/city.css sets them for `.cm[data-look]`, and a new screen gets them by itself.
@@ -398,6 +404,37 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 - Something that sends a car through a tunnel by itself asks `remote(exits(road, dir)[1])` first (jobs.js `through`).
 - A page test must not name a variable like one of its `NAME=VALUE` arguments: tools/page.mjs replaces the word everywhere.
 - The frame times of a headless run are not the game's: say how loaded the machine was.
+- A new car is a file in js/cars and a line in js/cars/index.js. Its `no` is the next free number: the order of every list comes
+  from it, not from the order of the lines. Never give a new car `first: true`: the seven are counted by the story, the titles
+  and `CAR_IDS`.
+- A car's file imports nothing but another car's file. Its body and cabin are functions that are handed their tools
+  (`KIT` in js/fleet.js, `TOOLS` in js/interiors.js) and are called the first time the car is shown.
+- `LOT_IDS` and `isLot` mean "beyond the seven", not "second-hand": ask `isUsed(id)` or `groupOf(id)` for the group.
+- A record with `shape: 'tsubame'` wears that car's body, wheels and cabin and is its own car in everything else.
+- A car can be let go: never keep a built car in a variable of your own across a fade. Take the player's from `E.hero()` and a
+  rival's from `camp.poolCar(id)` each time. Something that holds a pool car while the player is in free roam must be in
+  `camp.rivals` or `camp.meet.taken`, or `camp.thin()` takes it.
+- What several cars share must not go with one of them: geometry kept by `once()` in js/fleet.js, by the bodywork cache of
+  js/fitted.js and by js/mythcars.js is marked `userData.kept`. Something parented into a car from outside sets
+  `userData.guest` on its group (the gauges of js/cockpit.js do).
+- Building a car draws chance numbers (three.js names what it makes). A car built in the place of one let go is built with
+  `Math.random` set apart (`apart` in js/fleet.js), so that traffic does not change: keep new builds inside `buildCar`.
+- The coupe of casual mode is `garage.royale` in main.js and is never let go.
+- At the dealer only one group's rows are on the page: a test opens the group first (`[data-k="group-used"]`), then the row.
+- The row of groups is sticky. A list under a sticky row needs `scroll-padding-top`, or the focused row hides under it; below
+  500 px of height it is not sticky.
+- `tools/page.mjs` replaces `NAME=VALUE` words anywhere in a script: with `ID=` no other word in tools/page/car.js may contain
+  "ID" in capitals.
+- js/popups.js has a function `rows` of its own: there the registry's is imported as `byCar`.
+- The plates are drawn on the atlas in the old order (the seven and the three nobody sells, then the cars beyond the seven):
+  a new car's plate comes last.
+- The pictures of `page/car.js` are taken close on the car (the place and camera of page/paintwear.js). From further off, at
+  s 478, one to three pixels of the street moved between two stills of the same car now and then; where that comes from was
+  not looked into.
+- tools/lot.mjs is about the lot's three and fails as soon as a fourth car beyond the seven exists (three lines). It needs to
+  ask `isUsed` when the first import comes.
+- `tools/crash.mjs` and `tools/slides.mjs` take `CARS=id,id` from the environment, and without it run the seven and every car beyond them.
+- js/fleet.js: `buildCar` gives every car `h.dispose()`; `built()` and `kept()` say what stands built and what is shared. js/lotcars.js and js/lotcabins.js are gone.
 - A placeholder cars file (cars-stub.js) and districts/stub.js document the interfaces; 2d-prototype/ is the first version, kept for reference.
 
 ## Saving usage

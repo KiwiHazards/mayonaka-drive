@@ -28,6 +28,7 @@ import { KEEPER, CAR, PAINT, sings, setSing } from './legend.js';
 import { taxiRecords } from './taxi-ui.js';
 import { chaseFacts, chaseRecords } from './chase-ui.js';
 import { LOT_IDS, LOT_FROM, LOT_SAYS } from './lot.js';
+import { grouped } from './dealer.js';
 import { TOOLS, POLICE, trunk } from './toolbox.js';
 import { meetScreens } from './meet.js';
 import {
@@ -690,7 +691,13 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
         'side',
         'Dealer',
         '販売店',
-        [...CAR_IDS, ...LOT_IDS].map(k => {
+        // in groups (js/dealer.js): the names of the groups in a row, then the cars of the open one
+        grouped({ h, open: id, owns: k => career.owns(k), pick: k => ((sel.dealer = k), settle(), sound('ok'), render()), line: carLine }),
+        payBar(),
+      );
+      /** The row of one car */
+      function carLine(k) {
+        {
           const c = CAR_STATS[k],
             own = career.owns(k),
             soon = !own && LOT_FROM[k] > career.chapter(), // the lot fills up chapter by chapter
@@ -740,12 +747,9 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
                   ),
             ],
           );
-          return k === LOT_IDS[0]
-            ? h('div', {}, h('h3', { class: 'cm-lot' }, 'Second-hand lot ', h('small', { lang: 'ja', text: '中古車' })), line)
-            : line;
-        }),
-        payBar(),
-      );
+          return line;
+        }
+      }
     },
     legends: () => legendsScreen(mythKit(), sel),
     tune(id) {

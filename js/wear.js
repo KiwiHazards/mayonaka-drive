@@ -3,22 +3,14 @@
 // or draw calls. It goes in just before the light is worked out, after any other layer put there before it, so it lies on top
 // of paint (and whatever is stuck to it). Seeded by the car, so it looks the same every time. Only mode 7 (paint) is touched.
 import { THREE } from './kit.js';
+import { rows } from './carlist.js';
 
 /** Where the front door's shut lines are, z along the car (js/fleet.js SPEC; the coupe: js/cars.js) */
 const DOOR = {
-  momo: [-0.74, 0.38],
-  tsubame: [-0.56, 0.62],
-  royale: [-0.66, 0.55],
-  kagero: [-0.62, 0.58],
-  suisei: [-0.66, 0.52],
-  raiden: [-0.6, 0.6],
-  gekko: [-0.86, 0.4],
+  ...rows('door'), // the cars that can be bought: each in its own file (js/cars)
   shuten: [-0.5, 0.62],
   hannya: [-0.84, 0.36],
   kaguya: [-0.78, 0.36],
-  hakobi: [-1.28, -0.1],
-  shirakaba: [-0.68, 0.45],
-  shinkiro: [-0.95, 0.36],
 };
 const ANCHOR = 'vec3 spec,amb=';
 const UNIFORMS = 'uniform vec4 uMarks, uPanels, uShape; uniform float uSill;\n';

@@ -1,4 +1,5 @@
 // Pink slips: the winner takes the other car. Rules, and the race itself. The money and cars move in one place only, Career.settle (js/career.js).
+import { rows } from './carlist.js';
 import { CAR_STATS, CLASSES, EVENTS, RIVALS, carValue, ownedParts, ratingOf, rivalsFor } from './career.js';
 
 export const CHAPTER = 2, // nobody asks before this
@@ -13,18 +14,7 @@ export const RACE = {
   dist: 4200,
   skill: 0.83,
   // the engine of the rival's car beside yours, by the car you put up: they do not all race alike. Its grip is 0.02 more
-  hand: {
-    momo: 0.845,
-    tsubame: 0.92,
-    royale: 0.925,
-    kagero: 0.975,
-    suisei: 0.98,
-    raiden: 0.91,
-    gekko: 0.933,
-    hakobi: 0.757,
-    shirakaba: 0.95,
-    shinkiro: 1,
-  },
+  hand: rows('hand'), // each car's is in its own file (js/cars)
 };
 
 const rank = (id, parts) => CLASSES.indexOf(ratingOf(id, parts).class);

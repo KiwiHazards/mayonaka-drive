@@ -126,6 +126,7 @@ export class Campaign {
     this.rivals = [];
     this.hostiles = []; // Chasers now on the road, whoever sent them: see pursuit.js
     this.pool = {};
+    this.handed = 0; // counts cars given out of the pool, to tell which were used last
     this.skill = null;
     this.inp = { steer: 0, gas: 0, brake: 0, hand: 0, nos: 0 };
     this.ev = null;
@@ -400,6 +401,7 @@ export class Campaign {
     this.count = null;
     this.rewind.reset();
     this.slideboost.reset();
+    this.thin();
     this.battle.ready();
     this.blackout.lit();
     this.marks();
@@ -528,13 +530,24 @@ export class Campaign {
   }
   poolCar(id) {
     let h = this.spare(id);
-    if (h) return h;
+    if (h) return ((h.used = ++this.handed), h);
     h = this.E.buildCar(id, { detail: 'rival' });
+    h.used = ++this.handed;
     this.E.setLayer(h.group, 1);
     this.E.scene.add(h.group);
     h.group.visible = false;
     (this.pool[id] ||= []).push(h);
     return h;
+  }
+  /** Rival cars nobody has driven for a while are let go (js/fleet.js): the last `keep` handed out stay. Only between drives */
+  thin(keep = 10) {
+    const free = Object.values(this.pool)
+      .flat()
+      .filter(h => !this.rivals.some(x => x.o === h) && !this.meet.taken.has(h));
+    for (const h of free.sort((a, b) => (b.used || 0) - (a.used || 0)).slice(keep)) {
+      for (const id in this.pool) this.pool[id] = this.pool[id].filter(x => x !== h);
+      h.dispose?.();
+    }
   }
   addRival(r, ev, s, lat, i) {
     const stranger = ev.shadow || ev.legend; // not one of RIVALS

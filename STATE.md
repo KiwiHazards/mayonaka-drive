@@ -12,6 +12,32 @@ Newest part: lessons and How to play, a clean screen while driving, the race map
 
 
 
+## Cars as records (task 53 part A)
+**Cars as records (task 53, part A).** Every car that can be bought is one record in `js/cars/<id>.js`, listed by one line in
+`js/cars/index.js` and read through `js/carlist.js`. The tables that were kept by car (CAR_STATS, the engine swaps, the car
+book's pages, HULL, the setup sheets, door lines, mirrors, pop-up lamps, where bought parts go, wing heights, lamps, ride
+comfort, the pink slip handicap, the plate's text, the roof spot) are built from the records under their old names. The lot's
+three have their body, wheels, cabin and events in their own files too (`js/lotcars.js` and `js/lotcabins.js` are gone); the
+seven keep their bodies in js/fleet.js and their cabins in js/interiors.js, under the same id.
+`CAR_IDS` is still the seven. `LOT_IDS` now means every car beyond the seven; `isUsed(id)` says whether one is second-hand.
+Each record has `roof: { y, z, half }`, the flat top of the model as measured, for whatever is put on a roof later (task 54).
+
+A car is built when it is first shown and let go when it has not been for a while. In the garage and at the dealer the car
+being looked at, your own, the coupe of casual mode and the last three others stay; on the road only the first three do.
+Rival cars: the ten handed out last stay, the rest are let go each time free roam begins (behind the fade). A car built in the
+place of one let go draws no chance numbers, so traffic is what it would have been.
+
+The dealer lists its cars in groups (`js/dealer.js`): New 新車, Second-hand 中古車, Imports 輸入車. The names stand in one row
+at the top that scrolls sideways when it must; under it are the cars of the open group, which scroll with the panel. A group
+with no car is not shown, so there are two today. Imports open with chapter 4 (`GROUPS` in js/carlist.js).
+
+Engine voices are rows in `js/voices.js`. Five new ones exist and no car uses them yet: `carb6`, `flat6`, `v8`, `v12`,
+`triple`. The owner has not heard them: sound files are made by `node tools/car.mjs browser PART=sound`.
+
+`node tools/car.mjs [ID]` and `node tools/car.mjs browser [ID]` are the one test of a whole car, in Node and in the game.
+
+Not done in part A, measured and not run: docs/reports/53a.md. In short: the seven keep their bodies in js/fleet.js, ten dealer visits were counted (not forty), and nobody has heard the five new voices.
+
 ## The big map, part A (task 45)
 - js/places.js is the list of places: number, kind, roads, neighbours, how heavy, whether it is kept. `di` 0 to 5 are what
   they were. A far place (`kind: 'far'`) is built on the way there and taken down afterwards.
@@ -36,7 +62,7 @@ Newest part: lessons and How to play, a clean screen while driving, the race map
 - Nobody has driven it by hand, on a phone, or judged feel, sound or frame rate.
 
 ## Joined, 29 December 2026
-The slip road fix, task 54 part A and task 45 part A are on one branch (`claude/festive-rubin-7bjxoy`), on top of the second-hand lot, the stamp book and lucky cats. On the joined build: check.sh quick, casual 0.0 in all 18 frames, tools/chase.mjs, places.mjs, net.mjs, page/far.js PART=drive (0 bad values, 0 outside, 0 overlaps, longest frame while building 29 ms in this run) and page/chase.js PART=flow pass. Rewind is off on the Chuo Expressway ("Not on this road yet"): its traffic is not on the tape. Not run on the joined build: soaks, keys, touch, the police and slip road tests in the game. Not live: nothing here is on `main`.
+The slip road fix, task 54 part A, task 45 part A and task 53 part A are on one branch (`claude/festive-rubin-7bjxoy`), on top of the second-hand lot, the stamp book and lucky cats. On the joined build: check.sh quick, casual 0.0 in all 18 frames, tools/chase.mjs, places.mjs, net.mjs, page/far.js PART=drive (0 bad values, 0 outside, 0 overlaps, longest frame while building 29 ms in this run) and page/chase.js PART=flow pass. Rewind is off on the Chuo Expressway ("Not on this road yet"): its traffic is not on the tape. Not run on the joined build: soaks, keys, touch, the police and slip road tests in the game. Not live: nothing here is on `main`.
 
 ## A chase you can hear and see (task 54 part A)
 - **One place that knows what happened.** `camp.police.wire` (js/chase.js, pure): a chase tells its story as plain events (`KINDS`: start, wave, seen, lost, found, heat, join, knock, crash, out, block, through, spikes, flat, missed, heli, tool, boxed, caught, away, warn, calm, duty, runner, end, tick). Written to from police.js, pursuit.js, tools.js and patrol.js. Between chases only `warn`, `calm` and `end` get through. `order(log)` is the grammar a test can hold a story against. Listeners draw no chance and change nothing of the drive.
