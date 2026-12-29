@@ -2,6 +2,7 @@
 // Melodies are "note.length" tokens, lengths in sixteenths, one string per bar.
 import { TUNES } from './tunes.js';
 import { onTime } from './bandleader.js';
+import { VOICES } from './voices.js';
 const Music = (() => {
   const QUAL = {
     // rootless voicings, semitones above the root
@@ -1419,107 +1420,7 @@ const Music = (() => {
     }
   }
 
-  // Engine: firing frequency = rpm / 60 * order. h = harmonic recipe, sub = [ratio, level] pairs
-  const VOICES = {
-    kei: {
-      order: 1.5,
-      h: k => (k % 2 ? 1 : 0.45) / k ** 0.65,
-      sub: [
-        [0.5, 0.2],
-        [2.01, 0.3],
-      ],
-      drive: 2.2,
-      lp: [900, 3200],
-      f1: [950, 9],
-      f2: [2500, 6],
-      hp: 130,
-      lump: [0.5, 0.16],
-      intake: [900, 2600],
-      gain: 0.9,
-    },
-    four: {
-      order: 2,
-      h: k => (k % 4 === 0 ? 1.5 : 1) / k ** 0.9,
-      sub: [
-        [0.5, 0.5],
-        [1.5, 0.16],
-      ],
-      drive: 2.8,
-      lp: [650, 3400],
-      f1: [380, 7],
-      f2: [1500, 6],
-      hp: 55,
-      lump: [0.25, 0.12],
-      intake: [500, 1700],
-      gain: 0.85,
-    },
-    six: {
-      order: 3,
-      h: k => (k % 2 ? 0.8 : 1) / k ** 1.35,
-      sub: [
-        [0.5, 0.12],
-        [2, 0.22],
-      ],
-      drive: 1.3,
-      lp: [800, 4200],
-      f1: [650, 6],
-      f2: [1900, 8],
-      hp: 60,
-      lump: [0.5, 0.03],
-      intake: [700, 2100],
-      gain: 0.95,
-    },
-    rotary: {
-      order: 2,
-      h: k => ((k < 14 ? 1 : 0.4) / k ** 0.5) * (k % 3 ? 1 : 0.5),
-      sub: [
-        [2.005, 0.5],
-        [1.01, 0.4],
-      ],
-      drive: 3.4,
-      lp: [1200, 5200],
-      f1: [1150, 5],
-      f2: [2900, 7],
-      hp: 110,
-      lump: [0.25, 0.3],
-      intake: [1400, 3600],
-      gain: 0.78,
-    },
-    vee: {
-      order: 4,
-      h: k => 1 / k ** 1.25,
-      sub: [
-        [0.25, 0.75],
-        [0.5, 0.9],
-      ],
-      drive: 3,
-      lp: [380, 2000],
-      f1: [130, 7],
-      f2: [780, 5],
-      hp: 32,
-      lump: [0.25, 0.38],
-      intake: [280, 950],
-      gain: 0.62,
-    },
-  };
-  // The engine nobody sees (js/legend.js), and yours once you have won it: a small six that revs very high and sings.
-  // Its firing note sits between 250 and 450 Hz and the body of it under 2 kHz, so a phone's speaker has all of it
-  VOICES.tonari = {
-    order: 3,
-    h: k => [0, 0.8, 1, 0.3, 0.62, 0.16, 0.3, 0.07, 0.16][k] ?? 0.9 / k ** 1.9,
-    sub: [
-      [1.007, 0.34], // a second bank a hair sharp: the two beat against each other, and that is the song
-      [2.004, 0.2],
-    ],
-    drive: 1.6,
-    lp: [1500, 5600],
-    f1: [820, 7],
-    f2: [2050, 9],
-    hp: 210,
-    lump: [0.5, 0.015],
-    intake: [1100, 3200],
-    gain: 0.9,
-  };
+  // Engine: firing frequency = rpm / 60 * order. Each voice is a row of data in js/voices.js
   const ENG = 0.17; // overall engine level against the music
   /** to: where it plays, the road unless it is a car of its own somewhere else */
   function engineRig(b, to = b.road) {
