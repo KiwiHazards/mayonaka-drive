@@ -3,7 +3,7 @@
 //   flow   caught: no bounty; got away: the bounty on the card and in the save, the level, its prize, Records; a second chase;
 //          an event's chase gives nothing; the board at the bar, the plate frame's switch, the tools' better levels in a chase
 //          and not in an event; the police boxes: built once, one draw call each, the notice, the poster from level 3,
-//          painted again only for another car, paint or sum; nothing lies under the card
+//          painted again only for another car, paint or sum; nothing lies under the card; the message from somebody you passed
 //   shots  stills: the card with its bounty, the board, a police box with the poster by day's worth of lamps. Run it at
 //          1280x720 and with TOUCH=1 at 390x844 (and 844x390)
 const PART_ = 'PART';
@@ -303,6 +303,23 @@ if (PART_ === 'flow') {
   C.put(3, W.BOXES[0].s + 400, -5.4, 0, W.BOXES[0].road);
   step(0.6);
   ok(!boxes.boxes[0].mesh.visible, 'out of sight it is not drawn');
+
+  // ---- the one you passed on the board leaves a message
+  const due = st.mail?.due.find(d => d.k === 'board'),
+    { BOARD_LINES } = await import('./js/wanted-lines.js');
+  ok(due && st.wanted.rang.includes(due.r), 'somebody you passed has a message for you: ' + due?.r);
+  C.roam();
+  P.clear();
+  C.put(2, 900, -2.1, 14);
+  cruise(14);
+  st.stats.km += 60;
+  st.mail.s = 1e6;
+  const note = () => $('mailnote');
+  for (let i = 0; i < 300 && !(note() && !note().hidden); i++) step(0.1);
+  const letter = st.mail.box.find(x => x.k === 'board');
+  ok(note() && !note().hidden && letter && !letter.o, `it comes while you drive, with no rematch in it: ${note()?.textContent.slice(0, 80)}`);
+  const Mail = await import('./js/messages.js');
+  ok(letter && Mail.lines(letter).join('|') === BOARD_LINES[letter.r].join('|') && note().textContent.includes('A message'), 'in their own words about the board: ' + (letter && Mail.lines(letter)[0]));
 }
 
 // ================================================================ shots

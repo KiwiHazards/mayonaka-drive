@@ -229,3 +229,29 @@ body.photo :is(#policeradio, #chasecard) {
     font-size: 15px;
   }
 }
+/* a narrow phone: under tonight's line, which stands at 172px there (nightly.css) */
+@media (hover: none) and (max-width: 600px) {
+  #chasecard {
+    top: 202px;
+  }
+}
+/* a phone on its side has no room below: the bounty stands beside the report */
+@media (hover: none) and (max-height: 500px) {
+  #chasecard:has(.wb-card) {
+    width: 350px;
+    display: grid;
+    grid-template-columns: 150px 1fr;
+    column-gap: 10px;
+    align-items: start;
+  }
+  #chasecard:has(.wb-card) strong {
+    grid-column: 1 / -1;
+  }
+  #chasecard .wb-card {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+    padding-left: 10px;
+    border-left: 1px solid #f7ead838;
+  }
+}

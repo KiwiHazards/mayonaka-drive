@@ -121,16 +121,12 @@ export function wantedBoard(kit, open, select) {
           ),
         ),
         h(
-          'dl',
-          { class: 'cm-facts' },
-          h('div', {}, h('dt', {}, 'Wanted level ', h('small', { lang: 'ja', text: '手配度' })), h('dd', { text: `${lv} of ${W.TOP}` })),
-          h(
-            'div',
-            {},
-            h('dt', {}, 'Bounty in all ', h('small', { lang: 'ja', text: '懸賞金' })),
-            h('dd', { text: yen(state.wanted?.total || 0) }),
-          ),
-          lv < W.TOP ? h('div', {}, h('dt', { text: `Level ${lv + 1} at` }), h('dd', { text: yen(W.LEVELS[lv]) })) : null,
+          'p',
+          { class: 'cm-note wb-where' },
+          'Wanted level ',
+          h('small', { lang: 'ja', text: '手配度' }),
+          ` ${lv} of ${W.TOP}. ${yen(state.wanted?.total || 0)} of bounty in all` +
+            (lv < W.TOP ? `, level ${lv + 1} at ${yen(W.LEVELS[lv])}.` : '.'),
         ),
         h(
           'ol',
