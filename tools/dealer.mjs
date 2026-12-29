@@ -74,7 +74,7 @@ const snap = async n => {
   await p.screenshot({ path: `${out}-${W}-${n}.png` });
 };
 const s0 = await st();
-say(s0.groups === 'new used' && s0.open === 'group-new', `the groups that hold a car: ${s0.groups}; open: ${s0.open}`);
+say(s0.groups === 'new used import' && s0.open === 'group-new', `the groups that hold a car: ${s0.groups}; open: ${s0.open}`);
 say(s0.rows === inGroup('new').join(' ') && s0.car === 'row-momo' && s0.focus === 'row-momo', `its cars: ${s0.rows}; looking at ${s0.car}, focus on ${s0.focus}`);
 
 // ---------- by keys, then by gamepad: up to the groups, across, in, down to its cars, and back ----------

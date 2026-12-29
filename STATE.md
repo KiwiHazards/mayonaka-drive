@@ -16,6 +16,40 @@ Newest part: lessons and How to play, a clean screen while driving, the race map
 
 
 
+## The three imports and a rival (task 53, part D)
+
+Joined on 30 December 2026 (session branch only, not on `main`). Run on the joined build: `tools/check.sh quick` (16846 slide checks, physics identical), `FAST=1 node tools/car.mjs` (19 cars, 335 checks, 0 failed), Node lot, wanted, messages, history, meetsave, stamps, cups, chase, places, net, zones, cats, seasons, legend, sell 200, slips 300, dyno, nightly; `tools/car.mjs browser falkner tempesta` (16 of 16), `tools/dealer.mjs 390 844`, casual mode 18 pictures at 0.0. At the join the police radio named the Falkner "93": `modelWord` in js/police-radio.js now gives the maker where the model is a number. Not run on the joined build: everything the report below lists as not run, and the page tests of the meets and cabins.
+
+The dealer has a third group, Imports 輸入車, with three cars from makers that do not exist. Each has its own body, wheels,
+cabin, engine swap, car book page, voice and one event that only it may enter (at the very end of EVENTS, needed for nothing).
+
+| Car | What | Class, rating | Price | From | Lap, average driver | Voice | Event |
+|---|---|---|---|---|---|---|---|
+| Bellavia Tempesta ベラヴィア テンペスタ (`tempesta`, 17) | V12 wedge from Italy, 2.04 m wide and 1.07 m high, rear drive | S 815 | ¥19,800,000 | chapter 5 | 97.9 s (Gekko, best of S: 89.2) | `v12` | `tempesta1` Twelve on the Wangan: the whole Bayshore line to Daikoku against the clock, lorries on it |
+| Falkner 93 Turbo ファルクナー93ターボ (`falkner`, 18) | rear-engined turbo coupe from Germany, round lamps on raised wings, whale tail | A 698 | ¥12,400,000 | chapter 4 | 104.8 s (Raiden and Shinkiro, best of A: 101.9) | `flat6` | `falkner1` Do not lift: down the pass against the clock |
+| Marlowe Stallion 7.0 マーロウ スタリオン7.0 (`stallion`, 19) | big V8 coupe from America, long bonnet, live axle, 5.02 m long | B 558 | ¥6,900,000 | chapter 4 | 117.7 s (Suisei, best of B: 106.1) | `v8` | `stallion1` A quarter mile, American: a drag race against Yuki |
+
+- The Tempesta: 335 kW, 1,490 kg, 315 km/h, `steer` 0.98. A blade of a nose with the lamps in panes on the bonnet's edge,
+  a black tail with slashed red and amber lamps, a louvred engine cover with boxes on the shoulders, gold five-arm wheels,
+  two black lines along the flank into a gill. Cabin: a letterbox of a screen, a square hood with a gold edge, toggles, a
+  drilled wheel; almost nothing to see behind. It is 14 cm wider than the Gekko: see "What was measured" for the room it has.
+- The Falkner: 235 kW, 1,195 kg, 268 km/h, turbo 0.9, and `rearward: 1`, which no other car has: lift off in a bend and the
+  tail comes round; stay on the gas and it holds. Raised wings that end in round lamps with the bonnet falling between them,
+  a red band across the tail, a rubber-edged tray of a wing, black wheels with a bright rim. Cabin: a low round brow, check
+  cloth, a four-spoke wheel; the wings show from the seat.
+- The Stallion: 300 kW, 1,640 kg, grip 1.0, brake 0.96, `slide` 0.9, no aero: the most power in class B and the slowest
+  of that class round the ring. A forward-leaning nose with two round lamps a side in a dark mouth, a domed bonnet with
+  two matt stripes, chrome blade bumpers, side pipes, louvres over the back glass, a ducktail, six red cells across the
+  tail. Cabin: a wide flat brow, a band of wood, a pistol-grip lever, a thin wood wheel; its ride counts as soft for the taxi.
+- All three voices that no car had are now in use: `UNHEARD` in js/voices.js is empty. The swaps: Tempesta `v12`, Falkner
+  `flat6`, Stallion `v8` (each its own engine, bigger).
+- Tatsuo Kuga 久我辰雄 (`kuga`, crew Kuga Imports) drives a tuned Falkner (rated A 794). He is in no event: `from: 4` on his
+  row puts him out on the loop for highway battles in chapters 4 and 5, at the car meets, among those who offer pink slips,
+  and he writes messages with a rematch that starts on Tokyo Bay and two lines for the wanted board. He has a portrait in
+  js/cup-faces.js, lines at the meets, three lines as a car's old owner and one at dawn.
+- Left out: the Tempesta's doors do not open (see "What is left"). "Three found on the road" (no barn find of these cars).
+- The page's description in index.html now counts nineteen cars.
+
 ## Cars as records (task 53 part A)
 **Cars as records (task 53, part A).** Every car that can be bought is one record in `js/cars/<id>.js`, listed by one line in
 `js/cars/index.js` and read through `js/carlist.js`. The tables that were kept by car (CAR_STATS, the engine swaps, the car

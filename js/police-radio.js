@@ -84,8 +84,11 @@ export const COLOURS = [
   'purple',
   'pink',
 ];
-/** "Hayama Tsubame GT" is a Tsubame on the air */
-export const modelWord = name => String(name || '').split(' ')[1] || String(name || 'car');
+/** "Hayama Tsubame GT" is a Tsubame on the air; a model that is a number ("Falkner 93 Turbo") goes by its maker */
+export const modelWord = name => {
+  const w = String(name || '').split(' ');
+  return (/^[A-Za-z]/.test(w[1] || '') ? w[1] : w[1] && w[0]) || String(name || 'car');
+};
 /** Which way a car points: a is the heading of js/kit.js paths, 0 looks up the map */
 export const wayOf = a => ['north', 'east', 'south', 'west'][((Math.round(a / (Math.PI / 2)) % 4) + 4) % 4];
 /** A road's name on the air: R is a row of ROAD in js/net.js */

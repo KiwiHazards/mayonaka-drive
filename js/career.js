@@ -156,6 +156,7 @@ export function specOf(id, parts = {}) {
     shift: +(0.32 - add('gearbox', 0.065, 0.25)).toFixed(3),
     redline: c.redline,
     voice: c.voice,
+    ...(c.rearward ? { rearward: c.rearward } : null), // weight behind the back wheels (js/drive.js): the Falkner alone
   };
 }
 const score = s =>
@@ -550,6 +551,24 @@ const R = {
       'You went by where I hum the last song. Nobody does that. I shall have to learn a quicker one.',
     ),
     parts: { engine: 2, turbo: 2, tyres: 2, brakes: 2, suspension: 1 },
+    from: 4,
+  },
+  // the man who brings them in by ship (js/cars/falkner.js): in no event. from: the chapter he is first out on the loop
+  kuga: {
+    ...rival(
+      'Tatsuo Kuga',
+      '久我辰雄',
+      'Kuga Imports',
+      'falkner',
+      3,
+      1,
+      0,
+      0,
+      0.96,
+      'I bring them in by ship and keep the one nobody can drive. Lift in a bend behind me and you will see why.',
+      'You kept your foot in where I lifted. Thirty years with this car and it still tells on me.',
+    ),
+    parts: { engine: 2, turbo: 1, tyres: 2, brakes: 2, suspension: 2 },
     from: 4,
   },
 };

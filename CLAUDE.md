@@ -312,6 +312,8 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 | js/ramps.js `link`, js/onramps.js | A slip road may now join two worlds: an exit on one road and an entry on another that share one covered bend (`X.far`). The four in the city are `RAMPS.filter(x => !x.far)` |
 | js/cars/inazuma.js, js/cars/miyabi.js, js/cars/yadokari.js | The three new cars of part C, each a record with its body, wheels, cabin and event |
 | js/fleet.js | `tall` in a car's record (metres) becomes `h.tall` of the built car: js/main.js hands it to the cameras as it does a borrowed lorry's |
+| js/cars/tempesta.js, js/cars/falkner.js, js/cars/stallion.js | The three imports of part D, each a record with its body, wheels, cabin and event |
+| js/drive.js | `spec.rearward` (0 to 1, the Falkner alone; `rearward` in a record's `stats`, handed on by `specOf` in js/career.js): weight behind the back wheels. In `Body.sub` it puts more load on the back tyres and lets them go when the gas is lifted in a bend. No state of its own |
 
 ## Things that bite
 - Menu colours: write `var(--ui-row, #2b2340)` in the menu CSS, not the bare colour: styles/city.css sets them for `.cm[data-look]`, and a new screen gets them by itself.
@@ -542,6 +544,28 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
   in a page script. Why was not looked into.
 - `page/garage.js`, `page/drift.js` and `page/passruns.js` give the player fixed cars: for another car a copy with
   `career.addCar` was used (not committed).
+- `rearward` is read in two places of `Body.sub` (js/drive.js) and is nothing for a car without it: `tools/physics.mjs`
+  must stay identical. Its local name there is `tail`. It keeps no state, so rewind's `world` needs nothing. After a change
+  to it run `CARS=falkner node tools/slides.mjs` (no spin without the handbrake) and `page/passruns.js IDS=falkner1 CARS=falkner`.
+- A rival who writes messages must have `from` 4 or lower: tools/messages.mjs wants `chapterOf(id)` between 1 and 4.
+- `tools/page/interiors.js VIEW='"check"'` measures what hides a fitted cluster, the boost gauge and the shift light. A
+  fitted cluster stands at x 0.18 to 0.54, y 0.838 to 0.972 in the cabin's own space: nothing of a dashboard may lie in
+  front of it there (the Stallion's band of wood stops at the hood for that). The eye looks down on the hood, so a low
+  brow hides the top of a tall cluster: about 0.99 keeps one row of eight. A wheel smaller than about R 0.18 puts its rim
+  across the cluster; one of 0.19 or more with a low hood hides the shift light. `hood.cup` moves the boost gauge.
+- That check is run only for the cars named in `CARS=`: the Miyabi fails it today (42 % of the taxi cluster hidden by its
+  hood, the shift light 56 %). It was not touched.
+- `tools/fast.mjs` does not know `only`: it tries the Stallion's drag race in every car. Its `pace` (0.998) was set so that
+  the tool passes and a good run in the Stallion wins by about a metre.
+- `tools/page/fast.js` stops at `document.querySelector('#title').style`: there is no such element any more. A copy with
+  that line guarded was used (not committed).
+- `tools/dealer.mjs` names the groups that hold a car: `new used import` now.
+- The police radio names a car by the second word of its name; where that is a number ("Falkner 93 Turbo") it says the maker (`modelWord` in js/police-radio.js). `tools/chase.mjs` wants one capitalised word of letters for every car.
+- A body whose front wheels stand further out than the wing above them shows the tyre from in front: the Tempesta's `wx`
+  is 0.775 at the front for that, with a wheel of 0.305.
+- The Tempesta is 2.04 m wide: in the narrow gaps of the Wangan's toll gate (2.70 m) it has 0.33 m a side. A fourth
+  island, or a wider car, needs that sum done again.
+- The Tempesta's event starts at `w1`, behind the toll gate, and runs to Daikoku (`dist` 10420): `wangan2` starts at `w2`.
 - A placeholder cars file (cars-stub.js) and districts/stub.js document the interfaces; 2d-prototype/ is the first version, kept for reference.
 
 ## Saving usage

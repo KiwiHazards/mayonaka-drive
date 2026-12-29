@@ -16,3 +16,6 @@ export { default as fubuki } from './fubuki.js';
 export { default as inazuma } from './inazuma.js';
 export { default as miyabi } from './miyabi.js';
 export { default as yadokari } from './yadokari.js';
+export { default as tempesta } from './tempesta.js';
+export { default as falkner } from './falkner.js';
+export { default as stallion } from './stallion.js';

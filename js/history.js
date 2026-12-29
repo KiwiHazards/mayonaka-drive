@@ -426,6 +426,11 @@ export const OLD_LINES = {
     'Let it warm up. Old iron wakes slowly.',
   ],
   chiaki: ['It took me home at three, every night.', 'The telephone works. Nobody has the number.', 'Use fifth. It was made for it.'],
+  kuga: [
+    'It came off the ship with me standing on the quay.',
+    'I never lent it. Not once.',
+    'Stay on the gas in a bend. It forgives that.',
+  ],
   haruka: ['It saw its first snow with me on the pass.', 'I kept mittens in the glovebox.', 'Warm it up a little. It likes being asked.'],
   tomo: ['Nobody else has driven it. Until you.', 'I timed everything. Even the petrol stops.', 'Tyres were never older than a season.'],
   kiko: ['I named it once. I will not say what.', 'It was fast before anyone watched.', 'The sticker mark on the window is from my crew.'],

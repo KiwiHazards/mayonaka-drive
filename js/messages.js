@@ -171,6 +171,15 @@ export const TEXT = {
     'The pianist plays your song when I walk in now. He means well.',
     ['The man with the screens gave up. I took the lease myself.', 'The first bottle on it is yours. It is at your garage.'],
   ),
+  kuga: say(
+    ['Kuga, of Kuga Imports. I brought that car in on a ship myself.', 'You went round the outside of it. I shall not tell the customers.'],
+    ['Kuga here. A crate came in from Hamburg this morning.', 'Springs, mostly. I am fitting them tonight. You know why.'],
+    ['A man wanted to buy mine today. He asked if it was safe.', 'I said no. He doubled his offer and I said no again.'],
+    'The quay is shut and the ring is dry. Once round, before the dew?',
+    'I lifted in the long bend again. Thirty years and it still catches me.',
+    'The new springs are in. It is no kinder. I like it for that.',
+    ['The customs men know your name now. They ask how you did.', 'Something came for you in the last crate. It is at your garage.'],
+  ),
   sayo: say(
     ['It is Sayo. The city was very quiet after you went by.', 'I stayed until the moon moved. I am not used to being second.'],
     ['I waited at the line for you. Not long.', 'Long enough to wonder if you would come back. Come back.'],
@@ -217,6 +226,7 @@ export const PLACE = {
   sayo: loop(2, 980, 6420, 0, { closed: true }),
   isao: loop(0, 940, 4600, 0.3),
   chiaki: loop(1, 1280, 5600, 0.3),
+  kuga: loop(2, 1400, 5400, 0.3),
   haruka: { like: 'pass5' },
 };
 /** How close to the limit they corner in the first rematch, and how much more after each one won. The same number asks less downtown and on the pass */
