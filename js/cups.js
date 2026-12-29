@@ -150,7 +150,7 @@ export const CUPS = [
     blurb: 'Long nights at full speed. The last round is two laps of the whole ring.',
     pay: [10000000, 5500000, 3200000],
     fans: [3600, 2200, 1400],
-    base: { ring: 0.767, wet: 0.807 },
+    base: { ring: 0.77, wet: 0.81 },
     field: [
       ['tetsuya', 'ring', 0.004],
       ['emi', 'late', 0.012],

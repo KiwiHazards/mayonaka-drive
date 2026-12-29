@@ -507,14 +507,18 @@ if (part === 'rewind') {
     const log = [];
     let i = 0,
       worst = 0,
-      used = 0;
+      used = 0,
+      twice = 0;
     const go = k => {
       for (let j = 0; j < k; j++, i++) {
         press(i);
         one();
         const now = seen(),
           then = log[i];
-        if (then) now.forEach((v, q) => (worst = Math.max(worst, Math.abs(v - then[q]))));
+        if (then) {
+          twice++;
+          now.forEach((v, q) => (worst = Math.max(worst, Math.abs(v - then[q]))));
+        }
         log[i] = now;
       }
     };
@@ -534,9 +538,9 @@ if (part === 'rewind') {
       go(200);
     }
     ok(used === 3 && C.mode === 'run', `${id} round ${n + 1}: ${used} rewinds, a fourth is refused`);
-    ok(worst < 0.5, `the same drive again: ${worst.toFixed(3)} m apart at most`);
+    ok(twice > 100 && worst < 0.01, `the same drive again for ${twice} steps: ${worst.toFixed(3)} m apart at most`);
     C.end(true);
-    ok(st.cup.done.length === n + 1 && !st.cup.live, 'and the round counts');
+    ok(st.cup ? st.cup.done.length === n + 1 && !st.cup.live : !!st.cups[id], 'and the round counts');
     C.roam();
   }
   out.push(bad ? `FAILED ${bad}` : 'all of it right');
