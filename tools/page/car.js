@@ -512,8 +512,10 @@ for (const id of ids) {
 
   // ---------- and it goes again ----------
   C.roam();
-  car.select(id === 'tsubame' ? 'momo' : 'tsubame');
-  car.owns(car.state.current) || car.addCar(car.state.current);
+  // into another car: it must be owned first, or select() refuses and the car under test stays yours, which is never let go
+  const other = id === 'tsubame' ? 'momo' : 'tsubame';
+  car.owns(other) || car.addCar(other);
+  const changed = car.select(other).ok && car.state.current === other;
   C.fit();
   C.thin(0);
   D.frame(0.016, true);
@@ -521,8 +523,12 @@ for (const id of ids) {
   const coupe = id === 'royale'; // casual mode's car: built at the start and never let go
   row(
     'freed again',
-    left <= (base[shape] || 0) && (coupe ? !h.gone : h.gone && !h.group.parent),
-    coupe ? 'kept: casual mode drives it' : `${left} of its shape still built (${base[shape] || 0} before the test), its own model out of the scene`,
+    changed && D.hero().id === other && left <= (base[shape] || 0) && (coupe ? !h.gone : h.gone && !h.group.parent),
+    !changed
+      ? 'the test could not change into another car'
+      : coupe
+        ? 'kept: casual mode drives it'
+        : `you drive the ${other} now; ${left} of its shape still built (${base[shape] || 0} before the test), its own model ${h.gone ? 'let go' : 'still kept'} and ${h.group.parent ? 'in' : 'out of'} the scene`,
   );
   // built once more in the place of one let go: no chance number may be drawn, or traffic would differ from a game that kept it
   const theirs = Math.random;
