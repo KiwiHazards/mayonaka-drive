@@ -92,6 +92,7 @@ export function createTestDrive(E, camp) {
     const b = camp.body,
       stop = camp.stop;
     // (leaving the shop first, so that the road you came from is still known)
+    camp.dropSkill(true); // what was earned in your own car is yours
     own = { ret: camp.ret, stop, nitro: b.nitro };
     const at = E.driveOut(stop);
     api.moving = true;

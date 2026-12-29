@@ -1036,6 +1036,7 @@ function makeCampaign(saved) {
     actions: {
       covered: () => radioUI.isOpen, // the radio panel counts as a menu
       jumped: () => camp.jump.on,
+      written: () => camp.written(),
       testing: () => camp.tdrive.on,
       testQuit: () => camp.tdrive.finish(),
       testWhy: () => camp.tdrive.why(),

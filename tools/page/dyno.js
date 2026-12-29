@@ -68,7 +68,9 @@ const befores = () => [...document.querySelectorAll('#menus .dy-figures .dy-befo
 const size = `${innerWidth}x${innerHeight}`;
 open();
 ok(D.menu().screen === 'dyno', 'screen ' + D.menu().screen);
+ok(D.menu().revs?.rpm > 0, 'no engine while the rollers turn');
 await wait(done);
+ok(!D.menu().revs, 'the engine is still up after the run');
 ok(befores()[0] === 'As built', 'the first run is against the car as built: ' + befores()[0]);
 const first = column();
 D.frame(0.016, true);
