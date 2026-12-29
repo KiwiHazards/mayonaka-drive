@@ -161,6 +161,6 @@ export const lotEvents = ({ ev, L, COURSE }) => [
     0,
     2800000,
     2000,
-    { only: 'shinkiro' },
+    { only: 'shinkiro', closed: true },
   ),
 ];

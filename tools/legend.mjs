@@ -324,7 +324,7 @@ const C = await import('../js/career.js'),
   X = await import('../js/stash.js'),
   T = await import('../js/taxi.js');
 {
-  const ev = C.EVENTS.filter(e => !e.myth && e.least !== 'YY').at(-1); // js/myths.js came after it
+  const ev = C.EVENTS.filter(e => !e.myth && !e.only && e.least !== 'YY').at(-1); // js/myths.js and js/lot.js came after it
   ok(ev.id === 'tonari' && ev.late && ev.beside && ev.legend, 'the race is the last event, late');
   const plain = { cash: 5, cars: { tsubame: { parts: {} } }, current: 'tsubame', done: {} };
   const a = new C.Career(plain);
