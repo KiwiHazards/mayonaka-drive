@@ -533,12 +533,13 @@ export class Onramps {
   rise(traffic) {
     const { S } = this.camp.E,
       b = this.camp.body,
-      down = S.di === DOWN;
-    const X = RAMPS.find(x => !x.far && (down ? x.exit : !x.exit && x.ring === RING[S.di]));
+      down = S.di === DOWN,
+      ring = RING[S.di] || (this.sets[S.di] ? homeRoad(S.di) : null); // the expressway here, out on the big map too
+    const X = RAMPS.find(x => (down ? x.exit && !x.far : !x.exit && x.ring === ring));
     let best = null,
       d = 1e9;
     for (const x of RAMPS) {
-      if (x.far || (down ? !x.exit : x.exit || x.ring !== RING[S.di])) continue;
+      if (down ? !x.exit || x.far : x.exit || x.ring !== ring) continue;
       if (this.on === x) return;
       const R = down ? x.rc : x.rh,
         p = R.path.at(down ? R.len : R.len),
