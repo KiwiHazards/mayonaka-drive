@@ -125,6 +125,11 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/car.mjs [ID ...]` (`FAST=1`), `tools/car.mjs browser [ID ...] [PART=sound]`, `tools/page/car.js ID= PART=check\|stills\|memory\|roof\|sound VISITS=10` | The one test of a whole car. Node: its record, rating and class, a lap against its class, buying, parts and swap, saves, setup sheet, book, taxi and pink slips, its event, slides and walls for that car alone (`FAST=1` leaves those two out). In the game: model against hitbox and roof spot, parts on and off, paint, design, wear, cabin, mirrors, dealer and garage cameras, a race and its film, let go and built again. One table each, exits with 1. `stills` and `tools/same.py A B` compare two builds pixel by pixel; `memory` counts geometries and textures over dealer visits; `sound` writes each engine voice as a sound file |
 | `tools/dealer.mjs [W H] [OUT]` | The dealer's groups by real keys, a made-up gamepad and touch or mouse: up to the groups, across, in, down, back; nothing over a button, the focus never under the row of groups. Run it at 1280 720, 390 844 and 844 390 (exits with 1) |
 | `tools/same.py A B` | Counts the pixels that differ between `A-*.png` and `B-*.png` (exits with 1) |
+| `tools/dyno.mjs`, `tools/page/dyno.js` | Dyno figures against a straight-line drive (Node, exits with 1); in the game: the screen, before and after, the garage's sell buttons, the car book |
+| `tools/sell.mjs [N]`, `tools/page/testdrive.js PART=all\|stills` | Selling: random buy, sell, stake and reload, money and references (Node, exits with 1); test drives ended every way with nothing counted, stills |
+| `tools/zones.mjs`, `tools/page/zones.js PART=drive\|rules\|shots` | Speed and drift zones: data against the roads, stars, pay, saves (Node, exits with 1); in the game: what each class reaches (`TRAFFIC=0`), what must not count, gates and screens |
+| `tools/school.mjs [IDS=a4,s2] [ONLY=rules\|drive]`, `tools/page/school.js PART=drive\|rules\|shots [IDS=]`, `tools/schooldriver.js`, `tools/school-sim.mjs` | Driving school. Node: rules, medals, pay once, saves, and a driver with on/off keys who must reach every gold (about 5 minutes, exits with 1). In the game: every test driven to a medal, every way to fail, going again, your own car back to the last number, draw calls, pictures. The driver; the campaign's own driving without a browser |
+| `tools/cups.mjs`, `tools/page/cups.js PART=flow\|rate\|rewind\|shots`, `rate CUPS=sodium+neon PACES=[0.9,1] TRIES=10 CARX=auto TUNE={}`, `shots WHAT=menus\|road\|shelf` | Night cups: points, ties, the save at every moment, broken saves, pay once (Node, exits with 1); in the game: a whole cup with real reloads and buttons, how often the automatic drivers win, rewind in a round, stills (W, H, TOUCH) |
 | `tools/sheet.py`, `tools/diff.py` | Contact sheet, image difference |
 
 A headless browser renders at about 1 fps, so fades and countdowns take many real seconds: wait for state, never for time, or step the campaign by hand with `camp().update(1/60)`. `?dev` in the URL turns the loop off. It cannot judge real frame rate, sound or handling feel: say so instead of guessing.
@@ -283,6 +288,16 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 | js/lot.js | Now only the old names over the registry: `LOT_IDS`, `isLot`, `isUsed`, `LOT_FROM`, `LOT_SAYS`, `lotEvents`, and what career.js, proto.js and carbook.js fill their tables with |
 | js/dealer.js | The dealer's groups: `grouped({ h, open, owns, pick, line })` gives the row of group names and the rows of the open group. The row of one car is still made in js/menu.js (`carLine`) |
 | js/voices.js | Engine voices as data: `VOICES`, read by `engineRig` in js/music.js; `UNHEARD` names the ones no car has yet |
+| js/testdrive.js, testdrive.css | Test drives from the dealer (`camp.tdrive`): start, clock, the salesman's lines, giving your car back |
+| js/dyno.js, js/dyno-ui.js, dyno.css | The dyno: figures from drive.js (pure, Node); the print-out screen |
+| js/sell.js | Selling a car: price, who may be sold, the save's `sold` (pure, Node) |
+| js/zones.js | The sixteen zones, stars, pay, the save's `zones`, the judge of a try. Pure (Node) |
+| js/zones-world.js, zones.css | The gates (built per district on first use), the HUD line, `camp.zones`, the rows in Records |
+| js/school.js | The driving school, pure (Node): `LICENCES`, `TESTS` (where, steps, medal times), `lay` (cones and steps on the road), `Run` (clock, cones, gates, boxes, the ways to fail), `award`, `cleanSchool`, the prize paints |
+| js/school-ui.js, school.css | The same in the game (`camp.school`): its sign, the school's car, cones that fly, boxes and lights, the step while a test is on, the HUD, its screens (`school`, `schoolresult`, `schoolpause`) and the licence cards |
+| js/cups.js | Night cups, pure (Node): `CUPS` (rounds, field, pay, `base`: how strong the field is), `FORM`, `skills`, `times` for rounds against the clock (`CLOCK`), `raceFor` (the event of the next round), `settle`, `cleanCup`, `cleanCups` |
+| js/cups-ui.js, cups.css | The same in the game (`camp.cup`): starting and ending a round, leaving, the screens, road pictures, the cup in 2D and on the shelf (`shelf`, called by js/workshop.js) |
+| js/cup-faces.js | The fifteen rivals' portraits, from the parts of js/taxi-faces.js |
 
 ## Things that bite
 - Menu colours: write `var(--ui-row, #2b2340)` in the menu CSS, not the bare colour: styles/city.css sets them for `.cm[data-look]`, and a new screen gets them by itself.
@@ -435,6 +450,29 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
   ask `isUsed` when the first import comes.
 - `tools/crash.mjs` and `tools/slides.mjs` take `CARS=id,id` from the environment, and without it run the seven and every car beyond them.
 - js/fleet.js: `buildCar` gives every car `h.dispose()`; `built()` and `kept()` say what stands built and what is shared. js/lotcars.js and js/lotcabins.js are gone.
+- While `camp.tdrive.on`, `Campaign.update` does nothing but `tdrive.step`, as in a jump. Anything that should go on meanwhile needs a line there.
+- A car that can be sold can be missing from `state.cars`: never assume an id there. A new thing that keeps a car id must be handled in `sellCar` (career.js) and tried by tools/sell.mjs.
+- A barn find is put back into the garage on load unless `state.sold` has it.
+- A change to Body.step's gear shift or forces changes the dyno; run tools/dyno.mjs.
+- A zone's gates need 30 m of room from every marker, find, taxi place and junction: run `tools/zones.mjs` after adding either.
+- A zone runs only while `camp.idle`. A test that drives for long should stub `camp.legend.step` and `camp.police.step`, or
+  one of them ends the try.
+- Drift zone points come from `feats()` in campaign.js (`zones.slid`). A change to how drift scores changes the zone limits:
+  run `page/zones.js PART=drive`.
+- While `camp.school.on`, `Campaign.update` does nothing but `school.step`, with `mode` still `'roam'`. As with a jump: something new that counts for the player's car must not run there.
+- `camp.put` ends a test at once, unless js/school-ui.js itself is moving the car (`moving`). `camp.fit()` does nothing during a test: `fit(true)` gives the player's own car back.
+- `own.body` holds every number of the player's `Body` while a test is on. A new field of `Body` is kept by itself; an object in one is shared, not copied.
+- Paints 11, 12 and 13 are the school's prizes: `isPrize` and `paintsOf` in js/school.js. The next new paint is 14.
+- The medal times come from `tools/school.mjs`: after a change to handling, to the three stock cars or to the roads under a test, run it again.
+- A new marker or find on the Roppongi road must stay clear of s 1585. The street is crowded: list what stands on it before placing anything (cats, zone gates, shops, traps, events, finds, stash, taxi places).
+- The sign's and cones' meshes are built with a private `Math.random`, so the traffic's chance does not move.
+- A round is an event with `cup` made by `raceFor`; it is not in `EVENTS`. Whatever counts something at the end of an event must leave `ev.cup` out, as it does `ev.slip`.
+- `state.cup.live` is set while a round is on the road. A save loaded with it settles that round as left (js/career.js). js/readable.js looks past it.
+- `ev.times` are the five's times, in the field's order: the medal numbers of such a round are the first, third and fifth of them.
+- After a handling change run `PART=rate` for the cups; `base` and `CLOCK` in js/cups.js hold the balance. The field follows by `follow` (js/cups.js), not by the loop races' band.
+- The ring is closed to traffic in the cups: five rivals at even pace and traffic made the result chance.
+- A car entered in a cup under way (`state.cup.car`) cannot be sold (js/sell.js `canSell`): something new that holds on to a car id needs a line there.
+- Three things lend the player a car: jump into traffic, the dealer's test drive (`camp.tdrive`) and the driving school (`camp.school`). Wherever campaign.js or main.js asks one of them, it asks all three.
 - A placeholder cars file (cars-stub.js) and districts/stub.js document the interfaces; 2d-prototype/ is the first version, kept for reference.
 
 ## Saving usage

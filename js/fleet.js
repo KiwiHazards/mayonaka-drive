@@ -55,6 +55,10 @@ export const PAINTS = [
   { name: 'Night rain', jp: '夜雨', hex: '#0a1730', lit: '#0d2748' }, // a gift, never sold: GIFT_PAINT in story.js
   { name: 'Last count', jp: '集計緑', hex: '#0f4a3c', lit: '#16705a' }, // a prize: SHADOW_PAINT in shadow.js
   { name: 'Far roar', jp: '遠鳴り銀', hex: '#8e96b8', lit: '#b9c2e0' }, // a prize: PAINT in legend.js
+  // the driving school's, for all gold in a licence: LICENCES in school.js
+  { name: 'Young leaf', jp: '若葉', hex: '#7fb51e', lit: '#a3cf4a' },
+  { name: 'First light', jp: '東雲', hex: '#e8785a', lit: '#f5a184' },
+  { name: 'Daybreak', jp: '暁', hex: '#4a1030', lit: '#8a2450' },
 ];
 export const WHEELS = [
   { name: 'Stock', jp: '純正' },

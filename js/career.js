@@ -1,11 +1,14 @@
 // The campaign's book keeping: cars, parts, money, fans, events, rivals and speed traps. Pure logic, no DOM.
 
+import * as sale from './sell.js';
 import * as sheet from './setup.js';
+import * as zones from './zones.js';
 import * as barn from './finds.js';
 import { cleanTaxi } from './taxi.js';
 import { cleanJumps } from './jumpin.js';
 import { cleanStamps } from './stamps.js';
 import { cleanChase } from './chase.js';
+import { NAME as SCHOOL, JP as SCHOOL_JP, cleanSchool, paintsOf } from './school.js';
 import * as dawn from './dawn.js';
 import * as book from './carbook.js';
 import * as history from './history.js';
@@ -24,6 +27,7 @@ import { cleanNightly, dayNo, isDay } from './nightly.js';
 import * as proto from './proto.js';
 export { SWAPS, swapOf } from './proto.js';
 import { cleanMail } from './messages.js';
+import * as cups from './cups.js';
 import * as notes from './notes.js';
 import { BAR, GIFT_PAINT, SCENES, cleanStory, jobById, next, played } from './story.js';
 import * as shadow from './shadow.js';
@@ -577,6 +581,17 @@ export const SHOPS = [
     note: 'Two cars in the window, all seven on the books.',
   },
   BAR,
+  // licence tests (js/school.js)
+  {
+    id: 'school',
+    kind: 'school',
+    name: SCHOOL,
+    jp: SCHOOL_JP,
+    di: 0,
+    s: 1585, // clear of the cat at 1165, the zone gate at 1170 and everything else on this crowded street
+    quiet: true,
+    note: 'Fifteen short tests in the school’s own cars. Open all night.',
+  },
 ];
 export const TRAPS = [
   { id: 'trap-gaien', name: 'Gaien straight', di: 0, s: 1090, stars: [140, 180, 225] },
@@ -2366,12 +2381,12 @@ const FITTED = [...PART_IDS, 'swap'],
   fitting = id => (CAR_STATS[id].myth ? myths.MOD_IDS : FITTED),
   /** On or off, not levels */
   switched = p => p === 'swap' || myths.MOD_IDS.includes(p);
-// paints above LOOK_MAX are prizes: the story's (gift) and the rival's who learns you (page)
-const cleanLook = (l, gift, page, far) =>
+// paints above LOOK_MAX are prizes: the story's (gift), the rival's who learns you (page) and the driving school's (lic)
+const cleanLook = (l, gift, page, far, lic) =>
   Object.fromEntries(
     Object.entries(LOOK_MAX).map(([k, m]) => {
       const n = obj(l)[k] | 0;
-      const prize = k === 'paint' && ((page && n === shadow.SHADOW_PAINT) || (far && n === legend.PAINT));
+      const prize = k === 'paint' && ((page && n === shadow.SHADOW_PAINT) || (far && n === legend.PAINT) || lic?.includes(n));
       return [k, prize ? n : clamp(n, 0, k === 'paint' && gift ? GIFT_PAINT : m)];
     }),
   );
@@ -2481,10 +2496,16 @@ export class Career {
     if (stash) s.stash = stash;
     const cats = cleanCats(d.cats); // lucky cats: kept only once one is found
     if (cats) s.cats = cats;
+    const zoned = zones.clean(d.zones); // best of each speed and drift zone: kept only once there is one
+    if (zoned) s.zones = zoned;
     const tools = cleanTools(d.tools); // from under the counter of the bar: kept only once there is one
     if (tools) s.tools = tools;
     const nightly = cleanNightly(d.nightly); // tonight's list: kept only once one has been dealt
     if (nightly) s.nightly = nightly;
+    const sold = sale.cleanSold(d.sold, CAR_STATS); // cars sold to the dealer (js/sell.js): before the finds, which ask
+    if (sold) s.sold = sold;
+    const school = cleanSchool(d.school); // licence tests, once there is a medal. Before the cars: some wear its prizes
+    if (school) s.school = school;
     for (const [id, c] of Object.entries(obj(d.cars))) {
       if (!CAR_STATS[id] || (CAR_STATS[id].myth && !s.done[myths.MYTH[id].event])) continue; // one of the three is only ever won
       const parts = {};
@@ -2492,7 +2513,7 @@ export class Career {
         const n = cleanLevel(obj(c).parts, p);
         if (n) parts[p] = n;
       }
-      const look = cleanLook(obj(c).look, this.gift, this.page, this.far),
+      const look = cleanLook(obj(c).look, this.gift, this.page, this.far, paintsOf(s)),
         owned = Array.isArray(obj(c).owned) ? obj(c).owned.filter(x => typeof x === 'string') : [];
       s.cars[id] = { parts, look, owned };
       const design = cleanDesign(obj(c).design); // custom paint: kept only while there is something on the car
@@ -2573,6 +2594,11 @@ export class Career {
     if (tokens) s.proto = tokens;
     const mail = cleanMail(d.mail, s.stats.km); // messages from rivals: kept only once there are any
     if (mail) s.mail = mail;
+    const shelf = cups.cleanCups(d.cups); // night cups: best finishes, and the one under way
+    if (shelf) s.cups = shelf;
+    const cup = cups.cleanCup(d.cup, s.cars);
+    if (cup) s.cup = cup;
+    if (cup?.left) this.cupNews = cups.settle(s, null); // the page was closed in the middle of a round
     const learnt = shadow.clean(d.shadow); // what the rival who learns you has counted
     if (learnt) s.shadow = learnt;
   }
@@ -2582,6 +2608,7 @@ export class Career {
     for (const k in this.state) delete this.state[k];
     Object.assign(this.state, next.state);
     this.slipNews = next.slipNews;
+    this.cupNews = next.cupNews;
   }
   toJSON() {
     return JSON.parse(JSON.stringify(this.state));
@@ -2619,6 +2646,32 @@ export class Career {
     this.addCar(id);
     history.add(this.state.cars[id], id, 'g', { value: lot.isUsed(id) ? 3 : 1 });
     return { ok: true };
+  }
+  /** What the dealer gives for a car you own (js/sell.js) */
+  salePrice(id) {
+    const c = this.state.cars[id];
+    return c ? sale.salePrice(id, ownedParts(c), CAR_STATS, carValue) : 0;
+  }
+  canSell(id) {
+    return sale.canSell(this.state, id, CAR_STATS);
+  }
+  /** The car, its parts, design and setup go. Its story stays, under sold. Buying the model again starts a new car */
+  sellCar(id) {
+    const s = this.state,
+      can = this.canSell(id);
+    if (!can.ok) return fail(can.why);
+    const c = s.cars[id],
+      price = this.salePrice(id),
+      tokens = proto.tokensIn(ownedParts(c), PART_IDS);
+    history.add(c, id, 'd', { value: price / 1000 });
+    (s.sold ||= {})[id] = c.tale ? { tale: c.tale } : {};
+    delete s.cars[id];
+    // what Gen learnt of that car is of no use on the next
+    delete s.gen?.cars?.[id];
+    delete s.gen?.fit?.[id];
+    if (tokens) proto.spend(s, -tokens); // as with a car taken for money: the car goes, the tokens in it do not
+    s.cash += price;
+    return { ok: true, price };
   }
   /** A rumour that has become due, now heard, or null */
   rumour() {
@@ -2773,7 +2826,7 @@ export class Career {
   lookCost(id, look) {
     const c = this.state.cars[id];
     if (!c) return 0;
-    const l = cleanLook({ ...c.look, ...look }, this.gift, this.page, this.far);
+    const l = cleanLook({ ...c.look, ...look }, this.gift, this.page, this.far, paintsOf(this.state));
     return Object.entries(LOOK_COST).reduce((a, [k, t]) => a + (l[k] === c.look[k] || c.owned.includes(k + l[k]) ? 0 : t[l[k]]), 0);
   }
   setLook(id, look) {
@@ -2781,7 +2834,7 @@ export class Career {
     if (!c) return fail('You do not own it');
     const cost = this.lookCost(id, look);
     if (!this.pay(cost)) return fail('Not enough money');
-    c.look = cleanLook({ ...c.look, ...look }, this.gift, this.page, this.far);
+    c.look = cleanLook({ ...c.look, ...look }, this.gift, this.page, this.far, paintsOf(this.state));
     for (const k in LOOK_COST) if (c.look[k] && !c.owned.includes(k + c.look[k])) c.owned.push(k + c.look[k]);
     return { ok: true };
   }
@@ -3369,6 +3422,10 @@ export class Career {
     this.state.cash += cash;
     this.state.stats.topKmh = Math.max(this.state.stats.topKmh, v);
     return { stars, cash };
+  }
+  /** A speed or drift zone driven through: see js/zones.js */
+  zone(id, value) {
+    return zones.settle(this.state, id, value);
   }
   /** Add distance and remember the fastest speed. */
   drive(km, kmh = 0) {

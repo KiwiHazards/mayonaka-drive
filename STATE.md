@@ -1,6 +1,6 @@
 # State
 
-Last updated 24 December 2026.
+Last updated 29 December 2026.
 
 Repository: https://github.com/KiwiHazards/mayonaka-drive (public), default branch `main`.
 
@@ -73,6 +73,30 @@ The slip road fix, task 54 part A, task 45 part A and task 53 part A are on one 
 - **The report.** After a free-roam chase you got away from, a card at the left for nine seconds: time, top speed, units put out, road blocks passed, spikes missed, cost to the city 被害額, heat reached. Caught: the same rows on the "Pulled over" screen. The best of each is `state.chase` (only once there is one) and stands in Records. No pay beyond what `HEAT` paid. A "Shake them" keeps its own result screen and counts for nothing here.
 - **Sound.** The Interceptor has its own siren (a quick yelp, higher, a narrower horn): you hear the nearest car's, and your own on a patrol in the Interceptor. `P.blast(pan, vol)` is a heavy unit's long horn, for part D: nothing calls it yet.
 - Measured and not run: docs/reports/54a.md. Shares of escapes were compared at two heats only (the same as before in both), the nine police events were not driven again, and nobody has heard the sirens or felt the slow shots.
+## Tasks 46 to 52 joined (29 December 2026)
+On the branch `claude/ecstatic-knuth-18wlex`, not on `main` and not in the artifact: three new cars, the driving school, zones, the stamp book, lucky cats, night cups, test drives with the dyno and selling. Each has its section below.
+
+Put right while joining:
+- The school, a lucky cat and a zone's far gate had all taken the same gap on the Roppongi street (s 1165 to 1170). The school now stands at s 1585.
+- The school and the dealer's test drive both lend a car: wherever campaign.js or main.js asks one, it asks both, and jump into traffic.
+- A car entered in a cup under way cannot be sold (js/sell.js); selling it would have dropped the cup on the next load.
+- No stamp is inked while you sit in a borrowed car (the jump cycle test found the save changed).
+
+| Check on the joined build | Result |
+|---|---|
+| `tools/physics.mjs` against the live build | The seven identical |
+| `tools/check.sh casual` against the live build | 0.0 |
+| `tools/page/events.js`, all three parts, against the live build | Every line the same; two lines more, the estate's and the wedge's time trials |
+| `tools/check.sh quick` and `keys`, `tools/touch.mjs` at 390 844 and 844 390 | Pass |
+| Node: `lot`, `school`, `zones`, `stamps`, `cats`, `cups`, `dyno`, `sell`, `taxi`, `legend`, `finds`, `stash`, `nightly`, `parts` | Pass |
+| In the game: `school.js PART=rules`, `cups.js PART=flow`, `zones.js PART=rules`, `cats.js PART=flow`, `stamps.js`, `testdrive.js PART=all` (with the three lot cars), `lot.js PART=screens`, `rewind.js PART=exact TIMES=20` | Pass |
+| `tools/page/jumpin.js PART=cycle`, 200 jumps a run | First run: one save differed in its stamps (put right, above) and once on Showa-dori your own car stood 118 m from where it was left, moving, with kilometres counted. Four more runs (seeds 7, 8, 9, 10) passed, as did four of the live build |
+
+Open: the car that rolled on Showa-dori. Seen once in 1000 jumps, not seen in 800 of the live build, never explained. If it shows again: wrap `camp.put` and the jump's `abort` in the test and print who called.
+
+Failing in the live build as well, not looked into: `tools/notes.mjs` ("money, fans and medals as without them"), `tools/ghost.mjs` ("a gold ghost takes too long to work out", on a busy machine), `tools/gps.mjs quick` (minimap draw time in the software renderer), and by the school agent's report `tools/chapter5.mjs` and `tools/page/shops.js`.
+
+Not run on the joined build: the long drives of each task (`school.js PART=drive`, `cups.js PART=rate`, `zones.js PART=drive`, `cats.js PART=reach`), `tools/buys.mjs`, the stills at three sizes. Each passed on its own branch.
 
 ## The second-hand lot, three new cars (task 46)
 **The second-hand lot (中古車).** Harbour Motors has a second heading under the seven: Hoshi Hakobi 360 (星ハコビ360, kei truck, D, rear drive, ¥280,000, from chapter 1), Hayama Shirakaba Turbo (葉山シラカバ ターボ, estate, C near the top, all-wheel drive, from chapter 2) and Aoyama Shinkiro (青山シンキロウ, mid-engined wedge, A, rear drive, from chapter 4). They have what the seven have: nine parts with looks, engine swap, setups, gauges, paint and stickers, wear and book, pink slips, own cabins and mirrors, goals in the car book. Each has one event at the end of EVENTS, only for that car: a street race where everybody drives the truck, a loop time trial in traffic for the estate, a loop time trial on a closed road for the wedge. The events count for nothing else (`late`, `beside`). `CAR_IDS` is still the seven; the three are `LOT_IDS`. Casual mode knows nothing of them.
@@ -147,6 +171,170 @@ Not checked by a person:
   is what leads there.
 - A player's car wider or longer than the Tsubame was not driven to the cats (the Node test uses the narrowest car's width).
 - The automatic driver touches a wall lightly on the way to two cats (office, shrine).
+
+
+
+## Test drive, dyno, selling (task 52)
+- Test drive: at Harbour Motors, "Test drive" beside "Buy" for any car you do not own. Ninety seconds in it, stock, with traffic, outside the shop. The clock is under the speed (over it on a desk); Enter, the button or the pause menu brings it back early. Nothing counts and a crash costs nothing. Back at the dealer, on that car, the salesman says one line about how you drove.
+- Dyno 馬力測定: under the car you are in, in the garage. Power and torque over revs, peak figures, 0-100, 0-400 m, 100-200 and top speed from the game's own physics, on a print-out. The second colour is the last run of this visit, or the car as built. The engine is heard while the rollers turn.
+- Selling: "Sell" in the garage for any car but the one you are in, your last one, a legend, one staked and a slip prize. Price 60% of what it is worth, to the nearest ¥1,000. Parts, paint and setup go; its page and story stay, marked sold. A sold model bought again is a new car. A sold barn find does not come back.
+- Save: `state.sold = {id: {tale?}}`, only once something is sold.
+- A found car is worth all its restoring steps plus parts bought beyond those it came with, so restoring one and selling it loses money. A car still being restored cannot be sold.
+
+| Check | Result |
+|---|---|
+| `tools/dyno.mjs` | Seven cars and three tuned, within 0.80% of a straight-line drive at 60, 120 and 144 frames |
+| `tools/page/dyno.js` at 1280x720, 390x844, 844x390 | All seven against the campaign's own drive: 0.00% apart at 60 frames; before and after, selling, the car book |
+| `tools/sell.mjs 3000` | 3,000 sequences of 80 moves: money always added up, no broken reference; old and broken saves |
+| `tools/page/testdrive.js` | Six cars timed out, key, button, pause menu, crash, ended from outside: save, money, car and counts as before |
+| `buys.mjs`, `parts.mjs`, `slips.mjs 2000`, `history.mjs`, `jumpin.mjs`, `jumpin.js` cycle and rules | Pass |
+| `check.sh quick`, `keys`, `casual` against the live build; `physics.mjs`; `touch.mjs` both phone sizes | Pass; casual 0.0; physics identical |
+
+One limit: at 30 frames a second the car itself is up to 1.6% off the dyno's times, because gear shifts are counted in whole frames. That is the game's physics as it was; the dyno uses steps of 1/60.
+
+Not checked by a person:
+- A real phone or gamepad; how the engine on the dyno sounds; how the test drive feels.
+- The automatic driver in the page test hits walls and traffic a lot, so only the wall line was seen in a real run; the other salesman lines were not each seen in the game.
+- Tonight's list may still ask for a model that has just been sold, until the next night.
+- Whether 60% is a good price for the economy.
+
+## Speed zones and drift zones (task 48)
+Sixteen stretches of free roam judge how you drove them, three stars each. No menu and no start: drive between
+the first pair of light posts and you are in one, go out through the far pair and the result and stars stand for three seconds.
+Speed zones (blue) judge the average speed, drift zones (pink) the slide points, counted as drift events count them.
+
+- Where: one of each kind on the three ring districts, three speed and three drift downtown, one speed and two drift on the
+  pass, one drift in Hoshimi Parking. Data: `ZONES` in js/zones.js.
+- A try ends without a word on: the wrong way (it never starts), turning back, reversing, leaving the road, a police warning or
+  chase, a menu, an event or battle, a jump into traffic, recover, a rewind.
+- Each star pays once (¥60,000, ¥120,000, ¥300,000). 16, 32 and 48 stars pay ¥400,000, ¥1,000,000 and ¥2,500,000 once.
+- A best is never lowered. A go on which Slide boost pushed is not kept, as in events.
+- Records lists all sixteen once the first has been driven, with stars and best. The full map shows them from then on, with
+  "Drive there" putting the car before the first gate.
+- Save: `zones` (best per id), only once there is one. Unknown ids and senseless numbers are dropped on loading.
+
+### Zone stars: what was measured
+
+`tools/page.mjs OUT page/zones.js PART=drive TRAFFIC=0`, clear road, stock kagero (C), suisei (B), gekko (S). Best of the
+driver's ways; km/h or points.
+
+| Zone | Stars | C | B | S |
+|---|---|---|---|---|
+| zs-roppongi | 155/175/200 | 168 | 183 | 209 |
+| zs-shinjuku | 150/165/185 | 158 | 170 | 189 |
+| zs-bay | 165/190/215 | 177 | 195 | 224 |
+| zs-moat | 165/185/210 | 173 | 190 | 218 |
+| zs-chuo | 135/150/175 | 143 | 156 | 179 |
+| zs-harumi | 160/180/205 | 170 | 186 | 215 |
+| zs-pass | 115/130/140 | 127 | 135 | 147 |
+| zd-roppongi | 1000/1550/2100 | 2219 | 2193 | 2120 |
+| zd-shinjuku | 900/1400/1850 | 1955 | 1989 | 1884 |
+| zd-bay | 1000/1500/2000 | 2128 | 1848 | 1931 |
+| zd-corner | 700/1050/1450 | 1535 | 1369 | 1144 |
+| zd-kuramae | 1050/1650/2200 | 2333 | 2124 | 1706 |
+| zd-showa | 850/1300/1750 | 1833 | 1772 | 1925 |
+| zd-moon | 1000/1550/2050 | 2187 | 1612 | 1732 |
+| zd-shrine | 950/1450/1950 | 2079 | 2221 | 1271 |
+| zd-hoshimi | 1200/1900/2550 | 2684 | 2758 | 2774 |
+
+**The brief could not be followed as written for drift zones.** It asks for one star at class C, two at B, three at S. Drift
+points do not rise with class (class C is the car that slides best), so drift stars are shares of the class C car's best
+(about 0.45, 0.7 and 0.93). The check is that the C car gets at least two and three can be had.
+
+Speed stars are a little under what each class reached on a clear road. With traffic the same driver does worse: in
+Shinjuku's speed zone C and B got no star (113, 124) and S one (156). That run was made before the Roppongi start gate moved
+30 m and two drift limits were lowered.
+
+### Zone tests
+
+- `node tools/zones.mjs`: 16 zones, nearest marker to a gate 30 m, 1153 checks, 0 failed.
+- `page/zones.js PART=drive TRAFFIC=0`: 0 failed. `PART=rules`: 0 failed (32 wrong-way runs, the ways that end a try, pay once,
+  save, gates 2 meshes and 5 draw calls). `PART=shots`: 0 failed.
+- `page/rewind.js PART=exact`: all passed. `check.sh casual`: 0.0. `check.sh quick` and `keys`: passed. `physics.mjs`: identical.
+- `touch.mjs` 390 844 and 844 390: passed on a last run each. Under load its "gas held" line failed some runs (9 to 13 km/h
+  against more than 12); the live build passed the runs made beside them.
+- `gps.mjs quick`: one failure, the minimap's drawing time on a software renderer; the live build fails the same line with the
+  same figures. The full `gps.mjs` with screenshots timed out under load and was not completed.
+- taxi, legend, nightly, myths, seasons, finds: passed.
+
+Not checked by a person:
+- Frame rate, sound and how a zone feels by hand. A person with a keyboard, pad or phone may find the stars easy or hard.
+- A gamepad on the map and Records screens.
+- The garage's long-slide multiplier is not applied to Hoshimi's zone (plain drift points are).
+- Police can notice the speeding a speed zone asks for, which ends the try. How often that happens was not measured.
+- Downtown has one zone that turns a corner; the other five there are straights.
+- Gates were looked at in stills only, on clear nights, not in rain, fog, snow or a blackout.
+
+## Driving school (task 47)
+- Yoake Driving School (夜明け教習所) stands on the street in Roppongi (s 1585) from chapter 1: a lit board, cones and its own marker. Stop there and press the action key.
+- Three licences, B, A and S, with five tests each. A opens with a medal in every test of B, S with every test of A. The cars are the school's: Momo, Kagero and Gekko, stock, white over green with a lit 教習中 plate on the roof.
+- Tests: Stop in the box, Slalom, Lane change, Wet brakes, Back into the bay; Two long bends, Square corners, There and back, Hold it round, Tunnel flat out; Two hairpins, One floor sideways, Figure of eight, All of it, One clean lap.
+- A cone falls over and costs a second, a missed gate two, a wall ends the test. Boxes are judged by the outline of the car. Lights stand at the next gate or box.
+- Going again takes one key (R), one tap (Again, where Jump is otherwise) or Again on the card, with no fade. Leaving puts you back at the school in your own car, with every number as it was.
+- Each medal pays once. All gold in a licence gives a paint nobody else has: Young leaf, First light or Daybreak. The licences are shown at the school and in Records.
+- No rewind, ghosts, film, police, taxi, tonight's list, car book, wear or GPS line during a test. `state.school` exists only once there is a medal.
+
+Numbers:
+- `tools/school.mjs`: 304 rule checks, 0 failed. Every gold is reached by the driver with on/off keys (five bold drivers per test, 3 to 5 of them get gold). Careful drivers get silver or gold in most (one of three hit a wall in All of it); in One clean lap and Lane change two of three get bronze. Without sliding there is no medal in Hold it round and One floor, sideways.
+- `page/school.js PART=drive`: all 15 tests end in gold in the game too, most within a few hundredths of the first driver in Node, Slalom and All of it 0.7 s quicker, One clean lap 1 s slower. One clean lap is the closest: 119.57 with a cone, against 120 for gold.
+- `PART=rules`: all pass. Your own car, save, counts, camera and weather are the same after leaving at once, a wall, out of time, the pause, another district, downtown, the pass, the garage and rain. Going again takes under a millisecond of script.
+- At most 19 more draw calls during a test (18, 18, 19, 16 in four of them).
+- Real loop, real fades, keys at 480x270 and touch at 390x844: drive up, open, start, go again, pause, hit a wall, card, back to the school.
+- Physics identical to mayo-live. Casual mode 0.0. `check.sh quick`, `check.sh keys`, `touch.mjs` at both sizes, `glyphs.py` pass. Also gone through: taxi, stash, finds, legend, jumpin, history, keymap, nightly, messages, seasons, rewind, livery, meetsave, dawn, shadow, sync, slips, slideboost, parts and net.
+
+Not as the brief had it, and limits:
+- One clean lap takes about two minutes, longer than the 15 to 45 seconds of the others. It is the last test of the last licence.
+- Changing to another test has the usual short fade, because it may be in another district. Going again never has.
+- In winter snow still lies on the road to look at during a test, but the grip is always the test's own.
+- The money and fans, and the book entry, of the drive before a test are written when it begins, as at the end of any other drive.
+- Gold in Stop in the box, Wet brakes, Back into the bay and There and back was also reached by the careful drivers, so these are the easy golds.
+
+Not checked by a person:
+- How the tests feel to a person, whether the medal times are fun for one, and a real phone, gamepad or graphics card. The times come from an automatic driver.
+- How the sounds of cones and gates fit.
+- The Japanese (names of the tests and licences) by a native reader.
+- Every test on a phone by eye: the slalom, the lists and the cards were looked at there.
+
+## Night cups (task 51)
+- Cups 杯 in the campaign menu, from chapter 1: five championships against the same five rivals each. Sodium (class C or lower, three rounds on the ring), Neon (B, four rounds, two downtown), Touge (A, up the pass, down it in the rain, down Hoshimi Parking), Wangan (A, four rounds, one of them two laps), Moonrise (S, five rounds over everything, after the finale). Each opens with its chapter.
+- Points 10, 7, 5, 3, 2, 1. A table after every round with a line from the rival just in front of or behind you. A round you leave gives nothing and the cup goes on. One car for the whole cup; parts and setup may change.
+- Every rival has a form that is written on the cup's card and holds through the cup: quick in the rain, starts fast then fades, at home downtown. How good a night they have is drawn when you enter.
+- Rounds on the pass and in the garage are driven alone against the five's times, which follow from your car and parts, never from how you drive.
+- The cup under way is in the save. Free roam between rounds. The first three are paid, once; the winner's cup stands on the shelf at Night Owl Tuning and in Records. Driven again it pays less.
+- Rounds count for nothing else: no best time, medal, ghost, car book line, night bonus or tonight's list.
+
+Numbers:
+Whole cups by the automatic drivers, in a car of the cup's class without parts, different luck each time (`PART=rate`). 0.9 is an average driver.
+
+| Cup, car, tries | driver 0.9 | driver 1.0 | driver 0.8 |
+|---|---|---|---|
+| Sodium, Tsubame, 10 | won 5, podium 10 | won 8, podium 10 | won 0, podium 4 |
+| Neon, Suisei, 4 | won 3, podium 4 | won 4, podium 4 | won 0, podium 1 |
+| Touge, Raiden, 6 | won 4, podium 6 | won 5, podium 6 | won 0, podium 6 (never above 2nd) |
+| Wangan, Raiden, 6 | won 2, podium 6 | won 2, podium 6 | won 2, podium 6 |
+| Moonrise, Gekko, 6 | won 1, podium 6 | won 3, podium 6 | won 0, podium 5 |
+
+- Wangan hardly tells the drivers apart: on the closed ring a class A car is flat out for most of the way, whoever drives.
+- Neon was measured before the "wakes up late" form was made a little weaker (Nao, its last driver).
+
+Tests, on this branch against the live build:
+- `tools/cups.mjs`: 21,854 checks, 0 wrong. With `tools/reads.mjs` in front, every save it makes is read back whole.
+- `page/cups.js PART=flow`: a whole Neon and Touge cup with buttons and real reloads: all right. `PART=rewind`: ring, street, pass and garage, three rewinds each, a fourth refused, the same drive again to the millimetre.
+- `page/events.js`: every line the same as the live build's. `physics.mjs` identical. Casual mode 0.0 in all 18 pictures.
+- `check.sh quick`, `check.sh keys`, `touch.mjs` at 390 844 and 844 390: pass. Also `sync`, `slips`, `nightly`, `messages`, `history`, `shadow`, `dawn`, `ghost`, `net` in Node.
+- `tools/notes.mjs` says 1 WRONG ("money, fans and medals as without them"), here and on the live build alike.
+
+Not as the brief had it, and limits:
+- The pass and the garage are rounds against the clock.
+- The ring rounds are closed to traffic. With traffic the automatic drivers' places were decided by crashes, not by pace.
+- Rivals are never slower than 0.9 of their pace and never faster than 1.03 of it because of you.
+- In `PART=flow` most rounds are ended by the test; the driven ones are in `PART=rate`.
+
+Not checked by a person:
+- How close the rounds feel with a person at the wheel, and with bought parts. The rates are the automatic drivers', in stock cars.
+- A real phone, graphics card or gamepad.
+- The Japanese names of the cups and rounds by a native reader.
+- The rate for a cup driven in a car below its class: it should be hard.
 
 ## Rewind
 Hold Backspace (X held on a gamepad, or the button by the minimap for three seconds after a crash) and the last eight seconds

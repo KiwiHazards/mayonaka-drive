@@ -10,6 +10,7 @@ const whole = (v, d = 0) => (Number.isFinite(+v) && +v >= 0 ? Math.min(MOST, Mat
   own = (o, k) => !!o && Object.hasOwn(o, k);
 
 /** The saved field, made safe, or null for none */
+import { gone } from './sell.js';
 export function cleanNotes(saved, events, cars, classes) {
   const out = {};
   for (const id of Object.keys(events)) {
@@ -102,7 +103,7 @@ export function sheet(state, events, { clock, carName }) {
         'tries ' + tries(x),
         d ? `best ${d.medal}${d.best ? ' ' + (scored(e) ? many(d.best) : clock(d.best)) : ''}` : 'no medal',
         x.n ? 'last ' + last(e, x, clock) : '',
-        x.car ? `${carName(x.car)}${x.cls ? ', class ' + x.cls : ''}` : '',
+        x.car ? `${carName(x.car)}${x.cls ? ', class ' + x.cls : ''}${gone(state, x.car) ? ', sold' : ''}` : '',
       ]
         .filter(Boolean)
         .join(' | ');

@@ -1,0 +1,51 @@
+/* The dyno's print-out (js/dyno-ui.js): a sheet off an old printer */
+.dy-paper {
+  background: #efe7d2;
+  color: #241c30;
+  padding: 8px 8px 10px;
+  border-radius: 2px;
+  font-family: ui-monospace, 'Courier New', monospace;
+  background-image: radial-gradient(circle at 6px 6px, #cfc4a8 2px, transparent 2.5px);
+  background-size: 100% 18px;
+  background-position: 0 0;
+  background-repeat: repeat-y;
+  padding-left: 16px;
+}
+.dy-title {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  border-bottom: 1px dashed #241c30;
+  padding-bottom: 4px;
+  margin-bottom: 6px;
+}
+.dy-chart {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+}
+.dy-figures {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 3px 12px;
+  margin-top: 8px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.dy-figures > :not(:nth-child(3n + 1)) {
+  text-align: right;
+}
+.dy-head {
+  border-bottom: 1px dashed #241c30;
+}
+.dy-figures .dy-before {
+  color: #a83d26;
+}
+.dy-foot {
+  margin: 8px 0 0;
+  font-size: 11px;
+  line-height: 1.4;
+  color: #4d4358;
+}

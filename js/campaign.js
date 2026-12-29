@@ -31,7 +31,11 @@ import { createCats } from './cats-world.js';
 import { createLegend } from './legend-world.js';
 import { KEEPER } from './legend.js';
 import { createTaxi } from './taxi-ui.js';
+import { createZones } from './zones-world.js';
+import { ZONES } from './zones.js';
 import { createJumpin } from './jumpin-ui.js';
+import { createTestDrive } from './testdrive.js';
+import { createSchool } from './school-ui.js';
 import { createDawnNote } from './dawn-ui.js';
 import { createNightly } from './nightly-ui.js';
 import { createStampLine } from './stamps-ui.js';
@@ -51,6 +55,8 @@ import { Battles, FAR } from './battle.js';
 import { Meet } from './meet.js';
 import { Workshop } from './workshop.js';
 import { Slips } from './slips.js';
+import { CupRun } from './cups-ui.js';
+import { PLACES, follow } from './cups.js';
 import * as history from './history.js';
 import { complete as bookComplete } from './carbook.js';
 import { createMail } from './messages-ui.js';
@@ -86,6 +92,7 @@ const TINT = {
     shake: '#6ea8ff',
     patrol: '#ff4a3c',
     jump: '#ffb03a',
+    school: '#8fe07a',
   },
   mod = (a, n) => ((a % n) + n) % n,
   sgn = x => (x < 0 ? -1 : 1);
@@ -152,7 +159,10 @@ export class Campaign {
     this.cats = createCats(E, this); // lucky cats
     this.legend = createLegend(E, this); // the engine you can only find by ear (js/legend.js)
     this.taxi = createTaxi(E, this); // night taxi
+    this.zones = createZones(E, this); // speed and drift zones (js/zones-world.js)
     this.jump = createJumpin(E, this); // jump into traffic (js/jumpin-ui.js)
+    this.tdrive = createTestDrive(E, this); // a car from the dealer for ninety seconds (js/testdrive.js)
+    this.school = createSchool(E, this); // licence tests (js/school-ui.js)
     this.tale = new history.Drive(); // what this drive will put in the car's book, see js/history.js
     globalThis.addEventListener?.('pagehide', () => this.written() && this.E.flush?.());
     this.dawnNote = createDawnNote(this); // dawn times are open (dawn-ui.js)
@@ -179,6 +189,7 @@ export class Campaign {
       redline: 7500,
     });
     this.slips = new Slips(this); // last, so it finds the meets
+    this.cup = new CupRun(this); // night cups: several rounds against the same five (js/cups.js)
     this.mail = createMail(this); // messages from rivals and their rematches
     this.shadow = new Shadow(this); // the rival who learns you
     this.slideboost = new SlideBoost(this); // the option: a push out of a long slide
@@ -192,6 +203,7 @@ export class Campaign {
   }
   /** Any road may be taken: free roam and city runs. Battles and other events keep to the loop. */
   get free() {
+    if (this.school?.on) return false; // a test keeps to its road
     return (this.mode === 'roam' && !this.battle.on && !this.battle.shut) || (!!this.ev?.road && !this.ev.open);
   }
   /** May something start in free roam now? The one place to ask: anything that keeps the player busy gets its line here. */
@@ -203,7 +215,9 @@ export class Campaign {
       !this.E.busy() &&
       !this.taxi?.riding &&
       !this.legend?.busy &&
-      !this.jump?.on
+      !this.jump?.on &&
+      !this.tdrive?.on &&
+      !this.school?.on
     );
   }
   /** The road the player is on */
@@ -260,6 +274,8 @@ export class Campaign {
   }
   leaveMode() {
     this.jump.abort();
+    this.tdrive.abort();
+    this.school.leave();
     this.rewind.reset();
     this.ending.stop();
     this.blackout.clear();
@@ -281,6 +297,7 @@ export class Campaign {
     this.nightly.leave();
     this.stamps.leave();
     this.taxi.leave();
+    this.zones.leave();
     this.mail.leave();
     this.nights.force(null);
     this.ev = null;
@@ -298,7 +315,7 @@ export class Campaign {
   /** back: your own again after another's (js/jumpin-ui.js), which nothing else may cut short */
   fit(back) {
     if (this.job?.patrol) return this.job.seat(); // a police car for the night
-    if (this.jump.lent && !back) return; // somebody else's car for a minute
+    if ((this.jump.lent || this.tdrive?.on || this.school.on) && !back) return; // somebody else's car for a minute
     const c = this.career,
       id = c.state.current,
       h = this.E.useCar(id, c.state.cars[id].look || {}, c.worn(id)),
@@ -311,6 +328,8 @@ export class Campaign {
   }
   put(di, s, lat, v = 0, road) {
     if (this.jump.on && !this.jump.moving) this.jump.abort();
+    if (this.tdrive.on && !this.tdrive.moving) this.tdrive.abort();
+    if (this.school.on && !this.school.moving) this.school.abort();
     this.slideboost.lose();
     const { S, rig } = this.E;
     road ||= RING[di] || { [PASS]: 'pass', [GARAGE]: 'garage' }[di] || homeRoad(di);
@@ -330,6 +349,7 @@ export class Campaign {
     this.nightly.moved();
     this.taxi.moved();
     this.legend.moved();
+    this.zones.cancel();
     this.arrive();
   }
   arrive() {
@@ -340,11 +360,14 @@ export class Campaign {
     this.finds.arrive();
     this.stash.arrive();
     this.cats.arrive();
+    this.zones.arrive();
     this.marks();
     this.E.rig.snap = true;
   }
   marks() {
     if (this.jump.on) return this.jump.marks();
+    if (this.tdrive.on) return this.E.fx.clearMarkers(); // nothing to stop at in the dealer's car
+    if (this.school.on) return this.school.marks();
     // event lights: all of this world's, though only those on the player's road can be used
     const { fx, S } = this.E,
       road = this.road,
@@ -391,6 +414,7 @@ export class Campaign {
   }
   /** Leave the shop, menu or results and drive */
   roam() {
+    if (this.tdrive.on && !this.tdrive.moving) this.tdrive.abort();
     this.stop = null;
     this.clearRivals();
     this.police.clear();
@@ -414,6 +438,8 @@ export class Campaign {
     }
   }
   recover() {
+    if (this.school.on) return void this.school.again(); // a test starts over at once
+    this.zones.cancel();
     if (this.cr && this.mode === 'run') return (this.dropSkill(), this.cr.recover()); // back on the course
     const b = this.body,
       face = Math.cos(b.psi) < 0 && this.free ? -1 : 1;
@@ -566,7 +592,7 @@ export class Campaign {
       ), // in the story a car they won does not change how quick they are
       spec = { ...own },
       skill = r.skill + (ev.lift || 0), // old friends have been practising
-      want = ev.skill ?? skill - 0.012 * (5 - ev.chapter),
+      want = ev.skills?.[r.id] ?? ev.skill ?? skill - 0.012 * (5 - ev.chapter),
       mix = (a, b) => a ** 0.6 * b ** 0.4;
     spec.power = mix(me.power / me.mass, own.power / own.mass) * own.mass * lerp(0.94, 1.04, clamp((skill - 0.8) / 0.22, 0, 1));
     spec.grip = mix(me.grip, own.grip);
@@ -618,6 +644,7 @@ export class Campaign {
     this.written();
     if (this.mode === 'run' && this.ev && this.career.left(this.ev.id, this.time)) this.time = 0; // for your notes
     this.slips?.left(); // a slip race still open is being left
+    this.cup?.left(); // and so is a round of a cup
     this.battle.drop();
     this.takedown.stop();
     this.fast?.end();
@@ -644,6 +671,7 @@ export class Campaign {
   }
   pars(ev) {
     // gold, silver, bronze
+    if (ev.times) return ((t = [...ev.times].sort((a, b) => a - b)) => [t[0], t[2], t[4]])(); // a round of a cup: theirs
     if (ev.type === 'drift' || ev.type === 'jump' || ev.type === 'train') return [...ev.target].reverse();
     if (ev.type === 'duel' || ev.type === 'race' || ev.type === 'job') return null;
     if (ev.type === 'shake' || ev.type === 'patrol') return ev.times;
@@ -678,7 +706,8 @@ export class Campaign {
     if (ev.type === 'race' || ev.type === 'duel') res.lead = this.gone - Math.max(...this.rivals.map(r => r.gone));
     res.ghost = this.ghost.finish(won && !why);
     if (ev.slip) this.slips.finish(won);
-    res.mail = this.mail.raced(ev, won); // who was raced may ring; a rematch is settled
+    if (ev.cup) this.cup.finish(won && !why);
+    else res.mail = this.mail.raced(ev, won); // who was raced may ring; a rematch is settled
     res.shadow = this.shadow.end(ev, won); // your habits are counted, once the run is driven to its end
     if (ev.type === 'job') this.ret = { di: this.E.S.di, road: this.road, s: this.body.s, lat: this.body.lat };
     else if (ev.road) {
@@ -693,6 +722,7 @@ export class Campaign {
     }
     P.sfx?.(good ? 'win' : 'lose');
     this.count = why ? null : ev.type === 'race' ? ['1st', '2nd', '3rd', '4th', '5th', '6th'][this.place - 1] : good ? 'CLEAR' : null;
+    if (ev.times && this.cup.out?.place && !why) this.count = PLACES[this.cup.out.place - 1];
     if (why) this.E.pop(why, 'bad');
     this.endT = 1.9;
   }
@@ -701,15 +731,18 @@ export class Campaign {
   update(dt) {
     const { S, P } = this.E,
       b = this.body;
-    this.stamps.step(dt); // it looks after itself: nothing is said but in free roam (js/stamps-ui.js)
+    if (!this.jump.on && !this.tdrive.on && !this.school.on) this.stamps.step(dt); // nothing is said but in free roam (js/stamps-ui.js), nothing inked in a borrowed car
+    this.school.stand(); // its sign at the kerb
     this.chase.step(dt); // the police radio's line and the report card: they only show
     if (this.mode === 'ending') return this.ending.step(dt); // it has the road to itself (js/ending.js)
     if (this.replay.on) return (this.groove.hold(), this.replay.step(dt)); // watching a film of it: nothing else moves
-    if (this.jump.on) return (this.groove.hold(), this.jump.step(dt)); // in somebody else's car, or on the way: nothing of yours moves
-    if (this.rewind.step(dt)) return (this.takedown.rest(), this.groove.hold()); // going back: nothing else moves
+    if (this.jump.on) return (this.zones.leave(), this.groove.hold(), this.jump.step(dt)); // in somebody else's car, or on the way: nothing of yours moves
+    if (this.tdrive.on) return (this.zones.leave(), this.groove.hold(), this.tdrive.step(dt)); // the dealer's car: the same
+    if (this.school.on) return (this.zones.leave(), this.groove.hold(), this.school.step(dt)); // a licence test, in the school's car
+    if (this.rewind.step(dt)) return (this.zones.cancel(), this.takedown.rest(), this.groove.hold()); // going back: nothing else moves
     this.nights.step(dt);
     this.seasons.step(dt);
-    if (dt <= 0) return;
+    if (dt <= 0) return this.zones.still();
     this.finds.step(dt);
     this.stash.step(dt);
     this.cats.step(dt);
@@ -816,10 +849,12 @@ export class Campaign {
     this.crowd.step(dt);
     this.door.step();
     this.feats(dt);
+    this.zones.step(dt);
     this.groove.step(dt);
     this.nightly.step(dt);
     this.taxi.step(dt);
     this.slips.step();
+    this.cup.step();
     this.mail.step(dt);
     this.shadow.step(dt);
     if (this.mode === 'roam') this.look(dt);
@@ -833,15 +868,17 @@ export class Campaign {
       this.result = null;
       const out = ev.slip
         ? { slip: this.slips.out }
-        : ev.mail
-          ? {}
-          : ev.type === 'job'
-            ? this.career.finishJob(ev.id, r)
-            : this.career.ended(ev.id, r);
-      if (!ev.slip && !ev.mail && ev.type !== 'job') history.ended(this.career.state, ev, out, r.score); // the car's book
+        : ev.cup
+          ? { cup: this.cup.out }
+          : ev.mail
+            ? {}
+            : ev.type === 'job'
+              ? this.career.finishJob(ev.id, r)
+              : this.career.ended(ev.id, r);
+      if (!ev.slip && !ev.mail && !ev.cup && ev.type !== 'job') history.ended(this.career.state, ev, out, r.score); // the car's book
       if (ev.id === 'pass5' && !this.career.state.gutter) this.career.state.gutter = out.teach = 1; // her lesson, once
-      const bonus = ev.slip || ev.mail || ev.type === 'job' ? 0 : this.nights.timed(ev, out);
-      const nightly = this.nightly.finished(ev, out, r);
+      const bonus = ev.slip || ev.mail || ev.cup || ev.type === 'job' ? 0 : this.nights.timed(ev, out);
+      const nightly = ev.cup ? null : this.nightly.finished(ev, out, r);
       this.save();
       this.E.showResults(ev, { ...r, ...out, bonus, nightly });
     }
@@ -919,7 +956,7 @@ export class Campaign {
   /** One step of the car: physics, the walls of a crossing and the hand-over to the crossing road */
   drive(dt, inp, env) {
     const b = this.body;
-    const door = this.door.near(); // at the mouth of the parking garage: its own walls, and the change from one road to the other
+    const door = !this.tdrive?.on && this.door.near(); // at the mouth of the parking garage: its own walls, and the change from one road to the other
     const far = farOf(this.E.S.di); // a road of the big map: its own width and hills
     let pass = this.E.S.di === PASS || this.E.S.di === GARAGE || !!far,
       hill = far || (this.E.S.di === PASS ? { grade, walls: passWalls } : tower);
@@ -1056,7 +1093,7 @@ export class Campaign {
     if (!dir) return;
     const from = this.road,
       branch = exits(from, dir)[1],
-      away = (this.jump.on || (this.ev && this.ev.road !== branch)) && remote(branch), // a run through the city never strays up the mountain or out of town
+      away = (this.jump.on || this.tdrive.on || this.school.on || (this.ev && this.ev.road !== branch)) && remote(branch), // a run through the city never strays up the mountain or out of town
       to = pick(from, dir, b.lat, !this.free || !this.E.forks || away),
       di = ROAD[to].di,
       len = di < DOWN ? this.paths[di].len : ROAD[to].len,
@@ -1125,6 +1162,8 @@ export class Campaign {
   }
   crash(v, side, what, z = -0.8) {
     if (this.jump.on) return this.jump.crash(v, side, what, z);
+    if (this.tdrive.on) return this.tdrive.crash(v, what);
+    if (this.school.on) return this.school.crash(v);
     const { rig, fx, P, S } = this.E,
       b = this.body;
     this.scr = this.scr || 0;
@@ -1389,7 +1428,9 @@ export class Campaign {
       else if (r.goal != null || (run && this.time > r.react)) {
         const ch = this.ev?.chapter || 1, // without an event js/battle.js sets the speed they aim for
           ease = 0.68 + 0.045 * ch - clamp((gapMe - 140) / 400, 0, 1) * (0.24 - 0.03 * ch),
-          band = clamp(1 - (gapMe - 10) * (0.0031 - 0.0004 * ch), ease, this.ev?.type === 'duel' ? 1.05 : 1.04 + r.r.skill * 0.02);
+          band = this.ev?.cup
+            ? follow(gapMe)
+            : clamp(1 - (gapMe - 10) * (0.0031 - 0.0004 * ch), ease, this.ev?.type === 'duel' ? 1.05 : 1.04 + r.r.skill * 0.02);
         let want = r.goal ?? r.prof[Math.floor(r.g / 5) % r.prof.length] * r.pace * band * (r.done ? 0.55 : 1);
         if ((r.think -= dt) <= 0) {
           r.think = 0.14;
@@ -1631,7 +1672,7 @@ export class Campaign {
 
   // ---------- skill chains ----------
   feat(name, pts, once, snd) {
-    if (this.jump.on) return; // not your car, not your points
+    if (this.jump.on || this.tdrive.on || this.school.on) return; // not your car, not your points
     if (this.mode === 'done' || this.mode === 'grid') return;
     const k = (this.skill ||= { points: 0, mult: 1, names: [], left: 1, n: 0 });
     if (once) {
@@ -1681,6 +1722,7 @@ export class Campaign {
     if (deg > 11 && v > 11 && b.u > 0) {
       const p = clamp(deg, 0, 48) * v * 0.24;
       act('Drift', p * 0.45, 'dT');
+      this.zones.slid(p * dt); // a drift zone counts what a drift event counts
       if (this.mode === 'run' && this.ev.type === 'drift' && !this.ev.lead)
         this.score += p * dt * (this.ev.long ? this.door.worth(dt, b.s) : 1);
       this.dA = (this.dA || 0) + p * dt;
@@ -1741,15 +1783,16 @@ export class Campaign {
   /** Flash the headlights: a rival close by takes it as a challenge */
   flash() {
     this.E.S.flash = 0.5;
-    if (this.jump.on) return;
+    if (this.jump.on || this.tdrive.on || this.school.on) return;
     if (this.mode === 'roam') this.battle.ask();
   }
   spotOf(id) {
-    return [...EVENTS, ...SHOPS, ...TRAPS].find(e => e.id === id) || SHOPS[0];
+    return [...EVENTS, ...SHOPS, ...TRAPS, ...ZONES].find(e => e.id === id) || SHOPS[0];
   }
   action() {
     if (this.legend.action()) return true;
-    if (this.jump.action()) return true;
+    if (this.jump.action() || this.school.action()) return true;
+    if (this.tdrive.action()) return true;
     const p = this.near;
     if (this.mode !== 'roam' || !p) return false;
     if (this.police.busy) {
@@ -1764,6 +1807,7 @@ export class Campaign {
     if (p.kind === 'garage' || p.kind === 'dealer') this.stop = p; // the showroom stays at this shop, if it is one downtown
     if (p.kind === 'garage' || p.kind === 'dealer' || p.kind === 'bar') this.E.shop(p.kind);
     else if (p.kind === 'meet') this.idle && this.E.meet();
+    else if (p.kind === 'school') this.school.open();
     else this.E.card(p.id);
     return true;
   }
@@ -1848,7 +1892,7 @@ export class Campaign {
       job,
       mode: run ? (this.mode === 'grid' ? 'grid' : 'run') : 'roam',
       type: ev?.type,
-      head: ev?.drag ? 'Drag race' : '',
+      head: ev?.drag ? 'Drag race' : run && ev?.cup ? this.cup.head(ev) : '',
       strip: (run && this.fast?.hud()) || null,
       cash: c.cash,
       fans: c.fans,
@@ -1863,6 +1907,7 @@ export class Campaign {
       goal: job ? this.job.goal : (run && !this.cr && ev.to) || this.taxi.goal,
       lap: (run && this.cr?.lap) || '',
       par: this.par ? this.par[0] : null,
+      beat: ev?.times && ev.cup ? 'To beat ' : null,
       count: this.count,
       nitro: b.spec.nitro ? b.nitro / b.spec.nitro : null,
       dry: b.dry,

@@ -5,6 +5,7 @@ import { buildRoom, mechanic, LEFT, RIGHT, FRONT, BACK } from './workshop/room.j
 import { piece } from './parts3d.js';
 import { PART_IDS } from './career.js';
 import { HULL } from './crash.js';
+import { shelf } from './cups-ui.js';
 
 const DI = 0, // the district the room borrows, hidden while we are in it
   S0 = 448,
@@ -97,6 +98,7 @@ export class Workshop {
     for (const k in C.inp) C.inp[k] = 0;
     const world = E.worlds()[DI];
     this.build(world);
+    this.cups();
     this.world = world;
     world.group.visible = false;
     this.group.visible = true;
@@ -439,6 +441,8 @@ export class Workshop {
       mat = nightMaterial({ map: atlas.tex }),
       glow = glowMaterial();
     mat.uniforms.uNoHead.value = 1;
+    this.mats = [mat, glow];
+    this.inside = inside;
     // Gen, turned towards the camera of the setup screen
     const at = room(GEN[0], 0, GEN[1]);
     m.move(at.x, 0, at.z, -0.25);
@@ -466,6 +470,27 @@ export class Workshop {
     this.buildStand(inside, mat, glow);
     this.buildLamps();
     this.C.E.scene.add(this.group);
+  }
+  /** The cups won in the night cups, on their shelf on the left wall: built again only when there is another */
+  cups() {
+    const st = this.C.career.state,
+      key = Object.keys(st.cups || {})
+        .filter(id => st.cups[id][2])
+        .join();
+    if (key === (this.cupsOf || '')) return;
+    this.cupsOf = key;
+    this.shelf?.traverse(o => o.geometry?.dispose());
+    this.shelf?.removeFromParent();
+    this.shelf = null;
+    const s = shelf(st);
+    if (!s) return;
+    this.shelf = new THREE.Group();
+    this.shelf.position.set(LEFT, 0, (BACK + FRONT) / 2);
+    this.shelf.rotation.y = Math.PI / 2;
+    const glow = s.g.mesh(this.mats[1]);
+    glow.renderOrder = 10;
+    this.shelf.add(s.m.mesh(this.mats[0]), glow);
+    this.inside.add(this.shelf);
   }
   buildStand(inside, mat, glow) {
     const stand = (this.stand = new THREE.Group()),

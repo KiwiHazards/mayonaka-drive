@@ -237,6 +237,11 @@ const GUIDE = [
       ],
       ['Six pages', 'Six duels against what they counted. Do the thing they are not waiting for.'],
       ['Car meet', 'Stop at Shiokaze Parking on Tokyo Bay. See their cars, challenge one, or show yours once a night: every 10 km.'],
+      [
+        'Night cups',
+        'Cups in the menu: the same five rivals over several rounds, points for places. Enter with one car and keep it to the end.',
+      ],
+      ['Between rounds', 'Drive about, change parts or stop for the night: the cup waits. Leaving a round gives no points for it.'],
       ['Gamepad menus', 'Start enters a place you have stopped at. D-pad moves, A chooses, B goes back.'],
       ['Pink slips', 'From chapter 2 a rival at a car meet may race you for keeps. You pick the car you put up, and confirm twice.'],
       ['Leaving one', 'Quitting or closing after the first 10 seconds loses it. A page crash never does.'],
@@ -272,6 +277,16 @@ const GUIDE = [
     ],
   ],
   [
+    'Zones',
+    [
+      ['Two posts', 'In free roam, drive between a pair of light posts and you are in a zone. Blue judges speed, pink judges slides.'],
+      [
+        'Three stars',
+        'Go out through the far pair. Each star pays once. Turn back, leave the road or draw the police and it does not count.',
+      ],
+    ],
+  ],
+  [
     'Cars and money',
     [
       ['Garage', 'Night Owl Tuning in Roppongi: parts, setup, paint and glow.'],
@@ -288,6 +303,9 @@ const GUIDE = [
       ],
       ['Older parts', 'What you buy stays with the car. Go back to any older part, or to factory, for nothing: handy for a class limit.'],
       ['New cars', 'Harbour Motors by Tokyo Bay.'],
+      ['Test drive', 'At the dealer: ninety seconds in a car before you pay. Nothing counts and a crash costs nothing.'],
+      ['Dyno', 'Under your car in the garage: its power curve and its times, against how it was last time.'],
+      ['Selling', 'The garage buys back any car but the one you are in, for about six tenths of what it is worth.'],
       ['The bar', 'Last Chorus on Sotobori-dori opens with chapter 2. Its owner has jobs, and a story to go with them.'],
       ['Best first parts', 'Tyres and brakes make every event easier. Engine and turbo help on the expressway.'],
       ['Saving', 'It happens by itself, when you see the small card. Look under Save account for a backup.'],
@@ -295,6 +313,14 @@ const GUIDE = [
         'Jump into traffic',
         () =>
           `In free roam, hold ${nameOf('jump')} or the Jump button. Take any car in the traffic for a minute. Your own waits at the kerb.`,
+      ],
+      [
+        'Driving school',
+        'Yoake Driving School in Roppongi has fifteen short tests in its own cars. A knocked cone costs a second, a wall ends it.',
+      ],
+      [
+        'Going again',
+        () => (touch ? 'In a test, tap Again. It starts over at once.' : `In a test, ${nameOf('recover')} starts it over at once.`),
       ],
       ['Night taxi', () => `From chapter 2 people wave at the kerb. Stop beside them and press ${nameOf('go')}, or tap the sign.`],
       ['Passengers', 'The line at the top says what they like. Please them for a tip. Eight of them come back.'],
