@@ -12,6 +12,23 @@ Newest part: lessons and How to play, a clean screen while driving, the race map
 
 
 
+## The second-hand lot, three new cars (task 46)
+**The second-hand lot (中古車).** Harbour Motors has a second heading under the seven: Hoshi Hakobi 360 (星ハコビ360, kei truck, D, rear drive, ¥280,000, from chapter 1), Hayama Shirakaba Turbo (葉山シラカバ ターボ, estate, C near the top, all-wheel drive, from chapter 2) and Aoyama Shinkiro (青山シンキロウ, mid-engined wedge, A, rear drive, from chapter 4). They have what the seven have: nine parts with looks, engine swap, setups, gauges, paint and stickers, wear and book, pink slips, own cabins and mirrors, goals in the car book. Each has one event at the end of EVENTS, only for that car: a street race where everybody drives the truck, a loop time trial in traffic for the estate, a loop time trial on a closed road for the wedge. The events count for nothing else (`late`, `beside`). `CAR_IDS` is still the seven; the three are `LOT_IDS`. Casual mode knows nothing of them.
+
+Figures: Hakobi 0 to 100 in 9.8 s, top 149; Shirakaba 5.5 s, 240; Shinkiro 3.7 s, 294. Stock lap against the best of the class: Shirakaba 117.9 s (117.2), Shinkiro 101.9 s (101.9). Rating stock and with everything: 226 to X 920, 517 to X 927, 747 to X 982.
+
+Checked:
+- physics.mjs against the live build: the seven identical. Casual mode: 0.0 on all 18 frames. The seven in the campaign (stock, all parts, from the seat): 0.0 on 21 stills.
+- crash.mjs, slides.mjs (8867 checks), page/hull.js, page/fitted.js (all ten), page/interiors.js, page/mirrors.js, page/paintwear.js, page/livery.js and page/history.js PART=cars, line, net, slips, jumpin, taxi, dawn, history, nightly, openrace, seasons, legend, xclass, touch at both phone sizes, check.sh quick and keys: all pass.
+- 200 jumps into traffic with the truck as the player's car: put back exactly.
+- Automatic driver: truck race won by about 120 m at pace 0.95 and 70 m at 0.85 (Ginza sprint: 280 m at 0.95). Shinkiro trial 111.9 s, gold 110.6. Shirakaba trial 161.8 s, bronze, gold 143.9: that driver is poor in traffic. Pink slips for an average driver: Hakobi 4 of 10, Shirakaba 4 of 8, Shinkiro 7 of 10.
+
+Not checked by a person:
+- Real frame rate, sound (each uses engine sounds the game had) and how the three feel in the hand.
+- Gold in the estate's time trial by a person: the automatic driver only got bronze.
+- A whole film replay, the car meets and the title picture with these three: they share the code of the seven and were not watched.
+- The truck's "Top speed" bar in the garage follows its gearing (182), not the 149 it reaches.
+
 ## The stamp book (task 49)
 スタンプ帳, under the pause menu beside Records. Sixty ink stamps on ten pages of six (First nights, Racing, Sliding, The city, The pass, After dark, People, Cars, Collector, Secrets), round or square, red, indigo or green, drawn in code on one canvas when the book is first opened. Every stamp is a rule over the save as it is (js/stamps.js), so an older save finds what it has done. Secrets show "???" until earned.
 - Save: `state.stamps = {got, paid, book}`, only once there is something. `got` is what has been shown: a shown stamp stays inked even if the thing is gone (a car lost on pink slips, a broken run of nights).
