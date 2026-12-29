@@ -32,6 +32,11 @@ export function grouped({ h, open, owns, pick, line }) {
       );
     }),
   );
+  // coming up from the cars by keys or gamepad, the focus lands on the group that is open, whichever button lay nearest
+  tabs.addEventListener('focusin', e => {
+    const on = tabs.querySelector('[aria-pressed="true"]');
+    if (on && e.target !== on && e.relatedTarget && !tabs.contains(e.relatedTarget)) on.focus({ preventScroll: true });
+  });
   // on a narrow screen the row is wider than the panel: once it is on the page, the open group is brought into view
   queueMicrotask(() => {
     const on = tabs.querySelector('[aria-pressed="true"]');

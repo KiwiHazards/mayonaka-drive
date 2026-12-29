@@ -2143,3 +2143,16 @@
   color: var(--ui-gold, #ffd9a0);
   box-shadow: inset 0 -3px 0 var(--ui-gold, #ffd9a0);
 }
+/* a row brought into view by keys stops below the groups, not under them */
+.cm-body:has(> .cm-groups) {
+  scroll-padding-top: 66px;
+}
+/* a phone on its side has too little height to give some of it away: there the groups scroll off with the list */
+@media (max-height: 500px) {
+  .cm-groups {
+    position: static;
+  }
+  .cm-body:has(> .cm-groups) {
+    scroll-padding-top: 0;
+  }
+}

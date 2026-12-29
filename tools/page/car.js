@@ -524,6 +524,23 @@ for (const id of ids) {
     left <= (base[shape] || 0) && (coupe ? !h.gone : h.gone && !h.group.parent),
     coupe ? 'kept: casual mode drives it' : `${left} of its shape still built (${base[shape] || 0} before the test), its own model out of the scene`,
   );
+  // built once more in the place of one let go: no chance number may be drawn, or traffic would differ from a game that kept it
+  const theirs = Math.random;
+  let drawn = 0;
+  Math.random = () => (drawn++, theirs());
+  const t0 = performance.now(),
+    rival = C.poolCar(id),
+    t1 = performance.now(),
+    mine = coupe ? null : C.E.buildCar(id), // the coupe was never let go: another one would be a new car
+    t2 = performance.now();
+  Math.random = theirs;
+  mine?.dispose();
+  C.thin(0);
+  row(
+    'built again',
+    rival.id === id && drawn === 0 && rival.gone && (!mine || (mine.id === id && mine.gone)) && (fleet.built()[shape] || 0) === left,
+    `${drawn} chance numbers drawn; as a rival in ${Math.round(t1 - t0)} ms${mine ? `, as yours in ${Math.round(t2 - t1)} ms` : ''} (this machine, no graphics card)`,
+  );
 }
 const w = [0, 1, 2].map(i => Math.max(...table.map(t => t[i].length)));
 let last = '';

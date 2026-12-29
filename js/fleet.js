@@ -2407,6 +2407,20 @@ function dress(id, group, body, skin, swap, coarse) {
 
 // ---------- a car is made when it is first shown, and let go when it has not been for a while ----------
 const live = new Map(); // by shape: how many cars of it stand built
+const standing = new Map(), // the same by shape and kind (hero or rival), and the most there ever were at once
+  most = new Map();
+/** A car built in place of one let go draws no chance: three.js names what it makes from Math.random, and the traffic's numbers
+ *  must be the ones they would be had no car ever been let go */
+function apart(make) {
+  const theirs = Math.random;
+  let s = 1;
+  Math.random = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  try {
+    return make();
+  } finally {
+    Math.random = theirs;
+  }
+}
 /** What is kept for all cars of one shape: its rival body, wings, underglow, wheels of its own */
 const ofShape = (key, id) => {
   const [kind, who] = key.split(' ');
@@ -2441,6 +2455,7 @@ function mortal(h, id) {
       m.uniforms?.uDesign?.value.dispose(); // custom paint (js/livery.js): the one picture a car has of its own
       m.dispose();
     }
+    standing.set(h.kind, standing.get(h.kind) - 1);
     live.set(id, live.get(id) - 1);
     if (live.get(id)) return;
     for (const map of [memo, spares])
@@ -2461,8 +2476,16 @@ export function buildCar(id, { detail = 'hero', spare = false } = {}) {
   if (!spare) {
     const found = findOf(id); // a found car is its model, dressed as itself
     if (found) return dressFind(buildCar(found.model, { detail }), found);
-    const shape = shapeOf(id); // whose body it wears: its own, but for a record that names another's
-    return mortal(detail === 'rival' ? buildRival(shape, id) : buildHero(shape, id), shape);
+    const shape = shapeOf(id), // whose body it wears: its own, but for a record that names another's
+      kind = shape + (detail === 'rival' ? ' rival' : ' hero'),
+      make = () => (detail === 'rival' ? buildRival(shape, id) : buildHero(shape, id)),
+      n = (standing.get(kind) || 0) + 1,
+      again = n <= (most.get(kind) || 0); // it only takes the place of one let go earlier
+    standing.set(kind, n);
+    most.set(kind, Math.max(n, most.get(kind) || 0));
+    const h = mortal(again ? apart(make) : make(), shape);
+    h.kind = kind;
+    return h;
   }
   return spared(() => {
     const h = buildCar(id, { detail }),
