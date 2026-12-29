@@ -33,7 +33,7 @@ export function cleanNotes(saved, events, cars, classes) {
 }
 
 const scored = e => e.type === 'drift' || e.type === 'jump' || e.type === 'train',
-  timed = e => !['race', 'duel', 'drift', 'jump', 'train'].includes(e.type);
+  timed = e => !['race', 'pursuit', 'duel', 'drift', 'jump', 'train'].includes(e.type);
 
 /** An event has ended. r: what campaign.js measured, medal: what it was worth, had: the medal before, gold: the target then */
 export function ended(state, e, r, { medal, had, gold, car, cls }) {
@@ -42,7 +42,7 @@ export function ended(state, e, r, { medal, had, gold, car, cls }) {
   if (medal && !had) x.m = x.n;
   if (medal === 'gold' && had !== 'gold') x.g = x.n;
   const v =
-    e.type === 'race'
+    e.type === 'race' || e.type === 'pursuit'
       ? r.place
       : scored(e)
         ? r.won === false && e.type !== 'drift'
@@ -80,7 +80,7 @@ export function off(e, x) {
 /** How the last go went. clock: seconds in words */
 export function last(e, x, clock) {
   if (!x.n) return '';
-  if (e.type === 'race') return x.v ? `${PLACE[x.v] || x.v + 'th'} place` : 'Not finished';
+  if (e.type === 'race' || e.type === 'pursuit') return x.v ? `${PLACE[x.v] || x.v + 'th'} place` : 'Not finished';
   if (e.type === 'duel') return x.w ? 'Won' : 'Lost';
   if (!x.v) return 'Not finished';
   return [scored(e) ? many(x.v) : clock(x.v), off(e, x)].filter(Boolean).join(', ');

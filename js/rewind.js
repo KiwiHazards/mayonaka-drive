@@ -402,6 +402,7 @@ export function world(r, camp, rewind) {
     r.pick(q, 'road', ROADS);
     if (q.city) fields(r, q.city, STREET);
   }
+  camp.hot?.keep(r); // a pursuit race: the police among the rivals (js/hotrace.js)
   const cr = camp.cr;
   if (cr) {
     fields(r, cr, RACE);
@@ -436,7 +437,7 @@ export function world(r, camp, rewind) {
 }
 
 // ---------------------------------------------------------------- in the game
-const ALLOWED = ['race', 'time', 'drift', 'tofu', 'train'], // kinds of event
+const ALLOWED = ['race', 'time', 'drift', 'tofu', 'train', 'pursuit'], // kinds of event
   DRAWS = 1 << 15; // chance numbers remembered: more than eight seconds of the busiest road take
 
 export class Rewind {

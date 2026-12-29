@@ -43,14 +43,14 @@ export class Tools {
   get legal() {
     const { camp } = this;
     if (camp.battle?.on || camp.E.lesson?.()) return false;
-    if (camp.mode === 'run') return camp.ev?.type === 'patrol';
+    if (camp.mode === 'run') return camp.ev?.type === 'patrol' || !!camp.hot?.live; // a pursuit race: once the police are in it
     return camp.mode === 'roam' && camp.police.state === 'chase';
   }
   /** What the player has with them here */
   get kit() {
     const { camp } = this;
     if (!this.legal) return NONE;
-    return camp.ev ? camp.job?.kit || NONE : camp.career.state.tools?.carry || NONE;
+    return camp.ev && !camp.hot ? camp.job?.kit || NONE : camp.career.state.tools?.carry || NONE;
   }
   get now() {
     const k = this.kit;
@@ -263,8 +263,8 @@ export class Tools {
           near = x.h.gap;
           u = x;
         }
-      if (!u) return (camp.E.pop('No police car close enough', 'warn'), false);
-      u.h.dead = t.time;
+      if (!u && !camp.hot?.pulse(t.range, t.time)) return (camp.E.pop('No police car close enough', 'warn'), false);
+      if (u) u.h.dead = t.time;
       at = camp.path.pos(camp.body.s, camp.body.lat);
       camp.E.pop('Their engine is out', 'good');
     } else {

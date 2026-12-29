@@ -6,7 +6,7 @@
 
 /** Every kind of event, and what comes with it */
 export const KINDS = {
-  start: 'heat, why: a chase begins',
+  start: 'heat, why (race: the police join a pursuit race, js/hotrace.js): a chase begins',
   wave: 'n, of: the next group of a "Shake them" is behind you',
   seen: 'they have you in sight for the first time',
   lost: 'out of their sight',
@@ -22,7 +22,8 @@ export const KINDS = {
   flat: 'who (player, police, runner): somebody drove over one',
   missed: 'a strip of theirs is behind you, and your tyres are whole',
   heli: 'after whom: the helicopter is up',
-  tool: 'name, by (player, police, runner)',
+  tool: 'name, by (player, police, runner, racer: a rival of a pursuit race)',
+  pulled: 'name, racers left, how (police, block): a rival of a pursuit race has been stopped',
   boxed: 'stopped, with one of them beside you',
   caught: 'heat, fine',
   away: 'heat, cash',

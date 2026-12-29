@@ -148,11 +148,12 @@ Math.random = () => (drew++, real());
     sc.hear(duty ? 'duty' : 'start', 3);
     for (const kind of Object.keys(C.KINDS))
       for (const a of [0, 1, 2, 3, 4, 5, 'player', 'police', 'runner', 'slows', 'stops', 'away', 'spikes', 'block', 'lamp', 'jammer', 'pulse', 'decoy'])
-        for (const b of [0, 1, 6, 'player', 'police', 'runner'])
+        for (const b of [0, 1, 6, 'player', 'police', 'runner', 'racer'])
           if (!['start', 'duty', 'end', 'tick'].includes(kind) && !(kind === 'heat' && !(a >= 2 && a <= 5))) sc.hear(kind, a, b, 'player');
     for (let t = 0; t < 1200; t++) (sc.hear('tick', 0.1, 100), t % 30 === 0 && sc.step(4, () => ({ ...usual })), t === 800 && sc.hear('lost'));
     sc.hear('end');
   }
+  (sc.hear('start', 1, 'race'), sc.hear('end')); // a pursuit race (js/hotrace.js)
   for (const key of Object.keys(LINES)) ok(asked.has(key), 'lines nobody asks for: ' + key);
   // words: every paint has a colour, every car a name, every road too
   const fleet = fs.readFileSync(here + 'js/fleet.js', 'utf8'),
