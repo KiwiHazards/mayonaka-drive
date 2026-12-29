@@ -28,6 +28,7 @@ import { legendsScreen, modsScreen, ownLook, ownedMyths } from './myths-ui.js';
 import { KEEPER, CAR, PAINT, sings, setSing } from './legend.js';
 import { taxiRecords } from './taxi-ui.js';
 import { LOT_IDS, LOT_FROM, LOT_SAYS } from './lot.js';
+import { zoneRecords } from './zones-world.js';
 import { TOOLS, POLICE, trunk } from './toolbox.js';
 import { meetScreens } from './meet.js';
 import {
@@ -1258,6 +1259,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
           h(
             'div',
             {},
+            ...zoneRecords(career, h, stars),
             h('h3', { text: 'Speed traps' }),
             h(
               'ul',

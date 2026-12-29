@@ -29,6 +29,8 @@ import { createCats } from './cats-world.js';
 import { createLegend } from './legend-world.js';
 import { KEEPER } from './legend.js';
 import { createTaxi } from './taxi-ui.js';
+import { createZones } from './zones-world.js';
+import { ZONES } from './zones.js';
 import { createJumpin } from './jumpin-ui.js';
 import { createTestDrive } from './testdrive.js';
 import { createDawnNote } from './dawn-ui.js';
@@ -148,6 +150,7 @@ export class Campaign {
     this.cats = createCats(E, this); // lucky cats
     this.legend = createLegend(E, this); // the engine you can only find by ear (js/legend.js)
     this.taxi = createTaxi(E, this); // night taxi
+    this.zones = createZones(E, this); // speed and drift zones (js/zones-world.js)
     this.jump = createJumpin(E, this); // jump into traffic (js/jumpin-ui.js)
     this.tdrive = createTestDrive(E, this); // a car from the dealer for ninety seconds (js/testdrive.js)
     this.tale = new history.Drive(); // what this drive will put in the car's book, see js/history.js
@@ -279,6 +282,7 @@ export class Campaign {
     this.nightly.leave();
     this.stamps.leave();
     this.taxi.leave();
+    this.zones.leave();
     this.mail.leave();
     this.nights.force(null);
     this.ev = null;
@@ -328,6 +332,7 @@ export class Campaign {
     this.nightly.moved();
     this.taxi.moved();
     this.legend.moved();
+    this.zones.cancel();
     this.arrive();
   }
   arrive() {
@@ -338,6 +343,7 @@ export class Campaign {
     this.finds.arrive();
     this.stash.arrive();
     this.cats.arrive();
+    this.zones.arrive();
     this.marks();
     this.E.rig.snap = true;
   }
@@ -413,6 +419,7 @@ export class Campaign {
     }
   }
   recover() {
+    this.zones.cancel();
     if (this.cr && this.mode === 'run') return (this.dropSkill(), this.cr.recover()); // back on the course
     const b = this.body,
       face = Math.cos(b.psi) < 0 && this.free ? -1 : 1;
@@ -691,12 +698,12 @@ export class Campaign {
     this.stamps.step(dt); // it looks after itself: nothing is said but in free roam (js/stamps-ui.js)
     if (this.mode === 'ending') return this.ending.step(dt); // it has the road to itself (js/ending.js)
     if (this.replay.on) return (this.groove.hold(), this.replay.step(dt)); // watching a film of it: nothing else moves
-    if (this.jump.on) return (this.groove.hold(), this.jump.step(dt)); // in somebody else's car, or on the way: nothing of yours moves
-    if (this.tdrive.on) return (this.groove.hold(), this.tdrive.step(dt)); // the dealer's car: the same
-    if (this.rewind.step(dt)) return (this.takedown.rest(), this.groove.hold()); // going back: nothing else moves
+    if (this.jump.on) return (this.zones.leave(), this.groove.hold(), this.jump.step(dt)); // in somebody else's car, or on the way: nothing of yours moves
+    if (this.tdrive.on) return (this.zones.leave(), this.groove.hold(), this.tdrive.step(dt)); // the dealer's car: the same
+    if (this.rewind.step(dt)) return (this.zones.cancel(), this.takedown.rest(), this.groove.hold()); // going back: nothing else moves
     this.nights.step(dt);
     this.seasons.step(dt);
-    if (dt <= 0) return;
+    if (dt <= 0) return this.zones.still();
     this.finds.step(dt);
     this.stash.step(dt);
     this.cats.step(dt);
@@ -803,6 +810,7 @@ export class Campaign {
     this.crowd.step(dt);
     this.door.step();
     this.feats(dt);
+    this.zones.step(dt);
     this.groove.step(dt);
     this.nightly.step(dt);
     this.taxi.step(dt);
@@ -1660,6 +1668,7 @@ export class Campaign {
     if (deg > 11 && v > 11 && b.u > 0) {
       const p = clamp(deg, 0, 48) * v * 0.24;
       act('Drift', p * 0.45, 'dT');
+      this.zones.slid(p * dt); // a drift zone counts what a drift event counts
       if (this.mode === 'run' && this.ev.type === 'drift' && !this.ev.lead)
         this.score += p * dt * (this.ev.long ? this.door.worth(dt, b.s) : 1);
       this.dA = (this.dA || 0) + p * dt;
@@ -1724,7 +1733,7 @@ export class Campaign {
     if (this.mode === 'roam') this.battle.ask();
   }
   spotOf(id) {
-    return [...EVENTS, ...SHOPS, ...TRAPS].find(e => e.id === id) || SHOPS[0];
+    return [...EVENTS, ...SHOPS, ...TRAPS, ...ZONES].find(e => e.id === id) || SHOPS[0];
   }
   action() {
     if (this.legend.action()) return true;

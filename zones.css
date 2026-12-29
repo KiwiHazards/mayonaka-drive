@@ -1,0 +1,88 @@
+/* Speed and drift zones (js/zones-world.js): one line at the right, under the speed */
+.cm-hud .zone-line {
+  position: absolute;
+  right: 12px;
+  top: 118px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: baseline;
+  gap: 0 9px;
+  max-width: min(340px, 60cqw);
+  text-align: right;
+  pointer-events: none;
+  color: var(--ink, #f7ead8);
+  text-shadow:
+    1px 1px 0 #0a0612,
+    -1px 1px 0 #0a0612,
+    0 0 4px #0a0612,
+    0 0 8px #0a0612;
+}
+.cm-hud .zone-line[hidden] {
+  display: none;
+}
+.zone-line small {
+  font-size: 13px;
+  color: #7fe4ff;
+}
+.zone-line[data-kind='drift'] small {
+  color: #ff9ac8;
+}
+.zone-line b {
+  font-weight: 600;
+  font-size: 15px;
+}
+.zone-line span {
+  flex-basis: 100%;
+  font-size: 24px;
+  color: #7fe4ff;
+  font-variant-numeric: tabular-nums;
+}
+.zone-line[data-kind='drift'] span {
+  color: #ff9ac8;
+}
+.zone-line i {
+  flex-basis: 100%;
+  font-style: normal;
+  font-size: 15px;
+  color: #ffd66b;
+}
+.zone-line i:empty {
+  display: none;
+}
+@media (hover: hover) and (min-width: 700px) {
+  /* below the skill chain, which stands at the top right */
+  .cm-hud:has(.hud-skill:not([hidden])) .zone-line {
+    top: 122px;
+  }
+}
+/* a phone: where the skill points and messages are, which move down to make room */
+@media (hover: none) {
+  body:not(.menu) .cm .cm-hud .zone-line {
+    top: var(--side);
+  }
+  .zone-line span {
+    font-size: 20px;
+  }
+  .zone-line b {
+    font-size: 13px;
+  }
+  body:not(.menu) .cm:has(.zone-line:not([hidden])) .cm-hud .hud-skill {
+    top: calc(var(--side) + 64px);
+  }
+  body:not(.menu) .cm:has(.zone-line:not([hidden])) .cm-pops {
+    top: calc(var(--side) + 106px) !important;
+  }
+}
+
+/* the pins of the zones on the full map */
+.cm .gps-board .cm-pin.zone {
+  background: var(--ui-head, #1b0f24);
+  color: #4fd8ff;
+}
+.cm .gps-board .cm-pin.zone.drift {
+  color: #ff5fae;
+}
+.cm .gps-board .cm-pin.zone:not(.sel) {
+  scale: 0.72;
+}

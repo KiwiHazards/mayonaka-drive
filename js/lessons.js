@@ -266,6 +266,16 @@ const GUIDE = [
     ],
   ],
   [
+    'Zones',
+    [
+      ['Two posts', 'In free roam, drive between a pair of light posts and you are in a zone. Blue judges speed, pink judges slides.'],
+      [
+        'Three stars',
+        'Go out through the far pair. Each star pays once. Turn back, leave the road or draw the police and it does not count.',
+      ],
+    ],
+  ],
+  [
     'Cars and money',
     [
       ['Garage', 'Night Owl Tuning in Roppongi: parts, setup, paint and glow.'],

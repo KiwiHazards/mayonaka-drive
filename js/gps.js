@@ -4,6 +4,7 @@ import { EVENTS, SHOPS, TRAPS, DISTRICTS } from './career.js';
 import { areas as rumours } from './finds.js';
 import { areas as tips } from './stash.js';
 import { pawNear, onMap as catsOnMap, has as hasCat } from './cats.js';
+import { ZONES, gates, starsOf, unit } from './zones.js';
 import { createTurn, createMapLine } from './leadline.js';
 
 const SVGNS = 'http://www.w3.org/2000/svg';
@@ -1086,7 +1087,21 @@ export function createGps(kit) {
       .filter(q => !(q.e.secret && q.st.status === 'locked'))
       .sort((a, b) => ({ open: 0, done: 1, locked: 2 })[a.st.status] - { open: 0, done: 1, locked: 2 }[b.st.status] || a.i - b.i);
     const shops = SHOPS.filter(p => career.welcome(p));
-    const places = [...shops.map(p => ({ key: p.id, kind: p.kind, shop: p })), ...TRAPS.map(t => ({ key: t.id, kind: 'trap', trap: t }))];
+    // speed and drift zones are on the map once one has been driven through, each at its first gate
+    const zoned = career.state.zones;
+    const zones = !zoned
+      ? []
+      : ZONES.map(z => {
+          const g = gates(z)[0];
+          return { key: z.id, kind: 'zone', zone: z, at: { road: g.road, di: z.di, s: g.s, name: z.name, jp: z.jp } };
+        });
+    const places = [
+      ...shops.map(p => ({ key: p.id, kind: p.kind, shop: p })),
+      ...TRAPS.map(t => ({ key: t.id, kind: 'trap', trap: t })),
+      ...zones,
+    ];
+    const zoneIcon = z => (z.kind === 'drift' ? 'drift' : 'trap');
+    const zoneBest = z => (zoned[z.id] ? `${zoned[z.id].toLocaleString('en-GB')}${unit(z)}` : 'Not yet');
     const FILTERS = [
       ['all', 'All'],
       ['race', 'Race'],
@@ -1102,7 +1117,7 @@ export function createGps(kit) {
     const shown = [...events, ...places].filter(x => filter === 'all' || (filter === 'places' ? !x.e : x.kind === filter));
     const areaOf = x => areaName(roadOf(x), x.s);
     const chosen = [...events, ...places].find(x => x.key === pick);
-    const spot = pick === 'point' ? point : chosen ? chosen.e || chosen.shop || chosen.trap : null;
+    const spot = pick === 'point' ? point : chosen ? chosen.e || chosen.shop || chosen.trap || chosen.at : null;
     const goal = spot && {
       road: roadOf(spot),
       s: spot.s,
@@ -1128,7 +1143,7 @@ export function createGps(kit) {
       pick = key;
       point = null;
       const x = [...events, ...places].find(q => q.key === key),
-        o = x.e || x.shop || x.trap;
+        o = x.e || x.shop || x.trap || x.at;
       centre({ road: roadOf(o), s: o.s });
       kit.focusNext('start');
       kit.render();
@@ -1179,6 +1194,7 @@ export function createGps(kit) {
       el.append(b);
     };
     for (const t of TRAPS) pin(t, 'trap', 'trap', t.id, t.name, true);
+    for (const z of zones) pin(z.at, `zone ${z.zone.kind}`, zoneIcon(z.zone), z.key, z.at.name, true);
     for (const p of shops) pin(p, p.kind === 'bar' ? 'shop bar' : 'shop', p.kind, p.id, p.name, true);
     for (const { e, st } of placeList()) {
       const shownHere = chosen?.e?.spot === e.spot ? chosen : null,
@@ -1562,12 +1578,14 @@ export function createGps(kit) {
       { class: 'cm-events' },
       shown.map((x, n) => {
         const status = x.e ? x.st.status : '';
-        const title = x.e ? x.e.name : x.shop ? x.shop.name : x.trap.name;
+        const title = x.e ? x.e.name : x.shop ? x.shop.name : (x.trap || x.zone).name;
         const sub = x.e
           ? `${x.e.boss ? 'Boss duel' : kit.typeName(x.e)} · ${areaOf(x.e)}`
           : x.shop
             ? `${{ garage: 'Tuning shop', dealer: 'Car dealer', bar: 'Jazz bar', meet: 'Car meet' }[x.shop.kind]} · ${areaOf(x.shop)}`
-            : `Speed trap · ${areaOf(x.trap)}`;
+            : x.zone
+              ? `${x.zone.kind === 'drift' ? 'Drift' : 'Speed'} zone · ${areaOf(x.at)}`
+              : `Speed trap · ${areaOf(x.trap)}`;
         const right = x.e
           ? status === 'done'
             ? kit.medalIcon(career.state.done[x.e.id].medal)
@@ -1576,7 +1594,9 @@ export function createGps(kit) {
               : h('em', { text: 'Open' })
           : x.trap
             ? kit.stars(x.trap.stars.filter(v => (career.state.traps[x.trap.id] || 0) >= v).length)
-            : null;
+            : x.zone
+              ? kit.stars(starsOf(x.zone, zoned[x.zone.id]))
+              : null;
         return h(
           'button',
           {
@@ -1587,7 +1607,7 @@ export function createGps(kit) {
             'aria-current': pick === x.key ? 'true' : null,
             onclick: () => choose(x.key),
           },
-          icon(x.e ? x.e.type : x.kind),
+          icon(x.e ? x.e.type : x.zone ? zoneIcon(x.zone) : x.kind),
           h('span', {}, h('b', { text: title }), h('small', { text: sub })),
           right,
         );
@@ -1659,22 +1679,44 @@ export function createGps(kit) {
                 h('p', { class: 'cm-meta', text: areaOf(x.shop) }),
                 far,
               ]
-            : [
-                h('h3', { text: x.trap.name }),
-                h('p', { text: 'Go through as fast as you dare.' }),
-                h(
-                  'dl',
-                  { class: 'cm-facts' },
-                  h('div', {}, h('dt', { text: 'Stars at' }), h('dd', { text: x.trap.stars.join(', ') + ' km/h' })),
+            : x.zone
+              ? [
+                  h('h3', {}, x.zone.name, ' ', h('small', { lang: 'ja', text: x.zone.jp })),
+                  h('p', {
+                    text:
+                      x.zone.kind === 'drift'
+                        ? 'Slide from one gate to the other. Points count the way they do in drift events.'
+                        : 'Your average speed from one gate to the other.',
+                  }),
                   h(
-                    'div',
-                    {},
-                    h('dt', { text: 'Best' }),
-                    h('dd', { text: career.state.traps[x.trap.id] ? career.state.traps[x.trap.id] + ' km/h' : 'Not yet' }),
+                    'dl',
+                    { class: 'cm-facts' },
+                    h(
+                      'div',
+                      {},
+                      h('dt', { text: 'Stars at' }),
+                      h('dd', { text: x.zone.stars.map(v => v.toLocaleString('en-GB')).join(', ') + unit(x.zone) }),
+                    ),
+                    h('div', {}, h('dt', { text: 'Best' }), h('dd', { text: zoneBest(x.zone) })),
                   ),
-                ),
-                far,
-              ];
+                  far,
+                ]
+              : [
+                  h('h3', { text: x.trap.name }),
+                  h('p', { text: 'Go through as fast as you dare.' }),
+                  h(
+                    'dl',
+                    { class: 'cm-facts' },
+                    h('div', {}, h('dt', { text: 'Stars at' }), h('dd', { text: x.trap.stars.join(', ') + ' km/h' })),
+                    h(
+                      'div',
+                      {},
+                      h('dt', { text: 'Best' }),
+                      h('dd', { text: career.state.traps[x.trap.id] ? career.state.traps[x.trap.id] + ' km/h' : 'Not yet' }),
+                    ),
+                  ),
+                  far,
+                ];
       const buttons = [
         x?.e
           ? button('Start', () => kit.go('event', x.e.id), {
@@ -1692,8 +1734,8 @@ export function createGps(kit) {
           : null,
         x
           ? button('Drive there', travel, {
-              'data-k': x.trap || x.kind === 'bar' ? 'start' : 'travel',
-              class: x.trap || x.kind === 'bar' ? 'cm-primary' : '',
+              'data-k': x.trap || x.zone || x.kind === 'bar' ? 'start' : 'travel',
+              class: x.trap || x.zone || x.kind === 'bar' ? 'cm-primary' : '',
             })
           : null,
         destButton(),
