@@ -5,13 +5,9 @@
 // so shut it is out of sight inside the body.
 import { THREE, lerp } from './kit.js';
 import { patch, both, LAMP } from './cars.js';
+import { rows as byCar } from './carlist.js';
 
-const STYLE = {
-  // folded paper: straight tapering sides, clipped corners, one crease down the middle, a square sealed beam
-  tsubame: { nose: 0.86, clip: 0.022, round: 0, bow: 0, crease: 0.009, dome: 0, taper: 0.9, lean: 0.24 },
-  // rounder: soft corners, a bowed front edge, a domed lid and an oval reflector with a round lens in it
-  kagero: { nose: 0.93, clip: 0, round: 0.075, bow: 0.022, crease: 0, dome: 0.011, taper: 0.86, lean: 0.34 },
-};
+const STYLE = byCar('popup'); // the Tsubame's folded paper, the Kagero's rounder lids: each in its car's file (js/cars)
 const PAINT = [[1, 1, 1], 0, 0.85, 7],
   BLACK = ['#08080b', 0, 0.45],
   WELL = ['#030305', 0, 0.1],

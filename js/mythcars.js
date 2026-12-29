@@ -1839,6 +1839,7 @@ export function mythKit(id, kit) {
         if (coarse) setCoarse(false);
       }
       cache.set(key, m.build());
+      cache.get(key).userData.kept = true; // shared: letting one car go (js/fleet.js) leaves it
     }
     if (!mesh) {
       mesh = new THREE.Mesh(cache.get(key), skin);

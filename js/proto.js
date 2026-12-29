@@ -3,7 +3,7 @@
 // twice and an older save has its share) less what has been spent (state.proto.spent).
 import { DONE, FINDS, modelOf } from './finds.js';
 import { MOD_IDS } from './myths.js';
-import { registerSwaps } from './lot.js';
+import { firstSwaps, registerSwaps } from './lot.js';
 
 export const BOSSES = ['boss1', 'boss2', 'boss3', 'boss4', 'final'];
 /** The level of a prototype part, and its price as a share of the car's */
@@ -15,98 +15,8 @@ const MOST = 999;
 
 // ---------------------------------------------------------------- engine swaps
 // What the swap changes in the car's row of CAR_STATS; every part goes on top as before. Rated as if the car had been built this way.
-const swap = (name, jp, price, desc, stats) => ({ name, jp, price, desc, stats });
-export const SWAPS = {
-  momo: swap(
-    'Lunchbox rotary',
-    '弁当箱ロータリー',
-    4200000,
-    'A small twin rotary where the back seat was. It drives the rear wheels now.',
-    {
-      kw: 145,
-      kg: 705,
-      grip: 1.24,
-      drive: 'rwd',
-      top: 272,
-      aero: 0.35,
-      brake: 1.25,
-      steer: 1.12,
-      slide: 0.35,
-      turbo: 0.3,
-      redline: 9500,
-      speeds: 6,
-      voice: 'rotary',
-    },
-  ),
-  tsubame: swap('Swallowtail six', '燕尾の直六', 4800000, 'A straight six out of a racing saloon. The nose had to grow by a hand.', {
-    kw: 172,
-    kg: 985,
-    grip: 1.24,
-    top: 276,
-    aero: 0.35,
-    brake: 1.25,
-    slide: 0.65,
-    turbo: 0.2,
-    redline: 8200,
-    speeds: 6,
-    voice: 'six',
-  }),
-  royale: swap('Last train V8', '終電V8', 5600000, 'Eight big cylinders that were meant for a night express coach.', {
-    kw: 305,
-    kg: 1440,
-    grip: 1.18,
-    top: 276,
-    aero: 0.35,
-    brake: 1.28,
-    steer: 0.98,
-    turbo: 0.1,
-    redline: 7200,
-    speeds: 6,
-    voice: 'vee',
-  }),
-  kagero: swap('Heat haze twin six', '陽炎ツインシックス', 6000000, 'The six from a Raiden works car, with two turbos and no patience.', {
-    kw: 236,
-    kg: 1225,
-    grip: 1.2,
-    top: 280,
-    aero: 0.4,
-    brake: 1.27,
-    slide: 0.85,
-    turbo: 0.6,
-    redline: 8000,
-    speeds: 6,
-    voice: 'six',
-  }),
-  suisei: swap('Comet four rotor', '彗星4ローター', 8400000, 'Two rotors were a good start. This one has four, and it sings.', {
-    kw: 262,
-    kg: 1270,
-    grip: 1.27,
-    top: 290,
-    aero: 0.6,
-    brake: 1.33,
-    redline: 10000,
-    voice: 'rotary',
-  }),
-  raiden: swap('Thunder drum V8', '雷太鼓V8', 10500000, 'A long distance racing engine, never meant to idle at a traffic light.', {
-    kw: 305,
-    kg: 1445,
-    grip: 1.33,
-    top: 297,
-    brake: 1.4,
-    redline: 8600,
-    voice: 'vee',
-  }),
-  gekko: swap('Full moon V12', '満月V12', 16500000, 'Aoyama built three of these for a car that was cancelled. This is the third.', {
-    kw: 372,
-    kg: 1235,
-    grip: 1.44,
-    top: 332,
-    brake: 1.48,
-    redline: 9600,
-    voice: 'vee',
-  }),
-};
-registerSwaps(SWAPS, swap); // those of the second-hand lot, not listed with the seven
+export const SWAPS = firstSwaps(); // each car's is in its own file (js/cars)
+registerSwaps(SWAPS); // those of the later cars, not listed with the seven
 export const swapOf = id => SWAPS[modelOf(id)] || null;
 const rows = {};
 /** The car's row with the swapped engine in it */

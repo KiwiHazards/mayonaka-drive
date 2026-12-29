@@ -22,10 +22,17 @@ const settle = async () => {
   await wait(300);
 };
 const row = k => document.querySelector(`[data-k="${k}"]`);
+/** The dealer lists its cars in groups (js/dealer.js): open the second-hand lot when another group is showing */
+const lot = async id => {
+  if (row('row-' + id)) return;
+  row('group-used').click();
+  await settle();
+};
 if ('PART' === 'screens') {
   // the first chapter: only the truck may be bought
   M.open('dealer');
   await settle();
+  await lot('hakobi');
   row('row-hakobi').click();
   await settle();
   row('row-hakobi').scrollIntoView({ block: 'center' });
@@ -51,6 +58,7 @@ if ('PART' === 'screens') {
   for (const id of ['shirakaba', 'shinkiro']) {
     M.open('dealer');
     await settle();
+    await lot(id);
     row('row-' + id).click();
     await settle();
     row('row-' + id).scrollIntoView({ block: 'center' });

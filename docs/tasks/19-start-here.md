@@ -30,14 +30,14 @@ Plans for the next features, taken from the best racing games and some that are 
 | 43 | [Choose your own keys](43-keys.md) | small | done |
 | 44 | [A second car meet](44-second-meet.md) | medium | done |
 | 45 | [The big map](45-map-expansion.md) | very big, in nine parts | part A built in part (docs/reports/45a.md: the Chuo Expressway, 6 km), parts B to I not begun |
-| 46 | [The second-hand lot: three new cars](46-used-lot.md) | big | being built |
-| 47 | [Driving school](47-driving-school.md) | big | being built |
-| 48 | [Speed zones and drift zones](48-zones.md) | medium | being built |
-| 49 | [The stamp book](49-stamp-book.md) | medium | being built |
-| 50 | [Lucky cats](50-lucky-cats.md) | small | being built |
-| 51 | [Night cups](51-night-cups.md) | big | being built |
-| 52 | [Test drives, the dyno, selling a car](52-test-drive.md) | medium | planned |
-| 53 | [The car plan](53-car-plan.md) | very big, in six parts | part A being built |
+| 46 | [The second-hand lot: three new cars](46-used-lot.md) | big | done |
+| 47 | [Driving school](47-driving-school.md) | big | done |
+| 48 | [Speed zones and drift zones](48-zones.md) | medium | done |
+| 49 | [The stamp book](49-stamp-book.md) | medium | done |
+| 50 | [Lucky cats](50-lucky-cats.md) | small | done |
+| 51 | [Night cups](51-night-cups.md) | big | done |
+| 52 | [Test drives, the dyno, selling a car](52-test-drive.md) | medium | done |
+| 53 | [The car plan](53-car-plan.md) | very big, in six parts | parts A and B built (docs/reports/53a.md, 53b.md: three of the twelve cars), parts C to F not begun |
 | 54 | [Hot pursuit, the second pack](54-hot-pursuit-2.md) | very big, in seven parts | part A built (docs/reports/54a.md), parts B to G not begun |
 
 **Being built now (December 2026):** the owner asked for all of them except 33 and 40, and for no work on gamepads beyond keeping what works. Agents follow [agents.md](agents.md); order: 41, 42, 30, 25, then 23, 39, 34, 24, 32, 27, then 28, 35, 31, 36, 38, then 37, 29, 43, 44.

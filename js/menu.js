@@ -18,6 +18,7 @@ import { tipRows, backRoom } from './stash-ui.js';
 import { dawnRow, dawnResult, markMap, sealRows, garageGoals, recordLines, bookScreen } from './dawn-ui.js';
 import { stampsScreen, stampsMove, stampsLeap, stampsShut, count as stampCount } from './stamps-ui.js';
 import { garageStory, bookStory } from './history-ui.js';
+import { dynoScreen, dynoOpen, dynoForget, dynoRevs } from './dyno-ui.js';
 import { nightlyScreen, nightlyCount, nightlyDue } from './nightly-ui.js';
 import { liveryScreen } from './livery-ui.js';
 import * as notes from './notes.js';
@@ -28,6 +29,10 @@ import { KEEPER, CAR, PAINT, sings, setSing } from './legend.js';
 import { taxiRecords } from './taxi-ui.js';
 import { chaseFacts, chaseRecords } from './chase-ui.js';
 import { LOT_IDS, LOT_FROM, LOT_SAYS } from './lot.js';
+import { grouped } from './dealer.js';
+import { zoneRecords } from './zones-world.js';
+import { schoolPause, schoolRecords, schoolResult, schoolScreen } from './school-ui.js';
+import { isPrize, paintsOf } from './school.js';
 import { TOOLS, POLICE, trunk } from './toolbox.js';
 import { meetScreens } from './meet.js';
 import { PLACES } from './places.js';
@@ -54,8 +59,9 @@ import {
   carValue,
   ownedParts,
 } from './career.js';
-import { card as slipCard } from './slips.js';
+import { card as slipCard, onlyCarFor } from './slips.js';
 import { mailHub, mailScreen, mailResult, mailRecords } from './messages-ui.js';
+import { cupHub, cupScreen, cupResult, cupRecords, cupCalm } from './cups-ui.js';
 
 // ---------------------------------------------------------------- small helpers
 const SVGNS = 'http://www.w3.org/2000/svg';
@@ -94,6 +100,7 @@ const ICON = {
   patrol: 'M3 0h2v1h3v4H7v1H6v1H5v1H3V7H2V6H1V5H0V1h3zM3 2v1H2v1h1v1h2V4h1V3H5V2z',
   train: 'M1 0h6v1h1v5H7v1H1V6H0V1h1zM1 2v2h2V2zM5 2v2h2V2zM1 7h1v1H1zM6 7h1v1H6z',
   jump: 'M2 0h3v1H2zM1 1h1v1H1zM5 1h1v1H5zM6 2h1v1H6zM5 3h3v1H5zM6 4h1v1H6zM0 5h3v3H0zM5 6h3v2H5z',
+  school: 'M3 1h2v1h2v1h1v1H7v1H5v1H3V5H1V4H0V3h1V2h2zM2 6h4v1H5v1H3V7H2zM7 5h1v3H7z',
   star: 'M3 0h2v2h3v2H6v2h1v2H5V7H3v1H1V6h1V4H0V2h3z',
   note: 'M3 0h5v6H7v1H5V5h2V2H4v5H3v1H1V6h2z',
   player: 'M3 0h2v2h1v2h1v2h1v2H5V7H3v1H0V6h1V4h1V2h1z',
@@ -253,7 +260,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     );
   const go = (screen, arg) => {
     if (
-      ['garage', 'dealer', 'bar', 'setup', 'tune', 'look', 'gauges', 'gps', 'mods', 'livery', 'legends'].includes(screen) &&
+      ['garage', 'dealer', 'bar', 'setup', 'tune', 'look', 'gauges', 'gps', 'mods', 'livery', 'legends', 'dyno'].includes(screen) &&
       act('chased')
     ) {
       sound('deny');
@@ -285,8 +292,8 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
   let ask = null;
   const settle = () => (ask = null);
   /** Ask before paying. what: the name shown, run: does it, key: the button to go back to, stay: leave the focus there, wear: what is tried on meanwhile */
-  const buy = (what, price, run, { key, stay, wear } = {}) => {
-    ask = { what, price, run, key, wear, on: top(), t: performance.now() };
+  const buy = (what, price, run, { key, stay, wear, sell } = {}) => {
+    ask = { what, price, run, key, wear, sell, on: top(), t: performance.now() };
     sound('ok');
     say(`${what} for ${yen(price)}?`);
     lastFocus = stay ? key : 'pay';
@@ -303,15 +310,54 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       { 'data-k': 'snow', ...(short ? { 'aria-disabled': 'true', why: 'Not enough money' } : {}) },
     );
   };
+  /** Selling a car from the garage (js/sell.js): asked twice, as anything paid for is */
+  const sellButton = k => {
+    if (!career.canSell(k).ok) return null;
+    const price = career.salePrice(k),
+      only = onlyCarFor(career, k),
+      note = only ? `It is your only car for ${only.name}.` : 'Its parts, paint and setup go with it.';
+    return button(
+      `Sell ${yen(price)}`,
+      () =>
+        buy(
+          `Sell the ${carName(k)}`,
+          price,
+          () => {
+            act('written'); // the drive so far goes into its book first
+            if (attempt(career.sellCar(k), carName(k) + ' sold')) {
+              sel.garage = car();
+              render();
+            }
+          },
+          { key: 'sell', sell: note },
+        ),
+      { 'data-k': 'sell' },
+    );
+  };
+  /** At the dealer: ninety seconds in it before you pay (js/testdrive.js) */
+  const testButton = k =>
+    button(
+      'Test drive',
+      () => {
+        const no = act('testWhy');
+        if (no) return (sound('deny'), pop(no, 'warn'));
+        sound('ok');
+        settle();
+        sel.said = null;
+        act('testDrive', k);
+      },
+      { 'data-k': 'test' },
+    );
   const payBar = () => {
     if (ask && ask.on !== top()) ask = null;
     if (!ask) return null;
-    const { what, price, run, key, t } = ask,
-      left = career.state.cash - price;
+    const { what, price, run, key, sell, t } = ask,
+      left = career.state.cash + (sell ? price : -price),
+      after = sell ? `${yen(left)} after. ${sell}` : left < 0 ? 'Not enough money' : `${yen(left)} left after`;
     return [
-      h('p', { class: 'cm-ask' }, h('b', { text: what }), h('small', { text: left < 0 ? 'Not enough money' : `${yen(left)} left after` })),
+      h('p', { class: 'cm-ask' }, h('b', { text: what }), h('small', { text: after })),
       button(
-        left < 0 ? `${yen(-left)} short` : `Pay ${yen(price)}`,
+        sell ? `Sell for ${yen(price)}` : left < 0 ? `${yen(-left)} short` : `Pay ${yen(price)}`,
         () => {
           // a held key or a double tap must not pay by itself
           if (performance.now() - t < 350) return;
@@ -560,8 +606,12 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       else if (career.state.slip?.prize)
         hub.querySelector('.cm-menu').prepend(item('Collect winnings', '賞品', 'star', () => go('slipResult'), 'prize'));
       mailHub(hub, mailKit());
+      cupHub(hub, cupKit());
       return hub;
     },
+    school: () => schoolScreen(schoolKit()),
+    schoolresult: r => schoolResult(r, schoolKit()),
+    schoolpause: () => schoolPause(schoolKit()),
     jumped: () =>
       panel(
         'side',
@@ -664,6 +714,8 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
                         : null,
                       tuner.hireButton(k),
                       snowButton(k),
+                      k === car() ? button('Dyno', () => (dynoOpen(career, k), go('dyno', k)), { 'data-k': 'dyno' }) : null,
+                      sellButton(k),
                     ),
                     garageGoals(career, k), // the car book (dawn-ui.js)
                     garageStory({ career, button, buy, attempt, go }, k), // and what has happened to it (history-ui.js)
@@ -684,6 +736,44 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       );
       return el;
     },
+    testing: () =>
+      panel(
+        'side',
+        'Test drive',
+        '試乗中',
+        [
+          h('p', {
+            class: 'cm-note',
+            text: 'Their car, not yours. Nothing that happens in it is written down, and a crash costs nothing.',
+          }),
+        ],
+        [
+          button(
+            'Keep driving',
+            () => {
+              sound('ok');
+              close();
+              act('resume');
+            },
+            { class: 'cm-primary', 'data-k': 'road', 'data-first': true },
+          ),
+          button(
+            'Bring it back',
+            () => {
+              sound('back');
+              close();
+              act('resume');
+              act('testQuit');
+            },
+            { 'data-k': 'quit' },
+          ),
+        ],
+        { back: false, money: false },
+      ),
+    dyno(id) {
+      preview(id || car());
+      return dynoScreen({ career, panel, say }, id || car());
+    },
     dealer() {
       const id = (sel.dealer ||= CAR_IDS.find(k => !career.owns(k)) || CAR_IDS[0]);
       preview(id);
@@ -691,7 +781,13 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
         'side',
         'Dealer',
         '販売店',
-        [...CAR_IDS, ...LOT_IDS].map(k => {
+        // in groups (js/dealer.js): the names of the groups in a row, then the cars of the open one
+        grouped({ h, open: id, owns: k => career.owns(k), pick: k => ((sel.dealer = k), settle(), sound('ok'), render()), line: carLine }),
+        payBar(),
+      );
+      /** The row of one car */
+      function carLine(k) {
+        {
           const c = CAR_STATS[k],
             own = career.owns(k),
             soon = !own && LOT_FROM[k] > career.chapter(), // the lot fills up chapter by chapter
@@ -708,6 +804,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
             own ? 'In your garage' : soon ? `From chapter ${LOT_FROM[k]}` : yen(c.price),
             badge(career.rating(k)),
             () => [
+              sel.said?.id === k ? h('p', { class: 'cm-note cm-said' }, h('b', { text: 'The salesman: ' }), sel.said.text) : null,
               h(
                 'p',
                 {},
@@ -725,28 +822,30 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
                     },
                     { 'data-k': 'buy' },
                   )
-                : button(
-                    soon
-                      ? `On the lot from chapter ${LOT_FROM[k]}`
-                      : short
-                        ? `${yen(c.price - career.state.cash)} short`
-                        : `Buy for ${yen(c.price)}`,
-                    () => buy(c.name, c.price, () => attempt(career.buyCar(k), c.name + ' bought'), { key: 'buy' }),
-                    {
-                      class: 'cm-primary',
-                      'data-k': 'buy',
-                      'aria-disabled': short ? 'true' : null,
-                      why: soon ? 'Not on the lot yet' : 'Not enough money',
-                    },
+                : h(
+                    'div',
+                    { class: 'cm-actions' },
+                    button(
+                      soon
+                        ? `On the lot from chapter ${LOT_FROM[k]}`
+                        : short
+                          ? `${yen(c.price - career.state.cash)} short`
+                          : `Buy for ${yen(c.price)}`,
+                      () => buy(c.name, c.price, () => attempt(career.buyCar(k), c.name + ' bought'), { key: 'buy' }),
+                      {
+                        class: 'cm-primary',
+                        'data-k': 'buy',
+                        'aria-disabled': short ? 'true' : null,
+                        why: soon ? 'Not on the lot yet' : 'Not enough money',
+                      },
+                    ),
+                    soon ? null : testButton(k),
                   ),
             ],
           );
-          return k === LOT_IDS[0]
-            ? h('div', {}, h('h3', { class: 'cm-lot' }, 'Second-hand lot ', h('small', { lang: 'ja', text: '中古車' })), line)
-            : line;
-        }),
-        payBar(),
-      );
+          return line;
+        }
+      }
     },
     legends: () => legendsScreen(mythKit(), sel),
     tune(id) {
@@ -932,6 +1031,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
               if (key === 'paint' && i === GIFT_PAINT && !career.gift) return null;
               if (key === 'paint' && i === SHADOW_PAINT && !career.page) return null;
               if (key === 'paint' && i === PAINT && !career.far) return null;
+              if (key === 'paint' && isPrize(i) && !paintsOf(career.state).includes(i)) return null;
               const next = { ...wear, [key]: i },
                 cost = career.lookCost(id, { [key]: i }),
                 on = wear[key] === i;
@@ -1171,10 +1271,12 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
             recordLines({ career, button, go }, EVENTS),
             ...taxiRecords(career),
             ...chaseRecords(career),
+            ...schoolRecords(schoolKit()),
           ),
           h(
             'div',
             {},
+            ...zoneRecords(career, h, stars),
             h('h3', { text: 'Speed traps' }),
             h(
               'ul',
@@ -1202,6 +1304,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
           h(
             'div',
             {},
+            cupRecords(mailKit()),
             mailRecords(mailKit()),
             h('h3', { text: 'Events' }),
             copyNotes(),
@@ -1245,6 +1348,8 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       }),
     messages: () => mailScreen(mailKit()),
     mailResult: r => mailResult(r, mailKit()),
+    cups: () => cupScreen(cupKit()),
+    cupResult: r => cupResult(r, cupKit()),
     event(id) {
       const e = eventById(id),
         st = career.status(id),
@@ -1570,8 +1675,13 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     },
   };
 
+  // what school-ui.js needs to draw its screens
+  const schoolKit = () => ({ h, panel, button, row, medalIcon, career, clock, yen, num, sel, act, close, sound, render, open });
+
   // what messages-ui.js needs to draw its parts of these menus
   const mailKit = () => ({ career, h, button, panel, icon, sound, go, back, close, act, render, save: () => act('saveNow') });
+
+  const cupKit = () => ({ ...mailKit(), say, pop });
 
   // what finds-ui.js needs to draw its parts of these menus
   const findsKit = () => ({ career, button, panel, row, attempt, yen, sound, gps, go, pop, price: m => CAR_STATS[m].price });
@@ -2079,7 +2189,11 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       scroll = fresh ? [] : [...veil.querySelectorAll('.cm-body,.cm-events')].map(e => e.scrollTop);
     lastFocus = null;
     counter++;
-    if (!['starter', 'hub', 'garage', 'dealer', 'tune', 'look', 'gauges', 'gps', 'setup', 'mods', 'livery', 'legends'].includes(screen))
+    if (
+      !['starter', 'hub', 'garage', 'dealer', 'tune', 'look', 'gauges', 'gps', 'setup', 'mods', 'livery', 'legends', 'dyno'].includes(
+        screen,
+      )
+    )
       endPreview();
     veil.dataset.screen = screen;
     const el = SCREENS[screen](arg);
@@ -2127,6 +2241,8 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
   function open(screen = 'hub', arg) {
     if (!career.state.current && screen !== 'results') screen = 'starter';
     if (act('jumped') && (screen === 'hub' || screen === 'map')) screen = 'jumped'; // in somebody else's car
+    if (act('testing') && (screen === 'hub' || screen === 'map')) screen = 'testing'; // in the dealer's
+    if (act('school')?.on && (screen === 'hub' || screen === 'map')) screen = 'schoolpause'; // in the middle of a licence test
     sel.armed = null;
     stack = [{ screen, arg }];
     if (screen === 'bar' && bar.waiting) stack.push({ screen: 'scene', arg: bar.waiting });
@@ -2134,8 +2250,16 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     show();
     render(true);
   }
+  /** Back from a test drive: the dealer's screen on that car */
+  function driven(id, said) {
+    sel.dealer = id;
+    sel.said = { id, text: said };
+    open('dealer');
+  }
   function close() {
     if (!stack.length) return;
+    dynoForget();
+    sel.said = null;
     stampsShut();
     stack = [];
     counter++;
@@ -2150,6 +2274,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     const { screen } = top();
     if (screen === 'starter') return;
     sound('back');
+    cupCalm();
     if (screen === 'map' && gps.unpick()) return;
     if (screen === 'scene') return bar.skip();
     sel.armed = null;
@@ -2169,12 +2294,14 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       map: 'map',
       garage: 'garage',
       dealer: 'dealer',
+      dyno: 'dyno',
       records: 'records',
       stamps: 'stamps',
       book: 'book',
       rumours: 'rumours',
       nightly: 'nightly',
       messages: 'messages',
+      cups: 'cups',
       settings: 'settings',
       keys: 'keys',
       styles: 'styles',
@@ -2452,7 +2579,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       if (st.par > 0)
         text(
           H.par,
-          'Gold ' +
+          (st.beat || 'Gold ') +
             (type === 'drift'
               ? num(st.par)
               : type === 'jump'
@@ -2587,6 +2714,11 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
 
   return {
     open,
+    driven,
+    /** The engine on the dyno's rollers, or null */
+    get revs() {
+      return dynoRevs();
+    },
     close,
     back,
     /** A screen over the one that is open, with Back leading to it */
@@ -2617,6 +2749,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       const e = typeof ev === 'string' ? eventById(ev) : ev;
       if (e.slip) return open('slipResult', result?.slip);
       if (e.mail) return open('mailResult', result?.mail);
+      if (e.cup) return open('cupResult', result?.cup);
       open('results', { ev: e, result: result || {} });
       if (result?.medal) sound('ok');
     },

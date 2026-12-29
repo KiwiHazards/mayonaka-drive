@@ -6,6 +6,7 @@ import { showWear } from './wear.js';
 import { THREE, Mesher, clamp, lerp } from './kit.js';
 import { patch, lathe, pad, span } from './cars.js';
 import { HULL } from './crash.js';
+import { rows } from './carlist.js';
 const PI = Math.PI;
 
 // ---------- finishes: [colour, glow, gloss, mode] ----------
@@ -29,120 +30,14 @@ const proto = f => (f === GOLD || (f[0][0] > 0.5 && f[0][1] < 0.03) ? VIOLET : f
  * lower and upper edge, how far the pipes reach sideways]. From x above 0 it is two halves, either side of the number plate.
  * pipe: z where a new tailpipe ends (clear of the bumper, inside the hitbox).
  */
-const CAR = {
-  momo: {
-    front: [0.2, 0.078],
-    rear: [0.23, 0.074],
-    core: [
-      [0.246, 0.026, 0, 0.2, 0.058, 0.069, 0.04],
-      [0.246, 0.03, 0, 0.215, 0.055, 0.069, 0.04],
-    ],
-    pipe: 1.778,
-  },
-  tsubame: {
-    front: [0.19, 0.074],
-    rear: [0.25, 0.07],
-    core: [
-      [0.272, 0.028, 0.214, 0.308, 0.075, 0.075, 0],
-      [0.272, 0.036, 0.228, 0.325, 0.075, 0.075, 0],
-    ],
-    pipe: 2.19,
-  },
-  royale: {
-    front: [0.175, 0.072],
-    rear: [0.22, 0.09],
-    core: [
-      [0.258, 0.026, 0, 0.29, 0.099, 0.115, 0],
-      [0.257, 0.031, 0, 0.312, 0.099, 0.115, 0.015],
-    ],
-    pipe: 2.358,
-  },
-  kagero: {
-    front: [0.165, 0.04],
-    rear: [0.17, 0.004],
-    core: [
-      [0.285, 0.032, 0.2, 0.34, 0.005, 0.005, 0.03],
-      [0.285, 0.042, 0.195, 0.385, 0.005, 0.005, 0.05],
-    ],
-    pipe: 2.325,
-  },
-  suisei: {
-    front: [0.16, 0.045],
-    rear: [0.17, 0.008],
-    core: [
-      [0.272, 0.043, 0, 0.24, 0.005, 0.005, 0.04],
-      [0.272, 0.058, 0, 0.3, 0.006, 0.006, 0.05],
-    ],
-    pipe: 2.215,
-  },
-  raiden: {
-    front: [0.155, 0.11],
-    rear: [0.2, 0.072],
-    core: [
-      [0.31, 0.052, 0, 0.32, 0.087, 0.087, 0.05],
-      [0.31, 0.068, 0, 0.4, 0.087, 0.087, 0.06],
-    ],
-    pipe: 2.378,
-  },
-  gekko: {
-    front: [0.12, 0.084],
-    rear: [0.155, 0.032],
-    core: [
-      [0.205, 0.035, 0, 0.19, 0.006, 0.006, 0.04],
-      [0.212, 0.05, 0, 0.22, 0.006, 0.006, 0.05],
-    ],
-    pipe: 2.315,
-  },
-  // the second-hand lot (js/lot.js). lz: where the bucket seat stands lengthwise, seat: how tall it is, where the usual one does not fit
-  hakobi: {
-    front: [0.33, 0.062],
-    rear: [0.33, 0.004],
-    core: [
-      [0.318, 0.026, 0, 0.24, 0.006, 0.006, 0.04],
-      [0.316, 0.034, 0, 0.32, 0.006, 0.006, 0.05],
-    ],
-    pipe: 1.652,
-    lz: -1.1,
-  },
-  shirakaba: {
-    front: [0.205, 0.076],
-    rear: [0.205, 0.076],
-    core: [
-      [0.305, 0.034, 0, 0.3, 0.081, 0.083, 0.03],
-      [0.303, 0.046, 0, 0.34, 0.081, 0.083, 0.03],
-    ],
-    pipe: 2.385,
-  },
-  shinkiro: {
-    front: [0.13, 0.08],
-    rear: [0.15, 0.006],
-    core: [
-      [0.258, 0.036, 0.22, 0.5, 0.006, 0.006, 0],
-      [0.26, 0.05, 0.215, 0.62, 0.006, 0.006, 0],
-    ],
-    pipe: 2.165,
-    lz: -0.32,
-    seat: 0.56,
-  },
-};
+const CAR = rows('parts'); // each car's row is in its own file (js/cars), with what kind of car it is: small, bed, mid, hatch
 /** The truck has no bonnet and no boot: carbon goes on its roof, bottles and hoop stand on the bed */
-const TRUCK = 'hakobi',
-  small = id => id === 'momo' || id === TRUCK,
-  mid = id => id === 'gekko' || id === 'shinkiro';
+const small = id => !!CAR[id]?.small,
+  truck = id => !!CAR[id]?.bed,
+  mid = id => !!CAR[id]?.mid;
 
 /** The rear number plate of each car, as js/fleet.js (and cars.js for the Royale) place it: [y, extra z, width] */
-const PLATE = {
-  momo: [0.545, 0, 0.3],
-  tsubame: [0.3, 0.068],
-  royale: [0.335, 0, 0.33, 2.3215],
-  kagero: [0.375],
-  suisei: [0.35],
-  raiden: [0.33, 0.075],
-  gekko: [0.47, 0.006],
-  hakobi: [0.415, 0.022, 0.26],
-  shirakaba: [0.575, 0.002],
-  shinkiro: [0.385, 0.006],
-};
+const PLATE = rows('parts', p => p.plate);
 const BRASS = [[0.9, 0.56, 0.12], 0.55, 0.85, 14],
   SEAL = [[0.7, 0.02, 0.015], 0.9, 0.6, 0];
 /** The car book's plate frame (js/carbook.js): a brass surround with a small red seal. Looks only */
@@ -218,7 +113,7 @@ export function fitted(id, kit) {
     };
   };
 
-  return (parts = {}) => {
+  const setParts = (parts = {}) => {
     showWear(skin, parts.wear, id, S); // the marks of the car's life: paint only (js/wear.js)
     const e = lv(parts.engine),
       t = lv(parts.turbo),
@@ -283,7 +178,7 @@ export function fitted(id, kit) {
         as = x => (x ? { ...k, s: f => k.s(proto(f)) } : k);
       if (e) exhausts(as(xe), e);
       if (t > 1) intercooler(k, t);
-      if (we === 3) (id === TRUCK ? carbonRoof : carbonBonnet)(k);
+      if (we === 3) (truck(id) ? carbonRoof : carbonBonnet)(k);
       if (e === 3 || t === 3) vents(k, e === 3, t === 3);
       if (we) bucket(k);
       if (we > 1) hoop(k);
@@ -292,6 +187,7 @@ export function fitted(id, kit) {
       if (ae > 2) race(as(xa));
       if (ni) bottles(k, ni);
       entry = { g: m.empty ? null : m.build(), users: 0 };
+      if (entry.g) entry.g.userData.kept = true; // shared by every car that wears the same: only trim() drops it
     }
     // newest at the end; what this car wore before is free to go unless another car wears it too
     entry.users++;
@@ -321,6 +217,14 @@ export function fitted(id, kit) {
       );
     }
   };
+  /** The car is being let go (js/fleet.js): what it wore may be dropped, unless another car wears the same */
+  setParts.free = () => {
+    if (held) held.users--;
+    held = null;
+    now = -1;
+    trim();
+  };
+  return setParts;
 
   /** Instanced mesh of four that places itself from the wheels just before the scene is drawn */
   function fit(o, g, place) {
@@ -492,6 +396,7 @@ function wheelBits(br, ty, xb, xt, disc, caliper) {
         sector(r1 - 0.008, r1 - 0.002, -A * 0.7, A * 0.7, 0.0318);
       }
       const g = m.build();
+      g.userData.kept = true; // shared by all cars
       turning.set(`w ${br} ${ty} ${xb}${xt} ${+disc} ${+caliper}`, g);
       return g;
     })()
@@ -613,7 +518,7 @@ function exhausts(k, e) {
     const P = all.filter(p => Math.sign(p[0]) === side);
     if (!P.length) continue;
     const y = P[0][1],
-      r0 = small(id) || id === 'tsubame' || id === 'royale' ? 0.035 : 0.048;
+      r0 = small(id) || CAR[id].thin ? 0.035 : 0.048;
     if (P.length > 1) {
       // two pipes already: each gets fatter and longer
       const gap = Math.abs(P[0][0] - P[1][0]),
@@ -804,7 +709,7 @@ function vents(k, engine, turbo) {
       4,
     );
   };
-  if (id === TRUCK) {
+  if (truck(id)) {
     // slats in the boards over the engine, and a scoop on the roof
     if (engine) for (const s of [-1, 1]) louvre(s * 0.2, 0.86, 0.17, 0.26);
     if (turbo) scoop(-1.05, 0.5, 0.2, 0.085, (x, z) => S.roof(x / S.g.xt(z), (z - S.g.zt[0]) / (S.g.zt[1] - S.g.zt[0]))[1]);
@@ -818,13 +723,13 @@ function vents(k, engine, turbo) {
   }
   const d = zr - zf;
   if (engine) {
-    const z = zf + d * (id === 'raiden' ? 0.76 : 0.66),
+    const z = zf + d * (CAR[id].vents ?? 0.66),
       x = Math.min(0.46, S.xi(z) * 0.64);
     for (const s of [-1, 1]) louvre(s * x, z, 0.155, Math.min(0.3, d * 0.3));
   }
   if (turbo) {
-    if (id === 'momo') scoop(-1.375, 0.45, 0.27, 0.088);
-    else scoop(zf + d * 0.3, Math.min(0.5, d * 0.45), id === 'raiden' ? 0.14 : 0.17, 0.066);
+    if (CAR[id].scoopAt) scoop(...CAR[id].scoopAt);
+    else scoop(zf + d * 0.3, Math.min(0.5, d * 0.45), CAR[id].scoop ?? 0.17, 0.066);
   }
 }
 
@@ -883,7 +788,7 @@ const roofAt = (S, z) => {
 };
 /** Roll hoop behind the seats, stays down to the rear deck, one diagonal */
 function hoop(k) {
-  if (k.id === TRUCK) {
+  if (truck(k.id)) {
     // a bar standing on the bed, over the gate frame
     k.s([[0.75, 0.76, 0.8], 0.28, 0.9, 14]);
     const a = 0.545,
@@ -1125,10 +1030,10 @@ function race(k) {
 /** Nitrous bottles lying across the car behind the rear glass; at 3 also a purge pipe at the foot of the screen */
 function bottles(k, n) {
   const { m, S, g, id, coarse } = k,
-    bed = id === TRUCK,
-    hatch = id === 'momo' || id === 'shirakaba',
+    bed = truck(id),
+    hatch = !!CAR[id].hatch,
     // the tsubame's slats would hide them: there the tail panel is cut open between the lamps. Momo's tailgate is nearly upright
-    open = id === 'tsubame',
+    open = !!CAR[id].slats,
     back = open ? k.out(1, S.uR(0), 0.72, 0)[2] : 0,
     z = open ? back + 0.05 : bed ? 0.4 : lerp(g.zt[1], g.zb[1], hatch ? -0.6 : 0.56),
     r = [0, 0.05, 0.068, 0.062][n],

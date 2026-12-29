@@ -1,6 +1,7 @@
 // What the goals after the ending show: the dawn row on event cards and results, the mark on the map, the car book page and
 // its few lines in the garage and Records, and the one note on the road that says dawn times are open. Styles: dawn.css.
 import { LOT_IDS } from './lot.js';
+import { gone } from './sell.js';
 import * as dawn from './dawn.js';
 import * as book from './carbook.js';
 
@@ -126,13 +127,22 @@ export function bookScreen({ career, button, panel, attempt, say }, cars) {
       ...[...book.MODELS, ...LOT_IDS].map(m => {
         const done = book.complete(s, m),
           on = book.framed(s, m),
-          mine = career.owns(m) || career.owns('find-' + m);
+          mine = career.owns(m) || career.owns('find-' + m),
+          sold = !mine && (gone(s, m) || gone(s, 'find-' + m));
         return button(
           [
             mk('span', { className: 'dw-name' }, mk('strong', { textContent: cars[m].name }), done ? seal() : null),
             mk('small', { lang: 'ja', textContent: cars[m].jp }),
             goalList([...book.goals(s, m), book.extra(s, m)]),
-            mk('em', { textContent: done ? `Plate frame: ${on ? 'on' : 'off'}` : mine ? '' : 'Not in your garage' }),
+            mk('em', {
+              textContent: done
+                ? `Plate frame: ${on ? 'on' : 'off'}${sold ? ', sold' : ''}`
+                : mine
+                  ? ''
+                  : sold
+                    ? 'Sold'
+                    : 'Not in your garage',
+            }),
           ],
           () => {
             if (book.toggle(s, m)) return attempt({ ok: true }, `Plate frame ${on ? 'off' : 'on'}`);

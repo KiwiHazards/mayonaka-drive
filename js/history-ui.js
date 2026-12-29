@@ -61,29 +61,32 @@ export function garageStory({ career, button, buy, attempt, go }, id) {
 }
 
 let chosen = null; // whose pages are open on the car book page
-/** Under the goals on the car book page: one car's whole story, and a button for each car that has one */
+/** Under the goals on the car book page: one car's whole story, and a button for each car that has one. Sold cars keep theirs */
 export function bookStory({ career, button, render }) {
   const s = career.state,
-    ids = [...Object.keys(CAR_STATS), ...FINDS.map(f => f.car)].filter(
-      (id, i, all) => all.indexOf(id) === i && history.entries(s.cars[id]?.tale).length,
-    );
-  if (!ids.length) return null;
-  const id = ids.includes(chosen) ? chosen : ids.includes(s.current) ? s.current : ids[0],
-    car = s.cars[id];
+    ids = [...Object.keys(CAR_STATS), ...FINDS.map(f => f.car)].filter((id, i, all) => all.indexOf(id) === i),
+    // {key, id, car, name}: the cars in the garage first, then those that have been sold
+    books = [
+      ...ids.map(id => ({ key: id, id, car: s.cars[id], name: CAR_STATS[id].name })),
+      ...ids.map(id => ({ key: 'sold-' + id, id, car: s.sold?.[id], name: CAR_STATS[id].name + ', sold' })),
+    ].filter(b => history.entries(b.car?.tale).length);
+  if (!books.length) return null;
+  const open = books.find(b => b.key === chosen) || books.find(b => b.key === s.current) || books[0],
+    car = open.car;
   return mk(
     'section',
     { className: 'hs-book' },
     head(),
-    ids.length > 1
+    books.length > 1
       ? mk(
           'div',
           { className: 'hs-cars' },
-          ...ids.map(k =>
-            button(CAR_STATS[k].name, () => ((chosen = k), render()), { 'data-k': 'story-' + k, 'aria-pressed': String(k === id) }),
+          ...books.map(b =>
+            button(b.name, () => ((chosen = b.key), render()), { 'data-k': 'story-' + b.key, 'aria-pressed': String(b === open) }),
           ),
         )
-      : mk('p', { className: 'hs-name', textContent: CAR_STATS[id].name }),
+      : mk('p', { className: 'hs-name', textContent: open.name }),
     page(car, history.entries(car.tale)),
-    marks(car),
+    s.cars[open.id] === car ? marks(car) : null,
   );
 }

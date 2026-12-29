@@ -40,6 +40,7 @@ export const KINDS = {
   u: { name: 'nights out', weight: 9 },
   k: { name: 'repaired', weight: 5 },
   y: { name: 'first clean hook', weight: 16, one: 1 }, // a gutter of the pass (js/gutter.js)
+  d: { name: 'sold', weight: 90, one: 1 }, // to the dealer: the last line of a car's book (js/sell.js)
 };
 
 /** Places, by number too: rewind.js keeps numbers only */
@@ -419,6 +420,11 @@ export const OLD_LINES = {
     'Cone rash on the left side. Occupational.',
   ],
   sayo: ['We watched the moon from the pier, it and I.', 'I talked to it. It never interrupted.', 'It goes better on clear nights.'],
+  isao: [
+    'I set the carburettors by ear, every spring.',
+    'One owner in forty years. You are the second.',
+    'Let it warm up. Old iron wakes slowly.',
+  ],
   haruka: ['It saw its first snow with me on the pass.', 'I kept mittens in the glovebox.', 'Warm it up a little. It likes being asked.'],
   tomo: ['Nobody else has driven it. Until you.', 'I timed everything. Even the petrol stops.', 'Tyres were never older than a season.'],
   kiko: ['I named it once. I will not say what.', 'It was fast before anyone watched.', 'The sticker mark on the window is from my crew.'],
@@ -538,6 +544,10 @@ export function words(e, names, seed = 0) {
       return v === 1
         ? say(['First night out. Home later than planned.', 'First night out together. Nowhere in particular.'])
         : say([`${v} nights out now. Neither of us sleeps much.`, `Night number ${v}. Same roads, still not tired of them.`]);
+    case 'd':
+      return v
+        ? `Sold for ¥${(v * 1000).toLocaleString('en-US')}. It did not look back, as far as anyone saw.`
+        : 'Sold. It did not look back, as far as anyone saw.';
     case 'y':
       return say([
         'First clean hook in a gutter on the pass. The hairpin looked surprised.',
@@ -560,6 +570,8 @@ export function remark(e, names, seed = 0) {
     rival = names.rival(e.where) || 'somebody';
   const say = list => pick(list, e, seed + 7);
   switch (e.kind) {
+    case 'd':
+      return 'You let one of these go once, did you not? They remember.';
     case 'h':
       return say([`Heard about the hit ${where}. You both walked away, good.`, `That was you ${where}, was it? It mended well enough.`]);
     case 's':

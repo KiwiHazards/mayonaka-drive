@@ -4,7 +4,7 @@
 // fit each shell and calls seat, front, door and odds; steering builds the wheel; hood is read by js/cockpit.js too.
 import { THREE, lin } from './kit.js';
 import { patch, span, pad as rounded, lathe, blob } from './cars.js';
-import { lotCabins } from './lotcabins.js';
+import { recordOf, shapeOf } from './carlist.js';
 
 const PI = Math.PI,
   CX = 0.36, // the driver
@@ -1731,49 +1731,50 @@ function vent_(k, x, y, w, h) {
   for (let i = 0; i < 4; i++) m.box(x, y + 0.004 + (i * (h - 0.006)) / 4, 0.011, w - 0.012, h / 10, 0.004, '');
 }
 
-// the second-hand lot's three (js/lotcabins.js), made with the same tools
-Object.assign(
-  CARS,
-  lotCabins({
-    BASE,
-    BLACK,
-    BRIGHT,
-    CHROME,
-    CX,
-    GOLD,
-    STACK,
-    armrest,
-    band,
-    binnacle,
-    boss,
-    cassette,
-    column,
-    console_,
-    dashTop,
-    demist,
-    edge,
-    face,
-    folded,
-    glass,
-    handbrake,
-    holes,
-    keys,
-    knob,
-    lever,
-    lockKnob,
-    onDoor,
-    pad,
-    polar,
-    rim,
-    seatOf,
-    speaker,
-    spoke,
-    stackAt,
-    turned,
-    vent,
-    vent_,
-  }),
-);
-
-/** The cabin of car id */
-export const interiorOf = id => CARS[id];
+// a later car's cabin is in its own file (js/cars), made with the same tools the first time that car is shown
+const TOOLS = {
+  BASE,
+  BLACK,
+  BRIGHT,
+  CHROME,
+  CX,
+  GOLD,
+  STACK,
+  armrest,
+  band,
+  binnacle,
+  boss,
+  cassette,
+  collar,
+  column,
+  console_,
+  dashTop,
+  demist,
+  edge,
+  eyeVent,
+  face,
+  folded,
+  glass,
+  handbrake,
+  holes,
+  keys,
+  knob,
+  lever,
+  lockKnob,
+  onDoor,
+  pad,
+  polar,
+  rim,
+  round,
+  seatOf,
+  speaker,
+  spoke,
+  stackAt,
+  stripe,
+  turned,
+  vent,
+  vent_,
+  span,
+  rounded,
+};
+export const interiorOf = id => (CARS[shapeOf(id)] ||= recordOf(id)?.cabin?.(TOOLS));
