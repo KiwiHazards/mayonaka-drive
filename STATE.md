@@ -62,7 +62,15 @@ Not done in part A, measured and not run: docs/reports/53a.md. In short: the sev
 - Nobody has driven it by hand, on a phone, or judged feel, sound or frame rate.
 
 ## Joined, 29 December 2026
-The slip road fix, task 54 part A, task 45 part A and task 53 part A are on one branch (`claude/festive-rubin-7bjxoy`), on top of the second-hand lot, the stamp book and lucky cats. On the joined build: check.sh quick, casual 0.0 in all 18 frames, tools/chase.mjs, places.mjs, net.mjs, page/far.js PART=drive (0 bad values, 0 outside, 0 overlaps, longest frame while building 29 ms in this run) and page/chase.js PART=flow pass. Rewind is off on the Chuo Expressway ("Not on this road yet"): its traffic is not on the tape. With task 53 part A joined as well: check.sh quick, casual 0.0 in all 18 frames, keys and saves, tools/car.mjs (10 cars, 193 checks), chase.mjs, lot.mjs, places.mjs pass. Not run on the joined build: soaks, touch, the police and slip road tests in the game. Not live: nothing here is on `main`.
+On one branch (`claude/festive-rubin-7bjxoy`): the slip road fix, task 54 part A, task 45 part A, task 53 part A, and tasks 46 to 52 from `claude/ecstatic-knuth-18wlex` (second-hand lot, driving school, zones, stamp book, lucky cats, night cups, test drives, dyno, selling). Not live: nothing of it is on `main`.
+
+Run on the joined build, all passing: check.sh quick (physics of the seven identical to the live build), casual 0.0 in all 18 frames, keys and saves; in Node lot, car (10 cars, 193 checks), sell 300, dyno, zones, school, cups, stamps, cats, chase, places, net, taxi, legend; in the game page/testdrive.js PART=all, car.mjs browser for the Shirakaba, page/far.js PART=drive (longest frame while building 43 ms), page/chase.js PART=flow, page/school.js PART=rules, page/lot.js PART=screens.
+
+Two tests were changed for the join, not the game. page/chase.js stood on the brake pedal to be caught, which at rest is reverse into the car behind: it stands on the handbrake now. page/testdrive.js compared the model object before and after a drive, and clicked a dealer row without opening its group: it compares which car, and opens the group.
+
+Rewind is off on the Chuo Expressway ("Not on this road yet"): its traffic is not on the tape.
+
+Not run on the joined build: soaks, touch, the police, patrol and slip road tests in the game, the cups' and school's drives, events.js, rewind exact.
 
 ## A chase you can hear and see (task 54 part A)
 - **One place that knows what happened.** `camp.police.wire` (js/chase.js, pure): a chase tells its story as plain events (`KINDS`: start, wave, seen, lost, found, heat, join, knock, crash, out, block, through, spikes, flat, missed, heli, tool, boxed, caught, away, warn, calm, duty, runner, end, tick). Written to from police.js, pursuit.js, tools.js and patrol.js. Between chases only `warn`, `calm` and `end` get through. `order(log)` is the grammar a test can hold a story against. Listeners draw no chance and change nothing of the drive.

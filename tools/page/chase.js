@@ -199,7 +199,7 @@ if (PART_ === 'flow') {
   // ---- caught: the report is on that screen
   log.length = 0;
   chase(1, 1, 900, 0);
-  C.read = () => Object.assign(C.inp, { steer: 0, gas: 0, brake: 1, hand: 1, nos: 0 });
+  C.read = () => Object.assign(C.inp, { steer: 0, gas: 0, brake: 0, hand: 1, nos: 0 }); // standing on the handbrake: the brake pedal at rest is reverse, into the car behind
   const cash = st.cash;
   let caught = null;
   for (let i = 0; i < 200 && !caught; i++) {
