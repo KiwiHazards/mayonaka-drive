@@ -30,13 +30,13 @@ Plans for the next features, taken from the best racing games and some that are 
 | 43 | [Choose your own keys](43-keys.md) | small | done |
 | 44 | [A second car meet](44-second-meet.md) | medium | done |
 | 45 | [The big map](45-map-expansion.md) | very big, in nine parts | part A alone, then side by side |
-| 46 | [The second-hand lot: three new cars](46-used-lot.md) | big | being built |
-| 47 | [Driving school](47-driving-school.md) | big | being built |
-| 48 | [Speed zones and drift zones](48-zones.md) | medium | being built |
-| 49 | [The stamp book](49-stamp-book.md) | medium | being built |
-| 50 | [Lucky cats](50-lucky-cats.md) | small | being built |
-| 51 | [Night cups](51-night-cups.md) | big | being built |
-| 52 | [Test drives, the dyno, selling a car](52-test-drive.md) | medium | planned |
+| 46 | [The second-hand lot: three new cars](46-used-lot.md) | big | done |
+| 47 | [Driving school](47-driving-school.md) | big | done |
+| 48 | [Speed zones and drift zones](48-zones.md) | medium | done |
+| 49 | [The stamp book](49-stamp-book.md) | medium | done |
+| 50 | [Lucky cats](50-lucky-cats.md) | small | done |
+| 51 | [Night cups](51-night-cups.md) | big | done |
+| 52 | [Test drives, the dyno, selling a car](52-test-drive.md) | medium | done |
 | 53 | [The car plan](53-car-plan.md) | very big, in six parts | planned: part A alone and after 46, then three cars a part |
 | 54 | [Hot pursuit, the second pack](54-hot-pursuit-2.md) | very big, in seven parts | planned: part A alone, then one part at a time |
 

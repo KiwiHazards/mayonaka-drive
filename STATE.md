@@ -179,6 +179,77 @@ Not checked by a person:
 - Downtown has one zone that turns a corner; the other five there are straights.
 - Gates were looked at in stills only, on clear nights, not in rain, fog, snow or a blackout.
 
+## Driving school (task 47)
+- Yoake Driving School (夜明け教習所) stands on the street in Roppongi (s 1585) from chapter 1: a lit board, cones and its own marker. Stop there and press the action key.
+- Three licences, B, A and S, with five tests each. A opens with a medal in every test of B, S with every test of A. The cars are the school's: Momo, Kagero and Gekko, stock, white over green with a lit 教習中 plate on the roof.
+- Tests: Stop in the box, Slalom, Lane change, Wet brakes, Back into the bay; Two long bends, Square corners, There and back, Hold it round, Tunnel flat out; Two hairpins, One floor sideways, Figure of eight, All of it, One clean lap.
+- A cone falls over and costs a second, a missed gate two, a wall ends the test. Boxes are judged by the outline of the car. Lights stand at the next gate or box.
+- Going again takes one key (R), one tap (Again, where Jump is otherwise) or Again on the card, with no fade. Leaving puts you back at the school in your own car, with every number as it was.
+- Each medal pays once. All gold in a licence gives a paint nobody else has: Young leaf, First light or Daybreak. The licences are shown at the school and in Records.
+- No rewind, ghosts, film, police, taxi, tonight's list, car book, wear or GPS line during a test. `state.school` exists only once there is a medal.
+
+Numbers:
+- `tools/school.mjs`: 304 rule checks, 0 failed. Every gold is reached by the driver with on/off keys (five bold drivers per test, 3 to 5 of them get gold). Careful drivers get silver or gold in most (one of three hit a wall in All of it); in One clean lap and Lane change two of three get bronze. Without sliding there is no medal in Hold it round and One floor, sideways.
+- `page/school.js PART=drive`: all 15 tests end in gold in the game too, most within a few hundredths of the first driver in Node, Slalom and All of it 0.7 s quicker, One clean lap 1 s slower. One clean lap is the closest: 119.57 with a cone, against 120 for gold.
+- `PART=rules`: all pass. Your own car, save, counts, camera and weather are the same after leaving at once, a wall, out of time, the pause, another district, downtown, the pass, the garage and rain. Going again takes under a millisecond of script.
+- At most 19 more draw calls during a test (18, 18, 19, 16 in four of them).
+- Real loop, real fades, keys at 480x270 and touch at 390x844: drive up, open, start, go again, pause, hit a wall, card, back to the school.
+- Physics identical to mayo-live. Casual mode 0.0. `check.sh quick`, `check.sh keys`, `touch.mjs` at both sizes, `glyphs.py` pass. Also gone through: taxi, stash, finds, legend, jumpin, history, keymap, nightly, messages, seasons, rewind, livery, meetsave, dawn, shadow, sync, slips, slideboost, parts and net.
+
+Not as the brief had it, and limits:
+- One clean lap takes about two minutes, longer than the 15 to 45 seconds of the others. It is the last test of the last licence.
+- Changing to another test has the usual short fade, because it may be in another district. Going again never has.
+- In winter snow still lies on the road to look at during a test, but the grip is always the test's own.
+- The money and fans, and the book entry, of the drive before a test are written when it begins, as at the end of any other drive.
+- Gold in Stop in the box, Wet brakes, Back into the bay and There and back was also reached by the careful drivers, so these are the easy golds.
+
+Not checked by a person:
+- How the tests feel to a person, whether the medal times are fun for one, and a real phone, gamepad or graphics card. The times come from an automatic driver.
+- How the sounds of cones and gates fit.
+- The Japanese (names of the tests and licences) by a native reader.
+- Every test on a phone by eye: the slalom, the lists and the cards were looked at there.
+
+## Night cups (task 51)
+- Cups 杯 in the campaign menu, from chapter 1: five championships against the same five rivals each. Sodium (class C or lower, three rounds on the ring), Neon (B, four rounds, two downtown), Touge (A, up the pass, down it in the rain, down Hoshimi Parking), Wangan (A, four rounds, one of them two laps), Moonrise (S, five rounds over everything, after the finale). Each opens with its chapter.
+- Points 10, 7, 5, 3, 2, 1. A table after every round with a line from the rival just in front of or behind you. A round you leave gives nothing and the cup goes on. One car for the whole cup; parts and setup may change.
+- Every rival has a form that is written on the cup's card and holds through the cup: quick in the rain, starts fast then fades, at home downtown. How good a night they have is drawn when you enter.
+- Rounds on the pass and in the garage are driven alone against the five's times, which follow from your car and parts, never from how you drive.
+- The cup under way is in the save. Free roam between rounds. The first three are paid, once; the winner's cup stands on the shelf at Night Owl Tuning and in Records. Driven again it pays less.
+- Rounds count for nothing else: no best time, medal, ghost, car book line, night bonus or tonight's list.
+
+Numbers:
+Whole cups by the automatic drivers, in a car of the cup's class without parts, different luck each time (`PART=rate`). 0.9 is an average driver.
+
+| Cup, car, tries | driver 0.9 | driver 1.0 | driver 0.8 |
+|---|---|---|---|
+| Sodium, Tsubame, 10 | won 5, podium 10 | won 8, podium 10 | won 0, podium 4 |
+| Neon, Suisei, 4 | won 3, podium 4 | won 4, podium 4 | won 0, podium 1 |
+| Touge, Raiden, 6 | won 4, podium 6 | won 5, podium 6 | won 0, podium 6 (never above 2nd) |
+| Wangan, Raiden, 6 | won 2, podium 6 | won 2, podium 6 | won 2, podium 6 |
+| Moonrise, Gekko, 6 | won 1, podium 6 | won 3, podium 6 | won 0, podium 5 |
+
+- Wangan hardly tells the drivers apart: on the closed ring a class A car is flat out for most of the way, whoever drives.
+- Neon was measured before the "wakes up late" form was made a little weaker (Nao, its last driver).
+
+Tests, on this branch against the live build:
+- `tools/cups.mjs`: 21,854 checks, 0 wrong. With `tools/reads.mjs` in front, every save it makes is read back whole.
+- `page/cups.js PART=flow`: a whole Neon and Touge cup with buttons and real reloads: all right. `PART=rewind`: ring, street, pass and garage, three rewinds each, a fourth refused, the same drive again to the millimetre.
+- `page/events.js`: every line the same as the live build's. `physics.mjs` identical. Casual mode 0.0 in all 18 pictures.
+- `check.sh quick`, `check.sh keys`, `touch.mjs` at 390 844 and 844 390: pass. Also `sync`, `slips`, `nightly`, `messages`, `history`, `shadow`, `dawn`, `ghost`, `net` in Node.
+- `tools/notes.mjs` says 1 WRONG ("money, fans and medals as without them"), here and on the live build alike.
+
+Not as the brief had it, and limits:
+- The pass and the garage are rounds against the clock.
+- The ring rounds are closed to traffic. With traffic the automatic drivers' places were decided by crashes, not by pace.
+- Rivals are never slower than 0.9 of their pace and never faster than 1.03 of it because of you.
+- In `PART=flow` most rounds are ended by the test; the driven ones are in `PART=rate`.
+
+Not checked by a person:
+- How close the rounds feel with a person at the wheel, and with bought parts. The rates are the automatic drivers', in stock cars.
+- A real phone, graphics card or gamepad.
+- The Japanese names of the cups and rounds by a native reader.
+- The rate for a cup driven in a car below its class: it should be hard.
+
 ## Rewind
 Hold Backspace (X held on a gamepad, or the button by the minimap for three seconds after a crash) and the last eight seconds
 run backwards at 1.5 times; let go to drive on. Free in free roam, three times in races, time trials, drift events and tofu

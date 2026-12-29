@@ -27,6 +27,7 @@ export function canSell(state, id, stats) {
   if (Object.keys(state.cars).length < 2) return no('Your only car stays with you');
   if (state.slip?.stake?.mine === id) return no('It is on a pink slip');
   if (state.slip?.prize?.car === id) return no('A pink slip is waiting on it');
+  if (state.cup?.car === id) return no('It is entered in a cup');
   return { ok: true };
 }
 
