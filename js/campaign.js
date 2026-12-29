@@ -711,7 +711,7 @@ export class Campaign {
   update(dt) {
     const { S, P } = this.E,
       b = this.body;
-    this.stamps.step(dt); // it looks after itself: nothing is said but in free roam (js/stamps-ui.js)
+    if (!this.jump.on && !this.tdrive.on && !this.school.on) this.stamps.step(dt); // nothing is said but in free roam (js/stamps-ui.js), nothing inked in a borrowed car
     this.school.stand(); // its sign at the kerb
     if (this.mode === 'ending') return this.ending.step(dt); // it has the road to itself (js/ending.js)
     if (this.replay.on) return (this.groove.hold(), this.replay.step(dt)); // watching a film of it: nothing else moves
