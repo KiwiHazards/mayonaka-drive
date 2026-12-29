@@ -112,7 +112,8 @@ Not checked by a person:
 - Tonight's list may still ask for a model that has just been sold, until the next night.
 - Whether 60% is a good price for the economy.
 
-**Zones (task 48).** Sixteen stretches of free roam judge how you drove them, three stars each. No menu and no start: drive between
+## Speed zones and drift zones (task 48)
+Sixteen stretches of free roam judge how you drove them, three stars each. No menu and no start: drive between
 the first pair of light posts and you are in one, go out through the far pair and the result and stars stand for three seconds.
 Speed zones (blue) judge the average speed, drift zones (pink) the slide points, counted as drift events count them.
 
@@ -126,7 +127,7 @@ Speed zones (blue) judge the average speed, drift zones (pink) the slide points,
   "Drive there" putting the car before the first gate.
 - Save: `zones` (best per id), only once there is one. Unknown ids and senseless numbers are dropped on loading.
 
-## Stars: what was measured
+### Zone stars: what was measured
 
 `tools/page.mjs OUT page/zones.js PART=drive TRAFFIC=0`, clear road, stock kagero (C), suisei (B), gekko (S). Best of the
 driver's ways; km/h or points.
@@ -158,7 +159,7 @@ Speed stars are a little under what each class reached on a clear road. With tra
 Shinjuku's speed zone C and B got no star (113, 124) and S one (156). That run was made before the Roppongi start gate moved
 30 m and two drift limits were lowered.
 
-## Tests
+### Zone tests
 
 - `node tools/zones.mjs`: 16 zones, nearest marker to a gate 30 m, 1153 checks, 0 failed.
 - `page/zones.js PART=drive TRAFFIC=0`: 0 failed. `PART=rules`: 0 failed (32 wrong-way runs, the ways that end a try, pay once,
