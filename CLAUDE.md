@@ -130,6 +130,7 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/zones.mjs`, `tools/page/zones.js PART=drive\|rules\|shots` | Speed and drift zones: data against the roads, stars, pay, saves (Node, exits with 1); in the game: what each class reaches (`TRAFFIC=0`), what must not count, gates and screens |
 | `tools/school.mjs [IDS=a4,s2] [ONLY=rules\|drive]`, `tools/page/school.js PART=drive\|rules\|shots [IDS=]`, `tools/schooldriver.js`, `tools/school-sim.mjs` | Driving school. Node: rules, medals, pay once, saves, and a driver with on/off keys who must reach every gold (about 5 minutes, exits with 1). In the game: every test driven to a medal, every way to fail, going again, your own car back to the last number, draw calls, pictures. The driver; the campaign's own driving without a browser |
 | `tools/cups.mjs`, `tools/page/cups.js PART=flow\|rate\|rewind\|shots`, `rate CUPS=sodium+neon PACES=[0.9,1] TRIES=10 CARX=auto TUNE={}`, `shots WHAT=menus\|road\|shelf` | Night cups: points, ties, the save at every moment, broken saves, pay once (Node, exits with 1); in the game: a whole cup with real reloads and buttons, how often the automatic drivers win, rewind in a round, stills (W, H, TOUCH) |
+| `tools/aside.mjs`, `W= H= TOUCH=1 tools/page.mjs OUT page/overlap.js PART=menus\|hud SNAP=0 SECS=50 PIECE=0 OF=4 ONLY=all` | Nothing over anything else. Node: where pieces of the HUD and pins of the map go when their place is taken (exits with 1). In the game: every menu by pressing every button, with a new and a full save; every situation on the road with its longest words; what lies over what, words cut off or out of their box, and what is held back for want of room. Give all the names; run the pieces side by side (8 for the menus). At 1280 720, 1024 640, and with TOUCH=1 at 390 844 and 844 390 |
 | `tools/sheet.py`, `tools/diff.py` | Contact sheet, image difference |
 
 A headless browser renders at about 1 fps, so fades and countdowns take many real seconds: wait for state, never for time, or step the campaign by hand with `camp().update(1/60)`. `?dev` in the URL turns the loop off. It cannot judge real frame rate, sound or handling feel: say so instead of guessing.
@@ -160,6 +161,8 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 | js/menu.js, campaign.css | Campaign screens and HUD, keyboard focus. `SCREENS`, `mapScreen`, `drawMap`, `hud` |
 | styles/city.css | The one look of the campaign's menus, Living city, over campaign.css (`data-look="city"` set in menu.js) |
 | js/title.js | The start screen's picture: the player's car drives itself, `SPOTS` and `SHOTS`. `S.show` is true meanwhile |
+| js/aside.js | The pieces of the HUD step out of each other's way, six times a second: `ORDER` (who keeps its place), `NARROW` (who only goes up and down), `place` (pure, Node). Messages over a menu go beside the panel or into its head |
+| js/pins.js | The pins of the full map spread out: `spread` (pure, Node), with a rank for each pin; what finds no room becomes a dot or waits until the map is nearer |
 | js/setup.js, js/drift.js, js/tuner.js, tuner.css | Car setup (data and limits), what the mechanic reads from your driving and the slide gauge's data, the setup screen |
 | js/gen.js | Gen for a night: what he notes while you drive, what he says about it, the search for a setup (`work`) and for parts (`fitting`), all as generators run a few ms a frame. Saved as `state.gen`, only once hired. Screens and the road line: js/tuner.js. `LAP`'s bends are a copy of the loop's: tools/gen.mjs checks them |
 | js/workshop.js, js/workshop/room.js | The garage screens' place: Night Owl Tuning, its lamps, mirror floor, a camera view for each screen (`focus(what, level)`, called by menu.js `preview`) and the stand that shows a part. The dealer still stands on the street |
@@ -394,7 +397,7 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 - `P.legend` must be called every frame it sounds; `camp.legend.room` takes your own engine down.
 - A stamp is a rule over the save: something that renames or drops a saved field changes what is inked. Run `tools/stamps.mjs`. Never add a count only for a stamp.
 - A new stamp id is fine; never reuse or rename one, `state.stamps.got` holds them. A removed one makes `reads` refuse an older file.
-- The phone's pause menu has five signs across on its side once there are thirteen (end of stamps.css).
+- More than ten signs in the pause menu stand in two even rows, three across on an upright phone (end of styles/city.css). It holds sixteen; look at it at all sizes when a sign is added.
 - A new marker, find or building near a road: `tools/cats.mjs` wants every cat 30 m clear of them, and `page/cats.js PART=clear` wants nothing inside a cat or between it and the road. Run `clear` after changing a district.
 - `perches` in js/finds.js: where walkers keep to the far side of a cat. Empty outside the campaign.
 - `CAR_IDS` is the seven. Something for every car that can be bought needs `[...CAR_IDS, ...LOT_IDS]`.
@@ -473,6 +476,8 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 - The ring is closed to traffic in the cups: five rivals at even pace and traffic made the result chance.
 - A car entered in a cup under way (`state.cup.car`) cannot be sold (js/sell.js `canSell`): something new that holds on to a car id needs a line there.
 - Three things lend the player a car: jump into traffic, the dealer's test drive (`camp.tdrive`) and the driving school (`camp.school`). Wherever campaign.js or main.js asks one of them, it asks all three.
+- A new piece of the HUD needs a line in `ORDER` (js/aside.js) and a situation in tools/page/overlap.js, or it may lie over another. js/aside.js moves pieces by their margins: never set a margin from script on something in `ORDER`, and do not animate one.
+- A piece with no room gets the class `no-room` and is not seen until there is some: what must always be seen belongs near the top of `ORDER`.
 - A placeholder cars file (cars-stub.js) and districts/stub.js document the interfaces; 2d-prototype/ is the first version, kept for reference.
 
 ## Saving usage

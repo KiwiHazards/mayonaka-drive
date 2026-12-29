@@ -16,6 +16,23 @@ Newest part: lessons and How to play, a clean screen while driving, the race map
 
 
 
+## Nothing over anything else (29 December 2026, not on `main` yet)
+The owner asked for a UI where things do not overlap. Every menu (by pressing every button, new and full save) and 84
+situations on the road were measured with `tools/page/overlap.js` at 1280 720, 1024 640, 390 844 and 844 390 (the last two by
+touch; the menus not at 1024 640). Before: 14, 18, 22 and 27 pairs of HUD pieces lay over each other, and messages covered buttons in
+nearly every menu. Now none at any of these sizes.
+- **On the road** the pieces make room for each other (`js/aside.js`): turn card, messages, cards, police, radio lines, gauges.
+- **Menus**: messages stand beside the panel or in its head for a moment, the save icon at the top right.
+- **Pause menu**: fourteen signs did not fit; now two even rows with the chapter's panel in view, on phones too.
+- **Full map**: pins no longer pile up in the city centre. They move aside with a thin line, or become dots (`js/pins.js`).
+- Also: "undefined." on the HUD at the start of a patrol, "undefined" in the map's list at the driving school, car tags on top of
+  each other when choosing whose car to take, the cost line of the chase report.
+
+On a phone on its side with everything up at once there is not room for all: then the skill line, a message or, in the drift
+events of the pass, the turn card waits. Casual mode is pixel for pixel what it was. `tools/patrol.mjs` fails one check, on
+`main` too: its list of later events is out of date.
+Judged from pictures and measurements only, not on a real phone.
+
 ## Cars as records (task 53 part A)
 **Cars as records (task 53, part A).** Every car that can be bought is one record in `js/cars/<id>.js`, listed by one line in
 `js/cars/index.js` and read through `js/carlist.js`. The tables that were kept by car (CAR_STATS, the engine swaps, the car

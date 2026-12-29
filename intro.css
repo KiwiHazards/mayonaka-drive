@@ -666,3 +666,12 @@ body:not(.intro) #intro {
     display: none;
   }
 }
+/* over a menu: at the top right, outside the panel's head, and the frame counter waits for the road */
+.camp.menu #corner {
+  left: auto;
+  right: 10px;
+  top: 6px;
+}
+.camp.menu #fps {
+  display: none;
+}

@@ -34,6 +34,7 @@ import { zoneRecords } from './zones-world.js';
 import { schoolPause, schoolRecords, schoolResult, schoolScreen } from './school-ui.js';
 import { isPrize, paintsOf } from './school.js';
 import { TOOLS, POLICE, trunk } from './toolbox.js';
+import { createAside } from './aside.js';
 import { meetScreens } from './meet.js';
 import {
   GAUGES,
@@ -2212,6 +2213,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     ctx.from = null;
     focus(want);
     if (screen === 'starter') veil.querySelector('.cm-primary')?.scrollIntoView({ block: 'nearest' }); // a phone on its side has room for little else
+    if (pops.childElementCount) aside.step(0, true); // a message that is up finds its place beside the new screen
   }
   /** After a race: the film of it (js/replay.js), and back to this screen */
   function watchIt(el, screen, arg) {
@@ -2548,7 +2550,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
   function hud(st) {
     vis(hudEl, !!st);
     gps.hud(st);
-    if (!st) return;
+    if (!st) return aside.step(performance.now(), stack.length > 0);
     trainHud.set(st.train);
     const racing = st.mode !== 'roam',
       type = st.type;
@@ -2700,7 +2702,9 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     H.money.classList.toggle('calm', now > (H.cashTill || 0));
     if (st.nitro != null) fill(H.nitroFill, st.nitro);
     set(H.nitro, 'dry', !!st.dry, v => H.nitro.classList.toggle('dry', v));
+    aside.step(now);
   }
+  const aside = createAside({ stage: document.getElementById('stage'), pops, root }); // nothing over anything else
   const slide = createSlideGauge({ h }),
     ride = createRide({ h });
   hudEl.append(slide.el, ride.el);
@@ -2708,6 +2712,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     const p = h('div', { class: 'cm-pop ' + kind, text: msg });
     pops.append(p);
     while (pops.childElementCount > 3) pops.firstChild.remove();
+    aside.step(0, stack.length > 0);
     setTimeout(() => p.remove(), 1600);
   }
 
@@ -2725,6 +2730,8 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     /** The keyboard's place in the menu, taken again after something lay over it */
     focus: () => focus(focusables().find(e => e.dataset.k === lastFocus || e.dataset.first != null) || focusables()[0]),
     hud,
+    /** Every piece of the HUD at the place its style gives it */
+    unstack: () => aside.clear(),
     pop,
     gps,
     settingsSlot,

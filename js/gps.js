@@ -6,6 +6,7 @@ import { areas as tips } from './stash.js';
 import { pawNear, onMap as catsOnMap, has as hasCat } from './cats.js';
 import { ZONES, gates, starsOf, unit } from './zones.js';
 import { createTurn, createMapLine } from './leadline.js';
+import { spread, DOT } from './pins.js';
 
 const SVGNS = 'http://www.w3.org/2000/svg';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -1226,7 +1227,18 @@ export function createGps(kit) {
       );
       const road = roadOf(x),
         p = plan(road, x.s);
-      pins.push({ b, key, x: p.x, y: p.y, a: p.a, aside });
+      const dot = pick !== key && /^(locked|trap|zone)/.test(cls);
+      b.classList.toggle('dot', dot);
+      pins.push({
+        b,
+        key,
+        x: p.x,
+        y: p.y,
+        a: p.a,
+        aside,
+        dot,
+        rank: pick === key ? 0 : cls === 'open' ? 1 : dot ? 4 : cls === 'done' ? 3 : 2,
+      });
       el.append(b);
     };
     for (const t of TRAPS) pin(t, 'trap', 'trap', t.id, t.name, true);
@@ -1388,26 +1400,9 @@ export function createGps(kit) {
       for (const p of catsOnMap()) if (hasCat(career.state, p.cat.id)) paw(g, X(p.x), Y(p.y), w < 420 ? 4.5 : 5.5);
 
       // things on the map, then labels that keep clear of them and of each other
-      const ps = el.querySelector('.cm-pin')?.offsetWidth || 24,
+      const ps = el.querySelector('.cm-pin:not(.dot)')?.offsetWidth || 24,
         boxes = [];
       const block = (x, y, bw, bh) => boxes.push([x - bw / 2, y - bh / 2, x + bw / 2, y + bh / 2]);
-      for (const p of pins) {
-        let x = X(p.x),
-          y = Y(p.y);
-        if (p.aside) {
-          // shops and traps sit beside the road, on the side towards the middle of town
-          let nx = Math.cos(p.a),
-            ny = Math.sin(p.a);
-          if (nx * p.x + ny * p.y > 0) ((nx = -nx), (ny = -ny));
-          x += nx * ps * 0.8;
-          y += ny * ps * 0.8;
-        }
-        const on = x > 4 && x < w - 4 && y > 4 && y < ht - 4;
-        p.b.hidden = !on;
-        p.b.style.left = x + 'px';
-        p.b.style.top = y + 'px';
-        if (on) block(x, y, ps, ps);
-      }
       const mark = (node, place, dy = 0) => {
         if (!node) return;
         const p = plan(place.road, place.s, place.lat),
@@ -1428,6 +1423,38 @@ export function createGps(kit) {
           o = el.getBoundingClientRect();
         boxes.push([r.left - o.left, r.top - o.top, r.right - o.left, r.bottom - o.top]);
       }
+      const spots = pins.map(p => {
+          let x = X(p.x),
+            y = Y(p.y);
+          if (p.aside) {
+            // shops and traps sit beside the road, on the side towards the middle of town
+            let nx = Math.cos(p.a),
+              ny = Math.sin(p.a);
+            if (nx * p.x + ny * p.y > 0) ((nx = -nx), (ny = -ny));
+            x += nx * ps * 0.8;
+            y += ny * ps * 0.8;
+          }
+          return { x, y, rank: p.rank, dot: p.dot };
+        }),
+        put = spread(spots, ps, { w, h: ht }, boxes);
+      g.lineWidth = 1.5;
+      g.strokeStyle = '#a99bc4';
+      pins.forEach((p, i) => {
+        const o = put[i];
+        p.b.hidden = o.off;
+        if (o.off) return;
+        p.b.style.left = o.x + 'px';
+        p.b.style.top = o.y + 'px';
+        p.b.classList.toggle('dot', o.dot);
+        if (Math.hypot(o.x - spots[i].x, o.y - spots[i].y) > 6) {
+          // moved aside: a thin line to where it belongs
+          g.beginPath();
+          g.moveTo(spots[i].x, spots[i].y);
+          g.lineTo(o.x, o.y);
+          g.stroke();
+        }
+        block(o.x, o.y, o.dot ? DOT : ps, o.dot ? DOT : ps);
+      });
       const labels = [];
       const label = (text, x, y, px, col, tries = [[0, 0]]) => {
         g.font = `${px}px ${FONT}`;
@@ -1621,7 +1648,7 @@ export function createGps(kit) {
         const sub = x.e
           ? `${x.e.boss ? 'Boss duel' : kit.typeName(x.e)} · ${areaOf(x.e)}`
           : x.shop
-            ? `${{ garage: 'Tuning shop', dealer: 'Car dealer', bar: 'Jazz bar', meet: 'Car meet' }[x.shop.kind]} · ${areaOf(x.shop)}`
+            ? `${{ garage: 'Tuning shop', dealer: 'Car dealer', bar: 'Jazz bar', meet: 'Car meet', school: 'Driving school' }[x.shop.kind]} · ${areaOf(x.shop)}`
             : x.zone
               ? `${x.zone.kind === 'drift' ? 'Drift' : 'Speed'} zone · ${areaOf(x.at)}`
               : `Speed trap · ${areaOf(x.trap)}`;
