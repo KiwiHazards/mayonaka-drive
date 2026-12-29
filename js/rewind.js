@@ -206,7 +206,7 @@ const BODY = {
   STREET = { pos: ['u', 'e', 'x', 'z'], ang: ['h'], num: 'to ve spin stuck back turn slip lift k'.split(' '), bool: [] },
   RACE = { pos: ['u', 'e', 'gone'], num: ['off', 'against', 'left'], bool: ['wrong'] },
   DUO = { num: ['score', 'sore', 'touches', 'lost', 'rate', 'gap'] },
-  TAKE = ['n', 't', 'cool', 'wait', 'who', 'lat', 'cs', 'cl'], // takedowns, and the slow shot
+  TAKE = ['n', 't', 'cool', 'wait', 'who', 'lat', 'cs', 'cl', 'kind'], // takedowns, and the slow shot
   HIM = { pos: ['T', 's', 'lat'], ang: ['psi'], num: 'rate ease off v vl slide brake waited tape'.split(' ') },
   LOG = { num: ['t', 'calm', 'side', 'held', 'pull', 'mean', 'ref', 'steady'], bool: ['sliding', 'spun'] },
   AGO = ['clutch', 'hand', 'brake', 'lift', 'flick'],
@@ -530,6 +530,7 @@ export class Rewind {
     if (police.state === 'warn' || police.state === 'chase') return 'Not during a police chase';
     if (c.mode === 'roam') {
       if (c.ramps.on) return 'Not on a slip road';
+      if (ROAD[c.road]?.far) return 'Not on this road yet'; // a road of the big map: its traffic is not on the tape
       if (c.battle.on || c.battle.shut) return 'Not in a battle';
       return E.lesson?.() || c.meet.on || c.finds.busy || c.door.busy ? '' : null;
     }

@@ -39,19 +39,10 @@ import {
 import { fitted } from './fitted.js';
 import { MYTH_DETAIL, mythArt, mythKit, mythPaint, mythSpecs } from './mythcars.js';
 import { isMyth } from './myths.js';
-import { LOT_DETAIL, LOT_WHEELS, lotSpecs, lotWheel } from './lotcars.js';
-import { LOT_IDS, isLot } from './lot.js';
+import { EXTRA_IDS, FIRST_IDS, recordOf, rows, shapeOf } from './carlist.js';
 const PI = Math.PI;
 
-export const CARS = [
-  { id: 'momo', name: 'Hoshi Momo Turbo', jp: '星モモ ターボ' },
-  { id: 'tsubame', name: 'Hayama Tsubame GT', jp: '葉山ツバメGT' },
-  { id: 'royale', name: 'Ginza Royale', jp: '銀座ロイヤル' },
-  { id: 'kagero', name: 'Kitano Kagero 180', jp: '北野カゲロウ180' },
-  { id: 'suisei', name: 'Musashi Suisei RS', jp: '武蔵スイセイRS' },
-  { id: 'raiden', name: 'Kitano Raiden R', jp: '北野ライデンR' },
-  { id: 'gekko', name: 'Aoyama Gekko', jp: '青山ゲッコー' },
-];
+export const CARS = FIRST_IDS.map(id => ({ id, name: recordOf(id).stats.name, jp: recordOf(id).stats.jp })); // each in its own file (js/cars)
 export const PAINTS = [
   { name: 'Pearl', jp: '真珠', hex: '#f0e6dc' },
   { name: 'Signal red', jp: '赤', hex: '#c81e28' },
@@ -689,13 +680,17 @@ const SPEC = {
 };
 // the three nobody sells (js/mythcars.js): rows of their own, built like the rest
 Object.assign(SPEC, mythSpecs(G));
-// and those of the second-hand lot (js/lotcars.js)
-Object.assign(SPEC, lotSpecs(G));
+/** Marks what several cars share, so that letting one of them go leaves it alone */
+const shared = v => {
+  for (const x of v?.isBufferGeometry || v?.isMaterial ? [v] : v && typeof v === 'object' ? Object.values(v) : [])
+    if (x?.isBufferGeometry || x?.isMaterial) x.userData.kept = true;
+  return v;
+};
 const memo = new Map(),
   spares = new Map(),
   once = (key, make) => {
     const m = sparing && !memo.has(key) ? spares : memo;
-    if (!m.has(key)) m.set(key, make());
+    if (!m.has(key)) m.set(key, shared(make()));
     return m.get(key);
   };
 // a car built as a spare (the ghost) takes what the game has made but adds nothing to it
@@ -709,14 +704,19 @@ const spared = f => {
     sparing = was;
   }
 };
-const shellOf = id => once('shell ' + id, () => (id === 'royale' ? heroShell() : new Shell(SPEC[id].shell)));
+// a later car's body is in its own file (js/cars), drawn with these tools and made the first time that car is shown
+const KIT = { clamp, lerp, Shell, patch, both, lathe, span, ribbon, pad, blob, limb, curve, cross, norm, LAMP, RED, AMBER, G },
+  ownOf = id => (recordOf(id)?.body ? once('own ' + id, () => recordOf(id).body(KIT)) : null),
+  /** The shell and what hangs on it: one of this file's, or the car's own */
+  specOf = id => SPEC[id] || ownOf(id)?.spec;
+const shellOf = id => once('shell ' + id, () => (id === 'royale' ? heroShell() : new Shell(specOf(id).shell)));
 const artOf = () =>
   once('art', () => {
     const a = newArt();
     a.plates = {};
     // the lot's plates last, so that no other picture on the sheet moves
     const plate = id => {
-      const [area, kana, no, bg = '#e9efe6', fg = '#0a4a2c'] = SPEC[id].plate;
+      const [area, kana, no, bg = '#e9efe6', fg = '#0a4a2c'] = SPEC[id]?.plate || recordOf(id).tag;
       a.plates[id] = a.atlas.draw(66, 33, (g, w, h) => {
         g.fillStyle = bg;
         g.fillRect(0, 0, w, h);
@@ -727,7 +727,7 @@ const artOf = () =>
         Atlas.text(g, no, 12, 11, fg, 20);
       });
     };
-    for (const id in SPEC) if (!isLot(id)) plate(id);
+    for (const id in SPEC) plate(id);
     a.myth = mythArt(a.atlas);
     a.turbo = a.atlas.draw(31, 7, g => {
       g.fillStyle = '#ffffff';
@@ -741,7 +741,7 @@ const artOf = () =>
         '00100001110010001011110001110',
       ].forEach((r, y) => [...r].forEach((c, x) => c === '1' && g.fillRect(x + 1, y, 1, 1)));
     });
-    LOT_IDS.forEach(plate);
+    for (const id of EXTRA_IDS) if (recordOf(id).tag) plate(id);
     return a;
   });
 
@@ -1140,7 +1140,7 @@ function coach(S, c, at, id, coarse) {
   k.bak = bak;
   k.scr = scr;
   k.at = at;
-  (DETAIL[id] || MYTH_DETAIL[id] || LOT_DETAIL[id])(k, S, c, at, coarse);
+  (DETAIL[id] || MYTH_DETAIL[id] || ownOf(id).detail)(k, S, c, at, coarse);
   if (c.pods) podWells(m, S, c.pods, id, coarse);
   return m;
 }
@@ -1890,7 +1890,7 @@ function wingMesh(id, i) {
     g = S.g,
     m = new Mesher(),
     eR = edge(S, false),
-    hatch = id === 'momo' || id === 'hakobi' || id === 'shirakaba',
+    hatch = !!recordOf(id)?.wing?.hatch,
     blade = (y, z, w, ch, { drop = 0.012, plate = 0.1, tilt = 0.1, col = HI } = {}) => {
       m.set(...col);
       const P = [
@@ -1978,7 +1978,7 @@ function wingMesh(id, i) {
     m.box(0, y + 0.206, z + 0.004, 0.3, 0.012, 0.006, '');
     return m;
   }
-  const H = { tsubame: 0.2, kagero: 0.24, suisei: 0.26, raiden: 0.3, gekko: 0.26, royale: 0.2, shinkiro: 0.24 }[id];
+  const H = recordOf(id)?.wing?.tall;
   blade(y + H, z - 0.02, W * 1.02, 0.25, {
     plate: 0.165,
     tilt: 0.2,
@@ -1994,7 +1994,7 @@ function wingMesh(id, i) {
   return m;
 }
 /** Wheels, outer face to +x, all drawn for a .31 m tyre and scaled. Returns [tyre and rim, spokes blurred by speed] */
-function wheelMesh(style, coarse) {
+function wheelMesh(style, coarse, own) {
   const m = new Mesher(),
     seg = 28,
     q = (r, a, x, w = 0) => [x, Math.cos(a) * r - Math.sin(a) * w, Math.sin(a) * r + Math.cos(a) * w],
@@ -2025,9 +2025,9 @@ function wheelMesh(style, coarse) {
         dial: SIL,
         five: SIL,
         deep: GOLD,
-      }[style] || LOT_WHEELS[style].sp,
-    lipC = LOT_WHEELS[style]
-      ? LOT_WHEELS[style].lip
+      }[style] || own.wheels[style].sp,
+    lipC = own
+      ? own.wheels[style].lip
       : style === 'dish'
         ? WHT
         : style === 'oni' || style === 'claw'
@@ -2184,7 +2184,7 @@ function wheelMesh(style, coarse) {
     m.set('#0b0a0e');
     for (let i = 0; i < 3; i++) spoke((i / 3) * 2 * PI, 0.07, 0.125, 0.006, 0.009, on(0.07) + 0.002, on(0.125) + 0.002, 0.25, 0.002);
   }
-  if (LOT_WHEELS[style]) lotWheel(m, style, { q, spoke, coarse, X });
+  if (own) own.wheel(m, style, { q, spoke, coarse, X });
   m.set(...(style === 'deep' ? SIL : style === 'oni' || style === 'claw' ? lipC : sp));
   lathe(
     m,
@@ -2227,15 +2227,17 @@ function wheelMesh(style, coarse) {
   return [m.build(), b.build()];
 }
 const wheelGeo = (id, i, coarse) => {
-  const style = i === 1 ? 'five' : i === 2 ? 'deep' : id === 'royale' ? 'royale' : SPEC[id].stock;
-  return once(`wheel ${style} ${!!coarse}`, () =>
+  const style = i === 1 ? 'five' : i === 2 ? 'deep' : id === 'royale' ? 'royale' : specOf(id).stock,
+    own = ownOf(id)?.wheels?.[style] ? ownOf(id) : null; // a wheel of the car's own (js/cars)
+  // a wheel of its own goes when the last car of that shape does (letGo)
+  return once(`${own ? 'ownwheel ' + id : 'wheel'} ${style} ${!!coarse}`, () =>
     style === 'royale'
       ? coarse
         ? wheelMesh('deep', true)
         : (W => {
             return [W.t.build(), W.s.build(), W.b.build()];
           })(heroWheel())
-      : wheelMesh(style, coarse),
+      : wheelMesh(style, coarse, own),
   );
 };
 
@@ -2325,27 +2327,12 @@ function hazeMesh(S, c) {
   });
   return m;
 }
-const TAIL = {
-  momo: { s: 0.7, y: 0.52 },
-  tsubame: { s: 0.74, y: 0.58 },
-  kagero: { s: 0.8, y: 0.59 },
-  suisei: { s: 0.8, y: 0.5 },
-  raiden: { s: 0.8, y: 0.62 },
-  gekko: { s: 0.85, y: 0.6 },
-};
-const LAMPS = {
-  momo: { head: [0.5, 0.615], tail: [0.63, 0.72] },
-  tsubame: { head: [0.475, 0.76], tail: [0.6, 0.72] },
-  kagero: { head: [0.5, 0.745], tail: [0.6, 0.68] },
-  suisei: { head: [0.55, 0.6], tail: [0.6, 0.585] },
-  raiden: { head: [0.6, 0.6], tail: [0.56, 0.73] },
-  gekko: { head: [0.56, 0.52], tail: [0.6, 0.69] },
-  royale: { head: [0.56, 0.6], tail: [0.56, 0.74] },
-};
+const TAIL = rows('tail'), // each car's are in its own file (js/cars)
+  LAMPS = rows('lamps');
 /** Wheel positions, tyre radius, exhausts and lamps in car space, for smoke, sparks and light trails */
 function specsOf(id) {
   const S = shellOf(id),
-    c = SPEC[id],
+    c = specOf(id),
     l = LAMPS[id] || c.lamps,
     r = c?.tyre || 0.31,
     wx = c?.wx || [0.728, 0.728],
@@ -2422,11 +2409,87 @@ function dress(id, group, body, skin, swap, coarse) {
   };
 }
 
+// ---------- a car is made when it is first shown, and let go when it has not been for a while ----------
+const live = new Map(); // by shape: how many cars of it stand built
+const standing = new Map(), // the same by shape and kind (hero or rival), and the most there ever were at once
+  most = new Map();
+/** A car built in place of one let go draws no chance: three.js names what it makes from Math.random, and the traffic's numbers
+ *  must be the ones they would be had no car ever been let go */
+function apart(make) {
+  const theirs = Math.random;
+  let s = 1;
+  Math.random = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  try {
+    return make();
+  } finally {
+    Math.random = theirs;
+  }
+}
+/** What is kept for all cars of one shape: its rival body, wings, underglow, wheels of its own */
+const ofShape = (key, id) => {
+  const [kind, who] = key.split(' ');
+  return who === id && ['rival', 'wing', 'under', 'ownwheel'].includes(kind);
+};
+/** Gives h.dispose(): the car leaves the scene, and its geometry, materials and painted design leave the graphics card. What it
+ *  shares with others of its shape goes with the last of them. Whoever built it must not use it again */
+function mortal(h, id) {
+  live.set(id, (live.get(id) || 0) + 1);
+  h.dispose = () => {
+    if (h.gone) return;
+    h.gone = true;
+    h.release?.(); // bought parts' bodywork, counted by js/fitted.js
+    let top = h.group;
+    while (top.parent) top = top.parent;
+    h.group.removeFromParent();
+    const mats = new Set(),
+      guests = [],
+      used = new Set(); // what something else in the scene draws with too, such as the shadow under every car
+    h.group.traverse(o => o.userData.guest && guests.push(o)); // not the car's own: the gauges on the dashboard go from car to car
+    for (const o of guests) o.removeFromParent();
+    if (top !== h.group)
+      top.traverse(o => {
+        if (o.geometry) used.add(o.geometry);
+        for (const m of [].concat(o.material || [])) used.add(m);
+      });
+    h.group.traverse(o => {
+      if (o.geometry && !o.geometry.userData.kept && !used.has(o.geometry)) o.geometry.dispose();
+      for (const m of [].concat(o.material || [])) if (!m.userData.kept && !used.has(m)) mats.add(m);
+    });
+    for (const m of mats) {
+      m.uniforms?.uDesign?.value.dispose(); // custom paint (js/livery.js): the one picture a car has of its own
+      m.dispose();
+    }
+    standing.set(h.kind, standing.get(h.kind) - 1);
+    live.set(id, live.get(id) - 1);
+    if (live.get(id)) return;
+    for (const map of [memo, spares])
+      for (const [key, v] of map)
+        if (ofShape(key, id)) {
+          for (const g of v?.isBufferGeometry ? [v] : Object.values(v || {})) if (g?.isBufferGeometry) g.dispose();
+          map.delete(key);
+        }
+  };
+  return h;
+}
+/** How many cars stand built, by shape (for the checks) */
+export const built = () => Object.fromEntries([...live].filter(([, n]) => n));
+/** The names of what is kept to be shared (for the checks) */
+export const kept = () => [...memo.keys(), ...spares.keys()];
+
 export function buildCar(id, { detail = 'hero', spare = false } = {}) {
   if (!spare) {
     const found = findOf(id); // a found car is its model, dressed as itself
     if (found) return dressFind(buildCar(found.model, { detail }), found);
-    return detail === 'rival' ? buildRival(id) : buildHero(id);
+    const shape = shapeOf(id), // whose body it wears: its own, but for a record that names another's
+      kind = shape + (detail === 'rival' ? ' rival' : ' hero'),
+      make = () => (detail === 'rival' ? buildRival(shape, id) : buildHero(shape, id)),
+      n = (standing.get(kind) || 0) + 1,
+      again = n <= (most.get(kind) || 0); // it only takes the place of one let go earlier
+    standing.set(kind, n);
+    most.set(kind, Math.max(n, most.get(kind) || 0));
+    const h = mortal(again ? apart(make) : make(), shape);
+    h.kind = kind;
+    return h;
   }
   return spared(() => {
     const h = buildCar(id, { detail }),
@@ -2436,14 +2499,15 @@ export function buildCar(id, { detail = 'hero', spare = false } = {}) {
   });
 }
 
-function buildHero(id) {
+/** id: the shape to build. as: the car it is, for its own figures */
+function buildHero(id, as = id) {
   const S = shellOf(id),
     specs = specsOf(id);
   let h,
     pods = null;
   if (id === 'royale') h = createHero();
   else {
-    const c = { ...SPEC[id], id },
+    const c = { ...specOf(id), id },
       g = S.g,
       art = artOf(),
       ly = g.yt(g.zt[0]) - 1.288,
@@ -2536,10 +2600,10 @@ function buildHero(id) {
     };
     h.campaign(false);
   }
-  h.id = id;
+  h.id = as;
   h.specs = specs;
   h.setLook = dress(id, h.group, body, skin, swap, false);
-  h.setParts = (isMyth(id) ? mythKit : fitted)(id, {
+  h.setParts = (isMyth(id) ? mythKit : fitted)(as, {
     group: h.group,
     body,
     skin,
@@ -2549,7 +2613,7 @@ function buildHero(id) {
     coarse: false,
     car: h,
     edge: front => edge(S, front),
-    pods: SPEC[id]?.pods,
+    pods: specOf(id)?.pods,
   });
   if (id !== 'royale') {
     h.paints = PAINTS;
@@ -2558,6 +2622,7 @@ function buildHero(id) {
   }
   attach(THREE, h);
   const fit = h.setParts;
+  h.release = fit.free;
   h.setParts = parts => {
     fit(parts);
     h.setDesign(parts?.design); // custom paint comes with the parts (career.worn)
@@ -2580,7 +2645,7 @@ function rivalParts(id) {
       const S = shellOf(id),
         art = artOf(),
         g = S.g,
-        c = id === 'royale' ? { L: 4.65, Wd: 1.69, tyre: 0.31, kw: 1, wx: [0.728, 0.728], c: 0.835, ar: 0.93 } : { ...SPEC[id], id },
+        c = id === 'royale' ? { L: 4.65, Wd: 1.69, tyre: 0.31, kw: 1, wx: [0.728, 0.728], c: 0.835, ar: 0.93 } : { ...specOf(id), id },
         m = id === 'royale' ? mirrorShells(heroBody(S, { ...art.at, ...art.ca }), id, mirrorAt(S), HI, true) : coach(S, c, art, id, true),
         specs = specsOf(id);
       if (c.pods) {
@@ -2643,7 +2708,7 @@ function rivalParts(id) {
     }
   });
 }
-function buildRival(id) {
+function buildRival(id, as = id) {
   const { c, S, specs, body: bg, glass, light } = rivalParts(id),
     art = artOf(),
     group = new THREE.Group(),
@@ -2691,7 +2756,7 @@ function buildRival(id) {
     },
     h = {
       group,
-      id,
+      id: as,
       specs,
       anchors: seat,
       paints: PAINTS,
@@ -2726,7 +2791,7 @@ function buildRival(id) {
       },
     };
   h.setLook({});
-  h.setParts = (isMyth(id) ? mythKit : fitted)(id, {
+  h.setParts = (isMyth(id) ? mythKit : fitted)(as, {
     group,
     body,
     skin,
@@ -2739,5 +2804,6 @@ function buildRival(id) {
     pods: c.pods,
     kw: c.kw,
   });
+  h.release = h.setParts.free;
   return h;
 }

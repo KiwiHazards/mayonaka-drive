@@ -5,7 +5,9 @@ Last updated 29 December 2026.
 Repository: https://github.com/KiwiHazards/mayonaka-drive (public), default branch `main`.
 
 ## Live
-Website, https://kiwihazards.github.io/mayonaka-drive/ (what is on `main`): since 29 December 2026 with tasks 46 to 52 (three second-hand cars, the driving school, zones, the stamp book, lucky cats, night cups, test drives with the dyno and selling; see "Tasks 46 to 52 joined" below). Since 24 December 2026 with film replays, night taxi, one save on every device, takedowns, custom paint, cars that remember, the mystery rival, your own keys, last train, slide boost, the gutter trick, pick your own way, seasons, jump into traffic, the second car meet and follow the sound (the owner has listened to its engine and likes it). Nothing else here has been judged by a person for feel, sound or frame rate.
+Since 29 December 2026 the website also has tasks 46 to 52 and, from the same day, the slip road fix, the police radio and chase report (task 54 part A), cars as records with the dealer in groups (task 53 part A) and the first road of the big map, the Chuo Expressway (task 45 part A). None of it has been judged by a person for feel, sound or frame rate.
+
+Website, https://kiwihazards.github.io/mayonaka-drive/ (what is on `main`): since 24 December 2026 with film replays, night taxi, one save on every device, takedowns, custom paint, cars that remember, the mystery rival, your own keys, last train, slide boost, the gutter trick, pick your own way, seasons, jump into traffic, the second car meet and follow the sound (the owner has listened to its engine and likes it). Nothing else here has been judged by a person for feel, sound or frame rate.
 
 Two artifacts are called "Mayonaka drive: Tokyo", one in each of the owner's accounts. A Claude session reaches only the one of its own account; the other answers "not found".
 - https://claude.ai/artifact/GJPEsApWwxb2zoU4AJbgwU (slug `7be66de6-1979-4d86-8b72-dff940cf1113`, private to its owner). Version `1798570914-bd38`, updated on 29 December 2026: the same game as the website with tasks 46 to 52. Before that it held the build of commit 565ea0f.
@@ -14,6 +16,75 @@ Newest part: lessons and How to play, a clean screen while driving, the race map
 
 
 
+## Cars as records (task 53 part A)
+**Cars as records (task 53, part A).** Every car that can be bought is one record in `js/cars/<id>.js`, listed by one line in
+`js/cars/index.js` and read through `js/carlist.js`. The tables that were kept by car (CAR_STATS, the engine swaps, the car
+book's pages, HULL, the setup sheets, door lines, mirrors, pop-up lamps, where bought parts go, wing heights, lamps, ride
+comfort, the pink slip handicap, the plate's text, the roof spot) are built from the records under their old names. The lot's
+three have their body, wheels, cabin and events in their own files too (`js/lotcars.js` and `js/lotcabins.js` are gone); the
+seven keep their bodies in js/fleet.js and their cabins in js/interiors.js, under the same id.
+`CAR_IDS` is still the seven. `LOT_IDS` now means every car beyond the seven; `isUsed(id)` says whether one is second-hand.
+Each record has `roof: { y, z, half }`, the flat top of the model as measured, for whatever is put on a roof later (task 54).
+
+A car is built when it is first shown and let go when it has not been for a while. In the garage and at the dealer the car
+being looked at, your own, the coupe of casual mode and the last three others stay; on the road only the first three do.
+Rival cars: the ten handed out last stay, the rest are let go each time free roam begins (behind the fade). A car built in the
+place of one let go draws no chance numbers, so traffic is what it would have been.
+
+The dealer lists its cars in groups (`js/dealer.js`): New 新車, Second-hand 中古車, Imports 輸入車. The names stand in one row
+at the top that scrolls sideways when it must; under it are the cars of the open group, which scroll with the panel. A group
+with no car is not shown, so there are two today. Imports open with chapter 4 (`GROUPS` in js/carlist.js).
+
+Engine voices are rows in `js/voices.js`. Five new ones exist and no car uses them yet: `carb6`, `flat6`, `v8`, `v12`,
+`triple`. The owner has not heard them: sound files are made by `node tools/car.mjs browser PART=sound`.
+
+`node tools/car.mjs [ID]` and `node tools/car.mjs browser [ID]` are the one test of a whole car, in Node and in the game.
+
+Not done in part A, measured and not run: docs/reports/53a.md. In short: the seven keep their bodies in js/fleet.js, ten dealer visits were counted (not forty), and nobody has heard the five new voices.
+
+## The big map, part A (task 45)
+- js/places.js is the list of places: number, kind, roads, neighbours, how heavy, whether it is kept. `di` 0 to 5 are what
+  they were. A far place (`kind: 'far'`) is built on the way there and taken down afterwards.
+- The first one is the Chuo Expressway (`di` 6, road `chuodo`): out of the west tunnel backwards from Shinjuku or
+  Yasukuni-dori in the kerb lane (lat above 3.75), 6 km to a shut end, and back into the same joint (inner lane to
+  Shinjuku, kerb lane to Yasukuni-dori). Free roam only: in an event or a jump the branch is shut (`swap` in campaign.js).
+- It is `lonely`: no police, battles, takedowns, story cars, jump-in or blackout. No events, markers, shops or finds.
+- Driving uses the pass's hill physics (`far` as `hill` in `Campaign.drive`); traffic is js/fartraffic.js.
+- Nothing was added to `world` in js/rewind.js: far traffic uses the fields the ring's traffic has (the lane comes from
+  `t.lane`), and the rewind draws it through `camp.poseCar`. Not measured with `tools/page/rewind.js PART=exact`.
+- Measured (headless, software rendering, other work on the machine at the same time):
+  - draw calls out there 76 to 221 (the level run near the city with the road mirror is the dearest), 79k to 245k triangles;
+  - one build: 525 pieces over 92 to 120 frames, 270 to 660 ms in all; the longest frame of each of ten builds was
+    26, 142, 11, 23, 164, 15, 16, 11, 270 and 20 ms. The three long ones fell on a different piece each time, pieces that
+    take a few milliseconds in the other builds, so they are stalls of the machine or the garbage collector and not one
+    heavy piece. **The 50 ms limit is therefore not shown to hold in every build**: measure on a quiet machine and a phone;
+  - ten times in and out: 296 geometries, 29 textures, 37 programs after each of the last five (425, 31 and 37 inside).
+    The first four visits still add what the game makes once and keeps;
+  - through the tunnel: lat, heading and speed move 0.013 at most in the step of the change (0.013 in the old tunnel from
+    Shinjuku to the Bay), the camera against the car 0.46 to 1.13 m (0.61 to 1.13 in the old tunnel: the game's own snap);
+  - one drive out and back in traffic, 30,745 steps: 0 bad values, 0 times outside the road, 0 overlaps in traffic.
+- Nobody has driven it by hand, on a phone, or judged feel, sound or frame rate.
+
+## Joined, 29 December 2026
+On one branch (`claude/festive-rubin-7bjxoy`): the slip road fix, task 54 part A, task 45 part A, task 53 part A, and tasks 46 to 52 from `claude/ecstatic-knuth-18wlex` (second-hand lot, driving school, zones, stamp book, lucky cats, night cups, test drives, dyno, selling). Live on the website since 29 December 2026 (pushed to `main` at the owner's word).
+
+Run on the joined build, all passing: check.sh quick (physics of the seven identical to the live build), casual 0.0 in all 18 frames, keys and saves; in Node lot, car (10 cars, 193 checks), sell 300, dyno, zones, school, cups, stamps, cats, chase, places, net, taxi, legend; in the game page/testdrive.js PART=all, car.mjs browser for the Shirakaba, page/far.js PART=drive (longest frame while building 43 ms), page/chase.js PART=flow, page/school.js PART=rules, page/lot.js PART=screens.
+
+Two tests were changed for the join, not the game. page/chase.js stood on the brake pedal to be caught, which at rest is reverse into the car behind: it stands on the handbrake now. page/testdrive.js compared the model object before and after a drive, and clicked a dealer row without opening its group: it compares which car, and opens the group.
+
+Rewind is off on the Chuo Expressway ("Not on this road yet"): its traffic is not on the tape.
+
+Not run on the joined build: soaks, touch, the police, patrol and slip road tests in the game, the cups' and school's drives, events.js, rewind exact.
+
+## A chase you can hear and see (task 54 part A)
+- **One place that knows what happened.** `camp.police.wire` (js/chase.js, pure): a chase tells its story as plain events (`KINDS`: start, wave, seen, lost, found, heat, join, knock, crash, out, block, through, spikes, flat, missed, heli, tool, boxed, caught, away, warn, calm, duty, runner, end, tick). Written to from police.js, pursuit.js, tools.js and patrol.js. Between chases only `warn`, `calm` and `end` get through. `order(log)` is the grammar a test can hold a story against. Listeners draw no chance and change nothing of the drive.
+- **The police radio** (js/police-radio.js, js/police-lines.js, js/chase-ui.js): one green line at a time, three seconds, a breath between, never two. A road block, being caught and getting away cut in; small talk older than 2.5 s is dropped. 174 lines in their own file, chosen by counting, never by chance. Words come from what is true: colour and model of the car you sit in (lot cars, found cars and the three legends too), road and compass direction, speed, heat, which unit, the distance to a road block (to 50 m). The `radio` effect clicks with each, at 0.22. On a night patrol HQ talks to you instead. Settings: "Police radio: on/off" (kept on the device, `mayonaka.policeradio`).
+- **A unit that has had enough.** A police car put out now slews across the lane, half its lamp bar goes dark and the other half keeps turning, sparks at the blow, smoke as before, and it stands there until the chase ends. In free roam too: a shove that is meant (the rule js/takedown.js has: wheel held into it) that ends in a wall or traffic within two seconds puts a unit out for the rest of that chase. Heat rises by the 14 points a wreck always gave. Cars that come later are no slower.
+- **The slow shot for the police.** The takedown's 1.2 s at a third speed, only in a calm moment, never within 15 s of the last: for a unit put out, for a road block passed clean through its gap, and, from in front looking back, for the moment a free-roam chase is lost. Off with reduced motion and with the slow shot switched off.
+- **A look behind.** No mirror strip: measured, it costs too much (below). The key there was (`rear`) stays, and on a phone a finger held on the Heat box looks behind ("Hold: look behind" stands in the box).
+- **The report.** After a free-roam chase you got away from, a card at the left for nine seconds: time, top speed, units put out, road blocks passed, spikes missed, cost to the city 被害額, heat reached. Caught: the same rows on the "Pulled over" screen. The best of each is `state.chase` (only once there is one) and stands in Records. No pay beyond what `HEAT` paid. A "Shake them" keeps its own result screen and counts for nothing here.
+- **Sound.** The Interceptor has its own siren (a quick yelp, higher, a narrower horn): you hear the nearest car's, and your own on a patrol in the Interceptor. `P.blast(pan, vol)` is a heavy unit's long horn, for part D: nothing calls it yet.
+- Measured and not run: docs/reports/54a.md. Shares of escapes were compared at two heats only (the same as before in both), the nine police events were not driven again, and nobody has heard the sirens or felt the slow shots.
 ## Tasks 46 to 52 joined (29 December 2026)
 In `main` and in the first artifact above since 29 December 2026: three new cars, the driving school, zones, the stamp book, lucky cats, night cups, test drives with the dyno and selling. Each has its section below.
 
@@ -404,12 +475,15 @@ Four, free roam only, each 372 to 421 m with 12 m of height, at most 6.6 % steep
 - Built and drawn once when the campaign opens (`prepare`), about 1.3 s on the test machine. The change of world itself takes about 1 ms at most.
 - One way for traffic and routes, but they can be driven both ways. `route({lat})` leaves out an exit less than 60 m ahead unless the car is already in its lane.
 - Police follow down, up and the wrong way. About half the chases keep a car after the slip road; above 30 m/s you can shake them there.
+- Their cars and everybody else's: along the kerb lane, where an exit's car leaves it and an entry's car joins it, the ring's traffic sees them (`Onramps.kerb`) and they keep behind whoever is ahead; an entry's car waits for a gap before it moves over (`GIVE`). At the foot of an exit a car slows to its stop line and is the street's own car from there, so it takes the crossing by the street's rules. Before, both sides were blind to each other: a car from an exit was put into the middle of the crossing, into a lorry or bus that was turning there, the two waited for each other for good and every next car drove into the pile; at an entry cars moved over into a bus. `tools/page/rampcars.js` watches six places for ten minutes each: 52 s with one car in another before (29 s of them with a lorry or bus, 2.2 m deep), 0 s now; the longest wait at an exit's line is 35 s.
+- Lorries and buses take no slip road (`leaveRing`, `rise`), though they would fit: 2.6 m inside the walls and 1.7 m under the roof at the worst (`PART=models`).
 
 Open:
 - A crash into the tip of the barrier can push the car up to about 2 m in one step.
 - Where you have to turn round on a slip road (8.4 m wide) the line on the road can shift up to 3 m from one frame to the next. `tools/leadline.mjs` allows 3 m there, 1.2 m elsewhere. With other seeds a few lines in 1700 still cut an edge; main has some of those too.
 - Rivals in highway battles do not follow: the battle ends when you take an exit.
 - Not tried on a phone.
+- `where` still gives a place to an entry's car past the end of the city's half of the road. Only cars you have passed driving an entry the wrong way get there, behind you in the bend; not seen in a picture.
 - Opening the campaign takes about a fifth longer than before (16 s instead of 13 on the test machine, with software drawing).
 
 ## Film replays

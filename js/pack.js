@@ -36,6 +36,13 @@ export function order(a, b) {
   );
 }
 
+/** A place is taken down again: its material's twin, no longer kept here, or undefined */
+export function forget(mat) {
+  const t = twins.get(mat);
+  twins.delete(mat);
+  return t;
+}
+
 let gone = false;
 const waiting = []; // on the card already, but kept until the campaign starts
 function drop() {

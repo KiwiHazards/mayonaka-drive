@@ -2,23 +2,15 @@
 // Everything is in the road's frame: s along, lat to the right, headings against the road (+ = right).
 import { clamp } from './kit.js';
 import { FINDS } from './finds.js';
+import { rows } from './carlist.js';
 
 /** Bodywork as drawn, without mirrors: length, width, and how far its middle is ahead of the car's origin.
  *  tools/page/hull.js measures the models and checks these. */
 export const HULL = {
-  momo: [3.47, 1.53, 0],
-  tsubame: [4.39, 1.65, 0],
-  royale: [4.68, 1.73, 0],
-  kagero: [4.6, 1.73, 0.01],
-  suisei: [4.41, 1.78, 0.02],
-  raiden: [4.75, 1.85, 0],
-  gekko: [4.66, 1.9, 0.06],
+  ...rows('hull'), // the cars that can be bought: each in its own file (js/cars)
   shuten: [4.67, 2.1, 0],
   hannya: [4.93, 2.02, 0.08],
   kaguya: [5.39, 2.05, 0.09],
-  hakobi: [3.34, 1.39, 0.01],
-  shirakaba: [4.81, 1.71, 0],
-  shinkiro: [4.33, 1.85, 0.02],
   Taxi: [4.77, 1.7, 0],
   Saloon: [5.01, 1.72, 0.01],
   'Kei van': [3.33, 1.44, 0],

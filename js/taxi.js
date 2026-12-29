@@ -2,6 +2,7 @@
 // Pure data and rules, no DOM and no three.js, so career.js can use it and Node can test it (tools/taxi.mjs).
 // In the game: taxi-ui.js. Words: taxi-lines.js.
 import { REGULARS } from './taxi-lines.js';
+import { recordOf } from './carlist.js';
 
 export { REGULARS };
 export const FROM = 2; // the chapter passengers first wave in
@@ -123,10 +124,10 @@ export const COMFORT = {
 };
 /** model: the car it is built on. parts: fitted. setup: the values that differ from its own */
 export function comfortOf(model, parts = {}, setup = {}) {
-  const base = { gekko: 125, raiden: 115, suisei: 110, royale: 90, shinkiro: 118 }[model] || 100,
+  const base = recordOf(model)?.comfort || 100,
     stiff = ((setup.springF ?? base) + (setup.springR ?? base)) / 2;
   if (stiff >= 115 || (parts.suspension | 0) >= 3) return 'hard';
-  return model === 'royale' && stiff <= 100 ? 'soft' : 'plain';
+  return recordOf(model)?.soft && stiff <= 100 ? 'soft' : 'plain';
 }
 
 // ---------------------------------------------------------------- a ride

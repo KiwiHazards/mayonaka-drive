@@ -1,0 +1,130 @@
+/* A chase on the screen (js/chase-ui.js): the police radio's line, the report card, the Heat box as a look behind on a phone */
+
+/* the radio: one small line in the green of an old display, at the right above the speed; on a phone under it */
+#policeradio {
+  position: absolute;
+  right: 14px;
+  bottom: 156px;
+  z-index: 2;
+  max-width: min(46cqw, 380px);
+  padding: 3px 9px 3px 10px;
+  background: #06140fd9;
+  box-shadow: inset 2px 0 0 #2f8f6c;
+  color: #7dffb8;
+  font-size: 14px;
+  line-height: 1.25;
+  text-align: right;
+  text-shadow: 0 0 6px #19c98155;
+  pointer-events: none;
+}
+.gauged #policeradio {
+  bottom: calc(var(--gauge-h) + 102px); /* over the stamp book's line and the nitro bar */
+}
+#policeradio[hidden],
+#chasecard[hidden],
+.cm-open :is(#policeradio, #chasecard),
+body.menu :is(#policeradio, #chasecard),
+body.panel :is(#policeradio, #chasecard),
+body.photo :is(#policeradio, #chasecard) {
+  display: none;
+}
+@media (hover: none) {
+  body:not(.menu) .cm #policeradio,
+  body:not(.menu) .gauged .cm #policeradio {
+    top: min(
+      calc(var(--side) + 96px),
+      calc(100cqh - 132px)
+    ); /* under the points and the three messages that may stand there, over the buttons */
+    bottom: auto;
+    right: 12px;
+    max-width: 52%;
+    padding: 0;
+    background: none;
+    box-shadow: none;
+    font-size: 13px;
+    text-shadow:
+      1px 1px 0 #03100b,
+      -1px 1px 0 #03100b,
+      0 0 4px #03100b;
+  }
+}
+
+/* the report: at the left edge, where the Heat box stood until a moment ago. The game goes on */
+#chasecard {
+  position: absolute;
+  left: 0;
+  bottom: 250px;
+  z-index: 2;
+  width: 250px;
+  padding: 8px 12px 9px 16px;
+  background: var(--ui-hud, #1b0f24d8);
+  box-shadow: inset 7px 0 0 #2f8f6c;
+  color: #f7ead8;
+  pointer-events: none;
+}
+#chasecard strong {
+  display: block;
+  font-weight: 400;
+  font-size: 18px;
+  margin-bottom: 4px;
+}
+#chasecard strong small,
+.ch-facts dt small {
+  font-size: 12px;
+  color: var(--ui-gold, #ffd9a0);
+}
+#chasecard .ch-facts {
+  margin: 0;
+  display: grid;
+  gap: 1px;
+  font-size: 13px;
+}
+#chasecard .ch-facts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+#chasecard .ch-facts dt,
+#chasecard .ch-facts dd {
+  margin: 0;
+  font-size: 13px;
+}
+#chasecard .ch-facts dt {
+  white-space: nowrap;
+}
+.ch-facts .ch-best dd {
+  color: var(--ui-gold, #ffd9a0);
+}
+@media (hover: none) {
+  #chasecard {
+    top: 160px;
+    bottom: auto;
+    width: 172px;
+    padding: 6px 8px 7px 14px;
+  }
+  .cm:has(.hud-map[data-size='wide']) #chasecard {
+    top: 212px;
+  }
+  #chasecard strong {
+    font-size: 15px;
+  }
+  #chasecard .ch-facts dt,
+  #chasecard .ch-facts dd {
+    font-size: 12px;
+  }
+  /* the Heat box takes a held finger: look behind (the keyboard has its own key) */
+  .cm-hud .hud-law {
+    pointer-events: auto;
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .cm-hud .hud-law:not([data-state='warn'])::after {
+    content: 'Hold: look behind';
+    font-size: 11px;
+    color: #7dffb8;
+  }
+}

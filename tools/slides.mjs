@@ -3,9 +3,10 @@
 // reverse, no spins without the handbrake, dry and wet, at 30, 60 and 120 steps a second. Prints the figures, exits 1 when a
 // target is missed. With an older build: its figures too, and proof that gripping (no handbrake, no slide) is bit for bit the same.
 import { resolve } from 'path';
+const LATER = (await import('../js/lot.js')).LOT_IDS; // every car after the seven (js/cars); CARS=id,id for some
 const load = async d => {
   const [a, b, c] = await Promise.all(['drive', 'career', 'setup'].map(f => import(resolve(d, `js/${f}.js`)).catch(() => null)));
-  return { Body: a.Body, specOf: b.specOf, ids: [...b.CAR_IDS, ...['hakobi', 'shirakaba', 'shinkiro'].filter(id => b.CAR_STATS[id])], sheet: c || { apply: (id, spec) => spec } };
+  return { Body: a.Body, specOf: b.specOf, ids: process.env.CARS ? process.env.CARS.split(',').filter(id => b.CAR_STATS[id]) : [...b.CAR_IDS, ...['hakobi', 'shirakaba', 'shinkiro', ...LATER].filter((id, i, a) => b.CAR_STATS[id] && a.indexOf(id) === i)], sheet: c || { apply: (id, spec) => spec } };
 };
 const NEW = await load(new URL('..', import.meta.url).pathname),
   OLD = process.argv[2] ? await load(process.argv[2]) : null;

@@ -484,9 +484,11 @@ export class Chaser extends Body {
       this.hit.by = by;
     }
     if (v > 6) this.hurt += (v - 6) * (by === 'mate' ? 0.4 : 1);
+    if (v > 3) this.camp.police.wire.tell('knock', this, v, by); // js/chase.js: only heard while a chase is on
     if (this.hurt > 16 && !this.out) {
       this.out = true;
       this.spun = max(this.spun, 1.5);
+      this.r += (this.r < 0 ? -1 : 1) * 1.4; // it slews across a lane and stops
     }
   }
   step(dt) {

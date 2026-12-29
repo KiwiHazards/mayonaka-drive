@@ -1,18 +1,10 @@
 // The car book (愛車手帳): four goals for each of the seven cars, worked on from the start of the campaign. A found car counts
 // as its model. Data and rules only, no DOM and no three.js. state.book: {model: {goal kind: progress, off: 1}}, only what there is.
 import { modelOf } from './finds.js';
-import { LOT_IDS, registerPages } from './lot.js';
+import { LOT_IDS, firstPages, registerPages } from './lot.js';
 
 const g = (kind, need) => ({ kind, need });
-export const BOOK = {
-  momo: [g('km', 30), g('tofu', 2), g('limit', 3), g('chain', 4000)],
-  tsubame: [g('km', 40), g('slide', 500), g('limit', 3), g('slides', 2)],
-  royale: [g('km', 80), g('tofu', 3), g('speed', 200), g('battle', 2)],
-  kagero: [g('km', 50), g('slide', 1000), g('chain', 10000), g('slides', 3)],
-  suisei: [g('km', 60), g('speed', 250), g('chain', 12000), g('clock', 3)],
-  raiden: [g('km', 80), g('speed', 260), g('rain', 3), g('battle', 3)],
-  gekko: [g('km', 100), g('speed', 300), g('clock', 4), g('battle', 3)],
-};
+export const BOOK = firstPages(g); // each car's page is in its own file (js/cars)
 registerPages(BOOK, g); // the second-hand lot: pages of their own, but the title does not wait for them
 /** One more on every car's page, from the pass (js/gutter.js). Extra: neither the plate frame nor the title waits for it */
 export const EXTRA = g('gutter', 20);

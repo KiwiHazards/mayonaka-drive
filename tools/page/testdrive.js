@@ -38,7 +38,7 @@ const mine = () =>
     spec: b.spec,
     hull: [b.width, b.length, b.off],
     nitro: b.nitro,
-    hero: D.useCar && C.E.hero().group.id,
+    hero: D.useCar && C.E.hero().id, // which car, not which model: one not shown for a while is let go and built again (js/fleet.js)
     tale: C.tale.empty,
     skill: C.skill,
     police: [C.police.state, C.police.heat],
@@ -68,6 +68,7 @@ const openRow = id => {
   C.put(0, 500, -5.4, 0);
   C.fit();
   C.E.shop('dealer');
+  if (!$(`#menus [data-k="row-${id}"]`)) for (const g of document.querySelectorAll('#menus [data-k^="group-"]')) if (!$(`#menus [data-k="row-${id}"]`)) g.click(); // only the open group's cars are on the page (js/dealer.js)
   if (!$(`#menus .cm-acc.open [data-k="row-${id}"]`)) click('row-' + id);
 };
 /** A driver who holds the gas and stays in the lane */

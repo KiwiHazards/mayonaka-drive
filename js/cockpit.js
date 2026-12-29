@@ -42,6 +42,7 @@ export function createCockpit(setLayer) {
     hoodLamp = new THREE.Group(),
     lining = new THREE.Mesh(new THREE.BufferGeometry(), solid);
   group.add(cup, hoodLamp, lining);
+  group.userData.guest = true; // a car that is let go (js/fleet.js) leaves this alone
   {
     // a turned cup on a short foot, open towards the driver
     const m = new Mesher();

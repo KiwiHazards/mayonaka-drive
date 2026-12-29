@@ -3,7 +3,9 @@ import { nameOf } from './keys.js';
 import { THREE, Path, clamp, lerp } from './kit.js';
 import { TUN } from './road.js';
 import { Onramps } from './onramps.js';
-import { ROAD, RING, DOWN, SWAP, WALL, town, pick, exits, crossAt, reproject, route, streets, armOpen, courseOpen } from './net.js';
+import { ROAD, RING, DOWN, SWAP, WALL, town, pick, exits, crossAt, reproject, route, streets, armOpen, courseOpen, remote } from './net.js';
+import { farOf, homeRoad } from './places.js';
+import { farTraffic, farPose } from './fartraffic.js';
 import { cityRun } from './runs.js';
 import { cityTraffic, clearCity } from './city.js';
 import { PASS, walls as passWalls, half as passHalf, grade } from './passroad.js';
@@ -37,6 +39,7 @@ import { createSchool } from './school-ui.js';
 import { createDawnNote } from './dawn-ui.js';
 import { createNightly } from './nightly-ui.js';
 import { createStampLine } from './stamps-ui.js';
+import { createChase } from './chase-ui.js';
 import { knock, hurt } from './clash.js';
 import { Takedown, limp } from './takedown.js';
 import { Nights } from './nights.js';
@@ -130,6 +133,7 @@ export class Campaign {
     this.rivals = [];
     this.hostiles = []; // Chasers now on the road, whoever sent them: see pursuit.js
     this.pool = {};
+    this.handed = 0; // counts cars given out of the pool, to tell which were used last
     this.skill = null;
     this.inp = { steer: 0, gas: 0, brake: 0, hand: 0, nos: 0 };
     this.ev = null;
@@ -147,6 +151,7 @@ export class Campaign {
     this.police = new Police(this);
     this.tools = new Tools(this); // spikes, jammers and the like, for both sides
     this.heli = new Heli(this);
+    this.chase = createChase(this); // the police radio's line and the report after a chase (js/chase-ui.js)
     this.log = new DriftLog(); // reads every step: the angle gauge, clean-slide feats and the mechanic's notes
     this.gutter = new Hook(); // the car's hold on an open drain of the pass (js/gutter.js)
     this.finds = createFindsWorld(E, this); // barn finds
@@ -246,6 +251,7 @@ export class Campaign {
   half() {
     const S = this.E.S;
     if (S.di === PASS) return passHalf(this.body.s, sgn(this.body.lat));
+    if (farOf(S.di)) return farOf(S.di).half(this.body.s, sgn(this.body.lat));
     if (this.ramps.on) return ROAD[S.road].half(this.body.s, sgn(this.body.lat));
     if (S.di === GARAGE) return tower.half(this.body.s, sgn(this.body.lat));
     // the elevated roads are wider than their tunnels: they narrow over the length of the mouth, so nobody is moved over in one go
@@ -326,8 +332,9 @@ export class Campaign {
     if (this.school.on && !this.school.moving) this.school.abort();
     this.slideboost.lose();
     const { S, rig } = this.E;
-    road ||= RING[di] || { [PASS]: 'pass', [GARAGE]: 'garage' }[di] || 'hibiya';
+    road ||= RING[di] || { [PASS]: 'pass', [GARAGE]: 'garage' }[di] || homeRoad(di);
     if (di === PASS) lat = clamp(lat, -2.3, 2.3); // one lane each way
+    if (farOf(di)) s = clamp(s, ROAD[road].from, ROAD[road].len - 2);
     if (di === GARAGE) ((lat = clamp(lat, -2.1, 2.1)), (s = clamp(s, 12, tower.path.len - 14)));
     if (S.di !== di) this.E.enter(di, road);
     else if (this.road !== road) this.E.setRoad(road);
@@ -418,6 +425,7 @@ export class Campaign {
     this.count = null;
     this.rewind.reset();
     this.slideboost.reset();
+    this.thin();
     this.battle.ready();
     this.blackout.lit();
     this.marks();
@@ -445,6 +453,7 @@ export class Campaign {
         m = WALL - b.length / 2 - 0.05;
       s = clamp(s, c[0].s - m, c[c.length - 1].s + m);
     } else if (path.dead) s = Math.min(s, ROAD[this.road].to);
+    else if (ROAD[this.road].far) s = Math.max(s, ROAD[this.road].from); // clear of the wall at its far end
     b.place(s, face > 0 ? -2.1 : 2.1, 0, face > 0 ? 0 : Math.PI);
     this.duo?.reset();
     this.dropSkill();
@@ -547,13 +556,24 @@ export class Campaign {
   }
   poolCar(id) {
     let h = this.spare(id);
-    if (h) return h;
+    if (h) return ((h.used = ++this.handed), h);
     h = this.E.buildCar(id, { detail: 'rival' });
+    h.used = ++this.handed;
     this.E.setLayer(h.group, 1);
     this.E.scene.add(h.group);
     h.group.visible = false;
     (this.pool[id] ||= []).push(h);
     return h;
+  }
+  /** Rival cars nobody has driven for a while are let go (js/fleet.js): the last `keep` handed out stay. Only between drives */
+  thin(keep = 10) {
+    const free = Object.values(this.pool)
+      .flat()
+      .filter(h => !this.rivals.some(x => x.o === h) && !this.meet.taken.has(h));
+    for (const h of free.sort((a, b) => (b.used || 0) - (a.used || 0)).slice(keep)) {
+      for (const id in this.pool) this.pool[id] = this.pool[id].filter(x => x !== h);
+      h.dispose?.();
+    }
   }
   addRival(r, ev, s, lat, i) {
     const stranger = ev.shadow || ev.legend; // not one of RIVALS
@@ -713,6 +733,7 @@ export class Campaign {
       b = this.body;
     if (!this.jump.on && !this.tdrive.on && !this.school.on) this.stamps.step(dt); // nothing is said but in free roam (js/stamps-ui.js), nothing inked in a borrowed car
     this.school.stand(); // its sign at the kerb
+    this.chase.step(dt); // the police radio's line and the report card: they only show
     if (this.mode === 'ending') return this.ending.step(dt); // it has the road to itself (js/ending.js)
     if (this.replay.on) return (this.groove.hold(), this.replay.step(dt)); // watching a film of it: nothing else moves
     if (this.jump.on) return (this.zones.leave(), this.groove.hold(), this.jump.step(dt)); // in somebody else's car, or on the way: nothing of yours moves
@@ -936,8 +957,9 @@ export class Campaign {
   drive(dt, inp, env) {
     const b = this.body;
     const door = !this.tdrive?.on && this.door.near(); // at the mouth of the parking garage: its own walls, and the change from one road to the other
-    let pass = this.E.S.di === PASS || this.E.S.di === GARAGE,
-      hill = this.E.S.di === PASS ? { grade, walls: passWalls } : tower;
+    const far = farOf(this.E.S.di); // a road of the big map: its own width and hills
+    let pass = this.E.S.di === PASS || this.E.S.di === GARAGE || !!far,
+      hill = far || (this.E.S.di === PASS ? { grade, walls: passWalls } : tower);
     const slip = !pass && !door && this.ramps.hill();
     if (slip) ((pass = true), (hill = slip));
     let c = this.E.S.di === DOWN && !door ? crossAt(this.road, b.s, 40) : null;
@@ -1036,6 +1058,7 @@ export class Campaign {
     if (c) return this.walls(c);
     if (this.door.near()) return tower.mouth(b, this.E.S.di === GARAGE);
     if (this.E.S.di === PASS) return passWalls(b);
+    if (farOf(this.E.S.di)) return farOf(this.E.S.di).walls(b);
     if (this.ramps.hill()) return this.ramps.hill().walls(b);
     if (this.E.S.di === GARAGE) return tower.walls(b);
     const side = sgn(b.lat),
@@ -1069,8 +1092,9 @@ export class Campaign {
       dir = b.s >= L - SWAP && !path.dead ? 1 : b.s < SWAP ? -1 : 0;
     if (!dir) return;
     const from = this.road,
-      away = (this.jump.on || this.tdrive.on || this.school.on || (this.ev && this.ev.road !== 'pass')) && dir > 0, // a run through the city never strays up the mountain
-      to = pick(from, dir, b.lat, !this.free || !this.E.forks || (away && exits(from, dir)[1] === 'pass')),
+      branch = exits(from, dir)[1],
+      away = (this.jump.on || this.tdrive.on || this.school.on || (this.ev && this.ev.road !== branch)) && remote(branch), // a run through the city never strays up the mountain or out of town
+      to = pick(from, dir, b.lat, !this.free || !this.E.forks || away),
       di = ROAD[to].di,
       len = di < DOWN ? this.paths[di].len : ROAD[to].len,
       ds = dir > 0 ? -(L - 2 * SWAP) : len - 2 * SWAP,
@@ -1231,6 +1255,7 @@ export class Campaign {
   traffic(dt) {
     if (this.E.S.di === DOWN) return cityTraffic(this, dt);
     if (this.E.S.di === PASS) return passTraffic(this, dt);
+    if (farOf(this.E.S.di)) return farTraffic(this, dt);
     if (this.E.S.di === GARAGE) return cityTraffic(this, dt); // nobody else is parking tonight, but the street outside goes on
     const { S, traffic, P } = this.E,
       away = this.ramps.ghost(), // the player is on a slip road
@@ -1255,7 +1280,8 @@ export class Campaign {
           s > L - 6 ||
           traffic.some(o => o.on && Math.abs(o.lat - lane) < 1.6 && Math.abs(o.s - s) < 26) ||
           (dir === face && this.ev?.apart && traffic.some(o => o.on && o.dir === dir && Math.abs(o.s - s) < this.ev.apart)) || // never a wall of cars
-          this.rivals.some(r => Math.abs(this.local(r.g) - s) < 26 && Math.abs(r.lat - lane) < 2)
+          this.rivals.some(r => Math.abs(this.local(r.g) - s) < 26 && Math.abs(r.lat - lane) < 2) ||
+          this.ramps.kerb().some(o => Math.abs(o.lat - lane) < 1.6 && Math.abs(o.s - s) < 26) // a slip road's car in the kerb lane
         )
           continue;
         Object.assign(t, {
@@ -1296,6 +1322,7 @@ export class Campaign {
           else if (o.lat * t.lane > 0 && gap > -8 && gap < 45) aside = Math.max(aside, Math.abs(t.lane) > 4 ? 1.2 : 0.25);
         }
       for (const r of this.rivals) if (r.v > 8 || r.sore > 0) look(this.local(r.g), r.lat, r.v, r.len);
+      for (const o of this.ramps.kerb()) look(o.s, o.lat, o.v, o.len); // those leaving by a slip road, or coming in from one
       for (const h of this.hostiles)
         if (h.on && h.road === this.road) {
           look(h.s, h.lat, h.along(), h.length);
@@ -1362,6 +1389,8 @@ export class Campaign {
     }
   }
   poseCar(t, dt) {
+    const far = farOf(this.E.S.di);
+    if (far) return farPose(this, t, dt, far.path);
     const g = t.o.group,
       p = this.paths[this.E.S.di].at(t.s);
     g.position.set(p.x + Math.cos(p.a) * t.lat, p.y, p.z + Math.sin(p.a) * t.lat);
@@ -1379,6 +1408,7 @@ export class Campaign {
     if (this.mode === 'run') this.time += dt;
     if (this.duo) return this.duo.step(dt, run);
     if (S.di === PASS && this.rivals.length) return passRace(this, dt, run);
+    if (farOf(S.di)) return; // nobody races out there yet
     let ahead = 0;
     this.draft = 0;
     if (this.ramps.on) return;

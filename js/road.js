@@ -161,7 +161,7 @@ export function lampPosts(ctx, { from, to, gap = 30, style = 'street', color = '
 }
 
 /** Identical curved tunnels at both ends of every district, so one district can be swapped for the next unseen. */
-export function buildTunnels(ctx) {
+export function buildTunnels(ctx, ends = [0, 1]) {
   const { path, chunks, glows, lights } = ctx,
     L = path.len,
     W = 8.5,
@@ -181,7 +181,9 @@ export function buildTunnels(ctx) {
   for (const [a, b] of [
     [0, TUN],
     [L - TUN, L],
-  ].slice(0, path.dead ? 1 : 2)) {
+  ]
+    .slice(0, path.dead ? 1 : 2)
+    .filter((_, i) => ends.includes(i))) {
     for (let s = a; s < b; s += 3)
       for (const sd of [-1, 1]) {
         const m = chunks.at(s),
@@ -257,7 +259,9 @@ export function buildTunnels(ctx) {
   for (const [s, face] of [
     [TUN, -1],
     [L - TUN, 1],
-  ].slice(0, path.dead ? 1 : 2)) {
+  ]
+    .slice(0, path.dead ? 1 : 2)
+    .filter((_, i) => ends.includes(i))) {
     // portals: a hillside with a lit concrete mouth
     const m = chunks.at(s - face * 0.5).at(path.frame(s, 0, 0, face < 0 ? Math.PI : 0)),
       z = 0,

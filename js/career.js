@@ -7,6 +7,7 @@ import * as barn from './finds.js';
 import { cleanTaxi } from './taxi.js';
 import { cleanJumps } from './jumpin.js';
 import { cleanStamps } from './stamps.js';
+import { cleanChase } from './chase.js';
 import { NAME as SCHOOL, JP as SCHOOL_JP, cleanSchool, paintsOf } from './school.js';
 import * as dawn from './dawn.js';
 import * as book from './carbook.js';
@@ -34,86 +35,7 @@ import * as legend from './legend.js';
 import * as myths from './myths.js';
 import * as lot from './lot.js';
 
-const car = (name, jp, cls, price, kw, kg, grip, drive, top, more) => ({ name, jp, cls, price, kw, kg, grip, drive, top, ...more });
-export const CAR_STATS = {
-  momo: car('Hoshi Momo Turbo', '星モモ ターボ', 'D', 480000, 52, 650, 1.04, 'fwd', 185, {
-    drag: 0.33,
-    aero: 0,
-    brake: 1.0,
-    steer: 1.18,
-    slide: 0.2,
-    turbo: 0.55,
-    redline: 8000,
-    speeds: 5,
-    voice: 'kei',
-  }),
-  tsubame: car('Hayama Tsubame GT', '葉山ツバメGT', 'D', 900000, 98, 940, 1.06, 'rwd', 205, {
-    drag: 0.36,
-    aero: 0,
-    brake: 1.02,
-    steer: 1.08,
-    slide: 0.8,
-    turbo: 0.1,
-    redline: 7200,
-    speeds: 5,
-    voice: 'four',
-  }),
-  royale: car('Ginza Royale', '銀座ロイヤル', 'C', 1800000, 150, 1380, 1.08, 'rwd', 230, {
-    drag: 0.39,
-    aero: 0.1,
-    brake: 1.08,
-    steer: 0.9,
-    slide: 0.45,
-    turbo: 0.2,
-    redline: 6500,
-    speeds: 5,
-    voice: 'six',
-  }),
-  kagero: car('Kitano Kagero 180', '北野カゲロウ180', 'C', 2600000, 155, 1200, 1.12, 'rwd', 240, {
-    drag: 0.37,
-    aero: 0.15,
-    brake: 1.12,
-    steer: 1.12,
-    slide: 0.95,
-    turbo: 0.5,
-    redline: 7400,
-    speeds: 5,
-    voice: 'four',
-  }),
-  suisei: car('Musashi Suisei RS', '武蔵スイセイRS', 'B', 5200000, 210, 1260, 1.24, 'rwd', 275, {
-    drag: 0.34,
-    aero: 0.45,
-    brake: 1.25,
-    steer: 1.16,
-    slide: 0.65,
-    turbo: 0.5,
-    redline: 9000,
-    speeds: 6,
-    voice: 'rotary',
-  }),
-  raiden: car('Kitano Raiden R', '北野ライデンR', 'A', 7800000, 232, 1450, 1.3, 'awd', 285, {
-    drag: 0.37,
-    aero: 0.8,
-    brake: 1.35,
-    steer: 1.0,
-    slide: 0.3,
-    turbo: 0.65,
-    redline: 8000,
-    speeds: 6,
-    voice: 'six',
-  }),
-  gekko: car('Aoyama Gekko', '青山ゲッコー', 'S', 14500000, 315, 1230, 1.42, 'rwd', 325, {
-    drag: 0.33,
-    aero: 1.0,
-    brake: 1.45,
-    steer: 1.1,
-    slide: 0.4,
-    turbo: 0.2,
-    redline: 8500,
-    speeds: 6,
-    voice: 'vee',
-  }),
-};
+export const CAR_STATS = lot.firstStats(); // each car's row is in its own file (js/cars, read by js/carlist.js)
 export const CAR_IDS = Object.keys(CAR_STATS);
 barn.registerFinds(CAR_STATS); // found cars: rows of their own, not in CAR_IDS
 myths.registerMyths(CAR_STATS); // the three nobody sells (js/myths.js), the same way
@@ -2630,6 +2552,8 @@ export class Career {
     if (jumps) s.jumps = jumps;
     const stamps = cleanStamps(d.stamps); // the stamp book: what has been shown and paid, once there is any
     if (stamps) s.stamps = stamps;
+    const chase = cleanChase(d.chase); // police chases in free roam: the best of each, once there has been one
+    if (chase) s.chase = chase;
     Object.assign(s, dawn.clean(d, Object.keys(BY_ID), s.done)); // dawn times: only after the finale
     const pages = book.clean(d.book); // the car book: only once something is in it
     if (pages) s.book = pages;
@@ -2720,7 +2644,7 @@ export class Career {
     if (lot.LOT_FROM[id] > this.chapter()) return fail(`On the lot from chapter ${lot.LOT_FROM[id]}`);
     if (!this.pay(CAR_STATS[id].price)) return fail('Not enough money');
     this.addCar(id);
-    history.add(this.state.cars[id], id, 'g', { value: lot.isLot(id) ? 3 : 1 });
+    history.add(this.state.cars[id], id, 'g', { value: lot.isUsed(id) ? 3 : 1 });
     return { ok: true };
   }
   /** What the dealer gives for a car you own (js/sell.js) */

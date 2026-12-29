@@ -166,7 +166,7 @@ function carOn(road, s, lat, psi, v, id = 'tsubame') {
   const R = ROAD[road],
     b = new Body(specOf(id, {}));
   b.place(s, lat, v, psi);
-  const hill = R.di === PASS ? pass : R.di === GARAGE ? tower : null,
+  const hill = R.di === PASS ? pass : R.di === GARAGE ? tower : R.far || null, // a road with walls and hills of its own
     env = { curve: x => R.path.curve(x), half: hill ? 1e9 : R.di === DOWN ? 7.75 : 8.17, wet: 0, draft: 0, manual: false, slope: 0 },
     inp = { steer: 0, gas: 0, brake: 0, hand: 0, nos: 0, up: 0, down: 0, clutch: 0, fine: 0, pad: true };
   return {

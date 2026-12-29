@@ -82,20 +82,32 @@ const SHAPES = LINES.map(({ id, pts }) => {
   }
   return { id, pts, open, dark };
 });
-const BOUNDS = (() => {
+const boundsOf = (keep, from = -Infinity, to = Infinity) => {
   let x0 = 1e9,
     y0 = 1e9,
     x1 = -1e9,
     y1 = -1e9;
-  for (const { pts } of LINES)
-    for (const [x, y] of pts) {
-      x0 = Math.min(x0, x);
-      y0 = Math.min(y0, y);
-      x1 = Math.max(x1, x);
-      y1 = Math.max(y1, y);
-    }
+  for (const { id, pts } of LINES)
+    if (keep(id))
+      for (const [x, y, s] of pts) {
+        if (s < from || s > to) continue;
+        x0 = Math.min(x0, x);
+        y0 = Math.min(y0, y);
+        x1 = Math.max(x1, x);
+        y1 = Math.max(y1, y);
+      }
   return { x0, y0, x1, y1 };
-})();
+};
+const TOWN = boundsOf(id => !ROAD[id].far), // the city, the ring and the pass: what the map has always shown
+  BOUNDS = boundsOf(() => true), // with the roads of the big map
+  // a far road in stretches: the minimap keeps a picture of the one the car is on
+  STRETCH = 1400,
+  PIECES = ROADS.filter(R => R.far).flatMap(R => {
+    const list = [];
+    for (let a = R.from; a < R.to; a += STRETCH)
+      list.push({ key: `${R.id}:${a}`, ...boundsOf(id => id === R.id, a - 100, a + STRETCH + 100) });
+    return list;
+  });
 /** Every district glows a little in its own colour */
 const GLOW = {
   roppongi: '#c0407a',
@@ -208,6 +220,7 @@ function areaName(road, s) {
   const R = ROAD[road];
   if (R.ring) return DISTRICTS[R.di].name;
   if (R.path.dead || R.id === 'garage') return R.name;
+  if (R.far) return s > R.mouth ? 'City tunnel' : R.name;
   const p = plan(road, s);
   if (R.gated && (s < TUN || s > R.mouth)) return 'City tunnel';
   return quarter(p.x, p.y).name;
@@ -638,16 +651,35 @@ export function createGps(kit) {
 
   // ------------------------------------------------------------ minimap
   // Stroking the city every frame costs too much, so it is painted once for each size and then only turned and scaled.
-  const sheets = {};
-  function sheet(name) {
-    if (sheets[name]) return sheets[name];
-    const k = Math.min(0.62, ((name === 'wide' ? 64 : 48) * SHARP) / RANGE[name][0]), // pixels per metre
+  // The city is one picture, as ever. Out on a road of the big map it is a picture of the stretch the car is on, and only
+  // one of those is kept.
+  const sheets = {},
+    away = {};
+  function sheet(name, me) {
+    const reach = RANGE[name][0] + RANGE[name][1],
+      inside = (B, pad) => Math.min(me.x - B.x0, B.x1 - me.x, me.y - B.y0, B.y1 - me.y) + pad;
+    let B = TOWN,
       pad = 130,
-      x = BOUNDS.x0 - pad,
-      y = BOUNDS.y0 - pad,
+      key = name;
+    if (me && PIECES.length && inside(TOWN, 130) < reach) {
+      // near the edge of the city's picture: is there a stretch that shows all that is round the car?
+      let best = 0;
+      for (const P of PIECES) {
+        const m = inside(P, reach + 60) - reach;
+        if (m > best) ((best = m), (B = P), (pad = reach + 60), (key = name + P.key));
+      }
+    }
+    if (sheets[key]) return sheets[key];
+    if (B !== TOWN) {
+      if (away[name]?.key === key) return away[name].sheet;
+      if (away[name]) away[name].sheet.img.width = 0; // gives its memory back
+    }
+    const k = Math.min(0.62, ((name === 'wide' ? 64 : 48) * SHARP) / RANGE[name][0]), // pixels per metre
+      x = B.x0 - pad,
+      y = B.y0 - pad,
       img = document.createElement('canvas');
-    img.width = Math.ceil((BOUNDS.x1 - BOUNDS.x0 + 2 * pad) * k);
-    img.height = Math.ceil((BOUNDS.y1 - BOUNDS.y0 + 2 * pad) * k);
+    img.width = Math.ceil((B.x1 - B.x0 + 2 * pad) * k);
+    img.height = Math.ceil((B.y1 - B.y0 + 2 * pad) * k);
     const g = img.getContext('2d');
     g.fillStyle = COL.bg;
     g.fillRect(0, 0, img.width, img.height);
@@ -658,7 +690,10 @@ export function createGps(kit) {
       k,
       ((name === 'wide' ? 4.6 : 6) * k * RANGE[name][0]) / (name === 'wide' ? 64 : 48),
     );
-    return (sheets[name] = { img, x, y, k });
+    const made = { img, x, y, k };
+    if (B === TOWN) sheets[key] = made;
+    else away[name] = { key, sheet: made };
+    return made;
   }
   const SHARP = 3, // pixels for each unit the minimap is laid out in
     RANGE = { near: [165, 110], wide: [430, 220] }; // metres from the car to the side, at rest and added at speed
@@ -731,7 +766,7 @@ export function createGps(kit) {
     g.fillStyle = COL.bg;
     g.fillRect(0, 0, W, W);
     place(A, B, C_, D, E, F);
-    const bg = sheet(size === 'wide' ? 'wide' : 'near');
+    const bg = sheet(size === 'wide' ? 'wide' : 'near', me);
     g.drawImage(bg.img, bg.x, bg.y, bg.img.width / bg.k, bg.img.height / bg.k);
     const trace = (l, colour) => {
       // only the stretches of the route that can be seen
@@ -1053,15 +1088,16 @@ export function createGps(kit) {
     if (!t?.offsetWidth) return [0, 0];
     return t.offsetWidth < board.clientWidth * 0.5 ? [t.offsetWidth + 6, 0] : [0, t.offsetHeight + 6];
   };
-  const fitZoom = (w, ht) => {
+  // The map opens on the city, as it always has; from a road of the big map, and by zooming out, on the whole region
+  const fitZoom = (w, ht, B = TOWN) => {
     const [r, b] = taken();
-    return Math.min((w - r - 28) / (BOUNDS.x1 - BOUNDS.x0), (ht - b - 28) / (BOUNDS.y1 - BOUNDS.y0));
+    return Math.min((w - r - 28) / (B.x1 - B.x0), (ht - b - 28) / (B.y1 - B.y0));
   };
   function zoomBy(f, px, py) {
     if (!view || !board) return;
     const w = board.clientWidth,
       ht = board.clientHeight,
-      z = clamp(view.z * f, fitZoom(w, ht) * 0.9, 1.6),
+      z = clamp(view.z * f, fitZoom(w, ht, BOUNDS) * 0.9, 1.6),
       dx = (px ?? w / 2) - w / 2,
       dy = (py ?? ht / 2) - ht / 2;
     view.x += dx / view.z - dx / z;
@@ -1275,9 +1311,10 @@ export function createGps(kit) {
       if (!w || !ht || !el.isConnected) return;
       el.style.setProperty('--pin', clamp(Math.round(Math.min(w, ht) / 16), 15, 24) + 'px');
       if (!view) {
-        const z = fitZoom(w, ht),
+        const B = c && ROAD[c.road]?.far ? BOUNDS : TOWN,
+          z = fitZoom(w, ht, B),
           [r, b] = taken();
-        view = { x: (BOUNDS.x0 + BOUNDS.x1) / 2 + r / 2 / z, y: (BOUNDS.y0 + BOUNDS.y1) / 2 + b / 2 / z, z };
+        view = { x: (B.x0 + B.x1) / 2 + r / 2 / z, y: (B.y0 + B.y1) / 2 + b / 2 / z, z };
       }
       const px = clamp(devicePixelRatio || 1, 1, 2);
       if (cv.width !== Math.round(w * px) || cv.height !== Math.round(ht * px)) {
@@ -1435,12 +1472,14 @@ export function createGps(kit) {
       // the ring's names go outside the ring's side of the road, never over the city grid
       const city = [X(-378), Y(-358), X(358), Y(378)];
       boxes.push(city);
-      for (const id of RING) {
-        const R = ROAD[id],
+      for (const R of ROADS) {
+        if (!R.ring && !R.far) continue; // the roads of the big map are named as the ring is
+        const id = R.id,
           px = w < 420 ? 13 : 15;
         for (const f of [0.5, 0.35, 0.65, 0.22, 0.78]) {
           const p = plan(id, R.len * f),
             out = around(px + 6).filter(([ox, oy]) => ox * p.x + oy * p.y > 0);
+          if (R.far && (X(p.x) < 60 || X(p.x) > w - 60 || Y(p.y) < 30 || Y(p.y) > ht - 30)) continue; // only where it is on the map
           if (label(R.name, X(p.x), Y(p.y), px, COL.event, out)) {
             const b = labels[labels.length - 1];
             label(R.jp, b.x, b.y + px + 4, px - 2, '#ffb48a', [
@@ -1458,12 +1497,12 @@ export function createGps(kit) {
         ['Shimbashi', '新橋', -190, 190],
         ['Ginza', '銀座', 170, 190],
       ];
-      const small = (BOUNDS.x1 - BOUNDS.x0) * z < 300;
+      const small = (TOWN.x1 - TOWN.x0) * z < 300;
       if (small) label('都心', X(0), Y(0), 13, COL.ink, [[0, 0]]);
       else for (const [name, jp, x, y] of Q) label(350 * z > 90 ? name : jp, X(x), Y(y), 13, COL.ink, around(12));
       if (z > 0.35)
         for (const R of ROADS)
-          if (!R.ring && !(R.ramp && (z < 0.6 || R.end === 'c'))) {
+          if (!R.ring && !R.far && !(R.ramp && (z < 0.6 || R.end === 'c'))) {
             // as near the middle of what is shown as the road comes
             const seen = SHAPES.find(q => q.id === R.id)
               .pts.filter((p, i) => i % 5 === 2)

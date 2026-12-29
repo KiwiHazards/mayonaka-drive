@@ -1,4 +1,5 @@
-// node tools/crash.mjs [OLD_REPO_DIR] : reversing, turning round, walls and car against car, for all ten cars, in Node.
+// node tools/crash.mjs [OLD_REPO_DIR] : reversing, turning round, walls and car against car, for every car that can be bought
+// (CARS=id,id for some of them), in Node.
 // Prints the figures (with a second folder, that build's too, as "was") and exits with 1 when a limit is broken.
 import { resolve } from 'path';
 import { existsSync } from 'fs';
@@ -13,7 +14,7 @@ const DT = 1 / 60,
   NEW = await load(here),
   OLD = process.argv[2] ? await load(process.argv[2]) : null,
   { HULL } = NEW.hull,
-  CARS = [...NEW.CAR_IDS, ...['hakobi', 'shirakaba', 'shinkiro'].filter(id => NEW.CAR_STATS[id])], // the seven and the second-hand lot (js/lot.js)
+  CARS = process.env.CARS ? process.env.CARS.split(',') : [...NEW.CAR_IDS, ...(await import('../js/lot.js')).LOT_IDS], // the seven and every later car (js/cars); CARS=id,id for some
   street = { curve: () => 0, half: 7.75, wet: 0, draft: 0 },
   open = { ...street, half: 1e9 },
   key = o => ({ steer: 0, gas: 0, brake: 0, hand: 0, nos: 0, ...o }),
