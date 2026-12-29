@@ -337,7 +337,7 @@ body.photo #stampline {
   display: none;
 }
 .gauged #stampline {
-  bottom: calc(var(--gauge-h) + 34px);
+  bottom: calc(var(--gauge-h) + 70px); /* clear of the nitro bar, which stands over a fitted cluster */
 }
 /* a phone: plain bright text under the speed, like every other message (campaign.css) */
 @media (hover: none) {
@@ -355,5 +355,16 @@ body.photo #stampline {
       1px 1px 0 #0a0612,
       -1px 1px 0 #0a0612,
       0 0 4px #0a0612;
+  }
+}
+
+/* the stamp book is a thirteenth sign: on a phone on its side they stand five across, so that all are still seen at once */
+@media (max-height: 480px) and (min-width: 700px) {
+  .cm[data-look='city'] [data-screen='hub'] .cm-menu:has(> .cm-item:nth-child(13)) {
+    gap: 10px 8px;
+  }
+  .cm[data-look='city'] [data-screen='hub'] .cm-menu:has(> .cm-item:nth-child(13)) .cm-item {
+    width: 120px;
+    padding: 4px 2px;
   }
 }

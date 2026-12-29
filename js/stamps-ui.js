@@ -130,7 +130,7 @@ let page = 0,
   opened = 0; // times the book was shown: the road has nothing left to say of what was in it
 
 /** How many are inked, for the menu */
-export const count = career => `${earned(career, K).size} / ${STAMPS.length}`;
+export const count = career => `${earned(career, K).size}/${STAMPS.length}`;
 function turn(n) {
   const to = Math.max(0, Math.min(PAGES.length - 1, n));
   if (to === page) return false;
