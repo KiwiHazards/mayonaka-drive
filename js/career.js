@@ -1,5 +1,6 @@
 // The campaign's book keeping: cars, parts, money, fans, events, rivals and speed traps. Pure logic, no DOM.
 
+import * as sale from './sell.js';
 import * as sheet from './setup.js';
 import * as barn from './finds.js';
 import { cleanTaxi } from './taxi.js';
@@ -2563,6 +2564,8 @@ export class Career {
     if (tools) s.tools = tools;
     const nightly = cleanNightly(d.nightly); // tonight's list: kept only once one has been dealt
     if (nightly) s.nightly = nightly;
+    const sold = sale.cleanSold(d.sold, CAR_STATS); // cars sold to the dealer (js/sell.js): before the finds, which ask
+    if (sold) s.sold = sold;
     for (const [id, c] of Object.entries(obj(d.cars))) {
       if (!CAR_STATS[id] || (CAR_STATS[id].myth && !s.done[myths.MYTH[id].event])) continue; // one of the three is only ever won
       const parts = {};
@@ -2695,6 +2698,32 @@ export class Career {
     this.addCar(id);
     history.add(this.state.cars[id], id, 'g', { value: lot.isLot(id) ? 3 : 1 });
     return { ok: true };
+  }
+  /** What the dealer gives for a car you own (js/sell.js) */
+  salePrice(id) {
+    const c = this.state.cars[id];
+    return c ? sale.salePrice(id, ownedParts(c), CAR_STATS, carValue) : 0;
+  }
+  canSell(id) {
+    return sale.canSell(this.state, id, CAR_STATS);
+  }
+  /** The car, its parts, design and setup go. Its story stays, under sold. Buying the model again starts a new car */
+  sellCar(id) {
+    const s = this.state,
+      can = this.canSell(id);
+    if (!can.ok) return fail(can.why);
+    const c = s.cars[id],
+      price = this.salePrice(id),
+      tokens = proto.tokensIn(ownedParts(c), PART_IDS);
+    history.add(c, id, 'd', { value: price / 1000 });
+    (s.sold ||= {})[id] = c.tale ? { tale: c.tale } : {};
+    delete s.cars[id];
+    // what Gen learnt of that car is of no use on the next
+    delete s.gen?.cars?.[id];
+    delete s.gen?.fit?.[id];
+    if (tokens) proto.spend(s, -tokens); // as with a car taken for money: the car goes, the tokens in it do not
+    s.cash += price;
+    return { ok: true, price };
   }
   /** A rumour that has become due, now heard, or null */
   rumour() {

@@ -162,7 +162,7 @@ export function cleanFinds(saved, s) {
   for (const f of FINDS) {
     if (Object.hasOwn(s.cars, f.car)) at[f.id] = DONE;
     else if (Object.hasOwn(was, f.id)) at[f.id] = known(was[f.id]) ? whole(was[f.id], DONE) : HEARD;
-    if (at[f.id] === DONE) s.cars[f.car] ||= car(f);
+    if (at[f.id] === DONE && !s.sold?.[f.car]) s.cars[f.car] ||= car(f); // unless it has been sold (js/sell.js)
   }
   s.current ||= Object.keys(s.cars)[0] || null;
   return { at, visits: whole(d.visits, 999), km: whole(d.km, 1e9) };

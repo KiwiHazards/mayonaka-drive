@@ -1,0 +1,49 @@
+/* A test drive (js/testdrive.js): the clock by the speed, and the way back */
+#testdrive {
+  position: absolute;
+  z-index: 3;
+  right: 12px;
+  bottom: 120px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  text-align: right;
+  color: #f4efe4;
+  text-shadow:
+    0 2px 0 #171126,
+    0 0 10px #171126;
+  pointer-events: none;
+}
+#testdrive[hidden] {
+  display: none;
+}
+#testdrive small {
+  color: #ffd27a;
+  font-size: 13px;
+}
+#testdrive b {
+  font-weight: normal;
+  font-size: 30px;
+  line-height: 1.1;
+  color: #8ff5dc;
+}
+#testdrive button {
+  pointer-events: auto;
+  font: inherit;
+  font-size: 13px;
+  min-height: 36px;
+  padding: 4px 10px;
+  color: #ffd27a;
+  background: #171126d9;
+  border: 2px solid var(--ui-lit, #594b76);
+  border-radius: 6px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.photo #testdrive,
+.menu #testdrive,
+.bare #testdrive,
+.inshop #testdrive {
+  display: none;
+}
