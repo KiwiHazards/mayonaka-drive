@@ -1084,6 +1084,7 @@ function makeCampaign(saved) {
       covered: () => radioUI.isOpen, // the radio panel counts as a menu
       school: () => camp.school,
       jumped: () => camp.jump.on,
+      listen: () => camp.legend.call(),
       written: () => camp.written(),
       testing: () => camp.tdrive.on,
       testQuit: () => camp.tdrive.finish(),

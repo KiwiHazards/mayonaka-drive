@@ -5,6 +5,8 @@ import { ROAD, DOWN } from './net.js';
 import { build as buildPlace, shutter as buildShutter } from './finds-world.js';
 import { hear, glow } from './hearing.js';
 import * as L from './legend.js';
+import { EVENTS } from './career.js';
+import { nameOf } from './keys.js';
 import { bust, brows, eyes, mouth, suit } from './faces.js';
 
 const PHASES = ['off', 'out', 'lead', 'home', 'in'],
@@ -60,6 +62,45 @@ function portrait() {
   });
 }
 
+/** Its row on the Rumours page, once it has been heard: what it is for and how far you are. [] before that */
+export function legendRow({ career, button, sound, gps, go, pop, legend }) {
+  const l = career.state.legend;
+  if (!l?.n && !l?.asked) return [];
+  const e = EVENTS.find(x => x.id === 'tonari'),
+    n = l.n || 0;
+  return [
+    mk(
+      'article',
+      { className: 'bf-rumour far' },
+      mk(
+        'div',
+        {},
+        mk('h3', {}, (l.won ? L.CAR.name : 'A legendary engine') + ' ', jp(L.CAR.jp)),
+        mk('p', { textContent: l.won ? 'You beat it. Its engine and its colour are yours, in the garage.' : L.goal(e.reward.cash) }),
+        l.won
+          ? null
+          : mk('small', {
+              textContent:
+                n < L.NIGHTS ? `Followed home ${n} of ${L.NIGHTS} nights. It is only out downtown.` : 'It is waiting for you to race it.',
+            }),
+      ),
+      l.won
+        ? button('Open garage', () => go('garage'), { 'data-k': 'garage-tonari' })
+        : n < L.NIGHTS
+          ? button('Listen for it', () => (sound('ok'), pop(legend())), { 'data-k': 'go-tonari' })
+          : button(
+              'Set destination',
+              () => {
+                sound('ok');
+                gps.setTarget({ road: e.road, s: e.s, name: e.name });
+                pop('Destination: ' + e.name);
+              },
+              { 'data-k': 'go-tonari' },
+            ),
+    ),
+  ];
+}
+
 /** E: what the campaign has from main.js; camp: the Campaign */
 export function createLegend(E, camp) {
   const state = () => camp.career.state,
@@ -72,13 +113,14 @@ export function createLegend(E, camp) {
     wait = 0, // seconds downtown before it comes out
     met = null, // km at the last meeting of this session
     after = 0, // km before it comes out again after a night nobody came
-    away = 0, // seconds since it could be heard at all
     pulse = 0,
     hush = 0,
     ducked = 1,
     dodge = 0,
     shut = 0, // how far up the shutter is
-    offer = 0,
+    offer = 0, // seconds the question is still up
+    following = false, // the player said yes: only then does the music step back and the car run
+    told = 0, // until the line's words may change again
     card = 0, // the night whose card is up, 1 to 3
     lastPose = null,
     spoken = 0;
@@ -168,30 +210,63 @@ export function createLegend(E, camp) {
   function screen() {
     if (ui) return ui;
     const light = mk('div', { id: 'hear', hidden: true }),
-      yes = mk('button', { type: 'button', textContent: 'Show sounds' }),
-      no = mk('button', { type: 'button', textContent: 'No need' }),
+      yes = mk('button', { type: 'button' }),
+      no = mk('button', { type: 'button', textContent: 'Not tonight' }),
       ask = mk(
         'div',
         { id: 'hearask', hidden: true },
-        mk('b', {}, 'Something far off ', jp('遠鳴り')),
-        mk('p', { textContent: 'An engine, somewhere in the streets. Show sounds draws it as a soft glow on the side it comes from.' }),
+        mk('b', {}, 'A legendary engine is out tonight ', jp(L.CAR.jp)),
+        mk('p', { textContent: L.goal(prize()) }),
         mk('div', {}, yes, no),
-        mk('small', { textContent: 'You can change this in Settings.' }),
       ),
+      stop = mk('button', { type: 'button', textContent: 'Stop' }),
+      night = mk('small'),
+      words = mk('b'),
+      bar = mk('i'),
+      line = mk('div', { id: 'hearline', hidden: true }, night, words, mk('span', {}, bar), stop),
       box = mk('div', { id: 'onda', hidden: true });
-    const answer = on => {
-      const l = (state().legend ||= {});
-      l.asked = 1;
-      if (on) l.show = 1;
-      offer = 0;
-      ask.hidden = true;
-      camp.save();
-      E.sfx('click');
-    };
-    yes.onclick = () => (yes.blur(), answer(true));
-    no.onclick = () => (no.blur(), answer(false));
-    E.stage.append(light, ask, box);
-    return (ui = { light, ask, box, answer });
+    yes.onclick = () => (yes.blur(), take());
+    no.onclick = () => (no.blur(), E.sfx('click'), drop());
+    stop.onclick = () => (stop.blur(), E.sfx('click'), drop());
+    E.stage.append(light, ask, line, box);
+    return (ui = { light, ask, yes, line, night, words, bar, box });
+  }
+  const prize = () => camp.spotOf('tonari').reward.cash;
+  /** Yes: from now on it can be followed */
+  function take() {
+    const l = (state().legend ||= {});
+    l.asked = 1;
+    if (!l.n) l.show = 1; // the glow helps the first time; Settings turns it off
+    following = true;
+    offer = told = 0;
+    if (ui) ui.ask.hidden = true;
+    camp.save();
+    E.sfx('click');
+  }
+  /** No, not any more, or nobody came: it goes home and does not ask again for a while */
+  function drop() {
+    following = false;
+    after = state().stats.km + L.IGNORED;
+    quiet();
+    if (!state().legend?.asked) (((state().legend ||= {}).asked = 1), camp.save()); // it has a row on the Rumours page from now on
+  }
+  /** The line while it is being followed: which night, where it is, and how far this one has got */
+  function status(dt, show) {
+    const on = show && following && !card && S.phase !== 'off' && S.phase !== 'in';
+    if (!on) {
+      if (ui) ui.line.hidden = true;
+      told = 0;
+      return;
+    }
+    const u = screen();
+    u.line.hidden = false;
+    if ((told -= dt) > 0) return;
+    told = 0.6;
+    const n = `Follow the sound, night ${S.n + 1} of ${L.NIGHTS}`,
+      w = L.hint(S, h);
+    if (u.night.textContent !== n) u.night.textContent = n;
+    if (u.words.textContent !== w) u.words.textContent = w;
+    u.bar.style.width = (S.phase === 'home' ? 100 : S.phase === 'lead' ? Math.min(95, (100 * S.held) / L.NEED[S.n]) : 0).toFixed(0) + '%';
   }
   function closeCard() {
     if (!card) return false;
@@ -231,6 +306,13 @@ export function createLegend(E, camp) {
           ...sc.lines.map((t, i) => mk('p', { textContent: t, style: `animation-delay:${still() ? 0 : i * 1.6}s` })),
         ),
       ),
+      mk('p', {
+        className: 'onda-goal',
+        textContent:
+          n < L.NIGHTS
+            ? `Followed home ${n} of ${L.NIGHTS} nights. After the last you can race it for its engine, its colour and ¥${prize().toLocaleString('en-US')}.`
+            : `The race is on your map: Follow the sound. Win its engine, its colour and ¥${prize().toLocaleString('en-US')}.`,
+      }),
       btn,
     );
     u.box.hidden = false;
@@ -279,12 +361,14 @@ export function createLegend(E, camp) {
     me.h = path.at(b.s).a + b.psi;
     me.road = camp.road;
     me.speed = b.speed;
+    me.follow = following;
     return me;
   }
   function quiet() {
     h = null;
     S.phase = 'off';
-    wait = 0;
+    wait = offer = 0;
+    if (ui) ui.ask.hidden = ui.line.hidden = true;
     pose();
   }
   /** The meeting is kept the moment you arrive: nothing that happens next can lose it */
@@ -293,6 +377,7 @@ export function createLegend(E, camp) {
     l.n = Math.min(L.NIGHTS, (l.n || 0) + 1);
     l.at = Math.floor(state().stats.km);
     met = state().stats.km;
+    following = false;
     camp.rewind.clear();
     camp.save();
     openCard(l.n);
@@ -331,11 +416,17 @@ export function createLegend(E, camp) {
         S.phase = 'off';
         if (car) car.group.visible = false;
         light(dt, camp.mode === 'run' || camp.mode === 'grid');
+        status(dt, false);
         return;
       }
       if (!free) {
         // an event, a chase, a fare or the road out of town: it goes home for now, and nothing is lost but the night
-        if (S.phase !== 'off') quiet();
+        if (S.phase !== 'off') {
+          if (following && E.S.di !== DOWN) {
+            E.pop('You left it behind. It will be out another night', 'warn');
+            drop();
+          } else quiet();
+        }
         h = null;
         wait = 0;
       } else if (S.phase === 'off') {
@@ -348,6 +439,7 @@ export function createLegend(E, camp) {
             world();
             L.goOut(S, state().legend?.n || 0, listen());
             wait = 0;
+            offer = following ? 0 : L.OFFER;
           }
         }
       } else {
@@ -355,9 +447,10 @@ export function createLegend(E, camp) {
         h = heard;
         if (what === 'arrived') meet();
         if (what === 'gone') {
-          after = state().stats.km + L.IGNORED;
-          h = null;
+          if (following) E.pop('It has gone home for tonight', 'warn');
+          drop();
         }
+        if (what === 'lost') E.pop('It got away. Listen for it again', 'warn');
         if (what === 'fled') E.sfx?.('shift');
       }
       // after the last word it stays behind its door until you have gone
@@ -369,33 +462,30 @@ export function createLegend(E, camp) {
       }
       pose(dt);
       dress(dt);
-      // the offer, the first time it is heard
+      // the question, each night it is heard: nothing changes for a player who drives on
       const l = state().legend;
-      if (h && h.heard > L.HEAR && !l?.asked && !l?.show && offer === 0) offer = 14;
-      if (offer > 0) {
-        const u = screen();
-        const open = free && !card && !E.stage.querySelector('#rumour:not([hidden])'); // one card at a time at the top
+      if (offer > 0 && h) {
+        const u = screen(),
+          open = !card && !E.stage.querySelector('#rumour:not([hidden])'), // one card at a time at the top
+          key = matchMedia('(hover: none)').matches || camp.near ? '' : ` (${nameOf('go')})`; // the key belongs to a sign you stand at
+        if (u.yes.textContent !== 'Follow it' + key) u.yes.textContent = 'Follow it' + key;
         u.ask.hidden = !open;
-        if (open && (offer -= dt) <= 0) {
-          (state().legend ||= {}).asked = 1;
-          offer = -1;
-          u.ask.hidden = true;
-          camp.save();
-        }
+        if (open && (offer -= dt) <= 0) drop();
       }
       if (h && l?.show) screen();
-      light(dt, free);
+      status(dt, free);
+      light(dt, free && following);
     },
     /** Every frame, from main.js: the sound of it, and everything else making room. live: no menu, no photo */
     sound(live) {
       // a jump into traffic takes the step away from us: stop here rather than hold the last note
       if (camp.jump.on && (S.phase !== 'off' || h)) {
         quiet();
-        if (ui) ui.light.hidden = ui.ask.hidden = true;
+        if (ui) ui.light.hidden = true;
       }
       const P = E.P,
         on = live && !!h && h.heard > 0 && !!h.car;
-      const k = on ? clamp((h.heard - 0.04) * 7, 0, 1) : 0;
+      const k = on && (following || camp.ev?.legend) ? clamp((h.heard - 0.04) * 7, 0, 1) : 0; // only for somebody who is listening
       hush += (k - hush) * 0.05;
       if (hush < 0.01) hush = 0;
       P.legend?.({
@@ -419,17 +509,34 @@ export function createLegend(E, camp) {
     /** How far the player's own engine stands back: hardly at all flat out, most of the way when you lift */
     room: load => hush * (0.3 + 0.45 * (1 - clamp(load, 0, 1))),
     action() {
-      return closeCard();
+      if (closeCard()) return true;
+      if (!ui || ui.ask.hidden || camp.near) return false;
+      take();
+      return true;
     },
     closeCard,
+    get following() {
+      return following;
+    },
+    /** From the Rumours page: out again as soon as you are downtown. Returns what to tell the player */
+    call() {
+      const km = state().stats.km;
+      following = true;
+      after = 0;
+      if (S.phase !== 'off') return (take(), 'It is out now. Listen for it');
+      if (met !== null && km >= met && km - met < L.AGAIN)
+        return `It is resting. Drive ${Math.ceil(L.AGAIN - (km - met))} km more, then listen downtown`;
+      return 'It is out tonight. Drive downtown and listen';
+    },
     /** The campaign starts: the car is built now, behind the change of screen, not while driving */
     begin() {
       if ((state().legend?.n || 0) < L.NIGHTS) model();
     },
     leave() {
-      card = offer = 0;
+      card = 0;
+      following = false;
       quiet();
-      if (ui) ui.light.hidden = ui.ask.hidden = ui.box.hidden = true;
+      if (ui) ui.light.hidden = ui.box.hidden = true;
       hush = 0;
       E.P.legend?.({ on: false });
       if (ducked !== 1) E.P.duck?.((ducked = 1));
