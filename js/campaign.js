@@ -183,6 +183,7 @@ export class Campaign {
   }
   /** Any road may be taken: free roam and city runs. Battles and other events keep to the loop. */
   get free() {
+    if (this.school?.on) return false; // a test keeps to its road
     return (this.mode === 'roam' && !this.battle.on && !this.battle.shut) || (!!this.ev?.road && !this.ev.open);
   }
   /** May something start in free roam now? The one place to ask: anything that keeps the player busy gets its line here. */
@@ -194,7 +195,8 @@ export class Campaign {
       !this.E.busy() &&
       !this.taxi?.riding &&
       !this.legend?.busy &&
-      !this.jump?.on
+      !this.jump?.on &&
+      !this.school?.on
     );
   }
   /** The road the player is on */
