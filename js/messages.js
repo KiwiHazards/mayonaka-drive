@@ -149,6 +149,15 @@ export const TEXT = {
     'Two days at the desk, five on the road. That was my offer. They took it.',
     ['We relaid the bend where you passed me. Best work I have done.', 'The crew passed a helmet round. What was in it is at your garage.'],
   ),
+  isao: say(
+    ['Tachibana. I am ringing from the workshop, the kettle is on.', 'She ran clean and you still went by. I listened to it happen.'],
+    ['Tachibana here. The old girl did it. I gave her fresh oil for it.', 'You brake too late for a young person. I approve.'],
+    ['A museum wrote to me. They want her on a turntable, under lamps.', 'They would drain the fuel. I did not write back.'],
+    'She is warm and the road is dry. Shall we, on the loop?',
+    'I changed the needles after you. First time since the Olympics.',
+    'I wrote to the museum. I said she is busy at night.',
+    ['My granddaughter asked to learn on her. I said yes, when she can reach.', 'I boxed a little something for you. It is at the garage.'],
+  ),
   sayo: say(
     ['It is Sayo. The city was very quiet after you went by.', 'I stayed until the moon moved. I am not used to being second.'],
     ['I waited at the line for you. Not long.', 'Long enough to wonder if you would come back. Come back.'],
@@ -190,6 +199,7 @@ export const PLACE = {
   emi: loop(1, 980, 5200, 0.3),
   tetsuya: loop(1, 2150, 5400, 0, { closed: true }),
   sayo: loop(2, 980, 6420, 0, { closed: true }),
+  isao: loop(0, 940, 4600, 0.3),
   haruka: { like: 'pass5' },
 };
 /** How close to the limit they corner in the first rematch, and how much more after each one won. The same number asks less downtown and on the pass */
@@ -230,7 +240,8 @@ let firsts;
 /** The chapter a rival is first met in; the last night counts as the one before, whose duels are the nearest thing */
 export function chapterOf(id) {
   firsts ||= {};
-  return (firsts[id] ||= Math.min(4, ...EVENTS.filter(e => e.rivals.includes(id) && e.road !== 'pass').map(e => e.chapter)));
+  return (firsts[id] ||=
+    RIVALS[id].from ?? Math.min(4, ...EVENTS.filter(e => e.rivals.includes(id) && e.road !== 'pass').map(e => e.chapter)));
 }
 /** What winning this rival's next rematch pays (level: rematches already won) */
 export function prize(id, level) {

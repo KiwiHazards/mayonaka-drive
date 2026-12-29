@@ -121,8 +121,8 @@ export default {
       shell: {
         ZF: -1.92,
         ZR: 1.92,
-        rc: 0.2,
-        bowF: 0.13,
+        rc: 0.26,
+        bowF: 0.19,
         bowR: 0.06,
         sill: 0.17,
         leanF: 0.3,
@@ -144,8 +144,8 @@ export default {
           [1.92, 0.77],
         ],
         Y: [
-          [-1.92, 0.612],
-          [-1.5, 0.685],
+          [-1.92, 0.585],
+          [-1.5, 0.675],
           [-1.1, 0.745],
           [-0.55, 0.8],
           [0.3, 0.795],
@@ -272,20 +272,27 @@ export default {
           [0.075, 0.343],
         ]);
         // the mouth: one wide slot under the lip
+        k.chrome();
+        k.sweep(sx, uF(0, 0.31, 4), [
+          [0.0755, 0.204],
+          [0.079, 0.206],
+          [0.079, 0.306],
+          [0.0755, 0.308],
+        ]);
         m.set('#040406');
-        k.sweep(sx, uF(0, 0.35, 4), [
-          [0.0755, 0.213],
-          [0.078, 0.215],
-          [0.078, 0.298],
-          [0.0755, 0.3],
+        k.sweep(sx, uF(0, 0.298, 4), [
+          [0.0795, 0.214],
+          [0.081, 0.215],
+          [0.081, 0.297],
+          [0.0795, 0.298],
         ]);
         m.set('#1c1b22', 0, 0.5);
         for (let i = 0; i < 2; i++)
-          k.sweep(sx, uF(0, 0.34, 4), [
-            [0.0785, 0.238 + i * 0.03],
-            [0.08, 0.239 + i * 0.03],
-            [0.08, 0.247 + i * 0.03],
-            [0.0785, 0.248 + i * 0.03],
+          k.sweep(sx, uF(0, 0.29, 4), [
+            [0.0815, 0.238 + i * 0.03],
+            [0.083, 0.239 + i * 0.03],
+            [0.083, 0.247 + i * 0.03],
+            [0.0815, 0.248 + i * 0.03],
           ]);
         // indicators in the bumper
         m.set(dim(AMBER, 0.6), 2.4, 0.9, 13);
@@ -296,15 +303,15 @@ export default {
           [0.0755, 0.398],
         ]);
         // round lamps set into the nose, each in a bright ring: the face
-        const eye = (r, off, o) => k.oval(sx, s => S.uF(s), 0.5, 0.503, r, r, off, { n: coarse ? 10 : 18, ...o });
+        const eye = (r, off, o) => k.oval(sx, s => S.uF(s), 0.5, 0.49, r, r, off, { n: coarse ? 14 : 18, ...o });
         k.chrome();
-        eye(0.074, 0.014, { t0: 0.8 });
+        eye(0.082, 0.016, { t0: 0.8 });
         m.set(...DARK);
-        eye(0.062, 0.006);
+        eye(0.069, 0.006);
         m.set(LAMP, 1.8, 0.9, 10);
-        eye(0.055, 0.012, { dome: 0.012 });
+        eye(0.062, 0.014, { dome: 0.014 });
         m.set(LAMP, 5.5, 0.9, 10);
-        eye(0.027, 0.026);
+        eye(0.03, 0.03);
         // the gull across the tail: dark behind, red along it, the brake lamps in the wing tips, amber at their ends
         m.set(...DARK);
         gull(0, 0.71, 10, 1, 0.006, { more: 0.012 });
@@ -333,6 +340,7 @@ export default {
         // a bright strip along the sill, repeaters on the wings
         k.chrome();
         k.band(sx, uz(-0.84, 0.74), 0.172, 0.198, 0.008);
+        k.face(sx, uz(-0.82, 0.72), 0.452, 0.466, 0.004);
         m.set(dim(AMBER, 0.6), 2.4, 0.9, 13);
         k.band(sx, uz(-1.63, -1.55, 1), 0.52, 0.545, 0.007);
         // a small gull on the nose, in bright metal
@@ -341,8 +349,8 @@ export default {
           const p = S.skin(S.uF(s), y, 0.007);
           return [sx * p[0], p[1], p[2]];
         };
-        m.bar(P(0.004, 0.488), P(0.05, 0.512), 0.009);
-        m.bar(P(0.05, 0.512), P(0.085, 0.502), 0.008);
+        m.bar(P(0.004, 0.482), P(0.06, 0.512), 0.011);
+        m.bar(P(0.06, 0.512), P(0.105, 0.498), 0.009);
         // fuel flap
         if (sx > 0) {
           m.set(...CUT);

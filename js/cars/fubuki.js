@@ -198,7 +198,7 @@ export default {
         g = S.g,
         NR = k.noseRound(-1.86),
         TR = k.tailRound(1.88),
-        N = coarse ? 10 : 18;
+        N = coarse ? 16 : 18;
       both(sx => {
         // thin bright blades for bumpers, with an upright each side of the plate
         k.chrome();
