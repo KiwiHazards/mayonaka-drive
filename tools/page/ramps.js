@@ -116,7 +116,7 @@ const seat = (road, s, lat, v, dir) => {
 let good = 0,
   runs = 0;
 const bad = [];
-for (const X of N.RAMPS)
+for (const X of N.RAMPS.filter(x => !x.far)) // (the one out to the Wangan line: page/wangan.js)
   for (const way of [1, -1]) // 1: as traffic goes
     for (const v of [10, 16, 25, 40, 60, 80])
       for (const hz of [60, 30, 15]) {
@@ -154,7 +154,7 @@ const rnd = (a = 0, c = 1) => a + (c - a) * ((seed = (seed * 16807) % 2147483647
 for (let t = 0, next = 0, jump = 0, hz = 60; t < MIN * 60; ) {
   if (t >= jump) {
     jump = t + rnd(8, 22);
-    const X = any(N.RAMPS),
+    const X = any(N.RAMPS.filter(x => !x.far)),
       k = rnd();
     if (k < 0.4) seat(X.ring, X.n - X.f * rnd(5, 120), any([-9, -5.4, -2]), rnd(5, 60), any([1, -1]));
     else if (k < 0.8) {
@@ -179,7 +179,7 @@ const ring = EVENTS.find(e => !e.course && e.di === undefined) || EVENTS[0];
 C.start(ring.id);
 const shut = [N.streets.ramps];
 let left = 0;
-for (const X of N.RAMPS) {
+for (const X of N.RAMPS.filter(x => !x.far)) {
   for (const v of [15, 35]) {
     C.clearRivals();
     C.put(N.ROAD[X.ring].di, X.at - X.f * 60, -5.4, 5);

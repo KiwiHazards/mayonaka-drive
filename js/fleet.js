@@ -2613,6 +2613,7 @@ function buildHero(id, as = id) {
     h.campaign(false);
   }
   h.id = as;
+  h.tall = recordOf(id)?.tall || 0; // a tall car: the outside cameras look higher (js/main.js)
   h.specs = specs;
   h.setLook = dress(id, h.group, body, skin, swap, false);
   h.setParts = (isMyth(id) ? mythKit : fitted)(as, {

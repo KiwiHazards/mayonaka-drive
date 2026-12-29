@@ -79,7 +79,8 @@ if (PART === 'through') {
     E.rig.snap = true;
   };
   const places = [];
-  for (const X of N.RAMPS) {
+  for (const X of N.RAMPS.filter(x => !x.far)) {
+    // (the one out to the Wangan line: page/wangan.js)
     // the lane change of an exit lies before `at`, that of an entry after it
     places.push({ X, name: 'expressway', put: () => C.put(N.ROAD[X.ring].di, X.at - 45, 0, 0, X.ring) });
     if (X.exit) places.push({ X, name: 'street', put: () => C.put(3, X.cross - 40, 0, 0, X.street) });
@@ -201,7 +202,7 @@ if (PART === 'models') {
       room = 9, // under the roof
       places = 0,
       where = '';
-    for (const X of N.RAMPS)
+    for (const X of N.RAMPS.filter(x => !x.far))
       for (const R of X.roads) {
         C.put(R.di, R.len / 2, 0, 0, R.id);
         for (let u = X.exit ? -110 : R.u0; u <= (X.exit ? X.len + 2 : X.len + 100); u += 10) {

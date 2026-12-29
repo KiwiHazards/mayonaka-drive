@@ -534,6 +534,24 @@ const R = {
     parts: { engine: 2, tyres: 2, suspension: 1, brakes: 1 },
     from: 3,
   },
+  // the long way home (js/cars/miyabi.js): in no event. from: the chapter she is first out on the loop
+  chiaki: {
+    ...rival(
+      'Chiaki Mikage',
+      '御影千秋',
+      'Velvet Hour',
+      'miyabi',
+      5,
+      1,
+      0,
+      0,
+      0.95,
+      'I close the club at three and take the long way home. Stay with me in fifth, if you have one.',
+      'You went by where I hum the last song. Nobody does that. I shall have to learn a quicker one.',
+    ),
+    parts: { engine: 2, turbo: 2, tyres: 2, brakes: 2, suspension: 1 },
+    from: 4,
+  },
 };
 export const RIVALS = Object.fromEntries(Object.entries(R).map(([id, r]) => [id, { id, ...r }]));
 
@@ -624,6 +642,10 @@ export const TRAPS = [
   { id: 'trap-glide', name: 'Ginza glide', di: 3, road: 'chuo', s: 373, stars: [120, 150, 180] },
   { id: 'trap-tracks', name: 'Under the tracks', di: 3, road: 'harumi', s: 373, stars: [120, 150, 180] },
   { id: 'trap-pass', name: 'Under the ridge', di: 4, road: 'pass', s: 2745, stars: [120, 150, 180] },
+  // the Wangan line (js/wangan.js): under the planes, at the bottom of the tube, between the two bridges
+  { id: 'trap-haneda', name: 'Runway lights', di: 7, road: 'wangan', s: 3600, stars: [210, 270, 330], far: true },
+  { id: 'trap-tube', name: 'Under the fairway', di: 7, road: 'wangan', s: 5925, stars: [220, 285, 345], far: true },
+  { id: 'trap-span', name: 'Between the towers', di: 7, road: 'wangan', s: 10150, stars: [230, 295, 355], far: true },
 ];
 
 myths.useTraps(TRAPS);
@@ -699,6 +721,9 @@ const SPOT = {
   q2: [2, 830],
   q3: [2, 760],
   q4: [2, 550],
+  // the Wangan line: past its toll gate, and out of its tube
+  w1: [7, 2480, 'wangan'],
+  w2: [7, 6700, 'wangan'],
 };
 const L = laps => ({ laps });
 const M = dist => ({ dist });
@@ -2370,9 +2395,46 @@ EVENTS.push(
     PARADE,
   ),
 );
-// One for each car from the second-hand lot, for that car only (js/lot.js). late and beside, as above
-EVENTS.push(...lot.lotEvents({ ev, L, COURSE }).map(e => ({ ...e, beside: true, late: true })));
+// The Wangan line (js/wangan.js), a road of the big map: a time trial in its traffic and a flat-out run on an empty road.
+// far: out there; late and beside, as above: needed for nothing and counted for nothing else. Before the cars' own events,
+// which come last (tools/car.mjs)
+const WANGAN = { far: true, beside: true, late: true };
+EVENTS.push(
+  ev(
+    3,
+    'wangan1',
+    'time',
+    'w1',
+    TO('Kawasaki works', '川崎の工場', 'wangan', 8300, 5820),
+    'A',
+    'Under the fairway',
+    '航路の下',
+    'Past the runway lights, down under the shipping lane and up among the chimneys. The lorries keep left. Mostly.',
+    [],
+    0.3,
+    1700000,
+    1300,
+    WANGAN,
+  ),
+  ev(
+    4,
+    'wangan2',
+    'time',
+    'w2',
+    TO('Daikoku', '大黒', 'wangan', 12900, 6200),
+    null,
+    'Top end',
+    '湾岸最高速',
+    'An empty Wangan from the tube to Daikoku: the works, both bridges, Yokohama on your right. Hold it flat and count.',
+    [],
+    0,
+    3100000,
+    2100,
+    WANGAN,
+  ),
+);
 // Hot pursuit races (js/hotrace.js): a loop race that the police join. Beside the story and late, as above: they count for nothing else.
+// They stand before the cars' own events, which must be the last (tools/car.mjs).
 // hot: at (metres until they come up from behind), parked ([district, s, lap]: where they wait at the kerb, lamps off), cars
 // (0 a patrol car, 1 an interceptor), heat (the most) and rise (seconds a level), blocks ([district, s, lap]), spikes (in the
 // wide gap), busts (racers they may stop by themselves), clip (how often a racer runs into a block), tool ([who, what]: one
@@ -2578,6 +2640,8 @@ EVENTS.push(
     },
   ),
 );
+// One for each car from the second-hand lot, for that car only (js/lot.js). late and beside, as above
+EVENTS.push(...lot.lotEvents({ ev, L, COURSE }).map(e => ({ ...e, beside: true, late: true })));
 const BY_ID = Object.fromEntries(EVENTS.map(e => [e.id, e]));
 /** Who is about at night: rivals first met in this chapter or the one before */
 const FIRST = Object.fromEntries(

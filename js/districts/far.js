@@ -61,8 +61,9 @@ export function* ribbon(far, from, to, every, cols, mat, group, piece = 240) {
   }
 }
 
-/** A concrete wall along both edges: a foot, a slope and a flat top, with a reflector every 24 m. from, to: where it stands */
-function* barriers(ctx, from, to) {
+/** A concrete wall along both edges: a foot, a slope and a flat top, with a reflector every 24 m. from, to: where it stands.
+ *  open(s, side): no wall here, something else stands at this edge */
+function* barriers(ctx, from, to, open) {
   const { far, chunks } = ctx,
     { path, half } = far,
     I = new THREE.Matrix4(),
@@ -78,6 +79,7 @@ function* barriers(ctx, from, to) {
     const b = Math.min(to, a + STEP),
       m = chunks.at(a).at(I);
     for (const side of [-1, 1]) {
+      if (open?.(a, side)) continue;
       const p = (q, x, y) => {
         const v = path.pos(q, side * (half(q, side) + x), y);
         return [v.x, v.y, v.z];
@@ -103,7 +105,7 @@ function* barriers(ctx, from, to) {
 }
 
 /** Tall lamps on both sides in turn, their arms over the kerb lane */
-function* lamps(ctx, from, to, { gap = 44, color = '#ffc070', power = 1 } = {}) {
+export function* lamps(ctx, from, to, { gap = 44, color = '#ffc070', power = 1 } = {}) {
   const { far, chunks, glows, lights } = ctx,
     { path, half } = far,
     c = lin(color),
@@ -169,7 +171,8 @@ export const landY = (s, side, k, r) =>
   (r > 0 ? FLAT[k] + (UP[k] - FLAT[k]) * r : FLAT[k] + (DROP[k] - FLAT[k]) * -r) +
   ROUGH[k] * (noise(s / 90 + k * 7.3, side * 3 + 11) - 0.5 + 0.5 * (noise(s / 23, side + k) - 0.5));
 /** The land on both sides, out to 300 m: lit by the sky only. shape(s, side): -1 to 1. tone(s, side, k): its colour */
-function* land(ctx, from, to, shape, tone) {
+/** height(s, side, k, r): its own profile in place of landY; base(s): what it hangs from in place of the road's height */
+function* land(ctx, from, to, shape, tone, height = landY, floor = null) {
   const { far, lands } = ctx,
     { path, half } = far,
     I = new THREE.Matrix4(),
@@ -188,7 +191,8 @@ function* land(ctx, from, to, shape, tone) {
           rx = Math.cos(p.a) * side,
           rz = Math.sin(p.a) * side,
           w = half(s, side),
-          ys = DIST.map((_, k) => landY(s, side, k, r));
+          y0 = floor ? floor(s) : p.y,
+          ys = DIST.map((_, k) => height(s, side, k, r));
         for (let k = 0; k < n; k++) {
           const d = w + DIST[k],
             lo = Math.max(0, k - 1),
@@ -196,14 +200,14 @@ function* land(ctx, from, to, shape, tone) {
             sl = (ys[hi] - ys[lo]) / (DIST[hi] - DIST[lo]),
             l = Math.hypot(1, sl);
           m.set(tone(s, side, k, r), 0, 0, 0, 0);
-          const v = m.vert(p.x + rx * d, p.y + ys[k], p.z + rz * d, (-sl * rx) / l, 1 / l, (-sl * rz) / l);
+          const v = m.vert(p.x + rx * d, y0 + ys[k], p.z + rz * d, (-sl * rx) / l, 1 / l, (-sl * rz) / l);
           if (!k) base.push(v);
         }
         if (i)
           for (let k = 0; k + 1 < n; k++) {
             const a = base[i - 1] + k,
               b = base[i] + k;
-            side > 0 ? m.i.push(a, b, a + 1, a + 1, b, b + 1) : m.i.push(a, a + 1, b, a + 1, b + 1, b);
+            side < 0 ? m.i.push(a, b, a + 1, a + 1, b, b + 1) : m.i.push(a, a + 1, b, a + 1, b + 1, b); // (seen from above)
           }
       }
     }
@@ -298,7 +302,11 @@ export function sample(place, dress) {
 /**
  * The steps that build a place. place: an entry of PLACES with `road` and `look`.
  * dress: {surface, shape(s, side), tone(s, side, k, r), lamps: [[from, to, options]...], *more(ctx)} from the place's own file.
- * Yields between pieces and returns the world, as the districts do.
+ * A long road is built in parts: dress.parts [[from, to]...] in the order of building, *part(ctx, from, to) what stands along
+ * one of them, open(s, side) where the wall is left out, *first(ctx) what must be drawn before anything else (its signs),
+ * height and base for land of its own shape (see `land`), done(world, ctx) once the first part stands.
+ * Yields between pieces and returns the world, as the districts do, once the first part stands. The others come from
+ * world.more: a generator that yields nothing, or a list of meshes that are ready to be added (js/worlds.js).
  */
 export function* farSteps(place, dress) {
   const far = place.road,
@@ -308,41 +316,14 @@ export function* farSteps(place, dress) {
     group = new THREE.Group(),
     mid = new THREE.Group(),
     atlas = new Atlas(1024),
-    mat = nightMaterial({ map: atlas.tex }),
     glow = glowMaterial(),
     lights = [],
-    ctx = {
-      far,
-      path,
-      place,
-      group,
-      atlas,
-      mat,
-      glow,
-      lights,
-      median: new Chunks(90),
-      chunks: new Chunks(220),
-      glows: new Chunks(220),
-      lands: new Chunks(240),
-      rand: rng(place.di * 131 + 7),
-    },
+    mats = [],
+    parts = dress.parts || [[TUN, L - TUN]],
     // the two road shaders are kept between visits: they hold nothing on the card but their program, and making that
     // again is the one thing that cannot be cut into small pieces
-    { inside, open } = keptOf(place, dress);
-  inside.userData.kept = open.userData.kept = true;
-  group.add(
-    buildRoad(DEF, path, inside, [
-      [0, TUN],
-      [L - TUN, L],
-    ]),
-  );
-  yield;
-  yield* ribbon(
-    far,
-    TUN,
-    L - TUN,
-    5,
-    s => {
+    { inside, open } = keptOf(place, dress),
+    cols = s => {
       const l = far.half(s, -1),
         r = far.half(s, 1);
       return [
@@ -354,33 +335,72 @@ export function* farSteps(place, dress) {
         [r, 0],
         [r + 0.9, 0],
       ];
-    },
-    open,
-    group,
-  );
-  for (const end of [0, 1]) {
-    buildTunnels(ctx, [end]);
-    yield;
-  }
-  yield* barriers(ctx, TUN, L - TUN);
-  for (const [a, b, o] of dress.lamps || [[TUN + 20, L - TUN - 10]]) yield* lamps(ctx, a, b, o);
-  yield* land(ctx, TUN - 40, L - TUN + 40, dress.shape, dress.tone);
-  if (dress.more) yield* dress.more(ctx);
-  const add = function* (chunks, material, order = 0) {
-    for (const m of chunks.map.values())
-      if (!m.empty) {
-        const o = m.mesh(material);
-        o.renderOrder = order;
-        group.add(o);
+    };
+  inside.userData.kept = open.userData.kept = true;
+  /** One part of the road, from a to b: into `to` (the group, or a list of meshes for later). Each part has a material of its
+   *  own, because its colours are packed into a table of its own (js/pack.js) */
+  function* part(a, b, to, n) {
+    const mat = nightMaterial({ map: atlas.tex }),
+      seen = lights.length,
+      ctx = {
+        far,
+        path,
+        place,
+        group: to,
+        atlas,
+        mat,
+        glow,
+        lights,
+        median: new Chunks(90),
+        chunks: new Chunks(220),
+        glows: new Chunks(220),
+        lands: new Chunks(240),
+        rand: rng(place.di * 131 + 7 + n * 17),
+      },
+      head = a <= TUN,
+      tail = b >= L - TUN;
+    mats.push(mat);
+    if (!n) {
+      to.add(
+        buildRoad(DEF, path, inside, [
+          [0, TUN],
+          [L - TUN, L],
+        ]),
+      );
+      yield;
+      if (dress.first) yield* dress.first(ctx);
+    }
+    yield* ribbon(far, a, b, 5, cols, open, to);
+    for (const end of [0, 1])
+      if (end ? tail : head) {
+        buildTunnels(ctx, [end]);
         yield;
       }
-  };
-  yield* add(ctx.chunks, mat);
-  yield* add(ctx.lands, mat);
-  yield* add(ctx.glows, glow, 10);
+    yield* barriers(ctx, a, b, dress.open);
+    for (const [la, lb, o] of dress.lamps || [[TUN + 20, L - TUN - 10]])
+      if (Math.max(la, a) < Math.min(lb, b)) yield* lamps(ctx, Math.max(la, a), Math.min(lb, b), o);
+    yield* land(ctx, head ? TUN - 40 : a, tail ? L - TUN + 40 : b, dress.shape, dress.tone, dress.height, dress.base);
+    if (dress.part) yield* dress.part(ctx, a, b);
+    if (dress.more && n === parts.length - 1) yield* dress.more(ctx);
+    for (const [chunks, material, order] of [
+      [ctx.chunks, mat, 0],
+      [ctx.lands, mat, 0],
+      [ctx.glows, glow, 10],
+    ])
+      for (const [k, m] of chunks.map)
+        if (!m.empty) {
+          const o = m.mesh(material);
+          o.renderOrder = order;
+          o.userData.at = (k + 0.5) * chunks.len; // where along the road it stands, for a place that hides what is far off
+          to.add(o);
+          yield;
+        }
+    if (lights.length > seen) lights.sort((p, q) => p.s - q.s);
+    return ctx;
+  }
+  const ctx = yield* part(...parts[0], group, 0);
   group.add(mid);
-  lights.sort((a, b) => a.s - b.s);
-  return {
+  const w = {
     mid,
     def: DEF,
     path,
@@ -393,7 +413,20 @@ export function* farSteps(place, dress) {
     mirror: far.mirror,
     sky: DEF.sky.map(lin),
     amb: DEF.amb.map(lin),
-    mat,
+    mat: ctx.mat,
+    mats,
     owns: [atlas.tex], // what must be given back besides geometry and materials when the place is taken down
   };
+  if (parts.length > 1) w.reach = parts[0][1]; // how far along the road it stands so far
+  if (parts.length > 1)
+    w.more = (function* () {
+      for (let n = 1; n < parts.length; n++) {
+        const list = [];
+        yield* part(...parts[n], { add: o => list.push(o) }, n);
+        yield list;
+        w.reach = parts[n][1]; // (it is on the card and shown by now)
+      }
+    })();
+  dress.done?.(w, ctx);
+  return w;
 }

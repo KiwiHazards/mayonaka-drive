@@ -536,6 +536,7 @@ export class Rewind {
       return E.lesson?.() || c.meet.on || c.finds.busy || c.door.busy ? '' : null;
     }
     if (c.mode !== 'run') return '';
+    if (ROAD[c.road]?.far) return 'Not on this road yet'; // nor in an event out there
     return ALLOWED.includes(ev.type) && !ev.slip && !ev.mail && !ev.drag && !c.job ? null : 'No rewind in this event';
   }
   get uses() {

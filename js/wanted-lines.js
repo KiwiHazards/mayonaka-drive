@@ -30,6 +30,10 @@ export const BOARD_LINES = {
     'Tachibana. A constable came by the workshop and read me your sum.',
     'It is above mine now. I ran from them in 1971 and was never that dear.',
   ],
+  chiaki: [
+    'Mikage. A guest read the board out to me while I was closing up.',
+    'You are over my name now. I poured one for you and drank it myself.',
+  ],
   sayo: [
     'It is Sayo. I saw the lamps turning far away and knew it was you.',
     'Your name is above mine now. The night felt less empty for it.',
