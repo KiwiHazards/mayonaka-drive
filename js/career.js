@@ -2439,6 +2439,8 @@ EVENTS.push(
 // (0 a patrol car, 1 an interceptor), heat (the most) and rise (seconds a level), blocks ([district, s, lap]), spikes (in the
 // wide gap), busts (racers they may stop by themselves), clip (how often a racer runs into a block), tool ([who, what]: one
 // rival's, for the police only), shy (metres they would sooner go for somebody else than for you), heli
+// skills: how well each rival drives here, about as in the night cups (js/cups.js): the police are what makes these hard, and
+// the same automatic drivers measured both (tools/page/pursuitrace.js PART=rate)
 const HOT = { late: true, beside: true };
 EVENTS.push(
   ev(
@@ -2457,6 +2459,7 @@ EVENTS.push(
     800,
     {
       ...HOT,
+      skills: { mari: 0.79, nao: 0.77, hideo: 0.8, saeko: 0.76 },
       hot: {
         at: 700,
         cars: [0, 0],
@@ -2487,6 +2490,7 @@ EVENTS.push(
     800,
     {
       ...HOT,
+      skills: { nao: 0.76, mari: 0.78, hideo: 0.79, riku: 0.74 },
       hot: {
         parked: [
           [2, 1950],
@@ -2520,6 +2524,7 @@ EVENTS.push(
     1300,
     {
       ...HOT,
+      skills: { yuki: 0.79, jun: 0.8, kaoru: 0.82, hideo: 0.78, mari: 0.77 },
       hot: {
         at: 800,
         cars: [0, 0, 1],
@@ -2552,6 +2557,7 @@ EVENTS.push(
     1300,
     {
       ...HOT,
+      skills: { jun: 0.8, yuki: 0.79, hideo: 0.78, mari: 0.77, nao: 0.76 },
       hot: {
         parked: [[2, 2050]],
         cars: [1, 0, 0],
@@ -2583,6 +2589,7 @@ EVENTS.push(
     2400,
     {
       ...HOT,
+      skills: { shin: 0.81, emi: 0.83, jun: 0.8, yuki: 0.79, hideo: 0.78 },
       hot: {
         at: 600,
         cars: [0, 1, 1],
@@ -2616,6 +2623,7 @@ EVENTS.push(
     3000,
     {
       ...HOT,
+      skills: { tetsuya: 0.8, sayo: 0.81, emi: 0.79, shin: 0.78, jun: 0.77 },
       rain: true,
       hot: {
         parked: [

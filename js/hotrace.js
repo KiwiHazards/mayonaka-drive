@@ -2,12 +2,13 @@
 // The police cars are entries in `camp.rivals` (`r.cop`: 1 a chaser, 2 one of the two that stand across the road), so that
 // campaign.js `race` moves them, js/clash.js keeps them out of other cars, Rewind has them on its tape and a film shows them.
 // They are not the `Chaser`s of free roam, and `camp.police.state` stays calm. All of them are on the list from the start;
-// one that has nothing to do stands far beside the road (`FAR`) with `duty` 0.
+// one that has nothing to do stands far beside the road (`FAR`, each further out than the last) with `duty` 0.
 // `step` runs at the end of `race`, inside Rewind's taped chance: everything it changes is a number in `keep`. `show` runs
 // after it and only draws (lamps, the strip, the helicopter): nothing there may change the drive.
 import { THREE, clamp, lerp } from './kit.js';
 import { RING } from './net.js';
 import { HULL } from './crash.js';
+import { knock, hurt } from './clash.js';
 import { SQUAD_SPECS } from './squad.js';
 import { profile } from './drive.js';
 import { BOSSES } from './takedown.js';
@@ -134,8 +135,9 @@ export class HotRace {
             kind,
             g: c.g0,
             gone: 0,
-            lat: FAR,
-            to: FAR,
+            lat: FAR * (i + 1), // each its own place out there: two in one spot would be knocked apart, on to the road
+            to: FAR * (i + 1),
+            spot: FAR * (i + 1),
             v: 0,
             vl: 0,
             psi: 0,
@@ -229,7 +231,7 @@ export class HotRace {
     u.mark = -2;
   }
   away(u) {
-    this.place(u, 0, FAR, 0, OFF);
+    this.place(u, 0, u.spot, 0, OFF);
     u.lit = 0;
   }
   get live() {
@@ -282,9 +284,36 @@ export class HotRace {
         u.hold = undefined;
       }
     }
+    this.settle();
     if (k.live) this.field(dt);
     if (k.live) this.watch(dt);
     if (k.live) c.police.wire.frame(dt, true, false, k.heat, k.slow > 0.4, b.speed * 3.6); // the radio and the report listen (js/chase.js)
+  }
+  /**
+   * A police car that has run into the tail of a car before it. `race` asks each car about those after it on the list
+   * before they have moved, so a later car that drives into an earlier one from behind is never asked: here it is.
+   */
+  settle() {
+    const c = this.camp,
+      S = c.E.S,
+      L = c.paths[S.di]?.len;
+    if (!L) return;
+    for (const u of this.units) {
+      if (!u.duty || u.duty === BLOCK) continue;
+      const s = c.local(u.g);
+      if (s < 1 || s > L - 1 || abs(s - c.body.s) > 700) continue;
+      for (const q of c.rivals) {
+        if (q === u) break;
+        if (abs(q.lat) > 20) continue;
+        const sq = c.local(q.g);
+        if (abs(sq - s) > 6 || sq < s) continue;
+        const hit = knock(u, q, sq - s, q.lat - u.lat, (u.len + q.len) / 2, (u.wid + q.wid) / 2);
+        if (!hit) continue;
+        c.nudge(u, hit.a);
+        c.nudge(q, hit.b);
+        if (hit.hit > 5) (hurt(q, hit.hit * 0.6, -hit.side), hurt(u, hit.hit * 0.6, hit.side));
+      }
+    }
   }
   /** The police come: those parked wake as the field goes by, the others come up from behind you */
   join(dt, lead) {
@@ -418,6 +447,7 @@ export class HotRace {
     if (u.cut > BESIDE + ACROSS) {
       u.cut = 0;
       u.rest = mine ? 9 : 5;
+      if (mine) u.fool = max(u.fool || 0, 18); // it has had its go at you: now somebody else, if anybody is near
     }
   }
   /** Shoved out by you (js/takedown.js): it stands where it stopped, half its bar dark */
@@ -493,7 +523,10 @@ export class HotRace {
       const boss = BOSSES.has(q.r.id);
       if (boss) q.nab = min(q.nab, 3);
       // shoved out by you with one of them in sight, or boxed for long enough
-      if (!boss && ((q.down > 0 && by && far < 90) || (q.nab >= 6 + (q.skill - 0.8) * 30 && k.busts < most))) this.bust(q, by);
+      // shoved out by you with one of them near: theirs, whatever they have stopped already
+      if (!boss && q.down > 0 && by && far < 90) this.bust(q, by, 'shove');
+      else if (!boss && q.nab >= 6 + (q.skill - 0.8) * 30 && k.busts < most) this.bust(q, by);
+      else if (k.busts >= most) q.nab = min(q.nab, 3); // they have stopped all they may
     }
   }
   bust(q, u, how = 'police') {
@@ -505,7 +538,7 @@ export class HotRace {
     q.cap = undefined;
     q.gate = 0;
     q.haz = 1;
-    if (how === 'police') k.busts++;
+    if (how !== 'shove') k.busts++;
     if (u && u.cop === 1) {
       u.duty = HOLDS;
       u.rest = 20;
@@ -514,17 +547,22 @@ export class HotRace {
     }
     const left = this.racers.filter(x => !x.bust).length;
     c.E.pop(`${q.r.name.split(' ')[0]} is ${how === 'block' ? 'in the road block' : 'pulled over'}. ${left} of them left`, 'skill');
-    c.police.wire.tell('pulled', q.r.name, left, how);
+    c.police.wire.tell('pulled', q.r.name, left, how === 'block' ? 'block' : 'police');
   }
-  /** You: at a stand with one of them beside you is the end, as in "Shake them" */
+  /**
+   * You: at a stand with one of them beside you is the end, as in "Shake them". Beside a car of a road block it takes
+   * twice as long: whoever runs into one needs a moment to back out
+   */
   watch(dt) {
     const c = this.camp,
       k = this.k,
       b = c.body;
-    const beside = this.units.some(
-      u => u.duty !== OFF && u.duty !== PARKED && u.duty !== OUT && abs(u.gone - c.gone) < 9.5 + u.len / 2 && abs(u.lat - b.lat) < 7,
-    );
-    if (k.age > 3 && b.speed < 2.6 && beside) k.slow += dt;
+    let rate = 0;
+    for (const u of this.units) {
+      if (u.duty === OFF || u.duty === PARKED || u.duty === OUT || abs(u.lat - b.lat) > 7) continue;
+      if (abs(u.gone - c.gone) < (u.cop === 2 ? 5 : 9.5) + u.len / 2) rate = max(rate, u.cop === 2 ? 0.5 : 1);
+    }
+    if (k.age > 3 && b.speed < 2.6 && rate) k.slow += dt * rate;
     else k.slow = max(0, k.slow - dt * 2);
     if (k.slow >= HELD) {
       c.police.wire.finish('caught', k.heat, 0);
@@ -564,8 +602,12 @@ export class HotRace {
       if (moved && abs(me - B.at) < 16) k.clean = 0;
       u.hold = u.lat;
     }
-    // no traffic in it, where nobody sees a car go
-    for (const t of c.E.traffic) if (t.on && c.E.S.di === B.di && abs(t.s - B.s) < 110 && abs(t.s - c.body.s) > 110) c.drop(t);
+    // No traffic in it, where nobody sees a car go. Until you are through nothing comes the other way either: the gap may
+    // be on that side of the road, and the road beyond is shut
+    for (const t of c.E.traffic) {
+      if (!t.on || c.E.S.di !== B.di || abs(t.s - c.body.s) < 110) continue;
+      if (k.bs < 3 ? t.s > B.s - 110 || (t.dir < 0 && t.s > c.body.s) : abs(t.s - B.s) < 110) c.drop(t);
+    }
     if (k.bs === 1 && me >= B.at - CALL && c.E.S.di === B.di && me < B.at - 40) {
       k.bs = 2;
       const way = !B.side ? 'in the middle' : B.side < 0 ? 'on the left' : 'on the right';
@@ -574,7 +616,7 @@ export class HotRace {
       c.E.pop(d.spikes ? `Road block. Spikes in the wide gap, the other is ${way}` : `Road block, gap ${way}`, 'warn');
     }
     // everybody makes for the gap, one at a time, and slower
-    const through = d.spikes ? 27 : 36;
+    const through = d.spikes ? 25 : 32;
     for (const e of c.rivals) {
       if (e.cop === 2 || e.bust || e.duty === OFF || e.duty === PARKED || e.duty === OUT || e.duty === HOLDS) continue;
       const left = B.at - e.gone;
@@ -588,12 +630,12 @@ export class HotRace {
           e.cap = sqrt(through * through + 2 * 5 * max(0, left - 25));
         }
         if (e.cop) e.goal = min(e.cap ?? 99, e.prof[floor(e.g / 5) % e.prof.length]);
-        if (e.late && left < 16 && (e.stun > 0 || e.v < 10)) this.bust(e, null, 'block');
+        if (e.late && left < 16 && (e.stun > 0 || e.v < 10)) k.busts < (d.busts ?? 1) ? this.bust(e, null, 'block') : (e.late = 0);
       } else if (e.gate && (left <= -12 || left >= NEAR)) {
         e.gate = 0;
         e.hold = e.cap = undefined;
         if (e.late) e.late = 0;
-      } else if (e.gate && e.late && (e.stun > 0 || e.v < 10)) this.bust(e, null, 'block');
+      } else if (e.gate && e.late && (e.stun > 0 || e.v < 10)) k.busts < (d.busts ?? 1) ? this.bust(e, null, 'block') : (e.late = 0);
     }
     if (k.bs < 3 && me > B.at + 5) {
       const b = c.body,

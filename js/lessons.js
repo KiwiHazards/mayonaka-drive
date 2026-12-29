@@ -215,6 +215,14 @@ const GUIDE = [
       ['Shake them', 'The police are behind you from the start. Get out of sight before the time runs out.'],
       ['Night patrol', 'You drive the police car. Stay close, box them in or knock them until they pull over. Two tools go in the boot.'],
       [
+        'Hot pursuit',
+        'A race the police join. They go for whoever is nearest, you or a rival. Finish in the top three, and never stand still beside one of them.',
+      ],
+      [
+        'Road blocks',
+        'In a hot pursuit the radio calls each one 400 m ahead, with the side of the gap. Later the wide gap has spikes and the other is tight at the wall.',
+      ],
+      [
         'Jobs from the bar',
         'Envelopes, escorts and other favours. The line at the top says what to do, and nobody minds if you try again.',
       ],
