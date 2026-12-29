@@ -5,6 +5,8 @@ Last updated 29 December 2026.
 Repository: https://github.com/KiwiHazards/mayonaka-drive (public), default branch `main`.
 
 ## Live
+Since 29 December 2026 the website also has tasks 46 to 52 and, from the same day, the slip road fix, the police radio and chase report (task 54 part A), cars as records with the dealer in groups (task 53 part A) and the first road of the big map, the Chuo Expressway (task 45 part A). The artifact has not been updated with these. None of it has been judged by a person for feel, sound or frame rate.
+
 Website, https://kiwihazards.github.io/mayonaka-drive/ (what is on `main`): since 24 December 2026 with film replays, night taxi, one save on every device, takedowns, custom paint, cars that remember, the mystery rival, your own keys, last train, slide boost, the gutter trick, pick your own way, seasons, jump into traffic, the second car meet and follow the sound (the owner has listened to its engine and likes it). Nothing else here has been judged by a person for feel, sound or frame rate.
 
 Artifact "Mayonaka drive: Tokyo", https://claude.ai/artifact/WRfDi1CqaMZNJMfxJpdX91 (public). Version `1798133426-84b4`: the same game as the website at commit 565ea0f, the YY and ZZ cars included.
@@ -62,7 +64,7 @@ Not done in part A, measured and not run: docs/reports/53a.md. In short: the sev
 - Nobody has driven it by hand, on a phone, or judged feel, sound or frame rate.
 
 ## Joined, 29 December 2026
-On one branch (`claude/festive-rubin-7bjxoy`): the slip road fix, task 54 part A, task 45 part A, task 53 part A, and tasks 46 to 52 from `claude/ecstatic-knuth-18wlex` (second-hand lot, driving school, zones, stamp book, lucky cats, night cups, test drives, dyno, selling). Not live: nothing of it is on `main`.
+On one branch (`claude/festive-rubin-7bjxoy`): the slip road fix, task 54 part A, task 45 part A, task 53 part A, and tasks 46 to 52 from `claude/ecstatic-knuth-18wlex` (second-hand lot, driving school, zones, stamp book, lucky cats, night cups, test drives, dyno, selling). Live on the website since 29 December 2026 (pushed to `main` at the owner's word).
 
 Run on the joined build, all passing: check.sh quick (physics of the seven identical to the live build), casual 0.0 in all 18 frames, keys and saves; in Node lot, car (10 cars, 193 checks), sell 300, dyno, zones, school, cups, stamps, cats, chase, places, net, taxi, legend; in the game page/testdrive.js PART=all, car.mjs browser for the Shirakaba, page/far.js PART=drive (longest frame while building 43 ms), page/chase.js PART=flow, page/school.js PART=rules, page/lot.js PART=screens.
 
