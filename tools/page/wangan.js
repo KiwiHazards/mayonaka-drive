@@ -4,7 +4,7 @@
 // traffic at SPEED: bad values, leaving the road, hits, cars in one another, draw calls and triangles every 400 m (limits 550
 // and 1.1 M), the longest frame of building. fast: the same flat out in the fastest car. memory: in and out TIMES times,
 // what is on the graphics card after the first and the last. events: the three speed traps and the two events, driven.
-// shots: stills (W, H from the environment).
+// shots: stills (W, H from the environment; ONLY=03-toll,06-tube for some of them).
 const N = await import('/js/net.js'),
   M = await import('/js/ramps.js'),
   PL = await import('/js/places.js'),
@@ -89,7 +89,7 @@ function tick(dt = 1 / 60) {
     t0 = performance.now();
   D.places.tend(dt); // what a frame does
   const ms = performance.now() - t0;
-  if (D.places.busy || ms > 0.5) ((st.longest = Math.max(st.longest, ms)), st.tends++);
+  if (D.places.busy || ms > 0.5) (ms > st.longest && (st.where = `at ${C.road} ${f1(b.s)} with ${D.world[FAR]?.built || 0} parts built`), (st.longest = Math.max(st.longest, ms)), st.tends++);
   if (had && !D.world[FAR]) st.down = Math.max(st.down, ms); // the frame that takes it down
   else if (ms > 20) note(`a frame of ${f1(ms)} ms at ${C.road} ${f1(b.s)}, built ${D.world[FAR]?.built || 0} parts`);
   S.t += dt;
@@ -103,7 +103,8 @@ function tick(dt = 1 / 60) {
   const o = over();
   st.worst = Math.max(st.worst, o);
   if (o > 0.12) (st.outside++, note(`outside ${o.toFixed(2)} on ${C.road} s ${f1(b.s)} lat ${b.lat.toFixed(2)} psi ${b.psi.toFixed(2)} v ${b.speed.toFixed(0)}`));
-  if (a.di === c.di) {
+  if (st.set) st.set = 0; // the test itself moved the car
+  else if (a.di === c.di) {
     const d = Math.hypot(a.x - c.x, a.z - c.z);
     if (d > v) (st.jump++, note(`jump ${d.toFixed(2)} of ${v.toFixed(2)} ${a.road} > ${c.road} s ${f1(b.s)}`));
     if (Math.abs(wrap(a.h - c.h)) > 0.12 + 5 * dt) (st.head++, note(`heading ${wrap(a.h - c.h).toFixed(2)} ${a.road} > ${c.road} s ${f1(b.s)}`));
@@ -190,6 +191,7 @@ function drive(dir, v0, flat) {
       st.stuck++;
       note(`stood still at ${C.road} ${f1(b.s)} lat ${f1(b.lat)}: set back`);
       b.place(b.s - dir * 10, at(lane), 0, face);
+      st.set = 1;
       still = 0;
     }
     return Object.assign(inp, {
@@ -370,14 +372,34 @@ if (part === 'drive' || part === 'fast') {
 if (part === 'memory') {
   C.traffic = C.ramps.traffic = () => {};
   out.push(`before any: ${mem()}`);
+  // every geometry that goes on to the graphics card listens for its own end: so the ones that stay can be named
+  const { THREE } = await import('/js/kit.js'),
+    alive = new Map(),
+    listen = THREE.BufferGeometry.prototype.addEventListener;
+  let visit = 0;
+  THREE.BufferGeometry.prototype.addEventListener = function (type, f) {
+    if (type === 'dispose' && !alive.has(this)) {
+      alive.set(this, `visit ${visit}, ${this.attributes.position?.count} points, ${Object.keys(this.attributes).join(' ')}${this.name ? ', ' + this.name : ''}`);
+      listen.call(this, 'dispose', () => alive.delete(this));
+    }
+    return listen.call(this, type, f);
+  };
   const seen = [];
+  const used = new Map(),
+    born = new Map();
   for (let i = 0; i < times; i++) {
+    visit = i + 1;
     const o = outBy(45, 60, 1500);
     const t = until(() => D.places.jobs[FAR]?.done, 120);
     D.frame(0.016, false);
     D.frame(0.016, false);
     const inside = mem(),
-      built = D.world[FAR]?.built;
+      built = D.world[FAR]?.built,
+      own = new Set();
+    D.world[FAR]?.group.traverse(o => {
+      if (o.geometry) own.add(o.geometry);
+      for (const g of o.userData.lod || []) own.add(g);
+    });
     const k = backBy(2.1, 50, 60, 700);
     // past the exit, so that it lies behind
     b.place(A.n + 150, -2.1, 40, 0);
@@ -386,15 +408,41 @@ if (part === 'memory') {
     for (; t2 < 200 && D.world[FAR]; t2 += 1 / 60) (keep(-2.1, 40, 1), tick());
     D.frame(0.016, false);
     seen.push(mem());
+    for (const g of own) (used.set(g, (used.get(g) || 0) + 1), born.has(g) || born.set(g, visit));
     out.push(`${i + 1}: ${o.ok ? 'in' : 'NOT IN'} (${built} parts, ${f1(t)}s more; ${inside}); back on ${k.road}; gone ${f1(t2)}s after passing the exit: ${mem()}`);
   }
   out.push(
     `after the first visit: ${seen[0]}`,
     `after the last:        ${seen[seen.length - 1]}`,
     // the first visits also make what the game makes once and keeps (thinner lists of the ring, effects): the second half must be level
-    seen.slice(times >> 1).every(m => m === seen[seen.length - 1]) ? `level over the last ${times - (times >> 1)} of ${times} visits` : 'NOT LEVEL',
+    // what the place had and is still on the card: something used again by every later visit is kept on purpose (shared shapes); anything else was left behind
+    (() => {
+      const stay = [...used.keys()].filter(g => alive.has(g)),
+        lost = stay.filter(g => used.get(g) < times - born.get(g) + 1);
+      return `of the ${used.size} geometries the place had over ${times} visits, ${stay.length} are still on the card: ${stay.length - lost.length} used again by every visit after their first, ${lost.length} left behind${lost.length ? ' (NOT GIVEN BACK)' : ''}`;
+    })(),
+    seen.slice(times >> 1).every(m => m === seen[seen.length - 1]) ? `level over the last ${times - (times >> 1)} of ${times} visits` : 'the whole count is not level: see what stayed, below',
     `built ${D.places.stats.built}, dropped ${D.places.stats.dropped}`,
-    `longest frame of building or taking down ${f1(st.longest)} ms; the frame that takes it down ${f1(st.down)} ms at most`,
+    // (the test draws three frames a visit, so parts of the city are first drawn in later visits: named by where they hang)
+    `geometries first drawn after the first visit that are still there: ${
+      [...alive]
+        .filter(([, v]) => !v.startsWith('visit 1,'))
+        .map(([g, v]) => {
+          const c = g.boundingSphere,
+            near = c ? WG.nearest?.(c.center.x, c.center.z) : null;
+          let own = `in no scene${c ? `, ${c.radius.toFixed(1)} m round ${c.center.x.toFixed(0)} ${c.center.y.toFixed(0)} ${c.center.z.toFixed(0)}` : ''}${near ? `, Wangan s ${near.s?.toFixed(0)} lat ${near.lat?.toFixed(1)}` : ''}`;
+          D.scene.traverse(o => {
+            if (o.geometry !== g && !(o.userData.lod || []).includes(g)) return;
+            let top = o;
+            while (top.parent && top.parent !== D.scene) top = top.parent;
+            const wi = D.world.findIndex(w => w && w.group === top);
+            own = wi >= 0 ? `world ${wi}` : `under ${top.name || top.type}${o.name ? ' (' + o.name + ')' : ''}`;
+          });
+          return `${v}: ${own}`;
+        })
+        .join('; ') || 'none'
+    }`,
+    `longest frame of building or taking down ${f1(st.longest)} ms (${st.where}); the frame that takes it down ${f1(st.down)} ms at most; ${JSON.stringify(D.places.stats)}`,
     sum(),
     ...notes,
   );
@@ -454,23 +502,32 @@ if (part === 'shots') {
     ['01-exit', 'bay', 1985, -8.6, 1, 'chase'],
     ['02-port', 'wangan', 1420, -5.4, 1, 'chase'],
     ['03-toll', 'wangan', 2262, -5.4, 1, 'chase'],
-    ['04-airport', 'wangan', 3700, -5.4, 1, 'hood'],
+    ['04-airport', 'wangan', 3560, -5.4, 1, 'chase'],
     ['05-tube-mouth', 'wangan', 5260, -5.4, 1, 'chase'],
     ['06-tube', 'wangan', 5900, -2.1, 1, 'chase'],
-    ['07-works', 'wangan', 7350, -5.4, 1, 'chase'],
+    ['07-works', 'wangan', 7380, -2.1, 1, 'chase'],
     ['08-bridge', 'wangan', 9520, -5.4, 1, 'chase'],
     ['09-yokohama', 'wangan', 11500, -2.1, 1, 'hood'],
     ['10-end', 'wangan', 14020, -5.4, 1, 'chase'],
     ['11-home', 'wangan', 10800, 5.4, -1, 'chase'],
     ['12-works-back', 'wangan', 8350, 5.4, -1, 'hood'],
+    ['13-airfield', 'wangan', 3250, -8.7, 1, 'chase'],
+    ['14-median', 'wangan', 9330, -2.1, 1, 'chase'],
+    ['15-daikoku', 'wangan', 12800, -8.7, 1, 'chase'],
+    ['16-hills', 'wangan', 13550, -5.4, 1, 'chase'],
+    ['17-toll-back', 'wangan', 2420, 5.4, -1, 'chase'],
+    ['18-ships', 'wangan', 950, -5.4, 1, 'hood'],
   ];
+  const few = 'ONLY'.length > 4 ? 'ONLY'.split(',') : null; // ONLY=03-toll,06-tube
   for (const [name, road, s, lat, dir, cam] of list) {
+    if (few && !few.includes(name)) continue;
     seat(road, s, lat, 40, dir);
     for (let i = 0; i < 6000 && D.places.busy; i++) D.places.tend(1 / 60);
     b.place(s, lat, 40, dir > 0 ? 0 : Math.PI);
     D.cutTo(cam);
     rig.snap = true;
     C.read = () => inp;
+    if (/air/.test(name)) S.t = name === '04-airport' ? 51.5 : 43.5; // with a plane on its way in over the road, and one just down
     for (let i = 0; i < 90; i++) (keep(lat, 40, dir), tick());
     for (let i = 0; i < 3; i++) D.frame(0.016, false);
     await snap(name);

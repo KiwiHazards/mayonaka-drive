@@ -512,6 +512,27 @@ function* airport(ctx, a, b) {
       .cyl(0, 0.2, 40, 16, 1, 23.6, 10, false);
     yield;
   }
+  // the apron beside the road: aircraft parked for the night, a mast of lamps over each
+  for (const [s, yaw, tail] of [
+    [4010, 0.35, '#ffd24a'],
+    [4270, -0.3, '#ff8a5a'],
+    [4530, 0.3, '#5a9aff'],
+  ]) {
+    if (!inn(s)) continue;
+    const x = -half(s) - 78,
+      m = ctx.chunks.at(s).at(F(s, x, -0.5));
+    m.move(0, 5.4, 0, yaw);
+    airliner(m, tail);
+    m.pop();
+    m.set(STEEL).cyl(26, 0, 30, 0.35, 0.22, 27, 6, false);
+    m.box(26, 27, 30, 0.4, 0.5, 5, '');
+    for (const e of [-2, -0.7, 0.7, 2]) dot(m, 26, 26.8, 30 + e, SODIUM, 6, 0.6);
+    for (let z = -60; z <= 60; z += 20) dot(m, 44, 0.9, z, '#3a6cff', 4, 0.45);
+    const g = ctx.glows.at(s).at(F(s, x, -0.5));
+    g.set(lin(SODIUM), 0.1, 1).cyl(26, 0.2, 30, 19, 1, 26.4, 10, false);
+    halo(g, 26, 26.8, 30, SODIUM, 7, 0.5);
+  }
+  yield;
   // hangars with their doors open
   for (const s of [3300, 3480, 3660]) {
     if (!inn(s)) continue;
@@ -656,6 +677,12 @@ function* works(ctx, a, b) {
     const m = ctx.chunks.at(s).at(F(s, side * (half(s, side) + d), -0.5)),
       g = ctx.glows.at(s).at(F(s, side * (half(s, side) + d), -0.5));
     made++;
+    // (what makes a refinery at night: small lamps everywhere, on stairs, valves and walkways)
+    for (let i = 0; i < 11; i++) {
+      const u = ((seed * 977 + i * 0.618) % 1) * 2 - 1,
+        v = ((seed * 613 + i * 0.382) % 1) * 2 - 1;
+      dot(m, u * 26, 2.5 + ((i * 5) % 17), v * 13, i % 5 === 4 ? '#bfe6ff' : i % 3 ? WARM : SODIUM, 4, 0.34);
+    }
     if (kind < 0.5) {
       // a column: platforms every 9 m, a lamp on each towards the road and two round its sides
       const rad = 1.8 + seed * 2;
@@ -699,6 +726,29 @@ function* works(ctx, a, b) {
       for (const y of [H * 0.5, H]) for (const e of [-1, 1]) dot(m, e * 2.6, y, 0, RED, 6, 0.8);
       halo(g, 0, H, 0, RED, 8, 0.5);
     }
+  }
+  // two bridges of pipes over the road, a row of lamps under each
+  for (const s of [7520, 7980]) {
+    if (s < a || s >= b) continue;
+    const m = ctx.chunks.at(s).at(F(s, 0, -0.5)),
+      g = ctx.glows.at(s).at(F(s, 0, -0.5)),
+      w = half(s) + 3.2;
+    for (const e of [-1, 1])
+      m.set('#4a505c', 0, 0.2)
+        .box(e * w, 0, -1.6, 0.5, 10.6, 0.5)
+        .box(e * w, 0, 1.6, 0.5, 10.6, 0.5)
+        .bar([e * w, 3, -1.6], [e * w, 9, 1.6], 0.2)
+        .bar([e * w, 9, -1.6], [e * w, 3, 1.6], 0.2);
+    m.box(0, 9.2, -1.6, w * 2, 0.4, 0.4, '').box(0, 9.2, 1.6, w * 2, 0.4, 0.4, '');
+    m.set('#8a8f98', 0.03, 0.35)
+      .box(0, 9.7, -0.8, w * 2 + 1, 0.8, 0.8, '')
+      .box(0, 9.7, 0.5, w * 2 + 1, 0.6, 0.6, '');
+    m.set('#c98a35', 0.05, 0.3).box(0, 10.6, 0, w * 2 + 1, 0.45, 0.45, '');
+    for (let x = -w + 2.6; x <= w - 2; x += 3.5) {
+      dot(m, x, 9, 0, SODIUM, 6, 0.36);
+      halo(g, x, 9, 0, SODIUM, 1.5, 0.5);
+    }
+    light(ctx.lights, path, s, 0, 8.6, { color: SODIUM, reach: 26, power: 1.6, down: 0.7 });
   }
   // two flares: a tall thin stack with a steady flame, and its glow
   for (const [s, d] of [
@@ -961,7 +1011,7 @@ function* part(ctx, a, b) {
 }
 
 // ---------------------------------------------------------------- the planes that come in over the road
-const FLY = { from: [3900, 2700, 250], down: [3900, -640, 5.6], end: [3900, -1900, 5.6], speed: 74 };
+const FLY = { from: [3900, 3600, 318], down: [3900, -640, 8.1], end: [3900, -1900, 8.1], speed: 74, size: 1.5 }; // big ones, so that they read from the road
 function planes(w, ctx) {
   const pm = new Mesher(),
     gm = new Mesher();
@@ -984,11 +1034,12 @@ function planes(w, ctx) {
     C = V(...FLY.end),
     Ta = A.distanceTo(B) / FLY.speed,
     Tb = B.distanceTo(C) / FLY.speed,
-    list = [0, 0.5].map(k => {
+    list = [0, 0.25, 0.5, 0.75].map(k => {
       const g = new THREE.Group();
       g.add(new THREE.Mesh(body, ctx.mat), new THREE.Mesh(glow, ctx.glow));
       g.children[1].renderOrder = 10;
       g.position.copy(A);
+      g.scale.setScalar(FLY.size);
       g.lookAt(2 * A.x - C.x, A.y, 2 * A.z - C.z); // its nose is local -z
       g.visible = false;
       w.group.add(g);
