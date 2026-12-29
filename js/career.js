@@ -2685,7 +2685,7 @@ export class Career {
     if (lot.LOT_FROM[id] > this.chapter()) return fail(`On the lot from chapter ${lot.LOT_FROM[id]}`);
     if (!this.pay(CAR_STATS[id].price)) return fail('Not enough money');
     this.addCar(id);
-    history.add(this.state.cars[id], id, 'g', { value: 1 });
+    history.add(this.state.cars[id], id, 'g', { value: lot.isLot(id) ? 3 : 1 });
     return { ok: true };
   }
   /** A rumour that has become due, now heard, or null */

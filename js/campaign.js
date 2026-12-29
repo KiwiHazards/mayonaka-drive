@@ -525,15 +525,16 @@ export class Campaign {
   addRival(r, ev, s, lat, i) {
     const stranger = ev.shadow || ev.legend; // not one of RIVALS
     if (!stranger) r = { ...r, ...this.career.rivalCar(r.id, ev.cls) }; // what they drive now
+    if (ev.fleet) r = { ...r, car: ev.fleet, parts: {} }; // everybody drives this one
     const o = this.poolCar(r.car);
     o.setLook(r.look || {});
-    o.setParts(Object.keys(r.parts || {}).length ? r.parts : this.career.rivalParts());
+    o.setParts(Object.keys(r.parts || {}).length ? r.parts : ev.fleet ? {} : this.career.rivalParts());
     o.group.visible = true;
     // rivals drive cars that fit the event: tuned to sit near the player, a little up or down by skill
     const st = this.career.state,
       me = specOf(st.current, st.cars[st.current]?.parts), // parts only: your setup must not change how fast rivals are
       own = specOf(
-        ev.id && !ev.slip && !ev.mail && !stranger ? RIVALS[r.id].car : r.car,
+        ev.id && !ev.slip && !ev.mail && !ev.fleet && !stranger ? RIVALS[r.id].car : r.car,
         ev.least ? { ...ALL3, ...RIVALS[r.id].parts } : {},
       ), // in the story a car they won does not change how quick they are
       spec = { ...own },

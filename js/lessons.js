@@ -269,6 +269,8 @@ const GUIDE = [
     'Cars and money',
     [
       ['Garage', 'Night Owl Tuning in Roppongi: parts, setup, paint and glow.'],
+      ['Second-hand lot', 'At the dealer, under the seven: a tiny truck from the start, a fast estate and a wedge from later chapters.'],
+      ['Cars with an event', 'Each car from the lot has one event of its own on the map. Come in that car to enter.'],
       ['Gauges', 'Also at the garage. Buy a cluster once and fit it to any of your cars.'],
       ['GPS', 'At the garage too: a blue line on the road to follow, or the racing line, yellow to ease off and red to brake.'],
       ['Try before you pay', 'Paint, wheels, gauges and parts show at once. Nothing is paid for until you confirm.'],

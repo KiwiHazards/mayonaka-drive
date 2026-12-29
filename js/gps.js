@@ -1620,7 +1620,7 @@ export function createGps(kit) {
                     x.shop.note ||
                     {
                       garage: 'Parts and paint. The kettle is always on.',
-                      dealer: 'Seven cars under one sodium lamp.',
+                      dealer: 'Seven cars under one sodium lamp, and a few with a past behind them.',
                       meet: 'Engines off, lights on. A place to look, talk and find someone to race.',
                       bar: 'Records, coffee and favours. Drive up to the light to go in.',
                     }[x.shop.kind],
