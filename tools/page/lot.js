@@ -45,7 +45,7 @@ if ('PART' === 'screens') {
   await wait(200);
   say(!row('pay') && !car.owns('shinkiro'), 'and pressing does nothing');
   // later on
-  for (const e of K.EVENTS) if (e.chapter < 4 && !e.beside) car.state.done[e.id] = { medal: 'gold', time: 1 };
+  for (const e of K.EVENTS) if (e.chapter < 4 && !e.beside) car.state.done[e.id] = { medal: 'gold', best: 90 };
   say(car.chapter() >= 4, 'chapter ' + car.chapter());
   M.close();
   for (const id of ['shirakaba', 'shinkiro']) {
