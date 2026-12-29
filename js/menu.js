@@ -16,6 +16,7 @@ import { ghostRow, ghostFact, ghostHud } from './ghost.js';
 import { restoring, owned, foundCount, restoreRows, rumourScreen } from './finds-ui.js';
 import { tipRows, backRoom } from './stash-ui.js';
 import { dawnRow, dawnResult, markMap, sealRows, garageGoals, recordLines, bookScreen } from './dawn-ui.js';
+import { stampsScreen, stampsMove, stampsLeap, stampsShut, count as stampCount } from './stamps-ui.js';
 import { garageStory, bookStory } from './history-ui.js';
 import { nightlyScreen, nightlyCount, nightlyDue } from './nightly-ui.js';
 import { liveryScreen } from './livery-ui.js';
@@ -368,8 +369,14 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     b.querySelector('span').append(h('b', { class: 'nl-count', text: '  ' + nightlyCount(career) }));
     return b;
   };
+  const stampsItem = item => {
+    const b = item('Stamp book', 'スタンプ帳', 'star', () => go('stamps'), 'stamps');
+    b.querySelector('span').append(h('b', { class: 'nl-count', text: '  ' + stampCount(career) }));
+    return b;
+  };
   let paintShop;
   const SCREENS = {
+    stamps: () => stampsScreen({ career, button, panel, sound, say, render, focusNext: k => (lastFocus = k), save: () => act('save') }),
     starter() {
       const id = (sel.starter ||= STARTERS[0]);
       preview(id);
@@ -503,6 +510,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
             item('Dealer', '販売店', 'dealer', () => go('dealer'), 'dealer'),
             career.chapter() > 1 ? item('Legends', '伝説', 'star', () => go('legends'), 'legends') : null,
             item('Records', '記録', 'time', () => go('records'), 'records'),
+            stampsItem(item),
             Object.keys(career.state.finds.at).length || career.state.stash
               ? item('Rumours', '噂', 'star', () => go('rumours'), 'rumours')
               : null,
@@ -2047,6 +2055,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
   function render(fresh = false) {
     if (!stack.length) return;
     const { screen, arg } = top();
+    if (screen !== 'stamps') stampsShut();
     const keep = lastFocus || document.activeElement?.dataset?.k,
       scroll = fresh ? [] : [...veil.querySelectorAll('.cm-body,.cm-events')].map(e => e.scrollTop);
     lastFocus = null;
@@ -2108,6 +2117,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
   }
   function close() {
     if (!stack.length) return;
+    stampsShut();
     stack = [];
     counter++;
     veil.hidden = true;
@@ -2141,6 +2151,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       garage: 'garage',
       dealer: 'dealer',
       records: 'records',
+      stamps: 'stamps',
       book: 'book',
       rumours: 'rumours',
       nightly: 'nightly',
@@ -2154,6 +2165,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     render(true);
   }
   function move(dx, dy) {
+    if (top().screen === 'stamps' && stampsMove(dx)) return;
     const all = focusables(),
       cur = document.activeElement;
     if (!all.includes(cur)) return focus(all[0], false);
@@ -2182,6 +2194,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
   }
   /** Page Up, Page Down, Home and End in a long list: about a screenful, or to its ends. False outside a list */
   function leap(key) {
+    if (top().screen === 'stamps') return stampsLeap(key);
     const cur = document.activeElement,
       box = cur?.closest?.('.cm-events, .cm-body, .cm-scroll');
     if (!box || !veil.contains(box)) return false;
