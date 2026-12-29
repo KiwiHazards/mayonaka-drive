@@ -1,12 +1,14 @@
-// PORT=8123 node tools/page.mjs OUT page/car.js [ID=tsubame] [PART=check|stills|memory|roof] [VISITS=10]
+// PORT=8123 node tools/page.mjs OUT page/car.js [ID=tsubame] [PART=check|stills|memory|roof|sound] [VISITS=10]
 // The one test in the game that knows what a whole car is (its Node half is tools/car.mjs). Without a car: every car that can be bought.
-// check (the default): the model against its hitbox and its roof spot, bought parts on and off again inside the hitbox, the cabin
-//   (gauges and wheel in view from the seat), mirrors, paint and a design, wear, the car book's frame, the dealer's and the
-//   garage's cameras, a race and its film with the car as a rival, and that it is freed again. Prints one table, FAIL lines count.
+// check (the default): the model against its hitbox, as hero and as rival, and its roof spot against the record; bought parts on
+//   and off again inside the hitbox (0 pixels may be left), the car book's frame, paint and a design, wear; from the seat (the eye
+//   under the roof, the world in the windscreen); mirrors; the dealer's and the garage's cameras; a race in which everybody drives
+//   one, and its film; and that it is let go again afterwards. Prints one table; a FAIL line makes page.mjs exit with 1.
 // stills: four pictures of each car (stock, everything fitted, from the seat, as a rival), to compare two builds:
 //   python3 tools/same.py A B counts the pixels that differ. Also runs on a build from before js/carlist.js.
-// memory: geometries and textures at start-up, in the campaign, and after 1 and VISITS visits to the dealer looking at every car.
+// memory: geometries and textures at start-up, in the campaign, and inside and after 1 and VISITS visits to the dealer.
 // roof: the roof spot of each model as measured, to paste into its record.
+// sound: every engine voice (js/voices.js) as a sound file, with its level against the voices in use. Rename OUT-voice-*-wav.png to .wav.
 const K = await import('./js/career.js'),
   T = D.THREE,
   list = await import('./js/carlist.js').catch(() => null),
@@ -103,6 +105,89 @@ const entered = `campaign entered in ${Math.round(performance.now() - t1)} ms: $
 await document.fonts.ready;
 const M = D.menu(),
   el = k => document.querySelector(`[data-k="${k}"]`);
+
+// ================================================================ sound
+if ('PART' === 'sound') {
+  // every engine voice (js/voices.js) as a sound file of ten seconds: idle, three gears flat out, a lift, a gear held at the top,
+  // then coasting down. No car is needed: a voice is a row of numbers
+  const { default: Music } = await import('./js/music.js'),
+    V = await import('./js/voices.js'),
+    rate = 32000,
+    SECS = 10,
+    RED = { kei: 8200, four: 7200, six: 7400, rotary: 9000, vee: 9200, tonari: 7400, carb6: 7000, flat6: 7600, v8: 6000, v12: 8600, triple: 7800 };
+  const revs = (t, red) => {
+    if (t < 1.5) return { rpm: 900, load: 0.05 };
+    if (t < 6.6) {
+      const k = ((t - 1.5) / 1.7) % 1;
+      return { rpm: red * (0.45 + 0.53 * k), load: k > 0.95 ? 0.1 : 1 };
+    }
+    if (t < 8) return { rpm: red * 0.96, load: 0.7 };
+    return { rpm: red * Math.max(0.2, 0.96 - (t - 8) * 0.32), load: 0 };
+  };
+  const wav = async (name, buf) => {
+    const L = buf.getChannelData(0),
+      R = buf.getChannelData(1),
+      bytes = new Uint8Array(44 + L.length * 4),
+      v = new DataView(bytes.buffer),
+      txt = (at, x) => [...x].forEach((c, i) => v.setUint8(at + i, c.charCodeAt(0)));
+    txt(0, 'RIFF');
+    v.setUint32(4, 36 + L.length * 4, true);
+    txt(8, 'WAVEfmt ');
+    v.setUint32(16, 16, true);
+    v.setUint16(20, 1, true);
+    v.setUint16(22, 2, true);
+    v.setUint32(24, rate, true);
+    v.setUint32(28, rate * 4, true);
+    v.setUint16(32, 4, true);
+    v.setUint16(34, 16, true);
+    txt(36, 'data');
+    v.setUint32(40, L.length * 4, true);
+    for (let i = 0; i < L.length; i++) {
+      v.setInt16(44 + i * 4, Math.max(-1, Math.min(1, L[i])) * 32767, true);
+      v.setInt16(46 + i * 4, Math.max(-1, Math.min(1, R[i])) * 32767, true);
+    }
+    const url = await new Promise(k => {
+      const f = new FileReader();
+      f.onload = () => k(f.result);
+      f.readAsDataURL(new Blob([bytes], { type: 'audio/wav' }));
+    });
+    await save(name + '-wav', url); // page.mjs names every file .png: rename it to .wav
+  };
+  const db = x => (20 * Math.log10(x + 1e-9)).toFixed(1);
+  const levels = {};
+  for (const name of Object.keys(V.VOICES)) {
+    const ac = new OfflineAudioContext(2, rate * SECS, rate),
+      b = Music.band(ac),
+      rig = Music.engineRig(b);
+    for (let t = 0; t < SECS; t += 1 / 40) rig.set({ on: true, voice: name, redline: RED[name] || 7500, ...revs(t, RED[name] || 7500) }, t + 0.01);
+    const buf = await ac.startRendering(),
+      d = buf.getChannelData(0);
+    let sum = 0,
+      pull = 0,
+      idle = 0,
+      peak = 0;
+    for (let i = 0; i < d.length; i++) {
+      sum += d[i] * d[i];
+      if (i < rate * 1.5 && i > rate * 0.5) idle += d[i] * d[i];
+      if (i > rate * 1.5 && i < rate * 6.6) pull += d[i] * d[i];
+      peak = Math.max(peak, Math.abs(d[i]));
+    }
+    levels[name] = { all: Math.sqrt(sum / d.length), pull: Math.sqrt(pull / (rate * 5.1)), idle: Math.sqrt(idle / rate), peak };
+    await wav('voice-' + name, buf);
+  }
+  const old = Object.keys(levels).filter(n => !V.UNHEARD.includes(n)),
+    lo = Math.min(...old.map(n => levels[n].pull)),
+    hi = Math.max(...old.map(n => levels[n].pull));
+  out.push(`voice    ${'idle'.padStart(7)} ${'pulling'.padStart(8)} ${'whole'.padStart(7)} ${'peak'.padStart(6)}   (dB below full scale)`);
+  for (const [name, l] of Object.entries(levels)) {
+    const fresh = V.UNHEARD.includes(name),
+      fits = !fresh || (l.pull > lo / 1.26 && l.pull < hi * 1.26 && l.peak < 1); // within 2 dB of the voices the game has
+    if (!fits) bad++;
+    out.push(`${name.padEnd(8)} ${db(l.idle).padStart(7)} ${db(l.pull).padStart(8)} ${db(l.all).padStart(7)} ${db(l.peak).padStart(6)}   ${fresh ? (fits ? 'new, as loud as the others' : 'FAIL new, not as loud as the others') : ''}`);
+  }
+  out.push(`the voices in use pull between ${db(lo)} and ${db(hi)} dB; ${bad} failed`);
+  return out.join('\n');
+}
 
 if ('PART' === 'roof') {
   const o = {};

@@ -2,7 +2,8 @@
 // be bought. For each: its record (js/cars) complete and sound, rating and class, a lap against the best of its class, buying,
 // parts and the engine swap, saves, the setup sheet, its book page and event, slides and walls (tools/slides.mjs and
 // tools/crash.mjs for that car alone; FAST=1 leaves those two out). Prints one table and exits with 1 when anything fails.
-// The half that needs the game drawn is tools/page/car.js.
+// The half that needs the game drawn is tools/page/car.js: `node tools/car.mjs browser [ID ...] [PART=sound]` runs it (a server on
+// PORT, pictures to OUT or tools/out/car) and exits with 1 on a FAIL line too.
 import { spawnSync } from 'child_process';
 import * as K from '../js/career.js';
 import * as list from '../js/carlist.js';
@@ -21,6 +22,19 @@ const { Career, CAR_STATS, CAR_IDS, PART_IDS, EVENTS, ALL3, CLASSES } = K,
   here = new URL('..', import.meta.url).pathname,
   asked = process.argv.slice(2).filter(a => !a.includes('=')),
   ids = asked.length ? asked : RECORDS.map(r => r.id);
+// the half in the game, with an exit code: tools/page.mjs itself always ends with 0
+if (asked[0] === 'browser') {
+  const part = process.argv.find(a => a.startsWith('PART=')),
+    out = process.env.OUT || here + 'tools/out/car';
+  let code = 0;
+  for (const id of asked.length > 1 ? asked.slice(1) : [null]) {
+    const r = spawnSync('node', [here + 'tools/page.mjs', out, 'page/car.js', ...(id ? ['ID=' + id] : []), ...(part ? [part] : [])], { encoding: 'utf8' }),
+      text = r.stdout + r.stderr;
+    console.log(text.trim());
+    if (r.status || /FAIL|EVAL|not ready/.test(text) || !/\d+ failed/.test(text)) code = 1;
+  }
+  process.exit(code);
+}
 let bad = 0;
 const table = [];
 const flat = o =>

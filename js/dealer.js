@@ -32,5 +32,10 @@ export function grouped({ h, open, owns, pick, line }) {
       );
     }),
   );
+  // on a narrow screen the row is wider than the panel: once it is on the page, the open group is brought into view
+  queueMicrotask(() => {
+    const on = tabs.querySelector('[aria-pressed="true"]');
+    if (on) tabs.scrollLeft = on.offsetLeft - (tabs.clientWidth - on.offsetWidth) / 2;
+  });
   return [groups.length > 1 ? tabs : null, ...inGroup(now).map(line)];
 }
