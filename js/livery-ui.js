@@ -3,6 +3,7 @@
 // and two fingers change its size; all of it also works with buttons.
 import * as L from './livery.js';
 import { STICKERS, raster } from './stickers.js';
+import { has as won } from './wanted.js';
 import { PAINTS } from './fleet.js';
 import { findOf } from './finds.js';
 import { ownLook } from './myths-ui.js';
@@ -101,6 +102,8 @@ export function liveryScreen(kit) {
         }
     });
 
+  /** The ready-made designs, with the police one once wanted level 10 has given it (js/wanted.js) */
+  const presets = () => (won(career.state, 'design') ? [...L.PRESETS, L.POLICE] : L.PRESETS);
   // a small side view of this very car, for the ready-made designs
   const thumbs = new Map();
   function thumb(n) {
@@ -112,7 +115,7 @@ export function liveryScreen(kit) {
     let c = thumbs.get(key);
     if (c) return c;
     const out = new Uint32Array(512 * 512);
-    L.paint(L.unpack(L.PRESETS[n].d), S, out);
+    L.paint(L.unpack(presets()[n].d), S, out);
     c = canvas(256, 64, g => {
       const X = z => (z + 2.5) * 51.2,
         Y = y => (1.35 - y) * 51.2,
@@ -259,7 +262,7 @@ export function liveryScreen(kit) {
       h(
         'div',
         { class: 'lv-designs' },
-        L.PRESETS.map((p, n) =>
+        presets().map((p, n) =>
           toggle(
             [thumb(n), h('span', {}, p.name, ' ', h('small', { lang: 'ja', text: p.jp }))],
             list()?.join() === p.d.join(),
@@ -275,7 +278,7 @@ export function liveryScreen(kit) {
       ),
     ],
     body: d => [
-      choices('Two-tone', L.TWO, d.two[0], n => edit(e => (e.two[0] = n)), 'two'),
+      choices('Two-tone', won(career.state, 'design') ? L.TWO : L.TWO.slice(0, L.PATROL), d.two[0], n => edit(e => (e.two[0] = n)), 'two'),
       d.two[0] ? swatches('Second colour', d.two[1], n => edit(e => (e.two[1] = n)), 'twocol') : null,
       choices('Stripes', L.STRIPES, d.stripe[0], n => edit(e => (e.stripe[0] = n)), 'stripe'),
       d.stripe[0] && d.stripe[0] !== 8 ? swatches('Stripe colour', d.stripe[1], n => edit(e => (e.stripe[1] = n)), 'stripecol') : null,
@@ -342,17 +345,19 @@ export function liveryScreen(kit) {
               'Choose a sticker',
               'lv-stickers',
               STICKERS.map((s, i) =>
-                button(
-                  icon(i),
-                  () => {
-                    adding = false;
-                    edit(e => {
-                      e.st.push({ id: i, view: 0, u: 122, v: 150, size: 3, turn: 0, flip: 0, col: 0 });
-                      pick = e.st.length - 1;
-                    }, s.name + ' added');
-                  },
-                  { 'data-k': 'sticker' + i, 'aria-label': s.name, title: s.name },
-                ),
+                s.prize && !won(career.state, 'sticker')
+                  ? null
+                  : button(
+                      icon(i),
+                      () => {
+                        adding = false;
+                        edit(e => {
+                          e.st.push({ id: i, view: 0, u: 122, v: 150, size: 3, turn: 0, flip: 0, col: 0 });
+                          pick = e.st.length - 1;
+                        }, s.name + ' added');
+                      },
+                      { 'data-k': 'sticker' + i, 'aria-label': s.name, title: s.name },
+                    ),
               ),
             )
           : controls(d),

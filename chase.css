@@ -128,3 +128,104 @@ body.photo :is(#policeradio, #chasecard) {
     color: #7dffb8;
   }
 }
+
+/* bounty and the wanted level (js/wanted-ui.js): under the report's rows, in Records, on the board at the bar */
+#chasecard .wb-card {
+  margin-top: 5px;
+  padding-top: 5px;
+  border-top: 1px solid #f7ead838;
+  font-size: 13px;
+}
+#chasecard .wb-card p {
+  margin: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+#chasecard .wb-card p > span,
+#chasecard .wb-card p > i {
+  white-space: nowrap;
+}
+#chasecard .wb-sum b {
+  font-weight: 400;
+  font-size: 17px;
+  color: var(--ui-gold, #ffd9a0);
+}
+#chasecard .wb-card small {
+  font-size: 11px;
+  color: var(--ui-gold, #ffd9a0);
+}
+#chasecard .wb-level i,
+#chasecard .wb-next {
+  font-style: normal;
+  color: #f7ead8b8;
+}
+#chasecard .wb-up .wb-level span {
+  color: var(--ui-gold, #ffd9a0);
+}
+#chasecard .wb-card .wb-prize {
+  display: block;
+  margin-top: 2px;
+  color: #7dffb8;
+}
+.cm .wb-list,
+.cm .wb-levels,
+.cm .wb-best {
+  list-style: none;
+  margin: 6px 0 8px;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+.cm .wb-list li,
+.cm .wb-levels li,
+.cm .wb-best li {
+  display: grid;
+  grid-template-columns: 1.6em 1fr auto;
+  gap: 8px;
+  align-items: baseline;
+  padding: 3px 8px;
+  background: var(--ui-row, #2b2340);
+  font-size: 14px;
+}
+.cm .wb-best li {
+  grid-template-columns: 7.5em 1fr;
+}
+.cm :is(.wb-list, .wb-levels) li b {
+  font-weight: 400;
+  text-align: right;
+  color: var(--ui-dim, #b9a9c9);
+}
+.cm :is(.wb-list, .wb-levels, .wb-best) li small {
+  color: var(--ui-dim, #b9a9c9);
+  font-size: 12px;
+}
+.cm :is(.wb-list, .wb-levels) li i {
+  font-style: normal;
+  white-space: nowrap;
+}
+.cm .wb-list li.wb-you {
+  box-shadow: inset 4px 0 0 var(--ui-gold, #ffd9a0);
+  color: var(--ui-gold, #ffd9a0);
+}
+.cm .wb-levels li {
+  font-size: 13px;
+  color: var(--ui-dim, #b9a9c9);
+}
+.cm .wb-levels li.wb-got {
+  color: inherit;
+  box-shadow: inset 4px 0 0 #2f8f6c;
+}
+.cm .wb-best li b {
+  font-weight: 400;
+  color: var(--ui-gold, #ffd9a0);
+}
+@media (hover: none) {
+  #chasecard .wb-card {
+    font-size: 12px;
+  }
+  #chasecard .wb-sum b {
+    font-size: 15px;
+  }
+}

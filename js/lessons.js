@@ -273,6 +273,11 @@ const GUIDE = [
         'Look behind',
         () => `Hold ${name('rear')}. On a phone, hold the Heat box. After a chase a report shows what it cost the city 被害額.`,
       ],
+      ['Bounty', 'Get away and the chase is worth a bounty 懸賞金: more for a long one, high heat, units put out and road blocks passed.'],
+      [
+        'Wanted level',
+        'Bounty adds up to ten levels. Each gives something: better tools, a sticker, a paint. The board is at Last Chorus.',
+      ],
       ['Rather not', 'Switch the police off under Settings in the menu.'],
     ],
   ],

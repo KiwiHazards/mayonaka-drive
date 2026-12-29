@@ -59,6 +59,7 @@ export const PAINTS = [
   { name: 'Young leaf', jp: '若葉', hex: '#7fb51e', lit: '#a3cf4a' },
   { name: 'First light', jp: '東雲', hex: '#e8785a', lit: '#f5a184' },
   { name: 'Daybreak', jp: '暁', hex: '#4a1030', lit: '#8a2450' },
+  { name: 'Getaway', jp: '逃げ足', hex: '#e2600f', lit: '#f58a2e' }, // a prize: PAINT in wanted.js, for wanted level 5
 ];
 export const WHEELS = [
   { name: 'Stock', jp: '純正' },

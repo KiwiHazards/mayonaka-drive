@@ -7,6 +7,7 @@
 //   box   the last KEEP, oldest first: {n, r, k (kind), o: 1 with a rematch on offer, u: 1 not yet read}
 //   due   what is still to be said: {r, k, km (not before this on the odometer)}
 import { EVENTS, RIVALS, eventById } from './career.js';
+import { BOARD_LINES } from './wanted-lines.js';
 
 export const GAP_KM = 6, // between two messages, at least this far
   GAP_S = 240, // and this much driving
@@ -17,7 +18,7 @@ export const GAP_KM = 6, // between two messages, at least this far
   AGAIN = 30, // km before someone asks again after "Not now"
   SHARE = [0.8, 0.45, 0.6]; // of a duel of their chapter, for each rematch won: the last carries their gift
 const DUE = 30;
-export const KINDS = ['beat', 'lost', 'later', 'w1', 'w2', 'end', 'ask'];
+export const KINDS = ['beat', 'lost', 'later', 'w1', 'w2', 'end', 'ask', 'board'];
 const BEAT = 1,
   LOST = 2,
   LATE = 4;
@@ -172,6 +173,9 @@ export const TEXT = {
   ),
 };
 
+// board: you went past them on the wanted board at the bar (js/wanted.js). Never with an offer: it is not about a race
+for (const id in TEXT) TEXT[id].board = BOARD_LINES[id];
+
 // ---------------------------------------------------------------- where each rematch is run
 const loop = (di, s, dist, traffic, more) => ({ di, s, dist, traffic, ...more });
 /** A part of the loop for most. like: the place and course of that event (a street race downtown, or the pass) */
@@ -256,6 +260,12 @@ const rec = (mail, id) => (mail.r[id] ||= [0, 0]);
 function owe(mail, r, k, km) {
   if (mail.due.length < DUE && !mail.due.some(d => d.r === r && d.k === k)) mail.due.push({ r, k, km: Math.max(0, km) });
 }
+/** Somebody has something to say that is not about a race (kind `board`). Left like any other message, when its turn comes */
+export function tell(state, id, k) {
+  if (!Object.hasOwn(TEXT, id) || !TEXT[id][k]) return false;
+  owe((state.mail ||= make()), id, k, state.stats.km);
+  return true;
+}
 /** You have raced these people: ids in the order they should be thought of, youWon the outcome. At most one of them has something to say */
 export function raced(state, ids, youWon) {
   const known = ids.filter(id => Object.hasOwn(TEXT, id) && won(state, id) < WINS);
@@ -321,14 +331,14 @@ export function deliver(state) {
     who = rec(mail, r),
     first = !who[1],
     m = { n: ++mail.n, r, k };
-  if (k !== 'end' && room(r)) m.o = 1;
+  if (k !== 'end' && k !== 'board' && room(r)) m.o = 1;
   m.u = 1;
   if (k === 'beat') who[1] |= BEAT;
   if (k === 'lost') who[1] |= LOST;
   if (k === 'later') who[1] |= LATE;
   if ((k === 'beat' || k === 'lost') && first && !(who[1] & LATE)) owe(mail, r, 'later', km + LATER);
   // no room for an offer just now: they will ring about it
-  if (!m.o && k !== 'end' && k !== 'ask' && who[0] < WINS && !offerFrom(state, r)) owe(mail, r, 'ask', km + GAP_KM);
+  if (!m.o && k !== 'end' && k !== 'ask' && k !== 'board' && who[0] < WINS && !offerFrom(state, r)) owe(mail, r, 'ask', km + GAP_KM);
   mail.box.push(m);
   while (mail.box.length > KEEP)
     mail.box.splice(
