@@ -158,6 +158,15 @@ export const TEXT = {
     'I wrote to the museum. I said she is busy at night.',
     ['My granddaughter asked to learn on her. I said yes, when she can reach.', 'I boxed a little something for you. It is at the garage.'],
   ),
+  chiaki: say(
+    ['Mikage, from the Velvet Hour. We have closed, the glasses are drying.', 'You went past me in fifth. I did not think there was room above it.'],
+    ['Mikage here. The pianist asked why I came in smiling.', 'You lift before the long bend. I never do. Think about it.'],
+    ['A regular wants to buy the club and put in screens.', 'I told him the piano stays, and so do I. He ordered another.'],
+    'The last guest has gone and the road is empty. Once round the ring?',
+    'I had the turbos looked at after you. They were fine. It was me.',
+    'The pianist plays your song when I walk in now. He means well.',
+    ['The man with the screens gave up. I took the lease myself.', 'The first bottle on it is yours. It is at your garage.'],
+  ),
   sayo: say(
     ['It is Sayo. The city was very quiet after you went by.', 'I stayed until the moon moved. I am not used to being second.'],
     ['I waited at the line for you. Not long.', 'Long enough to wonder if you would come back. Come back.'],
@@ -200,6 +209,7 @@ export const PLACE = {
   tetsuya: loop(1, 2150, 5400, 0, { closed: true }),
   sayo: loop(2, 980, 6420, 0, { closed: true }),
   isao: loop(0, 940, 4600, 0.3),
+  chiaki: loop(1, 1280, 5600, 0.3),
   haruka: { like: 'pass5' },
 };
 /** How close to the limit they corner in the first rematch, and how much more after each one won. The same number asks less downtown and on the pass */
