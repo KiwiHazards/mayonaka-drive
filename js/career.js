@@ -156,6 +156,7 @@ export function specOf(id, parts = {}) {
     shift: +(0.32 - add('gearbox', 0.065, 0.25)).toFixed(3),
     redline: c.redline,
     voice: c.voice,
+    ...(c.rearward ? { rearward: c.rearward } : null), // weight behind the back wheels (js/drive.js): the Falkner alone
   };
 }
 const score = s =>

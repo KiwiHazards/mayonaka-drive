@@ -264,7 +264,9 @@ export class Body {
       down = p.aero * u * u,
       shift = clamp(this.ax / G, -1.4, 1.2) * 0.19 * (this.ax < 0 ? k.dive : k.squat),
       W = m * G + down,
-      Ff = W * clamp(0.5 - shift, 0.22, 0.78),
+      // weight behind the back wheels (spec.rearward, the Falkner alone): more of the car stands on them
+      tail = p.rearward || 0,
+      Ff = W * clamp(0.5 - shift - 0.035 * tail, 0.22, 0.78),
       Fr = W - Ff,
       mu = p.grip * 1.16 * wet * (this.flat > 0 ? 0.68 : 1); // flat: soft tyres after a spike strip, tools.js
     let gas = inp.gas,
@@ -353,7 +355,9 @@ export class Body {
         Math.sqrt(Math.max(0.26, 1 - (rx / capR) ** 2 * 0.8)) *
         (inp.hand && Math.abs(u) > 5 && !broad ? Math.max(0.2, 1 - 0.5 * k.hand) : 1) *
         (1 - clamp(over, 0, 0.5) * (0.32 + 0.3 * keep)) *
-        (1 - 0.45 * kick * split);
+        (1 - 0.45 * kick * split) *
+        // and off the gas in a bend that weight swings on: the back tyres let go, the more the harder it corners
+        (1 - 0.34 * tail * clamp(1 - gas * 2.5, 0, 1) * clamp((Math.abs(this.r * u) / G - 0.3) / 0.35, 0, 1));
     const hold = sliding * gas * (0.1 + 0.16 * keep) * (1 - fast) * k.slidePush * grab,
       run =
         1 -
