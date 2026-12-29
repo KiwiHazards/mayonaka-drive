@@ -183,7 +183,23 @@ function useCar(id, look, parts) {
     h.setLook(look);
     h.setParts(parts || {});
   }
+  h.shown = ++shows;
+  thin();
   return h;
+}
+let shows = 0,
+  spareCars = 0; // how many cars not in use may stay built: a few while choosing in a shop, none on the road
+/** A car not shown for a while is let go again (js/fleet.js): yours, the coupe and the last few looked at stay */
+function thin() {
+  const safe = [hero, lent, unit?.hero, garage.royale, garage[camp?.career.state.current]];
+  Object.keys(garage)
+    .filter(id => id !== 'units' && !safe.includes(garage[id]))
+    .sort((a, b) => garage[b].shown - garage[a].shown)
+    .slice(spareCars)
+    .forEach(id => {
+      garage[id].dispose();
+      delete garage[id];
+    });
 }
 
 // ---------- districts ----------
@@ -1309,6 +1325,7 @@ function showroom(kind) {
   const at = camp.stop?.road && camp.stop.kind === kind ? camp.stop : null, // stopped at a shop downtown
     p = at ? { di: at.di, road: at.road, s: at.s, lat: -5.4 } : SHOW[kind] || SHOW.garage;
   camp.showing = kind === 'dealer' ? kind : 'garage';
+  spareCars = 3;
   if (camp.mode === 'roam') camp.ret = { di: S.di, road: S.road, s: S.s, lat: camp.body.lat, psi: at ? camp.body.psi : 0 };
   camp.clearRivals();
   camp.ev = null;
@@ -1335,6 +1352,7 @@ function showroom(kind) {
   raceMusic(false, null, true);
 }
 const leaveShow = () => {
+  spareCars = 0;
   camp.meet.leave();
   camp.workshop.leave();
   document.body.classList.remove('inshop');

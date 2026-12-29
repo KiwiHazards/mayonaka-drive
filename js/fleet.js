@@ -676,11 +676,17 @@ const SPEC = {
 };
 // the three nobody sells (js/mythcars.js): rows of their own, built like the rest
 Object.assign(SPEC, mythSpecs(G));
+/** Marks what several cars share, so that letting one of them go leaves it alone */
+const shared = v => {
+  for (const x of v?.isBufferGeometry || v?.isMaterial ? [v] : v && typeof v === 'object' ? Object.values(v) : [])
+    if (x?.isBufferGeometry || x?.isMaterial) x.userData.kept = true;
+  return v;
+};
 const memo = new Map(),
   spares = new Map(),
   once = (key, make) => {
     const m = sparing && !memo.has(key) ? spares : memo;
-    if (!m.has(key)) m.set(key, make());
+    if (!m.has(key)) m.set(key, shared(make()));
     return m.get(key);
   };
 // a car built as a spare (the ghost) takes what the game has made but adds nothing to it
@@ -2219,7 +2225,8 @@ function wheelMesh(style, coarse, own) {
 const wheelGeo = (id, i, coarse) => {
   const style = i === 1 ? 'five' : i === 2 ? 'deep' : id === 'royale' ? 'royale' : specOf(id).stock,
     own = ownOf(id)?.wheels?.[style] ? ownOf(id) : null; // a wheel of the car's own (js/cars)
-  return once(`wheel ${style} ${!!coarse}`, () =>
+  // a wheel of its own goes when the last car of that shape does (letGo)
+  return once(`${own ? 'ownwheel ' + id : 'wheel'} ${style} ${!!coarse}`, () =>
     style === 'royale'
       ? coarse
         ? wheelMesh('deep', true)
@@ -2398,12 +2405,51 @@ function dress(id, group, body, skin, swap, coarse) {
   };
 }
 
+// ---------- a car is made when it is first shown, and let go when it has not been for a while ----------
+const live = new Map(); // by shape: how many cars of it stand built
+/** What is kept for all cars of one shape: its rival body, wings, underglow, wheels of its own */
+const ofShape = (key, id) => {
+  const [kind, who] = key.split(' ');
+  return who === id && ['rival', 'wing', 'under', 'ownwheel'].includes(kind);
+};
+/** Gives h.dispose(): the car leaves the scene, and its geometry, materials and painted design leave the graphics card. What it
+ *  shares with others of its shape goes with the last of them. Whoever built it must not use it again */
+function mortal(h, id) {
+  live.set(id, (live.get(id) || 0) + 1);
+  h.dispose = () => {
+    if (h.gone) return;
+    h.gone = true;
+    h.release?.(); // bought parts' bodywork, counted by js/fitted.js
+    h.group.removeFromParent();
+    const mats = new Set();
+    h.group.traverse(o => {
+      if (o.geometry && !o.geometry.userData.kept) o.geometry.dispose();
+      for (const m of [].concat(o.material || [])) if (!m.userData.kept) mats.add(m);
+    });
+    for (const m of mats) {
+      m.uniforms?.uDesign?.value.dispose(); // custom paint (js/livery.js): the one picture a car has of its own
+      m.dispose();
+    }
+    live.set(id, live.get(id) - 1);
+    if (live.get(id)) return;
+    for (const map of [memo, spares])
+      for (const [key, v] of map)
+        if (ofShape(key, id)) {
+          for (const g of v?.isBufferGeometry ? [v] : Object.values(v || {})) if (g?.isBufferGeometry) g.dispose();
+          map.delete(key);
+        }
+  };
+  return h;
+}
+/** How many cars stand built, by shape (for the checks) */
+export const built = () => Object.fromEntries([...live].filter(([, n]) => n));
+
 export function buildCar(id, { detail = 'hero', spare = false } = {}) {
   if (!spare) {
     const found = findOf(id); // a found car is its model, dressed as itself
     if (found) return dressFind(buildCar(found.model, { detail }), found);
     const shape = shapeOf(id); // whose body it wears: its own, but for a record that names another's
-    return detail === 'rival' ? buildRival(shape, id) : buildHero(shape, id);
+    return mortal(detail === 'rival' ? buildRival(shape, id) : buildHero(shape, id), shape);
   }
   return spared(() => {
     const h = buildCar(id, { detail }),
@@ -2536,6 +2582,7 @@ function buildHero(id, as = id) {
   }
   attach(THREE, h);
   const fit = h.setParts;
+  h.release = fit.free;
   h.setParts = parts => {
     fit(parts);
     h.setDesign(parts?.design); // custom paint comes with the parts (career.worn)
@@ -2717,5 +2764,6 @@ function buildRival(id, as = id) {
     pods: c.pods,
     kw: c.kw,
   });
+  h.release = h.setParts.free;
   return h;
 }

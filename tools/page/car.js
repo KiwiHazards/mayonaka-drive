@@ -102,7 +102,7 @@ D.frame(0.016, true);
 const entered = `campaign entered in ${Math.round(performance.now() - t1)} ms: ${mem()}`;
 await document.fonts.ready;
 const M = D.menu(),
-  row = k => document.querySelector(`[data-k="${k}"]`);
+  el = k => document.querySelector(`[data-k="${k}"]`);
 
 if ('PART' === 'roof') {
   const o = {};
@@ -112,20 +112,27 @@ if ('PART' === 'roof') {
 
 if ('PART' === 'memory') {
   out.push(ready0, entered);
-  C.E.shop?.('garage');
+  // the loop is off under ?dev, so the game's first fade never ends and every later one happens at once
+  C.E.shop('garage');
+  C.roam();
   M.close();
+  S.run = true;
   D.frame(0.016, true);
-  out.push(`after the garage: ${mem()}`);
+  out.push(`on the road: ${mem()}`);
   const n = +'VISITS' || 10;
   for (let v = 1; v <= n; v++) {
-    M.open('dealer');
+    C.E.shop('dealer');
     for (const id of every) {
-      row('row-' + id)?.click();
+      el('row-' + id)?.click();
       D.frame(0.016, true);
     }
-    M.close();
+    const inside = mem();
+    for (let i = 0; i < 5 && M.isOpen; i++) el('back')?.click();
     D.frame(0.016, true);
-    if (v === 1 || v === n) out.push(`after ${v} visit${v > 1 ? 's' : ''} to the dealer, ${every.length} cars looked at: ${mem()}, ${D.scene.children.length} in the scene`);
+    if (v === 1 || v === n)
+      out.push(
+        `visit ${v} to the dealer, ${every.length} cars looked at: ${inside} inside; back on the road (${C.mode}) ${mem()}, ${D.scene.children.length} in the scene`,
+      );
   }
   return out.join('\n');
 }
@@ -158,4 +165,267 @@ if ('PART' === 'stills') {
   return ids.length * 4 + ' stills';
 }
 
-return 'PART: check, stills, memory or roof';
+// ================================================================ check
+const { HULL } = await import('./js/crash.js'),
+  fleet = await import('./js/fleet.js'),
+  inner = await import('./js/interiors.js'),
+  L = await import('./js/livery.js'),
+  view = document.getElementById('view'),
+  pad = document.createElement('canvas'),
+  g2 = pad.getContext('2d', { willReadFrequently: true }),
+  table = [],
+  v3 = new T.Vector3();
+pad.width = 320;
+pad.height = 180;
+/** One still of a car standing, as page/paintwear.js takes them, small */
+const see = (id, fit, parts, o) => {
+  D.shot({ d: 0, s: 478, car: id, fit, parts, kmh: 0, traffic: [], cam: 'orbit', dx: 0.9, zoom: 1.1, t: 5, ...o });
+  g2.drawImage(view, 0, 0, pad.width, pad.height);
+  return g2.getImageData(0, 0, pad.width, pad.height).data;
+};
+const differ = (a, b) => {
+  let n = 0;
+  for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 6) n++;
+  return n;
+};
+/** Where the model ends: z from nose to tail, half width between sill and waist (as page/hull.js), and how many triangles show */
+const extent = group => {
+  group.updateMatrixWorld(true);
+  const inv = new T.Matrix4().copy(group.matrixWorld).invert(),
+    m = new T.Matrix4();
+  let z0 = 99,
+    z1 = -99,
+    x1 = 0,
+    all = 0,
+    tris = 0;
+  group.traverse(o => {
+    const P = o.geometry?.attributes.position;
+    if (!P || !o.visible) return;
+    tris += (o.geometry.index ? o.geometry.index.count : P.count) / 3;
+    if (o.isInstancedMesh || P.count < 2000) return;
+    m.multiplyMatrices(inv, o.matrixWorld);
+    for (let i = 0; i < P.count; i++) {
+      v3.fromBufferAttribute(P, i).applyMatrix4(m);
+      z0 = Math.min(z0, v3.z);
+      z1 = Math.max(z1, v3.z);
+      all = Math.max(all, Math.abs(v3.x));
+      if (v3.y > 0.15 && v3.y < 0.62) x1 = Math.max(x1, Math.abs(v3.x));
+    }
+  });
+  return { z0, z1, x1, all, tris };
+};
+/** Bought parts as one mesh of the body: its ends */
+const partsBox = h => {
+  let z0 = 99,
+    z1 = -99,
+    x = 0;
+  h.parts.body.updateMatrixWorld(true);
+  for (const o of h.parts.body.children) {
+    const P = o.geometry?.attributes.position;
+    if (!P || !o.visible || !o.geometry.userData.kept) continue; // the merged bodywork of js/fitted.js
+    for (let i = 0; i < P.count; i++) {
+      v3.fromBufferAttribute(P, i);
+      z0 = Math.min(z0, v3.z);
+      z1 = Math.max(z1, v3.z);
+      x = Math.max(x, Math.abs(v3.x));
+    }
+  }
+  return { z0, z1, x };
+};
+/** The car's box on the screen: how much of the picture's width it takes, and whether all of it is in the picture */
+const onScreen = (h, id) => {
+  const [len, wid, off] = HULL[id],
+    cam = D.rig.cam,
+    top = list.recordOf(id).roof.y;
+  let x0 = 9,
+    x1 = -9,
+    inside = true;
+  h.group.updateMatrixWorld(true);
+  cam.updateMatrixWorld(true);
+  for (const x of [-wid / 2, wid / 2])
+    for (const y of [0, top])
+      for (const z of [-len / 2 - off, len / 2 - off]) {
+        v3.set(x, y, z).applyMatrix4(h.group.matrixWorld).project(cam);
+        x0 = Math.min(x0, v3.x);
+        x1 = Math.max(x1, v3.x);
+        inside &&= Math.abs(v3.x) < 1.02 && Math.abs(v3.y) < 1.02 && v3.z < 1;
+      }
+  return { wide: (x1 - x0) / 2, inside };
+};
+
+car.state.nights = { off: true };
+C.E.shop('garage');
+C.roam();
+M.close();
+S.run = true;
+C.E.pop = () => {};
+C.save = () => {};
+let results = null;
+C.E.showResults = (ev, res) => (results = { ev, res });
+const base = fleet.built(),
+  race = K.EVENTS.find(e => e.type === 'race' && !e.drag && !e.road && !e.late),
+  none = { traffic: [] };
+
+for (const id of ids) {
+  const rec = list.recordOf(id),
+    shape = list.shapeOf(id),
+    [len, wid, off] = HULL[id],
+    row = (what, ok, text = '') => {
+      if (!ok) bad++;
+      table.push([id, what, ok ? 'ok' : 'FAIL', text]);
+    };
+  car.owns(id) || car.addCar(id);
+  car.select(id);
+  C.fit();
+  D.shot({ ...none, d: 0, s: 478, car: id, fit: { paint: 1 }, parts: {}, cam: 'orbit', dx: 0.9, zoom: 1.1 });
+  const h = D.hero();
+  h.group.updateMatrixWorld(true);
+
+  // ---------- the model against its figures ----------
+  const e0 = extent(h.group);
+  row(
+    'model and hitbox',
+    h.id === id && Math.abs(e0.z1 - e0.z0 - len) < 0.03 && Math.abs(2 * e0.x1 - wid) < 0.03 && Math.abs(-(e0.z0 + e0.z1) / 2 - off) < 0.02,
+    `model ${(e0.z1 - e0.z0).toFixed(2)} x ${(2 * e0.x1).toFixed(2)}, middle ${(-(e0.z0 + e0.z1) / 2).toFixed(2)} ahead; hitbox ${len} x ${wid}, ${off}; ${Math.round(e0.tris / 1000)}k triangles`,
+  );
+  const o = C.E.buildCar(id, { detail: 'rival' }),
+    er = extent(o.group);
+  row('as a rival', o.id === id && Math.abs(er.z1 - er.z0 - len) < 0.06 && Math.abs(2 * er.x1 - wid) < 0.06, `${(er.z1 - er.z0).toFixed(2)} x ${(2 * er.x1).toFixed(2)}, ${Math.round(er.tris / 1000)}k triangles`);
+  o.dispose();
+  const roof = roofOf(h.group),
+    want = rec.roof;
+  row(
+    'roof spot',
+    Math.abs(roof.y - want.y) < 0.015 && Math.abs(roof.z - want.z) < 0.05 && Math.abs(roof.half - want.half) < 0.03,
+    `measured ${roof.y} up, ${roof.z} back, ${roof.half} either side; the record says ${want.y}, ${want.z}, ${want.half}`,
+  );
+
+  // ---------- bought parts on, and off again; paint, a design, wear ----------
+  const P1 = { paint: 1 },
+    stock = see(id, P1, {}),
+    fitted = see(id, { paint: 1, wheels: 2, wing: 2, glow: 1 }, { ...ALL, frame: 1 }),
+    box = partsBox(h),
+    frame = h.parts.body.children.find(c => c.name === 'book-frame');
+  row(
+    'parts fitted',
+    differ(stock, fitted) > 200 && box.x < wid / 2 + 0.06 && box.z0 > -(len / 2 + off) - 0.06 && box.z1 < len / 2 - off + 0.06,
+    `${differ(stock, fitted)} pixels change; they reach ${(-box.z0).toFixed(2)} ahead, ${box.z1.toFixed(2)} behind, ${box.x.toFixed(2)} out`,
+  );
+  row('book frame', !!frame?.visible, frame ? 'on the plate' : 'none');
+  const again = see(id, P1, {});
+  row('back to stock', differ(stock, again) === 0 && extent(h.group).tris === e0.tris, `${differ(stock, again)} pixels differ from the car as built`);
+  const blue = see(id, { paint: 2 }, {}),
+    striped = see(id, { paint: 2 }, { design: L.pack({ ...L.blank(), two: [1, 10], stripe: [5, 12] }) }),
+    worn = see(id, { paint: 2 }, { wear: { chips: 1, sill: 1, scuff: 1, panels: 5, seed: 7 } }),
+    clean = see(id, P1, {});
+  row('paint and a design', differ(stock, blue) > 200 && differ(blue, striped) > 100, `paint ${differ(stock, blue)} pixels, a design ${differ(blue, striped)}`);
+  row('wear', differ(blue, worn) > 30 && differ(stock, clean) === 0, `${differ(blue, worn)} pixels of marks, ${differ(stock, clean)} left when all is taken off`);
+
+  // ---------- from the seat ----------
+  const cabin = inner.interiorOf(shape),
+    eye = h.anchors.cockpit;
+  const seat = see(id, P1, {}, { cam: 'cockpit', dx: 0, zoom: 1 });
+  let lit = 0,
+    low = 0;
+  for (let y = 0; y < pad.height; y++)
+    for (let x = 0; x < pad.width; x++) {
+      const i = (y * pad.width + x) * 4,
+        on = seat[i] + seat[i + 1] + seat[i + 2] > 90;
+      if (y < pad.height * 0.45) lit += on;
+      else low += on;
+    }
+  const sky = lit / (pad.width * pad.height * 0.45);
+  row(
+    'cabin',
+    !!cabin && typeof cabin.front === 'function' && Math.abs(eye.x) < wid / 2 && eye.y > 0.7 && eye.y < rec.roof.y && Math.abs(eye.z) < len / 2 && sky > 0.2,
+    `eye ${eye.y.toFixed(2)} m up under a roof at ${rec.roof.y}; ${Math.round(sky * 100)}% of the upper picture is the world outside`,
+  );
+  const pane = h.pane;
+  let px = 0;
+  pane?.updateMatrixWorld(true);
+  pane?.traverse(c => {
+    const P = c.geometry?.attributes.position;
+    if (P) for (let i = 0; i < P.count; i++) px = Math.max(px, Math.abs(v3.fromBufferAttribute(P, i).applyMatrix4(c.matrixWorld).applyMatrix4(new T.Matrix4().copy(h.group.matrixWorld).invert()).x));
+  });
+  row('mirrors', !!pane && pane.visible !== false && px > wid / 2 && px < wid / 2 + 0.32, `glass out to ${px.toFixed(2)} m, the body to ${(wid / 2).toFixed(2)}`);
+
+  // ---------- the dealer's and the garage's cameras ----------
+  for (const shop of ['dealer', 'garage']) {
+    C.E.shop(shop);
+    el('row-' + id)?.click();
+    D.frame(0.05, true);
+    D.frame(0.05, true);
+    const s = onScreen(D.hero(), id);
+    row2(shop);
+    function row2(kind) {
+      const there = !!document.querySelector(`[data-k="row-${id}"]`);
+      table.push([id, kind + ' camera', there && s.inside && s.wide > 0.2 && D.hero().id === id ? 'ok' : 'FAIL', `in its list: ${there}; the car takes ${Math.round(s.wide * 100)}% of the picture's width, all of it in view: ${s.inside}`]);
+      if (!(there && s.inside && s.wide > 0.2 && D.hero().id === id)) bad++;
+    }
+    for (let i = 0; i < 5 && M.isOpen; i++) document.querySelector('[data-k="back"]')?.click();
+  }
+
+  // ---------- a race in which everybody drives one, and its film ----------
+  C.roam();
+  results = null;
+  C.start({ ...race, fleet: id });
+  let seen = true,
+    moved = 0;
+  const b = C.body,
+    s0 = b.s;
+  for (let t = 0; t < 14; t += 1 / 60) {
+    D.held.gas = true;
+    D.held.left = b.lat > -3.4 && Math.sin(b.psi) > -0.05;
+    D.held.right = b.lat < -4.1 && Math.sin(b.psi) < 0.05;
+    S.t += 1 / 60;
+    C.update(1 / 60);
+    D.pose(1 / 60);
+    if (C.mode === 'run') seen &&= C.rivals.every(x => x.o.id === id && x.o.group.visible && x.o.group.parent === D.scene && Number.isFinite(x.o.group.position.x));
+  }
+  moved = b.s - s0;
+  const field = C.rivals.length;
+  row('a race', C.mode === 'run' && field > 0 && seen && D.hero().id === id && moved > 30, `${field} rivals in the same car, all in the scene; ${Math.round(moved)} m driven in ${C.time.toFixed(1)} s`);
+  C.end(true);
+  for (let t = 0; t < 12 && !results; t += 1 / 60) {
+    S.t += 1 / 60;
+    C.update(1 / 60);
+    D.pose(1 / 60);
+  }
+  for (const k in D.held) D.held[k] = false;
+  const R = C.replay;
+  let film = R.ready,
+    shown = 0;
+  if (film) {
+    R.start(() => {});
+    for (const k of [0.3, 0.6, 0.9]) {
+      R.t = R.tape.time(Math.floor((R.tape.n - 1) * k));
+      R.show(0);
+      D.pose(0);
+      const cars = [C.E.hero().group, ...C.rivals.map(x => x.o.group)];
+      film &&= cars.every(c => c.parent === D.scene && Number.isFinite(c.position.x)) && C.rivals.some(x => x.o.group.visible);
+      shown++;
+    }
+    D.frame(0.016, true);
+    R.leave();
+  }
+  row('its film', film && shown === 3, film ? `${(R.tape.n / 10).toFixed(0)} s on tape, three moments shown with every car there` : 'no film');
+
+  // ---------- and it goes again ----------
+  C.roam();
+  car.select(id === 'tsubame' ? 'momo' : 'tsubame');
+  car.owns(car.state.current) || car.addCar(car.state.current);
+  C.fit();
+  C.thin(0);
+  D.frame(0.016, true);
+  const left = fleet.built()[shape] || 0;
+  row('freed again', left === (base[shape] || 0) + (shape === 'royale' ? 0 : 0) && !h.group.parent, `${left} of its shape still built (${base[shape] || 0} before it was shown), its own model out of the scene`);
+}
+const w = [0, 1, 2].map(i => Math.max(...table.map(t => t[i].length)));
+let last = '';
+for (const t of table) {
+  if (t[0] !== last && last) out.push('');
+  last = t[0];
+  out.push(`${t[0].padEnd(w[0])}  ${t[1].padEnd(w[1])}  ${t[2].padEnd(4)}  ${t[3]}`);
+}
+out.push('', `${ids.length} car${ids.length > 1 ? 's' : ''}, ${table.length} checks, ${bad} failed`, mem());
+return out.join('\n');

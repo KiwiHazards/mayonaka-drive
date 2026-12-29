@@ -113,7 +113,7 @@ export function fitted(id, kit) {
     };
   };
 
-  return (parts = {}) => {
+  const setParts = (parts = {}) => {
     showWear(skin, parts.wear, id, S); // the marks of the car's life: paint only (js/wear.js)
     const e = lv(parts.engine),
       t = lv(parts.turbo),
@@ -187,6 +187,7 @@ export function fitted(id, kit) {
       if (ae > 2) race(as(xa));
       if (ni) bottles(k, ni);
       entry = { g: m.empty ? null : m.build(), users: 0 };
+      if (entry.g) entry.g.userData.kept = true; // shared by every car that wears the same: only trim() drops it
     }
     // newest at the end; what this car wore before is free to go unless another car wears it too
     entry.users++;
@@ -216,6 +217,14 @@ export function fitted(id, kit) {
       );
     }
   };
+  /** The car is being let go (js/fleet.js): what it wore may be dropped, unless another car wears the same */
+  setParts.free = () => {
+    if (held) held.users--;
+    held = null;
+    now = -1;
+    trim();
+  };
+  return setParts;
 
   /** Instanced mesh of four that places itself from the wheels just before the scene is drawn */
   function fit(o, g, place) {
@@ -387,6 +396,7 @@ function wheelBits(br, ty, xb, xt, disc, caliper) {
         sector(r1 - 0.008, r1 - 0.002, -A * 0.7, A * 0.7, 0.0318);
       }
       const g = m.build();
+      g.userData.kept = true; // shared by all cars
       turning.set(`w ${br} ${ty} ${xb}${xt} ${+disc} ${+caliper}`, g);
       return g;
     })()
