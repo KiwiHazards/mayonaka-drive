@@ -71,10 +71,11 @@ export default {
       'グランドツーリング',
       'Four Miyabi, one lap of the ring. Nobody here brakes late. Everybody here has a fifth gear.',
       ['hideo', 'gen', 'kaoru'],
-      0.15,
+      0.1,
       2800000,
       2000,
-      { only: 'miyabi', fleet: 'miyabi' },
+      // how strong each of them is: set so that a driver who touches a wall now and then can still come second
+      { only: 'miyabi', fleet: 'miyabi', skills: { hideo: 0.78, gen: 0.8, kaoru: 0.83 } },
     ),
   ],
   /** Bodywork as drawn, without mirrors: length, width, how far its middle is ahead of the origin (js/crash.js) */
