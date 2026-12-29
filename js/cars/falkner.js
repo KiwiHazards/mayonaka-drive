@@ -79,10 +79,10 @@ export default {
     ),
   ],
   /** Bodywork as drawn, without mirrors: length, width, how far its middle is ahead of the origin (js/crash.js) */
-  hull: [4.3, 1.8, 0],
+  hull: [4.44, 1.83, 0],
   /** Where a lamp bar or a taxi sign would stand, measured on the model (tools/page/car.js): the roof's height, how far behind the
    *  origin its middle is, and half its width there */
-  roof: { y: 1.3, z: 0.2, half: 0.5 },
+  roof: { y: 1.34, z: 0.24, half: 0.46 },
   /** What differs from the standard setup sheet (js/setup.js) */
   setup: { lock: 39, fd: 4.2, diffPower: 60, camberF: -1.4, camberR: -2, springF: 96, springR: 118, arbF: 5 },
   /** How stiff its springs are for a passenger, 100 the usual (js/taxi.js) */
@@ -102,7 +102,7 @@ export default {
       [0.27, 0.032, 0, 0.3, 0.062, 0.062, 0.03],
       [0.27, 0.04, 0, 0.34, 0.062, 0.062, 0.03],
     ],
-    pipe: 2.16,
+    pipe: 2.24,
     plate: [0.42, 0.06],
   },
   /** Wings (js/fleet.js): tall is the height of the big one, hatch puts it on the roof's edge */

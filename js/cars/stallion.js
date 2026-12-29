@@ -80,10 +80,10 @@ export default {
     ),
   ],
   /** Bodywork as drawn, without mirrors: length, width, how far its middle is ahead of the origin (js/crash.js) */
-  hull: [4.96, 1.9, 0],
+  hull: [5.02, 1.91, 0],
   /** Where a lamp bar or a taxi sign would stand, measured on the model (tools/page/car.js): the roof's height, how far behind the
    *  origin its middle is, and half its width there */
-  roof: { y: 1.31, z: 0.7, half: 0.56 },
+  roof: { y: 1.33, z: 0.72, half: 0.62 },
   /** What differs from the standard setup sheet (js/setup.js) */
   setup: { lock: 36, fd: 3.4, diffPower: 70, camberF: -0.4, springF: 84, springR: 96, arbF: 3 },
   /** How it rides for a passenger (js/taxi.js) */

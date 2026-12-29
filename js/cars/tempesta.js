@@ -79,7 +79,7 @@ export default {
     ),
   ],
   /** Bodywork as drawn, without mirrors: length, width, how far its middle is ahead of the origin (js/crash.js) */
-  hull: [4.28, 2.0, 0.05],
+  hull: [4.31, 2.04, 0.04],
   /** Where a lamp bar or a taxi sign would stand, measured on the model (tools/page/car.js): the roof's height, how far behind the
    *  origin its middle is, and half its width there */
   roof: { y: 1.07, z: 0.08, half: 0.5 },
