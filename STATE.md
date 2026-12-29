@@ -54,7 +54,7 @@ Newest part: lessons and How to play, a clean screen while driving, the race map
 - Left: places for part I (the coast road goes straight on behind the wall at s 14143, through the tunnel that already
   stands there) and part D (Daikoku leaves at s 12950 on the left, where the rings and the closed sign stand).
 
-After the join the low wall in the middle of the two bridges was taken out (js/wangan.js): the guidance line sent a car facing the wrong way through it, and it stood 0.23 m from the inner lane. Nothing stands between the two ways now, as everywhere in the campaign.
+After the join the low wall in the middle of the two bridges was taken out (js/wangan.js): the guidance line sent a car facing the wrong way through it, and it stood 0.23 m from the inner lane. Nothing stands between the two ways now, as everywhere in the campaign. The plan (docs/tasks/45-map-expansion.md, part C) asks for that wall on bridges: it is the owner's to decide whether it comes back, and then js/leadline.js must learn of it (restore the `ISLE.push` line in js/wangan.js).
 
 ## Bounty and the wanted board (task 54 part B)
 - **Bounty 懸賞金.** A free roam chase you get away from is worth a bounty, worked out from its report (js/wanted.js `bountyOf`): what the heat reached is worth (¥30,000 to ¥320,000), ¥300 a second times the heat for the first five minutes, ¥50,000 and ¥10,000 a heat level for every unit put out, ¥40,000 for a road block passed, ¥15,000 for spikes missed. Caught: nothing, the fine as before. An event's chase: nothing. It is fame, not money: `state.wanted` holds the total, the count and the five best chases, only once there is one. It stands under the report card (on a phone on its side, beside it) and in Records.
