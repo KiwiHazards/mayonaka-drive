@@ -15,7 +15,7 @@ const at = (id, road, s, side, set, name, o) => ({ id, road, s, side, set, name,
 // parapet. The pass: just past the edge of the road
 const street = (...a) => at(...a, { lat: a[3] * 8.4, lift: 0.55 }),
   high = (...a) => at(...a, { lat: a[3] * 8.6, lift: 1.02 }),
-  pass = (...a) => at(...a, { lat: a[3] * +(half(a[2], a[3]) + 0.65).toFixed(2), lift: 0 });
+  pass = (...a) => at(...a, { lat: a[3] * +(half(a[2], a[3]) + 0.65).toFixed(2), lift: a[4] === 'vending' ? 0 : 0.5 });
 
 export const CATS = [
   // Roppongi

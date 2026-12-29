@@ -50,7 +50,7 @@ const CAR_AT = {
   right: { b: Math.PI / 2, e: 0.14, fov: 32 },
   top: { b: Math.PI, e: 1.05, fov: 36 },
 };
-const GOLD_CAT = [0, 1.7, 5.9]; // room space: where the gold cat's shelf hangs
+const GOLD_CAT = [2.3, 2.84, -4.95]; // room space: the gold cat's shelf, over the shutter beside the shop's board
 const ease = t => t * t * (3 - 2 * t);
 const GLIDE = ['el', 'd', 'fov', 'x', 'y', 'z', 'sx', 'sy'];
 
@@ -104,7 +104,6 @@ export class Workshop {
     // the gold cat, once all the lucky cats are found (js/cats-world.js): on the chest by the back wall
     const gold = C.cats.shelf(this.inside);
     gold?.position.set(...GOLD_CAT);
-    if (gold) gold.rotation.y = Math.PI;
     // the room's own night: warm dark inside, deep blue over the lane
     const s = this.saved;
     s.amb.forEach((v, i) => v.copy(U.uAmb.value[i]));

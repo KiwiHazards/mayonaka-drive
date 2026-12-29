@@ -12,7 +12,7 @@ const SLOTS = 6, // as many as are drawn at once
   HOP = 0.7, // seconds
   SIZE_UP = 1.15; // the cat stands a little larger than life, to read from the road
 const WHITE = { fur: '#f6efe2', inner: '#ff9aa8', ear: '#f6efe2', lit: 0.3 },
-  GOLD = { fur: '#f2b632', inner: '#d8622c', ear: '#f2b632', lit: 0.42 };
+  GOLD = { fur: '#e0a01e', inner: '#c8501c', ear: '#e0a01e', lit: 0.24 };
 
 /** A smooth squashed ball with true normals */
 function ball(m, x, y, z, rx, ry, rz, seg = 14) {
@@ -219,10 +219,12 @@ function cushion(m, y, color) {
 
 /** The warm light of one waiting cat: on the ground, and a soft round halo behind it that carries 60 m. No blinking */
 function buildGlow(m, top, yaw, lift) {
+  // the halo (the second quad) is grown with distance by swell(), about its own middle
+
   const y = 0.04 - (lift > 0.8 ? 0.6 : lift); // the pool lies on the pavement, or on the parapet's foot
   m.set('#ffab48', 0.62, 0, 1).quad([-1.3, y, 1.2], [1.3, y, 1.2], [1.3, y, -1], [-1.3, y, -1]);
   m.move(0, top, 0, yaw);
-  m.set('#ffb458', 0.46, 0, 1).quad([-0.85, -0.5, -0.19], [0.85, -0.5, -0.19], [0.85, 1.2, -0.19], [-0.85, 1.2, -0.19]);
+  m.set('#ffb458', 0.5, 0, 1).quad([-0.85, -0.45, -0.19], [0.85, -0.45, -0.19], [0.85, 1.25, -0.19], [-0.85, 1.25, -0.19]);
   m.pop();
 }
 
@@ -337,7 +339,10 @@ export function createCats(E, camp) {
       i += cat.i.length;
       v += copy(kit.body, set.m, s.M, v, i);
       i += set.m.i.length;
+      s.gv = -1;
+      s.k = 1;
       if (!has(state(), s.c.id)) {
+        s.gv = gv;
         const g = glowOf(s.c);
         gv += copy(kit.light, g, s.M, gv, gi);
         gi += g.i.length;
@@ -353,6 +358,30 @@ export function createCats(E, camp) {
       g.index.needsUpdate = true;
       mesh.visible = n > 0;
     }
+  }
+  /** Each waiting cat's halo, wider the further off it is seen from, so that it still shows at 60 m. Steady, never a blink */
+  function swell() {
+    const g = kit.light.geometry,
+      pos = g.attributes.position.array;
+    let any = false;
+    for (const s of near) {
+      if (s.gv < 0) continue;
+      const k = Math.min(2.6, Math.max(1, s.p.distanceTo(E.rig.cam.position) / 22));
+      if (Math.abs(k - s.k) < 0.02) continue;
+      s.k = k;
+      any = true;
+      const src = glowOf(s.c).p;
+      // vertices 4 to 7 are the halo
+      let x = 0,
+        y = 0,
+        z = 0;
+      for (let v = 4; v < 8; v++) ((x += src[v * 3] / 4), (y += src[v * 3 + 1] / 4), (z += src[v * 3 + 2] / 4));
+      for (let v = 4; v < 8; v++)
+        P.set(x + (src[v * 3] - x) * k, y + (src[v * 3 + 1] - y) * k, z + (src[v * 3 + 2] - z) * k)
+          .applyMatrix4(s.M)
+          .toArray(pos, (s.gv + v) * 3);
+    }
+    if (any) g.attributes.position.needsUpdate = true;
   }
   const hide = () => {
     if (kit) kit.body.visible = kit.light.visible = false;
@@ -420,6 +449,7 @@ export function createCats(E, camp) {
         wait = 0.3;
         gather();
       }
+      swell();
       if (hop) {
         hop.t += dt;
         const k = Math.min(1, hop.t / HOP),
@@ -441,13 +471,14 @@ export function createCats(E, camp) {
       if (!gold && all)
         gold = aside(() => {
           const m = new Mesher();
-          m.set('#5a3a24', 0.06, 0.4).box(0, -0.06, 0, 0.56, 0.06, 0.36);
+          m.set('#8a5a34', 0.12, 0.4).box(0, -0.06, 0, 0.62, 0.06, 0.4);
           for (const x of [-0.2, 0.2]) m.set('#c8a24a', 0.2, 0.7).bar([x, -0.06, -0.02], [x, -0.24, -0.17], 0.025);
           cushion(m, 0, '#b8242c');
           m.move(0, 0.055, 0);
           buildCat(m, GOLD);
           m.pop();
           const mesh = m.mesh(nightMaterial({ own: true }));
+          mesh.scale.setScalar(0.95);
           mesh.material.uniforms.uNoHead.value = 1;
           room.add(mesh);
           return mesh;

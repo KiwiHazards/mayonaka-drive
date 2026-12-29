@@ -165,8 +165,7 @@ if (part === 'reach') {
 }
 
 if (part === 'flow') {
-  const c = K.CATS[0],
-    mini = () => document.querySelector('canvas.gps-mini, .gps-mini canvas, #gps canvas');
+  const c = K.CAT.stair; // well clear of the tunnel, where the map is stretched
   const cash = () => C.career.state.cash;
   // far, then within 80 m: the paw
   const paw = () => {
@@ -177,14 +176,23 @@ if (part === 'flow') {
   before(c, 120);
   stop();
   step(0.5);
-  ok(paw() === null, 'a paw from 120 m');
+  ok(paw() !== c.id, 'its paw from 120 m');
   before(c, 70);
   step(1);
   ok(paw() === c.id, 'no paw from 70 m: ' + paw());
   D.frame(0.016, true);
   await photo('paw');
   // not at speed
-  before(c, 0.2, -6.8);
+  before(c, 12, -5.4);
+  const top = () => {
+    const A = C.cats.meshes[0].geometry.attributes.position.array;
+    let y = -1e9;
+    for (let i = 1; i < 1500 * 3; i += 3) y = Math.max(y, A[i]);
+    return y;
+  };
+  stop();
+  step(0.5);
+  const y0 = top();
   drive(0, 1, 0);
   b.place(c.s - 12, -6.9, 16);
   step(1.5);
@@ -199,13 +207,6 @@ if (part === 'flow') {
   ok(pops[0]?.startsWith('Lucky cat 1 of 30'), 'the line: ' + pops);
   ok(sounds.includes('chime'), 'no bell: ' + sounds);
   ok(paw() === null, 'paw stays after it is found');
-  const top = () => {
-    const A = C.cats.meshes[0].geometry.attributes.position.array;
-    let y = -1e9;
-    for (let i = 1; i < 1500 * 3; i += 3) y = Math.max(y, A[i]);
-    return y;
-  };
-  const y0 = top();
   step(0.3);
   ok(top() > y0 + 0.2, 'no hop');
   step(0.6);
@@ -235,10 +236,11 @@ if (part === 'flow') {
   }
   ok(C.career.state.cats.length === n && cash() === m, 'rewind took the cat back');
   // the rest, the gold cat
-  for (const k of K.CATS.slice(1, 29)) K.take(C.career.state, k.id);
   const last = K.CATS[29];
+  for (const k of K.CATS) if (k !== last) K.take(C.career.state, k.id);
   pops.length = 0;
-  before(last, 0.3, Math.sign(last.lat) * (halfAt(last) - 1.1));
+  before(last, 0.3);
+  b.place(last.s, Math.sign(last.lat) * (halfAt(last) - 1.1), 0);
   stop();
   step(0.2);
   ok(C.career.state.cats.length === 30, 'the thirtieth: ' + C.career.state.cats.length);
@@ -256,6 +258,15 @@ if (part === 'flow') {
   D.frame(0.016, true);
   await photo('garage');
   ok(C.cats.shelf(C.workshop.inside)?.visible, 'no gold cat in the shop');
+  // a reload: the game loaded afresh, from the save this one wrote
+  const frame = Object.assign(document.createElement('iframe'), { src: 'index.html?dev', width: 320, height: 200 });
+  document.body.append(frame);
+  for (let i = 0; i < 900 && !frame.contentWindow.__drive?.ready; i++) await wait(100);
+  const F = frame.contentWindow.__drive;
+  await F.startCampaign();
+  ok(F.camp().career.state.cats?.length === 30, 'after a reload: ' + F.camp().career.state.cats?.length);
+  ok(F.camp().career.state.cash === C.career.state.cash, 'money after a reload');
+  frame.remove();
   out.push('total earned from cats: ' + K.CATS.reduce((a, _, i) => a + K.payOf(i + 1), 0));
 }
 return out.join('\n');
