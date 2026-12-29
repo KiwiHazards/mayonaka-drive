@@ -2419,7 +2419,9 @@ const BY_ID = Object.fromEntries(EVENTS.map(e => [e.id, e]));
 const FIRST = Object.fromEntries(
   Object.keys(RIVALS).map(id => [
     id,
-    Math.min(...EVENTS.filter(e => e.rivals.includes(id) && e.road !== 'pass' && !e.least && !e.season && !e.myth && !e.only).map(e => e.chapter)),
+    Math.min(
+      ...EVENTS.filter(e => e.rivals.includes(id) && e.road !== 'pass' && !e.least && !e.season && !e.myth && !e.only).map(e => e.chapter),
+    ),
   ]),
 );
 export const rivalsFor = chapter => Object.keys(RIVALS).filter(id => FIRST[id] === chapter || FIRST[id] === chapter - 1);
@@ -3125,7 +3127,9 @@ export class Career {
     if (st.status === 'locked') return fail(st.reason);
     if (!this.car) return fail('Choose a car first');
     if (e.only && this.state.current !== e.only)
-      return fail(`For the ${CAR_STATS[e.only].name} only. ${this.owns(e.only) ? 'Yours is in the garage.' : 'The second-hand lot at Harbour Motors has one.'}`);
+      return fail(
+        `For the ${CAR_STATS[e.only].name} only. ${this.owns(e.only) ? 'Yours is in the garage.' : 'The second-hand lot at Harbour Motors has one.'}`,
+      );
     if (e.least && CLASSES.indexOf(this.rating().class) < CLASSES.indexOf(e.least))
       return fail(
         e.least === 'YY'

@@ -716,13 +716,24 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
                     { 'data-k': 'buy' },
                   )
                 : button(
-                    soon ? `On the lot from chapter ${LOT_FROM[k]}` : short ? `${yen(c.price - career.state.cash)} short` : `Buy for ${yen(c.price)}`,
+                    soon
+                      ? `On the lot from chapter ${LOT_FROM[k]}`
+                      : short
+                        ? `${yen(c.price - career.state.cash)} short`
+                        : `Buy for ${yen(c.price)}`,
                     () => buy(c.name, c.price, () => attempt(career.buyCar(k), c.name + ' bought'), { key: 'buy' }),
-                    { class: 'cm-primary', 'data-k': 'buy', 'aria-disabled': short ? 'true' : null, why: soon ? 'Not on the lot yet' : 'Not enough money' },
+                    {
+                      class: 'cm-primary',
+                      'data-k': 'buy',
+                      'aria-disabled': short ? 'true' : null,
+                      why: soon ? 'Not on the lot yet' : 'Not enough money',
+                    },
                   ),
             ],
           );
-          return k === LOT_IDS[0] ? h('div', {}, h('h3', { class: 'cm-lot' }, 'Second-hand lot ', h('small', { lang: 'ja', text: '中古車' })), line) : line;
+          return k === LOT_IDS[0]
+            ? h('div', {}, h('h3', { class: 'cm-lot' }, 'Second-hand lot ', h('small', { lang: 'ja', text: '中古車' })), line)
+            : line;
         }),
         payBar(),
       );
