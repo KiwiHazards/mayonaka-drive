@@ -7,6 +7,7 @@
 //   box   the last KEEP, oldest first: {n, r, k (kind), o: 1 with a rematch on offer, u: 1 not yet read}
 //   due   what is still to be said: {r, k, km (not before this on the odometer)}
 import { EVENTS, RIVALS, eventById } from './career.js';
+import { BOARD_LINES } from './wanted-lines.js';
 
 export const GAP_KM = 6, // between two messages, at least this far
   GAP_S = 240, // and this much driving
@@ -17,7 +18,7 @@ export const GAP_KM = 6, // between two messages, at least this far
   AGAIN = 30, // km before someone asks again after "Not now"
   SHARE = [0.8, 0.45, 0.6]; // of a duel of their chapter, for each rematch won: the last carries their gift
 const DUE = 30;
-export const KINDS = ['beat', 'lost', 'later', 'w1', 'w2', 'end', 'ask'];
+export const KINDS = ['beat', 'lost', 'later', 'w1', 'w2', 'end', 'ask', 'board'];
 const BEAT = 1,
   LOST = 2,
   LATE = 4;
@@ -149,6 +150,27 @@ export const TEXT = {
     'Two days at the desk, five on the road. That was my offer. They took it.',
     ['We relaid the bend where you passed me. Best work I have done.', 'The crew passed a helmet round. What was in it is at your garage.'],
   ),
+  isao: say(
+    ['Tachibana. I am ringing from the workshop, the kettle is on.', 'She ran clean and you still went by. I listened to it happen.'],
+    ['Tachibana here. The old girl did it. I gave her fresh oil for it.', 'You brake too late for a young person. I approve.'],
+    ['A museum wrote to me. They want her on a turntable, under lamps.', 'They would drain the fuel. I did not write back.'],
+    'She is warm and the road is dry. Shall we, on the loop?',
+    'I changed the needles after you. First time since the Olympics.',
+    'I wrote to the museum. I said she is busy at night.',
+    ['My granddaughter asked to learn on her. I said yes, when she can reach.', 'I boxed a little something for you. It is at the garage.'],
+  ),
+  chiaki: say(
+    [
+      'Mikage, from the Velvet Hour. We have closed, the glasses are drying.',
+      'You went past me in fifth. I did not think there was room above it.',
+    ],
+    ['Mikage here. The pianist asked why I came in smiling.', 'You lift before the long bend. I never do. Think about it.'],
+    ['A regular wants to buy the club and put in screens.', 'I told him the piano stays, and so do I. He ordered another.'],
+    'The last guest has gone and the road is empty. Once round the ring?',
+    'I had the turbos looked at after you. They were fine. It was me.',
+    'The pianist plays your song when I walk in now. He means well.',
+    ['The man with the screens gave up. I took the lease myself.', 'The first bottle on it is yours. It is at your garage.'],
+  ),
   sayo: say(
     ['It is Sayo. The city was very quiet after you went by.', 'I stayed until the moon moved. I am not used to being second.'],
     ['I waited at the line for you. Not long.', 'Long enough to wonder if you would come back. Come back.'],
@@ -172,6 +194,9 @@ export const TEXT = {
   ),
 };
 
+// board: you went past them on the wanted board at the bar (js/wanted.js). Never with an offer: it is not about a race
+for (const id in TEXT) TEXT[id].board = BOARD_LINES[id];
+
 // ---------------------------------------------------------------- where each rematch is run
 const loop = (di, s, dist, traffic, more) => ({ di, s, dist, traffic, ...more });
 /** A part of the loop for most. like: the place and course of that event (a street race downtown, or the pass) */
@@ -190,6 +215,8 @@ export const PLACE = {
   emi: loop(1, 980, 5200, 0.3),
   tetsuya: loop(1, 2150, 5400, 0, { closed: true }),
   sayo: loop(2, 980, 6420, 0, { closed: true }),
+  isao: loop(0, 940, 4600, 0.3),
+  chiaki: loop(1, 1280, 5600, 0.3),
   haruka: { like: 'pass5' },
 };
 /** How close to the limit they corner in the first rematch, and how much more after each one won. The same number asks less downtown and on the pass */
@@ -230,7 +257,8 @@ let firsts;
 /** The chapter a rival is first met in; the last night counts as the one before, whose duels are the nearest thing */
 export function chapterOf(id) {
   firsts ||= {};
-  return (firsts[id] ||= Math.min(4, ...EVENTS.filter(e => e.rivals.includes(id) && e.road !== 'pass').map(e => e.chapter)));
+  return (firsts[id] ||=
+    RIVALS[id].from ?? Math.min(4, ...EVENTS.filter(e => e.rivals.includes(id) && e.road !== 'pass').map(e => e.chapter)));
 }
 /** What winning this rival's next rematch pays (level: rematches already won) */
 export function prize(id, level) {
@@ -255,6 +283,12 @@ export const inbox = state => [...(state.mail?.box || [])].reverse();
 const rec = (mail, id) => (mail.r[id] ||= [0, 0]);
 function owe(mail, r, k, km) {
   if (mail.due.length < DUE && !mail.due.some(d => d.r === r && d.k === k)) mail.due.push({ r, k, km: Math.max(0, km) });
+}
+/** Somebody has something to say that is not about a race (kind `board`). Left like any other message, when its turn comes */
+export function tell(state, id, k) {
+  if (!Object.hasOwn(TEXT, id) || !TEXT[id][k]) return false;
+  owe((state.mail ||= make()), id, k, state.stats.km);
+  return true;
 }
 /** You have raced these people: ids in the order they should be thought of, youWon the outcome. At most one of them has something to say */
 export function raced(state, ids, youWon) {
@@ -321,14 +355,14 @@ export function deliver(state) {
     who = rec(mail, r),
     first = !who[1],
     m = { n: ++mail.n, r, k };
-  if (k !== 'end' && room(r)) m.o = 1;
+  if (k !== 'end' && k !== 'board' && room(r)) m.o = 1;
   m.u = 1;
   if (k === 'beat') who[1] |= BEAT;
   if (k === 'lost') who[1] |= LOST;
   if (k === 'later') who[1] |= LATE;
   if ((k === 'beat' || k === 'lost') && first && !(who[1] & LATE)) owe(mail, r, 'later', km + LATER);
   // no room for an offer just now: they will ring about it
-  if (!m.o && k !== 'end' && k !== 'ask' && who[0] < WINS && !offerFrom(state, r)) owe(mail, r, 'ask', km + GAP_KM);
+  if (!m.o && k !== 'end' && k !== 'ask' && k !== 'board' && who[0] < WINS && !offerFrom(state, r)) owe(mail, r, 'ask', km + GAP_KM);
   mail.box.push(m);
   while (mail.box.length > KEEP)
     mail.box.splice(

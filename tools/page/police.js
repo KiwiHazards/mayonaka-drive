@@ -107,7 +107,8 @@ const after = () => {
 };
 const blows = {},
   over = [];
-const bad = { nan: 0, wall: 0, overlap: 0 };
+const bad = { nan: 0, wall: 0, overlap: 0 },
+  walls = [];
 /** How deep a police car is in the player's, in metres: the least overlap over the four sides of both */
 function inside(h) {
   const ds = h.s - b.s,
@@ -130,7 +131,10 @@ function sane() {
     if (!Number.isFinite(h.s + h.lat + h.psi + h.u + h.w + h.cs.x)) bad.nan++;
     const R = N.ROAD[h.road],
       c = R.di === 3 && N.crossAt(h.road, h.s, 16);
-    if (!c && Math.abs(h.lat) + h.reach(0, Math.sign(h.lat)) > h.half() + 0.3) bad.wall++;
+    if (!c && Math.abs(h.lat) + h.reach(0, Math.sign(h.lat)) > h.half() + 0.3) {
+      if (bad.wall++ % 20 === 0 && walls.length < 8)
+        walls.push(`${u.ty.name} ${h.road} ${h.s.toFixed(0)}/${h.lat.toFixed(2)} of ${h.half().toFixed(1)} psi ${h.psi.toFixed(2)} v ${h.speed.toFixed(1)}${h.out ? ' put out' : ''} age ${h.age.toFixed(1)}`);
+    }
     if (h.road === C.road && inside(h) > 0.35) {
       bad.overlap++;
       if (bad.overlap < 4) over.push(`${h.road} ${(h.s - b.s).toFixed(1)}/${(h.lat - b.lat).toFixed(1)} psi ${h.psi.toFixed(2)} v ${h.speed.toFixed(1)} me ${b.s.toFixed(0)}/${b.lat.toFixed(1)} ${b.psi.toFixed(2)} v ${b.speed.toFixed(1)} age ${h.age.toFixed(1)}`);
@@ -448,4 +452,5 @@ if (what === 'notice') {
   out.push(`${minutes} minutes: ${sent} patrols, ${chases} chases, states ${JSON.stringify(seen)}, away ${C.career.state.stats.escapes || 0}, caught ${ends.card}, road changes ${swaps}, ${P.units.length} cars built, ${JSON.stringify(bad)}, stood longest ${worst.toFixed(1)} s, stuck ${stuck}`);
 }
 if (over.length) out.push('in each other: ' + over.join(' ; '));
+if (walls.length) out.push('in a wall: ' + walls.join(' ; '));
 return out.join('\n');

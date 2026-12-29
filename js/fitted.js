@@ -40,18 +40,21 @@ const small = id => !!CAR[id]?.small,
 const PLATE = rows('parts', p => p.plate);
 const BRASS = [[0.9, 0.56, 0.12], 0.55, 0.85, 14],
   SEAL = [[0.7, 0.02, 0.015], 0.9, 0.6, 0];
-/** The car book's plate frame (js/carbook.js): a brass surround with a small red seal. Looks only */
-function plateFrame(id, S) {
+const DARK = [[0.012, 0.012, 0.016], 0.02, 0.7, 0],
+  TAG = [[0.95, 0.72, 0.05], 0.9, 0.5, 0];
+/** The car book's plate frame (js/carbook.js): a brass surround with a small red seal. kind 2: the black one with a yellow
+ *  seal that wanted level 3 gives (js/wanted.js). Looks only */
+function plateFrame(id, S, kind = 1) {
   const [y, off = 0, w = 0.33, fixed] = PLATE[id],
     z = fixed ?? Math.max(S.skin(5, y - 0.02)[2], S.skin(5, y + w / 2 + 0.02)[2]) + 0.012 + off,
     m = new Mesher(),
     x = w / 2 + 0.024,
     low = y - 0.024,
     high = y + w / 2 + 0.012;
-  m.set(...BRASS);
+  m.set(...(kind === 2 ? DARK : BRASS));
   for (const h of [low, high]) m.box(0, h, z + 0.004, x * 2 + 0.018, 0.018, 0.008, '');
   for (const sx of [-x, x]) m.box(sx, low, z + 0.004, 0.018, high - low + 0.018, 0.008, '');
-  m.set(...SEAL);
+  m.set(...(kind === 2 ? TAG : SEAL));
   m.box(x - 0.004, high - 0.008, z + 0.009, 0.036, 0.036, 0.006, '');
   return m.build();
 }
@@ -91,6 +94,7 @@ export function fitted(id, kit) {
     base = null,
     held = null,
     frame = null,
+    framed = 0, // which frame is built: 1 the car book's, 2 the wanted level's
     hooked = false;
   const lv = v => clamp(v | 0, 0, 3), // a prototype (4) has the shape of 3 and its own finish
     px = v => +(v >= 4);
@@ -127,7 +131,8 @@ export function fitted(id, kit) {
       xt = px(parts.tyres),
       xb = px(parts.brakes),
       xa = px(parts.aero),
-      plate = parts.frame && !coarse ? 1 : 0, // the car book's plate frame
+      plate = parts.frame && !coarse ? 1 : 0, // the car book's plate frame, or the black one of js/wanted.js
+      wanted = plate && parts.frame === 2 ? 1 : 0,
       key =
         e |
         (t << 2) |
@@ -141,11 +146,19 @@ export function fitted(id, kit) {
         (xe << 17) |
         (xt << 18) |
         (xb << 19) |
-        (xa << 20);
+        (xa << 20) |
+        (wanted << 21);
     if (key === now) return;
     now = key;
+    if (frame && plate && framed !== 1 + wanted) {
+      // the other frame: this one goes
+      body.remove(frame);
+      frame.geometry.dispose();
+      frame = null;
+    }
     if (plate && !frame) {
-      frame = new THREE.Mesh(plateFrame(id, S), skin);
+      framed = 1 + wanted;
+      frame = new THREE.Mesh(plateFrame(id, S, framed), skin);
       frame.name = 'book-frame';
       frame.layers.mask = group.layers.mask;
       body.add(frame);

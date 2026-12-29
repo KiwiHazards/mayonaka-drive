@@ -16,7 +16,8 @@ export const NIGHTS = 3, // meetings before it can be raced
   WAIT = 12, // seconds downtown before it comes out
   STAYS = 600, // and how long it stays out if nobody follows
   AGAIN = 3, // km of driving before it is out again after a meeting: about five minutes
-  IGNORED = 2; // km after a night nobody came
+  OFFER = 14, // seconds the question stays up
+  IGNORED = 8; // km after a night nobody followed it: it does not keep asking
 
 export const CAR = {
   name: 'Musashi Tonari',
@@ -411,6 +412,19 @@ function extend(S) {
   build(S, false);
 }
 
+/** One short line on where it is and how the night is going, for the screen. h: what is heard now, or null */
+export function hint(S, h) {
+  if (!h) return 'Listen';
+  const a = abs(h.angle),
+    side = a < 0.6 ? 'ahead' : a > 2.4 ? 'behind you' : h.angle < 0 ? 'on your left' : 'on your right';
+  if (S.phase === 'home') return h.d < 40 ? 'It has stopped. Pull up here' : `It has stopped, ${side}. Pull up beside it`;
+  if (S.phase === 'lead') return h.level >= HEAR ? `Stay with it, ${side}` : `You are losing it, ${side}`;
+  return `${h.level < 0.2 ? 'Faint' : h.level < 0.4 ? 'Getting closer' : 'Very close'}, ${side}`;
+}
+/** What it is all for: on the card, at the shutter and on the Rumours page. cash: what the race pays */
+export const goal = cash =>
+  `Follow it home on ${NIGHTS} nights and you can race it for its engine, its colour and ¥${cash.toLocaleString('en-US')}.`;
+
 /** Start a night: the car goes out on its round, far enough off to be faint */
 export function goOut(S, n, me) {
   S.n = n;
@@ -428,7 +442,7 @@ export function goOut(S, n, me) {
 }
 
 /**
- * One step of a night. me: {x, z, h, road, speed (m/s)}. Returns [what was heard (hearing.js) or null, what happened:
+ * One step of a night. me: {x, z, h, road, speed (m/s), follow: false if the player has not taken it up}. Returns [what was heard (hearing.js) or null, what happened:
  * '' | 'fled' | 'home' | 'arrived' | 'lost' | 'gone'].
  */
 export function step(S, dt, me) {
@@ -439,7 +453,8 @@ export function step(S, dt, me) {
   let h = hear(me, q),
     what = '';
   if (S.phase === 'out') {
-    if ((h.road < 60 && h.walls < 0.35) || h.d < 30) {
+    // it only runs from somebody who means to follow it: to anyone else it is a car going by
+    if (me.follow !== false && ((h.road < 60 && h.walls < 0.35) || h.d < 30)) {
       flee(S);
       what = 'fled';
     } else if (S.t > STAYS && h.level < HEAR) what = 'gone';

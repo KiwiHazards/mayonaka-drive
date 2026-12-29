@@ -6,6 +6,7 @@ import { ROAD, DOWN, town, crossAt } from './net.js';
 import { TUN } from './road.js';
 import { TOOLS } from './toolbox.js';
 import { better } from './force.js';
+import { toolOf } from './wanted.js';
 
 const { abs, sin, cos, min, max, hypot, random, PI } = Math,
   sg = x => (x < 0 ? -1 : 1);
@@ -22,7 +23,7 @@ export class Tools {
     this.strips = [];
     this.cool = {}; // the player's: seconds left for each
     this.full = {}; // and how long the wait was when it began
-    this.fake = { on: false, road: '', s: 0, lat: 0, v: 0, dir: 1, t: 0, by: null, x: 0, z: 0 };
+    this.fake = { on: false, road: '', s: 0, lat: 0, v: 0, dir: 1, t: 0, by: null, x: 0, z: 0, two: false };
     this.view = { name: '', key: 'U', k: 1, ready: true };
     this.reset();
   }
@@ -41,6 +42,7 @@ export class Tools {
     this.lockWait = 12;
     this.fake.on = false;
     if (this.fakeO) this.fakeO.visible = false;
+    if (this.fakeO2) this.fakeO2.visible = false;
     if (this.ring) this.ring.visible = false;
     this.camp.body && (this.camp.body.flat = 0);
   }
@@ -94,7 +96,7 @@ export class Tools {
       this.ringT += dt;
       const k = this.ringT / 0.7;
       this.ring.visible = k < 1;
-      this.ring.scale.setScalar(4 + 42 * k);
+      this.ring.scale.setScalar(4 + ((this.ringR || 45) - 3) * k);
       this.ring.material.uniforms.uGlow.value[0] = (1 - k) ** 2;
     }
   }
@@ -131,7 +133,17 @@ export class Tools {
   /** by: 'player', or a Chaser. Returns whether it went off */
   use(name, by) {
     const mine = by === 'player',
-      t = mine && this.camp.job?.patrol ? better(TOOLS[name], this.camp.career.state) : TOOLS[name], // the police garage
+      state = this.camp.career.state,
+      // your own: in a patrol as good as the police garage made them (js/force.js), in a free roam chase as your wanted
+      // level does (js/wanted.js), in any other event as they are sold
+      t =
+        !mine || !TOOLS[name]
+          ? TOOLS[name]
+          : this.camp.job?.patrol
+            ? better(TOOLS[name], state)
+            : this.camp.ev
+              ? TOOLS[name]
+              : toolOf(state, name),
       cool = mine ? this.cool : (by.cool ||= {});
     if (!t || !this.legal || cool[name] > 0) return false;
     if (!this['do_' + name](t, by, mine)) return false;
@@ -285,7 +297,7 @@ export class Tools {
       this.stall = t.time;
       camp.E.pop('Your engine cut out', 'bad');
     }
-    this.wave(at);
+    this.wave(at, t.range);
     return true;
   }
   /** The engine lock: his for two seconds, or yours */
@@ -303,7 +315,7 @@ export class Tools {
       this.stall = 1.6;
       camp.E.pop('Your engine is locked', 'bad');
     }
-    this.wave(at);
+    this.wave(at, t.range);
     return true;
   }
   /** A tracker: on him, or on you */
@@ -323,10 +335,11 @@ export class Tools {
     return true;
   }
   /** The ring that runs out from where an engine was stopped */
-  wave(at) {
+  wave(at, range) {
     this.ring ||= this.model('ring');
     this.ring.position.set(at.x, 0.5, at.z);
     this.ringT = 0;
+    this.ringR = range; // a better pulse (js/wanted.js) is seen to reach further
     this.ring.visible = true;
     this.camp.E.P.sfx?.('pulse');
   }
@@ -337,16 +350,17 @@ export class Tools {
       road = mine ? camp.road : by.road,
       d = cos(c.psi) < 0 ? -1 : 1;
     if (f.on || (!ROAD[road].path.open && (c.s < TUN || c.s > ROAD[road].len - TUN))) return false;
-    Object.assign(f, { on: true, road, s: c.s + d * 6, lat: -3.4 * d, v: clamp(c.speed + 4, 16, 34), dir: d, t: t.time, by });
+    Object.assign(f, { on: true, road, s: c.s + d * 6, lat: -3.4 * d, v: clamp(c.speed + 4, 16, 34), dir: d, t: t.time, by, two: !!t.two });
     if (mine) {
-      // whoever is right behind you is not fooled
-      for (const u of camp.police.units)
-        if (u.busy && u.h.on && !u.still) u.fooled = u.h.gap > (camp.blackout.lamps ? 24 : 13) ? t.time : 0;
-      camp.E.pop('Decoy away. Turn off', 'good');
+      // whoever is right behind you is not fooled, unless there are two sets to choose from
+      const near = (camp.blackout.lamps ? 24 : 13) * (t.two ? 0.55 : 1);
+      for (const u of camp.police.units) if (u.busy && u.h.on && !u.still) u.fooled = u.h.gap > near ? t.time : 0;
+      camp.E.pop(t.two ? 'Two decoys away. Turn off' : 'Decoy away. Turn off', 'good');
     } else {
       by.hidden = t.time * 0.8;
     }
     this.fakeO ||= this.model('fake');
+    if (f.two) this.fakeO2 ||= this.model('fake');
     camp.E.P.sfx?.('trap', 0.5);
     this.drive(0);
     return true;
@@ -361,6 +375,7 @@ export class Tools {
     if ((f.t -= dt) <= 0 || f.s < 10 || f.s > R.len - 10 || R.di !== town(camp.E.S.di)) {
       f.on = false;
       this.fakeO.visible = false;
+      if (this.fakeO2) this.fakeO2.visible = false;
       return;
     }
     const p = R.path.pos(f.s, f.lat);
@@ -369,6 +384,13 @@ export class Tools {
     this.fakeO.visible = true;
     this.fakeO.position.set(p.x, p.y || 0, p.z);
     this.fakeO.rotation.y = -R.path.at(f.s).a - (f.dir < 0 ? PI : 0);
+    if (this.fakeO2) {
+      // the second set (decoy lights III): in the kerb lane, a little way on
+      const q = R.path.pos(f.s + f.dir * 16, -5.4 * f.dir, 0, (this.at2 ||= new THREE.Vector3()));
+      this.fakeO2.visible = f.two;
+      this.fakeO2.position.set(q.x, q.y || 0, q.z);
+      this.fakeO2.rotation.y = this.fakeO.rotation.y;
+    }
   }
   /** Is this police car after the decoy? */
   fooled(u, dt) {

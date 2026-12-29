@@ -168,13 +168,15 @@ function make(d, pathOf, cross) {
   X.un = u; // the tip of the barrier in u
   X.n = at(u).s; // and on the ring
   // the expressway's left edge, metre by metre, from where the slip lane opens to well past the tip
-  X.z0 = d.at - f * (LANE + TAPER); // the far end of the opening
+  // (a site may ask for less of both where the road has no room for more: lane, taper)
+  const taper = d.taper ?? TAPER;
+  X.z0 = d.at - f * ((d.lane ?? LANE) + taper); // the far end of the opening
   X.zs = min(X.z0, X.n + f * 60);
   X.ze = max(X.z0, X.n + f * 60);
   X.edge = [];
   for (let s = Math.floor(X.zs); s <= X.ze + 1; s++) {
     const t = (s - X.z0) * f,
-      open = EDGE + (WIDE - EDGE) * ease(0, TAPER, t);
+      open = EDGE + (WIDE - EDGE) * ease(0, taper, t);
     let e = open;
     const on = (s - d.at) * f;
     if (on > 0) {
@@ -294,6 +296,85 @@ export function build(find) {
     X.roads = X.exit ? [X.rh, X.rc] : [X.rc, X.rh];
   }
   return { list, roads };
+}
+
+/** A slip road between two expressways that lie in two worlds (js/wangan.js `LINK`): an exit from one, round a covered bend, an entry
+ *  to the other. It is two slip roads that share the bend and count their metres alike, so that everything above holds for either
+ *  half: A (an exit, its road `x-out` in the first world) and B (an entry, `x-in` in the second). find(id): a road of the network */
+export function link(d, find) {
+  const cover = d.cover.map(q => (q[1] ? rad(q[0], q[1]) : q)),
+    dummy = { path: new Path([[200, 0]]) },
+    of = id => (id === '-' ? dummy : find(id)).path,
+    side = (q, exit, other) =>
+      make(
+        {
+          ...d,
+          id: `${d.id}-${exit ? 'out' : 'in'}`,
+          exit,
+          ring: q.ring,
+          at: q.at,
+          lane: q.lane,
+          taper: q.taper,
+          boards: q.boards,
+          street: '-',
+          high: q.high,
+          cover,
+          low: [[FORK + total(other.high), 0]],
+        },
+        of,
+        100,
+      ),
+    A = side(d.from, true, d.to),
+    B = side(d.to, false, d.from),
+    len = A.len,
+    [g1, g2] = d.drop,
+    line = new Path([[len, 0]]).climb([
+      [0, 0],
+      [A.cover[0] - 6, 0],
+      [A.cover[0] + 18, -g1],
+      [A.cover[1] - 18, -g1],
+      [A.cover[1] + 4, -g2],
+      [len - FORK - 22, -g2],
+      [len - FORK - 2, 0],
+      [len + 9, 0],
+    ]);
+  for (const [X, zero] of [
+    [A, 0],
+    [B, len],
+  ]) {
+    const p = X.h;
+    for (let i = 0; i < p.hs.length; i++) {
+      const j = min(X.uh + i, len);
+      p.hs[i] = line.hs[j] - line.hs[zero];
+      p.gs[i] = X.uh + i > len ? 0 : line.gs[j];
+    }
+    X.far = true;
+    X.name = d.name;
+    X.jp = d.jp;
+    delete X.c; // the half that would lie in the city: there is none
+  }
+  const road = (X, other) => ({
+    id: X.id,
+    di: find(X.ring).di,
+    name: `${d.name} ${X.exit ? 'exit' : 'ramp'}`,
+    jp: d.jp,
+    path: X.h,
+    ramp: X,
+    u0: X.uh,
+    end: 'h',
+    half: (s, sd) => half(X, X.uh + s, sd),
+    lane: () => 0,
+    other,
+  });
+  A.rh = road(A);
+  B.rh = road(B);
+  A.rc = B.rh; // "the road of the other world", as the city's half is for a slip road downtown
+  B.rc = A.rh;
+  A.roads = B.roads = [A.rh, B.rh];
+  A.other = B;
+  B.other = A;
+  A.drop = B.drop = -line.hs[len];
+  return [A, B];
 }
 
 // ---------------------------------------------------------------- a car on them. b: a Body (js/drive.js): s, lat, psi, reach(), touch()

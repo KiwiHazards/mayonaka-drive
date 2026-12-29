@@ -104,7 +104,7 @@ const MAKE = {
   trap(career, tier, rnd) {
     const car = best(career),
       top = topKmh(specOf(car, career.state.cars[car].parts)),
-      list = TRAPS.filter(t => t.road !== 'pass' || passReached(career));
+      list = TRAPS.filter(t => !t.far && (t.road !== 'pass' || passReached(career))); // (the big map's are for whoever drives out there)
     const x = oneOf(list, rnd),
       v = Math.min(x.stars[tier], top * [0.62, 0.72, 0.82][tier]);
     return { at: x.id, t: Math.floor(v / 5) * 5 };

@@ -8,14 +8,15 @@ import { cleanTaxi } from './taxi.js';
 import { cleanJumps } from './jumpin.js';
 import { cleanStamps } from './stamps.js';
 import { cleanChase } from './chase.js';
-import { NAME as SCHOOL, JP as SCHOOL_JP, cleanSchool, paintsOf } from './school.js';
+import * as wanted from './wanted.js';
+import { NAME as SCHOOL, JP as SCHOOL_JP, cleanSchool, paintsOf as schoolPaints } from './school.js';
 import * as dawn from './dawn.js';
 import * as book from './carbook.js';
 import * as history from './history.js';
 export { modelOf } from './finds.js';
 import { cleanNights } from './nights.js';
 import { SEASONS, SNOW_TYRES, cleanSeason } from './seasons.js';
-import { cleanDesign } from './livery.js';
+import { cleanDesign, prizeIn } from './livery.js';
 import { NIGHT, cleanGen } from './gen.js';
 
 /** Hiring Gen for a night (js/gen.js). About an eighth of a chapter 1 win, a sixteenth of a chapter 2 one */
@@ -27,7 +28,7 @@ import * as force from './force.js';
 import { cleanNightly, dayNo, isDay } from './nightly.js';
 import * as proto from './proto.js';
 export { SWAPS, swapOf } from './proto.js';
-import { cleanMail } from './messages.js';
+import { cleanMail, tell as tellMail } from './messages.js';
 import * as cups from './cups.js';
 import * as notes from './notes.js';
 import { BAR, GIFT_PAINT, SCENES, cleanStory, jobById, next, played } from './story.js';
@@ -516,6 +517,42 @@ const R = {
     ),
     parts: { m3: 1 },
   },
+  // old iron (js/cars/fubuki.js): in no event. from: the chapter he is first out on the loop
+  isao: {
+    ...rival(
+      'Isao Tachibana',
+      '橘勲',
+      'Six Throats',
+      'fubuki',
+      4,
+      0,
+      1,
+      0,
+      0.93,
+      'Three carburettors and no computer. Listen at the lights and you will know what I am about to do.',
+      'You heard it coming and went by all the same. She has not had a lesson like that in forty years.',
+    ),
+    parts: { engine: 2, tyres: 2, suspension: 1, brakes: 1 },
+    from: 3,
+  },
+  // the long way home (js/cars/miyabi.js): in no event. from: the chapter she is first out on the loop
+  chiaki: {
+    ...rival(
+      'Chiaki Mikage',
+      '御影千秋',
+      'Velvet Hour',
+      'miyabi',
+      5,
+      1,
+      0,
+      0,
+      0.95,
+      'I close the club at three and take the long way home. Stay with me in fifth, if you have one.',
+      'You went by where I hum the last song. Nobody does that. I shall have to learn a quicker one.',
+    ),
+    parts: { engine: 2, turbo: 2, tyres: 2, brakes: 2, suspension: 1 },
+    from: 4,
+  },
 };
 export const RIVALS = Object.fromEntries(Object.entries(R).map(([id, r]) => [id, { id, ...r }]));
 
@@ -606,6 +643,10 @@ export const TRAPS = [
   { id: 'trap-glide', name: 'Ginza glide', di: 3, road: 'chuo', s: 373, stars: [120, 150, 180] },
   { id: 'trap-tracks', name: 'Under the tracks', di: 3, road: 'harumi', s: 373, stars: [120, 150, 180] },
   { id: 'trap-pass', name: 'Under the ridge', di: 4, road: 'pass', s: 2745, stars: [120, 150, 180] },
+  // the Wangan line (js/wangan.js): under the planes, at the bottom of the tube, between the two bridges
+  { id: 'trap-haneda', name: 'Runway lights', di: 7, road: 'wangan', s: 3600, stars: [210, 270, 330], far: true },
+  { id: 'trap-tube', name: 'Under the fairway', di: 7, road: 'wangan', s: 5925, stars: [220, 285, 345], far: true },
+  { id: 'trap-span', name: 'Between the towers', di: 7, road: 'wangan', s: 10150, stars: [230, 295, 355], far: true },
 ];
 
 myths.useTraps(TRAPS);
@@ -681,6 +722,9 @@ const SPOT = {
   q2: [2, 830],
   q3: [2, 760],
   q4: [2, 550],
+  // the Wangan line: past its toll gate, and out of its tube
+  w1: [7, 2480, 'wangan'],
+  w2: [7, 6700, 'wangan'],
 };
 const L = laps => ({ laps });
 const M = dist => ({ dist });
@@ -2352,6 +2396,44 @@ EVENTS.push(
     PARADE,
   ),
 );
+// The Wangan line (js/wangan.js), a road of the big map: a time trial in its traffic and a flat-out run on an empty road.
+// far: out there; late and beside, as above: needed for nothing and counted for nothing else. Before the cars' own events,
+// which come last (tools/car.mjs)
+const WANGAN = { far: true, beside: true, late: true };
+EVENTS.push(
+  ev(
+    3,
+    'wangan1',
+    'time',
+    'w1',
+    TO('Kawasaki works', '川崎の工場', 'wangan', 8300, 5820),
+    'A',
+    'Under the fairway',
+    '航路の下',
+    'Past the runway lights, down under the shipping lane and up among the chimneys. The lorries keep left. Mostly.',
+    [],
+    0.3,
+    1700000,
+    1300,
+    WANGAN,
+  ),
+  ev(
+    4,
+    'wangan2',
+    'time',
+    'w2',
+    TO('Daikoku', '大黒', 'wangan', 12900, 6200),
+    null,
+    'Top end',
+    '湾岸最高速',
+    'An empty Wangan from the tube to Daikoku: the works, both bridges, Yokohama on your right. Hold it flat and count.',
+    [],
+    0,
+    3100000,
+    2100,
+    WANGAN,
+  ),
+);
 // One for each car from the second-hand lot, for that car only (js/lot.js). late and beside, as above
 EVENTS.push(...lot.lotEvents({ ev, L, COURSE }).map(e => ({ ...e, beside: true, late: true })));
 const BY_ID = Object.fromEntries(EVENTS.map(e => [e.id, e]));
@@ -2359,9 +2441,12 @@ const BY_ID = Object.fromEntries(EVENTS.map(e => [e.id, e]));
 const FIRST = Object.fromEntries(
   Object.keys(RIVALS).map(id => [
     id,
-    Math.min(
-      ...EVENTS.filter(e => e.rivals.includes(id) && e.road !== 'pass' && !e.least && !e.season && !e.myth && !e.only).map(e => e.chapter),
-    ),
+    RIVALS[id].from ??
+      Math.min(
+        ...EVENTS.filter(e => e.rivals.includes(id) && e.road !== 'pass' && !e.least && !e.season && !e.myth && !e.only).map(
+          e => e.chapter,
+        ),
+      ),
   ]),
 );
 export const rivalsFor = chapter => Object.keys(RIVALS).filter(id => FIRST[id] === chapter || FIRST[id] === chapter - 1);
@@ -2383,6 +2468,8 @@ const FITTED = [...PART_IDS, 'swap'],
   /** On or off, not levels */
   switched = p => p === 'swap' || myths.MOD_IDS.includes(p);
 // paints above LOOK_MAX are prizes: the story's (gift), the rival's who learns you (page) and the driving school's (lic)
+/** The prize paints of the school and of wanted level 5 (js/wanted.js) that this save has */
+const paintsOf = s => (wanted.hasPaint(s) ? [...schoolPaints(s), wanted.PAINT] : schoolPaints(s));
 const cleanLook = (l, gift, page, far, lic) =>
   Object.fromEntries(
     Object.entries(LOOK_MAX).map(([k, m]) => {
@@ -2510,6 +2597,8 @@ export class Career {
     if (sold) s.sold = sold;
     const school = cleanSchool(d.school); // licence tests, once there is a medal. Before the cars: some wear its prizes
     if (school) s.school = school;
+    const hunted = wanted.cleanWanted(d.wanted); // bounty and the wanted level (js/wanted.js): before the cars, one may wear its paint
+    if (hunted) s.wanted = hunted;
     for (const [id, c] of Object.entries(obj(d.cars))) {
       if (!CAR_STATS[id] || (CAR_STATS[id].myth && !s.done[myths.MYTH[id].event])) continue; // one of the three is only ever won
       const parts = {};
@@ -2558,6 +2647,7 @@ export class Career {
     if (stamps) s.stamps = stamps;
     const chase = cleanChase(d.chase); // police chases in free roam: the best of each, once there has been one
     if (chase) s.chase = chase;
+    if (hunted) (delete s.wanted, (s.wanted = hunted)); // after the chases, where a chase in play puts it
     Object.assign(s, dawn.clean(d, Object.keys(BY_ID), s.done)); // dawn times: only after the finale
     const pages = book.clean(d.book); // the car book: only once something is in it
     if (pages) s.book = pages;
@@ -3046,6 +3136,18 @@ export class Career {
     return { ok: true };
   }
 
+  // ---------- bounty and the wanted board (js/wanted.js) ----------
+  /** A chase in free roam that you got away from. month: wanted.monthOf(the player's date). Returns what `bank` there does */
+  bounty(report, month) {
+    const got = wanted.bank(this.state, report, month, this.chapter());
+    if (got?.passed) tellMail(this.state, got.passed, 'board'); // whoever you went past on the board leaves a message
+    return got;
+  }
+  /** The black plate frame of wanted level 3, on or off */
+  wantedFrame() {
+    return wanted.toggleFrame(this.state) ? { ok: true } : fail('That comes with wanted level 3');
+  }
+
   // ---------- the Yosame-kai story (story.js) ----------
   /** Whether a shop is on the map yet: the bar opens with chapter 2, the others always were */
   welcome(shop) {
@@ -3175,6 +3277,7 @@ export class Career {
       out = { ...parts };
     if (design) out.design = design;
     if (book.framed(this.state, id)) out.frame = 1;
+    if (wanted.framed(this.state)) out.frame = 2; // the black one of wanted level 3, while it is switched on
     if (wear) out.wear = wear;
     return out;
   }
@@ -3184,6 +3287,8 @@ export class Career {
     if (!c) return fail('You do not own it');
     const design = cleanDesign(list);
     if (list && !design) return fail('That design cannot be read');
+    const prize = design && prizeIn(design); // a sticker or the two-tone that a wanted level gives (js/wanted.js)
+    if (prize && !wanted.has(this.state, prize)) return fail(`That one comes with wanted level ${wanted.levelFor(prize)}`);
     if (design) c.design = design;
     else delete c.design;
     return { ok: true };

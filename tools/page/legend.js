@@ -282,11 +282,44 @@ const roam = () => {
   stand('chuo', 500);
   C.clearTraffic(150);
 };
+/** Say yes to the question, as a player does */
+/** A barn find's card has the same place and goes first: put it away */
+const clearRumour = () => {
+  const r = $('rumour');
+  if (!r || r.hidden) return;
+  ok(!$('hearask') || $('hearask').hidden, 'the question waits for a rumour');
+  C.finds.step = () => {}; // it would put it back every step
+  r.hidden = true;
+};
+const accept = () => {
+  if (G.following) return;
+  step(0.3);
+  if ($('hearask')?.hidden !== false) {
+    ok($('rumour') && !$('rumour').hidden, 'hidden only behind a rumour');
+    clearRumour();
+    step(0.05);
+  }
+  ok($('hearask') && !$('hearask').hidden, 'asked');
+  $('hearask')?.querySelector('button').click();
+  ok(G.following && $('hearask').hidden, 'taken up');
+};
+/** What the music is turned down to while the sound is worked out every frame for a second */
+const music = () => {
+  const P = C.E.P,
+    was = P.duck;
+  let k = P.ducked ?? 1;
+  P.duck = v => (k = v);
+  for (let i = 0; i < 120; i++) G.sound(true);
+  P.duck = was;
+  was?.(k);
+  return k;
+};
 /** A night from the start: out, noticed, followed (close behind all the way, or driven by the router), to the shutter */
 const night = async (driven, snaps) => {
   let t = 0;
   while (G.S.phase !== 'out' && t < 40) (step(1), t++);
   ok(G.S.phase === 'out', 'it did not come out');
+  accept();
   step(0.5);
   const far = G.heard;
   out.push(`night ${(st().legend?.n || 0) + 1}: out after ${t} s, first heard at level ${far.level.toFixed(2)}, ${far.road | 0} m by street`);
@@ -345,8 +378,43 @@ const night = async (driven, snaps) => {
 
 if (PART_ === 'flow') {
   ok(casualWorld() >= before, 'scene');
+  // somebody who is not interested: asked once, and nothing else of the game changes
+  roam();
+  for (let t = 0; t < 40 && G.S.phase !== 'out'; t++) step(1);
+  step(0.5);
+  clearRumour();
+  step(0.05);
+  ok(!$('hearask').hidden && /race it for its engine/.test($('hearask').textContent), 'says what it is for');
+  ok(G.heard && music() === 1, 'the music stays as it was');
+  behind(22);
+  step(1);
+  ok(G.S.phase === 'out' && C.idle, 'does not run from somebody who did not ask');
+  for (let i = 0; i < 32; i++) (clearRumour(), step(0.5));
+  ok(G.S.phase === 'off' && $('hearask').hidden && !G.following, 'goes home when it is not wanted');
+  st().stats.km += L.IGNORED - 1;
+  roam();
+  step(30);
+  ok(G.S.phase === 'off', 'does not keep asking');
+  // called out again from the Rumours page
+  D.menu().open('rumours');
+  const row = document.querySelector('.cm [data-k="go-tonari"]');
+  ok(row && /0 of 3 nights/.test(row.closest('article').textContent), 'its row under Rumours');
+  row?.click();
+  D.menu().close();
+  C.workshop.leave();
   roam();
   step(20);
+  ok(G.S.phase === 'out' && G.following && (!$('hearask') || $('hearask').hidden), 'out again when called, without asking');
+  ok(!$('hearline').hidden && /night 1 of 3/.test($('hearline').textContent), 'the line: ' + $('hearline').textContent);
+  ok(music() < 0.7, 'now the music steps back: ' + music());
+  $('hearline').querySelector('button').click();
+  ok(G.S.phase === 'off' && !G.following && $('hearline').hidden, 'Stop ends it');
+  step(0.1);
+  ok(music() === 1, 'and the music is back');
+  delete st().legend;
+  st().stats.km += L.IGNORED + 1;
+  roam();
+  for (let t = 0; t < 40 && G.S.phase !== 'out'; t++) step(1);
   ok(G.S.phase === 'out', 'first night');
   ok($('hear') === null || $('hear').hidden, 'no glow before it is asked for');
   for (let n = 1; n <= 3; n++) {
@@ -354,10 +422,11 @@ if (PART_ === 'flow') {
     const r = await night(n === 1, null);
     ok(G.S.phase === 'in' && st().legend?.n === n && G.card === n, `night ${n}: ${G.S.phase} ${st().legend?.n} card ${G.card}`);
     out.push(`  followed ${n === 1 ? 'by the automatic driver with keys' : 'close behind'}: ${r.secs} s${r.lost ? `, lost and found again` : ''}; card "${$('onda').querySelector('h3').textContent}"`);
-    ok(!/undefined/.test($('onda').textContent), 'card text');
+    ok(!/undefined|NaN/.test($('onda').textContent) && (n < 3 ? new RegExp(`${n} of 3 nights`) : /on your map/).test($('onda').textContent), 'card text');
+    ok($('hearline').hidden && !G.following, 'the line is gone at the shutter');
     ok((st().legend.asked || 0) === 1 || !$('hearask') || !$('hearask').hidden, 'the offer');
     ok(C.action() && !G.card && $('onda').hidden, 'Enter closes the card');
-    ok(K.EVENTS.at(-1).id === 'tonari' && (C.career.status('tonari').status === 'open') === (n === 3), `race after night ${n}`);
+    ok((C.career.status('tonari').status === 'open') === (n === 3), `race after night ${n}`);
     if (n < 3) {
       roam();
       step(20);
@@ -408,6 +477,8 @@ if (PART_ === 'rules') {
     st().legend = { asked: 1 };
     for (let t = 0; t < 40 && G.S.phase !== 'out'; t++) step(1);
     ok(G.S.phase === 'out', 'out');
+    accept();
+    step(0.1);
   };
   // what it waits for
   for (const [name, on, off] of [
@@ -484,11 +555,15 @@ if (PART_ === 'rules') {
   }
   out.push('glow (metres behind the car, strength, place): ' + seen.map(x => x.join(' ')).join(' | '));
   ok(seen.every(x => x[1] > 0) && seen[2][1] > seen[0][1], 'brighter the nearer');
-  // the offer, the first time
+  // the offer, for somebody who has never been asked
+  $('hearline').querySelector('button').click();
+  st().stats.km += L.IGNORED + 1;
   st().legend = undefined;
   delete st().legend;
   roam();
   for (let t = 0; t < 40 && G.S.phase !== 'out'; t++) step(1);
+  st().legend = undefined;
+  delete st().legend;
   behind(120);
   step(1);
   ok($('hearask') && !$('hearask').hidden, 'offered');

@@ -18,6 +18,8 @@ const START = 420, // metres along the bridge road
 /** What people say once it is light, each only if you beat them */
 export const PARTING = {
   sayo: 'The moon is down. Same time tonight?',
+  isao: 'Daylight. She and I are going home to cool down.',
+  chiaki: 'Morning already. I never see it. Thank you for the lap.',
   tetsuya: 'The cones are away. The road is yours again.',
   haruka: 'You can see the bridge from up here. It suits you.',
   emi: 'I am going to draw one more curve. For next time.',

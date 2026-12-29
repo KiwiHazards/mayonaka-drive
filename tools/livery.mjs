@@ -21,7 +21,10 @@ const random = () => {
   return d;
 };
 
-say(STICKERS.length === 40 && new Set(STICKERS.map(s => s.name)).size === 40, `${STICKERS.length} stickers, names all differ`);
+say(
+  STICKERS.filter(s => !s.prize).length === 40 && STICKERS.length === 41 && new Set(STICKERS.map(s => s.name)).size === 41,
+  `${STICKERS.length} stickers, forty on the sheet and one that is won (js/wanted.js), names all differ`,
+);
 say(
   L.PRESETS.length === 12 && L.PRESETS.every(p => p.d && L.unpack(p.d)) && new Set(L.PRESETS.map(p => p.d.join())).size === 12,
   `${L.PRESETS.length} ready-made designs, all readable and all different`,
@@ -109,11 +112,21 @@ const again = new Career(JSON.stringify(make(good)));
 say(again.state.cars.momo.design.join() === good.join(), 'there and back through a saved string');
 
 // exactly what was saved comes back after loading, twice over, and a design changes nothing else in the save
-const bare = JSON.stringify(make(undefined).state);
+// (the lists are random: some hold the sticker or the two-tone that a wanted level gives, js/wanted.js, so this driver has them all)
+const wanted = { total: 10000000, n: 1, best: [] },
+  top = () => new Career({ cars: { momo: {}, tsubame: {} }, current: 'momo', wanted });
+const bare = JSON.stringify(top().state);
 let same = 0,
-  alone = 0;
+  alone = 0,
+  prizes = 0,
+  kept = 0;
 for (const d of lists) {
-  const one = make(undefined);
+  if (L.prizeIn(d)) {
+    prizes++;
+    const none = make(undefined);
+    if (!none.setDesign('momo', d).ok && !('design' in none.state.cars.momo)) kept++;
+  }
+  const one = top();
   one.setDesign('momo', d);
   const saved = JSON.stringify(one.state),
     twice = JSON.stringify(new Career(JSON.stringify(new Career(saved).state)).state);
@@ -123,6 +136,7 @@ for (const d of lists) {
 }
 say(same === lists.length, `${same} of ${lists.length} saves with a design load back exactly as written`);
 say(alone === lists.length, `${alone} of ${lists.length} saves are as before once the design is taken off`);
+say(prizes > 0 && kept === prizes, `${kept} of ${prizes} designs with a prize in them are refused without the wanted level`);
 
 // where paint lands: a car of the usual shape
 const S = {
