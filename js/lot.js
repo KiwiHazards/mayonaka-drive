@@ -129,7 +129,7 @@ export const lotEvents = ({ ev, L, COURSE }) => [
     0,
     400000,
     400,
-    { only: 'hakobi', fleet: 'hakobi' },
+    { only: 'hakobi', fleet: 'hakobi', keen: 1.12 },
   ),
   ev(
     2,

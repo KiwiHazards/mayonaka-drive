@@ -83,3 +83,66 @@ if ('PART' === 'screens') {
   }
   return out.join('\n');
 }
+C.E.shop?.('garage');
+M.close();
+S.run = true;
+if ('PART' === 'race') {
+  for (const id of LOT_IDS) car.owns(id) || car.addCar(id);
+  car.select('tsubame');
+  C.fit();
+  say(!car.eligible('lot1').ok, 'not in another car: ' + car.eligible('lot1').why);
+  car.select('hakobi');
+  C.fit();
+  C.start('lot1');
+  const all = C.rivals.map(r => r.o.id);
+  say(all.length === 3 && all.every(id => id === 'hakobi'), 'everybody drives a truck: ' + all);
+  say(new Set(C.rivals.map(r => r.o)).size === 3, 'three of them, not one three times');
+  step(3, { gas: true });
+  await save('grid', document.getElementById('view').toDataURL());
+  C.roam();
+  // the next event these people drive in, with their own cars again
+  const next = K.EVENTS.find(e => e.type === 'race' && e.rivals.includes('riku') && !e.fleet);
+  car.select('tsubame');
+  C.fit();
+  C.start(next.id);
+  say(!C.rivals.some(r => r.o.id === 'hakobi'), `${next.id}: their own cars again: ${C.rivals.map(r => r.o.id)}`);
+  C.roam();
+  // on the road: each is there, pulls away and rides as it should with a passenger
+  const T = await import('./js/taxi.js');
+  for (const id of LOT_IDS) {
+    car.select(id);
+    C.fit();
+    say(C.body.length > 3 && D.hero().id === id, `${id} is the car on the road, rides ${T.comfortOf(id)}`);
+    step(4, { gas: true });
+    say(C.body.u > 8 && Number.isFinite(C.body.s), `${id} pulls away: ${(C.body.u * 3.6).toFixed(0)} km/h after 4 s`);
+  }
+}
+if ('PART' === 'drive') {
+  const { profile } = await import('./js/drive.js');
+  window.D_ = D;
+  eval(PILOT);
+  let seed = 1,
+    res = null;
+  Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  C.E.showResults = (e, r) => (res = r);
+  C.E.pop = () => {};
+  for (const id of LOT_IDS) car.owns(id) || car.addCar(id);
+  for (const e of K.EVENTS.filter(e => e.only && e.type === 'time')) {
+    car.select('tsubame');
+    say(!car.eligible(e.id).ok, `${e.id}: not in another car`);
+    car.select(e.only);
+    C.fit();
+    for (const skill of [0.95, 0.85]) {
+      seed = 7;
+      res = null;
+      C.start(e.id);
+      C._pf = null;
+      const prof = sp => profile(sp, g => C.curveG(g), C.loop, { skill });
+      for (let t = 0; !res && t < 320 && C.mode !== 'roam'; t++) step(1, {}, () => window.pilot(C, S, { prof }));
+      say(!!res, `${e.id} in ${e.only}, skill ${skill}: ${C.time.toFixed(1)} s, ${res?.medal ?? 'no medal'}; gold ${car.par(e).toFixed(1)} s`);
+      delete C.read;
+      C.roam();
+    }
+  }
+}
+return out.join('\n');
