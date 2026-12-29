@@ -23,7 +23,9 @@ export const COLOURS = [
   ['Gold', '#c8962c'],
 ];
 export const INK = '#140d19';
-export const TWO = ['None', 'Sills', 'Lower half', 'Roof', 'Bonnet', 'Tail', 'Nose', 'Roof and bonnet'];
+export const TWO = ['None', 'Sills', 'Lower half', 'Roof', 'Bonnet', 'Tail', 'Nose', 'Roof and bonnet', 'Patrol'];
+/** The last two-tone covers the whole car, white above its colour: only the design of wanted level 10 has it (js/wanted.js) */
+export const PATROL = TWO.length - 1;
 export const STRIPES = [
   'None',
   'Centre stripe',
@@ -220,6 +222,15 @@ export const PRESETS = [
   design('Night wind', '夜風', [5, 7], [6, 8], [...sides(ID['Night wind'], 112, 148, 4), st(ID['Radio tower'], 2, 128, 52, 5)]),
 ];
 
+/** Black and white, as a patrol car wears it, with its number in gold on the doors: the prize of wanted level 10, for any car */
+export const POLICE = design('Black and white', 'パンダ', [PATROL, 14], [0, 0], [], num(110, 0, 15, 0, 118, 160, 2));
+/** What in a saved design is a prize of js/wanted.js: 'design', 'sticker' or null */
+export function prizeIn(a) {
+  const d = unpack(a);
+  if (!d) return null;
+  return d.two[0] === PATROL ? 'design' : d.st.some(s => STICKERS[s.id].prize) ? 'sticker' : null;
+}
+
 // ---------- painting ----------
 const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
 const abgr = hex => {
@@ -252,6 +263,8 @@ function toned(kind, S, top, x, y, z) {
   }
   return false;
 }
+/** The patrol car's two colours: its own below the waist and on the bonnet's and boot's sides, white everywhere else */
+const patrol = (S, top, y, z) => (!top && y < S.C(z) - 0.03 ? 1 : 2);
 
 /** The stripe colour at a point, or 0 */
 function striped(kind, col, top, end, x, y, z) {
@@ -402,7 +415,8 @@ export function paint(d, S, out = new Uint32Array(SIZE * SIZE), rast = raster) {
     [sk, sc] = d.stripe;
   const put = (cx, cy, top, end, x, y, z) => {
     let c = sk ? striped(sk, sc, top, end, x, y, z) : 0;
-    if (!c && two && toned(two, S, top, x, y, z)) c = PAL[tc];
+    if (!c && two === PATROL) c = patrol(S, top, y, z) === 1 ? PAL[tc] : PAL[0];
+    else if (!c && two && toned(two, S, top, x, y, z)) c = PAL[tc];
     if (c) out[cy * SIZE + cx] = c;
   };
   if (two || sk) {

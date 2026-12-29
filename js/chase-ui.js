@@ -7,23 +7,29 @@ import { CAR_STATS } from './career.js';
 import { PAINTS } from './fleet.js';
 import { MYTHS } from './myths.js';
 import { ROAD } from './net.js';
+import { findOf } from './finds.js';
+import { counts } from './wanted.js';
+import { bountyLines, wantedRecords, month } from './wanted-ui.js';
+import { createWantedWorld } from './wanted-world.js';
 
 const KEY = 'mayonaka.policeradio',
-  CARD = 9; // seconds the report stays up
+  CARD = 9, // seconds the report stays up
+  LONGER = 13; // with a new wanted level to read
 const mk = (tag, o, ...c) => {
   const e = Object.assign(document.createElement(tag), o);
   e.append(...c.filter(Boolean));
   return e;
 };
 
-/** "white Tsubame": the colour and model of the car in the save, whichever of them it is */
-export function carWords(state) {
+/** The paint of the car in the save as '#hex', whichever car it is */
+export function carPaint(state) {
   const id = state.current,
     look = state.cars?.[id]?.look,
-    own = MYTHS.find(m => m.id === id)?.paint,
-    hex = own && !look?.paint ? own.hex : (PAINTS[look?.paint | 0] || PAINTS[0]).hex;
-  return `${colourOf(hex)} ${modelWord(CAR_STATS[id]?.name)}`;
+    own = MYTHS.find(m => m.id === id)?.paint || findOf(id)?.paint;
+  return own && !look?.paint ? own.hex : (PAINTS[look?.paint | 0] || PAINTS[0]).hex;
 }
+/** "white Tsubame": the colour and model of the car in the save */
+export const carWords = state => `${colourOf(carPaint(state))} ${modelWord(CAR_STATS[state.current]?.name)}`;
 
 /** The report's rows as a list of facts, for the card, the "Pulled over" screen and Records */
 export function chaseFacts(r, best = [], narrow = false) {
@@ -41,14 +47,18 @@ export function chaseFacts(r, best = [], narrow = false) {
     ),
   );
 }
-/** Records: the best of each, once there has been a chase */
+/** Records: the best of each, once there has been a chase, and the bounty they brought (js/wanted-ui.js) */
 export function chaseRecords(career) {
   const c = cleanChase(career.state.chase);
-  if (!c) return [];
   return [
-    mk('h3', { textContent: 'Police chases ' }, mk('small', { lang: 'ja', textContent: '追跡' })),
-    mk('p', { className: 'cm-note', textContent: `${c.n} ${c.n === 1 ? 'chase' : 'chases'} in free roam. The best of each:` }),
-    chaseFacts(c),
+    ...(c
+      ? [
+          mk('h3', { textContent: 'Police chases ' }, mk('small', { lang: 'ja', textContent: '追跡' })),
+          mk('p', { className: 'cm-note', textContent: `${c.n} ${c.n === 1 ? 'chase' : 'chases'} in free roam. The best of each:` }),
+          chaseFacts(c),
+        ]
+      : []),
+    ...wantedRecords(career),
   ];
 }
 
@@ -93,8 +103,8 @@ export function createChase(camp) {
     if (card) card.hidden = true;
     cardT = 0;
   };
-  /** The card at the left, where the Heat box was. The game goes on under it */
-  function show(r, best) {
+  /** The card at the left, where the Heat box was. The game goes on under it. got: the bounty, see js/wanted.js `bank` */
+  function show(r, best, got) {
     if (!card) {
       card = mk('div', { id: 'chasecard', hidden: true });
       card.setAttribute('role', 'status');
@@ -103,19 +113,25 @@ export function createChase(camp) {
     card.replaceChildren(
       mk('strong', { textContent: 'Chase report ' }, mk('small', { lang: 'ja', textContent: '追跡記録' })),
       chaseFacts(r, best, matchMedia('(hover: none)').matches),
+      bountyLines(got, matchMedia('(hover: none)').matches),
     );
     card.hidden = false;
-    cardT = CARD;
+    cardT = got?.level > got?.was ? LONGER : CARD;
   }
   const chase = {
     scanner,
     last: null, // the last report: { t, top, out, blocks, spikes, cost, heat, how, best }
     report: createReport(wire, (r, how) => {
       // only a chase in free roam is kept: an event has its own clock and medals
-      const best = camp.ev ? [] : keep(camp.career.state, r);
-      chase.last = { ...r, how, best };
-      if (!camp.ev && how === 'away') show(r, best);
+      const best = camp.ev ? [] : keep(camp.career.state, r),
+        // getting away in free roam is worth a bounty; caught, or in an event, nothing (js/wanted.js)
+        got = counts(how, !!camp.ev) ? camp.career.bounty(r, month()) : null;
+      chase.last = { ...r, how, best, bounty: got };
+      if (got?.level > got?.was) camp.E.pop(`Wanted level ${got.level}`, 'cash');
+      if (!camp.ev && how === 'away') show(r, best, got);
     }),
+    /** The police boxes downtown and the notice on their boards (js/wanted-world.js) */
+    boxes: createWantedWorld(camp, { paint: () => carPaint(camp.career.state), words: () => carWords(camp.career.state) }),
     /** The switch in Settings, kept in this browser */
     get radio() {
       return scanner.on;
@@ -130,6 +146,7 @@ export function createChase(camp) {
     /** Once a step of the game, chase or not */
     step(dt) {
       if (cardT > 0 && ((cardT -= dt) <= 0 || camp.mode !== 'roam')) hide();
+      chase.boxes.step(dt);
       if (sparkT > 0) sparkT -= dt;
       if (scanner.step(dt, now)) camp.E.P.sfx?.('radio', 0.22); // the squelch, turned down
       if (scanner.text === shown) return;

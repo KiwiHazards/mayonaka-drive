@@ -130,6 +130,7 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/zones.mjs`, `tools/page/zones.js PART=drive\|rules\|shots` | Speed and drift zones: data against the roads, stars, pay, saves (Node, exits with 1); in the game: what each class reaches (`TRAFFIC=0`), what must not count, gates and screens |
 | `tools/school.mjs [IDS=a4,s2] [ONLY=rules\|drive]`, `tools/page/school.js PART=drive\|rules\|shots [IDS=]`, `tools/schooldriver.js`, `tools/school-sim.mjs` | Driving school. Node: rules, medals, pay once, saves, and a driver with on/off keys who must reach every gold (about 5 minutes, exits with 1). In the game: every test driven to a medal, every way to fail, going again, your own car back to the last number, draw calls, pictures. The driver; the campaign's own driving without a browser |
 | `tools/cups.mjs`, `tools/page/cups.js PART=flow\|rate\|rewind\|shots`, `rate CUPS=sodium+neon PACES=[0.9,1] TRIES=10 CARX=auto TUNE={}`, `shots WHAT=menus\|road\|shelf` | Night cups: points, ties, the save at every moment, broken saves, pay once (Node, exits with 1); in the game: a whole cup with real reloads and buttons, how often the automatic drivers win, rewind in a round, stills (W, H, TOUCH) |
+| `tools/wanted.mjs [RUNS=300] [SEED=1]`, `tools/page/wanted.js PART=flow\|shots` | Bounty and the wanted board. Node: bounty from random reports, the levels and how many chases they take, every prize exactly once, tools no worse and `TOOLS` untouched, the board over months and chapters, who leaves a message, old and broken saves, `reads`, the police boxes 30 m clear of everything else at a kerb, no chance drawn (exits with 1). In the game: caught and away, the card, nothing under it (run it with TOUCH=1 at both phone sizes too), an event gives nothing, two decoys, the board and the frame at the bar, Records, the boxes (nothing of the world inside, seen from the lane, one mesh, painted again only for a change), the message; stills |
 | `tools/sheet.py`, `tools/diff.py` | Contact sheet, image difference |
 
 A headless browser renders at about 1 fps, so fades and countdowns take many real seconds: wait for state, never for time, or step the campaign by hand with `camp().update(1/60)`. `?dev` in the URL turns the loop off. It cannot judge real frame rate, sound or handling feel: say so instead of guessing.
@@ -301,6 +302,9 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 | js/cars/kamome.js, js/cars/kirara.js, js/cars/fubuki.js | The three new cars of part B, each a record with its body, wheels, cabin and event |
 | js/fleet.js | `open: true` in a car's spec: no roof, no glass behind the screen (hero, rival and lining); `wingMirror: z` in a spec: mirrors on stalks on the front wings (`mirrorAt(S, c)`) |
 | js/interiors.js | A car's cabin is also handed `collar`, `eyeVent`, `round` and `stripe` |
+| js/wanted.js, js/wanted-lines.js | Bounty and wanted level, pure (Node): `bountyOf`, `LEVELS`, `PRIZES`, `toolOf` (your tool at your level), `bank` (a chase into `state.wanted`), `board`, `others`, `cleanWanted`, `BOXES` (the police boxes); the rivals' two lines each for the board |
+| js/wanted-ui.js | The lines under the report card, Records, the board and the tools' rows at the bar |
+| js/wanted-world.js | The two police boxes and their notice boards (`camp.chase.boxes`): `raise`, `step`, `shows`, `picture` |
 
 ## Things that bite
 - Menu colours: write `var(--ui-row, #2b2340)` in the menu CSS, not the bare colour: styles/city.css sets them for `.cm[data-look]`, and a new screen gets them by itself.
@@ -465,7 +469,7 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 - While `camp.school.on`, `Campaign.update` does nothing but `school.step`, with `mode` still `'roam'`. As with a jump: something new that counts for the player's car must not run there.
 - `camp.put` ends a test at once, unless js/school-ui.js itself is moving the car (`moving`). `camp.fit()` does nothing during a test: `fit(true)` gives the player's own car back.
 - `own.body` holds every number of the player's `Body` while a test is on. A new field of `Body` is kept by itself; an object in one is shared, not copied.
-- Paints 11, 12 and 13 are the school's prizes: `isPrize` and `paintsOf` in js/school.js. The next new paint is 14.
+- Paints 11, 12 and 13 are the school's prizes: `isPrize` and `paintsOf` in js/school.js. Paint 14 is the wanted board's. The next new paint is 15.
 - The medal times come from `tools/school.mjs`: after a change to handling, to the three stock cars or to the roads under a test, run it again.
 - A new marker or find on the Roppongi road must stay clear of s 1585. The street is crowded: list what stands on it before placing anything (cats, zone gates, shops, traps, events, finds, stash, taxi places).
 - The sign's and cones' meshes are built with a private `Math.random`, so the traffic's chance does not move.
@@ -489,6 +493,16 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
   passenger.
 - `page/cityrace.js` and `page/drift.js` do not give the player a car: for an event with `only`, a copy that calls
   `career.addCar` first was used (not committed).
+- A bounty is banked in one place: the report's callback in js/chase-ui.js, through `career.bounty(report, month)`. Only `counts(how, inEvent)` says whether a chase counts. The month is the player's own date (`time.now` of js/nightly.js).
+- `state.wanted.top` is this month's best and falls back when the month changes; `total` and `best` never fall. `rang` holds who has already left a message about the board.
+- The player's better tools are `toolOf(state, id)`, used only for `by === 'player'` outside an event (js/tools.js `use`). An event, a patrol and the police always get `TOOLS[id]`.
+- Paint 14 (`PAINT` in js/wanted.js) is a prize: `paintsOf` in js/career.js gives it from wanted level 5 and js/menu.js hides its swatch before. A new prize paint takes the next number.
+- The two-tone `Patrol` (the last of `TWO` in js/livery.js) and the sticker with `prize` are refused by `career.setDesign` without their level (`prizeIn`). They are not refused on loading, so a save keeps them. There are 41 stickers now: forty on the sheet and one that is won.
+- `parts.frame` is 1 for the car book's brass frame and 2 for the black one: `career.worn(id)` gives 2 from wanted level 3 unless it is switched off at the bar (`state.wanted.off`).
+- The police boxes are added to `world[3].group` after the district is built, with chance set aside (`aside`). Something new at a kerb on Hibiya-dori or Showa-dori: `tools/wanted.mjs` wants 30 m between it and a box, and `tools/page/wanted.js` wants nothing of the world inside one. tools/cats.mjs and tools/taxi.mjs do not know the boxes: the check is on this side.
+- `tools/page/flicker.js` does not step the campaign, so the boxes are not there in it: call `C.chase.boxes.raise()` first (tools/out/flicker-boxes.js was a copy with that line).
+- A message of kind `board` never carries an offer. `tell(state, id, kind)` in js/messages.js owes one from outside a race.
+- A new rival who writes messages needs two lines in `BOARD_LINES` (js/wanted-lines.js), at the same place as in `TEXT` of js/messages.js: tools/wanted.mjs compares the order.
 - A placeholder cars file (cars-stub.js) and districts/stub.js document the interfaces; 2d-prototype/ is the first version, kept for reference.
 
 ## Saving usage

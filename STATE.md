@@ -14,6 +14,14 @@ Newest part: lessons and How to play, a clean screen while driving, the race map
 
 
 
+## Bounty and the wanted board (task 54 part B)
+- **Bounty 懸賞金.** A free roam chase you get away from is worth a bounty, worked out from its report (js/wanted.js `bountyOf`): what the heat reached is worth (¥30,000 to ¥320,000), ¥300 a second times the heat for the first five minutes, ¥50,000 and ¥10,000 a heat level for every unit put out, ¥40,000 for a road block passed, ¥15,000 for spikes missed. Caught: nothing, the fine as before. An event's chase: nothing. It is fame, not money: `state.wanted` holds the total, the count and the five best chases, only once there is one. It stands under the report card (on a phone on its side, beside it) and in Records.
+- **Wanted level 手配度**, 1 to 10 from the total (table in docs/reports/54b.md). Each level gives one thing, and none of them changes a race: a sticker, the tools' second and third levels (your own, in a free roam chase only: a jammer of 12 and 15 s, a pulse of 60 and 75 m, decoys of 10 s and then two sets), a black plate frame, the paint Getaway 逃げ足 (number 14), and at level 10 the ready-made design Black and white パンダ for any car. The level starts nothing and makes nothing harder.
+- **The board 手配書** at Last Chorus: this month's ten best chases. Nine are made up from the fifteen rivals who leave messages, with their own cars; who is on it changes with the month, the sums rise with the chapter (the first place is about ¥531,000 in chapter 1 and about ¥1,180,000 in chapter 5, six per cent either way by the month). Your row is your best chase this month. Go past somebody and they leave a message about it, each of them once ever (kind `board` in js/messages.js, two lines each, never a rematch with it). Under the board: the ten levels and the switch for the plate frame.
+- **Police boxes 交番.** Two small ones, built the first time you drive downtown: Hibiya-dori 1225 (Jimbocho) and Showa-dori 660 (Akihabara), on the left pavement. One mesh each, not drawn beyond 260 m, a steady red lamp. The notice board beside each is one picture on a canvas: road safety week until wanted level 3, then your car from the side in its paint, its colour and model in words and your bounty. It is painted again only when the car, its paint or the sum changes.
+- **How to play** has two lines about it under Police.
+- **Left out:** the retired patrol car at a police auction (as agreed), and the kind "Raise your bounty by N" for tonight's list: it would change what is dealt on which day and needs the police switched on, so it is not small.
+
 ## Three new cars and a rival (task 53, part B)
 
 Harbour Motors sells three more new cars. Each has its own body, wheels, cabin, engine swap, car book page and one event that

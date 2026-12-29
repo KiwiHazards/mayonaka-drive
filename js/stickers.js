@@ -1,4 +1,4 @@
-// The forty stickers of the paint shop, drawn in code as small pixel pictures. Each is drawn four times as large with plain
+// The forty stickers of the paint shop and one that is won, drawn in code as small pixel pictures. Each is drawn four times as large with plain
 // canvas paths, then every pixel takes the colour that covers most of it, so edges stay hard, and a dark line goes round.
 // Nothing touches the page until raster() is first called, so Node can import the list.
 
@@ -759,6 +759,8 @@ export const STICKERS = [
   S('Night wind', CYAN, PINK, WHITE, neon('夜風', 15), { w: 56, h: 32, text: true }),
   S('Midnight', PINK, CYAN, WHITE, neon('真夜中', 15), { w: 72, h: 32, text: true }),
   S('Jazz', YELLOW, PINK, WHITE, neon('ジャズ', 15), { w: 72, h: 32, text: true }),
+  // a prize: not on the sheet until wanted level 1 (js/wanted.js)
+  S('Wanted', RED, YELLOW, WHITE, neon('手配中', 15), { w: 72, h: 32, text: true, prize: 'wanted' }),
 ];
 
 const ROLES = [

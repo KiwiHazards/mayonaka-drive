@@ -8,14 +8,15 @@ import { cleanTaxi } from './taxi.js';
 import { cleanJumps } from './jumpin.js';
 import { cleanStamps } from './stamps.js';
 import { cleanChase } from './chase.js';
-import { NAME as SCHOOL, JP as SCHOOL_JP, cleanSchool, paintsOf } from './school.js';
+import * as wanted from './wanted.js';
+import { NAME as SCHOOL, JP as SCHOOL_JP, cleanSchool, paintsOf as schoolPaints } from './school.js';
 import * as dawn from './dawn.js';
 import * as book from './carbook.js';
 import * as history from './history.js';
 export { modelOf } from './finds.js';
 import { cleanNights } from './nights.js';
 import { SEASONS, SNOW_TYRES, cleanSeason } from './seasons.js';
-import { cleanDesign } from './livery.js';
+import { cleanDesign, prizeIn } from './livery.js';
 import { NIGHT, cleanGen } from './gen.js';
 
 /** Hiring Gen for a night (js/gen.js). About an eighth of a chapter 1 win, a sixteenth of a chapter 2 one */
@@ -26,7 +27,7 @@ import { TOOLS, cleanTools } from './toolbox.js';
 import { cleanNightly, dayNo, isDay } from './nightly.js';
 import * as proto from './proto.js';
 export { SWAPS, swapOf } from './proto.js';
-import { cleanMail } from './messages.js';
+import { cleanMail, tell as tellMail } from './messages.js';
 import * as cups from './cups.js';
 import * as notes from './notes.js';
 import { BAR, GIFT_PAINT, SCENES, cleanStory, jobById, next, played } from './story.js';
@@ -2403,6 +2404,8 @@ const FITTED = [...PART_IDS, 'swap'],
   /** On or off, not levels */
   switched = p => p === 'swap' || myths.MOD_IDS.includes(p);
 // paints above LOOK_MAX are prizes: the story's (gift), the rival's who learns you (page) and the driving school's (lic)
+/** The prize paints of the school and of wanted level 5 (js/wanted.js) that this save has */
+const paintsOf = s => (wanted.hasPaint(s) ? [...schoolPaints(s), wanted.PAINT] : schoolPaints(s));
 const cleanLook = (l, gift, page, far, lic) =>
   Object.fromEntries(
     Object.entries(LOOK_MAX).map(([k, m]) => {
@@ -2527,6 +2530,8 @@ export class Career {
     if (sold) s.sold = sold;
     const school = cleanSchool(d.school); // licence tests, once there is a medal. Before the cars: some wear its prizes
     if (school) s.school = school;
+    const hunted = wanted.cleanWanted(d.wanted); // bounty and the wanted level (js/wanted.js): before the cars, one may wear its paint
+    if (hunted) s.wanted = hunted;
     for (const [id, c] of Object.entries(obj(d.cars))) {
       if (!CAR_STATS[id] || (CAR_STATS[id].myth && !s.done[myths.MYTH[id].event])) continue; // one of the three is only ever won
       const parts = {};
@@ -2575,6 +2580,7 @@ export class Career {
     if (stamps) s.stamps = stamps;
     const chase = cleanChase(d.chase); // police chases in free roam: the best of each, once there has been one
     if (chase) s.chase = chase;
+    if (hunted) (delete s.wanted, (s.wanted = hunted)); // after the chases, where a chase in play puts it
     Object.assign(s, dawn.clean(d, Object.keys(BY_ID), s.done)); // dawn times: only after the finale
     const pages = book.clean(d.book); // the car book: only once something is in it
     if (pages) s.book = pages;
@@ -3041,6 +3047,18 @@ export class Career {
     return { ok: true };
   }
 
+  // ---------- bounty and the wanted board (js/wanted.js) ----------
+  /** A chase in free roam that you got away from. month: wanted.monthOf(the player's date). Returns what `bank` there does */
+  bounty(report, month) {
+    const got = wanted.bank(this.state, report, month, this.chapter());
+    if (got?.passed) tellMail(this.state, got.passed, 'board'); // whoever you went past on the board leaves a message
+    return got;
+  }
+  /** The black plate frame of wanted level 3, on or off */
+  wantedFrame() {
+    return wanted.toggleFrame(this.state) ? { ok: true } : fail('That comes with wanted level 3');
+  }
+
   // ---------- the Yosame-kai story (story.js) ----------
   /** Whether a shop is on the map yet: the bar opens with chapter 2, the others always were */
   welcome(shop) {
@@ -3170,6 +3188,7 @@ export class Career {
       out = { ...parts };
     if (design) out.design = design;
     if (book.framed(this.state, id)) out.frame = 1;
+    if (wanted.framed(this.state)) out.frame = 2; // the black one of wanted level 3, while it is switched on
     if (wear) out.wear = wear;
     return out;
   }
@@ -3179,6 +3198,8 @@ export class Career {
     if (!c) return fail('You do not own it');
     const design = cleanDesign(list);
     if (list && !design) return fail('That design cannot be read');
+    const prize = design && prizeIn(design); // a sticker or the two-tone that a wanted level gives (js/wanted.js)
+    if (prize && !wanted.has(this.state, prize)) return fail(`That one comes with wanted level ${wanted.levelFor(prize)}`);
     if (design) c.design = design;
     else delete c.design;
     return { ok: true };
