@@ -64,8 +64,17 @@ export const ROADS = [
 export const { list: RAMPS, roads: SLIP } = buildRamps(id => ROADS.find(r => r.id === id));
 ROADS.push(...SLIP);
 // the roads of the big map (js/places.js), each with its own width, lanes and height. They come last: stored ghosts know a road by its number
-for (const p of FAR)
-  ROADS.push({ id: p.roads[0], di: p.di, name: p.name, jp: p.jp, path: p.road.path, half: p.road.half, lane: p.road.lane, far: p.road });
+const farRoad = p => ({
+  id: p.roads[0],
+  di: p.di,
+  name: p.name,
+  jp: p.jp,
+  path: p.road.path,
+  half: p.road.half,
+  lane: p.road.lane,
+  far: p.road,
+});
+for (const p of FAR) if (!p.ends) ROADS.push(farRoad(p));
 // a slip road from the ring out to one of them: two more slip roads and their two roads, after everything else
 for (const p of FAR)
   if (p.link) {
@@ -73,6 +82,14 @@ for (const p of FAR)
     RAMPS.push(...pair);
     ROADS.push(...pair.map(X => X.rh));
     p.road.joined?.(pair[1], () => streets.ramps);
+  }
+// a place that hangs on another far road by slip roads of its own (js/daikoku.js): its road and theirs, last of all
+for (const p of FAR)
+  if (p.ends) {
+    const R = farRoad(p);
+    ROADS.push(R, ...p.ends.roads);
+    RAMPS.push(...p.ends.slips);
+    p.road.joined(R, () => streets.ramps);
   }
 export const ROAD = Object.fromEntries(ROADS.map(r => [r.id, r]));
 const AVES = ['hakusan', 'hibiya', 'chuo', 'showa'],
@@ -249,8 +266,8 @@ export const FORK = { lat: 3.75 }; // between the kerb lane, which takes the bra
 const rad = d => (d * Math.PI) / 180,
   PLACE = { roppongi: [-210, 1050, -42], shinjuku: [-1180, -560, 65], bay: [800, -950, 165], pass: [1150, -1120, 150] }, // where the open part starts, and which way it runs overall
   AT = { west: [-1235, -330, 12], north: [930, -1260, 125], south: [360, 1220, -82] };
-for (const p of FAR) PLACE[p.roads[0]] = p.put;
-for (const id of [...RING, 'pass', ...FAR.map(p => p.roads[0])]) {
+for (const p of FAR) if (p.put) PLACE[p.roads[0]] = p.put;
+for (const id of [...RING, 'pass', ...FAR.filter(p => p.put).map(p => p.roads[0])]) {
   const { path } = ROAD[id],
     a = path.at(TUN),
     b = path.at(path.dead ? path.len : path.len - TUN),
@@ -258,6 +275,8 @@ for (const id of [...RING, 'pass', ...FAR.map(p => p.roads[0])]) {
     r = rad(d) - Math.atan2(b.x - a.x, -(b.z - a.z));
   ROAD[id].put = { x, y, r, ax: a.x, az: a.z, c: Math.cos(r), q: Math.sin(r) };
 }
+// a place in another's coordinates lies on the map as that one does
+for (const p of FAR) if (p.ends) for (const R of [ROAD[p.roads[0]], ...p.ends.roads]) R.put = ROAD[p.ends.of].put;
 function open(R, s) {
   const p = R.path.at(s),
     t = R.put;
@@ -291,7 +310,7 @@ for (const R of ROADS)
     if (!R.path.dead && after) R.head = curve(open(R, R.len - TUN), at(after), ...(R.id === 'hibiya' ? [0.6, 0.7] : [])); // Hibiya keeps clear of the open road in Shinjuku
   }
 for (const X of RAMPS) {
-  X.rh.put = ROAD[X.ring].put;
+  X.rh.put ||= ROAD[X.ring].put;
   if (X.far) continue;
   // past the tip the map draws a slip road as one easy curve between the two places: its covered bend is stretched, like the tunnels
   const up = open(X.rh, X.un - X.uh),
@@ -300,7 +319,7 @@ for (const X of RAMPS) {
 }
 // a slip road between two expressways: one curve from tip to tip, the same for both its halves
 for (const X of RAMPS)
-  if (X.far && X.exit) {
+  if (X.far && X.exit && !X.pier) {
     const B = X.other;
     X.span = B.span = [X.un, B.un];
     X.arc = B.arc = curve(open(X.rh, X.un - X.uh), open(B.rh, B.un - B.uh), ...(X.map || []));
@@ -309,13 +328,14 @@ for (const X of RAMPS)
 export function plan(road, s, lat = 0) {
   const R = ROAD[road],
     X = R.ramp,
-    k = !X
-      ? -1
-      : X.span
-        ? (s + R.u0 - X.span[0]) / (X.span[1] - X.span[0])
-        : X.exit
-          ? (s + R.u0 - X.un) / (X.len - X.un)
-          : (s + R.u0) / X.un;
+    k =
+      !X || X.pier
+        ? -1 // (a slip road that lies where it is drawn)
+        : X.span
+          ? (s + R.u0 - X.span[0]) / (X.span[1] - X.span[0])
+          : X.exit
+            ? (s + R.u0 - X.un) / (X.len - X.un)
+            : (s + R.u0) / X.un;
   if (k >= 0 && k <= 1) {
     const p = X.arc(k);
     return { x: p.x + Math.cos(p.a) * lat, y: p.y + Math.sin(p.a) * lat, a: p.a };
@@ -396,8 +416,9 @@ export function route(from, to, ways = streets.open) {
     if (inside && R.id === 'garage') l.push({ s: R.from, door: DOOR.road });
     if (inside && R.id === DOOR.road) l.push({ s: DOOR.s, door: 'garage' });
     if (slips) {
-      for (const X of RAMPS) if (X.ring === R.id) l.push({ s: X.n, slip: X });
-      if (R.ramp) l.push({ s: R.end === 'h' ? R.ramp.un - R.u0 : R.ramp.exit ? R.len : 0, tip: 1 }, { s: R.ramp.mid - R.u0, mid: 1 });
+      for (const X of RAMPS) if (X.ring === R.id) l.push({ s: X.real?.n ?? X.n, slip: X });
+      if (R.ramp)
+        l.push({ s: R.tip ?? (R.end === 'h' ? R.ramp.un - R.u0 : R.ramp.exit ? R.len : 0), tip: 1 }, { s: R.ramp.mid - R.u0, mid: 1 });
     }
     if (R.id === from.road) l.push({ s: clamp(from.s, R.from, R.to), a: 1 });
     if (R.id === to.road) l.push({ s: clamp(to.s, R.from, R.to), z: 1 });
@@ -436,7 +457,7 @@ export function route(from, to, ways = streets.open) {
     const X = q.slip || (slips && q.c?.ramp),
       S = ROAD[n.road].ramp;
     // (too late for an exit that is just ahead, unless he is over in its lane)
-    const late = q.slip && n.road === from.road && n.c < LATE + BACK && Math.abs(q.s - from.s) < LATE && from.lat > -7;
+    const late = q.slip && !q.slip.rh.tip && n.road === from.road && n.c < LATE + BACK && Math.abs(q.s - from.s) < LATE && from.lat > -7;
     if (X && n.dir > 0 && X.exit === !!q.slip && !late) {
       const R = X.roads[0].id;
       add(
@@ -464,7 +485,7 @@ export function route(from, to, ways = streets.open) {
       add(
         R,
         stops[R].findIndex(x => (S.exit ? x.c?.ramp : x.slip) === S),
-        S.exit ? -1 : 1,
+        S.exit || S.fr?.flip ? -1 : 1, // (an entry on the far side of its road joins the way back)
         n.c + 8,
         n,
         'join',

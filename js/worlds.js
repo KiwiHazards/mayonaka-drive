@@ -9,9 +9,11 @@ import { CHUODO } from './chuodo.js';
 import { chuodoSteps, chuodoSample } from './districts/chuodo.js';
 import { WANGAN } from './wangan.js';
 import { wanganSteps, wanganSample } from './districts/wangan.js';
+import { DAIKOKU } from './daikoku.js';
+import { daikokuSteps, daikokuSample } from './districts/daikoku.js';
 
-const BUILD = { [CHUODO]: chuodoSteps, [WANGAN]: wanganSteps },
-  SAMPLE = { [CHUODO]: chuodoSample, [WANGAN]: wanganSample };
+const BUILD = { [CHUODO]: chuodoSteps, [WANGAN]: wanganSteps, [DAIKOKU]: daikokuSteps },
+  SAMPLE = { [CHUODO]: chuodoSample, [WANGAN]: wanganSample, [DAIKOKU]: daikokuSample };
 export const KEEP = 2, // places of the big map alive at once: the one you are in and one more
   LEAD = 420, // metres before the change of world at which building begins when standing still
   SPARE = 5.5, // and the seconds of driving added to that
@@ -212,8 +214,14 @@ export function createWorlds({ scene, world, warm, compile, draw, now, memory })
           if (j && !j.done) work(p.di, world[p.di]?.reach < b.s + 900 ? LATE : EASY);
           continue;
         }
-        const { d, toward } = S.di > 5 || !ROAD[camp.road] ? { d: Infinity, toward: false } : toJoint(p, camp.road, b.s, face),
+        const hop = PLACES[S.di]?.hops?.[p.di], // (from one place of the big map to the next, by a slip road of their own)
+          { d, toward } = hop
+            ? hop(camp.road, b.s, face)
+            : S.di > 5 || !ROAD[camp.road]
+              ? { d: Infinity, toward: false }
+              : toJoint(p, camp.road, b.s, face),
           lead = leadOf(p, b.speed);
+        if (PLACES[S.di]?.holds?.includes(p.di) && world[p.di]) seen[p.di] = T; // the only way out of here leads through it
         if (j && !j.done) work(p.di, d / Math.max(b.speed, 8) < 2.5 ? HURRY : EASY);
         else if (!world[p.di] && roam && ((toward && d < lead) || d < 300)) {
           seen[p.di] = T;
