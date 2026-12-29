@@ -13,9 +13,39 @@ export const NAME = 'Yoake Driving School',
 
 /** The three licences. car: the school's, stock. paint: the prize for all gold, a colour nobody else gives (js/fleet.js PAINTS) */
 export const LICENCES = [
-  { id: 'b', name: 'Licence B', jp: '仮免許', note: 'The basics. A small front-driven car.', car: 'momo', look: 0, paint: 11, cash: [40000, 60000, 100000], fans: 60 },
-  { id: 'a', name: 'Licence A', jp: '本免許', note: 'Corners, slides and the handbrake.', car: 'kagero', look: 0, paint: 12, cash: [80000, 120000, 200000], fans: 120 },
-  { id: 's', name: 'Licence S', jp: '特別免許', note: 'The fastest car in the yard. Be polite to it.', car: 'gekko', look: 0, paint: 13, cash: [150000, 250000, 400000], fans: 200 },
+  {
+    id: 'b',
+    name: 'Licence B',
+    jp: '仮免許',
+    note: 'The basics. A small front-driven car.',
+    car: 'momo',
+    look: 0,
+    paint: 11,
+    cash: [40000, 60000, 100000],
+    fans: 60,
+  },
+  {
+    id: 'a',
+    name: 'Licence A',
+    jp: '本免許',
+    note: 'Corners, slides and the handbrake.',
+    car: 'kagero',
+    look: 0,
+    paint: 12,
+    cash: [80000, 120000, 200000],
+    fans: 120,
+  },
+  {
+    id: 's',
+    name: 'Licence S',
+    jp: '特別免許',
+    note: 'The fastest car in the yard. Be polite to it.',
+    car: 'gekko',
+    look: 0,
+    paint: 13,
+    cash: [150000, 250000, 400000],
+    fans: 200,
+  },
 ];
 export const MEDALS = ['', 'bronze', 'silver', 'gold'];
 
@@ -152,11 +182,7 @@ export const TESTS = [
     road: 'bay',
     s: 1000,
     lat: -2.1,
-    steps: [
-      box(1104, 0, 16, 12, { face: PI, tol: 0.6, most: 5 }),
-      box(1006, 0, 16, 12, { face: 0, tol: 0.6, most: 5 }),
-      line(1100),
-    ],
+    steps: [box(1104, 0, 16, 12, { face: PI, tol: 0.6, most: 5 }), box(1006, 0, 16, 12, { face: 0, tol: 0.6, most: 5 }), line(1100)],
     times: [21.5, 24, 30],
   },
   {
@@ -227,7 +253,10 @@ export const TESTS = [
     lat: 5,
     strictGates: 1,
     steps: [...eight(3229, 3261, -1), ...eight(3229, 3261, -1), gate(3229, 6, 11, { bare: 1 })],
-    cones: [[3229, -1], [3261, -1]],
+    cones: [
+      [3229, -1],
+      [3261, -1],
+    ],
     times: [23.5, 27, 34],
   },
   {
@@ -243,7 +272,9 @@ export const TESTS = [
     steps: [
       ...slalom(866, 24, 6),
       box(1050, 0, 16, 12, { face: PI, tol: 0.6, most: 6 }),
-      ...slalom(866, 24, 6).reverse().map(g => ({ ...g, dir: -1 })),
+      ...slalom(866, 24, 6)
+        .reverse()
+        .map(g => ({ ...g, dir: -1 })),
       box(832, 0, 8, 3.6, { face: PI }),
     ],
     times: [25.5, 29, 35],
@@ -260,9 +291,23 @@ export const TESTS = [
     lat: -2.1,
     v: 40,
     steps: [
-      ...[['roppongi', 1015, -1], ['roppongi', 1390, 1], ['roppongi', 1760, -1]],
-      ...[['shinjuku', 540, -1], ['shinjuku', 810, 1], ['shinjuku', 1175, -1], ['shinjuku', 1500, 1], ['shinjuku', 1705, -1], ['shinjuku', 2025, 1]],
-      ...[['bay', 550, -1], ['bay', 1890, 1]],
+      ...[
+        ['roppongi', 1015, -1],
+        ['roppongi', 1390, 1],
+        ['roppongi', 1760, -1],
+      ],
+      ...[
+        ['shinjuku', 540, -1],
+        ['shinjuku', 810, 1],
+        ['shinjuku', 1175, -1],
+        ['shinjuku', 1500, 1],
+        ['shinjuku', 1705, -1],
+        ['shinjuku', 2025, 1],
+      ],
+      ...[
+        ['bay', 550, -1],
+        ['bay', 1890, 1],
+      ],
     ]
       .map(([road, s, e]) => gate(s, e * 4.9, 4, { road }))
       .concat(line(352)),
@@ -313,8 +358,7 @@ export function lay(t) {
     // the first on the left hand and the second on the right hand of somebody who goes through the right way (dir -1: back down the road)
     Object.assign(out, along || q.dir < 0 ? { px: r.x, pz: r.z, qx: p.x, qz: p.z } : { px: p.x, pz: p.z, qx: r.x, qz: r.z });
     if (q.pole) cone(road, ...q.pole, { slim: 1 });
-    else if (!q.bare)
-      for (const e of [-1, 1]) along ? cone(road, q.s + (e * q.w) / 2, q.lat) : cone(road, q.s, q.lat + (e * q.w) / 2);
+    else if (!q.bare) for (const e of [-1, 1]) along ? cone(road, q.s + (e * q.w) / 2, q.lat) : cone(road, q.s, q.lat + (e * q.w) / 2);
     return out;
   });
   for (const [s, lat, road] of t.cones || []) cone(road || t.road, s, lat);
@@ -468,7 +512,8 @@ export function cleanSchool(d) {
     const q = Object.hasOwn(d, t.id) ? d[t.id] : null;
     if (!Array.isArray(q) || q.length !== 2) continue;
     const [medal, best] = q;
-    if (Number.isInteger(medal) && medal >= 1 && medal <= 3 && Number.isInteger(best) && best > 0 && best <= 100000) out[t.id] = [medal, best];
+    if (Number.isInteger(medal) && medal >= 1 && medal <= 3 && Number.isInteger(best) && best > 0 && best <= 100000)
+      out[t.id] = [medal, best];
   }
   return Object.keys(out).length ? out : null;
 }

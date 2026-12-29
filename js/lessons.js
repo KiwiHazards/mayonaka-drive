@@ -288,8 +288,14 @@ const GUIDE = [
         () =>
           `In free roam, hold ${nameOf('jump')} or the Jump button. Take any car in the traffic for a minute. Your own waits at the kerb.`,
       ],
-      ['Driving school', 'Yoake Driving School in Roppongi has fifteen short tests in its own cars. A knocked cone costs a second, a wall ends it.'],
-      ['Going again', () => (touch ? 'In a test, tap Again. It starts over at once.' : `In a test, ${nameOf('recover')} starts it over at once.`)],
+      [
+        'Driving school',
+        'Yoake Driving School in Roppongi has fifteen short tests in its own cars. A knocked cone costs a second, a wall ends it.',
+      ],
+      [
+        'Going again',
+        () => (touch ? 'In a test, tap Again. It starts over at once.' : `In a test, ${nameOf('recover')} starts it over at once.`),
+      ],
       ['Night taxi', () => `From chapter 2 people wave at the kerb. Stop beside them and press ${nameOf('go')}, or tap the sign.`],
       ['Passengers', 'The line at the top says what they like. Please them for a tip. Eight of them come back.'],
       ...(touch ? [] : [['Long lists', 'Page Up and Page Down jump through events and places, Home and End go to the ends.']]),

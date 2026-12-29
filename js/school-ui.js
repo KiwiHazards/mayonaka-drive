@@ -46,8 +46,9 @@ const aside = fn => {
 /** E: what the campaign has from main.js; camp: the Campaign */
 export function createSchool(E, camp) {
   const S = E.S;
-  let phase = 'off', // ready (a rolling car held back for a moment), drive, done
+  let phase = 'off', // ready (a rolling car held back for a moment), drive, done, card (its result is up)
     left = 0, // seconds in ready and done
+    away = false, // a fade is on its way to another test or home
     own = null, // your car as you left it: {di, road, body: every number of it, passed, lastG, cam, rain}
     test = null,
     run = null,
@@ -127,7 +128,7 @@ export function createSchool(E, camp) {
       m.set('#1d7a48', 0.2, 0.4).box(0, 0, 0, 0.72, 0.26, 0.14, 'd');
       for (const e of [0, 1]) {
         m.move(0, 0, 0, e * PI);
-        m.set('#ffffff', 1.3, 0, 1).sign(M.roof, 0, 0.025, 0.085, 0.68);
+        m.set('#ffffff', 0.8, 0, 1).sign(M.roof, 0, 0.025, 0.085, 0.68);
         m.pop();
       }
       const o = m.mesh(M.solid);
@@ -272,7 +273,7 @@ export function createSchool(E, camp) {
   function look() {
     if (!set) return;
     for (const o of [...set.cones, ...set.lights]) o.visible = o.userData.di === S.di;
-    const n = phase === 'done' ? null : run.next,
+    const n = phase === 'done' || phase === 'card' ? null : run.next,
       p = n && n.di === S.di ? ROAD[n.road].path : null,
       m = set.lights.find(o => o.visible);
     if (!m) return;
@@ -357,7 +358,8 @@ export function createSchool(E, camp) {
   }
 
   // ---------------------------------------------------------------- the button for going again, on a phone
-  let redo = null;
+  let redo = null,
+    placed = 0;
   function againButton() {
     const show = TOUCH() && phase === 'drive' && !E.busy();
     if (!redo) {
@@ -369,10 +371,31 @@ export function createSchool(E, camp) {
         mk('small', { lang: 'ja', textContent: 'もう一度' }),
       );
       redo.setAttribute('aria-label', 'Start this test again');
-      redo.onclick = () => again();
+      // pointerdown, because a click may not come while another thumb is on the gas
+      redo.onpointerdown = e => {
+        e.preventDefault();
+        again();
+      };
       E.stage.append(redo);
     }
     redo.hidden = !show;
+    if (!show || placed++ % 15) return;
+    // where Jump is outside a test: between the arrows and the pedals when there is room, otherwise above the arrows
+    const stage = E.stage.getBoundingClientRect(),
+      edges = [...document.querySelectorAll('#touch > div')]
+        .map(d => [...d.children].map(c => c.getBoundingClientRect()).filter(r => r.width))
+        .filter(all => all.length)
+        .map(all => ({ l: min(...all.map(r => r.left)), r: max(...all.map(r => r.right)), t: min(...all.map(r => r.top)) }))
+        .sort((a, b) => a.l - b.l);
+    if (edges.length < 2) return;
+    const [a, b] = edges,
+      w = redo.offsetWidth,
+      h = redo.offsetHeight,
+      gap = b.l - a.r,
+      left = document.querySelector('#touch [data-hold="left"]')?.getBoundingClientRect().left < b.l;
+    redo.style.left = Math.round((gap >= w + 16 ? a.r + (gap - w) / 2 : left ? a.l : b.r - w) - stage.left) + 'px';
+    redo.style.top = Math.round(gap >= w + 16 ? stage.height - h - 14 : (left ? a : b).t - stage.top - h - 10) + 'px';
+    redo.style.bottom = 'auto';
   }
 
   // ---------------------------------------------------------------- in and out
@@ -405,6 +428,7 @@ export function createSchool(E, camp) {
     E.fx.reset();
     result = null;
     pays = null;
+    away = false;
     phase = t.v ? 'ready' : 'drive';
     left = PAUSE[first ? 0 : 1];
     api.runs++;
@@ -442,6 +466,7 @@ export function createSchool(E, camp) {
       camp.count = null;
       own = { di: S.di, road: camp.road, body: { ...b }, passed: camp.passed, lastG: camp.lastG, cam: E.rig.i, rain: S.rain };
     }
+    document.body.classList.add('schooling');
     test = t;
     phase = 'ready';
     run = new R.Run(t);
@@ -459,6 +484,7 @@ export function createSchool(E, camp) {
     const t = R.byId(id);
     if (!t || !R.openTo(state(), t.licence) || (phase === 'off' && !camp.idle && !E.busy())) return false;
     if (test === t && own) return again();
+    away = !!own;
     E.fade ? E.fade(() => enter(id)) : enter(id);
     return true;
   }
@@ -473,7 +499,9 @@ export function createSchool(E, camp) {
     clear();
     roofPlate(false);
     seat.id = null;
+    document.body.classList.remove('schooling');
     phase = 'off';
+    away = false;
     own = test = run = null;
     streets.open = null;
     E.shutdown?.show(null);
@@ -494,6 +522,7 @@ export function createSchool(E, camp) {
   /** Back to the school in your own car */
   function quit(then) {
     if (phase === 'off') return;
+    away = true;
     const home = () => {
       if (phase === 'off') return;
       restore();
@@ -509,6 +538,8 @@ export function createSchool(E, camp) {
     if (dt <= 0) return;
     const b = camp.body;
     againButton();
+    // its card was closed with the back key: from the start again
+    if (phase === 'card') return void (away || E.busy() || again());
     if (phase === 'ready') {
       left -= dt;
       camp.sync(dt);
@@ -574,7 +605,7 @@ export function createSchool(E, camp) {
     api.results.push(result);
   }
   function card() {
-    left = 1e9; // once
+    phase = 'card';
     if (result) E.screen('schoolresult', result);
   }
   function marks() {
@@ -629,7 +660,7 @@ export function createSchool(E, camp) {
     /** Enter: when the test is over, on to its card */
     action() {
       if (!own) return false;
-      if (phase === 'done' && left < 1e8) card();
+      if (phase === 'done') card();
       return true;
     },
     /** The HUD while a test is on: the task, the clock and what has been hit */

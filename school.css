@@ -104,28 +104,30 @@
 #schoolredo {
   position: absolute;
   z-index: 3;
-  right: 10px;
-  top: 118px;
-  min-width: 56px;
-  min-height: 48px;
-  padding: 4px 10px;
+  left: 176px;
+  bottom: 14px;
+  width: 60px;
+  height: 48px;
+  padding: 0 0 2px;
   font: inherit;
-  color: #f4efe4;
-  background: #171126e6;
+  font-size: 13px;
+  color: #ffd27a;
+  background: #171126d9;
   border: 2px solid var(--ui-lit, #594b76);
   border-radius: 6px;
-  touch-action: manipulation;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 #schoolredo b,
 #schoolredo small {
   display: block;
-  font-weight: 400;
-}
-#schoolredo b {
-  color: #ffd27a;
+  font-weight: normal;
 }
 #schoolredo small {
-  font-size: 11px;
+  font-size: 10px;
+  color: #8ff5dc;
 }
 #schoolredo[hidden],
 .photo #schoolredo,
@@ -135,4 +137,12 @@
 }
 .cm h3:has(+ .sc-cards) {
   margin-top: 14px;
+}
+/* the school's car has no nitro, and nothing else may start */
+.schooling #touch [data-hold='nos'] {
+  visibility: hidden;
+}
+.schooling #jumpb,
+.schooling #rewind {
+  display: none;
 }

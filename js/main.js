@@ -1615,7 +1615,8 @@ function loadSave(o) {
 }
 /** An event, a chase or a stake is on: not the moment to change saves */
 const busy = () =>
-  S.camp && (camp.jump.on || camp.school.on || !!camp.ev || !!camp.battle.on || !!camp.slips.on || !['roam', 'show'].includes(camp.mode) || chased());
+  S.camp &&
+  (camp.jump.on || camp.school.on || !!camp.ev || !!camp.battle.on || !!camp.slips.on || !['roam', 'show'].includes(camp.mode) || chased());
 function ui(now) {
   if (now - (ui.t || 0) < 60) return;
   ui.was = ui.t || now;

@@ -143,6 +143,13 @@ if (part === 'rules') {
   ok(K.phase === 'drive' && K.runs === n + 1 && K.run.total === 0 && Math.abs(C.body.s - 372) < 0.01 && C.body.speed === 0, 'R: from the start');
   const ms = performance.now() - t0;
   ok(ms < 100, `going again takes ${ms.toFixed(1)} ms`);
+  // its card, closed with the back key
+  step(3, { gas: true, right: true });
+  until(() => K.phase === 'card', 30);
+  ok(menu().isOpen, 'its card comes up');
+  menu().close();
+  step(0.05);
+  ok(K.phase === 'drive' && K.run.real < 0.1, 'closed with the back key it starts again');
   back('after a wall');
   // cones
   K.begin('b2');
@@ -276,22 +283,29 @@ if (part === 'rules') {
 
 if (part === 'shots') {
   window.keepui = true;
-  const shot = async n => {
-    D.frame(0.016, true);
-    D.ui?.(performance.now() + 1e5);
-    await photo(n);
-  };
-  const T = 'IDS' === 'ID' + 'S';
-  if (T) {
+  document.querySelectorAll('style').forEach(e => e.textContent.startsWith('#deck,#title') && e.remove());
+  const hud = () => menu().hud(K.dress(C.hud())),
+    shot = async n => {
+      D.frame(0.016, true);
+      hud();
+      if (!menu().isOpen) step(0.02);
+      hud();
+      D.frame(0.016, true);
+      await new Promise(r => setTimeout(r, 900)); // css fades
+      await photo(n);
+    };
+  const T = 'IDS' === 'ID' + 'S',
+    lists = true;
+  if (lists) {
     C.put(spot.di, spot.s - 26, -4.6);
     step(0.4);
-    await snap('sign');
+    if (T) await snap('sign');
     home();
     menu().open('school');
     await shot('list');
   }
   for (const l of ['b', 'a']) for (const q of R.testsOf(l)) (st.school ||= {})[q.id] = [((q.id.charCodeAt(1) * 7) % 3) + 1, q.times[1] * 100];
-  if (T) {
+  if (lists) {
     menu().open('school');
     await shot('list2');
     menu().open('records');
@@ -309,7 +323,9 @@ if (part === 'shots') {
     await (T ? snap(id) : shot(id));
     C.read = read0;
     if (id === 'b2') {
-      C.read = () => ({ ...read0(), gas: 1 });
+      K.again();
+      // steady along the middle of the road, over the cones
+      C.read = () => ({ ...read0(), gas: C.body.u < 9 ? 1 : 0, brake: 0, steer: Math.max(-1, Math.min(1, -(C.body.lat - 0) * 0.15 - C.body.psi * 2)) });
       until(() => K.run.hits > 1 || K.phase === 'done', 20);
       step(0.25);
       await shot('hud');
