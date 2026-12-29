@@ -534,6 +534,24 @@ const R = {
     parts: { engine: 2, tyres: 2, suspension: 1, brakes: 1 },
     from: 3,
   },
+  // the long way home (js/cars/miyabi.js): in no event. from: the chapter she is first out on the loop
+  chiaki: {
+    ...rival(
+      'Chiaki Mikage',
+      '御影千秋',
+      'Velvet Hour',
+      'miyabi',
+      5,
+      1,
+      0,
+      0,
+      0.95,
+      'I close the club at three and take the long way home. Stay with me in fifth, if you have one.',
+      'You went by where I hum the last song. Nobody does that. I shall have to learn a quicker one.',
+    ),
+    parts: { engine: 2, turbo: 2, tyres: 2, brakes: 2, suspension: 1 },
+    from: 4,
+  },
 };
 export const RIVALS = Object.fromEntries(Object.entries(R).map(([id, r]) => [id, { id, ...r }]));
 

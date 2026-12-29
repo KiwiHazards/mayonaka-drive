@@ -102,6 +102,12 @@ const TALK = {
     'Forty years she and I have practised that. Come again.',
     'A Fubuki. Then you know about cold mornings.',
   ),
+  chiaki: talk(
+    'Good evening. Mind the paint, it has had a longer night than you.',
+    'You went by on the long straight. I poured myself the good one afterwards.',
+    'Fifth gear is patience. Come and sit in it some time.',
+    'A Miyabi. Then you also dislike arriving.',
+  ),
   sayo: talk(
     'Stay a while. The moon is doing something.',
     'I have been thinking about that corner all week.',

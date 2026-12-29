@@ -133,6 +133,7 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/wanted.mjs [RUNS=300] [SEED=1]`, `tools/page/wanted.js PART=flow\|shots` | Bounty and the wanted board. Node: bounty from random reports, the levels and how many chases they take, every prize exactly once, tools no worse and `TOOLS` untouched, the board over months and chapters, who leaves a message, old and broken saves, `reads`, the police boxes 30 m clear of everything else at a kerb, no chance drawn (exits with 1). In the game: caught and away, the card, nothing under it (run it with TOUCH=1 at both phone sizes too), an event gives nothing, two decoys, the board and the frame at the bar, Records, the boxes (nothing of the world inside, seen from the lane, one mesh, painted again only for a change), the message; stills |
 | `tools/page/wangan.js PART=way\|drive\|fast\|memory\|events\|shots SPEED=60 TIMES=5 ONLY=03-toll,06-tube` | The Wangan line in the game: out by the slip road and back by the tunnel in every lane; the whole road both ways in traffic and flat out (bad values, leaving the road, cars in one another, lorries out of the kerb lane, draw calls and triangles every 400 m against 550 and 1.1 M, the longest frame of building); in and out TIMES times with every geometry that stays on the card named; the three traps and two events driven; stills |
 | `tools/places.mjs`, `tools/net.mjs`, `tools/ramps.mjs` | Now also: the Wangan's length, lanes, heights and bends, its one-way joint and its events' distances, the slip road between two worlds |
+- none
 | `tools/sheet.py`, `tools/diff.py` | Contact sheet, image difference |
 
 A headless browser renders at about 1 fps, so fades and countdowns take many real seconds: wait for state, never for time, or step the campaign by hand with `camp().update(1/60)`. `?dev` in the URL turns the loop off. It cannot judge real frame rate, sound or handling feel: say so instead of guessing.
@@ -310,6 +311,8 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 | js/wangan.js | The Wangan line as data (Node too): `PLACE` (where everything stands, by metres from the city), `ISLE` (the toll islands), `LINK` (the slip road from Odaiba), the road itself from `farRoad` |
 | js/districts/wangan.js | What stands along it, each piece a generator that builds a little a frame: `first` (every sign drawn once), `part(ctx, a, b)` (calls the pieces for a stretch), `planes` (four from a pool), `done` (slip road end, what is hidden when far off). `DRESS` is what js/districts/far.js is given |
 | js/ramps.js `link`, js/onramps.js | A slip road may now join two worlds: an exit on one road and an entry on another that share one covered bend (`X.far`). The four in the city are `RAMPS.filter(x => !x.far)` |
+| js/cars/inazuma.js, js/cars/miyabi.js, js/cars/yadokari.js | The three new cars of part C, each a record with its body, wheels, cabin and event |
+| js/fleet.js | `tall` in a car's record (metres) becomes `h.tall` of the built car: js/main.js hands it to the cameras as it does a borrowed lorry's |
 
 ## Things that bite
 - Menu colours: write `var(--ui-row, #2b2340)` in the menu CSS, not the bare colour: styles/city.css sets them for `.cm[data-look]`, and a new screen gets them by itself.
@@ -523,6 +526,23 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 - The slip road's covered bend has a radius of 90 m: an automatic driver takes it at 27 m/s or less, and the tunnel home at 40.
 - The planes' height is given over the road at s 3900; nothing taller than a lamp post may stand under their way down (lat 3600 to −640 there).
 - New signs out there: their characters must be in the `jp` string (`方頭` were added).
+- A record's `tall` lifts the outside cameras only in the campaign, and for whichever car stands in the hero's place
+  (`hero` in js/main.js). A car taken in traffic has its own (`camp.jump.tall`), which comes first. With a test drive or
+  the school's car it was not tried.
+- A loop race with `fleet` takes its rivals' strength from `skills: { id: n }` (or `skill`) on the event: `keen` is read
+  only by street races. In `miyabi1` they are 0.78, 0.8 and 0.83.
+- The automatic driver of page/events.js is a poor yardstick for a loop race: at 0.9 it is last in `race4` in a stock
+  Suisei by 230 to 660 m, and in the Miyabi it touches a wall ten to thirteen times a lap.
+- Bought side skirts stand 8 cm out from the flank. A body whose arches flare less than about 0.025 is narrower than its
+  skirts by more than `page/car.js` allows ("parts fitted"): the Miyabi's `flare` is 0.03 for that.
+- A one-box van is drawn with `bed: true` and `cowl` as the Hakobi is, though it has no bed: that only means no bonnet and
+  boot lines. Its door's shut line runs round the front arch and is drawn in its own `detail`.
+- `node tools/car.mjs browser ID PART=sound` writes every voice once, at that voice's own redline, as
+  `tools/out/car-voice-NAME-wav.png`: there is no file per car.
+- `tools/shot.mjs` with `d: 5` did not show Hoshimi Parking (it showed a ring road): for the car park use `C.put(5, s, lat)`
+  in a page script. Why was not looked into.
+- `page/garage.js`, `page/drift.js` and `page/passruns.js` give the player fixed cars: for another car a copy with
+  `career.addCar` was used (not committed).
 - A placeholder cars file (cars-stub.js) and districts/stub.js document the interfaces; 2d-prototype/ is the first version, kept for reference.
 
 ## Saving usage

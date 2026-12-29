@@ -37,7 +37,7 @@ Plans for the next features, taken from the best racing games and some that are 
 | 50 | [Lucky cats](50-lucky-cats.md) | small | done |
 | 51 | [Night cups](51-night-cups.md) | big | done |
 | 52 | [Test drives, the dyno, selling a car](52-test-drive.md) | medium | done |
-| 53 | [The car plan](53-car-plan.md) | very big, in six parts | parts A and B built (docs/reports/53a.md, 53b.md: three of the twelve cars), parts C to F not begun |
+| 53 | [The car plan](53-car-plan.md) | very big, in six parts | parts A, B and C built (docs/reports/53a.md, 53b.md, 53c.md: six of the twelve cars), parts D to F not begun |
 | 54 | [Hot pursuit, the second pack](54-hot-pursuit-2.md) | very big, in seven parts | parts A and B built (docs/reports/54a.md, 54b.md), parts C to G not begun |
 
 **Being built now (December 2026):** the owner asked for all of them except 33 and 40, and for no work on gamepads beyond keeping what works. Agents follow [agents.md](agents.md); order: 41, 42, 30, 25, then 23, 39, 34, 24, 32, 27, then 28, 35, 31, 36, 38, then 37, 29, 43, 44.

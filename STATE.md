@@ -14,6 +14,35 @@ Newest part: lessons and How to play, a clean screen while driving, the race map
 
 
 
+## Three more new cars and a rival (task 53, part C)
+
+Harbour Motors sells three more new cars. Each has its own body, wheels, cabin, engine swap, car book page and one event that
+only it may enter (at the end of EVENTS, `beside` and `late`: needed for nothing).
+
+| Car | What | Class, rating | Price | From | Lap, average driver | Voice | Event |
+|---|---|---|---|---|---|---|---|
+| Kitano Inazuma 4WD 北野イナズマ4WD (`inazuma`, 14) | short rally saloon, box arches, mud flaps, two yellow lamps on the bumper, a flap on the roof, four-wheel drive | B 554 | ¥4,300,000 | chapter 3 | 114.4 s (Suisei, best of B: 106.1) | `four` | `inazuma1` Special stage: up the pass in the rain against the clock |
+| Ginza Miyabi GT 銀座 雅 GT (`miyabi`, 15) | long, low, heavy twin-turbo grand tourer, no pillar between the side windows, two colours, rear drive | B 585 | ¥6,400,000 | chapter 4 | 114.1 s | `six` | `miyabi1` Grand touring: four Miyabi, one lap of the ring from Shinjuku |
+| Hayama Yadokari 葉山ヤドカリ (`yadokari`, 16) | lowered one-box van, engine under the seats, driver over the front wheels, rear drive | C 387 | ¥1,120,000 | chapter 2 | 125.6 s (Kagero, best of C: 117.2) | `triple` | `yadokari1` Shell game: a drift on the bridge |
+
+- The Inazuma is the wet and winter car: 162 kW, 1,190 kg, grip 1.2, four-wheel drive, only 226 km/h. Its tail lamps are red
+  outlines with the small lamps inside, its wheels six gold spokes. Cabin: three more dials in a pod, a trip meter, bucket seats.
+- The Miyabi is the expressway car: 206 kW, 1,560 kg, 282 km/h, `steer` 0.9. Six small lamps in a band of dark glass across
+  the nose, three red lines across the tail, disc wheels. Cabin: a band of dark glass with light bars across the dashboard,
+  ten sliders, a telephone, buttoned velour. Its ride counts as soft and comfortable for the taxi.
+- The Yadokari is the drift van: 132 kW, 1,160 kg, `slide` 1, 1.78 m tall and 1.6 m wide. Two square lamps a side in a black
+  mask, tall tail lamps beside the rear glass, a round window in the blind side, a sunset stripe, a ladder, steel wheels in
+  the body's colour. Cabin: an upright dashboard close under the screen, a big thin wheel, the gear lever on the column, a
+  bead seat cover, a futon and a board in the back. Its record has `tall: 0.3`: the outside cameras look that much higher.
+- No voice of `UNHEARD` was used (flat6, v8 and v12 are still without a car). The swaps: Inazuma `four`, Miyabi `vee`,
+  Yadokari `rotary`.
+- Chiaki Mikage 御影千秋 (`chiaki`, crew Velvet Hour) drives a tuned Miyabi GT (rated A 696). She is in no event: `from: 4` on
+  her row puts her out on the loop for highway battles in chapters 4 and 5, at the car meets, among those who offer pink
+  slips, and she writes messages with a rematch on the Shinjuku expressway. She has a portrait in js/cup-faces.js, lines at
+  the meets, three lines as a car's old owner and one at dawn.
+- Left out: "three found on the road" (no barn find of these cars). The Miyabi's event is on the ring, not on the Chuo
+  Expressway.
+
 ## The Wangan line (task 45, part C)
 - The Wangan line (湾岸線, `di` 7, road `wangan`, js/wangan.js) is the first new place of the big map: 14.5 km from Tokyo
   Bay towards Yokohama, 13.9 km of it open, three lanes each way (20.3 m between the walls), bends of 1500 m and wider,

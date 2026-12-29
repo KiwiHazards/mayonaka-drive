@@ -13,3 +13,6 @@ export { default as shinkiro } from './shinkiro.js';
 export { default as kamome } from './kamome.js';
 export { default as kirara } from './kirara.js';
 export { default as fubuki } from './fubuki.js';
+export { default as inazuma } from './inazuma.js';
+export { default as miyabi } from './miyabi.js';
+export { default as yadokari } from './yadokari.js';
