@@ -1,0 +1,125 @@
+// The police garage on the screen: which car, on a night patrol's card, and the upgrades with their own panel. Rules and prices are in js/force.js.
+import { UNITS, UPGRADES, KEYS, TOP, level, price, medals, open, unitFor } from './force.js';
+
+/** On a night patrol's card. kit: { h, button, career, sound, go, render(focus), patrols } */
+export function forceRow(e, { h, button, career, sound, go, render, patrols }) {
+  if (e.type !== 'patrol') return [];
+  const st = career.state,
+    own = e.unit || 0,
+    now = unitFor(st, e, patrols),
+    u = UNITS[now],
+    n = KEYS.reduce((a, k) => a + level(st, k), 0);
+  return [
+    h(
+      'div',
+      { class: 'cm-trunk' },
+      h('p', { class: 'cm-note', text: 'Your car tonight:' }),
+      h(
+        'div',
+        { class: 'cm-actions' },
+        UNITS.map((x, i) => {
+          const ok = open(st, i, patrols, own);
+          return button(
+            x.name,
+            () => {
+              if (i === now) return;
+              career.chooseForce(i === own ? '' : x.id);
+              sound('ok');
+              render('unit-' + x.id);
+            },
+            {
+              'data-k': 'unit-' + x.id,
+              'aria-pressed': String(i === now),
+              title: x.text,
+              ...(ok
+                ? {}
+                : { 'aria-disabled': 'true', why: `Opens after ${x.need} night ${x.need === 1 ? 'patrol' : 'patrols'} with a medal` }),
+            },
+          );
+        }),
+      ),
+      h('p', { class: 'cm-note' }, h('b', { text: u.name + '. ' }), u.text),
+      button(
+        ['Police garage ', h('small', { text: n ? `${n} of ${KEYS.length * TOP} steps done` : 'Upgrades for the police cars' })],
+        () => {
+          sound('ok');
+          go('force');
+        },
+        { 'data-k': 'force' },
+      ),
+    ),
+  ];
+}
+
+/** The panel. kit: { h, panel, row, button, buy, payBar, attempt, yen, career, sound, back, sel, patrols } */
+export function forceScreen({ h, panel, row, button, buy, payBar, attempt, yen, career, sound, back, sel, patrols }) {
+  const st = career.state,
+    fact = (a, b) => h('div', {}, h('dt', { text: a }), h('dd', { text: b })),
+    at = UPGRADES[sel.force] ? sel.force : KEYS[0],
+    got = medals(st, patrols);
+  return panel(
+    'side',
+    'Police garage',
+    '警察車庫',
+    [
+      h('p', {
+        class: 'cm-note',
+        text: 'Sergeant Okabe has the key and no budget. What you pay for here is on every police car you drive, on every night patrol.',
+      }),
+      ...KEYS.map(k => {
+        const U = UPGRADES[k],
+          n = level(st, k),
+          p = price(st, k);
+        return row(
+          k,
+          k === at,
+          () => {
+            sel.force = k;
+            sel.draw();
+          },
+          U.name,
+          n ? `Step ${n} of ${TOP}` : 'As it left the factory',
+          h(
+            'span',
+            { class: 'fo-steps', 'aria-hidden': 'true' },
+            Array.from({ length: TOP }, (_, i) => h('i', { class: i < n ? 'on' : '' })),
+          ),
+          () => [
+            h('p', { text: U.text }),
+            h(
+              'dl',
+              { class: 'cm-facts' },
+              fact('Now', n ? `${U.step[n - 1]} ${U.unit}` : 'Standard'),
+              p ? fact('Next', `${U.step[n]} ${U.unit}`) : null,
+            ),
+            p
+              ? button(
+                  `Buy ${yen(p)}`,
+                  () =>
+                    buy(`${U.name}, step ${n + 1}`, p, () => attempt(career.buyForce(k), `${U.name}: step ${n + 1} fitted`), {
+                      key: 'buy-' + k,
+                    }),
+                  {
+                    class: 'cm-primary',
+                    'data-k': 'buy-' + k,
+                    ...(st.cash < p ? { 'aria-disabled': 'true', why: 'Not enough money' } : {}),
+                  },
+                )
+              : h('p', { class: 'cm-note', text: 'As good as it gets.' }),
+          ],
+        );
+      }),
+      h('h3', {}, 'Cars ', h('small', { lang: 'ja', text: '車両' })),
+      ...UNITS.map(u =>
+        h(
+          'p',
+          { class: 'cm-note' },
+          h('b', { text: u.name + ' ' }),
+          h('small', { lang: 'ja', text: u.jp + ' ' }),
+          got >= u.need ? u.text : `Opens after ${u.need} night ${u.need === 1 ? 'patrol' : 'patrols'} with a medal. You have ${got}.`,
+        ),
+      ),
+    ],
+    payBar() || button('Back', () => back(), { 'data-k': 'back' }),
+  );
+}

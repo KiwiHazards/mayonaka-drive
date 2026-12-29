@@ -226,6 +226,7 @@ function world() {
       P: { horn: () => stats.horn++, whoosh: () => stats.whoosh++ },
     },
     crash: () => stats.hits++,
+    jump: {}, // nobody has jumped into another car
     bump: Campaign.prototype.bump,
     drop: Campaign.prototype.drop,
     feat: () => stats.near++,

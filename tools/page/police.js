@@ -173,7 +173,12 @@ if (what === 'notice') {
     ['far over, patrol 160 m away', 0, 140, -2.1, false, 160],
     ['slide only', 0, 80, -2.1, false, 45, () => (b.w = Math.sin(P.time * 2) * 5)],
     ['near miss only', 0, 80, -2.1, false, 45, () => C.feat('Near miss', 100, true)],
-    ['hits a car', 0, 80, -2.1, true, 45, () => (C.hitCar = 5)],
+    ['hits a car', 0, 80, -2.1, true, 45, () => (C.hitCar = 8)],
+    ['scrapes a car', 0, 80, -2.1, false, 45, () => (C.hitCar = 5)],
+    ['far over, coming up 70 m behind him', 0, 140, -2.1, false, 70],
+    ['far over, 60 m in front of him', 0, 140, -2.1, true, -60],
+    ['far over at a speed check', 0, 140, -2.1, true, 60, u => (u.t.parked = true)],
+    ['braked in time', 0, 90, -2.1, false, 60, u => (u.t.parked = true)],
     ['a quiet part, 45 m', 0, 62, -2.1, false, 45, () => (C.career.state.cars[C.career.state.current].mods = ['scanner'])],
     ['turning plate, 45 m', 0, 62, -2.1, false, 45, () => (C.career.state.cars[C.career.state.current].mods = ['plate'])],
     ['turning plate, 15 m', 0, 62, -2.1, true, 15, () => (C.career.state.cars[C.career.state.current].mods = ['plate'])],
@@ -193,7 +198,7 @@ if (what === 'notice') {
         // keep everybody else and the distance out of it
         for (const t of C.E.traffic) if (t !== u.t) t.on = false;
         if (P.state === 'calm' && u.t.on) u.t.s = b.s + ds;
-        extra?.();
+        extra?.(u);
         hit ||= P.state === 'chase'; // no warning first
         return hit;
       });
@@ -201,20 +206,19 @@ if (what === 'notice') {
     }
     out.push(`${(want ? n === 3 : n === 0) ? 'ok  ' : 'BAD '} ${name}: noticed ${n} of 3`);
   }
-  // three hard knocks with nobody in uniform about
+  // three hard knocks with nobody in uniform about: no chase out of nowhere, only an earlier patrol
   P.enabled = true;
   go(0, 'roppongi', 700, -2.1, 25);
   for (const u of P.units) if (u.busy) P.dismiss(u);
   P.patrol = null;
-  P.wait = 99;
+  P.wait = 200;
   hold(80, -2.1);
-  let n = 0,
-    k = 0;
-  run(12, () => {
-    if (k++ % 90 === 0 && P.state === 'calm') ((C.hitCar = 5), n++);
+  let k = 0;
+  run(8, () => {
+    if (k++ % 90 === 0 && k < 200) C.hitCar = 5;
     return P.state === 'chase';
   });
-  out.push(`${P.state === 'chase' && n === 3 ? 'ok  ' : 'BAD '} somebody calls them after ${n} knocks: ${P.state}`);
+  out.push(`${P.state === 'calm' && P.wait < 125 && P.wait > 100 ? 'ok  ' : 'BAD '} somebody calls them after three knocks: ${P.state}, the next patrol in ${P.wait.toFixed(0)} s`);
   // how a chase grows: seconds until each heat, and how many cars are after you, with nothing hit
   go(1, 'shinjuku', 500, -2.1, 25);
   patrol(45);

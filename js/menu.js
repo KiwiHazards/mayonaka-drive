@@ -34,6 +34,7 @@ import { zoneRecords } from './zones-world.js';
 import { schoolPause, schoolRecords, schoolResult, schoolScreen } from './school-ui.js';
 import { isPrize, paintsOf } from './school.js';
 import { TOOLS, POLICE, trunk } from './toolbox.js';
+import { forceRow, forceScreen } from './force-ui.js';
 import { meetScreens } from './meet.js';
 import {
   GAUGES,
@@ -1347,25 +1348,32 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       }),
     messages: () => mailScreen(mailKit()),
     mailResult: r => mailResult(r, mailKit()),
+    force: () => forceScreen(forceKit()),
     cups: () => cupScreen(cupKit()),
     cupResult: r => cupResult(r, cupKit()),
     event(id) {
       const e = eventById(id),
         st = career.status(id),
         can = career.eligible(id);
-      return panel('card', e.name, e.jp, eventDetail(e, st, true).concat(trunkRow(e), ghostRow(e, { h, button, career, sound, render })), [
-        button(
-          'Start',
-          () => {
-            sound('ok');
-            close();
-            act('startEvent', id);
-          },
-          { class: 'cm-primary', 'data-k': 'start', 'data-first': true, 'aria-disabled': can.ok ? null : 'true', why: can.why },
-        ),
-        !can.ok && st.status !== 'locked' ? button('Garage', () => go('garage'), { 'data-k': 'garage' }) : null,
-        button('Not now', () => back(), { 'data-k': 'no' }),
-      ]);
+      return panel(
+        'card',
+        e.name,
+        e.jp,
+        eventDetail(e, st, true).concat(forceRow(e, forceKit()), trunkRow(e), ghostRow(e, { h, button, career, sound, render })),
+        [
+          button(
+            'Start',
+            () => {
+              sound('ok');
+              close();
+              act('startEvent', id);
+            },
+            { class: 'cm-primary', 'data-k': 'start', 'data-first': true, 'aria-disabled': can.ok ? null : 'true', why: can.why },
+          ),
+          !can.ok && st.status !== 'locked' ? button('Garage', () => go('garage'), { 'data-k': 'garage' }) : null,
+          button('Not now', () => back(), { 'data-k': 'no' }),
+        ],
+      );
     },
     slip(rivalId) {
       const c = slipCard(career, rivalId),
@@ -1683,6 +1691,17 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
   const cupKit = () => ({ ...mailKit(), say, pop });
 
   // what finds-ui.js needs to draw its parts of these menus
+  /** For js/force-ui.js */
+  const forceKit = () => ({
+    ...{ h, button, panel, row, buy, payBar, attempt, yen, career, sound, go },
+    back: () => back(),
+    render: k => {
+      lastFocus = k;
+      render();
+    },
+    patrols: EVENTS.filter(x => x.type === 'patrol'),
+    sel: Object.assign(sel, { draw: () => render() }),
+  });
   const findsKit = () => ({ career, button, panel, row, attempt, yen, sound, gps, go, pop, price: m => CAR_STATS[m].price });
 
   /** While a car is on the line there is no garage, map or restart, and leaving takes two presses */
@@ -1913,7 +1932,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
         { class: 'cm-meta' },
         h('span', { class: 'cm-tag' }, icon(e.type), e.boss ? 'Boss duel' : typeName(e)),
         h('span', {
-          text: `${DISTRICTS[e.di]?.name || (e.road === 'pass' ? 'Tsukimi Pass' : e.road === 'garage' ? 'Hoshimi Parking' : 'City centre')}${e.to && !e.city ? ' to ' + e.to.name : ''} · ${e.laps ? (e.laps === 1 ? '1 lap, ' : e.laps + ' laps, ') : ''}${e.rounds ? e.rounds + ' laps, ' : ''}${e.heat ? 'Heat ' + e.heat : e.runners ? (e.unit ? 'Interceptor' : 'Patrol car') : e.limit ? e.limit + ' seconds' : km(eventLength(e))} · ${e.only ? `${CAR_STATS[e.only].name} only` : e.least ? `Class ${e.least} only` : e.cls ? 'Class ' + e.cls + ' or lower' : e.runners ? 'No car of yours needed' : 'Any class'}${e.rain ? ' · Rain' : ''}${e.open ? ' · ' + e.checks.length + ' lights, any way' : ''}${e.closed ? ' · Streets closed' : ''}${e.dark ? ' · Blackout' : ''}`,
+          text: `${DISTRICTS[e.di]?.name || (e.road === 'pass' ? 'Tsukimi Pass' : e.road === 'garage' ? 'Hoshimi Parking' : 'City centre')}${e.to && !e.city ? ' to ' + e.to.name : ''} · ${e.laps ? (e.laps === 1 ? '1 lap, ' : e.laps + ' laps, ') : ''}${e.rounds ? e.rounds + ' laps, ' : ''}${e.heat ? 'Heat ' + e.heat : e.runners ? 'Police car' : e.limit ? e.limit + ' seconds' : km(eventLength(e))} · ${e.only ? `${CAR_STATS[e.only].name} only` : e.least ? `Class ${e.least} only` : e.cls ? 'Class ' + e.cls + ' or lower' : e.runners ? 'No car of yours needed' : 'Any class'}${e.rain ? ' · Rain' : ''}${e.open ? ' · ' + e.checks.length + ' lights, any way' : ''}${e.closed ? ' · Streets closed' : ''}${e.dark ? ' · Blackout' : ''}`,
         }),
       ),
       h('p', { text: e.blurb }),
@@ -1990,7 +2009,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
   };
   /** A line from someone, with their name. who: a rival's id, or {name} */
   const said = (text, who) => h('blockquote', {}, h('p', { text }), h('cite', { text: (RIVALS[who] || who).name }));
-  /** On a night patrol's card: which two of the three tools go into the police car */
+  /** On a night patrol's card: which two of the five tools go into the police car */
   const trunkRow = e =>
     e.type !== 'patrol'
       ? []
@@ -1998,7 +2017,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
           h(
             'div',
             { class: 'cm-trunk' },
-            h('p', { class: 'cm-note', text: 'In the boot, two of three:' }),
+            h('p', { class: 'cm-note', text: 'In the boot, two of five:' }),
             h(
               'div',
               { class: 'cm-actions' },

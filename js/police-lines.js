@@ -2,10 +2,12 @@
 // {car} white Tsubame   {road} Hibiya-dori   {way} north   {kmh} 164   {dist} 350   {unit} Car 12   {n} a count   {side} left
 // Short and dry. A filled line may be no longer than FIT (tools/chase.mjs): it has to fit beside the road on a phone.
 
-/** Call signs: patrol cars by number, the quick ones by name */
+/** Call signs: patrol cars by number, the quick ones by name. In the order of js/squad.js */
 export const UNITS = [
   ['Car 11', 'Car 14', 'Car 17', 'Car 21', 'Car 23'],
   ['Hayate 1', 'Hayate 2', 'Hayate 3'],
+  ['Shippu 1', 'Shippu 2'],
+  ['Kage 1', 'Kage 2'],
 ];
 /** What a ring road is called on the air; streets downtown have their own names */
 export const ROADS = {
@@ -30,6 +32,17 @@ export const LINES = {
     '{unit}: lamps on. He saw me and went.',
     'HQ: {car} failed to stop. Who is near?',
     '{unit}: after a {car}. {kmh} and rising.',
+  ],
+  startCamp: [
+    '{unit}: speed check, {kmh} on {road}. 追跡.',
+    '{unit}: {kmh} past my nose. Pulling out.',
+    'HQ: speed check on {road} has one. {kmh}.',
+    '{unit}: that was {kmh}. Going after him.',
+  ],
+  startPlain: [
+    '{unit}: 覆面. {car}, {kmh}. Lamp is up.',
+    '{unit}: he went right past me. {kmh}.',
+    '{unit}: he does not know yet. Lamp on.',
   ],
   wave: [
     'HQ: next cars, he is yours. {road}, {way}.',
@@ -79,6 +92,15 @@ export const LINES = {
     '{unit}: I will take his side.',
     '{unit}: move over. I have the speed.',
   ],
+  join2: [
+    '{unit}: 疾風, coming through. Clear the lane.',
+    '{unit}: I am as fast as he is.',
+    '{unit}: special unit is on {road}.',
+    '{unit}: 了解. This one is mine.',
+  ],
+  aim: ['{unit}: lining him up. Hold still.', '{unit}: engine lock, almost.', '{unit}: he is in my lamps. Locking.'],
+  lock: ['{unit}: his engine is off. Close in.', '{unit}: locked. He is rolling.'],
+  tracker: ['{unit}: tracker is on him.', 'HQ: we have his signal. Follow it.', '{unit}: tagged. He can hide all he likes.'],
   knock: ['{unit}: he hit me!', '{unit}: contact. He is ramming.', '{unit}: he drove into me.', 'HQ: he is using the car as a weapon.'],
   crash: [
     '{unit}: he hit a car. Still going.',
@@ -191,6 +213,8 @@ export const LINES = {
   mySpikes: ['HQ: strip is down. Drive him over it.', 'HQ: spikes out. 了解.'],
   myBlock: ['HQ: road block is on its way.', 'HQ: two cars will cross ahead of him.'],
   myLamp: ['Sora 1: lamp is on him.', 'Sora 1: I see him. Follow my lamp.'],
+  myLock: ['HQ: his engine is out. Go.', 'HQ: he is rolling. Box him in.'],
+  myTracker: ['HQ: we have his signal. 了解.', 'HQ: tracker works. He is on the map.'],
   hisJammer: ['HQ: ... breaking up ... say again.', 'HQ: he is jamming us.'],
   hisPulse: ['HQ: your engine? He has a pulse.', 'HQ: he cut you out. Get it started.'],
   hisDecoy: ['HQ: two sets of lamps. Which is he?', 'HQ: careful, one of those is a decoy.'],

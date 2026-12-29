@@ -1327,6 +1327,18 @@
     display: none; /* the button says it: js/thumbs.js */
   }
 }
+.fo-steps {
+  display: inline-flex;
+  gap: 4px;
+}
+.fo-steps i {
+  width: 12px;
+  height: 6px;
+  background: rgb(255 255 255 / 0.16);
+}
+.fo-steps i.on {
+  background: #ff5a48;
+}
 .cm-trunk .cm-btn[aria-pressed='true'] {
   box-shadow: inset 0 -3px 0 var(--vfd);
 }
@@ -1714,13 +1726,13 @@
 .hud-siren i + i {
   background: #3f8cff;
 }
-.hud-law:is([data-state='chase'], [data-state='held']) .hud-siren i {
+.hud-law:is([data-state='chase'], [data-state='held'], [data-state='lock']) .hud-siren i {
   animation: hud-siren 1s steps(1) infinite;
 }
-.hud-law:is([data-state='chase'], [data-state='held']) .hud-siren i + i {
+.hud-law:is([data-state='chase'], [data-state='held'], [data-state='lock']) .hud-siren i + i {
   animation-delay: -0.5s;
 }
-.hud-law:is([data-state='chase'], [data-state='held']) {
+.hud-law:is([data-state='chase'], [data-state='held'], [data-state='lock']) {
   animation: hud-law 1s steps(1) infinite;
 }
 @keyframes hud-siren {
@@ -1791,6 +1803,12 @@
 }
 .cm-hud .hud-law[data-state='held'] .hud-gauge i {
   background: #ff4438;
+}
+.cm-hud .hud-law[data-state='lock'] .hud-gauge i {
+  background: #6ad8ff;
+}
+.hud-law[data-state='lock'] b {
+  color: #a9e8ff;
 }
 .hud-law[data-state='held'] b {
   color: #ff9d8a;
