@@ -1360,7 +1360,7 @@ export class Campaign {
     if (this.mode === 'run') this.time += dt;
     if (this.duo) return this.duo.step(dt, run);
     if (S.di === PASS && this.rivals.length) return passRace(this, dt, run);
-    if (farOf(S.di)) return; // nobody races out there yet
+    if (farOf(S.di)) return this.mode === 'run' ? this.rules(dt) : undefined; // nobody races out there yet: you and the clock
     let ahead = 0;
     this.draft = 0;
     if (this.ramps.on) return;

@@ -39,10 +39,12 @@ export const PLACE = {
   daikoku: 12950, // the way off to Daikoku pier will leave here, on the left
   shut: LEN - TUN - 72, // the road goes no further yet: the coast road begins behind this wall
   gantries: [1050, 2900, 4900, 6640, 8700, 11050, 12500],
-  traps: [3600, 7700, 10150],
+  traps: [3600, 5925, 10150],
 };
 /** The toll gate's islands: one in the middle and one on each lane line, short and narrow, a booth on each */
-const ISLE = [-7.05, -3.75, 0, 3.75, 7.05].map(l => [PLACE.toll - 7, PLACE.toll + 7, l - (l ? 0.3 : 0.45), l + (l ? 0.3 : 0.45)]);
+export const ISLE = [-7.05, -3.75, 0, 3.75, 7.05].map(l => [PLACE.toll - 7, PLACE.toll + 7, l - (l ? 0.3 : 0.45), l + (l ? 0.3 : 0.45)]);
+// (and, last in the list, the low wall between the two ways on the bridges: nowhere else, and never in a tunnel)
+ISLE.push([PLACE.bridge[0] - 60, PLACE.bridge[1] + 60, -0.22, 0.22]);
 /** The slip road from Tokyo Bay (js/ramps.js `link`): off the boulevard on Odaiba, round a covered bend, on to the kerb lane here */
 export const LINK = {
   id: 'wangan',

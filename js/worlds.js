@@ -17,6 +17,7 @@ export const KEEP = 2, // places of the big map alive at once: the one you are i
   SPARE = 5.5, // and the seconds of driving added to that
   EASY = 3, // milliseconds a frame for building while there is time
   HURRY = 12, // and when the player is nearly there
+  LATE = 30, // and when he stands where nothing is built yet: put there behind a fade, by an event or the map
   AWAY = 20, // seconds out of a place before it may be taken down
   FRAME = 1; // what a step yields to say: no more this frame
 
@@ -102,6 +103,7 @@ export function createWorlds({ scene, world, warm, compile, draw, now, memory })
       }
       yield* upload(w, di, r.value);
       for (const o of r.value) o.visible = true;
+      w.added?.(r.value);
       w.built = (w.built || 1) + 1;
     }
   }
@@ -207,7 +209,7 @@ export function createWorlds({ scene, world, warm, compile, draw, now, memory })
         const j = jobs[p.di];
         if (S.di === p.di) {
           seen[p.di] = T;
-          if (j && !j.done) work(p.di, EASY);
+          if (j && !j.done) work(p.di, world[p.di]?.reach < b.s + 900 ? LATE : EASY);
           continue;
         }
         const { d, toward } = S.di > 5 || !ROAD[camp.road] ? { d: Infinity, toward: false } : toJoint(p, camp.road, b.s, face),

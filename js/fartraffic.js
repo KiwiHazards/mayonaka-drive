@@ -17,7 +17,7 @@ export function farTraffic(camp, dt) {
     away = camp.ramps.ghost(), // the player is on a slip road beside it: the others see him far to the side
     b = away || camp.body,
     face = Math.cos(b.psi) < 0 ? -1 : 1,
-    dens = camp.mode === 'show' ? 0 : camp.nights.dens * 0.85,
+    dens = camp.mode === 'show' ? 0 : camp.ev ? (camp.ev.traffic ?? 0.5) : camp.nights.dens * 0.85,
     max = Math.round(traffic.length * dens),
     lo = (far.from ?? 0) + 6,
     hi = (far.till ?? R.len + 4) - 6;
@@ -25,7 +25,7 @@ export function farTraffic(camp, dt) {
   for (const t of traffic) if (t.on) n++;
   const index = t => clamp(Math.round((Math.abs(t.lane) - FIRST) / LANE), 0, far.lanes(t.s) - 1),
     big = t => t.len > 6, // lorries and buses keep to the kerb lane
-    gate = s => far.blocks.some(k => s > k[0] - 90 && s < k[1] + 40); // between a toll gate's islands nobody changes lanes
+    gate = s => far.blocks.some(k => k[1] - k[0] < 60 && s > k[0] - 90 && s < k[1] + 40); // between a toll gate's islands nobody changes lanes
   for (const t of traffic) {
     if (!t.on) {
       if (t.taken || camp.mode === 'grid' || n >= max || Math.random() > dt * 2.6) continue;

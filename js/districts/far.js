@@ -171,7 +171,8 @@ export const landY = (s, side, k, r) =>
   (r > 0 ? FLAT[k] + (UP[k] - FLAT[k]) * r : FLAT[k] + (DROP[k] - FLAT[k]) * -r) +
   ROUGH[k] * (noise(s / 90 + k * 7.3, side * 3 + 11) - 0.5 + 0.5 * (noise(s / 23, side + k) - 0.5));
 /** The land on both sides, out to 300 m: lit by the sky only. shape(s, side): -1 to 1. tone(s, side, k): its colour */
-function* land(ctx, from, to, shape, tone) {
+/** height(s, side, k, r): its own profile in place of landY; base(s): what it hangs from in place of the road's height */
+function* land(ctx, from, to, shape, tone, height = landY, floor = null) {
   const { far, lands } = ctx,
     { path, half } = far,
     I = new THREE.Matrix4(),
@@ -190,7 +191,8 @@ function* land(ctx, from, to, shape, tone) {
           rx = Math.cos(p.a) * side,
           rz = Math.sin(p.a) * side,
           w = half(s, side),
-          ys = DIST.map((_, k) => landY(s, side, k, r));
+          y0 = floor ? floor(s) : p.y,
+          ys = DIST.map((_, k) => height(s, side, k, r));
         for (let k = 0; k < n; k++) {
           const d = w + DIST[k],
             lo = Math.max(0, k - 1),
@@ -198,14 +200,14 @@ function* land(ctx, from, to, shape, tone) {
             sl = (ys[hi] - ys[lo]) / (DIST[hi] - DIST[lo]),
             l = Math.hypot(1, sl);
           m.set(tone(s, side, k, r), 0, 0, 0, 0);
-          const v = m.vert(p.x + rx * d, p.y + ys[k], p.z + rz * d, (-sl * rx) / l, 1 / l, (-sl * rz) / l);
+          const v = m.vert(p.x + rx * d, y0 + ys[k], p.z + rz * d, (-sl * rx) / l, 1 / l, (-sl * rz) / l);
           if (!k) base.push(v);
         }
         if (i)
           for (let k = 0; k + 1 < n; k++) {
             const a = base[i - 1] + k,
               b = base[i] + k;
-            side > 0 ? m.i.push(a, b, a + 1, a + 1, b, b + 1) : m.i.push(a, a + 1, b, a + 1, b + 1, b);
+            side < 0 ? m.i.push(a, b, a + 1, a + 1, b, b + 1) : m.i.push(a, a + 1, b, a + 1, b + 1, b); // (seen from above)
           }
       }
     }
@@ -301,7 +303,8 @@ export function sample(place, dress) {
  * The steps that build a place. place: an entry of PLACES with `road` and `look`.
  * dress: {surface, shape(s, side), tone(s, side, k, r), lamps: [[from, to, options]...], *more(ctx)} from the place's own file.
  * A long road is built in parts: dress.parts [[from, to]...] in the order of building, *part(ctx, from, to) what stands along
- * one of them, open(s, side) where the wall is left out, *first(ctx) what must be drawn before anything else (its signs).
+ * one of them, open(s, side) where the wall is left out, *first(ctx) what must be drawn before anything else (its signs),
+ * height and base for land of its own shape (see `land`), done(world, ctx) once the first part stands.
  * Yields between pieces and returns the world, as the districts do, once the first part stands. The others come from
  * world.more: a generator that yields nothing, or a list of meshes that are ready to be added (js/worlds.js).
  */
@@ -376,7 +379,7 @@ export function* farSteps(place, dress) {
     yield* barriers(ctx, a, b, dress.open);
     for (const [la, lb, o] of dress.lamps || [[TUN + 20, L - TUN - 10]])
       if (Math.max(la, a) < Math.min(lb, b)) yield* lamps(ctx, Math.max(la, a), Math.min(lb, b), o);
-    yield* land(ctx, head ? TUN - 40 : a, tail ? L - TUN + 40 : b, dress.shape, dress.tone);
+    yield* land(ctx, head ? TUN - 40 : a, tail ? L - TUN + 40 : b, dress.shape, dress.tone, dress.height, dress.base);
     if (dress.part) yield* dress.part(ctx, a, b);
     if (dress.more && n === parts.length - 1) yield* dress.more(ctx);
     for (const [chunks, material, order] of [
@@ -384,10 +387,11 @@ export function* farSteps(place, dress) {
       [ctx.lands, mat, 0],
       [ctx.glows, glow, 10],
     ])
-      for (const m of chunks.map.values())
+      for (const [k, m] of chunks.map)
         if (!m.empty) {
           const o = m.mesh(material);
           o.renderOrder = order;
+          o.userData.at = (k + 0.5) * chunks.len; // where along the road it stands, for a place that hides what is far off
           to.add(o);
           yield;
         }
@@ -413,12 +417,14 @@ export function* farSteps(place, dress) {
     mats,
     owns: [atlas.tex], // what must be given back besides geometry and materials when the place is taken down
   };
+  if (parts.length > 1) w.reach = parts[0][1]; // how far along the road it stands so far
   if (parts.length > 1)
     w.more = (function* () {
       for (let n = 1; n < parts.length; n++) {
         const list = [];
         yield* part(...parts[n], { add: o => list.push(o) }, n);
         yield list;
+        w.reach = parts[n][1]; // (it is on the card and shown by now)
       }
     })();
   dress.done?.(w, ctx);
