@@ -177,9 +177,10 @@ const { HULL } = await import('./js/crash.js'),
   v3 = new T.Vector3();
 pad.width = 320;
 pad.height = 180;
-/** One still of a car standing, as page/paintwear.js takes them, small */
+/** One still of a car standing, small: the place and camera of page/paintwear.js, close on the car. (From further off, at s 478, one to three
+ *  pixels of the street moved between two stills of the same car now and then.) */
 const see = (id, fit, parts, o) => {
-  D.shot({ d: 0, s: 478, car: id, fit, parts, kmh: 0, traffic: [], cam: 'orbit', dx: 0.9, zoom: 1.1, t: 5, ...o });
+  D.shot({ d: 0, s: 690, car: id, fit, parts, kmh: 0, traffic: [], cam: 'orbit', free: [-5.8, 1.25, 3.6, -2.4, 0.45, 1.0], fov: 32, t: 5, ...o });
   g2.drawImage(view, 0, 0, pad.width, pad.height);
   return g2.getImageData(0, 0, pad.width, pad.height).data;
 };
@@ -275,8 +276,6 @@ for (const id of ids) {
       table.push([id, what, ok ? 'ok' : 'FAIL', text]);
     };
   car.owns(id) || car.addCar(id);
-  car.select(id);
-  C.fit();
   D.shot({ ...none, d: 0, s: 478, car: id, fit: { paint: 1 }, parts: {}, cam: 'orbit', dx: 0.9, zoom: 1.1 });
   const h = D.hero();
   h.group.updateMatrixWorld(true);
@@ -324,7 +323,7 @@ for (const id of ids) {
   // ---------- from the seat ----------
   const cabin = inner.interiorOf(shape),
     eye = h.anchors.cockpit;
-  const seat = see(id, P1, {}, { cam: 'cockpit', dx: 0, zoom: 1 });
+  const seat = see(id, P1, {}, { cam: 'cockpit', free: null, fov: null });
   let lit = 0,
     low = 0;
   for (let y = 0; y < pad.height; y++)
@@ -348,6 +347,20 @@ for (const id of ids) {
     if (P) for (let i = 0; i < P.count; i++) px = Math.max(px, Math.abs(v3.fromBufferAttribute(P, i).applyMatrix4(c.matrixWorld).applyMatrix4(new T.Matrix4().copy(h.group.matrixWorld).invert()).x));
   });
   row('mirrors', !!pane && pane.visible !== false && px > wid / 2 && px < wid / 2 + 0.32, `glass out to ${px.toFixed(2)} m, the body to ${(wid / 2).toFixed(2)}`);
+
+}
+// the pictures come first for every car: a race leaves weather and lamps that would move them
+for (const id of ids) {
+  const rec = list.recordOf(id),
+    shape = list.shapeOf(id),
+    [len, wid, off] = HULL[id],
+    row = (what, ok, text = '') => {
+      if (!ok) bad++;
+      table.push([id, what, ok ? 'ok' : 'FAIL', text]);
+    };
+  car.select(id);
+  C.fit();
+  const h = D.hero();
 
   // ---------- the dealer's and the garage's cameras ----------
   for (const shop of ['dealer', 'garage']) {
@@ -418,10 +431,16 @@ for (const id of ids) {
   C.thin(0);
   D.frame(0.016, true);
   const left = fleet.built()[shape] || 0;
-  row('freed again', left === (base[shape] || 0) + (shape === 'royale' ? 0 : 0) && !h.group.parent, `${left} of its shape still built (${base[shape] || 0} before it was shown), its own model out of the scene`);
+  const coupe = id === 'royale'; // casual mode's car: built at the start and never let go
+  row(
+    'freed again',
+    left <= (base[shape] || 0) && (coupe ? !h.gone : h.gone && !h.group.parent),
+    coupe ? 'kept: casual mode drives it' : `${left} of its shape still built (${base[shape] || 0} before the test), its own model out of the scene`,
+  );
 }
 const w = [0, 1, 2].map(i => Math.max(...table.map(t => t[i].length)));
 let last = '';
+table.sort((a, b) => ids.indexOf(a[0]) - ids.indexOf(b[0]));
 for (const t of table) {
   if (t[0] !== last && last) out.push('');
   last = t[0];

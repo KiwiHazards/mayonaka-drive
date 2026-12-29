@@ -2420,11 +2420,22 @@ function mortal(h, id) {
     if (h.gone) return;
     h.gone = true;
     h.release?.(); // bought parts' bodywork, counted by js/fitted.js
+    let top = h.group;
+    while (top.parent) top = top.parent;
     h.group.removeFromParent();
-    const mats = new Set();
+    const mats = new Set(),
+      guests = [],
+      used = new Set(); // what something else in the scene draws with too, such as the shadow under every car
+    h.group.traverse(o => o.userData.guest && guests.push(o)); // not the car's own: the gauges on the dashboard go from car to car
+    for (const o of guests) o.removeFromParent();
+    if (top !== h.group)
+      top.traverse(o => {
+        if (o.geometry) used.add(o.geometry);
+        for (const m of [].concat(o.material || [])) used.add(m);
+      });
     h.group.traverse(o => {
-      if (o.geometry && !o.geometry.userData.kept) o.geometry.dispose();
-      for (const m of [].concat(o.material || [])) if (!m.userData.kept) mats.add(m);
+      if (o.geometry && !o.geometry.userData.kept && !used.has(o.geometry)) o.geometry.dispose();
+      for (const m of [].concat(o.material || [])) if (!m.userData.kept && !used.has(m)) mats.add(m);
     });
     for (const m of mats) {
       m.uniforms?.uDesign?.value.dispose(); // custom paint (js/livery.js): the one picture a car has of its own
@@ -2443,6 +2454,8 @@ function mortal(h, id) {
 }
 /** How many cars stand built, by shape (for the checks) */
 export const built = () => Object.fromEntries([...live].filter(([, n]) => n));
+/** The names of what is kept to be shared (for the checks) */
+export const kept = () => [...memo.keys(), ...spares.keys()];
 
 export function buildCar(id, { detail = 'hero', spare = false } = {}) {
   if (!spare) {
