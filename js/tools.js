@@ -122,6 +122,7 @@ export class Tools {
     if (!t || !this.legal || cool[name] > 0) return false;
     if (!this['do_' + name](t, by, mine)) return false;
     cool[name] = t.cool;
+    this.camp.police.wire.tell('tool', name, mine ? 'player' : this.camp.job?.patrol ? 'runner' : 'police'); // js/chase.js
     return true;
   }
   /** The runaway the player would use a tool on: the nearest one in front, or the nearest of all */
@@ -177,6 +178,7 @@ export class Tools {
     if (o.mine) for (const c of this.camp.job?.cars || []) if (c.on && c.road === road && random() < c.skill - 0.55) c.wary = o;
     this.camp.E.P.sfx?.('scrape', 0.5);
     if (!o.mine) this.camp.E.pop('Spikes ahead', 'warn');
+    this.camp.police.wire.tell('spikes', road, s, o.mine ? 'player' : 'police');
     return true;
   }
   lift(o) {
@@ -196,7 +198,8 @@ export class Tools {
     const d = road === o.road ? c.s - o.s : null,
       was = o.seen.get(who);
     o.seen.set(who, d);
-    if (d === null || was == null || abs(d) > 12 || was * d > 0 || abs(c.lat - o.lat) > WIDE / 2 + 0.6) return;
+    if (d === null || was == null || abs(d) > 12 || was * d > 0) return;
+    if (abs(c.lat - o.lat) > WIDE / 2 + 0.6) return who === 'me' ? this.camp.police.wire.tell('missed') : undefined; // past it, beside it
     hit();
   }
   /** The player's own tyres */
@@ -207,6 +210,7 @@ export class Tools {
     b.r += (random() < 0.5 ? -1 : 1) * min(0.9, b.speed / 30);
     camp.E.P.sfx?.('hit', 0.5);
     camp.E.pop('Spikes. Soft tyres', 'bad');
+    camp.police.wire.tell('flat', 'player');
   }
   hurt(c) {
     c.flat = TOOLS.spikes.time;
@@ -216,6 +220,7 @@ export class Tools {
     c.shock = (c.shock || 0) + 0.18;
     this.camp.E.P.sfx?.('hit', 0.6);
     this.camp.E.pop('Spikes got him', 'skill');
+    this.camp.police.wire.tell('flat', this.camp.job?.patrol ? 'runner' : 'police');
   }
   do_block(t, by) {
     const him = this.prey(false, t.range);

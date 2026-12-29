@@ -26,6 +26,7 @@ import { MYTHS, digits, isMyth } from './myths.js';
 import { legendsScreen, modsScreen, ownLook, ownedMyths } from './myths-ui.js';
 import { KEEPER, CAR, PAINT, sings, setSing } from './legend.js';
 import { taxiRecords } from './taxi-ui.js';
+import { chaseFacts, chaseRecords } from './chase-ui.js';
 import { LOT_IDS, LOT_FROM, LOT_SAYS } from './lot.js';
 import { TOOLS, POLICE, trunk } from './toolbox.js';
 import { meetScreens } from './meet.js';
@@ -1168,6 +1169,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
             ),
             recordLines({ career, button, go }, EVENTS),
             ...taxiRecords(career),
+            ...chaseRecords(career),
           ),
           h(
             'div',
@@ -1408,7 +1410,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       );
     },
     /** Stopped by the police: {fine, heat} */
-    pulled({ fine, heat, hot }) {
+    pulled({ fine, heat, hot, report }) {
       return panel(
         'card',
         'Pulled over',
@@ -1431,6 +1433,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
             h('div', { class: 'cm-money' }, h('dt', { text: 'Fine' }), h('dd', { text: yen(fine) })),
             h('div', {}, h('dt', { text: 'You keep' }), h('dd', { text: yen(career.state.cash) })),
           ),
+          report ? chaseFacts(report, report.best) : null,
         ],
         [
           button(
