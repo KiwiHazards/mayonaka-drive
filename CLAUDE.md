@@ -131,6 +131,10 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/school.mjs [IDS=a4,s2] [ONLY=rules\|drive]`, `tools/page/school.js PART=drive\|rules\|shots [IDS=]`, `tools/schooldriver.js`, `tools/school-sim.mjs` | Driving school. Node: rules, medals, pay once, saves, and a driver with on/off keys who must reach every gold (about 5 minutes, exits with 1). In the game: every test driven to a medal, every way to fail, going again, your own car back to the last number, draw calls, pictures. The driver; the campaign's own driving without a browser |
 | `tools/cups.mjs`, `tools/page/cups.js PART=flow\|rate\|rewind\|shots`, `rate CUPS=sodium+neon PACES=[0.9,1] TRIES=10 CARX=auto TUNE={}`, `shots WHAT=menus\|road\|shelf` | Night cups: points, ties, the save at every moment, broken saves, pay once (Node, exits with 1); in the game: a whole cup with real reloads and buttons, how often the automatic drivers win, rewind in a round, stills (W, H, TOUCH) |
 | `tools/aside.mjs`, `W= H= TOUCH=1 tools/page.mjs OUT page/overlap.js PART=menus\|hud SNAP=0 SECS=50 PIECE=0 OF=4 ONLY=all` | Nothing over anything else. Node: where pieces of the HUD and pins of the map go when their place is taken (exits with 1). In the game: every menu by pressing every button, with a new and a full save; every situation on the road with its longest words; what lies over what, words cut off or out of their box, and what is held back for want of room. Give all the names; run the pieces side by side (8 for the menus). At 1280 720, 1024 640, and with TOUCH=1 at 390 844 and 844 390 |
+| `tools/soundload.mjs [SECONDS=50] [TUNE=3]` | The work the sound makes over a long listen, tune alone and with everything on: it must not grow (needs a server, exits with 1). Run it alone, it measures time |
+| `tools/wanted.mjs [RUNS=300] [SEED=1]`, `tools/page/wanted.js PART=flow\|shots` | Bounty and the wanted board. Node: bounty from random reports, the levels and how many chases they take, every prize exactly once, tools no worse and `TOOLS` untouched, the board over months and chapters, who leaves a message, old and broken saves, `reads`, the police boxes 30 m clear of everything else at a kerb, no chance drawn (exits with 1). In the game: caught and away, the card, nothing under it (run it with TOUCH=1 at both phone sizes too), an event gives nothing, two decoys, the board and the frame at the bar, Records, the boxes (nothing of the world inside, seen from the lane, one mesh, painted again only for a change), the message; stills |
+| `tools/page/wangan.js PART=way\|drive\|fast\|memory\|events\|shots SPEED=60 TIMES=5 ONLY=03-toll,06-tube` | The Wangan line in the game: out by the slip road and back by the tunnel in every lane; the whole road both ways in traffic and flat out (bad values, leaving the road, cars in one another, lorries out of the kerb lane, draw calls and triangles every 400 m against 550 and 1.1 M, the longest frame of building); in and out TIMES times with every geometry that stays on the card named; the three traps and two events driven; stills |
+| `tools/places.mjs`, `tools/net.mjs`, `tools/ramps.mjs` | Now also: the Wangan's length, lanes, heights and bends, its one-way joint and its events' distances, the slip road between two worlds |
 | `tools/sheet.py`, `tools/diff.py` | Contact sheet, image difference |
 
 A headless browser renders at about 1 fps, so fades and countdowns take many real seconds: wait for state, never for time, or step the campaign by hand with `camp().update(1/60)`. `?dev` in the URL turns the loop off. It cannot judge real frame rate, sound or handling feel: say so instead of guessing.
@@ -301,6 +305,17 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 | js/cups.js | Night cups, pure (Node): `CUPS` (rounds, field, pay, `base`: how strong the field is), `FORM`, `skills`, `times` for rounds against the clock (`CLOCK`), `raceFor` (the event of the next round), `settle`, `cleanCup`, `cleanCups` |
 | js/cups-ui.js, cups.css | The same in the game (`camp.cup`): starting and ending a round, leaving, the screens, road pictures, the cup in 2D and on the shelf (`shelf`, called by js/workshop.js) |
 | js/cup-faces.js | The fifteen rivals' portraits, from the parts of js/taxi-faces.js |
+| js/cars/kamome.js, js/cars/kirara.js, js/cars/fubuki.js | The three new cars of part B, each a record with its body, wheels, cabin and event |
+| js/fleet.js | `open: true` in a car's spec: no roof, no glass behind the screen (hero, rival and lining); `wingMirror: z` in a spec: mirrors on stalks on the front wings (`mirrorAt(S, c)`) |
+| js/interiors.js | A car's cabin is also handed `collar`, `eyeVent`, `round` and `stripe` |
+| js/wanted.js, js/wanted-lines.js | Bounty and wanted level, pure (Node): `bountyOf`, `LEVELS`, `PRIZES`, `toolOf` (your tool at your level), `bank` (a chase into `state.wanted`), `board`, `others`, `cleanWanted`, `BOXES` (the police boxes); the rivals' two lines each for the board |
+| js/wanted-ui.js | The lines under the report card, Records, the board and the tools' rows at the bar |
+| js/wanted-world.js | The two police boxes and their notice boards (`camp.chase.boxes`): `raise`, `step`, `shows`, `picture` |
+| js/wangan.js | The Wangan line as data (Node too): `PLACE` (where everything stands, by metres from the city), `ISLE` (the toll islands), `LINK` (the slip road from Odaiba), the road itself from `farRoad` |
+| js/districts/wangan.js | What stands along it, each piece a generator that builds a little a frame: `first` (every sign drawn once), `part(ctx, a, b)` (calls the pieces for a stretch), `planes` (four from a pool), `done` (slip road end, what is hidden when far off). `DRESS` is what js/districts/far.js is given |
+| js/ramps.js `link`, js/onramps.js | A slip road may now join two worlds: an exit on one road and an entry on another that share one covered bend (`X.far`). The four in the city are `RAMPS.filter(x => !x.far)` |
+| js/cars/inazuma.js, js/cars/miyabi.js, js/cars/yadokari.js | The three new cars of part C, each a record with its body, wheels, cabin and event |
+| js/fleet.js | `tall` in a car's record (metres) becomes `h.tall` of the built car: js/main.js hands it to the cameras as it does a borrowed lorry's |
 
 ## Things that bite
 - Menu colours: write `var(--ui-row, #2b2340)` in the menu CSS, not the bare colour: styles/city.css sets them for `.cm[data-look]`, and a new screen gets them by itself.
@@ -333,6 +348,7 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 - `P.turn(n)` is asked by the scheduler before every step; the radio uses it to put on the next song. `P.tune(i, 'song')` has no tuning noise, `'join'` follows on in time.
 - `play3` (station songs) takes `b.parts = { base, comp, lead, extra }`, all in when not set: meant for task 23. `play2` (race and menu) has its own intensity layers as before.
 - Every instrument call in `step`, `play2` and `play3` (music.js) goes through `part(b, name)`: a new one must too, or it plays whatever the car does. With `b.parts` unset it is `b.I`. `b.parts` is now the leader's answer (bass, drums, brush, keys, guitar, tune, colour, solo), no longer `{ base, comp, lead, extra }`.
+- A new one-shot sound in js/music.js goes through `b.once(...)`, with `b.own(...)` round every node made by hand (`G`, `F`, `P` and `osc` do it themselves). Without it finished notes stay in the graph and the work grows until the sound crackles and breaks off. Something that stays (a bus, a rig) must be made outside `once`.
 - `groove.hit` is called from `camp.traffic` (near misses): it must draw no chance numbers. `row` and `idle` are on Rewind's tape.
 - `P.band` is set every frame by `conduct()` in main.js; `leader.free` means the whole band from the next bar.
 - A rival is out while `r.down > 0`; `r.wary` stays for the race. Both are in RIVAL in js/rewind.js. The slow shot sets `camp.pace` and a camera through `film` in main.js, as a replay does; a film replay comes first.
@@ -394,7 +410,7 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 - A rating is printed with `digits(pi)` (js/myths.js): past X the badge has two digits, `pi` itself has four. `isMyth(id)` before anything that assumes nine parts or a shop price.
 - `HOME` in js/legend.js is a place at the kerb: `tools/legend.mjs` wants it 30 m clear of everything else on its road. A new start spot or marker on Yasukuni-dori can fail it.
 - The keeper is not in `RIVALS`: events with `legend` have `rivals: []`, as those with `shadow` do.
-- `P.legend` must be called every frame it sounds; `camp.legend.room` takes your own engine down.
+- `P.legend` must be called every frame it sounds; `camp.legend.room` takes your own engine down, only while `camp.legend.following`.
 - A stamp is a rule over the save: something that renames or drops a saved field changes what is inked. Run `tools/stamps.mjs`. Never add a count only for a stamp.
 - A new stamp id is fine; never reuse or rename one, `state.stamps.got` holds them. A removed one makes `reads` refuse an older file.
 - More than ten signs in the pause menu stand in two even rows, three across on an upright phone (end of styles/city.css). It holds sixteen; look at it at all sizes when a sign is added.
@@ -465,7 +481,7 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 - While `camp.school.on`, `Campaign.update` does nothing but `school.step`, with `mode` still `'roam'`. As with a jump: something new that counts for the player's car must not run there.
 - `camp.put` ends a test at once, unless js/school-ui.js itself is moving the car (`moving`). `camp.fit()` does nothing during a test: `fit(true)` gives the player's own car back.
 - `own.body` holds every number of the player's `Body` while a test is on. A new field of `Body` is kept by itself; an object in one is shared, not copied.
-- Paints 11, 12 and 13 are the school's prizes: `isPrize` and `paintsOf` in js/school.js. The next new paint is 14.
+- Paints 11, 12 and 13 are the school's prizes: `isPrize` and `paintsOf` in js/school.js. Paint 14 is the wanted board's. The next new paint is 15.
 - The medal times come from `tools/school.mjs`: after a change to handling, to the three stock cars or to the roads under a test, run it again.
 - A new marker or find on the Roppongi road must stay clear of s 1585. The street is crowded: list what stands on it before placing anything (cats, zone gates, shops, traps, events, finds, stash, taxi places).
 - The sign's and cones' meshes are built with a private `Math.random`, so the traffic's chance does not move.
@@ -478,6 +494,61 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 - Three things lend the player a car: jump into traffic, the dealer's test drive (`camp.tdrive`) and the driving school (`camp.school`). Wherever campaign.js or main.js asks one of them, it asks all three.
 - A new piece of the HUD needs a line in `ORDER` (js/aside.js) and a situation in tools/page/overlap.js, or it may lie over another. js/aside.js moves pieces by their margins: never set a margin from script on something in `ORDER`, and do not animate one.
 - A piece with no room gets the class `no-room` and is not seen until there is some: what must always be seen belongs near the top of `ORDER`.
+- An open car keeps a whole greenhouse in its shell (`g`), because the cabin, the eye and the screen are placed from it: only
+  the drawing of roof, side and rear glass is left out. Its roof spot is the rail over the screen.
+- A rival with `from` on their row in `R` (js/career.js) is out from that chapter with no event to their name: `FIRST` and
+  `chapterOf` in js/messages.js read it. Such a rival still needs `OLD_LINES` (js/history.js), `TEXT` and `PLACE`
+  (js/messages.js) and `TALK` (js/meet.js), or tools/history.mjs and tools/messages.mjs fail.
+- `page/car.js` wants a mirror's glass further out than the body. Wing mirrors lean out over the wing's edge for that
+  (`mirrorAt`): do not move them inboard.
+- The hull of a record is what `page/car.js` measures, tail pipe and leaning tail included: measure, then write it down
+  (the Kamome's middle is 2 cm behind the origin).
+- A dial or switch on a dashboard between x -0.1 and 0.1 lies behind the radio stack: put small things further towards the
+  passenger.
+- `page/cityrace.js` and `page/drift.js` do not give the player a car: for an event with `only`, a copy that calls
+  `career.addCar` first was used (not committed).
+- A bounty is banked in one place: the report's callback in js/chase-ui.js, through `career.bounty(report, month)`. Only `counts(how, inEvent)` says whether a chase counts. The month is the player's own date (`time.now` of js/nightly.js).
+- `state.wanted.top` is this month's best and falls back when the month changes; `total` and `best` never fall. `rang` holds who has already left a message about the board.
+- The player's better tools are `toolOf(state, id)`, used only for `by === 'player'` outside an event (js/tools.js `use`). An event, a patrol and the police always get `TOOLS[id]`.
+- Paint 14 (`PAINT` in js/wanted.js) is a prize: `paintsOf` in js/career.js gives it from wanted level 5 and js/menu.js hides its swatch before. A new prize paint takes the next number.
+- The two-tone `Patrol` (the last of `TWO` in js/livery.js) and the sticker with `prize` are refused by `career.setDesign` without their level (`prizeIn`). They are not refused on loading, so a save keeps them. There are 41 stickers now: forty on the sheet and one that is won.
+- `parts.frame` is 1 for the car book's brass frame and 2 for the black one: `career.worn(id)` gives 2 from wanted level 3 unless it is switched off at the bar (`state.wanted.off`).
+- The police boxes are added to `world[3].group` after the district is built, with chance set aside (`aside`). Something new at a kerb on Hibiya-dori or Showa-dori: `tools/wanted.mjs` wants 30 m between it and a box, and `tools/page/wanted.js` wants nothing of the world inside one. tools/cats.mjs and tools/taxi.mjs do not know the boxes: the check is on this side.
+- `tools/page/flicker.js` does not step the campaign, so the boxes are not there in it: call `C.chase.boxes.raise()` first (tools/out/flicker-boxes.js was a copy with that line).
+- A message of kind `board` never carries an offer. `tell(state, id, kind)` in js/messages.js owes one from outside a race.
+- A new rival who writes messages needs two lines in `BOARD_LINES` (js/wanted-lines.js), at the same place as in `TEXT` of js/messages.js: tools/wanted.mjs compares the order.
+- A far place's events and traps carry `far: true`: tonight's list, the last-events filters of tools/seasons.mjs and tools/legend.mjs and the menu's place name ask it. Events out there are `beside` and `late`.
+- `race()` in campaign.js has no rivals on a far road: it only runs `rules`. An event there is you and the clock.
+- The gold ghost and the racing line keep the lane beside the centre line on a far road: `ROAD[id].lane` there is the kerb lane, the lorries' (js/goldghost.js).
+- `box(x, y0, z, w, h, d, skip)`: `skip` names the faces to leave out; `''` draws all six, and the default leaves the bottom out.
+- A mesh of a far place is hidden beyond 3.3 km only if it has `userData.at` (chunks get it in js/districts/far.js). Something put in one big mesh is either always drawn or, with `at`, gone when its middle is far: build by chunk (`ctx.chunks.at(s)`, `ctx.lands.at(s)`).
+- A piece of a far place must `yield` often: one step is the shortest a frame of building can be. Drawing signs counts too.
+- `w.reach` says how far along a far road stands; js/worlds.js builds with `LATE` (30 ms a frame) while the car is beyond it.
+- A sixth entry of `ISLE` (js/wangan.js) would be a low wall between the two ways on the bridges; it was taken out, because the lines of js/leadline.js know no wall in the middle of a road. js/fartraffic.js `gate` takes only blocks shorter than 60 m for a toll gate.
+- A slip road's site may ask for `lane` (metres it runs beside the others, 45) and `taper` (metres it opens over, 55) and name its own `boards`: the Wangan's exit has `lane: 0, taper: 50` because nothing longer fits between the gate at 2070 and the cat at 2245. Something new on the bay's kerb between 2073 and 2243 clashes with it: `tools/zones.mjs` and `tools/cats.mjs` say so.
+- Its near board stands behind the drift zone's finish gate (s 2088): in front of it, it hid the gate's own board.
+- `tools/leadline.mjs` depends on its seed: with some (2 and 3 before the Wangan, 1 since) a line or two comes closer than half a car to an edge. Not put right.
+- Events of a far place stand before the cars' own events (`only`), which must be last in `EVENTS` (tools/car.mjs).
+- The slip road's covered bend has a radius of 90 m: an automatic driver takes it at 27 m/s or less, and the tunnel home at 40.
+- The planes' height is given over the road at s 3900; nothing taller than a lamp post may stand under their way down (lat 3600 to −640 there).
+- New signs out there: their characters must be in the `jp` string (`方頭` were added).
+- A record's `tall` lifts the outside cameras only in the campaign, and for whichever car stands in the hero's place
+  (`hero` in js/main.js). A car taken in traffic has its own (`camp.jump.tall`), which comes first. With a test drive or
+  the school's car it was not tried.
+- A loop race with `fleet` takes its rivals' strength from `skills: { id: n }` (or `skill`) on the event: `keen` is read
+  only by street races. In `miyabi1` they are 0.78, 0.8 and 0.83.
+- The automatic driver of page/events.js is a poor yardstick for a loop race: at 0.9 it is last in `race4` in a stock
+  Suisei by 230 to 660 m, and in the Miyabi it touches a wall ten to thirteen times a lap.
+- Bought side skirts stand 8 cm out from the flank. A body whose arches flare less than about 0.025 is narrower than its
+  skirts by more than `page/car.js` allows ("parts fitted"): the Miyabi's `flare` is 0.03 for that.
+- A one-box van is drawn with `bed: true` and `cowl` as the Hakobi is, though it has no bed: that only means no bonnet and
+  boot lines. Its door's shut line runs round the front arch and is drawn in its own `detail`.
+- `node tools/car.mjs browser ID PART=sound` writes every voice once, at that voice's own redline, as
+  `tools/out/car-voice-NAME-wav.png`: there is no file per car.
+- `tools/shot.mjs` with `d: 5` did not show Hoshimi Parking (it showed a ring road): for the car park use `C.put(5, s, lat)`
+  in a page script. Why was not looked into.
+- `page/garage.js`, `page/drift.js` and `page/passruns.js` give the player fixed cars: for another car a copy with
+  `career.addCar` was used (not committed).
 - A placeholder cars file (cars-stub.js) and districts/stub.js document the interfaces; 2d-prototype/ is the first version, kept for reference.
 
 ## Saving usage

@@ -52,7 +52,8 @@ export function place(r, taken, box, wide = false) {
 }
 
 /** Who goes first, and so keeps its place. NARROW: these only go up and down. The first group never moves */
-const FIXED = '#more, #touch button, #rewind, #jumpb:not(.mid), #schoolredo, .jp-tag, .jp-foot > *, #miniradio.on, .hud-wrong, .hud-money',
+const FIXED =
+    '#more, #touch button, #rewind, #jumpb:not(.mid), #schoolredo, #onda, .jp-tag, .jp-foot > *, #miniradio.on, .hud-wrong, .hud-money',
   ORDER = [
     '.hud-race',
     '#jumpline',
@@ -69,6 +70,7 @@ const FIXED = '#more, #touch button, #rewind, #jumpb:not(.mid), #schoolredo, .jp
     '.hud-tool',
     '.hud-slide',
     '#testdrive',
+    '#hearline',
     '#lesson',
     '#taxi',
     '.hud-skill',

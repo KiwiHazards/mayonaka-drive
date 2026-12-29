@@ -8,6 +8,7 @@
 // WIDE a panel that scrolls sideways. Prints a table; the last line has the count.
 const only = /^ON.Y$/.test('ONLY') ? 'all' : 'ONLY',
   snaps = 'SNAP' === '1',
+  { LOT_IDS } = await import('./js/lot.js'),
   K = await import('./js/career.js');
 window.keepui = true;
 for (const s of document.querySelectorAll('style')) if (s.textContent.includes('#deck,#title,#toast,#touch')) s.remove();
@@ -190,7 +191,7 @@ if ('PART' === 'menus') {
     full = () => {
       Object.assign(car.state, { cash: 38765432, fans: 1234567 });
       for (const e of K.EVENTS) car.state.done[e.id] ||= { medal: ['gold', 'silver', 'bronze'][e.id.length % 3], best: 90 };
-      for (const id of [...K.CAR_IDS, 'hakobi', 'shirakaba', 'shinkiro']) if (!car.owns(id)) car.buyCar(id);
+      for (const id of [...K.CAR_IDS, ...LOT_IDS]) if (!car.owns(id)) car.buyCar(id);
       car.state.cash = 38765432;
     };
   // what leaves the menus, or starts something
@@ -276,6 +277,7 @@ if ('PART' === 'hud') {
     { ZONES } = await import('./js/zones.js'),
     { FINDS } = await import('./js/finds.js'),
     { chaseFacts } = await import('./js/chase-ui.js'),
+    { bountyLines } = await import('./js/wanted-ui.js'),
     phone = matchMedia('(hover: none)').matches,
     $ = id => document.getElementById(id);
   D.shot({ d: 0, s: 478 });
@@ -436,6 +438,13 @@ if ('PART' === 'hud') {
       e.hidden = false;
       show({ ...way, ...free });
     }, () => $('hearask').remove());
+    await scene('following' + guided, () => {
+      const e = $('hearline') || C.E.stage.appendChild(Object.assign(document.createElement('div'), { id: 'hearline' }));
+      e.innerHTML = '<small>Follow the sound, night 2 of 3</small><b>Louder now. It is on your left, behind the buildings</b><span><i style="width:60%"></i></span><button type="button">Stop</button>';
+      e.hidden = false;
+      show({ ...way, ...free, ...skill });
+      pops();
+    }, () => ($('hearline').hidden = true));
     await scene('nightline' + guided, () => {
       const e = $('nightline') || C.E.stage.appendChild(Object.assign(document.createElement('div'), { id: 'nightline' }));
       e.textContent = 'Chain 12,450 of 25,000. Enough. Keep it clean until it banks';
@@ -496,7 +505,7 @@ if ('PART' === 'hud') {
   // the report of a chase that is over, under everything else free roam may say
   await scene('chase-report', () => {
     const e = $('chasecard') || $('menus').appendChild(Object.assign(document.createElement('div'), { id: 'chasecard' }));
-    e.replaceChildren(Object.assign(document.createElement('strong'), { textContent: 'Chase report 追跡記録' }), chaseFacts({ t: 754, top: 312, out: 14, blocks: 6, spikes: 5, cost: 48250000, heat: 5 }, ['t', 'cost'], phone));
+    e.replaceChildren(Object.assign(document.createElement('strong'), { textContent: 'Chase report 追跡記録' }), chaseFacts({ t: 754, top: 312, out: 14, blocks: 6, spikes: 5, cost: 48250000, heat: 5 }, ['t', 'cost'], phone), bountyLines({ b: 1284500, level: 3, was: 2, place: 12, total: 4200000, prizes: [{ text: 'Black plate frame, and better flares' }] }, phone));
     e.hidden = false;
     show({ goal, ...skill, ...nitro });
     pops();

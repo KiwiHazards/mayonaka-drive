@@ -26,6 +26,7 @@ import { findOf } from './finds.js';
 import { MYTHS, digits, isMyth } from './myths.js';
 import { legendsScreen, modsScreen, ownLook, ownedMyths } from './myths-ui.js';
 import { KEEPER, CAR, PAINT, sings, setSing } from './legend.js';
+import { legendRow } from './legend-world.js';
 import { taxiRecords } from './taxi-ui.js';
 import { chaseFacts, chaseRecords } from './chase-ui.js';
 import { LOT_IDS, LOT_FROM, LOT_SAYS } from './lot.js';
@@ -33,9 +34,11 @@ import { grouped } from './dealer.js';
 import { zoneRecords } from './zones-world.js';
 import { schoolPause, schoolRecords, schoolResult, schoolScreen } from './school-ui.js';
 import { isPrize, paintsOf } from './school.js';
+import { PAINT as WANTED_PAINT, hasPaint as wantedPaint } from './wanted.js';
 import { TOOLS, POLICE, trunk } from './toolbox.js';
 import { createAside } from './aside.js';
 import { meetScreens } from './meet.js';
+import { PLACES } from './places.js';
 import {
   GAUGES,
   GAUGE_IDS,
@@ -560,7 +563,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
             career.chapter() > 1 ? item('Legends', '伝説', 'star', () => go('legends'), 'legends') : null,
             item('Records', '記録', 'time', () => go('records'), 'records'),
             stampsItem(item),
-            Object.keys(career.state.finds.at).length || career.state.stash
+            Object.keys(career.state.finds.at).length || career.state.stash || career.state.legend?.asked || career.state.legend?.n
               ? item('Rumours', '噂', 'star', () => go('rumours'), 'rumours')
               : null,
             item('Radio', 'ラジオ', 'note', () => act('radio'), 'radio'),
@@ -1032,6 +1035,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
               if (key === 'paint' && i === SHADOW_PAINT && !career.page) return null;
               if (key === 'paint' && i === PAINT && !career.far) return null;
               if (key === 'paint' && isPrize(i) && !paintsOf(career.state).includes(i)) return null;
+              if (key === 'paint' && i === WANTED_PAINT && !wantedPaint(career.state)) return null; // wanted level 5 (js/wanted.js)
               const next = { ...wear, [key]: i },
                 cost = career.lookCost(id, { [key]: i }),
                 on = wear[key] === i;
@@ -1292,7 +1296,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
                     {},
                     t.name,
                     h('small', {
-                      text: `${DISTRICTS[t.di]?.name || (t.road === 'pass' ? 'Tsukimi Pass' : 'City centre')} · next star ${t.stars[n] ? t.stars[n] + ' km/h' : 'earned'}`,
+                      text: `${DISTRICTS[t.di]?.name || (t.road === 'pass' ? 'Tsukimi Pass' : t.far ? PLACES[t.di].name : 'City centre')} · next star ${t.stars[n] ? t.stars[n] + ' km/h' : 'earned'}`,
                     }),
                   ),
                   stars(n),
@@ -1339,7 +1343,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       preview(id);
       return backRoom(id, carName(id), { career, button, panel, badge, statBars, attempt });
     },
-    rumours: () => rumourScreen(findsKit(), tipRows(findsKit())),
+    rumours: () => rumourScreen(findsKit(), [...legendRow({ ...findsKit(), legend: () => act('listen') }), ...tipRows(findsKit())]),
     nightly: () =>
       nightlyScreen({
         ...findsKit(),
@@ -1914,7 +1918,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
         { class: 'cm-meta' },
         h('span', { class: 'cm-tag' }, icon(e.type), e.boss ? 'Boss duel' : typeName(e)),
         h('span', {
-          text: `${DISTRICTS[e.di]?.name || (e.road === 'pass' ? 'Tsukimi Pass' : e.road === 'garage' ? 'Hoshimi Parking' : 'City centre')}${e.to && !e.city ? ' to ' + e.to.name : ''} · ${e.laps ? (e.laps === 1 ? '1 lap, ' : e.laps + ' laps, ') : ''}${e.rounds ? e.rounds + ' laps, ' : ''}${e.heat ? 'Heat ' + e.heat : e.runners ? (e.unit ? 'Interceptor' : 'Patrol car') : e.limit ? e.limit + ' seconds' : km(eventLength(e))} · ${e.only ? `${CAR_STATS[e.only].name} only` : e.least ? `Class ${e.least} only` : e.cls ? 'Class ' + e.cls + ' or lower' : e.runners ? 'No car of yours needed' : 'Any class'}${e.rain ? ' · Rain' : ''}${e.open ? ' · ' + e.checks.length + ' lights, any way' : ''}${e.closed ? ' · Streets closed' : ''}${e.dark ? ' · Blackout' : ''}`,
+          text: `${DISTRICTS[e.di]?.name || (e.road === 'pass' ? 'Tsukimi Pass' : e.road === 'garage' ? 'Hoshimi Parking' : e.far ? PLACES[e.di].name : 'City centre')}${e.to && !e.city ? ' to ' + e.to.name : ''} · ${e.laps ? (e.laps === 1 ? '1 lap, ' : e.laps + ' laps, ') : ''}${e.rounds ? e.rounds + ' laps, ' : ''}${e.heat ? 'Heat ' + e.heat : e.runners ? (e.unit ? 'Interceptor' : 'Patrol car') : e.limit ? e.limit + ' seconds' : km(eventLength(e))} · ${e.only ? `${CAR_STATS[e.only].name} only` : e.least ? `Class ${e.least} only` : e.cls ? 'Class ' + e.cls + ' or lower' : e.runners ? 'No car of yours needed' : 'Any class'}${e.rain ? ' · Rain' : ''}${e.open ? ' · ' + e.checks.length + ' lights, any way' : ''}${e.closed ? ' · Streets closed' : ''}${e.dark ? ' · Blackout' : ''}`,
         }),
       ),
       h('p', { text: e.blurb }),

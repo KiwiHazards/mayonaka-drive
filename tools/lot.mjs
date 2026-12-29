@@ -1,11 +1,13 @@
 // node tools/lot.mjs : the second-hand lot (js/lot.js), Node only. Ratings and classes, prices, no car better than its class, buying
 // chapter by chapter, parts, engine swaps and going back at random, what the events ask, old and broken saves. Exits with 1.
 import * as K from '../js/career.js';
-import { LOT_IDS, LOT_FROM, LOT_SAYS, isLot } from '../js/lot.js';
+import { LOT_IDS as LATER_IDS, LOT_FROM, LOT_SAYS, isLot, isUsed } from '../js/lot.js';
 import { lapTime } from '../js/drive.js';
 import { bendAt } from '../js/gen.js';
 import { reads } from '../js/readable.js';
 const { Career, CAR_STATS, CAR_IDS, PART_IDS, EVENTS, ALL3, CLASSES } = K;
+// the second-hand cars alone: other cars beyond the seven (new ones, imports) have tools/car.mjs
+const LOT_IDS = LATER_IDS.filter(isUsed);
 let bad = 0;
 const seen = new Set();
 const ok = (v, what) => {
@@ -102,7 +104,7 @@ for (const c of [null, 1, 'x', [], { parts: { engine: 99, zz: 1, swap: 7 } }, { 
 }
 
 // ---------- their events ----------
-const mine = EVENTS.filter(e => e.only);
+const mine = EVENTS.filter(e => e.only && isUsed(e.only));
 ok(mine.length === 3 && LOT_IDS.every(id => mine.some(e => e.only === id)), 'one event for each');
 ok(EVENTS.slice(-3).every(e => e.only) || EVENTS.indexOf(mine[0]) > EVENTS.findLastIndex(e => e.myth), 'after all the others');
 for (const e of mine) {

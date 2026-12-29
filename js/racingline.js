@@ -31,6 +31,10 @@ export const edge = (R, s, side) => {
   }
   return R.di === DOWN ? 7.75 : side < 0 && R.ring && streets.ramps ? besideRing(R, s) : 8.17;
 };
+/** Which slip road a leg is beside at s: the one it leaves by, or the one it came by */
+const slipAt = (l, s) => (l.came && beside(l.came, s) ? l.came : l.slip);
+/** A road that a slip road runs beside: the ring, or a road of the big map with one */
+const ringy = R => R.ring || !!R.far?.slip;
 /** The left edge of a ring road, a lane further out beside a slip road until its tip */
 function besideRing(R, s) {
   for (const X of RAMPS) if (X.ring === R.id && beside(X, s)) return (X.n - s) * X.f > 6 ? Math.max(8.17, lane3(X, s, -99)) : 8.17;
@@ -71,6 +75,7 @@ export function chart(legs, forks) {
     // the kerb lane of a tunnel leads to the branch, the inner one stays on the main road
     if (end === 'slip') o.slip = R.ramp || ROAD[q.road].ramp;
     if (p?.end === 'slip') o.slip ||= p.slip;
+    if (p?.end === 'slip' && o.slip !== p.slip) o.came = p.slip; // on by one slip road and off by the next
     if (end === 'gate' && !R.ramp && forks && exits(l.road, dir)[1]) o.fork = exits(l.road, dir)[1] === q.road ? 'branch' : 'main';
     o.cut = p?.end === 'turn' ? arc : 0;
     o.stop = len - (end === 'turn' ? arc : 0);
@@ -133,9 +138,9 @@ function room(l, prev, s, x, o) {
     want = j;
     lo += (0.2 - lo) * j;
     hi += (1.8 - hi) * j;
-  } else if (l.slip && l.R.ring) {
+  } else if (l.slip && ringy(l.R)) {
     // beside the expressway: over into the slip lane while it runs along, or out of it
-    const X = l.slip,
+    const X = slipAt(l, s),
       e = lane3(X, s, -99),
       c = SLIP - e;
     want += (c - want) * ease(((s - X.at) * X.f + 75) / 60);
@@ -196,7 +201,7 @@ export function lay(C, i0, i1, o, was = null, keep = 0) {
       L.g[m] = l.R.path.slope(s) * l.dir;
       L.y[m] = l.R.path.y(s) + (l.T.y || 0);
       L.leg[m] = l.i;
-      L.dl[m] = CAR - (l.slip && l.R.ring && beside(l.slip, s) ? lane3(l.slip, s, -99) : edge(l.R, s, -l.dir));
+      L.dl[m] = CAR - (l.slip && ringy(l.R) && beside(slipAt(l, s), s) ? lane3(slipAt(l, s), s, -99) : edge(l.R, s, -l.dir));
       L.dr[m] = edge(l.R, s, l.dir) - CAR;
     }
     if (!l.bend) continue;
