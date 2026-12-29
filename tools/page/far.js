@@ -8,14 +8,16 @@ const N = await import('/js/net.js'),
 let seed = +'SEED' || 1;
 Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const part = 'PART',
-  SPEED = +'SPEED' || 60,
-  TIMES = +'TIMES' || 10,
+  pace = +'SPEED' || 45,
+  times = +'TIMES' || 10,
   FAR = 6,
   out = [],
   r = D.pipe.r;
 r.info.autoReset = false;
 D.shot({ d: 1, s: 900 });
+D.enter(4); // the real game has the pass and its shaders from the start
 D.enter(3); // builds the forks
+D.places.prime(); // as the start of the campaign does
 C.career.state.cash = 1e9;
 C.career.pickStarter('tsubame');
 C.career.owns('gekko') || C.career.addCar('gekko');
@@ -38,7 +40,7 @@ let steps = 0,
   tends = 0;
 const crash = C.crash.bind(C);
 C.crash = (v, s, w, z) => {
-  if (v > 2.6) hits++;
+  if (v > 2.6) (hits++, out.push(`  hit at ${C.road} ${b.s.toFixed(0)} lat ${b.lat.toFixed(1)} speed ${b.speed.toFixed(0)} side ${s} ${w || ''}`));
   crash(v, s, w, z);
 };
 function watch() {
@@ -55,7 +57,11 @@ function watch() {
     most = Math.max(most, T.length);
     for (const [i, t] of T.entries()) {
       if (![t.s, t.lat, t.v].every(Number.isFinite)) bad++;
-      for (const o of T.slice(i + 1)) if (Math.abs(t.s - o.s) < (t.len + o.len) / 2 - 0.4 && Math.abs(t.lat - o.lat) < 1.3) overlap++;
+      for (const o of T.slice(i + 1))
+        if (Math.abs(t.s - o.s) < (t.len + o.len) / 2 - 0.4 && Math.abs(t.lat - o.lat) < 1.3) {
+          if (t.stun > 0 || o.stun > 0 || t.spin || o.spin) continue; // somebody the driver has just hit
+          if (overlap++ % 200 === 0) out.push(`  overlap at ${t.s.toFixed(0)}: lat ${t.lat.toFixed(1)} ${o.lat.toFixed(1)} dir ${t.dir} ${o.dir} v ${t.v.toFixed(0)} ${o.v.toFixed(0)}`);
+        }
     }
   }
 }
@@ -80,17 +86,18 @@ function driver(dir, v0, want) {
     lane = Math.min(lane, n - 1);
     let [g, v] = gap(lane);
     if (S.di <= 2 || f) {
-      for (let i = 0; i < n; i++) if (i !== lane && g < 90 && gap(i)[0] > g + 40) ((lane = i), ([g, v] = gap(i)));
+      for (let i = 0; i < n; i++) if (Math.abs(i - lane) === 1 && g < 160 && gap(i)[0] > g + 60 && Math.abs(at(lane) - b.lat) < 0.8) ((lane = i), ([g, v] = gap(i)));
       if (want === 'kerb' && !f) lane = 1;
       if (want === 'inner' && !f) lane = 0;
     }
     const e = Math.atan2(Math.sin(b.psi - face), Math.cos(b.psi - face)),
-      speed = g < 70 ? Math.min(v0, Math.max(0, v + (g - 14) * 0.6)) : v0,
+      closing = Math.max(0, b.speed - v),
+      speed = g < 40 + (closing * closing) / 10 ? Math.min(v0, Math.max(0, v + (g - 14) * 0.6)) : v0,
       // the road ends in a wall out there
       stop = f?.from != null && dir < 0 ? Math.sqrt(Math.max(0, 2 * 7 * (b.s - f.from - 14))) : 999,
       aim = Math.min(speed, stop);
     return Object.assign(inp, {
-      steer: Math.max(-1, Math.min(1, -e * 2.5 + (at(lane) - b.lat) * dir * 0.25 + C.path.curve(b.s) * dir * 40)),
+      steer: Math.max(-1, Math.min(1, -e * 2.5 + Math.max(-0.5, Math.min(0.5, (at(lane) - b.lat) * 0.25)) * dir + C.path.curve(b.s) * dir * 40)),
       gas: b.speed < aim ? 0.9 : 0,
       brake: b.speed > aim + 2 ? Math.min(1, (b.speed - aim) / 6) : 0,
       hand: 0,
@@ -116,51 +123,53 @@ const until = (f, most = 400) => {
 C.mode = 'roam';
 
 if (part === 'drive') {
-  for (const [from, lat, v] of [
-    ['shinjuku', 5.4, SPEED],
-    ['yasukuni', 5.4, 30],
-  ]) {
-    // out: the kerb lane of the tunnel takes the branch
-    C.put(N.ROAD[from].di, N.SWAP + (from === 'shinjuku' ? 1500 : 500), 0, 0, from);
-    b.place(b.s, lat, v, Math.PI);
-    driver(-1, v, 'kerb');
-    const before = mem();
-    let was = null,
-      jump = 0,
+  /** Through a tunnel from one road to the next, every step drawn near the change: what moves besides the count along the road? */
+  const through = (from, dir, lat, v, want) => {
+    const F = N.ROAD[from],
+      left = () => (dir < 0 ? b.s - N.SWAP : F.len - N.SWAP - b.s);
+    C.put(F.di, dir < 0 ? N.SWAP + (from === 'shinjuku' ? 1500 : 500) : F.len - N.SWAP - 500, 0, 0, from);
+    b.place(b.s, lat, v, dir < 0 ? Math.PI : 0);
+    driver(dir, v, want);
+    const before = mem(),
+      local = () => D.hero().group.worldToLocal(D.rig.cam.position.clone());
+    let jump = 0,
       cam = 0,
       camWas = null,
       camTyp = 0,
       ready = null;
-    const local = () => D.hero().group.worldToLocal(D.rig.cam.position.clone());
-    const t = until(() => {
-      // close to the change every step is drawn too, so that the camera can be watched
-      if (S.di !== FAR && b.s - N.SWAP < 6) {
-        const keep = watch;
-        for (let i = 0; i < 40 && S.di !== FAR; i++) {
-          const a = { road: C.road, s: b.s, lat: b.lat, psi: b.psi, u: b.u };
-          step(1 / 60, {}, keep);
-          D.frame(1 / 60, false);
-          const c = local(),
-            d = camWas ? c.distanceTo(camWas) : 0;
-          if (C.road !== a.road) {
-            // the same place counted along the other road: nothing else may move
-            jump = Math.max(Math.abs(b.lat - a.lat), Math.abs(b.psi - a.psi), Math.abs(b.u - a.u) / 60);
-            cam = d;
-            ready = { world: !!D.world[FAR], job: D.places.jobs[FAR]?.done, on: C.road, s: b.s.toFixed(1) };
-          } else camTyp = Math.max(camTyp, d);
-          camWas = c;
-        }
-      }
-      return S.di === FAR && b.s < R.to - 400;
-    });
+    let t = until(() => C.road !== from || left() < v * 0.6 + 8);
+    for (let i = 0; i < 900 && C.road === from; i++) {
+      // every step drawn, so that the camera can be watched
+      const a = { lat: b.lat, psi: b.psi, u: b.u };
+      step(1 / 60, {}, watch);
+      D.frame(1 / 60, false);
+      const c = local(),
+        d = camWas ? c.distanceTo(camWas) : 0;
+      if (C.road !== from) {
+        // the same place counted along the other road: nothing else may move more than in any other step
+        jump = Math.max(Math.abs(b.lat - a.lat), Math.abs(b.psi - a.psi), Math.abs(b.u - a.u));
+        cam = d;
+        ready = { built: !!D.world[N.ROAD[C.road].di], finished: D.places.jobs[FAR]?.done };
+      } else if (i > 3) camTyp = Math.max(camTyp, d);
+      camWas = c;
+    }
+    t += until(() => (dir < 0 ? b.s < N.ROAD[C.road].len - N.SWAP - 250 : b.s > N.SWAP + 250));
     out.push(
-      `${from} to ${C.road} in ${t}s at ${v} m/s: lat/psi/speed moved ${jump.toFixed(6)}, camera against the car ${cam.toFixed(4)} m in the step of the change (${camTyp.toFixed(4)} in those before)`,
-      `  built ${JSON.stringify(D.places.stats.last || ready)}, ready at the change ${JSON.stringify(ready)}`,
-      `  before ${before}`,
-      `  inside ${mem()}`,
+      `${from} to ${C.road} in ${t}s at ${v} m/s: lat, heading, speed moved ${jump.toFixed(5)} at most; camera against the car ${cam.toFixed(3)} m in the step of the change, ${camTyp.toFixed(3)} at most in the steps before`,
     );
+    return { before, ready };
+  };
+  through('shinjuku', 1, -2.1, 30, 'inner'); // a tunnel the game has always had, to compare with
+  for (const [from, lat, v] of [
+    ['shinjuku', 5.4, 40],
+    ['yasukuni', 5.4, 30],
+  ]) {
+    // out: the kerb lane of the tunnel takes the branch
+    const { before, ready } = through(from, -1, lat, v, 'kerb');
+    out.push(`  built ${JSON.stringify(D.places.stats.last)}, at the change ${JSON.stringify(ready)}`, `  before ${before}`, `  inside ${mem()}`);
     if (from === 'shinjuku') {
       // all the way out, in traffic
+      driver(-1, pace);
       cost('level run');
       until(() => b.s < 4100);
       cost('valley');
@@ -170,11 +179,11 @@ if (part === 'drive') {
       cost('long hill');
       const t2 = until(() => b.s < far.from + 40 && b.speed < 1.5, 300);
       cost('far end');
-      out.push(`to the far end: ${t2}s more, stopped at ${(b.s - far.from).toFixed(1)} m from the wall, height ${C.path.y(b.s).toFixed(1)} m`);
+      out.push(`to the far end: ${t2}s more, stopped ${(b.s - far.from).toFixed(1)} m from the wall, height ${C.path.y(b.s).toFixed(1)} m`);
       await snap('end');
-      // and back: turn round by the game's own recover
+      // and back
       b.place(b.s + 10, -2.1, 0, 0);
-      driver(1, SPEED, 'inner');
+      driver(1, pace, 'inner');
       until(() => b.s > 2500);
       await snap('down');
       const t3 = until(() => S.di !== FAR, 300);
@@ -197,23 +206,31 @@ if (part === 'drive') {
 if (part === 'memory') {
   C.traffic = () => {};
   out.push(`before any: ${mem()}`);
-  const seen = [];
-  for (let i = 0; i < TIMES; i++) {
+  const seen = [],
+    slices = [],
+    pieces = [];
+  for (let i = 0; i < times; i++) {
     C.put(1, N.SWAP + 900, 0, 0, 'shinjuku');
-    b.place(b.s, 5.4, SPEED, Math.PI);
-    driver(-1, SPEED, 'kerb');
-    const t = until(() => S.di === FAR && b.s < R.to - 500);
+    b.place(b.s, 5.4, pace, Math.PI);
+    driver(-1, pace, 'kerb');
+    const t = until(() => S.di === FAR && b.s < R.to - 500 && D.places.jobs[FAR]?.done);
+    slices.push(D.places.stats.last.longest);
+    pieces.push(D.places.stats.last.slow.map(Math.round).join(':'));
     D.frame(0.016, false);
     D.frame(0.016, false);
     const inside = mem();
-    b.place(b.s, -2.1, SPEED, 0);
-    driver(1, SPEED, 'inner');
+    b.place(b.s, -2.1, pace, 0);
+    driver(1, pace, 'inner');
     const t2 = until(() => S.di !== FAR && !D.world[FAR], 300);
     D.frame(0.016, false);
     seen.push(mem());
     out.push(`${i + 1}: in after ${t}s (${inside}); gone ${t2}s later at s ${b.s.toFixed(0)} of ${C.road}: ${mem()}`);
   }
-  out.push(seen.every(m => m === seen[0]) ? `level over ${TIMES} changes` : 'NOT LEVEL', `built ${D.places.stats.built}, dropped ${D.places.stats.dropped}, longest frame of building ${longest.toFixed(1)} ms, bad ${bad}`);
+  out.push(
+    seen.every(m => m === seen[0]) ? `level over ${times} changes` : 'NOT LEVEL',
+    `built ${D.places.stats.built}, dropped ${D.places.stats.dropped}, bad ${bad}`,
+    `longest frame of each build, ms: ${slices.map(x => x.toFixed(0)).join(' ')} (its slowest single piece: ${pieces.join(' ')})`,
+  );
 }
 
 if (part === 'shots') {

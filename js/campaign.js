@@ -1059,7 +1059,7 @@ export class Campaign {
         }
         t.s += ds;
         if (wasDown || down) t.road = to;
-        if (from === 'pass' || ROAD[from].far) t.lane = t.dir > 0 ? LANE[1] : LANE[2];
+        if (from === 'pass') t.lane = t.dir > 0 ? LANE[1] : LANE[2];
         if (t.s < 2 || t.s > len - 2) this.drop(t);
       }
     this.arrive();

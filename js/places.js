@@ -20,7 +20,7 @@ export const PLACES = [
   { di: 0, id: 'roppongi', kind: 'ring', keep: true, heavy: 880, roads: ['roppongi'], next: [1, 2, 3] },
   { di: 1, id: 'shinjuku', kind: 'ring', keep: true, heavy: 1240, roads: ['shinjuku'], next: [0, 2, 3, 4, chuodo.CHUODO] },
   { di: 2, id: 'bay', kind: 'ring', keep: true, heavy: 700, roads: ['bay'], next: [0, 1, 3, 4] },
-  { di: DOWNTOWN, id: 'downtown', kind: 'city', keep: true, heavy: 790, next: [0, 1, 2, GARAGE, chuodo.CHUODO] },
+  { di: DOWNTOWN, id: 'downtown', kind: 'city', keep: true, heavy: 790, next: [0, 1, 2, PASS, GARAGE, chuodo.CHUODO] },
   { di: PASS, id: 'pass', kind: 'pass', keep: true, lonely: true, heavy: 420, roads: ['pass'], next: [1, 2, 3] },
   { di: GARAGE, id: 'garage', kind: 'garage', keep: true, town: DOWNTOWN, heavy: 260, roads: ['garage'], next: [3] },
   {

@@ -5,7 +5,7 @@ import { THREE, Atlas, lin, rng, clamp } from '../kit.js';
 import { TUN } from '../road.js';
 import { PLACES } from '../places.js';
 import { CHUODO, PLACE, path, half } from '../chuodo.js';
-import { farSteps, board, gantry, landY, noise } from './far.js';
+import { farSteps, sample, board, gantry, landY, noise } from './far.js';
 
 const L = path.len,
   OUT = L - TUN, // the mouth of the tunnel to the city
@@ -262,16 +262,17 @@ function* more(ctx) {
   }
 }
 
+const DRESS = {
+  shape,
+  tone,
+  lamps: [
+    [PLACE.shut + 14, 600, { gap: 44 }],
+    [600, 5300, { gap: 72, color: '#ffb866' }],
+    [5300, OUT - 10, { gap: 44 }],
+  ],
+  more,
+};
 /** The steps that build it: js/worlds.js takes one a frame */
-export function chuodoSteps() {
-  return farSteps(PLACES[CHUODO], {
-    shape,
-    tone,
-    lamps: [
-      [PLACE.shut + 14, 600, { gap: 44 }],
-      [600, 5300, { gap: 72, color: '#ffb866' }],
-      [5300, OUT - 10, { gap: 44 }],
-    ],
-    more,
-  });
-}
+export const chuodoSteps = () => farSteps(PLACES[CHUODO], DRESS);
+/** Its road shaders on two small pieces, for the start of the campaign */
+export const chuodoSample = () => sample(PLACES[CHUODO], DRESS);

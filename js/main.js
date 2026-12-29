@@ -320,6 +320,13 @@ const places = createWorlds({
     pipe.r.compile(w.group, rig.cam, scene);
     pipe.r.setRenderTarget(null);
   },
+  draw(o) {
+    const sc = new THREE.Scene();
+    sc.add(o);
+    pipe.r.setRenderTarget((warm.t ||= new THREE.WebGLRenderTarget(4, 4)));
+    pipe.r.render(sc, new THREE.Camera());
+    pipe.r.setRenderTarget(null);
+  },
   now: () => ({ S, camp }),
   memory: () => ({ ...pipe.r.info.memory, programs: pipe.r.info.programs.length }),
 });
@@ -1529,6 +1536,7 @@ async function buildCampaign(say = () => {}) {
     warm(w);
     await tick();
   }
+  places.prime();
   lighten();
   forks?.show(null); // the start screen and casual mode never show them
 }

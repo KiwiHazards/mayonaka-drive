@@ -6,9 +6,10 @@ import { packing, release, forget } from './pack.js';
 import { JOINTS, ROAD, SWAP } from './net.js';
 import { FAR, PLACES, isFar, apart } from './places.js';
 import { CHUODO } from './chuodo.js';
-import { chuodoSteps } from './districts/chuodo.js';
+import { chuodoSteps, chuodoSample } from './districts/chuodo.js';
 
-const BUILD = { [CHUODO]: chuodoSteps };
+const BUILD = { [CHUODO]: chuodoSteps },
+  SAMPLE = { [CHUODO]: chuodoSample };
 export const KEEP = 2, // places of the big map alive at once: the one you are in and one more
   LEAD = 420, // metres before the change of world at which building begins when standing still
   SPARE = 5.5, // and the seconds of driving added to that
@@ -30,7 +31,8 @@ export const leadOf = (p, v) => LEAD + v * SPARE * Math.max(1, (p.heavy || 300) 
 
 /** scene, world: the list of built places by number. warm(w, piece): draws one piece once, out of sight. compile(w): readies its shaders.
  *  now(): {S, camp} */
-export function createWorlds({ scene, world, warm, compile, now, memory }) {
+export function createWorlds({ scene, world, warm, compile, draw, now, memory }) {
+  const S = () => now().S;
   const jobs = {},
     seen = {},
     clock = { t: 0 },
@@ -49,32 +51,45 @@ export function createWorlds({ scene, world, warm, compile, now, memory }) {
     world[di] = w; // from here on it can be driven into; what follows only keeps the first frame there short
     stats.built++;
     yield FRAME;
+    w.group.visible = true; // only what can be seen is made ready
     compile(w);
+    w.group.visible = S().di === di;
     for (let i = 0; i < 30; i++) yield FRAME;
     for (const o of [...w.group.children]) {
       // each piece once onto the card, out of sight
       if (world[di] !== w) return;
+      // all of its buffers go over, but only one triangle is drawn for it
+      const whole = [];
+      o.traverse(m => {
+        const g = m.geometry;
+        if (!g) return;
+        whole.push([g, g.drawRange.start, g.drawRange.count]);
+        g.setDrawRange(0, 3);
+      });
       warm(w, o);
+      for (const [g, from, count] of whole) g.setDrawRange(from, count);
       yield;
     }
   }
-  const job = di => (jobs[di] ||= { gen: steps(di), done: false, steps: 0, frames: 0, ms: 0, longest: 0 });
+  const job = di => (jobs[di] ||= { gen: steps(di), done: false, steps: 0, frames: 0, ms: 0, longest: 0, slow: [0, 0] });
   /** Some of the work, for at most `ms` milliseconds */
   function work(di, ms) {
     const j = job(di),
       t0 = performance.now();
     let t = t0;
     while (!j.done) {
-      const r = j.gen.next();
+      const r = j.gen.next(),
+        was = t;
       j.steps++;
       j.done = r.done;
       t = performance.now();
+      if (t - was > j.slow[1]) j.slow = [j.steps, t - was]; // the one piece that took longest: nothing can make a frame shorter than this
       if (r.value === FRAME || t - t0 >= ms) break;
     }
     j.frames++;
     j.ms += t - t0;
     j.longest = Math.max(j.longest, t - t0);
-    if (j.done) stats.last = { di, steps: j.steps, frames: j.frames, ms: j.ms, longest: j.longest };
+    if (j.done) stats.last = { di, steps: j.steps, frames: j.frames, ms: j.ms, longest: j.longest, slow: j.slow };
     stats.longest = Math.max(stats.longest, t - t0);
     return j.done;
   }
@@ -99,6 +114,7 @@ export function createWorlds({ scene, world, warm, compile, now, memory }) {
       if (twin) mats.add(twin);
     }
     for (const m of mats) {
+      if (m.userData.kept) continue; // its program is wanted again next time (js/districts/far.js)
       m.uniforms?.uPal?.value?.dispose?.();
       m.dispose();
     }
@@ -120,6 +136,17 @@ export function createWorlds({ scene, world, warm, compile, now, memory }) {
       return world[di];
     },
     drop,
+    /** When the campaign opens: the shaders only these places have, so that no visit has to wait for one */
+    prime() {
+      if (stats.primed) return;
+      stats.primed = true;
+      for (const p of FAR) {
+        const g = SAMPLE[p.di]?.();
+        if (!g) continue;
+        draw(g);
+        g.children[0].geometry.dispose();
+      }
+    },
     /** Is anything still being built? */
     get busy() {
       return Object.values(jobs).some(j => !j.done);

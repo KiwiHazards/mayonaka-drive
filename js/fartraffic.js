@@ -36,7 +36,8 @@ export function farTraffic(camp, dt) {
         lat = -dir * far.laneAt(li);
       if (s < lo + (dir > 0 ? 40 : END + 60) || s > hi - 6) continue;
       let taken = false;
-      for (const o of traffic) if (o.on && Math.abs(o.lat - lat) < 1.8 && Math.abs(o.s - s) < 34) taken = true;
+      for (const o of traffic)
+        if (o.on && (Math.abs(o.lat - lat) < 1.8 || Math.abs(o.lane - lat) < 1.8) && Math.abs(o.s - s) < 34) taken = true;
       if (taken) continue;
       Object.assign(t, {
         on: true,
@@ -69,22 +70,25 @@ export function farTraffic(camp, dt) {
     let li = index(t),
       want = t.own,
       held = false;
-    const look = (s, lat, v, len, to = t.lat, reach = 8 + Math.abs(t.v) * 0.9) => {
-      if (Math.abs(lat - to) > 1.9) return 0;
-      const gap = (s - t.s) * dir - (len + t.len) / 2;
-      if (gap > -1 && gap < reach) {
-        if (to === t.lat) want = Math.min(want, Math.max(0, v * dir + (gap - 6) * 0.5));
+    // somebody ahead, where this car is or where it is moving over to: slow down in time, however much faster it is
+    const look = (s, lat, v, len, aim = lat) => {
+      if (Math.abs(lat - t.lat) > 1.9 && Math.abs(lat - t.lane) > 1.9 && Math.abs(aim - t.lane) > 1.9) return 0;
+      const gap = (s - t.s) * dir - (len + t.len) / 2,
+        closing = Math.max(0, t.v * dir - v * dir);
+      // (whoever is ahead by its middle counts, so that two cars that have met part again)
+      if ((s - t.s) * dir > 0.01 && gap < 8 + Math.abs(t.v) * 0.9 + (closing * closing) / 9) {
+        want = Math.min(want, Math.max(0, v * dir + (gap - 6) * 0.5));
         return 1;
       }
       return 0;
     };
-    /** Is the lane at lateral `to` free of everybody from `back` metres behind to `on` ahead? */
+    /** Is the lane at lateral `to` free of everybody from `back` metres behind to `on` ahead, and is nobody on the way into it? */
     const free = (to, back, on) => {
       const room = (s, lat, len) => Math.abs(lat - to) < 2.2 && (s - t.s) * dir > -back - len && (s - t.s) * dir < on + len;
-      for (const o of traffic) if (o !== t && o.on && room(o.s, o.lat, o.len)) return false;
+      for (const o of traffic) if (o !== t && o.on && (room(o.s, o.lat, o.len) || room(o.s, o.lane, o.len))) return false;
       return !room(b.s, b.lat, b.length);
     };
-    for (const o of traffic) if (o !== t && o.on && look(o.s, o.lat, o.v, o.len) && o.v * dir < t.own - 2) held = true;
+    for (const o of traffic) if (o !== t && o.on && look(o.s, o.lat, o.v, o.len, o.lane) && o.v * dir < t.own - 2) held = true;
     const mine = look(b.s, b.lat, b.along(), b.length);
     if (mine && dir * b.along() < -6 && !t.mad) {
       t.mad = 1;
@@ -94,9 +98,17 @@ export function farTraffic(camp, dt) {
     // nose to nose: after a moment the other driver waits, so that there is time to back off and go round
     t.jam = mine && Math.abs(t.v) < 0.6 ? (t.jam || 0) + dt : Math.max(0, Math.min(t.jam || 0, 9) - dt);
     if (t.jam > 3) want = 0;
+    const soon = far.lanes(t.s + dir * 260); // fewer lanes ahead: out of the one that ends as soon as there is room
     if (!(t.stun > 0) && !stop) {
-      if (held && li > 0 && free(-dir * far.laneAt(li - 1), 18, 30 + Math.abs(t.v))) li--;
-      else if (!held && li < lanes - 1 && free(-dir * far.laneAt(li + 1), 30, 90 + Math.abs(t.v) * 2)) li++;
+      if (li > soon - 1) {
+        if (free(-dir * far.laneAt(li - 1), 16, 24 + Math.abs(t.v) * 0.6)) li--;
+        else {
+          // no room yet: slower, and at the last no further than where the lane ends
+          const near = k => far.lanes(t.s + dir * k) < li + 1;
+          want = Math.min(want, near(40) ? 0 : near(110) ? 5 : t.own * 0.55);
+        }
+      } else if (held && li > 0 && free(-dir * far.laneAt(li - 1), 18, 30 + Math.abs(t.v))) li--;
+      else if (!held && li < soon - 1 && free(-dir * far.laneAt(li + 1), 30, 90 + Math.abs(t.v) * 2)) li++;
     }
     t.lane = -dir * far.laneAt(Math.min(li, lanes - 1));
     if (stop) {

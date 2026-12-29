@@ -269,6 +269,32 @@ export function board(atlas, rows) {
   });
 }
 
+const KEPT = {};
+/** The road shaders of a place, made once: with `dress` they are created, without it only looked up */
+function keptOf(place, dress) {
+  const DEF = { kind: 'express' };
+  return (KEPT[place.id] ||= {
+    inside: roadMaterial(DEF, place.road.path, []),
+    open: roadMaterial({ ...DEF, surface: dress.surface || SURFACE }, place.road.path, []),
+  });
+}
+/** Two small pieces of road that use them, to draw once out of sight when the campaign opens: then no visit waits for a shader */
+export function sample(place, dress) {
+  const { inside, open } = keptOf(place, dress),
+    group = new THREE.Group(),
+    G = new THREE.BufferGeometry(),
+    F = (v, c) => new THREE.Float32BufferAttribute(v, c);
+  G.setAttribute('position', F([0, 0, 0, 1, 0, 0, 0, 0, 1], 3));
+  G.setAttribute('uv', F([0, 0, 1, 0, 0, 1], 2));
+  G.setAttribute('normal', F([0, 1, 0, 0, 1, 0, 0, 1, 0], 3));
+  G.setAttribute('wide', F([8, 8, 8, 8, 8, 8], 2));
+  for (const m of [inside, open]) {
+    const o = new THREE.Mesh(G, m);
+    o.frustumCulled = false;
+    group.add(o);
+  }
+  return group;
+}
 /**
  * The steps that build a place. place: an entry of PLACES with `road` and `look`.
  * dress: {surface, shape(s, side), tone(s, side, k, r), lamps: [[from, to, options]...], *more(ctx)} from the place's own file.
@@ -300,8 +326,10 @@ export function* farSteps(place, dress) {
       lands: new Chunks(240),
       rand: rng(place.di * 131 + 7),
     },
-    inside = roadMaterial(DEF, path, []),
-    open = roadMaterial({ ...DEF, surface: dress.surface || SURFACE }, path, []);
+    // the two road shaders are kept between visits: they hold nothing on the card but their program, and making that
+    // again is the one thing that cannot be cut into small pieces
+    { inside, open } = keptOf(place, dress);
+  inside.userData.kept = open.userData.kept = true;
   group.add(
     buildRoad(DEF, path, inside, [
       [0, TUN],
