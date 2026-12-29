@@ -25,6 +25,8 @@ import { MYTHS, digits, isMyth } from './myths.js';
 import { legendsScreen, modsScreen, ownLook, ownedMyths } from './myths-ui.js';
 import { KEEPER, CAR, PAINT, sings, setSing } from './legend.js';
 import { taxiRecords } from './taxi-ui.js';
+import { schoolPause, schoolRecords, schoolResult, schoolScreen } from './school-ui.js';
+import { isPrize, paintsOf } from './school.js';
 import { TOOLS, POLICE, trunk } from './toolbox.js';
 import { meetScreens } from './meet.js';
 import {
@@ -90,6 +92,7 @@ const ICON = {
   patrol: 'M3 0h2v1h3v4H7v1H6v1H5v1H3V7H2V6H1V5H0V1h3zM3 2v1H2v1h1v1h2V4h1V3H5V2z',
   train: 'M1 0h6v1h1v5H7v1H1V6H0V1h1zM1 2v2h2V2zM5 2v2h2V2zM1 7h1v1H1zM6 7h1v1H6z',
   jump: 'M2 0h3v1H2zM1 1h1v1H1zM5 1h1v1H5zM6 2h1v1H6zM5 3h3v1H5zM6 4h1v1H6zM0 5h3v3H0zM5 6h3v2H5z',
+  school: 'M3 1h2v1h2v1h1v1H7v1H5v1H3V5H1V4H0V3h1V2h2zM2 6h4v1H5v1H3V7H2zM7 5h1v3H7z',
   star: 'M3 0h2v2h3v2H6v2h1v2H5V7H3v1H1V6h1V4H0V2h3z',
   note: 'M3 0h5v6H7v1H5V5h2V2H4v5H3v1H1V6h2z',
   player: 'M3 0h2v2h1v2h1v2h1v2H5V7H3v1H0V6h1V4h1V2h1z',
@@ -551,6 +554,9 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       mailHub(hub, mailKit());
       return hub;
     },
+    school: () => schoolScreen(schoolKit()),
+    schoolresult: r => schoolResult(r, schoolKit()),
+    schoolpause: () => schoolPause(schoolKit()),
     jumped: () =>
       panel(
         'side',
@@ -907,6 +913,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
               if (key === 'paint' && i === GIFT_PAINT && !career.gift) return null;
               if (key === 'paint' && i === SHADOW_PAINT && !career.page) return null;
               if (key === 'paint' && i === PAINT && !career.far) return null;
+              if (key === 'paint' && isPrize(i) && !paintsOf(career.state).includes(i)) return null;
               const next = { ...wear, [key]: i },
                 cost = career.lookCost(id, { [key]: i }),
                 on = wear[key] === i;
@@ -1145,6 +1152,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
             ),
             recordLines({ career, button, go }, EVENTS),
             ...taxiRecords(career),
+            ...schoolRecords(schoolKit()),
           ),
           h(
             'div',
@@ -1542,6 +1550,9 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       );
     },
   };
+
+  // what school-ui.js needs to draw its screens
+  const schoolKit = () => ({ h, panel, button, row, medalIcon, career, clock, yen, num, sel, act, close, sound, render, open });
 
   // what messages-ui.js needs to draw its parts of these menus
   const mailKit = () => ({ career, h, button, panel, icon, sound, go, back, close, act, render, save: () => act('saveNow') });
@@ -2099,6 +2110,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
   function open(screen = 'hub', arg) {
     if (!career.state.current && screen !== 'results') screen = 'starter';
     if (act('jumped') && (screen === 'hub' || screen === 'map')) screen = 'jumped'; // in somebody else's car
+    if (act('school')?.on && (screen === 'hub' || screen === 'map')) screen = 'schoolpause'; // in the middle of a licence test
     sel.armed = null;
     stack = [{ screen, arg }];
     if (screen === 'bar' && bar.waiting) stack.push({ screen: 'scene', arg: bar.waiting });

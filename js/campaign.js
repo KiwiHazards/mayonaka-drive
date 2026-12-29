@@ -29,6 +29,7 @@ import { createLegend } from './legend-world.js';
 import { KEEPER } from './legend.js';
 import { createTaxi } from './taxi-ui.js';
 import { createJumpin } from './jumpin-ui.js';
+import { createSchool } from './school-ui.js';
 import { createDawnNote } from './dawn-ui.js';
 import { createNightly } from './nightly-ui.js';
 import { knock, hurt } from './clash.js';
@@ -81,6 +82,7 @@ const TINT = {
     shake: '#6ea8ff',
     patrol: '#ff4a3c',
     jump: '#ffb03a',
+    school: '#8fe07a',
   },
   mod = (a, n) => ((a % n) + n) % n,
   sgn = x => (x < 0 ? -1 : 1);
@@ -145,6 +147,7 @@ export class Campaign {
     this.legend = createLegend(E, this); // the engine you can only find by ear (js/legend.js)
     this.taxi = createTaxi(E, this); // night taxi
     this.jump = createJumpin(E, this); // jump into traffic (js/jumpin-ui.js)
+    this.school = createSchool(E, this); // licence tests (js/school-ui.js)
     this.tale = new history.Drive(); // what this drive will put in the car's book, see js/history.js
     globalThis.addEventListener?.('pagehide', () => this.written() && this.E.flush?.());
     this.dawnNote = createDawnNote(this); // dawn times are open (dawn-ui.js)
@@ -252,6 +255,7 @@ export class Campaign {
   }
   leaveMode() {
     this.jump.abort();
+    this.school.leave();
     this.rewind.reset();
     this.ending.stop();
     this.blackout.clear();
@@ -288,7 +292,7 @@ export class Campaign {
   /** back: your own again after another's (js/jumpin-ui.js), which nothing else may cut short */
   fit(back) {
     if (this.job?.patrol) return this.job.seat(); // a police car for the night
-    if (this.jump.lent && !back) return; // somebody else's car for a minute
+    if ((this.jump.lent || this.school.on) && !back) return; // somebody else's car for a minute
     const c = this.career,
       id = c.state.current,
       h = this.E.useCar(id, c.state.cars[id].look || {}, c.worn(id)),
@@ -301,6 +305,7 @@ export class Campaign {
   }
   put(di, s, lat, v = 0, road) {
     if (this.jump.on && !this.jump.moving) this.jump.abort();
+    if (this.school.on && !this.school.moving) this.school.abort();
     this.slideboost.lose();
     const { S, rig } = this.E;
     road ||= RING[di] || { [PASS]: 'pass', [GARAGE]: 'garage' }[di] || 'hibiya';
@@ -333,6 +338,7 @@ export class Campaign {
   }
   marks() {
     if (this.jump.on) return this.jump.marks();
+    if (this.school.on) return this.school.marks();
     // event lights: all of this world's, though only those on the player's road can be used
     const { fx, S } = this.E,
       road = this.road,
@@ -401,6 +407,7 @@ export class Campaign {
     }
   }
   recover() {
+    if (this.school.on) return void this.school.again(); // a test starts over at once
     if (this.cr && this.mode === 'run') return (this.dropSkill(), this.cr.recover()); // back on the course
     const b = this.body,
       face = Math.cos(b.psi) < 0 && this.free ? -1 : 1;
@@ -675,9 +682,11 @@ export class Campaign {
   update(dt) {
     const { S, P } = this.E,
       b = this.body;
+    this.school.stand(); // its sign at the kerb
     if (this.mode === 'ending') return this.ending.step(dt); // it has the road to itself (js/ending.js)
     if (this.replay.on) return (this.groove.hold(), this.replay.step(dt)); // watching a film of it: nothing else moves
     if (this.jump.on) return (this.groove.hold(), this.jump.step(dt)); // in somebody else's car, or on the way: nothing of yours moves
+    if (this.school.on) return (this.groove.hold(), this.school.step(dt)); // a licence test, in the school's car
     if (this.rewind.step(dt)) return (this.takedown.rest(), this.groove.hold()); // going back: nothing else moves
     this.nights.step(dt);
     this.seasons.step(dt);
@@ -1024,7 +1033,7 @@ export class Campaign {
       dir = b.s >= L - SWAP && !path.dead ? 1 : b.s < SWAP ? -1 : 0;
     if (!dir) return;
     const from = this.road,
-      away = (this.jump.on || (this.ev && this.ev.road !== 'pass')) && dir > 0, // a run through the city never strays up the mountain
+      away = (this.jump.on || this.school.on || (this.ev && this.ev.road !== 'pass')) && dir > 0, // a run through the city never strays up the mountain
       to = pick(from, dir, b.lat, !this.free || !this.E.forks || (away && exits(from, dir)[1] === 'pass')),
       di = ROAD[to].di,
       len = di < DOWN ? this.paths[di].len : ROAD[to].len,
@@ -1093,6 +1102,7 @@ export class Campaign {
   }
   crash(v, side, what, z = -0.8) {
     if (this.jump.on) return this.jump.crash(v, side, what, z);
+    if (this.school.on) return this.school.crash(v);
     const { rig, fx, P, S } = this.E,
       b = this.body;
     this.scr = this.scr || 0;
@@ -1593,7 +1603,7 @@ export class Campaign {
 
   // ---------- skill chains ----------
   feat(name, pts, once, snd) {
-    if (this.jump.on) return; // not your car, not your points
+    if (this.jump.on || this.school.on) return; // not your car, not your points
     if (this.mode === 'done' || this.mode === 'grid') return;
     const k = (this.skill ||= { points: 0, mult: 1, names: [], left: 1, n: 0 });
     if (once) {
@@ -1703,7 +1713,7 @@ export class Campaign {
   /** Flash the headlights: a rival close by takes it as a challenge */
   flash() {
     this.E.S.flash = 0.5;
-    if (this.jump.on) return;
+    if (this.jump.on || this.school.on) return;
     if (this.mode === 'roam') this.battle.ask();
   }
   spotOf(id) {
@@ -1711,7 +1721,7 @@ export class Campaign {
   }
   action() {
     if (this.legend.action()) return true;
-    if (this.jump.action()) return true;
+    if (this.jump.action() || this.school.action()) return true;
     const p = this.near;
     if (this.mode !== 'roam' || !p) return false;
     if (this.police.busy) {
@@ -1726,6 +1736,7 @@ export class Campaign {
     if (p.kind === 'garage' || p.kind === 'dealer') this.stop = p; // the showroom stays at this shop, if it is one downtown
     if (p.kind === 'garage' || p.kind === 'dealer' || p.kind === 'bar') this.E.shop(p.kind);
     else if (p.kind === 'meet') this.idle && this.E.meet();
+    else if (p.kind === 'school') this.school.open();
     else this.E.card(p.id);
     return true;
   }

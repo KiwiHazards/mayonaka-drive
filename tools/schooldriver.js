@@ -251,6 +251,26 @@ export function driver(plan, o = {}) {
     const loose = b.spec.drive !== 'fwd' && abs(b.beta) > 0.13 && b.speed > 5;
     return { ...KEYS, steer: f.steer, gas: f.over < 0 && !loose ? 1 : 0, brake: f.over > 0.35 ? 1 : 0 };
   };
+  /** Sideways: the handbrake to begin with, then the angle by the wheel and the line by the gas */
+  const slide = (m, b, road, dt) => {
+    const { q, a: sd } = m,
+      angle = -b.beta * sd,
+      off = -(b.lat - (q.lat ?? 0)) * sd, // metres outside the line
+      away = -b.across() * sd;
+    if (angle > 0.3) m.pull = 0;
+    if (angle < 0.16 && b.speed > 6 && (m.pull = (m.pull || 0) + dt * o.hold) < 0.7) return { ...KEYS, steer: sd, gas: 1, hand: 1 };
+    const want = q.want ?? 0.5,
+      aim = clamp(want + off * 0.05 + away * 0.06, want * 0.5, want + 0.25),
+      wide = off + away * 0.7,
+      k = abs(ROAD[road].path.curve(b.s + 4)),
+      vmax = sqrt((b.spec.grip * 1.16 * G * (q.dare ?? 0.68)) / max(0.012, k));
+    return {
+      ...KEYS,
+      steer: press(b, clamp((aim - angle) * 3.2 + 0.42, -1, 1) * sd, o.hold * dt),
+      gas: 0.85 - (b.speed - vmax) * 0.12 - wide * 0.3 > 0.5 || b.speed < 7 ? 1 : 0,
+      brake: (b.speed > vmax + 5 && angle < 0.3) || wide > 3.5 ? 1 : 0,
+    };
+  };
   return (b, road, dt) => {
     const done = () => {
       n++;
@@ -295,27 +315,34 @@ export function driver(plan, o = {}) {
       return done();
     }
     if (now.kind === 'drift') {
-      // sideways: the handbrake to begin with, then the angle by the wheel and the line by the gas
-      const sd = now.a,
-        slide = -b.beta * sd,
-        off = -(b.lat - (q.lat ?? 0)) * sd, // metres outside the line
-        away = -b.across() * sd;
       if (b.s > q.till) return done();
-      if (slide < 0.16 && b.speed > 6 && (now.pull = (now.pull || 0) + dt) < 0.7) return (keys = { ...KEYS, steer: sd, gas: 1, hand: 1 });
-      if (slide > 0.3) now.pull = 0;
-      if (frame++ % 3) return keys;
-      const want = q.want ?? 0.5,
-        aim = clamp(want + off * 0.05 + away * 0.06, want * 0.5, want + 0.25),
-        wide = off + away * 0.7,
-        k = abs(ROAD[road].path.curve(b.s + 4)),
-        vmax = sqrt((b.spec.grip * 1.16 * G * (q.dare ?? 0.68)) / max(0.012, k)),
-        gas = 0.85 - (b.speed - vmax) * 0.12 - wide * 0.3;
-      return (keys = {
-        ...KEYS,
-        steer: press(b, clamp((aim - slide) * 3.2 + 0.42, -1, 1) * sd, 3 * dt),
-        gas: gas > 0.5 || b.speed < 7 ? 1 : 0,
-        brake: (b.speed > vmax + 5 && slide < 0.3) || wide > 3.5 ? 1 : 0,
-      });
+      if (frame++ % o.hold) return keys;
+      const plain = slide(now, b, road, dt),
+        pick = k => {
+          Object.assign(ghost, b);
+          const m = { ...now },
+            s0 = b.s,
+            hit = [];
+          let bad = 0;
+          for (let i = 0; i < 12; i++) {
+            const inp = i ? slide(m, ghost, road, dt) : k;
+            for (let j = 0; j < o.hold; j += 3) bad += imagine(ghost, road, inp, dt * 3);
+            bad += cones(ghost, road, hit);
+            if (abs(ghost.beta) < 0.24) bad += 1.2;
+            if (abs(ghost.beta) > 1.1) bad += 4;
+          }
+          return (ghost.s - s0) * 0.8 - bad;
+        };
+      keys = plain;
+      if (!o.think) return keys;
+      let most = pick(plain) + 0.05;
+      for (const steer of [0, -1, 1])
+        for (const [gas, brake, hand] of [...PEDALS, [1, 0, 1]]) {
+          const k = { ...KEYS, steer, gas, brake, hand: hand || 0 },
+            w = pick(k);
+          if (w > most) ((most = w), (keys = k));
+        }
+      return keys;
     }
     return done();
   };
