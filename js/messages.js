@@ -159,7 +159,10 @@ export const TEXT = {
     ['My granddaughter asked to learn on her. I said yes, when she can reach.', 'I boxed a little something for you. It is at the garage.'],
   ),
   chiaki: say(
-    ['Mikage, from the Velvet Hour. We have closed, the glasses are drying.', 'You went past me in fifth. I did not think there was room above it.'],
+    [
+      'Mikage, from the Velvet Hour. We have closed, the glasses are drying.',
+      'You went past me in fifth. I did not think there was room above it.',
+    ],
     ['Mikage here. The pianist asked why I came in smiling.', 'You lift before the long bend. I never do. Think about it.'],
     ['A regular wants to buy the club and put in screens.', 'I told him the piano stays, and so do I. He ordered another.'],
     'The last guest has gone and the road is empty. Once round the ring?',

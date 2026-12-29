@@ -291,11 +291,11 @@ export default {
         // the tail: a black panel, and on each side one lamp drawn as an outline, with the small ones inside it
         m.set(...DARK);
         k.band(sx, [...span(4, 5, 4).reverse(), ...uR(S.R.xc, 0.8, 4).slice(1)], 0.6, 0.8, 0.004);
-        k.cell(sx, uR(0.36, 0.76, 4), 0.615, 0.785, RED, 1.25, 11, 0.012, 0);
+        k.cell(sx, uR(0.36, 0.76, 4), 0.612, 0.788, RED, 1.5, 11, 0.012, 0);
         m.set(...DARK);
-        k.face(sx, uR(0.39, 0.73, 4), 0.645, 0.755, 0.0135);
-        k.cell(sx, uR(0.42, 0.52, 1), 0.665, 0.735, RED, 1.2, 12, 0.0145);
-        k.cell(sx, uR(0.6, 0.7, 1), 0.665, 0.735, AMBER, 2.4, 13, 0.0145);
+        k.face(sx, uR(0.405, 0.715, 4), 0.654, 0.746, 0.0135);
+        k.cell(sx, uR(0.425, 0.525, 1), 0.668, 0.732, RED, 1.2, 12, 0.0145);
+        k.cell(sx, uR(0.6, 0.695, 1), 0.668, 0.732, AMBER, 2.4, 13, 0.0145);
         m.set([0.45, 0.45, 0.47], 0.1, 0.9);
         k.face(sx, uR(0.535, 0.585, 1), 0.675, 0.725, 0.0145);
         // a black plank along the doors between the boxes, the sill under it
