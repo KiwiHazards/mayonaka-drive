@@ -321,29 +321,38 @@ export function cupHub(hub, { career, button, h, icon, go, act, close, sound, sa
   }
   for (const k of ['map', 'garage', 'setup', 'dealer', 'legends', 'nightly', 'casual', 'ending', 'rumours', 'messages'])
     nav.querySelector(`[data-k="${k}"]`)?.remove();
-  const twice = (key, label, sure, fn, cls) => {
+  const twice = (b, sure, fn) => {
     let armed = !on.live; // before the start there is nothing to lose
-    const b = button(
-      label,
-      () => {
-        if (!armed) {
-          armed = true;
-          sound('deny');
-          b.textContent = sure;
-          return say(sure);
-        }
-        sound('back');
-        close();
-        fn();
-      },
-      { 'data-k': key, class: cls },
-    );
+    const words = b.querySelector('span') || b;
+    b.onclick = () => {
+      if (!armed) {
+        armed = true;
+        sound('deny');
+        words.textContent = sure;
+        return say(sure);
+      }
+      sound('back');
+      close();
+      fn();
+    };
     return b;
   };
+  const sign = [icon('player'), h('span', { text: on.live ? 'Leave the round' : 'Leave the start' }), jp(h, 'やめる')];
   nav.prepend(
-    twice('quit', on.live ? 'Leave the round, no points' : 'Leave the start', 'Press again to leave it', () => act('quit'), 'cm-wide-item'),
+    twice(
+      button(sign, () => {}, { class: 'cm-item', 'data-k': 'quit' }),
+      'No points. Press again',
+      () => act('quit'),
+    ),
   );
-  hub.querySelector('[data-k="title"]').replaceWith(twice('title', 'Leave to title', 'Leave the round and go?', () => act('toTitle'), ''));
+  const title = hub.querySelector('[data-k="title"]');
+  title.replaceWith(
+    twice(
+      button('Leave to title', () => {}, { 'data-k': 'title' }),
+      'Leave the round and go?',
+      () => act('toTitle'),
+    ),
+  );
 }
 
 /** The table, best first */
@@ -594,10 +603,10 @@ export function cupResult(r, kit) {
       props,
     );
   const gap = r.times && r.time ? r.time - Math.min(...r.times) : null;
-  const how = r.left ? `You left round ${r.round}` : `${PLACES[r.place - 1]} in ${round.name}`,
+  const how = r.left ? `You left round ${r.round}` : `${PLACES[r.place - 1]} place`,
     under = r.left
       ? 'No points for it.'
-      : `${pts(K.POINTS[r.place - 1])}.` +
+      : `${round.name}: ${pts(K.POINTS[r.place - 1])}.` +
         (gap === null
           ? ''
           : gap < 0
@@ -617,7 +626,7 @@ export function cupResult(r, kit) {
               'div',
               {},
               h('strong', { text: r.end === 1 ? `The ${cup.name} is yours` : `You finished ${PLACES[r.end - 1]}` }),
-              h('span', { text: `${how}. ${under}` }),
+              h('span', { text: r.left ? `${how}. ${under}` : `${how} in the last round. ${under}` }),
               r.cash ? h('b', { text: '+' + yen(r.cash) }) : null,
               r.fans ? h('small', { text: `+${num(r.fans)} fans` }) : null,
               r.first ? h('small', { text: 'It stands on the shelf at Night Owl Tuning.' }) : null,
@@ -669,7 +678,7 @@ export function cupRecords({ career, h }) {
 
 // ---------------------------------------------------------------- the shelf at Night Owl Tuning
 /** A board on brackets with every cup won on it, in the frame of the wall: x along it, y up, z out into the room. null while there is none */
-export function shelf(state, { x = 2.45, y = 1.72, z = 0 } = {}) {
+export function shelf(state, { x = 3.3, y = 2.14, z = 0 } = {}) {
   const won = K.wins(state);
   if (!won.length) return null;
   const m = new Mesher(),

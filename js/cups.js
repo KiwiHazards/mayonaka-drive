@@ -63,7 +63,7 @@ export const FORM = {
 };
 
 /**
- * cls: the best class let in. base: how well the middle of the field drives, for each kind of round (tools/page/cups.js PART=rate).
+ * cls: the best class let in. base: how well the middle of the field drives, for each kind of round, wet: the ring in the rain (tools/page/cups.js PART=rate).
  * field: who, their form, and how far above or below the middle. pay and fans: first, second, third
  */
 export const CUPS = [
@@ -77,7 +77,7 @@ export const CUPS = [
     blurb: 'Three rounds on the ring, all of it under orange lamps.',
     pay: [1400000, 800000, 450000],
     fans: [900, 500, 300],
-    base: { ring: 0.86 },
+    base: { ring: 0.79, wet: 0.8 },
     field: [
       ['mari', 'late', 0.018],
       ['nao', 'steady', 0.01],
@@ -88,7 +88,7 @@ export const CUPS = [
     rounds: [
       ring('Under the lamps', '灯の下', 0, 380, 3400, { closed: true }),
       ring('Orange rain', '橙の雨', 1, 1280, 3600, { closed: true, rain: true }),
-      ring('Home by the bridge', '橋を渡って', 2, 380, 4800, { traffic: 0.05 }),
+      ring('Home by the bridge', '橋を渡って', 2, 380, 4800, { closed: true }),
     ],
   },
   {
@@ -101,7 +101,7 @@ export const CUPS = [
     blurb: 'Two rounds on the ring, two between the signs downtown.',
     pay: [3200000, 1800000, 1000000],
     fans: [1700, 1000, 600],
-    base: { ring: 0.86, street: 0.86 },
+    base: { ring: 0.815, wet: 0.86, street: 0.86 },
     field: [
       ['gen', 'street', 0.016],
       ['kaoru', 'fade', 0.014],
@@ -150,7 +150,7 @@ export const CUPS = [
     blurb: 'Long nights at full speed. The last round is two laps of the whole ring.',
     pay: [10000000, 5500000, 3200000],
     fans: [3600, 2200, 1400],
-    base: { ring: 0.87 },
+    base: { ring: 0.78, wet: 0.82 },
     field: [
       ['tetsuya', 'ring', 0.012],
       ['emi', 'late', 0.012],
@@ -161,7 +161,7 @@ export const CUPS = [
     rounds: [
       ring('Bay breeze', '湾の風', 2, 380, 5200, { closed: true }),
       ring('Salt and rain', '潮と雨', 1, 1280, 5200, { closed: true, rain: true }),
-      ring('Once around', '一周', 0, 1240, 6420, { traffic: 0.05 }),
+      ring('Once around', '一周', 0, 1240, 6420, { closed: true }),
       ring('Twice around', '二周', 2, 1580, 12840, { closed: true }),
     ],
   },
@@ -176,7 +176,7 @@ export const CUPS = [
     blurb: 'Five rounds over everything there is: the ring, the streets, the pass, the parking house, and two laps to end it.',
     pay: [14000000, 8000000, 4500000],
     fans: [5000, 3000, 2000],
-    base: { ring: 0.88, street: 0.88, pass: 0.9, garage: 0.9 },
+    base: { ring: 0.82, street: 0.86, pass: 0.9, garage: 0.9 },
     field: [
       ['sayo', 'steady', 0.014],
       ['tetsuya', 'ring', 0.006],
@@ -185,7 +185,7 @@ export const CUPS = [
       ['shin', 'rain', -0.014],
     ],
     rounds: [
-      ring('The moon comes up', '月の出', 0, 380, 6420, { traffic: 0.05 }),
+      ring('The moon comes up', '月の出', 0, 380, 6420, { closed: true }),
       street('By its light alone', '月明かり', 'harumi', 560, 2, 3798, LONG, { dark: true }),
       timed('pass', 'Nearer to it', '月に近く', ...UP, { rain: true }),
       timed('garage', 'Back to earth', '地上へ', ...ROOF),
@@ -276,11 +276,11 @@ export function skills(cup, i, seed) {
   const r = cup.rounds[i];
   return cup.field.map(
     ([, form, off], k) =>
-      cup.base[r.kind] +
+      cup.base[r.kind === 'ring' && r.rain ? 'wet' : r.kind] +
       off +
       FORM[form].on(r, i, cup.rounds.length) +
-      (mixed(seed, nth(cup.id), k) - 0.5) * 0.014 + // the night they are having
-      (mixed(seed, nth(cup.id), k, i + 1) - 0.5) * 0.014, // and this round
+      (mixed(seed, nth(cup.id), k) - 0.5) * 0.022 + // the night they are having
+      (mixed(seed, nth(cup.id), k, i + 1) - 0.5) * 0.022, // and this round
   );
 }
 /** Their car beside yours, as in the races of the story (campaign.js addRival): your parts count, your setup does not */
@@ -296,9 +296,9 @@ export function theirSpec(id, me, skill = RIVALS[id].skill) {
   s.gears = own.gears.map(g => g * top);
   return s;
 }
-/** A round against the clock: their times are the reference driver's (js/runs.js) times this, for one who drives 0.9 */
-export const CLOCK = { up: 1.07, down: 1.025, garage: 0.945 };
-const clockOf = r => CLOCK[r.kind === 'garage' ? 'garage' : r.dir < 0 ? 'down' : 'up'];
+/** A round against the clock: their times are the reference driver's (js/runs.js) times this, for one who drives 0.9. climb: up in the rain */
+export const CLOCK = { up: 1.075, climb: 1.025, down: 1.025, garage: 0.945 };
+const clockOf = r => CLOCK[r.kind === 'garage' ? 'garage' : r.dir < 0 ? 'down' : r.rain ? 'climb' : 'up'];
 /** Seconds of the five in a round against the clock. They follow from your parts and the seed, never from how you drive */
 export function times(cup, i, seed, car, parts) {
   const r = cup.rounds[i],

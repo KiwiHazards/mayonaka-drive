@@ -71,6 +71,9 @@
   font-size: 13px;
   line-height: 1.25;
 }
+.cup-rounds small {
+  display: block;
+}
 .cup-rounds canvas {
   width: 100%;
   max-width: 120px;

@@ -50,7 +50,7 @@ for (const [i, c] of K.CUPS.entries()) {
   }
   for (const [j, r] of c.rounds.entries()) {
     ok(/^[A-Z][^—–]*[a-z]$/.test(r.name) && r.jp, `${c.id} ${j + 1}: name`);
-    ok(c.base[r.kind], `${c.id} ${j + 1}: a pace for ${r.kind}`);
+    ok(c.base[r.kind === 'ring' && r.rain ? 'wet' : r.kind], `${c.id} ${j + 1}: a pace for ${r.kind}`);
     if (r.kind === 'street') {
       streets.open = courseOpen(r);
       const t = courseTrack(r);

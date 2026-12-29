@@ -144,6 +144,7 @@ if (part === 'flow') {
       camp = w.__drive.camp();
       c = camp.career;
       menu = w.__drive.menu();
+      camp.E.busy = () => menu.isOpen; // without the loop the first fade never ends
       camp.E.shop('garage'); // without its loop the page does later fades at once
       menu.close();
       camp.workshop.leave();
@@ -225,6 +226,7 @@ if (part === 'flow') {
   run(2);
   // another event in between, and another car
   c.select('raiden');
+  camp.save();
   camp.start('hello');
   go();
   camp.roam();
@@ -435,10 +437,13 @@ if (part === 'shots') {
       for (let k = 0; k < i; k++) settle(st, '102345');
       C.cup.start();
       step(sec, { gas: true });
+      document.body.classList.add('driving', 'camp');
+      M.hud(C.hud());
       D.frame(0.016, true);
       await photo(`road-${id}${i + 1}`);
       C.end(true);
       step(0.5);
+      M.hud(C.hud());
       D.frame(0.016, true);
       await photo(`end-${id}${i + 1}`);
       C.roam();
