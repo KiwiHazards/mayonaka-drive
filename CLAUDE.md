@@ -120,6 +120,7 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/lot.mjs`, `tools/page/lot.js PART=screens\|race\|drive` | The second-hand lot: prices, chapters, laps against their class, swaps, saves, events (Node, exits with 1); in the game: dealer, garage, book and cards as whole pages, buying by the buttons; the truck race and that the next race has its own cars; both time trials driven |
 | `tools/dyno.mjs`, `tools/page/dyno.js` | Dyno figures against a straight-line drive (Node, exits with 1); in the game: the screen, before and after, the garage's sell buttons, the car book |
 | `tools/sell.mjs [N]`, `tools/page/testdrive.js PART=all\|stills` | Selling: random buy, sell, stake and reload, money and references (Node, exits with 1); test drives ended every way with nothing counted, stills |
+| `tools/zones.mjs`, `tools/page/zones.js PART=drive\|rules\|shots` | Speed and drift zones: data against the roads, stars, pay, saves (Node, exits with 1); in the game: what each class reaches (`TRAFFIC=0`), what must not count, gates and screens |
 | `tools/sheet.py`, `tools/diff.py` | Contact sheet, image difference |
 
 A headless browser renders at about 1 fps, so fades and countdowns take many real seconds: wait for state, never for time, or step the campaign by hand with `camp().update(1/60)`. `?dev` in the URL turns the loop off. It cannot judge real frame rate, sound or handling feel: say so instead of guessing.
@@ -269,6 +270,8 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 | js/testdrive.js, testdrive.css | Test drives from the dealer (`camp.tdrive`): start, clock, the salesman's lines, giving your car back |
 | js/dyno.js, js/dyno-ui.js, dyno.css | The dyno: figures from drive.js (pure, Node); the print-out screen |
 | js/sell.js | Selling a car: price, who may be sold, the save's `sold` (pure, Node) |
+| js/zones.js | The sixteen zones, stars, pay, the save's `zones`, the judge of a try. Pure (Node) |
+| js/zones-world.js, zones.css | The gates (built per district on first use), the HUD line, `camp.zones`, the rows in Records |
 
 ## Things that bite
 - Menu colours: write `var(--ui-row, #2b2340)` in the menu CSS, not the bare colour: styles/city.css sets them for `.cm[data-look]`, and a new screen gets them by itself.
@@ -378,6 +381,11 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 - A car that can be sold can be missing from `state.cars`: never assume an id there. A new thing that keeps a car id must be handled in `sellCar` (career.js) and tried by tools/sell.mjs.
 - A barn find is put back into the garage on load unless `state.sold` has it.
 - A change to Body.step's gear shift or forces changes the dyno; run tools/dyno.mjs.
+- A zone's gates need 30 m of room from every marker, find, taxi place and junction: run `tools/zones.mjs` after adding either.
+- A zone runs only while `camp.idle`. A test that drives for long should stub `camp.legend.step` and `camp.police.step`, or
+  one of them ends the try.
+- Drift zone points come from `feats()` in campaign.js (`zones.slid`). A change to how drift scores changes the zone limits:
+  run `page/zones.js PART=drive`.
 - A placeholder cars file (cars-stub.js) and districts/stub.js document the interfaces; 2d-prototype/ is the first version, kept for reference.
 
 ## Saving usage

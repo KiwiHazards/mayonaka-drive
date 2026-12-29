@@ -112,6 +112,72 @@ Not checked by a person:
 - Tonight's list may still ask for a model that has just been sold, until the next night.
 - Whether 60% is a good price for the economy.
 
+**Zones (task 48).** Sixteen stretches of free roam judge how you drove them, three stars each. No menu and no start: drive between
+the first pair of light posts and you are in one, go out through the far pair and the result and stars stand for three seconds.
+Speed zones (blue) judge the average speed, drift zones (pink) the slide points, counted as drift events count them.
+
+- Where: one of each kind on the three ring districts, three speed and three drift downtown, one speed and two drift on the
+  pass, one drift in Hoshimi Parking. Data: `ZONES` in js/zones.js.
+- A try ends without a word on: the wrong way (it never starts), turning back, reversing, leaving the road, a police warning or
+  chase, a menu, an event or battle, a jump into traffic, recover, a rewind.
+- Each star pays once (¥60,000, ¥120,000, ¥300,000). 16, 32 and 48 stars pay ¥400,000, ¥1,000,000 and ¥2,500,000 once.
+- A best is never lowered. A go on which Slide boost pushed is not kept, as in events.
+- Records lists all sixteen once the first has been driven, with stars and best. The full map shows them from then on, with
+  "Drive there" putting the car before the first gate.
+- Save: `zones` (best per id), only once there is one. Unknown ids and senseless numbers are dropped on loading.
+
+## Stars: what was measured
+
+`tools/page.mjs OUT page/zones.js PART=drive TRAFFIC=0`, clear road, stock kagero (C), suisei (B), gekko (S). Best of the
+driver's ways; km/h or points.
+
+| Zone | Stars | C | B | S |
+|---|---|---|---|---|
+| zs-roppongi | 155/175/200 | 168 | 183 | 209 |
+| zs-shinjuku | 150/165/185 | 158 | 170 | 189 |
+| zs-bay | 165/190/215 | 177 | 195 | 224 |
+| zs-moat | 165/185/210 | 173 | 190 | 218 |
+| zs-chuo | 135/150/175 | 143 | 156 | 179 |
+| zs-harumi | 160/180/205 | 170 | 186 | 215 |
+| zs-pass | 115/130/140 | 127 | 135 | 147 |
+| zd-roppongi | 1000/1550/2100 | 2219 | 2193 | 2120 |
+| zd-shinjuku | 900/1400/1850 | 1955 | 1989 | 1884 |
+| zd-bay | 1000/1500/2000 | 2128 | 1848 | 1931 |
+| zd-corner | 700/1050/1450 | 1535 | 1369 | 1144 |
+| zd-kuramae | 1050/1650/2200 | 2333 | 2124 | 1706 |
+| zd-showa | 850/1300/1750 | 1833 | 1772 | 1925 |
+| zd-moon | 1000/1550/2050 | 2187 | 1612 | 1732 |
+| zd-shrine | 950/1450/1950 | 2079 | 2221 | 1271 |
+| zd-hoshimi | 1200/1900/2550 | 2684 | 2758 | 2774 |
+
+**The brief could not be followed as written for drift zones.** It asks for one star at class C, two at B, three at S. Drift
+points do not rise with class (class C is the car that slides best), so drift stars are shares of the class C car's best
+(about 0.45, 0.7 and 0.93). The check is that the C car gets at least two and three can be had.
+
+Speed stars are a little under what each class reached on a clear road. With traffic the same driver does worse: in
+Shinjuku's speed zone C and B got no star (113, 124) and S one (156). That run was made before the Roppongi start gate moved
+30 m and two drift limits were lowered.
+
+## Tests
+
+- `node tools/zones.mjs`: 16 zones, nearest marker to a gate 30 m, 1153 checks, 0 failed.
+- `page/zones.js PART=drive TRAFFIC=0`: 0 failed. `PART=rules`: 0 failed (32 wrong-way runs, the ways that end a try, pay once,
+  save, gates 2 meshes and 5 draw calls). `PART=shots`: 0 failed.
+- `page/rewind.js PART=exact`: all passed. `check.sh casual`: 0.0. `check.sh quick` and `keys`: passed. `physics.mjs`: identical.
+- `touch.mjs` 390 844 and 844 390: passed on a last run each. Under load its "gas held" line failed some runs (9 to 13 km/h
+  against more than 12); the live build passed the runs made beside them.
+- `gps.mjs quick`: one failure, the minimap's drawing time on a software renderer; the live build fails the same line with the
+  same figures. The full `gps.mjs` with screenshots timed out under load and was not completed.
+- taxi, legend, nightly, myths, seasons, finds: passed.
+
+Not checked by a person:
+- Frame rate, sound and how a zone feels by hand. A person with a keyboard, pad or phone may find the stars easy or hard.
+- A gamepad on the map and Records screens.
+- The garage's long-slide multiplier is not applied to Hoshimi's zone (plain drift points are).
+- Police can notice the speeding a speed zone asks for, which ends the try. How often that happens was not measured.
+- Downtown has one zone that turns a corner; the other five there are straights.
+- Gates were looked at in stills only, on clear nights, not in rain, fog, snow or a blackout.
+
 ## Rewind
 Hold Backspace (X held on a gamepad, or the button by the minimap for three seconds after a crash) and the last eight seconds
 run backwards at 1.5 times; let go to drive on. Free in free roam, three times in races, time trials, drift events and tofu
