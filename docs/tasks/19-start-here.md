@@ -1,4 +1,4 @@
-# Tasks 20 to 45: start here
+# Tasks 20 to 52: start here
 
 Plans for the next features, taken from the best racing games and some that are new. Read this page, then CLAUDE.md and STATE.md, then one brief. One task at a time, one branch and one pull request for each.
 
@@ -30,6 +30,13 @@ Plans for the next features, taken from the best racing games and some that are 
 | 43 | [Choose your own keys](43-keys.md) | small | done |
 | 44 | [A second car meet](44-second-meet.md) | medium | done |
 | 45 | [The big map](45-map-expansion.md) | very big, in nine parts | part A alone, then side by side |
+| 46 | [The second-hand lot: three new cars](46-used-lot.md) | big | being built |
+| 47 | [Driving school](47-driving-school.md) | big | being built |
+| 48 | [Speed zones and drift zones](48-zones.md) | medium | being built |
+| 49 | [The stamp book](49-stamp-book.md) | medium | being built |
+| 50 | [Lucky cats](50-lucky-cats.md) | small | being built |
+| 51 | [Night cups](51-night-cups.md) | big | being built |
+| 52 | [Test drives, the dyno, selling a car](52-test-drive.md) | medium | planned |
 
 **Being built now (December 2026):** the owner asked for all of them except 33 and 40, and for no work on gamepads beyond keeping what works. Agents follow [agents.md](agents.md); order: 41, 42, 30, 25, then 23, 39, 34, 24, 32, 27, then 28, 35, 31, 36, 38, then 37, 29, 43, 44.
 
