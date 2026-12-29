@@ -50,6 +50,7 @@ const CAR_AT = {
   right: { b: Math.PI / 2, e: 0.14, fov: 32 },
   top: { b: Math.PI, e: 1.05, fov: 36 },
 };
+const GOLD_CAT = [2.3, 2.84, -4.95]; // room space: the gold cat's shelf, over the shutter beside the shop's board
 const ease = t => t * t * (3 - 2 * t);
 const GLIDE = ['el', 'd', 'fov', 'x', 'y', 'z', 'sx', 'sy'];
 
@@ -100,6 +101,9 @@ export class Workshop {
     world.group.visible = false;
     this.group.visible = true;
     this.on = true;
+    // the gold cat, once all the lucky cats are found (js/cats-world.js): on the chest by the back wall
+    const gold = C.cats.shelf(this.inside);
+    gold?.position.set(...GOLD_CAT);
     // the room's own night: warm dark inside, deep blue over the lane
     const s = this.saved;
     s.amb.forEach((v, i) => v.copy(U.uAmb.value[i]));
@@ -428,7 +432,7 @@ export class Workshop {
     this.M = world.path.frame(S0, LAT, 0, 0).clone();
     this.look = V3(0, 0, 0);
     this.group = new THREE.Group();
-    const inside = new THREE.Group();
+    const inside = (this.inside = new THREE.Group());
     inside.applyMatrix4(this.M);
     this.group.add(inside);
     const { atlas, m, g } = buildRoom(),
