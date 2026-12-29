@@ -854,11 +854,12 @@ function edge(S, front) {
 function mirrorAt(S, c) {
   const g = S.g;
   if (c?.wingMirror) {
-    // an early car: on a stalk on the front wing, far ahead of the door. wingMirror: z along the car
+    // an early car: on a stalk on the front wing, far ahead of the door, leaning out over the wing's edge so that the
+    // glass sees past the body. wingMirror: z along the car
     const z = c.wingMirror,
-      x = S.W(z) - 0.15,
-      by = S.top(x, z);
-    return { x, y: by + 0.115, z, bx: x + 0.05, by: by + 0.03 };
+      foot = S.W(z) - 0.08,
+      by = S.top(foot, z);
+    return { x: S.W(z) - 0.005, y: by + 0.115, z, bx: foot + 0.02, by: by + 0.03 };
   }
   const z = g.zb[0] + 0.15,
     bx = g.xb(g.zb[0]),

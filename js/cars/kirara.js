@@ -85,7 +85,7 @@ export default {
       0,
       1000000,
       900,
-      { only: 'kirara', fleet: 'kirara', keen: 1.1 },
+      { only: 'kirara', fleet: 'kirara', keen: 1.02 },
     ),
   ],
   /** Bodywork as drawn, without mirrors: length, width, how far its middle is ahead of the origin (js/crash.js) */
