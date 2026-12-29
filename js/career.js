@@ -1,6 +1,7 @@
 // The campaign's book keeping: cars, parts, money, fans, events, rivals and speed traps. Pure logic, no DOM.
 
 import * as sheet from './setup.js';
+import * as zones from './zones.js';
 import * as barn from './finds.js';
 import { cleanTaxi } from './taxi.js';
 import { cleanJumps } from './jumpin.js';
@@ -2549,6 +2550,8 @@ export class Career {
     if (far) s.legend = far;
     const stash = hot.cleanStash(d.stash, this.standing()); // hidden parts: kept only once one has been heard of
     if (stash) s.stash = stash;
+    const zoned = zones.clean(d.zones); // best of each speed and drift zone: kept only once there is one
+    if (zoned) s.zones = zoned;
     const tools = cleanTools(d.tools); // from under the counter of the bar: kept only once there is one
     if (tools) s.tools = tools;
     const nightly = cleanNightly(d.nightly); // tonight's list: kept only once one has been dealt
@@ -3428,6 +3431,10 @@ export class Career {
     this.state.cash += cash;
     this.state.stats.topKmh = Math.max(this.state.stats.topKmh, v);
     return { stars, cash };
+  }
+  /** A speed or drift zone driven through: see js/zones.js */
+  zone(id, value) {
+    return zones.settle(this.state, id, value);
   }
   /** Add distance and remember the fastest speed. */
   drive(km, kmh = 0) {
