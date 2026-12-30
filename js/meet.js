@@ -121,6 +121,12 @@ const TALK = {
     'I have your line written down now. Page nine, in pencil.',
     'An Oni. Then you know about four thousand. Welcome.',
   ),
+  ginji: talk(
+    'Evening. I brought a crate of hot spring eggs. Take one, they are still warm.',
+    'You were past me before the bridge. I told my mother it was the fog.',
+    'I have started leaving the inn early to practise. Do not tell the guests.',
+    'A Raiden. Good. Then you get home when it snows.',
+  ),
   sayo: talk(
     'Stay a while. The moon is doing something.',
     'I have been thinking about that corner all week.',

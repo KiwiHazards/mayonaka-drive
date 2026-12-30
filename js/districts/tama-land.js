@@ -4,6 +4,8 @@
 import { THREE, U, GLSL, clamp, rng } from '../kit.js';
 import { TUN } from '../road.js';
 import { path, half, nearest, TUBES, PLACE, HIGH, LAKE, ZERO } from '../tama.js';
+import { WAYIN } from '../kurokami.js';
+import { LEAD } from '../turnoff.js';
 import { Sheet, paintPlants, plantGeometry } from './passland.js';
 
 const { abs, min, max, exp, hypot, floor, sin, cos, round } = Math,
@@ -151,6 +153,17 @@ function lies(d, r, y, bed, flat, s) {
   return h;
 }
 
+/** The side road up to Mt Kurokami in a cutting of its own: its height at a place and how far that is outside its edge, or null */
+const way = { y: 0, out: 0, d: 0 };
+export function onWay(x, z) {
+  const [d, l] = WAYIN.local(x, z);
+  if (d < 5 || d > WAYIN.out + 60 || abs(l) > 70) return null;
+  const s = LEAD + min(d, WAYIN.out + 30);
+  way.y = WAYIN.path.y(s) + WAYIN.lean(s) * clamp(l, -24, 24);
+  way.out = max(0, abs(l) - (d < 20 ? WAYIN.half(s, l < 0 ? -1 : 1) : WAYIN.wide));
+  way.d = d;
+  return way;
+}
 const hash = (x, z) => {
     const q = sin(x * 127.1 + z * 311.7) * 43758.5453;
     return q - floor(q);
@@ -257,6 +270,12 @@ export function land(x, z) {
   }
   const rough = step(9, 46, dn) * (1 - 0.92 * step(10440, 10600, sn) * (1 - step(L - TUN - 150, L - TUN - 60, sn)) * (dn < 340 ? 1 : 0));
   h += rough * ((noise(x / 41, z / 41) - 0.5) * 11 + (noise(x / 14, z / 14) - 0.5) * 2.6);
+  const q = dn > 5 && abs(sn - PLACE.mountain) < 190 ? onWay(x, z) : null;
+  if (q) {
+    if (q.d < WAYIN.out) {
+      if (dn > 12) h = min(h, q.y - 0.08 + q.out * 0.06 + max(0, q.out - 3) * 0.72);
+    } else h = max(h, q.y + 9.6 + min(12, (q.d - WAYIN.out) * 0.4) - max(0, q.out - 8) * 0.35);
+  }
   if (z < 60 + ZERO[1]) {
     const [d, t] = toRiver(x, z);
     if (d < 130) h = min(h, riverY(t) - 1.4 + max(0, d - 9) * 0.62 + max(0, d - 34) * 0.7);
@@ -380,7 +399,7 @@ export function landMaterial() {
     { userData: { kept: true } },
   ));
 }
-function leafMaterial() {
+export function leafMaterial() {
   return (leaves ||= Object.assign(
     new THREE.ShaderMaterial({
       side: THREE.DoubleSide,
@@ -464,6 +483,12 @@ export function* ground(add, a, b, done) {
           v[1] = min(h, p.y - 2.4 + (2.4 * DIAG) / (DIAG - out + 0.3)); // its slope down to the next corner must not come out through the wall
         else if (out < 8.6) v[1] = h - 0.35; // the verge lies over it there
       }
+      // and under the side road
+      const q = abs(s - PLACE.mountain) < 190 ? onWay(x, z) : null;
+      if (q && q.d > 7 && q.d < WAYIN.out - 1) {
+        if (q.out < 8.6) v[1] = min(v[1], q.y - 2.4);
+        else if (q.out < DIAG - 0.5) v[1] = min(v[1], q.y - 2.4 + (2.4 * DIAG) / (DIAG - q.out + 0.3));
+      }
       cache.set(k, v);
     }
     return v;
@@ -482,7 +507,8 @@ export function* ground(add, a, b, done) {
   const ports = tubes
       .flatMap(([p, q]) => [p, q])
       .filter(s => s > 0 && s < L)
-      .map(s => path.at(s)),
+      .map(s => path.at(s))
+      .concat(WAYIN.path.at(LEAD + WAYIN.out)),
     sheets = new Map(),
     T = 9; // squares to a side of one mesh
   let n = 0;
@@ -536,6 +562,8 @@ export function* ground(add, a, b, done) {
       yield;
     }
 }
+/** Between these two the kerb of the lake road stops: js/districts/kurokami-way.js goes on with it round the corners */
+export const MOUTH = [5015.2, 5062.4];
 /** The edge of the road from a to b, as exact as the road itself: a stone wall under a hill, else a low kerb, and the ground
  *  behind it */
 export function* verge(add, a, b) {
@@ -548,7 +576,13 @@ export function* verge(add, a, b) {
       let was = null;
       for (let q = 0; q <= n; q++) {
         const s = s0 + ((s1 - s0) * q) / n;
-        if (inAir(s, 1) || s < TUN + 0.5 || s > L - TUN - 0.5 || TUBES.some(([p, r]) => s > p + 1 && s < r - 1)) {
+        if (
+          inAir(s, 1) ||
+          s < TUN + 0.5 ||
+          s > L - TUN - 0.5 ||
+          TUBES.some(([p, r]) => s > p + 1 && s < r - 1) ||
+          (side === WAYIN.side && s > MOUTH[0] + 0.1 && s < MOUTH[1] - 0.1)
+        ) {
           was = null;
           continue;
         }

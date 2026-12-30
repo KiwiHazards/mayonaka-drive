@@ -108,7 +108,7 @@ export const PLACE = {
   shrine: AT.steps, // stone steps and a gate at the roadside
   saddle: [AT.saddle - 88, AT.saddle + 72], // the old tunnel under the ridge
   inn: AT.inn, // a tea house on the lake, its lamps on the water
-  mountain: AT.north + 40, // where the road up Mt Kurokami will leave, on the right
+  mountain: AT.north + 40, // where the road up Mt Kurokami leaves, on the right
   inlet: [AT.inlet - 60, AT.inlet + 50], // the red bridge over an arm of the lake
   dam: [AT.damwest + 70, AT.dameast - 66], // the road runs along the top of it
   gorge: [AT.dameast + 40, AT.foot + 150],
@@ -240,6 +240,7 @@ export const road = farRoad({
       22,
     ]),
   ],
+  own: b => road.turnoff?.mainWalls(b), // where the road up Mt Kurokami leaves (js/turnoff.js, joined by js/net.js)
   roof: TUBES.map(t => t.slice(0, 2)),
   // in an event nobody drives out at either end
   gates: [
@@ -293,7 +294,7 @@ road.tick = (camp, dt, traffic) => {
     d = abs(b.s - PLACE.cross) - 6,
     toward = (PLACE.cross - b.s) * b.along() > 0,
     ev = camp.ev;
-  spot.s = b.s;
+  spot.s = camp.mainS ?? b.s;
   road.sound = camp.E.P;
   if (ev !== plan.ev) {
     plan.ev = ev;

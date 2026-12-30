@@ -436,6 +436,11 @@ export const OLD_LINES = {
     'It was built for one season. The season never came.',
     'Below four thousand it is only listening. Give it something.',
   ],
+  ginji: [
+    'It smells of cedar and bath salts. That never goes away.',
+    'It knows the road up without me. I only held the wheel.',
+    'Clean the arches after snow. The salt gets in.',
+  ],
   haruka: ['It saw its first snow with me on the pass.', 'I kept mittens in the glovebox.', 'Warm it up a little. It likes being asked.'],
   tomo: ['Nobody else has driven it. Until you.', 'I timed everything. Even the petrol stops.', 'Tyres were never older than a season.'],
   kiko: ['I named it once. I will not say what.', 'It was fast before anyone watched.', 'The sticker mark on the window is from my crew.'],

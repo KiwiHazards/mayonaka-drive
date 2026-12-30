@@ -14,7 +14,7 @@ export function farTraffic(camp, dt) {
     far = farOf(S.di),
     { path } = far,
     R = ROAD[homeRoad(S.di)],
-    away = camp.ramps.ghost(), // the player is on a slip road beside it: the others see him far to the side
+    away = camp.ramps.ghost() || (camp.far?.spur && camp.far.ghost(camp.body)), // the player is on a slip road beside it: the others see him far to the side
     b = away || camp.body,
     face = Math.cos(b.psi) < 0 ? -1 : 1,
     dens = camp.mode === 'show' || far.quiet ? 0 : camp.ev ? (camp.ev.traffic ?? 0.5) : camp.nights.dens * 0.85 * (far.thin ?? 1),

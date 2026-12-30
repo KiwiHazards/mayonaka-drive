@@ -23,8 +23,10 @@ export function cityRun(e, spec, paths) {
   const legAt = x => legs.find(q => x < q.from + q.len) || legs[legs.length - 1],
     bend = x => {
       if (turns.some(t => Math.abs(t.at - x) < CORNER)) return K;
-      const l = legAt(x);
-      return l.path.curve(l.a + (x - l.from) * Math.sign(l.b - l.a || 1));
+      const l = legAt(x),
+        s = l.a + (x - l.from) * Math.sign(l.b - l.a || 1),
+        snow = ROAD[l.road].far?.snow?.(s); // a bend under snow is as fast as a tighter one that is dry
+      return l.path.curve(s) / (snow ? 1 - 0.2 * snow : 1);
     },
     hilly = legs.some(l => l.path.hs),
     slope = hilly
