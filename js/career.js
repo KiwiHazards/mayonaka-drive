@@ -3130,7 +3130,8 @@ EVENTS.push(
       beside: true,
       late: true,
       closed: true,
-      grades: [1, 1.1, 1.5],
+      ease: 1.04, // two cars behind you and a gap to go through: a little more time than the reference car alone
+      grades: [1, 1.058, 1.442],
       hot: { hill: 'down', from: 36, heat: [3, 3], blocks: [{ at: 2268 }] },
     },
   ),
