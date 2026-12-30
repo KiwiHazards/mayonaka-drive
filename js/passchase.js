@@ -21,6 +21,11 @@ const { abs, max, min, sin, cos, PI } = Math,
   OWN = [...MINE, 'hold', 'told', 'turn', 'shove', 'judge', 'rest'],
   TOP = 66, // m/s
   PULL = 1.9, // more power than an Interceptor has elsewhere: there is little straight road to get past you on
+  EVEN = 1.14, // their grip beside your car's, when that has more than they do
+  QUICK = [170, 1.285], // W/kg and grip: a car with more than that is a quick one
+  NEAR = 15, // metres behind you from which they try harder,
+  FURTHER = 110, // and where they do their utmost:
+  HASTE = 0.2, // so much more grip
   GAP = 3.25, // metres: a road block's gap. The road is 9.8 m wide there
   HOLD = 0.6, // seconds one holds your rear corner in a hairpin before it steers in
   SHOVE = 1.5, // seconds it leans on you
@@ -28,6 +33,7 @@ const { abs, max, min, sin, cos, PI } = Math,
   REST = 3.5, // seconds before the next
   ROOM = 3.1, // metres it needs between you and the inside edge for that. Whoever is in the drain leaves less
   WIDE = 8, // m/s they do round a hairpin while you are on its drain
+  BEHIND = 45, // metres: further back than that they are not in your bend, and lose nothing by it
   SLOW = 14.5, // m/s: below this they come past you in a bend too. In a hairpin that is everybody who does not take its drain
   OPEN = 45, // metres of straight road ahead that it takes to come alongside
   PIN = [8, 11, 1.6],
@@ -178,10 +184,31 @@ export class Down extends HotRace {
   }
   out(...of) {
     super.out(...of);
-    of[0].h.order.fix = FREE;
-    if (!of[0].kind) return;
-    of[0].h.spec.power *= PULL;
-    of[0].h.tough = TOUGH;
+    const u = of[0],
+      p = u.h.spec,
+      you = this.camp.body.spec,
+      per = you.power / you.mass;
+    u.h.order.fix = FREE;
+    // rated to your car: behind one no quicker than a stock Suisei they are what they were
+    const k = u.kind ? clamp(max(Math.log2(per / QUICK[0]), (you.grip - QUICK[1]) / 0.1), 0, 1) : 0;
+    if (u.kind) {
+      p.power *= PULL;
+      u.h.tough = TOUGH;
+    }
+    u.zeal = k;
+    u.power0 = p.power + k * max(0, per * p.mass - p.power);
+    u.grip0 = p.grip + k * max(0, you.grip * EVEN - p.grip);
+    u.brake0 = p.brake + k * max(0, you.brake * EVEN - p.brake);
+    this.ease(u, 0);
+  }
+  /** Behind a quick car they drive better the further back they are, smoothly: worked out from the distance alone, so the tape needs nothing of it */
+  ease(u, d) {
+    const k = clamp((-d - NEAR) / (FURTHER - NEAR), 0, 1),
+      by = u.zeal * k * k * (3 - 2 * k),
+      p = u.h.spec;
+    p.power = u.power0 * (1 + 0.5 * by);
+    p.grip = u.grip0 * (1 + HASTE * by);
+    p.brake = u.brake0 * (1 + HASTE * by);
   }
   stand(u, q, i) {
     const [past, lat, psi] = q.cars[i];
@@ -210,13 +237,16 @@ export class Down extends HotRace {
       x = this.them[0],
       T = x.T,
       role = this.first(u, d) ? 0 : 1;
+    this.ease(u, d);
     h.far = 180;
     o.mode = 'chase';
     o.t = T;
     o.top = TOP;
     o.fix = FREE;
     const gate = this.up ? (now.s - h.s) * dir : -1e9;
+    h.margin = 0.4;
     if (gate > -14 && gate < 75) {
+      h.margin = 0.05; // it is tight, and tighter when somebody has touched one of the cars
       // through their own gap, one behind the other
       const g = u.goal;
       g.road = 'pass';
@@ -256,7 +286,7 @@ export class Down extends HotRace {
       side = T.lat > 0 ? -1 : 1; // the half of the road that is free
     o.push = 0;
     o.dl = 0;
-    if (camp.gutter.i >= 0 && d < 0) o.top = WIDE; // you are down in the drain: they have to go round the outside, and wait for the bend to end
+    if (camp.gutter.i >= 0 && d < 0 && d > (u.zeal ? -BEHIND : -1e9)) o.top = WIDE; // you are down in the drain: they have to go round the outside, and wait for the bend to end
     if (this.shove > 0 || this.judge > 0) {
       // while you slide to the wall the one that pushed you comes through on the inside and stops across your nose, and the other closes up
       const inside = this.turn * dir;
@@ -342,7 +372,7 @@ export class Down extends HotRace {
       P.wire.tell('corner', this.turn, u.h);
       camp.E.P.sfx?.('radio', 0.7);
     }
-    if (this.hold < HOLD || b.s > g.to - 9) return; // not before you could have been in the drain
+    if (this.hold < HOLD || b.s > g.to - 9 || this.ahead(u.h) < -8) return; // not before you could have been in the drain
     this.hold = this.told = 0;
     this.shove = SHOVE;
     this.rest = REST;
@@ -352,7 +382,7 @@ export class Down extends HotRace {
   /** Right behind you, close enough to reach your tail */
   close(u) {
     const d = this.ahead(u.h);
-    return this.after(u) && d < -1.5 && d > -8;
+    return this.after(u) && d < -1.5 && d > (u.zeal > 0.5 ? -12 : -8);
   }
   /** Over: they let go, and roll on */
   home(u, dt) {

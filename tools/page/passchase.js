@@ -1,12 +1,12 @@
-// PORT=8123 node tools/page.mjs OUT page/passchase.js PART=rate RUNS=10 SEED=1 SKILL=0.8 DRAINS=0 KEYS=1 CARX=raiden NOS=0 SLIP=0 REACT=0.4
+// PORT=8123 node tools/page.mjs OUT page/passchase.js PART=rate RUNS=10 SEED=1 SKILL=0.8 DRAINS=0 KEYS=1 CARX=raiden NOS=0 SLIP=0 REACT=0.4 FULL=0 LOG=1
 // "Down the mountain" (js/passchase.js) with the automatic driver of the pass.
 // PART=rate   how often it gets down, its time and medal, how close the two are, and that no police car leaves the road, hits a wall hard,
-//             takes off or uses a drain. DRAINS=1: the driver takes the hairpins on their drains. REACT: seconds until it counter-steers. SLIP: how often it brakes too late for a hairpin. LOG=1 a line for each go
+//             takes off or uses a drain. DRAINS=1: the driver takes the hairpins on their drains. REACT: seconds until it counter-steers. FULL=1: every part at its best. SLIP: how often it brakes too late for a hairpin. LOG=1 a line for each go
 //      trace  one go told every three seconds
 //      rules  waiting dark, waking, the block and its gap, stopped, put out and not replaced, left behind and still coming, leaving, again
 //      shots  stills
 const P = await import('/js/passroad.js'),
-  { EVENTS } = await import('/js/career.js'),
+  { EVENTS, ALL3 } = await import('/js/career.js'),
   { passDriver } = await import('/tools/passdriver.js'),
   G = await import('/js/gutter.js'),
   PC = await import('/js/passchase.js');
@@ -32,6 +32,7 @@ const b = C.body,
   own = id => {
     C.career.owns(id) || C.career.addCar(id);
     C.career.state.current = id;
+    C.career.state.cars[id].parts = FULL ? { ...ALL3 } : {};
   };
 let hits = 0;
 const crash = C.crash.bind(C);
@@ -106,7 +107,12 @@ if ('PART' === 'rate') {
       near = 0,
       clean = 0,
       far = 0,
-      put = 0;
+      put = 0,
+      seen = 0,
+      sum_ = 0,
+      n_ = 0,
+      opened = 0,
+      back_ = 0;
     while (!res && t < 400) {
       step(0.25, {}, watch);
       t += 0.25;
@@ -114,13 +120,17 @@ if ('PART' === 'rate') {
       let gap = 1e9;
       for (const u of C.police.units) if (C.hot.after(u)) gap = Math.min(gap, u.h.gap);
       if (gap < 12) near += 0.25;
+      if (gap < 1e8) ((sum_ += gap), n_++);
+      if (gap < 80) seen += 0.25;
+      if (gap > 60 && gap < 1e8) opened = 1;
+      if (gap < 25 && opened === 1) ((opened = 0), back_++);
       if (gap < 1e8) far = Math.max(far, gap);
       put = C.hot.units.filter(u => u.kind === 1 && u.h.out).length;
       clean = C.hot.clean;
     }
     const how = !res ? 'none' : res.why ? 'caught' : res.medal || 'none';
     sum[how]++;
-    if (LOG) out.push(`${n} ${how.padEnd(6)} ${C.time.toFixed(1)} of ${C.par.map(x => x.toFixed(0)).join(' ')} s ${b.s.toFixed(0)} walls ${hits} close ${near.toFixed(0)} s, furthest ${far.toFixed(0)} m, out ${put}, pushed ${count('Counter-steer')} turned ${count('Turned round')}, hooks ${count('Clean hook')}`);
+    if (LOG) out.push(`${n} ${how.padEnd(6)} ${C.time.toFixed(1)} of ${C.par.map(x => x.toFixed(0)).join(' ')} s ${b.s.toFixed(0)} walls ${hits} close ${near.toFixed(0)} s, within 80 m ${((100 * seen) / Math.max(1, C.time)).toFixed(0)} %, mean ${(sum_ / Math.max(1, n_)).toFixed(0)}, furthest ${far.toFixed(0)} m, back to 25 ${back_} times, out ${put}, pushed ${count('Counter-steer')} turned ${count('Turned round')}, hooks ${count('Clean hook')}`);
   }
   out.push(`${RUNS} goes, drains ${DRAINS}, skill ${SKILL}, CARX: ${JSON.stringify(sum)}`);
   out.push(`police: ${T.steps} steps, bad ${T.bad}, off the road ${T.outside}, in the air ${T.air}, hard into a wall ${T.walls}, in a drain ${T.drain}`, ...T.notes);

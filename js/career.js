@@ -3020,7 +3020,7 @@ EVENTS.push(
       beside: true,
       late: true,
       closed: true,
-      grades: [1, 1.1, 1.5],
+      grades: [1.04, 1.1, 1.5],
       hot: { hill: 'down', from: 36, heat: [3, 3], blocks: [{ at: 2268 }] },
     },
   ),
