@@ -1,8 +1,8 @@
-// PORT=8123 node tools/page.mjs OUT page/hideouts.js PART=hide|search|falls|door|cost|shots ONLY=all [STILLS=1]
+// PORT=8123 node tools/page.mjs OUT page/hideouts.js PART=hide|search|falls|door|list|cost|shots ONLY=all [STILLS=1]
 // The road on your side in a chase (js/hideouts.js, js/hideouts-world.js), in the game.
 // hide: each place driven into with on/off keys, then a police car sent past: lamps on it has you, lamps off it drives on. search: seconds until
 // they give up, by heat, in the open and hidden. falls: each thing missed, touched gently, hit, with police cars close, further and far behind; the
-// traffic afterwards, an event, the next night. door: Hoshimi Parking. cost: draw calls with and without it all. shots: pictures. Prints BAD.
+// traffic afterwards, an event, the next night. door: Hoshimi Parking. list: tonight's list. cost: draw calls with and without it all. shots: pictures. Prints BAD.
 const N = await import('./js/net.js'),
   H = await import('./js/hideouts.js'),
   { HEAT } = await import('./js/police.js'),
@@ -391,12 +391,86 @@ if (part === 'door') {
 }
 
 if (part === 'cost') {
-  const count = () => {
-    D.frame(0);
-    return D.info?.() ?? C.E.pipe?.calls ?? D.pipe?.info?.calls ?? 0;
+  const r = D.pipe.r,
+    draw = r.render,
+    sum = [0, 0];
+  r.render = (scene, cam) => {
+    const i = r.info.render,
+      c = i.calls,
+      t = i.triangles;
+    draw.call(r, scene, cam);
+    sum[0] += i.calls - c;
+    sum[1] += i.triangles - t;
   };
-  out.push('hooks: ' + Object.keys(D).join(' '));
-  out.push(String(count()));
+  // six frames in a row: the reflections take turns
+  const frame = () => {
+    sum[0] = sum[1] = 0;
+    for (let i = 0; i < 6; i++) D.frame(0, false);
+    return sum.map(x => x / 6);
+  };
+  const worst = {};
+  for (const p of [...H.PLACES, ...H.THINGS])
+    for (const at of [-40, -6]) {
+      const di = N.ROAD[p.road].di;
+      go(p.road, p.s + at, -2.1, 0, 1);
+      C.read = still;
+      alone = true;
+      run(0.7);
+      // the same moment with it and without it
+      D.rig.snap = true;
+      for (let i = 0; i < 20; i++) D.frame(0.05, false);
+      let o1, on, o2;
+      for (let i = 0; i < 4 && (!o1 || abs(o1[0] - o2[0]) > 0.5); i++) [o1, on, o2] = [false, true, false].map(v => (X.set(v), frame())); // nothing else came or went meanwhile
+      const both = [o1.map((x, i) => (x + o2[i]) / 2), on];
+      X.set(true);
+      const more = both[1][0] - both[0][0],
+        w = (worst[di] ||= { more: -99, most: 0 });
+      if (more > w.more) Object.assign(w, { more, where: `${p.id} ${at}`, tris: ((both[1][1] - both[0][1]) / 1000) | 0 });
+      w.most = max(w.most, both[1][0]);
+    }
+  r.render = draw;
+  for (const di in worst) ok(`district ${di}: draw calls of a frame`, worst[di].more <= 10, `${worst[di].more.toFixed(1)} more at ${worst[di].where} (${worst[di].tris}k triangles), ${worst[di].most | 0} in the heaviest`);
+}
+
+if (part === 'list') {
+  // tonight's list: both kinds, met once each on the road
+  const L = await import('./js/nightly.js'),
+    task = q => ((C.career.state.nightly = { day: L.today(), list: [{ c: 1, ...q }] }), C.career.state.nightly.list[0]);
+  const p = H.placeOf('site'),
+    q = task({ k: 'hide', t: 1 });
+  alone = true;
+  go(p.road, p.s, p.side * lane(p), 0, 1);
+  C.read = still;
+  lamps(true);
+  lost(3, { road: p.road, s: p.s + 170, lat: -3.4, dir: 1, v: 0 });
+  unit(p.road, p.s + 200, 10, 1);
+  run(12, () => P.state !== 'chase');
+  ok('hide: not with the lamps on', P.state === 'calm' && !q.done, P.state);
+  P.clear();
+  lamps(false);
+  lost(3, { road: p.road, s: p.s + 170, lat: -3.4, dir: 1, v: 0 });
+  unit(p.road, p.s + 200, 10, 1);
+  run(12, () => P.state !== 'chase');
+  ok('hide: met', q.done === 1, `after ${pops.slice(-3).join(' | ')}`);
+  const T = H.THINGS[0],
+    d = task({ k: 'drop', t: 1 }),
+    e = H.edge(T.road),
+    bring = police => {
+      X.night();
+      go(T.road, T.s + 16, T.side * (e - b.width / 2 - 0.1), 24, -1);
+      C.read = () => Object.assign(still(), { brake: 0, gas: 0.5 });
+      if (police) {
+        P.start(3);
+        P.met = true;
+        unit(T.road, T.s + 31, 25, -1);
+      }
+      run(4);
+      P.clear();
+    };
+  bring(false);
+  ok('drop: not on an empty road', X.lying.length === 1 && !d.done);
+  bring(true);
+  ok('drop: met', d.done === 1);
 }
 
 if (part === 'shots') {

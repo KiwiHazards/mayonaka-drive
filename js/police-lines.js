@@ -227,7 +227,7 @@ export const LINES = {
     '{unit}: 落下物! Everybody stop.',
     '{unit}: they pulled it down behind them.',
   ],
-  fellNone: ['HQ: something came down on {road}. Slowly there.', '{unit}: they brought it down. Missed us.'],
+  fellNone: ['HQ: debris on {road}. Slowly there.', '{unit}: they brought it down. Missed us.'],
   jammer: ['{unit}: radio is full of noise.', 'HQ: say again? You are breaking up.'],
   pulse: ['{unit}: engine cut out. What was that?', '{unit}: everything went dark. Rolling.'],
   decoy: ['{unit}: he turned off. Following.', '{unit}: I have his lamps. Going {way}.'],
