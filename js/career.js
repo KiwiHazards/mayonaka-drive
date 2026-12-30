@@ -2548,7 +2548,7 @@ EVENTS.push(
     0.1,
     1700000,
     1400,
-    WANGAN,
+    { ...WANGAN, ease: 1.05 },
   ),
   ev(
     3,
