@@ -104,7 +104,7 @@ function follow(want, side) {
 /** The lane that leaves a ring road for a slip road, and the slip road itself */
 const leave = X => () => {
   if (N.ROAD[C.road].ramp) keep(0, min(fast, 26), 1);
-  else if (C.road === X.ring) keep(b.s - X.z0 > 20 ? -(8.65 + M.edge(X, b.s, -99)) / 2 : -5.4, b.s > X.n - 80 ? min(fast, 26) : fast, 1);
+  else if (C.road === X.ring) keep(b.s - X.z0 > 20 ? -(8.65 + M.edge(X, b.s, -99)) / 2 : -5.4, b.s > X.n - 80 - max(0, fast - 40) * 9 ? min(fast, 26) : fast, 1);
   else keep(-5.4, fast, 1);
 };
 /** Down to Daikoku pier and back on to the Wangan, as in tools/page/daikoku.js */

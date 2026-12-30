@@ -1,5 +1,5 @@
 // PORT=8123 node tools/page.mjs OUT page/geometry.js ONLY=all
-// Every mesh of every place of the big map (and of the four city worlds with the slip roads open) as one line of sums: positions,
+// Every mesh of every place of the big map (and of the four city worlds with the slip roads open, and the old pass) as one line of sums: positions,
 // normals, colours, indices, the thinner lists, tables, textures, shaders, where it stands, the lamps. Whole, and with the room made
 // for a slip road's covered bend. Written to OUT-meshes.png, which is a text file: run it on two builds and compare the two with cmp.
 // ONLY: ids of js/places.js joined with "+", and city; or all. About 2 minutes.
@@ -89,7 +89,7 @@ for (const p of PL.FAR) {
     }
 }
 if (!only || only.includes('city'))
-  for (const [di, road] of ['roppongi', 'shinjuku', 'bay', 'showa'].entries()) {
+  for (const [di, road] of ['roppongi', 'shinjuku', 'bay', 'showa', 'pass'].entries()) {
     C.put(di, 900, -2.1, 5, road);
     C.body.place(900, -2.1, 5, 0);
     D.pose(0.016);
