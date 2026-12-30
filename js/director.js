@@ -121,7 +121,7 @@ export function cut(rows, m, bar = 2) {
     // one stretch at one speed, in shots of two bars; what is left over goes to the last one
     split = (f, t, rate, again, as) => {
       const len = 2 * bar * rate;
-      for (let a = f; a < t - 0.05; ) {
+      for (let a = f; a < t - 0.05;) {
         const b = t - a < len * 1.5 ? t : a + len;
         shots.push({ t0: a, t1: b, rate, again, tag: as || tag(a, b) });
         a = b;

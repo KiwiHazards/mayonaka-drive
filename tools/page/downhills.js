@@ -168,7 +168,7 @@ if ('PART' === 'shots') {
     ['27-rain', 'kuramae', 268, 1, 'chase', null, 0, 0, 'rain'],
     ['28-snow', 'kuramae', 60, 1, 'chase', null, 0, 0, 'snow'],
     ['29-up-steep', 'kuramae', 300, -1, 'chase'],
-    ['30-box', 'hibiya', 1225, 1, 'chase', [-9, -8, 1.8, 0, -11, 1.2]],
+    ['30-box', 'hibiya', 1225, 1, 'chase', [7, -7.4, 1.1, 0, -10.4, 0.9]],
     ['31-cat', 'hibiya', 990, 1, 'chase', [-6, -6, 1.6, 0, -10, 0.8]],
     ['32-line', 'hakusan', 535, 1, 'chase', null, 0, 0, 'line'],
     ['33-line-top', 'kuramae', 262, 1, 'chase', null, 0, 0, 'line'],

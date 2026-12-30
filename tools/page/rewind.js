@@ -136,16 +136,17 @@ const SCEN = {
     },
     must: (a, z) => a[1] !== z[1] || 'the street did not change',
   },
-  // over the crest of Hakusan-dori, through the air and down again (js/hills.js)
+  // over the crest of Hakusan-dori, through the air and down again (js/hills.js); southbound, because the way north ends in a slip
+  // road, where there is no going back
   hill: {
     setup: () => {
       C.roam();
-      C.put(3, 380, -2.1, 40, 'hakusan');
+      C.put(3, 690, 2.1, 0, 'hakusan');
       SCEN.hill.high = 0;
-      b.place(470, -2.1, 48);
+      b.place(700, 2.1, 48, Math.PI);
       C.sync(0);
     },
-    pilot: () => ((SCEN.hill.high = Math.max(SCEN.hill.high || 0, S.air || 0)), lane(-2.1 + 0.8 * Math.sin(C.rewind.clock * 3), 52)()),
+    pilot: () => ((SCEN.hill.high = Math.max(SCEN.hill.high || 0, S.air || 0)), lane(2.1 + 0.8 * Math.sin(C.rewind.clock * 3), 50)()),
     must: () => SCEN.hill.high > 0.3 || `never in the air: ${SCEN.hill.high}`,
   },
   // flat out, weaving from wall to wall through the traffic, sliding and on the nitro
