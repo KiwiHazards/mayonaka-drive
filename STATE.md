@@ -1,11 +1,11 @@
 # State
 
-Last updated 29 December 2026.
+Last updated 30 December 2026.
 
 Repository: https://github.com/KiwiHazards/mayonaka-drive (public), default branch `main`.
 
 ## Live
-Since 29 December 2026 the website also has tasks 46 to 52 and, from the same day, the slip road fix, the police radio and chase report (task 54 part A), cars as records with the dealer in groups (task 53 part A) and the first road of the big map, the Chuo Expressway (task 45 part A). Since that evening it also has six more cars and two rivals (task 53 parts B and C), bounty and the wanted board (task 54 part B) and the Wangan line (task 45 part C). None of it has been judged by a person for feel, sound or frame rate.
+Since 29 December 2026 the website also has tasks 46 to 52 and, from the same day, the slip road fix, the police radio and chase report (task 54 part A), cars as records with the dealer in groups (task 53 part A) and the first road of the big map, the Chuo Expressway (task 45 part A). Since 30 December it also has fewer police chases, two new police cars, their tools and the police garage. Since the evening of the 29th it also has six more cars and two rivals (task 53 parts B and C), bounty and the wanted board (task 54 part B) and the Wangan line (task 45 part C). None of it has been judged by a person for feel, sound or frame rate.
 
 Website, https://kiwihazards.github.io/mayonaka-drive/ (what is on `main`): since 24 December 2026 with film replays, night taxi, one save on every device, takedowns, custom paint, cars that remember, the mystery rival, your own keys, last train, slide boost, the gutter trick, pick your own way, seasons, jump into traffic, the second car meet and follow the sound (the owner has listened to its engine and likes it). Nothing else here has been judged by a person for feel, sound or frame rate.
 
@@ -17,7 +17,7 @@ Newest part: lessons and How to play, a clean screen while driving, the race map
 
 
 ## Fewer chases, faster police (29 December 2026, asked for by the owner)
-On branch `claude/dreamy-feynman-5pip64`, joined with `main` as of 8c961a2 (wanted board, sixteen cars, Wangan line). Not on the website or in the artifacts yet.
+In `main`, and so on the website, since 30 December 2026. Not in the artifacts yet.
 **Fewer chases** (js/police.js). A chase now needs an officer who sees you. A patrol is about every two minutes or so: half of them are speed checks standing dark at the kerb, a third cruise, and on the expressways the rest are unmarked cars in the traffic. Speed counts only while you are in view (95 m ahead of them, 48 m in their mirrors, a speed check looks both ways): brake in time and nothing happens. Small knocks no longer count, 6 m/s does. Three hard knocks no longer bring a chase out of nowhere, only the next patrol 80 s sooner. After a chase it is quiet for 200 s (won) or 260 s (fined); it was 25 and 75. "Shake them" and night patrols keep their rules, times and pay.
 Automatic driver, 30 minutes on the ring and 30 downtown on each build: 16 chases before, 2 now. It averages 70 km/h, so somebody who drives flat out will meet more.
 **New police cars** (js/squad-fast.js). Pursuit Special 特別追跡車: a low black and white wedge, one from heat 4, two at heat 5. Unmarked car 覆面: a plain dark saloon, a red lamp comes up on its roof.
