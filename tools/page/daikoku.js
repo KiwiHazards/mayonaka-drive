@@ -366,28 +366,48 @@ if (part === 'drive') {
 }
 
 if (part === 'memory') {
-  // down to the pier and away again TIMES times: what is on the graphics card each time it has been taken down
+  // down to the pier and away again TIMES times (every other time with the meet and both events): what is on the graphics card
+  // each time it has been taken down, and of what the place, its meet and its cones had, what is still there
   C.traffic = C.ramps.traffic = () => {};
-  const gone = [],
-    there = [];
+  const { THREE } = await import('/js/kit.js'),
+    alive = new Map(),
+    own = new Set(),
+    gone = [],
+    there = [],
+    listen = THREE.BufferGeometry.prototype.addEventListener,
+    mine = o => o?.traverse(q => (q.geometry && own.add(q.geometry), (q.userData.lod || []).forEach(g => own.add(g))));
+  let visit = 0;
+  // every geometry that goes on to the card listens for its own end: so the ones that stay can be named
+  THREE.BufferGeometry.prototype.addEventListener = function (type, f) {
+    if (type === 'dispose' && !alive.has(this)) {
+      alive.set(this, visit);
+      listen.call(this, 'dispose', () => alive.delete(this));
+    }
+    return listen.call(this, type, f);
+  };
   seat('wangan', 6000, -8.7, 30, 1);
   ready();
   gone.push(mem());
   for (let i = 0; i < times; i++) {
+    visit = i + 1;
     seat('daikoku', 600, 0, 8, 1);
     ready();
     for (let k = 0; k < 3; k++) D.frame(0.016, false);
     if (i % 2) {
-      // every other time with the meet opened and left, and an event begun and left
       C.meet.next = 'meet-daikoku';
       C.meet.enter();
       D.frame(0.016, false);
+      mine(C.meet.group);
       C.meet.leave();
       C.roam();
-      C.start('daikoku1');
-      D.frame(0.016, false);
-      C.roam();
+      for (const id of ['daikoku1', 'daikoku2']) {
+        C.start(id);
+        D.frame(0.016, false);
+        mine(C.gym?.group);
+        C.roam();
+      }
     }
+    mine(D.world[FAR].group);
     there.push(mem());
     seat('wangan', 6000, -8.7, 30, 1);
     const had = !!D.world[FAR];
@@ -395,15 +415,31 @@ if (part === 'memory') {
     for (let k = 0; k < 3; k++) D.frame(0.016, false);
     gone.push(mem() + (had ? '' : ' (was already gone)'));
   }
-  const first = gone[1],
-    last = gone[gone.length - 1];
-  out.push(`before the first visit: ${gone[0]}`, `there: ${there[0]}`, `there, the last time: ${there[there.length - 1]}`, `away after the first visit: ${first}`, `away after visit ${times}: ${last}`);
-  out.push(first === last ? `nothing kept: the same after ${times} visits as after one` : 'SOMETHING IS KEPT: the counts grow');
-  // what the meet, the lamps and the markers leave behind
-  const left = [];
-  if (C.meet.sets['meet-daikoku']) left.push('the meet');
-  if (D.world[FAR]) left.push('the world');
-  out.push(left.length ? 'STILL THERE: ' + left.join(', ') : 'no world, no meet, no set of it left');
+  out.push(`before the first visit: ${gone[0]}`, ...there.map((t, i) => `visit ${i + 1}: there ${t}; away ${gone[i + 1]}`));
+  const left = [...own].filter(g => alive.has(g) && !g.userData.kept);
+  out.push(`of the ${own.size} geometries the pier, its meet and its cones had over ${times} visits, ${left.length} are still on the card${left.length ? ': SOMETHING IS KEPT: ' + left.slice(0, 8).map(g => `visit ${alive.get(g)}, ${g.attributes.position?.count} points`).join('; ') : ''}`);
+  // the rest that came after the first visit, by where it hangs
+  const where = {};
+  for (const [g, v] of alive) {
+    if (v < 2) continue;
+    let at = 'in no scene';
+    D.scene.traverse(o => {
+      if (o.geometry !== g && !(o.userData.lod || []).includes(g)) return;
+      let top = o;
+      while (top.parent && top.parent !== D.scene) top = top.parent;
+      const wi = D.world.findIndex(w => w && w.group === top),
+        car = Object.values(C.pool).flat().some(h => h.group === top) ? 'a rival car' : Object.values(C.ghost.pool || {}).some(h => h.group === top) ? 'the ghost car' : top === E.hero().group ? 'your car' : null;
+      at = wi >= 0 ? 'world ' + wi : car || 'under ' + (top.name || top.type);
+    });
+    at = `visit ${v} ${at}`;
+    where[at] = (where[at] || 0) + 1;
+  }
+  out.push('what else came after the first visit and is there: ' + (Object.entries(where).map(([k, n]) => `${k}: ${n}`).join(', ') || 'nothing'));
+  const keeps = [];
+  if (C.meet.sets['meet-daikoku']) keeps.push('the meet');
+  if (D.world[FAR]) keeps.push('the world');
+  if (C.gym) keeps.push('the cones');
+  out.push(keeps.length ? 'STILL THERE: ' + keeps.join(', ') : 'no world, no meet, no cones left');
 }
 
 if (part === 'meet') {

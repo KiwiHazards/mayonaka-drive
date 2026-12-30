@@ -453,7 +453,7 @@ function mast(ctx, u, v, h = 24, color = WHITE, power = 2.3) {
   dot(m, 0, h + 0.9, 0, RED, 5, 0.3);
   halo(g, 0, h - 0.9, 0, color, 5.5, 0.4);
   g.set(lin(color), 0.07, 1).cyl(0, 0.2, 0, h * 0.75, 1.6, h - 1.2, 14, false);
-  pool(ctx, u, v, h * 1.2, color, 0.55);
+  pool(ctx, u, v, h * 1.2, color, 0.4);
   const p = new THREE.Vector3(0, 0, 0).applyMatrix4(G(u, v));
   ctx.lights.push({ s: 0, x: p.x, y: h * 0.62, z: p.z, r: h * 2.3, c: lin(color).map(c => c * power * 2.2), down: 0.85 });
 }
