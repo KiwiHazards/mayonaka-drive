@@ -218,12 +218,11 @@ function standing(A) {
   }
   return { m, g };
 }
-function trainOf(A) {
+/** Two carriages, their front at z 0 and looking along -z. A: pictures {bays: [4], dest}; the colours below and above the belt line */
+export function trainOf(A, RED = '#9c2f24', CREAM = '#d8c79c') {
   const m = new Mesher(),
     g = new Mesher(),
-    X = 1.36,
-    CREAM = '#d8c79c',
-    RED = '#9c2f24';
+    X = 1.36;
   for (let c = 0; c < CARS; c++) {
     const z0 = c * LONG + 0.25,
       z1 = (c + 1) * LONG - 0.25,

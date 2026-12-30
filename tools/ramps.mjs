@@ -51,7 +51,8 @@ let n = 0,
   outside = 0,
   lines = 0,
   pier = 0,
-  valley = 0;
+  valley = 0,
+  coast = 0;
 const seen = new Set();
 for (const A of L)
   for (const B of L)
@@ -66,11 +67,17 @@ for (const A of L)
         n++;
         // (Daikoku pier has no way in or out but its slip roads: shut, nothing leads there or away)
         const island = A.far?.island || B.far?.island;
-        if (!r || (!o && !B.far?.slip && !island)) {
+        if (!r || (!o && !B.far?.slip && !island && B.id !== 'shonan')) {
           none++;
           continue;
         }
         // (the Wangan line is reached by its slip road alone: shut, there is no way there)
+        if (A.id === 'shonan' || B.id === 'shonan') {
+          // (the Shonan coast lies past the end of the Wangan line: with the slip roads shut no way leads there. Counted apart as well)
+          if (!o && B.id !== 'shonan' && !(A.id === 'shonan' && island)) none++;
+          if (r.legs.some(l => ROAD[l.road].ramp) && coast++ % 5 === 0) over(r);
+          continue;
+        }
         if (!o) {
           const via = r.legs.filter(l => ROAD[l.road].ramp);
           for (const l of via) seen.add(ROAD[l.road].ramp.id);
@@ -123,7 +130,7 @@ function over(r) {
 }
 ok(!none, `${n} routes between roads, ${none} without an answer`);
 ok(seen.size === RAMPS.length && !worse, `${used} of them take a slip road (${[...seen].join(', ')}), ${(saved / used) | 0} m shorter in the mean, ${worse} clearly longer`);
-console.log(`  ${valley} routes to or from the Tama valley by a slip road`);
+console.log(`  ${valley} routes to or from the Tama valley by a slip road, ${coast} to or from the Shonan coast`);
 ok(!kinks && !outside, `${lines * 2} lines laid over them: ${kinks} gaps or kinks, ${outside} places too near a wall`);
 let lost = 0,
   tries = 0;
