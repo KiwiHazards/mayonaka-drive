@@ -3,9 +3,9 @@
 // the coast's world and is built with the part that holds PLACE.mountain, the other in the mountain's. On the coast it crosses the
 // railway: posts, bars, lamps and a bell. Everything here is told in metres out from the main road and to the right of whoever
 // drives out, for either half (`place`, `reach` and `frame` of js/turnoff.js).
-import { THREE, Chunks, Mesher, lin } from '../kit.js';
+import { THREE, lin } from '../kit.js';
+import { Mason, Yard, Sheet } from '../mason.js';
 import { TUN, buildRoad, buildTunnels, roadMaterial } from '../road.js';
-import { Sheet } from './passland.js';
 import { BARS, crossing } from '../skyline.js';
 
 const { abs, min, max, hypot, floor, sin, PI } = Math,
@@ -166,7 +166,7 @@ export function* sideRoad(ctx, o) {
   }
   ctx.group.add(buildRoad({ kind: 'express' }, Y, inside.get(W), [W.flip ? [0, TUN] : [Y.len - TUN, Y.len]]));
   yield;
-  const own = { ...ctx, path: Y, chunks: new Chunks(220), glows: new Chunks(220), lights: [], crown: o.crown };
+  const own = { ...ctx, path: Y, chunks: new Yard(220), glows: new Yard(220), lights: [], crown: o.crown };
   buildTunnels(own, [W.flip ? 0 : 1]);
   yield;
   const m = own.chunks.at(W.s(40)),
@@ -291,8 +291,8 @@ export function* paintCrossing(tile, mid) {
 }
 /** Posts, bars, lamps. Its meshes hang in one group; update(dt, t, info, sound) moves them */
 export function barriers(W, ctx, A) {
-  const m = new Mesher(),
-    g = new Mesher(),
+  const m = new Mason(),
+    g = new Mason(),
     group = new THREE.Group(),
     bars = [],
     at = [];
@@ -304,7 +304,7 @@ export function barriers(W, ctx, A) {
       // the box that turns a bar, at either edge
       m.at(W.frame(d, k * (W.reach(d, k) + 0.75)));
       m.set('#8a8c90', 0, 0.2).box(0, -0.2, 0, 0.42, 1.35, 0.5, 'd').set('#e0b01c', 0.05).box(0, 0.75, 0.26, 0.3, 0.2, 0.02, '');
-      const arm = new Mesher();
+      const arm = new Mason();
       for (let i = 0; i < 11; i++)
         arm.set(i % 2 ? '#17161a' : '#e0b01c', 0.14, 0.1).box(((i + 0.5) * long) / 11, -0.075, 0, long / 11, 0.15, 0.1, '');
       arm

@@ -1,14 +1,15 @@
 // The Wangan line (di 7): what stands along it. The road, its two end tunnels, walls, lamps and the ground beside it are made by
 // js/districts/far.js from the data in js/wangan.js; here is everything that makes it a place: the sea, the container port, the
 // toll gate, the airport and its planes, the tube under the water, the refinery, the two bridges, Yokohama, the way on to the coast.
-import { THREE, Atlas, Mesher, lin, rng, clamp } from '../kit.js';
+import { THREE, Atlas, lin, rng, clamp } from '../kit.js';
+import { Mason } from '../mason.js';
 import { TUN, light } from '../road.js';
 import { PLACES } from '../places.js';
 import { RAMPS } from '../net.js';
 import { project } from '../ramps.js';
 import { WANGAN, PLACE, ISLE, path, half, road } from '../wangan.js';
 import { farSteps, sample, board, gantry, noise } from './far.js';
-import { buildEnd, hollow, surfaceOf } from './ramps.js';
+import { buildEnd, hollowing, surfaceOf } from './ramps.js';
 import { openAt, inWay, clearOf } from '../daikoku.js';
 import { upThere, upRoads } from './daikoku.js';
 
@@ -370,7 +371,7 @@ function* sheds(ctx, a, b, from, to, side, r, tall = 0) {
       h = 9 + r() * 9 + (r() < tall ? 14 + r() * 30 : 0),
       at = F(s, side * (half(s, side) + d + wd / 2), -1),
       // (none where the ways to and from Daikoku pier run: it is made all the same, so that the others stay as they were)
-      m = clearOf(at.elements[12], at.elements[14]) < 50 ? new Mesher().at(at) : ctx.chunks.at(s).at(at);
+      m = clearOf(at.elements[12], at.elements[14]) < 50 ? new Mason().at(at) : ctx.chunks.at(s).at(at);
     m.building(0, 0, 0, wd, h + 1, 44 + r() * 18, {
       wall: ['#3a3848', '#42404c', '#35394a', '#4a4450'][(r() * 4) | 0],
       style: h > 22 ? 1 + ((r() * 3) | 0) : r() < 0.5 ? 3 : 0,
@@ -1027,8 +1028,8 @@ function* part(ctx, a, b) {
 // ---------------------------------------------------------------- the planes that come in over the road
 const FLY = { from: [3900, 3600, 318], down: [3900, -640, 8.1], end: [3900, -1900, 8.1], speed: 74, size: 1.5 }; // big ones, so that they read from the road
 function planes(w, ctx) {
-  const pm = new Mesher(),
-    gm = new Mesher();
+  const pm = new Mason(),
+    gm = new Mason();
   airliner(pm);
   // lamps: red and green at the wing tips, white at the tail, two landing lamps that blind
   dot(pm, -22, 1, 6, RED, 7, 0.6);
@@ -1073,14 +1074,14 @@ function planes(w, ctx) {
 let rm = null,
   W = null; // the world being built, for the parts that come after the first
 /** Once the first part stands: where the slip road comes in, the planes, and what is hidden when it is far off */
-function done(w, ctx) {
+function* done(w, ctx) {
   W = w;
   // the slip road's own walls, lamps, covered bend and boards, as at its other end on Odaiba
   const e = buildEnd(X, 'h', path, () => false, (rm ||= Object.assign(surfaceOf(X), { userData: { kept: true } }))),
     shut = new THREE.Group(),
     last = new THREE.Group(),
-    m = new Mesher(),
-    n = new Mesher();
+    m = new Mason(),
+    n = new Mason();
   // in an event nobody comes this way: a row of blocks across the lane, steady amber on each
   for (let i = 0; i < 4; i++) {
     m.at(path.frame(X.n + 1.6, -9.3 - i * 2.15, 0));
@@ -1094,7 +1095,8 @@ function done(w, ctx) {
   const blocks = n.mesh(ctx.mat);
   blocks.visible = false;
   last.add(blocks);
-  const core = hollow(w.group, X, X.rh, w.rms);
+  yield;
+  const core = yield* hollowing(w.group, X, X.rh, w.rms);
   w.owns.push(core); // (its shorter lists)
   w.group.add(e.group, shut, last);
   w.owns.push(e.atlas.tex);

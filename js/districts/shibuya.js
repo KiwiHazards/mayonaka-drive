@@ -2,15 +2,15 @@
 // Aoyama's offices, the avenue of trees with its footbridge, the corner at Jingumae, the arch over the shopping lane and the wooden
 // station, a back lane, Koen-dori with the steps of Spain-zaka, the great crossing with its six ways, the bars under the railway,
 // Dogenzaka, the small hotels on the hill, Yamate-dori. Houses: shibuya-town.js, everything painted: shibuya-paint.js
-import { THREE, Mesher, rng, pick, lin, clamp } from '../kit.js';
+import { THREE, rng, pick, lin, clamp } from '../kit.js';
 import { TUN, light } from '../road.js';
 import { RAMPS } from '../net.js';
 import { PLACES } from '../places.js';
 import { SHIBUYA, PLACE, CROSS, road, path, half, begin, nextPart } from '../shibuya.js';
-import { Mason, Yard, tidy } from '../mason.js';
+import { Mason, Yard } from '../mason.js';
 import { stood, gathered } from '../crowd.js';
 import { farSteps, sample } from './far.js';
-import { surfaceOf, buildEnd, hollow } from './ramps.js';
+import { surfaceOf, buildEnd, hollowing } from './ramps.js';
 import { project } from '../ramps.js';
 import * as K from './quarters/common.js';
 import { paint, pictures, screens, art } from './shibuya-paint.js';
@@ -958,7 +958,7 @@ const PARTS = [
 ];
 /** Blocks across both ends, there in an event only */
 function gates(mat) {
-  const m = new Mesher();
+  const m = new Mason();
   for (const [s, way] of [
     [TUN - 40, -1],
     [L - TUN + 40, 1],
@@ -976,7 +976,6 @@ let far = [];
 const DRESS = {
   surface: SURFACE,
   sheet: 1472,
-  Plot: Yard,
   parts: PARTS,
   next: nextPart,
   // walls only beside the slip road, up to where its own begins
@@ -1073,12 +1072,12 @@ const DRESS = {
       yield;
     }
   },
-  done(w, ctx) {
+  *done(w, ctx) {
     // the slip road's last stretch: its walls, lamps, covered bend and boards, as at the other end in Shinjuku
     const e = buildEnd(X, 'h', path, () => false, (rm ||= Object.assign(surfaceOf(X), { userData: { kept: true } }))),
       shut = new THREE.Group(),
       last = new THREE.Group(),
-      m = new Mesher();
+      m = new Mason();
     for (let i = 0; i < 4; i++) {
       m.at(path.frame(X.n + 1.6, -9.3 - i * 2.15, 0));
       m.set(i % 2 ? '#e8e4dc' : '#e0562c', 0.25).box(0, 0, 0, 1.9, 0.85, 0.6, '');
@@ -1088,7 +1087,8 @@ const DRESS = {
     shut.visible = false;
     const blocks = gates(ctx.mat);
     last.add(blocks);
-    const core = hollow(w.group, X, X.rh, w.rms);
+    yield;
+    const core = yield* hollowing(w.group, X, X.rh, w.rms);
     w.group.add(e.group, shut, last);
     w.owns.push(core, e.atlas.tex, pics);
     const P = {},
@@ -1114,7 +1114,6 @@ const DRESS = {
       far = [];
       pics = null;
       screens().uniforms.uPics.value = null;
-      tidy();
     };
     w.live.update = (dt, t, info) => {
       blocks.visible = !road.open();
@@ -1140,7 +1139,7 @@ export function shibuyaSample() {
   const g = sample(PLACES[SHIBUYA], DRESS),
     o = g.children[0].clone();
   o.material = rm ||= Object.assign(surfaceOf(X), { userData: { kept: true } });
-  const c = new Mesher();
+  const c = new Mason();
   c.set('#ffffff').quad([0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0]);
   const v = c.mesh(screens()),
     p = gathered([0, 0, 0], [0, 0, 0, 0], [0, 0, 0]);

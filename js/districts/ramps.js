@@ -1,6 +1,7 @@
 // What a slip road looks like, at either of its ends: the lane beside the expressway, the ramp down (or up), the building it runs into,
 // the covered bend, and the signs. The line, the widths and the heights come from js/ramps.js; js/onramps.js decides when it is there.
-import { THREE, V3, Mesher, Atlas, nightMaterial, glowMaterial, lin, clamp, rng } from '../kit.js';
+import { THREE, V3, Atlas, nightMaterial, glowMaterial, lin, clamp, rng } from '../kit.js';
+import { Mason } from '../mason.js';
 import { roadMaterial, light } from '../road.js';
 import { HALF, half, edge, project } from '../ramps.js';
 import { parts } from '../lod.js';
@@ -292,9 +293,9 @@ export function buildEnd(X, end, ring, busy, kept) {
     atlas = new Atlas(512),
     mat = nightMaterial({ map: atlas.tex }),
     glow = glowMaterial(),
-    m = new Mesher(),
-    g = new Mesher(),
-    d = new Mesher(),
+    m = new Mason(),
+    g = new Mason(),
+    d = new Mason(),
     lights = [],
     first = R === X.roads[0], // its covered bend is at the end of its line
     c0 = X.cover[0] - R.u0,
@@ -615,7 +616,9 @@ export function buildEnd(X, end, ring, busy, kept) {
 // ---------------------------------------------------------------- making room
 /** The room inside the covered bend of X in one of its worlds: what stands in there is taken out while the player is in it, and only then.
  *  From inside nothing of it is missed, and from outside nothing is missing. Call it before the slip road's own group is added */
-export function hollow(root, X, R, keep = []) {
+export const hollow = (...o) => whole(hollowing(...o));
+/** The same a little at a time, for a place that is built while driving: a generator, js/districts/far.js `done` */
+export function* hollowing(root, X, R, keep = []) {
   const { path } = R,
     box = { x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9 },
     a = X.cover[0] - R.u0,
@@ -628,7 +631,7 @@ export function hollow(root, X, R, keep = []) {
     box.z0 = min(box.z0, p.z - 8);
     box.z1 = max(box.z1, p.z + 8);
   }
-  return carve(
+  return yield* carving(
     root,
     box,
     (x, y, z) => {
@@ -643,20 +646,32 @@ export function hollow(root, X, R, keep = []) {
 }
 /** Take out of a district what stands in the way. inside(x, y, z): is this place wanted? box: {x0, x1, z0, z1} round it all.
  *  keep: materials to leave alone. Small things and whole houses go as one piece, long ones triangle by triangle. Returns {on(open)}: the district as it was, or with the gap */
-export function carve(root, box, inside, keep = []) {
+export const carve = (...o) => whole(carving(...o));
+const whole = steps => {
+  for (;;) {
+    const r = steps.next();
+    if (r.done) return r.value;
+  }
+};
+const LOOKS = 1500; // places asked for in one step
+/** The same a little at a time. What it looks at must not change meanwhile */
+export function* carving(root, box, inside, keep = []) {
   const jobs = [],
     gone = [], // houses taken away: what hung on them goes too
     v = new THREE.Vector3();
   root.updateMatrixWorld(true);
-  root.traverse(o => {
+  const all = [];
+  root.traverse(o => all.push(o));
+  let asked = 0;
+  for (const o of all) {
     const G = o.geometry;
-    if (!o.isMesh || o.isInstancedMesh || keep.includes(o.material) || !G?.index || !G.attributes.position?.array.length) return;
+    if (!o.isMesh || o.isInstancedMesh || keep.includes(o.material) || !G?.index || !G.attributes.position?.array.length) continue;
     G.boundingSphere || G.computeBoundingSphere();
     const s = G.boundingSphere,
       M = o.matrixWorld,
       e = M.elements;
     v.copy(s.center).applyMatrix4(M);
-    if (v.x + s.radius < box.x0 || v.x - s.radius > box.x1 || v.z + s.radius < box.z0 || v.z - s.radius > box.z1) return;
+    if (v.x + s.radius < box.x0 || v.x - s.radius > box.x1 || v.z + s.radius < box.z0 || v.z - s.radius > box.z1) continue;
     const P = G.attributes.position.array,
       I = G.index.array,
       still = e[12] === 0 && e[13] === 0 && e[14] === 0 && e[0] === 1 && e[10] === 1,
@@ -683,15 +698,20 @@ export function carve(root, box, inside, keep = []) {
           const u = i / q,
             w = j / q,
             k = 1 - u - w;
+          asked++;
           if (inside(a.x * k + b.x * u + c.x * w, a.y * k + b.y * u + c.y * w, a.z * k + b.z * u + c.z * w)) {
             hit = true;
             break;
           }
         }
       tris.push([t, hit]);
+      if (asked > LOOKS) {
+        asked = 0;
+        yield;
+      }
     }
     if (tris.length) jobs.push({ o, P, I, get, tris, n: P.length / 3 });
-  });
+  }
   // pieces
   for (const J of jobs) {
     const { P, I, tris, n, get } = J,
@@ -730,6 +750,7 @@ export function carve(root, box, inside, keep = []) {
         if (q.y1 - q.y0 > 4 && wide > 3) gone.push(q);
       }
     }
+    yield;
   }
   for (const J of jobs)
     for (const q of J.map.values()) {
@@ -749,6 +770,7 @@ export function carve(root, box, inside, keep = []) {
       }
       for (const i of q.tris) if (q.out || J.tris[i][1]) J.cut.add(J.tris[i][0]);
     }
+  yield;
   // the same vertices with shorter lists. The thinner lists of js/lod.js lose the same triangles
   const out = [];
   for (const { o, I, cut } of jobs) {
@@ -776,6 +798,7 @@ export function carve(root, box, inside, keep = []) {
       now = [];
     was.forEach((g, i) => now.push(i && g === was[i - 1] ? now[i - 1] : slim(g)));
     out.push({ o, lod, was, now });
+    yield;
   }
   return {
     n: out.length,

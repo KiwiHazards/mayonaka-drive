@@ -2,11 +2,12 @@
 // The ground follows from the road: at each metre a table says how the land lies on either side; the lake bed and the river cut
 // into that. Everything is made in small steps (generators), because it is built while somebody drives towards it.
 import { THREE, U, GLSL, clamp, rng } from '../kit.js';
+import { Sheet } from '../mason.js';
 import { TUN } from '../road.js';
 import { path, half, nearest, TUBES, PLACE, HIGH, LAKE, ZERO } from '../tama.js';
 import { WAYIN } from '../kurokami.js';
 import { LEAD } from '../turnoff.js';
-import { Sheet, paintPlants, plantGeometry } from './passland.js';
+import { paintPlants, plantGeometry } from './passland.js';
 
 const { abs, min, max, exp, hypot, floor, sin, cos, round } = Math,
   L = path.len,
@@ -139,18 +140,26 @@ export const dry = (s, d) =>
   step(PLACE.village[0] - 60, PLACE.village[0] - 30, s) *
   (1 - step(PLACE.village[1] + 30, PLACE.village[1] + 60, s)) *
   (1 - step(46, 58, d));
-/** What the ground does d metres outside the edge of the road, against the road's height */
-function lies(d, r, y, bed, flat, s) {
-  const up = max(0, r),
-    down = max(0, -r);
-  let h = 2.3 * step(0.45, 0.8, r) * step(-0.2, 0.4, d) + 105 * (1 - exp((-d * 0.6 * up) / 105));
+/** What the ground does V[0] metres outside the edge of the road, against the road's height: into V[1]. o: which sample of the
+ *  road (see SAMPLE), r: the column that says how it lies there. (`land` asks this a hundred times for one place, and every
+ *  number handed over in the usual way is a little garbage: a thousand megabytes for the valley) */
+const V = new Float64Array(2);
+function lies(o, r) {
+  const d = V[0],
+    y = SAMPLE[o + 2],
+    bed = SAMPLE[o + 8],
+    flat = SAMPLE[o + 9],
+    lie = SAMPLE[o + r],
+    up = max(0, lie),
+    down = max(0, -lie);
+  let h = 2.3 * step(0.45, 0.8, lie) * step(-0.2, 0.4, d) + 105 * (1 - exp((-d * 0.6 * up) / 105));
   if (down) {
     const deep = max(1, y - bed);
     h -= deep * (1 - exp((-d * 0.85 * down) / deep));
     if (bed > LAKE || bed < LAKE - 14) h += 95 * step(120, 340, d) * down; // the far bank
   }
-  if (flat > 0) h = mix(h, -1.25 * step(1.5, 7, d) * (1 - dry(s, d)) + 62 * step(330, 560, d), flat);
-  return h;
+  if (flat > 0) h = mix(h, -1.25 * step(1.5, 7, d) * (1 - dry(SAMPLE[o + 11], d)) + 62 * step(330, 560, d), flat);
+  V[1] = h;
 }
 
 /** The side road up to Mt Kurokami in a cutting of its own: its height at a place and how far that is outside its edge, or null */
@@ -178,14 +187,17 @@ const hash = (x, z) => {
     return mix(mix(hash(i, j), hash(i + 1, j), u), mix(hash(i, j + 1), hash(i + 1, j + 1), u), v);
   };
 export { noise };
+/** The road every 12 m, twelve numbers each: x, z, y, half width, cos and sin of its heading, how the land lies left and right,
+ *  how deep it falls, fields, over water, s */
 let SAMPLE = null;
+const WIDE = 12;
 function samples() {
   if (SAMPLE) return SAMPLE;
-  SAMPLE = [];
+  const l = [];
   for (let s = TUN - 30; s <= L - TUN + 30; s += 12) {
     const p = path.at(s),
       air = inAir(s, -6) ? 1 : 0;
-    SAMPLE.push([
+    l.push(
       p.x,
       p.z,
       p.y,
@@ -198,13 +210,14 @@ function samples() {
       step(10420, 10560, s) * (1 - step(L - TUN - 150, L - TUN - 40, s)),
       air,
       s,
-    ]);
+    );
   }
-  return SAMPLE;
+  return (SAMPLE = new Float64Array(l));
 }
 const REACH = 430,
   CELL = 80,
   lists = new Map();
+/** The samples round a place, as where they begin in SAMPLE */
 function near(x, z) {
   const i = floor(x / CELL),
     j = floor(z / CELL),
@@ -212,8 +225,11 @@ function near(x, z) {
   let l = lists.get(k);
   if (!l) {
     const cx = (i + 0.5) * CELL,
-      cz = (j + 0.5) * CELL;
-    lists.set(k, (l = samples().filter(p => (p[0] - cx) ** 2 + (p[1] - cz) ** 2 < (REACH + 60) ** 2)));
+      cz = (j + 0.5) * CELL,
+      A = samples();
+    l = [];
+    for (let o = 0; o < A.length; o += WIDE) if ((A[o] - cx) ** 2 + (A[o + 1] - cz) ** 2 < (REACH + 60) ** 2) l.push(o);
+    lists.set(k, l);
   }
   return l;
 }
@@ -224,24 +240,33 @@ export function land(x, z) {
     ys = 0,
     dn = 1e9,
     sn = 0;
-  for (const p of near(x, z)) {
-    const dx = x - p[0],
-      dz = z - p[1],
+  const round_ = near(x, z);
+  for (let i = 0; i < round_.length; i++) {
+    const o = round_[i],
+      dx = x - SAMPLE[o],
+      dz = z - SAMPLE[o + 1],
       q = dx * dx + dz * dz;
     if (q > REACH * REACH) continue;
     const d = Math.sqrt(q),
       k = 1 / ((q + 40) * (q + 40)),
-      side = dx * p[4] + dz * p[5]; // metres to the right
-    if (d < dn) ((dn = d), (sn = p[11]));
+      side = dx * SAMPLE[o + 4] + dz * SAMPLE[o + 5]; // metres to the right
+    if (d < dn) ((dn = d), (sn = SAMPLE[o + 11]));
     sum += k;
-    ys += k * p[2];
+    ys += k * SAMPLE[o + 2];
     // straight ahead or behind it counts as a little of both sides
     const t = clamp(side / (d + 0.01) + 0.5, 0, 1),
-      out = max(0, d - p[3]);
+      out = max(0, d - SAMPLE[o + 3]);
     let h;
-    if (p[10]) h = p[8] - p[2] + (p[7] > 0 && side > 0 ? 60 * step(70, 210, out) : 0);
-    else h = (t < 1 ? lies(out, p[6], p[2], p[8], p[9], p[11]) * (1 - t) : 0) + (t > 0 ? lies(out, p[7], p[2], p[8], p[9], p[11]) * t : 0);
-    hs += k * (p[2] + h);
+    if (SAMPLE[o + 10]) h = SAMPLE[o + 8] - SAMPLE[o + 2] + (SAMPLE[o + 7] > 0 && side > 0 ? 60 * step(70, 210, out) : 0);
+    else {
+      let l = 0,
+        r = 0;
+      V[0] = out;
+      if (t < 1) (lies(o, 6), (l = V[1] * (1 - t)));
+      if (t > 0) (lies(o, 7), (r = V[1] * t));
+      h = l + r;
+    }
+    hs += k * (SAMPLE[o + 2] + h);
   }
   if (!sum) return [70, 0, 1e3, 0];
   let h = hs / sum,
@@ -459,7 +484,7 @@ export function* ground(add, a, b, done) {
     const x = (i + 0.5) * BIG,
       z = (j + 0.5) * BIG,
       r = (BIG * 0.7 + 30) ** 2,
-      yes = near(x, z).some(p => (p[0] - x) ** 2 + (p[1] - z) ** 2 < r);
+      yes = near(x, z).some(o => (SAMPLE[o] - x) ** 2 + (SAMPLE[o + 1] - z) ** 2 < r);
     fine.add(yes ? k : -k);
     return yes;
   };

@@ -1,6 +1,7 @@
 // The land the pass runs through: slopes, retaining walls, woods, far ridges and the city down below. Its shape comes from the road:
 // north of it the hill goes up, south of it the ground falls away, and between two legs of the climb it runs from one to the other.
 import { THREE, U, GLSL, clamp, rng } from '../kit.js';
+import { Sheet } from '../mason.js';
 import { TUN } from '../road.js';
 import { path, half, walled, nearest, PLACE } from '../passroad.js';
 
@@ -346,33 +347,6 @@ export function plantGeometry(n) {
 }
 
 // ---------- building it ----------
-export class Sheet {
-  constructor() {
-    this.p = [];
-    this.n = [];
-    this.u = [];
-    this.m = [];
-    this.i = [];
-  }
-  vert(p, n, u, m) {
-    this.p.push(...p);
-    this.n.push(...n);
-    this.u.push(...u);
-    this.m.push(...m);
-    return this.p.length / 3 - 1;
-  }
-  mesh(mat) {
-    const g = new THREE.BufferGeometry(),
-      F = (a, k) => new THREE.Float32BufferAttribute(a, k);
-    g.setAttribute('position', F(this.p, 3));
-    g.setAttribute('normal', F(this.n, 3));
-    g.setAttribute('uv', F(this.u, 2));
-    g.setAttribute('more', F(this.m, 4));
-    g.setIndex(this.i);
-    g.computeBoundingSphere();
-    return new THREE.Mesh(g, mat);
-  }
-}
 const BIG = 14, // squares of the far ground, and into how many each is cut beside the road
   CUT = 4,
   X0 = Math.floor((MOUTH.x - 420) / BIG),

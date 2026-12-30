@@ -2,13 +2,13 @@
 // in js/tama.js, the ground, the woods, the water and the sky by js/districts/tama-land.js, the level crossing with its train
 // by js/districts/tama-rail.js. Here: the short tunnels, poles and wires, lamps, rails, the village, the dam, the bridge over an
 // arm of the lake, and the few lights there are.
-import { THREE, Atlas, Mesher, lin, rng } from '../kit.js';
+import { THREE, Atlas, lin, rng } from '../kit.js';
+import { Mason, Sheet } from '../mason.js';
 import { TUN, light } from '../road.js';
 import { PLACES } from '../places.js';
 import { WAYIN } from '../kurokami.js';
 import { TAMA, PLACE, TUBES, HALF, LAKE, HIGH, path, half, road, ZERO, begin, nextPart } from '../tama.js';
 import { farSteps, sample } from './far.js';
-import { Sheet } from './passland.js';
 import {
   land,
   lie,
@@ -1560,7 +1560,7 @@ function* forest(ctx) {
 }
 /** Blocks across both ends, there in an event only */
 function gates(mat) {
-  const m = new Mesher();
+  const m = new Mason();
   for (const [s, way] of [
     [TUN - 40, -1],
     [L - TUN + 40, 1],
