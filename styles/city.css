@@ -467,3 +467,9 @@
     white-space: nowrap;
   }
 }
+/* a narrow phone: the longest names beside the most money */
+@media (max-width: 430px) {
+  .cm[data-look='city'] .cm-card h2 {
+    font-size: 23px;
+  }
+}

@@ -1,11 +1,11 @@
 # State
 
-Last updated 29 December 2026.
+Last updated 30 December 2026.
 
 Repository: https://github.com/KiwiHazards/mayonaka-drive (public), default branch `main`.
 
 ## Live
-Since 29 December 2026 the website also has tasks 46 to 52 and, from the same day, the slip road fix, the police radio and chase report (task 54 part A), cars as records with the dealer in groups (task 53 part A) and the first road of the big map, the Chuo Expressway (task 45 part A). Since that evening it also has six more cars and two rivals (task 53 parts B and C), bounty and the wanted board (task 54 part B) and the Wangan line (task 45 part C). None of it has been judged by a person for feel, sound or frame rate.
+Since 29 December 2026 the website also has tasks 46 to 52 and, from the same day, the slip road fix, the police radio and chase report (task 54 part A), cars as records with the dealer in groups (task 53 part A) and the first road of the big map, the Chuo Expressway (task 45 part A). Since 30 December it also has fewer police chases, two new police cars, their tools and the police garage. Since the evening of the 29th it also has six more cars and two rivals (task 53 parts B and C), bounty and the wanted board (task 54 part B) and the Wangan line (task 45 part C). None of it has been judged by a person for feel, sound or frame rate.
 
 Website, https://kiwihazards.github.io/mayonaka-drive/ (what is on `main`): since 24 December 2026 with film replays, night taxi, one save on every device, takedowns, custom paint, cars that remember, the mystery rival, your own keys, last train, slide boost, the gutter trick, pick your own way, seasons, jump into traffic, the second car meet and follow the sound (the owner has listened to its engine and likes it). Nothing else here has been judged by a person for feel, sound or frame rate.
 
@@ -16,7 +16,7 @@ Newest part: lessons and How to play, a clean screen while driving, the race map
 
 
 
-## Nothing over anything else (29 December 2026, not on `main` yet)
+## Nothing over anything else (in `main`, and so on the website, since 30 December 2026)
 The owner asked for a UI where things do not overlap. Every menu (by pressing every button, new and full save) and 87
 situations on the road were measured with `tools/page/overlap.js` at 1280 720, 1024 640, 390 844 and 844 390 (the last two by
 touch; the menus not at 1024 640). Before: 14, 18, 22 and 27 pairs of HUD pieces lay over each other, and messages covered buttons in
@@ -31,8 +31,25 @@ nearly every menu. Now none at any of these sizes.
 On a phone on its side with everything up at once there is not room for all: then the skill line, a message or, in the drift
 events of the pass, the turn card waits. Casual mode is pixel for pixel what it was. `tools/patrol.mjs` fails one check, on
 `main` too: its list of later events is out of date.
-Measured again after joining the wanted board, the Wangan line, the six cars and the new Follow the sound: still none.
+Measured again after joining the wanted board, the Wangan line, the six cars, the new Follow the sound and the police garage: still none.
+Also every card that opens from the road (`PART=cards`: all event cards, results, bar, story scenes, pink slips, pulled over, police garage),
+which the first round had left out. It found a message lying on the speaker's name in story scenes, and the longest title against the
+money on a narrow phone: both put right.
 Judged from pictures and measurements only, not on a real phone.
+
+## Fewer chases, faster police (29 December 2026, asked for by the owner)
+In `main`, and so on the website, since 30 December 2026. Not in the artifacts yet.
+**Fewer chases** (js/police.js). A chase now needs an officer who sees you. A patrol is about every two minutes or so: half of them are speed checks standing dark at the kerb, a third cruise, and on the expressways the rest are unmarked cars in the traffic. Speed counts only while you are in view (95 m ahead of them, 48 m in their mirrors, a speed check looks both ways): brake in time and nothing happens. Small knocks no longer count, 6 m/s does. Three hard knocks no longer bring a chase out of nowhere, only the next patrol 80 s sooner. After a chase it is quiet for 200 s (won) or 260 s (fined); it was 25 and 75. "Shake them" and night patrols keep their rules, times and pay.
+Automatic driver, 30 minutes on the ring and 30 downtown on each build: 16 chases before, 2 now. It averages 70 km/h, so somebody who drives flat out will meet more.
+**New police cars** (js/squad-fast.js). Pursuit Special 特別追跡車: a low black and white wedge, one from heat 4, two at heat 5. Unmarked car 覆面: a plain dark saloon, a red lamp comes up on its roof.
+**New tools.** For them: a tracker from heat 4 (they know where you are for 9 s, a jammer kills it) and an engine lock at heat 5 (1.7 s dead ahead of a Special and your engine stalls for 1.6 s; the Heat box warns you). For you on night patrols: engine lock and tracker, so two of five go in the boot.
+**Police garage** 警察車庫 (js/force.js, js/force-ui.js), on the card of every night patrol. The Unmarked car opens after two patrols with a medal, the Pursuit Special after three. Four upgrades with three steps each, 13,150,000 in all: engine, tyres and brakes, ram bar, radio and tools. 0 to 100 km/h stock and fully upgraded: Interceptor 4.6 and 4.0 s, Unmarked 4.3 and 3.7, Special 3.1 and 2.7. Saved as `state.force`, only once there is something in it.
+- Checked: casual 0.0 in 18 frames, physics identical, `check.sh quick`, keys, saves, `tools/force.mjs`, `tools/chase.mjs`, `page/force.js` (all parts, menu also at both phone sizes), police notice, state and soak, chase flow and fit, blackout rules, takedown and rewind rules, hull, patrols with the default car against the build before (patrol1: 15 of 16 won, 17 to 36 s; before 16 of 16, 16 to 40 s), draw calls (581 at most, without any police on the road).
+- Escapes on the ring, quick driver, six runs each within 120 s: heat 4 was 3 away and 3 caught, now 4 away, none caught, 2 still running; heat 5 was 3, 2 and 1, now 3, 0 and 3. Too few to say more than "about as hard".
+- `tools/patrol.mjs` says BAD at "seven, one after another" and at the pay of fubuki1 (1,610,000 of 1,720,000). Both are so on `main` without this work; not looked into. `tools/city.mjs` had stopped with an error since jump into traffic and works again.
+- In one soak in four or so, a spinning police car stood about 0.1 s inside the player's.
+- Open, and so on `main` without this work: in some soaks a police car goes over the wall line at its edge for a second or more (worst seen on `main`: Shinjuku, s 1770 to 1800, lat to -12.8 of 8.2). `page/police.js WHAT=soak` now says who and where. Perhaps the slip roads' mouths; not looked into.
+- Not checked by a person: how often it feels, whether a speed check is seen in time, the new cars in a real chase, sound, real frame rate.
 
 ## The sound that crackled and broke off
 Reported by the owner: glitches from the speaker, then no sound at all. Every note, drum hit and effect left its parts in the audio
@@ -1029,7 +1046,7 @@ Not checked by a person:
 - **Nitro:** an empty bottle got a sliver back each frame and any sliver gave the full push, so holding the button never ran out. Now it stays shut (`Body.dry`) until the button is let go and 0.25 s is back in it. A 2 s bottle, held for 40 s: 40 s of push before, 4 s now.
 - **Sound (js/music.js):** notes missed while the page was busy are left out instead of all sounding at once (26 at once before, 0 now); a knob only gets an order when its value changes (`glide`, 60 frames: 2340 orders before, 119 now); the engine, tyres, sirens and road stop while the page is hidden (`b.road`); the sound comes back after a call or the lock screen (`wake`); no stuck screech or engine in photo mode; race tunes no longer go over full scale; the headlamp switch has its sound.
 - **GPS (js/gps.js, gps.css):** round and sharp minimap, painted at three pixels a unit and at most 30 times a second; roads as on a real map (`paintPlan`, also for the full map), places off the map are lights on the rim, locked events are small dots. The turn card is smaller, and on a phone it says only which way, how far and which road.
-- **Police (js/police.js):** no warning first, except for driving without lamps. Speeding, a crash, the wrong side or hidden parts start a chase at once; three hard knocks in half a minute bring them without a patrol about (`reported`). Five levels of heat in free roam (`PACK`: 2, 3, 4, 5, 6 cars, and two more for a road block from heat 3); points come twice as fast, a wrecked police car adds 14. Left alone: heat 2 after 27 s, 3 after 82 s, 4 after 157 s, 5 after 211 s. The "Shake them" events keep their old numbers. Automatic driver: a quick one got away in 7 of 8 chases from heat 1 and 2 of 3 from heat 4, an average one downtown in 1 of 4 (2 of 4 before).
+- **Police (js/police.js):** no warning first, except for driving without lamps. Speeding, a crash, the wrong side or hidden parts start a chase at once; three hard knocks in half a minute bring them without a patrol about (`reported`). Five levels of heat in free roam (`PACK`: 2, 3, 4, 5, 6 cars, and two more for a road block from heat 3); points come twice as fast, a wrecked police car adds 14. Left alone: heat 2 after 27 s, 3 after 82 s, 4 after 157 s, 5 after 211 s. (How often and who sees you changed later: "Fewer chases, faster police" above.) The "Shake them" events keep their old numbers. Automatic driver: a quick one got away in 7 of 8 chases from heat 1 and 2 of 3 from heat 4, an average one downtown in 1 of 4 (2 of 4 before).
 - `tools/gps.mjs`: the limit for painting the minimap went from 0.5 to 1.5 ms, as it has nine times the pixels now (0.6 to 1.1 ms here without a graphics card). "arrows reach a place in the list" failed only because the test gave up after 60 presses while the list has 70 rows. Night Owl Tuning was 69 presses away: Page Up, Page Down, Home and End now move through any list in the menus (`leap` in js/menu.js), seven presses.
 - The chase display (`.hud-law`) sits at the left edge under the minimap (above it with a mouse), clear of the turn card: heat as a number and five lamps, a red and a blue lamp taking turns once a second during a chase, still while they are losing you and for people who ask for less motion.
 - Not checked by a person: how the chases feel, the sound on a real iPhone, frame rate with six police cars.

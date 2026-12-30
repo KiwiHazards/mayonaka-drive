@@ -80,11 +80,13 @@ Math.random = () => (drew++, real());
         else if (k < 0.08 && block) ((block = false), wire.tell('through', rnd() < 0.6, cars[0]));
         else if (k < 0.1) wire.tell('spikes', 'bay', 500, 'police');
         else if (k < 0.12) wire.tell(rnd() < 0.5 ? 'missed' : 'flat', 'player');
-        else if (k < 0.14) wire.tell('join', (rnd() * 2) | 0, 2);
+        else if (k < 0.14) wire.tell('join', (rnd() * 3) | 0, 2);
         else if (k < 0.16) wire.tell('knock', cars[0], rnd() * 12, 'player');
         else if (k < 0.17) wire.tell('heli', 'player');
         else if (k < 0.18) wire.tell('tool', ['jammer', 'pulse', 'decoy'][(rnd() * 3) | 0], 'player');
-        else if (k < 0.19 && waves) (out.clear(), (seen = rnd() < 0.5), (hidden = false), wire.next(heat, 2, waves));
+        else if (k < 0.184) wire.tell('aim');
+        else if (k < 0.188) wire.tell('tool', rnd() < 0.5 ? 'lock' : 'tracker', 'police');
+        else if (k < 0.198 && waves) (out.clear(), (seen = rnd() < 0.5), (hidden = false), wire.next(heat, 2, waves));
         scanner.step(0.1, words);
         if (scanner.text) {
           longest = Math.max(longest, R.widthOf(scanner.text));
@@ -144,10 +146,11 @@ Math.random = () => (drew++, real());
     asked = new Set();
   const want = sc.want;
   sc.want = (key, rank, a) => (key && (asked.add(key), ok(LINES[key], 'no lines for ' + key)), want(key, rank, a)); // undefined: a tool nobody has
+  for (const beat of ['camp', 'cruise', 'plain']) (sc.hear('start', 1, beat), sc.hear('end'));
   for (const duty of [false, true]) {
     sc.hear(duty ? 'duty' : 'start', 3);
     for (const kind of Object.keys(C.KINDS))
-      for (const a of [0, 1, 2, 3, 4, 5, 'player', 'police', 'runner', 'slows', 'stops', 'away', 'spikes', 'block', 'lamp', 'jammer', 'pulse', 'decoy'])
+      for (const a of [0, 1, 2, 3, 4, 5, 'player', 'police', 'runner', 'slows', 'stops', 'away', 'spikes', 'block', 'lamp', 'jammer', 'pulse', 'decoy', 'lock', 'tracker'])
         for (const b of [0, 1, 6, 'player', 'police', 'runner'])
           if (!['start', 'duty', 'end', 'tick'].includes(kind) && !(kind === 'heat' && !(a >= 2 && a <= 5))) sc.hear(kind, a, b, 'player');
     for (let t = 0; t < 1200; t++) (sc.hear('tick', 0.1, 100), t % 30 === 0 && sc.step(4, () => ({ ...usual })), t === 800 && sc.hear('lost'));

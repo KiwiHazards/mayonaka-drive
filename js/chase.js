@@ -6,13 +6,13 @@
 
 /** Every kind of event, and what comes with it */
 export const KINDS = {
-  start: 'heat, why: a chase begins',
+  start: 'heat, what the car that saw you was doing (camp, cruise, plain) or nothing: a chase begins',
   wave: 'n, of: the next group of a "Shake them" is behind you',
   seen: 'they have you in sight for the first time',
   lost: 'out of their sight',
   found: 'in sight again',
   heat: 'level: it went up',
-  join: 'unit kind (0 patrol car, 1 interceptor), cars on the road: one more',
+  join: 'unit kind (0 patrol car, 1 interceptor, 2 pursuit special, 3 unmarked), cars on the road: one more',
   knock: 'the car (pursuit.js), how hard in m/s, by: a police car took a blow',
   crash: 'how hard: you ran into the traffic with them watching',
   out: 'the car, how (wreck or push), unit kind: one of them has had enough',
@@ -23,6 +23,7 @@ export const KINDS = {
   missed: 'a strip of theirs is behind you, and your tyres are whole',
   heli: 'after whom: the helicopter is up',
   tool: 'name, by (player, police, runner)',
+  aim: 'a Pursuit Special behind you is lining up its engine lock',
   boxed: 'stopped, with one of them beside you',
   caught: 'heat, fine',
   away: 'heat, cash',
@@ -167,7 +168,7 @@ export function order(log) {
 // ---------- the report ----------
 /** What things cost the city, yen. A made-up sum: it only has to grow with everything that broke */
 export const COST = {
-  unit: [2400000, 4200000], // a patrol car, an interceptor, put out
+  unit: [2400000, 4200000, 9800000, 3100000], // a patrol car, an interceptor, a pursuit special, an unmarked car, put out
   knock: 40000, // for each m/s of a blow to one of theirs
   crash: 30000, // and to anybody else's car
   car: 180000,
@@ -196,7 +197,7 @@ export function createReport(wire, done) {
     } else if (kind === 'heat') r.heat = Math.max(r.heat, a);
     else if (kind === 'out') {
       r.out++;
-      r.cost += COST.unit[c ? 1 : 0];
+      r.cost += COST.unit[c] || COST.unit[0];
     } else if (kind === 'knock') r.cost += COST.knock * Math.min(20, b);
     else if (kind === 'crash') r.cost += COST.car + COST.crash * Math.min(20, a);
     else if (kind === 'block') r.cost += COST.block;

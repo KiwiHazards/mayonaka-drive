@@ -8,17 +8,15 @@ import { Job, Runner, fair } from './jobs.js';
 import { ROAD, DOWN, JUNCTIONS, route } from './net.js';
 import { TUN } from './road.js';
 import { HULL } from './crash.js';
-import { specOf } from './career.js';
+import { specOf, EVENTS } from './career.js';
 import { trunk } from './toolbox.js';
+import { UNITS, unitFor, tuned, ram, level } from './force.js';
 
 const { abs, min, max, sin, random, PI } = Math,
   sg = x => (x < 0 ? -1 : 1);
 
-/** The two police cars you may be given. kind: as in squad.js */
-export const UNITS = [
-  { name: 'Patrol car', kind: 0, hull: 'Patrol', spec: () => specOf('royale', { engine: 2, tyres: 2, brakes: 2, nitro: 1 }) },
-  { name: 'Interceptor', kind: 1, hull: 'Interceptor', spec: () => specOf('suisei', { engine: 1, tyres: 2, brakes: 2, nitro: 1 }) },
-];
+const PATROLS = EVENTS.filter(e => e.type === 'patrol'),
+  specFor = u => specOf(u.like, u.parts);
 /** Those who run. Nobody you know: no rival of the story is ever arrested */
 const RUNNERS = {
   momo: { name: 'the red Momo', car: 'momo', look: { paint: 1, wheels: 1, wing: 1, glow: 0 }, skill: 0.8 },
@@ -64,8 +62,13 @@ const RULE = {
   start(j) {
     const { ev, camp } = j;
     j.patrol = true;
-    j.unit = UNITS[ev.unit || 0];
-    j.spec = j.unit.spec();
+    const st = camp.career.state;
+    j.unit = UNITS[unitFor(st, ev, PATROLS)]; // js/force.js: the event's own, or the one you chose in the police garage
+    j.spec = tuned(specFor(j.unit), st);
+    j.like = specFor(UNITS[ev.unit || 0]); // the runaways are made for the car the event comes with: a better one is yours to enjoy
+    j.ram = ram(st);
+    j.bumper = level(st, 'bar');
+    j.known = j.unit.id !== 'plain'; // nobody minds an unmarked car until it is on his bumper
     j.kit = [...trunk.kit];
     j.stopped = 0;
     j.view.say = ev.runners.length > 1 ? 'Stop them all' : 'Stop him'; // on the grid, before the first step
@@ -113,7 +116,7 @@ const RULE = {
       near.wired = true;
       camp.police.wire.tell('runner', 'slows', left);
     }
-    const spot = camp.heli.on && camp.heli.lit && camp.heli.after !== 'player';
+    const spot = near.tag > 0 || (camp.heli.on && camp.heli.lit && camp.heli.after !== 'player');
     if (j.watch('far', far && !spot && j.grace <= 0, dt, GONE, 3)) return j.end(false, left > 1 ? 'They got away' : 'He got away');
     v.good = near.gap < 16;
     const m = Math.round(near.gap / 5) * 5;
@@ -142,7 +145,7 @@ export class Patrol extends Job {
     const { camp, unit } = this,
       b = camp.body,
       v = b.u;
-    camp.E.squadHero?.(unit.kind);
+    camp.E.squadHero?.(unit.kind, unit.seat, this.bumper);
     const [length, width, off = 0] = HULL[unit.hull];
     b.set(this.spec, width, length);
     b.off = off;
@@ -153,7 +156,7 @@ export class Patrol extends Job {
       who = RUNNERS[id],
       list = ((camp.jobCars ||= {})['patrol-' + id] ||= []),
       own = specOf(who.car, { engine: 1, tyres: 1, brakes: 1 }),
-      spec = fair(own, this.spec),
+      spec = fair(own, this.like),
       o = camp.poolCar(who.car);
     o.setLook(who.look);
     o.setParts({});
@@ -173,6 +176,7 @@ export class Patrol extends Job {
       rested: 0,
       hidden: 0,
       jam: 0,
+      tag: 0, // seconds your tracker is on him
       cool: {},
       shock: 0,
       wave: random() * 6,
@@ -208,8 +212,9 @@ export class Patrol extends Job {
     if (c.slow > 3 && gap < 60 && this.t > 5) d += N.wedged;
     c.bump -= dt;
     const h = c.hit;
+    if (!this.known && (gap < 11 || (h.v > 1.2 && h.by === 'player'))) this.known = true;
     if (h.v > 1.2 && c.bump <= 0 && (h.by === 'player' || h.by === 'ram')) {
-      c.shock += N.knock + N.perMs * min(h.v, 9);
+      c.shock += (N.knock + N.perMs * min(h.v, 9)) * this.ram;
       c.bump = 1.4;
       if (h.v > 3) camp.E.P.sfx?.('skill', 0.6);
     } else if (h.v > 5 && h.by === 'wall' && gap < 60 && c.bump <= 0) {
@@ -231,7 +236,7 @@ export class Patrol extends Job {
     // left alone he slows down and looks about; hunted he goes as fast as he still dares
     const calm = gap > 130 && !c.sees ? 0.55 : gap > 80 ? 0.86 : 1;
     c.skill = c.base - 0.2 * (1 - n);
-    const top = (down ? CITY : 44) * (0.74 + 0.26 * n) * (0.92 + 0.1 * c.base) * calm;
+    const top = (down ? CITY : 44) * (0.74 + 0.26 * n) * (0.92 + 0.1 * c.base) * calm * (this.known ? 1 : 0.84);
     if (!c.flee || (c.road === c.flee.road && abs(c.s - c.flee.s) < 48) || (c.homing && gap < 110) || (!c.homing && gap > 260 && down))
       this.away(c);
     // wedged across the road somewhere out of sight: straight in its lane again
@@ -250,9 +255,10 @@ export class Patrol extends Job {
       camp.E.fx.steam?.(c.cs.x + sin(c.cs.h) * 1.7, 0.9, c.cs.z - Math.cos(c.cs.h) * 1.7);
     }
     if (c.jam > 0) c.jam -= dt;
+    if (c.tag > 0) c.tag -= dt;
     if (c.hidden > 0) c.hidden -= dt;
     for (const k in c.cool) if (c.cool[k] > 0) c.cool[k] -= dt;
-    if (this.quiet <= 0 && c.tools.length && c.speed > 7) this.throwOne(c);
+    if (this.known && this.quiet <= 0 && c.tools.length && c.speed > 7) this.throwOne(c);
     // in a blackout he drives without lamps: you know where he was, not where he is
     if (!c.unlit || gap < 30 || heli || (c.sees && (gap < 55 || c.brake)) || this.t < 6) c.mark_ = 0;
     else c.mark_ = (c.mark_ || 0) + dt;
@@ -386,8 +392,9 @@ export class Patrol extends Job {
     m.length = 0;
     for (const c of this.cars) {
       if (!c.on || c.done) continue;
-      const quiet = (c.jam > 0 && c.gap > 45) || c.hidden > 0;
-      if (!quiet) m.push(c.unlit ? c.last : c);
+      const tagged = c.tag > 0,
+        quiet = !tagged && ((c.jam > 0 && c.gap > 45) || c.hidden > 0);
+      if (!quiet) m.push(c.unlit && !tagged ? c.last : c);
     }
     if (f.on && f.by !== 'player') m.push(f);
     for (const k of this.blocks)
@@ -403,7 +410,7 @@ export class Patrol extends Job {
   }
   sound(live) {
     const q = (this.horn ||= { on: false, vol: 0.34, pan: 0, pitch: 1 });
-    q.kind = this.ev.unit ? 1 : 0; // in the Interceptor you hear its own siren
+    q.kind = this.unit.kind === 1 || this.unit.kind === 2 ? 1 : 0; // in the quick ones you hear their own siren
     q.on = !!live && !this.over && this.camp.mode === 'run';
     if (q.on || this.heard) this.camp.E.P.siren?.(q);
     this.heard = q.on;

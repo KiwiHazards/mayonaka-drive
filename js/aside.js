@@ -160,6 +160,11 @@ export function createAside({ stage, pops, root }) {
       panel = root.querySelector('.cm-screen:not([hidden]) .cm-panel'),
       head = panel?.querySelector(':scope > header');
     let q = rect(pops, base);
+    if (q && !head && root.querySelector('.cm-screen:not([hidden]) .st-card')) {
+      // a scene at the bar: its words are at the bottom, so the message goes to the top of the picture
+      const [, y0] = moved.get(pops) || [0, 0];
+      return put(pops, 0, Math.round(12 - (q.t - y0)));
+    }
     if (!q || !head) return put(pops, 0, 0);
     const open = getComputedStyle(panel).backgroundColor === 'rgba(0, 0, 0, 0)'; // the hub: signs in the street, no panel
     if (open) ((root.dataset.told = 'one'), (q = rect(pops, base))); // beside its name there is room for one line

@@ -1,4 +1,4 @@
-// W=1280 H=720 PORT=8123 node tools/page.mjs OUT page/overlap.js PART=menus|hud ONLY=all SNAP=1   (TOUCH=1 for a phone)
+// W=1280 H=720 PORT=8123 node tools/page.mjs OUT page/overlap.js PART=menus|cards|hud ONLY=all SNAP=1   (TOUCH=1 for a phone)
 // Nothing on the screen may lie over anything else. Measured, not looked at: every piece of text, button and gauge that shows.
 //   menus  every screen, reached by pressing every button from the hub on, scrolled from top to bottom, with a new save and a full one
 //   hud    every situation on the road (the scenes below), with the longest words each can hold
@@ -9,6 +9,7 @@
 const only = /^ON.Y$/.test('ONLY') ? 'all' : 'ONLY',
   snaps = 'SNAP' === '1',
   { LOT_IDS } = await import('./js/lot.js'),
+  STORY = await import('./js/story.js'),
   K = await import('./js/career.js');
 window.keepui = true;
 for (const s of document.querySelectorAll('style')) if (s.textContent.includes('#deck,#title,#toast,#touch')) s.remove();
@@ -53,7 +54,7 @@ function scan() {
   // .stk-seal: the picture of a stamp has an empty margin, and its name and "New" stand in it by design
   const visit = (e, clip, see) => {
     const c = getComputedStyle(e);
-    if (c.display === 'none' || e.matches('#view, #intro, .gps-canvas, .stk-seal') || e.tagName === 'SCRIPT' || e.tagName === 'STYLE' || e.tagName === 'OPTION') return;
+    if (c.display === 'none' || e.matches('#view, #intro, .gps-canvas, .stk-seal, .st-room') || e.tagName === 'SCRIPT' || e.tagName === 'STYLE' || e.tagName === 'OPTION') return;
     see *= +c.opacity;
     if (see < 0.15) return;
     const box = rect(e.getBoundingClientRect()),
@@ -179,7 +180,7 @@ const M = D.menu(),
   veil = () => document.querySelector('#menus > .cm-screen');
 
 // ================================================================ menus
-if ('PART' === 'menus') {
+if ('PART' === 'menus' || 'PART' === 'cards') {
   D.shot({ d: 0, s: 478 });
   car.pickStarter('tsubame');
   C.enterMode();
@@ -187,6 +188,8 @@ if ('PART' === 'menus') {
   S.run = false;
   document.body.classList.remove('intro');
   document.body.classList.add('driving', 'camp', 'menu', 'ready');
+  // the event's paper hangs a little askew: straight, the boxes round its words are the words
+  document.head.append(Object.assign(document.createElement('style'), { textContent: '#menus .cm-panel{rotate:none!important}' }));
   const fresh = JSON.stringify(car.state),
     full = () => {
       Object.assign(car.state, { cash: 38765432, fans: 1234567 });
@@ -196,12 +199,36 @@ if ('PART' === 'menus') {
     };
   // what leaves the menus, or starts something
   const LEAVE = /^(road|resume|start|race|quit|casual|title|test|ending|speed|retry|travel|go|take|leave|watch|walk|dest|go-.*|again|skip|keep|account|full|ghost.*)$/;
+  /** Every card and screen that opens from the road: [name, how to open it] */
+  const cards = () => {
+    const list = K.EVENTS.map(e => ['event ' + e.id, () => M.open('event', e.id)]),
+      seen = new Set(),
+      { SCENES, JOBS } = STORY,
+      report = { t: 754, top: 312, out: 14, blocks: 6, spikes: 5, cost: 48250000, heat: 5, best: ['t', 'cost'] };
+    for (const e of K.EVENTS) {
+      if (seen.has(e.type)) continue;
+      seen.add(e.type);
+      for (const won of [true, false])
+        list.push([`results ${e.id} ${won ? 'won' : 'lost'}`, () => {
+          const res = { place: won ? 1 : 5, time: won ? 61.23 : 999.9, score: won ? 999999 : 12, won, why: won ? undefined : 'Pulled over', lead: 12 };
+          M.results(e, Object.assign({}, res, car.finish(e.id, res)));
+        }]);
+    }
+    for (const id of ['garage', 'dealer', 'school', 'bar', 'rumours', 'messages', 'force', 'legends', 'starter', 'cups']) list.push([id, () => M.open(id)]);
+    for (const heat of [1, 5]) list.push(['pulled ' + heat, () => M.open('pulled', { fine: 9000000, heat, hot: heat > 1, report: heat > 1 ? report : null })]);
+    for (const id of Object.keys(SCENES)) list.push(['scene ' + id, () => M.open('scene', id)]);
+    for (const j of [JOBS[0], JOBS.at(-1)]) for (const won of [true, false]) list.push(['job ' + won, () => M.results({ ...j, type: 'job' }, { won, cash: 1200000, fans: 4000, unlocked: [] })]);
+    for (const id of Object.keys(K.RIVALS)) list.push(['slip ' + id, () => M.open('slip', id)]);
+    for (const outcome of ['win', 'lose', 'off']) list.push(['slip ' + outcome, () => M.open('slipResult', { outcome, r: 'kenji' in K.RIVALS ? 'kenji' : Object.keys(K.RIVALS)[0], car: 'hakobi', mine: 'tsubame' })]);
+    return list;
+  };
   for (const save of ['new', 'full']) {
     car.replace(JSON.parse(fresh));
     if (save === 'full') full();
     const rich = JSON.stringify(car.state),
       done = new Set(),
-      queue = [[]],
+      // where to begin: the pause menu, and with PART=cards what opens from the road
+      queue = 'PART' === 'cards' ? cards().map((c, i) => [i, c]).filter(([i]) => i % OF === PIECE).map(([, c]) => Object.assign([], { root: c })) : [[]],
       cost = {};
     let n = 0;
     const until = performance.now() + SECS * 1000;
@@ -213,7 +240,9 @@ if ('PART' === 'menus') {
       car.replace(JSON.parse(rich));
       M.close();
       if (radio() && !radio().hidden) radio().querySelector('button[aria-label*="lose"], .rd-close')?.click();
-      M.open('hub');
+      const root = way.root;
+      if (root) root[1]();
+      else M.open('hub');
       let lost = false;
       for (const k of way) {
         const e = veil()?.querySelector(`[data-k="${CSS.escape(k)}"]`);
@@ -225,15 +254,16 @@ if ('PART' === 'menus') {
       }
       if (lost || !M.isOpen || !veil() || veil().hidden) continue;
       const screen = veil().dataset.screen;
+      if (root) way.toString = () => way.join(' ');
       if (only !== 'all' && way.length && !only.split(',').some(o => screen === o || way.includes(o))) continue;
       const parts = [...veil().querySelectorAll('*')].filter(e => /auto|scroll/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 3);
       if (document.querySelector('.gps-board')) await new Promise(k => requestAnimationFrame(() => requestAnimationFrame(k))); // the pins get their places just before the picture
-      await look(`${save}:${screen}:${way.join('/')}`);
+      await look(`${save}:${root ? root[0] : screen}:${way.join('/')}`);
       n++;
       for (const e of parts)
         for (let y = e.clientHeight * 0.8, i = 0; y < e.scrollHeight - e.clientHeight * 0.2 && i < 12; y += e.clientHeight * 0.8, i++) {
           e.scrollTop = y;
-          await look(`${save}:${screen}:${way.join('/')}`);
+          await look(`${save}:${root ? root[0] : screen}:${way.join('/')}`);
         }
       cost[screen] = (cost[screen] || 0) + performance.now() - t0;
       if (way.length < 5)
@@ -242,14 +272,14 @@ if ('PART' === 'menus') {
             key = screen + '/' + k;
           if (k === 'back' || k === 'radio' || LEAVE.test(k) || done.has(key) || e.getAttribute('aria-disabled') === 'true') continue;
           done.add(key);
-          if ((/^ev-/.test(k) || (way.length === 1 && !/^f-/.test(k))) && [...k].reduce((a, c) => (a * 31 + c.charCodeAt()) >>> 0, 7) % OF !== PIECE) continue;
-          queue.push([...way, k]);
+          if (!root && (/^ev-/.test(k) || (way.length === 1 && !/^f-/.test(k))) && [...k].reduce((a, c) => (a * 31 + c.charCodeAt()) >>> 0, 7) % OF !== PIECE) continue;
+          queue.push(Object.assign([...way, k], { root }));
         }
     }
     out.push(`${save} save: ${n} views, ${queue.length} left; ${Object.entries(cost).map(([k, v]) => k + ' ' + Math.round(v / 1000)).join(', ')} s`);
   }
   // the windows that open over a menu
-  if (PIECE === 0 && only === 'all')
+  if ('PART' === 'menus' && PIECE === 0 && only === 'all')
     for (const [what, way] of [
       ['Save account', ['account']],
       ['How to play', ['settings', 'How to play']],
@@ -359,7 +389,7 @@ if ('PART' === 'hud') {
   await scene('guided', () => (show({ goal }), step(0.5), show({ goal }), step(0.5), show({ goal })));
   await scene('guided-all', () => (show({ goal, ...skill, ...nitro }), pops()));
   await scene('guided-police', () => show({ goal, ...skill, ...nitro, ...police('chase') }));
-  for (const st of ['warn', 'chase', 'lost', 'caught']) await scene('police-' + st, () => show({ ...skill, ...nitro, ...police(st) }));
+  for (const st of ['warn', 'chase', 'held', 'lose', 'hide', 'lock']) await scene('police-' + st, () => show({ ...skill, ...nitro, ...police(st) }));
   // the radio, with its longest words, and the report afterwards
   const longest = Object.values(LINES)
     .flat(3)

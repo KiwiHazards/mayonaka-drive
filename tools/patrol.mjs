@@ -19,7 +19,7 @@ for (const e of late) {
 }
 for (const e of patrols) ok(`${e.id} times`, e.times[0] < e.times[1] && e.times[1] < e.times[2] && e.runners.length <= 4 && new Set(e.runners).size === e.runners.length);
 ok('one to four racers', patrols.map(e => e.runners.length).join() === '1,2,3,4');
-ok('three tools a side', SHELF.length === 3 && POLICE.length === 3 && Object.values(TOOLS).every(t => t.cool > t.time));
+ok('three tools for a racer, five for the police', SHELF.length === 3 && POLICE.length === 5 && Object.values(TOOLS).every(t => t.cool > t.time));
 // needed for nothing: every chapter opens without them
 const c = new Career();
 c.pickStarter('tsubame');
