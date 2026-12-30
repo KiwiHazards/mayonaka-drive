@@ -8,6 +8,7 @@ const PI = Math.PI,
 // ---------- finishes: [colour, glow, gloss, mode] ----------
 const BLACK = [[0.012, 0.011, 0.014], 0, 0.6, 0],
   DARK = ['#08070b', 0, 0.4, 0],
+  CUT = ['#060509', 0, 0.1, 0],
   SMOKE = [[0.02, 0.022, 0.03], 0, 1, 0],
   IRON = [[0.03, 0.03, 0.034], 0, 0.3, 0],
   BRIGHTW = [[0.66, 0.67, 0.72], 0, 1, 14],
@@ -165,9 +166,9 @@ export default {
           [2.38, 0.6],
         ],
         crown: () => 0.008,
-        // a low round nose that tucks in under its edge
+        // a low round nose that tucks in under its edge, and no lip round the back wheel: its cover lies there
         inset(z, y, nx) {
-          const d = Shell.prototype.inset.call(this, z, y, nx);
+          const d = Shell.prototype.inset.call(z > 0 ? { ...this, flare: 0 } : this, z, y, nx);
           return z < 0 && y < 0.3 ? d + (1 - nx * nx) * 0.8 * (0.3 - y) : d;
         },
         // a bubble: narrow, round in plan, no flat pane in it
@@ -230,6 +231,18 @@ export default {
             [0, 1],
             span(0, 1, n),
             [0, 1, 0],
+          ),
+        /** A piece of the flank between two heights, laid on its bulge in n steps */
+        sheet = (sx, us, y0, y1, off, n = 6) =>
+          patch(
+            m,
+            (u, v) => {
+              const p = S.skin(u, lerp(y0, typeof y1 === 'function' ? y1(u) : y1, v), off);
+              return [sx * p[0], p[1], p[2]];
+            },
+            us,
+            span(0, 1, n),
+            [sx, 0, 0],
           );
       both(sx => {
         // the face: a long pane of clear cover let into each wing, two lamps one behind the other under it
@@ -271,26 +284,28 @@ export default {
         k.blk();
         k.band(sx, uz(-1.1, 0.8), 0.11, 0.17, 0.02);
         m.set('#030304', 0, 0.2);
-        k.face(sx, uz(0.36, 0.72, 3), 0.3, z => S.C(S.out(z)[1]) + 0.12, 0.004);
+        sheet(sx, uz(0.36, 0.72, 3), 0.3, z => S.C(S.out(z)[1]) + 0.12, 0.006);
         k.hi();
         k.band(sx, uz(0.35, 0.73, 2), 0.42, 0.45, 0.014, { caps: false });
         // the back wheel is under a cover in the body's colour, held by four quick fasteners
+        // it is as round as the wheel it hides, and a dark line runs all the way round it
         const q = S.axles[1],
-          a = S.arch + 0.035,
-          top = S.hub + S.arch + 0.03;
+          lid = grow => {
+            const a = S.arch + 0.03 + grow;
+            return [uz(q - a, q + a, coarse ? 8 : 16), u => S.hub + (S.arch + 0.02 + grow) * (1 - Math.min(1, Math.abs(S.out(u)[1] - q) / a) ** 5) ** 0.2];
+          };
+        m.set(...CUT);
+        sheet(sx, lid(0.012)[0], S.sill - 0.004, lid(0.012)[1], 0.016);
         k.hi();
-        k.band(sx, uz(q - a, q + a, 6), S.sill - 0.01, top, 0.018);
-        m.set(...IRON);
-        k.face(sx, uz(q - a, q + a, 6), top, top + 0.008, 0.006);
-        for (const s of [-1, 1]) k.face(sx, uz(q + s * a - 0.004, q + s * a + 0.004, 1), S.sill - 0.01, top, 0.02);
+        sheet(sx, lid(0)[0], S.sill + 0.004, lid(0)[1], 0.022);
         m.set(...BRIGHTW);
         for (const [dz, y] of [
-          [-0.26, 0.22],
-          [0.26, 0.22],
+          [-0.29, 0.24],
+          [0.29, 0.24],
           [-0.2, 0.6],
           [0.2, 0.6],
         ])
-          k.face(sx, uz(q + dz - 0.014, q + dz + 0.014, 1), y - 0.014, y + 0.014, 0.022);
+          k.face(sx, uz(q + dz - 0.014, q + dz + 0.014, 1), y - 0.014, y + 0.014, 0.026);
         // the tail: black from side to side, one red bar a side with the brake lamp inside it, amber at the corner
         m.set(...DARK);
         k.band(sx, [...span(5, 4, 4), ...uR(S.R.xc, 0.95, 4).reverse().slice(1)].reverse(), 0.52, 0.76, 0.006);
@@ -351,7 +366,7 @@ export default {
       ]) {
         const py = p === A ? A[1] + hp : p[1],
           ry = r[1] + hr;
-        m.quad([-w, py, p[2]], [w, py, p[2]], [w * (r === C ? 0.4 : 1), ry, r[2]], [-w * (r === C ? 0.4 : 1), ry, r[2]]);
+        card(m, [-w, py, p[2]], [w, py, p[2]], [w * (r === C ? 0.4 : 1), ry, r[2]], [-w * (r === C ? 0.4 : 1), ry, r[2]]);
         for (const s of [-1, 1]) {
           const lo0 = p === A ? A[1] - 0.01 : S.top(w, p[2]) - 0.01,
             lo1 = r === C ? C[1] - 0.02 : S.top(w, r[2]) - 0.01;

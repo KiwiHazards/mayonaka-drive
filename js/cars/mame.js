@@ -28,11 +28,11 @@ export default {
     jp: '星マメ スポーツ',
     cls: 'D',
     price: 620000,
-    kw: 47,
+    kw: 58,
     kg: 690,
-    grip: 1.2,
+    grip: 1.14,
     drive: 'rwd',
-    top: 168,
+    top: 174,
     drag: 0.33,
     aero: 0,
     brake: 1.1,
@@ -359,13 +359,15 @@ export default {
     /** The face of one: q(r, angle, x) a point, spoke(...) a bar */
     wheel(m, style, { q, spoke, coarse, X }) {
       // a bright dish with four bean-shaped holes
+      const DISH = [
+          [0.2, 0.012],
+          [0.14, 0.03],
+          [0.05, 0.036],
+        ],
+        dish = r => (r > 0.14 ? 0.03 - (0.018 * (r - 0.14)) / 0.06 : 0.036 - (0.006 * (r - 0.05)) / 0.09);
       lathe(
         m,
-        [
-          [0.2, X + 0.012],
-          [0.14, X + 0.03],
-          [0.05, X + 0.036],
-        ],
+        DISH.map(([r, x]) => [r, X + x]),
         coarse ? 14 : 28,
       );
       m.set('#050408');
@@ -373,9 +375,9 @@ export default {
         const a = (i / 4) * 2 * PI + PI / 4;
         patch(
           m,
-          (t, r) => q(r, a + t, X + lerp(0.037, 0.017, Math.min(1, Math.max(0, (r - 0.05) / 0.15))) + 0.002),
-          span(-0.5, 0.5, coarse ? 2 : 5),
-          [0.1, 0.165],
+          (t, r) => q(r, a + t, X + dish(r) + 0.003),
+          span(-0.52, 0.52, coarse ? 3 : 6),
+          [0.085, 0.14, 0.175],
           [1, 0, 0],
         );
       }

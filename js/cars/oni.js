@@ -35,7 +35,7 @@ export default {
     price: 9600000,
     kw: 280,
     kg: 1010,
-    grip: 1.26,
+    grip: 1.24,
     drive: 'awd',
     top: 228,
     drag: 0.39,
@@ -88,7 +88,7 @@ export default {
    *  origin its middle is, and half its width there */
   roof: { y: 1.36, z: 0.3, half: 0.56 },
   /** What differs from the standard setup sheet (js/setup.js) */
-  setup: { lock: 40, fd: 4.9, diffPower: 50, split: 40, camberF: -1.8, camberR: -1.4, springF: 112, springR: 116, arbF: 6 },
+  setup: { lock: 40, fd: 4.9, diffPower: 26, split: 40, camberF: -1.8, camberR: -1.4, springF: 112, springR: 116, arbF: 6 },
   /** How stiff its springs are for a passenger, 100 the usual (js/taxi.js) */
   comfort: 118,
   /** A pink slip rival's engine beside yours when this car is put up (js/slips.js) */
@@ -208,7 +208,19 @@ export default {
         g = S.g,
         NR = k.noseRound(-1.5),
         TR = k.tailRound(1.6),
-        N = coarse ? 14 : 20;
+        N = coarse ? 14 : 20,
+        /** A piece of the flank between two heights, laid on its bulge in n steps */
+        sheet = (sx, us, y0, y1, off, n = 6) =>
+          patch(
+            m,
+            (u, v) => {
+              const p = S.skin(u, lerp(y0, typeof y1 === 'function' ? y1(u) : y1, v), off);
+              return [sx * p[0], p[1], p[2]];
+            },
+            us,
+            span(0, 1, n),
+            [sx, 0, 0],
+          );
       both(sx => {
         // the box over each wheel: a flat face standing off the flank, square at the shoulders, open to the wheel
         const A = ARCH,
@@ -220,7 +232,7 @@ export default {
             return [sx * p[0], p[1], p[2]];
           };
           k.hi();
-          patch(m, (t, v) => P(t, lerp(S.arch + 0.004, rad(t), v), A.off), T, [0, 1], [sx, 0, 0]);
+          patch(m, (t, v) => P(t, lerp(S.arch + 0.004, rad(t), v), A.off), T, [0, 0.5, 1], [sx, 0, 0]);
           patch(m, (t, v) => P(t, rad(t), lerp(A.off, -0.002, v)), T, [0, 1], [0, 1, 0]);
           m.set([0.5, 0.5, 0.5], 0, 0.6, 7);
           patch(m, (t, v) => P(t, S.arch + 0.004, lerp(A.off, 0, v)), T, [0, 1], [0, -1, 0]);
@@ -301,7 +313,7 @@ export default {
         for (let i = 0; i < 5; i++) k.band(sx, uR(0, 0.35, 3), 0.628 + i * 0.033, 0.64 + i * 0.033, 0.009, { caps: false });
         // the shoulder ahead of the back wheel is open: a tall dark mouth with three blades, where the intercooler lives
         m.set('#030304', 0, 0.2);
-        k.face(sx, uz(0.33, 0.62, 3), 0.44, z => S.Y(S.out(z)[1]) - 0.08, 0.004);
+        sheet(sx, uz(0.33, 0.62, 3), 0.44, z => S.Y(S.out(z)[1]) - 0.08, 0.008);
         k.hi();
         for (let i = 0; i < 3; i++) k.band(sx, uz(0.33, 0.63, 2), 0.5 + i * 0.1, 0.525 + i * 0.1, 0.016, { caps: false });
         // a black plank along the door between the boxes
