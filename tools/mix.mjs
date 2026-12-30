@@ -115,5 +115,18 @@ for (const [k, v] of [
   ok(drawn === d && traffic.every(t => !t.guise), `${k}: nobody new and no chance number`);
   camp[k] = was;
 }
+// a car you have borrowed keeps its body whatever drops it, until it is handed back
+{
+  const t = traffic[0];
+  mix.dress(t, 'Night bus');
+  const o = t.o;
+  t.taken = true;
+  camp.drop(t);
+  mix.plain();
+  ok(t.o === o && t.guise, 'borrowed: keeps its body');
+  t.taken = false;
+  camp.drop(t);
+  ok(!t.guise && t.o === first[0][1], 'handed back: its own again');
+}
 console.log(`${n} checks, ${bad} failed`);
 process.exit(bad ? 1 : 0);

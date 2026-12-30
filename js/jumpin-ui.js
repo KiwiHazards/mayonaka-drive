@@ -1037,7 +1037,7 @@ export function createJumpin(E, camp) {
     proxy.car = null;
     took = null;
     c.taken = false;
-    if (camp.ramps.on || S.di > DOWN || !ROAD[camp.road]) return camp.drop(c);
+    if (camp.ramps.on || S.di > DOWN || !ROAD[camp.road] || !camp.mix.follow(c, camp.road)) return camp.drop(c);
     const lanes = face > 0 ? [-5.4, -2.1] : [2.1, 5.4],
       lane = camp.mix.lane(
         c,
@@ -1060,7 +1060,7 @@ export function createJumpin(E, camp) {
       mad: 0,
       side: 9,
       brake: 0,
-      mass: c.len > 8 ? 9500 : c.len > 6 ? 5200 : c.len < 3.6 ? 850 : 1350,
+      mass: c.ty.mass || (c.len > 8 ? 9500 : c.len > 6 ? 5200 : c.len < 3.6 ? 850 : 1350),
       ...hull(c),
     });
     if (S.di === DOWN) {

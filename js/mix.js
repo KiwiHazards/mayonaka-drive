@@ -92,8 +92,9 @@ export class Mix {
     Object.assign(t, hull(t));
     t.o.group.visible = t.on;
   }
+  /** Its own body again. Not while you sit in it: hand() of js/jumpin-ui.js lets go first */
   bare(t) {
-    if (t.guise) this.put(t, 0);
+    if (t.guise && !t.taken) this.put(t, 0);
   }
   /** Before a car appears on road `id`: who is it? One chance number in free roam, none otherwise */
   wear(t, id) {

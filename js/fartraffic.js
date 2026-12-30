@@ -57,7 +57,7 @@ export function farTraffic(camp, dt) {
         dir,
         brake: 0,
         ...hull(t),
-        mass: t.len > 8 ? 9500 : t.len > 6 ? 5200 : t.len < 3.6 ? 850 : 1350,
+        mass: t.ty.mass || (t.len > 8 ? 9500 : t.len > 6 ? 5200 : t.len < 3.6 ? 850 : 1350),
         yaw: 0,
         stun: 0,
         spin: 0,

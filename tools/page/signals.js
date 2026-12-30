@@ -23,9 +23,18 @@ for (const t of traffic) {
     update(o);
   };
 }
+// the bodies of js/haulers.js that these cars wear at times
+for (const B of C.mix?.bodies || []) {
+  const update = B.o.update;
+  B.o.update = o => {
+    if (B.t) B.t.shows = o.indicator || 0;
+    update(o);
+  };
+}
 /** What the lamp shader is given */
 const lamp = t => {
-  const body = t.o.group.children[0].children[0];
+  let body = t.o.group;
+  while (!body.isMesh) body = body.children[0]; // (the scooter's lies one deeper: it leans)
   body.onBeforeRender();
   return body.material.uniforms.uGlow.value[3];
 };

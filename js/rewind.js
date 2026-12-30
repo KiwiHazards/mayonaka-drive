@@ -255,7 +255,7 @@ function car(r, camp, t) {
   }
   // which body it wears (js/mix.js), before its size is put back
   const guise = r.value(t.guise || 0);
-  if (r.back) camp.mix.put(t, guise);
+  if (r.back) camp.mix?.put(t, guise);
   fields(r, t, CAR);
   r.pick(t, 'road', ROADS);
   r.pick(t, 'asked', EXITS); // the slip road it has already made up its mind about
