@@ -288,12 +288,13 @@ export function buildTunnels(ctx, ends = [0, 1]) {
       }
       m.set(con);
     }
-    m.set('#4d4a58').box(0, H, 0.1, 62, 1, 1.4, '').set('#23352c').box(0, H, -13, 76, 2.2, 26);
+    const [soil, leaf, leaf2] = ctx.crown || ['#23352c', '#2d4a30', '#1f3a2c']; // what lies on top: in the mountains snow
+    m.set('#4d4a58').box(0, H, 0.1, 62, 1, 1.4, '').set(soil).box(0, H, -13, 76, 2.2, 26);
     m.set([1, 0.6, 0.22], 5);
     for (let x = -7; x <= 7; x += 2) m.box(x, 6.95, 0.25, 0.9, 0.14, 0.2, '');
     const r = rng(s | 0);
     for (let i = 0; i < 26; i++) {
-      m.set(i % 3 ? '#1f3a2c' : '#2d4a30', 0, 0, 0.25).geo(
+      m.set(i % 3 ? leaf2 : leaf, 0, 0, 0.25).geo(
         BUSH,
         new THREE.Matrix4().compose(
           V3((r() - 0.5) * 70, H + 2 + r() * 1.4, -3 - r() * 18),

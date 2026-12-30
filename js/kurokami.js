@@ -116,11 +116,8 @@ export const PLACE = {
   white: AT.snow + 60, // from here on the road is white
   station: AT.end - 330, // the weather station
   park: AT.park + 165, // the car park at the top
-  coast: AT.park + 34, // the road down to the sea will leave here, on the right. Shut: see COAST
+  coast: AT.park + 34, // the road down to the sea leaves here, on the left, into the hill: js/skyline.js
 };
-/** Where the road to the coast joins: a turn-off (js/turnoff.js) with this place for `at` and this side is all a later place needs.
- *  Until then js/districts/kurokami.js draws it shut */
-export const COAST = { at: PLACE.coast, side: 1, name: 'Shonan coast', jp: '湘南海岸' };
 const UP = [
   // [until s, gradient], eased over 90 m from one to the next
   [AT.gate + 60, 0.004],
@@ -194,6 +191,7 @@ export const road = farRoad({
     [TUN - 40, -1],
     [LEN - TUN + 40, 1],
   ],
+  own: b => road.turnoff?.mainWalls(b), // where the road to the sea leaves (js/skyline.js, joined by js/net.js)
 });
 export const { path, half, lane, lanes, laneAt, grade, nearest, ground, walls } = road;
 Object.assign(road, {
@@ -222,17 +220,22 @@ export const nextPart = rest => {
   const far = ([a, b]) => max(a - spot.s, spot.s - b, 0);
   return rest.reduce((k, p, i) => (far(p) < far(rest[k]) ? i : k), 0);
 };
-road.tick = camp => (spot.s = camp.body.s);
+road.tick = camp => (spot.s = camp.mainS ?? camp.body.s);
 
 // ---------------------------------------------------------------- the way there
 /** The side road out of the valley: from the lay-by on the lake through a tunnel into this one */
 export const WAYIN = turnoff({ main: tama.road, at: tama.PLACE.mountain, side: 1, wide: HALF, out: 112, climb: 0.035 });
 const OUT = WAYIN.len - TUN / 2; // where the world changes
 /** From the valley: how far it is, and whether one is driving there (js/worlds.js) */
-export const towards = (id, s, face) =>
-  id === 'kurokami-way' ? { d: OUT - s, toward: face > 0 } : { d: abs(WAYIN.at - s) + OUT - LEAD, toward: (WAYIN.at - s) * face > -30 };
+export const towards = (id, s, face) => {
+  road.expect(null); // its foot first
+  return id === 'kurokami-way'
+    ? { d: OUT - s, toward: face > 0 }
+    : { d: abs(WAYIN.at - s) + OUT - LEAD, toward: (WAYIN.at - s) * face > -30 };
+};
 /** And back */
 export const homewards = (id, s, face) => {
+  if (id !== 'kurokami') return { d: Infinity, toward: false }; // on the side road down to the sea
   const toward = face < 0 && s < 3000;
   if (toward) tama.road.expect(WAYIN.at); // that end of the valley first
   return { d: s - TUN / 2, toward };

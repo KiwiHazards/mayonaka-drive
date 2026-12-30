@@ -196,7 +196,7 @@ export class HotRace {
     return RING;
   }
   /** Further behind than this a police car gives up */
-  get lost() {
+  get beyond() {
     return LOST;
   }
   /** Its own numbers on the tape, and those of a police car's orders */
@@ -402,7 +402,7 @@ export class HotRace {
         if (abs(d) > 150) P.dismiss(u);
         continue;
       }
-      if (d < (u.still || u.with ? -STANDS : -this.lost) || (d > 340 && !u.still)) {
+      if (d < (u.still || u.with ? -STANDS : -this.beyond) || (d > 340 && !u.still)) {
         P.dismiss(u);
         continue;
       }

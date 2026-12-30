@@ -76,7 +76,7 @@ export const PLACE = {
   diner: 2620, // the car park over the beach, its neon and a phone box
   middle: 3420, // the second halt, among the houses
   harbour: [4230, 4640],
-  mountain: 4925, // where the road up Mt Kurokami will leave, on the right, over the railway
+  mountain: 4925, // where the road up Mt Kurokami leaves, on the right, over the railway: js/skyline.js
   stop: 5330, // the last halt, for the island
   bridge: [5872, 6424],
   torii: 6500, // the gate and the inns below the hill
@@ -107,6 +107,7 @@ export const road = farRoad({
     [TUN - 40, -1],
     [LEN - TUN + 40, 1],
   ],
+  own: b => road.turnoff?.mainWalls(b), // where the road up Mt Kurokami leaves (js/skyline.js, joined by js/net.js)
 });
 export const { path, half, lane, lanes, laneAt, walls, grade, nearest, ground, mirror } = road;
 Object.assign(road, {
@@ -212,28 +213,30 @@ export const nextPart = rest => {
  *  for those who stay; in an event only where the event says so (`train`: the seconds at which it stands at the last halt) */
 road.tick = (camp, dt) => {
   const b = camp.body,
-    dir = b.along() < 0 ? -1 : 1,
+    at = camp.mainS ?? b.s, // (on a side road: where it leaves)
+    dir = at !== b.s ? 0 : b.along() < 0 ? -1 : 1,
     { ev } = camp;
-  spot.s = b.s;
+  spot.s = at;
   road.sound = camp.E.P;
   if (ev !== plan.ev) {
     plan.ev = ev;
     plan.wait = 0;
     train.reset();
   }
+  road.guard?.(camp, dt); // the level crossing of the side road, and whether the train may pass it
   if (ev) {
     if (ev.train && camp.mode !== 'done') train.due(HALTS[2], ev.train - (camp.mode === 'run' ? camp.time : 0));
     return;
   }
   if (camp.mode !== 'roam') return;
-  const u = TRACK.u(clamp(b.s, FROM, TILL));
+  const u = TRACK.u(clamp(at, FROM, TILL));
   if (!train.on) {
     plan.wait += dt;
     const v = b.speed;
     // beside you as you come out of the first tunnel, or down from the island; else out of the tunnel ahead of you
     if (v > 3 && dir > 0 && b.s > 400 - v * 2 && b.s < 700) train.call(1);
     else if (v > 3 && dir < 0 && b.s > 5500 && b.s < 5990) train.call(-1);
-    else if (plan.wait > 40 && b.s > 700 && b.s < 5500) train.call(b.s > 3100 ? 1 : -1);
+    else if (plan.wait > 40 && at > 700 && at < 5500) train.call(at > 3100 ? 1 : -1);
     if (train.on) plan.wait = 0;
   }
   // it keeps you company: hurries a little to draw level, holds back when it is ahead

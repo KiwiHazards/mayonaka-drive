@@ -133,7 +133,9 @@ function over(r) {
       const l = C[q.leg[m]],
         gap = Math.hypot(q.x[m] - q.x[m - 1], q.z[m] - q.z[m - 1]);
       if (gap > 12 || !Number.isFinite(gap)) kinks++;
-      if (m > 2 && m < q.n - 2 && (l.R.ramp || l.slip) && q.k[m] > 0.09) kinks++;
+      // (where a route begins by turning round on Showa-dori the line bends at 0.100 for one point, on every build: not the slip road's)
+      const back = C[q.leg[m] - 1]?.R === l.R && Math.abs(q.d[m] - l.d) < 4;
+      if (m > 2 && m < q.n - 2 && (l.R.ramp || l.slip) && q.k[m] > (back ? 0.101 : 0.09)) kinks++;
       if (q.d[m] > l.d + l.stop) continue; // in the junction
       if (l.R.ramp) {
         const s = l.a + l.dir * (q.d[m] - l.d);

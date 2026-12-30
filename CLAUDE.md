@@ -162,6 +162,8 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/hotrace.mjs`, `tools/page/passpolice.js`, `tools/page/rewind.js PART=exact ONLY=passchase`, `tools/page/overlap.js ONLY=hot-pass`, `tools/passdriver.js` | Now also: its road block, waiting places, pay and times; two police cars in the event and none before or after it; the same drive after a rewind; its longest words; the driver's `law` (knows road blocks and cars of theirs), `slip` and `react` |
 | `tools/page/shibuya.js PART=way\|drive\|memory\|events\|card\|shots SPEED=20 TIMES=5 ONLY= SEED=1 CARS=stick\|keys` | Shibuya in the game: in by its slip road and out by both tunnels TIMES times, its neighbours' tunnels, the exit and the ends shut in an event; the whole road both ways in traffic, cameras, draw calls and triangles; what stays on the card, by name; its six events and two traps driven; the name card; stills (also `TOUCH=1 W=390 H=844`). Give all the arguments every time |
 | `tools/places.mjs`, `tools/ramps.mjs`, `tools/mix.mjs`, `tools/page/rampview.js ID=shibuya-out` | Now also: Shibuya's length, heights, bends, crossing and ways there; routes to it counted apart; its scooters; a slip road between two worlds shows its own other half |
+| `tools/page/skyline.js PART=way\|loop\|shots TIMES=3 ONLY=all SPEED=30` | The way between the coast and Mt Kurokami in the game. way: every turn into it and out of it at five speeds and three step sizes, cars thrown at both mouths, both shut in an event, the level crossing with a car before it, on it and driving at it. loop: the large loop both ways round, TIMES rounds, every change of world driven, textures, geometries and programs after each round and what is new on the card. shots: 25 stills by name (`ONLY=c07,m04`, `map` for the full map; also `TOUCH=1 W=390 H=844`). Give all the arguments every time |
+| `tools/places.mjs`, `tools/net.mjs`, `tools/ramps.mjs` | Now also: both mouths of the skyline driven over at random, its tunnels, its level crossing with made-up cars, the length of the large loop both ways; its tunnel on the map passes under the Wangan line once and square; routes over it counted with the mountain's |
 | `tools/sheet.py`, `tools/diff.py` | Contact sheet, image difference |
 
 A headless browser renders at about 1 fps, so fades and countdowns take many real seconds: wait for state, never for time, or step the campaign by hand with `camp().update(1/60)`. `?dev` in the URL turns the loop off. It cannot judge real frame rate, sound or handling feel: say so instead of guessing.
@@ -388,6 +390,9 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 | js/districts/shibuya-town.js | The parts it is made of: `house`, side lanes, big houses, trees, people |
 | js/districts/shibuya-paint.js | Everything painted: shops, names, signs, posters on one sheet; the eight pictures of the screens and their slow change (`STAND`, `OVER`) |
 | js/mason.js | `Mason`: a `Mesher` for places built while driving. Same calls, same result, but it writes into typed arrays used again and again, so there is little garbage |
+| js/skyline.js | The way between the Shonan coast and Mt Kurokami as data and maths (Node too): `SEASIDE` and `SNOWSIDE` (both from js/turnoff.js), how far it is to the change of world, the level crossing (`crossing`, `BARS`, `U0`) |
+| js/districts/skyline.js | What both ends share: `sideRoad` (asphalt, kerbs or banks, tunnel, poles, lamps, boards, tall signs), `blocks`, `paintCrossing`, `barriers` (bars, lamps and bell of the crossing). Called by `mountain` in js/districts/shonan.js and `coast` in js/districts/kurokami.js |
+| js/turnoff.js | Now also `round` (radius of the corners), `level` (metres level before the climb), `flip` (metres grow towards the mouth), `swing` (chase and far camera may stand over the mouth); `across`, `place`, `reach`, `frame`, `clear`, `bars` |
 
 ## Things that bite
 - Menu colours: write `var(--ui-row, #2b2340)` in the menu CSS, not the bare colour: styles/city.css sets them for `.cm[data-look]`, and a new screen gets them by itself.
@@ -781,6 +786,13 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 - A room behind a shop front has a ceiling of its own (`K.recess`): the wall above it needs no underside, or the two flicker.
 - js/mix.js: a road named in `SHARE` lets the town models in, scooters too.
 - tools/net.mjs throws random points: now and then one lands at `wangan-in` s 216 (2.56 m, limit 2.5) and the run fails (one of about ten did). That slip road is as it was before this part.
+- `WAYS` in js/places.js lists every side road: `way` and `also` of a place. A place may have one of each. Code that asks for `p.way` alone misses the second.
+- `shonan-way` is flipped: its tunnel is at its start and its mouth at s 412. Code that thinks a side road begins at its mouth asks `far.flip`, or uses `far.metres(s)` (metres out from the main road) and `far.clear(s)`.
+- `camp.mainS` is the place on the main road while the car is on a side road; the coast's train and the mountain's flakes ask it.
+- The train may be held: `train.guard` (js/coasttrain.js) is the metres to where it must wait. In an event it keeps its timetable, and the bars follow the train.
+- The coast's rows of ground beside the road end in the sea behind the hills. Between s 4595 and 5025 they end on land, because the tunnel comes out under there.
+- `ctx.crown` for `buildTunnels` (js/road.js): colours of what lies on the tunnel's mouth. Without it everything is as before.
+- tools/ramps.mjs and tools/leadline.mjs draw their samples over all roads: a new road gives every row other samples.
 - A placeholder cars file (cars-stub.js) and districts/stub.js document the interfaces; 2d-prototype/ is the first version, kept for reference.
 
 ## Saving usage
