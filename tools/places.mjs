@@ -4,6 +4,7 @@
 // gate's islands; where the road mirror is on; ways there and back. The Tama valley behind the Chuo's far end: its two tunnels,
 // its one lane each way, the rows of blocks that shut the ends in an event, the level crossing against made-up cars.
 // Mt Kurokami: its turn-off on the lake road, driven over at random, its height, snow, walls and what stands on it.
+// The way between the coast and the mountain: both mouths, the tunnel, the level crossing, and the large loop both ways round.
 import * as N from '../js/net.js';
 import * as P from '../js/places.js';
 import * as F from '../js/farroad.js';
@@ -66,7 +67,7 @@ for (const p of P.PLACES.filter(Boolean)) {
   for (const n of p.next) ok(P.PLACES[n].next.includes(p.di), `${p.id} is next to ${P.PLACES[n].id}, but not the other way round`);
   for (const r of p.roads || []) ok(N.ROAD[r]?.di === p.di, `road ${r} of ${p.id}`);
 }
-for (const R of N.ROADS) if (!R.ramp) ok(P.PLACES[R.di] && (R.di === 3 || P.PLACES[R.di].roads.includes(R.id) || P.PLACES.some(p => p.way?.id === R.id && P.PLACES[R.di].roads.includes(p.way.of))), `road ${R.id} belongs to no place`);
+for (const R of N.ROADS) if (!R.ramp) ok(P.PLACES[R.di] && (R.di === 3 || P.PLACES[R.di].roads.includes(R.id) || P.WAYS.some(w => w.id === R.id && P.PLACES[R.di].roads.includes(w.of))), `road ${R.id} belongs to no place`);
 ok(P.apart(0, 0) === 0 && P.apart(1, 6) === 1 && P.apart(2, 6) === 2 && P.apart(5, 6) === 2, `apart: ${P.apart(1, 6)} ${P.apart(2, 6)} ${P.apart(5, 6)}`);
 
 // 2. each far place: its join, its road
@@ -661,6 +662,7 @@ far.walls(b);
   ])
     for (let s = a; s < z; s += 23)
       for (const side of [-1, 1]) {
+        if (Q === far && side < 0 && Math.abs(s - K.PLACE.coast) < 24) continue; // the mouth of the way to the coast: part 7
         const w = Q.half(s, side);
         N.streets.ramps = true;
         b.place(s, side * (w - 2), 20, 0);
@@ -918,6 +920,204 @@ far.walls(b);
   ])
     ok(near(m0.x, m1.x, 0.6) && near(m0.y, m1.y, 0.6), `shonan and ${n} do not meet on the map (${f(m0.x - m1.x)}, ${f(m0.y - m1.y)})`);
   console.log(`shonan: ${L} m, one lane each way, ${broad} m with a place to pull over; 0 to ${f(high)} m, steepest ${f(steep * 100)} %, tightest bend ${f(tight)} m; track ${Math.round(H.TRACK.len)} m, ${f(clear)} m clear of the road`);
+}
+// 7. the way between the Shonan coast and Mt Kurokami (js/skyline.js): two side roads whose tunnels are one. Both mouths and the
+// road between them driven at random, the level crossing, ways there and round the large loop in both directions
+{
+  const { SEASIDE, SNOWSIDE, crossing, BARS, U0 } = await import('../js/skyline.js'),
+    b = new Body(specOf('tsubame', {})),
+    A = N.ROAD.skyline,
+    B = N.ROAD['shonan-way'];
+  N.streets.ramps = true;
+  ok(N.ROADS.slice(-3).map(r => r.id).join() === 'kurokami-way,shonan-way,skyline', `the last roads: ${N.ROADS.slice(-5).map(r => r.id)}`);
+  ok(A.di === 11 && B.di === 10 && A.far === SEASIDE && B.far === SNOWSIDE && SEASIDE.at === H.PLACE.mountain && SNOWSIDE.at === K.PLACE.coast, 'the two side roads do not stand where the closed ones did');
+  ok(N.exits('skyline', 1).join() === 'shonan-way' && N.exits('shonan-way', -1).join() === 'skyline', 'the two tunnels are not one');
+  for (const lat of [-5.4, -2.1, 2.1, 5.4]) ok(N.pick('skyline', 1, lat) === 'shonan-way' && N.pick('shonan-way', -1, lat) === 'skyline', `lane ${lat} in the tunnel`);
+  let bend = 0,
+    level = 0,
+    steep = 0,
+    kink = 0;
+  for (let s = 0; s <= TUN; s += 5) {
+    const y = SEASIDE.path,
+      z = SNOWSIDE.path;
+    if (s) bend = Math.max(bend, Math.abs(y.curve(y.len - s) - 1 / 200), Math.abs(z.curve(s) - 1 / 200));
+    level = Math.max(level, Math.abs(y.y(y.len - s) - y.y(y.len)), Math.abs(z.y(s) - z.y(0)), Math.abs(SEASIDE.half(y.len - s) - F.IN_TUNNEL), Math.abs(SNOWSIDE.half(s) - F.IN_TUNNEL));
+  }
+  ok(bend < 1e-9 && level < 1e-6, `the tunnels are not the city's (bend ${bend}, level and width ${level})`);
+  for (const W of [SEASIDE, SNOWSIDE])
+    for (let d = 8; d < W.out; d++) {
+      steep = Math.max(steep, Math.abs(W.grade(W.s(d), 0)));
+      kink = Math.max(kink, Math.abs(W.grade(W.s(d + 1), 0) - W.grade(W.s(d), 0)));
+    }
+  ok(steep < 0.09 && kink < 0.012, `steepest ${steep}, kink ${kink}`);
+  let seed = 11;
+  const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (const [W, name] of [
+    [SEASIDE, 'the coast'],
+    [SNOWSIDE, 'the mountain'],
+  ]) {
+    const M = N.ROAD[W.main].far,
+      world = (Q, c) => {
+        const q = Q.path.pos(c.s, c.lat);
+        return [q.x, q.y, q.z, Q.path.at(c.s).a + c.psi];
+      },
+      round = [-1, 1].map(k => W.corner(k).map(([x, z]) => W.local(x, z))),
+      /** How far a place in the world is outside both roads and the rounded corners between them */
+      outside = (x, z) => {
+        const [d, l] = W.local(x, z);
+        let a = d > 5 ? Math.abs(l) - W.reach(d, Math.sign(l)) : 9;
+        if (a > 0) {
+          const u = round[l < 0 ? 0 : 1];
+          for (let i = 0; i + 1 < u.length; i++) {
+            const [d0, l0] = u[i],
+              [d1, l1] = u[i + 1],
+              t = Math.max(0, Math.min(1, ((d - d0) * (d1 - d0) + (l - l0) * (l1 - l0)) / ((d1 - d0) ** 2 + (l1 - l0) ** 2)));
+            a = Math.min(a, Math.hypot(d - d0 - t * (d1 - d0), l - l0 - t * (l1 - l0)));
+          }
+        }
+        const q = M.nearest(x, z);
+        if (!q) return a;
+        const c = M.path.at(q.s),
+          lat = (x - c.x) * Math.cos(c.a) + (z - c.z) * Math.sin(c.a);
+        return Math.min(a, Math.abs(lat) - M.half(q.s, Math.sign(lat)));
+      };
+    let crossed = 0,
+      gap = 0,
+      lift = 0,
+      turned = 0,
+      through = 0,
+      on = false;
+    b.place(W.at, 0, 12, 1);
+    for (let n = 0; n < 150000; n++) {
+      if (n % 300 === 0) b.psi = r() * 6.28;
+      b.s += Math.cos(b.psi) * 0.15;
+      b.lat += Math.sin(b.psi) * 0.15;
+      const hit = (on ? W : M).walls(b),
+        w = world(on ? W : M, b);
+      if (W.pass(b, on) !== null) {
+        on = !on;
+        crossed++;
+        const v = world(on ? W : M, b);
+        gap = Math.max(gap, Math.hypot(w[0] - v[0], w[2] - v[2]));
+        lift = Math.max(lift, Math.abs(w[1] - v[1]));
+        turned = Math.max(turned, Math.abs(Math.sin((w[3] - v[3]) / 2)));
+      }
+      if ((!on && Math.abs(b.s - W.at) > 50) || (on && W.metres(b.s) > 60)) ((on = false), b.place(W.at + (r() - 0.5) * 20, 0, 12, r() * 6.28));
+      const Q = on ? W : M,
+        q = Q.path.pos(b.s, b.lat),
+        a = Q.path.at(b.s).a + b.psi;
+      for (const u of [b.off - b.length / 2, b.off + b.length / 2])
+        for (const v of [-b.width / 2, b.width / 2]) through = Math.max(through, outside(q.x + Math.sin(a) * u + Math.cos(a) * v, q.z - Math.cos(a) * u + Math.sin(a) * v));
+      if (hit) b.psi += (r() - 0.5) * 1.5;
+    }
+    ok(crossed > 80 && gap < 1e-6 && lift < 0.02 && turned < 1e-6, `the mouth on ${name}: ${crossed} times over it, off by ${gap} m, ${lift} m in height, ${turned} in heading`);
+    ok(through < 0.3, `the mouth on ${name}: a corner of the car ${f(through, 2)} m inside a bank`);
+    // on through its tunnel: nobody through the walls
+    let out = 0;
+    for (let d = 24; d < W.out + TUN / 2; d += 7)
+      for (const k of [-1, 1]) {
+        const s = W.s(d);
+        b.place(s, k * (W.half(s, k) + 0.5), 20, k * 0.2);
+        W.walls(b);
+        const c = Math.cos(b.psi),
+          q = Math.sin(b.psi);
+        for (const u of [b.off - b.length / 2, b.off + b.length / 2])
+          for (const v of [-b.width / 2, b.width / 2]) out = Math.max(out, k * (b.lat + u * q + v * c) - W.half(b.s + u * c - v * q, k));
+      }
+    ok(out < 0.12, `${name}: a car ${f(out, 2)} m through a wall of the side road`);
+    N.streets.ramps = false;
+    let into = 0;
+    for (let n = 0; n < 4000; n++) {
+      b.place(W.at + (r() - 0.5) * 26, W.side * (4 + r() * 3), 15, r() * 6.28);
+      M.walls(b);
+      if (W.pass(b, false) !== null) into++;
+    }
+    ok(!into, `shut, the mouth on ${name} lets a car in ${into} times`);
+    N.streets.ramps = true;
+    console.log(`  the mouth on ${name}: crossed ${crossed} times, a corner at most ${f(through, 2)} m into a bank`);
+  }
+  // the level crossing: bars down before the train is there, the train waits for whoever stands on the track, and nobody drives in
+  const X = H.train,
+    camp = { body: b, road: 'skyline', ev: null },
+    draws = Math.random;
+  let chance = 0;
+  Math.random = () => (chance++, draws());
+  for (const way of [1, -1])
+    for (const [what, d, push] of [
+      ['nobody', 200, 0],
+      ['waiting', 22, 0],
+      ['pushing in from the hill', 22, -0.05],
+      ['on the rails', H.BESIDE, 0],
+      ['driving off them', H.BESIDE, 0.05],
+      ['driving off them to the sea', H.BESIDE, -0.05],
+    ]) {
+      X.reset();
+      crossing.reset();
+      X.call(way);
+      X.u = U0 - way * 420;
+      let t = 0,
+        m = d,
+        met = 1e9,
+        early = 9,
+        in_ = false;
+      for (; t < 90 && X.on && (X.u - U0) * way < 60; t += 1 / 60) {
+        const busy = crossing.sure;
+        if (push && crossing.down > 0.9) m += push;
+        b.place(SEASIDE.s(m), 2.1, 0, Math.PI);
+        SEASIDE.walls(b);
+        m = SEASIDE.metres(b.s);
+        if (what === 'pushing in from the hill' && m - b.reach(-1, 0) < BARS[1] - 0.05 && crossing.down > 0.9) in_ = true;
+        if (m < 4) ((m = 4), (camp.road = 'x'));
+        H.road.guard(camp, 1 / 60);
+        X.step(1 / 60, null);
+        const nose = crossing.nose();
+        if (nose < 1 && crossing.tail() > 0) early = Math.min(early, crossing.down);
+        if (m > 9.4 && m < 13.6) met = Math.min(met, Math.max(nose, -crossing.tail()));
+        if (!busy && nose < 0 && crossing.tail() > 0) met = Math.min(met, -1);
+      }
+      camp.road = 'skyline';
+      const gone = (X.u - U0) * way >= 60;
+      ok(!in_, `the crossing, ${what}: through a bar that is down`);
+      ok(gone === (what !== 'on the rails') && (!gone || early > 0.95) && met > 2, `the crossing, train ${way}, ${what}: ${gone ? 'it went by' : 'it did not go by'} after ${f(t)} s, bars ${f(early, 2)} down, ${f(met)} m from a car on the rails`);
+    }
+  Math.random = draws;
+  ok(chance === 0, `the crossing drew ${chance} chance numbers`);
+  X.reset();
+  crossing.reset();
+  // ways there and back, and once round
+  const way = (a, sa, c, sc, dir) => N.route({ road: a, s: sa, dir }, { road: c, s: sc });
+  for (const [a, sa, c, sc] of [
+    ['shonan', 3000, 'kurokami', 7000],
+    ['kurokami', 3600, 'shonan', 3420],
+    ['shonan', 3000, 'tama', 900],
+    ['tama', 9000, 'shonan', 3000],
+    ['wangan', 12000, 'kurokami', 3000],
+  ]) {
+    const w = way(a, sa, c, sc);
+    ok(w && ['skyline', 'shonan-way'].every(id => w.legs.some(l => l.road === id)), `no way over the skyline from ${a} to ${c}`);
+    if (w) console.log(`  ${a} ${sa} to ${c} ${sc}: ${Math.round(w.len)} m by ${[...new Set(w.legs.map(l => l.road))].join(', ')}`);
+  }
+  for (const [name, dir, stops] of [
+    ['the coast first', [1, 1, 1, -1, 1, 1, 1], [['bay', 700], ['wangan', 9000], ['shonan', 2000], ['kurokami', 4000], ['tama', 9000], ['chuodo', 3000], ['shinjuku', 1000]]],
+    ['the mountains first', [-1, -1, -1, -1, 1, -1, -1], [['bay', 700], ['shinjuku', 1000], ['chuodo', 3000], ['tama', 9000], ['kurokami', 4000], ['shonan', 2000], ['wangan', 9000]]],
+  ]) {
+    let len = 0,
+      good = true;
+    stops.forEach(([a, sa], i) => {
+      const [c, sc] = stops[(i + 1) % stops.length],
+        w = way(a, sa, c, sc, dir[i]);
+      if (!w || w.back) good = false;
+      else len += w.len;
+    });
+    ok(good && len > 45000, `the large loop, ${name}: ${good}, ${len} m`);
+    console.log(`  the large loop, ${name}: ${Math.round(len)} m without turning round`);
+  }
+  N.streets.ramps = false;
+  ok(way('shonan', 3000, 'kurokami', 7000) === null, 'a way up from the coast while the mouths are shut');
+  const m0 = N.plan('skyline', A.to),
+    m1 = N.plan('shonan-way', B.from);
+  ok(near(m0.x, m1.x, 0.6) && near(m0.y, m1.y, 0.6), `the two halves do not meet on the map (${f(m0.x - m1.x)}, ${f(m0.y - m1.y)})`);
+  console.log(`the skyline: ${f(A.to - SEASIDE.mouth + SNOWSIDE.mouth - B.from)} m from road to road, steepest ${f(steep * 100)} %`);
 }
 console.log(bad ? `${bad} FAILED` : 'places ok');
 process.exit(bad ? 1 : 0);

@@ -1,6 +1,6 @@
 // Mt Kurokami (di 10): what stands along the toll road. The road and its two long tunnels are made by js/districts/far.js from
 // js/kurokami.js, the ground, woods, grass and snow by js/districts/kurokami-land.js. Here: the toll gate, lamps, rails and
-// boards, the hot spring town with its steam and its red bridge, the look-out, the summit, and the road to the coast, still shut.
+// boards, the hot spring town with its steam and its red bridge, the look-out, the summit, and the road to the coast (js/districts/skyline.js).
 import { THREE, Atlas, Mesher, U, GLSL, lin, rng } from '../kit.js';
 import { TUN } from '../road.js';
 import { PLACES } from '../places.js';
@@ -26,7 +26,14 @@ import {
   flakes,
   steam,
   landSample,
+  groundMaterial,
+  hayAt,
+  snowAt,
+  onWay,
+  MOUTH,
 } from './kurokami-land.js';
+import { SNOWSIDE } from '../skyline.js';
+import { sideRoad, blocks, wayMaterials } from './skyline.js';
 
 const { PI, sin, cos, abs, min, max, round } = Math,
   L = path.len,
@@ -327,7 +334,17 @@ function paint(atlas) {
     coast: board(160, 60, BLUE, [
       ['湘南海岸', 5, 24],
       ['Shonan coast', 32, 12],
-      ['冬期閉鎖', 45, 12],
+      ['500 m', 45, 12],
+    ]),
+    coast1: board(160, 60, BLUE, [
+      ['湘南海岸', 5, 24],
+      ['Shonan coast', 32, 12],
+      ['← 90 m', 45, 12],
+    ]),
+    coast2: board(160, 60, BLUE, [
+      ['湘南海岸', 5, 24],
+      ['Shonan coast', 32, 12],
+      ['→ 60 m', 45, 12],
     ]),
     town: board(160, 60, BROWN, [
       ['黒髪温泉', 5, 24],
@@ -352,16 +369,33 @@ function paint(atlas) {
       INK,
     );
   A.warn = { ice: warn('路面凍結', 'Icy road ahead'), wind: warn('強風注意', 'Strong wind'), chain: warn('チェーン場', 'Fit chains here') };
-  A.closed = board(
-    160,
-    60,
-    YELLOW,
-    [
-      ['この先 通行止', 7, 24, INK],
-      ['Road closed', 38, 12, INK],
-    ],
-    INK,
+  // the road down to the sea: tall and lit at its corners, with an arrow; and where it ends, both ways
+  A.upright = ['→', '←'].map(a =>
+    tile(56, 176, c => {
+      c.fillStyle = '#e8e4da';
+      c.fillRect(0, 0, 56, 176);
+      c.fillStyle = BLUE;
+      c.fillRect(2, 2, 52, 172);
+      mid(c, '湘南', 28, 6, 24, '#ffffff');
+      [...'海岸'].forEach((k, i) => mid(c, k, 28, 34 + i * 38, 36, '#ffffff'));
+      mid(c, 'Shonan', 28, 115, 14, '#ffffff');
+      mid(c, a, 28, 134, 32, '#ffd23c');
+    }),
   );
+  A.turn = tile(208, 72, c => {
+    c.fillStyle = '#e8e4da';
+    c.fillRect(0, 0, 208, 72);
+    c.fillStyle = BLUE;
+    c.fillRect(2, 2, 204, 68);
+    say(c, '←', 8, 6, 24, '#ffffff');
+    say(c, '新宿', 36, 6, 24, '#ffffff');
+    say(c, 'Shinjuku', 36, 40, 12, '#ffffff');
+    c.fillStyle = '#e8e4da';
+    c.fillRect(97, 8, 2, 56);
+    say(c, '奥多摩湖', 106, 8, 16, '#ffffff');
+    say(c, 'Lake Okutama', 106, 40, 12, '#ffffff');
+    say(c, '→', 176, 4, 24, '#ffffff');
+  });
   A.bends = [1, 2, 3, 4, 5, 6].map(i =>
     board(96, 48, BROWN, [
       [`第${i}ヘアピン`, 5, 16],
@@ -659,7 +693,7 @@ function* rails(ctx, a, b) {
           .box(0, -0.5, 0, 0.11, 1.4, 0.11, 'd');
         if (s % 24 === 0) m.set(sd > 0 ? '#ffb040' : '#f4f0e0', 1.3).box(-sd * 0.12, 0.6, 0, 0.03, 0.1, 0.14, '');
       }
-      if (drift(s) > 0.02 && s % 20 === 0 && !(sd > 0 && abs(s - PLACE.coast) < 14)) {
+      if (drift(s) > 0.02 && s % 20 === 0 && !(sd === SNOWSIDE.side && s > MOUTH[0] && s < MOUTH[1])) {
         // poles for the plough, red and white, with an amber eye
         m.at(path.frame(s, sd * (half(s, sd) + 0.75), 0))
           .set('#d8dce4', 0.03)
@@ -1163,37 +1197,40 @@ function station(ctx) {
   halo(ctx, s, f, 6.8, 18.2, -2.6, 2.4, '#ff3a26', 0.5);
   lampAt(ctx, s, world3(f, 1.2, 2.2, 5.2), { reach: 13, power: 1.2 });
 }
-/** Where the road to the coast will leave: a stretch of it, blocks, a board, one lamp */
-function coast(ctx) {
-  const s = PLACE.coast,
-    m = ctx.chunks.at(s),
-    f = path.frame(s, half(s, 1), 0, -PI / 2); // local -z leads away
-  for (let i = 0; i < 6; i++) {
-    const a = -i * 7.5 - 0.95,
-      b = a - 7.5;
-    m.at(f)
-      .set(i % 2 ? '#5a6078' : '#666c84', 0, 0.1)
-      .quad([-4.2, 0.02, a], [4.2, 0.02, a], [4.2, 0.02, b], [-4.2, 0.02, b]);
-  }
-  for (let i = -2; i <= 2; i++) {
-    m.at(f)
-      .set(i % 2 ? '#e8b428' : '#d8d4c8', 0.02, 0.05)
-      .box(i * 1.8, 0, -9, 1.6, 0.85, 0.55, 'd');
-    m.set('#ffa830', 3.6).cyl(i * 1.8, 0.85, -9, 0.09, 0.09, 0.16, 6);
-  }
-  m.set('#5a5f66').box(-1.5, 0, -9.5, 0.1, 2.1, 0.1, 'd').box(1.5, 0, -9.5, 0.1, 2.1, 0.1, 'd');
-  m.set('#ffffff', 0.95, 0, 1).sign(ART.closed, 0, 1.25, -9.4, 3.4);
-  m.at(f)
-    .move(6.4, 0, -4.4, 0.35)
-    .set('#6a7076')
-    .cyl(0, 0, -0.1, 0.07, 0.07, 3.9, 7)
-    .set('#ffffff', 0.9, 0, 1)
-    .sign(ART.way.coast, 0, 2.2, 0, 3.4)
-    .pop();
+/** The road down to the Shonan coast (js/skyline.js): through a cutting full of snow into its tunnel */
+function* coast(ctx) {
+  yield* sideRoad(ctx, {
+    W: SNOWSIDE,
+    path,
+    half,
+    mouth: k => (k < 0 ? PLACE.coast - MOUTH[0] : MOUTH[1] - PLACE.coast),
+    mat: groundMaterial(),
+    more: (kind, h, x, z, y) => [kind, kind ? 0 : hayAt(h), snowAt(h + 9, x, z), y],
+    gravel: 0,
+    ground: (x, z) => land(x, z).h,
+    kerb: () => 0.15,
+    bank: () => true,
+    meter: d => L - TUN - 4 - (SNOWSIDE.out - d), // white up to the tunnel, like the last metres of the skyline
+    upright: ART.upright,
+    tall: [19, 2.1],
+    tint: '#9cc4ff',
+    board: ART.way.coast,
+    boardAt: [31, -1],
+    turn: ART.turn,
+    turnAt: 1.6,
+    poles: true,
+    crown: ['#8995b6', '#a4afcb', '#7c88a8'],
+    lamps: [
+      [24, 1],
+      [62, -1],
+      [94, 1],
+    ],
+  });
 }
 /** Blocks across both ends, there in an event only */
 function gates(mat) {
   const m = new Mesher();
+  blocks(m, SNOWSIDE, 10.4); // and across the mouth of the road to the coast
   for (const [s, way] of [
     [TUN - 40, -1],
     [L - TUN + 40, 1],
@@ -1267,11 +1304,15 @@ const PARTS = [
     [PLACE.town[1] + 24, -1, 'town'],
     [PLACE.view - 200, 1, 'view'],
     [AT.park - 90, 1, 'city'],
+    [PLACE.coast - 90, 1, 'coast1'],
+    [PLACE.coast + 60, -1, 'coast2'],
   ];
 let far = [];
 /** May a tree or grass grow there? */
 function free(x, z, h, d, s, side) {
   if (inAir(s, d < 12 ? 6 : -4) && d < 30) return false;
+  const q = abs(s - PLACE.coast) < 190 ? onWay(x, z) : null;
+  if (q && (q.d < SNOWSIDE.out ? q.out < 3.4 : q.d < SNOWSIDE.out + 9 && q.out < 9)) return false;
   const [w, t] = toRiver(x, z);
   if (w < 11 && t > -150 && t < 300 && h < riverY(t) + 6) return false;
   if (d < 1.5) return pad(s, side) < 0.2 && !TOWN(s, -20);
@@ -1325,7 +1366,7 @@ const DRESS = {
       const f = lookout(ctx, PLACE.view, 7, 30);
       phoneBox(ctx, PLACE.view, ctx.chunks.at(PLACE.view), f, 16, 2);
     }
-    if (has(PLACE.coast)) coast(ctx);
+    if (has(PLACE.coast)) yield* coast(ctx);
     if (has(PLACE.park)) yield* summit(ctx);
     if (plumes.length) {
       add(steam(plumes), (a + b) / 2, 460);
@@ -1349,7 +1390,11 @@ const DRESS = {
       },
       WHITE = path.y(PLACE.white);
     take(w.group.children);
-    w.added = take;
+    w.added = list => {
+      take(list);
+      // the tunnel to the coast shows the mirror of the road like the others
+      for (const m of wayMaterials(SNOWSIDE)) if (!w.rms.includes(m)) w.rms.push(m);
+    };
     w.live.update = (dt, t, info) => {
       shut.visible = !road.open();
       const c = info.cam.position;

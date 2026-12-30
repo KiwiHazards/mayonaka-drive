@@ -5,6 +5,7 @@
 import { THREE, U, GLSL, clamp, rng } from '../kit.js';
 import { TUN } from '../road.js';
 import { path, half, HALF, SEA, PLACE, OPEN, TRACK, BESIDE } from '../shonan.js';
+import { SEASIDE } from '../skyline.js';
 import { noise } from './far.js';
 import { plantGeometry } from './passland.js';
 
@@ -104,6 +105,49 @@ const railed = q => q > 505 && !(q > 1452 && q < 1922);
 export const beach = q => mix(24 + 12 * noise(q / 260, 5) + 7 * noise(q / 60, 9), 21, rocks(q)) + 16 * town(q);
 /** The rock at the mouth of the first tunnel, which stands out into the sea */
 const nose = (q, d) => (q < 372 ? (1 - step(296, 366, q)) * (6 - d * 0.13) : -99);
+// the side road to the mountain (js/skyline.js) cuts through the first houses and into a wooded knoll
+const WAY = PLACE.mountain,
+  AWAY = 96, // metres along the shore to either side in which the land is laid finer for it
+  MOUTH = 13.2; // and in which the shore road's own kerb is left out
+const beside = [0, 0, 0]; // [metres out, off its edge, its height]
+function way(x, z) {
+  const [d, l] = SEASIDE.across(x, z),
+    q = clamp(d, 0, SEASIDE.out + 14);
+  beside[0] = d;
+  beside[1] = abs(l) - SEASIDE.reach(max(16, q), l < 0 ? -1 : 1);
+  beside[2] = SEASIDE.path.y(SEASIDE.s(q));
+  return beside;
+}
+/** The land with the cutting of the side road in it; `beside` then tells where that road is */
+function cutting(q, lat, h) {
+  if (abs(q - WAY) > AWAY || lat < 5 || lat > 330) return ((beside[1] = 1e3), h);
+  const p = path.at(q),
+    [d, out, y] = way(p.x + cos(p.a) * lat, p.z + sin(p.a) * lat);
+  if (d < SEASIDE.out) return lat < 15 ? h : min(h, y - 0.06 + max(0, out) * 0.05 + max(0, out - 3) * 0.72);
+  h = min(h, y + 11.8 + max(0, d - SEASIDE.out - 4) * 0.7 + max(0, out - 19) * 0.72); // a slope over its mouth, no steeper than the cutting
+  return max(h, y + 9.7 + min(8, (d - SEASIDE.out) * 0.3) - max(0, out - 8) * 0.3);
+}
+/** How far the railway lies lower than elsewhere, so that its rails are level with the road that crosses them */
+export const sink = q => 0.36 * (1 - step(16, 60, abs(q - WAY)));
+/** Is this ground the side road's, k metres more on both sides? */
+export const cleared = (q, lat, k = 6) => {
+  if (abs(q - WAY) > AWAY || lat < 0 || lat > SEASIDE.out + 40) return false;
+  cutting(q, max(5, lat), 0);
+  return beside[0] < SEASIDE.out + 12 ? beside[1] < k : beside[1] < 12;
+};
+/** Height of the land beside the side road, at a place in the world */
+export function besideWay(x, z) {
+  let q = WAY - SEASIDE.side * SEASIDE.local(x, z)[1],
+    lat = 0;
+  for (let i = 0; i < 3; i++) {
+    const p = path.at(q),
+      dx = x - p.x,
+      dz = z - p.z;
+    q += dx * sin(p.a) - dz * cos(p.a);
+    lat = dx * cos(p.a) + dz * sin(p.a);
+  }
+  return cutting(q, lat, hill(q, lat, 0));
+}
 /** How high the hill stands lat metres to the right of the road */
 export function hill(q, lat, y) {
   const t = town(q),
@@ -121,8 +165,9 @@ export function hill(q, lat, y) {
       (m - 0.5) * min(6, up * 0.1),
     flat = 0.7 + 5 * step(60, 260, lat) + 40 * step(330, 800, lat) * (0.4 + 0.8 * noise(q / 430, 17)),
     cape = max(0, lat - 5) * 0.62 + 7 * step(9, 34, lat) + (m - 0.5) * 5;
-  const first = 1 - step(500, 506, q);
-  let h = mix(mix(land, flat, t), y + min(cape, 30 + up * 0.08), max(c, 0));
+  const first = 1 - step(500, 506, q),
+    knoll = lat > 55 && abs(q - WAY) < 230 ? 14 * Math.exp(-(((q - WAY) / 82) ** 2)) * step(58, 128, lat) * (1 - step(330, 520, lat)) : 0;
+  let h = mix(mix(land, flat, t), y + min(cape, 30 + up * 0.08), max(c, 0)) + knoll;
   if (first) h = max(h, 2.4 * max(0, lat - 5.4) * (lat < 11 ? 1 : 0) + (lat >= 11 ? 13.4 + up * 0.14 : 0));
   // past the turn to the bridge the hills run out into the sea
   if (q > TURN + 260) h = mix(h, SEA - 4, step(TURN + 330, TURN + 860, q + 0.25 * lat));
@@ -143,6 +188,7 @@ const pt = (d, y, k, a = 0, b = 0, tall = 0) => {
   p[3] = a;
   p[4] = b;
   p[5] = tall;
+  p[6] = 0;
   row.push(p);
 };
 const CUT = [0, 0, 0, 0, 0, 0, -1]; // a new run begins
@@ -208,14 +254,29 @@ function seaward(q, y) {
     pt(w + B + 26, SEA - 3, SAND, r, 0);
   }
 }
-const FARTHER = [15.4, 20, 27, 37, 52, 74, 104, 146, 205, 290, 420, 600, 860];
+const FARTHER = [15.4, 20, 27, 37, 52, 74, 104, 146, 205, 290, 420, 600, 860],
+  FINER = [15.4, 20, 27, 37, 52, 63, 74, 84, 94, 104, 113, 119, 123.2, 123.9, 125, 134, 146, 160, 180, 205, 240, 290, 420, 600, 860];
+/** What the land is between two metres of the coarse list, as its flat triangles have it */
+function flat(q, d, y) {
+  let i = 1;
+  while (FARTHER[i] < d) i++;
+  const [a, b] = [FARTHER[i - 1], FARTHER[i]];
+  return mix(hill(q, a, y), hill(q, b, y), (d - a) / (b - a));
+}
 function landward(q, y) {
   const e = edge(q, 1),
     on = railed(q),
     cape = q > 1430 && q < 1945,
     r = max(span(1452, 1922, 1, q), 1 - step(500, 506, q)) * 0.9,
+    fine = abs(q - WAY) < AWAY,
+    open = abs(q - WAY) < MOUTH,
+    low = on ? sink(q) : 0,
     hy = lat => hill(q, lat, y),
-    wall = on ? max(0.5, hill(q, 15.4, y)) : 0;
+    wall = on
+      ? fine
+        ? mix(cutting(q, 15.4, hill(q, 15.4, y)), max(0.5, hill(q, 15.4, y)), step(9, 15, abs(q - WAY) - 4.8))
+        : max(0.5, hill(q, 15.4, y))
+      : 0;
   row.length = used = 0;
   if (q < 300) {
     for (const d of [0, 7, 15, ...FARTHER.slice(1)]) pt(d, max(12.4, hill(q, d + 6, 0)), GRASS, 0);
@@ -226,6 +287,13 @@ function landward(q, y) {
     // where the road has gone to the bridge: a square with palms, level with it
     pt(-HALF - 0.05, -0.09, PAVE, 0, 0, 0);
     pt(8.6, -0.06, PAVE, 0, 0, 13);
+  } else if (open) {
+    // the mouth of the side road: its asphalt and its kerbs lie over this (js/districts/skyline.js)
+    for (const d of [0.02, 0.03]) pt(e + d, -0.35, CONC);
+    row.push(CUT);
+    for (const d of [0.02, 0.28]) pt(e + d, -0.35, CONC);
+    row.push(CUT);
+    for (const d of [e + 0.28, 7.2, 8.6]) pt(d, d > 8 ? -low : -0.24, GRASS);
   } else {
     pt(e + 0.02, y - 0.35, CONC);
     pt(e + 0.02, y + 0.13, CONC);
@@ -236,7 +304,7 @@ function landward(q, y) {
     const m = max(e + 0.4, 6.9);
     pt(e + 0.28, y + 0.1, GRASS, 0, 0);
     pt(m, on ? y + 0.05 : hy(m), GRASS, 0, 0);
-    pt(max(m + 0.1, 8.6), on ? 0 : hy(8.6), GRASS, r, r > 0.5 ? 1 : 0);
+    pt(max(m + 0.1, 8.6), on ? -low : hy(8.6), GRASS, r, r > 0.5 ? 1 : 0);
   }
   row.push(CUT);
   const bed = [
@@ -245,25 +313,37 @@ function landward(q, y) {
     [12, 0.2],
     [12.6, 0],
   ];
-  for (const [d, v] of bed) pt(d, on ? v : hy(d), on ? STONES : GRASS, r, r > 0.5 ? 1 : 0);
+  for (const [d, v] of bed) pt(d, on ? v - low : hy(d), on ? STONES : GRASS, r, r > 0.5 ? 1 : 0);
   row.push(CUT);
-  pt(12.6, on ? 0 : hy(12.6), GRASS, r, r > 0.5 ? 1 : 0);
-  pt(15, on ? 0.04 : hy(15), GRASS, r, r > 0.5 ? 1 : 0);
+  const foot = open ? -0.2 : 0.04;
+  pt(12.6, on ? -low : hy(12.6), GRASS, r, r > 0.5 ? 1 : 0);
+  pt(15, on ? foot : hy(15), GRASS, r, r > 0.5 ? 1 : 0);
   row.push(CUT);
-  pt(15, on ? 0.04 : hy(15), CONC, cape || !on ? 1 : 0, 0, wall);
+  pt(15, on ? foot : hy(15), CONC, cape || !on ? 1 : 0, 0, wall);
   pt(15.1, on ? wall : hy(15.1), CONC, cape || !on ? 1 : 0, 0, wall);
   row.push(CUT);
   pt(15.1, on ? wall : hy(15.1), GRASS, r);
   const far = reach(q, 1);
   let last = 0;
-  for (const d of FARTHER) {
+  const soft = step(AWAY - 2, AWAY - 26, abs(q - WAY));
+  for (const d of fine ? FINER : FARTHER) {
     const k = min(d, max(16, far) + d * 0.01);
     if (k <= last) continue;
     last = k;
-    pt(k, hy(k), GRASS, d < 30 ? r * 0.8 : 0);
+    if (!fine) {
+      pt(k, hy(k), GRASS, d < 30 ? r * 0.8 : 0);
+      continue;
+    }
+    // (the last strip before the tunnel hangs level with the land above it: the front wall stands under it)
+    const h = cutting(q, k === 123.9 ? 125 : k, soft < 1 && !FARTHER.includes(d) ? mix(flat(q, k, y), hy(k), soft) : hy(k)),
+      [m, out] = beside;
+    // its own banks lie over this, and the front of the tunnel is open
+    pt(k, m < SEASIDE.out ? h - 1.3 * (1 - step(9, 10.4, out)) : h, GRASS);
+    row[row.length - 1][6] = d === 123.2 && out < 2.4 ? 1 : 0;
   }
-  pt(last + 1, -3, GRASS); // and down to the water behind, wherever it ends
-  while (row.length < 40) {
+  // and down to the water behind, wherever it ends; but not where the tunnel to the mountain comes out under it
+  pt(last + 1, q > WAY - 330 && q < WAY + 100 ? hy(last) : -3, GRASS);
+  while (row.length < (fine ? 52 : 40)) {
     // (always the same number of points, so that rows can be joined)
     const p = row[row.length - 1];
     pt(p[0] + 0.01, p[1], GRASS);
@@ -272,7 +352,23 @@ function landward(q, y) {
 /** The shore from a to b on one side, 8 m to a row, finer in the bends of the cape */
 export function* coast(add, a, b, side) {
   const cut = side < 0 ? seaward : landward,
-    marks = [300, 505, 1452, 1922, PLACE.harbour[0] - 5, PLACE.harbour[0], PLACE.harbour[1], PLACE.harbour[1] + 5, TURN + 1],
+    marks = [
+      300,
+      505,
+      1452,
+      1922,
+      PLACE.harbour[0] - 5,
+      PLACE.harbour[0],
+      PLACE.harbour[1],
+      PLACE.harbour[1] + 5,
+      TURN + 1,
+      WAY - AWAY,
+      WAY - MOUTH,
+      WAY + MOUTH,
+      WAY + AWAY,
+    ],
+    slit = m => (abs(m - WAY) === AWAY ? 0.002 : 0.05),
+    holes = [new Uint8Array(64), new Uint8Array(64)],
     was = new Int32Array(64),
     now = new Int32Array(64);
   for (let s0 = a; s0 < b; s0 += 240) {
@@ -299,6 +395,29 @@ export function* coast(add, a, b, side) {
           dx = r[0] - l[0],
           dy = r[1] - l[1],
           k = hypot(dx, dy) || 1;
+        holes[1][i] = p[6];
+        if (side > 0 && p[0] > 15 && abs(s - WAY) < AWAY) {
+          // in the cutting the ground also falls along the shore
+          const f = (a, b) => cutting(a, b, hill(a, b, 0)),
+            u = (f(s, p[0] - 0.8) - f(s, p[0] + 0.8)) / 1.6,
+            v = (f(s - 0.8, p[0]) - f(s + 0.8, p[0])) / 1.6,
+            w = hypot(u, 1, v);
+          now[i] = vert(
+            x + rx * p[0],
+            p[1],
+            z + rz * p[0],
+            (u * rx + v * sin(P.a)) / w,
+            1 / w,
+            (u * rz - v * cos(P.a)) / w,
+            s,
+            p[1],
+            p[2],
+            p[3],
+            p[4],
+            p[5],
+          );
+          continue;
+        }
         now[i] = vert(x + rx * p[0], p[1], z + rz * p[0], (-dy / k) * rx, dx / k, (-dy / k) * rz, s, p[1], p[2], p[3], p[4], p[5]);
       }
       if (n === before)
@@ -307,16 +426,18 @@ export function* coast(add, a, b, side) {
             q = was[i + 1],
             t = now[i + 1],
             u = now[i];
-          if (p < 0 || q < 0 || t < 0 || u < 0) continue;
+          if (p < 0 || q < 0 || t < 0 || u < 0 || (holes[0][i] && holes[1][i])) continue;
           side > 0 ? (tri(p, q, t), tri(p, t, u)) : (tri(p, t, q), tri(p, u, t));
         }
       was.set(now);
+      holes[0].set(holes[1]);
       before = n;
       if (s >= s1) break;
       // the next row; two rows right behind one another where the shore changes at a stroke
-      let to = min(s1, s + (s > 1400 && s < 2020 ? 5 : 8));
-      for (const m of marks) if (s < m - 0.06 && to > m - 0.05) to = m - 0.05;
-      for (const m of marks) if (abs(s - (m - 0.05)) < 1e-6) to = m + 0.05;
+      const near = side > 0 ? abs(s + 1 - WAY) : 1e9;
+      let to = min(s1, s + (near < 27 ? 1.4 : near < 60 ? 3 : s > 1400 && s < 2020 ? 5 : 8));
+      for (const m of marks) if (s < m - slit(m) * 1.2 && to > m - slit(m)) to = m - slit(m);
+      for (const m of marks) if (abs(s - (m - slit(m))) < 1e-6) to = m + slit(m);
       s = to;
     }
     add(sheet(landMaterial()), (s0 + s1) / 2);
@@ -1021,6 +1142,7 @@ export function* plant(add, a, b, seed) {
     const s1 = min(b, TURN + 420, s0 + 240);
     // rows of palms
     const put = (q, lat, kind, w, h, down = 0.1) => {
+      if (cleared(q, lat, lat < 16 ? 9 : 5 + w * 0.3)) return;
       const y = groundAt(q, lat);
       shore(q);
       tree(kind, P.x + cos(P.a) * lat, y - down, P.z + sin(P.a) * lat, w, h, r);

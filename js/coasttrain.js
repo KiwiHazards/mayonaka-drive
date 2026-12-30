@@ -27,6 +27,7 @@ export class CoastTrain {
     this.doors = 0;
     this.past = -1; // the last halt it has served
     this.idle = 0; // seconds since the last one was gone
+    this.guard = null; // metres to where it must wait at a level crossing that is not clear yet, or null
   }
   /** One sets out from its tunnel, way 1 from the low end */
   call(way) {
@@ -64,6 +65,7 @@ export class CoastTrain {
       next = this.ahead();
     let want = cruise;
     if (next) want = min(want, sqrt(max(0, 2 * STOP * (next[1] - 0.05))));
+    if (this.guard != null) want = min(want, sqrt(2 * STOP * max(0, this.guard - 0.4)));
     this.v += clamp(want - this.v, -STOP * 1.6 * dt, GO * dt);
     this.v = max(this.v, next && next[1] < 1 ? 0.12 : 0);
     this.u += this.v * this.way * dt;

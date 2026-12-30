@@ -225,7 +225,7 @@ function areaName(road, s) {
   const R = ROAD[road];
   if (R.ring) return DISTRICTS[R.di].name;
   if (R.path.dead || R.id === 'garage') return R.name;
-  if (R.far) return s > R.mouth ? 'City tunnel' : R.name;
+  if (R.far) return s > R.mouth && !R.far.main ? 'City tunnel' : R.name;
   const p = plan(road, s);
   if (R.gated && (s < TUN || s > R.mouth)) return 'City tunnel';
   return quarter(p.x, p.y).name;
@@ -1541,7 +1541,7 @@ export function createGps(kit) {
       const city = [X(-378), Y(-358), X(358), Y(378)];
       boxes.push(city);
       for (const R of ROADS) {
-        if (!R.ring && !R.far) continue; // the roads of the big map are named as the ring is
+        if ((!R.ring && !R.far) || R.far?.main) continue; // the roads of the big map are named as the ring is, side roads are not
         const id = R.id,
           px = w < 420 ? 13 : 15;
         for (const f of [0.5, 0.35, 0.65, 0.22, 0.78]) {
