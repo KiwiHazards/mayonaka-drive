@@ -2,7 +2,7 @@
 // the covered bend, and the signs. The line, the widths and the heights come from js/ramps.js; js/onramps.js decides when it is there.
 import { THREE, V3, Mesher, Atlas, nightMaterial, glowMaterial, lin, clamp, rng } from '../kit.js';
 import { roadMaterial, light } from '../road.js';
-import { HALF, half, edge } from '../ramps.js';
+import { HALF, half, edge, project } from '../ramps.js';
 import { parts } from '../lod.js';
 
 const { sin, cos, abs, min, max, hypot, floor, ceil, PI } = Math,
@@ -613,6 +613,34 @@ export function buildEnd(X, end, ring, busy, kept) {
 }
 
 // ---------------------------------------------------------------- making room
+/** The room inside the covered bend of X in one of its worlds: what stands in there is taken out while the player is in it, and only then.
+ *  From inside nothing of it is missed, and from outside nothing is missing. Call it before the slip road's own group is added */
+export function hollow(root, X, R, keep = []) {
+  const { path } = R,
+    box = { x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9 },
+    a = X.cover[0] - R.u0,
+    b = X.cover[1] - R.u0,
+    Q = {};
+  for (let s = a; s <= b; s += 4) {
+    const p = path.at(s);
+    box.x0 = min(box.x0, p.x - 8);
+    box.x1 = max(box.x1, p.x + 8);
+    box.z0 = min(box.z0, p.z - 8);
+    box.z1 = max(box.z1, p.z + 8);
+  }
+  return carve(
+    root,
+    box,
+    (x, y, z) => {
+      if (x < box.x0 || x > box.x1 || z < box.z0 || z > box.z1) return false;
+      const q = project(path, x, z, (a + b) / 2, (b - a) / 2 + 4, Q);
+      if (q.s < a + 2 || q.s > b - 2 || abs(q.lat) > HALF + 0.5) return false;
+      const up = y - path.y(q.s);
+      return up > -0.3 && up < HIGH + 0.4;
+    },
+    keep,
+  );
+}
 /** Take out of a district what stands in the way. inside(x, y, z): is this place wanted? box: {x0, x1, z0, z1} round it all.
  *  keep: materials to leave alone. Small things and whole houses go as one piece, long ones triangle by triangle. Returns {on(open)}: the district as it was, or with the gap */
 export function carve(root, box, inside, keep = []) {
@@ -751,6 +779,7 @@ export function carve(root, box, inside, keep = []) {
   }
   return {
     n: out.length,
+    dispose: () => out.forEach(j => new Set(j.now).forEach(g => g.dispose())),
     on(open) {
       for (const { o, lod, was, now } of out) {
         const list = open ? now : was;
