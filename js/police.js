@@ -57,11 +57,11 @@ const PACK = [0, 2, 3, 4, 5, 6],
 const SHARE = 0.04, // a fine is never more than this part of your money
   WARN = 6, // seconds to slow down
   WRECK = 4, // seconds off the clock for a police car put out of a "Shake them"
-  KERB = 6.7, // from the middle of the road to a car standing at its edge
-  HELD = 3, // seconds boxed in or stopped before it is over
   OUT_LIT = 0.7; // the lamps of a car that has had enough
 // where each car wants to be beside you: on your tail, alongside, in front. [ahead, right, push], one row for each heat
-const PLACES = [
+export const KERB = 6.7, // from the middle of the road to a car standing at its edge
+  HELD = 3; // seconds boxed in or stopped before it is over
+export const PLACES = [
   null,
   [[-8, 0, 0]],
   [
@@ -88,7 +88,7 @@ const PLACES = [
     [-9, -1.8, 0],
   ],
 ];
-const BOX = [
+export const BOX = [
   [-5.6, 0],
   [5.8, 0],
   [0.4, 2.3],
@@ -366,6 +366,7 @@ export class Police {
       this.wire.tell('tick', dt, camp.body.speed * 3.6);
       return this.lamps(dt);
     }
+    if (camp.hot) return camp.hot.step(dt); // a race they have joined: js/hotrace.js tells them what to do
     if (this.state === 'calm' && !this.units.some(u => u.busy)) {
       // nobody about: next to nothing to do
       if (!this.due) return;
@@ -1065,7 +1066,8 @@ export class Police {
       o.k = this.camp.tools.locking;
     } else if (this.unseen <= 0.35 && !this.camp.ev && this.tactics.hud(o)) {
       // what they are up to: js/tactics.js
-    } else if (this.unseen > 0.35) {
+    } else if (this.camp.hot) return this.camp.hot.hud(o);
+    else if (this.unseen > 0.35) {
       o.state = this.hid || this.camp.hideouts.safe ? 'hide' : 'lose';
       o.text = this.hid || this.camp.hideouts.safe ? 'Hiding' : 'Losing them';
       o.sub = tip ? tip : (this.hid || this.camp.hideouts.safe) && this.near < 200 ? `Nearest ${Math.round(this.near / 5) * 5} m` : group;
@@ -1099,7 +1101,6 @@ export class Police {
   /** Once a frame: the siren of the nearest car, by distance and side */
   sound(live) {
     if (this.camp.job?.patrol) return this.camp.job.sound(live);
-    if (this.camp.hot) return this.camp.hot.sound(live); // a hot pursuit race has its own cars (js/hotrace.js)
     const { P, S } = this.camp.E,
       u = this.first,
       s = (this.noise ||= { on: false, vol: 0, pan: 0, pitch: 1 });

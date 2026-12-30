@@ -392,3 +392,84 @@
     white-space: nowrap;
   }
 }
+/* more than ten signs: always two even rows, as tall as the street has room for, so that the chapter's panel and every sign are seen at once */
+.cm[data-look='city'] .cm-menu:has(.cm-item:nth-child(11)) {
+  --cols: 6;
+  --gap: 22px;
+  --sign: clamp(136px, calc(50cqh - 180px), 224px);
+  gap: clamp(20px, 5cqh, 40px) var(--gap);
+  padding-top: clamp(24px, 5cqh, 38px);
+  width: 100%;
+  max-width: calc(var(--cols) * (116px + var(--gap)));
+}
+.cm[data-look='city'] .cm-menu:has(.cm-item:nth-child(13)) {
+  --cols: 7;
+}
+.cm[data-look='city'] .cm-menu:has(.cm-item:nth-child(15)) {
+  --cols: 8;
+}
+.cm[data-look='city'] .cm-menu:has(.cm-item:nth-child(11)) .cm-item {
+  width: min(116px, calc((100% - (var(--cols) - 1) * var(--gap)) / var(--cols)));
+  height: var(--sign);
+}
+.cm[data-look='city'] .cm-menu:has(.cm-item:nth-child(11)) .cm-item small {
+  font-size: calc((var(--sign) - 71px) / 4.5);
+}
+.cm[data-look='city'] .cm-menu:has(.cm-item:nth-child(11)) .cm-item::before {
+  height: clamp(10px, calc(5cqh - 14px), 30px);
+}
+@media (max-width: 1100px) {
+  .cm[data-look='city'] .cm-menu:has(.cm-item:nth-child(11)) {
+    --gap: 12px;
+  }
+}
+@media (max-height: 620px) {
+  .cm[data-look='city'] .cm-menu:has(.cm-item:nth-child(11)) {
+    --gap: 8px;
+    gap: var(--gap);
+    padding-top: 6px;
+    max-width: 1000px;
+  }
+  .cm[data-look='city'] .cm-menu:has(.cm-item:nth-child(11)) .cm-item {
+    width: calc((100% - (var(--cols) - 1) * var(--gap)) / var(--cols) - 0.1px);
+    height: 70px;
+    padding: 4px;
+  }
+  .cm[data-look='city'] .cm-menu:has(.cm-item:nth-child(11)) .cm-item small {
+    font-size: 16px;
+  }
+}
+/* upright phone: three across */
+@media (max-width: 620px) {
+  .cm[data-look='city'] .cm-menu:has(.cm-item:nth-child(11)) {
+    --cols: 3;
+    --gap: 10px;
+    gap: var(--gap);
+    padding-top: 10px;
+  }
+  .cm[data-look='city'] .cm-menu:has(.cm-item:nth-child(11)) .cm-item {
+    width: calc((100% - 2 * var(--gap)) / 3 - 0.1px);
+    height: 70px;
+    padding: 4px;
+  }
+  .cm[data-look='city'] .cm-menu:has(.cm-item:nth-child(11)) .cm-item small {
+    font-size: 19px;
+  }
+}
+/* a phone on its side: seven across are narrow, so the words are smaller */
+@media (max-height: 620px) and (max-width: 940px) {
+  .cm[data-look='city'] .cm-menu:has(.cm-item:nth-child(11)) .cm-item span {
+    font-size: 12px;
+    line-height: 1.05;
+  }
+  .cm[data-look='city'] .cm-menu:has(.cm-item:nth-child(11)) .cm-item small {
+    font-size: 14px;
+    white-space: nowrap;
+  }
+}
+/* a narrow phone: the longest names beside the most money */
+@media (max-width: 430px) {
+  .cm[data-look='city'] .cm-card h2 {
+    font-size: 23px;
+  }
+}

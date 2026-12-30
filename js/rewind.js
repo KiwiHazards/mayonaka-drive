@@ -402,7 +402,7 @@ export function world(r, camp, rewind) {
     r.pick(q, 'road', ROADS);
     if (q.city) fields(r, q.city, STREET);
   }
-  camp.hot?.keep(r); // a pursuit race: the police among the rivals (js/hotrace.js)
+  camp.hot?.keep(r, fields, BODY); // the police in a race they have joined (js/hotrace.js)
   const cr = camp.cr;
   if (cr) {
     fields(r, cr, RACE);
@@ -437,7 +437,7 @@ export function world(r, camp, rewind) {
 }
 
 // ---------------------------------------------------------------- in the game
-const ALLOWED = ['race', 'time', 'drift', 'tofu', 'train', 'pursuit'], // kinds of event
+const ALLOWED = ['race', 'time', 'drift', 'tofu', 'train'], // kinds of event
   DRAWS = 1 << 15; // chance numbers remembered: more than eight seconds of the busiest road take
 
 export class Rewind {
@@ -472,7 +472,7 @@ export class Rewind {
         }
       };
     };
-    for (const k of ['car', 'sparks', 'dust']) aside(camp.E.fx, k);
+    for (const k of ['car', 'sparks', 'dust', 'steam']) aside(camp.E.fx, k);
     for (const k of ['sfx', 'whoosh', 'horn']) aside(camp.E.P, k);
     this.pose = { dt: 0, speed: 0, brake: 0, t: 0, rain: 0, indicator: 0, steer: 0, lights: true, pitch: 0, roll: 0 };
     this.bankCash = 0;
@@ -528,7 +528,7 @@ export class Rewind {
     const c = this.camp,
       { E, ev, police } = c;
     if (c.jump.on || c.school.on) return 'Not in a borrowed car';
-    if (police.state === 'warn' || police.state === 'chase') return 'Not during a police chase';
+    if (!c.hot && (police.state === 'warn' || police.state === 'chase')) return 'Not during a police chase';
     if (c.mode === 'roam') {
       if (c.ramps.on) return 'Not on a slip road';
       if (ROAD[c.road]?.far) return 'Not on this road yet'; // a road of the big map: its traffic is not on the tape
@@ -617,7 +617,7 @@ export class Rewind {
     }
     if (!this.tape.n || !this.same()) return false;
     const c = this.camp;
-    if (c.police.units.some(u => u.busy)) c.police.clear(); // a patrol about is not on the tape
+    if (!c.hot && c.police.units.some(u => u.busy)) c.police.clear(); // a patrol about is not on the tape
     // this very moment too, so that it starts from what is on screen
     if (this.clock > this.tape.time(this.tape.n - 1)) this.tape.keep(this.clock, this.list);
     this.head = this.clock;
@@ -686,6 +686,7 @@ export class Rewind {
       if (at) c.ramps.pose(q, at, dt);
     }
     c.cr?.draw?.();
+    c.hot?.draw();
     if (c.duo) c.duo.draw(dt, S, E.fx);
     else
       for (const r of c.rivals) {

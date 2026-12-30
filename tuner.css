@@ -26,6 +26,7 @@
 }
 .cm .tn-tabs .tn-chip {
   flex: 1 0 18%;
+  min-width: max-content;
 }
 .tn-tabs {
   border-bottom: 3px solid var(--edge);

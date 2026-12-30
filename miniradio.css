@@ -204,3 +204,7 @@ body:has(.cm-open) #miniradio,
     animation: none;
   }
 }
+/* choosing whose car to take (js/jumpin-ui.js): its card stands at the bottom, so the radio goes above it */
+#stage:has(#jumpin:not([hidden])) #miniradio {
+  bottom: 170px;
+}

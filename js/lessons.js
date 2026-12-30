@@ -188,7 +188,12 @@ const GUIDE = [
         'Takedowns',
         'In a race or highway battle, shove a rival into traffic or a wall and they spin out. Fans and a little nitro, and a bonus at three.',
       ],
-      ['Who cannot', 'Bosses, duels and tandem partners stay up. In Shake them, police cars can be taken down too.'],
+      [
+        'Hot pursuit',
+        'A race the police join. They stop anybody: a slow rival beside them is out, and so are you. Finish in the top three.',
+      ],
+      ['Road blocks', 'The gap is called ahead of time. From chapter 4 the easy one has spikes in it. Your tools from the bar work here.'],
+      ['Who cannot', 'Bosses, duels and tandem partners stay up. In Shake them and hot pursuit, police cars can be taken down too.'],
       ['Duel', 'You against one driver. First to the finish wins.'],
       ['Time trial', 'Beat the clock. There is a time for bronze, silver and gold.'],
       ['Drift', 'Long, wide, fast slides score most.'],
@@ -216,14 +221,6 @@ const GUIDE = [
       [
         'Night patrol',
         'You drive the police car. Stay close, box them in or knock them until they pull over. Two tools go in the boot. The police garage has faster cars and upgrades.',
-      ],
-      [
-        'Hot pursuit',
-        'A race the police join. They go for whoever is nearest, you or a rival. Finish in the top three, and never stand still beside one of them.',
-      ],
-      [
-        'Road blocks',
-        'In a hot pursuit the radio calls each one 400 m ahead, with the side of the gap. Later the wide gap has spikes and the other is tight at the wall.',
       ],
       [
         'Jobs from the bar',

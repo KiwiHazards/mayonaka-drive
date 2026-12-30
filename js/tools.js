@@ -1,6 +1,6 @@
 // Chase tools, shared by both sides. The police have spikes, a road block, the helicopter's lamp, an engine lock and a tracker; a racer a jammer, a short pulse and decoy lights.
 // Everything about a tool is one row of TOOLS in toolbox.js. use(name, by) is the only way to set one off: by is 'player' or the car (pursuit.js) that uses it.
-// They work in two places: against the police who are after you in free roam, and in the Night patrol events. Nowhere else (`legal`).
+// They work against the police who are after you, in free roam and in hot pursuit races, and in the Night patrol events. Nowhere else (`legal`).
 import { THREE, Mesher, nightMaterial, glowMaterial, clamp } from './kit.js';
 import { ROAD, DOWN, town, crossAt } from './net.js';
 import { TUN } from './road.js';
@@ -56,7 +56,7 @@ export class Tools {
   get legal() {
     const { camp } = this;
     if (camp.battle?.on || camp.E.lesson?.()) return false;
-    if (camp.mode === 'run') return camp.ev?.type === 'patrol' || !!camp.hot?.live; // a pursuit race: once the police are in it
+    if (camp.mode === 'run') return camp.ev?.type === 'patrol' || !!camp.hot?.on;
     return camp.mode === 'roam' && camp.police.state === 'chase';
   }
   /** What the player has with them here */
@@ -268,7 +268,14 @@ export class Tools {
   do_jammer(t, by, mine) {
     if (mine) {
       this.jam = t.time;
-      this.camp.E.pop(this.tag > 0 ? 'Jammer on. Their tracker is dead' : 'Jammer on. Get out of sight', 'good');
+      this.camp.E.pop(
+        this.tag > 0
+          ? 'Jammer on. Their tracker is dead'
+          : this.camp.hot
+            ? 'Jammer on. They go for the others'
+            : 'Jammer on. Get out of sight',
+        'good',
+      );
       this.tag = 0;
     } else {
       by.jam = t.time;
@@ -288,8 +295,8 @@ export class Tools {
           near = x.h.gap;
           u = x;
         }
-      if (!u && !camp.hot?.pulse(t.range, t.time)) return (camp.E.pop('No police car close enough', 'warn'), false);
-      if (u) u.h.dead = t.time;
+      if (!u) return (camp.E.pop('No police car close enough', 'warn'), false);
+      u.h.dead = t.time;
       at = camp.path.pos(camp.body.s, camp.body.lat);
       camp.E.pop('Their engine is out', 'good');
     } else {
@@ -355,7 +362,7 @@ export class Tools {
       // whoever is right behind you is not fooled, unless there are two sets to choose from
       const near = (camp.blackout.lamps ? 24 : 13) * (t.two ? 0.55 : 1);
       for (const u of camp.police.units) if (u.busy && u.h.on && !u.still) u.fooled = u.h.gap > near ? t.time : 0;
-      camp.E.pop(t.two ? 'Two decoys away. Turn off' : 'Decoy away. Turn off', 'good');
+      camp.E.pop(camp.hot ? 'Decoy away' : t.two ? 'Two decoys away. Turn off' : 'Decoy away. Turn off', 'good');
     } else {
       by.hidden = t.time * 0.8;
     }

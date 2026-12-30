@@ -154,15 +154,15 @@ export class Takedown {
       now = c.battle.now;
     if (BOSSES.has(r.r.id)) return false;
     if (now) return now.phase === 'run' && now.r === r;
-    if (r.cop) return c.mode === 'run' && r.duty === 1; // a police car in a pursuit race, while it chases (js/hotrace.js)
-    return c.mode === 'run' && (ev?.type === 'race' || ev?.type === 'pursuit') && !ev.slip && !ev.mail && !ev.lead && !ev.drag && !r.done;
+    return c.mode === 'run' && ev?.type === 'race' && !ev.slip && !ev.mail && !ev.lead && !ev.drag && !r.done && !r.nicked;
   }
   get police() {
     return this.camp.mode === 'run' && this.camp.ev?.type === 'shake';
   }
-  /** A chase in free roam: there a shove that is meant puts a police car out for the rest of it */
+  /** A chase in free roam, or a race the police have joined: there a shove that is meant puts a police car out for the rest of it */
   get roam() {
     const c = this.camp;
+    if (c.hot) return c.hot.on;
     return c.mode === 'roam' && c.police.state === 'chase' && !c.jump?.on;
   }
 
@@ -194,7 +194,7 @@ export class Takedown {
     r.stun = 0;
     r.sore = OUT + 2; // traffic stops for him
     r.crashes = (r.crashes || 0) + 1;
-    this.won(this.camp.rivals.indexOf(r), r.cop ? 'Police car out' : 'Takedown', this.camp.ev?.chapter ?? this.camp.career.chapter());
+    this.won(this.camp.rivals.indexOf(r), 'Takedown', this.camp.ev?.chapter ?? this.camp.career.chapter());
   }
   /** The player has driven into police car h (pursuit.js) */
   shoved(h, v) {
@@ -230,7 +230,7 @@ export class Takedown {
       b = c.body,
       pay = fans(chapter);
     this.n++;
-    if (who >= 0 && !c.rivals[who].cop) c.tale?.takedown(c.rivals[who].r.id);
+    if (who >= 0) c.tale?.takedown(c.rivals[who].r.id);
     const bonus = this.n === 3 ? THREE : 0;
     c.career.state.fans += pay + bonus;
     c.rewind.bank(0, pay + bonus); // a rewind takes them back

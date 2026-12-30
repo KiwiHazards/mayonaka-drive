@@ -6,8 +6,7 @@
 
 /** Every kind of event, and what comes with it */
 export const KINDS = {
-  start:
-    'heat, why (race: the police join a pursuit race, js/hotrace.js) or what the car that saw you was doing (camp, cruise, plain) or nothing: a chase begins',
+  start: 'heat, why or what the car that saw you was doing (camp, cruise, plain) or nothing: a chase begins',
   wave: 'n, of: the next group of a "Shake them" is behind you',
   seen: 'they have you in sight for the first time',
   lost: 'out of their sight',
@@ -30,8 +29,7 @@ export const KINDS = {
   flat: 'who (player, police, runner): somebody drove over one',
   missed: 'a strip of theirs is behind you, and your tyres are whole',
   heli: 'after whom: the helicopter is up',
-  tool: 'name, by (player, police, runner, racer: a rival of a pursuit race)',
-  pulled: 'name, racers left, how (police, block): a rival of a pursuit race has been stopped',
+  tool: 'name, by (player, police, runner)',
   aim: 'a Pursuit Special behind you is lining up its engine lock',
   boxed: 'stopped, with one of them beside you',
   caught: 'heat, fine',
@@ -40,6 +38,7 @@ export const KINDS = {
   calm: 'let off with a warning',
   duty: 'runaways: you are the police tonight',
   runner: 'what (slows, stops, away), left to stop: a runaway, on a night patrol',
+  nab: 'who, cars left in the race: they have stopped one of the others, in a hot pursuit race',
   end: 'everything off the road: a new place or an event began',
   hid: 'you stand in a hiding place with your lamps off (js/hideouts-world.js, as the next four)',
   peek: 'one of them has looked in there and seen nothing',
