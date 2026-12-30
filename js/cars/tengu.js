@@ -174,8 +174,8 @@ export default {
         // a bubble: narrow, round in plan, no flat pane in it
         g: G(
           {
-            zb: [-1.12, 0.74],
-            zt: [-0.3, 0.3],
+            zb: [-1.12, 0.98],
+            zt: [-0.3, 0.5],
             crownF: 0.02,
             crownM: 0.03,
             crownR: 0.015,
@@ -188,24 +188,24 @@ export default {
           [
             [-1.12, 0.64],
             [-0.3, 0.72],
-            [0.3, 0.7],
-            [0.74, 0.6],
+            [0.4, 0.7],
+            [0.98, 0.56],
           ],
           [
             [-0.3, 0.46],
-            [0, 0.47],
-            [0.3, 0.45],
+            [0.05, 0.47],
+            [0.5, 0.44],
           ],
           [
             [-0.3, 1.03],
-            [0, 1.05],
-            [0.3, 1.04],
+            [0.05, 1.052],
+            [0.5, 1.035],
           ],
         ),
       },
       door: [-0.92, 0.3],
       pillars: [],
-      c: 0.62,
+      c: 0.67,
       ar: 0.84,
       belt: BLACK,
       trim: { VELOUR: '#141418', VELOUR2: '#b4201c', DASH: '#151519', DASH2: '#2a2a30' },
@@ -352,9 +352,9 @@ export default {
       m.set(...IRON);
       m.box(0, yw + 0.022, zw + 0.142, 2 * xw, 0.026, 0.012, '');
       // the air box: it rises from the roof behind the driver's head and runs out into the deck
-      const A = S.roof(0, 0.5),
+      const A = S.roof(0, 0.62),
         B = S.roof(0, 1),
-        zc = 1.45,
+        zc = 1.72,
         C = [0, S.top(0, zc) + 0.01, zc],
         w = 0.15,
         h = 0.085,
@@ -380,7 +380,7 @@ export default {
       // the engine cover either side of it: dark slats across the deck
       for (const s of [-1, 1])
         for (let i = 0; i < 6; i++) {
-          const z = 0.92 + i * 0.1;
+          const z = 1.12 + i * 0.1;
           m.set('#030304', 0, 0.3);
           patch(
             m,
@@ -519,11 +519,14 @@ export default {
       },
       seat(k, x) {
         const { V } = k;
+        // the bulkhead is right behind it: more upright than other seats, and a hand further forward
+        k.m.move(0, 0.5, 0.68, 0, -0.14);
+        k.m.move(0, -0.5, -0.72);
         t.seatOf(k, x, {
           main: V.VELOUR,
           mid: '#1c1c22',
           bolster: [0.11, 0.22],
-          head: 'tall',
+          head: 'posts',
           w: 0.44,
           // a shell with a thin pad: two red belts over the shoulders
           mark(m, st) {
@@ -533,6 +536,8 @@ export default {
             m.box(0, 0.1, -0.055, 0.18, 0.03, 0.004, '');
           },
         });
+        k.m.pop();
+        k.m.pop();
       },
       door(k, sx) {
         const { m, st, V } = k;

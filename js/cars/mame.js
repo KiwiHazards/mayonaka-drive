@@ -171,8 +171,8 @@ export default {
         ],
         g: G(
           {
-            zb: [-0.76, 0.72],
-            zt: [-0.2, 0.42],
+            zb: [-0.76, 0.94],
+            zt: [-0.2, 0.66],
             crownF: 0.03,
             crownM: 0.045,
             crownR: 0.03,
@@ -185,18 +185,18 @@ export default {
           [
             [-0.76, 0.555],
             [0, 0.59],
-            [0.4, 0.585],
-            [0.72, 0.56],
+            [0.5, 0.585],
+            [0.94, 0.555],
           ],
           [
             [-0.2, 0.43],
-            [0.1, 0.445],
-            [0.42, 0.42],
+            [0.2, 0.445],
+            [0.66, 0.42],
           ],
           [
             [-0.2, 1.118],
-            [0.1, 1.14],
-            [0.42, 1.122],
+            [0.15, 1.145],
+            [0.66, 1.118],
           ],
         ),
       },
@@ -325,7 +325,7 @@ export default {
         }
         // the engine breathes out through two rows of slots in the deck
         m.set('#040405', 0, 0.3);
-        for (let i = 0; i < 5; i++) lie(sx, 0.08, 0.4, 0.92 + i * 0.09, 0.97 + i * 0.09, 0.003);
+        for (let i = 0; i < 5; i++) lie(sx, 0.08, 0.4, 1.08 + i * 0.08, 1.125 + i * 0.08, 0.003);
         // a vent in the front lid
         lie(sx, 0.06, 0.26, -1.16, -1.11, 0.003);
       });
@@ -441,11 +441,14 @@ export default {
       },
       seat(k, x) {
         const { V } = k;
+        // the bulkhead is right behind it: more upright than other seats, and a hand further forward
+        k.m.move(0, 0.5, 0.68, 0, -0.14);
+        k.m.move(0, -0.5, -0.72);
         t.seatOf(k, x, {
           main: V.VELOUR,
           mid: V.VELOUR2,
           bolster: [0.09, 0.18],
-          head: 'tall',
+          head: 'posts',
           w: 0.44,
           // red cloth with a white stripe off centre
           mark(m, st) {
@@ -454,6 +457,8 @@ export default {
             m.box(0.1, 0.26, -0.053, 0.008, 0.46, 0.004, '');
           },
         });
+        k.m.pop();
+        k.m.pop();
       },
       door(k, sx) {
         const { m, st, V } = k;
