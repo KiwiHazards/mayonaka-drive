@@ -568,6 +568,8 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 - The side of a gap is `sides(blocks, n)` for the n-th start of that event since the page was opened: `side` in js/career.js is the first
   one only. A test that starts an event twice must read `camp.hot.now.gap`.
 - Nobody is stopped in a gap (`CLEAR`): a rival standing there shuts the road for everybody. The traffic waits `QUEUE` metres off both ways.
+- The race moves the rivals before `hunt` moves the police: what compares the two in between adds the police car's step (`meet(r, dt)`).
+- An optional event that asks for a class must be left out in `onlyCarFor` (js/slips.js), or it holds somebody's car back from a sale.
 - `own` of the event is how strong its field is: after a change to handling, traffic or pursuit run `PART=rate`. Ten goes are few: the
   podiums of the same build differ by two or three either way with another `SEED`.
 - In a page test change district with `C.E.enter(di)`, without a road: a wrong name there leaves the police on another road than you.

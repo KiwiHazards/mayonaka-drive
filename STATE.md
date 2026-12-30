@@ -16,13 +16,13 @@ Newest part: lessons and How to play, a clean screen while driving, the race map
 
 
 
-## Hot pursuit races (task 54 part C)
+## Hot pursuit races (task 54 part C, on the branch `claude/pensive-edison-h0dapy`, not on the website yet)
 Six races that the police join, chapters 2 to 5, never needed for the story: Uninvited 招かれざる客, Dark at the kerb 路肩の影,
 Rain check 雨の検問, The narrow side 狭い方へ, All cars, all wards 全車緊急 and Shiosai run 潮騒ラン (two laps in the rain, heat five,
 helicopter, four road blocks). On the map they are violet, with their own filter. Everything is in `js/hotrace.js`.
 - **They chase everybody.** After about a kilometre they come from behind, or stand dark at the kerb until the field goes by. Each
   car goes for whoever is nearest and has fewest on him. A rival who is slow beside one for 2.4 s is out for good, never a boss, and
-  never once three cars are left. You: stopped as in any chase, "Pulled over", no place, no money, no fine.
+  never once three cars are left: those they let go again. You: stopped as in any chase, "Pulled over", no place, no money, no fine.
 - **Road blocks**, two to four in each, called 400 m ahead by radio and on the HUD, with a slanting row of steady flares to the gap.
   The gap is somewhere else each time you start the event. From chapter 4 the easy gap has spikes in it and the other is 2.4 m wide.
   Rivals go through one at a time and one of them may hit the tail. The traffic waits 130 m off on both sides.
@@ -35,7 +35,8 @@ helicopter, four road blocks). On the map they are violet, with their own filter
 The owner asked for a UI where things do not overlap. Every menu (by pressing every button, new and full save) and 87
 situations on the road were measured with `tools/page/overlap.js` at 1280 720, 1024 640, 390 844 and 844 390 (the last two by
 touch; the menus not at 1024 640). Before: 14, 18, 22 and 27 pairs of HUD pieces lay over each other, and messages covered buttons in
-nearly every menu. Now none at any of these sizes.
+nearly every menu. Now none at any of these sizes. Found later and put right with the hot pursuit races: on an upright phone
+tonight's list and the names under a skill chain ran off the edge of the screen; they take two rows now.
 - **On the road** the pieces make room for each other (`js/aside.js`): turn card, messages, cards, police, radio lines, gauges.
 - **Menus**: messages stand beside the panel or in its head for a moment, the save icon at the top right.
 - **Pause menu**: fourteen signs did not fit; now two even rows with the chapter's panel in view, on phones too.

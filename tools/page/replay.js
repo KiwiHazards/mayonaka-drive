@@ -80,6 +80,7 @@ if (PART === 'exact') {
   if (city) list.push(city);
   list.push(EVENTS.find(e => e.open)); // your own way (js/openrace.js)
   list.push(EVENTS.find(e => e.id === 'down4')); // the parking garage
+  list.push(EVENTS.find(e => e.hot)); // with the police in it (js/hotrace.js)
   const only = arg('ONLY', ''); // one event by its id, say a line of the last train
   if (only) list.splice(0, list.length, EVENTS.find(e => e.id === only));
   // the last train's seven cars are one mesh: where each one of them stands
@@ -88,13 +89,15 @@ if (PART === 'exact') {
     if (C.train) C.E.scene.traverse(o => o.isInstancedMesh && o.count === 7 && o.parent.children.some(c => c.count === 84) && (out = [...Array(7).keys()].map(i => [...o.instanceMatrix.array.slice(i * 16 + 12, i * 16 + 15), o.parent.visible])));
     return out;
   };
+  const police = () => (C.hot ? C.hot.units.map(({ h }) => ((h.on || S.show || C.mode === "replay") && h.o.group.visible ? [h.o.group.position.x, h.o.group.position.z, C.E.S.di] : null)) : null);
   for (const ev of list) {
     const seen = new Map(),
+      law = new Map(),
       rail = new Map();
     run(ev.id, {
       steer: () => drive(ev.city || ev.open ? 16 : ev.type === 'train' ? 55 : 34),
       sec: 150,
-      note: t => (seen.set(t, all().map(g => g && [g.position.x, g.position.y, g.position.z, C.E.S.di])), rail.set(t, train())),
+      note: t => (seen.set(t, all().map(g => g && [g.position.x, g.position.y, g.position.z, C.E.S.di])), rail.set(t, train()), law.set(t, police())),
     });
     ok(R.ready, `${ev.id} (${ev.type}): there is a film, ${(R.tape.n / 10).toFixed(0)} s, ${(R.tape.data.byteLength / 1e6).toFixed(2)} MB + ${(R.tape.kinds.byteLength / 1e6).toFixed(2)}`);
     R.start(() => {});
@@ -126,6 +129,21 @@ if (PART === 'exact') {
         });
       }
       ok(cars > 100 && off < 0.6, `  the train placed within ${(off * 100).toFixed(1)} cm over ${cars} cars and moments`);
+    }
+    if (C.hot) {
+      let off = 0,
+        cars = 0;
+      for (const [t, was] of law) {
+        if (t < R.tape.time(0) || !was) continue;
+        R.t = t;
+        R.show(0);
+        police().forEach((now, i) => {
+          if (!was[i] || was[i][2] !== S.di) return;
+          off = Math.max(off, now ? Math.hypot(now[0] - was[i][0], now[1] - was[i][1]) : 99);
+          cars++;
+        });
+      }
+      ok(cars > 50 && off < 0.6, `  the police placed within ${(off * 100).toFixed(1)} cm over ${cars} cars and moments`);
     }
     const film = R.length,
       tags = R.shots.map(s => s.tag),
