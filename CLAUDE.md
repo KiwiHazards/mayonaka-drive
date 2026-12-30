@@ -158,6 +158,8 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/patrol.mjs`, `tools/page/patrol.js PART=drive ID=lone1\|call1\|join1 RUNS=20 WHO=average`, `rules`, `cost ID=join3+lone4+call4 SECS=60`, `shots ONLY=menu+lone+call+join` | Now also: the second pack of night patrols and the rank. Node: places, lengths, tunnels, road blocks, pay, points, what each rank opens. In the game: how often the automatic driver wins and with which medal (`LONG=400`: a call without its limit, with the road it is on), jammer, fines, medals by number, your own car back; draw calls; stills (also `TOUCH=1 W=390 H=844`) |
 | `tools/page/kurokami.js PART=way\|drive\|memory\|events\|shots SPEED=20 TIMES=5 ONLY= SEED=1 CARS=stick\|keys LINE=0.3` | Mt Kurokami in the game: round the corner from the lake road, up and back five ways at several speeds and three step sizes, cars thrown at the mouth, everything shut in an event; the whole road both ways in traffic with ten cameras, draw calls and triangles; what stays on the card; its six events and two traps driven; 24 stills (also `TOUCH=1 W=390 H=844`). Give all the arguments every time |
 | `tools/places.mjs`, `tools/ramps.mjs` | Now also: the mountain's length, height, bends, snow, walls and ends, its turn-off driven over at random (place, heading, corners against the banks), what stands on it; routes to it counted apart |
+| `tools/page/passchase.js PART=rate RUNS=26 SEED=5 SKILL=0.75 DRAINS=0 KEYS=1 CARX=raiden NOS=0 SLIP=0 REACT=0.6 LOG=1`, `rules`, `shots`, `trace` or `push` | The chase down the pass: how often the automatic driver gets away, with and without the drains, and every step of a police car that is off the road, in a wall, in the air or in a drain; its rules and draw calls; stills with the real HUD (also `TOUCH=1 W=390 H=844`); one go or one push told. Give all the arguments every time |
+| `tools/hotrace.mjs`, `tools/page/passpolice.js`, `tools/page/rewind.js PART=exact ONLY=passchase`, `tools/page/overlap.js ONLY=hot-pass`, `tools/passdriver.js` | Now also: its road block, waiting places, pay and times; two police cars in the event and none before or after it; the same drive after a rewind; its longest words; the driver's `law` (knows road blocks and cars of theirs), `slip` and `react` |
 | `tools/sheet.py`, `tools/diff.py` | Contact sheet, image difference |
 
 A headless browser renders at about 1 fps, so fades and countdowns take many real seconds: wait for state, never for time, or step the campaign by hand with `camp().update(1/60)`. `?dev` in the URL turns the loop off. It cannot judge real frame rate, sound or handling feel: say so instead of guessing.
@@ -376,6 +378,9 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 | js/districts/kurokami-land.js | Its ground as a function (`land`), woods, grass, snow, river, steam, falling flakes |
 | js/districts/kurokami-way.js | The turn-off's look, built with the Tama valley: mouth, signs, tunnel in the hill |
 | js/passdrive.js | `duelRoad(di)`: a duel now runs on the pass or on any far road with `narrow` |
+| js/passchase.js | The chase down the pass (events with `hot.hill`): `Down`, a `HotRace` with the numbers of a road with one lane each way: `WAITS`, `block`, who does what (`send`), the push in a hairpin (`corner`), its words. The balance is at the top |
+| js/hotrace.js | Now also what a race on another road may change: `spot`, `plan`, `stock`, `crew`, `dir`, `roads`, `pathOf`, `lost`, `pin` (what counts as stopped), `mine` and `orders` (the lists for the tape) |
+| js/pursuit.js | Now also a `Chaser` on Tsukimi Pass: `KEEP` (places across it), `brim` (how far out it may drive: rail and drains), the hill, walls of js/passroad.js, `order.fix` (a place across the road it must keep to; 99 for none) |
 
 ## Things that bite
 - Menu colours: write `var(--ui-row, #2b2340)` in the menu CSS, not the bare colour: styles/city.css sets them for `.cm[data-look]`, and a new screen gets them by itself.
@@ -751,6 +756,15 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 - A new kind of rival road needs `narrow`: `passRival` and `passRace` take the road from `duelRoad`.
 - `tools/gps.mjs`, `tools/racemap.mjs` and every other tool with a browser use port 8123 unless `PORT` is given: in a worktree that tests somebody else's build. Compare a file from the server with your own first.
 - `page/passruns.js` prints times rounded, and a rival's strength is drawn at the start: to compare two builds step by step, set the seed again just before `C.start`.
+- `e.hot` now has two kinds: with `hot.hill` it is no race, has no rivals and lies on the pass. Code about the six races must ask `e.hot && !e.hot.hill`.
+- `Down` sets `camp.gone` from the place on the road each step: a test that moves the car there only needs `body.place` and `camp.hot.aim()`.
+- An event may have `grades: [1, 1.1, 1.5]`: its medal times as shares of the reference time (`career.grades(e)`). A `hot` event never ends with "Out of time".
+- Whoever is put out in it is not replaced, and nobody is sent home for being far behind.
+- A field of `Down` that changes the drive goes into `OWN` in js/passchase.js, or `rewind.js PART=exact ONLY=passchase` fails.
+- The two brake for fast bends at 0.85 of their grip (`k < 0.02` in js/pursuit.js). With more they brushed the rail, and the drains no longer decided it: 11 to 15 of 52 goes with drains were caught instead of none.
+- A police car knocked towards a drain is shifted back at 2.5 m/s (`walls_`): nobody else may use them.
+- After a change to handling, to js/pursuit.js or to the drains run `page/passchase.js PART=rate` with and without `DRAINS=1`.
+- `page/passruns.js IDS=all` now drives this event too, with a driver who knows nothing of the police. It draws nothing from the others: their lines are the same.
 - A placeholder cars file (cars-stub.js) and districts/stub.js document the interfaces; 2d-prototype/ is the first version, kept for reference.
 
 ## Saving usage

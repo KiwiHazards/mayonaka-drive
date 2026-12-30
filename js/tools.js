@@ -278,7 +278,9 @@ export class Tools {
         this.tag > 0
           ? 'Jammer on. Their tracker is dead'
           : this.camp.hot
-            ? 'Jammer on. They go for the others'
+            ? this.camp.hot.hot.hill
+              ? 'Jammer on. They hang back'
+              : 'Jammer on. They go for the others'
             : 'Jammer on. Get out of sight',
         'good',
       );

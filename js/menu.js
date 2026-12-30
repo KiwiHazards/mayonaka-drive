@@ -1577,7 +1577,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
           : 'You lost'
         : race && r.place
           ? ordinal(r.place) + ' place'
-          : e.hot
+          : e.hot && !(e.type === 'time' && r.won !== false)
             ? 'Pulled over'
             : r.medal
               ? e.type === 'shake'
@@ -1942,7 +1942,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       par = career.par(e);
     const goal =
       e.type === 'time' || e.type === 'tofu'
-        ? `Gold under ${clock(par)}`
+        ? `${e.hot ? 'Get to the tunnel. Pulled over is out. ' : ''}Gold under ${clock(par)}`
         : e.type === 'drift'
           ? `Gold at ${num(e.target[2])} points`
           : e.type === 'train'
@@ -1970,7 +1970,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
         { class: 'cm-meta' },
         h('span', { class: 'cm-tag' }, icon(e.hot ? 'hot' : e.type), e.boss ? 'Boss duel' : typeName(e)),
         h('span', {
-          text: `${DISTRICTS[e.di]?.name || (e.road === 'pass' ? 'Tsukimi Pass' : e.road === 'garage' ? 'Hoshimi Parking' : e.far ? PLACES[e.di].name : 'City centre')}${e.to && !e.city ? ' to ' + e.to.name : ''} · ${e.laps ? (e.laps === 1 ? '1 lap, ' : e.laps + ' laps, ') : ''}${e.rounds ? e.rounds + ' laps, ' : ''}${e.heat ? 'Heat ' + e.heat : e.type === 'patrol' ? (e.duty ? 'Police car, ' + km(eventLength(e)) : 'Police car') : e.limit ? e.limit + ' seconds' : km(eventLength(e))} · ${e.only ? `${CAR_STATS[e.only].name} only` : e.least ? `Class ${e.least} only` : e.cls ? 'Class ' + e.cls + ' or lower' : e.type === 'patrol' ? 'No car of yours needed' : 'Any class'}${e.rain ? ' · Rain' : ''}${e.open ? ' · ' + e.checks.length + ' lights, any way' : ''}${e.closed ? ' · Streets closed' : ''}${e.dark ? ' · Blackout' : ''}${e.hot ? ` · ${e.hot.blocks.length} road blocks` : ''}`,
+          text: `${DISTRICTS[e.di]?.name || (e.road === 'pass' ? 'Tsukimi Pass' : e.road === 'garage' ? 'Hoshimi Parking' : e.far ? PLACES[e.di].name : 'City centre')}${e.to && !e.city ? ' to ' + e.to.name : ''} · ${e.laps ? (e.laps === 1 ? '1 lap, ' : e.laps + ' laps, ') : ''}${e.rounds ? e.rounds + ' laps, ' : ''}${e.heat ? 'Heat ' + e.heat : e.type === 'patrol' ? (e.duty ? 'Police car, ' + km(eventLength(e)) : 'Police car') : e.limit ? e.limit + ' seconds' : km(eventLength(e))} · ${e.only ? `${CAR_STATS[e.only].name} only` : e.least ? `Class ${e.least} only` : e.cls ? 'Class ' + e.cls + ' or lower' : e.type === 'patrol' ? 'No car of yours needed' : 'Any class'}${e.rain ? ' · Rain' : ''}${e.open ? ' · ' + e.checks.length + ' lights, any way' : ''}${e.closed ? ' · Streets closed' : ''}${e.dark ? ' · Blackout' : ''}${e.hot ? ` · ${e.hot.blocks.length} road block${e.hot.blocks.length > 1 ? 's' : ''}` : ''}`,
         }),
       ),
       h('p', { text: e.blurb }),

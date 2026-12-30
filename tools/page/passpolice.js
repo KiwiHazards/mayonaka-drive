@@ -1,4 +1,4 @@
-// PORT=8123 node tools/page.mjs OUT page/passpolice.js : nobody follows the player up the mountain pass, in a warning, a chase or a battle, and no patrol comes there.
+// PORT=8123 node tools/page.mjs OUT page/passpolice.js : nobody follows the player up the mountain pass, in a warning, a chase or a battle, and no patrol comes there. Only in its own event (js/passchase.js): there two of them do, and none stay afterwards.
 D.shot({ d: 0, s: 478 });
 D.enter(3);
 C.career.state.cash = 1e9;
@@ -50,4 +50,25 @@ C.police.wait = 0;
 let cars = 0;
 step(60, {}, () => (cars += C.police.units.some(u => u.busy) || C.rivals.length ? 1 : 0));
 out.push(`a minute on the pass: police or battle cars in ${cars} frames`);
+// its own event: two of them, all the way down, and nobody left on the road when it is over
+const { EVENTS } = await import('/js/career.js');
+for (const e of EVENTS.filter(e => e.hot?.hill)) {
+  C.start(e.id);
+  let most = 0,
+    near = 0,
+    odd = 0;
+  dir = -1;
+  C.read = () => Object.assign(inp, { steer: Math.max(-1, Math.min(1, -(-2.2 * dir - b.lat) * 0.4 - Math.sin(b.psi - Math.PI) * 3)), gas: b.speed < 14 ? 1 : 0, brake: 0, hand: 0, nos: 0 });
+  step(45, {}, () => {
+    const n = C.police.units.filter(u => u.busy);
+    most = Math.max(most, n.length);
+    near += n.some(u => u.h.on && u.h.gap < 60) ? 1 : 0;
+    odd += n.some(u => u.h.road !== 'pass') ? 1 : 0;
+  });
+  C.roam();
+  C.put(4, 1200, -2.2, 10);
+  let after = 0;
+  step(30, {}, () => (after += C.police.units.some(u => u.busy) || C.rivals.length ? 1 : 0));
+  out.push(`${most === 2 && near > 1200 && !odd && !after ? 'ok' : 'WRONG'} ${e.id}: up to ${most} police cars, one within 60 m in ${near} of 2700 steps, on another road ${odd}; afterwards in ${after}`);
+}
 return out.join('\n');

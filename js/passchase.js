@@ -1,0 +1,383 @@
+// The police on the mountain pass: only in two events of its own (`hot` with `hill`), never in free roam. A HotRace (js/hotrace.js) with
+// the numbers of a road with one lane each way: two Interceptors, one behind the other but on a straight, a road block with its gap on the
+// valley side, and nobody of theirs in a drain (js/pursuit.js `brim`). `Down` is the chase from the lookout to the tunnel.
+// Everything that changes the drive is a plain number on the tape of js/rewind.js, as in js/hotrace.js.
+//
+// hill: 'down'     hot: { hill, from, heat, blocks: [{ at: metres driven }] } as in js/hotrace.js. The gap's side is the valley's
+import { clamp } from './kit.js';
+import { ROAD, PASS } from './net.js';
+import { HULL } from './crash.js';
+import { FORCE } from './police.js';
+import { HotRace, across, SKEW, ORDER, MINE } from './hotrace.js';
+import { path, half, walled, PLACE } from './passroad.js';
+import { GUTTERS } from './gutter.js';
+
+const { abs, max, min, sin, cos, PI } = Math,
+  ROADS = ['pass'],
+  TWO = [1, 1], // two Interceptors, and no others after them
+  TOUGH = 0.45, // a blow hurts them less than elsewhere: there are only the two, and a wall on both sides
+  FREE = 99, // order.fix: no place of its own across the road
+  ORDERS = [...ORDER, 'fix'],
+  OWN = [...MINE, 'hold', 'told', 'turn', 'shove', 'judge', 'rest'],
+  TOP = 66, // m/s
+  PULL = 1.9, // more power than an Interceptor has elsewhere: there is little straight road to get past you on
+  GAP = 3.25, // metres: a road block's gap. The road is 9.8 m wide there
+  HOLD = 0.6, // seconds one holds your rear corner in a hairpin before it steers in
+  SHOVE = 1.5, // seconds it leans on you
+  SCRUB = 2.6, // of your speed a second meanwhile
+  REST = 3.5, // seconds before the next
+  ROOM = 3.1, // metres it needs between you and the inside edge for that. Whoever is in the drain leaves less
+  WIDE = 8, // m/s they do round a hairpin while you are on its drain
+  SLOW = 14.5, // m/s: below this they come past you in a bend too. In a hairpin that is everybody who does not take its drain
+  OPEN = 45, // metres of straight road ahead that it takes to come alongside
+  PIN = [8, 11, 1.6],
+  BEND = 0.007; // what still counts as straight
+/** The dark end of the car park, where they wait: [along the road, across it] */
+export const WAITS = [
+  [PLACE.park[0] + 44, 12.4],
+  [PLACE.park[0] + 66, -13.6], // further back: they leave one after the other
+];
+/** Which side the valley is on, seen along the road: -1 left, 1 right */
+export const valley = s => (walled(s, 1) > 0.5 ? -1 : 1);
+/**
+ * A road block here: one car right across the hill's side, and past it a second one along the road that leaves the gap at the rail.
+ * dir: which way it is met. Returns {cars: [[metres past the line, lat, psi], ...], gap: {lat, wide}, side: of the gap, as its driver sees it}
+ */
+export function block(s, dir, hull = HULL.Patrol) {
+  const v = valley(s),
+    w = half(s, v),
+    edge = w - GAP, // of the gap, towards the middle of the road
+    wide = hull[1] * cos(0.05) + hull[0] * sin(0.05);
+  return {
+    cars: [
+      [5, v * (edge - wide / 2), (dir > 0 ? 0 : PI) - v * dir * 0.05],
+      [0, -v * (half(s, -v) - across(hull) / 2 - 0.05), (PI / 2 - SKEW) * -v],
+    ],
+    gap: { lat: v * (w - GAP / 2), wide: GAP },
+    easy: null,
+    side: v * dir,
+  };
+}
+/** Is the road straight for so many metres from s? */
+export const straight = (s, dir, far = OPEN) => {
+  for (let x = 0; x <= far; x += 12) if (abs(path.curve(s + x * dir)) > BEND) return false;
+  return true;
+};
+
+export class Down extends HotRace {
+  constructor(camp, ev) {
+    super(camp, ev);
+    Object.assign(this, {
+      hold: 0, // seconds one of them has been at your rear corner
+      told: 0, // it has been said
+      turn: 0, // which way your nose will go: 1 right
+      shove: 0, // seconds it still leans on you
+      judge: 0, // seconds until it is known whether you held the car
+      rest: 0, // seconds until the next one
+    });
+  }
+  get dir() {
+    return -1;
+  }
+  get roads() {
+    return ROADS;
+  }
+  pathOf() {
+    return ROAD.pass.path;
+  }
+  /** They stay after you all the way down, however far a drain has thrown them back */
+  get lost() {
+    return 4000;
+  }
+  get mine() {
+    return OWN;
+  }
+  /** Two of them round you on so narrow a road: a crawl is as good as stopped */
+  get pin() {
+    return PIN;
+  }
+  get orders() {
+    return ORDERS;
+  }
+  half(di, s = this.camp.body.s) {
+    return min(half(s, -1), half(s, 1));
+  }
+  /** Metres driven at a place on the road, coming down */
+  at(s) {
+    return this.camp.ev.s - s;
+  }
+  spot(at) {
+    return { at, di: PASS, s: this.camp.ev.s - at, road: 'pass' };
+  }
+  plan(b, q) {
+    return block(q.s, this.dir);
+  }
+  stock() {
+    return [2, 2, 0, 0];
+  }
+  crew() {
+    return TWO;
+  }
+  aim() {
+    const { camp } = this;
+    camp.gone = this.at(camp.body.s);
+    super.aim();
+    // sideways or turned round in a bend you are still on your way down, unless you drive back up
+    if (camp.body.along() * this.dir > -4) this.them[0].T.dir = this.police.T.dir = this.dir;
+  }
+  ahead(h) {
+    return this.at(h.s) - this.camp.gone;
+  }
+
+  // ---------------------------------------------------------------- they join
+  step(dt) {
+    if (this.camp.mode === 'grid') this.lurk(); // they stand there before you leave
+    super.step(dt);
+  }
+  /** Two of them in the dark at the edge of the car park, with their lamps off, until you have gone by */
+  lurk() {
+    if (this.phase === 0) {
+      WAITS.forEach(([s, lat], i) => {
+        const u = this.spare(1);
+        if (!u) return;
+        this.out(u, 'pass', s, lat, 0);
+        u.h.psi = PI + (i ? 0.45 : -0.45); // their noses towards the way out
+        u.h.order.mode = 'hold';
+        u.h.unlit = u.h.kerbed = true;
+        u.lit = u.glow = 0;
+        u.h.locate();
+      });
+      this.phase = 1;
+    }
+  }
+  arrive() {
+    const { camp } = this;
+    this.lurk();
+    if (!this.woken()) return;
+    this.phase = 2;
+    for (const u of this.units)
+      if (u.busy && u.h.kerbed) {
+        u.lit = 1;
+        u.h.unlit = u.h.kerbed = false;
+        u.flash = 1;
+        u.h.order.mode = 'chase';
+      }
+    camp.E.P.sfx?.('chirp');
+    this.police.start(this.hot.heat[0]);
+    this.beat = this.hot.heat[0];
+    camp.E.pop('Two interceptors in the car park', 'warn');
+  }
+  woken() {
+    return this.camp.gone > this.hot.from;
+  }
+  /** The two are all there is: whoever is put out, or left behind by a drain, is not replaced */
+  bring() {}
+  leave() {
+    for (const u of this.units) u.h.tough = FORCE[u.kind].is?.tough ?? 1;
+    super.leave();
+  }
+  out(...of) {
+    super.out(...of);
+    of[0].h.order.fix = FREE;
+    if (!of[0].kind) return;
+    of[0].h.spec.power *= PULL;
+    of[0].h.tough = TOUGH;
+  }
+  stand(u, q, i) {
+    const [past, lat, psi] = q.cars[i];
+    this.out(u, 'pass', q.s + past * this.dir, lat, 0);
+    u.h.psi = psi;
+  }
+
+  // ---------------------------------------------------------------- the chase
+  /** How far in front of you the other one is */
+  lead(u) {
+    for (const x of this.units) if (x !== u && this.after(x)) return this.ahead(x.h);
+    return -1e9;
+  }
+  /** Is it the nearer of the two? */
+  first(u, d) {
+    for (const x of this.units) if (x !== u && this.after(x) && abs(this.ahead(x.h)) < abs(d)) return false;
+    return true;
+  }
+  /** Who does what: the nearer one is on your tail, and on a straight it goes past and slows you down. The other keeps behind it */
+  send(u, d, dt) {
+    const { camp, police: P } = this,
+      h = u.h,
+      o = h.order,
+      now = this.now,
+      { dir } = this,
+      x = this.them[0],
+      T = x.T,
+      role = this.first(u, d) ? 0 : 1;
+    h.far = 180;
+    o.mode = 'chase';
+    o.t = T;
+    o.top = TOP;
+    o.fix = FREE;
+    const gate = this.up ? (now.s - h.s) * dir : -1e9;
+    if (gate > -14 && gate < 75) {
+      // through their own gap, one behind the other
+      const g = u.goal;
+      g.road = 'pass';
+      g.s = h.s + 40 * dir;
+      g.lat = o.fix = now.gap.lat;
+      g.dir = dir;
+      g.v = 14;
+      o.t = g;
+      o.ds = o.dl = o.push = 0;
+      o.top = 13 + max(0, gate - 8) * 0.3;
+      if (d < 0 && d > -30 && abs(T.lat - h.lat) < 2.4) o.top = min(o.top, max(4, T.v + (-d - 11) * 0.7));
+      return;
+    }
+    if (this.hold > 0 && !role) {
+      // at your rear corner, on the inside
+      o.ds = -3.4;
+      o.dl = 0;
+      o.push = 1.5;
+      o.fix = clamp(T.lat + this.turn * dir * 1.7, -4, 4);
+      return;
+    }
+    if (u.fooled > 0 && camp.tools.fooled(u, dt)) {
+      o.mode = 'go';
+      o.t = camp.tools.fake;
+      o.push = 0;
+      return;
+    }
+    if (camp.tools.jam > 0 && d < 0 && T.v > 7) {
+      // no radio: they cannot work together, and hang back
+      o.ds = role ? -34 : -20;
+      o.push = 0;
+      return;
+    }
+    const held = T.v < 7, // you stand, or nearly
+      open = T.v < SLOW || (straight(h.s, dir) && straight(T.s, dir)),
+      bend = !straight(h.s, dir, 12),
+      side = T.lat > 0 ? -1 : 1; // the half of the road that is free
+    o.push = 0;
+    o.dl = 0;
+    if (camp.gutter.i >= 0 && d < 0) o.top = WIDE; // you are down in the drain: they have to go round the outside, and wait for the bend to end
+    if (this.shove > 0 || this.judge > 0) {
+      // while you slide to the wall the one that pushed you comes through on the inside and stops across your nose, and the other closes up
+      const inside = this.turn * dir;
+      if (!role) h.spun = 0; // it meant to touch you
+      if (role && d < 0) o.ds = -5.6;
+      else if (d < 3.4) {
+        o.ds = 14;
+        o.push = 6;
+        o.fix = clamp(T.lat + inside * 3.4, -4, 4);
+      } else {
+        o.ds = 5.6;
+        o.fix = clamp(T.lat + inside * 0.7, -4, 4);
+        o.top = T.v < 9 ? 0 : max(4, T.v - 3);
+      }
+    } else if (held) {
+      // round you, and side by side across the road: whoever stops here has had it, unless they get between the two
+      o.ds = 5.8;
+      if (d < 5) o.fix = clamp(T.lat + side * 2.7, -3.3, 3.3);
+      else {
+        o.fix = role ? clamp(T.lat + side * 2.6, -3.3, 3.3) : T.lat;
+        o.top = max(0, T.v - 2);
+      }
+    } else if (role && !(this.lead(u) > 3)) o.ds = -14;
+    else if (d > 5.5) {
+      // it has got past: it stays in front of you, and slows down on a straight
+      o.ds = 9;
+      o.top = max(5, T.v * (open ? 0.8 : 0.93));
+      // both of them in front: side by side, and slower and slower. The way out is a drain, under the inside one, or a good push
+      if (this.lead(u) > 3) o.fix = role ? clamp(T.lat + side * 2.5, -3.3, 3.3) : clamp(T.lat, -3.3, 3.3);
+    } else if (d > 0.5 || (open && d > (role ? -30 : -11))) {
+      // past you on the half of the road that is free
+      o.ds = 11;
+      o.fix = clamp(T.lat + side * (abs(d) < 3.5 && !bend ? 1.7 : 2.7), -3.3, 3.3); // and leans on your door on the way
+    } else {
+      // on your bumper: it leans on you and lets go again, and never in a bend
+      o.ds = -4.6;
+      if (open && sin(P.time * 0.9 + u.phase * 2) > -0.2) o.push = 2.5;
+    }
+  }
+  chase(dt) {
+    super.chase(dt);
+    if (!this.stopped) this.corner(dt);
+  }
+  /**
+   * In a hairpin the one behind you puts its nose in on the inside of your tail, and turns you round. It needs room there: whoever
+   * is down in the drain, or close to it, leaves none, and otherwise the wheel the other way holds the car (as in js/tactics.js).
+   */
+  corner(dt) {
+    const { camp, police: P } = this,
+      b = camp.body,
+      { dir } = this;
+    if (this.rest > 0) this.rest -= dt;
+    if (this.shove > 0) {
+      this.shove -= dt;
+      if (this.shove <= 0) this.judge = 2.4;
+      if (b.speed < 7) return;
+      const against = clamp(-b.steer * this.turn, 0, 1);
+      b.loose = max(b.loose, 0.8 * (1 - 0.7 * against));
+      b.r += this.turn * 36 * (1 - 1.25 * against) * dt;
+      b.w -= this.turn * 8 * (1 - against) * dt;
+      b.u *= 1 - SCRUB * (1 - 0.7 * against) * dt; // sideways it loses its speed
+      return;
+    }
+    if (this.judge > 0) {
+      if (cos(b.psi) * dir < 0.7) b.u *= 1 - SCRUB * dt; // across the road the engine is no use
+      if ((this.judge -= dt) > 0) return;
+      const kept = b.speed > 5 && cos(b.psi) * dir > 0.75;
+      P.wire.tell('turned', kept);
+      camp.E.pop(kept ? 'You held it' : 'Turned round', kept ? 'skill' : 'bad');
+      return;
+    }
+    let u = null;
+    const g = this.rest > 0 || camp.tools.jam > 0 || b.speed < 8 ? null : GUTTERS.find(g => b.s < g.to + 24 && b.s > g.from + 12);
+    if (g && camp.gutter.i < 0 && half(b.s, g.side) - g.side * b.lat > ROOM) for (const x of this.units) if (this.close(x)) u = x;
+    this.hold = u ? this.hold + dt : max(0, this.hold - dt * 2);
+    if (!u) {
+      if (!this.hold) this.told = 0;
+      return;
+    }
+    this.turn = g.side * dir;
+    if (!this.told && this.hold > 0.15) {
+      this.told = 1;
+      P.wire.tell('corner', this.turn, u.h);
+      camp.E.P.sfx?.('radio', 0.7);
+    }
+    if (this.hold < HOLD || b.s > g.to - 9) return; // not before you could have been in the drain
+    this.hold = this.told = 0;
+    this.shove = SHOVE;
+    this.rest = REST;
+    camp.E.P.sfx?.('hit', 0.6);
+    camp.E.pop('Counter-steer', 'bad');
+  }
+  /** Right behind you, close enough to reach your tail */
+  close(u) {
+    const d = this.ahead(u.h);
+    return this.after(u) && d < -1.5 && d > -8;
+  }
+  /** Over: they let go, and roll on */
+  home(u, dt) {
+    if (u.h.unlit) return; // still waiting
+    super.home(u, dt);
+    if (u.still || u.with || u.h.out) return;
+    u.goal.s = u.h.s + 60 * this.dir;
+    u.goal.dir = this.dir;
+    u.h.order.fix = -2.3 * this.dir;
+  }
+  hud(o) {
+    super.hud(o);
+    if (o.text !== 'Police chase') return o;
+    if (this.hold > 0.15 || this.shove > 0) {
+      o.text = this.shove > 0 ? 'Counter-steer' : 'At your rear corner';
+      o.sub = this.shove > 0 ? '' : 'Take the drain';
+      o.k = this.shove > 0 ? 1 : this.hold / HOLD;
+      return o;
+    }
+    // how far off they are: what a drain has won you
+    let near = 1e9;
+    for (const u of this.units) if (this.after(u)) near = min(near, u.h.gap);
+    o.sub = near > 900 ? '' : near < 12 ? 'Right behind you' : `${Math.round(near / 5) * 5} m behind you`;
+    return o;
+  }
+}
+/** The race of an event with `hill` */
+export const onThePass = (camp, ev) => new Down(camp, ev);
