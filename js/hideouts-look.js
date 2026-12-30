@@ -262,7 +262,7 @@ function deck(p, P) {
       B = at(b, half + 0.3, 0.0),
       C = at(b, wb + 0.3, 0.0),
       D = at(a, wa + 0.3, 0.0),
-      up = P.side < 0 ? [B, A, D, C] : [A, B, C, D];
+      up = P.side < 0 ? [A, B, C, D] : [B, A, D, C];
     m.quad(...up);
     m.set('#2a2832')
       .quad(at(a, wa + 0.3, -0.9), at(b, wb + 0.3, -0.9), C, D)
@@ -270,7 +270,7 @@ function deck(p, P) {
     // painted lines across the bay
     if (abs(x + 1.1) < FULL + 5)
       m.set('#c8c4b8', 0.05).quad(
-        ...(P.side < 0
+        ...(P.side > 0
           ? [at(a + 0.3, wa - 0.35, 0.015), at(a, wa - 0.35, 0.015), at(a, wa - 0.22, 0.015), at(a + 0.3, wa - 0.22, 0.015)]
           : [at(a, wa - 0.35, 0.015), at(a + 0.3, wa - 0.35, 0.015), at(a + 0.3, wa - 0.22, 0.015), at(a, wa - 0.22, 0.015)]),
       );
@@ -364,9 +364,9 @@ const LOOKS = {
       p.put(x, mid);
       m.set(c, 0.03, 0.15).box(0, 0.14, 0, 3.16, h, 0.46);
       // door and window to the street, warm light behind them
-      m.set('#2a1812', 0, 0.2).box(-0.85, 0.14, 0.02, 0.95, 2.05, 0.5);
+      m.set('#2a1812', 0, 0.2).box(-0.85, 0.14, 0.02, 0.95, 2.05, 0.5, 'df');
       m.set('#ffbe68', 1.3).box(-0.85, 1.2, 0.04, 0.6, 0.75, 0.5, 'lrtdf');
-      m.set('#241612').box(0.75, 0.95, 0.02, 1.35, 1.05, 0.5);
+      m.set('#241612').box(0.75, 0.95, 0.02, 1.35, 1.05, 0.5, 'df');
       m.set(i % 2 ? '#ff9a6a' : '#ffd890', 1.4).box(0.75, 1.02, 0.04, 1.2, 0.9, 0.5, 'lrtdf');
       m.set('#1a1214');
       for (const k of [-0.4, 0, 0.4]) m.box(0.75 + k, 1.02, 0.31, 0.05, 0.9, 0.03, '');
@@ -384,6 +384,15 @@ const LOOKS = {
         m.set('#15121a').box(1.5, h - 0.28 - hh + 0.75, 0.59, 0.56, hh + 0.06, 0.05, 'b');
       }
       m.set('#e8e0d0', 0.04).box(-0.25, 0.14, 0.42, 0.34, 0.5, 0.24);
+      // the back, to the lane: a kitchen door with a lamp over it, a fan and its pipe, beer crates
+      m.set('#1d1418', 0, 0.2).box(0.8, 0.14, -0.26, 0.86, 2.0, 0.06, '');
+      m.set('#ffc070', 1.2).box(0.8, 1.35, -0.3, 0.5, 0.55, 0.03, '');
+      m.set('#1d1418').box(0.8, 1.6, -0.32, 0.5, 0.04, 0.03, '');
+      m.set('#ffdca0', 2.6).box(0.8, 2.26, -0.34, 0.24, 0.12, 0.16, '');
+      m.set('#7a7884', 0.04, 0.4).box(-0.75, 1.55, -0.3, 0.6, 0.6, 0.16, '');
+      m.set('#23202a').box(-0.75, 1.63, -0.39, 0.44, 0.44, 0.02, '');
+      m.set('#7a7884', 0.04, 0.4).box(-0.75, 2.15, -0.3, 0.16, h - 1.9, 0.14, '');
+      for (let k = 0; k <= i % 3; k++) m.set(k % 2 ? '#e8b428' : '#c23a2c', 0.08).box(-0.7, 0.14 + k * 0.32, -0.42, 0.44, 0.29, 0.34, '');
     }
     // the gates of the lane at both ends, its name over them, and lanterns on a line between
     for (const e of [-1, 1]) {
@@ -472,7 +481,9 @@ const LOOKS = {
       m.bar([w / 2 - 0.2, y0, -0.22], [-w / 2 + 0.2, y0 + h, -0.22], 0.07);
     }
     for (const y of [2.9, 5.0]) (m.set('#6a6676', 0.02, 0.4), p.wall(-SCREEN, SCREEN, mid + 0.5, y, 0.06, 0.55, ''));
-    p.put(-3, mid).set('#ffcf80', 2.4).box(0, 2.75, -0.5, 0.5, 0.07, 0.1, '');
+    for (const x of [-5.5, 0, 5.5]) p.put(x, mid).set('#ffcf80', 2.6).box(0, 2.75, -0.5, 0.7, 0.07, 0.1, '');
+    for (const x of [-3, 3.2])
+      p.put(x, mid).set('#8a5a30', 0.04).box(0, 0, -0.42, 1.5, 0.9, 0.4, '').set('#c8a878', 0.06).box(0, 0.9, -0.42, 1.6, 0.06, 0.5, '');
   },
   works(p, P, S, mid) {
     const m = p.m;
@@ -691,6 +702,12 @@ const LOOKS = {
         for (let k = 0; k < 3; k++)
           m.set(['#d8c8a0', '#c86a5a', '#8ab0b8'][k], 0.1).box(-0.9 + k * 0.62, 0.9 + (k % 2) * 0.2, 0.24, 0.5, 0.7, 0.02, 'd');
       m.set('#c8a878', 0.03).box(0, 3.04, 0, 4.06, 0.14, 0.56, '');
+      // its back: ribs, a door with a small lit pane, a rain pipe, bins
+      m.set('#8a4c3a', 0.03).box(-1.9, 0.14, -0.24, 0.4, 2.9, 0.12, '').box(0, 0.14, -0.22, 4, 0.5, 0.06, '');
+      m.set(i % 2 ? '#2c4a44' : '#4a3a26', 0.05, 0.2).box(-0.6, 0.14, -0.25, 1.0, 2.1, 0.08, '');
+      m.set('#ffca7a', 1.3).box(-0.6, 1.55, -0.3, 0.6, 0.4, 0.03, '');
+      m.set('#6c7480', 0.04, 0.4).box(1.0, 0.14, -0.3, 0.12, 3.1, 0.12, '');
+      m.set(i % 2 ? '#3a6ab0' : '#c8b048', 0.06).cyl(0.45, 0.14, -0.42, 0.2, 0.23, 0.75, 9);
     }
     m.set('#5a5e6a', 0.02, 0.35);
     p.wall(-SCREEN, SCREEN, mid + 0.75, 3.32, 0.06, 1.15, '');

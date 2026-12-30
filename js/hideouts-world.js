@@ -10,6 +10,7 @@ import { GARAGE, DOOR, AT } from './garageroad.js';
 import { carve } from './districts/ramps.js';
 import { aside } from './seasons.js';
 import { nameOf } from './keys.js';
+import { lanes } from './finds.js';
 import * as H from './hideouts.js';
 import { signs, buildPlace, buildBase, buildThing } from './hideouts-look.js';
 
@@ -156,6 +157,7 @@ export function createHideouts(E, camp) {
       const { p, extra, top, mine, roof } = wrapped;
       if (p.extra === mine) p.extra = extra;
       if (p.top === roof) p.top = top;
+      p.hold = null;
       wrapped = null;
     }
     if (!path) return;
@@ -167,6 +169,10 @@ export function createHideouts(E, camp) {
     wrapped = { p: path, extra, top, mine, roof };
     path.extra = mine;
     if (roof) path.top = roof;
+    const { to } = H.shape(P);
+    // behind the screen with the car: it lets go little by little past the ends and as the car comes out
+    path.hold = (s, lat) =>
+      P.side * max(lat * P.side, min(to + 0.7 - max(0, abs(s - P.s) - H.SCREEN - 1) * 0.5, camp.body.lat * P.side + 0.3));
   }
 
   // ---------- falling ----------
@@ -282,6 +288,8 @@ export function createHideouts(E, camp) {
       if (h.open === v) return;
       h.open = v;
       if (!v) h.out();
+      lanes.length = 0;
+      if (v) for (const p of H.PLACES) if (p.road === 'roppongi') lanes.push([p.s, p.side]);
       for (const di in sets) dress(+di);
       if (v) dress(E.S.di);
       list();
@@ -484,7 +492,10 @@ export function createHideouts(E, camp) {
         const was = place;
         place = z ? P : null;
         if (was && !place) ((blown = false), (still = 0));
-        wrap(place && camp.path);
+        {
+          const w = E.worlds()[E.S.di]; // the path the cameras use is not always the one the cars use
+          wrap(place && (E.S.di < DOWN ? w.own || w.path : camp.path));
+        }
       }
       if (z === 2 && zone < 2) {
         // did anybody see you turn in?
