@@ -609,6 +609,7 @@ far.walls(b);
     itself = 1e9;
   for (let s = TUN; s <= L - TUN; s++) {
     ok(far.half(s) >= K.HALF - 1e-9 && path.room(s, 1) <= far.half(s), `width ${far.half(s)} at ${s}`);
+    ok((s <= TUN || s >= L - TUN) || (far.lanes(s) === 1 && near(far.lane(s), 2.1, 1e-9)), `${far.lanes(s)} lanes at ${s}: a lay-by is no second lane`);
     steep = Math.max(steep, Math.abs(far.grade(s, 0)));
     kink = Math.max(kink, Math.abs(far.grade(s + 1, 0) - far.grade(s, 0)));
     taper = Math.max(taper, Math.abs(far.half(s + 1) - far.half(s)));

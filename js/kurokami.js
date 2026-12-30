@@ -183,6 +183,7 @@ export const road = farRoad({
     return knots(TOP / sum(knots(1)));
   })(),
   zero: 0,
+  single: [TUN, LEN - TUN], // the lay-bys and the toll gate are no second lane: nobody overtakes in them
   more: [
     [TUN + 4, LEN - TUN - 4, HALF - IN_TUNNEL, 56],
     [PLACE.gate - 60, PLACE.gate + 60, 2.6, 34],
