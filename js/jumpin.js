@@ -161,8 +161,65 @@ export const KINDS = {
       voice: 'vee',
     }),
   },
+  // js/haulers.js, on the expressways and never downtown (js/mix.js)
+  lorry: {
+    ty: 'Flatbed lorry',
+    name: 'Lorry',
+    jp: '平ボディ',
+    colour: '#ffd27a',
+    lag: 1.8,
+    pace: 11.6,
+    top: 21,
+    corner: 7,
+    big: 4,
+    tall: 0.9,
+    roll: 1.7,
+    // pulls hard from low down in short gears, runs out of breath early, and the timber leans on it
+    spec: spec({
+      power: 150e3,
+      mass: 8100,
+      grip: 0.85,
+      drive: 'rwd',
+      drag: 1.7,
+      brake: 0.6,
+      steer: 1.2,
+      gears: [4, 7, 11, 15, 19, 23],
+      shift: 0.38,
+      redline: 2900,
+      voice: 'vee',
+    }),
+  },
+  coach: {
+    ty: 'Night bus',
+    name: 'Night bus',
+    jp: '夜行バス',
+    colour: '#a9b4ff',
+    lag: 1.3,
+    pace: 13.6,
+    top: 25,
+    corner: 7,
+    big: 7.4,
+    tall: 1.9,
+    roll: 1.25,
+    // the longest and heaviest there is, built for one long night: slow to answer, then it runs and runs
+    spec: spec({
+      power: 265e3,
+      mass: 13800,
+      grip: 0.83,
+      drive: 'rwd',
+      drag: 1.9,
+      brake: 0.55,
+      steer: 1.05,
+      gears: [6, 11, 17, 23, 29, 34],
+      shift: 0.5,
+      redline: 2600,
+      voice: 'vee',
+    }),
+  },
 };
-export const KIND_OF = Object.fromEntries(Object.entries(KINDS).map(([k, v]) => [v.ty, k]));
+/** Models that drive like a kind they are not named after */
+const LIKE = { Dekotora: 'truck', 'Flower van': 'kei' };
+export const KIND_OF = { ...Object.fromEntries(Object.entries(KINDS).map(([k, v]) => [v.ty, k])), ...LIKE };
 
 // ---------------------------------------------------------------- the challenges
 /** len: metres of road asked for. base: seconds on top of len / pace. For care: the g the load stands, braking and cornering */
@@ -179,6 +236,8 @@ export const TASKS = {
   sho: { len: 1250, base: 20, gates: 8, miss: 2, gap: 1.15 },
   hayashi: { len: 900, base: 40 },
   ichiro: { len: 1250, base: 45, brake: 0.25, turn: 0.33 },
+  genzo: { len: 1250, base: 34, gates: 8, miss: 2, gap: 1.15 },
+  natsuko: { len: 1900, base: 40, brake: 0.22, turn: 0.3 },
 };
 export const GATE_EVERY = 105, // metres between two pairs of cones
   STOP_SPEED = 2.5, // m/s: stopped enough

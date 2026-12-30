@@ -423,6 +423,7 @@ export class Ending {
       if (this.t < at || this.cars[i]) return;
       const x = E.traffic[i];
       if (!x) return;
+      this.camp.mix.bare(x);
       Object.assign(x, { on: true, s: me + ahead, lat, dir: -1, v: 15, own: 15, brake: 0 });
       x.o.group.visible = true;
       this.cars[i] = x;

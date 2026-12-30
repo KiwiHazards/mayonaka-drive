@@ -70,6 +70,7 @@ import { LastTrain } from './train.js';
 import { Gymkhana } from './gymkhana.js';
 import { Rewind } from './rewind.js';
 import { Replay } from './replay.js';
+import { Mix } from './mix.js';
 import { createGroove } from './bandleader.js';
 import { Seasons, wetOf } from './seasons.js';
 import { HotRace, band as hotBand } from './hotrace.js';
@@ -200,6 +201,7 @@ export class Campaign {
     this.rewind = new Rewind(this); // hold to go back (js/rewind.js)
     this.replay = new Replay(this); // film replays of an event, see js/replay.js
     this.takedown = new Takedown(this); // rivals pushed into traffic or a wall, see js/takedown.js
+    this.mix = new Mix(E, this); // night buses, lorries and scooters among the traffic (js/mix.js)
     this.groove = createGroove(this); // the band follows your driving (js/bandleader.js)
   }
   get on() {
@@ -265,6 +267,7 @@ export class Campaign {
   // ---------- coming and going ----------
   enterMode() {
     this.E.lighten();
+    this.mix.ready();
     const { S, U, rig } = this.E;
     this.mode = 'roam';
     S.camp = true;
@@ -278,6 +281,7 @@ export class Campaign {
   }
   leaveMode() {
     this.jump.abort();
+    this.mix.plain();
     this.tdrive.abort();
     this.school.leave();
     this.rewind.reset();
@@ -509,6 +513,7 @@ export class Campaign {
     if (ev.type === 'duel') this.put(ev.di, ev.s, -5.4, 0, ev.road);
     else if (ev.type === 'job') this.put(ev.di, ev.s, ev.kind === 'duel' ? -5.4 : -2.1, 0, ev.road);
     else this.put(ev.di, slot(n)[0], n ? slot(n)[1] : -2.1, 0, ev.road);
+    this.mix.plain(); // an event has the traffic it always had
     if (ev.dir < 0) {
       // down the mountain
       this.body.place(this.body.s, 2.2, 0, Math.PI);
@@ -1115,7 +1120,8 @@ export class Campaign {
     if (!dir) return;
     const from = this.road,
       branch = exits(from, dir)[1],
-      away = (this.jump.on || this.tdrive.on || this.school.on || (this.ev && this.ev.road !== branch)) && remote(branch), // a run through the city never strays up the mountain or out of town
+      away =
+        (this.jump.on || this.tdrive.on || this.school.on || (this.ev && this.ev.road !== branch)) && (remote(branch) || this.jump.kept), // (nor a borrowed lorry into the city) a run through the city never strays up the mountain or out of town
       to = pick(from, dir, b.lat, !this.free || !this.E.forks || away),
       di = ROAD[to].di,
       len = di < DOWN ? this.paths[di].len : ROAD[to].len,
@@ -1129,6 +1135,10 @@ export class Campaign {
     for (const t of this.E.traffic)
       if (t.on) {
         if (wasDown && t.road !== from) {
+          this.drop(t);
+          continue;
+        }
+        if (!this.mix.follow(t, to)) {
           this.drop(t);
           continue;
         }
@@ -1273,6 +1283,7 @@ export class Campaign {
   drop(t) {
     t.on = t.parked = false;
     t.o.group.visible = false;
+    this.mix?.bare(t);
   }
   clearTraffic(r) {
     if (town(this.E.S.di) === DOWN) return clearCity(this, r);
@@ -1295,7 +1306,8 @@ export class Campaign {
     for (const t of traffic) {
       if (!t.on) {
         if (t.taken || n >= max || Math.random() > dt * 3.2) continue;
-        const lane = LANE[(Math.random() * 4) | 0],
+        this.mix.wear(t, this.road);
+        const lane = this.mix.lane(t, LANE[(Math.random() * 4) | 0]),
           dir = lane < 0 ? 1 : -1,
           own = ((t.ty.kmh[0] + Math.random() * (t.ty.kmh[1] - t.ty.kmh[0])) / 3.6) * 1.12,
           slow = (dir === face && own < b.speed + 1) || dir !== face,
@@ -1309,9 +1321,12 @@ export class Campaign {
           this.rivals.some(r => Math.abs(this.local(r.g) - s) < 26 && Math.abs(r.lat - lane) < 2) ||
           this.ramps.kerb().some(o => Math.abs(o.lat - lane) < 1.6 && Math.abs(o.s - s) < 26) || // a slip road's car in the kerb lane
           this.police.tactics.keeps(lane) || // down which the heavy unit is coming
-          (this.hot && !this.hot.clear(s)) // a road block
-        )
+          (this.hot && !this.hot.clear(s)) || // a road block
+          this.mix.wrong(t, this.road, s, dir, face)
+        ) {
+          this.mix.bare(t);
           continue;
+        }
         Object.assign(t, {
           on: true,
           s,
@@ -1323,7 +1338,7 @@ export class Campaign {
           dir,
           brake: 0,
           ...hull(t),
-          mass: t.len > 8 ? 9500 : t.len > 6 ? 5200 : t.len < 3.6 ? 850 : 1350,
+          mass: t.ty.mass || (t.len > 8 ? 9500 : t.len > 6 ? 5200 : t.len < 3.6 ? 850 : 1350),
           yaw: 0,
           stun: 0,
           side: 0,

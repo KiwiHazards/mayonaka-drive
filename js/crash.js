@@ -25,6 +25,12 @@ export const HULL = {
   'Heavy unit': [5.1, 2.04, 0],
   'White bike': [2.22, 0.8, 0.01],
   'City bus': [10.63, 2.52, 0.03],
+  // js/haulers.js
+  'Night bus': [12.01, 2.52, 0.02],
+  'Flatbed lorry': [8.77, 2.26, -0.06],
+  Dekotora: [10.09, 2.51, 0.08],
+  'Flower van': [3.36, 1.43, 0.01],
+  Scooter: [1.86, 0.72, -0.02],
 };
 // a found car is the size of its model
 for (const f of FINDS) Object.defineProperty(HULL, f.car, { value: HULL[f.model] });

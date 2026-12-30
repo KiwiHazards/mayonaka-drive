@@ -65,6 +65,19 @@ const ICONS = {
     [15, 3, 3, 3, 0],
     [19, 3, 2, 3, 0],
   ],
+  lorry: [
+    [1, 1, 6, 8, 1],
+    [2, 2, 4, 3, 0],
+    [8, 6, 16, 3, 1],
+    [9, 2, 15, 1, 1],
+    [9, 4, 15, 1, 1],
+  ],
+  coach: [
+    [0, 0, 24, 9, 1],
+    [1, 2, 3, 4, 0],
+    [5, 2, 18, 2, 0],
+    [5, 6, 13, 1, 0],
+  ],
 };
 
 const mk = (tag, o = {}, ...kids) => {
@@ -484,7 +497,7 @@ export function createJumpin(E, camp) {
     camp.spots = [];
     camp.near = null;
     E.fx.clearMarkers();
-    E.forks?.show(S.di === DOWN || S.di < DOWN ? camp.road : null);
+    E.forks?.show(S.di <= DOWN && !api.kept ? camp.road : null);
     const g = way?.goal;
     if (!g || way.gates || (phase !== 'drop' && phase !== 'drive') || ROAD[g.road].di !== S.di) return;
     const p = pathOf(g.road),
@@ -717,12 +730,13 @@ export function createJumpin(E, camp) {
       if (!p || p.kind !== c.kind || taken.has(p.id)) {
         p = J.personFor(c.kind, done, turn + taken.size, last);
         if (taken.has(p.id)) p = J.PEOPLE.find(q => q.kind === c.kind && q.id !== p.id);
+        if (!p) continue; // the only driver of this kind sits in the other one
         who.set(c.t, p);
       }
       taken.add(p.id);
       c.person = p;
     }
-    return out;
+    return out.filter(c => c.person);
   }
   function choose(dt) {
     list = candidates();
@@ -946,7 +960,7 @@ export function createJumpin(E, camp) {
     const { rig, P } = E,
       b = body();
     if (vv > 1.2) {
-      rig.shake = max(rig.shake, min(0.5, vv * (took?.kind === 'truck' || took?.kind === 'bus' ? 0.06 : 0.045)));
+      rig.shake = max(rig.shake, min(0.5, vv * (took && J.KINDS[took.kind].spec.mass > 5000 ? 0.06 : 0.045)));
       P.sfx?.(vv > 3.5 ? 'hit' : 'scrape', clamp(vv / 14, 0.25, 1));
     } else if (b.speed > 8 && !(S.t - (camp.scr || 0) < 0.16)) {
       camp.scr = S.t;
@@ -1038,9 +1052,12 @@ export function createJumpin(E, camp) {
     proxy.car = null;
     took = null;
     c.taken = false;
-    if (camp.ramps.on || S.di > DOWN || !ROAD[camp.road]) return camp.drop(c);
+    if (camp.ramps.on || S.di > DOWN || !ROAD[camp.road] || !camp.mix.follow(c, camp.road)) return camp.drop(c);
     const lanes = face > 0 ? [-5.4, -2.1] : [2.1, 5.4],
-      lane = lanes.reduce((a, x) => (abs(x - b.lat) < abs(a - b.lat) ? x : a)),
+      lane = camp.mix.lane(
+        c,
+        lanes.reduce((a, x) => (abs(x - b.lat) < abs(a - b.lat) ? x : a)),
+      ),
       kmh = c.ty.kmh;
     Object.assign(c, {
       on: true,
@@ -1058,7 +1075,7 @@ export function createJumpin(E, camp) {
       mad: 0,
       side: 9,
       brake: 0,
-      mass: c.len > 8 ? 9500 : c.len > 6 ? 5200 : c.len < 3.6 ? 850 : 1350,
+      mass: c.ty.mass || (c.len > 8 ? 9500 : c.len > 6 ? 5200 : c.len < 3.6 ? 850 : 1350),
       ...hull(c),
     });
     if (S.di === DOWN) {
@@ -1283,6 +1300,10 @@ export function createJumpin(E, camp) {
     },
     get big() {
       return took ? J.KINDS[took.kind].big : 0;
+    },
+    /** A lorry or the night bus: not through the tunnels into the city */
+    get kept() {
+      return !!took && camp.mix.heavy(took.t);
     },
     get tall() {
       return took ? J.KINDS[took.kind].tall : 0;
