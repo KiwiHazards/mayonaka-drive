@@ -11,7 +11,7 @@ window.chaser = (C, S, o) => {
   if (q && m.q !== q) ((m.q = q), (m.easy = q.easy && Math.random() < w.easy));
   if (q && d > -4 && d < w.sees) {
     const way = m.easy ? q.easy : q.gap, v = q.easy && !m.easy ? w.narrow : w.through, off = Math.abs(C.body.lat - way.lat);
-    if (d < 118 || way.lat > -3.5) lane = way.lat; // the traffic waits further out than this
+    if (d < 175 || way.lat > -3.5) lane = way.lat; // the traffic waits further out than this
     top = Math.sqrt(v * v + 14 * Math.max(0, d - 24));
     if (d < 46 && off > way.wide / 2 - C.body.width / 2 + 0.25) top = Math.min(top, 5 + d * 0.35);
   }

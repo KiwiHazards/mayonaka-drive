@@ -88,10 +88,10 @@ export const words = b =>
   b.spikes
     ? `Narrow gap ${b.side < 0 ? 'left' : 'right'}, spikes ${b.side < 0 ? 'right' : 'left'}`
     : `Gap ${!b.side ? 'in the middle' : b.side < 0 ? 'on the left' : 'on the right'}`;
-/** The heat after so many metres: it goes up in even steps, and the last one well before the finish */
+/** The heat after so many metres: it goes up in even steps, and the last one well before the finish (`even`: over how much of the way) */
 export const heatAt = (hot, gone, dist) => {
   const [a, b] = hot.heat,
-    k = clamp((gone - hot.from) / ((dist - hot.from) * 0.8), 0, 0.9999);
+    k = clamp((gone - hot.from) / ((dist - hot.from) * (hot.even || 0.8)), 0, 0.9999);
   return min(b, a + Math.floor(k * (b - a + 1)));
 };
 /** What it costs a police car to go after somebody: d metres ahead of it, `others` already on him */

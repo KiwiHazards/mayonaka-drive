@@ -2590,6 +2590,7 @@ EVENTS.push(
       from: 900,
       how: 'behind',
       heat: [2, 5],
+      even: 0.97,
       blocks: [
         { at: 2450, side: 1, spikes: true },
         { at: 5870, side: 0 },
