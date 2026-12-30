@@ -10,6 +10,7 @@ import { GARAGE, DOOR, AT } from './garageroad.js';
 import { carve } from './districts/ramps.js';
 import { aside } from './seasons.js';
 import { nameOf } from './keys.js';
+import { TOUCH } from './thumbs.js';
 import { lanes } from './finds.js';
 import * as H from './hideouts.js';
 import { signs, buildPlace, buildBase, buildThing } from './hideouts-look.js';
@@ -376,7 +377,7 @@ export function createHideouts(E, camp) {
         return blown
           ? 'They saw you turn in'
           : camp.blackout.lamps
-            ? `Lights off (${nameOf('lamps')})`
+            ? `Lights off${TOUCH ? '' : ` (${nameOf('lamps')})`}`
             : zone < 2
               ? 'Further in'
               : camp.body.speed > H.STILL

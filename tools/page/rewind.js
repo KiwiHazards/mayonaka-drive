@@ -293,6 +293,7 @@ const SCEN = {
       C.put(0, 300, -2.1, 26);
       C.slideboost.on = true;
       C.half = () => 400;
+      C.hideouts?.set(false); // their walls too
       C.battle.update = () => {};
       C.clearTraffic();
       SCEN.boost.t0 = R.clock;

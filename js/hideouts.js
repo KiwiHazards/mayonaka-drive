@@ -15,7 +15,7 @@ export const PLACES = [
   { id: 'site', name: 'Building site', jp: '工事中', road: 'roppongi', s: 415, side: -1, look: 'site', thick: 0.3, deep: 12.05 },
   { id: 'stalls', name: 'Behind the stalls', jp: '屋台', road: 'roppongi', s: 1427, side: 1, look: 'stalls', thick: 0.95, deep: 12.05 },
   { id: 'lane', name: 'Lantern lane', jp: '横丁', road: 'roppongi', s: 1800, side: -1, look: 'lane', thick: 0.5, deep: 12.05 },
-  { id: 'lay', name: 'Emergency bay', jp: '非常駐車帯', road: 'shinjuku', s: 475, side: -1, look: 'lay', thick: 0.3, deep: 12.7 },
+  { id: 'lay', name: 'Emergency bay', jp: '非常駐車帯', road: 'shinjuku', s: 565, side: -1, look: 'lay', thick: 0.3, deep: 12.7 },
   { id: 'board', name: 'Behind the billboard', jp: '広告', road: 'shinjuku', s: 755, side: -1, look: 'board', thick: 0.5, deep: 12.7 },
   { id: 'works', name: 'Road works', jp: '道路工事', road: 'shinjuku', s: 1940, side: 1, look: 'works', thick: 1.0, deep: 12.7 },
   { id: 'boats', name: 'Boat yard', jp: '船置場', road: 'bay', s: 1840, side: 1, look: 'boats', thick: 2.3, deep: 14.4 },

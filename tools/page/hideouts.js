@@ -419,9 +419,9 @@ if (part === 'cost') {
       run(0.7);
       // the same moment with it and without it
       D.rig.snap = true;
-      for (let i = 0; i < 20; i++) D.frame(0.05, false);
+      for (let i = 0; i < 6; i++) D.frame(0.05, false);
       let o1, on, o2;
-      for (let i = 0; i < 4 && (!o1 || abs(o1[0] - o2[0]) > 0.5); i++) [o1, on, o2] = [false, true, false].map(v => (X.set(v), frame())); // nothing else came or went meanwhile
+      for (let i = 0; i < 3 && (!o1 || abs(o1[0] - o2[0]) > 0.5); i++) [o1, on, o2] = [false, true, false].map(v => (X.set(v), frame())); // nothing else came or went meanwhile
       const both = [o1.map((x, i) => (x + o2[i]) / 2), on];
       X.set(true);
       const more = both[1][0] - both[0][0],
