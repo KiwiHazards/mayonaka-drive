@@ -230,6 +230,24 @@ const SCEN = {
     },
     must: () => (C.hot.k > 2 || C.hot.up === 2) || `no road block in the stretch: ${C.hot.phase} ${C.hot.k} ${C.hot.up} ${((C.hot.now?.at || 0) - C.gone).toFixed(0)} m v ${b.speed.toFixed(0)}`,
   },
+  // the chase down the mountain pass (js/passchase.js): on the run to a hairpin, its bend and the push at the rear corner
+  passchase: {
+    setup: event('hot7', () => {
+      for (let i = 0; i < 1200 && C.hot.phase < 2; i++) {
+        lane(2.1, 12)();
+        one();
+      }
+      b.place(1660, 2.2, 21, Math.PI);
+      C.hot.aim();
+      C.hot.units.filter(u => u.busy && u.kind === 1).forEach((u, i) => C.hot.out(u, 'pass', 1668 + 9 * i, 2.1, 21));
+      SCEN.passchase.near = 0;
+    }),
+    pilot: () => {
+      SCEN.passchase.near += C.hot.units.some(u => u.busy && u.h.gap < 10) ? 1 : 0;
+      lane(2.1, b.s < 1600 && b.s > 1500 ? 11 : 20)();
+    },
+    must: () => (SCEN.passchase.near > 60 && b.s < 1620) || `nobody near: ${SCEN.passchase.near}, s ${b.s.toFixed(0)}`,
+  },
   // a takedown in the stretch (js/takedown.js): the rival is held beside the car, then shoved into the wall with the keys,
   // so the push, the count, the fans and the slow shot all happen again from the same keys
   racedown: {

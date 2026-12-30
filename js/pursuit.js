@@ -24,11 +24,14 @@
 // What kind of thing it is (js/police.js KIND): h.margin, metres it leaves beside others; h.slim, narrow enough to ride between two lanes; h.frail,
 // one touch and it is out: it rolls to the kerb and stands; h.tough, how much less a blow hurts it
 // Real rules apply: grip limits its corners, it brakes for them and for traffic, it can be blocked, spun, wrecked, and it overshoots.
-import { clamp } from './kit.js';
+import { clamp, lean } from './kit.js';
 import { Body, accel } from './drive.js';
 import { box, collide } from './crash.js';
 import { ROAD, DOWN, SWAP, WALL, FORK, town, crossAt, exits, reproject } from './net.js';
 import { GARAGE, DOOR } from './garageroad.js';
+import { PASS, walls as passWalls, grade } from './passroad.js';
+import { GUTTERS } from './gutter.js';
+import { lineAt } from './passdrive.js';
 import { TUN } from './road.js';
 import * as slip from './onramps.js';
 import { contact as cityContact, clearView } from './city.js';
@@ -40,6 +43,9 @@ const { sin, cos, abs, min, max, hypot, sqrt, sign, atan2, PI } = Math,
   LINES = [-6.3, -4.9, -3.4, -1.7, 0, 1.7, 3.4, 4.9, 6.3],
   BETWEEN = [-3.75, 3.75], // the gaps between two lanes, for something narrow
   FAR = 210, // how far anyone sees on an open road
+  KEEP = [-3.4, -2.3, -1.1, 0, 1.1, 2.3, 3.4], // places across the mountain pass, one lane each way
+  RAIL = 0.45, // metres a car leaves to the edge there
+  DRAIN = 1.6, // and to the edge beside a drain: those are not for them (js/gutter.js)
   sg = x => (x < 0 ? -1 : 1),
   wrap = a => a - Math.round(a / (2 * PI)) * 2 * PI;
 
@@ -62,7 +68,7 @@ function locate(road, s, lat, out) {
 function bend(road, s) {
   const p = ROAD[road].path;
   if (ROAD[road].ramp) return s < 5 || s > p.len - 5 ? 0 : p.curve(s);
-  if (p.open) return 0;
+  if (p.open || (p.dead && s > p.len - 5)) return 0;
   if (s < 5 || s > p.len - 5) return 1 / 200;
   const at = q => {
     const i = q | 0;
@@ -81,7 +87,7 @@ function alongView(road, s0, s1, far = FAR) {
   let turn = 0;
   for (let i = 0; i < n; i++) turn += bend(road, a + ((i + 0.5) * d) / n) * (d / n);
   const mid = (s0 + s1) / 2,
-    tunnel = p.open ? p.top(mid) < 20 : mid < TUN || mid > p.len - TUN;
+    tunnel = p.open ? p.top(mid) < 20 : mid < TUN || (mid > p.len - TUN && !p.dead);
   return (abs(turn) * d) / 8 < (tunnel ? 6.5 : 13);
 }
 const V0 = { x: 0, z: 0, a: 0 },
@@ -199,10 +205,24 @@ export class Chaser extends Body {
   }
   half() {
     const R = ROAD[this.road];
-    if (R.ramp) return R.half(this.s, sg(this.lat));
+    if (R.ramp || R.di === PASS) return R.half(this.s, sg(this.lat));
     if (R.di === DOWN || this.camp.E.defs[R.di].kind === 'street') return WALL;
     const t = max(1 - clamp((this.s - TUN + 24) / 30, 0, 1), clamp((this.s - (R.len - TUN) + 6) / 30, 0, 1));
     return 8.15 + (WALL - 8.15) * t;
+  }
+
+  /** On the mountain pass: how far out a car may drive to that side between here and x metres on, clear of the rail and of the drains */
+  brim(side, x) {
+    let most = 9;
+    const R = ROAD[this.road];
+    for (let i = 0; i < 4; i++) {
+      const s = this.s + (x * i) / 3;
+      most = min(most, R.half(s, side) - RAIL - this.width / 2);
+    }
+    for (const g of GUTTERS)
+      if (g.side === side && max(this.s, this.s + x) > g.from - 8 && min(this.s, this.s + x) < g.to + 8)
+        most = min(most, R.half((g.from + g.to) / 2, side) - DRAIN - this.width / 2);
+    return max(0, most);
   }
 
   // ---------- eyes ----------
@@ -230,7 +250,7 @@ export class Chaser extends Body {
       }
     // in a race they have joined, those they are not after
     const hot = this.camp.hot;
-    if (hot) for (const q of this.camp.rivals) this.near(this.camp.local(q.g), q.lat, q.v, q.len, q.wid);
+    if (hot) for (const q of this.camp.rivals) this.near(hot.place(q), q.lat, hot.speed(q), q.len, q.wid);
     // those on the slip roads
     if (R.di === this.camp.E.S.di)
       for (const c of this.camp.ramps.cars) if (R.ramp === c.X || R.ring) this.see(c.cs, c.v, c.t.len, c.t.wid || 1.75);
@@ -269,7 +289,7 @@ export class Chaser extends Body {
       R = ROAD[this.road],
       face = this.face,
       ld = clamp(abs(this.u) * 0.75, 7, 40),
-      grip = this.spec.grip * G * 0.85 * (0.75 + 0.25 * this.skill) * (1 - 0.18 * this.wet);
+      grip = this.spec.grip * G * (R.di === PASS ? 0.96 : 0.85) * (0.75 + 0.25 * this.skill) * (1 - 0.18 * this.wet); // the pass is their training ground
     let d = face,
       want = o.top,
       near = false,
@@ -319,6 +339,15 @@ export class Chaser extends Body {
       lat = this.aim.lat;
       want = min(want, -r);
     }
+    const pass = R.di === PASS;
+    if (pass) {
+      // one lane each way: the line through the bends, and beside its target only when it is there. Never off the edge or into a drain
+      if (o.fix < 50)
+        lat = o.fix; // js/passchase.js
+      else if (!(near && abs(T.s - this.s) < 16 && d === T.dir)) lat = lineAt(this.s + d * ld);
+      lat = clamp(lat, -this.brim(-1, d * ld), this.brim(1, d * ld));
+      near = true;
+    }
     if ((this.eye -= dt) <= 0) {
       this.eye = 0.12 + 0.1 * (1 - this.skill);
       this.to = this.line(d, lat, near);
@@ -326,14 +355,15 @@ export class Chaser extends Body {
     if (way && way.calm) want = min(want, way.calm);
     // bends
     if (!R.path.open || R.ramp)
-      for (let i = 1; i < 6; i++) {
+      for (let i = pass ? 0 : 1; i < 6; i++) {
         const x = (i * i * ld) / 6,
-          k = abs(bend(this.road, this.s + d * x));
-        if (k > 1e-4) want = min(want, sqrt((grip / k) * this.late + 2 * 6 * x));
+          c = bend(this.road, this.s + d * x),
+          k = pass ? abs(c / max(0.5, 1 - c * this.lat)) : abs(c); // on so tight a road the inside is a tighter bend
+        if (k > 1e-4) want = min(want, sqrt((grip / k) * (pass ? min(this.late, 1) : this.late) + 2 * (pass ? 6 : 6) * x));
       }
     want = min(want, this.flat > 0 ? min(o.top, 19) : o.top);
     this.aim.s = this.s + d * ld;
-    this.aim.lat = this.to;
+    this.aim.lat = pass ? clamp(this.to, -this.brim(-1, d * 12), this.brim(1, d * 12)) : this.to;
     this.keen = want;
     return min(want, this.room(d));
   }
@@ -342,11 +372,16 @@ export class Chaser extends Body {
     this.narrow = !!ROAD[this.road].ramp;
     const home = want ?? (this.narrow ? 0 : -3.4 * d),
       v = abs(this.along());
+    const pass = ROAD[this.road].di === PASS,
+      lines = pass ? KEEP : LINES,
+      left = pass ? this.brim(-1, d * 24) : 0,
+      right = pass ? this.brim(1, d * 24) : 0;
     let best = 1e9,
       to = this.to;
-    for (let i = want === null ? 0 : -1, n = LINES.length + (this.slim ? 2 : 0); i < n; i++) {
-      const l = i < 0 ? want : (LINES[i] ?? BETWEEN[i - LINES.length]);
+    for (let i = want === null ? 0 : -1, n = lines.length + (this.slim ? 2 : 0); i < n; i++) {
+      const l = i < 0 ? want : (lines[i] ?? BETWEEN[i - lines.length]);
       if (i >= 0 && this.narrow && abs(l) > 2.4) continue;
+      if (i >= 0 && pass && (l < -left || l > right)) continue;
       let c = abs(l - home) * (want === null ? 0.35 : 0.9) + abs(l - this.lat) * 0.25 + (near ? 0 : l * d > 0 ? 1 + l * d * 0.3 : 0);
       for (let k = 0; k < obs; k++) {
         const o = OB[k],
@@ -471,6 +506,11 @@ export class Chaser extends Body {
             : max(dv / dt, -min(p.brake * 9, mu));
     }
     this.brake = ax < -2 && want >= 0 ? 1 : 0;
+    // the hill pulls: what the engine or the brakes have left makes up for it
+    if (ROAD[this.road].di === PASS && (abs(u) > 0.3 || want !== 0)) {
+      const pull = -G * grade(this.s, this.lat) * cos(this.psi);
+      if (want - u > 0.5 || want < 0) ax += pull;
+    }
     const side = mu * sqrt(max(0.3, 1 - (ax / mu) ** 2 * 0.7)) * (loose ? 0.45 : 1),
       most = (side * 0.94) / max(abs(u), 3);
     if (loose) {
@@ -532,7 +572,9 @@ export class Chaser extends Body {
   step(dt) {
     const { S } = this.camp.E,
       R = ROAD[this.road],
-      tunnel = R.ramp ? R.path.top(clamp(this.s, 0, R.path.len)) < 20 : !R.path.open && (this.s < TUN || this.s > R.len - TUN);
+      tunnel = R.ramp
+        ? R.path.top(clamp(this.s, 0, R.path.len)) < 20
+        : !R.path.open && (this.s < TUN || (this.s > R.len - TUN && !R.path.dead));
     this.age += dt;
     this.wet = tunnel ? 0 : S.rain;
     let want = 0,
@@ -575,7 +617,7 @@ export class Chaser extends Body {
     const n = max(1, Math.ceil((this.speed * dt) / 0.6));
     for (let i = 0; i < n; i++) {
       this.drive_(dt / n, steer, want);
-      this.walls_();
+      this.walls_(dt);
       const to = slip.move(this, this.road);
       if (to) {
         this.road = to;
@@ -597,7 +639,7 @@ export class Chaser extends Body {
           : sight(this.road, this.s, this.lat, me.road, me.s, me.lat, this.far) && (!this.eyes || this.eyes(this));
     }
   }
-  walls_() {
+  walls_(dt = 0) {
     const R = ROAD[this.road],
       side = sg(this.lat),
       half = this.half(),
@@ -606,6 +648,18 @@ export class Chaser extends Body {
     if (fallen) this.wall(fallen.v);
     if (slipped !== undefined) {
       if (slipped) this.wall(slipped.v);
+      return;
+    }
+    if (R.di === PASS) {
+      const h = passWalls(this);
+      if (h) this.wall(h.v);
+      // knocked towards a drain it steps back out of it at once: those are the player's
+      if (!this.out)
+        for (const g of GUTTERS) {
+          if (this.s < g.from || this.s > g.to) continue;
+          const over = g.side * this.lat + this.width / 2 - R.half(this.s, g.side) + 1.3;
+          if (over > 0) this.lat -= g.side * min(over, 2.5 * dt);
+        }
       return;
     }
     if (R.di === DOWN) {
@@ -640,7 +694,12 @@ export class Chaser extends Body {
     if (v > 6) this.spun = max(this.spun, 0.4 + v * 0.05);
     this.noise(v);
     const { fx } = this.camp.E;
-    if (this.gap < 120 && v > 3) fx.dust(tmp().set(this.cs.x, 0.4, this.cs.z), clamp(v / 14, 0.2, 1));
+    if (this.gap < 120 && v > 3) fx.dust(tmp().set(this.cs.x, 0.4 + this.level, this.cs.z), clamp(v / 14, 0.2, 1));
+  }
+  /** How high the road lies under it, where that matters: the mountain pass */
+  get level() {
+    const R = ROAD[this.road];
+    return R.di === PASS ? R.path.y(this.s) : 0;
   }
   /** A crash heard from where the player is */
   noise(v) {
@@ -656,9 +715,10 @@ export class Chaser extends Body {
     this.v = this.u; // for traffic, which looks at v * dir along the heading
     if (!seen) return;
     const k = R.ramp ? R.path.slope(clamp(this.s, 0, R.path.len)) : 0;
-    g.position.set(this.cs.x, k || R.ramp ? R.path.y(clamp(this.s, 0, R.path.len)) : 0, this.cs.z);
+    g.position.set(this.cs.x, k || R.ramp ? R.path.y(clamp(this.s, 0, R.path.len)) : this.level, this.cs.z);
     g.rotation.order = 'YXZ';
     g.rotation.set(k ? atan2(k * cos(this.psi), 1) : 0, -this.cs.h, k ? atan2(-k * sin(this.psi), 1) : 0);
+    if (R.di === PASS) lean(g, R.path, this.s, this.lat, this.psi);
     g.updateMatrixWorld(true);
     pose_.dt = dt;
     pose_.t = S.t;
@@ -684,7 +744,7 @@ export class Chaser extends Body {
     }
     if (this.out && !this.frail && (this.smoke -= dt) <= 0 && this.gap < 150) {
       this.smoke = 0.35;
-      this.camp.E.fx.steam?.(this.cs.x + sin(this.cs.h) * 1.7, 0.95, this.cs.z - cos(this.cs.h) * 1.7);
+      this.camp.E.fx.steam?.(this.cs.x + sin(this.cs.h) * 1.7, 0.95 + this.level, this.cs.z - cos(this.cs.h) * 1.7);
     }
   }
 }
@@ -805,6 +865,7 @@ export function hunt(camp, dt) {
         answer(o, turn, c ? c.v : 0, 'mate');
       }
     if (h.on) {
+      if (ROAD[h.road].di === PASS) passWalls(h); // so narrow a road: a push from somebody may have put it over the rail
       h.locate();
       h.pose(dt);
     }

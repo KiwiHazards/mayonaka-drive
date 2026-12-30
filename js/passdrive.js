@@ -179,6 +179,8 @@ const LINE = (() => {
   }
   return out;
 })();
+/** Where that line lies across the road at s */
+export const lineAt = s => LINE[slot(s)];
 /** Ready a rival, just made by the campaign, for this road */
 export function passRival(r, ev, wet) {
   const dir = ev.dir || 1,
