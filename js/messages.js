@@ -180,6 +180,15 @@ export const TEXT = {
     'The new springs are in. It is no kinder. I like it for that.',
     ['The customs men know your name now. They ask how you did.', 'Something came for you in the last crate. It is at your garage.'],
   ),
+  natsuki: say(
+    ['Shirase. I read notes for a living once. You are not in them.', 'I wrote you in this morning. Fast right, do not follow.'],
+    ['Shirase here. I had you at page four and then you were gone.', 'I read it back twice. The notes were right. You lifted.'],
+    ['I walked the stage they never ran. It is a tea field now.', 'The marks for the start are still on the road. I sat there a while.'],
+    'Same stage, new notes. I have written them in ink this time. Come?',
+    'I called the corner and then I did not listen. It is lonely, being both.',
+    'I turned two pages at once. My old driver would have laughed.',
+    ['I have closed the notebook. The last page is only your name.', 'The team left me a box of spares. Half of it is at your garage.'],
+  ),
   sayo: say(
     ['It is Sayo. The city was very quiet after you went by.', 'I stayed until the moon moved. I am not used to being second.'],
     ['I waited at the line for you. Not long.', 'Long enough to wonder if you would come back. Come back.'],
@@ -227,6 +236,7 @@ export const PLACE = {
   isao: loop(0, 940, 4600, 0.3),
   chiaki: loop(1, 1280, 5600, 0.3),
   kuga: loop(2, 1400, 5400, 0.3),
+  natsuki: loop(1, 700, 4800, 0.3),
   haruka: { like: 'pass5' },
 };
 /** How close to the limit they corner in the first rematch, and how much more after each one won. The same number asks less downtown and on the pass */

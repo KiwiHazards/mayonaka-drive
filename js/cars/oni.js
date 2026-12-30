@@ -357,7 +357,13 @@ export default {
               ]),
         );
         for (const s of [-1, 1])
-          card(m, [x + s * w, top[1] + h, top[2]], [x + s * w, end[1] + 0.012, end[2]], [x + s * w, end[1] - 0.01, end[2]], [x + s * w, top[1] - 0.01, top[2]]);
+          card(
+            m,
+            [x + s * w, top[1] + h, top[2]],
+            [x + s * w, end[1] + 0.012, end[2]],
+            [x + s * w, end[1] - 0.01, end[2]],
+            [x + s * w, top[1] - 0.01, top[2]],
+          );
         m.set('#030304', 0, 0.1);
         card(
           m,
@@ -509,7 +515,8 @@ export default {
           st('#050506', 0, 0.7);
           m.box(0, 0.12, 0.006, 0.16, 0.05, 0.004, '');
           st('#e6e2d8', 0.5);
-          for (let j = 0; j < 2; j++) for (let i = 0; i < 5; i++) m.box(-0.056 + i * 0.028, 0.108 + j * 0.024, 0.009, 0.02, 0.016, 0.001, '');
+          for (let j = 0; j < 2; j++)
+            for (let i = 0; i < 5; i++) m.box(-0.056 + i * 0.028, 0.108 + j * 0.024, 0.009, 0.02, 0.016, 0.001, '');
         });
         // the cage: a tube up each screen pillar
         st('#b8b8c0', 0.08, 0.7);

@@ -572,6 +572,24 @@ const R = {
     parts: { engine: 2, turbo: 1, tyres: 2, brakes: 2, suspension: 2 },
     from: 4,
   },
+  // who read the notes for the works team until the class was struck out (js/cars/oni.js): in no event
+  natsuki: {
+    ...rival(
+      'Natsuki Shirase',
+      '白瀬夏希',
+      'Night Stage',
+      'oni',
+      4,
+      2,
+      0,
+      0,
+      0.95,
+      'I read the notes for the driver who never got to start. Now I read them to myself. Left four, tightens.',
+      'You were not in my notes at all. I will have to write that corner again.',
+    ),
+    parts: { engine: 1, tyres: 2, brakes: 1, suspension: 1 },
+    from: 4,
+  },
 };
 export const RIVALS = Object.fromEntries(Object.entries(R).map(([id, r]) => [id, { id, ...r }]));
 

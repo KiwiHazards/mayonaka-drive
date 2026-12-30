@@ -292,7 +292,10 @@ export default {
         const q = S.axles[1],
           lid = grow => {
             const a = S.arch + 0.03 + grow;
-            return [uz(q - a, q + a, coarse ? 8 : 16), u => S.hub + (S.arch + 0.02 + grow) * (1 - Math.min(1, Math.abs(S.out(u)[1] - q) / a) ** 5) ** 0.2];
+            return [
+              uz(q - a, q + a, coarse ? 8 : 16),
+              u => S.hub + (S.arch + 0.02 + grow) * (1 - Math.min(1, Math.abs(S.out(u)[1] - q) / a) ** 5) ** 0.2,
+            ];
           };
         m.set(...CUT);
         sheet(sx, lid(0.012)[0], S.sill - 0.004, lid(0.012)[1], 0.016);
@@ -325,7 +328,13 @@ export default {
           hf = 0.2;
         k.hi();
         for (const o of [-0.011, 0.011])
-          card(m, [sx * (xf + o), y0(z0), z0], [sx * (xf + o), y0(z1), z1], [sx * (xf + o), y0(z1) + hf, z1 + 0.05], [sx * (xf + o), y0(z1) + hf, z1 - 0.34]);
+          card(
+            m,
+            [sx * (xf + o), y0(z0), z0],
+            [sx * (xf + o), y0(z1), z1],
+            [sx * (xf + o), y0(z1) + hf, z1 + 0.05],
+            [sx * (xf + o), y0(z1) + hf, z1 - 0.34],
+          );
         m.quad(
           ...(sx > 0
             ? [
@@ -341,7 +350,13 @@ export default {
                 [-xf - 0.011, y0(z1) + hf, z1 + 0.05],
               ]),
         );
-        card(m, [sx * xf, y0(z1), z1], [sx * (xf - 0.011), y0(z1), z1], [sx * (xf - 0.011), y0(z1) + hf, z1 + 0.05], [sx * (xf + 0.011), y0(z1) + hf, z1 + 0.05]);
+        card(
+          m,
+          [sx * xf, y0(z1), z1],
+          [sx * (xf - 0.011), y0(z1), z1],
+          [sx * (xf - 0.011), y0(z1) + hf, z1 + 0.05],
+          [sx * (xf + 0.011), y0(z1) + hf, z1 + 0.05],
+        );
       });
       // the wing: one plank from fin to fin, a strip turned up along its back edge
       const xw = S.xi(2.1) * 0.95,
@@ -374,7 +389,13 @@ export default {
         }
       }
       m.set('#030304', 0, 0.1);
-      card(m, [-w + 0.014, A[1] + h - 0.012, A[2] - 0.002], [w - 0.014, A[1] + h - 0.012, A[2] - 0.002], [w - 0.014, A[1] + 0.006, A[2] - 0.002], [-w + 0.014, A[1] + 0.006, A[2] - 0.002]);
+      card(
+        m,
+        [-w + 0.014, A[1] + h - 0.012, A[2] - 0.002],
+        [w - 0.014, A[1] + h - 0.012, A[2] - 0.002],
+        [w - 0.014, A[1] + 0.006, A[2] - 0.002],
+        [-w + 0.014, A[1] + 0.006, A[2] - 0.002],
+      );
       k.hi();
       card(m, [-w, A[1] + h, A[2]], [w, A[1] + h, A[2]], [w, A[1] + h - 0.012, A[2]], [-w, A[1] + h - 0.012, A[2]]);
       // the engine cover either side of it: dark slats across the deck

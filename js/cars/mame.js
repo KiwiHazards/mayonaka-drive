@@ -49,7 +49,19 @@ export default {
     jp: 'ワークス800ツインカムターボ',
     price: 3900000,
     desc: 'Hoshi built it for a one-make series that the insurers stopped after two rounds. It does not fit. It was made to fit.',
-    stats: { kw: 126, kg: 665, grip: 1.28, top: 252, aero: 0.3, brake: 1.25, slide: 0.7, turbo: 0.5, redline: 9800, speeds: 6, voice: 'triple' },
+    stats: {
+      kw: 126,
+      kg: 665,
+      grip: 1.28,
+      top: 252,
+      aero: 0.3,
+      brake: 1.25,
+      slide: 0.7,
+      turbo: 0.5,
+      redline: 9800,
+      speeds: 6,
+      voice: 'triple',
+    },
   },
   /** Its page in the car book (js/carbook.js): [kind, how much] */
   book: [
@@ -305,7 +317,8 @@ export default {
           );
         scoop(0.17, 0.075, 0.004);
         k.hi();
-        for (let i = 0; i < 2; i++) k.band(sx, uz(0.4 + i * 0.1, 0.42 + i * 0.1, 1), 0.415 + i * 0.012, 0.53 + i * 0.012, 0.012, { caps: false });
+        for (let i = 0; i < 2; i++)
+          k.band(sx, uz(0.4 + i * 0.1, 0.42 + i * 0.1, 1), 0.415 + i * 0.012, 0.53 + i * 0.012, 0.012, { caps: false });
         // the doors go up: their cut runs over the roof to a spine down the middle, and the hinge shows as a dark pad on it
         m.set(...CUT);
         for (const h of [0.1, 0.9]) {
@@ -373,13 +386,7 @@ export default {
       m.set('#050408');
       for (let i = 0; i < 4; i++) {
         const a = (i / 4) * 2 * PI + PI / 4;
-        patch(
-          m,
-          (t, r) => q(r, a + t, X + dish(r) + 0.003),
-          span(-0.52, 0.52, coarse ? 3 : 6),
-          [0.085, 0.14, 0.175],
-          [1, 0, 0],
-        );
+        patch(m, (t, r) => q(r, a + t, X + dish(r) + 0.003), span(-0.52, 0.52, coarse ? 3 : 6), [0.085, 0.14, 0.175], [1, 0, 0]);
       }
       m.set(...SILVER);
       if (!coarse) for (let i = 0; i < 4; i++) spoke((i / 4) * 2 * PI, 0.05, 0.19, 0.012, 0.012, X + 0.038, X + 0.016, 0, 0.004);
@@ -393,7 +400,12 @@ export default {
     return {
       // three round dials in three cans standing free on the dashboard, the middle one tallest: a motorcycle's
       hood: {
-        shape: t.round(0.235, 0.985, 2.2, x => 0.012 * Math.exp(-((x / 0.08) ** 2)) - 0.02 * Math.exp(-(((Math.abs(x) - 0.105) / 0.03) ** 2))),
+        shape: t.round(
+          0.235,
+          0.985,
+          2.2,
+          x => 0.012 * Math.exp(-((x / 0.08) ** 2)) - 0.02 * Math.exp(-(((Math.abs(x) - 0.105) / 0.03) ** 2)),
+        ),
         thick: 0.012,
       },
       radio: { ...STACK, rect: [-0.07, 0.15, 0.07, 0.186], z: 0.012 },
