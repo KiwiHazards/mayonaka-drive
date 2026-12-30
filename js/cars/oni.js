@@ -33,16 +33,16 @@ export default {
     jp: '北野オニS4',
     cls: 'A',
     price: 9600000,
-    kw: 280,
-    kg: 1010,
-    grip: 1.24,
+    kw: 200,
+    kg: 1200,
+    grip: 1.42,
     drive: 'awd',
-    top: 228,
+    top: 250,
     drag: 0.39,
     aero: 0.4,
     brake: 1.3,
     steer: 1.14,
-    slide: 0.55,
+    slide: 0.5,
     turbo: 1,
     redline: 7600,
     speeds: 5,
@@ -54,7 +54,7 @@ export default {
     jp: 'エボリューション1.8ツインチャージ',
     price: 11800000,
     desc: 'The engine for the season that never came: a blower for the bottom, a turbo for the top, and no gap between them at all.',
-    stats: { kw: 372, kg: 990, grip: 1.32, top: 246, aero: 0.6, brake: 1.4, turbo: 0.45, redline: 8200, speeds: 6, voice: 'four' },
+    stats: { kw: 338, kg: 1130, grip: 1.48, top: 268, aero: 1.2, brake: 1.4, turbo: 0.45, redline: 8200, speeds: 6, voice: 'four' },
   },
   /** Its page in the car book (js/carbook.js): [kind, how much] */
   book: [
@@ -83,12 +83,12 @@ export default {
     ),
   ],
   /** Bodywork as drawn, without mirrors: length, width, how far its middle is ahead of the origin (js/crash.js) */
-  hull: [3.94, 1.88, 0],
+  hull: [3.98, 1.86, 0.01],
   /** Where a lamp bar or a taxi sign would stand, measured on the model (tools/page/car.js): the roof's height, how far behind the
    *  origin its middle is, and half its width there */
-  roof: { y: 1.36, z: 0.3, half: 0.56 },
+  roof: { y: 1.37, z: 0.76, half: 0.58 },
   /** What differs from the standard setup sheet (js/setup.js) */
-  setup: { lock: 40, fd: 4.9, diffPower: 26, split: 40, camberF: -1.8, camberR: -1.4, springF: 112, springR: 116, arbF: 6 },
+  setup: { lock: 40, fd: 4.9, diffPower: 26, split: 38, camberF: -1.8, camberR: -1.4, springF: 112, springR: 116, arbF: 6 },
   /** How stiff its springs are for a passenger, 100 the usual (js/taxi.js) */
   comfort: 118,
   /** A pink slip rival's engine beside yours when this car is put up (js/slips.js) */
@@ -96,7 +96,7 @@ export default {
   /** The front door's shut lines, z along the car (js/wear.js) */
   door: [-0.66, 0.36],
   /** Door mirrors (js/mirrors.js): small, square and black, on a stout foot */
-  mirror: { w: 0.16, h: 0.11, d: 0.1, n: 4.6, nose: [0.02, -0.01], toe: 0.1, arms: 1, thick: [0.02, 0.04] },
+  mirror: { w: 0.16, h: 0.11, d: 0.1, n: 4.6, nose: [0.02, -0.01], toe: 0.1, out: 0.045, arms: 1, thick: [0.02, 0.04] },
   /** Where bought parts go (js/fitted.js): the bumpers' lower edges, the intercooler, the end of a new tailpipe, the rear plate [y, extra z, width];
    *  and what kind of car it is for them */
   parts: {
@@ -112,6 +112,7 @@ export default {
     plate: [0.46, 0.065],
     mid: true,
     hatch: true,
+    deck: { scoop: [0.42, 0.6, 0.15, 0.085, true], slats: [0.24, -0.94, 0.3, 0.14] },
   },
   /** Wings (js/fleet.js): tall is the height of the big one, hatch puts it on the roof's edge */
   wing: { hatch: true },
@@ -208,7 +209,7 @@ export default {
         g = S.g,
         NR = k.noseRound(-1.5),
         TR = k.tailRound(1.6),
-        N = coarse ? 14 : 20,
+        N = coarse ? 12 : 20,
         /** A piece of the flank between two heights, laid on its bulge in n steps */
         sheet = (sx, us, y0, y1, off, n = 6) =>
           patch(
@@ -225,7 +226,7 @@ export default {
         // the box over each wheel: a flat face standing off the flank, square at the shoulders, open to the wheel
         const A = ARCH,
           rad = t => 1 / Math.pow((Math.abs(Math.cos(t)) / A.w) ** A.n + (Math.sin(t) / A.h) ** A.n, 1 / A.n),
-          T = span(0, PI, coarse ? 10 : 20);
+          T = span(0, PI, coarse ? 6 : 20);
         for (const q of S.axles) {
           const P = (t, r, o) => {
             const p = S.skin(S.uz(q - Math.cos(t) * r), S.hub + Math.sin(t) * r, o);
@@ -387,17 +388,17 @@ export default {
       m.set([0.8, 0.05, 0.04], 0.3, 0.5);
       for (const s of [-1, 1]) m.box(s * 0.56, S.top(0.56, -1.6) + 0.006, -1.6, 0.03, 0.012, 0.03, '');
       m.box(0.44, 0.29, S.F.zE - 0.09, 0.03, 0.06, 0.03, '');
-      // a tray over the hatch on two black legs, as wide as the roof
+      // a tray behind the roof's edge on two black legs, a little lower than the roof, with tall ends: the horns stay the highest thing
       const r0 = S.roof(0, 1),
-        wy = r0[1] + 0.07,
+        wy = r0[1] - 0.065,
         wz = r0[2] + 0.2,
         ww = g.xt(g.zt[1]) * 2 + 0.06;
       m.set(...MATT);
       m.box(0, wy, wz, ww, 0.024, 0.3, '');
       m.box(0, wy + 0.03, wz + 0.14, ww, 0.05, 0.02, '');
       for (const s of [-1, 1]) {
-        m.box((s * ww) / 2, wy - 0.01, wz, 0.016, 0.11, 0.34, '');
-        m.box(s * 0.3, wy - 0.05, wz - 0.06, 0.03, 0.09, 0.1, '');
+        m.box((s * ww) / 2, wy + 0.045, wz, 0.016, 0.21, 0.36, '');
+        m.box(s * 0.3, wy - 0.04, wz - 0.04, 0.03, 0.07, 0.1, '');
       }
       k.plate(0.46, 0.065);
       k.plateF(0.3, S.F.zE - 0.1);
@@ -440,7 +441,7 @@ export default {
           [0.235, BASE],
         ]),
         thick: 0.012,
-        cup: [-0.02, 0.02, 0.03],
+        cup: [0.03, 0.035, 0.03],
       },
       radio: { at: [-0.01, 0.6, -0.31], ry: 0.14, rx: -0.22, rect: [-0.08, 0.2, 0.08, 0.236], z: 0.012 },
       front(k) {

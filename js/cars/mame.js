@@ -1,4 +1,4 @@
-// Hoshi Mame Sport: a kei sports car, 3.2 m long and 1.36 m wide, with three cylinders behind the seats and doors that take a piece
+// Hoshi Mame Sport: a kei sports car, 3.2 m long and 1.35 m wide, with three cylinders behind the seats and doors that take a piece
 // of the roof with them when they open upward. Everything on it is a bean: the lamps, the scoop in the flank, the holes in the
 // wheels. The smallest hull in the game: it goes through gaps nobody else fits.
 // Everything that is this car: figures, sizes, where bought parts go, its body, wheels and cabin. No imports: the tools come as
@@ -83,17 +83,17 @@ export default {
       'すり抜け上手',
       'Across the centre in the evening rush, in a car narrower than a taxi door. Every queue has a gap. Most of them are yours alone.',
       [],
-      0.7,
+      0.5,
       700000,
       700,
       { only: 'mame' },
     ),
   ],
   /** Bodywork as drawn, without mirrors: length, width, how far its middle is ahead of the origin (js/crash.js) */
-  hull: [3.24, 1.38, 0],
+  hull: [3.23, 1.36, 0],
   /** Where a lamp bar or a taxi sign would stand, measured on the model (tools/page/car.js): the roof's height, how far behind the
    *  origin its middle is, and half its width there */
-  roof: { y: 1.15, z: 0.1, half: 0.4 },
+  roof: { y: 1.18, z: 0.2, half: 0.46 },
   /** What differs from the standard setup sheet (js/setup.js) */
   setup: { lock: 42, fd: 4.7, diffPower: 35, camberF: -1.4, camberR: -1.2, springF: 104, springR: 108, presF: 1.8, presR: 2 },
   /** How stiff its springs are for a passenger, 100 the usual (js/taxi.js) */
@@ -113,12 +113,13 @@ export default {
       [0.225, 0.026, 0, 0.2, 0.05, 0.05, 0.03],
       [0.225, 0.032, 0, 0.23, 0.05, 0.05, 0.03],
     ],
-    pipe: 1.66,
+    pipe: 1.565,
     lz: -0.2,
     seat: 0.5,
     plate: [0.4, 0.05, 0.28],
     small: true,
     mid: true,
+    deck: { scoop: [1.0, 0.44, 0.13, 0.075], slats: [0.47, 1.26, 0.1, 0.3] },
   },
   /** Wings (js/fleet.js): tall is the height of the big one, hatch puts it on the roof's edge */
   wing: { tall: 0.16 },
@@ -128,15 +129,15 @@ export default {
    *  detail: what makes it itself, wheels and wheel: its own wheel */
   body: ({ lerp, patch, both, lathe, span, LAMP, RED, AMBER, G }) => ({
     spec: {
-      L: 3.2,
-      Wd: 1.36,
+      L: 3.04,
+      Wd: 1.33,
       tyre: 0.262,
       kw: 0.8,
-      wx: [0.575, 0.585],
+      wx: [0.56, 0.57],
       stock: 'bean',
       shell: {
-        ZF: -1.6,
-        ZR: 1.6,
+        ZF: -1.515,
+        ZR: 1.51,
         rc: 0.2,
         bowF: 0.1,
         bowR: 0.06,
@@ -145,7 +146,7 @@ export default {
         leanR: 0.14,
         flare: 0.022,
         arch: 0.298,
-        axles: [-1.06, 1.08],
+        axles: [-0.99, 1.02],
         hub: 0.262,
         lip: 0.035,
         roll: 0.05,
@@ -154,11 +155,11 @@ export default {
         underLean: 0.06,
         twoTone: 0.33,
         W: [
-          [-1.6, 0.61],
-          [-1.06, 0.665],
-          [0, 0.672],
-          [1.08, 0.68],
-          [1.6, 0.645],
+          [-1.52, 0.6],
+          [-0.99, 0.65],
+          [0, 0.657],
+          [1.02, 0.665],
+          [1.52, 0.63],
         ],
         // a short nose that falls away, a deck that stays high to the tail
         Y: [
@@ -219,7 +220,7 @@ export default {
       ar: 0.88,
       belt: BLACK,
       trim: { VELOUR: '#1c1b21', VELOUR2: '#c23a2e', DASH: '#1a191e', DASH2: '#2c2b33' },
-      exhaust: [[0.16, 0.2, 1.62, 0.034]],
+      exhaust: [[0.16, 0.2, 1.53, 0.034]],
       rear: 'hatch',
       fit: { pa: [0.965, 0.022, 0.03] },
       tail: { s: 0.46, y: 0.6 },
@@ -227,8 +228,8 @@ export default {
     },
     detail(k, S, c, at, coarse) {
       const { m, uF, uR, uz } = k,
-        NR = k.noseRound(-1.2),
-        TR = k.tailRound(1.24),
+        NR = k.noseRound(-1.12),
+        TR = k.tailRound(1.16),
         N = coarse ? 14 : 22,
         /** A flat piece lying on the bonnet or the deck between two lines across the car */
         lie = (sx, x0, x1, z0, z1, dy, n = 2) =>
@@ -292,7 +293,7 @@ export default {
         m.set(dim(RED, 0.3), 1.3, 0.6, 11);
         tail(0.47, 0.085, 0.05, 0.009);
         m.set([RED[0], RED[1] + 0.085, RED[2] + 0.045], 2.8, 0.4, 12);
-        tail(0.47, 0.045, 0.026, 0.012);
+        tail(0.47, 0.062, 0.036, 0.012);
         m.set(dim(AMBER, 0.6), 2.4, 0.9, 13);
         tail(0.3, 0.05, 0.036, 0.009);
         m.set([0.5, 0.5, 0.52], 0.1, 0.9, 14);
@@ -338,7 +339,7 @@ export default {
         }
         // the engine breathes out through two rows of slots in the deck
         m.set('#040405', 0, 0.3);
-        for (let i = 0; i < 5; i++) lie(sx, 0.08, 0.4, 1.08 + i * 0.08, 1.125 + i * 0.08, 0.003);
+        for (let i = 0; i < 5; i++) lie(sx, 0.08, 0.4, 1.06 + i * 0.075, 1.1 + i * 0.075, 0.003);
         // a vent in the front lid
         lie(sx, 0.06, 0.26, -1.16, -1.11, 0.003);
       });
@@ -350,7 +351,7 @@ export default {
           [-0.004, 0.028],
           [0, -0.005],
         ],
-        W = S.xi(1.4) * 0.96;
+        W = S.xi(1.33) * 0.96;
       patch(
         m,
         (a, v) => {
@@ -401,12 +402,13 @@ export default {
       // three round dials in three cans standing free on the dashboard, the middle one tallest: a motorcycle's
       hood: {
         shape: t.round(
-          0.235,
-          0.985,
-          2.2,
-          x => 0.012 * Math.exp(-((x / 0.08) ** 2)) - 0.02 * Math.exp(-(((Math.abs(x) - 0.105) / 0.03) ** 2)),
+          0.245,
+          0.998,
+          3,
+          x => 0.02 * Math.exp(-((x / 0.09) ** 2)) - 0.014 * Math.exp(-(((Math.abs(x) - 0.125) / 0.025) ** 2)),
         ),
         thick: 0.012,
+        cup: [0.02, 0.035, 0.03],
       },
       radio: { ...STACK, rect: [-0.07, 0.15, 0.07, 0.186], z: 0.012 },
       front(k) {
@@ -483,7 +485,7 @@ export default {
         t.armrest(k, sx, V.DASH, 0.3, 0.7, 0.035);
       },
       wheel: {
-        R: 0.172,
+        R: 0.183,
         r: 0.014,
         make(m, R, r) {
           // small and thick, three flat spokes with a slot in each, a red mark at the top
