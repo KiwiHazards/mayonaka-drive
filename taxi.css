@@ -89,3 +89,9 @@
 .tx-head {
   margin-top: 16px; /* it follows a button */
 }
+/* on its side a wide cluster leaves less beside it */
+@media (hover: none) and (max-height: 500px) {
+  .gauged #taxi {
+    max-width: 384px;
+  }
+}

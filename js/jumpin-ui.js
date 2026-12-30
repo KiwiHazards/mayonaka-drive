@@ -299,6 +299,26 @@ export function createJumpin(E, camp) {
     }
     u.line.style.top = round(top - base.top) + 'px';
   }
+  /** Out of each other's way: the nearest place for a tag of w by h that no other has, above, beside or below. x and y: its middle */
+  function freeSpot(x, y, w, h, placed, r) {
+    const xs = [x],
+      ys = [y];
+    for (const p of placed) {
+      xs.push(p[0] - (p[2] + w) / 2 - 4, p[0] + (p[2] + w) / 2 + 4);
+      ys.push(p[1] - (p[3] + h) / 2 - 4, p[1] + (p[3] + h) / 2 + 4);
+    }
+    let best = [x, y],
+      far = Infinity;
+    for (const a of xs)
+      for (const b of ys) {
+        const d = abs(a - x) + abs(b - y);
+        if (d >= far || a < w / 2 + 4 || a > r.width - w / 2 - 4 || b < 44 + h / 2 || b > r.height - 190 + h / 2) continue;
+        if (placed.some(p => abs(p[0] - a) < (p[2] + w) / 2 + 3 && abs(p[1] - b) < (p[3] + h) / 2 + 3)) continue;
+        far = d;
+        best = [a, b];
+      }
+    return best;
+  }
   function chooser() {
     const u = build();
     if (!u) return;
@@ -328,19 +348,14 @@ export function createJumpin(E, camp) {
       tag.classList.toggle('sel', c === sel);
       const w = tag.offsetWidth || 70,
         h = tag.offsetHeight || 30;
-      let x = clamp(q[0], w / 2 + 4, r.width - w / 2 - 4),
-        y = clamp(q[1] - h / 2 - 4, 60 + h / 2, r.height - 190);
-      // out of each other's way: upwards, and beside when there is no more sky under the title
-      const y0 = y;
-      for (let i = 0; i < 9; i++) {
-        const hit = placed.find(p => abs(p[0] - x) < (p[2] + w) / 2 + 3 && abs(p[1] - y) < (p[3] + h) / 2 + 3);
-        if (!hit) break;
-        y = hit[1] - (hit[3] + h) / 2 - 4;
-        if (y < 44 + h / 2) {
-          y = y0;
-          x = clamp(hit[0] + (x < hit[0] ? -1 : 1) * ((hit[2] + w) / 2 + 4), w / 2 + 4, r.width - w / 2 - 4);
-        }
-      }
+      const [x, y] = freeSpot(
+        clamp(q[0], w / 2 + 4, r.width - w / 2 - 4),
+        clamp(q[1] - h / 2 - 4, 60 + h / 2, r.height - 190),
+        w,
+        h,
+        placed,
+        r,
+      );
       placed.push([x, y, w, h]);
       tag.style.transform = `translate(${round(x - w / 2)}px, ${round(y - h / 2)}px)`;
     }

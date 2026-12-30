@@ -357,14 +357,3 @@ body.photo #stampline {
       0 0 4px #0a0612;
   }
 }
-
-/* the stamp book is a thirteenth sign: on a phone on its side they stand five across, so that all are still seen at once */
-@media (max-height: 480px) and (min-width: 700px) {
-  .cm[data-look='city'] [data-screen='hub'] .cm-menu:has(> .cm-item:nth-child(13)) {
-    gap: 10px 8px;
-  }
-  .cm[data-look='city'] [data-screen='hub'] .cm-menu:has(> .cm-item:nth-child(13)) .cm-item {
-    width: 120px;
-    padding: 4px 2px;
-  }
-}
