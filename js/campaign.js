@@ -380,6 +380,7 @@ export class Campaign {
         at = p.at(spot.s);
       if (on === 'garage' && lat === KERB) lat = 1.4 - tower.half(spot.s, -1);
       if (on === 'pass' && lat === KERB) lat = -Math.min(8, passHalf(spot.s, -1) - 2.4);
+      if (ROAD[on].far?.island && lat === KERB) lat = -Math.min(-KERB, ROAD[on].far.half(spot.s) - 2.4); // Daikoku pier: narrow on its way down
       fx.marker(spot.id, { pos: p.pos(spot.s, lat, 0), a: at.a, color: TINT[kind], kind, on: 1 });
       if (on === road) this.spots.push({ ...spot, kind: as, lat });
     };

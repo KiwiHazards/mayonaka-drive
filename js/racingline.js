@@ -135,8 +135,8 @@ function room(l, prev, s, x, o) {
   }
   if (l.R.far?.island) {
     // one road with nobody coming the other way: its middle, and all its width for a racing line
-    lo = 1.35 - l.R.half(s, -l.dir);
-    hi = l.R.half(s, l.dir) - 1.35;
+    lo = -Math.min(SIDE, l.R.half(s, -l.dir) - 1.35);
+    hi = Math.min(SIDE, l.R.half(s, l.dir) - 1.35);
     want = 0;
   }
   if (l.R.ramp) {

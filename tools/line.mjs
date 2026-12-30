@@ -138,8 +138,9 @@ for (const e of list) {
       // on a straight piece `off` is metres right of the middle
       if (x < l.cut || x > l.stop) continue;
       const s = l.a + l.dir * x,
-        max = l.R.path.dead ? half(s, Math.sign(L.off[i]) * l.dir) - 1.2 : 6.2;
-      out = Math.max(out, Math.abs(L.off[i]) - max, wide && race ? 0 : L.off[i] + 1);
+        island = l.R.far?.island, // Daikoku pier: one road with nobody coming the other way, as wide as its walls
+        max = island ? l.R.far.half(s) - 1.2 : l.R.path.dead ? half(s, Math.sign(L.off[i]) * l.dir) - 1.2 : 6.2;
+      out = Math.max(out, Math.abs(L.off[i]) - max, (wide && race) || island ? 0 : L.off[i] + 1);
       if (l.fork && l.len - x < 12) fork &&= l.fork === 'branch' ? L.off[i] < -FORK.lat - 0.5 : L.off[i] > -FORK.lat + 0.5;
     }
     ok(out <= 0, `.${tag}: inside its room (${out.toFixed(2)} m over)`);

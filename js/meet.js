@@ -7,6 +7,7 @@ import { roadMaterial } from './road.js';
 import * as history from './history.js';
 import { NAMES } from './history-ui.js';
 import { ROOF } from './meet-roof.js';
+import { DAIKOKU_MEET } from './meet-daikoku.js';
 import { PART_IDS, EVENTS, RIVALS, SHOPS, rivalsFor, ratingFor, barsFor } from './career.js';
 
 export const NIGHT_KM = 10; // after showing your car, drive this far and it is another night
@@ -352,7 +353,7 @@ const BAY = {
     if (r() < 0.6) put('lean', -11 + r() * 3, 15.05, -11, 40);
   },
 };
-export const PLACES = { [BAY.id]: BAY, [ROOF.id]: ROOF };
+export const PLACES = { [BAY.id]: BAY, [ROOF.id]: ROOF, [DAIKOKU_MEET.id]: DAIKOKU_MEET };
 
 /** Levels of parts fitted, and the looks that are not stock */
 function work(car) {
@@ -760,6 +761,27 @@ export class Meet {
     this.C.E.scene.add(group);
     const { yaw, lights, ground, anim, folk, crowd, pools } = this;
     this.sets[this.place.id] = { M, group, mat, yaw, lights, ground, anim, folk, crowd, pools };
+    if (world.far) {
+      // a place of the big map is taken down when the player is far away: its meet goes with it
+      const { id } = this.place,
+        gone = world.gone;
+      world.owns.push(atlas.tex);
+      world.gone = () => (gone?.(), this.forget(id));
+    }
+  }
+  /** Give back everything a meet's place has on the card; the next visit builds it again */
+  forget(id) {
+    const set = this.sets[id];
+    if (!set) return;
+    delete this.sets[id];
+    const mats = new Set();
+    set.group.traverse(o => {
+      o.geometry?.dispose();
+      if (o.material) mats.add(o.material);
+    });
+    for (const m of mats) m.dispose();
+    this.C.E.scene.remove(set.group);
+    if (this.group === set.group) this.group = null;
   }
   /** A flat sheet that the road shader draws as open asphalt: lat 5 has no paint on it, and s runs with u */
   deck(world, u0, u1, v0, v1) {

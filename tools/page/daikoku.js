@@ -1,10 +1,11 @@
-// PORT=8170 node tools/page.mjs OUT page/daikoku.js PART=way|drive|memory|shots [TIMES=5] [ONLY=02-helix] [SEED=1]
+// PORT=8170 node tools/page.mjs OUT page/daikoku.js PART=way|drive|memory|meet|events|shots [TIMES=5] [ONLY=02-helix] [SEED=1]
 // Daikoku pier (di 8). way: off the Wangan by the lane at 12,950 m, down the helix, round the car park and the stacks, up
 // again and on to the Wangan towards Tokyo, TIMES times at several speeds and step sizes, every step measured: bad values,
 // outside the road, a break in place, heading, height or camera; in an event both lanes are shut. drive: its own road both
 // ways in every lane, draw calls and triangles every 60 m (limits 550 and 1.1 M), the longest frame of building. memory:
 // down and away TIMES times, what is on the graphics card after the first and the last. shots: stills (W, H from the
-// environment). The meet and the events have their own parts in tools/page/meet.js and further down here.
+// environment). meet: from its marker in and out, the ring and the rows counted, pictures (all its rules: tools/page/meet.js
+// MEETID=meet-daikoku). events: both driven to their ends by tools/slider.js, against their medals (TIMES=1: with pictures).
 const N = await import('/js/net.js'),
   M = await import('/js/ramps.js'),
   PL = await import('/js/places.js'),
@@ -319,6 +320,165 @@ if (part === 'shots') {
     D.frame(0.016, false);
     out.push(`${name}: ${C.road} ${f1(b.s)}, ${r.info.render.calls} draw calls, ${Math.round(r.info.render.triangles / 1000)}k triangles`);
   }
+  out.push(sum(), ...notes);
+}
+
+if (part === 'drive') {
+  // its own road both ways in every lane (three places across; it is one road with no lanes painted on most of it),
+  // the cost of a frame every 60 m from all ten cameras in turn
+  C.traffic = C.ramps.traffic = () => {};
+  seat('daikoku', 40, 0, 10, 1);
+  ready();
+  C.read = () => inp;
+  const ends = [DK.SHUT[0] + 14, DK.SHUT[1] - 14];
+  let legs = 0,
+    done = 0;
+  for (const dir of [1, -1])
+    for (const share of [-0.55, 0, 0.55]) {
+      const from = dir > 0 ? ends[0] : ends[1],
+        to = dir > 0 ? ends[1] : ends[0],
+        lane = () => share * (far.half(b.s) - 1.6) * dir;
+      seat('daikoku', from, share * (far.half(from) - 1.6) * dir, 10, dir);
+      let t = 0,
+        next = 0,
+        still = 0;
+      for (; t < 400 && (to - b.s) * dir > 0; t += 1 / 60) {
+        keep(lane(), 26, dir, 4.4);
+        tick();
+        still = b.speed < 0.4 ? still + 1 : 0;
+        if (still > 240) {
+          st.stuck++;
+          note(`stood still at ${C.road} ${f1(b.s)} lat ${f1(b.lat)}`);
+          break;
+        }
+        if ((next -= b.speed / 60) < 0) ((next = 60), look());
+      }
+      legs++;
+      if ((to - b.s) * dir <= 0) done++;
+      out.push(`  ${dir > 0 ? 'down and round' : 'the other way'}, ${share < 0 ? 'left' : share > 0 ? 'right' : 'middle'}: ${f1(t)} s${(to - b.s) * dir > 0 ? ' NOT TO THE END, at ' + f1(b.s) : ''}`);
+    }
+  out.push(`the pier's road both ways, three places across: ${done}/${legs} to the end`, sum());
+  costLine('every 60 m');
+  out.push(...notes);
+}
+
+if (part === 'memory') {
+  // down to the pier and away again TIMES times: what is on the graphics card each time it has been taken down
+  C.traffic = C.ramps.traffic = () => {};
+  const gone = [],
+    there = [];
+  seat('wangan', 6000, -8.7, 30, 1);
+  ready();
+  gone.push(mem());
+  for (let i = 0; i < times; i++) {
+    seat('daikoku', 600, 0, 8, 1);
+    ready();
+    for (let k = 0; k < 3; k++) D.frame(0.016, false);
+    if (i % 2) {
+      // every other time with the meet opened and left, and an event begun and left
+      C.meet.next = 'meet-daikoku';
+      C.meet.enter();
+      D.frame(0.016, false);
+      C.meet.leave();
+      C.roam();
+      C.start('daikoku1');
+      D.frame(0.016, false);
+      C.roam();
+    }
+    there.push(mem());
+    seat('wangan', 6000, -8.7, 30, 1);
+    const had = !!D.world[FAR];
+    D.places.drop(FAR);
+    for (let k = 0; k < 3; k++) D.frame(0.016, false);
+    gone.push(mem() + (had ? '' : ' (was already gone)'));
+  }
+  const first = gone[1],
+    last = gone[gone.length - 1];
+  out.push(`before the first visit: ${gone[0]}`, `there: ${there[0]}`, `there, the last time: ${there[there.length - 1]}`, `away after the first visit: ${first}`, `away after visit ${times}: ${last}`);
+  out.push(first === last ? `nothing kept: the same after ${times} visits as after one` : 'SOMETHING IS KEPT: the counts grow');
+  // what the meet, the lamps and the markers leave behind
+  const left = [];
+  if (C.meet.sets['meet-daikoku']) left.push('the meet');
+  if (D.world[FAR]) left.push('the world');
+  out.push(left.length ? 'STILL THERE: ' + left.join(', ') : 'no world, no meet, no set of it left');
+}
+
+if (part === 'meet') {
+  // the meet from the road: stop at its marker, in, the ring and the rows counted, pictures, out again where you were
+  seat('daikoku', 600, 0, 8, 1);
+  ready();
+  const spot = CA.SHOPS.find(x => x.id === 'meet-daikoku');
+  C.put(spot.di, spot.s, -5.4, 0, spot.road);
+  b.u = 0;
+  C.look();
+  out.push(`at the marker (s ${spot.s}): ${C.near?.kind === 'meet' ? 'the meet is offered: ' + C.near.name : 'NOTHING OFFERED'}`);
+  const usual = D.world[FAR].usual,
+    counts = [];
+  for (const [n, sd] of [
+    ['a', 3],
+    ['b', 12],
+    ['c', 29],
+  ]) {
+    C.meet.seed = sd;
+    C.meet.next = 'meet-daikoku';
+    C.meet.enter();
+    const real = C.meet.list.length;
+    counts.push(`${real} real (yours and ${real - 1}), ${C.meet.parked} parked${usual.visible ? ', THE USUAL ROWS STILL SHOWN' : ''}`);
+    D.cutTo('orbit');
+    C.meet.i = 0;
+    C.meet.snap = true;
+    for (let i = 0; i < 3; i++) D.frame(0.016, false);
+    await photo(`meet-${n}-whole`);
+    if (n === 'a') {
+      C.meet.i = 2;
+      C.meet.snap = true;
+      for (let i = 0; i < 3; i++) D.frame(0.016, false);
+      await photo(`meet-${n}-car`);
+    }
+    r.info.reset();
+    D.frame(0.016, false);
+    counts.push(`  ${r.info.render.calls} draw calls, ${Math.round(r.info.render.triangles / 1000)}k triangles`);
+    C.meet.leave();
+    C.roam();
+  }
+  out.push(...counts);
+  out.push(`after leaving: on ${C.road} at s ${f1(b.s)}, the usual rows ${usual.visible ? 'shown again' : 'STILL HIDDEN'}, the meet's ${C.meet.sets['meet-daikoku']?.group.visible ? 'STILL SHOWN' : 'hidden'}`);
+}
+
+if (part === 'events') {
+  // the two events driven to their ends by tools/slider.js, against their medals
+  const { slider } = await import('/tools/slider.js');
+  let res = null;
+  E.showResults = (e, q) => (res = q);
+  const few = 'ONLY'.length > 4 ? 'ONLY'.split(',') : null,
+    R = DK.road;
+  for (const e of CA.EVENTS.filter(e => e.road === 'daikoku' && (!few || few.includes(e.id))))
+    for (const car of ['suisei', 'kagero']) {
+      C.career.owns(car) || C.career.addCar(car);
+      C.career.state.current = car;
+      C.roam();
+      C.start(e.id);
+      const how = e.type === 'time' ? { want: 0.2, dare: 0.9, tight: 1 / 26, at: 2.5, straight: 0, lag: 0.05 } : { want: 0.55, dare: 0.82, tight: 1 / 50, at: 0, straight: 0, lag: 0.08 },
+        drv = slider(R, { dir: 1, ...how });
+      C.read = () => Object.assign(C.inp, drv(b, 1 / 60));
+      res = null;
+      const h0 = st.hits,
+        o0 = st.outside;
+      let t = 0,
+        shot = 0;
+      for (; !res && t < 240; t += 1 / 60) {
+        tick();
+        if (+'TIMES' === 1 && car === 'suisei' && t > 6 + shot * 9 && shot < 4) {
+          for (let i = 0; i < 2; i++) D.frame(0.016, false);
+          await photo(`${e.id}-${shot++}`);
+        }
+      }
+      const p = C.par || [];
+      out.push(
+        `${e.id} ${car}: ${e.type === 'time' ? 'time ' + f1(C.time) : 'score ' + Math.round(C.score)} (medals ${p.map(x => Math.round(x)).join(' ')}): ${res ? res.medal || 'no medal' : 'NOT FINISHED at ' + C.road + ' ' + f1(b.s)}; hits ${st.hits - h0}, outside ${st.outside - o0}; shut at both ends: ${!N.streets.ramps}`,
+      );
+      C.roam();
+    }
   out.push(sum(), ...notes);
 }
 return out.join('\n');

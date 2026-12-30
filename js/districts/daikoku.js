@@ -7,7 +7,7 @@ import { roadMaterial, light } from '../road.js';
 import { HALF, project } from '../ramps.js';
 import { streets } from '../net.js';
 import * as wangan from '../wangan.js';
-import { HIGH, AT, line, PLACE, wideAt, UP, DOWN8, LOOK, SHUT, at as onRoad, road as pier } from '../daikoku.js';
+import { HIGH, AT, line, PLACE, wideAt, UP, DOWN8, LOOK, SHUT, BAY, ROWS as MEET, bayAt, at as onRoad, road as pier } from '../daikoku.js';
 import { ribbon } from './far.js';
 import { tube, asphalt, strip, barrier, lamp, surfaceOf, buildEnd } from './ramps.js';
 import { lowCar } from '../crowd.js';
@@ -517,16 +517,22 @@ function* park(ctx, S) {
   m.set('#20242c').box(0, 2.6, 0.18, 4.6, 2.1, 0.2, '');
   m.set('#ffffff', 1.3, 0, 1).sign(S.trucks, 0, 2.7, 0.3, 4.4, 1.9);
   yield;
-  // cars that stand here every night, in the outer rows only: the rows by the rest house are the meet's
+  // cars that stand here every night. The rows by the rest house are a mesh of their own: the meet puts tonight's there
+  // in its place (js/meet-daikoku.js)
+  const L0 = -onRoad(0),
+    usual = (ctx.usual = new Mesher());
   for (const [a, b, sd, share] of [
-    [A1[0] + 4, A1[1] - 4, -1, 0.42],
-    [A1[0] + 4, A1[1] - 4, 1, 0.16],
-    [A2[0] + 4, A2[1] - 70, 1, 0.2],
+    [A1[0] + 4, A1[1] - 4, -1, 0.5],
+    [A1[0] + 4, A1[1] - 4, 1, 0.3],
+    [A2[0] + 4, A2[1] - 4, 1, 0.55],
+    [A2[0] + 4, A2[1] - 4, -1, 0.6],
   ])
-    for (let l = a + 1.35; l < b; l += 2.7) {
+    for (let l = bayAt(a - L0) + L0; l < b; l += BAY) {
       if (r() > share) continue;
-      m.at(ON(l, sd * (wideAt(l) + 3), 0, sd < 0 ? -PI / 2 : PI / 2));
-      lowCar(m, PAINTS[(r() * PAINTS.length) | 0], r);
+      const to = a === A2[0] + 4 && l - L0 > MEET[0] - 2 && l - L0 < MEET[1] + 2 ? usual : m,
+        nose = r() < 0.7 ? PI : 0; // most have backed in
+      to.at(ON(l, sd * (wideAt(l) + 2.7 + (r() - 0.5) * 0.4), 0, (sd < 0 ? -PI / 2 : PI / 2) + nose + (r() - 0.5) * 0.06));
+      lowCar(to, PAINTS[(r() * PAINTS.length) | 0], r, 3.9 + r() * 0.9);
     }
   yield;
   // where to: a board at the foot of the helix and one where the car park ends
@@ -912,6 +918,8 @@ export function* daikokuSteps() {
     if (!ctx[k].empty) group.add(ctx[k].mesh(mat));
     yield;
   }
+  const usual = ctx.usual.mesh(mat);
+  group.add(usual);
   const lit = ctx.glow.mesh(glowMat);
   lit.renderOrder = 10;
   group.add(lit, midG);
@@ -926,6 +934,7 @@ export function* daikokuSteps() {
     rms: [rm, ...ends.map(e => e.rm)],
     lights,
     ends,
+    usual, // the cars in the rows by the rest house on a night without the meet
     live: {
       update(dt, t, o) {
         // (on one of the two bends this s is not the pier road's, but there nobody asks for the ground)

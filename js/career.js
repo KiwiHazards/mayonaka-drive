@@ -611,6 +611,19 @@ export const SHOPS = [
     quiet: true,
     note: 'Fifteen short tests in the school’s own cars. Open all night.',
   },
+  // the third meet (js/meet-daikoku.js), before the rest house of Daikoku parking area. far: a place of the big map
+  {
+    id: 'meet-daikoku',
+    kind: 'meet',
+    name: 'Daikoku PA',
+    jp: '大黒パーキング',
+    di: 8,
+    road: 'daikoku',
+    s: 870,
+    far: true,
+    quiet: true,
+    note: 'Under the ramps of the Wangan, an exit before its end. Every bay is taken by one o’clock.',
+  },
 ];
 export const TRAPS = [
   { id: 'trap-gaien', name: 'Gaien straight', di: 0, s: 1090, stars: [140, 180, 225] },
@@ -706,6 +719,9 @@ const SPOT = {
   // the Wangan line: past its toll gate, and out of its tube
   w1: [7, 2480, 'wangan'],
   w2: [7, 6700, 'wangan'],
+  // Daikoku pier: at the top of the way down, and at the gate of the container terminal
+  k1: [8, 30, 'daikoku'],
+  k2: [8, 990, 'daikoku'],
 };
 const L = laps => ({ laps });
 const M = dist => ({ dist });
@@ -2415,6 +2431,42 @@ EVENTS.push(
     WANGAN,
   ),
 );
+// Daikoku pier (js/daikoku.js), down an exit of the Wangan: a run against the clock round the stacks of the container
+// terminal, and one long slide down the loop to the car park. far, beside and late, as the Wangan's own
+EVENTS.push(
+  ev(
+    3,
+    'daikoku1',
+    'time',
+    'k2',
+    TO('Berth four', '第四バース', 'daikoku', 2060, 1070),
+    'B',
+    'Stack gymkhana',
+    'コンテナジムカーナ',
+    'Four straights between the stacks and three hairpins round the masts. Nobody else is in here: brake late, turn once.',
+    [],
+    0,
+    1500000,
+    1200,
+    WANGAN,
+  ),
+  ev(
+    3,
+    'daikoku2',
+    'drift',
+    'k1',
+    TO('Car park', '駐車場', 'daikoku', 560, 530),
+    'B',
+    'Down the loop',
+    '大黒ループ',
+    'Two turns down to the car park, and everybody in it is watching. The longer a slide lasts, the more it is worth.',
+    [],
+    0,
+    1400000,
+    1300,
+    { ...WANGAN, long: true, target: [1500, 3400, 5800] },
+  ),
+);
 // One for each car from the second-hand lot, for that car only (js/lot.js). late and beside, as above
 EVENTS.push(...lot.lotEvents({ ev, L, COURSE }).map(e => ({ ...e, beside: true, late: true })));
 const BY_ID = Object.fromEntries(EVENTS.map(e => [e.id, e]));
@@ -2648,6 +2700,7 @@ export class Career {
     // car meets: the distance driven when you last showed your car, kept only once you have
     if (typeof d.shown === 'number' && d.shown >= 0) s.shown = Math.min(d.shown, s.stats.km);
     if (typeof d.shownRoof === 'number' && d.shownRoof >= 0) s.shownRoof = Math.min(d.shownRoof, s.stats.km);
+    if (typeof d.shownPier === 'number' && d.shownPier >= 0) s.shownPier = Math.min(d.shownPier, s.stats.km); // and at Daikoku (js/meet-daikoku.js)
     const own = notes.cleanNotes(d.notes, BY_ID, [...CAR_IDS, ...lot.LOT_IDS], CLASSES); // your notes on the events, once there are any
     if (own) s.notes = own;
     // the mechanic's night: kept only once he has been hired

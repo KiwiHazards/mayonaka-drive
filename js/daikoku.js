@@ -242,6 +242,14 @@ export const SPOT = Object.fromEntries(
   Object.entries(PLACE).map(([k, v]) => [k, Array.isArray(v) ? v.map(q => (Array.isArray(q) ? q.map(at) : at(q))) : at(v)]),
 );
 
+/** The bays beside the two aisles: their lines lie at whole multiples of BAY along the whole line, and they are DEEP */
+export const BAY = 2.7,
+  DEEP = 5.4;
+/** The middle of the bay nearest to s on the road `daikoku` */
+export const bayAt = s => (Math.floor((s + D0) / BAY) + 0.5) * BAY - D0;
+/** The rows the car meet fills (js/meet-daikoku.js): metres of the road `daikoku`, both sides of the second aisle */
+export const ROWS = [828, 966];
+
 /** Half the width at l metres along the whole line: a tube's in the bends, wide among the bays and wider among the stacks */
 export function wideAt(l) {
   const P = PLACE;
@@ -280,8 +288,9 @@ export function walls(b) {
   }
   return hit;
 }
-/** Where those blocks stand, on the road `daikoku`: at the foot of the helix and of the climb */
-export const SHUT = [at(PLACE.helix[1]) + 30, at(PLACE.ramp[0]) - 6];
+/** Where those blocks stand, on the road `daikoku`: at its two ends, just outside the covered bends. Between them the
+ *  whole pier is open in an event of its own */
+export const SHUT = [16, path.len - 20];
 const grade = (s, lat) => path.slope(s) / (1 - path.curve(s) * lat);
 // ground by place: the helix lies over itself, so the height asked for is the one nearest the last answer
 let last = 0;
