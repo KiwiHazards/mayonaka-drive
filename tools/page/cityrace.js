@@ -106,7 +106,9 @@ async function rules() {
     go = (id, run = true) => {
       C.roam();
       delete C.read;
-      C.career.state.current = CAR[EVENTS.find(e => e.id === id).chapter];
+      const e = EVENTS.find(e => e.id === id);
+      if (e.only) C.career.owns(e.only) || C.career.addCar(e.only);
+      C.career.state.current = e.only || CAR[e.chapter] || 'tsubame';
       C.start(id);
       if (run) for (let i = 0; i < 900 && C.mode !== 'run'; i++) C.update(1 / 60);
     },

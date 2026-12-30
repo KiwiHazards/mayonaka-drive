@@ -245,7 +245,7 @@ const casualWorld = () => D.scene.children.length;
 const before = casualWorld();
 await D.startCampaign();
 for (let i = 0; i < 300 && !D.world[3]; i++) await wait(100);
-let seed = 7;
+let seed = +'SEED' || 7;
 Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 C.E.fade = f => f();
 if (!C.career.car) C.career.pickStarter('tsubame');
@@ -340,9 +340,16 @@ const night = async (driven, snaps) => {
   if (driven) {
     const mine = C.read,
       auto = router(D, C, S, N); // takes over C.read
-    let next = 0;
+    let next = 0,
+      stood = 0; // seconds: a new trip makes the driver forget that it is stuck
     while (secs < 600 && G.S.phase !== 'in') {
-      if (secs >= next) {
+      stood = Math.abs(b.u) < 0.5 ? stood + 0.5 : 0;
+      if (stood > 15) {
+        C.recover(); // nose to nose with somebody: R, as a player would
+        stood = 0;
+        next = secs;
+      }
+      if (secs >= next && stood < 4) {
         const q = G.S.phase === 'off' ? null : L.car(G.S),
           n = q && N.nearest(q.x, q.z);
         // the shutter's own stretch once it is home: stop short of it
