@@ -238,18 +238,23 @@
   border-radius: 50%;
   box-shadow: 0 0 0 2px #0a0612;
 }
+.cm .gps-board .cm-pin[hidden] {
+  display: none;
+}
 .cm .gps-board .cm-pin.shop {
   border-radius: 30%;
 }
-/* what is not open yet, and the speed traps: small dots that leave the map readable. They can still be pressed */
-.cm .gps-board .cm-pin:is(.locked, .trap):not(.sel) {
+/* what is not open yet, the speed traps, and what had to make room (js/pins.js): small dots that leave the map readable. They can still be pressed */
+.cm .gps-board .cm-pin.dot:not(.sel) {
+  width: 14px;
+  height: 14px;
   background: none;
   box-shadow: none;
 }
-.cm .gps-board .cm-pin:is(.locked, .trap):not(.sel) svg {
+.cm .gps-board .cm-pin.dot:not(.sel) svg {
   display: none;
 }
-.cm .gps-board .cm-pin:is(.locked, .trap):not(.sel)::before {
+.cm .gps-board .cm-pin.dot:not(.sel)::before {
   content: '';
   width: 7px;
   height: 7px;
@@ -257,10 +262,13 @@
   background: #6f6190;
   box-shadow: 0 0 0 2px #0a0612;
 }
+.cm .gps-board .cm-pin.done.dot:not(.sel)::before {
+  background: #4fa89d;
+}
 .cm .gps-board .cm-pin.trap:not(.sel)::before {
   background: #8ff5dc;
 }
-.cm .gps-board .cm-pin:is(.locked, .trap):not(.sel):hover::before {
+.cm .gps-board .cm-pin.dot:not(.sel):hover::before {
   scale: 1.5;
 }
 .gps-board {

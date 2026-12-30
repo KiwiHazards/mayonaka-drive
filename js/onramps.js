@@ -4,7 +4,7 @@
 import { THREE, U, clamp, lerp } from './kit.js';
 import { ROAD, RAMPS, RING, DOWN, WALL, streets, signal } from './net.js';
 import * as M from './ramps.js';
-import { buildEnd, carve } from './districts/ramps.js';
+import { buildEnd, carve, hollow } from './districts/ramps.js';
 import { hull, box } from './crash.js';
 import { lonely, homeRoad } from './places.js';
 
@@ -221,6 +221,8 @@ export class Onramps {
       );
       e.gap.on(true); // two of them can cut the same mesh: the next one starts from this one's cut
     }
+    // under the cover: laid over all of the gaps, so one at a time and only while they are open
+    for (const e of ends) e.core = hollow(w.group, e.X, e.R, roads);
     for (const e of [...ends].reverse()) e.gap.on(false);
     for (const e of ends) w.group.add(e.group); // now, or they would be cut away as well
     return (this.sets[di] = { w, ends, lights: null, rms: w.rms, was: w.lights, open: false });
@@ -266,6 +268,7 @@ export class Onramps {
     const o = this.build(di);
     if (!o || !o.ends.length || o.open === this.shown) return;
     o.open = this.shown;
+    this.dig(o, null);
     for (const e of o.open ? o.ends : [...o.ends].reverse()) {
       e.group.visible = o.open || di > DOWN; // out there the lane stays, shut by a row of blocks
       e.gap.on(o.open);
@@ -384,12 +387,15 @@ export class Onramps {
     for (const di in this.sets) {
       const o = this.sets[di];
       if (!o) continue;
+      let inside = null;
       for (const e of o.ends) {
         const here = o.open && +di === S.di && X === e.X,
           u = here ? this.u : 0,
           deep = here && u > X.cover[0] + 4 && u < X.cover[1] - 4;
         if (e.deep.visible !== deep) e.deep.visible = deep;
+        if (here && u > X.cover[0] + 12 && u < X.cover[1] - 12) inside = e;
       }
+      this.dig(o, inside);
     }
     const w = E.worlds()[S.di],
       dark = !!X && this.u > X.cover[0] + BLIND && this.u < X.cover[1] - BLIND;
@@ -411,6 +417,13 @@ export class Onramps {
       this.tinted = false;
       w && this.sky(w, w, 0);
     }
+  }
+  /** Empty the covered bend the player is in, and fill the one they have left: what the city has standing there comes and goes unseen */
+  dig(o, e) {
+    if ((o.dug || null) === e) return;
+    o.dug?.core?.on(false);
+    e?.core?.on(true);
+    o.dug = e;
   }
   lift() {
     for (const o of this.hid) o.visible = true;

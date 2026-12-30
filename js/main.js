@@ -1696,6 +1696,7 @@ function leaveMode() {
   mini.hide(true);
   document.body.classList.remove('driving', 'camp', 'bare', 'menu');
   menu.hud(null);
+  menu.unstack();
   rig.snap = true;
   account?.home();
 }

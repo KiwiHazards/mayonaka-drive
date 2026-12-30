@@ -2174,3 +2174,43 @@
     scroll-padding-top: 0;
   }
 }
+
+/* ---- js/aside.js: the pieces of the HUD step out of each other's way */
+.no-room {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+/* a message over a menu that fills the screen stands in its head for a moment, in place of the name */
+.cm[data-told='head'] .cm-panel > header > :is(h2, .cm-wallet) {
+  visibility: hidden;
+}
+.cm[data-told] .cm-pops {
+  white-space: normal;
+}
+.cm[data-told] .cm-pop:not(:last-child) {
+  display: none;
+}
+/* the radio and camera panel covers the lower half of the road: what stands there goes */
+.camp.panel
+  #stage
+  :is(
+    .hud-map,
+    .hud-nitro,
+    .hud-tool,
+    .hud-slide,
+    .hud-law,
+    .hud-prompt,
+    .hud-near,
+    #touch,
+    #miniradio,
+    #policeradio,
+    #stampline,
+    #chasecard
+  ) {
+  opacity: 0;
+}
+@media (hover: hover) {
+  .camp.panel #dash {
+    opacity: 0;
+  }
+}

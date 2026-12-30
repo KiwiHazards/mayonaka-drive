@@ -8,7 +8,7 @@ import { RAMPS } from '../net.js';
 import { project } from '../ramps.js';
 import { WANGAN, PLACE, ISLE, path, half } from '../wangan.js';
 import { farSteps, sample, board, gantry, noise } from './far.js';
-import { buildEnd, surfaceOf } from './ramps.js';
+import { buildEnd, hollow, surfaceOf } from './ramps.js';
 import { openAt, inWay, clearOf } from '../daikoku.js';
 import { upThere, upRoads } from './daikoku.js';
 
@@ -66,8 +66,13 @@ function shape(s, side) {
 const PLAIN = [0, -0.25, -0.45, -0.5, -0.5, -0.5],
   UP = [0, 0.4, 5, 18, 40, 70],
   DROP = [0, -1.6, -8, -16, -18, -18],
-  height = (s, side, k, r) =>
-    r > 0 ? lerp(PLAIN[k], UP[k], r) + r * k * (noise(s / 60 + k, side + 3) - 0.5) * 3 : lerp(PLAIN[k], DROP[k], -r),
+  // the slip road comes out of the hill on the left: level ground from its mouth to where its lane ends, a little under it
+  BED = [-0.3, -0.35, -0.45, -0.5],
+  level = s => ease(clamp((s - 440) / 30, 0, 1)) * (1 - ease(clamp((s - 700) / 45, 0, 1))),
+  height = (s, side, k, r) => {
+    const y = r > 0 ? lerp(PLAIN[k], UP[k], r) + r * k * (noise(s / 60 + k, side + 3) - 0.5) * 3 : lerp(PLAIN[k], DROP[k], -r);
+    return side < 0 && k < BED.length ? lerp(y, Math.min(y, BED[k]), level(s)) : y;
+  },
   /** The land hangs from the made ground, not from the road: under the bridges and over the tube there is only water */
   base = s => (Math.abs(path.y(s)) > 1.2 ? -16 : 0);
 const GROUND = lin('#1b1d25'),
@@ -925,6 +930,10 @@ function* hills(ctx, a, b) {
         seed = q(),
         y = ground(s, side, d);
       if (s < a || s >= b || shape(s, side) < 0.25) continue;
+      // none on the slip road, nor right beside it
+      const at = path.pos(s, side * (half(s, side) + d)),
+        q0 = project(X.rh.path, at.x, at.z, X.rh.len / 2, X.rh.len, {});
+      if (q0.s > X.cover[1] - X.uh - 20 && Math.abs(q0.lat) < 18) continue;
       const m = ctx.chunks.at(s).at(F(s, side * (half(s, side) + d), y - 2));
       m.building(0, 0, 0, wd, h + 2, wd * (0.8 + seed * 0.6), {
         wall: ['#2e2c3c', '#3a3448', '#2a3040'][(seed * 3) | 0],
@@ -1074,6 +1083,8 @@ function done(w, ctx) {
   }
   shut.add(m.mesh(ctx.mat));
   shut.visible = false;
+  const core = hollow(w.group, X, X.rh, w.rms);
+  w.owns.push(core); // (its shorter lists)
   w.group.add(e.group, shut);
   w.owns.push(e.atlas.tex);
   // its lamps in the open count among the road's own; those under the cover only while you are in there
@@ -1088,7 +1099,7 @@ function done(w, ctx) {
   }
   w.lights.sort((a, b) => a.s - b.s);
   w.rms.push(e.rm);
-  w.ends = [{ X, R: X.rh, group: e.group, deep: e.deep, rm: e.rm, lights: under, gap: { on: v => (shut.visible = !v) } }];
+  w.ends = [{ X, R: X.rh, group: e.group, deep: e.deep, rm: e.rm, lights: under, core, gap: { on: v => (shut.visible = !v) } }];
   w.rms.push(...upRoads()); // the surfaces of Daikoku's two lanes: their ends are built with the last part
   // what stands more than three kilometres off along the road is not drawn: fourteen kilometres are too many at once
   let was = -1e9;

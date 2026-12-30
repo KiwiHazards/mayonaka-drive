@@ -1,4 +1,4 @@
-// PORT=8123 node tools/page.mjs OUT page/barriers.js WHERE=garage|down|ring|ramps|pass : is anything you can see standing where you can drive?
+// PORT=8123 node tools/page.mjs OUT page/barriers.js WHERE=garage|down|ring|ramps|pass [DIS=1|2|3|7] [OLD=1] : is anything you can see standing where you can drive?
 // Straight feelers along and across the whole drivable width, 0.3 to 1.5 m over the road, against every solid triangle of the place.
 const N = await import('/js/net.js'),
   P = await import('/js/garageroad.js'),
@@ -93,20 +93,21 @@ function hash(roots) {
   };
 }
 /** left(s), right(s): how far the drivable part reaches */
-function feel(name, hit, path, s0, s1, left, right) {
+function feel(name, hit, path, s0, s1, left, right, high = HIGH) {
   const found = [],
     at = (s, x, y) => path.pos(s, x, y).toArray();
   let n = 0;
   for (let s = s0; s < s1; s += 1) {
-    const l = left(s),
-      r = right(s),
-      C = Math.max(4, Math.ceil((l + r) / 0.5));
-    for (const y of HIGH) {
+    for (const y of high) {
+      const arch = y > 4 ? 1.2 : 0, // the corners of a tunnel are round
+        l = left(s) - arch,
+        r = right(s) - arch,
+        C = Math.max(4, Math.ceil((l + r) / 0.5));
       let was = null;
       for (let i = 0; i <= C; i++) {
         const x = -l + ((l + r) * i) / C,
           p = at(s, x, y);
-        for (const to of [at(Math.min(s1, s + 1), Math.max(-left(s + 1), Math.min(right(s + 1), x)), y), was])
+        for (const to of [at(Math.min(s1, s + 1), Math.max(arch - left(s + 1), Math.min(right(s + 1) - arch, x)), y), was])
           if (to) {
             n++;
             const t = hit(p, to);
@@ -146,28 +147,41 @@ if (where === 'garage') {
   const hit = hash([D.enter(5, 'garage'), D.world[3].group, D.world[5].group].filter(Boolean));
   for (const R of N.ROADS.filter(r => r.di === 3 && !r.ramp)) feel(R.id, hit, R.path, R.gated ? N.SWAP - 6 : 2, R.gated ? R.len - N.SWAP + 6 : R.len - 2, () => N.WALL - IN, () => N.WALL - IN);
 } else if (where === 'ramps') {
-  // the slip roads: the open parts among everything there, the covered bend alone, and the lane beside the expressway
+  // the slip roads: the open parts among everything there, the covered bend among everything the district has there, and the lane beside the expressway
   const M = await import('/js/ramps.js');
   C.career.pickStarter('tsubame');
   D.enter(5, 'garage');
   for (const i of [1, 2, 3]) D.enter(i);
   C.roam();
   C.ramps.open(true);
-  for (const i of [1, 2, 3]) {
+  // the far end of the one to the Wangan line, built whole
+  const far = N.RAMPS.filter(x => x.far && x.rh.di > 3).map(x => x.rh.di);
+  for (const di of far) D.enter(di, N.ROADS.find(r => r.di === di && !r.ramp).id);
+  C.ramps.open(false);
+  C.ramps.open(true);
+  // DIS=1 (or 2, 3, 7): one world alone, to run them side by side
+  for (const i of [1, 2, 3, ...far].filter(i => !+'DIS' || i === +'DIS')) {
     const w = D.world[i];
     if (w.mid) w.mid.visible = false;
     for (const e of C.ramps.sets[i].ends) {
       const { X, R } = e,
-        hs = s => M.half(X, s + R.u0, -1) - IN,
+        hs = s => M.half(X, s + R.u0, -1) - 0.18, // (a barrier in a bend is drawn in pieces of 3 m)
         // the lane beside the expressway is open to it, as far as its middle
         hd = s => (M.half(X, s + R.u0, 1) > 20 ? 4 : M.half(X, s + R.u0, 1) - IN);
       e.deep.visible = false;
       const all = hash([...w.group.children.filter(o => o !== w.mid), ...(i === 3 ? [D.world[5].group] : [])]);
       const [a, b] = X.cover.map(u => u - R.u0),
-        lone = hash([e.group]);
-      if (a > 4) feel(`${R.id} open`, all, R.path, 1, a + 4, hs, hd);
-      if (b < R.len - 4) feel(`${R.id} open`, all, R.path, b - 4, R.end === 'h' ? X.un - R.u0 - 2 : R.len - 1, hs, hd);
-      feel(`${R.id} under cover`, lone, R.path, Math.max(1, a + 4), Math.min(R.len - 1, b - 4), hs, hd);
+        // to just under the ceiling: a house standing in there hides the road long before you are at it
+        tall = [...HIGH, 2.5, 3.5, 4.5];
+      if (a > 4) feel(`${R.id} open`, all, R.path, 1, a + 4, hs, hd, tall);
+      if (b < R.len - 4) feel(`${R.id} open`, all, R.path, b - 4, R.end === 'h' ? X.un - R.u0 - 2 : R.len - 1, hs, hd, tall);
+      // as it is once you are in it. OLD=1 leaves the houses in, as they were before
+      e.deep.visible = true;
+      if ('OLD' !== '1') C.ramps.dig(C.ramps.sets[i], e);
+      const within = hash([...w.group.children.filter(o => o !== w.mid), ...(i === 3 ? [D.world[5].group] : [])]);
+      feel(`${R.id} under cover`, within, R.path, Math.max(1, a + 14), Math.min(R.len - 1, b - 14), hs, hd, tall);
+      C.ramps.dig(C.ramps.sets[i], null);
+      e.deep.visible = false;
       if (R.end === 'h') {
         const p = X.ringPath,
           s0 = Math.min(X.z0, X.n),
