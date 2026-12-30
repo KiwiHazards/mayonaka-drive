@@ -89,6 +89,15 @@ export class Seasons {
   }
   /** env.wet of js/drive.js, as far as the season is concerned */
   wet() {
+    const { far, body } = this.camp,
+      own = far?.snow ? this.lying(far.snow(body.s)) : 0;
+    return Math.max(own, this.tonight());
+  }
+  /** Snow that lies on a mountain road in every season (`snow` of js/kurokami.js): less of it with snow tyres on */
+  lying(snow) {
+    return snow * (this.tyres ? 0.35 : 1);
+  }
+  tonight() {
     const now = this.now;
     if (!now || !this.grips()) return 0;
     const { S } = this.camp.E;
@@ -100,7 +109,9 @@ export class Seasons {
   /** The same for the GPS line, which lies along the lane: snow, never the leaves at the kerb. With a margin, so that its
    *  advice holds for the hardest cars on the steepest bends (tools/line.mjs WET=1.15 SEE=1.75, and WET=0.3 SEE=0.6) */
   lineWet() {
-    const w = this.now === 'winter' ? this.wet() : 0;
+    const { far, body } = this.camp,
+      ahead = far?.snow ? this.lying(Math.max(far.snow(body.s), far.snow(body.s + (Math.cos(body.psi) < 0 ? -170 : 170)))) : 0,
+      w = Math.max(ahead, this.now === 'winter' ? this.tonight() : 0);
     return w && w + (w > 1 ? 0.6 : 0.3);
   }
   /** Where trees stand beside the road: the street, downtown and the pass. Not the expressway or the bridge */
@@ -113,11 +124,23 @@ export class Seasons {
     const c = this.camp,
       { S } = c.E,
       now = this.now;
+    this.warn(c);
     if (!LINE[now] || this.told === now || c.mode !== 'roam' || c.body.speed < 6 || S.tun > 0.5 || c.E.lesson?.()) return;
     if ((this.driven += dt) < 7) return; // after what there is to say about tonight
     this.told = now;
     this.driven = 0;
     c.E.toast?.(now === 'winter' && this.tyres ? 'Snow on the road. Your snow tyres are on.' : LINE[now]);
+  }
+
+  /** Said once on the way up, well before the wheels are on it */
+  warn(c) {
+    const snow = c.far?.snow,
+      b = c.body;
+    if (!snow) return void (this.warned = false);
+    if (this.warned || (c.mode !== 'roam' && c.mode !== 'run') || b.speed < 6 || snow(b.s) > 0.02) return;
+    if (snow(b.s + (Math.cos(b.psi) < 0 ? -190 : 190)) < 0.05) return;
+    this.warned = true;
+    c.E.toast?.(this.tyres ? 'Snow ahead. Your snow tyres are on.' : 'Snow ahead. The road is slippery.');
   }
 
   // ---------- the look, every frame ----------

@@ -5,6 +5,7 @@
 import { THREE, Atlas, Mesher, lin, rng } from '../kit.js';
 import { TUN, light } from '../road.js';
 import { PLACES } from '../places.js';
+import { WAYIN } from '../kurokami.js';
 import { TAMA, PLACE, TUBES, HALF, LAKE, HIGH, path, half, road, ZERO, begin, nextPart } from '../tama.js';
 import { farSteps, sample } from './far.js';
 import { Sheet } from './passland.js';
@@ -26,9 +27,11 @@ import {
   landSample,
   GLEAM,
   landMaterial,
+  onWay,
   riverY,
   toRiver,
 } from './tama-land.js';
+import { mouth, onMouth, wayMaterials } from './kurokami-way.js';
 import { crossing, railSample } from './tama-rail.js';
 
 const { PI, sin, cos, abs, min, max, hypot, round } = Math,
@@ -166,19 +169,22 @@ function paint(atlas) {
     mountain: board(176, 88, BLUE, [
       ['黒髪山', 8, 32],
       ['Mt Kurokami', 42, 12],
-      ['冬期閉鎖', 60, 16],
+      ['スカイライン', 60, 16],
     ]),
   };
-  A.closed = board(
-    176,
-    72,
-    '#f2c230',
-    [
-      ['この先 通行止', 8, 24, '#16141c'],
-      ['Road closed', 38, 16, '#16141c'],
-    ],
-    '#16141c',
-  );
+  // at the corner where the road to Mt Kurokami leaves the lake: tall, lit from inside, with an arrow into the hill
+  const upright = left =>
+    tile(56, 176, c => {
+      c.fillStyle = '#f2e6c4';
+      c.fillRect(0, 0, 56, 176);
+      c.fillStyle = '#7e1f26';
+      c.fillRect(3, 3, 50, 130);
+      [...'黒髪山'].forEach((q, i) => mid(c, q, 28, 10 + i * 40, 36, '#fff4dc'));
+      c.fillStyle = '#7e1f26';
+      for (let i = 0; i < 15; i++) c.fillRect(left ? 10 + i : 45 - i, 154 - i, 1, i * 2 + 1);
+      c.fillRect(left ? 24 : 12, 149, 20, 11);
+    });
+  A.upright = [upright(true), upright(false)];
   A.dam = board(192, 60, '#5b5a58', [
     ['小河内ダム', 7, 32, '#f4eedd'],
     ['Ogochi Dam', 41, 12, '#e2dccb'],
@@ -574,7 +580,7 @@ function* rails(ctx, a, b) {
       if (
         abs(path.curve(s)) > 1 / 156 &&
         s % 16 === 0 &&
-        !(sd > 0 && abs(s - PLACE.mountain) < 16) &&
+        !(sd > 0 && abs(s - PLACE.mountain) < 26) &&
         path.curve(s) * sd < 0 &&
         !inAir(s, 3)
       ) {
@@ -1127,52 +1133,6 @@ function boat(m, f, x, z, col) {
   for (const a of [-1.1, 0.3]) m.set('#6a5238').box(0, 0.24, a, 1.1, 0.06, 0.28, '');
   m.pop();
 }
-/** Where the road up the mountain will leave: a stretch of it, blocks, a board, amber lamps */
-function mountain(ctx) {
-  const s = PLACE.mountain,
-    m = ctx.chunks.at(s),
-    f = path.frame(s, half(s, 1), 0, -PI / 2); // local -z leads away from the lake road
-  for (let i = 0; i < 6; i++) {
-    const a = -i * 7.5 - 0.1,
-      b = a - 7.5;
-    m.at(f)
-      .set(i % 2 ? '#3a3a44' : '#3e3e48', 0, 0.1)
-      .quad([-3.4, 0.02, a], [3.4, 0.02, a], [3.4, 0.02, b], [-3.4, 0.02, b]);
-    m.set('#8f8a7e')
-      .quad([-3.2, 0.03, a - 1], [-3.06, 0.03, a - 1], [-3.06, 0.03, b], [-3.2, 0.03, b])
-      .quad([3.06, 0.03, a - 1], [3.2, 0.03, a - 1], [3.2, 0.03, b], [3.06, 0.03, b]);
-  }
-  for (let i = -2; i <= 2; i++) {
-    m.set(i % 2 ? '#e8b428' : '#d8d4c8', 0.02, 0.05).box(i * 1.5, 0, -9, 1.35, 0.85, 0.55, 'd');
-    m.set('#ffa830', 3.6).cyl(i * 1.5, 0.85, -9, 0.09, 0.09, 0.16, 6);
-  }
-  m.set('#5a5f66').box(-1.5, 0, -9.5, 0.1, 2.1, 0.1, 'd').box(1.5, 0, -9.5, 0.1, 2.1, 0.1, 'd');
-  m.set('#ffffff', 0.95, 0, 1).sign(ART.closed, 0, 1.25, -9.4, 3.4);
-  // the board that names it, a lamp over the junction, red snow poles up the closed road
-  m.at(f)
-    .move(5.4, 0, -4.4, 0.35)
-    .set('#6a7076')
-    .cyl(0, 0, -0.1, 0.07, 0.07, 3.9, 7)
-    .set('#ffffff', 0.9, 0, 1)
-    .sign(ART.way.mountain, 0, 2.2, 0, 3.4)
-    .pop();
-  for (let i = 0; i < 4; i++)
-    for (const x of [-3.9, 3.9])
-      m.at(f)
-        .set('#c8371f', 0.05)
-        .cyl(x, 0, -14 - i * 8, 0.05, 0.05, 2.4, 5, false)
-        .set('#ff5030', 1.2)
-        .cyl(x, 2.1, -14 - i * 8, 0.055, 0.055, 0.12, 5, false);
-  m.at(f)
-    .set('#4d4a4e')
-    .cyl(-5.2, 0, -5, 0.1, 0.07, 6.4, 7, false)
-    .bar([-5.2, 6.3, -5], [-3.6, 6.6, -4], 0.07)
-    .set('#ffe0a8', 6)
-    .box(-3.6, 6.45, -4, 0.5, 0.12, 0.3, '');
-  halo(ctx, s, f, -3.6, 6.4, -3.9, 1.8, WARM, 0.5);
-  const p = world3(f, -3.6, 6.3, -4);
-  lampAt(ctx, s, p.x, p.y, p.z, { reach: 24, power: 1.7, down: 0.6 });
-}
 /** Logs stacked beside the road, a saw shed with one lamp */
 function yard(ctx) {
   const s = PLACE.yard,
@@ -1610,6 +1570,7 @@ function gates(mat) {
       m.set(i % 2 ? '#e8e4dc' : '#e0562c', 0.25).box(0, 0, 0, 2, 0.85, 0.6, '');
       m.set('#ffb030', 4).cyl(0, 0.85, 0, 0.09, 0.09, 0.16, 6);
     }
+  onMouth(m); // and across the way up Mt Kurokami
   const o = m.mesh(mat);
   o.visible = false;
   return o;
@@ -1642,6 +1603,12 @@ let laid = new Set(),
   far = [];
 /** May a tree or grass grow there? */
 function free(x, z, y, d, s, side) {
+  if (side > 0 && abs(s - PLACE.mountain) < 150) {
+    const q = onWay(x, z);
+    if (q && q.out < 2.6 && q.d < WAYIN.out + 3) return false;
+    if (q && q.out < 9 && abs(q.d - WAYIN.out) < 9) return false;
+    if (d < 1 && abs(s - PLACE.mountain) < 25) return false;
+  }
   if (s > 10440 && s < L - TUN - 60) {
     if (d < 1) return s > PLACE.village[1] && abs(s - PLACE.cross) > 20 && pad(s, side)[0] < 0.2 && y > -1.6;
     return (
@@ -1697,7 +1664,11 @@ const DRESS = {
     if (a <= TUN) yield* forest(ctx);
     if (has(PLACE.shrine)) shrine(ctx, PLACE.shrine, -1, 15, false);
     if (has(PLACE.inn)) yield* inn(ctx);
-    if (has(PLACE.mountain)) mountain(ctx);
+    if (has(PLACE.mountain)) {
+      sign(ctx, PLACE.mountain - 120, 1, ART.way.mountain);
+      sign(ctx, PLACE.mountain + 120, -1, ART.way.mountain);
+      yield* mouth(ctx, ART);
+    }
     if (has(PLACE.inlet[0])) yield* bridge(ctx);
     if (has(PLACE.dam[0])) yield* dam(ctx);
     if (has(3190)) sign(ctx, 3190, -1, ART.way.shinjuku);
@@ -1727,8 +1698,12 @@ const DRESS = {
       for (const o of list) if (o.isMesh && o.frustumCulled && !o.userData.always) far.push(o);
       last.x = 1e9;
     };
-    take(w.group.children);
-    w.added = take;
+    const more = list => {
+      take(list);
+      for (const m of wayMaterials()) if (!w.rms.includes(m)) w.rms.push(m); // the tunnel to Mt Kurokami has a road surface of its own
+    };
+    more(w.group.children);
+    w.added = more;
     w.live.update = (dt, t, info) => {
       shut.visible = !road.open();
       rail.update(dt, t, info);
