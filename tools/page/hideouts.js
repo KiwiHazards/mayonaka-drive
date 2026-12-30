@@ -421,7 +421,7 @@ if (part === 'cost') {
       D.rig.snap = true;
       for (let i = 0; i < 6; i++) D.frame(0.05, false);
       let o1, on, o2;
-      for (let i = 0; i < 3 && (!o1 || abs(o1[0] - o2[0]) > 0.5); i++) [o1, on, o2] = [false, true, false].map(v => (X.set(v), frame())); // nothing else came or went meanwhile
+      for (let i = 0; i < 10 && (!o1 || abs(o1[0] - o2[0]) > 0.5); i++) [o1, on, o2] = [false, true, false].map(v => (X.set(v), frame())); // nothing else came or went meanwhile
       const both = [o1.map((x, i) => (x + o2[i]) / 2), on];
       X.set(true);
       const more = both[1][0] - both[0][0],
@@ -526,7 +526,7 @@ if (part === 'hud') {
   C.E.roll(3, 'showa');
   b.place(368, 3.4, 0, 0);
   tick();
-  D.rig.drag.x = 0.45;
+  D.rig.drag.x = size < 600 ? 0.2 : 0.45;
   D.rig.drag.y = 0.08;
   D.rig.drag.t = 9;
   await shot('door');
