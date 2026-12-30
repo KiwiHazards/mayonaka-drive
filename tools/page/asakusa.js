@@ -292,13 +292,14 @@ if (part === 'way') {
   }
   // in an event the way in is shut, and both ends of the road
   C.start('clock1');
-  for (let i = 0; i < 400 && C.mode !== 'run'; i++) tick();
+  for (let i = 0; i < 400 && C.mode !== 'run'; i++) ((st.set = 1), tick()); // (the start is a move of the game's own)
   seat('harumi', 600, -2.1, 14, 1);
   C.read = () => inp;
   for (let t = 0; t < 14 && S.di === 3; t += 1 / 60) (keep(-2.1, 14, 1), tick());
   out.push(`in an event, driven at the way in: on ${place2()} (Harumi-dori's last crossing is at ${f1(X.cross)})`);
   if (N.ROAD[C.road].ramp || S.di !== 3) out.push('  THROUGH THE SHUT WAY IN');
   C.roam();
+  st.set = 1;
   C.traffic = () => {};
   for (const [s, dir, lat] of [
     [730, -1, 2.1],
