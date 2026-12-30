@@ -2501,6 +2501,55 @@ const Music = (() => {
     s.start(t, Math.random());
     s.stop(t + 0.75);
   }
+  /** What is heard out in the country (js/districts/tama-rail.js): 'bell' of a level crossing, 'wheels' of a train over a joint,
+   *  'frog', 'cricket'. v: how loud, pan: from where, k: 0 to 1, which one of its kind */
+  P.wild = (name, v = 1, pan = 0, k = 0.5) => b && b.ac.state === 'running' && b.once(wild)(name, v, pan, k);
+  function wild(name, v, pan, k) {
+    const t = b.ac.currentTime + 0.01,
+      to = b.P(pan, b.master),
+      tone = (type, f, at, len, vol, dest) => {
+        const o = b.own(b.ac.createOscillator()),
+          g = b.G(0, dest || to);
+        o.type = type;
+        o.frequency.value = f;
+        o.connect(g);
+        g.gain.setValueAtTime(0, at);
+        g.gain.linearRampToValueAtTime(vol, at + Math.min(0.012, len / 3));
+        g.gain.exponentialRampToValueAtTime(0.0004, at + len);
+        o.start(at);
+        o.stop(at + len + 0.02);
+      },
+      rush = (f, q, at, len, vol) => {
+        const s = b.own(b.ac.createBufferSource()),
+          g = b.G(0, to),
+          h = b.F('bandpass', f, q, g);
+        s.buffer = b.noise;
+        s.connect(h);
+        g.gain.setValueAtTime(0, at);
+        g.gain.linearRampToValueAtTime(vol, at + len * 0.25);
+        g.gain.exponentialRampToValueAtTime(0.0004, at + len);
+        s.start(at, k * 0.5);
+        s.stop(at + len + 0.02);
+      };
+    if (name === 'bell') {
+      tone('triangle', 1180, t, 0.42, 0.085 * v);
+      tone('sine', 1770, t, 0.3, 0.05 * v);
+      tone('sine', 3260, t, 0.12, 0.022 * v);
+    } else if (name === 'wheels') {
+      for (const d of [0, 0.13]) {
+        rush(170, 1.1, t + d, 0.16, 0.34 * v);
+        rush(1500, 1.4, t + d, 0.05, 0.05 * v);
+      }
+      rush(420, 0.5, t, 0.62, 0.12 * v);
+    } else if (name === 'frog') {
+      // a short run of croaks through the throat's own note
+      const n = 2 + Math.round(k * 4),
+        h = b.F('bandpass', 780 + 620 * k, 3.4, to);
+      for (let i = 0; i < n; i++) tone('sawtooth', 96 + 70 * k, t + i * (0.075 + 0.03 * k), 0.06, 0.06 * v, h);
+    } else if (name === 'cricket') {
+      for (let i = 0; i < 3; i++) tone('sine', 4100 + 700 * k, t + i * 0.052, 0.04, 0.0075 * v);
+    }
+  }
   P.horn = () => b && b.once(horn)();
   function horn() {
     const t = b.ac.currentTime,

@@ -17,11 +17,12 @@ export function farTraffic(camp, dt) {
     away = camp.ramps.ghost(), // the player is on a slip road beside it: the others see him far to the side
     b = away || camp.body,
     face = Math.cos(b.psi) < 0 ? -1 : 1,
-    dens = camp.mode === 'show' || far.quiet ? 0 : camp.ev ? (camp.ev.traffic ?? 0.5) : camp.nights.dens * 0.85,
+    dens = camp.mode === 'show' || far.quiet ? 0 : camp.ev ? (camp.ev.traffic ?? 0.5) : camp.nights.dens * 0.85 * (far.thin ?? 1),
     max = Math.round(traffic.length * dens),
     lo = (far.from ?? 0) + 6,
     hi = (far.till ?? R.len + 4) - 6;
   let n = 0;
+  far.tick?.(camp, dt, traffic); // what moves by itself on this road (the level crossing in the Tama valley)
   for (const t of traffic) if (t.on) n++;
   const index = t => clamp(Math.round((Math.abs(t.lane) - FIRST) / LANE), 0, far.lanes(t.s) - 1),
     big = t => t.len > 6, // lorries and buses keep to the kerb lane
@@ -30,7 +31,7 @@ export function farTraffic(camp, dt) {
     if (!t.on) {
       if (t.taken || camp.mode === 'grid' || n >= max || Math.random() > dt * 2.6) continue;
       const dir = Math.random() < 0.5 ? 1 : -1,
-        own = ((t.ty.kmh[0] + Math.random() * (t.ty.kmh[1] - t.ty.kmh[0])) / 3.6) * 1.35,
+        own = ((t.ty.kmh[0] + Math.random() * (t.ty.kmh[1] - t.ty.kmh[0])) / 3.6) * 1.35 * (far.calm ?? 1),
         slow = dir !== face || own < b.speed + 1,
         s = b.s + face * (slow ? 190 + Math.random() * 260 : -70 - Math.random() * 60),
         lanes = far.lanes(s),
@@ -72,7 +73,7 @@ export function farTraffic(camp, dt) {
       wall = dir < 0 ? far.from : far.till, // the road ends in one this way, or goes on
       stop = wall != null && (wall - t.s) * dir < END; // nowhere to go on: over to the kerb and wait
     let li = index(t),
-      want = t.own,
+      want = Math.min(t.own, far.most ?? 1e9),
       held = false;
     // somebody ahead, where this car is or where it is moving over to: slow down in time, however much faster it is
     const look = (s, lat, v, len, aim = lat) => {
@@ -103,6 +104,8 @@ export function farTraffic(camp, dt) {
     // nose to nose: after a moment the other driver waits, so that there is time to back off and go round
     t.jam = mine && Math.abs(t.v) < 0.6 ? (t.jam || 0) + dt : Math.max(0, Math.min(t.jam || 0, 9) - dt);
     if (t.jam > 3) want = 0;
+    const line = far.halt?.(t); // a bar across the road
+    if (line != null) want = Math.min(want, Math.sqrt(7 * line));
     const soon = far.lanes(t.s + dir * 260); // fewer lanes ahead: out of the one that ends as soon as there is room
     if (!(t.stun > 0) && !stop && !gate(t.s)) {
       if (li > soon - 1) {

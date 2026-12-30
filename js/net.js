@@ -74,7 +74,7 @@ const farRoad = p => ({
   lane: p.road.lane,
   far: p.road,
 });
-for (const p of FAR) if (!p.ends) ROADS.push(farRoad(p));
+for (const p of FAR) if (!p.ends && !p.later) ROADS.push(farRoad(p));
 // a slip road from the ring out to one of them: two more slip roads and their two roads, after everything else
 for (const p of FAR)
   if (p.link) {
@@ -91,6 +91,8 @@ for (const p of FAR)
     RAMPS.push(...p.ends.slips);
     p.road.joined(R, () => streets.ramps);
   }
+for (const p of FAR) if (p.later) ROADS.push(farRoad(p));
+for (const p of FAR) p.road.open = () => streets.ramps; // the gates across a far road are shut in an event
 export const ROAD = Object.fromEntries(ROADS.map(r => [r.id, r]));
 const AVES = ['hakusan', 'hibiya', 'chuo', 'showa'],
   STRS = ['kuramae', 'yasukuni', 'harumi', 'sotobori'];
@@ -233,13 +235,15 @@ export const JOINTS = [
   { id: 'west', ends: ['roppongi'], starts: ['shinjuku', 'yasukuni'] },
   { id: 'north', ends: ['shinjuku', 'hibiya'], starts: ['bay', 'pass'] },
   { id: 'south', ends: ['bay', 'yasukuni'], starts: ['roppongi', 'hibiya'] },
+  { id: 'valley', ends: [], starts: ['chuodo'] }, // the far end of the Chuo Expressway
 ];
 for (const p of FAR)
-  if (p.join) {
-    let J = JOINTS.find(j => j.id === p.join.joint);
-    const end = p.join.by === 'end';
+  for (const how of [p.join, p.home]) {
+    if (!how) continue;
+    let J = JOINTS.find(j => j.id === how.joint);
+    const end = how.by === 'end';
     // a way back only: a joint of its own with the same roads on the other side. Coming from there nobody finds it, the first joint answers
-    if (p.join.back) JOINTS.push((J = { id: p.id, at: J.id, a: p.join.a, ends: end ? [] : [...J.ends], starts: end ? [...J.starts] : [] }));
+    if (how.back) JOINTS.push((J = { id: p.id, at: J.id, a: how.a, ends: end ? [] : [...J.ends], starts: end ? [...J.starts] : [] }));
     J[end ? 'ends' : 'starts'].push(p.roads[0]);
   }
 /** Is this road in a place where police, battles and story cars do not go? Ask before sending anybody through a fork */
@@ -265,7 +269,7 @@ export const FORK = { lat: 3.75 }; // between the kerb lane, which takes the bra
 // Downtown lies at true scale. The open part of each ring road keeps its shape and is moved to stand round it; tunnels are smooth curves between.
 const rad = d => (d * Math.PI) / 180,
   PLACE = { roppongi: [-210, 1050, -42], shinjuku: [-1180, -560, 65], bay: [800, -950, 165], pass: [1150, -1120, 150] }, // where the open part starts, and which way it runs overall
-  AT = { west: [-1235, -330, 12], north: [930, -1260, 125], south: [360, 1220, -82] };
+  AT = { west: [-1235, -330, 12], north: [930, -1260, 125], south: [360, 1220, -82], valley: [-6720, 2960, 95] };
 for (const p of FAR) if (p.put) PLACE[p.roads[0]] = p.put;
 for (const id of [...RING, 'pass', ...FAR.filter(p => p.put).map(p => p.roads[0])]) {
   const { path } = ROAD[id],

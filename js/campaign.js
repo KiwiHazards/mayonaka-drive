@@ -341,7 +341,7 @@ export class Campaign {
     if (di === PASS) lat = clamp(lat, -2.3, 2.3); // one lane each way
     if (farOf(di)) s = clamp(s, ROAD[road].from, ROAD[road].len - 2);
     if (di === GARAGE) ((lat = clamp(lat, -2.1, 2.1)), (s = clamp(s, 12, tower.path.len - 14)));
-    if (S.di !== di) this.E.enter(di, road);
+    if (S.di !== di) (ROAD[road].far?.expect?.(s), this.E.enter(di, road));
     else if (this.road !== road) this.E.setRoad(road);
     if (!(this.mode === 'run' && this.cr)) this.rewind.clear(); // travel is for keeps; a race's recover is not
     this.body.place(s, lat, v);
@@ -385,7 +385,7 @@ export class Campaign {
         at = p.at(spot.s);
       if (on === 'garage' && lat === KERB) lat = 1.4 - tower.half(spot.s, -1);
       if (on === 'pass' && lat === KERB) lat = -Math.min(8, passHalf(spot.s, -1) - 2.4);
-      if (ROAD[on].far?.island && lat === KERB) lat = -Math.min(-KERB, ROAD[on].far.half(spot.s) - 2.4); // Daikoku pier: narrow on its way down
+      if ((ROAD[on].far?.island || ROAD[on].far?.narrow) && lat === KERB) lat = -Math.min(-KERB, ROAD[on].far.half(spot.s) - 2.4); // Daikoku pier and the Tama valley: narrow roads
       fx.marker(spot.id, { pos: p.pos(spot.s, lat, 0), a: at.a, color: TINT[kind], kind, on: 1 });
       if (on === road) this.spots.push({ ...spot, kind: as, lat });
     };

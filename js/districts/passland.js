@@ -143,7 +143,7 @@ function landMaterial() {
 // ---------- plants ----------
 const COLS = 6; // cedar, cedar, bamboo, broadleaf, silver grass, fern
 /** Every plant as a painted card, light and shade only: the shader gives it its green */
-function paintPlants() {
+export function paintPlants() {
   const W = 128,
     H = 256,
     cv = document.createElement('canvas');
@@ -309,7 +309,7 @@ function plantMaterial() {
   });
 }
 /** Upright cards crossed: three for a tree, two for what grows low */
-function plantGeometry(n) {
+export function plantGeometry(n) {
   const p = [],
     u = [],
     ix = [],
@@ -346,7 +346,7 @@ function plantGeometry(n) {
 }
 
 // ---------- building it ----------
-class Sheet {
+export class Sheet {
   constructor() {
     this.p = [];
     this.n = [];

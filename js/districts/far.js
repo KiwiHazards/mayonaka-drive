@@ -306,6 +306,8 @@ export function sample(place, dress) {
  * A long road is built in parts: dress.parts [[from, to]...] in the order of building, *part(ctx, from, to) what stands along
  * one of them, open(s, side) where the wall is left out, *first(ctx) what must be drawn before anything else (its signs),
  * height and base for land of its own shape (see `land`), done(world, ctx) once the first part stands.
+ * No `shape`: the place makes its land itself. next(rest): which of the parts left comes next, for a road that may be entered
+ * anywhere; then world.lacks(s) says whether something near s is still missing.
  * Yields between pieces and returns the world, as the districts do, once the first part stands. The others come from
  * world.more: a generator that yields nothing, or a list of meshes that are ready to be added (js/worlds.js).
  */
@@ -380,7 +382,7 @@ export function* farSteps(place, dress) {
     yield* barriers(ctx, a, b, dress.open);
     for (const [la, lb, o] of dress.lamps || [[TUN + 20, L - TUN - 10]])
       if (Math.max(la, a) < Math.min(lb, b)) yield* lamps(ctx, Math.max(la, a), Math.min(lb, b), o);
-    yield* land(ctx, head ? TUN - 40 : a, tail ? L - TUN + 40 : b, dress.shape, dress.tone, dress.height, dress.base);
+    if (dress.shape) yield* land(ctx, head ? TUN - 40 : a, tail ? L - TUN + 40 : b, dress.shape, dress.tone, dress.height, dress.base);
     if (dress.part) yield* dress.part(ctx, a, b);
     if (dress.more && n === parts.length - 1) yield* dress.more(ctx);
     for (const [chunks, material, order] of [
@@ -399,7 +401,10 @@ export function* farSteps(place, dress) {
     if (lights.length > seen) lights.sort((p, q) => p.s - q.s);
     return ctx;
   }
-  const ctx = yield* part(...parts[0], group, 0);
+  const rest = parts.map((_, i) => i),
+    take = () => rest.splice(dress.next ? dress.next(rest.map(i => parts[i])) : 0, 1)[0],
+    one = take();
+  const ctx = yield* part(...parts[one], group, 0);
   group.add(mid);
   const w = {
     mid,
@@ -418,14 +423,20 @@ export function* farSteps(place, dress) {
     mats,
     owns: [atlas.tex], // what must be given back besides geometry and materials when the place is taken down
   };
-  if (parts.length > 1) w.reach = parts[0][1]; // how far along the road it stands so far
+  if (dress.next)
+    w.lacks = s =>
+      rest.some(i => s > parts[i][0] - 700 && s < parts[i][1] + 700) || (w.doing && s > w.doing[0] - 700 && s < w.doing[1] + 700);
+  else if (parts.length > 1) w.reach = parts[0][1]; // how far along the road it stands so far
   if (parts.length > 1)
     w.more = (function* () {
       for (let n = 1; n < parts.length; n++) {
-        const list = [];
-        yield* part(...parts[n], { add: o => list.push(o) }, n);
+        const list = [],
+          i = take();
+        w.doing = parts[i];
+        yield* part(...parts[i], { add: o => list.push(o) }, n);
         yield list;
-        w.reach = parts[n][1]; // (it is on the card and shown by now)
+        w.doing = null;
+        if (!dress.next) w.reach = parts[i][1]; // (it is on the card and shown by now)
       }
     })();
   dress.done?.(w, ctx);

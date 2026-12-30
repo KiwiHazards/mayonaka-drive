@@ -10,7 +10,7 @@ const OPEN = 6000, // metres between the two tunnels, bends included (tools/plac
   LEN = OPEN + 2 * (TUN + 30);
 /** Places by metres from the far end */
 export const PLACE = {
-  shut: TUN + 72, // the road goes no further yet: a wall right across, clear of the tunnel
+  shut: TUN + 72, // in an event the road ends here: blocks right across, clear of the tunnel to the Tama valley
   top: [TUN + 72, 520], // level at the far end, the highest place
   crest: 2575, // the one crest on the way
   valley: [3900, 4300], // the low bridge
@@ -44,7 +44,7 @@ export const road = farRoad({
   ],
   zero: LEN,
   lanes: [[TUN, LEN - TUN, 3, 120]],
-  shut: PLACE.shut,
+  gates: [[PLACE.shut, -1]],
 });
 export const { path, half, lane, lanes, laneAt, walls, grade, nearest, ground, mirror } = road;
 /** What the sky and the air are like out here: fewer lamps, more stars */
