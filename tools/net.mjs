@@ -25,7 +25,7 @@ ok(clear > 80, `a tunnel passes ${clear | 0} m from another road`);
 let off = 0; for (let i = 0; i < 1000; i++) { const R = N.ROADS[i % N.ROADS.length], s = R.from + Math.random() * (R.to - R.from), p = N.plan(R.id, s), n = N.nearest(p.x, p.y); off = Math.max(off, n.d); const q = N.plan(n.road, n.s); back = Math.max(back, Math.hypot(q.x - p.x, q.y - p.y)); }
 ok(off < 1 && back < 2.5, `nearest off by ${off} ${back}`);
 // routes: every road to every road, both ways, legs join up and obey the joint table
-const NET = N.ROADS.filter(r => !r.ramp && !P.FAR.some(p => (p.link || p.ends || p.id === 'shonan') && p.roads.includes(r.id))); // slip roads are only open in free roam: see tools/ramps.mjs. A place reached only by one, or only past such a place (the Shonan coast): tools/places.mjs
+const NET = N.ROADS.filter(r => !r.ramp && !P.FAR.some(p => (p.link || p.ends || p.way || p.id === 'shonan') && (p.roads.includes(r.id) || p.way?.id === r.id))); // slip roads are only open in free roam: see tools/ramps.mjs. A place reached only by one, or only past such a place: tools/places.mjs
 const T = [['', ...NET.map(r => r.id.slice(0, 6))]]; for (const A of NET) { const row = [A.id]; for (const B of NET) { const cell = []; for (const dir of [1, -1]) {
   const f = { road: A.id, s: (A.from + A.to) / 2 + 20, dir }, t = { road: B.id, s: (B.from + B.to) / 2 - 30 }, r = N.route(f, t); if (!r) { ok(0, `no route ${A.id} ${B.id} ${dir}`); cell.push('-'); continue; }
   ok(near(r.legs.reduce((n, l) => n + Math.abs(l.b - l.a), 0), r.len, 0.01), 'length'); ok(r.legs[0].road === A.id && near(r.legs[0].a, f.s, 0.01) && r.legs.at(-1).road === B.id && near(r.legs.at(-1).b, t.s, 0.01), 'ends');

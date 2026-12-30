@@ -364,6 +364,7 @@ export class Police {
       // you are the police tonight: these are your colleagues, and js/patrol.js tells them what to do
       this.time = (this.time || 0) + dt;
       this.wire.tell('tick', dt, camp.body.speed * 3.6);
+      if (camp.hot) return camp.hot.step(dt); // and here they have a race to stop with you: js/patrolrace.js
       return this.lamps(dt);
     }
     if (camp.hot) return camp.hot.step(dt); // a race they have joined: js/hotrace.js tells them what to do

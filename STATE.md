@@ -16,6 +16,34 @@ Newest part: lessons and How to play, a clean screen while driving, the race map
 
 
 
+## Mt Kurokami (task 45, part H)
+- Mt Kurokami (黒髪山, `di` 10, road `kurokami`, js/kurokami.js) is the second, faster pass: 9.0 km, one wide lane each way, 420 m of climb,
+  steepest 7.3 %, tightest bend 46 m, never nearer than 105 m to itself. Free roam and its own events, never in casual mode.
+- **There:** in the Tama valley, on the lake's north shore, a real turn-off with tall lit signs 黒髪山. You turn off the lake road by hand;
+  a short side road climbs into a tunnel, and the world changes inside it. **Back:** the same way, or on over the summit: its
+  last tunnel comes out at Tokyo Bay, or downtown on Yasukuni-dori from the kerb lane. That tunnel is a way back only. No fade, no
+  teleport. In every event the turn-off and both ends are shut by blocks.
+- **What stands there, going up:** a toll gate, cedar woods, a spring, shrine steps with red gates, a hot spring town of wooden inns, lanterns
+  and steam with a public bath, a red bridge, six hairpins, a look-out, grass, then snow, a weather station, a torii and a car park.
+- **Snow** lies on the last kilometre in every season. White patches begin about 200 m before any is under the wheels, and a line says "Snow
+  ahead" some 180 m before, once per visit. Snow tyres take most of it away. The GPS lines allow for it.
+- **Six events**, `far`, `beside`, `late`: `kuro1` "Up to the snow line" (time, A, 7940 m), `kuro2` "White breath" (time, B, 1430 m, on snow), `kuro3`
+  "Hot tofu, cold hands" (tofu, B, 4780 m), `kuro4` "All six, sideways" (drift, A, 2200 m down), `kuro5` "All the way down" (time, any class,
+  8060 m), `kuro6` "Sixth bend" (duel, 4110 m down, against Ginji Yuasa). Two speed traps, one of them on snow.
+- **Ginji Yuasa** (湯浅銀次) of the new crew Sixth Bend, son of an inn keeper, drives a Raiden. He is out from chapter 4, writes messages and comes to meets.
+- **A garage** in the hot spring town: Kurokami Motors (黒髪自動車整備).
+- At most three cars about you, cedar lorries and flower vans among them. No police, helicopter, meet, barn find or rewind there.
+- `PLACE.coast` (s 8471) is a closed road down to the sea, ready to be joined with `PLACE.mountain` of js/shonan.js.
+
+## The police side (task 54 part F)
+- **Rank 1 to 10** from the medals of the fifteen night patrols: gold 3 points, silver 2, bronze 1; rank 10 at 41 of 45. Medals from before count. It stands on the card of every night patrol and in the police garage, with what Sergeant Okabe has to say about it and what the next rank brings. Worked out from the medals: nothing new in the save.
+- **What a rank brings:** the Unmarked car (2), the Pursuit Special (3) and the Heavy unit (3) if your number of medals has not opened them already, and "Special no. 2" (8), a tuned Pursuit Special. Spikes, road block, helicopter, engine lock and tracker work at level 2 and 3 from ranks 4 to 10: ready sooner, further, longer. The old rule still opens what it opened.
+- **Interceptor, four events** (`lone1` to `lone4`, chapters 2 to 5): one fast runaway alone on the ring, 7.7 to 12.2 km to the last tunnel before Saitama, Yamanashi or Kanagawa. They jam you for seven seconds (the minimap shows 圏外, the line on the road and the radio go, no road block or helicopter) and cut your engine.
+- **Rapid response, four events** (`call1` to `call4`): no runaway, a place to be in time, 3.0 to 4.1 km. Two seconds for every car you touch, five for a wall.
+- **Races from the other side, three events** (`join1` to `join3`, chapters 3 to 5): you wait at the kerb in the police car, five or six racers come past, and you stop as many as you can before the line. Road blocks, colleagues and gaps are those of the pursuit races.
+- **Traffic makes room for a siren:** they pull over to their kerb and slow down, and downtown they wait at a crossing until you are through. For your own siren on a night patrol and for every police car on a night patrol or in a chase in free roam. Not in the six pursuit races and not in "Shake them", which are as they were. In a chase on the ring they hear it later (38 m instead of 95) and hardly slow down.
+- The police side now says "they" of a runaway in the radio's lines, messages and tool texts.
+
 ## The Shonan coast (task 45, part I)
 - The Shonan coast (湘南, `di` 11, road `shonan`, js/shonan.js) begins where the Wangan line used to be closed, at Yokohama: 7.8 km
   of coast road, one lane each way, the sea on the left and Mt Fuji ahead. Free roam and its own events only, campaign only.
@@ -172,6 +200,10 @@ At the owner's word, `main` and the artifact were both brought to 76e0556: new t
 Then the Shonan coast (task 45 part I), on this branch only. Run with it in, all passing: check.sh quick, casual 0.0 in 18 frames, physics, Node places, net, ramps, car, hideouts, hotrace, mix, seasons, legend, stamps, nightly, messages, dawn, taxi, cats, zones, rewind, replay, meetsave, gymkhana, aside, sync, ghost; in the game `shonan.js PART=way`, `drive`, `memory`, `events` (on/off keys), `wangan.js PART=way` and `events`, `tama.js PART=way`, `daikoku.js PART=way`, a plain start. `flicker.js` at three places of the coast, built first by hand: 0 pixels fight for depth, 5 to 38 jump a frame. Long single frames as described above: 420 ms once on the coast. Until part H is in, `PLACES` has no entry 10. Not run: `gps.mjs` to its end, the coast in rain, fog and snow, `overlap.js` there, flicker in the Tama valley (tried, but the test drew an empty valley).
 
 `tools/check.sh` now stops when its port or the next one is held by a server of another folder: before, casual mode could be compared with somebody else's build without a word.
+
+Then the police career (task 54 part F), on this branch only. Run with it in, all passing: check.sh quick, casual 0.0 in 18 frames, physics, Node patrol, force, city, chase, wanted, takedown, hotrace, hideouts, car, places, net, mix, seasons, legend, stamps, nightly, messages, dawn, history, rewind, replay, sell, cups, aside, sync, taxi; in the game `patrol.js PART=rules`, `police.js WHAT=state` and `units`, `rewind.js PART=exact ONLY=pursuit`; lone1 driven 4 times (2 won) and join1 3 times (2 won) with the final limits. Gold in the four calls can be reached: a quick automatic driver (`WHO=quick`, 6 goes each in traffic) got it twice in call1; in call2, call3 and call4 it never did, but its time without the seconds added for cars and walls was under gold in its best go (64 of 82 s, 112 of 120, 133 of 145), and on an empty road it had gold in call3 and call4 with one wall. `tools/city.mjs` had crashed since part E was joined; it was not run then. Not run: `clash.js`, `pursuitrace.js` rate, `overlap.js` again, the other new events with the final limits.
+
+Then Mt Kurokami (task 45 part H), on this branch only. Run with it in, all passing: check.sh quick, casual 0.0 in 18 frames, physics, Node places, net, ramps, car, mix, seasons, legend, stamps, nightly, messages, dawn, history, rewind, replay, wanted, patrol, hills, taxi, cats, zones, hideouts, aside, sync, slips, sell; in the game `kurokami.js` way, drive (226 draw calls at most, one frame of 312 ms), memory (0 left behind), `tama.js` way and crossing, `rewind.js PART=exact ONLY=pursuit`, `overlap.js ONLY=place` on desktop and phone, the start; a film of `kuro6` (played back to 0.02 cm) and 100 cuts of films out there, none with a camera in a car or behind a wall. `kurokami.js PART=events` gave the report's times, points and medals again, with 1 to 17 touches of a wall in five of the six and none in the tofu run. `line.mjs` on `kuro1`: its driver fails the racing line with the usual hands (TRACK 0.2 and 0.18) and follows it with 0.16, 0.14 and 0.12, so it is the driver who swings up at 160 km/h, not a break in the line; a person should still drive it. `page/hills.js` fails one row, "spring1: seen 139 times" (it wants 150), and does so in the same way on the build before the mountain. `notes.mjs` 1 WRONG as before. Not run: flicker, seasons and tofu out there, rain and fog, leadline and gps on the joined build.
 
 ## The three imports and a rival (task 53, part D)
 

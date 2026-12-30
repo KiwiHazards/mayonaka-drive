@@ -591,6 +591,24 @@ const R = {
     parts: { engine: 1, tyres: 2, brakes: 1, suspension: 1 },
     from: 4,
   },
+  // the first on Mt Kurokami (js/kurokami.js): he fetches the guests of his mother's inn up from the valley, in any weather
+  ginji: {
+    ...rival(
+      'Ginji Yuasa',
+      '湯浅銀次',
+      'Sixth Bend',
+      'raiden',
+      0,
+      1,
+      0,
+      0,
+      0.95,
+      'I drive guests up this road twice a day, and they are asleep by the fourth bend. You will not be.',
+      'The bath is on the house. My mother says anybody who gets past me has earned the hot one.',
+    ),
+    parts: { engine: 1, tyres: 2, brakes: 2, suspension: 2 },
+    from: 4,
+  },
 };
 export const RIVALS = Object.fromEntries(Object.entries(R).map(([id, r]) => [id, { id, ...r }]));
 
@@ -681,6 +699,19 @@ export const SHOPS = [
     quiet: true,
     note: 'Under the ramps of the Wangan, an exit before its end. Every bay is taken by one o’clock.',
   },
+  // the garage of the hot spring town on Mt Kurokami (js/districts/kurokami.js draws it)
+  {
+    id: 'garage-kurokami',
+    kind: 'garage',
+    name: 'Kurokami Motors',
+    jp: '黒髪自動車整備',
+    di: 10,
+    road: 'kurokami',
+    s: 3641, // PLACE.garage of js/kurokami.js
+    far: true,
+    quiet: true,
+    note: 'Between two inns, half way up. They ask about your tyres before they ask your name.',
+  },
 ];
 export const TRAPS = [
   { id: 'trap-gaien', name: 'Gaien straight', di: 0, s: 1090, stars: [140, 180, 225] },
@@ -701,6 +732,9 @@ export const TRAPS = [
   // the Tama valley (js/tama.js): along the top of the dam, and between the rice fields
   { id: 'trap-dam', name: 'Over the dam', di: 9, road: 'tama', s: 7915, stars: [140, 175, 210], far: true },
   { id: 'trap-paddy', name: 'Frog chorus', di: 9, road: 'tama', s: 12560, stars: [140, 180, 220], far: true },
+  // Mt Kurokami (js/kurokami.js): out of the cedars, and where the snow begins
+  { id: 'trap-cedars', name: 'Cedar mile', di: 10, road: 'kurokami', s: 2100, stars: [130, 165, 200], far: true },
+  { id: 'trap-snow', name: 'White mile', di: 10, road: 'kurokami', s: 8010, stars: [120, 150, 185], far: true },
   // the Shonan coast (js/shonan.js): along the long beach, and out on the bridge
   { id: 'trap-sands', name: 'Salt in the air', di: 11, road: 'shonan', s: 2240, stars: [150, 190, 235], far: true },
   { id: 'trap-causeway', name: 'Out to the island', di: 11, road: 'shonan', s: 6190, stars: [140, 180, 220], far: true },
@@ -726,6 +760,17 @@ const SPOT = {
   hp4: [0, 625],
   hp5: [1, 1465],
   hp6: [2, 1470],
+  pc1: [1, 900], // the starts of the second pack for the police side
+  pc2: [2, 1200],
+  pc3: [2, 620],
+  pc4: [0, 1050],
+  pc5: [1, 1670],
+  pc6: [2, 2105],
+  pc7: [1, 2070],
+  pc8: [3, 870, 'yasukuni'],
+  pc9: [2, 2145, 'bay'],
+  pc10: [3, 620, 'hibiya'],
+  pc11: [3, 462, 'kuramae'],
   s1: [1, 380],
   s2: [1, 680],
   s3: [1, 980],
@@ -800,6 +845,13 @@ const SPOT = {
   v3: [9, 10790, 'tama'],
   v4: [9, 8325, 'tama'],
   v5: [9, 7470, 'tama'],
+  // Mt Kurokami: past the toll gate, two at the top, in the hot spring town, at the lay-by with the view and below it
+  mk1: [10, 620, 'kurokami'],
+  mk2: [10, 8620, 'kurokami'],
+  mk3: [10, 8350, 'kurokami'],
+  mk4: [10, 3560, 'kurokami'],
+  mk5: [10, 6990, 'kurokami'],
+  mk6: [10, 7130, 'kurokami'],
   // the Shonan coast: under the lighthouse, at the first halt, and where the vending machines hum above the beach
   e1: [11, 6950, 'shonan'],
   e2: [11, 905, 'shonan'],
@@ -2640,6 +2692,107 @@ EVENTS.push(
     { ...WANGAN, ease: 1.15 },
   ),
 );
+// Mt Kurokami (js/kurokami.js), up from the lake in the Tama valley: a run each way, a short one on the snow, tofu for the weather
+// station, a slide round all six hairpins, and a duel down against the man who drives there every day (js/passdrive.js).
+// far, beside and late, as the others out there
+EVENTS.push(
+  ev(
+    3,
+    'kuro1',
+    'time',
+    'mk1',
+    TO('Summit car park', '山頂駐車場', 'kurokami', 8560, 7940),
+    'A',
+    'Up to the snow line',
+    '雪線まで',
+    'From the toll gate to the top: cedars, steam, six hairpins, grass. The last kilometre is white, so keep something back for it.',
+    [],
+    0,
+    2000000,
+    1500,
+    { ...WANGAN, ease: 1.05 },
+  ),
+  ev(
+    3,
+    'kuro2',
+    'time',
+    'mk6',
+    TO('Summit car park', '山頂駐車場', 'kurokami', 8560, 1430),
+    'B',
+    'White breath',
+    '白い息',
+    'Grass, then patches, then all of it white. A short one, to learn what the snow lets you do. Snow tyres help.',
+    [],
+    0,
+    1300000,
+    1100,
+    { ...WANGAN, ease: 1.05 },
+  ),
+  ev(
+    3,
+    'kuro3',
+    'tofu',
+    'mk4',
+    TO('Weather station', '山頂測候所', 'kurokami', 8340, 4780),
+    'B',
+    'Hot tofu, cold hands',
+    '測候所へ一丁',
+    'The man at the weather station has been alone up there for nine days. He asked for one thing.',
+    [],
+    0,
+    1800000,
+    1500,
+    { ...WANGAN, ease: 1.05 },
+  ),
+  ev(
+    3,
+    'kuro4',
+    'drift',
+    'mk5',
+    { ...TO('Top of the town', '湯の町の上', 'kurokami', 4790, 2200), dir: -1 },
+    'A',
+    'All six, sideways',
+    '六連ヘアピン',
+    'Six hairpins down to the steam. The locals number them, and wait at the fourth.',
+    [],
+    0,
+    1900000,
+    1500,
+    { ...WANGAN, target: [1600, 3000, 4800] },
+  ),
+  ev(
+    4,
+    'kuro5',
+    'time',
+    'mk2',
+    { ...TO('Toll gate', '料金所', 'kurokami', 560, 8060), dir: -1 },
+    null,
+    'All the way down',
+    '黒髪くだり',
+    'Snow first, while the tyres are cold. Then four hundred metres of mountain, and no reason to lift.',
+    [],
+    0,
+    3000000,
+    2200,
+    { ...WANGAN, ease: 1.05 },
+  ),
+  ev(
+    4,
+    'kuro6',
+    'duel',
+    'mk3',
+    { ...TO('Red bridge', '湯けむり橋', 'kurokami', 4240, 4110), dir: -1 },
+    null,
+    'Sixth bend',
+    '六番カーブ',
+    'Ginji has driven this road twice a day since he was eighteen. First over the red bridge, and the inns are asleep, so mind the horn.',
+    ['ginji'],
+    0,
+    3400000,
+    2300,
+    { ...WANGAN, closed: true },
+  ),
+);
 // The Shonan coast (js/shonan.js), past the end of the Wangan line, all three at an easy pace: back along the whole shore towards the
 // light in the east, the first train of the day beside you, and breakfast for the inns on the island. As the valley's otherwise.
 // train: the seconds after the start at which the train stands at the last halt
@@ -2955,6 +3108,233 @@ EVENTS.push(
       heli: true,
     },
     { rain: true },
+  ),
+);
+// The second pack for the police side, medals of which count for your rank (js/force.js). late and beside, as above. duty:
+//   lone  one runaway in a fast car, on the ring, to the last tunnel before the next prefecture (`out`). grit: how little you wear them down
+//   call  no runaway: be there in time, lamps on (js/patrol.js)
+//   join  a pursuit race from the other side (js/patrolrace.js): target is how many you stop for bronze, silver and gold
+const DUTY = (chapter, id, spot, data, name, jp, blurb, traffic, cash, fans, [before, after], more) =>
+  ev(chapter, id, 'patrol', spot, data, null, name, jp, blurb, [], traffic, cash, fans, {
+    beside: true,
+    late: true,
+    from: { who: { name: 'Sergeant Okabe', jp: '岡部巡査部長' }, before, after },
+    ...more,
+  });
+const LONE = (unit, dist, runner, tools, times, grit, name, jp) => ({
+  ...{ duty: 'lone', unit, dist, runners: [runner], tools: [tools], times, grit },
+  out: { name, jp },
+});
+const CALL = (unit, times, to) => ({ duty: 'call', unit, times, ...to });
+const JOIN = (unit, dist, target, racers, raid) => ({ duty: 'join', unit, dist, target, racers, raid });
+EVENTS.push(
+  DUTY(
+    2,
+    'lone1',
+    'pc1',
+    LONE(1, 7700, 'raiden', ['jammer'], [65, 110, 270], 0.6, 'Saitama', '埼玉'),
+    'The last tunnel',
+    '最後のトンネル',
+    "One big V8, once round the ring, then north. After the tunnel they are somebody else's.",
+    0.25,
+    900000,
+    850,
+    [
+      'Past that tunnel it is Saitama, and Saitama does not answer my calls. Stop them on this side.',
+      'I rang Saitama to tell them. They asked who I was.',
+    ],
+  ),
+  DUTY(
+    2,
+    'call1',
+    'pc8',
+    CALL(0, [110, 135, 170], TO('the lift in Shinjuku', '新宿の昇降機', 'shinjuku', 905, 3255)),
+    'Stuck between floors',
+    '階の間',
+    'Eleven people in a lift in Shinjuku, and it plays the same song. Lamps on. Do not touch anybody.',
+    0.4,
+    900000,
+    850,
+    [
+      'The lift man is in your back seat and he gets car sick. Everybody will let you by. Do not make them sorry for it.',
+      'They are out. They were all singing. The lift man says you corner very well.',
+    ],
+  ),
+  DUTY(
+    3,
+    'lone2',
+    'pc2',
+    LONE(1, 9380, 'inazuma', ['jammer', 'pulse'], [60, 100, 300], 0.45, 'Yamanashi', '山梨'),
+    'No signal',
+    '圏外',
+    'They jam the radio, the map and me. You will have to look out of the window.',
+    0.25,
+    1600000,
+    1300,
+    [
+      'When the map goes, look for tail lights. That is how we did it before the map.',
+      'I heard nothing but noise for four minutes. Then I heard you say 確保. Lovely.',
+    ],
+  ),
+  DUTY(
+    3,
+    'call2',
+    'pc9',
+    CALL(1, [82, 98, 130], TO('the clinic in Shinjuku', '新宿の診療所', 'shinjuku', 905, 2960)),
+    'The cool box',
+    '保冷箱',
+    'A cool box from the airport, off the bridge and through two tunnels. A doctor in Shinjuku is waiting for it.',
+    0.4,
+    1600000,
+    1300,
+    [
+      'It does not mind speed. It minds walls. Two seconds for every car you touch, five for every wall. That is from the doctor.',
+      'The doctor said thank you. Then the doctor said it was ice cream, and there had been a mix-up.',
+    ],
+  ),
+  DUTY(
+    3,
+    'join1',
+    'pc5',
+    JOIN(0, 9600, [2, 3, 5], ['kirara', 'momo', 'kagero', 'tsubame', 'royale'], {
+      own: 0.84,
+      grit: 0.36,
+      heat: 2,
+      blocks: [
+        { at: 2790, side: 0 },
+        { at: 5250, side: 1 },
+        { at: 7560, side: -1 },
+      ],
+    }),
+    'The other side of it',
+    '追う側',
+    'You know these races. Tonight you wait at the kerb with the lamps off, and they come past you.',
+    0.2,
+    1600000,
+    1300,
+    [
+      'Five of them, one road, and you. My people set up the blocks. The gap is where it always is. You used to complain about it.',
+      'I have a full page and no pen left. Some of them asked if you were new.',
+    ],
+  ),
+  DUTY(
+    4,
+    'lone3',
+    'pc3',
+    LONE(1, 12180, 'falkner', ['pulse', 'jammer'], [95, 150, 320], 0.45, 'Saitama', '埼玉'),
+    'Twice round',
+    '二周目',
+    'The tail of that car goes light when they lift. They have been round once already to look at you.',
+    0.25,
+    2900000,
+    2200,
+    [
+      'Wait until they have used the pulse. Then you have half a minute with a working engine. I counted.',
+      'They said they were only going home. Home is the other way.',
+    ],
+  ),
+  DUTY(
+    4,
+    'call3',
+    'pc10',
+    CALL(1, [120, 140, 180], TO('the last bus', '最終バス', 'shinjuku', 1670, 3570)),
+    'The last bus',
+    '最終バス',
+    'The night bus has stopped across two lanes in Shinjuku, and the driver has lost the key.',
+    0.5,
+    2900000,
+    2200,
+    [
+      'You have the spare key. There is one spare key. Please do not ask me how I know there is only one.',
+      'It was in the lock the whole time. They would like you to have the spare.',
+    ],
+  ),
+  DUTY(
+    4,
+    'join2',
+    'pc6',
+    JOIN(1, 11200, [3, 4, 6], ['suisei', 'raiden', 'inazuma', 'kamome', 'kagero', 'tengu'], {
+      own: 0.8,
+      grit: 0.5,
+      heat: 3,
+      blocks: [
+        { at: 1600, side: 1 },
+        { at: 4100, side: -1, spikes: true },
+        { at: 6500, side: 0 },
+        { at: 8900, side: 1, spikes: true },
+      ],
+    }),
+    'Six on the bridge',
+    '橋の六台',
+    'Six fast ones over the bay, and an interceptor waiting under the last lamp.',
+    0.2,
+    2900000,
+    2200,
+    [
+      'Take the last one first. The rest will slow down to see who it was. They always do.',
+      'Six cars. The tow truck driver has started bringing sandwiches.',
+    ],
+  ),
+  DUTY(
+    5,
+    'lone4',
+    'pc4',
+    LONE(3, 11750, 'tempesta', ['jammer', 'pulse'], [85, 135, 330], 0.4, 'Kanagawa', '神奈川'),
+    'The wedge',
+    '楔',
+    'A red wedge as wide as the lane, wet road, and the south tunnel at the end of it.',
+    0.25,
+    3400000,
+    2300,
+    [
+      'It is low enough to go under the barrier at the car park. I have seen it. Do not try that.',
+      'It is in our yard now. Everybody walks past it slowly. So do I.',
+    ],
+    { rain: true },
+  ),
+  DUTY(
+    5,
+    'call4',
+    'pc11',
+    CALL(3, [145, 170, 215], TO('the ward in Shinjuku', '新宿の産院', 'shinjuku', 1805, 4141)),
+    'Two in the back',
+    '二人とも元気',
+    'Someone in your back seat is about to have a baby. It is raining, it is Friday, and everybody is out.',
+    0.6,
+    3400000,
+    2300,
+    [
+      'Smooth. Not slow. If anybody back there shouts, it is not about your driving.',
+      'Both well. They asked for your name, for the baby. I had to say there was no name.',
+    ],
+    { rain: true },
+  ),
+  DUTY(
+    5,
+    'join3',
+    'pc7',
+    JOIN(3, 12840, [2, 3, 5], ['gekko', 'falkner', 'oni', 'tempesta', 'inazuma', 'suisei'], {
+      own: 0.78,
+      grit: 0.5,
+      heat: 4,
+      blocks: [
+        { at: 2300, side: -1, spikes: true },
+        { at: 4700, side: 1 },
+        { at: 7000, side: 1, spikes: true },
+        { at: 9200, side: 0 },
+        { at: 11200, side: -1, spikes: true },
+      ],
+    }),
+    'Everybody tonight',
+    '今夜の全員',
+    'Two laps, six cars, every unit that starts, and the helicopter if you ask for it.',
+    0.2,
+    3400000,
+    2300,
+    [
+      'This is all of them. If you stop six I am putting in for a holiday, and you can have the desk.',
+      'I put in for the holiday. They want you to sign it.',
+    ],
   ),
 );
 // One for each car from the second-hand lot, for that car only (js/lot.js). late and beside, as above
@@ -3836,7 +4216,10 @@ export class Career {
     if (e.type === 'race')
       medal = won === false && place == null ? null : ['gold', 'silver', 'bronze'][(place ?? (won ? 1 : 9)) - 1] || null;
     else if (e.type === 'duel') medal = won ? 'gold' : null;
-    else if (e.times) medal = !won ? null : time <= e.times[0] ? 'gold' : time <= e.times[1] ? 'silver' : 'bronze';
+    else if (e.duty === 'join') {
+      const v = won === false ? 0 : num(pts);
+      medal = ['bronze', 'silver', 'gold'].filter((_, i) => v >= e.target[i]).at(-1) || null;
+    } else if (e.times) medal = !won ? null : time <= e.times[0] ? 'gold' : time <= e.times[1] ? 'silver' : 'bronze';
     else if (e.type === 'drift' || e.type === 'jump' || e.type === 'train') {
       const v = won === false && e.type !== 'drift' ? 0 : num(pts);
       medal = v >= e.target[2] ? 'gold' : v >= e.target[1] ? 'silver' : v >= e.target[0] ? 'bronze' : null;
@@ -3874,7 +4257,7 @@ export class Career {
       fans = Math.round(e.reward.fans * share);
     s.cash += cash;
     s.fans += fans;
-    const score = e.type === 'drift' || e.type === 'jump' || e.type === 'train',
+    const score = e.type === 'drift' || e.type === 'jump' || e.type === 'train' || e.duty === 'join',
       mine = score ? num(pts) : num(time),
       better = !rewound && (!old?.best || (score ? mine > old.best : mine > 0 && mine < old.best)); // a rewound run sets no record
     s.done[eventId] = { medal: old && RANK[old.medal] > RANK[medal] ? old.medal : medal, best: better ? mine : old?.best || 0 };

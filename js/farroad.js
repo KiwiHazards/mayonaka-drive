@@ -22,6 +22,7 @@ export const widthOf = n => FIRST + (n - 1) * LANE + EDGE;
  *   lanes: [[from, to, lanes each way, metres it takes to widen]...], two where nothing is said,
  *   shut: the road ends here in a wall right across (the far end of a road that goes no further yet), or null,
  *   till: the same at its other end: nobody gets past this s,
+ *   single: [from, to] one lane each way there, however wide a place to pull over makes the road,
  *   more: [[from, to, metres, metres it takes]...] wider by so much on both sides, whatever the lanes,
  *   roof: [[from, to]...] stretches under a roof besides the two tunnels at its ends,
  *   blocks: [[s0, s1, lat0, lat1]...] islands that stand in the road (a toll gate),
@@ -65,6 +66,7 @@ export function farRoad(def) {
   };
   /** Lanes each way at s: a lane counts once it is nearly whole */
   const lanes = s => {
+    if (def.single && s > def.single[0] && s < def.single[1]) return 1;
     const w = half(s);
     return Math.max(1, Math.floor((w - EDGE - FIRST + 0.9) / LANE) + 1);
   };

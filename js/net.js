@@ -91,8 +91,27 @@ for (const p of FAR)
     RAMPS.push(...p.ends.slips);
     p.road.joined(R, () => streets.ramps);
   }
-for (const p of FAR) if (p.later) ROADS.push(farRoad(p));
-for (const p of FAR) if (p.later && p.link) joined(p);
+for (const p of FAR) if (p.later === true) ROADS.push(farRoad(p));
+// side roads that leave the middle of a far road (js/turnoff.js), after everything else
+for (const p of FAR)
+  if (p.way) {
+    const W = p.way.road;
+    ROADS.push({
+      id: p.way.id,
+      di: FAR.find(q => q.roads[0] === p.way.of).di,
+      name: p.name,
+      jp: p.jp,
+      path: W.path,
+      half: W.half,
+      lane: W.lane,
+      far: W,
+    });
+    W.open = () => streets.ramps;
+    Object.assign(W, { id: p.way.id, main: p.way.of });
+    ROADS.find(r => r.id === p.way.of).far.turnoff = W;
+  }
+// later: 2, behind those too: Shibuya, with the slip road that leads there
+for (const p of FAR) if (p.later === 2) (ROADS.push(farRoad(p)), p.link && joined(p));
 for (const p of FAR) p.road.open = () => streets.ramps; // the gates across a far road are shut in an event
 export const ROAD = Object.fromEntries(ROADS.map(r => [r.id, r]));
 const AVES = ['hakusan', 'hibiya', 'chuo', 'showa'],
@@ -149,12 +168,22 @@ STRS.forEach((st, j) =>
 for (const r of ROADS) r.cross.sort((a, b) => a.s - b.s);
 // where a street goes on as a slip road, past its last crossing
 for (const X of RAMPS) if (!X.far) ROAD[X.street].cross.find(c => c.s === X.cross).ramp = X;
+// where a side road leaves a far one: a crossing with three arms, there in free roam only (`spur`). It is not one of the city's
+for (const p of FAR)
+  if (p.way) {
+    const A = ROAD[p.way.of],
+      B = ROAD[p.way.id],
+      W = p.way.road,
+      j = { n: -1, id: B.id, name: p.name, jp: p.jp, lights: false, roads: [] };
+    A.cross.push({ s: W.at, j, road: B.id, cs: W.mouth, back: true, on: true, spur: W });
+    B.cross.push({ s: W.mouth, j, road: A.id, cs: W.at, back: false, on: true, spur: W });
+  }
 // a corner with only two arms needs no signal
 for (const J of JUNCTIONS) J.lights = J.roads.reduce((n, q) => n + (q.s > 20) + (ROAD[q.road].len - q.s > 20), 0) > 2;
 
 /** The crossing within r metres of s on a road, or null */
 export function crossAt(road, s, r = 30) {
-  for (const c of ROAD[road].cross) if (Math.abs(c.s - s) < r) return c;
+  for (const c of ROAD[road].cross) if (!c.spur && Math.abs(c.s - s) < r) return c;
   return null;
 }
 // ---------------------------------------------------------------- closed streets
@@ -237,6 +266,7 @@ export const JOINTS = [
   { id: 'north', ends: ['shinjuku', 'hibiya'], starts: ['bay', 'pass'] },
   { id: 'south', ends: ['bay', 'yasukuni'], starts: ['roppongi', 'hibiya'] },
   { id: 'valley', ends: [], starts: ['chuodo'] }, // the far end of the Chuo Expressway
+  { id: 'mountain', ends: ['kurokami-way'], starts: [] }, // in the hill over the lake of the Tama valley
   { id: 'coast', ends: ['wangan'], starts: [] }, // the far end of the Wangan line
 ];
 for (const p of FAR)
@@ -274,7 +304,14 @@ export const FORK = { lat: 3.75 }; // between the kerb lane, which takes the bra
 // Downtown lies at true scale. The open part of each ring road keeps its shape and is moved to stand round it; tunnels are smooth curves between.
 const rad = d => (d * Math.PI) / 180,
   PLACE = { roppongi: [-210, 1050, -42], shinjuku: [-1180, -560, 65], bay: [800, -950, 165], pass: [1150, -1120, 150] }, // where the open part starts, and which way it runs overall
-  AT = { west: [-1235, -330, 12], north: [930, -1260, 125], south: [360, 1220, -82], valley: [-6720, 2960, 95], coast: [12280, 9800, 165] };
+  AT = {
+    west: [-1235, -330, 12],
+    north: [930, -1260, 125],
+    south: [360, 1220, -82],
+    valley: [-6720, 2960, 95],
+    mountain: [-7110, -4190, 25],
+    coast: [12280, 9800, 165],
+  };
 for (const p of FAR) if (p.put) PLACE[p.roads[0]] = p.put;
 for (const id of [...RING, 'pass', ...FAR.filter(p => p.put).map(p => p.roads[0])]) {
   const { path } = ROAD[id],
@@ -286,6 +323,8 @@ for (const id of [...RING, 'pass', ...FAR.filter(p => p.put).map(p => p.roads[0]
 }
 // a place in another's coordinates lies on the map as that one does
 for (const p of FAR) if (p.ends) for (const R of [ROAD[p.roads[0]], ...p.ends.roads]) R.put = ROAD[p.ends.of].put;
+// and a side road as the road it leaves
+for (const p of FAR) if (p.way) ROAD[p.way.id].put = ROAD[p.way.of].put;
 function open(R, s) {
   const p = R.path.at(s),
     t = R.put;
@@ -418,7 +457,7 @@ export function route(from, to, ways = streets.open) {
     stops = {},
     key = (r, i, d) => r + i + (d > 0 ? '+' : '-');
   for (const R of ROADS) {
-    const l = R.cross.map(c => ({ s: c.s, c }));
+    const l = R.cross.filter(c => !c.spur || slips).map(c => ({ s: c.s, c }));
     if (R.gated) l.push({ s: R.from, gate: -1 });
     if (R.gated && !R.path.dead) l.push({ s: R.to, gate: 1 });
     // the garage has a door on a street: a stop there, for ways that begin or end inside

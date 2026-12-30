@@ -1,6 +1,6 @@
 // An automatic driver that follows route() through real traffic, crossings and forks. Used by page/routes.js and page/runs.js.
-// router(D, C, S, N, top, turnRound, corner, pass): takes over C.read. Call trip(goal) to set off; tick() once a step. top: its speed on the open road, m/s. pass: goes round slower cars.
-export function router(D, C, S, N, top = 24, turnRound = true, corner = top > 24 ? 9 : 7.5, pass = false) {
+// router(D, C, S, N, top, turnRound, corner, pass): takes over C.read. Call trip(goal) to set off; tick() once a step. top: its speed on the open road, m/s. pass: goes round slower cars. lane: metres left of the middle it keeps to.
+export function router(D, C, S, N, top = 24, turnRound = true, corner = top > 24 ? 9 : 7.5, pass = false, lane = 2.1) {
 const b = C.body,
   clamp = (x, a, c) => Math.max(a, Math.min(c, x)),
   wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -24,7 +24,7 @@ function trip(to) {
     const d = Math.sign(l.b - l.a) || dir,
       q = r.legs[i + 1],
       gate = q && N.ROAD[l.road].gated && (l.b === N.ROAD[l.road].to || l.b === N.ROAD[l.road].from),
-      lat = -d * (gate && N.exits(l.road, d)[1] === q.road ? 5.4 : 2.1),
+      lat = -d * (gate && N.exits(l.road, d)[1] === q.road ? 5.4 : lane),
       cut = 11,
       turned = prev && !prev.gate;
     if (turned) {
@@ -37,7 +37,7 @@ function trip(to) {
     }
     for (let s = l.a + (turned ? d * cut : 0); (l.b - s) * d > (q && !gate ? cut : 0); s += d * 3) {
       const [x, z] = xz(l.road, s, lat);
-      line.push({ road: l.road, s, lat, x, z });
+      line.push({ road: l.road, s, lat, x, z, gate: gate && (l.b - s) * d < 190 });
     }
     prev = { gate, road: l.road, b: l.b };
   });
@@ -83,7 +83,7 @@ C.read = () => {
     [x, z] = (p => [p.x, p.z])(C.path.pos(b.s + d * n * 3, line[at].lat ?? b.lat));
   } else ({ x, z } = aim);
   let side = 0;
-  if (pass && !line.slice(at, at + 12).some(q => q.turn)) {
+  if (pass && !line.slice(at, at + 12).some(q => q.turn || q.gate)) { // before a fork the lane says where you go
     // the first of these places across the road with nobody in it
     const busy = off => {
       let n = 0;
@@ -127,5 +127,5 @@ C.read = () => {
   return i;
 };
 
-return { trip, tick: () => (still = b.speed < 1 ? still + 1 / 60 : 0), get still() { return still; } };
+return { trip, tick: () => (still = b.speed < 1 ? still + 1 / 60 : 0), get still() { return still; }, reset: () => (still = back = 0) };
 }

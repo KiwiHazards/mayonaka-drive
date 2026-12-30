@@ -154,7 +154,16 @@ export class Takedown {
       now = c.battle.now;
     if (BOSSES.has(r.r.id)) return false;
     if (now) return now.phase === 'run' && now.r === r;
-    return c.mode === 'run' && ev?.type === 'race' && !ev.slip && !ev.mail && !ev.lead && !ev.drag && !r.done && !r.nicked;
+    return (
+      c.mode === 'run' &&
+      (ev?.type === 'race' || ev?.duty === 'join') &&
+      !ev.slip &&
+      !ev.mail &&
+      !ev.lead &&
+      !ev.drag &&
+      !r.done &&
+      !r.nicked
+    );
   }
   get police() {
     return this.camp.mode === 'run' && this.camp.ev?.type === 'shake';
@@ -230,7 +239,7 @@ export class Takedown {
       b = c.body,
       pay = fans(chapter);
     this.n++;
-    if (who >= 0) c.tale?.takedown(c.rivals[who].r.id);
+    if (who >= 0 && !c.job?.patrol) c.tale?.takedown(c.rivals[who].r.id);
     const bonus = this.n === 3 ? THREE : 0;
     c.career.state.fans += pay + bonus;
     c.rewind.bank(0, pay + bonus); // a rewind takes them back

@@ -13,16 +13,19 @@ import { DAIKOKU } from './daikoku.js';
 import { daikokuSteps, daikokuSample } from './districts/daikoku.js';
 import { TAMA } from './tama.js';
 import { tamaSteps, tamaSample } from './districts/tama.js';
+import { KUROKAMI } from './kurokami.js';
 import { SHONAN } from './shonan.js';
 import { shonanSteps, shonanSample } from './districts/shonan.js';
 import { SHIBUYA } from './shibuya.js';
 import { shibuyaSteps, shibuyaSample } from './districts/shibuya.js';
+import { kurokamiSteps, kurokamiSample } from './districts/kurokami.js';
 
 const BUILD = {
     [CHUODO]: chuodoSteps,
     [WANGAN]: wanganSteps,
     [DAIKOKU]: daikokuSteps,
     [TAMA]: tamaSteps,
+    [KUROKAMI]: kurokamiSteps,
     [SHONAN]: shonanSteps,
     [SHIBUYA]: shibuyaSteps,
   },
@@ -31,6 +34,7 @@ const BUILD = {
     [WANGAN]: wanganSample,
     [DAIKOKU]: daikokuSample,
     [TAMA]: tamaSample,
+    [KUROKAMI]: kurokamiSample,
     [SHONAN]: shonanSample,
     [SHIBUYA]: shibuyaSample,
   };
@@ -231,7 +235,7 @@ export function createWorlds({ scene, world, warm, compile, draw, now, memory })
         const j = jobs[p.di];
         if (S.di === p.di) {
           seen[p.di] = T;
-          if (j && !j.done) work(p.di, (world[p.di]?.lacks ? world[p.di].lacks(b.s) : world[p.di]?.reach < b.s + 900) ? LATE : EASY);
+          if (j && !j.done) work(p.di, (world[p.di]?.lacks ? world[p.di].lacks(camp.mainS) : world[p.di]?.reach < b.s + 900) ? LATE : EASY);
           continue;
         }
         const hop = PLACES[S.di]?.hops?.[p.di], // (from one place of the big map to the next, by a slip road of their own)

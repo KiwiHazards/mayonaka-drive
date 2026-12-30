@@ -189,6 +189,15 @@ export const TEXT = {
     'I turned two pages at once. My old driver would have laughed.',
     ['I have closed the notebook. The last page is only your name.', 'The team left me a box of spares. Half of it is at your garage.'],
   ),
+  ginji: say(
+    ['Yuasa, from the inn. The guests asked who went past us.', 'I said it was the wind. They did not believe me either.'],
+    ['Yuasa. I had tea poured before you came over the bridge.', 'It is still warm. Come up and try it again.'],
+    ['My mother put you in the guest book. Under weather.', 'She says you come through about as often as the first snow.'],
+    'No bookings tonight and the ring is empty. I will come down to you.',
+    'I took the fourth bend wide with a full car. Nobody woke up.',
+    'We had snow on the bridge this morning. I drove over it twice.',
+    ['The inn is full until spring. They all ask about the fast one.', 'My mother sent something down with me. It is at your garage.'],
+  ),
   sayo: say(
     ['It is Sayo. The city was very quiet after you went by.', 'I stayed until the moon moved. I am not used to being second.'],
     ['I waited at the line for you. Not long.', 'Long enough to wonder if you would come back. Come back.'],
@@ -237,6 +246,7 @@ export const PLACE = {
   chiaki: loop(1, 1280, 5600, 0.3),
   kuga: loop(2, 1400, 5400, 0.3),
   natsuki: loop(1, 700, 4800, 0.3),
+  ginji: loop(0, 700, 5000, 0.3),
   haruka: { like: 'pass5' },
 };
 /** How close to the limit they corner in the first rematch, and how much more after each one won. The same number asks less downtown and on the pass */

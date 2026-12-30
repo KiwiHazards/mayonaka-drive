@@ -16,6 +16,7 @@
 // put: where its open road starts on the map and which way it runs overall (x, y, degrees), as PLACE in js/net.js.
 // ends: a place that hangs on another far road by slip roads of its own, in that road's coordinates: {of, slips, roads}.
 // hops: how far it is from here to a neighbour that no tunnel leads to, and whether one is driving there (js/worlds.js).
+// way: a side road of another place's road that leads to its joint (js/turnoff.js): {id, of: that road, road}. It stands in that place's world.
 // holds: neighbours that stay built while the player is here, because the only way out leads through them.
 import { PASS } from './passroad.js';
 import { GARAGE } from './garageroad.js';
@@ -23,6 +24,7 @@ import * as chuodo from './chuodo.js';
 import * as wangan from './wangan.js';
 import * as daikoku from './daikoku.js';
 import * as tama from './tama.js';
+import * as kurokami from './kurokami.js';
 import * as shonan from './shonan.js';
 import * as shibuya from './shibuya.js';
 import { TUN } from './road.js';
@@ -61,7 +63,12 @@ export const PLACES = [
     jp: '中央道',
     roads: ['chuodo'],
     next: [1, 3, tama.TAMA],
-    hops: { [tama.TAMA]: (road, s, face) => ({ d: road === 'chuodo' ? s - TUN / 2 : Infinity, toward: face < 0 }) },
+    hops: {
+      [tama.TAMA]: (road, s, face) => {
+        if (face < 0) tama.road.expect(null); // by its own end
+        return { d: road === 'chuodo' ? s - TUN / 2 : Infinity, toward: face < 0 };
+      },
+    },
     road: chuodo.road,
     look: chuodo.LOOK,
     join: { joint: 'west', by: 'end' },
@@ -112,14 +119,37 @@ export const PLACES = [
     name: 'Tama valley',
     jp: '多摩',
     roads: ['tama'],
-    next: [1, 3, chuodo.CHUODO],
-    hops: { [chuodo.CHUODO]: (road, s, face) => ({ d: tama.road.len - TUN / 2 - s, toward: face > 0 }) },
+    next: [1, 3, chuodo.CHUODO, kurokami.KUROKAMI],
+    hops: {
+      [chuodo.CHUODO]: (road, s, face) =>
+        road === 'tama' ? { d: tama.road.len - TUN / 2 - s, toward: face > 0 } : { d: Infinity, toward: false },
+      [kurokami.KUROKAMI]: kurokami.towards,
+    },
     road: tama.road,
     look: tama.LOOK,
     join: { joint: 'valley', by: 'end' },
     home: { joint: 'north', by: 'start', back: true, a: 290 },
     later: true,
     put: [-3910, -2060, 212.1],
+  },
+  {
+    di: kurokami.KUROKAMI,
+    id: 'kurokami',
+    kind: 'far',
+    lonely: true,
+    heavy: 700,
+    name: 'Mt Kurokami',
+    jp: '黒髪山',
+    roads: ['kurokami'],
+    next: [tama.TAMA],
+    hops: { [tama.TAMA]: kurokami.homewards },
+    road: kurokami.road,
+    look: kurokami.LOOK,
+    join: { joint: 'mountain', by: 'start' },
+    home: { joint: 'north', by: 'end', back: true, a: 165 },
+    way: { id: 'kurokami-way', of: 'tama', road: kurokami.WAYIN },
+    later: true,
+    put: [-6880, -4560, 80],
   },
   {
     di: shonan.SHONAN,
@@ -154,7 +184,7 @@ export const PLACES = [
     link: shibuya.LINK, // in from Shinjuku; both its tunnels are ways out only: one to Roppongi, one to Shinjuku
     join: { joint: 'west', by: 'start', back: true, a: 311 },
     home: { joint: 'west', by: 'end', back: true, a: 111 },
-    later: true,
+    later: 2,
     put: [-540, -1110, 330],
   },
 ];
@@ -166,6 +196,8 @@ export const placeOf = di => PLACES[di] || PLACES[DOWNTOWN];
 export const farOf = di => PLACES[di]?.road || null;
 /** Is this one of the places that are built on the way and taken down again? */
 export const isFar = di => PLACES[di]?.kind === 'far';
+/** The far road the player is driving: a place's own, or a side road of it (js/turnoff.js) */
+export const farRoadOf = (di, id) => PLACES.find(p => p.way && p.way.id === id)?.way.road || farOf(di);
 /** Do police, battles and story cars stay away from here? */
 export const lonely = di => !!PLACES[di]?.lonely;
 /** The road a place is entered on when nothing else is said */

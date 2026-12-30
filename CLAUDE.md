@@ -155,6 +155,9 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/page/hideouts.js PART=hide\|search\|falls\|door\|list\|cost\|hud\|shots ONLY=all STILLS=0` | In the game: every place driven into with on/off keys, lamps on and off with a police car passing; the search in seconds; every thing hit, missed, who is under it, the traffic afterwards, an event, the next night; the garage door; tonight's list; draw calls with and without; the screen (also `TOUCH=1 W=390 H=844`); pictures. `ONLY=wash+rail`. Give all three arguments |
 | `tools/page/shonan.js PART=way\|drive\|memory\|train\|events\|card\|shots SPEED=20 TIMES=5 ONLY= SEED=1 CARS=stick\|keys` | The Shonan coast in the game: in from the Wangan and out by both ways TIMES times, all of it in one go, the ends shut in an event; the whole road both ways in traffic, cameras, draw calls and triangles; what stays on the card, by name; the train beside a car; its three events and two traps driven; the name card; stills (also `TOUCH=1 W=390 H=844`). Give all the arguments every time |
 | `tools/places.mjs`, `tools/net.mjs`, `tools/ramps.mjs`, `tools/page/wangan.js` | Now also: the coast's length, heights, bends, ways there and its train; the Wangan's end is open road (`ONLY=10-end,19-shut` in `shots` shows it open and shut) |
+| `tools/patrol.mjs`, `tools/page/patrol.js PART=drive ID=lone1\|call1\|join1 RUNS=20 WHO=average`, `rules`, `cost ID=join3+lone4+call4 SECS=60`, `shots ONLY=menu+lone+call+join` | Now also: the second pack of night patrols and the rank. Node: places, lengths, tunnels, road blocks, pay, points, what each rank opens. In the game: how often the automatic driver wins and with which medal (`LONG=400`: a call without its limit, with the road it is on), jammer, fines, medals by number, your own car back; draw calls; stills (also `TOUCH=1 W=390 H=844`) |
+| `tools/page/kurokami.js PART=way\|drive\|memory\|events\|shots SPEED=20 TIMES=5 ONLY= SEED=1 CARS=stick\|keys LINE=0.3` | Mt Kurokami in the game: round the corner from the lake road, up and back five ways at several speeds and three step sizes, cars thrown at the mouth, everything shut in an event; the whole road both ways in traffic with ten cameras, draw calls and triangles; what stays on the card; its six events and two traps driven; 24 stills (also `TOUCH=1 W=390 H=844`). Give all the arguments every time |
+| `tools/places.mjs`, `tools/ramps.mjs` | Now also: the mountain's length, height, bends, snow, walls and ends, its turn-off driven over at random (place, heading, corners against the banks), what stands on it; routes to it counted apart |
 | `tools/sheet.py`, `tools/diff.py` | Contact sheet, image difference |
 
 A headless browser renders at about 1 fps, so fades and countdowns take many real seconds: wait for state, never for time, or step the campaign by hand with `camp().update(1/60)`. `?dev` in the URL turns the loop off. It cannot judge real frame rate, sound or handling feel: say so instead of guessing.
@@ -363,6 +366,16 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 | js/coasttrain.js | The green train, pure (Node): `CoastTrain`: calls, halts, doors, company for whoever drives beside it, `due` for a timetable |
 | js/districts/shonan-land.js | Shore and hills as cross-sections, surf, open sea, island, lighthouse, the sky of the place (`buildSky`), plants, far lights (`stars`) |
 | js/districts/shonan.js | What stands along it, each piece a generator that builds a little a frame: railway, halts, houses, diner, harbour, hotel, bridge, inns, lookout, closed mountain road, the moving train |
+| js/patrol.js | Now also `LONER`, `CALL`, `JOIN`: the rules of an event's `duty`; `dress` puts you into the police car; `FINE`: seconds for a touch |
+| js/patrolrace.js | `Raid`: a pursuit race with you in the police car (a `HotRace` with other rules): who races (`RACERS`), nerve, stopping, the extra road block you call, the words |
+| js/siren.js | Who has a siren on (`listen`, once a step) and what a car of the traffic does about it (`giveWay`, `crossing`). Asked by js/campaign.js and js/city.js |
+| js/force.js | Now also the rank: `RANKS`, `POINTS`, `rank`, `TOOL_AT`, `brings`; `better(tool, state, rank, id)` |
+| js/kurokami.js | Mt Kurokami as data and maths (Node too): its line, height, `PLACE` (where everything stands), snow (`road.snow`, `drift`), the way in (`WAYIN`), `COAST` for the later join |
+| js/turnoff.js | A side road that leaves the middle of a far road (`way` in js/places.js), pure (Node): `turnoff({main, at, side})`: its line, the mouth with rounded corners, walls of both roads there, `pass` (from one road's metres to the other's) |
+| js/districts/kurokami.js | What stands along it, each piece a generator that builds a little a frame: gate, town, bath, bridge, look-out, summit |
+| js/districts/kurokami-land.js | Its ground as a function (`land`), woods, grass, snow, river, steam, falling flakes |
+| js/districts/kurokami-way.js | The turn-off's look, built with the Tama valley: mouth, signs, tunnel in the hill |
+| js/passdrive.js | `duelRoad(di)`: a duel now runs on the pass or on any far road with `narrow` |
 
 ## Things that bite
 - Menu colours: write `var(--ui-row, #2b2340)` in the menu CSS, not the bare colour: styles/city.css sets them for `.cm[data-look]`, and a new screen gets them by itself.
@@ -719,6 +732,25 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 - The land's material is drawn from both sides, because the hills of one bay are seen from behind out on the bridge. A row that ends on dry land needs its last point under water, or the sky shows through.
 - `ease` of the three events was set by one automatic driver: after a change to handling run `page/shonan.js PART=events`.
 - `tools/check.sh casual` starts servers on PORT and PORT + 1: with another agent's server on that port it compares with the wrong build and says nothing.
+- A night patrol may have `duty`: `lone` and the old ones have `runners`, `join` has `racers` and `target`, `call` has neither. Ask before reading `e.runners.length`.
+- `join` scores like a drift (`target`, best is a number of cars): notes, dawn times, results and Records ask for it by name.
+- During a join both `camp.job` and `camp.hot` are set, and `camp.ev.hot` is not: code about the six pursuit races must ask `ev.hot` or `!camp.job`.
+- `camp.pars` gives an event with `times` its own three times. The five times of a cup's round are picked only with `ev.cup`.
+- `giveWay` answers with one shared object: use it at once, never keep it. It draws no chance numbers, and must not.
+- `listen` leaves out every event but night patrols (`camp.ev && !j`).
+- A change to siren.js moves every chase: run `page/police.js WHAT=chase` with 36 runs a side.
+- `camp.tools.mute`: the player is jammed. Something new that tells where somebody is must look at it.
+- A route for a call must not be shorter by turning round: from the ring's tunnels the city is a short cut. Every start and goal here was tried for that; a new one should be too.
+- Under `call` and `join` the car keeps its siren for the traffic even in the unmarked car (`known`).
+- tools/router.js takes a ninth argument, the lane it keeps to, and does not overtake in the last 190 m before a fork.
+- `camp.far` is the far road under the wheels, a side road too; `farOf(S.di)` is the place's own. `camp.mainS` is the place along the place's own road. What builds, lights or draws by distance asks `mainS`.
+- The change between lake road and side road happens in `Campaign.turnOff`, not in the slip road code: heading and `lat` change there, the place in the world does not. It draws no chance.
+- `kurokami-way` must stay behind every place's road in `ROADS`. A stored ghost never lies on it.
+- `single: [from, to]` in a far road's record: one lane, however wide. Without it a lay-by of 2.6 m counts as a second lane, and buses pull into it and squeeze back into whoever draws level.
+- `road.snow(s)` (0 to 1) of a far road is its own snow in every season: `Seasons.wet()` takes the greater of it and the season's. Par times, the gold ghost and duel rivals read it too.
+- A new kind of rival road needs `narrow`: `passRival` and `passRace` take the road from `duelRoad`.
+- `tools/gps.mjs`, `tools/racemap.mjs` and every other tool with a browser use port 8123 unless `PORT` is given: in a worktree that tests somebody else's build. Compare a file from the server with your own first.
+- `page/passruns.js` prints times rounded, and a rival's strength is drawn at the start: to compare two builds step by step, set the seed again just before `C.start`.
 - A placeholder cars file (cars-stub.js) and districts/stub.js document the interfaces; 2d-prototype/ is the first version, kept for reference.
 
 ## Saving usage
