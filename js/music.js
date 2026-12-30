@@ -2548,6 +2548,16 @@ const Music = (() => {
       for (let i = 0; i < n; i++) tone('sawtooth', 96 + 70 * k, t + i * (0.075 + 0.03 * k), 0.06, 0.06 * v, h);
     } else if (name === 'cricket') {
       for (let i = 0; i < 3; i++) tone('sine', 4100 + 700 * k, t + i * 0.052, 0.04, 0.0075 * v);
+    } else if (name === 'surf') {
+      // a wave rolls in, breaks, and runs back over the sand
+      rush(240 + 90 * k, 0.5, t, 4.2, 0.07 * v);
+      rush(900 + 500 * k, 0.6, t + 1.1, 3.6, 0.026 * v);
+      rush(3600, 0.7, t + 2, 2.8, 0.007 * v);
+    } else if (name === 'gull') {
+      for (let i = 0; i < 2 + Math.round(k * 2); i++) {
+        tone('triangle', 1240 - 60 * i, t + i * 0.34, 0.16, 0.012 * v);
+        tone('triangle', 980 - 50 * i, t + i * 0.34 + 0.11, 0.17, 0.009 * v);
+      }
     }
   }
   P.horn = () => b && b.once(horn)();

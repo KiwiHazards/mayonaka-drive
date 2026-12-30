@@ -206,11 +206,12 @@ if ('PART' === 'menus' || 'PART' === 'cards') {
       { SCENES, JOBS } = STORY,
       report = { t: 754, top: 312, out: 14, blocks: 6, spikes: 5, cost: 48250000, heat: 5, best: ['t', 'cost'] };
     for (const e of K.EVENTS) {
-      if (seen.has(e.type)) continue;
-      seen.add(e.type);
+      const kind = e.type + (e.duty || ''); // the night patrols have four kinds of ending
+      if (seen.has(kind)) continue;
+      seen.add(kind);
       for (const won of [true, false])
         list.push([`results ${e.id} ${won ? 'won' : 'lost'}`, () => {
-          const res = { place: won ? 1 : 5, time: won ? 61.23 : 999.9, score: won ? 999999 : 12, won, why: won ? undefined : 'Pulled over', lead: 12 };
+          const res = { place: won ? 1 : 5, time: won ? 61.23 : 999.9, score: e.duty === 'join' ? (won ? e.racers.length : 0) : won ? 999999 : 12, won, why: won ? undefined : 'Pulled over', lead: 12 };
           M.results(e, Object.assign({}, res, car.finish(e.id, res)));
         }]);
     }

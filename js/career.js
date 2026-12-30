@@ -701,6 +701,9 @@ export const TRAPS = [
   // the Tama valley (js/tama.js): along the top of the dam, and between the rice fields
   { id: 'trap-dam', name: 'Over the dam', di: 9, road: 'tama', s: 7915, stars: [140, 175, 210], far: true },
   { id: 'trap-paddy', name: 'Frog chorus', di: 9, road: 'tama', s: 12560, stars: [140, 180, 220], far: true },
+  // the Shonan coast (js/shonan.js): along the long beach, and out on the bridge
+  { id: 'trap-sands', name: 'Salt in the air', di: 11, road: 'shonan', s: 2240, stars: [150, 190, 235], far: true },
+  { id: 'trap-causeway', name: 'Out to the island', di: 11, road: 'shonan', s: 6190, stars: [140, 180, 220], far: true },
 ];
 
 myths.useTraps(TRAPS);
@@ -805,6 +808,10 @@ const SPOT = {
   v3: [9, 10790, 'tama'],
   v4: [9, 8325, 'tama'],
   v5: [9, 7470, 'tama'],
+  // the Shonan coast: under the lighthouse, at the first halt, and where the vending machines hum above the beach
+  e1: [11, 6950, 'shonan'],
+  e2: [11, 905, 'shonan'],
+  e3: [11, 1265, 'shonan'],
 };
 const L = laps => ({ laps });
 const M = dist => ({ dist });
@@ -2633,6 +2640,59 @@ EVENTS.push(
     3000000,
     2200,
     { ...WANGAN, ease: 1.15 },
+  ),
+);
+// The Shonan coast (js/shonan.js), past the end of the Wangan line, all three at an easy pace: back along the whole shore towards the
+// light in the east, the first train of the day beside you, and breakfast for the inns on the island. As the valley's otherwise.
+// train: the seconds after the start at which the train stands at the last halt
+EVENTS.push(
+  ev(
+    3,
+    'shonan1',
+    'time',
+    'e1',
+    { ...TO('Foot of the hill', '坂の下', 'shonan', 440, 6510), dir: -1 },
+    'B',
+    'Into the light',
+    '夜明けへ',
+    'From the lighthouse back along the whole shore, with the sky turning pink ahead of you. No hurry. Well, a little.',
+    [],
+    0.12,
+    1600000,
+    1300,
+    { ...WANGAN, ease: 1.24 },
+  ),
+  ev(
+    3,
+    'shonan3',
+    'tofu',
+    'e3',
+    TO('Inns on the island', '島の宿', 'shonan', 6530, 5265),
+    'B',
+    'Breakfast on the island',
+    '島の朝ごはん',
+    'Four inns, one tray, and guests who get up with the fishermen. Over the cape, along the beach and across the bridge.',
+    [],
+    0.1,
+    1700000,
+    1400,
+    { ...WANGAN, ease: 1.12 },
+  ),
+  ev(
+    4,
+    'shonan2',
+    'time',
+    'e2',
+    TO('Isobe halt', '磯辺', 'shonan', 5330, 4425),
+    null,
+    'The first train',
+    '始発と並んで',
+    'It left while you were at the machine. Two green carriages, one track, and the sea on your left. Be at the last halt before it.',
+    [],
+    0.12,
+    2100000,
+    1600,
+    { ...WANGAN, train: 142, ease: 1.24 },
   ),
 );
 // Hot pursuit races: loop races that the police join (js/hotrace.js). late and beside, as above. `own`: how strong the field is

@@ -236,6 +236,7 @@ export const JOINTS = [
   { id: 'north', ends: ['shinjuku', 'hibiya'], starts: ['bay', 'pass'] },
   { id: 'south', ends: ['bay', 'yasukuni'], starts: ['roppongi', 'hibiya'] },
   { id: 'valley', ends: [], starts: ['chuodo'] }, // the far end of the Chuo Expressway
+  { id: 'coast', ends: ['wangan'], starts: [] }, // the far end of the Wangan line
 ];
 for (const p of FAR)
   for (const how of [p.join, p.home]) {
@@ -269,7 +270,7 @@ export const FORK = { lat: 3.75 }; // between the kerb lane, which takes the bra
 // Downtown lies at true scale. The open part of each ring road keeps its shape and is moved to stand round it; tunnels are smooth curves between.
 const rad = d => (d * Math.PI) / 180,
   PLACE = { roppongi: [-210, 1050, -42], shinjuku: [-1180, -560, 65], bay: [800, -950, 165], pass: [1150, -1120, 150] }, // where the open part starts, and which way it runs overall
-  AT = { west: [-1235, -330, 12], north: [930, -1260, 125], south: [360, 1220, -82], valley: [-6720, 2960, 95] };
+  AT = { west: [-1235, -330, 12], north: [930, -1260, 125], south: [360, 1220, -82], valley: [-6720, 2960, 95], coast: [12280, 9800, 165] };
 for (const p of FAR) if (p.put) PLACE[p.roads[0]] = p.put;
 for (const id of [...RING, 'pass', ...FAR.filter(p => p.put).map(p => p.roads[0])]) {
   const { path } = ROAD[id],

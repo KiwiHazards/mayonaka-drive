@@ -13,9 +13,11 @@ import { DAIKOKU } from './daikoku.js';
 import { daikokuSteps, daikokuSample } from './districts/daikoku.js';
 import { TAMA } from './tama.js';
 import { tamaSteps, tamaSample } from './districts/tama.js';
+import { SHONAN } from './shonan.js';
+import { shonanSteps, shonanSample } from './districts/shonan.js';
 
-const BUILD = { [CHUODO]: chuodoSteps, [WANGAN]: wanganSteps, [DAIKOKU]: daikokuSteps, [TAMA]: tamaSteps },
-  SAMPLE = { [CHUODO]: chuodoSample, [WANGAN]: wanganSample, [DAIKOKU]: daikokuSample, [TAMA]: tamaSample };
+const BUILD = { [CHUODO]: chuodoSteps, [WANGAN]: wanganSteps, [DAIKOKU]: daikokuSteps, [TAMA]: tamaSteps, [SHONAN]: shonanSteps },
+  SAMPLE = { [CHUODO]: chuodoSample, [WANGAN]: wanganSample, [DAIKOKU]: daikokuSample, [TAMA]: tamaSample, [SHONAN]: shonanSample };
 export const KEEP = 2, // places of the big map alive at once: the one you are in and one more
   LEAD = 420, // metres before the change of world at which building begins when standing still
   SPARE = 5.5, // and the seconds of driving added to that

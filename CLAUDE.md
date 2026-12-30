@@ -153,6 +153,8 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/places.mjs`, `tools/ramps.mjs`, `tools/leadline.mjs`, `tools/page/far.js`, `tools/page/tofu.js`, `tools/page/overlap.js ONLY=place` | Now also: the valley's length, heights, bends, tunnels, ways there and its level crossing with made-up cars; routes to it counted apart; a narrow far road; the Chuo's open end; tofu runs on a country road; the name card |
 | `tools/hideouts.mjs` | Hiding places and falling things: 30 m clear of everything else, walls of every place for every car, in and out, who is under a thing, the way past for every car, a queue of traffic round it both ways, the save (Node, exits with 1) |
 | `tools/page/hideouts.js PART=hide\|search\|falls\|door\|list\|cost\|hud\|shots ONLY=all STILLS=0` | In the game: every place driven into with on/off keys, lamps on and off with a police car passing; the search in seconds; every thing hit, missed, who is under it, the traffic afterwards, an event, the next night; the garage door; tonight's list; draw calls with and without; the screen (also `TOUCH=1 W=390 H=844`); pictures. `ONLY=wash+rail`. Give all three arguments |
+| `tools/page/shonan.js PART=way\|drive\|memory\|train\|events\|card\|shots SPEED=20 TIMES=5 ONLY= SEED=1 CARS=stick\|keys` | The Shonan coast in the game: in from the Wangan and out by both ways TIMES times, all of it in one go, the ends shut in an event; the whole road both ways in traffic, cameras, draw calls and triangles; what stays on the card, by name; the train beside a car; its three events and two traps driven; the name card; stills (also `TOUCH=1 W=390 H=844`). Give all the arguments every time |
+| `tools/places.mjs`, `tools/net.mjs`, `tools/ramps.mjs`, `tools/page/wangan.js` | Now also: the coast's length, heights, bends, ways there and its train; the Wangan's end is open road (`ONLY=10-end,19-shut` in `shots` shows it open and shut) |
 | `tools/sheet.py`, `tools/diff.py` | Contact sheet, image difference |
 
 A headless browser renders at about 1 fps, so fades and countdowns take many real seconds: wait for state, never for time, or step the campaign by hand with `camp().update(1/60)`. `?dev` in the URL turns the loop off. It cannot judge real frame rate, sound or handling feel: say so instead of guessing.
@@ -357,6 +359,10 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 | js/hideouts.js | Hiding places and falling things as data and rules (Node too): `PLACES`, `THINGS`, the numbers (`SEARCH`, `LOOK`, `WAIT`, `BEHIND`, `HOLD`), `walls` of a place, `solid`, `round` (what a car of the traffic does about a fallen thing), the save |
 | js/hideouts-world.js | The same in the game (`camp.hideouts`): opened and shut with the slip roads (`set`), whose walls count (`near`), hidden or not (`safe`, `look`), the hint, the fall, the wait at the garage door (`siege`, `post`), a new night (`night`) |
 | js/hideouts-look.js | Their look: `LOOKS` per place, `FALLS` per thing, one sheet of signs |
+| js/shonan.js | The Shonan coast as data and maths (Node too): its line, height and width, `PLACE` (where everything stands), the track and its halts, `LOOK`, when the train is called |
+| js/coasttrain.js | The green train, pure (Node): `CoastTrain`: calls, halts, doors, company for whoever drives beside it, `due` for a timetable |
+| js/districts/shonan-land.js | Shore and hills as cross-sections, surf, open sea, island, lighthouse, the sky of the place (`buildSky`), plants, far lights (`stars`) |
+| js/districts/shonan.js | What stands along it, each piece a generator that builds a little a frame: railway, halts, houses, diner, harbour, hotel, bridge, inns, lookout, closed mountain road, the moving train |
 
 ## Things that bite
 - Menu colours: write `var(--ui-row, #2b2340)` in the menu CSS, not the bare colour: styles/city.css sets them for `.cm[data-look]`, and a new screen gets them by itself.
@@ -706,6 +712,13 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 - The siege keeps units from being sent home for being too far off (`inside` in js/police.js), and nobody new is sent.
 - `S.kerb` lifts the player's car on to the pavement in a hiding place. It is a picture only: the physics knows nothing of it.
 - `tools/page/hideouts.js PART=cost` compares a frame that stands still (six passes, the reflections take turns), and only counts it when nothing else came or went.
+- On the coast the sea is on the left going out: the own lane is `lat` -2.1 to higher `s`. The ground beside the road is made of rows across it: ask `groundAt(s, lat)`, on the island `island(x, z)`.
+- `shonan` must stay behind `kurokami` in js/places.js (`di` 11, `later: true`): nothing here asks for its number in a list, but stored ghosts know a road by it.
+- js/worlds.js makes every top object of a part visible: what is switched (the blocks at the ends) goes inside a group.
+- The train moves in `road.tick`, which the campaign's traffic step calls: a test that empties `C.traffic` stops it.
+- The land's material is drawn from both sides, because the hills of one bay are seen from behind out on the bridge. A row that ends on dry land needs its last point under water, or the sky shows through.
+- `ease` of the three events was set by one automatic driver: after a change to handling run `page/shonan.js PART=events`.
+- `tools/check.sh casual` starts servers on PORT and PORT + 1: with another agent's server on that port it compares with the wrong build and says nothing.
 - A placeholder cars file (cars-stub.js) and districts/stub.js document the interfaces; 2d-prototype/ is the first version, kept for reference.
 
 ## Saving usage

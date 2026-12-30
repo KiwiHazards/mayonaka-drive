@@ -20,7 +20,8 @@ export function farTraffic(camp, dt) {
     dens = camp.mode === 'show' || far.quiet ? 0 : camp.ev ? (camp.ev.traffic ?? 0.5) : camp.nights.dens * 0.85 * (far.thin ?? 1),
     max = Math.round(traffic.length * dens),
     lo = (far.from ?? 0) + 6,
-    hi = (far.till ?? R.len + 4) - 6;
+    till = far.till ?? far.stop?.() ?? null, // a wall at the far end, or blocks there in an event
+    hi = (till ?? R.len + 4) - 6;
   let n = 0;
   far.tick?.(camp, dt, traffic); // what moves by itself on this road (the level crossing in the Tama valley)
   for (const t of traffic) if (t.on) n++;
@@ -39,7 +40,7 @@ export function farTraffic(camp, dt) {
         // the quick ones nearer the middle
         li = big(t) ? lanes - 1 : clamp(Math.floor((1 - (own - 16) / 14) * lanes + Math.random() - 0.5), 0, lanes - 1),
         lat = -dir * far.laneAt(li);
-      let taken = s < lo + (dir > 0 ? 40 : END + 60) || s > hi - (dir > 0 && far.till != null ? END + 60 : 6);
+      let taken = s < lo + (dir > 0 ? 40 : END + 60) || s > hi - (dir > 0 && till != null ? END + 60 : 6);
       for (const o of traffic)
         if (o.on && (Math.abs(o.lat - lat) < 1.8 || Math.abs(o.lane - lat) < 1.8) && Math.abs(o.s - s) < 34) taken = true;
       if (taken) {
@@ -73,7 +74,7 @@ export function farTraffic(camp, dt) {
     t.own ||= Math.abs(t.v) || 22;
     const { dir } = t,
       lanes = far.lanes(t.s),
-      wall = dir < 0 ? far.from : far.till, // the road ends in one this way, or goes on
+      wall = dir < 0 ? far.from : till, // the road ends in one this way, or goes on
       stop = wall != null && (wall - t.s) * dir < END; // nowhere to go on: over to the kerb and wait
     let li = index(t),
       want = Math.min(t.own, far.most ?? 1e9),
