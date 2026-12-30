@@ -16,6 +16,18 @@ Newest part: lessons and How to play, a clean screen while driving, the race map
 
 
 
+## Shorter stops while driving (task 55)
+- The long frames (100 to 390 ms) near a change of world were **ours**, and most of them are gone. There were three kinds:
+  1. **The browser clearing up after us**, 96 to 387 ms at a time, anywhere, also where nothing was being built. Three quarters of it was
+     closing dead canvases: every word on every sign had been drawn on a canvas of its own. Now all words share one.
+  2. **Shibuya's covered bend**, 155 to 330 ms in one piece each time Shibuya was built (Shinjuku s 1520 to 1530 and 2158 to 2164). The
+     room for it is now made in small steps.
+  3. **What building a place leaves to be cleared up**: about half as much as before in most places, because the places are now built in
+     arrays that are used again.
+- Over six rounds of 18 stretches there were 61 frames over 50 ms before and 27 after. The browser's full clearing takes 44 ms on average
+  instead of 204, and 14 to 23 ms of the processor's time instead of 129 to 141.
+- What is built is the same to the last bit. Casual mode is unchanged.
+
 ## The skyline: the large loop is closed (task 45, part J)
 - The two closed roads are open and are one way, js/skyline.js: road `skyline` leaves the Shonan coast at s 4925, `shonan-way` leaves Mt
   Kurokami at s 8471. 536 m from road to road, steepest 7 %. The world changes in the middle of the tunnel, by driving, no fade.
@@ -255,6 +267,8 @@ Then the road between the coast and Mt Kurokami (js/skyline.js), on this branch 
 **Weak:** `leadline.mjs` 5 lines of about 1,500 wrong with seed 1 and 7 with seed 2 (the live build 0 and 2), up to 5.38 m over an edge (live 5.27); frames of up to 586 ms while places are built.
 
 Then the second round of the chase down Tsukimi Pass, on this branch only: what is said above about the Gekko leaving the two 314 to 405 m behind, and about no gold, no longer holds. Driven again at the joining with the very good driver and nitro in a Gekko, four goes each: furthest 65 to 72 m without drains (three gold, one caught), 78 to 90 m with them (four gold). The average driver in a Raiden without drains, eight goes: seven silver, one bronze, none caught. Run with it in, all passing: check.sh quick, casual 0.0 in 18 frames, physics, Node hotrace, patrol, rewind, dawn, nightly, ghost, stamps, `passchase.js` rules, `rewind.js PART=exact` for passchase and pursuit, join2, the start; notes.mjs has its known 1 WRONG. **Weak:** they are seldom within 12 m of a very good driver (1 to 5 s a go), and seldom push. Not run: rain, snow, cars past class X, a phone, join3 again, the other pursuit races driven again.
+
+Then the cure for the long frames (task 55), on this branch only. What is said above about frames of 150 to 680 ms while places are built, and about their cause not being known, no longer holds. Measured again at the joining, `page/frames.js` over all 18 stretches twice each, side by side with the build before (4091c36): frames over 50 ms 8 instead of 18, the longest 130 ms instead of 365, the browser's full clearings 0.35 s together instead of 2.16 s. `page/geometry.js ONLY=all` on both builds: every line the same. Also run, all passing: check.sh quick, casual 0.0 in 18 frames, physics, Node places, net, ramps, rewind, hideouts, hills; in the game `rewind.js PART=exact ONLY=pursuit`, `barriers.js WHERE=ramps DIS=1`, `hideouts.js PART=falls`, `shibuya.js PART=way`, the start. **Weak:** eight frames of 51 to 130 ms are left, most of them once each at places that did not repeat; the first drive after starting still has one at Tokyo Bay s 1734 (tonight's list). Nobody has seen any of this on a real device.
 
 ## The three imports and a rival (task 53, part D)
 

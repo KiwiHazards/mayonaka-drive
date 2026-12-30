@@ -164,6 +164,8 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/places.mjs`, `tools/ramps.mjs`, `tools/mix.mjs`, `tools/page/rampview.js ID=shibuya-out` | Now also: Shibuya's length, heights, bends, crossing and ways there; routes to it counted apart; its scooters; a slip road between two worlds shows its own other half |
 | `tools/page/skyline.js PART=way\|loop\|shots TIMES=3 ONLY=all SPEED=30` | The way between the coast and Mt Kurokami in the game. way: every turn into it and out of it at five speeds and three step sizes, cars thrown at both mouths, both shut in an event, the level crossing with a car before it, on it and driving at it. loop: the large loop both ways round, TIMES rounds, every change of world driven, textures, geometries and programs after each round and what is new on the card. shots: 25 stills by name (`ONLY=c07,m04`, `map` for the full map; also `TOUCH=1 W=390 H=844`). Give all the arguments every time |
 | `tools/places.mjs`, `tools/net.mjs`, `tools/ramps.mjs` | Now also: both mouths of the skyline driven over at random, its tunnels, its level crossing with made-up cars, the length of the large loop both ways; its tunnel on the map passes under the Wangan line once and square; routes over it counted with the mountain's |
+| `TRACE=1 W=480 H=270 tools/page.mjs OUT page/frames.js LEGS=all TIMES=3 PACE=none\|task\|draw\|real SPEED=40 HEAPS=1`, `tools/gctable.mjs` | What stops the game on the way from one place to the next: 18 stretches, each through its change of world. The longest frame and what was done in it, what is left to clear up, whether the place stood in time; with `TRACE=1` the browser's collections on each stretch and what they spent their time on. Give all the arguments. About a minute a round |
+| `tools/page/geometry.js ONLY=all\|city\|tama+shonan` | Every mesh of every place of the big map, the city with its slip roads and the old pass as sums over its bits, written to `OUT-meshes.png` (a text file). Run it on two builds and compare with `cmp`: for any change to how things are built that must not change what is built |
 | `tools/sheet.py`, `tools/diff.py` | Contact sheet, image difference |
 
 A headless browser renders at about 1 fps, so fades and countdowns take many real seconds: wait for state, never for time, or step the campaign by hand with `camp().update(1/60)`. `?dev` in the URL turns the loop off. It cannot judge real frame rate, sound or handling feel: say so instead of guessing.
@@ -393,6 +395,8 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 | js/skyline.js | The way between the Shonan coast and Mt Kurokami as data and maths (Node too): `SEASIDE` and `SNOWSIDE` (both from js/turnoff.js), how far it is to the change of world, the level crossing (`crossing`, `BARS`, `U0`) |
 | js/districts/skyline.js | What both ends share: `sideRoad` (asphalt, kerbs or banks, tunnel, poles, lamps, boards, tall signs), `blocks`, `paintCrossing`, `barriers` (bars, lamps and bell of the crossing). Called by `mountain` in js/districts/shonan.js and `coast` in js/districts/kurokami.js |
 | js/turnoff.js | Now also `round` (radius of the corners), `level` (metres level before the climb), `flip` (metres grow towards the mouth), `swing` (chase and far camera may stand over the mouth); `across`, `place`, `reach`, `frame`, `clear`, `bars` |
+| js/mason.js | `Mason` and `Yard`: a `Mesher` and `Chunks` (js/kit.js) for places built while driving, straight into typed arrays that are used again; `Sheet`: the same for land and stone walls; `tidy`. All far places use them; the city still uses `Mesher` |
+| js/districts/ramps.js | Now also `carving` and `hollowing`: `carve` and `hollow` a little at a time (generators) |
 
 ## Things that bite
 - Menu colours: write `var(--ui-row, #2b2340)` in the menu CSS, not the bare colour: styles/city.css sets them for `.cm[data-look]`, and a new screen gets them by itself.
@@ -796,6 +800,13 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 - The coast's rows of ground beside the road end in the sea behind the hills. Between s 4595 and 5025 they end on land, because the tunnel comes out under there.
 - `ctx.crown` for `buildTunnels` (js/road.js): colours of what lies on the tunnel's mouth. Without it everything is as before.
 - tools/ramps.mjs and tools/leadline.mjs draw their samples over all roads: a new road gives every row other samples.
+- Never make a canvas per thing drawn. A dead canvas costs the browser far more to close than the memory it held, in one piece, at some later moment. Use one again, as `Atlas.text` does.
+- In a far place use `Mason` and `Yard`, not `Mesher` and `Chunks`. Their `p` and `i` have only `length` (and `i.push`): nothing can be read back from them before `mesh()`.
+- `Mason` and `Sheet` work a number out in exactly the order `Mesher` does. After a change to either run `page/geometry.js` on both builds.
+- `done` of a far place may be a generator (js/districts/far.js). Anything heavy in it must `yield`.
+- js/lod.js works in arrays it uses again (`scratch`): they are valid only until the next `yield`. `parts` without a fourth argument gives an array of its own.
+- `land` in js/districts/tama-land.js is asked hundreds of thousands of times: it hands numbers on in `V`, not as arguments, because each one handed over was garbage.
+- Under `?dev` only one district of the ring stands at the start, and the others are built when somebody first goes there: 4 to 5 s for Shinjuku. The game builds all of them behind the loading screen. A page test that measures time enters 0, 1 and 2 first and then calls `startCampaign`.
 - A placeholder cars file (cars-stub.js) and districts/stub.js document the interfaces; 2d-prototype/ is the first version, kept for reference.
 
 ## Saving usage

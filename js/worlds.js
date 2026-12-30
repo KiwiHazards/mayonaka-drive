@@ -3,6 +3,7 @@
 // built once and kept, as they always were. What a place is: js/places.js. How one is built: js/districts/far.js.
 import * as LOD from './lod.js';
 import { packing, release, forget } from './pack.js';
+import { tidy } from './mason.js';
 import { JOINTS, ROAD, RAMPS, SWAP } from './net.js';
 import { FAR, PLACES, isFar, apart } from './places.js';
 import { CHUODO } from './chuodo.js';
@@ -44,6 +45,7 @@ export const KEEP = 2, // places of the big map alive at once: the one you are i
   EASY = 3, // milliseconds a frame for building while there is time
   HURRY = 12, // and when the player is nearly there
   LATE = 30, // and when he stands where nothing is built yet: put there behind a fade, by an event or the map
+  REST = 10, // seconds without building after which the room for it is let go
   AWAY = 20, // seconds out of a place before it may be taken down
   FRAME = 1; // what a step yields to say: no more this frame
 
@@ -72,7 +74,7 @@ export function createWorlds({ scene, world, warm, compile, draw, now, memory })
   const jobs = {},
     spare = {},
     seen = {},
-    clock = { t: 0 },
+    clock = { t: 0, busy: null }, // busy: when something was last built, until the room for building is let go
     stats = { built: 0, dropped: 0, longest: 0, last: null };
   /** New meshes of a place: their thinner lists, their colours packed, the page's copy let go once they are on the card */
   function* finish(w, list) {
@@ -139,6 +141,7 @@ export function createWorlds({ scene, world, warm, compile, draw, now, memory })
     const j = job(di),
       t0 = performance.now();
     let t = t0;
+    clock.busy = clock.t;
     while (!j.done) {
       const r = j.gen.next(),
         was = t;
@@ -257,6 +260,12 @@ export function createWorlds({ scene, world, warm, compile, draw, now, memory })
         } else if (world[p.di] && T - (seen[p.di] ?? -1e9) > AWAY && (apart(S.di, p.di) > 1 || d > lead + 600)) drop(p.di);
       }
       if (turn) work(turn, EASY);
+      if (clock.busy !== null && T - clock.busy > REST) {
+        // nothing more to build for now: the arrays that were used again and again go too
+        clock.busy = null;
+        tidy();
+        LOD.tidy();
+      }
       // never more than KEEP of them: the farthest goes, then the one not seen for longest
       const alive = FAR.filter(p => world[p.di] && p.di !== S.di);
       while (alive.length > KEEP - (isFar(S.di) ? 1 : 0)) {

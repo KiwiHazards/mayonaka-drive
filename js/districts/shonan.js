@@ -2,7 +2,8 @@
 // js/shonan.js; the shore, the island, the sea, the sky and the plants by js/districts/shonan-land.js. Here: the railway with its
 // halts and its train, lamps and rails along the promenade, houses, the diner, the harbour, the town, the bridge, the inns on
 // the island, the lighthouse's light, the boats out at sea, and what one hears.
-import { THREE, Atlas, Mesher, lin, rng } from '../kit.js';
+import { THREE, Atlas, lin, rng } from '../kit.js';
+import { Mason } from '../mason.js';
 import { TUN, light } from '../road.js';
 import { PLACES } from '../places.js';
 import { SHONAN, PLACE, HALF, SEA, HALTS, OPEN, TRACK, BESIDE, path, half, road, train, begin, nextPart } from '../shonan.js';
@@ -1085,7 +1086,7 @@ const BOATS = [
 // ---------------------------------------------------------------- what moves, and what one hears
 /** Blocks across both ends, there in an event only */
 function gates(mat) {
-  const m = new Mesher();
+  const m = new Mason();
   blocks(m, SEASIDE, 7.7); // and across the mouth of the side road, before the railway
   for (const [s, way] of [
     [TUN - 40, -1],
@@ -1102,7 +1103,7 @@ function gates(mat) {
 }
 /** The two long beams of the lighthouse, turning slowly; they never point at anybody harder than at anybody else */
 function beams() {
-  const g = new Mesher();
+  const g = new Mason();
   for (const way of [0, PI]) {
     g.at(M4().makeRotationY(way));
     g.move(0, 0, 0, 0, PI / 2);

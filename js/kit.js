@@ -617,8 +617,9 @@ export class Atlas {
   }
   /** Crisp pixel lettering onto a context */
   static text(g, s, x, y, color, size = 16, vertical = false) {
+    // one canvas for all words: a new one for each took the browser up to a fifth of a second to clear up, all in one frame
     const chars = [...s],
-      m = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+      m = (Atlas._t ||= document.createElement('canvas').getContext('2d', { willReadFrequently: true }));
     m.font = `${size}px ${FONT}`;
     const w = vertical ? size : Math.ceil(m.measureText(s).width),
       h = vertical ? size * chars.length : Math.ceil(size * 1.05);
