@@ -108,6 +108,7 @@ function tick(dt = 1 / 60) {
   st.worst = Math.max(st.worst, o);
   if (o > 0.12) (st.outside++, note(`outside ${o.toFixed(2)} on ${C.road} s ${f1(b.s)} lat ${b.lat.toFixed(2)} v ${b.speed.toFixed(0)}`));
   if (st.set) st.set = 0; // the test itself moved the car
+  else if (a.road === 'hibiya' && c.road === 'yasukuni') st.swaps++; // the city's own tunnel, from one end of it to the other
   else if (a.di === c.di) {
     const d = Math.hypot(a.x - c.x, a.z - c.z);
     if (d > v) (st.jump++, note(`jump ${d.toFixed(2)} of ${v.toFixed(2)} on ${c.road} s ${f1(b.s)}`));
