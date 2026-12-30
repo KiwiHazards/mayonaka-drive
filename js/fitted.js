@@ -663,7 +663,8 @@ function vents(k, engine, turbo) {
   const { m, S, id } = k,
     zf = k.nose(0),
     zr = k.cowl(0);
-  const top = (x, z, h) => [x, S.top(x, z) + h, z];
+  const top = (x, z, h) => [x, S.top(x, z) + h, z],
+    roof = (x, z) => S.roof(x / S.g.xt(z), (z - S.g.zt[0]) / (S.g.zt[1] - S.g.zt[0]))[1];
   /** a panel of slats on the body, centred at x z */
   const louvre = (x, z, w, d) => {
     k.s(MATT);
@@ -725,13 +726,15 @@ function vents(k, engine, turbo) {
   if (truck(id)) {
     // slats in the boards over the engine, and a scoop on the roof
     if (engine) for (const s of [-1, 1]) louvre(s * 0.2, 0.86, 0.17, 0.26);
-    if (turbo) scoop(-1.05, 0.5, 0.2, 0.085, (x, z) => S.roof(x / S.g.xt(z), (z - S.g.zt[0]) / (S.g.zt[1] - S.g.zt[0]))[1]);
+    if (turbo) scoop(-1.05, 0.5, 0.2, 0.085, roof);
     return;
   }
   if (mid(id)) {
-    // over the engine, behind the canopy
-    if (engine) scoop(1.34, 0.56, 0.2, 0.105);
-    if (turbo) for (const s of [-1, 1]) louvre(s * 0.55, 1.7, 0.15, 0.34);
+    // over the engine, behind the canopy. A car with another deck says where (deck in its record): the scoop as [z, length, half
+    // width, height, on the roof], the slats as [x, z, width, length]
+    const { scoop: [z, len, w, h, up] = [1.34, 0.56, 0.2, 0.105], slats: [lx, z2, lw, d] = [0.55, 1.7, 0.15, 0.34] } = CAR[id].deck || {};
+    if (engine) scoop(z, len, w, h, up ? roof : undefined);
+    if (turbo) for (const s of [-1, 1]) louvre(s * lx, z2, lw, d);
     return;
   }
   const d = zr - zf;

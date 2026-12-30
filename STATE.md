@@ -16,6 +16,31 @@ Newest part: lessons and How to play, a clean screen while driving, the race map
 
 
 
+## The last three cars and a rival (task 53, part E)
+
+| Car | What | Class, rating | Price | From | Lap, average driver | Voice | Event |
+|---|---|---|---|---|---|---|---|
+| Aoyama Tengu LM 青山テング (`tengu`, 20) | endurance racer with number plates, mid engine, covered back wheels, rear drive | S 886 | ¥23,800,000 | chapter 5 | 92.2 s (Gekko, best of S: 89.2) | `vee` | `tengu1` Long tail ロングテール: the Wangan from the tube to Yokohama side, against the clock |
+| Kitano Oni S4 北野オニS4 (`oni`, 21) | road version of a rally car whose class was struck out, mid engine, four-wheel drive, all boost | A 710 | ¥9,600,000 | chapter 4 | 103.1 s (best of A: 101.9) | `four` | `oni1` The stage that never ran 幻のステージ: up the pass to the lookout |
+| Hoshi Mame Sport 星マメスポーツ (`mame`, 22) | kei car with the engine behind the seats, 3.23 m long and 1.36 m wide | D 308 | ¥620,000 | chapter 2 | 141.6 s (best of D: 125.9) | `kei` | `mame1` Between the mirrors すり抜け上手: across the centre in traffic |
+
+- The Tengu: 430 kW, 1,080 kg, grip 1.1, aero 1.2, 368 km/h. Little grip when slow, much when fast. Long level tail with
+  a fin at each corner and a plank between them, an air box out of the roof, twin lamps under glass in the wings, round
+  covers over the back wheels, gold sixteen-blade wheels at the front, four pipes. Cabin: a low square box of a hood,
+  labelled switches, a red pull, two thin seats against the bulkhead. The swap is a 3.5 litre twelve.
+- The Oni: 200 kW, 1,200 kg, grip 1.42, turbo 1 (nobody else has that much lag), 250 km/h, five gears. Boxes over the
+  wheels, two horns on the roof, a tray of a wing behind them, four round lamps in a black band and two yellow ones below,
+  a mouth with blades in each flank, red mud flaps. Cabin: folded sheet metal, a boost gauge as big as the rev counter, a
+  roll cage, a trip meter, three-spoke wheel. The swap adds a blower and takes most of the lag away.
+- The Mame: 58 kW, 690 kg, 174 km/h, `steer` 1.25. Bean lamps, bean vents, bean holes in the wheels, two rows of slots in
+  the deck, yellow plate. Cabin: three dials in cans, a red foot to the dashboard, red seats with a white stripe, a paper
+  bag of beans. The swap is an 800 triple.
+- Natsuki Shirase 白瀬夏希 (`natsuki`, crew Night Stage) drives a tuned Oni (rated A 767): out on the loop in chapters 4 and 5, at the
+  meets, among those who offer pink slips, with messages, a rematch on the Shinjuku side, two lines for the board, a
+  portrait, three lines as a car's old owner and one at dawn. She is in no event.
+- The doors do not open. The Mame's gullwing doors are drawn as cut lines and a hinge pad, as the Tempesta's are.
+- The page's description in index.html counts twenty-two cars.
+
 ## Daikoku pier (task 45, part D)
 - Daikoku pier (大黒ふ頭, `di` 8, road `daikoku`, js/daikoku.js) hangs on the Wangan line: 2.5 km of road of its own, one way
   round. Free roam and its own events only, campaign only, never in casual mode.
@@ -42,6 +67,8 @@ Newest part: lessons and How to play, a clean screen while driving, the race map
 `main` as of commit 072037a (fewer chases, the police garage, the sound that broke off, Follow the sound) is merged into the branch `claude/festive-rubin-7bjxoy`, which has besides it the hot pursuit races (task 54 part C) and the three imports (task 53 part D); those two are not on `main`. Run with everything in: `tools/check.sh quick`, casual 0.0 in 18 frames, Node car (19 cars, 335 checks), chase, patrol, force, city, legend, soundload, wanted, messages, takedown, rewind, replay, seasons, stamps, nightly, lot, cups, places, net, history, meetsave; in the game `page/pursuitrace.js PART=rules`, `page/chase.js PART=flow`, `page/police.js WHAT=notice`, `page/force.js PART=tools` and `cars`, `page/rewind.js PART=exact ONLY=pursuit`, `page/wanted.js PART=flow`. The wanted test looked for tonight's line, which is only there on some dates: it now runs on a fixed one. A pursuit race has its own police (js/hotrace.js): the new Pursuit Special, unmarked car, tracker and engine lock are not in it.
 
 Then Daikoku pier (task 45 part D), on this branch only. Run with it in, all passing: check.sh quick, casual 0.0 in 18 frames, Node car, places, net, ramps, meetsave, gymkhana, patrol, stamps, zones, cats, taxi, seasons, legend, chase, wanted, nightly; in the game `page/daikoku.js PART=way` twice and `page/meet.js MEETID=meet-roof`. One frame of building the pier took 84.5 ms there (limit 50), with other browsers on the machine; on the part's own branch it was 29.5 and 43.9 ms: to be measured again on a quiet machine. `tools/leadline.mjs` fails three rows, `daikoku` among them (the guidance line jumps up to 2.5 m as a turn round begins in the loop).
+
+Then the last three cars and their rival (task 53 part E), on this branch only. Run with them in, all passing: check.sh quick (19,507 slide checks, all twenty-two cars), casual 0.0 in 18 frames, Node car (389 checks), lot, wanted, messages, history, chase, dyno, sell 200, slips 300, stamps, cups, seasons, legend, meetsave, places, gymkhana, patrol, nightly; 1,600 saves read back whole (`reads` over sell and wanted; over taxi it looks at none); in the game `car.mjs browser oni mame`, the dealer at 390x844, `page/pursuitrace.js PART=rules`, `tools/gps.mjs`. The map test found two faults, both put right: since Daikoku pier the full map opened on the whole of the big map, with the city as a heap of pins in one corner (its slip roads were not taken for far roads), and the driving school's row read "undefined". The same test allowed ten presses of Page Down in a list that is now 134 rows long (a sixth of the rows now) and clicked where a new pin stands. In the pursuit test one rival stood level with the player at the line; it starts further back.
 
 ## Hot pursuit races (task 54 part C)
 Joined on 30 December 2026 (session branch only). Run on the joined build: `tools/check.sh quick`, `FAST=1 node tools/car.mjs` (19 cars, 335 checks, 0 failed), Node patrol, chase, wanted, messages, takedown, rewind, replay, seasons, legend, nightly, dawn, stamps, lot, cups, ghost, places, net; `page/pursuitrace.js PART=rules` (all ok), `page/chase.js PART=flow` (0 failed), `page/rewind.js PART=exact ONLY=pursuit TIMES=5` (all passed), casual mode 18 pictures at 0.0. Two things were put right in tests at the join: tools/patrol.mjs took every event with `late` for its own pack of seven (it failed on the live build already), and the rules test wanted a pulled-over rival under 0.5 m/s after six seconds, where the joined build has 0.9 (nose to tail with the police car they creep on; under 0.5 after eight). `node tools/notes.mjs` prints 1 WRONG ("money, fans and medals as without them"), as it does on the live build: not looked into. Not run on the joined build: the rates, and everything the list below says was not run.

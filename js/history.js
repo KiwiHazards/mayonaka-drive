@@ -431,6 +431,11 @@ export const OLD_LINES = {
     'I never lent it. Not once.',
     'Stay on the gas in a bend. It forgives that.',
   ],
+  natsuki: [
+    'The marks on the dashboard are mine. Leave them on.',
+    'It was built for one season. The season never came.',
+    'Below four thousand it is only listening. Give it something.',
+  ],
   haruka: ['It saw its first snow with me on the pass.', 'I kept mittens in the glovebox.', 'Warm it up a little. It likes being asked.'],
   tomo: ['Nobody else has driven it. Until you.', 'I timed everything. Even the petrol stops.', 'Tyres were never older than a season.'],
   kiko: ['I named it once. I will not say what.', 'It was fast before anyone watched.', 'The sticker mark on the window is from my crew.'],

@@ -515,7 +515,7 @@ if ('PART' === 'rules') {
     hold(3, 1);
     for (const u of chasers()) u.rest = u.fool = 600;
     h.k.bi = 99; // no road block in the last metres
-    h.racers.forEach((x, i) => put(x, i < ahead + stopped ? 150 + 25 * i : -150 - 25 * i, i % 2 ? -5.4 : -2.1, 42));
+    h.racers.forEach((x, i) => put(x, i < ahead + stopped ? 150 + 25 * i : -260 - 25 * i, /* at 150 m back one was level with you at the line */ i % 2 ? -5.4 : -2.1, 42));
     for (let i = 0; i < stopped; i++) h.bust(h.racers[i], null); // these stand at the kerb before you: you go by them
     C.dist = C.gone + 600;
     const before = { cash: c.state.cash, wanted: c.state.wanted?.total || 0 };

@@ -142,6 +142,7 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/page/daikoku.js PART=way\|drive\|memory\|meet\|events\|shots TIMES=5 ONLY= SEED=1` | Daikoku pier in the game: down the loop and back on to the Wangan TIMES times, and past the exit in an event; its road both ways in three places across (bad values, leaving the road, breaks, a camera in a wall, draw calls and triangles against 550 and 1.1 M, the longest frame of building); what stays on the card, by name; the meet; both events driven, with cones and gates counted; stills. Give all four arguments every time |
 | `tools/gymkhana.mjs` | The gates of the stack gymkhana: both GPS lines and the gold ghost go through every one without a cone, cones and gates cost what they should, once (Node, exits with 1) |
 | `tools/places.mjs`, `tools/ramps.mjs`, `tools/meetsave.mjs`, `tools/page/meet.js MEETID=meet-daikoku`, `tools/page/wangan.js PART=events` | Now also: the pier's line, height, walls and ways there; its slip roads; its field in the save; its meet; the Tempesta's event, and the lane to Daikoku counted as road |
+
 | `tools/sheet.py`, `tools/diff.py` | Contact sheet, image difference |
 
 A headless browser renders at about 1 fps, so fades and countdowns take many real seconds: wait for state, never for time, or step the campaign by hand with `camp().update(1/60)`. `?dev` in the URL turns the loop off. It cannot judge real frame rate, sound or handling feel: say so instead of guessing.
@@ -329,6 +330,8 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 | js/districts/daikoku.js | Its look, each piece a generator that builds a little a frame; `upThere` is the two lanes up on the Wangan, built with the Wangan's last part |
 | js/meet-daikoku.js | The meet: data, people, talk, scene, the rows of parked cars (`lowCar`, one mesh) |
 | js/gymkhana.js | Gates of cones (`camp.gym`, events with `gates`): `Judge` (pure, Node too: gates, cones, `fine`), the cones, those knocked over, the two posts of light at the next gate |
+| js/cars/tengu.js, js/cars/oni.js, js/cars/mame.js | The three cars of part E, each a record with its body, wheels, cabin and event |
+| js/fitted.js | `deck` in a record's `parts`, for a car with `mid`: where the bought engine scoop and turbo slats go, `scoop: [z, length, half width, height, on the roof]`, `slats: [x, z, width, length]`. Without it they stand where they did |
 
 ## Things that bite
 - Menu colours: write `var(--ui-row, #2b2340)` in the menu CSS, not the bare colour: styles/city.css sets them for `.cm[data-look]`, and a new screen gets them by itself.
@@ -596,6 +599,7 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 - A bounty from a pursuit race is banked by the same callback as a free roam one (js/chase-ui.js): `counts(how, !!camp.ev && !camp.hot)`. `hot.finish` hands the tape's numbers to the report first, so a rewind does not count a road block twice.
 - The pursuit events stand after the far places' events and before the cars' own, which must be last in `EVENTS`. tools/seasons.mjs and tools/legend.mjs leave the kind out of their "last events" as they do `only` and `far`.
 - tools/page/events.js seeds each event by its place in the list: events after a new one get other chance numbers and other lines. To compare with an older build, leave the new kind out of `LOOP` in a copy.
+- js/gps.js `outside(id)` says whether a road lies out on the big map: a far place's slip roads carry no `far` of their own, and one that is missed makes the full map open far too wide. After a new place run `tools/gps.mjs` (alone, it measures time).
 - `tools/page/pursuitrace.js` has no standard values: give it all of `PART= ONLY=all PACES=[0.9] RUNS=4 SEED=1 TIGHT=0 POLICE=1 STRENGTH=0`, or it stops at the first name it lacks.
 - tools/patrol.mjs is about the first seven events with `late` (its own pack): later packs carry the mark too.
 - tools/racer.js takes `still: true`: it brakes for a standing car and leaves the lane of a slow one. Without it the driver is as before. It has no reverse: tools/page/pursuitrace.js backs out for it after 1.2 s at a stand.
@@ -610,6 +614,23 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 - The fine is put on `camp.time` in `end()`, before the time is compared with the medals; until then the HUD adds it.
 - The pier's lands and the Wangan's are both up at once (`holds` in js/places.js): the only way out leads through the Wangan.
 - `tools/leadline.mjs` fails its row for `daikoku` with seeds 1, 2 and 3: see the report 45d.
+- A mid-engined car shorter than the Gekko needs its own `deck`: the usual scoop (z 1.34 to 1.90) hung out over the Mame's
+  tail. `page/car.js` says so as "parts fitted".
+- The `setup` of a record is what the sheet starts from, not a change: `split` or `diffPower` there do nothing to the
+  physics of a stock car. A slide that fails in tools/slides.mjs has to be cured in `stats`.
+- A light four-wheel-drive car with much power cannot do the donut of tools/slides.mjs with all parts on: it is past
+  12 m/s before the tail comes round (js/drive.js, `low`). At 1,010 kg the Oni failed with every figure tried except a grip
+  near 1.0; at 1,200 kg and 200 kW it holds. The margin is small: 206 kW fails. Run `CARS=oni node tools/slides.mjs` after
+  any change to its row.
+- `tools/car.mjs` compares laps at three driver levels (0.8, 0.9, 1): aero helps the weak driver most and can break the 1 %
+  limit there while the middle one is far from it.
+- A city run whose shortest way goes through the tunnel from Hibiya-dori to Yasukuni-dori (`branch` in tools/net.mjs) gives a
+  gold ghost that crawls at 1.3 m/s in the tunnel (tools/ghost.mjs then fails). `mame1` first went that way; its goal is now
+  Kuramaebashi-dori s 360. The ghost itself was not mended.
+- `tools/page/runs.js` drives without overtaking and gives the player a car by chapter: for an event with `only` a copy was
+  used that adds the car and passes `true` as the router's last argument (not committed).
+- The Tengu is 2.01 m wide and 4.94 m long, the longest nose-to-tail after the Stallion: 0.35 m a side in the toll gate's
+  2.70 m gaps. Its event starts behind the gate.
 - A placeholder cars file (cars-stub.js) and districts/stub.js document the interfaces; 2d-prototype/ is the first version, kept for reference.
 
 ## Saving usage
