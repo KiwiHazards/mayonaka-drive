@@ -12,7 +12,7 @@ import { SHOTS, SUITS, INSIDE, moments, cut, filmLength, inside } from './direct
 
 export const RATE = 10, // frames a second
   LIMIT = 180; // seconds kept
-const TYPES = ['race', 'duel', 'time', 'jump', 'train'],
+const TYPES = ['race', 'duel', 'time', 'jump', 'train', 'pursuit'],
   SLOWED = 0.35,
   HIGH = 3.8; // above every roof: a camera higher than this is in no car
 const NUM = 'di zero road ct go done vs vl2 gear brake air nose under td tint cp'.split(' '),

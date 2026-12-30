@@ -213,7 +213,18 @@ const GUIDE = [
       ['Bridge jump', 'The middle of the bridge is raised. Speed is everything: use the nitro on the way up.'],
       ['Tofu run', 'Brake early and ease through bends. Long hard turns, big slides and hits spill the water.'],
       ['Shake them', 'The police are behind you from the start. Get out of sight before the time runs out.'],
-      ['Night patrol', 'You drive the police car. Stay close, box them in or knock them until they pull over. Two tools go in the boot.'],
+      [
+        'Night patrol',
+        'You drive the police car. Stay close, box them in or knock them until they pull over. Two tools go in the boot. The police garage has faster cars and upgrades.',
+      ],
+      [
+        'Hot pursuit',
+        'A race the police join. They go for whoever is nearest, you or a rival. Finish in the top three, and never stand still beside one of them.',
+      ],
+      [
+        'Road blocks',
+        'In a hot pursuit the radio calls each one 400 m ahead, with the side of the gap. Later the wide gap has spikes and the other is tight at the wall.',
+      ],
       [
         'Jobs from the bar',
         'Envelopes, escorts and other favours. The line at the top says what to do, and nobody minds if you try again.',
@@ -253,7 +264,12 @@ const GUIDE = [
     [
       [
         'What starts it',
-        'Real speeding, the wrong side, a crash or hidden parts in front of a patrol car. Hit three cars and somebody calls them.',
+        'Real speeding, the wrong side, a crash or hidden parts where an officer can see it. Slow down before that and nothing happens.',
+      ],
+      ['Where they are', 'Speed checks 取締 stand dark at the kerb. Others cruise. On the expressways some drive a plain dark car.'],
+      [
+        'At heat four and five',
+        'A tracker shows them where you are for a few seconds: a jammer kills it. An engine lock needs you dead ahead: leave its line.',
       ],
       ['Get away', 'Break their line of sight and keep it broken until the bar is full. Tunnels, forks, corners and traffic all help.'],
       [

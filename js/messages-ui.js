@@ -96,8 +96,11 @@ export function createMail(C) {
     /** A race is over, any kind. ids default to the rivals on the road */
     raced(ev, youWon, ids) {
       if (ev?.mail) return (this.out = M.result(state(), ev.rivals[0], youWon));
-      ids ||= [...C.rivals].sort((a, b) => b.gone - a.gone).map(r => r.r.id);
-      M.raced(state(), ids, ev?.type === 'race' ? C.place === 1 : youWon);
+      ids ||= [...C.rivals]
+        .filter(r => !r.cop) // the police of a pursuit race write to nobody
+        .sort((a, b) => b.gone - a.gone)
+        .map(r => r.r.id);
+      M.raced(state(), ids, ev?.type === 'race' ? C.place === 1 : ev?.type === 'pursuit' ? youWon && C.place === 1 : youWon);
     },
     step(dt) {
       const s = state();

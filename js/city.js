@@ -302,7 +302,7 @@ function obstacle(t, traffic, u0, look, slow) {
   let n = 0;
   for (const o of traffic)
     if (o !== t && o.on && o.cs && abs(o.cs.x - c.x) < look + u0 + 16 && abs(o.cs.z - c.z) < look + u0 + 16) {
-      if (slow && abs(o.v) > 2) continue;
+      if ((slow && abs(o.v) > 2) || (o.parked && !slow)) continue; // round one that stands at the kerb: see `aside`
       near[n++] = o;
     }
   for (const o of hostile)
@@ -613,7 +613,7 @@ const AHEAD = 42; // metres before a turn that a car starts to signal, or three 
 export function indicatorOf(t) {
   const c = t.cs;
   if (t.stun > 0 && abs(t.v) < 1.5) return 2;
-  if (c.next < 0 || !c.m.turn) return 0;
+  if (t.parked || c.next < 0 || !c.m.turn) return 0;
   return c.arc || (c.cs - t.s) * t.dir - c.m.start < max(AHEAD, 3 * abs(t.v)) ? c.m.turn : 0;
 }
 function move(t, dt, camp, traffic) {
@@ -621,7 +621,7 @@ function move(t, dt, camp, traffic) {
     dir = t.dir,
     sp = t.v * dir;
   if (!c.arc) plan(t, camp);
-  let want = t.own;
+  let want = t.parked ? 0 : t.own;
   if (c.next >= 0) {
     want = min(want, junction(t, traffic, camp));
     if (c.m.turn) {
@@ -659,6 +659,14 @@ function move(t, dt, camp, traffic) {
   t.v = nv * dir;
   c.still = abs(nv) < 0.3 ? c.still + dt : 0;
 
+  // a police car standing at the kerb: over to the side a little, the inner lane too
+  let aside = 0;
+  if (!c.arc && !t.parked)
+    for (const o of traffic)
+      if (o.parked && o.on && o.road === t.road && o.lat * t.lane > 0) {
+        const q = (o.s - t.s) * dir;
+        if (q > -9 && q < 45) aside = abs(t.lane) > 4 ? 1.2 : 0.25;
+      }
   // sideways: back into the lane, but only while rolling
   const k = 1 - Math.exp(-dt * (t.stun > 0 ? 2.5 : 5)),
     roll = t.stun > 0 ? 0 : min(1, abs(nv) / 4);
@@ -667,9 +675,9 @@ function move(t, dt, camp, traffic) {
     c.off += c.vo * dt;
     c.w += nv * dt;
   } else {
-    const aim = t.lane + dodge * dir;
+    const aim = t.lane + dodge * dir - sgn(t.lane) * aside;
     t.vl += (clamp((aim - t.lat) * 1.6, -2.4, 2.4) * roll - t.vl) * k;
-    if (abs(t.vl) > 0.05 && beside(t, traffic)) t.vl = 0;
+    if (abs(t.vl) > 0.05 && beside(t, traffic, aside ? 0.15 : 0.9)) t.vl = 0; // round a standing car there is room for two abreast
     t.lat += t.vl * dt;
     t.s += nv * dir * dt;
     if (c.next >= 0 && c.m.turn) {
@@ -693,12 +701,12 @@ function move(t, dt, camp, traffic) {
   settle(t);
 }
 /** Somebody is alongside on the side the car wants to move to */
-function beside(t, traffic) {
+function beside(t, traffic, room) {
   const side = sgn(t.vl);
   for (const o of traffic)
     if (o !== t && o.on && o.road === t.road) {
       const d = (o.lat - t.lat) * side;
-      if (d > 0 && d < (t.wid + o.wid) / 2 + 0.9 && abs(o.s - t.s) < (t.len + o.len) / 2 + max(3, abs(o.v - t.v))) return true;
+      if (d > 0 && d < (t.wid + o.wid) / 2 + room && abs(o.s - t.s) < (t.len + o.len) / 2 + max(3, abs(o.v - t.v))) return true;
     }
   return false;
 }

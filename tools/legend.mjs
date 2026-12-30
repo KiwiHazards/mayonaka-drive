@@ -286,6 +286,26 @@ for (let n = 0; n < 3; n++) {
   for (let t = 0; t < 40 && what !== 'lost'; t += 0.1) [, what] = L.step(S, 0.1, far);
   ok(what === 'lost' && S.phase === 'out' && !S.held, 'lost when out of earshot');
 }
+{
+  // not taken up: it goes by, however near you are; taken up, it runs
+  const S = L.newNight(),
+    me = { x: XS[1], z: ZS[1], road: 'yasukuni', h: 0, speed: 0, follow: false };
+  L.goOut(S, 0, me);
+  for (let t = 0; t < 60; t += 0.1) {
+    const q = L.car(S);
+    L.step(S, 0.1, Object.assign(me, { x: q.x + 5, z: q.z }));
+  }
+  ok(S.phase === 'out', 'leaves somebody alone who did not ask for it');
+  L.step(S, 0.1, { ...me, follow: true });
+  ok(S.phase === 'lead', 'and runs once it is followed');
+  // the line's words, on every side and in every phase
+  const at = (angle, level, d = 100) => ({ angle, level, d }),
+    say = (phase, h) => L.hint({ phase }, h);
+  ok(say('out', at(0, 0.1)) === 'Faint, ahead' && say('out', at(3, 0.3)) === 'Getting closer, behind you', 'words, out');
+  ok(say('out', at(-1.5, 0.6)) === 'Very close, on your left' && say('lead', at(1.5, 0.6)) === 'Stay with it, on your right', 'words, side');
+  ok(/losing/.test(say('lead', at(0, 0.1))) && /Pull up here/.test(say('home', at(0, 1, 10))) && say('out', null) === 'Listen', 'words, the rest');
+  ok(!/undefined|NaN/.test(L.goal(2880000)), 'the goal');
+}
 // its round: smooth, on the streets, and it stands now and then
 for (let k = 0; k < 3; k++) {
   let prev = null,
@@ -324,7 +344,7 @@ const C = await import('../js/career.js'),
   X = await import('../js/stash.js'),
   T = await import('../js/taxi.js');
 {
-  const ev = C.EVENTS.filter(e => !e.myth && !e.only && !e.far && e.least !== 'YY').at(-1); // js/myths.js, js/lot.js and the big map came after it
+  const ev = C.EVENTS.filter(e => !e.myth && !e.only && !e.far && e.type !== 'pursuit' && e.least !== 'YY').at(-1); // js/myths.js, js/lot.js, the big map and the pursuit races came after it
   ok(ev.id === 'tonari' && ev.late && ev.beside && ev.legend, 'the race is the last event, late');
   const plain = { cash: 5, cars: { tsubame: { parts: {} } }, current: 'tsubame', done: {} };
   const a = new C.Career(plain);

@@ -21,6 +21,7 @@ export const RANK = {
   start: 6,
   wave: 6,
   out: 6,
+  pulled: 6,
   stops: 6,
   duty: 6,
   through: 5,
@@ -32,6 +33,7 @@ export const RANK = {
   seen: 4,
   join: 4,
   tool: 4,
+  aim: 7,
   missed: 3,
   warn: 4,
   calm: 4,
@@ -84,13 +86,19 @@ export const COLOURS = [
   'purple',
   'pink',
 ];
-/** "Hayama Tsubame GT" is a Tsubame on the air */
-export const modelWord = name => String(name || '').split(' ')[1] || String(name || 'car');
+/** "Hayama Tsubame GT" is a Tsubame on the air; a model that is a number ("Falkner 93 Turbo") goes by its maker */
+export const modelWord = name => {
+  const w = String(name || '').split(' ');
+  return (/^[A-Za-z]/.test(w[1] || '') ? w[1] : w[1] && w[0]) || String(name || 'car');
+};
 /** Which way a car points: a is the heading of js/kit.js paths, 0 looks up the map */
 export const wayOf = a => ['north', 'east', 'south', 'west'][((Math.round(a / (Math.PI / 2)) % 4) + 4) % 4];
 /** A road's name on the air: R is a row of ROAD in js/net.js */
 export const roadWord = R => (!R ? 'the road' : R.ramp ? ROADS.ramp : ROADS[R.id] || R.name);
-export const unitWord = (kind, i) => UNITS[kind ? 1 : 0][Math.max(0, i | 0) % UNITS[kind ? 1 : 0].length];
+export const unitWord = (kind, i) => {
+  const of = UNITS[kind] || UNITS[0];
+  return of[Math.max(0, i | 0) % of.length];
+};
 
 const wide = text => {
   let n = 0;
@@ -171,7 +179,7 @@ export function createScanner() {
         if (kind === 'tool')
           return sc.want(
             (b === 'player'
-              ? { spikes: 'mySpikes', block: 'myBlock', lamp: 'myLamp' }
+              ? { spikes: 'mySpikes', block: 'myBlock', lamp: 'myLamp', lock: 'myLock', tracker: 'myTracker' }
               : { jammer: 'hisJammer', pulse: 'hisPulse', decoy: 'hisDecoy' })[a],
             RANK.tool,
           );
@@ -181,18 +189,29 @@ export function createScanner() {
       if (kind === 'start') {
         hid = false;
         outN = chatN = 0;
-        return sc.want('start', R);
+        if (b === 'race') return sc.want('race', R); // a pursuit race: they are after a whole field
+        return a === undefined || !b
+          ? sc.want('start', R)
+          : sc.want({ camp: 'startCamp', plain: 'startPlain' }[b] || 'start', R, { kind: b === 'plain' ? 3 : 0 });
       }
       if (kind === 'lost') hid = true;
       if (kind === 'found' || kind === 'seen' || kind === 'wave') hid = false;
       if (kind === 'heat') return sc.want('heat' + a, R);
-      if (kind === 'join') return sc.want('join' + (a ? 1 : 0), R, { kind: a, n: b });
+      if (kind === 'join') return sc.want('join' + (a === 2 ? 2 : a === 1 ? 1 : 0), R, { kind: a, n: b });
       if (kind === 'out') return sc.want('out', R, { kind: c, n: ++outN });
       if (kind === 'knock') return c === 'player' && b > 4 ? sc.want('knock', R) : undefined;
       if (kind === 'block') return sc.want('block', R, { block: true });
       if (kind === 'flat') return a === 'player' ? sc.want('flat', R) : a === 'police' ? sc.want('flatUs', 3) : undefined;
       if (kind === 'spikes') return b === 'player' ? undefined : sc.want('spikes', R);
-      if (kind === 'tool') return b === 'player' && ['jammer', 'pulse', 'decoy'].includes(a) ? sc.want(a, R) : undefined;
+      if (kind === 'tool' && b === 'police' && (a === 'lock' || a === 'tracker')) return sc.want(a, 5, { kind: a === 'lock' ? 2 : 1 });
+      if (kind === 'aim') return sc.want('aim', R, { kind: 2 });
+      if (kind === 'tool')
+        return b === 'player' && ['jammer', 'pulse', 'decoy'].includes(a)
+          ? sc.want(a, R)
+          : b === 'racer'
+            ? sc.want('racerTool', R)
+            : undefined;
+      if (kind === 'pulled') return sc.want('pulled', R, b);
       if (kind === 'runner') return;
       sc.want(kind, R);
     },

@@ -8,10 +8,11 @@ const ok = (what, v, more = '') => {
   if (!v) bad++;
   console.log(`${v ? 'ok ' : 'BAD'} ${what} ${more}`);
 };
-const late = EVENTS.filter(e => e.late),
+// the pack is the first seven events with `late`; many later packs carry the mark too
+const late = EVENTS.filter(e => e.late).slice(0, 7),
   old = EVENTS.filter(e => !e.late),
   patrols = late.filter(e => e.type === 'patrol');
-ok('seven, one after another', late.length === 7 && EVENTS.indexOf(late[6]) - EVENTS.indexOf(late[0]) === 6, late.map(e => e.id).join(' '));
+ok('seven, one after another', late.length === 7 && patrols.length === 4 && EVENTS.indexOf(late[6]) - EVENTS.indexOf(late[0]) === 6, late.map(e => e.id).join(' '));
 for (const e of late) {
   const least = Math.min(...old.filter(x => x.chapter === e.chapter).map(x => x.reward.cash));
   ok(`${e.id} pays no less than its chapter`, e.reward.cash >= least, `${e.reward.cash} of ${least}`);
@@ -19,7 +20,7 @@ for (const e of late) {
 }
 for (const e of patrols) ok(`${e.id} times`, e.times[0] < e.times[1] && e.times[1] < e.times[2] && e.runners.length <= 4 && new Set(e.runners).size === e.runners.length);
 ok('one to four racers', patrols.map(e => e.runners.length).join() === '1,2,3,4');
-ok('three tools a side', SHELF.length === 3 && POLICE.length === 3 && Object.values(TOOLS).every(t => t.cool > t.time));
+ok('three tools for a racer, five for the police', SHELF.length === 3 && POLICE.length === 5 && Object.values(TOOLS).every(t => t.cool > t.time));
 // needed for nothing: every chapter opens without them
 const c = new Career();
 c.pickStarter('tsubame');

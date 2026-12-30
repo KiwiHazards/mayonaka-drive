@@ -1,4 +1,4 @@
-/* An automatic driver that threads through traffic: it follows a faster car through a gap and brakes late, where pilot.js stops behind a truck. racer(C, S, {prof, k: pace, wait: seconds between decisions}) before each step */
+/* An automatic driver that threads through traffic: it follows a faster car through a gap and brakes late, where pilot.js stops behind a truck. racer(C, S, {prof, k: pace, wait: seconds between decisions, still: brakes for a car that stands and does not sit behind a slow one}) before each step */
 window.racer = (C, S, o = {}) => {
   const b = C.body, sp = b.spec, G = 9.81, m = (C._rc ||= { t: 0, to: b.lat });
   if (m.sp !== sp) { m.sp = sp; m.pf = o.prof(sp); }
@@ -15,6 +15,7 @@ window.racer = (C, S, o = {}) => {
         if (Math.abs(la - l) > (w + b.width) / 2 + 0.35) continue;
         const gap = s - b.s - (len + b.length) / 2, cl = v0 - ov;
         if (gap < -len - b.length || gap > 220) continue;
+        if (o.still && gap >= 0 && gap < 40 && ov >= 0 && v - ov > 5 && cl <= 0.5) c += 6; // held up behind a slow car: another lane
         if (gap < 0) c += Math.abs(la - b.lat) > 1.6 ? 25 : 4;
         else if (cl > 0.5 && gap / cl < 5.5) c += (5.5 - gap / cl) * 6;
       }
@@ -27,7 +28,7 @@ window.racer = (C, S, o = {}) => {
     const need = (w + b.width) / 2 + 0.1, off = Math.abs(la - b.lat);
     if (gap < -1 || gap > 200 || off > need) continue;
     if (Math.abs(la - m.to) > need && gap / Math.max(1, v0 - ov) > 0.7 + (need - off) * 0.7) continue; // already on the way past it
-    v = Math.min(v, Math.max(4, Math.sign(ov) * Math.sqrt(ov * ov + 16 * Math.max(0, gap - 2))));
+    v = Math.min(v, Math.max(4, (o.still && ov === 0 ? 1 : Math.sign(ov)) * Math.sqrt(ov * ov + 16 * Math.max(0, gap - 2)))); // still: a car at a stand is braked for, not crept up to (page/pursuitrace.js)
   }
   const st = Math.max(-1, Math.min(1, (Math.atan2(m.to - b.lat, look) - b.psi) * 3.4 - (b.r - C.curveG(g) * v0) * 0.1 + ((C.curveG(g + v0 * 0.15) * v0 * v0) / G / sp.grip) * 0.8)), i = C.inp;
   C.read = () => { i.steer = st; i.gas = b.speed < v ? 1 : 0; i.brake = b.speed > v + 1.5 ? 1 : 0; i.hand = i.up = i.down = i.nos = 0; return i; };
