@@ -182,10 +182,10 @@ export const PLACES = [
     road: shibuya.road,
     look: shibuya.LOOK,
     link: shibuya.LINK, // in from Shinjuku; both its tunnels are ways out only: one to Roppongi, one to Shinjuku
-    join: { joint: 'west', by: 'start', back: true, a: 311 },
-    home: { joint: 'west', by: 'end', back: true, a: 111 },
+    join: { joint: 'west', by: 'start', back: true, a: 20.3 },
+    home: { joint: 'west', by: 'end', back: true, a: 117.2 },
     later: 2,
-    put: [-540, -1110, 330],
+    put: [-803.7, -1371.5, -39.2],
   },
 ];
 // each at its own number, in whatever order they stand above

@@ -148,7 +148,7 @@ road.path.room = (s, side) =>
   path.top = s =>
     min(
       top ? top(s) : 99,
-      6.2 + past(s, ...PLACE.avenue) * 0.3,
+      5.6 + past(s, ...PLACE.avenue) * 0.3,
       5.6 + past(s, ...PLACE.gado) * 0.3,
       4.9 + past(s, PLACE.bridge - 4, PLACE.bridge + 4) * 0.16,
     );
@@ -183,23 +183,26 @@ export const LINK = {
   tint: '#ff6ac8',
   from: {
     ring: 'shinjuku',
-    at: 1300,
-    lane: 10,
+    at: 2108,
+    lane: 0,
     taper: 50,
     boards: [
-      [-250, '250 m'],
+      [-200, '200 m'],
       [-60, ''],
     ],
     high: [[36, 0]],
   },
   to: { ring: 'shibuya', at: PLACE.join, high: [[30, 0]] },
-  map: [1.21, 0.74], // how the map bends it
+  map: [0.48, 0.96], // how the map bends it
   cover: [
     [16, 0],
-    [-90, 60],
+    [-60, 60],
+    [300, 0], // the change of world is in the middle of this straight: a bend at either end hides both mouths
+    [-30, 110],
     [16, 0],
   ],
-  drop: [0.032, 0.05],
+  pace: 19, // how fast its traffic goes under the cover, m/s
+  drop: [0.01, 0.045],
 };
 
 // where the player is or will be: what stands there is built first (js/districts/shibuya.js)

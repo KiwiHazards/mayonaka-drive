@@ -69,7 +69,7 @@ for (const A of L)
         n++;
         if (A.id === 'shibuya' || B.id === 'shibuya') {
           // (Shibuya: its own slip road is the only way in; its tunnels lead out, so only there does the way need no slip road. Counted apart)
-          if (!r || (!o && A.id === 'shibuya' && !B.far?.island && B.id !== 'shibuya' && B.id !== 'shonan' && !B.far?.slip)) none++;
+          if (!r || (!o && A.id === 'shibuya' && !B.far?.island && B.id !== 'shibuya' && B.id !== 'shonan' && !B.far?.slip && B.di !== 10 && !B.far?.spur)) none++;
           if (r?.legs.some(l => ROAD[l.road].ramp)) {
             for (const l of r.legs) if (ROAD[l.road].ramp) seen.add(ROAD[l.road].ramp.id);
             if (town++ % 5 === 0) over(r);
