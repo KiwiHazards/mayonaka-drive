@@ -283,6 +283,9 @@ await page.keyboard.press('Escape');
 await page.keyboard.press('ArrowRight');
 const s2 = await state();
 ok(s2.screen === 'map' && s2.k !== 'pan', 'Escape lets go, arrows move the focus again');
+// from the car, which stands on a road: the cross finds nothing further than 45 pixels from one
+await walk('me');
+await page.keyboard.press('Enter');
 await walk('pan');
 await page.keyboard.press('Enter');
 await page.keyboard.press('Enter');

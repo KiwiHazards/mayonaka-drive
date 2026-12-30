@@ -5,7 +5,7 @@ Last updated 30 December 2026.
 Repository: https://github.com/KiwiHazards/mayonaka-drive (public), default branch `main`.
 
 ## Live
-Since 29 December 2026 the website also has tasks 46 to 52 and, from the same day, the slip road fix, the police radio and chase report (task 54 part A), cars as records with the dealer in groups (task 53 part A) and the first road of the big map, the Chuo Expressway (task 45 part A). Since 30 December it also has fewer police chases, two new police cars, their tools and the police garage. Since the evening of the 29th it also has six more cars and two rivals (task 53 parts B and C), bounty and the wanted board (task 54 part B) and the Wangan line (task 45 part C). None of it has been judged by a person for feel, sound or frame rate.
+Since 29 December 2026 the website also has tasks 46 to 52 and, from the same day, the slip road fix, the police radio and chase report (task 54 part A), cars as records with the dealer in groups (task 53 part A) and the first road of the big map, the Chuo Expressway (task 45 part A). Since 30 December it also has fewer police chases, two new police cars, their tools and the police garage. Since the evening of the 29th it also has six more cars and two rivals (task 53 parts B and C), bounty and the wanted board (task 54 part B) and the Wangan line (task 45 part C). Later on the 30th came the UI without overlaps and the hot pursuit races (task 54 part C). None of it has been judged by a person for feel, sound or frame rate.
 
 Website, https://kiwihazards.github.io/mayonaka-drive/ (what is on `main`): since 24 December 2026 with film replays, night taxi, one save on every device, takedowns, custom paint, cars that remember, the mystery rival, your own keys, last train, slide boost, the gutter trick, pick your own way, seasons, jump into traffic, the second car meet and follow the sound (the owner has listened to its engine and likes it). Nothing else here has been judged by a person for feel, sound or frame rate.
 
@@ -16,7 +16,7 @@ Newest part: lessons and How to play, a clean screen while driving, the race map
 
 
 
-## Hot pursuit races (task 54 part C, on the branch `claude/pensive-edison-h0dapy`, not on the website yet)
+## Hot pursuit races (task 54 part C, in `main` and so on the website since 30 December 2026)
 Six races that the police join, chapters 2 to 5, never needed for the story: Uninvited 招かれざる客, Dark at the kerb 路肩の影,
 Rain check 雨の検問, The narrow side 狭い方へ, All cars, all wards 全車緊急 and Shiosai run 潮騒ラン (two laps in the rain, heat five,
 helicopter, four road blocks). On the map they are violet, with their own filter. Everything is in `js/hotrace.js`.
