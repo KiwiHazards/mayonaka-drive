@@ -12,6 +12,7 @@ import { counts } from './wanted.js';
 import { bountyLines, wantedRecords, month } from './wanted-ui.js';
 import { createWantedWorld } from './wanted-world.js';
 
+const NOISE = 'HQ: ... kssh ... ...'; // your radio is jammed (js/tools.js)
 const KEY = 'mayonaka.policeradio',
   CARD = 9, // seconds the report stays up
   LONGER = 13; // with a new wanted level to read
@@ -149,15 +150,16 @@ export function createChase(camp) {
       chase.boxes.step(dt);
       if (sparkT > 0) sparkT -= dt;
       if (scanner.step(dt, now)) camp.E.P.sfx?.('radio', 0.22); // the squelch, turned down
-      if (scanner.text === shown) return;
-      shown = scanner.text;
+      const text = scanner.on && camp.tools.mute > 0 ? NOISE : scanner.text;
+      if (text === shown) return;
+      shown = text;
       if (!line) {
         line = mk('div', { id: 'policeradio', hidden: true }, mk('span'));
         line.setAttribute('aria-hidden', 'true');
         document.getElementById('menus')?.append(line);
       }
-      line.firstChild.textContent = scanner.text;
-      line.hidden = !scanner.text;
+      line.firstChild.textContent = text;
+      line.hidden = !text;
     },
     /** A new place, an event, the title: nothing of the last chase stays up */
     leave() {

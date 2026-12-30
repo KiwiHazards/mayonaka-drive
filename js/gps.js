@@ -384,6 +384,8 @@ export function createGps(kit) {
   /** During a run to a place the guidance leads there. Your own destination comes back afterwards. */
   let errand = null,
     tandem = false,
+    jammed = false, // your map is dead for some seconds
+    drift = 0,
     own = null;
   const guiding = () => mode === 'roam' || !!errand;
   function follows(goal) {
@@ -757,6 +759,26 @@ export function createGps(kit) {
       b = plan(car.road, clamp(car.s + 3, R.from + 6, R.to));
     return clamp(Math.hypot(b.x - a.x, b.y - a.y) / 6, 1, 5);
   };
+  /** A runaway is jamming you (js/tools.js): slow grey snow, no flashing, and a word for it */
+  function snow(g, W, cx, cy, k) {
+    const q = 4;
+    drift += 0.35;
+    for (let y = 0; y < W; y += q)
+      for (let x = 0; x < W; x += q) {
+        const n = Math.sin(x * 12.9898 + (y + Math.floor(drift) * q) * 78.233) * 43758.5453,
+          v = 24 + (n - Math.floor(n)) * 34;
+        g.fillStyle = `rgb(${v | 0},${v | 0},${(v * 1.3) | 0})`;
+        g.fillRect(x, y, q, q);
+      }
+    g.fillStyle = COL.bg;
+    g.fillRect(cx - 27, W / 2 - 13, 54, 26);
+    g.fillStyle = COL.ink;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.font = `16px ${FONT}`;
+    g.fillText('圏外', cx, W / 2 + 1);
+    return { x: cx, y: cy, k, opps: [], W, q: SHARP };
+  }
   function mini(cv, car, opts = {}) {
     const W = size === 'wide' ? 128 : 96;
     if (cv.width !== W * SHARP) cv.width = cv.height = W * SHARP;
@@ -778,6 +800,7 @@ export function createGps(kit) {
       X = (x, y) => A * x + C_ * y + E,
       Y = (x, y) => B * x + D * y + F;
     place(1, 0, 0, 1, 0, 0);
+    if (jammed) return snow(g, W, cx, cy, k);
     g.fillStyle = COL.bg;
     g.fillRect(0, 0, W, W);
     place(A, B, C_, D, E, F);
@@ -1054,6 +1077,7 @@ export function createGps(kit) {
     mode = st.mode;
     rivals = st.map?.rivals || [];
     course = st.map?.course || null;
+    jammed = !!st.jammed;
     tandem = !!st.duel && st.type === 'drift';
     follows(st.goal || null);
     if (!guiding()) showCard(null);

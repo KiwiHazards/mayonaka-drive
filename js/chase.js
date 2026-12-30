@@ -84,14 +84,14 @@ export function createWire() {
       w.held = false;
       w.tell('wave', n, of);
     },
-    /** A night in a police car */
-    patrol(n) {
+    /** A night in a police car, n runaways out */
+    patrol(n, kind) {
       if (w.on) w.tell('end');
       w.on = w.duty = true;
       w.heat = 0;
       w.hid = null;
       w.held = false;
-      w.tell('duty', n);
+      w.tell('duty', n, kind); // kind: `duty` of the event, js/career.js
     },
     /** The one way for the heat to fall */
     cool(heat) {

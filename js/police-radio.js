@@ -173,10 +173,10 @@ export function createScanner() {
       }
       const R = RANK[kind] || 0;
       if (kind === 'duty') {
-        duty = true;
+        duty = b === 'call' ? 'call' : true;
         hid = false;
         chatN = 0;
-        return sc.want('duty', R, a);
+        return sc.want(b === 'call' ? 'dutyCall' : b === 'lone' ? 'dutyLone' : b === 'join' ? 'dutyJoin' : 'duty', R, a);
       }
       if (duty) {
         // your own side
@@ -232,7 +232,7 @@ export function createScanner() {
       if (quiet < CHAT[chatN % CHAT.length] || next) return;
       quiet = 0;
       chatN++;
-      sc.want(duty ? 'beat' : hid ? 'search' : chatN % 2 ? 'place' : 'speed', RANK.chat, { chat: true });
+      sc.want(duty === 'call' ? 'beatCall' : duty ? 'beat' : hid ? 'search' : chatN % 2 ? 'place' : 'speed', RANK.chat, { chat: true });
     },
     /** words(): { car, road, way, kmh, dist(), units: [[kind, i], ...] nearest first } */
     step(dt, words) {

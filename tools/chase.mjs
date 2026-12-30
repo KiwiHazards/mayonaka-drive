@@ -154,8 +154,8 @@ Math.random = () => (drew++, real());
   const want = sc.want;
   sc.want = (key, rank, a) => (key && (asked.add(key), ok(LINES[key], 'no lines for ' + key)), want(key, rank, a)); // undefined: a tool nobody has
   for (const beat of ['camp', 'cruise', 'plain', 'race']) (sc.hear('start', 1, beat), sc.hear('end'));
-  for (const duty of [false, true]) {
-    sc.hear(duty ? 'duty' : 'start', 3);
+  for (const duty of [false, true, 'lone', 'call', 'join']) {
+    sc.hear(duty ? 'duty' : 'start', 3, duty);
     for (const kind of Object.keys(C.KINDS))
       for (const a of [0, 1, 2, 3, 4, 5, 'player', 'police', 'runner', 'slows', 'stops', 'away', 'spikes', 'block', 'lamp', 'jammer', 'pulse', 'decoy', 'lock', 'tracker'])
         for (const b of [0, 1, 6, 'player', 'police', 'runner'])
