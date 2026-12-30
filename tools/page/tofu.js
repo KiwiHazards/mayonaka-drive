@@ -16,6 +16,7 @@ const OWN = {
   tofu3: ['kagero', 'suisei'],
   city5: ['suisei', 'raiden'],
   last5: ['kagero', 'raiden'],
+  tama2: ['kagero', 'suisei'],
 };
 // skill and line: the speed the driver aims for. tick: how often the hands move. dead: how far off before a key goes down.
 // tap: steers by tapping rather than holding. late: m/s over its speed before braking. top: speed on a city street.
@@ -49,6 +50,36 @@ const crash = C.crash,
   end = C.end;
 let seed = 1;
 Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+/** A driver for a road of the big map, where the router knows no way: keeps its lane, slows for bends, waits behind others */
+function country(d, eyes) {
+  const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)),
+    clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
+  let side = -1;
+  C.read = () => {
+    const dir = C.ev?.dir || 1,
+      at = q => C.path.curve(clamp(b.s + dir * q, 1, C.path.len - 1)),
+      e = wrap(b.psi - (dir > 0 ? 0 : Math.PI));
+    let v = d.top * 1.25;
+    for (let q = 0; q < 130; q += 5) v = Math.min(v, Math.sqrt((5.4 * d.skill) / Math.max(1e-4, Math.abs(at(q))) + 2 * 3.4 * d.skill * q));
+    // over to the other side past a slow car when nobody comes, and back when it is behind
+    const T = eyes.traffic().filter(t => t.on && t.dir === dir),
+      gap = t => (t.s - b.s) * dir - (t.len + b.length) / 2,
+      come = eyes.traffic().some(t => t.on && t.dir !== dir && gap(t) > -6 && gap(t) < 230);
+    if (side < 0 && !come && T.some(t => gap(t) > 0 && gap(t) < 45 && Math.abs(t.v) < v - 2)) side = 1;
+    else if (side > 0 && !T.some(t => gap(t) > -16 && gap(t) < 34)) side = -1;
+    const lat = side * dir * 2.1;
+    for (const t of eyes.traffic()) if (t.on && gap(t) > -2 && gap(t) < 60 && Math.abs(t.lat - b.lat) < 2.2) v = Math.min(v, Math.max(0, t.v * dir + (gap(t) - 8) * 0.5));
+    return Object.assign(C.inp, {
+      steer: clamp((clamp((lat - b.lat) * dir * 0.09, -0.13, 0.13) - e) * clamp(60 / Math.max(b.speed, 10), 1.4, 4) + at(b.speed * 0.25) * dir * (18 + b.speed * 0.9), -1, 1),
+      gas: b.speed < v ? 1 : 0,
+      brake: b.speed > v + d.late ? 1 : 0,
+      hand: 0,
+      nos: 0,
+    });
+  };
+  return { tick() {}, trip: () => true };
+}
 
 /** IDS=moves: what each kind of handling does to a full tray, on the expressway with nobody about */
 function moves() {
@@ -170,7 +201,7 @@ for (const id of want(arg('IDS', 'all'), Object.keys(OWN))) {
       let auto = null;
       if (e.road) {
         const eyes = d.blind ? { traffic: () => [], held: D.held } : D;
-        auto = router(eyes, C, S, N, d.top, false);
+        auto = N.ROAD[e.road].far ? country(d, eyes) : router(eyes, C, S, N, d.top, false);
         const read = C.read;
         C.read = () => {
           const i = keys(read());

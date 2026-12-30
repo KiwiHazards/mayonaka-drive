@@ -1522,8 +1522,9 @@ export function createGps(kit) {
           px = w < 420 ? 13 : 15;
         for (const f of [0.5, 0.35, 0.65, 0.22, 0.78]) {
           const p = plan(id, R.len * f),
-            out = around(px + 6).filter(([ox, oy]) => ox * p.x + oy * p.y > 0);
-          if (R.far && (X(p.x) < 60 || X(p.x) > w - 60 || Y(p.y) < 30 || Y(p.y) > ht - 30)) continue; // only where it is on the map
+            brim = R.far && X(p.x) < 60, // at the left edge of the map: the name goes to the right of the road
+            out = around(px + 6).filter(([ox, oy]) => (brim ? ox > 0 : ox * p.x + oy * p.y > 0));
+          if (R.far && (X(p.x) < 24 || X(p.x) > w - 60 || Y(p.y) < 30 || Y(p.y) > ht - 30)) continue; // only where it is on the map
           if (label(R.name, X(p.x), Y(p.y), px, COL.event, out)) {
             const b = labels[labels.length - 1];
             label(R.jp, b.x, b.y + px + 4, px - 2, '#ffb48a', [

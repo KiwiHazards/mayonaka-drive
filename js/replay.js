@@ -6,6 +6,7 @@ import { actionOf, codeOf, keysOf, nameOf } from './keys.js';
 import { THREE, clamp } from './kit.js';
 import { ROADS, ROAD, DOWN } from './net.js';
 import { GARAGE } from './garageroad.js';
+import { farOf } from './places.js';
 import { CAMS, Rig } from './cams.js';
 import { Tape } from './rewind.js';
 import { SHOTS, SUITS, INSIDE, moments, cut, filmLength, inside } from './director.js';
@@ -15,8 +16,8 @@ export const RATE = 10, // frames a second
 const TYPES = ['race', 'duel', 'time', 'jump', 'train'],
   SLOWED = 0.35,
   HIGH = 3.8; // above every roof: a camera higher than this is in no car
-const NUM = 'di zero road ct go done vs vl2 gear brake air nose under td tint cp rb'.split(' '),
-  POS = 'st s lat v vl rpm steer load pitch roll nos rush rain tun clock wide beta slip lock gas burn tt'.split(' '),
+const NUM = 'di zero road ct go done vs vl2 gear brake air nose under td tint cp rb xon xway'.split(' '),
+  POS = 'st s lat v vl rpm steer load pitch roll nos rush rain tun clock wide beta slip lock gas burn tt xu xlit xdown'.split(' '),
   ROADNAME = ROADS.map(r => r.id);
 export const HEAD = NUM.length + POS.length + 9, // numbers in a frame besides the cars: these, t, yaw and your own place
   CAR = 13; // for each car
@@ -199,6 +200,8 @@ export class Replay {
     v.under = S.under || 0;
     v.st = S.t;
     v.tt = c.train?.now ?? 0; // the last train's clock: it goes on after the result
+    v.xon = v.xway = v.xu = v.xlit = v.xdown = 0;
+    farOf(S.di)?.cross?.film(v); // the train at the level crossing (js/levelcrossing.js)
     v.yaw = S.yaw;
     for (const k of ['s', 'lat', 'v', 'vl', 'rpm', 'steer', 'load', 'pitch', 'roll', 'rain', 'tun', 'clock', 'beta']) v[k] = S[k];
     v.nos = S.nos || 0;
@@ -544,6 +547,7 @@ export class Replay {
     S.t = v.st;
     S.wantRain = v.rain > 0.5;
     S.flash = 0;
+    farOf(S.di)?.cross?.shown(v);
     c.train?.shown(v.tt); // where the train is follows from its clock and your arrivals
     const n = this.traffic.length,
       m = n + this.rivals.length,

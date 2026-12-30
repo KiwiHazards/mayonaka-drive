@@ -50,7 +50,8 @@ let n = 0,
   kinks = 0,
   outside = 0,
   lines = 0,
-  pier = 0;
+  pier = 0,
+  valley = 0;
 const seen = new Set();
 for (const A of L)
   for (const B of L)
@@ -84,6 +85,12 @@ for (const A of L)
         }
         const via = r.legs.filter(l => ROAD[l.road].ramp);
         if (!via.length) continue;
+        if (A.id === 'tama' || B.id === 'tama') {
+          // the Tama valley's are counted apart too, for the same reason
+          if (valley++ % 5 === 0) over(r);
+          if (r.len > o.len + 260) worse++;
+          continue;
+        }
         used++;
         saved += o.len - r.len;
         if (r.len > o.len + 260) worse++;
@@ -116,6 +123,7 @@ function over(r) {
 }
 ok(!none, `${n} routes between roads, ${none} without an answer`);
 ok(seen.size === RAMPS.length && !worse, `${used} of them take a slip road (${[...seen].join(', ')}), ${(saved / used) | 0} m shorter in the mean, ${worse} clearly longer`);
+console.log(`  ${valley} routes to or from the Tama valley by a slip road`);
 ok(!kinks && !outside, `${lines * 2} lines laid over them: ${kinks} gaps or kinks, ${outside} places too near a wall`);
 let lost = 0,
   tries = 0;

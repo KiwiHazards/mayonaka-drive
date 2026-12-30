@@ -128,7 +128,7 @@ function room(l, prev, s, x, o) {
     hi = o.wide ? Math.min(SIDE, half(s, l.dir) - 1.35) : -1.05;
     want = clamp(-lane(s), lo, hi);
   }
-  if (l.R.di === GARAGE) {
+  if (l.R.di === GARAGE || l.R.far?.narrow) {
     lo = -Math.min(SIDE + 0.4, l.R.half(s, -l.dir) - 1.35);
     hi = o.wide ? Math.min(SIDE, l.R.half(s, l.dir) - 1.35) : -1.05;
     want = clamp(-l.R.lane(s), lo, hi);

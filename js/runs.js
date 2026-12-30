@@ -42,7 +42,8 @@ export function cityRun(e, spec, paths) {
       wet: wetOf(e),
       slope,
     }) *
-      ((hilly ? 1.04 : 1.09) + 0.45 * e.traffic) +
+      ((hilly ? 1.04 : 1.09) + 0.45 * e.traffic) *
+      (e.ease ?? 1) + // a narrow road taken fast leaves no room for a second try (js/tama.js)
     1
   );
 }

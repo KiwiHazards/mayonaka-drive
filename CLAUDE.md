@@ -149,6 +149,8 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/page/units.js ONLY=all` or `head`, `bike`, `roll`, `corner`, `drop` | Stills of the same with the real HUD and the radio's line (also `TOUCH=1 W=390 H=844`) |
 | `tools/mix.mjs`, `tools/page/mix.js ONLY=all MINUTES=2 SEED=1 NEW=1` | The new traffic: shares, places, no chance number in events, bodies on and off at random (Node, exits with 1); in the game: some minutes of free roam in each place (`ring+city+both+pass+chuo+wangan`), cars in one another, lorries and scooters where they may not be. `NEW=0`: the old thirteen alone |
 | `tools/page/haulers.js KINDS=[0,1,2,3,4]`, `tools/page/mixcost.js` | The five models from three sides with size and triangles; draw calls of whole frames with all thirteen cars close ahead, old bodies and new. The second runs on an older build too |
+| `tools/page/tama.js PART=way\|drive\|memory\|crossing\|events\|card\|shots SPEED=26 TIMES=5 ONLY= SEED=1 CARS=stick\|keys LINE=0.3` | The Tama valley in the game: in from the Chuo and out by both ways TIMES times, all of it in one go, the ends shut in an event; the whole road both ways in traffic with ten cameras, draw calls and triangles; what stays on the card, by name; 300 arrivals at the level crossing, a car parked on the track, traffic at it; its five events and two traps driven; the name cards; stills (also `TOUCH=1 W=390 H=844`). Give all the arguments every time |
+| `tools/places.mjs`, `tools/ramps.mjs`, `tools/leadline.mjs`, `tools/page/far.js`, `tools/page/tofu.js`, `tools/page/overlap.js ONLY=place` | Now also: the valley's length, heights, bends, tunnels, ways there and its level crossing with made-up cars; routes to it counted apart; a narrow far road; the Chuo's open end; tofu runs on a country road; the name card |
 | `tools/sheet.py`, `tools/diff.py` | Contact sheet, image difference |
 
 A headless browser renders at about 1 fps, so fades and countdowns take many real seconds: wait for state, never for time, or step the campaign by hand with `camp().update(1/60)`. `?dev` in the URL turns the loop off. It cannot judge real frame rate, sound or handling feel: say so instead of guessing.
@@ -344,6 +346,12 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 | js/squad-heavy.js | Models of the heavy unit (kind 4) and the white bike with its rider (kind 5), who leans by `turn` in the pose |
 | js/haulers.js | The five models, made with the tools of js/cars.js (`all.night`), built when the campaign starts (`E.haulers()`) |
 | js/mix.js | Who drives where: `RULES`, `SHARE`, `allowed`, and `Mix` (`camp.mix`): `wear` before a car appears, `bare` when it leaves, `follow` through a tunnel, `plain` for everybody as before |
+| js/tama.js | The Tama valley as data and maths (Node too): its line by named corners, height, width, short tunnels, `PLACE` (where everything stands), who may drive in, the crossing's place and its clock in an event (`road.tick`, `road.halt`) |
+| js/levelcrossing.js | A level crossing with a late train, pure (Node): `Crossing`: bell, bars, train, who must wait |
+| js/districts/tama-land.js | The valley's ground as a function (`ground`), its meshes, water, woods, fields |
+| js/districts/tama.js | What stands along it, each piece a generator that builds a little a frame: village, dam, bridge, tunnels, signs, lay-bys |
+| js/districts/tama-rail.js | The railway, the crossing and the train as models |
+| js/placecard.js, placecard.css | The name of a place of the big map on the way in (`camp.card`) |
 
 ## Things that bite
 - Menu colours: write `var(--ui-row, #2b2340)` in the menu CSS, not the bare colour: styles/city.css sets them for `.cm[data-look]`, and a new screen gets them by itself.
@@ -671,6 +679,17 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
   browser's own chance: neither a page test's fixed numbers nor Rewind's tape reaches it.
 - In `D.shot` a traffic entry may name a model: `traffic: [[80, -5.4, 1, 'Dekotora']]`.
 - `tools/jumpin.mjs` now counts fourteen people, one each for the lorry and the night bus.
+- `gates: [[s, way]]` in a far road's record: blocks right across, there only while `road.open()` is false (js/net.js hands it `streets.ramps`). They replace `shut` where a road goes on.
+- `later: true` in js/places.js puts a place's road behind all the older ones: stored ghosts know a road by its number.
+- `home` in js/places.js is a second joint, a way back only: nobody can drive into the valley from Shinjuku.
+- `narrow: true` on a far road: the racing line, markers at the kerb and tools/leadline.mjs treat it as the pass. `calm`, `thin` and `most` slow and thin out its traffic (js/fartraffic.js).
+- On the valley's road whoever comes from the Chuo drives towards lower `s`: the own lane is `lat` +2.1 then.
+- The ground is one function: what is built beside the road asks `ground(x, z)`. A corner of its grid that pokes through a wall or a bridge is put right with `steep` there, not by moving the wall.
+- The train passes only when the bars are down and nobody is between them: a test that leaves a car on the track waits for ever for it, on purpose.
+- `ease` on an event loosens its par times (js/runs.js): on a narrow road there is no room to overtake or to be wrong once. After a change to handling run `page/tama.js PART=events` and `page/tofu.js IDS=tama2`.
+- `SHARE.tama` in js/mix.js: a new long model must not get on this road without a drive through its bends and tunnels.
+- `D.pose` does not move the camera: a test that checks cameras calls `rig.update` too. tools/page/wangan.js does not, so its count of cameras in a wall says nothing.
+- The full map puts a far road's name to the right of it when the road lies at the left edge (js/gps.js `brim`).
 - A placeholder cars file (cars-stub.js) and districts/stub.js document the interfaces; 2d-prototype/ is the first version, kept for reference.
 
 ## Saving usage

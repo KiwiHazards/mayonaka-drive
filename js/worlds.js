@@ -11,9 +11,11 @@ import { WANGAN } from './wangan.js';
 import { wanganSteps, wanganSample } from './districts/wangan.js';
 import { DAIKOKU } from './daikoku.js';
 import { daikokuSteps, daikokuSample } from './districts/daikoku.js';
+import { TAMA } from './tama.js';
+import { tamaSteps, tamaSample } from './districts/tama.js';
 
-const BUILD = { [CHUODO]: chuodoSteps, [WANGAN]: wanganSteps, [DAIKOKU]: daikokuSteps },
-  SAMPLE = { [CHUODO]: chuodoSample, [WANGAN]: wanganSample, [DAIKOKU]: daikokuSample };
+const BUILD = { [CHUODO]: chuodoSteps, [WANGAN]: wanganSteps, [DAIKOKU]: daikokuSteps, [TAMA]: tamaSteps },
+  SAMPLE = { [CHUODO]: chuodoSample, [WANGAN]: wanganSample, [DAIKOKU]: daikokuSample, [TAMA]: tamaSample };
 export const KEEP = 2, // places of the big map alive at once: the one you are in and one more
   LEAD = 420, // metres before the change of world at which building begins when standing still
   SPARE = 5.5, // and the seconds of driving added to that
@@ -68,7 +70,7 @@ export function createWorlds({ scene, world, warm, compile, draw, now, memory })
       const whole = [];
       o.traverse(m => {
         const g = m.geometry;
-        if (!g) return;
+        if (!g || whole.some(w => w[0] === g)) return; // (one shape may be there several times)
         whole.push([g, g.drawRange.start, g.drawRange.count]);
         g.setDrawRange(0, 3);
       });
@@ -211,7 +213,7 @@ export function createWorlds({ scene, world, warm, compile, draw, now, memory })
         const j = jobs[p.di];
         if (S.di === p.di) {
           seen[p.di] = T;
-          if (j && !j.done) work(p.di, world[p.di]?.reach < b.s + 900 ? LATE : EASY);
+          if (j && !j.done) work(p.di, (world[p.di]?.lacks ? world[p.di].lacks(b.s) : world[p.di]?.reach < b.s + 900) ? LATE : EASY);
           continue;
         }
         const hop = PLACES[S.di]?.hops?.[p.di], // (from one place of the big map to the next, by a slip road of their own)

@@ -1,0 +1,63 @@
+/* The name of a place on the way in (js/placecard.js): large, at the left edge, never in the middle */
+#placecard {
+  position: absolute;
+  left: 0;
+  top: 30%;
+  z-index: 2;
+  padding: 6px 34px 8px 26px;
+  background: linear-gradient(90deg, #0d0a1ad0, #0d0a1a00);
+  box-shadow: inset 3px 0 0 #ffb347;
+  color: #fff3dc;
+  pointer-events: none;
+  animation: placecard 2.6s ease both;
+}
+#placecard b {
+  display: block;
+  font-size: 46px;
+  line-height: 1.12;
+  letter-spacing: 0.08em;
+}
+#placecard span {
+  display: block;
+  color: #ffc98a;
+  font-size: 18px;
+  letter-spacing: 0.06em;
+}
+#placecard[hidden],
+.cm-open #placecard,
+body.menu #placecard,
+body.panel #placecard,
+body.photo #placecard {
+  display: none;
+}
+@keyframes placecard {
+  0% {
+    opacity: 0;
+    transform: translateX(-24px);
+  }
+  14%,
+  80% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@media (hover: none) {
+  #placecard {
+    top: 34%; /* under a message */
+    padding: 4px 26px 6px 14px;
+  }
+  #placecard b {
+    font-size: 30px;
+  }
+  #placecard span {
+    font-size: 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #placecard {
+    animation: none;
+  }
+}
