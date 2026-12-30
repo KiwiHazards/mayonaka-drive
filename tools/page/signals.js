@@ -131,6 +131,7 @@ check(
 );
 const rate = 60 / mid(flashes);
 check(Math.abs(rate - 85) < 3, `flashes a minute ${rate.toFixed(1)}`);
+for (const t of traffic) C.mix?.bare(t); // `real` is the update of their own bodies
 const phases = new Set(
   traffic.map((t, k) => {
     let n = 0;
