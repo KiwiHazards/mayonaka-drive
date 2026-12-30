@@ -153,7 +153,7 @@ Math.random = () => (drew++, real());
     asked = new Set();
   const want = sc.want;
   sc.want = (key, rank, a) => (key && (asked.add(key), ok(LINES[key], 'no lines for ' + key)), want(key, rank, a)); // undefined: a tool nobody has
-  for (const beat of ['camp', 'cruise', 'plain']) (sc.hear('start', 1, beat), sc.hear('end'));
+  for (const beat of ['camp', 'cruise', 'plain', 'race']) (sc.hear('start', 1, beat), sc.hear('end'));
   for (const duty of [false, true]) {
     sc.hear(duty ? 'duty' : 'start', 3);
     for (const kind of Object.keys(C.KINDS))

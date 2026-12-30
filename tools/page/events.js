@@ -21,7 +21,8 @@ C.E.pop = () => {};
 if ('NIGHT' !== 'NI' + 'GHT') C.nights.choose('NIGHT');
 const prof = sp => profile(sp, g => C.curveG(g), C.loop, C.ev?.type === 'tofu' ? { skill: 0.72, line: 1.05 } : { skill: 0.95 }),
   out = [];
-const LOOP = EVENTS.filter(e => !e.road); // the city runs have page/runs.js
+// the city runs have page/runs.js, the hot pursuit races page/pursuitrace.js: those last, so that the numbers of the others stay
+const LOOP = [...EVENTS.filter(e => !e.road && !e.hot), ...EVENTS.filter(e => e.hot)];
 for (let n = 0; n < LOOP.length; n++) {
   if (n % OF !== PART) continue;
   const id = LOOP[n].id;

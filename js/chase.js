@@ -38,6 +38,7 @@ export const KINDS = {
   calm: 'let off with a warning',
   duty: 'runaways: you are the police tonight',
   runner: 'what (slows, stops, away), left to stop: a runaway, on a night patrol',
+  nab: 'who, cars left in the race: they have stopped one of the others, in a hot pursuit race',
   end: 'everything off the road: a new place or an event began',
   tick: 'dt, km/h: one step of a chase',
 };

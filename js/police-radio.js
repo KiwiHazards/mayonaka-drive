@@ -26,6 +26,7 @@ export const RANK = {
   wave: 6,
   out: 6,
   stops: 6,
+  nab: 6,
   duty: 6,
   through: 5,
   dodged: 5,
@@ -197,7 +198,7 @@ export function createScanner() {
         outN = chatN = 0;
         return a === undefined || !b
           ? sc.want('start', R)
-          : sc.want({ camp: 'startCamp', plain: 'startPlain' }[b] || 'start', R, { kind: b === 'plain' ? 3 : 0 });
+          : sc.want({ camp: 'startCamp', plain: 'startPlain', race: 'startRace' }[b] || 'start', R, { kind: b === 'plain' ? 3 : 0 });
       }
       if (kind === 'lost') hid = true;
       if (kind === 'found' || kind === 'seen' || kind === 'wave') hid = false;
@@ -208,6 +209,7 @@ export function createScanner() {
       if (kind === 'corner') return sc.want('corner', R, { side: a < 0 ? 'left' : 'right' });
       if (kind === 'turned') return sc.want(a ? 'kept' : 'turned', R);
       if (kind === 'out') return sc.want(c === 5 ? 'out5' : 'out', R, { kind: c, n: ++outN });
+      if (kind === 'nab') return sc.want('nab', R, { n: b });
       if (kind === 'knock') return c === 'player' && b > 4 ? sc.want('knock', R) : undefined;
       if (kind === 'block') return sc.want('block', R, { block: true });
       if (kind === 'flat') return a === 'player' ? sc.want('flat', R) : a === 'police' ? sc.want('flatUs', 3) : undefined;

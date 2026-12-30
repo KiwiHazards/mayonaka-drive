@@ -72,6 +72,7 @@ import { Rewind } from './rewind.js';
 import { Replay } from './replay.js';
 import { createGroove } from './bandleader.js';
 import { Seasons, wetOf } from './seasons.js';
+import { HotRace, band as hotBand } from './hotrace.js';
 import { ALL3, Career, CAR_STATS, EVENTS, TRAPS, RIVALS, SHOPS, eventLength, specOf } from './career.js';
 const { GARAGE } = tower,
   HALF = 7.6, // past this inside a crossing the car belongs to the other road
@@ -94,6 +95,7 @@ const TINT = {
     patrol: '#ff4a3c',
     jump: '#ffb03a',
     school: '#8fe07a',
+    hot: '#e25cff',
   },
   mod = (a, n) => ((a % n) + n) % n,
   sgn = x => (x < 0 ? -1 : 1);
@@ -400,7 +402,7 @@ export class Campaign {
           // events share spots: the one picked on the map, then the first still open
           if (st !== 'locked' && (!has || e.id === this.wanted || (has.st === 'done' && has.e.id !== this.wanted))) at[e.spot] = { e, st };
         }
-      for (const { e } of Object.values(at)) add(e, e.type, KERB);
+      for (const { e } of Object.values(at)) add(e, e.hot ? 'hot' : e.type, KERB, e.type);
       for (const s of SHOPS) if (here(s) && this.career.welcome(s)) add(s, s.kind, s.lat ?? KERB);
       for (const t of TRAPS) if (here(t)) add(t, 'trap', 0);
     } else if (this.job) {
@@ -549,6 +551,7 @@ export class Campaign {
     if (ev.gates) this.gym = new Gymkhana(this);
     if (ev.type === 'patrol') this.job = new Patrol(this, ev);
     if (ev.drag || ev.type === 'jump') this.fast = new (ev.drag ? DragRace : Leap)(this, ev);
+    if (ev.hot) this.hot = new HotRace(this, ev);
     this.marks();
     if (ev.type === 'shake') this.police.stage(ev);
     this.E.P.intensity?.(0.3);
@@ -645,6 +648,8 @@ export class Campaign {
     return done;
   }
   clearRivals() {
+    this.hot?.leave();
+    this.hot = null; // a race the police join, see js/hotrace.js
     this.written();
     if (this.mode === 'run' && this.ev && this.career.left(this.ev.id, this.time)) this.time = 0; // for your notes
     this.slips?.left(); // a slip race still open is being left
@@ -692,25 +697,29 @@ export class Campaign {
     this.written(); // before a car can change hands
     this.mode = 'done';
     this.dropSkill(true);
+    const out = !!(this.hot && why); // stopped by the police: no place at all
+    this.hot?.over(!out);
+    const bounty = this.hot && !out ? this.chase.last?.bounty?.b : 0; // js/wanted.js: for getting away with it
     const good =
         ev.type === 'race'
-          ? this.place <= 3
+          ? this.place <= 3 && !out
           : ev.type === 'duel' || ev.type === 'job'
             ? won
             : ev.type === 'drift' || ev.type === 'jump' || ev.type === 'train'
               ? won && this.score >= this.par[2]
               : won && this.time <= this.par[2],
       res = {
-        place: ev.type === 'race' ? this.place : undefined,
+        place: ev.type === 'race' && !out ? this.place : undefined,
         time: this.time,
         score: ev.type === 'tofu' ? 1 - this.spill : Math.round(this.score),
-        won: ev.type === 'race' ? true : ev.type === 'duel' || ev.type === 'job' ? won : !why,
+        won: ev.type === 'race' ? !out : ev.type === 'duel' || ev.type === 'job' ? won : !why,
         why,
+        ...(bounty ? { bounty } : {}),
       };
     this.result = res;
     res.rewound = this.rewind.spoiled || this.slideboost.used; // neither run sets a best or a dawn time (career.finish)
     // how far ahead at the line, for the dawn targets of races and duels (dawn.js)
-    if (ev.type === 'race' || ev.type === 'duel') res.lead = this.gone - Math.max(...this.rivals.map(r => r.gone));
+    if (ev.type === 'race' || ev.type === 'duel') res.lead = this.gone - Math.max(...this.rivals.map(r => (r.nicked ? 0 : r.gone)));
     if (this.gym) res.gym = this.gym.facts;
     res.ghost = this.ghost.finish(won && !why);
     if (ev.slip) this.slips.finish(won);
@@ -842,10 +851,15 @@ export class Campaign {
       this.rewind.leave();
     }
     if (this.mode === 'roam') this.battle.knocks(dt);
-    this.police.step(dt);
-    this.tools.step(dt);
-    this.heli.step(dt);
-    hunt(this, dt);
+    if (this.hot) this.rewind.enter(); // there the police are on the tape too
+    try {
+      this.police.step(dt);
+      this.tools.step(dt);
+      this.heli.step(dt);
+      hunt(this, dt);
+    } finally {
+      if (this.hot) this.rewind.leave();
+    }
     this.takedown.step(dt);
     this.job?.step(dt);
     if (this.job?.dirty) {
@@ -1294,7 +1308,8 @@ export class Campaign {
           (dir === face && this.ev?.apart && traffic.some(o => o.on && o.dir === dir && Math.abs(o.s - s) < this.ev.apart)) || // never a wall of cars
           this.rivals.some(r => Math.abs(this.local(r.g) - s) < 26 && Math.abs(r.lat - lane) < 2) ||
           this.ramps.kerb().some(o => Math.abs(o.lat - lane) < 1.6 && Math.abs(o.s - s) < 26) || // a slip road's car in the kerb lane
-          this.police.tactics.keeps(lane) // down which the heavy unit is coming
+          this.police.tactics.keeps(lane) || // down which the heavy unit is coming
+          (this.hot && !this.hot.clear(s)) // a road block
         )
           continue;
         Object.assign(t, {
@@ -1334,10 +1349,23 @@ export class Campaign {
           if (!o.parked) look(o.s, o.lat, o.v, o.len);
           else if (o.lat * t.lane > 0 && gap > -8 && gap < 45) aside = Math.max(aside, Math.abs(t.lane) > 4 ? 1.2 : 0.25);
         }
-      for (const r of this.rivals) if (r.v > 8 || r.sore > 0) look(this.local(r.g), r.lat, r.v, r.len);
+      const past = (s, lat) => {
+        // round one who stands at the kerb
+        const gap = (s - t.s) * dir;
+        if (lat * t.lane > 0 && gap > -8 && gap < 45) aside = Math.max(aside, Math.abs(t.lane) > 4 ? 1.2 : 0.25);
+      };
+      if (this.hot) {
+        want = Math.min(want, this.hot.held(t));
+        for (const r of this.rivals) if (r.kerbed) past(this.local(r.g), r.lat);
+      }
+      for (const r of this.rivals) if (!r.kerbed && (r.v > 8 || r.sore > 0)) look(this.local(r.g), r.lat, r.v, r.len);
       for (const o of this.ramps.kerb()) look(o.s, o.lat, o.v, o.len); // those leaving by a slip road, or coming in from one
       for (const h of this.hostiles)
         if (h.on && h.road === this.road) {
+          if (h.kerbed) {
+            past(h.s, h.lat);
+            continue;
+          }
           look(h.s, h.lat, h.along(), h.length);
           const gap = (t.s - h.s) * dir;
           if (h.speed < 1 && Math.abs(Math.sin(h.psi)) > 0.5 && gap < 0 && Math.abs(h.lat - t.lat) < 3.6)
@@ -1435,7 +1463,7 @@ export class Campaign {
     for (const t of traffic) if (t.on && t.dir * vs > 0 && (!down || t.road === road)) dr(t.s, t.lat, t.len);
     for (const r of this.rivals) {
       const gapMe = r.gone - this.gone;
-      if (gapMe > 0) ahead++;
+      if (gapMe > 0 && !r.nicked) ahead++;
       let s = this.local(r.g);
       if (r.sim) r.g = mod(r.g + this.fast.rival(r, dt), this.loop);
       else if (r.goal != null || (run && this.time > r.react)) {
@@ -1443,7 +1471,9 @@ export class Campaign {
           ease = 0.68 + 0.045 * ch - clamp((gapMe - 140) / 400, 0, 1) * (0.24 - 0.03 * ch),
           band = this.ev?.cup
             ? follow(gapMe)
-            : clamp(1 - (gapMe - 10) * (0.0031 - 0.0004 * ch), ease, this.ev?.type === 'duel' ? 1.05 : 1.04 + r.r.skill * 0.02);
+            : this.hot
+              ? hotBand(gapMe, this.ev.hot.own)
+              : clamp(1 - (gapMe - 10) * (0.0031 - 0.0004 * ch), ease, this.ev?.type === 'duel' ? 1.05 : 1.04 + r.r.skill * 0.02);
         let want = r.goal ?? r.prof[Math.floor(r.g / 5) % r.prof.length] * r.pace * band * (r.done ? 0.55 : 1);
         if ((r.think -= dt) <= 0) {
           r.think = 0.14;
@@ -1464,6 +1494,7 @@ export class Campaign {
             for (const t of traffic) if (t.on) block(t.s, t.lat, t.v, t.len, t.wid || 1.8);
             for (const o of this.rivals) if (o !== r) block(this.local(o.g), o.lat, o.v, o.len, o.wid);
             block(b.s, b.lat, vs, b.length, b.width);
+            this.hot?.look(block, r);
             c += this.takedown.shy(r, l, b.s - s, b.lat);
             if (c < best) {
               best = c;
@@ -1481,6 +1512,10 @@ export class Campaign {
         for (const t of traffic) if (t.on) see(t.s, t.lat, t.v, t.len, t.wid || 1.8);
         see(b.s, b.lat, vs, b.length, b.width);
         for (const o of this.rivals) if (o !== r) see(this.local(o.g), o.lat, o.v, o.len, o.wid);
+        if (this.hot) {
+          this.hot.look(see, r);
+          want = this.hot.pace(r, want, dt); // road blocks, soft tyres, or out of the race
+        }
         if (r.sore > 0) r.sore -= dt;
         const held = r.stun > 0;
         if (held) {
@@ -1521,6 +1556,7 @@ export class Campaign {
         if (this.finish != null && r.gone >= this.dist && !r.done) r.done = this.time;
       }
       if (run) this.clashes(r);
+      if (run && this.hot) this.hot.meet(r, dt);
       const L = this.paths[S.di].len;
       s = this.local(r.g);
       const vis = s > 1 && s < L - 1 && Math.abs(s - b.s) < 700;
@@ -1906,7 +1942,7 @@ export class Campaign {
       job,
       mode: run ? (this.mode === 'grid' ? 'grid' : 'run') : 'roam',
       type: ev?.type,
-      head: ev?.drag ? 'Drag race' : run && ev?.cup ? this.cup.head(ev) : '',
+      head: ev?.drag ? 'Drag race' : ev?.hot ? 'Hot pursuit' : run && ev?.cup ? this.cup.head(ev) : '',
       strip: (run && this.fast?.hud()) || null,
       cash: c.cash,
       fans: c.fans,

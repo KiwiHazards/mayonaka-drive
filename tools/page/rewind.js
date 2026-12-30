@@ -62,6 +62,13 @@ const seen = () => {
   // a race of your own way (js/openrace.js): the lights taken, and each rival's way
   if (C.cr?.checks) a.push(C.cr.got, C.cr.n, ...C.rivals.flatMap(r => [r.city.got, r.city.plan, r.city.plans.length, r.done]));
   if (C.duo) a.push(C.duo.him.s, C.duo.him.lat, C.duo.score / 1000);
+  // a hot pursuit race (js/hotrace.js): the police cars, whom they are after, the road block, who is out
+  if (C.hot) {
+    const q = C.hot;
+    a.push(q.phase, q.k, q.up, q.clean, q.call, C.police.heat, C.police.slow, C.tools.jam, C.tools.cool.jammer, C.heli.on ? 1 : 0, C.heli.rest, C.heli.t, C.heli.on ? C.heli.pos.x : 0, C.heli.on ? C.heli.spot.z : 0, C.heli.power);
+    for (const u of q.units) a.push(u.busy ? 1 : 0, u.busy ? u.h.s : 0, u.busy ? u.h.lat : 0, u.busy ? u.h.psi * 4 : 0, u.busy ? u.prey : 0, u.busy ? u.with : 0, u.busy && u.h.dead > 0 ? u.h.dead : 0);
+    for (const r of C.rivals) a.push(r.v, r.cuff, r.nicked, r.flat, r.zap, r.way, r.miss, r.towed, r.wait);
+  }
   const sb = C.slideboost;
   a.push(sb.charge, sb.left, sb.level, sb.off, sb.clean);
   // what the car's book will say of this drive (js/history.js): a page taken back must not stay
@@ -178,6 +185,51 @@ const SCEN = {
     must: () => SCEN.ramps.most > 0 || 'no car on a slip road',
   },
   race: { setup: event(EVENTS.find(e => e.type === 'race' && !e.city && !e.road && e.di < 3).id, () => tunnelFrom(130, 32)()), pilot: lane(-2.1, 34), must: (a, z) => a[0] !== z[0] || 'no tunnel' },
+  // hot pursuit races: through a road block with the field and the police round about; the jammer runs out on the way
+  pursuit: {
+    setup: event('hot3', () => {
+      const q = C.hot.blocks[0];
+      b.place(q.s - 120, -2.1, 26);
+      C.lastG = C.G(q.di, b.s);
+      C.gone = C.gonePrev = q.at - 120;
+      if (S.di !== q.di) C.E.enter(q.di);
+      b.place(q.s - 120, -2.1, 26);
+      C.clearTraffic();
+      C.sync(0);
+      C.rivals.forEach((r, i) => ((r.g = C.G(S.di, b.s + 40 - 22 * i)), (r.gone = C.gone + 40 - 22 * i), (r.v = 26), (r.zap = 1)));
+      C.career.state.tools = { own: ['jammer'], carry: ['jammer'] };
+      C.tools.cool.jammer = 0;
+      for (let i = 0; i < 60 && !C.hot.up; i++) one();
+      C.tools.use('jammer', 'player'); // it wears off in the stretch
+    }),
+    pilot: () => {
+      const q = C.hot.now,
+        near = q && q.at - C.gone < 200 && q.at - C.gone > -6;
+      lane(near ? q.gap.lat : 2.1, near ? 22 : 30)();
+    },
+    must: () => (C.hot.k > 0 || C.hot.up === 2) || `no road block in the stretch: ${C.hot.phase} ${C.hot.k} ${C.hot.up} ${((C.hot.now?.at || 0) - C.gone).toFixed(0)} m v ${b.speed.toFixed(0)}`,
+  },
+  // the last of them, late: heat five, the helicopter, two laps round, spikes in the easy gap and into them
+  pursuit5: {
+    setup: event('hot6', () => {
+      const q = C.hot.blocks[2];
+      if (S.di !== q.di) C.E.enter(q.di);
+      b.place(q.s - 170, -2.1, 26);
+      C.lastG = C.G(q.di, b.s);
+      C.gone = C.gonePrev = q.at - 170;
+      C.hot.k = 2;
+      C.hot.phase = 2;
+      C.police.start(5, 'race');
+      C.clearTraffic();
+      C.sync(0);
+      C.rivals.forEach((r, i) => ((r.g = C.G(S.di, b.s + 60 - 22 * i)), (r.gone = C.gone + 60 - 22 * i), (r.v = 26)));
+    }),
+    pilot: () => {
+      const q = C.hot.now;
+      lane(q?.easy && q.at - C.gone < 200 && q.at - C.gone > -6 ? q.easy.lat : -2.1, 26)();
+    },
+    must: () => (C.hot.k > 2 || C.hot.up === 2) || `no road block in the stretch: ${C.hot.phase} ${C.hot.k} ${C.hot.up} ${((C.hot.now?.at || 0) - C.gone).toFixed(0)} m v ${b.speed.toFixed(0)}`,
+  },
   // a takedown in the stretch (js/takedown.js): the rival is held beside the car, then shoved into the wall with the keys,
   // so the push, the count, the fans and the slow shot all happen again from the same keys
   racedown: {
