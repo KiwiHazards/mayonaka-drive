@@ -213,7 +213,7 @@ export class Chaser extends Body {
 
   /** On the mountain pass: how far out a car may drive to that side between here and x metres on, clear of the rail and of the drains */
   brim(side, x) {
-    let most = 9;
+    let most = 6.2 - RAIL - this.width / 2; // as wide as a hairpin: the lay-bys are not for driving
     const R = ROAD[this.road];
     for (let i = 0; i < 4; i++) {
       const s = this.s + (x * i) / 3;
@@ -355,11 +355,12 @@ export class Chaser extends Body {
     if (way && way.calm) want = min(want, way.calm);
     // bends
     if (!R.path.open || R.ramp)
-      for (let i = pass ? 0 : 1; i < 6; i++) {
-        const x = (i * i * ld) / 6,
+      for (let i = pass ? 0 : 1; i < (pass ? 11 : 6); i++) {
+        const x = (i * i * ld) / (pass ? 24 : 6), // closer together there: a short bend must not slip through
           c = bend(this.road, this.s + d * x),
           k = pass ? abs(c / max(0.5, 1 - c * this.lat)) : abs(c); // on so tight a road the inside is a tighter bend
-        if (k > 1e-4) want = min(want, sqrt((grip / k) * (pass ? min(this.late, 1) : this.late) + 2 * (pass ? 6 : 6) * x));
+        if (k > 1e-4)
+          want = min(want, sqrt((grip / k) * (pass ? min(this.late, k < 0.02 ? 0.85 : 1) : this.late) + 2 * (pass ? 6 : 6) * x));
       }
     want = min(want, this.flat > 0 ? min(o.top, 19) : o.top);
     this.aim.s = this.s + d * ld;
