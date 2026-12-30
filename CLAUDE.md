@@ -169,6 +169,7 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/downhills.mjs` (`TABLE=1`) | Hills downtown: crossings level and at one height, tunnels, railway, slip roads, the ground between the streets, every crest at 100 to 260 km/h with every car, three step sizes, a slide over a crest (Node, exits with 1) |
 | `tools/page/downhills.js PART=ride\|cost\|shots ONLY=all SEED=1` | The hills in the game. ride: every hill both ways at 60, 145 and 200 km/h, place, air, cameras and traffic against the ground. cost: draw calls and triangles along them. shots: 35 stills by name (`ONLY=05-side+34-autumn`; also `TOUCH=1 W=390 H=844`). Give all three arguments every time |
 | `tools/page/rewind.js PART=exact ONLY=hill` | Now also: a rewind over a crest, in the air |
+| `tools/damagechart.mjs`, `tools/page/damagechart.js WHAT=rules\|shots\|sheet` | The damage chart. Node: levels, every part of every car drawn inside its picture (exits with 1). In the game, with made-up damage: whom it is about, stills of seven states (also `TOUCH=1 W=390 H=844`), every car on one sheet (`DPR=2` for sharp pictures). `tools/page/overlap.js PART=hud ONLY=damage`: nothing under it |
 | `tools/sheet.py`, `tools/diff.py` | Contact sheet, image difference |
 
 A headless browser renders at about 1 fps, so fades and countdowns take many real seconds: wait for state, never for time, or step the campaign by hand with `camp().update(1/60)`. `?dev` in the URL turns the loop off. It cannot judge real frame rate, sound or handling feel: say so instead of guessing.
@@ -400,6 +401,8 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 | js/turnoff.js | Now also `round` (radius of the corners), `level` (metres level before the climb), `flip` (metres grow towards the mouth), `swing` (chase and far camera may stand over the mouth); `across`, `place`, `reach`, `frame`, `clear`, `bars` |
 | js/mason.js | `Mason` and `Yard`: a `Mesher` and `Chunks` (js/kit.js) for places built while driving, straight into typed arrays that are used again; `Sheet`: the same for land and stone walls; `tidy`. All far places use them; the city still uses `Mesher` |
 | js/districts/ramps.js | Now also `carving` and `hollowing`: `carve` and `hollow` a little at a time (generators) |
+| js/damagechart.js, damagechart.css | The damage chart: `createDamage` (`camp.damage`: whom it is about, reads `harm` only), `createDamageChart` (the piece of the HUD, `.hud-harm`) |
+| js/damageplan.js | Its drawing and numbers, pure (Node): `PARTS`, `level`, `health`, `drawing` (paths of a car from above by part), the police cars' plans |
 | js/hills.js | Downtown's hills as data and maths (Node too): `HILLS` (knots per street), `hill(x, z)` the ground anywhere in the city, `stand(g, x, z, h)` a car on it, `bumpy`, `level` (builds the city as if it were flat), `Crest` (`camp.crest`: a car that leaves the road) |
 | js/districts/grid.js | Now also `Lifted`, the `Mesher` of downtown: a house stands level, what stands out from it below 2.6 m follows the slope, the street layer (`soft`) follows it point by point |
 
@@ -821,6 +824,7 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 - `hide` in js/districts/grid.js looks wider to the side from up on the hill: after raising one run `tools/hide.mjs`.
 - A film shows only the longest flight slowly (js/director.js): the crests give several short ones.
 - There is no rewind across the end of Hakusan-dori into its slip road (as before): a test that drives there says "worst 800000 mm".
+- A new police car needs a row in `POLICE` (js/damageplan.js), or the damage chart draws a plain car of its size. Cars that can be bought get theirs from `planOf` in js/fleet.js.
 - A placeholder cars file (cars-stub.js) and districts/stub.js document the interfaces; 2d-prototype/ is the first version, kept for reference.
 
 ## Saving usage

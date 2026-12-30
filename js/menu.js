@@ -4,6 +4,7 @@ import { SNOW_TYRES } from './seasons.js';
 import { eventFor, nameOf } from './keys.js';
 import { keysScreen } from './keys-ui.js';
 import { createTrainHud } from './train.js';
+import { createDamageChart } from './damagechart.js';
 import { createTuner, createSlideGauge, createRide } from './tuner.js';
 import { createGps } from './gps.js';
 import { createBar } from './bar.js';
@@ -2735,6 +2736,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     }
     slide.update(st.slide);
     ride.update(st.ride);
+    damage.update(st.damage);
     vis(H.nitro, st.nitro != null);
     vis(H.tool, !!st.tool);
     if (st.tool) {
@@ -2762,8 +2764,9 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
   }
   const aside = createAside({ stage: document.getElementById('stage'), pops, root }); // nothing over anything else
   const slide = createSlideGauge({ h }),
-    ride = createRide({ h });
-  hudEl.append(slide.el, ride.el);
+    ride = createRide({ h }),
+    damage = createDamageChart({ h }); // the car you are fighting
+  hudEl.append(slide.el, ride.el, damage.el);
   function pop(msg, kind = 'good') {
     const p = h('div', { class: 'cm-pop ' + kind, text: msg });
     pops.append(p);

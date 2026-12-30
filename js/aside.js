@@ -70,6 +70,7 @@ const FIXED =
     '.hud-tool',
     '.hud-slide',
     '#testdrive',
+    '.hud-harm',
     '#hearline',
     '#lesson',
     '#taxi',

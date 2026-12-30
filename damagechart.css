@@ -1,0 +1,187 @@
+/* The damage chart (js/damagechart.js): the police car or racer you are fighting, from above. At the left edge above the minimap, where
+   the Heat box is; with both there js/aside.js puts it over that one */
+.cm-hud .hud-harm {
+  --dc: #8ff5dc;
+  left: 0;
+  bottom: 250px;
+  padding: 6px 12px 8px 14px;
+  background: var(--ui-hud, #1b0f24d8);
+  box-shadow: inset 3px 0 0 var(--dc);
+  pointer-events: none;
+}
+.hud-harm[hidden] {
+  display: none;
+}
+.hud-harm [data-lv='1'],
+.hud-harm[data-lv='1'] {
+  --dc: #ffd27a;
+}
+.hud-harm [data-lv='2'],
+.hud-harm[data-lv='2'] {
+  --dc: #ff9a45;
+}
+.hud-harm :is([data-lv='3'], [data-lv='4']),
+.hud-harm:is([data-lv='3'], [data-lv='4']) {
+  --dc: #ff4a3c;
+}
+.hud-harm [data-lv='0'] {
+  --dc: #8ff5dc;
+}
+.hud-harm header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  white-space: nowrap;
+}
+.hud-harm b {
+  font-weight: 400;
+  font-size: 15px;
+  color: #fff3e2;
+  max-width: 128px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cm[data-look='city'] .hud-harm small,
+.hud-harm small {
+  font-size: 12px;
+  color: var(--ui-gold, #ffd9a0);
+}
+.dc-body {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 3px 0 5px;
+}
+.hud-harm svg {
+  display: block;
+  height: 132px;
+  width: 76px;
+  margin-left: -6px;
+  overflow: visible;
+}
+.hud-harm path {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+  stroke-linejoin: round;
+  stroke-width: 1.2;
+}
+.dc-line {
+  stroke: #f7ead870;
+}
+.hud-harm .dc-red {
+  fill: #ff3a3099;
+  stroke: none;
+}
+.hud-harm .dc-blue {
+  fill: #3f8cff99;
+  stroke: none;
+}
+.hud-harm .dc-ram {
+  stroke: #f7ead8a0;
+  stroke-width: 3;
+}
+/* whole: a quiet line. The worse, the brighter and the fuller; what is gone is an empty broken line */
+.hud-harm .dc-part {
+  stroke: var(--dc);
+  fill: var(--dc);
+  fill-opacity: 0.1;
+  stroke-opacity: 0.65;
+}
+.hud-harm .dc-frame {
+  fill: none;
+  stroke-opacity: 0.45;
+}
+.hud-harm .dc-part[data-lv='1'] {
+  fill-opacity: 0.3;
+  stroke-opacity: 1;
+}
+.hud-harm .dc-part[data-lv='2'] {
+  fill-opacity: 0.55;
+  stroke-opacity: 1;
+}
+.hud-harm .dc-part[data-lv='3'] {
+  fill-opacity: 0.85;
+  stroke-opacity: 1;
+}
+.hud-harm .dc-part[data-lv='4'] {
+  fill-opacity: 0.08;
+  stroke-opacity: 1;
+  stroke-dasharray: 3 2;
+}
+.hud-harm .dc-frame:is([data-lv='2'], [data-lv='3']) {
+  stroke-width: 2;
+}
+.hud-harm .dc-wheel {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.hud-harm .dc-wheel[data-lv='3'] {
+  transform: rotate(10deg);
+}
+.hud-harm .dc-wheel[data-lv='4'] {
+  transform: rotate(24deg);
+}
+.dc-rows {
+  display: grid;
+  gap: 6px;
+  width: 74px;
+}
+.dc-row span {
+  display: block;
+  font-size: 13px;
+  line-height: 1.15;
+  margin-bottom: 2px;
+  color: #f7ead8;
+}
+.dc-bar {
+  height: 4px;
+  background: #f7ead826;
+}
+.dc-bar i {
+  display: block;
+  height: 100%;
+  background: var(--dc);
+}
+.dc-all {
+  height: 6px;
+}
+/* out: the word in place of the Japanese one, and nothing left in the bar */
+.cm[data-look='city'] .hud-harm small[lang='en'],
+.hud-harm small[lang='en'] {
+  color: #ff7a6c;
+}
+/* a phone: the drawing, the name and the one bar */
+@media (hover: none) {
+  .cm-hud .hud-harm {
+    top: 160px;
+    bottom: auto;
+    padding: 4px 8px 6px 10px;
+  }
+  .hud-harm .dc-rows,
+  .hud-harm small[lang='ja'] {
+    display: none;
+  }
+  .hud-harm b {
+    font-size: 13px;
+    max-width: 92px;
+  }
+  .hud-harm .dc-body {
+    justify-content: center;
+    margin: 2px 0 4px;
+  }
+  .hud-harm svg {
+    height: 92px;
+    width: 54px;
+    margin: 0;
+  }
+  .hud-harm .dc-all {
+    height: 5px;
+  }
+}
+@media (hover: none) and (max-height: 500px) {
+  .hud-harm svg {
+    height: 62px;
+    width: 37px;
+  }
+}

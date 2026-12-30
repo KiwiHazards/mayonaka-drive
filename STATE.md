@@ -16,6 +16,18 @@ Newest part: lessons and How to play, a clean screen while driving, the race map
 
 
 
+## Damage chart (30 December 2026, first version)
+- A line drawing from above of the police car or racer you are fighting: engine, frame, four sides of the body, four wheels. Each goes from
+  quiet green through yellow and orange to red, and is an empty broken line when it is gone. js/damagechart.js, js/damageplan.js,
+  damagechart.css.
+- On a desktop with four bars (engine, frame, body, wheels) and one for the whole car; on a phone the drawing, the name and the one bar.
+  Every car has its own outline, axles and engine place. The police have theirs in js/damageplan.js.
+- **It only shows.** It reads `harm` on a police car, a runaway or a rival (shape at the top of js/damagechart.js). Without `harm` nothing
+  is shown, so until the health system sets it the game looks as before. All pictures so far are of made-up damage.
+- Guesses, not yet confirmed by the owner: it appears at the first damage and goes 9 s after your last blow, 3 s after a car is out or beyond
+  120 m; it follows the car you hit last; your own car has none; a car within 30 m shows damage you did not do.
+- Nobody has judged it while driving.
+
 ## Hills downtown (task 45, part B)
 - Four of the eight streets have hills, js/hills.js. Chuo-dori, Showa-dori, Harumi-dori and Sotobori-dori stay flat.
 

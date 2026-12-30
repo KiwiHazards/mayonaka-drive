@@ -409,6 +409,18 @@ if ('PART' === 'hud') {
     pops();
   });
   await scene('police-radio-guided', () => show({ goal, ...skill, ...nitro, ...police('chase') }), () => ($('policeradio').hidden = true));
+  // the damage chart (js/damagechart.js) with its longest name, with the Heat box, in a battle and on the way somewhere
+  const damage = { key: {}, name: 'Pursuit Special', id: 'Pursuit Special', size: null, harm: { engine: 0.8, frame: 0.5, front: 1, rear: 0.2, left: 0.4, right: 0.1, fl: 1, fr: 0.2, rl: 0, rr: 0 } };
+  await scene('damage-police', () => (show({ ...skill, ...nitro, ...police('chase', 'Road block 400 m', 'Narrow gap right, spikes left'), damage }), pops()));
+  await scene('damage-guided', () => show({ goal, ...skill, ...nitro, ...police('chase'), damage }));
+  await scene('damage-alone', () => show({ ...skill, ...nitro, damage }));
+  await scene('damage-battle', () => show({ ...nitro, damage: { ...damage, id: 'tsubame', name: 'Ryuji Kanzaki' }, battle: { gap: -240, name: 'Ryuji Kanzaki', won: null } }));
+  await scene('damage-race', () => {
+    C.start('race2');
+    for (let i = 0; i < 12 && C.mode !== 'run'; i++) step(0.5);
+    show({ ...skill, ...nitro, damage: { ...damage, id: 'gekko', name: 'Ryuji Kanzaki' } });
+    pops();
+  }, () => roam());
   // battles
   const fight = { gap: -240, name: 'Ryuji Kanzaki', won: null };
   await scene('battle', () => show({ ...nitro, battle: fight }));
