@@ -697,6 +697,9 @@ export const TRAPS = [
   { id: 'trap-haneda', name: 'Runway lights', di: 7, road: 'wangan', s: 3600, stars: [210, 270, 330], far: true },
   { id: 'trap-tube', name: 'Under the fairway', di: 7, road: 'wangan', s: 5925, stars: [220, 285, 345], far: true },
   { id: 'trap-span', name: 'Between the towers', di: 7, road: 'wangan', s: 10150, stars: [230, 295, 355], far: true },
+  // the Tama valley (js/tama.js): along the top of the dam, and between the rice fields
+  { id: 'trap-dam', name: 'Over the dam', di: 9, road: 'tama', s: 7915, stars: [140, 175, 210], far: true },
+  { id: 'trap-paddy', name: 'Frog chorus', di: 9, road: 'tama', s: 12560, stars: [140, 180, 220], far: true },
 ];
 
 myths.useTraps(TRAPS);
@@ -784,6 +787,12 @@ const SPOT = {
   // Daikoku pier: at the top of the way down, and at the gate of the container terminal
   k1: [8, 30, 'daikoku'],
   k2: [8, 990, 'daikoku'],
+  // the Tama valley: out of the old tunnel at the lake, among the rice fields, at the tofu maker's, and at both ends of the dam
+  v1: [9, 2930, 'tama'],
+  v2: [9, 12980, 'tama'],
+  v3: [9, 10790, 'tama'],
+  v4: [9, 8325, 'tama'],
+  v5: [9, 7470, 'tama'],
 };
 const L = laps => ({ laps });
 const M = dist => ({ dist });
@@ -2527,6 +2536,91 @@ EVENTS.push(
     1400000,
     1300,
     { ...WANGAN, long: true, target: [1500, 3400, 5800] },
+  ),
+);
+// The Tama valley (js/tama.js), past the end of the Chuo Expressway: the lake road, the whole valley in its light traffic, a long
+// tofu run up to the lake, one slide after another down the gorge, and a run that a train cuts in two. far, beside and late, as
+// the Wangan's own. train: the seconds after the start at which the bars of the level crossing are down
+EVENTS.push(
+  ev(
+    3,
+    'tama1',
+    'time',
+    'v1',
+    TO('Far end of the dam', 'ダムの東', 'tama', 8250, 5320),
+    'B',
+    'Round the lake',
+    '湖畔一周',
+    'Bends, short tunnels, a red bridge, then the long straight over the dam. Nobody else is awake.',
+    [],
+    0,
+    1600000,
+    1300,
+    { ...WANGAN, ease: 1.06 },
+  ),
+  ev(
+    3,
+    'tama2',
+    'tofu',
+    'v3',
+    { ...TO('Tea house on the lake', '湖畔の茶屋', 'tama', 4085, 6705), dir: -1 },
+    'B',
+    'Last block of the night',
+    '夜明け前の一丁',
+    'The tea house serves breakfast at five. Up the gorge, over the dam and round the lake with a full tray.',
+    [],
+    0.1,
+    1700000,
+    1400,
+    { ...WANGAN, ease: 1.05 },
+  ),
+  ev(
+    3,
+    'tama3',
+    'drift',
+    'v4',
+    TO('Foot of the gorge', '渓谷の下', 'tama', 10180, 1855),
+    'B',
+    'River of smoke',
+    '渓谷くだり',
+    'Downhill from the dam, bend after bend beside the river. Keep the slide going and mind the rail.',
+    [],
+    0,
+    1500000,
+    1300,
+    { ...WANGAN, target: [1400, 2600, 4200] },
+  ),
+  ev(
+    4,
+    'tama4',
+    'time',
+    'v5',
+    TO('Shrine in the fields', '田んぼの社', 'tama', 12290, 4820),
+    'A',
+    'Beat the bell',
+    '踏切まで',
+    'The last train crosses the village road tonight. Be over the line before the bars come down, or wait for it like everybody else.',
+    [],
+    0,
+    2100000,
+    1600,
+    { ...WANGAN, train: 90, ease: 1.08 },
+  ),
+  ev(
+    4,
+    'tama5',
+    'time',
+    'v2',
+    { ...TO('Timber yard', '貯木場', 'tama', 1400, 11580), dir: -1 },
+    null,
+    'The whole valley',
+    '多摩縦走',
+    'Fields, village, gorge, dam, lake, and the old tunnel at the top. Twelve kilometres on one narrow road.',
+    [],
+    0.15,
+    3000000,
+    2200,
+    { ...WANGAN, ease: 1.15 },
   ),
 );
 // Hot pursuit races: loop races that the police join (js/hotrace.js). late and beside, as above. `own`: how strong the field is

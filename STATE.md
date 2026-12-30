@@ -16,6 +16,30 @@ Newest part: lessons and How to play, a clean screen while driving, the race map
 
 
 
+## The Tama valley (task 45, part G)
+- The Tama valley (多摩, `di` 9, road `tama`, js/tama.js) begins where the Chuo Expressway used to be closed: 13.5 km of country
+  road, one lane each way, from 0 to 120 m high. Free roam and its own events only, campaign only, never in casual mode.
+- **There:** on along the Chuo to its far end and through its last tunnel; the world changes in the dark. **Back:** either the
+  same way, or on to the end of the forest road above the lake: its old tunnel comes out in Shinjuku, or downtown on
+  Hibiya-dori from the kerb lane. That second tunnel is a way back only. No fade, no teleport. In every event both ends are
+  shut by a row of blocks, and so is the Chuo's far end.
+- **What stands there, from the Chuo's side:** rice fields with water and stars, greenhouses, a village with farmhouses, shops, a
+  shrine and a level crossing, the river and its gorge, a dam in floodlights with the road over its top, five kilometres round the lake
+  with short tunnels, a red bridge and a tea house, then cedar woods and a timber yard. Every lit sign is an invented business.
+- **The level crossing:** a late train of two carriages. Bell and lamps, 4 s later the bars, then the train. A closed bar is a
+  wall from outside; whoever is caught between the bars can always drive out, and the train waits short of the road until
+  nobody stands there. It is in film replays.
+- **Traffic:** at most four cars about you, slower than elsewhere; cedar lorries and flower vans, no night bus and no dekotora.
+- **Five events**, `far`, `beside` and `late`: `tama1` "Round the lake" (time, B, 5320 m), `tama2` "Last block of the night" (tofu, B,
+  6705 m up the gorge to the tea house, light traffic), `tama3` "River of smoke" (drift, B, 1855 m, 1400 / 2600 / 4200),
+  `tama4` "Beat the bell" (time, A, 4820 m, the train crosses after 90 s), `tama5` "The whole valley" (time, any class, 11580 m, light
+  traffic). Two speed traps: over the dam, and in the fields.
+- **A name card** on the way in, large, at the left edge for 2.6 s, the first time in each session: the valley, the Chuo, the
+  Wangan and Daikoku (js/placecard.js).
+- Ready for part H: `PLACE.mountain` is a lay-by on the lake's north shore (right going to higher `s`) with a closed road up Mt Kurokami.
+- Rewind is off there, as on the other far roads. No police, no rivals, no meet, no barn find.
+- Measured (headless): at most 319 draw calls and 264k triangles; nothing left on the card after leaving.
+
 ## More to see in traffic (task 53, part F)
 
 | Model | What | Size (hitbox) | Speed it keeps | Where |
@@ -108,6 +132,8 @@ Last, `main` was merged in twice: "Nothing over anything else" with the emptied 
 Run on exactly this build, passing: check.sh quick, keys (SLOW=5) and casual (0.0 in 18 frames); physics as the live build of before; Node hotrace, car, aside, chase, patrol, force, wanted, takedown, rewind, replay, legend, seasons, stamps, nightly, messages, history, lot, sell, slips, cups, meetsave, places, net, ramps, zones, cats, taxi, gymkhana, dawn, sync; in the game `police.js WHAT=units`, `chase.js PART=flow`, `rewind.js PART=exact ONLY=pursuit`, `daikoku.js PART=way`, `barriers.js WHERE=ramps DIS=1`, `overlap.js PART=hud ONLY=police` at 1280 720 and 390 844, touch at 390 844, a plain start without a page error, `gps.mjs` but for its limit on drawing time (1.77 ms for the wide map on a busy machine, limit 1.5; the live build of before gave 1.40 and 1.58 in two runs, and each draw costs the same on both; the short mode takes minutes now because there are 30 roads instead of 21). `pursuitrace.js PART=rules IDS=all SEED=1` has one failure of 120 (hot4, the field through the last block): `main` alone gives the same one, and with `IDS=hot4` by itself it passes on both. Not run on this build: soundload and `barriers.js DIS=7` (both passed one merge earlier), the other slip roads, the menus of `overlap.js` with the new cars and events, `PART=rate` of the races, soaks.
 
 After the push to `main` (c912f19), on this branch only: more to see in traffic (task 53 part F). Run with it in: check.sh quick, casual 0.0 in 18 frames, physics, Node mix, jumpin, city, car, hotrace, chase, patrol, force, takedown, rewind, replay, wanted, seasons, legend, stamps, nightly, taxi, places, net, ramps, aside, all passing; in the game `rampcars.js` (both parts, 5 minutes), `signals.js` (10 minutes), `clash.js` (14 races: a rival inside a car for one step in hot4, none in the others), `mix.js` on the ring, downtown and the Wangan (2 minutes each, nobody in another), `jumpin.js PART=cycle IDS= RUNS=1` (one road), `rewind.js PART=exact ONLY=pursuit`, `police.js WHAT=units` pass; `pursuitrace.js PART=rules` has the one failure `main` has. Not run on it: `page/events.js` (done on the part's branch against its base), `jumpin.js PART=rules`, `flicker.js`, film replays with the new cars, the memory of their bodies.
+
+Then the Tama valley (task 45 part G), on this branch only. Run with it in, all passing: check.sh quick, casual 0.0 in 18 frames, physics, Node places, net, ramps, car, hotrace, mix, jumpin, chase, patrol, wanted, rewind, replay, seasons, legend, stamps, nightly, messages, dawn, taxi, cats, zones, meetsave, gymkhana, aside, sync, ghost; in the game `tama.js PART=way`, `drive`, `memory`, `crossing` and `wangan.js PART=way`. Single frames of 150 to 330 ms while a place was built appeared only with three browsers side by side; the same drives alone gave 27.3 and 26.0 ms at most (`memory`, twice), with no garbage collection over 50 ms: it was the machine. `leadline.mjs` has one more complaint than before, in the valley (a jump of 1.59 m in one frame with seed 1, limit 1.2). Not run: its events again, `flicker.js`, the valley in rain, fog and snow.
 
 ## The three imports and a rival (task 53, part D)
 

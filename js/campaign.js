@@ -40,6 +40,7 @@ import { createDawnNote } from './dawn-ui.js';
 import { createNightly } from './nightly-ui.js';
 import { createStampLine } from './stamps-ui.js';
 import { createChase } from './chase-ui.js';
+import { createPlaceCard } from './placecard.js';
 import { knock, hurt } from './clash.js';
 import { Takedown, limp } from './takedown.js';
 import { Nights } from './nights.js';
@@ -156,6 +157,7 @@ export class Campaign {
     this.police = new Police(this);
     this.tools = new Tools(this); // spikes, jammers and the like, for both sides
     this.heli = new Heli(this);
+    this.card = createPlaceCard(this); // the name of a place of the big map on the way in
     this.chase = createChase(this); // the police radio's line and the report after a chase (js/chase-ui.js)
     this.log = new DriftLog(); // reads every step: the angle gauge, clean-slide feats and the mechanic's notes
     this.gutter = new Hook(); // the car's hold on an open drain of the pass (js/gutter.js)
@@ -344,7 +346,7 @@ export class Campaign {
     if (di === PASS) lat = clamp(lat, -2.3, 2.3); // one lane each way
     if (farOf(di)) s = clamp(s, ROAD[road].from, ROAD[road].len - 2);
     if (di === GARAGE) ((lat = clamp(lat, -2.1, 2.1)), (s = clamp(s, 12, tower.path.len - 14)));
-    if (S.di !== di) this.E.enter(di, road);
+    if (S.di !== di) (ROAD[road].far?.expect?.(s), this.E.enter(di, road));
     else if (this.road !== road) this.E.setRoad(road);
     if (!(this.mode === 'run' && this.cr)) this.rewind.clear(); // travel is for keeps; a race's recover is not
     this.body.place(s, lat, v);
@@ -388,7 +390,7 @@ export class Campaign {
         at = p.at(spot.s);
       if (on === 'garage' && lat === KERB) lat = 1.4 - tower.half(spot.s, -1);
       if (on === 'pass' && lat === KERB) lat = -Math.min(8, passHalf(spot.s, -1) - 2.4);
-      if (ROAD[on].far?.island && lat === KERB) lat = -Math.min(-KERB, ROAD[on].far.half(spot.s) - 2.4); // Daikoku pier: narrow on its way down
+      if ((ROAD[on].far?.island || ROAD[on].far?.narrow) && lat === KERB) lat = -Math.min(-KERB, ROAD[on].far.half(spot.s) - 2.4); // Daikoku pier and the Tama valley: narrow roads
       fx.marker(spot.id, { pos: p.pos(spot.s, lat, 0), a: at.a, color: TINT[kind], kind, on: 1 });
       if (on === road) this.spots.push({ ...spot, kind: as, lat });
     };
@@ -755,6 +757,7 @@ export class Campaign {
       b = this.body;
     if (!this.jump.on && !this.tdrive.on && !this.school.on) this.stamps.step(dt); // nothing is said but in free roam (js/stamps-ui.js), nothing inked in a borrowed car
     this.school.stand(); // its sign at the kerb
+    this.card.step(dt);
     this.chase.step(dt); // the police radio's line and the report card: they only show
     if (this.mode === 'ending') return this.ending.step(dt); // it has the road to itself (js/ending.js)
     if (this.replay.on) return (this.groove.hold(), this.replay.step(dt)); // watching a film of it: nothing else moves

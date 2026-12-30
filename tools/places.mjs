@@ -1,13 +1,15 @@
 // node tools/places.mjs : the list of places and the roads of the big map, without a browser (exits with 1).
 // The old places keep their numbers and roads; how the Chuo Expressway hangs on the west tunnel and the Wangan line on its
 // slip road from Odaiba; their length, lanes, width, height and gradients; their walls and the one across the far end; the toll
-// gate's islands; where the road mirror is on; ways there and back.
+// gate's islands; where the road mirror is on; ways there and back. The Tama valley behind the Chuo's far end: its two tunnels,
+// its one lane each way, the rows of blocks that shut the ends in an event, the level crossing against made-up cars.
 import * as N from '../js/net.js';
 import * as P from '../js/places.js';
 import * as F from '../js/farroad.js';
 import * as C from '../js/chuodo.js';
 import * as W from '../js/wangan.js';
 import * as D from '../js/daikoku.js';
+import * as T from '../js/tama.js';
 import * as M from '../js/ramps.js';
 import { Body } from '../js/drive.js';
 import { specOf } from '../js/career.js';
@@ -20,7 +22,7 @@ const ok = (c, m) => {
   f = (x, n = 1) => x.toFixed(n);
 // what each road of the big map is meant to be
 const WANT = {
-  chuodo: { open: 6000, three: 5600, two: 300, steep: [0.03, 0.0601], tight: 780, high: 60, zero: 'end', from: C.PLACE.shut, mirror: [-50, 0], ways: [
+  chuodo: { open: 6000, three: 5600, two: 300, steep: [0.03, 0.0601], tight: 780, high: 60, zero: 'end', gate: C.PLACE.shut, on: 'tama', mirror: [-50, 0], ways: [
     ['hibiya', 600, 'chuodo', 3000],
     ['chuodo', 3000, 'hibiya', 600],
     ['bay', 1200, 'chuodo', 500],
@@ -64,11 +66,11 @@ for (const R of N.ROADS) if (!R.ramp) ok(P.PLACES[R.di] && (R.di === 3 || P.PLAC
 ok(P.apart(0, 0) === 0 && P.apart(1, 6) === 1 && P.apart(2, 6) === 2 && P.apart(5, 6) === 2, `apart: ${P.apart(1, 6)} ${P.apart(2, 6)} ${P.apart(5, 6)}`);
 
 // 2. each far place: its join, its road
-ok(P.FAR.every(p => WANT[p.id] || p.id === 'daikoku'), 'a far place this test knows nothing about');
+ok(P.FAR.every(p => WANT[p.id] || p.id === 'daikoku' || p.id === 'tama'), 'a far place this test knows nothing about');
 ok(P.PLACES.findIndex(p => p.id === 'chuodo') === 6 && P.PLACES.findIndex(p => p.id === 'wangan') === 7, 'the far places have moved');
 ok(N.ROADS.findIndex(r => r.id === 'chuodo') === 21 && N.ROADS.findIndex(r => r.id === 'wangan') === 22, 'roads that stored ghosts know by number have moved');
 for (const p of P.FAR) {
-  if (p.ends) continue; // one that hangs on another's slip roads: Daikoku pier, at the end
+  if (p.ends || p.home) continue; // one that hangs on another's slip roads: Daikoku pier; one with a tunnel at each end: the Tama valley. At the end
   const want = WANT[p.id];
   N.streets.ramps = false;
   const R = N.ROAD[p.roads[0]],
@@ -103,7 +105,7 @@ for (const p of P.FAR) {
     const [main, branch] = N.exits(R.id, 1);
     ok(J.starts.includes(main) && J.starts.includes(branch) && main !== branch, `out of ${p.id}: ${main}, ${branch}`);
     ok(N.pick(R.id, 1, -2.1) === main && N.pick(R.id, 1, -5.4) === branch, 'lanes on the way back');
-    ok(N.exits(R.id, -1).length === 0 || N.exits(R.id, -1).every(x => !x), `${p.id} leads on from its far end: ${N.exits(R.id, -1)}`);
+    ok(N.exits(R.id, -1).join() === want.on, `${p.id} leads on from its far end to ${N.exits(R.id, -1)}`);
   }
   if (p.join.back) {
     // a way back only: out of its tunnel into the joint, the inner lane to the ring; nobody comes in that way
@@ -150,7 +152,7 @@ for (const p of P.FAR) {
   ok(tight >= want.tight, `${p.id}: a bend of ${tight} m`);
   ok(high > want.high && Math.abs(path.y(want.zero === 'end' ? L - TUN : TUN)) < 1e-9, `${p.id}: rises to ${high}`);
   // the far end
-  if (want.from) ok(far.from === want.from && R.from === far.from + 8 && R.to === L - N.SWAP, `${p.id}: from ${R.from} to ${R.to}`);
+  if (want.gate) ok(far.from === null && far.till === null && R.from === N.SWAP && R.to === L - N.SWAP, `${p.id}: from ${R.from} to ${R.to}`);
   else ok(far.from === null && far.till === want.till && R.from === N.SWAP && R.to === far.till - 8, `${p.id}: from ${R.from} to ${R.to}`);
   // walls: a car put outside comes back, one inside is left alone, at the far end too
   const b = new Body(specOf('tsubame', {}));
@@ -175,10 +177,14 @@ for (const p of P.FAR) {
     }
   }
   ok(moved < 1e-9 && out === 0, `${p.id}: walls moved a car inside by ${moved}, left ${out} of ${n} outside`);
-  if (want.from) {
-    b.place(far.from - 3, 2.1, 20, Math.PI);
+  if (want.gate) {
+    // its far end: open in free roam, a wall right across in an event
+    N.streets.ramps = true;
+    b.place(want.gate - 3, 2.1, 20, Math.PI);
+    ok(!far.walls(b) && b.s === want.gate - 3, `${p.id}: something in the way at the open far end`);
+    N.streets.ramps = false;
     const hit = far.walls(b);
-    ok(b.s - b.reach(-1, 0) >= far.from - 0.02 && hit && hit.v > 0, `${p.id}: through the wall across the far end (s ${f(b.s)}, hit ${hit?.v})`);
+    ok(b.s - b.reach(-1, 0) >= want.gate - 0.02 && hit && hit.v > 0, `${p.id}: through the wall across the far end (s ${f(b.s)}, hit ${hit?.v})`);
   } else {
     b.place(far.till + 3, -2.1, 20, 0);
     const hit = far.walls(b);
@@ -267,7 +273,7 @@ for (const p of P.FAR) {
     if (m < 0 || m > 1 || (m > 0 && Math.abs(path.y(s)) > 0.02) || (m > 0 && Math.abs(far.grade(s, 0)) > 1e-4)) wrong++;
   }
   const at = q => (q < 0 ? L + q : q);
-  ok(wrong === 0 && far.mirror(at(want.mirror[0])) === 1 && far.mirror(want.mirror[1] ? want.mirror[1] : far.from + 100) === 0, `${p.id}: mirror on a slope at ${wrong} places`);
+  ok(wrong === 0 && far.mirror(at(want.mirror[0])) === 1 && far.mirror(want.mirror[1] ? want.mirror[1] : want.gate + 100) === 0, `${p.id}: mirror on a slope at ${wrong} places`);
   // nearest: any point of the road finds itself
   let off = 0;
   for (let s = (far.from ?? TUN) + 10; s < L - TUN; s += 53) {
@@ -427,6 +433,150 @@ for (const p of P.FAR) {
   console.log(
     `daikoku: ${Math.round(D.line.len)} m from bend to bend, ${Math.round(path.len)} m its own road; helix of ${f(turns, 2)} turns, radius ${D.HELIX} m; ${D.HIGH} m down, steepest ${f(steep * 100)} %, tightest bend ${Math.round(tight)} m`,
   );
+}
+// 4. the Tama valley: a tunnel at each end, one lane each way
+{
+  const p = P.PLACES[9],
+    far = p.road,
+    { path } = far,
+    L = path.len,
+    R = N.ROAD.tama;
+  ok(p.id === 'tama' && P.isFar(9) && P.farOf(9) === far && !p.keep && R.far === far && N.remote('tama'), 'the Tama valley is not place 9, or not a far one');
+  ok(N.ROADS.indexOf(R) === N.ROADS.length - 1 && N.ROADS.findIndex(r => r.id === 'daikoku-down') < N.ROADS.indexOf(R), 'its road is not the last of the list');
+  ok(R.from === N.SWAP && R.to === L - N.SWAP, `tama: from ${R.from} to ${R.to}`);
+  let bend = 0,
+    wide = 0,
+    tall = 0;
+  for (let s = 0; s <= TUN; s += 5) {
+    if (s) bend = Math.max(bend, Math.abs(path.curve(s) - 1 / 200), Math.abs(path.curve(L - s) - 1 / 200));
+    for (const q of [s, L - s]) ((wide = Math.max(wide, Math.abs(far.half(q) - F.IN_TUNNEL))), (tall = Math.max(tall, Math.abs(path.y(q)))));
+  }
+  ok(bend < 1e-9 && wide < 1e-9 && tall < 1e-6, `tama: its two tunnels are not the city's (bend ${bend}, width ${wide}, height ${tall})`);
+  // the joints: from the Chuo's far end and back; out at the city's side, where nobody comes in
+  ok(N.exits('tama', 1).join() === 'chuodo' && N.exits('chuodo', -1).join() === 'tama', `between the Chuo and the valley: ${N.exits('tama', 1)}, ${N.exits('chuodo', -1)}`);
+  for (const lat of [2.1, 5.4, 8.7]) ok(N.pick('chuodo', -1, lat) === 'tama', `lane ${lat} of the Chuo leads to ${N.pick('chuodo', -1, lat)}`);
+  for (const lat of [-2.1, -5.4]) ok(N.pick('tama', 1, lat) === 'chuodo', `out at the Chuo's end by lane ${lat}`);
+  ok(N.exits('tama', -1).join() === 'shinjuku,hibiya' && N.pick('tama', -1, 2.1) === 'shinjuku' && N.pick('tama', -1, 5.4) === 'hibiya', `out at the city's end: ${N.exits('tama', -1)}`);
+  for (const from of ['shinjuku', 'hibiya']) ok(N.exits(from, 1).join() === 'bay,pass' && ['bay', 'pass'].includes(N.pick(from, 1, -5.4)), `${from} leads to ${N.exits(from, 1)}`);
+  let steep = 0,
+    kink = 0,
+    taper = 0,
+    tight = 1e9,
+    high = 0,
+    broad = 0,
+    flat = 0,
+    longest = 0;
+  for (let s = TUN; s <= L - TUN; s++) {
+    const w = far.half(s),
+      in60 = s > TUN + 60 && s < L - TUN - 60;
+    ok(far.lanes(s) === 1 || !in60, `${far.lanes(s)} lanes at ${s}`);
+    ok(near(far.lane(s), 2.1, 1e-9) || !in60, `the lane lies at ${far.lane(s)} at ${s}`);
+    ok(w >= T.HALF - 1e-9 && path.room(s, 1) <= w, `width ${w} at ${s}`);
+    if (in60 && w > T.HALF + 0.05) broad++;
+    steep = Math.max(steep, Math.abs(far.grade(s, 0)));
+    kink = Math.max(kink, Math.abs(far.grade(s + 1, 0) - far.grade(s, 0)));
+    taper = Math.max(taper, Math.abs(far.half(s + 1) - w));
+    high = Math.max(high, path.y(s));
+    if (path.curve(s) && in60) tight = Math.min(tight, 1 / Math.abs(path.curve(s)));
+    // nowhere long that is both straight and level
+    flat = !path.curve(s) && Math.abs(far.grade(s, 0)) < 0.004 ? flat + 1 : 0;
+    longest = Math.max(longest, flat);
+    ok(!far.mirror(s) || (Math.abs(path.y(s)) < 0.02 && Math.abs(far.grade(s, 0)) < 1e-4), `the road mirror on a slope at ${s}`);
+  }
+  ok(L > 12000 && L < 15000 && steep > 0.05 && steep < 0.09 && kink < 0.003 && taper < 0.18 && tight >= 74, `tama: ${L} m, steepest ${steep}, kink ${kink}, taper ${taper}, tightest ${tight}`);
+  ok(high > T.LAKE && Math.abs(path.y((T.PLACE.dam[0] + T.PLACE.dam[1]) / 2) - T.HIGH) < 0.05, `the road over the dam lies at ${path.y((T.PLACE.dam[0] + T.PLACE.dam[1]) / 2)}`);
+  for (let s = 3100; s < T.PLACE.dam[1]; s += 3) ok(path.y(s) > T.LAKE + 1.5, `the lake over the road at ${s}`);
+  let off = 0;
+  for (let s = TUN + 60; s < L - TUN - 60; s += 41) {
+    const q = path.pos(s, 2.5),
+      g = far.nearest(q.x, q.z);
+    off = Math.max(off, Math.abs(g.s - s), Math.abs(g.d - 2.5));
+  }
+  ok(off < 1, `tama: nearest off by ${off}`);
+  // walls all along; the rows of blocks at both ends
+  const b = new Body(specOf('tsubame', {}));
+  const where = [];
+  let out = 0,
+    moved = 0;
+  for (let s = 6; s < L - 6; s += 29)
+    for (const side of [-1, 1]) {
+      const w = far.half(s);
+      if (Math.abs(s - T.PLACE.cross) < 12) continue; // the bars: below
+      N.streets.ramps = true;
+      b.place(s, side * (w - 2), 20, 0);
+      const was = b.lat;
+      far.walls(b);
+      moved = Math.max(moved, Math.abs(b.lat - was));
+      b.place(s, side * (w + 0.5), 20, side * 0.2);
+far.walls(b);
+      // each corner of the car against the edge where that corner is
+      const c = Math.cos(b.psi),
+        q = Math.sin(b.psi);
+      let over = 0;
+      for (const u of [b.off - b.length / 2, b.off + b.length / 2])
+        for (const v of [-b.width / 2, b.width / 2]) over = Math.max(over, side * (b.lat + u * q + v * c) - far.half(b.s + u * c - v * q, side));
+      if (over > 0.12) (out++, where.push(`${f(b.s)} ${f(over, 2)}`));
+    }
+  ok(moved < 1e-9 && out === 0, `tama: walls moved a car inside by ${moved}, left ${out} outside: ${where.join(', ')}`);
+  for (const [s, way] of [[TUN - 40, -1], [L - TUN + 40, 1]]) {
+    N.streets.ramps = true;
+    b.place(s + way * 2, way * -2.1, 20, way > 0 ? 0 : Math.PI);
+    ok(!far.walls(b), `tama: something in the way at the open end ${s}`);
+    N.streets.ramps = false;
+    ok(far.walls(b)?.v > 0 && (b.s - s) * way + b.reach(way, 0) <= 0.02, `tama: through the shut end at ${s} (s ${f(b.s)})`);
+  }
+  // the crossing: no train is met, no closed bar crossed, nobody waits longer than a train takes, whenever a car arrives
+  {
+    const X = T.cross;
+    let met = 0,
+      passed = 0, // steps with a train on the road, and with a car at a bar: that there is something to see here at all
+      held = 0,
+      stuck = 0,
+      n = 0;
+    for (const v of [6, 13, 22, 40])
+      for (let t0 = 0; t0 < 44; t0 += 0.5) {
+        X.reset();
+        X.call();
+        n++;
+        const way = n % 2 ? 1 : -1,
+          at = T.PLACE.cross;
+        for (let t = 0; t < t0; t += 1 / 60) X.step(1 / 60, null, []);
+        b.place(at - way * 60, -way * 2.1, v, way > 0 ? 0 : Math.PI);
+        let t = 0;
+        for (; t < 60 && (b.s - at) * way < 30; t += 1 / 60) {
+          const car = { s: b.s, fore: b.reach(1, 0), aft: b.reach(-1, 0) };
+          b.s += b.along() * (1 / 60);
+          const h = X.walls(b);
+          if (h) b.place(b.s, b.lat, 0, b.psi);
+          else if (Math.abs(b.along()) < 1) b.place(b.s, b.lat, 2, b.psi); // tries again
+          X.step(1 / 60, car, []);
+          const over = Math.abs(b.s - at) < 1.6 + b.length / 2;
+          if (over && X.train && X.u > -3 && X.tail < 3) met++;
+          if (X.train && X.u > -3 && X.tail < 3) passed++;
+          if (h) held++;
+        }
+        if (t >= 60) stuck++;
+      }
+    ok(passed > 1000 && held > 50 && !met && !stuck, `the crossing: ${met} steps with a car and the train in one place, ${stuck} of ${n} never came over; train on the road for ${passed} steps, bars held for ${held}`);
+  }
+  let ways = 0;
+  for (const [a, sa, c, sc, by] of [
+    ['shinjuku', 1500, 'tama', 11150, ['chuodo']],
+    ['hibiya', 600, 'tama', 7900, ['chuodo']],
+    ['tama', 11150, 'chuodo', 3000, []],
+    ['tama', 3000, 'shinjuku', 2000, []],
+    ['tama', 900, 'hibiya', 600, []],
+    ['chuodo', 700, 'tama', 5000, []],
+    ['bay', 1200, 'tama', 7900, ['chuodo']],
+  ]) {
+    const w = N.route({ road: a, s: sa }, { road: c, s: sc });
+    ok(w && w.len > 0 && Number.isFinite(w.len) && !w.back && by.every(id => w.legs.some(l => l.road === id)), `no way from ${a} to ${c} by ${by}`);
+    if (w) (ways++, console.log(`  ${a} ${sa} to ${c} ${sc}: ${Math.round(w.len)} m by ${[...new Set(w.legs.map(l => l.road))].join(', ')}`));
+  }
+  const m0 = N.plan('tama', R.to),
+    m1 = N.plan('chuodo', N.ROAD.chuodo.from);
+  ok(near(m0.x, m1.x, 0.6) && near(m0.y, m1.y, 0.6), `tama and chuodo do not meet on the map (${f(m0.x - m1.x)}, ${f(m0.y - m1.y)})`);
+  console.log(`tama: ${L} m, one lane each way, ${broad} m with a place to pull over; 0 to ${f(high)} m, steepest ${f(steep * 100)} %, tightest bend ${f(tight)} m, at most ${longest} m level and straight`);
 }
 console.log(bad ? `${bad} FAILED` : 'places ok');
 process.exit(bad ? 1 : 0);

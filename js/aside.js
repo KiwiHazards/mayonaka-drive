@@ -83,6 +83,7 @@ const FIXED =
     '#nightline',
     '#policeradio',
     '#stampline',
+    '#placecard',
     '#now.on',
     '.cm-pops',
     '#corner',

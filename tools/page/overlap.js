@@ -445,6 +445,13 @@ if ('PART' === 'hud') {
     l.hidden = false;
     show({ goal, ...free });
   }, () => $('stampline').remove());
+  for (const guided of ['', '-guided'])
+    await scene('place' + guided, () => {
+      $('placecard')?.remove();
+      $('menus').append(Object.assign(document.createElement('div'), { id: 'placecard', innerHTML: '<b lang="ja">中央自動車道</b><span>Chuo Expressway</span>' }));
+      show({ ...(guided ? { goal } : {}), ...skill, ...free });
+      pops();
+    }, () => $('placecard').remove());
   for (const guided of ['', '-guided']) {
     const way = guided ? { goal } : {};
     for (const id of ['rumour', 'tip', 'mailnote'])

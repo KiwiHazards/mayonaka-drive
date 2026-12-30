@@ -10,6 +10,8 @@
 // next: the places one can drive to from here without a place in between.
 // join: which tunnel joint a far road hangs on, by its end ('end') or its start ('start').
 //   back: true makes it a way back only (a: its own heading at the joint on the map, degrees): out of the far road into that joint, never from the joint into the far road.
+// home: a second joint, a way back only (as join with back).
+// later: its road comes after all the older ones (stored ghosts know a road by its number).
 // link: a slip road from the ring that leads there (js/ramps.js `link`), where no tunnel has a lane free.
 // put: where its open road starts on the map and which way it runs overall (x, y, degrees), as PLACE in js/net.js.
 // ends: a place that hangs on another far road by slip roads of its own, in that road's coordinates: {of, slips, roads}.
@@ -20,14 +22,23 @@ import { GARAGE } from './garageroad.js';
 import * as chuodo from './chuodo.js';
 import * as wangan from './wangan.js';
 import * as daikoku from './daikoku.js';
+import * as tama from './tama.js';
+import { TUN } from './road.js';
 
 export const LOOP = 3, // districts on the ring: casual mode counts round them with % 3
   DOWNTOWN = 3;
 export const PLACES = [
   { di: 0, id: 'roppongi', kind: 'ring', keep: true, heavy: 880, roads: ['roppongi'], next: [1, 2, 3] },
-  { di: 1, id: 'shinjuku', kind: 'ring', keep: true, heavy: 1240, roads: ['shinjuku'], next: [0, 2, 3, 4, chuodo.CHUODO] },
+  { di: 1, id: 'shinjuku', kind: 'ring', keep: true, heavy: 1240, roads: ['shinjuku'], next: [0, 2, 3, 4, chuodo.CHUODO, tama.TAMA] },
   { di: 2, id: 'bay', kind: 'ring', keep: true, heavy: 700, roads: ['bay'], next: [0, 1, 3, 4, wangan.WANGAN] },
-  { di: DOWNTOWN, id: 'downtown', kind: 'city', keep: true, heavy: 790, next: [0, 1, 2, PASS, GARAGE, chuodo.CHUODO, wangan.WANGAN] },
+  {
+    di: DOWNTOWN,
+    id: 'downtown',
+    kind: 'city',
+    keep: true,
+    heavy: 790,
+    next: [0, 1, 2, PASS, GARAGE, chuodo.CHUODO, wangan.WANGAN, tama.TAMA],
+  },
   { di: PASS, id: 'pass', kind: 'pass', keep: true, lonely: true, heavy: 420, roads: ['pass'], next: [1, 2, 3] },
   { di: GARAGE, id: 'garage', kind: 'garage', keep: true, town: DOWNTOWN, heavy: 260, roads: ['garage'], next: [3] },
   {
@@ -39,7 +50,8 @@ export const PLACES = [
     name: 'Chuo Expressway',
     jp: '中央道',
     roads: ['chuodo'],
-    next: [1, 3],
+    next: [1, 3, tama.TAMA],
+    hops: { [tama.TAMA]: (road, s, face) => ({ d: road === 'chuodo' ? s - TUN / 2 : Infinity, toward: face < 0 }) },
     road: chuodo.road,
     look: chuodo.LOOK,
     join: { joint: 'west', by: 'end' },
@@ -77,6 +89,24 @@ export const PLACES = [
     road: daikoku.road,
     look: daikoku.LOOK,
     ends: { of: 'wangan', slips: daikoku.SLIPS, roads: daikoku.ENDS },
+  },
+  {
+    di: tama.TAMA,
+    id: 'tama',
+    kind: 'far',
+    lonely: true,
+    heavy: 900,
+    name: 'Tama valley',
+    jp: '多摩',
+    roads: ['tama'],
+    next: [1, 3, chuodo.CHUODO],
+    hops: { [chuodo.CHUODO]: (road, s, face) => ({ d: tama.road.len - TUN / 2 - s, toward: face > 0 }) },
+    road: tama.road,
+    look: tama.LOOK,
+    join: { joint: 'valley', by: 'end' },
+    home: { joint: 'north', by: 'start', back: true, a: 290 },
+    later: true,
+    put: [-3910, -2060, 212.1],
   },
 ];
 /** The place with this number. A number nobody knows counts as downtown, as it always has */

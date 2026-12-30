@@ -22,6 +22,7 @@ export const SHARE = {
   bay: { 'Night bus': 0.07, 'Flatbed lorry': 0.16, Dekotora: 0.12, 'Flower van': 0.08 },
   far: { 'Night bus': 0.12, 'Flatbed lorry': 0.18, Dekotora: 0.12, 'Flower van': 0.05 },
   wangan: { 'Night bus': 0.07, 'Flatbed lorry': 0.2, Dekotora: 0.24, 'Flower van': 0.03 }, // where a dekotora belongs
+  tama: { 'Flatbed lorry': 0.14, 'Flower van': 0.06 }, // a narrow road with tunnels: cedar from the timber yard, no coach and no dekotora
   city: { 'Flower van': 0.14, Scooter: 0.3 },
 };
 /** Which of those a road goes by, or null */
