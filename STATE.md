@@ -16,6 +16,27 @@ Newest part: lessons and How to play, a clean screen while driving, the race map
 
 
 
+## The Shonan coast (task 45, part I)
+- The Shonan coast (湘南, `di` 11, road `shonan`, js/shonan.js) begins where the Wangan line used to be closed, at Yokohama: 7.8 km
+  of coast road, one lane each way, the sea on the left and Mt Fuji ahead. Free roam and its own events only, campaign only.
+- **There:** on along the Wangan to its far end and through its last tunnel, in any lane; the world changes in the dark. **Back:** the
+  same way, or on round the island into its tunnel, which comes out in Roppongi, or downtown on Hibiya-dori from the kerb lane.
+  That second tunnel is a way back only. No fade, no teleport. In every event blocks stand at both ends and at the Wangan's.
+- **What stands there, outward:** beaches with surf, a rocky cape, the Moonlight diner, a surf shop and a coffee shop, a fishing
+  harbour with boats, a town with the Hotel Minamikaze, a 550 m bridge, and an island with a torii, inns, a lookout with
+  telescopes and a lighthouse. Every business is invented. It is the end of the night: the sky is lighter in the east, so the way
+  back leads into the dawn. That is the place's own `look`; `uDay` and `uSun` stay 0.
+- **The green train:** two carriages on a single track beside the road, three halts (Shiomizaka, Shirahama, Isobe). In free roam
+  it comes when somebody drives along the shore and leans towards his speed; in events it runs to a timetable. It is in film replays.
+- **Traffic:** at most four cars about you, slow. No police, no rivals, no helicopter.
+- **Three events**, `far`, `beside` and `late`: `shonan1` "Into the light" (time, B, 6510 m, from the island back towards the dawn),
+  `shonan2` "The first train" (time, any class, 4425 m, against the train to Isobe, due after 142 s), `shonan3` "Breakfast on the island" (tofu,
+  B, 5265 m). Two speed traps: "Salt in the air" on the beach and "Out to the island" on the bridge.
+- **The best places for pictures:** the beach at s 600, the cape (1680), the diner (2620), the harbour (4400), the bridge (6170), the lookout (6975).
+- Ready for later: `PLACE.mountain` (s 4925) is the closed foot of a road up to Mt Kurokami, on the right.
+- Rewind is off there, as on the other far roads. No garage, dealer, meet or barn find.
+- Measured (headless): at most 310 draw calls and 326k triangles; nothing left on the card after leaving.
+
 ## The road on your side (task 54 part E)
 - **Twelve hiding places**, each with a small green lantern at its mouth: Roppongi (building site, behind the food stalls, lantern lane), Shinjuku (emergency bay, behind the billboard, road works), Tokyo Bay (row of lorries, boat yard, container stack), downtown (under the railway on Kuramaebashi-dori, car wash on Showa-dori, shrine fence on Hibiya-dori). Each is a lane of its own behind something that stands at the kerb. Get out of sight, roll in, lamps off, stand still: they give up in a third of the time (heat 1 to 5: 1.3, 1.7, 2.3, 3.0, 3.6 seconds in place of 4, 5, 7, 9, 11). It works on any night.
 - A police car that drives past the mouth looks in from 26 m: lamps on and it has you, lamps off and it drives on. If they see you turn in, it does not count.
@@ -147,6 +168,10 @@ Then the Tama valley (task 45 part G), on this branch only. Run with it in, all 
 Then the places to hide (task 54 part E), on this branch only. Run with it in, all passing: check.sh quick, casual 0.0 in 18 frames, physics, Node hideouts, chase, patrol, force, wanted, takedown, hotrace, places, net, ramps, zones, cats, taxi, finds, stash, rewind, replay, nightly, school (rules only), legend, stamps, mix, aside, sync, car (`FAST=1`); in the game `hideouts.js PART=hide`, `search`, `door`, `falls`, `rampcars.js PART=through` (5 minutes), `barriers.js WHERE=ramps DIS=1`, `police.js WHAT=state` and `units`, `chase.js PART=flow`, `rewind.js PART=exact ONLY=pursuit`, `clash.js` (as before: one step in hot4), `overlap.js` hud police on a phone, `touch.mjs` 390 by 844, a plain start. Not run on it: `police.js WHAT=chase` (whether chases got easier), `pursuitrace.js`, the valley's tests, `pursuitcost.js`.
 
 At the owner's word, `main` and the artifact were both brought to 76e0556: new traffic, the Tama valley, the places to hide. Run on it before that: check.sh keys, `tama.js PART=way`, `wangan.js PART=way`, `touch.mjs` 844 by 390, soundload, all passing (one frame of 122 ms while the Chuo was built, see above).
+
+Then the Shonan coast (task 45 part I), on this branch only. Run with it in, all passing: check.sh quick, casual 0.0 in 18 frames, physics, Node places, net, ramps, car, hideouts, hotrace, mix, seasons, legend, stamps, nightly, messages, dawn, taxi, cats, zones, rewind, replay, meetsave, gymkhana, aside, sync, ghost; in the game `shonan.js PART=way`, `drive`, `memory`, `events` (on/off keys), `wangan.js PART=way` and `events`, `tama.js PART=way`, `daikoku.js PART=way`, a plain start. `flicker.js` at three places of the coast, built first by hand: 0 pixels fight for depth, 5 to 38 jump a frame. Long single frames as described above: 420 ms once on the coast. Until part H is in, `PLACES` has no entry 10. Not run: `gps.mjs` to its end, the coast in rain, fog and snow, `overlap.js` there, flicker in the Tama valley (tried, but the test drew an empty valley).
+
+`tools/check.sh` now stops when its port or the next one is held by a server of another folder: before, casual mode could be compared with somebody else's build without a word.
 
 ## The three imports and a rival (task 53, part D)
 
