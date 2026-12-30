@@ -2,7 +2,8 @@
 // so it runs in Node (tools/force.mjs). js/patrol.js drives with it, js/force-ui.js is the screen.
 // An event keeps the car it always had until you choose another, and a car with nothing bought drives exactly as it did.
 
-/** kind: as in squad.js. like, parts: what it drives like, for specOf. seat: whose cabin you sit in. need: medals from night patrols before you get the keys */
+/** kind: as in squad.js. like, parts: what it drives like, for specOf. seat: whose cabin you sit in. need: medals from night patrols before you get the keys.
+ *  mass: its own weight, with the power to go with it. knock: how much more one of its knocks takes out of him */
 export const UNITS = [
   {
     id: 'patrol',
@@ -51,6 +52,20 @@ export const UNITS = [
     text: 'Low, wide and faster than anything they drive. Only two were built.',
     like: 'gekko',
     parts: { engine: 2, tyres: 2, brakes: 2, nitro: 2 },
+  },
+  {
+    id: 'heavy',
+    name: 'Heavy unit',
+    jp: '大型車',
+    kind: 4,
+    hull: 'Heavy unit',
+    seat: 'yadokari',
+    need: 3,
+    text: 'Slow to turn and slow to stop, with its own bar on the nose. Nobody likes the second knock.',
+    like: 'royale',
+    parts: { engine: 3, turbo: 1, tyres: 2, brakes: 3, nitro: 1 },
+    mass: 2300,
+    knock: 1.5,
   },
 ];
 /** What can be done to the police cars, all of them at once: three steps each */

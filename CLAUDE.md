@@ -142,6 +142,10 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/page/daikoku.js PART=way\|drive\|memory\|meet\|events\|shots TIMES=5 ONLY= SEED=1` | Daikoku pier in the game: down the loop and back on to the Wangan TIMES times, and past the exit in an event; its road both ways in three places across (bad values, leaving the road, breaks, a camera in a wall, draw calls and triangles against 550 and 1.1 M, the longest frame of building); what stays on the card, by name; the meet; both events driven, with cones and gates counted; stills. Give all four arguments every time |
 | `tools/gymkhana.mjs` | The gates of the stack gymkhana: both GPS lines and the gold ghost go through every one without a cone, cones and gates cost what they should, once (Node, exits with 1) |
 | `tools/places.mjs`, `tools/ramps.mjs`, `tools/meetsave.mjs`, `tools/page/meet.js MEETID=meet-daikoku`, `tools/page/wangan.js PART=events` | Now also: the pier's line, height, walls and ways there; its slip roads; its field in the save; its meet; the Tempesta's event, and the lane to Daikoku counted as road |
+
+| `tools/page/police.js WHAT=units RUNS=6 ONLY=head\|bike\|roll\|corner\|drop` | The heavy unit, the white bike and what the police do together, on an empty road: each met, beaten by its weak point and lost to without it. Says BAD when one is not what it should be. `LOG=1` tells each go |
+| `tools/page/police.js WHAT=chase HEED=1` | The same driver, but he does what the Heat box says: a late change of lane, the wheel against a push. Without it he holds his lane against everything |
+| `tools/page/units.js ONLY=all` or `head`, `bike`, `roll`, `corner`, `drop` | Stills of the same with the real HUD and the radio's line (also `TOUCH=1 W=390 H=844`) |
 | `tools/sheet.py`, `tools/diff.py` | Contact sheet, image difference |
 
 A headless browser renders at about 1 fps, so fades and countdowns take many real seconds: wait for state, never for time, or step the campaign by hand with `camp().update(1/60)`. `?dev` in the URL turns the loop off. It cannot judge real frame rate, sound or handling feel: say so instead of guessing.
@@ -329,6 +333,10 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 | js/districts/daikoku.js | Its look, each piece a generator that builds a little a frame; `upThere` is the two lanes up on the Wangan, built with the Wangan's last part |
 | js/meet-daikoku.js | The meet: data, people, talk, scene, the rows of parked cars (`lowCar`, one mesh) |
 | js/gymkhana.js | Gates of cones (`camp.gym`, events with `gates`): `Judge` (pure, Node too: gates, cones, `fine`), the cones, those knocked over, the two posts of light at the next gate |
+| js/cars/tengu.js, js/cars/oni.js, js/cars/mame.js | The three cars of part E, each a record with its body, wheels, cabin and event |
+| js/fitted.js | `deck` in a record's `parts`, for a car with `mid`: where the bought engine scoop and turbo slats go, `scoop: [z, length, half width, height, on the roof]`, `slats: [x, z, width, length]`. Without it they stand where they did |
+| js/tactics.js | What the police do together in a free roam chase (`camp.police.tactics`): the heavy unit head-on (`head`), the rolling block (`roll`), the push at the rear corner (`corner`, `lean`), the helicopter's strip (`drop`), room for them in the pack, what the Heat box says meanwhile. The balance is at the top: `COMMIT`, `WAIT`, `AGAIN`, `BREATH` |
+| js/squad-heavy.js | Models of the heavy unit (kind 4) and the white bike with its rider (kind 5), who leans by `turn` in the pose |
 
 ## Things that bite
 - Menu colours: write `var(--ui-row, #2b2340)` in the menu CSS, not the bare colour: styles/city.css sets them for `.cm[data-look]`, and a new screen gets them by itself.
@@ -596,6 +604,7 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 - A bounty from a pursuit race is banked by the same callback as a free roam one (js/chase-ui.js): `counts(how, !!camp.ev && !camp.hot)`. `hot.finish` hands the tape's numbers to the report first, so a rewind does not count a road block twice.
 - The pursuit events stand after the far places' events and before the cars' own, which must be last in `EVENTS`. tools/seasons.mjs and tools/legend.mjs leave the kind out of their "last events" as they do `only` and `far`.
 - tools/page/events.js seeds each event by its place in the list: events after a new one get other chance numbers and other lines. To compare with an older build, leave the new kind out of `LOOP` in a copy.
+- js/gps.js `outside(id)` says whether a road lies out on the big map: a far place's slip roads carry no `far` of their own, and one that is missed makes the full map open far too wide. After a new place run `tools/gps.mjs` (alone, it measures time).
 - `tools/page/pursuitrace.js` has no standard values: give it all of `PART= ONLY=all PACES=[0.9] RUNS=4 SEED=1 TIGHT=0 POLICE=1 STRENGTH=0`, or it stops at the first name it lacks.
 - tools/patrol.mjs is about the first seven events with `late` (its own pack): later packs carry the mark too.
 - tools/racer.js takes `still: true`: it brakes for a standing car and leaves the lane of a slow one. Without it the driver is as before. It has no reverse: tools/page/pursuitrace.js backs out for it after 1.2 s at a stand.
@@ -610,6 +619,33 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 - The fine is put on `camp.time` in `end()`, before the time is compared with the medals; until then the HUD adds it.
 - The pier's lands and the Wangan's are both up at once (`holds` in js/places.js): the only way out leads through the Wangan.
 - `tools/leadline.mjs` fails its row for `daikoku` with seeds 1, 2 and 3: see the report 45d.
+- A mid-engined car shorter than the Gekko needs its own `deck`: the usual scoop (z 1.34 to 1.90) hung out over the Mame's
+  tail. `page/car.js` says so as "parts fitted".
+- The `setup` of a record is what the sheet starts from, not a change: `split` or `diffPower` there do nothing to the
+  physics of a stock car. A slide that fails in tools/slides.mjs has to be cured in `stats`.
+- A light four-wheel-drive car with much power cannot do the donut of tools/slides.mjs with all parts on: it is past
+  12 m/s before the tail comes round (js/drive.js, `low`). At 1,010 kg the Oni failed with every figure tried except a grip
+  near 1.0; at 1,200 kg and 200 kW it holds. The margin is small: 206 kW fails. Run `CARS=oni node tools/slides.mjs` after
+  any change to its row.
+- `tools/car.mjs` compares laps at three driver levels (0.8, 0.9, 1): aero helps the weak driver most and can break the 1 %
+  limit there while the middle one is far from it.
+- A city run whose shortest way goes through the tunnel from Hibiya-dori to Yasukuni-dori (`branch` in tools/net.mjs) gives a
+  gold ghost that crawls at 1.3 m/s in the tunnel (tools/ghost.mjs then fails). `mame1` first went that way; its goal is now
+  Kuramaebashi-dori s 360. The ghost itself was not mended.
+- `tools/page/runs.js` drives without overtaking and gives the player a car by chapter: for an event with `only` a copy was
+  used that adds the car and passes `true` as the router's last argument (not committed).
+- The Tengu is 2.01 m wide and 4.94 m long, the longest nose-to-tail after the Stallion: 0.35 m a side in the toll gate's
+  2.70 m gaps. Its event starts behind the gate.
+- `u.duty` on a police unit: a car with one (`head`, `roll`, `corner`, `leave`, `gone`) is told what to do by js/tactics.js and left out of `command`, of boxing and of "stopped". A loop over the units that gives orders must skip it.
+- `order.mode = 'lane'` (js/pursuit.js) keeps a car to `lat` in direction `dir` with no target; `bold` makes it blind to its own colleagues, or the heavy unit would brake for the cars that follow you.
+- `frail` on a Chaser: any knock at all puts it out, before js/takedown.js hears of it. `slim` lets it ride at 3.75, between two lanes. `tough` is how much a blow hurts.
+- The glare of the heavy unit is a mesh of its own (`shine` in js/squad-heavy.js) and asks in `onBeforeRender` whether the camera stands in front: drawn from behind it lies over the whole view of whoever drives the car on a night patrol.
+- The wheels of the bike are four instances for two wheels, back to back, because a wheel has its hub cap on one side only.
+- `tactics.lamp`, not `heli.lit`, says whether the helicopter may lay a strip: its light trails a car by speed / 4.5 metres and `lit` ends at 8.5.
+- A new thing the police do together needs a kind in `KINDS` and `order` (js/chase.js), a rank, lines, an entry in `WAIT` and `AGAIN`, and a case in `WHAT=units`.
+- `tactics.keeps(lane)` is asked by the ring's traffic (js/campaign.js) before a new car goes on the road; it is asked after the chance is drawn, so nothing else changes. Downtown's traffic does not ask.
+- With 18 chases a side the share of escapes moves by 17 points by chance alone (one standard deviation), with 36 by 12. Compare 36 or more.
+- `WHAT=chase` prints `together`: how often each was tried. The automatic driver there knows nothing of any of them and holds its lane against the heavy unit.
 - A placeholder cars file (cars-stub.js) and districts/stub.js document the interfaces; 2d-prototype/ is the first version, kept for reference.
 
 ## Saving usage

@@ -12,6 +12,10 @@ export const SHOW = 3, // seconds a line stays
 /** How much a line matters. From 7 up it cuts off whatever is being said */
 export const RANK = {
   block: 9,
+  headon: 9,
+  roll: 8,
+  drop: 8,
+  corner: 7,
   caught: 9,
   away: 9,
   spikes: 8,
@@ -25,6 +29,9 @@ export const RANK = {
   stops: 6,
   duty: 6,
   through: 5,
+  dodged: 5,
+  rolled: 5,
+  turned: 5,
   lost: 5,
   found: 5,
   boxed: 5,
@@ -197,12 +204,16 @@ export function createScanner() {
       if (kind === 'lost') hid = true;
       if (kind === 'found' || kind === 'seen' || kind === 'wave') hid = false;
       if (kind === 'heat') return sc.want('heat' + a, R);
-      if (kind === 'join') return sc.want('join' + (a === 2 ? 2 : a === 1 ? 1 : 0), R, { kind: a, n: b });
-      if (kind === 'out') return sc.want('out', R, { kind: c, n: ++outN });
+      if (kind === 'join') return sc.want('join' + (a === 5 ? 5 : a === 2 ? 2 : a === 1 ? 1 : 0), R, { kind: a, n: b });
+      if (kind === 'headon') return sc.want('headon', R, { kind: 4 });
+      if (kind === 'dodged') return sc.want(a ? 'dodged' : 'headHit', R, { kind: 4 });
+      if (kind === 'corner') return sc.want('corner', R, { side: a < 0 ? 'left' : 'right' });
+      if (kind === 'turned') return sc.want(a ? 'kept' : 'turned', R);
+      if (kind === 'out') return sc.want(c === 5 ? 'out5' : 'out', R, { kind: c, n: ++outN });
       if (kind === 'knock') return c === 'player' && b > 4 ? sc.want('knock', R) : undefined;
       if (kind === 'block') return sc.want('block', R, { block: true });
       if (kind === 'flat') return a === 'player' ? sc.want('flat', R) : a === 'police' ? sc.want('flatUs', 3) : undefined;
-      if (kind === 'spikes') return b === 'player' ? undefined : sc.want('spikes', R);
+      if (kind === 'spikes') return b === 'player' ? undefined : sc.want(c === 'heli' ? 'laid' : 'spikes', R);
       if (kind === 'tool' && b === 'police' && (a === 'lock' || a === 'tracker')) return sc.want(a, 5, { kind: a === 'lock' ? 2 : 1 });
       if (kind === 'aim') return sc.want('aim', R, { kind: 2 });
       if (kind === 'tool')
@@ -250,6 +261,7 @@ export function createScanner() {
         us = w.units || [],
         who = n.a?.kind !== undefined ? [n.a.kind, speaker++] : us.length ? us[speaker++ % Math.min(2, us.length)] : [0, speaker++];
       w.unit = unitWord(who[0], who[1]);
+      w.side = n.a?.side;
       if (n.a?.n !== undefined) w.n = n.a.n;
       else if (typeof n.a === 'number') w.n = n.a;
       if (n.a?.block) w.dist = w.dist?.();

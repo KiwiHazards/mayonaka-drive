@@ -320,7 +320,8 @@ while (pages < 20 && (await state()).k !== 'ev-garage') {
   if (await page.evaluate(() => document.activeElement.getBoundingClientRect().top >= document.querySelector('[data-k="ev-garage"]').getBoundingClientRect().top)) break;
 }
 await walk('ev-garage');
-ok(home === 'ev-hello' && pages < 11 && (await state()).k === 'ev-garage', `Home and ${pages} times Page Down reach it too`);
+const rows = await page.evaluate(() => document.querySelectorAll('.cm [data-k^="ev-"]').length); // the list grows with the map: a page is six rows or more
+ok(home === 'ev-hello' && pages <= rows / 6 && (await state()).k === 'ev-garage', `Home and ${pages} times Page Down reach it too (${rows} rows)`);
 await page.keyboard.press('End');
 const end = (await state()).k;
 await page.keyboard.press('PageUp');
@@ -340,15 +341,31 @@ console.log('mouse, filters and labels');
 await page.evaluate(() => __drive.menu().open('map'));
 await page.waitForTimeout(150);
 const at = await page.evaluate(() => {
-  const r = document.querySelector('.gps-canvas').getBoundingClientRect(),
+  const c = document.querySelector('.gps-canvas'),
+    r = c.getBoundingClientRect(),
     v = gps.view,
-    p = net.plan('shinjuku', 2015);
-  return { x: r.left + r.width / 2 + (p.x - v.x) * v.z, y: r.top + r.height / 2 + (p.y - v.y) * v.z, mx: r.left + r.width / 2, my: r.top + r.height / 2 };
+    mx = r.left + r.width / 2,
+    my = r.top + r.height / 2;
+  // a stretch of Shinjuku without a pin on it or near it: pins are picked before the road, and more of them come with every part
+  for (let s = 400; s < 2150; s += 10) {
+    const p = net.plan('shinjuku', s),
+      x = mx + (p.x - v.x) * v.z,
+      y = my + (p.y - v.y) * v.z,
+      free = [-2, 0, 2].every(a => [-2, 0, 2].every(b => document.elementFromPoint(x + a, y + b) === c));
+    if (free) return { x, y, mx, my, s };
+  }
+  return { x: mx, y: my, mx, my, s: null };
 });
+const first = await page.evaluate(() => {
+  const x = net.LINES.filter(l => net.ROAD[l.id].ring).flatMap(l => l.pts.map(p => p[0]));
+  return ((Math.max(...x) - Math.min(...x)) * gps.view.z) / document.querySelector('.gps-canvas').clientWidth;
+});
+ok(first > 0.4, `the map opens on the city, not on the whole of the big map (the ring is ${(first * 100).toFixed(0)} % of its width)`);
+ok(!(await page.evaluate(() => /undefined|NaN/.test(document.querySelector('.cm').textContent))), 'no empty word in the list');
 await page.mouse.click(at.x, at.y);
 await page.waitForTimeout(100);
 const picked = await page.evaluate(() => document.querySelector('.cm-info h3')?.textContent);
-ok(/Shinjuku/.test(picked), `a click on a road picks it (${picked})`);
+ok(/Shinjuku/.test(picked), `a click on a road picks it (${picked}, s ${at.s})`);
 ok(await page.evaluate(() => /by road/.test(document.querySelector('.gps-far')?.textContent) && /Way there/.test(document.querySelector('.gps-chip').textContent)), 'the way there and its length are shown');
 const m0 = (await state()).view;
 await page.mouse.move(at.mx, at.my);

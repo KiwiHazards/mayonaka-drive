@@ -16,6 +16,41 @@ Newest part: lessons and How to play, a clean screen while driving, the race map
 
 
 
+## More kinds of police (task 54 part D, the rest)
+- **Free roam only.** Everything is called on the radio and named in the Heat box before it happens, one thing at a time, with at least twelve seconds between two. The cars take places of the pack (`PACK`): when it is full, those furthest behind drop out of the chase first.
+- **Heavy unit 大型車** (heat 4, once a chase; again only if you turned off before it met you): a tall black and white 4x4 with a steel bar on its nose. It comes at you head-on in your lane, on the ring from about 300 m and downtown on a straight without a turn just ahead. It follows you across the road until it is 2.1 seconds away and then cannot turn: a second blast of its horn and "Change lane now". It comes only down a clear lane, with every lamp on, and no new traffic goes into that lane meanwhile. Change earlier and it is in front of you again; stay and it stops you dead. After a head-on the others keep their distance for six seconds, so there is time for reverse. Then it drives off and is not seen again.
+- **White bike 白バイ** (from heat 2, downtown only, one at a time): a police motorcycle with a rider in blue who leans into the bends. It rides between the lanes about 14 m behind you and sees further than a car, so nobody loses you while it is there. It never boxes, rams or counts for "stopped". No quicker than 86 km/h: any straight leaves it behind. A touch puts it out: the rider rolls to the kerb and puts a foot down. Nobody falls, and there is no slow shot of it.
+- **Rolling block** (from heat 3, the two expressways): two cars ahead of you slow down side by side to a crawl. The other side of the road is open.
+- **Push at the rear corner** (from heat 3): a quick car sits at your rear quarter for about a second, then steers in and the tail goes. Counter-steer and you keep the car, brake as it lines up and there is no push, do nothing and you are turned round.
+- **Spikes from the helicopter** (heat 5): with its lamp on you for two seconds it lays a strip ahead. Leave the light (a tunnel, the railway, more than about 170 km/h) or steer round.
+- **The police garage** has a fifth car, the heavy unit: open after three night patrols with a medal, heavier, as quick as a tuned patrol car, each knock counts half as much again.
+- Radio call signs: Iwao 1 (heavy unit), Shiro 1 and 2 (white bikes). The new lines say "they".
+
+## The last three cars and a rival (task 53, part E)
+
+| Car | What | Class, rating | Price | From | Lap, average driver | Voice | Event |
+|---|---|---|---|---|---|---|---|
+| Aoyama Tengu LM 青山テング (`tengu`, 20) | endurance racer with number plates, mid engine, covered back wheels, rear drive | S 886 | ¥23,800,000 | chapter 5 | 92.2 s (Gekko, best of S: 89.2) | `vee` | `tengu1` Long tail ロングテール: the Wangan from the tube to Yokohama side, against the clock |
+| Kitano Oni S4 北野オニS4 (`oni`, 21) | road version of a rally car whose class was struck out, mid engine, four-wheel drive, all boost | A 710 | ¥9,600,000 | chapter 4 | 103.1 s (best of A: 101.9) | `four` | `oni1` The stage that never ran 幻のステージ: up the pass to the lookout |
+| Hoshi Mame Sport 星マメスポーツ (`mame`, 22) | kei car with the engine behind the seats, 3.23 m long and 1.36 m wide | D 308 | ¥620,000 | chapter 2 | 141.6 s (best of D: 125.9) | `kei` | `mame1` Between the mirrors すり抜け上手: across the centre in traffic |
+
+- The Tengu: 430 kW, 1,080 kg, grip 1.1, aero 1.2, 368 km/h. Little grip when slow, much when fast. Long level tail with
+  a fin at each corner and a plank between them, an air box out of the roof, twin lamps under glass in the wings, round
+  covers over the back wheels, gold sixteen-blade wheels at the front, four pipes. Cabin: a low square box of a hood,
+  labelled switches, a red pull, two thin seats against the bulkhead. The swap is a 3.5 litre twelve.
+- The Oni: 200 kW, 1,200 kg, grip 1.42, turbo 1 (nobody else has that much lag), 250 km/h, five gears. Boxes over the
+  wheels, two horns on the roof, a tray of a wing behind them, four round lamps in a black band and two yellow ones below,
+  a mouth with blades in each flank, red mud flaps. Cabin: folded sheet metal, a boost gauge as big as the rev counter, a
+  roll cage, a trip meter, three-spoke wheel. The swap adds a blower and takes most of the lag away.
+- The Mame: 58 kW, 690 kg, 174 km/h, `steer` 1.25. Bean lamps, bean vents, bean holes in the wheels, two rows of slots in
+  the deck, yellow plate. Cabin: three dials in cans, a red foot to the dashboard, red seats with a white stripe, a paper
+  bag of beans. The swap is an 800 triple.
+- Natsuki Shirase 白瀬夏希 (`natsuki`, crew Night Stage) drives a tuned Oni (rated A 767): out on the loop in chapters 4 and 5, at the
+  meets, among those who offer pink slips, with messages, a rematch on the Shinjuku side, two lines for the board, a
+  portrait, three lines as a car's old owner and one at dawn. She is in no event.
+- The doors do not open. The Mame's gullwing doors are drawn as cut lines and a hinge pad, as the Tempesta's are.
+- The page's description in index.html counts twenty-two cars.
+
 ## Daikoku pier (task 45, part D)
 - Daikoku pier (大黒ふ頭, `di` 8, road `daikoku`, js/daikoku.js) hangs on the Wangan line: 2.5 km of road of its own, one way
   round. Free roam and its own events only, campaign only, never in casual mode.
@@ -42,6 +77,10 @@ Newest part: lessons and How to play, a clean screen while driving, the race map
 `main` as of commit 072037a (fewer chases, the police garage, the sound that broke off, Follow the sound) is merged into the branch `claude/festive-rubin-7bjxoy`, which has besides it the hot pursuit races (task 54 part C) and the three imports (task 53 part D); those two are not on `main`. Run with everything in: `tools/check.sh quick`, casual 0.0 in 18 frames, Node car (19 cars, 335 checks), chase, patrol, force, city, legend, soundload, wanted, messages, takedown, rewind, replay, seasons, stamps, nightly, lot, cups, places, net, history, meetsave; in the game `page/pursuitrace.js PART=rules`, `page/chase.js PART=flow`, `page/police.js WHAT=notice`, `page/force.js PART=tools` and `cars`, `page/rewind.js PART=exact ONLY=pursuit`, `page/wanted.js PART=flow`. The wanted test looked for tonight's line, which is only there on some dates: it now runs on a fixed one. A pursuit race has its own police (js/hotrace.js): the new Pursuit Special, unmarked car, tracker and engine lock are not in it.
 
 Then Daikoku pier (task 45 part D), on this branch only. Run with it in, all passing: check.sh quick, casual 0.0 in 18 frames, Node car, places, net, ramps, meetsave, gymkhana, patrol, stamps, zones, cats, taxi, seasons, legend, chase, wanted, nightly; in the game `page/daikoku.js PART=way` twice and `page/meet.js MEETID=meet-roof`. One frame of building the pier took 84.5 ms there (limit 50), with other browsers on the machine; on the part's own branch it was 29.5 and 43.9 ms: to be measured again on a quiet machine. `tools/leadline.mjs` fails three rows, `daikoku` among them (the guidance line jumps up to 2.5 m as a turn round begins in the loop).
+
+Then the last three cars and their rival (task 53 part E), on this branch only. Run with them in, all passing: check.sh quick (19,507 slide checks, all twenty-two cars), casual 0.0 in 18 frames, Node car (389 checks), lot, wanted, messages, history, chase, dyno, sell 200, slips 300, stamps, cups, seasons, legend, meetsave, places, gymkhana, patrol, nightly; 1,600 saves read back whole (`reads` over sell and wanted; over taxi it looks at none); in the game `car.mjs browser oni mame`, the dealer at 390x844, `page/pursuitrace.js PART=rules`, `tools/gps.mjs`. The map test found two faults, both put right: since Daikoku pier the full map opened on the whole of the big map, with the city as a heap of pins in one corner (its slip roads were not taken for far roads), and the driving school's row read "undefined". The same test allowed ten presses of Page Down in a list that is now 134 rows long (a sixth of the rows now) and clicked where a new pin stands. In the pursuit test one rival stood level with the player at the line; it starts further back.
+
+Then more kinds of police (task 54 part D), on this branch only. Run with them in, all passing: check.sh quick, casual 0.0 in 18 frames, Node car, chase, patrol, force, wanted, takedown, rewind, replay, city, stamps, nightly; in the game `page/police.js WHAT=units RUNS=2`, `page/force.js PART=menu`, `page/pursuitrace.js PART=rules`, `page/chase.js PART=flow`. What to watch: downtown at heat 5 the test driver, who holds his lane against everything, got away 4 times in 36 (10 before); one who listens to the calls 6 times. Chance alone moves such a share by about 12 points. How often a chase begins was not touched.
 
 ## Hot pursuit races (task 54 part C)
 Joined on 30 December 2026 (session branch only). Run on the joined build: `tools/check.sh quick`, `FAST=1 node tools/car.mjs` (19 cars, 335 checks, 0 failed), Node patrol, chase, wanted, messages, takedown, rewind, replay, seasons, legend, nightly, dawn, stamps, lot, cups, ghost, places, net; `page/pursuitrace.js PART=rules` (all ok), `page/chase.js PART=flow` (0 failed), `page/rewind.js PART=exact ONLY=pursuit TIMES=5` (all passed), casual mode 18 pictures at 0.0. Two things were put right in tests at the join: tools/patrol.mjs took every event with `late` for its own pack of seven (it failed on the live build already), and the rules test wanted a pulled-over rival under 0.5 m/s after six seconds, where the joined build has 0.9 (nose to tail with the police car they creep on; under 0.5 after eight). `node tools/notes.mjs` prints 1 WRONG ("money, fans and medals as without them"), as it does on the live build: not looked into. Not run on the joined build: the rates, and everything the list below says was not run.

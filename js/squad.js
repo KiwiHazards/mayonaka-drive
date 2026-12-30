@@ -1,7 +1,8 @@
 // The police cars: a boxy black and white patrol saloon and a low interceptor. Built from the same shells, lamps and glow as the traffic in cars.js,
-// which lends its tools as K. The two newer ones are in squad-fast.js. Their red roof bars use the "indicator" lamp: update({siren}) lights the left half when below zero, the right half above.
+// which lends its tools as K. The two newer ones are in squad-fast.js, the heavy unit and the white bike in squad-heavy.js. Their red roof bars use the "indicator" lamp: update({siren}) lights the left half when below zero, the right half above.
 import { lin } from './kit.js';
 import { fast } from './squad-fast.js';
+import { odd } from './squad-heavy.js';
 
 const PI = Math.PI,
   RED = [1, 0.035, 0.03],
@@ -224,8 +225,13 @@ export function squad(K) {
     },
     glow: () => carGlow({ x: 0.64, y: 0.52, zf: -2.24, zr: 2.2, extra: wash }),
   });
-  // 0 patrol car, 1 interceptor, 2 pursuit special, 3 unmarked
-  return [patrol, swift, ...fast(K, { RED, white, black, lamp, word, rear, wash })];
+  // 0 patrol car, 1 interceptor, 2 pursuit special, 3 unmarked, 4 heavy unit, 5 white bike
+  return [
+    patrol,
+    swift,
+    ...fast(K, { RED, white, black, lamp, word, rear, wash }),
+    ...odd(K, { RED, white, black, lamp, word, bar, wash }),
+  ];
 }
 /** Where fx.js finds the wheels and lamps of each */
 export const SQUAD_SPECS = {
@@ -233,6 +239,8 @@ export const SQUAD_SPECS = {
   Interceptor: spots(0.77, -1.32, 1.22, 0.66, 0.68, 2.2, 0.64, 0.52, -2.24),
   'Pursuit Special': spots(0.8, -1.36, 1.24, 0.66, 0.65, 2.18, 0.7, 0.42, -2.34),
   Unmarked: spots(0.76, -1.43, 1.33, 0.64, 0.73, 2.38, 0.67, 0.62, -2.42),
+  'Heavy unit': spots(0.8, -1.4, 1.42, 0.79, 0.95, 2.44, 0.64, 0.91, -2.34),
+  'White bike': spots(0.02, -0.8, 0.72, 0.06, 0.75, 0.98, 0.03, 0.9, -0.86),
 };
 function spots(x, zf, zr, tx, ty, tz, hx, hy, hz) {
   return {

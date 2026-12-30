@@ -35,6 +35,7 @@ export const BOARD_LINES = {
     'You are over my name now. I poured one for you and drank it myself.',
   ],
   kuga: ['Kuga. The customs men had your sum pinned up beside the kettle.', 'It is above mine. I only ever ran from them with paperwork.'],
+  natsuki: ['Shirase. I read the board aloud from habit. Your name came before mine.', 'I have written it down. Caution, does not stop.'],
   sayo: [
     'It is Sayo. I saw the lamps turning far away and knew it was you.',
     'Your name is above mine now. The night felt less empty for it.',

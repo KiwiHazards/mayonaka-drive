@@ -4671,7 +4671,7 @@ export function createTraffic() {
   all.squad = () =>
     (all.police ||= squad({
       ...{ kind, sedan, Shell, smallCar, carGlow, pool, pad, panel, both, span, curve },
-      ...{ A, atlas, Atlas, LAMP, CHROME, WHITE, AMBER, RUB },
+      ...{ A, atlas, Atlas, LAMP, CHROME, WHITE, AMBER, RUB, Mesher, blob, limb },
     }));
   all.black = () =>
     (black ||= blackCars({ kind, smallCar, sedan, carGlow, A, atlas, span, both, pad, pool, CHROME, RUB, LAMP, RED, AMBER }));

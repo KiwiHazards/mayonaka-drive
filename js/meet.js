@@ -115,6 +115,12 @@ const TALK = {
     'Slow in, and then do not change your mind. That is the whole car.',
     'A Falkner. Then you have met the back of it too.',
   ),
+  natsuki: talk(
+    'Evening. Mind the mud flaps. They are the only soft part of the car.',
+    'You came past before I had turned the page. Nobody does that.',
+    'I have your line written down now. Page nine, in pencil.',
+    'An Oni. Then you know about four thousand. Welcome.',
+  ),
   sayo: talk(
     'Stay a while. The moon is doing something.',
     'I have been thinking about that corner all week.',

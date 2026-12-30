@@ -6,6 +6,7 @@ import { areas as tips } from './stash.js';
 import { pawNear, onMap as catsOnMap, has as hasCat } from './cats.js';
 import { ZONES, gates, starsOf, unit } from './zones.js';
 import { createTurn, createMapLine } from './leadline.js';
+import { isFar } from './places.js';
 
 const SVGNS = 'http://www.w3.org/2000/svg';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -98,7 +99,9 @@ const boundsOf = (keep, from = -Infinity, to = Infinity) => {
       }
   return { x0, y0, x1, y1 };
 };
-const TOWN = boundsOf(id => !ROAD[id].far), // the city, the ring and the pass: what the map has always shown
+/** Is this road out on the big map? The slip roads of a far place are, too, though they are no far road themselves */
+const outside = id => !!ROAD[id] && (!!ROAD[id].far || isFar(ROAD[id].di));
+const TOWN = boundsOf(id => !outside(id)), // the city, the ring and the pass: what the map has always shown
   BOUNDS = boundsOf(() => true), // with the roads of the big map
   // a far road in stretches: the minimap keeps a picture of the one the car is on
   STRETCH = 1400,
@@ -1312,7 +1315,7 @@ export function createGps(kit) {
       if (!w || !ht || !el.isConnected) return;
       el.style.setProperty('--pin', clamp(Math.round(Math.min(w, ht) / 16), 15, 24) + 'px');
       if (!view) {
-        const B = c && ROAD[c.road]?.far ? BOUNDS : TOWN,
+        const B = c && outside(c.road) ? BOUNDS : TOWN,
           z = fitZoom(w, ht, B),
           [r, b] = taken();
         view = { x: (B.x0 + B.x1) / 2 + r / 2 / z, y: (B.y0 + B.y1) / 2 + b / 2 / z, z };
@@ -1622,7 +1625,7 @@ export function createGps(kit) {
         const sub = x.e
           ? `${x.e.boss ? 'Boss duel' : kit.typeName(x.e)} · ${areaOf(x.e)}`
           : x.shop
-            ? `${{ garage: 'Tuning shop', dealer: 'Car dealer', bar: 'Jazz bar', meet: 'Car meet' }[x.shop.kind]} · ${areaOf(x.shop)}`
+            ? `${{ garage: 'Tuning shop', dealer: 'Car dealer', bar: 'Jazz bar', meet: 'Car meet', school: 'Driving school' }[x.shop.kind]} · ${areaOf(x.shop)}`
             : x.zone
               ? `${x.zone.kind === 'drift' ? 'Drift' : 'Speed'} zone · ${areaOf(x.at)}`
               : `Speed trap · ${areaOf(x.trap)}`;
