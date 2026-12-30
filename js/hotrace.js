@@ -10,7 +10,7 @@
 //   from    metres driven when they join
 //   how     'behind': up from behind you, 'parked': dark at the kerb there until the field goes by
 //   heat    [at first, at the end]
-//   blocks  [{ at: metres driven, side: where the gap is, -1 left, 0 middle, 1 right, spikes: a second, wider gap with a strip in it }]
+//   blocks  [{ at: metres driven, side: where the gap is the first time (`sides`), -1 left, 0 middle, 1 right, spikes: a second, wider gap with a strip in it }]
 //   tool    { who: a rival's id }: carries a short pulse and uses it on the police, never on you
 //   heli    the helicopter comes at heat five
 // }
@@ -36,7 +36,7 @@ export const CALLED = 400, // metres before a road block it is called on the rad
   TIGHT = 2.4, // the gap beside spikes
   NICK = 2.4, // seconds slow beside a police car until a rival gives up
   LEFT = 3; // cars at least that they leave in the race, you among them
-const QUEUE = 90, // metres off a road block where the traffic waits
+const QUEUE = 130, // metres off a road block where the traffic waits
   CLEAR = -25, // metres past a road block
   SLOW = 14, // m/s: a rival slower than this can be stopped
   NEAR = 10, // metres along the road that is beside him
@@ -70,6 +70,19 @@ export function layout({ side = 0, spikes }, half, hull = HULL.Patrol) {
     d = side < 0 ? -1 : 1;
   return { cars: [d * (half - WIDE - w / 2), d * (w / 2 + rest - half)], gap: { lat: d * (half - WIDE / 2), wide: WIDE }, easy: null };
 }
+/**
+ * Which side each gap is on the n-th time an event is driven (from 0): as written the first time, somewhere else every time after,
+ * and never twice running in one race. With spikes there are two sides, without there is the middle too
+ */
+export function sides(blocks, n) {
+  let last = null;
+  return blocks.map(b => {
+    let side = b.spikes ? (n % 2 ? -b.side : b.side) : ((b.side + 1 + n) % 3) - 1;
+    if (side === last && !b.spikes) side = side === 1 ? -1 : side + 1;
+    return (last = side);
+  });
+}
+const driven = new Map(); // how often each event has been started since the game was opened
 /** Words for a road block, short enough for a phone */
 export const words = b =>
   b.spikes
@@ -129,8 +142,12 @@ export class HotRace {
       const [di, s] = camp.where(camp.g0 + at);
       return { at, di, s, road: RING[di] };
     };
-    this.blocks = this.hot.blocks.map(b => {
-      const q = spot(b.at);
+    const turn = driven.get(ev.id) || 0,
+      side = sides(this.hot.blocks, turn);
+    driven.set(ev.id, turn + 1);
+    this.blocks = this.hot.blocks.map((data, i) => {
+      const b = { ...data, side: side[i] },
+        q = spot(b.at);
       return { ...b, ...q, ...layout(b, this.half(q.di)) };
     });
     this.wait = spot(this.hot.from);
@@ -506,6 +523,7 @@ export class HotRace {
     const q = this.now,
       gate = this.up && camp.E.S.di === q.di ? q.at - r.gone : 1e9,
       slow = (r.v < SLOW || r.down > 0) && (gate < CLEAR || gate > 60);
+    if (r.miss === 3 && gate < CLEAR) r.miss = 0;
     if (r.miss === 2 && gate < CLEAR) return this.still() > LEFT ? this.nick(r, null) : void (r.miss = 0);
     r.cuff = near && slow && !BOSSES.has(r.r.id) ? r.cuff + dt : max(0, r.cuff - dt * 0.6);
     if (r.cuff > NICK && this.still() > LEFT) this.nick(r, near);
@@ -564,7 +582,8 @@ export class HotRace {
     want = min(want, sqrt(v0 * v0 + 13 * max(0, d - 26)));
     if (d < 46 && abs(r.lat - lane) > (narrow ? 0.5 : 0.9)) want = min(want, 5 + d * 0.3); // not lined up yet
     // nobody waits for ever: a car of theirs knocked into the gap is pushed out of it
-    if (r.wait > 3) r.miss = 1;
+    if (r.wait > 3 && !r.miss) r.miss = 3;
+    if (r.wait > 5) this.open();
     if (r.v < 14 && d < QUEUE) r.sore = max(r.sore || 0, 0.4); // room to move over at a walking pace
     // one at a time: behind whoever is nearer to it
     for (let i = 0; i < this.them.length; i++) {
@@ -578,28 +597,36 @@ export class HotRace {
   /** campaign.js `race`: every police car on this road, for a rival's choice of lane (f: block) or his brakes (see) */
   look(f, r) {
     for (const h of this.camp.hostiles)
-      if (h.on && h.road === this.camp.road && !(r.miss === 1 && h.order.mode === 'hold')) {
+      if (h.on && h.road === this.camp.road && !((r.miss === 1 || r.miss === 3) && h.order.mode === 'hold')) {
         const c = abs(cos(h.psi)),
           q = abs(sin(h.psi));
         f(h.s, h.lat, h.along(), h.length * c + h.width * q, h.width * c + h.length * q);
       }
   }
   /** campaign.js `race`: rival r against the police cars, as `clashes` does it for the traffic */
-  meet(r) {
+  meet(r, dt) {
     const { camp } = this,
       s = camp.local(r.g);
     if (r.towed) return;
     for (const u of this.units) {
       const h = u.h;
       if (!u.busy || !h.on || h.road !== camp.road || abs(h.s - s) > 9) continue;
-      const c = abs(cos(h.psi)),
+      // he has moved this step and they have not (`hunt` comes after the race): where they will be
+      const ds = h.s + (u.still ? 0 : h.along() * dt) - s,
+        c = abs(cos(h.psi)),
         q = abs(sin(h.psi)),
         o = (this.box ||= { v: 0, vl: 0, mass: 0 });
       o.v = h.along();
       o.vl = h.across();
       o.mass = h.spec.mass * (u.still ? 2.2 : 1.1);
-      const k = knock(r, o, h.s - s, h.lat - r.lat, (r.len + h.length * c + h.width * q) / 2, (r.wid + h.width * c + h.length * q) / 2);
+      const long = (r.len + h.length * c + h.width * q) / 2,
+        wide = (r.wid + h.width * c + h.length * q) / 2,
+        into = long - abs(ds),
+        // one who pushes from behind and has worked his nose in: back out, `knock` would take it for door to door
+        deep = !u.still && into > 0.3 && into < 1.6 && wide - abs(h.lat - r.lat) > 0.47 ? into - 0.3 : 0,
+        k = knock(r, o, ds, h.lat - r.lat, long - deep, wide);
       if (!k) continue;
+      h.s += ds < 0 ? -deep : deep;
       camp.takedown.struck(r, k.hit, abs(r.v - h.along()));
       camp.nudge(r, k.a);
       h.s += k.b[0];
@@ -683,7 +710,7 @@ export class HotRace {
       u.h.locate();
     }
     // nobody else in front of it, but nothing disappears before your eyes
-    for (const t of camp.E.traffic) if (t.on && t.s > q.s - 260 && t.s < q.s + 90 && abs(t.s - camp.body.s) > 170) camp.drop(t);
+    for (const t of camp.E.traffic) if (t.on && t.s > q.s - 260 && t.s < q.s + QUEUE && abs(t.s - camp.body.s) > 170) camp.drop(t);
     this.up = 1;
     this.clean = 1;
     this.named = 0;
@@ -712,6 +739,15 @@ export class HotRace {
     this.pair = null;
     this.show();
   }
+  /** Somebody is stuck in it: its cars go after the field, and the road is free */
+  open() {
+    for (const u of this.cars)
+      if (u?.still && u.busy && !u.h.out) {
+        u.still = false;
+        u.pick = 0;
+        u.h.order.mode = 'chase';
+      }
+  }
   /** Over the line, through a gap: over the spikes? r: a rival, or nobody for you */
   cross(q, r) {
     const { camp } = this,
@@ -732,14 +768,14 @@ export class HotRace {
   }
   /** Traffic keeps clear of it: may a car come onto the road at s? (campaign.js) */
   clear(s) {
-    return !this.up || this.camp.E.S.di !== this.now.di || s < this.now.s - 600 || s > this.now.s + 90;
+    return !this.up || this.camp.E.S.di !== this.now.di || s < this.now.s - 600 || s > this.now.s + QUEUE;
   }
   /** The most a car of the traffic may do: they have all heard the radio. Both ways they wait well short of it, so the other half of the road is free */
   held(t) {
     if (!this.up || this.camp.E.S.di !== this.now.di) return 1e9;
     const d = t.s - this.now.s;
-    if (t.dir > 0) return d < -60 && d > -400 ? sqrt(6 * max(0, -QUEUE - d)) : 1e9;
-    return d > 60 ? sqrt(8 * max(0, d - QUEUE)) : 1e9;
+    if (t.dir > 0) return d < -90 && d > -400 ? sqrt(6 * max(0, -QUEUE - d)) : 1e9;
+    return d > 90 ? sqrt(8 * max(0, d - QUEUE)) : 1e9;
   }
 
   // ---------------------------------------------------------------- how it ends

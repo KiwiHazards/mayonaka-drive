@@ -565,6 +565,8 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
   field of `Chaser`, of a unit or of js/heli.js that changes the drive goes into its lists (`CHASER`, `UNIT`, `HELI`, `RIVAL`),
   or `page/rewind.js PART=exact ONLY=pursuit,pursuit5` fails. Chance there only inside `rewind.enter` and `leave`.
 - A block's `at` is metres driven from the start: moving a start spot moves its road blocks. `tools/hotrace.mjs` says when one is near a tunnel.
+- The side of a gap is `sides(blocks, n)` for the n-th start of that event since the page was opened: `side` in js/career.js is the first
+  one only. A test that starts an event twice must read `camp.hot.now.gap`.
 - Nobody is stopped in a gap (`CLEAR`): a rival standing there shuts the road for everybody. The traffic waits `QUEUE` metres off both ways.
 - `own` of the event is how strong its field is: after a change to handling, traffic or pursuit run `PART=rate`. Ten goes are few: the
   podiums of the same build differ by two or three either way with another `SEED`.

@@ -1547,7 +1547,7 @@ export class Campaign {
         if (this.finish != null && r.gone >= this.dist && !r.done) r.done = this.time;
       }
       if (run) this.clashes(r);
-      if (run && this.hot) this.hot.meet(r);
+      if (run && this.hot) this.hot.meet(r, dt);
       const L = this.paths[S.di].len;
       s = this.local(r.g);
       const vis = s > 1 && s < L - 1 && Math.abs(s - b.s) < 700;

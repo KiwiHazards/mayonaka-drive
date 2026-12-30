@@ -47,6 +47,26 @@ for (const e of hot) {
   });
   ok(H.heatAt(h, h.from, dist) === h.heat[0] && H.heatAt(h, dist - 100, dist) === h.heat[1], e.id + ' heat goes from the first to the last');
 }
+// where the gaps are from one go to the next
+for (const e of hot) {
+  const was = e.hot.blocks.map(() => new Set());
+  for (let n = 0; n < 6; n++) {
+    const s = H.sides(e.hot.blocks, n),
+      before = n && H.sides(e.hot.blocks, n - 1);
+    ok(
+      s.every((x, i) => [-1, 0, 1].includes(x) && !(x === 0 && e.hot.blocks[i].spikes)),
+      e.id + ' sides are sides',
+    );
+    if (!n) ok(s.join() === e.hot.blocks.map(b => b.side).join(), e.id + ' the first time as written');
+    else ok(s.filter((x, i) => x !== before[i]).length >= Math.ceil(s.length / 2), `${e.id} go ${n + 1}: somewhere else than last time (${before} then ${s})`);
+    for (let i = 1; i < s.length; i++) ok(s[i] !== s[i - 1] || e.hot.blocks[i].spikes, `${e.id} go ${n + 1}: not twice running (${s})`);
+    s.forEach((x, i) => was[i].add(x));
+  }
+  ok(
+    was.every((x, i) => x.size === (e.hot.blocks[i].spikes ? 2 : 3)),
+    e.id + ' every side in time',
+  );
+}
 // every block's gap, on both widths of road
 const widest = Math.max(...BUY_IDS.map(id => HULL[id][1]));
 for (const half of [7.75, 8.15])

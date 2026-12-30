@@ -60,11 +60,14 @@ const drive = (id, how = who, each) => {
   C.start(id);
   const T = { stand: 0, inside: 0, still: new Map(), nan: 0, blocks: [], block: 0 };
   let steps = 0;
-  while (!res && steps++ < 420 * 60 && C.mode !== 'roam') {
+  while (!res && steps++ < 600 * 60 && C.mode !== 'roam') {
     if (C.mode === 'run') chaser(C, S, { prof, who: how });
     step(1 / 60);
     each?.();
     if (C.mode !== 'run') continue;
+    // yourself, no faster than walking for ten seconds
+    T.me = C.body.speed < 2.5 && C.time > 6 ? (T.me || 0) + 1 / 60 : 0;
+    if (T.me > 10 && !T.stuck) T.stuck = `${id} you at ${C.time.toFixed(0)} s, block ${C.hot.now ? (C.hot.now.at - C.gone).toFixed(0) : '-'} up ${C.hot.up}: ${b0()}`;
     for (const r of C.rivals) {
       const s = C.local(r.g);
       if (!Number.isFinite(r.g + r.lat + r.v)) T.nan++;
@@ -106,6 +109,7 @@ if (part === 'rate') {
       Object.assign(n, { stand: t.stand, inside: t.inside, nan: t.nan });
       all.push(n);
       if (t.why) out.push('  stands: ' + t.why);
+      if (t.stuck) out.push('  stands: ' + t.stuck);
       n.gaps = t.rivals.filter(r => !r.nicked).map(r => Math.round(r.gone - C.gone)).sort((a, b) => b - a);
     }
     const c = f => all.filter(f).length;
@@ -228,7 +232,8 @@ if (part === 'rules') {
           hits = 0,
           name = '';
         const seen = until(
-          () => ((where ||= C.hitCar || !C.hot.clean ? `${(C.gone - q.at).toFixed(1)}: ${b0()}` : ''), (hits = Math.max(hits, C.hitCar || 0, C.hot.clean ? 0 : 9)), (name ||= pops.find(x => x.startsWith('Road block')) || ''), C.gone > q.at + 25),
+          () => (C.gone > q.at - 60 && // what they do to you before that is the chase, not the block
+              ((where ||= C.hitCar || !C.hot.clean ? `${(C.gone - q.at).toFixed(1)}: ${b0()}` : ''), (hits = Math.max(hits, C.hitCar || 0, C.hot.clean ? 0 : 9))), (name ||= pops.find(x => x.startsWith('Road block')) || ''), C.gone > q.at + 25),
           40,
           () => hold(n && n.at - C.gone < 200 ? way.lat : 0, 22),
         );
@@ -290,8 +295,9 @@ if (part === 'rules') {
     C.hot.call = 1e9;
     C.police.start(e.hot.heat[0], 'race');
     let late = 0;
+    const q0 = C.where(C.g0 + q.at)[1];
     until(() => (late++, C.rivals.every(r => r.nicked || r.gone > q.at + 20)), 45, () => hold(5.6, 13));
-    ok(C.rivals.every(r => r.nicked || r.gone > q.at + 20), `${e.id}: the field through the last block after ${(late / 60).toFixed(0)} s, ${C.rivals.filter(r => r.nicked).length} stopped there, ${C.rivals.filter(r => r.flat > 0).length} over the spikes${res ? ', ' + res.why : ''}`);
+    ok(C.rivals.every(r => r.nicked || r.gone > q.at + 20), `${e.id}: the field through the last block after ${(late / 60).toFixed(0)} s, ${C.rivals.filter(r => r.nicked).length} stopped there, ${C.rivals.filter(r => r.flat > 0).length} over the spikes${res ? ', ' + res.why : ''}${C.rivals.map(r => ` ${r.r.id} ${(r.gone - q.at).toFixed(0)},${r.lat.toFixed(1)}>${r.to.toFixed(1)} v${r.v.toFixed(1)}${r.nicked ? ' x' : ''} way ${r.way} miss ${r.miss}`)} police ${C.hostiles.filter(h => h.on).map(h => `${h.order.mode} ${(h.s - C.path.len * 0 - q0).toFixed(1)},${h.lat.toFixed(1)}`)}`);
   }
   // tools: yours work here, one rival has a pulse, and never for you
   {
@@ -337,14 +343,14 @@ if (part === 'shots') {
     C.hot.k = e.hot.blocks.indexOf(q);
     C.hot.call = 1e9;
     C.police.start(e.hot.heat[1], 'race');
-    until(() => q.at - C.gone < back, 40, () => hold(f ?? 0, 24));
+    until(() => q.at - C.gone < back, 40, () => hold(f?.() ?? 0, 24));
     await snap(name);
   };
   for (const e of list) {
     const q = e.hot.blocks[0];
     await look(e.id + '-far', e, q, 110);
     await look(e.id + '-near', e, q, 60);
-    await look(e.id + '-gap', e, q, 22, (q.side || 0) * 6);
+    await look(e.id + '-gap', e, q, 22, () => C.hot.now.gap.lat);
   }
 }
 // ---------------------------------------------------------------- PART=cost
