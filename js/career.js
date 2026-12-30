@@ -2820,7 +2820,7 @@ EVENTS.push(
     2,
     'lone1',
     'pc1',
-    LONE(1, 7700, 'raiden', ['jammer'], [90, 140, 270], 0.6, 'Saitama', '埼玉'),
+    LONE(1, 7700, 'raiden', ['jammer'], [65, 110, 270], 0.6, 'Saitama', '埼玉'),
     'The last tunnel',
     '最後のトンネル',
     "One big V8, once round the ring, then north. After the tunnel they are somebody else's.",
@@ -2852,7 +2852,7 @@ EVENTS.push(
     3,
     'lone2',
     'pc2',
-    LONE(1, 9380, 'inazuma', ['jammer', 'pulse'], [95, 150, 300], 0.45, 'Yamanashi', '山梨'),
+    LONE(1, 9380, 'inazuma', ['jammer', 'pulse'], [60, 100, 300], 0.45, 'Yamanashi', '山梨'),
     'No signal',
     '圏外',
     'They jam the radio, the map and me. You will have to look out of the window.',
@@ -2884,7 +2884,7 @@ EVENTS.push(
     3,
     'join1',
     'pc5',
-    JOIN(0, 9600, [1, 2, 4], ['kirara', 'momo', 'kagero', 'tsubame', 'royale'], {
+    JOIN(0, 9600, [2, 3, 5], ['kirara', 'momo', 'kagero', 'tsubame', 'royale'], {
       own: 0.84,
       grit: 0.36,
       heat: 2,
@@ -2941,7 +2941,7 @@ EVENTS.push(
     4,
     'join2',
     'pc6',
-    JOIN(1, 11200, [2, 3, 5], ['suisei', 'raiden', 'inazuma', 'kamome', 'kagero', 'tengu'], {
+    JOIN(1, 11200, [3, 4, 6], ['suisei', 'raiden', 'inazuma', 'kamome', 'kagero', 'tengu'], {
       own: 0.8,
       grit: 0.5,
       heat: 3,
@@ -2967,7 +2967,7 @@ EVENTS.push(
     5,
     'lone4',
     'pc4',
-    LONE(3, 11750, 'tempesta', ['jammer', 'pulse'], [100, 160, 330], 0.4, 'Kanagawa', '神奈川'),
+    LONE(3, 11750, 'tempesta', ['jammer', 'pulse'], [85, 135, 330], 0.4, 'Kanagawa', '神奈川'),
     'The wedge',
     '楔',
     'A red wedge as wide as the lane, wet road, and the south tunnel at the end of it.',
@@ -3001,7 +3001,7 @@ EVENTS.push(
     5,
     'join3',
     'pc7',
-    JOIN(3, 12840, [2, 4, 6], ['gekko', 'falkner', 'oni', 'tempesta', 'inazuma', 'suisei'], {
+    JOIN(3, 12840, [2, 3, 5], ['gekko', 'falkner', 'oni', 'tempesta', 'inazuma', 'suisei'], {
       own: 0.78,
       grit: 0.5,
       heat: 4,

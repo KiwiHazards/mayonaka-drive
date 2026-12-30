@@ -119,7 +119,7 @@ function responder() {
     way.tick();
     wait -= 1 / 60;
     // stuck: R, as anybody would
-    if (way.still > 4 && wait <= 0) ((wait = 4), way.reset(), C.recover(), way.trip(C.ev.to), pops.push('R pressed'));
+    if (way.still > 4 && wait <= 0) ((wait = 4), way.reset(), C.recover(), way.trip(C.ev.to), pops.push(`R pressed at ${C.road} ${Math.round(b.s / 10) * 10}/${b.lat.toFixed(0)}`));
   };
 }
 function run(sec, f) {
@@ -151,7 +151,8 @@ if (part === 'drive') {
     if (long) ev.times = ev.times.map(() => +long); // how long it really takes
     let trace = [],
       mark = '';
-    const legs = [];
+    const legs = [],
+      at = { road: '', s: 0, t: 0 };
     run((ev.times?.[2] || 480) + 30, () => {
       each?.();
       if (long && C.road !== mark) legs.push(`${(mark = C.road)} ${C.time.toFixed(0)}`);
@@ -160,10 +161,17 @@ if (part === 'drive') {
         still.set(c, t);
         if (!c.it && t > 0 && t < 6 && Math.floor(t * 2) !== Math.floor((t - 1 / 60) * 2)) (c.log ||= []).push(`${c.s.toFixed(1)}/${c.lat.toFixed(1)} psi ${c.psi.toFixed(2)} v${c.speed.toFixed(1)} me ${c.gap.toFixed(0)}${c.sees ? 'S' : ''} slow ${c.slow.toFixed(1)} n ${c.nerve.toFixed(2)}`);
         if (t === 0) c.log = null;
-        if (Math.abs(t - 6) < 0.01) stuck.push((word('LOG', 0) ? (c.log || []).join(' | ') + '\n' : '') + `run ${n} ${c.name} ${c.road} ${c.s.toFixed(0)}/${c.lat.toFixed(1)} psi ${c.psi.toFixed(2)} to ${c.flee?.road} ${c.flee?.s.toFixed(0)}`);
+        if (!c.it && Math.abs(t - 6) < 0.01) stuck.push((word('LOG', 0) ? (c.log || []).join(' | ') + '\n' : '') + `run ${n} ${c.name} ${c.road} ${c.s.toFixed(0)}/${c.lat.toFixed(1)} psi ${c.psi.toFixed(2)} to ${c.flee?.road} ${c.flee?.s.toFixed(0)}`);
         if (!Number.isFinite(c.s + c.lat + (c.it ? c.it.v + c.it.nerve : c.u + c.nerve))) stuck.push('NaN');
       }
-      if (b.speed < 0.6) calls.me = (calls.me || 0) + 1 / 60;
+      if (b.speed < 0.6 && C.mode === 'run') calls.me = (calls.me || 0) + 1 / 60;
+      // eight seconds within ten metres: who else is there
+      if (C.road !== at.road || Math.abs(b.s - at.s) > 10 || C.mode !== 'run') ((at.road = C.road), (at.s = b.s), (at.t = C.time));
+      if (at.t && C.mode === 'run' && C.time - at.t > 8) {
+        at.t = 0;
+        const by = [...D.traffic().filter(t => t.on && (t.road ?? C.road) === C.road), ...C.hostiles.filter(h => h.on && h.road === C.road), ...C.rivals.map(r => r.mark || r)].map(o => [(o.s - b.s).toFixed(0), o.lat?.toFixed(1), o.lane != null ? 'traffic' : o.it ? (o.done ? 'stopped' : 'racer') : 'police']).filter(o => Math.abs(o[0]) < 14);
+        stuck.push(`run ${n}, eight seconds in one place at ${C.time.toFixed(0)} s, ${C.road} ${b.s.toFixed(0)}/${b.lat.toFixed(1)}: ${by.map(o => o.join(' ')).join(' ; ')}`);
+      }
       return C.mode !== 'run';
     });
     for (const p of pops) calls[p] = (calls[p] || 0) + 1;
@@ -176,6 +184,36 @@ if (part === 'drive') {
     C.roam();
   }
   out.push(`WON ${res.filter(r => r.won).length} of ${runs}, ${who}, ${['gold', 'silver', 'bronze', 'lost'].map(m => m + ' ' + res.filter(r => r.medal === m).length).join(', ')}, stopped ${(res.reduce((a, r) => a + r.n, 0) / runs).toFixed(1)}, times ${res.filter(r => r.won).map(r => r.t.toFixed(0)).sort((a, z) => a - z).join(' ')}`, ...stuck);
+}
+if (part === 'cost') {
+  // draw calls of whole frames over an event, the field, the police and the traffic about
+  const r = D.pipe.r,
+    draw = r.render;
+  let calls = 0;
+  r.render = (scene, cam) => {
+    const c = r.info.render.calls;
+    draw.call(r, scene, cam);
+    calls += r.info.render.calls - c;
+  };
+  for (const id of word('ID', 'join3+lone4+call4').split('+')) {
+    begin(id);
+    const each = C.ev.duty === 'call' ? responder() : ringer();
+    let most = 0,
+      at = '',
+      n = 0,
+      k = 0;
+    run(+word('SECS', 100), () => {
+      each();
+      if (k++ % 150 || C.mode !== 'run') return false;
+      D.rig.snap = true;
+      D.frame(0.016, false);
+      calls = 0;
+      D.frame(0.016, false);
+      n++;
+      if (calls > most) ((most = calls), (at = `${C.road} ${b.s.toFixed(0)}, ${C.hostiles.filter(h => h.on).length} police cars or runaways, ${C.rivals.length} racers`));
+    });
+    ok(`${id}: draw calls`, most > 50 && most <= 550, `${most} at most in ${n} frames, at ${at}`);
+  }
 }
 if (part === 'shots') {
   // stills with the real HUD. W, H and TOUCH from the environment
@@ -453,7 +491,7 @@ if (part === 'tools' || part === 'rules') {
     ok('too late is lost', C.mode === 'done' && !C.result.medal);
     C.roam();
     // join: as many as you stop
-    for (const [stop, medal] of [[0, null], [2, 'silver'], [5, 'gold']]) {
+    for (const [stop, medal] of [[1, null], [3, 'silver'], [5, 'gold']]) {
       delete done.join1;
       begin('join1');
       C.read = still;

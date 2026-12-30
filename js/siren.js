@@ -1,6 +1,6 @@
 // Traffic makes room for a siren: drivers ahead of one pull over to their kerb and slow down, those at a crossing let it by first.
 // True for every police car that is after somebody, and for yours on a patrol. Asked by js/campaign.js for the ring and by js/city.js downtown.
-// Not in the hot pursuit races: they were balanced without it, and there the police are on the tape of js/rewind.js.
+// Not in the hot pursuit races and "Shake them": they were balanced without it, and in a race the police are on the tape of js/rewind.js.
 // Nothing is drawn by chance in here and nothing is made while driving.
 const { abs, max } = Math;
 
@@ -27,7 +27,7 @@ const add = (road, s, v) => {
 export function listen(camp) {
   n = 0;
   const j = camp.job?.patrol ? camp.job : null;
-  if (camp.hot && !j) return;
+  if (camp.ev && !j) return;
   if (j ? camp.mode !== 'run' || j.over : camp.police.state !== 'chase') return;
   hear = j || camp.E.S.di > 2 ? HEAR : LATE;
   if (j?.known) add(camp.road, camp.body.s, camp.body.along());
