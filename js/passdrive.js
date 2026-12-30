@@ -187,6 +187,8 @@ function hillRoad(path, half, grade, end, snow = () => 0) {
 }
 const THE_PASS = hillRoad(path, half, grade, END),
   others = new Map(); // the two-lane roads of the big map (`narrow` in js/farroad.js), each made for its first duel
+/** Where that line lies across Tsukimi Pass at s */
+export const lineAt = s => THE_PASS.line[THE_PASS.slot(s)];
 /** The road of a duel in district di, or null where rivals drive another way */
 export function duelRoad(di) {
   const far = farOf(di);
