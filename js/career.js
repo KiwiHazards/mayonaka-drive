@@ -2508,7 +2508,7 @@ EVENTS.push(
     2000000,
     1350,
     {
-      own: 0.83,
+      own: 0.88,
       from: 900,
       how: 'behind',
       heat: [2, 3],
@@ -2560,7 +2560,7 @@ EVENTS.push(
     3500000,
     2100,
     {
-      own: 0.66,
+      own: 0.64,
       from: 700,
       how: 'behind',
       heat: [3, 4],
@@ -2586,7 +2586,7 @@ EVENTS.push(
     4300000,
     2700,
     {
-      own: 0.58,
+      own: 0.53,
       from: 900,
       how: 'behind',
       heat: [2, 5],

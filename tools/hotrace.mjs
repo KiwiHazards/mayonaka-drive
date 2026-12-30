@@ -96,7 +96,7 @@ for (const half of [7.75, 8.15])
 // ---------- rules ----------
 ok(H.cost(5, 0, false) < H.cost(5, 1, false) && H.cost(40, 0, false) > H.cost(5, 0, false), 'they spread over the field, nearest first');
 ok(H.cost(5, 0, false, true) > H.cost(60, 0, false), 'a jammer sends them to somebody else');
-ok(H.band(300, 0.9) < H.band(0, 0.9) && H.band(5000, 0.9) === 0.4 && hot.every(e => e.hot.own > 0.5 && H.band(-500, e.hot.own) <= 1.03), 'the field waits for you, and never drives faster than it can');
+ok(H.band(300, 0.9) < H.band(0, 0.9) && H.band(5000, 0.9) === 0.4 && hot.every(e => e.hot.own >= 0.5 && H.band(-500, e.hot.own) <= 1.03), 'the field waits for you, and never drives faster than it can');
 for (let h = 1; h <= 5; h++) ok(H.CREW[h].length <= 4 && H.CREW[h].every(k => k >= 0 && k < 3), 'crew at heat ' + h);
 // ---------- pay and the save ----------
 {

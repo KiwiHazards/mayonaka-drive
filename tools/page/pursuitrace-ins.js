@@ -58,10 +58,9 @@ const drive = (id, how = who, each) => {
   const e = EVENTS.find(x => x.id === id);
   dress(e);
   C.start(id);
-  if (!window.HK) { window.HK = 1; const M0 = Object.getPrototypeOf(C.hot).meet; Object.getPrototypeOf(C.hot).meet = function (r, dt) { const near = this.units.find(u => u.busy && Math.abs(u.h.s - this.camp.local(r.g)) < 6 && Math.abs(u.h.lat - r.lat) < 2); const a = near && +(near.h.s - this.camp.local(r.g)).toFixed(3); M0.call(this, r, dt); if (near) (window.MEET ||= {})[r.r.id] = [a, +(near.h.s - this.camp.local(r.g)).toFixed(3), +this.camp.time.toFixed(3)]; }; }
   const T = { stand: 0, inside: 0, still: new Map(), nan: 0, blocks: [], block: 0 };
   let steps = 0;
-  while (!res && steps++ < 420 * 60 && C.mode !== 'roam') {
+  while (!res && steps++ < 600 * 60 && C.mode !== 'roam') {
     if (C.mode === 'run') chaser(C, S, { prof, who: how });
     step(1 / 60);
     each?.();
@@ -76,6 +75,11 @@ const drive = (id, how = who, each) => {
       const q = r.v < 2 && C.time > 4 ? (T.still.get(r) || 0) + 1 / 60 : 0;
       T.still.set(r, q);
       T.stand = Math.max(T.stand, q);
+      if (q > 0.5 && Math.round(q * 60) % 60 === 0) {
+        const u = C.hot.units.filter(u => u.busy && u.h.on && Math.abs(u.h.s - s) < 25);
+        (T.log ||= []).push(`${C.time.toFixed(0)} ${r.r.id} q${q.toFixed(0)} lat ${r.lat.toFixed(1)}>${r.to.toFixed(1)} vl ${r.vl.toFixed(2)} v ${r.v.toFixed(2)} let ${(r.let || 0).toFixed(1)} cuff ${r.cuff.toFixed(1)} stun ${(r.stun || 0).toFixed(1)} down ${(r.down || 0).toFixed(1)} : ` + u.map(({ h, prey, with: w, still }) => `[${(h.s - s).toFixed(1)},${h.lat.toFixed(1)} psi ${h.psi.toFixed(2)} v${h.speed.toFixed(1)} prey ${prey} with ${w} still ${still} out ${h.out} dead ${(h.dead || 0).toFixed(1)} kerbed ${h.kerbed} hold ${h.order.mode} top ${h.order.top}]`).join(' '));
+        if (q > 6) T.keep = T.log.slice(-9);
+      }
       if (q > 8 && !T.why) {
         const q = C.hot.now,
           near = (l, f) => l.filter(h => h.on && Math.abs(h.s - s) < 25).map(f).join(' ');
@@ -85,13 +89,7 @@ const drive = (id, how = who, each) => {
         if (h.on && h.road === C.road) {
           const c = Math.abs(Math.cos(h.psi)),
             k = Math.abs(Math.sin(h.psi));
-          if (Math.abs(h.s - s) < (r.len + h.length * c + h.width * k) / 2 - 0.5 && Math.abs(h.lat - r.lat) < (r.wid + h.width * c + h.length * k) / 2 - 0.5) {
-            T.inside++;
-            const u = C.hot.units.find(u => u.h === h), key = `${r.r.id}${r.nicked ? ' nicked' : ''}${r.down > 0 ? ' down' : ''} with ${u.with ? 1 : 0} still ${u.still} mode ${h.order.mode} out ${!!h.out} kerbed ${!!h.kerbed} block ${C.hot.now ? Math.round((C.hot.now.at - r.gone) / 20) * 20 : '-'}`;
-            const o = ((window.INS ||= {})[key] ||= { n: 0, first: `t ${C.time.toFixed(1)} rv ${r.v.toFixed(1)} hv ${h.speed?.toFixed(1)} psi ${h.psi.toFixed(2)} ds ${(h.s - s).toFixed(1)} dl ${(h.lat - r.lat).toFixed(1)}` });
-            o.n++;
-            if ((window.TR ||= []).length < 24) TR.push(`${C.time.toFixed(3)} rlen ${r.len} hlen ${h.length} off ${h.off} rs ${s.toFixed(2)} hs ${h.s.toFixed(2)} into ${((r.len + h.length * c + h.width * k) / 2 - Math.abs(h.s - s)).toFixed(2)} ylap ${((r.wid + h.width * c + h.length * k) / 2 - Math.abs(h.lat - r.lat)).toFixed(2)} | meet ${JSON.stringify(window.MEET)}`);
-          }
+          if (Math.abs(h.s - s) < (r.len + h.length * c + h.width * k) / 2 - 0.5 && Math.abs(h.lat - r.lat) < (r.wid + h.width * c + h.length * k) / 2 - 0.5) T.inside++;
         }
     }
   }
@@ -116,6 +114,7 @@ if (part === 'rate') {
       Object.assign(n, { stand: t.stand, inside: t.inside, nan: t.nan });
       all.push(n);
       if (t.why) out.push('  stands: ' + t.why);
+      if (t.keep) out.push(...t.keep.map(x => '    ' + x));
       if (t.stuck) out.push('  stands: ' + t.stuck);
       n.gaps = t.rivals.filter(r => !r.nicked).map(r => Math.round(r.gone - C.gone)).sort((a, b) => b - a);
     }
@@ -397,6 +396,4 @@ if (part === 'cost') {
       out.push(`${e.id} block ${i + 1}: ${all} with ${there} police${e.hot.heli ? ', helicopter' : ''} and ${C.rivals.length} rivals, ${frame()} without`);
     }
 }
-
-out.push(...Object.entries(window.INS || {}).sort((a, b) => b[1].n - a[1].n).slice(0, 9).map(([k, o]) => `  INS ${o.n} ${k} | ${o.first}`));
 return out.join('\n');

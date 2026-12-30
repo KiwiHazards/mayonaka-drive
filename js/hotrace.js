@@ -113,7 +113,7 @@ const UNIT = { num: ['lit', 'prey', 'pick', 'with', 'fooled'], bool: ['busy', 't
   MINE = ['phase', 'k', 'up', 'clean', 'call', 'bd', 'named', 'passT', 'beat'],
   WIRE = ['on', 'held'],
   REPORT = ['t', 'top', 'out', 'blocks', 'spikes', 'cost', 'heat'],
-  RIVAL = ['cuff', 'nicked', 'flat', 'zap', 'way', 'miss', 'bd', 'towed', 'haz', 'kerbed', 'wait'];
+  RIVAL = ['cuff', 'nicked', 'flat', 'zap', 'way', 'miss', 'bd', 'towed', 'haz', 'kerbed', 'wait', 'let'];
 
 export class HotRace {
   constructor(camp, ev) {
@@ -136,7 +136,7 @@ export class HotRace {
     });
     this.them = [null, ...camp.rivals].map(r => ({ r, T: { road: RING[0], s: 0, lat: 0, dir: 1, v: 0 }, n: 0 }));
     for (const r of camp.rivals)
-      Object.assign(r, { cuff: 0, nicked: 0, flat: 0, zap: 6, way: 0, miss: 0, bd: 0, towed: 0, kerbed: 0, wait: 0 });
+      Object.assign(r, { cuff: 0, nicked: 0, flat: 0, zap: 6, way: 0, miss: 0, bd: 0, towed: 0, kerbed: 0, wait: 0, let: 0 });
     // where everything stands: a place on the loop does not change
     const spot = at => {
       const [di, s] = camp.where(camp.g0 + at);
@@ -411,7 +411,7 @@ export class HotRace {
       for (let i = 0; i < this.them.length; i++) {
         if (!this.running(i)) continue;
         const x = this.them[i],
-          c = cost(this.gone(i) - at, x.n - (u.prey === i ? 1 : 0), u.prey === i, !i && camp.tools.jam > 0);
+          c = cost(this.gone(i) - at, x.n - (u.prey === i ? 1 : 0), u.prey === i, !i && camp.tools.jam > 0) + (x.r?.let > 0 ? 400 : 0);
         if (c < best) {
           best = c;
           who = i;
@@ -500,6 +500,7 @@ export class HotRace {
   rival(r, dt) {
     const { camp } = this;
     if (r.zap > 0) r.zap -= dt;
+    if (r.let > 0) r.let -= dt;
     if (r.flat > 0) r.flat -= dt;
     if (r.nicked) {
       if (!r.towed && abs(r.gone - camp.gone) > 420) r.towed = 1;
@@ -525,8 +526,12 @@ export class HotRace {
       slow = (r.v < SLOW || r.down > 0) && (gate < CLEAR || gate > 60);
     if (r.miss === 3 && gate < CLEAR) r.miss = 0;
     if (r.miss === 2 && gate < CLEAR) return this.still() > LEFT ? this.nick(r, null) : void (r.miss = 0);
-    r.cuff = near && slow && !BOSSES.has(r.r.id) ? r.cuff + dt : max(0, r.cuff - dt * 0.6);
-    if (r.cuff > NICK && this.still() > LEFT) this.nick(r, near);
+    r.cuff = near && slow ? r.cuff + dt : max(0, r.cuff - dt * 0.6);
+    if (r.cuff < NICK) return;
+    if (this.still() > LEFT && !BOSSES.has(r.r.id)) return this.nick(r, near);
+    // a boss, or one of the last three: he slips out, and they look for somebody else
+    r.cuff = 0;
+    r.let = 8;
   }
   /** Cars still in the race */
   still() {
@@ -573,7 +578,7 @@ export class HotRace {
     const d = q.at - r.gone;
     if (d < -3 || d > 260) return want;
     const v0 = EASE[q.easy && !r.way ? 1 : 0];
-    const over = (r.way ? q.easy : q.gap).lat > -3.5; // to a side where no traffic waits: at once
+    const over = (r.way ? q.easy : q.gap).lat > 0; // to the side where no traffic waits: at once
     if (d > QUEUE - 12 && !over) return min(want, sqrt(v0 * v0 + 13 * (d - 26))); // round the traffic that waits, first
     const way = r.way ? q.easy : q.gap,
       narrow = q.easy && !r.way,
@@ -583,7 +588,7 @@ export class HotRace {
     if (d < 46 && abs(r.lat - lane) > (narrow ? 0.5 : 0.9)) want = min(want, 5 + d * 0.3); // not lined up yet
     // nobody waits for ever: a car of theirs knocked into the gap is pushed out of it
     if (r.wait > 3 && !r.miss) r.miss = 3;
-    if (r.wait > 5) this.open();
+    if (r.wait > 3.5) this.open();
     if (r.v < 14 && d < QUEUE) r.sore = max(r.sore || 0, 0.4); // room to move over at a walking pace
     // one at a time: behind whoever is nearer to it
     for (let i = 0; i < this.them.length; i++) {
