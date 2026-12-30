@@ -1,6 +1,6 @@
 // PORT=8123 node tools/page.mjs OUT page/far.js PART=drive|memory|shots [SPEED=60] [TIMES=10] [SEED=1]
 // A place of the big map (the Chuo Expressway, di 6). drive: out of Shinjuku by the west tunnel while it is built a few
-// milliseconds a frame, to its far end and back in traffic: bad values, leaving the road, hits, what changes in the tunnel,
+// milliseconds a frame, to its far end (open since the Tama valley; this drive turns round before it) and back in traffic: bad values, leaving the road, hits, what changes in the tunnel,
 // draw calls, the longest frame of building. memory: in and out TIMES times: what is on the graphics card must stay level.
 const N = await import('/js/net.js'),
   PL = await import('/js/places.js'),
@@ -11,6 +11,7 @@ const part = 'PART',
   pace = +'SPEED' || 45,
   times = +'TIMES' || 10,
   FAR = 6,
+  SHUT = 372, // where its far end is shut in an event (PLACE.shut in js/chuodo.js); open on a free drive: tools/page/tama.js drives on
   out = [],
   r = D.pipe.r;
 r.info.autoReset = false;
@@ -51,8 +52,8 @@ function watch() {
   if (D.places.busy || ms > 0.5) ((longest = Math.max(longest, ms)), tends++);
   if (![b.s, b.lat, b.u, b.w, b.r, b.psi, S.pitch, S.roll].every(Number.isFinite)) bad++;
   if (S.di === FAR) {
+    if (N.streets.ramps === false && b.s - b.reach(-1, 0) < SHUT - 0.05) outside++;
     if (Math.abs(b.lat) + b.reach(0, Math.sign(b.lat)) > far.half(b.s) + 0.12) outside++;
-    if (b.s - b.reach(-1, 0) < far.from - 0.05) outside++;
     const T = D.traffic().filter(t => t.on);
     most = Math.max(most, T.length);
     for (const [i, t] of T.entries()) {
@@ -93,8 +94,8 @@ function driver(dir, v0, want) {
     const e = Math.atan2(Math.sin(b.psi - face), Math.cos(b.psi - face)),
       closing = Math.max(0, b.speed - v),
       speed = g < 40 + (closing * closing) / 10 ? Math.min(v0, Math.max(0, v + (g - 14) * 0.6)) : v0,
-      // the road ends in a wall out there
-      stop = f?.from != null && dir < 0 ? Math.sqrt(Math.max(0, 2 * 7 * (b.s - f.from - 14))) : 999,
+      // this driver turns round where the blocks stand in an event
+      stop = S.di === FAR && dir < 0 ? Math.sqrt(Math.max(0, 2 * 7 * (b.s - SHUT - 14))) : 999,
       aim = Math.min(speed, stop);
     return Object.assign(inp, {
       steer: Math.max(-1, Math.min(1, -e * 2.5 + Math.max(-0.5, Math.min(0.5, (at(lane) - b.lat) * 0.25)) * dir + C.path.curve(b.s) * dir * 40)),
@@ -177,9 +178,9 @@ if (part === 'drive') {
       cost('crest');
       until(() => b.s < 1000);
       cost('long hill');
-      const t2 = until(() => b.s < far.from + 40 && b.speed < 1.5, 300);
+      const t2 = until(() => b.s < SHUT + 40 && b.speed < 1.5, 300);
       cost('far end');
-      out.push(`to the far end: ${t2}s more, stopped ${(b.s - far.from).toFixed(1)} m from the wall, height ${C.path.y(b.s).toFixed(1)} m`);
+      out.push(`to the far end: ${t2}s more, stopped ${(b.s - SHUT).toFixed(1)} m from where the blocks stand in an event, height ${C.path.y(b.s).toFixed(1)} m`);
       await snap('end');
       // and back
       b.place(b.s + 10, -2.1, 0, 0);

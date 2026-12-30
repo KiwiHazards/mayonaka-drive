@@ -409,6 +409,7 @@ export function landSample() {
 const BIG = 40, // squares of the far ground, and into how many each is cut beside the road
   CUT = 4;
 /** The ground beside the road from a to b: far squares 40 m wide, near ones 10. done: a set shared by all parts, so that no square is laid twice */
+const DIAG = (BIG / CUT) * 1.42; // from corner to corner of the smallest square
 export function* ground(add, a, b, done) {
   const mat = landMaterial(),
     fine = new Set(),
@@ -457,7 +458,9 @@ export function* ground(add, a, b, done) {
         const p = path.at(s),
           side = (x - p.x) * cos(p.a) + (z - p.z) * sin(p.a) < 0 ? -1 : 1;
         const out = d - half(s, side);
-        if (out < (wall(s, side) > 0.35 ? 8.6 : 3.2)) v[1] = min(h, p.y - 2.4);
+        const steep = max(wall(s - 14, side), wall(s, side), wall(s + 14, side)) > 0.35;
+        if (out < (steep ? 8.6 : 3.2)) v[1] = min(h, p.y - 2.4);
+        else if (steep && out < DIAG - 0.5) v[1] = min(h, p.y - 2.4 + (2.4 * DIAG) / (DIAG - out + 0.3)); // its slope down to the next corner must not come out through the wall
         else if (out < 8.6) v[1] = h - 0.35; // the verge lies over it there
       }
       cache.set(k, v);

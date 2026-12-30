@@ -1,4 +1,4 @@
-// PORT=8123 node tools/page.mjs OUT page/tama.js PART=way|drive|memory|crossing|events|shots [SPEED=16] [TIMES=5] [ONLY=] [SEED=1] CARS=stick|keys
+// PORT=8123 node tools/page.mjs OUT page/tama.js PART=way|drive|memory|crossing|events|card|shots [SPEED=16] [TIMES=5] [ONLY=] [SEED=1] CARS=stick|keys
 // (give every argument). The Tama valley (di 9). way: in from the Chuo Expressway and out to the city, in and out by the Chuo
 // as well, TIMES speeds and three step sizes, every step measured: bad values, outside the road, a break in place, heading,
 // height or camera; both ends shut in an event. drive: the whole road both ways in traffic at SPEED, and all ten cameras
@@ -673,6 +673,40 @@ if (part === 'events') {
   out.push(sum(), `hits ${st.hits}, cars in one another ${st.overlap}, in the train ${st.inTrain}`, ...notes);
 }
 
+if (part === 'card') {
+  // the place's name on the way in: the first time only, and never over the middle
+  C.traffic = C.ramps.traffic = () => {};
+  for (const [road, s, lat, dir] of [
+    ['tama', 13150, 2.1, -1],
+    ['chuodo', 5600, 2.1, -1],
+    ['wangan', 1200, -2.1, 1],
+    ['daikoku', 300, -2.1, 1],
+    ['tama', 9000, 2.1, -1],
+  ]) {
+    seat(road, s, lat, 16, dir);
+    all();
+    C.read = () => (keep(lat, 16, dir), inp);
+    for (let i = 0; i < 40; i++) tick();
+    D.menu().hud?.(1);
+    const e = document.getElementById('placecard'),
+      q = e && !e.hidden ? e.getBoundingClientRect() : null;
+    e?.getAnimations().forEach(a => ((a.currentTime = 1200), a.pause()));
+    D.frame(0.016, false);
+    // what else stands there
+    const under = q
+      ? [...document.querySelectorAll('#menus *, #stage button, #stage canvas')].filter(o => {
+          if (e.contains(o) || o.contains(e) || o.id === 'gl' || !o.checkVisibility?.({ opacityProperty: true, visibilityProperty: true })) return false;
+          const w = o.getBoundingClientRect();
+          return w.width && w.width < innerWidth * 0.8 && w.right > q.left && w.left < q.right && w.bottom > q.top && w.top < q.bottom;
+        })
+      : [];
+    out.push(`${road}: ${q ? `"${e.innerText.replace(/\n/g, ' / ')}" ${[q.left, q.top, q.right, q.bottom].map(Math.round)} of ${innerWidth} x ${innerHeight}; over ${under.map(o => o.id || o.className || o.tagName).join(', ') || 'nothing'}` : 'no card'}`);
+    if (q) await photo('card-' + road);
+    e?.getAnimations().forEach(a => a.play());
+    for (let i = 0; i < 170; i++) tick();
+    if (e && !e.hidden) out.push('  STILL THERE');
+  }
+}
 if (part === 'shots') {
   const list = [
     ['01-arrival', 13190, 2.1, -1, 'chase'],

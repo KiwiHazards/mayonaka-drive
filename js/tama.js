@@ -266,7 +266,7 @@ export const ZERO = [path.at(TUN + 30).x, path.at(TUN + 30).z];
 }
 // ---------------------------------------------------------------- the mirror in the road
 /** The level run through the fields and the village shows it, and the city's tunnel; at the Chuo's end there is none, as on the other side */
-road.mirror = s => max(1 - clamp((s - TUN - 30) / 60, 0, 1), min(clamp((s - 10560) / 150, 0, 1), clamp((LEN - TUN - 30 - s) / 110, 0, 1)));
+road.mirror = s => max(1 - clamp((s - TUN) / 38, 0, 1), min(clamp((s - 10560) / 150, 0, 1), clamp((LEN - TUN - 30 - s) / 110, 0, 1)));
 
 // ---------------------------------------------------------------- the level crossing
 export const cross = (road.cross = new Crossing(PLACE.cross));

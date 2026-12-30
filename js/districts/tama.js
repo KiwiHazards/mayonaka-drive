@@ -572,7 +572,7 @@ function* rails(ctx, a, b) {
         m.set('#d8d4c8', 0.02, 0.1).cyl(0, 0, 0, 0.055, 0.055, 0.85, 6);
         m.set(sd > 0 ? '#ff9a30' : '#f4f0e0', 1.4).cyl(0, 0.66, 0, 0.06, 0.06, 0.09, 6, false);
       }
-      if (abs(path.curve(s)) > 1 / 156 && s % 16 === 0 && path.curve(s) * sd < 0 && !inAir(s, 3)) {
+      if (abs(path.curve(s)) > 1 / 156 && s % 16 === 0 && !(sd > 0 && abs(s - PLACE.mountain) < 16) && path.curve(s) * sd < 0 && !inAir(s, 3)) {
         // arrows on the outside of a bend, one side for each direction
         const up = wall(s, sd) > 0.8 ? wall(s, sd) + 0.1 : 0.75,
           h = m.at(path.faceRoad(s, sd * (half(s, sd) + 0.5), 0));
@@ -843,8 +843,8 @@ function* dam(ctx) {
     ]) {
       m.set('#a19c92', 0.01, 0.05);
       m.quad(P(b, x0, HIGH + 1.05), P(a, x0, HIGH + 1.05), P(a, x1, HIGH + 1.05), P(b, x1, HIGH + 1.05));
-      if (x0 < 0) m.quad(P(b, x1, HIGH - 0.1), P(a, x1, HIGH - 0.1), P(a, x1, HIGH + 1.05), P(b, x1, HIGH + 1.05));
-      else m.quad(P(a, x0, HIGH - 0.1), P(b, x0, HIGH - 0.1), P(b, x0, HIGH + 1.05), P(a, x0, HIGH + 1.05));
+      if (x0 < 0) m.quad(P(a, x1, HIGH - 0.1), P(b, x1, HIGH - 0.1), P(b, x1, HIGH + 1.05), P(a, x1, HIGH + 1.05));
+      else m.quad(P(b, x0, HIGH - 0.1), P(a, x0, HIGH - 0.1), P(a, x0, HIGH + 1.05), P(b, x0, HIGH + 1.05));
     }
     m.set('#6a675f');
     for (const [x0, x1] of [
@@ -1126,7 +1126,7 @@ function mountain(ctx) {
     const a = -i * 7.5 - 0.1,
       b = a - 7.5;
     m.at(f)
-      .set(i % 2 ? '#1b1b20' : '#1d1d22', 0, 0.12)
+      .set(i % 2 ? '#3a3a44' : '#3e3e48', 0, 0.1)
       .quad([-3.4, 0.02, a], [3.4, 0.02, a], [3.4, 0.02, b], [-3.4, 0.02, b]);
     m.set('#8f8a7e')
       .quad([-3.2, 0.03, a - 1], [-3.06, 0.03, a - 1], [-3.06, 0.03, b], [-3.2, 0.03, b])
@@ -1267,7 +1267,7 @@ function* village(ctx) {
       const f = path.faceRoad(s, side * (half(s, side) + 1.6), 0);
       if (r() < 0.55) {
         // a fence of planks with a little roof of its own
-        m(s).at(f).set('#ffffff', 0, 0, 8).sign(ART.plank, 0, -0.05, 0.05, 6.4, 1.25).sign(ART.plank, 0, -0.05, -0.05, 6.4, 1.25, true);
+        m(s).at(f).set('#ffffff', 0.05, 0, 8).sign(ART.plank, 0, -0.05, 0.05, 6.4, 1.25).sign(ART.plank, 0, -0.05, -0.05, 6.4, 1.25, true);
         m(s).set('#2a1d14').box(0, 1.2, 0, 6.5, 0.1, 0.22, '');
       } else m(s).at(f).set('#5d574e').box(0, -0.1, 0, 6, 1.1, 0.3, 'd').set('#333a46').box(0, 1, 0, 6.2, 0.14, 0.5, '');
     }

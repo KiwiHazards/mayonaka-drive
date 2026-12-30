@@ -40,6 +40,7 @@ import { createDawnNote } from './dawn-ui.js';
 import { createNightly } from './nightly-ui.js';
 import { createStampLine } from './stamps-ui.js';
 import { createChase } from './chase-ui.js';
+import { createPlaceCard } from './placecard.js';
 import { knock, hurt } from './clash.js';
 import { Takedown, limp } from './takedown.js';
 import { Nights } from './nights.js';
@@ -156,6 +157,7 @@ export class Campaign {
     this.police = new Police(this);
     this.tools = new Tools(this); // spikes, jammers and the like, for both sides
     this.heli = new Heli(this);
+    this.card = createPlaceCard(this); // the name of a place of the big map on the way in
     this.chase = createChase(this); // the police radio's line and the report after a chase (js/chase-ui.js)
     this.log = new DriftLog(); // reads every step: the angle gauge, clean-slide feats and the mechanic's notes
     this.gutter = new Hook(); // the car's hold on an open drain of the pass (js/gutter.js)
@@ -755,6 +757,7 @@ export class Campaign {
       b = this.body;
     if (!this.jump.on && !this.tdrive.on && !this.school.on) this.stamps.step(dt); // nothing is said but in free roam (js/stamps-ui.js), nothing inked in a borrowed car
     this.school.stand(); // its sign at the kerb
+    this.card.step(dt);
     this.chase.step(dt); // the police radio's line and the report card: they only show
     if (this.mode === 'ending') return this.ending.step(dt); // it has the road to itself (js/ending.js)
     if (this.replay.on) return (this.groove.hold(), this.replay.step(dt)); // watching a film of it: nothing else moves
