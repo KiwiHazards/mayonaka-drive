@@ -68,6 +68,7 @@ import { OpenRace } from './openrace.js';
 import { DragRace } from './drag.js';
 import { Leap } from './leap.js';
 import { LastTrain } from './train.js';
+import { Gymkhana } from './gymkhana.js';
 import { Rewind } from './rewind.js';
 import { Replay } from './replay.js';
 import { createGroove } from './bandleader.js';
@@ -145,6 +146,7 @@ export class Campaign {
     this.manual = false;
     this.pace = 1; // how fast time passes: slower in the air of a bridge jump
     this.fast = null; // the drag race or the jump being driven (js/drag.js, js/leap.js)
+    this.gym = null; // the gates of the stack gymkhana (js/gymkhana.js)
     this.train = null; // the line being raced, see js/train.js
     this.menu = null;
     this.passed = {};
@@ -383,6 +385,7 @@ export class Campaign {
         at = p.at(spot.s);
       if (on === 'garage' && lat === KERB) lat = 1.4 - tower.half(spot.s, -1);
       if (on === 'pass' && lat === KERB) lat = -Math.min(8, passHalf(spot.s, -1) - 2.4);
+      if (ROAD[on].far?.island && lat === KERB) lat = -Math.min(-KERB, ROAD[on].far.half(spot.s) - 2.4); // Daikoku pier: narrow on its way down
       fx.marker(spot.id, { pos: p.pos(spot.s, lat, 0), a: at.a, color: TINT[kind], kind, on: 1 });
       if (on === road) this.spots.push({ ...spot, kind: as, lat });
     };
@@ -546,6 +549,7 @@ export class Campaign {
     if (ev.lead) this.duo = new Tandem(this, ev);
     this.crowd.begin(ev);
     if (ev.type === 'train') this.train = new LastTrain(this, ev);
+    if (ev.gates) this.gym = new Gymkhana(this);
     if (ev.type === 'patrol') this.job = new Patrol(this, ev);
     if (ev.drag || ev.type === 'jump') this.fast = new (ev.drag ? DragRace : Leap)(this, ev);
     this.marks();
@@ -655,6 +659,8 @@ export class Campaign {
     this.fast = null;
     this.train?.leave();
     this.train = null;
+    this.gym?.leave();
+    this.gym = null;
     this.openLights?.hide();
     this.cr = null; // the race on the streets downtown, see js/cityrace.js
     this.duo?.leave();
@@ -691,6 +697,7 @@ export class Campaign {
     if (this.mode !== 'run') return;
     const ev = this.ev,
       P = this.E.P;
+    if (this.gym) this.time += this.gym.judge.fine; // cones and gates left out
     this.written(); // before a car can change hands
     const bounty = this.hot?.finish(won, why), // a pursuit race: over the line and not caught
       race = ev.type === 'race' || (ev.type === 'pursuit' && !why);
@@ -718,6 +725,7 @@ export class Campaign {
     // how far ahead at the line, for the dawn targets of races and duels (dawn.js)
     if (race || ev.type === 'duel') res.lead = this.gone - Math.max(...this.rivals.filter(r => !r.cop).map(r => r.gone));
     if (bounty) res.bounty = bounty;
+    if (this.gym) res.gym = this.gym.facts;
     res.ghost = this.ghost.finish(won && !why);
     if (ev.slip) this.slips.finish(won);
     if (ev.cup) this.cup.finish(won && !why);
@@ -1660,6 +1668,7 @@ export class Campaign {
       b = this.body;
     if (this.job) return; // jobs.js, patrol.js
     if (this.train) return this.train.rules(); // train.js
+    this.gym?.step(dt);
     if (ev.type === 'duel') {
       // first to the finish, nothing else
       const r = this.rivals[0];
@@ -1926,7 +1935,11 @@ export class Campaign {
         : !run || ev.type === 'shake'
           ? null
           : clamp(ev.limit ? this.time / ev.limit : ev.to && !this.cr ? 1 - this.left / this.dist : this.gone / this.dist, 0, 1),
-      time: job ? job.time : run && ev.limit ? Math.max(0, ev.limit - this.time) : this.time,
+      time: job
+        ? job.time
+        : run && ev.limit
+          ? Math.max(0, ev.limit - this.time)
+          : this.time + (this.mode === 'run' && this.gym ? this.gym.judge.fine : 0),
       goal: job ? this.job.goal : (run && !this.cr && ev.to) || this.taxi.goal,
       lap: (run && this.cr?.lap) || '',
       par: this.par ? this.par[0] : null,

@@ -12,10 +12,14 @@
 //   back: true makes it a way back only (a: its own heading at the joint on the map, degrees): out of the far road into that joint, never from the joint into the far road.
 // link: a slip road from the ring that leads there (js/ramps.js `link`), where no tunnel has a lane free.
 // put: where its open road starts on the map and which way it runs overall (x, y, degrees), as PLACE in js/net.js.
+// ends: a place that hangs on another far road by slip roads of its own, in that road's coordinates: {of, slips, roads}.
+// hops: how far it is from here to a neighbour that no tunnel leads to, and whether one is driving there (js/worlds.js).
+// holds: neighbours that stay built while the player is here, because the only way out leads through them.
 import { PASS } from './passroad.js';
 import { GARAGE } from './garageroad.js';
 import * as chuodo from './chuodo.js';
 import * as wangan from './wangan.js';
+import * as daikoku from './daikoku.js';
 
 export const LOOP = 3, // districts on the ring: casual mode counts round them with % 3
   DOWNTOWN = 3;
@@ -50,12 +54,29 @@ export const PLACES = [
     name: 'Wangan line',
     jp: '湾岸線',
     roads: ['wangan'],
-    next: [2, 3],
+    next: [2, 3, daikoku.DAIKOKU],
+    hops: { [daikoku.DAIKOKU]: daikoku.towards },
     road: wangan.road,
     look: wangan.LOOK,
     join: { joint: 'south', by: 'start', back: true, a: 150 }, // (a: which way it leaves the joint on the map)
     link: wangan.LINK,
     put: [1000, 1250, 126],
+  },
+  {
+    di: daikoku.DAIKOKU,
+    id: 'daikoku',
+    kind: 'far',
+    lonely: true,
+    heavy: 520,
+    name: 'Daikoku pier',
+    jp: '大黒ふ頭',
+    roads: ['daikoku'],
+    next: [wangan.WANGAN],
+    hops: { [wangan.WANGAN]: daikoku.homewards },
+    holds: [wangan.WANGAN],
+    road: daikoku.road,
+    look: daikoku.LOOK,
+    ends: { of: 'wangan', slips: daikoku.SLIPS, roads: daikoku.ENDS },
   },
 ];
 /** The place with this number. A number nobody knows counts as downtown, as it always has */

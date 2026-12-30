@@ -58,6 +58,12 @@ const place = () => {
   const p = C.path.pos(b.s, b.lat);
   return { x: p.x, y: p.y, z: p.z, h: C.path.at(b.s).a + b.psi, di: S.di, road: C.road };
 };
+const DK = await import('/js/daikoku.js');
+/** The left edge where the lane to Daikoku pier opens, or null: before its tip it is road in an event too, shut by blocks there */
+const pier = (s, lat) => {
+  const X = lat < 0 && DK.laneAt(s);
+  return X && !X.fr.flip && s < X.real.n ? DK.edgeAt(X, s) : null;
+};
 /** How far the car stands over the edge of what can be driven on, metres */
 function over() {
   const Q = N.ROAD[C.road],
@@ -73,7 +79,7 @@ function over() {
         lat = b.lat + p * n + q * c,
         near = X && M.beside(X, s);
       if (Q.ramp) o = Math.max(o, lat - Q.half(s, 1), -lat - Q.half(s, -1));
-      else if (Q.far) o = Math.max(o, lat - far.half(s, 1), -lat - (near ? M.edge(X, s, b.lat) : far.half(s, -1)), far.from - s, s - far.till);
+      else if (Q.far) o = Math.max(o, lat - far.half(s, 1), -lat - (near ? M.edge(X, s, b.lat) : pier(s, lat) ?? far.half(s, -1)), far.from - s, s - far.till);
       else if (Q.ring) o = Math.max(o, lat - 8.15, -lat - (near ? M.edge(X, s, b.lat) : 8.15));
     }
   return o;
@@ -469,6 +475,7 @@ if (part === 'events') {
   for (const [id, car, v0, flat] of [
     ['wangan1', 'suisei', 66, false],
     ['wangan2', 'gekko', 200, true],
+    ['tempesta1', 'tempesta', 66, false], // js/cars/tempesta.js: ends 50 m before the exit to Daikoku
   ]) {
     const e = CA.EVENTS.find(x => x.id === id);
     C.career.owns(car) || C.career.addCar(car);
