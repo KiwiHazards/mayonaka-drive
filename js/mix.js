@@ -25,6 +25,7 @@ export const SHARE = {
   tama: { 'Flatbed lorry': 0.14, 'Flower van': 0.06 }, // a narrow road with tunnels: cedar from the timber yard, no coach and no dekotora
   kurokami: { 'Flatbed lorry': 0.1, 'Flower van': 0.08 }, // hairpins: nothing longer than the cedar lorry
   shonan: { 'Flower van': 0.12 }, // the coast road before sunrise: nobody long, flowers for the market
+  asakusa: { 'Flower van': 0.16, Scooter: 0.24 }, // lanes too narrow for anything long
   shibuya: { 'Night bus': 0.1, 'Flower van': 0.13, Scooter: 0.26 }, // as downtown, and the last buses home
   city: { 'Flower van': 0.14, Scooter: 0.3 },
 };

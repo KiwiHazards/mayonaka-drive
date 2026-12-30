@@ -7,7 +7,7 @@ import { HALF, half, edge, project } from '../ramps.js';
 import { parts } from '../lod.js';
 
 const { sin, cos, abs, min, max, hypot, floor, ceil, PI } = Math,
-  FLOOR = { shinjuku: -12.2, bay: -40, wangan: -3, shibuya: 0 }, // the ground under the expressways
+  FLOOR = { shinjuku: -12.2, bay: -40, wangan: -3, shibuya: 0, asakusa: 0 }, // the ground under the expressways
   RIM = 0.42, // thickness of a barrier
   HIGH = 5.2; // the ceiling of the covered bend
 
@@ -589,15 +589,16 @@ export function buildEnd(X, end, ring, busy, kept) {
     if (!X.exit) {
       // the way on to the expressway: over the mouth, and at the kerb where the slope begins
       m.at(path.frame(at(L), 0, 0, 0));
-      const big = board(atlas, { ...X, top: '首都高 入口', arrow: 0, w: 200 });
+      const top = X.way || '首都高 入口',
+        big = board(atlas, { ...X, top, arrow: 0, w: 200 });
       m.set('#26332e', 0.05).box(0, HIGH + 1.1, 0.35, 8.2, 3.05, 0.3, '');
       m.set('#ffffff', 1.25, 0, 1).sign(big, 0, HIGH + 1.2, 0.53, 8);
       m.at(path.frame(at(19), 0, 0, 0));
       gantry(m, big, { post: -HALF - 0.9, x: -0.4, y: 5.2, w: 6.4 });
       const street = X.streetPath,
-        s = X.cross - 86;
+        s = X.cross - (X.sign || 86);
       m.at(street.frame(s, 0, 0));
-      gantry(m, board(atlas, { ...X, top: '首都高 入口', note: '100 m', arrow: 0, w: 200 }), { post: -8.6, x: -4.4, y: 5.4, w: 6 });
+      gantry(m, board(atlas, { ...X, top, note: `${X.sign || 100} m`, arrow: 0, w: 200 }), { post: -8.6, x: -4.4, y: 5.4, w: 6 });
     } else {
       const no = noEntry(atlas);
       for (const sd of [-1, 1]) {
