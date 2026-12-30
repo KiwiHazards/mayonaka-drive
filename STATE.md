@@ -51,6 +51,16 @@ Automatic driver, 30 minutes on the ring and 30 downtown on each build: 16 chase
 - Open, and so on `main` without this work: in some soaks a police car goes over the wall line at its edge for a second or more (worst seen on `main`: Shinjuku, s 1770 to 1800, lat to -12.8 of 8.2). `page/police.js WHAT=soak` now says who and where. Perhaps the slip roads' mouths; not looked into.
 - Not checked by a person: how often it feels, whether a speed check is seen in time, the new cars in a real chase, sound, real frame rate.
 
+## Slip roads with things standing in them (30 December 2026, reported by the owner)
+Houses stood across the covered bends, and a hillside lay over the end of the slip road to the Wangan line. The room for a slip road
+was only cut 70 m into its bend, and the test looked at the bend by itself, so it never saw them.
+- Fixed: `hollow` in js/districts/ramps.js empties the whole bend while the player is in it (`dig` in js/onramps.js) and puts everything back when they leave, so nothing is missing from outside. At the Wangan end the land on the left is level where the slip road comes out (`BED`, `level` in js/districts/wangan.js) and no house stands within 18 m of it.
+- `tools/page/barriers.js WHERE=ramps` now feels every bend against the whole world up to the ceiling, the open parts too, and the Wangan end. With `OLD=1` (as it was) it finds houses in the bends of chuo-exit, hakusan-entry, kuramae-exit and wangan-in; now nothing on any of them.
+- Checked: ramps.mjs, places, net, zones, cats, taxi, wanted, ramptraffic, rampcars (both parts), wangan `way`, `drive` and `memory`, far `memory`, `ring` and `down` of barriers.js, casual 0.0 in 18 frames, physics identical, everything back in events (three times open and shut). Stills of all five with `tools/page/rampview.js`.
+- The same on `main` without this: page/ramps.js 142 of 144 (showa-entry backwards at 60 m/s and few steps a second), leadline.mjs "2 wrong". rampchase kept 16 of 32, 18 before; it differs from run to run.
+- Costs about 0.25 s once, while the campaign loads.
+- Not checked by a person: a real drive through each.
+
 ## The sound that crackled and broke off
 Reported by the owner: glitches from the speaker, then no sound at all. Every note, drum hit and effect left its parts in the audio
 graph after it had rung out, until the browser cleared its memory. The tune alone went from 0.17 to 0.57 of a processor core within
