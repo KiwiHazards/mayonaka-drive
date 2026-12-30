@@ -77,7 +77,7 @@ export default {
       'mame1',
       'time',
       'c4',
-      { to: { name: 'Kuramaebashi-dori', jp: '蔵前橋通り', road: 'kuramae', s: 640 }, dist: 1066 },
+      { to: { name: 'Kuramaebashi-dori', jp: '蔵前橋通り', road: 'kuramae', s: 360 }, dist: 1000 },
       null,
       'Between the mirrors',
       'すり抜け上手',
