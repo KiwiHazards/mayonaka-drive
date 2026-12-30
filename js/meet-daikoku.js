@@ -138,7 +138,8 @@ function bays() {
   for (const side of [1, -1])
     for (let s = bayAt(SPAN[0]); s < SPAN[1]; s += BAY) {
       const u = s - AT;
-      if (Math.abs(u) < (side > 0 ? 17 : 13)) continue;
+      // (the ring's cars reach into the bays on the rest house's side; on the island's side the camera stands)
+      if (Math.abs(u) < (side > 0 ? 11.5 : 12)) continue;
       list.push([u, side * (w + DEEP / 2), side]);
     }
   return list;
@@ -153,6 +154,14 @@ function scene({ m, g, lamp, pool, stand }) {
   lamp(0, 3.2, 19, '#ffe2b0', 22, 1.1, 0.4);
   lamp(-4, 3, -9, '#8ab8ff', 14, 0.6);
   lamp(7, 3, -8, '#ff6a9a', 13, 0.5);
+  // and on the rows to either side
+  for (const [u, v] of [
+    [-25, 11],
+    [25, 11],
+    [-25, -11],
+    [25, -11],
+  ])
+    lamp(u, 8, v, '#ffc070', 26, 1.1, 0.7);
   pool(0, 0, 12, 12, '#e6ecff', 0.05);
   // cones round the ring, so that nobody parks in it, and somebody's chairs
   for (const [u, v] of [
@@ -202,7 +211,7 @@ function rows(meet) {
   let lamps = 0;
   for (const [u, v, side] of free.slice(0, n)) {
     const nose = r() < 0.7 ? 1 : -1, // most have backed in
-      yaw = (side > 0 ? 0 : Math.PI) + (nose > 0 ? Math.PI : 0) + (r() - 0.5) * 0.08;
+      yaw = (side > 0 ? -1 : 1) * (Math.PI / 2) + (nose > 0 ? 0 : Math.PI) + (r() - 0.5) * 0.08;
     m.at(
       turn
         .makeRotationY(yaw)
@@ -253,12 +262,12 @@ export const DAIKOKU_MEET = {
   hint: w => `Part levels ${w.parts}, changes to the look ${w.looks}${w.story ? ', and a story' : ''}. Out here they look closely.`,
   /** The ring from the island between the aisles, the rest house behind it. A tall screen looks along the aisle */
   whole(tall, sway, bob) {
-    const q = sway * 0.16 + (tall ? 1.1 : 0),
-      r = tall ? 25 : 17;
+    const q = sway * 0.12 + (tall ? 1.1 : 0),
+      r = tall ? 25 : 22;
     return {
-      from: [Math.sin(q) * r - (tall ? 0 : 1), (tall ? 12 : 4.6) + bob * 0.2, 3 - Math.cos(q) * r],
-      to: [0, tall ? -0.5 : 1.3, tall ? 3 : 5],
-      fov: tall ? 70 : 54,
+      from: [Math.sin(q) * r - (tall ? 0 : 1), (tall ? 12 : 6.2) + bob * 0.2, 3 - Math.cos(q) * r],
+      to: [0, tall ? -0.5 : 1.2, tall ? 3 : 6],
+      fov: tall ? 70 : 60,
     };
   },
   /** People at the vending machines and the counter, and on the chairs */

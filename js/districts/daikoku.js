@@ -25,6 +25,18 @@ const { PI, sin, cos, abs, min, max } = Math,
   SEA = -3.2,
   GROUND = -0.16,
   BOX = ['#b5443a', '#3a72a8', '#c98a35', '#4a8a6a', '#8a8f98', '#d8d4c8', '#7a3a6a', '#2f5a52'],
+  // (lighter under the pictures of their ribbed sides, which are grey)
+  BOXL = BOX.map(
+    c =>
+      '#' +
+      [1, 3, 5]
+        .map(i =>
+          Math.min(255, Math.round(parseInt(c.slice(i, i + 2), 16) * 1.3 + 22))
+            .toString(16)
+            .padStart(2, '0'),
+        )
+        .join(''),
+  ),
   PAINTS = ['#c8c2d0', '#20232e', '#7a1c2a', '#28486a', '#b89a4a', '#e6e2dc', '#30463c', '#a8452c', '#3c3f58'];
 
 // ---------------------------------------------------------------- places and small helpers
@@ -569,8 +581,25 @@ function* port(ctx, S) {
       for (let j = -3; j <= 3; j++) {
         const h = max(0, tall - (r() < 0.35 ? 1 : 0) - (abs(j) === 3 && r() < 0.4 ? 1 : 0)),
           v = vm + j * (WIDE + 0.12);
-        for (let k = 0; k < h; k++)
-          block(m.set(BOX[(r() * BOX.length) | 0], 0.04, 0.12), u, u + LONG, v - WIDE / 2, v + WIDE / 2, GROUND + k * 2.62, 2.6);
+        for (let k = 0; k < h; k++) {
+          // a box of ribbed steel: its top a plain face, its sides and doors one picture each, in the box's own colour
+          const ci = (r() * BOX.length) | 0,
+            col = BOX[ci],
+            side = S.box[r() < 0.45 ? 0 : 1 + ((r() * (S.box.length - 1)) | 0)];
+          m.at(G(u + LONG / 2, v, GROUND + k * 2.62));
+          m.set(col, 0.04, 0.12).box(0, 0, 0, WIDE, 2.6, LONG, 'dlrfb');
+          m.set(BOXL[ci], 0, 0.12, 8);
+          for (const turn of [PI / 2, -PI / 2]) {
+            m.push(new THREE.Matrix4().makeRotationY(turn));
+            m.sign(side, 0, 0, WIDE / 2, LONG, 2.6);
+            m.pop();
+          }
+          for (const turn of [0, PI]) {
+            m.push(new THREE.Matrix4().makeRotationY(turn));
+            m.sign(S.doors, 0, 0, LONG / 2, WIDE, 2.6);
+            m.pop();
+          }
+        }
       }
     }
     yield;
@@ -808,6 +837,48 @@ function* signs(atlas) {
     ])
       Atlas.text(c, t, 4, 6 + i * 22, '#7a1c2a', 12);
   });
+  // a container's side and its doors, in greys: the box's colour is laid over them. Three shipping lines and a plain one
+  const steel = (w, h, more) =>
+    atlas.draw(w, h, c => {
+      c.fillStyle = '#f6f6f6';
+      c.fillRect(0, 0, w, h);
+      c.fillStyle = '#c4c4c4';
+      for (let x = 2; x < w - 2; x += 3) c.fillRect(x, 2, 1, h - 4);
+      c.fillStyle = '#8e8e8e';
+      c.fillRect(0, 0, w, 2);
+      c.fillRect(0, h - 2, w, 2);
+      c.fillRect(0, 0, 2, h);
+      c.fillRect(w - 2, 0, 2, h);
+      more?.(c);
+    });
+  S.box = [
+    steel(122, 26),
+    ...['SEIKAI', 'HOSHIMI LINE', 'KAMOME'].map((t, i) =>
+      steel(122, 26, c => {
+        const tw = Atlas.measure(t, 12);
+        c.fillStyle = '#dcdcdc';
+        c.fillRect(8, 6, tw + 6, 14);
+        say(c, t, 11, 7, 12, i === 1 ? '#3a3a42' : '#ffffff');
+        c.fillStyle = '#8e8e8e';
+        c.fillRect(100, 5, 14, 7); // the plate with its number
+      }),
+    ),
+  ];
+  S.doors = atlas.draw(25, 26, c => {
+    c.fillStyle = '#ececec';
+    c.fillRect(0, 0, 25, 26);
+    c.fillStyle = '#8e8e8e';
+    c.fillRect(0, 0, 25, 2);
+    c.fillRect(0, 24, 25, 2);
+    c.fillRect(0, 0, 2, 26);
+    c.fillRect(23, 0, 2, 26);
+    c.fillRect(12, 2, 1, 22);
+    c.fillStyle = '#ffffff';
+    for (const x of [5, 9, 15, 19]) c.fillRect(x, 3, 1, 20); // the locking bars
+    c.fillStyle = '#6e6e6e';
+    for (const x of [4, 8, 14, 18]) c.fillRect(x, 13, 3, 2);
+  });
+  yield;
   // the machines' fronts: rows of tins and bottles, a strip of buttons
   S.vend = [
     ['#f4f0e6', ['#c8453a', '#3a72a8', '#c98a35', '#4a8a6a']],

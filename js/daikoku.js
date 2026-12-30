@@ -248,7 +248,7 @@ export const BAY = 2.7,
 /** The middle of the bay nearest to s on the road `daikoku` */
 export const bayAt = s => (Math.floor((s + D0) / BAY) + 0.5) * BAY - D0;
 /** The rows the car meet fills (js/meet-daikoku.js): metres of the road `daikoku`, both sides of the second aisle */
-export const ROWS = [828, 966];
+export const ROWS = [851, 933];
 
 /** Half the width at l metres along the whole line: a tube's in the bends, wide among the bays and wider among the stacks */
 export function wideAt(l) {
