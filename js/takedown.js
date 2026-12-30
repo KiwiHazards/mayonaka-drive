@@ -96,6 +96,7 @@ export class Takedown {
     this.cam = (road, st) => this.shoot(road, st);
     // the police (js/chase.js tells it): a unit put out, a road block passed at its gap, the moment a chase is lost
     camp.police?.wire.listen((kind, a, b) => {
+      if (kind === 'out' && a.frail) return; // the rider of a white bike only pulls over: nothing to look at
       if (kind === 'out') this.ask(0, a);
       else if (kind === 'through' && a) this.ask(1, b);
       else if (kind === 'away') this.ask(2, null);

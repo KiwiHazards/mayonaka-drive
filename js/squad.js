@@ -230,7 +230,7 @@ export function squad(K) {
     patrol,
     swift,
     ...fast(K, { RED, white, black, lamp, word, rear, wash }),
-    ...odd(K, { RED, white, black, lamp, word, rear, bar, wash }),
+    ...odd(K, { RED, white, black, lamp, word, bar, wash }),
   ];
 }
 /** Where fx.js finds the wheels and lamps of each */

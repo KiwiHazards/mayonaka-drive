@@ -2,7 +2,7 @@
 // white bike 白バイ with its rider. Built like the others in squad.js, which hands over its tools. What they do in a chase: js/tactics.js.
 import { lin, THREE } from './kit.js';
 
-export function odd(K, { RED, white, black, lamp, word, rear, bar, wash }) {
+export function odd(K, { RED, white, black, lamp, word, bar, wash }) {
   const { kind, sedan, smallCar, carGlow, pad, panel, both, curve, blob, limb, A, Atlas, atlas, LAMP, CHROME, WHITE, RUB } = K,
     DARK = [0.02, 0.02, 0.025],
     PIPE = [lin('#2b2d35'), 0, 0.85];
@@ -112,7 +112,6 @@ export function odd(K, { RED, white, black, lamp, word, rear, bar, wash }) {
       });
       m.set(WHITE, 0.3, 0.3, 1);
       for (const f of ['l', 'r']) panel(m, S, f, -0.6, 0.5, 0.5, 0.84, 0.012, word);
-      panel(m, S, 'b', -0.34, 0.34, 0.62, 0.82, 0.012, rear);
       // arches and a step along the sill
       both(s => {
         m.set(...black);
@@ -153,11 +152,11 @@ export function odd(K, { RED, white, black, lamp, word, rear, bar, wash }) {
       }
       bar(m, 1.915, 0.02, 1.3, 0.13, 0.26);
       m.set('#121116', 0, 0.25);
-      m.move(-0.2, 1.06, 2.42, 0, Math.PI / 2)
+      m.move(-0.12, 1.06, 2.42, 0, Math.PI / 2)
         .cyl(0, -0.11, 0, 0.36, 0.36, 0.22, 18)
         .pop();
       m.set(...white);
-      m.move(-0.2, 1.06, 2.535, 0, Math.PI / 2)
+      m.move(-0.12, 1.06, 2.535, 0, Math.PI / 2)
         .cyl(0, 0, 0, 0.27, 0.25, 0.02, 18)
         .pop();
       m.set(...PIPE);

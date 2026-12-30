@@ -489,17 +489,11 @@ export class Chaser extends Body {
     this.beta = atan2(this.w, max(abs(this.u), 3));
   }
   knock(v, by) {
-    // taken down? only in Shake them, see js/takedown.js
-    if (by === 'player') this.camp.takedown?.shoved(this, v);
-    else if (by !== 'ram') this.camp.takedown?.slammed(this, v);
-    if (v > this.hit.v) {
+    if (this.frail) {
+      if (this.out) return;
+      // a touch, and it gives up: over to the kerb, a foot down. Nobody falls
       this.hit.v = v;
       this.hit.by = by;
-    }
-    if (v > 6) this.hurt += (v - 6) * (by === 'mate' ? 0.4 : 1) * this.tough;
-    if (v > 3) this.camp.police.wire.tell('knock', this, v, by); // js/chase.js: only heard while a chase is on
-    if (this.frail && !this.out) {
-      // a touch, and it gives up: over to the kerb, a foot down. Nobody falls
       this.out = true;
       this.spun = 0;
       this.r = 0;
@@ -515,6 +509,15 @@ export class Chaser extends Body {
       });
       return;
     }
+    // taken down? only in Shake them, see js/takedown.js
+    if (by === 'player') this.camp.takedown?.shoved(this, v);
+    else if (by !== 'ram') this.camp.takedown?.slammed(this, v);
+    if (v > this.hit.v) {
+      this.hit.v = v;
+      this.hit.by = by;
+    }
+    if (v > 6) this.hurt += (v - 6) * (by === 'mate' ? 0.4 : 1) * this.tough;
+    if (v > 3) this.camp.police.wire.tell('knock', this, v, by); // js/chase.js: only heard while a chase is on
     if (this.hurt > 16 && !this.out) {
       this.out = true;
       this.spun = max(this.spun, 1.5);

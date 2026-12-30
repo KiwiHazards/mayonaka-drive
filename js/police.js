@@ -340,7 +340,7 @@ export class Police {
       v: own * dir,
       vl: 0,
       brake: 0,
-      mass: 1420,
+      mass: FORCE[u.kind].mass || 1420,
       yaw: 0,
       stun: 0,
       spin: 0,
