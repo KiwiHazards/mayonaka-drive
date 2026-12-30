@@ -25,7 +25,6 @@ export const RANK = {
   start: 6,
   wave: 6,
   out: 6,
-  pulled: 6,
   stops: 6,
   duty: 6,
   through: 5,
@@ -196,7 +195,6 @@ export function createScanner() {
       if (kind === 'start') {
         hid = false;
         outN = chatN = 0;
-        if (b === 'race') return sc.want('race', R); // a pursuit race: they are after a whole field
         return a === undefined || !b
           ? sc.want('start', R)
           : sc.want({ camp: 'startCamp', plain: 'startPlain' }[b] || 'start', R, { kind: b === 'plain' ? 3 : 0 });
@@ -216,13 +214,7 @@ export function createScanner() {
       if (kind === 'spikes') return b === 'player' ? undefined : sc.want(c === 'heli' ? 'laid' : 'spikes', R);
       if (kind === 'tool' && b === 'police' && (a === 'lock' || a === 'tracker')) return sc.want(a, 5, { kind: a === 'lock' ? 2 : 1 });
       if (kind === 'aim') return sc.want('aim', R, { kind: 2 });
-      if (kind === 'tool')
-        return b === 'player' && ['jammer', 'pulse', 'decoy'].includes(a)
-          ? sc.want(a, R)
-          : b === 'racer'
-            ? sc.want('racerTool', R)
-            : undefined;
-      if (kind === 'pulled') return sc.want('pulled', R, b);
+      if (kind === 'tool') return b === 'player' && ['jammer', 'pulse', 'decoy'].includes(a) ? sc.want(a, R) : undefined;
       if (kind === 'runner') return;
       sc.want(kind, R);
     },

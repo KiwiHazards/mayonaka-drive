@@ -1067,7 +1067,6 @@ export class Police {
   /** Once a frame: the siren of the nearest car, by distance and side */
   sound(live) {
     if (this.camp.job?.patrol) return this.camp.job.sound(live);
-    if (this.camp.hot) return this.camp.hot.sound(live); // a hot pursuit race has its own cars (js/hotrace.js)
     const { P, S } = this.camp.E,
       u = this.first,
       s = (this.noise ||= { on: false, vol: 0, pan: 0, pitch: 1 });

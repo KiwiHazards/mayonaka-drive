@@ -35,21 +35,6 @@ export const LINES = {
     'HQ: {car} failed to stop. Who is near?',
     '{unit}: after a {car}. {kmh} and rising.',
   ],
-  // a pursuit race (js/hotrace.js): a whole field of them. Nobody here is "he" or "she"
-  race: [
-    'HQ: street race on {road}. All cars.',
-    '{unit}: a whole field of them, {way}.',
-    'HQ: racers on {road}. Stop whoever you can.',
-    '{unit}: lamps on. Nobody is slowing down.',
-    'HQ: 至急. Street race, {road}, {way}.',
-  ],
-  pulled: [
-    'HQ: one racer stopped. {n} still running.',
-    '{unit}: one of them has pulled over. 確保.',
-    'HQ: that is one of them. {n} to go.',
-    '{unit}: the driver is out of the car. Next.',
-  ],
-  racerTool: ['{unit}: one of the racers carries a gadget.', 'HQ: watch the others too. They carry things.'],
   startCamp: [
     '{unit}: speed check, {kmh} on {road}. 追跡.',
     '{unit}: {kmh} past my nose. Pulling out.',

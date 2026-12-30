@@ -12,7 +12,6 @@ export const K = {
   tofu: 0.93,
   drift: 1.2,
   race: 0.02,
-  pursuit: 0.02,
   duel: 0.02,
   shake: 0.95,
   patrol: 0.92,
@@ -43,7 +42,7 @@ export function target(e, par) {
 
 /** What a result counts for, or null where the run cannot count. r: as given to Career.finish, with lead in metres */
 export function measure(e, { place, time, score, won, lead } = {}) {
-  if (e.type === 'race' || e.type === 'pursuit') return place === 1 && lead > 0 ? lead : null;
+  if (e.type === 'race') return place === 1 && lead > 0 ? lead : null;
   if (e.type === 'duel') return won && lead > 0 ? lead : null;
   if (e.type === 'drift') return score > 0 ? score : null;
   if (e.type === 'jump' || e.type === 'train') return won !== false && score > 0 ? score : null;

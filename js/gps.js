@@ -1151,7 +1151,6 @@ export function createGps(kit) {
       ['duel', 'Duel'],
       ['shake', 'Shake them'],
       ['patrol', 'Patrol'],
-      ['pursuit', 'Hot pursuit'],
       ['jump', 'Jump'],
       ['places', 'Places'],
     ];
