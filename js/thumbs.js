@@ -100,7 +100,7 @@ export function createThumbs() {
     extra(camp) {
       if (!TOUCH) return;
       const out = camp && camp.blackout,
-        lamps = !!out && (out.dark > 0.3 || !out.lamps),
+        lamps = !!out && (out.dark > 0.3 || !out.lamps || camp.hideouts.button),
         tool = (camp && camp.tools?.label?.()) || '';
       if (lamps !== self.x1) document.body.classList.toggle('x-lamps', (self.x1 = lamps));
       if (tool !== self.x2) {

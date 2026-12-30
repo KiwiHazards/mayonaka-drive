@@ -22,7 +22,7 @@ export const roadOf = o => o.road || RING[o.di];
 const POOLS = [
   ['trap', 'clean', 'class', 'slide', 'near', 'night', 'tofu', 'chain', 'model'],
   ['near', 'trip', 'class', 'trap', 'chain', 'model', 'night', 'tofu', 'slide', 'clean'],
-  ['battle', 'run', 'trap', 'trip', 'chain', 'near', 'class', 'clean', 'tofu', 'model'],
+  ['battle', 'run', 'trap', 'trip', 'hide', 'chain', 'near', 'class', 'drop', 'clean', 'tofu', 'model'],
 ];
 export const KINDS = [...new Set(POOLS.flat())];
 
@@ -118,6 +118,8 @@ const MAKE = {
   clean: (career, tier) => ({ t: [3, 6, 10][tier] }),
   night: (career, tier) => ({ t: [3, 5, 8][tier] }),
   battle: career => (career.chapter() >= 2 && rivalsFor(career.chapter()).length ? { t: 1 } : null),
+  hide: () => ({ t: 1 }),
+  drop: () => ({ t: 1 }),
   class(career, tier, rnd) {
     const own = cars(career),
       list = events(career).filter(e => own.some(c => fair(career, e, c)));
@@ -261,6 +263,8 @@ const GAIN = {
   clean: (q, a) => (q.n || 0) + a.km,
   night: (q, a) => (a.night ? (q.n || 0) + a.km : null),
   battle: () => 1,
+  hide: () => 1,
+  drop: (q, a) => (a.count > 0 ? 1 : null),
   class: (q, a) => (a.ev === q.ev && a.medal && rank(a.cls) <= rank(q.cls) ? 1 : null),
   model: (q, a) => (a.ev === q.ev && a.medal && a.car === q.car ? 1 : null),
   run: (q, a) => (a.ev === q.ev && a.medal && a.clean ? 1 : null),
@@ -275,6 +279,8 @@ const HEARS = {
   near: ['near'],
   drive: ['clean', 'night'],
   battle: ['battle'],
+  hidden: ['hide'],
+  fell: ['drop'],
   finish: ['class', 'model', 'run', 'tofu'],
   trip: ['trip'],
 };
@@ -310,6 +316,8 @@ export function words(q) {
     clean: () => ({ text: `Drive ${q.t} km without touching anything`, note: 'Free roam. No walls, no cars.' }),
     night: () => ({ text: `Drive ${q.t} km in rain or fog`, note: 'Free roam. The Rain button counts.' }),
     battle: () => ({ text: 'Win a highway battle', note: 'Flash your lights at a rival.' }),
+    hide: () => ({ text: 'Lose a chase by hiding', note: 'Green lanterns mark the places. Lights off, stand still.' }),
+    drop: () => ({ text: 'Bring one down on them', note: 'Hit a red and white leg with the police close behind.' }),
     class: () => ({ text: `Clear ${e.name} in a class ${q.cls}${q.cls === 'D' ? '' : ' or lower'} car` }),
     model: () => ({ text: `Clear ${e.name} in the ${CAR_STATS[q.car].name}` }),
     run: () => ({ text: `Finish ${e.name} without touching anything`, note: 'Any medal. No walls, no cars.' }),

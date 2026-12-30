@@ -165,6 +165,7 @@ export class Chaser extends Body {
       spun: 0,
       out: false,
       dead: 0, // seconds without an engine
+      held: 0, // seconds it stands before something that has just come down (js/hideouts-world.js)
       flat: 0, // seconds on soft tyres
       wary: null, // a strip it has seen
       unlit: false,
@@ -233,6 +234,7 @@ export class Chaser extends Body {
     // those on the slip roads
     if (R.di === this.camp.E.S.di)
       for (const c of this.camp.ramps.cars) if (R.ramp === c.X || R.ring) this.see(c.cs, c.v, c.t.len, c.t.wid || 1.75);
+    for (const { T, g } of this.camp.hideouts?.lying || []) if (T.road === this.road) this.near(g.s, g.lat, 0, g.hl * 2, g.hw * 2); // it came down across a side of the road
     if (this.wary?.on && this.wary.road === this.road) this.near(this.wary.s, this.wary.lat, 0, 0.4, 5);
   }
   near(s, lat, v, len, wid) {
@@ -563,8 +565,12 @@ export class Chaser extends Body {
       } else if (this.keen > 2.5 && this.speed < 1.2 && this.spun <= 0) {
         // longer when it is only waiting for somebody, and never all at once
         this.still += want > 2.5 ? dt : dt * (0.2 + 0.5 * Math.random());
-        if (this.still > 0.7) this.back = 1.1 + Math.random() * 0.7;
+        if (this.still > 0.7) this.back = 1.1 + Math.random() * 0.7 + (this.camp.hideouts?.close(this) ? 1.6 : 0); // more room for the way round
       } else this.still = max(0, this.still - dt);
+    }
+    if (this.held > 0) {
+      this.held -= dt;
+      want = this.still = this.back = 0;
     }
     const n = max(1, Math.ceil((this.speed * dt) / 0.6));
     for (let i = 0; i < n; i++) {
@@ -595,7 +601,9 @@ export class Chaser extends Body {
     const R = ROAD[this.road],
       side = sg(this.lat),
       half = this.half(),
-      slipped = slip.hold(this, this.road);
+      slipped = slip.hold(this, this.road),
+      fallen = this.camp.hideouts?.block(this);
+    if (fallen) this.wall(fallen.v);
     if (slipped !== undefined) {
       if (slipped) this.wall(slipped.v);
       return;

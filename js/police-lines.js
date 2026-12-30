@@ -199,6 +199,32 @@ export const LINES = {
     'Sora 1: overhead. He cannot hide.',
     'Sora 1: {car}, {way}. On him.',
   ],
+  // hiding places, the car park's door and what falls (js/hideouts-world.js)
+  hid: [
+    '{unit}: no lamps, no engine. Where are they?',
+    'HQ: check behind things. They cannot be far.',
+    '{unit}: it is too quiet on {road}.',
+    '{unit}: they have gone to ground somewhere.',
+  ],
+  peek: [
+    '{unit}: looked in there. Nothing.',
+    '{unit}: 異常なし. Driving on.',
+    '{unit}: dark in there. Next one.',
+    '{unit}: thought I saw a car. No.',
+  ],
+  siege: [
+    '{unit}: they are up in the car park. We wait.',
+    'HQ: stay at the door. Nobody goes in.',
+    '{unit}: one way in, one way out. 待機.',
+  ],
+  cool: ['HQ: they are not coming down. Leave the door.', '{unit}: enough waiting. Going round the block.'],
+  fell: [
+    '{unit}: the whole thing came down on us!',
+    'HQ: {road} is half shut. Go round.',
+    '{unit}: 落下物! Everybody stop.',
+    '{unit}: they pulled it down behind them.',
+  ],
+  fellNone: ['HQ: debris on {road}. Slowly there.', '{unit}: they brought it down. Missed us.'],
   jammer: ['{unit}: radio is full of noise.', 'HQ: say again? You are breaking up.'],
   pulse: ['{unit}: engine cut out. What was that?', '{unit}: everything went dark. Rolling.'],
   decoy: ['{unit}: he turned off. Following.', '{unit}: I have his lamps. Going {way}.'],

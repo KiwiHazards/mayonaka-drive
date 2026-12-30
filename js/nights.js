@@ -138,6 +138,7 @@ export class Nights {
     this.night = dev || newcomer?.() ? 'clear' : pickNight(this.rand, undefined, this.camp.seasons?.now);
     this.forced = this.next = this.late = null;
     this.said = null;
+    this.camp.hideouts?.night();
     this.restart();
   }
   restart() {
@@ -149,6 +150,7 @@ export class Nights {
     if (!NIGHTS[night]) return;
     this.night = night;
     this.next = null;
+    this.camp.hideouts?.night();
     this.restart();
     this.sync();
   }
@@ -217,6 +219,7 @@ export class Nights {
       if (!this.next && this.driven >= this.due) this.next = pickNight(this.rand, this.night, this.camp.seasons?.now);
       if (this.next && S.tun > 0.999 && this.depth() <= SWAP + 20) {
         this.night = this.next;
+        this.camp.hideouts?.night(); // what has fallen stands again
         this.next = null;
         this.restart();
         this.apply(this.want(), false);
