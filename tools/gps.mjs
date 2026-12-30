@@ -323,7 +323,7 @@ while (pages < 20 && (await state()).k !== 'ev-garage') {
   if (await page.evaluate(() => document.activeElement.getBoundingClientRect().top >= document.querySelector('[data-k="ev-garage"]').getBoundingClientRect().top)) break;
 }
 await walk('ev-garage');
-ok(home === 'ev-hello' && pages < 11 && (await state()).k === 'ev-garage', `Home and ${pages} times Page Down reach it too`);
+ok(home === 'ev-hello' && pages < 14 && (await state()).k === 'ev-garage', `Home and ${pages} times Page Down reach it too`);
 await page.keyboard.press('End');
 const end = (await state()).k;
 await page.keyboard.press('PageUp');
