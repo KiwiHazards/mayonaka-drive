@@ -25,6 +25,7 @@ const { abs, max, min, sin, cos, PI } = Math,
   QUICK = [170, 1.285], // W/kg and grip: a car with more than that is a quick one
   NEAR = 15, // metres behind you from which they try harder,
   FURTHER = 110, // and where they do their utmost:
+  LOST = 150, // the same behind a car that is not quick, from BEHIND on
   HASTE = 0.2, // so much more grip
   GAP = 3.25, // metres: a road block's gap. The road is 9.8 m wide there
   HOLD = 0.6, // seconds one holds your rear corner in a hairpin before it steers in
@@ -38,6 +39,11 @@ const { abs, max, min, sin, cos, PI } = Math,
   OPEN = 45, // metres of straight road ahead that it takes to come alongside
   PIN = [8, 11, 1.6],
   BEND = 0.007; // what still counts as straight
+/** 0 to 1 from a to b, without a corner */
+const smooth = (a, b, x) => {
+  const k = clamp((x - a) / (b - a), 0, 1);
+  return k * k * (3 - 2 * k);
+};
 /** The dark end of the car park, where they wait: [along the road, across it] */
 export const WAITS = [
   [PLACE.park[0] + 44, 12.4],
@@ -201,10 +207,9 @@ export class Down extends HotRace {
     u.brake0 = p.brake + k * max(0, you.brake * EVEN - p.brake);
     this.ease(u, 0);
   }
-  /** Behind a quick car they drive better the further back they are, smoothly: worked out from the distance alone, so the tape needs nothing of it */
+  /** Behind a quick car they drive better the further back they are, and behind any car once it is out of reach, smoothly: worked out from the distance alone, so the tape needs nothing of it */
   ease(u, d) {
-    const k = clamp((-d - NEAR) / (FURTHER - NEAR), 0, 1),
-      by = u.zeal * k * k * (3 - 2 * k),
+    const by = max(u.zeal * smooth(NEAR, FURTHER, -d), smooth(BEHIND, LOST, -d)),
       p = u.h.spec;
     p.power = u.power0 * (1 + 0.5 * by);
     p.grip = u.grip0 * (1 + HASTE * by);
@@ -286,7 +291,7 @@ export class Down extends HotRace {
       side = T.lat > 0 ? -1 : 1; // the half of the road that is free
     o.push = 0;
     o.dl = 0;
-    if (camp.gutter.i >= 0 && d < 0 && d > (u.zeal ? -BEHIND : -1e9)) o.top = WIDE; // you are down in the drain: they have to go round the outside, and wait for the bend to end
+    if (camp.gutter.i >= 0 && d < 0 && d > -BEHIND) o.top = WIDE; // you are down in the drain: they have to go round the outside, and wait for the bend to end
     if (this.shove > 0 || this.judge > 0) {
       // while you slide to the wall the one that pushed you comes through on the inside and stops across your nose, and the other closes up
       const inside = this.turn * dir;
