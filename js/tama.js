@@ -251,9 +251,11 @@ export const { path, half, lane, lanes, laneAt, grade, nearest, ground } = road;
 Object.assign(road, {
   narrow: true, // what stands at the kerb elsewhere stands closer in here (js/campaign.js)
   thin: 0.42, // few people are about, and they take their time
-  calm: 0.72,
+  calm: 0.88,
   most: 19,
 });
+// these tunnels are lower at the sides than the motorway's, and a hill lies on them right up to the mouth: cameras come down before it
+path.top = s => 4.5 + 60 * (1 - step(0, 1, max(...TUBES.map(([a, b]) => min((s - a + 16) / 14, (b + 16 - s) / 14)))));
 /** Where the corners above are counted from, in the world of this place */
 export const ZERO = [path.at(TUN + 30).x, path.at(TUN + 30).z];
 {
@@ -267,7 +269,7 @@ export const ZERO = [path.at(TUN + 30).x, path.at(TUN + 30).z];
 road.mirror = s => max(1 - clamp((s - TUN - 30) / 60, 0, 1), min(clamp((s - 10560) / 150, 0, 1), clamp((LEN - TUN - 30 - s) / 110, 0, 1)));
 
 // ---------------------------------------------------------------- the level crossing
-export const cross = new Crossing(PLACE.cross);
+export const cross = (road.cross = new Crossing(PLACE.cross));
 /** The railway: a straight line across the road, a little askew. u runs along it, 0 in the middle of the road */
 export const TRACK = (() => {
   const p = path.at(PLACE.cross),

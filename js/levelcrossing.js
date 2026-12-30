@@ -47,6 +47,21 @@ export class Crossing {
     this.v = SPEED;
     return true;
   }
+  /** For the film of an event (js/replay.js): what stood where, written down and shown again */
+  film(v) {
+    v.xon = this.train ? 1 : 0;
+    v.xway = this.way;
+    v.xu = this.u;
+    v.xlit = this.lit;
+    v.xdown = this.down;
+  }
+  shown(v) {
+    this.train = v.xon > 0.5;
+    this.way = v.xway;
+    this.u = v.xu;
+    this.lit = v.xlit;
+    this.down = v.xdown;
+  }
   /** Can nobody drive in any more? */
   get shut() {
     return this.down > 0.55;
