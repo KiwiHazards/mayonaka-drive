@@ -205,7 +205,7 @@ export class Tools {
     if (o.mine) for (const c of this.camp.job?.cars || []) if (c.on && c.road === road && random() < c.skill - 0.55) c.wary = o;
     this.camp.E.P.sfx?.('scrape', 0.5);
     if (!o.mine) this.camp.E.pop('Spikes ahead', 'warn');
-    this.camp.police.wire.tell('spikes', road, s, o.mine ? 'player' : 'police');
+    this.camp.police.wire.tell('spikes', road, s, by === 'heli' ? by : o.mine ? 'player' : 'police');
     return true;
   }
   lift(o) {

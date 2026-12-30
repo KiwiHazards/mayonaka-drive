@@ -8,6 +8,8 @@ export const UNITS = [
   ['Hayate 1', 'Hayate 2', 'Hayate 3'],
   ['Shippu 1', 'Shippu 2'],
   ['Kage 1', 'Kage 2'],
+  ['Iwao 1'], // the heavy unit
+  ['Shiro 1', 'Shiro 2'], // white bikes
 ];
 /** What a ring road is called on the air; streets downtown have their own names */
 export const ROADS = {
@@ -113,6 +115,43 @@ export const LINES = {
     '{unit}: special unit is on {road}.',
     '{unit}: 了解. This one is mine.',
   ],
+  // the white bike 白バイ (downtown)
+  join5: [
+    '{unit}: 白バイ, on {road}. I will call it.',
+    '{unit}: between the cars. I see them.',
+    '{unit}: on two wheels. I keep my distance.',
+    '{unit}: 了解. I am their shadow.',
+  ],
+  out5: ['{unit}: they touched me. I am at the kerb.', '{unit}: I am fine. The bike is not. Go on.'],
+  // ---------- what they do together: js/tactics.js ----------
+  headon: [
+    'HQ: heavy unit, down their lane. 正面.',
+    '{unit}: head-on, {road}. Everybody clear.',
+    '{unit}: coming at them. I will not turn.',
+    'HQ: {unit} is coming the other way.',
+  ],
+  dodged: ['{unit}: they moved at the last moment.', '{unit}: missed. I cannot turn this thing.', 'HQ: {unit} went past. Stay on them.'],
+  headHit: ['{unit}: contact, head-on. Close in.', 'HQ: that stopped them. All cars, now.'],
+  roll: [
+    'HQ: rolling block on {road}. Side by side.',
+    '{unit}: two of us ahead. Slowing them down.',
+    'HQ: both lanes, slow down together.',
+    '{unit}: next to you. Bring it down slowly.',
+  ],
+  rolled: ['{unit}: they went round us.', 'HQ: the rolling block is off. After them.', '{unit}: past us on the wrong side.'],
+  corner: [
+    '{unit}: at the rear corner, {side}.',
+    '{unit}: going for the {side} corner. Stay back.',
+    'HQ: {unit}, turn them round.',
+    '{unit}: {side} rear. Pushing now.',
+  ],
+  kept: ['{unit}: they caught it. Good hands.', '{unit}: still straight. I will try again.'],
+  turned: ['{unit}: turned them round. Close in.', 'HQ: they are sideways. Box them.'],
+  drop: [
+    'Sora 1: strip is ready. Keep them in the lamp.',
+    'Sora 1: dropping spikes ahead of the lamp.',
+    'HQ: Sora 1, lay it ahead of them.',
+  ],
   aim: ['{unit}: lining him up. Hold still.', '{unit}: engine lock, almost.', '{unit}: he is in my lamps. Locking.'],
   lock: ['{unit}: his engine is off. Close in.', '{unit}: locked. He is rolling.'],
   tracker: ['{unit}: tracker is on him.', 'HQ: we have his signal. Follow it.', '{unit}: tagged. He can hide all he likes.'],
@@ -153,6 +192,7 @@ export const LINES = {
     '{unit}: laid the strip. Stay back.',
     '{unit}: spikes are down. Watch your own tyres.',
   ],
+  laid: ['Sora 1: strip is down. Right in front of them.', 'Sora 1: spikes are out. Everybody stay back.'],
   flat: ['{unit}: he took the spikes. Soft tyres.', 'HQ: he is on flats. Close in.', '{unit}: got his tyres.'],
   flatUs: ['{unit}: I hit our own spikes.', '{unit}: tyres gone. That strip was ours.'],
   missed: ['{unit}: he went round the strip.', '{unit}: missed. He saw it.', 'HQ: strip wasted. Pick it up.'],
