@@ -40,6 +40,11 @@ export const KINDS = {
   runner: 'what (slows, stops, away), left to stop: a runaway, on a night patrol',
   nab: 'who, cars left in the race: they have stopped one of the others, in a hot pursuit race',
   end: 'everything off the road: a new place or an event began',
+  hid: 'you stand in a hiding place with your lamps off (js/hideouts-world.js, as the next four)',
+  peek: 'one of them has looked in there and seen nothing',
+  siege: 'you are up in Hoshimi Parking, and they stand at its door',
+  cool: 'level: they have given up the door, and the heat is one lower',
+  fell: 'how many of theirs: you brought something down across the road behind you',
   tick: 'dt, km/h: one step of a chase',
 };
 
@@ -88,6 +93,12 @@ export function createWire() {
       w.held = false;
       w.tell('duty', n);
     },
+    /** The one way for the heat to fall */
+    cool(heat) {
+      if (!w.on) return;
+      w.heat = heat;
+      w.tell('cool', heat);
+    },
     /** Every step of a chase: what is true now. The edges become events */
     frame(dt, seen, hidden, heat, held, kmh) {
       if (!w.on) return;
@@ -130,6 +141,7 @@ export function order(log) {
     head = false,
     roll = false,
     corner = false,
+    door = false,
     won = false;
   for (let i = 0; i < log.length; i++) {
     const [kind, a] = log[i],
@@ -140,7 +152,7 @@ export function order(log) {
       on = true;
       hid = null;
       heat = kind === 'start' ? a : 0;
-      block = head = roll = corner = won = false;
+      block = head = roll = corner = door = won = false;
       if (kind === 'start' && !(a >= 1 && a <= 5)) return bad('heat ' + a);
       continue;
     }
@@ -166,6 +178,16 @@ export function order(log) {
     } else if (kind === 'heat') {
       if (!(a > heat && a <= 5)) return bad(`from ${heat} to ${a}`);
       heat = a;
+    } else if (kind === 'hid' || kind === 'peek') {
+      if (hid !== true) return bad('they have you in sight');
+    } else if (kind === 'siege') door = true;
+    else if (kind === 'cool') {
+      if (!door) return bad('nobody stood at the door');
+      if (!(a >= 1 && a <= heat)) return bad(`from ${heat} to ${a}`);
+      heat = a;
+      door = false;
+    } else if (kind === 'fell') {
+      if (!(a >= 0)) return bad('how many?');
     } else if (kind === 'wave') hid = null;
     else if (kind === 'block') block = true;
     else if (kind === 'through') {

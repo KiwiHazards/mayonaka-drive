@@ -110,6 +110,11 @@ const fill = (c, q) => {
   if (q.k === 'clean') for (let i = 0; i < q.t * 20 + 2; i++) say('drive', { km: 0.05 });
   if (q.k === 'night') for (let i = 0; i < q.t * 20 + 2; i++) say('drive', { km: 0.05, night: true });
   if (q.k === 'battle') say('battle');
+  if (q.k === 'hide') say('hidden', { count: 1 });
+  if (q.k === 'drop') {
+    ok(!N.note(c, 'fell', { count: 0 }).length, 'something down on nobody counts');
+    say('fell', { count: 1 });
+  }
   if (q.k === 'trip') say('trip', { time: q.t - 1 });
   if (['class', 'model', 'run', 'tofu'].includes(q.k))
     say('finish', { ev: q.ev, medal: 'bronze', cls: q.cls || 'D', car: q.car, clean: true, tray: 0.95 });

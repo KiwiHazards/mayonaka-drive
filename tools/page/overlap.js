@@ -390,6 +390,10 @@ if ('PART' === 'hud') {
   await scene('guided-all', () => (show({ goal, ...skill, ...nitro }), pops()));
   await scene('guided-police', () => show({ goal, ...skill, ...nitro, ...police('chase') }));
   for (const st of ['warn', 'chase', 'held', 'lose', 'hide', 'lock']) await scene('police-' + st, () => show({ ...skill, ...nitro, ...police(st) }));
+  // js/hideouts-world.js: the way to a hiding place, in it with the button for the lamps, and up in the parking garage
+  await scene('police-hideout-way', () => show({ ...skill, ...nitro, ...police('lose', 'Losing them', 'Hide on the right, 120 m') }));
+  await scene('police-hideout-in', () => (document.body.classList.add('x-lamps'), show({ ...skill, ...nitro, ...police('hide', 'Losing them', 'Lights off (L)') })), () => document.body.classList.remove('x-lamps'));
+  await scene('police-hideout-door', () => show({ ...skill, ...nitro, ...police('hide', 'They wait outside', 'Stay in here, 40 s') }));
   // the radio, with its longest words, and the report afterwards
   const longest = Object.values(LINES)
     .flat(3)

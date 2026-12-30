@@ -4,6 +4,7 @@ import { EVENTS, SHOPS, TRAPS, DISTRICTS } from './career.js';
 import { areas as rumours } from './finds.js';
 import { areas as tips } from './stash.js';
 import { pawNear, onMap as catsOnMap, has as hasCat } from './cats.js';
+import { onMap as hideoutsOnMap } from './hideouts.js';
 import { ZONES, gates, starsOf, unit } from './zones.js';
 import { createTurn, createMapLine } from './leadline.js';
 import { isFar } from './places.js';
@@ -247,6 +248,16 @@ function paw(g, x, y, r) {
     [0.46, -0.24],
   ])
     dot(dx, dy, 0.19, '#7a2430');
+}
+
+/** The mark of a hiding place: its green lantern */
+function lamp(g, x, y, r) {
+  const bar = (dy, w, h, c) => ((g.fillStyle = c), g.fillRect(x - w * r, y + (dy - h) * r, 2 * w * r, 2 * h * r));
+  bar(0, 0.95, 1.35, '#0c1a1c');
+  bar(0, 0.6, 0.75, '#4ce8c4');
+  bar(0, 0.12, 0.75, '#d8fff4');
+  bar(-0.95, 0.8, 0.16, '#2f8f7c');
+  bar(0.95, 0.8, 0.16, '#2f8f7c');
 }
 
 /** Search areas: of rumoured cars and of hidden parts */
@@ -1402,6 +1413,8 @@ export function createGps(kit) {
       for (const a of areas(career.state, plan)) softCircle(g, X(a.x), Y(a.y), a.r * z, 1.9, a.rgb);
       // lucky cats already found
       for (const p of catsOnMap()) if (hasCat(career.state, p.cat.id)) paw(g, X(p.x), Y(p.y), w < 420 ? 4.5 : 5.5);
+      // places you have hidden in
+      for (const p of hideoutsOnMap(career.state)) lamp(g, X(p.x), Y(p.y), w < 420 ? 4.5 : 5.5);
 
       // things on the map, then labels that keep clear of them and of each other
       const ps = el.querySelector('.cm-pin:not(.dot)')?.offsetWidth || 24,

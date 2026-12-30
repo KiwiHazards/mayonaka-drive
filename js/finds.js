@@ -129,6 +129,8 @@ export const CIRCLE = 200; // radius of a search area, metres
 export const doors = [];
 /** Lucky cats on that pavement, [metres along it, side]: walkers pass on the far side of them. Empty outside the campaign */
 export const perches = [];
+/** Hiding places on it that are open, [metres along it, side] (js/hideouts-world.js): walkers go indoors there. Empty outside the campaign */
+export const lanes = [];
 /** While a car waits there (or its scene plays) walkers stay off the stretch from `from` to `to` metres past its door `at`:
  * the scene's whole picture, which looks back down the road. `cut` counts the moments when nothing is seen, so anyone
  * still inside may be moved at once. */
