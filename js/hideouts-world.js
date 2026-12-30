@@ -10,7 +10,6 @@ import { GARAGE, DOOR, AT } from './garageroad.js';
 import { carve } from './districts/ramps.js';
 import { aside } from './seasons.js';
 import { nameOf } from './keys.js';
-import { TOUCH } from './thumbs.js';
 import { lanes } from './finds.js';
 import * as H from './hideouts.js';
 import { signs, buildPlace, buildBase, buildThing } from './hideouts-look.js';
@@ -19,6 +18,7 @@ const { abs, max, min, hypot, round, PI } = Math,
   SEEN = 330, // metres: further off nothing of it is drawn
   HINT = 240; // how far ahead a place is spoken of
 
+const touch = !!globalThis.matchMedia?.('(hover: none)').matches; // no keys to name: the button says it
 export function createHideouts(E, camp) {
   const sets = {}, // what stands in each district, built once
     out = { aside: 0, want: 99 },
@@ -377,7 +377,7 @@ export function createHideouts(E, camp) {
         return blown
           ? 'They saw you turn in'
           : camp.blackout.lamps
-            ? `Lights off${TOUCH ? '' : ` (${nameOf('lamps')})`}`
+            ? `Lights off${touch ? '' : ` (${nameOf('lamps')})`}`
             : zone < 2
               ? 'Further in'
               : camp.body.speed > H.STILL

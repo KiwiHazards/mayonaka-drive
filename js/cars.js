@@ -3,6 +3,7 @@
 import { THREE, U, GLSL, Mesher, Atlas, V3, nightMaterial, glowMaterial, glassMaterial, lin, clamp, lerp, rng } from './kit.js';
 import { blackCars } from './blackcars.js';
 import { squad } from './squad.js';
+import { haulers } from './haulers.js';
 const PI = Math.PI,
   M4 = THREE.Matrix4,
   mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t),
@@ -4672,6 +4673,12 @@ export function createTraffic() {
     (all.police ||= squad({
       ...{ kind, sedan, Shell, smallCar, carGlow, pool, pad, panel, both, span, curve },
       ...{ A, atlas, Atlas, LAMP, CHROME, WHITE, AMBER, RUB, Mesher, blob, limb },
+    }));
+  /** The campaign's own models (js/haulers.js), built when asked for the first time */
+  all.night = () =>
+    (all.haulers ||= haulers({
+      ...{ kind, Shell, carGlow, pool, pad, blob, limb, panel, both, span, lathe, patch, corners, stopLamp, pane },
+      ...{ A, atlas, Atlas, Mesher, LAMP, CHROME, WHITE, AMBER, RUB, RED, INDICATOR, HI },
     }));
   all.black = () =>
     (black ||= blackCars({ kind, smallCar, sedan, carGlow, A, atlas, span, both, pad, pool, CHROME, RUB, LAMP, RED, AMBER }));

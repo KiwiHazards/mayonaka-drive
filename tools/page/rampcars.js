@@ -167,10 +167,11 @@ if (PART === 'through') {
   C.leaveMode();
 }
 if (PART === 'models') {
+  C.mix?.ready(); // and the ones of js/haulers.js
   const v = new D.THREE.Vector3(),
     Q = {},
     seen = new Set(),
-    kinds = E.traffic.filter(t => !seen.has(t.ty.name) && seen.add(t.ty.name)).sort((p, q) => q.len - p.len),
+    kinds = [...E.traffic, ...(C.mix?.bodies || []).map(B => ({ ty: B.ty, o: B.o, len: B.ty.length, lat: 0, lane: 0, v: 0, vl: 0, stun: 0 }))].filter(t => !seen.has(t.ty.name) && seen.add(t.ty.name)).sort((p, q) => q.len - p.len),
     /** The roof of the covered bend over a place lat metres from its middle (PROF in js/districts/ramps.js) */
     roof = lat => {
       const x = abs(lat),

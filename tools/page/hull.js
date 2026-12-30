@@ -1,5 +1,6 @@
 // PORT=8123 node tools/page.mjs OUT page/hull.js : measures every model's bodywork and compares it with HULL in js/crash.js.
 // The outline is taken between the sills and the waist, 0.15 to 0.62 m up for the width: mirrors and flat glow on the road do not count.
+// A scooter is as wide as its handlebar, so it is measured up to 1.1 m.
 const { HULL } = await import('./js/crash.js'),
   { CAR_IDS } = await import('./js/career.js'),
   { LOT_IDS } = await import('./js/lot.js'),
@@ -20,7 +21,7 @@ const measure = (name, g) => {
       v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld);
       z0 = Math.min(z0, v.z);
       z1 = Math.max(z1, v.z);
-      if (v.y > 0.15 && v.y < 0.62) x1 = Math.max(x1, Math.abs(v.x));
+      if (v.y > 0.15 && v.y < (name === 'Scooter' ? 1.1 : 0.62)) x1 = Math.max(x1, Math.abs(v.x));
     }
   });
   const [len, wid, off] = HULL[name],
@@ -35,6 +36,7 @@ for (const t of D.traffic())
     seen.add(t.ty.name);
     measure(t.ty.name, t.o.group);
   }
+for (const k of C.E.haulers?.() || []) measure(k.name, k.make().group);
 for (const id of ['margrave', 'regent']) measure(id, C.E.black(id).group);
 for (const k of D.camp().E.squad()) measure(k.name, k.make().group);
 return out.join('\n') + `\n${bad} wrong`;

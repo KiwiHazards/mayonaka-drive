@@ -29,6 +29,7 @@ export function farTraffic(camp, dt) {
   for (const t of traffic) {
     if (!t.on) {
       if (t.taken || camp.mode === 'grid' || n >= max || Math.random() > dt * 2.6) continue;
+      camp.mix.wear(t, R.id);
       const dir = Math.random() < 0.5 ? 1 : -1,
         own = ((t.ty.kmh[0] + Math.random() * (t.ty.kmh[1] - t.ty.kmh[0])) / 3.6) * 1.35,
         slow = dir !== face || own < b.speed + 1,
@@ -37,11 +38,13 @@ export function farTraffic(camp, dt) {
         // the quick ones nearer the middle
         li = big(t) ? lanes - 1 : clamp(Math.floor((1 - (own - 16) / 14) * lanes + Math.random() - 0.5), 0, lanes - 1),
         lat = -dir * far.laneAt(li);
-      if (s < lo + (dir > 0 ? 40 : END + 60) || s > hi - (dir > 0 && far.till != null ? END + 60 : 6)) continue;
-      let taken = false;
+      let taken = s < lo + (dir > 0 ? 40 : END + 60) || s > hi - (dir > 0 && far.till != null ? END + 60 : 6);
       for (const o of traffic)
         if (o.on && (Math.abs(o.lat - lat) < 1.8 || Math.abs(o.lane - lat) < 1.8) && Math.abs(o.s - s) < 34) taken = true;
-      if (taken) continue;
+      if (taken) {
+        camp.mix.bare(t);
+        continue;
+      }
       Object.assign(t, {
         on: true,
         road: R.id,
@@ -54,7 +57,7 @@ export function farTraffic(camp, dt) {
         dir,
         brake: 0,
         ...hull(t),
-        mass: t.len > 8 ? 9500 : t.len > 6 ? 5200 : t.len < 3.6 ? 850 : 1350,
+        mass: t.ty.mass || (t.len > 8 ? 9500 : t.len > 6 ? 5200 : t.len < 3.6 ? 850 : 1350),
         yaw: 0,
         stun: 0,
         spin: 0,
