@@ -712,12 +712,12 @@ const mirrored = () =>
     : ROAD[S.road]?.far?.spur
       ? 0
       : ROAD[S.road]?.ramp
-      ? 1 - clamp(Math.abs(D.path.y(S.s)) / 0.5, 0, 1)
-      : D.mirror
-        ? D.mirror(S.s)
-        : D.path.hs
-          ? 1 - clamp((S.s - 158) / 24, 0, 1)
-          : 1;
+        ? 1 - clamp(Math.abs(D.path.y(S.s)) / 0.5, 0, 1)
+        : D.mirror
+          ? D.mirror(S.s)
+          : D.path.hs
+            ? 1 - clamp((S.s - 158) / 24, 0, 1)
+            : 1;
 const tmpV = new THREE.Vector3(),
   info = {},
   roads = [];

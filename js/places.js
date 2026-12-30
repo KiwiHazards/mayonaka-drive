@@ -108,7 +108,8 @@ export const PLACES = [
     roads: ['tama'],
     next: [1, 3, chuodo.CHUODO, kurokami.KUROKAMI],
     hops: {
-      [chuodo.CHUODO]: (road, s, face) => (road === 'tama' ? { d: tama.road.len - TUN / 2 - s, toward: face > 0 } : { d: Infinity, toward: false }),
+      [chuodo.CHUODO]: (road, s, face) =>
+        road === 'tama' ? { d: tama.road.len - TUN / 2 - s, toward: face > 0 } : { d: Infinity, toward: false },
       [kurokami.KUROKAMI]: kurokami.towards,
     },
     road: tama.road,

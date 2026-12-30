@@ -96,7 +96,16 @@ for (const p of FAR) if (p.later) ROADS.push(farRoad(p));
 for (const p of FAR)
   if (p.way) {
     const W = p.way.road;
-    ROADS.push({ id: p.way.id, di: FAR.find(q => q.roads[0] === p.way.of).di, name: p.name, jp: p.jp, path: W.path, half: W.half, lane: W.lane, far: W });
+    ROADS.push({
+      id: p.way.id,
+      di: FAR.find(q => q.roads[0] === p.way.of).di,
+      name: p.name,
+      jp: p.jp,
+      path: W.path,
+      half: W.half,
+      lane: W.lane,
+      far: W,
+    });
     W.open = () => streets.ramps;
     Object.assign(W, { id: p.way.id, main: p.way.of });
     ROADS.find(r => r.id === p.way.of).far.turnoff = W;
@@ -289,7 +298,13 @@ export const FORK = { lat: 3.75 }; // between the kerb lane, which takes the bra
 // Downtown lies at true scale. The open part of each ring road keeps its shape and is moved to stand round it; tunnels are smooth curves between.
 const rad = d => (d * Math.PI) / 180,
   PLACE = { roppongi: [-210, 1050, -42], shinjuku: [-1180, -560, 65], bay: [800, -950, 165], pass: [1150, -1120, 150] }, // where the open part starts, and which way it runs overall
-  AT = { west: [-1235, -330, 12], north: [930, -1260, 125], south: [360, 1220, -82], valley: [-6720, 2960, 95], mountain: [-7110, -4190, 25] };
+  AT = {
+    west: [-1235, -330, 12],
+    north: [930, -1260, 125],
+    south: [360, 1220, -82],
+    valley: [-6720, 2960, 95],
+    mountain: [-7110, -4190, 25],
+  };
 for (const p of FAR) if (p.put) PLACE[p.roads[0]] = p.put;
 for (const id of [...RING, 'pass', ...FAR.filter(p => p.put).map(p => p.roads[0])]) {
   const { path } = ROAD[id],
