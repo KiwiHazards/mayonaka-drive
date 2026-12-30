@@ -991,6 +991,7 @@ function makeCampaign(saved) {
       squadHero,
       buildCar,
       squad: () => types.squad(),
+      haulers: () => types.night(),
       setLayer,
       hero: () => hero,
       /** A screen of the menu, with the keys let go */
@@ -2386,7 +2387,7 @@ function warm(w, one) {
   world.forEach((x, i) => x && (x.group.visible = vis[i]));
 }
 
-/** Test hook: draw one still. {d: district 0-4, road (downtown), forks: show the signs, s, lat, cam: id, rain, kmh, dx, dy, zoom, traffic: [[ds, lat, dir, typeIndex]], t, steer, brake, look, car, fit: its look, parts} */
+/** Test hook: draw one still. {d: district 0-4, road (downtown), forks: show the signs, s, lat, cam: id, rain, kmh, dx, dy, zoom, traffic: [[ds, lat, dir, type index or name]], t, steer, brake, look, car, fit: its look, parts} */
 function shot(o = {}) {
   if (o.car || o.fit || o.parts) useCar(o.car || hero.id, o.fit || {}, o.parts);
   if (o.look) pipe.look = S.look = o.look;
@@ -2418,6 +2419,7 @@ function shot(o = {}) {
   if (o.paint != null) hero.setPaint((S.paint = o.paint));
   const L = D.path.len;
   S.tun = D.path.open ? 0 : Math.max(1 - clamp((S.s - TUN + 24) / 30, 0, 1), D.path.dead ? 0 : clamp((S.s - (L - TUN) + 6) / 30, 0, 1));
+  camp.mix.plain();
   traffic.forEach(t => {
     t.on = false;
     t.o.group.visible = false;
@@ -2430,7 +2432,8 @@ function shot(o = {}) {
       [60, LANES.theirs[1], -1],
     ]
   ).forEach(([ds, lat, dir, ty], i) => {
-    const t = ty == null ? traffic[i] : traffic.find(x => !x.on && x.ty === types[ty]) || traffic[i];
+    const t = ty == null || typeof ty === 'string' ? traffic[i] : traffic.find(x => !x.on && x.ty === types[ty]) || traffic[i];
+    if (typeof ty === 'string') (camp.mix.ready(), camp.mix.dress(t, ty)); // one of js/haulers.js by its name
     Object.assign(t, { on: true, s: S.s + ds, lat, dir, v: 15, own: 15, brake: 0 });
     t.o.group.visible = true;
   });

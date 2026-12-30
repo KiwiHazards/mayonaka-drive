@@ -363,7 +363,8 @@ function plan(t, camp) {
     ch = roadAt(C, tc.s, 0, B).h,
     d2 = turn => sgn(cos(h + turn * Q - ch)),
     // streets closed for an event: the two tunnels' arms in a race of your own way (js/openrace.js)
-    free = (road, x, d) => (d > 0 ? x.on : x.back) && (!streets.open || armOpen(road, x, d)),
+    free = (road, x, d) =>
+      (d > 0 ? x.on : x.back) && (!streets.open || armOpen(road, x, d)) && !(TOWN(t) && outward(ROAD[road], x.s, d)),
     arm = turn => free(next.road, tc, d2(turn)),
     on = free(t.road, next, t.dir),
     o = abs(t.lane),
@@ -448,6 +449,9 @@ const nextCross = (R, s, dir) => {
   }
   return d;
 };
+/** A scooter: only downtown, and never out through a tunnel */
+const TOWN = t => t.ty?.name === 'Scooter',
+  outward = (R, s, d) => !!R.gated && !R.cross.some(c => (c.s - s) * d > 1);
 const ahead = [null, null],
   outside = { road: DOOR.road, s: DOOR.s, psi: 0 }; // the player is in the parking garage: cars come by on the street outside
 /** Put t somewhere on the player's road or one that crosses it, out of view. False when the place it tried would not do */
@@ -480,10 +484,10 @@ export function spawn(t, camp, traffic) {
   for (const c of R.cross) if (abs(c.s - s) < LINE + 12) return false;
   if (streets.open && !streets.open.has(`${R.id}:${R.cross.findLastIndex(c => c.s <= s)}`)) return false;
   const dir = Math.random() < 0.5 ? -1 : 1,
-    lane = (Math.random() < 0.5 ? -5.4 : -2.1) * dir,
+    lane = (Math.random() < 0.5 || TOWN(t) ? -5.4 : -2.1) * dir,
     at = roadAt(R, s, lane, B),
     d = hypot(at.x - me.x, at.z - me.z);
-  if (d < 45 || d > 430 || seen(at.x, at.z, R, s)) return false;
+  if (d < 45 || d > 430 || seen(at.x, at.z, R, s) || (TOWN(t) && (outward(R, s, 1) || outward(R, s, -1)))) return false;
   for (const o of traffic)
     if (o !== t && o.on && o.cs) {
       if (hypot(o.cs.x - at.x, o.cs.z - at.z) < (o.len + t.len) / 2 + 9) return false;
@@ -497,7 +501,7 @@ export function spawn(t, camp, traffic) {
     own,
     vl: 0,
     brake: 0,
-    mass: t.len > 8 ? 9500 : t.len > 6 ? 5200 : t.len < 3.6 ? 850 : 1350,
+    mass: t.ty.mass || (t.len > 8 ? 9500 : t.len > 6 ? 5200 : t.len < 3.6 ? 850 : 1350),
     yaw: 0,
     stun: 0,
     spin: 0,
@@ -675,7 +679,7 @@ function move(t, dt, camp, traffic) {
     c.off += c.vo * dt;
     c.w += nv * dt;
   } else {
-    const aim = t.lane + dodge * dir - sgn(t.lane) * aside;
+    const aim = t.lane + dodge * dir - sgn(t.lane) * (aside || (TOWN(t) && abs(t.lane) > 4 ? -0.7 : 0)); // a scooter keeps to the kerb
     t.vl += (clamp((aim - t.lat) * 1.6, -2.4, 2.4) * roll - t.vl) * k;
     if (abs(t.vl) > 0.05 && beside(t, traffic, aside ? 0.15 : 0.9)) t.vl = 0; // round a standing car there is room for two abreast
     t.lat += t.vl * dt;
@@ -798,8 +802,13 @@ export function cityTraffic(camp, dt) {
   }
   for (const t of traffic) {
     if (!t.on) {
-      if (!t.taken && spawning && n < most && Math.random() < dt * 6 && spawn(t, camp, traffic)) n++;
-      else continue;
+      if (t.taken || !spawning || n >= most || Math.random() >= dt * 6) continue;
+      camp.mix?.wear(t, S.road);
+      if (!spawn(t, camp, traffic)) {
+        camp.mix?.bare(t);
+        continue;
+      }
+      n++;
     }
     const c = t.cs;
     if (t.struck > 0) t.struck -= dt;

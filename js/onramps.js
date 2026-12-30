@@ -575,7 +575,7 @@ export class Onramps {
       brake: 0,
       side: 0,
       mad: 0,
-      mass: t.len > 6 ? 5200 : t.len < 3.6 ? 850 : 1350,
+      mass: t.ty.mass || (t.len > 6 ? 5200 : t.len < 3.6 ? 850 : 1350),
       cs: undefined,
     });
     this.cars.push({ t, X: best, u, v: own, own, lat: 0, off: 0, ring: false });

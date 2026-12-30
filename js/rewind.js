@@ -253,6 +253,9 @@ function car(r, camp, t) {
     t.on = true;
     t.o.group.visible = true;
   }
+  // which body it wears (js/mix.js), before its size is put back
+  const guise = r.value(t.guise || 0);
+  if (r.back) camp.mix.put(t, guise);
   fields(r, t, CAR);
   r.pick(t, 'road', ROADS);
   r.pick(t, 'asked', EXITS); // the slip road it has already made up its mind about
