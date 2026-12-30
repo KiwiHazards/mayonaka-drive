@@ -151,6 +151,8 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/page/haulers.js KINDS=[0,1,2,3,4]`, `tools/page/mixcost.js` | The five models from three sides with size and triangles; draw calls of whole frames with all thirteen cars close ahead, old bodies and new. The second runs on an older build too |
 | `tools/page/tama.js PART=way\|drive\|memory\|crossing\|events\|card\|shots SPEED=26 TIMES=5 ONLY= SEED=1 CARS=stick\|keys LINE=0.3` | The Tama valley in the game: in from the Chuo and out by both ways TIMES times, all of it in one go, the ends shut in an event; the whole road both ways in traffic with ten cameras, draw calls and triangles; what stays on the card, by name; 300 arrivals at the level crossing, a car parked on the track, traffic at it; its five events and two traps driven; the name cards; stills (also `TOUCH=1 W=390 H=844`). Give all the arguments every time |
 | `tools/places.mjs`, `tools/ramps.mjs`, `tools/leadline.mjs`, `tools/page/far.js`, `tools/page/tofu.js`, `tools/page/overlap.js ONLY=place` | Now also: the valley's length, heights, bends, tunnels, ways there and its level crossing with made-up cars; routes to it counted apart; a narrow far road; the Chuo's open end; tofu runs on a country road; the name card |
+| `tools/hideouts.mjs` | Hiding places and falling things: 30 m clear of everything else, walls of every place for every car, in and out, who is under a thing, the way past for every car, a queue of traffic round it both ways, the save (Node, exits with 1) |
+| `tools/page/hideouts.js PART=hide\|search\|falls\|door\|list\|cost\|hud\|shots ONLY=all STILLS=0` | In the game: every place driven into with on/off keys, lamps on and off with a police car passing; the search in seconds; every thing hit, missed, who is under it, the traffic afterwards, an event, the next night; the garage door; tonight's list; draw calls with and without; the screen (also `TOUCH=1 W=390 H=844`); pictures. `ONLY=wash+rail`. Give all three arguments |
 | `tools/sheet.py`, `tools/diff.py` | Contact sheet, image difference |
 
 A headless browser renders at about 1 fps, so fades and countdowns take many real seconds: wait for state, never for time, or step the campaign by hand with `camp().update(1/60)`. `?dev` in the URL turns the loop off. It cannot judge real frame rate, sound or handling feel: say so instead of guessing.
@@ -352,6 +354,9 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 | js/districts/tama.js | What stands along it, each piece a generator that builds a little a frame: village, dam, bridge, tunnels, signs, lay-bys |
 | js/districts/tama-rail.js | The railway, the crossing and the train as models |
 | js/placecard.js, placecard.css | The name of a place of the big map on the way in (`camp.card`) |
+| js/hideouts.js | Hiding places and falling things as data and rules (Node too): `PLACES`, `THINGS`, the numbers (`SEARCH`, `LOOK`, `WAIT`, `BEHIND`, `HOLD`), `walls` of a place, `solid`, `round` (what a car of the traffic does about a fallen thing), the save |
+| js/hideouts-world.js | The same in the game (`camp.hideouts`): opened and shut with the slip roads (`set`), whose walls count (`near`), hidden or not (`safe`, `look`), the hint, the fall, the wait at the garage door (`siege`, `post`), a new night (`night`) |
+| js/hideouts-look.js | Their look: `LOOKS` per place, `FALLS` per thing, one sheet of signs |
 
 ## Things that bite
 - Menu colours: write `var(--ui-row, #2b2340)` in the menu CSS, not the bare colour: styles/city.css sets them for `.cm[data-look]`, and a new screen gets them by itself.
@@ -690,6 +695,17 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 - `SHARE.tama` in js/mix.js: a new long model must not get on this road without a drive through its bends and tunnels.
 - `D.pose` does not move the camera: a test that checks cameras calls `rig.update` too. tools/page/wangan.js does not, so its count of cameras in a wall says nothing.
 - The full map puts a far road's name to the right of it when the road lies at the left edge (js/gps.js `brim`).
+- `camp.hideouts.set(false)` runs before `camp.ramps.open(false)` and `set(true)` after `open(true)`: both thin the same meshes and must give them back in that order.
+- What the city has standing in a hiding place is taken out with `carve` while the places are open: run `page/hideouts.js PART=shots` after building near one. Walkers in Roppongi go indoors there (`lanes` in js/finds.js).
+- A new marker, find or zone needs 30 m from every place and thing: `tools/hideouts.mjs` says so. It found the start of a race from main 5 m from the emergency bay, which then moved to s 565.
+- `path.hold` keeps the outside cameras behind the screen with the car. It is set on the path the camera uses (`w.own || w.path` of `E.worlds()[di]`), which in Shinjuku is not `camp.path`.
+- `round` must give both cars of a pair the same answer to "whose turn is it", or each waits for the other for ever. The long lorries of js/haulers.js showed that. After a change to it, or a new long model, run `PART=falls` a few times: the traffic there is by chance.
+- A test that widens the road (`C.half = () => 400`) must shut the places too: `C.hideouts?.set(false)`.
+- The rewind tape is cleared when a thing falls and when a new night puts it up again. A chase clears it anyway.
+- `h.held` on a Chaser: it stands and sees nobody. `still` and `back` are kept at 0 meanwhile, or it would reverse on the spot.
+- The siege keeps units from being sent home for being too far off (`inside` in js/police.js), and nobody new is sent.
+- `S.kerb` lifts the player's car on to the pavement in a hiding place. It is a picture only: the physics knows nothing of it.
+- `tools/page/hideouts.js PART=cost` compares a frame that stands still (six passes, the reflections take turns), and only counts it when nothing else came or went.
 - A placeholder cars file (cars-stub.js) and districts/stub.js document the interfaces; 2d-prototype/ is the first version, kept for reference.
 
 ## Saving usage

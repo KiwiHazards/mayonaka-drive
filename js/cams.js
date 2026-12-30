@@ -152,6 +152,7 @@ export class Rig {
         return path.pos(at.x, at.z, at.y);
       }
       if (path.top) y = Math.min(y, path.top(ss)); // a roof
+      if (path.hold && lim < 99) dl = path.hold(ss, dl); // behind a screen with the car: js/hideouts-world.js
       if (c) return path.pos(...corner(st.road, c, ss, dl, w), Math.min(y, 4.9 + out * 0.5));
       return path.pos(ss, clamp(dl, -w, w), Math.min(y, 4.9 + out * 0.5));
     }; // dips smoothly to fit the tunnel mouths; side limits open at crossings

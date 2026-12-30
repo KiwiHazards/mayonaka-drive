@@ -205,6 +205,8 @@ export class Blackout {
   }
   /** Can this hunting car (pursuit.js) make you out? Called when nothing stands between you */
   eyes(h) {
+    const look = this.camp.hideouts.look(h); // in a hiding place: js/hideouts-world.js
+    if (look !== undefined) return look;
     const jam = this.camp.tools.sight;
     if (this.lamps && jam === 1) return true;
     const k = this.shows() * jam,

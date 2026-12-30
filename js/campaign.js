@@ -29,6 +29,7 @@ import { createFindsWorld } from './finds-world.js';
 import { createStash } from './stash-world.js';
 import { createCats } from './cats-world.js';
 import { createLegend } from './legend-world.js';
+import { createHideouts } from './hideouts-world.js';
 import { KEEPER } from './legend.js';
 import { createTaxi } from './taxi-ui.js';
 import { createZones } from './zones-world.js';
@@ -164,6 +165,7 @@ export class Campaign {
     this.finds = createFindsWorld(E, this); // barn finds
     this.stash = createStash(E, this); // hidden parts
     this.cats = createCats(E, this); // lucky cats
+    this.hideouts = createHideouts(E, this); // places to hide from the police, and things that fall (js/hideouts-world.js)
     this.legend = createLegend(E, this); // the engine you can only find by ear (js/legend.js)
     this.taxi = createTaxi(E, this); // night taxi
     this.zones = createZones(E, this); // speed and drift zones (js/zones-world.js)
@@ -302,6 +304,7 @@ export class Campaign {
     this.stash.leave();
     this.cats.leave();
     this.legend.leave();
+    this.hideouts.leave();
     this.door.leave();
     this.dawnNote.close();
     this.nightly.leave();
@@ -366,6 +369,7 @@ export class Campaign {
     this.E.shutdown?.at(this.E.S.di);
     this.E.worlds().forEach(w => w && (w.mid.visible = false));
     this.ramps.arrive();
+    this.hideouts.arrive();
     this.E.fx.reset();
     this.finds.arrive();
     this.stash.arrive();
@@ -478,7 +482,10 @@ export class Campaign {
   /** Close the streets for an event, or open them all again */
   shut(ev) {
     streets.open = ev?.course || ev?.open ? courseOpen(ev) : null;
-    this.ramps.open(!ev && this.mode !== 'off');
+    const free = !ev && this.mode !== 'off';
+    if (!free) this.hideouts.set(false); // inside the slip roads' opening and shutting: both thin the same meshes
+    this.ramps.open(free);
+    if (free) this.hideouts.set(true);
     this.E.shutdown?.show(ev?.closed || ev?.open ? ev : null); // open: only the tunnels out
     this.E.shutdown?.at(this.E.S.di);
     if (ev?.closed) this.E.pop('Streets closed. No traffic.', 'good');
@@ -771,6 +778,7 @@ export class Campaign {
     this.finds.step(dt);
     this.stash.step(dt);
     this.cats.step(dt);
+    this.hideouts.step(dt);
     this.legend.step(dt);
     this.dawnNote.step(dt);
     if (this.mode === 'show') {
@@ -992,8 +1000,9 @@ export class Campaign {
       hill = far || (this.E.S.di === PASS ? { grade, walls: passWalls } : tower);
     const slip = !pass && !door && this.ramps.hill();
     if (slip) ((pass = true), (hill = slip));
+    const hide = this.hideouts?.near(); // a hiding place's lane, or something that fell: the walls there
     let c = this.E.S.di === DOWN && !door ? crossAt(this.road, b.s, 40) : null;
-    if (!c && !pass && !door) b.step(dt, inp, env);
+    if (!c && !pass && !door && !hide) b.step(dt, inp, env);
     else {
       // near a crossing: our own walls, in steps as fine as the tyres', so no corner can be jumped
       const n = Math.ceil(dt / 0.006),
@@ -1009,7 +1018,7 @@ export class Campaign {
         b.step(dt / n, i, env);
         if (this.E.S.di === PASS) this.gutter.step(b, dt / n, i, env.wet);
         shifted ||= b.shifted;
-        const h = c ? this.walls(c) : this.door.near() ? tower.mouth(b, pass) : pass ? hill.walls(b) : b.hit;
+        const h = hide ? hide(b) : c ? this.walls(c) : this.door.near() ? tower.mouth(b, pass) : pass ? hill.walls(b) : b.hit;
         if (h && (!hit || h.v > hit.v)) hit = h;
         if (h) this.gutter.spoil();
         if (c && Math.abs(b.lat) > HALF && Math.abs(b.s - c.s) <= WALL) {
@@ -1024,7 +1033,7 @@ export class Campaign {
           env.slope = 0;
           c = this.E.S.di === DOWN ? crossAt(this.road, b.s, 40) : null;
         }
-        if (door && this.door.pass()) pass = this.E.S.di === GARAGE;
+        if (door && !hide && this.door.pass()) pass = this.E.S.di === GARAGE;
         if (i.up || i.down) i = { ...i, up: 0, down: 0 }; // one press, one gear
       }
       env.half = half;
@@ -1084,7 +1093,9 @@ export class Campaign {
   /** Another car has pushed us sideways: not into a wall */
   shoved() {
     const b = this.body,
-      c = this.E.S.di === DOWN ? crossAt(this.road, b.s, 40) : null;
+      c = this.E.S.di === DOWN ? crossAt(this.road, b.s, 40) : null,
+      hide = this.hideouts?.near();
+    if (hide) return hide(b);
     if (c) return this.walls(c);
     if (this.door.near()) return tower.mouth(b, this.E.S.di === GARAGE);
     if (this.E.S.di === PASS) return passWalls(b);
@@ -1323,6 +1334,7 @@ export class Campaign {
           (dir === face && this.ev?.apart && traffic.some(o => o.on && o.dir === dir && Math.abs(o.s - s) < this.ev.apart)) || // never a wall of cars
           this.rivals.some(r => Math.abs(this.local(r.g) - s) < 26 && Math.abs(r.lat - lane) < 2) ||
           this.ramps.kerb().some(o => Math.abs(o.lat - lane) < 1.6 && Math.abs(o.s - s) < 26) || // a slip road's car in the kerb lane
+          this.hideouts?.lying.some(k => Math.abs(k.T.s - s) < 75) || // where something has come down
           this.police.tactics.keeps(lane) || // down which the heavy unit is coming
           (this.hot && !this.hot.clear(s)) || // a road block
           this.mix.wrong(t, this.road, s, dir, face)
@@ -1378,6 +1390,11 @@ export class Campaign {
       }
       for (const r of this.rivals) if (!r.kerbed && (r.v > 8 || r.sore > 0)) look(this.local(r.g), r.lat, r.v, r.len);
       for (const o of this.ramps.kerb()) look(o.s, o.lat, o.v, o.len); // those leaving by a slip road, or coming in from one
+      const fallen = this.hideouts?.slot(t); // something lies across a side of the road: one line past it
+      if (fallen) {
+        if (fallen.aside) aside = fallen.aside;
+        want = Math.min(want, fallen.want);
+      }
       for (const h of this.hostiles)
         if (h.on && h.road === this.road) {
           if (h.kerbed) {
@@ -1510,6 +1527,7 @@ export class Campaign {
               else if (cl > 0 && t < 3.4) c += (3.4 - t) * 9;
             };
             for (const t of traffic) if (t.on) block(t.s, t.lat, t.v, t.len, t.wid || 1.8);
+            for (const { g } of this.hideouts?.lying || []) block(g.s, g.lat, 0, g.hl * 2, g.hw * 2);
             for (const o of this.rivals) if (o !== r) block(this.local(o.g), o.lat, o.v, o.len, o.wid);
             block(b.s, b.lat, vs, b.length, b.width);
             this.hot?.look(block, r);
@@ -1528,6 +1546,7 @@ export class Campaign {
             want = Math.min(want, Math.max(ov + g * 0.8, 0));
         };
         for (const t of traffic) if (t.on) see(t.s, t.lat, t.v, t.len, t.wid || 1.8);
+        for (const { g } of this.hideouts?.lying || []) see(g.s, g.lat, 0, g.hl * 2, g.hw * 2);
         see(b.s, b.lat, vs, b.length, b.width);
         for (const o of this.rivals) if (o !== r) see(this.local(o.g), o.lat, o.v, o.len, o.wid);
         if (this.hot) {

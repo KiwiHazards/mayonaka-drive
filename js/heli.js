@@ -71,7 +71,7 @@ export class Heli {
       o.x = p.x;
       o.z = p.z;
       o.a = camp.path.at(camp.body.s).a + (cos(camp.body.psi) < 0 ? PI : 0);
-      o.hid = covered(camp.road, camp.body.s, p.x);
+      o.hid = covered(camp.road, camp.body.s, p.x) || camp.hideouts.safe;
     } else {
       o.x = who.cs.x;
       o.z = who.cs.z;
