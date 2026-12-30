@@ -76,13 +76,13 @@ const farRoad = p => ({
 });
 for (const p of FAR) if (!p.ends && !p.later) ROADS.push(farRoad(p));
 // a slip road from the ring out to one of them: two more slip roads and their two roads, after everything else
-for (const p of FAR)
-  if (p.link) {
-    const pair = link(p.link, id => ROADS.find(r => r.id === id));
-    RAMPS.push(...pair);
-    ROADS.push(...pair.map(X => X.rh));
-    p.road.joined?.(pair[1], () => streets.ramps);
-  }
+const joined = p => {
+  const pair = link(p.link, id => ROADS.find(r => r.id === id));
+  RAMPS.push(...pair);
+  ROADS.push(...pair.map(X => X.rh));
+  p.road.joined?.(pair[1], () => streets.ramps);
+};
+for (const p of FAR) if (p.link && !p.later) joined(p);
 // a place that hangs on another far road by slip roads of its own (js/daikoku.js): its road and theirs, last of all
 for (const p of FAR)
   if (p.ends) {
@@ -91,7 +91,7 @@ for (const p of FAR)
     RAMPS.push(...p.ends.slips);
     p.road.joined(R, () => streets.ramps);
   }
-for (const p of FAR) if (p.later) ROADS.push(farRoad(p));
+for (const p of FAR) if (p.later === true) ROADS.push(farRoad(p));
 // side roads that leave the middle of a far road (js/turnoff.js), after everything else
 for (const p of FAR)
   if (p.way) {
@@ -110,6 +110,8 @@ for (const p of FAR)
     Object.assign(W, { id: p.way.id, main: p.way.of });
     ROADS.find(r => r.id === p.way.of).far.turnoff = W;
   }
+// later: 2, behind those too: Shibuya, with the slip road that leads there
+for (const p of FAR) if (p.later === 2) (ROADS.push(farRoad(p)), p.link && joined(p));
 for (const p of FAR) p.road.open = () => streets.ramps; // the gates across a far road are shut in an event
 export const ROAD = Object.fromEntries(ROADS.map(r => [r.id, r]));
 const AVES = ['hakusan', 'hibiya', 'chuo', 'showa'],
@@ -273,7 +275,10 @@ for (const p of FAR)
     let J = JOINTS.find(j => j.id === how.joint);
     const end = how.by === 'end';
     // a way back only: a joint of its own with the same roads on the other side. Coming from there nobody finds it, the first joint answers
-    if (how.back) JOINTS.push((J = { id: p.id, at: J.id, a: how.a, ends: end ? [] : [...J.ends], starts: end ? [...J.starts] : [] }));
+    if (how.back)
+      JOINTS.push(
+        (J = { id: p.id, at: J.id, a: how.a, ends: end ? [] : J.ends.filter(id => !ROAD[id].far), starts: end ? [...J.starts] : [] }),
+      );
     J[end ? 'ends' : 'starts'].push(p.roads[0]);
   }
 /** Is this road in a place where police, battles and story cars do not go? Ask before sending anybody through a fork */

@@ -26,13 +26,22 @@ import * as daikoku from './daikoku.js';
 import * as tama from './tama.js';
 import * as kurokami from './kurokami.js';
 import * as shonan from './shonan.js';
+import * as shibuya from './shibuya.js';
 import { TUN } from './road.js';
 
 export const LOOP = 3, // districts on the ring: casual mode counts round them with % 3
   DOWNTOWN = 3;
 export const PLACES = [
-  { di: 0, id: 'roppongi', kind: 'ring', keep: true, heavy: 880, roads: ['roppongi'], next: [1, 2, 3, shonan.SHONAN] },
-  { di: 1, id: 'shinjuku', kind: 'ring', keep: true, heavy: 1240, roads: ['shinjuku'], next: [0, 2, 3, 4, chuodo.CHUODO, tama.TAMA] },
+  { di: 0, id: 'roppongi', kind: 'ring', keep: true, heavy: 880, roads: ['roppongi'], next: [1, 2, 3, shonan.SHONAN, shibuya.SHIBUYA] },
+  {
+    di: 1,
+    id: 'shinjuku',
+    kind: 'ring',
+    keep: true,
+    heavy: 1240,
+    roads: ['shinjuku'],
+    next: [0, 2, 3, 4, chuodo.CHUODO, tama.TAMA, shibuya.SHIBUYA],
+  },
   { di: 2, id: 'bay', kind: 'ring', keep: true, heavy: 700, roads: ['bay'], next: [0, 1, 3, 4, wangan.WANGAN] },
   {
     di: DOWNTOWN,
@@ -40,7 +49,7 @@ export const PLACES = [
     kind: 'city',
     keep: true,
     heavy: 790,
-    next: [0, 1, 2, PASS, GARAGE, chuodo.CHUODO, wangan.WANGAN, tama.TAMA, shonan.SHONAN],
+    next: [0, 1, 2, PASS, GARAGE, chuodo.CHUODO, wangan.WANGAN, tama.TAMA, shonan.SHONAN, shibuya.SHIBUYA],
   },
   { di: PASS, id: 'pass', kind: 'pass', keep: true, lonely: true, heavy: 420, roads: ['pass'], next: [1, 2, 3] },
   { di: GARAGE, id: 'garage', kind: 'garage', keep: true, town: DOWNTOWN, heavy: 260, roads: ['garage'], next: [3] },
@@ -159,6 +168,24 @@ export const PLACES = [
     home: { joint: 'south', by: 'end', back: true, a: 20 },
     later: true,
     put: [12420, 10260, 196],
+  },
+  {
+    di: shibuya.SHIBUYA,
+    id: 'shibuya',
+    kind: 'far',
+    lonely: true,
+    heavy: 700,
+    name: 'Shibuya',
+    jp: '渋谷',
+    roads: ['shibuya'],
+    next: [0, 1, 3],
+    road: shibuya.road,
+    look: shibuya.LOOK,
+    link: shibuya.LINK, // in from Shinjuku; both its tunnels are ways out only: one to Roppongi, one to Shinjuku
+    join: { joint: 'west', by: 'start', back: true, a: 20.3 },
+    home: { joint: 'west', by: 'end', back: true, a: 117.2 },
+    later: 2,
+    put: [-803.7, -1371.5, -39.2],
   },
 ];
 // each at its own number, in whatever order they stand above

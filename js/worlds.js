@@ -16,6 +16,8 @@ import { tamaSteps, tamaSample } from './districts/tama.js';
 import { KUROKAMI } from './kurokami.js';
 import { SHONAN } from './shonan.js';
 import { shonanSteps, shonanSample } from './districts/shonan.js';
+import { SHIBUYA } from './shibuya.js';
+import { shibuyaSteps, shibuyaSample } from './districts/shibuya.js';
 import { kurokamiSteps, kurokamiSample } from './districts/kurokami.js';
 
 const BUILD = {
@@ -25,6 +27,7 @@ const BUILD = {
     [TAMA]: tamaSteps,
     [KUROKAMI]: kurokamiSteps,
     [SHONAN]: shonanSteps,
+    [SHIBUYA]: shibuyaSteps,
   },
   SAMPLE = {
     [CHUODO]: chuodoSample,
@@ -33,6 +36,7 @@ const BUILD = {
     [TAMA]: tamaSample,
     [KUROKAMI]: kurokamiSample,
     [SHONAN]: shonanSample,
+    [SHIBUYA]: shibuyaSample,
   };
 export const KEEP = 2, // places of the big map alive at once: the one you are in and one more
   LEAD = 420, // metres before the change of world at which building begins when standing still
@@ -227,6 +231,7 @@ export function createWorlds({ scene, world, warm, compile, draw, now, memory })
       const roam = camp.mode === 'roam' && !camp.ev && !camp.jump?.on,
         b = camp.body,
         face = Math.cos(b.psi) < 0 ? -1 : 1;
+      let turn = null; // two places ahead at once (the end of Shinjuku): they take turns, so that a frame carries the work of one
       for (const p of FAR) {
         const j = jobs[p.di];
         if (S.di === p.di) {
@@ -242,12 +247,16 @@ export function createWorlds({ scene, world, warm, compile, draw, now, memory })
               : toJoint(p, camp.road, b.s, face),
           lead = leadOf(p, b.speed);
         if (PLACES[S.di]?.holds?.includes(p.di) && world[p.di]) seen[p.di] = T; // the only way out of here leads through it
-        if (j && !j.done) work(p.di, d / Math.max(b.speed, 8) < 2.5 ? HURRY : EASY);
-        else if (!world[p.di] && roam && ((toward && d < lead) || d < 300)) {
+        if (j && !j.done) {
+          if (d / Math.max(b.speed, 8) < 2.5) work(p.di, HURRY);
+          else if (!turn) turn = p.di;
+          else if (jobs[turn].frames > j.frames) turn = p.di;
+        } else if (!world[p.di] && roam && ((toward && d < lead) || d < 300)) {
           seen[p.di] = T;
           work(p.di, EASY);
         } else if (world[p.di] && T - (seen[p.di] ?? -1e9) > AWAY && (apart(S.di, p.di) > 1 || d > lead + 600)) drop(p.di);
       }
+      if (turn) work(turn, EASY);
       // never more than KEEP of them: the farthest goes, then the one not seen for longest
       const alive = FAR.filter(p => world[p.di] && p.di !== S.di);
       while (alive.length > KEEP - (isFar(S.di) ? 1 : 0)) {

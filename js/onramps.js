@@ -665,7 +665,7 @@ export class Onramps {
     if (dist > 460 || (cover && this.on !== X && c.u < X.mid && X.exit === S.di < DOWN)) return back(true);
     let want = c.own;
     const pathK = abs(X.exit === c.u < X.cover[1] ? 0 : 0);
-    if (c.u > X.cover[0] - 20 && c.u < X.cover[1]) want = min(want, 12.5 + pathK);
+    if (c.u > X.cover[0] - 20 && c.u < X.cover[1]) want = min(want, (X.pace || 12.5) + pathK);
     const stopFor = (gap, v) => {
       if (gap > -1 && gap < 8 + c.v * 1.1) want = min(want, max(0, v + (gap - 5) * 0.5));
     };

@@ -160,6 +160,8 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/places.mjs`, `tools/ramps.mjs` | Now also: the mountain's length, height, bends, snow, walls and ends, its turn-off driven over at random (place, heading, corners against the banks), what stands on it; routes to it counted apart |
 | `tools/page/passchase.js PART=rate RUNS=26 SEED=5 SKILL=0.75 DRAINS=0 KEYS=1 CARX=raiden NOS=0 SLIP=0 REACT=0.6 LOG=1`, `rules`, `shots`, `trace` or `push` | The chase down the pass: how often the automatic driver gets away, with and without the drains, and every step of a police car that is off the road, in a wall, in the air or in a drain; its rules and draw calls; stills with the real HUD (also `TOUCH=1 W=390 H=844`); one go or one push told. Give all the arguments every time |
 | `tools/hotrace.mjs`, `tools/page/passpolice.js`, `tools/page/rewind.js PART=exact ONLY=passchase`, `tools/page/overlap.js ONLY=hot-pass`, `tools/passdriver.js` | Now also: its road block, waiting places, pay and times; two police cars in the event and none before or after it; the same drive after a rewind; its longest words; the driver's `law` (knows road blocks and cars of theirs), `slip` and `react` |
+| `tools/page/shibuya.js PART=way\|drive\|memory\|events\|card\|shots SPEED=20 TIMES=5 ONLY= SEED=1 CARS=stick\|keys` | Shibuya in the game: in by its slip road and out by both tunnels TIMES times, its neighbours' tunnels, the exit and the ends shut in an event; the whole road both ways in traffic, cameras, draw calls and triangles; what stays on the card, by name; its six events and two traps driven; the name card; stills (also `TOUCH=1 W=390 H=844`). Give all the arguments every time |
+| `tools/places.mjs`, `tools/ramps.mjs`, `tools/mix.mjs`, `tools/page/rampview.js ID=shibuya-out` | Now also: Shibuya's length, heights, bends, crossing and ways there; routes to it counted apart; its scooters; a slip road between two worlds shows its own other half |
 | `tools/sheet.py`, `tools/diff.py` | Contact sheet, image difference |
 
 A headless browser renders at about 1 fps, so fades and countdowns take many real seconds: wait for state, never for time, or step the campaign by hand with `camp().update(1/60)`. `?dev` in the URL turns the loop off. It cannot judge real frame rate, sound or handling feel: say so instead of guessing.
@@ -381,6 +383,11 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 | js/passchase.js | The chase down the pass (events with `hot.hill`): `Down`, a `HotRace` with the numbers of a road with one lane each way: `WAITS`, `block`, who does what (`send`), the push in a hairpin (`corner`), its words. The balance is at the top |
 | js/hotrace.js | Now also what a race on another road may change: `spot`, `plan`, `stock`, `crew`, `dir`, `roads`, `pathOf`, `lost`, `pin` (what counts as stopped), `mine` and `orders` (the lists for the tape) |
 | js/pursuit.js | Now also a `Chaser` on Tsukimi Pass: `KEEP` (places across it), `brim` (how far out it may drive: rail and drains), the hill, walls of js/passroad.js, `order.fix` (a place across the road it must keep to; 99 for none) |
+| js/shibuya.js | Shibuya as data and maths (Node too): its line, height and width, `PLACE` (where everything stands), `LINK` (the slip road from Shinjuku), where the wet mirror is on, camera limits, `LOOK` |
+| js/districts/shibuya.js | What stands along it, each piece a generator that builds a little a frame: avenue, Harajuku, station, crossing, railway, Dogenzaka, hotels, Yamate-dori |
+| js/districts/shibuya-town.js | The parts it is made of: `house`, side lanes, big houses, trees, people |
+| js/districts/shibuya-paint.js | Everything painted: shops, names, signs, posters on one sheet; the eight pictures of the screens and their slow change (`STAND`, `OVER`) |
+| js/mason.js | `Mason`: a `Mesher` for places built while driving. Same calls, same result, but it writes into typed arrays used again and again, so there is little garbage |
 
 ## Things that bite
 - Menu colours: write `var(--ui-row, #2b2340)` in the menu CSS, not the bare colour: styles/city.css sets them for `.cm[data-look]`, and a new screen gets them by itself.
@@ -765,6 +772,15 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 - A police car knocked towards a drain is shifted back at 2.5 m/s (`walls_`): nobody else may use them.
 - After a change to handling, to js/pursuit.js or to the drains run `page/passchase.js PART=rate` with and without `DRAINS=1`.
 - `page/passruns.js IDS=all` now drives this event too, with a driver who knows nothing of the police. It draws nothing from the others: their lines are the same.
+- `later: 2` in js/places.js puts a place's roads behind the `later: true` ones and behind js/turnoff.js's: `shibuya`, `shibuya-out`, `shibuya-in` are the last three. The next place goes behind them.
+- On Shinjuku only s 2030 to 2190 had room for an exit: 30 m from every zone gate, cat and hiding place. Something new there clashes with it.
+- The map has little room left. Shibuya lies in the pocket between the Chuo and the valley's tunnel (`put` in js/places.js, `map` in its `LINK`). tools/net.mjs wants no kink over 0.08 a metre and tunnels 80 m from other roads, tools/ramps.mjs at most 16 m of map for 4 m of slip road: that is why 450 m of it are under cover.
+- `pace` in a `LINK` is how fast the traffic goes under the cover (12.5 without it).
+- Shinjuku's end now has two places ahead, Shibuya and the valley. js/worlds.js lets them take turns, one step of work a frame.
+- `STANDS` entries with `there: true` (js/crowd.js) have their people in the place itself: only the counting of fans is added.
+- A room behind a shop front has a ceiling of its own (`K.recess`): the wall above it needs no underside, or the two flicker.
+- js/mix.js: a road named in `SHARE` lets the town models in, scooters too.
+- tools/net.mjs throws random points: now and then one lands at `wangan-in` s 216 (2.56 m, limit 2.5) and the run fails (one of about ten did). That slip road is as it was before this part.
 - A placeholder cars file (cars-stub.js) and districts/stub.js document the interfaces; 2d-prototype/ is the first version, kept for reference.
 
 ## Saving usage

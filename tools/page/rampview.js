@@ -32,7 +32,7 @@ else {
   for (const m of [110, 70, 35, 12]) walk.push([X.street, X.cross - m, -2.1, 0]);
 }
 // all along it, on the one of its two roads you would be on: the world changes half way round the bend
-const Y = X.far ? N.RAMPS.find(y => y.far && y !== X) : X,
+const Y = X.far ? N.RAMPS.find(y => y.far && y.rh === X.rc) : X,
   first = X.exit ? X.rh : X.rc,
   second = X.far ? Y.rh : X.exit ? X.rc : X.rh,
   from = +'FROM' || (X.exit ? X.un : 2),
