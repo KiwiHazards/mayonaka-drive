@@ -174,17 +174,36 @@ export function odd(K, { RED, white, black, lamp, word, bar, wash }) {
         zr: 2.44,
         w: 1.25,
         beam: 0.07,
-        extra: m => {
-          wash(m);
-          // every lamp it has, straight at you: a glare that can be told from a hundred metres off
-          m.set(LAMP, 2, 1, 10);
-          both(s => glare(m, s * 0.64, 0.91, -2.56, 0.9, 0.9));
-          glare(m, 0, 1.92, -0.56, 1.25, 0.6);
-          m.set(RED, 3.4, 1, 13);
-          glare(m, 0, 2.05, -0.2, 2.3, 1.1);
-        },
+        extra: wash,
       }),
   });
+
+  // every lamp it has, straight at you: a glare that can be told from a hundred metres off. Only for who stands in front of it
+  const make4 = heavy.make;
+  let shine;
+  heavy.make = () => {
+    const o = make4(),
+      light = o.group.children[2];
+    if (!shine) {
+      const m = new K.Mesher();
+      m.set(LAMP, 2, 1, 10);
+      both(s => glare(m, s * 0.64, 0.91, -2.56, 0.9, 0.9));
+      glare(m, 0, 1.92, -0.56, 1.25, 0.6);
+      m.set(RED, 3.4, 1, 13);
+      glare(m, 0, 2.05, -0.2, 2.3, 1.1);
+      shine = m.build();
+    }
+    const g = new THREE.Mesh(shine, light.material),
+      at = new THREE.Vector3();
+    g.renderOrder = light.renderOrder;
+    g.onBeforeRender = (r, scene, camera) => {
+      light.onBeforeRender();
+      at.setFromMatrixPosition(camera.matrixWorld);
+      shine.setDrawRange(0, g.worldToLocal(at).z < -2.6 ? Infinity : 0);
+    };
+    o.group.add(g);
+    return o;
+  };
 
   // ---------- white bike: a police motorcycle and the man on it ----------
   const box = atlas.draw(34, 16, g => {
@@ -420,7 +439,8 @@ export function odd(K, { RED, white, black, lamp, word, bar, wash }) {
     return o;
   };
   return [heavy, bike];
-} /** A round of light standing upright, bright in the middle and gone at the rim; seen from in front, not from the side */
+}
+/** A round of light standing upright, bright in the middle and gone at the rim; seen from in front, not from the side */
 function glare(m, x, y, z, rx, ry, seg = 14) {
   const c = m.vert(x, y, z, 0, 0, -1, 0.5, 1);
   for (let i = 0; i <= seg; i++) {
