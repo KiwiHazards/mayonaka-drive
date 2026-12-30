@@ -894,19 +894,33 @@ const FALLS = {
     a.set('#ffffff', 1.35, 0, 1).sign(r, 0, 2.18, -0.09, w - 0.16, H - 2.26);
     a.set('#ffe0a0', 2.6);
     for (let k = 0; k < 7; k++) a.box(-w / 2 + 0.2 + (k * (w - 0.4)) / 6, H, -0.35, 0.16, 0.16, 0.16);
-    // on the ground: face down and broken across, its frame sticking up, glass about
-    for (const [z0, z1, tilt, y] of [
-      [0.3, 3.4, 0.07, 0.35],
-      [3.2, H - 0.1, -0.1, 0.5],
-    ]) {
-      b.move(0.1 * (z0 > 1 ? 1 : -1), y, (z0 + z1) / 2, z0 > 1 ? 0.09 : -0.05, tilt, 0);
-      b.set('#1c1a24', 0, 0.3).box(0, 0, 0, w, 0.5, z1 - z0, '');
-      b.set('#4a4a56', 0.02, 0.4);
-      for (const k of [-0.35, 0, 0.35]) b.box(k * w, 0.5, 0, 0.12, 0.12, z1 - z0, '');
-      b.set('#ff9a4a', 0.7).box(w / 2 - 0.02, 0.12, 0, 0.06, 0.2, (z1 - z0) * 0.8, '');
+    // on the ground: broken across, the two halves leaning on each other, its other face up; one half still has light
+    const Z = 4.4,
+      top = 1.35,
+      [u0, v0, u1, v1] = r.uv;
+    for (const half of [0, 1]) {
+      const z0 = half ? Z - 0.1 : 2.0,
+        z1 = half ? H - 0.1 : Z + 0.1,
+        d = z1 - z0,
+        lean = Math.asin(top / d) * (half ? 1 : -1),
+        vm = (v0 + v1) / 2;
+      b.move(half ? 0.16 : -0.12, top / 2, (z0 + z1) / 2, half ? 0.07 : -0.05, lean, half ? -0.05 : 0.04);
+      b.set('#23202c', 0, 0.3).box(0, -0.2, 0, w, 0.4, d, '');
+      b.set('#ffffff', half ? 0.2 : 1.0, 0, 1).quad(
+        [w / 2 - 0.1, 0.21, -d / 2 + 0.06],
+        [-w / 2 + 0.1, 0.21, -d / 2 + 0.06],
+        [-w / 2 + 0.1, 0.21, d / 2 - 0.06],
+        [w / 2 - 0.1, 0.21, d / 2 - 0.06],
+        half ? [u0, vm, u1, v1] : [u0, v0, u1, vm],
+      );
+      b.set('#ffb45a', half ? 0.2 : 1.6);
+      for (const e of [-1, 1]) b.box(e * (w / 2 + 0.01), -0.08, 0, 0.05, 0.16, d * 0.9, '');
       b.pop();
     }
-    for (const e of [-1, 1]) b.set('#4a4a56', 0.02, 0.4).bar([e * (w / 2 - 0.5), 0.1, 0], [e * 1.1, 1.15, 2.4], 0.2);
+    for (const e of [-1, 1])
+      b.set('#6a6a78', 0.03, 0.4)
+        .bar([e * (w / 2 - 0.5), 0.1, 0], [e * (w / 2 - 0.9), 0.45, 2.5], 0.22)
+        .bar([e * 0.9, 0.1, Z - 0.5], [e * 1.5, 2.0, Z + 0.5], 0.12);
     bits(b, w, H, ['#ffcf7a', '#cfd8e4', '#2a2834'], 26);
   },
   poles(a, b, H, L) {
@@ -947,11 +961,16 @@ const FALLS = {
         .move((rnd() - 0.5) * 2, 0.15 + k * 0.16, 1 + rnd() * (H - 2.4), rnd() * 2.6, (rnd() - 0.5) * 0.2)
         .box(0, 0, 0, 3.0, 0.08, 0.42, '')
         .pop();
-    b.set('#2a68a8', 0.1, 0.15).surface(
+    for (let k = 0; k < 7; k++) {
+      const z = 0.8 + (k * (H - 1.8)) / 6,
+        x = (rnd() - 0.5) * 2;
+      b.set('#c4beb0', 0.05, 0.4).bar([x, 0.1, z], [x + (k % 2 ? 1.3 : -1.3), 1.5 + rnd() * 0.9, z + (rnd() - 0.5) * 1.6], 0.09);
+    }
+    b.set('#2a68a8', 0.14, 0.15).surface(
       Array.from({ length: 6 }, (_, r) =>
         Array.from({ length: 7 }, (_, k) => [
           (k / 6 - 0.5) * w * 0.9,
-          0.35 + 0.75 * abs(sin(k * 1.7 + r * 2.3)) * (1 - abs(r / 5 - 0.5)),
+          0.5 + 1.15 * abs(sin(k * 1.7 + r * 2.3)) * (1 - abs(r / 5 - 0.5)),
           H - 0.4 - (r / 5) * 3.3,
         ]),
       ),
@@ -977,7 +996,9 @@ const FALLS = {
     b.push(new THREE.Matrix4().makeRotationZ(-PI / 2));
     b.set('#a8b4bc', 0.05, 0.4).cyl(0, 0, 0, 1.08, 1.05, 2.5, 16);
     for (const k of [0.4, 1.2, 2.0]) b.set('#6a747c').cyl(0, k, 0, 1.12, 1.12, 0.07, 16, false);
-    b.set('#14202c', 0, 0.6).box(0.6, 0.7, 0.75, 0.9, 0.9, 0.35, '');
+    b.set('#8a969e', 0.04, 0.4).cyl(0, 2.5, 0, 1.05, 0.15, 0.34, 16);
+    b.push(new THREE.Matrix4().makeRotationX(PI)).set('#c2ccd2', 0.05, 0.4).cyl(0, 0, 0, 1.08, 1.0, 0.06, 16);
+    b.set('#6a747c').box(0, 0.05, 0, 1.7, 0.05, 0.16, '').box(0, 0.05, 0, 0.16, 0.05, 1.7, '').pop();
     b.pop().pop();
     b.set('#6a6676', 0.03, 0.4)
       .bar([-1.4, 0.1, 0], [-0.9, 0.5, 3.6], 0.2)

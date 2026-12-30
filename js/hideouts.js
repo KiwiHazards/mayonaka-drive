@@ -183,16 +183,16 @@ export const under = (T, s, you, dir) => {
 export function round(T, t, all, out) {
   const q = (T.s - t.s) * t.dir,
     clear = (T.len + t.len) / 2;
-  if (q > 66 || q < -clear - 2) return null;
   const mine = t.lane * T.side > 0,
     lane = Math.abs(t.lane);
+  if (q > 66 || q < (mine ? -clear - 2 : -46)) return null;
   if (!mine) {
-    // coming the other way: the lane by the middle makes room
-    out.aside = lane < 4 ? -1.1 : 0;
-    out.want = lane < 4 ? 11 : 99;
+    // coming the other way: both lanes make room, as long as somebody may be on this half of the road
+    out.aside = lane < 4 ? -0.9 : -0.35;
+    out.want = lane < 4 && q > -clear ? 11 : 99;
     return out;
   }
-  out.aside = q < 36 ? lane - INNER + t.wid / 2 + 0.35 : 0;
+  out.aside = q < 36 ? lane - INNER + t.wid / 2 + 0.2 : 0;
   out.want = SLOW;
   if (q > -2)
     for (const o of all) {

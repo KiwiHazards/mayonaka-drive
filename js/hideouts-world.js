@@ -408,6 +408,8 @@ export function createHideouts(E, camp) {
     /** From js/police.js in a chase: are they waiting at the door? Seconds are counted here */
     siege(dt) {
       if (E.S.di !== GARAGE || camp.ev) {
+        if (door) for (const u of camp.police.units) if (u.busy && u.h.on) u.h.gap = hypot(u.h.cs.x - AT.x, u.h.cs.z - AT.z);
+        if (door > 0) camp.police.met = false; // out while they stand there: they know at once
         door = 0;
         return false;
       }
@@ -419,12 +421,14 @@ export function createHideouts(E, camp) {
           if (!u.h.out) n++;
         }
       if (door < 0) return false; // they have given it up
-      if (!n) return ((door = -1), false);
+      // nobody left, or nobody saw you go in: they look for you as they do anywhere
+      if (!n || (door === 0 && camp.police.met && camp.police.unseen > 0.6)) return ((door = -1), false);
       if (door === 0) say('siege');
       door += dt;
       if (door < H.WAIT) return true;
       door = -1;
       camp.police.cool();
+      Object.assign(camp.police.ghost, { road: DOOR.road, s: DOOR.s, lat: -3.4, dir: 1, v: 14 }); // and drive off along the street
       E.pop('They gave up the door', 'good');
       return false;
     },
@@ -439,6 +443,14 @@ export function createHideouts(E, camp) {
       o.top = 16;
       o.push = 0;
       o.ds = (i % 2 ? 1 : -1) * (10 + 6.5 * (i >> 1));
+      // past its place already: it stops where it is
+      const x = (c.s - T.s) * T.dir,
+        f = (Math.cos(c.psi) < 0 ? -1 : 1) * T.dir;
+      if ((x - o.ds) * f > 0 && abs(x) < 60) {
+        o.mode = 'hold';
+        o.t = null;
+        o.top = abs(x) > 9 ? 0 : 6; // not in front of the door
+      }
       o.dl = -2.2 * T.dir;
     },
     /** All of it built before the first drive (js/main.js), and put away again until then */

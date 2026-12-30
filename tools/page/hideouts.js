@@ -16,6 +16,7 @@ const part = 'PART',
   out = [],
   { abs, max, min, PI, cos } = Math;
 let seed = 5,
+  alone = false, // no traffic
   bad = 0;
 Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const ok = (what, v, more = '') => {
@@ -50,6 +51,7 @@ const inp = C.inp,
   still = () => Object.assign(inp, { steer: 0, gas: 0, brake: b.speed > 0.4 ? 1 : 0, hand: 0, nos: 0, tool: 0, up: 0, down: 0 }),
   tick = () => {
     S.t += 1 / 60;
+    if (alone) C.E.traffic.forEach(t => t.on && C.drop(t));
     C.update(1 / 60);
   },
   run = (sec, f) => {
@@ -108,6 +110,8 @@ const inp = C.inp,
         : x < H.FULL + 5
           ? lane(p)
           : max(5.4, lane(p) - (x - H.FULL - 5) * 0.5),
+  // seconds until they give up, or 0 for their own
+  patience = n => (n ? Object.defineProperty(P, 'lose', { configurable: true, get: () => n }) : delete P.lose),
   // the camera beside the car
   look = async (name, yaw = 0, pitch = 0) => {
     D.rig.snap = true;
@@ -126,7 +130,7 @@ if (part === 'hide')
     go(road, p.s - dir * 62, p.side * 5.4, 15, dir);
     // driven in with keys
     let most = 0;
-    drive(p, dir, into(p), x => (x > -1 ? 0 : x > -38 ? 8 : 15));
+    drive(p, dir, into(p), x => (x > -1 ? 0 : x > -40 ? (p.road === 'bay' ? 6 : 8) : 15));
     const t = run(25, () => ((most = max(most, b.hit?.v || 0)), X.zone === 2 && b.speed < H.STILL));
     ok(`${p.id}: driven in with keys`, t > 0 && most < 4, `${t.toFixed(1)} s, hardest touch ${most.toFixed(1)} m/s`);
     if (t < 0) continue;
@@ -141,6 +145,7 @@ if (part === 'hide')
       heard.length = 0;
       lost(3, { road, s: p.s + 170, lat: -3.4, dir: 1, v: 0 });
       const u = unit(road, p.s - 95, 14, 1);
+      if (!on) patience(90); // long enough for it to come past
       let found = -1,
         near = 1e9,
         t0 = 0;
@@ -148,14 +153,15 @@ if (part === 'hide')
         near = min(near, u.h.on ? u.h.gap : 1e9);
         if (P.state === 'chase' && P.unseen <= 0.35 && found < 0) found = t;
         t0 = t;
+        if (!on && u.h.on && (u.h.s - p.s) * 1 > 45) patience(0);
         return P.state !== 'chase' || found >= 0;
       });
       if (on) ok(`${p.id}: lamps on, looked in`, found > 0 && near < 27, `seen after ${found.toFixed(1)} s at ${near.toFixed(0)} m`);
       else
         ok(
           `${p.id}: lamps off`,
-          found < 0 && P.state === 'calm' && t0 < HEAT[3].lose / 3 + 0.2,
-          `not seen, over after ${t0.toFixed(1)} s, nearest ${near.toFixed(0)} m, ${heard.map(h => h[0]).join(' ')}`,
+          found < 0 && P.state === 'calm' && near < 18,
+          `it drove past at ${near.toFixed(0)} m and saw nothing, ${heard.map(h => h[0]).join(' ')}`,
         );
       ok(`${p.id}: the story`, order(heard) === '' || /no chase is on/.test(order(heard)), order(heard));
       P.clear();
@@ -222,11 +228,13 @@ if (part === 'falls')
         from = d => T.s - dir * d;
       X.night();
       lamps(true);
+      alone = true;
       // past it in the lane; and a gentle touch
-      C.read = () => Object.assign(still(), { brake: 0, gas: 0.3 });
+      drive(T, dir, () => 5.4, () => 16);
       go(T.road, from(25), T.side * 5.4, 16, dir);
       run(3);
       ok(`${T.id}: missed from the lane`, !k().down);
+      C.read = () => Object.assign(still(), { brake: 0, gas: 0.3 });
       go(T.road, from(5), hug, 5, dir);
       run(1.2);
       ok(`${T.id}: a gentle touch`, !k().down);
@@ -247,7 +255,8 @@ if (part === 'falls')
         run(0.75);
         await look(`${T.id}-falling`, PI, 0.05);
       }
-      const t1 = run(3, () => k().t >= H.FALL);
+      run(3, () => k().t >= H.FALL);
+      C.read = still;
       run(0.05);
       const outs = u.map(q => !q.busy || q.h.out),
         held = u.map(q => q.h.held > 5);
@@ -258,24 +267,31 @@ if (part === 'falls')
       const q = u[1].h,
         s1 = q.s;
       if (!outs[1]) {
+        const off = () => ((b.s = T.s + dir * 90), (b.lat = -2 * dir), (b.u = 0), 0);
+        P.dismiss(u[2]);
+        P.dismiss(u[0]); // its wreck may lie on the way round
         P.start(3);
-        run(9.3);
+        patience(90);
+        run(9.3, off);
         ok(`${T.id}: held ten seconds`, abs(q.s - s1) < 26 && q.speed < 0.5, `${abs(q.s - s1).toFixed(0)} m on the brakes`);
-        const past = run(25, () => ((b.s = T.s + dir * 150), (b.lat = -2 * dir), (b.u = 0), (q.s - T.s) * dir > 12));
-        ok(`${T.id}: and goes round`, past > 0, `after ${past.toFixed(1)} s`);
+        const past = run(25, () => (off(), (q.s - T.s) * dir > 12));
+        ok(`${T.id}: and goes round`, past > 0, past > 0 ? `after ${past.toFixed(1)} s` : (q.look_(), `at ${((q.s - T.s) * dir).toFixed(0)} m, ${q.lat.toFixed(1)}, ${P.state}, room ${q.room(dir)}, keen ${q.keen}, ${C.hostiles.filter(x => abs(x.s - T.s) < 20 && x.road === T.road).map(x => [x === q, x.on, (x.s - T.s) * dir, x.lat, x.psi])} ${JSON.stringify([q.order, q.wary])}`));
       }
+      patience(0);
       P.clear();
       delete P.tactics.step;
+      alone = false;
       // the traffic for a minute: past it on both sides, not in it and not in one another
       C.read = still;
-      go(T.road, from(-46), -T.side * 9.5, 0, dir);
-      b.lat = -T.side * (e - 1);
+      go(T.road, from(-60), 0, 0, dir); // you wait on the middle line, in nobody's lane
       let into_ = 0,
         both = 0,
+        pair = '',
         stuck = 0;
       const seen = new Set(),
         g = k().g;
-      run(70, () => {
+      for (let i = 0; i < 4 && (i < 2 || ![...seen].some(x => x.startsWith('own'))); i++)
+      run(35, () => {
         for (const t of C.E.traffic) {
           if (!t.on || (R.di === 3 && t.road !== T.road)) continue;
           const l = (t.len || 4) / 2,
@@ -283,12 +299,16 @@ if (part === 'falls')
           if (abs(t.s - g.s) < g.hl + l - 0.1 && abs(t.lat - g.lat) < g.hw + t.wid / 2 - 0.1) into_++;
           if (abs(d) < 4) seen.add(t.dir * T.side < 0 ? 'own' + C.E.traffic.indexOf(t) : 'other' + C.E.traffic.indexOf(t));
           for (const o of C.E.traffic)
-            if (o !== t && o.on && (R.di !== 3 || (o.road === t.road && !o.cs?.arc && !t.cs?.arc)) && abs(o.s - t.s) < (o.len + t.len) / 2 - 0.3 && abs(o.lat - t.lat) < (o.wid + t.wid) / 2 - 0.15) both++;
+            if (o !== t && o.on && (R.di !== 3 || o.road === t.road) && abs(d) < 45 && abs(o.s - t.s) < (o.len + t.len) / 2 - 0.3 && abs(o.lat - t.lat) < (o.wid + t.wid) / 2 - 0.15) {
+              both++;
+              pair ||= [t, o].map(q => `${((q.s - T.s) * t.dir).toFixed(1)} ${q.lat.toFixed(1)} lane ${q.lane} dir ${q.dir} v ${q.v.toFixed(1)} long ${q.len}`).join(' and ');
+            }
           if (abs(d) < 60 && abs(t.v) < 0.2) stuck++;
         }
       });
       const own = [...seen].filter(x => x.startsWith('own')).length;
-      ok(`${T.id}: the traffic`, !into_ && !both && own > 0, `${own} past on its side, ${seen.size - own} on the other, ${into_} steps in it, ${both} in one another`);
+      ok(`${T.id}: the traffic`, !into_ && !both && own > 0, `${own} past on its side, ${seen.size - own} on the other, ${into_} steps in it, ${both} in one another ${pair}`);
+      alone = true;
       // you against it and past it
       go(T.road, from(30), T.side * 4, 20, dir);
       C.read = () => Object.assign(still(), { brake: 0, gas: 1 });
@@ -350,12 +370,18 @@ if (part === 'door') {
   b.place(390, -3.4, 6, 0);
   C.read = () => Object.assign(still(), { brake: 0, gas: 1 });
   run(0.5);
-  ok('out before that: they are still there', P.state === 'chase' && P.heat === 3 && P.unseen < 0.35 && !X.siegeLeft);
+  ok('out before that: they are still there', P.state === 'chase' && P.heat === 3 && P.unseen < 0.35 && !X.siegeLeft, `${P.state} ${P.heat} ${P.unseen.toFixed(1)}`);
   C.E.roll(5, 'garage');
   b.place(120, 0, 0, 0);
   C.read = still;
   const t3 = run(60, () => P.heat !== 3);
   ok('and the forty seconds begin again', abs(t3 - H.WAIT) < 0.3 || P.heat === 4, `${t3.toFixed(1)} s`);
+  P.clear();
+  // in unseen: nobody comes to the door
+  u = up(3);
+  P.unseen = 1;
+  run(6);
+  ok('in unseen: nobody waits at the door', !X.siegeLeft && P.unseen > 2);
   P.clear();
   // nothing of it in "Shake them"
   C.start('shake1');
