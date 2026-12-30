@@ -32,6 +32,14 @@
     left: auto;
     bottom: calc(var(--gauge-h) + 22px);
   }
+  .gauge-side .cm-hud .hud-tool {
+    right: calc(var(--gauge-w) + 208px);
+  }
+  .gauged .cm-hud .hud-tool {
+    right: 16px;
+    left: auto;
+    bottom: calc(var(--gauge-h) + 66px);
+  }
 }
 @media (hover: none) {
   .gauged #dash {

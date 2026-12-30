@@ -103,5 +103,6 @@
 @media (max-width: 600px) {
   #nightline {
     top: 172px;
+    white-space: normal; /* two rows rather than off the edge */
   }
 }

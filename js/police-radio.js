@@ -25,8 +25,8 @@ export const RANK = {
   start: 6,
   wave: 6,
   out: 6,
-  pulled: 6,
   stops: 6,
+  nab: 6,
   duty: 6,
   through: 5,
   dodged: 5,
@@ -196,10 +196,9 @@ export function createScanner() {
       if (kind === 'start') {
         hid = false;
         outN = chatN = 0;
-        if (b === 'race') return sc.want('race', R); // a pursuit race: they are after a whole field
         return a === undefined || !b
           ? sc.want('start', R)
-          : sc.want({ camp: 'startCamp', plain: 'startPlain' }[b] || 'start', R, { kind: b === 'plain' ? 3 : 0 });
+          : sc.want({ camp: 'startCamp', plain: 'startPlain', race: 'startRace' }[b] || 'start', R, { kind: b === 'plain' ? 3 : 0 });
       }
       if (kind === 'lost') hid = true;
       if (kind === 'found' || kind === 'seen' || kind === 'wave') hid = false;
@@ -210,19 +209,14 @@ export function createScanner() {
       if (kind === 'corner') return sc.want('corner', R, { side: a < 0 ? 'left' : 'right' });
       if (kind === 'turned') return sc.want(a ? 'kept' : 'turned', R);
       if (kind === 'out') return sc.want(c === 5 ? 'out5' : 'out', R, { kind: c, n: ++outN });
+      if (kind === 'nab') return sc.want('nab', R, { n: b });
       if (kind === 'knock') return c === 'player' && b > 4 ? sc.want('knock', R) : undefined;
       if (kind === 'block') return sc.want('block', R, { block: true });
       if (kind === 'flat') return a === 'player' ? sc.want('flat', R) : a === 'police' ? sc.want('flatUs', 3) : undefined;
       if (kind === 'spikes') return b === 'player' ? undefined : sc.want(c === 'heli' ? 'laid' : 'spikes', R);
       if (kind === 'tool' && b === 'police' && (a === 'lock' || a === 'tracker')) return sc.want(a, 5, { kind: a === 'lock' ? 2 : 1 });
       if (kind === 'aim') return sc.want('aim', R, { kind: 2 });
-      if (kind === 'tool')
-        return b === 'player' && ['jammer', 'pulse', 'decoy'].includes(a)
-          ? sc.want(a, R)
-          : b === 'racer'
-            ? sc.want('racerTool', R)
-            : undefined;
-      if (kind === 'pulled') return sc.want('pulled', R, b);
+      if (kind === 'tool') return b === 'player' && ['jammer', 'pulse', 'decoy'].includes(a) ? sc.want(a, R) : undefined;
       if (kind === 'runner') return;
       sc.want(kind, R);
     },

@@ -13,10 +13,10 @@ import { SHOTS, SUITS, INSIDE, moments, cut, filmLength, inside } from './direct
 
 export const RATE = 10, // frames a second
   LIMIT = 180; // seconds kept
-const TYPES = ['race', 'duel', 'time', 'jump', 'train', 'pursuit'],
+const TYPES = ['race', 'duel', 'time', 'jump', 'train'],
   SLOWED = 0.35,
   HIGH = 3.8; // above every roof: a camera higher than this is in no car
-const NUM = 'di zero road ct go done vs vl2 gear brake air nose under td tint cp xon xway'.split(' '),
+const NUM = 'di zero road ct go done vs vl2 gear brake air nose under td tint cp rb xon xway'.split(' '),
   POS = 'st s lat v vl rpm steer load pitch roll nos rush rain tun clock wide beta slip lock gas burn tt xu xlit xdown'.split(' '),
   ROADNAME = ROADS.map(r => r.id);
 export const HEAD = NUM.length + POS.length + 9, // numbers in a frame besides the cars: these, t, yaw and your own place
@@ -119,12 +119,15 @@ export class Replay {
   make() {
     const c = this.camp,
       traffic = [...c.E.traffic], // our own list: the slip roads take cars out of the game's and put them back at its end
-      cars = traffic.length + c.rivals.length;
+      units = c.hot ? [...c.hot.units] : [], // the police of a hot pursuit race
+      cars = traffic.length + c.rivals.length + units.length;
     this.traffic = traffic;
     this.rivals = [...c.rivals];
+    this.units = units;
     this.sizes = [
       ...traffic.map(t => [t]), // a traffic car has its size once it has been on the road
       ...this.rivals.map(r => [r]),
+      ...units.map(u => [u.h]),
     ];
     this.view = { me: blank(), cars: Array.from({ length: cars }, blank) };
     this.spare = { me: blank(), cars: Array.from({ length: cars }, blank) }; // the director's own
@@ -193,6 +196,7 @@ export class Replay {
     v.td = c.takedown.n;
     v.tint = c.slideboost.tint; // the colour of the rear smoke, js/slideboost.js
     v.cp = c.cr?.got || 0; // checkpoints taken, for their lights (js/openrace.js)
+    v.rb = c.hot?.shown || 0; // which road block stands there (js/hotrace.js)
     v.under = S.under || 0;
     v.st = S.t;
     v.tt = c.train?.now ?? 0; // the last train's clock: it goes on after the result
@@ -209,7 +213,8 @@ export class Replay {
     v.gas = c.inp.gas;
     v.burn = b.burning;
     took(v.me, g);
-    const n = this.traffic.length;
+    const n = this.traffic.length,
+      m = n + this.rivals.length;
     for (let i = 0; i < v.cars.length; i++) {
       const o = v.cars[i];
       if (i < n) {
@@ -220,6 +225,16 @@ export class Replay {
         o.v = Math.abs(t.v);
         o.brake = t.brake;
         o.flag = t.stun > 0 && Math.abs(t.v) < 1.5 ? 2 : 0;
+      } else if (i >= m) {
+        const u = this.units[i - m];
+        o.on = u.busy && u.o.group.visible ? 1 : 0;
+        if (!o.on) continue;
+        took(o, u.o.group);
+        o.v = u.h.speed;
+        o.brake = u.h.brake || 0;
+        o.flag = u.siren;
+        o.steer = u.h.steerNow || 0;
+        o.slip = u.h.unlit ? 1 : 0; // its headlamps are off
       } else {
         const r = this.rivals[i - n];
         o.on = r.o.group.visible ? 1 : 0;
@@ -403,7 +418,7 @@ export class Replay {
     const c = this.camp,
       E = c.E,
       { S, rig } = E,
-      groups = [E.hero().group, ...this.traffic.map(t => t.o.group), ...this.rivals.map(r => r.o.group)];
+      groups = [E.hero().group, ...this.traffic.map(t => t.o.group), ...this.rivals.map(r => r.o.group), ...this.units.map(u => u.o.group)];
     if (c.ghost.car) groups.push(c.ghost.car.group);
     this.shots = this.plan();
     this.was = {
@@ -535,14 +550,16 @@ export class Replay {
     farOf(S.di)?.cross?.shown(v);
     c.train?.shown(v.tt); // where the train is follows from its clock and your arrivals
     const n = this.traffic.length,
+      m = n + this.rivals.length,
       p = (this.p ||= { lights: true, pitch: 0, roll: 0 });
     p.dt = dt;
     p.t = S.t;
     p.rain = S.rain;
     c.cr?.draw?.(v.cp);
+    c.hot?.show(v.rb);
     for (let i = 0; i < v.cars.length; i++) {
       const o = v.cars[i],
-        car = i < n ? this.traffic[i] : this.rivals[i - n],
+        car = i < n ? this.traffic[i] : i < m ? this.rivals[i - n] : this.units[i - m],
         g = car.o.group;
       if (i < n) car.on = !!o.on;
       g.visible = !!o.on;
@@ -553,8 +570,13 @@ export class Replay {
       p.brake = o.brake;
       p.steer = i < n ? 0 : o.steer;
       p.indicator = i < n ? o.flag : 0;
+      if (i >= m) {
+        car.siren = o.flag;
+        car.flash = o.slip ? 0.05 : 1;
+        p.lights = !o.slip;
+      } else p.lights = true;
       car.o.update(p);
-      if (i >= n && dt > 0)
+      if (i >= n && i < m && dt > 0)
         E.fx.car(
           car.r.id,
           {
@@ -638,6 +660,7 @@ export class Replay {
     rig.snap = true;
     E.fx.reset();
     c.cr?.draw?.(); // the lights as the race left them
+    c.hot?.show();
     removeEventListener('keydown', this.onKey, true);
     this.el.remove();
     this.el = null;

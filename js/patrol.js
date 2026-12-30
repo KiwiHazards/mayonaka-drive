@@ -74,6 +74,7 @@ const RULE = {
     j.known = j.unit.id !== 'plain'; // nobody minds an unmarked car until it is on his bumper
     j.kit = [...trunk.kit];
     j.stopped = 0;
+    j.view.say = ev.runners.length > 1 ? 'Stop them all' : 'Stop him'; // on the grid, before the first step
     j.grace = 0;
     j.fresh = 13; // seconds: they start in a bunch, one strip must not end it for all of them
     camp.tools.cool.block = 9; // not before they have got going

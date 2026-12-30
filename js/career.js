@@ -713,6 +713,12 @@ const SPOT = {
   r4: [0, 1240],
   r5: [0, 1540],
   r6: [0, 1840],
+  hp1: [0, 485], // the starts of the hot pursuit races
+  hp2: [2, 465],
+  hp3: [1, 480],
+  hp4: [0, 625],
+  hp5: [1, 1465],
+  hp6: [2, 1470],
   s1: [1, 380],
   s2: [1, 680],
   s3: [1, 980],
@@ -2617,219 +2623,167 @@ EVENTS.push(
     { ...WANGAN, ease: 1.15 },
   ),
 );
-// Hot pursuit races (js/hotrace.js): a loop race that the police join. Beside the story and late, as above: they count for nothing else.
-// They stand before the cars' own events, which must be the last (tools/car.mjs).
-// hot: at (metres until they come up from behind), parked ([district, s, lap]: where they wait at the kerb, lamps off), cars
-// (0 a patrol car, 1 an interceptor), heat (the most) and rise (seconds a level), blocks ([district, s, lap]), spikes (in the
-// wide gap), busts (racers they may stop by themselves), clip (how often a racer runs into a block), tool ([who, what]: one
-// rival's, for the police only), shy (metres they would sooner go for somebody else than for you), heli
-// skills: how well each rival drives here, about as in the night cups (js/cups.js): the police are what makes these hard, and
-// the same automatic drivers measured both (tools/page/pursuitrace.js PART=rate)
-const HOT = { late: true, beside: true };
+// Hot pursuit races: loop races that the police join (js/hotrace.js). late and beside, as above. `own`: how strong the field is
+// (`band` there). Everything in metres driven: where they join, how, the heat at first and at the end, and the road blocks: which side the gap is on, and spikes in the easy one
+const HOT = (chapter, id, spot, len, cls, name, jp, blurb, rivals, traffic, cash, fans, hot, more) =>
+  ev(chapter, id, 'race', spot, len, cls, name, jp, blurb, rivals, traffic, cash, fans, { beside: true, late: true, hot, ...more });
 EVENTS.push(
-  ev(
+  HOT(
     2,
     'hot1',
-    'pursuit',
-    's2',
-    M(4400),
+    'hp1',
+    M(5600),
     'B',
     'Uninvited',
     '招かれざる客',
-    'Shinjuku to Roppongi against four rivals. Nobody asked the police. They are coming anyway.',
-    ['mari', 'nao', 'hideo', 'saeko'],
-    0.15,
-    1000000,
-    800,
+    'Five cars, one road, and somebody has rung the police. They do not mind which of you they stop.',
+    ['taichi', 'saeko', 'nao', 'mari'],
+    0.25,
+    1200000,
+    850,
     {
-      ...HOT,
-      skills: { mari: 0.79, nao: 0.77, hideo: 0.8, saeko: 0.76 },
-      hot: {
-        at: 700,
-        cars: [0, 0],
-        heat: 2,
-        rise: 50,
-        blocks: [
-          [1, 1900],
-          [2, 1500],
-        ],
-        busts: 1,
-        shy: 60,
-      },
+      own: 0.89,
+      from: 1100,
+      how: 'behind',
+      heat: [1, 2],
+      blocks: [
+        { at: 2495, side: 0 },
+        { at: 4955, side: 1 },
+      ],
     },
   ),
-  ev(
-    2,
+  HOT(
+    3,
     'hot2',
-    'pursuit',
-    'b2',
+    'hp2',
     L(1),
-    'B',
-    'Hard shoulder',
-    '路肩',
-    'One lap from the Bay. Two patrol cars wait at the end of the bridge with their lamps off.',
-    ['nao', 'mari', 'hideo', 'riku'],
-    0.15,
-    1050000,
-    800,
+    'A',
+    'Dark at the kerb',
+    '路肩の影',
+    'Two cars with their lamps off, waiting past the middle of the bridge. Hideo has brought something for them.',
+    ['yuki', 'jun', 'hideo', 'mari'],
+    0.3,
+    1900000,
+    1300,
     {
-      ...HOT,
-      skills: { nao: 0.76, mari: 0.78, hideo: 0.79, riku: 0.74 },
-      hot: {
-        parked: [
-          [2, 1950],
-          [2, 2010],
-        ],
-        cars: [0, 0],
-        heat: 2,
-        rise: 55,
-        blocks: [
-          [0, 1300],
-          [1, 1500],
-        ],
-        busts: 1,
-        shy: 60,
-      },
+      own: 0.79,
+      from: 1100,
+      how: 'parked',
+      heat: [2, 3],
+      blocks: [
+        { at: 2665, side: -1 },
+        { at: 5135, side: 0 },
+      ],
+      tool: { who: 'hideo' },
     },
   ),
-  ev(
+  HOT(
     3,
     'hot3',
-    'pursuit',
-    'r3',
-    L(1),
+    'hp3',
+    M(5600),
     'A',
-    'Night shift',
-    '夜勤',
-    'A full lap, five rivals and the whole night shift. Kaoru keeps something in the glovebox for them.',
-    ['yuki', 'jun', 'kaoru', 'hideo', 'mari'],
-    0.15,
-    1800000,
-    1300,
+    'Rain check',
+    '雨の検問',
+    'Wet road, red lamps in every puddle, and Isao says he knows where the gaps are. He does not.',
+    ['jun', 'yuki', 'isao', 'nao'],
+    0.25,
+    2000000,
+    1350,
     {
-      ...HOT,
-      skills: { yuki: 0.79, jun: 0.8, kaoru: 0.82, hideo: 0.78, mari: 0.77 },
-      hot: {
-        at: 800,
-        cars: [0, 0, 1],
-        heat: 3,
-        rise: 45,
-        blocks: [
-          [1, 1000],
-          [2, 900],
-          [0, 600],
-        ],
-        busts: 2,
-        tool: ['kaoru', 'pulse'],
-        shy: 40,
-      },
+      own: 0.88,
+      from: 900,
+      how: 'behind',
+      heat: [2, 3],
+      blocks: [
+        { at: 2740, side: 1 },
+        { at: 4870, side: -1 },
+      ],
+      tool: { who: 'isao' },
     },
+    { rain: true },
   ),
-  ev(
-    3,
+  HOT(
+    4,
     'hot4',
-    'pursuit',
-    'b4',
-    M(4900),
-    'A',
-    'No stopping',
-    '駐停車禁止',
-    'From the bridge to Shinjuku. They will ask you to stop three times.',
-    ['jun', 'yuki', 'hideo', 'mari', 'nao'],
-    0.15,
-    1850000,
-    1300,
+    'hp4',
+    L(1),
+    null,
+    'The narrow side',
+    '狭い方へ',
+    'From tonight there are spikes in the easy gap. The other one is as wide as your car and a hand.',
+    ['chiaki', 'shin', 'kaoru', 'yuki', 'isao'],
+    0.3,
+    3200000,
+    1900,
     {
-      ...HOT,
-      skills: { jun: 0.8, yuki: 0.79, hideo: 0.78, mari: 0.77, nao: 0.76 },
-      hot: {
-        parked: [[2, 2050]],
-        cars: [1, 0, 0],
-        heat: 3,
-        rise: 40,
-        blocks: [
-          [0, 900],
-          [0, 1750],
-          [1, 1200],
-        ],
-        busts: 2,
-        shy: 40,
-      },
+      own: 0.62,
+      from: 1015,
+      how: 'parked',
+      heat: [3, 4],
+      blocks: [
+        { at: 2355, side: 1, spikes: true },
+        { at: 4435, side: -1, spikes: true },
+        { at: 5165, side: 0 },
+      ],
+      tool: { who: 'chiaki' },
     },
   ),
-  ev(
+  HOT(
     4,
     'hot5',
-    'pursuit',
-    's5',
-    L(1),
+    'hp5',
+    M(7600),
     null,
-    'Paper thin',
-    '紙一重',
-    'From here on they lay spikes in the wide gap. The other gap is as wide as your car and a little hope.',
-    ['shin', 'emi', 'jun', 'yuki', 'hideo'],
-    0.12,
-    3600000,
-    2400,
+    'All cars, all wards',
+    '全車緊急',
+    'The interceptors are out tonight, and there is more than a lap of it.',
+    ['shin', 'chiaki', 'isao', 'yuki', 'jun'],
+    0.3,
+    3500000,
+    2100,
     {
-      ...HOT,
-      skills: { shin: 0.81, emi: 0.83, jun: 0.8, yuki: 0.79, hideo: 0.78 },
-      hot: {
-        at: 600,
-        cars: [0, 1, 1],
-        heat: 3,
-        rise: 40,
-        blocks: [
-          [2, 800],
-          [0, 1300],
-          [1, 900],
-        ],
-        spikes: true,
-        busts: 2,
-        tool: ['shin', 'jammer'],
-        shy: 30,
-      },
+      own: 0.64,
+      from: 700,
+      how: 'behind',
+      heat: [3, 4],
+      blocks: [
+        { at: 1675, side: -1 },
+        { at: 3885, side: 1, spikes: true },
+        { at: 6015, side: -1, spikes: true },
+      ],
+      tool: { who: 'shin' },
     },
   ),
-  ev(
+  HOT(
     5,
     'hot6',
-    'pursuit',
-    'b6',
+    'hp6',
     L(2),
     null,
-    'Red light serenade',
-    '赤色灯セレナーデ',
-    'Two laps of the whole ring in the rain. Every car they have, four road blocks and the helicopter.',
-    ['tetsuya', 'sayo', 'emi', 'shin', 'jun'],
-    0.12,
-    4400000,
-    3000,
+    'Shiosai run',
+    '潮騒ラン',
+    'Two laps of everything, in the rain, with everybody they have behind you and one of them overhead.',
+    ['rei', 'kiko', 'tomo', 'shin', 'yuki'],
+    0.3,
+    4300000,
+    2700,
     {
-      ...HOT,
-      skills: { tetsuya: 0.8, sayo: 0.81, emi: 0.79, shin: 0.78, jun: 0.77 },
-      rain: true,
-      hot: {
-        parked: [
-          [0, 1000],
-          [0, 1060],
-        ],
-        cars: [0, 0, 1, 1],
-        heat: 4,
-        rise: 55,
-        blocks: [
-          [1, 1300, 0],
-          [2, 1200, 0],
-          [0, 1500, 1],
-          [1, 1900, 1],
-        ],
-        spikes: true,
-        busts: 2,
-        tool: ['tetsuya', 'pulse'],
-        shy: 30,
-        heli: true,
-      },
+      own: 0.53,
+      from: 900,
+      how: 'behind',
+      heat: [2, 5],
+      even: 0.97,
+      blocks: [
+        { at: 2450, side: 1, spikes: true },
+        { at: 5870, side: 0 },
+        { at: 8080, side: -1, spikes: true },
+        { at: 10550, side: 1, spikes: true },
+      ],
+      tool: { who: 'kiko' },
+      heli: true,
     },
+    { rain: true },
   ),
 );
 // One for each car from the second-hand lot, for that car only (js/lot.js). late and beside, as above
@@ -2841,7 +2795,7 @@ const FIRST = Object.fromEntries(
     id,
     RIVALS[id].from ??
       Math.min(
-        ...EVENTS.filter(e => e.rivals.includes(id) && e.road !== 'pass' && !e.least && !e.season && !e.myth && !e.only).map(
+        ...EVENTS.filter(e => e.rivals.includes(id) && e.road !== 'pass' && !e.least && !e.season && !e.myth && !e.only && !e.hot).map(
           e => e.chapter,
         ),
       ),
@@ -3706,7 +3660,7 @@ export class Career {
       const p = this.par(e);
       return !(time > 0) ? null : time <= p ? 'gold' : time <= p * 1.07 ? 'silver' : time <= p * 1.16 ? 'bronze' : null;
     };
-    if (e.type === 'race' || e.type === 'pursuit')
+    if (e.type === 'race')
       medal = won === false && place == null ? null : ['gold', 'silver', 'bronze'][(place ?? (won ? 1 : 9)) - 1] || null;
     else if (e.type === 'duel') medal = won ? 'gold' : null;
     else if (e.times) medal = !won ? null : time <= e.times[0] ? 'gold' : time <= e.times[1] ? 'silver' : 'bronze';
@@ -3723,7 +3677,7 @@ export class Career {
     }
     if (!medal) {
       // a little something for turning up to a race
-      const cash = (e.type === 'race' || e.type === 'pursuit') && place ? round(e.reward.cash * 0.1) : 0;
+      const cash = e.type === 'race' && place ? round(e.reward.cash * 0.1) : 0;
       s.cash += cash;
       return { medal: null, cash, fans: 0, first: false, unlocked: [], ...this.atDawn(e, { place, time, score: pts, won, lead, rewound }) };
     }
