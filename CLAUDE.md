@@ -136,6 +136,7 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/aside.mjs`, `W= H= TOUCH=1 tools/page.mjs OUT page/overlap.js PART=menus\|cards\|hud SNAP=0 SECS=50 PIECE=0 OF=4 ONLY=all` | Nothing over anything else. Node: where pieces of the HUD and pins of the map go when their place is taken (exits with 1). In the game: every menu by pressing every button, with a new and a full save; `cards`: the same from every card that opens on the road; every situation on the road with its longest words; what lies over what, words cut off or out of their box, and what is held back for want of room. Give all the names; run the pieces side by side (8 for the menus). At 1280 720, 1024 640, and with TOUCH=1 at 390 844 and 844 390 |
 | `tools/soundload.mjs [SECONDS=50] [TUNE=3]` | The work the sound makes over a long listen, tune alone and with everything on: it must not grow (needs a server, exits with 1). Run it alone, it measures time |
 | `tools/wanted.mjs [RUNS=300] [SEED=1]`, `tools/page/wanted.js PART=flow\|shots` | Bounty and the wanted board. Node: bounty from random reports, the levels and how many chases they take, every prize exactly once, tools no worse and `TOOLS` untouched, the board over months and chapters, who leaves a message, old and broken saves, `reads`, the police boxes 30 m clear of everything else at a kerb, no chance drawn (exits with 1). In the game: caught and away, the card, nothing under it (run it with TOUCH=1 at both phone sizes too), an event gives nothing, two decoys, the board and the frame at the bar, Records, the boxes (nothing of the world inside, seen from the lane, one mesh, painted again only for a change), the message; stills |
+| `tools/hotrace.mjs`, `tools/page/pursuitrace.js PART=rate IDS=all WHO=good\|average\|poor TRIES=10 OWN=`, `rules`, `cost`, `shots`, `trace` or `pace`, `tools/pursuitdriver.js` | Hot pursuit races. Node: the events, every gap against every car, heat, whom the police go for, pay (exits with 1). In the game: place, how often caught, rivals stopped, who stands still and why; joining, you through every gap and over the spikes, stopped, a rival stopped, the field at a block, tools, again, left; draw calls at every road block; pictures; one race told as it goes. The driver is racer.js, who also sees the police and hears where the gap is |
 | `tools/page/wangan.js PART=way\|drive\|fast\|memory\|events\|shots SPEED=60 TIMES=5 ONLY=03-toll,06-tube` | The Wangan line in the game: out by the slip road and back by the tunnel in every lane; the whole road both ways in traffic and flat out (bad values, leaving the road, cars in one another, lorries out of the kerb lane, draw calls and triangles every 400 m against 550 and 1.1 M, the longest frame of building); in and out TIMES times with every geometry that stays on the card named; the three traps and two events driven; stills |
 | `tools/places.mjs`, `tools/net.mjs`, `tools/ramps.mjs` | Now also: the Wangan's length, lanes, heights and bends, its one-way joint and its events' distances, the slip road between two worlds |
 | `tools/sheet.py`, `tools/diff.py` | Contact sheet, image difference |
@@ -317,6 +318,7 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 | js/wanted-world.js | The two police boxes and their notice boards (`camp.chase.boxes`): `raise`, `step`, `shows`, `picture` |
 | js/wangan.js | The Wangan line as data (Node too): `PLACE` (where everything stands, by metres from the city), `ISLE` (the toll islands), `LINK` (the slip road from Odaiba), the road itself from `farRoad` |
 | js/districts/wangan.js | What stands along it, each piece a generator that builds a little a frame: `first` (every sign drawn once), `part(ctx, a, b)` (calls the pieces for a stretch), `planes` (four from a pool), `done` (slip road end, what is hidden when far off). `DRESS` is what js/districts/far.js is given |
+| js/hotrace.js | Hot pursuit races (events with `hot`): `HotRace` (`camp.hot`), in place of `Police.step` while one runs: joining, whom each car goes for (`cost`), rivals stopped, road blocks (`layout`, `raise`, `cross`), how the field follows you (`band`), its words, its tape (`keep`) |
 | js/ramps.js `link`, js/onramps.js | A slip road may now join two worlds: an exit on one road and an entry on another that share one covered bend (`X.far`). The four in the city are `RAMPS.filter(x => !x.far)` |
 | js/cars/inazuma.js, js/cars/miyabi.js, js/cars/yadokari.js | The three new cars of part C, each a record with its body, wheels, cabin and event |
 | js/fleet.js | `tall` in a car's record (metres) becomes `h.tall` of the built car: js/main.js hands it to the cameras as it does a borrowed lorry's |
@@ -557,6 +559,16 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
   in a page script. Why was not looked into.
 - `page/garage.js`, `page/drift.js` and `page/passruns.js` give the player fixed cars: for another car a copy with
   `career.addCar` was used (not committed).
+- A hot pursuit race is `type: 'race'` with `hot`: ask `e.hot` (or `camp.hot`) before `e.type` where the police matter. It is `late`
+  and `beside`, `FIRST` and `chapterOf` leave it out, and tools that number the loop events put it last.
+- While `camp.hot`, police.js hands every step to js/hotrace.js, and police, hunters, tools and helicopter are on Rewind's tape: a new
+  field of `Chaser`, of a unit or of js/heli.js that changes the drive goes into its lists (`CHASER`, `UNIT`, `HELI`, `RIVAL`),
+  or `page/rewind.js PART=exact ONLY=pursuit,pursuit5` fails. Chance there only inside `rewind.enter` and `leave`.
+- A block's `at` is metres driven from the start: moving a start spot moves its road blocks. `tools/hotrace.mjs` says when one is near a tunnel.
+- Nobody is stopped in a gap (`CLEAR`): a rival standing there shuts the road for everybody. The traffic waits `QUEUE` metres off both ways.
+- `own` of the event is how strong its field is: after a change to handling, traffic or pursuit run `PART=rate`. Ten goes are few: the
+  podiums of the same build differ by two or three either way with another `SEED`.
+- In a page test change district with `C.E.enter(di)`, without a road: a wrong name there leaves the police on another road than you.
 - A placeholder cars file (cars-stub.js) and districts/stub.js document the interfaces; 2d-prototype/ is the first version, kept for reference.
 
 ## Saving usage

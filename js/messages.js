@@ -258,7 +258,7 @@ let firsts;
 export function chapterOf(id) {
   firsts ||= {};
   return (firsts[id] ||=
-    RIVALS[id].from ?? Math.min(4, ...EVENTS.filter(e => e.rivals.includes(id) && e.road !== 'pass').map(e => e.chapter)));
+    RIVALS[id].from ?? Math.min(4, ...EVENTS.filter(e => e.rivals.includes(id) && e.road !== 'pass' && !e.hot).map(e => e.chapter)));
 }
 /** What winning this rival's next rematch pays (level: rematches already won) */
 export function prize(id, level) {

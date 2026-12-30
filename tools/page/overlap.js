@@ -576,7 +576,7 @@ if ('PART' === 'hud') {
   // one event of every kind, and those with something of their own on the screen
   const kinds = new Map();
   for (const e of EVENTS) {
-    const k = [e.type, e.drag && 'drag', e.city && 'city', e.open && 'open', e.lead && 'tandem', e.to && 'to', e.boss && 'boss', e.shadow && 'shadow', e.legend && 'legend', e.road === 'pass' && 'pass', e.train && 'train', e.crowd && 'crowd'].filter(Boolean).join('-');
+    const k = [e.type, e.drag && 'drag', e.city && 'city', e.open && 'open', e.lead && 'tandem', e.to && 'to', e.boss && 'boss', e.shadow && 'shadow', e.legend && 'legend', e.road === 'pass' && 'pass', e.train && 'train', e.crowd && 'crowd', e.hot && 'hot'].filter(Boolean).join('-');
     if (!kinds.has(k)) kinds.set(k, e);
   }
   for (const [k, e] of kinds)
@@ -587,6 +587,16 @@ if ('PART' === 'hud') {
       show({ ...skill, ...nitro, ghost: { text: '+12.4', ahead: false } });
       pops();
     });
+  // a hot pursuit race (js/hotrace.js) with its longest words, a rival out and the radio on top of it
+  await scene('hot-block', () => {
+    C.start('hot6');
+    for (let i = 0; i < 12 && C.mode !== 'run'; i++) step(0.5);
+    step(1.5, { up: true });
+    show({ ...skill, ...nitro, ...police('chase', 'Road block 400 m', 'Narrow gap right, spikes left') });
+    pops();
+    const line = $('policeradio');
+    if (line) ((line.firstChild.textContent = 'Akasaka 7: one of them has stopped. 確保.'), (line.hidden = false));
+  }, () => ($('policeradio') && ($('policeradio').hidden = true), roam()));
   roam();
   if (waits.length) out.push('Held back for want of room: ' + waits.join(' ; '));
   if (left) out.push(`${left} situations left out: no time`);

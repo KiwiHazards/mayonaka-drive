@@ -321,7 +321,7 @@ export function createGps(kit) {
       places = [
         ...placeList()
           .filter(q => q.st.status !== 'locked')
-          .map(q => at(q.e, q.e.id, q.e.type, q.e.name)),
+          .map(q => at(q.e, q.e.id, q.e.hot ? 'hot' : q.e.type, q.e.name)),
         ...SHOPS.filter(p => career.welcome(p)).map(p => at(p, p.id, p.kind, p.name)),
         ...TRAPS.map(t => at(t, t.id, 'trap', t.name)),
       ];
@@ -1120,7 +1120,7 @@ export function createGps(kit) {
     const way = courseNow(),
       dest = course ? null : target; // your own destination waits while a loop event runs
     const events = EVENTS.filter(e => !e.season || e.season === career.season)
-      .map((e, i) => ({ key: e.id, kind: e.type, e, st: career.status(e.id), i }))
+      .map((e, i) => ({ key: e.id, kind: e.hot ? 'hot' : e.type, e, st: career.status(e.id), i }))
       .filter(q => !(q.e.secret && q.st.status === 'locked'))
       .sort((a, b) => ({ open: 0, done: 1, locked: 2 })[a.st.status] - { open: 0, done: 1, locked: 2 }[b.st.status] || a.i - b.i);
     const shops = SHOPS.filter(p => career.welcome(p));
@@ -1142,6 +1142,7 @@ export function createGps(kit) {
     const FILTERS = [
       ['all', 'All'],
       ['race', 'Race'],
+      ['hot', 'Hot pursuit'],
       ['time', 'Time'],
       ['drift', 'Drift'],
       ['tofu', 'Tofu'],
@@ -1673,7 +1674,7 @@ export function createGps(kit) {
             'aria-current': pick === x.key ? 'true' : null,
             onclick: () => choose(x.key),
           },
-          icon(x.e ? x.e.type : x.zone ? zoneIcon(x.zone) : x.kind),
+          icon(x.e ? x.kind : x.zone ? zoneIcon(x.zone) : x.kind),
           h('span', {}, h('b', { text: title }), h('small', { text: sub })),
           right,
         );

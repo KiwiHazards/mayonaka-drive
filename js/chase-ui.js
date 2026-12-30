@@ -124,8 +124,8 @@ export function createChase(camp) {
     report: createReport(wire, (r, how) => {
       // only a chase in free roam is kept: an event has its own clock and medals
       const best = camp.ev ? [] : keep(camp.career.state, r),
-        // getting away in free roam is worth a bounty; caught, or in an event, nothing (js/wanted.js)
-        got = counts(how, !!camp.ev) ? camp.career.bounty(r, month()) : null;
+        // getting away in free roam is worth a bounty; so is finishing a hot pursuit race; caught, or in any other event, nothing (js/wanted.js)
+        got = counts(how, !!camp.ev && !camp.hot) ? camp.career.bounty(r, month()) : null;
       chase.last = { ...r, how, best, bounty: got };
       if (got?.level > got?.was) camp.E.pop(`Wanted level ${got.level}`, 'cash');
       if (!camp.ev && how === 'away') show(r, best, got);

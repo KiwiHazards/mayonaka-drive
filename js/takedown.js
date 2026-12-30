@@ -153,14 +153,15 @@ export class Takedown {
       now = c.battle.now;
     if (BOSSES.has(r.r.id)) return false;
     if (now) return now.phase === 'run' && now.r === r;
-    return c.mode === 'run' && ev?.type === 'race' && !ev.slip && !ev.mail && !ev.lead && !ev.drag && !r.done;
+    return c.mode === 'run' && ev?.type === 'race' && !ev.slip && !ev.mail && !ev.lead && !ev.drag && !r.done && !r.nicked;
   }
   get police() {
     return this.camp.mode === 'run' && this.camp.ev?.type === 'shake';
   }
-  /** A chase in free roam: there a shove that is meant puts a police car out for the rest of it */
+  /** A chase in free roam, or a race the police have joined: there a shove that is meant puts a police car out for the rest of it */
   get roam() {
     const c = this.camp;
+    if (c.hot) return c.hot.on;
     return c.mode === 'roam' && c.police.state === 'chase' && !c.jump?.on;
   }
 

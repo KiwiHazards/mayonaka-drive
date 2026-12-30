@@ -19,7 +19,7 @@ let res = null;
 C.E.showResults = (e, r) => (res = r);
 const prof = sp => profile(sp, g => C.curveG(g), C.loop, { skill: 0.95 }),
   out = [];
-const list = EVENTS.filter(e => !e.road && !e.closed && e.type === 'race' && (e.traffic ?? 0.5) > 0);
+const list = EVENTS.filter(e => !e.road && !e.closed && e.type === 'race' && (e.traffic ?? 0.5) > 0).sort((a, b) => !!a.hot - !!b.hot); // the hot pursuit races last
 for (let n = 0; n < list.length; n++) {
   if (n % OF !== PART) continue;
   res = null;

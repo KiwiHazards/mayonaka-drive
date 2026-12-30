@@ -219,6 +219,9 @@ export class Chaser extends Body {
           );
         else if (down && ROAD[o.road].di === DOWN) this.see(o.cs, o.u, o.length, o.width);
       }
+    // in a race they have joined, those they are not after
+    const hot = this.camp.hot;
+    if (hot) for (const q of this.camp.rivals) this.near(this.camp.local(q.g), q.lat, q.v, q.len, q.wid);
     // those on the slip roads
     if (R.di === this.camp.E.S.di)
       for (const c of this.camp.ramps.cars) if (R.ramp === c.X || R.ring) this.see(c.cs, c.v, c.t.len, c.t.wid || 1.75);

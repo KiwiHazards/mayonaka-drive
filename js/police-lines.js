@@ -44,6 +44,18 @@ export const LINES = {
     '{unit}: he went right past me. {kmh}.',
     '{unit}: he does not know yet. Lamp on.',
   ],
+  startRace: [
+    'HQ: street race on {road}. All cars.',
+    '{unit}: racers, {way} on {road}. 追跡中.',
+    'HQ: a whole field of them. Stop anybody.',
+  ],
+  // one of the others in a hot pursuit race. {n}: how many still drive
+  nab: [
+    '{unit}: one of them has stopped. 確保.',
+    'HQ: one racer down. {n} still going.',
+    '{unit}: I have one at the kerb. 了解.',
+    'HQ: that is one of them. Next.',
+  ],
   wave: [
     'HQ: next cars, he is yours. {road}, {way}.',
     '{unit}: we have him now. 了解.',

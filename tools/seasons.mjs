@@ -48,7 +48,7 @@ const mine = EVENTS.filter(e => e.season),
   first = EVENTS.findIndex(e => e.season);
 ok(mine.length === 8 && S.ORDER.every(s => mine.filter(e => e.season === s).length === 2), 'two events for each season');
 // (what came later, js/legend.js, js/myths.js and js/lot.js, is added after them)
-ok(EVENTS.slice(first).every(e => e.season || e.legend || e.myth || e.only || e.far || e.least === 'YY'), 'all of them at the end of EVENTS');
+ok(EVENTS.slice(first).every(e => e.season || e.legend || e.myth || e.only || e.far || e.hot || e.least === 'YY'), 'all of them at the end of EVENTS');
 ok(mine.every(e => e.late && !e.boss), 'they count for nothing and none is a boss');
 const cheapest = Math.min(...EVENTS.filter(e => !e.season && e.chapter === 2 && e.reward?.cash > 0).map(e => e.reward.cash));
 ok(mine.every(e => e.reward.cash >= cheapest && e.reward.fans > 0), `no season event pays less than the cheapest of chapter 2 (${cheapest})`);

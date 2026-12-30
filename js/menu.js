@@ -104,6 +104,7 @@ const ICON = {
   patrol: 'M3 0h2v1h3v4H7v1H6v1H5v1H3V7H2V6H1V5H0V1h3zM3 2v1H2v1h1v1h2V4h1V3H5V2z',
   train: 'M1 0h6v1h1v5H7v1H1V6H0V1h1zM1 2v2h2V2zM5 2v2h2V2zM1 7h1v1H1zM6 7h1v1H6z',
   jump: 'M2 0h3v1H2zM1 1h1v1H1zM5 1h1v1H5zM6 2h1v1H6zM5 3h3v1H5zM6 4h1v1H6zM0 5h3v3H0zM5 6h3v2H5z',
+  hot: 'M1 0h6v3H1zM0 3h8v1H0zM1 5h2v1H1zM5 5h2v1H5zM3 6h2v1H3zM1 7h2v1H1zM5 7h2v1H5z',
   school: 'M3 1h2v1h2v1h1v1H7v1H5v1H3V5H1V4H0V3h1V2h2zM2 6h4v1H5v1H3V7H2zM7 5h1v3H7z',
   star: 'M3 0h2v2h3v2H6v2h1v2H5V7H3v1H1V6h1V4H0V2h3z',
   note: 'M3 0h5v6H7v1H5V5h2V2H4v5H3v1H1V6h2z',
@@ -126,7 +127,7 @@ const TYPE = {
   jump: 'Bridge jump',
   train: 'Last train',
 };
-const typeName = e => (e.drag ? 'Drag race' : TYPE[e.type]);
+const typeName = e => (e.drag ? 'Drag race' : e.hot ? 'Hot pursuit' : TYPE[e.type]);
 const MEDAL = { gold: 'Gold', silver: 'Silver', bronze: 'Bronze' };
 const yen = n => '¥' + Math.round(n || 0).toLocaleString('en-US');
 const num = n => Math.round(n || 0).toLocaleString('en-US');
@@ -1576,21 +1577,23 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
           : 'You lost'
         : race && r.place
           ? ordinal(r.place) + ' place'
-          : r.medal
-            ? e.type === 'shake'
-              ? 'You got away'
-              : e.type === 'patrol'
-                ? 'All stopped'
-                : 'Cleared'
-            : e.times
-              ? 'Not this time'
-              : e.type === 'train'
-                ? 'Missed the train'
-                : e.type === 'jump' && r.won === false
-                  ? 'Into the bay'
-                  : e.type === 'tofu' && r.won === false
-                    ? 'Spilled'
-                    : 'Missed it';
+          : e.hot
+            ? 'Pulled over'
+            : r.medal
+              ? e.type === 'shake'
+                ? 'You got away'
+                : e.type === 'patrol'
+                  ? 'All stopped'
+                  : 'Cleared'
+              : e.times
+                ? 'Not this time'
+                : e.type === 'train'
+                  ? 'Missed the train'
+                  : e.type === 'jump' && r.won === false
+                    ? 'Into the bay'
+                    : e.type === 'tofu' && r.won === false
+                      ? 'Spilled'
+                      : 'Missed it';
       const money = h('span', { class: 'cm-count', text: yen(0) });
       countUp(money, r.cash || 0);
       return panel(
@@ -1627,6 +1630,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
             h('div', { class: 'cm-money' }, h('dt', { text: 'Money' }), h('dd', {}, '+', money)),
             r.bonus ? h('div', {}, h('dt', { text: '4 a.m. bonus' }), h('dd', { text: '+' + yen(r.bonus) })) : null,
             r.nightly ? h('div', {}, h('dt', { text: "Tonight's list" }), h('dd', { text: '+' + yen(r.nightly.cash) })) : null,
+            r.bounty ? h('div', {}, h('dt', { text: 'Bounty' }), h('dd', { text: yen(r.bounty) })) : null,
             h('div', {}, h('dt', { text: 'Fans' }), h('dd', { text: '+' + num(r.fans) })),
             ghostFact(r.ghost, h),
             dawnResult(e, r, clock),
@@ -1930,14 +1934,16 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
                     ? `${e.runners.length > 1 ? `Stop all ${e.runners.length} of them` : 'Stop the racer'}. Gold under ${clock(e.times[0])}`
                     : e.open
                       ? 'Take every light and finish in the top three'
-                      : 'Finish in the top three';
+                      : e.hot
+                        ? 'Finish in the top three. Pulled over is out'
+                        : 'Finish in the top three';
     return [
       h(
         'p',
         { class: 'cm-meta' },
-        h('span', { class: 'cm-tag' }, icon(e.type), e.boss ? 'Boss duel' : typeName(e)),
+        h('span', { class: 'cm-tag' }, icon(e.hot ? 'hot' : e.type), e.boss ? 'Boss duel' : typeName(e)),
         h('span', {
-          text: `${DISTRICTS[e.di]?.name || (e.road === 'pass' ? 'Tsukimi Pass' : e.road === 'garage' ? 'Hoshimi Parking' : e.far ? PLACES[e.di].name : 'City centre')}${e.to && !e.city ? ' to ' + e.to.name : ''} · ${e.laps ? (e.laps === 1 ? '1 lap, ' : e.laps + ' laps, ') : ''}${e.rounds ? e.rounds + ' laps, ' : ''}${e.heat ? 'Heat ' + e.heat : e.runners ? 'Police car' : e.limit ? e.limit + ' seconds' : km(eventLength(e))} · ${e.only ? `${CAR_STATS[e.only].name} only` : e.least ? `Class ${e.least} only` : e.cls ? 'Class ' + e.cls + ' or lower' : e.runners ? 'No car of yours needed' : 'Any class'}${e.rain ? ' · Rain' : ''}${e.open ? ' · ' + e.checks.length + ' lights, any way' : ''}${e.closed ? ' · Streets closed' : ''}${e.dark ? ' · Blackout' : ''}`,
+          text: `${DISTRICTS[e.di]?.name || (e.road === 'pass' ? 'Tsukimi Pass' : e.road === 'garage' ? 'Hoshimi Parking' : e.far ? PLACES[e.di].name : 'City centre')}${e.to && !e.city ? ' to ' + e.to.name : ''} · ${e.laps ? (e.laps === 1 ? '1 lap, ' : e.laps + ' laps, ') : ''}${e.rounds ? e.rounds + ' laps, ' : ''}${e.heat ? 'Heat ' + e.heat : e.runners ? 'Police car' : e.limit ? e.limit + ' seconds' : km(eventLength(e))} · ${e.only ? `${CAR_STATS[e.only].name} only` : e.least ? `Class ${e.least} only` : e.cls ? 'Class ' + e.cls + ' or lower' : e.runners ? 'No car of yours needed' : 'Any class'}${e.rain ? ' · Rain' : ''}${e.open ? ' · ' + e.checks.length + ' lights, any way' : ''}${e.closed ? ' · Streets closed' : ''}${e.dark ? ' · Blackout' : ''}${e.hot ? ` · ${e.hot.blocks.length} road blocks` : ''}`,
         }),
       ),
       h('p', { text: e.blurb }),
