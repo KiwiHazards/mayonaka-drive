@@ -28,8 +28,8 @@ export function cityRun(e, spec, paths) {
         snow = ROAD[l.road].far?.snow?.(s); // a bend under snow is as fast as a tighter one that is dry
       return l.path.curve(s) / (snow ? 1 - 0.2 * snow : 1);
     },
-    hilly = legs.some(l => l.path.hs),
-    slope = hilly
+    hilly = legs.some(l => l.path.hs && (ROAD[l.road].di !== DOWN || ROAD[l.road].ramp)), // the streets downtown are wide: only their slope counts
+    slope = legs.some(l => l.path.hs)
       ? x => {
           const l = legAt(x),
             d = Math.sign(l.b - l.a || 1);

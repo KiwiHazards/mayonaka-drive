@@ -12,6 +12,7 @@ import { PASS, path as passPath } from './passroad.js';
 import { KEPT } from './slideboost.js';
 import { passPose } from './passdrive.js';
 import { NUMS as HOOK } from './gutter.js';
+import { FLIGHT, stand } from './hills.js';
 
 export const RATE = 10, // frames a second
   SPAN = 8, // seconds kept
@@ -380,6 +381,7 @@ export function world(r, camp, rewind) {
   r.pick(camp, 'count', COUNT);
   if (camp.tray) each(r, camp.tray, ['x', 'y', 'hit', 'add', 'pouring']);
   if (camp.gutter) each(r, camp.gutter, HOOK); // the hold on a gutter of the pass
+  if (camp.crest) (each(r, camp.crest, FLIGHT), r.bool(camp.crest, 'air')); // over a crest downtown
   skill(r, camp);
   for (let i = 0; i < TRAPS.length; i++) r.num(camp.passed, TRAPS[i].id); // which side of each speed trap
   const run = camp.door.run;
@@ -676,8 +678,7 @@ export class Rewind {
         const k = t.cs,
           g = t.o.group,
           side = k.arc ? k.vo : t.vl * t.dir;
-        g.position.set(k.x, 0, k.z);
-        g.rotation.set(0, -k.h - t.yaw - Math.atan2(side, Math.max(6, Math.abs(t.v))), 0);
+        stand(g, k.x, k.z, k.h + t.yaw + Math.atan2(side, Math.max(6, Math.abs(t.v))));
         p.speed = -Math.abs(t.v);
         p.brake = t.brake;
         p.indicator = 0;
@@ -697,7 +698,7 @@ export class Rewind {
         let path = null,
           s = 0,
           psi = r.psi;
-        if (c.cr) g.position.set(r.city.x, 0, r.city.z);
+        if (c.cr) stand(g, r.city.x, r.city.z, psi);
         else if (S.di === PASS) {
           path = passPath;
           s = r.s;

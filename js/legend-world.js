@@ -2,6 +2,7 @@
 // heard of it, the glow of Show sounds, the offer of it and the man at the end. Rules and words are in legend.js.
 import { THREE, Atlas, nightMaterial, clamp } from './kit.js';
 import { ROAD, DOWN } from './net.js';
+import { stand } from './hills.js';
 import { build as buildPlace, shutter as buildShutter } from './finds-world.js';
 import { hear, glow } from './hearing.js';
 import * as L from './legend.js';
@@ -193,8 +194,7 @@ export function createLegend(E, camp) {
         if (ahead > -5 && ahead < 26 && Math.abs(side) < 2.1) aside = side > 0.2 ? -1.8 : 1.9;
       }
     dodge += clamp(aside - dodge, -5 * dt, 5 * dt);
-    car.group.position.set(q.x + cs * dodge, 0, q.z + sn * dodge);
-    car.group.rotation.set(0, -q.h, 0);
+    stand(car.group, q.x + cs * dodge, q.z + sn * dodge, q.h);
     car.group.updateMatrixWorld(true);
     car.update({
       dt,

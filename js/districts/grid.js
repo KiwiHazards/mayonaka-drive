@@ -1,8 +1,9 @@
 // Downtown as its builders see it: the roads and junctions of js/net.js in world metres, the building plots between them,
 // and the drawing helpers the builders share. North is -z. Roads, names and signal times belong to net.js: change them there.
-import { THREE, Chunks, Atlas, nightMaterial, glowMaterial, lin, rng } from '../kit.js';
+import { THREE, Mesher, Atlas, nightMaterial, glowMaterial, lin, rng } from '../kit.js';
 import { WALK } from '../road.js';
 import { ROADS as NET, JUNCTIONS as CROSSINGS, DOWN, quarter, signal } from '../net.js';
+import { hill } from '../hills.js';
 
 export const SET = WALK + 0.2; // building fronts stand this far from a road's centre
 export const BOX = 7.6; // half width of a junction box
@@ -173,9 +174,49 @@ export const LOOK = {
  * Call finish() once everything is in. Then hide(cam.position) each frame drops the cells that cannot be seen.
  */
 export const CELL = 125;
+const Y_LOW = 2.6, // what stands on the pavement in front of a house: up to here
+  FORE = 0.3; // and from this far out
+/**
+ * A Mesher for things drawn as if the city were level: every point goes up or down with the ground (js/hills.js). With world metres,
+ * and for all of the street (`soft`), each point by itself, so rails and wires follow the slope and posts stay upright. A house keeps
+ * its shape and stands on the ground at one height, given by stand() or that of its own place; only what it puts out on the pavement follows the slope.
+ */
+export class Lifted extends Mesher {
+  constructor(soft) {
+    super();
+    this.soft = soft;
+    this.up = null; // metres for everything, or null: each point by itself
+    this.x = this.z = this.ox = this.oz = 0; // where the house stands and which way it looks
+  }
+  at(matrix) {
+    if (matrix === this.M) return this;
+    super.at(matrix);
+    const e = matrix.elements;
+    this.x = e[12];
+    this.z = e[14];
+    this.ox = e[8];
+    this.oz = e[10];
+    this.up = this.soft || (!e[12] && !e[14]) ? null : hill(e[12], e[14]);
+    return this;
+  }
+  stand(up) {
+    this.up = up;
+    return this;
+  }
+  vert(...a) {
+    const n = super.vert(...a),
+      { p } = this,
+      i = n * 3,
+      x = p[i],
+      z = p[i + 2],
+      own = this.up === null || (p[i + 1] < Y_LOW && (x - this.x) * this.ox + (z - this.z) * this.oz > FORE);
+    p[i + 1] += own ? hill(x, z) : this.up;
+    return n;
+  }
+}
 const HAZE = CELL * 2; // few triangles: bigger cells save draw calls
 const SIDE = 190; // tools/hide.mjs proves nothing visible is lost
-export function makeLayer(lights, { atlas: size = 1024, seed = 1 } = {}) {
+export function makeLayer(lights, { atlas: size = 1024, seed = 1, soft = false } = {}) {
   const group = new THREE.Group(),
     atlas = new Atlas(size, { bold: true }),
     mat = nightMaterial({ map: atlas.tex, town: true }),
@@ -186,7 +227,7 @@ export function makeLayer(lights, { atlas: size = 1024, seed = 1 } = {}) {
     const i = Math.floor(x / size),
       k = Math.floor(z / size),
       key = i * 1000 + k;
-    if (!m.has(key)) m.set(key, Object.assign(new Chunks(1e9).at(0), { cx: (i + 0.5) * size, cz: (k + 0.5) * size }));
+    if (!m.has(key)) m.set(key, Object.assign(new Lifted(soft), { cx: (i + 0.5) * size, cz: (k + 0.5) * size }));
     return m.get(key);
   };
   return {
@@ -199,7 +240,7 @@ export function makeLayer(lights, { atlas: size = 1024, seed = 1 } = {}) {
     solid: (x, z) => cell(maps[0], x, z),
     haze: (x, z) => cell(maps[1], x, z, HAZE),
     lamp(x, y, z, { color = '#ffd79a', reach = 24, power = 1, down = 0 } = {}) {
-      lights.push({ x, y, z, r: reach, c: lin(color).map(v => v * power * 2.2), down });
+      lights.push({ x, y: y + hill(x, z), z, r: reach, c: lin(color).map(v => v * power * 2.2), down });
     },
     finish() {
       maps.forEach((m, q) =>
@@ -214,7 +255,7 @@ export function makeLayer(lights, { atlas: size = 1024, seed = 1 } = {}) {
     },
     hide({ x, y, z }, far = 640, side = SIDE) {
       // from street level the buildings beside you hide everything that is far off and not along one of the two roads' directions
-      const low = y < 9 && x > XS[0] - SET && x < XS[3] + SET && z > ZS[0] - SET && z < ZS[3] + SET;
+      const low = y - hill(x, z) < 9 && x > XS[0] - SET && x < XS[3] + SET && z > ZS[0] - SET && z < ZS[3] + SET;
       for (const [o, cx, cz, more] of cells) {
         const a = Math.abs(cx - x),
           b = Math.abs(cz - z);

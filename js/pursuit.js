@@ -28,6 +28,7 @@ import { clamp, lean } from './kit.js';
 import { Body, accel } from './drive.js';
 import { box, collide } from './crash.js';
 import { ROAD, DOWN, SWAP, WALL, FORK, town, crossAt, exits, reproject } from './net.js';
+import { hill, stand } from './hills.js';
 import { GARAGE, DOOR } from './garageroad.js';
 import { PASS, walls as passWalls, grade } from './passroad.js';
 import { GUTTERS } from './gutter.js';
@@ -508,8 +509,10 @@ export class Chaser extends Body {
     }
     this.brake = ax < -2 && want >= 0 ? 1 : 0;
     // the hill pulls: what the engine or the brakes have left makes up for it
-    if (ROAD[this.road].di === PASS && (abs(u) > 0.3 || want !== 0)) {
-      const pull = -G * grade(this.s, this.lat) * cos(this.psi);
+    const R = ROAD[this.road],
+      town = R.di === DOWN && !R.ramp;
+    if ((R.di === PASS || town) && (abs(u) > 0.3 || want !== 0)) {
+      const pull = -G * (town ? R.path.slope(this.s) : grade(this.s, this.lat)) * cos(this.psi);
       if (want - u > 0.5 || want < 0) ax += pull;
     }
     const side = mu * sqrt(max(0.3, 1 - (ax / mu) ** 2 * 0.7)) * (loose ? 0.45 : 1),
@@ -697,10 +700,10 @@ export class Chaser extends Body {
     const { fx } = this.camp.E;
     if (this.gap < 120 && v > 3) fx.dust(tmp().set(this.cs.x, 0.4 + this.level, this.cs.z), clamp(v / 14, 0.2, 1));
   }
-  /** How high the road lies under it, where that matters: the mountain pass */
+  /** How high the road lies under it, where that matters: the mountain pass and downtown */
   get level() {
     const R = ROAD[this.road];
-    return R.di === PASS ? R.path.y(this.s) : 0;
+    return R.di === PASS ? R.path.y(this.s) : R.di === DOWN && !R.ramp ? hill(this.cs.x, this.cs.z) : 0;
   }
   /** A crash heard from where the player is */
   noise(v) {
@@ -720,6 +723,7 @@ export class Chaser extends Body {
     g.rotation.order = 'YXZ';
     g.rotation.set(k ? atan2(k * cos(this.psi), 1) : 0, -this.cs.h, k ? atan2(-k * sin(this.psi), 1) : 0);
     if (R.di === PASS) lean(g, R.path, this.s, this.lat, this.psi);
+    else if (R.di === DOWN && !R.ramp) stand(g, this.cs.x, this.cs.z, this.cs.h);
     g.updateMatrixWorld(true);
     pose_.dt = dt;
     pose_.t = S.t;

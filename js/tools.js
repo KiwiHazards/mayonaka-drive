@@ -3,6 +3,7 @@
 // They work against the police who are after you, in free roam and in hot pursuit races, and in the Night patrol events. Nowhere else (`legal`).
 import { THREE, Mesher, nightMaterial, glowMaterial, clamp } from './kit.js';
 import { ROAD, DOWN, town, crossAt } from './net.js';
+import { hill } from './hills.js';
 import { TUN } from './road.js';
 import { TOOLS } from './toolbox.js';
 import { better } from './force.js';
@@ -356,7 +357,7 @@ export class Tools {
   /** The ring that runs out from where an engine was stopped */
   wave(at, range) {
     this.ring ||= this.model('ring');
-    this.ring.position.set(at.x, 0.5, at.z);
+    this.ring.position.set(at.x, 0.5 + (this.camp.E.S.di === DOWN ? hill(at.x, at.z) : 0), at.z);
     this.ringT = 0;
     this.ringR = range; // a better pulse (js/wanted.js) is seen to reach further
     this.ring.visible = true;

@@ -9,6 +9,7 @@ import { PASS, path as passPath, half, lane, PLACE as PASS_AT } from './passroad
 import * as tower from './garageroad.js';
 import { build as buildRamps, link } from './ramps.js';
 import { PLACES, FAR, WAYS, lonely } from './places.js';
+import { raise } from './hills.js';
 
 export const DOWN = 3,
   SWAP = TUN / 2,
@@ -165,6 +166,7 @@ STRS.forEach((st, j) =>
   }),
 );
 for (const r of ROADS) r.cross.sort((a, b) => a.s - b.s);
+raise(ROADS.filter(r => r.di === DOWN && !r.ramp)); // the streets climb and fall (js/hills.js)
 // where a street goes on as a slip road, past its last crossing
 for (const X of RAMPS) if (!X.far) ROAD[X.street].cross.find(c => c.s === X.cross).ramp = X;
 // where a side road leaves a far one: a crossing with three arms, there in free roam only (`spur`). It is not one of the city's

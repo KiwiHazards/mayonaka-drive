@@ -192,7 +192,7 @@ export function createChase(camp) {
   const up = camp.v3.clone(),
     at = camp.v3.clone();
   function spark(h, n) {
-    at.set(h.cs.x, 0.45, h.cs.z);
+    at.set(h.cs.x, 0.45 + (h.level || 0), h.cs.z);
     up.set(Math.sin(h.cs.h) * h.speed * 0.5, 2.5, -Math.cos(h.cs.h) * h.speed * 0.5);
     camp.E.fx.sparks?.(at, up, n | 0);
   }
