@@ -677,7 +677,7 @@ export class Police {
       }
       if (h.sees && h.spun <= 0 && !(h.dead > 0) && !camp.tools.fooled(u, dt)) seen = true;
       near = min(near, h.gap);
-      if (h.gap < 9.5 && h.speed < 5 && u.kind !== BIKE) stop = true; // the rider calls the others, he holds nobody
+      if (h.gap < 9.5 && h.speed < 5 && u.kind !== BIKE && !u.duty) stop = true; // the rider calls the others and holds nobody
       if (!u.still) n++;
     }
     if (camp.heli.lit && camp.heli.after === 'player') seen = true;
@@ -804,7 +804,10 @@ export class Police {
       o.mode = 'chase';
       o.t = this.T;
       o.top = top + FORCE[u.kind].more;
-      if (held) {
+      if (this.tactics.daze > 0) {
+        o.ds = -15 - 4 * i;
+        o.dl = o.push = 0;
+      } else if (held) {
         o.ds = BOX[i % 4][0] - (u.kind ? 0.1 : 0);
         o.dl = BOX[i % 4][1];
         o.push = 0;
@@ -821,8 +824,11 @@ export class Police {
     const h = u.h,
       o = h.order;
     h.far = EYES;
-    Object.assign(o, { mode: seen ? 'chase' : 'go', t: seen ? this.T : this.ghost, ds: -BIKE_BACK, dl: 0, push: 0, top: BIKE_TOP });
-    if (u.fooled > 0) Object.assign(o, { mode: 'go', t: this.camp.tools.fake });
+    o.mode = seen && !(u.fooled > 0) ? 'chase' : 'go';
+    o.t = u.fooled > 0 ? this.camp.tools.fake : seen ? this.T : this.ghost;
+    o.ds = -BIKE_BACK;
+    o.dl = o.push = 0;
+    o.top = BIKE_TOP;
   }
   /** One more car: from behind, or out of a side street downtown, never into view */
   reinforce(kind, i = 0) {

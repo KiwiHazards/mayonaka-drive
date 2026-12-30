@@ -86,7 +86,11 @@ Math.random = () => (drew++, real());
         else if (k < 0.18) wire.tell('tool', ['jammer', 'pulse', 'decoy'][(rnd() * 3) | 0], 'player');
         else if (k < 0.184) wire.tell('aim');
         else if (k < 0.188) wire.tell('tool', rnd() < 0.5 ? 'lock' : 'tracker', 'police');
-        else if (k < 0.198 && waves) (out.clear(), (seen = rnd() < 0.5), (hidden = false), wire.next(heat, 2, waves));
+        else if (k < 0.2 && !waves) {
+          // what they do together (js/tactics.js), told as it is there: each begun, then over
+          const [a, z, x] = [['headon', 'dodged', 'bay'], ['roll', 'rolled', 'bay'], ['corner', 'turned', rnd() < 0.5 ? -1 : 1], ['drop', '', undefined]][(rnd() * 4) | 0];
+          (wire.tell(a, x, x === 'bay' ? 900 : cars[0]), z && rnd() < 0.8 && wire.tell(z, rnd() < 0.5));
+        } else if (k < 0.198 && waves) (out.clear(), (seen = rnd() < 0.5), (hidden = false), wire.next(heat, 2, waves));
         scanner.step(0.1, words);
         if (scanner.text) {
           longest = Math.max(longest, R.widthOf(scanner.text));
@@ -102,7 +106,7 @@ Math.random = () => (drew++, real());
     ok(!why, `chase ${n}: ${why}`);
     for (const [k] of log) kinds[k] = (kinds[k] || 0) + 1;
   }
-  for (const k of ['start', 'seen', 'lost', 'found', 'heat', 'join', 'out', 'block', 'through', 'spikes', 'flat', 'missed', 'heli', 'tool', 'boxed', 'caught', 'away', 'wave', 'warn', 'end'])
+  for (const k of ['start', 'seen', 'lost', 'found', 'heat', 'join', 'out', 'block', 'through', 'spikes', 'flat', 'missed', 'heli', 'tool', 'boxed', 'caught', 'away', 'wave', 'warn', 'end', 'headon', 'dodged', 'roll', 'rolled', 'corner', 'turned', 'drop'])
     ok(kinds[k] > 0, 'never told: ' + k);
   ok(longest <= R.FIT, 'a line of ' + longest);
   // and the checker itself knows a story that cannot have happened
@@ -115,6 +119,9 @@ Math.random = () => (drew++, real());
     [[['start', 1], ['start', 1]], 'two at once'],
     [[['start', 1], ['through', true]], 'no block'],
     [[['start', 1], ['nonsense']], 'unknown kind'],
+    [[['start', 4], ['dodged', true]], 'nothing came'],
+    [[['start', 3], ['rolled']], 'no rolling block'],
+    [[['start', 3], ['turned', true]], 'nobody at the corner'],
   ])
     ok(C.order(log) !== '', 'order() takes: ' + what);
   ok(Object.keys(C.KINDS).length >= 20, 'kinds');
@@ -156,6 +163,7 @@ Math.random = () => (drew++, real());
     for (let t = 0; t < 1200; t++) (sc.hear('tick', 0.1, 100), t % 30 === 0 && sc.step(4, () => ({ ...usual })), t === 800 && sc.hear('lost'));
     sc.hear('end');
   }
+  (sc.hear('start', 2), sc.hear('out', {}, 'wreck', 5), sc.hear('end')); // the white bike has lines of its own
   (sc.hear('start', 1, 'race'), sc.hear('end')); // a pursuit race (js/hotrace.js)
   for (const key of Object.keys(LINES)) ok(asked.has(key), 'lines nobody asks for: ' + key);
   // words: every paint has a colour, every car a name, every road too

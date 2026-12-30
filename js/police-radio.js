@@ -209,7 +209,7 @@ export function createScanner() {
       if (kind === 'dodged') return sc.want(a ? 'dodged' : 'headHit', R, { kind: 4 });
       if (kind === 'corner') return sc.want('corner', R, { side: a < 0 ? 'left' : 'right' });
       if (kind === 'turned') return sc.want(a ? 'kept' : 'turned', R);
-      if (kind === 'out') return sc.want('out', R, { kind: c, n: ++outN });
+      if (kind === 'out') return sc.want(c === 5 ? 'out5' : 'out', R, { kind: c, n: ++outN });
       if (kind === 'knock') return c === 'player' && b > 4 ? sc.want('knock', R) : undefined;
       if (kind === 'block') return sc.want('block', R, { block: true });
       if (kind === 'flat') return a === 'player' ? sc.want('flat', R) : a === 'police' ? sc.want('flatUs', 3) : undefined;

@@ -122,6 +122,7 @@ export const LINES = {
     '{unit}: on two wheels. I keep my distance.',
     '{unit}: 了解. I am their shadow.',
   ],
+  out5: ['{unit}: they touched me. I am at the kerb.', '{unit}: I am fine. The bike is not. Go on.'],
   // ---------- what they do together: js/tactics.js ----------
   headon: [
     'HQ: heavy unit, down their lane. 正面.',

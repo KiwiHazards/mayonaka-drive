@@ -6,6 +6,7 @@ import { ORDER as SEASON_ORDER, SEASONS, noSeason, aside } from './seasons.js';
 import { Rig, CAMS } from './cams.js';
 import { createTraffic } from './cars.js';
 import { ramBar } from './squad-fast.js';
+import { HEAVY } from './tactics.js';
 import { HULL } from './crash.js';
 import { buildCar, CARS, PAINTS, WHEELS, WINGS, GLOWS } from './fleet.js';
 import { Campaign } from './campaign.js';
@@ -174,7 +175,8 @@ function squadHero(kind, seat = kind ? 'suisei' : 'royale', bar = 0) {
     o.bar.material.dispose();
     o.bar = null;
   }
-  if (bar) {
+  if (bar && kind !== HEAVY) {
+    // the heavy unit has one of its own
     const [len, , off = 0] = HULL[types.squad()[kind].name];
     o.group.add((o.bar = ramBar(bar)));
     o.bar.position.z = -len / 2 - off - 0.03;

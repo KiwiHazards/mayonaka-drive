@@ -159,7 +159,7 @@ if (part === 'tools') {
   C.career.state.cash = 5e6;
   M.open('event', 'patrol1');
   await wait(300);
-  ok('four cars on the card, one of them open', F.UNITS.every(u => $('unit-' + u.id)) && $('unit-patrol').getAttribute('aria-pressed') === 'true' && $('unit-special').getAttribute('aria-disabled') === 'true');
+  ok('every car on the card, one of them open', F.UNITS.every(u => $('unit-' + u.id)) && $('unit-patrol').getAttribute('aria-pressed') === 'true' && $('unit-special').getAttribute('aria-disabled') === 'true');
   ok('five tools', ['spikes', 'block', 'lamp', 'lock', 'tracker'].every(k => $('kit-' + k)));
   await photo('card');
   $('unit-special').click();

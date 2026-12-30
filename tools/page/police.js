@@ -107,6 +107,8 @@ const after = () => {
     C.fumble = null;
   }
 };
+const told = {}; // what they did together (js/tactics.js)
+P.wire?.listen((k, a) => /^(headon|dodged|roll|rolled|corner|turned|drop)$/.test(k) && ((k += a === true ? ' clean' : ''), (told[k] = (told[k] || 0) + 1)));
 const blows = {},
   over = [];
 const bad = { nan: 0, wall: 0, overlap: 0 },
@@ -300,7 +302,7 @@ if (what === 'notice') {
   }
   const mid = l => (l.length ? l.sort((a, c) => a - c)[l.length >> 1].toFixed(0) + ' s' : '-');
   out.push(
-    `${place} heat ${heat} ${who}${dark && ', blackout, lamps ' + dark}: away ${away}, caught ${caught}, still running ${runs - away - caught} of ${runs}; median away ${mid(T)}, caught ${mid(TC)}; peak heat ${peak.join('')}; police spins ${spins}, wrecks ${wrecks}; blows ${JSON.stringify(blows)}; fines ${fines.join(' ')}; nan ${bad.nan} wall ${bad.wall} overlap ${bad.overlap}`,
+    `${place} heat ${heat} ${who}${dark && ', blackout, lamps ' + dark}: away ${away}, caught ${caught}, still running ${runs - away - caught} of ${runs}; median away ${mid(T)}, caught ${mid(TC)}; peak heat ${peak.join('')}; police spins ${spins}, wrecks ${wrecks}; blows ${JSON.stringify(blows)}; together ${JSON.stringify(told)}; fines ${fines.join(' ')}; nan ${bad.nan} wall ${bad.wall} overlap ${bad.overlap}`,
   );
 } else if (what === 'state') {
   const say = (ok, text) => out.push((ok ? 'ok   ' : 'BAD  ') + text);
@@ -559,7 +561,7 @@ if (what === 'notice') {
             v = Math.min(v, b.speed);
             return false;
           }
-          if (on) out.push(`end: ${P.units.filter(u => u.busy).map(u => `${u.kind} ${u.h.on} out ${u.h.out} spun ${u.h.spun.toFixed(1)} s ${u.h.s.toFixed(0)} l ${u.h.lat.toFixed(1)} hurt ${u.h.hurt.toFixed(0)}`)} dir ${P.T.dir}`);
+          if (on && word('LOG', 0)) out.push(`end: ${P.units.filter(u => u.busy).map(u => `${u.kind} ${u.h.on} out ${u.h.out} spun ${u.h.spun.toFixed(1)} s ${u.h.s.toFixed(0)} l ${u.h.lat.toFixed(1)} hurt ${u.h.hurt.toFixed(0)}`)} dir ${P.T.dir}`);
           return on;
         });
         least = Math.min(least, v);

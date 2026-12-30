@@ -22,11 +22,25 @@ export const COMMIT = 2.1, // seconds before the heavy unit meets you: from here
   ROLL = 26, // seconds one lasts at most
   QUARTER = [-3.1, 1.1], // metres from your middle to its middle when it holds your corner, and for how many seconds it does
   SHOVE = 1, // seconds it leans on you
+  DAZE = 4.5, // seconds after a head-on in which the others keep their distance: time to find reverse
   LAMP = 2, // seconds the helicopter needs you in its light
   BREATH = 7; // seconds between two of them
 /** Seconds at a heat before each is tried the first time, and [least, more] before the next */
 const WAIT = { head: 5, roll: 12, corner: 14, drop: 9 },
   AGAIN = { head: [20, 10], roll: [55, 25], corner: [26, 14], drop: [30, 14] };
+
+// Orders for a car (js/pursuit.js), written into the ones it has: nothing new is made while a chase runs
+/** Keep to this lane at this speed */
+const lane = (o, dir, lat, top, bold = false) => {
+  o.mode = 'lane';
+  o.t = null;
+  o.dir = dir;
+  o.lat = lat;
+  o.top = top;
+  o.bold = bold;
+  o.push = 0;
+};
+const fit = (u, road) => u.busy && u.h.on && !u.h.out && u.h.spun <= 0 && u.h.road === road;
 
 export class Tactics {
   constructor(police) {
@@ -52,6 +66,7 @@ export class Tactics {
     this.rest = 4;
     this.saving = 0; // seconds a place is kept free for one of them
     this.met = false; // the heavy unit has been and gone
+    this.daze = 0; // seconds the others still wait after a head-on
     this.shove = 0; // seconds somebody still leans on your rear corner
     this.after = 0; // and until it is clear whether you kept the car
     this.bikeT = 0; // before another bike comes
@@ -65,7 +80,8 @@ export class Tactics {
   end(what) {
     if (this.what) this.rest = BREATH;
     if (what) this.again(what);
-    for (const u of [this.a, this.b]) if (u && u.duty !== 'gone') u.duty = '';
+    if (this.a && this.a.duty !== 'gone') this.a.duty = '';
+    if (this.b) this.b.duty = '';
     this.a = this.b = null;
     this.what = '';
     this.k = 0;
@@ -82,6 +98,7 @@ export class Tactics {
       b = camp.body;
     if (this.shove > 0) this.lean(dt);
     else if (this.after > 0 && (this.after -= dt) <= 0) this.judge();
+    if (this.daze > 0) this.daze -= dt;
     if (this.bikeT > 0) this.bikeT -= dt;
     if (this.saving > 0) this.saving -= dt;
     this.leaving(dt);
@@ -90,7 +107,7 @@ export class Tactics {
     if (!seen || P.block || camp.ramps.on || camp.takedown.t > 0 || town(S.di) > DOWN || S.tun > 0.1 || this.after > 0) return;
     const w = this.wait,
       { heat } = P;
-    if (heat >= 4 && !this.met && (w.head -= dt) <= 0) {
+    if (heat >= 4 && !this.met && (w.head -= S.di === DOWN ? dt * 0.4 : dt) <= 0) {
       if (this.startHead(n)) return;
       w.head = 0.4; // no room just here
     }
@@ -133,7 +150,12 @@ export class Tactics {
       if (!u.busy || !u.h.on || u.h.out || (u.duty !== 'leave' && u.duty !== 'gone')) continue;
       const h = u.h,
         o = h.order;
-      if (u.duty === 'leave') Object.assign(o, { mode: 'go', t: P.T, top: 11, push: 0 });
+      if (u.duty === 'leave') {
+        o.mode = 'go';
+        o.t = P.T;
+        o.top = 11;
+        o.push = 0;
+      } else if (h.dead <= 0) o.top = 14;
       if (h.gap > (h.sees ? 85 : 45)) P.dismiss(u);
     }
   }
@@ -195,8 +217,12 @@ export class Tactics {
       } else this.met = false; // you turned off before it came: it may try again
       if (!lost && !h.out) {
         // on down the road, on its own side, and away
-        Object.assign(o, { mode: 'lane', t: null, dir: -this.dir, bold: false, lat: 3.4 * this.dir, top: 14, push: 0 });
+        lane(o, -this.dir, 3.4 * this.dir, this.hit ? 0 : 14);
         u.duty = 'gone';
+        if (this.hit) {
+          h.dead = 5; // its engine has stopped too
+          this.daze = DAZE;
+        }
       }
       return this.end('head');
     }
@@ -207,15 +233,7 @@ export class Tactics {
     this.k = clamp(1 - g / this.far, 0, 1);
     if (left > COMMIT) this.lat += clamp(clamp(T.lat, -6.2, 6.2) - this.lat, -SWERVE * dt, SWERVE * dt);
     else if (this.horn < 2) this.blast(1);
-    Object.assign(o, {
-      mode: 'lane',
-      t: null,
-      dir: -this.dir,
-      bold: true,
-      lat: this.lat,
-      top: CHARGE[+(town(camp.E.S.di) === DOWN)],
-      push: 0,
-    });
+    lane(o, -this.dir, this.lat, CHARGE[+(town(camp.E.S.di) === DOWN)], true);
   }
 
   // ---------- the rolling block ----------
@@ -251,11 +269,10 @@ export class Tactics {
     const P = this.police,
       { camp, T } = P,
       b = camp.body,
-      cars = [this.a, this.b],
-      fit = u => u.busy && u.h.on && !u.h.out && u.h.spun <= 0 && u.h.road === camp.road;
+      p = this.a.h,
+      q = this.b.h;
     this.t += dt;
-    const ok = cars.every(fit),
-      [p, q] = [this.a.h, this.b.h],
+    const ok = fit(this.a, camp.road) && fit(this.b, camp.road),
       back = (this.dir > 0 ? min(p.s, q.s) : max(p.s, q.s)) - b.s,
       g = back * this.dir - (p.length + b.length) / 2,
       by = max(p.s * this.dir, q.s * this.dir) - b.s * this.dir < -3; // past both
@@ -271,19 +288,9 @@ export class Tactics {
     if (g > 55) this.pace += clamp(max(13, T.v * 0.55) - this.pace, -4 * dt, 3 * dt);
     else this.pace = max(CRAWL, this.pace - (g < 25 ? 2.6 : 1.4) * dt);
     this.k = clamp(1 - (this.pace - CRAWL) / 14, 0.05, 1);
-    const mid = (p.s + q.s) / 2;
-    for (const u of cars) {
-      const h = u.h;
-      Object.assign(h.order, {
-        mode: 'lane',
-        bold: false,
-        t: null,
-        dir: this.dir,
-        lat: (u === this.a ? -2.1 : -5.4) * this.dir,
-        top: max(0, this.pace + clamp((mid - h.s) * this.dir * 0.9, -3, 3)),
-        push: 0,
-      });
-    }
+    const lead = (p.s - q.s) * this.dir * 0.45; // the one in front waits for the other
+    lane(p.order, this.dir, -2.1 * this.dir, max(0, this.pace - clamp(lead, -3, 3)));
+    lane(q.order, this.dir, -5.4 * this.dir, max(0, this.pace + clamp(lead, -3, 3)));
   }
 
   // ---------- the push at the rear corner ----------
@@ -326,14 +333,12 @@ export class Tactics {
     if (this.hold < QUARTER[1]) this.hold = there ? this.hold + dt : max(0, this.hold - dt * 2);
     const now = this.hold >= QUARTER[1];
     this.k = clamp(this.hold / QUARTER[1], 0, 1);
-    Object.assign(o, {
-      mode: 'chase',
-      t: T,
-      ds: QUARTER[0],
-      dl: this.side * (now ? wide - 0.5 : wide + 0.3),
-      push: now ? 2 : 1.5,
-      top: 90,
-    });
+    o.mode = 'chase';
+    o.t = T;
+    o.ds = QUARTER[0];
+    o.dl = this.side * (now ? wide - 0.5 : wide + 0.3);
+    o.push = now ? 2 : 1.5;
+    o.top = 90;
     if (now && there && gap < 0.12) {
       this.shove = SHOVE;
       camp.E.P.sfx?.('hit', 0.6);

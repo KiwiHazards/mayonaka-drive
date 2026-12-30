@@ -16,7 +16,10 @@ const { abs, min, max, sin, random, PI } = Math,
   sg = x => (x < 0 ? -1 : 1);
 
 const PATROLS = EVENTS.filter(e => e.type === 'patrol'),
-  specFor = u => specOf(u.like, u.parts);
+  specFor = u => {
+    const s = specOf(u.like, u.parts);
+    return u.mass ? { ...s, mass: u.mass, power: (s.power * u.mass) / s.mass } : s;
+  };
 /** Those who run. Nobody you know: no rival of the story is ever arrested */
 const RUNNERS = {
   momo: { name: 'the red Momo', car: 'momo', look: { paint: 1, wheels: 1, wing: 1, glow: 0 }, skill: 0.8 },
@@ -66,7 +69,7 @@ const RULE = {
     j.unit = UNITS[unitFor(st, ev, PATROLS)]; // js/force.js: the event's own, or the one you chose in the police garage
     j.spec = tuned(specFor(j.unit), st);
     j.like = specFor(UNITS[ev.unit || 0]); // the runaways are made for the car the event comes with: a better one is yours to enjoy
-    j.ram = ram(st);
+    j.ram = ram(st) * (j.unit.knock || 1);
     j.bumper = level(st, 'bar');
     j.known = j.unit.id !== 'plain'; // nobody minds an unmarked car until it is on his bumper
     j.kit = [...trunk.kit];
