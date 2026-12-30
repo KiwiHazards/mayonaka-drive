@@ -92,12 +92,15 @@ function buried() {
   const q = M.project(C.path, rig.pos.x, rig.pos.z, b.s, 60, {}),
     w = Q.ramp ? Q.half(q.s, Math.sign(q.lat) || 1) : far.half(q.s),
     y = rig.pos.y - C.path.y(q.s);
+  st.why = `lat ${q.lat.toFixed(2)} of ${w.toFixed(2)}, ${y.toFixed(2)} m over the road, roof at ${C.path.top ? C.path.top(q.s).toFixed(1) : '-'}; the car at lat ${b.lat.toFixed(2)}, heading ${b.psi.toFixed(2)}, ${b.speed.toFixed(0)} m/s`;
   return Math.max(Math.abs(q.lat) - w, C.path.top ? y - C.path.top(q.s) : 0, -y);
 }
 /** A drawn frame from the next of the ten cameras: its cost, and where the camera stands */
 let shotNo = 0;
+const oneCam = ['chase', 'far', 'drone', 'orbit', 'side', 'cine', 'cockpit', 'hood', 'bumper', 'wheel'].includes('ONLY') ? 'ONLY' : null; // ONLY=wheel: that camera alone, every 8 m
 function look() {
   rig.set(shotNo++ % 10);
+  for (let i = 0; oneCam && i < 10 && rig.id !== oneCam; i++) rig.set(i);
   rig.snap = true;
   D.frame(0.016, false);
   r.info.reset();
@@ -106,7 +109,7 @@ function look() {
   const deep = buried();
   st.looks++;
   st.deepest = Math.max(st.deepest, deep);
-  if (deep > 0.25) (st.wall++, note(`camera ${deep.toFixed(2)} m beyond a wall, floor or roof on ${C.road} s ${f1(b.s)} (${rig.id})`));
+  if (deep > 0.25) (st.wall++, note(`camera ${deep.toFixed(2)} m beyond a wall, floor or roof on ${C.road} s ${f1(b.s)} (${rig.id}): ${st.why}`));
 }
 /** One step of the game, measured */
 function tick(dt = 1 / 60) {
@@ -351,7 +354,7 @@ if (part === 'drive') {
           note(`stood still at ${C.road} ${f1(b.s)} lat ${f1(b.lat)}`);
           break;
         }
-        if ((next -= b.speed / 60) < 0) ((next = 60), look());
+        if ((next -= b.speed / 60) < 0) ((next = oneCam ? 8 : 60), look());
       }
       legs++;
       if ((to - b.s) * dir <= 0) done++;
