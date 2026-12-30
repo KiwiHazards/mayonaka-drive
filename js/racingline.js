@@ -131,7 +131,8 @@ function room(l, prev, s, x, o) {
   if (l.R.di === GARAGE || l.R.far?.narrow) {
     lo = -Math.min(SIDE + 0.4, l.R.half(s, -l.dir) - 1.35);
     hi = o.wide ? Math.min(SIDE, l.R.half(s, l.dir) - 1.35) : -1.05;
-    want = clamp(-l.R.lane(s), lo, hi);
+    // (a narrow road's tunnels are as wide as the city's: the line stays in the inner lane there, where it leaves and joins the wider road)
+    want = clamp(l.R.far ? Math.max(-l.R.lane(s), LANE) : -l.R.lane(s), lo, hi);
   }
   if (l.R.far?.island) {
     // one road with nobody coming the other way: its middle, and all its width for a racing line

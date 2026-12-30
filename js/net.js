@@ -265,6 +265,7 @@ export const JOINTS = [
   { id: 'south', ends: ['bay', 'yasukuni'], starts: ['roppongi', 'hibiya'] },
   { id: 'valley', ends: [], starts: ['chuodo'] }, // the far end of the Chuo Expressway
   { id: 'mountain', ends: ['kurokami-way'], starts: [] }, // in the hill over the lake of the Tama valley
+  { id: 'coast', ends: ['wangan'], starts: [] }, // the far end of the Wangan line
 ];
 for (const p of FAR)
   for (const how of [p.join, p.home]) {
@@ -304,6 +305,7 @@ const rad = d => (d * Math.PI) / 180,
     south: [360, 1220, -82],
     valley: [-6720, 2960, 95],
     mountain: [-7110, -4190, 25],
+    coast: [12280, 9800, 165],
   };
 for (const p of FAR) if (p.put) PLACE[p.roads[0]] = p.put;
 for (const id of [...RING, 'pass', ...FAR.filter(p => p.put).map(p => p.roads[0])]) {

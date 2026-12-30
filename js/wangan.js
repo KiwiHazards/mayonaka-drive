@@ -37,7 +37,7 @@ export const PLACE = {
   towers: [9600, 10000, 10300, 10700],
   city: [11200, 12700], // Yokohama across the water
   daikoku: 12950, // the way off to Daikoku pier will leave here, on the left
-  shut: LEN - TUN - 72, // the road goes no further yet: the coast road begins behind this wall
+  shut: LEN - TUN - 72, // in an event the road ends here: blocks right across, before the tunnel to the coast road (js/shonan.js)
   gantries: [1050, 2900, 4900, 6640, 8700, 11050, 12500],
   traps: [3600, 5925, 10150],
 };
@@ -107,7 +107,7 @@ export const road = farRoad({
   ],
   roof: [PLACE.tube],
   blocks: ISLE,
-  till: PLACE.shut,
+  gates: [[PLACE.shut, 1]],
   own(b) {
     const { X } = slip;
     // (other lanes that open off it further out: js/daikoku.js)
@@ -128,6 +128,8 @@ export const road = farRoad({
     return hit;
   },
 });
+/** Where the traffic comes to an end while those blocks stand there, or null (js/fartraffic.js) */
+road.stop = () => (road.open() ? null : PLACE.shut);
 /** js/net.js tells the road which slip road joins it, and whom to ask whether slip roads are open */
 road.joined = (X, open) => Object.assign(slip, { X, open });
 road.slip = slip;
