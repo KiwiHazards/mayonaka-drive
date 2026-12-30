@@ -42,6 +42,11 @@ export const RANK = {
   tool: 4,
   aim: 7,
   missed: 3,
+  fell: 7,
+  siege: 6,
+  cool: 6,
+  peek: 4,
+  hid: 3,
   warn: 4,
   calm: 4,
   knock: 2,
@@ -222,6 +227,7 @@ export function createScanner() {
           : b === 'racer'
             ? sc.want('racerTool', R)
             : undefined;
+      if (kind === 'fell') return sc.want(a > 0 ? 'fell' : 'fellNone', a > 0 ? R : 5, { n: a });
       if (kind === 'pulled') return sc.want('pulled', R, b);
       if (kind === 'runner') return;
       sc.want(kind, R);

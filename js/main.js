@@ -654,6 +654,7 @@ function poseHero(dt) {
   g.rotation.order = 'YXZ';
   g.rotation.set(0, -p.a - yaw, 0);
   lean(g, D.path, S.s, S.lat, yaw);
+  if (S.camp && S.kerb) g.position.y += S.kerb; // up on the pavement, in a hiding place (js/hideouts-world.js)
   if (S.camp && (S.air || S.nose)) {
     // on the ramp of a raised bridge, or past the end of it (js/leap.js)
     g.position.y += S.air;
@@ -1620,6 +1621,9 @@ async function buildCampaign(say = () => {}) {
   }
   places.prime();
   lighten();
+  say(5 / 6, 'Hanging up the lanterns');
+  await tick();
+  camp.hideouts.prepare();
   forks?.show(null); // the start screen and casual mode never show them
 }
 async function startCampaign() {

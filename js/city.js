@@ -484,6 +484,7 @@ export function spawn(t, camp, traffic) {
     at = roadAt(R, s, lane, B),
     d = hypot(at.x - me.x, at.z - me.z);
   if (d < 45 || d > 430 || seen(at.x, at.z, R, s)) return false;
+  if (camp.hideouts?.lying.some(k => k.T.road === R.id && abs(k.T.s - s) < 34)) return false;
   for (const o of traffic)
     if (o !== t && o.on && o.cs) {
       if (hypot(o.cs.x - at.x, o.cs.z - at.z) < (o.len + t.len) / 2 + 9) return false;
@@ -646,6 +647,8 @@ function move(t, dt, camp, traffic) {
       camp.E.P.horn?.();
     }
   }
+  const fallen = !c.arc && !t.parked && camp.hideouts.slot(t); // something lies across a side of the street: one line past it (js/hideouts-world.js)
+  if (fallen) want = min(want, fallen.want);
   const dodge = gap < 1e8 && hit.me && hit.v < 4 && !c.arc ? -min(0.95, 1.85 - t.wid / 2) : 0; // edge towards the kerb, clear of the next lane
   if (t.stun > 0) {
     t.stun -= dt;
@@ -667,6 +670,7 @@ function move(t, dt, camp, traffic) {
         const q = (o.s - t.s) * dir;
         if (q > -9 && q < 45) aside = abs(t.lane) > 4 ? 1.2 : 0.25;
       }
+  if (fallen?.aside) aside = fallen.aside;
   // sideways: back into the lane, but only while rolling
   const k = 1 - Math.exp(-dt * (t.stun > 0 ? 2.5 : 5)),
     roll = t.stun > 0 ? 0 : min(1, abs(nv) / 4);

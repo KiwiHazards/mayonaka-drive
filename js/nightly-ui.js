@@ -190,6 +190,10 @@ export function createNightly(E, camp) {
       note('near', { count: chain.near });
       if (q && !q.done) say(`Near misses ${chain.near} of ${q.t}`);
     },
+    /** You hid until they gave up, or brought something down on count of them (js/hideouts-world.js) */
+    did(what, count = 1) {
+      note(what, { count });
+    },
     /** A skill chain has been paid */
     banked(points) {
       if (camp.mode === 'roam') note('chain', { points, di: E.S.di });

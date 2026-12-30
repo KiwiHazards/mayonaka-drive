@@ -23,6 +23,7 @@ import { NIGHT, cleanGen } from './gen.js';
 export const HIRE = 60000;
 import * as hot from './stash.js';
 import { cleanCats } from './cats.js';
+import { clean as cleanHideouts } from './hideouts.js';
 import { TOOLS, cleanTools } from './toolbox.js';
 import * as force from './force.js';
 import { cleanNightly, dayNo, isDay } from './nightly.js';
@@ -2889,6 +2890,8 @@ export class Career {
     if (stash) s.stash = stash;
     const cats = cleanCats(d.cats); // lucky cats: kept only once one is found
     if (cats) s.cats = cats;
+    const hideouts = cleanHideouts(d.hideouts); // places you have hidden in: the same
+    if (hideouts) s.hideouts = hideouts;
     const zoned = zones.clean(d.zones); // best of each speed and drift zone: kept only once there is one
     if (zoned) s.zones = zoned;
     const tools = cleanTools(d.tools); // from under the counter of the bar: kept only once there is one

@@ -13,6 +13,7 @@ import { SITES } from './ramps.js';
 import { spawn as citySpawn, clearView } from './city.js';
 import { createWire } from './chase.js';
 import { Tactics, HEAVY, BIKE } from './tactics.js';
+import { SEARCH, WAIT } from './hideouts.js';
 
 const { abs, min, max, sin, cos, PI, hypot, random } = Math,
   sg = x => (x < 0 ? -1 : 1);
@@ -637,7 +638,8 @@ export class Police {
       return;
     }
     const need = HEAT[this.heat],
-      show = camp.ev?.waves;
+      show = camp.ev?.waves,
+      inside = camp.hideouts.siege(dt); // you are up in Hoshimi Parking and they stand at its door
     let seen = false,
       near = 1e9,
       n = 0,
@@ -671,13 +673,13 @@ export class Police {
         continue;
       }
       u.told = false;
-      if (h.gap > (u.still ? 170 : 330) && !h.sees && h.age > 4 && !(u.still && (h.s - b.s) * T.dir > 0)) {
+      if (h.gap > (u.still ? 170 : 330) && !h.sees && h.age > 4 && !inside && !(u.still && (h.s - b.s) * T.dir > 0)) {
         this.dismiss(u);
         continue;
       }
-      if (h.sees && h.spun <= 0 && !(h.dead > 0) && !camp.tools.fooled(u, dt)) seen = true;
+      if (h.sees && h.spun <= 0 && !(h.dead > 0) && !(h.held > 0) && !camp.tools.fooled(u, dt)) seen = true;
       near = min(near, h.gap);
-      if (h.gap < 9.5 && h.speed < 5 && u.kind !== BIKE && !u.duty) stop = true; // the rider calls the others and holds nobody
+      if (h.gap < 9.5 && h.speed < 5 && u.kind !== BIKE && !u.duty && !camp.hideouts.safe) stop = true; // the rider calls the others and holds nobody
       if (!u.still) n++;
     }
     if (camp.heli.lit && camp.heli.after === 'player') seen = true;
@@ -685,6 +687,7 @@ export class Police {
     if (camp.hitCar > 3.2) this.points += seen ? 5 : 0;
     if (camp.hitCar > 3.2 && seen) this.wire.tell('crash', camp.hitCar);
     this.near = near;
+    if (inside) return this.waiting(dt, n);
     // sight: they know where you are, or only where you were
     if (seen) this.met = true;
     else if (!this.met) seen = true; // a new group is told where you are until it has seen you
@@ -701,7 +704,7 @@ export class Police {
       }
       this.points += dt * (camp.ev ? 0.5 : 1);
     } else {
-      this.unseen += dt * (near > (camp.blackout.hiding ? 26 : 40) ? 1 : 0.4);
+      this.unseen += dt * (camp.hideouts.safe ? SEARCH : near > (camp.blackout.hiding ? 26 : 40) ? 1 : 0.4);
       this.follow(dt);
       if (this.unseen > this.lose) return this.escaped();
     }
@@ -732,10 +735,31 @@ export class Police {
     this.wire.frame(dt, this.met, this.unseen > 0.35, this.heat, this.slow > 0.4, b.speed * 3.6);
     if (this.slow > HELD) this.caught();
   }
+  /** They do not come into the parking garage. Whoever is about stands at its door, nobody else is sent for, and nothing gets worse */
+  waiting(dt, n) {
+    this.met = true;
+    this.unseen = this.slow = 0;
+    this.hide(dt, true, 0);
+    this.tactics.step(dt, false, n);
+    let i = 0;
+    for (const u of this.units) if (u.busy && u.h.on && !u.h.out && !u.still) this.camp.hideouts.post(u.h, this.T, i++);
+    this.wire.frame(dt, true, false, this.heat, false, this.camp.body.speed * 3.6);
+  }
+  /** They have stood there long enough: one level less */
+  cool() {
+    this.heat = max(1, this.heat - 1);
+    this.points = HEAT[this.heat].from;
+    this.unseen = 0;
+    Object.assign(this.ghost, this.T);
+    this.ghostT = 0;
+    this.wire.cool(this.heat);
+    this.camp.E.P.sfx?.('radio', 0.6);
+    this.camp.E.P.intensity?.(0.62 + 0.09 * this.heat);
+  }
   /** Lost in the dark: the music holds its breath, and your heart is louder the nearer they come */
   hide(dt, seen, near) {
     const { P } = this.camp.E,
-      on = !seen && this.camp.blackout.hiding;
+      on = !seen && (this.camp.blackout.hiding || this.camp.hideouts.safe);
     if (on !== this.hid) {
       this.hid = on;
       this.beat = 0;
@@ -885,7 +909,7 @@ export class Police {
     const { camp, T } = this,
       s = camp.body.s + T.dir * 340,
       L = ROAD[camp.road].len;
-    if (camp.ramps.on || s < TUN + 50 || s > L - TUN - 50) return;
+    if (camp.ramps.on || s < TUN + 50 || s > L - TUN - 50 || !camp.hideouts.free(s)) return;
     const a = this.unit(0),
       gap = [-5.2, 0, 5.2][(random() * 3) | 0],
       lats = gap ? [-sg(gap) * 0.1, -sg(gap) * 5.2] : [-5.35, 5.35];
@@ -941,6 +965,7 @@ export class Police {
       this.wire.finish('away', this.heat, 0);
       return camp.end(true);
     }
+    camp.hideouts.away();
     st.cash += pay.cash;
     st.fans += pay.fans;
     P.sfx?.('bank');
@@ -1015,12 +1040,19 @@ export class Police {
     const o = (this.view ||= {});
     o.heat = this.heat;
     const n = this.camp.ev?.waves,
-      group = n ? `Group ${this.wave} of ${n}` : '';
+      group = n ? `Group ${this.wave} of ${n}` : '',
+      door = this.state === 'chase' && this.camp.hideouts.siegeLeft,
+      tip = this.camp.hideouts.hint(); // about a hiding place
     if (this.state === 'warn') {
       o.state = 'warn';
       o.text = 'Slow down';
       o.sub = this.why;
       o.k = 1 - this.age / WARN;
+    } else if (door) {
+      o.state = 'hide';
+      o.text = 'They wait outside';
+      o.sub = `Stay in here, ${Math.ceil(door)} s`;
+      o.k = 1 - door / WAIT;
     } else if (this.slow > 0.4) {
       o.state = 'held';
       o.text = 'Get moving';
@@ -1034,9 +1066,9 @@ export class Police {
     } else if (this.unseen <= 0.35 && !this.camp.ev && this.tactics.hud(o)) {
       // what they are up to: js/tactics.js
     } else if (this.unseen > 0.35) {
-      o.state = this.hid ? 'hide' : 'lose';
-      o.text = this.hid ? 'Hiding' : 'Losing them';
-      o.sub = this.hid && this.near < 200 ? `Nearest ${Math.round(this.near / 5) * 5} m` : group;
+      o.state = this.hid || this.camp.hideouts.safe ? 'hide' : 'lose';
+      o.text = this.hid || this.camp.hideouts.safe ? 'Hiding' : 'Losing them';
+      o.sub = tip ? tip : (this.hid || this.camp.hideouts.safe) && this.near < 200 ? `Nearest ${Math.round(this.near / 5) * 5} m` : group;
       o.k = this.unseen / this.lose;
     } else {
       o.state = 'chase';
@@ -1045,7 +1077,7 @@ export class Police {
       o.sub =
         this.camp.tools.tag > 0
           ? `Tracker, ${Math.ceil(this.camp.tools.tag)} s`
-          : this.why || (this.camp.blackout.dark > 0.6 && this.camp.blackout.lamps && !group ? 'Lights off to hide' : group);
+          : this.why || tip || (this.camp.blackout.dark > 0.6 && this.camp.blackout.lamps && !group ? 'Lights off to hide' : group);
       o.k = 0;
     }
     return o;
