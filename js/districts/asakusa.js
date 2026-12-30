@@ -337,7 +337,12 @@ function lines(ctx, s, y, cols, sag = 0.5, posts = false) {
     m = ctx.chunks.at(s).at(f),
     P = Array.from({ length: 11 }, (_, i) => [-w + (i * 2 * w) / 10, y - sin((i / 10) * PI) * sag, 0]);
   ctx.fine.at(s).at(f).set('#1c1a26').tube(P, 0.015, 4);
-  if (posts) for (const x of [-w, w]) m.set('#8a2c20', 0.1).cyl(x, 0, 0, 0.09, 0.06, y + 0.1, 7, false).set('#e8b850', 0.4).cyl(x, y + 0.1, 0, 0.1, 0.02, 0.2, 7);
+  if (posts)
+    for (const x of [-w, w])
+      m.set('#8a2c20', 0.1)
+        .cyl(x, 0, 0, 0.09, 0.06, y + 0.1, 7, false)
+        .set('#e8b850', 0.4)
+        .cyl(x, y + 0.1, 0, 0.1, 0.02, 0.2, 7);
   for (let i = 1; i < 10; i++) K.lantern(m, P[i][0], P[i][1] - 0.5, P[i][2], 0.17, 0.42, cols[i % cols.length], 1.5);
   lampAt(ctx, s, f, 0, y - 0.6, 0, { color: '#ffb070', reach: 15, power: 1, down: 0 });
 }
@@ -584,7 +589,11 @@ function* foot(ctx) {
         return [v.x, v.y, v.z];
       };
       if (abs(riverAt(...at(q, x + 8).filter((_, i) => i !== 1)).v) < R.EDGE + 1) continue;
-      ctx.chunks.at(q).at(NONE).set('#ffffff', 0, 0.35, 8).quad(at(q + 7, x), at(q + 7, x + 8), at(q, x + 8), at(q, x), A.pave.uv);
+      ctx.chunks
+        .at(q)
+        .at(NONE)
+        .set('#ffffff', 0, 0.35, 8)
+        .quad(at(q + 7, x), at(q + 7, x + 8), at(q, x + 8), at(q, x), A.pave.uv);
     }
   yield;
   c.m.set('#8a8494', 0.03, 0.3).cyl(0, -0.6, 0, 34.5, 34.5, 0.72, 40);
@@ -717,7 +726,8 @@ const DRESS = {
     if (festive)
       // on that night lanterns hang over the wide streets as well
       for (let s = ceil(a / 22) * 22; s < b; s += 22) {
-        if (['lanes', 'shops'].includes(zoneAt(s)[2]) || HOLD.some(h => !h[2] && s > h[0] && s < h[1]) || s < 706 || s > L - TUN - 40) continue;
+        if (['lanes', 'shops'].includes(zoneAt(s)[2]) || HOLD.some(h => !h[2] && s > h[0] && s < h[1]) || s < 706 || s > L - TUN - 40)
+          continue;
         if (shore(s, -1, 9) < 0.15 || shore(s, 1, 9) < 0.15) continue;
         lines(ctx, s, 6.1, ['#ff6a38', '#ffd890', '#ff9ab0', '#fff0d0'], 0.7, true);
         yield;

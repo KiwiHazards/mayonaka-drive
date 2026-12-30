@@ -127,7 +127,7 @@ export const road = farRoad({
   more: [
     [TUN + 30, 780, 0.4, 40], // as wide as the ring where the slip road joins, so that one set of sums does for both
     [AT.lanes - 10, AT.avenue + 6, NARROW, 40],
-    [AT.avenue + 30, AT.avenue + 126, 2.6, 40], // a square in front of the gate
+    [AT.avenue + 30, AT.avenue + 126, 2.2, 46], // a square in front of the gate
     [AT.avenue + 96, AT.red + 40, NARROW, 36], // through the gate, between the shops, round the temple
   ],
   gates: [
@@ -227,8 +227,11 @@ export const force = v => (night.forced = v);
 /** Do lanterns float on the river tonight? now: milliseconds; a night lasts until morning, as in js/nightly.js */
 export function lanternNight(now) {
   if (night.forced != null) return night.forced;
+  if (globalThis.location && new URLSearchParams(location.search).has('dev')) return false; // so that tests do not turn with the calendar
   return new Date(now - 6 * 36e5).getDay() === LANTERNS;
 }
+/** What the place's card says that night instead of its name alone (js/placecard.js) */
+road.tonight = now => (lanternNight(now) ? 'Asakusa, night of paper lanterns' : '');
 
 // where the player is or will be: what stands there is built first (js/districts/asakusa.js)
 const spot = { put: null, s: 0 };
