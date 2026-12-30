@@ -12,7 +12,8 @@ import { profile } from '../js/drive.js';
 let bad = 0,
   n = 0;
 const ok = (v, what) => (n++, v || (bad++, console.log('FAIL', what)));
-const hot = EVENTS.filter(e => e.hot);
+const hot = EVENTS.filter(e => e.hot && !e.hot.hill), // the loop's
+  hill = EVENTS.filter(e => e.hot?.hill); // the mountain pass: js/passchase.js
 
 // ---------- the events ----------
 ok(hot.length === 6, 'six of them');
@@ -104,6 +105,39 @@ ok(H.cost(5, 0, false) < H.cost(5, 1, false) && H.cost(40, 0, false) > H.cost(5,
 ok(H.cost(5, 0, false, true) > H.cost(60, 0, false), 'a jammer sends them to somebody else');
 ok(H.band(300, 0.9) < H.band(0, 0.9) && H.band(5000, 0.9) === 0.4 && hot.every(e => e.hot.own >= 0.5 && H.band(-500, e.hot.own) <= 1.03), 'the field waits for you, and never drives faster than it can');
 for (let h = 1; h <= 5; h++) ok(H.CREW[h].length <= 4 && H.CREW[h].every(k => k >= 0 && k < 3), 'crew at heat ' + h);
+// ---------- the chase down the mountain pass ----------
+{
+  const P = await import('../js/passroad.js'),
+    PC = await import('../js/passchase.js'),
+    { HULL } = await import('../js/crash.js'),
+    { GUTTERS } = await import('../js/gutter.js');
+  ok(hill.length === 1, 'one of them');
+  for (const e of hill) {
+    const h = e.hot,
+      dir = e.dir,
+      from = 3274,
+      all = new Career({ cash: 5e6, fans: 60000, current: 'raiden', cars: { raiden: {}, tsubame: {} }, done: Object.fromEntries(EVENTS.map(x => [x.id, { medal: 'gold', best: 1 }])) });
+    ok(e.beside && e.late && e.closed && !e.boss && !e.only && EVENTS.indexOf(e) < EVENTS.findIndex(x => x.only && EVENTS.indexOf(x) > EVENTS.indexOf(hot[0])), `${e.id}: beside the story, late, no traffic, before the events for one car`);
+    ok(h.from > 0 && h.from < 60 && dir === -1, `${e.id}: they wake as you leave`);
+    const like = EVENTS.filter(x => !x.hot && !x.late && x.chapter === e.chapter).map(x => x.reward.cash);
+    ok(e.reward.cash >= Math.min(...like) && e.reward.cash <= 1.25 * Math.max(...like), `${e.id} pays as its chapter (${e.reward.cash} beside ${Math.min(...like)} to ${Math.max(...like)})`);
+    for (const { at } of h.blocks) {
+      const s = from + dir * at,
+        q = PC.block(s, dir);
+      ok(!P.HAIRPINS.some(([, , a, b]) => s > a - 40 && s < b + 30) && PC.straight(s - 30 * dir, dir, 60), `block at ${s}: on straight road, clear of the hairpins`);
+      ok(Math.sign(q.gap.lat) === PC.valley(s) && P.walled(s, -PC.valley(s)) > 0.5, `block at ${s}: the gap is on the valley side`);
+      const edge = P.half(s, PC.valley(s));
+      ok(Math.abs(q.gap.lat) + q.gap.wide / 2 <= edge + 0.01, `block at ${s}: the gap ends at the rail`);
+      const wide = Math.max(...Object.keys(HULL).filter(k => k[0] === k[0].toLowerCase()).map(k => HULL[k][1]));
+      ok(q.gap.wide - wide > 0.8, `block at ${s}: ${(q.gap.wide - wide).toFixed(2)} m to spare for the widest car anybody can enter`);
+    }
+    for (const [s, lat] of PC.WAITS) ok(s > P.PLACE.park[0] && s < P.PLACE.park[1] && Math.abs(lat) > 8 && Math.abs(lat) + 2.6 < P.half(s, Math.sign(lat)), `waiting at ${s}, ${lat}: inside the car park, off the road`);
+    ok(all.eligible(e.id).ok, `${e.id} opens`);
+    const g = all.grades(e);
+    ok(g.length === 3 && g[0] < g[1] && g[1] < g[2], `${e.id}: three times ${g}`);
+  }
+  ok(GUTTERS.length === 6 && [1, -1].every(d => GUTTERS.every(g => PC.valley(g.from) !== 0 || d)), 'six drains');
+}
 // ---------- pay and the save ----------
 {
   const C = new Career(null),

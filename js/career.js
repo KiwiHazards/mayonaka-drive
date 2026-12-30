@@ -757,6 +757,7 @@ const SPOT = {
   hp4: [0, 625],
   hp5: [1, 1465],
   hp6: [2, 1470],
+  hp7: [4, 3274, 'pass'], // and of the one down the mountain
   pc1: [1, 900], // the starts of the second pack for the police side
   pc2: [2, 1200],
   pc3: [2, 620],
@@ -2999,6 +3000,30 @@ EVENTS.push(
     },
     { rain: true },
   ),
+  // the mountain has its own: against the clock, with js/passchase.js for the two behind you. grades: how much of the gold time each medal allows
+  ev(
+    4,
+    'hot7',
+    'time',
+    'hp7',
+    TO('Foot of the pass', '月見峠の麓', 'pass', 372, 2902),
+    null,
+    'Down the mountain',
+    '下り一本',
+    'Two interceptors have come up to see the view, and they have seen you instead. Six hairpins to the tunnel. They do not know about the drains.',
+    [],
+    0,
+    3300000,
+    2200,
+    {
+      dir: -1,
+      beside: true,
+      late: true,
+      closed: true,
+      grades: [1, 1.1, 1.5],
+      hot: { hill: 'down', from: 36, heat: [3, 3], blocks: [{ at: 2268 }] },
+    },
+  ),
 );
 // The second pack for the police side, medals of which count for your rank (js/force.js). late and beside, as above. duty:
 //   lone  one runaway in a fast car, on the ring, to the last tunnel before the next prefecture (`out`). grit: how little you wear them down
@@ -3337,6 +3362,7 @@ function cleanGauge(v, own) {
 }
 
 const PATROLS = EVENTS.filter(e => e.type === 'patrol'); // whose medals open the police cars of force.js
+const GRADES = [1, 1.07, 1.16];
 export class Career {
   constructor(saved) {
     if (typeof saved === 'string') {
@@ -4052,6 +4078,10 @@ export class Career {
     if (e.least === 'YY') return CLASSES.indexOf(cls) < CLASSES.indexOf('YY') ? 'YY' : cls;
     return CLASSES.indexOf(cls) >= CLASSES.indexOf('X') ? (e.least ? 'X' : 'S') : cls;
   }
+  /** How much of the gold time each medal allows. A chase down the pass is looser: getting down at all is the thing */
+  grades(e) {
+    return e.grades || GRADES;
+  }
   /** Gold time in seconds. Silver is 7% slower, bronze 16%. Tofu gets 25% more for care. */
   par(event, cls) {
     const e = typeof event === 'string' ? BY_ID[event] : event,
@@ -4100,8 +4130,9 @@ export class Career {
     if (!e) return { medal: null, cash: 0, fans: 0, first: false, unlocked: [] };
     let medal = null;
     const byTime = () => {
-      const p = this.par(e);
-      return !(time > 0) ? null : time <= p ? 'gold' : time <= p * 1.07 ? 'silver' : time <= p * 1.16 ? 'bronze' : null;
+      const p = this.par(e),
+        [, silver, bronze] = this.grades(e);
+      return !(time > 0) ? null : time <= p ? 'gold' : time <= p * silver ? 'silver' : time <= p * bronze ? 'bronze' : null;
     };
     if (e.type === 'race')
       medal = won === false && place == null ? null : ['gold', 'silver', 'bronze'][(place ?? (won ? 1 : 9)) - 1] || null;

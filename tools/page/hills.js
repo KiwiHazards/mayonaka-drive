@@ -30,6 +30,11 @@ const path = ROAD.pass.path;
 for (const e of EVENTS.filter(e => e.road === 'pass' && e.type === 'time')) {
   C.start(e.id);
   const g = C.ghost;
+  if (e.hot) {
+    // the police are company enough: js/passchase.js
+    ok(!g.car?.visible && !g.gold && !g.on, `${e.id}: no ghost`);
+    continue;
+  }
   ok(g.car && g.gold, `${e.id}: a gold ghost`);
   let off = 0,
     tilt = 0,

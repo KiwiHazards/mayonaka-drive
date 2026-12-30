@@ -78,6 +78,7 @@ import { Mix } from './mix.js';
 import { createGroove } from './bandleader.js';
 import { Seasons, wetOf } from './seasons.js';
 import { HotRace, band as hotBand } from './hotrace.js';
+import { onThePass } from './passchase.js';
 import { ALL3, Career, CAR_STATS, EVENTS, TRAPS, RIVALS, SHOPS, eventLength, specOf } from './career.js';
 const { GARAGE } = tower,
   HALF = 7.6, // past this inside a crossing the car belongs to the other road
@@ -585,7 +586,7 @@ export class Campaign {
     if (ev.gates) this.gym = new Gymkhana(this);
     if (ev.type === 'patrol') this.job = new Patrol(this, ev);
     if (ev.drag || ev.type === 'jump') this.fast = new (ev.drag ? DragRace : Leap)(this, ev);
-    if (ev.hot) this.hot = new HotRace(this, ev);
+    if (ev.hot) this.hot = ev.hot.hill ? onThePass(this, ev) : new HotRace(this, ev);
     if (ev.racers) this.hot = new Raid(this, ev, this.job); // the same from the other side: js/patrolrace.js
     this.marks();
     if (ev.type === 'shake') this.police.stage(ev);
@@ -723,7 +724,7 @@ export class Campaign {
     if (ev.type === 'duel' || ev.type === 'race' || ev.type === 'job') return null;
     if (ev.type === 'shake' || ev.type === 'patrol') return ev.times;
     const t = this.career.par(ev);
-    return [1, 1.07, 1.16].map(k => t * k);
+    return this.career.grades(ev).map(k => t * k);
   }
   end(won, why) {
     if (this.mode !== 'run') return;
@@ -1799,7 +1800,7 @@ export class Campaign {
     } else if (ev.type === 'jump') {
       if (this.time > 60) this.end(false, 'The bridge has closed again'); // else js/leap.js
     } else if (this.gone >= this.dist) this.end(true);
-    if (ev.type !== 'race' && this.par && ev.type !== 'drift' && ev.type !== 'jump' && this.time > this.par[2] * 1.3)
+    if (ev.type !== 'race' && this.par && ev.type !== 'drift' && ev.type !== 'jump' && !this.hot && this.time > this.par[2] * 1.3)
       this.end(false, 'Out of time');
   }
 

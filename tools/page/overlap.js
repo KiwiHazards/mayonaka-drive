@@ -609,6 +609,20 @@ if ('PART' === 'hud') {
     const line = $('policeradio');
     if (line) ((line.firstChild.textContent = 'Akasaka 7: one of them has stopped. 確保.'), (line.hidden = false));
   }, () => ($('policeradio') && ($('policeradio').hidden = true), roam()));
+  // the same down the mountain pass (js/passchase.js): at your rear corner, and far behind
+  for (const [n, words, radio] of [
+    ['corner', ['At your rear corner', 'Take the drain'], 'Akasaka 7: going for the right corner. Stay back.'],
+    ['behind', ['Police chase', '1000 m behind you'], 'HQ: 至急. white Raiden, the pass, west.'],
+  ])
+    await scene('hot-pass-' + n, () => {
+      C.start('hot7');
+      for (let i = 0; i < 12 && C.mode !== 'run'; i++) step(0.5);
+      step(1.5, { up: true });
+      show({ ...skill, ...nitro, ...police('chase', ...words) });
+      pops();
+      const line = $('policeradio');
+      if (line) ((line.firstChild.textContent = radio), (line.hidden = false));
+    }, () => ($('policeradio') && ($('policeradio').hidden = true), roam()));
   // the police side: jammed, on the way to a call, and in a race with the longest words of each
   const beat = { lone4: ['11.7 km to Yamanashi', 'The yellow Falkner, 235 m', 'HQ: ... kssh ... ...'], call4: ['Rapid response, +104 s', '4.1 km to the clinic in Shinjuku', 'HQ: southwest on Yasukuni-dori. Keep going.'], join3: ['Stopped 5 of 6, silver 4', 'The black Tempesta, 420 m. 1200 m to the line', 'HQ: 確保. That one is ours. 6 more.'] };
   for (const [id, [head, say, radio]] of Object.entries(beat))

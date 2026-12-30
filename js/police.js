@@ -100,7 +100,7 @@ const OUT = { [HEAVY]: 'Heavy unit out', [BIKE]: 'White bike out of it' };
 /** The six of squad.js: 0 patrol car, 1 interceptor, 2 pursuit special, 3 unmarked, 4 heavy unit, 5 white bike (these two: js/tactics.js). like, parts: the car of the garage it drives like; power, grip,
  *  top: against that; skill: of its driver, and how much of that is luck; most: how many are ever built; more: m/s it dares over the others;
  *  mass: its own, when it is far from that car's; is: what kind of thing it is (js/pursuit.js); far: how far it sees downtown; most speed there */
-const FORCE = [
+export const FORCE = [
   { like: 'royale', parts: { tyres: 1 }, power: 0.94, grip: 0.94, top: 0.96, skill: [0.76, 0.12], most: 5, more: 0 },
   { like: 'suisei', parts: { power: 1, tyres: 1, brakes: 1 }, power: 1, grip: 0.98, top: 1, skill: [0.94, 0], most: 3, more: 6 },
   { like: 'gekko', parts: { engine: 1, tyres: 1, brakes: 1 }, power: 1.06, grip: 1.01, top: 1.03, skill: [0.97, 0], most: 2, more: 10 },
@@ -359,7 +359,7 @@ export class Police {
   // ---------- one step ----------
   step(dt) {
     const { camp } = this;
-    if (town(camp.E.S.di) > DOWN) for (const u of this.units) if (u.busy) this.dismiss(u); // none on the mountain, not even on the way home
+    if (town(camp.E.S.di) > DOWN && !camp.hot) for (const u of this.units) if (u.busy) this.dismiss(u); // none on the mountain, not even on the way home, but in js/passchase.js
     if (camp.job?.patrol) {
       // you are the police tonight: these are your colleagues, and js/patrol.js tells them what to do
       this.time = (this.time || 0) + dt;
