@@ -460,7 +460,8 @@ export function* ground(add, a, b, done) {
         const out = d - half(s, side);
         const steep = max(wall(s - 14, side), wall(s, side), wall(s + 14, side)) > 0.35;
         if (out < (steep ? 8.6 : 3.2)) v[1] = min(h, p.y - 2.4);
-        else if (steep && out < DIAG - 0.5) v[1] = min(h, p.y - 2.4 + (2.4 * DIAG) / (DIAG - out + 0.3)); // its slope down to the next corner must not come out through the wall
+        else if (steep && out < DIAG - 0.5)
+          v[1] = min(h, p.y - 2.4 + (2.4 * DIAG) / (DIAG - out + 0.3)); // its slope down to the next corner must not come out through the wall
         else if (out < 8.6) v[1] = h - 0.35; // the verge lies over it there
       }
       cache.set(k, v);

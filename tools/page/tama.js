@@ -708,6 +708,9 @@ if (part === 'card') {
   }
 }
 if (part === 'shots') {
+  C.mail && (C.mail.step = () => {});
+  document.querySelector('#more')?.style.setProperty('visibility', 'hidden');
+  document.getElementById('menus').style.visibility = 'hidden';
   const list = [
     ['01-arrival', 13190, 2.1, -1, 'chase'],
     ['02-fields', 12560, 2.1, -1, 'chase'],
@@ -715,7 +718,7 @@ if (part === 'shots') {
     ['04-grove', 12385, 2.1, -1, 'hood'],
     ['05-crossing', 11192, 2.1, -1, 'chase', 'train'],
     ['25-stopped', 11161.2, 2.1, -1, 'chase', 'train'],
-    ['26-dam', 8640, 2.1, -1, 'hood'],
+    ['26-dam', 8496, 2.1, -1, 'chase'],
     ['27-gorge-bridge', 9372, 2.1, -1, 'chase'],
     ['28-steps', 2100, 2.1, -1, 'chase'],
     ['29-old', 700, 2.1, -1, 'chase'],
@@ -760,7 +763,7 @@ if (part === 'shots') {
     r.info.reset();
     D.frame(0.016, false);
     const q = [r.info.render.calls, Math.round(r.info.render.triangles / 1000)];
-    await snap(name);
+    await photo(name); // the page itself, at its full size
     out.push(`${name}: ${f1(b.s)}, traffic ${D.traffic().filter(t => t.on).length}, ${q[0]} calls, ${q[1]}k`);
   }
 }

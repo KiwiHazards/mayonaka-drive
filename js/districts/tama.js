@@ -2,7 +2,7 @@
 // in js/tama.js, the ground, the woods, the water and the sky by js/districts/tama-land.js, the level crossing with its train
 // by js/districts/tama-rail.js. Here: the short tunnels, poles and wires, lamps, rails, the village, the dam, the bridge over an
 // arm of the lake, and the few lights there are.
-import { THREE, U, Atlas, Mesher, lin, rng } from '../kit.js';
+import { THREE, Atlas, Mesher, lin, rng } from '../kit.js';
 import { TUN, light } from '../road.js';
 import { PLACES } from '../places.js';
 import { TAMA, PLACE, TUBES, HALF, LAKE, HIGH, path, half, road, ZERO, begin, nextPart } from '../tama.js';
@@ -26,7 +26,6 @@ import {
   landSample,
   GLEAM,
   landMaterial,
-  PADDY,
   riverY,
   toRiver,
 } from './tama-land.js';
@@ -572,7 +571,13 @@ function* rails(ctx, a, b) {
         m.set('#d8d4c8', 0.02, 0.1).cyl(0, 0, 0, 0.055, 0.055, 0.85, 6);
         m.set(sd > 0 ? '#ff9a30' : '#f4f0e0', 1.4).cyl(0, 0.66, 0, 0.06, 0.06, 0.09, 6, false);
       }
-      if (abs(path.curve(s)) > 1 / 156 && s % 16 === 0 && !(sd > 0 && abs(s - PLACE.mountain) < 16) && path.curve(s) * sd < 0 && !inAir(s, 3)) {
+      if (
+        abs(path.curve(s)) > 1 / 156 &&
+        s % 16 === 0 &&
+        !(sd > 0 && abs(s - PLACE.mountain) < 16) &&
+        path.curve(s) * sd < 0 &&
+        !inAir(s, 3)
+      ) {
         // arrows on the outside of a bend, one side for each direction
         const up = wall(s, sd) > 0.8 ? wall(s, sd) + 0.1 : 0.75,
           h = m.at(path.faceRoad(s, sd * (half(s, sd) + 0.5), 0));
@@ -743,7 +748,6 @@ function store(ctx, s, m, f) {
       ART.tiles.uv,
     );
     m.set('#1d1714').quad([3.3 * z, 4.7, z * 3.9], [-3.3 * z, 4.7, z * 3.9], [-3.3 * z, 6.6, 0], [3.3 * z, 6.6, 0]);
-    void q;
   }
   m.set('#b9b4a8', 0.01);
   for (const x of [-2.7, 2.7]) m.tri([x, 4.85, x > 0 ? 3.4 : -3.4], [x, 4.85, x > 0 ? -3.4 : 3.4], [x, 6.6, 0]);
@@ -861,12 +865,12 @@ function* dam(ctx) {
         cor = (s, q) => {
           const v = y(q),
             t = max(0, HIGH - v) / (HIGH - FOOT),
-            spots = 0.5 + 0.5 * cos(((s - D0) / 60) * 2 * PI),
+            spots = (0.5 + 0.5 * cos(((s - D0) / 63) * 2 * PI)) ** 2.4, // pools of light from the lamps at its foot, dark between
             mid = Math.exp(-(((s - (D0 + D1) / 2) / 210) ** 2)),
-            e = (0.05 + 0.62 * t ** 1.25 * (0.45 + 0.75 * spots) + 0.1 * (k === 0)) * (0.25 + 0.95 * mid),
+            e = (0.05 + 0.35 * t * t + (0.18 + 1.75 * t ** 0.8) * spots + 0.1 * (k === 0)) * (0.35 + 0.85 * mid),
             stain = 0.82 + 0.18 * sin(s * 0.9) * sin(s * 0.37 + q);
           m.set(
-            lin(spill(s) ? '#a39c8a' : '#968f80').map((c, j) => c * stain * [1.08, 1, 0.86][j]),
+            lin(spill(s) ? '#a39c8a' : '#968f80').map((c, j) => c * stain * [1.2, 0.98, 0.68][j]),
             e,
             0.04,
           );
@@ -878,6 +882,12 @@ function* dam(ctx) {
         i2 = cor(a, k),
         i3 = cor(b, k);
       m.i.push(i1, i0, i3, i1, i3, i2);
+      if (k) {
+        // the joint between two rows of concrete, dark
+        const v = y(k),
+          at = q => lat(q) + 0.12;
+        m.set('#1d1a1c', 0, 0).quad(P(a, at(v - 0.6), v - 0.6), P(b, at(v - 0.6), v - 0.6), P(b, at(v), v), P(a, at(v), v));
+      }
     }
     if (i % 5 === 4) yield;
   }
@@ -1554,14 +1564,10 @@ function* gorge(ctx, a, b) {
       k.set('#5a4634', 0, 0.06).quad(P(t + 0.004, -0.7, 0.05), P(q - 0.004, -0.7, 0.05), P(q - 0.004, 0.7, 0.05), P(t + 0.004, 0.7, 0.05));
       k.quad(P(q - 0.004, -0.7, 0.0), P(t + 0.004, -0.7, 0.0), P(t + 0.004, 0.7, 0.0), P(q - 0.004, 0.7, 0.0));
     }
-    for (const [t, sd] of [
-      [0, -1],
-      [1, 1],
-    ])
+    for (const t of [0, 1])
       for (const o of [-0.85, 0.85]) {
         const q = P(t, o, -1);
         k.set('#5a4634').bar(q, [q[0], q[1] + 3.6, q[2]], 0.2);
-        void sd;
       }
     const e = P(0, -0.85, 2.4);
     k.set('#ffe0a8', 5).box(e[0], e[1], e[2], 0.26, 0.34, 0.26, '');
@@ -1770,4 +1776,3 @@ export function tamaSample() {
   }
   return g;
 }
-(void U, PADDY);

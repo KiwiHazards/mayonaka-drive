@@ -510,8 +510,7 @@ export function crossing(w) {
       next -= dt;
       if (next <= 0 && !info.photo) {
         const s = info.s;
-        const [x, y, z] = box.setFromMatrixPosition(cam.matrixWorld).toArray();
-        (void x, void z);
+        const y = box.setFromMatrixPosition(cam.matrixWorld).y;
         const frogs = s > 10440 && s < path.len - 330 ? 1 : s > 9900 ? 0.4 : 0,
           bugs = s > 340 && s < 10800 ? 0.8 : 0.35,
           open = 1 - min(1, road.roofed(s)),

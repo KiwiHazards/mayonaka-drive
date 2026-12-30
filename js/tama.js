@@ -255,7 +255,7 @@ Object.assign(road, {
   most: 19,
 });
 // these tunnels are lower at the sides than the motorway's, and a hill lies on them right up to the mouth: cameras come down before it
-path.top = s => 4.5 + 60 * (1 - step(0, 1, max(...TUBES.map(([a, b]) => min((s - a + 16) / 14, (b + 16 - s) / 14)))));
+path.top = s => 4.5 + 60 * (1 - step(0, 1, max(...TUBES.map(([a, b]) => min((s - a + 27) / 13, (b + 27 - s) / 13)))));
 /** Where the corners above are counted from, in the world of this place */
 export const ZERO = [path.at(TUN + 30).x, path.at(TUN + 30).z];
 {
