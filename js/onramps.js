@@ -514,7 +514,7 @@ export class Onramps {
   // ---------- traffic ----------
   /** While the player is on the upper road the ring's traffic runs on by itself, and sees a ghost of him far to the side */
   ghost() {
-    if (!this.on || (this.camp.E.S.di >= DOWN && !this.on.far)) return null;
+    if (!this.on || (this.camp.E.S.di >= DOWN && !this.on.far && !this.on.out)) return null;
     const e = this.eye,
       b = this.camp.body;
     e.s = this.on.fr ? this.on.fr.real(this.ringS) : clamp(this.ringS, 0, this.on.ringPath.len);

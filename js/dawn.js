@@ -20,7 +20,7 @@ export const K = {
   train: 1.15,
 };
 /** Where that is more than a very good driver was seen to do: a clear win is enough, or the best score there with a little taken off */
-const SET = { boss2: 30, race4: 30, boss3: 30, race5: 30, duel3: 30, boss4: 30, final: 30, pass2: 3400 };
+const SET = { boss2: 30, race4: 30, boss3: 30, race5: 30, duel3: 30, boss4: 30, final: 30, pass2: 3400, asakusa2: 30 };
 /** Cargo that must arrive for a tofu dawn: the same as tofu gold asks */
 export const CARGO = 0.9;
 export const length = e => (e.laps ? e.laps * LOOP : e.dist);
