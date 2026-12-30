@@ -219,6 +219,7 @@ function world() {
   const camp = {
     mode: 'roam',
     ev: null,
+    hideouts: { lying: [], slot: () => null }, // nothing lies across a street here (js/hideouts-world.js)
     body,
     E: {
       S: { road: 'kuramae', t: 0, rain: 0, di: 3 },

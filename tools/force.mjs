@@ -26,7 +26,7 @@ ok(
   JSON.stringify(specOf(F.UNITS[0].like, F.UNITS[0].parts)) === JSON.stringify(specOf('royale', { engine: 2, tyres: 2, brakes: 2, nitro: 1 })) &&
     JSON.stringify(specOf(F.UNITS[1].like, F.UNITS[1].parts)) === JSON.stringify(specOf('suisei', { engine: 1, tyres: 2, brakes: 2, nitro: 1 })),
 );
-for (const u of F.UNITS) ok(`${u.id} has a hitbox and opens in time`, HULL[u.hull] && u.need < patrols.length);
+for (const u of F.UNITS) ok(`${u.id} has a hitbox and opens in time`, HULL[u.hull] && (u.need < patrols.length || u.rank < 10));
 const base = specOf('royale');
 ok('nothing bought: the very same spec, tool and knock', F.tuned(base, c.state) === base && F.better(TOOLS.spikes, c.state) === TOOLS.spikes && F.ram(c.state) === 1);
 // buying
@@ -53,7 +53,7 @@ ok('locked cars stay locked', !d.chooseForce('special').ok && !d.chooseForce('in
 patrols.forEach((e, i) => {
   d.state.done[e.id] = { medal: 'bronze', best: 99 };
   const may = F.UNITS.filter((u, k) => F.open(d.state, k, patrols)).map(u => u.id);
-  ok(`${i + 1} medals`, may.length === F.UNITS.filter(u => u.need <= i + 1).length, may.join(' '));
+  ok(`${i + 1} medals`, may.length === F.UNITS.filter(u => u.need <= i + 1 || F.rank(c.state, patrols) >= u.rank).length, may.join(' '));
 });
 ok('the special for every night', d.chooseForce('special').ok && patrols.every(e => F.UNITS[F.unitFor(d.state, e, patrols)].id === 'special'));
 ok('it survives a save', new Career(copy(d.state)).state.force.car === 'special');

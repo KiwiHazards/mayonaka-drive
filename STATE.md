@@ -16,6 +16,15 @@ Newest part: lessons and How to play, a clean screen while driving, the race map
 
 
 
+## The police side (task 54 part F)
+- **Rank 1 to 10** from the medals of the fifteen night patrols: gold 3 points, silver 2, bronze 1; rank 10 at 41 of 45. Medals from before count. It stands on the card of every night patrol and in the police garage, with what Sergeant Okabe has to say about it and what the next rank brings. Worked out from the medals: nothing new in the save.
+- **What a rank brings:** the Unmarked car (2), the Pursuit Special (3) and the Heavy unit (3) if your number of medals has not opened them already, and "Special no. 2" (8), a tuned Pursuit Special. Spikes, road block, helicopter, engine lock and tracker work at level 2 and 3 from ranks 4 to 10: ready sooner, further, longer. The old rule still opens what it opened.
+- **Interceptor, four events** (`lone1` to `lone4`, chapters 2 to 5): one fast runaway alone on the ring, 7.7 to 12.2 km to the last tunnel before Saitama, Yamanashi or Kanagawa. They jam you for seven seconds (the minimap shows 圏外, the line on the road and the radio go, no road block or helicopter) and cut your engine.
+- **Rapid response, four events** (`call1` to `call4`): no runaway, a place to be in time, 3.0 to 4.1 km. Two seconds for every car you touch, five for a wall.
+- **Races from the other side, three events** (`join1` to `join3`, chapters 3 to 5): you wait at the kerb in the police car, five or six racers come past, and you stop as many as you can before the line. Road blocks, colleagues and gaps are those of the pursuit races.
+- **Traffic makes room for a siren:** they pull over to their kerb and slow down, and downtown they wait at a crossing until you are through. For your own siren on a night patrol and for every police car on a night patrol or in a chase in free roam. Not in the six pursuit races and not in "Shake them", which are as they were. In a chase on the ring they hear it later (38 m instead of 95) and hardly slow down.
+- The police side now says "they" of a runaway in the radio's lines, messages and tool texts.
+
 ## The Shonan coast (task 45, part I)
 - The Shonan coast (湘南, `di` 11, road `shonan`, js/shonan.js) begins where the Wangan line used to be closed, at Yokohama: 7.8 km
   of coast road, one lane each way, the sea on the left and Mt Fuji ahead. Free roam and its own events only, campaign only.
@@ -172,6 +181,8 @@ At the owner's word, `main` and the artifact were both brought to 76e0556: new t
 Then the Shonan coast (task 45 part I), on this branch only. Run with it in, all passing: check.sh quick, casual 0.0 in 18 frames, physics, Node places, net, ramps, car, hideouts, hotrace, mix, seasons, legend, stamps, nightly, messages, dawn, taxi, cats, zones, rewind, replay, meetsave, gymkhana, aside, sync, ghost; in the game `shonan.js PART=way`, `drive`, `memory`, `events` (on/off keys), `wangan.js PART=way` and `events`, `tama.js PART=way`, `daikoku.js PART=way`, a plain start. `flicker.js` at three places of the coast, built first by hand: 0 pixels fight for depth, 5 to 38 jump a frame. Long single frames as described above: 420 ms once on the coast. Until part H is in, `PLACES` has no entry 10. Not run: `gps.mjs` to its end, the coast in rain, fog and snow, `overlap.js` there, flicker in the Tama valley (tried, but the test drew an empty valley).
 
 `tools/check.sh` now stops when its port or the next one is held by a server of another folder: before, casual mode could be compared with somebody else's build without a word.
+
+Then the police career (task 54 part F), on this branch only. Run with it in, all passing: check.sh quick, casual 0.0 in 18 frames, physics, Node patrol, force, city, chase, wanted, takedown, hotrace, hideouts, car, places, net, mix, seasons, legend, stamps, nightly, messages, dawn, history, rewind, replay, sell, cups, aside, sync, taxi; in the game `patrol.js PART=rules`, `police.js WHAT=state` and `units`, `rewind.js PART=exact ONLY=pursuit`; lone1 driven 4 times (2 won) and join1 3 times (2 won) with the final limits. Gold in the four calls can be reached: a quick automatic driver (`WHO=quick`, 6 goes each in traffic) got it twice in call1; in call2, call3 and call4 it never did, but its time without the seconds added for cars and walls was under gold in its best go (64 of 82 s, 112 of 120, 133 of 145), and on an empty road it had gold in call3 and call4 with one wall. `tools/city.mjs` had crashed since part E was joined; it was not run then. Not run: `clash.js`, `pursuitrace.js` rate, `overlap.js` again, the other new events with the final limits.
 
 ## The three imports and a rival (task 53, part D)
 

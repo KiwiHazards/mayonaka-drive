@@ -9,7 +9,7 @@ export const TOOLS = {
     cool: 14,
     time: 5,
     range: 85,
-    text: 'Lands on the road ahead of him. Soft tyres for five seconds.',
+    text: 'Lands on the road ahead of them. Soft tyres for five seconds.',
   },
   block: {
     side: 'police',
@@ -18,7 +18,7 @@ export const TOOLS = {
     cool: 32,
     time: 16,
     range: 260,
-    text: 'Two patrol cars across his road, with one gap.',
+    text: 'Two patrol cars across their road, with one gap.',
   },
   lamp: {
     side: 'police',
@@ -27,7 +27,7 @@ export const TOOLS = {
     cool: 34,
     time: 14,
     range: 900,
-    text: 'Finds him anywhere but in a tunnel, and wears him down.',
+    text: 'Finds them anywhere but in a tunnel, and wears them down.',
   },
   lock: {
     side: 'police',
@@ -36,7 +36,7 @@ export const TOOLS = {
     cool: 24,
     time: 2.4,
     range: 45,
-    text: 'Stops the engine of the car in front of you for two seconds. Have him in your headlamps.',
+    text: 'Stops the engine of the car in front of you for two seconds. Have them in your headlamps.',
   },
   tracker: {
     side: 'police',
@@ -45,7 +45,7 @@ export const TOOLS = {
     cool: 46,
     time: 40,
     range: 60,
-    text: 'Sticks to his car. For forty seconds you know where he is, jammer or not, and he cannot get away.',
+    text: 'Sticks to their car. For forty seconds you know where they are, jammer or not, and they cannot get away.',
   },
   jammer: {
     side: 'racer',

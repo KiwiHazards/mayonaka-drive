@@ -1,5 +1,5 @@
 /* The automatic driver of the hot pursuit races (js/hotrace.js): racer.js, who also sees the police and hears where the gap of a road block is.
-   chaser(C, S, {prof, who: 'good' | 'average' | 'poor'}) before each step. A poor one looks late, brakes little and takes the easy gap, spikes and all */
+   chaser(C, S, {prof, who: 'good' | 'average' | 'poor'}) before each step. lane, top: where and how fast somebody else wants it (page/patrol.js). A poor one looks late, brakes little and takes the easy gap, spikes and all */
 window.WHO = {
   good: { k: 0.99, wait: 0.12, sees: 330, through: 30, narrow: 25, easy: 0 },
   average: { k: 0.94, wait: 0.2, sees: 230, through: 27, narrow: 21, easy: 0.3 },
@@ -26,6 +26,7 @@ window.chaser = (C, S, o) => {
   // nose to nose with somebody: back off a little
   m.back = m.back > 0 ? m.back - 1 / 60 : m.slow > 1.3 && C.body.speed < 1.2 ? 1.1 : 0;
   if (m.back > 1) m.slow = 0;
-  racer(C, S, { prof: o.prof, k: w.k, wait: w.wait, police: true, top, push, lane: to => lane ?? (push ? m.lat : to) });
+  if (o.top) top = top ? Math.min(top, o.top) : o.top;
+  racer(C, S, { prof: o.prof, k: w.k, wait: w.wait, police: true, top, push, lane: to => lane ?? (push ? m.lat : (o.lane?.(to) ?? to)) });
   if (m.back > 0) C.read = () => Object.assign(C.inp, { steer: C.body.lat > 0 ? 0.5 : -0.5, gas: 0, brake: 1, hand: 0, up: 0, down: 0, nos: 0 });
 };
