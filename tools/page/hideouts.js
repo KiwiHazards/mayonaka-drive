@@ -1,8 +1,9 @@
-// PORT=8123 node tools/page.mjs OUT page/hideouts.js PART=hide|search|falls|door|list|cost|shots ONLY=all [STILLS=1]
+// PORT=8123 node tools/page.mjs OUT page/hideouts.js PART=hide|search|falls|door|list|cost|hud|shots ONLY=all [STILLS=1]
 // The road on your side in a chase (js/hideouts.js, js/hideouts-world.js), in the game.
 // hide: each place driven into with on/off keys, then a police car sent past: lamps on it has you, lamps off it drives on. search: seconds until
 // they give up, by heat, in the open and hidden. falls: each thing missed, touched gently, hit, with police cars close, further and far behind; the
-// traffic afterwards, an event, the next night. door: Hoshimi Parking. list: tonight's list. cost: draw calls with and without it all. shots: pictures. Prints BAD.
+// traffic afterwards, an event, the next night. door: Hoshimi Parking. list: tonight's list. cost: draw calls with and without it all. hud: what the
+// screen says, and the door with police cars waiting (also W=390 H=844 TOUCH=1). shots: pictures. Prints BAD.
 const N = await import('./js/net.js'),
   H = await import('./js/hideouts.js'),
   { HEAT } = await import('./js/police.js'),
@@ -471,6 +472,64 @@ if (part === 'list') {
   ok('drop: not on an empty road', X.lying.length === 1 && !d.done);
   bring(true);
   ok('drop: met', d.done === 1);
+}
+
+if (part === 'hud') {
+  for (const q of document.querySelectorAll('style')) if (q.textContent.includes('#deck,#title,#toast,#touch')) q.textContent = '#deck,#title,#toast{display:none!important}';
+  document.body.classList.remove('hud-off');
+  const size = innerWidth,
+    shot = async name => {
+      D.menu().hud(C.hud());
+      D.rig.snap = true;
+      D.frame(0.016, true);
+      await photo(`${name}-${size}`);
+      out.push(`${name}: ${P.hud()?.text} / ${P.hud()?.sub}`);
+    },
+    p = H.placeOf('lorries');
+  alone = true;
+  delete C.career.state.hideouts;
+  lamps(true);
+  go(p.road, p.s - 75, -5.4, 14, 1);
+  C.read = () => Object.assign(still(), { brake: 0, gas: 0.3 });
+  lost(3, { road: p.road, s: p.s - 300, lat: -3.4, dir: -1, v: 5 });
+  unit(p.road, p.s - 240, 10, -1);
+  P.unseen = 1.5;
+  run(0.7);
+  await shot('hint');
+  go(p.road, p.s - 1.5, p.side * lane(p), 0, 1);
+  C.read = still;
+  lost(3, { road: p.road, s: p.s - 300, lat: -3.4, dir: -1, v: 5 });
+  unit(p.road, p.s - 240, 10, -1);
+  P.unseen = 1.5;
+  run(0.7);
+  await shot('lamps');
+  lamps(false);
+  patience(60);
+  run(0.8);
+  await shot('hiding');
+  const u = unit(p.road, p.s - 34, 9, 1);
+  run(2.4);
+  await shot('passing');
+  patience(0);
+  P.clear();
+  lamps(true);
+  go('showa', 372, -5.4, 8, 1);
+  P.start(3);
+  P.met = true;
+  P.reinforce = () => {};
+  for (const s of [330, 318, 300]) unit('showa', s, 12, 1);
+  run(0.3);
+  C.E.roll(5, 'garage');
+  b.place(120, 0, 0, 0);
+  run(14);
+  await shot('inside');
+  C.E.roll(3, 'showa');
+  b.place(368, 3.4, 0, 0);
+  tick();
+  D.rig.drag.x = 0.45;
+  D.rig.drag.y = 0.08;
+  D.rig.drag.t = 9;
+  await shot('door');
 }
 
 if (part === 'shots') {
