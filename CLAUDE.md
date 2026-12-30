@@ -53,6 +53,9 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/page/{nights,nightpay}.js` | Changing nights: clear exactly clear again, changes only in tunnels, thunder, the 4 a.m. bonus; ten minutes of pay on each night. `shot({night})` and `camp().nights.choose` force one; `NIGHT=fog` on `events.js` |
 | `tools/page/together.js` | Ghosts, nights and barn finds at once: a find opened on every kind of night, a time trial from it, leaving |
 | `tools/page/police.js` | Police. `WHAT=notice` what a patrol minds, `state` caught, escaped, refused, saved, `chase PLACE=ring\|city LEVEL=1..4 WHO=average RUNS=10` share of escapes, `soak MINUTES=10` cars in walls, stuck or NaN |
+| `tools/page/beat.js PLACE=ring\|city MINUTES=15` | How often free roam turns into a chase, with an automatic driver, and which patrols came. Runs on an older build too: compare over an hour or so, single runs differ a lot |
+| `tools/force.mjs`, `tools/page/force.js PART=tools\|cars\|menu\|kerb` | Police garage: rules, prices, saves (Node, exits with 1); in the game: engine lock and tracker both ways, all four police cars stock and upgraded, card and garage by their buttons (W, H, TOUCH), speed checks on five roads with traffic going round them |
+| `tools/page/squad.js KINDS=[2,3] LIT=1 LEVEL=0` | Stills of the police cars from three sides |
 | `tools/patrol.mjs`, `tools/page/patrol.js PART=drive ID=patrol1 WHO= RUNS= KIT=`, `tools` or `rules` | Hot pursuit pack: its events, the tools you buy, saves (Node, exits with 1); in the game: how often the automatic driver stops them all and who gets stuck; every tool by each side, cooldowns, where none may work; the police car given and taken back, quitting |
 | `tools/page/blackout.js PART=rules\|events\|hide\|shots LAMPS=off LEVEL=2`, `police.js WHAT=chase DARK=lit\|unlit` | Blackouts: one fade, no flicker, tunnels stay lit, nothing left behind; round a corner and wait with lamps off or on, how often the police find you; pictures of every place |
 | `tools/page/pursuitcost.js` | Draw calls of a whole frame with four police cars and the helicopter, lit and in a blackout |
@@ -130,6 +133,7 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/zones.mjs`, `tools/page/zones.js PART=drive\|rules\|shots` | Speed and drift zones: data against the roads, stars, pay, saves (Node, exits with 1); in the game: what each class reaches (`TRAFFIC=0`), what must not count, gates and screens |
 | `tools/school.mjs [IDS=a4,s2] [ONLY=rules\|drive]`, `tools/page/school.js PART=drive\|rules\|shots [IDS=]`, `tools/schooldriver.js`, `tools/school-sim.mjs` | Driving school. Node: rules, medals, pay once, saves, and a driver with on/off keys who must reach every gold (about 5 minutes, exits with 1). In the game: every test driven to a medal, every way to fail, going again, your own car back to the last number, draw calls, pictures. The driver; the campaign's own driving without a browser |
 | `tools/cups.mjs`, `tools/page/cups.js PART=flow\|rate\|rewind\|shots`, `rate CUPS=sodium+neon PACES=[0.9,1] TRIES=10 CARX=auto TUNE={}`, `shots WHAT=menus\|road\|shelf` | Night cups: points, ties, the save at every moment, broken saves, pay once (Node, exits with 1); in the game: a whole cup with real reloads and buttons, how often the automatic drivers win, rewind in a round, stills (W, H, TOUCH) |
+| `tools/soundload.mjs [SECONDS=50] [TUNE=3]` | The work the sound makes over a long listen, tune alone and with everything on: it must not grow (needs a server, exits with 1). Run it alone, it measures time |
 | `tools/wanted.mjs [RUNS=300] [SEED=1]`, `tools/page/wanted.js PART=flow\|shots` | Bounty and the wanted board. Node: bounty from random reports, the levels and how many chases they take, every prize exactly once, tools no worse and `TOOLS` untouched, the board over months and chapters, who leaves a message, old and broken saves, `reads`, the police boxes 30 m clear of everything else at a kerb, no chance drawn (exits with 1). In the game: caught and away, the card, nothing under it (run it with TOUCH=1 at both phone sizes too), an event gives nothing, two decoys, the board and the frame at the bar, Records, the boxes (nothing of the world inside, seen from the lane, one mesh, painted again only for a change), the message; stills |
 | `tools/page/wangan.js PART=way\|drive\|fast\|memory\|events\|shots SPEED=60 TIMES=5 ONLY=03-toll,06-tube` | The Wangan line in the game: out by the slip road and back by the tunnel in every lane; the whole road both ways in traffic and flat out (bad values, leaving the road, cars in one another, lorries out of the kerb lane, draw calls and triangles every 400 m against 550 and 1.1 M, the longest frame of building); in and out TIMES times with every geometry that stays on the card named; the three traps and two events driven; stills |
 | `tools/places.mjs`, `tools/net.mjs`, `tools/ramps.mjs` | Now also: the Wangan's length, lanes, heights and bends, its one-way joint and its events' distances, the slip road between two worlds |
@@ -189,13 +193,14 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 | js/districts/{streets,junction,viaduct,forks,blocks}.js, quarters/ | The parts: ground and signals, railway, dividers and signs, buildings |
 | js/districts/quarters/shops.js, shoplots.js | Downtown's two garages and dealer, drawn within 420 m; the frontage they take, used by blocks.js and streets.js |
 | js/shutdown.js | Fences and signs for events with `closed`. What is open is `streets`, `courseOpen` and `armOpen` in net.js |
-| js/police.js | `Police` (`camp.police`): patrols, warning, heat, road block, fines, Shake them events, siren and map marks. `HEAT` and `LIMITS` hold the balance |
+| js/police.js | `Police` (`camp.police`): patrols, warning, heat, road block, fines, Shake them events, siren and map marks. `HEAT` and `LIMITS` hold the balance of a chase, `BEAT` and `ROUND` how often who is about, `FORCE` the four kinds of car (0 patrol, 1 interceptor, 2 special, 3 unmarked) |
 | js/blackout.js | Power cuts and the headlamp switch: `camp.blackout`. `cut`, `restore`, `power(x, z)` (the same sum as `power()` in kit.js, uniform `uOut`), `shows` how far off the police see you, `eyes` and `search` for police in the dark. Balance: `HIDE`. A light with its own supply (cars, signals, bay) needs `own: true` in its material |
 | js/toolbox.js, js/tools.js | Hot pursuit tools. Data, prices, shelf, save (Node too); using them: `camp.tools`, `use(id, by)`, `legal` says where they may work. Bought in js/bar.js |
 | js/heli.js | The police helicopter and its lamp: `camp.heli`, `call(who, seconds)`, `lit` |
 | js/patrol.js | Night patrols (events of type `patrol`): a `Job` with its own rule, the police car you drive (`UNITS`), the runaways (`RUNNERS`, `NERVE`), road blocks. Its cars are `Runner`s of jobs.js |
 | js/pursuit.js | `Chaser`: a car that hunts the player on any road, knows nothing about police. `hunt` steps them all, `carry` takes them through tunnels |
-| js/squad.js | Patrol car and interceptor models |
+| js/squad.js, js/squad-fast.js | Police car models: patrol car, interceptor; Pursuit Special, unmarked car, the ram bar |
+| js/force.js, js/force-ui.js | The police garage (`state.force`): which police car you take on night patrols and its upgrades, pure (Node); the row on a patrol's card and the screen `force` |
 | js/passroad.js, js/passdrive.js | Mountain pass: plan, height, width, camera limits; its traffic and the rival of its duel |
 | js/districts/{pass,passland,passplaces}.js | Its world: road and sky; land, woods, distant city; lamps, signs, tea house, shrine, vending machines, lookout |
 | js/garageroad.js, js/garagedoor.js, js/districts/garage.js | Hoshimi Parking: plan, height, walls and camera limits (Node too); its door on the street, going in and out, what a long slide is worth; its world, built the first time you go in |
@@ -349,6 +354,7 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 - `P.turn(n)` is asked by the scheduler before every step; the radio uses it to put on the next song. `P.tune(i, 'song')` has no tuning noise, `'join'` follows on in time.
 - `play3` (station songs) takes `b.parts = { base, comp, lead, extra }`, all in when not set: meant for task 23. `play2` (race and menu) has its own intensity layers as before.
 - Every instrument call in `step`, `play2` and `play3` (music.js) goes through `part(b, name)`: a new one must too, or it plays whatever the car does. With `b.parts` unset it is `b.I`. `b.parts` is now the leader's answer (bass, drums, brush, keys, guitar, tune, colour, solo), no longer `{ base, comp, lead, extra }`.
+- A new one-shot sound in js/music.js goes through `b.once(...)`, with `b.own(...)` round every node made by hand (`G`, `F`, `P` and `osc` do it themselves). Without it finished notes stay in the graph and the work grows until the sound crackles and breaks off. Something that stays (a bus, a rig) must be made outside `once`.
 - `groove.hit` is called from `camp.traffic` (near misses): it must draw no chance numbers. `row` and `idle` are on Rewind's tape.
 - `P.band` is set every frame by `conduct()` in main.js; `leader.free` means the whole band from the next bar.
 - A rival is out while `r.down > 0`; `r.wary` stays for the race. Both are in RIVAL in js/rewind.js. The slow shot sets `camp.pace` and a camera through `film` in main.js, as a replay does; a film replay comes first.
@@ -410,7 +416,7 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 - A rating is printed with `digits(pi)` (js/myths.js): past X the badge has two digits, `pi` itself has four. `isMyth(id)` before anything that assumes nine parts or a shop price.
 - `HOME` in js/legend.js is a place at the kerb: `tools/legend.mjs` wants it 30 m clear of everything else on its road. A new start spot or marker on Yasukuni-dori can fail it.
 - The keeper is not in `RIVALS`: events with `legend` have `rivals: []`, as those with `shadow` do.
-- `P.legend` must be called every frame it sounds; `camp.legend.room` takes your own engine down.
+- `P.legend` must be called every frame it sounds; `camp.legend.room` takes your own engine down, only while `camp.legend.following`.
 - A stamp is a rule over the save: something that renames or drops a saved field changes what is inked. Run `tools/stamps.mjs`. Never add a count only for a stamp.
 - A new stamp id is fine; never reuse or rename one, `state.stamps.got` holds them. A removed one makes `reads` refuse an older file.
 - The phone's pause menu has five signs across on its side once there are thirteen (end of stamps.css).
@@ -430,6 +436,10 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 - A police car put out in free roam is not on Rewind's tape: a rewind is refused while the police warn or chase, and the tape is cleared. Only the slow shot's `kind` was added to `TAKE` in js/rewind.js.
 - Film replays record no police, as before: a unit put out is not in a film.
 - `P.siren(q)` takes `q.kind` (1: the Interceptor's). One of the two sounds at a time.
+- A chase begins only from `watch` in js/police.js, by an officer who has you in view. `reported` only brings the next patrol sooner. Something new that should start one goes through `pursue`.
+- A traffic car with `parked` stands at the kerb (a speed check, `KERB` in js/police.js): js/campaign.js and js/city.js send traffic round it. A new place where nobody may stand goes into `room`.
+- A new kind of police car needs a row in `FORCE`, `SPECIAL` or `HEAT` (js/police.js), `SQUAD_SPECS`, `HULL`, a cost in js/chase.js and a call sign in js/police-lines.js. `unit(kind)` answers null when all of a kind are out.
+- Runaways on night patrols are made for the car the event comes with (`j.like`), not for the one chosen in the police garage: a better car makes it easier, on purpose.
 - The report card and `state.chase` are for free-roam chases only (`!camp.ev`).
 - A new place goes at the end of `PLACES` and its road at the end of `ROADS`: stored ghosts know a road by its number.
 - Above downtown, ask `farOf(di)` or `ROAD[id].far` for width and walls: `WALL`, 7.6 and lanes at 5.4 are the city's.

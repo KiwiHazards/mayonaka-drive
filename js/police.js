@@ -1,4 +1,4 @@
-// The police in free roam: one patrol car now and then, and a chase with five levels of heat: the longer it lasts and the more you hit, the more of them come. Also the "Shake them" events.
+// The police in free roam: now and then a speed check at the kerb, a patrol car on its round or an unmarked saloon, and a chase only when one of them has seen you do something. A chase has five levels of heat: the longer it lasts and the more you hit, the more of them come. Also the "Shake them" events.
 // The cars themselves are Chasers (pursuit.js); this file decides who comes, what they are told to do, and when it is over.
 import { clamp } from './kit.js';
 import { Chaser, aimAt, sight } from './pursuit.js';
@@ -9,6 +9,7 @@ import { today } from './nightly.js';
 import { loud } from './stash.js';
 import { ROAD, DOWN, town } from './net.js';
 import { TUN } from './road.js';
+import { SITES } from './ramps.js';
 import { spawn as citySpawn, clearView } from './city.js';
 import { createWire } from './chase.js';
 
@@ -31,13 +32,30 @@ export const HEAT = [
   { cars: 4, from: 170, lose: 9, top: [32, 90], fine: 150000, cash: 130000, fans: 220 },
   { cars: 6, from: 260, lose: 11, top: [34, 95], fine: 220000, cash: 240000, fans: 400 },
 ];
-// free roam: how many cars at each heat, and how many of them are the quick ones. The "Shake them" events keep the numbers above, and end at heat 4
+/** How often somebody in uniform is about in free roam, in seconds of quiet road */
+export const BEAT = {
+  first: 45, // after a new place, an event, the title
+  gap: [60, 70], // between two of them, and up to so much more
+  won: 200, // after a chase you got away from
+  lost: 260, // after one that cost you a fine
+  warned: 120, // after a word at the roadside
+  call: 80, // so much sooner when somebody rings the police about you
+};
+/** Who is on the road tonight, out of 1: a speed check at the kerb, a car on its round, and the rest unmarked (expressways only) */
+const ROUND = { camp: 0.5, cruise: 0.35 };
+const CHECKED = 95, // metres: how far a speed check or a patrol car sees a car that is too fast
+  CRASH = 6, // m/s: running into somebody harder than this in front of an officer. A scrape he lets go
+  BEHIND = 48; // and how far in its mirrors
+// free roam: how many cars at each heat, how many of them are the quick ones, and how many Pursuit Specials. The "Shake them" events keep the
+// numbers above, and end at heat 4
 const PACK = [0, 2, 3, 4, 5, 6],
   SWIFT = [0, 0, 0, 1, 2, 2],
+  SPECIAL = [0, 0, 0, 0, 1, 2],
   TOP = 5;
 const SHARE = 0.04, // a fine is never more than this part of your money
   WARN = 6, // seconds to slow down
   WRECK = 4, // seconds off the clock for a police car put out of a "Shake them"
+  KERB = 6.7, // from the middle of the road to a car standing at its edge
   HELD = 3, // seconds boxed in or stopped before it is over
   OUT_LIT = 0.7; // the lamps of a car that has had enough
 // where each car wants to be beside you: on your tail, alongside, in front. [ahead, right, push], one row for each heat
@@ -75,6 +93,15 @@ const BOX = [
   [0.4, -2.3],
 ];
 
+/** The four of squad.js: 0 patrol car, 1 interceptor, 2 pursuit special, 3 unmarked. like, parts: the car of the garage it drives like; power, grip,
+ *  top: against that; skill: of its driver, and how much of that is luck; most: how many are ever built; more: m/s it dares over the others */
+const FORCE = [
+  { like: 'royale', parts: { tyres: 1 }, power: 0.94, grip: 0.94, top: 0.96, skill: [0.76, 0.12], most: 5, more: 0 },
+  { like: 'suisei', parts: { power: 1, tyres: 1, brakes: 1 }, power: 1, grip: 0.98, top: 1, skill: [0.94, 0], most: 3, more: 6 },
+  { like: 'gekko', parts: { engine: 1, tyres: 1, brakes: 1 }, power: 1.06, grip: 1.01, top: 1.03, skill: [0.97, 0], most: 2, more: 10 },
+  { like: 'suisei', parts: { tyres: 1 }, power: 0.98, grip: 0.96, top: 0.98, skill: [0.88, 0.04], most: 1, more: 3 },
+];
+
 export class Police {
   constructor(camp) {
     this.camp = camp;
@@ -87,7 +114,7 @@ export class Police {
     this.ghost = {};
     this.state = 'calm'; // calm, warn, chase, off (an event's own ending)
     this.heat = 0;
-    this.wait = 14;
+    this.wait = BEAT.first;
     this.reset();
   }
   reset() {
@@ -110,6 +137,7 @@ export class Police {
       blockT: 0,
       bang: 0,
       known: 0,
+      beat: '', // what the patrol about is doing: camp, cruise, plain
       wave: 0, // which group this is, in a "Shake them" event
       rest: 0, // before the next one
       met: true, // it has seen you
@@ -127,7 +155,7 @@ export class Police {
     if (this.state !== 'calm') this.camp.E.P.intensity?.(0.6);
     this.wire.finish('end');
     this.reset();
-    this.wait = max(this.wait, 14);
+    this.wait = max(this.wait, BEAT.first);
   }
   set on(v) {
     this.enabled = v;
@@ -157,7 +185,7 @@ export class Police {
   unit(kind) {
     let u = this.units.find(x => x.kind === kind && !x.busy);
     if (u) return u;
-    if (this.units.filter(x => x.kind === kind).length >= (kind ? 3 : 5)) return null;
+    if (this.units.filter(x => x.kind === kind).length >= FORCE[kind].most) return null;
     const { E } = this.camp,
       ty = E.squad()[kind],
       car = ty.make();
@@ -172,6 +200,7 @@ export class Police {
       update: p => {
         p.siren = u.siren;
         p.flash = u.flash ?? 1;
+        if (u.t.on && u.t.parked) p.brake = 0; // standing there with the engine off
         car.update(p);
       },
     };
@@ -185,13 +214,14 @@ export class Police {
   spec(kind) {
     const st = this.camp.career.state,
       me = specOf(st.current || 'tsubame', st.cars[st.current]?.parts),
-      own = specOf(kind ? 'suisei' : 'royale', kind ? { power: 1, tyres: 1, brakes: 1 } : { tyres: 1 }),
+      F = FORCE[kind],
+      own = specOf(F.like, F.parts),
       mix = (a, b) => a ** 0.5 * b ** 0.5,
       spec = { ...own };
-    spec.power = mix(me.power / me.mass, own.power / own.mass) * own.mass * (kind ? 1 : 0.94);
-    spec.grip = mix(me.grip, own.grip) * (kind ? 0.98 : 0.94);
+    spec.power = mix(me.power / me.mass, own.power / own.mass) * own.mass * F.power;
+    spec.grip = mix(me.grip, own.grip) * F.grip;
     spec.brake = mix(me.brake, own.brake);
-    const top = (mix(me.gears.at(-1), own.gears.at(-1)) / own.gears.at(-1)) * (kind ? 1 : 0.96);
+    const top = (mix(me.gears.at(-1), own.gears.at(-1)) / own.gears.at(-1)) * F.top;
     spec.gears = own.gears.map(g => g * top);
     return spec;
   }
@@ -227,7 +257,8 @@ export class Police {
     u.lit = 1;
     u.still = false;
     h.set(this.spec(u.kind));
-    h.skill = u.kind ? 0.94 : 0.76 + 0.12 * random();
+    const [least, luck] = FORCE[u.kind].skill;
+    h.skill = least + (luck && luck * random());
     if (this.camp.ev?.waves && this.wave > 1) h.skill = min(1, h.skill + 0.06); // the later groups are the better drivers
     Object.assign(h.order, { mode: 'chase', t: this.T, ds: -9, dl: 0, push: 0, top: 90 });
     h.join(road, s, lat, v, dir);
@@ -310,9 +341,9 @@ export class Police {
     if (this.state === 'calm' && !this.units.some(u => u.busy)) {
       // nobody about: next to nothing to do
       if (!this.due) return;
-      if (this.reported(dt)) return;
+      this.reported(dt);
       if ((this.wait -= dt) > 0) return;
-      this.wait = 1.5;
+      this.wait = 1.5; // no room just here: try again in a moment
       this.sendPatrol();
       return;
     }
@@ -340,7 +371,9 @@ export class Police {
       const w = sin(this.time * 2 * PI * f + u.phase);
       u.siren = u.glow < 0.02 ? 0 : sg(w) * u.glow * (this.gentle ? 0.45 + 0.15 * abs(w) : 0.18 + 0.82 * abs(w));
       if (u.h.out && u.siren < 0) u.siren = 0; // put out: one half of its bar is dark, the other still turns
-      u.flash = u.glow > 0.5 && !this.gentle ? 1 + 0.45 * sin(this.time * 2 * PI * 1.4 + u.phase) : 1;
+      // waiting at the kerb it is dark: nobody parks a speed check with its headlamps on
+      const wait = u === this.patrol && u.t.on && u.t.parked;
+      u.flash = wait ? 0.06 : u.glow > 0.5 && !this.gentle ? 1 + 0.45 * sin(this.time * 2 * PI * 1.4 + u.phase) : 1;
       const h = u.h;
       if (h.on && u.glow > 0.05 && h.gap < best) {
         best = h.gap;
@@ -357,26 +390,23 @@ export class Police {
     }
   }
 
-  /** No patrol about, but three cars run into within half a minute: somebody rings the police, and they come looking */
+  /** Three cars run into within half a minute: somebody rings the police, and the next patrol is out sooner. It still has to see you do something */
   reported(dt) {
     const { camp } = this;
     this.since += dt;
     if (this.since > 30) this.crimes = 0;
     const hit = camp.hitCar > 3.2 && (this.crimes === 0 || this.since > 0.8);
     camp.hitCar = 0;
-    if (!hit) return false;
+    if (!hit) return;
     this.crimes++;
     this.since = 0;
-    if (this.crimes < 3) return false;
-    aimAt(camp, this.T);
-    this.reinforce(0);
-    if (!this.units.some(u => u.busy)) return false; // no room for one here: the next knock
+    if (this.crimes < 3) return;
     this.crimes = 0;
-    this.start(1);
-    this.met = false; // on the way, and told where you are
-    this.call = 2.5;
-    this.why = 'Someone called the police';
-    return true;
+    if (this.wait > 8) {
+      this.wait = max(8, this.wait - BEAT.call);
+      camp.E.P.sfx?.('radio', 0.35);
+      camp.E.pop('Someone called the police. They will come and look', 'warn');
+    }
   }
 
   // ---------- patrol ----------
@@ -387,31 +417,58 @@ export class Police {
     const { camp } = this,
       { S, traffic } = camp.E,
       b = camp.body,
-      u = this.unit(0);
-    if (!u || camp.ramps.on) return;
-    if (town(S.di) === DOWN) {
+      dice = random(),
+      down = town(S.di) === DOWN,
+      fast = !down && camp.E.defs[S.di].kind !== 'street';
+    let beat = dice < ROUND.camp ? 'camp' : dice < ROUND.camp + ROUND.cruise || !fast ? 'cruise' : 'plain';
+    if (camp.ramps.on) return;
+    const u = this.unit(beat === 'plain' ? 3 : 0);
+    if (!u) return;
+    if (down) {
       const t = u.t;
       this.enlist(u, 'chuo', 0, 0, -5.4, 1, 11);
       t.on = false;
       if (!citySpawn(t, camp, traffic)) return this.dismiss(u);
+      if (beat === 'camp') {
+        // in at the kerb where he is, well clear of the crossings, with nobody just behind him
+        const lat = -KERB * t.dir;
+        if (
+          ROAD[t.road].cross.some(c => abs(c.s - t.s) < 42) ||
+          traffic.some(o => o !== t && o.on && o.road === t.road && abs(o.lat - lat) < 3 && abs(o.s - t.s) < 24)
+        )
+          beat = 'cruise';
+        else {
+          Object.assign(t, { own: 0, v: 0, lane: lat, lat, parked: true });
+          t.cs = undefined; // js/city.js takes it from where it stands
+        }
+      }
     } else {
       const face = cos(b.psi) < 0 ? -1 : 1,
         s = b.s + face * (300 + random() * 110),
         L = ROAD[camp.road].len;
       if (s < TUN + 40 || s > L - TUN - 40) return;
-      const parked = random() < 0.4,
-        dir = random() < 0.65 ? face : -face,
-        lane = parked ? -6.85 * dir : -5.4 * dir;
+      const parked = beat === 'camp',
+        dir = parked || beat === 'plain' ? face : random() < 0.65 ? face : -face,
+        lane = parked ? -KERB * dir : -5.4 * dir;
       if (traffic.some(o => o.on && abs(o.s - s) < 22 && abs(o.lat - lane) < 1.8)) return;
-      this.enlist(u, camp.road, s, lane, lane, dir, parked ? 0 : 11.5);
+      if (parked && !this.room(s)) return;
+      this.enlist(u, camp.road, s, lane, lane, dir, parked ? 0 : beat === 'plain' ? 19 : 11.5);
       u.t.parked = parked;
     }
+    this.beat = beat;
     this.patrol = u;
     this.over = this.wrong = this.known = 0;
     if (this.fitted('scanner')) {
       camp.E.P.sfx?.('radio', 0.35);
       camp.E.pop('Scanner: a patrol is about', 'skill');
     }
+  }
+  /** Nothing else at the kerb there: the mouth of a slip road, or somebody just off one */
+  room(s) {
+    return (
+      !SITES.some(x => x.ring === this.camp.road && s > x.at - 130 && s < x.at + 160) &&
+      !this.camp.ramps.kerb().some(o => abs(o.s - s) < 40)
+    );
   }
   /** Is anything going on that an officer in this car would mind? */
   watch(dt) {
@@ -424,13 +481,11 @@ export class Police {
     if (!t.on || !this.due) {
       this.dismiss(u);
       this.patrol = null;
-      this.wait = 12 + random() * 22;
+      this.wait = BEAT.gap[0] + random() * BEAT.gap[1];
       return;
     }
     const kmh = b.speed * 3.6;
-    this.over = kmh > LIMITS[town(S.di)][1] ? this.over + dt : max(0, this.over - dt);
-    this.wrong = b.lat * cos(b.psi) > 1.6 && abs(cos(b.psi)) > 0.8 && kmh > 50 ? this.wrong + dt : 0;
-    if (camp.hitCar > 3.2) this.bang = 0.6;
+    if (camp.hitCar > CRASH) this.bang = 0.6;
     this.bang = max(0, this.bang - dt);
     if ((this.look -= dt) > 0 && !(t.stun > 0)) return;
     this.look = 0.15;
@@ -438,25 +493,34 @@ export class Police {
     const seen = loud(camp.career.mods());
     const road = town(S.di) === DOWN ? t.road : camp.road,
       dim = camp.blackout.shows(), // your own lamps off: he has to be nearer
-      far = (this.over > 0.7 || this.bang > 0 ? 95 : 60) * dim;
+      // he sees what is in front of him, and in his mirrors only what is close. A speed check looks both ways
+      ahead = road !== camp.road || t.parked || (b.s - t.s) * t.dir > -8,
+      see = far => sight(camp.road, b.s, b.lat, road, t.s, t.lat, (ahead ? far : min(far, BEHIND)) * dim),
+      watched = see(CHECKED),
+      // only what he sees counts: brake before he has you in view, and there was nothing. In a zone the speed is asked for
+      quick = watched && kmh > LIMITS[town(S.di)][1] && !camp.zones?.judge.run,
+      across = watched && b.lat * cos(b.psi) > 1.6 && abs(cos(b.psi)) > 0.8 && kmh > 50;
+    this.over = quick ? this.over + 0.15 : max(0, this.over - 0.3);
+    this.wrong = across ? this.wrong + 0.15 : 0;
     this.unlit = !camp.blackout.lamps && camp.blackout.dark < 0.5 && kmh > 20 ? this.unlit + 0.15 : 0;
     // hidden parts: he has to have you in view for a moment, from further the louder they are
     this.known =
       seen && sight(camp.road, b.s, b.lat, road, t.s, t.lat, 10 + 8 * min(5, seen)) ? this.known + 0.15 : max(0, this.known - 0.15);
     if (this.known > 1.8) return this.pursue('That car is not road legal');
-    if (!(this.over > 0.7 || this.wrong > 1.8 || this.bang > 0 || this.unlit > 1.5) || !sight(camp.road, b.s, b.lat, road, t.s, t.lat, far))
-      return;
-    if (this.bang > 0) return this.pursue('You hit a car');
+    if (this.bang > 0 && watched) return this.pursue('You hit a car');
     if (this.over > 0.7)
       return this.pursue(`${Math.round(kmh)} in a ${LIMITS[town(S.di)][0]} zone`, kmh > LIMITS[town(S.di)][1] * 1.6 ? 2 : 1);
     if (this.wrong > 1.8) return this.pursue('Wrong side of the road');
-    this.warn('No lights on'); // the one thing he only flashes at you for
+    if (this.unlit > 1.5 && see(60)) this.warn('No lights on'); // the one thing he only flashes at you for
   }
   /** No words first: lamps, siren and after you, and he has already called for another */
   pursue(why, heat = 1) {
+    const { beat } = this;
+    this.patrol.t.parked = false;
     this.wake(this.patrol);
     this.camp.E.P.sfx?.('chirp');
-    this.start(heat);
+    this.start(heat, beat);
+    if (beat === 'plain') this.camp.E.pop('Unmarked police car', 'warn');
     this.why = why;
     this.call = 2.5;
   }
@@ -467,6 +531,7 @@ export class Police {
     this.age = 0;
     this.calmT = 0;
     this.tooFar = 0;
+    this.patrol.t.parked = false;
     this.wake(this.patrol);
     this.patrol.h.order.ds = -13;
     P.sfx?.('chirp');
@@ -494,7 +559,7 @@ export class Police {
       camp.E.P.sfx?.('radio', 0.5);
       camp.E.pop('Let off with a warning', 'good');
       this.wire.tell('calm');
-      return this.quiet(55);
+      return this.quiet(BEAT.warned);
     }
     if (this.age > WARN) {
       if (h.gap > 260 && !h.sees) return this.quiet(40);
@@ -505,6 +570,7 @@ export class Police {
   quiet(wait) {
     this.wire.finish('end');
     this.camp.heli.going = true;
+    this.camp.tools.calm();
     this.state = 'calm';
     this.heat = 0;
     this.patrol = null;
@@ -513,7 +579,8 @@ export class Police {
   }
 
   // ---------- chase ----------
-  start(heat) {
+  /** beat: what the car that saw you was doing, if one did */
+  start(heat, beat = '') {
     const { P } = this.camp.E;
     this.state = 'chase';
     this.heat = heat;
@@ -528,7 +595,7 @@ export class Police {
     P.sfx?.('radio');
     P.intensity?.(0.62 + 0.09 * heat);
     if (this.wave > 1) this.wire.next(heat, this.wave, this.camp.ev?.waves);
-    else this.wire.begin(heat);
+    else this.wire.begin(heat, beat);
   }
   chase(dt) {
     const { camp, T } = this,
@@ -585,6 +652,7 @@ export class Police {
       if (!u.still) n++;
     }
     if (camp.heli.lit && camp.heli.after === 'player') seen = true;
+    if (camp.tools.tag > 0) seen = true; // their tracker is on the car
     if (camp.hitCar > 3.2) this.points += seen ? 5 : 0;
     if (camp.hitCar > 3.2 && seen) this.wire.tell('crash', camp.hitCar);
     this.near = near;
@@ -620,8 +688,8 @@ export class Police {
     this.command(seen, b);
     if (seen && n < (camp.ev ? need.cars : PACK[this.heat]) && (this.call -= dt) <= 0) {
       this.call = show ? 2 + random() * 2 : camp.ev ? 5 + random() * 4 : 2.5 + random() * 2.5;
-      const swift = this.units.filter(u => u.busy && u.kind === 1).length;
-      this.reinforce(swift < (camp.ev ? this.heat - 2 : SWIFT[this.heat]) ? 1 : 0);
+      const about = kind => this.units.filter(u => u.busy && u.kind === kind).length;
+      this.reinforce(!camp.ev && about(2) < SPECIAL[this.heat] ? 2 : about(1) < (camp.ev ? this.heat - 2 : SWIFT[this.heat]) ? 1 : 0);
     }
     if (this.heat >= 3 && S.di < DOWN && seen && !this.block && b.speed > 22 && (this.blockT -= dt) <= 0) this.barricade();
     if (this.block) this.passBlock();
@@ -693,7 +761,7 @@ export class Police {
       }
       o.mode = 'chase';
       o.t = this.T;
-      o.top = top + (u.kind ? 6 : 0);
+      o.top = top + FORCE[u.kind].more;
       if (held) {
         o.ds = BOX[i % 4][0] - (u.kind ? 0.1 : 0);
         o.dl = BOX[i % 4][1];
@@ -823,7 +891,7 @@ export class Police {
     camp.E.pop(`You got away  +¥${pay.cash.toLocaleString('en')}  +${pay.fans} fans`, 'cash');
     this.wire.finish('away', this.heat, pay.cash);
     camp.save();
-    this.quiet(25);
+    this.quiet(BEAT.won);
   }
   caught() {
     const { camp } = this,
@@ -843,7 +911,7 @@ export class Police {
     camp.dropSkill();
     this.wire.finish('caught', heat, fine);
     camp.save();
-    this.quiet(75);
+    this.quiet(BEAT.lost);
     camp.E.pulled?.({ fine, heat, hot: more > 1, report: camp.chase?.last });
   }
 
@@ -901,6 +969,11 @@ export class Police {
       o.text = 'Get moving';
       o.sub = '';
       o.k = this.slow / HELD;
+    } else if (this.camp.tools.locking) {
+      o.state = 'lock';
+      o.text = 'Engine lock';
+      o.sub = 'Get out of its line';
+      o.k = this.camp.tools.locking;
     } else if (this.unseen > 0.35) {
       o.state = this.hid ? 'hide' : 'lose';
       o.text = this.hid ? 'Hiding' : 'Losing them';
@@ -910,7 +983,10 @@ export class Police {
       o.state = 'chase';
       o.text = this.rest > 0 ? 'Next group coming' : 'Police chase';
       if (this.age > 6 && this.why) this.why = '';
-      o.sub = this.why || (this.camp.blackout.dark > 0.6 && this.camp.blackout.lamps && !group ? 'Lights off to hide' : group);
+      o.sub =
+        this.camp.tools.tag > 0
+          ? `Tracker, ${Math.ceil(this.camp.tools.tag)} s`
+          : this.why || (this.camp.blackout.dark > 0.6 && this.camp.blackout.lamps && !group ? 'Lights off to hide' : group);
       o.k = 0;
     }
     return o;
@@ -948,7 +1024,7 @@ export class Police {
       const d = max(4, h.gap),
         close = this.wasGap === undefined || this.wasU !== u ? 0 : clamp((this.wasGap - h.gap) / max(0.008, S.t - this.wasAt), -40, 40);
       s.vol = clamp(1.15 - d / 170, 0, 1) ** 2 * (S.tun > 0.5 ? 1.15 : 1);
-      s.kind = u.kind; // the Interceptor has a siren of its own
+      s.kind = u.kind === 1 || u.kind === 2 ? 1 : 0; // the quick ones have a siren of their own
       s.pan = clamp((p.x * cos(a) + p.z * sin(a)) / (d + 6), -0.85, 0.85);
       s.pitch = 1 + close / 340;
       if (S.t !== this.wasAt || this.wasU !== u) {

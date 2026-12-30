@@ -1,23 +1,26 @@
 # State
 
-Last updated 29 December 2026.
+Last updated 30 December 2026.
 
 Repository: https://github.com/KiwiHazards/mayonaka-drive (public), default branch `main`.
 
 ## Live
-Since 29 December 2026 the website also has tasks 46 to 52 and, from the same day, the slip road fix, the police radio and chase report (task 54 part A), cars as records with the dealer in groups (task 53 part A) and the first road of the big map, the Chuo Expressway (task 45 part A). None of it has been judged by a person for feel, sound or frame rate.
+Since 29 December 2026 the website also has tasks 46 to 52 and, from the same day, the slip road fix, the police radio and chase report (task 54 part A), cars as records with the dealer in groups (task 53 part A) and the first road of the big map, the Chuo Expressway (task 45 part A). Since 30 December it also has fewer police chases, two new police cars, their tools and the police garage. Since the evening of the 29th it also has six more cars and two rivals (task 53 parts B and C), bounty and the wanted board (task 54 part B) and the Wangan line (task 45 part C). None of it has been judged by a person for feel, sound or frame rate.
 
 Website, https://kiwihazards.github.io/mayonaka-drive/ (what is on `main`): since 24 December 2026 with film replays, night taxi, one save on every device, takedowns, custom paint, cars that remember, the mystery rival, your own keys, last train, slide boost, the gutter trick, pick your own way, seasons, jump into traffic, the second car meet and follow the sound (the owner has listened to its engine and likes it). Nothing else here has been judged by a person for feel, sound or frame rate.
 
 Two artifacts are called "Mayonaka drive: Tokyo", one in each of the owner's accounts. A Claude session reaches only the one of its own account; the other answers "not found".
-- https://claude.ai/artifact/GJPEsApWwxb2zoU4AJbgwU (slug `7be66de6-1979-4d86-8b72-dff940cf1113`, private to its owner). Version `1798577692-d073`, updated on 29 December 2026 at 20:54 UTC at the owner's word: the game at commit e20f47f of the branch `claude/festive-rubin-7bjxoy`, which is ahead of the website: sixteen cars (task 53 parts B and C), bounty and the wanted board (task 54 part B) and the Wangan line (task 45 part C) besides what `main` has. 49 files were sent, none removed. Before that it held version `1798571240-891f`, level with the website. To update it: `git diff --name-status <commit it holds> HEAD -- index.html '*.css' js styles thumb.png vendor`, send what changed with `publish_files` in patch mode and name deleted files in `remove`.
+- https://claude.ai/artifact/GJPEsApWwxb2zoU4AJbgwU (slug `7be66de6-1979-4d86-8b72-dff940cf1113`, private to its owner). Version `1798577692-d073`, updated on 29 December 2026 at 20:54 UTC at the owner's word: the game at commit e20f47f of the branch `claude/festive-rubin-7bjxoy`, now in `main` (it lacks the sound fix, commit ee9dd44): sixteen cars (task 53 parts B and C), bounty and the wanted board (task 54 part B) and the Wangan line (task 45 part C) besides what `main` had then. 49 files were sent, none removed. Before that it held version `1798571240-891f`, level with the website. To update it: `git diff --name-status <commit it holds> HEAD -- index.html '*.css' js styles thumb.png vendor`, send what changed with `publish_files` in patch mode and name deleted files in `remove`.
 - https://claude.ai/artifact/WRfDi1CqaMZNJMfxJpdX91 (public). Version `1798133426-84b4`: the game at commit 565ea0f, the YY and ZZ cars included. Not updated since: the sessions of 29 December could not reach it.
 Newest part: lessons and How to play, a clean screen while driving, the race map, reversing, hitboxes and walls. Drifting is new too: the handbrake turns the car for as long as it is held (90s and 180s), slides hold at 25 to 50 degrees and swing over, all in `swing` and `loosen` in js/drive.js, checked by `tools/slides.mjs`. While no slide is on, the physics are bit for bit what they were. Its feel has not been judged by hand. Before that: start-up screens (HZRDS Studios, Chameleon Camps, autosave notice, start screen), save account, autosave icon, FPS counter. Start-up smoothness and its sounds have not been judged on real hardware.
 
 
 
+## Joined, 30 December 2026
+`main` as of commit 072037a (fewer chases, the police garage, the sound that broke off, Follow the sound) is merged into the branch `claude/festive-rubin-7bjxoy`, which has besides it the hot pursuit races (task 54 part C) and the three imports (task 53 part D); those two are not on `main`. Run with everything in: `tools/check.sh quick`, casual 0.0 in 18 frames, Node car (19 cars, 335 checks), chase, patrol, force, city, legend, soundload, wanted, messages, takedown, rewind, replay, seasons, stamps, nightly, lot, cups, places, net, history, meetsave; in the game `page/pursuitrace.js PART=rules`, `page/chase.js PART=flow`, `page/police.js WHAT=notice`, `page/force.js PART=tools` and `cars`, `page/rewind.js PART=exact ONLY=pursuit`, `page/wanted.js PART=flow`. The wanted test looked for tonight's line, which is only there on some dates: it now runs on a fixed one. A pursuit race has its own police (js/hotrace.js): the new Pursuit Special, unmarked car, tracker and engine lock are not in it.
+
 ## Hot pursuit races (task 54 part C)
-Joined on 30 December 2026 (session branch only, not on `main`). Run on the joined build: `tools/check.sh quick`, `FAST=1 node tools/car.mjs` (19 cars, 335 checks, 0 failed), Node patrol, chase, wanted, messages, takedown, rewind, replay, seasons, legend, nightly, dawn, stamps, lot, cups, ghost, places, net; `page/pursuitrace.js PART=rules` (all ok), `page/chase.js PART=flow` (0 failed), `page/rewind.js PART=exact ONLY=pursuit TIMES=5` (all passed), casual mode 18 pictures at 0.0. Two things were put right in tests at the join: tools/patrol.mjs took every event with `late` for its own pack of seven (it failed on the live build already), and the rules test wanted a pulled-over rival under 0.5 m/s after six seconds, where the joined build has 0.9 (nose to tail with the police car they creep on; under 0.5 after eight). `node tools/notes.mjs` prints 1 WRONG ("money, fans and medals as without them"), as it does on the live build: not looked into. Not run on the joined build: the rates, and everything the list below says was not run.
+Joined on 30 December 2026 (session branch only). Run on the joined build: `tools/check.sh quick`, `FAST=1 node tools/car.mjs` (19 cars, 335 checks, 0 failed), Node patrol, chase, wanted, messages, takedown, rewind, replay, seasons, legend, nightly, dawn, stamps, lot, cups, ghost, places, net; `page/pursuitrace.js PART=rules` (all ok), `page/chase.js PART=flow` (0 failed), `page/rewind.js PART=exact ONLY=pursuit TIMES=5` (all passed), casual mode 18 pictures at 0.0. Two things were put right in tests at the join: tools/patrol.mjs took every event with `late` for its own pack of seven (it failed on the live build already), and the rules test wanted a pulled-over rival under 0.5 m/s after six seconds, where the joined build has 0.9 (nose to tail with the police car they creep on; under 0.5 after eight). `node tools/notes.mjs` prints 1 WRONG ("money, fans and medals as without them"), as it does on the live build: not looked into. Not run on the joined build: the rates, and everything the list below says was not run.
 
 - **Six events of a new kind, `pursuit` 逃走**, in chapters 2 to 5, beside the story (`late`: they count for nothing else). A loop race with four or five rivals, run by `race` in js/campaign.js as any other; js/hotrace.js adds the police (`camp.hot`). All on the ring: the two downtown ones of the plan were left out.
 - **The police join** after a set distance from behind you, or stand parked at the kerb with lamps off and wake as the first car goes by. "Police. They are after all of you". Heat rises with time up to the event's cap (2 to 4); more heat, more cars (one, two, three, four).
@@ -32,7 +35,7 @@ Joined on 30 December 2026 (session branch only, not on `main`). Run on the join
 
 ## The three imports and a rival (task 53, part D)
 
-Joined on 30 December 2026 (session branch only, not on `main`). Run on the joined build: `tools/check.sh quick` (16846 slide checks, physics identical), `FAST=1 node tools/car.mjs` (19 cars, 335 checks, 0 failed), Node lot, wanted, messages, history, meetsave, stamps, cups, chase, places, net, zones, cats, seasons, legend, sell 200, slips 300, dyno, nightly; `tools/car.mjs browser falkner tempesta` (16 of 16), `tools/dealer.mjs 390 844`, casual mode 18 pictures at 0.0. At the join the police radio named the Falkner "93": `modelWord` in js/police-radio.js now gives the maker where the model is a number. Not run on the joined build: everything the report below lists as not run, and the page tests of the meets and cabins.
+Joined on 30 December 2026 (session branch only). Run on the joined build: `tools/check.sh quick` (16846 slide checks, physics identical), `FAST=1 node tools/car.mjs` (19 cars, 335 checks, 0 failed), Node lot, wanted, messages, history, meetsave, stamps, cups, chase, places, net, zones, cats, seasons, legend, sell 200, slips 300, dyno, nightly; `tools/car.mjs browser falkner tempesta` (16 of 16), `tools/dealer.mjs 390 844`, casual mode 18 pictures at 0.0. At the join the police radio named the Falkner "93": `modelWord` in js/police-radio.js now gives the maker where the model is a number. Not run on the joined build: everything the report below lists as not run, and the page tests of the meets and cabins.
 
 The dealer has a third group, Imports 輸入車, with three cars from makers that do not exist. Each has its own body, wheels,
 cabin, engine swap, car book page, voice and one event that only it may enter (at the very end of EVENTS, needed for nothing).
@@ -63,6 +66,131 @@ cabin, engine swap, car book page, voice and one event that only it may enter (a
   js/cup-faces.js, lines at the meets, three lines as a car's old owner and one at dawn.
 - Left out: the Tempesta's doors do not open (see "What is left"). "Three found on the road" (no barn find of these cars).
 - The page's description in index.html now counts nineteen cars.
+
+## Fewer chases, faster police (29 December 2026, asked for by the owner)
+In `main`, and so on the website, since 30 December 2026. Not in the artifacts yet.
+**Fewer chases** (js/police.js). A chase now needs an officer who sees you. A patrol is about every two minutes or so: half of them are speed checks standing dark at the kerb, a third cruise, and on the expressways the rest are unmarked cars in the traffic. Speed counts only while you are in view (95 m ahead of them, 48 m in their mirrors, a speed check looks both ways): brake in time and nothing happens. Small knocks no longer count, 6 m/s does. Three hard knocks no longer bring a chase out of nowhere, only the next patrol 80 s sooner. After a chase it is quiet for 200 s (won) or 260 s (fined); it was 25 and 75. "Shake them" and night patrols keep their rules, times and pay.
+Automatic driver, 30 minutes on the ring and 30 downtown on each build: 16 chases before, 2 now. It averages 70 km/h, so somebody who drives flat out will meet more.
+**New police cars** (js/squad-fast.js). Pursuit Special 特別追跡車: a low black and white wedge, one from heat 4, two at heat 5. Unmarked car 覆面: a plain dark saloon, a red lamp comes up on its roof.
+**New tools.** For them: a tracker from heat 4 (they know where you are for 9 s, a jammer kills it) and an engine lock at heat 5 (1.7 s dead ahead of a Special and your engine stalls for 1.6 s; the Heat box warns you). For you on night patrols: engine lock and tracker, so two of five go in the boot.
+**Police garage** 警察車庫 (js/force.js, js/force-ui.js), on the card of every night patrol. The Unmarked car opens after two patrols with a medal, the Pursuit Special after three. Four upgrades with three steps each, 13,150,000 in all: engine, tyres and brakes, ram bar, radio and tools. 0 to 100 km/h stock and fully upgraded: Interceptor 4.6 and 4.0 s, Unmarked 4.3 and 3.7, Special 3.1 and 2.7. Saved as `state.force`, only once there is something in it.
+- Checked: casual 0.0 in 18 frames, physics identical, `check.sh quick`, keys, saves, `tools/force.mjs`, `tools/chase.mjs`, `page/force.js` (all parts, menu also at both phone sizes), police notice, state and soak, chase flow and fit, blackout rules, takedown and rewind rules, hull, patrols with the default car against the build before (patrol1: 15 of 16 won, 17 to 36 s; before 16 of 16, 16 to 40 s), draw calls (581 at most, without any police on the road).
+- Escapes on the ring, quick driver, six runs each within 120 s: heat 4 was 3 away and 3 caught, now 4 away, none caught, 2 still running; heat 5 was 3, 2 and 1, now 3, 0 and 3. Too few to say more than "about as hard".
+- `tools/patrol.mjs` says BAD at "seven, one after another" and at the pay of fubuki1 (1,610,000 of 1,720,000). Both are so on `main` without this work; not looked into. `tools/city.mjs` had stopped with an error since jump into traffic and works again.
+- In one soak in four or so, a spinning police car stood about 0.1 s inside the player's.
+- Open, and so on `main` without this work: in some soaks a police car goes over the wall line at its edge for a second or more (worst seen on `main`: Shinjuku, s 1770 to 1800, lat to -12.8 of 8.2). `page/police.js WHAT=soak` now says who and where. Perhaps the slip roads' mouths; not looked into.
+- Not checked by a person: how often it feels, whether a speed check is seen in time, the new cars in a real chase, sound, real frame rate.
+
+## The sound that crackled and broke off
+Reported by the owner: glitches from the speaker, then no sound at all. Every note, drum hit and effect left its parts in the audio
+graph after it had rung out, until the browser cleared its memory. The tune alone went from 0.17 to 0.57 of a processor core within
+80 seconds. Now each sound is taken off the desk when its last source ends (`once` and `own` in js/music.js) and the work stays at
+0.15. The sound itself is the same to within 0.0008. Also new: `watch` starts the sound again, every two seconds at most, when it has
+stopped or its clock stands still, without waiting for a touch or a key.
+- Checked: `tools/soundload.mjs` (fails on the build before), `watch` with a stopped and a frozen clock, band.mjs, radio.mjs, keymap.mjs, check.sh quick and keys, the sound files of radio.js and chase.js.
+- Not checked: a real loudspeaker or phone. The complete cut was not reproduced here, only the growing work that leads to crackling.
+
+## Three more new cars and a rival (task 53, part C)
+
+Harbour Motors sells three more new cars. Each has its own body, wheels, cabin, engine swap, car book page and one event that
+only it may enter (at the end of EVENTS, `beside` and `late`: needed for nothing).
+
+| Car | What | Class, rating | Price | From | Lap, average driver | Voice | Event |
+|---|---|---|---|---|---|---|---|
+| Kitano Inazuma 4WD 北野イナズマ4WD (`inazuma`, 14) | short rally saloon, box arches, mud flaps, two yellow lamps on the bumper, a flap on the roof, four-wheel drive | B 554 | ¥4,300,000 | chapter 3 | 114.4 s (Suisei, best of B: 106.1) | `four` | `inazuma1` Special stage: up the pass in the rain against the clock |
+| Ginza Miyabi GT 銀座 雅 GT (`miyabi`, 15) | long, low, heavy twin-turbo grand tourer, no pillar between the side windows, two colours, rear drive | B 585 | ¥6,400,000 | chapter 4 | 114.1 s | `six` | `miyabi1` Grand touring: four Miyabi, one lap of the ring from Shinjuku |
+| Hayama Yadokari 葉山ヤドカリ (`yadokari`, 16) | lowered one-box van, engine under the seats, driver over the front wheels, rear drive | C 387 | ¥1,120,000 | chapter 2 | 125.6 s (Kagero, best of C: 117.2) | `triple` | `yadokari1` Shell game: a drift on the bridge |
+
+- The Inazuma is the wet and winter car: 162 kW, 1,190 kg, grip 1.2, four-wheel drive, only 226 km/h. Its tail lamps are red
+  outlines with the small lamps inside, its wheels six gold spokes. Cabin: three more dials in a pod, a trip meter, bucket seats.
+- The Miyabi is the expressway car: 206 kW, 1,560 kg, 282 km/h, `steer` 0.9. Six small lamps in a band of dark glass across
+  the nose, three red lines across the tail, disc wheels. Cabin: a band of dark glass with light bars across the dashboard,
+  ten sliders, a telephone, buttoned velour. Its ride counts as soft and comfortable for the taxi.
+- The Yadokari is the drift van: 132 kW, 1,160 kg, `slide` 1, 1.78 m tall and 1.6 m wide. Two square lamps a side in a black
+  mask, tall tail lamps beside the rear glass, a round window in the blind side, a sunset stripe, a ladder, steel wheels in
+  the body's colour. Cabin: an upright dashboard close under the screen, a big thin wheel, the gear lever on the column, a
+  bead seat cover, a futon and a board in the back. Its record has `tall: 0.3`: the outside cameras look that much higher.
+- No voice of `UNHEARD` was used (flat6, v8 and v12 are still without a car). The swaps: Inazuma `four`, Miyabi `vee`,
+  Yadokari `rotary`.
+- Chiaki Mikage 御影千秋 (`chiaki`, crew Velvet Hour) drives a tuned Miyabi GT (rated A 696). She is in no event: `from: 4` on
+  her row puts her out on the loop for highway battles in chapters 4 and 5, at the car meets, among those who offer pink
+  slips, and she writes messages with a rematch on the Shinjuku expressway. She has a portrait in js/cup-faces.js, lines at
+  the meets, three lines as a car's old owner and one at dawn.
+- Left out: "three found on the road" (no barn find of these cars). The Miyabi's event is on the ring, not on the Chuo
+  Expressway.
+
+## The Wangan line (task 45, part C)
+- The Wangan line (湾岸線, `di` 7, road `wangan`, js/wangan.js) is the first new place of the big map: 14.5 km from Tokyo
+  Bay towards Yokohama, 13.9 km of it open, three lanes each way (20.3 m between the walls), bends of 1500 m and wider,
+  4 % at the steepest. Free roam and its own events only, campaign only, never in casual mode.
+- **Out:** on the Tokyo Bay boulevard the kerb lane opens into an exit at s 2103 (gore at 2212), just before the tunnel,
+  announced by two boards (湾岸線 横浜, at s 1853 and 2088) and one at the gore. The slip road is 387 m and goes into
+  the hill through a portal of its own beside the tunnel's; its bend (radius 90 m, good for about 100 km/h) is covered
+  from 110 to 283 m, and the change of world happens in the middle of the cover. It joins the Wangan's kerb lane at
+  s 590. No fade, no teleport.
+- The exit stands in the one stretch of the boulevard's kerb with room: behind the drift zone's last gate (2070) and
+  before the cat `harbour` (2245), 30 m clear of both. So its lane opens in 50 m and does not run beside the others for
+  45 m first, as the four in the city do. Nothing that existed was moved: no cat, no zone, no gate.
+- **Back:** towards Tokyo the road ends in the usual tunnel: the inner lane comes out on Tokyo Bay, the kerb lane on
+  Yasukuni-dori. Nobody enters the Wangan by tunnel. In an event the exit on the boulevard is shut by a row of blocks.
+- Along it, from the city: container port with cranes and ships (1250 to 2150), toll gate with five islands to thread
+  (2330), airport with hangars, tower, terminal, aircraft on the apron and four coming in across the road (3100 to 4750),
+  the tunnel under the fairway with two rows of lamps every 11 m (5330 to 6520, no barrier in it), the works with columns,
+  tanks, chimneys, two flares and two pipe bridges (6750 to 8450), two cable-stayed bridges 26 m up with a low wall in
+  the middle (9443 to 10850), Yokohama across the water with its wheel (11200 to 12700), the closed exit to Daikoku
+  (12950, left), hills with houses, and the shut end (14143). Seven sign bridges, five invented firms on boards.
+- Traffic is js/fartraffic.js: lorries and buses keep to the kerb lane, nobody changes lane in the toll gate, a queue at
+  the shut end.
+- To do there: three speed traps at the end of `TRAPS` (`trap-haneda` s 3600, `trap-tube` s 5925, `trap-span` s 10150),
+  and two events at the end of `EVENTS`, both `beside`, `late` and `far`: `wangan1` "Under the fairway" (chapter 3, class A
+  or lower, 5820 m in light traffic, pays 1.95 M) and `wangan2` "Top end" (chapter 4, any class, 6200 m of empty road,
+  pays 3.56 M). The top speed run is a timed run on an empty road, not a new kind of event. Par times come from
+  `career.parFn`.
+- Rewind is off out there, in free roam and in the events ("Not on this road yet"). No police, battles, takedowns,
+  rivals, meet, garage or dealer on it.
+- The road is built in six parts on the way; meshes more than 3.3 km along the road are not drawn. When the car is put
+  where nothing stands yet (an event start), building takes 30 ms a frame instead of 3 until it does.
+- The land beside a far road faced down since part A (js/districts/far.js): turned over. The Chuo Expressway's hills
+  show now.
+- Measured (headless, software rendering, another headless browser at work on the machine most of the time):
+  draw calls 133 to 326 (limit 550), triangles 89k to 353k (limit 1.1 M); 589 geometries and 33 textures with the place
+  up against 318 and 23 without; after five visits everything of the place is given back but two shapes that every
+  visit uses again. The longest frame of building was 30 to 58 ms: see the report.
+- Left: places for part I (the coast road goes straight on behind the wall at s 14143, through the tunnel that already
+  stands there) and part D (Daikoku leaves at s 12950 on the left, where the rings and the closed sign stand).
+
+After the join the low wall in the middle of the two bridges was taken out (js/wangan.js): the guidance line sent a car facing the wrong way through it, and it stood 0.23 m from the inner lane. Nothing stands between the two ways now, as everywhere in the campaign. The plan (docs/tasks/45-map-expansion.md, part C) asks for that wall on bridges: it is the owner's to decide whether it comes back, and then js/leadline.js must learn of it (restore the `ISLE.push` line in js/wangan.js).
+
+## Bounty and the wanted board (task 54 part B)
+- **Bounty 懸賞金.** A free roam chase you get away from is worth a bounty, worked out from its report (js/wanted.js `bountyOf`): what the heat reached is worth (¥30,000 to ¥320,000), ¥300 a second times the heat for the first five minutes, ¥50,000 and ¥10,000 a heat level for every unit put out, ¥40,000 for a road block passed, ¥15,000 for spikes missed. Caught: nothing, the fine as before. An event's chase: nothing. It is fame, not money: `state.wanted` holds the total, the count and the five best chases, only once there is one. It stands under the report card (on a phone on its side, beside it) and in Records.
+- **Wanted level 手配度**, 1 to 10 from the total (table in docs/reports/54b.md). Each level gives one thing, and none of them changes a race: a sticker, the tools' second and third levels (your own, in a free roam chase only: a jammer of 12 and 15 s, a pulse of 60 and 75 m, decoys of 10 s and then two sets), a black plate frame, the paint Getaway 逃げ足 (number 14), and at level 10 the ready-made design Black and white パンダ for any car. The level starts nothing and makes nothing harder.
+- **The board 手配書** at Last Chorus: this month's ten best chases. Nine are made up from the fifteen rivals who leave messages, with their own cars; who is on it changes with the month, the sums rise with the chapter (the first place is about ¥531,000 in chapter 1 and about ¥1,180,000 in chapter 5, six per cent either way by the month). Your row is your best chase this month. Go past somebody and they leave a message about it, each of them once ever (kind `board` in js/messages.js, two lines each, never a rematch with it). Under the board: the ten levels and the switch for the plate frame.
+- **Police boxes 交番.** Two small ones, built the first time you drive downtown: Hibiya-dori 1225 (Jimbocho) and Showa-dori 660 (Akihabara), on the left pavement. One mesh each, not drawn beyond 260 m, a steady red lamp. The notice board beside each is one picture on a canvas: road safety week until wanted level 3, then your car from the side in its paint, its colour and model in words and your bounty. It is painted again only when the car, its paint or the sum changes.
+- **How to play** has two lines about it under Police.
+- **Left out:** the retired patrol car at a police auction (as agreed), and the kind "Raise your bounty by N" for tonight's list: it would change what is dealt on which day and needs the police switched on, so it is not small.
+
+## Three new cars and a rival (task 53, part B)
+
+Harbour Motors sells three more new cars. Each has its own body, wheels, cabin, engine swap, car book page and one event that
+only it may enter (at the end of EVENTS, `beside` and `late`: needed for nothing).
+
+| Car | What | Class, rating | Price | From | Lap, average driver | Voice | Event |
+|---|---|---|---|---|---|---|---|
+| Hayama Kamome 葉山カモメ (`kamome`, 11) | two-seat roadster, roof down, rear drive | D 348 | ¥680,000 | chapter 2 | 129.5 s (Tsubame, best of D: 125.9) | `four` | `kamome1` Wind in your hair: down the pass against the clock |
+| Hoshi Kirara 16V 星キララ16V (`kirara`, 12) | hot hatch, front drive | C 412 | ¥1,350,000 | chapter 2 | 123.3 s (Kagero, best of C: 117.2) | `triple` | `kirara1` Sixteen valve cup: four Kirara, two laps of closed streets |
+| Musashi Fubuki 2000 武蔵フブキ2000 (`fubuki`, 13) | boxy early seventies coupe, mirrors on the wings, rear drive | C 390 | ¥2,200,000 | chapter 3 | 125.6 s | `carb6` | `fubuki1` Old iron sideways: a drift in Roppongi |
+
+- The Kamome is the first open car: `open: true` in its spec leaves out the roof, the glass behind the screen and the lining.
+  The player's driver is the figure every car has; a rival's Kamome has the light build's driver in a pale jacket, with hair,
+  in a deeper tub with seats in the trim's colour. Rain and snow do nothing in the cabin.
+- The Fubuki's mirrors stand on the front wings (`wingMirror` in its spec) and are seen from the seat.
+- The voices `carb6` and `triple` are now in use (`UNHEARD` in js/voices.js is three shorter).
+- Isao Tachibana 橘勲 (`isao`, crew Six Throats) drives a tuned Fubuki. He is in no event: `from: 3` on his row puts him out on
+  the loop for highway battles in chapters 3 and 4, at the car meets, among those who offer pink slips, and he writes messages
+  with rematches in Roppongi. He has a portrait in js/cup-faces.js, lines at the meets, three lines as a car's old owner and
+  one at dawn.
+- Left out: "three found on the road" (no barn find of these cars), and the Kirara's lifted rear wheel as something seen (its
+  front drive and low `slide` are what the physics already has).
 
 ## Cars as records (task 53 part A)
 **Cars as records (task 53, part A).** Every car that can be bought is one record in `js/cars/<id>.js`, listed by one line in
@@ -121,6 +249,28 @@ Run on the joined build, all passing: check.sh quick (physics of the seven ident
 Two tests were changed for the join, not the game. page/chase.js stood on the brake pedal to be caught, which at rest is reverse into the car behind: it stands on the handbrake now. page/testdrive.js compared the model object before and after a drive, and clicked a dealer row without opening its group: it compares which car, and opens the group.
 
 Rewind is off on the Chuo Expressway ("Not on this road yet"): its traffic is not on the tape.
+
+Joined later the same day on the branch `claude/festive-rubin-7bjxoy`, in `main` and on the website since the evening of 29 December 2026: task 53 part B (three cars and a rival). Run with them in, all passing: check.sh quick, casual 0.0 in 18 frames, car.mjs for all thirteen (227 checks), lot, history, messages, meetsave, stamps, cups, chase, car.mjs browser for the Kamome and the Fubuki. touch.mjs passed at both phone sizes on the build that went live.
+
+Then task 54 part B (bounty, wanted levels, the board, police boxes). Run with it in, all passing: check.sh quick, casual 0.0 in 18 frames, keys and saves, touch at 390x844, wanted (123,299 checks) and its saves read back whole, car.mjs for all thirteen, lot, chase, livery, messages, meetsave, stamps, nightly, history, cups, sell 200, slips 300; in the game page/wanted.js PART=flow (50 of 50) and page/chase.js PART=flow. For the join the new rival Isao got his two lines for the board, and tools/wanted.mjs counts the cast from the people of js/messages.js instead of a fixed 15.
+
+Then task 45 part C (the Wangan line). Run with it in, all passing: check.sh quick, casual 0.0 in 18 frames, places, net, ramps, car.mjs for all thirteen, lot, chase, wanted, zones, cats, taxi, finds, stash, legend, seasons, stamps, nightly, cups, ghost; in the game page/wangan.js PART=way (out 8 of 8, back 12 of 12) and PART=events, page/far.js PART=drive (one frame of building took 163 ms with a load average of 8 and three browsers running; 43 ms when the machine was quieter), page/wanted.js PART=flow, page/zones.js PART=rules, and a still of a bridge without its wall. tools/leadline.mjs fails at the default seed with it in (two lines closer than half a car to an edge, 1.27 m at most); the build before it fails the same check at seeds 2 and 3 (5.27 m), so the weakness is older than the road and is not put right.
+
+Then task 53 part C (the Inazuma, the Miyabi, the Yadokari and the rival Chiaki). Run with them in, all passing: check.sh quick (14,185 slide checks, all sixteen cars), casual 0.0 in 18 frames, car.mjs for all sixteen (281 checks) and in the game for the Yadokari and the Miyabi, dealer.mjs at 390x844, lot, wanted and its saves, messages, history, meetsave, stamps, nightly, cups, chase, places, net, zones, cats, seasons, legend, slips 300, sell 200, page/wanted.js PART=flow. For the join Chiaki got her two lines for the board.
+
+Joined to `main` with the sound fix (ee9dd44) the same evening. Run on that build, all passing: check.sh quick, casual 0.0 in 18 frames against the build before, keys and saves, touch at both phone sizes, soundload; in Node wanted, places, net, ramps, chase, zones, cats, sell, cups, stamps, school (rules), taxi, radio, band, keymap, lot, messages; in the game page/wanted.js PART=flow and page/wangan.js PART=way. The merge abf48cf on that branch had dropped the four sections above and these paragraphs from this file; they are back.
+
+Not run on the first joined build: soaks, touch, the police, patrol and slip road tests in the game, the cups' and school's drives, events.js, rewind exact.
+
+The rest of that day, written while it was on the branch only (all of it is on `main` since that evening):
+
+Joined later the same day, on the branch only and not on `main`: task 53 part B (three cars and a rival). Run with them in, all passing: check.sh quick, casual 0.0 in 18 frames, car.mjs for all thirteen (227 checks), lot, history, messages, meetsave, stamps, cups, chase, car.mjs browser for the Kamome and the Fubuki. touch.mjs passed at both phone sizes on the build that went live.
+
+Then task 54 part B (bounty, wanted levels, the board, police boxes), also on the branch only. Run with it in, all passing: check.sh quick, casual 0.0 in 18 frames, keys and saves, touch at 390x844, wanted (123,299 checks) and its saves read back whole, car.mjs for all thirteen, lot, chase, livery, messages, meetsave, stamps, nightly, history, cups, sell 200, slips 300; in the game page/wanted.js PART=flow (50 of 50) and page/chase.js PART=flow. For the join the new rival Isao got his two lines for the board, and tools/wanted.mjs counts the cast from the people of js/messages.js instead of a fixed 15.
+
+Then task 45 part C (the Wangan line), on the branch only. Run with it in, all passing: check.sh quick, casual 0.0 in 18 frames, places, net, ramps, car.mjs for all thirteen, lot, chase, wanted, zones, cats, taxi, finds, stash, legend, seasons, stamps, nightly, cups, ghost; in the game page/wangan.js PART=way (out 8 of 8, back 12 of 12) and PART=events, page/far.js PART=drive (one frame of building took 163 ms with a load average of 8 and three browsers running; 43 ms when the machine was quieter), page/wanted.js PART=flow, page/zones.js PART=rules, and a still of a bridge without its wall. tools/leadline.mjs fails at the default seed with it in (two lines closer than half a car to an edge, 1.27 m at most); the build before it fails the same check at seeds 2 and 3 (5.27 m), so the weakness is older than the road and is not put right.
+
+Then task 53 part C (the Inazuma, the Miyabi, the Yadokari and the rival Chiaki), on the branch only. Run with them in, all passing: check.sh quick (14,185 slide checks, all sixteen cars), casual 0.0 in 18 frames, car.mjs for all sixteen (281 checks) and in the game for the Yadokari and the Miyabi, dealer.mjs at 390x844, lot, wanted and its saves, messages, history, meetsave, stamps, nightly, cups, chase, places, net, zones, cats, seasons, legend, slips 300, sell 200, page/wanted.js PART=flow. For the join Chiaki got her two lines for the board.
 
 Not run on the joined build: soaks, touch, the police, patrol and slip road tests in the game, the cups' and school's drives, events.js, rewind exact.
 
@@ -904,16 +1054,19 @@ Not checked by a person:
 - The roof with snow by eye in every weather; it was looked at on a clear winter night.
 
 ## Follow the sound (task 29)
-Some nights an engine is heard somewhere downtown, with no marker, circle or words on the map. It is Musashi Tonari, a silver car kept by Tetsuo Onda (Onda Engine Works, a shed on Yasukuni-dori). Followed home three times, it can be raced once.
-- When: after 3 events cleared or 15 km, after 12 s of free driving downtown. The next night comes 3 km of driving later, or at once in a new session, so nobody waits days. A night nobody follows comes back after 2 km. It never starts in an event, a job, a battle, a police chase or search, a taxi ride, a barn find scene, a car meet, a jump into traffic, the garage, the pass or the expressways, and goes home if one of those begins.
+Changed on 29 December 2026, live on the website, not in the artifacts yet (the owner asked what it was for): it now asks before anything happens. The question says what you win; "Follow it" (Enter) or "Not tonight". Unanswered for 14 s, it goes home and does not ask again for 8 km. Until you say yes the music and your own engine stay as they are and the car does not run from you. Before, it did both to anybody downtown: the music was down for 269 of 480 s of ordinary driving.
+While you follow it, a line at the top says which night, where it is ("Getting closer, on your left") and how far this one has got, with Stop. Saying yes on the first night turns Show sounds on. The cards at the shutter count the nights and name the prize. Rumours in the menu has a row for it, with "Listen for it" to call it out again.
+Some nights an engine is heard somewhere downtown, with no marker or circle on the map. It is Musashi Tonari, a silver car kept by Tetsuo Onda (Onda Engine Works, a shed on Yasukuni-dori). Followed home three times, it can be raced once.
+- When: after 3 events cleared or 15 km, after 12 s of free driving downtown. The next night comes 3 km of driving later, or at once in a new session, so nobody waits days. A night nobody follows comes back after 8 km, or when called from Rumours. It never starts in an event, a job, a battle, a police chase or search, a taxi ride, a barn find scene, a car meet, a jump into traffic, the garage, the pass or the expressways, and goes home if one of those begins.
 - Where it leads: only downtown's eight streets (no forks, slip roads or pass), so it can always be followed. Within 60 m and not behind buildings, or within 30 m, it drives off. It waits for you if you fall back.
-- Sound: a six with its own voice, loudness by the air or along the streets (whichever is louder), duller behind buildings, side by stereo, echo between walls and in tunnels. The music steps back to 0.2, rain and wind to half, and your own engine by 12 dB off the throttle and 3 dB flat out. In mono the loudness alone leads there.
-- Show sounds: a warm glow with two rings at the screen's edge, on its side, brighter and larger the nearer. Offered the first time it is heard, then in Settings. No pulsing with reduced motion.
+- Sound (the stepping back only while you follow it): a six with its own voice, loudness by the air or along the streets (whichever is louder), duller behind buildings, side by stereo, echo between walls and in tunnels. The music steps back to 0.2, rain and wind to half, and your own engine by 12 dB off the throttle and 3 dB flat out. In mono the loudness alone leads there.
+- Show sounds: a warm glow with two rings at the screen's edge, on its side, brighter and larger the nearer. On from the first night you follow it; Settings turns it off. No pulsing with reduced motion.
 - At the shutter: a few lines each night; the door is down, half up, then open with his face and name.
 - The prize: event "Follow the sound" (two laps of closed streets against him, `late` and `secret`, listed nowhere until three nights are done). Winning gives the engine voice (a button in the garage, per car) and the paint Far roar. No eighth car and no change in performance.
 - Saved as `state.legend`, only once there is something in it.
 
 Not checked by a person:
+- Nobody has tried the question and the line by hand: whether 14 s is right, and whether the line gives too much away.
 - Nobody has listened to the sound. It was judged by spectra and levels only: whether it is beautiful, whether it gives goose bumps, how the echo and the dulling behind walls feel.
 - No phone speaker, no headphones, no mono device.
 - Nobody has driven it by hand: whether the pace it flees at feels right, and how hard it is to find for a person.
@@ -935,7 +1088,7 @@ Not checked by a person:
 - **Nitro:** an empty bottle got a sliver back each frame and any sliver gave the full push, so holding the button never ran out. Now it stays shut (`Body.dry`) until the button is let go and 0.25 s is back in it. A 2 s bottle, held for 40 s: 40 s of push before, 4 s now.
 - **Sound (js/music.js):** notes missed while the page was busy are left out instead of all sounding at once (26 at once before, 0 now); a knob only gets an order when its value changes (`glide`, 60 frames: 2340 orders before, 119 now); the engine, tyres, sirens and road stop while the page is hidden (`b.road`); the sound comes back after a call or the lock screen (`wake`); no stuck screech or engine in photo mode; race tunes no longer go over full scale; the headlamp switch has its sound.
 - **GPS (js/gps.js, gps.css):** round and sharp minimap, painted at three pixels a unit and at most 30 times a second; roads as on a real map (`paintPlan`, also for the full map), places off the map are lights on the rim, locked events are small dots. The turn card is smaller, and on a phone it says only which way, how far and which road.
-- **Police (js/police.js):** no warning first, except for driving without lamps. Speeding, a crash, the wrong side or hidden parts start a chase at once; three hard knocks in half a minute bring them without a patrol about (`reported`). Five levels of heat in free roam (`PACK`: 2, 3, 4, 5, 6 cars, and two more for a road block from heat 3); points come twice as fast, a wrecked police car adds 14. Left alone: heat 2 after 27 s, 3 after 82 s, 4 after 157 s, 5 after 211 s. The "Shake them" events keep their old numbers. Automatic driver: a quick one got away in 7 of 8 chases from heat 1 and 2 of 3 from heat 4, an average one downtown in 1 of 4 (2 of 4 before).
+- **Police (js/police.js):** no warning first, except for driving without lamps. Speeding, a crash, the wrong side or hidden parts start a chase at once; three hard knocks in half a minute bring them without a patrol about (`reported`). Five levels of heat in free roam (`PACK`: 2, 3, 4, 5, 6 cars, and two more for a road block from heat 3); points come twice as fast, a wrecked police car adds 14. Left alone: heat 2 after 27 s, 3 after 82 s, 4 after 157 s, 5 after 211 s. (How often and who sees you changed later: "Fewer chases, faster police" above.) The "Shake them" events keep their old numbers. Automatic driver: a quick one got away in 7 of 8 chases from heat 1 and 2 of 3 from heat 4, an average one downtown in 1 of 4 (2 of 4 before).
 - `tools/gps.mjs`: the limit for painting the minimap went from 0.5 to 1.5 ms, as it has nine times the pixels now (0.6 to 1.1 ms here without a graphics card). "arrows reach a place in the list" failed only because the test gave up after 60 presses while the list has 70 rows. Night Owl Tuning was 69 presses away: Page Up, Page Down, Home and End now move through any list in the menus (`leap` in js/menu.js), seven presses.
 - The chase display (`.hud-law`) sits at the left edge under the minimap (above it with a mouse), clear of the turn card: heat as a number and five lamps, a red and a blue lamp taking turns once a second during a chase, still while they are losing you and for people who ask for less motion.
 - Not checked by a person: how the chases feel, the sound on a real iPhone, frame rate with six police cars.

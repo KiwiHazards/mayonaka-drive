@@ -29,6 +29,24 @@ export const TOOLS = {
     range: 900,
     text: 'Finds him anywhere but in a tunnel, and wears him down.',
   },
+  lock: {
+    side: 'police',
+    name: 'Engine lock',
+    short: 'Lock',
+    cool: 24,
+    time: 2.4,
+    range: 45,
+    text: 'Stops the engine of the car in front of you for two seconds. Have him in your headlamps.',
+  },
+  tracker: {
+    side: 'police',
+    name: 'Tracker',
+    short: 'Tracker',
+    cool: 46,
+    time: 40,
+    range: 60,
+    text: 'Sticks to his car. For forty seconds you know where he is, jammer or not, and he cannot get away.',
+  },
   jammer: {
     side: 'racer',
     name: 'Jammer',
@@ -71,5 +89,5 @@ export function cleanTools(d) {
   return { own, carry };
 }
 
-/** What you take along on a night patrol: two of the three. Remembered while the game is open */
+/** What you take along on a night patrol: two of the five. Remembered while the game is open */
 export const trunk = { kit: ['spikes', 'block'] };

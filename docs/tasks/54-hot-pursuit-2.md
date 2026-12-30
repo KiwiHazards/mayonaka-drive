@@ -77,6 +77,8 @@ Done when: `tools/page/pursuitrace.js PART=rate|rules|shots` (each event ten tim
 ## Part D: more kinds of police
 Heat today means more of the same two cars. Each level should look different in the mirror.
 
+Built on 29 December 2026 (STATE.md, "Fewer chases, faster police"): the unmarked car, the Pursuit Special (its own model, not a body of js/fleet.js) and both on night patrols. Still open: white bike, heavy unit, the tactics, `WHAT=units`. The owner found chases too frequent: keep `BEAT` in js/police.js as rare as it is.
+
 | Unit | From | What it does | Weak point |
 |---|---|---|---|
 | Patrol car (there) | heat 1 | follows, boxes | slow |

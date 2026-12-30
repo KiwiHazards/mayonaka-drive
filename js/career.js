@@ -24,6 +24,7 @@ export const HIRE = 60000;
 import * as hot from './stash.js';
 import { cleanCats } from './cats.js';
 import { TOOLS, cleanTools } from './toolbox.js';
+import * as force from './force.js';
 import { cleanNightly, dayNo, isDay } from './nightly.js';
 import * as proto from './proto.js';
 export { SWAPS, swapOf } from './proto.js';
@@ -2776,6 +2777,7 @@ function cleanGauge(v, own) {
   return Object.keys(out).length ? out : null;
 }
 
+const PATROLS = EVENTS.filter(e => e.type === 'patrol'); // whose medals open the police cars of force.js
 export class Career {
   constructor(saved) {
     if (typeof saved === 'string') {
@@ -2821,6 +2823,8 @@ export class Career {
     if (zoned) s.zones = zoned;
     const tools = cleanTools(d.tools); // from under the counter of the bar: kept only once there is one
     if (tools) s.tools = tools;
+    const police = force.cleanForce(d.force); // the police garage, the same way
+    if (police) s.force = police;
     const nightly = cleanNightly(d.nightly); // tonight's list: kept only once one has been dealt
     if (nightly) s.nightly = nightly;
     const sold = sale.cleanSold(d.sold, CAR_STATS); // cars sold to the dealer (js/sell.js): before the finds, which ask
@@ -3341,6 +3345,28 @@ export class Career {
     if (on && k.carry.length >= 2 && !k.carry.includes(id)) return fail('Two at a time. Leave one here first');
     k.carry = k.carry.filter(x => x !== id);
     if (on) k.carry.push(id);
+    return { ok: true };
+  }
+
+  // ---------- the police garage (force.js) ----------
+  /** The next step of an upgrade for the police cars */
+  buyForce(key) {
+    if (!force.UPGRADES[key]) return fail('No such part');
+    const p = force.price(this.state, key);
+    if (!p) return fail('As good as it gets');
+    if (!this.pay(p)) return fail('Not enough money');
+    const f = (this.state.force ||= {});
+    (f.up ||= {})[key] = force.level(this.state, key) + 1;
+    return { ok: true };
+  }
+  /** The car for the next nights: its id, or '' for the one each event comes with */
+  chooseForce(id) {
+    const i = force.UNITS.findIndex(u => u.id === id);
+    if (id && (i < 0 || !force.open(this.state, i, PATROLS))) return fail('Not yours yet');
+    const f = { ...this.state.force, car: id || undefined };
+    const kept = force.cleanForce(f);
+    if (kept) this.state.force = kept;
+    else delete this.state.force;
     return { ok: true };
   }
 

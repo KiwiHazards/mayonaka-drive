@@ -1,10 +1,11 @@
-// Chase tools, shared by both sides. The police have spikes, a road block and the helicopter's lamp; a racer a jammer, a short pulse and decoy lights.
+// Chase tools, shared by both sides. The police have spikes, a road block, the helicopter's lamp, an engine lock and a tracker; a racer a jammer, a short pulse and decoy lights.
 // Everything about a tool is one row of TOOLS in toolbox.js. use(name, by) is the only way to set one off: by is 'player' or the car (pursuit.js) that uses it.
 // They work in two places: against the police who are after you in free roam, and in the Night patrol events. Nowhere else (`legal`).
 import { THREE, Mesher, nightMaterial, glowMaterial, clamp } from './kit.js';
 import { ROAD, DOWN, town, crossAt } from './net.js';
 import { TUN } from './road.js';
 import { TOOLS } from './toolbox.js';
+import { better } from './force.js';
 import { toolOf } from './wanted.js';
 
 const { abs, sin, cos, min, max, hypot, random, PI } = Math,
@@ -12,6 +13,8 @@ const { abs, sin, cos, min, max, hypot, random, PI } = Math,
 const HOLD = 0.38, // seconds: holding the button changes the tool, a tap uses it
   WIDE = 4.4, // of a strip
   LIVES = 9, // seconds a strip lies there
+  AIM = 1.7, // seconds a Pursuit Special has to have you in line before its engine lock goes off
+  TAGGED = 9, // seconds a tracker of theirs works
   NONE = [];
 
 export class Tools {
@@ -19,6 +22,7 @@ export class Tools {
     this.camp = camp;
     this.strips = [];
     this.cool = {}; // the player's: seconds left for each
+    this.full = {}; // and how long the wait was when it began
     this.fake = { on: false, road: '', s: 0, lat: 0, v: 0, dir: 1, t: 0, by: null, x: 0, z: 0, two: false };
     this.view = { name: '', key: 'U', k: 1, ready: true };
     this.reset();
@@ -33,11 +37,20 @@ export class Tools {
     this.jam = 0; // seconds the player's jammer still works
     this.stall = 0; // seconds the player's own engine is cut
     this.wait = 9; // before the police use one
+    this.calm();
+    this.tagWait = 20;
+    this.lockWait = 12;
     this.fake.on = false;
     if (this.fakeO) this.fakeO.visible = false;
     if (this.fakeO2) this.fakeO2.visible = false;
     if (this.ring) this.ring.visible = false;
     this.camp.body && (this.camp.body.flat = 0);
+  }
+  /** The chase is over: nothing of theirs is on you any more */
+  calm() {
+    this.tag = 0; // seconds their tracker still works
+    this.aimer = null; // the Pursuit Special that is lining you up
+    this.aimT = 0;
   }
   /** May tools be used at all just now? */
   get legal() {
@@ -67,6 +80,7 @@ export class Tools {
     for (const k in this.cool) if (this.cool[k] > 0) this.cool[k] -= dt;
     if (this.jam > 0 && (this.jam -= dt) <= 0) camp.E.pop('Jammer off', 'warn');
     if (this.stall > 0) this.stall -= dt;
+    if (this.tag > 0 && (this.tag -= dt) <= 0) camp.E.pop('Their tracker is dead', 'good');
     this.button(camp.inp.tool, dt);
     if (b.flat > 0) {
       // soft tyres: the car drags and wanders, more the faster it goes
@@ -119,12 +133,22 @@ export class Tools {
   /** by: 'player', or a Chaser. Returns whether it went off */
   use(name, by) {
     const mine = by === 'player',
-      // your own, in a free roam chase, are as good as your wanted level makes them (js/wanted.js): never in an event
-      t = mine && !this.camp.ev ? toolOf(this.camp.career.state, name) : TOOLS[name],
+      state = this.camp.career.state,
+      // your own: in a patrol as good as the police garage made them (js/force.js), in a free roam chase as your wanted
+      // level does (js/wanted.js), in any other event as they are sold
+      t =
+        !mine || !TOOLS[name]
+          ? TOOLS[name]
+          : this.camp.job?.patrol
+            ? better(TOOLS[name], state)
+            : this.camp.ev
+              ? TOOLS[name]
+              : toolOf(state, name),
       cool = mine ? this.cool : (by.cool ||= {});
     if (!t || !this.legal || cool[name] > 0) return false;
     if (!this['do_' + name](t, by, mine)) return false;
     cool[name] = t.cool;
+    if (mine) this.full[name] = t.cool;
     this.camp.police.wire.tell('tool', name, mine ? 'player' : this.camp.job?.patrol ? 'runner' : 'police'); // js/chase.js
     return true;
   }
@@ -244,7 +268,8 @@ export class Tools {
   do_jammer(t, by, mine) {
     if (mine) {
       this.jam = t.time;
-      this.camp.E.pop('Jammer on. Get out of sight', 'good');
+      this.camp.E.pop(this.tag > 0 ? 'Jammer on. Their tracker is dead' : 'Jammer on. Get out of sight', 'good');
+      this.tag = 0;
     } else {
       by.jam = t.time;
       this.camp.E.pop('He is jamming the radio', 'warn');
@@ -272,13 +297,51 @@ export class Tools {
       this.stall = t.time;
       camp.E.pop('Your engine cut out', 'bad');
     }
+    this.wave(at, t.range);
+    return true;
+  }
+  /** The engine lock: his for two seconds, or yours */
+  do_lock(t, by, mine) {
+    const { camp } = this;
+    let at = by.cs;
+    if (mine) {
+      const him = this.prey(true, t.range);
+      if (!him) return (camp.E.pop('Nobody in front of you', 'warn'), false);
+      him.dead = max(him.dead || 0, t.time);
+      him.shock = (him.shock || 0) + 0.12;
+      at = him.cs;
+      camp.E.pop('Engine lock. He is rolling', 'good');
+    } else {
+      this.stall = 1.6;
+      camp.E.pop('Your engine is locked', 'bad');
+    }
+    this.wave(at, t.range);
+    return true;
+  }
+  /** A tracker: on him, or on you */
+  do_tracker(t, by, mine) {
+    const { camp } = this;
+    if (mine) {
+      const him = this.prey(false, t.range);
+      if (!him) return (camp.E.pop('Nobody close enough', 'warn'), false);
+      him.tag = t.time;
+      camp.E.pop('Tracker is on him', 'good');
+    } else {
+      if (this.jam > 0) return false;
+      this.tag = TAGGED;
+      camp.E.pop('Tracker on your car. A jammer kills it', 'bad');
+    }
+    camp.E.P.sfx?.('trap', 0.5);
+    return true;
+  }
+  /** The ring that runs out from where an engine was stopped */
+  wave(at, range) {
     this.ring ||= this.model('ring');
     this.ring.position.set(at.x, 0.5, at.z);
     this.ringT = 0;
-    this.ringR = t.range; // a better pulse (js/wanted.js) is seen to reach further
+    this.ringR = range; // a better pulse (js/wanted.js) is seen to reach further
     this.ring.visible = true;
-    camp.E.P.sfx?.('pulse');
-    return true;
+    this.camp.E.P.sfx?.('pulse');
   }
   do_decoy(t, by, mine) {
     const { camp } = this,
@@ -344,6 +407,7 @@ export class Tools {
   // ---------- the police use theirs ----------
   /** Free roam, from heat three on: a strip thrown ahead of you now and then */
   police(dt, heat, seen) {
+    if (!this.camp.ev) this.gadgets(dt, heat);
     if (heat < 3 || !seen || this.camp.ev || (this.wait -= dt) > 0) return;
     const b = this.camp.body,
       v = b.along(),
@@ -358,6 +422,41 @@ export class Tools {
     if (this.use('spikes', u.h)) this.wait = 20 - 3 * (heat - 3) + random() * 8;
   }
 
+  /** Heat 4: a tracker from a quick car close to you. Heat 5: a Pursuit Special behind you lines up its engine lock, and out of its line it has nothing */
+  gadgets(dt, heat) {
+    const { camp } = this,
+      b = camp.body,
+      fit = u => u.busy && u.h.on && !u.h.out && !u.still && u.h.sees && u.h.spun <= 0 && !(u.h.dead > 0);
+    if (heat < 4) return this.aimer && this.calm();
+    if ((this.tagWait -= dt) <= 0 && this.tag <= 0 && this.jam <= 0) {
+      const u = camp.police.units.find(u => (u.kind === 1 || u.kind === 2) && fit(u) && u.h.gap < 20);
+      if (u && this.use('tracker', u.h)) this.tagWait = 42 + random() * 16;
+    }
+    if (heat < 5 || (this.lockWait -= dt) > 0) return;
+    const d = b.along() < 0 ? -1 : 1,
+      line = (u, wide, far) =>
+        fit(u) && u.h.road === camp.road && (b.s - u.h.s) * d > 3 && u.h.gap < far && abs(u.h.lat - b.lat) < wide && b.speed > 9;
+    if (!this.aimer) {
+      this.aimer = camp.police.units.find(u => u.kind === 2 && line(u, 1.5, 40)) || null;
+      if (!this.aimer) return;
+      this.aimT = 0;
+      camp.E.P.sfx?.('radio', 0.6);
+      camp.police.wire.tell('aim');
+    }
+    if (!line(this.aimer, 2, 46)) {
+      this.aimer = null;
+      this.lockWait = 8 + random() * 4;
+      camp.E.pop('Out of its line', 'good');
+    } else if ((this.aimT += dt) >= AIM) {
+      if (this.use('lock', this.aimer.h)) this.lockWait = 24 + random() * 10;
+      this.aimer = null;
+    }
+  }
+  /** 0 to 1: how far a Pursuit Special is with its engine lock */
+  get locking() {
+    return this.aimer ? clamp(this.aimT / AIM, 0.02, 1) : 0;
+  }
+
   // ---------- for the screen ----------
   hud() {
     const name = this.now,
@@ -365,7 +464,7 @@ export class Tools {
     if (!name) return null;
     v.name = TOOLS[name].short;
     v.id = name;
-    v.k = 1 - clamp(this.left(name) / TOOLS[name].cool, 0, 1);
+    v.k = 1 - clamp(this.left(name) / (this.full[name] || TOOLS[name].cool), 0, 1);
     v.ready = this.left(name) <= 0;
     return v;
   }
