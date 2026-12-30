@@ -21,3 +21,4 @@ export { default as falkner } from './falkner.js';
 export { default as stallion } from './stallion.js';
 export { default as mame } from './mame.js';
 export { default as oni } from './oni.js';
+export { default as tengu } from './tengu.js';
