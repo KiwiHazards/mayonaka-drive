@@ -38,6 +38,10 @@ C.read = () => {
   return C.inp;
 };
 const one = () => step(1 / 90, {}),
+  // nobody else on this side of the road: the heavy unit comes only down a clear lane
+  alone = () => {
+    for (const q of C.E.traffic) if (q.lat < 0) C.drop(q);
+  },
   until = (sec, f) => {
     for (let i = 0; i < sec * 60; i++) {
       one();
@@ -71,18 +75,17 @@ const one = () => step(1 / 90, {}),
   },
   all = only === 'all';
 if (all || only === 'head') {
-  stage(2, 700, 4, 'head');
-  until(14, () => X.what === 'head');
+  stage(1, 900, 4, 'head');
+  until(14, () => X.what === 'head' || alone());
   for (let i = 0; i < 40; i++) one();
   await shot('head-called', true);
   until(14, () => X.near < 62);
   await shot('head-now', true);
   until(14, () => X.near < 26);
   await shot('head-on', true);
-  drive.lat = -5.4;
   stage(1, 900, 4, 'head');
-  until(14, () => X.what === 'head' && X.near < 105);
-  drive.lat = 1.4;
+  until(14, () => (X.what === 'head' ? X.near < 105 : alone()));
+  drive.lat = -5.4;
   until(14, () => X.near < 9);
   await shot('head-past', true);
 }

@@ -86,6 +86,10 @@ export class Tactics {
     this.what = '';
     this.k = 0;
   }
+  /** Is this lane kept clear, so that you see the heavy unit coming? Asked by the traffic before a new car goes into it */
+  keeps(lat) {
+    return this.what === 'head' && abs(lat - this.lat) < 2.4;
+  }
   /** Is this car told what to do here, not by command() in js/police.js? */
   owns(u) {
     return !!u.duty;
@@ -176,7 +180,12 @@ export class Tactics {
     // not where you are about to turn, nor where somebody already stands
     if (down && crossAt(camp.road, b.s + dir * 30, 45)) return false;
     const lat = clamp(T.lat, -6, 6);
-    if (traffic.some(t => t.on && (!down || t.road === camp.road) && abs(t.s - s) < 15 && abs(t.lat - lat) < 2.4)) return false;
+    // nor with somebody in the lane between: you could not see it coming
+    for (const t of traffic) {
+      const g = (t.s - b.s) * dir;
+      if (t.on && (!down || t.road === camp.road) && abs(t.lat - lat) < 2.2 && g > 15 && (g < (down ? far : 220) || abs(g - far) < 15))
+        return false;
+    }
     if (!this.room(1, n)) return false;
     const u = P.unit(HEAVY);
     if (!u) return false;

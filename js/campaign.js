@@ -1308,7 +1308,8 @@ export class Campaign {
           traffic.some(o => o.on && Math.abs(o.lat - lane) < 1.6 && Math.abs(o.s - s) < 26) ||
           (dir === face && this.ev?.apart && traffic.some(o => o.on && o.dir === dir && Math.abs(o.s - s) < this.ev.apart)) || // never a wall of cars
           this.rivals.some(r => Math.abs(this.local(r.g) - s) < 26 && Math.abs(r.lat - lane) < 2) ||
-          this.ramps.kerb().some(o => Math.abs(o.lat - lane) < 1.6 && Math.abs(o.s - s) < 26) // a slip road's car in the kerb lane
+          this.ramps.kerb().some(o => Math.abs(o.lat - lane) < 1.6 && Math.abs(o.s - s) < 26) || // a slip road's car in the kerb lane
+          this.police.tactics.keeps(lane) // down which the heavy unit is coming
         )
           continue;
         Object.assign(t, {

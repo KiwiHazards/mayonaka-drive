@@ -166,7 +166,24 @@ export function odd(K, { RED, white, black, lamp, word, bar, wash }) {
       m.bar([0.86, 1.2, -0.8], [0.9, 2.6, -0.62], 0.014);
       return m;
     },
-    glow: () => carGlow({ x: 0.64, y: 0.91, zf: -2.34, zr: 2.44, w: 1.25, beam: 0.07, extra: wash }),
+    glow: () =>
+      carGlow({
+        x: 0.64,
+        y: 0.91,
+        zf: -2.34,
+        zr: 2.44,
+        w: 1.25,
+        beam: 0.07,
+        extra: m => {
+          wash(m);
+          // every lamp it has, straight at you: a glare that can be told from a hundred metres off
+          m.set(LAMP, 2, 1, 10);
+          both(s => glare(m, s * 0.64, 0.91, -2.56, 0.9, 0.9));
+          glare(m, 0, 1.92, -0.56, 1.25, 0.6);
+          m.set(RED, 3.4, 1, 13);
+          glare(m, 0, 2.05, -0.2, 2.3, 1.1);
+        },
+      }),
   });
 
   // ---------- white bike: a police motorcycle and the man on it ----------
@@ -403,4 +420,12 @@ export function odd(K, { RED, white, black, lamp, word, bar, wash }) {
     return o;
   };
   return [heavy, bike];
+} /** A round of light standing upright, bright in the middle and gone at the rim; seen from in front, not from the side */
+function glare(m, x, y, z, rx, ry, seg = 14) {
+  const c = m.vert(x, y, z, 0, 0, -1, 0.5, 1);
+  for (let i = 0; i <= seg; i++) {
+    const a = (i / seg) * 2 * Math.PI;
+    m.vert(x + Math.cos(a) * rx, y + Math.sin(a) * ry, z, 0, 0, -1, 0.5, 0);
+    if (i) m.i.push(c, c + i + 1, c + i);
+  }
 }
