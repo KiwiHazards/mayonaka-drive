@@ -6,7 +6,7 @@ import { HALF, half, edge, project } from '../ramps.js';
 import { parts } from '../lod.js';
 
 const { sin, cos, abs, min, max, hypot, floor, ceil, PI } = Math,
-  FLOOR = { shinjuku: -12.2, bay: -40, wangan: -3 }, // the ground under the expressways
+  FLOOR = { shinjuku: -12.2, bay: -40, wangan: -3, shibuya: 0 }, // the ground under the expressways
   RIM = 0.42, // thickness of a barrier
   HIGH = 5.2; // the ceiling of the covered bend
 

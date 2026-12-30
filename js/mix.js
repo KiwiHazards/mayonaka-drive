@@ -24,6 +24,7 @@ export const SHARE = {
   wangan: { 'Night bus': 0.07, 'Flatbed lorry': 0.2, Dekotora: 0.24, 'Flower van': 0.03 }, // where a dekotora belongs
   tama: { 'Flatbed lorry': 0.14, 'Flower van': 0.06 }, // a narrow road with tunnels: cedar from the timber yard, no coach and no dekotora
   shonan: { 'Flower van': 0.12 }, // the coast road before sunrise: nobody long, flowers for the market
+  shibuya: { 'Night bus': 0.1, 'Flower van': 0.13, Scooter: 0.26 }, // as downtown, and the last buses home
   city: { 'Flower van': 0.14, Scooter: 0.3 },
 };
 /** Which of those a road goes by, or null */
@@ -42,7 +43,7 @@ export function choose(place, x) {
 export const allowed = (name, id) => {
   const r = RULES[name],
     di = ROAD[id].di;
-  return !r || (r.heavy ? di !== DOWN && id !== 'pass' : !r.town || di === DOWN || id === 'garage');
+  return !r || (r.heavy ? di !== DOWN && id !== 'pass' : !r.town || di === DOWN || id === 'garage' || !!SHARE[id]?.[name]);
 };
 const LATE = 700; // metres before a tunnel that forks: a lorry just ahead of you there could not follow you into the city
 

@@ -67,6 +67,11 @@ export function release(root) {
   });
 }
 
+/** Are the `size` numbers from k on the same as the `size` before them? (0 and -0 are not: every bit counts) */
+const same = (A, k, size) => {
+  for (let i = k; i < k + size; i++) if (!Object.is(A[i], A[i - size])) return false;
+  return true;
+};
 /** The table's entries for one geometry, adding the new ones. Null if it has grown past what 16 bits can number. */
 function index(g, table) {
   const T = g.attributes.tint.array,
@@ -76,6 +81,11 @@ function index(g, table) {
     v = new Float32Array(7),
     bits = new Uint32Array(v.buffer);
   for (let i = 0; i < n; i++) {
+    // the corners of one shape are alike: no need to look up the same thing again (each look-up makes a string to be cleared away)
+    if (i && same(T, i * 3, 3) && same(F, i * 4, 4)) {
+      out[i * 2] = out[i * 2 - 2];
+      continue;
+    }
     v[0] = T[i * 3];
     v[1] = T[i * 3 + 1];
     v[2] = T[i * 3 + 2];
