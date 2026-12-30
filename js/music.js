@@ -401,14 +401,41 @@ const Music = (() => {
     a.setTargetAtTime(x, t, tau);
   }
   function band(ac) {
+    // A note is a dozen parts that are of no use once it has rung out, but the browser goes on working them out until it happens
+    // to clear its memory: without this the work grows from bar to bar until the sound crackles and breaks off. So everything
+    // made inside once() belongs to one sound, and is taken off the desk when the last of its sources has ended
+    let sound = null;
+    const own = x => {
+      if (!sound) return x;
+      const mine = sound;
+      mine.parts.push(x);
+      if (x.stop) {
+        mine.left++;
+        x.onended = () => {
+          if (--mine.left === 0) for (const y of mine.parts) y.disconnect();
+        };
+      }
+      return x;
+    };
+    const once =
+      play =>
+      (...a) => {
+        if (sound) return play(...a); // part of a larger one
+        sound = { parts: [], left: 0 };
+        try {
+          return play(...a);
+        } finally {
+          sound = null;
+        }
+      };
     const G = (v, to) => {
-      const g = ac.createGain();
+      const g = own(ac.createGain());
       g.gain.value = v;
       if (to) g.connect(to);
       return g;
     };
     const F = (type, f, q, to) => {
-      const b = ac.createBiquadFilter();
+      const b = own(ac.createBiquadFilter());
       b.type = type;
       b.frequency.value = f;
       b.Q.value = q;
@@ -416,7 +443,7 @@ const Music = (() => {
       return b;
     };
     const P = (p, to) => {
-      const n = ac.createStereoPanner();
+      const n = own(ac.createStereoPanner());
       n.pan.value = p;
       n.connect(to);
       return n;
@@ -515,7 +542,7 @@ const Music = (() => {
     B.lead.connect(echo);
 
     const osc = (type, f, t, end, to, det = 0) => {
-      const o = ac.createOscillator();
+      const o = own(ac.createOscillator());
       o.type = type;
       o.frequency.value = f;
       o.detune.value = det;
@@ -524,8 +551,8 @@ const Music = (() => {
       o.stop(end);
       return o;
     };
-    const hit = (t, len, type, f, q, v, to) => {
-      const s = ac.createBufferSource();
+    const hit = once((t, len, type, f, q, v, to) => {
+      const s = own(ac.createBufferSource());
       s.buffer = noise;
       const g = G(0, to),
         b = F(type, f, q, g);
@@ -534,7 +561,7 @@ const Music = (() => {
       g.gain.exponentialRampToValueAtTime(0.0005, t + len);
       s.start(t, Math.random());
       s.stop(t + len + 0.02);
-    };
+    });
 
     // Karplus-Strong plucks, rendered once per pitch
     const cache = {};
@@ -576,7 +603,7 @@ const Music = (() => {
         osc('sine', Math.min(f * 14, 9000), t, t + 0.24, tg);
       },
       gtr(t, m, len, v) {
-        const s = ac.createBufferSource();
+        const s = own(ac.createBufferSource());
         s.buffer = pluck(m);
         const g = G(0, B.gtr),
           hp = F('highpass', 260, 0.5, g);
@@ -777,7 +804,7 @@ const Music = (() => {
         hit(t, 0.03, 'bandpass', 700, 1.5, v * 0.09, X.bass);
       },
       clav(t, m, len, v) {
-        const s = ac.createBufferSource();
+        const s = own(ac.createBufferSource());
         s.buffer = pluck(m);
         const g = G(0, X.clav),
           pk = F('peaking', 2100, 1, g),
@@ -849,7 +876,7 @@ const Music = (() => {
         hit(t, 0.5, 'bandpass', 3400, 1, v * 0.5, X.drum);
       },
       sweep(t, len, v) {
-        const s = ac.createBufferSource(),
+        const s = own(ac.createBufferSource()),
           g = G(0, X.drum),
           f = F('bandpass', 3000, 0.8, g);
         s.buffer = noise;
@@ -877,8 +904,11 @@ const Music = (() => {
         hit(t, 0.012, 'bandpass', 2200, 1, v * 0.5, X.perc);
       },
     });
+    for (const k in I) I[k] = once(I[k]);
     return {
       ac,
+      own,
+      once,
       I,
       B,
       G,
@@ -1674,9 +1704,10 @@ const Music = (() => {
     };
   }
   /** One long blast of a heavy unit's air horn: two low reeds a little apart, a second and a half. pan -1..1, v 0..1 */
-  function hornBlast(b, pan = 0, v = 1, t = b.ac.currentTime) {
+  const hornBlast = (b, ...a) => b.once(blast)(b, ...a);
+  function blast(b, pan = 0, v = 1, t = b.ac.currentTime) {
     const ac = b.ac,
-      p = ac.createStereoPanner(),
+      p = b.own(ac.createStereoPanner()),
       g = b.G(0, p),
       f = b.F('lowpass', 1500, 0.7, g),
       LEN = 1.5;
@@ -1693,7 +1724,7 @@ const Music = (() => {
       [185, 'sawtooth', 5],
       [294, 'square', 0],
     ]) {
-      const o = ac.createOscillator(),
+      const o = b.own(ac.createOscillator()),
         og = b.G(type === 'square' ? 0.18 : 0.5, f);
       o.type = type;
       o.frequency.setValueAtTime(hz * 0.97, t); // the reeds come up to their note
@@ -1703,7 +1734,6 @@ const Music = (() => {
       o.start(t);
       o.stop(t + LEN + 0.05);
     }
-    if (ac.constructor.name !== 'OfflineAudioContext') setTimeout(() => p.disconnect(), (LEN + 0.4) * 1000);
   }
   /** A helicopter some way up: filtered noise and a low tone, beaten by the blades eleven times a second */
   function rotorRig(b) {
@@ -1788,16 +1818,19 @@ const Music = (() => {
 
   // One-shot effects. Pitched ones use the pentatonic of the current tune.
   const KEYS = [0, 3, 5];
-  function sfxPlay(b, tr, name, v = 1, t = b.ac.currentTime + 0.005) {
+  function sfxPlay(b, ...a) {
+    b.fx ||= b.G(1.6, b.master); // stays, so it is made outside once()
+    b.once(effect)(b, ...a);
+  }
+  function effect(b, tr, name, v = 1, t = b.ac.currentTime + 0.005) {
     const ac = b.ac,
-      G = b.G,
-      F = b.F,
-      out = (b.fx ||= G(1.6, b.master)),
+      { G, F, own } = b,
+      out = b.fx,
       key = tr.key ?? KEYS[TRACKS.indexOf(tr)] ?? 0;
     const pent = (d, base = 72) => base + key - (key > 6 ? 12 : 0) + [0, 2, 4, 7, 9][((d % 5) + 5) % 5] + 12 * Math.floor(d / 5);
     // One oscillator stepping through notes: [midi, seconds, level]
     const tune = (notes, type, vol, decay = 0.09, cut = 6000, at = t, glide = 0) => {
-      const o = ac.createOscillator(),
+      const o = own(ac.createOscillator()),
         lp = F('lowpass', cut, 0.7),
         g = G(0, out);
       o.type = type;
@@ -1820,7 +1853,7 @@ const Music = (() => {
     };
     // Filtered noise with a frequency sweep
     const air = (at, len, type, f0, f1, q, vol, attack = 0.004, pan) => {
-      const s = ac.createBufferSource(),
+      const s = own(ac.createBufferSource()),
         fl = F(type, f0, q),
         g = G(0);
       s.buffer = b.noise;
@@ -1828,7 +1861,7 @@ const Music = (() => {
       fl.connect(g);
       if (pan === undefined) g.connect(out);
       else {
-        const p = ac.createStereoPanner();
+        const p = own(ac.createStereoPanner());
         p.pan.setValueAtTime(pan * 0.2, at);
         p.pan.linearRampToValueAtTime(pan, at + len);
         g.connect(p);
@@ -1843,7 +1876,7 @@ const Music = (() => {
       s.stop(at + len + 0.02);
     };
     const thud = (at, f0, f1, len, vol) => {
-      const o = ac.createOscillator(),
+      const o = own(ac.createOscillator()),
         g = G(0, out);
       o.connect(g);
       o.frequency.setValueAtTime(f0, at);
@@ -2272,7 +2305,19 @@ const Music = (() => {
   function wake() {
     if (b && b.ac.state !== 'running' && b.ac.state !== 'closed') b.ac.resume().catch(() => {});
   }
+  /** Looked at every two seconds: a sound that has stopped, or says it runs while its clock stands still, is started again.
+   *  Not everybody touches the screen or a key in the meantime (a gamepad) */
+  let looks = 0,
+    clock = -1;
+  function watch() {
+    if (document.hidden) return void (clock = -1);
+    const { ac } = b;
+    if (ac.state !== 'running') wake();
+    else if (ac.currentTime === clock) ac.suspend().then(wake, wake);
+    clock = ac.currentTime;
+  }
   function tick() {
+    if (b && ++looks % 66 === 0) watch();
     if (!b || !P.on) return;
     const now = b.ac.currentTime,
       tr = TRACKS[P.track],
@@ -2436,14 +2481,14 @@ const Music = (() => {
     last[name] = t;
     sfxPlay(b, TRACKS[P.track], name, v);
   };
-  P.whoosh = (pan, v = 1) => {
-    if (!b) return;
+  P.whoosh = (pan, v = 1) => b && b.once(whoosh)(pan, v);
+  function whoosh(pan, v) {
     const t = b.ac.currentTime,
-      p = b.ac.createStereoPanner();
+      p = b.own(b.ac.createStereoPanner());
     p.pan.setValueAtTime(pan * 0.3, t);
     p.pan.linearRampToValueAtTime(pan, t + 0.3);
     p.connect(b.master);
-    const s = b.ac.createBufferSource(),
+    const s = b.own(b.ac.createBufferSource()),
       g = b.G(0, p),
       f = b.F('bandpass', 900, 0.6, g);
     s.buffer = b.noise;
@@ -2455,10 +2500,9 @@ const Music = (() => {
     g.gain.exponentialRampToValueAtTime(0.001, t + 0.7);
     s.start(t, Math.random());
     s.stop(t + 0.75);
-    setTimeout(() => p.disconnect(), 1200);
-  };
-  P.horn = () => {
-    if (!b) return;
+  }
+  P.horn = () => b && b.once(horn)();
+  function horn() {
     const t = b.ac.currentTime,
       g = b.G(0, b.master);
     g.gain.setValueAtTime(0, t);
@@ -2466,14 +2510,14 @@ const Music = (() => {
     g.gain.setValueAtTime(0.06, t + 0.28);
     g.gain.linearRampToValueAtTime(0, t + 0.34);
     [415, 523].forEach(f => {
-      const o = b.ac.createOscillator();
+      const o = b.own(b.ac.createOscillator());
       o.type = 'square';
       o.frequency.value = f;
       o.connect(b.F('lowpass', 1800, 0.5, g));
       o.start(t);
       o.stop(t + 0.4);
     });
-  };
+  }
   return { TRACKS, P, band, step, chordAt, engineRig, legendRig, skidRig, sfxPlay, VOICES, sirenRig, yelpRig, hornBlast };
 })();
 export default Music;

@@ -70,6 +70,14 @@ const seen = () => {
   // the hold on a gutter of the pass (js/gutter.js): what it does to the car next depends on all of it
   const q = C.gutter;
   a.push(q.i, q.got, q.t, q.lock, q.ease, q.work, q.used, q.level, d.hooks);
+  // a pursuit race (js/hotrace.js): the police cars are among the rivals above; here what they are doing, who is stopped,
+  // the road block and the heat
+  if (C.hot) {
+    const k = C.hot.k;
+    a.push(k.live, k.heat, k.hot, k.slow, k.bi, k.bs, k.busts, k.out, k.blocks, k.t);
+    for (const u of C.hot.units) a.push(u.duty, u.mark ?? 0, u.lit, u.v, u.cut || 0, u.rest || 0);
+    for (const r of C.hot.racers) a.push(r.nab || 0, r.bust || 0, r.v);
+  }
   return a;
 };
 /** Keep to a lane with on and off keys; brake above v */
@@ -178,6 +186,28 @@ const SCEN = {
     must: () => SCEN.ramps.most > 0 || 'no car on a slip road',
   },
   race: { setup: event(EVENTS.find(e => e.type === 'race' && !e.city && !e.road && e.di < 3).id, () => tunnelFrom(130, 32)()), pilot: lane(-2.1, 34), must: (a, z) => a[0] !== z[0] || 'no tunnel' },
+  // a pursuit race (js/hotrace.js): the police have just joined, one of them is a few lengths behind you, the first road
+  // block is being put up and one racer is close to being stopped
+  pursuit: {
+    setup: event('hot1', () => {
+      const H = C.hot,
+        by = H.blocksAt[0].at - 420 - C.gone, // the first block is called inside the stretch that is rewound
+        put = (r, ahead, v) => ((r.gone = C.gone + ahead), (r.g = C.G(S.di, b.s + ahead)), (r.v = v));
+      b.place(b.s + by, -2.1, 34);
+      C.gone += by; // a jump is not counted by itself
+      C.lastG = C.G(S.di, b.s);
+      C.sync(0);
+      H.racers.forEach((r, i) => put(r, 14 + 10 * i, 34));
+      H.joinAt = 0;
+      one();
+      one();
+      const u = H.units.find(x => x.duty === 1);
+      if (u) (put(u, -22, 38), (u.lat = -5.4));
+      H.racers[0].nab = 4.6;
+    }),
+    pilot: lane(-2.1, 34),
+    must: () => (C.hot?.k.live && C.hot.k.bs > 0 && C.hot.units.some(x => x.duty === 1 && Math.abs(x.gone - C.gone) < 60)) || 'no police near or no road block',
+  },
   // a takedown in the stretch (js/takedown.js): the rival is held beside the car, then shoved into the wall with the keys,
   // so the push, the count, the fans and the slow shot all happen again from the same keys
   racedown: {
@@ -378,7 +408,7 @@ function exact(name, times) {
 const mode = arg('PART', 'exact');
 if (mode === 'exact') {
   const names = arg('ONLY', Object.keys(SCEN).join()).split(',');
-  for (const n of names) exact(n, ['tunnel', 'crossing', 'rough', 'ramps', 'race', 'gutter'].includes(n) ? +arg('TIMES', 100) : Math.min(20, +arg('TIMES', 100)));
+  for (const n of names) exact(n, ['tunnel', 'crossing', 'rough', 'ramps', 'race', 'gutter', 'pursuit'].includes(n) ? +arg('TIMES', 100) : Math.min(20, +arg('TIMES', 100)));
 }
 if (mode === 'rules') {
   const run = (n, f) => {

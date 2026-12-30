@@ -26,6 +26,7 @@ import { findOf } from './finds.js';
 import { MYTHS, digits, isMyth } from './myths.js';
 import { legendsScreen, modsScreen, ownLook, ownedMyths } from './myths-ui.js';
 import { KEEPER, CAR, PAINT, sings, setSing } from './legend.js';
+import { legendRow } from './legend-world.js';
 import { taxiRecords } from './taxi-ui.js';
 import { chaseFacts, chaseRecords } from './chase-ui.js';
 import { LOT_IDS, LOT_FROM, LOT_SAYS } from './lot.js';
@@ -35,6 +36,7 @@ import { schoolPause, schoolRecords, schoolResult, schoolScreen } from './school
 import { isPrize, paintsOf } from './school.js';
 import { PAINT as WANTED_PAINT, hasPaint as wantedPaint } from './wanted.js';
 import { TOOLS, POLICE, trunk } from './toolbox.js';
+import { forceRow, forceScreen } from './force-ui.js';
 import { meetScreens } from './meet.js';
 import { PLACES } from './places.js';
 import {
@@ -99,6 +101,7 @@ const ICON = {
   done: 'M7 1h1v2H7zM6 3h1v1H6zM5 4h1v1H5zM4 5h1v1H4zM3 6h1v1H3zM2 5h1v1H2zM1 4h1v1H1zM0 3h1v1H0z',
   shake: 'M3 0h2v1H3zM1 1h2v2H1zM5 1h2v2H5zM1 3h6v1H1zM0 4h8v3H0zM1 7h2v1H1zM5 7h2v1H5z',
   patrol: 'M3 0h2v1h3v4H7v1H6v1H5v1H3V7H2V6H1V5H0V1h3zM3 2v1H2v1h1v1h2V4h1V3H5V2z',
+  pursuit: 'M2 0h4v1H2zM1 2h6v1h1v3H0V3h1zM2 3v1h1V3zM5 3v1h1V3zM1 6h2v2H1zM5 6h2v2H5z',
   train: 'M1 0h6v1h1v5H7v1H1V6H0V1h1zM1 2v2h2V2zM5 2v2h2V2zM1 7h1v1H1zM6 7h1v1H6z',
   jump: 'M2 0h3v1H2zM1 1h1v1H1zM5 1h1v1H5zM6 2h1v1H6zM5 3h3v1H5zM6 4h1v1H6zM0 5h3v3H0zM5 6h3v2H5z',
   school: 'M3 1h2v1h2v1h1v1H7v1H5v1H3V5H1V4H0V3h1V2h2zM2 6h4v1H5v1H3V7H2zM7 5h1v3H7z',
@@ -120,6 +123,7 @@ const TYPE = {
   job: 'Job',
   shake: 'Shake them',
   patrol: 'Night patrol',
+  pursuit: 'Hot pursuit',
   jump: 'Bridge jump',
   train: 'Last train',
 };
@@ -561,7 +565,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
             career.chapter() > 1 ? item('Legends', '伝説', 'star', () => go('legends'), 'legends') : null,
             item('Records', '記録', 'time', () => go('records'), 'records'),
             stampsItem(item),
-            Object.keys(career.state.finds.at).length || career.state.stash
+            Object.keys(career.state.finds.at).length || career.state.stash || career.state.legend?.asked || career.state.legend?.n
               ? item('Rumours', '噂', 'star', () => go('rumours'), 'rumours')
               : null,
             item('Radio', 'ラジオ', 'note', () => act('radio'), 'radio'),
@@ -1341,7 +1345,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       preview(id);
       return backRoom(id, carName(id), { career, button, panel, badge, statBars, attempt });
     },
-    rumours: () => rumourScreen(findsKit(), tipRows(findsKit())),
+    rumours: () => rumourScreen(findsKit(), [...legendRow({ ...findsKit(), legend: () => act('listen') }), ...tipRows(findsKit())]),
     nightly: () =>
       nightlyScreen({
         ...findsKit(),
@@ -1350,25 +1354,32 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       }),
     messages: () => mailScreen(mailKit()),
     mailResult: r => mailResult(r, mailKit()),
+    force: () => forceScreen(forceKit()),
     cups: () => cupScreen(cupKit()),
     cupResult: r => cupResult(r, cupKit()),
     event(id) {
       const e = eventById(id),
         st = career.status(id),
         can = career.eligible(id);
-      return panel('card', e.name, e.jp, eventDetail(e, st, true).concat(trunkRow(e), ghostRow(e, { h, button, career, sound, render })), [
-        button(
-          'Start',
-          () => {
-            sound('ok');
-            close();
-            act('startEvent', id);
-          },
-          { class: 'cm-primary', 'data-k': 'start', 'data-first': true, 'aria-disabled': can.ok ? null : 'true', why: can.why },
-        ),
-        !can.ok && st.status !== 'locked' ? button('Garage', () => go('garage'), { 'data-k': 'garage' }) : null,
-        button('Not now', () => back(), { 'data-k': 'no' }),
-      ]);
+      return panel(
+        'card',
+        e.name,
+        e.jp,
+        eventDetail(e, st, true).concat(forceRow(e, forceKit()), trunkRow(e), ghostRow(e, { h, button, career, sound, render })),
+        [
+          button(
+            'Start',
+            () => {
+              sound('ok');
+              close();
+              act('startEvent', id);
+            },
+            { class: 'cm-primary', 'data-k': 'start', 'data-first': true, 'aria-disabled': can.ok ? null : 'true', why: can.why },
+          ),
+          !can.ok && st.status !== 'locked' ? button('Garage', () => go('garage'), { 'data-k': 'garage' }) : null,
+          button('Not now', () => back(), { 'data-k': 'no' }),
+        ],
+      );
     },
     slip(rivalId) {
       const c = slipCard(career, rivalId),
@@ -1558,7 +1569,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       );
     },
     results({ ev: e, result: r }) {
-      const race = e.type === 'race',
+      const race = e.type === 'race' || e.type === 'pursuit',
         duel = e.type === 'duel';
       const head = duel
         ? r.medal
@@ -1566,21 +1577,23 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
           : 'You lost'
         : race && r.place
           ? ordinal(r.place) + ' place'
-          : r.medal
-            ? e.type === 'shake'
-              ? 'You got away'
-              : e.type === 'patrol'
-                ? 'All stopped'
-                : 'Cleared'
-            : e.times
-              ? 'Not this time'
-              : e.type === 'train'
-                ? 'Missed the train'
-                : e.type === 'jump' && r.won === false
-                  ? 'Into the bay'
-                  : e.type === 'tofu' && r.won === false
-                    ? 'Spilled'
-                    : 'Missed it';
+          : e.type === 'pursuit'
+            ? 'Pulled over'
+            : r.medal
+              ? e.type === 'shake'
+                ? 'You got away'
+                : e.type === 'patrol'
+                  ? 'All stopped'
+                  : 'Cleared'
+              : e.times
+                ? 'Not this time'
+                : e.type === 'train'
+                  ? 'Missed the train'
+                  : e.type === 'jump' && r.won === false
+                    ? 'Into the bay'
+                    : e.type === 'tofu' && r.won === false
+                      ? 'Spilled'
+                      : 'Missed it';
       const money = h('span', { class: 'cm-count', text: yen(0) });
       countUp(money, r.cash || 0);
       return panel(
@@ -1616,6 +1629,9 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
                   : null,
             h('div', { class: 'cm-money' }, h('dt', { text: 'Money' }), h('dd', {}, '+', money)),
             r.bonus ? h('div', {}, h('dt', { text: '4 a.m. bonus' }), h('dd', { text: '+' + yen(r.bonus) })) : null,
+            r.bounty
+              ? h('div', {}, h('dt', { text: 'Bounty' }), h('dd', { text: `${yen(r.bounty.b)} · wanted level ${r.bounty.level}` }))
+              : null,
             r.nightly ? h('div', {}, h('dt', { text: "Tonight's list" }), h('dd', { text: '+' + yen(r.nightly.cash) })) : null,
             h('div', {}, h('dt', { text: 'Fans' }), h('dd', { text: '+' + num(r.fans) })),
             ghostFact(r.ghost, h),
@@ -1686,6 +1702,17 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
   const cupKit = () => ({ ...mailKit(), say, pop });
 
   // what finds-ui.js needs to draw its parts of these menus
+  /** For js/force-ui.js */
+  const forceKit = () => ({
+    ...{ h, button, panel, row, buy, payBar, attempt, yen, career, sound, go },
+    back: () => back(),
+    render: k => {
+      lastFocus = k;
+      render();
+    },
+    patrols: EVENTS.filter(x => x.type === 'patrol'),
+    sel: Object.assign(sel, { draw: () => render() }),
+  });
   const findsKit = () => ({ career, button, panel, row, attempt, yen, sound, gps, go, pop, price: m => CAR_STATS[m].price });
 
   /** While a car is on the line there is no garage, map or restart, and leaving takes two presses */
@@ -1907,16 +1934,18 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
                   ? `Lose ${e.waves} groups of police. Gold under ${clock(e.times[0])}`
                   : e.type === 'patrol'
                     ? `${e.runners.length > 1 ? `Stop all ${e.runners.length} of them` : 'Stop the racer'}. Gold under ${clock(e.times[0])}`
-                    : e.open
-                      ? 'Take every light and finish in the top three'
-                      : 'Finish in the top three';
+                    : e.type === 'pursuit'
+                      ? 'Finish in the top three. Stand still beside a police car and it is over'
+                      : e.open
+                        ? 'Take every light and finish in the top three'
+                        : 'Finish in the top three';
     return [
       h(
         'p',
         { class: 'cm-meta' },
         h('span', { class: 'cm-tag' }, icon(e.type), e.boss ? 'Boss duel' : typeName(e)),
         h('span', {
-          text: `${DISTRICTS[e.di]?.name || (e.road === 'pass' ? 'Tsukimi Pass' : e.road === 'garage' ? 'Hoshimi Parking' : e.far ? PLACES[e.di].name : 'City centre')}${e.to && !e.city ? ' to ' + e.to.name : ''} · ${e.laps ? (e.laps === 1 ? '1 lap, ' : e.laps + ' laps, ') : ''}${e.rounds ? e.rounds + ' laps, ' : ''}${e.heat ? 'Heat ' + e.heat : e.runners ? (e.unit ? 'Interceptor' : 'Patrol car') : e.limit ? e.limit + ' seconds' : km(eventLength(e))} · ${e.only ? `${CAR_STATS[e.only].name} only` : e.least ? `Class ${e.least} only` : e.cls ? 'Class ' + e.cls + ' or lower' : e.runners ? 'No car of yours needed' : 'Any class'}${e.rain ? ' · Rain' : ''}${e.open ? ' · ' + e.checks.length + ' lights, any way' : ''}${e.closed ? ' · Streets closed' : ''}${e.dark ? ' · Blackout' : ''}`,
+          text: `${DISTRICTS[e.di]?.name || (e.road === 'pass' ? 'Tsukimi Pass' : e.road === 'garage' ? 'Hoshimi Parking' : e.far ? PLACES[e.di].name : 'City centre')}${e.to && !e.city ? ' to ' + e.to.name : ''} · ${e.laps ? (e.laps === 1 ? '1 lap, ' : e.laps + ' laps, ') : ''}${e.rounds ? e.rounds + ' laps, ' : ''}${e.heat ? 'Heat ' + e.heat : e.runners ? 'Police car' : e.limit ? e.limit + ' seconds' : km(eventLength(e))} · ${e.only ? `${CAR_STATS[e.only].name} only` : e.least ? `Class ${e.least} only` : e.cls ? 'Class ' + e.cls + ' or lower' : e.runners ? 'No car of yours needed' : 'Any class'}${e.rain ? ' · Rain' : ''}${e.open ? ' · ' + e.checks.length + ' lights, any way' : ''}${e.hot ? ` · Police, ${e.hot.blocks.length} road blocks` : ''}${e.closed ? ' · Streets closed' : ''}${e.dark ? ' · Blackout' : ''}`,
         }),
       ),
       h('p', { text: e.blurb }),
@@ -1993,7 +2022,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
   };
   /** A line from someone, with their name. who: a rival's id, or {name} */
   const said = (text, who) => h('blockquote', {}, h('p', { text }), h('cite', { text: (RIVALS[who] || who).name }));
-  /** On a night patrol's card: which two of the three tools go into the police car */
+  /** On a night patrol's card: which two of the five tools go into the police car */
   const trunkRow = e =>
     e.type !== 'patrol'
       ? []
@@ -2001,7 +2030,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
           h(
             'div',
             { class: 'cm-trunk' },
-            h('p', { class: 'cm-note', text: 'In the boot, two of three:' }),
+            h('p', { class: 'cm-note', text: 'In the boot, two of five:' }),
             h(
               'div',
               { class: 'cm-actions' },

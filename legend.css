@@ -74,11 +74,75 @@
   padding: 6px 14px;
   cursor: pointer;
 }
-#hearask > small {
-  display: block;
-  margin-top: 5px;
+/* while it is being followed: which night, where it is, how far this one has got */
+#hearline {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  top: 12px;
+  z-index: 3;
+  box-sizing: border-box;
+  width: min(330px, calc(100% - 24px));
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 1px 10px;
+  padding: 6px 10px 7px;
+  color: #f7ead8;
+  background: rgba(18, 11, 30, 0.8);
+  border: 2px solid #9ca6ff;
+  line-height: 1.3;
+  pointer-events: none;
+}
+#hearline small {
   font-size: 12px;
-  color: #b7aecb;
+  color: #b9c2ff;
+}
+#hearline b {
+  grid-row: 2;
+  font-weight: 400;
+  font-size: 15px;
+}
+#hearline span {
+  grid-column: 1 / -1;
+  grid-row: 3;
+  height: 4px;
+  margin-top: 3px;
+  background: #3f3760;
+}
+#hearline i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: #ffc27a;
+}
+#hearline button {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  pointer-events: auto;
+  font: inherit;
+  font-size: 13px;
+  min-height: 36px;
+  color: #f7ead8;
+  background: #2b2340;
+  border: 2px solid #594b76;
+  padding: 2px 12px;
+  cursor: pointer;
+}
+#hearline[hidden],
+.menu #hearline,
+.menu #hearask,
+.photo #hearline,
+.photo #hearask,
+.bare #hearline,
+.bare #hearask,
+.inshop #hearline,
+.inshop #hearask {
+  display: none;
+}
+#onda .onda-goal {
+  margin-top: 8px;
+  color: #ffc27a;
 }
 #onda {
   bottom: 12px;
@@ -135,4 +199,32 @@
     width: 90px;
     height: 102px;
   }
+}
+/* the turn card has the same place: it steps aside, and the line on the road still shows the way */
+#stage:has(:is(#hearline, #hearask):not([hidden])) .gps-card {
+  visibility: hidden;
+}
+/* a phone held upright: under the map and the speed. Messages go below */
+@media (hover: none) and (max-width: 560px) {
+  #hearask,
+  #hearline {
+    top: 168px;
+  }
+  .gauged #hearask,
+  .gauged #hearline {
+    top: calc(var(--gauge-h) + 96px);
+  }
+  body:not(.menu) #stage:has(#hearline:not([hidden])) .cm {
+    --side: 246px;
+  }
+  body:not(.menu) #stage.gauged:has(#hearline:not([hidden])) .cm {
+    --side: calc(var(--gauge-h) + 174px);
+  }
+}
+/* its row on the Rumours page has no picture */
+.cm .bf-rumour.far {
+  grid-template-columns: 1fr;
+}
+.cm .bf-rumour.far .cm-btn {
+  grid-column: 1;
 }
