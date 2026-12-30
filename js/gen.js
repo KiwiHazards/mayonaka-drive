@@ -1089,7 +1089,7 @@ export function* work(id, r, parts, now, aim) {
     const order = diffs(set, present, def)
       .map(k => [k, lost(set, k)])
       .sort((a, b) => a[1] - b[1]);
-    for (let again = true; again;) {
+    for (let again = true; again; ) {
       again = false;
       for (const [k] of order) {
         if ((set[k] ?? def[k]) === (present[k] ?? def[k])) continue;
