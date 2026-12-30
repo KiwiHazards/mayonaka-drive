@@ -52,6 +52,7 @@ Automatic driver, 30 minutes on the ring and 30 downtown on each build: 16 chase
 - Not checked by a person: how often it feels, whether a speed check is seen in time, the new cars in a real chase, sound, real frame rate.
 
 ## Slip roads with things standing in them (30 December 2026, reported by the owner)
+In `main`, and so on the website, since 30 December 2026. Not in the artifacts yet.
 Houses stood across the covered bends, and a hillside lay over the end of the slip road to the Wangan line. The room for a slip road
 was only cut 70 m into its bend, and the test looked at the bend by itself, so it never saw them.
 - Fixed: `hollow` in js/districts/ramps.js empties the whole bend while the player is in it (`dig` in js/onramps.js) and puts everything back when they leave, so nothing is missing from outside. At the Wangan end the land on the left is level where the slip road comes out (`BED`, `level` in js/districts/wangan.js) and no house stands within 18 m of it.
