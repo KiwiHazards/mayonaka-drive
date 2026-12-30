@@ -22,12 +22,12 @@ export const COMMIT = 2.1, // seconds before the heavy unit meets you: from here
   ROLL = 26, // seconds one lasts at most
   QUARTER = [-3.1, 1.1], // metres from your middle to its middle when it holds your corner, and for how many seconds it does
   SHOVE = 1, // seconds it leans on you
-  DAZE = 4.5, // seconds after a head-on in which the others keep their distance: time to find reverse
+  DAZE = 6, // seconds after a head-on in which the others keep their distance: time to find reverse
   LAMP = 2, // seconds the helicopter needs you in its light
-  BREATH = 7; // seconds between two of them
+  BREATH = 12; // seconds between two of them
 /** Seconds at a heat before each is tried the first time, and [least, more] before the next */
-const WAIT = { head: 5, roll: 12, corner: 14, drop: 9 },
-  AGAIN = { head: [20, 10], roll: [55, 25], corner: [26, 14], drop: [30, 14] };
+const WAIT = { head: 8, roll: 20, corner: 22, drop: 14 },
+  AGAIN = { head: [20, 10], roll: [70, 30], corner: [42, 20], drop: [40, 18] };
 
 // Orders for a car (js/pursuit.js), written into the ones it has: nothing new is made while a chase runs
 /** Keep to this lane at this speed */
