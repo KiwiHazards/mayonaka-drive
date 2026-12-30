@@ -54,7 +54,8 @@ function check(st) {
     // the ring: lorries and buses in the kerb lane, but for a moment after a knock
     if (rule.heavy && S.di < 3 && abs(abs(t.lat) - 5.4) > 1.3 && !(t.stun > 0 || t.spin)) st.lane++;
     const F = PL.farOf(S.di);
-    if (rule.heavy && F && !(t.stun > 0 || t.spin) && F.lanes(t.s) === F.lanes(t.s - 300 * t.dir) && abs(abs(t.lat) - F.laneAt(F.lanes(t.s) - 1)) > 1.3) st.lane++;
+    if (rule.heavy && F && !(t.stun > 0 || t.spin) && F.lanes(t.s) === F.lanes(t.s - 300 * t.dir) && F.lanes(t.s) === F.lanes(t.s + 300 * t.dir) && abs(abs(t.lat) - F.laneAt(F.lanes(t.s) - 1)) > 1.3)
+      if (st.lane++ % 300 === 0 && st.notes.length < 8) st.notes.push(`${name} out of lane at ${road} ${t.s.toFixed(0)} dir ${t.dir}: lat ${t.lat.toFixed(1)}, lane ${t.lane.toFixed(1)}, ${F.lanes(t.s)} lanes, v ${t.v.toFixed(0)}`);
     if (rule.town && N.ROAD[road]?.gated) {
       const c = N.ROAD[road].cross;
       if (t.s < c[0].s - 25 || t.s > c[c.length - 1].s + 25) st.tunnel++;

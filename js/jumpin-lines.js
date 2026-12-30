@@ -153,7 +153,7 @@ export const PEOPLE = [
     'gates',
     'Genzo',
     'Temple carpenter',
-    'Cedar for a temple roof. Through the roadworks, tail and all',
+    'Cedar for a temple roof, through the roadworks',
     'Cedar for a temple roof. It sticks out behind, so mind the tail.',
     'Not one cone. The temple thanks you. So does my back.',
     'The cones will recover. The cedar never noticed.',
