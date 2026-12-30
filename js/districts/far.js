@@ -105,15 +105,16 @@ function* barriers(ctx, from, to, open) {
 }
 
 /** Tall lamps on both sides in turn, their arms over the kerb lane */
-export function* lamps(ctx, from, to, { gap = 44, color = '#ffc070', power = 1 } = {}) {
+export function* lamps(ctx, from, to, { gap = 44, color = '#ffc070', power = 1, skip = null } = {}) {
   const { far, chunks, glows, lights } = ctx,
     { path, half } = far,
     c = lin(color),
     H = 11;
   let i = 0;
   for (let s = from; s < to; s += gap / 2, i++) {
-    const sd = i % 2 ? 1 : -1,
-      lat = sd * (half(s, sd) + 0.85),
+    const sd = i % 2 ? 1 : -1;
+    if (skip?.(s, sd)) continue; // something else stands at this edge
+    const lat = sd * (half(s, sd) + 0.85),
       arm = 3.4,
       q = -sd,
       m = chunks.at(s).at(path.frame(s, lat, 0));

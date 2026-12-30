@@ -7,6 +7,7 @@ import * as P from '../js/places.js';
 import * as F from '../js/farroad.js';
 import * as C from '../js/chuodo.js';
 import * as W from '../js/wangan.js';
+import * as D from '../js/daikoku.js';
 import * as M from '../js/ramps.js';
 import { Body } from '../js/drive.js';
 import { specOf } from '../js/career.js';
@@ -63,10 +64,11 @@ for (const R of N.ROADS) if (!R.ramp) ok(P.PLACES[R.di] && (R.di === 3 || P.PLAC
 ok(P.apart(0, 0) === 0 && P.apart(1, 6) === 1 && P.apart(2, 6) === 2 && P.apart(5, 6) === 2, `apart: ${P.apart(1, 6)} ${P.apart(2, 6)} ${P.apart(5, 6)}`);
 
 // 2. each far place: its join, its road
-ok(P.FAR.every(p => WANT[p.id]), 'a far place this test knows nothing about');
+ok(P.FAR.every(p => WANT[p.id] || p.id === 'daikoku'), 'a far place this test knows nothing about');
 ok(P.PLACES.findIndex(p => p.id === 'chuodo') === 6 && P.PLACES.findIndex(p => p.id === 'wangan') === 7, 'the far places have moved');
 ok(N.ROADS.findIndex(r => r.id === 'chuodo') === 21 && N.ROADS.findIndex(r => r.id === 'wangan') === 22, 'roads that stored ghosts know by number have moved');
 for (const p of P.FAR) {
+  if (p.ends) continue; // one that hangs on another's slip roads: Daikoku pier, at the end
   const want = WANT[p.id];
   N.streets.ramps = false;
   const R = N.ROAD[p.roads[0]],
@@ -159,6 +161,8 @@ for (const p of P.FAR) {
   for (let s = (far.from ?? 0) + 6; s < (far.till ?? L) - 10; s += 37) {
     for (const side of [-1, 1]) {
       if (X && side < 0 && s > X.zs - 4 && s < X.ze + 1) continue;
+      const Z = D.SLIPS[side < 0 ? 0 : 3].real.zone; // the lanes to and from the pier: looked at below
+      if (p.id === 'wangan' && s > Z[0] - 4 && s < Z[1] + 4) continue;
       const w = far.half(s);
       b.place(s, side * (w - 2.2), 30, 0);
       const was = b.lat;
@@ -290,6 +294,138 @@ for (const p of P.FAR) {
   }
   console.log(
     `${p.id}: ${open} m open, ${three} m of three lanes, ${two} m of two; ${f(low)} to ${f(high)} m, steepest ${f(steep * 100)} %, tightest bend ${Math.round(tight)} m; a way takes ${f(most, 2)} ms at most here`,
+  );
+}
+// 3. Daikoku pier: a place with no tunnel, between two slip roads of the Wangan
+{
+  const p = P.PLACES[8],
+    far = D.road,
+    { path } = far,
+    R = N.ROAD.daikoku,
+    [A, A8, B8, B] = D.SLIPS;
+  ok(p?.id === 'daikoku' && P.isFar(8) && P.farOf(8) === far && !p.keep && R?.far === far && N.remote('daikoku'), 'Daikoku pier is not place 8, or not a far one');
+  ok(N.ROADS.findIndex(r => r.id === 'daikoku') === 25 && D.ENDS.every((r, i) => N.ROADS.indexOf(r) === 26 + i), 'its roads are not the last of the list');
+  ok(p.next.length === 1 && p.next[0] === 7 && P.PLACES[7].next.includes(8), 'it is next to the Wangan alone');
+  // heights: the Wangan is HIGH over the pier, the pier is level, nothing steeper than 6 %
+  let steep = 0,
+    kink = 0,
+    taper = 0,
+    tight = 1e9,
+    off = 0;
+  for (let l = 0; l < D.line.len; l++) {
+    steep = Math.max(steep, Math.abs(D.line.slope(l)));
+    kink = Math.max(kink, Math.abs(D.line.slope(l + 1) - D.line.slope(l)));
+    taper = Math.max(taper, Math.abs(D.wideAt(l + 1) - D.wideAt(l)));
+    if (D.line.curve(l)) tight = Math.min(tight, 1 / Math.abs(D.line.curve(l)));
+  }
+  const pier = [D.PLACE.helix[1] + 2, D.PLACE.ramp[0] - 2];
+  let level = 0;
+  for (let l = pier[0]; l <= pier[1]; l += 5) level = Math.max(level, Math.abs(D.line.y(l)));
+  ok(near(D.line.y(0), D.HIGH, 1e-6) && near(D.line.y(D.line.len), D.HIGH, 1e-6) && level < 1e-3, `heights: ${f(D.line.y(0))} at the top, ${level} off level on the pier`);
+  ok(steep < 0.0601 && kink < 0.003 && taper < 0.12 && tight >= 16.9, `steepest ${f(steep * 100)} %, changes by ${kink} a metre, the width by ${f(taper, 2)}, a bend of ${f(tight)} m`);
+  const turns = (D.PLACE.helix[1] - D.PLACE.helix[0]) / (2 * Math.PI * D.HELIX);
+  ok(turns >= 1.5 && turns <= 2, `the helix has ${f(turns, 2)} turns`);
+  // the three roads are one line
+  for (const [Q, s] of [
+    [A8.rh, A8.rh.tip],
+    [B8.rh, B8.rh.tip],
+  ]) {
+    const a = Q.path.at(s),
+      b = path.at(Q === A8.rh ? A8.real.n : B8.real.n);
+    off = Math.max(off, Math.hypot(a.x - b.x, a.z - b.z, a.y - b.y), Math.abs(Math.sin(a.a - b.a)));
+  }
+  ok(off < 1e-9, `the bends and the road do not meet: ${off}`);
+  // walls: a car put outside comes back, one inside is left alone
+  const c = new Body(specOf('tsubame', {}));
+  let moved = 0,
+    out = 0,
+    n = 0;
+  N.streets.ramps = true;
+  for (let s = 14; s < path.len - 14; s += 7)
+    for (const side of [-1, 1]) {
+      const w = far.half(s);
+      c.place(s, side * (w - 2.2), 30, 0);
+      const was = c.lat;
+      far.walls(c);
+      moved = Math.max(moved, Math.abs(c.lat - was));
+      c.place(s, side * (w + 0.6), 30, side * 0.2);
+      for (let k = 0; k < 3; k++) far.walls(c); // (where the road widens by a tenth a metre, one answer leaves two tenths: the car is asked every step)
+      // (the road widens: each corner against the wall where that corner is)
+      for (const u of [-1, 1])
+        for (const v of [-1, 1]) {
+          const fw = c.off + (u * c.length) / 2,
+            r = (v * c.width) / 2,
+            cs = c.s + fw * Math.cos(c.psi) - r * Math.sin(c.psi),
+            cl = c.lat + fw * Math.sin(c.psi) + r * Math.cos(c.psi);
+          if (Math.abs(cl) > far.half(cs) + 0.1) out++;
+        }
+      n++;
+    }
+  ok(moved < 1e-9 && out === 0, `daikoku: walls moved a car inside by ${moved}, left ${out} of ${n} outside`);
+  // shut, a row of blocks stands at the foot of the helix and of the climb; open, there is none
+  for (const [s, way] of [
+    [D.SHUT[0], -1],
+    [D.SHUT[1], 1],
+  ]) {
+    N.streets.ramps = true;
+    c.place(s - way * 3, 0, 20, way > 0 ? 0 : Math.PI);
+    ok(!far.walls(c), `open, something stands across the road at ${f(s)}`);
+    N.streets.ramps = false;
+    c.place(s + way * 1, 0, 20, way > 0 ? 0 : Math.PI);
+    const hit = far.walls(c);
+    ok(hit && (way > 0 ? c.s + c.reach(1, 0) <= s + 0.02 : c.s - c.reach(-1, 0) >= s - 0.02), `shut, a car gets past the blocks at ${f(s)} (s ${f(c.s)})`);
+  }
+  // the ground knows the floor of the helix it was last on, and the mirror is only where it is level
+  let wrong = 0,
+    lost = 0;
+  for (let s = 20; s < path.len - 20; s += 3) {
+    const q = path.pos(s, 2);
+    if (s === 20) far.floor(s); // (the world tells it where the car is; from there on it keeps to that floor by itself)
+    if (Math.abs(far.ground(q.x, q.z) - path.y(s)) > 0.25) lost++;
+    const m = far.mirror(s);
+    if (m < 0 || m > 1 || (m > 0 && (Math.abs(path.y(s)) > 0.02 || Math.abs(far.grade(s, 0)) > 1e-4))) wrong++;
+  }
+  ok(!lost && !wrong && far.mirror(D.SPOT.aisle[0][0]) === 1, `ground wrong at ${lost} places, mirror on a slope at ${wrong}`);
+  // up on the Wangan: each lane is open beside the road, and shut by blocks at its tip in an event
+  for (const [X, side] of [
+    [A, -1],
+    [B, 1],
+  ]) {
+    const mid = (X.real.zone[0] + X.real.zone[1]) / 2,
+      lat = side * (W.half(mid) + 2.4),
+      psi = side < 0 ? 0 : Math.PI;
+    N.streets.ramps = true;
+    c.place(mid, lat, 30, psi);
+    ok(!W.road.walls(c) && near(c.lat, lat, 1e-9), `${X.id}: the lane is not open beside the Wangan at ${f(mid)}`);
+    c.place(mid, side * (W.half(mid) + 7), 30, psi);
+    W.road.walls(c);
+    ok(Math.abs(c.lat) < W.half(mid) + 5, `${X.id}: no wall on the far side of the lane`);
+    N.streets.ramps = false;
+    // driven along the lane towards the covered bend: stopped at the tip
+    const way = side < 0 ? 1 : -1,
+      far0 = side < 0 ? X.real.n + 30 : X.real.n - 30;
+    c.place(mid, lat, 20, psi);
+    let hit = null;
+    for (let k = 0; k < 900 && (far0 - c.s) * way > 0; k++) ((c.s += way * 0.2), (hit = W.road.walls(c) || hit));
+    if (X.exit) ok(hit && (X.real.n - c.s) * way > -1, `${X.id}: shut, a car gets into its mouth (s ${f(c.s)}, tip ${f(X.real.n)})`);
+  }
+  // ways there and back, only while the slip roads are open
+  for (const [a, sa, b, sb, by] of [
+    ['wangan', 9000, 'daikoku', 800, ['daikoku-off', 'daikoku-down']],
+    ['bay', 1200, 'daikoku', 1500, ['wangan-out', 'daikoku-off']],
+    ['daikoku', 800, 'wangan', 9000, ['daikoku-up', 'daikoku-on']],
+    ['daikoku', 1500, 'hibiya', 600, ['daikoku-up', 'daikoku-on']],
+  ]) {
+    N.streets.ramps = false;
+    ok(N.route({ road: a, s: sa }, { road: b, s: sb }) === null, `a way from ${a} to ${b} with the slip roads shut`);
+    N.streets.ramps = true;
+    const w = N.route({ road: a, s: sa }, { road: b, s: sb });
+    ok(w && w.len > 0 && Number.isFinite(w.len) && by.every(id => w.legs.some(l => l.road === id)), `no way from ${a} to ${b} by ${by}`);
+    if (w) console.log(`  ${a} ${sa} to ${b} ${sb}: ${Math.round(w.len)} m by ${[...new Set(w.legs.map(l => l.road))].join(', ')}`);
+  }
+  N.streets.ramps = false;
+  console.log(
+    `daikoku: ${Math.round(D.line.len)} m from bend to bend, ${Math.round(path.len)} m its own road; helix of ${f(turns, 2)} turns, radius ${D.HELIX} m; ${D.HIGH} m down, steepest ${f(steep * 100)} %, tightest bend ${Math.round(tight)} m`,
   );
 }
 console.log(bad ? `${bad} FAILED` : 'places ok');

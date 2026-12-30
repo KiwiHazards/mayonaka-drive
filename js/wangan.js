@@ -74,7 +74,7 @@ export const LINK = {
   // level beside both roads, down under the cover and a little more beyond it: [metres before the cover, gradient...]
   drop: [0.032, 0.05],
 };
-const slip = { X: null, open: () => false };
+const slip = { X: null, open: () => false, more: [] };
 export const road = farRoad({
   line: LINE,
   // level but for two places: down under the water and up over the bridges
@@ -110,6 +110,11 @@ export const road = farRoad({
   till: PLACE.shut,
   own(b) {
     const { X } = slip;
+    // (other lanes that open off it further out: js/daikoku.js)
+    for (const f of slip.more) {
+      const h = f(b, slip.open());
+      if (h !== undefined) return h;
+    }
     if (!X || b.s < X.zs - 3 || b.s > X.ze) return undefined;
     let hit = ringWalls(b, X);
     // in an event the slip road is shut: a row of blocks across its mouth
@@ -126,6 +131,8 @@ export const road = farRoad({
 /** js/net.js tells the road which slip road joins it, and whom to ask whether slip roads are open */
 road.joined = (X, open) => Object.assign(slip, { X, open });
 road.slip = slip;
+/** Somebody else's lane beside it: f(b, open) gives the hit or null where it has a say, undefined elsewhere */
+road.beside = f => slip.more.push(f);
 export const { path, half, lane, lanes, laneAt, walls, grade, nearest, ground, mirror, roofed } = road;
 /** Brighter than the hills: the glow of two cities over the water, haze low down */
 export const LOOK = {

@@ -49,7 +49,8 @@ let n = 0,
   saved = 0,
   kinks = 0,
   outside = 0,
-  lines = 0;
+  lines = 0,
+  pier = 0;
 const seen = new Set();
 for (const A of L)
   for (const B of L)
@@ -62,15 +63,22 @@ for (const A of L)
         const o = route(from, to);
         streets.ramps = true;
         n++;
-        if (!r || (!o && !B.far?.slip)) {
+        // (Daikoku pier has no way in or out but its slip roads: shut, nothing leads there or away)
+        const island = A.far?.island || B.far?.island;
+        if (!r || (!o && !B.far?.slip && !island)) {
           none++;
           continue;
         }
         // (the Wangan line is reached by its slip road alone: shut, there is no way there)
         if (!o) {
           const via = r.legs.filter(l => ROAD[l.road].ramp);
-          if (via.length) used++;
           for (const l of via) seen.add(ROAD[l.road].ramp.id);
+          if (island) {
+            // counted apart, so that the lines below are laid over the same routes as before the pier was there
+            if (pier++ % 5 === 0) over(r);
+            continue;
+          }
+          if (via.length) used++;
           saved += 0;
           continue;
         }
@@ -81,26 +89,31 @@ for (const A of L)
         if (r.len > o.len + 260) worse++;
         for (const l of via) seen.add(ROAD[l.road].ramp.id);
         if (used % 7) continue;
-        lines++;
-        for (const race of [false, true]) {
-          const C = Object.assign(chart(r.legs, true), { race, wide: false, forks: true }),
-            q = lay(C, 0, C.n, C);
-          for (let m = 1; m < q.n; m++) {
-            const l = C[q.leg[m]],
-              gap = Math.hypot(q.x[m] - q.x[m - 1], q.z[m] - q.z[m - 1]);
-            if (gap > 12 || !Number.isFinite(gap)) kinks++;
-            if (m > 2 && m < q.n - 2 && (l.R.ramp || l.slip) && q.k[m] > 0.09) kinks++;
-            if (q.d[m] > l.d + l.stop) continue; // in the junction
-            if (l.R.ramp) {
-              const s = l.a + l.dir * (q.d[m] - l.d);
-              if (Math.abs(q.off[m]) > l.R.half(s, Math.sign(q.off[m] * l.dir)) - 0.9) outside++;
-            } else if (l.slip && (l.R.ring || l.R.far?.slip)) {
-              const s = l.a + l.dir * (q.d[m] - l.d);
-              if (-q.off[m] > edge(l.came && beside(l.came, s) ? l.came : l.slip, s, -99) - 0.9) outside++;
-            }
-          }
-        }
+        over(r);
       }
+/** A line laid over a route, as a lane guide and as a racing line: no gap, no kink, never too near a wall */
+function over(r) {
+  lines++;
+  for (const race of [false, true]) {
+    const C = Object.assign(chart(r.legs, true), { race, wide: false, forks: true }),
+      q = lay(C, 0, C.n, C);
+    for (let m = 1; m < q.n; m++) {
+      const l = C[q.leg[m]],
+        gap = Math.hypot(q.x[m] - q.x[m - 1], q.z[m] - q.z[m - 1]);
+      if (gap > 12 || !Number.isFinite(gap)) kinks++;
+      if (m > 2 && m < q.n - 2 && (l.R.ramp || l.slip) && q.k[m] > 0.09) kinks++;
+      if (q.d[m] > l.d + l.stop) continue; // in the junction
+      if (l.R.ramp) {
+        const s = l.a + l.dir * (q.d[m] - l.d);
+        if (Math.abs(q.off[m]) > l.R.half(s, Math.sign(q.off[m] * l.dir)) - 0.9) outside++;
+      } else if (l.slip && (l.R.ring || l.R.far?.slip)) {
+        const s = l.a + l.dir * (q.d[m] - l.d),
+          X = l.came && beside(l.came, s) ? l.came : l.slip;
+        if (-q.off[m] > edge(X, s, -99) + (X.shift || 0) - 0.9) outside++;
+      }
+    }
+  }
+}
 ok(!none, `${n} routes between roads, ${none} without an answer`);
 ok(seen.size === RAMPS.length && !worse, `${used} of them take a slip road (${[...seen].join(', ')}), ${(saved / used) | 0} m shorter in the mean, ${worse} clearly longer`);
 ok(!kinks && !outside, `${lines * 2} lines laid over them: ${kinks} gaps or kinks, ${outside} places too near a wall`);

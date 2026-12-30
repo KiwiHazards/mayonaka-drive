@@ -26,7 +26,7 @@ const paint =
 `;
 
 /** A strip along a path between s0 and s1. row(s): its cross-section as [lat, height] from left to right, seen from above */
-function strip(m, path, s0, s1, row, every = 3, flip = false) {
+export function strip(m, path, s0, s1, row, every = 3, flip = false) {
   const n = max(1, ceil((s1 - s0) / every)),
     grid = [],
     w = V3();
@@ -37,7 +37,7 @@ function strip(m, path, s0, s1, row, every = 3, flip = false) {
   return m.at(new THREE.Matrix4()).surface(grid, false, flip);
 }
 /** Road surface. cols(s): [lat on the path, lat as painted] from left to right; wide(s): [left, right] as the shader wants them */
-function asphalt(path, s0, s1, mat, cols, wide) {
+export function asphalt(path, s0, s1, mat, cols, wide) {
   const A = { position: [], uv: [], normal: [], wide: [] },
     I = [],
     n = max(1, ceil((s1 - s0) / 2)),
@@ -139,7 +139,7 @@ const PROF = [
   [0, HIGH + 0.1],
 ];
 /** Like the expressway's tunnels, narrower: tiles, warm lamps, and one line of colour that is this slip road's own */
-function tube(m, path, s0, s1, off, tint, lights) {
+export function tube(m, path, s0, s1, off, tint, lights) {
   const sod = lin('#ffc890'),
     GAP = 11,
     line = lin(tint);
@@ -223,7 +223,7 @@ function gate(m, path, s, way, { foot, wide = 34, deep = 15, up = 15, wall, seed
 }
 
 /** A barrier along a path. side: -1 left, 1 right; lat(s): where its face stands, metres from the middle */
-function barrier(m, path, s0, s1, side, lat, tint, low = -1.25) {
+export function barrier(m, path, s0, s1, side, lat, tint, low = -1.25) {
   strip(
     m.set('#9a98ac', 0.045, 0.1),
     path,
@@ -262,7 +262,7 @@ function barrier(m, path, s0, s1, side, lat, tint, low = -1.25) {
   );
 }
 /** A lamp on a post behind the barrier */
-function lamp(m, g, lights, path, s, lat, color = '#ffd2a0') {
+export function lamp(m, g, lights, path, s, lat, color = '#ffd2a0') {
   const q = lat < 0 ? 1 : -1,
     H = 6.6;
   m.at(path.frame(s, lat, 0))

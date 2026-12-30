@@ -16,8 +16,32 @@ Newest part: lessons and How to play, a clean screen while driving, the race map
 
 
 
+## Daikoku pier (task 45, part D)
+- Daikoku pier (大黒ふ頭, `di` 8, road `daikoku`, js/daikoku.js) hangs on the Wangan line: 2.5 km of road of its own, one way
+  round. Free roam and its own events only, campaign only, never in casual mode.
+- **There:** on the Wangan towards Yokohama the exit opens on the left at s 12950 (where the closed sign stood; the board now
+  says parking). A short covered bend changes the world, then a loop of 1.9 turns (radius 42 m) comes 20 m down to the pier.
+  The chase camera stands higher on the deck and the first turn, so that the car park is seen over the wall.
+- **Back:** the road goes on past the car park and through the port, climbs again and joins the Wangan at s 13230 on the far
+  side, towards Tokyo. No fade, no teleport. In every event both lanes are shut by a row of blocks.
+- **The car park:** rows of bays, lamp masts, a rest house with vending machines and a noodle counter, a lorry yard, the
+  ramps on their columns round it. No traffic, no police.
+- **The meet** (`meet-daikoku`, before the rest house, s 870, open from the start): up to 8 real cars with yours, and 24 to 32
+  parked ones in the rows, other ones each night: 32 to 40 in sight. Talk, offers and "Show yours" as at the other two; the
+  save has `shownPier` once a car has been shown there.
+- **The container port:** one road 22 m wide in four straights between the stacks, joined by three hairpins round the masts,
+  with cranes. It is a single way through, not a net of roads with crossings.
+- **Two events**, both chapter 3, class B, `beside`, `late` and `far`: `daikoku1` "Stack gymkhana" (time, 1070 m, eleven gates
+  of cones; a cone costs 1 s, a gate left out 2 s; pays 1.5 M) and `daikoku2` "Down the loop" (drift down the loop, 1500 /
+  3400 / 5800 points; pays 1.4 M).
+- Rewind is off there, as on the Wangan. No place name card on arrival: nobody had built one.
+- Measured (headless, software rendering): at most 304 draw calls and 436k triangles; the longest frame of building the
+  pier 29.5 and 43.9 ms in two runs; after six visits nothing of the pier, its meet or its cones is left on the card.
+
 ## Joined, 30 December 2026
 `main` as of commit 072037a (fewer chases, the police garage, the sound that broke off, Follow the sound) is merged into the branch `claude/festive-rubin-7bjxoy`, which has besides it the hot pursuit races (task 54 part C) and the three imports (task 53 part D); those two are not on `main`. Run with everything in: `tools/check.sh quick`, casual 0.0 in 18 frames, Node car (19 cars, 335 checks), chase, patrol, force, city, legend, soundload, wanted, messages, takedown, rewind, replay, seasons, stamps, nightly, lot, cups, places, net, history, meetsave; in the game `page/pursuitrace.js PART=rules`, `page/chase.js PART=flow`, `page/police.js WHAT=notice`, `page/force.js PART=tools` and `cars`, `page/rewind.js PART=exact ONLY=pursuit`, `page/wanted.js PART=flow`. The wanted test looked for tonight's line, which is only there on some dates: it now runs on a fixed one. A pursuit race has its own police (js/hotrace.js): the new Pursuit Special, unmarked car, tracker and engine lock are not in it.
+
+Then Daikoku pier (task 45 part D), on this branch only. Run with it in, all passing: check.sh quick, casual 0.0 in 18 frames, Node car, places, net, ramps, meetsave, gymkhana, patrol, stamps, zones, cats, taxi, seasons, legend, chase, wanted, nightly; in the game `page/daikoku.js PART=way` twice and `page/meet.js MEETID=meet-roof`. One frame of building the pier took 84.5 ms there (limit 50), with other browsers on the machine; on the part's own branch it was 29.5 and 43.9 ms: to be measured again on a quiet machine. `tools/leadline.mjs` fails three rows, `daikoku` among them (the guidance line jumps up to 2.5 m as a turn round begins in the loop).
 
 ## Hot pursuit races (task 54 part C)
 Joined on 30 December 2026 (session branch only). Run on the joined build: `tools/check.sh quick`, `FAST=1 node tools/car.mjs` (19 cars, 335 checks, 0 failed), Node patrol, chase, wanted, messages, takedown, rewind, replay, seasons, legend, nightly, dawn, stamps, lot, cups, ghost, places, net; `page/pursuitrace.js PART=rules` (all ok), `page/chase.js PART=flow` (0 failed), `page/rewind.js PART=exact ONLY=pursuit TIMES=5` (all passed), casual mode 18 pictures at 0.0. Two things were put right in tests at the join: tools/patrol.mjs took every event with `late` for its own pack of seven (it failed on the live build already), and the rules test wanted a pulled-over rival under 0.5 m/s after six seconds, where the joined build has 0.9 (nose to tail with the police car they creep on; under 0.5 after eight). `node tools/notes.mjs` prints 1 WRONG ("money, fans and medals as without them"), as it does on the live build: not looked into. Not run on the joined build: the rates, and everything the list below says was not run.

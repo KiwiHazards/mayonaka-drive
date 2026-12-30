@@ -9,6 +9,8 @@ import { project } from '../ramps.js';
 import { WANGAN, PLACE, ISLE, path, half } from '../wangan.js';
 import { farSteps, sample, board, gantry, noise } from './far.js';
 import { buildEnd, surfaceOf } from './ramps.js';
+import { openAt, inWay, clearOf } from '../daikoku.js';
+import { upThere, upRoads } from './daikoku.js';
 
 const L = path.len,
   I = new THREE.Matrix4(),
@@ -155,7 +157,7 @@ function* first(ctx) {
   SG.daikoku = plate(256, 96, '#0b5a3c', '#e4ece8', [
     ['大黒ふ頭 出口', 10, 28, '#ffffff'],
     ['Daikoku Pier exit', 44, 12, '#d6efe2'],
-    ['閉鎖中  Closed', 66, 16, '#ffd24a'],
+    ['パーキングエリア  Parking', 66, 16, '#ffd24a'],
   ]);
   yield;
   // lit boards of firms nobody has heard of
@@ -364,7 +366,9 @@ function* sheds(ctx, a, b, from, to, side, r, tall = 0) {
     const d = 26 + r() * 30,
       wd = 22 + r() * 22,
       h = 9 + r() * 9 + (r() < tall ? 14 + r() * 30 : 0),
-      m = ctx.chunks.at(s).at(F(s, side * (half(s, side) + d + wd / 2), -1));
+      at = F(s, side * (half(s, side) + d + wd / 2), -1),
+      // (none where the ways to and from Daikoku pier run: it is made all the same, so that the others stay as they were)
+      m = clearOf(at.elements[12], at.elements[14]) < 50 ? new Mesher().at(at) : ctx.chunks.at(s).at(at);
     m.building(0, 0, 0, wd, h + 1, 44 + r() * 18, {
       wall: ['#3a3848', '#42404c', '#35394a', '#4a4450'][(r() * 4) | 0],
       style: h > 22 ? 1 + ((r() * 3) | 0) : r() < 0.5 ? 3 : 0,
@@ -852,7 +856,7 @@ function* yokohama(ctx, a, b) {
   }
   yield;
 }
-/** Where the way off to Daikoku pier will leave: its loops already stand out there, and a board says it is closed */
+/** Where the way off to Daikoku pier leaves: its loops stand out there, and a board names it (the lane itself: js/districts/daikoku.js) */
 function daikoku(ctx, a, b) {
   const s = PLACE.daikoku;
   if (s < a || s >= b) return;
@@ -882,11 +886,6 @@ function daikoku(ctx, a, b) {
   f.set(STEEL, 0, 0.2).box(0, 0, 0, 0.4, 9, 0.4);
   f.set('#20242c').box(0, 4.3, -0.25, 9.4, 3.9, 0.3, '');
   f.set('#ffffff', 1.3, 0, 1).sign(SG.daikoku, 0, 4.5, 0.02, 9, 3.4);
-  for (let z = -40; z <= 40; z += 4) {
-    const k = ctx.chunks.at(s + z).at(path.frame(s + z, -half(s + z) + 0.55, 0));
-    k.set(((z / 4) | 0) % 2 ? '#e8e4dc' : '#e0562c', 0.22).box(0, 0, 0, 0.6, 0.85, 1.9, 'd');
-    if (z % 16 === 0) dot(k, 0, 1, 0, '#ffb030', 4, 0.2);
-  }
 }
 /** The far end: a row of blocks across the whole road with steady amber lamps, and the word for it */
 function roadEnd(ctx, a, b) {
@@ -1004,6 +1003,7 @@ function* part(ctx, a, b) {
   yield* works(ctx, a, b);
   yield* yokohama(ctx, a, b);
   daikoku(ctx, a, b);
+  if (PLACE.daikoku >= a && PLACE.daikoku < b) yield* upThere(W, ctx); // the lane off to the pier and the one back from it
   // the last stretch: yards and sheds on both sides up to the hill
   yield* sheds(ctx, a, b, 12720, L - 960, 1, r, 0.4);
   yield* sheds(ctx, a, b, 13060, L - 960, -1, r, 0.4);
@@ -1057,9 +1057,11 @@ function planes(w, ctx) {
   };
 }
 
-let rm = null;
+let rm = null,
+  W = null; // the world being built, for the parts that come after the first
 /** Once the first part stands: where the slip road comes in, the planes, and what is hidden when it is far off */
 function done(w, ctx) {
+  W = w;
   // the slip road's own walls, lamps, covered bend and boards, as at its other end on Odaiba
   const e = buildEnd(X, 'h', path, () => false, (rm ||= Object.assign(surfaceOf(X), { userData: { kept: true } }))),
     shut = new THREE.Group(),
@@ -1087,6 +1089,7 @@ function done(w, ctx) {
   w.lights.sort((a, b) => a.s - b.s);
   w.rms.push(e.rm);
   w.ends = [{ X, R: X.rh, group: e.group, deep: e.deep, rm: e.rm, lights: under, gap: { on: v => (shut.visible = !v) } }];
+  w.rms.push(...upRoads()); // the surfaces of Daikoku's two lanes: their ends are built with the last part
   // what stands more than three kilometres off along the road is not drawn: fourteen kilometres are too many at once
   let was = -1e9;
   const far = [],
@@ -1121,10 +1124,10 @@ const DRESS = {
   lamps: [
     [TUN + 20, PLACE.toll - 24, { gap: 56 }],
     [PLACE.toll + 24, T0 - 8, { gap: 56 }],
-    [T1 + 8, PLACE.shut - 14, { gap: 56 }],
+    [T1 + 8, PLACE.shut - 14, { gap: 56, skip: inWay }],
   ],
   // no wall of the road's own where the slip lane has one further out, nor in the tube
-  open: (s, side) => (side < 0 && s > X.n - 2 && s < X.z0 + 2) || (s >= T0 - 1 && s < T1),
+  open: (s, side) => (side < 0 && s > X.n - 2 && s < X.z0 + 2) || (s >= T0 - 1 && s < T1) || openAt(s, side),
   first,
   part,
   done,

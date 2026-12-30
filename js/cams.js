@@ -164,12 +164,13 @@ export class Rig {
       pos = road(
         -Math.cos(a) * r * c + fw * cY + this.lagS,
         this.lagLat + Math.sin(a) * r * c + fw * sY,
-        Math.max(0.28, tgtY + Math.sin(e) * r) + up,
+        Math.max(0.28, tgtY + Math.sin(e) * r) + up + rise,
       );
-      look = road(tgtAhead * cY + 0.4 * this.lagS, lerp(this.lagLat, lat, 0.6) + tgtAhead * sY, tgtY + up, 99);
+      look = road(tgtAhead * cY + 0.4 * this.lagS, lerp(this.lagLat, lat, 0.6) + tgtAhead * sY, tgtY + up + rise * 0.3, 99);
       fov = f + nos * 9;
     };
     const flip = this.back ? Math.PI : 0,
+      rise = st.film || !path.rise || (id !== 'chase' && id !== 'far') ? 0 : path.rise(s), // a road that wants to be seen over its own wall (js/daikoku.js)
       big = st.big || 0, // a longer and taller car than any of yours (js/jumpin-ui.js)
       tall = st.tall || 0;
     if (st.film)

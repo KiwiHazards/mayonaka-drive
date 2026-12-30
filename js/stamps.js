@@ -75,7 +75,7 @@ export const PAGES = [
   ]),
   PAGE('people', 'People', '人', [
     ['battle', 'Flash the lamps', 'Win a highway battle.', '競', s => wins(s) >= 1],
-    ['meet', 'Show yours', 'Show your car at a car meet.', '集', s => s.shown >= 0 || s.shownRoof >= 0],
+    ['meet', 'Show yours', 'Show your car at a car meet.', '集', s => s.shown >= 0 || s.shownRoof >= 0 || s.shownPier >= 0],
     ['bar', 'A seat at the counter', 'Hear the first story at Last Chorus.', '酒', s => s.story.step >= 1],
     ['errand', 'A favour', "Finish one of the bar's jobs.", '頼', s => Object.keys(s.story.best).length >= 1],
     ['reply', 'Once more', 'Win a rematch someone asked you for.', '文', s => any(s.mail?.r).some(r => r[0] >= 1)],

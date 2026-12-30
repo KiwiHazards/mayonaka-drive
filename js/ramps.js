@@ -129,7 +129,7 @@ const flat = (path, s, lat) => {
 const total = l => l.reduce((n, q) => n + q[0], 0);
 
 /** Build one. pathOf(id): the path of a ring road or street, cross: s of the crossing on the street */
-function make(d, pathOf, cross) {
+export function make(d, pathOf, cross) {
   const ring = pathOf(d.ring),
     street = pathOf(d.street),
     f = d.exit ? 1 : -1, // the way along the ring from where the two are one to where they part
@@ -402,11 +402,11 @@ export function walls(b, R) {
   }
   return hit;
 }
-/** The ring beside an open slip lane: its walls, and the barrier between the two */
-export function ringWalls(b, X) {
+/** The ring beside an open slip lane: its walls, and the barrier between the two. wide: the ring's other side is somebody else's */
+export function ringWalls(b, X, wide) {
   let hit = null;
   const past = (b.s - X.n) * X.f;
-  hit = meet(b, hit, b.lat + b.reach(0, 1) - EDGE, 0, 1);
+  if (!wide) hit = meet(b, hit, b.lat + b.reach(0, 1) - EDGE, 0, 1);
   if (past <= 0) {
     const w = edge(X, b.s, -99),
       k = (edge(X, b.s + 1, -99) - edge(X, b.s - 1, -99)) / 2,

@@ -27,4 +27,17 @@ for (const v of ['7', -1, null, {}]) {
   c.state.shownRoof = v;
   ok(!('shownRoof' in again(c).state), `${JSON.stringify(v)} is left out`);
 }
+// the third meet (Daikoku pier): a field of its own, by the same rules
+ok(!('shownPier' in new Career().state) && !('shownPier' in again(c).state), 'no pier field until the car has been shown there');
+c.state.shownRoof = 110.4;
+c.state.shownPier = 118.2;
+r = again(c);
+ok(r.state.shown === 100 && r.state.shownRoof === 110.4 && r.state.shownPier === 118.2, 'all three read back exactly');
+ok(JSON.stringify(again(r)) === JSON.stringify(r), 'and again');
+c.state.shownPier = 1e9;
+ok(again(c).state.shownPier === 120, 'a value from the future is pulled back to now');
+for (const v of ['7', -1, null, {}]) {
+  c.state.shownPier = v;
+  ok(!('shownPier' in again(c).state), `${JSON.stringify(v)} is left out`);
+}
 process.exit(bad ? 1 : 0);

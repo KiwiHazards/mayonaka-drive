@@ -19,9 +19,10 @@ const GIVE = 28, // an entry's car is this far along the kerb lane before it is 
   SEEN = [];
 
 /** The slip road whose lane opens beside this s of a ring road, or null */
-export function beside(road, s) {
+export function beside(road, s, back) {
   if (!streets.ramps) return null;
-  for (const X of RAMPS) if (X.ring === road && M.beside(X, s)) return X;
+  // (back: also a lane on the far side of the road, whose slip road counts the other way: js/daikoku.js)
+  for (const X of RAMPS) if (X.ring === road && (X.fr?.flip ? back && s > X.real.zone[0] && s < X.real.zone[1] : M.beside(X, s))) return X;
   return null;
 }
 /** Push b off the walls of a slip road, or of the ring beside one. Undefined where this file has no say, else the hit or null */
@@ -40,6 +41,11 @@ export function move(b, road) {
   const R = ROAD[road];
   let to = null,
     near = 0;
+  if (R.next) {
+    // roads that are parts of one line (js/daikoku.js): only the counting changes
+    const id = R.next(b);
+    if (id || R.end !== 'h') return id && ((turn.a = 0), (turn.from = b.lat), id);
+  }
   if (R.ramp) {
     const X = R.ramp,
       u = R.u0 + b.s;
@@ -47,6 +53,7 @@ export function move(b, road) {
       if (!M.toRing(b, X)) return null;
       to = ROAD[X.ring];
       near = X.at + X.f * (X.exit ? u : X.len - u);
+      if (X.fr) near = X.fr.real(near); // (it hangs on a line beside its road, which counts its own way)
     } else {
       const j = X.exit ? X.len - u : u;
       if (j > -0.3) return null;
@@ -64,10 +71,12 @@ export function move(b, road) {
       return to.id;
     }
   } else if (R.ring || R.far?.slip) {
-    const X = beside(road, b.s);
-    if (!X || !M.offRing(b, X)) return null;
+    const X = beside(road, b.s, true);
+    if (!X) return null;
+    const at = X.fr ? { s: X.fr.s(b.s), lat: X.fr.lat(b.lat) } : b;
+    if (!M.offRing(at, X)) return null;
     to = X.rh;
-    near = (X.exit ? (b.s - X.at) * X.f : X.len - (b.s - X.at) * X.f) - X.uh;
+    near = (X.exit ? (at.s - X.at) * X.f : X.len - (at.s - X.at) * X.f) - X.uh;
   } else if (R.di === DOWN) {
     const c = R.cross[R.cross.length - 1],
       X = c.ramp;
@@ -389,7 +398,7 @@ export class Onramps {
       if (dark) {
         this.dark = w;
         this.hid = [];
-        const mine = this.sets[S.di].ends.find(e => e.X === X).group;
+        const mine = this.sets[S.di].ends.find(e => e.X === X)?.group;
         for (const o of w.group.children)
           if (o !== mine && o.visible) {
             o.visible = false;
@@ -495,7 +504,7 @@ export class Onramps {
     if (!this.on || (this.camp.E.S.di >= DOWN && !this.on.far)) return null;
     const e = this.eye,
       b = this.camp.body;
-    e.s = clamp(this.ringS, 0, this.on.ringPath.len);
+    e.s = this.on.fr ? this.on.fr.real(this.ringS) : clamp(this.ringS, 0, this.on.ringPath.len);
     e.v = b.along();
     e.speed = b.speed;
     e.psi = 0;
@@ -540,6 +549,7 @@ export class Onramps {
       d = 1e9;
     for (const x of RAMPS) {
       if (down ? !x.exit || x.far : x.exit || x.ring !== ring) continue;
+      if (x.quiet) continue; // nobody but the player uses this one
       if (this.on === x) return;
       const R = down ? x.rc : x.rh,
         p = R.path.at(down ? R.len : R.len),
