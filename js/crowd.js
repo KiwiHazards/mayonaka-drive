@@ -5,7 +5,7 @@ import { THREE, U, GLSL, Mesher, nightMaterial, rng, clamp } from './kit.js';
 import { ROAD, RING, DOWN } from './net.js';
 import { GARAGE } from './garageroad.js';
 
-/** Where they stand: event: [{road, from, to, side (-1 left, 1 right of the road), out: metres from the wall to the rail, y, cars}] */
+/** Where they stand: event: [{road, from, to, side (-1 left, 1 right of the road), out: metres from the wall to the rail, y, cars, there: the place itself has them}] */
 const ROOF = [
     { road: 'garage', from: 868, to: 906, side: 1, out: 1.1 },
     { road: 'garage', from: 872, to: 900, side: -1, out: 1.1 },
@@ -22,11 +22,9 @@ export const STANDS = {
     { road: 'harumi', from: 360, to: 418, side: 1, out: 0.55, cars: true },
   ],
   shibuya2: [
-    // where the great crossing opens and closes (js/shibuya.js)
-    { road: 'shibuya', from: 3379, to: 3405, side: -1, out: 0.55, cars: false },
-    { road: 'shibuya', from: 3379, to: 3405, side: 1, out: 0.55, cars: false },
-    { road: 'shibuya', from: 3475, to: 3501, side: -1, out: 0.55, cars: false },
-    { road: 'shibuya', from: 3475, to: 3501, side: 1, out: 0.55, cars: false },
+    // the great crossing (js/shibuya.js): whoever waits there for the light is there on every night (js/districts/shibuya.js)
+    { road: 'shibuya', from: 3403, to: 3475, side: -1, out: 0.55, there: true },
+    { road: 'shibuya', from: 3403, to: 3475, side: 1, out: 0.55, there: true },
   ],
   climb2: [...DECKS, ...ROOF],
   tandem2: [...DECKS, ...ROOF],
@@ -46,7 +44,11 @@ export class Praise {
   }
   /** car: {road, s, room: metres to the wall on each side [left, right], deg, v, hit}. Returns fans just won, or 0 */
   step(dt, car) {
-    const st = this.stands.find(q => q.road === car.road && car.s > q.from - 6 && car.s < q.to + 6) || null;
+    // (where people stand on both sides of the same stretch, `there`, it is the side you are on)
+    const st =
+      this.stands.find(
+        q => q.road === car.road && car.s > q.from - 6 && car.s < q.to + 6 && (!q.there || q.side < 0 === car.room[0] < car.room[1]),
+      ) || null;
     let fans = 0;
     if (car.hit) this.heat = 0; // a scrape is no clean slide
     const sliding = st && car.deg > 11 && car.v > 9 && !car.hit;
@@ -218,7 +220,7 @@ export class Crowd {
     if (!stands) return;
     this.praise = new Praise(stands, most(ev, this.camp.career.state.done[ev.id]?.medal === 'gold'));
     const key = stands === STANDS.tandem2 || stands === STANDS.tandem4 ? 'climb2' : ev.id; // the garage has the same people every time
-    this.set = this.sets[key] ||= this.build(stands);
+    this.set = this.sets[key] ||= this.build(stands.filter(q => !q.there));
     CHEER.value = 0;
   }
   leave() {
@@ -268,7 +270,7 @@ export class Crowd {
           lowCar(m, COLS[(r() * COLS.length) | 0], r);
         }
     }
-    group.add(gathered(P, B, I));
+    if (I.length) group.add(gathered(P, B, I));
     if (!m.empty) group.add(m.mesh(nightMaterial()));
     group.visible = false;
     camp.E.scene.add(group);

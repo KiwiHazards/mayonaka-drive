@@ -806,7 +806,7 @@ const SPOT = {
   e3: [11, 1265, 'shonan'],
   // Shibuya and Harajuku: at Aoyama, above the great crossing, at the top of the avenue, among the small hotels, on Yamate-dori
   y1: [12, 720, 'shibuya'],
-  y2: [12, 3050, 'shibuya'],
+  y2: [12, 3280, 'shibuya'],
   y3: [12, 1250, 'shibuya'],
   y4: [12, 4340, 'shibuya'],
   y5: [12, 6060, 'shibuya'],
@@ -2718,16 +2718,16 @@ EVENTS.push(
     'shibuya2',
     'drift',
     'y2',
-    TO('Foot of Dogenzaka', '道玄坂下', 'shibuya', 3790, 740),
+    LIMIT(60),
     'B',
     'All eyes on the crossing',
     '交差点の主役',
-    'For one minute every light is red but yours. The widest road in town, and a crowd at every rail.',
+    'For one minute every light is red but yours. Slide round the widest crossing in town, close to the rails, and they will cheer.',
     [],
     0,
     1500000,
     1300,
-    { ...WANGAN, target: [600, 1300, 2200] },
+    { ...WANGAN, target: [1100, 2200, 3300] },
   ),
   ev(
     3,
@@ -2775,7 +2775,7 @@ EVENTS.push(
     0.12,
     2100000,
     1600,
-    { ...WANGAN, ease: 1.1 },
+    { ...WANGAN, ease: 1.16 },
   ),
   ev(
     4,
@@ -2791,7 +2791,7 @@ EVENTS.push(
     0,
     3000000,
     2200,
-    { ...WANGAN, ease: 1.05 },
+    { ...WANGAN, ease: 1.16 },
   ),
 );
 // Hot pursuit races: loop races that the police join (js/hotrace.js). late and beside, as above. `own`: how strong the field is

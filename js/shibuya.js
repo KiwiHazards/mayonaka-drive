@@ -5,7 +5,7 @@
 // Its look: js/districts/shibuya.js
 import { TUN } from './road.js';
 import { farRoad, IN_TUNNEL, FIRST } from './farroad.js';
-import { ringWalls } from './ramps.js';
+import { ringWalls, beside, edge } from './ramps.js';
 
 export const SHIBUYA = 12;
 const { PI, abs, min, max, round } = Math;
@@ -137,6 +137,22 @@ export const road = farRoad({
 /** js/net.js tells the road which slip road joins it, and whom to ask whether slip roads are open */
 road.joined = (X, open) => Object.assign(slip, { X, open });
 road.slip = slip;
+// the camera may stand over the lane from Shinjuku, as the car does
+road.path.room = (s, side) =>
+  road.half(s, side) - 0.35 + (side < 0 && slip.X && beside(slip.X, s) ? max(0, edge(slip.X, s, -99) - road.half(s, -1)) : 0);
+// under the crowns of the avenue, and under its footbridge (js/cams.js: only the drone flies that high)
+{
+  const { path } = road,
+    { top } = path,
+    past = (s, a, b) => max(a - s, s - b, 0);
+  path.top = s =>
+    min(
+      top ? top(s) : 99,
+      6.2 + past(s, ...PLACE.avenue) * 0.3,
+      5.6 + past(s, ...PLACE.gado) * 0.3,
+      4.9 + past(s, PLACE.bridge - 4, PLACE.bridge + 4) * 0.16,
+    );
+}
 const wide = road.lanes;
 Object.assign(road, {
   narrow: true, // what stands at the kerb elsewhere stands closer in here (js/campaign.js)

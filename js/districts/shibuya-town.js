@@ -137,7 +137,7 @@ export function house(c, Z, H = between(c.r, Z.h)) {
   K.recess({ m }, wide, 3, 1.5, A.shop[kind], { wall: '#6a5058', floor: '#5a4a50', ceil: '#d8c0a8', e: kind === 'shut' ? 0.32 : 0.92 });
   m.set(wall, 0.05);
   for (const x of [-half + 0.175, half - 0.175]) m.box(x, 0, -0.8, 0.35, 3, 1.62, 'fdt');
-  m.box(0, 3, -0.8, w, 0.85, 1.62, 'ft');
+  m.box(0, 3, -0.8, w, 0.85, 1.62, 'ftd'); // (its underside is the ceiling of the room: never two in one plane)
   m.box(0, 0, -(D + 1.6) / 2, w, 3.86, D - 1.6, 'bdt');
   const name = next(A.name[kind]),
     plate = K.plate(c, name, 0, 3.04, 0.14, 0.84, { e: kind === 'shut' ? 0.55 : Z.sign, max: w - 1 });
