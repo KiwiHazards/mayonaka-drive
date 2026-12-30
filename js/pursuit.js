@@ -7,6 +7,7 @@
 //                                     through tunnels by hunt() and carry(), which campaign.js calls, until h.leave().
 //   h.order = {...}                   what it should do; change the fields in place whenever you like:
 //     mode   'chase' go for the target's side, 'go' drive to the target place and past it, 'hold' stand still with the brakes on
+//            'lane' keep to one lane: dir which way along the road, lat where on it, top how fast; no target. bold: it does not care for its own (js/tactics.js)
 //     t      the target {road, s, lat, v, dir}: v = speed along dir. aimAt(camp, out) fills one in for the player
 //     ds dl  the place wanted beside the target, metres ahead of it and to its right: [-7, 0] on its tail, [0, 2] alongside, [9, 0] in front
 //     push   how much faster than needed it comes at that place, m/s: 0 polite .. 6 rams
@@ -20,6 +21,8 @@
 //   'wall', 'car', 'mate'
 // What a tool may do to it (tools.js): h.dead, seconds with no engine; h.flat, seconds on soft tyres. h.unlit: no lamps. h.eyes(h): one more thing
 // that must be true before it sees the player
+// What kind of thing it is (js/police.js KIND): h.margin, metres it leaves beside others; h.slim, narrow enough to ride between two lanes; h.frail,
+// one touch and it is out: it rolls to the kerb and stands; h.tough, how much less a blow hurts it
 // Real rules apply: grip limits its corners, it brakes for them and for traffic, it can be blocked, spun, wrecked, and it overshoots.
 import { clamp } from './kit.js';
 import { Body, accel } from './drive.js';
@@ -35,6 +38,7 @@ const { sin, cos, abs, min, max, hypot, sqrt, sign, atan2, PI } = Math,
   Q = PI / 2,
   LOCK = 1 / 5, // tightest circle
   LINES = [-6.3, -4.9, -3.4, -1.7, 0, 1.7, 3.4, 4.9, 6.3],
+  BETWEEN = [-3.75, 3.75], // the gaps between two lanes, for something narrow
   FAR = 210, // how far anyone sees on an open road
   sg = x => (x < 0 ? -1 : 1),
   wrap = a => a - Math.round(a / (2 * PI)) * 2 * PI;
@@ -146,6 +150,9 @@ export class Chaser extends Body {
     this.wid = width;
     this.dir = 1;
     this.yaw = 0;
+    this.margin = 0.4;
+    this.slim = this.frail = false;
+    this.tough = 1;
     this.id = 'hunt' + Chaser.n++;
     this.fxs = { m: model.group.matrixWorld, specs: model.specs, player: false, lock: 0, nitro: 0, shift: false };
   }
@@ -207,8 +214,9 @@ export class Chaser extends Body {
     if (R.di === this.camp.E.S.di && (down || !R.ramp))
       for (const t of traffic)
         if (t.on) down ? this.see(t.cs, t.v * t.dir, t.body || t.len, t.wid || 1.75) : this.near(t.s, t.lat, t.v, t.len, t.wid || 1.75);
+    const alone = this.order.mode === 'lane' && this.order.bold;
     for (const o of this.camp.hostiles)
-      if (o !== this && o.on) {
+      if (o !== this && o.on && !alone) {
         if (o.road === this.road)
           this.near(
             o.s,
@@ -262,7 +270,12 @@ export class Chaser extends Body {
       near = false,
       lat = null;
     this.look_();
-    if (T && T.road === this.road) {
+    if (o.mode === 'lane') {
+      this.turnTo = '';
+      d = o.dir;
+      lat = o.lat;
+      near = true;
+    } else if (T && T.road === this.road) {
       this.turnTo = '';
       const ds = T.s - this.s,
         goal = T.s + T.dir * o.ds;
@@ -326,8 +339,8 @@ export class Chaser extends Body {
       v = abs(this.along());
     let best = 1e9,
       to = this.to;
-    for (let i = want === null ? 0 : -1; i < LINES.length; i++) {
-      const l = i < 0 ? want : LINES[i];
+    for (let i = want === null ? 0 : -1, n = LINES.length + (this.slim ? 2 : 0); i < n; i++) {
+      const l = i < 0 ? want : (LINES[i] ?? BETWEEN[i - LINES.length]);
       if (i >= 0 && this.narrow && abs(l) > 2.4) continue;
       let c = abs(l - home) * (want === null ? 0.35 : 0.9) + abs(l - this.lat) * 0.25 + (near ? 0 : l * d > 0 ? 1 + l * d * 0.3 : 0);
       for (let k = 0; k < obs; k++) {
@@ -335,7 +348,7 @@ export class Chaser extends Body {
           g = (o.s - this.s) * d - (o.len + this.length) / 2,
           cl = v - o.v * d;
         if (g < -o.len - this.length) continue;
-        if (abs(o.lat - l) > (o.wid + this.width) / 2 + 0.4) {
+        if (abs(o.lat - l) > (o.wid + this.width) / 2 + this.margin) {
           // somebody alongside, in between
           if (g < 1 + max(0, cl) * 0.4 && (o.lat - this.lat) * (l - o.lat) > 0) c += 12;
           continue;
@@ -441,7 +454,7 @@ export class Chaser extends Body {
       loose = this.spun > 0,
       u = this.u;
     let ax;
-    if (this.out || (loose && abs(u) + abs(this.w) > 1)) ax = -sg(u) * min(abs(u) / dt, mu * 0.5);
+    if ((this.out && !this.frail) || (loose && abs(u) + abs(this.w) > 1)) ax = -sg(u) * min(abs(u) / dt, mu * 0.5);
     else if (want < 0) ax = clamp((want - u) / dt, -4.5, 6);
     else {
       const dv = want - u;
@@ -483,8 +496,25 @@ export class Chaser extends Body {
       this.hit.v = v;
       this.hit.by = by;
     }
-    if (v > 6) this.hurt += (v - 6) * (by === 'mate' ? 0.4 : 1);
+    if (v > 6) this.hurt += (v - 6) * (by === 'mate' ? 0.4 : 1) * this.tough;
     if (v > 3) this.camp.police.wire.tell('knock', this, v, by); // js/chase.js: only heard while a chase is on
+    if (this.frail && !this.out) {
+      // a touch, and it gives up: over to the kerb, a foot down. Nobody falls
+      this.out = true;
+      this.spun = 0;
+      this.r = 0;
+      this.w *= 0.3;
+      this.limp = 4;
+      Object.assign(this.order, {
+        mode: 'lane',
+        t: null,
+        dir: this.face,
+        lat: 6.7 * (abs(this.lat) < 1 ? -this.face : sg(this.lat)),
+        top: 12,
+        push: 0,
+      });
+      return;
+    }
     if (this.hurt > 16 && !this.out) {
       this.out = true;
       this.spun = max(this.spun, 1.5);
@@ -499,8 +529,10 @@ export class Chaser extends Body {
     this.wet = tunnel ? 0 : S.rain;
     let want = 0,
       steer = 0;
-    if (!this.out && this.order.mode !== 'hold') {
+    if (this.out && this.frail) this.limp -= dt;
+    if ((!this.out || (this.frail && this.limp > 0)) && this.order.mode !== 'hold') {
       want = this.think(dt);
+      if (this.out) want = min(want, this.limp * 3.5);
       const dx = this.aim.s - this.s,
         dy = this.aim.lat - this.lat,
         a = wrap(atan2(dy, dx) - this.psi);
@@ -623,6 +655,7 @@ export class Chaser extends Body {
     pose_.indicator = this.signal || 0;
     pose_.rain = S.rain;
     pose_.roll = clamp(this.r * this.u * 0.004, -0.05, 0.05);
+    pose_.turn = this.r * this.u;
     this.o.update(pose_);
     if (this.fxs.specs && this.gap < 140 && dt > 0) {
       const f = this.fxs,
@@ -635,13 +668,13 @@ export class Chaser extends Body {
       f.tun = S.tun;
       this.camp.E.fx.car(this.id, f, dt);
     }
-    if (this.out && (this.smoke -= dt) <= 0 && this.gap < 150) {
+    if (this.out && !this.frail && (this.smoke -= dt) <= 0 && this.gap < 150) {
       this.smoke = 0.35;
       this.camp.E.fx.steam?.(this.cs.x + sin(this.cs.h) * 1.7, 0.95, this.cs.z - cos(this.cs.h) * 1.7);
     }
   }
 }
-const pose_ = { dt: 0, t: 0, speed: 0, steer: 0, brake: 0, lights: true, rain: 0, pitch: 0, roll: 0, indicator: 0 };
+const pose_ = { dt: 0, t: 0, speed: 0, steer: 0, brake: 0, lights: true, rain: 0, pitch: 0, roll: 0, turn: 0, indicator: 0 };
 let v3;
 const tmp = () => (v3 ||= me.v3.clone());
 
@@ -695,6 +728,7 @@ function answer(o, turn, hard, by) {
 }
 function shaken(o, hard, spin, by) {
   if (hard > 0.8) o.knock(hard, by);
+  if (o.frail) return;
   if (hard > 3.2 || abs(spin) > 0.75) o.spun = max(o.spun, clamp(0.25 + hard * 0.09 + abs(spin) * 0.75, 0, 2.6));
 }
 /** One on a slip road and one on the road beside it: not when the one is far above the other */

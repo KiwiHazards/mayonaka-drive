@@ -22,6 +22,8 @@ export const HULL = {
   Interceptor: [4.57, 1.83, 0.02],
   'Pursuit Special': [4.71, 1.98, 0.08],
   Unmarked: [4.97, 1.74, 0.02],
+  'Heavy unit': [5.1, 2.04, 0],
+  'White bike': [2.22, 0.8, 0.01],
   'City bus': [10.63, 2.52, 0.03],
 };
 // a found car is the size of its model

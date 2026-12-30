@@ -13,7 +13,14 @@ export const KINDS = {
   lost: 'out of their sight',
   found: 'in sight again',
   heat: 'level: it went up',
-  join: 'unit kind (0 patrol car, 1 interceptor, 2 pursuit special, 3 unmarked), cars on the road: one more',
+  join: 'unit kind (0 patrol car, 1 interceptor, 2 pursuit special, 3 unmarked, 5 white bike), cars on the road: one more',
+  headon: 'road, s: the heavy unit is coming at you down your lane (js/tactics.js, as the next six)',
+  dodged: 'clean (true: nothing touched): it is behind you',
+  roll: 'road, s: two cars ahead of you slow down side by side',
+  rolled: 'you are past them, or they gave it up',
+  corner: 'side (-1 left, 1 right), the car: one of them is about to push your rear corner',
+  turned: 'kept (true: you held the car): the push is over',
+  drop: 'the helicopter will lay spikes ahead unless you leave its light',
   knock: 'the car (pursuit.js), how hard in m/s, by: a police car took a blow',
   crash: 'how hard: you ran into the traffic with them watching',
   out: 'the car, how (wreck or push), unit kind: one of them has had enough',
@@ -121,6 +128,9 @@ export function order(log) {
     hid = null,
     heat = 0,
     block = false,
+    head = false,
+    roll = false,
+    corner = false,
     won = false;
   for (let i = 0; i < log.length; i++) {
     const [kind, a] = log[i],
@@ -131,7 +141,7 @@ export function order(log) {
       on = true;
       hid = null;
       heat = kind === 'start' ? a : 0;
-      block = won = false;
+      block = head = roll = corner = won = false;
       if (kind === 'start' && !(a >= 1 && a <= 5)) return bad('heat ' + a);
       continue;
     }
@@ -162,6 +172,18 @@ export function order(log) {
     else if (kind === 'through') {
       if (!block) return bad('no road block');
       block = false;
+    } else if (kind === 'headon') head = true;
+    else if (kind === 'dodged') {
+      if (!head) return bad('nothing was coming');
+      head = false;
+    } else if (kind === 'roll') roll = true;
+    else if (kind === 'rolled') {
+      if (!roll) return bad('no rolling block');
+      roll = false;
+    } else if (kind === 'corner') corner = true;
+    else if (kind === 'turned') {
+      if (!corner) return bad('nobody was at the corner');
+      corner = false;
     } else if (kind === 'caught' || kind === 'away') won = true;
   }
   return '';
@@ -170,7 +192,8 @@ export function order(log) {
 // ---------- the report ----------
 /** What things cost the city, yen. A made-up sum: it only has to grow with everything that broke */
 export const COST = {
-  unit: [2400000, 4200000, 9800000, 3100000], // a patrol car, an interceptor, a pursuit special, an unmarked car, put out
+  // a patrol car, an interceptor, a pursuit special, an unmarked car, the heavy unit, a white bike, put out
+  unit: [2400000, 4200000, 9800000, 3100000, 7600000, 900000],
   knock: 40000, // for each m/s of a blow to one of theirs
   crash: 30000, // and to anybody else's car
   car: 180000,
