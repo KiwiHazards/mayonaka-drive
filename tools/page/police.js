@@ -7,7 +7,9 @@ const N = await import('./js/net.js'),
   { profile } = await import('./js/drive.js'),
   { HEAT } = await import('./js/police.js'),
   { EVENTS, Career } = await import('./js/career.js'),
-  { router } = await import('./tools/router.js');
+  { router } = await import('./tools/router.js'),
+  { beside } = await import('./js/onramps.js'),
+  slips = await import('./js/ramps.js');
 eval(PILOT);
 const word = (v, d) => (/^[A-Z]+$/.test(v) ? d : v),
   what = 'WHAT',
@@ -107,7 +109,8 @@ const after = () => {
 };
 const blows = {},
   over = [];
-const bad = { nan: 0, wall: 0, overlap: 0 };
+const bad = { nan: 0, wall: 0, overlap: 0 },
+  walls = [];
 /** How deep a police car is in the player's, in metres: the least overlap over the four sides of both */
 function inside(h) {
   const ds = h.s - b.s,
@@ -122,6 +125,33 @@ function inside(h) {
     }
   return least;
 }
+/** How far a police car is through a wall, in metres: its worst corner against the wall at that corner. h.half() is the road without its
+ *  slip roads; beside one the left edge lies further out (js/ramps.js `edge`), up to the tip of the barrier between the two roads */
+function through(h) {
+  const R = N.ROAD[h.road],
+    X = beside(h.road, h.s),
+    past = X ? (h.s - X.n) * X.f : 0,
+    c = Math.cos(h.psi),
+    q = Math.sin(h.psi);
+  let worst = -9;
+  for (const a of [h.off + h.length / 2, h.off - h.length / 2])
+    for (const w of [h.width / 2, -h.width / 2]) {
+      const s = h.s + a * c - w * q,
+        lat = h.lat + a * q + w * c,
+        open = lat < 0 && past < 1 && beside(h.road, s),
+        half = R.ramp ? R.half(s, Math.sign(lat)) : open ? slips.edge(open, s, -99) : h.half();
+      worst = Math.max(worst, Math.abs(lat) - half);
+    }
+  // the barrier itself, 0.7 m wide from its tip on: its middle must not be inside the car
+  if (X && past < 1)
+    for (let i = 0; i < 12; i++) {
+      const ds = X.n + X.f * i * 0.5 - h.s,
+        dl = -slips.EDGE - 0.35 - h.lat,
+        deep = Math.min(h.length / 2 - Math.abs(ds * c + dl * q - h.off), h.width / 2 - Math.abs(dl * c - ds * q));
+      if (deep > 0) worst = Math.max(worst, deep + 0.35);
+    }
+  return worst;
+}
 function sane() {
   for (const u of P.units) {
     const h = u.h;
@@ -130,7 +160,11 @@ function sane() {
     if (!Number.isFinite(h.s + h.lat + h.psi + h.u + h.w + h.cs.x)) bad.nan++;
     const R = N.ROAD[h.road],
       c = R.di === 3 && N.crossAt(h.road, h.s, 16);
-    if (!c && Math.abs(h.lat) + h.reach(0, Math.sign(h.lat)) > h.half() + 0.3) bad.wall++;
+    const deep = c ? 0 : through(h);
+    if (deep > 0.3 && bad.wall++ % 20 === 0 && walls.length < 8)
+      walls.push(
+        `${u.ty.name} ${h.road} ${h.s.toFixed(0)}/${h.lat.toFixed(2)} by ${deep.toFixed(2)} psi ${h.psi.toFixed(2)} v ${h.speed.toFixed(1)}${h.out ? ' put out' : ''} age ${h.age.toFixed(1)}`,
+      );
     if (h.road === C.road && inside(h) > 0.35) {
       bad.overlap++;
       if (bad.overlap < 4) over.push(`${h.road} ${(h.s - b.s).toFixed(1)}/${(h.lat - b.lat).toFixed(1)} psi ${h.psi.toFixed(2)} v ${h.speed.toFixed(1)} me ${b.s.toFixed(0)}/${b.lat.toFixed(1)} ${b.psi.toFixed(2)} v ${b.speed.toFixed(1)} age ${h.age.toFixed(1)}`);
@@ -444,4 +478,5 @@ if (what === 'notice') {
   out.push(`${minutes} minutes: ${sent} patrols, ${chases} chases, states ${JSON.stringify(seen)}, away ${C.career.state.stats.escapes || 0}, caught ${ends.card}, road changes ${swaps}, ${P.units.length} cars built, ${JSON.stringify(bad)}, stood longest ${worst.toFixed(1)} s, stuck ${stuck}`);
 }
 if (over.length) out.push('in each other: ' + over.join(' ; '));
+if (walls.length) out.push('in a wall: ' + walls.join(' ; '));
 return out.join('\n');

@@ -1,6 +1,6 @@
 # State
 
-Last updated 29 December 2026.
+Last updated 30 December 2026.
 
 Repository: https://github.com/KiwiHazards/mayonaka-drive (public), default branch `main`.
 
@@ -24,6 +24,15 @@ graph after it had rung out, until the browser cleared its memory. The tune alon
 stopped or its clock stands still, without waiting for a touch or a key.
 - Checked: `tools/soundload.mjs` (fails on the build before), `watch` with a stopped and a frozen clock, band.mjs, radio.mjs, keymap.mjs, check.sh quick and keys, the sound files of radio.js and chase.js.
 - Not checked: a real loudspeaker or phone. The complete cut was not reproduced here, only the growing work that leads to crackling.
+
+## Police cars "beyond the wall": the test was wrong
+The soak of `tools/page/police.js` counted frames of police cars outside the road, more than a thousand in one run. No car had left
+it: all were in the open slip lane of one of the five slip roads, where the left wall is up to 16 m out, and the test measured against the plain road's 8.15 m. It now takes each corner of the car against the wall that stands there, and the
+barrier between the two roads, and prints which car, where and how deep. No game file changed.
+- Checked: 24 soaks of 5 minutes with wall 0 (in four of them the old test would have counted 54 to 173 frames); police cars steered into all five mouths in 240 ways: 2 frames, and 28312 with
+  their walls taken away; physics identical; a still of the reported place.
+- Left as it is: those 2 frames. A car that straddles the barrier's tip at the Wangan exit can be 0.36 m in it for a thirtieth of a second
+  (`walls` in js/ramps.js skips the metre where the barrier begins). The player's car uses the same lines.
 
 ## Three more new cars and a rival (task 53, part C)
 

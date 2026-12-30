@@ -426,6 +426,8 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 - The radio names a car by its paint: a new paint far from the colours `colourOf` knows gets the nearest word. `tools/chase.mjs` prints nothing for it; look at `COLOURS`.
 - A police car put out in free roam is not on Rewind's tape: a rewind is refused while the police warn or chase, and the tape is cleared. Only the slow shot's `kind` was added to `TAKE` in js/rewind.js.
 - Film replays record no police, as before: a unit put out is not in a film.
+- `h.half()` of a `Chaser` is the road without its slip roads (8.15 on the expressways). Beside an open slip lane the left wall stands
+  up to 16 m out: ask `beside` (js/onramps.js) and `edge` (js/ramps.js), as `through` in tools/page/police.js does.
 - `P.siren(q)` takes `q.kind` (1: the Interceptor's). One of the two sounds at a time.
 - The report card and `state.chase` are for free-roam chases only (`!camp.ev`).
 - A new place goes at the end of `PLACES` and its road at the end of `ROADS`: stored ghosts know a road by its number.
