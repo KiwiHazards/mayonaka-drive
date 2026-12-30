@@ -437,6 +437,7 @@ function* trees(ctx, a, b) {
         0,
         (name === 'avenue' ? 6.4 : 7) + ctx.rand() * 1.4,
         name === 'avenue' || (name === 'start' && round(s / 26) % 2) ? 'willow' : 'round',
+        name === 'avenue' || (name === 'start' && round(s / 26) % 2) ? 1.9 : 1.3, // clear of a van's roof
       );
     }
     yield;
@@ -664,6 +665,11 @@ function gates(mat) {
   o.visible = false;
   return o;
 }
+/** Is this place on the road or its pavement? The house over the slip road's mouth keeps off it */
+const onRoad = (x, z) => {
+  const q = project(path, x, z, X.n - 60, 120, {});
+  return abs(q.lat) < half(q.s, q.lat < 0 ? -1 : 1) + 0.6;
+};
 let far = [],
   festive = false; // is this visit's night the one of the paper lanterns?
 const DRESS = {
@@ -762,7 +768,7 @@ const DRESS = {
   },
   *done(w, ctx) {
     // the slip road's last stretch: its walls, lamps, covered bend and boards, as at the other end downtown
-    const e = buildEnd(X, 'h', path, () => false, (rm ||= Object.assign(surfaceOf(X), { userData: { kept: true } }))),
+    const e = buildEnd(X, 'h', path, onRoad, (rm ||= Object.assign(surfaceOf(X), { userData: { kept: true } }))),
       shut = new THREE.Group(),
       last = new THREE.Group(),
       m = new Mason();

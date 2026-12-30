@@ -803,12 +803,17 @@ export function* carving(root, box, inside, keep = []) {
   }
   return {
     n: out.length,
-    dispose: () => out.forEach(j => new Set(j.now).forEach(g => g.dispose())),
+    dispose: () => out.forEach(j => new Set([...j.now, ...(j.late || [])]).forEach(g => g.dispose())),
     on(open) {
-      for (const { o, lod, was, now } of out) {
-        const list = open ? now : was;
+      for (const j of out) {
+        const { o, lod, was, now } = j,
+          list = open ? now : was,
+          thin = o.userData.lod;
         o.geometry = list[0];
         if (lod) list.forEach((g, i) => (lod[i] = g));
+        // a place built while driving gets its thinner lists only after this: with the gap they stand aside for the full one
+        else if (open && thin && !j.late) ((j.late = [...thin]), thin.fill(now[0]));
+        else if (!open && j.late) (j.late.forEach((g, i) => (thin[i] = g)), (j.late = null));
       }
     },
   };

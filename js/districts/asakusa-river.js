@@ -106,7 +106,7 @@ export function* banks(ctx, A, a, b, { lamp, key }) {
       if (k % 4 === (side > 0 ? 1 : 3)) {
         const f = afloat(u + 4, side * (EDGE - 1.6), 0, -0.74),
           c = { A, m: m.at(f), d: d.at(f), g: ctx.glows.at(s).at(f), r };
-        T.tree(c, 0, 0, side > 0 ? 6.6 + r() : 5.6 + r(), side > 0 ? 'round' : 'willow');
+        T.tree(c, 0, 0, side > 0 ? 6.6 + r() : 5.6 + r(), side > 0 ? 'round' : 'willow', 1.4);
       }
       if (k % 9 === 4 && r() < 0.75) T.boat(m.at(afloat(u + 4, side * (RIVER - 2.8), r() < 0.5 ? 0 : PI)), A, round(r()));
     }

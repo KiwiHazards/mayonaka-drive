@@ -565,12 +565,12 @@ export function shrine(c) {
   m.set('#5a5460', 0.02).quad([-4, 0.02, 1], [4, 0.02, 1], [4, 0.02, -12], [-4, 0.02, -12]);
   K.halo(g, 0, 2.4, -7.6, 6, 5, '#ffb060', 0.2);
 }
-/** Trees. kind 'round' or 'willow'; near the lamps the lower leaves are warm */
-export function tree(c, x, z, h, kind = 'round') {
+/** Trees. kind 'round' or 'willow'; near the lamps the lower leaves are warm. up: metres the crown is cut back from below, over a road */
+export function tree(c, x, z, h, kind = 'round', up = 0) {
   const { m, d, r, A } = c,
     k = h / 9,
     a0 = r() * 3;
-  m.set('#5a4a48', 0.03).cyl(x, 0, z, 0.26 * k, 0.15 * k, h * 0.55, 7, false);
+  m.set('#5a4a48', 0.03).cyl(x, 0, z, 0.26 * k, 0.15 * k, h * 0.55 + up, 7, false);
   const cloud = (cx, cy, cz, w, hh, a, rect, e) => {
     m.set('#ffffff', e, 0, 8.25, r());
     m.move(cx, cy, cz, a);
@@ -578,14 +578,14 @@ export function tree(c, x, z, h, kind = 'round') {
     m.pop();
   };
   if (kind === 'willow') {
-    for (let i = 0; i < 3; i++) cloud(x, h * 0.24, z, h * 0.86, h * 0.8, a0 + (i * PI) / 3, A.willow, 0.02);
+    for (let i = 0; i < 3; i++) cloud(x, h * 0.24 + up, z, h * 0.86, h * 0.8, a0 + (i * PI) / 3, A.willow, 0.02);
     return;
   }
   const w = h * 0.85;
-  for (let i = 0; i < 3; i++) cloud(x, h * 0.36, z, w, h * 0.66, a0 + (i * PI) / 3, i ? A.leaf : A.warm, i ? 0 : 0.1);
+  for (let i = 0; i < 3; i++) cloud(x, h * 0.36 + up, z, w, h * 0.66, a0 + (i * PI) / 3, i ? A.leaf : A.warm, i ? 0 : 0.1);
   for (let i = 0; i < 2; i++) {
     const a = a0 + i * 2.6;
-    cloud(x + cos(a) * w * 0.26, h * 0.42, z + sin(a) * w * 0.26, w * 0.6, h * 0.42, a, A.warm, 0.08);
+    cloud(x + cos(a) * w * 0.26, h * 0.42 + up, z + sin(a) * w * 0.26, w * 0.6, h * 0.42, a, A.warm, 0.08);
   }
   d.set('#2c2a36').box(x, 0, z, 1.3, 0.04, 1.3, 'd');
 }
