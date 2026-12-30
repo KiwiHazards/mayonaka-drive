@@ -99,7 +99,24 @@ function tick(q) {
     const r = C.read;
     C.read = () => Object.assign(r(), { steer: Math.sin(P.time * 3) > 0 ? 0.7 : -0.7, hand: 1 });
     C.fumble = r;
-  }
+  } else if (word('HEED', 0)) heed();
+}
+/** A driver who does what the Heat box says: a late change of lane for the heavy unit, the wheel against a push at the rear corner */
+function heed() {
+  const X = P.tactics;
+  if (!X || b.speed < 8) return;
+  const dir = Math.cos(b.psi) < 0 ? -1 : 1,
+    dodge = X.what === 'head' && X.now;
+  if (!dodge && !(X.shove > 0)) return;
+  const r = C.read;
+  C.read = () => {
+    const o = r();
+    if (!dodge) return Object.assign(o, { steer: -X.side });
+    const to = [-5.8, -2.1, 1.6, 5.4].map(l => l * dir).filter(l => Math.abs(l - X.lat) > 3.4).sort((p, q) => Math.abs(p - b.lat) - Math.abs(q - b.lat))[0],
+      want = Math.max(-0.2, Math.min(0.2, (to - b.lat) * 0.08));
+    return Object.assign(o, { steer: Math.max(-1, Math.min(1, (want - Math.sin(b.psi)) * dir * 3.4)), hand: 0 });
+  };
+  C.fumble = r;
 }
 const after = () => {
   if (C.fumble) {
@@ -392,7 +409,6 @@ if (what === 'notice') {
   say(clean() && !C.E.traffic.some(q => q.ty.name === 'Patrol') && C.hostiles.length === 0, 'leaving clears them');
 } else if (what === 'units') {
   const only = word('ONLY', ''),
-    shots = word('SHOT', '') === '1',
     X = P.tactics,
     drive = { kmh: 125, lat: -2.1, more: null };
   C.career.state.current = 'kagero';
@@ -448,11 +464,6 @@ if (what === 'notice') {
     none = x => x <= 0.01,
     most = x => x >= 0.75,
     N_ = runs;
-  const still = async (name, cam = 'chase') => {
-    if (!shots) return;
-    D.cam?.(cam);
-    await snap(name);
-  };
   // ---------- the heavy unit ----------
   if (!only || only === 'head')
     for (const [name, want, move] of [
