@@ -342,6 +342,8 @@ export function createHideouts(E, camp) {
         if (k.T.road === c.road && k.t >= H.FALL && abs(k.T.s - c.s) < 9) return H.solid(c, k.g.s, k.g.lat, k.g.hl, k.g.hw);
       return null;
     },
+    /** Stands a police car right before one of them? */
+    close: c => lying.some(k => k.T.road === c.road && abs(k.T.s - c.s) < 14),
     lying,
     /** What a car of the traffic does about a fallen thing: {aside, want}, or null. t.road counts downtown only */
     slot(t) {

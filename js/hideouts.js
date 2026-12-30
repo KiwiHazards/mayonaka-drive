@@ -179,7 +179,8 @@ export const under = (T, s, you, dir) => {
 };
 /** What a car of the traffic does about a fallen thing. t: {s, lane, dir, len, wid, lat, v, road}, all: the traffic, itself among it. Writes
  *  {aside: metres it moves over from its lane towards the middle (less than 0: towards its own kerb), want: the most it may do}, or returns
- *  null when it is no concern of its own. Two lanes go through one: whoever is further along goes first, and nobody moves over into another */
+ *  null when it is no concern of its own. Two lanes go through one: side by side whoever is nearer the middle goes first, otherwise whoever is
+ *  further along, and nobody moves over into another. One rule for both cars of a pair, or each would wait for the other for ever */
 export function round(T, t, all, out) {
   const q = (T.s - t.s) * t.dir,
     clear = (T.len + t.len) / 2;
@@ -198,10 +199,14 @@ export function round(T, t, all, out) {
     for (const o of all) {
       if (o === t || !o.on || o.dir !== t.dir || (o.road !== t.road && t.road && o.road) || o.lane * T.side < 0) continue;
       const g = (o.s - t.s) * t.dir,
-        room = g - (o.len + t.len) / 2;
-      if (g > 40 || g < -20) continue;
-      if (g > 0 || (g === 0 && o.lane > t.lane)) out.want = Math.min(out.want, Math.max(0, o.v * t.dir + (room - 4) * 0.5));
-      if (Math.abs(g) < (o.len + t.len) / 2 + 1.5 && lane > Math.abs(o.lat)) out.aside = 0; // it is beside us, between us and the way through
+        long = (o.len + t.len) / 2,
+        // side by side, or in a moment: one who comes up quickly from behind counts sooner
+        over = Math.abs(g) < long + 1.5 + Math.max(0, (t.v - o.v) * t.dir * Math.sign(g)) * 0.7,
+        dy = (o.lat - t.lat + ((o.vl || 0) - (t.vl || 0)) * 0.3) * T.side, // more than 0: it is nearer the kerb than we are, or will be in a moment
+        ahead = g > 0 || (g === 0 && o.lane > t.lane);
+      if (g > 40 || g < -20 || (over && Math.abs(dy) > (o.wid + t.wid) / 2 + 0.1 ? dy > 0 : !ahead)) continue; // ours is the first turn
+      if (over) out.aside = lane - (t.lat + (t.vl || 0) * 0.3) * T.side; // stay in this line meanwhile, there may be somebody in the lane again
+      if (ahead) out.want = Math.min(out.want, Math.max(0, o.v * t.dir + (g - long - 4) * 0.5));
     }
   // still in the way of it: stop short
   if (q > 0 && t.lat * T.side + t.wid / 2 > INNER) out.want = Math.min(out.want, Math.sqrt(5 * Math.max(0, q - clear - 2.5)));

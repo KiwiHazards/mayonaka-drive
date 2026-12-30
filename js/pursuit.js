@@ -565,7 +565,7 @@ export class Chaser extends Body {
       } else if (this.keen > 2.5 && this.speed < 1.2 && this.spun <= 0) {
         // longer when it is only waiting for somebody, and never all at once
         this.still += want > 2.5 ? dt : dt * (0.2 + 0.5 * Math.random());
-        if (this.still > 0.7) this.back = 1.1 + Math.random() * 0.7;
+        if (this.still > 0.7) this.back = 1.1 + Math.random() * 0.7 + (this.camp.hideouts?.close(this) ? 1.6 : 0); // more room for the way round
       } else this.still = max(0, this.still - dt);
     }
     if (this.held > 0) {

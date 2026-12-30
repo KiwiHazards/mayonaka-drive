@@ -1331,7 +1331,7 @@ export class Campaign {
           (dir === face && this.ev?.apart && traffic.some(o => o.on && o.dir === dir && Math.abs(o.s - s) < this.ev.apart)) || // never a wall of cars
           this.rivals.some(r => Math.abs(this.local(r.g) - s) < 26 && Math.abs(r.lat - lane) < 2) ||
           this.ramps.kerb().some(o => Math.abs(o.lat - lane) < 1.6 && Math.abs(o.s - s) < 26) || // a slip road's car in the kerb lane
-          this.hideouts?.lying.some(k => Math.abs(k.T.s - s) < 34) || // where something has come down
+          this.hideouts?.lying.some(k => Math.abs(k.T.s - s) < 75) || // where something has come down
           this.police.tactics.keeps(lane) || // down which the heavy unit is coming
           (this.hot && !this.hot.clear(s)) || // a road block
           this.mix.wrong(t, this.road, s, dir, face)

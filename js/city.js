@@ -487,7 +487,7 @@ export function spawn(t, camp, traffic) {
     at = roadAt(R, s, lane, B),
     d = hypot(at.x - me.x, at.z - me.z);
   if (d < 45 || d > 430 || seen(at.x, at.z, R, s) || (TOWN(t) && (outward(R, s, 1) || outward(R, s, -1)))) return false;
-  if (camp.hideouts?.lying.some(k => k.T.road === R.id && abs(k.T.s - s) < 34)) return false;
+  if (camp.hideouts?.lying.some(k => k.T.road === R.id && abs(k.T.s - s) < 50)) return false;
   for (const o of traffic)
     if (o !== t && o.on && o.cs) {
       if (hypot(o.cs.x - at.x, o.cs.z - at.z) < (o.len + t.len) / 2 + 9) return false;
@@ -676,7 +676,7 @@ function move(t, dt, camp, traffic) {
   if (fallen?.aside) aside = fallen.aside;
   // sideways: back into the lane, but only while rolling
   const k = 1 - Math.exp(-dt * (t.stun > 0 ? 2.5 : 5)),
-    roll = t.stun > 0 ? 0 : min(1, abs(nv) / 4);
+    roll = t.stun > 0 ? 0 : min(1, max(abs(nv) / 4, fallen ? 0.5 : 0));
   if (c.arc) {
     c.vo += (clamp(-c.off * 1.6, -2.4, 2.4) * roll - c.vo) * k;
     c.off += c.vo * dt;

@@ -284,14 +284,14 @@ if (part === 'falls')
       alone = false;
       // the traffic for a minute: past it on both sides, not in it and not in one another
       C.read = still;
-      go(T.road, from(-60), 0, 0, dir); // you wait on the middle line, in nobody's lane
+      go(T.road, from(T.id === 'tank2' ? 70 : 100), 0, 0, dir); // you wait on the middle line, in nobody's lane, and in no crossing
       let into_ = 0,
         both = 0,
         pair = '',
         stuck = 0;
       const seen = new Set(),
         g = k().g;
-      for (let i = 0; i < 4 && (i < 2 || ![...seen].some(x => x.startsWith('own'))); i++)
+      for (let i = 0; i < 8 && (i < 2 || ![...seen].some(x => x.startsWith('own'))); i++)
       run(35, () => {
         for (const t of C.E.traffic) {
           if (!t.on || (R.di === 3 && t.road !== T.road)) continue;
