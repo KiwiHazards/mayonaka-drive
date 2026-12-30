@@ -2481,12 +2481,12 @@ EVENTS.push(
     'B',
     'Stack gymkhana',
     'コンテナジムカーナ',
-    'Four straights between the stacks and three hairpins round the masts. Nobody else is in here: brake late, turn once.',
+    'Eleven gates between the stacks, with a hairpin round each mast. A cone costs one second, a gate left out two.',
     [],
     0,
     1500000,
     1200,
-    WANGAN,
+    { ...WANGAN, gates: true }, // js/gymkhana.js
   ),
   ev(
     3,

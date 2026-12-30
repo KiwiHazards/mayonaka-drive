@@ -297,8 +297,8 @@ if (part === 'shots') {
   const P_ = DK.SPOT,
     list = [
       ['01-lane', 'wangan', A.real.n - 70, -11, 1, 'chase', 30],
-      ['02-helix', 'daikoku', P_.helix[0] + 40, 0, 1, 'chase', 18],
-      ['03-helix-low', 'daikoku', P_.helix[0] + 330, 0, 1, 'hood', 18],
+      ['02-helix', 'daikoku', P_.helix[0] - 9, 0, 1, 'chase', 18],
+      ['03-helix-low', 'daikoku', P_.helix[0] + 232, 0, 1, 'far', 18],
       ['04-park', 'daikoku', P_.aisle[0][0] + 20, 0, 1, 'chase', 10],
       ['05-rest', 'daikoku', P_.aisle[1][0] + 40, 0, 1, 'chase', 10],
       ['06-gate', 'daikoku', P_.gate - 60, 0, 1, 'chase', 14],
@@ -456,12 +456,14 @@ if (part === 'events') {
   const few = 'ONLY'.length > 4 ? 'ONLY'.split(',') : null,
     R = DK.road;
   for (const e of CA.EVENTS.filter(e => e.road === 'daikoku' && (!few || few.includes(e.id))))
-    for (const car of ['suisei', 'kagero']) {
+    // (the second number: where in the road he takes the hairpins; not every line goes through every gate clean)
+    for (const [car, at] of e.gates ? [['suisei', 2.5], ['suisei', 1.5], ['suisei', 0.8], ['kagero', 1.5]] : [['suisei', 0], ['kagero', 0]]) {
       C.career.owns(car) || C.career.addCar(car);
       C.career.state.current = car;
       C.roam();
       C.start(e.id);
-      const how = e.type === 'time' ? { want: 0.2, dare: 0.9, tight: 1 / 26, at: 2.5, straight: 0, lag: 0.05 } : { want: 0.55, dare: 0.82, tight: 1 / 50, at: 0, straight: 0, lag: 0.08 },
+      const { gym } = C;
+      const how = e.type === 'time' ? { want: 0.2, dare: 0.9, tight: 1 / 26, at, straight: 0, lag: 0.05 } : { want: 0.55, dare: 0.82, tight: 1 / 50, at: 0, straight: 0, lag: 0.08 },
         drv = slider(R, { dir: 1, ...how });
       C.read = () => Object.assign(C.inp, drv(b, 1 / 60));
       res = null;
@@ -471,14 +473,14 @@ if (part === 'events') {
         shot = 0;
       for (; !res && t < 240; t += 1 / 60) {
         tick();
-        if (+'TIMES' === 1 && car === 'suisei' && t > 6 + shot * 9 && shot < 4) {
+        if (+'TIMES' === 1 && car === 'suisei' && at < 1 && t > 6 + shot * 9 && shot < 4) {
           for (let i = 0; i < 2; i++) D.frame(0.016, false);
           await photo(`${e.id}-${shot++}`);
         }
       }
       const p = C.par || [];
       out.push(
-        `${e.id} ${car}: ${e.type === 'time' ? 'time ' + f1(C.time) : 'score ' + Math.round(C.score)} (medals ${p.map(x => Math.round(x)).join(' ')}): ${res ? res.medal || 'no medal' : 'NOT FINISHED at ' + C.road + ' ' + f1(b.s)}; hits ${st.hits - h0}, outside ${st.outside - o0}; shut at both ends: ${!N.streets.ramps}`,
+        `${e.id} ${car}${at ? ` (at ${at} m)` : ''}: ${e.type === 'time' ? 'time ' + f1(C.time) : 'score ' + Math.round(C.score)} (medals ${p.map(x => Math.round(x)).join(' ')}): ${res ? res.medal || 'no medal' : 'NOT FINISHED at ' + C.road + ' ' + f1(b.s)}${res?.gym ? `; gates ${res.gym.gates} of ${res.gym.of}, cones ${res.gym.cones}${res.gym.cones ? ' (gate ' + [...new Set(gym.judge.cones.map((c, i) => c.hit && Math.floor(i / 6) + 1).filter(Boolean))].join(', ') + ')' : ''}, +${res.gym.fine} s` : ''}; hits ${st.hits - h0}, outside ${st.outside - o0}; shut at both ends: ${!N.streets.ramps}`,
       );
       C.roam();
     }

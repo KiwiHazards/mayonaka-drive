@@ -250,6 +250,22 @@ export const bayAt = s => (Math.floor((s + D0) / BAY) + 0.5) * BAY - D0;
 /** The rows the car meet fills (js/meet-daikoku.js): metres of the road `daikoku`, both sides of the second aisle */
 export const ROWS = [851, 933];
 
+/** The gates of the stack gymkhana (js/gymkhana.js): [s on the road `daikoku`, lat of the middle, width]. Each is wide enough for
+ *  the lines of js/racingline.js and the gold ghost at that place: after a change to the road look at them again (tools/places.mjs) */
+export const GATES = [
+  [1090, -3, 8.8],
+  [1175, -3, 8.8],
+  [1232, -3, 8.8],
+  [1312, -0.6, 7],
+  [1411, -1.2, 5.6],
+  [1555, -1.2, 6.5],
+  [1603, -1.2, 6.5],
+  [1735, -1.1, 5.6],
+  [1844, -0.9, 7],
+  [1900, -0.9, 7],
+  [1985, -3, 8.8],
+];
+
 /** Half the width at l metres along the whole line: a tube's in the bends, wide among the bays and wider among the stacks */
 export function wideAt(l) {
   const P = PLACE;
@@ -325,6 +341,22 @@ const roofed = () => 0;
 for (const p of [path, down, up, line]) {
   const w = halfOf(p.from || 0);
   p.room = (s, side) => w(s, side) - 0.35;
+  // the chase cameras stand higher on the deck and the first turn of the helix: the car park below is what one comes here for
+  p.rise = s => {
+    const l = s + (p.from || 0),
+      P = PLACE;
+    return 2.7 * step(P.deck[0] + 6, P.deck[1] + 6, l) * (1 - step(P.helix[0] + 200, P.helix[0] + 262, l));
+  };
+  // the camera at a wheel stays inside the wall, and over its foot when the car leans on it
+  p.keep = (q, s) => {
+    let c = p.at(s);
+    c = p.at(s + (q.x - c.x) * sin(c.a) - (q.z - c.z) * cos(c.a));
+    const lat = (q.x - c.x) * cos(c.a) + (q.z - c.z) * sin(c.a),
+      over = abs(lat) - w(s, 1) + 0.1;
+    if (over <= 0) return;
+    q.x -= (lat < 0 ? -1 : 1) * cos(c.a) * over;
+    q.z -= (lat < 0 ? -1 : 1) * sin(c.a) * over;
+  };
   p.top = s => {
     const l = s + (p.from || 0);
     if (l < V_IN + 2 || l > LEN - V_OUT - 2) return 4.6;

@@ -139,8 +139,8 @@ export function* upThere(w, ctx) {
       m.set('#ffb030', 4).cyl(0, 0.85, 0, 0.09, 0.09, 0.16, 6);
     }
     shut.add(m.mesh(ctx.mat));
+    e.group.add(shut); // (inside it: js/worlds.js shows every object of a part once the part is on the card)
     ctx.group.add(e.group);
-    ctx.group.add(shut);
     w.owns.push(e.atlas.tex);
     // its lamps in the open count among the road's own; those under the cover only while you are in there
     const under = [],
@@ -434,6 +434,10 @@ function* viaduct(ctx) {
   yield;
 }
 
+/** Light on the ground, for whoever looks down on it from the helix (the lamps themselves light only what is near the car) */
+const pool = (ctx, u, v, r, color, k) => {
+  ctx.glow.at(G(u, v)).set(color, k, 0, 1).quad([-r, 0.16, r], [r, 0.16, r], [r, 0.16, -r], [-r, 0.16, -r]);
+};
 /** A tall mast with a ring of floodlights */
 function mast(ctx, u, v, h = 24, color = WHITE, power = 2.3) {
   const m = ctx.park.at(G(u, v)),
@@ -449,6 +453,7 @@ function mast(ctx, u, v, h = 24, color = WHITE, power = 2.3) {
   dot(m, 0, h + 0.9, 0, RED, 5, 0.3);
   halo(g, 0, h - 0.9, 0, color, 5.5, 0.4);
   g.set(lin(color), 0.07, 1).cyl(0, 0.2, 0, h * 0.75, 1.6, h - 1.2, 14, false);
+  pool(ctx, u, v, h * 1.2, color, 0.55);
   const p = new THREE.Vector3(0, 0, 0).applyMatrix4(G(u, v));
   ctx.lights.push({ s: 0, x: p.x, y: h * 0.62, z: p.z, r: h * 2.3, c: lin(color).map(c => c * power * 2.2), down: 0.85 });
 }
@@ -513,6 +518,7 @@ function* park(ctx, S) {
   for (let x = cx - 3.6; x <= cx + 3.6; x += 1.2) m.set('#b5443a', 0.04).cyl(x, 0, 0.1, 0.2, 0.2, 0.62, 8);
   m.set('#ffffff', 1.3, 0, 1).sign(S.menu, cx + 6.2, 0.9, -1.4, 1.5, 2.2);
   halo(ctx.glow.at(G(ru, rv, GROUND, PI / 2)), cx, 2, 0.4, '#ffb054', 4.5, 0.22);
+  for (const u of [-20, 0, 20]) pool(ctx, ru + u, rv - 9, 15, WARM, 0.32);
   for (const x of [-18, 0, 18]) {
     const p = new THREE.Vector3(x, 3.2, 1.4).applyMatrix4(G(ru, rv, GROUND, PI / 2));
     ctx.lights.push({ s: 0, x: p.x, y: p.y, z: p.z, r: 20, c: lin('#ffe2b0').map(c => c * 3.4), down: 0.6 });
@@ -524,6 +530,24 @@ function* park(ctx, S) {
     m.at(G(ua - 42 - (i % 2) * 1.5, V1 - 9 + i * 4.3, GROUND));
     lorry(m, r, ['#d8d4c8', '#3a72a8', '#b5443a', '#e6e2dc', '#2f5a52'][(r() * 5) | 0]);
   }
+  // and a yard of them between the helix and the shed: what lies under whoever comes down the first turn
+  for (const [v, n] of [
+    [66, 7],
+    [96, 8],
+    [134, 8],
+    [164, 7],
+  ])
+    for (let i = 0; i < n; i++) {
+      if (r() < 0.25) continue;
+      m.at(G(-26 + i * 9.4 - (v > 90 && v < 170 ? 4 : 0), v, GROUND, (v === 96 || v === 164 ? -PI / 2 : PI / 2) + (r() - 0.5) * 0.04));
+      lorry(m, r, ['#d8d4c8', '#3a72a8', '#b5443a', '#e6e2dc', '#2f5a52'][(r() * 5) | 0]);
+    }
+  for (const [u, v] of [
+    [-12, 115],
+    [34, 80],
+  ])
+    mast(ctx, u, v, 20, '#ffc070', 1.8);
+  yield;
   m.at(G(ua - 30, V1 - 13, GROUND, PI));
   m.set(STEEL, 0, 0.2).box(0, 0, 0, 0.3, 4.6, 0.3);
   m.set('#20242c').box(0, 2.6, 0.18, 4.6, 2.1, 0.2, '');
