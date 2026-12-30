@@ -281,7 +281,7 @@ if (part === 'way') {
     ['shinjuku', 1, -2.1],
     ['bay', -1, 2.1],
     ['hibiya', -1, 5.4],
-    ['pass', 1, -2.1],
+    ['pass', -1, 2.1],
   ]) {
     const Q = N.ROAD[road];
     seat(road, dir < 0 ? N.SWAP + 400 : Q.path.len - N.SWAP - 400, lat, 30, dir);
@@ -552,7 +552,7 @@ if (part === 'events') {
     seat('shinjuku', 900, -5.4, 0, 1); // from the city, as the menu would
     C.start(id);
     st.set = 1;
-    out.push(`${id} "${e.name}" (${st0}), ${car}, with ${skill.toFixed(2)} of its tyres: starts on ${C.road} at ${f1(b.s)}, parts built ${D.world[FAR]?.built}; par ${C.par.map(f1).join(' / ')} over ${e.dist} m`);
+    out.push(`${id} "${e.name}" (${st0}), ${car}, with ${skill.toFixed(2)} of its tyres: starts on ${C.road} at ${f1(b.s)}, parts built ${D.world[FAR]?.built}; par ${(C.par || []).map(f1).join(' / ')} over ${e.dist} m`);
     for (let n = 0; n < 900 && C.mode !== 'run'; n++) tick();
     const shut = N.streets.ramps ? 'open' : 'shut';
     if (e.type === 'drift') {
@@ -570,7 +570,7 @@ if (part === 'events') {
       res = C.result || {};
     void t;
     out.push(
-      `  ran ${f1(res.time ?? C.time)}s, top ${Math.round(top * 3.6)} km/h, most traffic ${st.most}, hits ${st.hits}, ended ${C.mode} ${res.why || ''} at ${C.road} ${f1(b.s)} (goal ${e.to.s}); ends ${shut}${e.type === 'tofu' ? `; spilt ${f1(C.spill * 100)} %` : ''}${e.type === 'drift' ? `; score ${Math.round(C.score)} of ${e.target}, fans from the rail ${won}` : ''}`,
+      `  ran ${f1(res.time ?? C.time)}s, top ${Math.round(top * 3.6)} km/h, most traffic ${st.most}, hits ${st.hits}, ended ${C.mode} ${res.why || ''} at ${C.road} ${f1(b.s)} (goal ${e.to.s}); ends ${shut}${e.type === 'tofu' ? `; spilt ${f1(C.spill * 100)} %` : ''}${e.type === 'duel' ? `; ${C.rivals.map(r => `the rival ${Math.round(r.gone - C.gone)} m ahead, skill ${r.skill.toFixed(2)}`)}` : ''}${e.type === 'drift' ? `; score ${Math.round(C.score)} of ${e.target}, fans from the rail ${won}` : ''}`,
     );
     for (let i = 0; i < 300 && C.mode === 'done'; i++) tick();
     out.push(`  medal ${JSON.stringify(C.career.state.done[id] ?? null)}, paid ${(C.career.state.cash - cash).toLocaleString('en')} (the card says ${e.reward.cash.toLocaleString('en')}); now ${C.mode} on ${C.road} at ${f1(b.s)}`);
@@ -644,6 +644,10 @@ if (part === 'shots') {
     ['35-blue', 3346, -2.1, 1, 'chase', '', [-9, 6.4, 1.5, 24, -14, 5]],
     ['36-west', 3720, 2.1, -1, 'chase', '', [10, -5.6, 1.1, -60, 60, 14]],
     ['37-temple', 2200, -2.1, 1, 'chase', '', [-10, 4.2, 1, 40, -34, 13]],
+    ['39-river-red', 2820, 2.1, -1, 'chase', '', [-40, -30, 0.4, 330, 6, 9]],
+    ['40-river-west', 3800, -2.1, 1, 'chase', '', [-46, 34, 0.4, 320, -20, 40]],
+    ['41-river-pagoda', 2520, -2.1, 1, 'chase', '', [30, 22, 7.5, -300, -60, 6]],
+    ['42-boats', 3000, -2.1, 1, 'chase', '', [-24, -30, 0.7, 20, -4, 3]],
     ['38-tower', 4150, -2.1, 1, 'chase', '', [-12, 4.6, 0.9, 40, -30, 34]],
   ];
   for (const [name, s, lat, dir, cam, what, eye] of list) {

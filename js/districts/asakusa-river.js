@@ -238,6 +238,8 @@ export function* bridge(ctx, A, id, { lamp }) {
       lamp(c, g, [0, H + 0.4, -s * 0.4], P.lamp, 1.25, true);
     }
   yield;
+  m.at(f);
+  d.at(f);
   if (id === 'blue') {
     // the great arch: a box of steel on either side, hangers, braces high over the street
     const N = 14,
@@ -314,11 +316,11 @@ export function sail(boats, t) {
 export function lanterns(a, b, r) {
   const m = new Mason(),
     cols = ['#ffb860', '#ffc878', '#ff9c50', '#ffe0a8', '#ff8a60'];
-  for (let u = a; u < b; u += 2.1) {
+  for (let u = a; u < b; u += 1.15) {
     const v = (r() + r() + r() - 1.5) * 24 + 7 * sin(u / 47),
       f = afloat(u + r() * 2, v, r() * 3, WATER);
     m.at(f).set('#3a2820', 0.05).box(0, 0, 0, 0.5, 0.06, 0.5, 'd');
-    m.set(cols[(r() * 5) | 0], 2.1).box(0, 0.06, 0, 0.34, 0.42, 0.34, 'd');
+    m.set(cols[(r() * 5) | 0], 2.6).box(0, 0.06, 0, 0.4, 0.5, 0.4, 'd');
   }
   return m;
 }

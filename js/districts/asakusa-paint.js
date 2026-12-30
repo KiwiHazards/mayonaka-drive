@@ -383,7 +383,7 @@ export function* paint(atlas) {
     for (let y = 5; y < 128; y += 7) px(g, 'rgba(80,4,8,.42)', 0, y, 300, 2);
     for (const x of [75, 225])
       ['川', '風', '門'].forEach((c, i) => {
-        for (const [a, b] of [[-3, 0], [3, 0], [0, -3], [0, 3], [2, 2], [-2, -2], [2, -2], [-2, 2]]) TC(g, c, x + a, 4 + i * 40 + b, '#fff4e4', 40); // prettier-ignore
+        for (const [a, b] of [[-2, 0], [3, 0], [0, -2], [0, 2], [2, 1], [-1, -1], [2, -1], [-1, 1]]) TC(g, c, x + a, 4 + i * 40 + b, '#ffcf90', 40); // prettier-ignore
         for (const a of [-1, 0, 1]) TC(g, c, x + a, 4 + i * 40, '#180810', 40);
       });
   });
@@ -393,6 +393,71 @@ export function* paint(atlas) {
     px(g, '#1c2c28', 4, 4, 142, 36);
     for (const a of [0, 1]) TC(g, '隅田山', 75 + a, 8, '#f0c860', 28);
   });
+  yield;
+  // the two who keep the gate: one of wind with his sack, green, one of thunder with his drums, red; flames of gold behind them
+  A.guard = [0, 1].map(k =>
+    atlas.draw(104, 154, g => {
+      const [skin, dark, light] = k ? ['#c8503c', '#7c2420', '#f08868'] : ['#4c9c80', '#205848', '#90d8b0'],
+        gold = '#f0c050',
+        shape = (col, ...p) => {
+          g.fillStyle = col;
+          g.beginPath();
+          p.forEach(([x, y], i) => (i ? g.lineTo(k ? 104 - x : x, y) : g.moveTo(k ? 104 - x : x, y)));
+          g.fill();
+        },
+        disc = (col, x, y, r) => {
+          g.fillStyle = col;
+          g.beginPath();
+          g.arc(k ? 104 - x : x, y, r, 0, 7);
+          g.fill();
+        };
+      bands(g, 104, 154, ['#2c0c10', '#3a1014', '#481418', '#3a1014', '#240a0e']);
+      // the ring of flames, or of drums
+      for (let i = 0; i < 11; i++) {
+        const a = PI * (0.92 + (i / 10) * 1.16),
+          x = 52 + cos(a) * 40,
+          y = 62 + sin(a) * 42;
+        if (k) (disc('#8c5418', x, y, 7), disc('#f4d890', x, y, 5), disc('#c83c28', x, y, 2));
+        else shape(i % 2 ? '#e8a030' : gold, [x - 5, y + 5], [x + cos(a) * 13, y + sin(a) * 15], [x + 5, y + 4]);
+      }
+      // rock, legs, skirt, chest
+      shape('#4c4458', [14, 154], [22, 136], [40, 130], [70, 132], [88, 142], [94, 154]);
+      shape('#6c6478', [22, 136], [40, 130], [70, 132], [60, 137], [34, 139]);
+      shape(dark, [34, 104], [50, 100], [48, 120], [40, 136], [28, 136]);
+      shape(skin, [54, 100], [72, 104], [80, 120], [78, 137], [66, 137], [66, 122]);
+      shape(gold, [26, 137], [42, 133], [42, 138], [26, 140]);
+      shape(gold, [64, 134], [80, 134], [82, 139], [64, 139]);
+      shape(k ? '#2c7060' : '#c84028', [32, 86], [72, 86], [82, 118], [62, 110], [52, 120], [42, 110], [24, 116]);
+      shape(k ? '#48a088' : '#f07040', [52, 88], [72, 86], [80, 112], [62, 106]);
+      shape(gold, [32, 84], [72, 84], [73, 90], [31, 90]);
+      shape(skin, [32, 50], [72, 50], [74, 66], [68, 84], [36, 84], [30, 66]);
+      shape(light, [54, 53], [70, 52], [70, 64], [56, 66]);
+      shape(dark, [36, 68], [50, 66], [50, 70], [38, 74]);
+      shape(dark, [54, 72], [66, 70], [66, 73], [54, 76]);
+      // one arm up with a club, one down with the fist closed
+      shape(skin, [70, 50], [80, 54], [92, 36], [88, 18], [80, 20], [82, 34]);
+      shape(light, [84, 34], [88, 20], [91, 34], [80, 50]);
+      shape(gold, [76, 22], [80, 4], [90, 4], [94, 22], [88, 24]);
+      shape(skin, [34, 50], [24, 56], [12, 74], [20, 90], [28, 86], [24, 76], [36, 64]);
+      disc(light, 23, 88, 6);
+      // a scarf that flies, in gold
+      g.strokeStyle = '#f8dc90';
+      g.lineWidth = 4;
+      g.beginPath();
+      [[8, 116], [16, 98], [10, 76], [22, 44], [52, 36], [84, 46], [98, 72], [90, 96], [98, 118]].forEach(([x, y], i) => (i ? g.lineTo(k ? 104 - x : x, y) : g.moveTo(k ? 104 - x : x, y))); // prettier-ignore
+      g.stroke();
+      // the face: brows, eyes, a mouth that shouts or stays shut
+      disc('#201018', 52, 30, 15);
+      disc(skin, 52, 34, 13);
+      shape('#201018', [38, 26], [44, 12], [52, 18], [60, 10], [66, 26]);
+      shape(gold, [46, 14], [52, 6], [58, 14], [52, 19]);
+      for (const s of [-1, 1]) {
+        shape('#201018', [52 + s * 3, 31], [52 + s * 11, 26], [52 + s * 11, 29], [52 + s * 3, 34]);
+        disc('#fff0c0', 52 + s * 6, 34, 2.4);
+      }
+      k ? shape('#fff0c0', [45, 42], [59, 42], [58, 44], [46, 44]) : (disc('#5c1018', 52, 43, 4), px(g, '#fff0c0', 49, 40, 6, 2));
+    }),
+  );
   yield;
   // side lanterns: white with a red band, a name down them
   A.lamp = ['奉納', '仲見世', '御神燈', '祭'].map((s, i) =>

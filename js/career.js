@@ -742,8 +742,8 @@ export const TRAPS = [
   { id: 'trap-zelkova', name: 'Under the zelkovas', di: 12, road: 'shibuya', s: 1850, stars: [140, 180, 225], far: true },
   { id: 'trap-yamate', name: 'Past the diner', di: 12, road: 'shibuya', s: 5880, stars: [140, 180, 225], far: true },
   // Asakusa (js/asakusa.js): between the closed shops, and down at the river
-  { id: 'trap-lanterns', name: 'Lantern street', di: 13, road: 'asakusa', s: 2050, stars: [100, 130, 160], far: true },
-  { id: 'trap-sumida', name: 'Water level', di: 13, road: 'asakusa', s: 3060, stars: [130, 165, 200], far: true },
+  { id: 'trap-lanterns', name: 'Lantern street', di: 13, road: 'asakusa', s: 2050, stars: [85, 105, 130], far: true },
+  { id: 'trap-sumida', name: 'Water level', di: 13, road: 'asakusa', s: 3060, stars: [125, 155, 185], far: true },
 ];
 
 myths.useTraps(TRAPS);
@@ -2991,7 +2991,7 @@ EVENTS.push(
     0,
     1600000,
     1400,
-    { ...WANGAN, closed: true },
+    { ...WANGAN, closed: true, skill: 0.84 },
   ),
   ev(
     3,
@@ -3023,7 +3023,7 @@ EVENTS.push(
     0,
     1800000,
     1500,
-    { ...WANGAN, target: [900, 1800, 2700] },
+    { ...WANGAN, target: [1300, 2400, 3500] },
   ),
   ev(
     4,

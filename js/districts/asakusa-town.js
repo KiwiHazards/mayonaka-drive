@@ -91,7 +91,7 @@ function shopfront(c, wide, h, shut) {
     x1 = wide / 2;
   if (!shut) {
     const kind = next(OPEN);
-    K.recess(c, wide, h, 1.3, A.shop[kind], { wall: '#6a4430', floor: '#5a4030', ceil: '#d8a868', e: 1.05 });
+    K.recess(c, wide, h, 1.3, A.shop[kind], { wall: '#6a4430', floor: '#5a4030', ceil: '#d8a868', e: 0.62 });
     K.plate(c, next(A.name[kind]), 0, h + 0.1, 0.16, 0.72, { e: 1.05, max: wide });
     if (kind === 'izakaya' || kind === 'noodles') {
       const t = A.noren[kind === 'noodles' ? 2 : 0];
@@ -264,17 +264,10 @@ export function gate(c, w) {
     for (const z of [1, -1]) {
       into(c, x, 0, z * 1.74, z > 0 ? 0 : PI, () => {
         m.set('#3c1410', 0.05).quad([-1.55, 1, 0], [1.55, 1, 0], [1.55, 5.6, 0], [-1.55, 5.6, 0]);
-        // a figure in green and gold, one arm up
-        m.set(s * z > 0 ? '#58b088' : '#b06048', 0.5, 0.3)
-          .cyl(0, 1.3, 0.1, 0.9, 0.5, 2, 9)
-          .cyl(0, 3.2, 0.1, 0.42, 0.36, 0.75, 9);
-        m.set('#f0c050', 0.7, 0.4)
-          .cyl(0, 3.95, 0.1, 0.5, 0.08, 0.5, 9)
-          .bar([0.4, 2.9, 0.2], [1.1, 4.3, 0.2], 0.24, 6)
-          .bar([-0.4, 2.9, 0.2], [-1.15, 2.3, 0.2], 0.24, 6);
-        m.set('#d8a040', 0.25);
-        for (let q = -1.5; q <= 1.5; q += 0.375) m.box(q, 1, 0.62, 0.07, 4.6, 0.07, '');
-        for (const y of [1, 2.5, 4, 5.5]) m.box(0, y, 0.62, 3.1, 0.1, 0.09, '');
+        K.panel(m, A.guard[s * z > 0 ? 0 : 1], -1.55, 1, 1.55, 5.6, 0.04, 0.42);
+        m.set('#b0402c', 0.14, 0.3);
+        for (let q = -1.55; q <= 1.6; q += 0.62) m.box(q, 1, 0.5, 0.07, 4.6, 0.07, '');
+        for (const y of [1, 2.15, 5.5]) m.box(0, y, 0.62, 3.1, 0.1, 0.09, '');
         m.set('#ffca80', 4).box(0, 5.55, 0.4, 1.8, 0.07, 0.12, '');
       });
       paperLamp(c, x, 7.1, z * 2.3, 1.9, A.lamp[2], 1.4);
@@ -326,7 +319,7 @@ export function greatLantern(c, x, y, z, R, H) {
     n = 20,
     U = A.great.uv,
     ring = [0.74, 0.93, 1, 1, 0.93, 0.74];
-  m.set('#ffffff', 1.25, 0, 1, 0.3);
+  m.set('#ffffff', 0.92, 0, 1, 0.3);
   for (let i = 0; i < n; i++)
     for (let k = 0; k < 5; k++) {
       const p = (q, j) => {

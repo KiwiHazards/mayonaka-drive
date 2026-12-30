@@ -57,7 +57,7 @@ const HOLD = [
   [SHRINE - 5, SHRINE + 5, -1],
   [PLACE.gate - 9, S0[1] + 4, 0],
   [S0[1] + 4, PLACE.south + 84, -1], // the temple
-  [PLACE.tower - 40, PLACE.tower + 96, -1], // the tower
+  [PLACE.tower - 62, PLACE.tower + 96, -1], // the tower
   ...[PLACE.red, PLACE.blue, PLACE.yellow].map(c => [c - 56, c + 56, 0]),
 ];
 const held = (a, b, side) => HOLD.find(h => a < h[1] && b > h[0] && (!h[2] || h[2] === side));
@@ -160,7 +160,15 @@ function* pavement(ctx, a, b) {
         const v = path.pos(q, side * (half(q, side) + x), y);
         return [v.x, v.y, v.z];
       };
-      const slab = (x0, y0, x1, y1, z0, z1, uv) => (side > 0 ? m.quad(p(s, x0, y0), p(s, x1, y1), p(e, z1, y1), p(e, z0, y0), uv) : m.quad(p(e, z0, y0), p(e, z1, y1), p(s, x1, y1), p(s, x0, y0), uv)); // prettier-ignore
+      const slab = (x0, y0, x1, y1, z0, z1, uv) => {
+        const a = p(s, x0, y0),
+          b = p(s, x1, y1),
+          c = p(e, z1, y1),
+          d = p(e, z0, y0);
+        // where it runs out to nothing a corner is missing: it is laid from the end that is there, or it had no way to face
+        if (x1 - x0 < 1e-3) return z1 - z0 < 1e-3 ? 0 : side > 0 ? m.quad(c, d, a, b, uv) : m.quad(d, c, b, a, uv);
+        side > 0 ? m.quad(a, b, c, d, uv) : m.quad(b, a, d, c, uv);
+      };
       m.set('#a8a4b4', 0.02, 0.3).quad(...(side > 0 ? [p(e, 0, 0), p(s, 0, 0), p(s, 0, 0.17), p(e, 0, 0.17)] : [p(s, 0, 0), p(e, 0, 0), p(e, 0, 0.17), p(s, 0, 0.17)])); // prettier-ignore
       m.set('#b4b0c0', 0.02, 0.35);
       slab(0, 0.17, min(0.3, wide), 0.17, 0, min(0.3, wide2));
@@ -323,12 +331,13 @@ function* lanes(ctx, a, b) {
   }
 }
 /** Lanterns on a line right across the street at s */
-function lines(ctx, s, y, cols, sag = 0.5) {
+function lines(ctx, s, y, cols, sag = 0.5, posts = false) {
   const w = half(s, 1) + 0.9,
     f = path.frame(s, 0, 0),
     m = ctx.chunks.at(s).at(f),
     P = Array.from({ length: 11 }, (_, i) => [-w + (i * 2 * w) / 10, y - sin((i / 10) * PI) * sag, 0]);
   ctx.fine.at(s).at(f).set('#1c1a26').tube(P, 0.015, 4);
+  if (posts) for (const x of [-w, w]) m.set('#8a2c20', 0.1).cyl(x, 0, 0, 0.09, 0.06, y + 0.1, 7, false).set('#e8b850', 0.4).cyl(x, y + 0.1, 0, 0.1, 0.02, 0.2, 7);
   for (let i = 1; i < 10; i++) K.lantern(m, P[i][0], P[i][1] - 0.5, P[i][2], 0.17, 0.42, cols[i % cols.length], 1.5);
   lampAt(ctx, s, f, 0, y - 0.6, 0, { color: '#ffb070', reach: 15, power: 1, down: 0 });
 }
@@ -351,12 +360,14 @@ function* behind(ctx, a, b) {
   for (let s = a + 6; s < b; s += 13) {
     const [, , name] = zoneAt(s),
       [lo, hi] = TALL[name];
-    for (const side of [-1, 1])
+    for (const side of [-1, 1]) {
+      const open = side < 0 && ((s > PLACE.tower - 120 && s < PLACE.tower + 96) || (s > PLACE.temple - 10 && s < PLACE.south + 110)); // the view of tower and temple
       for (const [near, deep, k] of [
         [17, 16, 1],
         [46, 80, 1.6],
       ]) {
         if (k > 1 && r() < 0.45) continue;
+        if (open) continue;
         const w = 9 + r() * 10,
           d = 9 + r() * 8,
           lat = side * (half(s, side) + paveAt(s) + near + r() * deep),
@@ -377,6 +388,7 @@ function* behind(ctx, a, b) {
         if (r() < 0.45) m.set('#8a8490', 0.05).cyl(r() * 3 - 1.5, H + 1, 0, 1, 1, 1.7, 8);
         if (H > 34) for (const x of [-1, 1]) m.set('#ff4038', 3).box((x * w) / 2.2, H + 0.7, 0, 0.34, 0.34, 0.34); // steady
       }
+    }
     if (round((s - a) / 13) % 5 === 4) yield;
   }
 }
@@ -564,12 +576,33 @@ function* foot(ctx) {
   const s = PLACE.tower + 30,
     f = M4().makeRotationY(0).setPosition(TOWER),
     c = kit(ctx, s, f);
-  c.m.set('#8a8494', 0.03, 0.3).cyl(0, -0.6, 0, 47, 47, 0.62, 40);
+  // paving from the road's edge on, level with the street, however the ramp from the bridge comes down beside it
+  for (let q = PLACE.tower - 62; q < PLACE.tower + 96; q += 7)
+    for (let x = 4; x < 60; x += 8) {
+      const at = (s, o) => {
+        const v = path.pos(s, -(half(s, -1) + o), 0.04 - path.y(s));
+        return [v.x, v.y, v.z];
+      };
+      if (abs(riverAt(...at(q, x + 8).filter((_, i) => i !== 1)).v) < R.EDGE + 1) continue;
+      ctx.chunks.at(q).at(NONE).set('#ffffff', 0, 0.35, 8).quad(at(q + 7, x), at(q + 7, x + 8), at(q, x + 8), at(q, x), A.pave.uv);
+    }
+  yield;
+  c.m.set('#8a8494', 0.03, 0.3).cyl(0, -0.6, 0, 34.5, 34.5, 0.72, 40);
   c.m.set('#ffb060', 1.6).cyl(0, 0.02, 0, 24, 24, 0.1, 40, false).cyl(0, 0.02, 0, 34, 34, 0.07, 40, false);
   for (let i = 0; i < 14; i++) {
     const a = (i / 14) * 2 * PI;
     T.tree(c, cos(a) * 39, sin(a) * 39, 6.5 + ctx.rand() * 1.5);
     if (i % 2) lampAt(ctx, s, f, cos(a) * 34, 3, sin(a) * 34, { color: '#ffc080', reach: 20, power: 1.6 });
+  }
+  yield;
+  // posts of paper light along the kerb
+  for (let q = PLACE.tower - 40; q < PLACE.tower + 92; q += 12) {
+    const f = path.faceRoad(q, -(half(q, -1) + 3.2), 0.17),
+      n = ctx.chunks.at(q).at(f);
+    n.set('#5a3a28', 0.05, 0.3).cyl(0, 0, 0, 0.34, 0.3, 0.4, 8);
+    n.set('#ffa040', 1.5).cyl(0, 0.4, 0, 0.24, 0.34, 0.8, 8, false).cyl(0, 1.2, 0, 0.34, 0.24, 0.8, 8, false);
+    n.set('#5a3a28', 0.05, 0.3).cyl(0, 2, 0, 0.3, 0.1, 0.22, 8);
+    lampAt(ctx, q, f, 0, 1.6, 0.6, { color: '#ffa860', reach: 14, power: 1.3, down: 0 });
   }
   yield;
   const g = path.faceRoad(PLACE.tower + 34, -(half(PLACE.tower + 34, -1) + 3.4), 0.17),
@@ -683,17 +716,12 @@ const DRESS = {
     if (has(PLACE.tower + 34)) yield* foot(ctx);
     if (festive)
       // on that night lanterns hang over the wide streets as well
-      for (let s = ceil(a / 34) * 34; s < b; s += 34)
-        if (
-          ['start', 'avenue', 'south', 'river', 'tower'].includes(zoneAt(s)[2]) &&
-          !HOLD.some(h => !h[2] && s > h[0] && s < h[1]) &&
-          s > 700 &&
-          s < L - TUN - 40 &&
-          shore(s, -1, 9) > 0.6 &&
-          shore(s, 1, 9) > 0.6
-        )
-          // prettier-ignore
-          (lines(ctx, s, 6.1, ['#ff6a38', '#ffd890', '#ff9ab0', '#fff0d0'], 0.6), yield);
+      for (let s = ceil(a / 22) * 22; s < b; s += 22) {
+        if (['lanes', 'shops'].includes(zoneAt(s)[2]) || HOLD.some(h => !h[2] && s > h[0] && s < h[1]) || s < 706 || s > L - TUN - 40) continue;
+        if (shore(s, -1, 9) < 0.15 || shore(s, 1, 9) < 0.15) continue;
+        lines(ctx, s, 6.1, ['#ff6a38', '#ffd890', '#ff9ab0', '#fff0d0'], 0.7, true);
+        yield;
+      }
     for (const [s, dir, k] of [
       [TUN + 70, 1, 'in'],
       [760, 1, 'in'],
