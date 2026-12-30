@@ -51,7 +51,7 @@ const seat = (road, s, dir, v) => {
     rig.snap = true;
   },
   HILLY = [
-    ['kuramae', 30, 380],
+    ['kuramae', 60, 380],
     ['kuramae', 505, 660],
     ['hibiya', 940, 1230],
     ['hakusan', 505, 655],
@@ -80,7 +80,7 @@ if ('PART' === 'ride') {
           C.traffic = () => {};
         } else delete C.traffic;
         const { path } = ROAD[road];
-        while (C.road === road && b.s > max(6, a - 40) && b.s < z + 40 && n < 60 * 60) {
+        while (C.road === road && b.s > a - 40 && b.s < z + 40 && n < 60 * 60) {
           n++;
           steps++;
           S.t += 1 / 60;
@@ -167,6 +167,8 @@ if ('PART' === 'shots') {
     ['26-air-far', 'kuramae', 205, 1, 'chase', [26, 7.4, 1, 0, -2.1, 1], 200, 300],
     ['27-rain', 'kuramae', 268, 1, 'chase', null, 0, 0, 'rain'],
     ['28-snow', 'kuramae', 60, 1, 'chase', null, 0, 0, 'snow'],
+    ['34-autumn', 'yasukuni', 572, 1, 'chase', null, 0, 0, 'autumn'],
+    ['35-autumn-side', 'yasukuni', 625, 1, 'chase', [-22, 5, 2.2, 10, -9, 1.6], 0, 0, 'autumn'],
     ['29-up-steep', 'kuramae', 300, -1, 'chase'],
     ['30-box', 'hibiya', 1225, 1, 'chase', [7, -7.4, 1.1, 0, -10.4, 0.9]],
     ['31-cat', 'hibiya', 990, 1, 'chase', [-6, -6, 1.6, 0, -10, 0.8]],
@@ -179,7 +181,7 @@ if ('PART' === 'shots') {
     C.nights.force?.(how === 'rain' ? 'rain' : 'clear');
     S.wantRain = how === 'rain';
     S.rain = how === 'rain' ? 1 : 0;
-    C.seasons.force(how === 'snow' ? 'winter' : null);
+    C.seasons.force(how === 'snow' ? 'winter' : how === 'autumn' ? how : null);
     lane = 2.1;
     seat(road, s, dir, kmh ? kmh / 3.6 : 9);
     D.cutTo(cam);

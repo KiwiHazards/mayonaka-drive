@@ -254,12 +254,15 @@ export function makeLayer(lights, { atlas: size = 1024, seed = 1, soft = false }
       );
     },
     hide({ x, y, z }, far = 640, side = SIDE) {
-      // from street level the buildings beside you hide everything that is far off and not along one of the two roads' directions
-      const low = y - hill(x, z) < 9 && x > XS[0] - SET && x < XS[3] + SET && z > ZS[0] - SET && z < ZS[3] + SET;
+      // from street level the buildings beside you hide everything that is far off and not along one of the two
+      // roads' directions; from up on the hill one looks over the roofs a little further
+      const up = hill(x, z),
+        wide = side + 14 * Math.max(0, up),
+        low = y - up < 9 && x > XS[0] - SET && x < XS[3] + SET && z > ZS[0] - SET && z < ZS[3] + SET;
       for (const [o, cx, cz, more] of cells) {
         const a = Math.abs(cx - x),
           b = Math.abs(cz - z);
-        o.visible = Math.max(a, b) < far + more && !(low && Math.min(a, b) > side + more);
+        o.visible = Math.max(a, b) < far + more && !(low && Math.min(a, b) > wide + more);
       }
     },
   };
