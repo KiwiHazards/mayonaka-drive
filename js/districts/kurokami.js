@@ -1,7 +1,8 @@
 // Mt Kurokami (di 10): what stands along the toll road. The road and its two long tunnels are made by js/districts/far.js from
 // js/kurokami.js, the ground, woods, grass and snow by js/districts/kurokami-land.js. Here: the toll gate, lamps, rails and
 // boards, the hot spring town with its steam and its red bridge, the look-out, the summit, and the road to the coast (js/districts/skyline.js).
-import { THREE, Atlas, Mesher, U, GLSL, lin, rng } from '../kit.js';
+import { THREE, Atlas, U, GLSL, lin, rng } from '../kit.js';
+import { Mason } from '../mason.js';
 import { TUN } from '../road.js';
 import { PLACES } from '../places.js';
 import { KUROKAMI, PLACE, AT, path, half, road, drift, begin, nextPart } from '../kurokami.js';
@@ -1229,7 +1230,7 @@ function* coast(ctx) {
 }
 /** Blocks across both ends, there in an event only */
 function gates(mat) {
-  const m = new Mesher();
+  const m = new Mason();
   blocks(m, SNOWSIDE, 10.4); // and across the mouth of the road to the coast
   for (const [s, way] of [
     [TUN - 40, -1],

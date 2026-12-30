@@ -16,16 +16,25 @@ const meshes = [],
   hidden = [],
   swapped = [];
 
-/** Vertices at one place count as one; triangles that share any of them are one part. Returns the part of every vertex. */
-export function parts(P, I, n) {
-  const up = new Int32Array(n),
-    find = i => {
-      while (up[i] !== i) i = up[i] = up[up[i]];
-      return i;
-    };
+// room to work in, used again for every mesh: a place of the big map has hundreds, and what each one leaves has to be cleared up
+let room = {};
+const scratch = (name, Type, n) => {
+  const a = room[name];
+  return a?.length >= n ? a : (room[name] = new Type(Math.max(n, a ? a.length * 2 : 4096)));
+};
+/** That room is let go, when nothing is being built */
+export const tidy = () => (room = {});
+
+/** Vertices at one place count as one; triangles that share any of them are one part. Returns the part of every vertex.
+ *  up: where to write it (at least n long), if the answer need not be kept */
+export function parts(P, I, n, up = new Int32Array(n)) {
+  const find = i => {
+    while (up[i] !== i) i = up[i] = up[up[i]];
+    return i;
+  };
   let size = 1;
   while (size < n * 2) size *= 2;
-  const table = new Int32Array(size).fill(-1);
+  const table = scratch('table', Int32Array, size).fill(-1, 0, size);
   for (let i = 0; i < n; i++) {
     const x = Math.round(P[i * 3] * 500),
       y = Math.round(P[i * 3 + 1] * 500),
@@ -55,11 +64,11 @@ export function parts(P, I, n) {
 
 /** Longest and middle measure of every part, written at its root vertex */
 function measure(P, part, n) {
-  const id = new Int32Array(n).fill(-1);
+  const id = scratch('id', Int32Array, n).fill(-1, 0, n);
   let count = 0;
   for (let i = 0; i < n; i++) if (part[i] === i) id[i] = count++;
   const W = 2 + DIRS * 2,
-    box = new Float64Array(count * W);
+    box = scratch('box', Float64Array, count * W);
   for (let i = 0; i < count; i++) for (let k = 0; k < W; k += 2) ((box[i * W + k] = Infinity), (box[i * W + k + 1] = -Infinity));
   for (let i = 0; i < n; i++) {
     const o = id[part[i]] * W,
@@ -75,8 +84,8 @@ function measure(P, part, n) {
       if (v > box[q + 1]) box[q + 1] = v;
     }
   }
-  const long = new Float32Array(n),
-    mid = new Float32Array(n);
+  const long = scratch('long', Float32Array, n), // (only a part's root has a number in them)
+    mid = scratch('mid', Float32Array, n);
   for (let i = 0; i < n; i++) {
     if (part[i] !== i) continue;
     const o = id[i] * W;
@@ -96,7 +105,7 @@ function measure(P, part, n) {
   return { long, mid };
 }
 
-/** A geometry drawing only the triangles in `list`, over the same vertices as `g` */
+/** A geometry drawing only the triangles in `list`, over the same vertices as `g`. `list` is copied */
 function share(g, list) {
   const s = new THREE.BufferGeometry();
   for (const [k, a] of Object.entries(g.attributes)) s.setAttribute(k, a);
@@ -116,20 +125,25 @@ function thin(g) {
     F = g.attributes.fx.array,
     I = g.index.array,
     n = g.attributes.position.count,
-    part = parts(P, I, n),
+    part = parts(P, I, n, scratch('part', Int32Array, n)),
     { long, mid } = measure(P, part, n),
     out = [g];
+  const list = scratch('list', Uint32Array, I.length);
   for (const f of STEPS) {
-    const list = [];
+    let k = 0;
     for (let t = 0; t < I.length; t += 3) {
       const i = I[t],
         r = part[i];
       // mode 0 with little or no glow of its own: it only shows what lamps throw on it
       const unlit = Math.round(F[i * 4 + 2]) === 0 && F[i * 4] < 0.35;
-      if (!(unlit && (mid[r] < f * 0.5 || long[r] < f * 1.5))) list.push(i, I[t + 1], I[t + 2]);
+      if (!(unlit && (mid[r] < f * 0.5 || long[r] < f * 1.5))) {
+        list[k++] = i;
+        list[k++] = I[t + 1];
+        list[k++] = I[t + 2];
+      }
     }
     const last = out[out.length - 1];
-    out.push(list.length === last.index.count ? last : share(g, list));
+    out.push(k === last.index.count ? last : share(g, list.subarray(0, k)));
   }
   return out;
 }

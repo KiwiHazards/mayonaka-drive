@@ -2,7 +2,8 @@
 // helix, the car park with its rest house, masts and lorries, the container port, the way back up under the Wangan, and
 // the Wangan itself seen from below. Also the two lanes up on the Wangan (world 7), which js/districts/wangan.js asks for.
 // It lies in the Wangan's own x and z; the pier is y 0 here and the Wangan HIGH above it.
-import { THREE, Mesher, Atlas, nightMaterial, glowMaterial, lin, rng, Path } from '../kit.js';
+import { THREE, Atlas, nightMaterial, glowMaterial, lin, rng, Path } from '../kit.js';
+import { Mason } from '../mason.js';
 import { roadMaterial, light } from '../road.js';
 import { HALF, project } from '../ramps.js';
 import { streets } from '../net.js';
@@ -130,7 +131,7 @@ export function* upThere(w, ctx) {
   for (const X of UP) {
     const e = buildEnd(X, 'h', X.fr.path, () => false, rmOf(X)),
       shut = new THREE.Group(),
-      m = new Mesher();
+      m = new Mason();
     yield;
     // in an event nobody comes this way: a row of blocks across the lane at its tip, steady amber on each
     for (let i = 0; i < 4; i++) {
@@ -173,8 +174,8 @@ function* bend(ctx, Y) {
     { path } = R,
     group = new THREE.Group(),
     deep = new THREE.Group(),
-    m = new Mesher(),
-    d = new Mesher(),
+    m = new Mason(),
+    d = new Mason(),
     lights = [],
     first = R === Y.roads[0],
     c0 = Y.cover[0] - R.u0,
@@ -556,7 +557,7 @@ function* park(ctx, S) {
   // cars that stand here every night. The rows by the rest house are a mesh of their own: the meet puts tonight's there
   // in its place (js/meet-daikoku.js)
   const L0 = -onRoad(0),
-    usual = (ctx.usual = new Mesher());
+    usual = (ctx.usual = new Mason());
   for (const [a, b, sd, share] of [
     [A1[0] + 4, A1[1] - 4, -1, 0.5],
     [A1[0] + 4, A1[1] - 4, 1, 0.3],
@@ -967,12 +968,12 @@ export function* daikokuSteps() {
       atlas,
       mat,
       lights,
-      deck: new Mesher(),
-      park: new Mesher(),
-      port: new Mesher(),
-      sky: new Mesher(),
-      land: new Mesher(),
-      glow: new Mesher(),
+      deck: new Mason(),
+      park: new Mason(),
+      port: new Mason(),
+      sky: new Mason(),
+      land: new Mason(),
+      glow: new Mason(),
     },
     S = yield* signs(atlas);
   yield* road(ctx);
@@ -991,7 +992,7 @@ export function* daikokuSteps() {
   yield* around(ctx);
   // while its slip roads are shut: a row of blocks across the foot of the helix and of the climb
   const shut = new THREE.Group(),
-    sm = new Mesher();
+    sm = new Mason();
   for (const [s, way] of [
     [SHUT[0], -1],
     [SHUT[1], 1],

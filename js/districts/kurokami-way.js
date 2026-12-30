@@ -1,14 +1,14 @@
 // The way up Mt Kurokami where it leaves the lake road of the Tama valley (js/turnoff.js, js/kurokami.js): the mouth with its two
 // rounded corners, a hundred metres of road in a cutting, and the tunnel in which the world changes. It stands in the valley's
 // world and is built with the part of it that holds PLACE.mountain.
-import { THREE, Chunks, lin } from '../kit.js';
+import { THREE, lin } from '../kit.js';
+import { Yard, Sheet } from '../mason.js';
 import { TUN, buildRoad, buildTunnels, roadMaterial } from '../road.js';
 import { path, half, PLACE } from '../tama.js';
 import { WAYIN } from '../kurokami.js';
 import { LEAD } from '../turnoff.js';
 import { ribbon } from './far.js';
 import { land, landMaterial, MOUTH } from './tama-land.js';
-import { Sheet } from './passland.js';
 
 const { min, max, hypot } = Math,
   W = WAYIN,
@@ -166,7 +166,7 @@ export function* mouth(ctx, ART) {
   }
   ctx.group.add(buildRoad({ kind: 'express' }, Y, inside, [[L - TUN, L]]));
   yield;
-  const own = { ...ctx, path: Y, chunks: new Chunks(220), glows: new Chunks(220), lights: [] };
+  const own = { ...ctx, path: Y, chunks: new Yard(220), glows: new Yard(220), lights: [] };
   buildTunnels(own, [1]);
   yield;
   // red snow poles, two sodium lamps, the board at the corner

@@ -1,7 +1,8 @@
 // The Chuo Expressway (di 6): what stands along it. The road itself, its tunnels, walls, lamps and land are made by
 // js/districts/far.js from the data in js/chuodo.js; here are its hills and valleys, woods, the houses at the edge of the city,
 // the sign bridges, the noise walls, and the blocks that end the road in events before the tunnel to the Tama valley.
-import { THREE, Atlas, Mesher, lin, rng, clamp } from '../kit.js';
+import { THREE, Atlas, lin, rng, clamp } from '../kit.js';
+import { Mason } from '../mason.js';
 import { TUN } from '../road.js';
 import { PLACES } from '../places.js';
 import { CHUODO, PLACE, path, half, road } from '../chuodo.js';
@@ -95,7 +96,7 @@ function* noiseWalls(ctx, stretches) {
 function roadEnd(ctx) {
   const s = PLACE.shut,
     w = half(s),
-    m = new Mesher().at(path.frame(s - 1.3, 0, 0, Math.PI)), // local +z now faces a driver coming up the road
+    m = new Mason().at(path.frame(s - 1.3, 0, 0, Math.PI)), // local +z now faces a driver coming up the road
     big = ctx.atlas.draw(256, 96, c => {
       const say = (t, x, y, size, col) => [0, 1].forEach(k => Atlas.text(c, t, x + k, y, col, size));
       c.fillStyle = '#16141c';

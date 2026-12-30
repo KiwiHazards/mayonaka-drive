@@ -1,6 +1,7 @@
 // What moves in the Tama valley by itself: the level crossing (rules in js/levelcrossing.js) with its lamps and bars, the late
 // train of two carriages, fireflies over the river, and what one hears out there: bell, train, frogs and crickets.
-import { THREE, U, GLSL, Atlas, Mesher, nightMaterial, glowMaterial, lin, rng } from '../kit.js';
+import { THREE, U, GLSL, Atlas, nightMaterial, glowMaterial, lin, rng } from '../kit.js';
+import { Mason } from '../mason.js';
 import { GATE, CARS, LONG } from '../levelcrossing.js';
 import { cross, TRACK, PLACE, path, half, road } from '../tama.js';
 import { land, riverY, toRiver } from './tama-land.js';
@@ -82,8 +83,8 @@ function pictures(atlas) {
 }
 /** The line itself, its posts and lamps, the halt beside it. lamps: modes 10 and 11 are the two that burn in turn */
 function standing(A) {
-  const m = new Mesher(),
-    g = new Mesher(),
+  const m = new Mason(),
+    g = new Mason(),
     I = new THREE.Matrix4();
   // ballast, sleepers near the road, two rails
   for (let u = -HILL - 6; u < HILL + 6; u += 22) {
@@ -220,8 +221,8 @@ function standing(A) {
 }
 /** Two carriages, their front at z 0 and looking along -z. A: pictures {bays: [4], dest}; the colours below and above the belt line */
 export function trainOf(A, RED = '#9c2f24', CREAM = '#d8c79c') {
-  const m = new Mesher(),
-    g = new Mesher(),
+  const m = new Mason(),
+    g = new Mason(),
     X = 1.36;
   for (let c = 0; c < CARS; c++) {
     const z0 = c * LONG + 0.25,
@@ -390,7 +391,7 @@ export function crossing(w) {
     shine = keep(st.g.mesh(glow));
   shine.renderOrder = 10;
   // the bars: one shape, four times
-  const arm = new Mesher(),
+  const arm = new Mason(),
     long = 4.25;
   for (let i = 0; i < 9; i++)
     arm

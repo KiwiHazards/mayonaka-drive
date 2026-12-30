@@ -1,7 +1,8 @@
 // A place of the big map (js/places.js), built a piece at a time while the player drives towards it and taken down again when
 // he is far away: js/worlds.js takes one step a frame. What every such road has is made here from its js/farroad.js data
 // (surface with its lanes, the two tunnels, walls, lamps, the land beside it); what makes it a place comes from `dress`.
-import { THREE, Atlas, Chunks, nightMaterial, glowMaterial, lin, rng } from '../kit.js';
+import { THREE, Atlas, nightMaterial, glowMaterial, lin, rng } from '../kit.js';
+import { Yard } from '../mason.js';
 import { TUN, buildRoad, buildTunnels, roadMaterial, light } from '../road.js';
 
 /** Asphalt of an expressway of any width: as the city's in its tunnels, so that nothing changes at their mouths. Lane lines
@@ -20,42 +21,55 @@ export function* ribbon(far, from, to, every, cols, mat, group, piece = 240) {
   const { path, half } = far,
     w = new THREE.Vector3();
   for (let s0 = from; s0 < to; s0 += piece) {
-    const P = [],
-      T = [],
-      N = [],
-      W = [],
-      I = [],
-      s1 = Math.min(to, s0 + piece),
-      st = Math.ceil((s1 - s0) / every);
-    let n = 0;
+    const s1 = Math.min(to, s0 + piece),
+      st = Math.ceil((s1 - s0) / every),
+      n = cols(s0).length,
+      all = (st + 1) * n,
+      P = new Float32Array(all * 3),
+      T = new Float32Array(all * 2),
+      N = new Float32Array(all * 3),
+      W = new Float32Array(all * 2),
+      I = new (all > 65535 ? Uint32Array : Uint16Array)(st * (n - 1) * 6);
+    let v = 0,
+      t = 0;
     for (let i = 0; i <= st; i++) {
       const s = s0 + ((s1 - s0) * i) / st,
-        row = cols(s),
         k = path.slope(s),
         { a } = path.at(s),
         l = Math.hypot(1, k);
-      n = row.length;
-      for (const [x, y] of row) {
+      for (const [x, y] of cols(s)) {
         path.pos(s, x, y, w);
-        P.push(w.x, w.y, w.z);
-        T.push(x, s);
-        N.push((-Math.sin(a) * k) / l, 1 / l, (Math.cos(a) * k) / l);
-        W.push(half(s, -1), half(s, 1));
+        P[v * 3] = w.x;
+        P[v * 3 + 1] = w.y;
+        P[v * 3 + 2] = w.z;
+        T[v * 2] = x;
+        T[v * 2 + 1] = s;
+        N[v * 3] = (-Math.sin(a) * k) / l;
+        N[v * 3 + 1] = 1 / l;
+        N[v * 3 + 2] = (Math.cos(a) * k) / l;
+        W[v * 2] = half(s, -1);
+        W[v * 2 + 1] = half(s, 1);
+        v++;
       }
       if (i)
         for (let c = 0; c + 1 < n; c++) {
           const p = (i - 1) * n + c,
             q = p + n;
-          I.push(p, p + 1, q, p + 1, q + 1, q);
+          I[t++] = p;
+          I[t++] = p + 1;
+          I[t++] = q;
+          I[t++] = p + 1;
+          I[t++] = q + 1;
+          I[t++] = q;
         }
     }
     const G = new THREE.BufferGeometry(),
-      F = (v, c) => new THREE.Float32BufferAttribute(v, c);
+      F = (a, c) => new THREE.BufferAttribute(a, c);
     G.setAttribute('position', F(P, 3));
     G.setAttribute('uv', F(T, 2));
     G.setAttribute('normal', F(N, 3));
     G.setAttribute('wide', F(W, 2));
-    G.setIndex(I);
+    G.setIndex(F(I, 1));
     group.add(new THREE.Mesh(G, mat));
     yield;
   }
@@ -305,7 +319,7 @@ export function sample(place, dress) {
  * dress: {surface, shape(s, side), tone(s, side, k, r), lamps: [[from, to, options]...], *more(ctx)} from the place's own file.
  * A long road is built in parts: dress.parts [[from, to]...] in the order of building, *part(ctx, from, to) what stands along
  * one of them, open(s, side) where the wall is left out, *first(ctx) what must be drawn before anything else (its signs),
- * height and base for land of its own shape (see `land`), done(world, ctx) once the first part stands.
+ * height and base for land of its own shape (see `land`), done(world, ctx) once the first part stands (it may be a generator).
  * No `shape`: the place makes its land itself. next(rest): which of the parts left comes next, for a road that may be entered
  * anywhere; then world.lacks(s) says whether something near s is still missing.
  * Yields between pieces and returns the world, as the districts do, once the first part stands. The others come from
@@ -319,7 +333,6 @@ export function* farSteps(place, dress) {
     group = new THREE.Group(),
     mid = new THREE.Group(),
     atlas = new Atlas(dress.sheet || 1024), // sheet: a place with many signs needs more room for them
-    Plot = dress.Plot || Chunks, // (js/mason.js: builds without leaving megabytes to be cleared up)
     glow = glowMaterial(),
     lights = [],
     mats = [],
@@ -356,10 +369,10 @@ export function* farSteps(place, dress) {
         rm: open,
         glow,
         lights,
-        median: new Plot(90),
-        chunks: new Plot(220),
-        glows: new Plot(220),
-        lands: new Plot(240),
+        median: new Yard(90),
+        chunks: new Yard(220),
+        glows: new Yard(220),
+        lands: new Yard(240),
         rand: rng(place.di * 131 + 7 + n * 17),
       },
       head = a <= TUN,
@@ -441,6 +454,7 @@ export function* farSteps(place, dress) {
         if (!dress.next) w.reach = parts[i][1]; // (it is on the card and shown by now)
       }
     })();
-  dress.done?.(w, ctx);
+  const end = dress.done?.(w, ctx);
+  if (end?.next) yield* end; // (one that takes its time: a generator)
   return w;
 }

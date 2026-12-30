@@ -2380,16 +2380,19 @@ function warm(w, one) {
     w.look?.(0, true);
     for (const o of w.group.children) o.visible = o === one;
   }
-  w.group.traverse(o => {
+  (one || w.group).traverse(o => {
     if (o.frustumCulled) {
       off.push(o);
       o.frustumCulled = false;
     }
   });
   hero.group.visible = false;
+  // for one piece nobody has to work out where everything else stands: it only has to get onto the card. The next frame does it anyway
+  scene.matrixWorldAutoUpdate = !one;
   (w.rms || [w.rm]).forEach(m => (m.uniforms.uRefl.value = null));
   pipe.r.setRenderTarget(t);
   pipe.r.render(scene, c);
+  scene.matrixWorldAutoUpdate = true;
   pipe.r.setRenderTarget(null);
   off.forEach(o => (o.frustumCulled = true));
   hero.group.visible = mine;
