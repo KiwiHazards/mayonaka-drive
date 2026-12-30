@@ -363,8 +363,7 @@ function plan(t, camp) {
     ch = roadAt(C, tc.s, 0, B).h,
     d2 = turn => sgn(cos(h + turn * Q - ch)),
     // streets closed for an event: the two tunnels' arms in a race of your own way (js/openrace.js)
-    free = (road, x, d) =>
-      (d > 0 ? x.on : x.back) && (!streets.open || armOpen(road, x, d)) && !(TOWN(t) && outward(ROAD[road], x.s, d)),
+    free = (road, x, d) => (d > 0 ? x.on : x.back) && (!streets.open || armOpen(road, x, d)) && !(TOWN(t) && outward(ROAD[road], x.s, d)),
     arm = turn => free(next.road, tc, d2(turn)),
     on = free(t.road, next, t.dir),
     o = abs(t.lane),

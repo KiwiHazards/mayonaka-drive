@@ -11,9 +11,16 @@ const ok = (c, what) => {
   if (!c && bad++ < 30) console.log('FAIL', what);
 };
 
-// ---- twelve people, six kinds of car
-ok(J.PEOPLE.length === 12 && new Set(J.PEOPLE.map(p => p.id)).size === 12, 'twelve people');
-for (const k in J.KINDS) ok(J.PEOPLE.filter(p => p.kind === k).length === 2, k + ': two drivers');
+// ---- fourteen people, eight kinds of car: two to a kind, one each for the lorry and the night bus
+const ONE = ['lorry', 'coach'];
+ok(J.PEOPLE.length === 14 && new Set(J.PEOPLE.map(p => p.id)).size === 14, 'fourteen people');
+for (const k in J.KINDS) ok(J.PEOPLE.filter(p => p.kind === k).length === (ONE.includes(k) ? 1 : 2), k + ': its drivers');
+for (const p of J.PEOPLE) ok(J.KINDS[p.kind], p.id + ': a kind there is');
+for (const k in J.KINDS) for (let i = 0; i < 6; i++) for (const last of [null, ...J.PEOPLE.map(p => p.id)]) ok(J.personFor(k, [], i, last)?.kind === k, k + ': somebody at the wheel');
+const { RULES } = await import('../js/mix.js'),
+  { HULL } = await import('../js/crash.js');
+for (const n in J.KIND_OF) ok(HULL[n] && J.KINDS[J.KIND_OF[n]], n + ': has a size and a kind');
+for (const k of ONE) ok(RULES[J.KINDS[k].ty]?.heavy, k + ': keeps out of the city');
 for (const p of J.PEOPLE) {
   ok(J.TASKS[p.id], p.id + ': a task');
   for (const t of [p.hi, p.win, p.lose, p.task]) ok(t && t.length <= 90 && !/[—–]/.test(t), p.id + ': line ' + t);
@@ -46,7 +53,7 @@ for (const k in J.KINDS) {
   feel[k] = { away, way, stop, turn: Math.abs((w.psi * 180) / Math.PI), lag: 1 / J.KINDS[k].lag };
   console.log(`${k.padEnd(7)} 0-50 ${away.toFixed(1)} s, 60-0 ${way.toFixed(1)} m, turned in 1 s ${feel[k].turn.toFixed(0)} deg, wheel ${feel[k].lag.toFixed(2)} s`);
 }
-for (const big of ['truck', 'bus'])
+for (const big of ['truck', 'bus', 'lorry', 'coach'])
   for (const small of ['kei', 'taxi', 'saloon', 'coupe']) {
     ok(feel[big].way > feel[small].way * 1.35, `${big} stops much later than ${small}`);
     ok(feel[big].away > feel[small].away * 1.3, `${big} is slower away than ${small}`);
@@ -54,6 +61,9 @@ for (const big of ['truck', 'bus'])
   }
 ok(feel.kei.lag < feel.taxi.lag && feel.kei.turn >= feel.taxi.turn, 'the kei car is the eager one');
 ok(feel.coupe.away < feel.taxi.away && feel.saloon.away < feel.taxi.away, 'coupe and saloon pull harder than the taxi');
+
+ok(feel.coach.stop > feel.lorry.stop && feel.coach.lag > feel.lorry.lag && feel.coach.lag >= feel.bus.lag, 'the night bus is the slowest to answer');
+ok(Math.abs(feel.lorry.away - feel.truck.away) > 0.8 && Math.abs(feel.coach.away - feel.bus.away) > 0.8, 'neither is an old one under a new name');
 
 // ---- the four rules
 const run = id => new J.Run(id, J.TASKS[id].len, J.PEOPLE.find(p => p.id === id).rule === 'gates' ? 8 : J.PEOPLE.find(p => p.id === id).rule === 'stops' ? 3 : 1);
@@ -113,7 +123,7 @@ for (let k = 0; k < 400; k++) {
   const done = new Set();
   ok(!('jumps' in c.state), 'no field before the first win');
   for (let i = 0, m = 1 + ((rnd() * 9) | 0); i < m; i++) {
-    const p = J.PEOPLE[(rnd() * 12) | 0],
+    const p = J.PEOPLE[(rnd() * J.PEOPLE.length) | 0],
       r = run(p.id);
     while (!r.end) {
       const x = rnd();

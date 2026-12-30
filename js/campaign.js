@@ -1121,7 +1121,8 @@ export class Campaign {
     if (!dir) return;
     const from = this.road,
       branch = exits(from, dir)[1],
-      away = (this.jump.on || this.tdrive.on || this.school.on || (this.ev && this.ev.road !== branch)) && (remote(branch) || this.jump.big), // a run through the city never strays up the mountain or out of town
+      away =
+        (this.jump.on || this.tdrive.on || this.school.on || (this.ev && this.ev.road !== branch)) && (remote(branch) || this.jump.kept), // (nor a borrowed lorry into the city) a run through the city never strays up the mountain or out of town
       to = pick(from, dir, b.lat, !this.free || !this.E.forks || away),
       di = ROAD[to].di,
       len = di < DOWN ? this.paths[di].len : ROAD[to].len,

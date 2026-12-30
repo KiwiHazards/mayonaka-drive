@@ -275,8 +275,7 @@ export function haulers(K) {
       m.set(WHITE, 0.75, 0, 1);
       panel(m, S, 'b', -0.5, 0.5, 2.52, 2.8, 0.02, named, 1);
       m.set('#141a44', 0, 0.3);
-      for (let i = 0; i < 6; i++)
-        both(sx => S.band(m, sx, uR(0, 0.62, 1), 0.66 + i * 0.075, 0.695 + i * 0.075, 0.012, { lid: false }));
+      for (let i = 0; i < 6; i++) both(sx => S.band(m, sx, uR(0, 0.62, 1), 0.66 + i * 0.075, 0.695 + i * 0.075, 0.012, { lid: false }));
       both(sx => {
         for (const [y, col, e, mode] of [
           [1.24, AMBER, 1.6, 0],
@@ -454,8 +453,7 @@ export function haulers(K) {
       for (const s of [-1, 1]) m.box(s * (x - 0.02), 1.1, (z0 + z1) / 2, 0.045, 0.36, z1 - z0, '');
       m.box(0, 1.1, z1 - 0.02, x * 2, 0.36, 0.045, '');
       m.set('#16243c', 0, 0.4);
-      for (const s of [-1, 1])
-        for (let i = 0; i < 6; i++) m.box(s * (x + 0.008), 1.04, z0 + 0.12 + i * 1.23, 0.02, 0.44, 0.07, 'd');
+      for (const s of [-1, 1]) for (let i = 0; i < 6; i++) m.box(s * (x + 0.008), 1.04, z0 + 0.12 + i * 1.23, 0.02, 0.44, 0.07, 'd');
       m.set(WHITE, 0.32, 0.3, 1);
       flat(m, x + 0.012, 1.2, 3.4, 1.14, 1.43, yard.uv);
       m.quad([-0.95, 1.13, z1 + 0.012], [0.95, 1.13, z1 + 0.012], [0.95, 1.42, z1 + 0.012], [-0.95, 1.42, z1 + 0.012], yardBack.uv);
@@ -475,7 +473,13 @@ export function haulers(K) {
       flat(m, tx, tz0, tz1, ty0, ty1, planks.uv);
       m.quad([-tx, ty1, tz1], [tx, ty1, tz1], [tx, ty1, tz0], [-tx, ty1, tz0], planks.uv);
       // a second, shorter stack on top, its bearers, the straps
-      m.quad([-0.62, 2.2, 3.7], [0.62, 2.2, 3.7], [0.62, 2.5, 3.7], [-0.62, 2.5, 3.7], [ends.uv[0], ends.uv[1], ends.uv[2], (ends.uv[1] + ends.uv[3]) / 2]);
+      m.quad(
+        [-0.62, 2.2, 3.7],
+        [0.62, 2.2, 3.7],
+        [0.62, 2.5, 3.7],
+        [-0.62, 2.5, 3.7],
+        [ends.uv[0], ends.uv[1], ends.uv[2], (ends.uv[1] + ends.uv[3]) / 2],
+      );
       flat(m, 0.62, -1.7, 3.7, 2.2, 2.5, planks.uv);
       m.quad([-0.62, 2.5, 3.7], [0.62, 2.5, 3.7], [0.62, 2.5, -1.7], [-0.62, 2.5, -1.7], planks.uv);
       m.set('#6a4a2c');
@@ -839,7 +843,13 @@ export function haulers(K) {
       m.box(0, y0, (z0 + z1) / 2, x * 2, y1 - y0, z1 - z0, 'd');
       m.set(WHITE, 0.75, 0.25, 1);
       flat(m, x + 0.012, z0 + 0.16, z1 - 0.16, y0 + 0.16, y1 - 0.14, phoenix.uv, flipU(phoenix.uv)); // it flies forward on both sides
-      m.quad([-x + 0.12, y0 + 0.44, z1 + 0.012], [x - 0.12, y0 + 0.44, z1 + 0.012], [x - 0.12, y1 - 0.14, z1 + 0.012], [-x + 0.12, y1 - 0.14, z1 + 0.012], castle.uv);
+      m.quad(
+        [-x + 0.12, y0 + 0.44, z1 + 0.012],
+        [x - 0.12, y0 + 0.44, z1 + 0.012],
+        [x - 0.12, y1 - 0.14, z1 + 0.012],
+        [-x + 0.12, y1 - 0.14, z1 + 0.012],
+        castle.uv,
+      );
       chrome(m);
       for (const s of [-1, 1]) {
         for (const y of [y0 + 0.05, y1 - 0.05]) m.bar([s * x, y, z0], [s * x, y, z1], 0.1);
@@ -1198,7 +1208,7 @@ export function haulers(K) {
     length: 1.9,
     width: 0.7,
     mass: 260,
-    kmh: [28, 40],
+    kmh: [34, 46],
     paints: ['#d8342a', '#2f78b8', '#f0b21a', '#2f9a6a'],
     wheel: [0.24, 0.1, [[0.7, 0.7, 0.72], 0, 0.7, 14], 0.02],
     // each wheel twice, back to back: a hub cap on both sides
@@ -1277,9 +1287,13 @@ export function haulers(K) {
         blob(m, s * 0.32, 1.23, -0.38, 0.055, 0.055, 0.02, 10, 5);
       });
       chrome(m);
-      m.move(0, 0.86, -0.555, 0, -PI / 2).cyl(0, -0.03, 0, 0.095, 0.095, 0.05, 14).pop();
+      m.move(0, 0.86, -0.555, 0, -PI / 2)
+        .cyl(0, -0.03, 0, 0.095, 0.095, 0.05, 14)
+        .pop();
       m.set(LAMP, 7, 0.5, 10);
-      m.move(0, 0.86, -0.58, 0, -PI / 2).cyl(0, 0, 0, 0.08, 0.075, 0.012, 14).pop();
+      m.move(0, 0.86, -0.58, 0, -PI / 2)
+        .cyl(0, 0, 0, 0.08, 0.075, 0.012, 14)
+        .pop();
       // the carrier and the box: paint, a white lid, its name lit by the tail lamp's own bulb
       chrome(m);
       both(s => {

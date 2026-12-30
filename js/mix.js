@@ -40,7 +40,7 @@ export function choose(place, x) {
 export const allowed = (name, id) => {
   const r = RULES[name],
     di = ROAD[id].di;
-  return !r || (r.heavy ? di !== DOWN && id !== 'pass' : !r.town || di === DOWN);
+  return !r || (r.heavy ? di !== DOWN && id !== 'pass' : !r.town || di === DOWN || id === 'garage');
 };
 const LATE = 700; // metres before a tunnel that forks: a lorry just ahead of you there could not follow you into the city
 
