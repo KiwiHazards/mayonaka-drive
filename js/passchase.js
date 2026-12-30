@@ -92,7 +92,7 @@ export class Down extends HotRace {
     return ROAD.pass.path;
   }
   /** They stay after you all the way down, however far a drain has thrown them back */
-  get lost() {
+  get beyond() {
     return 4000;
   }
   get mine() {

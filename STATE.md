@@ -16,6 +16,39 @@ Newest part: lessons and How to play, a clean screen while driving, the race map
 
 
 
+## The skyline: the large loop is closed (task 45, part J)
+- The two closed roads are open and are one way, js/skyline.js: road `skyline` leaves the Shonan coast at s 4925, `shonan-way` leaves Mt
+  Kurokami at s 8471. 536 m from road to road, steepest 7 %. The world changes in the middle of the tunnel, by driving, no fade.
+- **At the sea** it crosses the railway by a level crossing. A bell and red lamps, 4 s later the bars, then the train. A bar that is down
+  is a wall from outside; whoever is between the two may always drive out. The train waits for as long as somebody stands on the rails.
+  Then up through a cutting into the hill. Tall lit signs 黒髪山, boards 130 m before from both sides.
+- **In the snow** it leaves to the left when you come from Tama, between the last hairpins and the car park, down a cutting between snow
+  poles. Tall lit signs 湘南, boards 500 m, 90 m and 60 m before. At the foot a board says 新宿 left, 奥多摩湖 right.
+- **The large loop works both ways round without turning round and without a stop**: Tokyo Bay, Wangan line, Shonan coast, Mt Kurokami, Tama
+  valley, Chuo Expressway, Shinjuku. 47.0 km with the coast first, 46.4 km with the mountains first.
+- In every event both mouths are shut by blocks. The full map shows the loop: the tunnel runs behind the mountain and passes under the
+  Wangan line once. Routes and GPS lines go over it when that is shorter, in free roam only.
+
+## Shibuya and Harajuku (task 45, part E)
+- Shibuya (渋谷, `di` 12, road `shibuya`, js/shibuya.js) is 6.7 km of city street, campaign only: Aoyama, Omotesando under its
+  zelkovas, the Harajuku corner, a narrow shopping lane, Koen-dori, the great crossing, a street under the railway, Dogenzaka
+  uphill, the hotel hill and down to Yamate-dori.
+- **One continuous road, not a small net.** Only downtown (`di` 3) has a net with junctions, traffic and signals behind it. The other
+  four arms of the crossing are dressed and closed by rails, with people waiting behind them. Nobody stands on the road.
+- **There:** the kerb lane exit in Shinjuku at s 2058, just before its end tunnel, then a slip road with 450 m under cover. From
+  Roppongi: through the tunnel into Shinjuku and to the same exit. **Back:** the Aoyama end tunnel leads to Roppongi; the Yamate end
+  tunnel to Shinjuku from the inner lane, downtown to Yasukuni-dori from the kerb lane. Both tunnels are ways out only. No fade, no
+  teleport. In every event blocks stand at both ends and the exit is shut.
+- **Screens and signs** are steady: a picture stands 17 s and goes over into the next in 5 s. Every shop and brand is invented.
+- **Traffic:** up to 13 cars about you, with night buses, flower vans and scooters. The signals are steady and hold nobody.
+- **Six events**, `far`, `beside` and `late`: `shibuya1` "Everybody is still up" (time, B, 4840 m), `shibuya2` "All eyes on the crossing"
+  (drift, B, 60 s round the crossing, a crowd night), `shibuya3` "Room service" (tofu, B, 3450 m), `shibuya4` "No vacancy" (drift, A,
+  1080 m on the hotel hill), `shibuya5` "Under the zelkovas" (time, A, the other way, 4930 m), `shibuya6` "Green all the way" (time, any
+  class, 5570 m). Two speed traps: "Under the zelkovas" on the avenue and "Past the diner" on Yamate-dori.
+- **The best places for pictures:** the crossing (s 3440), under the railway (3590), Dogenzaka (3960), the avenue (1180), the arch (2235).
+- No police, helicopter, garage, dealer, meet or barn find. Rewind is off there, as on the other far roads.
+- Measured (headless): at most 233 draw calls and 498k triangles in traffic; nothing left on the card after leaving.
+
 ## A chase on the mountain (task 54 part G)
 - **"Down the mountain" 下り一本** (`hot7`, chapter 4, any class, no traffic): from the lookout of Tsukimi Pass to the tunnel, 2.9 km and six hairpins. Two Interceptors stand in the dark at the edge of the car park, wake as you go by and stay after you all the way. Getting there is enough for a medal, the time decides which: about 1:42, 1:52 and 2:33 in the Raiden. Pulled over means out, with no fine and nothing lost.
 - **What they do:** one sits on your bumper, comes past on a straight and slows you down, the other closes up behind. In a hairpin the one behind puts its nose in on the inside of your rear corner and turns you round after about half a second: "At your rear corner, take the drain". The wheel the other way holds the car. Slower than 29 km/h with one of them beside you for 1.6 seconds, and you are stopped.
@@ -213,6 +246,12 @@ Then the police career (task 54 part F), on this branch only. Run with it in, al
 Then Mt Kurokami (task 45 part H), on this branch only. Run with it in, all passing: check.sh quick, casual 0.0 in 18 frames, physics, Node places, net, ramps, car, mix, seasons, legend, stamps, nightly, messages, dawn, history, rewind, replay, wanted, patrol, hills, taxi, cats, zones, hideouts, aside, sync, slips, sell; in the game `kurokami.js` way, drive (226 draw calls at most, one frame of 312 ms), memory (0 left behind), `tama.js` way and crossing, `rewind.js PART=exact ONLY=pursuit`, `overlap.js ONLY=place` on desktop and phone, the start; a film of `kuro6` (played back to 0.02 cm) and 100 cuts of films out there, none with a camera in a car or behind a wall. `kurokami.js PART=events` gave the report's times, points and medals again, with 1 to 17 touches of a wall in five of the six and none in the tofu run. `line.mjs` on `kuro1`: its driver fails the racing line with the usual hands (TRACK 0.2 and 0.18) and follows it with 0.16, 0.14 and 0.12, so it is the driver who swings up at 160 km/h, not a break in the line; a person should still drive it. `page/hills.js` fails one row, "spring1: seen 139 times" (it wants 150), and does so in the same way on the build before the mountain. `notes.mjs` 1 WRONG as before. Not run: flicker, seasons and tofu out there, rain and fog, leadline and gps on the joined build.
 
 Then the chase down Tsukimi Pass (task 54 part G), on this branch only. Run with it in, all passing: check.sh quick, casual 0.0 in 18 frames, physics, Node hotrace, patrol, force, chase, wanted, takedown, hideouts, gutter, hills, places, net, car, rewind, replay, nightly, stamps, seasons, legend, dawn, aside, sync, slips, ghost; in the game `passchase.js PART=rules`, `passpolice.js`, `police.js` state and units, `rewind.js PART=exact` for passchase and pursuit, the start; `passruns.js` gives every older pass event exactly as the build before. **Weak, being worked on:** in a fast car with nitro nobody chases you. The Gekko at 0.95 of its tyres (5 goes each) left the two 314 to 318 m behind, 400 to 405 m with the drains, and had them close for one second. No gold there either: 97.6 to 99.4 s against 95, with 16 or 17 touches of a wall.
+
+Then Shibuya and Harajuku (task 45 part E), on this branch only. Run with it in, all passing: check.sh quick, casual 0.0 in 18 frames, physics, Node places, net, ramps, mix, car, hotrace, seasons, legend, stamps, nightly, dawn, taxi, cats, zones, hideouts, wanted, patrol, rewind, replay, aside, sync, tandem, finds, stash, ghost; in the game `shibuya.js` way, drive (222 draw calls and 486k triangles at most), memory (0 left behind), events (every time and medal as in the report), `far.js PART=drive`, `wangan.js PART=way` and `tama.js PART=way` (js/worlds.js builds two places ahead in turn now), `rampcars.js PART=through`, `barriers.js WHERE=ramps DIS=1`, `overlap.js ONLY=place`, the start. The limits of `shibuya4` were lowered at the joining from 1000, 2000, 3300 to 900, 1700, 2700: per metre they asked for half as much again as the other long winding drifts, and the driver who gets gold there (`kuro4`) got bronze here; with the new ones his 1998 is silver. Nobody has driven gold there. **Weak:** single frames of up to 678 ms in Shinjuku while places are built or taken down, with next to nothing built in them. Not run: leadline and gps on the joined build, seasons, rain, fog.
+
+Then the road between the coast and Mt Kurokami (js/skyline.js), on this branch only: the large loop of 47.0 km (coast first) or 46.4 km (mountains first) can be driven without a stop. Run with it in, all passing: check.sh quick, casual 0.0 in 18 frames, physics, Node places, net, ramps, racemap, mix, car, seasons, legend, stamps, nightly, dawn, taxi, cats, zones, hideouts, rewind, replay, aside, ghost, sync, hotrace, patrol; in the game `skyline.js` way and loop (three rounds each way, 42 changes of world, textures and programs level, 840, 841, 842 geometries the second way round), `kurokami.js`, `shonan.js` and `shibuya.js` way, `shonan.js` train and events, `overlap.js ONLY=place` on a phone, the start. One limit in tools/ramps.mjs is looser for a route that begins by turning round (0.101 for 0.09): tried on the live build too, 248 lines of 2390 bend more than 0.09 there, the same ones on both, so the road is not the cause.
+**Mended at this joining:** join1 to join3 (races from the police side) had crashed as they began since the chase down the pass was joined (c575161): `HotRace` had got a getter `lost`, a name js/patrolrace.js uses itself. It is `beyond` now. `tools/racemap.mjs` found it; run it, and one join, whenever js/hotrace.js changes.
+**Weak:** `leadline.mjs` 5 lines of about 1,500 wrong with seed 1 and 7 with seed 2 (the live build 0 and 2), up to 5.38 m over an edge (live 5.27); frames of up to 586 ms while places are built.
 
 ## The three imports and a rival (task 53, part D)
 

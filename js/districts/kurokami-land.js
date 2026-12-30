@@ -5,6 +5,7 @@
 import { THREE, U, GLSL, clamp, rng } from '../kit.js';
 import { TUN } from '../road.js';
 import { path, half, nearest, PLACE, AT, drift } from '../kurokami.js';
+import { SNOWSIDE } from '../skyline.js';
 import { paintPlants, plantGeometry } from './passland.js';
 import { landMaterial, leafMaterial, noise } from './tama-land.js';
 
@@ -69,7 +70,6 @@ export const PADS = [
   [PLACE.station, -1, 16, 20],
   [PLACE.park, 1, 44, 24],
   [PLACE.park - 6, -1, 9, 12],
-  [PLACE.coast, 1, 12, 44],
 ];
 let deep = 0; // how deep the pad that `pad` found last is
 /** How much of a pad there is at s, 0 to 1 */
@@ -89,7 +89,8 @@ export const inAir = (s, m = 0) => s > PLACE.bridge[0] - m && s < PLACE.bridge[1
 export function wall(s, side) {
   if (s < TUN + 6 || s > L - TUN - 6) return 0.13;
   const r = lie(s, side);
-  return 0.13 + 0.11 * step(0.12, 0.3, abs(r)) + 1.9 * step(0.42, 0.75, r) * (1 - pad(s, side)) * (0.84 + 0.16 * sin(s / 21));
+  const open = side === SNOWSIDE.side ? step(24, 46, abs(s - PLACE.coast)) : 1; // low towards the mouth of the road to the coast
+  return 0.13 + 0.11 * step(0.12, 0.3, abs(r)) + 1.9 * open * step(0.42, 0.75, r) * (1 - pad(s, side)) * (0.84 + 0.16 * sin(s / 21));
 }
 
 // ---------------------------------------------------------------- the hot river
@@ -112,6 +113,22 @@ export function onRiver(t, w, up = 0, out = new THREE.Vector3()) {
   const e = 7 * sin(t / 26) * step(12, 40, abs(t)) + w;
   return out.set(MID.x + DOWN[0] * t + DOWN[1] * e, riverY(t) + up, MID.z + DOWN[1] * t - DOWN[0] * e);
 }
+
+// ---------------------------------------------------------------- the road to the coast
+/** Between these two the kerb of the skyline stops: js/districts/skyline.js goes on with it round the corners */
+export const MOUTH = [PLACE.coast - 19.6, PLACE.coast + 18.8]; // (rows of `verge`)
+const way = { y: 0, out: 0, d: 0 };
+/** The side road in its cutting (js/skyline.js): its height at a place, how far that is outside its edge, and how far out, or null */
+export function onWay(x, z) {
+  const [d, l] = SNOWSIDE.across(x, z);
+  if (d < 5 || d > SNOWSIDE.out + 60 || abs(l) > 70) return null;
+  way.y = SNOWSIDE.place(min(d, SNOWSIDE.out + 30), clamp(l, -24, 24), 0, spare).y;
+  way.out = max(0, abs(l) - SNOWSIDE.reach(clamp(d, 9, SNOWSIDE.out), l < 0 ? -1 : 1));
+  way.d = d;
+  return way;
+}
+const spare = new THREE.Vector3(),
+  isWay = s => abs(s - PLACE.coast) < 190;
 
 // ---------------------------------------------------------------- the ground
 /** What the ground does d metres outside the edge of the road, against the road's height */
@@ -222,6 +239,16 @@ export function land(x, z) {
     }
   }
   h += step(9, 46, dn) * ((noise(x / 41, z / 41) - 0.5) * 11 + (noise(x / 14, z / 14) - 0.5) * 2.6);
+  const q = dn > 5 && isWay(sn) ? onWay(x, z) : null;
+  if (q) {
+    if (q.d < SNOWSIDE.out) {
+      if (dn > 12) h = min(h, q.y - 0.08 + q.out * 0.06 + max(0, q.out - 3) * 0.72);
+    } else {
+      // over the tunnel's mouth it goes on as a slope, no steeper than the cutting's
+      h = min(h, q.y + 11.8 + max(0, q.d - SNOWSIDE.out - 24) * 0.7 + max(0, q.out - 19) * 0.72);
+      h = max(h, q.y + 9.6 + min(12, (q.d - SNOWSIDE.out) * 0.4) - max(0, q.out - 8) * 0.35);
+    }
+  }
   const [w, t] = toRiver(x, z);
   if (w < 90 && t > -170 && t < 330) h = min(h, riverY(t) - 0.8 + max(0, w - 6) * 0.72 + step(-120, -170, t) * 60);
   ((spot.h = h), (spot.y = y), (spot.d = dn), (spot.s = sn));
@@ -459,6 +486,8 @@ export function* ground(add, a, b, free) {
         r = (BIG * 0.7 + 30) ** 2,
         S = samples();
       fine[k] = 2;
+      const [d, l] = SNOWSIDE.across(x, z);
+      if (d > 0 && d < SNOWSIDE.out + 50 && abs(l) < 60) fine[k] = 1;
       for (const q of near(x, z)) if ((S[q * FIELDS] - x) ** 2 + (S[q * FIELDS + 1] - z) ** 2 < r) fine[k] = 1;
     }
     return fine[k] === 1;
@@ -480,6 +509,12 @@ export function* ground(add, a, b, free) {
       else if (steep && out < DIAG - 0.5) v = min(h, p.y - 2.4 + (2.4 * DIAG) / (DIAG - out + 0.3));
       else if (out < 8.6) v = h - 0.35;
     }
+    // and under the road to the coast
+    const q = isWay(s) ? onWay(x, z) : null;
+    if (q && q.d > 7 && q.d < SNOWSIDE.out - 1) {
+      if (q.out < 8.6) v = min(v, q.y - 2.4);
+      else if (q.out < DIAG - 0.5) v = min(v, q.y - 2.4 + (2.4 * DIAG) / (DIAG - q.out + 0.3));
+    }
     grid[k + 1] = y;
     return (grid[k] = v);
   };
@@ -495,7 +530,7 @@ export function* ground(add, a, b, free) {
     return corner(i, j);
   };
   const T = 9, // squares to a side of one mesh
-    ports = [path.at(TUN), path.at(L - TUN)],
+    ports = [path.at(TUN), path.at(L - TUN), SNOWSIDE.path.at(TUN)],
     seen = new Map();
   const put = (i, j, e) => {
     const q = i * CJ + j;
@@ -563,7 +598,7 @@ export function* verge(add, a, b) {
       let was = -1;
       for (let q = 0; q <= N; q++) {
         const s = s0 + ((s1 - s0) * q) / N;
-        if (inAir(s, 1) || s < TUN + 0.5 || s > L - TUN - 0.5) {
+        if (inAir(s, 1) || s < TUN + 0.5 || s > L - TUN - 0.5 || (side === SNOWSIDE.side && s > MOUTH[0] + 0.1 && s < MOUTH[1] - 0.1)) {
           was = -1;
           continue;
         }

@@ -480,7 +480,7 @@ export class Campaign {
         m = WALL - b.length / 2 - 0.05;
       s = clamp(s, c[0].s - m, c[c.length - 1].s + m);
     } else if (path.dead) s = Math.min(s, ROAD[this.road].to);
-    else if (this.far?.spur) s = Math.max(s, this.far.mouth + 16);
+    else if (this.far?.spur) s = this.far.clear(s);
     else if (ROAD[this.road].far) s = Math.max(s, ROAD[this.road].from); // clear of the wall at its far end
     b.place(s, face > 0 ? -2.1 : 2.1, 0, face > 0 ? 0 : Math.PI);
     this.duo?.reset();

@@ -17,6 +17,7 @@
 // ends: a place that hangs on another far road by slip roads of its own, in that road's coordinates: {of, slips, roads}.
 // hops: how far it is from here to a neighbour that no tunnel leads to, and whether one is driving there (js/worlds.js).
 // way: a side road of another place's road that leads to its joint (js/turnoff.js): {id, of: that road, road}. It stands in that place's world.
+// also: a second one, the way in at the place's other end.
 // holds: neighbours that stay built while the player is here, because the only way out leads through them.
 import { PASS } from './passroad.js';
 import { GARAGE } from './garageroad.js';
@@ -25,14 +26,24 @@ import * as wangan from './wangan.js';
 import * as daikoku from './daikoku.js';
 import * as tama from './tama.js';
 import * as kurokami from './kurokami.js';
+import * as skyline from './skyline.js';
 import * as shonan from './shonan.js';
+import * as shibuya from './shibuya.js';
 import { TUN } from './road.js';
 
 export const LOOP = 3, // districts on the ring: casual mode counts round them with % 3
   DOWNTOWN = 3;
 export const PLACES = [
-  { di: 0, id: 'roppongi', kind: 'ring', keep: true, heavy: 880, roads: ['roppongi'], next: [1, 2, 3, shonan.SHONAN] },
-  { di: 1, id: 'shinjuku', kind: 'ring', keep: true, heavy: 1240, roads: ['shinjuku'], next: [0, 2, 3, 4, chuodo.CHUODO, tama.TAMA] },
+  { di: 0, id: 'roppongi', kind: 'ring', keep: true, heavy: 880, roads: ['roppongi'], next: [1, 2, 3, shonan.SHONAN, shibuya.SHIBUYA] },
+  {
+    di: 1,
+    id: 'shinjuku',
+    kind: 'ring',
+    keep: true,
+    heavy: 1240,
+    roads: ['shinjuku'],
+    next: [0, 2, 3, 4, chuodo.CHUODO, tama.TAMA, shibuya.SHIBUYA],
+  },
   { di: 2, id: 'bay', kind: 'ring', keep: true, heavy: 700, roads: ['bay'], next: [0, 1, 3, 4, wangan.WANGAN] },
   {
     di: DOWNTOWN,
@@ -40,7 +51,7 @@ export const PLACES = [
     kind: 'city',
     keep: true,
     heavy: 790,
-    next: [0, 1, 2, PASS, GARAGE, chuodo.CHUODO, wangan.WANGAN, tama.TAMA, shonan.SHONAN],
+    next: [0, 1, 2, PASS, GARAGE, chuodo.CHUODO, wangan.WANGAN, tama.TAMA, shonan.SHONAN, shibuya.SHIBUYA],
   },
   { di: PASS, id: 'pass', kind: 'pass', keep: true, lonely: true, heavy: 420, roads: ['pass'], next: [1, 2, 3] },
   { di: GARAGE, id: 'garage', kind: 'garage', keep: true, town: DOWNTOWN, heavy: 260, roads: ['garage'], next: [3] },
@@ -77,7 +88,10 @@ export const PLACES = [
     next: [2, 3, daikoku.DAIKOKU, shonan.SHONAN],
     hops: {
       [daikoku.DAIKOKU]: daikoku.towards,
-      [shonan.SHONAN]: (road, s, face) => ({ d: road === 'wangan' ? wangan.road.len - TUN / 2 - s : Infinity, toward: face > 0 }),
+      [shonan.SHONAN]: (road, s, face) => {
+        shonan.road.expect(null); // its beginning first
+        return { d: road === 'wangan' ? wangan.road.len - TUN / 2 - s : Infinity, toward: face > 0 };
+      },
     },
     road: wangan.road,
     look: wangan.LOOK,
@@ -132,13 +146,14 @@ export const PLACES = [
     name: 'Mt Kurokami',
     jp: '黒髪山',
     roads: ['kurokami'],
-    next: [tama.TAMA],
-    hops: { [tama.TAMA]: kurokami.homewards },
+    next: [tama.TAMA, shonan.SHONAN],
+    hops: { [tama.TAMA]: kurokami.homewards, [shonan.SHONAN]: skyline.seawards },
     road: kurokami.road,
     look: kurokami.LOOK,
     join: { joint: 'mountain', by: 'start' },
     home: { joint: 'north', by: 'end', back: true, a: 165 },
     way: { id: 'kurokami-way', of: 'tama', road: kurokami.WAYIN },
+    also: { id: 'skyline', of: 'shonan', road: skyline.SEASIDE }, // a second way in, by the other end of the mountain
     later: true,
     put: [-6880, -4560, 80],
   },
@@ -151,14 +166,36 @@ export const PLACES = [
     name: 'Shonan coast',
     jp: '湘南',
     roads: ['shonan'],
-    next: [0, 3, wangan.WANGAN],
-    hops: { [wangan.WANGAN]: (road, s, face) => ({ d: s - TUN / 2, toward: face < 0 }) },
+    next: [0, 3, wangan.WANGAN, kurokami.KUROKAMI],
+    hops: {
+      [wangan.WANGAN]: (road, s, face) => (road === 'shonan' ? { d: s - TUN / 2, toward: face < 0 } : { d: Infinity, toward: false }),
+      [kurokami.KUROKAMI]: skyline.mountainwards,
+    },
     road: shonan.road,
     look: shonan.LOOK,
     join: { joint: 'coast', by: 'start' },
     home: { joint: 'south', by: 'end', back: true, a: 20 },
+    way: { id: 'shonan-way', of: 'kurokami', road: skyline.SNOWSIDE },
     later: true,
     put: [12420, 10260, 196],
+  },
+  {
+    di: shibuya.SHIBUYA,
+    id: 'shibuya',
+    kind: 'far',
+    lonely: true,
+    heavy: 700,
+    name: 'Shibuya',
+    jp: '渋谷',
+    roads: ['shibuya'],
+    next: [0, 1, 3],
+    road: shibuya.road,
+    look: shibuya.LOOK,
+    link: shibuya.LINK, // in from Shinjuku; both its tunnels are ways out only: one to Roppongi, one to Shinjuku
+    join: { joint: 'west', by: 'start', back: true, a: 20.3 },
+    home: { joint: 'west', by: 'end', back: true, a: 117.2 },
+    later: 2,
+    put: [-803.7, -1371.5, -39.2],
   },
 ];
 // each at its own number, in whatever order they stand above
@@ -169,8 +206,11 @@ export const placeOf = di => PLACES[di] || PLACES[DOWNTOWN];
 export const farOf = di => PLACES[di]?.road || null;
 /** Is this one of the places that are built on the way and taken down again? */
 export const isFar = di => PLACES[di]?.kind === 'far';
+/** The side roads that lead into a place from the middle of another's road (js/turnoff.js), in the order of their numbers in js/net.js:
+ *  {id, of: the road it leaves, road, to: the place} */
+export const WAYS = ['way', 'also'].flatMap(k => PLACES.filter(p => p[k]).map(p => ({ ...p[k], to: p })));
 /** The far road the player is driving: a place's own, or a side road of it (js/turnoff.js) */
-export const farRoadOf = (di, id) => PLACES.find(p => p.way && p.way.id === id)?.way.road || farOf(di);
+export const farRoadOf = (di, id) => WAYS.find(w => w.id === id)?.road || farOf(di);
 /** Do police, battles and story cars stay away from here? */
 export const lonely = di => !!PLACES[di]?.lonely;
 /** The road a place is entered on when nothing else is said */

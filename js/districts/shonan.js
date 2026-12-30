@@ -8,7 +8,9 @@ import { PLACES } from '../places.js';
 import { SHONAN, PLACE, HALF, SEA, HALTS, OPEN, TRACK, BESIDE, path, half, road, train, begin, nextPart } from '../shonan.js';
 import { CARS, LONG } from '../coasttrain.js';
 import { farSteps, sample } from './far.js';
+import { SEASIDE } from '../skyline.js';
 import { trainOf } from './tama-rail.js';
+import { sideRoad, blocks, barriers, paintCrossing, wayMaterials } from './skyline.js';
 import {
   coast,
   surf,
@@ -34,6 +36,10 @@ import {
   quay,
   town,
   taken,
+  cleared,
+  besideWay,
+  sink,
+  landMaterial,
   C,
   LAMP,
   ISLAND,
@@ -85,21 +91,41 @@ function* paint(atlas) {
     tokyo: way('東京', 'Tokyo', '600 m', GREEN),
     beach: way('七里ヶ浜', 'Shichirigahama', '3 km'),
   };
-  A.mountain = board(176, 88, BLUE, [
-    ['黒髪山', 8, 32],
-    ['Mt Kurokami', 42, 12],
-    ['スカイライン', 60, 16],
-  ]);
-  A.closed = board(
-    176,
-    72,
-    '#f2c230',
-    [
-      ['この先 通行止', 8, 24, '#16141c'],
-      ['Road closed', 38, 16, '#16141c'],
-    ],
-    '#16141c',
+  const skyline = (jp, en, km) =>
+    board(176, 88, BLUE, [
+      [jp, 8, 32],
+      [en, 42, 12],
+      [km, 60, 16],
+    ]);
+  A.mountain = skyline('黒髪山', 'Mt Kurokami', 'スカイライン');
+  A.ahead = [skyline('黒髪山', 'Mt Kurokami', '→ 130 m'), skyline('黒髪山', 'Mt Kurokami', '← 130 m')];
+  // the side road to the mountain: tall and lit at its corners, with an arrow; and where it ends, both ways
+  A.upright = ['→', '←'].map(a =>
+    tile(56, 176, c => {
+      c.fillStyle = '#e8e4da';
+      c.fillRect(0, 0, 56, 176);
+      c.fillStyle = BLUE;
+      c.fillRect(2, 2, 52, 172);
+      [...'黒髪山'].forEach((k, i) => mid(c, k, 28, 8 + i * 34, 32, '#ffffff'));
+      mid(c, 'Kurokami', 28, 114, 11, '#ffffff');
+      mid(c, a, 28, 134, 32, '#ffd23c');
+    }),
   );
+  A.turn = tile(208, 72, c => {
+    c.fillStyle = '#e8e4da';
+    c.fillRect(0, 0, 208, 72);
+    c.fillStyle = BLUE;
+    c.fillRect(2, 2, 204, 68);
+    say(c, '←', 10, 10, 32, '#ffffff');
+    say(c, '湾岸線', 48, 8, 24, '#ffffff');
+    say(c, 'Wangan line', 48, 40, 12, '#ffffff');
+    c.fillStyle = '#e8e4da';
+    c.fillRect(127, 8, 2, 56);
+    say(c, '江の島', 134, 8, 14, '#ffffff');
+    say(c, 'Enoshima', 134, 40, 11, '#ffffff');
+    say(c, '→', 178, 4, 24, '#ffffff');
+  });
+  A.rail = yield* paintCrossing(tile, mid);
   A.view = tile(48, 64, c => {
     c.fillStyle = '#e8e4da';
     c.fillRect(0, 0, 48, 64);
@@ -367,6 +393,7 @@ function* lamps(ctx, a, b) {
   for (let s = ceil(a / 46) * 46; s < b; s += 46) {
     if (s < 330 || dark.some(([p, q]) => s > p && s < q)) continue;
     if (s > 1300 && s < 1430 && s % 92) continue;
+    if (abs(s - PLACE.mountain) < 14) continue; // the side road's own stand there
     const lat = half(s, 1) + 0.75,
       f = path.faceRoad(s, lat, 0),
       m = ctx.chunks.at(s).at(f),
@@ -442,7 +469,7 @@ function* rails(ctx, a, b) {
     I = M4(),
     on = (u, x, y, o = p) => {
       TRACK.at(u, o);
-      return [o.x + cos(o.a) * x, y, o.z + sin(o.a) * x];
+      return [o.x + cos(o.a) * x, y - (y < 1 ? sink(o.s) : 0), o.z + sin(o.a) * x];
     },
     seen = u => OPEN.some(([c, d]) => u >= c && u < d);
   if (b <= 505 || a >= TURN + 170) return;
@@ -788,26 +815,40 @@ function* harbour(ctx) {
   taken.push([a - 40, a - 24, -1]);
   yield;
 }
-/** The road up the mountain: a gate over the railway, shut */
-function mountain(ctx) {
-  const s = PLACE.mountain,
-    f = path.faceRoad(s, 7.6, 0),
-    m = ctx.chunks.at(s).at(f);
-  m.set('#3c3a40', 0, 0.06)
-    .quad([-5, 0.07, 1], [5, 0.07, 1], [5, 0.3, -1.6], [-5, 0.3, -1.6])
-    .quad([-5, 0.3, -1.6], [5, 0.3, -1.6], [5, 0.3, -4.4], [-5, 0.3, -4.4]);
-  m.quad([-5, 0.3, -4.4], [5, 0.3, -4.4], [5, 1.4, -18], [-5, 1.4, -18]).quad([-5, 1.4, -18], [5, 1.4, -18], [9, 6, -52], [-1, 6, -52]);
-  for (let i = -2; i <= 2; i++) {
-    m.set(i % 2 ? '#e8e4dc' : '#e0562c', 0.22).box(i * 2, 0.08, 0.3, 1.86, 0.85, 0.55, '');
-    if (i % 2 === 0) m.set('#ffb030', 4).cyl(i * 2, 0.93, 0.3, 0.09, 0.09, 0.16, 6);
-  }
-  m.set('#5a5e66', 0, 0.2);
-  for (const x of [-1.7, 1.7]) m.cyl(x, 0, -0.3, 0.07, 0.07, 4.6, 7, false);
-  m.set('#30353c').box(0, 1.35, -0.3, 3.8, 3.4, 0.08, '');
-  m.set('#ffffff', 0.95, 0, 1).sign(ART.mountain, 0, 3, -0.22, 3.4).sign(ART.closed, 0, 1.45, -0.22, 3.4);
-  lampAt(ctx, s, world3(f, 0, 4.9, 1.4), { reach: 15, power: 1.2 });
-  m.set('#3a3e46').bar([0, 4.7, -0.3], [0, 5, 0.6], 0.05).set('#fff0d0', 5).box(0, 4.94, 0.6, 0.9, 0.08, 0.18, '');
-  taken.push([s - 12, s + 12, 1]);
+let bars = null; // the level crossing's, while it stands
+/** The side road to Mt Kurokami (js/skyline.js): over the railway, up between the houses and into a wooded knoll */
+function* mountain(ctx) {
+  const s = PLACE.mountain;
+  taken.push([s - 16, s + 16, 1]);
+  yield* sideRoad(ctx, {
+    W: SEASIDE,
+    path,
+    half,
+    mouth: 13.2,
+    mat: landMaterial(),
+    more: (kind, py, x, z, y) => [kind, 0, 0, kind === 2 ? 0.3 : 0],
+    gravel: 0,
+    ground: besideWay,
+    kerb: d => (d > 8.7 && d < 12.5 ? 0.01 : 0.13), // level where the rails go
+    bank: d => d > 15.1,
+    meter: d => 4260 + d, // (a stretch of the coast road without sand)
+    upright: ART.upright,
+    tall: [18, 1.7],
+    tint: '#9cc4ff',
+    board: ART.mountain,
+    boardAt: [27, -1],
+    turn: ART.turn,
+    turnAt: 3.7,
+    lamps: [
+      [27, 1],
+      [56, -1],
+      [88, 1],
+    ],
+  });
+  bars = barriers(SEASIDE, ctx, ART.rail);
+  ctx.group.add(bars.group);
+  sign(ctx, s - 130, 1, ART.ahead[0]);
+  sign(ctx, s + 130, -1, ART.ahead[1]);
 }
 /** The big hotel of the town, white, its name in blue tubes */
 function hotel(ctx) {
@@ -1045,6 +1086,7 @@ const BOATS = [
 /** Blocks across both ends, there in an event only */
 function gates(mat) {
   const m = new Mesher();
+  blocks(m, SEASIDE, 7.7); // and across the mouth of the side road, before the railway
   for (const [s, way] of [
     [TUN - 40, -1],
     [L - TUN + 40, 1],
@@ -1112,7 +1154,7 @@ function moving(w, ctx) {
       if (cars.visible) {
         TRACK.at(train.u, p);
         const half_ = (CARS * LONG) / 2;
-        cars.position.set(p.x + sin(p.a) * half_ * train.way, 0.38, p.z - cos(p.a) * half_ * train.way);
+        cars.position.set(p.x + sin(p.a) * half_ * train.way, 0.38 - sink(p.s), p.z - cos(p.a) * half_ * train.way);
         cars.rotation.y = -p.a + (train.way < 0 ? PI : 0);
       }
       if (!P?.wild || dt <= 0) return;
@@ -1173,7 +1215,8 @@ const DRESS = {
       [PLACE.middle - 68, PLACE.middle - 52, 28],
       [PLACE.middle + 38, PLACE.middle + 54, 28],
       [5180, 5250, 60],
-      [PLACE.mountain - 9, PLACE.mountain + 9, 60],
+      [PLACE.mountain - 11, PLACE.mountain + 11, 60],
+      [PLACE.mountain - 34, PLACE.mountain + 34, 170],
     );
     ctx.group.add(buildSky(), openSea(), surfRound());
     yield;
@@ -1211,7 +1254,7 @@ const DRESS = {
       yield* coast(add, from, to, 1);
       yield* surf(add, from, to);
       for (const [i, s] of [PLACE.halt, PLACE.middle, PLACE.stop].entries()) if (has(s)) halt(ctx, s, i);
-      if (has(PLACE.mountain)) mountain(ctx);
+      if (has(PLACE.mountain)) yield* mountain(ctx);
       yield* rails(ctx, a, end ? TURN + 170 : b);
       yield* rail(ctx, a, b);
       yield* lamps(ctx, a, b);
@@ -1249,6 +1292,7 @@ const DRESS = {
     w.gone = () => {
       gleams.length = 0;
       far = [];
+      bars = null;
     };
     const sphere = new THREE.Vector3(),
       last = new THREE.Vector3(1e9, 0, 0),
@@ -1259,10 +1303,15 @@ const DRESS = {
       last.x = 1e9;
     };
     take(w.group.children);
-    w.added = take;
+    w.added = list => {
+      take(list);
+      // the side road's tunnel shows the mirror of the road like the others
+      for (const m of wayMaterials(SEASIDE)) if (!w.rms.includes(m)) w.rms.push(m);
+    };
     w.live.update = (dt, t, info) => {
       shut.visible = !road.open();
       live.update(dt, t, info);
+      bars?.update(dt, info, road.sound);
       const c = info.cam.position;
       sea.position.set(c.x, SEA - 0.22, c.z);
       if (c.distanceToSquared(last) < 400) return;
