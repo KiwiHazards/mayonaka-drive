@@ -6,6 +6,7 @@ import { HALF, TUN } from './road.js';
 import { ROAD, JUNCTIONS, DOWN, signal, WALL, streets, armOpen } from './net.js';
 import { DOOR, AT, WAY } from './garageroad.js';
 import { hull, box, collide } from './crash.js';
+import { giveWay, crossing } from './siren.js';
 
 export const LINE = 19; // a stopped car's front bumper, metres from the crossing: just short of the zebra
 const Q = Math.PI / 2,
@@ -392,6 +393,10 @@ function free(t, traffic) {
     exit = c.m.turn ? d - c.m.start + c.m.len + (CLEAR - c.m.end) : d + CLEAR;
   return obstacle(t, traffic, exit, t.len + 3 + queue, true) > 1e8;
 }
+const held = (j, road) => {
+  const o = j.roads[j.roads[0].road === road ? 1 : 0];
+  return crossing(o.road, o.s);
+};
 /** The speed the signal and the box allow, taking or giving up the box on the way */
 function junction(t, traffic, camp) {
   const c = t.cs;
@@ -408,6 +413,8 @@ function junction(t, traffic, camp) {
     if (gap > (sp * sp) / (2 * BRAKE) + 7) return 1e9;
     if (gap < -2.5)
       c.lock = true; // shoved past the line: it is in the box whether it likes it or not
+    else if (gap > 0 && canStop && held(j, t.road))
+      return gap < 0.25 ? 0 : sqrt(2 * BRAKE * (gap - 0.2)); // a siren on the other road goes first
     else if ((light === 'go' || (light === 'amber' && !canStop) || (gap > 0 && !canStop && sp > 3)) && free(t, traffic)) c.lock = true;
     else return gap < 0.25 ? 0 : sqrt(2 * BRAKE * (gap - 0.2));
   }
@@ -652,6 +659,8 @@ function move(t, dt, camp, traffic) {
   }
   const fallen = !c.arc && !t.parked && camp.hideouts.slot(t); // something lies across a side of the street: one line past it (js/hideouts-world.js)
   if (fallen) want = min(want, fallen.want);
+  const give = c.arc || t.parked ? null : giveWay(t.road, t.s, t.lane, dir); // a siren on this road (js/siren.js)
+  if (give) want = min(want, t.own * give.slow);
   const dodge = gap < 1e8 && hit.me && hit.v < 4 && !c.arc ? -min(0.95, 1.85 - t.wid / 2) : 0; // edge towards the kerb, clear of the next lane
   if (t.stun > 0) {
     t.stun -= dt;
@@ -673,10 +682,11 @@ function move(t, dt, camp, traffic) {
         const q = (o.s - t.s) * dir;
         if (q > -9 && q < 45) aside = abs(t.lane) > 4 ? 1.2 : 0.25;
       }
+  if (give && !aside) aside = give.aside;
   if (fallen?.aside) aside = fallen.aside;
   // sideways: back into the lane, but only while rolling
   const k = 1 - Math.exp(-dt * (t.stun > 0 ? 2.5 : 5)),
-    roll = t.stun > 0 ? 0 : min(1, max(abs(nv) / 4, fallen ? 0.5 : 0));
+    roll = t.stun > 0 ? 0 : min(1, max(abs(nv) / 4, fallen || give ? 0.5 : 0));
   if (c.arc) {
     c.vo += (clamp(-c.off * 1.6, -2.4, 2.4) * roll - c.vo) * k;
     c.off += c.vo * dt;

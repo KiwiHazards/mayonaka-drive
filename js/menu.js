@@ -1583,7 +1583,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
               ? e.type === 'shake'
                 ? 'You got away'
                 : e.type === 'patrol'
-                  ? 'All stopped'
+                  ? patrolHead(e, r)
                   : 'Cleared'
               : e.times
                 ? 'Not this time'
@@ -1901,9 +1901,11 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     );
   const medalIcon = (m, cls = '') =>
     h('span', { class: `cm-medal cm-${m} ${cls}`, role: 'img', 'aria-label': MEDAL[m] + ' medal' }, h('i'));
-  const bestText = (e, v) => (!v ? '' : e.type === 'drift' ? num(v) : e.type === 'train' ? num(v) + ' s early' : clock(v));
+  const bestText = (e, v) =>
+    !v ? '' : e.duty === 'join' ? `${num(v)} stopped` : e.type === 'drift' ? num(v) : e.type === 'train' ? num(v) + ' s early' : clock(v);
   // a medal won with a rewind, or a time that no longer counts (career.js)
-  const noBest = e => (e.type === 'drift' || e.type === 'jump' || e.type === 'train' ? ', no score yet' : ', no time yet');
+  const noBest = e =>
+    e.type === 'drift' || e.type === 'jump' || e.type === 'train' || e.duty === 'join' ? ', no score yet' : ', no time yet';
   function countUp(el, to) {
     const id = ++counter;
     if (matchMedia('(prefers-reduced-motion: reduce)').matches || !to) {
@@ -1920,6 +1922,21 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     };
     requestAnimationFrame(tick);
   }
+  /** What the second pack for the police side asks for (duty, js/career.js) */
+  const patrolGoal = e =>
+    e.duty === 'lone'
+      ? `Stop them before the tunnel to ${e.out.name}. Gold under ${clock(e.times[0])}`
+      : e.duty === 'call'
+        ? `Be there in time. 2 s for every car you touch, 5 s for a wall. Gold under ${clock(e.times[0])}`
+        : `Stop as many as you can before the line. Bronze ${e.target[0]}, silver ${e.target[1]}, gold ${e.target[2]} of ${e.racers.length}`;
+  const patrolHead = (e, r) =>
+    e.duty === 'lone'
+      ? 'Stopped'
+      : e.duty === 'call'
+        ? 'There in time'
+        : e.duty === 'join'
+          ? `${r.score} of ${e.racers.length} stopped`
+          : 'All stopped';
   function eventDetail(e, st, full) {
     const d = career.state.done[e.id],
       par = career.par(e);
@@ -1939,7 +1956,9 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
                 : e.type === 'shake'
                   ? `Lose ${e.waves} groups of police. Gold under ${clock(e.times[0])}`
                   : e.type === 'patrol'
-                    ? `${e.runners.length > 1 ? `Stop all ${e.runners.length} of them` : 'Stop the racer'}. Gold under ${clock(e.times[0])}`
+                    ? e.duty
+                      ? patrolGoal(e)
+                      : `${e.runners.length > 1 ? `Stop all ${e.runners.length} of them` : 'Stop the racer'}. Gold under ${clock(e.times[0])}`
                     : e.open
                       ? 'Take every light and finish in the top three'
                       : e.hot
@@ -1951,7 +1970,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
         { class: 'cm-meta' },
         h('span', { class: 'cm-tag' }, icon(e.hot ? 'hot' : e.type), e.boss ? 'Boss duel' : typeName(e)),
         h('span', {
-          text: `${DISTRICTS[e.di]?.name || (e.road === 'pass' ? 'Tsukimi Pass' : e.road === 'garage' ? 'Hoshimi Parking' : e.far ? PLACES[e.di].name : 'City centre')}${e.to && !e.city ? ' to ' + e.to.name : ''} · ${e.laps ? (e.laps === 1 ? '1 lap, ' : e.laps + ' laps, ') : ''}${e.rounds ? e.rounds + ' laps, ' : ''}${e.heat ? 'Heat ' + e.heat : e.runners ? 'Police car' : e.limit ? e.limit + ' seconds' : km(eventLength(e))} · ${e.only ? `${CAR_STATS[e.only].name} only` : e.least ? `Class ${e.least} only` : e.cls ? 'Class ' + e.cls + ' or lower' : e.runners ? 'No car of yours needed' : 'Any class'}${e.rain ? ' · Rain' : ''}${e.open ? ' · ' + e.checks.length + ' lights, any way' : ''}${e.closed ? ' · Streets closed' : ''}${e.dark ? ' · Blackout' : ''}${e.hot ? ` · ${e.hot.blocks.length} road blocks` : ''}`,
+          text: `${DISTRICTS[e.di]?.name || (e.road === 'pass' ? 'Tsukimi Pass' : e.road === 'garage' ? 'Hoshimi Parking' : e.far ? PLACES[e.di].name : 'City centre')}${e.to && !e.city ? ' to ' + e.to.name : ''} · ${e.laps ? (e.laps === 1 ? '1 lap, ' : e.laps + ' laps, ') : ''}${e.rounds ? e.rounds + ' laps, ' : ''}${e.heat ? 'Heat ' + e.heat : e.type === 'patrol' ? (e.duty ? 'Police car, ' + km(eventLength(e)) : 'Police car') : e.limit ? e.limit + ' seconds' : km(eventLength(e))} · ${e.only ? `${CAR_STATS[e.only].name} only` : e.least ? `Class ${e.least} only` : e.cls ? 'Class ' + e.cls + ' or lower' : e.type === 'patrol' ? 'No car of yours needed' : 'Any class'}${e.rain ? ' · Rain' : ''}${e.open ? ' · ' + e.checks.length + ' lights, any way' : ''}${e.closed ? ' · Streets closed' : ''}${e.dark ? ' · Blackout' : ''}${e.hot ? ` · ${e.hot.blocks.length} road blocks` : ''}`,
         }),
       ),
       h('p', { text: e.blurb }),
@@ -2030,7 +2049,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
   const said = (text, who) => h('blockquote', {}, h('p', { text }), h('cite', { text: (RIVALS[who] || who).name }));
   /** On a night patrol's card: which two of the five tools go into the police car */
   const trunkRow = e =>
-    e.type !== 'patrol'
+    e.type !== 'patrol' || e.duty === 'call' // nobody to use them on
       ? []
       : [
           h(

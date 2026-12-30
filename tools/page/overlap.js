@@ -587,7 +587,7 @@ if ('PART' === 'hud') {
   // one event of every kind, and those with something of their own on the screen
   const kinds = new Map();
   for (const e of EVENTS) {
-    const k = [e.type, e.drag && 'drag', e.city && 'city', e.open && 'open', e.lead && 'tandem', e.to && 'to', e.boss && 'boss', e.shadow && 'shadow', e.legend && 'legend', e.road === 'pass' && 'pass', e.train && 'train', e.crowd && 'crowd', e.hot && 'hot'].filter(Boolean).join('-');
+    const k = [e.type, e.drag && 'drag', e.city && 'city', e.open && 'open', e.lead && 'tandem', e.to && 'to', e.boss && 'boss', e.shadow && 'shadow', e.legend && 'legend', e.road === 'pass' && 'pass', e.train && 'train', e.crowd && 'crowd', e.hot && 'hot', e.duty].filter(Boolean).join('-');
     if (!kinds.has(k)) kinds.set(k, e);
   }
   for (const [k, e] of kinds)
@@ -608,6 +608,20 @@ if ('PART' === 'hud') {
     const line = $('policeradio');
     if (line) ((line.firstChild.textContent = 'Akasaka 7: one of them has stopped. 確保.'), (line.hidden = false));
   }, () => ($('policeradio') && ($('policeradio').hidden = true), roam()));
+  // the police side: jammed, on the way to a call, and in a race with the longest words of each
+  const beat = { lone4: ['11.7 km to Yamanashi', 'The yellow Falkner, 235 m', 'HQ: ... kssh ... ...'], call4: ['Rapid response, +104 s', '4.1 km to the clinic in Shinjuku', 'HQ: southwest on Yasukuni-dori. Keep going.'], join3: ['Stopped 5 of 6, silver 4', 'The black Tempesta, 420 m. 1200 m to the line', 'HQ: 確保. That one is ours. 6 more.'] };
+  for (const [id, [head, say, radio]] of Object.entries(beat))
+    await scene('beat-' + id, () => {
+      C.start(id);
+      for (let i = 0; i < 12 && C.mode !== 'run'; i++) step(0.5);
+      step(1.5, { up: true });
+      if (id === 'lone4') C.tools.mute = 5;
+      Object.assign(C.job.view, { head, say });
+      show({ ...skill, ...nitro });
+      pops();
+      const line = $('policeradio');
+      if (line) ((line.firstChild.textContent = radio), (line.hidden = false));
+    }, () => ($('policeradio') && ($('policeradio').hidden = true), roam()));
   roam();
   if (waits.length) out.push('Held back for want of room: ' + waits.join(' ; '));
   if (left) out.push(`${left} situations left out: no time`);
