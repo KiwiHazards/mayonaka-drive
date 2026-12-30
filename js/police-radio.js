@@ -213,7 +213,7 @@ export function createScanner() {
       if (kind === 'knock') return c === 'player' && b > 4 ? sc.want('knock', R) : undefined;
       if (kind === 'block') return sc.want('block', R, { block: true });
       if (kind === 'flat') return a === 'player' ? sc.want('flat', R) : a === 'police' ? sc.want('flatUs', 3) : undefined;
-      if (kind === 'spikes') return b === 'player' ? undefined : sc.want('spikes', R);
+      if (kind === 'spikes') return b === 'player' ? undefined : sc.want(c === 'heli' ? 'laid' : 'spikes', R);
       if (kind === 'tool' && b === 'police' && (a === 'lock' || a === 'tracker')) return sc.want(a, 5, { kind: a === 'lock' ? 2 : 1 });
       if (kind === 'aim') return sc.want('aim', R, { kind: 2 });
       if (kind === 'tool')

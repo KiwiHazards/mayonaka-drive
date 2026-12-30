@@ -156,7 +156,7 @@ if (all || only === 'drop') {
   until(8, () => X.what === 'drop' && X.t > 0.9);
   await shot('drop-called', true);
   let o = null;
-  until(8, () => (o = C.tools.strips.find(x => x.on && x.by === 'heli')) && o.s - b.s < 26);
+  until(8, () => (o = C.tools.strips.find(x => x.on && x.by === 'heli')) && o.s - b.s < 15);
   await shot('drop', true);
 }
 return out.join('\n');

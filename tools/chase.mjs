@@ -78,7 +78,7 @@ Math.random = () => (drew++, real());
           if (!out.has(car)) (out.add(car), wire.tell('out', car, rnd() < 0.5 ? 'push' : 'wreck', car.id % 2));
         } else if (k < 0.05 && !block) ((block = true), wire.tell('block', 'bay', 900, 0));
         else if (k < 0.08 && block) ((block = false), wire.tell('through', rnd() < 0.6, cars[0]));
-        else if (k < 0.1) wire.tell('spikes', 'bay', 500, 'police');
+        else if (k < 0.1) wire.tell('spikes', 'bay', 500, rnd() < 0.5 ? 'police' : 'heli');
         else if (k < 0.12) wire.tell(rnd() < 0.5 ? 'missed' : 'flat', 'player');
         else if (k < 0.14) wire.tell('join', (rnd() * 3) | 0, 2);
         else if (k < 0.16) wire.tell('knock', cars[0], rnd() * 12, 'player');
@@ -163,7 +163,7 @@ Math.random = () => (drew++, real());
     for (let t = 0; t < 1200; t++) (sc.hear('tick', 0.1, 100), t % 30 === 0 && sc.step(4, () => ({ ...usual })), t === 800 && sc.hear('lost'));
     sc.hear('end');
   }
-  (sc.hear('start', 2), sc.hear('out', {}, 'wreck', 5), sc.hear('end')); // the white bike has lines of its own
+  (sc.hear('start', 2), sc.hear('out', {}, 'wreck', 5), sc.hear('spikes', 'bay', 500, 'heli'), sc.hear('end')); // the white bike and the helicopter have lines of their own
   (sc.hear('start', 1, 'race'), sc.hear('end')); // a pursuit race (js/hotrace.js)
   for (const key of Object.keys(LINES)) ok(asked.has(key), 'lines nobody asks for: ' + key);
   // words: every paint has a colour, every car a name, every road too

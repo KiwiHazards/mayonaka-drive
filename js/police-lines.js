@@ -192,6 +192,7 @@ export const LINES = {
     '{unit}: laid the strip. Stay back.',
     '{unit}: spikes are down. Watch your own tyres.',
   ],
+  laid: ['Sora 1: strip is down. Right in front of them.', 'Sora 1: spikes are out. Everybody stay back.'],
   flat: ['{unit}: he took the spikes. Soft tyres.', 'HQ: he is on flats. Close in.', '{unit}: got his tyres.'],
   flatUs: ['{unit}: I hit our own spikes.', '{unit}: tyres gone. That strip was ours.'],
   missed: ['{unit}: he went round the strip.', '{unit}: missed. He saw it.', 'HQ: strip wasted. Pick it up.'],

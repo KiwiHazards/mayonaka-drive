@@ -26,7 +26,7 @@ export const KINDS = {
   out: 'the car, how (wreck or push), unit kind: one of them has had enough',
   block: 'road, s, where the gap is (-1 left, 0 middle, 1 right as you drive): a road block is set',
   through: 'clean (true: nothing touched): you are past it',
-  spikes: 'road, s, by (player, police): a strip is laid',
+  spikes: 'road, s, by (player, police, heli): a strip is laid',
   flat: 'who (player, police, runner): somebody drove over one',
   missed: 'a strip of theirs is behind you, and your tyres are whole',
   heli: 'after whom: the helicopter is up',
