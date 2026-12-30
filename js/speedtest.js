@@ -178,6 +178,7 @@ export function createSpeedTest(kit) {
             uni.push(() => x.copy(c));
           }
     }
+    kit.camp()?.mix.plain(); // the same cars in every test
     const cars = kit.traffic().map(t => ({
         t,
         was: { ...t },

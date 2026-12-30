@@ -339,7 +339,7 @@ if (part === 'stills') {
   const out = [];
   for (const id of ids) {
     const p = J.BY_ID[id],
-      at = places['AT'] || places[{ truck: 'bay', bus: 'down', kei: 'down', taxi: 'roppongi', saloon: 'shinjuku', coupe: 'bay' }[p.kind]];
+      at = places['AT'] || places[{ truck: 'bay', bus: 'down', kei: 'down', taxi: 'roppongi', saloon: 'shinjuku', coupe: 'bay', lorry: 'shinjuku', coach: 'bay' }[p.kind]];
     for (let go = 0; go < 14; go++) {
       somewhere(at);
       step(6);

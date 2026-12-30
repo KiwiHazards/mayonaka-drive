@@ -147,6 +147,8 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/page/police.js WHAT=units RUNS=6 ONLY=head\|bike\|roll\|corner\|drop` | The heavy unit, the white bike and what the police do together, on an empty road: each met, beaten by its weak point and lost to without it. Says BAD when one is not what it should be. `LOG=1` tells each go |
 | `tools/page/police.js WHAT=chase HEED=1` | The same driver, but he does what the Heat box says: a late change of lane, the wheel against a push. Without it he holds his lane against everything |
 | `tools/page/units.js ONLY=all` or `head`, `bike`, `roll`, `corner`, `drop` | Stills of the same with the real HUD and the radio's line (also `TOUCH=1 W=390 H=844`) |
+| `tools/mix.mjs`, `tools/page/mix.js ONLY=all MINUTES=2 SEED=1 NEW=1` | The new traffic: shares, places, no chance number in events, bodies on and off at random (Node, exits with 1); in the game: some minutes of free roam in each place (`ring+city+both+pass+chuo+wangan`), cars in one another, lorries and scooters where they may not be. `NEW=0`: the old thirteen alone |
+| `tools/page/haulers.js KINDS=[0,1,2,3,4]`, `tools/page/mixcost.js` | The five models from three sides with size and triangles; draw calls of whole frames with all thirteen cars close ahead, old bodies and new. The second runs on an older build too |
 | `tools/sheet.py`, `tools/diff.py` | Contact sheet, image difference |
 
 A headless browser renders at about 1 fps, so fades and countdowns take many real seconds: wait for state, never for time, or step the campaign by hand with `camp().update(1/60)`. `?dev` in the URL turns the loop off. It cannot judge real frame rate, sound or handling feel: say so instead of guessing.
@@ -340,6 +342,8 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 | js/fitted.js | `deck` in a record's `parts`, for a car with `mid`: where the bought engine scoop and turbo slats go, `scoop: [z, length, half width, height, on the roof]`, `slats: [x, z, width, length]`. Without it they stand where they did |
 | js/tactics.js | What the police do together in a free roam chase (`camp.police.tactics`): the heavy unit head-on (`head`), the rolling block (`roll`), the push at the rear corner (`corner`, `lean`), the helicopter's strip (`drop`), room for them in the pack, what the Heat box says meanwhile. The balance is at the top: `COMMIT`, `WAIT`, `AGAIN`, `BREATH` |
 | js/squad-heavy.js | Models of the heavy unit (kind 4) and the white bike with its rider (kind 5), who leans by `turn` in the pose |
+| js/haulers.js | The five models, made with the tools of js/cars.js (`all.night`), built when the campaign starts (`E.haulers()`) |
+| js/mix.js | Who drives where: `RULES`, `SHARE`, `allowed`, and `Mix` (`camp.mix`): `wear` before a car appears, `bare` when it leaves, `follow` through a tunnel, `plain` for everybody as before |
 
 ## Things that bite
 - Menu colours: write `var(--ui-row, #2b2340)` in the menu CSS, not the bare colour: styles/city.css sets them for `.cm[data-look]`, and a new screen gets them by itself.
@@ -656,6 +660,17 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 - `own` of the event is how strong its field is: after a change to handling, traffic or pursuit run `PART=rate`. Ten goes are few: the
   podiums of the same build differ by two or three either way with another `SEED`.
 - In a page test change district with `C.E.enter(di)`, without a road: a wrong name there leaves the police on another road than you.
+- `t.ty`, `t.o` and `t.len` of a traffic car can change each time it appears (`t.guise`, 0 is its own body). Do not keep them
+  across a drop. A new place that lets cars appear calls `camp.mix.wear(t, road)` after its own chance and `bare(t)` when it
+  refuses; every way to take a car off the road goes through `camp.drop`.
+- `wear` draws one chance number in free roam and none in an event. Anything that must have the old cars calls `mix.plain()`.
+- A car in the player's hands (`taken`) keeps its body whatever drops it. `hand()` in js/jumpin-ui.js clears `taken` first.
+- A traffic model may name its own `mass`; without one it goes by length, as before.
+- The scooter's meshes lie one group deeper than those of other cars, because it leans.
+- `const { random } = Math` at the top of a file (js/tools.js, police.js, tactics.js, jobs.js, patrol.js, openrace.js) keeps the
+  browser's own chance: neither a page test's fixed numbers nor Rewind's tape reaches it.
+- In `D.shot` a traffic entry may name a model: `traffic: [[80, -5.4, 1, 'Dekotora']]`.
+- `tools/jumpin.mjs` now counts fourteen people, one each for the lorry and the night bus.
 - A placeholder cars file (cars-stub.js) and districts/stub.js document the interfaces; 2d-prototype/ is the first version, kept for reference.
 
 ## Saving usage

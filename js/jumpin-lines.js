@@ -1,4 +1,4 @@
-// Jump into traffic: the night's other drivers, two to a kind of car, and what each of them says. Words only; rules in jumpin.js.
+// Jump into traffic: the night's other drivers, two to a kind of car and one each for the lorry and the night bus, and what each of them says. Words only; rules in jumpin.js.
 // who: name, job: what they are, task: what has to be done, hi: said as you take the wheel, win and lose: as you leave.
 const one = (id, kind, rule, who, job, task, hi, win, lose, stops = []) => ({ id, kind, rule, who, job, task, hi, win, lose, stops });
 
@@ -146,6 +146,30 @@ export const PEOPLE = [
     'Softest stop of my life. Yoku ganbatta, ne.',
     'Thirty years, one bumpy night. I will allow it.',
     ['The bus depot'],
+  ),
+  one(
+    'genzo',
+    'lorry',
+    'gates',
+    'Genzo',
+    'Temple carpenter',
+    'Cedar for a temple roof, through the roadworks',
+    'Cedar for a temple roof. It sticks out behind, so mind the tail.',
+    'Not one cone. The temple thanks you. So does my back.',
+    'The cones will recover. The cedar never noticed.',
+    ['The timber yard'],
+  ),
+  one(
+    'natsuko',
+    'coach',
+    'care',
+    'Natsuko',
+    'Night bus to Aomori',
+    'Thirty-six asleep behind the curtains. Keep it that way',
+    'All asleep back there. Drive as if it were a cradle, onegai.',
+    'Not one curtain moved. Oyasumi, everybody.',
+    'Good morning, everybody. No, this is not Aomori.',
+    ['The rest area'],
   ),
 ];
 export const BY_ID = Object.fromEntries(PEOPLE.map(p => [p.id, p]));

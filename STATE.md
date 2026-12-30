@@ -16,6 +16,27 @@ Newest part: lessons and How to play, a clean screen while driving, the race map
 
 
 
+## More to see in traffic (task 53, part F)
+
+| Model | What | Size (hitbox) | Speed it keeps | Where |
+|---|---|---|---|---|
+| Night bus 夜行バス 月見草号 | coach to Aomori, three axles, curtains, a moon over evening primroses on its tail | 12.01 x 2.52 m | 60 to 72 km/h | ring, bay, far roads |
+| Flatbed lorry 平ボディ 宵風運送 | four-tonner with cedar, green lamps on the roof | 8.77 x 2.26 m | 46 to 60 | ring, bay, far roads |
+| Dekotora デコトラ 不夜城 | painted panels, a crown, a castle on the tail, rows of lamps that glow steadily | 10.09 x 2.51 m | 52 to 66 | ring, bay, far roads, most on the Wangan |
+| Flower van 宵花堂 | kei van of a florist | 3.36 x 1.43 m | 40 to 56 | everywhere but the pass |
+| Scooter そば 宵月 | delivery box and rider, leans into bends, foot down when it stands | 1.86 x 0.72 m | 34 to 46 | downtown's streets only |
+
+- They drive in free roam only. A car that is about to appear may put on one of ten bodies that stand ready, and takes it off
+  when it leaves: the thirteen cars of the pool, their order and their draw calls stay. In an event nobody new appears.
+- Share of the cars that appear: ring 40 % new, bay 43 %, Chuo Expressway 47 %, Wangan 54 % (24 % dekotora), downtown 44 %
+  (30 % scooters). On the pass nobody new.
+- Lorries and the night bus keep the kerb lane and never go downtown or up the pass. Scooters never leave downtown and ride
+  0.7 m nearer the kerb.
+- Jump into traffic has fourteen people and eight kinds. New: Genzo, temple carpenter, in the lorry (cones, tail and all)
+  and Natsuko, driver of the night bus (nobody aboard may wake up). 60 fans each, saved as the others. The lorry pulls hard
+  and early, the bus is the longest and slowest to answer. A dekotora counts as a truck, the flower van as a kei van. In the
+  lorry or the bus the tunnels do not lead downtown.
+
 ## More kinds of police (task 54 part D, the rest)
 - **Free roam only.** Everything is called on the radio and named in the Heat box before it happens, one thing at a time, with at least twelve seconds between two. The cars take places of the pack (`PACK`): when it is full, those furthest behind drop out of the chase first.
 - **Heavy unit 大型車** (heat 4, once a chase; again only if you turned off before it met you): a tall black and white 4x4 with a steel bar on its nose. It comes at you head-on in your lane, on the ring from about 300 m and downtown on a straight without a turn just ahead. It follows you across the road until it is 2.1 seconds away and then cannot turn: a second blast of its horn and "Change lane now". It comes only down a clear lane, with every lamp on, and no new traffic goes into that lane meanwhile. Change earlier and it is in front of you again; stay and it stops you dead. After a head-on the others keep their distance for six seconds, so there is time for reverse. Then it drives off and is not seen again.
@@ -85,6 +106,8 @@ Then more kinds of police (task 54 part D). Run with them in, all passing: check
 Last, `main` was merged in twice: "Nothing over anything else" with the emptied slip roads, then its hot pursuit races. This branch had built that part too (docs/reports/54c.md of commit ccf5024, never on the website or in an artifact). Two versions cannot stand side by side, so the one that was live stayed and the branch's own was taken out; it is in the history up to commit 9dfbfae. The new police units of task 54 part D are not in those races (`!camp.ev`).
 
 Run on exactly this build, passing: check.sh quick, keys (SLOW=5) and casual (0.0 in 18 frames); physics as the live build of before; Node hotrace, car, aside, chase, patrol, force, wanted, takedown, rewind, replay, legend, seasons, stamps, nightly, messages, history, lot, sell, slips, cups, meetsave, places, net, ramps, zones, cats, taxi, gymkhana, dawn, sync; in the game `police.js WHAT=units`, `chase.js PART=flow`, `rewind.js PART=exact ONLY=pursuit`, `daikoku.js PART=way`, `barriers.js WHERE=ramps DIS=1`, `overlap.js PART=hud ONLY=police` at 1280 720 and 390 844, touch at 390 844, a plain start without a page error, `gps.mjs` but for its limit on drawing time (1.77 ms for the wide map on a busy machine, limit 1.5; the live build of before gave 1.40 and 1.58 in two runs, and each draw costs the same on both; the short mode takes minutes now because there are 30 roads instead of 21). `pursuitrace.js PART=rules IDS=all SEED=1` has one failure of 120 (hot4, the field through the last block): `main` alone gives the same one, and with `IDS=hot4` by itself it passes on both. Not run on this build: soundload and `barriers.js DIS=7` (both passed one merge earlier), the other slip roads, the menus of `overlap.js` with the new cars and events, `PART=rate` of the races, soaks.
+
+After the push to `main` (c912f19), on this branch only: more to see in traffic (task 53 part F). Run with it in: check.sh quick, casual 0.0 in 18 frames, physics, Node mix, jumpin, city, car, hotrace, chase, patrol, force, takedown, rewind, replay, wanted, seasons, legend, stamps, nightly, taxi, places, net, ramps, aside, all passing; in the game `rampcars.js` (both parts, 5 minutes), `signals.js` (10 minutes), `clash.js` (14 races: a rival inside a car for one step in hot4, none in the others), `mix.js` on the ring, downtown and the Wangan (2 minutes each, nobody in another), `jumpin.js PART=cycle IDS= RUNS=1` (one road), `rewind.js PART=exact ONLY=pursuit`, `police.js WHAT=units` pass; `pursuitrace.js PART=rules` has the one failure `main` has. Not run on it: `page/events.js` (done on the part's branch against its base), `jumpin.js PART=rules`, `flicker.js`, film replays with the new cars, the memory of their bodies.
 
 ## The three imports and a rival (task 53, part D)
 

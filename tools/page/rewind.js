@@ -54,7 +54,7 @@ const seen = () => {
   const a = [S.di, N.ROAD[C.road] ? Object.keys(N.ROAD).indexOf(C.road) : -1, b.s, b.lat, b.psi * 4.4, b.u, b.nitro, C.time || 0, (C.score || 0) / 1000, C.spill || 0, C.gone || 0];
   for (const t of C.E.traffic) {
     if (C.police.units.some(u => u.t === t)) continue;
-    a.push(t.on ? 1 : 0, t.on ? t.s : 0, t.on ? t.lat : 0);
+    a.push(t.on ? 1 : 0, t.on ? t.s : 0, t.on ? t.lat : 0, t.guise || 0); // and which body it wears (js/mix.js)
   }
   for (const c of C.ramps.cars) a.push(c.u, c.off, c.v);
   a.push(C.ramps.cars.length);

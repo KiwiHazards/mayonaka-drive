@@ -1,5 +1,5 @@
 // node tools/city.mjs [minutes per seed] [seeds] : downtown traffic without a browser. A fake campaign, and a player who drives round
-// the grid, turns, stops, blocks crossings and rams cars. Checks NaN, red lights, overlaps, kerbs, standstills, popping and cost.
+// the grid, turns, stops, blocks crossings and rams cars. NEW=1: with the flower van and the scooter of js/haulers.js among them. Checks NaN, red lights, overlaps, kerbs, standstills, popping and cost.
 import { performance } from 'perf_hooks';
 import { cityTraffic, clearCity, boxGap, LINE } from '../js/city.js';
 import { Campaign } from '../js/campaign.js';
@@ -19,6 +19,7 @@ const TYPES = [
   [4.2, 1.64, 52, 78],
   [10.6, 2.5, 38, 52],
 ];
+if (process.env.NEW) TYPES.push([3.25, 1.42, 40, 56, 'Flower van'], [1.9, 0.7, 34, 46, 'Scooter', 260], [1.9, 0.7, 34, 46, 'Scooter', 260]);
 const AVE = [-370, -130, 120, 350],
   STR = [-350, -120, 130, 370],
   CITY = N.ROADS.filter(r => r.di === N.DOWN && !r.ramp);
@@ -209,8 +210,8 @@ function world() {
     },
   });
   const traffic = Array.from({ length: 13 }, (_, k) => {
-    const [length, width, a, b] = TYPES[k % TYPES.length];
-    return { ty: { length, width, kmh: [a, b] }, o: { group: group(), update() {} }, on: false, s: 0, lat: 0, v: 0, dir: 1, len: length };
+    const [length, width, a, b, name, mass] = TYPES[k % TYPES.length];
+    return { ty: { name, mass, length, width, kmh: [a, b] }, o: { group: group(), update() {} }, on: false, s: 0, lat: 0, v: 0, dir: 1, len: length };
   });
   const cam = { position: { x: 0, y: 2.5, z: 0 }, matrixWorld: { elements: new Array(16).fill(0) } },
     stats = { near: 0, horn: 0, whoosh: 0, hits: 0 },
