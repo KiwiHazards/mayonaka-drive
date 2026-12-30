@@ -49,6 +49,7 @@ import { Job } from './jobs.js';
 import { Patrol } from './patrol.js';
 import { Tools } from './tools.js';
 import { Heli } from './heli.js';
+import { HotRace } from './hotrace.js';
 import { BAR, jobById } from './story.js';
 import { Ride } from './gen.js';
 import { Battles, FAR } from './battle.js';
@@ -91,6 +92,7 @@ const TINT = {
     trap: '#c8b6ff',
     shake: '#6ea8ff',
     patrol: '#ff4a3c',
+    pursuit: '#ff6a5a',
     jump: '#ffb03a',
     school: '#8fe07a',
   },
@@ -131,6 +133,7 @@ export class Campaign {
           1);
     this.mode = 'off';
     this.rivals = [];
+    this.hot = null; // a hot pursuit race: the police cars among the rivals, see js/hotrace.js
     this.hostiles = []; // Chasers now on the road, whoever sent them: see pursuit.js
     this.pool = {};
     this.handed = 0; // counts cars given out of the pool, to tell which were used last
@@ -547,6 +550,7 @@ export class Campaign {
     if (ev.drag || ev.type === 'jump') this.fast = new (ev.drag ? DragRace : Leap)(this, ev);
     this.marks();
     if (ev.type === 'shake') this.police.stage(ev);
+    if (ev.type === 'pursuit') (this.hot = new HotRace(this, ev)).begin();
     this.E.P.intensity?.(0.3);
     this.ghost.begin();
   }
@@ -656,6 +660,11 @@ export class Campaign {
     this.duo?.leave();
     this.duo = null; // a drift for two, see js/tandem.js
     this.crowd.leave();
+    if (this.hot) {
+      this.hot.leave();
+      this.hot = null;
+      this.tools.reset();
+    }
     for (const r of this.rivals) r.o.group.visible = false;
     this.rivals = [];
     this.ghost.clear();
@@ -673,7 +682,7 @@ export class Campaign {
     // gold, silver, bronze
     if (ev.times) return ((t = [...ev.times].sort((a, b) => a - b)) => [t[0], t[2], t[4]])(); // a round of a cup: theirs
     if (ev.type === 'drift' || ev.type === 'jump' || ev.type === 'train') return [...ev.target].reverse();
-    if (ev.type === 'duel' || ev.type === 'race' || ev.type === 'job') return null;
+    if (ev.type === 'duel' || ev.type === 'race' || ev.type === 'job' || ev.type === 'pursuit') return null;
     if (ev.type === 'shake' || ev.type === 'patrol') return ev.times;
     const t = this.career.par(ev);
     return [1, 1.07, 1.16].map(k => t * k);
@@ -683,27 +692,32 @@ export class Campaign {
     const ev = this.ev,
       P = this.E.P;
     this.written(); // before a car can change hands
+    const bounty = this.hot?.finish(won, why), // a pursuit race: over the line and not caught
+      race = ev.type === 'race' || (ev.type === 'pursuit' && !why);
+    if (ev.type === 'pursuit' && why) won = false;
     this.mode = 'done';
     this.dropSkill(true);
-    const good =
-        ev.type === 'race'
-          ? this.place <= 3
+    const good = race
+        ? this.place <= 3
+        : ev.type === 'pursuit'
+          ? false
           : ev.type === 'duel' || ev.type === 'job'
             ? won
             : ev.type === 'drift' || ev.type === 'jump' || ev.type === 'train'
               ? won && this.score >= this.par[2]
               : won && this.time <= this.par[2],
       res = {
-        place: ev.type === 'race' ? this.place : undefined,
+        place: race ? this.place : undefined,
         time: this.time,
         score: ev.type === 'tofu' ? 1 - this.spill : Math.round(this.score),
-        won: ev.type === 'race' ? true : ev.type === 'duel' || ev.type === 'job' ? won : !why,
+        won: race ? true : ev.type === 'duel' || ev.type === 'job' ? won : !why,
         why,
       };
     this.result = res;
     res.rewound = this.rewind.spoiled || this.slideboost.used; // neither run sets a best or a dawn time (career.finish)
     // how far ahead at the line, for the dawn targets of races and duels (dawn.js)
-    if (ev.type === 'race' || ev.type === 'duel') res.lead = this.gone - Math.max(...this.rivals.map(r => r.gone));
+    if (race || ev.type === 'duel') res.lead = this.gone - Math.max(...this.rivals.filter(r => !r.cop).map(r => r.gone));
+    if (bounty) res.bounty = bounty;
     res.ghost = this.ghost.finish(won && !why);
     if (ev.slip) this.slips.finish(won);
     if (ev.cup) this.cup.finish(won && !why);
@@ -721,7 +735,7 @@ export class Campaign {
       this.ret = { di: ROAD[at.road].di, road: at.road, s: at.s, lat: -2.1 };
     }
     P.sfx?.(good ? 'win' : 'lose');
-    this.count = why ? null : ev.type === 'race' ? ['1st', '2nd', '3rd', '4th', '5th', '6th'][this.place - 1] : good ? 'CLEAR' : null;
+    this.count = why ? null : race ? ['1st', '2nd', '3rd', '4th', '5th', '6th'][this.place - 1] : good ? 'CLEAR' : null;
     if (ev.times && this.cup.out?.place && !why) this.count = PLACES[this.cup.out.place - 1];
     if (why) this.E.pop(why, 'bad');
     this.endT = 1.9;
@@ -835,6 +849,7 @@ export class Campaign {
     }
     if (this.mode === 'roam') this.battle.knocks(dt);
     this.police.step(dt);
+    this.hot?.show();
     this.tools.step(dt);
     this.heli.step(dt);
     hunt(this, dt);
@@ -1327,6 +1342,7 @@ export class Campaign {
         }
       for (const r of this.rivals) if (r.v > 8 || r.sore > 0) look(this.local(r.g), r.lat, r.v, r.len);
       for (const o of this.ramps.kerb()) look(o.s, o.lat, o.v, o.len); // those leaving by a slip road, or coming in from one
+      if (this.hot) aside = Math.max(aside, this.hot.kerb(t)); // a police car or a racer at the kerb
       for (const h of this.hostiles)
         if (h.on && h.road === this.road) {
           look(h.s, h.lat, h.along(), h.length);
@@ -1426,7 +1442,7 @@ export class Campaign {
     for (const t of traffic) if (t.on && t.dir * vs > 0 && (!down || t.road === road)) dr(t.s, t.lat, t.len);
     for (const r of this.rivals) {
       const gapMe = r.gone - this.gone;
-      if (gapMe > 0) ahead++;
+      if (gapMe > 0 && !r.cop) ahead++;
       let s = this.local(r.g);
       if (r.sim) r.g = mod(r.g + this.fast.rival(r, dt), this.loop);
       else if (r.goal != null || (run && this.time > r.react)) {
@@ -1436,6 +1452,7 @@ export class Campaign {
             ? follow(gapMe)
             : clamp(1 - (gapMe - 10) * (0.0031 - 0.0004 * ch), ease, this.ev?.type === 'duel' ? 1.05 : 1.04 + r.r.skill * 0.02);
         let want = r.goal ?? r.prof[Math.floor(r.g / 5) % r.prof.length] * r.pace * band * (r.done ? 0.55 : 1);
+        if (r.cap != null) want = Math.min(want, r.cap); // slower through a road block's gap (js/hotrace.js)
         if ((r.think -= dt) <= 0) {
           r.think = 0.14;
           const k = (this.curveG(r.g + 20 + r.v * 0.9) + this.curveG(r.g + 45 + r.v * 1.6)) * 420,
@@ -1580,12 +1597,13 @@ export class Campaign {
         dt,
       );
     }
+    this.hot?.step(dt);
     if (this.mode === 'run') {
       const was = this.place;
       this.place = ahead + 1;
       if (was && this.place < was && this.rivals.length > 1 && this.time > 4) this.feat('Overtake', 400, true, 'near');
       this.rules(dt);
-    } else if (this.mode === 'grid') this.place = this.rivals.length + 1;
+    } else if (this.mode === 'grid') this.place = this.rivals.length + 1 - (this.hot?.units.length || 0);
   }
   /** A rival against traffic, and against the rivals after it in the list */
   clashes(r) {
@@ -1831,11 +1849,12 @@ export class Campaign {
             })),
           ]
         : this.rivals
+            .filter(r => !r.cop || r.duty)
             .map(r => {
               if (this.cr) return { road: r.road, s: r.s, lat: r.lat };
               if (r.s != null) return { road: 'pass', s: r.s, lat: r.lat };
               const [di, s] = this.where(r.g);
-              return { road: RING[di], s, lat: r.lat };
+              return { road: RING[di], s, lat: r.lat, police: !!r.cop };
             })
             .concat(
               this.cr?.marks || [],
@@ -1901,7 +1920,7 @@ export class Campaign {
       cash: c.cash,
       fans: c.fans,
       place: job ? job.place : this.rivals.length ? this.place || 1 : null,
-      of: job ? job.of : this.rivals.length + 1,
+      of: job ? job.of : this.rivals.length + 1 - (this.hot?.units.length || 0),
       progress: job
         ? null
         : !run || ev.type === 'shake'
@@ -1923,7 +1942,7 @@ export class Campaign {
       drift: run && ev.type === 'drift' ? Math.round(this.score) : null,
       spill: run && ev.type === 'tofu' ? this.spill : null,
       pouring: this.mode === 'run' && this.tray?.pouring > 0,
-      police: this.mode === 'done' ? null : this.police.hud(),
+      police: this.mode === 'done' ? null : this.hot ? this.hot.hud() : this.police.hud(),
       tool: this.mode === 'done' ? null : this.tools.hud(),
       wrongWay: this.wrong > 1.2 || !!this.cr?.wrong,
       prompt: this.near && this.mode === 'roam' ? { key: 'Enter', text: this.near.name } : this.rivalPrompt(),
