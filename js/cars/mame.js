@@ -45,11 +45,11 @@ export default {
   },
   /** The engine swap (js/proto.js): what it changes in the row above */
   swap: {
-    name: 'Works 800 triple, twin cam',
-    jp: 'ワークス800ツインカム',
+    name: 'Works 800 triple, twin cam, turbo',
+    jp: 'ワークス800ツインカムターボ',
     price: 3900000,
     desc: 'Hoshi built it for a one-make series that the insurers stopped after two rounds. It does not fit. It was made to fit.',
-    stats: { kw: 96, kg: 700, grip: 1.26, top: 212, brake: 1.2, slide: 0.7, turbo: 0.5, redline: 9800, speeds: 6, voice: 'triple' },
+    stats: { kw: 126, kg: 665, grip: 1.28, top: 252, aero: 0.3, brake: 1.25, slide: 0.7, turbo: 0.5, redline: 9800, speeds: 6, voice: 'triple' },
   },
   /** Its page in the car book (js/carbook.js): [kind, how much] */
   book: [
