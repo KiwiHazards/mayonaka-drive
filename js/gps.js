@@ -666,8 +666,10 @@ export function createGps(kit) {
       key = name;
     if (me && PIECES.length && inside(TOWN, 130) < reach) {
       // near the edge of the city's picture: is there a stretch that shows all that is round the car?
+      // the one already painted stays as long as it does
       let best = 0;
-      for (const P of PIECES) {
+      const had = away[name]?.of;
+      for (const P of had && inside(had, reach + 60) > reach ? [had] : PIECES) {
         const m = inside(P, reach + 60) - reach;
         if (m > best) ((best = m), (B = P), (pad = reach + 60), (key = name + P.key));
       }
@@ -695,7 +697,7 @@ export function createGps(kit) {
     );
     const made = { img, x, y, k };
     if (B === TOWN) sheets[key] = made;
-    else away[name] = { key, sheet: made };
+    else away[name] = { key, of: B, sheet: made };
     return made;
   }
   const SHARP = 3, // pixels for each unit the minimap is laid out in
@@ -1482,8 +1484,9 @@ export function createGps(kit) {
           px = w < 420 ? 13 : 15;
         for (const f of [0.5, 0.35, 0.65, 0.22, 0.78]) {
           const p = plan(id, R.len * f),
-            out = around(px + 6).filter(([ox, oy]) => ox * p.x + oy * p.y > 0);
-          if (R.far && (X(p.x) < 60 || X(p.x) > w - 60 || Y(p.y) < 30 || Y(p.y) > ht - 30)) continue; // only where it is on the map
+            brim = R.far && X(p.x) < 60, // at the left edge of the map: the name goes to the right of the road
+            out = around(px + 6).filter(([ox, oy]) => (brim ? ox > 0 : ox * p.x + oy * p.y > 0));
+          if (R.far && (X(p.x) < 24 || X(p.x) > w - 60 || Y(p.y) < 30 || Y(p.y) > ht - 30)) continue; // only where it is on the map
           if (label(R.name, X(p.x), Y(p.y), px, COL.event, out)) {
             const b = labels[labels.length - 1];
             label(R.jp, b.x, b.y + px + 4, px - 2, '#ffb48a', [

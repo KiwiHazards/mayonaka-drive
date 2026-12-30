@@ -708,7 +708,7 @@ if (part === 'card') {
   }
 }
 if (part === 'shots') {
-  C.mail && (C.mail.step = () => {});
+  document.head.append(Object.assign(document.createElement('style'), { textContent: '#menus, #menus *, #more { visibility: hidden !important; }' })); // the place alone, no cards
   document.querySelector('#more')?.style.setProperty('visibility', 'hidden');
   document.getElementById('menus').style.visibility = 'hidden';
   const list = [
