@@ -741,8 +741,10 @@ export class Path {
   }
   /** World position at distance s, lat metres to the right of the centre line (negative = left), y above the road */
   pos(s, lat = 0, y = 0, out = V3(0, 0, 0)) {
-    const p = this.at(s);
-    return out.set(p.x + Math.cos(p.a) * lat, y + p.y, p.z + Math.sin(p.a) * lat);
+    const p = this.at(s),
+      x = p.x + Math.cos(p.a) * lat,
+      z = p.z + Math.sin(p.a) * lat;
+    return out.set(x, y + (this.ground && Math.abs(lat) > 12 ? this.ground(x, z) : p.y), z); // ground(x, z): downtown, off the street
   }
   /** Matrix at that place, upright on a slope too. Local -z is forward along the road, +x is right; yaw turns it (Math.PI/2 makes local +z face right... see faceRoad) */
   frame(s, lat = 0, y = 0, yaw = 0) {

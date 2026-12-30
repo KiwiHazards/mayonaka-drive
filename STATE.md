@@ -16,6 +16,24 @@ Newest part: lessons and How to play, a clean screen while driving, the race map
 
 
 
+## Hills downtown (task 45, part B)
+- Four of the eight streets have hills, js/hills.js. Chuo-dori, Showa-dori, Harumi-dori and Sotobori-dori stay flat.
+
+| Street | What | Height | Steepest |
+|---|---|---|---|
+| Kuramaebashi-dori | up from Suidobashi to Ochanomizu (s 40 to 168), down to the railway (268 to 353), a dip to the river (518 to 636) | 7.5 m, −3.3 m | 12.1 % |
+| Hibiya-dori | up from the south to Ochanomizu (962 to 1118), down to the north tunnel (1180 to 1280) | 7.5 m | 10.4 % |
+| Hakusan-dori | one crest (518 to 640) | 3.9 m | 8.8 % |
+| Yasukuni-dori | three waves (546 to 660, 702 to 780, 950 to 1034) | 3.5 m, 1.2 m, 1.2 m | 8.5 % |
+
+- **The top is 7.5 m, not 14.** Between Ochanomizu and the north tunnel there are only 140 m, and the railway's girders stand 6.4 m over
+  Kuramaebashi-dori 185 m further on. 14 m would need 20 % and more.
+- Every crossing is level for 20 m each way and both streets meet there at one height. Tunnels, slip roads and the streets under the railway are level.
+- **Three crests lift a car**: Ochanomizu towards the railway, Hakusan-dori both ways, Yasukuni-dori's first wave. At 140 km/h 0.2 to 0.35 s in the air, at 240 km/h 0.9 s
+  and up to 2 m high. In the air there is no grip and no steering; the car comes down in the direction it flew. Shake, sound, dust and sparks by how hard it lands.
+- No event time had to be changed: the largest change of any downtown event is 0.64 %.
+- Rivals, police and traffic follow the ground and never fly.
+
 ## Shorter stops while driving (task 55)
 - The long frames (100 to 390 ms) near a change of world were **ours**, and most of them are gone. There were three kinds:
   1. **The browser clearing up after us**, 96 to 387 ms at a time, anywhere, also where nothing was being built. Three quarters of it was
@@ -269,6 +287,8 @@ Then the road between the coast and Mt Kurokami (js/skyline.js), on this branch 
 Then the second round of the chase down Tsukimi Pass, on this branch only: what is said above about the Gekko leaving the two 314 to 405 m behind, and about no gold, no longer holds. Driven again at the joining with the very good driver and nitro in a Gekko, four goes each: furthest 65 to 72 m without drains (three gold, one caught), 78 to 90 m with them (four gold). The average driver in a Raiden without drains, eight goes: seven silver, one bronze, none caught. Run with it in, all passing: check.sh quick, casual 0.0 in 18 frames, physics, Node hotrace, patrol, rewind, dawn, nightly, ghost, stamps, `passchase.js` rules, `rewind.js PART=exact` for passchase and pursuit, join2, the start; notes.mjs has its known 1 WRONG. **Weak:** they are seldom within 12 m of a very good driver (1 to 5 s a go), and seldom push. Not run: rain, snow, cars past class X, a phone, join3 again, the other pursuit races driven again.
 
 Then the cure for the long frames (task 55), on this branch only. What is said above about frames of 150 to 680 ms while places are built, and about their cause not being known, no longer holds. Measured again at the joining, `page/frames.js` over all 18 stretches twice each, side by side with the build before (4091c36): frames over 50 ms 8 instead of 18, the longest 130 ms instead of 365, the browser's full clearings 0.35 s together instead of 2.16 s. `page/geometry.js ONLY=all` on both builds: every line the same. Also run, all passing: check.sh quick, casual 0.0 in 18 frames, physics, Node places, net, ramps, rewind, hideouts, hills; in the game `rewind.js PART=exact ONLY=pursuit`, `barriers.js WHERE=ramps DIS=1`, `hideouts.js PART=falls`, `shibuya.js PART=way`, the start. **Weak:** eight frames of 51 to 130 ms are left, most of them once each at places that did not repeat; the first drive after starting still has one at Tokyo Bay s 1734 (tonight's list). Nobody has seen any of this on a real device.
+
+Then hills downtown (task 45 part B), on this branch only. Run with them in, all passing: check.sh quick, physics, Node downhills, net, grid, city, ramps, places, openrace, cats, taxi, zones, hideouts, legend, finds, stash, wanted, seasons, rewind, replay, tandem, hotrace, patrol, ghost, dawn, nightly, car. The browser checks on the joined build were still running when this was committed.
 
 ## The three imports and a rival (task 53, part D)
 

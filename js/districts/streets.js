@@ -1,6 +1,7 @@
 // Downtown's streets: everything within 12.4 m of a road centre, what spans the roads, and the far skyline.
 import { THREE, Mesher, Atlas, lin, rng } from '../kit.js';
 import { TUN, buildTunnels } from '../road.js';
+import { hill } from '../hills.js';
 import { SET, BOX, XS, ZS, QUARTERS, quarterAt } from './grid.js';
 import { ARMS, BAYS, groundMaterial, buildGround, buildSignals, between } from './junction.js';
 import { buildViaduct, VIA } from './viaduct.js';
@@ -539,8 +540,29 @@ function skyline(layer, grid, say) {
   m.set('#ffd8a0', 2.6).box(0, 76, 0, 24, 5, 24, '').box(0, 138, 0, 10, 3, 10, '');
   m.set('#ff3020', 2.5).bar([0, 170, 0], [0, 215, 0], 0.9);
   for (const s of sides) if (!s.empty) layer.group.add(s.mesh(layer.mat));
-  const ground = new Mesher().set('#17141f');
-  ground.quad([-900, -0.35, 900], [900, -0.35, 900], [900, -0.35, -900], [-900, -0.35, -900]);
+  const ground = new Mesher().set('#17141f'),
+    Y = -0.35,
+    [x0, x1, z0, z1] = [-460, 440, -500, 20], // where there are hills it follows them, a little lower than the floors of the blocks
+    n = 45,
+    k = 26,
+    under = (i, j) => {
+      const x = x0 + ((x1 - x0) * i) / n,
+        z = z0 + ((z1 - z0) * j) / k,
+        h = hill(x, z);
+      return [x, Math.abs(h) < 0.02 ? Y : h + 2 * Y, z];
+    };
+  for (const [a, b, c, d] of [
+    [-900, 900, z1, 900],
+    [-900, 900, -900, z0],
+    [-900, x0, z0, z1],
+    [x1, 900, z0, z1],
+  ])
+    ground.quad([a, Y, d], [b, Y, d], [b, Y, c], [a, Y, c]);
+  for (let i = 0; i < n; i++)
+    for (let j = 0; j < k; j++) {
+      const p = [under(i, j + 1), under(i + 1, j + 1), under(i + 1, j), under(i, j)];
+      ground.tri(p[0], p[1], p[2]).tri(p[0], p[2], p[3]);
+    }
   layer.group.add(ground.mesh(layer.mat));
 }
 

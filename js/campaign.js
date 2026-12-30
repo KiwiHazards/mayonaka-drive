@@ -70,6 +70,7 @@ import { CityRace } from './cityrace.js';
 import { OpenRace } from './openrace.js';
 import { DragRace } from './drag.js';
 import { Leap } from './leap.js';
+import { Crest } from './hills.js';
 import { LastTrain } from './train.js';
 import { Gymkhana } from './gymkhana.js';
 import { Rewind } from './rewind.js';
@@ -151,6 +152,7 @@ export class Campaign {
     this.manual = false;
     this.pace = 1; // how fast time passes: slower in the air of a bridge jump
     this.fast = null; // the drag race or the jump being driven (js/drag.js, js/leap.js)
+    this.crest = new Crest(); // the car over the crests downtown (js/hills.js)
     this.gym = null; // the gates of the stack gymkhana (js/gymkhana.js)
     this.train = null; // the line being raced, see js/train.js
     this.menu = null;
@@ -366,6 +368,7 @@ export class Campaign {
     if (!(this.mode === 'run' && this.cr)) this.rewind.clear(); // travel is for keeps; a race's recover is not
     this.body.place(s, lat, v);
     this.gutter.reset();
+    this.crest.rest();
     this.sync(0);
     rig.snap = true;
     this.police.clear();
@@ -1027,7 +1030,8 @@ export class Campaign {
     if (slip) ((pass = true), (hill = slip));
     const hide = this.hideouts?.near(); // a hiding place's lane, or something that fell: the walls there
     let c = this.E.S.di === DOWN && !door ? crossAt(this.road, b.s, 40) : null;
-    if (!c && !pass && !door && !hide) b.step(dt, inp, env);
+    if (this.E.S.di === DOWN) env.slope = this.path.slope(b.s); // the streets climb and fall: js/hills.js
+    if (!c && !pass && !door && !hide) this.roll(dt, inp, env);
     else {
       // near a crossing: our own walls, in steps as fine as the tyres', so no corner can be jumped
       const n = Math.ceil(dt / 0.006),
@@ -1038,9 +1042,9 @@ export class Campaign {
       env.half = 1e9;
       for (let k = 0; k < n; k++) {
         if (pass) env.slope = hill.grade(b.s, b.lat);
-        else env.slope = 0;
+        else env.slope = this.E.S.di === DOWN ? this.path.slope(b.s) : 0;
         env.flow = pass && hill === tower ? tower.flow(b.s) : 0;
-        b.step(dt / n, i, env);
+        this.roll(dt / n, i, env);
         if (this.E.S.di === PASS) this.gutter.step(b, dt / n, i, env.wet);
         shifted ||= b.shifted;
         const h = hide ? hide(b) : c ? this.walls(c) : this.door.near() ? tower.mouth(b, pass) : pass ? hill.walls(b) : b.hit;
@@ -1066,6 +1070,39 @@ export class Campaign {
       b.hit = hit;
       b.shifted = shifted;
     }
+  }
+  /** A step on the wheels, or through the air over a crest downtown (js/hills.js) */
+  roll(dt, inp, env) {
+    const b = this.body,
+      q = this.crest;
+    if (q.air) q.fly(b, dt, inp, env.half);
+    else b.step(dt, inp, env);
+    if (this.E.S.di === DOWN) q.landed ||= q.step(b, this.path, dt);
+    else if (q.h || q.vy) q.rest();
+  }
+  /** What is seen and felt of it */
+  crested(dt) {
+    const { S, rig, P, fx } = this.E,
+      b = this.body,
+      q = this.crest;
+    if (q.landed) {
+      q.landed = false;
+      const k = clamp(q.drop / 6, 0, 1);
+      if (q.t > 0.12) {
+        rig.shake = Math.max(rig.shake, 0.06 + 0.24 * k);
+        P.sfx?.(k > 0.3 ? 'hit' : 'scrape', 0.2 + 0.5 * k);
+        const m = this.E.hero().group.matrixWorld;
+        for (const x of [-0.7, 0.7]) {
+          const at = this.v3.set(x, 0.15, 1.4).applyMatrix4(m).clone();
+          fx.dust(at, 0.35 + 0.5 * k);
+          if (k > 0.35) fx.sparks(at, null, 8);
+        }
+      }
+      q.t = 0;
+    }
+    if (this.fast) return;
+    S.air = S.under = q.h;
+    S.nose = q.nose(b, this.path, dt);
   }
   /** At the mouth of a side road (js/turnoff.js): over to its metres, or back. Returns the road to go on with */
   turnOff(road) {
@@ -1239,6 +1276,7 @@ export class Campaign {
               );
     this.nosT = clamp((this.nosT || 0) + (b.burning ? dt * 7 : -dt * 3), 0, 1);
     S.nos = this.nosT;
+    this.crested(dt);
     S.rush = clamp((b.speed - 38) / 45, 0, 1) + this.nosT * 0.85;
     if (dt > 0 && (S.di >= DOWN || this.ramps.on)) this.lastG = null;
     else if (dt > 0) {

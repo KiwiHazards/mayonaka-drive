@@ -20,6 +20,7 @@ export function moments(rows) {
   const n = rows.length,
     out = { start: rows[0].t, end: rows[n - 1].t, finish: rows[n - 1].t, slide: null, pass: null, air: null, down: null, scores: [] };
   let go = null,
+    hop = null,
     most = 0,
     close = Infinity,
     before = [];
@@ -52,8 +53,10 @@ export function moments(rows) {
     before = at;
     if (k && r.td > rows[k - 1].td) out.down = r.t; // a takedown (js/takedown.js): not to be missed
     if (r.air) {
-      if (!out.air) out.air = [r.t, r.t];
-      else out.air[1] = r.t;
+      // in the air: the longest flight counts, the crests downtown give several (js/hills.js)
+      if (hop && r.t - hop[1] < 1) hop[1] = r.t;
+      else hop = [r.t, r.t];
+      if (hop[1] - hop[0] > 0.3 && (!out.air || hop[1] - hop[0] > out.air[1] - out.air[0])) out.air = hop;
     }
     out.scores.push(score);
   }
@@ -118,7 +121,7 @@ export function cut(rows, m, bar = 2) {
     // one stretch at one speed, in shots of two bars; what is left over goes to the last one
     split = (f, t, rate, again, as) => {
       const len = 2 * bar * rate;
-      for (let a = f; a < t - 0.05; ) {
+      for (let a = f; a < t - 0.05;) {
         const b = t - a < len * 1.5 ? t : a + len;
         shots.push({ t0: a, t1: b, rate, again, tag: as || tag(a, b) });
         a = b;

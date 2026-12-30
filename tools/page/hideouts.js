@@ -235,7 +235,7 @@ if (part === 'falls')
       go(T.road, from(25), T.side * 5.4, 16, dir);
       run(3);
       ok(`${T.id}: missed from the lane`, !k().down);
-      C.read = () => Object.assign(still(), { brake: 0, gas: 0.3 });
+      C.read = () => Object.assign(still(), { brake: 0, gas: 0.2 });
       go(T.road, from(5), hug, 5, dir);
       run(1.2);
       ok(`${T.id}: a gentle touch`, !k().down);

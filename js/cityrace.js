@@ -5,6 +5,7 @@
 // finish are decided by the loop's rules (campaign.js). The line and its limits are plain data and run in Node.
 import { clamp, lerp } from './kit.js';
 import { ROAD, WALL, streets, route } from './net.js';
+import { stand, hill } from './hills.js';
 import { turnArc, arcAt, onRoad, wrap, ease } from './goldghost.js';
 import { profile, accel } from './drive.js';
 import { HULL, box, collide } from './crash.js';
@@ -122,6 +123,10 @@ export function lineOf(legs) {
     p.h = atan2(b.x - a.x, a.z - b.z);
   });
   line.forEach((p, i) => (p.k = p.arc ? p.arc / RADIUS : wrap(line[min(N - 1, i + 1)].h - line[max(0, i - 1)].h) / 2));
+  // up and down the streets
+  line.forEach(
+    (p, i) => (p.g = (hill(line[min(N - 1, i + 1)].x, line[min(N - 1, i + 1)].z) - hill(line[max(0, i - 1)].x, line[max(0, i - 1)].z)) / 2),
+  );
   return { line, turns, map };
 }
 
@@ -208,7 +213,8 @@ export class CityRace {
     camp.rivals.forEach((r, i) => {
       const at = spot(slots[i].s, slots[i].lat),
         wet = camp.wet,
-        curve = x => line[min(line.length - 1, x)].k;
+        curve = x => line[min(line.length - 1, x)].k,
+        slope = x => line[min(line.length - 1, x)].g;
       r.city = {
         u: at.u,
         e: at.e,
@@ -221,8 +227,8 @@ export class CityRace {
         slip: 0,
         lift: 1,
         // the speed it aims at, and what its car could do there with a perfect driver
-        prof: profile(r.spec, curve, line.length, { skill: r.skill, wet, line: LINE }), // still under `most`
-        most: profile(r.spec, curve, line.length, { skill: 1, wet, line: 1 }),
+        prof: profile(r.spec, curve, line.length, { skill: r.skill, wet, line: LINE, slope }), // still under `most`
+        most: profile(r.spec, curve, line.length, { skill: 1, wet, line: 1, slope }),
       };
       r.gone = at.u - T.start;
       this.put(r);
@@ -401,8 +407,7 @@ export class CityRace {
       r.psi = c.h + clamp(atan2(c.ve, max(r.v, 5)), -0.25, 0.25) + c.spin + camp.takedown.angle(r);
       this.square(r);
       if (!vis) continue;
-      g.position.set(c.x, 0, c.z);
-      g.rotation.set(0, -r.psi, 0);
+      stand(g, c.x, c.z, r.psi);
       g.updateMatrixWorld(true);
       r.o.update({
         dt,
@@ -533,7 +538,7 @@ export class CityRace {
       const dv = want - r.v,
         a =
           dv > 0
-            ? min(dv / dt, r.most ? camp.shadow.pull(r) : max(0, accel(r.spec, max(0, r.v))) * min(1, r.pull))
+            ? min(dv / dt, (r.most ? camp.shadow.pull(r) : max(0, accel(r.spec, max(0, r.v))) * min(1, r.pull)) - 9.81 * line[floor(c.u)].g)
             : max(dv / dt, -r.spec.brake * 9.81);
       r.brake = a < -2.5 ? 1 : 0;
       r.v += a * dt;

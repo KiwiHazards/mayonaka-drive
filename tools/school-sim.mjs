@@ -2,6 +2,7 @@
 import { Campaign } from '../js/campaign.js';
 import { Body } from '../js/drive.js';
 import { Hook } from '../js/gutter.js';
+import { Crest } from '../js/hills.js';
 import { specOf } from '../js/career.js';
 import { HULL } from '../js/crash.js';
 import { ROAD, DOWN, RING, streets, courseOpen } from '../js/net.js';
@@ -26,6 +27,7 @@ export class Car {
       ramps: { on: false, hill: () => null, step: () => false },
       door: { near: () => null },
       gutter: new Hook(),
+      crest: new Crest(),
       hostiles: [],
       mode: 'roam',
       battle: {},
@@ -47,6 +49,7 @@ export class Car {
     b.nitro = b.spec.nitro;
     b.place(t.s, t.lat, t.v || 0, 0);
     this.c.gutter.reset();
+    this.c.crest.rest();
   }
   step(dt, inp) {
     const { c, b, S } = this,

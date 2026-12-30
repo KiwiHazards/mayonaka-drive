@@ -4,6 +4,7 @@
 import { clamp } from './kit.js';
 import { HALF, TUN } from './road.js';
 import { ROAD, JUNCTIONS, DOWN, signal, WALL, streets, armOpen } from './net.js';
+import { hill, stand } from './hills.js';
 import { DOOR, AT, WAY } from './garageroad.js';
 import { hull, box, collide } from './crash.js';
 import { giveWay, crossing } from './siren.js';
@@ -232,7 +233,7 @@ function watch(camp) {
     me.ez = cam.position.z;
     me.lx = -e[8] / k;
     me.lz = -e[10] / k;
-    me.high = cam.position.y > 14;
+    me.high = cam.position.y - hill(me.ex, me.ez) > 14;
   } else {
     me.ex = me.x;
     me.ez = me.z;
@@ -766,8 +767,7 @@ function pose(t, dt, camp) {
   const c = t.cs,
     g = t.o.group,
     side = c.arc ? c.vo : t.vl * t.dir;
-  g.position.set(c.x, 0, c.z);
-  g.rotation.set(0, -c.h - t.yaw - Math.atan2(side, max(6, abs(t.v))), 0);
+  stand(g, c.x, c.z, c.h + t.yaw + Math.atan2(side, max(6, abs(t.v))));
   look.dt = dt;
   look.speed = abs(t.v);
   look.brake = t.brake;

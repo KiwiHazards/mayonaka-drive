@@ -716,9 +716,11 @@ const mirrored = () =>
         ? 1 - clamp(Math.abs(D.path.y(S.s)) / 0.5, 0, 1)
         : D.mirror
           ? D.mirror(S.s)
-          : D.path.hs
-            ? 1 - clamp((S.s - 158) / 24, 0, 1)
-            : 1;
+          : S.di === DOWN
+            ? clamp(1 + D.path.y(S.s) / 0.8, 0, 1) // the road's own shader takes it away where it climbs
+            : D.path.hs
+              ? 1 - clamp((S.s - 158) / 24, 0, 1)
+              : 1;
 const tmpV = new THREE.Vector3(),
   info = {},
   roads = [];

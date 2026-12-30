@@ -166,6 +166,9 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/places.mjs`, `tools/net.mjs`, `tools/ramps.mjs` | Now also: both mouths of the skyline driven over at random, its tunnels, its level crossing with made-up cars, the length of the large loop both ways; its tunnel on the map passes under the Wangan line once and square; routes over it counted with the mountain's |
 | `TRACE=1 W=480 H=270 tools/page.mjs OUT page/frames.js LEGS=all TIMES=3 PACE=none\|task\|draw\|real SPEED=40 HEAPS=1`, `tools/gctable.mjs` | What stops the game on the way from one place to the next: 18 stretches, each through its change of world. The longest frame and what was done in it, what is left to clear up, whether the place stood in time; with `TRACE=1` the browser's collections on each stretch and what they spent their time on. Give all the arguments. About a minute a round |
 | `tools/page/geometry.js ONLY=all\|city\|tama+shonan` | Every mesh of every place of the big map, the city with its slip roads and the old pass as sums over its bits, written to `OUT-meshes.png` (a text file). Run it on two builds and compare with `cmp`: for any change to how things are built that must not change what is built |
+| `tools/downhills.mjs` (`TABLE=1`) | Hills downtown: crossings level and at one height, tunnels, railway, slip roads, the ground between the streets, every crest at 100 to 260 km/h with every car, three step sizes, a slide over a crest (Node, exits with 1) |
+| `tools/page/downhills.js PART=ride\|cost\|shots ONLY=all SEED=1` | The hills in the game. ride: every hill both ways at 60, 145 and 200 km/h, place, air, cameras and traffic against the ground. cost: draw calls and triangles along them. shots: 35 stills by name (`ONLY=05-side+34-autumn`; also `TOUCH=1 W=390 H=844`). Give all three arguments every time |
+| `tools/page/rewind.js PART=exact ONLY=hill` | Now also: a rewind over a crest, in the air |
 | `tools/sheet.py`, `tools/diff.py` | Contact sheet, image difference |
 
 A headless browser renders at about 1 fps, so fades and countdowns take many real seconds: wait for state, never for time, or step the campaign by hand with `camp().update(1/60)`. `?dev` in the URL turns the loop off. It cannot judge real frame rate, sound or handling feel: say so instead of guessing.
@@ -397,6 +400,8 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 | js/turnoff.js | Now also `round` (radius of the corners), `level` (metres level before the climb), `flip` (metres grow towards the mouth), `swing` (chase and far camera may stand over the mouth); `across`, `place`, `reach`, `frame`, `clear`, `bars` |
 | js/mason.js | `Mason` and `Yard`: a `Mesher` and `Chunks` (js/kit.js) for places built while driving, straight into typed arrays that are used again; `Sheet`: the same for land and stone walls; `tidy`. All far places use them; the city still uses `Mesher` |
 | js/districts/ramps.js | Now also `carving` and `hollowing`: `carve` and `hollow` a little at a time (generators) |
+| js/hills.js | Downtown's hills as data and maths (Node too): `HILLS` (knots per street), `hill(x, z)` the ground anywhere in the city, `stand(g, x, z, h)` a car on it, `bumpy`, `level` (builds the city as if it were flat), `Crest` (`camp.crest`: a car that leaves the road) |
+| js/districts/grid.js | Now also `Lifted`, the `Mesher` of downtown: a house stands level, what stands out from it below 2.6 m follows the slope, the street layer (`soft`) follows it point by point |
 
 ## Things that bite
 - Menu colours: write `var(--ui-row, #2b2340)` in the menu CSS, not the bare colour: styles/city.css sets them for `.cm[data-look]`, and a new screen gets them by itself.
@@ -807,6 +812,15 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 - js/lod.js works in arrays it uses again (`scratch`): they are valid only until the next `yield`. `parts` without a fourth argument gives an array of its own.
 - `land` in js/districts/tama-land.js is asked hundreds of thousands of times: it hands numbers on in `V`, not as arguments, because each one handed over was garbage.
 - Under `?dev` only one district of the ring stands at the start, and the others are built when somebody first goes there: 4 to 5 s for Shinjuku. The game builds all of them behind the loading screen. A page test that measures time enters 0, 1 and 2 first and then calls `startCampaign`.
+- Downtown is still drawn as if flat, with y counted from the ground, and lifted by `makeLayer`. A mesh that is not made there, or is placed later, adds `hill(x, z)` itself, or takes `path.pos`, `frame` or `faceRoad`, which have it. `y = 0` is no longer the street.
+- Something broad that stands level on a slope floats at its lower side: give it a foot (js/wanted-world.js does).
+- `Path.pos` of a downtown street asks `path.ground` beyond 12 m to the side: there the ground is another street's too.
+- A new hill must keep 20 m level at each crossing, 300 m at the tunnels and level road under the railway: `tools/downhills.mjs` says so.
+- `Crest`'s numbers are on Rewind's tape (`FLIGHT`): a new field that changes the drive goes there.
+- A change to `HILLS` moves the ideal times of downtown events, and the gold ghosts: compare the times, then run `tools/ghost.mjs`.
+- `hide` in js/districts/grid.js looks wider to the side from up on the hill: after raising one run `tools/hide.mjs`.
+- A film shows only the longest flight slowly (js/director.js): the crests give several short ones.
+- There is no rewind across the end of Hakusan-dori into its slip road (as before): a test that drives there says "worst 800000 mm".
 - A placeholder cars file (cars-stub.js) and districts/stub.js document the interfaces; 2d-prototype/ is the first version, kept for reference.
 
 ## Saving usage

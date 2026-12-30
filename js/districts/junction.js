@@ -1,6 +1,7 @@
 // Downtown's ground (carriageways, junction boxes, kerbs, pavements, paint) and the traffic signals that show phase().
 import { THREE, U, GLSL, GROUND, Mesher, V3, lin, nightMaterial, glowMaterial } from '../kit.js';
 import { TUN } from '../road.js';
+import { hill, bumpy } from '../hills.js';
 import { BOX, SET, CELL, phase } from './grid.js';
 import { DOOR, WAY, SPLAY } from '../garageroad.js';
 
@@ -57,7 +58,7 @@ ${GROUND}
       vec3 rn=vec3((n2-.5)*.05,1.,(vnoise(w.yx*2.7+9.)-.5)*.05); if(uRain>.05&&inTun<.5&&dist<60.){ for(int k=0;k<2;k++){ vec2 q=w*(1.5+float(k)*.7)+float(k)*4.7,id=floor(q),f=fract(q)-.5; float t=fract(uTime*1.5+h21(id)),r=length(f+.3*(vec2(h21(id+2.),h21(id+5.))-.5)); float wv=sin((r-t*.45)*48.)*smoothstep(.09,0.,abs(r-t*.45))*(1.-t)*uRain; rn.xz+=normalize(f+1e-3)*wv*.22; } }
       vec3 spec,l=mix(uAmb[1],uAmb[0],.9)*(1.-.7*uTun)+uMoonCol*.6*(1.-uTun)+lampLight(vP,N,V,.35,spec)+headLight(vP,N)*1.25; alb*=1.-.35*wet*(1.-snow); if(snow>0.) l/=1.+.55*snow*max(l.r,max(l.g,l.b)); vec3 col=alb*l+sg;
       vec4 rp=uReflMat*vec4(vP,1.); vec2 ru=rp.xy/rp.w; float cosv=max(dot(V,N),0.),fr=pow(1.-cosv,3.2); float rough=mix(1.,.16,pud)*(1.-.35*uRain)*(1.-.3*uStorm); vec3 rc=vec3(0.); float tw=0.; float dn=h21(gl_FragCoord.xy+fract(uTime)*17.);
-      ru+=vec2(rn.x*.55,rn.z*.8)*rough*min(1.,9./dist+.25); for(int i=0;i<9;i++){ float t=(float(i)+dn)/9.*2.-1.; float wt=1.-abs(t)*.75; vec2 o=vec2((h21(vec2(float(i),dn))-.5)*.006,t*.085)*rough; rc+=min(texture2D(uRefl,clamp(ru+o,.001,.999)).rgb,vec3(9.))*wt; tw+=wt; } rc/=tw; if(uRefOn<.5) rc=fogCol(vec3(R.x,-R.y,R.z))*.8;
+      ru+=vec2(rn.x*.55,rn.z*.8)*rough*min(1.,9./dist+.25); for(int i=0;i<9;i++){ float t=(float(i)+dn)/9.*2.-1.; float wt=1.-abs(t)*.75; vec2 o=vec2((h21(vec2(float(i),dn))-.5)*.006,t*.085)*rough; rc+=min(texture2D(uRefl,clamp(ru+o,.001,.999)).rgb,vec3(9.))*wt; tw+=wt; } rc/=tw; float lev=uRefOn*(1.-smoothstep(.04,.45,abs(vP.y))); if(lev<1.) rc=mix(fogCol(vec3(R.x,-R.y,R.z))*.8,rc,lev);
       float k=(.085+.9*fr)*wet*mix(.72,1.12,pud)*(1.-walk*.6)*(1.-.35*clamp(paint,0.,1.))*(1.+metal*.6)*(1.-.9*snow); col+=rc*k*vec3(.95,.97,1.08); col+=spec*alb*2.5*wet*(1.-.8*snow);
       col=mix(col,fogCol(R),fogAmt(dist,0.)*.9); gl_FragColor=vec4(col,1.); }`,
   });
@@ -75,7 +76,7 @@ function soil() {
       if (!c) cells.set(key, (c = { p: [], u: [], j: [], k: [], i: [] }));
       const n = c.p.length / 3;
       for (const [x, z, y = 0, lat = 0, s = 0, d0 = 999, d1 = 999, b0 = 0, b1 = 0, type = 1, tun = 0] of pts) {
-        c.p.push(x, y, z);
+        c.p.push(x, y + hill(x, z), z); // the streets climb and fall: js/hills.js
         c.u.push(lat, s);
         c.j.push(d0, d1, b0, b1);
         c.k.push(type, tun);
@@ -137,7 +138,7 @@ function cuts(r, a, b, extra = []) {
   for (let i = 0; i + 1 < list.length; i++) {
     const [p, q] = [list[i], list[i + 1]],
       curved = r.gated && (p < TUN + 60 || q > L - TUN - 60),
-      n = Math.ceil((q - p) / (curved ? 4 : 30));
+      n = Math.ceil((q - p) / (curved ? 4 : bumpy(r.id, p, q) ? 3 : 30));
     for (let k = 1; k <= n; k++) out.push(p + ((q - p) * k) / n);
   }
   return out;
@@ -306,9 +307,13 @@ export function buildSignals(layer, grid, plate) {
   lens.quad([-0.15, -0.15, 0], [0.15, -0.15, 0], [0.15, 0.15, 0], [-0.15, 0.15, 0]);
   const halo = new Mesher().set('#ffffff', 0.5, 0, 1);
   halo.quad([-0.85, -0.85, 0.08], [0.85, -0.85, 0.08], [0.85, 0.85, 0.08], [-0.85, 0.85, 0.08]);
+  const up = new THREE.Matrix4();
   const make = (mesher, mat, order) => {
     const o = new THREE.InstancedMesh(mesher.build(), mat, lamps.length);
-    lamps.forEach((l, i) => o.setMatrixAt(i, l.m));
+    lamps.forEach((l, i) => {
+      up.copy(l.m).elements[13] += hill(l.m.elements[12], l.m.elements[14]);
+      o.setMatrixAt(i, up);
+    });
     o.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(lamps.length * 3), 3);
     o.computeBoundingSphere();
     o.renderOrder = order;

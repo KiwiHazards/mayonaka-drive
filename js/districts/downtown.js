@@ -9,6 +9,7 @@ import { buildFork } from './forks.js';
 import { buildShops } from './quarters/shops.js';
 import { buildAvenue } from './avenue.js';
 import { aside } from '../seasons.js';
+import { hill, level } from '../hills.js';
 
 const DEF = { ...LOOK, road: 'City centre', moon: [-0.5, 0.42, -0.76] };
 
@@ -31,12 +32,15 @@ function lampGrid(lights, size = 50) {
   };
 }
 
-export default function buildDowntown() {
+/** Everything is placed as if the city were level, and lifted on to its hills point by point as it is drawn (js/hills.js, Lifted in grid.js) */
+export default () => level(build);
+
+function build() {
   const group = new THREE.Group(),
     mid = new THREE.Group(), // main.js hides a centre barrier here: downtown has none
     grid = makeGrid(),
     lights = [],
-    layers = [makeLayer(lights, { atlas: 2048, seed: 539 }), makeLayer(lights, { atlas: 2048, seed: 462 })],
+    layers = [makeLayer(lights, { atlas: 2048, seed: 539, soft: true }), makeLayer(lights, { atlas: 2048, seed: 462 })],
     streets = buildStreets(layers[0], grid),
     blocks = buildBlocks(layers[1], grid.BLOCKS, grid),
     shops = buildShops(lights);
@@ -50,6 +54,7 @@ export default function buildDowntown() {
     mid,
     def: DEF,
     path: ROAD.hibiya.path,
+    ground: hill, // for smoke, tyre marks and light on the road
     group,
     low: layers[0].group, // the street level: the roof meet leaves it out
     trees: avenue.group,

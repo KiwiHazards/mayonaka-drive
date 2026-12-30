@@ -4,6 +4,8 @@ import { jimbocho } from './quarters/jimbocho.js';
 import { akihabara } from './quarters/akihabara.js';
 import { shimbashi } from './quarters/shimbashi.js';
 import { ginza } from './quarters/ginza.js';
+import { hill } from '../hills.js';
+import { Lifted } from './grid.js';
 import * as K from './quarters/common.js';
 import { VIA } from './viaduct.js';
 import { shopSpans } from './quarters/shoplots.js';
@@ -30,7 +32,7 @@ export function buildBlocks(layer, blocks, grid) {
     const i = Math.floor(x / CELL),
       k = Math.floor(z / CELL),
       key = i * 1000 + k;
-    if (!fine.has(key)) fine.set(key, { m: new Mesher(), x: (i + 0.5) * CELL, z: (k + 0.5) * CELL });
+    if (!fine.has(key)) fine.set(key, { m: new Lifted(), x: (i + 0.5) * CELL, z: (k + 0.5) * CELL });
     return fine.get(key).m;
   };
   const M = new THREE.Matrix4(),
@@ -39,6 +41,9 @@ export function buildBlocks(layer, blocks, grid) {
   function context(x, z, ry, w, D, shift = 0, gone = false, y = Y) {
     M.makeRotationY(ry).setPosition(x, y, z);
     const world = M.clone(),
+      // on a slope a house stands between the middle and the high end of its front, on a base of stone down to the low end
+      ends = [-0.5, 0, 0.5].map(k => hill(x + Math.cos(ry) * w * k, z - Math.sin(ry) * w * k)),
+      up = (ends[1] + Math.max(...ends)) / 2,
       c = {
         w,
         D,
@@ -56,13 +61,16 @@ export function buildBlocks(layer, blocks, grid) {
         steam(lx, ly, lz, s = 1) {
           v.set(lx, ly, lz).applyMatrix4(c.m.M);
           const k = r();
-          if (!gone) steam.push([v.x, v.y, v.z, s, k]);
+          if (!gone) steam.push([v.x, v.y + up, v.z, s, k]);
         },
         spin(lx, ly, lz, s = 1) {
           v.set(lx, ly, lz).applyMatrix4(c.m.M);
-          if (!gone) spins.push([v.x, v.y, v.z, s]);
+          if (!gone) spins.push([v.x, v.y + up, v.z, s]);
         },
       };
+    if (!gone) for (const q of [c.m, c.d, c.g]) q.stand(up);
+    const deep = up - Math.min(...ends);
+    if (!gone && deep > 0.05) c.m.set('#3a363e', 0.05).box(0, -deep - 0.4, -D / 2 - 0.02, w, deep + 0.4, D, 'td');
     return c;
   }
 
@@ -139,7 +147,18 @@ export function buildBlocks(layer, blocks, grid) {
     }
     // ground, and the taller buildings behind the front row
     const g = layer.solid(cx, cz).at(new THREE.Matrix4());
-    const floor = (x0, z0, x1, z1, y = Y - 0.005) => g.quad([x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0]);
+    const floor = (x0, z0, x1, z1, y = Y - 0.005) => {
+      const n = Math.ceil((x1 - x0) / 8),
+        k = Math.ceil((z1 - z0) / 8),
+        X = i => x0 + ((x1 - x0) * i) / n,
+        Z = i => z0 + ((z1 - z0) * i) / k;
+      let steep = false;
+      for (let i = 0; i <= n && !steep; i++) for (let q = 0; q <= k && !steep; q++) steep = Math.abs(hill(X(i), Z(q))) > 0.03;
+      if (!steep) return g.stand(0).quad([x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0]);
+      g.stand(null);
+      for (let i = 0; i < n; i++)
+        for (let q = 0; q < k; q++) g.quad([X(i), y, Z(q + 1)], [X(i + 1), y, Z(q + 1)], [X(i + 1), y, Z(q)], [X(i), y, Z(q)]);
+    };
     g.set('#24202a', 0.02);
     if (b.x0 < AT.x && b.x1 > AT.x - 40 && b.z0 < AT.z && b.z1 > AT.z) {
       // lower under the ramp of the parking garage
@@ -172,6 +191,7 @@ export function buildBlocks(layer, blocks, grid) {
           w = sx - 1.5 - r() * 3,
           d = sz - 1.5 - r() * 3,
           wall = pick(r, Q.mid.walls);
+        m.stand?.(Math.min(...[-1, 1].flatMap(a => [-1, 1].map(b => hill(x + (a * w) / 2, z + (b * d) / 2)))));
         // bare flat roofs, no parapets: these are only seen over the front row
         const block = (x, y, z, w, h, d, bright) => {
           m.building(x, y, z, w, h, d, { wall, style: Q.mid.style, seed: r(), bright, skip: 't' });
