@@ -539,7 +539,9 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 - A sixth entry of `ISLE` (js/wangan.js) would be a low wall between the two ways on the bridges; it was taken out, because the lines of js/leadline.js know no wall in the middle of a road. js/fartraffic.js `gate` takes only blocks shorter than 60 m for a toll gate.
 - A slip road's site may ask for `lane` (metres it runs beside the others, 45) and `taper` (metres it opens over, 55) and name its own `boards`: the Wangan's exit has `lane: 0, taper: 50` because nothing longer fits between the gate at 2070 and the cat at 2245. Something new on the bay's kerb between 2073 and 2243 clashes with it: `tools/zones.mjs` and `tools/cats.mjs` say so.
 - Its near board stands behind the drift zone's finish gate (s 2088): in front of it, it hid the gate's own board.
-- `tools/leadline.mjs` depends on its seed: with some (2 and 3 before the Wangan, 1 since) a line or two comes closer than half a car to an edge. Not put right.
+- `leadOn` (js/leadline.js) looks up to 19 places ahead along the way for an edge or a corner it has to turn in for, in both directions. On a slip road the way changes roads, and `off`, `dl` and `dr` are measured from the middle of another road from there on: compare them over a change of `leg` only after shifting them.
+- The lines know the islands of a toll gate only where a turn begins (`createTurn`, `blocks` of a far road). Run `tools/leadline.mjs` with several seeds after a change there: one seed can miss a fault.
+- From the slip road onto the Wangan `route` goes on 60 m past the join before it doubles back (the stop with `round` in js/net.js): a turn at the tip of the slip road left a break of 25 m in the line.
 - Events of a far place stand before the cars' own events (`only`), which must be last in `EVENTS` (tools/car.mjs).
 - The slip road's covered bend has a radius of 90 m: an automatic driver takes it at 27 m/s or less, and the tunnel home at 40.
 - The planes' height is given over the road at s 3900; nothing taller than a lamp post may stand under their way down (lat 3600 to −640 there).

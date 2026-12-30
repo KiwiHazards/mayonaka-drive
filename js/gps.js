@@ -518,7 +518,10 @@ export function createGps(kit) {
       left = Math.max(0, r.len - nav_.done),
       turn = r.turns.find(t => t.at > nav_.done - 8);
     // route() turns round at a junction as two turns at one place
-    const uturn = turn && r.turns.some(t => t !== turn && Math.abs(t.at - turn.at) < 1);
+    const uturn = turn && r.turns.some(t => t !== turn && Math.abs(t.at - turn.at) < 1),
+      // or on the open road, where a slip road comes out the wrong way
+      next = nav_.base ? r.legs.findIndex((l, i) => i > nav_.i && l.road === r.legs[i - 1].road) : -1,
+      double = next > 0 && !(turn && turn.at < nav_.base[next] - 1);
     let arrow = 'straight',
       what = 'Head to',
       name = to.name,
@@ -533,6 +536,11 @@ export function createGps(kit) {
       dist = Math.max(0, turn.at - nav_.done);
       arrow = 'back';
       what = 'Turn round at the junction';
+      name = jp = '';
+    } else if (double) {
+      dist = Math.max(0, nav_.base[next] - nav_.done);
+      arrow = 'back';
+      what = 'Turn round';
       name = jp = '';
     } else if (turn) {
       dist = Math.max(0, turn.at - nav_.done);

@@ -16,6 +16,26 @@ Newest part: lessons and How to play, a clean screen while driving, the race map
 
 
 
+## The line from the car's nose (30 December 2026, not in `main`)
+`tools/leadline.mjs` passed or failed by its seed: a few lines in 1700 came closer than half a car to an edge, up to 5 m over.
+It passes with seeds 1 to 5 now. The test and its limits are as they were.
+- **What was wrong** in `leadOn` (js/leadline.js): it looked only a few metres ahead for a narrowing road or a corner, and only when
+  driving the way's direction; at the change from one road to another on a slip road it compared edges measured from two different
+  middles; and near the end of a turn it could switch sides at every step.
+- **Now** it looks up to 19 places ahead in both directions, turns in as sharply as the corner needs, shifts the edges at a change
+  of road, and a point put back inside the edge no longer makes a step too long. A line takes less time than before.
+- A turn is no longer begun towards an edge the nose already touches, nor into the islands of the Wangan's toll gate.
+- Crossways in the lane of an exit, just before the tip where it leaves and with the nose past it, the line goes round the other way
+  over the road (`blind`): forwards there is no way past the tip.
+- **Route:** back to the city from the slip road onto the Wangan (js/net.js) goes 60 m past the join and turns round there. It
+  turned at the tip of the slip road before, with 25 m missing in the line. The card says "Turn round" with its distance (js/gps.js).
+- Open: a car set down at speed right in front of a toll island can still be led against it, as before. Deep in the lane of an exit, in
+  the last few metres before the tip, only reversing or the exit itself helps, and the line still cuts the tip: 421 of 14,336 places
+  tried right there, 2,060 before. With 24 other seeds of the random places three lines in about 41,000 were 2 to 4 cm over the limit.
+- `tools/line.mjs` ends with 1 wrong, `inazuma1 lane guide, gekko` (3.06 m outside at 1178): the same figure on `main` before this.
+  That event is for the Inazuma alone, and the fault is not in js/leadline.js. Left as it is.
+- Not judged: how the line looks and feels to a person driving.
+
 ## Hot pursuit races (task 54 part C, in `main` and so on the website since 30 December 2026)
 Six races that the police join, chapters 2 to 5, never needed for the story: Uninvited 招かれざる客, Dark at the kerb 路肩の影,
 Rain check 雨の検問, The narrow side 狭い方へ, All cars, all wards 全車緊急 and Shiosai run 潮騒ラン (two laps in the rain, heat five,
@@ -663,7 +683,7 @@ Four, free roam only, each 372 to 421 m with 12 m of height, at most 6.6 % steep
 
 Open:
 - A crash into the tip of the barrier can push the car up to about 2 m in one step.
-- Where you have to turn round on a slip road (8.4 m wide) the line on the road can shift up to 3 m from one frame to the next. `tools/leadline.mjs` allows 3 m there, 1.2 m elsewhere. With other seeds a few lines in 1700 still cut an edge; main has some of those too.
+- Where you have to turn round on a slip road (8.4 m wide) the line on the road shifted up to 3 m from one frame to the next. Since 30 December 2026 it is about 1 m at most (see The line from the car's nose); `tools/leadline.mjs` still allows 3 m there.
 - Rivals in highway battles do not follow: the battle ends when you take an exit.
 - Not tried on a phone.
 - `where` still gives a place to an entry's car past the end of the city's half of the road. Only cars you have passed driving an entry the wrong way get there, behind you in the bend; not seen in a picture.

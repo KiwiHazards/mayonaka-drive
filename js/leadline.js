@@ -27,7 +27,7 @@ export const createPath = size => ({
 // ---------------------------------------------------------------- the way, looked up between its places
 // A way: {n, x, z, h, u, off, dl, dr}. h: heading, without jumps. u: metres along it. off: how far right of the middle of the road it lies,
 // dl and dr: the edges, measured the same way (null: no edges).
-const g = { slant: 0, x: 0, z: 0, h: 0, k: 0, off: 0, lo: 0, hi: 0, gap: 1 };
+const g = { slant: 0, x: 0, u: 0, z: 0, h: 0, k: 0, off: 0, lo: 0, hi: 0, gap: 1 };
 function look(W, m) {
   const i = clamp(floor(m), 0, W.n - 2),
     f = m - i,
@@ -38,10 +38,11 @@ function look(W, m) {
   g.z = W.z[i] + (W.z[i + 1] - W.z[i]) * f;
   g.h = W.h[i] + (W.h[i + 1] - W.h[i]) * c;
   g.gap = max(0.2, W.u[i + 1] - W.u[i]);
+  g.u = W.u[i] + f * g.gap;
   g.k = f < 0 || f > 1 ? 0 : (W.h[b] - W.h[a]) / max(0.5, W.u[b] - W.u[a]);
   if (W.dl) {
     g.off = W.off[i] + (W.off[i + 1] - W.off[i]) * c;
-    g.slant = clamp((W.off[i + 1] - W.off[i]) / g.gap, -0.5, 0.5);
+    g.slant = W.leg[i] === W.leg[i + 1] ? clamp((W.off[i + 1] - W.off[i]) / g.gap, -0.5, 0.5) : 0;
     g.lo = W.dl[i] + (W.dl[i + 1] - W.dl[i]) * c;
     g.hi = W.dr[i] + (W.dr[i + 1] - W.dr[i]) * c;
   }
@@ -89,7 +90,8 @@ export function leadOn(W, m, x, z, h, o, P) {
     out = side !== 0 && o.ahead > 0,
     run = 0,
     u = 0,
-    n = 0;
+    n = 0,
+    q = 0; // how far the last step was put back from over the edge
   const y0 = g.off + e;
   for (; n < size && u < o.len; n++) {
     P.x[n] = x;
@@ -113,28 +115,47 @@ export function leadOn(W, m, x, z, h, o, P) {
     } else {
       to = -clamp(atan(e / (4 * calm)), -1, 1);
       k = (to - th) / calm;
-      if (W.dl && abs(th) < 1.6)
-        // where the road narrows or a corner stands out: past it in time
-        for (let j = 3; j < 13; j += 3) {
-          const i = clamp(floor(m + j), 0, W.n - 1),
-            over = e > 0 ? e - max(0, W.dr[i] - W.off[i] - 0.2) : e - min(0, W.dl[i] - W.off[i] + 0.2);
-          if (over * e <= 0) continue;
-          const by = -clamp(atan(over / (j * 0.8)), -1, 1);
-          if (abs(by) > abs(to)) ((to = by), (k = (to - th) / min(calm, 2.5)));
-        }
     }
-    const most = max(1 / R, 1.4 * near);
+    let most = max(1 / R, 1.4 * near);
+    if (W.dl && (out ? c < -0.2 : c > 0.2 && abs(th) < 1.6)) {
+      // where the road narrows or a corner stands out: past it in time, whichever way he drives along it
+      const go = sign(c),
+        lean = go > 0 ? th : wrap(PI * sign(th) - th); // to the right of straight on
+      let aim = go > 0 ? to : wrap(-PI * side - to),
+        hard = 0; // how sharply he has to turn for it
+      const here = max(0, e > 0 ? e - g.hi + g.off : g.lo - g.off - e) + 0.1; // over the edge already: no corner, see below
+      for (let j = 1; j < 20; j++) {
+        const i = floor(m) + j * go + (go > 0 ? 0 : 1);
+        if (i < 0 || i >= W.n) break;
+        const d = max(1.5, abs(W.u[i] - g.u));
+        if (out && d > o.ahead - run) break; // he turns before that
+        const over = e > 0 ? e - max(0, W.dr[i] - W.off[i] - 0.1) : e - min(0, W.dl[i] - W.off[i] + 0.1);
+        if (over * e <= 0) continue;
+        const by = -atan(over / (0.8 * d)),
+          s = -sign(e);
+        if (by * s > aim * s) aim = by;
+        if (by * s > lean * s) hard = max(hard, ((2 * abs(by - lean)) / d) * ease((abs(over) - here - 0.1) / 0.6));
+      }
+      const want = go > 0 ? aim : -PI * side - aim;
+      if (abs(want - to) > 1e-9) {
+        to = want;
+        k = (to - th) / min(calm, 2.5);
+        if (hard > most) ((most = min(1 / rmin, hard)), (k = sign(to - th) * most));
+      }
+    }
     k = clamp(k + with_, -most, most) - with_;
-    const tw = th + g.slant, // the heading against the edges
+    const tw = th + g.slant / max(1, 1 - g.k * e), // the heading against the edges (on the outside of a bend the way passes more slowly)
       sw = sin(tw),
       cw = cos(tw);
     if (W.dl && abs(sw) > 0.01) {
       // the edge it runs towards: as tight as it takes to be along it in time
       const y = g.off + e,
         i = clamp(floor(m + 8 * c), 0, W.n - 1), // and what comes of it a few metres on
-        room = max(0.22, sw > 0 ? min(g.hi, max(W.dr[i], W.off[i])) - y : y - max(g.lo, min(W.dl[i], W.off[i]))) - 0.1,
-        dir = out || abs(th) < 1.2 ? -sign(cw * sw) : sign(to - th) || 1, // driving on: back along the edge the short way
-        need = min(1 / rmin, (dir * sw > 0 ? 1 + cw : 1 - cw) / room),
+        on = W.leg[i] === W.leg[clamp(floor(m), 0, W.n - 1)] ? 0 : W.off[i] - g.off, // another road has another middle
+        room = max(0.22, sw > 0 ? min(g.hi, max(W.dr[i], W.off[i]) - on) - y : y - max(g.lo, min(W.dl[i], W.off[i]) - on)) - 0.1,
+        dir = out ? -sign(cw * sw) : abs(th) < 1.2 ? -sign(sw) : sign(to - th) || 1, // driving on: back along the edge the short way
+        past = sw > 0 ? y - g.hi : g.lo - y, // over it already: no further than he must
+        need = min(1 / rmin, max((dir * sw > 0 ? 1 + cw : 1 - cw) / room, abs(sw) * clamp(3 * past - 0.3, 0, 2.2))),
         // no hurry while a wide curve would still do, and none beside a way that runs along the edge itself
         soon = ease(need * R * 1.6) * max(ease((abs(th) - 0.4) / 0.4), e * sw > 0 ? ease((abs(e) - 0.3) / 0.7) : 0),
         least = need - ((1 - soon) * 3) / R;
@@ -142,7 +163,7 @@ export function leadOn(W, m, x, z, h, o, P) {
     }
     k += with_;
     // (finer where the turn is a tight fit: the hook must not depend on where the steps fall)
-    let ds = min(W.dl && side && u < 40 && g.hi - g.lo < 2 * R ? 0.25 : step, 0.24 / max(1e-6, abs(k)));
+    let ds = min(W.dl && side && u < 40 && g.hi - g.lo < 2 * R ? 0.25 : q ? 0.94 * step : step, 0.24 / max(1e-6, abs(k)));
     if (out) ds = min(ds, max(0.01, (o.ahead - run) / max(0.2, -c)));
     x += sin(h + (k * ds) / 2) * ds;
     z -= cos(h + (k * ds) / 2) * ds;
@@ -152,8 +173,9 @@ export function leadOn(W, m, x, z, h, o, P) {
     m = beside(W, m, x, z);
     if (W.dl && u > 2) {
       // over the edge all the same (the road narrows, a corner): gently back along it
-      const y = g.off + (x - g.x) * cos(g.h) + (z - g.z) * sin(g.h),
-        q = clamp(g.lo - y, 0, 0.15 * ds) - clamp(y - g.hi, 0, 0.15 * ds);
+      const y = g.off + (x - g.x) * cos(g.h) + (z - g.z) * sin(g.h);
+      const far = min(0.15 * ds, max(0, 0.98 - ds)); // no two points a metre apart
+      q = clamp(g.lo - y, 0, far) - clamp(y - g.hi, 0, far);
       x += cos(g.h) * q;
       z += sin(g.h) * q;
     }
@@ -188,12 +210,26 @@ export function leadOn(W, m, x, z, h, o, P) {
 // ---------------------------------------------------------------- turning round
 const AGAINST = 2, // facing this far away from the way, in radians, you have to turn round
   DONE = 1.05; // and until this little is left the turn goes on
+/** Crossways in the lane of an exit, right before the tip where it leaves, the nose past it already: nobody gets round that forwards.
+ *  Is it so, and is there room to go round the other way, over the road? */
+function blind(R, car, dir, rel) {
+  const a = abs(rel);
+  if (a < 1.2 || a > AGAINST) return false;
+  const out = sign(rel) * dir, // the side the nose points to
+    s = car.s + dir * NOSE * cos(rel),
+    y = car.lat * out + NOSE * sin(a),
+    room = edge(R, s, out) - CAR - y;
+  if (room < ROUND * (1 + cos(a))) return false;
+  for (let d = 1; d < ROUND; d++) if (edge(R, s + dir * d, out) - CAR < y) return true;
+  return false;
+}
 /** Keeps one turn: on, side (1 right, -1 left as the car goes), ahead (metres from the nose to where it begins), left (radians still to turn).
  *  update() may be called more than once a frame: only the car's own movement counts. */
 export function createTurn() {
   let road = null,
     way = 0,
-    was = 0;
+    was = 0,
+    loop = false; // the long way round, past facing the wrong way
   const T = { on: false, side: 0, ahead: 0, start: 0, left: 0, fed: false, update, off }; // fed: whoever draws the road has updated it this frame
   function off() {
     T.on = false;
@@ -217,11 +253,18 @@ export function createTurn() {
       right = edge(R, car.s, go) - y,
       left = edge(R, car.s, -go) + y,
       fresh = !T.on;
-    if (fresh) {
+    if (fresh) loop = blind(R, car, dir, rel);
+    if (loop && fresh) {
+      T.on = true;
+      T.side = sign(rel);
+    } else if (fresh) {
       if (abs(rel) < AGAINST) return ((was = car.s), (T.side = 0), (T.ahead = T.start = 0), T);
       T.on = true;
       // over the oncoming lane, as you would, unless the room is on the other side or the car has begun to turn
       T.side = PI - abs(rel) > 0.35 ? -sign(rel) : left > right + 3 ? -1 : 1;
+      // begun, but with the nose at the very edge there: the other way, while that is not much further
+      const free = side => (side > 0 ? right : left) - CAR - NOSE * sin(PI - abs(rel)) * (side === T.side ? 1 : -1);
+      if (PI - abs(rel) > 0.35 && PI - abs(rel) < 0.85 && free(T.side) < 0.9 && free(-T.side) > 2 * ROUND - 4) T.side = -T.side;
     } else if (abs(rel) < DONE) {
       T.on = false;
       T.side = T.ahead = T.start = 0;
@@ -229,7 +272,7 @@ export function createTurn() {
       return T;
     }
     const rest = side => (side > 0 ? (rel < 0 ? -rel : 2 * PI - rel) : rel > 0 ? rel : 2 * PI + rel);
-    if (rest(T.side) > PI + 0.9) T.side = -T.side; // he is plainly turning the other way
+    if (!loop && rest(T.side) > PI + 0.9) T.side = -T.side; // he is plainly turning the other way
     T.left = rest(T.side);
     const v = abs(car.v),
       width = left + right - 2 * CAR,
@@ -263,9 +306,20 @@ export function createTurn() {
         }
     } else if (abs(moved) < 12) T.start -= moved;
     // driven past, or much too fast for it: it goes on ahead of the car
-    T.start = min(max(T.start, (v * v - 100) / 17, 0), end, 130);
+    const soon = max((v * v - 100) / 17, 0);
+    T.start = max(T.start, soon);
+    // not into the islands of a toll gate: before them, or when it is too late for that, once past them
+    for (const [s0, s1] of R.far?.blocks || []) {
+      const from = go > 0 ? s0 - nose : nose - s1,
+        before = from - ROUND - CAR - 0.3,
+        past = from + s1 - s0 + 8;
+      if (past < 0 || T.start < before || T.start > past) continue;
+      if (before >= soon) T.start = before;
+      else if (fresh) T.start = past;
+    }
+    T.start = min(T.start, end, 130);
     // already turning: from here
-    T.ahead = T.start * (1 - ease((PI - T.left - 0.2) / 0.6));
+    T.ahead = loop ? 0 : T.start * (1 - ease((PI - T.left - 0.2) / 0.6));
     return T;
   }
   return T;
@@ -409,7 +463,7 @@ export function createMapLine() {
 const AHEAD = 900, // places laid at a time
   LEFT = 560, // when fewer are left, more is laid
   KEEP = 330, // metres in front of the car that stay exactly as they were then
-  BEHIND = 110, // and so many places behind it, for turning round
+  BEHIND = 150, // and so many places behind it, for turning round
   LEAD = 170; // metres the way is drawn out before its start, for the same
 const NONE = { on: false, side: 0, ahead: 0 };
 /** Is the way still the one chart C was made from, only begun later (or, driving away from it, earlier)? Returns how far in, in metres, or null */
@@ -499,17 +553,22 @@ export function createFollow(turn, size = 460, long = 235) {
       z = l.T.z + wx * sn + wz * cs,
       h = a + l.T.r,
       i = F.at - L.i0,
-      lost = fresh || abs(F.m - i) > 45;
-    F.m = beside(L, lost ? find(L, i - 25, i + 25, x, z, h) : find(L, F.m - 5, F.m + 9, x, z, h), x, z);
+      lost = fresh || abs(F.m - i) > 45, // (or he drives away from the start of it: then he is still where he was)
+      a0 = fresh ? i - 25 : lost ? min(i - 25, F.m - 5) : F.m - 5,
+      a1 = fresh ? i + 25 : lost ? max(i + 25, F.m + 9) : F.m + 9;
+    F.m = beside(L, find(L, a0, a1, x, z, h), x, z);
     const v = abs(car.v),
       t = l.road === car.road ? turn.update(car, l.dir) : NONE;
     look(L, F.m);
+    // the way may turn round by itself a few metres on, or go round a corner: where it already runs as the car faces, nobody has to turn
+    const against = abs(wrap(h - g.h)),
+      round = t.on && (against > AGAINST || against > abs(wrap(t.left)) - 0.8);
     // rather a wide curve at speed, but not to turn round
-    const slow = ease((abs(wrap(h - g.h)) - 0.8) / 1.2);
+    const slow = ease((against - 0.8) / 1.2);
     o.R = ROUND + v * 0.15 * (1 - slow);
     o.l = 2.6 + v * 0.13 * (1 - slow);
-    o.side = t.on ? t.side : 0;
-    o.ahead = t.on ? t.ahead : 0;
+    o.side = round ? t.side : 0;
+    o.ahead = round ? t.ahead : 0;
     leadOn(L, F.m, x, z, h, o, P);
     look(L, F.m);
     F.off = abs((x - g.x) * cos(g.h) + (z - g.z) * sin(g.h));
