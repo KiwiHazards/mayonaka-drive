@@ -4,7 +4,7 @@ import { THREE, Path, clamp, lerp } from './kit.js';
 import { TUN } from './road.js';
 import { Onramps } from './onramps.js';
 import { ROAD, RING, DOWN, SWAP, WALL, town, pick, exits, crossAt, reproject, route, streets, armOpen, courseOpen, remote } from './net.js';
-import { farOf, homeRoad } from './places.js';
+import { farOf, homeRoad, farRoadOf } from './places.js';
 import { farTraffic, farPose } from './fartraffic.js';
 import { cityRun } from './runs.js';
 import { cityTraffic, clearCity } from './city.js';
@@ -13,7 +13,7 @@ import * as tower from './garageroad.js';
 import { Door } from './garagedoor.js';
 import { Tandem } from './tandem.js';
 import { Crowd } from './crowd.js';
-import { passTraffic, passRival, passRace } from './passdrive.js';
+import { passTraffic, passRival, passRace, duelRoad } from './passdrive.js';
 import { Hook, tell } from './gutter.js';
 import { arms } from './cams.js';
 import { Body, profile, accel, lapTime } from './drive.js';
@@ -240,6 +240,15 @@ export class Campaign {
   get path() {
     return this.E.S.di < DOWN && !this.ramps.on ? this.paths[this.E.S.di] : ROAD[this.road].path;
   }
+  /** The road of the big map the player is driving, a side road of it too (js/turnoff.js), or null */
+  get far() {
+    return farRoadOf(this.E.S.di, this.road);
+  }
+  /** Where that is along the place's own road: on a side road the turn-off it left by */
+  get mainS() {
+    const f = this.far;
+    return f?.spur ? f.at : this.body.s;
+  }
   /** Ring only, like off, loop, local and where: downtown is not on the loop */
   G(di, s) {
     return di < DOWN ? mod(this.off[di] + s - SWAP, this.loop) : 0;
@@ -264,7 +273,7 @@ export class Campaign {
     const S = this.E.S;
     if (S.di === PASS) return passHalf(this.body.s, sgn(this.body.lat));
     if (this.ramps.on) return ROAD[S.road].half(this.body.s, sgn(this.body.lat));
-    if (farOf(S.di)) return farOf(S.di).half(this.body.s, sgn(this.body.lat));
+    if (farOf(S.di)) return this.far.half(this.body.s, sgn(this.body.lat));
     if (S.di === GARAGE) return tower.half(this.body.s, sgn(this.body.lat));
     // the elevated roads are wider than their tunnels: they narrow over the length of the mouth, so nobody is moved over in one go
     return S.di === DOWN || this.E.defs[S.di].kind === 'street' ? WALL : lerp(8.15, WALL, S.tun);
@@ -470,6 +479,7 @@ export class Campaign {
         m = WALL - b.length / 2 - 0.05;
       s = clamp(s, c[0].s - m, c[c.length - 1].s + m);
     } else if (path.dead) s = Math.min(s, ROAD[this.road].to);
+    else if (this.far?.spur) s = Math.max(s, this.far.mouth + 16);
     else if (ROAD[this.road].far) s = Math.max(s, ROAD[this.road].from); // clear of the wall at its far end
     b.place(s, face > 0 ? -2.1 : 2.1, 0, face > 0 ? 0 : Math.PI);
     this.duo?.reset();
@@ -661,7 +671,7 @@ export class Campaign {
       done: 0,
       rpm: 3000,
     });
-    if (ev.di === PASS) passRival(this.rivals[this.rivals.length - 1], ev, this.wet);
+    if (ev.di === PASS || (ev.type === 'duel' && duelRoad(ev.di) && ev.far)) passRival(this.rivals[this.rivals.length - 1], ev, this.wet);
     if (ev.shadow) this.shadow.ready(this.rivals[this.rivals.length - 1]);
   }
   /** The drive so far goes into the car's book: only at an end, so a rewind never has to take a page back */
@@ -1009,7 +1019,7 @@ export class Campaign {
   drive(dt, inp, env) {
     const b = this.body;
     const door = !this.tdrive?.on && this.door.near(); // at the mouth of the parking garage: its own walls, and the change from one road to the other
-    const far = this.ramps.on ? null : farOf(this.E.S.di); // a road of the big map: its own width and hills
+    const far = this.ramps.on ? null : this.far; // a road of the big map: its own width and hills
     let pass = this.E.S.di === PASS || this.E.S.di === GARAGE || !!far,
       hill = far || (this.E.S.di === PASS ? { grade, walls: passWalls } : tower);
     const slip = !pass && !door && this.ramps.hill();
@@ -1039,6 +1049,7 @@ export class Campaign {
           this.handOver(c);
           c = crossAt(this.road, b.s, 40);
         }
+        if (hill?.turnoff || hill?.spur) hill = this.turnOff(hill);
         if ((c || slip || far?.slip) && this.ramps.step()) {
           // on to a slip road or off it
           const on = this.ramps.hill() || farOf(this.E.S.di);
@@ -1054,6 +1065,19 @@ export class Campaign {
       b.hit = hit;
       b.shifted = shifted;
     }
+  }
+  /** At the mouth of a side road (js/turnoff.js): over to its metres, or back. Returns the road to go on with */
+  turnOff(road) {
+    const b = this.body,
+      way = road.turnoff || road,
+      from = b.lat,
+      turn = way.pass(b, !!road.spur);
+    if (turn === null) return road;
+    this.E.rig.turn(turn, from, b.lat);
+    this.E.setRoad(road.spur ? way.main : way.id);
+    this.passed = {};
+    this.marks();
+    return this.far;
   }
   /** The drivable shape at crossing c is a cross: this road and the other. Push the car back into it. Returns the hit, if any. */
   walls(c, b = this.body, road = this.road) {
@@ -1114,7 +1138,7 @@ export class Campaign {
     if (this.door.near()) return tower.mouth(b, this.E.S.di === GARAGE);
     if (this.E.S.di === PASS) return passWalls(b);
     if (this.ramps.hill()) return this.ramps.hill().walls(b);
-    if (farOf(this.E.S.di)) return farOf(this.E.S.di).walls(b);
+    if (farOf(this.E.S.di)) return this.far.walls(b);
     if (this.E.S.di === GARAGE) return tower.walls(b);
     const side = sgn(b.lat),
       max = this.half() - b.reach(0, side);
@@ -1505,7 +1529,7 @@ export class Campaign {
       run = this.mode === 'run' || this.mode === 'done';
     if (this.mode === 'run') this.time += dt;
     if (this.duo) return this.duo.step(dt, run);
-    if (S.di === PASS && this.rivals.length) return passRace(this, dt, run);
+    if (this.rivals.length && (S.di === PASS || (this.ev?.far && duelRoad(S.di)))) return passRace(this, dt, run);
     if (farOf(S.di)) return this.mode === 'run' ? this.rules(dt) : undefined; // nobody races out there yet: you and the clock
     let ahead = 0;
     this.draft = 0;

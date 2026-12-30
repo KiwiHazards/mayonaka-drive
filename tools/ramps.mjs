@@ -52,6 +52,7 @@ let n = 0,
   lines = 0,
   pier = 0,
   valley = 0,
+  hill = 0,
   coast = 0;
 const seen = new Set();
 for (const A of L)
@@ -66,9 +67,16 @@ for (const A of L)
         streets.ramps = true;
         n++;
         // (Daikoku pier has no way in or out but its slip roads: shut, nothing leads there or away)
-        const island = A.far?.island || B.far?.island;
-        if (!r || (!o && !B.far?.slip && !island && B.id !== 'shonan')) {
+        const island = A.far?.island || B.far?.island,
+          up = A.di === 10 || B.di === 10 || A.far?.spur || B.far?.spur;
+        if (!r || (!o && !B.far?.slip && !island && !up && B.id !== 'shonan')) {
           none++;
+          continue;
+        }
+        if (up) {
+          // (Mt Kurokami is reached by its turn-off alone, shut in an event. Counted apart as well)
+          if (hill++ % 5 === 0) over(r);
+          if (o && r.len > o.len + 260) worse++;
           continue;
         }
         // (the Wangan line is reached by its slip road alone: shut, there is no way there)
@@ -130,7 +138,7 @@ function over(r) {
 }
 ok(!none, `${n} routes between roads, ${none} without an answer`);
 ok(seen.size === RAMPS.length && !worse, `${used} of them take a slip road (${[...seen].join(', ')}), ${(saved / used) | 0} m shorter in the mean, ${worse} clearly longer`);
-console.log(`  ${valley} routes to or from the Tama valley by a slip road, ${coast} to or from the Shonan coast`);
+console.log(`  ${valley} routes to or from the Tama valley by a slip road, ${hill} to or from Mt Kurokami, ${coast} to or from the Shonan coast`);
 ok(!kinks && !outside, `${lines * 2} lines laid over them: ${kinks} gaps or kinks, ${outside} places too near a wall`);
 let lost = 0,
   tries = 0;
