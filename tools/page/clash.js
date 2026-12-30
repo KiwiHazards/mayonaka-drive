@@ -41,7 +41,8 @@ for (let n = 0; n < list.length; n++) {
       const s = C.local(r.g);
       for (const t of C.E.traffic)
         if (t.on && Math.abs(t.s - s) < (r.len + t.body) / 2 - 0.3 && Math.abs(t.lat - r.lat) < (r.wid + t.wid) / 2 - 0.3) now++;
-      const q = r.v < 2 && C.time > 4 ? (still.get(r) || 0) + 1 / 60 : 0;
+      const q = r.v < 2 && C.time > 4 && !r.nicked ? // those the police have pulled over stand there for good
+        (still.get(r) || 0) + 1 / 60 : 0;
       still.set(r, q);
       stuck = Math.max(stuck, q);
     }

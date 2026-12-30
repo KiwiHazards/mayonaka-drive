@@ -1883,7 +1883,8 @@
   }
   body:not(.menu) .cm .hud-names {
     font-size: 13px;
-    white-space: nowrap;
+    line-height: 1.2;
+    text-wrap: balance; /* two rows rather than off the edge */
   }
   body:not(.menu) .cm .cm-pops {
     top: calc(var(--side) + 42px) !important;

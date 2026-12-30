@@ -47,6 +47,12 @@ for (const e of hot) {
   });
   ok(H.heatAt(h, h.from, dist) === h.heat[0] && H.heatAt(h, dist - 100, dist) === h.heat[1], e.id + ' heat goes from the first to the last');
 }
+// they hold no car back from a sale or a stake
+{
+  const { onlyCarFor } = await import('../js/slips.js'),
+    c = new Career({ cash: 5e6, fans: 60000, current: 'raiden', cars: { raiden: {}, tsubame: {} }, done: Object.fromEntries(EVENTS.filter(e => !e.hot).map(e => [e.id, { medal: 'gold', best: 100 }])) });
+  ok(!onlyCarFor(c, 'tsubame') && !onlyCarFor(c, 'raiden'), 'no car is kept for a hot pursuit race');
+}
 // where the gaps are from one go to the next
 for (const e of hot) {
   const was = e.hot.blocks.map(() => new Set());
