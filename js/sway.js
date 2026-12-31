@@ -124,7 +124,7 @@ export class Body {
     this.pitch = this.roll = this.heave = 0;
   }
   /** One step. i: {ax, ay, u (along its nose), s, along (m/s along the road), gear, rpm, climb (m/s the road goes up), air, rough,
-   *  joint (metres between the joints of an expressway, 0 none), joints (where the first is), rail, hit {v, side}, lean, still} */
+   *  joint (metres between the joints of an expressway, 0 none), joints (where the first is), rail, hit {v, side}, lean, shimmy, still} */
   step(i, dt) {
     if (!(dt > 0)) return this.show(i);
     const { T } = this,
@@ -205,7 +205,15 @@ export class Body {
     this.vh += kick;
     this.vp += tilt;
     swing(this, 'p', 'vp', soften(ax * push * (ax < 0 ? T.dive : T.squat), NOD) + nod, T.wp, T.z, dt);
-    swing(this, 'q', 'vq', soften(this.ay * push * T.lean, LEAN) + tip + this.twist * 0.011 * T.kick, T.wr, T.z, dt);
+    swing(
+      this,
+      'q',
+      'vq',
+      soften(this.ay * push * T.lean, LEAN) + tip + 1.5 * (i.shimmy || 0) + this.twist * 0.011 * T.kick,
+      T.wr,
+      T.z,
+      dt,
+    );
     swing(this, 'h', 'vh', up, T.w, T.z, dt);
     // the stops: a body thrown onto them comes back at once, not after a dive through the road
     const low = -T.gap - 0.02;
@@ -338,6 +346,7 @@ export class Sway extends Body {
     i.rail = far?.cross ? far.cross.at : null;
     i.hit = b.hit;
     i.lean = camp.gutter.lean;
+    i.shimmy = camp.damageMode === 'full' ? camp.harm.jerk || 0 : 0; // a bent wheel (js/harm.js, live)
     super.step(i, dt);
     S.pitch = this.pitch;
     S.roll = this.roll;
