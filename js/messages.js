@@ -8,6 +8,7 @@
 //   due   what is still to be said: {r, k, km (not before this on the odometer)}
 import { EVENTS, RIVALS, eventById } from './career.js';
 import { BOARD_LINES } from './wanted-lines.js';
+import { pay as byRules } from './rules.js';
 
 export const GAP_KM = 6, // between two messages, at least this far
   GAP_S = 240, // and this much driving
@@ -291,12 +292,12 @@ export function chapterOf(id) {
     RIVALS[id].from ?? Math.min(4, ...EVENTS.filter(e => e.rivals.includes(id) && e.road !== 'pass' && !e.hot).map(e => e.chapter)));
 }
 /** What winning this rival's next rematch pays (level: rematches already won) */
-export function prize(id, level) {
+export function prize(id, level, pct = 100) {
   const duel = EVENTS.filter(e => e.type === 'duel' && e.chapter === chapterOf(id) && !e.beside).reduce((a, e) =>
     e.reward.cash < a.reward.cash ? e : a,
   ).reward;
   const k = SHARE[Math.min(level, WINS - 1)];
-  return { cash: Math.round((duel.cash * k) / 10000) * 10000, fans: Math.round(duel.fans * k) };
+  return { cash: byRules(Math.round((duel.cash * k) / 10000) * 10000, pct), fans: Math.round(duel.fans * k) };
 }
 
 // ---------------------------------------------------------------- the machine
@@ -336,13 +337,13 @@ export function raced(state, ids, youWon) {
   if (id) owe(mail, id, 'ask', km + 8);
 }
 /** A rematch is over. Losing costs nothing and the offer stays. Returns what the results screen shows */
-export function result(state, id, youWon) {
+export function result(state, id, youWon, pct = 100) {
   const level = won(state, id),
     offer = offerFrom(state, id),
     out = { r: id, won: !!youWon, n: level + 1, cash: 0, fans: 0, last: false };
   if (!youWon || !offer || level >= WINS) return out;
   const mail = state.mail,
-    pay = prize(id, level);
+    pay = prize(id, level, pct);
   state.cash += pay.cash;
   state.fans += pay.fans;
   rec(mail, id)[0] = level + 1;

@@ -16,6 +16,29 @@ Newest part: lessons and How to play, a clean screen while driving, the race map
 
 
 
+## House rules and the pay rate (31 December 2026)
+- Asked for by the owner: settings that change how hard the driving is change the money too, plainly shown, with a Japanese touch, and "more locked".
+- Settings, "House rules" (掟): rivals, your damage, rewinds in an event, gears, slide boost, police. Each choice says what it adds or takes;
+  together they make the **pay rate** (歩合), 100% with the standard rules, 45 to 155% in a race. A seal names it: 楽 easy, 並 regular, 辛 hard, 鬼 demon.
+- | Rule | Choices |
+  |---|---|
+  | Rivals | relaxed −25, standard, hard +20, demon +40 (4% slower, 2% and 4% faster) |
+  | Your damage | off −20, chart only −15, full |
+  | Rewinds | three, one +5, none +10 |
+  | Gears | automatic, manual +5 |
+  | Slide boost | on −10, off |
+  | Police | off −20, on (open road only) |
+- A rule counts only where it matters: a time trial pays nothing for harder rivals. It is money only, never fans, medals or bests.
+- Seen on the event's card (with what it is made of), under the race line and beside the money when it is not 100%, and on the results.
+- "More locked" was read as: laid out first, in force only once sealed, and not to be changed in an event, battle, chase, cup, taxi ride or
+  borrowed car. The gears key works at any time; going to automatic in an event loses the 5. **This reading is a guess.**
+- Pink slips keep their rivals as they are: a car is at stake. Drag races and tandems have rivals of their own and do not count either.
+- With the standard rules every event pays and drives as before (events compared with the older build, casual mode 0.0). Two changes for old
+  players: whoever has slide boost on now earns 10% less with it, whoever has the police off 20% less on the open road. Manual gears are now remembered.
+- An automatic driver under relaxed, standard, hard, demon: won the duel street2 by 341, 233, 211, 76 m on average; places in street3 1 1 1 1, 1 1 1 1, 3 2 2 1, 1 2 2 2.
+- **The damage rule only sets `camp.house.damage`.** What it does to the car is in js/harm.js and js/campaign.js, made in a branch of its own: merge that one with or before this.
+- Not judged by a person: whether the figures are fair, and how the demon rivals feel.
+
 ## The police garage in 3D
 - A place of its own instead of a list: cars on a turntable with the others in their bays, tools on a lit stand, upgrades on a bench, the ram bar on the car's nose. Opened from the card of a night patrol, and from the Garage screen.
 - Tabs Cars, Tools and Upgrades. Drag to turn the car, "Lights" for the siren lamps, arrow keys and Enter. Pressing the chosen card again takes the car or puts the tool in the boot.

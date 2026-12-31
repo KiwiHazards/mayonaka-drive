@@ -84,6 +84,7 @@ import { Seasons, wetOf } from './seasons.js';
 import { HotRace, band as hotBand } from './hotrace.js';
 import { onThePass } from './passchase.js';
 import { ALL3, Career, CAR_STATS, EVENTS, TRAPS, RIVALS, SHOPS, eventLength, specOf } from './career.js';
+import { Rules } from './rules.js';
 const { GARAGE } = tower,
   HALF = 7.6, // past this inside a crossing the car belongs to the other road
   LANE = [-5.4, -2.1, 2.1, 5.4],
@@ -152,7 +153,6 @@ export class Campaign {
     this.ev = null;
     this.job = null; // a job from the bar under way: see jobs.js
     this.time = 0;
-    this.manual = false;
     this.pace = 1; // how fast time passes: slower in the air of a bridge jump
     this.fast = null; // the drag race or the jump being driven (js/drag.js, js/leap.js)
     this.crest = new Crest(); // the car over the crests downtown (js/hills.js)
@@ -213,6 +213,7 @@ export class Campaign {
     this.mail = createMail(this); // messages from rivals and their rematches
     this.shadow = new Shadow(this); // the rival who learns you
     this.slideboost = new SlideBoost(this); // the option: a push out of a long slide
+    this.house = new Rules(this); // the house rules: how hard it is and what that pays (js/rules.js)
     this.rewind = new Rewind(this); // hold to go back (js/rewind.js)
     this.replay = new Replay(this); // film replays of an event, see js/replay.js
     this.takedown = new Takedown(this); // rivals pushed into traffic or a wall, see js/takedown.js
@@ -222,6 +223,12 @@ export class Campaign {
   }
   get on() {
     return this.mode !== 'off';
+  }
+  get manual() {
+    return this.house.manual; // one of the house rules
+  }
+  set manual(on) {
+    this.house.manual = on;
   }
   /** Any road may be taken: free roam and city runs. Battles and other events keep to the loop. */
   get free() {
@@ -524,6 +531,7 @@ export class Campaign {
     this.rewind.reset();
     this.replay.reset();
     this.slideboost.reset();
+    this.house.begin();
     this.takedown.reset();
     whole(this.harm); // every event with a sound car
     this.shadow.begin(ev);
@@ -680,7 +688,7 @@ export class Campaign {
       len: HULL[r.car][0],
       wid: HULL[r.car][1],
       react: 0.1 + Math.random() * 0.35,
-      pace: lerp(0.86, 1.02, clamp((want - 0.74) / 0.28, 0, 1)),
+      pace: lerp(0.86, 1.02, clamp((want - 0.74) / 0.28, 0, 1)) * this.house.pace(ev), // the house rules (js/rules.js)
       pull: lerp(0.76, 1.05, clamp((want - 0.74) / 0.28, 0, 1)),
       mass: spec.mass,
       done: 0,
@@ -967,6 +975,7 @@ export class Campaign {
     if (S.di === 2 && !this.job?.patrol) this.career.note('speed', b.speed * 3.6);
     this.career.state.stats.topKmh = Math.max(this.career.state.stats.topKmh || 0, Math.round(b.speed * 3.6));
     if ((this.saveT = (this.saveT || 0) + dt) > 12) this.save();
+    this.house.step();
     this.rewind.record(dt);
     this.replay.tick(dt);
     this.jump.watch(dt);
@@ -2085,6 +2094,7 @@ export class Campaign {
       head: ev?.drag ? 'Drag race' : ev?.hot ? 'Hot pursuit' : run && ev?.cup ? this.cup.head(ev) : '',
       strip: (run && this.fast?.hud()) || null,
       cash: c.cash,
+      rate: this.house.now,
       fans: c.fans,
       place: job ? job.place : this.rivals.length ? this.place || 1 : null,
       of: job ? job.of : this.rivals.length + 1,

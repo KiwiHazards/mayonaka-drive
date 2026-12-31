@@ -14,11 +14,12 @@ import { passPose } from './passdrive.js';
 import { NUMS as HOOK } from './gutter.js';
 import { FLIGHT, stand } from './hills.js';
 import { keep as keepHarm } from './harm.js';
+import { rewindFits } from './rules.js';
 
 export const RATE = 10, // frames a second
   SPAN = 8, // seconds kept
   SPEED = 1.5, // seconds taken back for each second held
-  USES = 3; // in an event
+  USES = 3; // in an event, with the standard rules (js/rules.js)
 const WIDTH = 3072, // numbers in a frame: twice what the fullest road needs
   LEAST = 0.25, // a tap that takes back less than this costs nothing
   HOLD = 450, // ms: X on a gamepad is the clutch until it has been held this long
@@ -446,8 +447,7 @@ export function world(r, camp, rewind) {
 }
 
 // ---------------------------------------------------------------- in the game
-const ALLOWED = ['race', 'time', 'drift', 'tofu', 'train'], // kinds of event
-  DRAWS = 1 << 15; // chance numbers remembered: more than eight seconds of the busiest road take
+const DRAWS = 1 << 15; // chance numbers remembered: more than eight seconds of the busiest road take
 
 export class Rewind {
   constructor(camp) {
@@ -546,10 +546,10 @@ export class Rewind {
     }
     if (c.mode !== 'run') return '';
     if (ROAD[c.road]?.far) return 'Not on this road yet'; // nor in an event out there
-    return ALLOWED.includes(ev.type) && !ev.slip && !ev.mail && !ev.drag && !c.job ? null : 'No rewind in this event';
+    return rewindFits(ev) && !c.job ? null : 'No rewind in this event';
   }
   get uses() {
-    return this.camp.mode === 'run' ? USES - this.used : Infinity;
+    return this.camp.mode === 'run' ? Math.max(0, (this.camp.house?.rewinds ?? USES) - this.used) : Infinity;
   }
   /** Whether what is on the tape is still the same drive. Notes the new one */
   same() {

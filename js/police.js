@@ -14,6 +14,7 @@ import { spawn as citySpawn, clearView } from './city.js';
 import { createWire } from './chase.js';
 import { Tactics, HEAVY, BIKE } from './tactics.js';
 import { SEARCH, WAIT } from './hideouts.js';
+import { pay as byRules } from './rules.js';
 
 const { abs, min, max, sin, cos, PI, hypot, random } = Math,
   sg = x => (x < 0 ? -1 : 1);
@@ -968,12 +969,13 @@ export class Police {
       return camp.end(true);
     }
     camp.hideouts.away();
-    st.cash += pay.cash;
+    const cash = byRules(pay.cash, camp.career.payPct('road')); // the house rules
+    st.cash += cash;
     st.fans += pay.fans;
     P.sfx?.('bank');
     if (camp.career.outrun(this.heat, today())) camp.E.pop('Heat 5 shaken off. A prototype token is yours', 'cash');
-    camp.E.pop(`You got away  +¥${pay.cash.toLocaleString('en')}  +${pay.fans} fans`, 'cash');
-    this.wire.finish('away', this.heat, pay.cash);
+    camp.E.pop(`You got away  +¥${cash.toLocaleString('en')}  +${pay.fans} fans`, 'cash');
+    this.wire.finish('away', this.heat, cash);
     camp.save();
     this.quiet(BEAT.won);
   }

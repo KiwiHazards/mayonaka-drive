@@ -323,7 +323,7 @@ if ('PART' === 'hud') {
   const dress = h => C.school.dress(C.tdrive.dress(C.jump.dress(h))),
     show = more => {
       latest = more;
-      const h = dress(C.hud());
+      const h = dress({ ...C.hud(), rate: 155 });
       if (h && more) for (const k in more) h[k] = more[k];
       if (more?.nitro) h.nitro = more.nitro + (fresh ^= 1) / 50; // the bar shows while it changes
       M.hud(h);

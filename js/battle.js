@@ -286,7 +286,7 @@ export class Battles {
     // they remember: a little faster for every battle you are ahead by, five at most
     const { won, lost } = C.career.record(rivalId),
       up = clamp(won - lost, 0, 5);
-    r.pace = 0.83 + (r.skill - 0.75) * 0.06 + up * 0.012;
+    r.pace = (0.83 + (r.skill - 0.75) * 0.06 + up * 0.012) * C.house.pace(); // and the house rules (js/rules.js)
     r.prof = profile(r.spec, g => C.curveG(g), C.loop, { skill: r.skill + up * 0.006, wet: S.rain > 0.5 ? 1 : 0 });
     r.haz = 1.6;
     r.tired = true;
