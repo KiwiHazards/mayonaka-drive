@@ -204,9 +204,11 @@ export class Rig {
         if (this.back) pos.add(V3(0.0, 0.06, 0.0));
       }
       if (id === 'wheel') dir.x += 0.1;
+      fov = ({ cockpit: 66, hood: 62, bumper: 66, wheel: 64 }[id] * (this.cam.aspect < 0.8 ? 1.12 : 1)) / clamp(d.zoom, 0.6, 1.4) + sp * 8;
+      const nose = st.fast ? hero.group.userData.pitch || 0 : 0; // the view goes with the car, your head less than the bonnet
+      dir.y += nose * (id === 'cockpit' ? 0.5 : id === 'wheel' ? 0 : 0.85);
       dir.transformDirection(m);
       look = pos.clone().addScaledVector(dir, 10);
-      fov = ({ cockpit: 66, hood: 62, bumper: 66, wheel: 64 }[id] * (this.cam.aspect < 0.8 ? 1.12 : 1)) / clamp(d.zoom, 0.6, 1.4) + sp * 8;
       roll = hero.group.userData.roll * (id === 'cockpit' ? 0.55 : 0.8) || 0;
     }
     if (this.inside() || id === 'cine' || id === 'orbit' || st.frozen || st.film) {
