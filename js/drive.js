@@ -135,7 +135,7 @@ export class Body {
     const p = this.spec,
       top = p.gears[this.gear - 1],
       x = Math.max(v / top, this.gear === 1 ? 0.42 : 0.12);
-    return x > 1.015 ? 0 : ((p.power * 0.9 * torque(Math.min(x, 1))) / top) * (this.worn ? this.worn.pull : 1);
+    return x > 1.015 ? 0 : ((p.power * 0.9 * torque(Math.min(x, 1))) / top) * (this.worn ? this.worn.pull * this.worn.spark : 1);
   }
   /** Whether gear g can keep the speed up a slope */
   strong(g, slope) {
@@ -198,7 +198,7 @@ export class Body {
       spin = this.slip > 0.3 && inp.gas > 0.5 && p.drive !== 'fwd' ? 0.12 : 0,
       rp = inp.clutch
         ? 950 + inp.gas * (p.redline - 950)
-        : 950 + clamp(x + spin, 0, 1.03) * (p.redline - 950) + (x < 0.3 ? foot * 1900 * (1 - x / 0.3) : 0);
+        : 950 + clamp(x + spin + (this.worn?.slips ? 0.14 : 0), 0, 1.03) * (p.redline - 950) + (x < 0.3 ? foot * 1900 * (1 - x / 0.3) : 0);
     this.rpm += ((this.shift > 0 ? rp * 0.86 : rp) - this.rpm) * (1 - Math.exp(-dt * 14));
   }
   /** The driver's own settings, the fine key and the stick. Hands back the same object when none of them apply. */
@@ -264,14 +264,14 @@ export class Body {
       u = this.u,
       au = Math.max(Math.abs(u), 3.2),
       sg = u < -0.3 ? -1 : 1,
-      down = p.aero * u * u,
+      worn = this.worn, // the player's damage (js/harm.js), or null: 1, 1, 0 for a whole car, and then nothing below changes
+      down = p.aero * u * u * (worn ? 1 - 0.5 * worn.scuff : 1),
       shift = clamp(this.ax / G, -1.4, 1.2) * 0.19 * (this.ax < 0 ? k.dive : k.squat),
       W = m * G + down,
       // weight behind the back wheels (spec.rearward, the Falkner alone): more of the car stands on them
       tail = p.rearward || 0,
       Ff = W * clamp(0.5 - shift - 0.035 * tail, 0.22, 0.78),
       Fr = W - Ff,
-      worn = this.worn, // the player's damage (js/harm.js), or null: 1, 1, 0 for a whole car, and then nothing below changes
       mu = p.grip * 1.16 * wet * (this.flat > 0 ? 0.68 : 1) * (worn ? worn.hold : 1); // flat: soft tyres after a spike strip, tools.js
     let gas = inp.gas,
       brk = inp.brake;
@@ -294,14 +294,14 @@ export class Body {
       sharp = worn ? worn.sharp : 1, // bent steering turns the wheels less far
       lim = sharp * Math.min(0.56 * k.lock, this.rev ? Math.atan((L * mu * G * 0.55) / (u * u + 0.01)) : turn + best);
     const d =
-      (worn && !this.rev ? worn.veer * VEER * clamp((au - 4) / 8, 0, 1) : 0) + // a bad wheel drags to its side
-      this.steer * lim * (this.rev ? 1 : sg) +
+      (worn && !this.rev ? (worn.veer * VEER + worn.off + worn.swerve) * clamp((au - 4) / 8, 0, 1) + worn.jerk : 0) + // a bad wheel drags to its side
+      (worn ? clamp(this.steer + worn.slop, -1, 1) : this.steer) * lim * (this.rev ? 1 : sg) +
       clamp(beta * lerp(0.66, 0.95, fast) * k.caster, -0.6 * k.lock, 0.6 * k.lock) * (this.rev ? 0 : clamp((Math.abs(u) - 6) / 8, 0, 1));
     const af = Math.atan2(this.w + AF * this.r, au) - d * sg,
       ar = Math.atan2(this.w - AR * this.r, au);
     // engine, brakes
     let drive = 0,
-      brake = brk * p.brake * wet * W * 0.96 * k.press * (worn ? worn.stop : 1);
+      brake = brk * p.brake * wet * W * 0.96 * k.press * (worn ? worn.stop * worn.bite : 1);
     if (this.rev) {
       drive = gas > 0.1 ? 0 : -brk * m * 4.6 * clamp((u + REV) / 3, 0, 1);
       brake = gas * p.brake * W * 0.8;
@@ -381,7 +381,9 @@ export class Body {
       yf = -capF * tyre(af * k.stiffF) * latF * 0.97 * run * k.gripF * grip * (1 - 0.65 * locked),
       yr = -capR * tyre(ar * k.stiffR) * latR * run * (1.05 + 0.1 * fast - hold) * k.gripR * grip,
       drag =
-        (p.drag * (1 - 0.36 * (env.draft || 0)) * u * u + m * 0.16 * k.roll) * Math.sign(u) * Math.min(1, Math.abs(u) / 2) +
+        (p.drag * (1 - 0.36 * (env.draft || 0)) * (worn ? 1 + 0.35 * worn.scuff : 1) * u * u + m * 0.16 * k.roll) *
+          Math.sign(u) *
+          Math.min(1, Math.abs(u) / 2) +
         (worn ? m * LAME * worn.lame * worn.lame * clamp(u / 12, 0, 1) : 0) +
         (this.rev ? (brk < 0.05 ? m * 0.9 * clamp(u, -1, 0) : 0) : gas < 0.05 ? m * 0.55 * clamp(u / 12, 0, 1) : 0);
     const cd = Math.cos(d),

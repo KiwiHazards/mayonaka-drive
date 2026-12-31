@@ -118,7 +118,7 @@ const b = B.BAYS[0],
     const h = D.whole();
     h.guard = guard;
     let n = 1;
-    while (!D.bruise(h, 12, 1, 0, true).out && n < 99) (n++, D.cool(h, 1, 0));
+    while (!D.bruise(h, 12, 1, 0, 'any').out && n < 99) (n++, D.cool(h, 1, 0));
     return n;
   };
   const plain = count(null),
