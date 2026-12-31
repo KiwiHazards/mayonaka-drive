@@ -81,6 +81,23 @@ At 9 m/s2 in a bend and 9.5 m/s2 of braking (degrees; seconds until still):
 | Tengu | 1.6 | 1.0 | 0.6 | 0.5, 0.4, 0.1 |
 Not judged by a person: how it feels, on a real screen or over a long drive in the seat. Frame times not measured. Not driven: the pass, the car park, the big map.
 
+## Boss duels in a car of any class (31 December 2026)
+The owner's words: "make boss fights any class too". Gen and Kaoru asked for class B or lower, Emi for A or lower. No boss asks for a class now.
+- **Their car follows yours** (`fit` in js/career.js, `addRival` in js/campaign.js). In a car above the class a boss was made for theirs grows with it. From chapter 3 on it also
+  shrinks for a slower one. For Gen and Kaoru a slower car has the old odds, which were fair already.
+- How much longer the boss needs for a lap than a good driver in your car, by ideal speeds (`tools/page/bossclass.js`; under 1.00 the boss is quicker; easing by the gap comes on top):
+
+| Boss | D | C | B | A | S | X |
+|---|---|---|---|---|---|---|
+| Gen | 1.08 | 1.15 | 1.22 | 1.21 | 1.25 | 1.23 |
+| Kaoru | 1.02 | 1.08 | 1.13 | 1.12 | 1.15 | 1.11 |
+| Emi | 1.04 | 1.05 | 1.05 | 1.04 | 1.06 | 1.04 |
+| Tetsuya | 1.06 | 1.04 | 1.04 | 1.04 | 1.05 | 1.06 |
+| Sayo | 0.95 | 0.94 | 0.93 | 0.92 | 0.92 | 0.98 |
+
+- Before, Sayo was 0.81 against a class D car and 1.07 against class X, Tetsuya 0.88 and 1.14: a class X car no longer walks away from the last two.
+- **Guess, not judged by the owner**: that bosses match your class at all. Not driven through: whole duels; only the ideal speeds were compared.
+
 ## Bosses can be wrecked (31 December 2026)
 The owner's word: "add damage to the bosses as well". It replaces "bosses cannot be damaged" further down.
 - Gen, Kaoru, Emi, Tetsuya and Sayo take damage in races, highway battles, their duels (the finale too), rematches and races for pink slips. Damage slows them.

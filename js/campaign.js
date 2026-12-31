@@ -88,7 +88,7 @@ import { createGroove } from './bandleader.js';
 import { Seasons, wetOf } from './seasons.js';
 import { HotRace, band as hotBand } from './hotrace.js';
 import { onThePass } from './passchase.js';
-import { ALL3, Career, CAR_STATS, EVENTS, TRAPS, RIVALS, SHOPS, eventLength, specOf } from './career.js';
+import { ALL3, CLASSES, Career, CAR_STATS, EVENTS, TRAPS, RIVALS, SHOPS, eventLength, specOf } from './career.js';
 import { Real } from './real.js';
 import { Feel } from './real-ui.js';
 import { Rules } from './rules.js';
@@ -686,7 +686,7 @@ export class Campaign {
   }
   addRival(r, ev, s, lat, i) {
     const stranger = ev.shadow || ev.legend || ev.racers; // not one of RIVALS
-    if (!stranger) r = { ...r, ...this.career.rivalCar(r.id, ev.cls) }; // what they drive now
+    if (!stranger) r = { ...r, ...this.career.rivalCar(r.id, ev.cls || ev.fit) }; // what they drive now
     if (ev.fleet) r = { ...r, car: ev.fleet, parts: {} }; // everybody drives this one
     const o = this.poolCar(r.car);
     o.setLook(r.look || {});
@@ -699,15 +699,28 @@ export class Campaign {
         ev.id && !ev.slip && !ev.mail && !ev.fleet && !stranger ? RIVALS[r.id].car : r.car,
         ev.least ? { ...ALL3, ...RIVALS[r.id].parts } : {},
       ), // in the story a car they won does not change how quick they are
+      over = ev.fit && !r.like ? CLASSES.indexOf(this.career.rating().class) - CLASSES.indexOf(ev.fit) : 0,
+      from = over > 0 || (over < 0 && ev.chapter > 2) ? refSpec(ev.fit) : null, // not the class they were made for
       spec = { ...own },
       skill = r.skill + (ev.lift || 0), // old friends have been practising
       want = ev.skills?.[r.id] ?? ev.skill ?? skill - 0.012 * (5 - ev.chapter),
       mix = (a, b) => a ** 0.6 * b ** 0.4;
-    spec.power = mix(me.power / me.mass, own.power / own.mass) * own.mass * lerp(0.94, 1.04, clamp((skill - 0.8) / 0.22, 0, 1));
-    spec.grip = mix(me.grip, own.grip);
-    spec.aero = lerp(me.aero, own.aero, 0.4);
-    spec.brake = mix(me.brake, own.brake);
-    const top = mix(me.gears.at(-1), own.gears.at(-1)) / own.gears.at(-1);
+    // in another class their car grows or shrinks with yours, so the fight stays the one it was
+    const least = k => (over > 0 ? Math.max(1, k) : Math.min(1, k)),
+      grown = q => (from ? q(own) * least(q(me) / q(from)) : q(own)),
+      push = x => x.power / x.mass,
+      last = x => x.gears.at(-1);
+    spec.power = mix(push(me), grown(push)) * own.mass * lerp(0.94, 1.04, clamp((skill - 0.8) / 0.22, 0, 1));
+    spec.grip = mix(
+      me.grip,
+      grown(x => x.grip),
+    );
+    spec.aero = lerp(me.aero, own.aero + (from ? (over > 0 ? Math.max : Math.min)(0, me.aero - from.aero) : 0), 0.4);
+    spec.brake = mix(
+      me.brake,
+      grown(x => x.brake),
+    );
+    const top = mix(last(me), grown(last)) / last(own);
     spec.gears = own.gears.map(g => g * top);
     if (ev.slip) this.slips.tune(spec, me, own);
     if (ev.mail) this.mail.tune(spec, me, own, ev);

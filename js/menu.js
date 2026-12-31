@@ -2343,7 +2343,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
             { class: 'cm-rivals' },
             e.rivals.map(k => {
               const r = RIVALS[k],
-                drives = e.fleet || career.rivalCar(k, e.cls).car;
+                drives = e.fleet || career.rivalCar(k, e.cls || e.fit).car;
               return h(
                 'li',
                 {},
