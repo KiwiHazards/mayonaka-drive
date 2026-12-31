@@ -31,7 +31,7 @@ class Drive {
     if (REAL && m === NEW) {
       const r = (this.b.real = new REAL()); // REAL=both|abs|none: the same with real handling (js/real.js), on warm tyres
       r.seat(id);
-      r.aids(process.env.REAL);
+      r.aids(process.env.REAL !== 'none', process.env.REAL === 'both');
       r.reset(75);
     }
     this.env = { curve: () => 0, half: 1e6, wet, draft: 0 };

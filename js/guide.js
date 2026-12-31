@@ -109,7 +109,7 @@ export function createGuide({ scene, S, camp, gps, setLayer }) {
   function update(dt, live) {
     const K = camp(),
       fit = K.career.car?.gauge?.gps;
-    if (!S.camp || !fit || !['roam', 'grid', 'run', 'done'].includes(K.mode)) return off();
+    if (!S.camp || !fit || K.house.blind || !['roam', 'grid', 'run', 'done'].includes(K.mode)) return off();
     if (S.photo) return hide();
     if (!live) return;
     F ||= createFollow(gps().turn, POINTS, LONG);

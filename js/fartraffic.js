@@ -18,7 +18,7 @@ export function farTraffic(camp, dt) {
     b = away || camp.body,
     face = Math.cos(b.psi) < 0 ? -1 : 1,
     dens = camp.mode === 'show' || far.quiet ? 0 : camp.ev ? (camp.ev.traffic ?? 0.5) : camp.nights.dens * 0.85 * (far.thin ?? 1),
-    max = Math.round(traffic.length * dens),
+    max = Math.round(traffic.length * (camp.house?.busy(dens) ?? dens)),
     lo = (far.from ?? 0) + 6,
     till = far.till ?? far.stop?.() ?? null, // a wall at the far end, or blocks there in an event
     hi = (till ?? R.len + 4) - 6;

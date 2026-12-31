@@ -60,16 +60,16 @@ const SIDE = [
   [0, 'Scratches and dents'],
 ];
 const DOES = {
-  engine: 'Less power, and less from the nitro.',
+  engine: 'Less power. Badly hurt, it misfires and loses oil.',
   frame: 'The car sits crooked and grips less.',
   cooler: 'The engine runs hot when you stay on the gas.',
-  gearbox: 'Slow shifts. Badly hurt, it loses top gear.',
-  brakes: 'It takes longer to stop.',
-  steering: 'The wheels turn in less.',
+  gearbox: 'Slow shifts. Badly hurt, it slips and loses top gear.',
+  brakes: 'Longer stops. They get hot and pull to one side.',
+  steering: 'Loose and crooked. The wheels turn in less.',
 };
 /** What is wrong, in one line */
 export const says = ({ part, n }) =>
   BODY.includes(part)
-    ? (part === 'front' || part === 'rear' ? PANEL : SIDE).find(([from]) => n > from || !from)[1] + '. Looks only.'
-    : (DOES[part] ?? 'It drags, and pulls the car to its side.');
+    ? (part === 'front' || part === 'rear' ? PANEL : SIDE).find(([from]) => n > from || !from)[1] + '. A little slower at the top.'
+    : (DOES[part] ?? 'It drags, shakes, and goes flat in time.');
 export const nameOf = part => NAMES[part];

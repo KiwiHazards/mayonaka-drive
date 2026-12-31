@@ -25,7 +25,7 @@ const idle = { steer: 0, gas: 0, brake: 0, hand: 0, nos: 0 },
     if (aids) {
       const r = (b.real = new Real());
       r.seat(id);
-      r.aids(aids);
+      r.aids(aids !== 'none', aids === 'both');
       r.reset(at);
     }
     return b;

@@ -174,7 +174,7 @@ const BODY = {
     ang: ['psi'],
     num: (
       'r steer gear rpm boost shift shifted ax slip lock beta burning leans rest thr clutchHeld kick ramped lockLeft loose way held ' +
-      'ease lit slipF slipR braking nitro flat'
+      'ease lit slipF slipR braking nitro flat skid'
     ).split(' '),
     bool: ['dry', 'rev', 'lockOut'],
   },
@@ -399,6 +399,7 @@ export function world(r, camp, rewind) {
   r.num(log.cool, 'hold');
   r.num(log.cool, 'swap');
   fields(r, camp.slideboost, KEPT);
+  camp.real.keep(r); // tyres and brakes of real handling, js/real.js
   if (camp.ghost.run || camp.ghost.on) each(r, camp.ghost, ['far', 'best', 'gapT']);
 
   traffics(r, camp);

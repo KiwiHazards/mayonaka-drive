@@ -30,19 +30,17 @@ const TOP = 0.015, // what a warm tyre holds beyond the standard one
   FOOT = 1.7, // how much harder than the grip of standard tyres the pedal can press the brakes
   KIN = 0.72, // what a locked wheel still brakes with
   SPUN = 0.82, // and a spinning one pulls with
-  DISC = [2.2, 2.1], // J/kg of car that make a disc a degree hotter, front and rear
+  DISC = [2, 1.9], // J/kg of car that make a disc a degree hotter, front and rear
   GLOW = [340, 420]; // degrees at which a disc begins to glow, and how many more until it is bright orange
 /** Degrees from which brakes give less. Better ones (js/career.js `brake`, 1 to 1.9) stand more */
 export const fades = brake => 390 + 250 * (brake - 1);
 /** What is left of brakes this hot */
-export const fade = (t, brake) => 1 - 0.5 * clamp((t - fades(brake)) / 170, 0, 1);
+export const fade = (t, brake) => 1 - 0.5 * clamp((t - fades(brake)) / 150, 0, 1);
 /** What a tyre holds at this heat, 1 for the standard one of js/drive.js */
 export const heatGrip = t =>
   1 +
   TOP -
-  (t < WARM
-    ? (LEAST.cold + TOP) * clamp((WARM - t) / (WARM - AIR), 0, 1.15) ** 1.5
-    : LEAST.hot * clamp((t - HOT) / 75, 0, 1) ** 1.2);
+  (t < WARM ? (LEAST.cold + TOP) * clamp((WARM - t) / (WARM - AIR), 0, 1.15) ** 1.5 : LEAST.hot * clamp((t - HOT) / 75, 0, 1) ** 1.2);
 /** And when this much of it is worn away, 0 to 1 */
 export const wearGrip = w => 1 - LEAST.worn * w ** 1.4;
 /** How brightly a disc glows, 0 to 1 */
@@ -67,7 +65,6 @@ export class Real {
     this.got = [0, 0, 0, 0]; // what it pushes or brakes with
     this.kin = [0, 0, 0, 0]; // what it brakes with once locked
     this.id = null;
-    this.set = '';
     this.reset();
   }
   /** A car that has stood: cold tyres, cold brakes, new rubber. at: how warm the tyres are */
@@ -88,10 +85,14 @@ export class Real {
     const cup = ev?.cup ? ev.cup.id || ev.cup : null,
       same = cup && cup === this.cup;
     this.cup = cup;
-    if (!same) return this.reset(NEW);
-    this.still();
-    for (let i = 0; i < 4; i++) this.t[i] = max(NEW, min(this.t[i], WARM) - 15);
-    this.d.fill(120);
+    this.reset(NEW);
+    if (same && this.kept) for (let i = 0; i < 4; i++) this.w[i] = this.kept[i];
+    else this.kept = null;
+  }
+  /** It is over, or left: the tyres of a night cup are put aside for its next round */
+  leave() {
+    this.kept = this.cup ? this.w.slice() : null;
+    this.reset(NEW);
   }
   /** Which car it is: how high it stands and so how far it leans. null: a car of nobody's garage */
   seat(id) {
@@ -100,10 +101,10 @@ export class Real {
     this.id = id;
     this.spec = null;
   }
-  /** What the driver has chosen: 'both', 'abs' or 'none' */
-  aids(set) {
-    this.abs = set !== 'none';
-    this.tc = set === 'both';
+  /** What the driver has chosen: anti-lock brakes, traction control */
+  aids(abs, tc) {
+    this.abs = abs;
+    this.tc = tc;
   }
   fit(b) {
     const p = (this.spec = b.spec),
@@ -193,14 +194,15 @@ export class Real {
   }
   /**
    * The brakes. foot: the pedal, 0 to 1; all: the most these brakes can do on a dry road; wet: how much of that a wet one takes;
-   * bias: the share in front; kF: camber.
+   * bias: the share in front; kF: camber;
+   * bite: what damaged brakes still do once hot (js/harm.js `live`): the worse of the two counts, not both.
    * Sets this.bf, this.br
    */
-  stop(dt, b, foot, all, wet, bias, kF) {
+  stop(dt, b, foot, all, wet, bias, kF, bite) {
     const { l, c, kin, got, d } = this,
       p = b.spec,
-      fF = fade(d[0], p.brake),
-      fR = fade(d[1], p.brake),
+      fF = min(fade(d[0], p.brake), bite),
+      fR = min(fade(d[1], p.brake), bite),
       refF = all * wet * bias, // more than this the car does not make of its brakes, whatever the foot does
       refR = all * wet * (1 - bias),
       hard = FOOT * foot * all;
@@ -272,8 +274,8 @@ export class Real {
     }
     const strong = sqrt(b.spec.brake),
       air = (0.008 + 0.0006 * v + 0.02 * wet) * strong;
-    d[0] += dt * (((this.bf * (1 - (l[0] + l[1]) / 2) * v) / (m * DISC[0] * strong)) - (d[0] - AIR) * air);
-    d[1] += dt * (((this.br * (1 - (l[2] + l[3]) / 2) * v) / (m * DISC[1] * strong)) - (d[1] - AIR) * air);
+    d[0] += dt * ((this.bf * (1 - (l[0] + l[1]) / 2) * v) / (m * DISC[0] * strong) - (d[0] - AIR) * air);
+    d[1] += dt * ((this.br * (1 - (l[2] + l[3]) / 2) * v) / (m * DISC[1] * strong) - (d[1] - AIR) * air);
     this.ay += (clamp(fy / m, -22, 22) - this.ay) * (1 - exp(-dt / this.lag));
     const k = 1 - exp(-dt * 20);
     this.yF += (min(1, abs(yf) / this.capF) - this.yF) * k;
