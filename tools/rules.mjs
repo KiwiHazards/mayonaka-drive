@@ -45,7 +45,11 @@ const fresh = rules => {
   return c;
 };
 ok(!('rules' in fresh().state), 'nothing in a save without rules');
-const all = { rivals: 'demon', damage: 'show', rewinds: 'none', gears: 'manual', handling: 'real', aids: 'none', fuel: 'on' };
+const all = Object.fromEntries(
+  Object.entries({ rivals: 'demon', damage: 'show', rewinds: 'none', gears: 'manual', handling: 'real', aids: 'none', fuel: 'on' }).filter(([id]) =>
+    R.RULES.some(r => r.id === id),
+  ),
+);
 ok(JSON.stringify(new Career(fresh(all).toJSON()).state.rules) === JSON.stringify(all), 'rules survive a save');
 // ---- what is paid: two careers, one with a rate
 const pair = pct => {

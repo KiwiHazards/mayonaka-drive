@@ -3,6 +3,8 @@
 // The rules change only between events, never in one. Pure data and sums, so Node reads it too; the screen is js/rules-ui.js.
 import { boostFits } from './slideboost.js';
 
+/** Rules whose part of the game is not built yet: neither shown, paid nor saved. Take an id out when its part is there */
+const WAITING = ['handling', 'aids', 'fuel'];
 /** The rules in the order of the screen. Each option: [id, name, per cent, what it does]. The first with 0 is the standard one */
 export const RULES = [
   {
@@ -104,11 +106,11 @@ export const RULES = [
       ['on', 'Runs down', 5, 'Fill up at a petrol station now and then.'],
     ],
   },
-];
+].filter(r => !WAITING.includes(r.id));
 const RULE = Object.fromEntries(RULES.map(r => [r.id, r]));
 export const STANDARD = Object.fromEntries(RULES.map(r => [r.id, r.options.find(o => o[2] === 0)[0]]));
 /** Those kept in the save. Slide boost and police stay in the browser, where they always were */
-const SAVED = ['rivals', 'damage', 'rewinds', 'gears', 'handling', 'aids', 'fuel'];
+const SAVED = ['rivals', 'damage', 'rewinds', 'gears', 'handling', 'aids', 'fuel'].filter(id => !WAITING.includes(id));
 /** How much faster or slower rivals drive */
 export const PACE = { easy: 0.96, normal: 1, hard: 1.02, demon: 1.04 };
 export const REWINDS = { three: 3, one: 1, none: 0 };
