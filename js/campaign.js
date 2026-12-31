@@ -885,6 +885,7 @@ export class Campaign {
     if (ev.cup) this.cup.finish(won && !why);
     else if (ev.rise) res.rise = this.rise.finish(ev, won && !out, res);
     else res.mail = this.mail.raced(ev, won && !out); // who was raced may ring; a rematch is settled
+    if (ev.slip || ev.cup || ev.mail || ev.rise) this.rise.hear('race', { ev, won: won && !why }); // no event of the list, so js/career.js tells nothing
     res.shadow = this.shadow.end(ev, won); // your habits are counted, once the run is driven to its end
     if (ev.type === 'job') this.ret = { di: this.E.S.di, road: this.road, s: this.body.s, lat: this.body.lat };
     else if (ev.road) {
