@@ -130,6 +130,9 @@ const ball = new THREE.Sphere(),
 export class HeadShadow {
   /** U: the uniforms all materials share (kit.js) */
   constructor(r, U) {
+    apart(() => this.make(r, U)); // what is made here has names of its own: casual mode's rain must fall as before
+  }
+  make(r, U) {
     this.r = r;
     this.U = U;
     this.calls = this.tris = 0;
