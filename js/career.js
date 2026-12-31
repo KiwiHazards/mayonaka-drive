@@ -1,5 +1,6 @@
 // The campaign's book keeping: cars, parts, money, fans, events, rivals and speed traps. Pure logic, no DOM.
 
+import { cleanRise, perkOf, paintsOf as risePaints } from './rise.js';
 import * as sale from './sell.js';
 import * as sheet from './setup.js';
 import * as zones from './zones.js';
@@ -3517,7 +3518,7 @@ const FITTED = [...PART_IDS, 'swap'],
   switched = p => p === 'swap' || myths.MOD_IDS.includes(p);
 // paints above LOOK_MAX are prizes: the story's (gift), the rival's who learns you (page) and the driving school's (lic)
 /** The prize paints of the school and of wanted level 5 (js/wanted.js) that this save has */
-const paintsOf = s => (wanted.hasPaint(s) ? [...schoolPaints(s), wanted.PAINT] : schoolPaints(s));
+const paintsOf = s => [...schoolPaints(s), ...(wanted.hasPaint(s) ? [wanted.PAINT] : []), ...risePaints(s)];
 const cleanLook = (l, gift, page, far, lic) =>
   Object.fromEntries(
     Object.entries(LOOK_MAX).map(([k, m]) => {
@@ -3652,6 +3653,8 @@ export class Career {
     if (school) s.school = school;
     const hunted = wanted.cleanWanted(d.wanted); // bounty and the wanted level (js/wanted.js): before the cars, one may wear its paint
     if (hunted) s.wanted = hunted;
+    const risen = cleanRise(d.rise, s); // your rise (js/rise.js): before the cars, some wear its prizes
+    if (risen) s.rise = risen;
     for (const [id, c] of Object.entries(obj(d.cars))) {
       if (!CAR_STATS[id] || (CAR_STATS[id].myth && !s.done[myths.MYTH[id].event])) continue; // one of the three is only ever won
       const parts = {};
@@ -3760,6 +3763,10 @@ export class Career {
     if (cup?.left) this.cupNews = cups.settle(s, null, rules.rate(s.rules || {}, rules.RACE)); // the page was closed in the middle of a round
     const learnt = shadow.clean(d.shadow); // what the rival who learns you has counted
     if (learnt) s.shadow = learnt;
+  }
+  /** An effect of your rise in the garage and the shops (js/perks.js). On the road ask camp.perk */
+  perk(id) {
+    return perkOf(this.state, id);
   }
   /** Take over another save whole: some keys exist only when there is something in them, so none may be left behind */
   replace(saved) {
@@ -4267,6 +4274,7 @@ export class Career {
   /** A chase in free roam that you got away from. month: wanted.monthOf(the player's date). Returns what `bank` there does */
   bounty(report, month) {
     const got = wanted.bank(this.state, report, month, this.chapter());
+    this.tell?.('escape', { report, got });
     if (got?.passed) tellMail(this.state, got.passed, 'board'); // whoever you went past on the board leaves a message
     return got;
   }
@@ -4326,6 +4334,7 @@ export class Career {
     s.story.best[id] = old && old <= num(time) ? old : num(time);
     s.cash += cash;
     s.fans += fans;
+    this.tell?.('job', { id, first });
     return { won: true, cash, fans, first, pct };
   }
 
@@ -4549,6 +4558,7 @@ export class Career {
       car: e.type === 'patrol' ? null : barn.modelOf(this.state.current), // a police car, not one of yours
       cls: this.rating().class,
     });
+    this.tell?.('event', { e, r, out, had });
     return out;
   }
   /** An event left before its end */
@@ -4577,6 +4587,7 @@ export class Career {
     if (won) this.note('battle', 1);
     this.state.cash += pay.cash;
     this.state.fans += pay.fans;
+    this.tell?.('battle', { id, won, pay });
     return pay;
   }
   rivalRating(id) {
@@ -4683,6 +4694,7 @@ export class Career {
     this.state.cash += cash;
     this.state.fans += fans;
     this.state.stats.skillBest = Math.max(this.state.stats.skillBest, Math.round(p));
+    this.tell?.('chain', { points: p, cash, fans });
     return { cash, fans };
   }
   /** A dare has been met on the road (js/dares.js). row: how many in a row before it */
@@ -4692,6 +4704,7 @@ export class Career {
     this.state.cash += p.cash;
     this.state.fans += p.fans;
     dares.met(this.state, row + 1);
+    this.tell?.('dare', { level, row, pay: p });
     return p;
   }
   trap(id, kmh) {
@@ -4707,11 +4720,14 @@ export class Career {
     this.state.traps[id] = v;
     this.state.cash += cash;
     this.state.stats.topKmh = Math.max(this.state.stats.topKmh, v);
+    this.tell?.('trap', { id, v, stars, cash });
     return { stars, cash };
   }
   /** A speed or drift zone driven through: see js/zones.js */
   zone(id, value) {
-    return zones.settle(this.state, id, value, this.payPct('road'));
+    const out = zones.settle(this.state, id, value, this.payPct('road'));
+    this.tell?.('zone', { id, value, out });
+    return out;
   }
   /** Add distance and remember the fastest speed. */
   drive(km, kmh = 0) {

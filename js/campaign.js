@@ -73,6 +73,7 @@ import { PLACES, follow } from './cups.js';
 import * as history from './history.js';
 import { complete as bookComplete } from './carbook.js';
 import { createMail } from './messages-ui.js';
+import { createRise } from './rise-ui.js';
 import { Shadow } from './shadow-drive.js';
 import { whoIs } from './shadow.js';
 import { CityRace } from './cityrace.js';
@@ -264,9 +265,14 @@ export class Campaign {
     this.mix = new Mix(E, this); // night buses, lorries and scooters among the traffic (js/mix.js)
     this.damage = createDamage(this); // whom the damage chart is about
     this.groove = createGroove(this); // the band follows your driving (js/bandleader.js)
+    this.rise = createRise(E, this); // levels, skills, crews and the rest (js/rise-ui.js)
   }
   get on() {
     return this.mode !== 'off';
+  }
+  /** What your rise does to the drive now: js/perks.js. 0 but in free roam in your own car */
+  perk(id) {
+    return this.rise.perk(id);
   }
   get manual() {
     return this.house.manual; // one of the house rules
@@ -356,6 +362,7 @@ export class Campaign {
     this.nights.begin();
     this.nightly.begin();
     this.taxi.begin();
+    this.rise.begin();
   }
   leaveMode() {
     this.jump.abort();
@@ -391,6 +398,7 @@ export class Campaign {
     this.taxi.leave();
     this.zones.leave();
     this.mail.leave();
+    this.rise.leave();
     this.nights.force(null);
     this.ev = null;
     this.shut(null);
@@ -450,6 +458,7 @@ export class Campaign {
     this.clearTraffic();
     this.nightly.moved();
     this.dares.moved();
+    this.rise?.moved();
     this.moves.reset();
     this.taxi.moved();
     this.legend.moved();
@@ -718,7 +727,7 @@ export class Campaign {
     const st = this.career.state,
       me = r.like || specOf(st.current, st.cars[st.current]?.parts), // parts only: your setup must not change how fast rivals are
       own = specOf(
-        ev.id && !ev.slip && !ev.mail && !ev.fleet && !stranger ? RIVALS[r.id].car : r.car,
+        ev.id && !ev.slip && !ev.mail && !ev.rise && !ev.fleet && !stranger ? RIVALS[r.id].car : r.car,
         ev.least ? { ...ALL3, ...RIVALS[r.id].parts } : {},
       ), // in the story a car they won does not change how quick they are
       over = ev.fit && !r.like ? CLASSES.indexOf(this.career.rating().class) - CLASSES.indexOf(ev.fit) : 0,
@@ -746,6 +755,7 @@ export class Campaign {
     spec.gears = own.gears.map(g => g * top);
     if (ev.slip) this.slips.tune(spec, me, own);
     if (ev.mail) this.mail.tune(spec, me, own, ev);
+    if (ev.rise) this.rise.tune(spec, me, own, ev);
     if (ev.shadow) this.shadow.tune(spec, me, own);
     if (ev.myth) tuneKeeper(spec, me); // nobody can match these cars before they own one
     this.rivals.push({
@@ -870,6 +880,7 @@ export class Campaign {
     res.ghost = this.ghost.finish(won && !why);
     if (ev.slip) this.slips.finish(won);
     if (ev.cup) this.cup.finish(won && !why);
+    else if (ev.rise) res.rise = this.rise.finish(ev, won && !out, res);
     else res.mail = this.mail.raced(ev, won && !out); // who was raced may ring; a rematch is settled
     res.shadow = this.shadow.end(ev, won); // your habits are counted, once the run is driven to its end
     if (ev.type === 'job') this.ret = { di: this.E.S.di, road: this.road, s: this.body.s, lat: this.body.lat };
@@ -1058,6 +1069,7 @@ export class Campaign {
     this.slips.step();
     this.cup.step();
     this.mail.step(dt);
+    this.rise.step(dt);
     this.shadow.step(dt);
     if (this.mode === 'roam') this.look(dt);
     if (this.padGo) {
@@ -1072,15 +1084,15 @@ export class Campaign {
         ? { slip: this.slips.out }
         : ev.cup
           ? { cup: this.cup.out }
-          : ev.mail
+          : ev.mail || ev.rise
             ? {}
             : ev.type === 'job'
               ? this.career.finishJob(ev.id, r)
               : this.career.ended(ev.id, r);
-      if (!ev.slip && !ev.mail && !ev.cup && ev.type !== 'job') history.ended(this.career.state, ev, out, r.score); // the car's book
+      if (!ev.slip && !ev.mail && !ev.rise && !ev.cup && ev.type !== 'job') history.ended(this.career.state, ev, out, r.score); // the car's book
       if (ev.id === 'pass5' && !this.career.state.gutter) this.career.state.gutter = out.teach = 1; // her lesson, once
-      const bonus = ev.slip || ev.mail || ev.cup || ev.type === 'job' ? 0 : this.nights.timed(ev, out);
-      const nightly = ev.cup ? null : this.nightly.finished(ev, out, r);
+      const bonus = ev.slip || ev.mail || ev.rise || ev.cup || ev.type === 'job' ? 0 : this.nights.timed(ev, out);
+      const nightly = ev.cup || ev.rise ? null : this.nightly.finished(ev, out, r);
       this.save();
       this.E.showResults(ev, { ...r, ...out, bonus, nightly });
     }
@@ -1435,6 +1447,7 @@ export class Campaign {
     this.nights.touch();
     this.nightly.touch(v);
     this.dares.touch(v);
+    this.rise.touch(v);
     this.moves.touched();
     this.taxi.touch(v);
     this.rewind.crashed(v);
@@ -2122,6 +2135,7 @@ export class Campaign {
     this.nightly.feat(k, name);
     if (once) this.dares.feat(name);
     this.taxi.feat(name);
+    this.rise.feat(name, pts, once);
     k.left = 1;
     if (k.names[k.names.length - 1] !== name) {
       k.names.push(name);

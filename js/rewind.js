@@ -352,6 +352,7 @@ function skill(r, camp) {
 function counters(r, camp) {
   camp.nightly?.keep(r);
   camp.dares?.keep(r);
+  camp.rise?.keep(r); // skills, crews and the rest
   camp.taxi?.keep(r); // what a passenger is measuring
   camp.fuel?.keep(r); // what is in the tank
   camp.legend?.keep(r); // the engine being followed

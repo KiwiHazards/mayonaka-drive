@@ -1,0 +1,204 @@
+/* Your rise: the button in the pause menu, the screen with its seven cards, the line on the road (js/rise-ui.js) */
+.cm {
+  --rs-skills: #7fe9ff;
+  --rs-turf: #ff5a86;
+  --rs-crew: #ffb35c;
+  --rs-mastery: #ffd97a;
+  --rs-home: #8ff5b0;
+  --rs-rep: #c99bff;
+  --rs-again: #ff8f6b;
+}
+.cm .rs-strip {
+  position: relative;
+}
+.cm .rs-strip small {
+  opacity: 0.8;
+  margin-left: 4px;
+}
+.rs-dot {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #ff3d6e;
+  box-shadow: 0 0 10px #ff3d6e;
+}
+.cm .cm-screen[data-screen='rise'] > .cm-panel.cm-card {
+  width: min(94vw, 1040px);
+  max-width: none;
+}
+.rs-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 12px;
+}
+.cm .rs-card {
+  --c: var(--rs-skills);
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  align-content: end;
+  gap: 4px;
+  min-height: 132px;
+  padding: 12px 14px;
+  text-align: left;
+  border: 1px solid color-mix(in srgb, var(--c) 55%, transparent);
+  background:
+    radial-gradient(120% 90% at 85% 0%, color-mix(in srgb, var(--c) 30%, transparent), transparent 70%),
+    linear-gradient(180deg, #171226, #0c0a16);
+  box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--c) 70%, transparent);
+}
+.cm .rs-card.rs-turf {
+  --c: var(--rs-turf);
+}
+.cm .rs-card.rs-crew {
+  --c: var(--rs-crew);
+}
+.cm .rs-card.rs-mastery {
+  --c: var(--rs-mastery);
+}
+.cm .rs-card.rs-home {
+  --c: var(--rs-home);
+}
+.cm .rs-card.rs-rep {
+  --c: var(--rs-rep);
+}
+.cm .rs-card.rs-again {
+  --c: var(--rs-again);
+}
+.cm .rs-card:is(:hover, :focus-visible) {
+  box-shadow:
+    inset 0 -2px 0 var(--c),
+    0 0 22px color-mix(in srgb, var(--c) 45%, transparent);
+}
+.cm .rs-kanji {
+  position: absolute;
+  top: 6px;
+  right: 14px;
+  font:
+    46px 'DotGothic16',
+    monospace;
+  color: var(--c);
+  opacity: 0.55;
+  text-shadow: 0 0 18px var(--c);
+}
+.cm .rs-card b {
+  font-size: 17px;
+  color: #fff4e2;
+}
+.cm .rs-line {
+  font-size: 13px;
+  color: #d9cfe6;
+}
+.cm .rs-bar {
+  height: 5px;
+  background: #ffffff1c;
+}
+.cm .rs-bar i {
+  display: block;
+  height: 100%;
+  background: var(--c);
+  box-shadow: 0 0 10px var(--c);
+}
+#riseline {
+  --c: #ffd9a0;
+  position: absolute;
+  left: 50%;
+  top: 15%;
+  transform: translateX(-50%);
+  z-index: 6;
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  max-width: min(86vw, 460px);
+  padding: 8px 22px 9px;
+  color: #fff4e2;
+  text-align: center;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, #0b0814d9 18%, #0b0814d9 82%, transparent);
+  border-block: 1px solid color-mix(in srgb, var(--c) 60%, transparent);
+  animation: rs-in 0.5s ease-out;
+}
+#riseline[hidden] {
+  display: none;
+}
+#riseline small {
+  font:
+    13px 'DotGothic16',
+    monospace;
+  letter-spacing: 0.3em;
+  color: var(--c);
+}
+#riseline b {
+  font-size: 19px;
+  text-shadow: 0 0 16px color-mix(in srgb, var(--c) 70%, transparent);
+}
+#riseline span {
+  font-size: 13px;
+  opacity: 0.88;
+}
+#riseline[data-kind='skills'] {
+  --c: #7fe9ff;
+}
+#riseline[data-kind='turf'] {
+  --c: #ff5a86;
+}
+#riseline[data-kind='crew'] {
+  --c: #ffb35c;
+}
+#riseline[data-kind='mastery'] {
+  --c: #ffd97a;
+}
+#riseline[data-kind='home'] {
+  --c: #8ff5b0;
+}
+#riseline[data-kind='rep'] {
+  --c: #c99bff;
+}
+#riseline[data-kind='again'] {
+  --c: #ff8f6b;
+}
+@keyframes rs-in {
+  from {
+    opacity: 0;
+    letter-spacing: 0.12em;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #riseline {
+    animation: none;
+  }
+}
+@media (max-width: 620px) {
+  .rs-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .cm .rs-card {
+    min-height: 104px;
+    padding: 9px 10px;
+  }
+  .cm .rs-kanji {
+    font-size: 26px;
+    right: 9px;
+  }
+  .cm .rs-card b {
+    font-size: 15px;
+  }
+}
+@media (max-height: 520px) {
+  #riseline {
+    top: 9%;
+    padding-block: 4px;
+  }
+  .cm .rs-card {
+    min-height: 84px;
+  }
+  .cm .rs-kanji {
+    font-size: 24px;
+    top: 5px;
+    right: 9px;
+  }
+}

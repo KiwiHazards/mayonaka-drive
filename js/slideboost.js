@@ -21,7 +21,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 /** The events it works in */
 export const boostFits = ev =>
   (ev.type === 'race' || ev.type === 'drift') &&
-  !(ev.lead || ev.slip || ev.mail || ev.shadow || ev.drag || (ev.late && !ev.open && !ev.season));
+  !(ev.lead || ev.slip || ev.mail || ev.rise || ev.shadow || ev.drag || (ev.late && !ev.open && !ev.season));
 
 export class SlideBoost {
   constructor(camp) {

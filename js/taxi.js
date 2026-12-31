@@ -223,6 +223,7 @@ export function settle(career, ride, chapter = career.chapter()) {
   t.earned += cash;
   s.cash += cash;
   s.fans += p.fans;
+  career.tell?.('taxi', { good, cash });
   return { good, why, cash, ...p, ending: end };
 }
 const count = (v, most = 1e9) => Math.max(0, Math.min(most, Math.floor(typeof v === 'number' && Number.isFinite(v) ? v : 0)));

@@ -82,6 +82,7 @@ const FIXED =
     '.hud-skill',
     '#hearask',
     '#rumour',
+    '#riseline',
     '#tip',
     '.notice',
     '.zone-line',

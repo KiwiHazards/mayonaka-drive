@@ -76,6 +76,8 @@ import {
 } from './career.js';
 import { card as slipCard, onlyCarFor } from './slips.js';
 import { mailHub, mailScreen, mailResult, mailRecords } from './messages-ui.js';
+import { riseHub, riseScreens, riseResult, SCREEN_IDS } from './rise-ui.js';
+import { isPrizePaint, paintsOf as risePaints } from './rise.js';
 import { cupHub, cupScreen, cupResult, cupRecords, cupCalm } from './cups-ui.js';
 
 // ---------------------------------------------------------------- small helpers
@@ -469,7 +471,42 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     return b;
   };
   let paintShop;
+  /** What the screens of js/rise-ui.js and its parts are lent */
+  const riseKit = () => ({
+    career,
+    camp: act('camp'),
+    rise: act('camp')?.rise,
+    button,
+    h,
+    icon,
+    panel,
+    sound,
+    say,
+    pop,
+    buy,
+    payBar,
+    render,
+    go,
+    act,
+    close,
+    back,
+    save: () => act('saveNow'),
+    focusNext: k => (lastFocus = k),
+    yen,
+    num,
+    badge,
+    /** Into a race made by race() of js/rise-ui.js, or say why not */
+    start(ev) {
+      const why = act('riseBusy');
+      if (why) return (sound('deny'), pop(why, 'warn'));
+      sound('ok');
+      close();
+      act('riseStart', ev);
+    },
+  });
   const SCREENS = {
+    ...riseScreens(riseKit),
+    riseResult: out => riseResult(out, riseKit()),
     stamps: () => stampsScreen({ career, button, panel, sound, say, render, focusNext: k => (lastFocus = k), save: () => act('save') }),
     starter() {
       const id = (sel.starter ||= STARTERS[0]);
@@ -652,6 +689,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
         hub.querySelector('.cm-menu').prepend(item('Collect winnings', '賞品', 'star', () => go('slipResult'), 'prize'));
       mailHub(hub, mailKit());
       cupHub(hub, cupKit());
+      riseHub(hub, riseKit());
       return hub;
     },
     school: () => schoolScreen(schoolKit()),
@@ -1098,6 +1136,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
               if (key === 'paint' && i === SHADOW_PAINT && !career.page) return null;
               if (key === 'paint' && i === PAINT && !career.far) return null;
               if (key === 'paint' && isPrize(i) && !paintsOf(career.state).includes(i)) return null;
+              if (key === 'paint' && isPrizePaint(i) && !risePaints(career.state).includes(i)) return null; // js/rise.js
               if (key === 'paint' && i === WANTED_PAINT && !wantedPaint(career.state)) return null; // wanted level 5 (js/wanted.js)
               const next = { ...wear, [key]: i },
                 cost = career.lookCost(id, { [key]: i }),
@@ -2744,6 +2783,8 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       messages: 'messages',
       cups: 'cups',
       settings: 'settings',
+      rise: 'rise',
+      ...Object.fromEntries(SCREEN_IDS.map(id => [id, id])),
       rules: 'rules',
       keys: 'keys',
       damage: 'damage',
@@ -3206,6 +3247,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       const e = typeof ev === 'string' ? eventById(ev) : ev;
       if (e.slip) return open('slipResult', result?.slip);
       if (e.mail) return open('mailResult', result?.mail);
+      if (e.rise) return open('riseResult', result?.rise);
       if (e.cup) return open('cupResult', result?.cup);
       open('results', { ev: e, result: result || {} });
       if (result?.medal) sound('ok');
