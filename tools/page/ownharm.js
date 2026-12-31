@@ -45,6 +45,19 @@ ok(shown[0] === sound[0] && shown[1] === sound[1], 'shown only: drives as a soun
 ok(full0[0] === sound[0] && full0[1] === sound[1], 'full: a sound car is as before');
 ok(eng[0] < sound[0] - 3, 'a bad engine is slower', `${eng[0].toFixed(1)} against ${sound[0].toFixed(1)}`);
 ok(right[1] - left[1] > 1.5, 'a bad wheel pulls to its side', `${right[1].toFixed(1)} ${sound[1].toFixed(1)} ${left[1].toFixed(1)}`);
+{
+  // everything bad, and somebody at the wheel who only keeps to the lane: it can still be driven
+  as('full'); C.roam(); C.put(1, 500, -2, 0); whole(h);
+  for (const p of PARTS) h[p] = p === 'fl' ? 0.95 : p === 'front' ? 1 : 0.85;
+  settle(h);
+  let off = 0, top = 0, miss = 0;
+  for (let i = 0; i < 60 * 30; i++) {
+    C.read = () => Object.assign(C.inp, { gas: b.u < 30 ? 1 : 0, brake: 0, hand: 0, nos: 0, steer: Math.max(-1, Math.min(1, (-2 - b.lat) * 0.3 - b.psi * 4)) });
+    C.update(1 / 60);
+    off = Math.max(off, Math.abs(b.lat + 2)); top = Math.max(top, b.u); miss += h.miss;
+  }
+  ok(off < 1.6 && top > 15 && miss && !h.out, 'a battered car still gets home', `${off.toFixed(2)} m off, ${top.toFixed(1)} m/s, health ${health(h).toFixed(2)}`);
+}
 as('off'); C.roam(); whole(h); C.crash(30, 1, 'wall', -2); C.tools.soft();
 ok(PARTS.every(k => !h[k]) && !h.hit, 'off: nothing is recorded');
 const smash = n => { for (let i = 0; i < n; i++) { h.wait = 0; C.crash(40, 1, 'wall', -2); } };
@@ -52,7 +65,7 @@ as('show'); go('hello'); smash(20); run(3); ok(C.mode === 'run' && !h.out, 'show
 as('full');
 const one = EVENTS.find(e => e.type === 'race' && !e.hot && !e.road).id;
 go(one); smash(1); ok(!h.out && health(h) < 0.85, 'one crash, however hard, does not finish a sound car', String(health(h)));
-smash(3); ok(h.out, 'four do'); C.place = 1; run(1); ok(C.mode === 'run', 'it rolls first, time to rewind');
+smash(3); ok(!h.out && health(h) < 0.05, 'after four it only limps', String(health(h))); run(3, { gas: 1 }); ok(C.mode === 'run', 'and drives on'); smash(2); ok(h.out, 'one more ends it'); C.place = 1; run(1); ok(C.mode === 'run', 'it rolls first, time to rewind');
 run(2); ok(C.mode === 'done' && C.result.why === 'Your car is wrecked' && C.result.place === undefined && !C.result.won, 'then the race is over, without a place', JSON.stringify(C.result));
 run(4); ok(res && !res.medal, 'no medal', JSON.stringify(res && { medal: res.medal, cash: res.cash, pay: res.pay })); C.roam(); ok(!h.out && health(h) === 1, 'whole again after it');
 C.career.state.fans = 1e6; C.career.state.cash = 1e8;
