@@ -2353,6 +2353,7 @@ const Music = (() => {
   P.start = () => {
     if (!b && !boot()) return;
     b.ac.resume();
+    if (P.quiet) return; // the player's own music is on: the sound runs for the car alone
     P.on = true;
     next = Math.max(next, b.ac.currentTime + 0.15); // never over notes that are already on their way
     b.music.gain.setTargetAtTime(0.9, b.ac.currentTime, 0.05);
@@ -2363,6 +2364,16 @@ const Music = (() => {
     P.beat = 0;
     b.music.gain.cancelScheduledValues(b.ac.currentTime);
     b.music.gain.setTargetAtTime(0, b.ac.currentTime, 0.08);
+  };
+  /** The player listens to another app: no tune until this is taken back, whoever calls start. The car and the street go on.
+   *  The session asks a phone to let both sound at once; where it is unknown the browser decides */
+  P.hush = on => {
+    if (on === !!P.quiet) return;
+    P.quiet = on;
+    try {
+      if (navigator.audioSession) navigator.audioSession.type = on ? 'ambient' : 'auto';
+    } catch {}
+    if (on && P.on) P.stop();
   };
   /** how: nothing for another station (tuning noise), 'song' for another song, 'join' to follow on in time */
   P.tune = (i, how) => {
@@ -2378,7 +2389,7 @@ const Music = (() => {
       b.echo.delayTime.setValueAtTime(echoTime, next - 0.1);
       return;
     }
-    if (how !== 'song') {
+    if (how !== 'song' && !P.quiet) {
       b.hit(t, 0.34, 'bandpass', 2400, 1.4, 0.2, b.master);
       b.hit(t + 0.2, 0.25, 'bandpass', 4100, 2, 0.12, b.master);
     }

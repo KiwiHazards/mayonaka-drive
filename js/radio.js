@@ -65,12 +65,13 @@ const EVERY = STATIONS.flatMap(s => s.songs);
 
 /** Stored settings as far as they make sense: anything else is left at its default. station is null when none was stored */
 export function clean(o) {
-  const out = { station: null, song: null, fav: [], auto: true, race: true, follow: true };
+  const out = { station: null, song: null, fav: [], auto: true, race: true, follow: true, own: false };
   if (!o || typeof o !== 'object' || Array.isArray(o)) return out;
   if (Array.isArray(o.fav)) out.fav = EVERY.filter(t => o.fav.includes(t));
   if (typeof o.auto === 'boolean') out.auto = o.auto;
   if (typeof o.race === 'boolean') out.race = o.race;
   if (typeof o.follow === 'boolean') out.follow = o.follow;
+  if (typeof o.own === 'boolean') out.own = o.own;
   if (o.station === FAV ? out.fav.length : stationById(o.station)) out.station = o.station;
   if (out.station) {
     const list = out.station === FAV ? out.fav : stationById(out.station).songs;
@@ -123,6 +124,7 @@ export function createRadio({ P, tracks, store }) {
     choose(id, title, how) {
       const songs = list(id);
       if (!songs.length) return false;
+      if (state.own) radio.own(false); // before the tune: it asks whether music is on
       const song = songs.includes(title) ? title : songs.includes(last[id]) ? last[id] : songs[0];
       state.station = id;
       state.song = last[id] = song;
@@ -165,6 +167,12 @@ export function createRadio({ P, tracks, store }) {
       state[k] = !!v;
       save();
     },
+    /** The player's own music, from another app: the game plays none, in races and garages too. Choosing a song or play ends it */
+    own(on) {
+      radio.set('own', on);
+      P.hush?.(on);
+      if (!on) P.start?.();
+    },
     /** From the scheduler before step n: true if it put another song on */
     turn(n) {
       const tr = tracks[P.track];
@@ -178,6 +186,7 @@ export function createRadio({ P, tracks, store }) {
     enter() {
       if (P.track < CASUAL_TUNES) casual = P.track;
       radio.live = true;
+      P.hush?.(state.own);
       radio.over = false;
       if (state.station) {
         if (at(state.song) !== P.track) P.tune(at(state.song), 'song');
@@ -189,6 +198,7 @@ export function createRadio({ P, tracks, store }) {
     /** Back to the title: casual gets one of its own three tunes */
     leave() {
       radio.live = CASUAL_RADIO;
+      P.hush?.(false); // casual mode knows nothing of it
       radio.over = false;
       if (!CASUAL_RADIO && P.track >= CASUAL_TUNES) P.tune(casual, 'song');
       else if (P.track < CASUAL_TUNES) casual = P.track;

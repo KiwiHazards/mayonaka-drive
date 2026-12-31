@@ -847,6 +847,7 @@ function start() {
   S.cruise = calm ? 12 : 20;
   document.body.classList.add('driving');
   vol();
+  P.hush(false); // the start screen may have had the player's own music on
   P.start();
 }
 const toast = s => {
@@ -885,6 +886,7 @@ const doRain = () => {
     save();
   };
 const tune = d => {
+    if (S.camp && !P.on) play(); // first: a tune put on while the music is off stays silent
     if (S.camp || CASUAL_RADIO) radio.station(d);
     else P.tune(((P.track < CASUAL_TUNES ? P.track : 0) + d + CASUAL_TUNES) % CASUAL_TUNES);
     if (!P.on) {
@@ -892,7 +894,7 @@ const tune = d => {
       P.start();
     }
   },
-  play = () => (P.on ? P.stop() : (vol(), P.start()));
+  play = () => (P.on ? P.stop() : (vol(), S.camp && radio.state.own ? radio.own(false) : P.start()));
 const photo = on => {
   S.photo = on;
   document.body.classList.toggle('photo', on);
@@ -1814,14 +1816,14 @@ function ui(now) {
     x.style.setProperty('--p', i === S.di ? pr : 0);
     x.setAttribute('aria-current', i === S.di);
   });
-  const key = [S.di, S.road, tun, P.track, P.on, S.wantRain, S.paint, S.look, S.photo, S.camp].join();
+  const key = [S.di, S.road, tun, P.track, P.on, P.quiet, S.wantRain, S.paint, S.look, S.photo, S.camp].join();
   if (key === ui.k) return;
   ui.k = key;
   const here = S.di >= DOWN ? ROAD[S.road] : null;
   $('place').textContent = tun ? 'トンネル' : here ? here.jp : D.def.jp;
   $('street').textContent = tun ? 'Tunnel' : here ? here.name : D.def.road;
-  $('tune').textContent = tr.title;
-  $('tunejp').textContent = `FM ${S.camp ? radio.now().freq : tr.freq}  ${tr.jp}`;
+  $('tune').textContent = P.quiet ? 'My own music' : tr.title;
+  $('tunejp').textContent = P.quiet ? 'AUX  外部入力' : `FM ${S.camp ? radio.now().freq : tr.freq}  ${tr.jp}`;
   $('play').classList.toggle('on', P.on);
   $('play').setAttribute('aria-label', P.on ? 'Pause music' : 'Play music');
   $('rain').setAttribute('aria-pressed', S.wantRain);
@@ -1843,6 +1845,7 @@ try {
 } catch {} // no storage in this frame
 const radio = createRadio({ P, tracks: Music.TRACKS, store: stored });
 P.tracks = Music.TRACKS;
+P.hush(radio.state.own);
 P.turn = n => radio.turn(n);
 const radioUI = createRadioUI(document.body, {
   radio,
@@ -1882,8 +1885,8 @@ const laptop = matchMedia('(hover: hover)'),
     P,
     run: {
       song: d => {
-        radio.skip(d);
         if (!P.on) play();
+        radio.skip(d);
       },
       play: () => play(),
       open: () => openRadio(),
@@ -1895,8 +1898,8 @@ const radioKey = (e, k) => {
   const song = keyOf(e);
   if (song) {
     if (e.repeat) return true;
+    if (!P.on) play(); // before the song, as in tune()
     radio.skip(song === 'next' ? 1 : -1);
-    if (!P.on) play();
     mini.show(undefined, song);
   } else if (k === 'play' || k === 'stationNext' || k === 'stationPrev') {
     if (e.repeat) return true;
@@ -2250,6 +2253,7 @@ const whose = () => {
 // the start screen opens into the campaign under its flash
 addEventListener('intro-go', () => {
   vol();
+  P.hush(radio.state.own);
   P.start(); // in the press itself, or a phone keeps it silent
 });
 addEventListener('intro-cut', startCampaign);
