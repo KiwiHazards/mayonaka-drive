@@ -114,7 +114,7 @@ export class Den extends Workshop {
       stuff = real
         ? H.THINGS.filter(t => H.has(st, t.id)).map(t => t.id)
         : H.THINGS.filter(t => H.has(st, t.id) || t.from < tier).map(t => t.id), // a step you do not have yet is shown as it could be
-      things = [tier, stuff.join(), st.rise?.home?.sign || 0].join();
+      things = [tier, !!H.tier(st), stuff.join(), st.rise?.home?.sign || 0].join();
     if (room !== this.key) {
       const first = this.key == null,
         same = !first && this.tier === tier && this.key.split(',')[1] === String(L.wall) && this.key.split(',')[3] === String(L.light);
@@ -126,6 +126,7 @@ export class Den extends Workshop {
       this.floorLook();
       if (!first && !same) this.dim = 0.25;
     }
+    if (this.wallO) this.wallO.visible = !!H.tier(st);
     if (things !== this.keyT) {
       this.keyT = things;
       this.buildThings(stuff);
@@ -191,6 +192,7 @@ export class Den extends Workshop {
     B.tex.needsUpdate = true;
     this.mats[2].uniforms.uMap.value = B.tex;
     const wall = this.put('wallO', [[l, 1]]);
+    wall.visible = !!H.tier(st); // nothing of yours hangs in a place that is to let
     wall.add(w.mesh(this.mats[2]));
     if (cups) {
       const o = new THREE.Group();
@@ -208,7 +210,7 @@ export class Den extends Workshop {
     });
     this.lampsShell.push(
       [p.wall.x + 1.3, 2.35, p.wall.z - 0.7, '#ffe0b0', 4.2, 1.5, 0],
-      [p.crew.x + 0.2, 2.1, p.crew.z, '#ffb870', 4, 1.5, 0],
+      [p.crew.x, 1.75, p.crew.z, '#ffc890', 4.6, 1.5, 0],
     );
     if (p.n === 5)
       for (const a of [0.6, 2.7, 4.8])
@@ -252,8 +254,8 @@ export class Den extends Workshop {
       own = [],
       st = this.C.career.state;
     if (!a) return;
-    m.move(a.x, a.y, a.z, a.ry);
-    g.move(a.x, a.y, a.z, a.ry);
+    m.move(a.x, a.y, a.z, a.ry, 0, 0, a.s);
+    g.move(a.x, a.y, a.z, a.ry, 0, 0, a.s);
     thing(id, { m, g, P: this.P, r: rng(id.length * 31 + 7), lamps: own, words: st.rise?.home?.sign || 0, now: new Date(), up: UP });
     m.pop();
     g.pop();
@@ -266,6 +268,20 @@ export class Den extends Workshop {
       g = new Mesher(),
       lamps = (this.lampsThings = []);
     for (const id of ids) this.one(id, m, g, lamps);
+    if (!H.tier(this.C.career.state)) {
+      // nobody's yet: a board in the big window says so
+      const x = this.p.arches[this.p.first];
+      m.set('#17131c', 0.01)
+        .bar([x - 0.3, 3.55, FAR + 0.3], [x - 0.3, 4.1, FAR + 0.1], 0.012)
+        .bar([x + 0.3, 3.55, FAR + 0.3], [x + 0.3, 4.1, FAR + 0.1], 0.012);
+      m.set('#ffffff', 0.95, 0.1, 1).sign(this.P.rent, x, 2.7, FAR + 0.3, 0.78);
+      g.set('#ff5a3a', 0.2, 0, 1).quad(
+        [x - 1, 2.2, FAR + 0.34],
+        [x + 1, 2.2, FAR + 0.34],
+        [x + 1, 4.0, FAR + 0.34],
+        [x - 1, 4.0, FAR + 0.34],
+      );
+    }
     // whoever drives with you sits in their corner, three at most: the rest are out
     const folk = crew.members(this.C.career.state) || [];
     folk.slice(0, 3).forEach((_, i) => {
@@ -489,15 +505,24 @@ export class Den extends Workshop {
       g.x = at.x + nx * s[1] * 0.4;
       g.y = at.y + s[2] * 0.48;
       g.z = at.z + nz * s[1] * 0.4;
-      g.az = at.ry + (flat ? 0.3 * (Math.sign(-at.x) || 1) : at.wall === 'far' ? 0.12 : at.x > 0 === nx < 0 || nz < 0 ? 0.42 : -0.42);
-      if (at.wall === 'left') g.az = at.ry + 0.42;
-      if (at.wall === 'right') g.az = at.ry - 0.42;
-      g.el = (at.y > 2 ? -0.16 : this.item === 'map' || this.item === 'cat' ? 0.3 : 0.13) + d.y;
-      g.fov = 34;
-      this.frame_(at.x, at.y, at.z, at.ry, s[0] * 1.05, s[2], flat ? 1.4 : s[1]);
+      const k = at.s || 1;
+      g.el = (at.y > 2 ? -0.14 : this.item === 'map' || this.item === 'cat' ? 0.3 : this.item === 'locker' ? 0.02 : 0.13) + d.y;
+      g.fov = 38;
+      this.frame_(at.x, at.y, at.z, at.ry, s[0] * 1.05 * k, s[2] * k * (flat ? 1.15 : 1), flat ? 3 : s[1]);
       fillX = 0.72;
       fillY = 0.72;
       near = Math.max(1.7, s[2] * 1.2);
+      // from whichever side the cars leave most room
+      let best = -1;
+      for (const a of at.wall === 'far' ? [0.12] : flat ? [0.3, -0.3] : [0.42, -0.42, 0.72, -0.72, 0.98, -0.98, 1.2, -1.2, 0.12]) {
+        const was = g.az;
+        g.az = at.ry + a;
+        const room = Math.min(this.reach(g), Math.max(s[0], s[2]) * 1.9) - Math.abs(a) * 0.9 + (this.side === a ? 0.15 : 0);
+        if (room > best) {
+          best = room;
+          this.side = a;
+        } else g.az = was;
+      }
     } else if (v === 'trophies') {
       g.x = p.wall.x + 0.1;
       g.y = 1.62;
@@ -509,16 +534,36 @@ export class Den extends Workshop {
       fillX = 0.97;
       fillY = 0.92;
     } else if (v === 'crew') {
-      this.from([p.crew.x + 3.0, 1.6, p.crew.z - 3.4], [p.crew.x - 0.35, 1.02, p.crew.z], 40);
+      this.from([Math.min(p.R - 0.5, p.crew.x + 3.0), 1.65, p.crew.z - 3.3], [p.crew.x - 0.25, 0.98, p.crew.z + 0.1], 42);
       fitIt = false;
     } else {
       // the whole of it: from the lounge to the shutters, over a corner where there is width
       const looks = v === 'looks' && this.item,
         n = p.n,
         far = wide > 1.15 ? 1 : 0,
-        eye = [Math.min(p.R - 0.75, 1.75 + (n - 1) * 1.5), 1.72, NEAR - 0.75],
-        mid = [n === 1 ? -0.55 : -0.9 - (n - 2) * 0.55, 1.28, n < 3 ? -2.6 : -1.2];
-      if (n === 5) ((eye[0] = 6.6), (eye[1] = 1.95), (eye[2] = 6.7), (mid[0] = -1.6), (mid[2] = 0.2), (mid[1] = 1.35));
+        // in front of the furniture along the near wall, a little to the right
+        [eye, mid] = [
+          [
+            [1.75, 1.72, 6.6],
+            [-0.55, 1.28, -2.6],
+          ],
+          [
+            [3.1, 1.72, 6.3],
+            [-0.9, 1.2, -2.4],
+          ],
+          [
+            [4.3, 1.8, 5.1],
+            [-1.5, 1.1, -1.9],
+          ],
+          [
+            [5.6, 1.85, 4.9],
+            [-1.9, 1.05, -1.7],
+          ],
+          [
+            [6.9, 2.0, 5.0],
+            [-1.7, 1.0, -0.5],
+          ],
+        ][n - 1].map(q => [...q]);
       if (looks === 'floor') ((eye[1] = 2.35), (mid[1] = 0.35));
       if (looks === 'light') ((eye[1] = 1.15), (mid[1] = 2.35));
       if (looks === 'wall') ((eye[1] = 1.6), (mid[1] = 1.55), (mid[0] -= 1));
@@ -600,6 +645,25 @@ export class Den extends Workshop {
     if (z > 1e-4) t = Math.min(t, (NEAR - 0.4 - g.z) / z);
     if (z < -1e-4) t = Math.min(t, (FAR + 0.6 - g.z) / z);
     if (y > 1e-4) t = Math.min(t, (3.4 - g.y) / y);
+    // nor behind a pier or one of the cars, when it is a thing that is looked at
+    if (this.view === 'things')
+      for (let d = 0.5; d < t; d += 0.12) {
+        const ex = g.x + x * d,
+          ey = g.y + y * d,
+          ez = g.z + z * d;
+        let shut = p.piers.some(q => Math.abs(ex - q) < 0.7 && ((ez > -1.5 && ez < 0.7) || ez < FAR + 1.2));
+        for (const { bay } of this.cars) {
+          if (shut || d < 0.9 || (bay.lift && this.item === 'lift')) continue;
+          const c = Math.cos(bay.ry),
+            s = Math.sin(bay.ry),
+            a = ex - bay.x,
+            b = ez - bay.z,
+            up = bay.lift && this.lifted;
+          shut =
+            ey > (up ? UP - 0.3 : 0) && ey < (up ? UP + 1.45 : 1.5) && Math.abs(a * c - b * s) < 1.05 && Math.abs(a * s + b * c) < 2.45;
+        }
+        if (shut) t = d - 0.15;
+      }
     return Math.max(0.6, t);
   }
 
@@ -646,7 +710,7 @@ export class Den extends Workshop {
     (this.lampsShell || []).forEach((q, i) => {
       // bulbs on old wires: never quite still, and a dip when the train is over the points
       const k =
-        bulbs && q[3] === '#ffa850'
+        bulbs && q[3] === '#ffb468'
           ? 1 -
             0.05 * Math.sin(this.t * (3.1 + i)) * Math.sin(this.t * 1.7 + i * 2) -
             train * 0.35 * (Math.sin(this.t * 23 + i * 4) > 0.3 ? 1 : 0.2)
@@ -700,17 +764,25 @@ export class Den extends Workshop {
     const { E, career } = this.C;
     if (!car) {
       const m = new Mesher(),
-        lamps = [],
-        s = SIZE[key];
+        lamps = [];
       thing(key, { m, g: new Mesher(), P: this.P, r: rng(key.length * 31 + 7), lamps, words: 0, now: new Date(), up: 0.2 });
       if (key === 'fan') {
         m.move(0, 0.62, 0.1);
         blades(m);
         m.pop();
       }
-      const o = m.mesh(this.mats[0]);
-      o.rotation.y = -0.4;
-      snap(E.renderer(), o, s, cv, { y: key === 'neon' ? -0.25 : key === 'fan' ? -0.3 : 0 });
+      // turned and centred by what is really there
+      const o = m.mesh(this.mats[0]),
+        q = new THREE.Vector3(),
+        mid = new THREE.Vector3();
+      o.geometry.computeBoundingBox();
+      o.geometry.boundingBox.getCenter(mid);
+      o.geometry.boundingBox.getSize(q);
+      o.position.set(-mid.x, -o.geometry.boundingBox.min.y, -mid.z);
+      const turn = new THREE.Group();
+      turn.add(o);
+      turn.rotation.y = -0.4;
+      snap(E.renderer(), turn, [q.x * 0.92 + q.z * 0.4, q.y, q.z], cv);
       o.geometry.dispose();
       return;
     }
@@ -721,6 +793,12 @@ export class Den extends Workshop {
     E.setLayer(h.group, 1);
     h.update(this.poseOf);
     h.group.rotation.y = Math.PI - 0.72;
+    // its lights on the road and the dark under it would stand in the air here
+    h.group.traverse(o => {
+      if (!o.material?.transparent) return;
+      o.geometry.computeBoundingBox();
+      if (o.material.blending === THREE.AdditiveBlending || o.geometry.boundingBox.max.y < 0.2) o.visible = false;
+    });
     snap(E.renderer(), h.group, [4.9, 1.42, 1.9], cv, { car: true });
     h.dispose();
   }

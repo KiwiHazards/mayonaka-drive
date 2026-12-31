@@ -29,7 +29,7 @@ export const SIZE = {
   fan: [2.0, 0.5, 2.0],
   tank: [2.1, 0.65, 1.8],
   sim: [1.3, 2.0, 2.0],
-  press: [1.3, 0.85, 2.2],
+  press: [1.3, 0.85, 2.15],
   locker: [1.5, 0.6, 2.1],
   bar: [2.3, 1.75, 2.3],
 };
@@ -53,13 +53,13 @@ export function plan(tier) {
       at[id] = { x, y, z, ry: TURN[wall], wall };
     };
   // the right wall: work
-  put('bottles', 'right', -5.5);
-  put('tyres', 'right', -3.8);
-  put('tools', 'right', -1.3);
-  put('bench', 'right', 1.5);
-  put('locker', 'right', 3.75);
-  put('press', 'right', 5.55);
-  put('phone', 'right', n < 4 ? 5.7 : 6.85);
+  put('bottles', 'right', -5.65);
+  put('tyres', 'right', -4.2);
+  put('locker', 'right', -0.92);
+  put('press', 'right', -2.45);
+  put('tools', 'right', 1.45);
+  put('bench', 'right', 4.1);
+  put('phone', 'right', 5.85);
   // the left wall: the cat, the tank, and all you have won
   put('cat', 'left', -1.75);
   put('tank', 'left', -4.1);
@@ -71,15 +71,14 @@ export function plan(tier) {
   put('sim', 'near', 4.4);
   put('map', 'near', 6.5);
   put('bar', 'near', 8.75);
-  // the big window, the piers and the last arch
+  // the big windows and the last arch
   put('neon', 'far', arches[first], 2.86, 0.32);
   put('fan', 'far', arches[n - 1], SPRING + 0.12, 0.05);
   if (n > 1) {
-    const last = bays.findIndex(b => b.arch === n - 1),
-      pier = arches[0] + PITCH / 2;
+    const last = bays.findIndex(b => b.arch === n - 1);
     bays[last].lift = true;
     at.lift = { x: arches[n - 1], y: 0, z: -2.7, ry: 0, wall: 'floor' };
-    at.clock = { x: pier, y: 1.95, z: 0.42, ry: 0, wall: 'pier' };
+    at.clock = { x: arches[n > 2 ? 0 : 1], y: 2.72, z: FAR + 0.7, ry: 0, wall: 'far', s: 1.55 };
   }
   return {
     n,

@@ -9,7 +9,7 @@ export function snap(r, o, s, cv, { car = false, y = 0 } = {}) {
     cam = new THREE.PerspectiveCamera(car ? 15.5 : 17.5, W / H, 0.1, 60),
     lamps = U.uLamp.value.map(v => v.clone()),
     cols = U.uLampCol.value.map(v => v.clone()),
-    big = car ? 1 : Math.max(s[0], s[1] * 1.62, s[2]) / 3.5;
+    big = car ? 1 : Math.max(s[0], s[1] * 1.75, s[2]) / 4.1;
   scene.add(o);
   if (car) cam.position.set(0, 1.75, 11.6);
   else cam.position.set(0, y + s[1] * 0.5 + big * 1.9, big * 10.4);

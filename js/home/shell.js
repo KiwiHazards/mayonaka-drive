@@ -1,6 +1,6 @@
 // The arches of your own garage: brick vaults on piers, shutters, the street and the other line behind them, and what each step brings with it.
 // Built into Meshers by `shell(P, plan, looks)`; room space is in js/home/plan.js.
-import { Mesher, rng } from '../kit.js';
+import { THREE, Mesher, rng } from '../kit.js';
 import { TILE } from './paint.js';
 import { FAR, NEAR, HALF, SPRING, RISE, PITCH, TABLE } from './plan.js';
 
@@ -62,7 +62,7 @@ export function shell(P, p, looks) {
       mid = [a[0] + (u[0] * w) / 2, a[2] + (u[2] * w) / 2],
       along = Math.abs(u[0]) > 0.5,
       box = (y, h, d) => m.box(mid[0] + out[0] * (d / 2), y, mid[1] + out[2] * (d / 2), along ? w : d, h, along ? d : w, 'd');
-    trim(looks.wall === 4 ? 0.12 : 0.02);
+    trim(looks.wall === 4 ? 0.05 : 0.02);
     box(HIP - 0.04, looks.wall === 0 ? 0.05 : 0.075, 0.045);
     m.set('#131118', 0.01, 0.4);
     box(0, 0.12, 0.035);
@@ -145,7 +145,7 @@ export function shell(P, p, looks) {
       m.box(x, 2.17, c, PIER, 0.045, d, '').box(x, 2.45, c, PIER, 0.05, d, '').box(x, 2.2, c, 0.08, 0.26, d, '');
       for (let z = z0 + 0.4; z < z1; z += 0.8) m.box(x, 2.2, z, PIER - 0.06, 0.26, 0.03, '');
     }
-    trim(looks.wall === 4 ? 0.3 : 0.03);
+    trim(looks.wall === 4 ? 0.12 : 0.03);
     for (const s of [-1, 1]) m.box(x + s * (PIER / 2 + 0.005), 2.17, (FAR + NEAR) / 2, 0.015, 0.045, NEAR - FAR - 1.4, '');
   }
 
@@ -444,12 +444,12 @@ function lights(m, g, p, look, halo, pool) {
     }
     if (look === 4) {
       for (const s of [-1, 1]) {
-        m.set('#d8a94a', 0.12, 0.9).box(x + s * (HALF - 0.09), SPRING - 0.02, (FAR + NEAR) / 2, 0.18, 0.05, NEAR - FAR - 0.6, '');
-        m.set('#ffd890', 2.6).box(x + s * (HALF - 0.06), SPRING + 0.035, (FAR + NEAR) / 2, 0.05, 0.02, NEAR - FAR - 0.8, '');
+        m.set('#b88a3c', 0.04, 0.9).box(x + s * (HALF - 0.09), SPRING - 0.02, (FAR + NEAR) / 2, 0.18, 0.05, NEAR - FAR - 0.6, '');
+        m.set('#ffdca0', 2.1).box(x + s * (HALF - 0.06), SPRING + 0.035, (FAR + NEAR) / 2, 0.05, 0.02, NEAR - FAR - 0.8, '');
         for (let z = FAR + 1.2; z < NEAR; z += 1.9) {
           const q = x + s * (HALF - 0.03),
             t = x + s * (HALF - 0.62);
-          g.set('#ffc060', 0.24, 0, 1).quad([q, 2.1, z + 1.5], [q, 2.1, z - 1.5], [t, 4.0, z - 1.5], [t, 4.0, z + 1.5]);
+          g.set('#ffb860', 0.15, 0, 1).quad([q, 2.1, z + 1.5], [q, 2.1, z - 1.5], [t, 4.0, z - 1.5], [t, 4.0, z + 1.5]);
         }
       }
       for (const z of [-4.3, 4.6]) {
@@ -472,7 +472,7 @@ function lights(m, g, p, look, halo, pool) {
 export function lampsOf(p, look) {
   const out = [];
   p.arches.forEach((x, i) => {
-    if (look === 0) for (const z of BULBS) out.push([x, 2.85, z, '#ffa850', 7, 1.75, 0]);
+    if (look === 0) for (const z of BULBS) out.push([x, 2.85, z, '#ffb468', 6.6, 1.35, 0]);
     if (look === 1) for (const z of [-3.2, 0.6, 4.4]) out.push([x + (z > 0 ? 0.7 : -0.7), 3.2, z, '#c6dcff', 7.5, 1.7, 0.15]);
     if (look === 2) for (const z of [-3.9, 1.0, 4.4]) out.push([x, 3.55, z, '#ffe8c4', 8, 2.15, 0]);
     if (look === 3) {
@@ -485,7 +485,7 @@ export function lampsOf(p, look) {
       );
     }
     if (look === 4)
-      out.push([x - 1.4, 3.0, -3.8, '#ffc46a', 8, 2.3, 0], [x + 1.4, 3.0, 0.6, '#ffd694', 8, 1.9, 0], [x, 3.2, 4.6, '#ffc46a', 8, 2.2, 0]);
+      out.push([x - 1.4, 3.0, -3.8, '#ffd7a4', 8, 1.9, 0], [x + 1.4, 3.0, 0.6, '#ffe4c4', 8, 1.6, 0], [x, 3.2, 4.6, '#ffd7a4', 8, 1.45, 0]);
   });
   return out;
 }
@@ -585,11 +585,11 @@ function fittings(m, g, P, p, r, looks, halo, pool) {
     ])
       if (Math.abs(q) < R - 0.6) framed(m, P.posters[i], q, 1.42, NEAR - 0.03, Math.PI, 0.72);
   }
-  if (n >= 2) framed(m, P.posters[2], R - 0.03, 1.35, 4.62, -Math.PI / 2, 0.62);
+  if (n >= 2) framed(m, P.posters[2], R - 0.03, 1.3, 6.75, -Math.PI / 2, 0.62);
   if (n >= 4) {
     // plants that like it here, a row of paper lanterns over the lounge
     for (const [x, z] of [
-      [L + 0.6, -0.2],
+      [L + 0.55, -2.72],
       [3.65, NEAR - 0.5],
       [p.piers[0], 0.75],
     ])
@@ -650,11 +650,87 @@ function fittings(m, g, P, p, r, looks, halo, pool) {
     .cyl(x + 0.18, 0.545, z + 0.1, 0.045, 0.05, 0.08, 10)
     .cyl(x - 0.2, 0.545, z - 0.12, 0.045, 0.05, 0.08, 10);
   m.set('#b8862c', 0.12, 0.9).cyl(x + 0.05, 0.545, z - 0.18, 0.1, 0.1, 0.02, 14);
+  // a bench round the corner with cushions, two stools, jackets on hooks, a dartboard, bottles: somebody is here most nights
+  const plush = n >= 4 ? '#7c1c28' : n >= 2 ? '#24506a' : '#6a5a3c',
+    seat = n >= 4 ? '#3a1c14' : '#5c3c24';
+  m.set(seat, 0.02, 0.4)
+    .box(L + 0.3, 0, z + 0.05, 0.56, 0.36, 2.5)
+    .box(L + 1.55, 0, NEAR - 0.3, 1.9, 0.36, 0.56);
+  m.set(plush, 0.025, n >= 4 ? 0.6 : 0.12);
+  for (let i = 0; i < 4; i++)
+    m.box(L + 0.32, 0.36, z - 0.88 + i * 0.62, 0.52, 0.12, 0.58).box(L + 0.11, 0.5, z - 0.88 + i * 0.62, 0.12, 0.4, 0.58);
+  for (let i = 0; i < 3; i++)
+    m.box(L + 0.92 + i * 0.62, 0.36, NEAR - 0.32, 0.58, 0.12, 0.52).box(L + 0.92 + i * 0.62, 0.5, NEAR - 0.11, 0.58, 0.4, 0.12);
+  for (const [a, c] of [
+    [0.4, '#c8442c'],
+    [-0.75, '#d8a83c'],
+  ]) {
+    const sx = x + Math.cos(a) * 0.95,
+      sz = z + Math.sin(a) * 0.95;
+    m.set('#9aa0b0', 0.02, 0.8);
+    for (let i = 0; i < 4; i++)
+      m.bar(
+        [sx + Math.cos(i * 1.57) * 0.19, 0, sz + Math.sin(i * 1.57) * 0.19],
+        [sx + Math.cos(i * 1.57) * 0.1, 0.43, sz + Math.sin(i * 1.57) * 0.1],
+        0.022,
+      );
+    m.set(c, 0.03, 0.5).cyl(sx, 0.43, sz, 0.17, 0.18, 0.07, 16);
+  }
+  m.set('#7a4a2c', 0.02, 0.4).box(L + 0.03, 1.5, z - 1.05, 0.03, 0.08, 1.0, '');
+  ['#1c2c54', '#8a2430', '#2c4a3c'].forEach((c, i) => {
+    const q = z - 1.38 + i * 0.33;
+    m.set('#c79a4a', 0.08, 0.9).box(L + 0.08, 1.52, q, 0.08, 0.025, 0.025, '');
+    m.set(c, 0.025, 0.2).surface([
+      [
+        [L + 0.05, 0.82, q + 0.16],
+        [L + 0.17, 0.8, q],
+        [L + 0.05, 0.82, q - 0.16],
+      ],
+      [
+        [L + 0.05, 1.2, q + 0.15],
+        [L + 0.2, 1.2, q],
+        [L + 0.05, 1.2, q - 0.15],
+      ],
+      [
+        [L + 0.05, 1.46, q + 0.09],
+        [L + 0.13, 1.5, q],
+        [L + 0.05, 1.46, q - 0.09],
+      ],
+    ]);
+  });
+  m.move(L + 1.5, 1.72, NEAR - 0.04, Math.PI);
+  for (const [rr, c, k] of [
+    [0.27, '#17131c', 0],
+    [0.23, '#e8dcc0', 0.004],
+    [0.17, '#c8242c', 0.008],
+    [0.11, '#e8dcc0', 0.012],
+    [0.05, '#2c8a58', 0.016],
+  ]) {
+    m.push(new THREE.Matrix4().makeRotationX(Math.PI / 2));
+    m.set(c, 0.12, 0.2).cyl(0, 0, 0, rr, rr, 0.03 + k, 24);
+    m.pop();
+  }
+  for (const [a, b] of [
+    [0.06, 0.04],
+    [-0.12, 0.1],
+    [0.02, -0.09],
+  ])
+    m.set('#ffd04a', 0.2, 0.7).bar([a, b, 0.04], [a + 0.01, b - 0.015, 0.16], 0.012);
+  m.pop();
+  if (n >= 2) framed(m, P.posters[0], L + 2.25, 1.28, NEAR - 0.03, Math.PI, 0.5);
   m.move(L + 0.02, 0, z, Math.PI / 2);
   m.set('#ffffff', 0.7, 0, 1).sign(P.crew, 0, 1.62, 0.04, 0.72);
   m.pop();
   g.set('#ffb35c', 0.12, 0, 1).quad([L + 0.06, 1.2, z + 1], [L + 0.06, 1.2, z - 1], [L + 0.06, 2.6, z - 1], [L + 0.06, 2.6, z + 1]);
-  pool(x, z, 2.6, 2.6, '#ffb060', 0.05);
+  m.set(...DARK).bar([x, 1.95, z], [x, 3.6, z], 0.012);
+  m.set(n >= 4 ? '#c89a3c' : '#2a5a48', 0.1, 0.8).cyl(x, 1.8, z, 0.26, 0.06, 0.16, 18, false);
+  m.set('#ffe0a8', 3.4).cyl(x, 1.79, z, 0.06, 0.05, 0.05, 10);
+  g.set('#ffc478', 0.05, 2.4);
+  for (let i = 0; i < 16; i++) {
+    const q = (a, rr, y) => [x + Math.cos((a / 16) * 6.2832) * rr, y, z + Math.sin((a / 16) * 6.2832) * rr];
+    g.quad(q(i, 0.95, 0.5), q(i + 1, 0.95, 0.5), q(i + 1, 0.22, 1.82), q(i, 0.22, 1.82));
+  }
+  pool(x, z, 2.6, 2.6, '#ffb060', 0.09);
 }
 function framed(m, rect, x, y, z, ry, w) {
   const h = (w * rect.h) / rect.w;
