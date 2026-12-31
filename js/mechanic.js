@@ -33,10 +33,11 @@ export const cleanHarm = raw =>
 /** What a new part costs for a car of this price, before the damage is counted */
 const base = price => Math.min(80000, Math.max(5000, (price || 5e6) * 0.01));
 /** [{ part, n: per cent, cost, body }], what matters most first */
-export const bill = (car, price) =>
+/** share: of the usual price (js/perks.js `repair`) */
+export const bill = (car, price, share = 1) =>
   PARTS.map((part, i) => ({ part, n: car?.harm?.[i] || 0, body: BODY.includes(part) }))
     .filter(x => x.n > 0)
-    .map(x => ({ ...x, cost: Math.max(500, Math.round((base(price) * (DEAR[x.part] || 0.35) * x.n) / 100 / 500) * 500) }))
+    .map(x => ({ ...x, cost: Math.max(500, Math.round((base(price) * (DEAR[x.part] || 0.35) * x.n * share) / 100 / 500) * 500) }))
     .sort((a, b) => a.body - b.body || b.cost - a.cost);
 export const total = list => list.reduce((a, x) => a + x.cost, 0);
 /** These parts are as new. The money is paid by js/career.js */

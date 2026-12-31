@@ -10,6 +10,8 @@ export const PUSH = [
   { a: 3.7, t: 1 },
   { a: 4.2, t: 1.2 },
 ];
+/** The same push from the skill (js/perks.js `exit`), option or not: m/s2 for all of it. 0.15 is a little less than the first step above */
+export const SKILL = 14;
 const IN = 0.12, // the push comes on over this long, and leaves over OUT
   OUT = 0.3,
   MIN = 11, // m/s: slower than this is shuffling, not a slide
@@ -75,12 +77,14 @@ export class SlideBoost {
   }
   /** After the car has moved. inp: what the driver holds; b: the body (js/drive.js) */
   step(dt, inp, b) {
-    if (!this.on) return;
-    if (!this.allowed()) return this.lose();
+    const more = this.camp.perk?.('exit') || 0; // a skill, in free roam only, and in a chase too
+    if (!this.on && !more) return void ((this.charge || this.left) && this.lose());
+    const mine = this.on && this.allowed();
+    if (!mine && !more) return this.lose();
     const angle = Math.abs(b.beta),
       v = b.speed;
     if (b.u < -2 || angle > 1.2 || b.rev || (b.u < 6 && this.charge > 0)) return this.lose(); // spun, or all but stopped
-    this.push(dt, inp, b, angle);
+    this.push(dt, inp, b, angle, mine ? 1 : 0, more * SKILL);
     this.sliding = b.loose > 0.3 && b.u > 0 && v > MIN && angle > (this.charge > 0 ? 0.14 : 0.2) ? 1 : 0;
     if (this.sliding) {
       const was = this.ready,
@@ -111,7 +115,7 @@ export class SlideBoost {
     }
   }
   /** The extra pull, along the nose only, so the car keeps its line */
-  push(dt, inp, b, angle) {
+  push(dt, inp, b, angle, own = 1, extra = 0) {
     if (!(this.left > 0)) return;
     // the brakes, the handbrake or a new slide end it
     if (inp.hand || inp.brake > 0.2 || angle > 0.25) return void (this.left = 0);
@@ -120,6 +124,6 @@ export class SlideBoost {
       k = clamp(Math.min((gone + dt) / IN, this.left / OUT), 0, 1),
       top = b.spec.gears[b.spec.gears.length - 1];
     this.left = Math.max(0, this.left - dt);
-    if (inp.gas > 0.3 && b.u < top) b.u = Math.min(top, b.u + p.a * k * dt);
+    if (inp.gas > 0.3 && b.u < top) b.u = Math.min(top, b.u + (p.a * own + extra) * k * dt);
   }
 }

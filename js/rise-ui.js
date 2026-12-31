@@ -138,6 +138,7 @@ export function createRise(E, camp) {
     },
   };
   for (const id in UI) parts[id] = UI[id].create(E, camp, rise) || {};
+  camp.career.road = id => rise.perk(id); // money and fans of the open road (js/perks.js `cash`, `fans`)
   camp.career.tell = (kind, data) => rise.hear(kind, data);
   return rise;
 }

@@ -88,7 +88,7 @@ export function createBays(E, camp) {
       const b = camp.body,
         face = Math.cos(b.psi) < 0 ? -1 : 1,
         was = crew.bay,
-        part = crew.step(dt, { road: camp.road, s: b.s, lat: b.lat, speed: b.speed, chase }, camp.harm);
+        part = crew.step(dt, { road: camp.road, s: b.s, lat: b.lat, speed: b.speed, chase, more: camp.perk('bay') }, camp.harm);
       if (crew.bay && crew.bay !== was && b.speed > SLOW && worst(camp.harm) && !crew.used.has(crew.bay.id))
         E.pop('Too fast. Below 40 km/h they can work on it', 'warn');
       if (part) {
