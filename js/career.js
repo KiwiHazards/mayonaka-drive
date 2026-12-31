@@ -3852,6 +3852,10 @@ export class Career {
     const n = this.ownedLevel(id, p);
     return n >= X_LEVEL || !PARTS[p] || CAR_STATS[id].myth ? null : partPrice(id, p, n + 1);
   }
+  /** What level n of a part costs on this car, whatever is owned */
+  partPrice(id, p, n) {
+    return partPrice(id, p, n);
+  }
   /** Prototype tokens to spend, and where they come from (proto.js) */
   get tokens() {
     return proto.tokens(this.state);
