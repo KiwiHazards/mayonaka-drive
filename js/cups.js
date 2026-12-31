@@ -1,5 +1,6 @@
 // Night cups: the same five rivals over several rounds, points after each, a cup at the end. Data and rules only, no page (Node too).
 // On the road and in the menus: js/cups-ui.js. Tested by tools/cups.mjs and tools/page/cups.js.
+import { cleanHarm } from './mechanic.js';
 import { PARTS, whole, health, settle as settleHarm } from './harm.js';
 import { CLASSES, RIVALS, specOf } from './career.js';
 import { cityRun } from './runs.js';
@@ -412,10 +413,26 @@ export function keepHarm(state, harm) {
 export function giveHarm(state, harm) {
   whole(harm);
   state.cup?.harm?.forEach((n, i) => (harm[PARTS[i]] = n / 100));
+  harm.lit = harm.tank; // old damage does not catch fire at once
   harm.out = health(harm) <= 0;
   return settleHarm(harm);
 }
-const DEAR = { engine: 1, frame: 1, gearbox: 0.5, cooler: 0.35, brakes: 0.35, steering: 0.35, fl: 0.35, fr: 0.35, rl: 0.35, rr: 0.35 };
+const DEAR = {
+  engine: 1,
+  frame: 1,
+  gearbox: 0.5,
+  cooler: 0.35,
+  brakes: 0.35,
+  steering: 0.35,
+  fl: 0.35,
+  fr: 0.35,
+  rl: 0.35,
+  rr: 0.35,
+  damper: 0.35,
+  shaft: 0.35,
+  tank: 0.35,
+  wires: 0.3,
+};
 /** The cup's mechanics: [{ part, n: 0 to 1, cost }], what matters most first. The price goes with the prize of the cup */
 export function bill(state) {
   const s = state.cup;
@@ -493,13 +510,8 @@ export function cleanCup(d, cars) {
     done.push(o);
   }
   const out = { id: d.id, car: d.car, n: Number.isInteger(d.n) && d.n > 0 && d.n < 1e6 ? d.n : 1, done };
-  if (
-    Array.isArray(d.harm) &&
-    d.harm.length === PARTS.length &&
-    d.harm.every(n => Number.isInteger(n) && n >= 0 && n <= 100) &&
-    d.harm.some(n => n)
-  )
-    out.harm = [...d.harm];
+  const harm = cleanHarm(d.harm);
+  if (harm) out.harm = harm;
   if (d.live && d.left) Object.assign(out, { live: 1, left: 1 }); // closed in the middle of a round: career.js settles it at once
   return out;
 }

@@ -387,7 +387,7 @@ export function world(r, camp, rewind) {
   fields(r, camp, CAMP);
   fields(r, S, SCENE);
   r.pick(camp, 'count', COUNT);
-  if (camp.harm) keepHarm(r, camp.harm); // your own
+  if (camp.harm) keepHarm(r, camp.harm, true); // your own
   if (camp.tray) each(r, camp.tray, ['x', 'y', 'hit', 'add', 'pouring']);
   if (camp.gutter) each(r, camp.gutter, HOOK); // the hold on a gutter of the pass
   if (camp.crest) (each(r, camp.crest, FLIGHT), r.bool(camp.crest, 'air')); // over a crest downtown

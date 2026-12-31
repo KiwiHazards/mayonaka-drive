@@ -377,6 +377,8 @@ export class Battles {
       pay = C.career.battle(r.r.id, won, now.stake);
     this.now = null;
     this.wait = 30;
+    const scars = won ? C.scar('b:' + r.r.id) : 0;
+    if (scars) C.E.pop(`${scars} ${scars > 1 ? 'scars' : 'scar'} for the gold tree`, 'good');
     C.mail.raced(null, won, [r.r.id]); // they may ring about it
     r.haz = 1.6;
     this.last = { t: 6, won, why, name: r.r.name, jp: r.r.jp, line: won ? r.r.after : r.r.before, ...pay };

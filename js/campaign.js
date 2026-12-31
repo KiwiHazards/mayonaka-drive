@@ -102,6 +102,7 @@ const ROLL = 2.2, // seconds a wreck rolls on before the event ends: time enough
   flatOf = h => Math.max(h.fl, h.fr, h.rl, h.rr),
   // what is said about your own car: [id, begins, is over, words]
   GRIPES = [
+    ['fire', h => h.fire > 0, h => !(h.fire > 0), 'Fire! Lift off the gas to starve it'],
     [
       'limp',
       h => Math.max(h.engine, h.frame) >= BRINK,
@@ -114,9 +115,13 @@ const ROLL = 2.2, // seconds a wreck rolls on before the event ends: time enough
     ['lost', h => h.lost, h => !h.lost, 'Top gear is gone'],
     ['flat', h => h.flat, h => !h.flat, 'A tyre is losing air'],
     ['leak', h => h.leak, h => !h.leak, 'The engine is losing oil'],
+    ['drip', h => h.drip, h => !h.drip, 'The fuel tank leaks'],
     ['loose', h => h.steering >= 0.5, h => h.steering < 0.5, 'The steering is loose'],
     ['slips', h => h.slips, h => h.gearbox <= 0.5, 'The gears slip'],
     ['miss', h => h.miss, h => h.engine <= 0.45, 'The engine misfires'],
+    ['damper', h => h.damper >= 0.5, h => h.damper < 0.5, 'The suspension is broken. It floats in bends'],
+    ['shaft', h => h.shaft >= 0.5, h => h.shaft < 0.5, 'The driveline shakes'],
+    ['dark', h => h.dark, h => h.wires < 0.3, 'The wiring cuts out'],
   ];
 const { GARAGE } = tower,
   HALF = 7.6, // past this inside a crossing the car belongs to the other road
@@ -412,6 +417,7 @@ export class Campaign {
   /** back: your own again after another's (js/jumpin-ui.js), which nothing else may cut short */
   fit(back) {
     this.harm.guard = this.job?.patrol ? null : shares(this.career.state.cars[this.career.state.current]); // tougher parts: js/guard.js
+    this.harm.kin = this.job?.patrol ? null : this.career.seams(); // what the gold seams do: js/kintsugi.js
     this.real.seat(this.job?.patrol ? null : this.career.state.current);
     if (this.job?.patrol) return this.job.seat(); // a police car for the night
     if ((this.jump.lent || this.tdrive?.on || this.school.on) && !back) return; // somebody else's car for a minute
@@ -871,6 +877,11 @@ export class Campaign {
     if (ev.slip) this.slips.finish(won);
     if (ev.cup) this.cup.finish(won && !why);
     else res.mail = this.mail.raced(ev, won && !out); // who was raced may ring; a rematch is settled
+    if (good && !ev.slip && !ev.mail) {
+      const n = this.scar(ev.cup ? `c:${ev.cup.id}:${ev.cup.round}` : ev.id);
+      if (n) res.scars = n;
+      if (n && (ev.cup || ev.type === 'job')) this.E.pop(`${n} ${n > 1 ? 'scars' : 'scar'} for the gold tree`, 'good'); // its card has no row for them
+    }
     res.shadow = this.shadow.end(ev, won); // your habits are counted, once the run is driven to its end
     if (ev.type === 'job') this.ret = { di: this.E.S.di, road: this.road, s: this.body.s, lat: this.body.lat };
     else if (ev.road) {
@@ -995,6 +1006,7 @@ export class Campaign {
         now.steer = b.steer;
         now.brake = input.brake;
         now.load = b.rev ? 0 : input.gas;
+        now.side = (b.r * b.u) / 9.81; // the fuel runs to one side of a holed tank
         live(this.harm, dt, now, house?.faults ?? 1, house?.spread ?? true);
         if (this.harm.jerk) this.E.rig.shake = Math.max(this.E.rig.shake, Math.abs(this.harm.jerk) * 5);
       }
@@ -1525,16 +1537,36 @@ export class Campaign {
   /** A blow to your own car. ahead, right: where, as in js/harm.js */
   hurt(v, ahead, right) {
     if (this.damageMode === 'off') return;
-    const was = health(this.harm);
-    bruise(this.harm, v, ahead, right, this.mortal, this.spared * (this.house?.blows ?? 1));
+    const h = this.harm,
+      was = health(h),
+      { hit, agains, winds } = h;
+    bruise(h, v, ahead, right, this.mortal, this.spared * (this.house?.blows ?? 1));
+    if (h.kin) this.mended(agains, winds);
+    // a hard hit wakes the car up (js/kintsugi.js, Blood up)
+    if (h.kin?.anger && h.hit > hit && v > 6 && !h.out && this.damageMode === 'full')
+      this.body.nitro = Math.min(this.body.spec.nitro, this.body.nitro + h.kin.anger);
     this.ailing(was);
   }
   /** Damage by a tool: spikes, an engine lock */
   sap(part, n) {
     if (this.damageMode === 'off') return;
-    const was = health(this.harm);
+    const was = health(this.harm),
+      { agains, winds } = this.harm;
     sap(this.harm, part, n * this.spared, this.mortal);
+    if (this.harm.kin) this.mended(agains, winds);
     this.ailing(was);
+  }
+  /** What the gold seams have just saved is said */
+  mended(agains, winds) {
+    const h = this.harm;
+    if (this.damageMode !== 'full' || (h.agains === agains && h.winds === winds)) return;
+    this.E.P.sfx?.('unlock');
+    this.E.pop(h.agains > agains ? 'Once more. The gold held' : 'Second wind', 'good');
+  }
+  /** Brought home broken: scars for the gold tree. key: what it was, null for the open road */
+  scar(key) {
+    if (this.damageMode !== 'full' || this.job?.patrol) return 0;
+    return this.career.scarred(key, this.harm);
   }
   ailing(was) {
     if (this.damageMode === 'full' && this.mode === 'roam' && !this.battle.on && was >= 0.35 && health(this.harm) < 0.35)
@@ -1556,7 +1588,10 @@ export class Campaign {
   }
   /** A wreck rolls on without its engine and then ends the event. Until then it can still be rewound */
   ail(dt) {
-    const h = this.harm;
+    const h = this.harm,
+      chased = this.mode === 'roam' && this.police.busy;
+    if (chased && !this.chased) h.agains = h.winds = 0; // every chase begins with both of them ready
+    this.chased = chased;
     if (this.damageMode !== 'full') return;
     this.gripe(h, dt);
     if (!h.out) return void (this.wreckT = 0);

@@ -870,7 +870,10 @@ export function createFuel(E, camp) {
         // what the drive takes
         if (!serving && !(call?.state === 'pour') && level > 0) {
           const share =
-            (F.burn(b.spec, b.thr, b.rpm / b.spec.redline, b.u) / F.tankOf(b.spec)) * dt * (camp.police.state === 'chase' ? F.CHASE : 1);
+            (F.burn(b.spec, b.thr, b.rpm / b.spec.redline, b.u) / F.tankOf(b.spec)) *
+            dt *
+            (camp.police.state === 'chase' ? F.CHASE : 1) *
+            (camp.harm.drip ? 1 + 2 * camp.harm.tank : 1); // a holed tank (js/harm.js)
           tank(level - share);
         }
         if (level < F.LOW && warned < 1) {

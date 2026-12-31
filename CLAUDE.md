@@ -122,6 +122,7 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/band.mjs [OLD_DIR] [TABLE=1]`, `tools/page/band.js PART=record\|sound\|rules`, `tools/bandscenes.js` | The band that follows your driving: which parts play over made-up and recorded drives, four bars, solo notes, on the beat, unchanged without it (Node, exits with 1); recording a drive into tools/banddrive.json, sound files of Sodium Lamp Avenue, the switches and fans in the game |
 | `node --import ./tools/reads.mjs tools/taxi.mjs` | Listens in on another Node test and checks that each save it makes can be read back whole. Run it over a few tests after adding a field to the save: js/sync.js leaves a save alone that this copy would cut down |
 | `tools/harm.mjs` (`SHOW=1`) | Damage per part: where a blow goes, how many it takes, what it does to the car, random blows, the tape (Node, exits with 1) |
+| `tools/kintsugi.mjs`, `tools/page/kintsugi.js` | The gold tree: every seam reachable, scars, saves (Node, exits with 1); in the game: scars from an event, all of it filled, what it does in a crash, a fire |
 | `tools/mechanic.mjs` | The mechanic: bills, money, saves, the truck's fee, a damaged car sold (Node, exits with 1) |
 | `tools/bays.mjs`, `tools/page/bays.js PART=rules\|shots ONLY=all` | Repair bays, tougher parts and a cup's damage: places, crew, prices, saves (Node, exits with 1); in the game: every bay slowly, too fast, twice; the hot engine; none in an event; stills |
 | `tools/page/ownharm.js` | Your own car's damage in the game: struck, kept, whole again at events and the garage, nothing in a borrowed car; what it does to the drive, a wreck in every kind of event, the three modes |
@@ -341,6 +342,7 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 | js/harm.js | Damage of police cars, runaways and rivals, pure (Node): `PARTS`, `whole`, `health`, `strike` (a blow and where), `wear` (a part by itself), `settle` (what it does to the car), `bruise`, `sap` (your own car, `camp.harm`), `live` (loose steering, hot brakes, misfires, leaks), `keep` (Rewind's tape). The balance is at the top |
 | js/bays.js, js/bays-world.js | Repair bays (`camp.bays`). Data and the crew's rules (Node): `BAYS`, `SLOW`, `TIME`; the signs, the light and the words on the road |
 | js/mechanic.js | The mechanic (Node): `pack`, `unpack` (damage saved per car), `bill`, `towFee`, words. Screen `mechanic` and card `towed` in js/menu.js; `tow`, `stow`, `unstow` in js/campaign.js |
+| js/kintsugi.js, js/kintsugi-ui.js, kintsugi.css | The gold tree: `NODES`, `LINKS`, `effects` (becomes `camp.harm.kin`), scars and the save `state.kintsugi` (pure, Node); the bowl. Earned through `camp.scar(key)` |
 | js/guard.js | Tougher parts as data (Node): `GUARDS`, prices, weight, `shares` (how much of a blow gets through, `harm.guard`). Saved as `state.cars[id].guard` |
 | js/takedown.js | Takedowns: the push, the spin, fans and nitro, the slow shot and its camera. `camp.takedown` |
 | js/clash.js | Rivals on the loop hitting traffic and each other, and what it does to the driver |
@@ -464,6 +466,8 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 
 ## Things that bite
 - `state.cars[id].harm` is a car's damage from free roam, `camp.harm` that of the car on the road. `stow` writes it (free roam only), `unstow(id)` puts it on. Something that ends an event or changes the car goes through `roam` or `fit`, or damage from an event reaches the save.
+- What a gold seam does goes through `harm.kin`, only on your own car, and must do nothing for a sound one. A new effect needs a field in `effects` (js/kintsugi.js) and its reader; a new counter of the damage goes into `keep` (js/harm.js).
+- The damper, shaft, tank and wires of a `harm` act only in `live`: rivals and police have the numbers but feel nothing.
 - `career.repair(id)` is wear (js/history.js), `career.fixParts(id, parts)` is damage.
 - A test that drives in free roam can now be towed: stub `C.E.towed` and set `C.towing = false`, as tools/page/police.js does.
 - `PARTS` in js/harm.js is the order of the damage a cup keeps (`state.cup.harm`): add new parts at the end only, and `cleanCup` drops an older list.

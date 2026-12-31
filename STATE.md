@@ -16,6 +16,18 @@ Newest part: lessons and How to play, a clean screen while driving, the race map
 
 
 
+## Kintsugi, more damage inside the car, five tougher parts (31 December 2026)
+The owner's words: "add some new upgrades cuz of the damage stuff, allowing our racer to keep taking hits keep going, add more advanced/realistic damage systems/areas, and the upgrade system should be interesting in the sense that racers will want to go down all (maybe a skill or tech tree)".
+- **Four more parts take damage** (js/harm.js): suspension (floats in bends), driveline (shakes, loses drive), fuel tank (leaks, starves the engine in bends), wiring (engine and headlamps cut out for a moment). They never finish a car, and do nothing to rivals or police, so the balance of chases did not move.
+- **Fire**: a badly hurt engine with a badly holed tank. It eats the engine while you stay on the gas; lift off and it dies.
+- **Five more tougher parts** under Tune (js/guard.js): rally dampers, fuel cell, sealed wiring, forged shafts, braided lines.
+- **Kintsugi** (金継ぎ, js/kintsugi.js, js/kintsugi-ui.js): a cracked bowl with 21 seams to fill with gold, in four branches (take less, keep running, keep straight, mend on the move), linked across, with one last seam in the middle that needs all four ends. It counts in every car of yours, never in a police car, and does nothing for a sound car.
+- It is paid with **scars** (傷跡), not money: win a medal, a battle or a chase from heat 2 on in a battered car. One to three by how little is left; each event and each rival gives its best only once, a chase up to two every time. A wreck gives none. All of it costs 54.
+- With a whole branch, gold shows in the folds of your dents. There is a switch for it.
+- **Guesses the owner should judge**: every number, above all what a scar takes, and whether the four new areas make a hurt car too hard without the tree.
+- Heavy crashes until a wreck, all blows at the hardest: 5 without the tree, 15 with all of it (page/kintsugi.js).
+- Checked: tools/harm, bays, mechanic, cups, damagechart, takedown, rewind, replay, physics, sync and kintsugi in Node; page/kintsugi.js in the game; stills of the screen at three sizes. Fewer checks than usual, at the owner's word. Not run: how often the automatic drivers win races and chases now, flicker, casual mode's comparison. A film does not show a fire. Nobody has driven it.
+
 ## Fuel and petrol stations (task 59, the last of the real pack, 31 December 2026)
 **Petrol stations** (js/fuel.js, js/fuel-look.js, js/fuel-world.js, campaign only). Eight of them, by two invented chains, アカツキ石油 (red) and ナミマ石油 (green): Roppongi 1120, Tokyo Bay 795, Yasukuni-dori 838, Harumi-dori 127, the foot of the pass 490, Shibuya 5612, the Tama valley 11560 and the Shonan coast 3420. Bright canopy with its light and lamps on the forecourt, hoses hanging from the ceiling, price board, kiosk, tyre rack, vending machines, bushes, attendants. They belong to the city whether the rule is on or not; with it off cones stand across the way in and nobody serves. The petrol station that was drawn in Shibuya gave its place to one of them. About 16,300 triangles and 7 draw calls each.
 

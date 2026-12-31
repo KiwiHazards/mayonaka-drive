@@ -40,6 +40,7 @@ import * as myths from './myths.js';
 import * as lot from './lot.js';
 import * as rules from './rules.js';
 import * as guard from './guard.js';
+import * as kintsugi from './kintsugi.js';
 import * as repairs from './mechanic.js';
 import { cleanFuel } from './fuel.js';
 
@@ -3652,6 +3653,8 @@ export class Career {
     if (school) s.school = school;
     const hunted = wanted.cleanWanted(d.wanted); // bounty and the wanted level (js/wanted.js): before the cars, one may wear its paint
     if (hunted) s.wanted = hunted;
+    const seams = kintsugi.clean(d.kintsugi); // the bowl mended with gold (js/kintsugi.js), once a scar has been earned
+    if (seams) s.kintsugi = seams;
     for (const [id, c] of Object.entries(obj(d.cars))) {
       if (!CAR_STATS[id] || (CAR_STATS[id].myth && !s.done[myths.MYTH[id].event])) continue; // one of the three is only ever won
       const parts = {};
@@ -4048,6 +4051,21 @@ export class Career {
     if (!guard.GUARDS[g] || !Number.isInteger(n) || n < 0 || n > guard.owned(c, g)) return fail('Buy it first');
     if (c.guard?.[g]) c.guard[g].on = n;
     return { ok: true };
+  }
+  /** Kintsugi (js/kintsugi.js): scars left to spend */
+  get scars() {
+    return kintsugi.left(this.state);
+  }
+  fillSeam(id) {
+    return kintsugi.fill(this.state, id);
+  }
+  /** A car brought home damaged. key: the event, battle or round, null for a chase in free roam. Returns the scars gained */
+  scarred(key, harm) {
+    return key == null ? kintsugi.onRoad(this.state, harm) : kintsugi.earn(this.state, key, harm);
+  }
+  /** What the filled seams do for your own car: `kin` of js/harm.js, or null */
+  seams() {
+    return kintsugi.effects(this.state);
   }
   /** Snow tyres go with one car: they change nothing off the snow */
   buySnow(id) {
