@@ -2686,7 +2686,27 @@ export function createHero(o = {}) {
   }
   // light thrown on the road and through the damp air
   const glowM = glowMaterial({ own: true });
-  add(roadLight(...(o.lamps || [0.56, 0.6, -2.2])), glowM, group);
+  const [, lampY, lampZ] = o.lamps || [0.56, 0.6, -2.2],
+    light = add(roadLight(...(o.lamps || [0.56, 0.6, -2.2])), glowM, group);
+  let aimed = 0,
+    level = null; // the light as built, for a level car
+  /** The beams go up and down with the nose (radians, + up): their light on the road reaches further, or falls short */
+  const aim = beam => {
+    const at = light.geometry.attributes.position,
+      p = at.array;
+    level ||= p.slice();
+    const far = 1 + Math.max(-0.42, Math.min(0.5, beam * 9));
+    for (let i = 0; i < p.length; i += 3) {
+      const z = level[i + 2] - lampZ,
+        y = level[i + 1];
+      if (z >= -0.3) continue; // the lamps themselves and the red light behind
+      p[i + 2] = lampZ + z * far;
+      if (y > 0.05) p[i + 1] = Math.max(0.03, lampY + (y - lampY) * (1 + (far - 1) * 0.3) - beam * z * 0.8);
+    }
+    if (!beam) p.set(level);
+    at.needsUpdate = true;
+    aimed = beam;
+  };
   if (o.haze) add(o.haze, glowM);
   else {
     const m = new Mesher(),
@@ -2773,6 +2793,8 @@ export function createHero(o = {}) {
       rain = 0,
       pitch = 0,
       roll: lean = 0,
+      heave = 0,
+      beam = 0,
       cam,
       clock,
       freq,
@@ -2782,7 +2804,8 @@ export function createHero(o = {}) {
       lifted.visible = inside && !o.open;
       const idle = lights ? Math.sin(t * 61) * 0.0006 * (1 - clamp(speed / 6, 0, 1)) : 0;
       body.rotation.set(pitch, 0, lean + idle);
-      body.position.set(lean * 0.35, 0, 0);
+      body.position.set(lean * 0.35, heave, 0);
+      if (beam !== aimed) aim(beam);
       body.updateMatrix();
       for (const k in seat) anchors[k].copy(seat[k]).applyMatrix4(body.matrix);
       roll = (roll + (speed / R) * dt) % (2 * PI);
@@ -3633,6 +3656,7 @@ export function createTraffic() {
           body = new THREE.Mesh(shared.bg, bodyM),
           beamM = new THREE.Mesh(shared.gg, glowM),
           wheels = new THREE.InstancedMesh(shared.wg, wheelM, def.at.length);
+        const sway = { on: false, pitch: 0, roll: 0, heave: 0 }; // js/sway.js: how it moves on its springs, in the campaign
         const phase = flashers++ * 0.618; // each car flashes in its own time
         let roll = made,
           tail = 1,
@@ -3662,9 +3686,9 @@ export function createTraffic() {
         return {
           group,
           /** for js/squad-dress.js: what leans, the wheels, and how bright each kind of lamp is */
-          fine: { car, wheels, glow },
+          fine: { car, wheels, glow, sway },
           /** indicator: -1 left, 1 right, 2 hazard lights. siren, flash, pitch, roll: the police (squad.js) */
-          update({ dt = 0, speed = 0, brake = 0, t = 0, indicator = 0, siren = 0, flash = 1, pitch = 0, roll: lean = 0 }) {
+          update({ dt = 0, speed = 0, brake = 0, t = 0, indicator = 0, siren = 0, flash = 1, pitch = 0, roll: lean = 0, heave = 0 }) {
             roll = (roll + (speed / shared.R) * dt) % (2 * PI);
             tail += (1 + brake * 2 - tail) * (1 - Math.exp(-dt * 20));
             nod += ((brake ? -0.012 : 0) - nod) * (1 - Math.exp(-dt * 6));
@@ -3675,10 +3699,11 @@ export function createTraffic() {
               air[0] = glow[0] = flash;
               air[1] = tail;
               air[3] = siren && 2 + Math.abs(siren);
-              car.rotation.z = lean;
             }
-            car.rotation.x = nod + pitch;
-            car.position.y = Math.sin(t * 9 + made) * 0.003 * Math.min(1, speed / 8);
+            car.rotation.z = lean + sway.roll;
+            car.position.x = car.rotation.z * 0.35;
+            car.rotation.x = (sway.on ? 0 : nod) + pitch + sway.pitch;
+            car.position.y = Math.sin(t * 9 + made) * 0.003 * Math.min(1, speed / 8) + sway.heave + heave;
             turn();
           },
         };

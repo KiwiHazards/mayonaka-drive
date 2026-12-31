@@ -42,7 +42,7 @@ export function createTitle(kit) {
     kit.go(di, at);
     S.v = S.cruise = kit.speed;
     S.lane = null;
-    S.vl = S.pitch = S.roll = S.rush = 0;
+    S.vl = S.pitch = S.roll = S.heave = S.rush = 0;
     rig.snap = true;
     t = 0;
   };

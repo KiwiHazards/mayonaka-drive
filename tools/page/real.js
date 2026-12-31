@@ -184,11 +184,11 @@ if (want('film')) {
   replay.make?.();
   replay.view ||= {};
   ok(typeof replay.view === 'object', 'a film has its own numbers');
-  replay.view.real = 1;
-  replay.view.m0 = 0.7;
+  real.four.splice(0, 4, 0.6, 0, 0, 1);
+  replay.view.marks = feel.packed;
   const was = Object.getOwnPropertyDescriptor(replay, 'on');
   Object.defineProperty(replay, 'on', { value: true, configurable: true });
-  ok(feel.four[0] === 0.7, 'and shows the marks of each wheel');
+  ok(feel.four.join() === '0.6,0,0,1', 'and shows the marks of each wheel');
   delete replay.on;
   if (was) Object.defineProperty(replay, 'on', was);
 }

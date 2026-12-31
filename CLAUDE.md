@@ -180,8 +180,10 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/page/barriers.js WHERE=far DIS=13 OLD=0` | Any road of the big map from wall to wall up to 2 m high. `WHERE=ramps DIS=13`: Asakusa's end of its slip road, `DIS=3` the other end |
 | `tools/places.mjs`, `tools/ramps.mjs`, `tools/net.mjs`, `tools/mix.mjs`, `tools/page/frames.js LEGS=asakusa+asakusa-home` | Now also: Asakusa's length, bends, bridges over the river, ways there, a year of lantern nights; its slip road off a street; its scooters; its two stretches |
 | `tools/upgrades.mjs`, `tools/quick.mjs OUT W H` | Quick upgrades: random garages of every car, prices, ratings, the cheapest way against every set there is (Node, half a minute); the buttons by keyboard, or by touch at the phone sizes (needs a server; both exit with 1) |
+| `tools/classfit.mjs [BRUTE=6]`, `tools/quickdown.mjs OUT W H` | Quick downgrade: random garages of every car, each class, nothing lost, against every set there is (Node, seconds); the buttons on Tune and on an event's card, by keyboard or touch (needs a server; both exit with 1) |
 | `tools/rules.mjs`, `tools/page/rules.js PART=flow\|rate IDS=street2,race2 SEEDS=3 PACE=1`, `tools/rulesui.mjs OUT W H` | House rules and the pay rate. Node: every set of rules, where each counts, what everything pays, saves (exits with 1). In the game: each rule arrives, locked in events, battles, chases and cups, paid as said (`flow`); how an automatic driver does under each rule for rivals (`rate`, give all arguments, one event a run). The screen, card, HUD and results by keyboard or touch with stills (needs a server, exits with 1) |
 | `tools/page/dents.js PART=rules\|look\|road\|sound\|all ONLY=police+swift+rival+hero` | Damage you can see: whom it is on, gone with the harm (0 pixels), smoke, a film; stills of each state, of the road with a chase smoking, of every car wrecked. Give both arguments `sound`: every noise of a wreck as a sound file, beside the engine |
+| `tools/sway.mjs`, `tools/page/sway.js PART=shots\|others\|hurt\|rules CARS=royale+gekko SU=3` | Bodies on their springs. Node: every car's lean, dive, squat and settling, the same at 20 to 144 steps a second, no wing on a tyre, no bumper in the road (exits with 1). In the game: stills from side and front of a soft and a stiff car (the last of CARS gets suspension parts SU); rivals, traffic, police; with damaged wheels; physics untouched, rewind, film, a calm seat. Give all three arguments |
 | `tools/sheet.py`, `tools/diff.py` | Contact sheet, image difference |
 
 A headless browser renders at about 1 fps, so fades and countdowns take many real seconds: wait for state, never for time, or step the campaign by hand with `camp().update(1/60)`. `?dev` in the URL turns the loop off. It cannot judge real frame rate, sound or handling feel: say so instead of guessing.
@@ -431,9 +433,11 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 | js/districts/asakusa-river.js | Water, quays, terraces, the three bridges, boats, floating lanterns |
 | js/districts/asakusa-paint.js | Everything painted: shutters, names, signs, the gate's guardians, leaves, on one sheet |
 | js/upgrades.js | Quick upgrades: `offers(career, id)` (best next part, next class, all the money, parts in store), `fit` pays for a set. Pure (Node). The block on the Tune screen: `quickUpgrades` in js/menu.js |
+| js/classfit.js | Quick downgrade: `stages(career, id)` (the strongest set of owned parts for each class), `setFor` an event's class, `wear` fits it. Pure (Node). `lapOf` is the measure: the loop and ten blocks of streets. The buttons: `quickDowngrade` and the event card in js/menu.js |
 | js/rules.js | House rules (掟) and the pay rate (歩合), `camp.house`: `RULES` (every option with its per cent), `COUNTS` (where a rule counts), `rate(set, at)`, `pay(yen, pct)`, `PACE` (rivals), `shut()` (why they are locked now), `choose`; `force` for tests. The sums are pure (Node). Saved as `state.rules`, only what is not standard |
 | js/rules-ui.js, rules.css | Its screen `rules`, opened from Settings, and the rate on an event's card and the results |
 | js/dents.js | Damage you can see (`camp.dents`): a layer in the car's shader (creased, scraped bodywork, dead lamps, tyres gone), the pose of the wheels, smoke and sparks. Only reads `harm`. The balance is at the top Also cracked and missing glass (`web`), bumpers and bonnet that come loose (`Piece`), steam, flames, and what is heard (`sound`, played by `wreckRig` in js/music.js) |
+| js/sway.js | How bodies move on their springs, campaign only, looks only: `tune` (a car's springs), `Body` (your car, pure), `Nod` and `short` (everybody else), `hang` (wheels in the air), `Sway` (`camp.sway`: `step` after each step of the drive, `frame` once a frame). The balance is at the top |
 
 ## Things that bite
 - `state.cars[id].harm` is a car's damage from free roam, `camp.harm` that of the car on the road. `stow` writes it (free roam only), `unstow(id)` puts it on. Something that ends an event or changes the car goes through `roam` or `fit`, or damage from an event reaches the save.
@@ -895,6 +899,7 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 - The first 260 m past its start tunnel (to s 560) can only be reached by turning round after the slip road, as at Shibuya. No event or marker stands there.
 - `road.tonight(now)` of a far place, if there is one, is what the name card says instead of the name.
 - js/upgrades.js adds up what each part does alone (`front`), because a part's worth in `strength` (js/career.js) hardly depends on the others. A rating formula where parts work on each other breaks that: `tools/upgrades.mjs` says so.
+- js/classfit.js has a small driving sum of its own (`lapOf`): a change to gears, turbo lag or nitro in js/drive.js belongs there too. A garage is worked out once and kept (`keyOf`): whatever new thing changes how strong a car is goes into that key.
 - A police car's and a black car's material is a copy of the traffic's that shares its uniforms (`twin` in js/dents.js). Something that wraps such a car in an object of its own hands on `fine`, as `unit` in js/police.js does, or no damage shows on it.
 - `vec4 p=vec4(position,1.);` and `p=instanceMatrix*p;` in `VERT` of js/kit.js are anchors of js/dents.js: change them and `teach` throws.
 - A loose bumper or bonnet is the car's whole mesh drawn again with the rest left out in the shader (`piece` in js/dents.js): something bought that sits on the car as its own mesh in the skin's material goes with it only if it lies in the body unturned and unmoved (`sources`).
@@ -904,6 +909,11 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 - A new look for the damage chart is a line in `CHOICES` (js/damagelook.js) and a block in damagelook.css; it may not be larger than the standard one (`page/damagechart.js WHAT=looks`). A new part inside the car goes into `INNER` and both drawings in js/damageplan.js.
 - js/dents.js is asked once a frame, from `poseHero` in js/main.js, not in the step: it may draw chance, and it keeps nothing the drive reads. A new sort of car with a `harm` needs a line in `each`.
 - A film notes damage only when it changes (`hurts` in js/replay.js), beside the tape.
+- `S.pitch`, `S.roll` and `S.heave` come from `camp.sway` alone. Nothing the physics read may ask them. A new field of `Body` in js/sway.js that lasts from step to step goes into `KEPT`, or a rewind shows another body.
+- Everybody else's movement is added in their own `update` from `o.sway` (rivals) or `o.fine.sway` (traffic, police). Do not also give them a `roll` or `pitch` for the same lean.
+- `camp.sway.frame` leaves out whoever is further than 95 m from the camera: a page test that draws no picture must move `D.rig.cam` itself.
+- A new car needs nothing but its record: arch, hub and wheels are read from its shell (`shapeFor` in js/fleet.js). Run `tools/sway.mjs`.
+- The cabin camera's share of the movement is in js/cams.js (0.4 pitch, 0.42 roll): more than that trembles over a long drive.
 - A placeholder cars file (cars-stub.js) and districts/stub.js document the interfaces; 2d-prototype/ is the first version, kept for reference.
 
 ## Saving usage

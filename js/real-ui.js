@@ -98,21 +98,22 @@ export class Feel {
       { marks } = this;
     if (replay.on) {
       const v = replay.view;
-      if (!v.real) return null;
-      marks[0] = v.m0;
-      marks[1] = v.m1;
-      marks[2] = v.m2;
-      marks[3] = v.m3;
+      if (!(v.marks >= 0)) return null;
+      for (let i = 0; i < 4; i++) marks[i] = ((v.marks >> (i * 4)) & 15) / 15;
       return marks;
     }
     return this.mine ? real.four : null;
+  }
+  /** The four in one number, for the tape of a film: sixteen steps each. js/replay.js keeps -1 without the rule */
+  get packed() {
+    return this.camp.real.four.reduce((n, x, i) => n | (Math.round(clamp(x, 0, 1) * 15) << (i * 4)), 0);
   }
   /** Once a frame, when the car stands where it will be drawn */
   frame(dt) {
     const c = this.camp,
       { replay, real, E } = c,
       v = replay.on ? replay.view : null,
-      on = v ? !!v.real : this.mine && c.mode !== 'show',
+      on = v ? v.marks >= 0 : this.mine && c.mode !== 'show',
       { hot } = this;
     hot[0] = on ? glow(v ? v.dF : real.d[0]) : 0;
     hot[1] = on ? glow(v ? v.dR : real.d[1]) : 0;
@@ -138,6 +139,10 @@ export class Feel {
       V.set(x * (abs(w[0]) + 0.06), 0.42, w[1] + 0.1).applyMatrix4(m);
       E.fx.fume(V, -e[8] * speed, -e[10] * speed, 0, 0.35 + 0.4 * hot[0]);
     }
+  }
+  /** Casual mode: nothing on any car */
+  clear() {
+    for (const m of this.discs) m.visible = false;
   }
   /** The discs into the wheels of this car, once, and in the size of its brakes */
   hang(hero) {

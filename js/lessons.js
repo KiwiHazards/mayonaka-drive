@@ -346,6 +346,10 @@ const GUIDE = [
         'Under Tune: a roll cage, run-flat tyres and a strong radiator. They take less damage and weigh a little. Your class stays the same.',
       ],
       ['Quick upgrade', 'On top of Tune: the best part to buy next, the cheapest way to the next class, or all your money at once.'],
+      [
+        'Quick downgrade',
+        'Also on top of Tune: the strongest setup for each class from parts you own. The card of an event for a lower class has it too.',
+      ],
       ['Try before you pay', 'Paint, wheels, gauges and parts show at once. Nothing is paid for until you confirm.'],
       ['Paint shop', 'Under Look in the garage: two-tone, stripes, a number and up to six stickers. It costs nothing.'],
       ['Share a design', 'Every design has a short code. Copy yours under Code, or type in somebody else’s.'],

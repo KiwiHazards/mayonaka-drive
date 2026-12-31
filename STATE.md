@@ -16,6 +16,26 @@ Newest part: lessons and How to play, a clean screen while driving, the race map
 
 
 
+## Bodies on their springs (task 57 of the real pack, 31 December 2026)
+Asked for by the owner with seven other realistic upgrades (docs/tasks/55-real-pack.md), with few tests on purpose.
+In the campaign, always on, looks only: the physics are bit for bit as before and casual mode is as before to the pixel. Every car has its own springs, dampers and roll bars from its record, its weight, its height, the setup sheet and its suspension parts (js/sway.js).
+- Your car and a borrowed one: lean, dive, squat, rebound; sinking as it lands, wheels that hang down before they leave the road; waves in the road, expansion joints on the expressways, the rails in the Tama valley, blows from walls, a nudge at each change of gear, the engine rocking it at a stand, a tremble from a bent wheel (`harm.jerk`).
+- Wheels stay on the road: the body is lifted before a wing would touch a tyre.
+- Headlamp beams, cabin camera and mirrors go with it. The view takes 0.4 of it, so that a long drive from the seat stays calm.
+- Rivals, police, runaways, slip road cars and traffic within 95 m have a cheap version, worked out from how they move on the screen. Films show it with nothing more on their tape than your own body's height.
+
+At 9 m/s2 in a bend and 9.5 m/s2 of braking (degrees; seconds until still):
+
+| Car | lean | dive | still | with race coilovers |
+|---|---|---|---|---|
+| Hakobi | 6.3 | 3.7 | 0.9 | 3.4, 1.8, 0.4 |
+| Royale | 6.2 | 2.9 | 1.0 | 2.5, 1.3, 0.4 |
+| Yadokari | 5.9 | 2.6 | 0.8 | 2.4, 1.1, 0.3 |
+| Mame | 4.9 | 2.5 | 0.7 | 1.8, 1.1, 0.2 |
+| Gekko | 2.1 | 1.3 | 0.7 | 0.7, 0.5, 0.2 |
+| Tengu | 1.6 | 1.0 | 0.6 | 0.5, 0.4, 0.1 |
+Not judged by a person: how it feels, on a real screen or over a long drive in the seat. Frame times not measured. Not driven: the pass, the car park, the big map.
+
 ## Follow the sound: a night that seemed never to end (reported by the owner)
 - The bar counted seconds in earshot and stood at 95 % after about half a minute, while the way to the shutter takes one and a half to
   five minutes. From 120 m behind the car stood and waited, still saying "Stay with it": followed like that a night never ended.
@@ -176,6 +196,17 @@ The owner's word: "yes do 1-4 n 6 n 7. add more advanced damage". This is the ru
   5 ms at most to work out. By keyboard at 1280x720 and by touch at 390x844 and 844x390. Casual mode 0.0 in 18 pictures, physics as before.
 - **Not checked by anyone:** whether upgrading this fast makes the first chapters too easy: money lasts as long as before, but goes to
   the parts that count.
+
+## Quick downgrade in the garage
+- Under "Quick upgrade" on the Tune screen, "Quick downgrade" (クラス別), js/classfit.js: a button for each class the car can be in, with
+  the rating it leads to and how many parts change. One press fits the strongest set for that class from parts already bought. Free, and
+  every part stays with the car. The highest class is simply everything there is.
+- The card of an event that wants a weaker car has "Fit class C setup: free" beside Start, so nobody has to go to the garage for it.
+- "Strongest" is measured, not read off the badge: the time for a lap of the loop and ten blocks of streets with gear changes, turbo lag,
+  nitro, hidden parts and the weight of tougher parts. Tougher parts stay on. Setup sliders are not counted. Nothing for the three cars nobody sells.
+- **Measured:** 6 random garages for every car: always the class it says, nothing paid or lost; 12 garages against every set there is: the best one
+  each time. 36 ms on average for a new garage, 94 at most, then remembered. By keyboard at 1280x720, by touch at 390x844 and 844x390.
+- **Not checked by anyone:** how the sets feel, and whether the balance between loop and streets is right for the pass.
 
 ## Asakusa and the river (task 45, part F)
 - Asakusa (浅草, `di` 13, road `asakusa`, js/asakusa.js) is 5.4 km of old low town, campaign only: Mukojima, lanes 5 m wide each way

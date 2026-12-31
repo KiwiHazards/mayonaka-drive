@@ -760,7 +760,6 @@ export class Chaser extends Body {
     pose_.lights = !this.unlit;
     pose_.indicator = this.signal || 0;
     pose_.rain = S.rain;
-    pose_.roll = clamp(this.r * this.u * 0.004, -0.05, 0.05);
     pose_.turn = this.r * this.u;
     this.o.update(pose_);
     if (this.fxs.specs && this.gap < 140 && dt > 0) {

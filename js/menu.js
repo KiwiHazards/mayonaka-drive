@@ -25,6 +25,7 @@ import { stampsScreen, stampsMove, stampsLeap, stampsShut, count as stampCount }
 import { garageStory, bookStory } from './history-ui.js';
 import { dynoScreen, dynoOpen, dynoForget, dynoRevs } from './dyno-ui.js';
 import { offers, fit as fitSet, complete } from './upgrades.js';
+import { stages, setFor, wear as wearSet } from './classfit.js';
 import { nightlyScreen, nightlyCount, nightlyDue } from './nightly-ui.js';
 import { liveryScreen } from './livery-ui.js';
 import * as notes from './notes.js';
@@ -935,6 +936,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
           ? h('p', { class: 'cm-tokens' }, h('i', {}), `Prototype tokens: ${career.tokens}`)
           : null,
         quickUpgrades(id, quick, asked),
+        quickDowngrade(id),
         PART_IDS.map(p => {
           const now = career.level(id, p),
             have = career.ownedLevel(id, p),
@@ -1416,7 +1418,9 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     event(id) {
       const e = eventById(id),
         st = career.status(id),
-        can = career.eligible(id);
+        can = career.eligible(id),
+        own = career.state.current,
+        lower = st.status !== 'locked' && !can.ok && (!e.only || e.only === own) ? setFor(career, own, e.cls) : null; // too strong: older parts will do
       return panel(
         'card',
         e.name,
@@ -1432,6 +1436,16 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
             },
             { class: 'cm-primary', 'data-k': 'start', 'data-first': true, 'aria-disabled': can.ok ? null : 'true', why: can.why },
           ),
+          lower
+            ? button(
+                `Fit class ${lower.cls} setup: free`,
+                () => {
+                  lastFocus = 'start';
+                  attempt(wearSet(career, own, lower), `Strongest class ${lower.cls} setup fitted`);
+                },
+                { 'data-k': 'lower' },
+              )
+            : null,
           !can.ok && st.status !== 'locked' ? button('Garage', () => go('garage'), { 'data-k': 'garage' }) : null,
           button('Not now', () => back(), { 'data-k': 'no' }),
         ],
@@ -2027,6 +2041,39 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
           ),
         );
       }),
+    );
+  }
+  // ------------------------------------------------------------ quick downgrade (js/classfit.js)
+  /** One button per class the car can be in: the strongest set for it from parts already bought, on at once and for nothing */
+  function quickDowngrade(id) {
+    const list = stages(career, id);
+    if (!list.length || (list.length === 1 && list[0].fitted)) return null;
+    return h(
+      'div',
+      { class: 'cm-quick', role: 'group', 'aria-label': 'Quick downgrade' },
+      h('p', { class: 'cm-quick-head' }, 'Quick downgrade', h('small', { lang: 'ja', text: 'クラス別' })),
+      h(
+        'div',
+        { class: 'cm-stages' },
+        list.map(x => {
+          const n = x.changes.length;
+          return button(
+            [badge(x.rating), h('small', { text: x.fitted ? 'Fitted' : `${n} change${n === 1 ? '' : 's'}` })],
+            () => {
+              settle();
+              sel.level = null;
+              if (x.fitted) return say(`The class ${x.cls} setup is fitted already`);
+              attempt(wearSet(career, id, x), `Strongest class ${x.cls} setup fitted`);
+            },
+            {
+              'data-k': 'st-' + x.cls,
+              'aria-pressed': String(x.fitted),
+              'aria-label': `Strongest class ${x.cls} setup, ${x.rating.pi}: ${x.fitted ? 'fitted' : n + ' parts change'}`,
+            },
+          );
+        }),
+      ),
+      h('p', { class: 'cm-note', text: 'The strongest setup for each class, from parts you own. Free, both ways.' }),
     );
   }
   // ------------------------------------------------------------ class X (js/proto.js)
