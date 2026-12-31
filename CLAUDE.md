@@ -179,6 +179,7 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/places.mjs`, `tools/ramps.mjs`, `tools/net.mjs`, `tools/mix.mjs`, `tools/page/frames.js LEGS=asakusa+asakusa-home` | Now also: Asakusa's length, bends, bridges over the river, ways there, a year of lantern nights; its slip road off a street; its scooters; its two stretches |
 | `tools/upgrades.mjs`, `tools/quick.mjs OUT W H` | Quick upgrades: random garages of every car, prices, ratings, the cheapest way against every set there is (Node, half a minute); the buttons by keyboard, or by touch at the phone sizes (needs a server; both exit with 1) |
 | `tools/rules.mjs`, `tools/page/rules.js PART=flow\|rate IDS=street2,race2 SEEDS=3 PACE=1`, `tools/rulesui.mjs OUT W H` | House rules and the pay rate. Node: every set of rules, where each counts, what everything pays, saves (exits with 1). In the game: each rule arrives, locked in events, battles, chases and cups, paid as said (`flow`); how an automatic driver does under each rule for rivals (`rate`, give all arguments, one event a run). The screen, card, HUD and results by keyboard or touch with stills (needs a server, exits with 1) |
+| `tools/page/dents.js PART=rules\|look\|road\|all ONLY=police+swift+rival+hero` | Damage you can see: whom it is on, gone with the harm (0 pixels), smoke, a film; stills of each state, of the road with a chase smoking, of every car wrecked. Give both arguments |
 | `tools/sheet.py`, `tools/diff.py` | Contact sheet, image difference |
 
 A headless browser renders at about 1 fps, so fades and countdowns take many real seconds: wait for state, never for time, or step the campaign by hand with `camp().update(1/60)`. `?dev` in the URL turns the loop off. It cannot judge real frame rate, sound or handling feel: say so instead of guessing.
@@ -426,6 +427,7 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 | js/upgrades.js | Quick upgrades: `offers(career, id)` (best next part, next class, all the money, parts in store), `fit` pays for a set. Pure (Node). The block on the Tune screen: `quickUpgrades` in js/menu.js |
 | js/rules.js | House rules (掟) and the pay rate (歩合), `camp.house`: `RULES` (every option with its per cent), `COUNTS` (where a rule counts), `rate(set, at)`, `pay(yen, pct)`, `PACE` (rivals), `shut()` (why they are locked now), `choose`; `force` for tests. The sums are pure (Node). Saved as `state.rules`, only what is not standard |
 | js/rules-ui.js, rules.css | Its screen `rules`, opened from Settings, and the rate on an event's card and the results |
+| js/dents.js | Damage you can see (`camp.dents`): a layer in the car's shader (creased, scraped bodywork, dead lamps, tyres gone), the pose of the wheels, smoke and sparks. Only reads `harm`. The balance is at the top |
 
 ## Things that bite
 - Money the player earns by driving goes through `rules.pay(yen, career.payPct(at))`, `at` being the event, `'road'` or `'battle'`; show the same sum before it is earned. Not through it: taxi, driving school, tonight's list, finds, cats, stamps, sales, agreed stakes. Fans, medals and bests never change with the rate.
@@ -878,6 +880,10 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 - The first 260 m past its start tunnel (to s 560) can only be reached by turning round after the slip road, as at Shibuya. No event or marker stands there.
 - `road.tonight(now)` of a far place, if there is one, is what the name card says instead of the name.
 - js/upgrades.js adds up what each part does alone (`front`), because a part's worth in `strength` (js/career.js) hardly depends on the others. A rating formula where parts work on each other breaks that: `tools/upgrades.mjs` says so.
+- A police car's and a black car's material is a copy of the traffic's that shares its uniforms (`twin` in js/dents.js). Something that wraps such a car in an object of its own hands on `fine`, as `unit` in js/police.js does, or no damage shows on it.
+- `vec4 p=vec4(position,1.);` and `p=instanceMatrix*p;` in `VERT` of js/kit.js are anchors of js/dents.js: change them and `teach` throws.
+- js/dents.js is asked once a frame, from `poseHero` in js/main.js, not in the step: it may draw chance, and it keeps nothing the drive reads. A new sort of car with a `harm` needs a line in `each`.
+- A film notes damage only when it changes (`hurts` in js/replay.js), beside the tape.
 - A placeholder cars file (cars-stub.js) and districts/stub.js document the interfaces; 2d-prototype/ is the first version, kept for reference.
 
 ## Saving usage

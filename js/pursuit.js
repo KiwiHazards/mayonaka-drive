@@ -189,7 +189,7 @@ export class Chaser extends Body {
       lost: false,
       brake: 0,
     });
-    Object.assign(this, { late: 1, keen: 0, bent: 0, age: 0, gap: 1e9, sees: false, look: 0, smoke: 0, turnTo: '' });
+    Object.assign(this, { late: 1, keen: 0, bent: 0, age: 0, gap: 1e9, sees: false, look: 0, turnTo: '' });
     this.hit = { v: 0, by: '' }; // Body.place puts null here
     whole(this.harm);
     if (!this.camp.hostiles.includes(this)) this.camp.hostiles.push(this);
@@ -772,10 +772,6 @@ export class Chaser extends Body {
       f.rain = S.rain;
       f.tun = S.tun;
       this.camp.E.fx.car(this.id, f, dt);
-    }
-    if ((this.out || this.harm.engine > 0.5) && !this.frail && (this.smoke -= dt) <= 0 && this.gap < 150) {
-      this.smoke = this.out ? 0.35 : 0.9 - 0.55 * this.harm.engine;
-      this.camp.E.fx.steam?.(this.cs.x + sin(this.cs.h) * 1.7, 0.95 + this.level, this.cs.z - cos(this.cs.h) * 1.7);
     }
   }
 }

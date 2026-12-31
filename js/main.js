@@ -701,6 +701,8 @@ function poseHero(dt) {
   }
   if (S.camp) camp.replay.pose(g); // records, or poses from the film
   g.updateMatrixWorld(true);
+  if (S.camp) camp.dents.frame(dt);
+  else camp?.dents.clear();
   U.uHead.value.set(0, 0.62, Math.max(-2.3, hero.specs?.head?.[0][2] ?? -2.3)).applyMatrix4(g.matrixWorld);
   U.uHeadDir.value.set(0, -0.035, -1).transformDirection(g.matrixWorld);
   const h = !(S.run || S.show) || (S.camp && !camp.blackout.lamps) ? 0 : S.flash > 0 && ((S.flash * 8) | 0) % 2 ? 9 : 2.6; // two quick flashes of high beam
@@ -1007,6 +1009,7 @@ function makeCampaign(saved) {
       haulers: () => types.night(),
       setLayer,
       hero: () => hero,
+      badge: () => unit?.o, // the police car worn over it
       /** A screen of the menu, with the keys let go */
       screen: (name, arg) => {
         for (const k in held) held[k] = false;
@@ -1620,6 +1623,14 @@ async function buildCampaign(say = () => {}) {
   }
   places.prime();
   lighten();
+  {
+    // the shader of a damaged police car, put together now and not in the first crash (js/dents.js)
+    const o = types.squad()[0].make();
+    camp.dents.ready(o);
+    pipe.r.setRenderTarget((warm.t ||= new THREE.WebGLRenderTarget(4, 4)));
+    pipe.r.compile(o.group, rig.cam, scene);
+    pipe.r.setRenderTarget(null);
+  }
   say(5 / 6, 'Hanging up the lanterns');
   await tick();
   camp.hideouts.prepare();

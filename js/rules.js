@@ -204,6 +204,7 @@ export class Rules {
     if (camp.slideboost.on !== (set.boost === 'on')) camp.slideboost.choose(set.boost === 'on');
     camp.police.on = set.police === 'on';
     this.keep(set);
+    if (set.damage === 'off') camp.mend(); // nothing old stays to be seen on it (js/dents.js)
   }
   /** A new start */
   begin() {
