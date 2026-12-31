@@ -1218,18 +1218,18 @@ export function createFx(scene) {
     },
     /** A lick of flame from a finished engine (js/dents.js) */
     flame(p, vx, vz, a = 1) {
-      const r = Math.random;
+      const r = Math.random; // (a puff is slowed by the air: a little faster than the car, and gone before it falls behind)
       puff(
         p.x,
         p.y,
         p.z,
-        vx + r() * 0.6 - 0.3,
+        vx * 1.2 + r() * 0.6 - 0.3,
         1.7 + r() * 0.8,
-        vz + r() * 0.6 - 0.3,
-        0.28 + r() * 0.22,
-        0.16 + r() * 0.1,
-        0.34 + r() * 0.16,
-        0.75 * a,
+        vz * 1.2 + r() * 0.6 - 0.3,
+        0.16 + r() * 0.12,
+        0.14 + r() * 0.08,
+        0.26 + r() * 0.12,
+        0.7 * a,
         8,
       );
     },

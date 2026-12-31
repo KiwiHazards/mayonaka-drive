@@ -274,6 +274,7 @@ class Piece {
     const { d, k, hinge } = this,
       want = !near ? 0 : k === 3 ? (a > LID ? 1 : 0) : a > OFF ? 3 : a > HANG ? 1 : 0;
     if (!want) {
+      this.t += dt; // seen for a while: a blow may tear it off at once. A car that was already a wreck when loaded has lost it before
       if (this.state) this.close();
       return;
     }
@@ -474,7 +475,10 @@ class Dented {
       this.w.fill(0);
       this.tilt = this.toe = this.disc = 0;
       u.uDisc.value = 0;
-      this.pieces?.forEach(p => p.state && p.close());
+      for (const p of this.pieces || []) {
+        p.t = 0;
+        if (p.state) p.close();
+      }
       u.uHurt.value = u.uHub.value = 0;
       this.body.rotation.y = 0;
       this.pose();

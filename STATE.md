@@ -74,10 +74,11 @@ The owner's word: "yes do 1-4 n 6 n 7. add more advanced damage". This is the ru
 - **Glass**: each pane cracks from 35 % of its side and falls out from 72 %. From the driver's seat the cracks start on the passenger's side.
 - **Bumpers and bonnet**: from 55 % of an end its bumper hangs by one corner and drags with sparks, past 92 % it flies off; the bonnet is loose
   from 70 % of the front. One more draw call each and pass, within 75 m only. No bonnet on vans.
-- **Fire** from a finished engine (88 %). For the radiator, brakes and steering, once their rules are in: steam and coolant, glowing discs, front
-  wheels that point apart. Without those rules nothing of it shows.
+- **Fire** from a finished engine (88 %). Radiator, brakes and steering: steam and coolant, glowing discs, front
+  wheels that point apart.
 - **Sound**: misfires and knocking, a flapping tyre, a rim, a dragged bumper, squealing brakes, a grating gearbox, for your own car and the
   nearest other wreck within 48 m. Measured 7 to 19 dB under the engine; nobody has judged it by ear.
+- Dents, glass, lamps and bumpers come from the four sides alone (`LOOKS` in js/dents.js), so a mechanic can put them right by themselves.
 - Looks and sound only. Casual mode: 0.0 difference to the build before; a sound car: 0 pixels.
 - Not shown: loose doors. Not judged: feel, sound by ear and frame rate on a real machine.
 
