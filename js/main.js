@@ -1430,7 +1430,8 @@ function settings() {
         ['Flash the lights', k('flash')],
         ['Lights on or off', k('lamps')],
         ['Use a tool, hold to change', k('tool')],
-        ['Gamepad', 'Triggers, left stick, A slide, B nitro, Y flash, D-pad up tool, down lights'],
+        ['Call your crew, hold to change', k('crew')],
+        ['Gamepad', 'Triggers, left stick, A slide, B nitro, Y flash, D-pad up tool, left crew, down lights'],
       ].map(([a, c]) => mk('div', {}, mk('dt', { textContent: a }), mk('dd', { textContent: c }))),
     );
   };
@@ -2168,7 +2169,7 @@ function bind() {
       e.key === 'Escape' || e.key === 'Tab'
         ? e.key
         : keys.actionOf(keys.codeOf(e), S.camp ? 'camp' : 'casual') || (e.key.length === 1 ? e.key.toLowerCase() : e.key),
-    CK = { hand: 'hand', nos: 'nos', up: 'up', down: 'down', clutch: 'clutch', fine: 'fine', tool: 'tool', rew: 'rew', jump: 'jump' },
+    CK = { hand: 'hand', nos: 'nos', up: 'up', down: 'down', clutch: 'clutch', fine: 'fine', tool: 'tool', rew: 'rew', jump: 'jump', crew: 'crew' },
     CT = {
       go: () => camp.action(),
       recover: () => {

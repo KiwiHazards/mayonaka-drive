@@ -69,6 +69,7 @@ const FIXED =
     '.hud-nitro',
     '.hud-tool',
     '.hud-fuel',
+    '#crewb',
     '.hud-pump',
     '.hud-slide',
     '#testdrive',
@@ -96,7 +97,7 @@ const FIXED =
     '#corner',
   ],
   NARROW = new Set(
-    ORDER.slice(0, 6).concat('.hud-prompt', '.hud-near', '.hud-nitro', '.hud-tool', '.hud-fuel', '.hud-pump', '.hud-slide', '#testdrive'),
+    ORDER.slice(0, 6).concat('.hud-prompt', '.hud-near', '.hud-nitro', '.hud-tool', '.hud-fuel', '#crewb', '.hud-pump', '.hud-slide', '#testdrive'),
   );
 
 /** stage: #stage. pops: the box of the messages. root: the menus' */

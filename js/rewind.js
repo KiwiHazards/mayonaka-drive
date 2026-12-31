@@ -557,6 +557,7 @@ export class Rewind {
       if (c.ramps.on) return 'Not on a slip road';
       if (ROAD[c.road]?.far) return 'Not on this road yet'; // a road of the big map: its traffic is not on the tape
       if (c.battle.on || c.battle.shut) return 'Not in a battle';
+      if (c.rise?.parts.crew.out) return 'Not while one of your crew is out';
       return E.lesson?.() || c.meet.on || c.finds.busy || c.door.busy ? '' : null;
     }
     if (c.mode !== 'run') return '';
