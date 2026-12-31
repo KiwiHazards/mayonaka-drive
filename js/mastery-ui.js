@@ -11,6 +11,7 @@ import { aside, wetOf } from './seasons.js';
 import { cityRun } from './runs.js';
 import { lapTime } from './drive.js';
 import { race } from './rise-ui.js';
+import { streets } from './net.js';
 import { HULL } from './crash.js';
 
 const yen = n => '¥' + n.toLocaleString('en-US'),
@@ -35,8 +36,11 @@ export function timeFor(camp, ev, carId) {
             (1.09 + 0.32 * ev.traffic) +
           1,
     parts = camp.career.state.cars[carId]?.parts || {},
-    stock = run(specOf(model, {}));
-  return Math.round((0.35 * stock + 0.65 * run(specOf(model, parts))) * ev.data.pace * 10) / 10;
+    { ramps } = streets;
+  streets.ramps = false; // the way as it is in an event: no short cut by the slip roads
+  const t = 0.35 * run(specOf(model, {})) + 0.65 * run(specOf(model, parts));
+  streets.ramps = ramps;
+  return Math.round(t * ev.data.pace * 10) / 10;
 }
 /** The test of a car as an event, ready to start. carId: the car it is driven in, of that model */
 export function testFor(camp, carId) {
