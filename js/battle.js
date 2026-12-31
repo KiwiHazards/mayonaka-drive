@@ -156,6 +156,10 @@ export class Battles {
         continue;
       }
       r.goal = Math.min(r.cruise, this.prof(r) * 0.8);
+      if (r.nicked) {
+        r.haz = 1; // a wreck at the kerb
+        continue;
+      }
       const [di, s] = C.where(r.g);
       r.hold = !this.shut && this.inFork(di, s, 70) ? -2.1 : null; // the lane that stays on the loop
       if (fwd && !r.tired && gap > -b.length - 3 && gap < REACH + r.len && Math.abs(gap) < best) {
@@ -288,6 +292,7 @@ export class Battles {
     r.tired = true;
     C.takedown.reset();
     r.push = r.down = r.wary = undefined; // a new battle is a new start
+    C.takedown.ready(r, null);
     this.now = {
       r,
       stake,
@@ -353,6 +358,7 @@ export class Battles {
     now.back = Math.cos(b.psi) < -0.2 && b.speed > 4 ? now.back + dt : 0;
     if (now.still > 4) return this.end(false, 'You pulled over');
     if (now.back > 1.5) return this.end(false, 'You turned back');
+    if (r.harm?.out) return this.end(true, 'Their car is wrecked');
     if (Math.abs(lead) >= WIN || Math.max(C.gone, r.gone) >= FAR) this.end(lead >= 0);
   }
   /** No result: nobody lined up */

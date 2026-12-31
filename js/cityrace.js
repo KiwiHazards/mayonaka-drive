@@ -371,7 +371,7 @@ export class CityRace {
     let ahead = 0;
     for (const r of camp.rivals) {
       const gapMe = r.gone - camp.gone;
-      if (gapMe > 0) ahead++;
+      if (gapMe > 0 && !r.nicked) ahead++;
       if (run && camp.time > r.react) this.drive(dt, r, gapMe, others);
       else r.city.ve = 0;
       this.put(r);
@@ -482,6 +482,8 @@ export class CityRace {
     if (done) want = min(want * 0.5, sqrt(max(0, 2 * 3 * (end - 6 - c.u))));
     const out = r.down > 0; // taken down: see js/takedown.js
     if (out) want = min(want, limp(camp.takedown.out(r), r.v, dt));
+    if (r.harm) want *= r.harm.pace; // js/harm.js
+    if (r.nicked) want = max(0, r.v - (c.e > this.lim[floor(c.u)][0] + 1 && r.v < 6 ? 0 : 5) * dt); // wrecked: to the kerb, and there it stands
     const mine = o => o.who === r || (o.only && o.only !== r),
       see = o => {
         if (mine(o)) return;
@@ -500,7 +502,7 @@ export class CityRace {
         lo = max(lo, this.lim[i][0]);
         hi = min(hi, this.lim[i][1]);
       }
-      const home = done ? this.lim[floor(c.u)][0] + 0.4 : c.slip;
+      const home = done || r.nicked ? this.lim[floor(c.u)][0] + 0.4 : c.slip;
       let best = 1e9,
         to = c.to;
       for (const aim of [home, c.e, -6.5, -4.5, -2.6, 2.6, 4.5, 6.5]) {
@@ -523,7 +525,7 @@ export class CityRace {
       c.to = to;
     }
     // stuck against something: back off and go round
-    if (!done && !out && camp.mode === 'run' && camp.time > 3 && abs(r.v) < 1.5) c.stuck += dt;
+    if (!done && !out && !r.nicked && camp.mode === 'run' && camp.time > 3 && abs(r.v) < 1.5) c.stuck += dt;
     else c.stuck = max(0, c.stuck - dt * 2);
     if (c.stuck > 1.6 && c.back <= 0) {
       c.back = 1.3;
@@ -538,7 +540,11 @@ export class CityRace {
       const dv = want - r.v,
         a =
           dv > 0
-            ? min(dv / dt, (r.most ? camp.shadow.pull(r) : max(0, accel(r.spec, max(0, r.v))) * min(1, r.pull)) - 9.81 * line[floor(c.u)].g)
+            ? min(
+                dv / dt,
+                (r.most ? camp.shadow.pull(r) : max(0, accel(r.spec, max(0, r.v))) * min(1, r.pull) * (r.harm?.pull ?? 1)) -
+                  9.81 * line[floor(c.u)].g,
+              )
             : max(dv / dt, -r.spec.brake * 9.81);
       r.brake = a < -2.5 ? 1 : 0;
       r.v += a * dt;

@@ -1,14 +1,15 @@
 // A hot pursuit race from the other side (night patrol events with `duty: 'join'`): you sit in the police car that waits at the kerb, the field comes
 // past at full speed, and you stop as many as you can before the line. The race itself is the one of js/hotrace.js: its field, road blocks,
 // gaps, colleagues and flares. What is different is in `Raid`: they are after everybody but you, and nobody is stopped by standing beside a
-// police car for a moment. As on a night patrol each of them has nerve, and it is yours to wear down; your colleagues only help.
-// raid: { own: how strong the field is (`band` in js/hotrace.js), grit: how little of it all gets to them, heat: which colleagues come, blocks: as there }
+// police car for a moment. As on a night patrol you wreck their cars or box them in (js/harm.js); your colleagues' blows count a little.
+// raid: { own: how strong the field is (`band` in js/hotrace.js), grit: how much of a blow gets through to them, heat: which colleagues come, blocks: as there }
 import { THREE } from './kit.js';
 import { HotRace, layout, words } from './hotrace.js';
 import { ROAD, RING } from './net.js';
 import { TUN } from './road.js';
 import { UNITS } from './force.js';
-import { NERVE, specFor } from './patrol.js';
+import { HOLD, mood, specFor } from './patrol.js';
+import { strike, force } from './harm.js';
 
 const { abs, max, min, hypot } = Math;
 
@@ -36,7 +37,7 @@ const BACK = 175, // metres behind you that the first of them is when the count 
   COME = 42, // m/s, on the way past you
   LOST = 420, // metres: too far to do anything about
   GONE = 30, // seconds of that, and they are away
-  HELP = 0.012, // of nerve a second, from a colleague beside one while you are about
+  INTO_BLOCK = 0.9, // the blow of a road block hit full on (js/harm.js)
   ROOM = 620; // metres an extra road block needs before the next one of the race
 /** The field as js/campaign.js wants it. like: they are made for the car the event comes with */
 export const fieldOf = ev => {
@@ -48,7 +49,7 @@ export const behindYou = (ev, i) => [ev.s - BACK - i * SPACE, i % 2 ? -4 : -1.6]
 /** One of them, as js/tools.js and js/patrol.js know a runaway */
 class Marked {
   constructor(race, it) {
-    Object.assign(this, { race, it, r: 0, shock: 0, dead: 0, tag: 0, cool: {}, wary: null, spun: 0, jam: 0, hidden: 0, unlit: false });
+    Object.assign(this, { race, it, r: 0, dead: 0, tag: 0, cool: {}, wary: null, spun: 0, jam: 0, hidden: 0, unlit: false });
     this.cs = { x: 0, z: 0, h: 0 };
   }
   get on() {
@@ -80,6 +81,12 @@ class Marked {
   }
   get name() {
     return this.it.r.name;
+  }
+  get harm() {
+    return this.it.harm;
+  }
+  get tough() {
+    return this.race.hot.grit;
   }
   get gap() {
     return abs(this.it.gone - this.race.camp.gone);
@@ -113,7 +120,7 @@ export class Raid extends HotRace {
     this.lost = 0; // seconds they have all been out of reach
     this.police.heat = heat;
     job.cars = camp.rivals.map(r => {
-      Object.assign(r, { nerve: 1, goal: COME, v: COME, hitT: 0, fell: 0 });
+      Object.assign(r, { goal: COME, v: COME });
       return (r.mark = new Marked(this, r));
     });
     this.bare = new THREE.Group(); // a road block that you call has no flares: nothing is built while driving
@@ -184,11 +191,10 @@ export class Raid extends HotRace {
       this.bring();
     }
   }
-  /** One of them for one step: what is left of the nerve */
+  /** One of them for one step: is the car finished, or boxed in? */
   rival(r, dt) {
     const { camp } = this,
-      m = r.mark,
-      N = NERVE;
+      m = r.mark;
     if (r.flat > 0) r.flat -= dt;
     if (r.hitT > 0) r.hitT -= dt;
     if (r.nicked) {
@@ -198,49 +204,30 @@ export class Raid extends HotRace {
     }
     if (r.done) return;
     const d = r.gone - camp.gone,
-      dl = abs(r.lat - camp.body.lat),
-      gap = hypot(d, max(0, dl - 1.5)),
-      lamp = camp.heli.on && camp.heli.lit && camp.heli.after === m;
-    let w = 0;
-    if (gap < 13) w += N.tail * 1.25;
-    else if (gap < 26) w += N.near;
-    if (gap < 6.5) w += N.beside;
-    if (gap < 9.5 && r.v < 5) w += N.boxed;
-    if (lamp) w += N.lamp;
-    if (abs(d) < 130)
-      for (const u of this.units)
-        if (this.after(u) && abs(camp.gone + this.ahead(u.h) - r.gone) < 11 && abs(u.h.lat - r.lat) < 5) {
-          w += HELP;
-          break;
-        }
-    if (r.down > 0) {
-      if (!r.fell) m.shock += 0.4; // spun out by a push that was meant
-      r.fell = 1;
-    } else r.fell = 0;
+      gap = hypot(d, max(0, abs(r.lat - camp.body.lat) - 1.5));
     if (r.miss === 2) {
-      m.shock += 0.45; // into the block
+      strike(r.harm, INTO_BLOCK * this.hot.grit, 1, 0); // into the block
       r.miss = 0;
     }
-    if (m.shock > 0) r.nerve -= m.shock * this.hot.grit;
-    m.shock = 0;
-    if (w > 0) r.nerve -= w * this.hot.grit * dt;
-    else if (gap > 60) r.nerve = min(1, r.nerve + N.rest * 0.4 * dt);
-    if (r.nerve > 0) return;
+    r.cuff = gap < HOLD.near && r.v < HOLD.slow ? r.cuff + dt : max(0, r.cuff - dt);
+    if (!r.harm.out && r.cuff < HOLD.time) return;
     // nobody stops in a gap, where the others could not get past
     const q = this.now,
       gate = this.up && camp.E.S.di === q.di ? q.at - r.gone : 1e9;
     if (r.miss === 3 && gate < -25) r.miss = 0;
     if (gate < -25 || gate > 60) this.nick(r);
   }
-  /** campaign.js: your car has touched this one */
-  knocked(r, v) {
-    if (r.nicked || v < 1 || r.hitT > 0) return;
-    r.hitT = 1.2;
-    r.mark.shock += (NERVE.knock + NERVE.perMs * min(v, 9)) * this.job.ram * 1.4;
-    if (v > 3) this.camp.E.P.sfx?.('skill', 0.6);
+  /** js/takedown.js: how much of a blow of yours gets through to one of them */
+  get bite() {
+    return this.hot.grit * this.job.ram;
+  }
+  /** A police car has run into one of them (`meet` of js/hotrace.js). f, l: where */
+  rammed(r, v, f, l) {
+    strike(r.harm, force(v, 'mate', this.hot.grit), f, l);
   }
   nick(r) {
     const { camp } = this;
+    if (r.nicked) return;
     r.nicked = r.haz = 1;
     r.down = r.stun = r.push = 0;
     r.hold = -6.5;
@@ -249,7 +236,7 @@ export class Raid extends HotRace {
     this.lost = 0;
     if (camp.heli.after === r.mark) camp.heli.going = true;
     camp.E.P.sfx?.('bank');
-    camp.E.pop(`${r.r.name} pulls over`, 'cash');
+    camp.E.pop(`${r.r.name} ${r.harm.out ? 'is wrecked' : 'gives up'}`, 'cash');
     camp.police.wire.tell('runner', 'stops', this.left);
   }
   /** Still in the race */
@@ -261,9 +248,7 @@ export class Raid extends HotRace {
   pace(r, want, dt) {
     const go = super.pace(r, want, dt);
     if (r.nicked) return go;
-    if (r.mark.dead > 0) return max(0, r.v - 7 * dt); // the engine lock
-    const n = max(0, min(1, r.nerve));
-    return go * (0.7 + 0.3 * n);
+    return r.mark.dead > 0 ? max(0, r.v - 7 * dt) : go; // the engine lock
   }
   /** A road block you called for, ahead of m. It must not stand in the way of those of the race */
   extra(m) {
@@ -317,7 +302,7 @@ export class Raid extends HotRace {
           : to < 1200
             ? `${near.r.name}, ${m} m. ${Math.ceil(to / 100) * 100} m to the line`
             : `${near.r.name}, ${m} m`;
-    else v.say = near.nerve > 0.66 ? 'Stay on their bumper' : near.nerve > 0.3 ? 'They are getting nervous' : 'They are about to stop';
+    else v.say = near.cuff > 0.4 ? 'Hold them there' : mood(near.harm);
     if (next) v.head += `, ${next === ev.target[2] ? 'gold' : next === ev.target[1] ? 'silver' : 'bronze'} ${next}`;
   }
   /** For the maps */

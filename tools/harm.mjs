@@ -1,0 +1,151 @@
+// node tools/harm.mjs : the damage of police cars and racers (js/harm.js) without the game. Where a blow goes, how many it takes, what the
+// damage does to the car, who is out and when, and that it never does more or less than it should over random blows. Exits with 1.
+import { readFileSync } from 'node:fs';
+import { PARTS, whole, health, settle, force, strike, wear, crush, cool, keep, SHRUG, SLAM, ONCE, SPIKES, LOCK } from '../js/harm.js';
+
+let bad = 0;
+const ok = (c, what, more = '') => {
+  if (!c) bad++;
+  if (!c || process.env.SHOW) console.log(c ? 'ok  ' : 'FAIL', what, more);
+};
+const apart = h => cool(h, ONCE + 0.01); // the next blow is another one
+const blows = (v, by, f, r, tough = 1) => {
+  const h = whole();
+  for (let n = 1; n < 100; n++) {
+    if (strike(h, force(v, by, tough), f, r)) return n;
+    apart(h);
+  }
+  return Infinity;
+};
+
+// ---- a whole car is the car it always was
+const w = whole();
+ok(PARTS.every(k => w[k] === 0) && !w.out && health(w) === 1, 'a whole car has nothing');
+ok(w.pull === 1 && w.hold === 1 && w.pace === 1 && w.veer === 0, 'and drives exactly as before');
+ok(health(null) === 1 && health(undefined) === 1, 'somebody nothing can hurt counts as whole');
+ok(!wear(null, 'engine', 1), 'and nothing happens to him');
+
+// ---- small knocks do nothing
+for (const by in SHRUG) ok(force(SHRUG[by], by) === 0 && force(SHRUG[by] + 1, by) > 0, `${by}: nothing up to ${SHRUG[by]} m/s`);
+ok(force(20, 'player', 0) === 0, 'and nothing at all to an armoured car');
+ok(force(12, 'mate') < force(12, 'wall') && force(12, 'wall') < force(12, 'player'), 'yours count most, those of colleagues least');
+
+// ---- where it lands
+const at = (f, r) => {
+  const h = whole();
+  strike(h, 0.5, f, r, true);
+  return h;
+};
+for (const [f, r, skin, wheel] of [
+  [1, 0.5, 'front', 'fr'],
+  [1, -0.5, 'front', 'fl'],
+  [-1, 0.5, 'rear', 'rr'],
+  [-1, -0.5, 'rear', 'rl'],
+  [0.3, 1, 'right', 'fr'],
+  [-0.3, 1, 'right', 'rr'],
+  [0.3, -1, 'left', 'fl'],
+  [-0.3, -1, 'left', 'rl'],
+]) {
+  const h = at(f, r),
+    most = (list, k) => list.every(x => x === k || h[x] < h[k]);
+  ok(most(['front', 'rear', 'left', 'right'], skin) && most(['fl', 'fr', 'rl', 'rr'], wheel), `a blow at ${f}, ${r}: ${skin} and ${wheel}`, JSON.stringify(h));
+  ok(h.hit === 1, 'counted once as yours');
+}
+ok(at(1, 0).fl === at(1, 0).fr, 'square on the nose: both front wheels alike');
+ok(at(1, 0).engine > at(1, 0).frame && at(-1, 0).frame > at(-1, 0).engine && at(0, 1).frame > at(0, 1).engine, 'the engine is in front, the rest goes to the frame');
+
+// ---- one blow lasts several steps
+{
+  const h = whole();
+  for (let i = 0; i < 6; i++) {
+    strike(h, 0.3, 1, 0, true);
+    cool(h, 1 / 60);
+  }
+  ok(h.hit === 1 && Math.abs(h.engine - at(1, 0).engine * 0.6) < 1e-9, 'six steps of the same blow are one', h.engine);
+  strike(h, 0.5, 1, 0, true);
+  ok(h.hit === 1 && h.engine < 0.35, 'and harder all at once only by what it is harder', h.engine.toFixed(3));
+  apart(h);
+  strike(h, 0.3, 1, 0, true);
+  ok(h.hit === 2, 'later it is another one');
+}
+
+// ---- what it does to the car
+{
+  const h = whole();
+  h.engine = 0.8;
+  settle(h);
+  ok(h.pull < 0.6 && h.hold === 1 && h.veer === 0, 'a bad engine has no power');
+  whole(h);
+  h.fr = 0.8;
+  settle(h);
+  ok(h.veer > 0 && h.hold < 1 && h.pull === 1, 'a bad wheel at the front right drags to the right');
+  ok(health(h) === 1, 'one wheel alone puts nobody out');
+  h.fl = 1;
+  ok(Math.abs(health(h) - 0.2) < 1e-9, 'the second one does');
+  whole(h);
+  ok(health(h) === 1 && h.pull === 1, 'made whole again');
+}
+
+// ---- how many it takes: the balance, in plain numbers
+{
+  const h = whole();
+  let slams = 0;
+  while (!strike(h, SLAM, 0.3, 1, true)) {
+    slams++;
+    apart(h);
+  }
+  ok(slams + 1 === 2, 'shoved into a wall twice and it is out', slams + 1);
+  const n = blows(9, 'player', 1, 0),
+    side = blows(9, 'player', 0, 1),
+    tail = blows(9, 'player', -1, 0);
+  ok(n >= 2 && n <= 4 && side >= 2 && side <= 5 && tail >= 2 && tail <= 4, `your blows at 9 m/s: nose ${n}, side ${side}, tail ${tail}`);
+  ok(blows(9, 'player', 1, 0, 0.3) > n * 1.8, `the heavy unit takes ${blows(9, 'player', 1, 0, 0.3)}`);
+  ok(blows(40, 'wall', 1, 0) === 1, 'a wall at 40 m/s is the end at once');
+  ok(blows(6, 'mate', 1, 0) === Infinity, 'colleagues leaning on each other never hurt');
+  let s = 0;
+  const t = whole();
+  while (!wear(t, 'wheels', SPIKES)) s++;
+  ok(s + 1 === 4, 'four strips of spikes', s + 1);
+  ok(Math.ceil(1 / LOCK) > 6, 'an engine lock alone is no way to win');
+}
+
+// ---- random blows: only ever down, never out of 0 to 1, out is out, the tape brings it all back
+let seed = +(process.env.SEED || 1);
+const chance = () => ((seed = (seed * 48271) % 2147483647) - 1) / 2147483646;
+const tape = back => ({ back, i: 0, list: [], num(o, k) { back ? (o[k] = this.list[this.i++]) : this.list.push(o[k]); }, bool(o, k) { back ? (o[k] = !!this.list[this.i++]) : this.list.push(o[k] ? 1 : 0); } });
+for (let n = 0; n < 3000; n++) {
+  const h = whole();
+  let kept = null,
+    was = null,
+    last = 1;
+  for (let i = 0; i < 40; i++) {
+    const kind = chance();
+    if (kind < 0.8) strike(h, force(chance() * 25, ['player', 'ram', 'wall', 'car', 'mate'][Math.floor(chance() * 5)], chance() * 1.2), chance() * 2 - 1, chance() * 2 - 1, chance() < 0.5);
+    else if (kind < 0.95) wear(h, chance() < 0.5 ? 'wheels' : 'engine', chance() * 0.2, true);
+    else if (kind < 0.955) crush(h);
+    cool(h, chance() * 0.6);
+    const now = health(h);
+    if (!(now <= last && now >= 0) || h.out !== now <= 0 || !PARTS.every(k => h[k] >= 0 && h[k] <= 1) || !(h.pull > 0.4 && h.hold > 0.7 && h.pace > 0.5)) {
+      ok(false, `run ${n}, blow ${i}`, JSON.stringify(h));
+      break;
+    }
+    last = now;
+    if (i === 15) {
+      kept = tape(false);
+      keep(kept, h);
+      was = JSON.stringify(h);
+    }
+  }
+  const back = tape(true);
+  back.list = kept?.list || [];
+  if (kept) {
+    keep(back, h);
+    if (JSON.stringify(h) !== was) ok(false, `run ${n}: the tape`, `${was} ${JSON.stringify(h)}`);
+  }
+  if (bad > 10) break;
+}
+// ---- it draws no chance and knows nothing of the game
+const text = readFileSync(new URL('../js/harm.js', import.meta.url), 'utf8');
+ok(!/^import|Math\.random/m.test(text), 'no imports, no chance');
+console.log(bad ? `FAILED ${bad}` : 'harm: all right');
+process.exit(bad ? 1 : 0);

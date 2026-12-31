@@ -8,6 +8,7 @@ import { TUN } from './road.js';
 import { TOOLS } from './toolbox.js';
 import { better } from './force.js';
 import { toolOf } from './wanted.js';
+import { wear, SPIKES, LOCK } from './harm.js';
 
 const { abs, sin, cos, min, max, hypot, random, PI } = Math,
   sg = x => (x < 0 ? -1 : 1);
@@ -249,7 +250,7 @@ export class Tools {
     c.spun = max(c.spun, c.speed > 12 ? 0.55 : 0);
     c.r += (random() < 0.5 ? -1 : 1) * 0.5;
     c.wary = null;
-    c.shock = (c.shock || 0) + 0.18;
+    wear(c.harm, 'wheels', SPIKES * (c.tough ?? 1), true); // cut tyres, and they stay cut: js/harm.js
     this.camp.E.P.sfx?.('hit', 0.6);
     this.camp.E.pop('Spikes got them', 'skill');
     this.camp.police.wire.tell('flat', this.camp.job?.patrol ? 'runner' : 'police');
@@ -328,7 +329,7 @@ export class Tools {
       const him = this.prey(true, t.range);
       if (!him) return (camp.E.pop('Nobody in front of you', 'warn'), false);
       him.dead = max(him.dead || 0, t.time);
-      him.shock = (him.shock || 0) + 0.12;
+      wear(him.harm, 'engine', LOCK * (him.tough ?? 1), true);
       at = him.cs;
       camp.E.pop('Engine lock. They are rolling', 'good');
     } else {

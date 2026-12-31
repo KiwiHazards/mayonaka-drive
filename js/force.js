@@ -135,7 +135,7 @@ export const UPGRADES = {
     name: 'Ram bar',
     jp: 'バンパー',
     price: [400000, 800000, 1500000],
-    text: 'Steel in front of the nose. Every knock costs them more nerve.',
+    text: 'Steel in front of the nose. Every knock does more damage.',
     step: ['+25%', '+50%', '+75%'],
     unit: 'a knock',
   },

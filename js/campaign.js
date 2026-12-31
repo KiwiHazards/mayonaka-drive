@@ -677,6 +677,7 @@ export class Campaign {
     });
     if (ev.di === PASS || (ev.type === 'duel' && duelRoad(ev.di) && ev.far)) passRival(this.rivals[this.rivals.length - 1], ev, this.wet);
     if (ev.shadow) this.shadow.ready(this.rivals[this.rivals.length - 1]);
+    this.takedown.ready(this.rivals[this.rivals.length - 1], ev.type ? ev : null);
   }
   /** The drive so far goes into the car's book: only at an end, so a rewind never has to take a page back */
   written() {
@@ -1362,10 +1363,10 @@ export class Campaign {
     if (this.jump.ghost) return 0; // nobody is in the car
     const b = this.body,
       // as they were before the blow: whose push was it?
-      was = who && [b.along(), b.across(), o.v, o.vl, o.s - b.s, o.lat - b.lat],
+      was = who && [b.along(), b.across(), o.v, o.vl, o.s - b.s, o.lat - b.lat, o.psi || 0],
       hit = collide(b, o, dt);
     if (!hit) return 0;
-    if (was && hit.v > 0.8) this.takedown.touched(who, ...was);
+    if (was && hit.v > 0.8) this.takedown.touched(who, ...was, hit.v);
     if (hit.v > 0.8) this.crash(hit.v, hit.side, 'car', hit.z);
     this.hitCar = Math.max(this.hitCar || 0, hit.v);
     this.job?.touched?.(hit.v, who || null);
@@ -1464,10 +1465,8 @@ export class Campaign {
         const gap = (s - t.s) * dir;
         if (lat * t.lane > 0 && gap > -8 && gap < 45) aside = Math.max(aside, Math.abs(t.lane) > 4 ? 1.2 : 0.25);
       };
-      if (this.hot) {
-        want = Math.min(want, this.hot.held(t));
-        for (const r of this.rivals) if (r.kerbed) past(this.local(r.g), r.lat);
-      }
+      if (this.hot) want = Math.min(want, this.hot.held(t));
+      for (const r of this.rivals) if (r.kerbed) past(this.local(r.g), r.lat); // pulled over, or wrecked
       for (const r of this.rivals) if (!r.kerbed && (r.v > 8 || r.sore > 0)) look(this.local(r.g), r.lat, r.v, r.len);
       for (const o of this.ramps.kerb()) look(o.s, o.lat, o.v, o.len); // those leaving by a slip road, or coming in from one
       const fallen = this.hideouts?.slot(t); // something lies across a side of the road: one line past it
@@ -1637,7 +1636,8 @@ export class Campaign {
         if (this.hot) {
           this.hot.look(see, r);
           want = this.hot.pace(r, want, dt); // road blocks, soft tyres, or out of the race
-        }
+        } else if (r.nicked) want = this.takedown.roll(r, dt); // wrecked
+        if (r.harm && !r.nicked) want *= r.harm.pace; // what it has taken slows it: js/harm.js
         if (r.sore > 0) r.sore -= dt;
         const held = r.stun > 0;
         if (held) {
@@ -1652,7 +1652,7 @@ export class Campaign {
         const dv = want - r.v,
           a =
             dv > 0
-              ? Math.min(dv / dt, r.most ? this.shadow.pull(r) : Math.max(0, accel(r.spec, r.v)) * r.pull)
+              ? Math.min(dv / dt, r.most ? this.shadow.pull(r) : Math.max(0, accel(r.spec, r.v)) * r.pull * (r.harm?.pull ?? 1))
               : Math.max(dv / dt, -r.spec.brake * 9.81);
         r.brake = a < -2.5 ? 1 : 0;
         r.v = Math.max(0, r.v + a * dt);
@@ -1677,6 +1677,7 @@ export class Campaign {
         r.steer = clamp(k * 30 + r.vl * 0.05, -1, 1);
         if (this.finish != null && r.gone >= this.dist && !r.done) r.done = this.time;
       }
+      if (r.nicked && !this.hot) this.takedown.tow(r);
       if (run) this.clashes(r);
       if (run && this.hot) this.hot.meet(r, dt);
       const L = this.paths[S.di].len;

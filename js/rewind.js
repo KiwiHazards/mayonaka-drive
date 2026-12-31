@@ -13,6 +13,7 @@ import { KEPT } from './slideboost.js';
 import { passPose } from './passdrive.js';
 import { NUMS as HOOK } from './gutter.js';
 import { FLIGHT, stand } from './hills.js';
+import { keep as keepHarm } from './harm.js';
 
 export const RATE = 10, // frames a second
   SPAN = 8, // seconds kept
@@ -199,7 +200,7 @@ const BODY = {
   RIVAL = {
     pos: ['g', 'gone', 'lat', 'v', 's', 'tuck'],
     ang: ['psi'],
-    num: 'to vl think out brake done rpm goal hold jam stun slew sore haz burn steer crashes dir vs slide push shove down spin wary'.split(
+    num: 'to vl think out brake done rpm goal hold jam stun slew sore haz burn steer crashes dir vs slide push shove down spin wary nicked kerbed towed'.split(
       ' ',
     ),
     bool: [],
@@ -405,6 +406,7 @@ export function world(r, camp, rewind) {
     const q = rivals[i];
     fields(r, q, RIVAL);
     r.pick(q, 'road', ROADS);
+    if (q.harm) keepHarm(r, q.harm); // never comes or goes during a race
     if (q.city) fields(r, q.city, STREET);
   }
   camp.hot?.keep(r, fields, BODY); // the police in a race they have joined (js/hotrace.js)
