@@ -18,7 +18,7 @@ const TYPES = ['race', 'duel', 'time', 'jump', 'train'],
   SLOWED = 0.35,
   HIGH = 3.8; // above every roof: a camera higher than this is in no car
 const NUM = 'di zero road ct go done vs vl2 gear brake air nose under td tint cp rb xon xway'.split(' '),
-  POS = 'st s lat v vl rpm steer load pitch roll nos rush rain tun clock wide beta slip lock gas burn tt xu xlit xdown'.split(' '),
+  POS = 'st s lat v vl rpm steer load pitch roll heave nos rush rain tun clock wide beta slip lock gas burn tt xu xlit xdown'.split(' '),
   ROADNAME = ROADS.map(r => r.id);
 export const HEAD = NUM.length + POS.length + 9, // numbers in a frame besides the cars: these, t, yaw and your own place
   CAR = 13; // for each car
@@ -206,7 +206,7 @@ export class Replay {
     v.xon = v.xway = v.xu = v.xlit = v.xdown = 0;
     farOf(S.di)?.cross?.film(v); // the train at the level crossing (js/levelcrossing.js)
     v.yaw = S.yaw;
-    for (const k of ['s', 'lat', 'v', 'vl', 'rpm', 'steer', 'load', 'pitch', 'roll', 'rain', 'tun', 'clock', 'beta']) v[k] = S[k];
+    for (const k of ['s', 'lat', 'v', 'vl', 'rpm', 'steer', 'load', 'pitch', 'roll', 'heave', 'rain', 'tun', 'clock', 'beta']) v[k] = S[k];
     v.nos = S.nos || 0;
     v.rush = S.rush || 0;
     const kind = E.district().def.kind;
@@ -567,7 +567,8 @@ export class Replay {
     } else if (c.road !== st.road) E.setRoad(st.road);
     S.s = st.s;
     S.lat = st.lat;
-    for (const k of ['v', 'vl', 'rpm', 'steer', 'load', 'pitch', 'roll', 'rain', 'tun', 'clock', 'beta', 'nos', 'rush', 'yaw']) S[k] = v[k];
+    for (const k of ['v', 'vl', 'rpm', 'steer', 'load', 'pitch', 'roll', 'heave', 'rain', 'tun', 'clock', 'beta', 'nos', 'rush', 'yaw'])
+      S[k] = v[k];
     S.gear = v.gear < 0 ? 'R' : v.gear;
     S.brake = v.brake;
     S.air = v.air;

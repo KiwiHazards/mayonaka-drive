@@ -3,6 +3,7 @@
 // score, the tofu. `world` below is the one list of what is kept, read by the same code that wrote it. Between two frames the
 // picture is blended; on letting go a real frame is put back exactly, so the same input gives the same result again.
 // `Tape` knows nothing of the game (film replays can have one of their own, with `world` as its list).
+import { KEPT as SPRINGS } from './sway.js';
 import { nameOf } from './keys.js';
 import { clamp, lean } from './kit.js';
 import { ROAD, RAMPS, DOWN, town } from './net.js';
@@ -386,6 +387,7 @@ export function world(r, camp, rewind) {
   if (camp.tray) each(r, camp.tray, ['x', 'y', 'hit', 'add', 'pouring']);
   if (camp.gutter) each(r, camp.gutter, HOOK); // the hold on a gutter of the pass
   if (camp.crest) (each(r, camp.crest, FLIGHT), r.bool(camp.crest, 'air')); // over a crest downtown
+  if (camp.sway) each(r, camp.sway, SPRINGS); // the body on its springs: looks only
   skill(r, camp);
   for (let i = 0; i < TRAPS.length; i++) r.num(camp.passed, TRAPS[i].id); // which side of each speed trap
   const run = camp.door.run;

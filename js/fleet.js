@@ -724,6 +724,12 @@ export const planOf = id => {
     engine: r.stats.rearward ? 'rear' : r.parts?.mid ? 'mid' : 'front',
   };
 };
+/** What js/sway.js wants to know of a shape: wheel, arch and where they are */
+export const shapeFor = id => {
+  const { arch, hub, axles } = shellOf(shapeOf(id)),
+    { tyreR, wheels } = specsOf(shapeOf(id));
+  return { arch, hub, axles, tyre: tyreR, half: -wheels[0][0] };
+};
 const artOf = () =>
   once('art', () => {
     const a = newArt();
@@ -2805,6 +2811,7 @@ function buildRival(id, as = id) {
       length: c.L,
       width: c.Wd,
       parts: { S, body, skin, glowM },
+      sway: { on: false, pitch: 0, roll: 0, heave: 0 }, // js/sway.js
       setPaint: i => setPaintOf(skin, PAINTS[i % PAINTS.length]),
       setLook: dress(
         id,
@@ -2817,8 +2824,11 @@ function buildRival(id, as = id) {
         true,
       ),
       update({ dt = 0, t = 0, speed = 0, steer = 0, brake = 0, indicator = 0, lights = true, pitch = 0, roll: lean = 0 }) {
+        const { sway } = h;
+        pitch += sway.pitch;
+        lean += sway.roll;
         body.rotation.set(pitch, 0, lean);
-        body.position.set(lean * 0.35, 0, 0);
+        body.position.set(lean * 0.35, sway.heave, 0);
         roll = (roll + (speed / c.tyre) * dt) % (2 * PI);
         pose(steer);
         const g = skin.uniforms.uGlow.value,

@@ -601,8 +601,8 @@ export function createJumpin(E, camp) {
     update(p) {
       if (!this.car) return;
       const b = body();
-      tilt.rotation.z = p.roll * this.roll;
-      this.car.update({ dt: p.dt, speed: b.u, brake: p.brake, t: p.t, indicator: 0, pitch: p.pitch * this.roll });
+      // on its own springs (js/sway.js, which knows `roll`), its wheels on the road
+      this.car.update({ dt: p.dt, speed: b.u, brake: p.brake, t: p.t, indicator: 0, pitch: p.pitch, roll: p.roll, heave: p.heave });
     },
   };
   function dimensions(len, wid, high) {

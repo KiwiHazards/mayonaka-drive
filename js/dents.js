@@ -386,7 +386,7 @@ class Dented {
       this.roll = (this.roll + ((o.speed || 0) / 0.31) * (o.dt || 0)) % (2 * PI);
       const [a, b, c, d] = this.w;
       this.braking = o.brake || 0;
-      turned.siren = turned.indicator = turned.turn = 0; // nothing left over from the car before
+      turned.siren = turned.indicator = turned.turn = turned.heave = turned.beam = 0; // nothing left over from the car before
       turned.flash = 1;
       Object.assign(turned, o);
       turned.roll = (o.roll || 0) + (a + c - b - d) * 0.022 + this.tilt * 0.022; // it sits low where a wheel is gone, and askew on a bent frame

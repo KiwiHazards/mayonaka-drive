@@ -46,6 +46,7 @@ import { createMiniRadio, LONG } from './miniradio.js';
 import { createRadioUI } from './radio-ui.js';
 import { rulesOpen } from './rules-ui.js';
 import { RACE } from './rules.js';
+import { hang } from './sway.js';
 import { Quality, apply as applyLevel, MODES } from './quality.js';
 import { createSpeedTest } from './speedtest.js';
 
@@ -84,6 +85,7 @@ const S = {
   ind: 0,
   pitch: 0,
   roll: 0,
+  heave: 0,
   look: 'pixel',
   camp: false,
   yaw: 0,
@@ -653,8 +655,9 @@ function drive(dt) {
 function poseHero(dt) {
   const p = D.path.at(S.s),
     g = hero.group,
-    bump = calm ? 0 : Math.sin(S.s * 1.7) * Math.sin(S.s * 0.43) * 0.006 * Math.min(1, S.v / 12);
+    bump = calm || S.camp ? 0 : Math.sin(S.s * 1.7) * Math.sin(S.s * 0.43) * 0.006 * Math.min(1, S.v / 12);
   g.position.set(p.x + Math.cos(p.a) * S.lat, p.y + bump + (D.path.tilt ? D.path.tilt(S.s) * S.lat : 0), p.z + Math.sin(p.a) * S.lat);
+  const hung = S.camp ? hang(S.air) : 0; // the wheels hang down before they leave the road (js/sway.js)
   const yaw = S.camp ? S.yaw : Math.atan2(S.vl, Math.max(S.v, 3)) * 1.25;
   g.rotation.order = 'YXZ';
   g.rotation.set(0, -p.a - yaw, 0);
@@ -662,7 +665,7 @@ function poseHero(dt) {
   if (S.camp && S.kerb) g.position.y += S.kerb; // up on the pavement, in a hiding place (js/hideouts-world.js)
   if (S.camp && (S.air || S.nose)) {
     // on the ramp of a raised bridge, or past the end of it (js/leap.js)
-    g.position.y += S.air;
+    g.position.y += S.air - hung;
     g.rotateX(S.nose);
   }
   if (hero.shade) {
@@ -671,6 +674,7 @@ function poseHero(dt) {
   }
   U.uTilt.value = D.path.slope(S.s) * Math.cos(yaw);
   g.userData.roll = S.roll;
+  g.userData.pitch = S.pitch;
   hero.update({
     dt,
     t: S.t,
@@ -684,6 +688,8 @@ function poseHero(dt) {
     rain: S.rain,
     pitch: S.pitch,
     roll: S.roll,
+    heave: S.camp ? S.heave + hung : 0,
+    beam: S.camp ? S.pitch : 0,
     cam: rig.id,
     clock: `${Math.floor(S.clock / 60) % 5}:${String(Math.floor(S.clock) % 60).padStart(2, '0')}`,
     freq: S.camp ? radio.now().freq : Music.TRACKS[P.track].freq,
@@ -697,14 +703,22 @@ function poseHero(dt) {
     pose.siren = (camp.job?.bar || 0) * (S.run ? 1 : 0);
     pose.pitch = S.pitch;
     pose.roll = S.roll;
+    pose.heave = S.heave + hung;
     unit.o.update(pose);
   }
   if (S.camp) camp.replay.pose(g); // records, or poses from the film
   g.updateMatrixWorld(true);
-  if (S.camp) camp.dents.frame(dt);
-  else camp?.dents.clear();
-  U.uHead.value.set(0, 0.62, Math.max(-2.3, hero.specs?.head?.[0][2] ?? -2.3)).applyMatrix4(g.matrixWorld);
-  U.uHeadDir.value.set(0, -0.035, -1).transformDirection(g.matrixWorld);
+  if (S.camp) {
+    camp.dents.frame(dt);
+    camp.sway.frame(dt);
+  } else if (camp) {
+    camp.dents.clear();
+    camp.sway.clear();
+  }
+  const lampZ = Math.max(-2.3, hero.specs?.head?.[0][2] ?? -2.3),
+    nose = S.camp ? S.pitch : 0; // the beams go up and down with it
+  U.uHead.value.set(0, 0.62 - (S.camp ? nose * lampZ - S.heave : 0), lampZ).applyMatrix4(g.matrixWorld);
+  U.uHeadDir.value.set(0, -0.035 + nose, -1).transformDirection(g.matrixWorld);
   const h = !(S.run || S.show) || (S.camp && !camp.blackout.lamps) ? 0 : S.flash > 0 && ((S.flash * 8) | 0) % 2 ? 9 : 2.6; // two quick flashes of high beam
   const eye = S.camp ? h * (1 + 2.6 * camp.blackout.dark) : h; // without street lamps the eye opens up
   U.uHeadCol.value.set(eye, eye * 0.86, eye * 0.62);
@@ -814,7 +828,9 @@ function frame(dt, full) {
           mesh: hero.mirror,
           setup: m => {
             m.position.copy(V3(0, 1.12, 2.0).applyMatrix4(hero.group.matrixWorld));
-            m.lookAt(V3(0, 0.95, 30).applyMatrix4(hero.group.matrixWorld));
+            // it goes with the cabin, gently
+            m.lookAt(V3(0, S.camp ? 0.95 - 13 * S.pitch : 0.95, 30).applyMatrix4(hero.group.matrixWorld));
+            if (S.camp) m.rotateZ(-0.45 * S.roll);
           },
         }
       : null;
@@ -1736,7 +1752,7 @@ function leaveMode() {
   gauges.off();
   guide.off();
   S.run = false;
-  S.v = S.cruise = S.vl = S.pitch = S.roll = S.rush = 0;
+  S.v = S.cruise = S.vl = S.pitch = S.roll = S.heave = S.rush = 0;
   S.lane = null;
   if (P.on) P.stop();
   mini.hide(true);
@@ -2468,7 +2484,9 @@ function shot(o = {}) {
   S.steer = o.steer || 0;
   S.brake = o.brake || 0;
   S.vl = 0;
-  S.pitch = S.roll = 0;
+  S.pitch = o.pitch || 0;
+  S.roll = o.roll || 0;
+  S.heave = o.heave || 0;
   S.ind = o.ind || 0;
   if (o.paint != null) hero.setPaint((S.paint = o.paint));
   const L = D.path.len;
