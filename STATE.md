@@ -16,6 +16,80 @@ Newest part: lessons and How to play, a clean screen while driving, the race map
 
 
 
+## Real handling (task 55 of the real pack, 31 December 2026)
+**Real handling (task 55, real pack).** A house rule, off as standard (+15 %; no traction control +5 %; brakes that can lock +15 % as before). Off, the physics are bit for bit as before.
+- Each of the four tyres has a heat and wears: cold ones hold 8 % less, 78 to 112° is best, overheated ones lose up to 16 %. New ones with every event (a night cup keeps its set) and at the garage. Rain cools them.
+- Brakes heat front and rear and fade from about 390° (standard) to 600° (best). The engine holds the car back when the gas is let go. With damaged brakes the worse of the two fades counts, never both.
+- Brakes that lock: each wheel by itself, and no steering on locked front wheels. With the rule off, the simple lock of the front wheels works as it did. Keys press the pedal at once to 60 % and then harder over a second.
+- No traction control: the driven wheel with less weight on it spins first. In a slide the control stays out of the way.
+- Weight leans by height, width, springs and roll bars, and a tyre's grip grows less than its load.
+- Seen: discs that glow from dull red to yellow in every wheel, in stock and bought sizes, with their light on spokes and road; smoke and skid marks from the very wheel; a small display by the speed only while there is something to say. Heard: locked wheels, spinning wheels, the hammering of anti-lock brakes. Rewind and films keep all of it.
+
+120 to 0 km/h with a full pedal, metres (0 to 100 for the Gekko: 3.2 s as ever, 3.4 with traction control, 3.7 without):
+
+| Car | rule off | anti-lock | locked | locked in the rain | with a careful foot |
+|---|---|---|---|---|---|
+| Momo | 55 | 54 | 64 | 84 | 57 |
+| Tsubame | 54 | 53 | 63 | 83 | 57 |
+| Raiden | 44 | 43 | 49 | 64 | 46 |
+| Gekko | 41 | 40 | 45 | 58 | 42 |
+
+A lap of 3.5 km by an automatic driver is 0.3 to 1.8 % slower with both aids, 0.8 to 3.2 % without. Fourteen laps wear 9 % off the tyres and cost no time.
+
+Not judged by a person: how it drives and sounds. No event was driven to its medals with the rule on; medal times are the same, so gold is a little harder. With both aids off 3 of 19507 slide checks miss narrowly (a wet 180 in the Hakobi, 90s in the Tengu at 30 frames a second); left as it is. The film tape is 2.63 MB for three minutes with 18 cars, the test's limit went from 2.6 to 2.7.
+
+## Shadows from your headlamps (task 58 of the real pack, 31 December 2026)
+**Shadows from your headlamps** (js/headshadow.js, campaign only). Cars, rails, posts, people, signs, walls and trees in the beam throw soft shadows over road, pavement, walls and woods, and they sweep as you pass. One depth map a frame, 2048 x 1024, seen from between the lamps, 74 m deep, your own car left out; the road is not in it, so it cannot speckle. A second map of 128 x 64 says how near the nearest thing is: from it come the two shadows of the two lamps, close together at a thing's foot and further apart and softer with distance. Every surface is compared with where its own plane would be, so walls at a flat angle neither speckle nor leave a gap.
+- The campaign's beam is stronger than before (`headBeam`): with the old one no shadow could be seen between the neon. Hot middle, more light on the road at a flat angle, the edge climbs to the left as on Japanese cars. Traffic, police and rivals are now lit by your lamps (they were not at all).
+- Contact shade under every car: black at the tyres, almost no light under the floor, a wide soft edge.
+- Quality: level 0 full map and 6 looks a lamp, levels 1 to 3 half the size and 4 looks, 4 and 5 none. At most 10 cars (6 at half size), the nearest, are drawn into the map. Settings: "Headlamp shadows: on / off"; off gives back the old shaders, the old beam and the old shade.
+- Casual mode: the shaders are compiled without the define, as before.
+
+Whole frame, all passes, 1280 x 720, `sharp`, four cars or fewer: draw calls and triangles without -> with
+
+| Place | Calls | Triangles |
+|---|---|---|
+| Shinjuku, lorries ahead | 398 -> 426 | 2,976k -> 3,248k |
+| Roppongi | 336 -> 356 | 1,744k -> 1,905k |
+| Yasukuni-dori | 457 -> 475 | 1,166k -> 1,237k |
+| Pass, bend | 335 -> 360 | 559k -> 608k |
+| Pass, woods | 490 -> 527 | 817k -> 901k |
+| Tunnel | 178 -> 195 | 446k -> 506k |
+| 13 cars in the beam ("Heavy" traffic) | the map alone: 36 | 246k |
+
+(`full: true` draws all six sides of the reflections, so these frames are dearer than one on the road.)
+
+Not judged by a person: frame rate, desktop or phone, and how it looks at speed. Not looked at one by one: snow, rain, films, pop-up lamps, the police garage, the big map.
+
+## Bodies on their springs (task 57 of the real pack, 31 December 2026)
+Asked for by the owner with seven other realistic upgrades (docs/tasks/55-real-pack.md), with few tests on purpose.
+In the campaign, always on, looks only: the physics are bit for bit as before and casual mode is as before to the pixel. Every car has its own springs, dampers and roll bars from its record, its weight, its height, the setup sheet and its suspension parts (js/sway.js).
+- Your car and a borrowed one: lean, dive, squat, rebound; sinking as it lands, wheels that hang down before they leave the road; waves in the road, expansion joints on the expressways, the rails in the Tama valley, blows from walls, a nudge at each change of gear, the engine rocking it at a stand, a tremble from a bent wheel (`harm.jerk`).
+- Wheels stay on the road: the body is lifted before a wing would touch a tyre.
+- Headlamp beams, cabin camera and mirrors go with it. The view takes 0.4 of it, so that a long drive from the seat stays calm.
+- Rivals, police, runaways, slip road cars and traffic within 95 m have a cheap version, worked out from how they move on the screen. Films show it with nothing more on their tape than your own body's height.
+
+At 9 m/s2 in a bend and 9.5 m/s2 of braking (degrees; seconds until still):
+
+| Car | lean | dive | still | with race coilovers |
+|---|---|---|---|---|
+| Hakobi | 6.3 | 3.7 | 0.9 | 3.4, 1.8, 0.4 |
+| Royale | 6.2 | 2.9 | 1.0 | 2.5, 1.3, 0.4 |
+| Yadokari | 5.9 | 2.6 | 0.8 | 2.4, 1.1, 0.3 |
+| Mame | 4.9 | 2.5 | 0.7 | 1.8, 1.1, 0.2 |
+| Gekko | 2.1 | 1.3 | 0.7 | 0.7, 0.5, 0.2 |
+| Tengu | 1.6 | 1.0 | 0.6 | 0.5, 0.4, 0.1 |
+Not judged by a person: how it feels, on a real screen or over a long drive in the seat. Frame times not measured. Not driven: the pass, the car park, the big map.
+
+## Bosses can be wrecked (31 December 2026)
+The owner's word: "add damage to the bosses as well". It replaces "bosses cannot be damaged" further down.
+- Gen, Kaoru, Emi, Tetsuya and Sayo take damage in races, highway battles, their duels (the finale too), rematches and races for pink slips. Damage slows them.
+- **Tougher**: nine shoves into a wall or a car, an ordinary racer takes five (`BOSS` in js/harm.js, 0.3 of a blow). A shoved boss keeps hold of the car: no spin, no fans, no slow shot.
+- **A wrecked boss is a win**, at once in a duel. It gives no dawn time, because nobody was outrun. The event card of a boss duel says so.
+- **As before, no damage**: ordinary duels, pink slips and rematches against anybody else, drag races, tandems, and the two whose races are about something else (who learns you, the keeper).
+- **Guesses, not judged by the owner**: nine shoves, that a wreck wins, that they never spin, and who stays protected.
+- Checked: tools/harm.mjs, tools/takedown.mjs, page/bosses.js, page/takedown.js (rules, duels). `page/duel.js PART=rules` fails for kuro6 and asakusa2, as it did before. Not driven: a whole boss duel by the automatic driver, rewind.
+
 ## Follow the sound: a night that seemed never to end (reported by the owner)
 - The bar counted seconds in earshot and stood at 95 % after about half a minute, while the way to the shutter takes one and a half to
   five minutes. From 120 m behind the car stood and waited, still saying "Stay with it": followed like that a night never ended.
@@ -176,6 +250,17 @@ The owner's word: "yes do 1-4 n 6 n 7. add more advanced damage". This is the ru
   5 ms at most to work out. By keyboard at 1280x720 and by touch at 390x844 and 844x390. Casual mode 0.0 in 18 pictures, physics as before.
 - **Not checked by anyone:** whether upgrading this fast makes the first chapters too easy: money lasts as long as before, but goes to
   the parts that count.
+
+## Quick downgrade in the garage
+- Under "Quick upgrade" on the Tune screen, "Quick downgrade" (クラス別), js/classfit.js: a button for each class the car can be in, with
+  the rating it leads to and how many parts change. One press fits the strongest set for that class from parts already bought. Free, and
+  every part stays with the car. The highest class is simply everything there is.
+- The card of an event that wants a weaker car has "Fit class C setup: free" beside Start, so nobody has to go to the garage for it.
+- "Strongest" is measured, not read off the badge: the time for a lap of the loop and ten blocks of streets with gear changes, turbo lag,
+  nitro, hidden parts and the weight of tougher parts. Tougher parts stay on. Setup sliders are not counted. Nothing for the three cars nobody sells.
+- **Measured:** 6 random garages for every car: always the class it says, nothing paid or lost; 12 garages against every set there is: the best one
+  each time. 36 ms on average for a new garage, 94 at most, then remembered. By keyboard at 1280x720, by touch at 390x844 and 844x390.
+- **Not checked by anyone:** how the sets feel, and whether the balance between loop and streets is right for the pass.
 
 ## Asakusa and the river (task 45, part F)
 - Asakusa (浅草, `di` 13, road `asakusa`, js/asakusa.js) is 5.4 km of old low town, campaign only: Mukojima, lanes 5 m wide each way

@@ -45,13 +45,15 @@ ok(clear(me, [car(-6, 0.4, 30, { brake: 12 })]), 'the one spinning out behind is
 
 ok(SHOT / SLOW <= 1.2 && LONG <= 1.2, `the shot is ${(SHOT / SLOW).toFixed(2)} s at a third speed, never over ${LONG} by the clock`);
 ok([1, 2, 3, 4, 5].every(c => fans(c) >= 30 && fans(c) <= 100), `fans by chapter ${[1, 2, 3, 4, 5].map(fans)}`);
-ok(EVENTS.filter(e => e.boss).every(e => e.rivals.every(r => BOSSES.has(r))), `bosses never: ${[...BOSSES]}`);
+ok(EVENTS.filter(e => e.boss).every(e => e.rivals.every(r => BOSSES.has(r))), `bosses: ${[...BOSSES]}`);
 
 // who counts, with a campaign of cardboard
 const camp = { mode: 'run', ev: { type: 'race', chapter: 2 }, battle: { now: null }, rivals: [], hostiles: [], E: {}, pace: 1 },
   T = new Takedown(camp),
   riku = { r: { id: 'riku' } };
-ok(T.counts(riku) && !T.counts({ r: { id: [...BOSSES][0] } }) && !T.counts({ ...riku, done: 40 }), 'a race: yes; a boss, or one already home: no');
+const gen = { r: { id: [...BOSSES][0] } };
+ok(T.counts(riku) && T.counts(gen) && !T.counts({ ...riku, done: 40 }), 'a race: yes, a boss too; one already home: no');
+ok(!T.counts({ r: { id: 'shadow' } }) && !T.counts({ r: { id: 'onda' } }), 'who learns you and the keeper: never');
 for (const [what, ev, mode] of [
   ['a duel', { type: 'duel' }],
   ['a pink slip', { type: 'race', slip: true }],
@@ -64,7 +66,8 @@ for (const [what, ev, mode] of [
 ]) {
   camp.ev = ev;
   camp.mode = mode || 'run';
-  ok(!T.counts(riku), `${what}: nobody can be taken down`);
+  ok(!T.counts(riku), `${what}: no ordinary rival can be taken down`);
+  ok(T.counts(gen) === ['a duel', 'a pink slip', 'a rematch'].includes(what), `${what}: a boss ${T.counts(gen) ? 'can' : 'cannot'} be damaged`);
 }
 camp.mode = 'roam';
 camp.battle.now = { phase: 'run', r: riku };

@@ -79,7 +79,7 @@ const cars = 18,
   },
   tape = new Tape(LIMIT * RATE, HEAD + CAR * cars, Float32Array),
   mb = (tape.data.byteLength + tape.kinds.byteLength + tape.mix.byteLength + tape.times.byteLength) / 1e6;
-ok(mb < 2.6, `three minutes with ${cars} cars: ${mb.toFixed(2)} MB`);
+ok(mb < 2.7, `three minutes with ${cars} cars: ${mb.toFixed(2)} MB`);
 o.di = 0;
 const at = t => ({ x: 1234.567 + 60 * t, z: -4000.123 + 13 * t });
 for (let k = 0; k < 2000; k++) {

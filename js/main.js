@@ -46,6 +46,7 @@ import { createMiniRadio, LONG } from './miniradio.js';
 import { createRadioUI } from './radio-ui.js';
 import { rulesOpen } from './rules-ui.js';
 import { RACE } from './rules.js';
+import { hang } from './sway.js';
 import { Quality, apply as applyLevel, MODES } from './quality.js';
 import { createSpeedTest } from './speedtest.js';
 
@@ -84,6 +85,7 @@ const S = {
   ind: 0,
   pitch: 0,
   roll: 0,
+  heave: 0,
   look: 'pixel',
   camp: false,
   yaw: 0,
@@ -315,6 +317,7 @@ function* towerSteps() {
   yield;
   // its shaders are put together by the driver on the side: some time for that before anything is drawn with them
   pipe.r.setRenderTarget((warm.t ||= new THREE.WebGLRenderTarget(4, 4)));
+  pipe.heads.ready(w.group, scene, rig.cam);
   pipe.r.compile(w.group, rig.cam, scene);
   pipe.r.setRenderTarget(null);
   for (let i = 0; i < 40; i++) yield;
@@ -354,6 +357,7 @@ const places = createWorlds({
   warm: (w, o) => warm(w, o),
   compile(w) {
     pipe.r.setRenderTarget((warm.t ||= new THREE.WebGLRenderTarget(4, 4)));
+    pipe.heads.ready(w.group, scene, rig.cam);
     pipe.r.compile(w.group, rig.cam, scene);
     pipe.r.setRenderTarget(null);
   },
@@ -655,8 +659,9 @@ function drive(dt) {
 function poseHero(dt) {
   const p = D.path.at(S.s),
     g = hero.group,
-    bump = calm ? 0 : Math.sin(S.s * 1.7) * Math.sin(S.s * 0.43) * 0.006 * Math.min(1, S.v / 12);
+    bump = calm || S.camp ? 0 : Math.sin(S.s * 1.7) * Math.sin(S.s * 0.43) * 0.006 * Math.min(1, S.v / 12);
   g.position.set(p.x + Math.cos(p.a) * S.lat, p.y + bump + (D.path.tilt ? D.path.tilt(S.s) * S.lat : 0), p.z + Math.sin(p.a) * S.lat);
+  const hung = S.camp ? hang(S.air) : 0; // the wheels hang down before they leave the road (js/sway.js)
   const yaw = S.camp ? S.yaw : Math.atan2(S.vl, Math.max(S.v, 3)) * 1.25;
   g.rotation.order = 'YXZ';
   g.rotation.set(0, -p.a - yaw, 0);
@@ -664,7 +669,7 @@ function poseHero(dt) {
   if (S.camp && S.kerb) g.position.y += S.kerb; // up on the pavement, in a hiding place (js/hideouts-world.js)
   if (S.camp && (S.air || S.nose)) {
     // on the ramp of a raised bridge, or past the end of it (js/leap.js)
-    g.position.y += S.air;
+    g.position.y += S.air - hung;
     g.rotateX(S.nose);
   }
   if (hero.shade) {
@@ -673,6 +678,7 @@ function poseHero(dt) {
   }
   U.uTilt.value = D.path.slope(S.s) * Math.cos(yaw);
   g.userData.roll = S.roll;
+  g.userData.pitch = S.pitch;
   hero.update({
     dt,
     t: S.t,
@@ -686,6 +692,8 @@ function poseHero(dt) {
     rain: S.rain,
     pitch: S.pitch,
     roll: S.roll,
+    heave: S.camp ? S.heave + hung : 0,
+    beam: S.camp ? S.pitch : 0,
     cam: rig.id,
     clock: `${Math.floor(S.clock / 60) % 5}:${String(Math.floor(S.clock) % 60).padStart(2, '0')}`,
     freq: S.camp ? radio.now().freq : Music.TRACKS[P.track].freq,
@@ -699,14 +707,24 @@ function poseHero(dt) {
     pose.siren = (camp.job?.bar || 0) * (S.run ? 1 : 0);
     pose.pitch = S.pitch;
     pose.roll = S.roll;
+    pose.heave = S.heave + hung;
     unit.o.update(pose);
   }
   if (S.camp) camp.replay.pose(g); // records, or poses from the film
   g.updateMatrixWorld(true);
-  if (S.camp) camp.dents.frame(dt);
-  else camp?.dents.clear();
-  U.uHead.value.set(0, 0.62, Math.max(-2.3, hero.specs?.head?.[0][2] ?? -2.3)).applyMatrix4(g.matrixWorld);
-  U.uHeadDir.value.set(0, -0.035, -1).transformDirection(g.matrixWorld);
+  if (S.camp) {
+    camp.dents.frame(dt);
+    camp.sway.frame(dt);
+    camp.feel.frame(dt); // hot brakes, js/real-ui.js
+  } else if (camp) {
+    camp.dents.clear();
+    camp.sway.clear();
+    camp.feel.clear();
+  }
+  const lampZ = Math.max(-2.3, hero.specs?.head?.[0][2] ?? -2.3),
+    nose = S.camp ? S.pitch : 0; // the beams go up and down with it
+  U.uHead.value.set(0, 0.62 - (S.camp ? nose * lampZ - S.heave : 0), lampZ).applyMatrix4(g.matrixWorld);
+  U.uHeadDir.value.set(0, -0.035 + nose, -1).transformDirection(g.matrixWorld);
   const h = !(S.run || S.show) || (S.camp && !camp.blackout.lamps) ? 0 : S.flash > 0 && ((S.flash * 8) | 0) % 2 ? 9 : 2.6; // two quick flashes of high beam
   const eye = S.camp ? h * (1 + 2.6 * camp.blackout.dark) : h; // without street lamps the eye opens up
   U.uHeadCol.value.set(eye, eye * 0.86, eye * 0.62);
@@ -816,7 +834,9 @@ function frame(dt, full) {
           mesh: hero.mirror,
           setup: m => {
             m.position.copy(V3(0, 1.12, 2.0).applyMatrix4(hero.group.matrixWorld));
-            m.lookAt(V3(0, 0.95, 30).applyMatrix4(hero.group.matrixWorld));
+            // it goes with the cabin, gently
+            m.lookAt(V3(0, S.camp ? 0.95 - 13 * S.pitch : 0.95, 30).applyMatrix4(hero.group.matrixWorld));
+            if (S.camp) m.rotateZ(-0.45 * S.roll);
           },
         }
       : null;
@@ -842,6 +862,7 @@ function frame(dt, full) {
     full,
     campaign: S.camp,
     mirror: mirrored(),
+    own: hero.group,
   });
 }
 
@@ -970,6 +991,8 @@ function fxCar(dt) {
     unlit: !camp.blackout.lamps,
     player: true,
     tint: camp.slideboost.tint, // the step a slide has stored, js/slideboost.js
+    four: camp.feel.four, // each wheel by itself, with real handling
+    embers: camp.feel.hot,
   });
   fx.car('me', fxs, dt);
 }
@@ -1426,8 +1449,35 @@ function settings() {
     };
   addEventListener('quality-changed', sayBoth);
   sayBoth();
+  const heads = mk('button', { type: 'button', className: 'cm-btn' }),
+    sayHeads = () => (heads.textContent = 'Headlamp shadows: ' + (pipe.heads.on ? 'on' : 'off'));
+  heads.dataset.k = 'heads';
+  heads.onclick = () => {
+    pipe.heads.set(!pipe.heads.on);
+    sayHeads();
+  };
+  sayHeads();
   addEventListener('radio-closed', say); // the panel has the same switch
-  el.replaceChildren(house, ...thumbs.rows(mk), how, keyb, harms, acc, fps, qual, saver, scan, nights, season, band, shot, seen, dl, wipe);
+  el.replaceChildren(
+    house,
+    ...thumbs.rows(mk),
+    how,
+    keyb,
+    harms,
+    acc,
+    fps,
+    qual,
+    saver,
+    heads,
+    scan,
+    nights,
+    season,
+    band,
+    shot,
+    seen,
+    dl,
+    wipe,
+  );
 }
 /** The car stands on the street outside the shop while you choose */
 const SHOW = {
@@ -1632,6 +1682,7 @@ const speed = createSpeedTest({
     P.engine?.({ on: false });
     P.wreck?.(0, { on: false });
     P.wreck?.(1, { on: false });
+    P.real?.({ on: false });
     P.skid?.(0);
   },
 });
@@ -1666,6 +1717,11 @@ async function buildCampaign(say = () => {}) {
     pipe.r.setRenderTarget(null);
     d.pieces.forEach(p => p.close());
   }
+  // the ring and the cars once more, with the headlamps' shadows (casual mode keeps its own shaders)
+  pipe.r.setRenderTarget(warm.t);
+  for (const w of world.slice(0, DOWN)) if (w) pipe.heads.ready(w.group, scene, rig.cam);
+  for (const o of [hero, ...traffic.map(t => t.o)]) pipe.heads.ready(o.group, scene, rig.cam);
+  pipe.r.setRenderTarget(null);
   say(5 / 6, 'Hanging up the lanterns');
   await tick();
   camp.hideouts.prepare();
@@ -1739,7 +1795,7 @@ function leaveMode() {
   gauges.off();
   guide.off();
   S.run = false;
-  S.v = S.cruise = S.vl = S.pitch = S.roll = S.rush = 0;
+  S.v = S.cruise = S.vl = S.pitch = S.roll = S.heave = S.rush = 0;
   S.lane = null;
   if (P.on) P.stop();
   mini.hide(true);
@@ -2249,6 +2305,7 @@ function loop(now) {
     camp.police.sound(live && !S.photo);
     camp.legend.sound(live && !S.photo);
     camp.dents.sound(live && !S.photo);
+    camp.feel.sound(live && !S.photo);
     camp.heli.sound(live && !S.photo);
     P.skid?.(live && !S.photo ? clamp((b.slip - 0.22) * 1.2 + b.lock * 0.5, 0, 1) * clamp(b.speed / 10, 0, 1) : 0, S.rain);
   }
@@ -2471,7 +2528,9 @@ function shot(o = {}) {
   S.steer = o.steer || 0;
   S.brake = o.brake || 0;
   S.vl = 0;
-  S.pitch = S.roll = 0;
+  S.pitch = o.pitch || 0;
+  S.roll = o.roll || 0;
+  S.heave = o.heave || 0;
   S.ind = o.ind || 0;
   if (o.paint != null) hero.setPaint((S.paint = o.paint));
   const L = D.path.len;
@@ -2524,6 +2583,7 @@ function shot(o = {}) {
       full: true,
       campaign: S.camp,
       mirror: mirrored(),
+      own: hero.group,
     });
   }
   return { url: $('view').toDataURL('image/png'), calls: pipe.calls, tris: pipe.tris, W: pipe.W, H: pipe.H, len: D.path.len };

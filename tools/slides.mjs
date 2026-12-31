@@ -10,6 +10,7 @@ const load = async d => {
 };
 const NEW = await load(new URL('..', import.meta.url).pathname),
   OLD = process.argv[2] ? await load(process.argv[2]) : null;
+const REAL = process.env.REAL && (await import('../js/real.js')).Real;
 const DEG = 180 / Math.PI,
   ROAD = 15.4, // metres between the walls of a downtown road
   LAG = 0.12, // a player's reaction time
@@ -27,6 +28,12 @@ class Drive {
   constructor(m, id, kmh, { wet = 0, hz = 60, parts = {}, set = {} } = {}) {
     this.b = new m.Body(m.sheet.apply(id, m.specOf(id, parts), set));
     this.b.place(0, 0, kmh / 3.6);
+    if (REAL && m === NEW) {
+      const r = (this.b.real = new REAL()); // REAL=both|abs|none: the same with real handling (js/real.js), on warm tyres
+      r.seat(id);
+      r.aids(process.env.REAL !== 'none', process.env.REAL === 'both');
+      r.reset(75);
+    }
     this.env = { curve: () => 0, half: 1e6, wet, draft: 0 };
     this.dt = 1 / hz;
     this.t = this.head = this.last = 0;
