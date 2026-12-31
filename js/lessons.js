@@ -126,6 +126,21 @@ const GUIDE = [
         () => (touch ? 'Brake to back away from the wall, then steer out.' : `Press ${nameOf('recover')} to put the car back on the road.`),
       ],
       ...(touch ? [] : [['Your own keys', 'Settings, then Keys. Press Enter on a key, then the new one.']]),
+      [
+        'Your car takes damage 損傷',
+        'Walls, traffic and police hurt what they hit. The engine loses power, a bent frame loses grip, a bad wheel pulls to its side.',
+      ],
+      [
+        'More that can go',
+        'A holed radiator runs hot: ease off the gas to cool it. A bad gearbox changes slowly and loses top gear. Brakes and steering go weak.',
+      ],
+      ['A wreck', 'Lose the engine, the frame or two wheels and an event is over, with no place. In free roam you always limp on.'],
+      ['Repairs', 'Every event starts with a sound car, but for the rounds of a cup. In free roam any garage puts it right for nothing.'],
+      [
+        'Repair bays 修理',
+        'Green boards at the kerb. Drive through on that side below 40 km/h and the worst part is fixed, in a chase too. Each works once a chase.',
+      ],
+      ['Rather not', 'Under Settings, House rules: damage only shown, or none. Events pay less then.'],
       ['Slipstream', 'Sit close behind another car. You go faster and the nitro fills.'],
       [
         'Rewind',
@@ -250,6 +265,10 @@ const GUIDE = [
         'Cups in the menu: the same five rivals over several rounds, points for places. Enter with one car and keep it to the end.',
       ],
       ['Between rounds', 'Drive about, change parts or stop for the night: the cup waits. Leaving a round gives no points for it.'],
+      [
+        'Damage in a cup',
+        'It stays on the car for the next round. The mechanics on the Cups screen repair one part, or everything, for money.',
+      ],
       ['Gamepad menus', 'Start enters a place you have stopped at. D-pad moves, A chooses, B goes back.'],
       ['Pink slips', 'From chapter 2 a rival at a car meet may race you for keeps. You pick the car you put up, and confirm twice.'],
       ['Leaving one', 'Quitting or closing after the first 10 seconds loses it. A page crash never does.'],
@@ -312,6 +331,10 @@ const GUIDE = [
       ['Cars with an event', 'Each car from the lot has one event of its own on the map. Come in that car to enter.'],
       ['Gauges', 'Also at the garage. Buy a cluster once and fit it to any of your cars.'],
       ['GPS', 'At the garage too: a blue line on the road to follow, or the racing line, yellow to ease off and red to brake.'],
+      [
+        'Tougher parts',
+        'Under Tune: a roll cage, run-flat tyres and a strong radiator. They take less damage and weigh a little. Your class stays the same.',
+      ],
       ['Quick upgrade', 'On top of Tune: the best part to buy next, the cheapest way to the next class, or all your money at once.'],
       ['Try before you pay', 'Paint, wheels, gauges and parts show at once. Nothing is paid for until you confirm.'],
       ['Paint shop', 'Under Look in the garage: two-tone, stripes, a number and up to six stickers. It costs nothing.'],

@@ -30,6 +30,7 @@ import { createStash } from './stash-world.js';
 import { createCats } from './cats-world.js';
 import { createLegend } from './legend-world.js';
 import { createHideouts } from './hideouts-world.js';
+import { createBays } from './bays-world.js';
 import { KEEPER } from './legend.js';
 import { createTaxi } from './taxi-ui.js';
 import { createZones } from './zones-world.js';
@@ -45,7 +46,8 @@ import { createDamage } from './damagechart.js';
 import { createPlaceCard } from './placecard.js';
 import { knock, hurt } from './clash.js';
 import { Takedown, limp } from './takedown.js';
-import { whole, bruise, sap, cool, health, RAM, CHASED } from './harm.js';
+import { whole, bruise, sap, cool, health, HOT, LEFT, COOKED, RAM, CHASED } from './harm.js';
+import { shares } from './guard.js';
 import { Nights } from './nights.js';
 import { Blackout } from './blackout.js';
 import { Ending } from './ending.js';
@@ -176,6 +178,7 @@ export class Campaign {
     this.finds = createFindsWorld(E, this); // barn finds
     this.stash = createStash(E, this); // hidden parts
     this.cats = createCats(E, this); // lucky cats
+    this.bays = createBays(E, this); // repair bays at the kerb (js/bays-world.js)
     this.hideouts = createHideouts(E, this); // places to hide from the police, and things that fall (js/hideouts-world.js)
     this.legend = createLegend(E, this); // the engine you can only find by ear (js/legend.js)
     this.taxi = createTaxi(E, this); // night taxi
@@ -338,6 +341,7 @@ export class Campaign {
     this.cats.leave();
     this.legend.leave();
     this.hideouts.leave();
+    this.bays.leave();
     this.door.leave();
     this.dawnNote.close();
     this.nightly.leave();
@@ -362,6 +366,7 @@ export class Campaign {
   /** Seat the player in the chosen car with its parts and paint */
   /** back: your own again after another's (js/jumpin-ui.js), which nothing else may cut short */
   fit(back) {
+    this.harm.guard = this.job?.patrol ? null : shares(this.career.state.cars[this.career.state.current]); // tougher parts: js/guard.js
     if (this.job?.patrol) return this.job.seat(); // a police car for the night
     if ((this.jump.lent || this.tdrive?.on || this.school.on) && !back) return; // somebody else's car for a minute
     const c = this.career,
@@ -824,9 +829,9 @@ export class Campaign {
     this.chase.step(dt); // the police radio's line and the report card: they only show
     if (this.mode === 'ending') return this.ending.step(dt); // it has the road to itself (js/ending.js)
     if (this.replay.on) return (this.groove.hold(), this.replay.step(dt)); // watching a film of it: nothing else moves
-    if (this.jump.on) return (this.zones.leave(), this.groove.hold(), this.jump.step(dt)); // in somebody else's car, or on the way: nothing of yours moves
-    if (this.tdrive.on) return (this.zones.leave(), this.groove.hold(), this.tdrive.step(dt)); // the dealer's car: the same
-    if (this.school.on) return (this.zones.leave(), this.groove.hold(), this.school.step(dt)); // a licence test, in the school's car
+    if (this.jump.on) return (this.zones.leave(), this.bays.leave(), this.groove.hold(), this.jump.step(dt)); // in somebody else's car, or on the way: nothing of yours moves
+    if (this.tdrive.on) return (this.zones.leave(), this.bays.leave(), this.groove.hold(), this.tdrive.step(dt)); // the dealer's car: the same
+    if (this.school.on) return (this.zones.leave(), this.bays.leave(), this.groove.hold(), this.school.step(dt)); // a licence test, in the school's car
     if (this.rewind.step(dt)) return (this.zones.cancel(), this.takedown.rest(), this.groove.hold()); // going back: nothing else moves
     this.nights.step(dt);
     this.seasons.step(dt);
@@ -835,6 +840,7 @@ export class Campaign {
     this.stash.step(dt);
     this.cats.step(dt);
     this.hideouts.step(dt);
+    this.bays.step(dt);
     this.legend.step(dt);
     this.dawnNote.step(dt);
     if (this.mode === 'show') {
@@ -912,7 +918,7 @@ export class Campaign {
       (this.ride ||= new Ride()).step(dt, this, input, env, S); // Gen's night, when he has been hired
     }
     if (!hold) this.slideboost.step(dt, input, b);
-    cool(this.harm, dt);
+    cool(this.harm, dt, hold ? 0.1 : Math.min(1, b.thr + (b.burning ? 0.3 : 0)), this.mortal ? COOKED : LEFT);
     if (b.hit) this.crash(b.hit.v, b.hit.side, 'wall', b.hit.z);
     this.ail(dt);
     this.swap();
@@ -1394,12 +1400,25 @@ export class Campaign {
   }
   ailing(was) {
     if (this.damageMode === 'full' && this.mode === 'roam' && !this.battle.on && was >= 0.35 && health(this.harm) < 0.35)
-      this.E.pop('Badly damaged. Any garage puts it right', 'warn');
+      this.E.pop('Badly damaged. A garage or a repair bay puts it right', 'warn');
+  }
+  /** Said once, when something begins to go wrong in its own way */
+  gripe(h) {
+    const said = (this.griped ||= { hot: false, lost: false });
+    if (h.heat > HOT !== said.hot && (h.heat > HOT || h.heat < HOT - 0.12)) {
+      said.hot = h.heat > HOT;
+      if (said.hot && !h.out) this.E.pop('Engine too hot. Ease off the gas', 'warn');
+    }
+    if (!!h.lost !== said.lost) {
+      said.lost = !!h.lost;
+      if (said.lost && !h.out) this.E.pop('Top gear is gone', 'warn');
+    }
   }
   /** A wreck rolls on without its engine and then ends the event. Until then it can still be rewound */
   ail(dt) {
     const h = this.harm;
     if (this.damageMode !== 'full') return;
+    this.gripe(h);
     if (!h.out) return void (this.wreckT = 0);
     if (this.mode !== 'run' && !this.battle.on) return;
     if (!this.wreckT) {

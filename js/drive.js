@@ -171,13 +171,13 @@ export class Body {
       else if (g > 1 && this.u < p.gears[g - 2] * (inp.gas > 0.6 ? 0.84 : 0.62)) g--;
       // coming out of a big angle the car needs the gear for its new speed at once
       if (!env.manual && this.loose > 0.5) while (g > 1 && this.u < p.gears[g - 2] * 0.6) g--;
-      g = clamp(g, 1, p.gears.length);
+      g = clamp(g, 1, p.gears.length - (this.worn ? this.worn.lost : 0)); // a ruined gearbox has lost its top gear (js/harm.js)
       // uphill the next gear may be too weak to hold the speed: stay in this one instead of changing back and forth
       if (env.slope && !env.manual && g > this.gear && !this.strong(g, env.slope)) g = this.gear;
       if (g !== this.gear) {
         this.shifted = g > this.gear ? 1 : -1;
         this.gear = g;
-        this.shift = p.shift;
+        this.shift = p.shift * (this.worn ? this.worn.slow : 1);
       }
     }
     const want = inp.steer,
@@ -290,7 +290,8 @@ export class Body {
       broad = clamp((Math.abs(beta) - 0.85) / 0.4, 0, 1),
       best = lerp(0.125, 0.03, fast) * p.steer * (1 - 0.3 * sliding),
       turn = Math.atan((L * mu * G * (1 + down / (m * G))) / (au * au)),
-      lim = Math.min(0.56 * k.lock, this.rev ? Math.atan((L * mu * G * 0.55) / (u * u + 0.01)) : turn + best);
+      sharp = worn ? worn.sharp : 1, // bent steering turns the wheels less far
+      lim = sharp * Math.min(0.56 * k.lock, this.rev ? Math.atan((L * mu * G * 0.55) / (u * u + 0.01)) : turn + best);
     const d =
       (worn && !this.rev ? worn.veer * VEER * clamp((au - 4) / 8, 0, 1) : 0) + // a bad wheel drags to its side
       this.steer * lim * (this.rev ? 1 : sg) +
@@ -299,7 +300,7 @@ export class Body {
       ar = Math.atan2(this.w - AR * this.r, au);
     // engine, brakes
     let drive = 0,
-      brake = brk * p.brake * wet * W * 0.96 * k.press;
+      brake = brk * p.brake * wet * W * 0.96 * k.press * (worn ? worn.stop : 1);
     if (this.rev) {
       drive = gas > 0.1 ? 0 : -brk * m * 4.6 * clamp((u + REV) / 3, 0, 1);
       brake = gas * p.brake * W * 0.8;
