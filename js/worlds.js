@@ -144,8 +144,9 @@ export function createWorlds({ scene, world, warm, compile, draw, now, memory, d
       for (const o of r.value) o.visible = true;
       w.added?.(r.value);
       w.built = (w.built || 1) + 1;
+      if (dress) yield* dress(di, w);
     }
-    if (dress && world[di] === w) yield* dress(di, w) || [];
+    if (dress && world[di] === w) yield* dress(di, w, true);
   }
   const job = di => (jobs[di] ||= { gen: steps(di), done: false, steps: 0, frames: 0, ms: 0, longest: 0, slow: [0, 0] });
   /** Some of the work, for at most `ms` milliseconds */

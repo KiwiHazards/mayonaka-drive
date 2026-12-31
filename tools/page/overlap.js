@@ -425,6 +425,10 @@ if ('PART' === 'hud') {
   // tyres and brakes of real handling (js/real-ui.js), under the chart of your own car
   const tyres = { word: 'Traction control', level: 3, t: [90, 90, 150, 60], w: [0, 0, 0.5, 0], busy: [true, false, false, false], d: [500, 300], limit: 390 };
   await scene('damage-tyres', () => show({ goal, ...skill, ...nitro, ...police('chase'), damage, tyres }));
+  // the tank and the pump at a petrol station (js/fuel-ui.js), with the longest words
+  const pump = { level: 0.42, low: true, empty: false, fill: { brand: 'アカツキ石油', name: 'Akatsuki', kind: ['ハイオク', 'High octane'], litres: 72.4, yen: 12480, colour: '#ff4a2a' }, wait: null, line: { jp: 'ありがとうございました！', en: 'Mind the wet corners tonight.' } };
+  await scene('fuel', () => show({ goal, ...skill, ...nitro, ...police('chase'), damage, tyres, fuel: { ...pump, fill: null, line: null } }));
+  await scene('fuel-pump', () => show({ ...nitro, tyres, fuel: pump }));
   await scene('damage-tyres-alone', () => show({ ...nitro, tyres }));
   await scene('damage-alone', () => show({ ...skill, ...nitro, damage }));
   await scene('damage-battle', () => show({ ...nitro, damage: { ...damage, foe: { ...hurt, id: 'tsubame', name: 'Ryuji Kanzaki' } }, battle: { gap: -240, name: 'Ryuji Kanzaki', won: null } }));

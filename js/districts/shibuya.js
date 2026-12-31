@@ -14,23 +14,7 @@ import { surfaceOf, buildEnd, hollowing } from './ramps.js';
 import { project } from '../ramps.js';
 import * as K from './quarters/common.js';
 import { paint, pictures, screens, art } from './shibuya-paint.js';
-import {
-  STYLE,
-  into,
-  house,
-  block,
-  arcade,
-  screen,
-  drum,
-  alley,
-  strings,
-  hotel,
-  station,
-  face,
-  fuel,
-  diner,
-  tree,
-} from './shibuya-town.js';
+import { STYLE, into, house, block, arcade, screen, drum, alley, strings, hotel, station, face, diner, tree } from './shibuya-town.js';
 
 const { PI, sin, cos, abs, min, max, hypot, round, floor, ceil } = Math,
   L = path.len,

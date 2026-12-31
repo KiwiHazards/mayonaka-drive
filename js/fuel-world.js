@@ -22,7 +22,13 @@ const SITE = {
   'fuel-tower': { rail: true, cut: [-11.95, 13.4] }, // a disco begins at 12.1
   'fuel-pier': { land: true, rail: true, deep: 7 },
   'fuel-electric': { cut: [-14.5, 13.7] },
-  'fuel-lantern': { gap: [-19.3, 19.5], fronts: [[-27.4, -19.5], [19.7, 27.1]] },
+  'fuel-lantern': {
+    gap: [-19.3, 19.5],
+    fronts: [
+      [-27.4, -19.5],
+      [19.7, 27.1],
+    ],
+  },
   'fuel-pass': { land: true, rail: true, deep: 14 },
   'fuel-yamate': {},
   'fuel-fields': { land: true, rail: true, deep: 3 },
@@ -111,7 +117,12 @@ export function createFuel(E, camp) {
       rm: ground.material,
       x: p.x,
       z: p.z,
-      lights: [lamp(-5, 4.6, -4.6, 19, 0.62, 0.75), lamp(5, 4.6, -4.6, 19, 0.62, 0.75), lamp(0, 4.2, 1.2, 15, 0.34, 0.7), lamp(-6, 2.5, -9.4, 9, 0.3, 0)],
+      lights: [
+        lamp(-5, 4.6, -4.6, 19, 0.62, 0.75),
+        lamp(5, 4.6, -4.6, 19, 0.62, 0.75),
+        lamp(0, 4.2, 1.2, 15, 0.34, 0.7),
+        lamp(-6, 2.5, -9.4, 9, 0.3, 0),
+      ],
     });
   }
   /** Room for one: a box round it and what goes. d is counted in from the kerb */
@@ -149,6 +160,23 @@ export function createFuel(E, camp) {
     };
     return [w.group, box, inside];
   }
+  /** Tufts of grass and posts drawn many at a time: those on the forecourt go. Only where the place itself is thrown away or never seen in casual mode */
+  function mow(w, inside) {
+    const m = new THREE.Matrix4();
+    w.group.updateMatrixWorld(true);
+    w.group.traverse(o => {
+      if (!o.isInstancedMesh || o.instanceMatrix.usage !== THREE.StaticDrawUsage) return;
+      let n = 0;
+      for (let i = 0; i < o.instanceMatrix.count; i++) {
+        o.getMatrixAt(i, m);
+        q.setFromMatrixPosition(m).applyMatrix4(o.matrixWorld);
+        if (!inside(q.x, q.y + 0.5, q.z) && !inside(q.x, q.y + 3, q.z)) continue;
+        o.setMatrixAt(i, m.makeScale(0, 0, 0));
+        n++;
+      }
+      if (n) o.instanceMatrix.needsUpdate = true;
+    });
+  }
   const keepers = w => [...(w.rms || [w.rm]), ...(w.keep || [])];
   function show(o) {
     for (const k of o.list) if (k.group.parent !== o.w.group) o.w.group.add(k.group);
@@ -164,7 +192,9 @@ export function createFuel(E, camp) {
     return aside(() => {
       const o = { w, list: list.map(station), gaps: [] };
       for (const P of list) {
-        const gap = carve(...room(w, P), keepers(w));
+        const where = room(w, P),
+          gap = carve(...where, keepers(w));
+        if (di > DOWN) mow(w, where[2]);
         gap.on(true); // the next one, and the slip roads, begin with what is left
         o.gaps.push(gap);
       }
@@ -443,13 +473,32 @@ export function createFuel(E, camp) {
     if (!hose) {
       const g = new THREE.BufferGeometry(),
         n = (SEG + 1) * RND,
-        F32 = (k, f) => new THREE.BufferAttribute(new Float32Array(n * k).map((_, i) => f(i % k)), k),
+        F32 = (k, f) =>
+          new THREE.BufferAttribute(
+            new Float32Array(n * k).map((_, i) => f(i % k)),
+            k,
+          ),
         idx = [];
-      g.setAttribute('position', F32(3, () => 0));
-      g.setAttribute('normal', F32(3, () => 0));
-      g.setAttribute('uv', F32(2, () => 0));
-      g.setAttribute('tint', F32(3, i => [0.65, 0.05, 0.03][i]));
-      g.setAttribute('fx', F32(4, i => [0.2, 0.6, 0, 0][i]));
+      g.setAttribute(
+        'position',
+        F32(3, () => 0),
+      );
+      g.setAttribute(
+        'normal',
+        F32(3, () => 0),
+      );
+      g.setAttribute(
+        'uv',
+        F32(2, () => 0),
+      );
+      g.setAttribute(
+        'tint',
+        F32(3, i => [0.65, 0.05, 0.03][i]),
+      );
+      g.setAttribute(
+        'fx',
+        F32(4, i => [0.2, 0.6, 0, 0][i]),
+      );
       for (let i = 0; i < SEG; i++)
         for (let k = 0; k < RND; k++) {
           const a = i * RND + k,
@@ -477,7 +526,12 @@ export function createFuel(E, camp) {
     const P = hose.geometry.attributes.position.array,
       N = hose.geometry.attributes.normal.array,
       sag = 0.35 + near * 0.12,
-      f = (t, k) => (k === 1 ? from[1] + (hy - from[1]) * t - sin(t * PI) * sag * t * 1.2 : k ? from[2] + (hz - from[2]) * t * t : from[0] + (hx - from[0]) * t * t);
+      f = (t, k) =>
+        k === 1
+          ? from[1] + (hy - from[1]) * t - sin(t * PI) * sag * t * 1.2
+          : k
+            ? from[2] + (hz - from[2]) * t * t
+            : from[0] + (hx - from[0]) * t * t;
     for (let i = 0; i <= SEG; i++) {
       const t = i / SEG;
       for (let k = 0; k < RND; k++) {
@@ -589,8 +643,7 @@ export function createFuel(E, camp) {
     if (!path) return;
     const P = here.P,
       { extra, top, room: rm } = path,
-      m = (s, lat) =>
-        max(extra ? extra(s, lat) : 0, lat * P.side > 0 && abs(s - P.s) < P.L - 0.4 ? F.DEEP - 0.4 : 0),
+      m = (s, lat) => max(extra ? extra(s, lat) : 0, lat * P.side > 0 && abs(s - P.s) < P.L - 0.4 ? F.DEEP - 1.1 : 0),
       roof = s => min(top ? top(s) : 1e9, abs(s - P.s) < P.L ? F.ROOF.high - 0.45 : 1e9);
     wrapped = { p: path, extra, top, mine: m, roof, rm };
     path.extra = m;
@@ -649,14 +702,17 @@ export function createFuel(E, camp) {
       if (h.up) build(E.S.di);
     },
     set,
-    /** A far place once its last piece stands (js/worlds.js): a little a frame */
-    *raise(di, w) {
+    /** A far place, as soon as the part of it stands that a station belongs to (js/worlds.js). all: every part stands */
+    *raise(di, w, all) {
+      if (sets[di]?.w === w) return;
       const list = F.STATIONS.filter(P => ROAD[P.road].di === di);
-      if (!list.length) return;
+      if (!list.length || !(all || list.every(P => w.lacks && !w.lacks(P.s) && !w.lacks(P.s + 60) && !w.lacks(P.s - 60)))) return;
       const o = { w, list: aside(() => list.map(station)), gaps: [] };
       yield;
       for (const P of list) {
-        const gap = yield* carving(...room(w, P), keepers(w));
+        const where = room(w, P),
+          gap = yield* carving(...where, keepers(w));
+        mow(w, where[2]);
         gap.on(true);
         (w.owns ||= []).push(gap);
         yield;
@@ -733,6 +789,7 @@ export function createFuel(E, camp) {
       const on = usable();
       F.guide.on = !!camp.house.fuel;
       F.guide.low = on && level < F.LOW;
+      if (F.guide.low) F.guide.next = h.ahead()?.P || null;
       // the stations of this world
       const o = sets[S.di];
       if (o?.on) {
@@ -776,14 +833,18 @@ export function createFuel(E, camp) {
       if (on) {
         // what the drive takes
         if (!serving && !(call?.state === 'pour') && level > 0) {
-          const share = (F.burn(b.spec, b.thr, b.rpm / b.spec.redline, b.u) / F.tankOf(b.spec)) * dt * (camp.police.state === 'chase' ? F.CHASE : 1);
+          const share =
+            (F.burn(b.spec, b.thr, b.rpm / b.spec.redline, b.u) / F.tankOf(b.spec)) * dt * (camp.police.state === 'chase' ? F.CHASE : 1);
           tank(level - share);
         }
         if (level < F.LOW && warned < 1) {
           warned = 1;
           E.P.sfx?.('deny');
-          const n = h.ahead();
-          E.pop(n ? `Fuel is low. ${n.P.name}, ${n.d < 950 ? round(n.d / 50) * 50 + ' m' : (n.d / 1000).toFixed(1) + ' km'}` : 'Fuel is low', 'warn');
+          const n = camp.house.blind ? null : h.ahead(); // no map, no way there
+          E.pop(
+            n ? `Fuel is low. ${n.P.name}, ${n.d < 950 ? round(n.d / 50) * 50 + ' m' : (n.d / 1000).toFixed(1) + ' km'}` : 'Fuel is low',
+            'warn',
+          );
         } else if (level <= 0 && warned < 2) {
           warned = 2;
           E.P.sfx?.('deny');

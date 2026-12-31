@@ -36,14 +36,84 @@ export const CHAINS = {
 
 /** The stations. side: which kerb, seen towards higher s. L: half the length of the opening. yen: a litre of regular */
 export const STATIONS = [
-  { id: 'fuel-tower', name: 'Akatsuki, Tower View', jp: '芝公園前給油所', road: 'roppongi', s: 1120, side: 1, L: 11.8, chain: 'akatsuki', yen: 152 },
+  {
+    id: 'fuel-tower',
+    name: 'Akatsuki, Tower View',
+    jp: '芝公園前給油所',
+    road: 'roppongi',
+    s: 1120,
+    side: 1,
+    L: 11.8,
+    chain: 'akatsuki',
+    yen: 152,
+  },
   { id: 'fuel-pier', name: 'Namima, Harbour', jp: '港埠頭給油所', road: 'bay', s: 795, side: 1, L: 13, chain: 'namima', yen: 146 },
-  { id: 'fuel-electric', name: 'Akatsuki, Electric Town', jp: '外神田給油所', road: 'yasukuni', s: 838, side: 1, L: 13, chain: 'akatsuki', yen: 149 },
-  { id: 'fuel-lantern', name: 'Namima, Lantern Row', jp: '晴海通り給油所', road: 'harumi', s: 127, side: 1, L: 13, chain: 'namima', yen: 148 },
-  { id: 'fuel-pass', name: 'Namima, Foot of the Pass', jp: '月見峠下給油所', road: 'pass', s: 490, side: 1, L: 13, chain: 'namima', yen: 156 },
-  { id: 'fuel-yamate', name: 'Akatsuki, Yamate-dori', jp: '山手通り給油所', road: 'shibuya', s: 5612, side: 1, L: 13, chain: 'akatsuki', yen: 150 },
-  { id: 'fuel-fields', name: 'Namima, Rice Fields', jp: '多摩田園給油所', road: 'tama', s: 11560, side: 1, L: 13, chain: 'namima', yen: 144 },
-  { id: 'fuel-shore', name: 'Akatsuki, Shore Road', jp: '湘南海岸給油所', road: 'shonan', s: 3420, side: -1, L: 13, chain: 'akatsuki', yen: 155 },
+  {
+    id: 'fuel-electric',
+    name: 'Akatsuki, Electric Town',
+    jp: '外神田給油所',
+    road: 'yasukuni',
+    s: 838,
+    side: 1,
+    L: 13,
+    chain: 'akatsuki',
+    yen: 149,
+  },
+  {
+    id: 'fuel-lantern',
+    name: 'Namima, Lantern Row',
+    jp: '晴海通り給油所',
+    road: 'harumi',
+    s: 127,
+    side: 1,
+    L: 13,
+    chain: 'namima',
+    yen: 148,
+  },
+  {
+    id: 'fuel-pass',
+    name: 'Namima, Foot of the Pass',
+    jp: '月見峠下給油所',
+    road: 'pass',
+    s: 490,
+    side: 1,
+    L: 13,
+    chain: 'namima',
+    yen: 156,
+  },
+  {
+    id: 'fuel-yamate',
+    name: 'Akatsuki, Yamate-dori',
+    jp: '山手通り給油所',
+    road: 'shibuya',
+    s: 5612,
+    side: 1,
+    L: 13,
+    chain: 'akatsuki',
+    yen: 150,
+  },
+  {
+    id: 'fuel-fields',
+    name: 'Namima, Rice Fields',
+    jp: '多摩田園給油所',
+    road: 'tama',
+    s: 11560,
+    side: 1,
+    L: 13,
+    chain: 'namima',
+    yen: 144,
+  },
+  {
+    id: 'fuel-shore',
+    name: 'Akatsuki, Shore Road',
+    jp: '湘南海岸給油所',
+    road: 'shonan',
+    s: 3420,
+    side: -1,
+    L: 13,
+    chain: 'akatsuki',
+    yen: 155,
+  },
 ];
 export const stationOf = id => STATIONS.find(p => p.id === id) || null;
 /** How far out the kerb is there: where the road ends and the forecourt begins */
@@ -110,12 +180,20 @@ export function walls(b, P) {
   meet(b, b.reach(0, q) + b.lat * q - k - DEEP, 0, q);
   // the two blocks beside the opening: each a corner with no end
   for (const e of [-1, 1])
-    least(b, [[e, 0], [0, q], ...mine(b).filter(([x, y]) => x * e >= 0 && y * q >= 0)], (nx, ny) => nx * (P.s + e * P.L - b.s) + ny * (q * k - b.lat));
+    least(
+      b,
+      [[e, 0], [0, q], ...mine(b).filter(([x, y]) => x * e >= 0 && y * q >= 0)],
+      (nx, ny) => nx * (P.s + e * P.L - b.s) + ny * (q * k - b.lat),
+    );
   const I = ISLAND,
     cs = P.s + I.x,
     cl = q * (k + I.d);
   if (abs(b.s - cs) < I.hx + 4)
-    least(b, [[1, 0], [-1, 0], [0, 1], [0, -1], ...mine(b)], (nx, ny) => nx * (cs - b.s) + ny * (cl - b.lat) - abs(nx) * I.hx - abs(ny) * I.hd);
+    least(
+      b,
+      [[1, 0], [-1, 0], [0, 1], [0, -1], ...mine(b)],
+      (nx, ny) => nx * (cs - b.s) + ny * (cl - b.lat) - abs(nx) * I.hx - abs(ny) * I.hd,
+    );
   return hit;
 }
 /** 0: not on the forecourt, 1: on it, 2: under the roof, where it can be filled up */
@@ -131,9 +209,9 @@ export function inside(P, b) {
 export const tankOf = spec => (spec.mass < 820 ? 34 : round(clamp(44 + (spec.mass - 950) * 0.036, 40, 80)));
 /** Litres a second. thr 0 to 1, revs 0 to 1 of the red line, u metres a second */
 export function burn(spec, thr, revs, u) {
-  const engine = (spec.power / 150000) ** 0.7,
+  const engine = (spec.power / 150000) ** 0.6,
     weight = (spec.mass / 1200) ** 0.5;
-  return 0.051 * (engine * (0.1 + 0.9 * clamp(thr, 0, 1) * clamp(revs, 0, 1.1)) + 0.25 * weight * (abs(u) / 30) ** 1.5);
+  return 0.05 * (engine * (0.1 + 0.9 * clamp(thr, 0, 1) * clamp(revs, 0, 1.1)) + 0.25 * weight * (abs(u) / 30) ** 1.5);
 }
 export const LOW = 0.2; // the lamp comes on
 export const LIMP = 0.25; // what is left of the power with nothing in the tank
@@ -156,8 +234,8 @@ export function setLevel(car, level) {
 export const cleanFuel = v => (Number.isInteger(v) && v >= 0 && v < 1000 ? v : undefined);
 
 // ---------------------------------------------------------------- maps and guidance
-/** Written each step by js/fuel-world.js for the small map: on: the rule counts now, low: below a fifth */
-export const guide = { on: false, low: false };
+/** Written each step by js/fuel-world.js for the small map: on: the rule counts now, low: below a fifth, next: the nearest station then */
+export const guide = { on: false, low: false, next: null };
 let pinned = null;
 export const onMap = () => (pinned ||= STATIONS.map(P => ({ P, ...plan(P.road, P.s, P.side * (kerb(P) + 5)) })));
 /** The next station by road. way(P): metres, or null when there is no way. */

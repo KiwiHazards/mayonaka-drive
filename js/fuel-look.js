@@ -8,7 +8,6 @@ import * as K from './districts/quarters/common.js';
 import { car } from './districts/quarters/shops.js';
 import { CHAINS, DEEP, ISLAND, ROOF, kerb, lift } from './fuel.js';
 
-
 const { PI, sin, cos, abs, max, min, round, floor } = Math,
   { px, disc, poly, T, TC, bands } = K;
 const FACE = 10.5; // how far in the fronts of the office and the workshop stand
@@ -24,7 +23,8 @@ function mark(g, chain, x, y, q) {
     disc(g, C.second, x + q / 2, y + q * 0.6, q * 0.27);
     for (let i = 0; i < 7; i++) {
       const a = PI + (PI * (i + 0.5)) / 7;
-      for (let k = 0; k < 6 * u; k++) px(g, C.second, x + q / 2 + cos(a) * (q * 0.33 + k), y + q * 0.6 + sin(a) * (q * 0.33 + k), 2.4 * u, 2.4 * u);
+      for (let k = 0; k < 6 * u; k++)
+        px(g, C.second, x + q / 2 + cos(a) * (q * 0.33 + k), y + q * 0.6 + sin(a) * (q * 0.33 + k), 2.4 * u, 2.4 * u);
     }
     for (let i = 0; i < 3; i++) {
       const wy = y + q * (0.62 + i * 0.1),
@@ -156,7 +156,8 @@ export function paint(stations) {
       px(g, '#fffdf4', 3, 9, w - 6, 40);
       T(g, i ? 'お茶' : 'コーヒー', 4, 0, '#fffdf4', i ? 9 : 8);
       for (let y = 0; y < 3; y++)
-        for (let x = 0; x < 6; x++) px(g, pick(r, ['#c8281c', '#2a5ad8', '#1a8a4a', '#e8a020', '#5a3a2a', '#f07a9a']), 5 + x * 5.2, 12 + y * 12.5, 4, 8);
+        for (let x = 0; x < 6; x++)
+          px(g, pick(r, ['#c8281c', '#2a5ad8', '#1a8a4a', '#e8a020', '#5a3a2a', '#f07a9a']), 5 + x * 5.2, 12 + y * 12.5, 4, 8);
       for (let x = 0; x < 6; x++) px(g, '#ffb040', 5 + x * 5.2, 45, 4, 2);
       px(g, '#1a1420', 6, 58, w - 12, 9);
       px(g, '#c8c4d0', 28, 51, 8, 5);
@@ -196,7 +197,9 @@ export function paint(stations) {
     room: atlas.draw(180, 96, (g, w, h) => {
       const r = rng(n + 31);
       bands(g, w, h, ['#6a3a20', '#a85a28', '#e89a48', '#ffcf80', '#e8a050']);
-      for (let i = 0; i < 3; i++) (px(g, '#5a2c18', 8, 24 + i * 15, w - 16, 3), K.goods(g, r, 10, 24 + i * 15, w - 20, ['#e8dcc0', '#5a8a4a', '#c8402a', '#7a4a2a', '#f4e8d0'], [7, 12], 5));
+      for (let i = 0; i < 3; i++)
+        (px(g, '#5a2c18', 8, 24 + i * 15, w - 16, 3),
+          K.goods(g, r, 10, 24 + i * 15, w - 20, ['#e8dcc0', '#5a8a4a', '#c8402a', '#7a4a2a', '#f4e8d0'], [7, 12], 5));
       for (let i = 0; i < 9; i++) (px(g, '#fff4dc', 12 + i * 18, 4, 9, 17), px(g, '#8a1c14', 15 + i * 18, 6, 2, 12));
       for (const [u, col] of [[36, '#2a2a4a'], [82, '#f4f0e8'], [140, '#3a2430']]) K.figure(g, u, h - 8, col, 1.15); // prettier-ignore
       px(g, '#8a4a24', 0, h - 26, w, 26);
@@ -268,7 +271,8 @@ function unit(m, g, x, z, C, r) {
   m.set(C.main, 0.75, 0.4).box(x, y - 0.68, z, 1.74, 0.13, 0.66, 't');
   for (const e of [-1, 1]) {
     m.set('#0c0a12', 0.02).box(x, y - 0.47, z + e * 0.32, 1.24, 0.3, 0.03, '');
-    for (let i = 0; i < 3; i++) m.set(['#ff4a36', '#ffb52a', '#4ae07a'][i], 2.2).box(x - 0.4 + i * 0.4, y - 0.41, z + e * 0.345, 0.28, 0.17, 0.02, 'l r t d');
+    for (let i = 0; i < 3; i++)
+      m.set(['#ff4a36', '#ffb52a', '#4ae07a'][i], 2.2).box(x - 0.4 + i * 0.4, y - 0.41, z + e * 0.345, 0.28, 0.17, 0.02, 'l r t d');
   }
   HOSE.forEach((c, i) => {
     const u = x - 0.55 + i * 0.55,
@@ -332,7 +336,8 @@ export function buildStation(chain, A) {
     m.pop();
   }
   m.set('#2a2834', 0.02);
-  for (let i = 1; i + 2 < edge.length; i++) m.tri([edge[0][0], T1, edge[0][1]], [edge[i][0], T1, edge[i][1]], [edge[i + 1][0], T1, edge[i + 1][1]]);
+  for (let i = 1; i + 2 < edge.length; i++)
+    m.tri([edge[0][0], T1, edge[0][1]], [edge[i][0], T1, edge[i][1]], [edge[i + 1][0], T1, edge[i + 1][1]]);
   // seen from below: boards with a joint between them, and the lights let into them
   const x1 = ROOF.x + 0.36,
     za = -ROOF.to - 0.55,
@@ -381,14 +386,23 @@ export function buildStation(chain, A) {
   for (let i = 0; i < 12; i++) {
     const x = -I.hx + ((i + 0.5) * 2 * I.hx) / 12;
     m.set(i % 2 ? '#1c1a22' : '#f0b820', i % 2 ? 0.03 : 0.5, 0.3);
-    m.box(x, 0.02, -I.d + I.hd - 0.03, (2 * I.hx) / 12, 0.28, 0.06, 'd l r').box(x, 0.02, -I.d - I.hd + 0.03, (2 * I.hx) / 12, 0.28, 0.06, 'd l r');
+    m.box(x, 0.02, -I.d + I.hd - 0.03, (2 * I.hx) / 12, 0.28, 0.06, 'd l r').box(
+      x,
+      0.02,
+      -I.d - I.hd + 0.03,
+      (2 * I.hx) / 12,
+      0.28,
+      0.06,
+      'd l r',
+    );
   }
   for (const e of [-1, 1]) m.set('#f0b820', 0.5, 0.3).box(e * (I.hx - 0.03), 0.02, -I.d, 0.06, 0.28, 2 * I.hd, 'd');
   for (let i = 0; i < 17; i++) {
     const x = -2.3 + (i / 16) * 4.6,
       q = 0.2 + r() * 0.13;
     m.set(['#2c5a3a', '#234c34', '#3a6c40'][i % 3], 0.2).cyl(x, 0.33, -I.d + (r() - 0.5) * 0.4, q, q * 0.45, 0.3 + r() * 0.16, 6);
-    if (r() < 0.6) m.set(pick(r, ['#ff7ab0', '#ffd0e0', '#ff5a8a']), 0.55).box(x + r() * 0.1, 0.66 + r() * 0.08, -I.d + 0.1, 0.09, 0.06, 0.09, 'd');
+    if (r() < 0.6)
+      m.set(pick(r, ['#ff7ab0', '#ffd0e0', '#ff5a8a']), 0.55).box(x + r() * 0.1, 0.66 + r() * 0.08, -I.d + 0.1, 0.09, 0.06, 0.09, 'd');
   }
   // ropes of little flags from the roof to the posts of the way in
   for (const e of [-1, 1]) {
@@ -403,7 +417,11 @@ export function buildStation(chain, A) {
       m.set('#8a8494', 0.1).bar(last, p, 0.015);
       const q = [0, 1, 2].map(k => (last[k] + p[k]) / 2);
       m.set([C.main, C.second, '#f4f0e8', '#2a8ad8'][i % 4], 0.7);
-      m.tri([last[0], last[1], last[2]], [q[0], q[1] - 0.3, q[2]], [p[0], p[1], p[2]]).tri([p[0], p[1], p[2]], [q[0], q[1] - 0.3, q[2]], [last[0], last[1], last[2]]);
+      m.tri([last[0], last[1], last[2]], [q[0], q[1] - 0.3, q[2]], [p[0], p[1], p[2]]).tri(
+        [p[0], p[1], p[2]],
+        [q[0], q[1] - 0.3, q[2]],
+        [last[0], last[1], last[2]],
+      );
       last = p;
     }
     m.set('#d8d4dc', 0.2, 0.5).cyl(e * 11.55, 0, -0.85, 0.045, 0.045, 3.2, 6);
@@ -426,7 +444,13 @@ export function buildStation(chain, A) {
   m.set('#c8a880', 0.75).quad([L + 0.2, 0.16, oz], [R - 0.2, 0.16, oz], [R - 0.2, 0.16, oz - 3.1], [L + 0.2, 0.16, oz - 3.1]);
   m.set('#fff4e0', 1.0);
   down(m, L + 0.2, oz - 3.1, R - 0.2, oz, 2.78);
-  m.set('#ffffff', 1.15, 0, 1).quad([L + 0.2, 0.16, oz - 3.05], [R - 0.2, 0.16, oz - 3.05], [R - 0.2, 2.78, oz - 3.05], [L + 0.2, 2.78, oz - 3.05], a.office.uv);
+  m.set('#ffffff', 1.15, 0, 1).quad(
+    [L + 0.2, 0.16, oz - 3.05],
+    [R - 0.2, 0.16, oz - 3.05],
+    [R - 0.2, 2.78, oz - 3.05],
+    [L + 0.2, 2.78, oz - 3.05],
+    a.office.uv,
+  );
   for (const x of [L + 0.21, R - 0.21])
     m.set('#f0d8b0', 0.85).quad(
       ...(x < M
@@ -437,15 +461,31 @@ export function buildStation(chain, A) {
     m.set('#fffaf0', 3).box(x, 2.68, oz - 1.5, 2.1, 0.06, 0.2, 't');
   }
   // two armchairs, a low table with an ashtray, a rack of cans, a paraffin stove
-  for (const [x, ry] of [[L + 3.1, 0.5], [L + 5.2, -0.5]]) { // prettier-ignore
+  for (const [x, ry] of [
+    [L + 3.1, 0.5],
+    [L + 5.2, -0.5],
+  ]) {
+    // prettier-ignore
     m.move(x, 0.16, oz - 1.5, ry);
-    m.set('#8a3a2a', 0.5, 0.4).box(0, 0, 0, 0.8, 0.42, 0.75).box(0, 0.42, -0.3, 0.8, 0.5, 0.18).box(-0.36, 0.42, 0, 0.12, 0.2, 0.7).box(0.36, 0.42, 0, 0.12, 0.2, 0.7);
+    m.set('#8a3a2a', 0.5, 0.4)
+      .box(0, 0, 0, 0.8, 0.42, 0.75)
+      .box(0, 0.42, -0.3, 0.8, 0.5, 0.18)
+      .box(-0.36, 0.42, 0, 0.12, 0.2, 0.7)
+      .box(0.36, 0.42, 0, 0.12, 0.2, 0.7);
     m.pop();
   }
   m.set('#c89a60', 0.6, 0.5).box(L + 4.15, 0.16, oz - 1.1, 0.8, 0.4, 0.5);
   m.set('#d8dce8', 0.6, 0.8).cyl(L + 4.1, 0.56, oz - 1.1, 0.09, 0.11, 0.05, 8);
   for (let y = 0; y < 3; y++)
-    for (let i = 0; i < 6; i++) m.set(pick(r, [C.main, C.second, '#f4f0e8', '#2a5ad8']), 0.75, 0.6).box(L + 0.62 + i * 0.25, 0.3 + y * 0.55, oz - 0.55, 0.19, 0.3, 0.15);
+    for (let i = 0; i < 6; i++)
+      m.set(pick(r, [C.main, C.second, '#f4f0e8', '#2a5ad8']), 0.75, 0.6).box(
+        L + 0.62 + i * 0.25,
+        0.3 + y * 0.55,
+        oz - 0.55,
+        0.19,
+        0.3,
+        0.15,
+      );
   for (let y = 0; y < 3; y++) m.set('#b8b0bc', 0.5).box(L + 1.25, 0.26 + y * 0.55, oz - 0.55, 1.7, 0.04, 0.3, '');
   // front: sill, mullions, door, posters on the panes, head with the lit line
   m.set('#d8d2da', 0.42, 0.3).box((L + R - 1.5) / 2, -0.6, oz + 0.02, W - 1.5, 1.05, 0.12);
@@ -464,7 +504,9 @@ export function buildStation(chain, A) {
   m.set('#ffffff', 1.2, 0, 1).sign(a.room, L + 2.4, 3.07, oz + 0.215, 3.2);
   m.set('#ffffff', 0.9, 0, 1).sign(A.toilet, R - 0.95, 3.12, oz + 0.215, 1.25);
   m.set('#4a4654', 0.03).box(M, 3.55, oz - od / 2, W, 0.2, od);
-  m.set('#8a8694', 0.05).box(L + 2.5, 3.75, oz - 2.6, 1.2, 0.8, 0.9).box(L + 5.2, 3.75, oz - 3, 0.9, 0.6, 0.6);
+  m.set('#8a8694', 0.05)
+    .box(L + 2.5, 3.75, oz - 2.6, 1.2, 0.8, 0.9)
+    .box(L + 5.2, 3.75, oz - 3, 0.9, 0.6, 0.6);
 
   // ---- the workshop: one door up with a car on the lift, one down
   const l2 = -0.05,
@@ -475,11 +517,18 @@ export function buildStation(chain, A) {
   wall(l2 + 0.1, oz - od / 2, 0.2, H2 + 0.6, od, '#dcd6de', 0.16, -0.6);
   wall(r2 - 0.1, oz - od / 2, 0.2, H2 + 0.6, od, '#dcd6de', 0.16, -0.6);
   wall(m2, oz - od + 0.1, w2, H2, 0.2, '#b8b0ac', 0.4, -0.6);
-  m.set('#5a5662', 0.35, 0.5).quad([l2 + 0.2, 0.14, oz], [r2 - 0.2, 0.14, oz], [r2 - 0.2, 0.14, oz - od + 0.2], [l2 + 0.2, 0.14, oz - od + 0.2]);
+  m.set('#5a5662', 0.35, 0.5).quad(
+    [l2 + 0.2, 0.14, oz],
+    [r2 - 0.2, 0.14, oz],
+    [r2 - 0.2, 0.14, oz - od + 0.2],
+    [l2 + 0.2, 0.14, oz - od + 0.2],
+  );
   m.set('#d8d8dc', 0.6);
   down(m, l2 + 0.2, oz - od + 0.2, r2 - 0.2, oz, 3.42);
   for (const x of [2.6, 4.7]) m.set('#f4fbff', 3).box(x, 3.3, oz - 2.2, 0.14, 0.08, 3.2, 't');
-  m.set('#dcd6de', 0.32, 0.2).box(m2, -0.6, oz - 0.02, 0.5, 4.1, 0.3).box(m2, 3.3, oz - 0.02, w2, 0.95, 0.3, '');
+  m.set('#dcd6de', 0.32, 0.2)
+    .box(m2, -0.6, oz - 0.02, 0.5, 4.1, 0.3)
+    .box(m2, 3.3, oz - 0.02, w2, 0.95, 0.3, '');
   m.set(C.main, 1.1).box(m2, 3.32, oz + 0.15, w2, 0.09, 0.04, '');
   m.set('#ffffff', 1.15, 0, 1).sign(a.duty, m2, 3.5, oz + 0.135, 5.4);
   // the door that is down, with the bottom rail
@@ -494,13 +543,19 @@ export function buildStation(chain, A) {
   const cx = 2.85;
   for (const e of [-1, 1]) {
     m.set('#e8b020', 0.55, 0.5).box(cx + e * 1.45, 0.14, oz - 2.5, 0.26, 2.9, 0.32);
-    m.set('#3a3846', 0.2, 0.5).box(cx + e * 0.95, 1.42, oz - 2.1, 0.9, 0.1, 0.12, '').box(cx + e * 0.95, 1.42, oz - 2.9, 0.9, 0.1, 0.12, '');
+    m.set('#3a3846', 0.2, 0.5)
+      .box(cx + e * 0.95, 1.42, oz - 2.1, 0.9, 0.1, 0.12, '')
+      .box(cx + e * 0.95, 1.42, oz - 2.9, 0.9, 0.1, 0.12, '');
   }
   m.move(cx, 1.5, oz - 2.5, PI);
   car(m, chain === 'akatsuki' ? 'kagero' : 'suisei', chain === 'akatsuki' ? '#e8e4f0' : '#2a6ac8');
   m.pop();
   // tool chests, drums, a bench with a lamp, tyres on the wall
-  for (const [x, col] of [[0.55, '#c8281c'], [5.05, '#c8281c']]) { // prettier-ignore
+  for (const [x, col] of [
+    [0.55, '#c8281c'],
+    [5.05, '#c8281c'],
+  ]) {
+    // prettier-ignore
     m.set(col, 0.45, 0.6).box(x, 0.14, oz - 3.9, 0.7, 1, 0.5);
     for (let i = 0; i < 4; i++) m.set('#e8e4ec', 0.4, 0.8).box(x, 0.36 + i * 0.2, oz - 3.64, 0.5, 0.03, 0.03, '');
   }
@@ -527,12 +582,18 @@ export function buildStation(chain, A) {
     K.halo(g, x, 1.1, F + 0.35, 2.4, 2.6, i ? '#a8c8ff' : '#ffd8c0', 0.1);
   });
   // a stand of oil cans, a bucket with squeegees, the red box of the fire extinguisher, the air hose
-  for (let y = 0; y < 3; y++) for (let i = 0; i < 4 - y; i++) m.set([C.main, C.second, C.main][y], 0.5, 0.7).cyl(6.35 + (i + y / 2) * 0.27, 0.1 + y * 0.32, F, 0.12, 0.12, 0.3, 9);
+  for (let y = 0; y < 3; y++)
+    for (let i = 0; i < 4 - y; i++)
+      m.set([C.main, C.second, C.main][y], 0.5, 0.7).cyl(6.35 + (i + y / 2) * 0.27, 0.1 + y * 0.32, F, 0.12, 0.12, 0.3, 9);
   m.set('#c8281c', 0.6, 0.5).box(10.6, 0.1, F, 0.6, 0.95, 0.4);
   m.set('#ffffff', 0.8, 0, 1).sign(A.fire, 10.0, 1.35, oz + 0.02, 1.9);
   m.set('#2a5ad8', 0.4, 0.5).cyl(5.75, 0.1, F, 0.17, 0.21, 0.36, 10, false);
-  m.set('#c89a60', 0.3).bar([5.7, 0.2, F], [5.62, 1.35, F - 0.1], 0.03).bar([5.8, 0.2, F], [5.95, 1.3, F - 0.12], 0.03);
-  m.set('#2a2834', 0.2).box(5.62, 1.33, F - 0.1, 0.4, 0.06, 0.05, '').box(5.95, 1.28, F - 0.12, 0.36, 0.06, 0.05, '');
+  m.set('#c89a60', 0.3)
+    .bar([5.7, 0.2, F], [5.62, 1.35, F - 0.1], 0.03)
+    .bar([5.8, 0.2, F], [5.95, 1.3, F - 0.12], 0.03);
+  m.set('#2a2834', 0.2)
+    .box(5.62, 1.33, F - 0.1, 0.4, 0.06, 0.05, '')
+    .box(5.95, 1.28, F - 0.12, 0.36, 0.06, 0.05, '');
   m.set('#e8e4ec', 0.4, 0.5).cyl(8.3, 0.1, F, 0.05, 0.05, 1.2, 6).cyl(8.3, 1.3, F, 0.2, 0.2, 0.12, 12);
   m.set('#e8602a', 0.3, 0.5).tube([[8.3, 1.2, F], [8.5, 0.5, F + 0.05], [8.8, 0.18, F], [9.1, 0.2, F - 0.05]], 0.02, 4); // prettier-ignore
   // light on the ground and in the air
@@ -684,8 +745,12 @@ function bar(c, x, z, w, A, n, deep = 1.7) {
     m.set('#5a3424', 0.12).box(0, 2.7, 0.02, w, 0.55, 0.2, '');
     // the split curtain, two stools, a crate, three lanterns, the board over the door, the sign for whoever drives by
     for (let i = 0; i < 4; i++) K.panel(m, s.noren[i % 2], -1.45 + i * 0.74, 1.72, -0.75 + i * 0.74, 2.5, 0.06, 0.55);
-    if (deep > 1) for (const u of [-1.2, -0.2, 0.9]) m.set('#c8302a', 0.35, 0.4).cyl(u, 0.55, -0.55, 0.17, 0.17, 0.08, 9).set('#8a8494', 0.1).cyl(u, 0, -0.55, 0.03, 0.03, 0.55, 6);
-    m.set('#e8b020', 0.25).box(inner / 2 - 0.4, 0, 0.3, 0.5, 0.32, 0.36).box(inner / 2 - 0.4, 0.33, 0.3, 0.5, 0.32, 0.36);
+    if (deep > 1)
+      for (const u of [-1.2, -0.2, 0.9])
+        m.set('#c8302a', 0.35, 0.4).cyl(u, 0.55, -0.55, 0.17, 0.17, 0.08, 9).set('#8a8494', 0.1).cyl(u, 0, -0.55, 0.03, 0.03, 0.55, 6);
+    m.set('#e8b020', 0.25)
+      .box(inner / 2 - 0.4, 0, 0.3, 0.5, 0.32, 0.36)
+      .box(inner / 2 - 0.4, 0.33, 0.3, 0.5, 0.32, 0.36);
     const k = w > 7 ? 5 : 3;
     for (let i = 0; i < k; i++) {
       const u = -inner / 2 + 0.35 + (i * (inner - 0.7)) / (k - 1);
@@ -740,7 +805,8 @@ export function buildSite(P, A, kind) {
     narrow(m, g, kind.gap[0], -W - 0.15, z, r, A, 0);
     narrow(m, g, W + 1.35, kind.gap[1], z, r, A, 1);
     // the houses on both sides of those lost the front they shared with the ones taken away: they get one of their own
-    for (const [i, [x0, x1]] of (kind.fronts || []).entries()) bar({ m, d: new Mesher(), g, r }, (x0 + x1) / 2, z + 0.22, x1 - x0, A, 2 + i, 0.18);
+    for (const [i, [x0, x1]] of (kind.fronts || []).entries())
+      bar({ m, d: new Mesher(), g, r }, (x0 + x1) / 2, z + 0.22, x1 - x0, A, 2 + i, 0.18);
   }
   return { m, g };
 }
@@ -753,7 +819,17 @@ export function buildCones(P) {
     m.set('#1c1a22', 0.03).box(x, 0.02, -0.75, 0.42, 0.05, 0.42);
     m.set('#ff5a24', 0.34, 0.3).cyl(x, 0.07, -0.75, 0.15, 0.03, 0.66, 10);
     m.set('#f8f4ee', 0.5).cyl(x, 0.33, -0.75, 0.107, 0.077, 0.17, 10, false);
-    if (i) for (let k = 0; k < 6; k++) m.set(k % 2 ? '#1c1a22' : '#f0b820', k % 2 ? 0.05 : 0.4, 0.4).box(x - ((2 * P.L - 1.6) / (n - 1)) * ((k + 0.5) / 6), 0.62, -0.75, (2 * P.L - 1.6) / (n - 1) / 6, 0.05, 0.05, '');
+    if (i)
+      for (let k = 0; k < 6; k++)
+        m.set(k % 2 ? '#1c1a22' : '#f0b820', k % 2 ? 0.05 : 0.4, 0.4).box(
+          x - ((2 * P.L - 1.6) / (n - 1)) * ((k + 0.5) / 6),
+          0.62,
+          -0.75,
+          (2 * P.L - 1.6) / (n - 1) / 6,
+          0.05,
+          0.05,
+          '',
+        );
   }
   return m;
 }
@@ -793,7 +869,10 @@ export function buildCan() {
   const m = new Mesher();
   m.set('#d8281c', 0.4, 0.6).box(0, -0.36, 0, 0.17, 0.34, 0.3, '');
   m.set('#ffd040', 0.5).box(0.088, -0.27, 0, 0.01, 0.13, 0.17, '').box(-0.088, -0.27, 0, 0.01, 0.13, 0.17, '');
-  m.set('#a81c14', 0.3, 0.6).box(0, 0, 0, 0.04, 0.03, 0.24, '').box(0, -0.03, -0.1, 0.04, 0.05, 0.03, '').box(0, -0.03, 0.1, 0.04, 0.05, 0.03, '');
+  m.set('#a81c14', 0.3, 0.6)
+    .box(0, 0, 0, 0.04, 0.03, 0.24, '')
+    .box(0, -0.03, -0.1, 0.04, 0.05, 0.03, '')
+    .box(0, -0.03, 0.1, 0.04, 0.05, 0.03, '');
   m.set('#e8c040', 0.4, 0.8).bar([0, -0.05, 0.13], [0, 0.08, 0.27], 0.035);
   return m;
 }

@@ -1265,7 +1265,7 @@ export class Campaign {
   shoved() {
     const b = this.body,
       c = this.E.S.di === DOWN ? crossAt(this.road, b.s, 40) : null,
-      hide = this.hideouts?.near();
+      hide = this.hideouts?.near() || this.fuel?.near();
     if (hide) return hide(b);
     if (c) return this.walls(c);
     if (this.door.near()) return tower.mouth(b, this.E.S.di === GARAGE);
