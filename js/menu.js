@@ -2309,7 +2309,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
               : e.type === 'duel'
                 ? e.drag
                   ? `Hold the needle in the green, then change gear with ${matchMedia('(hover: none)').matches ? 'Shift' : `${nameOf('hand')} or ${nameOf('up')}`}`
-                  : 'First to the finish wins'
+                  : `First to the finish wins${e.boss ? '. So does wrecking their car' : ''}`
                 : e.type === 'shake'
                   ? `Lose ${e.waves} groups of police. Gold under ${clock(e.times[0])}`
                   : e.type === 'patrol'
