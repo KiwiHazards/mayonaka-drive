@@ -26,6 +26,18 @@ Newest part: lessons and How to play, a clean screen while driving, the race map
   40 s and does not go back. How long a driver by ear needs is as before. `tools/legend.mjs` with other seeds than 1 can fail
   "found in under eight minutes" by chance, on older builds too. Not judged by hand. In `main` since 31 December 2026.
 
+## A damaged car goes wrong like a real one (31 December 2026)
+The owner's words: "get the damage more advanced maybe steering n more realistic things" and "some things shouldn't be completely lethal but rather other issues to the car wtv is realistic".
+- **Your car limps on.** A finished engine or frame, or tyres gone, no longer end the drive. Only another heavy crash (about 12 m/s into a wall) into an engine or frame that is already finished does. Spikes and engine locks never do. Police and rivals are as before.
+- **Steering**: a loose rack with up to a tenth of play, a wheel that sits crooked to the worse side, a bent front wheel that shakes from 50 km/h.
+- **Brakes**: damaged ones get hot in a few seconds of braking, do up to 40 % less, glow, and pull to the worse side. They cool in nine seconds.
+- **Engine**: from 45 % it misfires (a cough from the pipe), from 50 % it loses oil and gets worse on the gas, up to 80 %. **Gearbox**: from 50 % it slips for a moment now and then.
+- **Tyres**: a wheel at 45 % goes flat on the way, up to 80 %, where it runs on its rim. **Bodywork**: torn panels cost some top speed and grip at speed.
+- A line on the screen says each once, the chart's word says what is wrong now (Hot, Brakes, Flat, Oil). Mechanic and How to play say the same.
+- Rules: `live` in js/harm.js. Switches for House rules: `camp.house.blows`, `faults`, `spread`, `wreck`; the standards hold while they are not there.
+- **Guesses, not judged by the owner**: all numbers, and that only a second heavy crash ends it. How it feels at the wheel cannot be judged here.
+- Checked: tools/harm.mjs, physics (sound cars identical), takedown, cups, bays; page/ownharm.js (a car with everything at 85 % still keeps its lane), page/rewind.js ONLY=battered, page/damagechart.js.
+
 ## A wreck ends free driving, and the mechanic (31 December 2026)
 The owner's words: "allow damage to end u in free driving and cause a mechanic repair" and "make the damage n cosmetic stuff repairable in mechanic similar to the other things".
 - **A wreck in free roam ends the drive.** The car rolls 2.2 s, then a truck takes it to the nearest garage. In a chase the police are there first: the fine, and the chase is over.
