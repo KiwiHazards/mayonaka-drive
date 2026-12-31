@@ -60,6 +60,7 @@ ok(!R.cleanRules({ police: 'off' }) && R.cleanRules({ police: 'strict' }).police
 for (const e of EVENTS) ok(counts(e).includes('traffic') === ((e.traffic ?? 0.5) > 0 && !e.drag), `${e.id}: traffic`);
 ok(R.rate({ ...R.STANDARD, ...R.REALISTIC }, R.RACE) > R.rate({ ...R.STANDARD, rivals: 'demon' }, R.RACE), 'realistic pays best');
 const all = { rivals: 'demon', damage: 'show', rewinds: "none", gears: "manual", traffic: "heavy", police: "strict", brakes: "lock", view: "seat", aids: "off" };
+for (const [id, v] of [['handling', 'real'], ['traction', 'off'], ['fuel', 'on']]) if (R.RULES.some(r => r.id === id)) all[id] = v;
 const kept = new Career(fresh(all).toJSON()).state.rules;
 ok(Object.keys(kept).length === Object.keys(all).length && Object.keys(all).every(k => kept[k] === all[k]), 'rules survive a save');
 // ---- what is paid: two careers, one with a rate

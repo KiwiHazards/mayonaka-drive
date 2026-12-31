@@ -47,6 +47,7 @@ import { createMiniRadio, LONG } from './miniradio.js';
 import { createRadioUI } from './radio-ui.js';
 import { rulesOpen } from './rules-ui.js';
 import { RACE } from './rules.js';
+import { hang } from './sway.js';
 import { Quality, apply as applyLevel, MODES } from './quality.js';
 import { createSpeedTest } from './speedtest.js';
 
@@ -85,6 +86,7 @@ const S = {
   ind: 0,
   pitch: 0,
   roll: 0,
+  heave: 0,
   look: 'pixel',
   camp: false,
   yaw: 0,
@@ -316,6 +318,7 @@ function* towerSteps() {
   yield;
   // its shaders are put together by the driver on the side: some time for that before anything is drawn with them
   pipe.r.setRenderTarget((warm.t ||= new THREE.WebGLRenderTarget(4, 4)));
+  pipe.heads.ready(w.group, scene, rig.cam);
   pipe.r.compile(w.group, rig.cam, scene);
   pipe.r.setRenderTarget(null);
   for (let i = 0; i < 40; i++) yield;
@@ -354,6 +357,7 @@ const places = createWorlds({
   warm: (w, o) => warm(w, o),
   compile(w) {
     pipe.r.setRenderTarget((warm.t ||= new THREE.WebGLRenderTarget(4, 4)));
+    pipe.heads.ready(w.group, scene, rig.cam);
     pipe.r.compile(w.group, rig.cam, scene);
     pipe.r.setRenderTarget(null);
   },
@@ -654,8 +658,9 @@ function drive(dt) {
 function poseHero(dt) {
   const p = D.path.at(S.s),
     g = hero.group,
-    bump = calm ? 0 : Math.sin(S.s * 1.7) * Math.sin(S.s * 0.43) * 0.006 * Math.min(1, S.v / 12);
+    bump = calm || S.camp ? 0 : Math.sin(S.s * 1.7) * Math.sin(S.s * 0.43) * 0.006 * Math.min(1, S.v / 12);
   g.position.set(p.x + Math.cos(p.a) * S.lat, p.y + bump + (D.path.tilt ? D.path.tilt(S.s) * S.lat : 0), p.z + Math.sin(p.a) * S.lat);
+  const hung = S.camp ? hang(S.air) : 0; // the wheels hang down before they leave the road (js/sway.js)
   const yaw = S.camp ? S.yaw : Math.atan2(S.vl, Math.max(S.v, 3)) * 1.25;
   g.rotation.order = 'YXZ';
   g.rotation.set(0, -p.a - yaw, 0);
@@ -663,7 +668,7 @@ function poseHero(dt) {
   if (S.camp && S.kerb) g.position.y += S.kerb; // up on the pavement, in a hiding place (js/hideouts-world.js)
   if (S.camp && (S.air || S.nose)) {
     // on the ramp of a raised bridge, or past the end of it (js/leap.js)
-    g.position.y += S.air;
+    g.position.y += S.air - hung;
     g.rotateX(S.nose);
   }
   if (hero.shade) {
@@ -672,6 +677,7 @@ function poseHero(dt) {
   }
   U.uTilt.value = D.path.slope(S.s) * Math.cos(yaw);
   g.userData.roll = S.roll;
+  g.userData.pitch = S.pitch;
   hero.update({
     dt,
     t: S.t,
@@ -685,6 +691,8 @@ function poseHero(dt) {
     rain: S.rain,
     pitch: S.pitch,
     roll: S.roll,
+    heave: S.camp ? S.heave + hung : 0,
+    beam: S.camp ? S.pitch : 0,
     cam: rig.id,
     clock: `${Math.floor(S.clock / 60) % 5}:${String(Math.floor(S.clock) % 60).padStart(2, '0')}`,
     freq: S.camp ? radio.now().freq : Music.TRACKS[P.track].freq,
@@ -698,14 +706,22 @@ function poseHero(dt) {
     pose.siren = (camp.job?.bar || 0) * (S.run ? 1 : 0);
     pose.pitch = S.pitch;
     pose.roll = S.roll;
+    pose.heave = S.heave + hung;
     unit.o.update(pose);
   }
   if (S.camp) camp.replay.pose(g); // records, or poses from the film
   g.updateMatrixWorld(true);
-  if (S.camp) camp.dents.frame(dt);
-  else camp?.dents.clear();
-  U.uHead.value.set(0, 0.62, Math.max(-2.3, hero.specs?.head?.[0][2] ?? -2.3)).applyMatrix4(g.matrixWorld);
-  U.uHeadDir.value.set(0, -0.035, -1).transformDirection(g.matrixWorld);
+  if (S.camp) {
+    camp.dents.frame(dt);
+    camp.sway.frame(dt);
+  } else if (camp) {
+    camp.dents.clear();
+    camp.sway.clear();
+  }
+  const lampZ = Math.max(-2.3, hero.specs?.head?.[0][2] ?? -2.3),
+    nose = S.camp ? S.pitch : 0; // the beams go up and down with it
+  U.uHead.value.set(0, 0.62 - (S.camp ? nose * lampZ - S.heave : 0), lampZ).applyMatrix4(g.matrixWorld);
+  U.uHeadDir.value.set(0, -0.035 + nose, -1).transformDirection(g.matrixWorld);
   const h = !(S.run || S.show) || (S.camp && !camp.blackout.lamps) ? 0 : S.flash > 0 && ((S.flash * 8) | 0) % 2 ? 9 : 2.6; // two quick flashes of high beam
   const eye = S.camp ? h * (1 + 2.6 * camp.blackout.dark) : h; // without street lamps the eye opens up
   U.uHeadCol.value.set(eye, eye * 0.86, eye * 0.62);
@@ -817,7 +833,9 @@ function frame(dt, full) {
           mesh: hero.mirror,
           setup: m => {
             m.position.copy(V3(0, 1.12, 2.0).applyMatrix4(hero.group.matrixWorld));
-            m.lookAt(V3(0, 0.95, 30).applyMatrix4(hero.group.matrixWorld));
+            // it goes with the cabin, gently
+            m.lookAt(V3(0, S.camp ? 0.95 - 13 * S.pitch : 0.95, 30).applyMatrix4(hero.group.matrixWorld));
+            if (S.camp) m.rotateZ(-0.45 * S.roll);
           },
         }
       : null;
@@ -843,6 +861,7 @@ function frame(dt, full) {
     full,
     campaign: S.camp,
     mirror: mirrored(),
+    own: hero.group,
   });
 }
 
@@ -1435,6 +1454,14 @@ function settings() {
     };
   addEventListener('quality-changed', sayBoth);
   sayBoth();
+  const heads = mk('button', { type: 'button', className: 'cm-btn' }),
+    sayHeads = () => (heads.textContent = 'Headlamp shadows: ' + (pipe.heads.on ? 'on' : 'off'));
+  heads.dataset.k = 'heads';
+  heads.onclick = () => {
+    pipe.heads.set(!pipe.heads.on);
+    sayHeads();
+  };
+  sayHeads();
   addEventListener('radio-closed', say); // the panel has the same switch
   el.replaceChildren(
     house,
@@ -1446,6 +1473,7 @@ function settings() {
     fps,
     qual,
     saver,
+    heads,
     scan,
     nights,
     season,
@@ -1693,6 +1721,11 @@ async function buildCampaign(say = () => {}) {
     pipe.r.setRenderTarget(null);
     d.pieces.forEach(p => p.close());
   }
+  // the ring and the cars once more, with the headlamps' shadows (casual mode keeps its own shaders)
+  pipe.r.setRenderTarget(warm.t);
+  for (const w of world.slice(0, DOWN)) if (w) pipe.heads.ready(w.group, scene, rig.cam);
+  for (const o of [hero, ...traffic.map(t => t.o)]) pipe.heads.ready(o.group, scene, rig.cam);
+  pipe.r.setRenderTarget(null);
   say(5 / 6, 'Hanging up the lanterns');
   await tick();
   camp.hideouts.prepare();
@@ -1766,7 +1799,7 @@ function leaveMode() {
   gauges.off();
   guide.off();
   S.run = false;
-  S.v = S.cruise = S.vl = S.pitch = S.roll = S.rush = 0;
+  S.v = S.cruise = S.vl = S.pitch = S.roll = S.heave = S.rush = 0;
   S.lane = null;
   if (P.on) P.stop();
   mini.hide(true);
@@ -2312,7 +2345,7 @@ async function boot(data) {
   bar(0.1, 'Warming up');
   await tick();
   const jp =
-    '挑暖敵衝撃故障漏大破案交通街運転極破却操舵晶液示掟相損傷参奇役欅玄表修容竜脇蒼途鍵雑題鹸圏埼昇梨楔療診降院監補視元七殻氷漁磯腰製越辺便好扱読垣置待異候息浅頂共凍射強景浴温的結渓湖畔縦貯踏奥期髪女梅城屯積草狭緊左俊来椎畑里方頭懸配両延伸害被額以問失応援至解右近仮別変字許開区布庁濠試壁楼蜃築伊土帰清献米鬼説改造魔仏双怨樽睨突竹糸翼般莱蓬貝輝輪鉄鉢鼠並吹杏舞冬由爺遠面封鎖独記録教習我雄式、。〜ぁあぃいぅうぇえぉおかがきぎくぐけげこごさざしじすずせぜそぞただちぢっつづてでとどなにぬねのはばぱひびぴふぶぷへべぺほぼぽまみむめもゃやゅゆょよらりるれろゎわゐゑをんァアィイゥウェエォオカガキギクグケゲコゴサザシジスズセゼソゾタダチヂッツヅテデトドナニヌネノハバパヒビピフブプヘベペホボポマミムメモャヤュユョヨラリルレロヮワヰヱヲンヴヵヶヷヸヹヺ・ー一丁三下不丑中串丸丹主乃也乱予二五井交京人今会価倉倶健備先光入全八公六兵円冴冷処出分切列初制刺刻前劇力動勝北千午半南占印原取口古台司名呑周味咲品員哲唄唐喫営噌四回団囲図国園地堂場塔塗塩士声売夏多夜夢大天太夫央奏奴姫子安定宝室宮宵宿寄富対寿将小局居屋山岸島川工差巳市席帯常平底店度座庫康彗影後心必急恋想意慎戸所手打拍揚摩放整文料新旅日明星映春時曜曲書替最月有朝木本杯東板枝校根桃桜棋森業極楽横樺橋橘機檬檸次歌歓止正武歩歯水永求汐江池決河油泉注洋浜浦海深渋港湘湯湾満源溜滑滞演漬潮瀬灯炉炒点烏焼煎煙煮熟熱燗牡物特状猫玉王珀珈珠理琥琲環生産田男町画番白百盛盤目直看真石碁確社祭禁福秀科穴空立端第筏管篠紅純紫絵絹緑線練美羽老職肉肌胃腐腸舗舟航船色芝花苑英茜茶荒荘華落葉蔵薇薔薫薬藤蘭虫蛸行街衛衣装西見覧観計記設話謡谷豆負貨販貸賊質赤走足路身車転輸辛辰込迎送逆通速運道邪部都酒醤野金鉛銀錨録長門閉間闘陸階際雀雨雪雫雲電青非靴鞄音風飛食飯餃館首馬駅駐高魚鮑鮨鮪鯛鰹鳥麦麺麻黒龍－２４万亭保免具内凪化卓合呉命和器型堀夕外婦家屑属岩嵐嶺帆年広廊弦徒御房技数斗昭晴服末村松柳栗比気汽波流火焙無版留発發神秋税筆粧紳絶翠自菓葵藍虎虹衆術譜貴賞超遊銘限雅霧露靖響須飲飾香鳳鳴鶏鶴巻政磁勤断早稽終角賃連蛍測橙始過給圧警告追加照号商噂師律暁材架洗艇調資騒豪上彩林緒袋軽集検証鷹稲妻付受性能省代沈沢濡起久九事仕住囮圭坂尾峰帳旧昔智桟渡礼筒簿署翔者若誠護郎振総停令跡察峠隧登遥麓幅減少標展望了段折体像基利敗傍溝灰燃用競箱裏伝再守戦言愛信跳躍建旋渦螺同岡巡斉査消紛締闇戻曙十崎机窓境奈季零雷格規載弁当炎燕陽鼓写哀愁激眠迷招頁澪履歴乗換誰颯恩扉スタンプ帳始賞金旅速撮一着勝大将制覇計時直線滑り舞弧華双連街豆腐辻道乗三夜峠月下り峰溝匠更逃影番客闇終電人競集酒頼文賭車二台全蔵整極彩収拾蒐宝遠暁秘密音鏡鬼明超済粁勲向易貿忘群様紙肩重覆関隊疾抜幻側選希吾寺提世仲佃傘奉帽形扇染桐椿民涼燈甘甚笥箪節納肴舎芸蓮釜隅餅駄駒鰻専徐持救進投押蓄拠';
+    '挑暖敵実助衝撃故障漏大破案交通街運転極破却操舵晶液示掟相損傷参奇役欅玄表修容竜脇蒼途鍵雑題鹸圏埼昇梨楔療診降院監補視元七殻氷漁磯腰製越辺便好扱読垣置待異候息浅頂共凍射強景浴温的結渓湖畔縦貯踏奥期髪女梅城屯積草狭緊左俊来椎畑里方頭懸配両延伸害被額以問失応援至解右近仮別変字許開区布庁濠試壁楼蜃築伊土帰清献米鬼説改造魔仏双怨樽睨突竹糸翼般莱蓬貝輝輪鉄鉢鼠並吹杏舞冬由爺遠面封鎖独記録教習我雄式、。〜ぁあぃいぅうぇえぉおかがきぎくぐけげこごさざしじすずせぜそぞただちぢっつづてでとどなにぬねのはばぱひびぴふぶぷへべぺほぼぽまみむめもゃやゅゆょよらりるれろゎわゐゑをんァアィイゥウェエォオカガキギクグケゲコゴサザシジスズセゼソゾタダチヂッツヅテデトドナニヌネノハバパヒビピフブプヘベペホボポマミムメモャヤュユョヨラリルレロヮワヰヱヲンヴヵヶヷヸヹヺ・ー一丁三下不丑中串丸丹主乃也乱予二五井交京人今会価倉倶健備先光入全八公六兵円冴冷処出分切列初制刺刻前劇力動勝北千午半南占印原取口古台司名呑周味咲品員哲唄唐喫営噌四回団囲図国園地堂場塔塗塩士声売夏多夜夢大天太夫央奏奴姫子安定宝室宮宵宿寄富対寿将小局居屋山岸島川工差巳市席帯常平底店度座庫康彗影後心必急恋想意慎戸所手打拍揚摩放整文料新旅日明星映春時曜曲書替最月有朝木本杯東板枝校根桃桜棋森業極楽横樺橋橘機檬檸次歌歓止正武歩歯水永求汐江池決河油泉注洋浜浦海深渋港湘湯湾満源溜滑滞演漬潮瀬灯炉炒点烏焼煎煙煮熟熱燗牡物特状猫玉王珀珈珠理琥琲環生産田男町画番白百盛盤目直看真石碁確社祭禁福秀科穴空立端第筏管篠紅純紫絵絹緑線練美羽老職肉肌胃腐腸舗舟航船色芝花苑英茜茶荒荘華落葉蔵薇薔薫薬藤蘭虫蛸行街衛衣装西見覧観計記設話謡谷豆負貨販貸賊質赤走足路身車転輸辛辰込迎送逆通速運道邪部都酒醤野金鉛銀錨録長門閉間闘陸階際雀雨雪雫雲電青非靴鞄音風飛食飯餃館首馬駅駐高魚鮑鮨鮪鯛鰹鳥麦麺麻黒龍－２４万亭保免具内凪化卓合呉命和器型堀夕外婦家屑属岩嵐嶺帆年広廊弦徒御房技数斗昭晴服末村松柳栗比気汽波流火焙無版留発發神秋税筆粧紳絶翠自菓葵藍虎虹衆術譜貴賞超遊銘限雅霧露靖響須飲飾香鳳鳴鶏鶴巻政磁勤断早稽終角賃連蛍測橙始過給圧警告追加照号商噂師律暁材架洗艇調資騒豪上彩林緒袋軽集検証鷹稲妻付受性能省代沈沢濡起久九事仕住囮圭坂尾峰帳旧昔智桟渡礼筒簿署翔者若誠護郎振総停令跡察峠隧登遥麓幅減少標展望了段折体像基利敗傍溝灰燃用競箱裏伝再守戦言愛信跳躍建旋渦螺同岡巡斉査消紛締闇戻曙十崎机窓境奈季零雷格規載弁当炎燕陽鼓写哀愁激眠迷招頁澪履歴乗換誰颯恩扉スタンプ帳始賞金旅速撮一着勝大将制覇計時直線滑り舞弧華双連街豆腐辻道乗三夜峠月下り峰溝匠更逃影番客闇終電人競集酒頼文賭車二台全蔵整極彩収拾蒐宝遠暁秘密音鏡鬼明超済粁勲向易貿忘群様紙肩重覆関隊疾抜幻側選希吾寺提世仲佃傘奉帽形扇染桐椿民涼燈甘甚笥箪節納肴舎芸蓮釜隅餅駄駒鰻専徐持救進投押蓄拠';
   try {
     await Promise.race([document.fonts.load('16px DotGothic16', jp), new Promise(r => setTimeout(r, 4000))]);
   } catch {}
@@ -2498,7 +2531,9 @@ function shot(o = {}) {
   S.steer = o.steer || 0;
   S.brake = o.brake || 0;
   S.vl = 0;
-  S.pitch = S.roll = 0;
+  S.pitch = o.pitch || 0;
+  S.roll = o.roll || 0;
+  S.heave = o.heave || 0;
   S.ind = o.ind || 0;
   if (o.paint != null) hero.setPaint((S.paint = o.paint));
   const L = D.path.len;
@@ -2551,6 +2586,7 @@ function shot(o = {}) {
       full: true,
       campaign: S.camp,
       mirror: mirrored(),
+      own: hero.group,
     });
   }
   return { url: $('view').toDataURL('image/png'), calls: pipe.calls, tris: pipe.tris, W: pipe.W, H: pipe.H, len: D.path.len };

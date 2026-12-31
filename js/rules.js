@@ -3,6 +3,8 @@
 // The rules change only between events, never in one. Pure data and sums, so Node reads it too; the screen is js/rules-ui.js.
 import { boostFits } from './slideboost.js';
 
+/** Rules whose part of the game is not built yet: neither shown, paid nor saved. Take an id out when its part is there */
+const WAITING = ['handling', 'traction', 'fuel'];
 /** The headings of the screen: [id, English, Japanese] */
 export const GROUPS = [
   ['others', 'The others', '相手と街'],
@@ -184,7 +186,42 @@ export const RULES = [
       ['off', 'Hidden', 10, 'Read the road signs. The full map still opens.'],
     ],
   },
-];
+  {
+    id: 'handling',
+    group: 'car',
+    name: 'Real handling',
+    short: 'Handling',
+    jp: '実走',
+    in: 'everywhere but in drag races',
+    options: [
+      ['normal', 'Standard', 0, 'As the cars have always driven.'],
+      ['real', 'Real', 15, 'Tyres and brakes warm up and fade, weight leans, puddles pull.'],
+    ],
+  },
+  {
+    id: 'traction',
+    group: 'car',
+    name: 'Traction control',
+    short: 'Traction',
+    jp: '空転',
+    in: 'with real handling',
+    options: [
+      ['on', 'On', 0, 'It takes gas away before the wheels spin.'],
+      ['off', 'Off', 5, 'Too much gas spins the wheels.'],
+    ],
+  },
+  {
+    id: 'fuel',
+    group: 'car',
+    name: 'Fuel',
+    jp: '燃料',
+    in: 'on the open road',
+    options: [
+      ['off', 'Always full', 0, 'The tank never runs down.'],
+      ['on', 'Runs down', 5, 'Fill up at a petrol station now and then.'],
+    ],
+  },
+].filter(r => !WAITING.includes(r.id));
 const RULE = Object.fromEntries(RULES.map(r => [r.id, r]));
 export const STANDARD = Object.fromEntries(RULES.map(r => [r.id, r.options.find(o => o[2] === 0)[0]]));
 /** All that is realistic, laid out by one button. Rivals stay as they are: how fast they are is a matter of taste */
@@ -202,9 +239,30 @@ export const REALISTIC = {
   boost: 'off',
   view: 'seat',
   aids: 'off',
+  handling: 'real',
+  traction: 'off',
+  fuel: 'on',
 };
+for (const id of WAITING) delete REALISTIC[id];
 /** Those kept in the save. Slide boost, and police on or off, stay in the browser, where they always were */
-const SAVED = ['rivals', 'traffic', 'police', 'damage', 'blows', 'faults', 'spread', 'wreck', 'rewinds', 'gears', 'brakes', 'view', 'aids'];
+const SAVED = [
+  'rivals',
+  'traffic',
+  'police',
+  'damage',
+  'blows',
+  'faults',
+  'spread',
+  'wreck',
+  'rewinds',
+  'gears',
+  'brakes',
+  'view',
+  'aids',
+  'handling',
+  'traction',
+  'fuel',
+].filter(id => !WAITING.includes(id));
 /** How much faster or slower rivals drive */
 export const PACE = { easy: 0.96, normal: 1, hard: 1.02, demon: 1.04 };
 /** How many cars there are, against the usual number */
@@ -248,6 +306,9 @@ const COUNTS = {
   aids: () => true,
   boost: at => at === 'road' || (at !== 'battle' && boostFits(at)),
   police: at => at === 'road',
+  handling: at => !at.drag,
+  traction: (at, set) => !at.drag && set.handling === 'real',
+  fuel: at => at === 'road',
 };
 /** The rules that count at a place, with what each does: [{id, name, option, says, pct}] */
 export const parts = (set, at) =>
@@ -290,6 +351,16 @@ export class Rules {
   }
   get rewinds() {
     return REWINDS[this.camp.career.state.rules?.rewinds ?? STANDARD.rewinds];
+  }
+  /** Real handling (js/real.js), its traction control, and whether the tank runs down (js/fuel.js) */
+  get real() {
+    return this.camp.career.state.rules?.handling === 'real';
+  }
+  get traction() {
+    return this.camp.career.state.rules?.traction !== 'off';
+  }
+  get fuel() {
+    return this.camp.career.state.rules?.fuel === 'on';
   }
   /** Gears may be changed at any time by their key: that is a hand on the lever, not a rule (campaign.js `manual`) */
   get manual() {

@@ -84,12 +84,14 @@ import { Gymkhana } from './gymkhana.js';
 import { Rewind } from './rewind.js';
 import { Replay } from './replay.js';
 import { Dents } from './dents.js';
+import { Sway } from './sway.js';
 import { Mix } from './mix.js';
 import { createGroove } from './bandleader.js';
 import { Seasons, wetOf } from './seasons.js';
 import { HotRace, band as hotBand } from './hotrace.js';
 import { onThePass } from './passchase.js';
 import { ALL3, Career, CAR_STATS, EVENTS, TRAPS, RIVALS, SHOPS, eventLength, specOf } from './career.js';
+import { Real } from './real.js';
 import { Rules } from './rules.js';
 const ROLL = 2.2, // seconds a wreck rolls on before the event ends: time enough to rewind
   WRECK = 'Your car is wrecked',
@@ -247,7 +249,9 @@ export class Campaign {
     this.slideboost = new SlideBoost(this); // the option: a push out of a long slide
     this.house = new Rules(this); // the house rules: how hard it is and what that pays (js/rules.js)
     this.rewind = new Rewind(this); // hold to go back (js/rewind.js)
+    this.real = new Real(); // real handling, only while the house rule is on (js/real.js)
     this.dents = new Dents(this); // damage you can see, js/dents.js
+    this.sway = new Sway(this); // how bodies move on their springs, js/sway.js
     this.replay = new Replay(this); // film replays of an event, see js/replay.js
     this.takedown = new Takedown(this); // rivals pushed into traffic or a wall, see js/takedown.js
     this.mix = new Mix(E, this); // night buses, lorries and scooters among the traffic (js/mix.js)
@@ -423,6 +427,7 @@ export class Campaign {
     this.body.place(s, lat, v);
     this.gutter.reset();
     this.crest.rest();
+    this.sway.rest();
     this.sync(0);
     rig.snap = true;
     this.police.clear();
@@ -824,6 +829,7 @@ export class Campaign {
     res.rewound = this.rewind.spoiled || this.slideboost.used; // neither run sets a best or a dawn time (career.finish)
     // how far ahead at the line, for the dawn targets of races and duels (dawn.js)
     if (ev.type === 'race' || ev.type === 'duel') res.lead = this.gone - Math.max(...this.rivals.map(r => (r.nicked ? 0 : r.gone)));
+    if (ev.type === 'duel' && this.rivals[0]?.nicked) res.lead = null; // wrecked, not outrun: no dawn target
     if (this.gym) res.gym = this.gym.facts;
     res.ghost = this.ghost.finish(won && !why);
     if (ev.slip) this.slips.finish(won);
@@ -947,8 +953,10 @@ export class Campaign {
         live(this.harm, dt, now, house?.faults ?? 1, house?.spread ?? true);
         if (this.harm.jerk) this.E.rig.shake = Math.max(this.E.rig.shake, Math.abs(this.harm.jerk) * 5);
       }
+      b.real = this.house.real && !this.fast ? this.real : null;
+      b.real?.aids(!this.house.locks, this.house.traction); // anti-lock is the rule for brakes, `locks`
       this.drive(dt, input, env);
-      b.worn = null;
+      b.worn = b.real = null;
     }
     tell(this, dt); // the gutters of the pass
     if (!hold) this.fast?.after(dt);
@@ -1340,8 +1348,6 @@ export class Campaign {
     S.brake = (b.rev ? this.inp.gas > 0.1 : this.inp.brake > 0.1) || this.mode === 'grid' ? 1 : 0;
     S.load = lerp(S.load, this.inp.gas, 1 - Math.exp(-dt * 9));
     S.steer = clamp(b.steer * 0.55 + clamp(b.beta, -0.6, 0.6) * (b.rev ? -1.1 : 1.1), -1, 1);
-    S.pitch = lerp(S.pitch, clamp(b.ax * 0.0036, -0.034, 0.026), 1 - Math.exp(-dt * 6));
-    S.roll = lerp(S.roll, clamp(b.r * b.u * 0.0042, -0.055, 0.055) - this.gutter.lean, 1 - Math.exp(-dt * 6));
     S.ind = 0;
     S.sig = 0;
     S.clock += dt / 4;
@@ -1361,6 +1367,7 @@ export class Campaign {
     this.nosT = clamp((this.nosT || 0) + (b.burning ? dt * 7 : -dt * 3), 0, 1);
     S.nos = this.nosT;
     this.crested(dt);
+    this.sway.step(dt); // S.pitch, S.roll, S.heave
     S.rush = clamp((b.speed - 38) / 45, 0, 1) + this.nosT * 0.85;
     if (dt > 0 && (S.di >= DOWN || this.ramps.on)) this.lastG = null;
     else if (dt > 0) {
@@ -1920,7 +1927,7 @@ export class Campaign {
         lights: true,
         rain: S.rain,
         pitch: 0,
-        roll: clamp(this.curveG(r.g) * r.v * r.v * 0.003, -0.04, 0.04),
+        roll: 0, // and what js/sway.js adds
         indicator: r.haz > 0 || r.down > 0 ? 2 : 0, // both sides
       });
       fx.car(
@@ -2008,6 +2015,7 @@ export class Campaign {
     if (ev.type === 'duel') {
       // first to the finish, nothing else
       const r = this.rivals[0];
+      if (r.harm?.out) return this.end(true, 'Their car is wrecked'); // a boss: js/takedown.js
       if (this.gone >= this.dist || r.done) this.end(this.gone >= r.gone);
       return;
     }

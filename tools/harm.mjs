@@ -1,7 +1,8 @@
 // node tools/harm.mjs : the damage of police cars and racers (js/harm.js) without the game. Where a blow goes, how many it takes, what the
 // damage does to the car, who is out and when, and that it never does more or less than it should over random blows. Exits with 1.
 import { readFileSync } from 'node:fs';
-import { live, BRINK, WORSE, bruise, sap, LEFT, PARTS, whole, health, settle, force, strike, wear, crush, cool, keep, SHRUG, SLAM, ONCE, SPIKES, STOUT, LOCK } from '../js/harm.js';
+import { live, BRINK, WORSE, bruise, sap, LEFT, PARTS, whole, health, settle, force, strike, wear, crush, cool, keep, SHRUG, SLAM, ONCE, SPIKES, STOUT,
+  BOSS, LOCK } from '../js/harm.js';
 
 let bad = 0;
 const ok = (c, what, more = '') => {
@@ -100,6 +101,7 @@ ok(at(1, 0).engine > at(1, 0).frame && at(-1, 0).frame > at(-1, 0).engine && at(
   };
   ok(shoves(1) === 3, 'a police car: shoved into a wall three times and it is out', shoves(1));
   ok(shoves(STOUT) === 5, 'a rival: five takedowns', shoves(STOUT));
+  ok(shoves(BOSS) === 9, 'a boss: nine', shoves(BOSS));
   const n = blows(9, 'player', 1, 0),
     side = blows(9, 'player', 0, 1),
     tail = blows(9, 'player', -1, 0);

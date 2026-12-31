@@ -223,7 +223,7 @@ export class Tandem {
       lights: true,
       rain: S.rain,
       pitch: 0,
-      roll: clamp(k * him.v * him.v * 0.003, -0.05, 0.05),
+      roll: 0,
       indicator: 0,
     });
     fx.car(
