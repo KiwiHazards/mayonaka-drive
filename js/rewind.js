@@ -13,11 +13,13 @@ import { KEPT } from './slideboost.js';
 import { passPose } from './passdrive.js';
 import { NUMS as HOOK } from './gutter.js';
 import { FLIGHT, stand } from './hills.js';
+import { keep as keepHarm } from './harm.js';
+import { rewindFits } from './rules.js';
 
 export const RATE = 10, // frames a second
   SPAN = 8, // seconds kept
   SPEED = 1.5, // seconds taken back for each second held
-  USES = 3; // in an event
+  USES = 3; // in an event, with the standard rules (js/rules.js)
 const WIDTH = 3072, // numbers in a frame: twice what the fullest road needs
   LEAST = 0.25, // a tap that takes back less than this costs nothing
   HOLD = 450, // ms: X on a gamepad is the clutch until it has been held this long
@@ -178,7 +180,7 @@ const BODY = {
   },
   CAMP = {
     pos: ['gone', 'left', 'score'],
-    num: 'time t0 spill goT gonePrev lastG wrong leftT draft place wet nosT scr hitCar dT sT wT fT dA u0 d0 l0 y0'.split(' '),
+    num: 'time t0 wreckT spill goT gonePrev lastG wrong leftT draft place wet nosT scr hitCar dT sT wT fT dA u0 d0 l0 y0'.split(' '),
     bool: ['go0', 'padGo'],
   },
   SCENE = { pos: ['t', 'clock'], num: ['rain', 'tun', 'pitch', 'roll', 'load', 'flash'] },
@@ -199,7 +201,7 @@ const BODY = {
   RIVAL = {
     pos: ['g', 'gone', 'lat', 'v', 's', 'tuck'],
     ang: ['psi'],
-    num: 'to vl think out brake done rpm goal hold jam stun slew sore haz burn steer crashes dir vs slide push shove down spin wary'.split(
+    num: 'to vl think out brake done rpm goal hold jam stun slew sore haz burn steer crashes dir vs slide push shove down spin wary nicked kerbed towed'.split(
       ' ',
     ),
     bool: [],
@@ -380,6 +382,7 @@ export function world(r, camp, rewind) {
   fields(r, camp, CAMP);
   fields(r, S, SCENE);
   r.pick(camp, 'count', COUNT);
+  if (camp.harm) keepHarm(r, camp.harm); // your own
   if (camp.tray) each(r, camp.tray, ['x', 'y', 'hit', 'add', 'pouring']);
   if (camp.gutter) each(r, camp.gutter, HOOK); // the hold on a gutter of the pass
   if (camp.crest) (each(r, camp.crest, FLIGHT), r.bool(camp.crest, 'air')); // over a crest downtown
@@ -406,6 +409,7 @@ export function world(r, camp, rewind) {
     const q = rivals[i];
     fields(r, q, RIVAL);
     r.pick(q, 'road', ROADS);
+    if (q.harm) keepHarm(r, q.harm); // never comes or goes during a race
     if (q.city) fields(r, q.city, STREET);
   }
   camp.hot?.keep(r, fields, BODY); // the police in a race they have joined (js/hotrace.js)
@@ -443,8 +447,7 @@ export function world(r, camp, rewind) {
 }
 
 // ---------------------------------------------------------------- in the game
-const ALLOWED = ['race', 'time', 'drift', 'tofu', 'train'], // kinds of event
-  DRAWS = 1 << 15; // chance numbers remembered: more than eight seconds of the busiest road take
+const DRAWS = 1 << 15; // chance numbers remembered: more than eight seconds of the busiest road take
 
 export class Rewind {
   constructor(camp) {
@@ -478,7 +481,7 @@ export class Rewind {
         }
       };
     };
-    for (const k of ['car', 'sparks', 'dust', 'steam']) aside(camp.E.fx, k);
+    for (const k of ['car', 'sparks', 'dust']) aside(camp.E.fx, k);
     for (const k of ['sfx', 'whoosh', 'horn']) aside(camp.E.P, k);
     this.pose = { dt: 0, speed: 0, brake: 0, t: 0, rain: 0, indicator: 0, steer: 0, lights: true, pitch: 0, roll: 0 };
     this.bankCash = 0;
@@ -543,10 +546,10 @@ export class Rewind {
     }
     if (c.mode !== 'run') return '';
     if (ROAD[c.road]?.far) return 'Not on this road yet'; // nor in an event out there
-    return ALLOWED.includes(ev.type) && !ev.slip && !ev.mail && !ev.drag && !c.job ? null : 'No rewind in this event';
+    return rewindFits(ev) && !c.job ? null : 'No rewind in this event';
   }
   get uses() {
-    return this.camp.mode === 'run' ? USES - this.used : Infinity;
+    return this.camp.mode === 'run' ? Math.max(0, (this.camp.house?.rewinds ?? USES) - this.used) : Infinity;
   }
   /** Whether what is on the tape is still the same drive. Notes the new one */
   same() {

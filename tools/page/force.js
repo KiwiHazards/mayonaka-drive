@@ -112,7 +112,7 @@ if (part === 'tools') {
   hold(0, () => b.lat);
   const c = C.job.cars[0];
   C.job.fresh = 0;
-  Object.assign(c, { nerve: 1, shock: 0, jam: 20, hidden: 5 });
+  Object.assign(c, { jam: 20, hidden: 5 });
   c.join(C.road, b.s + 22, b.lat, 0, 1);
   run(0.05);
   C.job.hud();
@@ -174,6 +174,8 @@ if (part === 'tools') {
   await wait(500);
   ok('the police garage', M.screen === 'force');
   await photo('garage');
+  $('tab-work').click();
+  $('up-engine').click();
   $('buy-engine').click();
   await wait(500);
   ok('it asks first', C.career.state.cash === 5e6 && $('pay'));

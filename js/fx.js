@@ -345,11 +345,11 @@ export function createFx(scene) {
       vec3 w=c+(rt*position.x*1.15+up*position.y)*r; vP=w; vUp=w.y-gy; q=position.xy; vSeed=seed; vAge=age; vKind=kind;
       vec3 sp; vec3 l=lampLight(c+vec3(0,.3,0),vec3(0,1,0),vec3(0,1,0),0.,sp); l=l/(1.+.55*max(l.r,max(l.g,l.b)));
       vec3 tl=vec3(0.); for(int i=0;i<${CARN};i++){ vec3 d=uTailP[i]-c; tl+=uTailC[i]/(1.+dot(d,d)*.55); }
-      vec3 base=kind>1.5?vec3(.30,.22,.17):vec3(.62,.58,.74); vec3 amb=mix(vec3(.11,.10,.19),vec3(.11,.062,.03),uTun);
+      vec3 base=kind>6.5?vec3(.07,.064,.07):kind>5.5?vec3(.3,.285,.33):kind>1.5?vec3(.30,.22,.17):vec3(.62,.58,.74); vec3 amb=mix(vec3(.11,.10,.19),vec3(.11,.062,.03),uTun);
       vec3 hl=headLight(c,vec3(0,1,0))*.25;
       vSh=base*(amb+l*.16)+tl*.45+hl*.5; vLit=base*(amb*1.7+l*.75+vec3(.035,.03,.055))+tl*.3+hl;
       // Slide boost: kinds 3, 4 and 5 are mint, amber and pink, lit from inside so that they read at night and in the rain
-      if(kind>2.5){ vec3 n=kind<3.5?vec3(.16,1.,.62):kind<4.5?vec3(1.,.5,.04):vec3(1.,.12,.55); vSh=n*.42+tl*.15; vLit=n*1.15+tl*.1; }
+      if(kind>2.5&&kind<5.5){ vec3 n=kind<3.5?vec3(.16,1.,.62):kind<4.5?vec3(1.,.5,.04):vec3(1.,.12,.55); vSh=n*.42+tl*.15; vLit=n*1.15+tl*.1; }
       float near=smoothstep(.8,3.2,length(c-cameraPosition));
       vA=aS.z*smoothstep(0.,.06,age)*pow(1.-t,1.35)*near; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`,
       fragmentShader: `precision highp float; varying vec2 q; varying vec3 vP,vLit,vSh; varying float vA,vSeed,vAge,vKind,vUp; ${GLSL}
@@ -1198,22 +1198,39 @@ export function createFx(scene) {
       flash(pos.x, Math.max(0.05 + gy, pos.y), pos.z, Math.min(1, 0.3 + n / 30));
       stepBits(0);
     },
-    /** One slow puff from under the bonnet of a wreck */
-    steam(x, y, z) {
+    /** A puff from a damaged engine at p, in a car going (vx, vz). k: 0 pale and thin to 1 black and thick; a: how much of it (js/dents.js) */
+    fume(p, vx, vz, k, a = 1) {
       const r = Math.random;
       puff(
-        x + r() * 0.5 - 0.25,
-        y,
-        z + r() * 0.5 - 0.25,
-        r() * 0.8 - 0.4,
-        1 + r() * 0.6,
-        r() * 0.8 - 0.4,
-        1.8 + r() * 0.7,
-        0.25,
-        1.1 + r() * 0.5,
-        0.32,
-        0,
+        p.x,
+        p.y,
+        p.z,
+        vx * 0.8 + r() * 0.8 - 0.4,
+        1.5 + r() * 0.9,
+        vz * 0.8 + r() * 0.8 - 0.4,
+        1.2 + r() * 0.5 + k * 0.8,
+        0.28 + 0.12 * k,
+        1 + r() * 0.5 + k * 0.9,
+        (0.38 + 0.42 * k) * a,
+        k > 0.72 ? 7 : k > 0.33 ? 6 : 0, // black, grey, steam
       );
+    },
+    /** A few sparks from a rim on the road. No flash: it goes on for as long as the car rolls */
+    grind(p, vx, vz) {
+      const r = Math.random,
+        gy = low(p.x, p.z);
+      for (let i = 0; i < 2; i++)
+        bit(
+          p.x,
+          Math.max(0.05 + gy, p.y),
+          p.z,
+          vx * (0.4 + 0.3 * r()) + r() * 3 - 1.5,
+          0.6 + r() * 2.2,
+          vz * (0.4 + 0.3 * r()) + r() * 3 - 1.5,
+          0.15 + r() * 0.35,
+          0,
+        );
+      stepBits(0);
     },
     dust(pos, strength = 1) {
       const k = clamp(strength, 0.2, 2.5),

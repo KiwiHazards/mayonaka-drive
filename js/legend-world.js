@@ -9,6 +9,7 @@ import * as L from './legend.js';
 import { EVENTS } from './career.js';
 import { nameOf } from './keys.js';
 import { bust, brows, eyes, mouth, suit } from './faces.js';
+import { pay as byRules } from './rules.js';
 
 const PHASES = ['off', 'out', 'lead', 'home', 'in'],
   SLOTS = 26, // crossings of a chase that rewind keeps
@@ -77,7 +78,11 @@ export function legendRow({ career, button, sound, gps, go, pop, legend }) {
         'div',
         {},
         mk('h3', {}, (l.won ? L.CAR.name : 'A legendary engine') + ' ', jp(L.CAR.jp)),
-        mk('p', { textContent: l.won ? 'You beat it. Its engine and its colour are yours, in the garage.' : L.goal(e.reward.cash) }),
+        mk('p', {
+          textContent: l.won
+            ? 'You beat it. Its engine and its colour are yours, in the garage.'
+            : L.goal(byRules(e.reward.cash, career.payPct(e))),
+        }),
         l.won
           ? null
           : mk('small', {
@@ -231,7 +236,7 @@ export function createLegend(E, camp) {
     E.stage.append(light, ask, line, box);
     return (ui = { light, ask, yes, line, night, words, bar, box });
   }
-  const prize = () => camp.spotOf('tonari').reward.cash;
+  const prize = () => byRules(camp.spotOf('tonari').reward.cash, camp.career.payPct(camp.spotOf('tonari')));
   /** Yes: from now on it can be followed */
   function take() {
     const l = (state().legend ||= {});
@@ -351,6 +356,7 @@ export function createLegend(E, camp) {
     !camp.door.busy &&
     !camp.meet.on &&
     !camp.workshop.on &&
+    !camp.depot.on &&
     !camp.jump.on; // somebody else's car is not yours to follow it in
   function listen() {
     const b = camp.body,

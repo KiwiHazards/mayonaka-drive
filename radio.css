@@ -412,6 +412,10 @@
 }
 
 /* the song list and the switches */
+#radio.own .rd-mhz small,
+#radio.own .rd-heart {
+  display: none; /* there is no station and no song to like */
+}
 #radio .rd-side {
   grid-area: side;
   display: flex;

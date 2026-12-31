@@ -325,10 +325,10 @@ export function createRadioUI(root, { radio, P, volume, play, paused = () => fal
     );
     u.listName = mk('h3');
     u.list = mk('ol', { class: 'rd-songs' });
-    const rocker = (k, name, hint) => {
+    const rocker = (k, name, hint, run = () => radio.set(k, !radio.state[k])) => {
       const b = mk(
         'button',
-        { type: 'button', role: 'switch', class: 'rd-switch', 'data-k': k, onclick: act(() => radio.set(k, !radio.state[k])) },
+        { type: 'button', role: 'switch', class: 'rd-switch', 'data-k': k, onclick: act(run) },
         mk('span', {}, mk('b', { text: name }), mk('small', { text: hint })),
         mk('i', { 'aria-hidden': 'true' }),
       );
@@ -376,6 +376,7 @@ export function createRadioUI(root, { radio, P, volume, play, paused = () => fal
         { class: 'rd-side' },
         u.listName,
         u.list,
+        campaign() && rocker('own', 'My own music', 'From another app: the game plays none', () => radio.own(!radio.state.own)),
         rocker('auto', 'Next song by itself', 'When one has played for a while'),
         rocker('race', 'Race music in events', 'Off: your station stays on'),
         campaign() && rocker('follow', 'Music follows your driving', 'The band answers the car'),
@@ -402,36 +403,38 @@ export function createRadioUI(root, { radio, P, volume, play, paused = () => fal
     if (!open) return;
     const n = radio.now(),
       s = n.station,
+      own = radio.state.own,
       u = ui,
       listId = radio.over || !radio.state.station ? s.id : radio.state.station,
       songs = radio.list(listId);
-    seen = [P.track, P.on, radio.over, listId, radio.state.fav.join()].join('|');
+    seen = [P.track, P.on, radio.over, listId, radio.state.fav.join(), radio.state.own].join('|');
     u.el.style.setProperty('--c', s.colour);
     logo(u.logo.getContext('2d'), s.id);
-    u.freq.textContent = s.freq;
-    u.station.textContent = s.name;
-    u.stationJp.textContent = s.jp;
-    u.line.textContent = s.line;
-    u.title.textContent = n.track.title;
-    u.titleJp.textContent = n.track.jp;
-    u.event.hidden = !radio.over;
+    u.el.classList.toggle('own', own);
+    u.freq.textContent = own ? 'AUX' : s.freq;
+    u.station.textContent = own ? 'My own music' : s.name;
+    u.stationJp.textContent = own ? '外部入力' : s.jp;
+    u.line.textContent = own ? 'Start your songs in their own app.' : s.line;
+    u.title.textContent = own ? 'Game music is off' : n.track.title;
+    u.titleJp.textContent = own ? '' : n.track.jp;
+    u.event.hidden = own || !radio.over;
     u.heart.setAttribute('aria-pressed', n.fav);
     u.play.classList.toggle('on', P.on);
     u.play.querySelector('small').textContent = P.on ? 'Pause' : 'Play';
     for (const [id, p] of u.presets) {
-      p.b.setAttribute('aria-pressed', id === n.preset);
+      p.b.setAttribute('aria-pressed', !own && id === n.preset);
       if (id === FAV) {
         const k = radio.state.fav.length;
         p.count.textContent = k ? k + (k > 1 ? ' songs' : ' song') : 'None yet';
         p.b.classList.toggle('empty', !k);
       }
     }
-    for (const k of ['auto', 'race', 'follow']) u['sw' + k]?.setAttribute('aria-checked', radio.state[k]);
+    for (const k of ['own', 'auto', 'race', 'follow']) u['sw' + k]?.setAttribute('aria-checked', radio.state[k]);
     u.listName.textContent = listId === FAV ? 'Your favourites' : 'On ' + s.name;
     const had = document.activeElement?.dataset?.k;
     u.list.replaceChildren(
       ...songs.map((title, i) => {
-        const here = title === n.track.title,
+        const here = !own && title === n.track.title,
           fav = radio.state.fav.includes(title),
           tr = P.tracks.find(t => t.title === title);
         return mk(
@@ -561,7 +564,7 @@ export function createRadioUI(root, { radio, P, volume, play, paused = () => fal
     if (!open) return;
     frame = requestAnimationFrame(tick);
     const listId = radio.over || !radio.state.station ? radio.now().station.id : radio.state.station;
-    if (seen !== [P.track, P.on, radio.over, listId, radio.state.fav.join()].join('|')) update(); // a song that followed by itself
+    if (seen !== [P.track, P.on, radio.over, listId, radio.state.fav.join(), radio.state.own].join('|')) update(); // a song that followed by itself
     dial();
     meter();
   }

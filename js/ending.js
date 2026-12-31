@@ -212,6 +212,7 @@ export class Ending {
       c.police.state === 'calm' &&
       !c.meet.on &&
       !c.workshop.on &&
+      !c.depot.on &&
       !c.slips.on &&
       !c.finds.busy &&
       !S.photo

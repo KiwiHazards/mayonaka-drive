@@ -70,6 +70,8 @@ const FIXED =
     '.hud-tool',
     '.hud-slide',
     '#testdrive',
+    '.hud-harm.own',
+    '.hud-harm:not(.own)',
     '#hearline',
     '#lesson',
     '#taxi',
@@ -165,6 +167,17 @@ export function createAside({ stage, pops, root }) {
       // a scene at the bar: its words are at the bottom, so the message goes to the top of the picture
       const [, y0] = moved.get(pops) || [0, 0];
       return put(pops, 0, Math.round(12 - (q.t - y0)));
+    }
+    const depot = q && root.querySelector('.cm-screen:not([hidden]) .dp-head');
+    if (depot) {
+      // the police garage: under its bar, over the open part of the room
+      const top = rect(depot, base),
+        info = rect(depot.parentElement.querySelector('.dp-info'), base),
+        from = info && info.r < base.width * 0.7 ? info.r : 0;
+      pops.style.maxWidth = Math.round(base.width - from - 24) + 'px';
+      const z = rect(pops, base),
+        [x0, y0] = moved.get(pops) || [0, 0];
+      return put(pops, Math.round((from + base.width - z.l - z.r) / 2 + x0), Math.round(top.b + 10 - z.t + y0));
     }
     if (!q || !head) return put(pops, 0, 0);
     const open = getComputedStyle(panel).backgroundColor === 'rgba(0, 0, 0, 0)'; // the hub: signs in the street, no panel

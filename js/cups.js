@@ -2,6 +2,7 @@
 // On the road and in the menus: js/cups-ui.js. Tested by tools/cups.mjs and tools/page/cups.js.
 import { CLASSES, RIVALS, specOf } from './career.js';
 import { cityRun } from './runs.js';
+import { pay as byRules } from './rules.js';
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)),
   lerp = (a, b, t) => a + (b - a) * t;
@@ -404,7 +405,7 @@ export function giveUp(state) {
  * A round is over: the only place where points are written, and money at the end of the cup. order: who finished where, or nothing
  * when you left it. Returns what the screens show
  */
-export function settle(state, order) {
+export function settle(state, order, pct = 100) {
   const s = state.cup,
     cup = CUP[s?.id];
   if (!cup) return null;
@@ -420,6 +421,7 @@ export function settle(state, order) {
     drove = s.done.some(o => o.length === 6),
     pay = drove ? prize(state, cup, place) : { cash: 0, fans: 0 },
     was = state.cups?.[cup.id];
+  pay.cash = byRules(pay.cash, pct); // the house rules (js/rules.js)
   delete state.cup;
   state.cash += pay.cash;
   state.fans += pay.fans;

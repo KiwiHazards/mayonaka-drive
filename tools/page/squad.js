@@ -1,7 +1,9 @@
-// node tools/page.mjs OUT page/squad.js [KINDS=[0,1,2,3] LIT=1 LEVEL=0] : the police cars as stills, on the street at night, lamps on or off: from the
-// front, the side and the back. LEVEL 1 to 3 puts the ram bar of the police garage on them.
+// node tools/page.mjs OUT page/squad.js [KINDS=[0,1,2,3] LIT=1 LEVEL=0 FINE=1] : the police cars as stills, on the street at night, lamps on or off: from the
+// front, the side and the back. LEVEL 1 to 3 puts the ram bar of the police garage on them, FINE=1 what
+// they wear in the police garage and on night patrol (js/squad-dress.js).
 const { ramBar } = await import('./js/squad-fast.js').catch(() => ({})),
-  { HULL } = await import('./js/crash.js');
+  { HULL } = await import('./js/crash.js'),
+  { dress } = await import('./js/squad-dress.js').catch(() => ({}));
 const kinds = 'KINDS'.startsWith('[') ? KINDS : [0, 1, 2, 3],
   lit = 'LIT' !== '0',
   level = +'LEVEL' || 0,
@@ -13,7 +15,7 @@ const still = async (free, name) => {
 D.shot({ d: 0, s: 690, car: 'royale', fit: { paint: 0 }, kmh: 0, traffic: [], cam: 'orbit', t: 5 });
 const hero = C.E.hero().group;
 for (const k of kinds) {
-  const o = types[k].make(),
+  const o = 'FINE' === '1' ? dress(types[k].make(), types[k]) : types[k].make(),
     set = o.update,
     [len, , off] = HULL[types[k].name];
   C.E.setLayer(o.group, 1);

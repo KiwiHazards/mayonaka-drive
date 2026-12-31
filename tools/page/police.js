@@ -2,9 +2,11 @@
 // units: the heavy unit, the white bike and what they do together (js/tactics.js), each met, beaten by its weak point and lost to without it
 // (RUNS times each, ONLY=head|bike|roll|corner|drop, SHOT=1 stills). Says BAD when one is not what it should be.
 // The police of js/police.js. notice: what a patrol minds and what it does not. state: caught, escaped, refused, saved, district changes.
+// OWN='show': your own car's damage does nothing to it
 // chase: an automatic driver runs from them at one heat, how often and how fast it gets away. soak: minutes of driving with everything on, looking for
 // cars in walls or in each other, NaN and cars left over.
 window.D_ = D;
+const { whole } = await import('./js/harm.js');
 const N = await import('./js/net.js'),
   { profile } = await import('./js/drive.js'),
   { HEAT } = await import('./js/police.js'),
@@ -36,6 +38,7 @@ if ('SHAKE'.startsWith('zero')) {
 }
 C.enterMode();
 S.run = true;
+if (word('OWN', '')) C.house ? C.house.force?.({ damage: word('OWN', '') }) : (C.house = { damage: word('OWN', '') });
 C.roam();
 C.fit();
 const P = C.police,
@@ -275,6 +278,7 @@ if (what === 'notice') {
   for (let i = 0; i < runs; i++) {
     const di = place === 'city' ? 3 : i % 3;
     C.roam();
+    whole(C.harm); // each chase in a sound car
     C.career.state.cash = 1e6;
     go(di, di === 3 ? 'chuo' : N.RING[di], di === 3 ? 290 + 40 * (i % 4) : 700 + 200 * (i % 4), -2.1, 20);
     const u = P.unit(0);
@@ -572,7 +576,7 @@ if (what === 'notice') {
             v = Math.min(v, b.speed);
             return false;
           }
-          if (on && word('LOG', 0)) out.push(`end: ${P.units.filter(u => u.busy).map(u => `${u.kind} ${u.h.on} out ${u.h.out} spun ${u.h.spun.toFixed(1)} s ${u.h.s.toFixed(0)} l ${u.h.lat.toFixed(1)} hurt ${u.h.hurt.toFixed(0)}`)} dir ${P.T.dir}`);
+          if (on && word('LOG', 0)) out.push(`end: ${P.units.filter(u => u.busy).map(u => `${u.kind} ${u.h.on} out ${u.h.out} spun ${u.h.spun.toFixed(1)} s ${u.h.s.toFixed(0)} l ${u.h.lat.toFixed(1)} frame ${u.h.harm.frame.toFixed(2)} engine ${u.h.harm.engine.toFixed(2)}`)} dir ${P.T.dir}`);
           return on;
         });
         least = Math.min(least, v);

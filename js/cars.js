@@ -3616,6 +3616,7 @@ export function createTraffic() {
       length: def.length,
       width: def.width,
       kmh: def.kmh,
+      shell: def.shell, // the police cars': js/squad-dress.js hangs finer things on it
       /** Glass in the mirrors, indicator and stop lamps: in the campaign, not in casual mode */
       campaign(on) {
         shared?.bg.setDrawRange(0, on ? Infinity : shared.plain);
@@ -3660,6 +3661,8 @@ export function createTraffic() {
         turn();
         return {
           group,
+          /** for js/squad-dress.js: what leans, the wheels, and how bright each kind of lamp is */
+          fine: { car, wheels, glow },
           /** indicator: -1 left, 1 right, 2 hazard lights. siren, flash, pitch, roll: the police (squad.js) */
           update({ dt = 0, speed = 0, brake = 0, t = 0, indicator = 0, siren = 0, flash = 1, pitch = 0, roll: lean = 0 }) {
             roll = (roll + (speed / shared.R) * dt) % (2 * PI);
@@ -4693,6 +4696,7 @@ export {
   both,
   ribbon,
   lathe,
+  panel,
   pad,
   blob,
   limb,

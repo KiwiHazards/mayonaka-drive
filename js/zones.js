@@ -1,6 +1,7 @@
 // Speed zones and drift zones: stretches of road in free roam that judge how you drove through them, three stars each.
 // The data, the rules of one try, the stars, the pay and the save. No DOM and no scene: runs in Node. On the road: zones-world.js.
 import { ROAD, RING } from './net.js';
+import { pay } from './rules.js';
 
 // s0 is the start gate and s1 the far one, in the direction they are driven (s1 < s0: the other way, as down the pass).
 // `to`: the zone turns a corner there, and s1 is counted along that road. Stars: km/h for a speed zone, slide points for a
@@ -100,7 +101,7 @@ export function clean(x) {
   return Object.keys(out).length ? out : null;
 }
 /** A zone has been driven through with this value: keep the best, pay what is new. state: the career's */
-export function settle(state, id, value) {
+export function settle(state, id, value, pct = 100) {
   const z = BY_ID[id],
     v = Math.min(9999999, Math.round(value) || 0),
     old = state.zones?.[id] || 0;
@@ -112,6 +113,8 @@ export function settle(state, id, value) {
   for (let i = starsOf(z, old); i < out.stars; i++) out.cash += PAY[i];
   const after = total(state.zones);
   for (const [n, yen] of BONUS) if (before < n && after >= n) out.bonus += yen;
+  out.cash = pay(out.cash, pct); // the house rules (js/rules.js)
+  out.bonus = pay(out.bonus, pct);
   state.cash += out.cash + out.bonus;
   return out;
 }

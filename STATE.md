@@ -24,7 +24,65 @@ Newest part: lessons and How to play, a clean screen while driving, the race map
   9 and 5). It no longer adds a detour on the second night for somebody who follows closely.
 - **Measured** (Node, automatic followers 15 to 200 m behind): every night ends at the shutter, the bar is over 90 % only for the last 13 to
   40 s and does not go back. How long a driver by ear needs is as before. `tools/legend.mjs` with other seeds than 1 can fail
-  "found in under eight minutes" by chance, on older builds too. Not judged by hand.
+  "found in under eight minutes" by chance, on older builds too. Not judged by hand. In `main` since 31 December 2026.
+
+## House rules and the pay rate (31 December 2026)
+- Asked for by the owner: settings that change how hard the driving is change the money too, plainly shown, with a Japanese touch, and "more locked".
+- Settings, "House rules" (掟): rivals, your damage, rewinds in an event, gears, slide boost, police. Each choice says what it adds or takes;
+  together they make the **pay rate** (歩合), 100% with the standard rules, 45 to 155% in a race. A seal names it: 楽 easy, 並 regular, 辛 hard, 鬼 demon.
+- | Rule | Choices |
+  |---|---|
+  | Rivals | relaxed −25, standard, hard +20, demon +40 (4% slower, 2% and 4% faster) |
+  | Your damage | off −20, chart only −15, full |
+  | Rewinds | three, one +5, none +10 |
+  | Gears | automatic, manual +5 |
+  | Slide boost | on −10, off |
+  | Police | off −20, on (open road only) |
+- A rule counts only where it matters: a time trial pays nothing for harder rivals. It is money only, never fans, medals or bests.
+- Seen on the event's card (with what it is made of), under the race line and beside the money when it is not 100%, and on the results.
+- "More locked" was read as: laid out first, in force only once sealed, and not to be changed in an event, battle, chase, cup, taxi ride or
+  borrowed car. The gears key works at any time; going to automatic in an event loses the 5. **This reading is a guess.**
+- Pink slips keep their rivals as they are: a car is at stake. Drag races and tandems have rivals of their own and do not count either.
+- With the standard rules every event pays and drives as before (events compared with the older build, casual mode 0.0). Two changes for old
+  players: whoever has slide boost on now earns 10% less with it, whoever has the police off 20% less on the open road. Manual gears are now remembered.
+- An automatic driver under relaxed, standard, hard, demon: won the duel street2 by 341, 233, 211, 76 m on average; places in street3 1 1 1 1, 1 1 1 1, 3 2 2 1, 1 2 2 2.
+- **The damage rule sets `camp.house.damage`.** What it does to the car is in js/harm.js and js/campaign.js, see "Damage counts on your own car". Both were tested together. A wreck in a cup's round
+  is last there (1 point), and rivals do not take a wreck in front for a win.
+- Not judged by a person: whether the figures are fair, and how the demon rivals feel.
+
+## Damage you can see (31 December 2026)
+- On police cars, runaways, rivals who can be damaged and the player's own car, from the same `harm` as the chart: js/dents.js.
+- **Engine**: smoke from under the bonnet from 25 % damage, pale, then grey, then black. It comes from the back of a mid- or rear-engined car.
+  Thinner for your own car, thinnest from the seat, so that you can see the road. It replaces the few puffs there were before.
+- **Bodywork and frame**: the struck end or side is pushed in and creased, paint down to the metal, the lamp at that corner goes out. A bent
+  frame leaves the body crooked on its wheels.
+- **Wheels**: a damaged one leans and wobbles; past 80 % the tyre is gone, that corner sits low and the rim throws sparks.
+- Whole again when the damage is: at the garage, at events, after a rewind. Also when "Your damage" is switched off in the house rules. A film shows the damage of each moment.
+- Looks only. Casual mode: 0.0 difference to the build before; a sound car: 0 pixels. No new draw calls.
+- Not shown: loose or missing panels, broken windows. Not judged: feel and frame rate on a real machine.
+
+## The police garage in 3D
+- A place of its own instead of a list: cars on a turntable with the others in their bays, tools on a lit stand, upgrades on a bench, the ram bar on the car's nose. Opened from the card of a night patrol, and from the Garage screen.
+- Tabs Cars, Tools and Upgrades. Drag to turn the car, "Lights" for the siren lamps, arrow keys and Enter. Pressing the chosen card again takes the car or puts the tool in the boot.
+- Police cars have finer models there and when you drive one on a night patrol. The police in traffic are as before.
+- Prices, ranks, what opens when and how the cars drive did not change. Casual mode: 0.0 difference to the build before.
+- Measured: 103 draw calls a frame, nothing left on the card after four visits, nothing over anything else at four screen sizes.
+- Not judged: frame rate and feel on a real machine. In `main`, and so on the website, since 31 December 2026.
+
+## Damage charts and health bars (31 December 2026, second version)
+- A line drawing from above of the police car or racer you have just hit (left edge), and one of **your own car** when it takes a blow
+  (right edge, over the speed): engine, frame, four sides of the body, four wheels. Each goes from quiet green through yellow and orange
+  to red, and is an empty broken line when it is gone. js/damagechart.js, js/damageplan.js, damagechart.css.
+- **Over the cars themselves** a bar of 38 by 4 px (30 by 3 on a phone) with what is left of them, when they take damage, whoever did it.
+  It lies under every other piece of the HUD and is not drawn beyond 90 m.
+- **All of it goes by itself 4.5 s after the last blow**, faded out, and does not come back for old damage. Asked for by the owner: 4 to 5
+  seconds, small enough not to distract.
+- On a desktop a chart has four short bars beside the drawing (engine, frame, body, wheels); on a phone the drawing, the name and one bar.
+  Every car has its own outline, axles and engine place. The police have theirs in js/damageplan.js.
+- **It only shows.** It reads `harm` on a police car, a runaway or a rival, and `camp.harm` for the player's car (shape at the top of
+  js/damagechart.js). Both come from the health system (js/harm.js), and so do
+  `PARTS` and `health` of js/damageplan.js. In `main`, and so on the website, since 31 December 2026.
+- Nobody has judged it while driving.
 
 ## Quick upgrades in the garage
 - On top of the Tune screen, "Quick upgrade" (おすすめ), js/upgrades.js. Up to three buttons, each with the rating it leads to:
@@ -62,6 +120,71 @@ Newest part: lessons and How to play, a clean screen while driving, the race map
 - No jobs from the bar, police, helicopter, dealer, garage, meet or barn find, as at the other far places. Rewind is off there, as on the other far roads.
 - Measured (headless): at most 297 draw calls and 697k triangles in traffic; nothing left on the card after leaving.
 - Mended on the way: a far place's thinner lists (js/lod.js) kept what stood in a slip road's covered bend, so at a lower picture quality a house could stand in it.
+
+## Real health for police cars and racers
+The owner's order of 30 December 2026: real health in place of the old ways to stop a car. js/harm.js, pure. The chart that draws it is a separate part.
+- **Ten parts**, each 0 (whole) to 1 (gone): engine, frame, front, rear, left, right and four wheels. A blow goes to where it lands. Bodywork that is gone
+  lets more through to what lies behind it.
+- **What it does**: a bad engine has no power and smokes, a bent frame wanders and grips less, a bad wheel drags the car to its side, all of it costs speed.
+- **Out** when the engine or the frame is gone, or two wheels. Damage stays: nothing mends in a chase or a race.
+- **What causes it**: your blows most, then walls, traffic, a police car that rams you, colleagues least. A shove that is meant and ends in a wall or a car does 0.9
+  of a blow whatever its speed. Spikes cut all four wheels, an engine lock hurts the engine, something that falls on a car finishes it.
+- **Police**: a unit takes two good shoves now, one before. The heavy unit takes a third of every blow. The white bike still gives up at a touch.
+- **Night patrols**: the runaways' "nerve" is gone. They stop when their car is wrecked, or when you hold them boxed in for three seconds. Following alone does nothing.
+- **Races and highway battles**: a rival you hit is damaged, slower, and after two or three takedowns wrecked: he rolls to the kerb and is out (60 fans). In a battle
+  that is your win. His own crashes with traffic do not hurt him.
+- **Your own car** (`camp.harm`): the same ten parts from walls, traffic, police, rivals, spikes and an engine lock. See "Damage counts" below.
+  Whole again at the start and end of an event, on a visit to the garage, after an arrest and with another car. Not saved. Nothing counts in a borrowed car.
+- Rewind gives it back to the last digit. Casual mode is untouched (0.0 in 18 frames).
+- **Guesses the owner should judge**: bosses, duels, pink slips, rematches and tandems cannot be damaged; two shoves for a police car; following
+  alone does nothing on a patrol; a wrecked battle rival is a win. The two of the bar's jobs with a story car (the limousine, Shota) stay as they were.
+
+| Automatic driver, average | Before | Now |
+|---|---|---|
+| Free roam chases, 80 a side: got away / caught | 30 / 38 | 33 / 31 |
+| Hot pursuit races, 30: podiums | 17 | 17 |
+| Chase down the pass, 20: caught | 4 | 1 |
+| Night patrols 1 to 4, 40: won | 27 | 33 |
+| Lone runaways, 40: won | 32 | 27 (34 in another 40) |
+| Joining a pursuit race, 30 before, 12 now: won | 28 | 11 |
+
+- That driver only follows and never rams on purpose. A person who rams will find patrols quicker than these numbers say. Not judged by a person: feel, sound.
+- Three of about 80 hot pursuit races never ended, none of 42 on the old build: two lorries wait side by side for a road block and the automatic driver stays behind them. You can go round.
+- `page/cityrace.js PART=rules` fails one row (`tonari drove back`), as it did before this part.
+- Checked: check.sh quick, casual, physics identical; Node harm, takedown, patrol, force, hotrace, rewind, chase, wanted, messages, history, hideouts, slips, lot, shadow, cups; in the
+  game patrol (rules, tools, drive), force, chase (flow, fit), police (units, state, chase), takedown (rules, duels, races), pursuitrace, passchase, passpolice, battle, openrace, jobs, hideouts (falls), rewind exact.
+- Not run: soaks, touch, the tests of the places, stills.
+
+## Damage counts on your own car, and everybody is tougher
+The owner's word of 31 December 2026, after playing the part above (its numbers are the older ones, these hold).
+- **Your own car slows and pulls as parts break** (`Body.worn` in js/drive.js): a bad engine has less power and nitro, a bent frame less grip, a bad wheel drags and pulls to
+  its side. A whole car drives exactly as before.
+- **A wreck ends the event**: engine or frame gone, or two wheels. The car rolls 2.2 s without its engine, in which a rewind saves it, then the event is over with no place.
+  In a highway battle a wreck loses the battle, in a race for pink slips the race. No single crash does it: four at full speed, about eleven at 12 m/s.
+- **Free roam never wrecks you.** No part goes past 0.7, the car limps on, and any garage puts it right. So does the fine after an arrest. Blows there count 0.4, because the police
+  ram again and again. In the police car on a night patrol they count half: ramming is its work.
+- **The player may turn it back**: `camp.house.damage` is 'full', 'show' (only drawn) or 'off'. The setting, its screen and what it does to the pay: js/rules.js.
+
+| How much it takes | Before | Now |
+|---|---|---|
+| A police car, shoved into a wall or a car | 2 | 3 |
+| A rival in a race or a battle, takedowns | 2 to 3 | 5 |
+
+| Automatic driver, average | Before | Now |
+|---|---|---|
+| Free roam chases: got away / caught | 33 / 31 | 56 / 73 (83 / 54 with damage only shown) |
+| Night patrols 1 to 4, 40: won | 33 | 36 |
+| Lone runaways: won | 61 of 80 | 45 of 62 |
+| Joining a pursuit race, 12: won | 11 | 11 |
+| Chase down the pass, 26: caught, without drains and with them | not driven so | 8 and 0 |
+
+- All 77 events driven by a clumsy driver who hits something about every 14 seconds: wrecked in 8 of them. Measured before the last numbers for patrols and free roam.
+- A chase is somewhat harder than before, because your own damage slows you. The lone runaways' `grit` went up to make up for the tougher cars.
+- A chase whose player had just left downtown for a road without crossings could stop the game (`reinforce` in js/police.js). Put right.
+- **Guesses the owner should judge**: every number above; no wreck in free roam; an arrest mends the car; no place after a wreck. Not judged by a person: how the pull and the loss of power feel.
+- Checked: check.sh quick, casual 0.0, physics identical; Node harm, takedown, patrol, force, hotrace, rewind, chase; in the game ownharm, police (units, state, chase), patrol (rules, tools,
+  drive), takedown (rules, races), pursuitrace rules, passchase, battle rules, rewind exact for pursuit, pursuit5 and passchase.
+- Not run: touch, stills, soaks, the hot pursuit races' podiums again, the cups' balance.
 
 ## Hills downtown (task 45, part B)
 - Four of the eight streets have hills, js/hills.js. Chuo-dori, Showa-dori, Harumi-dori and Sotobori-dori stay flat.
@@ -637,7 +760,7 @@ Not run on the joined build: soaks, touch, the police, patrol and slip road test
 ## A chase you can hear and see (task 54 part A)
 - **One place that knows what happened.** `camp.police.wire` (js/chase.js, pure): a chase tells its story as plain events (`KINDS`: start, wave, seen, lost, found, heat, join, knock, crash, out, block, through, spikes, flat, missed, heli, tool, boxed, caught, away, warn, calm, duty, runner, end, tick). Written to from police.js, pursuit.js, tools.js and patrol.js. Between chases only `warn`, `calm` and `end` get through. `order(log)` is the grammar a test can hold a story against. Listeners draw no chance and change nothing of the drive.
 - **The police radio** (js/police-radio.js, js/police-lines.js, js/chase-ui.js): one green line at a time, three seconds, a breath between, never two. A road block, being caught and getting away cut in; small talk older than 2.5 s is dropped. 174 lines in their own file, chosen by counting, never by chance. Words come from what is true: colour and model of the car you sit in (lot cars, found cars and the three legends too), road and compass direction, speed, heat, which unit, the distance to a road block (to 50 m). The `radio` effect clicks with each, at 0.22. On a night patrol HQ talks to you instead. Settings: "Police radio: on/off" (kept on the device, `mayonaka.policeradio`).
-- **A unit that has had enough.** A police car put out now slews across the lane, half its lamp bar goes dark and the other half keeps turning, sparks at the blow, smoke as before, and it stands there until the chase ends. In free roam too: a shove that is meant (the rule js/takedown.js has: wheel held into it) that ends in a wall or traffic within two seconds puts a unit out for the rest of that chase. Heat rises by the 14 points a wreck always gave. Cars that come later are no slower.
+- **A unit that has had enough.** A police car put out now slews across the lane, half its lamp bar goes dark and the other half keeps turning, sparks at the blow, smoke as before, and it stands there until the chase ends. In free roam too: a shove that is meant (the rule js/takedown.js has: wheel held into it) that ends in a wall or traffic within two seconds puts a unit out for the rest of that chase (now the second one does: see Real health). Heat rises by the 14 points a wreck always gave. Cars that come later are no slower.
 - **The slow shot for the police.** The takedown's 1.2 s at a third speed, only in a calm moment, never within 15 s of the last: for a unit put out, for a road block passed clean through its gap, and, from in front looking back, for the moment a free-roam chase is lost. Off with reduced motion and with the slow shot switched off.
 - **A look behind.** No mirror strip: measured, it costs too much (below). The key there was (`rear`) stays, and on a phone a finger held on the Heat box looks behind ("Hold: look behind" stands in the box).
 - **The report.** After a free-roam chase you got away from, a card at the left for nine seconds: time, top speed, units put out, road blocks passed, spikes missed, cost to the city 被害額, heat reached. Caught: the same rows on the "Pulled over" screen. The best of each is `state.chase` (only once there is one) and stands in Records. No pay beyond what `HEAT` paid. A "Shake them" keeps its own result screen and counts for nothing here.
@@ -948,6 +1071,12 @@ Not checked by a person:
 Asked for by the owner: change songs in the middle of a race. With a keyboard, in the campaign: comma and full stop (printed < and >) go back and skip, M plays or pauses, N and B change station, at any time on the road. A small radio slides in beside the minimap for 3.6 s and leaves by itself; I shows it for 6 s, I again opens the whole radio, which pauses the game. Its buttons work by mouse and never take the focus. The keys go by place on the keyboard, so they work with Shift (nitro) held.
 While race music plays, a skip goes on from the player's own song, and that choice stays when the same event is started again. Phones and casual mode are as they were. `tools/page/miniradio.js` passes at 1280x720, 960x540 and 844x480. Not judged by a person: whether 3.6 s is the right time.
 
+## My own music (31 December 2026, in `main`)
+Asked for by the owner, who has no developer account for a music service: a switch in the radio, "My own music". The game then plays no music anywhere in the campaign (races, garage, bar, ending) while the player's songs come from another app; engine, tyres and effects stay. Kept in `mayonaka.radio` as `own`, off by default. Play, a skip, a station or a song in the radio brings the game's music back. Casual mode knows nothing of it.
+- `P.hush(on)` in js/music.js. On a phone it also sets `navigator.audioSession.type = 'ambient'`, so that both may sound at once. **Not tried on a real iPhone**: headless Chromium has no such setting.
+- Mended on the way, campaign only: a skip or another station while the radio was paused said it was playing but was silent (`P.start` must come before `P.tune`). Casual mode's previous and next still do that, because casual must not change.
+- Checked: tools/radio.mjs; tools/page/ownmusic.js at 1280x720, 390x844 and 844x390 (loudness measured).
+
 ## Radio (task 41)
 - Campaign only. A car stereo of the 1980s: Radio in the deck, a tap on the deck's display, or key I. The game stands still behind it, like behind a menu. `CASUAL_RADIO` in js/radio.js switches it on in casual mode too; casual keeps its deck, sound and three tunes.
 - Five stations, three songs each: Blue Hour 76.5, Night Desk 78.2, Neon City 80.0, Komorebi Kissa 84.7, Wangan Express 86.9. Nine new tunes in js/tunes.js, in the campaign form (sections S).
@@ -1075,7 +1204,7 @@ once, limps and gathers himself for 3.5 s. It counts when he hits within two sec
 the wheel held at least 0.6 into his side with 1.5 m/s of sideways speed, or the gas into his tail at 5 m/s more than his.
 Round a corner downtown there is no side push. Worth 30 + 10 x chapter fans (rewind takes them back) and 0.6 s of nitro,
 with 150 fans more at the third. A rival who has been taken down keeps away from you. Never bosses (gen, kaoru, emi, tetsuya,
-sayo), duels, pink slips, rematches, tandems, drag races, jobs or free roam. Police only in Shake them.
+sayo), duels, pink slips, rematches, tandems, drag races, jobs or free roam. Police only in Shake them. Since then a takedown also damages the car for good: see Real health.
 
 The slow shot: 1.2 s by the clock at a third speed from a camera beside him, the car steering itself. It waits for a calm
 moment (up to 1.2 s), is left out if there is none, is never closer than 15 s to the last one, and the brake or handbrake

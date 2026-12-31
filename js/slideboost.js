@@ -18,6 +18,11 @@ const IN = 0.12, // the push comes on over this long, and leaves over OUT
 export const KEPT = { num: ['charge', 'off', 'clean', 'left', 'level', 'sliding'] };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
+/** The events it works in */
+export const boostFits = ev =>
+  (ev.type === 'race' || ev.type === 'drift') &&
+  !(ev.lead || ev.slip || ev.mail || ev.shadow || ev.drag || (ev.late && !ev.open && !ev.season));
+
 export class SlideBoost {
   constructor(camp) {
     this.camp = camp;
@@ -55,10 +60,7 @@ export class SlideBoost {
       ev = c.ev;
     if (c.mode === 'roam') return !c.battle.on && !c.battle.shut && c.police.state !== 'warn' && c.police.state !== 'chase';
     if (c.mode !== 'run' || !ev || c.job) return false;
-    return (
-      (ev.type === 'race' || ev.type === 'drift') &&
-      !(ev.lead || ev.slip || ev.mail || ev.shadow || ev.drag || (ev.late && !ev.open && !ev.season))
-    );
+    return boostFits(ev);
   }
   /** Steps stored by sliding: 0 to 3 */
   get ready() {

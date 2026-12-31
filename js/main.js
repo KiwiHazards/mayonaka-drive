@@ -5,6 +5,7 @@ import { Pipeline, skyDome, rainField, tyreSpray, seasonField } from './render.j
 import { ORDER as SEASON_ORDER, SEASONS, noSeason, aside } from './seasons.js';
 import { Rig, CAMS } from './cams.js';
 import { createTraffic } from './cars.js';
+import { dress } from './squad-dress.js';
 import { ramBar } from './squad-fast.js';
 import { HEAVY } from './tactics.js';
 import { HULL } from './crash.js';
@@ -43,6 +44,8 @@ import { createRadio, CASUAL_RADIO, CASUAL_TUNES, keyOf } from './radio.js';
 import * as keys from './keys.js';
 import { createMiniRadio, LONG } from './miniradio.js';
 import { createRadioUI } from './radio-ui.js';
+import { rulesOpen } from './rules-ui.js';
+import { RACE } from './rules.js';
 import { Quality, apply as applyLevel, MODES } from './quality.js';
 import { createSpeedTest } from './speedtest.js';
 
@@ -164,7 +167,8 @@ function squadHero(kind, seat = kind ? 'suisei' : 'royale', bar = 0) {
   }
   if (kind == null) return;
   const h = useCar(seat, { paint: 0 }, {}),
-    o = ((garage.units ||= [])[kind] ||= types.squad()[kind].make()),
+    type = types.squad()[kind],
+    o = ((garage.units ||= [])[kind] ||= dress(type.make(), type)),
     own = new THREE.Group();
   for (const c of [...h.group.children]) if (c !== spray) own.add(c);
   o.group.position.set(0, 0, 0);
@@ -177,7 +181,7 @@ function squadHero(kind, seat = kind ? 'suisei' : 'royale', bar = 0) {
   }
   if (bar && kind !== HEAVY) {
     // the heavy unit has one of its own
-    const [len, , off = 0] = HULL[types.squad()[kind].name];
+    const [len, , off = 0] = HULL[type.name];
     o.group.add((o.bar = ramBar(bar)));
     o.bar.position.z = -len / 2 - off - 0.03;
   }
@@ -395,7 +399,7 @@ function enter(i, road = i === DOWN ? 'hibiya' : i === PASS ? 'pass' : i === GAR
 const best = [],
   ahead = new THREE.Vector3();
 /** A place with its own camera, lamps and floor, if we are in one */
-const indoors = () => (camp?.meet.on ? camp.meet : camp?.workshop.on ? camp.workshop : null);
+const indoors = () => (camp?.meet.on ? camp.meet : camp?.workshop.on ? camp.workshop : camp?.depot.on ? camp.depot : null);
 function pickLights() {
   if (indoors()) return indoors().lamps();
   // the nearest dozen lamps, fading in at the edge so none pops
@@ -676,7 +680,7 @@ function poseHero(dt) {
     steer: S.steer,
     brake: S.brake,
     indicator: S.sig ? Math.sign(S.sig) : Math.abs(S.ind) > 0.25 ? Math.sign(S.ind) : 0,
-    lights: (S.run || S.show) && !camp?.workshop.on && !(S.camp && !camp.blackout.lamps), // off in the shop, so pop-up lamps are down
+    lights: (S.run || S.show) && !camp?.workshop.on && !camp?.depot.on && !(S.camp && !camp.blackout.lamps), // off in the shop, so pop-up lamps are down
     rain: S.rain,
     pitch: S.pitch,
     roll: S.roll,
@@ -697,6 +701,8 @@ function poseHero(dt) {
   }
   if (S.camp) camp.replay.pose(g); // records, or poses from the film
   g.updateMatrixWorld(true);
+  if (S.camp) camp.dents.frame(dt);
+  else camp?.dents.clear();
   U.uHead.value.set(0, 0.62, Math.max(-2.3, hero.specs?.head?.[0][2] ?? -2.3)).applyMatrix4(g.matrixWorld);
   U.uHeadDir.value.set(0, -0.035, -1).transformDirection(g.matrixWorld);
   const h = !(S.run || S.show) || (S.camp && !camp.blackout.lamps) ? 0 : S.flash > 0 && ((S.flash * 8) | 0) % 2 ? 9 : 2.6; // two quick flashes of high beam
@@ -845,6 +851,7 @@ function start() {
   S.cruise = calm ? 12 : 20;
   document.body.classList.add('driving');
   vol();
+  P.hush(false); // the start screen may have had the player's own music on
   P.start();
 }
 const toast = s => {
@@ -883,6 +890,7 @@ const doRain = () => {
     save();
   };
 const tune = d => {
+    if (S.camp && !P.on) play(); // first: a tune put on while the music is off stays silent
     if (S.camp || CASUAL_RADIO) radio.station(d);
     else P.tune(((P.track < CASUAL_TUNES ? P.track : 0) + d + CASUAL_TUNES) % CASUAL_TUNES);
     if (!P.on) {
@@ -890,7 +898,7 @@ const tune = d => {
       P.start();
     }
   },
-  play = () => (P.on ? P.stop() : (vol(), P.start()));
+  play = () => (P.on ? P.stop() : (vol(), S.camp && radio.state.own ? radio.own(false) : P.start()));
 const photo = on => {
   S.photo = on;
   document.body.classList.toggle('photo', on);
@@ -997,9 +1005,11 @@ function makeCampaign(saved) {
       squadHero,
       buildCar,
       squad: () => types.squad(),
+      renderer: () => pipe.r,
       haulers: () => types.night(),
       setLayer,
       hero: () => hero,
+      badge: () => unit?.o, // the police car worn over it
       /** A screen of the menu, with the keys let go */
       screen: (name, arg) => {
         for (const k in held) held[k] = false;
@@ -1106,6 +1116,7 @@ function makeCampaign(saved) {
     actions: {
       covered: () => radioUI.isOpen, // the radio panel counts as a menu
       school: () => camp.school,
+      house: () => camp.house,
       jumped: () => camp.jump.on,
       listen: () => camp.legend.call(),
       written: () => camp.written(),
@@ -1168,6 +1179,13 @@ function makeCampaign(saved) {
         else fade(out); // the night comes back unseen
       },
       focus: (what, level) => camp.workshop.focus(what, level),
+      /** The police garage (js/depot.js): gone into the first time its screen is drawn, then told what to show */
+      depot: o => {
+        if (menu.screen !== 'force') return;
+        if (camp.mode !== 'show' || camp.showing !== 'police') showroom('police');
+        camp.depot.show(o);
+      },
+      depotPhoto: key => camp.depot.photo(key),
       paintKit: () => ({ THREE, hero: () => hero, camera: rig.cam, canvas: $('view') }),
       preview: (id, look, parts) => {
         if (camp.mode !== 'show') {
@@ -1175,7 +1193,7 @@ function makeCampaign(saved) {
             return;
           if (menu.screen === 'setup' && (camp.mode !== 'roam' || camp.battle.on)) return; // a setup may be changed in the middle of a race
           showroom(menu.screen);
-        } else if (menu.screen === 'dealer' ? camp.showing !== 'dealer' : camp.showing === 'dealer') showroom(menu.screen);
+        } else if (menu.screen === 'dealer' ? camp.showing !== 'dealer' : camp.showing !== 'garage') showroom(menu.screen);
         useCar(id, look || camp.career.state.cars[id]?.look || {}, camp.career.worn(id, parts || camp.career.state.cars[id]?.parts));
       },
       previewEnd: () => {
@@ -1238,27 +1256,35 @@ function settings() {
       e.append(...c);
       return e;
     },
-    gear = mk('button', { type: 'button', className: 'cm-btn' }),
-    law = mk('button', { type: 'button', className: 'cm-btn' }),
+    // how hard it is and what that pays, gears, slide boost and police with it: js/rules-ui.js
+    house = mk('button', {
+      type: 'button',
+      className: 'cm-btn cm-primary',
+      onclick: () => {
+        rulesOpen();
+        menu.go('rules');
+      },
+    }),
     wipe = mk('button', { type: 'button', className: 'cm-btn', textContent: 'Start the campaign over' }),
     band = mk('button', { type: 'button', className: 'cm-btn' }),
     shot = mk('button', { type: 'button', className: 'cm-btn' }),
     seen = mk('button', { type: 'button', className: 'cm-btn' }),
     scan = mk('button', { type: 'button', className: 'cm-btn' });
+  const sayHouse = () => (house.textContent = `House rules: pay rate ${camp.house.rate(RACE)}%`);
+  house.dataset.k = 'rules';
+  sayHouse();
+  addEventListener('rules-changed', () => {
+    sayHouse();
+    save(); // the police switch is kept with these settings
+  });
   const say = () => {
     const td = camp.takedown;
     scan.textContent = camp.chase.radio ? 'Police radio: on' : 'Police radio: off';
     seen.textContent = camp.career.state.legend?.show ? 'Show sounds: on' : 'Show sounds: off';
     shot.textContent = 'Takedown slow shot: ' + (td.calm ? 'off, reduced motion' : td.shots ? 'on' : 'off');
     band.textContent = radio.state.follow ? 'Music follows your driving: on' : 'Music follows your driving: off';
-    gear.textContent = camp.manual ? `Gears: manual, ${keys.nameOf('down')} and ${keys.nameOf('up')}` : 'Gears: automatic';
-    law.textContent = camp.police.on ? 'Police: on' : 'Police: off';
   };
   say();
-  gear.onclick = () => {
-    camp.manual = !camp.manual;
-    say();
-  };
   band.onclick = () => {
     radio.set('follow', !radio.state.follow);
     say();
@@ -1277,11 +1303,6 @@ function settings() {
   };
   scan.onclick = () => {
     camp.chase.set(!camp.chase.radio);
-    say();
-  };
-  law.onclick = () => {
-    camp.police.on = !camp.police.on;
-    save();
     say();
   };
   let sure = 0;
@@ -1372,18 +1393,6 @@ function settings() {
     sayNights();
   };
   sayNights();
-  const boost = mk('button', { type: 'button', className: 'cm-btn' }),
-    sayBoost = () => (boost.textContent = 'Slide boost: ' + (camp.slideboost.on ? 'on' : 'off'));
-  boost.dataset.k = 'slideboost';
-  boost.onclick = () => {
-    camp.slideboost.choose(!camp.slideboost.on);
-    sayBoost();
-  };
-  sayBoost();
-  const boostNote = mk('p', {
-    className: 'cm-note',
-    textContent: 'Hold a slide, then straighten up for a short push. Mint, amber, pink smoke: small, medium, large.',
-  });
   const qual = mk('button', { type: 'button', className: 'cm-btn', onclick: nextQuality }),
     saver = mk('button', { type: 'button', className: 'cm-btn', onclick: flipSaver }),
     sayBoth = () => {
@@ -1393,27 +1402,7 @@ function settings() {
   addEventListener('quality-changed', sayBoth);
   sayBoth();
   addEventListener('radio-closed', say); // the panel has the same switch
-  el.replaceChildren(
-    ...thumbs.rows(mk),
-    how,
-    keyb,
-    acc,
-    fps,
-    qual,
-    saver,
-    gear,
-    law,
-    scan,
-    nights,
-    season,
-    band,
-    boost,
-    boostNote,
-    shot,
-    seen,
-    dl,
-    wipe,
-  );
+  el.replaceChildren(house, ...thumbs.rows(mk), how, keyb, acc, fps, qual, saver, scan, nights, season, band, shot, seen, dl, wipe);
 }
 /** The car stands on the street outside the shop while you choose */
 const SHOW = {
@@ -1424,7 +1413,7 @@ const SHOW = {
 function showroom(kind) {
   const at = camp.stop?.road && camp.stop.kind === kind ? camp.stop : null, // stopped at a shop downtown
     p = at ? { di: at.di, road: at.road, s: at.s, lat: -5.4 } : SHOW[kind] || SHOW.garage;
-  camp.showing = kind === 'dealer' ? kind : 'garage';
+  camp.showing = kind === 'dealer' || kind === 'police' ? kind : 'garage';
   spareCars = 3;
   if (camp.mode === 'roam') camp.ret = { di: S.di, road: S.road, s: S.s, lat: camp.body.lat, psi: at ? camp.body.psi : 0 };
   camp.clearRivals();
@@ -1434,18 +1423,20 @@ function showroom(kind) {
   camp.nights.sync(); // tonight's sky goes before the workshop puts up its own
   fx.clearMarkers();
   camp.workshop.leave();
+  camp.depot.leave();
   if (camp.showing === 'garage') camp.workshop.enter();
+  else if (camp.showing === 'police') camp.depot.enter();
   else {
     camp.put(p.di, p.s, p.lat, 0, p.road);
     if (at) camp.clearTraffic(60);
   }
-  document.body.classList.toggle('inshop', camp.workshop.on);
+  document.body.classList.toggle('inshop', camp.workshop.on || camp.depot.on);
   S.wantRain = false;
   if (camp.camWas == null) camp.camWas = rig.i;
   rig.set(CAMS.findIndex(c => c.id === 'orbit'));
   rig.drag.x = 1.5;
   rig.drag.zoom = 1.08;
-  if (at && !camp.workshop.on) Object.assign(rig.drag, { x: 0.95, t: 8 }); // side on, the shop behind the car, before it turns
+  if (at && !camp.workshop.on && !camp.depot.on) Object.assign(rig.drag, { x: 0.95, t: 8 }); // side on, the shop behind the car, before it turns
   rig.shift = innerWidth > 760 ? -0.38 : 0;
   rig.lift = innerWidth > 760 ? 0 : -0.56;
   if (innerWidth <= 760) rig.drag.zoom = 1.5;
@@ -1455,6 +1446,7 @@ const leaveShow = () => {
   spareCars = 0;
   camp.meet.leave();
   camp.workshop.leave();
+  camp.depot.leave();
   document.body.classList.remove('inshop');
   rig.shift = rig.lift = 0;
   if (camp.camWas != null) {
@@ -1541,7 +1533,7 @@ function speedBlocked() {
   if (camp.slips.on) return 'Finish the pink slip race first.';
   if (camp.cup.on) return 'Finish the round first.';
   if (camp.meet.on) return 'Leave the car meet first.';
-  if (camp.workshop.on) return 'Leave the workshop first.';
+  if (camp.workshop.on || camp.depot.on) return 'Leave the garage first.';
   if (camp.mode === 'show') return 'Leave the shop first.';
   if (camp.battle.on) return 'Finish the battle first.';
   if (camp.mode !== 'roam') return 'Finish the event first.';
@@ -1631,6 +1623,14 @@ async function buildCampaign(say = () => {}) {
   }
   places.prime();
   lighten();
+  {
+    // the shader of a damaged police car, put together now and not in the first crash (js/dents.js)
+    const o = types.squad()[0].make();
+    camp.dents.ready(o);
+    pipe.r.setRenderTarget((warm.t ||= new THREE.WebGLRenderTarget(4, 4)));
+    pipe.r.compile(o.group, rig.cam, scene);
+    pipe.r.setRenderTarget(null);
+  }
   say(5 / 6, 'Hanging up the lanterns');
   await tick();
   camp.hideouts.prepare();
@@ -1801,14 +1801,14 @@ function ui(now) {
     x.style.setProperty('--p', i === S.di ? pr : 0);
     x.setAttribute('aria-current', i === S.di);
   });
-  const key = [S.di, S.road, tun, P.track, P.on, S.wantRain, S.paint, S.look, S.photo, S.camp].join();
+  const key = [S.di, S.road, tun, P.track, P.on, P.quiet, S.wantRain, S.paint, S.look, S.photo, S.camp].join();
   if (key === ui.k) return;
   ui.k = key;
   const here = S.di >= DOWN ? ROAD[S.road] : null;
   $('place').textContent = tun ? 'トンネル' : here ? here.jp : D.def.jp;
   $('street').textContent = tun ? 'Tunnel' : here ? here.name : D.def.road;
-  $('tune').textContent = tr.title;
-  $('tunejp').textContent = `FM ${S.camp ? radio.now().freq : tr.freq}  ${tr.jp}`;
+  $('tune').textContent = P.quiet ? 'My own music' : tr.title;
+  $('tunejp').textContent = P.quiet ? 'AUX  外部入力' : `FM ${S.camp ? radio.now().freq : tr.freq}  ${tr.jp}`;
   $('play').classList.toggle('on', P.on);
   $('play').setAttribute('aria-label', P.on ? 'Pause music' : 'Play music');
   $('rain').setAttribute('aria-pressed', S.wantRain);
@@ -1830,6 +1830,7 @@ try {
 } catch {} // no storage in this frame
 const radio = createRadio({ P, tracks: Music.TRACKS, store: stored });
 P.tracks = Music.TRACKS;
+P.hush(radio.state.own);
 P.turn = n => radio.turn(n);
 const radioUI = createRadioUI(document.body, {
   radio,
@@ -1869,8 +1870,8 @@ const laptop = matchMedia('(hover: hover)'),
     P,
     run: {
       song: d => {
-        radio.skip(d);
         if (!P.on) play();
+        radio.skip(d);
       },
       play: () => play(),
       open: () => openRadio(),
@@ -1882,8 +1883,8 @@ const radioKey = (e, k) => {
   const song = keyOf(e);
   if (song) {
     if (e.repeat) return true;
+    if (!P.on) play(); // before the song, as in tune()
     radio.skip(song === 'next' ? 1 : -1);
-    if (!P.on) play();
     mini.show(undefined, song);
   } else if (k === 'play' || k === 'stationNext' || k === 'stationPrev') {
     if (e.repeat) return true;
@@ -2237,6 +2238,7 @@ const whose = () => {
 // the start screen opens into the campaign under its flash
 addEventListener('intro-go', () => {
   vol();
+  P.hush(radio.state.own);
   P.start(); // in the press itself, or a phone keeps it silent
 });
 addEventListener('intro-cut', startCampaign);
@@ -2245,7 +2247,7 @@ async function boot(data) {
   bar(0.1, 'Warming up');
   await tick();
   const jp =
-    '参奇役欅玄表修容竜脇蒼途鍵雑題鹸圏埼昇梨楔療診降院監補視元七殻氷漁磯腰製越辺便好扱読垣置待異候息浅頂共凍射強景浴温的結渓湖畔縦貯踏奥期髪女梅城屯積草狭緊左俊来椎畑里方頭懸配両延伸害被額以問失応援至解右近仮別変字許開区布庁濠試壁楼蜃築伊土帰清献米鬼説改造魔仏双怨樽睨突竹糸翼般莱蓬貝輝輪鉄鉢鼠並吹杏舞冬由爺遠面封鎖独記録教習我雄式、。〜ぁあぃいぅうぇえぉおかがきぎくぐけげこごさざしじすずせぜそぞただちぢっつづてでとどなにぬねのはばぱひびぴふぶぷへべぺほぼぽまみむめもゃやゅゆょよらりるれろゎわゐゑをんァアィイゥウェエォオカガキギクグケゲコゴサザシジスズセゼソゾタダチヂッツヅテデトドナニヌネノハバパヒビピフブプヘベペホボポマミムメモャヤュユョヨラリルレロヮワヰヱヲンヴヵヶヷヸヹヺ・ー一丁三下不丑中串丸丹主乃也乱予二五井交京人今会価倉倶健備先光入全八公六兵円冴冷処出分切列初制刺刻前劇力動勝北千午半南占印原取口古台司名呑周味咲品員哲唄唐喫営噌四回団囲図国園地堂場塔塗塩士声売夏多夜夢大天太夫央奏奴姫子安定宝室宮宵宿寄富対寿将小局居屋山岸島川工差巳市席帯常平底店度座庫康彗影後心必急恋想意慎戸所手打拍揚摩放整文料新旅日明星映春時曜曲書替最月有朝木本杯東板枝校根桃桜棋森業極楽横樺橋橘機檬檸次歌歓止正武歩歯水永求汐江池決河油泉注洋浜浦海深渋港湘湯湾満源溜滑滞演漬潮瀬灯炉炒点烏焼煎煙煮熟熱燗牡物特状猫玉王珀珈珠理琥琲環生産田男町画番白百盛盤目直看真石碁確社祭禁福秀科穴空立端第筏管篠紅純紫絵絹緑線練美羽老職肉肌胃腐腸舗舟航船色芝花苑英茜茶荒荘華落葉蔵薇薔薫薬藤蘭虫蛸行街衛衣装西見覧観計記設話謡谷豆負貨販貸賊質赤走足路身車転輸辛辰込迎送逆通速運道邪部都酒醤野金鉛銀錨録長門閉間闘陸階際雀雨雪雫雲電青非靴鞄音風飛食飯餃館首馬駅駐高魚鮑鮨鮪鯛鰹鳥麦麺麻黒龍－２４万亭保免具内凪化卓合呉命和器型堀夕外婦家屑属岩嵐嶺帆年広廊弦徒御房技数斗昭晴服末村松柳栗比気汽波流火焙無版留発發神秋税筆粧紳絶翠自菓葵藍虎虹衆術譜貴賞超遊銘限雅霧露靖響須飲飾香鳳鳴鶏鶴巻政磁勤断早稽終角賃連蛍測橙始過給圧警告追加照号商噂師律暁材架洗艇調資騒豪上彩林緒袋軽集検証鷹稲妻付受性能省代沈沢濡起久九事仕住囮圭坂尾峰帳旧昔智桟渡礼筒簿署翔者若誠護郎振総停令跡察峠隧登遥麓幅減少標展望了段折体像基利敗傍溝灰燃用競箱裏伝再守戦言愛信跳躍建旋渦螺同岡巡斉査消紛締闇戻曙十崎机窓境奈季零雷格規載弁当炎燕陽鼓写哀愁激眠迷招頁澪履歴乗換誰颯恩扉スタンプ帳始賞金旅速撮一着勝大将制覇計時直線滑り舞弧華双連街豆腐辻道乗三夜峠月下り峰溝匠更逃影番客闇終電人競集酒頼文賭車二台全蔵整極彩収拾蒐宝遠暁秘密音鏡鬼明超済粁勲向易貿忘群様紙肩重覆関隊疾抜幻側選希吾寺提世仲佃傘奉帽形扇染桐椿民涼燈甘甚笥箪節納肴舎芸蓮釜隅餅駄駒鰻';
+    '掟相損傷参奇役欅玄表修容竜脇蒼途鍵雑題鹸圏埼昇梨楔療診降院監補視元七殻氷漁磯腰製越辺便好扱読垣置待異候息浅頂共凍射強景浴温的結渓湖畔縦貯踏奥期髪女梅城屯積草狭緊左俊来椎畑里方頭懸配両延伸害被額以問失応援至解右近仮別変字許開区布庁濠試壁楼蜃築伊土帰清献米鬼説改造魔仏双怨樽睨突竹糸翼般莱蓬貝輝輪鉄鉢鼠並吹杏舞冬由爺遠面封鎖独記録教習我雄式、。〜ぁあぃいぅうぇえぉおかがきぎくぐけげこごさざしじすずせぜそぞただちぢっつづてでとどなにぬねのはばぱひびぴふぶぷへべぺほぼぽまみむめもゃやゅゆょよらりるれろゎわゐゑをんァアィイゥウェエォオカガキギクグケゲコゴサザシジスズセゼソゾタダチヂッツヅテデトドナニヌネノハバパヒビピフブプヘベペホボポマミムメモャヤュユョヨラリルレロヮワヰヱヲンヴヵヶヷヸヹヺ・ー一丁三下不丑中串丸丹主乃也乱予二五井交京人今会価倉倶健備先光入全八公六兵円冴冷処出分切列初制刺刻前劇力動勝北千午半南占印原取口古台司名呑周味咲品員哲唄唐喫営噌四回団囲図国園地堂場塔塗塩士声売夏多夜夢大天太夫央奏奴姫子安定宝室宮宵宿寄富対寿将小局居屋山岸島川工差巳市席帯常平底店度座庫康彗影後心必急恋想意慎戸所手打拍揚摩放整文料新旅日明星映春時曜曲書替最月有朝木本杯東板枝校根桃桜棋森業極楽横樺橋橘機檬檸次歌歓止正武歩歯水永求汐江池決河油泉注洋浜浦海深渋港湘湯湾満源溜滑滞演漬潮瀬灯炉炒点烏焼煎煙煮熟熱燗牡物特状猫玉王珀珈珠理琥琲環生産田男町画番白百盛盤目直看真石碁確社祭禁福秀科穴空立端第筏管篠紅純紫絵絹緑線練美羽老職肉肌胃腐腸舗舟航船色芝花苑英茜茶荒荘華落葉蔵薇薔薫薬藤蘭虫蛸行街衛衣装西見覧観計記設話謡谷豆負貨販貸賊質赤走足路身車転輸辛辰込迎送逆通速運道邪部都酒醤野金鉛銀錨録長門閉間闘陸階際雀雨雪雫雲電青非靴鞄音風飛食飯餃館首馬駅駐高魚鮑鮨鮪鯛鰹鳥麦麺麻黒龍－２４万亭保免具内凪化卓合呉命和器型堀夕外婦家屑属岩嵐嶺帆年広廊弦徒御房技数斗昭晴服末村松柳栗比気汽波流火焙無版留発發神秋税筆粧紳絶翠自菓葵藍虎虹衆術譜貴賞超遊銘限雅霧露靖響須飲飾香鳳鳴鶏鶴巻政磁勤断早稽終角賃連蛍測橙始過給圧警告追加照号商噂師律暁材架洗艇調資騒豪上彩林緒袋軽集検証鷹稲妻付受性能省代沈沢濡起久九事仕住囮圭坂尾峰帳旧昔智桟渡礼筒簿署翔者若誠護郎振総停令跡察峠隧登遥麓幅減少標展望了段折体像基利敗傍溝灰燃用競箱裏伝再守戦言愛信跳躍建旋渦螺同岡巡斉査消紛締闇戻曙十崎机窓境奈季零雷格規載弁当炎燕陽鼓写哀愁激眠迷招頁澪履歴乗換誰颯恩扉スタンプ帳始賞金旅速撮一着勝大将制覇計時直線滑り舞弧華双連街豆腐辻道乗三夜峠月下り峰溝匠更逃影番客闇終電人競集酒頼文賭車二台全蔵整極彩収拾蒐宝遠暁秘密音鏡鬼明超済粁勲向易貿忘群様紙肩重覆関隊疾抜幻側選希吾寺提世仲佃傘奉帽形扇染桐椿民涼燈甘甚笥箪節納肴舎芸蓮釜隅餅駄駒鰻専徐持救進投押蓄拠';
   try {
     await Promise.race([document.fonts.load('16px DotGothic16', jp), new Promise(r => setTimeout(r, 4000))]);
   } catch {}

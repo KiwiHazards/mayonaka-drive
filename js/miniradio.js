@@ -59,15 +59,16 @@ export function createMiniRadio(stage, { radio, P, run }) {
   }
   function write() {
     const n = radio.now(),
-      k = [P.track, P.on].join();
+      own = radio.state.own,
+      k = [P.track, P.on, own].join();
     if (k === seen) return;
     seen = k;
     el.style.setProperty('--c', n.station.colour);
     logo(u.logo.getContext('2d'), n.station.id);
-    u.title.textContent = n.track.title;
-    u.title.classList.toggle('long', n.track.title.length > 22);
-    u.freq.textContent = n.station.freq;
-    u.station.textContent = P.on ? n.station.name : 'Paused';
+    u.title.textContent = own ? 'My own music' : n.track.title;
+    u.title.classList.toggle('long', !own && n.track.title.length > 22);
+    u.freq.textContent = own ? 'AUX' : n.station.freq;
+    u.station.textContent = own ? 'Game music off' : P.on ? n.station.name : 'Paused';
     el.classList.toggle('playing', P.on);
   }
   /** A thin strip of the lit dial: a mark for each station, and the needle on its way to this one */

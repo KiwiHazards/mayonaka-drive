@@ -141,6 +141,8 @@ if (part === 'drive') {
     ev = EVENTS.find(e => e.id === id),
     res = [],
     stuck = [];
+  // another strength of them, to try: GRIT=0.6 (how much of a blow gets through)
+  if (+word('GRIT', 0)) (ev.raid || ev).grit = +word('GRIT', 0);
   for (let n = 0; n < runs; n++) {
     begin(id);
     const each = ev.duty === 'call' ? responder() : ev.duty ? ringer() : (hunter(), null);
@@ -149,7 +151,8 @@ if (part === 'drive') {
     pops.length = 0;
     const long = word('LONG', '');
     if (long) ev.times = ev.times.map(() => +long); // how long it really takes
-    let trace = [],
+    let bad = 0,
+      trace = [],
       mark = '';
     const legs = [],
       at = { road: '', s: 0, t: 0 };
@@ -159,10 +162,10 @@ if (part === 'drive') {
       for (const c of live()) {
         const t = c.speed < 0.6 && c.gap > 12 ? (still.get(c) || 0) + 1 / 60 : 0;
         still.set(c, t);
-        if (!c.it && t > 0 && t < 6 && Math.floor(t * 2) !== Math.floor((t - 1 / 60) * 2)) (c.log ||= []).push(`${c.s.toFixed(1)}/${c.lat.toFixed(1)} psi ${c.psi.toFixed(2)} v${c.speed.toFixed(1)} me ${c.gap.toFixed(0)}${c.sees ? 'S' : ''} slow ${c.slow.toFixed(1)} n ${c.nerve.toFixed(2)}`);
+        if (!c.it && t > 0 && t < 6 && Math.floor(t * 2) !== Math.floor((t - 1 / 60) * 2)) (c.log ||= []).push(`${c.s.toFixed(1)}/${c.lat.toFixed(1)} psi ${c.psi.toFixed(2)} v${c.speed.toFixed(1)} me ${c.gap.toFixed(0)}${c.sees ? 'S' : ''} slow ${c.slow.toFixed(1)} frame ${c.harm.frame.toFixed(2)} engine ${c.harm.engine.toFixed(2)}`);
         if (t === 0) c.log = null;
         if (!c.it && Math.abs(t - 6) < 0.01) stuck.push((word('LOG', 0) ? (c.log || []).join(' | ') + '\n' : '') + `run ${n} ${c.name} ${c.road} ${c.s.toFixed(0)}/${c.lat.toFixed(1)} psi ${c.psi.toFixed(2)} to ${c.flee?.road} ${c.flee?.s.toFixed(0)}`);
-        if (!Number.isFinite(c.s + c.lat + (c.it ? c.it.v + c.it.nerve : c.u + c.nerve))) stuck.push('NaN');
+        if (!Number.isFinite(c.s + c.lat + (c.it ? c.it.v : c.u))) bad ||= stuck.push(`NaN in run ${n} at ${C.time.toFixed(2)} s: ${JSON.stringify({ name: c.name, road: c.road, s: c.s, lat: c.lat, u: c.u, w: c.w, r: c.r, psi: c.psi, v: c.it?.v, hit: c.hit, harm: c.harm })}`);
       }
       if (b.speed < 0.6 && C.mode === 'run') calls.me = (calls.me || 0) + 1 / 60;
       // eight seconds within ten metres: who else is there
@@ -245,6 +248,7 @@ if (part === 'shots') {
     await new Promise(r => setTimeout(r, 700));
     await photo(`force-${size}`);
     M.close();
+    C.depot.leave(); // the game leaves it by itself when a menu is left by its buttons
   }
   const go = (id, sec, stop) => {
     begin(id);
@@ -416,11 +420,17 @@ if (part === 'tools' || part === 'rules') {
       ok('nobody left on the road', !C.hostiles.some(c => c.on) && !P.units.some(u => u.busy) && !C.job);
     }
     ok('your car book is untouched', JSON.stringify(C.career.state.book || null) === book);
-    // stop them all, by their nerves
+    // stop them all: his engine gives up
     begin('patrol1');
     C.read = still;
-    C.job.cars[0].nerve = 0.001;
-    C.job.cars[0].shock = 0.1;
+    {
+      const { wear, health } = await import('./js/harm.js'),
+        { harm } = C.job.cars[0];
+      wear(harm, 'engine', 0.6);
+      run(1);
+      ok('damaged, slower, still away', C.mode === 'run' && Math.abs(health(harm) - 0.4) < 0.01 && harm.pull < 0.7 && !C.job.cars[0].out);
+      wear(harm, 'engine', 1);
+    }
     run(6, () => C.mode === 'done');
     ok('won', C.mode === 'done' && C.job.stopped === 1);
     run(4, () => !C.result);

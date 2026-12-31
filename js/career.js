@@ -37,6 +37,7 @@ import * as shadow from './shadow.js';
 import * as legend from './legend.js';
 import * as myths from './myths.js';
 import * as lot from './lot.js';
+import * as rules from './rules.js';
 
 export const CAR_STATS = lot.firstStats(); // each car's row is in its own file (js/cars, read by js/carlist.js)
 export const CAR_IDS = Object.keys(CAR_STATS);
@@ -208,6 +209,8 @@ const bars = (s, past = false) => ({
   brakes: clamp((s.brake - 0.7) / (past ? 1.45 : 1), 0, 1),
   weight: clamp(s.mass / 1600, 0, 1),
 });
+/** The same bars for any spec, a police car's too */
+export const barsOf = spec => bars(spec);
 /** The badge and bars of a car that is not one of yours */
 export const ratingFor = (id, parts = {}) => ratingOf(id, parts);
 export const barsFor = (id, parts = {}) => bars(specOf(id, parts));
@@ -1804,7 +1807,7 @@ EVENTS.push(
     {
       from: {
         who: { name: 'Sergeant Okabe', jp: '岡部巡査部長' },
-        before: 'Half my officers are ill and you know every corner. One night only. Stay on his bumper until he gives up.',
+        before: 'Half my officers are ill and you know every corner. One night only. Hit his car or box him in until he stops.',
         after: 'He says he is sorry. They always do. The car goes back where you found it.',
       },
     },
@@ -3247,7 +3250,7 @@ EVENTS.push(
   ),
 );
 // The second pack for the police side, medals of which count for your rank (js/force.js). late and beside, as above. duty:
-//   lone  one runaway in a fast car, on the ring, to the last tunnel before the next prefecture (`out`). grit: how little you wear them down
+//   lone  one runaway in a fast car, on the ring, to the last tunnel before the next prefecture (`out`). grit: how much of a blow gets through to them (js/harm.js)
 //   call  no runaway: be there in time, lamps on (js/patrol.js)
 //   join  a pursuit race from the other side (js/patrolrace.js): target is how many you stop for bronze, silver and gold
 const DUTY = (chapter, id, spot, data, name, jp, blurb, traffic, cash, fans, [before, after], more) =>
@@ -3268,7 +3271,7 @@ EVENTS.push(
     2,
     'lone1',
     'pc1',
-    LONE(1, 7700, 'raiden', ['jammer'], [65, 110, 270], 0.6, 'Saitama', '埼玉'),
+    LONE(1, 7700, 'raiden', ['jammer'], [65, 110, 270], 0.8, 'Saitama', '埼玉'),
     'The last tunnel',
     '最後のトンネル',
     "One big V8, once round the ring, then north. After the tunnel they are somebody else's.",
@@ -3300,7 +3303,7 @@ EVENTS.push(
     3,
     'lone2',
     'pc2',
-    LONE(1, 9380, 'inazuma', ['jammer', 'pulse'], [60, 100, 300], 0.45, 'Yamanashi', '山梨'),
+    LONE(1, 9380, 'inazuma', ['jammer', 'pulse'], [60, 100, 300], 0.9, 'Yamanashi', '山梨'),
     'No signal',
     '圏外',
     'They jam the radio, the map and me. You will have to look out of the window.',
@@ -3334,7 +3337,7 @@ EVENTS.push(
     'pc5',
     JOIN(0, 9600, [2, 3, 5], ['kirara', 'momo', 'kagero', 'tsubame', 'royale'], {
       own: 0.84,
-      grit: 0.36,
+      grit: 0.85,
       heat: 2,
       blocks: [
         { at: 2790, side: 0 },
@@ -3357,7 +3360,7 @@ EVENTS.push(
     4,
     'lone3',
     'pc3',
-    LONE(1, 12180, 'falkner', ['pulse', 'jammer'], [95, 150, 320], 0.45, 'Saitama', '埼玉'),
+    LONE(1, 12180, 'falkner', ['pulse', 'jammer'], [95, 150, 320], 0.85, 'Saitama', '埼玉'),
     'Twice round',
     '二周目',
     'The tail of that car goes light when they lift. They have been round once already to look at you.',
@@ -3391,7 +3394,7 @@ EVENTS.push(
     'pc6',
     JOIN(1, 11200, [3, 4, 6], ['suisei', 'raiden', 'inazuma', 'kamome', 'kagero', 'tengu'], {
       own: 0.8,
-      grit: 0.5,
+      grit: 0.95,
       heat: 3,
       blocks: [
         { at: 1600, side: 1 },
@@ -3415,7 +3418,7 @@ EVENTS.push(
     5,
     'lone4',
     'pc4',
-    LONE(3, 11750, 'tempesta', ['jammer', 'pulse'], [85, 135, 330], 0.4, 'Kanagawa', '神奈川'),
+    LONE(3, 11750, 'tempesta', ['jammer', 'pulse'], [85, 135, 330], 0.65, 'Kanagawa', '神奈川'),
     'The wedge',
     '楔',
     'A red wedge as wide as the lane, wet road, and the south tunnel at the end of it.',
@@ -3451,7 +3454,7 @@ EVENTS.push(
     'pc7',
     JOIN(3, 12840, [2, 3, 5], ['gekko', 'falkner', 'oni', 'tempesta', 'inazuma', 'suisei'], {
       own: 0.78,
-      grit: 0.5,
+      grit: 1.15,
       heat: 4,
       blocks: [
         { at: 2300, side: -1, spikes: true },
@@ -3682,6 +3685,8 @@ export class Career {
     for (const m of myths.MYTHS) if (s.done[m.event] && !s.cars[m.id]) s.cars[m.id] = { parts: {}, look: cleanLook(), owned: [] };
     const told = Array.isArray(d.myths) ? myths.MYTHS.map(m => m.id).filter(id => d.myths.includes(id)) : []; // whose keeper has called
     if (told.length) s.myths = told;
+    const house = rules.cleanRules(d.rules); // the house rules, only where they differ from the standard
+    if (house) s.rules = house;
     const taxi = cleanTaxi(d.taxi); // night taxi: kept only once a ride has been finished
     if (taxi) s.taxi = taxi;
     const jumps = cleanJumps(d.jumps); // jump into traffic: whose night you have driven, once there is one
@@ -3738,7 +3743,7 @@ export class Career {
     if (shelf) s.cups = shelf;
     const cup = cups.cleanCup(d.cup, s.cars);
     if (cup) s.cup = cup;
-    if (cup?.left) this.cupNews = cups.settle(s, null); // the page was closed in the middle of a round
+    if (cup?.left) this.cupNews = cups.settle(s, null, rules.rate(s.rules || {}, rules.RACE)); // the page was closed in the middle of a round
     const learnt = shadow.clean(d.shadow); // what the rival who learns you has counted
     if (learnt) s.shadow = learnt;
   }
@@ -3772,6 +3777,10 @@ export class Career {
     this.addCar(id);
     history.add(this.state.cars[id], id, 'g');
     return { ok: true };
+  }
+  /** The pay rate in per cent for an event, 'road' or 'battle': js/rules.js sets payRate once there is a game */
+  payPct(at) {
+    return this.payRate?.(at) ?? 100;
   }
   pay(n) {
     if (this.state.cash < n) return false;
@@ -4250,13 +4259,14 @@ export class Career {
     const old = s.story.best[id],
       first = old === undefined,
       share = first ? 1 : 0.35,
-      cash = round(j.reward.cash * share),
+      pct = this.payPct(j),
+      cash = rules.pay(round(j.reward.cash * share), pct),
       fans = Math.round(j.reward.fans * share);
     if (first) s.story.step++;
     s.story.best[id] = old && old <= num(time) ? old : num(time);
     s.cash += cash;
     s.fans += fans;
-    return { won: true, cash, fans, first };
+    return { won: true, cash, fans, first, pct };
   }
 
   chapter() {
@@ -4365,6 +4375,7 @@ export class Career {
       s = this.state;
     if (!e) return { medal: null, cash: 0, fans: 0, first: false, unlocked: [] };
     let medal = null;
+    const pct = this.payPct(e); // the house rules: money only, never fans, medals or bests
     const byTime = () => {
       const p = this.par(e),
         [, silver, bronze] = this.grades(e);
@@ -4390,9 +4401,17 @@ export class Career {
     }
     if (!medal) {
       // a little something for turning up to a race
-      const cash = e.type === 'race' && place ? round(e.reward.cash * 0.1) : 0;
+      const cash = e.type === 'race' && place ? rules.pay(round(e.reward.cash * 0.1), pct) : 0;
       s.cash += cash;
-      return { medal: null, cash, fans: 0, first: false, unlocked: [], ...this.atDawn(e, { place, time, score: pts, won, lead, rewound }) };
+      return {
+        medal: null,
+        cash,
+        pct,
+        fans: 0,
+        first: false,
+        unlocked: [],
+        ...this.atDawn(e, { place, time, score: pts, won, lead, rewound }),
+      };
     }
     if (medal === 'gold') {
       if (e.cls) this.note('limit', 1);
@@ -4410,7 +4429,7 @@ export class Career {
       m = MEDAL[medal],
       paid = old ? MEDAL[old.medal] : 0;
     const share = Math.max(m - paid, 0.35 * m),
-      cash = round(e.reward.cash * share),
+      cash = rules.pay(round(e.reward.cash * share), pct),
       fans = Math.round(e.reward.fans * share);
     s.cash += cash;
     s.fans += fans;
@@ -4450,7 +4469,7 @@ export class Career {
     if (e.id === 'final' && first) unlocked.push({ kind: 'title', id: 'champion', name: 'Lord of the loop' });
     if (this.tokens > tokens) unlocked.push({ kind: 'token', id: 'token', name: 'A prototype token for class X parts' });
     if (dawned.dawn?.first && dawn.all(s, EVENTS)) unlocked.push({ kind: 'title', id: 'dawn', name: dawn.TITLE });
-    return { medal, cash, fans, first, unlocked, ...dawned };
+    return { medal, cash, pct, fans, first, unlocked, ...dawned };
   }
   atDawn(e, result) {
     if (!dawn.open(this.state) || result.rewound) return {};
@@ -4485,7 +4504,7 @@ export class Career {
   prize(id) {
     const short = EVENTS.filter(e => e.chapter === FIRST[id] && !e.beside).reduce((a, e) => (e.reward.cash < a.reward.cash ? e : a)).reward,
       share = (this.record(id).won ? 0.35 : 0.6) * 0.5 ** Math.min(3, this.tonight?.[id] || 0);
-    return { cash: round(short.cash * share, 10000), fans: Math.round(short.fans * share) };
+    return { cash: rules.pay(round(short.cash * share, 10000), this.payPct('battle')), fans: Math.round(short.fans * share) };
   }
   /** A highway battle is over. stake: yen agreed instead of the usual amount. Losing costs nothing. */
   battle(id, won, stake) {
@@ -4599,7 +4618,7 @@ export class Career {
   }
   bankSkill(points) {
     const p = clamp(num(points), 0, 200000),
-      cash = round(p * 4, 100),
+      cash = rules.pay(round(p * 4, 100), this.payPct('road')),
       fans = Math.floor(p / 60);
     this.state.cash += cash;
     this.state.fans += fans;
@@ -4615,6 +4634,7 @@ export class Career {
       stars = count(v);
     let cash = 0;
     for (let i = count(old); i < stars; i++) cash += [80000, 160000, 320000][i];
+    cash = rules.pay(cash, this.payPct('road'));
     this.state.traps[id] = v;
     this.state.cash += cash;
     this.state.stats.topKmh = Math.max(this.state.stats.topKmh, v);
@@ -4622,7 +4642,7 @@ export class Career {
   }
   /** A speed or drift zone driven through: see js/zones.js */
   zone(id, value) {
-    return zones.settle(this.state, id, value);
+    return zones.settle(this.state, id, value, this.payPct('road'));
   }
   /** Add distance and remember the fastest speed. */
   drive(km, kmh = 0) {

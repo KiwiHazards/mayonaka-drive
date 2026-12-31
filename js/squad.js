@@ -61,6 +61,7 @@ export function squad(K) {
   });
   const patrol = kind({
     name: 'Patrol',
+    shell: patrolS,
     length: 4.9,
     width: 1.72,
     kmh: [38, 50],
@@ -177,6 +178,7 @@ export function squad(K) {
   });
   const swift = kind({
     name: 'Interceptor',
+    shell: swiftS,
     length: 4.6,
     width: 1.79,
     kmh: [50, 60],

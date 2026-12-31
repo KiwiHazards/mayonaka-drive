@@ -64,6 +64,7 @@ export function odd(K, { RED, white, black, lamp, word, bar, wash }) {
   });
   const heavy = kind({
     name: 'Heavy unit',
+    shell: S,
     length: 5.1,
     width: 2.04,
     kmh: [44, 54],
