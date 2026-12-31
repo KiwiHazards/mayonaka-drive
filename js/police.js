@@ -1049,7 +1049,7 @@ export class Police {
     const n = this.camp.ev?.waves,
       group = n ? `Group ${this.wave} of ${n}` : '',
       door = this.state === 'chase' && this.camp.hideouts.siegeLeft,
-      tip = this.camp.hideouts.hint(); // about a hiding place
+      tip = this.camp.hideouts.hint() || this.camp.bays.hint(); // about a hiding place, or somebody who can repair the car
     if (this.state === 'warn') {
       o.state = 'warn';
       o.text = 'Slow down';

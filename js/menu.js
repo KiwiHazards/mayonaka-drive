@@ -35,6 +35,7 @@ import { taxiRecords } from './taxi-ui.js';
 import { chaseFacts, chaseRecords } from './chase-ui.js';
 import { LOT_IDS, LOT_FROM, LOT_SAYS } from './lot.js';
 import { grouped } from './dealer.js';
+import { GUARDS, GUARD_IDS, owned as guardOwned, fitted as guardOn, facts as guardFacts } from './guard.js';
 import { zoneRecords } from './zones-world.js';
 import { schoolPause, schoolRecords, schoolResult, schoolScreen } from './school-ui.js';
 import { isPrize, paintsOf } from './school.js';
@@ -890,6 +891,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       if (asked?.kind === 'next') preview(id, null, asked.parts, pick1.part, pick1.to);
       else if (asked) preview(id, null, asked.parts);
       else if (swap) preview(id, null, { ...career.state.cars[id].parts, swap: 1 }, 'engine', X_LEVEL);
+      else if (GUARDS[open]) preview(id);
       else show(at);
       const pick = n => {
         sel.level = { key: id + open, n };
@@ -1017,6 +1019,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
           );
         }),
         swapRow(id, swap),
+        guardRows(id, open),
       ];
       return panel('side', 'Tune', '整備', body, payBar());
     },
@@ -1942,6 +1945,66 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       events: EVENTS,
     },
   });
+  /** Tougher parts (js/guard.js): they protect, weigh something, and leave the class alone */
+  function guardRows(id, open) {
+    const c = career.state.cars[id];
+    return [
+      h('div', { class: 'cm-sub' }, h('span', {}, 'Tougher parts ', h('small', { lang: 'ja', text: '補強' }))),
+      GUARD_IDS.map(g => {
+        const G = GUARDS[g],
+          own = guardOwned(c, g),
+          on = guardOn(c, g),
+          cost = career.guardCost(id, g);
+        return row(
+          g,
+          open === g,
+          () => {
+            sel.part = g;
+            sel.level = null;
+            settle();
+            render();
+          },
+          G.name,
+          own ? G.levels[on] : 'From ' + yen(cost),
+          h(
+            'span',
+            { class: 'cm-pips', role: 'img', 'aria-label': `Level ${on} of 2` },
+            [0, 1].map(i => h('i', { class: i < on ? 'on' : i < own ? 'had' : '' })),
+          ),
+          () => [
+            h('p', { text: G.text }),
+            h(
+              'div',
+              { class: 'cm-levels', role: 'group', 'aria-label': G.name + ' levels' },
+              G.levels.map((name, n) => {
+                const next = n === own + 1,
+                  short = next && career.state.cash < cost;
+                return button(
+                  [
+                    h('span', {}, name, h('small', { text: ' ' + guardFacts(g, n) })),
+                    h('small', { text: n === on ? 'Fitted' : n <= own ? 'Yours' : next ? yen(cost) : `After level ${n - 1}` }),
+                  ],
+                  () => {
+                    if (n === on) return sound('ok');
+                    if (n <= own) return (settle(), attempt(career.fitGuard(id, g, n), n ? name + ' fitted' : G.name + ' taken out'));
+                    buy(name, cost, () => attempt(career.buyGuard(id, g), name + ' fitted'), { key: 'level' + n });
+                  },
+                  {
+                    'data-k': 'level' + n,
+                    'aria-pressed': String(n === on),
+                    class: n === on ? 'fitted' : '',
+                    'aria-disabled': n > own + 1 || short ? 'true' : null,
+                    why: n > own + 1 ? `Buy level ${n - 1} first` : 'Not enough money',
+                  },
+                );
+              }),
+            ),
+            h('p', { class: 'cm-note', text: 'They count for your class as nothing: only the weight slows you. Taking them out is free.' }),
+          ],
+        );
+      }),
+    ];
+  }
   function swapRow(id, open) {
     const x = swapOf(id),
       own = career.ownedLevel(id, 'swap'),

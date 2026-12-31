@@ -191,13 +191,13 @@ export function crush(h) {
   return settle(h);
 }
 /** Every step. load: how hard the engine works, 0 to 1. A holed radiator lets it run hot */
-export const cool = (h, dt, load = 0.7) => {
+export const cool = (h, dt, load = 0.7, most = COOKED) => {
   if (h.wait > 0) h.wait -= dt;
   if (!(h.cooler > 0 || h.heat > 0) || h.out) return;
   const to = min(1, h.cooler * (0.3 + 0.95 * load));
   h.heat += (to - h.heat) * min(1, dt / (to > h.heat ? 14 : 7));
   if (h.heat < 0.001 && !h.cooler) h.heat = 0;
-  if (h.engine < COOKED) h.engine = min(COOKED, h.engine + COOK * hot(h) * dt * (h.guard?.engine ?? 1));
+  if (h.engine < most) h.engine = min(most, h.engine + COOK * hot(h) * dt * (h.guard?.engine ?? 1));
   settle(h);
 };
 /** The part that needs a mechanic most, or null for a sound car: what can put the car out comes first */
