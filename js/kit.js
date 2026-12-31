@@ -66,7 +66,7 @@ vec3 seasonGround(inout vec3 alb,out float cover,out float wet,float lat,float s
     float track=mix(max(max(band(x,1.3,.38),band(x,2.9,.38)),max(band(x,4.6,.38),band(x,6.2,.38))), max(band(x,1.45,.42),band(x,3.1,.42)),narrow);
     float line=mix(min(min(al,abs(al-3.75)),abs(al-7.05)), min(al,abs(al-w+.5)),narrow);
     float ridge=mix(max(band(x,2.1,.3),band(x,5.4,.34)),band(x,2.3,.34),narrow);
-    float d=mix(.26,.4,ridge); d*=mix(.55,1.,smoothstep(.3,.7,vnoise(vec2(lat*.4,s*.09+4.)))); d=max(d,smoothstep(w-.75,w-.35,al)*1.05); d*=(1.-track)*smoothstep(.16,.4,line); d=mix(d,.76+.3*smoothstep(8.6,7.7,al),walk);
+    float d=mix(.26,.4,ridge)*min(1.,.4+2.*uSeason.x); d*=mix(.55,1.,smoothstep(.3,.7,vnoise(vec2(lat*.4,s*.09+4.)))); d=max(d,smoothstep(w-.75,w-.35,al)*1.05); d*=(1.-track)*smoothstep(.16,.4,line); d=mix(d,.76+.3*smoothstep(8.6,7.7,al),walk);
     float n=vnoise(vec2(lat*2.3,s*.55))*.56+vnoise(vec2(lat*8.,s*3.1))*.24+vnoise(vec2(lat*.6,s*.12))*.4-.1;
     float far=smoothstep(.25,.9,fwidth(s)*.8); float c=mix(smoothstep(-.04,.1,n-(1.-d)),clamp(d*.95-.08,0.,1.),far);
     c*=clear*open*uSeason.x; cover=c;
@@ -84,7 +84,7 @@ vec3 seasonGround(inout vec3 alb,out float cover,out float wet,float lat,float s
     vec2 g=f+vec2(0.,.34); float fan=step(length(g),.8)*step(abs(g.x),g.y*1.25+.01)*(1.-step(abs(f.x),.06)*step(.24,f.y)); // a ginkgo leaf: a fan, split at the top, on a stalk
     fan=max(fan,step(abs(f.x),.055)*step(abs(f.y+.42),.1));
     float shape=mix(fan,step(length(f*vec2(1.,1.7)),.48),petal);
-    float far=smoothstep(.2,.75,fwidth(q.x)+fwidth(q.y)); float m=mix(shape*step(h,d),d*.3,far)*fall*(1.-.85*clamp(paint*2.,0.,1.));
+    float far=smoothstep(.2,.75,fwidth(q.x)+fwidth(q.y)); float m=mix(shape*step(h,d*fall),d*.3*fall,far)*(1.-.85*clamp(paint*2.,0.,1.));
     vec3 lc=mix(mix(vec3(.55,.28,.015),vec3(1.,.68,.04),h2), mix(vec3(.82,.4,.56),vec3(1.,.8,.86),h2), petal);
     alb=mix(alb,lc,m); glow+=lc*m*.05;
   }
@@ -204,9 +204,11 @@ ${TOWN_GLOW}
   if(season()){ float tag=fract(vF.z);
     if(tag>.1&&tag<.4){ // foliage (a quarter added to its mode): the same trees, in the colour of the season
       float lum=dot(alb,vec3(.3,.59,.11)), v=vnoise(vP.xz*.45+vP.y*.7), lit=dot(em,vec3(.3,.59,.11))/max(lum,.02);
-      alb=mix(alb,mix(vec3(.95,.36,.56),vec3(1.,.74,.82),v)*(lum*1.1+.34),uSeason.z); lit=mix(lit,max(lit,.42),uSeason.z);
-      alb=mix(alb,mix(vec3(.07,.26,.2),vec3(.16,.4,.16),v)*(lum*1.3+.3),uSeason.w);
-      alb=mix(alb,mix(vec3(1.,.56,.02),vec3(1.,.8,.1),v)*(lum*1.4+.22),uSeason.y);
+      // one bough after another while a season comes: the new colour over the old one, which stays whole beneath it
+      vec4 here=step(vec4(1e-4),uSeason), turn=smoothstep(vec4(.5*v),vec4(.5*v+.5),uSeason); turn.z=here.z; turn.w=max(turn.w,here.w*here.y); turn.y=max(turn.y,here.y*here.x);
+      alb=mix(alb,mix(vec3(.95,.36,.56),vec3(1.,.74,.82),v)*(lum*1.1+.34),turn.z); lit=mix(lit,max(lit,.42),uSeason.z);
+      alb=mix(alb,mix(vec3(.07,.26,.2),vec3(.16,.4,.16),v)*(lum*1.3+.3),turn.w);
+      alb=mix(alb,mix(vec3(1.,.56,.02),vec3(1.,.8,.1),v)*(lum*1.4+.22),turn.y);
       if(h21(floor(vP.xz*9.)+floor(vP.y*9.)*17.)<.62*uSeason.x) discard; // bare in winter
       alb=mix(alb,vec3(.46,.52,.7)*(lum*.8+.3),uSeason.x); em=alb*min(lit,1.6)*(1.-.75*uSeason.x); gloss=0.; }
     if(uSeason.x>0.&&vP.y>SHELTER&&N.y>.55&&(mode<3.||mode==8.)&&k<(mode==0.?.45:.9)){ // snow lies on what looks up, thinner towards its edges

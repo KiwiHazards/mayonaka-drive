@@ -305,10 +305,16 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     render();
   };
   /** The bar for the panel's foot, or null */
-  /** Snow tyres for one car, in the garage: asked before paying like everything else, and they stay on it */
+  /** Snow tyres for one car, in the garage: asked before paying like everything else, then on and off as you like */
   const snowButton = k => {
     const short = career.state.cash < SNOW_TYRES.price;
-    if (career.state.cars[k].snow) return h('p', { class: 'cm-note', text: 'Snow tyres on. Most of the grip back on snow.' });
+    const { snow, snowOff } = career.state.cars[k];
+    if (snow)
+      return button(
+        `${SNOW_TYRES.name}: ${snowOff ? 'off' : 'on'}`,
+        () => attempt(career.fitSnow(k, !!snowOff), `${SNOW_TYRES.name} ${snowOff ? 'fitted' : 'taken off'}`),
+        { 'data-k': 'snow', 'aria-pressed': String(!snowOff) },
+      );
     return button(
       `${SNOW_TYRES.name} ${yen(SNOW_TYRES.price)}`,
       () => buy(SNOW_TYRES.name, SNOW_TYRES.price, () => attempt(career.buySnow(k), SNOW_TYRES.name + ' fitted'), { key: 'snow' }),
