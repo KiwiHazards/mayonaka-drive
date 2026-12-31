@@ -19,6 +19,12 @@
 //                                (1 = all of it) and which way it drags (+ = right). A whole car has 1, 1, 1, 0 exactly
 //   stop sharp slow lost         1, 1, 1, 0 for a whole car: brakes, steering lock, time for a change of gear, gears that are gone
 //   wait peak                    a blow lasts several steps and counts once
+//
+// The player's own car alone has more, worked out every step by `live` and read by js/drive.js (0 or 1 for a whole car):
+//   fade trip wob rack           how hot the brakes are, seconds driven, the turning of a bent wheel, where the front wheels stand behind the play
+//   slop off jerk                loose, crooked and shaking steering, the first in shares of full lock, the others in radians
+//   swerve bite scuff spark      the pull under braking, what hot brakes still do, torn bodywork in the wind, the engine's power this moment
+//   miss slips leak flat         it misfires now, the gears slip now, it loses oil, a tyre is losing air
 const { min, max, abs } = Math;
 
 /** The parts, in the order a chart may list them. The last four never put a car out by themselves */
@@ -74,7 +80,11 @@ export const PER = 0.07, // of a part, for each m/s of a blow over what the meta
   NO_TOP = 0.75, // of the gearbox gone: no top gear
   HOT = 0.6, // of `heat`: from here on it costs power and wears the engine
   COOK = 0.012, // of the engine a second, boiling
-  COOKED = 0.9; // heat alone never takes the engine further than this
+  COOKED = 0.9, // heat alone never takes the engine further than this
+  BRINK = 0.96, // where a part of your own car stops: it limps on, and only a heavy crash more finishes it
+  HARD = 0.12, // how heavy (`force`): about 12 m/s straight into a wall
+  PLAY = 0.1, // of the steering lock that is loose, with the steering gone
+  WORSE = 0.8; // how far a leak or a puncture goes by itself
 // what lies behind the bodywork and takes its share too: [radiator, gearbox, brakes, steering]
 const BEHIND = { front: [0.95, 0.1, 0.25, 0.45], rear: [0, 0.75, 0.25, 0], side: [0.1, 0.25, 0.45, 0.4] };
 // where a blow at one place goes: [bodywork, engine, frame, the wheel it is nearest to, the other one at that end or side]
@@ -89,6 +99,8 @@ export function whole(h = {}) {
   for (const k of PARTS) h[k] = 0;
   h.out = false;
   h.hit = h.wait = h.peak = h.heat = 0;
+  h.fade = h.trip = h.wob = h.rack = 0;
+  calm(h);
   return settle(h);
 }
 /** 1 whole to 0 out: the engine, the frame or the second worst wheel, whichever is worst. No harm: whole */
@@ -167,17 +179,30 @@ function judge(h) {
   return (h.out = health(h) <= 0);
 }
 /**
- * The player's own car (`camp.harm`): the same blows and parts. No single crash finishes a whole car. mortal: this one may put it out (an
- * event or a battle, with full damage). Otherwise no part goes past LEFT and the car is never out.
+ * The player's own car (`camp.harm`): the same blows and parts. No single crash finishes a whole car. mortal: may this one put it out?
+ *   false     no: no part goes past LEFT (first lessons, damage only shown)
+ *   'last'    only a heavy crash into an engine or a frame that is already finished. Everything else leaves it limping
+ *   'never'   it always limps on
+ *   'any'     as with the police: engine, frame or two wheels gone and that is it
  */
 export function bruise(h, v, f, r, mortal = false, tough = 1) {
-  strike(h, min(MOST, force(v, 'own', tough)), f, r, true); // true: `hit` counts what the player's car takes here
-  return mortal ? h : spare(h);
+  const { engine, frame } = h,
+    a = min(MOST, force(v, 'own', tough));
+  strike(h, a, f, r, true); // true: `hit` counts what the player's car takes here
+  if (!mortal) return spare(h);
+  if (mortal === 'any' || (mortal === 'last' && a >= HARD && ((engine >= BRINK && h.engine >= 1) || (frame >= BRINK && h.frame >= 1))))
+    return h;
+  return limp(h);
 }
-/** The same for a part by itself: spikes and engine locks used on the player */
+/** The same for a part by itself: spikes and engine locks used on the player. By themselves they finish a car only with 'any' */
 export function sap(h, part, n, mortal = false) {
   wear(h, part, n, true);
-  return mortal ? h : spare(h);
+  return !mortal ? spare(h) : mortal === 'any' ? h : limp(h);
+}
+function limp(h) {
+  for (const k of PARTS) if (k !== 'front' && k !== 'rear' && k !== 'left' && k !== 'right') h[k] = min(BRINK, h[k]);
+  h.out = false;
+  return settle(h);
 }
 function spare(h) {
   for (const k of PARTS) h[k] = min(LEFT, h[k]);
@@ -200,6 +225,61 @@ export const cool = (h, dt, load = 0.7, most = COOKED) => {
   if (h.engine < most) h.engine = min(most, h.engine + COOK * hot(h) * dt * (h.guard?.engine ?? 1));
   settle(h);
 };
+const calm = h => {
+  h.slop = h.off = h.jerk = h.swerve = h.scuff = 0;
+  h.bite = h.spark = 1;
+  h.miss = h.slips = h.leak = h.flat = false;
+};
+// as good as chance and always the same for the same moment, so that a rewind gives the same drive
+const roll = n => {
+  const x = Math.sin(n * 12.9898) * 43758.5453;
+  return x - Math.floor(x);
+};
+/**
+ * What damage does to the player's own car while it is driven, every step before the drive. now: { v: m/s, steer, brake, load }.
+ * faults: how strongly it is felt, 0 none, 1 standard. spread: do leaks and punctures get worse on the way? A whole car: nothing at all
+ */
+export function live(h, dt, now, faults = 1, spread = true) {
+  calm(h);
+  if (health(h) === 1 && !h.steering && !h.brakes && !h.gearbox && !h.front && !h.rear && !h.left && !h.right) {
+    h.fade = h.rack = 0;
+    return h;
+  }
+  const { steer, brake, load } = now,
+    v = abs(now.v),
+    fast = min(1, v / 30),
+    side = max(-1, min(1, 3 * (h.fr - h.fl) + 0.8 * (h.right - h.left))); // the worse side of the car, + = right
+  h.trip += dt;
+  // a loose rack: the wheels follow only when the play is used up, and find the middle slowly
+  const play = PLAY * h.steering * faults;
+  h.rack = max(steer - play, min(steer + play, h.rack));
+  if (abs(steer) < 0.03) h.rack -= h.rack * min(1, dt * 1.4);
+  h.slop = play ? h.rack - steer : 0;
+  h.off = 0.0028 * h.steering * side * faults;
+  const bent = max(0, max(h.fl, h.fr) - 0.25) / 0.75;
+  h.wob += dt * (9 + 0.4 * v);
+  h.jerk = 0.006 * bent * faults * max(0, min(1, (v - 14) / 20)) * Math.sin(h.wob);
+  // brakes: damaged ones get hot, and then do little
+  const to = brake > 0.15 && v > 3 ? brake * h.brakes * fast : 0;
+  h.fade = to ? min(1, h.fade + (to * dt) / 2.6) : max(0, h.fade - dt / 9);
+  h.bite = 1 - 0.4 * h.fade * faults;
+  h.swerve = 0.007 * side * brake * max(h.brakes, abs(h.fr - h.fl)) * fast * faults;
+  h.scuff = (0.45 * h.front + 0.25 * h.rear + 0.15 * (h.left + h.right)) * faults;
+  // the engine misses, the gears slip: short, and never twice in the same way
+  if (load > 0.3 && !h.out) {
+    h.miss = h.engine > 0.45 && roll(Math.floor(h.trip / 0.12)) < 0.3 * ((h.engine - 0.45) / 0.55) * faults;
+    h.slips = h.gearbox > 0.5 && roll(Math.floor(h.trip / 0.4) + 700) < 0.2 * ((h.gearbox - 0.5) / 0.5) * faults;
+    h.spark = (h.miss ? 0.2 : 1) * (h.slips ? 0.35 : 1);
+  }
+  h.leak = h.engine >= 0.5;
+  for (const k of WHEELS) {
+    if (h[k] < 0.45) continue;
+    h.flat = true;
+    if (spread && !h.out && h[k] < WORSE) h[k] = min(WORSE, h[k] + 0.004 * fast * dt * (h.guard?.[k] ?? 1));
+  }
+  if (spread && h.leak && !h.out && h.engine < WORSE) h.engine = min(WORSE, h.engine + 0.0022 * load * dt * (h.guard?.engine ?? 1));
+  return settle(h);
+}
 /** The part that needs a mechanic most, or null for a sound car: what can put the car out comes first */
 export function worst(h) {
   let k = null,
@@ -225,5 +305,9 @@ export function keep(r, h) {
   r.num(h, 'wait');
   r.num(h, 'peak');
   r.num(h, 'heat');
+  r.num(h, 'fade');
+  r.num(h, 'trip');
+  r.num(h, 'wob');
+  r.num(h, 'rack');
   if (r.back) settle(h);
 }

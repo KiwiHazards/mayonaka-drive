@@ -374,7 +374,7 @@ export class Police {
       // nobody about: next to nothing to do
       if (!this.due) return;
       this.reported(dt);
-      if ((this.wait -= dt) > 0) return;
+      if ((this.wait -= dt * camp.house.law[2]) > 0) return;
       this.wait = 1.5; // no room just here: try again in a moment
       this.sendPatrol();
       return;
@@ -782,7 +782,8 @@ export class Police {
       (this.fitted('plate') ? 0.66 : 1) *
       (this.camp.ev?.waves ? 0.7 : 1) *
       (this.camp.blackout.dark > 0.5 ? 1.7 : 1) *
-      this.camp.tools.sight
+      this.camp.tools.sight *
+      this.camp.house.law[1]
     );
   }
   /** They drive on to where you were last seen, and look about there */
@@ -809,7 +810,7 @@ export class Police {
     list.sort((p, q) => p.h.gap - (p.role === 0 ? 8 : 0) - (q.h.gap - (q.role === 0 ? 8 : 0)));
     const held = b.speed < 7;
     const down = town(this.camp.E.S.di) === DOWN,
-      top = HEAT[this.heat].top[down ? 0 : 1];
+      top = HEAT[this.heat].top[down ? 0 : 1] * this.camp.house.law[0];
     list.forEach((u, i) => {
       u.h.far = down ? 115 : 180;
       if (u.fooled > 0) {

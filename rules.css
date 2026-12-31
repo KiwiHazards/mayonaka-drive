@@ -56,6 +56,17 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
   gap: 10px 22px;
 }
+.cm .hr-group h2 {
+  margin: 14px 0 8px;
+  font-size: 18px;
+  font-weight: 400;
+}
+.cm .hr-group h2 span {
+  opacity: 0.7;
+  font:
+    400 15px 'DotGothic16',
+    sans-serif;
+}
 .cm .hr-rule {
   padding-left: 10px;
   border-left: 3px solid var(--ui-lit, #5a4068);
