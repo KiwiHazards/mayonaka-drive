@@ -1021,11 +1021,7 @@ const DRESS = {
     if (has(PLACE.dogen + 178)) cinema(ctx);
     yield;
     yield* hotels(ctx, a, b);
-    if (has(PLACE.fuel)) {
-      const f = stand(PLACE.fuel, 1, 24);
-      fuel(kit(ctx, PLACE.fuel, f, 0, 0));
-      for (const x of [-7, 7]) lampAt(ctx, PLACE.fuel, f, x, 5, -7, { color: '#fff4e4', reach: 26, power: 2.2, down: 0.6 });
-    }
+    // the petrol station at PLACE.fuel comes with the campaign (js/fuel-world.js)
     if (has(PLACE.fuel + 110)) {
       const f = stand(PLACE.fuel + 110, -1, 22);
       diner(kit(ctx, PLACE.fuel + 110, f, 0, 0));

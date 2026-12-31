@@ -31,6 +31,7 @@ import { createCats } from './cats-world.js';
 import { createLegend } from './legend-world.js';
 import { createHideouts } from './hideouts-world.js';
 import { createBays } from './bays-world.js';
+import { createFuel } from './fuel-world.js';
 import { KEEPER } from './legend.js';
 import { createTaxi } from './taxi-ui.js';
 import { createZones } from './zones-world.js';
@@ -201,6 +202,7 @@ export class Campaign {
     this.cats = createCats(E, this); // lucky cats
     this.bays = createBays(E, this); // repair bays at the kerb (js/bays-world.js)
     this.hideouts = createHideouts(E, this); // places to hide from the police, and things that fall (js/hideouts-world.js)
+    this.fuel = createFuel(E, this); // the tank and the petrol stations (js/fuel-world.js)
     this.legend = createLegend(E, this); // the engine you can only find by ear (js/legend.js)
     this.taxi = createTaxi(E, this); // night taxi
     this.zones = createZones(E, this); // speed and drift zones (js/zones-world.js)
@@ -332,6 +334,7 @@ export class Campaign {
     this.mix.ready();
     const { S, U, rig } = this.E;
     this.mode = 'roam';
+    this.fuel.set(true); // before the slip roads open: both take from the same meshes
     S.camp = true;
     U.uOpen.value = 1;
     this.E.worlds().forEach(w => w && (w.mid.visible = false));
@@ -364,6 +367,7 @@ export class Campaign {
     this.legend.leave();
     this.hideouts.leave();
     this.bays.leave();
+    this.fuel.leave();
     this.door.leave();
     this.dawnNote.close();
     this.nightly.leave();
@@ -375,6 +379,7 @@ export class Campaign {
     this.ev = null;
     this.shut(null);
     this.ramps.leave();
+    this.fuel.set(false);
     this.skill = null;
     S.camp = false;
     S.yaw = 0;
@@ -432,6 +437,7 @@ export class Campaign {
   arrive() {
     this.E.shutdown?.at(this.E.S.di);
     this.E.worlds().forEach(w => w && (w.mid.visible = false));
+    this.fuel.arrive();
     this.ramps.arrive();
     this.hideouts.arrive();
     this.E.fx.reset();
@@ -890,6 +896,7 @@ export class Campaign {
     if (this.goT > 0 && (this.goT -= dt) <= 0) this.count = null;
     const i = this.read();
     if (this.tools.stall > 0 || this.harm.out) i.gas = i.nos = 0; // a short pulse, or a wreck
+    this.fuel.input(i); // an empty tank leaves a quarter
     const hold = this.mode === 'grid',
       done = this.mode === 'done',
       back = done && this.free && Math.cos(b.psi) < 0; // a city run can end on the way down a road
@@ -994,6 +1001,7 @@ export class Campaign {
     this.groove.step(dt);
     this.nightly.step(dt);
     this.taxi.step(dt);
+    this.fuel.step(dt);
     this.slips.step();
     this.cup.step();
     this.mail.step(dt);
@@ -1105,7 +1113,7 @@ export class Campaign {
       hill = far || (this.E.S.di === PASS ? { grade, walls: passWalls } : tower);
     const slip = !pass && !door && this.ramps.hill();
     if (slip) ((pass = true), (hill = slip));
-    const hide = this.hideouts?.near(); // a hiding place's lane, or something that fell: the walls there
+    const hide = this.hideouts?.near() || this.fuel?.near(); // a hiding place's lane, or something that fell: the walls there
     let c = this.E.S.di === DOWN && !door ? crossAt(this.road, b.s, 40) : null;
     if (this.E.S.di === DOWN) env.slope = this.path.slope(b.s); // the streets climb and fall: js/hills.js
     if (!c && !pass && !door && !hide) this.roll(dt, inp, env);
@@ -2154,6 +2162,7 @@ export class Campaign {
     if (this.jump.action() || this.school.action()) return true;
     if (this.tdrive.action()) return true;
     const p = this.near;
+    if (!p && this.fuel.action()) return true;
     if (this.mode !== 'roam' || !p) return false;
     if (this.police.busy) {
       this.E.P.sfx?.('deny');
@@ -2290,7 +2299,8 @@ export class Campaign {
       police: this.mode === 'done' ? null : this.police.hud(),
       tool: this.mode === 'done' ? null : this.tools.hud(),
       wrongWay: this.wrong > 1.2 || !!this.cr?.wrong,
-      prompt: this.near && this.mode === 'roam' ? { key: 'Enter', text: this.near.name } : this.rivalPrompt(),
+      prompt: this.near && this.mode === 'roam' ? { key: 'Enter', text: this.near.name } : this.fuel.prompt() || this.rivalPrompt(),
+      fuel: this.fuel.hud(),
       battle: this.mode === 'roam' ? this.battle.hud() : null,
       near: this.near && this.mode === 'roam' ? { name: this.near.name, kind: this.near.kind } : null,
       map: Object.assign(m, this.mapState()),

@@ -349,6 +349,7 @@ function skill(r, camp) {
 function counters(r, camp) {
   camp.nightly?.keep(r);
   camp.taxi?.keep(r); // what a passenger is measuring
+  camp.fuel?.keep(r); // what is in the tank
   camp.legend?.keep(r); // the engine being followed
   camp.shadow?.keep(r); // what the run has shown of your habits
   camp.tale?.keep(r); // what the car's book will say of this drive

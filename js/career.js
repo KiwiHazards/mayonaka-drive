@@ -40,6 +40,7 @@ import * as lot from './lot.js';
 import * as rules from './rules.js';
 import * as guard from './guard.js';
 import * as repairs from './mechanic.js';
+import { cleanFuel } from './fuel.js';
 
 export const CAR_STATS = lot.firstStats(); // each car's row is in its own file (js/cars, read by js/carlist.js)
 export const CAR_IDS = Object.keys(CAR_STATS);
@@ -3682,6 +3683,8 @@ export class Career {
       if (tough) s.cars[id].guard = tough;
       const hurt = repairs.cleanHarm(obj(c).harm); // damage from free roam, until the mechanic has put it right
       if (hurt) s.cars[id].harm = hurt;
+      const fuel = cleanFuel(obj(c).fuel); // what is in the tank, only while it is not full (js/fuel.js)
+      if (fuel !== undefined) s.cars[id].fuel = fuel;
       if (obj(c).snow === 1) s.cars[id].snow = 1; // snow tyres, only once bought
       if (obj(c).snow === 1 && obj(c).snowOff === 1) s.cars[id].snowOff = 1; // and only while they are taken off
       const tale = history.clean(obj(c).tale); // what has happened to it: kept only once there is something

@@ -131,6 +131,8 @@ export const doors = [];
 export const perches = [];
 /** Hiding places on it that are open, [metres along it, side] (js/hideouts-world.js): walkers go indoors there. Empty outside the campaign */
 export const lanes = [];
+/** Petrol stations on it, the same (js/fuel-world.js) */
+export const courts = [];
 /** While a car waits there (or its scene plays) walkers stay off the stretch from `from` to `to` metres past its door `at`:
  * the scene's whole picture, which looks back down the road. `cut` counts the moments when nothing is seen, so anyone
  * still inside may be moved at once. */

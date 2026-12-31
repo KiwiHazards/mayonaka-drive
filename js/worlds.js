@@ -79,8 +79,8 @@ export function toJoint(p, road, s, face) {
 export const leadOf = (p, v) => LEAD + v * SPARE * Math.max(1, (p.heavy || 300) / 300);
 
 /** scene, world: the list of built places by number. warm(w, piece): draws one piece once, out of sight. compile(w): readies its shaders.
- *  now(): {S, camp} */
-export function createWorlds({ scene, world, warm, compile, draw, now, memory }) {
+ *  now(): {S, camp}. dress(di, w): steps for what the campaign puts there when the place stands */
+export function createWorlds({ scene, world, warm, compile, draw, now, memory, dress }) {
   const S = () => now().S;
   const jobs = {},
     spare = {},
@@ -145,6 +145,7 @@ export function createWorlds({ scene, world, warm, compile, draw, now, memory })
       w.added?.(r.value);
       w.built = (w.built || 1) + 1;
     }
+    if (dress && world[di] === w) yield* dress(di, w) || [];
   }
   const job = di => (jobs[di] ||= { gen: steps(di), done: false, steps: 0, frames: 0, ms: 0, longest: 0, slow: [0, 0] });
   /** Some of the work, for at most `ms` milliseconds */

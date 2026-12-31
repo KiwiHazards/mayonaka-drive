@@ -350,6 +350,7 @@ function tendTower() {
 const places = createWorlds({
   scene,
   world,
+  dress: (di, w) => camp?.fuel.raise(di, w), // a petrol station out there
   warm: (w, o) => warm(w, o),
   compile(w) {
     pipe.r.setRenderTarget((warm.t ||= new THREE.WebGLRenderTarget(4, 4)));
@@ -452,6 +453,7 @@ function pickAround() {
   setLamps();
 }
 function setLamps() {
+  if (S.camp) camp.fuel.lamps(best, rig.cam); // under the roofs of the petrol stations
   if (S.camp) camp.blackout.light(best, rig.cam); // street lamps without power, and headlamps in their place
   if (S.camp) camp.heli.light(best, rig.cam);
   const blue = S.camp && camp.police.lamp; // the nearest police car's roof bar
@@ -1647,6 +1649,7 @@ async function buildCampaign(say = () => {}) {
   }
   say(2 / 3, 'Joining the roads');
   await tick();
+  camp.fuel.prepare(); // the petrol stations: before the slip roads, which cut the same meshes
   for (const w of camp.ramps.prepare()) {
     warm(w);
     await tick();
