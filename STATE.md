@@ -26,6 +26,18 @@ Newest part: lessons and How to play, a clean screen while driving, the race map
   40 s and does not go back. How long a driver by ear needs is as before. `tools/legend.mjs` with other seeds than 1 can fail
   "found in under eight minutes" by chance, on older builds too. Not judged by hand. In `main` since 31 December 2026.
 
+## A wreck ends free driving, and the mechanic (31 December 2026)
+The owner's words: "allow damage to end u in free driving and cause a mechanic repair" and "make the damage n cosmetic stuff repairable in mechanic similar to the other things".
+- **A wreck in free roam ends the drive.** The car rolls 2.2 s, then a truck takes it to the nearest garage. In a chase the police are there first: the fine, and the chase is over.
+  The truck costs a tenth of your money, 10,000 yen at most. It gets the car running (no working part worse than 65 %), so somebody without money can always drive on.
+- **Damage from free roam stays on the car** and is saved with it (`state.cars[id].harm`), one state for each car. Events still start with a sound car and leave nothing behind.
+- **Mechanic** (修理, a button on each car in the garage): every damaged part a row with its price, working parts, then bodywork (dents, glass, bumpers, lamps), then wear.
+  One part, one group or everything. A whole wreck costs 2 to 5 % of the car's price. A garage no longer repairs for nothing on the way in. Paying an arrest's fine still does.
+- Repair bays work in a chase only. A damaged car sells for less. No wreck during the first lessons.
+- Blows count in full in free roam, but 0.4 in a chase, as before: the automatic driver was not wrecked once in 28 chases, so a chase ends that way only after many hard hits.
+- **Guesses, not judged by the owner**: the truck's price, all repair prices, that an arrest mends the car.
+- Checked: tools/mechanic.mjs, sell, slips, harm, bays; tools/page/ownharm.js (three wrecks, one in a chase); the screens at desktop and phone size.
+
 ## Repair bays, tougher parts, damage through a cup (31 December 2026)
 The owner's word: "yes do 1-4 n 6 n 7. add more advanced damage". This is the rules' share of it; sound, glass and bumpers, and the chart's looks are parts of their own.
 - **More advanced damage** (js/harm.js): four parts inside the car. They never put a car out, each fails in its own way: the cooler lets the engine run hot when you stay on
@@ -192,7 +204,7 @@ The owner's word of 31 December 2026, after playing the part above (its numbers 
   its side. A whole car drives exactly as before.
 - **A wreck ends the event**: engine or frame gone, or two wheels. The car rolls 2.2 s without its engine, in which a rewind saves it, then the event is over with no place.
   In a highway battle a wreck loses the battle, in a race for pink slips the race. No single crash does it: four at full speed, about eleven at 12 m/s.
-- **Free roam never wrecks you.** No part goes past 0.7, the car limps on, and any garage puts it right. So does the fine after an arrest. Blows there count 0.4, because the police
+- **Free roam never wrecked you** (no longer so, see above). No part goes past 0.7, the car limps on, and any garage puts it right. So does the fine after an arrest. Blows there count 0.4, because the police
   ram again and again. In the police car on a night patrol they count half: ramming is its work.
 - **The player may turn it back**: `camp.house.damage` is 'full', 'show' (only drawn) or 'off'. The setting, its screen and what it does to the pay: js/rules.js.
 

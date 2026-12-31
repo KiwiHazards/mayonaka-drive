@@ -134,11 +134,17 @@ const GUIDE = [
         'More that can go',
         'A holed radiator runs hot: ease off the gas to cool it. A bad gearbox changes slowly and loses top gear. Brakes and steering go weak.',
       ],
-      ['A wreck', 'Lose the engine, the frame or two wheels and an event is over, with no place. In free roam you always limp on.'],
-      ['Repairs', 'Every event starts with a sound car, but for the rounds of a cup. In free roam any garage puts it right for nothing.'],
+      [
+        'A wreck',
+        'Lose the engine, the frame or two wheels and an event is over, with no place. In free roam a truck takes the car to the nearest mechanic.',
+      ],
+      [
+        'Repairs',
+        'Every event starts with a sound car, but for the rounds of a cup. What happens in free roam stays on the car: pay the mechanic in any garage, for one part or for all.',
+      ],
       [
         'Repair bays 修理',
-        'Green boards at the kerb. Drive through on that side below 40 km/h and the worst part is fixed, in a chase too. Each works once a chase.',
+        'Green boards at the kerb. In a chase, drive through on that side below 40 km/h and the worst part is fixed for nothing. Each works once a chase.',
       ],
       ['Rather not', 'Under Settings, House rules: damage only shown, or none. Events pay less then.'],
       ['Slipstream', 'Sit close behind another car. You go faster and the nitro fills.'],

@@ -14,15 +14,15 @@ run(2); ok(h.front === kept, 'it stays'); ok(JSON.stringify(b.spec) === spec, 't
 C.start('hello'); ok(health(h) === 1 && h.front === 0, 'an event starts with a sound car');
 for (let i = 0; i < 400 && C.mode !== 'run'; i++) run(0.05);
 b.place(b.s, -2, 35, 0.6); run(1.5); ok(h.front + h.right > 0.1, 'damaged in the event', JSON.stringify(h));
-C.roam(); ok(h.front === 0, 'and whole after it');
+C.roam(); ok(Math.abs(h.front - kept) < 0.006, 'and after it the car is as it was before', `${h.front} ${kept}`); C.mend();
 b.place(b.s, -2, 35, -0.95); run(1.2); ok(h.front > 0, 'damaged again');
-C.near = { kind: 'garage', id: 'x' }; const shop = C.E.shop; C.E.shop = () => {}; C.action(); C.E.shop = shop; ok(h.front === 0, 'the garage puts it right');
+C.near = { kind: 'garage', id: 'x' }; const shop = C.E.shop; C.E.shop = () => {}; C.action(); C.E.shop = shop; ok(h.front > 0, 'a look round the garage repairs nothing'); C.mend(); ok(h.front === 0 && !c.state.cars.tsubame.harm, 'an arrest does, the fine pays');
 b.place(b.s, -2, 35, -0.95); Object.defineProperty(C.school, 'on', { value: true, configurable: true }); const sc = C.school.crash; C.school.crash = () => {}; C.crash(12, 1, 'wall', -2); C.school.crash = sc; delete C.school.on;
 ok(h.front === 0, 'nothing in a borrowed car');
 C.crash(12, 1, 'car', 2); ok(h.rear > 0 && h.front === 0 && !h.out, 'hit from behind', JSON.stringify(h));
 C.tools.soft(); ok(h.fl >= 0.1 && h.fr >= 0.1, 'spikes cut your tyres');
-for (let i = 0; i < 40; i++) { h.wait = 0; C.crash(40, 1, 'wall', -2); }
-ok(!h.out && health(h) > 0, 'never out', String(health(h)));
+C.E.lesson = () => true; for (let i = 0; i < 40; i++) { h.wait = 0; C.crash(40, 1, 'wall', -2); }
+ok(!h.out && health(h) > 0, 'never out during the first lessons', String(health(h))); C.E.lesson = () => false; C.mend();
 
 // ---- what it does: full, shown only, off
 const { whole, settle, PARTS } = await import('./js/harm.js'),
@@ -65,5 +65,25 @@ for (const pick of [e => e.type === 'duel' && !e.road && e.di < 3, e => e.type =
   run(3); ok(!res?.medal, `${e.id} no medal`, String(res?.medal)); C.roam(); run(0.1);
   ok(!h.out && health(h) === 1 && C.mode === 'roam', `${e.id} left clean`);
 }
-smash(20); run(3); ok(!h.out && C.mode === 'roam' && health(h) > 0, 'free roam: it limps on');
+C.mend();
+c.select('tsubame'); C.fit();
+// a wreck in free roam: the truck, the fee, the police
+const { towFee } = await import('./js/mechanic.js'), G = c.state;
+let towed = null, pulled = 0;
+C.save = () => C.stow(); C.E.towed = o => (towed = o); C.E.pulled = () => pulled++;
+for (const [di, road, chase, cash] of [[1, undefined, false, 500000], [3, 'chuo', false, 0], [2, undefined, true, 80000]]) {
+  C.mend(); C.put(di, 900, -2, 0, road); G.cash = cash; towed = null;
+  if (chase) { C.police.start(2); C.police.state = 'chase'; C.police.heat = 2; }
+  smash(20); run(1); ok(h.out && !towed, 'it rolls first'); run(2);
+  const fine = towed?.fine ?? 0;
+  ok(towed && C.towing && (chase ? fine > 0 : towed.fine == null), `wrecked in ${di}${chase ? ' in a chase' : ''}`, JSON.stringify({ shop: towed?.shop.id, fee: towed?.fee, fine }));
+  ok(towed && towed.fee === towFee(cash - fine) && G.cash === cash - fine - towed.fee && G.cash >= 0, 'the money adds up', String(G.cash));
+  ok(!C.police.busy && !pulled, 'the chase is over, once');
+  const saved = JSON.stringify(G.cars.tsubame.harm);
+  run(1); ok(C.towing, 'the truck comes once');
+  C.towing = false; C.unstow('tsubame'); run(0.2);
+  ok(!h.out && health(h) > 0 && health(h) < 0.5 && JSON.stringify(G.cars.tsubame.harm) === saved, 'it runs again, just about', String(health(h)));
+}
+G.cash = 1e7; for (const x of c.bill('tsubame')) c.fixParts('tsubame', [x.part]); C.unstow('tsubame');
+ok(health(h) === 1 && h.front === 0 && !G.cars.tsubame.harm, 'repaired part by part, as new');
 out.push(bad ? 'FAILED ' + bad : 'all right'); return out.join('\n');

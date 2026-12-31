@@ -981,7 +981,12 @@ export class Police {
     camp.save();
     this.quiet(BEAT.won);
   }
-  caught() {
+  /** Your car is a wreck and they are there: the fine, and no more. For `tow` in js/campaign.js */
+  wrecked() {
+    return this.caught(true);
+  }
+  caught(wreck) {
+    if (!wreck && !this.camp.ev && this.camp.harm.out) return this.camp.tow(); // it would not have rolled much further
     const { camp } = this,
       { P } = camp.E,
       st = camp.career.state,
@@ -997,11 +1002,13 @@ export class Police {
       fine = Math.floor((clamp(st.cash * SHARE, 0, HEAT[heat].fine) * more) / 1000) * 1000;
     st.cash = max(0, st.cash - fine);
     camp.dropSkill();
-    camp.mend(); // the fine pays for the car too: nobody starts the next chase in a wreck
+    if (!wreck) camp.mend(); // the fine pays for the car too: nobody starts the next chase in a wreck
     this.wire.finish('caught', heat, fine);
     camp.save();
     this.quiet(BEAT.lost);
-    camp.E.pulled?.({ fine, heat, hot: more > 1, report: camp.chase?.last });
+    const o = { fine, heat, hot: more > 1, report: camp.chase?.last };
+    if (wreck) return o;
+    camp.E.pulled?.(o);
   }
 
   // ---------- the "Shake them" events ----------

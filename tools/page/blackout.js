@@ -28,6 +28,7 @@ for (const id of ['hello', 'clock1', 'boss1', 'boss2', 'boss3']) C.career.state.
 C.E.lesson = () => false;
 C.E.shop = () => {};
 C.E.pulled = () => pops.push('pulled');
+C.E.towed = o => ((C.towing = false), C.mend(), C.E.pulled(o)); // a wreck counts as caught
 C.enterMode();
 S.run = true;
 C.roam();
