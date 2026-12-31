@@ -24,7 +24,7 @@ const seedOf = id => [...id].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0
 /** What the laying needs to know about a road: {len, half(s, side), lanes(s) (the middles of the lanes on one side), dry(s) (a roof), kind} or null */
 function survey(R) {
   const { path, far, ramp } = R;
-  if (R.di === GARAGE || far?.spur) return null; // roofed, or the short way into another place
+  if (R.di === GARAGE || far?.spur || R.id === 'daikoku-down' || R.id === 'daikoku-up') return null; // roofed, the short way into another place, the helix of the pier
   const len = path.len,
     roofs = [];
   if (!path.open) {
@@ -95,7 +95,7 @@ export function lay(id) {
     wide = min(wide, room / (2 * REACH));
     lat = side * min(abs(lat), room - wide * REACH);
     if (!(long > 0.6 && wide > 0.16)) return;
-    const i = ((k * 2) * width + c) * 4;
+    const i = (k * 2 * width + c) * 4;
     data.set([s, lat, long, wide], i);
     data.set([deep, seed, 0, 0], i + width * 4);
     list.push({ s, lat, long, wide, deep, seed, kind });
@@ -195,9 +195,9 @@ const WHOLE = 24, // m/s more until it does
   FRONT = 0.62, // the most of an axle's grip that goes with both wheels afloat
   REAR = 0.44, // less at the back, whose tyres run in the track the front ones have cleared: the nose goes wide, the tail stays
   PUSH = 70, // newtons for each metre of depth and (m/s)² of a tyre's push through water
-  MOST = 0.75, // m/s² one wheel's water can cost
+  MOST = 0.95, // m/s² one wheel's water can cost
   HALF_TRACK = 0.74,
-  TURN = 0.34; // rad/s² at most that the water on one side turns the car
+  TURN = 0.6; // rad/s² at most that the water on one side turns the car
 const WHEELS = [
   [1.2, -HALF_TRACK],
   [1.2, HALF_TRACK],
@@ -210,18 +210,18 @@ export class Puddles {
   constructor(road = () => '') {
     this.road = road;
     this.fill = 0; // 0 dry to 1 full: on the tape
-    this.was = 0; // the rain a moment ago
+    this.was = -1; // the rain a moment ago, -1: not known
     this.under = new Float64Array(4); // metres of water under each wheel, as last asked
     this.force = { f: 0, r: 0, drag: 0, yaw: 0, float: 0 };
   }
   /** Put on another night at once, behind a fade: it has rained for a while already, or not at all */
   set(rain) {
     this.fill = rain > 0.4 ? 0.9 : 0;
-    this.was = rain;
+    this.was = -1; // the sky follows in its own time (js/main.js)
   }
   step(dt, rain) {
     // rain that is suddenly there, or suddenly not, belongs to another night (an event, a menu, a test)
-    if (abs(rain - this.was) > 0.4) this.set(rain);
+    if (this.was >= 0 && abs(rain - this.was) > 0.4) this.set(rain);
     this.was = rain;
     if (rain > 0.25) this.fill += (1.04 - this.fill) * (1 - Math.exp((-dt * rain * 3) / FILL));
     else this.fill -= (dt / DRY) * (1 - rain * 2);

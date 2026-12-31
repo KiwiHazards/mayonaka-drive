@@ -16,7 +16,8 @@ const SURFACE = `float wear=band(mod(al-2.1,3.3),.75,.28)+band(mod(al-2.1,3.3),2
         paint*=.55+.45*smoothstep(.25,.55,n2+.25*n1); alb=mix(alb,pc,clamp(paint,0.,1.)*.85); }
       else { vec2 q=vec2(s,al)/.6; vec2 g=abs(fract(q)-.5); float ln=smoothstep(.5-fwidth(q.x)*1.2-.03,.5,max(g.x,g.y))*(1.-smoothstep(.2,.7,fwidth(q.x))); alb=mix(vec3(.15,.13,.14),vec3(.11,.10,.115),h21(floor(q)))*(1.-.45*ln); alb=mix(alb,vec3(.42,.28,.04)*(.7+.3*step(.5,fract(s*3.3))),band(al,8.7,.16)); alb=mix(alb,vec3(.24,.23,.235),1.-smoothstep(7.78,7.82,al)); if(uKind>.5) alb=vec3(.10,.10,.115)*(.8+.4*n2); }`;
 /** def: {kind, surface, puddle, bare, level: how much of the mirror to show here, for a road that climbs while what lies beside it goes on mirroring}. cross: crossings, s of each */
-export function roadMaterial(def, path, cross) {
+/** id: the road's name (js/net.js) where its line is a copy of the one there: its puddles are found by it */
+export function roadMaterial(def, path, cross, id = path) {
   const m = new THREE.ShaderMaterial({
     uniforms: {
       ...U,
@@ -48,7 +49,7 @@ ${GROUND}${POOL_GLSL}
       float k=(.085+.9*fr)*wet*mix(.72,1.12,pud)*(1.-walk*.45)*(1.-.35*clamp(paint,0.,1.))*(1.-.9*snow); col+=rc*k*vec3(.95,.97,1.08); col+=spec*alb*2.5*wet*(1.-.8*snow);${POOL_TOP(def.level ? `uRefOn*(${def.level})` : 'uRefOn')}
       float fg=fogAmt(dist,0.); col=mix(col,fogCol(R),fg*.9); gl_FragColor=vec4(col,1.); }`,
   });
-  return pooled(m, path);
+  return pooled(m, id);
 }
 /** The road surface. stretches: the parts to build as [[from, to]...], so junctions can be left to their own tiles. */
 export function buildRoad(def, path, mat, stretches = [[0, path.len]]) {

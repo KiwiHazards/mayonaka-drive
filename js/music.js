@@ -1730,6 +1730,50 @@ const Music = (() => {
     };
   }
 
+  /** Water under the wheels (js/splash.js): a deep hiss against the floor, spray over it, and the thump of a wheel going in */
+  function waterRig(b) {
+    const ac = b.ac,
+      { G, F } = b,
+      pan = ac.createStereoPanner(),
+      out = G(1, pan),
+      cab = F('lowpass', 11000, 0.4, out),
+      src = ac.createBufferSource(),
+      band = (type, f, q, to) => {
+        const g = G(0, to),
+          x = F(type, f, q, g);
+        src.connect(x);
+        return { g: g.gain, f: x.frequency };
+      };
+    pan.connect(b.road);
+    src.buffer = b.noise;
+    src.loop = true;
+    src.playbackRate.value = 0.83; // not the tyres' own noise again
+    src.start();
+    const floor = band('bandpass', 260, 0.9, cab),
+      rush = band('bandpass', 950, 0.7, cab),
+      hiss = band('highpass', 3400, 0.5, cab),
+      thump = band('lowpass', 150, 1.4, cab);
+    return {
+      set(q, t = ac.currentTime) {
+        const to = (a, x, tau) => glide(a, x, t, tau),
+          w = q.on ? q.rush : 0,
+          tau = q.on ? 0.03 : 0.11; // it comes at once and drains away
+        to(cab.frequency, q.inside ? 2300 : 11000, 0.1);
+        to(pan.pan, q.pan || 0, 0.05);
+        to(floor.g, 0.95 * w * (q.inside ? 1.25 : 1), tau);
+        to(floor.f, 210 + 190 * q.speed, 0.1);
+        to(rush.g, 0.62 * w, tau);
+        to(rush.f, 700 + 900 * q.speed, 0.1);
+        to(hiss.g, 0.2 * w * w, tau * 1.6);
+        if (q.hit > 0.05) {
+          thump.g.cancelScheduledValues(t);
+          thump.g.setTargetAtTime(1.5 * Math.min(1, q.hit), t, 0.008);
+          thump.g.setTargetAtTime(0, t + 0.045, 0.06);
+        }
+      },
+    };
+  }
+
   // Tyre squeal: two narrow noise bands and a soft wavering tone
   /** The siren of the nearest police car: one voice that climbs and falls about every four seconds, through a small horn */
   function sirenRig(b) {
@@ -2557,6 +2601,14 @@ const Music = (() => {
     (wrecks[i] ||= wreckRig(b)).set(q);
     heard[i] = q.on;
   };
+  let water,
+    wading = false;
+  /** Driving through standing water: {on, rush 0-1, hit 0-1 as a wheel goes in, pan, speed 0-1, inside} */
+  P.water = q => {
+    if (!b || (!q.on && !wading)) return;
+    (water ||= waterRig(b)).set(q);
+    wading = q.on;
+  };
   let siren, yelp, rotor, far;
   /** The engine of js/legend.js, as legendRig takes it. hush 0 to 1: how much the car's own noises step back for it */
   P.legend = q => {
@@ -2697,6 +2749,22 @@ const Music = (() => {
       o.stop(t + 0.4);
     });
   }
-  return { TRACKS, P, band, step, chordAt, engineRig, legendRig, wreckRig, skidRig, sfxPlay, VOICES, sirenRig, yelpRig, hornBlast };
+  return {
+    TRACKS,
+    P,
+    band,
+    step,
+    chordAt,
+    engineRig,
+    legendRig,
+    wreckRig,
+    waterRig,
+    skidRig,
+    sfxPlay,
+    VOICES,
+    sirenRig,
+    yelpRig,
+    hornBlast,
+  };
 })();
 export default Music;

@@ -6,17 +6,20 @@ import { THREE, U, GLSL, clamp } from './kit.js';
 import { onEach, WAKES, SLOTS } from './poolshape.js';
 import { TOWN, lay, layTown, depth, roadOf } from './puddles.js';
 import { ROAD } from './net.js';
+import { line as PIER, at as onPier } from './daikoku.js'; // one surface for three roads
 import { project } from './ramps.js';
 import { aside } from './seasons.js';
 
 const SHEETS = 900, // pieces of curtain
-  DROPS = 1100,
+  DROPS = 1800,
   LIFE = 0.95, // seconds a curtain lasts
   SEEN = 55, // metres from the player that others throw spray
   LEAST = 0.004, // metres of water that splash
   G = 9.8,
   DRAG = 2.1; // how fast the air stops it
 const { abs, min, max, hypot, sqrt } = Math;
+/** How much is thrown at each level of picture quality (js/quality.js) */
+export const SPRAY = [1, 1, 0.8, 0.55, 0.35, 0];
 let seed = 4711; // our own chance: that of the traffic does not move
 const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
@@ -40,7 +43,7 @@ function instanced(n, names, geo, mat, order) {
 }
 
 export class Splash {
-  constructor({ scene, fx }) {
+  constructor({ scene, fx, round }) {
     this.on = false;
     this.fx = fx;
     this.T = 0;
@@ -48,6 +51,8 @@ export class Splash {
     this.fill = { value: 0 };
     this.wakes = { value: Array.from({ length: WAKES }, () => new THREE.Vector4(0, 0, -99, 0)) };
     this.wake = 0;
+    this.round = round; // the picture round the car (js/render.js) and where it was taken
+    this.at = { value: new THREE.Vector3() };
     this.tables = {};
     this.wheels = new Map(); // by car: what each of its wheels threw last
     this.splat = 0; // water on the windscreen
@@ -60,9 +65,19 @@ export class Splash {
     this.on = on;
     if (!on) this.reset();
     onEach((m, path) => {
+      m.defines ||= {};
       const has = !!m.defines.POOLS,
-        t = on ? this.table(path) : null;
-      if (t) Object.assign(m.uniforms, { uPools: t, uFill: this.fill, uWake: this.wakes });
+        ring = typeof path === 'string' && ROAD[path]?.di < 3, // casual mode's own
+        t = this.on || !ring ? this.table(path) : null;
+      if (t)
+        Object.assign(m.uniforms, {
+          uPools: t,
+          uFill: this.fill,
+          uPoolFrom: { value: path === PIER ? -onPier(0) : 0 },
+          uWake: this.wakes,
+          uRound: this.round,
+          uRoundAt: this.at,
+        });
       if (has === !!t) return;
       if (t) {
         m.defines.POOLS = 1;
@@ -81,7 +96,7 @@ export class Splash {
   }
   /** The table of a road as a texture, made when first asked for: {value} */
   table(path) {
-    const id = path === 'town' ? 'town' : path && roadOf(path);
+    const id = typeof path === 'string' ? path : path === PIER ? 'daikoku' : path && roadOf(path);
     if (!id) return null;
     if (id in this.tables) return this.tables[id];
     const q = id === 'town' ? layTown() : lay(id);
@@ -95,7 +110,7 @@ export class Splash {
     const { uTailP, uTailC } = this.fx.tails,
       TAILS = uTailP.value.length,
       uniforms = { ...U, uT: this.time, uTailP, uTailC },
-      head = `#define TAILS ${TAILS}\nuniform float uT; uniform vec3 uTailP[TAILS],uTailC[TAILS]; ${GLSL}`,
+      head = `\n#define TAILS ${TAILS}\nuniform float uT; uniform vec3 uTailP[TAILS],uTailC[TAILS]; ${GLSL}`,
       look = { transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms };
     // a piece of curtain: x 0 to 1 from one throw to the next, y 0 to 1 up the fan
     const N = 9,
@@ -118,18 +133,18 @@ export class Splash {
         vertexShader: `attribute vec4 aA,aB,aC,aD; varying vec3 vP,vL,vR; varying vec4 vS; varying float vPow; ${head} ${LIT}
     void main(){ float k=position.x, h=position.y; vec4 a=mix(aA,aB,k); float pw=mix(aC.z,aC.w,k), age=uT-a.w; vS=vec4(h,age,aD.z+k*distance(aA.xyz,aB.xyz),aD.w); vPow=pw;
       if(age<0.||age>${LIFE}||pw<=0.){ gl_Position=vec4(2.,2.,2.,1.); return; }
-      float v=length(aD.xy); float jag=vnoise(vec2(vS.z*1.9,aD.w*31.)); float up=min(1.1+.118*v,5.4)*pw*(.72+.56*jag), out_=min(1.6+.165*v,9.5)*pw*(.8+.4*jag);
-      float slow=(1.-exp(-${DRAG}*age))/${DRAG}; vec2 go=aC.xy*out_*(1.-.62*h*h)*slow+aD.xy*(.16+.30*h)*slow;
+      float v=length(aD.xy); float jag=vnoise(vec2(vS.z*1.9,aD.w*31.)); float up=min(1.5+.125*v,5.6)*pw*(.62+.76*jag), out_=min(1.8+.165*v,9.5)*pw*(.8+.4*jag);
+      float slow=(1.-exp(-${DRAG}*age))/${DRAG}; vec2 go=aC.xy*out_*(1.-.62*h*h)*slow+aD.xy*(.13+.07*h+.10*(jag-.5))*slow;
       float y=up*(.10+.90*h)*age-${G / 2}*age*age; vec3 w=a.xyz+vec3(go.x,max(y,.015*h),go.y); vP=w; vL=lit(w+vec3(0.,.15,0.),vR); gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`,
         fragmentShader: `precision highp float; varying vec3 vP,vL,vR; varying vec4 vS; varying float vPow; ${GLSL}
     void main(){ float h=vS.x,age=vS.y,t=age/${LIFE},x=vS.z,sd=vS.w*57.; vec3 I=vP-cameraPosition; float d=length(I);
       // threads that run out along the throw, torn into fingers at the rim and into beads as it falls
-      float thread=vnoise(vec2(x*7.+h*2.2+sd,h*1.4-age*2.))*.6+vnoise(vec2(x*19.+h*4.+sd,h*3.2-age*3.))*.4;
-      float bead=vnoise(vec2(x*16.+sd,h*15.-age*7.))*.55+vnoise(vec2(x*41.+sd,h*34.-age*11.))*.45;
+      float thread=vnoise(vec2(x*8.+h*2.2+sd,h*1.6-age*2.))*.5+vnoise(vec2(x*23.+h*4.+sd,h*3.4-age*3.))*.5;
+      float bead=vnoise(vec2(x*21.+sd,h*13.-age*7.))*.5+vnoise(vec2(x*55.+sd,h*31.-age*11.))*.5;
       float rim=1.-smoothstep(.46+.62*thread-.30*t,.70+.62*thread-.30*t,h); float body=mix(thread,bead,smoothstep(.10,.62,t*1.1+h*.35));
-      float hole=smoothstep(.06+t*.72,.34+t*.72,body); float a=rim*hole*(1.-smoothstep(.55,1.,t))*smoothstep(0.,.03,age)*smoothstep(.35,1.6,d); a*=smoothstep(0.,.10,h+.06);
+      float hole=smoothstep(.10+t*.66,.40+t*.60,body); float a=rim*hole*(1.-smoothstep(.55,1.,t))*smoothstep(0.,.03,age)*smoothstep(.35,1.6,d); a*=smoothstep(0.,.10,h+.06);
       if(a<.012) discard; float glint=smoothstep(.70,.92,bead)*(.6+.8*thread);
-      vec3 c=(vL*(.30+.50*thread)+vR*.42)*vec3(.82,.93,1.08)+vL*glint*1.15+vR*glint*.7; float cover=clamp(a*(.30+.52*hole)*min(vPow+.35,1.1),0.,.86);
+      vec3 c=(vL*(.14+.62*thread*thread)+vR*.42)*vec3(.82,.93,1.08)+vL*glint*1.3+vR*glint*.8; float cover=clamp(a*(.16+.40*hole+.45*glint)*min(vPow+.35,1.1),0.,.86);
       float fg=fogAmt(d,vP.y); c=mix(c,fogCol(I/d),fg); gl_FragColor=vec4(c*cover*1.25,cover*.72); }`,
       }),
       37,
@@ -223,7 +238,8 @@ export class Splash {
     if ((!me && far > SEEN) || v < 2.5 || (me && st.up > 0.05)) return void this.wheels.delete(id);
     const R = ROAD[camp.road];
     let c = this.wheels.get(id);
-    if (!c) this.wheels.set(id, (c = { s: null, w: [0, 1, 2, 3].map(() => ({ on: 0, x: 0, y: 0, z: 0, p: 0, run: 0 })), x: x0, z: z0, seen: 0 }));
+    if (!c)
+      this.wheels.set(id, (c = { s: null, w: [0, 1, 2, 3].map(() => ({ on: 0, x: 0, y: 0, z: 0, p: 0, run: 0 })), x: x0, z: z0, seen: 0 }));
     c.seen = this.T;
     if (hypot(x0 - c.x, z0 - c.z) > 9) c.w.forEach(w => (w.on = 0));
     const px = x0 - c.x,
@@ -271,7 +287,17 @@ export class Splash {
         for (let j = 0; j < n; j++) {
           const a = rnd() * 6.283,
             f = 0.3 + rnd() * 0.5;
-          this.drop(x, y + 0.04, z, cx * f + Math.cos(a) * (1 + v * 0.07), 1 + rnd() * min(5, 1 + v * 0.13) * pow, cz * f + Math.sin(a) * (1 + v * 0.07), 0.4 + rnd() * 0.5, 0.006 + rnd() * 0.009, 0.9);
+          this.drop(
+            x,
+            y + 0.04,
+            z,
+            cx * f + Math.cos(a) * (1 + v * 0.07),
+            1 + rnd() * min(5, 1 + v * 0.13) * pow,
+            cz * f + Math.sin(a) * (1 + v * 0.07),
+            0.4 + rnd() * 0.5,
+            0.006 + rnd() * 0.009,
+            0.9,
+          );
         }
         k.run = 0;
         k.w0 = 0;
@@ -330,7 +356,7 @@ export class Splash {
   /** Drops and mist off one wheel */
   fly(x, y, z, pow, e, side, cx, cz, v, dt, me, back) {
     const n = pow * this.much * (me ? 1 : 0.5) * min(1.4, v / 16) * dt;
-    for (let m = n * 95 + rnd(); m >= 1; m--) {
+    for (let m = n * 190 + rnd(); m >= 1; m--) {
       const s = rnd() < 0.78 ? side : -side,
         o = (1.2 + min(8, v * 0.17)) * (0.35 + rnd() * 0.9) * pow,
         f = 0.1 + rnd() * 0.45,
@@ -343,13 +369,23 @@ export class Splash {
         (1.1 + min(4.6, v * 0.115)) * (0.45 + rnd() * 0.85) * pow,
         e[2] * s * o + cz * f,
         0.45 + rnd() * 0.65,
-        0.004 + rnd() * rnd() * 0.012,
+        0.0025 + rnd() * rnd() * 0.009,
         0.75 + rnd() * 0.7,
       );
     }
     if (v > 9)
-      for (let m = n * (back ? 26 : 13) + rnd(); m >= 1; m--)
-        this.drop(x, y + 0.15, z, e[0] * side * (1 + v * 0.05) + cx * 0.4, 0.8 + v * 0.03 * rnd(), e[2] * side * (1 + v * 0.05) + cz * 0.4, 0.55 + rnd() * 0.5, 0.22 + rnd() * 0.3 * pow, 0.55);
+      for (let m = n * (back ? 44 : 20) + rnd(); m >= 1; m--)
+        this.drop(
+          x,
+          y + 0.15,
+          z,
+          e[0] * side * (1 + v * 0.05) + cx * 0.4,
+          0.8 + v * 0.03 * rnd(),
+          e[2] * side * (1 + v * 0.05) + cz * 0.4,
+          0.55 + rnd() * 0.5,
+          0.22 + rnd() * 0.3 * pow,
+          0.55,
+        );
   }
   wash(k) {
     if (k > this.splat * 0.8) {
@@ -370,6 +406,7 @@ export class Splash {
     const g = camp.E.hero().group.position;
     this.x = g.x;
     this.z = g.z;
+    this.at.value.set(g.x, g.y + 1.3, g.z);
     this.rush *= Math.exp(-dt * 9);
   }
   /** Traffic throws spray too: it is not in js/fx.js, so it is asked for here. rig: whose eyes */
@@ -426,7 +463,14 @@ export class Splash {
   /** The rush of it under the car, the thump as a wheel goes in. live: is anything heard now? */
   sound(live, P, inside) {
     const v = this.camp?.body.speed || 0;
-    P.water?.({ on: !!(live && this.on && this.rush > 0.015), rush: min(1, this.rush), hit: live ? this.hit : 0, pan: this.side * 0.45, speed: clamp(v / 45, 0, 1), inside });
+    P.water?.({
+      on: !!(live && this.on && this.rush > 0.015),
+      rush: min(1, this.rush),
+      hit: live ? this.hit : 0,
+      pan: this.side * 0.45,
+      speed: clamp(v / 45, 0, 1),
+      inside,
+    });
     this.hit = 0;
   }
 }

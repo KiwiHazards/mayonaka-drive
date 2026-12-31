@@ -393,6 +393,15 @@ export class Body {
     let r2 = this.r + ((AF * (yf * cd + lx * sd) - AR * yr) / I) * dt * (1 - 0.6 * loose * Math.min(1, 0.5 + 0.5 * k.help)), // a slide answers to the driver first
       w2 = this.w + (fy / m - u * this.r) * dt,
       u2 = u + (fx / m + this.w * this.r) * dt;
+    // standing water (js/puddles.js), only with the house rule for real handling; null on a road without any under the wheels
+    const pool = this.pool ? this.pool.feel(this) : null;
+    if (pool) {
+      const f = (yf * cd + lx * sd) * pool.f, // what an axle that floats does not get
+        q = yr * pool.r;
+      r2 += (pool.yaw - (AF * f - AR * q) / I) * dt;
+      w2 -= ((f + q) / m) * dt;
+      u2 -= (((lx * cd - yf * sd) * pool.f + rx * pool.r) / m + pool.drag) * dt;
+    }
     if (dirn && u2 * u < 0 && drive === 0) u2 = 0;
     if (env.slope) {
       // the pull of the hill, along the road
