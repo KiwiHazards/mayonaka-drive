@@ -481,7 +481,7 @@ export class Rewind {
         }
       };
     };
-    for (const k of ['car', 'sparks', 'dust', 'steam']) aside(camp.E.fx, k);
+    for (const k of ['car', 'sparks', 'dust']) aside(camp.E.fx, k);
     for (const k of ['sfx', 'whoosh', 'horn']) aside(camp.E.P, k);
     this.pose = { dt: 0, speed: 0, brake: 0, t: 0, rain: 0, indicator: 0, steer: 0, lights: true, pitch: 0, roll: 0 };
     this.bankCash = 0;

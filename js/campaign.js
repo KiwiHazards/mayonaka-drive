@@ -78,6 +78,7 @@ import { LastTrain } from './train.js';
 import { Gymkhana } from './gymkhana.js';
 import { Rewind } from './rewind.js';
 import { Replay } from './replay.js';
+import { Dents } from './dents.js';
 import { Mix } from './mix.js';
 import { createGroove } from './bandleader.js';
 import { Seasons, wetOf } from './seasons.js';
@@ -214,6 +215,7 @@ export class Campaign {
     this.shadow = new Shadow(this); // the rival who learns you
     this.slideboost = new SlideBoost(this); // the option: a push out of a long slide
     this.rewind = new Rewind(this); // hold to go back (js/rewind.js)
+    this.dents = new Dents(this); // damage you can see, js/dents.js
     this.replay = new Replay(this); // film replays of an event, see js/replay.js
     this.takedown = new Takedown(this); // rivals pushed into traffic or a wall, see js/takedown.js
     this.mix = new Mix(E, this); // night buses, lorries and scooters among the traffic (js/mix.js)
@@ -619,6 +621,7 @@ export class Campaign {
     this.E.setLayer(h.group, 1);
     this.E.scene.add(h.group);
     h.group.visible = false;
+    this.dents.ready(h);
     (this.pool[id] ||= []).push(h);
     return h;
   }

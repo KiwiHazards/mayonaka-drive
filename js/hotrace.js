@@ -102,7 +102,7 @@ export const cost = (d, others, mine, shy) => abs(d) + (d < -12 ? 60 : 0) + 38 *
 // on the tape for each car of theirs, besides its Body
 const UNIT = { num: ['lit', 'prey', 'pick', 'with', 'fooled'], bool: ['busy', 'told', 'still'] },
   CHASER = {
-    num: 'skill spun dead flat signal still back eye to brake late keen bent age gap look smoke tdT tdDown wet v'.split(' '),
+    num: 'skill spun dead flat signal still back eye to brake late keen bent age gap look tdT tdDown wet v'.split(' '),
     bool: ['on', 'out', 'lost', 'sees', 'unlit', 'tdOut', 'kerbed'],
   },
   HELI = ['power', 't', 'blind', 'rest', 'low', 'lx', 'lz', 'di'],
