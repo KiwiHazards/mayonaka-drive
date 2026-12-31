@@ -1050,6 +1050,12 @@ Not checked by a person:
 Asked for by the owner: change songs in the middle of a race. With a keyboard, in the campaign: comma and full stop (printed < and >) go back and skip, M plays or pauses, N and B change station, at any time on the road. A small radio slides in beside the minimap for 3.6 s and leaves by itself; I shows it for 6 s, I again opens the whole radio, which pauses the game. Its buttons work by mouse and never take the focus. The keys go by place on the keyboard, so they work with Shift (nitro) held.
 While race music plays, a skip goes on from the player's own song, and that choice stays when the same event is started again. Phones and casual mode are as they were. `tools/page/miniradio.js` passes at 1280x720, 960x540 and 844x480. Not judged by a person: whether 3.6 s is the right time.
 
+## My own music (31 December 2026, in `main`)
+Asked for by the owner, who has no developer account for a music service: a switch in the radio, "My own music". The game then plays no music anywhere in the campaign (races, garage, bar, ending) while the player's songs come from another app; engine, tyres and effects stay. Kept in `mayonaka.radio` as `own`, off by default. Play, a skip, a station or a song in the radio brings the game's music back. Casual mode knows nothing of it.
+- `P.hush(on)` in js/music.js. On a phone it also sets `navigator.audioSession.type = 'ambient'`, so that both may sound at once. **Not tried on a real iPhone**: headless Chromium has no such setting.
+- Mended on the way, campaign only: a skip or another station while the radio was paused said it was playing but was silent (`P.start` must come before `P.tune`). Casual mode's previous and next still do that, because casual must not change.
+- Checked: tools/radio.mjs; tools/page/ownmusic.js at 1280x720, 390x844 and 844x390 (loudness measured).
+
 ## Radio (task 41)
 - Campaign only. A car stereo of the 1980s: Radio in the deck, a tap on the deck's display, or key I. The game stands still behind it, like behind a menu. `CASUAL_RADIO` in js/radio.js switches it on in casual mode too; casual keeps its deck, sound and three tunes.
 - Five stations, three songs each: Blue Hour 76.5, Night Desk 78.2, Neon City 80.0, Komorebi Kissa 84.7, Wangan Express 86.9. Nine new tunes in js/tunes.js, in the campaign form (sections S).
