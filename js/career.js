@@ -15,7 +15,7 @@ import * as book from './carbook.js';
 import * as history from './history.js';
 export { modelOf } from './finds.js';
 import { cleanNights } from './nights.js';
-import { SEASONS, SNOW_TYRES, cleanSeason } from './seasons.js';
+import { SEASONS, SNOW_TYRES, cleanSeason, cleanYear } from './seasons.js';
 import { cleanDesign, prizeIn } from './livery.js';
 import { NIGHT, cleanGen } from './gen.js';
 
@@ -743,6 +743,9 @@ export const TRAPS = [
   // Shibuya and Harajuku (js/shibuya.js): down the avenue under the trees, and along Yamate-dori
   { id: 'trap-zelkova', name: 'Under the zelkovas', di: 12, road: 'shibuya', s: 1850, stars: [140, 180, 225], far: true },
   { id: 'trap-yamate', name: 'Past the diner', di: 12, road: 'shibuya', s: 5880, stars: [140, 180, 225], far: true },
+  // Asakusa (js/asakusa.js): between the closed shops, and down at the river
+  { id: 'trap-lanterns', name: 'Lantern street', di: 13, road: 'asakusa', s: 2050, stars: [85, 105, 130], far: true },
+  { id: 'trap-sumida', name: 'Water level', di: 13, road: 'asakusa', s: 3060, stars: [125, 155, 185], far: true },
 ];
 
 myths.useTraps(TRAPS);
@@ -865,6 +868,12 @@ const SPOT = {
   y3: [12, 1250, 'shibuya'],
   y4: [12, 4340, 'shibuya'],
   y5: [12, 6060, 'shibuya'],
+  // Asakusa: in Mukojima's back street, before the first lane, on the avenue, at the red bridge, by the water, under the tower
+  as1: [13, 730, 'asakusa'],
+  as2: [13, 800, 'asakusa'],
+  as3: [13, 1700, 'asakusa'],
+  as4: [13, 2590, 'asakusa'],
+  as5: [13, 4660, 'asakusa'],
 };
 const L = laps => ({ laps });
 const M = dist => ({ dist });
@@ -2950,6 +2959,107 @@ EVENTS.push(
     { ...WANGAN, ease: 1.16 },
   ),
 );
+// Asakusa and the river (js/asakusa.js): through the old town to the first bridge, a duel in lanes where a small car is worth more than a
+// strong one, tofu for the boat houses, a slide from bank to bank, the way back up the river, and all three bridges on an empty road.
+// As Shibuya's otherwise
+EVENTS.push(
+  ev(
+    2,
+    'asakusa1',
+    'time',
+    'as1',
+    TO('Azumabashi', '吾妻橋', 'asakusa', 2540, 1810),
+    'C',
+    'Under the great lantern',
+    '大提灯をくぐって',
+    'The lanes, the red gate, the closed shops, the temple, and the river at the end of it. Six hundred years of town in a minute and a bit.',
+    [],
+    0.12,
+    1000000,
+    900,
+    { ...WANGAN, ease: 1.12 },
+  ),
+  ev(
+    3,
+    'asakusa2',
+    'duel',
+    'as2',
+    TO('Red gate', '川風門', 'asakusa', 1770, 970),
+    'C',
+    'Small is quick',
+    '小さいが勝ち',
+    'Shin brought a Raiden to a street as wide as a hospital corridor. In lanes like these a small, light car is enough to beat it.',
+    ['shin'],
+    0,
+    1600000,
+    1400,
+    { ...WANGAN, closed: true, skill: 0.82 },
+  ),
+  ev(
+    3,
+    'asakusa3',
+    'tofu',
+    'as3',
+    TO('Boat house Mizuki', '舟宿 みずき', 'asakusa', 3700, 2000),
+    'B',
+    'Supper on the water',
+    '舟宿の冷やっこ',
+    'The last pleasure boat of the night has guests and no tofu. Over the red bridge, down to the water, over the blue one.',
+    [],
+    0.1,
+    1700000,
+    1400,
+    { ...WANGAN, ease: 1.1 },
+  ),
+  ev(
+    3,
+    'asakusa4',
+    'drift',
+    'as4',
+    TO('Kuramaebashi', '蔵前橋', 'asakusa', 4090, 1500),
+    'B',
+    'Bank to bank',
+    '川から川へ',
+    'Off one bridge, along the water, on to the next, and back again. The boat people on the river give marks.',
+    [],
+    0,
+    1800000,
+    1500,
+    { ...WANGAN, target: [1300, 2400, 3500] },
+  ),
+  ev(
+    4,
+    'asakusa5',
+    'time',
+    'as5',
+    { ...TO('Temple road', '浅草寺通り', 'asakusa', 2260, 2400), dir: -1 },
+    'A',
+    'With the stream',
+    '流れのままに',
+    'From the tower back down the Sumida, three bridges in the other order, and the pagoda to steer by.',
+    [],
+    0.1,
+    2000000,
+    1600,
+    { ...WANGAN, ease: 1.12 },
+  ),
+  ev(
+    4,
+    'asakusa6',
+    'time',
+    'as1',
+    TO('Tower side', 'あかりタワー前', 'asakusa', 4900, 4170),
+    null,
+    'Three bridges before dawn',
+    '夜明けの三橋',
+    'Red, blue, yellow, and nobody on any of them. The whole river, once, before the first boats go out.',
+    [],
+    0,
+    2800000,
+    2100,
+    { ...WANGAN, ease: 1.12 },
+  ),
+);
 // Hot pursuit races: loop races that the police join (js/hotrace.js). late and beside, as above. `own`: how strong the field is
 // (`band` there). Everything in metres driven: where they join, how, the heat at first and at the end, and the road blocks: which side the gap is on, and spikes in the easy one
 const HOT = (chapter, id, spot, len, cls, name, jp, blurb, rivals, traffic, cash, fans, hot, more) =>
@@ -3566,6 +3676,7 @@ export class Career {
       const mods = hot.cleanMods(obj(c).mods, s);
       if (mods.length) s.cars[id].mods = mods;
       if (obj(c).snow === 1) s.cars[id].snow = 1; // snow tyres, only once bought
+      if (obj(c).snow === 1 && obj(c).snowOff === 1) s.cars[id].snowOff = 1; // and only while they are taken off
       const tale = history.clean(obj(c).tale); // what has happened to it: kept only once there is something
       if (tale) s.cars[id].tale = tale;
     }
@@ -3595,6 +3706,8 @@ export class Career {
     if (nights) s.nights = nights;
     const season = cleanSeason(d.season); // the switch in Settings, only while one season is picked
     if (season) s.season = season;
+    const year = cleanYear(d.year); // how far the seasons have turned, once they have begun to
+    if (year != null) s.year = year;
     // highway battles: wins and losses against each rival, kept only once there are any
     for (const [id, r] of Object.entries(obj(d.rec))) {
       const [won, lost] = Array.isArray(r) ? r.map(n => Math.min(999, Math.floor(num(n)))) : [];
@@ -3744,6 +3857,10 @@ export class Career {
     const n = this.ownedLevel(id, p);
     return n >= X_LEVEL || !PARTS[p] || CAR_STATS[id].myth ? null : partPrice(id, p, n + 1);
   }
+  /** What level n of a part costs on this car, whatever is owned */
+  partPrice(id, p, n) {
+    return partPrice(id, p, n);
+  }
   /** Prototype tokens to spend, and where they come from (proto.js) */
   get tokens() {
     return proto.tokens(this.state);
@@ -3867,12 +3984,20 @@ export class Career {
     for (const k in LOOK_COST) if (c.look[k] && !c.owned.includes(k + c.look[k])) c.owned.push(k + c.look[k]);
     return { ok: true };
   }
-  /** Snow tyres go with one car and stay on it: they change nothing off the snow */
+  /** Snow tyres go with one car: they change nothing off the snow */
   buySnow(id) {
     if (!this.owns(id)) return fail('You do not own it');
     if (this.state.cars[id].snow) return fail('Already yours');
     if (!this.pay(SNOW_TYRES.price)) return fail('Not enough money');
     this.state.cars[id].snow = 1;
+    return { ok: true };
+  }
+  /** Take them off or put them back on, for nothing: they stay with the car */
+  fitSnow(id, on) {
+    const c = this.state.cars[id];
+    if (!c?.snow) return fail('You have none for this car');
+    if (on) delete c.snowOff;
+    else c.snowOff = 1;
     return { ok: true };
   }
   ownsGauge(k) {

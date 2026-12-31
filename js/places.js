@@ -9,10 +9,12 @@
 // heavy: about how many thousand triangles it has: the heavier, the earlier its building starts.
 // next: the places one can drive to from here without a place in between.
 // join: which tunnel joint a far road hangs on, by its end ('end') or its start ('start').
+//   bow: how far its curve on the map runs straight at the joint and at the road.
 //   back: true makes it a way back only (a: its own heading at the joint on the map, degrees): out of the far road into that joint, never from the joint into the far road.
 // home: a second joint, a way back only (as join with back).
 // later: its road comes after all the older ones (stored ghosts know a road by its number).
 // link: a slip road from the ring that leads there (js/ramps.js `link`), where no tunnel has a lane free.
+// street: a slip road from a street downtown that leads there (js/ramps.js `off`).
 // put: where its open road starts on the map and which way it runs overall (x, y, degrees), as PLACE in js/net.js.
 // ends: a place that hangs on another far road by slip roads of its own, in that road's coordinates: {of, slips, roads}.
 // hops: how far it is from here to a neighbour that no tunnel leads to, and whether one is driving there (js/worlds.js).
@@ -29,6 +31,7 @@ import * as kurokami from './kurokami.js';
 import * as skyline from './skyline.js';
 import * as shonan from './shonan.js';
 import * as shibuya from './shibuya.js';
+import * as asakusa from './asakusa.js';
 import { TUN } from './road.js';
 
 export const LOOP = 3, // districts on the ring: casual mode counts round them with % 3
@@ -42,18 +45,18 @@ export const PLACES = [
     keep: true,
     heavy: 1240,
     roads: ['shinjuku'],
-    next: [0, 2, 3, 4, chuodo.CHUODO, tama.TAMA, shibuya.SHIBUYA],
+    next: [0, 2, 3, 4, chuodo.CHUODO, tama.TAMA, shibuya.SHIBUYA, asakusa.ASAKUSA],
   },
-  { di: 2, id: 'bay', kind: 'ring', keep: true, heavy: 700, roads: ['bay'], next: [0, 1, 3, 4, wangan.WANGAN] },
+  { di: 2, id: 'bay', kind: 'ring', keep: true, heavy: 700, roads: ['bay'], next: [0, 1, 3, 4, wangan.WANGAN, asakusa.ASAKUSA] },
   {
     di: DOWNTOWN,
     id: 'downtown',
     kind: 'city',
     keep: true,
     heavy: 790,
-    next: [0, 1, 2, PASS, GARAGE, chuodo.CHUODO, wangan.WANGAN, tama.TAMA, shonan.SHONAN, shibuya.SHIBUYA],
+    next: [0, 1, 2, PASS, GARAGE, chuodo.CHUODO, wangan.WANGAN, tama.TAMA, shonan.SHONAN, shibuya.SHIBUYA, asakusa.ASAKUSA],
   },
-  { di: PASS, id: 'pass', kind: 'pass', keep: true, lonely: true, heavy: 420, roads: ['pass'], next: [1, 2, 3] },
+  { di: PASS, id: 'pass', kind: 'pass', keep: true, lonely: true, heavy: 420, roads: ['pass'], next: [1, 2, 3, asakusa.ASAKUSA] },
   { di: GARAGE, id: 'garage', kind: 'garage', keep: true, town: DOWNTOWN, heavy: 260, roads: ['garage'], next: [3] },
   {
     di: chuodo.CHUODO,
@@ -196,6 +199,24 @@ export const PLACES = [
     home: { joint: 'west', by: 'end', back: true, a: 117.2 },
     later: 2,
     put: [-803.7, -1371.5, -39.2],
+  },
+  {
+    di: asakusa.ASAKUSA,
+    id: 'asakusa',
+    kind: 'far',
+    lonely: true,
+    heavy: 700,
+    name: 'Asakusa',
+    jp: '浅草',
+    roads: ['asakusa'],
+    next: [1, 2, 3, PASS],
+    road: asakusa.road,
+    look: asakusa.LOOK,
+    street: asakusa.SITE, // in from Harumi-dori; both its tunnels are ways out only: one to Shinjuku and the centre, one to Tokyo Bay and the pass
+    join: { joint: 'north', by: 'start', back: true, a: 60, bow: [1.6, 1.4] },
+    home: { joint: 'north', by: 'end', back: true, a: 215 },
+    later: 3,
+    put: [2170, 290, 60],
   },
 ];
 // each at its own number, in whatever order they stand above

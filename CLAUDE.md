@@ -92,7 +92,7 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/slideboost.mjs`, `tools/page/slideboost.js PART=drift\|laps\|shots` | Slide boost: off changes nothing, gain per step, real slides, what takes it away, where it works (Node, exits with 1); in the game: drift scores, seconds saved, the smoke |
 | `tools/gutter.mjs` (`CARS=all`) | The gutter trick: speed through each hairpin with and without its drain, nothing by chance, too fast and too late, on/off keys, the save (Node, exits with 1) |
 | `tools/openrace.mjs`, `tools/page/openrace.js PART=rate\|rules\|ways\|shots\|menu\|flicker`, `tools/openpilot.js` | Pick your own way: every way and order, leg times (Node, exits with 1); in the game: win rate and rivals (`KEENNESS=` tries another strength), rules, ways timed, pictures; the automatic driver that picks a way |
-| `tools/seasons.mjs [OLD_DIR]`, `tools/page/seasons.js PART=rules\|drive\|shots` | Seasons: date, saved choice, snow tyres, the eight events, older events untouched (Node, exits with 1); what each season switches on and off and the grip, the events driven, stills |
+| `tools/seasons.mjs [OLD_DIR]`, `tools/page/seasons.js PART=rules\|turn\|garage\|drive\|shots STILLS=1` | Seasons: date, the year that turns, saved choice, snow tyres on and off, the eight events, older events untouched (Node, exits with 1); what each season switches on and off and the grip, a year driven through without a jump (`turn`, `STILLS=1` for pictures), the buttons in garage and Settings, the events driven, stills |
 | `tools/jumpin.mjs`, `tools/page/jumpin.js PART=cycle\|rules\|rate\|season\|stills IDS= RUNS= SEASON=` | Jump into traffic: how the kinds feel, rules, pay, the save (Node, exits with 1); in the game: in and out on every road, every challenge won and lost, how often an average driver wins, pictures |
 | `tools/page/meet.js MEETID=meet-bay\|meet-roof`, `tools/meet.mjs OUT W H keys\|touch\|pad\|visits [meet-roof]`, `tools/meetsave.mjs` | Both car meets in the game: who comes, what they say, offers, "Show yours" and its save, draw cost. A walk-through by real keys, touch or a made-up gamepad with stills; 40 visits counted for leftovers. The save in Node (all exit with 1) |
 | `tools/legend.mjs [RUNS=30] [SEED=1]`, `tools/page/legend.js PART=sound\|flow\|rules\|shots` | The engine found by ear: loudness and side from 200 places, a driver with only the loudness or only the glow, saves and the race (Node, exits with 1); in the game: sound files and spectra at four distances, three nights and the race, what it waits for, rewind, stills |
@@ -170,6 +170,10 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/downhills.mjs` (`TABLE=1`) | Hills downtown: crossings level and at one height, tunnels, railway, slip roads, the ground between the streets, every crest at 100 to 260 km/h with every car, three step sizes, a slide over a crest (Node, exits with 1) |
 | `tools/page/downhills.js PART=ride\|cost\|shots ONLY=all SEED=1` | The hills in the game. ride: every hill both ways at 60, 145 and 200 km/h, place, air, cameras and traffic against the ground. cost: draw calls and triangles along them. shots: 35 stills by name (`ONLY=05-side+34-autumn`; also `TOUCH=1 W=390 H=844`). Give all three arguments every time |
 | `tools/page/rewind.js PART=exact ONLY=hill` | Now also: a rewind over a crest, in the air |
+| `tools/page/asakusa.js PART=way\|drive\|memory\|events\|card\|shots SPEED=20 TIMES=5 ONLY= SEED=1 CARS=stick\|keys NIGHT=0\|1` | Asakusa in the game: in by its slip road and out by both tunnels TIMES times, its neighbours' tunnels, the way in and the ends shut in an event; the whole road both ways in traffic, cameras, draw calls and triangles; what stays on the card, by name; its six events and two traps driven; the name card; stills (`ONLY=07-,14-`, five letters or more; `NIGHT=1`: the paper lanterns; also `TOUCH=1 W=390 H=844`). Give all the arguments every time |
+| `tools/page/barriers.js WHERE=far DIS=13 OLD=0` | Any road of the big map from wall to wall up to 2 m high. `WHERE=ramps DIS=13`: Asakusa's end of its slip road, `DIS=3` the other end |
+| `tools/places.mjs`, `tools/ramps.mjs`, `tools/net.mjs`, `tools/mix.mjs`, `tools/page/frames.js LEGS=asakusa+asakusa-home` | Now also: Asakusa's length, bends, bridges over the river, ways there, a year of lantern nights; its slip road off a street; its scooters; its two stretches |
+| `tools/upgrades.mjs`, `tools/quick.mjs OUT W H` | Quick upgrades: random garages of every car, prices, ratings, the cheapest way against every set there is (Node, half a minute); the buttons by keyboard, or by touch at the phone sizes (needs a server; both exit with 1) |
 | `tools/sheet.py`, `tools/diff.py` | Contact sheet, image difference |
 
 A headless browser renders at about 1 fps, so fades and countdowns take many real seconds: wait for state, never for time, or step the campaign by hand with `camp().update(1/60)`. `?dev` in the URL turns the loop off. It cannot judge real frame rate, sound or handling feel: say so instead of guessing.
@@ -297,7 +301,7 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 | js/districts/gutter.js | Their look, all in one place: GLSL drawn into the pass's road surface (`SURFACE`, `WET`) and the studs |
 | js/openrace.js | Races with no set road (events with `open`, `checks`, `free`): ways over junctions, `solve`, a track per rival, the follower, the player's lights and guidance. A subclass of `CityRace` |
 | js/openlights.js | The lights on the checkpoints |
-| js/seasons.js | Seasons: which one, what it costs in grip (`wetOf`, `Seasons.wet`), falling things and uniforms per frame, snow tyres' price. `camp.seasons`; `force(s)` or `shot({season})` for tests |
+| js/seasons.js | Seasons: which one, how they turn while you drive (`LONG`, `TURN`, `shares`), what it costs in grip (`wetOf`, `Seasons.wet`), falling things and uniforms per frame, snow tyres' price. `camp.seasons`; `force(s)` or `shot({season})` for tests |
 | js/districts/avenue.js | The ginkgo avenue on Yasukuni-dori, hidden without a season |
 | js/jumpin.js, js/jumpin-lines.js | Jump into traffic, pure (Node): the kinds of car and their specs, tasks, `Run` (the four rules), pay, `cleanJumps`; the twelve drivers |
 | js/jumpin-ui.js, jumpin.css | The same in the game (`camp.jump`): the rise, choosing, the borrowed car in the hero's place (`E.lend`), the way there, handing the car back, what stands on the screen |
@@ -406,6 +410,12 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 | js/districts/ramps.js | Now also `carving` and `hollowing`: `carve` and `hollow` a little at a time (generators) |
 | js/hills.js | Downtown's hills as data and maths (Node too): `HILLS` (knots per street), `hill(x, z)` the ground anywhere in the city, `stand(g, x, z, h)` a car on it, `bumpy`, `level` (builds the city as if it were flat), `Crest` (`camp.crest`: a car that leaves the road) |
 | js/districts/grid.js | Now also `Lifted`, the `Mesher` of downtown: a house stands level, what stands out from it below 2.6 m follows the slope, the street layer (`soft`) follows it point by point |
+| js/asakusa.js | Asakusa as data and maths (Node too): its line, height and width, `PLACE` (where everything stands), the river (`riverAt`, `RIVER`, `WATER`), `SITE` (the slip road from Harumi-dori), `lanternNight` |
+| js/districts/asakusa.js | What stands along it, each piece a generator that builds a little a frame: Mukojima, lanes, avenue, gate, shops, temple, tower, lanterns |
+| js/districts/asakusa-town.js | The parts it is made of: houses, shops, gate, hall, pagoda, bath, boats, trees |
+| js/districts/asakusa-river.js | Water, quays, terraces, the three bridges, boats, floating lanterns |
+| js/districts/asakusa-paint.js | Everything painted: shutters, names, signs, the gate's guardians, leaves, on one sheet |
+| js/upgrades.js | Quick upgrades: `offers(career, id)` (best next part, next class, all the money, parts in store), `fit` pays for a set. Pure (Node). The block on the Tune screen: `quickUpgrades` in js/menu.js |
 
 ## Things that bite
 - Menu colours: write `var(--ui-row, #2b2340)` in the menu CSS, not the bare colour: styles/city.css sets them for `.cm[data-look]`, and a new screen gets them by itself.
@@ -483,6 +493,9 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 - Events with `open` have no `city`, `course` or `to`. `keen` on the event is how strong its rivals are: after a change to handling or to these events, run `PART=rate`.
 - A new downtown road or junction changes the ways: run `tools/openrace.mjs`.
 - Under `?dev` there is no season unless one is chosen or forced, so that tests do not turn with the calendar.
+- Two seasons can be there at once: `seasons.weigh()` gives the share of each, `seasons.now` only the stronger one. What must not jump asks `weigh()`. `seasons.turned()` is called when `now` changes on the road.
+- Snow tyres that are owned are not always fitted: ask `camp.seasons.tyres`, never `car.snow`.
+- `seasons.year = 2640` in a page test starts the turning year under `?dev` (autumn into winter); `null` stops it.
 - `uSeason` all zero must stay exactly the old picture: every season branch in a shader goes behind `season()` or its own component.
 - Foliage is tagged by adding 0.25 to its mode (`fx.z`): read modes with `Math.round`, never compare them for equality.
 - Snow lies on anything that faces up and does not glow. A new interior needs `SHELTER` (as in js/districts/garage.js).
@@ -829,6 +842,15 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 - A card there has a canvas that moves into the next card drawn: it takes no pointer, or a click would lose the focus and Enter the car.
 - The beams and glare of police cars (renderOrder 2) are hidden in the police garage: from near they lie over the whole picture.
 - `Workshop.enter` is split into `arrive` and `night`, because the depot uses both: a change there moves both places. A test that shuts the menu by `M.close()` must call `C.depot.leave()`.
+- The roads `asakusa`, `asakusa-in-c`, `asakusa-in-h` are the last three. The next place goes behind them.
+- `X.out` marks a slip road that leaves the end of a street downtown for another place (`p.street`). It is one road in RAMPS with both ends, and has no `far`: code that looks for far slip roads by `far` alone misses it.
+- What hangs over a street needs 2 m of room up to the kerb: `T.tree(..., up)` lifts a crown. `barriers.js WHERE=far` says so.
+- The mirror is one level plane for road and river. Up on the bridges the road has none (`level` in `DRESS`).
+- A quad whose first three corners lie in one line has no direction, and gives white patches on the car (it reaches the car's reflections).
+- `asakusa2` stands or falls with `skill` 0.82: at 0.84 a Momo driven a little slower loses it, at 0.8 it wins by 40 to 70 m. After a change to handling run `page/asakusa.js PART=events ONLY=asakusa2` at SPEED 18, 18.7 and 20.
+- The first 260 m past its start tunnel (to s 560) can only be reached by turning round after the slip road, as at Shibuya. No event or marker stands there.
+- `road.tonight(now)` of a far place, if there is one, is what the name card says instead of the name.
+- js/upgrades.js adds up what each part does alone (`front`), because a part's worth in `strength` (js/career.js) hardly depends on the others. A rating formula where parts work on each other breaks that: `tools/upgrades.mjs` says so.
 - A placeholder cars file (cars-stub.js) and districts/stub.js document the interfaces; 2d-prototype/ is the first version, kept for reference.
 
 ## Saving usage

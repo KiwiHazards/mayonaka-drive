@@ -10,7 +10,7 @@ Since 29 December 2026 the website also has tasks 46 to 52 and, from the same da
 Website, https://kiwihazards.github.io/mayonaka-drive/ (what is on `main`): since 24 December 2026 with film replays, night taxi, one save on every device, takedowns, custom paint, cars that remember, the mystery rival, your own keys, last train, slide boost, the gutter trick, pick your own way, seasons, jump into traffic, the second car meet and follow the sound (the owner has listened to its engine and likes it). Nothing else here has been judged by a person for feel, sound or frame rate.
 
 Two artifacts are called "Mayonaka drive: Tokyo", one in each of the owner's accounts. A Claude session reaches only the one of its own account; the other answers "not found".
-- https://claude.ai/artifact/GJPEsApWwxb2zoU4AJbgwU (slug `7be66de6-1979-4d86-8b72-dff940cf1113`, private to its owner). Version `1798608025-c087`, updated on 30 December 2026 at 05:20 UTC at the owner's word: the game at commit c912f19, the same as `main` and the website. 82 files were sent, none removed. Before that it held version `1798577692-d073` (commit e20f47f). Before that it held version `1798571240-891f`, level with the website. To update it: `git diff --name-status <commit it holds> HEAD -- index.html '*.css' js styles thumb.png vendor`, send what changed with `publish_files` in patch mode and name deleted files in `remove`.
+- https://claude.ai/artifact/GJPEsApWwxb2zoU4AJbgwU (slug `7be66de6-1979-4d86-8b72-dff940cf1113`, private to its owner). Version `1798675132-eb6f`, updated on 30 December 2026 at the owner's word: the game at commit b60dc47 (Asakusa), the same as `main` and the website. Earlier that day it held version `1798608025-c087` (commit c912f19), and before that `1798577692-d073` (commit e20f47f). Before that it held version `1798571240-891f`, level with the website. To update it: `git diff --name-status <commit it holds> HEAD -- index.html '*.css' js styles thumb.png vendor`, send what changed with `publish_files` in patch mode and name deleted files in `remove`.
 - https://claude.ai/artifact/WRfDi1CqaMZNJMfxJpdX91 (public). Version `1798133426-84b4`: the game at commit 565ea0f, the YY and ZZ cars included. Not updated since: the sessions of 29 December could not reach it.
 Newest part: lessons and How to play, a clean screen while driving, the race map, reversing, hitboxes and walls. Drifting is new too: the handbrake turns the car for as long as it is held (90s and 180s), slides hold at 25 to 50 degrees and swing over, all in `swing` and `loosen` in js/drive.js, checked by `tools/slides.mjs`. While no slide is on, the physics are bit for bit what they were. Its feel has not been judged by hand. Before that: start-up screens (HZRDS Studios, Chameleon Camps, autosave notice, start screen), save account, autosave icon, FPS counter. Start-up smoothness and its sounds have not been judged on real hardware.
 
@@ -22,7 +22,44 @@ Newest part: lessons and How to play, a clean screen while driving, the race map
 - Police cars have finer models there and when you drive one on a night patrol. The police in traffic are as before.
 - Prices, ranks, what opens when and how the cars drive did not change. Casual mode: 0.0 difference to the build before.
 - Measured: 103 draw calls a frame, nothing left on the card after four visits, nothing over anything else at four screen sizes.
-- Not judged: frame rate and feel on a real machine. On the branch `claude/beautiful-darwin-pm4gqn`, not on `main` or the website.
+- Not judged: frame rate and feel on a real machine. In `main`, and so on the website, since 31 December 2026.
+
+## Quick upgrades in the garage
+- On top of the Tune screen, "Quick upgrade" (おすすめ), js/upgrades.js. Up to three buttons, each with the rating it leads to:
+  **best next** (the single part with the most rating for its price, among those there is money for), **up to class X** (the cheapest set
+  that reaches the next class) and **all your money buys** (the highest rating for the money there is). With better parts taken off
+  earlier the first is **put your best parts back**, free, and no single part is offered until that is done.
+- One press shows what is in it, each part's price, the bars before and after, and whether the class changes; the next one pays, for the
+  whole set at once. The focus stays there: Enter, Enter buys the best next part, and again for the one after.
+- What is recommended goes by the rating on the badge, so by what each part costs on that car. Its row says "Best next".
+  Prototype parts take a token: never in a set, and only recommended when money alone buys nothing more. Nothing for the three cars nobody sells.
+- Prices, parts and the save are as they were: a set is bought through `buyPart`. A line in How to play.
+- **Measured:** 1,200 random garages over all cars: every price and rating as said, nothing lost, never more than the money; in 100 of
+  them against every possible set, always the cheapest way to the next class and at most one point under the best for the money.
+  5 ms at most to work out. By keyboard at 1280x720 and by touch at 390x844 and 844x390. Casual mode 0.0 in 18 pictures, physics as before.
+- **Not checked by anyone:** whether upgrading this fast makes the first chapters too easy: money lasts as long as before, but goes to
+  the parts that count.
+
+## Asakusa and the river (task 45, part F)
+- Asakusa (浅草, `di` 13, road `asakusa`, js/asakusa.js) is 5.4 km of old low town, campaign only: Mukojima, lanes 5 m wide each way
+  between small houses with a public bath and a corner shrine, the avenue, a red gate with its great lantern, the street of closed
+  shops with painted shutters, the temple and its pagoda, the red bridge, the road at water level, the blue bridge, the other bank,
+  the yellow bridge, an invented tower of paper light.
+- **There:** drive east along Harumi-dori, over Showa-dori, and straight on (boards before the crossing). The street goes into a
+  house, 530 m under cover, and comes up beside the kerb lane in Mukojima. **Back:** the Mukojima end tunnel leads to Shinjuku from
+  the inner lane and downtown to Hibiya-dori from the kerb lane; the tunnel behind the tower to Tokyo Bay from the inner lane and to
+  Tsukimi Pass from the kerb lane. Both tunnels are ways out only. No fade, no teleport. Shut in every event.
+- **The river** shows boats, both banks, bridges and the tower in its own mirror, from the road and from the bridges.
+- **Night of paper lanterns:** Friday evening until six on Saturday morning by the player's own date. Lanterns float down the river and
+  hang over the wide streets, and the name card says so. Looks only, no chance drawn, off under `?dev`.
+- **Six events**, `far`, `beside`, `late`: `asakusa1` "Under the great lantern" (time, C, 1810 m), `asakusa2` "Small is quick" (duel, C,
+  970 m of lanes against Shin's Raiden: a stock Momo wins it), `asakusa3` "Supper on the water" (tofu, B, 2000 m), `asakusa4` "Bank to
+  bank" (drift, B, 1500 m), `asakusa5` "With the stream" (time, A, the other way, 2400 m), `asakusa6` "Three bridges before dawn"
+  (time, any class, 4170 m). Two speed traps: "Lantern street" (s 2050) and "Water level" (s 3060).
+- **The best places for pictures:** the gate (s 1764), the shops (1960), the pagoda (2200), the water (2850 to 3000), the blue bridge (3290), the tower over the river (3800).
+- No jobs from the bar, police, helicopter, dealer, garage, meet or barn find, as at the other far places. Rewind is off there, as on the other far roads.
+- Measured (headless): at most 297 draw calls and 697k triangles in traffic; nothing left on the card after leaving.
+- Mended on the way: a far place's thinner lists (js/lod.js) kept what stood in a slip road's covered bend, so at a lower picture quality a house could stand in it.
 
 ## Hills downtown (task 45, part B)
 - Four of the eight streets have hills, js/hills.js. Chuo-dori, Showa-dori, Harumi-dori and Sotobori-dori stay flat.
@@ -297,6 +334,14 @@ Then the second round of the chase down Tsukimi Pass, on this branch only: what 
 Then the cure for the long frames (task 55), on this branch only. What is said above about frames of 150 to 680 ms while places are built, and about their cause not being known, no longer holds. Measured again at the joining, `page/frames.js` over all 18 stretches twice each, side by side with the build before (4091c36): frames over 50 ms 8 instead of 18, the longest 130 ms instead of 365, the browser's full clearings 0.35 s together instead of 2.16 s. `page/geometry.js ONLY=all` on both builds: every line the same. Also run, all passing: check.sh quick, casual 0.0 in 18 frames, physics, Node places, net, ramps, rewind, hideouts, hills; in the game `rewind.js PART=exact ONLY=pursuit`, `barriers.js WHERE=ramps DIS=1`, `hideouts.js PART=falls`, `shibuya.js PART=way`, the start. **Weak:** eight frames of 51 to 130 ms are left, most of them once each at places that did not repeat; the first drive after starting still has one at Tokyo Bay s 1734 (tonight's list). Nobody has seen any of this on a real device.
 
 Then hills downtown (task 45 part B), on this branch only. Run with them in, all passing: check.sh quick, physics, Node downhills, net, grid, city, ramps, places, openrace, cats, taxi, zones, hideouts, legend, finds, stash, wanted, seasons, rewind, replay, tandem, hotrace, patrol, ghost, dawn, nightly, car. In the browser, passing: casual mode (18 pictures, 0.0), page/downhills.js ride (0 bad), rewind exact over a hill and in a pursuit, all three legend nights with two sets of traffic, jump into traffic cycle, test drives, police state, lucky cats clear, the start-up; page/turns.js gives the counts of the build before it. page/cityrace.js PART=rules has one failure, "tonari drove back", and has it on the build before the hills too. Two page tests were mended: legend.js (its driver stood nose to nose with a queue for ten minutes; it now presses R after 15 s, and takes SEED) and cityrace.js (it forgot the cars that events with `only` need). Not run: page/downhills.js cost and shots on the joined build (they were run on the branch), city chases, races and city runs driven to the end, gps, notes, fast, page/hills.js, overlap, crowd nights. Nobody has driven the hills on a real device.
+
+**Asakusa (45F), joined after the hills.** The joined code is the branch's, file for file, so what docs/reports/45f.md measured counts here
+too. Run again or for the first time after joining: 21 Node checks (quick, physics against the live build, net, grid, city, places, cats,
+taxi, zones, hideouts, legend, finds, stash, wanted, seasons, rewind, replay, ghost, dawn, nightly, car), all pass; the start as a player;
+`page/asakusa.js PART=way` with another seed (12 of 12 in, 16 of 16 out, nothing bad); `page/legend.js PART=flow`; `page/rampchase.js` (18 of 32
+kept, 16 to 18 before). Asakusa in rain, fog and snow, looked at in twelve stills: right. A chase that goes into its slip road: the police
+follow under the cover and lose you at the change of world, as at the other far places. `page/flicker.js` with six places there: 0 or 1 pixel
+fights for depth. Not run: page/replay.js, page/rampcars.js and tools/slips.mjs, and tools/gps.mjs to its end. Nobody has driven it on a real device.
 
 ## The three imports and a rival (task 53, part D)
 
@@ -1322,14 +1367,15 @@ Not checked by a person:
 - Sound: taking a light uses an existing effect.
 
 ## Seasons (task 31)
-Campaign only. The season follows the player's date (March to May spring, and so on); Settings has one button: by the date, or always one. Saved as `season` only while one is chosen.
+Campaign only. Since 31 December 2026 (in `main`, and so on the website) the seasons **change as you drive**: 15 minutes at the wheel in free roam each, a year in an hour, beginning with the season of the player's date. The change takes four minutes: trees turn bough by bough, leaves and petals gather, snow settles and melts, and the grip goes with it. One line says what is coming, two minutes before the new season is the stronger one. Time stands still in events, menus and at a stand. A season's own event always has all of its season. A night of heavy rain goes on as heavy snow when winter comes, and back. Settings has one button: changing, by the date (as before), or always one. Saved: `year` (seconds driven, only grows) and `season` only while something else than changing is chosen. Balance: `LONG` and `TURN` in js/seasons.js.
+Checked: `tools/seasons.mjs`, `tools/page/seasons.js PART=rules|turn|garage`, rewind exact while snow comes (`YEAR=2640`), full seasons as the build before (stills at 24 places; the bay differs from run to run on both builds), casual 0.0, the GPS line on half-melted snow. Not judged by a person: whether 15 minutes is the right length, and how the change looks at a real frame rate.
 - **Spring**: pink blossom on the trees of Roppongi, the bay, downtown and the pass; petals falling and lying.
 - **Summer**: green trees, warmer sky, a wet sheen, rain nights more often, fireworks far off in one quarter of the sky.
 - **Autumn**: a gold ginkgo avenue on Yasukuni-dori, gold leaves falling and drifted at the kerb.
 - **Winter**: snow in the air, on roofs, trees, pavements and kerbs, dark wheel tracks and clear lane lines. A rain night is a night of heavy snow. Under the parking garage's floors nothing lies or falls.
 - **The avenue** (js/districts/avenue.js) stands on Yasukuni-dori in every season and only then.
 - **Grip** (free roam and the season's own events only): snow is `env.wet` 1.15, a little less than rain; snow tyres 0.3; autumn leaves 0.8 at the kerb only. Every event from before, its ghosts, duels, pink slips, the bar's jobs and battles are unchanged. Said once on screen.
-- **Snow tyres**: ¥80,000 a car, in the garage, asked before paying. `state.cars[id].snow`, only once bought.
+- **Snow tyres**: ¥80,000 a car, in the garage, asked before paying. Once bought the same button takes them off and puts them back on, for nothing. `state.cars[id].snow`, only once bought, and `snowOff`, only while they are off.
 - **Eight events**, two a season, at the end of `EVENTS`, open in their season only, chapter 2 pay, `late` and `beside`: Blossom climb, Petal slides, Fireworks night, Sudden shower, Gold avenue, Leaf sweeper, First snow, White slides.
 - The GPS colours are told the snow is slipperier than it is, so that their advice holds for the hardest cars on the steepest bends.
 
@@ -1339,7 +1385,7 @@ Not checked by a person:
 - A real phone or graphics card: frame rate, and the fine snow and leaves on a high-density screen.
 - How snow feels to drive. The drift targets of the three season drifts and Fireworks night's rivals are by comparison with older events: the automatic driver does not slide, and came third and fourth in the race.
 - Police and rivals in free roam do not slow down for snow.
-- Film replays in a season by eye (the season is read from the date, so a film shows the one the run was driven in).
+- Film replays in a season by eye (time stands still meanwhile, so a film shows the season the run was driven in).
 
 **Jump into traffic (task 37).** In free roam, hold `/` or the Jump button: the view rises over the street, you take a car in the
 traffic for one short challenge (twelve drivers, six kinds of car, four rules), and come back to your own car at the kerb. Fans

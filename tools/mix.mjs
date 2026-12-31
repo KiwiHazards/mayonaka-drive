@@ -29,7 +29,7 @@ for (const R of ROADS) {
   for (const name in SHARE[p] || {}) ok(allowed(name, R.id), `${name} on ${R.id}`);
   for (const name of NAMES) {
     if (RULES[name].heavy) ok(!allowed(name, R.id) === (R.di === DOWN || R.id === 'pass'), `${name} on ${R.id}`);
-    if (RULES[name].town) ok(allowed(name, R.id) === (R.di === DOWN || R.id === 'garage' || R.id === 'shibuya'), `${name} on ${R.id}`);
+    if (RULES[name].town) ok(allowed(name, R.id) === (R.di === DOWN || R.id === 'garage' || ['shibuya', 'asakusa'].includes(R.id)), `${name} on ${R.id}`);
   }
 }
 ok(!SHARE[placeOf('pass')] && placeOf('wangan') === 'wangan' && placeOf('chuodo') === 'far' && placeOf('showa') === 'city', 'places');

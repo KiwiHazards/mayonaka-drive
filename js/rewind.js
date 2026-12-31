@@ -359,6 +359,7 @@ function counters(r, camp) {
     if (r.back && praise.at === undefined) praise.at = null;
   }
   if (camp.nights) r.num(camp.nights, 'quiet');
+  if (camp.seasons) (r.num(camp.career.state, 'year'), r.num(camp.seasons, 'part')); // snow comes and goes, and the grip with it
   // the row of things done on the beat, or its fans could be won twice
   if (camp.groove) (r.num(camp.groove, 'row'), r.num(camp.groove, 'idle'));
   // kilometres, for the stats and the car book

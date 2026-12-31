@@ -171,11 +171,11 @@ const GUIDE = [
       ['Always clear', 'If you would rather, switch it off under Settings.'],
       [
         'Seasons 四季',
-        'The city follows your date: blossom, summer rain and fireworks, gold ginkgo, snow. Settings can keep one all year.',
+        'They change as you drive: blossom, summer rain and fireworks, gold ginkgo, snow. Settings can keep one, or follow your date.',
       ],
       [
         'Snow and leaves',
-        'On snow, and on fallen leaves at the kerb, free roam and season events grip a little less. The garage sells snow tyres.',
+        'On snow, and on fallen leaves at the kerb, free roam and season events grip a little less. The garage sells snow tyres and takes them off again.',
       ],
     ],
   ],
@@ -312,6 +312,7 @@ const GUIDE = [
       ['Cars with an event', 'Each car from the lot has one event of its own on the map. Come in that car to enter.'],
       ['Gauges', 'Also at the garage. Buy a cluster once and fit it to any of your cars.'],
       ['GPS', 'At the garage too: a blue line on the road to follow, or the racing line, yellow to ease off and red to brake.'],
+      ['Quick upgrade', 'On top of Tune: the best part to buy next, the cheapest way to the next class, or all your money at once.'],
       ['Try before you pay', 'Paint, wheels, gauges and parts show at once. Nothing is paid for until you confirm.'],
       ['Paint shop', 'Under Look in the garage: two-tone, stripes, a number and up to six stickers. It costs nothing.'],
       ['Share a design', 'Every design has a short code. Copy yours under Code, or type in somebody else’s.'],

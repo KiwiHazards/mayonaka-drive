@@ -294,7 +294,7 @@ function keptOf(place, dress) {
   const DEF = { kind: 'express' };
   return (KEPT[place.id] ||= {
     inside: roadMaterial(DEF, place.road.path, []),
-    open: roadMaterial({ ...DEF, surface: dress.surface || SURFACE, puddle: dress.puddle }, place.road.path, []),
+    open: roadMaterial({ ...DEF, surface: dress.surface || SURFACE, puddle: dress.puddle, level: dress.level }, place.road.path, []),
   });
 }
 /** Two small pieces of road that use them, to draw once out of sight when the campaign opens: then no visit waits for a shader */
