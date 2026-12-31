@@ -317,6 +317,7 @@ function* towerSteps() {
   yield;
   // its shaders are put together by the driver on the side: some time for that before anything is drawn with them
   pipe.r.setRenderTarget((warm.t ||= new THREE.WebGLRenderTarget(4, 4)));
+  pipe.heads.ready(w.group, scene, rig.cam);
   pipe.r.compile(w.group, rig.cam, scene);
   pipe.r.setRenderTarget(null);
   for (let i = 0; i < 40; i++) yield;
@@ -355,6 +356,7 @@ const places = createWorlds({
   warm: (w, o) => warm(w, o),
   compile(w) {
     pipe.r.setRenderTarget((warm.t ||= new THREE.WebGLRenderTarget(4, 4)));
+    pipe.heads.ready(w.group, scene, rig.cam);
     pipe.r.compile(w.group, rig.cam, scene);
     pipe.r.setRenderTarget(null);
   },
@@ -856,6 +858,7 @@ function frame(dt, full) {
     full,
     campaign: S.camp,
     mirror: mirrored(),
+    own: hero.group,
   });
 }
 
@@ -1440,8 +1443,35 @@ function settings() {
     };
   addEventListener('quality-changed', sayBoth);
   sayBoth();
+  const heads = mk('button', { type: 'button', className: 'cm-btn' }),
+    sayHeads = () => (heads.textContent = 'Headlamp shadows: ' + (pipe.heads.on ? 'on' : 'off'));
+  heads.dataset.k = 'heads';
+  heads.onclick = () => {
+    pipe.heads.set(!pipe.heads.on);
+    sayHeads();
+  };
+  sayHeads();
   addEventListener('radio-closed', say); // the panel has the same switch
-  el.replaceChildren(house, ...thumbs.rows(mk), how, keyb, harms, acc, fps, qual, saver, scan, nights, season, band, shot, seen, dl, wipe);
+  el.replaceChildren(
+    house,
+    ...thumbs.rows(mk),
+    how,
+    keyb,
+    harms,
+    acc,
+    fps,
+    qual,
+    saver,
+    heads,
+    scan,
+    nights,
+    season,
+    band,
+    shot,
+    seen,
+    dl,
+    wipe,
+  );
 }
 /** The car stands on the street outside the shop while you choose */
 const SHOW = {
@@ -1679,6 +1709,11 @@ async function buildCampaign(say = () => {}) {
     pipe.r.setRenderTarget(null);
     d.pieces.forEach(p => p.close());
   }
+  // the ring and the cars once more, with the headlamps' shadows (casual mode keeps its own shaders)
+  pipe.r.setRenderTarget(warm.t);
+  for (const w of world.slice(0, DOWN)) if (w) pipe.heads.ready(w.group, scene, rig.cam);
+  for (const o of [hero, ...traffic.map(t => t.o)]) pipe.heads.ready(o.group, scene, rig.cam);
+  pipe.r.setRenderTarget(null);
   say(5 / 6, 'Hanging up the lanterns');
   await tick();
   camp.hideouts.prepare();
@@ -2539,6 +2574,7 @@ function shot(o = {}) {
       full: true,
       campaign: S.camp,
       mirror: mirrored(),
+      own: hero.group,
     });
   }
   return { url: $('view').toDataURL('image/png'), calls: pipe.calls, tris: pipe.tris, W: pipe.W, H: pipe.H, len: D.path.len };
