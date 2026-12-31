@@ -20,6 +20,7 @@
 .cm .cm-screen[data-screen='crew'] > .cm-panel.cm-card {
   width: min(94vw, 1000px);
   max-width: none;
+  rotate: 0deg; /* straight: the arrow keys go by rows */
 }
 .cw {
   display: grid;

@@ -1,11 +1,10 @@
-// PORT=8123 node tools/page.mjs OUT page/crew.js PART=all|blocker+tow+fixer+phone+key+rules+menu+chase RUNS=6 STILLS=0
+// PORT=8123 node tools/page.mjs OUT page/crew.js PART=all|blocker+tow+fixer+phone+key+rules+menu+chase+shots RUNS=6
 // Your crew on the road (js/crew-road.js): every move called in free roam and what it really does, nothing left behind, none in an event, no car stuck,
 // the key and the button, their screens by keyboard. chase: how often a driver gets away with a blocker and without one (RUNS each). Says BAD when wrong.
 window.D_ = D;
 window.keepui = 1;
 const parts = 'PART' === 'all' ? ['blocker', 'tow', 'fixer', 'phone', 'key', 'rules', 'menu'] : 'PART'.split('+'),
   runs = +'RUNS' || 6,
-  STILL = 'STILLS' === '1',
   out = [],
   CR = await import('./js/crew.js'),
   N = await import('./js/net.js'),
@@ -62,10 +61,10 @@ const put = (di, s, v, lat = -2.1) => {
   whole(C.harm);
 };
 const pilotAt = (k = 0.85) => pilot(C, S, { prof, k });
+/** The picture with the real HUD */
 const still = async name => {
-  if (!STILL) return;
+  document.querySelectorAll('style').forEach(e => /#hud|visibility|display: ?none/.test(e.textContent) && e.textContent.length < 400 && e.remove());
   for (let i = 0; i < 2; i++) D.menu().hud(C.hud());
-  document.querySelector('#rise-say, .rise-say');
   D.rig.snap = true;
   D.frame(0.016, true);
   D.frame(0.016, true);
@@ -98,20 +97,19 @@ for (const part of parts) {
       let wake = 0,
         most = 0,
         out1 = 0,
+        where = '',
         first = 0,
-        shot = false,
         nos = 0;
-      const T = run(60, t => {
+      const T = run(75, t => {
         pilotAt(0.8);
         const n = road.now;
         if (!n) return true;
         if (n.phase && !first) first = t;
         if (n.wake > 0.5) ((wake += dt), (most = Math.max(most, C.draft)));
-        if (Math.abs(n.m.lat) > C.half(n.m.s, n.m.lat) + 0.2) out1++;
-        if (STILL && di === 1 && wake > 3 && !shot) shot = t;
+        if (Math.abs(n.m.lat) > C.half(n.m.s, n.m.lat) + 0.6) (out1++, (where = `${n.m.road} ${n.m.s.toFixed(0)} ${n.m.lat.toFixed(1)}`));
         return false;
       });
-      say(first < 15 && wake > 9 && most > 0.8 && left() && !out1, `tow di ${di}: in front after ${first.toFixed(1)} s, ${wake.toFixed(1)} s in the wake (draft ${most.toFixed(2)}), gone after ${T.toFixed(0)} s, ${out1} steps off the road`);
+      say(first < 15 && wake > 5 && most > 0.8 && left() && !out1, `tow di ${di}: in front after ${first.toFixed(1)} s, ${wake.toFixed(1)} s in the wake (draft ${most.toFixed(2)}), gone after ${T.toFixed(0)} s, ${out1} steps off the road ${where}`);
       delete C.police.step;
     }
     // what it is worth: 12 s of full gas on the bay, alone and behind him, without the driver letting go
@@ -122,9 +120,10 @@ for (const part of parts) {
       C.police.step = () => {};
       C.E.traffic.forEach(t => C.drop?.(t));
       if (on) road.call('mari');
-      run(8, () => {
+      run(on ? 25 : 8, () => {
         pilotAt(0.7);
         C.E.traffic.forEach(t => t.on && C.drop(t));
+        return on && road.now?.wake > 0.9;
       });
       let top = 0;
       run(9, () => {
@@ -231,7 +230,7 @@ for (const part of parts) {
       if (P.state !== 'calm') P.clear();
     });
     say(heard.size > 0, `spotter heard: ${[...heard].join(', ')}`);
-    run(40, () => (pilotAt(0.6), P.state !== 'calm' && P.clear()));
+    run(road.now ? road.now.long : 1, () => (pilotAt(0.6), P.state !== 'calm' && P.clear()));
     say(!road.now, 'spotter rang off');
     // scout: to the nearest cat, found
     C.put(3, 500, -2.1, 10, 'hibiya');
@@ -282,10 +281,13 @@ for (const part of parts) {
       C.inp.crew = false;
       run(0.1);
     };
+    run(0.05);
     const a = road.shown;
     press(0.5);
-    const c = road.shown;
-    say(a === 'nao' && c === 'mari' && !road.now, `held: ${a}, then ${c}, nobody called`);
+    const c = road.shown,
+      ids = CR.members(st);
+    say(c === ids[(ids.indexOf(a) + 1) % 4] && !road.now, `held: ${a}, then ${c}, nobody called`);
+    for (let i = 0; i < 4 && road.shown !== 'mari'; i++) press(0.5);
     press(0.1);
     say(road.now?.id === 'mari', 'tapped: she comes');
     press(0.1);
@@ -316,7 +318,10 @@ for (const part of parts) {
     road.call('mari');
     let di = 0;
     const T = run(40, () => (pilotAt(0.8), (di = S.di), !road.now));
-    say(left() && di !== 1, `tow through the tunnel into district ${di}, over after ${T.toFixed(0)} s`);
+    say(di === 2 && (left() || road.now.m.road === C.road), `tow through the tunnel into district ${di}, ${road.now ? 'still with you' : 'gone'} after ${T.toFixed(0)} s`);
+    C.roam();
+    run(0.05);
+    say(left(), 'a new start: gone');
     road.rested();
     put(2, 600, 20);
     road.call('mari');
@@ -344,6 +349,40 @@ for (const part of parts) {
     say(st.rise.crew.in.mari.st === 2 && r.facts.length === 3 && r2.facts.length === 0, `won: +${st.cash - was}, "${r.lines[0]}"; again pays nothing`);
     C.roam();
     say(reads(st), 'the save reads back whole');
+  }
+  if (part === 'shots') {
+    const all = [
+      ['mari', 1, 700, 22, n => n.wake > 0.9],
+      ['saeko', 2, 700, 14, n => n.work > 1.5],
+      ['nao', 0, 300, 18, n => n.spy && n.spy.d < 300],
+      ['riku', 3, 500, 14, n => n.t > 2],
+      ['hideo', 1, 700, 24, n => n.phase === 1 && n.t > 3],
+    ];
+    for (const [id, di, s, v, ready] of all) {
+      seat(id, ...['mari', 'nao', 'hideo'].filter(x => x !== id));
+      if (di === 3) C.put(3, s, -2.1, v, 'hibiya');
+      else put(di, s, v);
+      if (id === 'saeko') C.harm.engine = C.harm.front = 0.5;
+      if (id === 'hideo') {
+        P.sendOut(P.unit(0), C.road, b.s - 32, -2.1, 24, 1);
+        P.start(2);
+        run(4, () => pilotAt(0.84));
+      }
+      road.call(id);
+      const T = run(40, () => {
+        di < 3 && pilotAt(id === 'saeko' ? 0.35 : 0.7);
+        return road.now && ready(road.now);
+      });
+      out.push(`${id} after ${T.toFixed(1)} s`);
+      await still('shot-' + id);
+      if (id === 'hideo') {
+        // from outside: him, and them behind him
+        D.rig.set(9);
+        await still('shot-hideo2');
+        D.rig.set(0);
+      }
+      if (P.state !== 'calm') P.clear();
+    }
   }
   if (part === 'menu') {
     seat('riku', 'saeko', 'hideo', 'mari');

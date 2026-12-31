@@ -90,7 +90,7 @@ export const PEOPLE = {
     move: 'caller',
     duels: ['boss2'],
     perks: { rumour: 0.2, fans: 0.05 },
-    ask: { k: 'go', n: 1, at: { road: 'sotobori', s: 380, name: 'Her new office' } },
+    ask: { k: 'go', n: 1, at: { road: 'sotobori', s: 610, name: 'Her new office' } },
     race: { like: loop(0, 1840, 4600, 0.3), who: 'hideo' },
   },
   yuki: {
@@ -106,7 +106,7 @@ export const PEOPLE = {
     move: 'scout',
     duels: ['duel2'],
     perks: { points: 0.12 },
-    ask: { k: 'go', n: 1, at: { road: 'harumi', s: 440, name: 'The sign that stutters' } },
+    ask: { k: 'go', n: 1, at: { road: 'harumi', s: 342, name: 'The sign that stutters' } },
     race: { like: loop(0, 380, 4400, 0.3, { rain: true }), who: 'chiaki' },
   },
   shin: {
@@ -137,7 +137,7 @@ export const PEOPLE = {
     move: 'blocker',
     duels: ['boss4'],
     perks: { bay: 0.2, hurt: -0.06 },
-    ask: { k: 'go', n: 1, at: { road: 'shinjuku', s: 1300, name: 'The new joint' } },
+    ask: { k: 'go', n: 1, at: { road: 'shinjuku', s: 1242, name: 'The new joint' } },
     race: { like: loop(1, 2150, 5400, 0, { closed: true }), who: 'emi' },
   },
   chiaki: {
@@ -278,11 +278,11 @@ export function beaten(state, id) {
 export const known = (state, id) => (state.fans || 0) >= FANS[PEOPLE[id].tier] || (skills.level?.(state) || 1) >= LEVEL[PEOPLE[id].tier];
 /** Everybody who would come along if asked */
 export const willing = state => IDS.filter(id => !read(state).in[id] && beaten(state, id) && known(state, id));
-/** Whose offer has not been told on the road yet; remembers that it has been now */
+/** Whose offers have not been told on the road yet, all at once: an old save has many. Remembers that they have been now */
 export function news(state) {
-  const id = willing(state).find(x => !read(state).told.includes(x));
-  if (id) write(state).told.push(id);
-  return id || null;
+  const ids = willing(state).filter(x => !read(state).told.includes(x));
+  if (ids.length) write(state).told.push(...ids);
+  return ids;
 }
 /** Asks somebody to join. They take a seat if one is free */
 export function join(state, id) {
@@ -388,7 +388,7 @@ export function finish(state, id, step) {
 }
 
 // ---------------------------------------------------------------- tips (the caller)
-const TIP = [0, 40000, 80000, 140000, 210000, 280000];
+const TIP = [0, 35000, 60000, 90000, 120000, 150000];
 /** What a tip pays now. at: 1 to 5, the chapter you are in */
 export const tipPay = (state, id, at) => round((TIP[max(1, min(5, at))] * (0.8 + 0.1 * loyalty(state, id))) / 1000) * 1000;
 /** Seconds for a way of len metres: fast is how much of it lies on the expressways */

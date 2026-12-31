@@ -327,6 +327,16 @@ function page(kit, id) {
           st.of > 1 ? h('span', { text: `${fine} of ${st.of.toLocaleString('en')}` }) : null,
         ),
         st.of > 1 ? h('span', { class: 'cw-way', 'aria-hidden': 'true' }, h('i', { style: `width:${(n / st.of) * 100}%` })) : null,
+        p.ask.k === 'go' && seated
+          ? button(
+              'Lead me there',
+              () => {
+                kit.rise.parts.crew.lead();
+                kit.close();
+              },
+              { class: 'cw-do', 'data-k': 'lead' },
+            )
+          : null,
         h('p', {
           class: 'cm-note',
           text: seated ? `On the road, with ${first(id)} in a seat. ${pay(1)}.` : `Only counts while ${first(id)} has a seat.`,

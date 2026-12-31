@@ -25,7 +25,7 @@ const { abs, min, max, cos, hypot, round, ceil, PI } = Math,
   NIGHT = 720, // the fixer: a new night, or this long
   REACH = 95, // metres behind him that the blocker holds the police
   HANDS = 3.2, // seconds the fixer needs beside you
-  SLOW = 62 / 3.6, // and how fast you may be
+  SLOW = 80 / 3.6, // and how fast you may be
   THERE = 13; // metres: at a tip or a place to go to
 
 /** One of yours in a car. Nothing hurts it, nobody counts it, and it bumps nobody on purpose */
@@ -57,6 +57,7 @@ export function createRoad(E, camp, rise) {
     km = 0,
     tell = 0,
     go = null, // the place an ask wants you to stop at
+    led = false, // and the maps lead there
     lit = null; // the marker that stands
   const T = {}, // where you are, for them
     seen = new Set(), // what the spotter has told already
@@ -114,6 +115,7 @@ export function createRoad(E, camp, rise) {
   // ---------------------------------------------------------------- cars
   /** Behind a fade or in a menu: the cars of the four are built, so that nothing is built while driving */
   function ready() {
+    drop(); // a new start, or somebody else in the seat: whoever was out is not any more
     for (const id of four()) if (['blocker', 'tow', 'fixer'].includes(C.PEOPLE[id].move)) camp.poolCar(carOf(id).car);
   }
   const mates = {};
@@ -165,6 +167,30 @@ export function createRoad(E, camp, rise) {
     const l = camp.body.lat * face(),
       inner = l > -3.75;
     return -face() * ((other ? !inner : inner) ? 2.1 : 5.4);
+  };
+  function enter(m, s, lat, v) {
+    if (m.on) m.leave();
+    m.join(camp.road, s, lat, v, face());
+    m.gap = abs(s - camp.body.s); // not the one from last time
+  }
+  /** He has fallen far behind, or a wall or a lorry had him: he is there again, out of sight behind you. false: he has given up */
+  function again(n) {
+    const { m } = n,
+      b = camp.body,
+      back = m.road === camp.road ? (b.s - m.s) * face() : m.gap;
+    if (back < 85 && m.gap < 130 && !(n.w > 5 && back > 30 && abs(m.along()) < 4)) return true;
+    if ((n.tries = (n.tries || 0) + 1) > 4) return false;
+    const lat = lane(true),
+      s = spot(-46, -4, lat);
+    if (s === null) return m.gap < 260;
+    enter(m, s, lat, b.speed + 6);
+    return true;
+  }
+  /** On which side of you there is room for him: the wall and the oncoming lane are none */
+  const flank = far => {
+    const b = camp.body,
+      d = face();
+    return b.lat * d > -3.75 ? -far : far;
   };
   function hide(m) {
     if (!m) return;
@@ -231,18 +257,18 @@ export function createRoad(E, camp, rise) {
       if (s === null) return 'No room just here. Try again in a moment';
       const m = mate(id, 1.1);
       if (!m) return 'Their car is still at the garage';
-      m.join(camp.road, s, lat, max(8, camp.body.speed * 0.55), face());
+      enter(m, s, lat, max(8, camp.body.speed * 0.55));
       Object.assign(m.order, { mode: 'lane', dir: face(), lat, top: max(9, camp.body.speed * 0.5), bold: true, t: null, push: 0 });
       return { m, phase: 0, w: 0 };
     },
     tow(id) {
       const lat = lane(true),
-        s = spot(-62, 6, lat) ?? spot(-26, 3, lat);
+        s = spot(-44, 4, lat) ?? spot(-24, 3, lat);
       if (s === null) return 'No room just here. Try again in a moment';
       const m = mate(id, 1.7);
       if (!m) return 'Their car is still at the garage';
-      m.join(camp.road, s, lat, camp.body.speed + 7, face());
-      Object.assign(m.order, { mode: 'chase', t: T, ds: 15, dl: sg(lat - camp.body.lat) * face() * 3.3, push: 6, top: 105, bold: false });
+      enter(m, s, lat, camp.body.speed + 9);
+      Object.assign(m.order, { mode: 'chase', t: T, ds: 24, dl: flank(3.3), push: 14, top: 105, bold: false });
       return { m, phase: 0, w: 0, wake: 0 };
     },
     fixer(id) {
@@ -251,8 +277,8 @@ export function createRoad(E, camp, rise) {
       if (s === null) return 'No room just here. Try again in a moment';
       const m = mate(id, 1.4);
       if (!m) return 'Their car is still at the garage';
-      m.join(camp.road, s, lat, camp.body.speed + 5, face());
-      Object.assign(m.order, { mode: 'chase', t: T, ds: 0.6, dl: sg(lat - camp.body.lat) * face() * 3.1, push: 1, top: 95, bold: false });
+      enter(m, s, lat, camp.body.speed + 5);
+      Object.assign(m.order, { mode: 'chase', t: T, ds: 0.6, dl: flank(3.1), push: 1, top: 95, bold: false });
       return { m, phase: 0, w: 0, work: 0 };
     },
     spotter() {
@@ -406,22 +432,36 @@ export function createRoad(E, camp, rise) {
         d = face(),
         ahead = (m.s - b.s) * d;
       n.w += dt;
+      n.all = (n.all || 0) + dt;
       if (camp.police.state === 'chase') return false;
       if (n.phase === 0) {
-        if (m.road === camp.road && ahead > 9) {
+        if (ahead < -9) m.order.dl = flank(3.3);
+        if (m.road === camp.road && ahead > 7.5) {
           n.phase = 1;
           n.t = 0;
           m.order.dl = 0;
           m.order.ds = 13;
           E.P.whoosh?.(0, 1);
-        } else if (n.w > 18) return false;
-        return m.gap < 160;
+        } else if (n.w > 11) {
+          // too much in the way: he takes a short cut and waits for you further on
+          const lat = lane(false),
+            s = spot(95, 9, lat);
+          if (n.w > 24) return false;
+          if (s !== null) {
+            enter(m, s, lat, b.speed * 0.85);
+            n.phase = 1;
+            n.t = 0;
+            Object.assign(m.order, { ds: 13, dl: 0, push: 2 });
+            E.pop(`${RIVALS[n.id].name.split(' ')[0]} is ahead of you`, 'good');
+          }
+        }
+        return again(n);
       }
       if (n.phase === 1) {
         m.order.push = b.speed > 30 ? 4 : 2;
         m.order.ds = 11.5 + b.speed * 0.07;
         const free = ahead - (m.length + b.length) / 2,
-          inWake = m.road === camp.road && free > 0.5 && free < 24 && abs(m.lat - b.lat) < 1.8 && b.speed > 12;
+          inWake = m.road === camp.road && free > 0.5 && free < 30 && abs(m.lat - b.lat) < 2.2 && b.speed > 12;
         if (inWake) {
           n.wake = min(1, n.wake + dt * 1.6);
           if (n.wake > 0.6 && !n.felt) ((n.felt = true), E.P.whoosh?.(0, 0.8));
@@ -432,14 +472,20 @@ export function createRoad(E, camp, rise) {
           if (b.spec.nitro) b.nitro = min(b.spec.nitro, b.nitro + b.spec.nitro * 0.035 * n.wake * dt);
         } else n.wake = max(0, n.wake - dt * 2);
         n.t += dt * (inWake ? 1 : 0.6);
-        if (n.t > n.long) {
+        if (n.t > n.long || n.all > 55) {
           n.phase = 2;
           n.w = 0;
           Object.assign(m.order, { ds: 60, dl: 0, push: 9 });
           says(n.id, 'bye');
           n.said = true;
         }
-        return m.gap < 160;
+        if (ahead < -20 || m.road !== camp.road) {
+          // you went by, or turned off: he comes past once more
+          n.phase = 0;
+          n.w = 0;
+          Object.assign(m.order, { ds: 24, dl: flank(3.3), push: 14 });
+        }
+        return again(n);
       }
       return m.gap < 75 && n.w < 9;
     },
@@ -451,7 +497,7 @@ export function createRoad(E, camp, rise) {
       if (n.phase === 0) {
         const beside = m.road === camp.road && abs(m.s - b.s) < 3.4 && abs(m.lat - b.lat) < 4.6,
           slow = b.speed < SLOW;
-        n.say = !slow ? 'Slow down below 60' : beside ? 'Hold it there' : 'Coming alongside';
+        n.say = !slow ? 'Slow down below 80' : beside ? 'Hold it there' : 'Coming alongside';
         if (beside && slow) {
           n.work += dt;
           if ((n.tick = (n.tick || 0) - dt) < 0) {
@@ -475,9 +521,8 @@ export function createRoad(E, camp, rise) {
           cool[n.id] = 60;
           return false;
         }
-        // which side is free
-        if (abs(b.lat + d * m.order.dl) > 6.4) m.order.dl = -m.order.dl;
-        return m.gap < 170;
+        if ((m.s - b.s) * d < -9) m.order.dl = flank(3.1);
+        return again(n);
       }
       return m.gap < 80 && n.w < 9;
     },
@@ -608,6 +653,7 @@ export function createRoad(E, camp, rise) {
     if (id && b.speed * 3.6 > C.PEOPLE[id].ask.v) did('fast', dt);
     const g = C.asking(st, 'go');
     go = g ? C.PEOPLE[g].ask.at : null;
+    if (!go) led = false;
     if (go && at(go) && b.speed < 7) {
       go = null;
       unlight();
@@ -615,6 +661,26 @@ export function createRoad(E, camp, rise) {
     }
   }
   let ask = 6; // seconds until the next look at who would like to join
+  const open = {}; // id: the step of theirs that waits at the garage. Told once each time the page is opened
+  /** Somebody has come far enough with you for their race, or for the rest of it */
+  function stories() {
+    for (const id of four()) {
+      const st = C.story(state(), id),
+        n = st.ready && (st.kind === 'race' || st.kind === 'last') ? st.step : 0;
+      if (n && open[id] !== undefined && open[id] !== n) {
+        const who = RIVALS[id].name.split(' ')[0];
+        rise.say({
+          title: n === 2 ? `${who} has a race for you` : `${who} wants to tell you something`,
+          jp: RIVALS[id].jp,
+          text: 'Pause, Your rise, Your crew.',
+          kind: 'crew',
+        });
+        open[id] = n;
+        return;
+      }
+      open[id] = n;
+    }
+  }
 
   // ---------------------------------------------------------------- what stands on the screen
   let ui = null,
@@ -735,14 +801,15 @@ export function createRoad(E, camp, rise) {
     last = d;
     if ((ask -= dt) < 0 && camp.idle) {
       ask = 5;
-      const id = C.news(state());
-      if (id)
+      const ids = C.news(state());
+      if (ids.length)
         rise.say({
-          title: `${RIVALS[id].name} would ride with you`,
+          title: ids.length > 1 ? `${ids.length} rivals would ride with you` : `${RIVALS[ids[0]].name} would ride with you`,
           jp: '仲間',
-          text: 'Pause, Your rise, Your crew: they are waiting for an answer.',
+          text: 'Pause, Your rise, Your crew: an answer is all it takes.',
           kind: 'crew',
         });
+      else stories();
     }
     if (!list.length) {
       down = 0;
@@ -796,7 +863,11 @@ export function createRoad(E, camp, rise) {
       return now;
     },
     get goal() {
-      return camp.mode === 'roam' ? now?.goal || (camp.police.state === 'calm' && go) || null : null;
+      return camp.mode === 'roam' ? now?.goal || (led && camp.police.state === 'calm' && go) || null : null;
+    },
+    /** The way to the place a favour is about, until you are there: only when asked for on its page */
+    lead() {
+      led = true;
     },
     get shown() {
       return sel;
