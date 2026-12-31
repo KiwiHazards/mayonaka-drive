@@ -19,6 +19,8 @@ import { SHONAN } from './shonan.js';
 import { shonanSteps, shonanSample } from './districts/shonan.js';
 import { SHIBUYA } from './shibuya.js';
 import { shibuyaSteps, shibuyaSample } from './districts/shibuya.js';
+import { ASAKUSA } from './asakusa.js';
+import { asakusaSteps, asakusaSample } from './districts/asakusa.js';
 import { kurokamiSteps, kurokamiSample } from './districts/kurokami.js';
 
 const BUILD = {
@@ -29,6 +31,7 @@ const BUILD = {
     [KUROKAMI]: kurokamiSteps,
     [SHONAN]: shonanSteps,
     [SHIBUYA]: shibuyaSteps,
+    [ASAKUSA]: asakusaSteps,
   },
   SAMPLE = {
     [CHUODO]: chuodoSample,
@@ -38,6 +41,7 @@ const BUILD = {
     [KUROKAMI]: kurokamiSample,
     [SHONAN]: shonanSample,
     [SHIBUYA]: shibuyaSample,
+    [ASAKUSA]: asakusaSample,
   };
 export const KEEP = 2, // places of the big map alive at once: the one you are in and one more
   LEAD = 420, // metres before the change of world at which building begins when standing still
@@ -57,6 +61,13 @@ export function toJoint(p, road, s, face) {
     if (ROAD[road].ramp === X) return { d: X.mid - s, toward: face > 0 };
     if (road !== X.ring || s > X.n + 5) return { d: Infinity, toward: false };
     return { d: X.n - s + X.mid - X.un, toward: face > 0 };
+  }
+  if (p.street) {
+    // by a slip road off a street downtown: along the street to its last crossing, then to the middle of the covered bend
+    const X = RAMPS.find(x => x.out && x.ring === p.roads[0]);
+    if (ROAD[road].ramp === X && road === X.rc.id) return { d: X.mid - X.rc.u0 - s, toward: face > 0 };
+    if (road !== X.street) return { d: Infinity, toward: false };
+    return { d: X.cross - s + X.mid, toward: face > 0 };
   }
   const J = p.join && JOINTS.find(j => j.id === p.join.joint);
   if (!J) return { d: Infinity, toward: false };

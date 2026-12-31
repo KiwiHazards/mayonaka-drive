@@ -16,6 +16,27 @@ Newest part: lessons and How to play, a clean screen while driving, the race map
 
 
 
+## Asakusa and the river (task 45, part F)
+- Asakusa (浅草, `di` 13, road `asakusa`, js/asakusa.js) is 5.4 km of old low town, campaign only: Mukojima, lanes 5 m wide each way
+  between small houses with a public bath and a corner shrine, the avenue, a red gate with its great lantern, the street of closed
+  shops with painted shutters, the temple and its pagoda, the red bridge, the road at water level, the blue bridge, the other bank,
+  the yellow bridge, an invented tower of paper light.
+- **There:** drive east along Harumi-dori, over Showa-dori, and straight on (boards before the crossing). The street goes into a
+  house, 530 m under cover, and comes up beside the kerb lane in Mukojima. **Back:** the Mukojima end tunnel leads to Shinjuku from
+  the inner lane and downtown to Hibiya-dori from the kerb lane; the tunnel behind the tower to Tokyo Bay from the inner lane and to
+  Tsukimi Pass from the kerb lane. Both tunnels are ways out only. No fade, no teleport. Shut in every event.
+- **The river** shows boats, both banks, bridges and the tower in its own mirror, from the road and from the bridges.
+- **Night of paper lanterns:** Friday evening until six on Saturday morning by the player's own date. Lanterns float down the river and
+  hang over the wide streets, and the name card says so. Looks only, no chance drawn, off under `?dev`.
+- **Six events**, `far`, `beside`, `late`: `asakusa1` "Under the great lantern" (time, C, 1810 m), `asakusa2` "Small is quick" (duel, C,
+  970 m of lanes against Shin's Raiden: a stock Momo wins it), `asakusa3` "Supper on the water" (tofu, B, 2000 m), `asakusa4` "Bank to
+  bank" (drift, B, 1500 m), `asakusa5` "With the stream" (time, A, the other way, 2400 m), `asakusa6` "Three bridges before dawn"
+  (time, any class, 4170 m). Two speed traps: "Lantern street" (s 2050) and "Water level" (s 3060).
+- **The best places for pictures:** the gate (s 1764), the shops (1960), the pagoda (2200), the water (2850 to 3000), the blue bridge (3290), the tower over the river (3800).
+- No jobs from the bar, police, helicopter, dealer, garage, meet or barn find, as at the other far places. Rewind is off there, as on the other far roads.
+- Measured (headless): at most 297 draw calls and 697k triangles in traffic; nothing left on the card after leaving.
+- Mended on the way: a far place's thinner lists (js/lod.js) kept what stood in a slip road's covered bend, so at a lower picture quality a house could stand in it.
+
 ## Hills downtown (task 45, part B)
 - Four of the eight streets have hills, js/hills.js. Chuo-dori, Showa-dori, Harumi-dori and Sotobori-dori stay flat.
 
@@ -289,6 +310,14 @@ Then the second round of the chase down Tsukimi Pass, on this branch only: what 
 Then the cure for the long frames (task 55), on this branch only. What is said above about frames of 150 to 680 ms while places are built, and about their cause not being known, no longer holds. Measured again at the joining, `page/frames.js` over all 18 stretches twice each, side by side with the build before (4091c36): frames over 50 ms 8 instead of 18, the longest 130 ms instead of 365, the browser's full clearings 0.35 s together instead of 2.16 s. `page/geometry.js ONLY=all` on both builds: every line the same. Also run, all passing: check.sh quick, casual 0.0 in 18 frames, physics, Node places, net, ramps, rewind, hideouts, hills; in the game `rewind.js PART=exact ONLY=pursuit`, `barriers.js WHERE=ramps DIS=1`, `hideouts.js PART=falls`, `shibuya.js PART=way`, the start. **Weak:** eight frames of 51 to 130 ms are left, most of them once each at places that did not repeat; the first drive after starting still has one at Tokyo Bay s 1734 (tonight's list). Nobody has seen any of this on a real device.
 
 Then hills downtown (task 45 part B), on this branch only. Run with them in, all passing: check.sh quick, physics, Node downhills, net, grid, city, ramps, places, openrace, cats, taxi, zones, hideouts, legend, finds, stash, wanted, seasons, rewind, replay, tandem, hotrace, patrol, ghost, dawn, nightly, car. In the browser, passing: casual mode (18 pictures, 0.0), page/downhills.js ride (0 bad), rewind exact over a hill and in a pursuit, all three legend nights with two sets of traffic, jump into traffic cycle, test drives, police state, lucky cats clear, the start-up; page/turns.js gives the counts of the build before it. page/cityrace.js PART=rules has one failure, "tonari drove back", and has it on the build before the hills too. Two page tests were mended: legend.js (its driver stood nose to nose with a queue for ten minutes; it now presses R after 15 s, and takes SEED) and cityrace.js (it forgot the cars that events with `only` need). Not run: page/downhills.js cost and shots on the joined build (they were run on the branch), city chases, races and city runs driven to the end, gps, notes, fast, page/hills.js, overlap, crowd nights. Nobody has driven the hills on a real device.
+
+**Asakusa (45F), joined after the hills.** The joined code is the branch's, file for file, so what docs/reports/45f.md measured counts here
+too. Run again or for the first time after joining: 21 Node checks (quick, physics against the live build, net, grid, city, places, cats,
+taxi, zones, hideouts, legend, finds, stash, wanted, seasons, rewind, replay, ghost, dawn, nightly, car), all pass; the start as a player;
+`page/asakusa.js PART=way` with another seed (12 of 12 in, 16 of 16 out, nothing bad); `page/legend.js PART=flow`; `page/rampchase.js` (18 of 32
+kept, 16 to 18 before). Asakusa in rain, fog and snow, looked at in twelve stills: right. A chase that goes into its slip road: the police
+follow under the cover and lose you at the change of world, as at the other far places. `page/flicker.js` with six places there: 0 or 1 pixel
+fights for depth. Not run: page/replay.js, page/rampcars.js and tools/slips.mjs, and tools/gps.mjs to its end. Nobody has driven it on a real device.
 
 ## The three imports and a rival (task 53, part D)
 

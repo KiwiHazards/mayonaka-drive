@@ -7,7 +7,7 @@ import shinjuku from './districts/shinjuku.js';
 import bay from './districts/bay.js';
 import { PASS, path as passPath, half, lane, PLACE as PASS_AT } from './passroad.js';
 import * as tower from './garageroad.js';
-import { build as buildRamps, link } from './ramps.js';
+import { build as buildRamps, link, off } from './ramps.js';
 import { PLACES, FAR, WAYS, lonely } from './places.js';
 import { raise } from './hills.js';
 
@@ -111,6 +111,15 @@ for (const { id, of, road: W, to } of WAYS) {
 }
 // later: 2, behind those too: Shibuya, with the slip road that leads there
 for (const p of FAR) if (p.later === 2) (ROADS.push(farRoad(p)), p.link && joined(p));
+// later: 3, behind those again: Asakusa, with the slip road from Harumi-dori
+for (const p of FAR)
+  if (p.later === 3) {
+    ROADS.push(farRoad(p));
+    const X = off(p.street, id => ROADS.find(r => r.id === id));
+    RAMPS.push(X);
+    ROADS.push(...X.roads);
+    p.road.joined(X, () => streets.ramps);
+  }
 for (const p of FAR) p.road.open = () => streets.ramps; // the gates across a far road are shut in an event
 export const ROAD = Object.fromEntries(ROADS.map(r => [r.id, r]));
 const AVES = ['hakusan', 'hibiya', 'chuo', 'showa'],
@@ -275,7 +284,14 @@ for (const p of FAR)
     // a way back only: a joint of its own with the same roads on the other side. Coming from there nobody finds it, the first joint answers
     if (how.back)
       JOINTS.push(
-        (J = { id: p.id, at: J.id, a: how.a, ends: end ? [] : J.ends.filter(id => !ROAD[id].far), starts: end ? [...J.starts] : [] }),
+        (J = {
+          id: p.id,
+          at: J.id,
+          a: how.a,
+          bow: how.bow,
+          ends: end ? [] : J.ends.filter(id => !ROAD[id].far),
+          starts: end ? [...J.starts] : [],
+        }),
       );
     J[end ? 'ends' : 'starts'].push(p.roads[0]);
   }
@@ -354,7 +370,7 @@ for (const R of ROADS)
     const before = JOINTS.find(j => j.starts.includes(R.id)),
       after = JOINTS.find(j => j.ends.includes(R.id));
     // a road shut at its start has no way in there. The one from the coast comes round behind the mountain, wide
-    if (before) R.tail = curve(at(before), open(R, TUN), ...(R.id === 'shonan-way' ? [1.6, 1.6] : []));
+    if (before) R.tail = curve(at(before), open(R, TUN), ...(R.id === 'shonan-way' ? [1.6, 1.6] : before.bow || []));
     if (!R.path.dead && after) R.head = curve(open(R, R.len - TUN), at(after), ...(R.id === 'hibiya' ? [0.6, 0.7] : [])); // Hibiya keeps clear of the open road in Shinjuku
   }
 for (const X of RAMPS) {
@@ -363,7 +379,7 @@ for (const X of RAMPS) {
   // past the tip the map draws a slip road as one easy curve between the two places: its covered bend is stretched, like the tunnels
   const up = open(X.rh, X.un - X.uh),
     down = open(X.rc, X.exit ? X.rc.len : 0);
-  X.arc = X.exit ? curve(up, down) : curve(down, up);
+  X.arc = X.exit ? curve(up, down) : curve(down, up, ...(X.map || []));
 }
 // a slip road between two expressways: one curve from tip to tip, the same for both its halves
 for (const X of RAMPS)
@@ -538,7 +554,7 @@ export function route(from, to, ways = streets.open) {
         n,
         'join',
       ); // out there the road ends in a wall: whoever wants back to the city turns round on it
-      if (S.far && ROAD[from.road].ramp?.far)
+      if ((S.far || S.out) && (ROAD[from.road].ramp?.far || ROAD[from.road].ramp?.out))
         add(
           R,
           stops[R].findIndex(x => x.slip === S),
