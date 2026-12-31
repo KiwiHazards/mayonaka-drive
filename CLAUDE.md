@@ -782,6 +782,7 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 - Your own car ends only by `mortal` of `bruise`: 'last' (standard), 'never', 'any' (`camp.house.wreck`). `sap` never ends it but with 'any'. `camp.house.blows`, `faults`, `spread` are read with standards when missing.
 - `fit` on an event is no limit (`cls` is): the class its rival was made for. A boss event has no `cls`, so ask for `e.cls || e.fit` where their car matters.
 - `BOSSES` (js/takedown.js) take damage but are never spun; `SAFE` are the two never damaged. A duel rival with `harm` ends the duel when it is `out`: ask `r.harm` before reading it.
+- A wreck (`camp.harm.out`) gets its input replaced just before the drive in js/campaign.js (`SEIZED`): something new that pushes the car must ask `harm.out`.
 - `STOUT` in js/harm.js is for rivals in races, `BOSS` for bosses, `grit` for night patrols, `CHASED` and `RAM` for blows to your own car. A test that drives several chases must make the car whole between them.
 - `harm.hit` counts the player's blows and may go back with a rewind or a new start: compare for a change, not for more.
 - After a change to PER, SHRUG, SLAM or a `grit` run `page/patrol.js PART=drive` (`GRIT=0.8` tries another) and `page/police.js WHAT=chase` with 36 or more a side.
