@@ -419,6 +419,7 @@ if ('PART' === 'hud') {
   await scene('damage-race', () => {
     C.start('race2');
     for (let i = 0; i < 12 && C.mode !== 'run'; i++) step(0.5);
+    step(2); // nobody has hit anybody while it says GO
     show({ ...skill, ...nitro, damage: { ...damage, foe: { ...hurt, id: 'gekko', name: 'Ryuji Kanzaki' } } });
     pops();
   }, () => roam());

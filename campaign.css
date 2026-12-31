@@ -460,6 +460,56 @@
 .cm-good {
   color: var(--vfd);
 }
+/* quick upgrades, at the top of Tune */
+.cm-quick {
+  display: grid;
+  gap: 4px;
+  padding-bottom: 6px;
+}
+.cm-quick-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  color: var(--ui-gold, #ffd9a0);
+}
+.cm .cm-quick-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 4px 10px;
+  text-align: left;
+  white-space: normal;
+  line-height: 1.2;
+}
+.cm-quick-row > span:not([class]) {
+  flex: 1;
+  min-width: 0;
+}
+.cm-quick-row b,
+.cm-quick-row small {
+  display: block;
+  font-weight: 400;
+}
+.cm-quick-row .cm-badge b {
+  display: inline;
+}
+.cm-quick-list {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cm-quick-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+.cm-quick-list small {
+  flex: none;
+}
 /* hub */
 .cm-chapter {
   display: grid;
