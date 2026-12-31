@@ -3,7 +3,7 @@
 //   front rear left right        the bodywork is pushed in and creased, the paint goes down to the metal, a lamp at the struck corner goes out
 //   frame                        the body sits crooked on its wheels
 //   front rear, further gone     the bumper hangs by one corner and drags, then drops off; the bonnet comes loose and flaps
-//   front frame rear left right  the glass on that side cracks, then falls out (`panes`)
+//   front rear left right        the glass on that side cracks, then falls out (`panes`)
 //   fl fr rl rr                  the wheel leans and wobbles; past `RIM` its tyre is gone and the rim throws sparks
 //   cooler brakes steering       coolant from under the nose and steam when it boils (`heat`), glowing discs, front wheels that point apart
 // It is heard too (`sound`, js/music.js `wreckRig`): a rough engine, a flapping tyre, a rim, a bumper on the road, your brakes and gearbox; and
@@ -32,6 +32,8 @@ export const SMOKE = 0.25, // of the engine gone: it begins to smoke
   FIRE = 0.88, // of the engine gone: flames
   NEAR = 75, // metres within which bumpers and bonnets come loose: further off nobody sees it
   HEARD = 48; // metres within which another car's damage is heard
+/** What is only looks: set one to 0 and its dents, glass, lamps and bumper (the bonnet with the front) are whole again. Nothing else shows there */
+export const LOOKS = ['front', 'rear', 'left', 'right'];
 const WHEELS = ['fl', 'fr', 'rl', 'rr'],
   hot = h => max(0, ((h.heat || 0) - 0.6) / 0.4); // how far past its limit the engine's temperature is
 
@@ -481,12 +483,7 @@ class Dented {
     this.on = true;
     u.uHurt.value = 1;
     u.uHurtE.value = h.engine;
-    u.uPane.value.set(
-      min(1, h.front * 0.72 + h.frame * 0.35),
-      min(1, h.rear * 0.95 + h.frame * 0.12),
-      min(1, h.left * 1.05),
-      min(1, h.right * 1.05),
-    );
+    u.uPane.value.set(min(1, h.front * 0.9), min(1, h.rear), min(1, h.left * 1.05), min(1, h.right * 1.05));
     this.toe = 0.13 * (h.steering || 0);
     u.uSkin.value.set(h.front, h.rear, h.left, h.right);
     u.uHubs.value.set(h.fl, h.fr, h.rl, h.rr);

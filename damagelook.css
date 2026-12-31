@@ -1,0 +1,388 @@
+/* The looks of the damage charts and of the bars over the cars (js/damagelook.js), and the screen to choose them. The standard look, sizes
+   and places are in damagechart.css, which comes first. A look never makes a chart larger than the standard one */
+
+/* ---------------------------------------------------------------- blueprint: white lines on a squared blue sheet, with figures */
+.dc-row em {
+  display: none;
+  font-style: normal;
+  font-size: 12px;
+  line-height: 1.15;
+  text-align: right;
+}
+.hud-harm[data-chart='blue'] {
+  background:
+    linear-gradient(#bfe4ff1c 1px, #0000 1px) 0 -1px / 9px 9px,
+    linear-gradient(90deg, #bfe4ff1c 1px, #0000 1px) -1px 0 / 9px 9px,
+    #123a6ce0;
+  box-shadow: inset 0 0 0 1px #bfe4ff80;
+}
+.hud-harm[data-chart='blue'][data-lv='0'],
+.hud-harm[data-chart='blue'] [data-lv='0'] {
+  --dc: #d8efff;
+}
+.cm .hud-harm[data-chart='blue'] small:not([lang='en']) {
+  color: #a9d8ff;
+}
+.hud-harm[data-chart='blue'] .dc-line {
+  stroke: #d8efff60;
+}
+.hud-harm[data-chart='blue'] .dc-part[data-lv='0'] {
+  fill-opacity: 0;
+}
+.hud-harm[data-chart='blue'] .dc-row em {
+  display: block;
+  color: var(--dc);
+}
+.hud-harm[data-chart='blue'] .dc-rows {
+  gap: 2px;
+}
+.hud-harm[data-chart='blue'] .dc-row {
+  border-bottom: 1px dotted #bfe4ff60;
+}
+.hud-harm[data-chart='blue'] .dc-row .dc-bar {
+  display: none;
+}
+
+/* ---------------------------------------------------------------- pocket screen: how dark a part is tells how bad it is */
+.hud-harm[data-chart='lcd'] {
+  background: linear-gradient(#b9c795f0, #a5b57ff0);
+  box-shadow:
+    inset 0 0 0 1px #3b452a,
+    inset 0 2px 5px #2b341c70;
+}
+.hud-harm[data-chart='lcd'],
+.hud-harm[data-chart='lcd'] [data-lv] {
+  --dc: #1a2212;
+}
+.cm .hud-harm[data-chart='lcd'] :is(b, small, small[lang='en'], .dc-row span) {
+  color: #1a2212;
+  text-shadow: none;
+}
+.hud-harm[data-chart='lcd'] .dc-line {
+  stroke: #1a221250;
+}
+.hud-harm[data-chart='lcd'] .dc-part[data-lv='0'] {
+  fill-opacity: 0;
+  stroke-opacity: 0.5;
+}
+.hud-harm[data-chart='lcd'] .dc-part[data-lv='1'] {
+  fill-opacity: 0.25;
+}
+.hud-harm[data-chart='lcd'] .dc-part[data-lv='2'] {
+  fill-opacity: 0.6;
+}
+.hud-harm[data-chart='lcd'] .dc-part[data-lv='3'] {
+  fill-opacity: 1;
+}
+.hud-harm[data-chart='lcd'] .dc-frame {
+  fill-opacity: 0;
+}
+.hud-harm[data-chart='lcd'] .dc-bar {
+  height: 6px;
+  background: #1a22121c;
+  -webkit-mask: repeating-linear-gradient(90deg, #000 0 3px, #0000 3px 4px);
+  mask: repeating-linear-gradient(90deg, #000 0 3px, #0000 3px 4px);
+}
+
+.hud-harm[data-chart='lcd'] .dc-all {
+  height: 4px;
+}
+
+/* ---------------------------------------------------------------- neon: no box, only a shade so that it reads over a lit street */
+.hud-harm[data-chart='neon'] {
+  background: linear-gradient(90deg, #0c061600, #0c0616b8 12% 88%, #0c061600);
+  box-shadow: none;
+}
+.hud-harm[data-chart='neon'],
+.hud-harm[data-chart='neon'] [data-lv='0'] {
+  --dc: #6ff2ff;
+}
+.hud-harm[data-chart='neon'] [data-lv='1'],
+.hud-harm[data-chart='neon'][data-lv='1'] {
+  --dc: #ffe45c;
+}
+.hud-harm[data-chart='neon'] [data-lv='2'],
+.hud-harm[data-chart='neon'][data-lv='2'] {
+  --dc: #ff9a45;
+}
+.hud-harm[data-chart='neon'] :is([data-lv='3'], [data-lv='4']),
+.hud-harm[data-chart='neon']:is([data-lv='3'], [data-lv='4']) {
+  --dc: #ff4f9a;
+}
+.hud-harm[data-chart='neon'] svg {
+  filter: drop-shadow(0 0 3px #6ff2ff90);
+}
+.hud-harm[data-chart='neon']:is([data-lv='3'], [data-lv='4']) svg {
+  filter: drop-shadow(0 0 3px #ff4f9aa0);
+}
+.hud-harm[data-chart='neon'] .dc-part {
+  stroke-width: 1.8;
+  stroke-opacity: 0.95;
+  fill-opacity: 0;
+}
+.hud-harm[data-chart='neon'] .dc-part:is([data-lv='2'], [data-lv='3']) {
+  fill-opacity: 0.35;
+}
+.hud-harm[data-chart='neon'] .dc-frame {
+  stroke-width: 1.2;
+  stroke-opacity: 0.6;
+  fill-opacity: 0;
+}
+.hud-harm[data-chart='neon'] .dc-line {
+  stroke: #c9a4ff70;
+}
+.hud-harm[data-chart='neon'] :is(b, .dc-row span) {
+  text-shadow: 0 0 4px #000;
+}
+.hud-harm[data-chart='neon'] .dc-bar {
+  height: 3px;
+  border-radius: 2px;
+}
+.hud-harm[data-chart='neon'] .dc-bar i {
+  border-radius: 2px;
+  box-shadow: 0 0 5px var(--dc);
+}
+
+/* ---------------------------------------------------------------- repair sheet: ink on paper, the damage in red pencil, a stamp at the end */
+.hud-harm[data-chart='sheet'] {
+  background:
+    linear-gradient(90deg, #0000 5px, #c8504a70 5px 6px, #0000 6px), repeating-linear-gradient(#0000 0 10px, #4a6a9a26 10px 11px), #efe6cff0;
+  box-shadow: 0 1px 0 #8f8468;
+}
+.hud-harm[data-chart='sheet'],
+.hud-harm[data-chart='sheet'] [data-lv='0'] {
+  --dc: #25406e;
+}
+.hud-harm[data-chart='sheet'] [data-lv='1'],
+.hud-harm[data-chart='sheet'][data-lv='1'] {
+  --dc: #b5651d;
+}
+.hud-harm[data-chart='sheet'] :is([data-lv='2'], [data-lv='3'], [data-lv='4']),
+.hud-harm[data-chart='sheet']:is([data-lv='2'], [data-lv='3'], [data-lv='4']) {
+  --dc: #c0221e;
+}
+.cm .hud-harm[data-chart='sheet'] :is(b, small, .dc-row span) {
+  color: #22304c;
+  text-shadow: none;
+}
+.hud-harm[data-chart='sheet'] .dc-line {
+  stroke: #25406e60;
+}
+.hud-harm[data-chart='sheet'] .dc-part[data-lv='0'] {
+  fill-opacity: 0;
+}
+.hud-harm[data-chart='sheet'] .dc-frame {
+  stroke-opacity: 0.6;
+}
+.hud-harm[data-chart='sheet'] .dc-bar {
+  background: #25406e24;
+}
+.cm .hud-harm[data-chart='sheet'] small[lang='en'] {
+  color: #c0221e;
+  padding: 0 3px;
+  margin-left: -6px;
+  box-shadow: 0 0 0 2px #c0221e;
+  rotate: -8deg;
+}
+
+/* ---------------------------------------------------------------- small: the car and what is left of it */
+.hud-harm[data-chart='small'] {
+  padding: 4px 6px 5px;
+  background: #150c1e90;
+  box-shadow: none;
+}
+.hud-harm[data-chart='small'] :is(header, .dc-rows) {
+  display: none;
+}
+.hud-harm[data-chart='small'] .dc-body {
+  justify-content: center;
+  margin: 0 0 4px;
+}
+.hud-harm[data-chart='small'] svg {
+  height: 62px;
+  width: 36px;
+  margin: 0;
+}
+.hud-harm[data-chart='small'] .dc-all {
+  height: 3px;
+}
+@media (hover: none) and (max-height: 500px) {
+  .hud-harm[data-chart='small'] svg {
+    height: 48px;
+    width: 28px;
+  }
+}
+
+/* ---------------------------------------------------------------- the bars over the cars */
+.harm-bar u {
+  display: none;
+}
+.harm-bar.quiet {
+  opacity: 0.6;
+}
+.harm-bars[data-bar='blocks'] .harm-bar {
+  width: 40px;
+  height: 5px;
+  margin: -2px 0 0 -20px;
+  box-shadow: none;
+  -webkit-mask: repeating-linear-gradient(90deg, #000 0 3px, #0000 3px 4px);
+  mask: repeating-linear-gradient(90deg, #000 0 3px, #0000 3px 4px);
+}
+.harm-bars[data-bar='neon'] .harm-bar {
+  height: 2px;
+  margin-top: -1px;
+  border-radius: 1px;
+  background: #f7ead850;
+  box-shadow: 0 0 3px 1px #0c0616a0;
+}
+.harm-bars[data-bar='neon'] .harm-bar i {
+  border-radius: 1px;
+  box-shadow: 0 0 5px 1px var(--dc);
+}
+.harm-bars[data-bar='number'] .harm-bar {
+  width: 40px;
+  height: 12px;
+  margin: -6px 0 0 -20px;
+  background: none;
+  box-shadow: none;
+  color: var(--dc);
+  font-size: 12px;
+  line-height: 12px;
+  text-align: center;
+  text-shadow:
+    0 0 3px #000,
+    0 1px 2px #000;
+}
+.harm-bars[data-bar='number'] .harm-bar::after {
+  content: attr(data-n) '%';
+}
+.harm-bars[data-bar='number'] .harm-bar i,
+.harm-bars[data-bar='parts'] .harm-bar i {
+  display: none;
+}
+.harm-bars[data-bar='parts'] .harm-bar {
+  display: flex;
+  gap: 3px;
+  width: 37px;
+  height: 5px;
+  margin: -2px 0 0 -18px;
+  background: none;
+  box-shadow: none;
+}
+.harm-bars[data-bar='parts'] .harm-bar[hidden] {
+  display: none;
+}
+
+.harm-bars[data-bar='parts'] .harm-bar u {
+  display: block;
+  flex: 1;
+  background: var(--dc);
+  box-shadow: 0 0 0 1px #150c1ecc;
+}
+.harm-bar u {
+  --dc: #8ff5dc;
+}
+.harm-bar u[data-lv='1'] {
+  --dc: #ffd27a;
+}
+.harm-bar u[data-lv='2'] {
+  --dc: #ff9a45;
+}
+.harm-bar u[data-lv='3'] {
+  --dc: #ff4a3c;
+}
+.harm-bars[data-bar='parts'] .harm-bar u[data-lv='4'] {
+  background: #150c1ecc;
+  box-shadow: inset 0 0 0 1px #ff4a3c;
+}
+
+/* ---------------------------------------------------------------- the screen: Settings, Damage display */
+.cm .dl-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 176px), 1fr));
+  gap: 10px;
+  margin: 6px 0 16px;
+}
+.cm .dl-list.off {
+  opacity: 0.5;
+}
+.cm .cm-btn.dl-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 2px;
+  height: auto;
+  padding: 6px 8px 8px;
+  text-align: left;
+  white-space: normal;
+}
+.cm .cm-btn.dl-card > small {
+  font-size: 13px;
+  line-height: 1.3;
+  opacity: 0.85;
+}
+.cm .dl-name small {
+  display: inline-block;
+}
+.cm .dl-name {
+  margin-top: 4px;
+  font-weight: 400;
+}
+.cm .cm-btn.dl-card[aria-pressed='true'] {
+  background: var(--ui-gold, #ffd27a);
+  color: #120e1e;
+}
+.cm .cm-btn.dl-card[aria-pressed='true'] > :is(small, .dl-name, .dl-name small),
+.cm .cm-btn.dl-card[aria-pressed='true'] .dl-name small {
+  color: #120e1e;
+}
+/* a piece of wet street at night behind each */
+.cm .dl-road {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 144px;
+  overflow: hidden;
+  background:
+    radial-gradient(60% 40% at 20% 30%, #ff5f8f38, #0000), radial-gradient(50% 50% at 85% 25%, #5fc8ff30, #0000),
+    linear-gradient(#251a3a, #14101f 55%, #2a2333);
+}
+@media (hover: none) {
+  .cm .dl-list {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  }
+  .cm .dl-road {
+    height: 116px;
+  }
+}
+.cm .dl-road.low {
+  height: 40px;
+}
+.cm .dl-road .hud-harm {
+  position: relative;
+  inset: auto;
+  padding: 4px 9px 6px 10px;
+}
+.cm .dl-road .harm-bars {
+  position: absolute;
+  inset: 0;
+}
+.cm .dl-when {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+.cm .dl-when .cm-btn {
+  flex: 0 1 auto;
+}
+.cm .dl-when .cm-btn[aria-pressed='true'] {
+  background: var(--ui-gold, #ffd27a);
+  color: #120e1e;
+}
+.cm .dl-when .cm-note {
+  flex: 1 1 220px;
+  margin: 0;
+}

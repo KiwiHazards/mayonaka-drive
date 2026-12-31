@@ -266,6 +266,13 @@ if (part === 'rules') {
   C.dents.clear();
   ok(!d.pieces.some(p => p.state), 'nor in casual mode');
   mend(C.harm);
+  // a repair of the bodywork alone
+  const { LOOKS } = await import('./js/dents.js');
+  Object.assign(C.harm, { engine: 0.6, frame: 0.6, fl: 0.5, front: 0.95, rear: 0.95, left: 0.9, right: 0.9 });
+  go(hero, 0, 2);
+  for (const k of LOOKS) C.harm[k] = 0;
+  ok(go(hero, 0, 2) === '000' && d.u.uPane.value.lengthSq() + d.u.uSkin.value.lengthSq() === 0 && d.u.uHurtE.value === 0.6, 'bodywork repaired: dents, glass and bumpers whole, the engine still bad');
+  mend(C.harm);
   // what is heard
   const said = [];
   C.E.P.wreck = (i, q) => said.push([i, q.on, q.rough, q.flap, q.rim, q.drag]);

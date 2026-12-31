@@ -1,5 +1,6 @@
 // The damage chart's numbers and drawing (js/damageplan.js). Node only: node tools/damagechart.mjs     exits with 1
 import { PARTS, level, health, rowsOf, drawing } from '../js/damageplan.js';
+import { CHOICES, clean, look, choose } from '../js/damagelook.js';
 import { HULL } from '../js/crash.js';
 
 let bad = 0;
@@ -16,7 +17,7 @@ ok(health(whole) === 1, 'whole');
 for (const p of PARTS) {
   const h = health({ ...whole, [p]: 1 });
   ok(h === (p === 'engine' || p === 'frame' ? 0 : 1), `${p} alone gone leaves ${h}`);
-  ok(rowsOf({ ...whole, [p]: 1 }).filter(([, v]) => v > 0).length === 1, `${p} moves one bar`);
+  ok(rowsOf({ ...whole, [p]: 1 }).filter(([w, v]) => v > 0 && w).length === 1, `${p} moves one bar`);
 }
 ok(health({ ...whole, fl: 1, rr: 1 }) === 0, 'two wheels gone');
 for (const [id, hull] of Object.entries(HULL)) {
@@ -31,5 +32,8 @@ for (const [id, hull] of Object.entries(HULL)) {
       ok(+m[1] >= box[0] && +m[1] <= box[0] + box[2] && +m[2] >= box[1] && +m[2] <= box[1] + box[3], `${id}: ${l.part || l.cls} leaves the picture`);
   }
 }
+// the looks to choose from
+ok([null, 7, 'x', {}, { chart: 'gone', bar: 3, when: null }].every(o => Object.values(clean(o)).join() === 'line,line,hit'), 'a broken choice is the standard');
+for (const k in CHOICES) for (const [id] of CHOICES[k]) (choose(k, id), ok(look[k] === id && clean(look)[k] === id, `${k} ${id} is kept`));
 console.log(bad ? `${bad} FAILED` : `damage chart: ${Object.keys(HULL).length} cars, all right`);
 process.exit(bad ? 1 : 0);

@@ -76,6 +76,16 @@ Newest part: lessons and How to play, a clean screen while driving, the race map
 - Measured: 103 draw calls a frame, nothing left on the card after four visits, nothing over anything else at four screen sizes.
 - Not judged: frame rate and feel on a real machine. In `main`, and so on the website, since 31 December 2026.
 
+## Looks for the damage charts and bars (31 December 2026)
+- Settings, Damage display (損傷表示): six looks for the charts (line drawing, blueprint with figures, pocket screen without colours, neon,
+  repair sheet, small), five for the bars over cars (line, blocks, neon, number, four lamps) and when those bars show: after a hit (as
+  before), always, never. Each is shown there as it is on the road. The first of each is what there was. Kept in the browser, not in the save.
+- "UI styles for the damage" were the owner's words; that they are looks to choose from is our reading.
+- The chart draws radiator, gearbox, brakes and steering as soon as `PARTS` in js/harm.js has them. The worst of them gets a fifth line. At
+  `heat` 0.6 your own chart comes up for its 4.5 seconds and says "Hot".
+- **Checked**: every look on the road at 1280x720, 390x844 and 844x390, none larger than the standard one, nothing under or over it; the
+  screen by its buttons. With and without the new parts. Not judged: how well each reads at speed.
+
 ## Damage charts and health bars (31 December 2026, second version)
 - A line drawing from above of the police car or racer you have just hit (left edge), and one of **your own car** when it takes a blow
   (right edge, over the speed): engine, frame, four sides of the body, four wheels. Each goes from quiet green through yellow and orange
