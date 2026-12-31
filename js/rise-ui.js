@@ -224,6 +224,7 @@ export function riseResult(out, kit) {
         { class: 'cm-result rs-result rs-' + out.part },
         h('div', {}, h('strong', { text: out.head || (out.won ? 'You won' : 'You lost') }), out.sub ? h('span', { text: out.sub }) : null),
       ),
+      out.art?.(kit) || null, // a picture of what it came to
       (out.lines || []).map(t => h('p', { text: t })),
       out.facts?.length
         ? h(
