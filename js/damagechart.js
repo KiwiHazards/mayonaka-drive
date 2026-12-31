@@ -4,10 +4,12 @@
 // A car's damage is `harm` on a Chaser (js/pursuit.js) or a rival of camp.rivals: { engine, frame, front, rear, left, right, fl, fr,
 // rl, rr } from 0 (whole) to 1 (gone), `out` once it is finished, `hit`: up by one with every damaging blow of the player. No harm: no chart.
 // The player's own is `camp.harm`, the same; its `hit` goes up with every damaging blow it takes.
+// How it looks and when the bars show is the player's choice (js/damagelook.js, damagelook.css).
 // The drawing and what each number means are pure, in js/damageplan.js (tools/damagechart.mjs). Styles: damagechart.css.
 import { planOf } from './fleet.js';
 import { HULL } from './crash.js';
-import { drawing, PARTS, level, health, rowsOf } from './damageplan.js';
+import { look } from './damagelook.js';
+import { drawing, PARTS, HOT, level, health, rowsOf } from './damageplan.js';
 
 const HOLD = 4.5, // seconds everything here stays after a blow, then it goes by itself
   FADE = 0.35, // the last of them, going
@@ -26,11 +28,13 @@ export function createDamage(camp) {
     me = camp.v3.clone(),
     foe = { key: null, name: '', id: '', size: null, harm: null, going: false },
     own = { ...foe, name: 'Your car' },
-    bars = [], // { x, y } in shares of the screen, left: 1 to 0, going. Used again; `n` of them count
+    bars = [], // { x, y } in shares of the screen, left: 1 to 0, harm, going, quiet (nothing new).
+    // Used again; `n` of them count
     view = { foe: null, own: null, bars, n: 0 };
   let car = null,
     till = 0,
     ownHit = null,
+    hot = false, // your engine: said once each time it gets there
     ownTill = 0,
     was = 0;
   /** Everybody it may be about: f(car, its model, name, id of its plan) */
@@ -41,6 +45,7 @@ export function createDamage(camp) {
     if (!job?.patrol) for (const u of camp.police.units) if (u.busy && u.h.on) f(u.h, u.o, CALLED[u.ty.name] || u.ty.name, u.ty.name);
   }
   function bar(harm, now, end, cam, id) {
+    const stay = look.when === 'always';
     at.y += (id === 'Heavy unit' ? 1.95 : 1.35) + OVER;
     at.project(cam);
     if (!(at.z < 1) || Math.abs(at.x) > 0.98 || Math.abs(at.y) > 0.98) return;
@@ -49,7 +54,9 @@ export function createDamage(camp) {
     b.x = (at.x + 1) / 2;
     b.y = (1 - at.y) / 2;
     b.left = harm.out ? 0 : health(harm);
-    b.going = end - now < FADE;
+    b.harm = harm;
+    b.quiet = stay && now >= end;
+    b.going = !stay && end - now < FADE;
   }
   return {
     /** For the HUD, once a frame: { foe, own: { key, name, id, size, harm, going } or null, bars, n } */
@@ -65,6 +72,11 @@ export function createDamage(camp) {
       else if (ownHit !== null && hits > ownHit) ownTill = now + HOLD;
       else if (hits < ownHit) ownTill = 0; // mended, or the game went back
       ownHit = hits;
+      const heat = mine?.heat || 0;
+      if (!hot && heat >= HOT) {
+        hot = true;
+        if (!off) ownTill = now + HOLD;
+      } else if (heat < HOT - 0.12) hot = false;
       was = now;
       if (off) return ((car = null), view);
       if (mine && now < ownTill) {
@@ -102,7 +114,7 @@ export function createDamage(camp) {
           foe.size = c.wid ? [c.len, c.wid] : null;
         }
         if (c === car) there = true;
-        if (d < BARS && now < q.till) bar(harm, now, q.till, cam, id);
+        if (d < BARS && look.when !== 'off' && (now < q.till || look.when === 'always')) bar(harm, now, q.till, cam, id);
       });
       if (!there || now >= till) car = null;
       if (car) {
@@ -116,8 +128,8 @@ export function createDamage(camp) {
   };
 }
 
-/** The small bars over the cars, a piece of the HUD that lies under all others */
-export function createHealthBars({ h }) {
+/** The small bars over the cars, a piece of the HUD that lies under all others. style: a look of its own, for a picture; else the chosen one */
+export function createHealthBars({ h, style }) {
   const el = h('div', { class: 'harm-bars' }),
     list = [];
   el.setAttribute('aria-hidden', 'true');
@@ -125,12 +137,15 @@ export function createHealthBars({ h }) {
     el,
     /** v: what createDamage().hud() said, or nothing */
     update(v) {
-      const n = v?.n || 0;
+      const n = v?.n || 0,
+        kind = style || look.bar;
+      if (el.dataset.bar !== kind) el.dataset.bar = kind;
       while (list.length < n) {
         const fill = h('i', {}),
-          e = h('div', { class: 'harm-bar', hidden: true }, fill);
+          four = [0, 1, 2, 3].map(() => h('u', {})),
+          e = h('div', { class: 'harm-bar', hidden: true }, fill, ...four);
         el.append(e);
-        list.push({ e, fill, w: -1, lv: -1 });
+        list.push({ e, fill, four, w: -1, lv: -1 });
       }
       list.forEach((q, i) => {
         const on = i < n;
@@ -141,9 +156,16 @@ export function createHealthBars({ h }) {
           lv = level(1 - b.left);
         q.e.style.left = (b.x * 100).toFixed(2) + '%';
         q.e.style.top = (b.y * 100).toFixed(2) + '%';
-        if (q.w !== w) q.fill.style.width = (q.w = w) + '%';
+        if (q.w !== w) ((q.fill.style.width = (q.w = w) + '%'), (q.e.dataset.n = w));
         if (q.lv !== lv) q.e.dataset.lv = q.lv = lv;
-        q.e.classList.toggle('going', b.going);
+        q.e.classList.toggle('going', !!b.going);
+        q.e.classList.toggle('quiet', !!b.quiet);
+        const rows = kind === 'parts' && b.harm && rowsOf(b.harm);
+        if (rows)
+          q.four.forEach((u, k) => {
+            const x = rows[k][1];
+            if (u.dataset.lv !== String(level(x))) u.dataset.lv = level(x);
+          });
       });
     },
   };
@@ -158,13 +180,15 @@ const planFor = (id, size) => {
   return p;
 };
 
-/** A chart, a piece of the HUD. h: the element maker of js/menu.js; own: the player's car, at the other edge */
-export function createDamageChart({ h, own = false }) {
+/** A chart, a piece of the HUD. h: the element maker of js/menu.js; own: the player's car, at the other edge; style: as for the bars */
+export function createDamageChart({ h, own = false, style }) {
   const name = h('b', {}),
     svg = document.createElementNS(NS, 'svg'),
     rows = rowsOf({}).map(([word]) => {
-      const fill = h('i', {});
-      return { fill, el: h('div', { class: 'dc-row' }, h('span', { text: word }), h('div', { class: 'dc-bar' }, fill)) };
+      const fill = h('i', {}),
+        num = h('em', {});
+      const tag = h('span', { text: word });
+      return { fill, num, tag, el: h('div', { class: 'dc-row' }, tag, h('div', { class: 'dc-bar' }, fill), num) };
     }),
     all = h('i', {});
   let word;
@@ -211,6 +235,8 @@ export function createDamageChart({ h, own = false }) {
     update(v) {
       if (el.hidden !== !v) el.hidden = !v;
       if (!v) return void (key = null);
+      const kind = style || look.chart;
+      if (el.dataset.chart !== kind) el.dataset.chart = kind;
       const id = v.id || String(v.size);
       if (id !== drawn) ((drawn = id), draw(v.id, v.size), (now = {}));
       el.classList.toggle('going', !!v.going);
@@ -230,12 +256,18 @@ export function createDamageChart({ h, own = false }) {
           if (worse) p.animate?.([{ stroke: '#fff', fill: '#fff' }, {}], { duration: 420, easing: 'ease-out' });
         }
       }
-      rowsOf(harm).forEach(([, x], i) => {
+      rowsOf(harm).forEach(([word, x], i) => {
+        if (i === 4) {
+          if (rows[i].el.hidden !== !word) rows[i].el.hidden = !word;
+          if (rows[i].tag.textContent !== word) rows[i].tag.textContent = word;
+        }
         width(rows[i].fill, 'r' + i, 1 - x);
+        const left = Math.round(100 - x * 100);
+        if (now['n' + i] !== left) rows[i].num.textContent = (now['n' + i] = left) + '%';
         put(rows[i].el, 'l' + i, level(x));
       });
-      if (now.out !== !!harm.out)
-        ((now.out = !!harm.out), (word.textContent = now.out ? 'Out' : '損傷'), (word.lang = now.out ? 'en' : 'ja'));
+      const state = harm.out ? 'Out' : harm.heat >= HOT ? 'Hot' : '損傷';
+      if (now.word !== state) ((now.word = word.textContent = state), (word.lang = state === '損傷' ? 'ja' : 'en'));
       const left = harm.out ? 0 : health(harm);
       width(all, 'all', left);
       put(el, 'el', harm.out ? 4 : level(1 - left));
