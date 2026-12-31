@@ -16,6 +16,30 @@ Newest part: lessons and How to play, a clean screen while driving, the race map
 
 
 
+## House rules and the pay rate (31 December 2026)
+- Asked for by the owner: settings that change how hard the driving is change the money too, plainly shown, with a Japanese touch, and "more locked".
+- Settings, "House rules" (掟): rivals, your damage, rewinds in an event, gears, slide boost, police. Each choice says what it adds or takes;
+  together they make the **pay rate** (歩合), 100% with the standard rules, 45 to 155% in a race. A seal names it: 楽 easy, 並 regular, 辛 hard, 鬼 demon.
+- | Rule | Choices |
+  |---|---|
+  | Rivals | relaxed −25, standard, hard +20, demon +40 (4% slower, 2% and 4% faster) |
+  | Your damage | off −20, chart only −15, full |
+  | Rewinds | three, one +5, none +10 |
+  | Gears | automatic, manual +5 |
+  | Slide boost | on −10, off |
+  | Police | off −20, on (open road only) |
+- A rule counts only where it matters: a time trial pays nothing for harder rivals. It is money only, never fans, medals or bests.
+- Seen on the event's card (with what it is made of), under the race line and beside the money when it is not 100%, and on the results.
+- "More locked" was read as: laid out first, in force only once sealed, and not to be changed in an event, battle, chase, cup, taxi ride or
+  borrowed car. The gears key works at any time; going to automatic in an event loses the 5. **This reading is a guess.**
+- Pink slips keep their rivals as they are: a car is at stake. Drag races and tandems have rivals of their own and do not count either.
+- With the standard rules every event pays and drives as before (events compared with the older build, casual mode 0.0). Two changes for old
+  players: whoever has slide boost on now earns 10% less with it, whoever has the police off 20% less on the open road. Manual gears are now remembered.
+- An automatic driver under relaxed, standard, hard, demon: won the duel street2 by 341, 233, 211, 76 m on average; places in street3 1 1 1 1, 1 1 1 1, 3 2 2 1, 1 2 2 2.
+- **The damage rule sets `camp.house.damage`.** What it does to the car is in js/harm.js and js/campaign.js, see "Damage counts on your own car". Both were tested together. A wreck in a cup's round
+  is last there (1 point), and rivals do not take a wreck in front for a win.
+- Not judged by a person: whether the figures are fair, and how the demon rivals feel.
+
 ## The police garage in 3D
 - A place of its own instead of a list: cars on a turntable with the others in their bays, tools on a lit stand, upgrades on a bench, the ram bar on the car's nose. Opened from the card of a night patrol, and from the Garage screen.
 - Tabs Cars, Tools and Upgrades. Drag to turn the car, "Lights" for the siren lamps, arrow keys and Enter. Pressing the chosen card again takes the car or puts the tool in the boot.
@@ -88,9 +112,8 @@ The owner's order of 30 December 2026: real health in place of the old ways to s
 - **Night patrols**: the runaways' "nerve" is gone. They stop when their car is wrecked, or when you hold them boxed in for three seconds. Following alone does nothing.
 - **Races and highway battles**: a rival you hit is damaged, slower, and after two or three takedowns wrecked: he rolls to the kerb and is out (60 fans). In a battle
   that is your win. His own crashes with traffic do not hurt him.
-- **Your own car** (`camp.harm`, asked for on 31 December): the same ten parts from walls, traffic, police, rivals, spikes and an engine lock. Only a record for the
-  chart: it changes nothing of how the car drives and never puts you out. Whole again at the start and end of an event, on a visit to the garage and with another car.
-  Not saved. Nothing counts in a borrowed car. Whether it should slow you is the owner's to say.
+- **Your own car** (`camp.harm`): the same ten parts from walls, traffic, police, rivals, spikes and an engine lock. See "Damage counts" below.
+  Whole again at the start and end of an event, on a visit to the garage, after an arrest and with another car. Not saved. Nothing counts in a borrowed car.
 - Rewind gives it back to the last digit. Casual mode is untouched (0.0 in 18 frames).
 - **Guesses the owner should judge**: bosses, duels, pink slips, rematches and tandems cannot be damaged; two shoves for a police car; following
   alone does nothing on a patrol; a wrecked battle rival is a win. The two of the bar's jobs with a story car (the limousine, Shota) stay as they were.
@@ -110,6 +133,37 @@ The owner's order of 30 December 2026: real health in place of the old ways to s
 - Checked: check.sh quick, casual, physics identical; Node harm, takedown, patrol, force, hotrace, rewind, chase, wanted, messages, history, hideouts, slips, lot, shadow, cups; in the
   game patrol (rules, tools, drive), force, chase (flow, fit), police (units, state, chase), takedown (rules, duels, races), pursuitrace, passchase, passpolice, battle, openrace, jobs, hideouts (falls), rewind exact.
 - Not run: soaks, touch, the tests of the places, stills.
+
+## Damage counts on your own car, and everybody is tougher
+The owner's word of 31 December 2026, after playing the part above (its numbers are the older ones, these hold).
+- **Your own car slows and pulls as parts break** (`Body.worn` in js/drive.js): a bad engine has less power and nitro, a bent frame less grip, a bad wheel drags and pulls to
+  its side. A whole car drives exactly as before.
+- **A wreck ends the event**: engine or frame gone, or two wheels. The car rolls 2.2 s without its engine, in which a rewind saves it, then the event is over with no place.
+  In a highway battle a wreck loses the battle, in a race for pink slips the race. No single crash does it: four at full speed, about eleven at 12 m/s.
+- **Free roam never wrecks you.** No part goes past 0.7, the car limps on, and any garage puts it right. So does the fine after an arrest. Blows there count 0.4, because the police
+  ram again and again. In the police car on a night patrol they count half: ramming is its work.
+- **The player may turn it back**: `camp.house.damage` is 'full', 'show' (only drawn) or 'off'. The setting, its screen and what it does to the pay: js/rules.js.
+
+| How much it takes | Before | Now |
+|---|---|---|
+| A police car, shoved into a wall or a car | 2 | 3 |
+| A rival in a race or a battle, takedowns | 2 to 3 | 5 |
+
+| Automatic driver, average | Before | Now |
+|---|---|---|
+| Free roam chases: got away / caught | 33 / 31 | 56 / 73 (83 / 54 with damage only shown) |
+| Night patrols 1 to 4, 40: won | 33 | 36 |
+| Lone runaways: won | 61 of 80 | 45 of 62 |
+| Joining a pursuit race, 12: won | 11 | 11 |
+| Chase down the pass, 26: caught, without drains and with them | not driven so | 8 and 0 |
+
+- All 77 events driven by a clumsy driver who hits something about every 14 seconds: wrecked in 8 of them. Measured before the last numbers for patrols and free roam.
+- A chase is somewhat harder than before, because your own damage slows you. The lone runaways' `grit` went up to make up for the tougher cars.
+- A chase whose player had just left downtown for a road without crossings could stop the game (`reinforce` in js/police.js). Put right.
+- **Guesses the owner should judge**: every number above; no wreck in free roam; an arrest mends the car; no place after a wreck. Not judged by a person: how the pull and the loss of power feel.
+- Checked: check.sh quick, casual 0.0, physics identical; Node harm, takedown, patrol, force, hotrace, rewind, chase; in the game ownharm, police (units, state, chase), patrol (rules, tools,
+  drive), takedown (rules, races), pursuitrace rules, passchase, battle rules, rewind exact for pursuit, pursuit5 and passchase.
+- Not run: touch, stills, soaks, the hot pursuit races' podiums again, the cups' balance.
 
 ## Hills downtown (task 45, part B)
 - Four of the eight streets have hills, js/hills.js. Chuo-dori, Showa-dori, Harumi-dori and Sotobori-dori stay flat.

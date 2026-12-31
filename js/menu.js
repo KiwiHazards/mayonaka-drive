@@ -3,6 +3,8 @@ import { LESSON } from './gutter.js';
 import { SNOW_TYRES } from './seasons.js';
 import { eventFor, nameOf } from './keys.js';
 import { keysScreen } from './keys-ui.js';
+import { rulesScreen, rateRow, rateResult } from './rules-ui.js';
+import { pay as byRules, seal } from './rules.js';
 import { createTrainHud } from './train.js';
 import { createDamageChart, createHealthBars } from './damagechart.js';
 import { createTuner, createSlideGauge, createRide } from './tuner.js';
@@ -657,6 +659,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
         { back: false, money: false },
       ),
     keys: () => keysScreen({ panel, button, h, sound, say, render }),
+    rules: () => rulesScreen({ panel, button, h, sound, say, pop, render, house: act('house') }),
     settings() {
       return panel('side', 'Settings', '設定', [
         settingsSlot,
@@ -1653,6 +1656,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
                   ? h('div', {}, h('dt', { text: 'Time' }), h('dd', { text: clock(r.time) }))
                   : null,
             h('div', { class: 'cm-money' }, h('dt', { text: 'Money' }), h('dd', {}, '+', money)),
+            rateResult(h, r, yen),
             r.bonus ? h('div', {}, h('dt', { text: '4 a.m. bonus' }), h('dd', { text: '+' + yen(r.bonus) })) : null,
             r.gym
               ? h(
@@ -2119,8 +2123,11 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
           'div',
           {},
           h('dt', { text: d ? 'Repeat pays' : 'Reward' }),
-          h('dd', { text: `${yen(e.reward.cash * (d ? 0.35 : 1))} · ${num(e.reward.fans * (d ? 0.35 : 1))} fans` }),
+          h('dd', {
+            text: `${yen(byRules(e.reward.cash * (d ? 0.35 : 1), career.payPct(e)))} · ${num(e.reward.fans * (d ? 0.35 : 1))} fans`,
+          }),
         ),
+        rateRow(h, act('house'), e),
         d
           ? h(
               'div',
@@ -2474,6 +2481,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       messages: 'messages',
       cups: 'cups',
       settings: 'settings',
+      rules: 'rules',
       keys: 'keys',
       styles: 'styles',
       event: 'start',
@@ -2644,11 +2652,12 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
   const el = (cls, ...kids) => h('div', { class: cls }, ...kids);
   const t = (cls, tag = 'span') => h(tag, { class: cls });
   const H = {};
-  H.money = el('hud-money', (H.cash = t('cm-cash')), (H.fans = t('cm-fans')));
+  H.money = el('hud-money', (H.cash = t('cm-cash')), (H.fans = t('cm-fans')), (H.rate = t('hud-rate')));
   H.race = el(
     'hud-race',
     el('hud-line', (H.place = t('hud-place', 'b')), (H.type = t('hud-type')), (H.time = t('hud-time', 'b'))),
     (H.prog = el('hud-prog', (H.progFill = t('', 'i')))),
+    (H.runRate = t('hud-rate', 'small')),
     (H.par = t('hud-par', 'small')),
     (H.job = el('hud-job', (H.jobText = t('')), (H.jobGauge = el('hud-gauge', (H.jobFill = t('', 'i')))))),
     (H.duel = el('hud-duel', (H.themName = t('')), (H.gap = t('hud-gap', 'small')))),
@@ -2727,6 +2736,13 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     cls(hudEl, 'racing', racing);
     text(H.cash, yen(st.cash));
     text(H.fans, num(st.fans) + ' fans');
+    // the pay rate of the house rules, where it is not the usual 100 %: beside the money, and in an event under its line
+    const odd = st.rate !== 100,
+      rate = odd ? `${seal(st.rate).jp} ${st.rate}%` : '';
+    vis(H.rate, odd);
+    text(H.rate, rate);
+    vis(H.runRate, odd);
+    text(H.runRate, rate);
     vis(H.race, racing);
     if (racing) {
       vis(H.place, st.place != null && st.of > 1);
@@ -2862,7 +2878,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     }
     // shown while filling or burning, and for a moment after; money after it changes
     const now = performance.now(),
-      cash = `${st.cash}/${st.fans}`;
+      cash = `${st.cash}/${st.fans}/${st.rate}`;
     if (st.nitro != null && Math.abs(st.nitro - (H.nWas ?? -1)) > 0.004) {
       if (H.nWas == null || st.nitro < H.nWas || st.nitro > 0.999) H.nTill = now + 3500;
       H.nWas = st.nitro;

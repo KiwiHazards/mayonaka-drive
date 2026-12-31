@@ -7,7 +7,7 @@
 import { clamp } from './kit.js';
 import { DOWN, WALL, SWAP, crossAt } from './net.js';
 import { EVENTS } from './career.js';
-import { whole, health, force, strike, cool, SLAM } from './harm.js';
+import { whole, health, force, strike, cool, SLAM, STOUT } from './harm.js';
 
 export const PUSH = 2, // seconds a push counts
   OUT = 3.5, // seconds a rival is out
@@ -234,7 +234,7 @@ export class Takedown {
       co = Math.cos(psi),
       si = Math.sin(psi);
     if (this.camp.hot?.bite || yours)
-      this.dent(r, force(hit, 'player', this.camp.hot?.bite ?? 1), -(ds * co + dl * si) / r.len, (ds * si - dl * co) / r.wid);
+      this.dent(r, force(hit, 'player', this.camp.hot?.bite ?? STOUT), -(ds * co + dl * si) / r.len, (ds * si - dl * co) / r.wid);
     if (!p || r.nicked) return;
     // round a corner downtown both cars are moving across the road and everybody's wheel is over: no side push there
     const cr = this.camp.cr;
@@ -257,7 +257,7 @@ export class Takedown {
     r.sore = OUT + 2; // traffic stops for him
     r.crashes = (r.crashes || 0) + 1;
     // into what he was pushed towards, with that side; from behind, with the nose
-    this.dent(r, SLAM * (this.camp.hot?.bite ?? 1), r.shove ? 0.3 : 1, r.shove ? Math.sign(r.shove) : 0);
+    this.dent(r, SLAM * (this.camp.hot?.bite ?? STOUT), r.shove ? 0.3 : 1, r.shove ? Math.sign(r.shove) : 0);
     this.won(this.camp.rivals.indexOf(r), 'Takedown', this.camp.ev?.chapter ?? this.camp.career.chapter());
   }
   /** The player has driven into police car h (pursuit.js) */

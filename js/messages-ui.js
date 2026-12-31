@@ -95,9 +95,9 @@ export function createMail(C) {
     },
     /** A race is over, any kind. ids default to the rivals on the road */
     raced(ev, youWon, ids) {
-      if (ev?.mail) return (this.out = M.result(state(), ev.rivals[0], youWon));
+      if (ev?.mail) return (this.out = M.result(state(), ev.rivals[0], youWon, C.career.payPct('battle')));
       ids ||= [...C.rivals].sort((a, b) => b.gone - a.gone).map(r => r.r.id);
-      M.raced(state(), ids, ev?.type === 'race' ? C.place === 1 : youWon);
+      M.raced(state(), ids, youWon && (ev?.type !== 'race' || C.place === 1));
     },
     step(dt) {
       const s = state();
@@ -174,7 +174,7 @@ export function mailScreen({ career, button, h, panel, sound, back, close, act, 
   }
   const offer = m => {
     const level = M.won(s, m.r),
-      pay = M.prize(m.r, level),
+      pay = M.prize(m.r, level, career.payPct('battle')),
       busy = act('rematchBusy');
     return h(
       'div',

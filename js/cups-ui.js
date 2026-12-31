@@ -7,6 +7,7 @@ import { ROAD } from './net.js';
 import { canvas } from './pixels.js';
 import { cupFace } from './cup-faces.js';
 import { Mesher } from './kit.js';
+import { RACE, pay as byRules } from './rules.js';
 
 const { CUP, CUPS, PLACES } = K,
   yen = n => '¥' + Math.round(n).toLocaleString('en-US'),
@@ -83,7 +84,7 @@ export class CupRun {
     if (ev.type !== 'race') return K.byTime(ok ? C.time : null, ev.times);
     const ids = CUP[ev.cup.id].field.map(f => f[0]),
       list = [...C.rivals].sort((a, b) => (a.done || Infinity) - (b.done || Infinity) || b.gone - a.gone).map(r => ids.indexOf(r.r.id) + 1);
-    list.splice(C.place - 1, 0, 0);
+    list.splice(ok ? C.place - 1 : list.length, 0, 0); // a wreck is last, wherever it happened
     return list.join('');
   }
   /** Over the line, or out of time: points and money are written now, before anything else can happen */
@@ -93,7 +94,7 @@ export class CupRun {
     if (!s) return (this.out = null);
     const order = this.order(ok);
     this.running = null;
-    this.out = K.settle(this.state, order);
+    this.out = K.settle(this.state, order, this.C.career.payPct(RACE));
     if (ev.times && ok) this.out.time = this.C.time;
     if (ev.times) this.out.times = ev.times;
     this.C.save();
@@ -105,7 +106,7 @@ export class CupRun {
     this.running = null;
     if (!s) return;
     if (!s.live) return this.C.E.pop('Round not started. Nothing lost.', 'warn');
-    const out = K.settle(this.state, null);
+    const out = K.settle(this.state, null, this.C.career.payPct(RACE));
     this.C.save();
     this.C.E.pop(`You left round ${out.round}. No points.`, 'bad');
     if (out.end) this.owed = out;
@@ -505,7 +506,7 @@ export function cupScreen(kit) {
       rec = st.cups?.[cup.id],
       won = !!rec?.[2],
       why = wait || (car ? K.refuses(career, cup, car) : 'Choose a car first') || act('cupBusy'),
-      pay = [1, 2, 3].map(p => yen(K.prize(st, cup, p).cash));
+      pay = [1, 2, 3].map(p => yen(byRules(K.prize(st, cup, p).cash, career.payPct(RACE))));
     const again = rec && !mine;
     return h(
       'article',

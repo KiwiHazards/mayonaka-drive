@@ -4,6 +4,7 @@ import { PEOPLE, SCENES, jobById, played } from './story.js';
 import { TOOLS, SHELF } from './toolbox.js';
 import { FACE_H, FACE_W, barRoom, crest, face } from './faces.js';
 import { toolFacts, wantedBoard } from './wanted-ui.js';
+import { pay as byRules } from './rules.js';
 
 /** What Michiyo says when nobody else has anything to say */
 const HELLO = {
@@ -82,7 +83,7 @@ export function createBar(kit) {
             { class: 'cm-facts' },
             fact(
               fresh ? 'Pays' : 'Again pays',
-              `${yen(j.reward.cash * (fresh ? 1 : 0.35))} · ${num(j.reward.fans * (fresh ? 1 : 0.35))} fans`,
+              `${yen(byRules(j.reward.cash * (fresh ? 1 : 0.35), career.payPct(j)))} · ${num(j.reward.fans * (fresh ? 1 : 0.35))} fans`,
             ),
             best ? fact('Best time', clock(best)) : null,
           ),
