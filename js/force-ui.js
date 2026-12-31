@@ -106,12 +106,9 @@ export function forceRow(e, { h, button, career, sound, go, render, patrols, sel
       ),
       h('p', { class: 'cm-note' }, h('b', { text: u.name + '. ' }), u.text),
       button(
-        [
-          'Police garage ',
-          h('small', { text: n ? `${n} of ${KEYS.length * TOP} steps done` : 'See the cars, the tools and the upgrades' }),
-        ],
+        ['Police garage ', h('small', { text: n ? `${n} of ${KEYS.length * TOP} steps done` : 'Cars, tools, upgrades' })],
         () => {
-          sel.unit = null; // on the car for tonight
+          Object.assign(sel, { unit: null, tab: 'cars' }); // on the car for tonight
           sound('ok');
           go('force');
         },
@@ -368,7 +365,7 @@ export function forceScreen(kit) {
           i === chosen
             ? { text: ev ? 'Tonight' : 'Yours', mine: true }
             : free[i]
-              ? { text: ev && i === own ? 'Comes with the event' : 'Ready' }
+              ? { text: ev && i === own ? "Event's own" : 'Ready' }
               : { text: u.rank ? `Rank ${u.rank}` : `${u.need} ${u.need === 1 ? 'medal' : 'medals'}`, shut: true },
           { unit: i },
           () => (chosen === i ? null : free[i] ? take(i) : kit.shut(opens(u))),

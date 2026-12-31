@@ -245,6 +245,7 @@ if (part === 'shots') {
     await new Promise(r => setTimeout(r, 700));
     await photo(`force-${size}`);
     M.close();
+    C.depot.leave(); // the game leaves it by itself when a menu is left by its buttons
   }
   const go = (id, sec, stop) => {
     begin(id);

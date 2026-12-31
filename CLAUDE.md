@@ -56,6 +56,7 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/page/police.js` | Police. `WHAT=notice` what a patrol minds, `state` caught, escaped, refused, saved, `chase PLACE=ring\|city LEVEL=1..4 WHO=average RUNS=10` share of escapes, `soak MINUTES=10` cars in walls, stuck or NaN |
 | `tools/page/beat.js PLACE=ring\|city MINUTES=15` | How often free roam turns into a chase, with an automatic driver, and which patrols came. Runs on an older build too: compare over an hour or so, single runs differ a lot |
 | `tools/force.mjs`, `tools/page/force.js PART=tools\|cars\|menu\|kerb` | Police garage: rules, prices, saves (Node, exits with 1); in the game: engine lock and tracker both ways, all four police cars stock and upgraded, card and garage by their buttons (W, H, TOUCH), speed checks on five roads with traffic going round them |
+| `tools/page/depot.js PART=shots\|rules ONLY=all STEP=0` | The police garage in 3D. shots: every car, tool and upgrade with the real screen, by name (`ONLY=car-special+tool-lock`, `STEP=3` for an upgrade's third step; also `TOUCH=1 W=390 H=844` and `W=844 H=390`). rules: taking a car, the boot, paying, arrow keys, light and sky put back, draw calls, four visits with nothing left on the card. Give all three arguments |
 | `tools/page/squad.js KINDS=[2,3] LIT=1 LEVEL=0` | Stills of the police cars from three sides |
 | `tools/patrol.mjs`, `tools/page/patrol.js PART=drive ID=patrol1 WHO= RUNS= KIT=`, `tools` or `rules` | Hot pursuit pack: its events, the tools you buy, saves (Node, exits with 1); in the game: how often the automatic driver stops them all and who gets stuck; every tool by each side, cooldowns, where none may work; the police car given and taken back, quitting |
 | `tools/page/blackout.js PART=rules\|events\|hide\|shots LAMPS=off LEVEL=2`, `police.js WHAT=chase DARK=lit\|unlit` | Blackouts: one fade, no flicker, tunnels stay lit, nothing left behind; round a corner and wait with lamps off or on, how often the police find you; pictures of every place |
@@ -233,6 +234,9 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 | js/pursuit.js | `Chaser`: a car that hunts the player on any road, knows nothing about police. `hunt` steps them all, `carry` takes them through tunnels |
 | js/squad.js, js/squad-fast.js | Police car models: patrol car, interceptor; Pursuit Special, unmarked car, the ram bar |
 | js/force.js, js/force-ui.js | The police garage (`state.force`): which police car you take on night patrols and its upgrades, pure (Node); the row on a patrol's card and the screen `force` |
+| js/depot.js, depot.css | The police garage as a place (`camp.depot`, a `Workshop` of its own): turntable, bays, the stands for tools and upgrades, cameras, lamps, the pictures on the cards (`photo`). `show({...})` is called by js/force-ui.js through the action `depot` |
+| js/depot/room.js, js/depot/tools3d.js | Its room; `gadget(id, level)`: the eight tools as models |
+| js/squad-dress.js | `dress(car, type, no)`: the fine parts of a police car seen from near (lamps, mirrors, wheels, number, badges). For the garage and the one you drive on a night patrol, never for the police in traffic |
 | js/passroad.js, js/passdrive.js | Mountain pass: plan, height, width, camera limits; its traffic and the rival of its duel |
 | js/districts/{pass,passland,passplaces}.js | Its world: road and sky; land, woods, distant city; lamps, signs, tea house, shrine, vending machines, lookout |
 | js/garageroad.js, js/garagedoor.js, js/districts/garage.js | Hoshimi Parking: plan, height, walls and camera limits (Node too); its door on the street, going in and out, what a long slide is worth; its world, built the first time you go in |
@@ -821,6 +825,10 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 - `hide` in js/districts/grid.js looks wider to the side from up on the hill: after raising one run `tools/hide.mjs`.
 - A film shows only the longest flight slowly (js/director.js): the crests give several short ones.
 - There is no rewind across the end of Hakusan-dori into its slip road (as before): a test that drives there says "worst 800000 mm".
+- The cards of the police garage are `car-<id>`, `tool-<id>` and `up-<key>`, its tabs `tab-cars`, `tab-tools`, `tab-work`: a test opens the tab first. Both ways in open on the cars.
+- A card there has a canvas that moves into the next card drawn: it takes no pointer, or a click would lose the focus and Enter the car.
+- The beams and glare of police cars (renderOrder 2) are hidden in the police garage: from near they lie over the whole picture.
+- `Workshop.enter` is split into `arrive` and `night`, because the depot uses both: a change there moves both places. A test that shuts the menu by `M.close()` must call `C.depot.leave()`.
 - A placeholder cars file (cars-stub.js) and districts/stub.js document the interfaces; 2d-prototype/ is the first version, kept for reference.
 
 ## Saving usage

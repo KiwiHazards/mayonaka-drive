@@ -1,6 +1,6 @@
 # State
 
-Last updated 30 December 2026.
+Last updated 31 December 2026.
 
 Repository: https://github.com/KiwiHazards/mayonaka-drive (public), default branch `main`.
 
@@ -15,6 +15,14 @@ Two artifacts are called "Mayonaka drive: Tokyo", one in each of the owner's acc
 Newest part: lessons and How to play, a clean screen while driving, the race map, reversing, hitboxes and walls. Drifting is new too: the handbrake turns the car for as long as it is held (90s and 180s), slides hold at 25 to 50 degrees and swing over, all in `swing` and `loosen` in js/drive.js, checked by `tools/slides.mjs`. While no slide is on, the physics are bit for bit what they were. Its feel has not been judged by hand. Before that: start-up screens (HZRDS Studios, Chameleon Camps, autosave notice, start screen), save account, autosave icon, FPS counter. Start-up smoothness and its sounds have not been judged on real hardware.
 
 
+
+## The police garage in 3D
+- A place of its own instead of a list: cars on a turntable with the others in their bays, tools on a lit stand, upgrades on a bench, the ram bar on the car's nose. Opened from the card of a night patrol, and from the Garage screen.
+- Tabs Cars, Tools and Upgrades. Drag to turn the car, "Lights" for the siren lamps, arrow keys and Enter. Pressing the chosen card again takes the car or puts the tool in the boot.
+- Police cars have finer models there and when you drive one on a night patrol. The police in traffic are as before.
+- Prices, ranks, what opens when and how the cars drive did not change. Casual mode: 0.0 difference to the build before.
+- Measured: 103 draw calls a frame, nothing left on the card after four visits, nothing over anything else at four screen sizes.
+- Not judged: frame rate and feel on a real machine. On the branch `claude/beautiful-darwin-pm4gqn`, not on `main` or the website.
 
 ## Hills downtown (task 45, part B)
 - Four of the eight streets have hills, js/hills.js. Chuo-dori, Showa-dori, Harumi-dori and Sotobori-dori stay flat.

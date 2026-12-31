@@ -735,7 +735,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
           button(
             ['Police garage ', h('small', { lang: 'ja', text: '警察車庫' })],
             () => {
-              sel.unit = null;
+              Object.assign(sel, { unit: null, tab: 'cars' });
               go('force');
             },
             { 'data-k': 'force' },

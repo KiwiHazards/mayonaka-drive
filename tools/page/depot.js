@@ -76,6 +76,30 @@ if (part === 'shots') {
   for (const id of ['patrol', 'plain', 'heavy', 'second', 'plain']) ($('car-' + id).click(), run(0.1));
   run(1.2);
   ok('the last one asked for', C.depot.at === 2);
+  // by the arrow keys: the choice follows the focus, Enter takes the car
+  const key = k => document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: k, code: k, bubbles: true, cancelable: true }));
+  $('car-plain').focus();
+  key('ArrowLeft');
+  key('ArrowLeft');
+  ok('arrow keys walk along the cards', document.activeElement.dataset.k === 'car-patrol' && $('car-patrol').getAttribute('aria-pressed') === 'true', document.activeElement.dataset.k);
+  key('ArrowRight');
+  ok('and back', document.activeElement.dataset.k === 'car-interceptor', document.activeElement.dataset.k);
+  key('ArrowUp');
+  ok('up from the cards to the buttons', !/^car-/.test(document.activeElement.dataset.k), document.activeElement.dataset.k);
+  const info = C.E.renderer().info,
+    cost = () => {
+      info.autoReset = false;
+      let most = 0;
+      for (let i = 0; i < 6; i++) {
+        info.reset();
+        D.frame(1 / 60, true);
+        most = Math.max(most, info.render.calls);
+      }
+      info.autoReset = true;
+      return most;
+    };
+  const calls = cost();
+  ok('draw calls of a whole frame', calls < 550, calls);
   $('tab-tools').click();
   run(1);
   const kit = [...trunk.kit];
@@ -114,6 +138,25 @@ if (part === 'shots') {
   await wait(100);
   ok('light and sky as before', U.uAmb.value[0].toArray().join() === before.amb && U.uSky.value[2].toArray().join() === before.sky);
   ok('nothing left in sight', !C.depot.group.visible && D.hero().group.visible && D.hero().group.children.length === before.kids);
+  // in and out again and again: nothing more on the card each time
+  const visit = async () => {
+    M.open('garage');
+    await wait(20);
+    $('force').click();
+    for (const u of F.UNITS) ($('car-' + u.id).click(), run(0.8, 0.1));
+    for (const t of F.KEYS) ($('tab-work').click(), $('up-' + t).click(), run(0.8, 0.1));
+    D.frame(1 / 60, true);
+    $('back').click();
+    $('back').click();
+    await wait(20);
+    D.frame(1 / 60, true);
+    const m = C.E.renderer().info.memory;
+    return [m.geometries, m.textures];
+  };
+  await visit();
+  const a = await visit(),
+    z = (await visit(), await visit());
+  ok('four visits leave nothing behind', z[0] <= a[0] && z[1] <= a[1], `${a} then ${z}`);
   // a night patrol after it: the car has its details, and its own bar
   C.start('patrol1');
   ok('and the event has the car you chose', C.job.unit.id === 'interceptor', C.job.unit.id);
