@@ -22,9 +22,9 @@ function raise(m, halo, atlas, b) {
   m.set('#23202e', 0, 0.55).box(-out, 0.3, 0, 0.14, 4.4, 0.14);
   m.set(GREEN, 2.6).box(-out, 4.7, 0, 0.2, 0.12, 0.2, '');
   const rect = atlas.sign('修理', { fg: '#eafff4', bg: '#0b2a20', frame: GREEN, size: 24, pad: 7, sub: 'Repair', subSize: 14 }),
-    w = 1.5,
+    w = 2,
     h = (w * rect.h) / rect.w,
-    x = -out - 0.1;
+    x = -out - 0.25;
   m.set('#1d1a28', 0, 0.4).box(x, 4.5 - h, -0.02, w + 0.12, h + 0.12, 0.1, 'f');
   m.set('#ffffff', 1.05, 0, MODES.tex).sign(rect, x, 4.56 - h, 0.1, w, h);
   halo.set(GREEN, 0.3, 0, 1).quad([x - 1.5, 2.2, 0.14], [x + 1.5, 2.2, 0.14], [x + 1.5, 5.2, 0.14], [x - 1.5, 5.2, 0.14]);
