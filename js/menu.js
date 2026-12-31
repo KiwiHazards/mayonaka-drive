@@ -7,6 +7,7 @@ import { damageScreen } from './damagelook-ui.js';
 import { rulesScreen, rateRow, rateResult } from './rules-ui.js';
 import { pay as byRules, seal } from './rules.js';
 import { createTrainHud } from './train.js';
+import { createTyres } from './real-ui.js';
 import { createDamageChart, createHealthBars } from './damagechart.js';
 import { createTuner, createSlideGauge, createRide } from './tuner.js';
 import { createGps } from './gps.js';
@@ -3124,6 +3125,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     ride.update(st.ride);
     damage.update(st.damage?.foe);
     ownDamage.update(st.damage?.own);
+    tyres.update(st.tyres);
     healthBars.update(st.damage);
     vis(H.nitro, st.nitro != null);
     vis(H.tool, !!st.tool);
@@ -3155,9 +3157,10 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     ride = createRide({ h }),
     damage = createDamageChart({ h }), // the car you have hit
     ownDamage = createDamageChart({ h, own: true }),
+    tyres = createTyres({ h }), // real handling
     healthBars = createHealthBars({ h });
   hudEl.prepend(healthBars.el);
-  hudEl.append(slide.el, ride.el, damage.el, ownDamage.el);
+  hudEl.append(slide.el, ride.el, damage.el, ownDamage.el, tyres.el);
   function pop(msg, kind = 'good') {
     const p = h('div', { class: 'cm-pop ' + kind, text: msg });
     pops.append(p);

@@ -17,8 +17,10 @@ export const RATE = 10, // frames a second
 const TYPES = ['race', 'duel', 'time', 'jump', 'train'],
   SLOWED = 0.35,
   HIGH = 3.8; // above every roof: a camera higher than this is in no car
-const NUM = 'di zero road ct go done vs vl2 gear brake air nose under td tint cp rb xon xway'.split(' '),
-  POS = 'st s lat v vl rpm steer load pitch roll heave nos rush rain tun clock wide beta slip lock gas burn tt xu xlit xdown'.split(' '),
+const NUM = 'di zero road ct go done vs vl2 gear brake air nose under td tint cp rb xon xway marks'.split(' '),
+  POS = 'st s lat v vl rpm steer load pitch roll heave nos rush rain tun clock wide beta slip lock gas burn tt xu xlit xdown dF dR'.split(
+    ' ',
+  ),
   ROADNAME = ROADS.map(r => r.id);
 export const HEAD = NUM.length + POS.length + 9, // numbers in a frame besides the cars: these, t, yaw and your own place
   CAR = 13; // for each car
@@ -213,6 +215,8 @@ export class Replay {
     v.wide = kind === 'street' ? 11.4 : kind === 'express' ? 8.2 : 13;
     v.slip = b.slip;
     v.lock = b.lock;
+    v.marks = c.feel.mine ? c.feel.packed : -1; // real handling: what each wheel marks, and the brakes (js/real-ui.js)
+    [v.dF, v.dR] = c.real.d;
     v.gas = c.inp.gas;
     v.burn = b.burning;
     took(v.me, g);
@@ -652,6 +656,8 @@ export class Replay {
         unlit: !this.camp.blackout.lamps,
         player: true,
         tint: v.tint,
+        four: this.camp.feel.four,
+        embers: this.camp.feel.hot,
       },
       dt,
     );

@@ -16,6 +16,28 @@ Newest part: lessons and How to play, a clean screen while driving, the race map
 
 
 
+## Real handling (task 55 of the real pack, 31 December 2026)
+**Real handling (task 55, real pack).** A house rule, off as standard (+15 %; no traction control +5 %; brakes that can lock +15 % as before). Off, the physics are bit for bit as before.
+- Each of the four tyres has a heat and wears: cold ones hold 8 % less, 78 to 112° is best, overheated ones lose up to 16 %. New ones with every event (a night cup keeps its set) and at the garage. Rain cools them.
+- Brakes heat front and rear and fade from about 390° (standard) to 600° (best). The engine holds the car back when the gas is let go. With damaged brakes the worse of the two fades counts, never both.
+- Brakes that lock: each wheel by itself, and no steering on locked front wheels. With the rule off, the simple lock of the front wheels works as it did. Keys press the pedal at once to 60 % and then harder over a second.
+- No traction control: the driven wheel with less weight on it spins first. In a slide the control stays out of the way.
+- Weight leans by height, width, springs and roll bars, and a tyre's grip grows less than its load.
+- Seen: discs that glow from dull red to yellow in every wheel, in stock and bought sizes, with their light on spokes and road; smoke and skid marks from the very wheel; a small display by the speed only while there is something to say. Heard: locked wheels, spinning wheels, the hammering of anti-lock brakes. Rewind and films keep all of it.
+
+120 to 0 km/h with a full pedal, metres (0 to 100 for the Gekko: 3.2 s as ever, 3.4 with traction control, 3.7 without):
+
+| Car | rule off | anti-lock | locked | locked in the rain | with a careful foot |
+|---|---|---|---|---|---|
+| Momo | 55 | 54 | 64 | 84 | 57 |
+| Tsubame | 54 | 53 | 63 | 83 | 57 |
+| Raiden | 44 | 43 | 49 | 64 | 46 |
+| Gekko | 41 | 40 | 45 | 58 | 42 |
+
+A lap of 3.5 km by an automatic driver is 0.3 to 1.8 % slower with both aids, 0.8 to 3.2 % without. Fourteen laps wear 9 % off the tyres and cost no time.
+
+Not judged by a person: how it drives and sounds. No event was driven to its medals with the rule on; medal times are the same, so gold is a little harder. With both aids off 3 of 19507 slide checks miss narrowly (a wet 180 in the Hakobi, 90s in the Tengu at 30 frames a second); left as it is. The film tape is 2.63 MB for three minutes with 18 cars, the test's limit went from 2.6 to 2.7.
+
 ## Shadows from your headlamps (task 58 of the real pack, 31 December 2026)
 **Shadows from your headlamps** (js/headshadow.js, campaign only). Cars, rails, posts, people, signs, walls and trees in the beam throw soft shadows over road, pavement, walls and woods, and they sweep as you pass. One depth map a frame, 2048 x 1024, seen from between the lamps, 74 m deep, your own car left out; the road is not in it, so it cannot speckle. A second map of 128 x 64 says how near the nearest thing is: from it come the two shadows of the two lamps, close together at a thing's foot and further apart and softer with distance. Every surface is compared with where its own plane would be, so walls at a flat angle neither speckle nor leave a gap.
 - The campaign's beam is stronger than before (`headBeam`): with the old one no shadow could be seen between the neon. Hot middle, more light on the road at a flat angle, the edge climbs to the left as on Japanese cars. Traffic, police and rivals are now lit by your lamps (they were not at all).
