@@ -2154,7 +2154,7 @@ function bind() {
       play,
       panel: () => $('more').click(),
       radio: openRadio,
-      horn: () => P.horn?.(),
+      horn: () => P.horn?.(S.camp ? camp.rise.parts.mastery.horn?.() : undefined), // a car you know has its own
       full: () => bare(!document.body.classList.contains('bare')),
       Escape: () => {
         const c = document.body.classList;

@@ -1,6 +1,7 @@
 // The campaign's book keeping: cars, parts, money, fans, events, rivals and speed traps. Pure logic, no DOM.
 
 import { cleanRise, perkOf, paintsOf as risePaints } from './rise.js';
+import { frameOf } from './mastery.js';
 import * as sale from './sell.js';
 import * as sheet from './setup.js';
 import * as zones from './zones.js';
@@ -4419,6 +4420,8 @@ export class Career {
     if (design) out.design = design;
     if (book.framed(this.state, id)) out.frame = 1;
     if (wanted.framed(this.state)) out.frame = 2; // the black one of wanted level 3, while it is switched on
+    const ring = frameOf(this.state, id); // silver from mastery level 8, gold for a car mastered (js/mastery.js)
+    if (ring) out.frame = ring;
     if (wear) out.wear = wear;
     return out;
   }

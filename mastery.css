@@ -1,1 +1,605 @@
-/* Car mastery: js/mastery-ui.js */
+/* Car mastery: js/mastery-ui.js. A shelf of cars under one lamp each, the car in focus on a lit floor, its ten things as a road */
+.cm-screen[data-screen='mastery'] > .cm-panel > .cm-body {
+  padding: 0;
+  overflow: hidden;
+  container: ms / size;
+}
+.ms {
+  --g: var(--rs-mastery);
+  flex: 1 1 0;
+  min-height: 0;
+  height: 100%;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto auto auto;
+  color: #fff4e2;
+  background:
+    radial-gradient(70% 60% at 62% 42%, #4b2f2a88, transparent 75%), repeating-linear-gradient(0deg, #ffffff05 0 1px, transparent 1px 4px),
+    linear-gradient(180deg, #150e1c, #0b0811 70%);
+}
+/* the stage */
+.ms-stage {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+}
+.ms-floor {
+  position: absolute;
+  inset: 0 0 0 24%;
+  display: grid;
+  place-items: center;
+}
+.ms-floor::before {
+  content: '';
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  bottom: 9%;
+  height: 26%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #ffcf8a3d, #ff9d5a14 60%, transparent);
+}
+.ms-floor::after {
+  content: '';
+  position: absolute;
+  left: 18%;
+  right: 14%;
+  top: 0;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, #ffe3b0, transparent);
+  box-shadow: 0 0 26px 6px #ffb96a66;
+}
+.mastered .ms-floor::before {
+  background: radial-gradient(closest-side, #ffd97a70, #ffb03a22 65%, transparent);
+}
+.ms-big {
+  position: relative;
+  width: min(100%, 210cqh, 760px);
+  height: auto;
+  max-height: 100%;
+  object-fit: contain;
+}
+.ms-big[data-done] {
+  animation: ms-roll 0.35s ease-out;
+}
+@keyframes ms-roll {
+  from {
+    opacity: 0;
+    transform: translateX(22px);
+  }
+}
+.ms :is(.ms-big, .ms-small).unknown {
+  filter: brightness(0.07) drop-shadow(0 0 1.5px #ffcf8acc);
+}
+.ms-who {
+  position: absolute;
+  z-index: 1;
+  left: 22px;
+  top: 16px;
+  width: min(36%, 330px);
+  display: grid;
+  gap: 7px;
+}
+.ms-who > small {
+  font:
+    16px 'DotGothic16',
+    monospace;
+  letter-spacing: 0.24em;
+  color: var(--g);
+}
+.ms-who h3 {
+  font:
+    28px/1.06 'Dela Gothic One',
+    'DotGothic16',
+    sans-serif;
+  text-shadow: 0 0 22px #ffb96a77;
+}
+.ms-said {
+  font-size: 15px;
+  line-height: 1.35;
+  color: #f0dfcf;
+}
+.ms-likes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  font-size: 13px;
+  color: #cdbfd6;
+}
+.ms-likes span {
+  flex: 1 1 100%;
+}
+.ms-likes b {
+  padding: 3px 9px;
+  font-weight: 600;
+  color: #1a0f08;
+  background: var(--g);
+}
+.cm[data-look] .ms-likes b small {
+  margin-left: 6px;
+  font-size: 12px;
+  color: #6b4413;
+}
+/* rings and seals */
+.cm[data-look] .ms-dial .ms-ring {
+  width: 100%;
+  height: 100%;
+}
+.ms-ring path {
+  fill: none;
+  stroke-width: 4.4;
+  stroke: #ffffff1f;
+}
+.ms-ring .on {
+  stroke: var(--g);
+}
+.ms-ring .now {
+  stroke: #ff9b6a;
+}
+.ms-dial {
+  position: absolute;
+  right: 20px;
+  top: 16px;
+  width: 104px;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  filter: drop-shadow(0 0 12px #ffb03a55);
+}
+.ms-dial > * {
+  grid-area: 1 / 1;
+}
+.ms-dial b {
+  font:
+    34px/1 'Dela Gothic One',
+    sans-serif;
+  text-align: center;
+}
+.cm[data-look] .ms-dial b small {
+  display: block;
+  font:
+    12px 'Chakra Petch',
+    sans-serif;
+  color: #cdbfd6;
+}
+.ms-seal {
+  display: grid;
+  place-items: center;
+  width: 46%;
+  aspect-ratio: 1;
+  color: #fff1e0;
+  background: #c8322b;
+  border-radius: 14% 10% 16% 9%;
+  font:
+    clamp(11px, 3.4cqw, 34px) / 1 'Dela Gothic One',
+    'DotGothic16',
+    sans-serif;
+  transform: rotate(-5deg);
+  box-shadow: inset 0 0 0 2px #fff1e055;
+}
+/* the road of ten */
+.ms-way {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 6px 22px 8px;
+}
+.ms-road {
+  position: absolute;
+  left: 46px;
+  right: 46px;
+  top: calc(50% - 4px);
+  height: 5px;
+  background: linear-gradient(90deg, var(--g) var(--at), #ffffff1c var(--at));
+  box-shadow: 0 0 12px #ffb03a33;
+}
+.cm[data-look] .ms-step {
+  position: relative;
+  flex: 0 1 52px;
+  min-width: 0;
+  height: 46px;
+  min-height: 0;
+  padding: 3px;
+  display: grid;
+  place-items: center;
+  color: #8f7f9c;
+  background: #1c1424;
+  box-shadow: inset 0 0 0 2px #3f3049;
+}
+.cm[data-look] .ms-step.got {
+  color: #1a0f08;
+  background: var(--g);
+  box-shadow: 0 0 12px #ffb03a44;
+}
+.cm[data-look] .ms-step.next {
+  color: var(--g);
+  box-shadow: inset 0 0 0 2px var(--g);
+}
+.cm[data-look] .ms-step.won {
+  color: #fff1e0;
+  background: #c8322b;
+}
+.cm[data-look] .ms-step:is(.read, :hover, :focus-visible) {
+  outline: 3px solid #fff4e2;
+  outline-offset: 1px;
+}
+.ms-step.waits {
+  animation: ms-wait 1.6s ease-in-out infinite;
+}
+@keyframes ms-wait {
+  50% {
+    box-shadow: 0 0 20px 3px #ff5a86;
+  }
+}
+.cm[data-look] .ms-step .ms-sign {
+  width: 24px;
+  height: 24px;
+}
+.cm[data-look] .ms-step small {
+  position: absolute;
+  right: 3px;
+  bottom: 1px;
+  font-size: 11px;
+  line-height: 1;
+  color: inherit;
+  opacity: 0.75;
+}
+/* what the chosen one is */
+.ms-info {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 20px;
+  min-height: 84px;
+  margin: 0 22px 10px;
+  padding: 9px 14px;
+  background: #241829;
+  border-left: 5px solid #6b567a;
+}
+.ms-info[data-got='1'] {
+  border-color: var(--g);
+}
+.ms :is(h3, h4, p) {
+  margin: 0;
+}
+.ms-info h4 {
+  font-size: 17px;
+  font-weight: 700;
+}
+.cm[data-look] .ms-info h4 small {
+  margin-left: 6px;
+  color: var(--g);
+}
+.ms-info p {
+  font-size: 15px;
+  line-height: 1.3;
+  color: #f0dfcf;
+}
+.cm[data-look] .ms-note {
+  color: #ffb48a;
+}
+.ms-acts {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  max-width: 58%;
+}
+.cm[data-look] .ms-pick {
+  max-width: 230px;
+  height: auto;
+  min-height: 48px;
+  white-space: normal;
+  text-align: left;
+  font-size: 14px;
+  line-height: 1.2;
+}
+.cm[data-look] .ms-pick.on {
+  color: #1a0f08;
+  background: var(--g);
+}
+/* keys and shelf */
+.ms-rack {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: stretch;
+  background: linear-gradient(180deg, #2c1d17, #170f0d);
+  border-top: 4px solid #6a4630;
+  box-shadow: inset 0 8px 16px -8px #000;
+}
+.ms-keys {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-content: center;
+  gap: 5px;
+  padding: 8px 12px;
+  border-right: 3px solid #6a463088;
+}
+.cm[data-look] .ms-key {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 46px;
+  min-height: 0;
+  padding: 2px 9px 2px 6px;
+  color: #7d6a5c;
+  background: #1a1110;
+  box-shadow: inset 0 0 0 2px #4a3324;
+}
+.cm[data-look] .ms-key.open {
+  color: var(--g);
+  box-shadow:
+    inset 0 0 0 2px var(--g),
+    0 0 14px #ffb03a44;
+}
+.cm[data-look] .ms-key.read {
+  outline: 3px solid #fff4e2;
+}
+.ms-key svg {
+  height: 26px;
+}
+.cm[data-look] .ms-key small {
+  font-size: 13px;
+  color: inherit;
+}
+.ms-shelf {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 10px 12px 8px;
+  scroll-padding: 0 60px;
+  scrollbar-width: thin;
+  scrollbar-color: #6a4630 transparent;
+  overscroll-behavior: contain;
+}
+.cm[data-look] .ms-car {
+  position: relative;
+  flex: 0 0 158px;
+  height: 100px;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  color: #e8d9c8;
+  background: radial-gradient(80% 70% at 50% 12%, #ffcf8a2e, transparent), linear-gradient(180deg, #241822 72%, #0d0809 73%, #1b1110);
+  box-shadow: inset 0 0 0 1px #4a3324;
+}
+.cm[data-look] .ms-car[aria-current='true'] {
+  background: radial-gradient(90% 80% at 50% 8%, #ffd97a77, transparent), linear-gradient(180deg, #3a2622 72%, #1b0f0c 73%, #2c1a12);
+  box-shadow:
+    inset 0 0 0 3px var(--g),
+    0 0 18px #ffb03a55;
+}
+.ms-small {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  top: 26px;
+  width: calc(100% - 12px);
+}
+.ms-tag {
+  position: absolute;
+  left: 9px;
+  bottom: 4px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.ms-mini {
+  position: absolute;
+  right: 4px;
+  top: 4px;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+}
+.ms-mini > * {
+  grid-area: 1 / 1;
+}
+.ms-mini .ms-seal {
+  font-size: 11px;
+  width: 17px;
+  box-shadow: none;
+}
+.cm[data-look] .ms-mini .ms-ring {
+  width: 100%;
+  height: 100%;
+}
+.ms-mini path {
+  stroke-width: 3.6;
+}
+.ms-dot {
+  position: absolute;
+  left: 7px;
+  top: 7px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #ff3d6e;
+  box-shadow: 0 0 10px #ff3d6e;
+}
+/* the one line in the garage and at the dealer */
+.cm[data-look] .ms-line {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  font-size: 14px;
+}
+.ms-pips {
+  display: flex;
+  gap: 2px;
+  flex: none;
+}
+.ms-pips i {
+  width: 6px;
+  height: 15px;
+  background: #ffffff26;
+}
+.ms-pips .on {
+  background: var(--rs-mastery, #ffd97a);
+}
+.ms-pips.done .on {
+  background: #ff8a5a;
+}
+.ms-line .ms-dot {
+  position: static;
+  margin-left: auto;
+}
+/* upright phone */
+@container ms (max-width: 620px) {
+  .ms-floor {
+    inset: 84px 0 0;
+  }
+  .ms-big {
+    width: 112%;
+    max-width: none;
+  }
+  .ms-who {
+    left: 14px;
+    top: 10px;
+    width: calc(100% - 112px);
+    gap: 4px;
+  }
+  .ms-who h3 {
+    font-size: 21px;
+  }
+  .ms-said {
+    font-size: 14px;
+  }
+  .ms-dial {
+    right: 10px;
+    top: 10px;
+    width: 82px;
+  }
+  .ms-dial b {
+    font-size: 26px;
+  }
+  .ms-way {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    padding: 6px 12px 8px;
+    gap: 6px;
+  }
+  .ms-road {
+    display: none;
+  }
+  .ms-info {
+    flex-direction: column;
+    align-items: stretch;
+    margin: 0 12px 8px;
+    min-height: 148px;
+    justify-content: flex-start;
+  }
+  .ms-acts {
+    max-width: none;
+  }
+  .ms-acts > * {
+    flex: 1;
+  }
+  .ms-rack {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ms-keys {
+    grid-template-columns: repeat(4, 1fr);
+    padding: 7px 12px 0;
+    border: 0;
+  }
+  .cm[data-look] .ms-key {
+    justify-content: center;
+    height: 44px;
+  }
+}
+/* phone on its side */
+@container ms (max-height: 400px) and (min-width: 621px) {
+  .ms-who {
+    top: 8px;
+    left: 14px;
+    width: 38%;
+    gap: 3px;
+  }
+  .ms-who h3 {
+    font-size: 19px;
+  }
+  .ms-who > small {
+    display: none;
+  }
+  .ms-said {
+    font-size: 13px;
+    line-height: 1.2;
+  }
+  .ms-likes span {
+    display: none;
+  }
+  .ms-floor {
+    inset: 0 90px 0 38%;
+  }
+  .ms-dial {
+    width: 74px;
+    top: 8px;
+    right: 12px;
+  }
+  .ms-dial b {
+    font-size: 23px;
+  }
+  .ms-way {
+    padding: 3px 14px 5px;
+  }
+  .cm[data-look] .ms-step {
+    height: 44px;
+  }
+  .ms-info {
+    min-height: 62px;
+    margin: 0 14px 5px;
+    padding: 5px 12px;
+  }
+  .ms-info p {
+    font-size: 13px;
+  }
+  .ms :is(h3, h4, p) {
+    margin: 0;
+  }
+  .ms-info h4 {
+    font-size: 15px;
+  }
+  .ms-keys {
+    grid-template-columns: repeat(4, auto);
+    padding: 5px 8px;
+    gap: 4px;
+  }
+  .cm[data-look] .ms-key {
+    flex-direction: column;
+    gap: 0;
+    padding: 3px 6px;
+    height: 56px;
+  }
+  .ms-shelf {
+    padding: 6px 8px 5px;
+  }
+  .cm[data-look] .ms-car {
+    flex-basis: 108px;
+    height: 66px;
+  }
+  .ms-small {
+    top: 14px;
+  }
+  .ms-tag {
+    font-size: 11px;
+    bottom: 2px;
+    left: 6px;
+  }
+  .ms-mini {
+    width: 26px;
+    height: 26px;
+    font-size: 11px;
+    top: 2px;
+    right: 2px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ms-big[data-done],
+  .ms-step.waits {
+    animation: none;
+  }
+}

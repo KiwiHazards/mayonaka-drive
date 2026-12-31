@@ -77,6 +77,7 @@ import {
 import { card as slipCard, onlyCarFor } from './slips.js';
 import { mailHub, mailScreen, mailResult, mailRecords } from './messages-ui.js';
 import { riseHub, riseScreens, riseResult, SCREEN_IDS } from './rise-ui.js';
+import { masteryLine } from './mastery-ui.js';
 import { isPrizePaint, paintsOf as risePaints } from './rise.js';
 import { cupHub, cupScreen, cupResult, cupRecords, cupCalm } from './cups-ui.js';
 
@@ -769,6 +770,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
                   badge(career.rating(k)),
                   () => [
                     statBars(career.bars(k)),
+                    masteryLine(career, k, { button, h, go }), // how well you know it
                     h(
                       'div',
                       { class: 'cm-actions' },
@@ -907,6 +909,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
               ),
               LOT_SAYS[k] ? h('p', { class: 'cm-note', text: LOT_SAYS[k] }) : null,
               statBars(career.bars(k)),
+              masteryLine(career, k, { button, h, go }),
               own
                 ? button(
                     'Open in garage',
@@ -2796,6 +2799,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
   }
   function move(dx, dy) {
     if (top().screen === 'stamps' && stampsMove(dx)) return;
+    if (veil.querySelector('.ms')?.move(dx, dy)) return; // the shelf of js/mastery-ui.js
     const all = focusables(),
       cur = document.activeElement;
     if (!all.includes(cur)) return focus(all[0], false);

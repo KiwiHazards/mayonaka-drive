@@ -834,6 +834,7 @@ export class Campaign {
     if (ev.times && ev.cup) return ((t = [...ev.times].sort((a, b) => a - b)) => [t[0], t[2], t[4]])(); // a round of a cup: theirs
     if (ev.type === 'drift' || ev.type === 'jump' || ev.type === 'train') return [...ev.target].reverse();
     if (ev.type === 'duel' || ev.type === 'race' || ev.type === 'job') return null;
+    if (ev.rise && ev.times) return ev.times; // a race of js/rise-ui.js that brings its own
     if (ev.type === 'shake' || ev.type === 'patrol') return ev.times;
     const t = this.career.par(ev);
     return this.career.grades(ev).map(k => t * k);
