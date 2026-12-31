@@ -143,7 +143,15 @@ if (what === 'rules') {
   ok(!mine().hidden, 'still there after four seconds');
   later(1);
   ok(mine().hidden, 'gone after five');
-  C.harm.hit = 2;
+  for (const [o, word] of [[{ fade: 0.7 }, 'Brakes'], [{ fade: 0, fl: 0.9 }, 'Flat'], [{ fl: 0.3, leak: true }, 'Oil'], [{ heat: 0.9 }, 'Hot'], [{ heat: 0, leak: false }, '損傷']]) {
+    Object.assign(C.harm, o);
+    C.harm.hit++;
+    hud();
+    const s = mine().querySelector('small');
+    ok(s.textContent === word && s.scrollWidth <= s.clientWidth + 1, 'the word: ' + word);
+  }
+  later(6);
+  C.harm.hit = 9;
   hud();
   Object.assign(C.harm, harm());
   hud();

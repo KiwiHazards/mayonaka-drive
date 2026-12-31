@@ -26,6 +26,18 @@ Newest part: lessons and How to play, a clean screen while driving, the race map
   40 s and does not go back. How long a driver by ear needs is as before. `tools/legend.mjs` with other seeds than 1 can fail
   "found in under eight minutes" by chance, on older builds too. Not judged by hand. In `main` since 31 December 2026.
 
+## A damaged car goes wrong like a real one (31 December 2026)
+The owner's words: "get the damage more advanced maybe steering n more realistic things" and "some things shouldn't be completely lethal but rather other issues to the car wtv is realistic".
+- **Your car limps on.** A finished engine or frame, or tyres gone, no longer end the drive. Only another heavy crash (about 12 m/s into a wall) into an engine or frame that is already finished does. Spikes and engine locks never do. Police and rivals are as before.
+- **Steering**: a loose rack with up to a tenth of play, a wheel that sits crooked to the worse side, a bent front wheel that shakes from 50 km/h.
+- **Brakes**: damaged ones get hot in a few seconds of braking, do up to 40 % less, glow, and pull to the worse side. They cool in nine seconds.
+- **Engine**: from 45 % it misfires (a cough from the pipe), from 50 % it loses oil and gets worse on the gas, up to 80 %. **Gearbox**: from 50 % it slips for a moment now and then.
+- **Tyres**: a wheel at 45 % goes flat on the way, up to 80 %, where it runs on its rim. **Bodywork**: torn panels cost some top speed and grip at speed.
+- A line on the screen says each once, the chart's word says what is wrong now (Hot, Brakes, Flat, Oil). Mechanic and How to play say the same.
+- Rules: `live` in js/harm.js. Switches for House rules: `camp.house.blows`, `faults`, `spread`, `wreck`; the standards hold while they are not there.
+- **Guesses, not judged by the owner**: all numbers, and that only a second heavy crash ends it. How it feels at the wheel cannot be judged here.
+- Checked: tools/harm.mjs, physics (sound cars identical), takedown, cups, bays; page/ownharm.js (a car with everything at 85 % still keeps its lane), page/rewind.js ONLY=battered, page/damagechart.js.
+
 ## A wreck ends free driving, and the mechanic (31 December 2026)
 The owner's words: "allow damage to end u in free driving and cause a mechanic repair" and "make the damage n cosmetic stuff repairable in mechanic similar to the other things".
 - **A wreck in free roam ends the drive.** The car rolls 2.2 s, then a truck takes it to the nearest garage. In a chase the police are there first: the fine, and the chase is over.
@@ -50,6 +62,28 @@ The owner's word: "yes do 1-4 n 6 n 7. add more advanced damage". This is the ru
 - How to play has a line on each.
 - **Guesses, not judged by the owner**: all places, prices and weights; that a bay is free. Not judged by a person: how it feels.
 - Checked: tools/harm.mjs, tools/bays.mjs, tools/page/bays.js, physics as before with a sound car.
+
+## More house rules, more pay for realistic driving (31 December 2026)
+- The owner's word: "add more controballe settings n bump up pay rate for more realistic driving". New rules, and new figures for two old ones; these replace the table below:
+  | Rule | Choices |
+  |---|---|
+  | Traffic | light −5, standard, heavy +10 (0.5 and 1.6 times as many cars, wherever an event has any) |
+  | Police | off −20, lenient −10, standard, strict +15 (open road only: speed, patience, how soon the next one comes; events as before) |
+  | Rewinds | three, one +10, none +20 (were 5 and 10) |
+  | Gears | automatic, manual +10 (was 5) |
+  | Brakes | anti-lock, they can lock +15 (`env.locks`, `skid` in js/drive.js: held down hard for half a second, the front wheels lock: 82 m instead of 66 from 144 km/h, and hardly any steering) |
+  | View | any, driver's seat +15 (another camera in an event loses it for that event, on the open road while it is on) |
+  | Your damage | off −25, chart only −20 (were 20 and 15), full |
+  | Crashes | light −5 (0.6), standard, hard +15 (1.5): how much of each blow counts on your car |
+  | Faults | none −6, mild −3, full: how strongly loose steering, misfires and the like are felt |
+  | Slow leaks | off −3, on: damage that gets worse while you drive |
+  | Wrecks | never −5, last straw, at once +20 |
+  | Map and driving line | shown, hidden +10 (minimap, turn card, line on the road; the full map still opens) |
+- "Realistic" lays out all of them at once, rivals untouched and wrecks at "last straw": 195% in a race, 190% on the open road. Highest 255%.
+- The four rules under damage show and count only with full damage. What they do is in js/harm.js (`camp.house.blows`, `faults`, `spread`, `wreck`).
+- New seal from 180%: 極 Master.
+- **All figures are guesses, not judged by the owner.** With the standard rules nothing changes: physics identical for every car.
+- With a keyboard the brake is all or nothing, so brakes that lock want short presses. How that feels has not been tried by a person.
 
 ## House rules and the pay rate (31 December 2026)
 - Asked for by the owner: settings that change how hard the driving is change the money too, plainly shown, with a Japanese touch, and "more locked".

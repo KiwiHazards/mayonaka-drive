@@ -47,7 +47,7 @@ import { createPlaceCard } from './placecard.js';
 import { knock, hurt } from './clash.js';
 import { Takedown, limp } from './takedown.js';
 import { pack, unpack, towFee } from './mechanic.js';
-import { whole, bruise, sap, cool, health, HOT, LEFT, COOKED, RAM, CHASED } from './harm.js';
+import { whole, bruise, sap, cool, live, BRINK, health, HOT, LEFT, COOKED, RAM, CHASED } from './harm.js';
 import { shares } from './guard.js';
 import { Nights } from './nights.js';
 import { Blackout } from './blackout.js';
@@ -92,7 +92,26 @@ import { ALL3, Career, CAR_STATS, EVENTS, TRAPS, RIVALS, SHOPS, eventLength, spe
 import { Real } from './real.js';
 import { Rules } from './rules.js';
 const ROLL = 2.2, // seconds a wreck rolls on before the event ends: time enough to rewind
-  WRECK = 'Your car is wrecked';
+  WRECK = 'Your car is wrecked',
+  flatOf = h => Math.max(h.fl, h.fr, h.rl, h.rr),
+  // what is said about your own car: [id, begins, is over, words]
+  GRIPES = [
+    [
+      'limp',
+      h => Math.max(h.engine, h.frame) >= BRINK,
+      h => Math.max(h.engine, h.frame) < BRINK,
+      'Your car only limps now. Mind the walls',
+    ],
+    ['hot', h => h.heat > HOT, h => h.heat < HOT - 0.12, 'Engine too hot. Ease off the gas'],
+    ['fade', h => h.fade > 0.55, h => h.fade < 0.2, 'Brakes too hot. Brake earlier'],
+    ['rim', h => flatOf(h) >= 0.8, h => flatOf(h) < 0.8, 'A tyre is gone'],
+    ['lost', h => h.lost, h => !h.lost, 'Top gear is gone'],
+    ['flat', h => h.flat, h => !h.flat, 'A tyre is losing air'],
+    ['leak', h => h.leak, h => !h.leak, 'The engine is losing oil'],
+    ['loose', h => h.steering >= 0.5, h => h.steering < 0.5, 'The steering is loose'],
+    ['slips', h => h.slips, h => h.gearbox <= 0.5, 'The gears slip'],
+    ['miss', h => h.miss, h => h.engine <= 0.45, 'The engine misfires'],
+  ];
 const { GARAGE } = tower,
   HALF = 7.6, // past this inside a crossing the car belongs to the other road
   LANE = [-5.4, -2.1, 2.1, 5.4],
@@ -896,6 +915,7 @@ export class Campaign {
       wet: Math.max(S.rain * (1 - S.tun), this.seasons.wet()),
       draft: this.draft || 0,
       manual: this.manual,
+      locks: this.house.locks,
     };
     if (this.fast && !hold) input = this.fast.input(dt, input, env);
     if (!hold && !done) input = this.takedown.input(input, env); // held for the slow shot
@@ -913,8 +933,18 @@ export class Campaign {
       b.thr = i.gas;
     } else if (!this.fast?.fly?.(dt)) {
       b.worn = this.damageMode === 'full' ? this.harm : null; // only here: a borrowed car is a sound one
+      if (b.worn) {
+        const { house } = this,
+          now = (this.felt ||= {});
+        now.v = b.rev ? 0 : b.u;
+        now.steer = b.steer;
+        now.brake = input.brake;
+        now.load = b.rev ? 0 : input.gas;
+        live(this.harm, dt, now, house?.faults ?? 1, house?.spread ?? true);
+        if (this.harm.jerk) this.E.rig.shake = Math.max(this.E.rig.shake, Math.abs(this.harm.jerk) * 5);
+      }
       b.real = this.house.real && !this.fast ? this.real : null;
-      b.real?.aids(this.house.aids);
+      b.real?.aids(!this.house.locks, this.house.traction); // anti-lock is the rule for brakes, `locks`
       this.drive(dt, input, env);
       b.worn = b.real = null;
     }
@@ -1379,9 +1409,13 @@ export class Campaign {
   get damageMode() {
     return this.house?.damage ?? 'full';
   }
-  /** Can your car be wrecked now? Not during the first lessons */
+  /** Can your car be wrecked now, and how easily (js/harm.js `bruise`)? Not during the first lessons */
   get mortal() {
-    return this.damageMode === 'full' && (this.mode === 'run' || !!this.battle?.on || (this.mode === 'roam' && !this.E.lesson?.()));
+    return (
+      this.damageMode === 'full' &&
+      (this.mode === 'run' || !!this.battle?.on || (this.mode === 'roam' && !this.E.lesson?.())) &&
+      (this.house?.wreck ?? 'last')
+    );
   }
   /** Your own car made whole: the fine after an arrest pays for that too */
   mend() {
@@ -1429,7 +1463,7 @@ export class Campaign {
   hurt(v, ahead, right) {
     if (this.damageMode === 'off') return;
     const was = health(this.harm);
-    bruise(this.harm, v, ahead, right, this.mortal, this.spared);
+    bruise(this.harm, v, ahead, right, this.mortal, this.spared * (this.house?.blows ?? 1));
     this.ailing(was);
   }
   /** Damage by a tool: spikes, an engine lock */
@@ -1443,23 +1477,25 @@ export class Campaign {
     if (this.damageMode === 'full' && this.mode === 'roam' && !this.battle.on && was >= 0.35 && health(this.harm) < 0.35)
       this.E.pop(this.police.busy ? 'Badly damaged. Find a repair bay' : 'Badly damaged. A mechanic can repair it', 'warn');
   }
-  /** Said once, when something begins to go wrong in its own way */
-  gripe(h) {
-    const said = (this.griped ||= { hot: false, lost: false });
-    if (h.heat > HOT !== said.hot && (h.heat > HOT || h.heat < HOT - 0.12)) {
-      said.hot = h.heat > HOT;
-      if (said.hot && !h.out) this.E.pop('Engine too hot. Ease off the gas', 'warn');
-    }
-    if (!!h.lost !== said.lost) {
-      said.lost = !!h.lost;
-      if (said.lost && !h.out) this.E.pop('Top gear is gone', 'warn');
+  /** Said once each, when something begins to go wrong in its own way. One line at a time, the worst first */
+  gripe(h, dt) {
+    const said = (this.griped ||= {});
+    this.gripeT = Math.max(0, (this.gripeT || 0) - dt);
+    for (const [id, on, off, text] of GRIPES) {
+      if (said[id]) {
+        if (off(h)) said[id] = false;
+      } else if (on(h) && !h.out && !this.gripeT) {
+        said[id] = true;
+        this.gripeT = 3.2;
+        this.E.pop(text, 'warn');
+      }
     }
   }
   /** A wreck rolls on without its engine and then ends the event. Until then it can still be rewound */
   ail(dt) {
     const h = this.harm;
     if (this.damageMode !== 'full') return;
-    this.gripe(h);
+    this.gripe(h, dt);
     if (!h.out) return void (this.wreckT = 0);
     const roam = this.mode === 'roam' && !this.battle.on;
     if ((this.mode !== 'run' && !roam && !this.battle.on) || this.towing) return;
@@ -1547,7 +1583,7 @@ export class Campaign {
       b = away || this.body,
       face = Math.cos(b.psi) < 0 ? -1 : 1,
       dens = this.mode === 'show' ? 0 : this.ev ? (this.ev.traffic ?? 0.5) : this.battle.on ? 0.3 : this.nights.dens,
-      max = Math.round(traffic.length * dens),
+      max = Math.round(traffic.length * this.house.busy(dens)),
       L = this.paths[S.di].len,
       on = traffic.filter(t => t.on).length;
     let n = on;
