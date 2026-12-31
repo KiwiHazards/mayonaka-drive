@@ -79,6 +79,7 @@ const FIXED =
     '#lesson',
     '#taxi',
     '#dare',
+    '#repline',
     '.hud-skill',
     '#hearask',
     '#rumour',

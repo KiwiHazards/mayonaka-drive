@@ -491,7 +491,7 @@ export function create(E, camp, rise) {
           text: 'Chapter 1. They know who you are now.',
           kind: 'again',
         });
-      if (kind !== 'event' || !d.r?.first) return;
+      if (kind !== 'event' || !d.out?.first) return;
       const g = A.GIFTS.find(x => x.ev === d.e.id);
       if (g && n) rise.say({ title: g.name, jp: g.jp, text: g.text, kind: 'again' });
       if (d.e.id === 'final')

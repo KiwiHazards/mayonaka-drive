@@ -217,7 +217,7 @@ for (const [name, make] of Object.entries({
     c.state.rise.again.done.final = 'gold';
   }
   console.log(`race2 pays ${one.cash}, later up to ${last}; rivals up to ${(edge * 100).toFixed(1)}%`);
-  const p = rise.perksOf(c.state);
+  const p = A.perks(c.state);
   ok(Object.keys(p).length === 5 && p.cash === 0.06, 'gifts give ' + JSON.stringify(p));
   const saved = c.toJSON(),
     n = c.state.rise.again.n;
