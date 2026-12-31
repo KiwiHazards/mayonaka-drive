@@ -123,6 +123,18 @@
 .hud-harm .dc-frame:is([data-lv='2'], [data-lv='3']) {
   stroke-width: 2;
 }
+/* what is inside: hardly there until it is damaged */
+.hud-harm .dc-inner[data-lv='0'],
+.hud-harm .dc-steer[data-lv='0'] {
+  fill-opacity: 0;
+  stroke-opacity: 0.28;
+}
+.hud-harm .dc-part.dc-steer {
+  fill: none;
+}
+.hud-harm .dc-steer:not([data-lv='0']) {
+  stroke-width: 2.4;
+}
 .hud-harm .dc-wheel {
   transform-box: fill-box;
   transform-origin: center;
@@ -136,12 +148,15 @@
 .dc-rows {
   display: grid;
   gap: 4px;
-  width: 88px;
+  width: 94px;
 }
 .dc-row {
   display: grid;
-  grid-template-columns: 46px 1fr;
+  grid-template-columns: 54px 1fr;
   align-items: center;
+}
+.dc-row[hidden] {
+  display: none;
 }
 .dc-row span {
   font-size: 12px;
