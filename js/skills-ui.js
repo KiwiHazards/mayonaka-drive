@@ -69,15 +69,15 @@ function place(n, how, w, h, i) {
     sway = [0, 0.75, 1.12, 0.86, 1.1, 0.95][n.row]; // the boughs lean out and in again
   if (how === 'flat') {
     const from = 74,
-      step = (w - from - 34) / 5;
+      step = (w - from - 46) / 5;
     return [from + step * n.row, h * 0.47 + side * sway * h * 0.27];
   }
   const cw = how === 'wide' ? w / 5 : w,
     x0 = how === 'wide' ? cw * (i + 0.5) : cw / 2,
-    foot = how === 'wide' ? 100 : 66,
-    top = how === 'wide' ? 80 : 62,
+    foot = how === 'wide' ? 100 : 46,
+    top = how === 'wide' ? 80 : 58,
     step = (h - foot - top) / 5;
-  return [x0 + side * sway * Math.min(cw * 0.25, 110), h - foot - step * n.row];
+  return [x0 + side * sway * Math.min(cw * (how === 'wide' ? 0.25 : 0.172), 110), h - foot - step * n.row];
 }
 const bend = (a, b, how) =>
   how === 'flat'
@@ -191,7 +191,7 @@ export function screen(kit) {
                 ? `${many(n.cost - K.left(state), 'more point')} needed.`
                 : 'You can learn this now.',
       }),
-      how === 'wide' ? steps(n, t) : null,
+      ...(how === 'wide' ? [steps(n, t)] : []),
       learnt,
     );
   }
@@ -298,8 +298,8 @@ export function screen(kit) {
       Object.assign(plate.style, { left: cw * i + 'px', width: cw + 'px' });
       tags.forEach((el, s) => {
         const tip = at[`${t.id}-${'ab'[s]}5`];
-        if (how === 'flat') Object.assign(el.style, { left: '116px', top: s ? H * 0.76 + 'px' : '16px' });
-        else Object.assign(el.style, { left: tip[0] + 'px', top: tip[1] - (how === 'wide' ? 50 : 42) + 'px' });
+        if (how === 'flat') Object.assign(el.style, { left: '8px', top: s ? H - 14 + 'px' : '14px' });
+        else Object.assign(el.style, { left: tip[0] + 'px', top: tip[1] - (how === 'wide' ? 56 : 42) + 'px' });
       });
       // the trunk and its roots, then a tube from each lamp to the next, with leaves
       const [rx, ry] = at[t.id],
@@ -422,7 +422,9 @@ export function screen(kit) {
         'span',
         { class: 'sk-xp' },
         h('span', { class: 'sk-xpbar' }, h('i', { style: `width:${(K.share(state) * 100).toFixed(1)}%` })),
-        h('small', { text: lv >= K.TOP ? 'The last level' : `${num(K.toNext(state))} driver points to level ${lv + 1}` }),
+        h('small', {
+          text: lv >= K.TOP ? 'The last level' : `${num(K.toNext(state))} ${how === 'tall' ? '' : 'driver points '}to level ${lv + 1}`,
+        }),
       ),
       h(
         'span',
@@ -437,7 +439,7 @@ export function screen(kit) {
 }
 
 // ---------------------------------------------------------------- on the road
-const LIGHT = [0.35, 1.35, 1.7], // the ring round the car at a new level
+const LIGHT = [0.16, 0.62, 0.78], // the ring round the car at a new level
   MIN = 8; // driver points for the road itself are written down in lots of this
 /** Its part of the drive (js/rise-ui.js) */
 export function create(E, camp, rise) {

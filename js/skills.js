@@ -174,11 +174,11 @@ export const TREES = [
         name: 'Dealer',
         jp: '商い',
         list: [
-          ['Good word', '口利き', { resale: 0.04 }],
+          ['Good word', '口利き', { resale: 0.07 }],
           ['Sharp ears', '地獄耳', { rumour: 0.15 }],
           ['Side money', '小遣い', { cash: 0.06 }],
           ['Known face', '顔が利く', { xp: 0.1 }],
-          ['Night market', '夜の市', { cash: 0.09, rumour: 0.15, resale: 0.04 }],
+          ['Night market', '夜の市', { cash: 0.09, rumour: 0.15 }],
         ],
       },
     ],
