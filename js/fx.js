@@ -350,6 +350,7 @@ export function createFx(scene) {
       vSh=base*(amb+l*.16)+tl*.45+hl*.5; vLit=base*(amb*1.7+l*.75+vec3(.035,.03,.055))+tl*.3+hl;
       // Slide boost: kinds 3, 4 and 5 are mint, amber and pink, lit from inside so that they read at night and in the rain
       if(kind>2.5&&kind<5.5){ vec3 n=kind<3.5?vec3(.16,1.,.62):kind<4.5?vec3(1.,.5,.04):vec3(1.,.12,.55); vSh=n*.42+tl*.15; vLit=n*1.15+tl*.1; }
+      if(kind>7.5){ vLit=mix(vec3(3.2,1.5,.3),vec3(1.7,.3,.03),smoothstep(0.,.8,t)); vSh=vec3(1.3,.22,.02)*(1.-t); } // fire
       float near=smoothstep(.8,3.2,length(c-cameraPosition));
       vA=aS.z*smoothstep(0.,.06,age)*pow(1.-t,1.35)*near; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`,
       fragmentShader: `precision highp float; varying vec2 q; varying vec3 vP,vLit,vSh; varying float vA,vSeed,vAge,vKind,vUp; ${GLSL}
@@ -1214,6 +1215,28 @@ export function createFx(scene) {
         (0.38 + 0.42 * k) * a,
         k > 0.72 ? 7 : k > 0.33 ? 6 : 0, // black, grey, steam
       );
+    },
+    /** A lick of flame from a finished engine (js/dents.js) */
+    flame(p, vx, vz, a = 1) {
+      const r = Math.random; // (a puff is slowed by the air: a little faster than the car, and gone before it falls behind)
+      puff(
+        p.x,
+        p.y,
+        p.z,
+        vx * 1.2 + r() * 0.6 - 0.3,
+        1.7 + r() * 0.8,
+        vz * 1.2 + r() * 0.6 - 0.3,
+        0.16 + r() * 0.12,
+        0.14 + r() * 0.08,
+        0.26 + r() * 0.12,
+        0.7 * a,
+        8,
+      );
+    },
+    /** Coolant blown out from under the nose */
+    drip(p, vx, vz) {
+      const r = Math.random;
+      puff(p.x, p.y, p.z, vx * 0.55 + r() * 0.8 - 0.4, 0.1, vz * 0.55 + r() * 0.8 - 0.4, 0.5 + r() * 0.3, 0.1, 0.45, 0.4, 1);
     },
     /** A few sparks from a rim on the road. No flash: it goes on for as long as the car rolls */
     grind(p, vx, vz) {
