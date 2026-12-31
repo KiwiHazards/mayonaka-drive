@@ -1,5 +1,6 @@
 // Petrol stations in the game. PART=shots ONLY=all SHOTS=road+in   (stills of every station, dry and in rain; ONLY=tower+pier, RAINY=0|1|2)
 // PART=fill: in, filled up, waved out, empty, the can, with stills.
+// PART=roof: nothing falls under a roof, each station with and without it (RAINY=1 rain, 2 snow). PART=sound: the pump as a sound file.
 // Give all the arguments: PART, ONLY, SHOTS, RAINY.
 const { STATIONS, kerb } = await import('./js/fuel.js');
 await D.startCampaign();
@@ -75,6 +76,9 @@ if ('PART' === 'fill') {
     b.place(P.s - 16 * q, q * 5, 9);
     step(0.4);
     await look('wave', [q * (k - 1), 2, 0, q * (k + 9.6), 1.6, 14 * q], 46);
+    const heard = [],
+      { pump } = C.E.P;
+    C.E.P.pump = x => heard.push({ ...x });
     b.place(P.s - 4.7 * q, q * (k + 5.2), 0);
     step(1.2);
     note.push(`zone at ${C.fuel.station?.id} serving ${!!C.fuel.serving}`);
@@ -84,7 +88,11 @@ if ('PART' === 'fill') {
     await look('pump', [q * (k + 1.7), 1.9, 5.4 * q, q * (k + 6.4), 1.2, -1.4 * q], 62);
     await look('wipe', [q * (k + 9), 1.9, 5.2 * q, q * (k + 4.4), 1.1, 0], 62);
     t = 0;
-    while (t < 14 && C.fuel.serving) (step(0.2), (t += 0.2));
+    while (t < 14 && C.fuel.serving) (step(0.2), C.fuel.sound(true), (t += 0.2));
+    C.fuel.sound(true);
+    C.E.P.pump = pump;
+    const runs = heard.filter(x => x.on);
+    note.push(`${runs.length > 12 && runs.every((x, i) => !i || x.litres >= runs[i - 1].litres) && !heard.at(-1).on ? 'pump heard' : 'BAD pump'} ${runs.length} of ${heard.length}, up to ${runs.at(-1)?.litres.toFixed(1)} l, pan ${runs[0]?.pan.toFixed(2)}, vol ${runs[0]?.vol.toFixed(2)}`);
     note.push(`full ${C.fuel.level} after ${t.toFixed(1)} s, paid ${100000 - C.career.state.cash}`);
     step(2.6);
     await look('bow', [q * (k + 3.6), 1.7, 3 * q, q * (k + 9.6), 1.3, 1.6 * q], 60);
@@ -99,6 +107,108 @@ if ('PART' === 'fill') {
     note.push(`with the can ${C.fuel.level}, paid ${100000 - C.career.state.cash}`);
     out.push(P.id + ': ' + note.join('; '));
   }
+}
+if ('PART' === 'roof') {
+  const { ROAD } = await import('./js/net.js'),
+    { SHED } = await import('./js/render.js'),
+    { shelter } = C.fuel;
+  for (const P of list) {
+    const { di } = ROAD[P.road],
+      q = P.side,
+      k = kerb(P);
+    if (di > 5 && !D.world[di]) D.places.build(di);
+    C.put(di, P.s - 30, -2.1, 0, P.road);
+    for (let i = 0; i < 60000 && D.places.busy; i++) D.places.tend(1 / 60);
+    const pics = [],
+      wet = RAINY === 1 ? 1 : 0;
+    C.body.place(P.s + 4.7 * q, q * (k + 5.6), 0);
+    C.seasons.force(wet ? null : 'winter');
+    S.rain = wet;
+    S.wantRain = !!wet;
+    for (let i = 0; i < 40; i++) C.fuel.step(1 / 60);
+    for (const on of [true, false]) {
+      C.fuel.shelter = on ? shelter : s => (s.uShedBox.value.w = 0);
+      for (const v of shots) {
+        // under the roof looking along it, and from the street looking in
+        const free = v === 'in' ? [q * (k + 3), 1.5, -8 * q, q * (k + 7), 2, 6 * q] : [q * -4, 2.2, -9 * q, q * (k + 6), 2.6, 2 * q],
+          r = D.shot({ d: di, road: P.road, traffic: [], rain: wet, season: wet ? null : 'winter', kmh: 0, s: P.s + 4.7 * q, lat: q * (k + 5.6), free, fov: 66 });
+        await save(`${P.id.slice(5)}-${v}-${on ? 'roof' : 'open'}`, r.url);
+        if (on) pics.push(SHED.uShedBox.value.toArray().map(x => x.toFixed(1)).join(' '));
+      }
+    }
+    C.fuel.shelter = shelter;
+    out.push(`${P.id}: ${pics[0]}`);
+  }
+}
+if ('PART' === 'sound') {
+  let bad = 0;
+  const ok = (x, name, say = '') => ((bad += !x), out.push(`${x ? 'ok  ' : 'BAD '} ${name} ${say}`));
+  const { default: Music } = await import('/js/music.js'),
+    rate = 32000;
+  const render = async (secs, make) => {
+    const ac = new OfflineAudioContext(2, rate * secs, rate),
+      band = Music.band(ac),
+      tick = make(band, ac);
+    for (let t = 0; t < secs; t += 1 / 40) tick?.(t + 0.01);
+    return ac.startRendering();
+  };
+  const wav = async (name, buf) => {
+    const L = buf.getChannelData(0),
+      Rt = buf.getChannelData(1),
+      bytes = new Uint8Array(44 + L.length * 4),
+      v = new DataView(bytes.buffer),
+      txt = (at, s) => [...s].forEach((c, i) => v.setUint8(at + i, c.charCodeAt(0)));
+    txt(0, 'RIFF');
+    v.setUint32(4, 36 + L.length * 4, true);
+    txt(8, 'WAVEfmt ');
+    v.setUint32(16, 16, true);
+    v.setUint16(20, 1, true);
+    v.setUint16(22, 2, true);
+    v.setUint32(24, rate, true);
+    v.setUint32(28, rate * 4, true);
+    v.setUint16(32, 4, true);
+    v.setUint16(34, 16, true);
+    txt(36, 'data');
+    v.setUint32(40, L.length * 4, true);
+    let peak = 0,
+      sq = 0;
+    for (let i = 0; i < L.length; i++) {
+      v.setInt16(44 + i * 4, Math.max(-1, Math.min(1, L[i])) * 32767, true);
+      v.setInt16(46 + i * 4, Math.max(-1, Math.min(1, Rt[i])) * 32767, true);
+      peak = Math.max(peak, Math.abs(L[i]), Math.abs(Rt[i]));
+      sq += L[i] * L[i] + Rt[i] * Rt[i];
+    }
+    const url = await new Promise(r => {
+      const f = new FileReader();
+      f.onload = () => r(f.result);
+      f.readAsDataURL(new Blob([bytes], { type: 'audio/wav' }));
+    });
+    await save(name + '-wav', url);
+    const rms = Math.sqrt(sq / L.length / 2);
+    out.push(`${name}: ${(L.length / rate).toFixed(1)} s, peak ${peak.toFixed(3)}, loudness ${(20 * Math.log10(rms + 1e-9)).toFixed(1)} dB`);
+    return { peak, rms };
+  };
+  const motor = (b, ac) => ((r => t => r.set({ on: true, voice: 'four', rpm: 900, redline: 7500, load: 0, rough: 0 }, t))(Music.engineRig(b))),
+    // half a tank: silence, 3.7 s of petrol, silence, and once more
+    rig = o => b => ((r => t => {
+        const u = t % 6,
+          on = u > 0.8 && u < 4.5;
+        r.set({ on, full: 0.5 + (u - 0.8) / 7.5, litres: (u - 0.8) * 7.6, pan: 0.3, vol: 1, inside: 0, ...o }, t);
+      })(Music.pumpRig(b))),
+    ref = await wav('idle', await render(3, motor)),
+    level = (buf, a, z) => {
+      const d = buf.getChannelData(1).subarray(a * rate, z * rate);
+      return Math.sqrt(d.reduce((n, x) => n + x * x, 0) / d.length);
+    };
+  for (const [n, o] of Object.entries({ pump: {}, 'pump-inside': { inside: 1 } })) {
+    const buf = await render(12, rig(o)),
+      x = await wav(n, buf),
+      dB = v => 20 * Math.log10(v / ref.rms);
+    ok(x.peak < 0.9 && dB(level(buf, 1.5, 4.3)) > -14 && dB(level(buf, 1.5, 4.3)) < 8, `${n}: beside the engine at idle`, dB(level(buf, 1.5, 4.3)).toFixed(1) + ' dB');
+    ok(level(buf, 0, 0.7) < 1e-5 && level(buf, 5.7, 6.6) < 1e-3, 'silent before and after', level(buf, 5.7, 6.6).toExponential(1));
+    ok(Math.abs(dB(level(buf, 7.5, 10.3)) - dB(level(buf, 1.5, 4.3))) < 1.5, 'the second time as the first', dB(level(buf, 7.5, 10.3)).toFixed(1) + ' dB');
+  }
+  out.push(bad ? bad + ' BAD' : 'all right');
 }
 if ('PART' === 'shots') for (const id in C.fuel.kept) C.fuel.kept[id].group.children.forEach(o => out.push(id + ' ' + (o.name || '') + ' tris ' + o.geometry.index.count / 3));
 return out.join('\n');

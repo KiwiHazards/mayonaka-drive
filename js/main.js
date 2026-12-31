@@ -1,7 +1,7 @@
 // The drive: districts, car, traffic, input, HUD and the frame loop.
 import { THREE, U, V3, Atlas, Chunks, Path, nightMaterial, glowMaterial, lin, clamp, lerp, lean, rng, NL } from './kit.js';
 import { roadMaterial, buildRoad, buildTunnels, lampPosts, light, LANES, TUN, HALF } from './road.js';
-import { Pipeline, skyDome, rainField, tyreSpray, seasonField } from './render.js';
+import { Pipeline, skyDome, rainField, tyreSpray, seasonField, SHED } from './render.js';
 import { ORDER as SEASON_ORDER, SEASONS, noSeason, aside } from './seasons.js';
 import { Rig, CAMS } from './cams.js';
 import { createTraffic } from './cars.js';
@@ -817,6 +817,7 @@ function frame(dt, full) {
     unit.o.group.visible = !unit.own.visible;
   }
   rain.visible = S.rain > 0.02;
+  camp?.fuel.shelter(SHED, cam);
   spray.visible = (rain.visible && !rig.inside()) || (rain.visible && rig.id === 'wheel');
   spray.material.uniforms.uSpeed.value = S.v;
   if (S.camp) splash.begin(dt, camp, SPRAY[pipe.level] ?? 1);
@@ -1700,6 +1701,7 @@ const speed = createSpeedTest({
     P.wreck?.(0, { on: false });
     P.wreck?.(1, { on: false });
     P.real?.({ on: false });
+    P.pump?.({ on: false, hush: true });
     P.skid?.(0);
   },
 });
@@ -2328,6 +2330,7 @@ function loop(now) {
     camp.dents.sound(live && !S.photo);
     splash.sound(live && !S.photo, P, rig.id === 'cockpit' ? 1 : 0);
     camp.feel.sound(live && !S.photo);
+    camp.fuel.sound(live && !S.photo);
     camp.heli.sound(live && !S.photo);
     P.skid?.(live && !S.photo ? clamp((b.slip - 0.22) * 1.2 + b.lock * 0.5, 0, 1) * clamp(b.speed / 10, 0, 1) : 0, S.rain);
   }

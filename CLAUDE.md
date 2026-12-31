@@ -193,7 +193,7 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/puddles.mjs` | Puddles: none under a roof, all inside the road, the shader's text against the numbers of the physics, filling and drying, nothing changed without the rule, no spin on a straight road for any car (Node, exits with 1) |
 | `tools/page/puddles.js ONLY=all` or `town+fast+seat+passpool` | Stills of puddles and spray by name, with how much water is under the wheels (about 6 s each) |
 | `tools/fuel.mjs` (`SHOW=1`) | Fuel: what a tank lasts in every car, money, saves, a sold car, the stations 30 m clear of everything else, 2,112 cars thrown about on the forecourts and driven out again, a way there from every road (Node, 12 s, exits with 1) |
-| `tools/page/fuel.js PART=shots\|fill ONLY=tower+pier SHOTS=road+in RAINY=0\|1\|2` | Stills of the stations (`road side in front far back up`), dry, in rain or both; `fill`: filled up, the can, what was paid. Give all four arguments. In rain not more than four stations a run |
+| `tools/page/fuel.js PART=shots\|fill\|roof\|sound ONLY=tower+pier SHOTS=road+in RAINY=0\|1\|2` | Stills of the stations (`road side in front far back up`), dry, in rain or both; `fill`: filled up, the can, what was paid, what the pump is told; `roof`: each station with and without its shelter (`RAINY=1` rain, `2` snow); `sound`: the pump as a sound file, beside an engine at idle. Give all four arguments. In rain not more than four stations a run |
 | `tools/sheet.py`, `tools/diff.py` | Contact sheet, image difference |
 
 A headless browser renders at about 1 fps, so fades and countdowns take many real seconds: wait for state, never for time, or step the campaign by hand with `camp().update(1/60)`. `?dev` in the URL turns the loop off. It cannot judge real frame rate, sound or handling feel: say so instead of guessing.
@@ -972,6 +972,8 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 - Use the forecourt's walls through `camp.fuel.near()`, as `camp.hideouts.near()`; both are asked in `drive` and in `shoved`.
 - Something new that lends the player a car must not use fuel: look at `usable()`, asked in `step` of js/fuel-world.js.
 - After a change to power or weight in a car's `stats` run `tools/fuel.mjs`: a tank must last 16 to 48 minutes there.
+- Rain and falling leaves or snow are a field round the camera: what is under a roof is left out in the shader by `SHED` (js/render.js), one roof at a time, the nearest station's. Another open roof must be set there too.
+- `glide` in js/music.js skips a value it has sent before: a knob that is also set by hand (`setValueAtTime`) must be moved by hand every time.
 - A placeholder cars file (cars-stub.js) and districts/stub.js document the interfaces; 2d-prototype/ is the first version, kept for reference.
 
 ## Saving usage

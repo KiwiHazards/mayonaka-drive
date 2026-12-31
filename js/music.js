@@ -1730,6 +1730,100 @@ const Music = (() => {
     };
   }
 
+  /** A petrol pump under its roof (js/fuel-world.js): the motor up in the ceiling, petrol running into the tank, higher as it fills,
+   *  the counter that clicks for each litre, and the nozzle: in, and shut */
+  function pumpRig(b) {
+    const ac = b.ac,
+      { G, F } = b,
+      pan = ac.createStereoPanner(),
+      out = G(1, pan),
+      cab = F('lowpass', 9000, 0.4, out),
+      run = G(0, cab),
+      src = ac.createBufferSource(),
+      hums = [],
+      hum = (type, f, v, cut) => {
+        const o = ac.createOscillator();
+        o.type = type;
+        o.frequency.value = f;
+        o.connect(F('lowpass', cut, 0.6, G(v, run)));
+        o.start();
+        hums.push([o.frequency, f]);
+      },
+      band = (type, f, q, v) => {
+        const x = F(type, f, q, G(v, run));
+        src.connect(x);
+        return x.frequency;
+      };
+    pan.connect(b.road);
+    src.buffer = b.noise;
+    src.loop = true;
+    src.playbackRate.value = 0.71;
+    src.start();
+    hum('triangle', 100, 0.1, 500); // the mains of Tokyo, twice over
+    hum('sawtooth', 148.5, 0.045, 900);
+    hum('sawtooth', 297.8, 0.018, 1500);
+    band('bandpass', 620, 0.8, 0.13);
+    const neck = band('bandpass', 420, 5, 0.42), // the air in the tank
+      neck2 = band('bandpass', 1130, 7, 0.16);
+    // a small hard knock: metal on metal, no chance numbers
+    const knock = b.once((t, f, v, len) => {
+      for (const [k, l] of [
+        [1, 1],
+        [2.76, 0.5],
+        [5.4, 0.22],
+      ]) {
+        const o = b.own(ac.createOscillator()),
+          g = G(0, cab);
+        o.frequency.value = f * k;
+        o.connect(g);
+        g.gain.setValueAtTime(v * l, t);
+        g.gain.exponentialRampToValueAtTime(0.0004, t + len / k ** 0.5);
+        o.start(t);
+        o.stop(t + len + 0.01);
+      }
+    });
+    let was = false,
+      count = 0;
+    return {
+      set(q, t = ac.currentTime) {
+        const to = (a, x, tau) => glide(a, x, t, tau);
+        if (q.on) {
+          to(out.gain, q.vol * (q.inside ? 0.2 : 0.33), 0.08); // beside an engine that idles
+          to(pan.pan, q.pan, 0.1);
+          to(cab.frequency, q.inside ? 1500 : 9000, 0.1);
+          to(neck, 380 + 620 * q.full ** 2, 0.1);
+          to(neck2, 1050 + 1300 * q.full ** 2, 0.1);
+          if (!was) {
+            // the nozzle goes in, the lever is pulled, the motor picks up
+            if (q.litres < 1) {
+              knock(t, 340, 0.2, 0.09);
+              knock(t + 0.13, 910, 0.13, 0.05);
+            }
+            for (const [a, f] of hums) {
+              a.cancelScheduledValues(t);
+              a.setValueAtTime(f * 0.45, t);
+              a.setTargetAtTime(f, t + 0.1, 0.12);
+            }
+            count = Math.floor(q.litres);
+          } else if (Math.floor(q.litres) > count) {
+            count = Math.floor(q.litres);
+            knock(t, count % 10 ? 2350 : 1760, count % 10 ? 0.05 : 0.1, count % 10 ? 0.03 : 0.12); // each tenth rings
+          }
+          to(run.gain, 1, 0.1);
+        } else if (was) {
+          // shut: the lever springs back, the motor runs down
+          to(run.gain, 0, 0.07);
+          for (const [a, f] of hums) a.setTargetAtTime(f * 0.5, t, 0.2);
+          if (!q.hush) {
+            knock(t, 620, 0.24, 0.07);
+            knock(t + 0.24, 300, 0.16, 0.11);
+          }
+        }
+        was = q.on;
+      },
+    };
+  }
+
   /** Water under the wheels (js/splash.js): a deep hiss against the floor, spray over it, and the thump of a wheel going in */
   function waterRig(b) {
     const ac = b.ac,
@@ -2715,6 +2809,14 @@ const Music = (() => {
     (water ||= waterRig(b)).set(q);
     wading = q.on;
   };
+  let petrol,
+    pumping = false;
+  /** Being filled up: {on, vol 0-1, pan, inside, full 0-1, litres so far, hush: put down without a sound, for a menu} */
+  P.pump = q => {
+    if (!b || (!q.on && !pumping)) return;
+    (petrol ||= pumpRig(b)).set(q);
+    pumping = q.on;
+  };
   let treads,
     howling = false;
   /** Locked and spinning wheels and the anti-lock brakes, as js/real-ui.js gives them */
@@ -2873,6 +2975,7 @@ const Music = (() => {
     legendRig,
     wreckRig,
     waterRig,
+    pumpRig,
     tyreRig,
     skidRig,
     sfxPlay,

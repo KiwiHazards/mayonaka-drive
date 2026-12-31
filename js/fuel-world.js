@@ -48,6 +48,7 @@ export function createFuel(E, camp) {
     zone = 0,
     wait = 0, // seconds stood still under the roof
     serving = null, // {P, from, yen, paid, id, said}
+    flows = false, // petrol is running
     done = 0, // seconds since they finished
     id = null, // whose tank `level` is
     level = 1,
@@ -660,6 +661,7 @@ export function createFuel(E, camp) {
       camp.save();
     }
     serving = null;
+    flows = false;
     if (level > F.LOW) warned = 0;
   }
   const walls = b => F.walls(b, by);
@@ -743,6 +745,40 @@ export function createFuel(E, camp) {
           if (d < 170) out.push([d - l.r * 0.9, l, clamp((170 - d) / 40, 0, 1)]);
         }
       }
+    },
+    /** For main.js: no rain or snow falls under the nearest roof (SHED in js/render.js) */
+    shelter(shed, cam) {
+      const o = sets[E.S.di],
+        c = cam.position,
+        box = shed.uShedBox.value;
+      box.w = 0;
+      if (!E.S.camp || !o?.on || (o.w !== E.worlds()[E.S.di] && farOf(E.S.di))) return;
+      const near = o.list.find(k => hypot(k.x - c.x, k.z - c.z) < 45);
+      if (!near) return;
+      shed.uShedIn.value.copy(near.inv);
+      box.set(F.ROOF.x + 0.4, -F.ROOF.to - 0.6, -F.ROOF.from, F.ROOF.high + 0.2);
+    },
+    /** Once a frame: the pump. live: is anybody driving? */
+    sound(live) {
+      const { P } = E;
+      if (!P.pump) return;
+      pump.hush = !live;
+      pump.on = !!(live && serving && flows && !camp.replay.on);
+      if (pump.on) {
+        const b = camp.body,
+          c = E.rig.cam,
+          [x, z] = beside(serving.cap, b.width / 2, serving.flank),
+          m = c.matrixWorld.elements,
+          dx = x - c.position.x,
+          dz = z - c.position.z,
+          far = hypot(dx, dz);
+        pump.full = level;
+        pump.litres = (level - serving.from) * F.tankOf(b.spec);
+        pump.pan = clamp((dx * m[0] + dz * m[2]) / (far + 2.5), -0.8, 0.8);
+        pump.vol = clamp(1.15 - far / 32, 0.25, 1);
+        pump.inside = E.rig.id === 'cockpit' ? 1 : 0;
+      }
+      P.pump(pump);
     },
     /** For Campaign.drive: the walls that count here instead of the road's own, or null */
     near(b = camp.body) {
@@ -895,6 +931,7 @@ export function createFuel(E, camp) {
       if (r.back && tape.level === tape.level) tank(tape.level);
     },
   };
+  const pump = { on: false, full: 0, litres: 0, pan: 0, vol: 0, inside: 0, hush: false }; // what js/music.js `P.pump` is told
   const tape = {
     get level() {
       return level;
@@ -927,6 +964,7 @@ export function createFuel(E, camp) {
       return;
     }
     if (crew?.[0]?.act !== 'pump' && (serving.start += dt) < 5) return; // not before the hose is in
+    flows = true;
     const share = min(dt / F.FILL, 1 - level),
       yen = share * F.tankOf(b.spec) * costHere(serving.P);
     serving.yen += yen;

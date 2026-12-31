@@ -27,7 +27,9 @@ Newest part: lessons and How to play, a clean screen while driving, the race map
 - Saved as `state.cars[id].fuel`, 0 to 999, only when not full. A save from before is full. A sold car takes it along, a new one is full.
 - The full map shows the stations while the rule is on, with chain, prices and "Set destination"; the first row of its list leads to the nearest with one press.
 
-All eight upgrades of docs/tasks/55-real-pack.md are on the main line. Not judged by a person: frame rate, pulling in at the wheel, how long a tank feels (worked out, not driven), a chase past a forecourt, a rewind while filling, snow and films. The pump has no sound of its own, and rain streaks are drawn under the roof too.
+All eight upgrades of docs/tasks/55-real-pack.md are on the main line. Not judged by a person: frame rate, pulling in at the wheel, how long a tank feels (worked out, not driven), a chase past a forecourt, a rewind while filling, snow and films.
+
+Since then: no rain, snow, petals or leaves fall under a station's roof (`shelter` in js/fuel-world.js, `SHED` in js/render.js), and the pump is heard: nozzle, motor, petrol running, a click for each litre, a ring for each tenth, the shut-off (`pumpRig` in js/music.js). Nobody has listened to it.
 
 ## Puddles you can feel (task 56 of the real pack, 31 December 2026)
 - **Puddles (task 56).** 6,876 places of standing water on every road under the sky: in the ruts, at the kerb, wide sheets across a lane, at the foot of downtown's hills and under its railway. None under a roof, on a crossing, on lying snow, on the short ways between two places or on the helix of Daikoku pier. They are always at the same places. Rain fills them in about half a minute, they dry in about three minutes, and a rainy event or night that is put on at once has them at once.

@@ -406,6 +406,7 @@ export class Campaign {
     this.E.P.wreck?.(0, { on: false });
     this.E.P.wreck?.(1, { on: false });
     this.E.P.real?.({ on: false });
+    this.E.P.pump?.({ on: false, hush: true });
   }
   /** Seat the player in the chosen car with its parts and paint */
   /** back: your own again after another's (js/jumpin-ui.js), which nothing else may cut short */
