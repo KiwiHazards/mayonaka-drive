@@ -117,6 +117,11 @@ The owner's word: "add damage to the bosses as well". It replaces "bosses cannot
   40 s and does not go back. How long a driver by ear needs is as before. `tools/legend.mjs` with other seeds than 1 can fail
   "found in under eight minutes" by chance, on older builds too. Not judged by hand. In `main` since 31 December 2026.
 
+## Wrecked means finished (31 December 2026)
+The owner's words: "when it says im wrecked i can still move often". A wreck had no gas, but holding the brake put reverse in (27 km/h), a finished event drove it on by itself, and after a battle it limped on.
+Now a wreck has no engine at all: it grinds to a halt, hardly steers, and stays there until the event ends or the truck comes, after a battle too. The engine falls silent. The truck's card is called "Towed in", because the car runs again there.
+Before that point the game never says wrecked: "Your car only limps now". `page/ownharm.js` holds gas, nitro and brake on a wreck in free roam, an event and a battle.
+
 ## A damaged car goes wrong like a real one (31 December 2026)
 The owner's words: "get the damage more advanced maybe steering n more realistic things" and "some things shouldn't be completely lethal but rather other issues to the car wtv is realistic".
 - **Your car limps on.** A finished engine or frame, or tyres gone, no longer end the drive. Only another heavy crash (about 12 m/s into a wall) into an engine or frame that is already finished does. Spikes and engine locks never do. Police and rivals are as before.
