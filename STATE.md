@@ -59,6 +59,15 @@ At 9 m/s2 in a bend and 9.5 m/s2 of braking (degrees; seconds until still):
 | Tengu | 1.6 | 1.0 | 0.6 | 0.5, 0.4, 0.1 |
 Not judged by a person: how it feels, on a real screen or over a long drive in the seat. Frame times not measured. Not driven: the pass, the car park, the big map.
 
+## Bosses can be wrecked (31 December 2026)
+The owner's word: "add damage to the bosses as well". It replaces "bosses cannot be damaged" further down.
+- Gen, Kaoru, Emi, Tetsuya and Sayo take damage in races, highway battles, their duels (the finale too), rematches and races for pink slips. Damage slows them.
+- **Tougher**: nine shoves into a wall or a car, an ordinary racer takes five (`BOSS` in js/harm.js, 0.3 of a blow). A shoved boss keeps hold of the car: no spin, no fans, no slow shot.
+- **A wrecked boss is a win**, at once in a duel. It gives no dawn time, because nobody was outrun. The event card of a boss duel says so.
+- **As before, no damage**: ordinary duels, pink slips and rematches against anybody else, drag races, tandems, and the two whose races are about something else (who learns you, the keeper).
+- **Guesses, not judged by the owner**: nine shoves, that a wreck wins, that they never spin, and who stays protected.
+- Checked: tools/harm.mjs, tools/takedown.mjs, page/bosses.js, page/takedown.js (rules, duels). `page/duel.js PART=rules` fails for kuro6 and asakusa2, as it did before. Not driven: a whole boss duel by the automatic driver, rewind.
+
 ## Follow the sound: a night that seemed never to end (reported by the owner)
 - The bar counted seconds in earshot and stood at 95 % after about half a minute, while the way to the shutter takes one and a half to
   five minutes. From 120 m behind the car stood and waited, still saying "Stay with it": followed like that a night never ended.

@@ -7,7 +7,7 @@
 import { clamp } from './kit.js';
 import { DOWN, WALL, SWAP, crossAt } from './net.js';
 import { EVENTS } from './career.js';
-import { whole, health, force, strike, cool, SLAM, STOUT } from './harm.js';
+import { whole, health, force, strike, cool, SLAM, STOUT, BOSS } from './harm.js';
 
 export const PUSH = 2, // seconds a push counts
   OUT = 3.5, // seconds a rival is out
@@ -30,7 +30,8 @@ export const PUSH = 2, // seconds a push counts
   TOWED = 420; // metres from you, and it is taken away
 
 /** Bosses never crash, here or in any race or battle they turn up in */
-export const BOSSES = new Set([...EVENTS.filter(e => e.boss).flatMap(e => e.rivals || []), 'shadow', 'onda']); // and who learns you, and the keeper
+export const BOSSES = new Set([...EVENTS.filter(e => e.boss).flatMap(e => e.rivals || []), 'shadow', 'onda']), // and who learns you, and the keeper
+  SAFE = new Set(['shadow', 'onda']); // these two alone are never damaged: their races are about something else
 export const fans = chapter => 30 + 10 * clamp(chapter | 0, 1, 5);
 
 /**
@@ -152,9 +153,18 @@ export class Takedown {
   }
 
   // ---------- damage ----------
-  /** May this one be damaged at all in this event? Not a boss, and nobody where a car or a word is at stake */
+  /** May this one be damaged at all in this event? A boss anywhere but in a drag race and a tandem, the others not in duels, rematches and races
+   *  for pink slips */
   mortal(r, ev = this.camp.ev) {
-    return !BOSSES.has(r.r.id) && !(ev && (ev.slip || ev.mail || ev.lead || ev.drag || (ev.type !== 'race' && ev.duty !== 'join')));
+    if (SAFE.has(r.r.id)) return false;
+    if (!ev) return true;
+    if (ev.lead || ev.drag) return false;
+    if (BOSSES.has(r.r.id) && ev.type === 'duel') return true;
+    return (ev.type === 'race' || ev.duty === 'join') && (BOSSES.has(r.r.id) || !(ev.slip || ev.mail));
+  }
+  /** How much of a blow gets through to him */
+  tough(r) {
+    return this.camp.hot?.bite ?? (BOSSES.has(r.r.id) ? BOSS : STOUT);
   }
   /** A new race or battle: a whole car, or null for one that nothing hurts */
   ready(r, ev) {
@@ -191,23 +201,13 @@ export class Takedown {
   }
 
   // ---------- who can ----------
-  /** May this rival be taken down now? */
+  /** May this rival be pushed, and the push count? A boss is worn down by it but keeps hold of his car: `down` */
   counts(r) {
     const c = this.camp,
       ev = c.ev,
       now = c.battle.now;
-    if (BOSSES.has(r.r.id)) return false;
     if (now) return now.phase === 'run' && now.r === r;
-    return (
-      c.mode === 'run' &&
-      (ev?.type === 'race' || ev?.duty === 'join') &&
-      !ev.slip &&
-      !ev.mail &&
-      !ev.lead &&
-      !ev.drag &&
-      !r.done &&
-      !r.nicked
-    );
+    return c.mode === 'run' && !!ev && this.mortal(r, ev) && !r.done && !r.nicked;
   }
   get police() {
     return this.camp.mode === 'run' && this.camp.ev?.type === 'shake';
@@ -234,7 +234,7 @@ export class Takedown {
       co = Math.cos(psi),
       si = Math.sin(psi);
     if (this.camp.hot?.bite || yours)
-      this.dent(r, force(hit, 'player', this.camp.hot?.bite ?? STOUT), -(ds * co + dl * si) / r.len, (ds * si - dl * co) / r.wid);
+      this.dent(r, force(hit, 'player', this.tough(r)), -(ds * co + dl * si) / r.len, (ds * si - dl * co) / r.wid);
     if (!p || r.nicked) return;
     // round a corner downtown both cars are moving across the road and everybody's wheel is over: no side push there
     const cr = this.camp.cr;
@@ -250,14 +250,16 @@ export class Takedown {
   down(r) {
     if (!(r.push > 0) || r.down > -GUARD || !this.counts(r)) return;
     r.push = 0;
+    // into what he was pushed towards, with that side; from behind, with the nose
+    const slam = () => this.dent(r, SLAM * this.tough(r), r.shove ? 0.3 : 1, r.shove ? Math.sign(r.shove) : 0);
+    if (BOSSES.has(r.r.id)) return slam();
     r.down = OUT;
     r.spin = r.shove < 0 || (!r.shove && r.lat < 0) ? -1 : 1;
     r.wary = 1;
     r.stun = 0;
     r.sore = OUT + 2; // traffic stops for him
     r.crashes = (r.crashes || 0) + 1;
-    // into what he was pushed towards, with that side; from behind, with the nose
-    this.dent(r, SLAM * (this.camp.hot?.bite ?? STOUT), r.shove ? 0.3 : 1, r.shove ? Math.sign(r.shove) : 0);
+    slam();
     this.won(this.camp.rivals.indexOf(r), 'Takedown', this.camp.ev?.chapter ?? this.camp.career.chapter());
   }
   /** The player has driven into police car h (pursuit.js) */
