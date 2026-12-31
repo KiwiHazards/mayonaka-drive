@@ -16,6 +16,26 @@ Newest part: lessons and How to play, a clean screen while driving, the race map
 
 
 
+## Bodies on their springs (task 57 of the real pack, 31 December 2026)
+Asked for by the owner with seven other realistic upgrades (docs/tasks/55-real-pack.md), with few tests on purpose.
+In the campaign, always on, looks only: the physics are bit for bit as before and casual mode is as before to the pixel. Every car has its own springs, dampers and roll bars from its record, its weight, its height, the setup sheet and its suspension parts (js/sway.js).
+- Your car and a borrowed one: lean, dive, squat, rebound; sinking as it lands, wheels that hang down before they leave the road; waves in the road, expansion joints on the expressways, the rails in the Tama valley, blows from walls, a nudge at each change of gear, the engine rocking it at a stand, a tremble from a bent wheel (`harm.jerk`).
+- Wheels stay on the road: the body is lifted before a wing would touch a tyre.
+- Headlamp beams, cabin camera and mirrors go with it. The view takes 0.4 of it, so that a long drive from the seat stays calm.
+- Rivals, police, runaways, slip road cars and traffic within 95 m have a cheap version, worked out from how they move on the screen. Films show it with nothing more on their tape than your own body's height.
+
+At 9 m/s2 in a bend and 9.5 m/s2 of braking (degrees; seconds until still):
+
+| Car | lean | dive | still | with race coilovers |
+|---|---|---|---|---|
+| Hakobi | 6.3 | 3.7 | 0.9 | 3.4, 1.8, 0.4 |
+| Royale | 6.2 | 2.9 | 1.0 | 2.5, 1.3, 0.4 |
+| Yadokari | 5.9 | 2.6 | 0.8 | 2.4, 1.1, 0.3 |
+| Mame | 4.9 | 2.5 | 0.7 | 1.8, 1.1, 0.2 |
+| Gekko | 2.1 | 1.3 | 0.7 | 0.7, 0.5, 0.2 |
+| Tengu | 1.6 | 1.0 | 0.6 | 0.5, 0.4, 0.1 |
+Not judged by a person: how it feels, on a real screen or over a long drive in the seat. Frame times not measured. Not driven: the pass, the car park, the big map.
+
 ## Follow the sound: a night that seemed never to end (reported by the owner)
 - The bar counted seconds in earshot and stood at 95 % after about half a minute, while the way to the shutter takes one and a half to
   five minutes. From 120 m behind the car stood and waited, still saying "Stay with it": followed like that a night never ended.
