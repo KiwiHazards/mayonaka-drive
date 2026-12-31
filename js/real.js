@@ -13,9 +13,9 @@ export class Real {
   }
   /** A car that has stood: cold tyres, cold brakes */
   reset() {}
-  /** What the driver has chosen: 'both', 'abs' or 'none' */
-  aids(set) {
-    this.abs = set !== 'none';
-    this.tc = set === 'both';
+  /** What the driver has chosen: anti-lock brakes, traction control */
+  aids(abs, tc) {
+    this.abs = abs;
+    this.tc = tc;
   }
 }

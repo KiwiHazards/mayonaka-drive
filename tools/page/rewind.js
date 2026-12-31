@@ -170,6 +170,18 @@ const SCEN = {
       h.nos = Math.sin(t * 0.5) > 0;
     },
   },
+  // the same with a car that is falling apart: loose steering, hot brakes, a misfire, leaks (js/harm.js `live`)
+  battered: {
+    setup: () => {
+      SCEN.rough.setup();
+      Object.assign(C.harm, { engine: 0.7, frame: 0.5, fl: 0.6, fr: 0.3, brakes: 0.8, steering: 0.9, gearbox: 0.7, cooler: 0.6, front: 0.8 });
+    },
+    pilot: () => {
+      SCEN.rough.pilot();
+      h.brake = Math.sin(C.rewind.clock * 1.3) > 0.6;
+    },
+    must: () => C.harm.trip > 1 || 'no damage was felt',
+  },
   // past the slip roads: cars leave the traffic for them and come back from them all the time
   ramps: {
     setup: () => {

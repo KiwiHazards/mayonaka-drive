@@ -132,11 +132,15 @@ const GUIDE = [
       ],
       [
         'More that can go',
-        'A holed radiator runs hot: ease off the gas to cool it. A bad gearbox changes slowly and loses top gear. Brakes and steering go weak.',
+        'A holed radiator runs hot: ease off the gas to cool it. A bad gearbox changes slowly, slips and loses top gear. Bad brakes get hot: brake earlier and shorter.',
+      ],
+      [
+        'It gets worse',
+        'Bent steering is loose and sits crooked, a bent wheel shakes at speed. A torn tyre goes flat and a hurt engine loses oil while you drive on, until it is repaired.',
       ],
       [
         'A wreck',
-        'Lose the engine, the frame or two wheels and an event is over, with no place. In free roam a truck takes the car to the nearest mechanic.',
+        'A badly hurt car limps on. Only another heavy crash into a finished engine or frame ends it: an event is over, with no place, and in free roam a truck takes the car to the nearest mechanic.',
       ],
       [
         'Repairs',
