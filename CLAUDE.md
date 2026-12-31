@@ -120,6 +120,8 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/page/miniradio.js PART=look` or `race` | The small radio: beside the minimap at every size, names fit; its keys in the middle of a race with gas and nitro held, what plays after a restart, that it leaves by itself |
 | `tools/band.mjs [OLD_DIR] [TABLE=1]`, `tools/page/band.js PART=record\|sound\|rules`, `tools/bandscenes.js` | The band that follows your driving: which parts play over made-up and recorded drives, four bars, solo notes, on the beat, unchanged without it (Node, exits with 1); recording a drive into tools/banddrive.json, sound files of Sodium Lamp Avenue, the switches and fans in the game |
 | `node --import ./tools/reads.mjs tools/taxi.mjs` | Listens in on another Node test and checks that each save it makes can be read back whole. Run it over a few tests after adding a field to the save: js/sync.js leaves a save alone that this copy would cut down |
+| `tools/harm.mjs` (`SHOW=1`) | Damage per part: where a blow goes, how many it takes, what it does to the car, random blows, the tape (Node, exits with 1) |
+| `tools/page/ownharm.js` | Your own car's damage in the game: struck, kept, whole again at events and the garage, nothing in a borrowed car, the drive unchanged |
 | `tools/takedown.mjs`, `tools/page/takedown.js PART=rules\|duels\|races\|shots COUNT=50 WHO=push\|clean` | Takedowns: what counts as a push, the slow shot's rules, who can be taken down (Node, exits with 1); in the game: rules and rewind, forced pushes in duels, 50 races by the automatic driver, pictures |
 | `tools/stamps.mjs`, `tools/page/stamps.js` | The stamp book: every stamp reachable and none from an empty save, pay once, broken saves (Node, exits with 1); in the game: the line on the road, the book by keyboard, stills and a sheet of all seals (also with `TOUCH=1` at both phone sizes) |
 | `tools/cats.mjs`, `tools/page/cats.js PART=clear\|reach\|flow\|shots ONLY=` | Lucky cats: places against the roads and all that stands there, pay, saves (Node, exits with 1); in the game: nothing inside a cat and each seen from the road, every one driven to from 100 m, the paw, the line, the gold cat, stills |
@@ -170,6 +172,7 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/downhills.mjs` (`TABLE=1`) | Hills downtown: crossings level and at one height, tunnels, railway, slip roads, the ground between the streets, every crest at 100 to 260 km/h with every car, three step sizes, a slide over a crest (Node, exits with 1) |
 | `tools/page/downhills.js PART=ride\|cost\|shots ONLY=all SEED=1` | The hills in the game. ride: every hill both ways at 60, 145 and 200 km/h, place, air, cameras and traffic against the ground. cost: draw calls and triangles along them. shots: 35 stills by name (`ONLY=05-side+34-autumn`; also `TOUCH=1 W=390 H=844`). Give all three arguments every time |
 | `tools/page/rewind.js PART=exact ONLY=hill` | Now also: a rewind over a crest, in the air |
+| `tools/damagechart.mjs`, `tools/page/damagechart.js WHAT=rules\|shots\|sheet` | The damage chart. Node: levels, every part of every car drawn inside its picture (exits with 1). In the game, with made-up damage: whom it is about, stills of seven states (also `TOUCH=1 W=390 H=844`), every car on one sheet (`DPR=2` for sharp pictures). `tools/page/overlap.js PART=hud ONLY=damage`: nothing under it |
 | `tools/page/asakusa.js PART=way\|drive\|memory\|events\|card\|shots SPEED=20 TIMES=5 ONLY= SEED=1 CARS=stick\|keys NIGHT=0\|1` | Asakusa in the game: in by its slip road and out by both tunnels TIMES times, its neighbours' tunnels, the way in and the ends shut in an event; the whole road both ways in traffic, cameras, draw calls and triangles; what stays on the card, by name; its six events and two traps driven; the name card; stills (`ONLY=07-,14-`, five letters or more; `NIGHT=1`: the paper lanterns; also `TOUCH=1 W=390 H=844`). Give all the arguments every time |
 | `tools/page/barriers.js WHERE=far DIS=13 OLD=0` | Any road of the big map from wall to wall up to 2 m high. `WHERE=ramps DIS=13`: Asakusa's end of its slip road, `DIS=3` the other end |
 | `tools/places.mjs`, `tools/ramps.mjs`, `tools/net.mjs`, `tools/mix.mjs`, `tools/page/frames.js LEGS=asakusa+asakusa-home` | Now also: Asakusa's length, bends, bridges over the river, ways there, a year of lantern nights; its slip road off a street; its scooters; its two stretches |
@@ -234,7 +237,7 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 | js/blackout.js | Power cuts and the headlamp switch: `camp.blackout`. `cut`, `restore`, `power(x, z)` (the same sum as `power()` in kit.js, uniform `uOut`), `shows` how far off the police see you, `eyes` and `search` for police in the dark. Balance: `HIDE`. A light with its own supply (cars, signals, bay) needs `own: true` in its material |
 | js/toolbox.js, js/tools.js | Hot pursuit tools. Data, prices, shelf, save (Node too); using them: `camp.tools`, `use(id, by)`, `legal` says where they may work. Bought in js/bar.js |
 | js/heli.js | The police helicopter and its lamp: `camp.heli`, `call(who, seconds)`, `lit` |
-| js/patrol.js | Night patrols (events of type `patrol`): a `Job` with its own rule, the police car you drive (`UNITS`), the runaways (`RUNNERS`, `NERVE`), road blocks. Its cars are `Runner`s of jobs.js |
+| js/patrol.js | Night patrols (events of type `patrol`): a `Job` with its own rule, the police car you drive (`UNITS`), the runaways (`RUNNERS`, `HOLD`: how long boxed in until one gives up), road blocks. Its cars are `Runner`s of jobs.js |
 | js/pursuit.js | `Chaser`: a car that hunts the player on any road, knows nothing about police. `hunt` steps them all, `carry` takes them through tunnels |
 | js/squad.js, js/squad-fast.js | Police car models: patrol car, interceptor; Pursuit Special, unmarked car, the ram bar |
 | js/force.js, js/force-ui.js | The police garage (`state.force`): which police car you take on night patrols and its upgrades, pure (Node); the row on a patrol's card and the screen `force` |
@@ -318,6 +321,7 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 | js/myths.js, js/mythcars.js, js/myths-ui.js | The three cars nobody sells (YY, ZZ): data, trials, rating and modifications (no DOM); bodies and `KIT`; the Legends and Extreme mods screens |
 | js/finds-world.js, js/finds-look.js, js/finds-ui.js, finds.css | Their places at the kerb and the reveal; the dust, rust, primer and interior light on the car; rumour card, Rumours page, restoring rows in the garage |
 | js/stash.js, js/stash-world.js, js/stash-ui.js | Hidden parts that are not road legal: data, levels and rules; the props with a red lantern; the card, Rumours rows and Back room screen. Fitted parts are `state.cars[id].mods`, found ones `state.stash`; both only exist once there is something in them |
+| js/harm.js | Damage of police cars, runaways and rivals, pure (Node): `PARTS`, `whole`, `health`, `strike` (a blow and where), `wear` (a part by itself), `settle` (what it does to the car), `bruise`, `sap` (your own car, `camp.harm`: shown only), `keep` (Rewind's tape). The balance is at the top |
 | js/takedown.js | Takedowns: the push, the spin, fans and nitro, the slow shot and its camera. `camp.takedown` |
 | js/clash.js | Rivals on the loop hitting traffic and each other, and what it does to the driver |
 | js/stamps.js, js/stamps-ui.js, stamps.css | The stamp book: the sixty rules, pages, pay and save (pure, Node); seals, the screen, and `camp.stamps`, the line on the road |
@@ -386,7 +390,7 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 | js/districts/shonan-land.js | Shore and hills as cross-sections, surf, open sea, island, lighthouse, the sky of the place (`buildSky`), plants, far lights (`stars`) |
 | js/districts/shonan.js | What stands along it, each piece a generator that builds a little a frame: railway, halts, houses, diner, harbour, hotel, bridge, inns, lookout, closed mountain road, the moving train |
 | js/patrol.js | Now also `LONER`, `CALL`, `JOIN`: the rules of an event's `duty`; `dress` puts you into the police car; `FINE`: seconds for a touch |
-| js/patrolrace.js | `Raid`: a pursuit race with you in the police car (a `HotRace` with other rules): who races (`RACERS`), nerve, stopping, the extra road block you call, the words |
+| js/patrolrace.js | `Raid`: a pursuit race with you in the police car (a `HotRace` with other rules): who races (`RACERS`), stopping, the extra road block you call, the words |
 | js/siren.js | Who has a siren on (`listen`, once a step) and what a car of the traffic does about it (`giveWay`, `crossing`). Asked by js/campaign.js and js/city.js |
 | js/force.js | Now also the rank: `RANKS`, `POINTS`, `rank`, `TOOL_AT`, `brings`; `better(tool, state, rank, id)` |
 | js/kurokami.js | Mt Kurokami as data and maths (Node too): its line, height, `PLACE` (where everything stands), snow (`road.snow`, `drift`), the way in (`WAYIN`), `COAST` for the later join |
@@ -408,6 +412,8 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 | js/turnoff.js | Now also `round` (radius of the corners), `level` (metres level before the climb), `flip` (metres grow towards the mouth), `swing` (chase and far camera may stand over the mouth); `across`, `place`, `reach`, `frame`, `clear`, `bars` |
 | js/mason.js | `Mason` and `Yard`: a `Mesher` and `Chunks` (js/kit.js) for places built while driving, straight into typed arrays that are used again; `Sheet`: the same for land and stone walls; `tidy`. All far places use them; the city still uses `Mesher` |
 | js/districts/ramps.js | Now also `carving` and `hollowing`: `carve` and `hollow` a little at a time (generators) |
+| js/damagechart.js, damagechart.css | The damage charts: `createDamage` (`camp.damage`: whom they are about, reads `harm` only; `HOLD`: how long they stay), `createDamageChart` (`.hud-harm`, your own car `.hud-harm.own`), `createHealthBars` (the small bars over the cars) |
+| js/damageplan.js | Its drawing and numbers, pure (Node): `PARTS`, `level`, `health`, `drawing` (paths of a car from above by part), the police cars' plans |
 | js/hills.js | Downtown's hills as data and maths (Node too): `HILLS` (knots per street), `hill(x, z)` the ground anywhere in the city, `stand(g, x, z, h)` a car on it, `bumpy`, `level` (builds the city as if it were flat), `Crest` (`camp.crest`: a car that leaves the road) |
 | js/districts/grid.js | Now also `Lifted`, the `Mesher` of downtown: a house stands level, what stands out from it below 2.6 m follows the slope, the street layer (`soft`) follows it point by point |
 | js/asakusa.js | Asakusa as data and maths (Node too): its line, height and width, `PLACE` (where everything stands), the river (`riverAt`, `RIVER`, `WATER`), `SITE` (the slip road from Harumi-dori), `lanternNight` |
@@ -714,6 +720,13 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 - `u.duty` on a police unit: a car with one (`head`, `roll`, `corner`, `leave`, `gone`) is told what to do by js/tactics.js and left out of `command`, of boxing and of "stopped". A loop over the units that gives orders must skip it.
 - `order.mode = 'lane'` (js/pursuit.js) keeps a car to `lat` in direction `dir` with no target; `bold` makes it blind to its own colleagues, or the heavy unit would brake for the cars that follow you.
 - `frail` on a Chaser: any knock at all puts it out, before js/takedown.js hears of it. `slim` lets it ride at 3.75, between two lanes. `tough` is how much a blow hurts.
+- `h.harm` (every Chaser, `r.harm` on a rival) is the only record of damage: `hurt`, `nerve` and `shock` are gone. On a rival it is null when nothing may hurt him (`mortal` in js/takedown.js): ask before reading it.
+- `tough` multiplies a blow: 0.3 lets a third through, 0 makes a car armoured. A patrol's `grit` is the same number. `quarry` is how hard your car hits somebody you hunt.
+- `knock(v, by, f, r)` wants to know where on the car: 1 forward is its nose, 1 right its right door. Without it the nose takes it.
+- Damage by a tool goes through `wear`, never straight into a part, or nobody notices that the car is finished.
+- `camp.harm` is only a record: nothing of the drive may read it. There `hit` counts the blows your own car takes.
+- `harm.hit` counts the player's blows and may go back with a rewind or a new start: compare for a change, not for more.
+- After a change to PER, SHRUG, SLAM or a `grit` run `page/patrol.js PART=drive` (`GRIT=0.8` tries another) and `page/police.js WHAT=chase` with 36 or more a side.
 - The glare of the heavy unit is a mesh of its own (`shine` in js/squad-heavy.js) and asks in `onBeforeRender` whether the camera stands in front: drawn from behind it lies over the whole view of whoever drives the car on a night patrol.
 - The wheels of the bike are four instances for two wheels, back to back, because a wheel has its hub cap on one side only.
 - `tactics.lamp`, not `heli.lit`, says whether the helicopter may lay a strip: its light trails a car by speed / 4.5 metres and `lit` ends at 8.5.
@@ -842,6 +855,7 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 - A card there has a canvas that moves into the next card drawn: it takes no pointer, or a click would lose the focus and Enter the car.
 - The beams and glare of police cars (renderOrder 2) are hidden in the police garage: from near they lie over the whole picture.
 - `Workshop.enter` is split into `arrive` and `night`, because the depot uses both: a change there moves both places. A test that shuts the menu by `M.close()` must call `C.depot.leave()`.
+- A new police car needs a row in `POLICE` (js/damageplan.js), or the damage chart draws a plain car of its size. Cars that can be bought get theirs from `planOf` in js/fleet.js.
 - The roads `asakusa`, `asakusa-in-c`, `asakusa-in-h` are the last three. The next place goes behind them.
 - `X.out` marks a slip road that leaves the end of a street downtown for another place (`p.street`). It is one road in RAMPS with both ends, and has no `far`: code that looks for far slip roads by `far` alone misses it.
 - What hangs over a street needs 2 m of room up to the kerb: `T.tree(..., up)` lifts a crown. `barriers.js WHERE=far` says so.

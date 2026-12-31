@@ -572,7 +572,7 @@ if (what === 'notice') {
             v = Math.min(v, b.speed);
             return false;
           }
-          if (on && word('LOG', 0)) out.push(`end: ${P.units.filter(u => u.busy).map(u => `${u.kind} ${u.h.on} out ${u.h.out} spun ${u.h.spun.toFixed(1)} s ${u.h.s.toFixed(0)} l ${u.h.lat.toFixed(1)} hurt ${u.h.hurt.toFixed(0)}`)} dir ${P.T.dir}`);
+          if (on && word('LOG', 0)) out.push(`end: ${P.units.filter(u => u.busy).map(u => `${u.kind} ${u.h.on} out ${u.h.out} spun ${u.h.spun.toFixed(1)} s ${u.h.s.toFixed(0)} l ${u.h.lat.toFixed(1)} frame ${u.h.harm.frame.toFixed(2)} engine ${u.h.harm.engine.toFixed(2)}`)} dir ${P.T.dir}`);
           return on;
         });
         least = Math.min(least, v);

@@ -96,9 +96,15 @@ if (PART_ === 'flow') {
   C.read();
   T.shoved(h, 4);
   ok(h.tdT > 0, 'a shove with the wheel held into it counts in free roam');
-  h.knock(5, 'wall');
+  h.knock(5, 'wall', 0.2, 1);
+  ok(!h.out && h.harm.right > 0.8 && h.harm.hit === 1, 'into the wall within two seconds: badly damaged, still there', JSON.stringify(h.harm));
+  step(0.6);
+  move(h, b.s + 0.5, b.lat - 2.4, b.speed, 0);
+  C.read();
+  T.shoved(h, 4);
+  h.knock(5, 'wall', 0.2, 1);
   C.read = steerIn;
-  ok(h.out && h.tdOut, 'into the wall within two seconds: it is out');
+  ok(h.out && h.tdOut, 'and a second time: it is out');
   step(0.2);
   ok(log.some(l => l[0] === 'out' && l[1] === h && l[2] === 'push'), 'and the wire says so: ' + kinds());
   ok(P.points >= pts + 14, `heat rises for it: ${pts.toFixed(0)} to ${P.points.toFixed(0)} points`);
@@ -116,7 +122,8 @@ if (PART_ === 'flow') {
   }
   ok(dark && lit > 0.3, `half its bar is dark and the other half still turns (${lit.toFixed(2)})`);
   ok(shot && slow, 'the slow shot ran, at a third of the speed');
-  ok(u.busy && h.out && h.speed < 1, `it stands where it stopped, ${h.gap.toFixed(0)} m back`);
+  for (let i = 0; i < 30 && h.speed >= 1; i++) step(0.1); // a wreck rolls out
+  ok(u.busy && h.out && h.speed < 1, `it stands where it stopped, ${h.gap.toFixed(0)} m back, ${h.speed.toFixed(1)} m/s`);
   ok(JSON.stringify(P.spec(0)) === spec0, 'the cars that come later are no slower');
   ok(log.filter(l => l[0] === 'out').length === 1, 'told once');
   // ---- reduced motion: no slow shot
@@ -324,7 +331,7 @@ if (PART_ === 'shots') {
   step(0.5);
   const u = busy()[0];
   move(u.h, b.s + 15, 4.6, 12, 0.5);
-  u.h.tdOut = u.h.out = true;
+  u.h.tdOut = u.h.out = u.h.harm.out = true;
   C.takedown.shots = false;
   let best = 0;
   for (let i = 0; i < 60; i++) {

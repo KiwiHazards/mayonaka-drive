@@ -41,9 +41,11 @@ import { createDawnNote } from './dawn-ui.js';
 import { createNightly } from './nightly-ui.js';
 import { createStampLine } from './stamps-ui.js';
 import { createChase } from './chase-ui.js';
+import { createDamage } from './damagechart.js';
 import { createPlaceCard } from './placecard.js';
 import { knock, hurt } from './clash.js';
 import { Takedown, limp } from './takedown.js';
+import { whole, bruise, cool } from './harm.js';
 import { Nights } from './nights.js';
 import { Blackout } from './blackout.js';
 import { Ending } from './ending.js';
@@ -178,6 +180,8 @@ export class Campaign {
     this.jump = createJumpin(E, this); // jump into traffic (js/jumpin-ui.js)
     this.tdrive = createTestDrive(E, this); // a car from the dealer for ninety seconds (js/testdrive.js)
     this.school = createSchool(E, this); // licence tests (js/school-ui.js)
+    this.harm = whole(); // your own car's damage, part by part (js/harm.js). Only shown: nothing of the drive reads it
+    this.harmed = ''; // whose it is
     this.tale = new history.Drive(); // what this drive will put in the car's book, see js/history.js
     globalThis.addEventListener?.('pagehide', () => this.written() && this.E.flush?.());
     this.dawnNote = createDawnNote(this); // dawn times are open (dawn-ui.js)
@@ -213,6 +217,7 @@ export class Campaign {
     this.replay = new Replay(this); // film replays of an event, see js/replay.js
     this.takedown = new Takedown(this); // rivals pushed into traffic or a wall, see js/takedown.js
     this.mix = new Mix(E, this); // night buses, lorries and scooters among the traffic (js/mix.js)
+    this.damage = createDamage(this); // whom the damage chart is about
     this.groove = createGroove(this); // the band follows your driving (js/bandleader.js)
   }
   get on() {
@@ -350,6 +355,8 @@ export class Campaign {
       h = this.E.useCar(id, c.state.cars[id].look || {}, c.worn(id)),
       b = this.body,
       v = b.u;
+    if (id !== this.harmed) whole(this.harm); // another car
+    this.harmed = id;
     const [length, width, off] = HULL[id];
     b.set(this.legend.seat(id, c.spec(id)), width, length);
     b.off = off;
@@ -450,6 +457,7 @@ export class Campaign {
     this.stop = null;
     this.clearRivals();
     this.police.clear();
+    if (this.ev) whole(this.harm); // what an event did stays there
     this.ev = null;
     this.shut(null);
     this.finish = null;
@@ -517,6 +525,7 @@ export class Campaign {
     this.replay.reset();
     this.slideboost.reset();
     this.takedown.reset();
+    whole(this.harm); // every event with a sound car
     this.shadow.begin(ev);
     this.nights.start(ev);
     this.ev = ev;
@@ -679,6 +688,7 @@ export class Campaign {
     });
     if (ev.di === PASS || (ev.type === 'duel' && duelRoad(ev.di) && ev.far)) passRival(this.rivals[this.rivals.length - 1], ev, this.wet);
     if (ev.shadow) this.shadow.ready(this.rivals[this.rivals.length - 1]);
+    this.takedown.ready(this.rivals[this.rivals.length - 1], ev.type ? ev : null);
   }
   /** The drive so far goes into the car's book: only at an end, so a rewind never has to take a page back */
   written() {
@@ -882,6 +892,7 @@ export class Campaign {
       (this.ride ||= new Ride()).step(dt, this, input, env, S); // Gen's night, when he has been hired
     }
     if (!hold) this.slideboost.step(dt, input, b);
+    cool(this.harm, dt);
     if (b.hit) this.crash(b.hit.v, b.hit.side, 'wall', b.hit.z);
     this.swap();
     this.sync(dt);
@@ -1302,6 +1313,9 @@ export class Campaign {
     this.rewind.crashed(v);
     if (v > 1.2) this.slideboost.lose();
     this.takedown.crashed(v);
+    // where: z is metres behind the middle. A wall says how far round the car it was, another car only which side
+    const ahead = clamp((-2 * z) / b.length, -1, 1);
+    bruise(this.harm, v, ahead, side * (what === 'wall' ? Math.sqrt(1 - ahead * ahead) : 0.85));
     if (what === 'wall') this.job?.scraped?.(v);
     if (!this.job?.patrol) this.tale.crash(v, what, side, z, this.road);
     if (v > 1.2) {
@@ -1364,10 +1378,10 @@ export class Campaign {
     if (this.jump.ghost) return 0; // nobody is in the car
     const b = this.body,
       // as they were before the blow: whose push was it?
-      was = who && [b.along(), b.across(), o.v, o.vl, o.s - b.s, o.lat - b.lat],
+      was = who && [b.along(), b.across(), o.v, o.vl, o.s - b.s, o.lat - b.lat, o.psi || 0],
       hit = collide(b, o, dt);
     if (!hit) return 0;
-    if (was && hit.v > 0.8) this.takedown.touched(who, ...was);
+    if (was && hit.v > 0.8) this.takedown.touched(who, ...was, hit.v);
     if (hit.v > 0.8) this.crash(hit.v, hit.side, 'car', hit.z);
     this.hitCar = Math.max(this.hitCar || 0, hit.v);
     this.job?.touched?.(hit.v, who || null);
@@ -1466,10 +1480,8 @@ export class Campaign {
         const gap = (s - t.s) * dir;
         if (lat * t.lane > 0 && gap > -8 && gap < 45) aside = Math.max(aside, Math.abs(t.lane) > 4 ? 1.2 : 0.25);
       };
-      if (this.hot) {
-        want = Math.min(want, this.hot.held(t));
-        for (const r of this.rivals) if (r.kerbed) past(this.local(r.g), r.lat);
-      }
+      if (this.hot) want = Math.min(want, this.hot.held(t));
+      for (const r of this.rivals) if (r.kerbed) past(this.local(r.g), r.lat); // pulled over, or wrecked
       for (const r of this.rivals) if (!r.kerbed && (r.v > 8 || r.sore > 0)) look(this.local(r.g), r.lat, r.v, r.len);
       for (const o of this.ramps.kerb()) look(o.s, o.lat, o.v, o.len); // those leaving by a slip road, or coming in from one
       const fallen = this.hideouts?.slot(t); // something lies across a side of the road: one line past it
@@ -1639,7 +1651,8 @@ export class Campaign {
         if (this.hot) {
           this.hot.look(see, r);
           want = this.hot.pace(r, want, dt); // road blocks, soft tyres, or out of the race
-        }
+        } else if (r.nicked) want = this.takedown.roll(r, dt); // wrecked
+        if (r.harm && !r.nicked) want *= r.harm.pace; // what it has taken slows it: js/harm.js
         if (r.sore > 0) r.sore -= dt;
         const held = r.stun > 0;
         if (held) {
@@ -1654,7 +1667,7 @@ export class Campaign {
         const dv = want - r.v,
           a =
             dv > 0
-              ? Math.min(dv / dt, r.most ? this.shadow.pull(r) : Math.max(0, accel(r.spec, r.v)) * r.pull)
+              ? Math.min(dv / dt, r.most ? this.shadow.pull(r) : Math.max(0, accel(r.spec, r.v)) * r.pull * (r.harm?.pull ?? 1))
               : Math.max(dv / dt, -r.spec.brake * 9.81);
         r.brake = a < -2.5 ? 1 : 0;
         r.v = Math.max(0, r.v + a * dt);
@@ -1679,6 +1692,7 @@ export class Campaign {
         r.steer = clamp(k * 30 + r.vl * 0.05, -1, 1);
         if (this.finish != null && r.gone >= this.dist && !r.done) r.done = this.time;
       }
+      if (r.nicked && !this.hot) this.takedown.tow(r);
       if (run) this.clashes(r);
       if (run && this.hot) this.hot.meet(r, dt);
       const L = this.paths[S.di].len;
@@ -1977,6 +1991,7 @@ export class Campaign {
     if (this.taxi.action(p)) return true;
     if (p.kind === 'find') return this.finds.open(p.id);
     if (p.kind === 'stash') return this.stash.open(p.id);
+    if (p.kind === 'garage') whole(this.harm); // they put it right while you look round
     if (p.kind === 'garage' || p.kind === 'dealer') this.finds.visit();
     if (p.kind === 'garage' || p.kind === 'dealer') this.stop = p; // the showroom stays at this shop, if it is one downtown
     if (p.kind === 'garage' || p.kind === 'dealer' || p.kind === 'bar') this.E.shop(p.kind);
@@ -2099,6 +2114,7 @@ export class Campaign {
       drift: run && ev.type === 'drift' ? Math.round(this.score) : null,
       spill: run && ev.type === 'tofu' ? this.spill : null,
       pouring: this.mode === 'run' && this.tray?.pouring > 0,
+      damage: this.damage.hud(),
       police: this.mode === 'done' ? null : this.police.hud(),
       tool: this.mode === 'done' ? null : this.tools.hud(),
       wrongWay: this.wrong > 1.2 || !!this.cr?.wrong,

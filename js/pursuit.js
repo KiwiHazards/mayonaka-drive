@@ -22,11 +22,14 @@
 // What a tool may do to it (tools.js): h.dead, seconds with no engine; h.flat, seconds on soft tyres. h.unlit: no lamps. h.eyes(h): one more thing
 // that must be true before it sees the player
 // What kind of thing it is (js/police.js KIND): h.margin, metres it leaves beside others; h.slim, narrow enough to ride between two lanes; h.frail,
-// one touch and it is out: it rolls to the kerb and stands; h.tough, how much less a blow hurts it
+// one touch and it is out: it rolls to the kerb and stands; h.tough, how much of a blow counts (0.3: a third of it, 0: nothing hurts it);
+// h.quarry, the player hunts it: how hard the player's car hits (0: it does not); any blow between the two is then the player's
+// h.harm: its damage, part by part (js/harm.js). It slows it, weakens it, makes it drag to one side, and in the end puts it out
 // Real rules apply: grip limits its corners, it brakes for them and for traffic, it can be blocked, spun, wrecked, and it overshoots.
 import { clamp, lean } from './kit.js';
 import { Body, accel } from './drive.js';
 import { box, collide } from './crash.js';
+import { whole, force, strike, crush, cool } from './harm.js';
 import { ROAD, DOWN, SWAP, WALL, FORK, town, crossAt, exits, reproject } from './net.js';
 import { hill, stand } from './hills.js';
 import { GARAGE, DOOR } from './garageroad.js';
@@ -160,6 +163,8 @@ export class Chaser extends Body {
     this.margin = 0.4;
     this.slim = this.frail = false;
     this.tough = 1;
+    this.quarry = 0;
+    this.harm = whole();
     this.id = 'hunt' + Chaser.n++;
     this.fxs = { m: model.group.matrixWorld, specs: model.specs, player: false, lock: 0, nitro: 0, shift: false };
   }
@@ -177,7 +182,6 @@ export class Chaser extends Body {
       wary: null, // a strip it has seen
       unlit: false,
       signal: 0,
-      hurt: 0,
       still: 0,
       back: 0,
       eye: Math.random() * 0.12,
@@ -187,6 +191,7 @@ export class Chaser extends Body {
     });
     Object.assign(this, { late: 1, keen: 0, bent: 0, age: 0, gap: 1e9, sees: false, look: 0, smoke: 0, turnTo: '' });
     this.hit = { v: 0, by: '' }; // Body.place puts null here
+    whole(this.harm);
     if (!this.camp.hostiles.includes(this)) this.camp.hostiles.push(this);
     this.locate();
     this.pose(0);
@@ -292,7 +297,7 @@ export class Chaser extends Body {
       ld = clamp(abs(this.u) * 0.75, 7, 40),
       grip = this.spec.grip * G * (R.di === PASS ? 0.96 : 0.85) * (0.75 + 0.25 * this.skill) * (1 - 0.18 * this.wet); // the pass is their training ground
     let d = face,
-      want = o.top,
+      want = o.top * this.harm.pace,
       near = false,
       lat = null;
     this.look_();
@@ -333,7 +338,7 @@ export class Chaser extends Body {
     } else if (T && R.di === DOWN && ROAD[T.road].di === DOWN) {
       const r = this.corner(T, ld, grip);
       if (r >= 0) {
-        this.keen = min(o.top, r);
+        this.keen = min(o.top * this.harm.pace, r);
         return min(this.keen, this.room(sg(this.aim.s - this.s)));
       }
       d = this.aim.s > this.s ? 1 : -1;
@@ -363,7 +368,7 @@ export class Chaser extends Body {
         if (k > 1e-4)
           want = min(want, sqrt((grip / k) * (pass ? min(this.late, k < 0.02 ? 0.85 : 1) : this.late) + 2 * (pass ? 6 : 6) * x));
       }
-    want = min(want, this.flat > 0 ? min(o.top, 19) : o.top);
+    want = min(want, (this.flat > 0 ? min(o.top, 19) : o.top) * this.harm.pace); // no faster than its damage lets it
     this.aim.s = this.s + d * ld;
     this.aim.lat = pass ? clamp(this.to, -this.brim(-1, d * 12), this.brim(1, d * 12)) : this.to;
     this.keen = want;
@@ -492,7 +497,7 @@ export class Chaser extends Body {
     if (this.dead > 0) this.dead -= dt;
     if (this.flat > 0) this.flat -= dt;
     const p = this.spec,
-      mu = p.grip * (1 - 0.2 * this.wet) * G * (this.flat > 0 ? 0.6 : 1), // soft tyres: js/tools.js
+      mu = p.grip * (1 - 0.2 * this.wet) * G * (this.flat > 0 ? 0.6 : 1) * this.harm.hold, // soft tyres: js/tools.js
       loose = this.spun > 0,
       u = this.u;
     let ax;
@@ -504,7 +509,7 @@ export class Chaser extends Body {
         dv > 0 && this.dead > 0
           ? -min(max(u, 0) / dt, 2.4)
           : dv > 0
-            ? min(dv / dt, u < -0.2 ? 8 : max(0.1, accel(p, max(u, 0))))
+            ? min(dv / dt, u < -0.2 ? 8 : max(0.1, accel(p, max(u, 0)) * this.harm.pull))
             : max(dv / dt, -min(p.brake * 9, mu));
     }
     this.brake = ax < -2 && want >= 0 ? 1 : 0;
@@ -521,7 +526,7 @@ export class Chaser extends Body {
       this.spun -= dt;
       this.r *= Math.exp(-dt * 1.1);
     } else {
-      const r = clamp(u * clamp(steer, -LOCK, LOCK), -most, most);
+      const r = clamp(u * clamp(steer + this.harm.veer * 0.004, -LOCK, LOCK), -most, most); // a bad wheel drags
       this.r += clamp(r - this.r, -9 * dt, 9 * dt);
     }
     // the tyres hold the car to where it points, as far as they can
@@ -537,13 +542,15 @@ export class Chaser extends Body {
     this.psi = wrap(this.psi + (this.r - k * ds) * dt);
     this.beta = atan2(this.w, max(abs(this.u), 3));
   }
-  knock(v, by) {
+  /** f, r: where on the car, from its middle: 1 forward is its nose, 1 right its right door */
+  knock(v, by, f = 1, r = 0) {
     if (this.frail) {
       if (this.out) return;
       // a touch, and it gives up: over to the kerb, a foot down. Nobody falls
       this.hit.v = v;
       this.hit.by = by;
-      this.out = true;
+      strike(this.harm, 0.3, f, r, by === 'player');
+      this.out = this.harm.out = true;
       this.spun = 0;
       this.r = 0;
       this.w *= 0.3;
@@ -558,20 +565,33 @@ export class Chaser extends Body {
       });
       return;
     }
-    // taken down? only in Shake them, see js/takedown.js
+    // shoved by the player into this wall or car? See js/takedown.js
+    let slam = 0;
     if (by === 'player') this.camp.takedown?.shoved(this, v);
-    else if (by !== 'ram') this.camp.takedown?.slammed(this, v);
+    else if (by !== 'ram') slam = this.camp.takedown?.slammed(this, v) || 0;
     if (v > this.hit.v) {
       this.hit.v = v;
       this.hit.by = by;
     }
-    if (v > 6) this.hurt += (v - 6) * (by === 'mate' ? 0.4 : 1) * this.tough;
     if (v > 3) this.camp.police.wire.tell('knock', this, v, by); // js/chase.js: only heard while a chase is on
-    if (this.hurt > 16 && !this.out) {
-      this.out = true;
-      this.spun = max(this.spun, 1.5);
-      this.r += (this.r < 0 ? -1 : 1) * 1.4; // it slews across a lane and stops
-    }
+    const mine = by === 'player' || (this.quarry && by === 'ram');
+    if (by === 'fall') crush(this.harm);
+    else
+      strike(
+        this.harm,
+        max(slam * this.tough, force(v, mine ? 'player' : by, this.tough * ((mine && this.quarry) || 1))),
+        f,
+        r,
+        mine || slam > 0,
+      );
+    if (this.harm.out && !this.out) this.finish(slam > 0);
+  }
+  /** Its car is finished: it slews across a lane and stops. shoved: by a push that was meant */
+  finish(shoved = false) {
+    this.out = true;
+    this.tdOut = shoved;
+    this.spun = max(this.spun, 1.5);
+    this.r += (this.r < 0 ? -1 : 1) * 1.4;
   }
   step(dt) {
     const { S } = this.camp.E,
@@ -580,6 +600,8 @@ export class Chaser extends Body {
         ? R.path.top(clamp(this.s, 0, R.path.len)) < 20
         : !R.path.open && (this.s < TUN || (this.s > R.len - TUN && !R.path.dead));
     this.age += dt;
+    cool(this.harm, dt);
+    if (this.harm.out && !this.out) this.finish(); // by spikes or an engine lock, without a blow
     this.wet = tunnel ? 0 : S.rain;
     let want = 0,
       steer = 0;
@@ -632,6 +654,8 @@ export class Chaser extends Body {
       }
     }
     if (R.ramp) this.camp.ramps.relabel(this);
+    // a bent frame wanders
+    if (this.harm.frame > 0.4 && this.u > 8 && !this.out) this.r += sin(this.age * 2.3) * (this.harm.frame - 0.4) * 1.2 * dt;
     this.steerNow = clamp(steer * 9, -1, 1);
     this.locate();
     this.gap = ROAD[this.road].di === S.di ? hypot(this.cs.x - me.x, this.cs.z - me.z) : (this.camp.ramps.gap(this) ?? 1e9);
@@ -694,7 +718,9 @@ export class Chaser extends Body {
   }
   wall(v) {
     if (v < 1.5) return;
-    this.knock(v, 'wall');
+    // along the wall it is the side that suffers, nose on the front
+    const side = sg(this.lat);
+    this.knock(v, 'wall', side * sin(this.psi) + 0.25 * sg(this.u), side * cos(this.psi));
     if (v > 6) this.spun = max(this.spun, 0.4 + v * 0.05);
     this.noise(v);
     const { fx } = this.camp.E;
@@ -747,8 +773,8 @@ export class Chaser extends Body {
       f.tun = S.tun;
       this.camp.E.fx.car(this.id, f, dt);
     }
-    if (this.out && !this.frail && (this.smoke -= dt) <= 0 && this.gap < 150) {
-      this.smoke = 0.35;
+    if ((this.out || this.harm.engine > 0.5) && !this.frail && (this.smoke -= dt) <= 0 && this.gap < 150) {
+      this.smoke = this.out ? 0.35 : 0.9 - 0.55 * this.harm.engine;
       this.camp.E.fx.steam?.(this.cs.x + sin(this.cs.h) * 1.7, 0.95 + this.level, this.cs.z - cos(this.cs.h) * 1.7);
     }
   }
@@ -791,7 +817,7 @@ function boxFor(a, b, o) {
 }
 const was = { s: 0, lat: 0, v: 0, vl: 0 };
 /** What the box went through, back onto the car it stood for */
-function answer(o, turn, hard, by) {
+function answer(o, turn, hard, by, from) {
   if (box.s === was.s && box.lat === was.lat && box.v === was.v && box.vl === was.vl) return;
   const c = cos(turn),
     q = sin(turn),
@@ -801,12 +827,18 @@ function answer(o, turn, hard, by) {
   o.lat += -ds * q + dl * c;
   o.setRoad(box.v * c + box.vl * q, -box.v * q + box.vl * c);
   o.r += box.r;
-  shaken(o, hard, box.r, by);
+  shaken(o, hard, box.r, by, from);
   o.walls_();
   o.locate();
 }
-function shaken(o, hard, spin, by) {
-  if (hard > 0.8) o.knock(hard, by);
+/** from {x, z}: where whatever it was came from, in the world */
+function shaken(o, hard, spin, by, from) {
+  if (hard > 0.8) {
+    const dx = from.x - o.cs.x,
+      dz = from.z - o.cs.z,
+      { h } = o.cs;
+    o.knock(hard, by, (dx * sin(h) - dz * cos(h)) / o.length, (dx * cos(h) + dz * sin(h)) / o.width);
+  }
   if (o.frail) return;
   if (hard > 3.2 || abs(spin) > 0.75) o.spun = max(o.spun, clamp(0.25 + hard * 0.09 + abs(spin) * 0.75, 0, 2.6));
 }
@@ -847,7 +879,7 @@ export function hunt(camp, dt) {
         come = -((sin(A.a) * h.along() + cos(A.a) * h.across()) * dx + (-cos(A.a) * h.along() + sin(A.a) * h.across()) * dz),
         turn = boxFor(me, A, h),
         hard = camp.bump(box, dt);
-      answer(h, turn, hard, fast > come ? 'player' : 'ram');
+      answer(h, turn, hard, fast > come ? 'player' : 'ram', me);
       me.s = b.s;
       me.lat = b.lat;
       locate(me.road, b.s, b.lat, me);
@@ -866,8 +898,8 @@ export function hunt(camp, dt) {
         B.road = o.road;
         const turn = boxFor(A, B, o),
           c = collide(h, box, dt);
-        if (c) shaken(h, c.v, h.r * 0.5, 'mate');
-        answer(o, turn, c ? c.v : 0, 'mate');
+        if (c) shaken(h, c.v, h.r * 0.5, 'mate', B);
+        answer(o, turn, c ? c.v : 0, 'mate', A);
       }
     if (h.on) {
       if (ROAD[h.road].di === PASS) passWalls(h); // so narrow a road: a push from somebody may have put it over the rail
@@ -901,7 +933,7 @@ function ringHit(h, t, dt) {
     t.spin = box.r;
     t.side = 9;
   }
-  shaken(h, c.v, h.r * 0.4, 'car');
+  shaken(h, c.v, h.r * 0.4, 'car', locate(h.road, t.s, t.lat, V1));
   h.noise(c.v);
 }
 const who = { x: 0, z: 0, h: 0, fx: 0, fz: 0, rx: 0, rz: 0, roadH: 0 };
@@ -916,7 +948,7 @@ function cityHit(camp, h, t, dt) {
   who.rx = -who.fz;
   const hard = cityContact(t, camp, dt, h, who);
   if (!hard) return;
-  shaken(h, hard, h.r * 0.4, 'car');
+  shaken(h, hard, h.r * 0.4, 'car', c);
   h.noise(hard);
   h.locate();
 }
