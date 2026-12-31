@@ -65,8 +65,11 @@ The owner's order of 30 December 2026: real health in place of the old ways to s
 - **Night patrols**: the runaways' "nerve" is gone. They stop when their car is wrecked, or when you hold them boxed in for three seconds. Following alone does nothing.
 - **Races and highway battles**: a rival you hit is damaged, slower, and after two or three takedowns wrecked: he rolls to the kerb and is out (60 fans). In a battle
   that is your win. His own crashes with traffic do not hurt him.
+- **Your own car** (`camp.harm`, asked for on 31 December): the same ten parts from walls, traffic, police, rivals, spikes and an engine lock. Only a record for the
+  chart: it changes nothing of how the car drives and never puts you out. Whole again at the start and end of an event, on a visit to the garage and with another car.
+  Not saved. Nothing counts in a borrowed car. Whether it should slow you is the owner's to say.
 - Rewind gives it back to the last digit. Casual mode is untouched (0.0 in 18 frames).
-- **Guesses the owner should judge**: bosses, duels, pink slips, rematches and tandems cannot be damaged; your own car takes none; two shoves for a police car; following
+- **Guesses the owner should judge**: bosses, duels, pink slips, rematches and tandems cannot be damaged; two shoves for a police car; following
   alone does nothing on a patrol; a wrecked battle rival is a win. The two of the bar's jobs with a story car (the limousine, Shota) stay as they were.
 
 | Automatic driver, average | Before | Now |

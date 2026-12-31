@@ -8,7 +8,7 @@ import { TUN } from './road.js';
 import { TOOLS } from './toolbox.js';
 import { better } from './force.js';
 import { toolOf } from './wanted.js';
-import { wear, SPIKES, LOCK } from './harm.js';
+import { wear, sap, SPIKES, LOCK } from './harm.js';
 
 const { abs, sin, cos, min, max, hypot, random, PI } = Math,
   sg = x => (x < 0 ? -1 : 1);
@@ -240,6 +240,7 @@ export class Tools {
     const { camp } = this,
       b = camp.body;
     b.flat = TOOLS.spikes.time;
+    sap(this.camp.harm, 'wheels', SPIKES);
     b.r += (random() < 0.5 ? -1 : 1) * min(0.9, b.speed / 30);
     camp.E.P.sfx?.('hit', 0.5);
     camp.E.pop('Spikes. Soft tyres', 'bad');
@@ -316,6 +317,7 @@ export class Tools {
     } else {
       if (by.gap > t.range) return false;
       this.stall = t.time;
+      sap(camp.harm, 'engine', LOCK);
       camp.E.pop('Your engine cut out', 'bad');
     }
     this.wave(at, t.range);

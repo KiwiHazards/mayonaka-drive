@@ -19,12 +19,13 @@ const WHEELS = ['fl', 'fr', 'rl', 'rr'];
 
 // ---------------------------------------------------------------- the balance
 export const PER = 0.095, // of a part, for each m/s of a blow over what the metal shrugs off
-  SHRUG = { player: 1.5, wall: 5, car: 5, ram: 6, mate: 6 }, // m/s that do nothing, by who or what it was
-  LESS = { mate: 0.4, ram: 0.6 }, // of the blow that counts, from a colleague or when it did the ramming
+  SHRUG = { player: 1.5, wall: 5, car: 5, ram: 6, mate: 6, own: 3 }, // m/s that do nothing, by who or what it was
+  LESS = { mate: 0.4, ram: 0.6, own: 0.5 }, // of the blow that counts, from a colleague or when it did the ramming
   SLAM = 0.9, // shoved into a wall or a car by the player, on purpose: at least this much
   ONCE = 0.4, // seconds in which more of the same blow counts only by what it is harder
   DEEPER = 0.6, // how much more gets through where the bodywork is gone
   SPIKES = 0.3, // of every wheel, for a strip driven over
+  LEFT = 0.95, // the most a part of the player's own car can lose
   LOCK = 0.12; // of the engine, for an engine lock
 // where a blow at one place goes: [bodywork, engine, frame, the wheel it is nearest to, the other one at that end or side]
 const INTO = {
@@ -106,6 +107,24 @@ export function wear(h, part, n, mine = false) {
 function judge(h) {
   settle(h);
   return (h.out = health(h) <= 0);
+}
+/**
+ * The player's own car (`camp.harm`): the same blows and parts, but only a record to show. It slows nothing and never puts the car out: no
+ * part goes past LEFT, and nothing of the drive may read it.
+ */
+export function bruise(h, v, f, r) {
+  strike(h, force(v, 'own'), f, r, true); // true: `hit` counts what the player's car takes here
+  return spare(h);
+}
+/** The same for a part by itself: spikes and engine locks used on the player */
+export function sap(h, part, n) {
+  wear(h, part, n, true);
+  return spare(h);
+}
+function spare(h) {
+  for (const k of PARTS) h[k] = min(LEFT, h[k]);
+  h.out = false;
+  return settle(h);
 }
 /** Finished at once, whatever it was: something heavy came down on it */
 export function crush(h) {

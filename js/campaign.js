@@ -44,6 +44,7 @@ import { createChase } from './chase-ui.js';
 import { createPlaceCard } from './placecard.js';
 import { knock, hurt } from './clash.js';
 import { Takedown, limp } from './takedown.js';
+import { whole, bruise, cool } from './harm.js';
 import { Nights } from './nights.js';
 import { Blackout } from './blackout.js';
 import { Ending } from './ending.js';
@@ -177,6 +178,8 @@ export class Campaign {
     this.jump = createJumpin(E, this); // jump into traffic (js/jumpin-ui.js)
     this.tdrive = createTestDrive(E, this); // a car from the dealer for ninety seconds (js/testdrive.js)
     this.school = createSchool(E, this); // licence tests (js/school-ui.js)
+    this.harm = whole(); // your own car's damage, part by part (js/harm.js). Only shown: nothing of the drive reads it
+    this.harmed = ''; // whose it is
     this.tale = new history.Drive(); // what this drive will put in the car's book, see js/history.js
     globalThis.addEventListener?.('pagehide', () => this.written() && this.E.flush?.());
     this.dawnNote = createDawnNote(this); // dawn times are open (dawn-ui.js)
@@ -348,6 +351,8 @@ export class Campaign {
       h = this.E.useCar(id, c.state.cars[id].look || {}, c.worn(id)),
       b = this.body,
       v = b.u;
+    if (id !== this.harmed) whole(this.harm); // another car
+    this.harmed = id;
     const [length, width, off] = HULL[id];
     b.set(this.legend.seat(id, c.spec(id)), width, length);
     b.off = off;
@@ -448,6 +453,7 @@ export class Campaign {
     this.stop = null;
     this.clearRivals();
     this.police.clear();
+    if (this.ev) whole(this.harm); // what an event did stays there
     this.ev = null;
     this.shut(null);
     this.finish = null;
@@ -515,6 +521,7 @@ export class Campaign {
     this.replay.reset();
     this.slideboost.reset();
     this.takedown.reset();
+    whole(this.harm); // every event with a sound car
     this.shadow.begin(ev);
     this.nights.start(ev);
     this.ev = ev;
@@ -881,6 +888,7 @@ export class Campaign {
       (this.ride ||= new Ride()).step(dt, this, input, env, S); // Gen's night, when he has been hired
     }
     if (!hold) this.slideboost.step(dt, input, b);
+    cool(this.harm, dt);
     if (b.hit) this.crash(b.hit.v, b.hit.side, 'wall', b.hit.z);
     this.swap();
     this.sync(dt);
@@ -1301,6 +1309,9 @@ export class Campaign {
     this.rewind.crashed(v);
     if (v > 1.2) this.slideboost.lose();
     this.takedown.crashed(v);
+    // where: z is metres behind the middle. A wall says how far round the car it was, another car only which side
+    const ahead = clamp((-2 * z) / b.length, -1, 1);
+    bruise(this.harm, v, ahead, side * (what === 'wall' ? Math.sqrt(1 - ahead * ahead) : 0.85));
     if (what === 'wall') this.job?.scraped?.(v);
     if (!this.job?.patrol) this.tale.crash(v, what, side, z, this.road);
     if (v > 1.2) {
@@ -1976,6 +1987,7 @@ export class Campaign {
     if (this.taxi.action(p)) return true;
     if (p.kind === 'find') return this.finds.open(p.id);
     if (p.kind === 'stash') return this.stash.open(p.id);
+    if (p.kind === 'garage') whole(this.harm); // they put it right while you look round
     if (p.kind === 'garage' || p.kind === 'dealer') this.finds.visit();
     if (p.kind === 'garage' || p.kind === 'dealer') this.stop = p; // the showroom stays at this shop, if it is one downtown
     if (p.kind === 'garage' || p.kind === 'dealer' || p.kind === 'bar') this.E.shop(p.kind);
