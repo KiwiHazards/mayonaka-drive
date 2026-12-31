@@ -418,7 +418,7 @@ export class CityRace {
         lights: true,
         rain: S.rain,
         pitch: 0,
-        roll: clamp(c.k * r.v * r.v * 0.003, -0.04, 0.04),
+        roll: 0,
         indicator: 0,
       });
       fx.car(

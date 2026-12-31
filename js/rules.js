@@ -4,7 +4,7 @@
 import { boostFits } from './slideboost.js';
 
 /** Rules whose part of the game is not built yet: neither shown, paid nor saved. Take an id out when its part is there */
-const WAITING = ['handling', 'traction', 'fuel'];
+const WAITING = ['fuel'];
 /** The headings of the screen: [id, English, Japanese] */
 export const GROUPS = [
   ['others', 'The others', '相手と街'],
@@ -464,6 +464,7 @@ export class Rules {
     this.eased = this.out = this.sat = false;
     if (camp.slideboost.on !== (set.boost === 'on')) camp.slideboost.choose(set.boost === 'on');
     camp.police.on = set.police !== 'off';
+    if (set.handling !== this.set.handling) camp.real?.reset(); // js/real.js: no old heat
     this.keep(set);
     if (set.damage === 'off') camp.mend(); // nothing old stays to be seen on it (js/dents.js)
   }

@@ -319,7 +319,7 @@ export function passRace(camp, dt, run) {
       lights: true,
       rain: S.rain,
       pitch: 0,
-      roll: clamp(k * r.v * r.v * 0.003, -0.04, 0.04) - Math.sign(r.tuck) * dir * Math.min(1, Math.abs(r.tuck) * 3) * 0.06,
+      roll: -Math.sign(r.tuck) * dir * Math.min(1, Math.abs(r.tuck) * 3) * 0.06,
       indicator: 0,
     });
     fx.car(

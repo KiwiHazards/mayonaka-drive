@@ -4,6 +4,7 @@
 import { ROADS, ROAD, DOWN } from '../js/net.js';
 import { TUN } from '../js/road.js';
 import { Body } from '../js/drive.js';
+import { Real } from '../js/real.js';
 import { specOf } from '../js/career.js';
 import { CAR_IDS } from '../js/career.js';
 import { LOT_IDS } from '../js/lot.js';
@@ -125,6 +126,13 @@ const make = id => {
     return new Body(spec(id));
   }
 };
+/** With the house rule: its tyres and brakes too, warm. Only then is a pool ever on a car (js/campaign.js) */
+const real = (b, id) => {
+  b.real = new Real();
+  b.real.seat(id);
+  b.real.reset(80);
+  return b;
+};
 {
   const run = pool => {
     const b = make('raiden');
@@ -159,7 +167,7 @@ const make = id => {
       const list = lay(road).list.filter((x, i) => i % 5 === 0);
       for (const kmh of [90, 150, 230, 290])
         for (const x of list.filter((_, i) => i % 6 === (kmh / 10) % 6)) {
-          const b = make(id);
+          const b = real(make(id), id);
           b.place(x.s - 14, x.lat + 0.74, kmh / 3.6, 0); // the left wheels go through the middle of it
           b.pool = p;
           const from = b.lat;
@@ -181,7 +189,7 @@ const make = id => {
   const pool = (l, r) => ({ feel: b => ((P.wheels = (_, o = P.under) => (o.set([l, r, l, r]), o)), P.feel(b)) }),
     P = new Puddles(() => 'bay');
   const pull = (l, r) => {
-      const b = make('suisei');
+      const b = real(make('suisei'), 'suisei');
       b.place(0, 0, 36, 0);
       b.pool = pool(l, r);
       for (let i = 0; i < 20; i++) b.step(1 / 60, { gas: 0.6, brake: 0, steer: 0, hand: 0, nos: 0 }, { ...env, half: 400 });
@@ -190,7 +198,7 @@ const make = id => {
     [L, Rr, no] = [pull(DEEP, 0), pull(0, DEEP), pull(0, 0)];
   say(L.psi < -0.01 && Rr.psi > 0.01 && abs(L.psi + Rr.psi) < 1e-4, `a third of a second of deep water at 130 km/h pulls to the wet side: ${deg(Rr.psi)} degrees and ${((no.u - Rr.u) * 3.6).toFixed(1)} km/h`);
   const bend = (kmh, on) => {
-    const b = make('suisei');
+    const b = real(make('suisei'), 'suisei');
     b.place(0, 0, kmh / 3.6, 0);
     for (let i = 0; i < 90; i++) {
       b.pool = on && i > 40 ? pool(DEEP, DEEP) : null;

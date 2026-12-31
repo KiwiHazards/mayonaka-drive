@@ -69,6 +69,7 @@ export const PER = 0.07, // of a part, for each m/s of a blow over what the meta
   LESS = { mate: 0.4, ram: 0.6, own: 0.2 }, // of the blow that counts, from a colleague or when it did the ramming
   SLAM = 0.6, // shoved into a wall or a car by the player, on purpose: at least this much
   STOUT = 0.5, // of a blow that gets through to a rival in a race or a battle
+  BOSS = 0.3, // the same for a boss
   ONCE = 0.4, // seconds in which more of the same blow counts only by what it is harder
   DEEPER = 0.6, // how much more gets through where the bodywork is gone
   SPIKES = 0.3, // of every wheel, for a strip driven over

@@ -107,7 +107,7 @@ export function fitted(id, kit) {
     car.update = o => {
       up(o);
       if (!drop) return;
-      body.position.y = -drop;
+      body.position.y -= drop; // js/sway.js may have moved it
       if (!coarse) {
         const A = car.anchors;
         A.cockpit.y -= drop;
@@ -169,6 +169,8 @@ export function fitted(id, kit) {
     drop = Math.min([0, 0.012, 0.024, 0.035][su], small(id) ? 0.031 : 1);
     if (drop && !hooked) hook();
     body.position.y = drop ? -drop : 0;
+    kit.car.ride = lv(parts.suspension) + px(parts.suspension); // for js/sway.js
+    kit.car.drop = drop;
     const camber = su === 3 ? 0.045 : 0,
       wide = 1 + [0, 0.06, 0.11, 0.165][ty];
     if (coarse) {

@@ -212,7 +212,7 @@ export class Puddles {
     this.fill = 0; // 0 dry to 1 full: on the tape
     this.was = -1; // the rain a moment ago, -1: not known
     this.under = new Float64Array(4); // metres of water under each wheel, as last asked
-    this.force = { f: 0, r: 0, drag: 0, yaw: 0, float: 0 };
+    this.force = { up: [0, 0, 0, 0], deep: [0, 0, 0, 0], drag: 0, yaw: 0 };
   }
   /** Put on another night at once, behind a fade: it has rained for a while already, or not at all */
   set(rain) {
@@ -242,21 +242,22 @@ export class Puddles {
     }
     return out;
   }
-  /** What the water does to a body in this step, or null on a road without any under it (js/drive.js, only with the house rule):
-   *  {f, r: the share of each axle's grip that is gone, drag: m/s² against the way it goes, yaw: rad/s² towards the wet side} */
+  /** What the water does to a body in this step, or null with none under it (js/drive.js, only with the house rule):
+   *  {up: the share of its grip each wheel has lost, deep: 0 to 1, how far each stands in it (both for js/real.js `wade`),
+   *  drag: m/s² against the way it goes, yaw: rad/s² towards the wet side} */
   feel(b) {
     const w = this.wheels(b);
     if (!(w[0] || w[1] || w[2] || w[3])) return null;
     const v = abs(b.u),
       m = b.spec.mass,
       from = FLOAT * clamp(Math.sqrt(m / 1250), 0.88, 1.15), // a heavy car presses the water away longer
-      up = clamp((v - from) / WHOLE, 0, 1),
+      rise = clamp((v - from) / WHOLE, 0, 1),
       o = this.force,
-      a = x => up * clamp((x - 0.003) / DEEP, 0, 1),
       d = x => min(MOST, (PUSH * x * v * v) / m) * clamp(v / 6, 0, 1);
-    o.f = (FRONT * (a(w[0]) + a(w[1]))) / 2;
-    o.r = (REAR * (a(w[2]) + a(w[3]))) / 2;
-    o.float = max(a(w[0]), a(w[1]), a(w[2]), a(w[3]));
+    for (let i = 0; i < 4; i++) {
+      o.deep[i] = clamp((w[i] - 0.003) / DEEP, 0, 1);
+      o.up[i] = (i < 2 ? FRONT : REAR) * rise * o.deep[i];
+    }
     const l = d(w[0]) + d(w[2]) * 0.6,
       r = d(w[1]) + d(w[3]) * 0.6;
     o.drag = (l + r) * Math.sign(b.u);

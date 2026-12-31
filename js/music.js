@@ -1774,6 +1774,95 @@ const Music = (() => {
     };
   }
 
+  /**
+   * Real handling (js/real-ui.js): a locked tyre howls, low and rough, and sinks as the car slows; a spinning one rasps higher the faster it
+   * turns; anti-lock brakes hammer in the pedal, about fifteen times a second, felt more than heard from inside
+   */
+  function tyreRig(b) {
+    const ac = b.ac,
+      { G, F } = b,
+      out = G(1, b.road),
+      cab = F('lowpass', 8000, 0.5, out),
+      src = ac.createBufferSource(),
+      tone = (type, f, to) => {
+        const o = ac.createOscillator();
+        o.type = type;
+        o.frequency.value = f;
+        o.connect(to);
+        o.start();
+        return o;
+      },
+      band = (f, q, v, to) => {
+        const g = G(v, to),
+          x = F('bandpass', f, q, g);
+        src.connect(x);
+        return x;
+      };
+    src.buffer = b.noise;
+    src.loop = true;
+    // locked: two bands and a rough tone that wavers
+    const lockG = G(0, cab),
+      body = F('bandpass', 760, 2.2, G(0.5, lockG)),
+      howl = tone('sawtooth', 640, body),
+      howl2 = tone('sawtooth', 655, body),
+      lockA = band(780, 7, 1.7, lockG),
+      lockB = band(1980, 9, 0.9, lockG),
+      grain = band(300, 0.9, 0.55, lockG),
+      waver = G(34);
+    tone('sine', 17, waver);
+    waver.connect(howl.detune);
+    waver.connect(howl2.detune);
+    // spinning: narrow bands that climb, opened and shut by the tread
+    const spinG = G(0, cab),
+      flutter = G(0.35, spinG),
+      depth = G(0.28, flutter.gain),
+      tread = tone('triangle', 24, depth),
+      spinA = band(1150, 10, 1.9, flutter),
+      spinB = band(2500, 12, 1, flutter);
+    // anti-lock: each stroke a thump and a click
+    const absG = G(0, out),
+      gate = G(0, absG),
+      thump = F('lowpass', 190, 2, G(1.6, gate)),
+      tick = F('bandpass', 1500, 2.5, G(0.5, gate)),
+      N = 16,
+      re = new Float32Array(N),
+      im = new Float32Array(N);
+    src.connect(thump);
+    src.connect(tick);
+    for (let k = 1; k < N; k++) re[k] = Math.exp(-k * k * 0.03) * 0.5;
+    const beat = ac.createOscillator();
+    beat.setPeriodicWave(ac.createPeriodicWave(re, im));
+    beat.frequency.value = 15;
+    beat.connect(gate.gain);
+    beat.start();
+    src.start();
+    return {
+      set(q, t = ac.currentTime) {
+        const to = (a, x, tau = 0.04) => glide(a, x, t, tau);
+        if (!q.on) {
+          for (const g of [lockG, spinG, absG]) to(g.gain, 0, 0.06);
+          return;
+        }
+        const v = Math.min(1, q.v / 40),
+          dry = 1 - 0.7 * q.rain;
+        to(cab.frequency, q.inside ? 2700 : 8000 - 4200 * q.rain, 0.1);
+        to(lockG.gain, 0.25 * q.lock * dry * (0.65 + 0.35 * v), q.lock > 0.1 ? 0.03 : 0.07);
+        const f = 470 + 290 * v;
+        to(howl.frequency, f);
+        to(howl2.frequency, f * 1.021);
+        to(body.frequency, f * 1.25);
+        to(lockA.frequency, f * 1.2);
+        to(lockB.frequency, f * 2.9);
+        to(grain.frequency, 220 + 240 * v);
+        to(spinG.gain, 0.6 * q.spin ** 0.7 * dry, q.spin > 0.05 ? 0.04 : 0.09);
+        to(spinA.frequency, 950 + 620 * q.spin);
+        to(spinB.frequency, 2100 + 1200 * q.spin);
+        to(tread.frequency, 18 + 34 * q.spin, 0.08);
+        to(absG.gain, q.abs * (q.inside ? 1.1 : 0.62), q.abs ? 0.02 : 0.05);
+        to(beat.frequency, 12.5 + 4 * v, 0.1);
+      },
+    };
+  }
   // Tyre squeal: two narrow noise bands and a soft wavering tone
   /** The siren of the nearest police car: one voice that climbs and falls about every four seconds, through a small horn */
   function sirenRig(b) {
@@ -2609,6 +2698,14 @@ const Music = (() => {
     (water ||= waterRig(b)).set(q);
     wading = q.on;
   };
+  let treads,
+    howling = false;
+  /** Locked and spinning wheels and the anti-lock brakes, as js/real-ui.js gives them */
+  P.real = q => {
+    if (!b || (!q.on && !howling)) return;
+    howling = q.on;
+    (treads ||= tyreRig(b)).set(q);
+  };
   let siren, yelp, rotor, far;
   /** The engine of js/legend.js, as legendRig takes it. hush 0 to 1: how much the car's own noises step back for it */
   P.legend = q => {
@@ -2759,6 +2856,7 @@ const Music = (() => {
     legendRig,
     wreckRig,
     waterRig,
+    tyreRig,
     skidRig,
     sfxPlay,
     VOICES,

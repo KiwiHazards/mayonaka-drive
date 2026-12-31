@@ -2,6 +2,7 @@
 import { THREE, U, GLSL, V3 } from './kit.js';
 import * as LOD from './lod.js';
 import { order } from './pack.js';
+import { HeadShadow } from './headshadow.js';
 const VS = 'varying vec2 v; void main(){ v=uv; gl_Position=vec4(position.xy,0.,1.); }';
 const pass = (fs, un) =>
   new THREE.ShaderMaterial({
@@ -43,6 +44,8 @@ export class Pipeline {
     this.lod = 1;
     this.reflect = 1;
     this.campaign = false;
+    this.shadow = 2; // shadows from the headlamps: 2 the full map, 1 half of it, 0 none (campaign only)
+    this.heads = new HeadShadow(r, U);
     this.eye = V3(0, 0, 0);
     this.face = 0;
     this.n = 0;
@@ -227,13 +230,27 @@ export class Pipeline {
   render(
     scene,
     cam,
-    { roads, probeAt, fade = 0, wetLens = 0, expo = 1, back = null, full = false, rush = 0, flare = 0.55, campaign = false, mirror = 1 },
+    {
+      roads,
+      probeAt,
+      fade = 0,
+      wetLens = 0,
+      expo = 1,
+      back = null,
+      full = false,
+      rush = 0,
+      flare = 0.55,
+      campaign = false,
+      mirror = 1,
+      own = null,
+    },
   ) {
     const r = this.r;
     this.campaign = campaign;
     this.n++;
     r.info.reset();
     cam.updateMatrixWorld(true);
+    this.heads.frame(scene, own, this.shadow, campaign);
     const due = full || this.n % (this.level > 3 ? 4 : 2) === 1; // the lowest levels redraw reflections less often
     if (due || this.level < 2) {
       for (const m of roads) m.uniforms.uRefOn.value = 0;
