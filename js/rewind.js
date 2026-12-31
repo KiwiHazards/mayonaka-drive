@@ -179,7 +179,7 @@ const BODY = {
   },
   CAMP = {
     pos: ['gone', 'left', 'score'],
-    num: 'time t0 spill goT gonePrev lastG wrong leftT draft place wet nosT scr hitCar dT sT wT fT dA u0 d0 l0 y0'.split(' '),
+    num: 'time t0 wreckT spill goT gonePrev lastG wrong leftT draft place wet nosT scr hitCar dT sT wT fT dA u0 d0 l0 y0'.split(' '),
     bool: ['go0', 'padGo'],
   },
   SCENE = { pos: ['t', 'clock'], num: ['rain', 'tun', 'pitch', 'roll', 'load', 'flash'] },

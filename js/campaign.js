@@ -45,7 +45,7 @@ import { createDamage } from './damagechart.js';
 import { createPlaceCard } from './placecard.js';
 import { knock, hurt } from './clash.js';
 import { Takedown, limp } from './takedown.js';
-import { whole, bruise, cool } from './harm.js';
+import { whole, bruise, sap, cool, health, RAM, CHASED } from './harm.js';
 import { Nights } from './nights.js';
 import { Blackout } from './blackout.js';
 import { Ending } from './ending.js';
@@ -84,6 +84,8 @@ import { Seasons, wetOf } from './seasons.js';
 import { HotRace, band as hotBand } from './hotrace.js';
 import { onThePass } from './passchase.js';
 import { ALL3, Career, CAR_STATS, EVENTS, TRAPS, RIVALS, SHOPS, eventLength, specOf } from './career.js';
+const ROLL = 2.2, // seconds a wreck rolls on before the event ends: time enough to rewind
+  WRECK = 'Your car is wrecked';
 const { GARAGE } = tower,
   HALF = 7.6, // past this inside a crossing the car belongs to the other road
   LANE = [-5.4, -2.1, 2.1, 5.4],
@@ -180,7 +182,8 @@ export class Campaign {
     this.jump = createJumpin(E, this); // jump into traffic (js/jumpin-ui.js)
     this.tdrive = createTestDrive(E, this); // a car from the dealer for ninety seconds (js/testdrive.js)
     this.school = createSchool(E, this); // licence tests (js/school-ui.js)
-    this.harm = whole(); // your own car's damage, part by part (js/harm.js). Only shown: nothing of the drive reads it
+    this.harm = whole(); // your own car's damage, part by part (js/harm.js). What it does to the drive: `ail`
+    this.wreckT = 0; // seconds since it was wrecked
     this.harmed = ''; // whose it is
     this.tale = new history.Drive(); // what this drive will put in the car's book, see js/history.js
     globalThis.addEventListener?.('pagehide', () => this.written() && this.E.flush?.());
@@ -749,7 +752,7 @@ export class Campaign {
     this.written(); // before a car can change hands
     this.mode = 'done';
     this.dropSkill(true);
-    const out = !!(this.hot && why); // stopped by the police: no place at all
+    const out = !!why && (!!this.hot || this.harm.out); // stopped by the police, or wrecked: no place at all
     this.hot?.over(!out);
     const bounty = this.hot && !out && !this.job?.patrol ? this.chase.last?.bounty?.b : 0; // js/wanted.js: for getting away with it
     const good =
@@ -845,7 +848,7 @@ export class Campaign {
     }
     if (this.goT > 0 && (this.goT -= dt) <= 0) this.count = null;
     const i = this.read();
-    if (this.tools.stall > 0) i.gas = i.nos = 0; // a short pulse
+    if (this.tools.stall > 0 || this.harm.out) i.gas = i.nos = 0; // a short pulse, or a wreck
     const hold = this.mode === 'grid',
       done = this.mode === 'done',
       back = done && this.free && Math.cos(b.psi) < 0; // a city run can end on the way down a road
@@ -883,7 +886,11 @@ export class Campaign {
       b.w = 0;
       b.r = 0;
       b.thr = i.gas;
-    } else if (!this.fast?.fly?.(dt)) this.drive(dt, input, env);
+    } else if (!this.fast?.fly?.(dt)) {
+      b.worn = this.damageMode === 'full' ? this.harm : null; // only here: a borrowed car is a sound one
+      this.drive(dt, input, env);
+      b.worn = null;
+    }
     tell(this, dt); // the gutters of the pass
     if (!hold) this.fast?.after(dt);
     if (!hold && !this.fast && !this.job?.patrol) {
@@ -894,6 +901,7 @@ export class Campaign {
     if (!hold) this.slideboost.step(dt, input, b);
     cool(this.harm, dt);
     if (b.hit) this.crash(b.hit.v, b.hit.side, 'wall', b.hit.z);
+    this.ail(dt);
     this.swap();
     this.sync(dt);
     if (this.mode === 'roam') this.battle.update(dt);
@@ -1315,7 +1323,7 @@ export class Campaign {
     this.takedown.crashed(v);
     // where: z is metres behind the middle. A wall says how far round the car it was, another car only which side
     const ahead = clamp((-2 * z) / b.length, -1, 1);
-    bruise(this.harm, v, ahead, side * (what === 'wall' ? Math.sqrt(1 - ahead * ahead) : 0.85));
+    this.hurt(v, ahead, side * (what === 'wall' ? Math.sqrt(1 - ahead * ahead) : 0.85));
     if (what === 'wall') this.job?.scraped?.(v);
     if (!this.job?.patrol) this.tale.crash(v, what, side, z, this.road);
     if (v > 1.2) {
@@ -1338,6 +1346,60 @@ export class Campaign {
     if (v > 4) fx.dust(at, clamp(v / 14, 0.2, 1));
     if (v > 2.6) this.dropSkill();
     if (this.ev?.type === 'tofu') this.jolt(v);
+  }
+  /** What damage does to your own car: 'full', 'show' (only recorded and drawn) or 'off'. js/rules.js, the player's choice */
+  get damageMode() {
+    return this.house?.damage ?? 'full';
+  }
+  /** Can your car be wrecked now? In an event or a highway battle. In free roam it limps on, and any garage puts it right */
+  get mortal() {
+    return this.damageMode === 'full' && (this.mode === 'run' || !!this.battle?.on);
+  }
+  /** Your own car made whole: a garage, or the fine after an arrest, which pays for that too */
+  mend() {
+    whole(this.harm);
+    this.wreckT = 0;
+  }
+  /** How much of a blow gets through: less in a police car, whose work is ramming, and in free roam, where the police ram you again and again */
+  get spared() {
+    return this.job?.patrol ? RAM : this.mode === 'roam' && !this.battle?.on ? CHASED : 1;
+  }
+  /** A blow to your own car. ahead, right: where, as in js/harm.js */
+  hurt(v, ahead, right) {
+    if (this.damageMode === 'off') return;
+    const was = health(this.harm);
+    bruise(this.harm, v, ahead, right, this.mortal, this.spared);
+    this.ailing(was);
+  }
+  /** Damage by a tool: spikes, an engine lock */
+  sap(part, n) {
+    if (this.damageMode === 'off') return;
+    const was = health(this.harm);
+    sap(this.harm, part, n * this.spared, this.mortal);
+    this.ailing(was);
+  }
+  ailing(was) {
+    if (this.damageMode === 'full' && this.mode === 'roam' && !this.battle.on && was >= 0.35 && health(this.harm) < 0.35)
+      this.E.pop('Badly damaged. Any garage puts it right', 'warn');
+  }
+  /** A wreck rolls on without its engine and then ends the event. Until then it can still be rewound */
+  ail(dt) {
+    const h = this.harm;
+    if (this.damageMode !== 'full') return;
+    if (!h.out) return void (this.wreckT = 0);
+    if (this.mode !== 'run' && !this.battle.on) return;
+    if (!this.wreckT) {
+      this.dropSkill();
+      this.E.P.sfx?.('deny');
+      this.E.pop('Wrecked', 'bad');
+    }
+    if ((this.wreckT += dt) < ROLL) return;
+    if (this.battle.on) {
+      this.battle.end(false, WRECK);
+      sap(h, 'engine', 0); // no longer out: you limp on
+      this.wreckT = 0;
+    } else if (this.job) this.job.end(false, WRECK);
+    else this.end(false, WRECK);
   }
   /** A knock to the tofu. Rubbing is free; a hit counts once however many steps it lasts, and no one hit takes more than a fifth. */
   jolt(v) {
@@ -1991,7 +2053,7 @@ export class Campaign {
     if (this.taxi.action(p)) return true;
     if (p.kind === 'find') return this.finds.open(p.id);
     if (p.kind === 'stash') return this.stash.open(p.id);
-    if (p.kind === 'garage') whole(this.harm); // they put it right while you look round
+    if (p.kind === 'garage') this.mend(); // they put it right while you look round
     if (p.kind === 'garage' || p.kind === 'dealer') this.finds.visit();
     if (p.kind === 'garage' || p.kind === 'dealer') this.stop = p; // the showroom stays at this shop, if it is one downtown
     if (p.kind === 'garage' || p.kind === 'dealer' || p.kind === 'bar') this.E.shop(p.kind);
