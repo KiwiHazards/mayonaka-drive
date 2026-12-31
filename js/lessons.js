@@ -312,6 +312,7 @@ const GUIDE = [
       ['Cars with an event', 'Each car from the lot has one event of its own on the map. Come in that car to enter.'],
       ['Gauges', 'Also at the garage. Buy a cluster once and fit it to any of your cars.'],
       ['GPS', 'At the garage too: a blue line on the road to follow, or the racing line, yellow to ease off and red to brake.'],
+      ['Quick upgrade', 'On top of Tune: the best part to buy next, the cheapest way to the next class, or all your money at once.'],
       ['Try before you pay', 'Paint, wheels, gauges and parts show at once. Nothing is paid for until you confirm.'],
       ['Paint shop', 'Under Look in the garage: two-tone, stripes, a number and up to six stickers. It costs nothing.'],
       ['Share a design', 'Every design has a short code. Copy yours under Code, or type in somebody else’s.'],

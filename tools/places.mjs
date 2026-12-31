@@ -15,6 +15,7 @@ import * as D from '../js/daikoku.js';
 import * as H from '../js/shonan.js';
 import * as T from '../js/tama.js';
 import * as B from '../js/shibuya.js';
+import * as A from '../js/asakusa.js';
 import * as K from '../js/kurokami.js';
 import * as M from '../js/ramps.js';
 import { Body } from '../js/drive.js';
@@ -73,7 +74,7 @@ for (const R of N.ROADS) if (!R.ramp) ok(P.PLACES[R.di] && (R.di === 3 || P.PLAC
 ok(P.apart(0, 0) === 0 && P.apart(1, 6) === 1 && P.apart(2, 6) === 2 && P.apart(5, 6) === 2, `apart: ${P.apart(1, 6)} ${P.apart(2, 6)} ${P.apart(5, 6)}`);
 
 // 2. each far place: its join, its road
-ok(P.FAR.every(p => WANT[p.id] || ['daikoku', 'tama', 'kurokami', 'shonan', 'shibuya'].includes(p.id) || p.home), 'a far place this test knows nothing about');
+ok(P.FAR.every(p => WANT[p.id] || ['daikoku', 'tama', 'kurokami', 'shonan', 'shibuya', 'asakusa'].includes(p.id) || p.home), 'a far place this test knows nothing about');
 ok(P.PLACES.findIndex(p => p.id === 'chuodo') === 6 && P.PLACES.findIndex(p => p.id === 'wangan') === 7, 'the far places have moved');
 ok(N.ROADS.findIndex(r => r.id === 'chuodo') === 21 && N.ROADS.findIndex(r => r.id === 'wangan') === 22, 'roads that stored ghosts know by number have moved');
 for (const p of P.FAR) {
@@ -1030,6 +1031,131 @@ far.walls(b);
     ok(near(m0.x, m1.x, 0.6) && near(m0.y, m1.y, 0.6), `shibuya and ${n} do not meet on the map (${f(m0.x - m1.x)}, ${f(m0.y - m1.y)})`);
   console.log(`shibuya: ${L} m, ${single} m of it with one lane each way; up to ${f(high)} m, steepest ${f(steep * 100)} %, tightest bend ${f(tight)} m, the crossing ${f(far.half(B.PLACE.cross) * 2)} m wide`);
 }
+
+// 7. Asakusa: in by a slip road from the end of Harumi-dori, out by a tunnel at each end; the lanes, the bridges, the river, its night of lanterns
+{
+  const p = P.PLACES[A.ASAKUSA],
+    far = p.road,
+    { path } = far,
+    L = path.len,
+    R = N.ROAD.asakusa;
+  ok(p.id === 'asakusa' && p.di === 13 && P.isFar(13) && P.farOf(13) === far && !p.keep && R.far === far && N.remote('asakusa'), 'Asakusa is not place 13, or not a far one');
+  ok(N.ROADS.indexOf(R) > N.ROADS.findIndex(r => r.id === 'shibuya-in') && N.ROADS.indexOf(R) > N.ROADS.findIndex(r => r.id === 'kurokami'), 'its road stands before an older one');
+  let bend = 0,
+    wide = 0,
+    tall = 0;
+  for (let s = 0; s <= TUN; s += 5) {
+    if (s) bend = Math.max(bend, Math.abs(path.curve(s) - 1 / 200), Math.abs(path.curve(L - s) - 1 / 200));
+    for (const q of [s, L - s]) ((wide = Math.max(wide, Math.abs(far.half(q) - F.IN_TUNNEL))), (tall = Math.max(tall, Math.abs(path.y(q)))));
+  }
+  ok(bend < 1e-9 && wide < 1e-9 && tall < 1e-6, `asakusa: its two tunnels are not the city's (bend ${bend}, width ${wide}, height ${tall})`);
+  // out only: nobody else's fork has changed
+  ok(N.exits('asakusa', -1).join() === 'shinjuku,hibiya' && N.pick('asakusa', -1, 2.1) === 'shinjuku' && N.pick('asakusa', -1, 5.4) === 'hibiya', `out at the Mukojima end: ${N.exits('asakusa', -1)}`);
+  ok(N.exits('asakusa', 1).join() === 'bay,pass' && N.pick('asakusa', 1, -2.1) === 'bay' && N.pick('asakusa', 1, -5.4) === 'pass', `out at the tower's end: ${N.exits('asakusa', 1)}`);
+  for (const id of ['roppongi', 'shinjuku', 'bay', 'yasukuni', 'hibiya', 'chuodo', 'wangan', 'tama', 'shonan', 'pass', 'shibuya'])
+    for (const dir of [1, -1]) ok(!N.exits(id, dir).slice(0, 2).includes('asakusa'), `${id} leads into Asakusa through a tunnel`);
+  // height, width, bends
+  let steep = 0,
+    kink = 0,
+    taper = 0,
+    tight = 1e9,
+    high = 0,
+    single = 0;
+  for (let s = TUN; s <= L - TUN; s++) {
+    const w = far.half(s);
+    if (far.lanes(s) === 1) single++;
+    ok(far.lanes(s) <= 2 && w >= 4.9 && path.room(s, 1) <= w, `width ${w}, ${far.lanes(s)} lanes at ${s}`);
+    steep = Math.max(steep, Math.abs(far.grade(s, 0)));
+    kink = Math.max(kink, Math.abs(far.grade(s + 1, 0) - far.grade(s, 0)));
+    taper = Math.max(taper, Math.abs(far.half(s + 1) - w));
+    high = Math.max(high, path.y(s));
+    if (path.curve(s) && s > TUN + 60 && s < L - TUN - 60) tight = Math.min(tight, 1 / Math.abs(path.curve(s)));
+  }
+  ok(L > 5000 && L < 6000 && single > 900 && steep < 0.08 && kink < 0.004 && taper < 0.18 && tight >= 24, `asakusa: ${L} m, ${single} m of one lane, steepest ${steep}, kink ${kink}, taper ${taper}, tightest ${tight}`);
+  console.log(`  asakusa: ${Math.round(L)} m, ${single} m with one lane each way, steepest ${steep.toFixed(3)}, tightest bend ${tight.toFixed(0)} m, highest ${high.toFixed(1)} m`);
+  // the river: the road stays off the water but for its three bridges, and is high enough on them
+  for (let s = TUN; s < L - TUN; s += 2) {
+    const c = path.at(s),
+      v = Math.abs(A.riverAt(c.x, c.z).v),
+      bridge = ['red', 'blue', 'yellow'].some(id => Math.abs(s - A.PLACE[id]) < 60);
+    if (!bridge) ok(v > A.RIVER + far.half(s) || Math.abs(A.riverAt(c.x, c.z).u) > 3000, `the road in the river at ${s} (${v.toFixed(1)} m from its middle)`);
+    else if (v < A.RIVER - 8) ok(path.y(s) > A.WATER + 4, `a bridge too low at ${s}`);
+  }
+  let off = 0;
+  for (let s = TUN + 60; s < L - TUN - 60; s += 41) {
+    const q = path.pos(s, 2.5),
+      g = far.nearest(q.x, q.z);
+    off = Math.max(off, Math.abs(g.s - s), Math.abs(g.d - 2.5));
+  }
+  ok(off < 1, `asakusa: nearest off by ${off}`);
+  // walls: a car inside is left alone, one outside is brought back, past the slip road's mouth and round the crossing too
+  const b = new Body(specOf('tsubame', {}));
+  let out = 0,
+    moved = 0;
+  for (const free of [true, false])
+    for (let s = 6; s < L - 6; s += 13)
+      for (const side of [-1, 1]) {
+        const w = far.half(s);
+        N.streets.ramps = free;
+        b.place(s, side * (w - 2), 20, 0);
+        const was = b.lat;
+        if (Math.abs(s - TUN + 40) > 6 && Math.abs(s - L + TUN - 40) > 6) far.walls(b);
+        // (where the crossing opens and closes the wall runs across the car's nose or tail)
+        const closing = Math.abs(far.half(s + 3) - far.half(s - 3)) > 1;
+        if (!closing) moved = Math.max(moved, Math.abs(b.lat - was));
+        else ok(Math.abs(b.lat - was) < 0.3, `asakusa: moved ${b.lat - was} at ${s}, where the crossing closes`);
+        b.place(s, side * (w + 0.5), 20, side * 0.2);
+        far.walls(b);
+        // (the lane from Shinjuku lies beyond the edge: tools/ramps.mjs has its walls)
+        const { X } = A.road.slip;
+        if (side < 0 && s > X.zs - 12 && s < X.ze + 2) continue;
+        const c = Math.cos(b.psi),
+          q = Math.sin(b.psi);
+        let over = 0;
+        for (const u of [b.off - b.length / 2, b.off + b.length / 2])
+          for (const v of [-b.width / 2, b.width / 2]) over = Math.max(over, side * (b.lat + u * q + v * c) - far.half(b.s + u * c - v * q, side));
+        if (over > 0.2) out++;
+      }
+  ok(moved < 1e-9 && out === 0, `asakusa: walls moved a car inside by ${moved}, left ${out} outside`);
+  for (const [s, way] of [[TUN - 40, -1], [L - TUN + 40, 1]]) {
+    N.streets.ramps = true;
+    b.place(s + way * 2, way * -2.1, 20, way > 0 ? 0 : Math.PI);
+    ok(!far.walls(b), `asakusa: something in the way at the open end ${s}`);
+    N.streets.ramps = false;
+    ok(far.walls(b)?.v > 0 && (b.s - s) * way + b.reach(way, 0) <= 0.02, `asakusa: through the shut end at ${s} (s ${f(b.s)})`);
+  }
+  for (const [a, sa, c, sc, by] of [
+    ['showa', 500, 'asakusa', 3400, ['asakusa-in']],
+    ['bay', 1200, 'asakusa', 4700, ['harumi', 'asakusa-in']],
+    ['pass', 1500, 'asakusa', 1500, ['harumi', 'asakusa-in']],
+    ['asakusa', 3400, 'bay', 900, []],
+    ['asakusa', 1000, 'shinjuku', 900, []],
+    ['asakusa', 4700, 'pass', 1200, []],
+  ]) {
+    N.streets.ramps = true;
+    const w = N.route({ road: a, s: sa }, { road: c, s: sc });
+    N.streets.ramps = false;
+    const roads = [...new Set((w?.legs || []).map(l => l.road))];
+    ok(w && w.len > 0 && Number.isFinite(w.len) && !w.back && by.every(id => roads.some(r => r.startsWith(id))), `no way from ${a} to ${c} by ${by} (${roads})`);
+    if (w) console.log(`  ${a} ${sa} to ${c} ${sc}: ${Math.round(w.len)} m by ${roads.join(', ')}`);
+  }
+  // the night of the paper lanterns: one night in seven, till six in the morning, by the player's own date, and no chance in it
+  {
+    const draws = Math.random;
+    let chance = 0,
+      on = 0;
+    Math.random = () => (chance++, draws());
+    for (let d = 0; d < 364; d++) {
+      const evening = A.lanternNight(new Date(2027, 0, 1 + d, 21, 0)),
+        late = A.lanternNight(new Date(2027, 0, 2 + d, 5, 59)),
+        after = A.lanternNight(new Date(2027, 0, 2 + d, 6, 1));
+      if (evening) on++;
+      ok(evening === late && !(evening && after), `the night of the lanterns breaks off on day ${d}`);
+    }
+    Math.random = draws;
+    ok(on === 52 && !chance, `${on} nights of lanterns in 52 weeks, ${chance} chance numbers`);
+  }
+}
 // 7. the way between the Shonan coast and Mt Kurokami (js/skyline.js): two side roads whose tunnels are one. Both mouths and the
 // road between them driven at random, the level crossing, ways there and round the large loop in both directions
 {
@@ -1038,7 +1164,7 @@ far.walls(b);
     A = N.ROAD.skyline,
     B = N.ROAD['shonan-way'];
   N.streets.ramps = true;
-  ok(N.ROADS.slice(-6).map(r => r.id).join() === 'kurokami-way,shonan-way,skyline,shibuya,shibuya-out,shibuya-in', `the last roads: ${N.ROADS.slice(-5).map(r => r.id)}`);
+  ok(N.ROADS.slice(-9).map(r => r.id).join() === 'kurokami-way,shonan-way,skyline,shibuya,shibuya-out,shibuya-in,asakusa,asakusa-in-c,asakusa-in-h', `the last roads: ${N.ROADS.slice(-9).map(r => r.id)}`);
   ok(A.di === 11 && B.di === 10 && A.far === SEASIDE && B.far === SNOWSIDE && SEASIDE.at === H.PLACE.mountain && SNOWSIDE.at === K.PLACE.coast, 'the two side roads do not stand where the closed ones did');
   ok(N.exits('skyline', 1).join() === 'shonan-way' && N.exits('shonan-way', -1).join() === 'skyline', 'the two tunnels are not one');
   for (const lat of [-5.4, -2.1, 2.1, 5.4]) ok(N.pick('skyline', 1, lat) === 'shonan-way' && N.pick('shonan-way', -1, lat) === 'skyline', `lane ${lat} in the tunnel`);

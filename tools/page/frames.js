@@ -32,6 +32,7 @@ const legs = 'LEGS'.split('+'),
   LAKE = PL.WAYS.find(w => w.id === 'kurokami-way').road,
   slip = N.RAMPS.find(x => x.id === 'wangan-out') || N.RAMPS.find(x => x.far && x.exit && x.other.ring === 'wangan'),
   shib = N.RAMPS.find(x => x.id === 'shibuya-out'),
+  asak = N.RAMPS.find(x => x.id === 'asakusa-in'),
   D1 = DK.SLIPS[0];
 C.career.state.cash = 1e9;
 C.career.state.fans = 1e6;
@@ -123,6 +124,8 @@ const STRETCH = {
   'tama-chuo': [['tama', 'chuodo'], N.ROAD.tama.len - 1300, 1, 2.1],
   'chuo-home': [['chuodo', 'shinjuku'], N.ROAD.chuodo.len - 1300, 1, 2.1],
   shibuya: [['shinjuku', 'shibuya-out', 'shibuya-in', 'shibuya'], shib.at - 900, 1, leave(shib)],
+  asakusa: [['harumi', 'asakusa-in-c', 'asakusa-in-h', 'asakusa'], 120, 1, () => (N.ROAD[C.road].ramp ? keep(0, min(fast, 20), 1) : keep(-2.1, C.road === 'harumi' ? min(fast, 14 + max(0, 640 - b.s) * 0.1) : fast, 1))],
+  'asakusa-home': [['asakusa', 'bay'], N.ROAD.asakusa.len - 1300, 1, -2.1],
   'shibuya-home': [['shibuya', 'roppongi'], 1300, -1, 2.1],
   bay: [['roppongi', 'bay'], 900, -1, 2.1],
   'bay-shinjuku': [['bay', 'shinjuku'], 1300, -1, 2.1],

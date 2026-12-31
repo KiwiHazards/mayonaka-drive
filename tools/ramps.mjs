@@ -38,6 +38,7 @@ for (const X of RAMPS) {
   ok(apart < 1e-6 && turn < 1e-6, `${X.id}: the bend is the same in both worlds, within ${apart.toExponential(1)} m`);
   // (one between two expressways falls only as far as its drop: both its ends are roads at y 0)
   if (X.far) ok(g < 0.085 && r > 40 && Math.abs(Math.abs(up) - X.drop) < 0.05, `${X.id}: ${X.drop.toFixed(1)} m between its ends, never steeper than 8 %, no bend under 40 m`);
+  else if (X.out) ok(g < 0.001 && r > 40 && Math.abs(up) < 0.01, `${X.id}: level, both its ends are streets, no bend under 40 m`);
   else ok(g < 0.085 && r > 40 && Math.abs(up + 12) < 0.05, `${X.id}: climbs 12 m, never steeper than 8 %, no bend under 40 m`);
 }
 console.log('routes');
@@ -54,7 +55,8 @@ let n = 0,
   valley = 0,
   hill = 0,
   coast = 0,
-  town = 0;
+  town = 0,
+  river = 0;
 const seen = new Set();
 for (const A of L)
   for (const B of L)
@@ -67,6 +69,15 @@ for (const A of L)
         const o = route(from, to);
         streets.ramps = true;
         n++;
+        if (A.id === 'asakusa' || B.id === 'asakusa') {
+          // (Asakusa: like Shibuya, in by its slip road alone, out by both tunnels. Counted apart)
+          if (!r || (!o && A.id === 'asakusa' && ['ring', 'gated'].some(k => B[k]) && B.di < 5)) none++;
+          if (r?.legs.some(l => ROAD[l.road].ramp)) {
+            for (const l of r.legs) if (ROAD[l.road].ramp) seen.add(ROAD[l.road].ramp.id);
+            if (river++ % 5 === 0) over(r);
+          }
+          continue;
+        }
         if (A.id === 'shibuya' || B.id === 'shibuya') {
           // (Shibuya: its own slip road is the only way in; its tunnels lead out, so only there does the way need no slip road. Counted apart)
           if (!r || (!o && A.id === 'shibuya' && !B.far?.island && B.id !== 'shibuya' && B.id !== 'shonan' && !B.far?.slip && B.di !== 10 && !B.far?.spur)) none++;
@@ -150,7 +161,7 @@ function over(r) {
 }
 ok(!none, `${n} routes between roads, ${none} without an answer`);
 ok(seen.size === RAMPS.length && !worse, `${used} of them take a slip road (${[...seen].join(', ')}), ${(saved / used) | 0} m shorter in the mean, ${worse} clearly longer`);
-console.log(`  ${valley} routes to or from the Tama valley by a slip road, ${hill} to or from Mt Kurokami, ${coast} to or from the Shonan coast, ${town} to or from Shibuya`);
+console.log(`  ${valley} routes to or from the Tama valley by a slip road, ${hill} to or from Mt Kurokami, ${coast} to or from the Shonan coast, ${town} to or from Shibuya, ${river} to or from Asakusa`);
 ok(!kinks && !outside, `${lines * 2} lines laid over them: ${kinks} gaps or kinks, ${outside} places too near a wall`);
 let lost = 0,
   tries = 0;

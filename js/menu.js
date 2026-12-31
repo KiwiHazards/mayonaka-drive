@@ -19,6 +19,7 @@ import { dawnRow, dawnResult, markMap, sealRows, garageGoals, recordLines, bookS
 import { stampsScreen, stampsMove, stampsLeap, stampsShut, count as stampCount } from './stamps-ui.js';
 import { garageStory, bookStory } from './history-ui.js';
 import { dynoScreen, dynoOpen, dynoForget, dynoRevs } from './dyno-ui.js';
+import { offers, fit as fitSet, complete } from './upgrades.js';
 import { nightlyScreen, nightlyCount, nightlyDue } from './nightly-ui.js';
 import { liveryScreen } from './livery-ui.js';
 import * as notes from './notes.js';
@@ -861,7 +862,10 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     legends: () => legendsScreen(mythKit(), sel),
     tune(id) {
       if (isMyth(id)) return modsScreen(mythKit(), sel, id);
-      const open = (sel.part ||= PART_IDS[0]),
+      const quick = offers(career, id),
+        asked = ask?.on === top() ? quick.find(x => 'q-' + x.kind === ask.key) : null; // the quick upgrade that waits for your word
+      const pick1 = quick.find(x => x.kind === 'next')?.changes[0];
+      const open = (sel.part ||= pick1?.part || PART_IDS[0]),
         swap = open === 'swap', // the engine swap is a row of its own, below the parts
         lv = career.level(id, open),
         own = career.ownedLevel(id, open),
@@ -869,7 +873,9 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       // the level being looked at: the next one to buy, until another is picked
       const at = sel.level?.key === id + open ? sel.level.n : next;
       const show = n => preview(id, null, { ...career.state.cars[id].parts, [open]: n }, open, n);
-      if (swap) preview(id, null, { ...career.state.cars[id].parts, swap: 1 }, 'engine', X_LEVEL);
+      if (asked?.kind === 'next') preview(id, null, asked.parts, pick1.part, pick1.to);
+      else if (asked) preview(id, null, asked.parts);
+      else if (swap) preview(id, null, { ...career.state.cars[id].parts, swap: 1 }, 'engine', X_LEVEL);
       else show(at);
       const pick = n => {
         sel.level = { key: id + open, n };
@@ -887,6 +893,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
         career.tokens || PART_IDS.some(p => career.ownedLevel(id, p) >= TOP_LEVEL)
           ? h('p', { class: 'cm-tokens' }, h('i', {}), `Prototype tokens: ${career.tokens}`)
           : null,
+        quickUpgrades(id, quick, asked),
         PART_IDS.map(p => {
           const now = career.level(id, p),
             have = career.ownedLevel(id, p),
@@ -910,7 +917,8 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
               render();
             },
             PARTS[p].name,
-            have > now ? PART_LEVELS[p][now] : cost == null ? 'Maxed' : yen(cost) + (have === TOP_LEVEL ? ' and a token' : ''),
+            (have > now ? PART_LEVELS[p][now] : cost == null ? 'Maxed' : yen(cost) + (have === TOP_LEVEL ? ' and a token' : '')) +
+              (p === pick1?.part ? ' · Best next' : ''),
             pips,
             () => {
               const c = career.compare(id, p, at),
@@ -1784,6 +1792,69 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       });
     return h('div', { class: 'cm-acc' + (open ? ' open' : '') }, head, open ? h('div', { class: 'cm-detail' }, detail()) : null);
   }
+  // ------------------------------------------------------------ quick upgrades (js/upgrades.js)
+  /** The top of the Tune screen: what to buy next, and whole sets at once. One press shows what is in it, the next one pays */
+  function quickUpgrades(id, list, asked) {
+    if (!list.length) return null;
+    const now = career.rating(id),
+      many = n => `${n} part${n === 1 ? '' : 's'}`;
+    const words = x => {
+      const price = x.cost ? yen(x.cost) + (x.token ? ' and a token' : '') : 'Free';
+      if (x.kind === 'store') return ['Put your best parts back', price];
+      if (x.kind === 'next') return ['Best next: ' + x.changes[0].name.toLowerCase(), `${x.changes[0].label} · ${price}`];
+      if (x.kind === 'class') return ['Up to class ' + x.rating.class, `${many(x.bought)} · ${price}`];
+      return [complete(x) ? 'Everything money buys' : 'All your money buys', `${many(x.bought)} · ${price}`];
+    };
+    const run = x =>
+      attempt(fitSet(career, id, x), x.kind === 'next' ? x.changes[0].label + ' fitted' : `${many(x.changes.length)} fitted`);
+    return h(
+      'div',
+      { class: 'cm-quick', role: 'group', 'aria-label': 'Quick upgrade' },
+      h('p', { class: 'cm-quick-head' }, 'Quick upgrade', h('small', { lang: 'ja', text: 'おすすめ' })),
+      list.map((x, i) => {
+        const key = 'q-' + x.kind,
+          on = x === asked,
+          [name, sub] = words(x);
+        const b = button(
+          [
+            h('span', {}, h('b', { text: name }), h('small', { text: sub + (x.cost > career.state.cash ? ' · save up' : '') })),
+            badge(x.rating),
+          ],
+          () => {
+            sel.level = null;
+            if (!x.cost) return (settle(), run(x));
+            const c = x.changes[0];
+            buy(x.kind === 'next' ? c.label + (x.token ? ', with one token' : '') : many(x.bought), x.cost, () => run(x), { key });
+          },
+          { 'data-k': key, 'data-first': i ? null : '', 'aria-pressed': String(on), class: 'cm-quick-row' },
+        );
+        if (!on) return b;
+        const parts = career.state.cars[id].parts;
+        return h(
+          'div',
+          { class: 'cm-acc open' },
+          b,
+          h(
+            'div',
+            { class: 'cm-detail' },
+            x.kind === 'next'
+              ? null
+              : h(
+                  'ul',
+                  { class: 'cm-quick-list' },
+                  x.changes.map(c =>
+                    h('li', {}, h('span', { text: `${c.name}: ${c.label}` }), h('small', { text: c.price ? yen(c.price) : 'Yours' })),
+                  ),
+                ),
+            statBars(career.bars(id, parts), career.bars(id, x.parts)),
+            x.rating.class === now.class
+              ? null
+              : h('p', { class: 'cm-note', text: `Too strong for class ${now.class} events then. Older parts go back on for free.` }),
+          ),
+        );
+      }),
+    );
+  }
   // ------------------------------------------------------------ class X (js/proto.js)
   const levelName = n => (n >= X_LEVEL ? 'X' : String(n));
   /** How many tokens there are, and where more come from */
@@ -2152,7 +2223,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     render: () => render(),
     buy, // (what, price, run, { drop, key }): asks once more before paying; put payBar() in the panel's foot
     payBar,
-    tuneAt: (id, part) => ((sel.part = part), (sel.level = null), go('tune', id)),
+    tuneAt: (id, part) => ((sel.part = part), (sel.level = null), (ctx.from = 'row-' + part), go('tune', id)),
   });
 
   // ------------------------------------------------------------ car meets (js/meet.js)
