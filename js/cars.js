@@ -731,7 +731,12 @@ const shadow = (w, l) => {
     vertexShader:
       'varying vec2 v; attribute vec2 half2; varying vec2 h; void main(){ v=position.xz; h=half2; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
     fragmentShader:
-      'precision highp float; varying vec2 v,h; uniform float uMirror,uTun; void main(){ if(uMirror>.5) discard; vec2 q=abs(v)-h+.35; float d=length(max(q,0.))+min(max(q.x,q.y),0.); gl_FragColor=vec4(0.,0.,.004,.78*smoothstep(.62,-.12,d)); }',
+      `precision highp float; varying vec2 v,h; uniform float uMirror,uTun; void main(){ if(uMirror>.5) discard; vec2 q=abs(v)-h+.35; float d=length(max(q,0.))+min(max(q.x,q.y),0.); gl_FragColor=vec4(0.,0.,.004,.78*smoothstep(.62,-.12,d));
+#ifdef HEADSHADOW
+      // HEADCONTACT, campaign only: almost no light under the floor, black where the tyres stand, and a wide soft edge around it all
+      vec2 w=(abs(v)-vec2(h.x-.13,h.y*.59))/vec2(.17,.3); float tyre=exp(-dot(w,w)*1.4), floor_=smoothstep(.5,-.16,d), air=smoothstep(.95,.05,d); gl_FragColor.a=1.-(1.-.8*floor_)*(1.-.42*air*air)*(1.-.72*tyre);
+#endif
+      }`,
   });
   const g = new THREE.PlaneGeometry(w + 1.2, l + 1.2).rotateX(-PI / 2).translate(0, 0.012, 0);
   g.setAttribute('half2', new THREE.Float32BufferAttribute([w / 2, l / 2, w / 2, l / 2, w / 2, l / 2, w / 2, l / 2], 2));
@@ -3617,8 +3622,9 @@ export function createTraffic() {
       width: def.width,
       kmh: def.kmh,
       shell: def.shell, // the police cars': js/squad-dress.js hangs finer things on it
-      /** Glass in the mirrors, indicator and stop lamps: in the campaign, not in casual mode */
-      campaign(on) {
+      /** Glass in the mirrors, indicator and stop lamps: in the campaign, not in casual mode. lit: your headlamps light it (js/headshadow.js) */
+      campaign(on, lit = false) {
+        bodyM.uniforms.uNoHead.value = wheelM.uniforms.uNoHead.value = lit ? 0 : 1;
         shared?.bg.setDrawRange(0, on ? Infinity : shared.plain);
         shared?.gg.setDrawRange(0, on ? Infinity : shared.plainLight);
       },

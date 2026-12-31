@@ -1,6 +1,7 @@
 // Shared 3D kit: one night-time material, a geometry builder, a sign atlas and the road path.
 // World rules: metres, y up, the road surface is y = 0, driving is on the LEFT (we are in Japan).
 import * as THREE from '../vendor/three.module.min.js';
+import { SHADE } from './headshadow.js';
 export { THREE };
 
 export const rng = s => () => {
@@ -34,6 +35,10 @@ export const U = {
   uHead: { value: V3(0, -99, 0) },
   uHeadDir: { value: V3(0, 0, -1) },
   uHeadCol: { value: V3(0, 0, 0) },
+  // shadows from the headlamps (js/headshadow.js): the map, the small map of what is near, and how strong, one texel, looks
+  uHsMap: { value: null },
+  uHsNear: { value: null },
+  uHsK: { value: new THREE.Vector4(0, 0, 1, 0) },
   uCube: { value: null },
   uOpen: { value: 0 },
   uMirror: { value: 0 },
@@ -111,7 +116,13 @@ vec3 lampLight(vec3 P,vec3 N,vec3 V,float gloss,out vec3 spec){ vec3 sum=vec3(0.
   for(int i=0;i<NL;i++){ vec3 L=uLamp[i].xyz-P; float d2=dot(L,L),r=uLamp[i].w; if(d2>r*r) continue; float d=sqrt(d2); L/=max(d,.01); float w=1.-d2/(r*r); w=w*w/(1.+d2*.035); w*=mix(1.,smoothstep(-.05,.75,L.y),uLampCol[i].w);
     float nl=max(0.,(dot(N,L)+.25)/1.25); sum+=uLampCol[i].rgb*w*nl; if(gloss>.05){ vec3 H=normalize(L+V); spec+=uLampCol[i].rgb*w*pow(max(dot(N,H),0.),ex)*gloss*3.; } }
   return sum; }
-vec3 headLight(vec3 P,vec3 N){ vec3 v=P-uHead; float a=dot(v,uHeadDir); if(a<.2) return vec3(0.); vec3 rt=normalize(cross(uHeadDir,vec3(0,1,0))); float x=dot(v,rt),k=abs(x)/(a+1.5); float c=1.-smoothstep(.2,.62,k); float cut=1.-smoothstep(0.,.05*a+.35,v.y-uTilt*a-.012*a); float nl=max(dot(N,-normalize(v)),0.)*.85+.15; return uHeadCol*c*mix(.12,1.,cut)*nl*exp(-a/38.)/(1.+a*.05)*smoothstep(.2,4.,a); }
+${SHADE}
+vec3 headLight(vec3 P,vec3 N){ vec3 v=P-uHead; float a=dot(v,uHeadDir); if(a<.2) return vec3(0.); vec3 rt=normalize(cross(uHeadDir,vec3(0,1,0))); float x=dot(v,rt),k=abs(x)/(a+1.5); float c=1.-smoothstep(.2,.62,k); float cut=1.-smoothstep(0.,.05*a+.35,v.y-uTilt*a-.012*a); float nl=max(dot(N,-normalize(v)),0.)*.85+.15; 
+#ifdef HEADSHADOW
+  return headBeam(v,N,a,x,rt,c,nl); }
+#else
+  return uHeadCol*c*mix(.12,1.,cut)*nl*exp(-a/38.)/(1.+a*.05)*smoothstep(.2,4.,a); }
+#endif
 `;
 
 const VERT = /* glsl */ `
