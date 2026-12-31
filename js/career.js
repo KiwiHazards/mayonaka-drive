@@ -1804,7 +1804,7 @@ EVENTS.push(
     {
       from: {
         who: { name: 'Sergeant Okabe', jp: '岡部巡査部長' },
-        before: 'Half my officers are ill and you know every corner. One night only. Stay on his bumper until he gives up.',
+        before: 'Half my officers are ill and you know every corner. One night only. Hit his car or box him in until he stops.',
         after: 'He says he is sorry. They always do. The car goes back where you found it.',
       },
     },
@@ -3247,7 +3247,7 @@ EVENTS.push(
   ),
 );
 // The second pack for the police side, medals of which count for your rank (js/force.js). late and beside, as above. duty:
-//   lone  one runaway in a fast car, on the ring, to the last tunnel before the next prefecture (`out`). grit: how little you wear them down
+//   lone  one runaway in a fast car, on the ring, to the last tunnel before the next prefecture (`out`). grit: how much of a blow gets through to them (js/harm.js)
 //   call  no runaway: be there in time, lamps on (js/patrol.js)
 //   join  a pursuit race from the other side (js/patrolrace.js): target is how many you stop for bronze, silver and gold
 const DUTY = (chapter, id, spot, data, name, jp, blurb, traffic, cash, fans, [before, after], more) =>
@@ -3268,7 +3268,7 @@ EVENTS.push(
     2,
     'lone1',
     'pc1',
-    LONE(1, 7700, 'raiden', ['jammer'], [65, 110, 270], 0.6, 'Saitama', '埼玉'),
+    LONE(1, 7700, 'raiden', ['jammer'], [65, 110, 270], 0.8, 'Saitama', '埼玉'),
     'The last tunnel',
     '最後のトンネル',
     "One big V8, once round the ring, then north. After the tunnel they are somebody else's.",
@@ -3300,7 +3300,7 @@ EVENTS.push(
     3,
     'lone2',
     'pc2',
-    LONE(1, 9380, 'inazuma', ['jammer', 'pulse'], [60, 100, 300], 0.45, 'Yamanashi', '山梨'),
+    LONE(1, 9380, 'inazuma', ['jammer', 'pulse'], [60, 100, 300], 0.6, 'Yamanashi', '山梨'),
     'No signal',
     '圏外',
     'They jam the radio, the map and me. You will have to look out of the window.',
@@ -3334,7 +3334,7 @@ EVENTS.push(
     'pc5',
     JOIN(0, 9600, [2, 3, 5], ['kirara', 'momo', 'kagero', 'tsubame', 'royale'], {
       own: 0.84,
-      grit: 0.36,
+      grit: 0.85,
       heat: 2,
       blocks: [
         { at: 2790, side: 0 },
@@ -3357,7 +3357,7 @@ EVENTS.push(
     4,
     'lone3',
     'pc3',
-    LONE(1, 12180, 'falkner', ['pulse', 'jammer'], [95, 150, 320], 0.45, 'Saitama', '埼玉'),
+    LONE(1, 12180, 'falkner', ['pulse', 'jammer'], [95, 150, 320], 0.6, 'Saitama', '埼玉'),
     'Twice round',
     '二周目',
     'The tail of that car goes light when they lift. They have been round once already to look at you.',
@@ -3391,7 +3391,7 @@ EVENTS.push(
     'pc6',
     JOIN(1, 11200, [3, 4, 6], ['suisei', 'raiden', 'inazuma', 'kamome', 'kagero', 'tengu'], {
       own: 0.8,
-      grit: 0.5,
+      grit: 0.95,
       heat: 3,
       blocks: [
         { at: 1600, side: 1 },
@@ -3415,7 +3415,7 @@ EVENTS.push(
     5,
     'lone4',
     'pc4',
-    LONE(3, 11750, 'tempesta', ['jammer', 'pulse'], [85, 135, 330], 0.4, 'Kanagawa', '神奈川'),
+    LONE(3, 11750, 'tempesta', ['jammer', 'pulse'], [85, 135, 330], 0.53, 'Kanagawa', '神奈川'),
     'The wedge',
     '楔',
     'A red wedge as wide as the lane, wet road, and the south tunnel at the end of it.',
@@ -3451,7 +3451,7 @@ EVENTS.push(
     'pc7',
     JOIN(3, 12840, [2, 3, 5], ['gekko', 'falkner', 'oni', 'tempesta', 'inazuma', 'suisei'], {
       own: 0.78,
-      grit: 0.5,
+      grit: 1.15,
       heat: 4,
       blocks: [
         { at: 2300, side: -1, spikes: true },

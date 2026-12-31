@@ -551,7 +551,7 @@ export class OpenRace extends CityRace {
     for (const r of camp.rivals) {
       const c = r.city,
         gapMe = r.gone - camp.gone;
-      if (gapMe > 0) ahead++;
+      if (gapMe > 0 && !r.nicked) ahead++;
       if (run && camp.time > r.react) {
         this.T = c.T;
         this.lim = c.lim;

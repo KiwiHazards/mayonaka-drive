@@ -245,7 +245,7 @@ async function rules() {
     C.cr.u = 0;
     const u1 = C.rivals.map(r => r.city.u);
     drive(12, () => ({}));
-    ok(!worst && !nan && C.mode === 'run' && C.rivals.every((r, i) => r.done || r.city.u > u1[i] + 60), `${e.id} rammed 24 times: rivals in the street ${!worst}, all still racing (${C.rivals.map((r, i) => (r.city.u - u1[i]) | 0)} m in 12 s)`);
+    ok(!worst && !nan && C.mode === 'run' && C.rivals.every((r, i) => r.done || (r.nicked && r.v < 1) || r.city.u > u1[i] + 60), `${e.id} rammed 24 times: rivals in the street ${!worst}, all still racing or wrecked at the kerb (${C.rivals.filter(r => r.nicked).length} wrecked; ${C.rivals.map((r, i) => (r.city.u - u1[i]) | 0)} m in 12 s)`);
     // the maps
     const m = C.mapState();
     ok(m.course.city && m.course.turns.length && m.course.ahead.length && m.rivals.every((q, i) => { const p = N.ROAD[q.road].path.pos(q.s, q.lat); return Math.hypot(p.x - C.rivals[i].city.x, p.z - C.rivals[i].city.z) < 1; }), `${e.id} maps: ${m.course.turns.length} turns, ${m.course.ahead.length} streets ahead, marks in place`);

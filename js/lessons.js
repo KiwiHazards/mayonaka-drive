@@ -220,7 +220,7 @@ const GUIDE = [
       ['Shake them', 'The police are behind you from the start. Get out of sight before the time runs out.'],
       [
         'Night patrol',
-        'You drive the police car. Stay close, box them in or knock them until they pull over. Two tools go in the boot. The police garage has faster cars and upgrades.',
+        'You drive the police car. Hit their cars until they are wrecked, or box them in until they give up. Two tools go in the boot. The police garage has faster cars and upgrades.',
       ],
       [
         'Jobs from the bar',
