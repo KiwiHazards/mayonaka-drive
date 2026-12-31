@@ -71,6 +71,7 @@ const FIXED =
     '.hud-slide',
     '#testdrive',
     '.hud-harm.own',
+    '.hud-tyres',
     '.hud-harm:not(.own)',
     '#hearline',
     '#lesson',

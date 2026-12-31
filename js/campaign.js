@@ -90,6 +90,7 @@ import { HotRace, band as hotBand } from './hotrace.js';
 import { onThePass } from './passchase.js';
 import { ALL3, Career, CAR_STATS, EVENTS, TRAPS, RIVALS, SHOPS, eventLength, specOf } from './career.js';
 import { Real } from './real.js';
+import { Feel } from './real-ui.js';
 import { Rules } from './rules.js';
 const ROLL = 2.2, // seconds a wreck rolls on before the event ends: time enough to rewind
   WRECK = 'Your car is wrecked',
@@ -245,6 +246,7 @@ export class Campaign {
     this.house = new Rules(this); // the house rules: how hard it is and what that pays (js/rules.js)
     this.rewind = new Rewind(this); // hold to go back (js/rewind.js)
     this.real = new Real(); // real handling, only while the house rule is on (js/real.js)
+    this.feel = new Feel(this); // what is seen and heard of it (js/real-ui.js)
     this.dents = new Dents(this); // damage you can see, js/dents.js
     this.sway = new Sway(this); // how bodies move on their springs, js/sway.js
     this.replay = new Replay(this); // film replays of an event, see js/replay.js
@@ -386,11 +388,13 @@ export class Campaign {
     this.E.P.skid?.(0);
     this.E.P.wreck?.(0, { on: false });
     this.E.P.wreck?.(1, { on: false });
+    this.E.P.real?.({ on: false });
   }
   /** Seat the player in the chosen car with its parts and paint */
   /** back: your own again after another's (js/jumpin-ui.js), which nothing else may cut short */
   fit(back) {
     this.harm.guard = this.job?.patrol ? null : shares(this.career.state.cars[this.career.state.current]); // tougher parts: js/guard.js
+    this.real.seat(this.job?.patrol ? null : this.career.state.current);
     if (this.job?.patrol) return this.job.seat(); // a police car for the night
     if ((this.jump.lent || this.tdrive?.on || this.school.on) && !back) return; // somebody else's car for a minute
     const c = this.career,
@@ -501,6 +505,7 @@ export class Campaign {
     this.clearRivals();
     this.police.clear();
     if (this.ev) this.unstow(this.career.state.current); // what an event did stays there
+    if (this.ev) this.real.leave();
     this.ev = null;
     this.shut(null);
     this.finish = null;
@@ -567,6 +572,7 @@ export class Campaign {
     this.rewind.reset();
     this.replay.reset();
     this.slideboost.reset();
+    this.real.begin(ev);
     this.house.begin();
     this.takedown.reset();
     this.stow();
@@ -2168,6 +2174,7 @@ export class Campaign {
     if (p.kind === 'find') return this.finds.open(p.id);
     if (p.kind === 'stash') return this.stash.open(p.id);
     if (p.kind === 'garage' || p.kind === 'dealer') this.finds.visit();
+    if (p.kind === 'garage') this.real.reset(); // new tyres, cold brakes
     if (p.kind === 'garage' || p.kind === 'dealer') this.stop = p; // the showroom stays at this shop, if it is one downtown
     if (p.kind === 'garage' || p.kind === 'dealer' || p.kind === 'bar') this.E.shop(p.kind);
     else if (p.kind === 'meet') this.idle && this.E.meet();
@@ -2291,6 +2298,7 @@ export class Campaign {
       spill: run && ev.type === 'tofu' ? this.spill : null,
       pouring: this.mode === 'run' && this.tray?.pouring > 0,
       damage: this.damage.hud(),
+      tyres: this.feel.hud(),
       police: this.mode === 'done' ? null : this.police.hud(),
       tool: this.mode === 'done' ? null : this.tools.hud(),
       wrongWay: this.wrong > 1.2 || !!this.cr?.wrong,

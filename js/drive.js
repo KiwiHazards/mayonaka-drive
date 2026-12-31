@@ -157,6 +157,7 @@ export class Body {
       this.clutchHeld = 0;
     }
     if (this.kick > 0) this.kick = Math.max(0, this.kick - dt);
+    this.real?.step(dt, this, inp); // real handling (js/real.js), only by the house rule
     const n = Math.max(1, Math.ceil(dt / 0.006)),
       h = dt / n,
       p = this.spec,
@@ -192,13 +193,16 @@ export class Body {
     this.burning = nos;
     if (nos && (this.nitro = Math.max(0, this.nitro - dt)) === 0) this.dry = true;
     for (let i = 0; i < n; i++) this.sub(h, inp, env, nos);
+    this.real?.mark(dt, this, inp);
     this.ax = lerp(this.ax, (this.u - u0) / Math.max(dt, 1e-3), 1 - Math.exp(-dt * 9));
     const x = Math.abs(this.u) / (this.rev ? 12 : p.gears[this.gear - 1]),
       foot = this.rev ? inp.brake : inp.gas,
       spin = this.slip > 0.3 && inp.gas > 0.5 && p.drive !== 'fwd' ? 0.12 : 0,
       rp = inp.clutch
         ? 950 + inp.gas * (p.redline - 950)
-        : 950 + clamp(x + spin + (this.worn?.slips ? 0.14 : 0), 0, 1.03) * (p.redline - 950) + (x < 0.3 ? foot * 1900 * (1 - x / 0.3) : 0);
+        : 950 +
+          clamp(x + spin + (this.worn?.slips ? 0.14 : 0) + (this.real ? this.real.flare : 0), 0, 1.03) * (p.redline - 950) +
+          (x < 0.3 ? foot * 1900 * (1 - x / 0.3) : 0);
     this.rpm += ((this.shift > 0 ? rp * 0.86 : rp) - this.rpm) * (1 - Math.exp(-dt * 14));
   }
   /** The driver's own settings, the fine key and the stick. Hands back the same object when none of them apply. */
@@ -273,8 +277,10 @@ export class Body {
       Ff = W * clamp(0.5 - shift - 0.035 * tail, 0.22, 0.78),
       Fr = W - Ff,
       mu = p.grip * 1.16 * wet * (this.flat > 0 ? 0.68 : 1) * (worn ? worn.hold : 1); // flat: soft tyres after a spike strip, tools.js
+    const real = this.real; // the house rule's tyres and brakes (js/real.js), or none, and then nothing below changes
     let gas = inp.gas,
-      brk = inp.brake;
+      brk = real && !this.rev ? real.foot : inp.brake;
+    real?.hold(Ff, Fr, mu);
     // reverse goes in after a moment at rest with the brake held, and comes out when the throttle has stopped the car
     this.rest = brk > 0.1 && gas < 0.1 && Math.abs(u) < 0.3 && Math.abs(this.w) < 1 ? this.rest + dt : 0;
     if (this.rest >= WAIT) this.rev = true;
@@ -313,30 +319,51 @@ export class Body {
       else if (kick) drive *= 1 + 0.9 * kick;
     }
     const split = p.drive === 'awd' ? k.split || 0.62 : p.drive === 'rwd' ? 1 : 0,
-      capR = mu * Fr,
-      capF = mu * Ff;
+      capR = real ? real.capR : mu * Fr,
+      capF = real ? real.capF : mu * Ff;
     let xr = drive * split,
       xf = drive * (1 - split);
     // a locked diff puts more down when the car is loaded sideways
     const loaded = clamp((Math.abs(this.r * u) / G) * 1.4, 0, 1),
       tracR = capR * k.driveGripR * (1 + 0.3 * k.lockR * loaded),
-      tracF = capF * (1 + 0.3 * k.lockF * loaded),
-      over = Math.max(0, Math.abs(xr) / tracR - 0.72) * k.spin + (inp.hand ? 0.5 * k.hand : 0) + 0.5 * kick * split;
+      tracF = capF * (1 + 0.3 * k.lockF * loaded);
+    let over = Math.max(0, Math.abs(xr) / tracR - 0.72) * k.spin + (inp.hand ? 0.5 * k.hand : 0) + 0.5 * kick * split;
+    if (real) {
+      const free = Math.max(this.loose, inp.hand ? 1 : 0, kick, this.lit > 0 ? 1 : 0); // a slide that is wanted
+      real.push(dt, this, xr, xf, tracR / capR, tracF / capF, free);
+      if (real.tc) over = Math.min(over, 0.1 + 0.9 * free);
+      xr = real.xr;
+      xf = real.xf;
+    }
     xr = clamp(xr, -tracR * 0.97, tracR * 0.97);
     xf = clamp(xf, -tracF * 0.9, tracF * 0.9);
-    const bf = Math.min(brake * (k.bias || 0.6) * k.brakeGripF, capF * k.brakeGripF * 0.97),
-      br = Math.min(brake * (k.bias ? 1 - k.bias : 0.4) + (inp.hand ? capR * 0.5 * k.hand : 0), capR * 0.97),
+    if (real)
+      real.stop(
+        dt,
+        this,
+        this.rev ? 0 : brk,
+        this.rev ? 0 : p.brake * W * 0.96 * k.press * (worn ? worn.stop : 1),
+        wet,
+        k.bias || 0.6,
+        k.brakeGripF,
+        worn ? worn.bite : 1,
+      );
+    const bf = real && !this.rev ? real.bf : Math.min(brake * (k.bias || 0.6) * k.brakeGripF, capF * k.brakeGripF * 0.97),
+      br = Math.min(
+        (real && !this.rev ? real.br : brake * (k.bias ? 1 - k.bias : 0.4)) + (inp.hand ? capR * 0.5 * k.hand : 0),
+        capR * 0.97,
+      ),
       dirn = u > 0.15 ? 1 : u < -0.15 ? -1 : 0;
     let lx = xf - bf * dirn;
     const rx = xr - br * dirn;
     // brakes without anti-lock (a house rule): held down hard, the front wheels stop turning after a moment
-    if (env.locks)
+    if (env.locks && !real)
       this.skid = clamp(
         this.skid + (brk > 0.85 && u > 5 && !this.rev && !inp.hand && (this.loose < 0.3 || this.skid > 0.6) ? 1.8 : -6) * dt,
         0,
         1,
       );
-    const locked = env.locks ? clamp((this.skid - 0.6) / 0.4, 0, 1) : 0;
+    const locked = env.locks && !real ? clamp((this.skid - 0.6) / 0.4, 0, 1) : 0;
     if (locked) lx = xf - bf * dirn * (1 - 0.5 * locked);
     const keep = p.slide,
       pulled = !!inp.hand && Math.abs(this.steer) > 0.2 && v > (this.loose > 0.5 ? 0.8 : 3.5);
@@ -373,23 +400,29 @@ export class Body {
         (1 - 0.45 * kick * split) *
         // and off the gas in a bend that weight swings on: the back tyres let go, the more the harder it corners
         (1 - 0.34 * tail * clamp(1 - gas * 2.5, 0, 1) * clamp((Math.abs(this.r * u) / G - 0.3) / 0.35, 0, 1));
+    const holdF = real ? real.side(0, af + d * sg) : 1, // locked and spinning wheels hold less sideways
+      rubF = real ? real.rub : 0,
+      holdR = real ? real.side(2, ar) : 1,
+      rubR = real ? real.rub : 0;
     const hold = sliding * gas * (0.1 + 0.16 * keep) * (1 - fast) * k.slidePush * grab,
       run =
         1 -
         sliding * (0.12 + 0.48 * keep) * Math.max(gas, inp.hand) * (1 - 0.6 * fast) * grab * (this.lit > 0.7 ? 0.5 : 1) -
         0.35 * pulled * clamp((10 - v) / 4, 0, 1),
-      yf = -capF * tyre(af * k.stiffF) * latF * 0.97 * run * k.gripF * grip * (1 - 0.65 * locked),
-      yr = -capR * tyre(ar * k.stiffR) * latR * run * (1.05 + 0.1 * fast - hold) * k.gripR * grip,
+      yf = -capF * tyre(af * k.stiffF) * latF * 0.97 * run * k.gripF * grip * (1 - 0.65 * locked) * holdF + rubF,
+      yr = -capR * tyre(ar * k.stiffR) * latR * run * (1.05 + 0.1 * fast - hold) * k.gripR * grip * holdR + rubR,
       drag =
         (p.drag * (1 - 0.36 * (env.draft || 0)) * (worn ? 1 + 0.35 * worn.scuff : 1) * u * u + m * 0.16 * k.roll) *
           Math.sign(u) *
           Math.min(1, Math.abs(u) / 2) +
         (worn ? m * LAME * worn.lame * worn.lame * clamp(u / 12, 0, 1) : 0) +
+        (real ? real.drag(this, gas) : 0) +
         (this.rev ? (brk < 0.05 ? m * 0.9 * clamp(u, -1, 0) : 0) : gas < 0.05 ? m * 0.55 * clamp(u / 12, 0, 1) : 0);
     const cd = Math.cos(d),
       sd = Math.sin(d),
       fx = lx * cd - yf * sd + rx - drag,
       fy = yf * cd + lx * sd + yr;
+    if (real) real.work(dt, this, yf, yr, af, ar, fy, env.wet);
     let r2 = this.r + ((AF * (yf * cd + lx * sd) - AR * yr) / I) * dt * (1 - 0.6 * loose * Math.min(1, 0.5 + 0.5 * k.help)), // a slide answers to the driver first
       w2 = this.w + (fy / m - u * this.r) * dt,
       u2 = u + (fx / m + this.w * this.r) * dt;

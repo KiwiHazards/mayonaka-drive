@@ -422,6 +422,10 @@ if ('PART' === 'hud') {
     }
   }
   await scene('damage-guided', () => show({ goal, ...skill, ...nitro, ...police('chase'), damage }));
+  // tyres and brakes of real handling (js/real-ui.js), under the chart of your own car
+  const tyres = { word: 'Traction control', level: 3, t: [90, 90, 150, 60], w: [0, 0, 0.5, 0], busy: [true, false, false, false], d: [500, 300], limit: 390 };
+  await scene('damage-tyres', () => show({ goal, ...skill, ...nitro, ...police('chase'), damage, tyres }));
+  await scene('damage-tyres-alone', () => show({ ...nitro, tyres }));
   await scene('damage-alone', () => show({ ...skill, ...nitro, damage }));
   await scene('damage-battle', () => show({ ...nitro, damage: { ...damage, foe: { ...hurt, id: 'tsubame', name: 'Ryuji Kanzaki' } }, battle: { gap: -240, name: 'Ryuji Kanzaki', won: null } }));
   await scene('damage-race', () => {
