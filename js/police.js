@@ -876,6 +876,7 @@ export class Police {
       return this.sent(u, camp.road, s, -3.4 * T.dir, v, T.dir);
     }
     const p = camp.path.pos(b.s, b.lat);
+    if (!ROAD[T.road].cross.length) return; // on the way out of the city: no side street to come from
     for (let i = 0; i < 8; i++) {
       const R = ROAD[T.road], // the player's own, or the street outside while he is in the parking garage
         c = R.cross[(random() * R.cross.length) | 0],
@@ -995,6 +996,7 @@ export class Police {
       fine = Math.floor((clamp(st.cash * SHARE, 0, HEAT[heat].fine) * more) / 1000) * 1000;
     st.cash = max(0, st.cash - fine);
     camp.dropSkill();
+    camp.mend(); // the fine pays for the car too: nobody starts the next chase in a wreck
     this.wire.finish('caught', heat, fine);
     camp.save();
     this.quiet(BEAT.lost);

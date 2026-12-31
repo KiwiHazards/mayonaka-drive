@@ -4,6 +4,7 @@
 // rate: races and duels by the automatic drivers (tools/citypilot.js, on the loop tools/racer.js) under every rule for rivals. Give all the arguments.
 const { EVENTS } = await import('./js/career.js'),
   { profile } = await import('./js/drive.js'),
+  CUP = await import('./js/cups.js'),
   R = await import('./js/rules.js');
 let seed = 5;
 Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -111,6 +112,53 @@ C.police.state = 'calm';
 st.cup = { id: 'sodium', car: 'tsubame', n: 1, done: [] };
 ok(!H.choose({ rivals: 'normal' }), 'locked in a cup: ' + H.shut());
 delete st.cup;
+// together with damage to your own car (js/harm.js): a wreck in front is no win, and none under "chart only"
+H.force({ ...R.STANDARD });
+const smash = () => {
+    for (let i = 0; i < 12; i++) {
+      C.harm.wait = 0;
+      C.crash(40, 1, 'wall', -2);
+    }
+  },
+  onRoad = () => {
+    for (let i = 0; i < 40 && C.mode !== 'run'; i++) step(0.5);
+    C.place = 1;
+  };
+delete st.cup;
+ok(CUP.enter(C.career, 'sodium', 'tsubame', 5).ok && C.cup.start(), 'a cup begins');
+onRoad();
+for (const r of C.rivals) r.gone = -500; // you are far in front
+smash();
+ok(C.harm.out, 'wrecked while leading a round');
+const cupState = st.cup;
+step(3);
+ok(cupState.done.length === 1 && cupState.done[0].at(-1) === '0', 'a wreck is last in the round: ' + cupState.done);
+C.roam();
+delete st.cup;
+const told = [],
+  { raced } = C.mail;
+C.mail.raced = (ev, won, ids) => (told.push(won), raced.call(C.mail, ev, won, ids));
+C.start(race.id);
+onRoad();
+for (const r of C.rivals) r.gone = -500;
+smash();
+step(3);
+ok(C.result?.why === 'Your car is wrecked' && told[0] === false, 'the rivals do not think you beat them');
+C.mail.raced = raced;
+C.roam();
+H.force({ damage: 'show' });
+C.start(race.id);
+onRoad();
+smash();
+step(3);
+ok(C.mode === 'run' && !C.harm.out, 'chart only: driving on');
+C.roam();
+H.force({ damage: 'off' });
+C.start(race.id);
+onRoad();
+smash();
+ok(C.mode === 'run' && C.harm.hit === 0, 'off: nothing happened');
+C.roam();
 ok(H.choose({ ...R.STANDARD }) && !st.rules && H.now === 100, 'back to standard: nothing left in the save');
 out.push(bad ? `${bad} BAD` : 'all right');
 return out.join('\n');

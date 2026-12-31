@@ -84,7 +84,7 @@ export class CupRun {
     if (ev.type !== 'race') return K.byTime(ok ? C.time : null, ev.times);
     const ids = CUP[ev.cup.id].field.map(f => f[0]),
       list = [...C.rivals].sort((a, b) => (a.done || Infinity) - (b.done || Infinity) || b.gone - a.gone).map(r => ids.indexOf(r.r.id) + 1);
-    list.splice(C.place - 1, 0, 0);
+    list.splice(ok ? C.place - 1 : list.length, 0, 0); // a wreck is last, wherever it happened
     return list.join('');
   }
   /** Over the line, or out of time: points and money are written now, before anything else can happen */

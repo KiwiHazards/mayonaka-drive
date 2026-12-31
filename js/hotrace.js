@@ -18,7 +18,7 @@ import { Mesher, nightMaterial, glowMaterial, clamp } from './kit.js';
 import { ROAD, RING } from './net.js';
 import { HULL } from './crash.js';
 import { knock, hurt } from './clash.js';
-import { keep as keepHarm, sap, SPIKES } from './harm.js';
+import { keep as keepHarm, SPIKES } from './harm.js';
 import { aimAt } from './pursuit.js';
 import { BOSSES } from './takedown.js';
 import { TOOLS } from './toolbox.js';
@@ -824,7 +824,7 @@ export class HotRace {
     if (!hit) return this.police.wire.tell('missed');
     const b = camp.body;
     b.flat = TOOLS.spikes.time;
-    sap(this.camp.harm, 'wheels', SPIKES);
+    this.camp.sap('wheels', SPIKES);
     b.r += sg(lat) * -min(0.6, b.speed / 45);
     camp.E.P.sfx?.('hit', 0.5);
     camp.E.pop('Spikes. Soft tyres', 'bad');

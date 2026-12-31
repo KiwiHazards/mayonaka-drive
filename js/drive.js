@@ -10,6 +10,8 @@ const G = 9.81,
   torque = x => 1.24 * (1 - 1.15 * (x - 0.56) ** 2),
   REV = 11.8, // top speed in reverse, m/s
   RELIGHT = 0.25, // seconds of nitro an emptied bottle needs before it opens again
+  VEER = 0.005, // radians of steering a wholly bad front wheel is worth, twice over (js/harm.js `veer`)
+  LAME = 1.1, // m/s2 that a gone wheel drags
   WAIT = 0.2; // seconds at rest with the brake held before reverse goes in
 /** The angle, in radians, at which the default steering lock is used up in a slide */
 export const FULL = 0.98;
@@ -132,7 +134,7 @@ export class Body {
     const p = this.spec,
       top = p.gears[this.gear - 1],
       x = Math.max(v / top, this.gear === 1 ? 0.42 : 0.12);
-    return x > 1.015 ? 0 : (p.power * 0.9 * torque(Math.min(x, 1))) / top;
+    return x > 1.015 ? 0 : ((p.power * 0.9 * torque(Math.min(x, 1))) / top) * (this.worn ? this.worn.pull : 1);
   }
   /** Whether gear g can keep the speed up a slope */
   strong(g, slope) {
@@ -268,7 +270,8 @@ export class Body {
       tail = p.rearward || 0,
       Ff = W * clamp(0.5 - shift - 0.035 * tail, 0.22, 0.78),
       Fr = W - Ff,
-      mu = p.grip * 1.16 * wet * (this.flat > 0 ? 0.68 : 1); // flat: soft tyres after a spike strip, tools.js
+      worn = this.worn, // the player's damage (js/harm.js), or null: 1, 1, 0 for a whole car, and then nothing below changes
+      mu = p.grip * 1.16 * wet * (this.flat > 0 ? 0.68 : 1) * (worn ? worn.hold : 1); // flat: soft tyres after a spike strip, tools.js
     let gas = inp.gas,
       brk = inp.brake;
     // reverse goes in after a moment at rest with the brake held, and comes out when the throttle has stopped the car
@@ -289,6 +292,7 @@ export class Body {
       turn = Math.atan((L * mu * G * (1 + down / (m * G))) / (au * au)),
       lim = Math.min(0.56 * k.lock, this.rev ? Math.atan((L * mu * G * 0.55) / (u * u + 0.01)) : turn + best);
     const d =
+      (worn && !this.rev ? worn.veer * VEER * clamp((au - 4) / 8, 0, 1) : 0) + // a bad wheel drags to its side
       this.steer * lim * (this.rev ? 1 : sg) +
       clamp(beta * lerp(0.66, 0.95, fast) * k.caster, -0.6 * k.lock, 0.6 * k.lock) * (this.rev ? 0 : clamp((Math.abs(u) - 6) / 8, 0, 1));
     const af = Math.atan2(this.w + AF * this.r, au) - d * sg,
@@ -300,7 +304,7 @@ export class Body {
       drive = gas > 0.1 ? 0 : -brk * m * 4.6 * clamp((u + REV) / 3, 0, 1);
       brake = gas * p.brake * W * 0.8;
     } else if (!(this.shift > 0)) drive = this.pull(Math.max(u, 0)) * gas * (1 - 0.32 * p.turbo * (1 - this.boost));
-    if (nos) drive += (0.42 * p.power) / Math.max(u, 24) + m * 1.3;
+    if (nos) drive += ((0.42 * p.power) / Math.max(u, 24) + m * 1.3) * (worn ? worn.pull : 1);
     const kick = this.kick / 0.45;
     if (!this.rev) {
       if (inp.clutch) drive = 0;
@@ -367,6 +371,7 @@ export class Body {
       yr = -capR * tyre(ar * k.stiffR) * latR * run * (1.05 + 0.1 * fast - hold) * k.gripR * grip,
       drag =
         (p.drag * (1 - 0.36 * (env.draft || 0)) * u * u + m * 0.16 * k.roll) * Math.sign(u) * Math.min(1, Math.abs(u) / 2) +
+        (worn ? m * LAME * worn.lame * worn.lame * clamp(u / 12, 0, 1) : 0) +
         (this.rev ? (brk < 0.05 ? m * 0.9 * clamp(u, -1, 0) : 0) : gas < 0.05 ? m * 0.55 * clamp(u / 12, 0, 1) : 0);
     const cd = Math.cos(d),
       sd = Math.sin(d),

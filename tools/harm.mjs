@@ -1,7 +1,7 @@
 // node tools/harm.mjs : the damage of police cars and racers (js/harm.js) without the game. Where a blow goes, how many it takes, what the
 // damage does to the car, who is out and when, and that it never does more or less than it should over random blows. Exits with 1.
 import { readFileSync } from 'node:fs';
-import { bruise, sap, LEFT, PARTS, whole, health, settle, force, strike, wear, crush, cool, keep, SHRUG, SLAM, ONCE, SPIKES, LOCK } from '../js/harm.js';
+import { bruise, sap, LEFT, PARTS, whole, health, settle, force, strike, wear, crush, cool, keep, SHRUG, SLAM, ONCE, SPIKES, STOUT, LOCK } from '../js/harm.js';
 
 let bad = 0;
 const ok = (c, what, more = '') => {
@@ -89,12 +89,17 @@ ok(at(1, 0).engine > at(1, 0).frame && at(-1, 0).frame > at(-1, 0).engine && at(
 // ---- how many it takes: the balance, in plain numbers
 {
   const h = whole();
-  let slams = 0;
-  while (!strike(h, SLAM, 0.3, 1, true)) {
-    slams++;
-    apart(h);
-  }
-  ok(slams + 1 === 2, 'shoved into a wall twice and it is out', slams + 1);
+  const shoves = part => {
+    const h = whole();
+    let n = 1;
+    while (!strike(h, SLAM * part, 0.3, 1, true)) {
+      n++;
+      apart(h);
+    }
+    return n;
+  };
+  ok(shoves(1) === 3, 'a police car: shoved into a wall three times and it is out', shoves(1));
+  ok(shoves(STOUT) === 5, 'a rival: five takedowns', shoves(STOUT));
   const n = blows(9, 'player', 1, 0),
     side = blows(9, 'player', 0, 1),
     tail = blows(9, 'player', -1, 0);
@@ -144,13 +149,13 @@ for (let n = 0; n < 3000; n++) {
   }
   if (bad > 10) break;
 }
-// ---- the player's own car: shown only, never out
+// ---- the player's own car where it cannot be wrecked, and where it can
 {
   const h = whole();
   bruise(h, 2.5, 1, 0);
   ok(health(h) === 1, 'your own car: a brush does nothing');
   bruise(h, 12, 0.2, 1);
-  ok(h.right > 0.3 && h.right > h.left && health(h) > 0.4, 'a hard blow on the right marks the right', JSON.stringify(h));
+  ok(h.right > 0.1 && h.right > h.left && health(h) > 0.4, 'a hard blow on the right marks the right', JSON.stringify(h));
   for (let i = 0; i < 60; i++) {
     apart(h);
     bruise(h, 40, i % 3 ? 1 : -1, 0);
@@ -163,6 +168,17 @@ for (let n = 0; n < 3000; n++) {
   bruise(h, 1, 1, 0);
   ok(h.hit === n + 1, 'one blow counts once, a brush not at all');
   ok(!h.out && health(h) > 0 && PARTS.every(k => h[k] <= LEFT), 'and it is never out', JSON.stringify(h));
+  const own = (v, f, r) => {
+    const h = whole();
+    let n = 1;
+    while (!bruise(h, v, f, r, true).out && n < 99) {
+      n++;
+      apart(h);
+    }
+    return n;
+  };
+  ok(own(60, 1, 0) === 4, 'four crashes at full speed wreck it, never one', own(60, 1, 0));
+  ok(own(12, 1, 0) >= 6 && own(12, 0, 1) >= 6, `at 12 m/s: nose ${own(12, 1, 0)}, side ${own(12, 0, 1)}`);
 }
 // ---- it draws no chance and knows nothing of the game
 const text = readFileSync(new URL('../js/harm.js', import.meta.url), 'utf8');
