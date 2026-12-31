@@ -233,7 +233,7 @@ const stop = (id, kmh, o, wet = 0, inp = { brake: 1 }) => {
   let worst = 0,
     least = 9;
   for (const id of CARS) {
-    const [o, a, n] = [null, 'both', 'none'].map(x => lap(id, x, 0.93)),
+    const [o, a, n] = [null, 'both', 'none'].map(x => lap(id, x, 1)),
       per = (x, i = 1) => (x.times[i] / o.times[i] - 1) * 100;
     worst = Math.max(worst, per(a), per(n) - 3);
     least = Math.min(least, per(a), per(n));

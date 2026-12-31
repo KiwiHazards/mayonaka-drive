@@ -35,7 +35,7 @@ const TOP = 0.015, // what a warm tyre holds beyond the standard one
 /** Degrees from which brakes give less. Better ones (js/career.js `brake`, 1 to 1.9) stand more */
 export const fades = brake => 390 + 250 * (brake - 1);
 /** What is left of brakes this hot */
-export const fade = (t, brake) => 1 - 0.5 * clamp((t - fades(brake)) / 220, 0, 1);
+export const fade = (t, brake) => 1 - 0.5 * clamp((t - fades(brake)) / 170, 0, 1);
 /** What a tyre holds at this heat, 1 for the standard one of js/drive.js */
 export const heatGrip = t =>
   1 +
