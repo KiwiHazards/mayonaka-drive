@@ -1,8 +1,9 @@
 // PORT=8123 node tools/page.mjs OUT page/bosses.js
-// Bosses can be damaged (js/takedown.js): each of their duels, a pink slip, a rematch and a highway battle, wrecked by shoves into the wall. It must
-// take more than an ordinary rival does, count as a win, leave no dawn lead, and leave free roam in order. The two who are never damaged stay whole.
+// Everybody you race alone can be damaged (js/takedown.js): each duel and drag race, a pink slip, a rematch and a highway battle, wrecked by shoves
+// into the wall. It must take a boss more than an ordinary rival, count as a win, leave no dawn lead, spin nobody, and leave free roam in order.
+// Then the tandems, shoved for real, and a real shove down and up the mountain roads. ONLY=duels|tandems|hills|all
 const { EVENTS, RIVALS } = await import('./js/career.js'),
-  { BOSSES, SAFE } = await import('./js/takedown.js'),
+  { BOSSES } = await import('./js/takedown.js'),
   { raceFor } = await import('./js/slips.js');
 const T = C.takedown,
   b = C.body,
@@ -43,32 +44,68 @@ const shove = r => {
   }
   return 99;
 };
-for (const e of EVENTS.filter(e => e.type === 'duel' && !e.drag && !e.lead && BOSSES.has(e.shadow ? 'shadow' : e.legend ? 'onda' : e.rivals[0]))) {
+for (const e of 'ONLY' === 'duels' || 'ONLY' === 'all' ? EVENTS.filter(e => e.type === 'duel') : []) {
   go(e.id);
   const r = C.rivals[0];
   if (!r || C.mode !== 'run') {
     ok(false, e.id, 'did not start ' + C.mode);
     continue;
   }
-  if (SAFE.has(r.r.id)) {
-    r.push = 2;
-    T.struck(r, 6);
-    ok(!r.harm && r.down === undefined, `${e.id}: ${r.r.id} takes nothing`);
-    continue;
-  }
-  const n = shove(r),
+  const boss = BOSSES.has(r.r.id),
+    n = shove(r),
     down = r.down;
   run(0.2);
-  ok(n > 5 && n < 20 && down === undefined && C.mode === 'done' && C.result.won && !(C.result.lead > 0), `${e.id}: ${r.r.name} wrecked, won`, `${n} shoves, medal ${C.result?.medal}, ${C.result?.why}`);
+  ok(n === (boss ? 9 : 5) && down === undefined && C.mode === 'done' && C.result.won && C.result.lead === null && C.result.rewound, `${e.id}: ${r.r.name} wrecked, won`, `${n} shoves, ${C.result?.why}`);
 }
-// an ordinary duel stays as it was
-go('duel1');
-ok(C.rivals[0].harm === null, 'an ordinary duel: no damage');
+const read = steer => () => Object.assign(C.inp, { steer, gas: 1, brake: 0, hand: 0, nos: 0, up: 0, down: 0 });
+// a tandem: beside him, wheel over, again and again
+for (const e of 'ONLY' === 'tandems' || 'ONLY' === 'all' ? EVENTS.filter(e => e.lead) : []) {
+  go(e.id);
+  const { foe, him } = C.duo,
+    kept = C.read;
+  C.result = null;
+  C.score = C.duo.score = 5000;
+  let n = 0;
+  const seen = [];
+  while (C.mode === 'run' && n++ < 60) {
+    const gap = (foe.wid + b.width) / 2 + 0.1,
+      way = him.dir;
+    b.place(him.s, him.lat - gap * way, Math.max(12, him.v), (way < 0 ? Math.PI : 0) + 0.25);
+    C.sync(0);
+    C.read = read(0.9);
+    const was = foe.harm.hit;
+    run(0.5);
+    if (foe.harm.hit > was) seen.push(+foe.harm.engine.toFixed(2));
+  }
+  ok(foe.harm.out && C.mode === 'done' && C.result.why && C.result.score >= 4000 && foe.harm.right > foe.harm.left, `${e.id}: ${foe.r.name} wrecked, run over`, `${n} goes, engine ${seen}, ${C.result?.score} points, ${C.result?.why}, pops ${pops.slice(-2)}`);
+  C.read = kept;
+}
+// real shoves where the road is a hill, both ways across
+for (const id of 'ONLY' === 'hills' || 'ONLY' === 'all' ? ['pass5', 'kuro6', 'asakusa2', 'drag1'] : [])
+  for (const side of [-1, 1]) {
+    go(id);
+    const r = C.rivals[0],
+      kept = C.read,
+      dir = C.ev.dir || 1;
+    run(3);
+    for (let i = 0; i < 6 && C.mode === 'run'; i++) {
+      const gap = (r.wid + b.width) / 2 + 0.1,
+        s = r.sim || r.s === undefined ? C.local(r.g) : r.s;
+      b.place(s, r.lat - side * dir * gap, Math.max(15, r.v), (dir < 0 ? Math.PI : 0) + 0.14 * side);
+      C.sync(0);
+      C.lastG = C.G(S.di, b.s);
+      C.read = read(0.9 * side);
+      run(0.9);
+    }
+    const [near, far] = side > 0 ? [r.harm.left, r.harm.right] : [r.harm.right, r.harm.left];
+    ok(r.harm.hit > 0 && near > 0 && !(r.down > 0), `${id}, shoved to the ${side > 0 ? 'right' : 'left'}: damaged on the side you are on`, `near ${near.toFixed(2)}, far (the wall) ${far.toFixed(2)}, pace ${r.harm.pace.toFixed(2)}, blows ${r.harm.hit}`);
+    C.read = kept;
+  }
 // a pink slip and a rematch, made on the fly
 for (const [what, more] of [['pink slip', { slip: false }], ['rematch', {}]]) {
   const e = { ...raceFor('gen', 0), ...more };
   if (what === 'rematch') Object.assign(e, { slip: false, id: 'mail' });
-  ok(T.mortal({ r: RIVALS.gen }, { ...e, slip: what !== 'rematch', mail: what === 'rematch' }) && !T.mortal({ r: RIVALS.mari }, { ...e, slip: true }), `${what}: against a boss, and no one else`);
+  ok(T.mortal({ r: RIVALS.gen }, { ...e, slip: what !== 'rematch', mail: what === 'rematch' }) && T.mortal({ r: RIVALS.mari }, { ...e, slip: true }), `${what}: against anybody`);
 }
 // a battle on the loop
 C.roam();

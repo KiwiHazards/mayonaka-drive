@@ -45,6 +45,7 @@ export function createDamage(camp) {
   function each(f) {
     const { job } = camp;
     for (const r of camp.rivals) f(r, r.o, r.r.name, r.r.car);
+    if (camp.duo) f(camp.duo.foe, camp.duo.o, camp.duo.r.name, camp.duo.r.car); // the other one of a tandem
     if (job) for (const c of job.cars) if (c.on) f(c, c.o, c.who?.name || c.name || 'Car', c.who?.car || '');
     if (!job?.patrol) for (const u of camp.police.units) if (u.busy && u.h.on) f(u.h, u.o, CALLED[u.ty.name] || u.ty.name, u.ty.name);
   }

@@ -1,9 +1,10 @@
 // Drifting for two: first a rival slides ahead and you follow, then you lead and he follows. Points for being close at the same angle.
-// He drives a recorded run (js/tandemruns.js, made by tools/tandem.mjs), a little faster or slower so that he stays near, and never crashes.
+// He drives a recorded run (js/tandemruns.js, made by tools/tandem.mjs), a little faster or slower so that he stays near. He never crashes, but you can damage his car (js/takedown.js).
 // `points` and `Partner` are pure data and maths (Node too); `Tandem` puts him in the game as `camp.duo`.
 import { clamp, lean } from './kit.js';
 import { ROAD } from './net.js';
 import { HULL, box } from './crash.js';
+import { cool } from './harm.js';
 import { RIVALS, specOf } from './career.js';
 import { unpack, sample, RATE } from './ghost.js';
 import { RUNS } from './tandemruns.js';
@@ -40,6 +41,7 @@ export class Partner {
     this.aside = aside;
     this.len = len;
     this.pace = pace; // how fast he drives it, for the car you came in
+    this.worn = 1; // and what is left of that in a damaged car
     this.end = this.K.t[this.K.n - 1];
     this.o = {};
     this.p = {};
@@ -91,6 +93,7 @@ export class Partner {
       want = Math.min(want, Math.max(0, me.v + (-ahead - long - 1.2) * 1.6) / tape);
       if (ahead > -long) want = 0;
     }
+    want *= this.worn;
     const wide = this.part === 'wait',
       to = wide ? this.aside * (this.R.half(this.s, this.aside) - 1.25) - this.o.lat : 0;
     this.off += (to - this.off) * (1 - Math.exp(-dt * (wide ? 2.2 : 1.1)));
@@ -117,6 +120,9 @@ export class Tandem {
       pace: paceFor(camp.body.spec, specOf(who.car, {})) * (ev.pace || 1),
     });
     this.size = { len: length, wid: width, off };
+    // what js/takedown.js wants to know of him, and the damage
+    this.foe = { r: this.r, len: length, wid: width, dir: this.him.dir };
+    camp.takedown.ready(this.foe, ev);
     this.o = camp.poolCar(who.car); // the car he learned this road in
     this.o.setLook(who.look || {});
     this.o.setParts(camp.career.rivalParts());
@@ -152,6 +158,8 @@ export class Tandem {
     me.s = b.s;
     me.v = b.along() * dir;
     me.len = b.length;
+    cool(this.foe.harm, dt);
+    him.worn = this.foe.harm.pace;
     const ahead = run ? him.step(dt, me) : (him.s - b.s) * dir;
     if (camp.mode === 'run') this.say(him.part);
     if (him.part === 'lead' && ahead < -4 && run) this.lost += dt;
@@ -173,7 +181,7 @@ export class Tandem {
       mass: 9000,
     });
     const at = box.s,
-      hit = camp.bump(box, dt);
+      hit = camp.bump(box, dt, this.foe);
     if (hit || box.s !== at) {
       if (this.sore <= SORE - 0.3) {
         this.touches++;
@@ -200,7 +208,9 @@ export class Tandem {
       if (this.rate > 45) camp.feat('Tandem', this.rate * 0.5 * dt, false);
     }
     this.draw(dt, S, fx);
-    if (camp.mode === 'run') camp.rules(dt);
+    if (camp.mode !== 'run') return;
+    if (this.foe.harm.out) return camp.end(false, 'Their car is wrecked'); // nobody left to slide with: the points so far count
+    camp.rules(dt);
   }
   draw(dt, S, fx) {
     const { him, o, R } = this,

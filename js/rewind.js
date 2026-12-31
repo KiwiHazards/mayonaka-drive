@@ -437,6 +437,8 @@ export function world(r, camp, rewind) {
   if (duo) {
     fields(r, duo, DUO);
     fields(r, duo.him, HIM);
+    keepHarm(r, duo.foe.harm);
+    r.num(duo.foe, 'nicked');
     r.pick(duo.him, 'part', PARTS);
     r.pick(duo, 'said', PARTS);
   }

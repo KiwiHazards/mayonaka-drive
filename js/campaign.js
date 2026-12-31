@@ -854,7 +854,11 @@ export class Campaign {
     res.rewound = this.rewind.spoiled || this.slideboost.used; // neither run sets a best or a dawn time (career.finish)
     // how far ahead at the line, for the dawn targets of races and duels (dawn.js)
     if (ev.type === 'race' || ev.type === 'duel') res.lead = this.gone - Math.max(...this.rivals.map(r => (r.nicked ? 0 : r.gone)));
-    if (ev.type === 'duel' && this.rivals[0]?.nicked) res.lead = null; // wrecked, not outrun: no dawn target
+    if (ev.type === 'duel' && this.rivals[0]?.nicked) {
+      // wrecked, not outrun: no dawn target, and a time that is no best
+      res.lead = null;
+      res.rewound = true;
+    }
     if (this.gym) res.gym = this.gym.facts;
     res.ghost = this.ghost.finish(won && !why);
     if (ev.slip) this.slips.finish(won);
@@ -1885,11 +1889,11 @@ export class Campaign {
         }
         const out = r.down > 0; // taken down: see js/takedown.js
         if (out) want = Math.min(want, limp(this.takedown.out(r), r.v, dt));
-        if (r.most) want = this.shadow.loop(r, want, dt); // the one who learns you: lane, speed and nitro
+        if (r.most && !r.nicked) want = this.shadow.loop(r, want, dt); // the one who learns you: lane, speed and nitro
         const dv = want - r.v,
           a =
             dv > 0
-              ? Math.min(dv / dt, r.most ? this.shadow.pull(r) : Math.max(0, accel(r.spec, r.v)) * r.pull * (r.harm?.pull ?? 1))
+              ? Math.min(dv / dt, (r.most ? this.shadow.pull(r) : Math.max(0, accel(r.spec, r.v)) * r.pull) * (r.harm?.pull ?? 1))
               : Math.max(dv / dt, -r.spec.brake * 9.81);
         r.brake = a < -2.5 ? 1 : 0;
         r.v = Math.max(0, r.v + a * dt);
@@ -2051,7 +2055,7 @@ export class Campaign {
     if (ev.type === 'duel') {
       // first to the finish, nothing else
       const r = this.rivals[0];
-      if (r.harm?.out) return this.end(true, 'Their car is wrecked'); // a boss: js/takedown.js
+      if (r.harm?.out) return this.end(true, 'Their car is wrecked'); // js/takedown.js
       if (this.gone >= this.dist || r.done) this.end(this.gone >= r.gone);
       return;
     }

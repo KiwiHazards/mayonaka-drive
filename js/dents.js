@@ -541,6 +541,7 @@ export class Dents {
       if (E.badge()) f(E.badge(), camp.harm, false); // the police car you drive over it: js/patrol.js. The smoke comes once
     }
     for (const r of camp.rivals) f(r.o, r.harm);
+    if (camp.duo) f(camp.duo.o, camp.duo.foe.harm);
     for (const u of camp.police.units) if (u.busy) f(u.o, u.h.harm);
     if (camp.job) for (const c of camp.job.cars) f(c.o, c.harm);
   }
