@@ -2,13 +2,11 @@
 // Metres become DOT units each; x to the right, y backwards, as the models are built (z).
 const DOT = 20;
 
-/** The ten parts of `harm`, in its order */
-export const PARTS = ['engine', 'frame', 'front', 'rear', 'left', 'right', 'fl', 'fr', 'rl', 'rr'];
+// the ten parts of `harm`, and what is left of a car: the rules' own
+export { PARTS, health } from './harm.js';
 const num = v => (v > 0 ? Math.min(1, v) : 0); // missing or broken: whole
 /** How a part is drawn: 0 whole, 1 scratched, 2 bad, 3 nearly gone, 4 gone */
 export const level = v => ((v = num(v)), v < 0.04 ? 0 : v < 0.35 ? 1 : v < 0.7 ? 2 : v < 0.995 ? 3 : 4);
-/** 1 to 0, what is left of the car: it ends with the engine, the frame or two wheels */
-export const health = h => 1 - Math.max(num(h.engine), num(h.frame), [h.fl, h.fr, h.rl, h.rr].map(num).sort((a, b) => b - a)[1]);
 const mean = (h, ...k) => k.reduce((a, p) => a + num(h[p]), 0) / k.length;
 /** The four bars beside the drawing: [word, damage]. Body and wheels: all four taken together, the drawing says which */
 export const rowsOf = h => [

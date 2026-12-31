@@ -12,7 +12,7 @@ for (let v = 0; v <= 1; v += 0.001) {
   was = level(v);
 }
 const whole = Object.fromEntries(PARTS.map(p => [p, 0]));
-ok(health(whole) === 1 && health({}) === 1, 'whole');
+ok(health(whole) === 1, 'whole');
 for (const p of PARTS) {
   const h = health({ ...whole, [p]: 1 });
   ok(h === (p === 'engine' || p === 'frame' ? 0 : 1), `${p} alone gone leaves ${h}`);

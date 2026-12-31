@@ -147,9 +147,11 @@ if (what === 'rules') {
   Object.assign(C.harm, harm());
   hud();
   ok(mine().hidden, 'mended or gone back: gone at once');
-  delete C.harm;
+  const real = C.harm;
+  C.harm = null;
   hud();
   ok(mine().hidden, 'without any: none');
+  C.harm = real;
   a.harm = harm({ front: 0.4, hit: 1 });
   a.o.group.visible = false;
   hud();

@@ -27,7 +27,8 @@ Newest part: lessons and How to play, a clean screen while driving, the race map
 - On a desktop a chart has four short bars beside the drawing (engine, frame, body, wheels); on a phone the drawing, the name and one bar.
   Every car has its own outline, axles and engine place. The police have theirs in js/damageplan.js.
 - **It only shows.** It reads `harm` on a police car, a runaway or a rival, and `camp.harm` for the player's car (shape at the top of
-  js/damagechart.js). Both come from the health system (js/harm.js, its own pull request); without them nothing is shown.
+  js/damagechart.js). Both come from the health system (js/harm.js), and so do
+  `PARTS` and `health` of js/damageplan.js. In `main`, and so on the website, since 31 December 2026.
 - Nobody has judged it while driving.
 
 ## Quick upgrades in the garage
