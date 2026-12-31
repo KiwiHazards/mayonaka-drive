@@ -266,7 +266,7 @@ export function createLegend(E, camp) {
       w = L.hint(S, h);
     if (u.night.textContent !== n) u.night.textContent = n;
     if (u.words.textContent !== w) u.words.textContent = w;
-    u.bar.style.width = (S.phase === 'home' ? 100 : S.phase === 'lead' ? Math.min(95, (100 * S.held) / L.NEED[S.n]) : 0).toFixed(0) + '%';
+    u.bar.style.width = (100 * L.progress(S)).toFixed(0) + '%';
   }
   function closeCard() {
     if (!card) return false;

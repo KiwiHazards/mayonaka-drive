@@ -369,6 +369,15 @@ const night = async (driven, snaps) => {
     }
     C.read = mine;
   } else {
+    // dropped back: it stands and says so, and the bar stands with it instead of filling up
+    behind(200);
+    step(3);
+    const line = $('hearline'),
+      bar = line.querySelector('i').style.width;
+    step(20);
+    ok(G.S.phase === 'lead' && G.S.v < 1 && /waiting for you/.test(line.textContent), 'waits, and says so: ' + line.textContent);
+    ok(line.querySelector('i').style.width === bar && parseFloat(bar) < 60, 'the bar stands: ' + bar + ' ' + line.querySelector('i').style.width);
+    if (snaps) await snaps('waits');
     while (secs < 500 && G.S.phase === 'lead') {
       behind(35);
       step(0.5);
@@ -588,14 +597,13 @@ if (PART_ === 'rules') {
 
 if (PART_ === 'shots') {
   const shot = async n => {
-    const r = $('rumour');
-    if (r) r.hidden = true;
+    document.body.classList.remove('inshop'); // left behind by the garage at the start: it hides the line
+    $('rumour')?.click(); // tapped away, or the next frame shows it again
     S.show = false;
     D.rig.set(0);
     D.rig.snap = true;
     step(0.05);
-    const card = $('rumour'); // a barn find's card may come up meanwhile: not the picture's subject
-    if (card) card.hidden = true;
+    $('rumour')?.click(); // a barn find's card may have come up meanwhile: not the picture's subject
     D.frame(0.016, true);
     await wait(n.startsWith('card') ? 6000 : 700); // the lines come in one by one
     const el = $('hear');

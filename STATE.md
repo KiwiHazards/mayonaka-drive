@@ -16,6 +16,16 @@ Newest part: lessons and How to play, a clean screen while driving, the race map
 
 
 
+## Follow the sound: a night that seemed never to end (reported by the owner)
+- The bar counted seconds in earshot and stood at 95 % after about half a minute, while the way to the shutter takes one and a half to
+  five minutes. From 120 m behind the car stood and waited, still saying "Stay with it": followed like that a night never ended.
+- The bar is now the share of the way to the shutter that is driven (`progress` in js/legend.js). While the car waits, the bar stands and the
+  line says "It is waiting for you, ahead. Get closer". Between 55 and 120 m behind it goes a little faster than before (11 and 8 m/s, were
+  9 and 5). It no longer adds a detour on the second night for somebody who follows closely.
+- **Measured** (Node, automatic followers 15 to 200 m behind): every night ends at the shutter, the bar is over 90 % only for the last 13 to
+  40 s and does not go back. How long a driver by ear needs is as before. `tools/legend.mjs` with other seeds than 1 can fail
+  "found in under eight minutes" by chance, on older builds too. Not judged by hand.
+
 ## Quick upgrades in the garage
 - On top of the Tune screen, "Quick upgrade" (おすすめ), js/upgrades.js. Up to three buttons, each with the rating it leads to:
   **best next** (the single part with the most rating for its price, among those there is money for), **up to class X** (the cheapest set

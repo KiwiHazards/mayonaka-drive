@@ -11,6 +11,7 @@ export const NIGHTS = 3, // meetings before it can be raced
   VOICE = 'tonari', // and its engine (music.js)
   HEAR = 0.2, // loud enough to follow
   NEED = [35, 45, 55], // seconds in earshot before it goes home, by meeting
+  WAITS = 120, // metres behind and it stands until you are nearer
   LOSE = 22, // seconds out of earshot and the chase is lost
   LANE = 2.1,
   WAIT = 12, // seconds downtown before it comes out
@@ -391,26 +392,44 @@ export function flee(S) {
   S.phase = 'lead';
   S.t = 0;
 }
-/** More way ahead: the next place of this night's tour, and home once it has been followed long enough */
-function extend(S) {
+/** The crossings after these: the next place of this night's tour, and home once it has been followed long enough */
+function onward(S) {
   const n = S.nodes.length,
     from = S.nodes[n - 2],
     here = S.nodes[n - 1],
-    lead = LEADS[S.n],
-    done = S.via >= lead.length && S.held >= NEED[S.n] - 12;
-  if (done) {
+    lead = LEADS[S.n];
+  if (S.via >= lead.length && S.held >= NEED[S.n] - 25) {
     if (!same(here, [1, 1])) S.nodes.push(...walk(from, here, [1, 1]));
     const m = S.nodes.length;
     S.nodes.push(...walk(S.nodes[m - 2], S.nodes[m - 1], [0, 1]));
-    build(S, true);
-    return;
+    return true;
   }
   let to = S.via < lead.length ? lead[S.via] : MORE[(S.via - lead.length) % MORE.length];
   S.via++;
   if (same(to, here)) to = MORE[S.via % MORE.length];
   S.nodes.push(...walk(from, here, to));
-  build(S, false);
+  return false;
 }
+const extend = S => build(S, onward(S));
+
+/** How much of the way to the shutter is done, 0 to 1: the way it has driven against all it still means to drive */
+export function progress(S) {
+  if (S.phase === 'home' || S.phase === 'in') return 1;
+  if (S.phase !== 'lead' || !S.l) return 0;
+  let len = S.l.len;
+  if (!S.home) {
+    const plan = { n: S.n, via: S.via, held: Infinity, nodes: [...S.nodes] };
+    while (!onward(plan));
+    const pts = [...plan.nodes.map(point), HOME];
+    len = 0;
+    for (let i = 1; i < pts.length; i++) len += hypot(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z);
+  }
+  // it was already some way along when it noticed you: the first seconds start the bar from nothing
+  return clamp(S.d / len, 0, 1) * Math.min(1, S.held / 10);
+}
+
+/** How far behind it you are, as the car sees it: through the air or by the streets */
+const behind = h => Math.max(h.d, h.road * 0.85);
 
 /** One short line on where it is and how the night is going, for the screen. h: what is heard now, or null */
 export function hint(S, h) {
@@ -418,6 +437,7 @@ export function hint(S, h) {
   const a = abs(h.angle),
     side = a < 0.6 ? 'ahead' : a > 2.4 ? 'behind you' : h.angle < 0 ? 'on your left' : 'on your right';
   if (S.phase === 'home') return h.d < 40 ? 'It has stopped. Pull up here' : `It has stopped, ${side}. Pull up beside it`;
+  if (S.phase === 'lead' && S.v < 1 && h.level >= HEAR && behind(h) >= WAITS) return `It is waiting for you, ${side}. Get closer`;
   if (S.phase === 'lead') return h.level >= HEAR ? `Stay with it, ${side}` : `You are losing it, ${side}`;
   return `${h.level < 0.2 ? 'Faint' : h.level < 0.4 ? 'Getting closer' : 'Very close'}, ${side}`;
 }
@@ -459,10 +479,10 @@ export function step(S, dt, me) {
       what = 'fled';
     } else if (S.t > STAYS && h.level < HEAR) what = 'gone';
   } else {
-    const gap = Math.max(h.d, h.road * 0.85),
+    const gap = behind(h),
       atEnd = S.home && S.d >= S.l.len - 0.5;
     // fast while you are close, slower as you drop back, and it waits for you at last
-    let want = gap < 25 ? 20 : gap < 55 ? 13 : gap < 90 ? 9 : gap < 120 ? 5 : 0;
+    let want = gap < 25 ? 20 : gap < 55 ? 13 : gap < 90 ? 11 : gap < WAITS ? 8 : 0;
     if (S.phase === 'home') want = 0;
     if (S.home) want = Math.min(want || (S.phase === 'home' ? 0 : 5), 3 + (S.l.len - S.d) * 0.22);
     // it slows for a corner
@@ -474,7 +494,8 @@ export function step(S, dt, me) {
     S.d = Math.min(S.l.len, S.d + S.v * dt);
     if (!S.home && S.l.len - S.d < 130) extend(S);
     if (S.phase === 'lead') {
-      if (h.level >= HEAR) ((S.held += dt), (S.lost = 0));
+      if (h.level >= HEAR)
+        ((S.held += S.v < 1 ? 0 : dt), (S.lost = 0)); // waiting for you is not being followed
       else S.lost += dt;
       if (atEnd) {
         S.phase = 'home';

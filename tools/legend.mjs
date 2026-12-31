@@ -306,6 +306,48 @@ for (let n = 0; n < 3; n++) {
   ok(/losing/.test(say('lead', at(0, 0.1))) && /Pull up here/.test(say('home', at(0, 1, 10))) && say('out', null) === 'Listen', 'words, the rest');
   ok(!/undefined|NaN/.test(L.goal(2880000)), 'the goal');
 }
+// the bar and the words, for followers who keep their distance: the bar never runs ahead of the night or back, and a
+// car that stands and waits says so. 200 m behind it waits for ever; closing up from there still ends at the shutter
+for (let n = 0; n < 3; n++)
+  for (const gap of [15, 60, 100, 115, 200]) {
+    const S = L.newNight(),
+      me = { x: 0, z: ZS[1], road: 'yasukuni', h: 0, speed: 12 };
+    L.goOut(S, n, me);
+    L.flee(S);
+    const c = L.car(S),
+      trail = [[c.x, c.z, c.h, 0]];
+    let at = -gap,
+      far = gap,
+      last = 0,
+      back = 0,
+      early = 0,
+      waited = false,
+      home = 0,
+      t = 0;
+    for (; t < 600 && !home; t += 0.05) {
+      const q = L.car(S),
+        p = trail[trail.length - 1],
+        d = Math.hypot(q.x - p[0], q.z - p[1]);
+      if (d > 0.3) trail.push([q.x, q.z, q.h, p[3] + d]);
+      if (t > 120 && gap > L.WAITS) far = 40;
+      const v = clamp((trail[trail.length - 1][3] - at - far) * 0.8, 0, 16);
+      at += v * 0.05;
+      const b = trail.find(x => x[3] >= at) || trail[trail.length - 1],
+        k = Math.max(0, -at),
+        [h, what] = L.step(S, 0.05, { x: b[0] - Math.sin(b[2]) * k, z: b[1] + Math.cos(b[2]) * k, h: b[2], speed: v });
+      if (what === 'home') home = t;
+      const now = L.progress(S);
+      back = Math.max(back, last - now);
+      last = now;
+      if (now > 0.9 && !early) early = t;
+      if (t > 60 && t < 120 && gap > L.WAITS) waited ||= /waiting for you/.test(L.hint(S, h));
+    }
+    console.log(`night ${n + 1}, ${gap} m behind: home after ${home.toFixed(0)} s, bar over 90% for the last ${(home - early).toFixed(0)} s`);
+    ok(home > 0, `night ${n + 1}, ${gap} m behind: gets home`);
+    ok(back < 0.03, `night ${n + 1}, ${gap} m behind: the bar goes back by ${back.toFixed(2)}`);
+    ok(home - early < 45, `night ${n + 1}, ${gap} m behind: the bar is full too early`);
+    if (gap > L.WAITS) ok(waited, `night ${n + 1}: says that it waits`);
+  }
 // its round: smooth, on the streets, and it stands now and then
 for (let k = 0; k < 3; k++) {
   let prev = null,
