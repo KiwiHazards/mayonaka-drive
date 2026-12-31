@@ -20,7 +20,8 @@ const ARC = 12, // radius of the middle line at a junction
   G = 9.81,
   BRAKING = 0.78;
 export const MARGIN = 0.87, // the driver the speeds are for: a little short of the limit
-  EASY = 0.45; // yellow begins where this share of the brakes would already have to be on
+  EASY = 0.45, // yellow begins where this share of the brakes would already have to be on
+  TOUCH = 0.05; // and holds while the car is no more than this share of its speed too fast
 export const BIN = 5; // metres that share one speed
 export const CAR = 0.9; // half a car and a hand's breadth: a line keeps this far from the edge of the road
 /** How far the road can be driven from its middle at s, on the left (side -1) or the right (1) as s grows */
@@ -466,7 +467,7 @@ export function advise(P, accel, v, from, out) {
     v0 = 0;
   const close = (i, now) => {
     // a touch of the brakes that takes off next to nothing is only easing off
-    if (start >= 0 && v0 - now < 0.05 * v0) for (let j = start; j < i; j++) out[j] = 1;
+    if (start >= 0 && v0 - now < TOUCH * v0) for (let j = start; j < i; j++) out[j] = 1;
     start = -1;
   };
   out[0] = 0;
@@ -488,7 +489,8 @@ export function advise(P, accel, v, from, out) {
       const least = Math.sqrt(Math.max(9, v * v - 2 * BIN * P.brakes)),
         to = Math.min(v, Math.max(h, least)),
         hardness = (v * v - to * to) / (2 * BIN * P.brakes);
-      if (hardness > 0.25) {
+      // (slow, a few km/h are little work for the brakes, but in a hairpin more than the tyres have to spare)
+      if (hardness > 0.25 || to < v * (1 - TOUCH)) {
         if (start < 0) ((start = i), (v0 = v));
         out[i] = 2;
       } else {

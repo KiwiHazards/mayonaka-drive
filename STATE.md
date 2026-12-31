@@ -1,6 +1,6 @@
 # State
 
-Last updated 30 December 2026.
+Last updated 31 December 2026.
 
 Repository: https://github.com/KiwiHazards/mayonaka-drive (public), default branch `main`.
 
@@ -15,6 +15,19 @@ Two artifacts are called "Mayonaka drive: Tokyo", one in each of the owner's acc
 Newest part: lessons and How to play, a clean screen while driving, the race map, reversing, hitboxes and walls. Drifting is new too: the handbrake turns the car for as long as it is held (90s and 180s), slides hold at 25 to 50 degrees and swing over, all in `swing` and `loosen` in js/drive.js, checked by `tools/slides.mjs`. While no slide is on, the physics are bit for bit what they were. Its feel has not been judged by hand. Before that: start-up screens (HZRDS Studios, Chameleon Camps, autosave notice, start screen), save account, autosave icon, FPS counter. Start-up smoothness and its sounds have not been judged on real hardware.
 
 
+
+## Yellow in slow bends (31 December 2026, not in `main`)
+`tools/line.mjs` ended with `inazuma1 lane guide, gekko: 3.06 m outside the line at 1178`. It says "all good" now; the test is as it was.
+- **What was wrong** in `advise` (js/racingline.js): yellow, "hold your speed", reached up to a fixed amount of work for the brakes.
+  At 30 m/s that is 1% too fast, in a hairpin at 10 m/s about 10%, and a fifth more push sideways than the bend was reckoned with.
+- **Now** red also comes when the car is more than 5% too fast (`TOUCH`). This changes only the colours below about 14 m/s.
+- Following the colours, the Gekko is 1.9 m off at most in that event and as quick (109.9 s, 109.8 before). All other events stay
+  within the limit, most within half a second of before, `last5` 2 s slower.
+- Open: at in-between wetness (`WET=0.6`, `WET=0.9`) the Gekko is still 2.5 to 3.2 m off in `climb2` and `tandem2`, and with bald tyres
+  (`MODS=slicks`) 2.4 to 2.9 m in `pass4` and `inazuma1`. Before it was more, and with bald tyres it never arrived in three events.
+- Seen on the way, not looked into: `tools/page/line.js WHAT=drive` ends with 2 wrong, both on the way from Chuo-dori to the bay (the line goes
+  away). The same at d5d4a25, before this and before the work on the line from the nose.
+- Not judged: whether the colours feel right to a person driving.
 
 ## The line from the car's nose (30 December 2026, not in `main`)
 `tools/leadline.mjs` passed or failed by its seed: a few lines in 1700 came closer than half a car to an edge, up to 5 m over.
@@ -32,8 +45,7 @@ It passes with seeds 1 to 5 now. The test and its limits are as they were.
 - Open: a car set down at speed right in front of a toll island can still be led against it, as before. Deep in the lane of an exit, in
   the last few metres before the tip, only reversing or the exit itself helps, and the line still cuts the tip: 421 of 14,336 places
   tried right there, 2,060 before. With 24 other seeds of the random places three lines in about 41,000 were 2 to 4 cm over the limit.
-- `tools/line.mjs` ends with 1 wrong, `inazuma1 lane guide, gekko` (3.06 m outside at 1178): the same figure on `main` before this.
-  That event is for the Inazuma alone, and the fault is not in js/leadline.js. Left as it is.
+- `tools/line.mjs` ended with 1 wrong, `inazuma1 lane guide, gekko`, before this and after it: put right the next day, see below.
 - Not judged: how the line looks and feels to a person driving.
 
 ## Hot pursuit races (task 54 part C, in `main` and so on the website since 30 December 2026)
