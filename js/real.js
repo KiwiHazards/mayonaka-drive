@@ -137,6 +137,17 @@ export class Real {
     this.capF = c[0] + c[1];
     this.capR = c[2] + c[3];
   }
+  /** Standing water under it (js/puddles.js). up: the share of each wheel's hold that floats away; deep: 0 to 1, how much water it stands in, which cools it */
+  wade(dt, up, deep) {
+    const { c, t, d } = this;
+    for (let i = 0; i < 4; i++) {
+      c[i] *= 1 - up[i];
+      t[i] -= (t[i] - AIR) * min(1, dt * 0.9 * deep[i]);
+      d[i >> 1] -= (d[i >> 1] - AIR) * min(1, dt * 0.45 * deep[i]);
+    }
+    this.capF = c[0] + c[1];
+    this.capR = c[2] + c[3];
+  }
   lean(i, F, x) {
     const most = F * 0.47; // the inner wheel all but lifts
     x = clamp(x, -most, most);

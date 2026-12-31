@@ -281,6 +281,8 @@ export class Body {
     let gas = inp.gas,
       brk = real && !this.rev ? real.foot : inp.brake;
     real?.hold(Ff, Fr, mu);
+    const pool = this.pool ? this.pool.feel(this) : null; // standing water (js/puddles.js), only with real handling; null with none under the wheels
+    if (pool) real?.wade(dt, pool.up, pool.deep);
     // reverse goes in after a moment at rest with the brake held, and comes out when the throttle has stopped the car
     this.rest = brk > 0.1 && gas < 0.1 && Math.abs(u) < 0.3 && Math.abs(this.w) < 1 ? this.rest + dt : 0;
     if (this.rest >= WAIT) this.rev = true;
@@ -426,6 +428,11 @@ export class Body {
     let r2 = this.r + ((AF * (yf * cd + lx * sd) - AR * yr) / I) * dt * (1 - 0.6 * loose * Math.min(1, 0.5 + 0.5 * k.help)), // a slide answers to the driver first
       w2 = this.w + (fy / m - u * this.r) * dt,
       u2 = u + (fx / m + this.w * this.r) * dt;
+    if (pool) {
+      // water piles up before the wheels: it brakes, and turns the car to its side
+      r2 += pool.yaw * dt;
+      u2 -= pool.drag * dt;
+    }
     if (dirn && u2 * u < 0 && drive === 0) u2 = 0;
     if (env.slope) {
       // the pull of the hill, along the road

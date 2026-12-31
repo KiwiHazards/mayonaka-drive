@@ -81,6 +81,7 @@ import { LastTrain } from './train.js';
 import { Gymkhana } from './gymkhana.js';
 import { Rewind } from './rewind.js';
 import { Replay } from './replay.js';
+import { Puddles } from './puddles.js';
 import { Dents } from './dents.js';
 import { Sway } from './sway.js';
 import { Mix } from './mix.js';
@@ -246,6 +247,7 @@ export class Campaign {
     this.house = new Rules(this); // the house rules: how hard it is and what that pays (js/rules.js)
     this.rewind = new Rewind(this); // hold to go back (js/rewind.js)
     this.real = new Real(); // real handling, only while the house rule is on (js/real.js)
+    this.puddles = new Puddles(() => this.road); // standing water in the rain (js/puddles.js)
     this.feel = new Feel(this); // what is seen and heard of it (js/real-ui.js)
     this.dents = new Dents(this); // damage you can see, js/dents.js
     this.sway = new Sway(this); // how bodies move on their springs, js/sway.js
@@ -337,6 +339,7 @@ export class Campaign {
     const { S, U, rig } = this.E;
     this.mode = 'roam';
     S.camp = true;
+    this.splash?.live(true); // puddles on the roads
     U.uOpen.value = 1;
     this.E.worlds().forEach(w => w && (w.mid.visible = false));
     if (this.career.state.current) this.fit();
@@ -361,6 +364,7 @@ export class Campaign {
     this.E.fx.clearMarkers();
     this.E.forks?.show(null);
     this.E.fx.reset();
+    this.splash?.live(false);
     this.mode = 'off';
     this.finds.leave();
     this.stash.leave();
@@ -625,6 +629,7 @@ export class Campaign {
     this.gone = this.lastG - this.g0;
     this.E.rain(!!ev.rain);
     this.wet = wetOf(ev);
+    this.puddles.set(ev.rain ? 1 : 0);
     if (ev.season === 'winter') this.E.pop('Snow on the road: less grip', 'warn');
     if (ev.season === 'autumn') this.E.pop('Leaves at the kerb are slippery', 'warn');
     field.forEach((r, i) => {
@@ -874,6 +879,7 @@ export class Campaign {
     this.chase.step(dt); // the police radio's line and the report card: they only show
     if (this.mode === 'ending') return this.ending.step(dt); // it has the road to itself (js/ending.js)
     if (this.replay.on) return (this.groove.hold(), this.replay.step(dt)); // watching a film of it: nothing else moves
+    if (this.jump.on || this.tdrive.on || this.school.on) this.puddles.step(dt, S.rain);
     if (this.jump.on) return (this.zones.leave(), this.bays.leave(), this.groove.hold(), this.jump.step(dt)); // in somebody else's car, or on the way: nothing of yours moves
     if (this.tdrive.on) return (this.zones.leave(), this.bays.leave(), this.groove.hold(), this.tdrive.step(dt)); // the dealer's car: the same
     if (this.school.on) return (this.zones.leave(), this.bays.leave(), this.groove.hold(), this.school.step(dt)); // a licence test, in the school's car
@@ -881,6 +887,7 @@ export class Campaign {
     this.nights.step(dt);
     this.seasons.step(dt);
     if (dt <= 0) return this.zones.still();
+    this.puddles.step(dt, S.rain);
     this.finds.step(dt);
     this.stash.step(dt);
     this.cats.step(dt);
@@ -965,8 +972,9 @@ export class Campaign {
       }
       b.real = this.house.real && !this.fast ? this.real : null;
       b.real?.aids(!this.house.locks, this.house.traction); // anti-lock is the rule for brakes, `locks`
+      b.pool = this.house.real && !this.fast ? this.puddles : null; // water you can feel, only with that rule
       this.drive(dt, input, env);
-      b.worn = b.real = null;
+      b.worn = b.real = b.pool = null;
     }
     tell(this, dt); // the gutters of the pass
     if (!hold) this.fast?.after(dt);
