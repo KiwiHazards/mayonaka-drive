@@ -345,7 +345,8 @@ if ('PART' === 'hud') {
   let latest = null,
     fresh = 0,
     left = 0,
-    turn = 0;
+    turn = 0,
+    dareStep = null;
   const scene = async (id, f, after) => {
       if (all ? !all.some(o => id.startsWith(o)) : turn++ % OF !== PIECE && !/^(roam|guided)$/.test(id)) return;
       if (performance.now() > stop) return void left++;
@@ -507,6 +508,20 @@ if ('PART' === 'hud') {
       e.hidden = false;
       show({ ...way, ...free, ...skill });
     }, () => $('nightline').remove());
+    await scene('dare' + guided, () => {
+      Object.assign(C.dares.force({ k: 'slide', level: 2 }), { t: 3, n: 700 });
+      dareStep ||= C.dares.step;
+      C.dares.step = () => {};
+      C.dares.force({ k: 'two', level: 2 });
+      $('dare').querySelector('b').textContent = 'Three slingshots out of a slipstream';
+      $('dare').querySelector('.dr-mark').textContent = '+¥704,000, 352 fans';
+      $('dare').hidden = false;
+      show({ ...skill, ...nitro });
+      pops();
+    }, () => {
+      C.dares.step = dareStep;
+      C.dares.leave();
+    });
     await scene('lesson' + guided, () => {
       localStorage.removeItem('mayonaka.lessons');
       const e = $('lesson'),

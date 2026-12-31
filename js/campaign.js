@@ -39,6 +39,8 @@ import { createTestDrive } from './testdrive.js';
 import { createSchool } from './school-ui.js';
 import { createDawnNote } from './dawn-ui.js';
 import { createNightly } from './nightly-ui.js';
+import { Moves, NEAR, bitOf, kindsOf, multOf } from './chains.js';
+import { createDares } from './dares-ui.js';
 import { createStampLine } from './stamps-ui.js';
 import { createChase } from './chase-ui.js';
 import { createDamage } from './damagechart.js';
@@ -190,6 +192,9 @@ export class Campaign {
     globalThis.addEventListener?.('pagehide', () => this.written() && this.E.flush?.());
     this.dawnNote = createDawnNote(this); // dawn times are open (dawn-ui.js)
     this.nightly = createNightly(E, this); // tonight's list
+    this.moves = new Moves((name, pts, once) => this.wide && this.feat(name, pts, once)); // what makes a chain varied (js/chains.js)
+    this.chained = null; // how the last chain ended: {id, how: 'bank' or 'lost', total, cash}, for js/chain-ui.js
+    this.dares = createDares(E, this); // short challenges in free roam
     this.stamps = createStampLine(this); // the stamp book's line on the road
     this.battle = new Battles(this);
     this.meet = new Meet(this);
@@ -341,6 +346,8 @@ export class Campaign {
     this.door.leave();
     this.dawnNote.close();
     this.nightly.leave();
+    this.dares.leave();
+    this.moves.reset();
     this.stamps.leave();
     this.taxi.leave();
     this.zones.leave();
@@ -396,6 +403,8 @@ export class Campaign {
     callOff(this);
     this.clearTraffic();
     this.nightly.moved();
+    this.dares.moved();
+    this.moves.reset();
     this.taxi.moved();
     this.legend.moved();
     this.zones.cancel();
@@ -950,6 +959,7 @@ export class Campaign {
     this.zones.step(dt);
     this.groove.step(dt);
     this.nightly.step(dt);
+    this.dares.step(dt);
     this.taxi.step(dt);
     this.slips.step();
     this.cup.step();
@@ -1121,6 +1131,7 @@ export class Campaign {
     if (q.landed) {
       q.landed = false;
       const k = clamp(q.drop / 6, 0, 1);
+      this.moves.flew(q.t);
       if (q.t > 0.12) {
         rig.shake = Math.max(rig.shake, 0.06 + 0.24 * k);
         P.sfx?.(k > 0.3 ? 'hit' : 'scrape', 0.2 + 0.5 * k);
@@ -1329,6 +1340,8 @@ export class Campaign {
     this.scr = this.scr || 0;
     this.nights.touch();
     this.nightly.touch(v);
+    this.dares.touch(v);
+    this.moves.touched();
     this.taxi.touch(v);
     this.rewind.crashed(v);
     if (v > 1.2) this.slideboost.lose();
@@ -1625,13 +1638,11 @@ export class Campaign {
         const dv = Math.abs(b.along() - t.v);
         P.whoosh?.(clamp((t.lat - b.lat) * 0.3, -0.9, 0.9), clamp(dv / 55, 0.3, 1));
         this.groove.leader.passed();
-        if (gap < 1.15 && dv > 12 && b.speed > 14)
-          this.feat(
-            t.dir * b.along() < 0 ? 'Near miss, head-on' : 'Near miss',
-            Math.round((t.dir * b.along() < 0 ? 300 : 160) * clamp(dv / 30, 0.6, 2.2)),
-            true,
-            'near',
-          );
+        const near = gap < NEAR && dv > 12 && b.speed > 14,
+          head = t.dir * b.along() < 0;
+        if (near)
+          this.feat(head ? 'Near miss, head-on' : 'Near miss', Math.round((head ? 300 : 160) * clamp(dv / 30, 0.6, 2.2)), true, 'near');
+        this.moves.pass(sgn(t.lat - b.lat) * face, gap, head, near);
         t.side = sgn(rel);
       } else if (!t.side) t.side = sgn(rel);
       this.poseCar(t, dt);
@@ -1933,21 +1944,32 @@ export class Campaign {
   }
 
   // ---------- skill chains ----------
+  /** The moves of js/chains.js and the multiplier for variety: in free roam, not in a race or a battle, which are balanced without */
+  get wide() {
+    return this.mode === 'roam' && !this.battle.on;
+  }
+  /** What a chain is multiplied by now */
+  times(k) {
+    return multOf(k.n, this.wide ? kindsOf(k.seen) : 0);
+  }
   feat(name, pts, once, snd) {
     if (this.jump.on || this.tdrive.on || this.school.on) return; // not your car, not your points
     if (this.mode === 'done' || this.mode === 'grid') return;
     const k = (this.skill ||= { points: 0, mult: 1, names: [], left: 1, n: 0 });
+    k.seen |= bitOf(name);
+    if (once) k.n++;
+    k.mult = this.times(k);
     if (once) {
-      k.n++;
-      k.mult = Math.min(6, 1 + k.n * 0.5);
       this.body.nitro = Math.min(this.body.spec.nitro, this.body.nitro + 0.35);
       this.E.P.sfx?.(snd || 'skill', clamp(k.mult / 6, 0.2, 1));
-      this.E.pop(name, 'skill trick');
+      k.last = `${name}  +${Math.round(pts)}`; // the panel says it for a moment (js/chain-ui.js)
+      if (this.battle.on) this.E.pop(name, 'skill trick'); // the panel is not there
     }
     if (name.startsWith('Near miss')) (this.groove.hit(), this.tale.call(this.road)); // on the beat?
     k.points += pts;
     this.nights.feat(k, name, pts);
     this.nightly.feat(k, name);
+    if (once) this.dares.feat(name);
     this.taxi.feat(name);
     k.left = 1;
     if (k.names[k.names.length - 1] !== name) {
@@ -1967,11 +1989,15 @@ export class Campaign {
       this.career.state.stats.skillBest = Math.max(this.career.state.stats.skillBest || 0, total);
       this.E.P.sfx?.('bank');
       this.nightly.banked(total);
-      this.E.pop(`${total.toLocaleString('en')} points  +¥${(r?.cash || 0).toLocaleString('en')}`, 'cash');
+      this.chained = { id: (this.chained?.id || 0) + 1, how: 'bank', total, cash: r?.cash || 0 };
+      if (this.battle.on) this.E.pop(`${total.toLocaleString('en')} points  +¥${(r?.cash || 0).toLocaleString('en')}`, 'cash'); // the panel is not there
       const fans = this.nights.banked(k, r);
       this.rewind.bank(r?.cash || 0, (r?.fans || 0) + fans);
       if (fans) this.E.pop(`Tonight's bonus +${fans.toLocaleString('en')} fans`, 'cash');
-    } else if (k.points > 150) this.E.pop('Chain lost', 'bad');
+    } else if (k.points > 150) {
+      this.chained = { id: (this.chained?.id || 0) + 1, how: 'lost', total: Math.round(k.points * k.mult), cash: 0 };
+      if (this.battle.on) this.E.pop('Chain lost', 'bad');
+    }
   }
   feats(dt) {
     const b = this.body,
@@ -1993,7 +2019,7 @@ export class Campaign {
     } else if (this.dT) {
       this.career.state.stats.driftBest = Math.max(this.career.state.stats.driftBest || 0, Math.round(this.dA || 0));
       if (this.dT > 1) {
-        this.skill && (this.skill.n++, (this.skill.mult = Math.min(6, 1 + this.skill.n * 0.5)));
+        this.skill && (this.skill.n++, (this.skill.mult = this.times(this.skill)));
       }
       this.dT = this.dA = 0;
     }
@@ -2007,6 +2033,17 @@ export class Campaign {
     if (v > 58) act('Flat out', 40, 'fT');
     else this.fT = 0;
     if (!b.burning) b.nitro = Math.min(b.spec.nitro, b.nitro + dt * 0.06);
+    if (this.wide && !this.jump.on) {
+      const q = (this.seen ||= {});
+      q.v = v;
+      q.deg = b.u > 0 ? deg : 0;
+      q.room = this.half() - Math.abs(b.lat) - b.reach(0, sgn(b.lat));
+      q.draft = this.draft || 0;
+      q.road = this.road;
+      q.grid = this.E.S.di === DOWN;
+      q.train = this.far?.company ?? null;
+      this.moves.step(dt, q);
+    }
     const k = this.skill;
     if (k && (k.left -= dt / 3) <= 0) this.dropSkill(true);
     if (this.ev && !this.ev.road && this.mode === 'run') {
@@ -2186,6 +2223,7 @@ export class Campaign {
           ? { name: this.rivals[0].r.name, gap: this.gone - this.rivals[0].gone }
           : (run && this.duo?.hud) || null,
       skill: this.skill && { ...this.skill, points: Math.round(this.skill.points) },
+      chained: this.chained,
       drift: run && ev.type === 'drift' ? Math.round(this.score) : null,
       spill: run && ev.type === 'tofu' ? this.spill : null,
       pouring: this.mode === 'run' && this.tray?.pouring > 0,

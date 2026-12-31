@@ -1,6 +1,7 @@
 // Traffic downtown: lanes on a grid, signals, queues, turns on arcs, and cars that are solid from every side.
 // A car is in world space (x, z, heading). It runs straight along its road, or through a turn measured from the start of the arc.
 // s, lat, v and dir always describe it against t.road, as on the ring.
+import { NEAR } from './chains.js';
 import { clamp } from './kit.js';
 import { HALF, TUN } from './road.js';
 import { ROAD, JUNCTIONS, DOWN, signal, WALL, streets, armOpen } from './net.js';
@@ -610,8 +611,11 @@ function pass(t, camp) {
         dv = hypot(me.vx - hx * sp, me.vz - hz * sp),
         headOn = me.vx * hx + me.vz * hz < -0.7 * hypot(me.vx, me.vz) && sp > 1;
       if (dv > 4) P.whoosh?.(clamp((dx * cos(me.h) + dz * sin(me.h)) * 0.3, -0.9, 0.9), clamp(dv / 55, 0.3, 1));
-      if (c.close < 1.15 && dv > 12 && b.speed > 14)
+      const near = c.close < NEAR && dv > 12 && b.speed > 14;
+      if (near)
         camp.feat(headOn ? 'Near miss, head-on' : 'Near miss', Math.round((headOn ? 300 : 160) * clamp(dv / 30, 0.6, 2.2)), true, 'near');
+      // cars on a crossing road, or coming the other way, are no part of a weave
+      camp.moves?.pass(dx * cos(me.h) + dz * sin(me.h) < 0 ? -1 : 1, c.close, headOn || t.road !== camp.road, near);
       c.close = -1; // once per meeting
     }
   }

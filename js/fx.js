@@ -498,16 +498,18 @@ export function createFx(scene) {
   const ribIx = new Uint16Array(CARN * 2 * (RPTS - 1) * 6);
   ribG.setIndex(new THREE.BufferAttribute(ribIx, 1));
   ribG.index.setUsage(THREE.DynamicDrawUsage);
-  // `s` packs brightness (integer part, in 1/100) and the side of the strip (fraction .25 or .75)
+  // `s` packs brightness (integer part, in 1/100), 32768 more for the car whose trails are coloured (uTrail), and the side of the strip
+  // (fraction .25 or .75)
+  const uTrail = { value: new THREE.Vector4() };
   const ribbons = new THREE.Mesh(
     ribG,
     new THREE.ShaderMaterial({
       ...additive,
       side: THREE.DoubleSide,
-      uniforms: { ...U },
-      vertexShader: `attribute vec3 dir; attribute float s; varying float v,a; varying vec3 vP; uniform float uPx;
-    void main(){ float side=fract(s)>.5?1.:-1.; a=floor(s)/100.; v=side; vec3 to=position-cameraPosition; float d=length(to); vec3 n=cross(dir,to); n/=max(length(n),1e-4); vec3 w=position+n*side*(.065+.0007*d*uPx); vP=w; a*=smoothstep(.8,3.5,d); gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`,
-      fragmentShader: `precision highp float; varying float v,a; varying vec3 vP; ${GLSL} void main(){ float x=abs(v); float core=1.-smoothstep(.05,.34,x), halo=pow(max(0.,1.-x),2.); vec3 c=vec3(1.,.035,.06)*halo*.55+vec3(1.,.16,.14)*core; float fg=fogAmt(length(vP-cameraPosition),vP.y); gl_FragColor=vec4(c*a*(1.-fg*.7)*(uMirror>.5?.7:1.),1.); }`,
+      uniforms: { ...U, uTrail },
+      vertexShader: `attribute vec3 dir; attribute float s; varying float v,a,own; varying vec3 vP; uniform float uPx;
+    void main(){ float side=fract(s)>.5?1.:-1.; own=step(32768.,s); a=floor(s-own*32768.)/100.; v=side; vec3 to=position-cameraPosition; float d=length(to); vec3 n=cross(dir,to); n/=max(length(n),1e-4); vec3 w=position+n*side*(.065+.0007*d*uPx); vP=w; a*=smoothstep(.8,3.5,d); gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`,
+      fragmentShader: `precision highp float; varying float v,a,own; varying vec3 vP; uniform vec4 uTrail; ${GLSL} void main(){ float x=abs(v); float core=1.-smoothstep(.05,.34,x), halo=pow(max(0.,1.-x),2.); vec3 c=vec3(1.,.035,.06)*halo*.55+vec3(1.,.16,.14)*core; c=mix(c,uTrail.rgb*(halo*.7+core*1.1)+core*.12,own*uTrail.a); float fg=fogAmt(length(vP-cameraPosition),vP.y); gl_FragColor=vec4(c*a*(1.-fg*.7)*(uMirror>.5?.7:1.),1.); }`,
     }),
   );
   ribbons.frustumCulled = false;
@@ -878,6 +880,16 @@ export function createFx(scene) {
     c.len = 14 * Math.pow(clamp((speed * 3.6 - 105) / 145, 0, 1), 0.85);
     c.bright = (st.brake > 0.1 ? 3.4 : 1.5) * clamp((speed * 3.6 - 105) / 40, 0, 1) * (1 - 0.25 * (st.tun || 0));
     const out = st.unlit && !(st.brake > 0.1); // lamps switched off: no tail lights either
+    // a skill chain gives your own trails its colour, and makes them longer
+    const trail = st.trail;
+    c.own = 0;
+    if (trail?.k > 0) {
+      const fast = clamp((speed * 3.6 - 45) / 90, 0, 1);
+      c.own = 32768;
+      c.len = Math.max(c.len * (1 + 0.6 * trail.k), 11 * trail.k * fast);
+      c.bright = Math.max(c.bright, 1.9 * fast * (0.6 + trail.k));
+      uTrail.value.set(trail.c[0], trail.c[1], trail.c[2], Math.min(1, trail.k * 1.6));
+    }
     if (out) c.bright = 0;
     let tx = 0,
       ty = 0,
@@ -1062,7 +1074,7 @@ export function createFx(scene) {
   let ribV = 0,
     ribT = 0;
   const pts = new Float32Array((RPTS + 1) * 3);
-  function ribbon(l, len, bright) {
+  function ribbon(l, len, bright, own) {
     if (len < 0.3 || l.n < 1 || bright <= 0) return;
     let n = 1,
       run = 0;
@@ -1105,7 +1117,7 @@ export function createFx(scene) {
         ribData[q + 3] = dx;
         ribData[q + 4] = dy;
         ribData[q + 5] = dz;
-        ribData[q + 6] = v + (side ? 0.75 : 0.25);
+        ribData[q + 6] = v + own + (side ? 0.75 : 0.25);
       }
     }
     for (let i = 0; i < n - 1; i++) {
@@ -1131,7 +1143,7 @@ export function createFx(scene) {
         }
         continue;
       }
-      if (ribV < RV - RPTS * 4) for (const l of c.lamps) ribbon(l, c.len, c.bright);
+      if (ribV < RV - RPTS * 4) for (const l of c.lamps) ribbon(l, c.len, c.bright, c.own || 0);
     }
     ribbons.visible = ribT > 0;
     ribG.setDrawRange(0, ribT);

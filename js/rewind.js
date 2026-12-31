@@ -13,6 +13,7 @@ import { KEPT } from './slideboost.js';
 import { passPose } from './passdrive.js';
 import { NUMS as HOOK } from './gutter.js';
 import { FLIGHT, stand } from './hills.js';
+import { KEPT as MOVES } from './chains.js';
 import { keep as keepHarm } from './harm.js';
 import { rewindFits } from './rules.js';
 
@@ -332,6 +333,7 @@ function skill(r, camp) {
   r.num(k, 'n');
   r.num(k, 'near'); // near misses in this chain, for tonight's list
   r.num(k, 'night');
+  r.num(k, 'seen'); // which moves it has had
   const n = r.value(k.names.length);
   for (let i = 0; i < 4; i++) {
     let w = -1;
@@ -348,6 +350,7 @@ function skill(r, camp) {
 /** What counts towards something: it must not count twice */
 function counters(r, camp) {
   camp.nightly?.keep(r);
+  camp.dares?.keep(r);
   camp.taxi?.keep(r); // what a passenger is measuring
   camp.legend?.keep(r); // the engine being followed
   camp.shadow?.keep(r); // what the run has shown of your habits
@@ -387,6 +390,10 @@ export function world(r, camp, rewind) {
   if (camp.gutter) each(r, camp.gutter, HOOK); // the hold on a gutter of the pass
   if (camp.crest) (each(r, camp.crest, FLIGHT), r.bool(camp.crest, 'air')); // over a crest downtown
   skill(r, camp);
+  if (camp.moves) {
+    each(r, camp.moves, MOVES);
+    if (r.back) camp.moves.was = null; // no corner has been turned
+  }
   for (let i = 0; i < TRAPS.length; i++) r.num(camp.passed, TRAPS[i].id); // which side of each speed trap
   const run = camp.door.run;
   each(r, run, ['t', 'at', 'best', 'rail']);

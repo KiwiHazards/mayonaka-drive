@@ -23,6 +23,7 @@ import { NIGHT, cleanGen } from './gen.js';
 export const HIRE = 60000;
 import * as hot from './stash.js';
 import { cleanCats } from './cats.js';
+import * as dares from './dares.js';
 import { clean as cleanHideouts } from './hideouts.js';
 import { TOOLS, cleanTools } from './toolbox.js';
 import * as force from './force.js';
@@ -3628,6 +3629,8 @@ export class Career {
     if (stash) s.stash = stash;
     const cats = cleanCats(d.cats); // lucky cats: kept only once one is found
     if (cats) s.cats = cats;
+    const dared = dares.cleanDares(d.dares); // dares met: the same
+    if (dared) s.dares = dared;
     const hideouts = cleanHideouts(d.hideouts); // places you have hidden in: the same
     if (hideouts) s.hideouts = hideouts;
     const zoned = zones.clean(d.zones); // best of each speed and drift zone: kept only once there is one
@@ -4624,6 +4627,15 @@ export class Career {
     this.state.fans += fans;
     this.state.stats.skillBest = Math.max(this.state.stats.skillBest, Math.round(p));
     return { cash, fans };
+  }
+  /** A dare has been met on the road (js/dares.js). row: how many in a row before it */
+  dare(level, row) {
+    const p = dares.pay(this.chapter(), level, row);
+    p.cash = rules.pay(p.cash, this.payPct('road'));
+    this.state.cash += p.cash;
+    this.state.fans += p.fans;
+    dares.met(this.state, row + 1);
+    return p;
   }
   trap(id, kmh) {
     const t = TRAPS.find(x => x.id === id),

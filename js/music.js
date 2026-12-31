@@ -2009,6 +2009,23 @@ const Music = (() => {
         );
         break;
       }
+      case 'tier': // the skill chain has reached a new step: a chord that opens a little higher each time
+        [0, 2, 4, 6].forEach((d, i) => tune([[pent(d + Math.min(5, v)), 0.34 - i * 0.03]], 'triangle', 0.075, 0.22, 5200, t + i * 0.035));
+        thud(t, 120, 48, 0.2, 0.1);
+        break;
+      case 'dropped': // and it is gone: three notes down
+        tune(
+          [
+            [pent(4), 0.07],
+            [pent(2), 0.07],
+            [pent(-1), 0.24],
+          ],
+          'triangle',
+          0.1,
+          0.14,
+          1400,
+        );
+        break;
       case 'bank':
         tune(
           [

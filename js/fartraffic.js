@@ -1,6 +1,7 @@
 // Cars on a road of the big map (js/farroad.js): any number of lanes each way, hills, both directions. The fast lane is the one
 // by the centre line; a driver held up moves over to pass and back to the kerb side when it is clear.
 // The same fields as the traffic everywhere else, so cars come through a tunnel from the ring and go back, and Rewind keeps them.
+import { NEAR } from './chains.js';
 import { clamp, lean } from './kit.js';
 import { hull, box } from './crash.js';
 import { ROAD } from './net.js';
@@ -169,8 +170,10 @@ export function farTraffic(camp, dt) {
       const dv = Math.abs(b.along() - t.v),
         head = t.dir * b.along() < 0;
       P.whoosh?.(clamp((t.lat - b.lat) * 0.3, -0.9, 0.9), clamp(dv / 55, 0.3, 1));
-      if (gap < 1.15 && dv > 12 && b.speed > 12)
+      const near = gap < NEAR && dv > 12 && b.speed > 12;
+      if (near)
         camp.feat(head ? 'Near miss, head-on' : 'Near miss', Math.round((head ? 300 : 160) * clamp(dv / 30, 0.6, 2.2)), true, 'near');
+      camp.moves.pass(sgn(t.lat - b.lat) * (b.along() < 0 ? -1 : 1), gap, head, near);
       t.side = sgn(rel);
     } else if (!t.side) t.side = sgn(rel);
     farPose(camp, t, dt, path);

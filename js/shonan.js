@@ -216,6 +216,7 @@ road.tick = (camp, dt) => {
     at = camp.mainS ?? b.s, // (on a side road: where it leaves)
     dir = at !== b.s ? 0 : b.along() < 0 ? -1 : 1,
     { ev } = camp;
+  road.company = null; // metres you are ahead of the train beside you (js/chains.js)
   spot.s = at;
   road.sound = camp.E.P;
   if (ev !== plan.ev) {
@@ -241,6 +242,7 @@ road.tick = (camp, dt) => {
   }
   // it keeps you company: hurries a little to draw level, holds back when it is ahead
   const gap = (u - train.u) * train.way;
+  if (train.on && train.v > 5 && dir === train.way && abs(gap) < 120) road.company = gap;
   train.step(dt, abs(gap) < 600 && dir === train.way && b.speed > 6 ? b.speed + clamp((gap - 14) * 0.05, -5, 7) : null);
 };
 

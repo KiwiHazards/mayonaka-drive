@@ -164,8 +164,13 @@ const GUIDE = [
     'Points and nitro',
     [
       ['Skill chain', 'Slides, near misses, overtakes and slipstreams build points. Keep them coming to raise the multiplier, up to 6.'],
+      ['Mix it up', 'On the open road each different move adds to it, up to 10: a gap between two cars, a weave, a slide round a corner.'],
       ['Bank it', 'Take a breath for three seconds and the points turn into money and fans.'],
       ['Lose it', 'A hard hit drops the chain.'],
+      [
+        'Dares',
+        'On the open road a dare comes up now and then. Do it and it pays, more for several in a row. Leave it and nothing happens.',
+      ],
       ['Nitro', () => `${name('nos')}, with the gas on. It needs a nitro bottle: fit one at the garage if your car has none.`],
       ['Changing nights', 'Some nights bring heavy rain, fog, or a quiet 4 a.m. that pays extra. Events keep their own weather.'],
       ['Always clear', 'If you would rather, switch it off under Settings.'],

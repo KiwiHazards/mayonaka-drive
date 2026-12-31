@@ -1,0 +1,265 @@
+/* The skill chain (js/chain-ui.js) and dares (js/dares-ui.js). --sk is the colour of the step a chain has reached */
+.hud-skill {
+  --sk: #ffd9a0;
+}
+.hud-skill[data-tier='1'] {
+  --sk: #ffb45a;
+}
+.hud-skill[data-tier='2'] {
+  --sk: #ff7fb8;
+}
+.hud-skill[data-tier='3'] {
+  --sk: #c79bff;
+}
+.hud-skill[data-tier='4'] {
+  --sk: #6fe9ff;
+}
+.hud-skill[data-tier='5'] {
+  --sk: #ffe08a;
+}
+.cm .cm-hud .hud-skill {
+  gap: 2px;
+  overflow: visible;
+}
+.cm .hud-skill > * {
+  transform-origin: 50% 50%;
+}
+.cm .hud-skill .sk-step {
+  display: flex;
+  gap: 7px;
+  align-items: baseline;
+  font-size: 13px;
+  color: var(--sk);
+  white-space: nowrap;
+}
+.cm .hud-skill:not([data-tier]) .sk-step,
+.cm .hud-skill[data-tier='0'] .sk-step {
+  display: none;
+}
+.sk-sum {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  white-space: nowrap;
+}
+.cm .hud-pts,
+.cm .hud-mult {
+  display: inline-block;
+  font-variant-numeric: tabular-nums;
+}
+.cm .hud-pts {
+  color: var(--sk);
+  font-size: 30px;
+  line-height: 1.05;
+}
+.cm .hud-skill:is([data-tier='3'], [data-tier='4'], [data-tier='5']) .hud-pts {
+  font-size: 36px;
+}
+.cm .hud-mult:empty {
+  display: none;
+}
+.cm .hud-mult {
+  text-shadow: none;
+  margin: 0;
+  padding: 0 6px;
+  color: #1b0f24;
+  background: var(--sk);
+  font-size: 18px;
+}
+.cm .hud-skill .hud-gauge {
+  width: 100%;
+}
+.cm .hud-skill .hud-gauge i {
+  background: var(--sk);
+}
+.cm .hud-skill[data-thin='1'] .hud-gauge i {
+  background: #ff5a48;
+}
+.hud-skill:is([data-state='bank'], [data-state='lost']) .hud-gauge {
+  visibility: hidden;
+}
+.cm .hud-skill[data-state='bank'] .hud-pts {
+  color: var(--vfd, #7fe7c4);
+}
+.cm .hud-skill[data-new='1'] .hud-names {
+  color: var(--sk);
+}
+/* lost: it tips over and drops, once */
+.cm .hud-skill[data-state='lost'] {
+  --sk: #8f8398;
+}
+.cm .hud-skill[data-state='lost'] .hud-names {
+  color: #ff9d8f !important;
+}
+.hud-skill[data-state='lost'] .sk-sum {
+  animation: sk-drop 1.1s ease-in both;
+}
+@keyframes sk-drop {
+  0% {
+    transform: none;
+  }
+  25% {
+    transform: rotate(-4deg);
+  }
+  45% {
+    transform: rotate(-3deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(16px) rotate(-7deg);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hud-skill[data-state='lost'] .sk-sum {
+    animation: none;
+  }
+}
+
+/* A car passed close: a gleam at that edge of the picture. It is started by script and seen for less than half a second */
+.chain-edge {
+  position: absolute;
+  top: 12%;
+  bottom: 12%;
+  width: 9%;
+  opacity: 0;
+  pointer-events: none;
+  --sk: 255 214 150;
+}
+.chain-edge[data-tier='2'] {
+  --sk: 255 96 168;
+}
+.chain-edge[data-tier='3'] {
+  --sk: 176 112 255;
+}
+.chain-edge[data-tier='4'] {
+  --sk: 96 226 255;
+}
+.chain-edge[data-side='left'] {
+  left: 0;
+  background: radial-gradient(100% 50% at 0 50%, rgb(var(--sk) / 0.5), transparent);
+}
+.chain-edge[data-side='right'] {
+  right: 0;
+  background: radial-gradient(100% 50% at 100% 50%, rgb(var(--sk) / 0.5), transparent);
+}
+
+/* The dare: what, how far, how long. In the middle at the top, over the sky */
+#dare {
+  position: absolute;
+  left: 50%;
+  top: 12px;
+  translate: -50% 0;
+  z-index: 1;
+  display: grid;
+  gap: 2px;
+  min-width: 200px;
+  max-width: min(360px, calc(100cqw - 28px));
+  padding: 5px 12px 7px;
+  background: var(--ui-hud, #1b0f24c4);
+  color: #f7ead8;
+  pointer-events: none;
+}
+#dare[hidden],
+.cm-open #dare,
+.menu #dare {
+  display: none;
+}
+#dare .dr-head {
+  display: flex;
+  gap: 7px;
+  font-size: 13px;
+  color: #ff9ac8;
+}
+#dare .dr-mark {
+  margin-left: auto;
+  color: #ffd66b;
+}
+#dare .dr-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 14px;
+}
+#dare b {
+  font-weight: 400;
+  font-size: 16px;
+}
+#dare .dr-clock {
+  font-size: 22px;
+  line-height: 1;
+  color: #ffd66b;
+  font-variant-numeric: tabular-nums;
+}
+#dare .dr-bar {
+  height: 4px;
+  background: rgb(255 255 255 / 0.16);
+}
+#dare .dr-bar i {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: #ff9ac8;
+}
+#dare[data-state='won'] :is(b, .dr-head) {
+  color: #7fe7c4;
+}
+#dare[data-state='won'] .dr-bar i {
+  background: #7fe7c4;
+}
+#dare[data-state='lost'] b {
+  color: #b9a9c4;
+}
+/* a phone: plain bright text at the right, under the speed, and the chain below it */
+@media (hover: none) {
+  body:not(.menu) .cm .hud-skill .sk-step {
+    font-size: 13px;
+    justify-content: flex-end;
+  }
+  body:not(.menu) .cm .hud-skill .sk-sum {
+    justify-content: flex-end;
+  }
+  body:not(.menu) .cm .hud-skill *,
+  body:not(.menu) .cm .hud-skill .hud-pts {
+    color: var(--sk) !important;
+  }
+  body:not(.menu) .cm .hud-skill[data-state='bank'] .hud-pts {
+    color: #7fe7c4 !important;
+  }
+  body:not(.menu) .cm .hud-skill .hud-mult {
+    padding: 0;
+    background: none;
+  }
+  body:not(.menu) .cm .hud-skill:is([data-tier='3'], [data-tier='4'], [data-tier='5']) .hud-pts {
+    font-size: 26px;
+  }
+  #dare {
+    left: auto;
+    right: 12px;
+    top: 138px;
+    translate: none;
+    min-width: 0;
+    max-width: 52cqw;
+    padding: 0;
+    background: none;
+    text-align: right;
+    text-shadow:
+      1px 1px 0 #0a0612,
+      -1px 1px 0 #0a0612,
+      0 0 4px #0a0612;
+  }
+  #dare .dr-head,
+  #dare .dr-line {
+    justify-content: flex-end;
+    gap: 8px;
+  }
+  #dare .dr-mark {
+    margin: 0;
+  }
+  #dare b {
+    font-size: 15px;
+  }
+  #dare .dr-clock {
+    font-size: 18px;
+  }
+}

@@ -180,6 +180,7 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/upgrades.mjs`, `tools/quick.mjs OUT W H` | Quick upgrades: random garages of every car, prices, ratings, the cheapest way against every set there is (Node, half a minute); the buttons by keyboard, or by touch at the phone sizes (needs a server; both exit with 1) |
 | `tools/rules.mjs`, `tools/page/rules.js PART=flow\|rate IDS=street2,race2 SEEDS=3 PACE=1`, `tools/rulesui.mjs OUT W H` | House rules and the pay rate. Node: every set of rules, where each counts, what everything pays, saves (exits with 1). In the game: each rule arrives, locked in events, battles, chases and cups, paid as said (`flow`); how an automatic driver does under each rule for rivals (`rate`, give all arguments, one event a run). The screen, card, HUD and results by keyboard or touch with stills (needs a server, exits with 1) |
 | `tools/page/dents.js PART=rules\|look\|road\|all ONLY=police+swift+rival+hero` | Damage you can see: whom it is on, gone with the harm (0 pixels), smoke, a film; stills of each state, of the road with a chase smoking, of every car wrecked. Give both arguments |
+| `tools/chains.mjs`, `tools/page/chains.js PART=rules\|pay\|try\|shots MINUTES=8 ONLY=all SEED=1 [WHO=racer] [CARX=tsubame]` | Skill chain and dares. Node: every move, multiplier, pay, saves (exits with 1). In the game: free roam against events, a dare met, missed, cut off, rewound; what both bring in an hour (runs on an older build too); the timed dares driven at (`try`); stills (also `TOUCH=1 W=390 H=844`). Give all the arguments |
 | `tools/sheet.py`, `tools/diff.py` | Contact sheet, image difference |
 
 A headless browser renders at about 1 fps, so fades and countdowns take many real seconds: wait for state, never for time, or step the campaign by hand with `camp().update(1/60)`. `?dev` in the URL turns the loop off. It cannot judge real frame rate, sound or handling feel: say so instead of guessing.
@@ -428,6 +429,9 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 | js/rules.js | House rules (掟) and the pay rate (歩合), `camp.house`: `RULES` (every option with its per cent), `COUNTS` (where a rule counts), `rate(set, at)`, `pay(yen, pct)`, `PACE` (rivals), `shut()` (why they are locked now), `choose`; `force` for tests. The sums are pure (Node). Saved as `state.rules`, only what is not standard |
 | js/rules-ui.js, rules.css | Its screen `rules`, opened from Settings, and the rate on an event's card and the results |
 | js/dents.js | Damage you can see (`camp.dents`): a layer in the car's shader (creased, scraped bodywork, dead lamps, tyres gone), the pose of the wheels, smoke and sparks. Only reads `harm`. The balance is at the top |
+| js/chains.js | The skill chain's rules, pure (Node): `KINDS` (what counts as a different move), `multOf`, `TIERS`, `Moves` (`camp.moves`: the moves that take more than one step) |
+| js/chain-ui.js, chain.css | How it looks: `createChainHud` (the panel, made by js/menu.js), `createChainShow` (`camp.chain`: light on the road, colour of the trails, gleam at the edge) |
+| js/dares.js, js/dares-ui.js | Dares: `KINDS` (where each fits, what it asks, its clock), pay, save, pure (Node); when one comes up, the line `#dare` (`camp.dares`, `force({k, level})` for tests) |
 
 ## Things that bite
 - Money the player earns by driving goes through `rules.pay(yen, career.payPct(at))`, `at` being the event, `'road'` or `'battle'`; show the same sum before it is earned. Not through it: taxi, driving school, tonight's list, finds, cats, stamps, sales, agreed stakes. Fans, medals and bests never change with the rate.
@@ -435,6 +439,11 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 - `camp.manual` is one of the house rules and is saved. Setting it in a test writes `state.rules`.
 - A new way of being busy in free roam needs a line in `shut()` of js/rules.js, or the rules can be changed in the middle of it.
 - A new kind of race against somebody must be right in `paced()` (js/rules.js): it says both whether the rivals' rule moves them and whether it pays. Whoever is moved by something else than `r.pace` needs `camp.house.pace(ev)` there.
+- `camp.wide` says whether the new moves and the multiplier for variety count: free roam, no battle. A new move must stay behind it, because `feat(..., true)` fills the nitro and events are balanced without.
+- A new chain move needs a line in `KINDS` (js/chains.js, at the end); a number in `Moves` that changes what is paid goes into `KEPT`, or a rewind counts it twice.
+- `camp.chained` is how the last chain ended; the panel and the road read it. Under `?dev` dares come only after `camp.dares.force()`.
+- Traffic drives at 72 km/h at most and a slipstream needs 80: nobody can sit behind it for long. Keep that in mind for dares.
+- `s` of a light trail's vertex (js/fx.js) holds 32768 more for the player's own, which take the chain's colour.
 - Menu colours: write `var(--ui-row, #2b2340)` in the menu CSS, not the bare colour: styles/city.css sets them for `.cm[data-look]`, and a new screen gets them by itself.
 - The deck is a panel (`body.panel`, button `#more`, key O), closed while driving. The HUD shows only what matters now: money and nitro fade when nothing changes (`.calm` in menu.js).
 - `D.path`, `S.di` and `% 3` assume three districts in a ring. Casual mode needs that to stay true for 0 to 2.

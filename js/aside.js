@@ -75,6 +75,7 @@ const FIXED =
     '#hearline',
     '#lesson',
     '#taxi',
+    '#dare',
     '.hud-skill',
     '#hearask',
     '#rumour',

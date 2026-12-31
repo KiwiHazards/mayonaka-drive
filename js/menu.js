@@ -7,6 +7,7 @@ import { rulesScreen, rateRow, rateResult } from './rules-ui.js';
 import { pay as byRules, seal } from './rules.js';
 import { createTrainHud } from './train.js';
 import { createDamageChart, createHealthBars } from './damagechart.js';
+import { createChainHud } from './chain-ui.js';
 import { createTuner, createSlideGauge, createRide } from './tuner.js';
 import { createGps } from './gps.js';
 import { createBar } from './bar.js';
@@ -1297,6 +1298,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
               st.escapes ? fact('Police shaken off', num(st.escapes)) : null,
               fact('Best drift', num(st.driftBest)),
               fact('Best skill chain', num(st.skillBest)),
+              career.state.dares ? fact('Dares met', `${num(career.state.dares.n)}, ${num(career.state.dares.best)} in a row`) : null,
               fact(
                 'Cars owned',
                 `${CAR_IDS.filter(id => career.owns(id)).length} of ${CAR_IDS.length}${LOT_IDS.some(id => career.owns(id)) ? `, ${LOT_IDS.filter(id => career.owns(id)).length} of ${LOT_IDS.length} second-hand` : ''}${foundCount(career) ? `, ${foundCount(career)} found` : ''}${ownedMyths(career).length ? `, ${ownedMyths(career).length} of ${MYTHS.length} legends` : ''}`,
@@ -2678,12 +2680,8 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
   H.law.setAttribute('role', 'status');
   H.count = el('hud-count');
   H.wrong = el('hud-wrong', h('span', { text: 'Wrong way' }), h('small', { lang: 'ja', text: '逆走' }));
-  H.skill = el(
-    'hud-skill',
-    el('', (H.pts = t('hud-pts', 'b')), (H.mult = t('hud-mult'))),
-    (H.names = t('hud-names', 'small')),
-    el('hud-gauge', (H.left = t('', 'i'))),
-  );
+  const chain = createChainHud({ h }); // the skill chain (chain-ui.js)
+  H.skill = chain.el;
   H.near = el('hud-near', (H.nearIcon = t('')), (H.nearName = t('')));
   H.key = h('kbd');
   H.prompt = h(
@@ -2845,13 +2843,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       fill(H.lawFill, law.k);
     }
     vis(H.wrong, st.wrongWay);
-    vis(H.skill, !!st.skill && !f);
-    if (st.skill) {
-      text(H.pts, num(st.skill.points));
-      text(H.mult, 'x' + st.skill.mult);
-      text(H.names, (st.skill.names || []).slice(-3).join(' + '));
-      fill(H.left, st.skill.left);
-    }
+    chain.update(st.skill, st.chained, !!f);
     vis(H.near, !!st.near && !st.prompt);
     if (st.near) {
       text(H.nearName, st.near.name);

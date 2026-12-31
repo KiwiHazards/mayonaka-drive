@@ -26,6 +26,26 @@ Newest part: lessons and How to play, a clean screen while driving, the race map
   40 s and does not go back. How long a driver by ear needs is as before. `tools/legend.mjs` with other seeds than 1 can fail
   "found in under eight minutes" by chance, on older builds too. Not judged by hand. In `main` since 31 December 2026.
 
+## Deeper skill chains and dares (31 December 2026)
+Asked for by the owner: free roam more fun, the chain deeper and more exciting to look at, then dares. Built on `claude/vibrant-pasteur-9fi51s`, not live yet.
+- **Skill chain** (js/chains.js): nine new moves in free roam: By a whisker (under 0.4 m), Between two cars, Weave, Slingshot (out of a slipstream
+  and past), Close to the wall, Slide round the corner (downtown), Airtime, Clean kilometre, Past the train (Shonan coast). Different moves
+  raise the multiplier from 6 to at most 10. **Events and highway battles are as before**: no new moves, at most 6, because each move fills the nitro.
+- **How it looks** (js/chain-ui.js, chain.css): the panel counts up what the chain would pay, the newest move with its points, a step with its own colour:
+  Warming up 暖機 1,000, In the flow 好調 4,000, On fire 絶好調 12,000, Untouchable 無敵 30,000, Legend 伝説 80,000. On the road the tail light
+  trails take that colour and grow, a pool of light lies under the car, a ring runs out over the asphalt at each new step, and the edge of the picture
+  gleams on the side of a near miss. Banked: the money in the panel. Lost: the number tips and falls. Two new sounds. Nothing blinks; with reduced
+  motion only the colours stay. The pops "Near miss" and "points" in the middle are gone, but for battles, where the panel is hidden. One more draw call.
+- **Dares** (挑戦, js/dares.js, js/dares-ui.js): about once a minute of free driving one line comes up. Doing it takes it, leaving it costs nothing.
+  Fourteen kinds, only where they fit. Pay ¥30,000 to ¥352,000, up to twice that for five in a row, through the pay rate. Harder by chapter and after three in
+  a row. The police, a battle or a trip end one without loss. Switch in Settings, count in Records, `state.dares` in the save.
+- **Measured**: 63 lines of `tools/page/events.js` without the police events are identical to the build before; the police events differ from run to run
+  on the old build too. Casual mode 0.0. Rewind exact to 0 mm. Chains bring about ¥0.3 to 0.6 million an hour with an automatic driver (0.2 to 0.3 before). That driver
+  (not a good one) meets about half of the easiest dares it tries, a third of the middle ones, few of the hardest.
+- **Not judged**: how it feels, sounds and runs on a real machine. Dares that need aim (weave, slingshot, between two cars, corner, train) were tried by rules only.
+- Known before and still so: `tools/notes.mjs` (one line, a random seed), `tools/page/history.js PART=rules` ("like new again") and two `join` scenes of
+  `page/overlap.js` complain on the old build too.
+
 ## House rules and the pay rate (31 December 2026)
 - Asked for by the owner: settings that change how hard the driving is change the money too, plainly shown, with a Japanese touch, and "more locked".
 - Settings, "House rules" (掟): rivals, your damage, rewinds in an event, gears, slide boost, police. Each choice says what it adds or takes;

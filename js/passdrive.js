@@ -1,4 +1,5 @@
 // Cars on the mountain pass: a few late travellers, one lane each way, slowing for every bend. The rival of a duel there comes after them.
+import { NEAR } from './chains.js';
 import { clamp, lean } from './kit.js';
 import { HULL, hull, box } from './crash.js';
 import { accel } from './drive.js';
@@ -138,8 +139,10 @@ export function passTraffic(camp, dt) {
       const dv = Math.abs(b.along() - t.v),
         head = t.dir * b.along() < 0;
       P.whoosh?.(clamp((t.lat - b.lat) * 0.3, -0.9, 0.9), clamp(dv / 55, 0.3, 1));
-      if (gap < 1.15 && dv > 12 && b.speed > 12)
+      const near = gap < NEAR && dv > 12 && b.speed > 12;
+      if (near)
         camp.feat(head ? 'Near miss, head-on' : 'Near miss', Math.round((head ? 300 : 160) * clamp(dv / 30, 0.6, 2.2)), true, 'near');
+      camp.moves.pass(sgn(t.lat - b.lat) * (b.along() < 0 ? -1 : 1), gap, head, near);
       t.side = sgn(rel);
     } else if (!t.side) t.side = sgn(rel);
     passPose(camp, t, dt);
