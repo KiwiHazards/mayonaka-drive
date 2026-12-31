@@ -7,6 +7,7 @@
 import { clamp } from './kit.js';
 import { DOWN, WALL, SWAP, crossAt } from './net.js';
 import { EVENTS } from './career.js';
+import { duelRoad } from './passdrive.js';
 import { whole, health, force, strike, cool, SLAM, STOUT, BOSS } from './harm.js';
 
 export const PUSH = 2, // seconds a push counts
@@ -29,9 +30,8 @@ export const PUSH = 2, // seconds a push counts
   KERB = -6.5, // where a wreck rolls to
   TOWED = 420; // metres from you, and it is taken away
 
-/** Bosses never crash, here or in any race or battle they turn up in */
-export const BOSSES = new Set([...EVENTS.filter(e => e.boss).flatMap(e => e.rivals || []), 'shadow', 'onda']), // and who learns you, and the keeper
-  SAFE = new Set(['shadow', 'onda']); // these two alone are never damaged: their races are about something else
+/** Tougher than the rest, and they never lose hold of the car, in any race or battle they turn up in */
+export const BOSSES = new Set([...EVENTS.filter(e => e.boss).flatMap(e => e.rivals || []), 'shadow', 'onda']); // and who learns you, and the keeper
 export const fans = chapter => 30 + 10 * clamp(chapter | 0, 1, 5);
 
 /**
@@ -153,14 +153,13 @@ export class Takedown {
   }
 
   // ---------- damage ----------
-  /** May this one be damaged at all in this event? A boss anywhere but in a drag race and a tandem, the others not in duels, rematches and races
-   *  for pink slips */
+  /** May this one be damaged at all in this event? Whoever you race: in a field, a duel of any kind, a drag race or a tandem */
   mortal(r, ev = this.camp.ev) {
-    if (SAFE.has(r.r.id)) return false;
-    if (!ev) return true;
-    if (ev.lead || ev.drag) return false;
-    if (BOSSES.has(r.r.id) && ev.type === 'duel') return true;
-    return (ev.type === 'race' || ev.duty === 'join') && (BOSSES.has(r.r.id) || !(ev.slip || ev.mail));
+    return !ev || ev.type === 'race' || ev.type === 'duel' || !!ev.lead || ev.duty === 'join';
+  }
+  /** Does this one keep hold of his car when he is shoved into something? A boss, and anybody with only you to race: one spin would settle it */
+  firm(r, ev = this.camp.ev) {
+    return BOSSES.has(r.r.id) || ev?.type === 'duel' || !!ev?.lead;
   }
   /** How much of a blow gets through to him */
   tough(r) {
@@ -180,6 +179,8 @@ export class Takedown {
     const c = this.camp;
     if (r.nicked) return;
     if (c.hot) return c.hot.nick(r, null, true);
+    if (c.duo) return void (r.nicked = 1); // js/tandem.js ends the run
+    r.veer = null;
     r.nicked = r.haz = r.kerbed = 1;
     r.hold = KERB;
     r.stun = r.push = 0;
@@ -201,7 +202,7 @@ export class Takedown {
   }
 
   // ---------- who can ----------
-  /** May this rival be pushed, and the push count? A boss is worn down by it but keeps hold of his car: `down` */
+  /** May this rival be pushed, and the push count? Some are worn down by it but keep hold of the car: `firm` */
   counts(r) {
     const c = this.camp,
       ev = c.ev,
@@ -222,6 +223,11 @@ export class Takedown {
   // ---------- pushes and what they lead to ----------
   /** The player has touched rival r. Arguments as for push(), taken before the blow */
   touched(r, vs, vl, ov, ovl, ds, dl, psi, hit) {
+    if (r.dir < 0) {
+      // down a road: everything as the two of you see it, forward and right
+      [vs, vl, ov, ovl, ds, dl] = [-vs, -vl, -ov, -ovl, -ds, -dl];
+      if (Math.cos(psi) < 0) psi -= Math.PI;
+    }
     const b = this.camp.body,
       i = this.camp.inp,
       p = push(vs, vl, ov, ovl, ds, dl, (b.length + r.len) / 2, (b.width + r.wid) / 2, i.steer, i.gas, i.brake);
@@ -236,6 +242,7 @@ export class Takedown {
     if (this.camp.hot?.bite || yours)
       this.dent(r, force(hit, 'player', this.tough(r)), -(ds * co + dl * si) / r.len, (ds * si - dl * co) / r.wid);
     if (!p || r.nicked) return;
+    if (this.camp.duo) return this.slam(r, p.side); // he is on his recorded line and goes into no wall: the shove itself is the blow
     // round a corner downtown both cars are moving across the road and everybody's wheel is over: no side push there
     const cr = this.camp.cr;
     if (p.side && cr && cr.bent(1)) return;
@@ -247,19 +254,21 @@ export class Takedown {
   struck(r, hit, rel = 0) {
     if (hit > 1.5 || rel > 8) this.down(r);
   }
+  /** The heavy blow of a shove that worked: on the side he was pushed to; from behind, on the nose */
+  slam(r, side) {
+    this.dent(r, SLAM * this.tough(r), side ? 0.3 : 1, side ? Math.sign(side) : 0);
+  }
   down(r) {
     if (!(r.push > 0) || r.down > -GUARD || !this.counts(r)) return;
     r.push = 0;
-    // into what he was pushed towards, with that side; from behind, with the nose
-    const slam = () => this.dent(r, SLAM * this.tough(r), r.shove ? 0.3 : 1, r.shove ? Math.sign(r.shove) : 0);
-    if (BOSSES.has(r.r.id)) return slam();
+    if (this.firm(r)) return this.slam(r, r.shove);
     r.down = OUT;
     r.spin = r.shove < 0 || (!r.shove && r.lat < 0) ? -1 : 1;
     r.wary = 1;
     r.stun = 0;
     r.sore = OUT + 2; // traffic stops for him
     r.crashes = (r.crashes || 0) + 1;
-    slam();
+    this.slam(r, r.shove);
     this.won(this.camp.rivals.indexOf(r), 'Takedown', this.camp.ev?.chapter ?? this.camp.career.chapter());
   }
   /** The player has driven into police car h (pursuit.js) */
@@ -577,6 +586,12 @@ export class Takedown {
       if (r.city.e <= lim[0] + 0.15) way = -1;
       else if (r.city.e >= lim[1] - 0.15) way = 1;
       at = r.city.ve;
+    } else if (r.dir) {
+      // a mountain road (js/passdrive.js): its edges are nearer, and `shove` is as he sees it
+      const { half } = duelRoad(c.E.S.di);
+      if (r.lat <= r.wid / 2 + 0.4 - half(r.s, -1)) way = -r.dir;
+      else if (r.lat >= half(r.s, 1) - r.wid / 2 - 0.4) way = r.dir;
+      at = r.vl * r.dir;
     } else {
       if (Math.abs(r.lat) >= WALL - r.wid / 2 - 0.4) way = r.lat < 0 ? -1 : 1;
       at = r.vl;

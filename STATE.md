@@ -81,6 +81,15 @@ At 9 m/s2 in a bend and 9.5 m/s2 of braking (degrees; seconds until still):
 | Tengu | 1.6 | 1.0 | 0.6 | 0.5, 0.4, 0.1 |
 Not judged by a person: how it feels, on a real screen or over a long drive in the seat. Frame times not measured. Not driven: the pass, the car park, the big map.
 
+## Everybody you race alone can be wrecked (31 December 2026)
+The owner's word: "yes but add to duels n rival too". It replaces "as before, no damage" two chapters down.
+- Damage and wrecks now in every duel, race for pink slips, rematch, drag race and tandem, against anybody, the rival who learns you and the keeper too. Damage slows them.
+- **Five shoves** into a wall or a car for an ordinary rival, nine for a boss, the rival who learns you and the keeper. In a duel nobody spins, there are no fans and no slow shot (`firm` in js/takedown.js): one spin would settle it. In races with a field all is as before.
+- **A wreck wins the duel** at once, with no dawn time and no best time. The event card of every duel says so.
+- **Tandems**: the partner follows a recorded line and goes into no wall, so the shove itself is the blow. Each touch still costs 100 points. A wreck ends the run and the points so far count.
+- **Guesses, not judged by the owner**: pink slips and rematches included, no spin, the numbers, what a wreck means in a tandem.
+- Checked: tools/takedown.mjs, tools/harm.mjs, page/bosses.js (every duel wrecked; real shoves in the tandems, on the mountain roads and in a drag race), page/takedown.js duels, page/rewind.js exact in a tandem. Not driven: a whole duel against a rival who is being shoved.
+
 ## Boss duels in a car of any class (31 December 2026)
 The owner's words: "make boss fights any class too". Gen and Kaoru asked for class B or lower, Emi for A or lower. No boss asks for a class now.
 - **Their car follows yours** (`fit` in js/career.js, `addRival` in js/campaign.js). In a car above the class a boss was made for theirs grows with it. From chapter 3 on it also

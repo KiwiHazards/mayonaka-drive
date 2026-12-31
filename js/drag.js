@@ -170,16 +170,18 @@ export class DragRace {
   after(dt) {
     if (this.C.mode === 'run') this.strip.after(dt);
   }
-  /** The rival's speed. He never crashes and never makes way */
+  /** The rival's speed. He never makes way, but he can be shoved, and a damaged car is slower: js/takedown.js */
   rival(r, dt) {
     const C = this.C,
       over = r.gone > C.dist + 5,
-      want = C.mode === 'grid' ? 0 : over ? Math.max(12, r.v - 9 * dt) : this.plan.at(C.time);
+      hurt = r.harm ? r.harm.pace * (0.5 + 0.5 * r.harm.pull) : 1,
+      want = C.mode === 'grid' ? 0 : r.nicked ? Math.max(0, r.v - 5 * dt) : over ? Math.max(12, r.v - 9 * dt) : this.plan.at(C.time) * hurt;
     r.brake = over ? 1 : 0;
-    r.v = C.mode === 'done' && !over ? Math.max(r.v, want) : want;
+    r.v = C.mode === 'done' && !over && !r.nicked ? Math.max(r.v, want) : want;
     r.burn = C.mode === 'run' && C.time > 2.4 && C.time < 5 ? 1 : 0;
-    r.lat += (r.to - r.lat) * (1 - Math.exp(-dt * 2));
-    r.vl = 0;
+    r.vl = C.takedown.adrift(r) ?? 0;
+    if (r.vl) r.lat = clamp(r.lat + r.vl * dt, -7, 7);
+    else r.lat += ((r.nicked ? r.hold : r.to) - r.lat) * (1 - Math.exp(-dt * (r.push > 0 ? 0.6 : 2)));
     r.gone += r.v * dt;
     if (r.gone >= C.dist && !r.done) r.done = C.time;
     return r.v * dt;

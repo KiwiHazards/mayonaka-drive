@@ -53,21 +53,22 @@ const camp = { mode: 'run', ev: { type: 'race', chapter: 2 }, battle: { now: nul
   riku = { r: { id: 'riku' } };
 const gen = { r: { id: [...BOSSES][0] } };
 ok(T.counts(riku) && T.counts(gen) && !T.counts({ ...riku, done: 40 }), 'a race: yes, a boss too; one already home: no');
-ok(!T.counts({ r: { id: 'shadow' } }) && !T.counts({ r: { id: 'onda' } }), 'who learns you and the keeper: never');
+ok(T.counts({ r: { id: 'shadow' } }) && T.counts({ r: { id: 'onda' } }), 'who learns you and the keeper: they too');
 for (const [what, ev, mode] of [
   ['a duel', { type: 'duel' }],
-  ['a pink slip', { type: 'race', slip: true }],
-  ['a rematch', { type: 'race', mail: true }],
-  ['a tandem', { type: 'race', lead: 'shin' }],
-  ['a drag race', { type: 'race', drag: true }],
+  ['a pink slip', { type: 'duel', slip: true }],
+  ['a rematch', { type: 'duel', mail: true }],
+  ['a tandem', { type: 'drift', lead: 'shin' }],
+  ['a drag race', { type: 'duel', drag: true }],
   ['a job', { type: 'job' }],
   ['a time trial', { type: 'time' }],
   ['free roam', null, 'roam'],
 ]) {
   camp.ev = ev;
   camp.mode = mode || 'run';
-  ok(!T.counts(riku), `${what}: no ordinary rival can be taken down`);
-  ok(T.counts(gen) === ['a duel', 'a pink slip', 'a rematch'].includes(what), `${what}: a boss ${T.counts(gen) ? 'can' : 'cannot'} be damaged`);
+  const alone = what in { 'a duel': 1, 'a pink slip': 1, 'a rematch': 1, 'a tandem': 1, 'a drag race': 1 };
+  ok(T.counts(riku) === alone && (!alone || T.firm(riku)), `${what}: an ordinary rival ${alone ? 'is damaged, but never spun' : 'takes nothing'}`);
+  ok(T.counts(gen) === alone, `${what}: a boss ${T.counts(gen) ? 'can' : 'cannot'} be damaged`);
 }
 camp.mode = 'roam';
 camp.battle.now = { phase: 'run', r: riku };

@@ -478,7 +478,7 @@ export class CityRace {
     want = min(want, this.speedAt(c.most, c.u));
     const bend = line[floor(min(end, c.u + 8 + r.v * 0.5))].k;
     want *= sqrt(clamp(1 - bend * c.e, 0.55, 1));
-    if (r.most) want = camp.shadow.street(r, want, dt, this.speedAt(c.most, c.u)); // the one who learns you
+    if (r.most && !r.nicked) want = camp.shadow.street(r, want, dt, this.speedAt(c.most, c.u)); // the one who learns you
     if (done) want = min(want * 0.5, sqrt(max(0, 2 * 3 * (end - 6 - c.u))));
     const out = r.down > 0; // taken down: see js/takedown.js
     if (out) want = min(want, limp(camp.takedown.out(r), r.v, dt));
@@ -542,7 +542,7 @@ export class CityRace {
           dv > 0
             ? min(
                 dv / dt,
-                (r.most ? camp.shadow.pull(r) : max(0, accel(r.spec, max(0, r.v))) * min(1, r.pull) * (r.harm?.pull ?? 1)) -
+                (r.most ? camp.shadow.pull(r) : max(0, accel(r.spec, max(0, r.v))) * min(1, r.pull)) * (r.harm?.pull ?? 1) -
                   9.81 * line[floor(c.u)].g,
               )
             : max(dv / dt, -r.spec.brake * 9.81);

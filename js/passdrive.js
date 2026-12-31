@@ -230,7 +230,7 @@ export function passRace(camp, dt, run) {
   let ahead = 0;
   for (const r of camp.rivals) {
     const lead = r.gone - camp.gone; // + when the rival is in front
-    if (lead > 0) ahead++;
+    if (lead > 0 && !r.nicked) ahead++;
     if (run && camp.time > r.react) {
       const ch = ev.chapter,
         band = clamp(1 - (lead - 8) * (0.0068 - 0.0004 * ch), 0.68 + 0.03 * ch, 1.05);
@@ -251,14 +251,25 @@ export function passRace(camp, dt, run) {
         const clear = Math.abs(r.lat - b.lat) > wide + 0.15;
         if (!clear && rel > 0) want = Math.min(want, Math.max(0, b.along() * dir + (rel - long - 1.2) * 1.4));
       }
+      if (r.harm) want *= r.harm.pace; // js/harm.js
+      if (r.nicked) {
+        // wrecked: to the edge, and there it stands
+        want = Math.max(0, r.v - 5 * dt);
+        to = -9 * dir;
+      }
       r.to = clamp(to, -room(-1), room(1));
       const dv = want - r.v,
         hill = 9.81 * grade(r.s, r.lat) * dir,
-        a = dv > 0 ? Math.min(dv / dt, Math.max(0, accel(r.spec, r.v) - hill) * r.pull) : Math.max(dv / dt, -r.spec.brake * 9.81);
+        a =
+          dv > 0
+            ? Math.min(dv / dt, Math.max(0, accel(r.spec, r.v) * (r.harm?.pull ?? 1) - hill) * r.pull)
+            : Math.max(dv / dt, -r.spec.brake * 9.81);
       r.brake = a < -2.5 ? 1 : 0;
       r.v = Math.max(0, r.v + a * dt);
       const vl = clamp((r.to - r.lat) * 1.8, -1, 1) * Math.min(r.v * 0.2, 4.6);
       r.vl += (vl - r.vl) * (1 - Math.exp(-dt * 6));
+      const adrift = camp.takedown.adrift(r); // shoved: js/takedown.js
+      if (adrift !== null) r.vl = adrift * dir;
       r.lat = clamp(r.lat + r.vl * dt, -room(-1), room(1));
       r.s = clamp(r.s + (dir * r.v * dt) / (1 - path.curve(r.s) * r.lat), 8, last - 3);
       r.vs = r.v * dir;
@@ -291,7 +302,7 @@ export function passRace(camp, dt, run) {
       off: HULL[r.r.car][2] * dir,
       mass: r.mass,
     });
-    if (camp.bump(box, dt) || box.s !== was[0] || box.lat !== was[1]) {
+    if (camp.bump(box, dt, r) || box.s !== was[0] || box.lat !== was[1]) {
       r.s = box.s;
       r.lat = clamp(box.lat - r.tuck, r.wid / 2 - half(r.s, -1), half(r.s, 1) - r.wid / 2);
       r.v = Math.max(0, box.v * dir);
