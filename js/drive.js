@@ -73,6 +73,7 @@ export class Body {
       way: 1, // which way the wheel turns the car while loose: against it when the slide began in reverse
       held: 0, // seconds the wheel has been turned one way: a tap corrects, holding it swings the car
       ease: 0, // seconds since the wheel was let go in a slide
+      skid: 0, // 0 to 1: how far the front wheels are to locking, where brakes can lock (env.locks)
       lit: 0, // seconds on full lock and full throttle in a low gear: first the tail comes round, then the car turns on the spot
       slipF: 0,
       slipR: 0,
@@ -144,7 +145,7 @@ export class Body {
     this.gear = was;
     return pull > this.spec.mass * (G * slope * Math.cos(this.psi) + 0.3) + this.spec.drag * this.u * this.u;
   }
-  /** inp: {steer -1..1, gas 0..1, brake 0..1, hand 0|1, nos 0|1, up, down}; env: {curve(s), half, wet 0..1, draft 0..1, manual, slope: gradient of the road under the car, + = climbing along s, none on flat roads, flow: see js/garageroad.js} */
+  /** inp: {steer -1..1, gas 0..1, brake 0..1, hand 0|1, nos 0|1, up, down}; env: {curve(s), half, wet 0..1, draft 0..1, manual, locks: brakes that can lock, slope: gradient of the road under the car, + = climbing along s, none on flat roads, flow: see js/garageroad.js} */
   step(dt, inp, env) {
     this.hit = null;
     this.shifted = false;
@@ -326,8 +327,17 @@ export class Body {
     const bf = Math.min(brake * (k.bias || 0.6) * k.brakeGripF, capF * k.brakeGripF * 0.97),
       br = Math.min(brake * (k.bias ? 1 - k.bias : 0.4) + (inp.hand ? capR * 0.5 * k.hand : 0), capR * 0.97),
       dirn = u > 0.15 ? 1 : u < -0.15 ? -1 : 0;
-    const lx = xf - bf * dirn,
-      rx = xr - br * dirn;
+    let lx = xf - bf * dirn;
+    const rx = xr - br * dirn;
+    // brakes without anti-lock (a house rule): held down hard, the front wheels stop turning after a moment
+    if (env.locks)
+      this.skid = clamp(
+        this.skid + (brk > 0.85 && u > 5 && !this.rev && !inp.hand && (this.loose < 0.3 || this.skid > 0.6) ? 1.8 : -6) * dt,
+        0,
+        1,
+      );
+    const locked = env.locks ? clamp((this.skid - 0.6) / 0.4, 0, 1) : 0;
+    if (locked) lx = xf - bf * dirn * (1 - 0.5 * locked);
     const keep = p.slide,
       pulled = !!inp.hand && Math.abs(this.steer) > 0.2 && v > (this.loose > 0.5 ? 0.8 : 3.5);
     // full lock and full throttle in a low gear: once the wheels have spun for a moment the tail comes round
@@ -368,7 +378,7 @@ export class Body {
         1 -
         sliding * (0.12 + 0.48 * keep) * Math.max(gas, inp.hand) * (1 - 0.6 * fast) * grab * (this.lit > 0.7 ? 0.5 : 1) -
         0.35 * pulled * clamp((10 - v) / 4, 0, 1),
-      yf = -capF * tyre(af * k.stiffF) * latF * 0.97 * run * k.gripF * grip,
+      yf = -capF * tyre(af * k.stiffF) * latF * 0.97 * run * k.gripF * grip * (1 - 0.65 * locked),
       yr = -capR * tyre(ar * k.stiffR) * latR * run * (1.05 + 0.1 * fast - hold) * k.gripR * grip,
       drag =
         (p.drag * (1 - 0.36 * (env.draft || 0)) * u * u + m * 0.16 * k.roll) * Math.sign(u) * Math.min(1, Math.abs(u) / 2) +
@@ -479,7 +489,11 @@ export class Body {
         : clamp(Math.max((Math.abs(ar) - 0.085) * 4.2, wheel * gas, inp.hand && Math.abs(u2) > 4 ? 0.75 : 0), 0, 1),
       Math.min(1, dt * 14),
     );
-    this.lock = lerp(this.lock, clamp((Math.abs(af) * grip - 0.17) * 4, 0, 1) * clamp(Math.abs(u2) / 8, 0, 1), Math.min(1, dt * 14));
+    this.lock = lerp(
+      this.lock,
+      Math.max(locked, clamp((Math.abs(af) * grip - 0.17) * 4, 0, 1)) * clamp(Math.abs(u2) / 8, 0, 1),
+      Math.min(1, dt * 14),
+    );
     // the side walls, met by whichever corner of the car reaches them first
     const side = Math.sign(this.lat),
       gap = env.half - this.reach(0, side) - Math.abs(this.lat);

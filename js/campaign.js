@@ -891,6 +891,7 @@ export class Campaign {
       wet: Math.max(S.rain * (1 - S.tun), this.seasons.wet()),
       draft: this.draft || 0,
       manual: this.manual,
+      locks: this.house.locks,
     };
     if (this.fast && !hold) input = this.fast.input(dt, input, env);
     if (!hold && !done) input = this.takedown.input(input, env); // held for the slow shot
@@ -1541,7 +1542,7 @@ export class Campaign {
       b = away || this.body,
       face = Math.cos(b.psi) < 0 ? -1 : 1,
       dens = this.mode === 'show' ? 0 : this.ev ? (this.ev.traffic ?? 0.5) : this.battle.on ? 0.3 : this.nights.dens,
-      max = Math.round(traffic.length * dens),
+      max = Math.round(traffic.length * this.house.busy(dens)),
       L = this.paths[S.di].len,
       on = traffic.filter(t => t.on).length;
     let n = on;

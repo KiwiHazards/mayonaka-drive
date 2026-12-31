@@ -683,7 +683,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       ),
     keys: () => keysScreen({ panel, button, h, sound, say, render }),
     damage: () => damageScreen({ panel, button, h, sound, say, render, id: car() }),
-    rules: () => rulesScreen({ panel, button, h, sound, say, pop, render, house: act('house') }),
+    rules: () => rulesScreen({ panel, button, h, sound, say, pop, render, focusNext: k => (lastFocus = k), house: act('house') }),
     settings() {
       return panel('side', 'Settings', '設定', [
         settingsSlot,

@@ -21,7 +21,7 @@ for (const s of sets)
     const p = R.rate(s, at);
     seen[0] = Math.min(seen[0], p);
     seen[1] = Math.max(seen[1], p);
-    ok(Number.isInteger(p) && p >= 20 && p <= 200, `rate ${p}`);
+    ok(Number.isInteger(p) && p >= 20 && p <= 260, `rate ${p}`);
   }
 for (const at of [R.RACE, 'road', 'battle', ...EVENTS, ...JOBS]) ok(R.rate(R.STANDARD, at) === 100, 'standard is not 100');
 for (const r of R.RULES) ok(r.options.filter(o => !o[2]).length === 1, `${r.id}: one standard option`);
@@ -45,8 +45,12 @@ const fresh = rules => {
   return c;
 };
 ok(!('rules' in fresh().state), 'nothing in a save without rules');
-const all = { rivals: 'demon', damage: 'show', rewinds: 'none', gears: 'manual' };
-ok(JSON.stringify(new Career(fresh(all).toJSON()).state.rules) === JSON.stringify(all), 'rules survive a save');
+ok(!R.cleanRules({ police: 'off' }) && R.cleanRules({ police: 'strict' }).police === 'strict', 'police off is not kept here');
+for (const e of EVENTS) ok(counts(e).includes('traffic') === ((e.traffic ?? 0.5) > 0 && !e.drag), `${e.id}: traffic`);
+ok(R.rate({ ...R.STANDARD, ...R.REALISTIC }, R.RACE) > R.rate({ ...R.STANDARD, rivals: 'demon' }, R.RACE), 'realistic pays best');
+const all = { rivals: 'demon', damage: 'show', rewinds: "none", gears: "manual", traffic: "heavy", police: "strict", brakes: "lock", view: "seat", aids: "off" };
+const kept = new Career(fresh(all).toJSON()).state.rules;
+ok(Object.keys(kept).length === Object.keys(all).length && Object.keys(all).every(k => kept[k] === all[k]), 'rules survive a save');
 // ---- what is paid: two careers, one with a rate
 const pair = pct => {
   const a = fresh(),
@@ -64,7 +68,7 @@ const same = (what, pct, run) => {
   ok(JSON.stringify(a.state.done) === JSON.stringify(b.state.done), `${what}: medals changed`);
   return [got, out];
 };
-for (const pct of [55, 75, 100, 125, 155]) {
+for (const pct of [35, 75, 100, 125, 205]) {
   for (const e of EVENTS)
     same(e.id, pct, c => [c.finish(e.id, { place: 1, time: 1, score: 1e6, won: true }), c.finish(e.id, { place: 1, time: 1, score: 1e6, won: true })]);
   same('last place', pct, c => c.finish('race2', { place: 6, time: 1 }));
@@ -85,7 +89,7 @@ for (const pct of [55, 75, 100, 125, 155]) {
 }
 // a stake is what was agreed
 {
-  const [, b] = pair(155),
+  const [, b] = pair(205),
     was = b.state.cash;
   b.battle('kei' in RIVALS ? 'kei' : Object.keys(RIVALS)[0], true, 50000);
   ok(b.state.cash - was === 50000, 'an agreed stake stays');

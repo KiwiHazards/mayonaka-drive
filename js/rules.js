@@ -3,10 +3,17 @@
 // The rules change only between events, never in one. Pure data and sums, so Node reads it too; the screen is js/rules-ui.js.
 import { boostFits } from './slideboost.js';
 
+/** The headings of the screen: [id, English, Japanese] */
+export const GROUPS = [
+  ['others', 'The others', '相手と街'],
+  ['car', 'Your car', '車'],
+  ['driver', 'You', '運転手'],
+];
 /** The rules in the order of the screen. Each option: [id, name, per cent, what it does]. The first with 0 is the standard one */
 export const RULES = [
   {
     id: 'rivals',
+    group: 'others',
     name: 'Rivals',
     jp: '相手',
     in: 'in races, duels and battles',
@@ -18,7 +25,33 @@ export const RULES = [
     ],
   },
   {
+    id: 'traffic',
+    group: 'others',
+    name: 'Traffic',
+    jp: '交通',
+    in: 'wherever there is traffic',
+    options: [
+      ['light', 'Light', -5, 'Half as many cars.'],
+      ['normal', 'Standard', 0, 'As it has always been.'],
+      ['heavy', 'Heavy', 10, 'Over half as many again, as far as the road holds them.'],
+    ],
+  },
+  {
+    id: 'police',
+    group: 'others',
+    name: 'Police',
+    jp: '警察',
+    in: 'on the open road',
+    options: [
+      ['off', 'Off', -20, 'Nobody chases you on the open road.'],
+      ['soft', 'Lenient', -10, 'They come less often, drive slower and give up sooner.'],
+      ['on', 'Standard', 0, 'They are about.'],
+      ['strict', 'Strict', 15, 'They come more often, drive faster and look for you longer.'],
+    ],
+  },
+  {
     id: 'damage',
+    group: 'car',
     name: 'Your damage',
     short: 'Damage',
     jp: '損傷',
@@ -31,28 +64,47 @@ export const RULES = [
   },
   {
     id: 'rewinds',
+    group: 'driver',
     name: 'Rewinds in an event',
     short: 'Rewinds',
     jp: '巻き戻し',
     in: 'in events that allow them',
     options: [
       ['three', 'Three', 0, 'Three in each event.'],
-      ['one', 'One', 5, 'One in each event.'],
-      ['none', 'None', 10, 'What happened, happened.'],
+      ['one', 'One', 10, 'One in each event.'],
+      ['none', 'None', 20, 'What happened, happened.'],
     ],
   },
   {
     id: 'gears',
+    group: 'car',
     name: 'Gears',
     jp: '変速',
     in: 'everywhere but in drag races',
     options: [
       ['auto', 'Automatic', 0, 'The car changes for you.'],
-      ['manual', 'Manual', 5, 'You change. Going back to automatic in an event loses it.'],
+      ['manual', 'Manual', 10, 'You change. Going back to automatic in an event loses it.'],
+    ],
+  },
+  {
+    id: 'brakes',
+    group: 'car',
+    name: 'Brakes',
+    jp: '制動',
+    in: 'everywhere but in drag races',
+    options: [
+      ['anti', 'Anti-lock', 0, 'Hold the pedal down as long as you like.'],
+      [
+        'lock',
+        'They can lock',
+        15,
+        'As in the eighties: held down hard, the front wheels lock, stop you later and no longer steer. Let go for a moment.',
+      ],
     ],
   },
   {
     id: 'boost',
+    group: 'car',
     name: 'Slide boost',
     jp: '加速',
     in: 'in races, drift events and on the open road',
@@ -62,22 +114,51 @@ export const RULES = [
     ],
   },
   {
-    id: 'police',
-    name: 'Police',
-    jp: '警察',
-    in: 'on the open road',
+    id: 'view',
+    group: 'driver',
+    name: 'View',
+    jp: '視点',
+    in: 'everywhere, while you look out from the seat',
     options: [
-      ['off', 'Off', -20, 'Nobody chases you on the open road.'],
-      ['on', 'On', 0, 'They are about.'],
+      ['any', 'Any camera', 0, 'Look at your car from where you like.'],
+      ['seat', "Driver's seat", 15, 'The cockpit camera. Another one in an event loses it for that event.'],
+    ],
+  },
+  {
+    id: 'aids',
+    group: 'driver',
+    name: 'Map and driving line',
+    short: 'Map and line',
+    jp: '案内',
+    in: 'everywhere',
+    options: [
+      ['on', 'Shown', 0, 'Minimap, next turn and any line you have fitted.'],
+      ['off', 'Hidden', 10, 'Read the road signs. The full map still opens.'],
     ],
   },
 ];
 const RULE = Object.fromEntries(RULES.map(r => [r.id, r]));
 export const STANDARD = Object.fromEntries(RULES.map(r => [r.id, r.options.find(o => o[2] === 0)[0]]));
-/** Those kept in the save. Slide boost and police stay in the browser, where they always were */
-const SAVED = ['rivals', 'damage', 'rewinds', 'gears'];
+/** All that is realistic, laid out by one button. Rivals stay as they are: how fast they are is a matter of taste */
+export const REALISTIC = {
+  traffic: 'heavy',
+  police: 'strict',
+  damage: 'full',
+  rewinds: 'none',
+  gears: 'manual',
+  brakes: 'lock',
+  boost: 'off',
+  view: 'seat',
+  aids: 'off',
+};
+/** Those kept in the save. Slide boost, and police on or off, stay in the browser, where they always were */
+const SAVED = ['rivals', 'traffic', 'police', 'damage', 'rewinds', 'gears', 'brakes', 'view', 'aids'];
 /** How much faster or slower rivals drive */
 export const PACE = { easy: 0.96, normal: 1, hard: 1.02, demon: 1.04 };
+/** How many cars there are, against the usual number */
+const DENSITY = { light: 0.5, normal: 1, heavy: 1.6 };
+/** The police of the open road: how fast they drive, how long they look for you, how soon the next one comes */
+const LAW = { soft: [0.94, 0.7, 0.6], on: [1, 1, 1], strict: [1.05, 1.35, 1.6] };
 export const REWINDS = { three: 3, one: 1, none: 0 };
 
 const option = (id, pick) => RULE[id].options.find(o => o[0] === pick);
@@ -85,7 +166,8 @@ const option = (id, pick) => RULE[id].options.find(o => o[0] === pick);
 export function cleanRules(d) {
   const out = {};
   if (d && typeof d === 'object')
-    for (const id of SAVED) if (typeof d[id] === 'string' && d[id] !== STANDARD[id] && option(id, d[id])) out[id] = d[id];
+    for (const id of SAVED)
+      if (typeof d[id] === 'string' && d[id] !== STANDARD[id] && d[id] !== (id === 'police' && 'off') && option(id, d[id])) out[id] = d[id];
   return Object.keys(out).length ? out : null;
 }
 
@@ -98,7 +180,11 @@ const COUNTS = {
   rivals: at => at === 'battle' || (at !== 'road' && paced(at)),
   damage: () => true,
   rewinds: at => typeof at === 'object' && rewindFits(at) && !at.far,
+  traffic: at => typeof at === 'string' || ((at.traffic ?? 0.5) > 0 && !at.drag),
   gears: at => !at.drag,
+  brakes: at => !at.drag,
+  view: () => true,
+  aids: () => true,
   boost: at => at === 'road' || (at !== 'battle' && boostFits(at)),
   police: at => at === 'road',
 };
@@ -122,13 +208,17 @@ export const seal = pct =>
       ? { jp: '並', name: 'Regular' }
       : pct < 135
         ? { jp: '辛', name: 'Hard' }
-        : { jp: '鬼', name: 'Demon' };
+        : pct < 180
+          ? { jp: '鬼', name: 'Demon' }
+          : { jp: '極', name: 'Master' };
 
 /** The rules in the game, camp.house */
 export class Rules {
   constructor(camp) {
     this.camp = camp;
     this.eased = false; // driven in automatic during this event or battle
+    this.out = false; // seen from outside during this event or battle, and on the open road right now
+    this.sat = false; // put into the seat once, after the rule was sealed or an event began
     camp.career.payRate = at => this.rate(at);
   }
   get rivals() {
@@ -147,6 +237,25 @@ export class Rules {
   set manual(on) {
     this.keep({ ...this.camp.career.state.rules, gears: on ? 'manual' : 'auto' });
   }
+  is(id) {
+    return this.camp.career.state.rules?.[id] ?? STANDARD[id];
+  }
+  /** So many cars where there would be dens (0 to 1) */
+  busy(dens) {
+    return Math.min(1, dens * DENSITY[this.is('traffic')]);
+  }
+  /** What the police of the open road are like: [speed, patience, eagerness]. In events always as they were */
+  get law() {
+    return LAW[this.camp.ev ? 'on' : this.is('police')] || LAW.on;
+  }
+  /** Brakes that can lock (js/drive.js) */
+  get locks() {
+    return this.is('brakes') === 'lock' && !this.camp.ev?.drag;
+  }
+  /** No minimap, no card for the next turn, no line on the road */
+  get blind() {
+    return this.is('aids') === 'off';
+  }
   /** Into the save, only what is not standard */
   keep(set) {
     const st = this.camp.career.state,
@@ -163,11 +272,18 @@ export class Rules {
       ...camp.career.state.rules,
       gears: camp.manual && !this.eased ? 'manual' : 'auto',
       boost: camp.slideboost.on ? 'on' : 'off',
-      police: camp.police.on ? 'on' : 'off',
+      police: camp.police.on ? this.is('police') : 'off',
     };
   }
+  /** The rules for what is paid at a place now: a view from outside takes the seat's part away (on a card in the menu nothing is lost yet) */
+  held(at) {
+    const { set } = this,
+      c = this.camp;
+    if (this.out && (at === 'road' || c.battle.on || c.mode !== 'roam')) set.view = 'any';
+    return set;
+  }
   rate(at) {
-    return rate(this.set, at);
+    return rate(this.held(at), at);
   }
   /** The rate that counts where the player is */
   get now() {
@@ -200,20 +316,32 @@ export class Rules {
   force(next) {
     const { camp } = this,
       set = { ...this.set, ...next };
-    this.eased = false;
+    this.eased = this.out = this.sat = false;
     if (camp.slideboost.on !== (set.boost === 'on')) camp.slideboost.choose(set.boost === 'on');
-    camp.police.on = set.police === 'on';
+    camp.police.on = set.police !== 'off';
     this.keep(set);
     if (set.damage === 'off') camp.mend(); // nothing old stays to be seen on it (js/dents.js)
   }
   /** A new start */
   begin() {
-    this.eased = false;
+    this.eased = this.out = this.sat = false;
   }
   /** Every step */
   step() {
-    const c = this.camp;
-    if (c.mode === 'run' || c.battle.on) this.eased ||= !c.manual;
+    const c = this.camp,
+      live = c.mode === 'run' || c.battle.on;
+    if (live) this.eased ||= !c.manual;
     else if (c.mode === 'roam') this.eased = false;
+    if (this.is('view') !== 'seat' || c.E.S.photo) return;
+    if (!this.sat) {
+      this.sat = true;
+      if (c.E.rig.id !== 'cockpit') c.E.seat?.();
+    }
+    const away = c.E.rig.id !== 'cockpit';
+    if (!live) this.out = away;
+    else if (away && !this.out) {
+      this.out = true;
+      c.E.pop('Not from the seat: its part of the pay is gone for now', 'warn');
+    }
   }
 }
