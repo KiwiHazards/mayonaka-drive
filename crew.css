@@ -670,6 +670,17 @@ ul.cw-gives.cw-gives {
   .cw-told {
     grid-template-columns: 170px 1fr;
   }
+  .cw-told {
+    min-height: 0;
+    gap: 16px;
+    padding: 10px;
+    align-items: start;
+  }
+  .cm .cw-told p {
+    margin-bottom: 9px;
+    font-size: 15px;
+    line-height: 1.4;
+  }
   .cw-pic canvas {
     width: 148px;
     height: 168px;

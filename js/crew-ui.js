@@ -180,12 +180,14 @@ export function screen(kit, arg) {
           Array.from({ length: C.SEATS }, (_, i) => seatCard(kit, four[i], i)),
         ),
         four.length
-          ? h(
-              'p',
-              { class: 'cw-key' },
-              h('kbd', { text: nameOf('crew') }),
-              h('span', { text: ' on the road calls the one shown beside the map. Hold it for the next.' }),
-            )
+          ? matchMedia('(hover: none)').matches
+            ? h('p', { class: 'cw-key', text: 'The button over the arrows calls the one it shows. Hold it for the next.' })
+            : h(
+                'p',
+                { class: 'cw-key' },
+                h('kbd', { text: nameOf('crew') }),
+                h('span', { text: ' on the road calls the one shown beside the map. Hold it for the next.' }),
+              )
           : h('p', {
               class: 'cw-key',
               text: C.willing(s).length
