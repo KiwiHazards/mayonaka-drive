@@ -1,4 +1,4 @@
-// Real health for police cars and racers: ten parts, each from 0 (whole) to 1 (gone). A blow damages what it lands on, a damaged part does
+// Real health for police cars and racers: fourteen parts, each from 0 (whole) to 1 (gone). A blow damages what it lands on, a damaged part does
 // something to the car, and a car is out when its engine or its frame is gone, or two of its wheels. No imports, no chance, no game: runs in
 // Node too (tools/harm.mjs). A `harm` hangs on every Chaser of js/pursuit.js (police, runaways) and on every rival who can be damaged
 // (js/takedown.js `mortal`). It is a flat object of numbers, so the tape of js/rewind.js can hold it, and a damage chart can draw it.
@@ -6,15 +6,55 @@
 //   engine frame                 the motor, the chassis
 //   front rear left right        the bodywork there. left and right are the car's own
 //   fl fr rl rr                  the wheels
+//   cooler                       the radiator behind the nose. Holed, it lets the engine run hot (`heat`) while you are on the gas: less power, and
+//                                a hot engine slowly ruins itself, though never quite. Off the gas it cools again
+//   gearbox                      changes take longer; from NO_TOP on the top gear is gone (`lost` 1)
+//   brakes                       a longer way to stop (`stop`)
+//   steering                     the front wheels turn less far (`sharp`)
+//   heat                         0 cool to 1 boiling, no part: it goes by itself when the radiator is whole
+//   guard                        a car's own protection (js/guard.js): how much of a blow reaches each part, or none. Not damage, never on the tape
 //   out                          true when the car is finished
 //   hit                          goes up by one for each damaging blow of the player's
 //   pull hold pace veer          what it does to the car, worked out from the parts by `settle`: engine power, grip, the speed it still dares
 //                                (1 = all of it) and which way it drags (+ = right). A whole car has 1, 1, 1, 0 exactly
+//   stop sharp slow lost         1, 1, 1, 0 for a whole car: brakes, steering lock, time for a change of gear, gears that are gone
 //   wait peak                    a blow lasts several steps and counts once
 const { min, max, abs } = Math;
 
-/** The ten parts, in the order a chart may list them */
-export const PARTS = ['engine', 'frame', 'front', 'rear', 'left', 'right', 'fl', 'fr', 'rl', 'rr'];
+/** The parts, in the order a chart may list them. The last four never put a car out by themselves */
+export const PARTS = [
+  'engine',
+  'frame',
+  'front',
+  'rear',
+  'left',
+  'right',
+  'fl',
+  'fr',
+  'rl',
+  'rr',
+  'cooler',
+  'gearbox',
+  'brakes',
+  'steering',
+];
+/** What each is called on the screen: [English, Japanese] */
+export const NAMES = {
+  engine: ['Engine', 'エンジン'],
+  frame: ['Frame', '車体'],
+  front: ['Front', '前部'],
+  rear: ['Rear', '後部'],
+  left: ['Left side', '左側'],
+  right: ['Right side', '右側'],
+  fl: ['Front left wheel', '左前輪'],
+  fr: ['Front right wheel', '右前輪'],
+  rl: ['Rear left wheel', '左後輪'],
+  rr: ['Rear right wheel', '右後輪'],
+  cooler: ['Radiator', '冷却器'],
+  gearbox: ['Gearbox', '変速機'],
+  brakes: ['Brakes', '制動'],
+  steering: ['Steering', '操舵'],
+};
 const WHEELS = ['fl', 'fr', 'rl', 'rr'];
 
 // ---------------------------------------------------------------- the balance
@@ -30,7 +70,13 @@ export const PER = 0.07, // of a part, for each m/s of a blow over what the meta
   CHASED = 0.4, // to your own car in free roam: the police ram again and again, and nobody mends it on the way
   RAM = 0.5, // of a blow that gets through to the police car you drive on a night patrol: ramming is its work
   MOST = 0.35, // the hardest single blow to the player's own car
-  LOCK = 0.12; // of the engine, for an engine lock
+  LOCK = 0.12, // of the engine, for an engine lock
+  NO_TOP = 0.75, // of the gearbox gone: no top gear
+  HOT = 0.6, // of `heat`: from here on it costs power and wears the engine
+  COOK = 0.012, // of the engine a second, boiling
+  COOKED = 0.9; // heat alone never takes the engine further than this
+// what lies behind the bodywork and takes its share too: [radiator, gearbox, brakes, steering]
+const BEHIND = { front: [0.95, 0.1, 0.25, 0.45], rear: [0, 0.75, 0.25, 0], side: [0.1, 0.25, 0.45, 0.4] };
 // where a blow at one place goes: [bodywork, engine, frame, the wheel it is nearest to, the other one at that end or side]
 const INTO = {
   front: [1.2, 0.6, 0.35, 0.3, 0.1],
@@ -42,7 +88,7 @@ const INTO = {
 export function whole(h = {}) {
   for (const k of PARTS) h[k] = 0;
   h.out = false;
-  h.hit = h.wait = h.peak = 0;
+  h.hit = h.wait = h.peak = h.heat = 0;
   return settle(h);
 }
 /** 1 whole to 0 out: the engine, the frame or the second worst wheel, whichever is worst. No harm: whole */
@@ -58,14 +104,20 @@ export function health(h) {
   }
   return max(0, 1 - max(h.engine, h.frame, b));
 }
+/** 0 to 1: how much too hot */
+export const hot = h => max(0, (h.heat - HOT) / (1 - HOT));
 /** What the parts do to the car */
 export function settle(h) {
-  const { engine: e, frame: f, fl, fr, rl, rr } = h,
+  const { engine: e, frame: f, fl, fr, rl, rr, gearbox: g } = h,
     lame = max(fl, fr, rl, rr);
-  h.pull = 1 - 0.55 * e;
+  h.pull = max(0.42, (1 - 0.55 * e) * (1 - 0.1 * g) * (1 - 0.3 * hot(h)));
   h.hold = 1 - 0.12 * f - 0.03 * (fl + fr + rl + rr);
-  h.pace = (1 - 0.26 * max(e, f)) * (1 - 0.3 * lame * lame);
+  h.pace = (1 - 0.26 * max(e, f)) * (1 - 0.3 * lame * lame) * (g >= NO_TOP ? 0.97 : 1);
   h.lame = lame;
+  h.stop = 1 - 0.42 * h.brakes;
+  h.sharp = 1 - 0.28 * h.steering;
+  h.slow = 1 + 1.6 * g;
+  h.lost = g >= NO_TOP ? 1 : 0;
   h.veer = 0.5 * (fr - fl) + 0.2 * (rr - rl);
   return h;
 }
@@ -94,19 +146,20 @@ export function strike(h, a, f = 1, r = 0, mine = false) {
     F = f < 0 ? 'r' : 'f',
     R = r < 0 ? 'l' : 'r',
     level = end && abs(r) < 0.2; // square on: both wheels of that end alike
-  const add = (k, n) => (h[k] = min(1, h[k] + n));
+  const add = (k, n) => (h[k] = min(1, h[k] + n * (h.guard?.[k] ?? 1)));
   add(body, more * skin);
   add('engine', deep * engine);
   add('frame', deep * frame);
   add(F + R, deep * (level ? (near + other) / 2 : near));
   add(end ? F + (R === 'l' ? 'r' : 'l') : (F === 'f' ? 'r' : 'f') + R, deep * (level ? (near + other) / 2 : other));
+  BEHIND[end ? body : 'side'].forEach((n, i) => add(PARTS[10 + i], deep * n));
   return judge(h);
 }
 /** Damage to a part by itself, without a blow: spikes, an engine lock. Returns true when the car is out through it */
 export function wear(h, part, n, mine = false) {
   if (!h || h.out) return false;
   if (mine) h.hit++;
-  for (const k of part === 'wheels' ? WHEELS : [part]) h[k] = min(1, h[k] + n);
+  for (const k of part === 'wheels' ? WHEELS : [part]) h[k] = min(1, h[k] + n * (h.guard?.[k] ?? 1));
   return judge(h);
 }
 function judge(h) {
@@ -137,10 +190,33 @@ export function crush(h) {
   h.out = true;
   return settle(h);
 }
-/** Every step */
-export const cool = (h, dt) => {
+/** Every step. load: how hard the engine works, 0 to 1. A holed radiator lets it run hot */
+export const cool = (h, dt, load = 0.7, most = COOKED) => {
   if (h.wait > 0) h.wait -= dt;
+  if (!(h.cooler > 0 || h.heat > 0) || h.out) return;
+  const to = min(1, h.cooler * (0.3 + 0.95 * load));
+  h.heat += (to - h.heat) * min(1, dt / (to > h.heat ? 14 : 7));
+  if (h.heat < 0.001 && !h.cooler) h.heat = 0;
+  if (h.engine < most) h.engine = min(most, h.engine + COOK * hot(h) * dt * (h.guard?.engine ?? 1));
+  settle(h);
 };
+/** The part that needs a mechanic most, or null for a sound car: what can put the car out comes first */
+export function worst(h) {
+  let k = null,
+    most = 0.02;
+  for (const p of PARTS) {
+    const n = h[p] * (p === 'engine' || p === 'frame' ? 1.3 : p === 'front' || p === 'rear' || p === 'left' || p === 'right' ? 0.35 : 1);
+    if (n > most) ((k = p), (most = n));
+  }
+  return k;
+}
+/** One part made good */
+export function fix(h, part) {
+  h[part] = 0;
+  if (part === 'cooler') h.heat = 0;
+  h.out = health({ ...h, out: false }) <= 0;
+  return settle(h);
+}
 /** On the tape of js/rewind.js. r: its Reel */
 export function keep(r, h) {
   for (let i = 0; i < PARTS.length; i++) r.num(h, PARTS[i]);
@@ -148,5 +224,6 @@ export function keep(r, h) {
   r.num(h, 'hit');
   r.num(h, 'wait');
   r.num(h, 'peak');
+  r.num(h, 'heat');
   if (r.back) settle(h);
 }

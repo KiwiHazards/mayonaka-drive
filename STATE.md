@@ -26,6 +26,19 @@ Newest part: lessons and How to play, a clean screen while driving, the race map
   40 s and does not go back. How long a driver by ear needs is as before. `tools/legend.mjs` with other seeds than 1 can fail
   "found in under eight minutes" by chance, on older builds too. Not judged by hand. In `main` since 31 December 2026.
 
+## Repair bays, tougher parts, damage through a cup (31 December 2026)
+The owner's word: "yes do 1-4 n 6 n 7. add more advanced damage". This is the rules' share of it; sound, glass and bumpers, and the chart's looks are parts of their own.
+- **More advanced damage** (js/harm.js): four parts inside the car. They never put a car out, each fails in its own way: the cooler lets the engine run hot when you stay on
+  the gas (ease off and it cools), the gearbox shifts slowly and at 0.75 loses top gear, the brakes grip less, the steering turns less. Police cars and runaways have them too.
+- **Pit stops** (js/bays.js, js/bays-world.js): twelve repair bays at the kerb, sign 修理. In a chase, below 40 km/h for a second and a half, the worst part is put right. Each
+  bay once per chase, free. The Heat box and the map say where the next one is. None in events.
+- **Tougher parts** (js/guard.js): roll cage, run-flat tyres, big radiator, two steps each, under Tune. They weigh something and do not move a car's class. Not for the three
+  cars nobody sells.
+- **Night cups**: damage stays on the car from round to round. Between rounds the Cups screen offers repairs, for one part or all, or you race on as it is. A wreck is towed in at 0.65.
+- How to play has a line on each.
+- **Guesses, not judged by the owner**: all places, prices and weights; that a bay is free. Not judged by a person: how it feels.
+- Checked: tools/harm.mjs, tools/bays.mjs, tools/page/bays.js, physics as before with a sound car.
+
 ## House rules and the pay rate (31 December 2026)
 - Asked for by the owner: settings that change how hard the driving is change the money too, plainly shown, with a Japanese touch, and "more locked".
 - Settings, "House rules" (掟): rivals, your damage, rewinds in an event, gears, slide boost, police. Each choice says what it adds or takes;
