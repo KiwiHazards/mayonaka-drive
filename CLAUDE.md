@@ -444,6 +444,7 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 - Under `?dev` `S.camp` is false until `D.startCampaign()`: without it a still looks as if every car drove towards higher `s`.
 - Money the player earns by driving goes through `rules.pay(yen, career.payPct(at))`, `at` being the event, `'road'` or `'battle'`; show the same sum before it is earned. Not through it: taxi, driving school, tonight's list, finds, cats, stamps, sales, agreed stakes. Fans, medals and bests never change with the rate.
 - `camp.rules(dt)` is a method (how an event ends): the house rules are `camp.house`.
+- A house rule that depends on where the player looks or shifts (`gears`, `view`) is lost for an event in `step` of js/rules.js. The number of cars on any road goes through `camp.house.busy(dens)`, the police of the open road through `camp.house.law`.
 - `camp.manual` is one of the house rules and is saved. Setting it in a test writes `state.rules`.
 - A new way of being busy in free roam needs a line in `shut()` of js/rules.js, or the rules can be changed in the middle of it.
 - A new kind of race against somebody must be right in `paced()` (js/rules.js): it says both whether the rivals' rule moves them and whether it pays. Whoever is moved by something else than `r.pace` needs `camp.house.pace(ev)` there.
