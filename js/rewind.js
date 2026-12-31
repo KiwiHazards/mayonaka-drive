@@ -387,6 +387,7 @@ export function world(r, camp, rewind) {
   if (camp.tray) each(r, camp.tray, ['x', 'y', 'hit', 'add', 'pouring']);
   if (camp.gutter) each(r, camp.gutter, HOOK); // the hold on a gutter of the pass
   if (camp.crest) (each(r, camp.crest, FLIGHT), r.bool(camp.crest, 'air')); // over a crest downtown
+  if (camp.puddles) each(r, camp.puddles, ['fill', 'was']); // how full the puddles are
   if (camp.sway) each(r, camp.sway, SPRINGS); // the body on its springs: looks only
   skill(r, camp);
   for (let i = 0; i < TRAPS.length; i++) r.num(camp.passed, TRAPS[i].id); // which side of each speed trap

@@ -140,7 +140,7 @@ const GUIDE = [
       ],
       [
         'A wreck',
-        'A badly hurt car limps on. Only another heavy crash into a finished engine or frame ends it: an event is over, with no place, and in free roam a truck takes the car to the nearest mechanic.',
+        'A badly hurt car limps on. Only another heavy crash into a finished engine or frame ends it. Then the engine is dead and the car rolls to a stop: an event is over, with no place, and in free roam a truck takes the car to the nearest mechanic.',
       ],
       [
         'Repairs',

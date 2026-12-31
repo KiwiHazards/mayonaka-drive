@@ -81,6 +81,7 @@ import { LastTrain } from './train.js';
 import { Gymkhana } from './gymkhana.js';
 import { Rewind } from './rewind.js';
 import { Replay } from './replay.js';
+import { Puddles } from './puddles.js';
 import { Dents } from './dents.js';
 import { Sway } from './sway.js';
 import { Mix } from './mix.js';
@@ -93,6 +94,7 @@ import { Real } from './real.js';
 import { Feel } from './real-ui.js';
 import { Rules } from './rules.js';
 const ROLL = 2.2, // seconds a wreck rolls on before the event ends: time enough to rewind
+  SEIZED = 0.6, // of the brakes: how hard it grinds to a halt
   WRECK = 'Your car is wrecked',
   flatOf = h => Math.max(h.fl, h.fr, h.rl, h.rr),
   // what is said about your own car: [id, begins, is over, words]
@@ -246,6 +248,7 @@ export class Campaign {
     this.house = new Rules(this); // the house rules: how hard it is and what that pays (js/rules.js)
     this.rewind = new Rewind(this); // hold to go back (js/rewind.js)
     this.real = new Real(); // real handling, only while the house rule is on (js/real.js)
+    this.puddles = new Puddles(() => this.road); // standing water in the rain (js/puddles.js)
     this.feel = new Feel(this); // what is seen and heard of it (js/real-ui.js)
     this.dents = new Dents(this); // damage you can see, js/dents.js
     this.sway = new Sway(this); // how bodies move on their springs, js/sway.js
@@ -337,6 +340,7 @@ export class Campaign {
     const { S, U, rig } = this.E;
     this.mode = 'roam';
     S.camp = true;
+    this.splash?.live(true); // puddles on the roads
     U.uOpen.value = 1;
     this.E.worlds().forEach(w => w && (w.mid.visible = false));
     if (this.career.state.current) this.fit();
@@ -361,6 +365,7 @@ export class Campaign {
     this.E.fx.clearMarkers();
     this.E.forks?.show(null);
     this.E.fx.reset();
+    this.splash?.live(false);
     this.mode = 'off';
     this.finds.leave();
     this.stash.leave();
@@ -625,6 +630,7 @@ export class Campaign {
     this.gone = this.lastG - this.g0;
     this.E.rain(!!ev.rain);
     this.wet = wetOf(ev);
+    this.puddles.set(ev.rain ? 1 : 0);
     if (ev.season === 'winter') this.E.pop('Snow on the road: less grip', 'warn');
     if (ev.season === 'autumn') this.E.pop('Leaves at the kerb are slippery', 'warn');
     field.forEach((r, i) => {
@@ -878,6 +884,7 @@ export class Campaign {
     this.chase.step(dt); // the police radio's line and the report card: they only show
     if (this.mode === 'ending') return this.ending.step(dt); // it has the road to itself (js/ending.js)
     if (this.replay.on) return (this.groove.hold(), this.replay.step(dt)); // watching a film of it: nothing else moves
+    if (this.jump.on || this.tdrive.on || this.school.on) this.puddles.step(dt, S.rain);
     if (this.jump.on) return (this.zones.leave(), this.bays.leave(), this.groove.hold(), this.jump.step(dt)); // in somebody else's car, or on the way: nothing of yours moves
     if (this.tdrive.on) return (this.zones.leave(), this.bays.leave(), this.groove.hold(), this.tdrive.step(dt)); // the dealer's car: the same
     if (this.school.on) return (this.zones.leave(), this.bays.leave(), this.groove.hold(), this.school.step(dt)); // a licence test, in the school's car
@@ -885,6 +892,7 @@ export class Campaign {
     this.nights.step(dt);
     this.seasons.step(dt);
     if (dt <= 0) return this.zones.still();
+    this.puddles.step(dt, S.rain);
     this.finds.step(dt);
     this.stash.step(dt);
     this.cats.step(dt);
@@ -916,7 +924,7 @@ export class Campaign {
     }
     if (this.goT > 0 && (this.goT -= dt) <= 0) this.count = null;
     const i = this.read();
-    if (this.tools.stall > 0 || this.harm.out) i.gas = i.nos = 0; // a short pulse, or a wreck
+    if (this.tools.stall > 0) i.gas = i.nos = 0; // a short pulse
     const hold = this.mode === 'grid',
       done = this.mode === 'done',
       back = done && this.free && Math.cos(b.psi) < 0; // a city run can end on the way down a road
@@ -943,6 +951,12 @@ export class Campaign {
     };
     if (this.fast && !hold) input = this.fast.input(dt, input, env);
     if (!hold && !done) input = this.takedown.input(input, env); // held for the slow shot
+    if (this.harm.out) {
+      // a wreck: no engine, neither forwards nor back, wheels that hardly turn. It grinds to a halt and stays there
+      input = { ...input, steer: input.steer * 0.4, gas: 0, nos: 0, brake: Math.max(input.brake, SEIZED), hand: 0, up: 0, down: 0 };
+      b.rest = 0; // a held brake would put reverse in
+      b.rev = false;
+    }
     if (hold) {
       b.boost = i.gas;
       const u = b.u;
@@ -969,8 +983,9 @@ export class Campaign {
       }
       b.real = this.house.real && !this.fast ? this.real : null;
       b.real?.aids(!this.house.locks, this.house.traction); // anti-lock is the rule for brakes, `locks`
+      b.pool = this.house.real && !this.fast ? this.puddles : null; // water you can feel, only with that rule
       this.drive(dt, input, env);
-      b.worn = b.real = null;
+      b.worn = b.real = b.pool = null;
     }
     tell(this, dt); // the gutters of the pass
     if (!hold) this.fast?.after(dt);
@@ -1473,11 +1488,13 @@ export class Campaign {
       far = p => Math.abs(p.s - this.body.s) + (p.road && p.road !== this.road ? 5000 : 0),
       shop = shops.sort((a, b) => far(a) - far(b))[0] || SHOPS[0],
       law = this.police.busy ? this.police.wrecked() : null,
+      { last } = this.battle, // a battle that ended with it
       fee = towFee(s.cash);
     s.cash -= fee;
     this.dropSkill();
     this.save();
-    this.E.towed({ shop, fee, ...law });
+    this.E.towed({ shop, fee, lost: last?.why === WRECK ? last.name : null, ...law });
+    if (last?.why === WRECK) this.battle.last = null; // said on the truck's card
   }
   /** How much of a blow gets through: less in a police car, whose work is ramming, and in a chase in free roam, where the police ram you again and again */
   get spared() {
@@ -1521,6 +1538,7 @@ export class Campaign {
     if (this.damageMode !== 'full') return;
     this.gripe(h, dt);
     if (!h.out) return void (this.wreckT = 0);
+    if (this.slideboost.charge) this.slideboost.lose();
     const roam = this.mode === 'roam' && !this.battle.on;
     if ((this.mode !== 'run' && !roam && !this.battle.on) || this.towing) return;
     if (!this.wreckT) {
@@ -1532,8 +1550,7 @@ export class Campaign {
     if (roam) return this.tow();
     if (this.battle.on) {
       this.battle.end(false, WRECK);
-      sap(h, 'engine', 0); // no longer out: you limp on
-      this.wreckT = 0;
+      this.tow(); // finished is finished: a battle is free roam too
     } else if (this.job) this.job.end(false, WRECK);
     else this.end(false, WRECK);
   }

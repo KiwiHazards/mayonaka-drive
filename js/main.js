@@ -14,7 +14,7 @@ import { Campaign } from './campaign.js';
 import { clearGhosts } from './ghost.js';
 import * as LOD from './lod.js';
 import { pack, packing, release, letGo } from './pack.js';
-import { ROAD, RING } from './net.js';
+import { ROAD, ROADS, RING } from './net.js';
 import { isFar, homeRoad } from './places.js';
 import { createWorlds } from './worlds.js';
 import { createShutdown } from './shutdown.js';
@@ -36,6 +36,7 @@ import { createGauges } from './gauges.js';
 import { createGuide } from './guide.js';
 import { createCockpit } from './cockpit.js';
 import { createFx } from './fx.js';
+import { Splash, SPRAY } from './splash.js';
 import roppongi from './districts/roppongi.js';
 import shinjuku from './districts/shinjuku.js';
 import bay from './districts/bay.js';
@@ -132,6 +133,7 @@ scene.matrixWorldAutoUpdate = true;
 const world = [],
   garage = {},
   fx = createFx(scene),
+  splash = new Splash({ scene, fx, round: pipe.round }), // puddles, campaign only (js/puddles.js)
   quality = new Quality({ start: matchMedia('(hover: none)').matches ? 1 : 0 });
 const setLevel = () => {
   applyLevel(pipe, quality.level);
@@ -252,7 +254,7 @@ function buildDistrict(i) {
       rand: rng(i * 77 + 5),
       addLight: (s, lat, y, o) => light(lights, path, s, lat, y, o),
     };
-  const rm = roadMaterial(def, path, def.cross || []);
+  const rm = roadMaterial(def, path, def.cross || [], ROADS[i].id);
   group.add(buildRoad(def, path, rm));
   buildTunnels(ctx);
   if (def.lamp) lampPosts(ctx, { from: TUN + (def.lamp.from ?? 16), to: path.len - TUN - (def.lamp.until ?? 8), ...def.lamp });
@@ -814,7 +816,9 @@ function frame(dt, full) {
   rain.visible = S.rain > 0.02;
   spray.visible = (rain.visible && !rig.inside()) || (rain.visible && rig.id === 'wheel');
   spray.material.uniforms.uSpeed.value = S.v;
+  if (S.camp) splash.begin(dt, camp, SPRAY[pipe.level] ?? 1);
   if (S.camp && camp.mode !== 'show') camp.replay.on ? camp.replay.fx(dt) : fxCar(dt);
+  if (S.camp) splash.frame(dt, rig, hero);
   fx.update(dt, cam, S.t);
   rain.material.uniforms.uVel.value.copy(V3(0, 0, -S.v).transformDirection(hero.group.matrixWorld)).multiplyScalar(S.photo ? 0 : S.v);
   info.s = S.s;
@@ -854,7 +858,7 @@ function frame(dt, full) {
     fade: S.fade,
     flare: S.camp ? 1.9 : 0.55,
     rush: S.camp && !S.photo ? S.rush * (['cockpit', 'wheel'].includes(rig.id) ? 0.3 : 1) : 0,
-    wetLens: rig.id === 'hood' || rig.id === 'bumper' ? S.rain * (1 - S.tun) : 0,
+    wetLens: rig.id === 'hood' || rig.id === 'bumper' ? Math.max(S.rain * (1 - S.tun), S.camp ? splash.lens : 0) : 0,
     expo: 1,
     back,
     full,
@@ -1124,6 +1128,7 @@ function makeCampaign(saved) {
     },
     saved,
   );
+  camp.splash = splash; // the water that wheels throw (js/splash.js)
   const resume = then => {
     menu.close();
     if (camp.mode === 'show' || camp.mode === 'done')
@@ -1687,6 +1692,10 @@ const speed = createSpeedTest({
 /** Everything only the campaign drives through. say(k, words): how far it is, 0 to 1 */
 async function buildCampaign(say = () => {}) {
   if (world[PASS]) return;
+  // the ring's road with puddles, put together now and not at the first metre; casual mode and the start screen have none
+  splash.live(true);
+  for (const w of world.slice(0, 3)) if (w) warm(w);
+  splash.live(S.camp);
   const steps = [
     ['Opening downtown', () => warm(buildGrid())],
     ['Climbing the pass', () => warm(buildMountain())],
@@ -2289,7 +2298,7 @@ function loop(now) {
       turbo: b.boost * b.spec.turbo,
       nitro: b.burning,
       inside: rig.id === 'cockpit' ? 1 : 0,
-      on: live && !S.photo,
+      on: live && !S.photo && !camp.harm.out, // a wreck has no engine
       shift: b.shifted,
       room: camp.legend.room(camp.inp.gas),
       rough: camp.dents.rough,
@@ -2302,6 +2311,7 @@ function loop(now) {
     camp.police.sound(live && !S.photo);
     camp.legend.sound(live && !S.photo);
     camp.dents.sound(live && !S.photo);
+    splash.sound(live && !S.photo, P, rig.id === 'cockpit' ? 1 : 0);
     camp.feel.sound(live && !S.photo);
     camp.heli.sound(live && !S.photo);
     P.skid?.(live && !S.photo ? clamp((b.slip - 0.22) * 1.2 + b.lock * 0.5, 0, 1) * clamp(b.speed / 10, 0, 1) : 0, S.rain);

@@ -189,6 +189,8 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/page/headshadow.js PART=shots\|creep\|rules ONLY=all SIDES=on\|both` | Shadows from the headlamps: ten stills by name (`ONLY=dark+tunnel`, `SIDES=both`: each without them too) with draw calls and triangles; how many pixels flash while the car creeps, without and with; when there is a map and when not, a new size, heavy traffic, the switch, casual mode, no graphics error. Give all the arguments |
 | `tools/real.mjs [OLD_REPO_DIR] [CARS=]`, `REAL=both\|abs\|none node tools/slides.mjs` | Real handling: off it changes nothing to the last bit; tyres, brakes, locking, spinning, weight, the tape, a lap with and without (Node, seconds, exits with 1); the slides with the rule on |
 | `tools/page/real.js ONLY=all\|disc+road+lock+spin+hud+sound+film CARX=tsubame` | Its looks: discs, smoke, marks, display (also `TOUCH=1 W=390 H=844`), its noises as sound files beside the engine. Give both arguments, two or three parts a run |
+| `tools/puddles.mjs` | Puddles: none under a roof, all inside the road, the shader's text against the numbers of the physics, filling and drying, nothing changed without the rule, no spin on a straight road for any car (Node, exits with 1) |
+| `tools/page/puddles.js ONLY=all` or `town+fast+seat+passpool` | Stills of puddles and spray by name, with how much water is under the wheels (about 6 s each) |
 | `tools/sheet.py`, `tools/diff.py` | Contact sheet, image difference |
 
 A headless browser renders at about 1 fps, so fades and countdowns take many real seconds: wait for state, never for time, or step the campaign by hand with `camp().update(1/60)`. `?dev` in the URL turns the loop off. It cannot judge real frame rate, sound or handling feel: say so instead of guessing.
@@ -446,6 +448,9 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 | js/headshadow.js | Shadows from your headlamps (`pipe.heads`): `SHADE` (what headLight() in kit.js asks, and the campaign's beam `headBeam`), `HeadShadow.frame` once a frame before all else, `ready` (shaders of a new place), the balance at the top (`LAMPS`, `BULB`, `DARK`, `CARS`, `SIZES`) |
 | js/real.js | Real handling, pure (Node): `Real` (`camp.real`, on the player's body as `body.real` while the rule is on): `hold` (loads and grip), `push` (engine), `stop` (brakes), `side`, `work` (heat and wear), `mark` (what each wheel leaves), `begin`, `leave`, `keep`. The balance is at the top |
 | js/real-ui.js, real.css | What is seen and heard of it (`camp.feel`): the discs, `four` for js/fx.js, the sounds, the display |
+| js/puddles.js | Puddles, pure (Node): `lay(id)` the table of a road, `depth`, `Puddles` (`camp.puddles`: `fill`, `set`, `step`, `wheels`, `feel` for js/drive.js). The balance is in the constants above the class |
+| js/poolshape.js | The shape of a puddle in numbers and in GLSL side by side, how the water looks, `pooled` (every road surface passes through it) |
+| js/splash.js | What is seen and heard (`camp.splash`): switches the shader part on and off (`live`), sheets, drops, mist, wakes, windscreen, sound; `SPRAY` per level of picture quality |
 
 ## Things that bite
 - `state.cars[id].harm` is a car's damage from free roam, `camp.harm` that of the car on the road. `stow` writes it (free roam only), `unstow(id)` puts it on. Something that ends an event or changes the car goes through `roam` or `fit`, or damage from an event reaches the save.
@@ -768,6 +773,7 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 - Your own car ends only by `mortal` of `bruise`: 'last' (standard), 'never', 'any' (`camp.house.wreck`). `sap` never ends it but with 'any'. `camp.house.blows`, `faults`, `spread` are read with standards when missing.
 - `fit` on an event is no limit (`cls` is): the class its rival was made for. A boss event has no `cls`, so ask for `e.cls || e.fit` where their car matters.
 - Everybody you race takes damage (`mortal` in js/takedown.js). `firm`: who is never spun, `BOSSES` anywhere and anybody in a duel or tandem. A duel ends when `r.harm.out`. A tandem's partner is `camp.duo.foe`, not in `camp.rivals`. On a mountain road `r.dir` is set and `shove` is as the driver sees it.
+- A wreck (`camp.harm.out`) gets its input replaced just before the drive in js/campaign.js (`SEIZED`): something new that pushes the car must ask `harm.out`.
 - `STOUT` in js/harm.js is for rivals in races, `BOSS` for bosses, `grit` for night patrols, `CHASED` and `RAM` for blows to your own car. A test that drives several chases must make the car whole between them.
 - `harm.hit` counts the player's blows and may go back with a rewind or a new start: compare for a change, not for more.
 - After a change to PER, SHRUG, SLAM or a `grit` run `page/patrol.js PART=drive` (`GRIT=0.8` tries another) and `page/police.js WHAT=chase` with 36 or more a side.
@@ -937,6 +943,13 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 - A film packs the marks of the four wheels into one number (`marks`, -1 without the rule). Its tape is at 2.63 MB of 2.7 allowed in tools/replay.mjs.
 - `embers` and `four` in the state for `fx.car` are the player's alone: rivals have neither.
 - A car whose wheels are not `hero.parts.wheels` (the police car on a night patrol) shows no glowing discs.
+- A road surface has puddles only through `pooled(material, path)` (js/poolshape.js). `path` must be the very line in js/net.js, or the road's id. The ring's surfaces are given their id, because main.js makes lines of its own. A surface that draws several roads needs an offset (`uPoolFrom`, as Daikoku has).
+- The define `POOLS` is on the ring's roads only while the campaign runs. Casual mode compiles the old text.
+- Change the shape in `rim` and in `POOL_SHAPE` together: `tools/puddles.mjs` compares them.
+- `body.pool` is set only around `drive` in js/campaign.js, together with `body.real`: grip is taken in `Real.wade`, so a pool without `real` only brakes and pulls.
+- `fill` and `was` of `camp.puddles` are on Rewind's tape.
+- Something new that throws spray and is not in `fx.car` calls `splash.car(id, {m, wheels, speed}, dt)`. The chance there is splash.js's own.
+- `page/soak.js` now and then says `bad` with a few dozen frames: the car was in the lane of the exit to Shibuya (Shinjuku s 2030 to 2190), where the road is wider than its limit of 8.2 m. Not a broken value.
 - A placeholder cars file (cars-stub.js) and districts/stub.js document the interfaces; 2d-prototype/ is the first version, kept for reference.
 
 ## Saving usage

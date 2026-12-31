@@ -845,10 +845,12 @@ export function createFx(scene) {
     [0.34, 0.16, 0.01],
     [0.34, 0.03, 0.18],
   ];
+  let splash = null; // the water a car's wheels throw up, js/splash.js
   function car(id, st, dt) {
     let c = cars.get(id);
     if (!c) cars.set(id, (c = newCar()));
     c.seen = frameNo;
+    splash?.(id, st, dt);
     const e = st.m.elements,
       sp = st.specs,
       speed = Math.abs(st.speed || 0),
@@ -1198,6 +1200,11 @@ export function createFx(scene) {
   return {
     car,
     update,
+    tails: { uTailP, uTailC },
+    /** f(id, st, dt): hears of every car that comes through here */
+    onCar(f) {
+      splash = f;
+    },
     /** f(x, z): height of the road, or nothing where it is level */
     setGround(f) {
       ground = f || null;
