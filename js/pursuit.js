@@ -510,7 +510,7 @@ export class Chaser extends Body {
           ? -min(max(u, 0) / dt, 2.4)
           : dv > 0
             ? min(dv / dt, u < -0.2 ? 8 : max(0.1, accel(p, max(u, 0)) * this.harm.pull))
-            : max(dv / dt, -min(p.brake * 9, mu));
+            : max(dv / dt, -min(p.brake * 9 * this.harm.stop, mu));
     }
     this.brake = ax < -2 && want >= 0 ? 1 : 0;
     // the hill pulls: what the engine or the brakes have left makes up for it
@@ -526,7 +526,8 @@ export class Chaser extends Body {
       this.spun -= dt;
       this.r *= Math.exp(-dt * 1.1);
     } else {
-      const r = clamp(u * clamp(steer + this.harm.veer * 0.004, -LOCK, LOCK), -most, most); // a bad wheel drags
+      const lock = LOCK * this.harm.sharp,
+        r = clamp(u * clamp(steer + this.harm.veer * 0.004, -lock, lock), -most, most); // a bad wheel drags
       this.r += clamp(r - this.r, -9 * dt, 9 * dt);
     }
     // the tyres hold the car to where it points, as far as they can

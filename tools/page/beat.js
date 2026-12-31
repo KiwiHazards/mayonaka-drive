@@ -24,6 +24,7 @@ C.roam();
 C.fit();
 C.E.lesson = () => false;
 C.E.pulled = () => {};
+C.E.towed = o => ((C.towing = false), C.mend(), C.E.pulled(o)); // a wreck counts as caught
 const pops = {};
 C.E.pop = t => (pops[t] = (pops[t] || 0) + 1);
 // nothing else may stop the drive

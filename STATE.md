@@ -5,7 +5,7 @@ Last updated 31 December 2026.
 Repository: https://github.com/KiwiHazards/mayonaka-drive (public), default branch `main`.
 
 ## Live
-Since 29 December 2026 the website also has tasks 46 to 52 and, from the same day, the slip road fix, the police radio and chase report (task 54 part A), cars as records with the dealer in groups (task 53 part A) and the first road of the big map, the Chuo Expressway (task 45 part A). Since 30 December it also has fewer police chases, two new police cars, their tools and the police garage. Since the evening of the 29th it also has six more cars and two rivals (task 53 parts B and C), bounty and the wanted board (task 54 part B) and the Wangan line (task 45 part C). Later on the 30th came the UI without overlaps and the hot pursuit races (task 54 part C). On 30 December 2026, at the owner's word, it also got the last six cars and two rivals (task 53 parts D and E), hot pursuit races and more kinds of police (task 54 parts C and D) and Daikoku pier (task 45 part D). None of it has been judged by a person for feel, sound or frame rate.
+Since 29 December 2026 the website also has tasks 46 to 52 and, from the same day, the slip road fix, the police radio and chase report (task 54 part A), cars as records with the dealer in groups (task 53 part A) and the first road of the big map, the Chuo Expressway (task 45 part A). Since 30 December it also has fewer police chases, two new police cars, their tools and the police garage. Since the evening of the 29th it also has six more cars and two rivals (task 53 parts B and C), bounty and the wanted board (task 54 part B) and the Wangan line (task 45 part C). Later on the 30th came the UI without overlaps and the hot pursuit races (task 54 part C). On 30 December 2026, at the owner's word, it also got the last six cars and two rivals (task 53 parts D and E), hot pursuit races and more kinds of police (task 54 parts C and D) and Daikoku pier (task 45 part D). On 31 December the deeper skill chains and the dares followed. None of it has been judged by a person for feel, sound or frame rate.
 
 Website, https://kiwihazards.github.io/mayonaka-drive/ (what is on `main`): since 24 December 2026 with film replays, night taxi, one save on every device, takedowns, custom paint, cars that remember, the mystery rival, your own keys, last train, slide boost, the gutter trick, pick your own way, seasons, jump into traffic, the second car meet and follow the sound (the owner has listened to its engine and likes it). Nothing else here has been judged by a person for feel, sound or frame rate.
 
@@ -27,7 +27,7 @@ Newest part: lessons and How to play, a clean screen while driving, the race map
   "found in under eight minutes" by chance, on older builds too. Not judged by hand. In `main` since 31 December 2026.
 
 ## Deeper skill chains and dares (31 December 2026)
-Asked for by the owner: free roam more fun, the chain deeper and more exciting to look at, then dares. Built on `claude/vibrant-pasteur-9fi51s`, not live yet.
+Asked for by the owner: free roam more fun, the chain deeper and more exciting to look at, then dares. In `main`, so on the website, since 31 December 2026 at the owner's word.
 - **Skill chain** (js/chains.js): nine new moves in free roam: By a whisker (under 0.4 m), Between two cars, Weave, Slingshot (out of a slipstream
   and past), Close to the wall, Slide round the corner (downtown), Airtime, Clean kilometre, Past the train (Shonan coast). Different moves
   raise the multiplier from 6 to at most 10. **Events and highway battles are as before**: no new moves, at most 6, because each move fills the nitro.
@@ -43,8 +43,69 @@ Asked for by the owner: free roam more fun, the chain deeper and more exciting t
   on the old build too. Casual mode 0.0. Rewind exact to 0 mm. Chains bring about ¥0.3 to 0.6 million an hour with an automatic driver (0.2 to 0.3 before). That driver
   (not a good one) meets about half of the easiest dares it tries, a third of the middle ones, few of the hardest.
 - **Not judged**: how it feels, sounds and runs on a real machine. Dares that need aim (weave, slingshot, between two cars, corner, train) were tried by rules only.
+- **Joined with the damage work and the house rules of the same day**: a wreck on the open road ends a dare and the chain, and none comes up until the truck has been.
+  Run again on the joined build: chains, rules, harm, mechanic, rewind (0 mm in 20 scenarios), overlaps and touch at the phone sizes, keys, saves, casual 0.0.
 - Known before and still so: `tools/notes.mjs` (one line, a random seed), `tools/page/history.js PART=rules` ("like new again") and two `join` scenes of
   `page/overlap.js` complain on the old build too.
+
+## A damaged car goes wrong like a real one (31 December 2026)
+The owner's words: "get the damage more advanced maybe steering n more realistic things" and "some things shouldn't be completely lethal but rather other issues to the car wtv is realistic".
+- **Your car limps on.** A finished engine or frame, or tyres gone, no longer end the drive. Only another heavy crash (about 12 m/s into a wall) into an engine or frame that is already finished does. Spikes and engine locks never do. Police and rivals are as before.
+- **Steering**: a loose rack with up to a tenth of play, a wheel that sits crooked to the worse side, a bent front wheel that shakes from 50 km/h.
+- **Brakes**: damaged ones get hot in a few seconds of braking, do up to 40 % less, glow, and pull to the worse side. They cool in nine seconds.
+- **Engine**: from 45 % it misfires (a cough from the pipe), from 50 % it loses oil and gets worse on the gas, up to 80 %. **Gearbox**: from 50 % it slips for a moment now and then.
+- **Tyres**: a wheel at 45 % goes flat on the way, up to 80 %, where it runs on its rim. **Bodywork**: torn panels cost some top speed and grip at speed.
+- A line on the screen says each once, the chart's word says what is wrong now (Hot, Brakes, Flat, Oil). Mechanic and How to play say the same.
+- Rules: `live` in js/harm.js. Switches for House rules: `camp.house.blows`, `faults`, `spread`, `wreck`; the standards hold while they are not there.
+- **Guesses, not judged by the owner**: all numbers, and that only a second heavy crash ends it. How it feels at the wheel cannot be judged here.
+- Checked: tools/harm.mjs, physics (sound cars identical), takedown, cups, bays; page/ownharm.js (a car with everything at 85 % still keeps its lane), page/rewind.js ONLY=battered, page/damagechart.js.
+
+## A wreck ends free driving, and the mechanic (31 December 2026)
+The owner's words: "allow damage to end u in free driving and cause a mechanic repair" and "make the damage n cosmetic stuff repairable in mechanic similar to the other things".
+- **A wreck in free roam ends the drive.** The car rolls 2.2 s, then a truck takes it to the nearest garage. In a chase the police are there first: the fine, and the chase is over.
+  The truck costs a tenth of your money, 10,000 yen at most. It gets the car running (no working part worse than 65 %), so somebody without money can always drive on.
+- **Damage from free roam stays on the car** and is saved with it (`state.cars[id].harm`), one state for each car. Events still start with a sound car and leave nothing behind.
+- **Mechanic** (修理, a button on each car in the garage): every damaged part a row with its price, working parts, then bodywork (dents, glass, bumpers, lamps), then wear.
+  One part, one group or everything. A whole wreck costs 2 to 5 % of the car's price. A garage no longer repairs for nothing on the way in. Paying an arrest's fine still does.
+- Repair bays work in a chase only. A damaged car sells for less. No wreck during the first lessons.
+- Blows count in full in free roam, but 0.4 in a chase, as before: the automatic driver was not wrecked once in 28 chases, so a chase ends that way only after many hard hits.
+- **Guesses, not judged by the owner**: the truck's price, all repair prices, that an arrest mends the car.
+- Checked: tools/mechanic.mjs, sell, slips, harm, bays; tools/page/ownharm.js (three wrecks, one in a chase); the screens at desktop and phone size.
+
+## Repair bays, tougher parts, damage through a cup (31 December 2026)
+The owner's word: "yes do 1-4 n 6 n 7. add more advanced damage". This is the rules' share of it; sound, glass and bumpers, and the chart's looks are parts of their own.
+- **More advanced damage** (js/harm.js): four parts inside the car. They never put a car out, each fails in its own way: the cooler lets the engine run hot when you stay on
+  the gas (ease off and it cools), the gearbox shifts slowly and at 0.75 loses top gear, the brakes grip less, the steering turns less. Police cars and runaways have them too.
+- **Pit stops** (js/bays.js, js/bays-world.js): twelve repair bays at the kerb, sign 修理. In a chase, below 40 km/h for a second and a half, the worst part is put right. Each
+  bay once per chase, free. The Heat box and the map say where the next one is. None in events.
+- **Tougher parts** (js/guard.js): roll cage, run-flat tyres, big radiator, two steps each, under Tune. They weigh something and do not move a car's class. Not for the three
+  cars nobody sells.
+- **Night cups**: damage stays on the car from round to round. Between rounds the Cups screen offers repairs, for one part or all, or you race on as it is. A wreck is towed in at 0.65.
+- How to play has a line on each.
+- **Guesses, not judged by the owner**: all places, prices and weights; that a bay is free. Not judged by a person: how it feels.
+- Checked: tools/harm.mjs, tools/bays.mjs, tools/page/bays.js, physics as before with a sound car.
+
+## More house rules, more pay for realistic driving (31 December 2026)
+- The owner's word: "add more controballe settings n bump up pay rate for more realistic driving". New rules, and new figures for two old ones; these replace the table below:
+  | Rule | Choices |
+  |---|---|
+  | Traffic | light −5, standard, heavy +10 (0.5 and 1.6 times as many cars, wherever an event has any) |
+  | Police | off −20, lenient −10, standard, strict +15 (open road only: speed, patience, how soon the next one comes; events as before) |
+  | Rewinds | three, one +10, none +20 (were 5 and 10) |
+  | Gears | automatic, manual +10 (was 5) |
+  | Brakes | anti-lock, they can lock +15 (`env.locks`, `skid` in js/drive.js: held down hard for half a second, the front wheels lock: 82 m instead of 66 from 144 km/h, and hardly any steering) |
+  | View | any, driver's seat +15 (another camera in an event loses it for that event, on the open road while it is on) |
+  | Your damage | off −25, chart only −20 (were 20 and 15), full |
+  | Crashes | light −5 (0.6), standard, hard +15 (1.5): how much of each blow counts on your car |
+  | Faults | none −6, mild −3, full: how strongly loose steering, misfires and the like are felt |
+  | Slow leaks | off −3, on: damage that gets worse while you drive |
+  | Wrecks | never −5, last straw, at once +20 |
+  | Map and driving line | shown, hidden +10 (minimap, turn card, line on the road; the full map still opens) |
+- "Realistic" lays out all of them at once, rivals untouched and wrecks at "last straw": 195% in a race, 190% on the open road. Highest 255%.
+- The four rules under damage show and count only with full damage. What they do is in js/harm.js (`camp.house.blows`, `faults`, `spread`, `wreck`).
+- New seal from 180%: 極 Master.
+- **All figures are guesses, not judged by the owner.** With the standard rules nothing changes: physics identical for every car.
+- With a keyboard the brake is all or nothing, so brakes that lock want short presses. How that feels has not been tried by a person.
 
 ## House rules and the pay rate (31 December 2026)
 - Asked for by the owner: settings that change how hard the driving is change the money too, plainly shown, with a Japanese touch, and "more locked".
@@ -78,8 +139,16 @@ Asked for by the owner: free roam more fun, the chain deeper and more exciting t
   frame leaves the body crooked on its wheels.
 - **Wheels**: a damaged one leans and wobbles; past 80 % the tyre is gone, that corner sits low and the rim throws sparks.
 - Whole again when the damage is: at the garage, at events, after a rewind. Also when "Your damage" is switched off in the house rules. A film shows the damage of each moment.
-- Looks only. Casual mode: 0.0 difference to the build before; a sound car: 0 pixels. No new draw calls.
-- Not shown: loose or missing panels, broken windows. Not judged: feel and frame rate on a real machine.
+- **Glass**: each pane cracks from 35 % of its side and falls out from 72 %. From the driver's seat the cracks start on the passenger's side.
+- **Bumpers and bonnet**: from 55 % of an end its bumper hangs by one corner and drags with sparks, past 92 % it flies off; the bonnet is loose
+  from 70 % of the front. One more draw call each and pass, within 75 m only. No bonnet on vans.
+- **Fire** from a finished engine (88 %). Radiator, brakes and steering: steam and coolant, glowing discs, front
+  wheels that point apart.
+- **Sound**: misfires and knocking, a flapping tyre, a rim, a dragged bumper, squealing brakes, a grating gearbox, for your own car and the
+  nearest other wreck within 48 m. Measured 7 to 19 dB under the engine; nobody has judged it by ear.
+- Dents, glass, lamps and bumpers come from the four sides alone (`LOOKS` in js/dents.js), so a mechanic can put them right by themselves.
+- Looks and sound only. Casual mode: 0.0 difference to the build before; a sound car: 0 pixels.
+- Not shown: loose doors. Not judged: feel, sound by ear and frame rate on a real machine.
 
 ## The police garage in 3D
 - A place of its own instead of a list: cars on a turntable with the others in their bays, tools on a lit stand, upgrades on a bench, the ram bar on the car's nose. Opened from the card of a night patrol, and from the Garage screen.
@@ -88,6 +157,16 @@ Asked for by the owner: free roam more fun, the chain deeper and more exciting t
 - Prices, ranks, what opens when and how the cars drive did not change. Casual mode: 0.0 difference to the build before.
 - Measured: 103 draw calls a frame, nothing left on the card after four visits, nothing over anything else at four screen sizes.
 - Not judged: frame rate and feel on a real machine. In `main`, and so on the website, since 31 December 2026.
+
+## Looks for the damage charts and bars (31 December 2026)
+- Settings, Damage display (損傷表示): six looks for the charts (line drawing, blueprint with figures, pocket screen without colours, neon,
+  repair sheet, small), five for the bars over cars (line, blocks, neon, number, four lamps) and when those bars show: after a hit (as
+  before), always, never. Each is shown there as it is on the road. The first of each is what there was. Kept in the browser, not in the save.
+- "UI styles for the damage" were the owner's words; that they are looks to choose from is our reading.
+- The chart draws radiator, gearbox, brakes and steering as soon as `PARTS` in js/harm.js has them. The worst of them gets a fifth line. At
+  `heat` 0.6 your own chart comes up for its 4.5 seconds and says "Hot".
+- **Checked**: every look on the road at 1280x720, 390x844 and 844x390, none larger than the standard one, nothing under or over it; the
+  screen by its buttons. With and without the new parts. Not judged: how well each reads at speed.
 
 ## Damage charts and health bars (31 December 2026, second version)
 - A line drawing from above of the police car or racer you have just hit (left edge), and one of **your own car** when it takes a blow
@@ -119,6 +198,17 @@ Asked for by the owner: free roam more fun, the chain deeper and more exciting t
   5 ms at most to work out. By keyboard at 1280x720 and by touch at 390x844 and 844x390. Casual mode 0.0 in 18 pictures, physics as before.
 - **Not checked by anyone:** whether upgrading this fast makes the first chapters too easy: money lasts as long as before, but goes to
   the parts that count.
+
+## Quick downgrade in the garage
+- Under "Quick upgrade" on the Tune screen, "Quick downgrade" (クラス別), js/classfit.js: a button for each class the car can be in, with
+  the rating it leads to and how many parts change. One press fits the strongest set for that class from parts already bought. Free, and
+  every part stays with the car. The highest class is simply everything there is.
+- The card of an event that wants a weaker car has "Fit class C setup: free" beside Start, so nobody has to go to the garage for it.
+- "Strongest" is measured, not read off the badge: the time for a lap of the loop and ten blocks of streets with gear changes, turbo lag,
+  nitro, hidden parts and the weight of tougher parts. Tougher parts stay on. Setup sliders are not counted. Nothing for the three cars nobody sells.
+- **Measured:** 6 random garages for every car: always the class it says, nothing paid or lost; 12 garages against every set there is: the best one
+  each time. 36 ms on average for a new garage, 94 at most, then remembered. By keyboard at 1280x720, by touch at 390x844 and 844x390.
+- **Not checked by anyone:** how the sets feel, and whether the balance between loop and streets is right for the pass.
 
 ## Asakusa and the river (task 45, part F)
 - Asakusa (浅草, `di` 13, road `asakusa`, js/asakusa.js) is 5.4 km of old low town, campaign only: Mukojima, lanes 5 m wide each way
@@ -181,7 +271,7 @@ The owner's word of 31 December 2026, after playing the part above (its numbers 
   its side. A whole car drives exactly as before.
 - **A wreck ends the event**: engine or frame gone, or two wheels. The car rolls 2.2 s without its engine, in which a rewind saves it, then the event is over with no place.
   In a highway battle a wreck loses the battle, in a race for pink slips the race. No single crash does it: four at full speed, about eleven at 12 m/s.
-- **Free roam never wrecks you.** No part goes past 0.7, the car limps on, and any garage puts it right. So does the fine after an arrest. Blows there count 0.4, because the police
+- **Free roam never wrecked you** (no longer so, see above). No part goes past 0.7, the car limps on, and any garage puts it right. So does the fine after an arrest. Blows there count 0.4, because the police
   ram again and again. In the police car on a night patrol they count half: ramming is its work.
 - **The player may turn it back**: `camp.house.damage` is 'full', 'show' (only drawn) or 'off'. The setting, its screen and what it does to the pay: js/rules.js.
 

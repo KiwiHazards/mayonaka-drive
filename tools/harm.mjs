@@ -1,7 +1,7 @@
 // node tools/harm.mjs : the damage of police cars and racers (js/harm.js) without the game. Where a blow goes, how many it takes, what the
 // damage does to the car, who is out and when, and that it never does more or less than it should over random blows. Exits with 1.
 import { readFileSync } from 'node:fs';
-import { bruise, sap, LEFT, PARTS, whole, health, settle, force, strike, wear, crush, cool, keep, SHRUG, SLAM, ONCE, SPIKES, STOUT, LOCK } from '../js/harm.js';
+import { live, BRINK, WORSE, bruise, sap, LEFT, PARTS, whole, health, settle, force, strike, wear, crush, cool, keep, SHRUG, SLAM, ONCE, SPIKES, STOUT, LOCK } from '../js/harm.js';
 
 let bad = 0;
 const ok = (c, what, more = '') => {
@@ -168,10 +168,10 @@ for (let n = 0; n < 3000; n++) {
   bruise(h, 1, 1, 0);
   ok(h.hit === n + 1, 'one blow counts once, a brush not at all');
   ok(!h.out && health(h) > 0 && PARTS.every(k => h[k] <= LEFT), 'and it is never out', JSON.stringify(h));
-  const own = (v, f, r) => {
+  const own = (v, f, r, how = 'any') => {
     const h = whole();
     let n = 1;
-    while (!bruise(h, v, f, r, true).out && n < 99) {
+    while (!bruise(h, v, f, r, how).out && n < 99) {
       n++;
       apart(h);
     }
@@ -179,6 +179,55 @@ for (let n = 0; n < 3000; n++) {
   };
   ok(own(60, 1, 0) === 4, 'four crashes at full speed wreck it, never one', own(60, 1, 0));
   ok(own(12, 1, 0) >= 6 && own(12, 0, 1) >= 6, `at 12 m/s: nose ${own(12, 1, 0)}, side ${own(12, 0, 1)}`);
+}
+// ---- your own car limps on: what ends it, and what does not
+{
+  const own = (v, f, r, how) => {
+    const h = whole();
+    let n = 1;
+    while (!bruise(h, v, f, r, how).out && n < 60) (n++, apart(h));
+    return n;
+  };
+  ok(own(60, 1, 0, 'last') === 5, 'at full speed the fifth ends it', own(60, 1, 0, 'last'));
+  ok(own(9, 1, 0, 'last') === 60 && own(9, 0, 1, 'last') === 60, 'light crashes never do');
+  ok(own(60, 1, 0, 'never') === 60, "'never': it limps on for ever");
+  const h = whole();
+  for (let i = 0; i < 20; i++) (sap(h, 'wheels', SPIKES, 'last'), sap(h, 'engine', LOCK, 'last'));
+  ok(!h.out && h.fl === BRINK && h.engine === BRINK && h.pull > 0.4, 'no wheel, spike or lock ends it', JSON.stringify(h));
+}
+// ---- what it feels like
+{
+  const now = { v: 40, steer: 0, brake: 0, load: 1 },
+    drive = (hurt, n = {}, sec = 60, faults, spread) => {
+      const h = Object.assign(whole(), hurt);
+      let miss = 0,
+        slip = 0;
+      for (let i = 0; i < sec * 60; i++) {
+        live(h, 1 / 60, { ...now, ...n }, faults, spread);
+        miss += h.miss;
+        slip += h.slips;
+      }
+      return { h, miss: miss / sec / 60, slip: slip / sec / 60 };
+    },
+    zero = h => !h.slop && !h.off && !h.jerk && !h.swerve && !h.scuff && h.bite === 1 && h.spark === 1 && !h.leak && !h.flat && !h.fade;
+  ok(zero(drive({}, { brake: 1, steer: 1 }).h), 'a whole car: nothing');
+  const all = { engine: 0.6, gearbox: 0.9, brakes: 0.8, steering: 0.9, fl: 0.5, front: 0.7 },
+    a = drive(all),
+    b = drive(all);
+  ok(JSON.stringify(a) === JSON.stringify(b), 'the same drive twice is the same');
+  ok(a.miss > 0.02 && a.miss < 0.25 && a.slip > 0.03 && a.slip < 0.3, `misses ${a.miss.toFixed(3)}, slips ${a.slip.toFixed(3)} of the time`);
+  ok(a.h.engine > 0.6 && a.h.fl > 0.6, 'oil and air go on the way', `${a.h.engine} ${a.h.fl}`);
+  const far = drive(all, {}, 900).h;
+  ok(far.engine === WORSE && far.fl === WORSE && !far.out, 'but not for ever');
+  const still = drive(all, {}, 900, 1, false).h;
+  ok(still.engine === 0.6 && still.fl === 0.5, 'and not when switched off');
+  const none = drive(all, { brake: 1, steer: 0.5 }, 9, 0, false).h;
+  ok(!none.slop && !none.off && !none.jerk && !none.swerve && none.bite === 1 && none.spark === 1, 'faults 0: none is felt');
+  const stop = drive(all, { brake: 1 }, 5).h;
+  ok(stop.fade > 0.9 && stop.bite < 0.65 && stop.swerve < 0, 'brakes get hot and pull to the bad side', `${stop.fade} ${stop.swerve}`);
+  const left = drive(all, { steer: 0.5 }, 1).h;
+  ok(Math.abs(left.slop + 0.09) < 1e-9 && left.off < 0, 'steering: loose, and crooked to the bad side', `${left.slop} ${left.off}`);
+  ok(drive({ brakes: 1 }, { brake: 1 }, 3).h.swerve === 0 && drive({ fl: 0.7, fr: 0.7 }).h.off === 0, 'even damage does not pull');
 }
 // ---- it draws no chance and knows nothing of the game
 const text = readFileSync(new URL('../js/harm.js', import.meta.url), 'utf8');

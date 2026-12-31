@@ -29,6 +29,7 @@ S.run = true;
 C.roam();
 C.E.lesson = () => false;
 C.E.pulled = () => {};
+C.E.towed = o => ((C.towing = false), C.mend(), C.E.pulled(o)); // a wreck counts as caught
 C.E.pop = t => pops.push(t);
 const run = (sec, f) => {
   for (let i = 0; i < sec * 60; i++) {

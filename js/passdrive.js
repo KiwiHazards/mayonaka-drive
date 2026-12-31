@@ -61,7 +61,7 @@ export function passTraffic(camp, dt) {
     b = camp.body,
     face = Math.cos(b.psi) < 0 ? -1 : 1,
     dens = camp.mode === 'show' ? 0 : camp.ev ? (camp.ev.traffic ?? 0.2) : 0.25,
-    max = Math.round(traffic.length * dens);
+    max = Math.round(traffic.length * (camp.house?.busy(dens) ?? dens));
   let n = traffic.filter(t => t.on).length;
   for (const t of traffic) {
     if (!t.on) {

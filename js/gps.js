@@ -5,6 +5,7 @@ import { areas as rumours } from './finds.js';
 import { areas as tips } from './stash.js';
 import { pawNear, onMap as catsOnMap, has as hasCat } from './cats.js';
 import { onMap as hideoutsOnMap } from './hideouts.js';
+import { onMap as baysOnMap, guide as bayGuide } from './bays.js';
 import { ZONES, gates, starsOf, unit } from './zones.js';
 import { createTurn, createMapLine } from './leadline.js';
 import { isFar } from './places.js';
@@ -258,6 +259,15 @@ function lamp(g, x, y, r) {
   bar(0, 0.12, 0.75, '#d8fff4');
   bar(-0.95, 0.8, 0.16, '#2f8f7c');
   bar(0.95, 0.8, 0.16, '#2f8f7c');
+}
+
+/** A repair bay (js/bays.js): a green cross on a dark square */
+function cross(g, x, y, r) {
+  const box = (w, h, c) => ((g.fillStyle = c), g.fillRect(x - w * r, y - h * r, 2 * w * r, 2 * h * r));
+  box(1.1, 1.1, '#0b1a16');
+  box(0.92, 0.92, '#59e0a0');
+  box(0.66, 0.24, '#0b1a16');
+  box(0.24, 0.66, '#0b1a16');
 }
 
 /** Search areas: of rumoured cars and of hidden parts */
@@ -526,7 +536,7 @@ export function createGps(kit) {
     );
   }
   function showCard(car, nav_ = nav, to = target) {
-    if (!car || !nav_) {
+    if (!car || !nav_ || act('blind')) {
       if (!card.hidden) card.hidden = true;
       return;
     }
@@ -954,6 +964,14 @@ export function createGps(kit) {
         at = edge(cx + (dx / d) * W, cy + (dy / d) * W);
       paw(g, at.x, at.y, 6);
     }
+    // a repair bay ahead, while the car needs one: a green cross where it is, or on the rim
+    if (mode === 'roam' && bayGuide.at) {
+      const x = X(bayGuide.at.x, bayGuide.at.y),
+        y = Y(bayGuide.at.x, bayGuide.at.y),
+        d = Math.hypot(x - cx, y - cy),
+        at = d < W / 2 - 14 ? { x, y } : edge(cx + ((x - cx) / d) * W, cy + ((y - cy) / d) * W);
+      cross(g, at.x, at.y, 5.5);
+    }
     // north, on the rim
     const nx = W / 2 - sn * (W / 2 - 7),
       ny = W / 2 - cs * (W / 2 - 7);
@@ -1027,6 +1045,7 @@ export function createGps(kit) {
     return size;
   }
   function cycle() {
+    if (act('blind')) return size;
     sound('move');
     return setSize({ near: 'wide', wide: 'off', off: 'near' }[size]);
   }
@@ -1053,7 +1072,9 @@ export function createGps(kit) {
     follow(dt, car);
     stretch += (stretchAt(car) - stretch) * Math.min(1, dt * 1.5);
     if (!canvas) return;
-    if (canvas.hidden) canvas.hidden = false;
+    const blind = !!act('blind'); // hidden by the house rules
+    if (canvas.hidden !== blind) canvas.hidden = blind;
+    if (blind) return;
     if (size === 'off') return offFace(canvas);
     const [base, fast] = RANGE[size],
       want = (base + fast * clamp(Math.abs(car.v) / 60, 0, 1)) * (1 + (stretch - 1) * 0.6);
@@ -1435,6 +1456,7 @@ export function createGps(kit) {
       g.setLineDash([]);
       g.globalAlpha = 1;
       for (const a of areas(career.state, plan)) softCircle(g, X(a.x), Y(a.y), a.r * z, 1.9, a.rgb);
+      for (const p of baysOnMap()) cross(g, X(p.x), Y(p.y), w < 420 ? 3.5 : 4.5);
       // lucky cats already found
       for (const p of catsOnMap()) if (hasCat(career.state, p.cat.id)) paw(g, X(p.x), Y(p.y), w < 420 ? 4.5 : 5.5);
       // places you have hidden in

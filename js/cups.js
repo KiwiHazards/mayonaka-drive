@@ -1,5 +1,6 @@
 // Night cups: the same five rivals over several rounds, points after each, a cup at the end. Data and rules only, no page (Node too).
 // On the road and in the menus: js/cups-ui.js. Tested by tools/cups.mjs and tools/page/cups.js.
+import { PARTS, whole, health, settle as settleHarm } from './harm.js';
 import { CLASSES, RIVALS, specOf } from './career.js';
 import { cityRun } from './runs.js';
 import { pay as byRules } from './rules.js';
@@ -398,6 +399,44 @@ export function enter(career, id, car, seed) {
   career.state.cup = { id, car, n: 1 + (Math.floor(seed) % 999999), done: [] };
   return { ok: true };
 }
+// ---------------------------------------------------------------- damage stays on the car from round to round
+const TOWED = 0.65; // a wreck is made fit to drive on, no more: no part of it beyond this
+/** What the car of the cup brings home, written into the save: 0 to 100 for each of PARTS. Nothing is kept for a sound car */
+export function keepHarm(state, harm) {
+  if (!state.cup) return;
+  const list = PARTS.map(p => Math.round(Math.min(harm.out ? TOWED : 1, harm[p] || 0) * 100));
+  if (list.some(n => n > 0)) state.cup.harm = list;
+  else delete state.cup.harm;
+}
+/** The same back into a car's `harm`, at the start of a round */
+export function giveHarm(state, harm) {
+  whole(harm);
+  state.cup?.harm?.forEach((n, i) => (harm[PARTS[i]] = n / 100));
+  harm.out = health(harm) <= 0;
+  return settleHarm(harm);
+}
+const DEAR = { engine: 1, frame: 1, gearbox: 0.5, cooler: 0.35, brakes: 0.35, steering: 0.35, fl: 0.35, fr: 0.35, rl: 0.35, rr: 0.35 };
+/** The cup's mechanics: [{ part, n: 0 to 1, cost }], what matters most first. The price goes with the prize of the cup */
+export function bill(state) {
+  const s = state.cup;
+  if (!s?.harm) return [];
+  return PARTS.map((part, i) => ({ part, n: s.harm[i] / 100 }))
+    .filter(x => x.n > 0)
+    .map(x => ({ ...x, cost: Math.max(1000, Math.round((CUP[s.id].pay[0] * 0.07 * x.n * (DEAR[x.part] || 0.15)) / 1000) * 1000) }))
+    .sort((a, b) => b.cost - a.cost);
+}
+/** Pay for one part, or for all of them */
+export function repair(career, part) {
+  const st = career.state,
+    list = bill(st).filter(x => !part || x.part === part),
+    cost = list.reduce((a, x) => a + x.cost, 0);
+  if (!list.length) return { ok: false, why: 'Nothing to repair' };
+  if (st.cup.live) return { ok: false, why: 'Not during a round' };
+  if (!career.pay(cost)) return { ok: false, why: 'Not enough money' };
+  for (const x of list) st.cup.harm[PARTS.indexOf(x.part)] = 0;
+  if (!st.cup.harm.some(n => n > 0)) delete st.cup.harm;
+  return { ok: true, cost };
+}
 export function giveUp(state) {
   delete state.cup;
 }
@@ -454,6 +493,13 @@ export function cleanCup(d, cars) {
     done.push(o);
   }
   const out = { id: d.id, car: d.car, n: Number.isInteger(d.n) && d.n > 0 && d.n < 1e6 ? d.n : 1, done };
+  if (
+    Array.isArray(d.harm) &&
+    d.harm.length === PARTS.length &&
+    d.harm.every(n => Number.isInteger(n) && n >= 0 && n <= 100) &&
+    d.harm.some(n => n)
+  )
+    out.harm = [...d.harm];
   if (d.live && d.left) Object.assign(out, { live: 1, left: 1 }); // closed in the middle of a round: career.js settles it at once
   return out;
 }

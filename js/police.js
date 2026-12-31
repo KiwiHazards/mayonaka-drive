@@ -374,7 +374,7 @@ export class Police {
       // nobody about: next to nothing to do
       if (!this.due) return;
       this.reported(dt);
-      if ((this.wait -= dt) > 0) return;
+      if ((this.wait -= dt * camp.house.law[2]) > 0) return;
       this.wait = 1.5; // no room just here: try again in a moment
       this.sendPatrol();
       return;
@@ -782,7 +782,8 @@ export class Police {
       (this.fitted('plate') ? 0.66 : 1) *
       (this.camp.ev?.waves ? 0.7 : 1) *
       (this.camp.blackout.dark > 0.5 ? 1.7 : 1) *
-      this.camp.tools.sight
+      this.camp.tools.sight *
+      this.camp.house.law[1]
     );
   }
   /** They drive on to where you were last seen, and look about there */
@@ -809,7 +810,7 @@ export class Police {
     list.sort((p, q) => p.h.gap - (p.role === 0 ? 8 : 0) - (q.h.gap - (q.role === 0 ? 8 : 0)));
     const held = b.speed < 7;
     const down = town(this.camp.E.S.di) === DOWN,
-      top = HEAT[this.heat].top[down ? 0 : 1];
+      top = HEAT[this.heat].top[down ? 0 : 1] * this.camp.house.law[0];
     list.forEach((u, i) => {
       u.h.far = down ? 115 : 180;
       if (u.fooled > 0) {
@@ -981,7 +982,12 @@ export class Police {
     camp.save();
     this.quiet(BEAT.won);
   }
-  caught() {
+  /** Your car is a wreck and they are there: the fine, and no more. For `tow` in js/campaign.js */
+  wrecked() {
+    return this.caught(true);
+  }
+  caught(wreck) {
+    if (!wreck && !this.camp.ev && this.camp.harm.out) return this.camp.tow(); // it would not have rolled much further
     const { camp } = this,
       { P } = camp.E,
       st = camp.career.state,
@@ -997,11 +1003,13 @@ export class Police {
       fine = Math.floor((clamp(st.cash * SHARE, 0, HEAT[heat].fine) * more) / 1000) * 1000;
     st.cash = max(0, st.cash - fine);
     camp.dropSkill();
-    camp.mend(); // the fine pays for the car too: nobody starts the next chase in a wreck
+    if (!wreck) camp.mend(); // the fine pays for the car too: nobody starts the next chase in a wreck
     this.wire.finish('caught', heat, fine);
     camp.save();
     this.quiet(BEAT.lost);
-    camp.E.pulled?.({ fine, heat, hot: more > 1, report: camp.chase?.last });
+    const o = { fine, heat, hot: more > 1, report: camp.chase?.last };
+    if (wreck) return o;
+    camp.E.pulled?.(o);
   }
 
   // ---------- the "Shake them" events ----------
@@ -1049,7 +1057,7 @@ export class Police {
     const n = this.camp.ev?.waves,
       group = n ? `Group ${this.wave} of ${n}` : '',
       door = this.state === 'chase' && this.camp.hideouts.siegeLeft,
-      tip = this.camp.hideouts.hint(); // about a hiding place
+      tip = this.camp.hideouts.hint() || this.camp.bays.hint(); // about a hiding place, or somebody who can repair the car
     if (this.state === 'warn') {
       o.state = 'warn';
       o.text = 'Slow down';

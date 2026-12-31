@@ -39,6 +39,8 @@ import * as legend from './legend.js';
 import * as myths from './myths.js';
 import * as lot from './lot.js';
 import * as rules from './rules.js';
+import * as guard from './guard.js';
+import * as repairs from './mechanic.js';
 
 export const CAR_STATS = lot.firstStats(); // each car's row is in its own file (js/cars, read by js/carlist.js)
 export const CAR_IDS = Object.keys(CAR_STATS);
@@ -3679,6 +3681,10 @@ export class Career {
       if (fit) s.cars[id].gauge = fit;
       const mods = hot.cleanMods(obj(c).mods, s);
       if (mods.length) s.cars[id].mods = mods;
+      const tough = guard.cleanGuard(obj(c).guard); // tougher parts, only once bought
+      if (tough) s.cars[id].guard = tough;
+      const hurt = repairs.cleanHarm(obj(c).harm); // damage from free roam, until the mechanic has put it right
+      if (hurt) s.cars[id].harm = hurt;
       if (obj(c).snow === 1) s.cars[id].snow = 1; // snow tyres, only once bought
       if (obj(c).snow === 1 && obj(c).snowOff === 1) s.cars[id].snowOff = 1; // and only while they are taken off
       const tale = history.clean(obj(c).tale); // what has happened to it: kept only once there is something
@@ -3802,7 +3808,26 @@ export class Career {
   /** What the dealer gives for a car you own (js/sell.js) */
   salePrice(id) {
     const c = this.state.cars[id];
-    return c ? sale.salePrice(id, ownedParts(c), CAR_STATS, carValue) : 0;
+    return c
+      ? sale.salePrice(id, ownedParts(c), CAR_STATS, carValue) +
+          Math.round((guard.value(c, CAR_STATS[id].price) * sale.SHARE) / 1000) * 1000 -
+          Math.ceil(repairs.total(this.bill(id)) / 1000) * 1000 // the buyer sees the dents
+      : 0;
+  }
+  /** What the mechanic would do to a car, and for how much (js/mechanic.js) */
+  bill(id) {
+    return repairs.bill(this.state.cars[id], CAR_STATS[id]?.price || CAR_STATS[CAR_STATS[id]?.model]?.price);
+  }
+  /** Pay for the repair of these parts */
+  fixParts(id, parts) {
+    const list = this.bill(id).filter(x => parts.includes(x.part));
+    if (!list.length) return fail('Nothing to repair');
+    if (!this.pay(repairs.total(list))) return fail('Not enough money');
+    repairs.mended(
+      this.state.cars[id],
+      list.map(x => x.part),
+    );
+    return { ok: true };
   }
   canSell(id) {
     return sale.canSell(this.state, id, CAR_STATS);
@@ -3840,6 +3865,9 @@ export class Career {
       history.add(got, car, 'z');
     }
     return r;
+  }
+  wearCost(id) {
+    return history.repairCost(this.state.cars[id]);
   }
   /** The garage puts a car's wear right. It changes nothing but how it looks, and goes in its book */
   repair(id) {
@@ -3994,6 +4022,28 @@ export class Career {
     for (const k in LOOK_COST) if (c.look[k] && !c.owned.includes(k + c.look[k])) c.owned.push(k + c.look[k]);
     return { ok: true };
   }
+  /** Tougher parts (js/guard.js): bought level by level, then fitted and taken off for nothing */
+  guardCost(id, g) {
+    const n = guard.owned(this.state.cars[id], g) + 1;
+    return n > 2 ? null : guard.priceOf(g, n, CAR_STATS[id].price);
+  }
+  buyGuard(id, g) {
+    const c = this.state.cars[id];
+    if (!c) return fail('You do not own it');
+    if (!guard.GUARDS[g]) return fail('No such part');
+    const cost = this.guardCost(id, g);
+    if (cost == null) return fail('Already yours');
+    if (!this.pay(cost)) return fail('Not enough money');
+    const n = guard.owned(c, g) + 1;
+    (c.guard ||= {})[g] = { own: n, on: n };
+    return { ok: true };
+  }
+  fitGuard(id, g, n) {
+    const c = this.state.cars[id];
+    if (!guard.GUARDS[g] || !Number.isInteger(n) || n < 0 || n > guard.owned(c, g)) return fail('Buy it first');
+    if (c.guard?.[g]) c.guard[g].on = n;
+    return { ok: true };
+  }
   /** Snow tyres go with one car: they change nothing off the snow */
   buySnow(id) {
     if (!this.owns(id)) return fail('You do not own it');
@@ -4042,7 +4092,9 @@ export class Career {
   }
   /** The car as driven: parts and setup. Class rating and par times use specOf, which knows nothing of setups. */
   spec(id = this.state.current) {
-    return hot.withMods(sheet.apply(id, specOf(id, this.state.cars[id]?.parts), this.state.cars[id]?.setup), this.mods(id));
+    const s = hot.withMods(sheet.apply(id, specOf(id, this.state.cars[id]?.parts), this.state.cars[id]?.setup), this.mods(id)),
+      kg = guard.weight(this.state.cars[id]); // tougher parts (js/guard.js) are carried along
+    return kg ? { ...s, mass: s.mass + kg } : s;
   }
   /** Every slider's value for a car */
   setup(id = this.state.current) {

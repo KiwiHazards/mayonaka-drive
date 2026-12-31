@@ -106,6 +106,12 @@ if (part === 'rules') {
   ok(!dares.now && line().hidden, 'the police end it');
   C.police.state = 'calm';
   dares.force({ k: 'near' });
+  C.harm.out = 'engine';
+  step(0.1);
+  ok(!dares.now && line().hidden, 'so does a wreck, while the truck is on its way');
+  C.harm.out = null;
+  C.towing = false;
+  dares.force({ k: 'near' });
   C.put(1, 1000, -2.1, 20);
   ok(!dares.now, 'so does travel');
   dares.force({ k: 'near' });

@@ -8,6 +8,7 @@ import { canvas } from './pixels.js';
 import { cupFace } from './cup-faces.js';
 import { Mesher } from './kit.js';
 import { RACE, pay as byRules } from './rules.js';
+import { NAMES } from './harm.js';
 
 const { CUP, CUPS, PLACES } = K,
   yen = n => '¥' + Math.round(n).toLocaleString('en-US'),
@@ -51,6 +52,7 @@ export class CupRun {
     C.career.select(s.car);
     this.out = null;
     C.start(K.raceFor(this.state));
+    if (C.damageMode === 'full') K.giveHarm(this.state, C.harm); // what the last round left on the car
     this.running = { n: s.n, round: s.done.length + 1 };
     C.save();
     return true;
@@ -72,10 +74,14 @@ export class CupRun {
   mark(leaving) {
     const s = this.now;
     if (!s?.live) return;
-    if (leaving) s.left = 1;
+    if (leaving) (this.wear(), (s.left = 1));
     else delete s.left;
     this.C.save();
     this.C.E.flush?.();
+  }
+  /** The damage of this round stays on the car until somebody is paid for it */
+  wear() {
+    if (this.C.damageMode === 'full') K.keepHarm(this.state, this.C.harm);
   }
   /** Who finished where, 0 is you */
   order(ok) {
@@ -93,6 +99,7 @@ export class CupRun {
       ev = this.C.ev;
     if (!s) return (this.out = null);
     const order = this.order(ok);
+    this.wear();
     this.running = null;
     this.out = K.settle(this.state, order, this.C.career.payPct(RACE));
     if (ev.times && ok) this.out.time = this.C.time;
@@ -106,6 +113,7 @@ export class CupRun {
     this.running = null;
     if (!s) return;
     if (!s.live) return this.C.E.pop('Round not started. Nothing lost.', 'warn');
+    this.wear();
     const out = K.settle(this.state, null, this.C.career.payPct(RACE));
     this.C.save();
     this.C.E.pop(`You left round ${out.round}. No points.`, 'bad');
@@ -470,6 +478,55 @@ function nextButton({ career, button, act, sound, close }, props = {}) {
     { class: 'cm-primary', 'data-k': 'cup-next', 'aria-disabled': why ? 'true' : null, why, ...props },
   );
 }
+/** What the last rounds left on the car, and the mechanics' prices. One press asks, the second pays */
+function repairs(kit) {
+  const { career, button, h, act, sound, say, pop, save, render } = kit,
+    list = act('cupHarm') ? K.bill(career.state) : [];
+  if (!list.length) return null;
+  const all = list.reduce((a, x) => a + x.cost, 0),
+    pick = (key, part, words, cost) => {
+      const short = career.state.cash < cost,
+        on = armed === key;
+      return button(
+        on ? `Pay ${yen(cost)}` : `${words}: ${yen(cost)}`,
+        () => {
+          if (!on) {
+            armed = key;
+            sound('ok');
+            say(`${words} for ${yen(cost)}?`);
+            return render();
+          }
+          armed = '';
+          const r = K.repair(career, part);
+          if (!r.ok) return (sound('deny'), pop(r.why, 'warn'));
+          save();
+          sound('buy');
+          say('Repaired');
+          render();
+        },
+        { 'data-k': key, class: on ? 'cm-primary' : '', 'aria-disabled': short ? 'true' : null, why: 'Not enough money' },
+      );
+    };
+  return h(
+    'div',
+    { class: 'cup-harm' },
+    h('b', {}, 'Damage on the car ', jp(h, '修理')),
+    h('p', {
+      text:
+        list
+          .slice(0, 5)
+          .map(x => `${NAMES[x.part][0]} ${Math.round(x.n * 100)}%`)
+          .join(', ') + (list.length > 5 ? ' and more' : ''),
+    }),
+    h('small', { text: 'It stays on for the next round unless you pay the cup’s mechanics.' }),
+    h(
+      'div',
+      { class: 'cm-actions' },
+      pick('cup-fix', null, 'Repair everything', all),
+      list.length > 1 ? pick('cup-fix1', list[0].part, `Only the ${NAMES[list[0].part][0].toLowerCase()}`, list[0].cost) : null,
+    ),
+  );
+}
 let armed = ''; // which button waits for its second press
 export const cupCalm = () => (armed = '');
 export function cupScreen(kit) {
@@ -544,6 +601,7 @@ export function cupScreen(kit) {
               class: 'cm-note',
               text: `Your car for this cup: ${CAR_STATS[s.car].name}. Parts and setup may change between rounds.`,
             }),
+            repairs(kit),
             nextButton(kit),
             twice('cup-drop', 'Give up this cup', 'Press again to give it up', () => {
               K.giveUp(st);
@@ -638,6 +696,7 @@ export function cupResult(r, kit) {
           )
         : h('div', { class: 'cm-result cup-now' }, h('div', {}, h('strong', { text: how }), h('span', { text: under }))),
       standings(h, cup, r.done, true),
+      more ? repairs(kit) : null,
       r.end ? null : quote(h, K.says(cup, r.done, r.n)),
     ],
     more

@@ -175,7 +175,7 @@ const BODY = {
     ang: ['psi'],
     num: (
       'r steer gear rpm boost shift shifted ax slip lock beta burning leans rest thr clutchHeld kick ramped lockLeft loose way held ' +
-      'ease lit slipF slipR braking nitro flat'
+      'ease lit slipF slipR braking nitro flat skid'
     ).split(' '),
     bool: ['dry', 'rev', 'lockOut'],
   },

@@ -3,6 +3,7 @@ import { LESSON } from './gutter.js';
 import { SNOW_TYRES } from './seasons.js';
 import { eventFor, nameOf } from './keys.js';
 import { keysScreen } from './keys-ui.js';
+import { damageScreen } from './damagelook-ui.js';
 import { rulesScreen, rateRow, rateResult } from './rules-ui.js';
 import { pay as byRules, seal } from './rules.js';
 import { createTrainHud } from './train.js';
@@ -24,6 +25,7 @@ import { stampsScreen, stampsMove, stampsLeap, stampsShut, count as stampCount }
 import { garageStory, bookStory } from './history-ui.js';
 import { dynoScreen, dynoOpen, dynoForget, dynoRevs } from './dyno-ui.js';
 import { offers, fit as fitSet, complete } from './upgrades.js';
+import { stages, setFor, wear as wearSet } from './classfit.js';
 import { nightlyScreen, nightlyCount, nightlyDue } from './nightly-ui.js';
 import { liveryScreen } from './livery-ui.js';
 import * as notes from './notes.js';
@@ -36,6 +38,8 @@ import { taxiRecords } from './taxi-ui.js';
 import { chaseFacts, chaseRecords } from './chase-ui.js';
 import { LOT_IDS, LOT_FROM, LOT_SAYS } from './lot.js';
 import { grouped } from './dealer.js';
+import * as repairs from './mechanic.js';
+import { GUARDS, GUARD_IDS, owned as guardOwned, fitted as guardOn, facts as guardFacts } from './guard.js';
 import { zoneRecords } from './zones-world.js';
 import { schoolPause, schoolRecords, schoolResult, schoolScreen } from './school-ui.js';
 import { isPrize, paintsOf } from './school.js';
@@ -270,9 +274,22 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     );
   const go = (screen, arg) => {
     if (
-      ['garage', 'dealer', 'bar', 'setup', 'tune', 'look', 'gauges', 'gps', 'mods', 'livery', 'legends', 'dyno', 'force'].includes(
-        screen,
-      ) &&
+      [
+        'garage',
+        'dealer',
+        'bar',
+        'setup',
+        'tune',
+        'look',
+        'gauges',
+        'gps',
+        'mods',
+        'livery',
+        'legends',
+        'dyno',
+        'force',
+        'mechanic',
+      ].includes(screen) &&
       act('chased')
     ) {
       sound('deny');
@@ -327,6 +344,13 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       () => buy(SNOW_TYRES.name, SNOW_TYRES.price, () => attempt(career.buySnow(k), SNOW_TYRES.name + ' fitted'), { key: 'snow' }),
       { 'data-k': 'snow', ...(short ? { 'aria-disabled': 'true', why: 'Not enough money' } : {}) },
     );
+  };
+  /** The mechanic, from the garage: how much is to be done to a car */
+  const mechanicButton = k => {
+    const list = career.bill(k);
+    return button(list.length ? `Repairs ${yen(repairs.total(list))}` : 'Repairs', () => ((sel.fix = null), go('mechanic', k)), {
+      'data-k': 'mechanic',
+    });
   };
   /** Selling a car from the garage (js/sell.js): asked twice, as anything paid for is */
   const sellButton = k => {
@@ -660,7 +684,8 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
         { back: false, money: false },
       ),
     keys: () => keysScreen({ panel, button, h, sound, say, render }),
-    rules: () => rulesScreen({ panel, button, h, sound, say, pop, render, house: act('house') }),
+    damage: () => damageScreen({ panel, button, h, sound, say, render, id: car() }),
+    rules: () => rulesScreen({ panel, button, h, sound, say, pop, render, focusNext: k => (lastFocus = k), house: act('house') }),
     settings() {
       return panel('side', 'Settings', '設定', [
         settingsSlot,
@@ -714,6 +739,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
                           }),
                       button('Tune', () => go('tune', k), { 'data-k': 'tune', class: k === car() ? 'cm-primary' : '' }),
                       button('Setup', () => go('setup', k), { 'data-k': 'setup' }),
+                      mechanicButton(k),
                       button('Look', () => go('look', k), { 'data-k': 'look' }),
                       button('Gauges', () => ((sel.gauge = null), go('gauges', k)), { 'data-k': 'gauges' }),
                       button('GPS', () => ((sel.gps = null), go('gps', k)), { 'data-k': 'gps' }),
@@ -891,6 +917,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       if (asked?.kind === 'next') preview(id, null, asked.parts, pick1.part, pick1.to);
       else if (asked) preview(id, null, asked.parts);
       else if (swap) preview(id, null, { ...career.state.cars[id].parts, swap: 1 }, 'engine', X_LEVEL);
+      else if (GUARDS[open]) preview(id);
       else show(at);
       const pick = n => {
         sel.level = { key: id + open, n };
@@ -909,6 +936,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
           ? h('p', { class: 'cm-tokens' }, h('i', {}), `Prototype tokens: ${career.tokens}`)
           : null,
         quickUpgrades(id, quick, asked),
+        quickDowngrade(id),
         PART_IDS.map(p => {
           const now = career.level(id, p),
             have = career.ownedLevel(id, p),
@@ -1018,6 +1046,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
           );
         }),
         swapRow(id, swap),
+        guardRows(id, open),
       ];
       return panel('side', 'Tune', '整備', body, payBar());
     },
@@ -1390,7 +1419,9 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     event(id) {
       const e = eventById(id),
         st = career.status(id),
-        can = career.eligible(id);
+        can = career.eligible(id),
+        own = career.state.current,
+        lower = st.status !== 'locked' && !can.ok && (!e.only || e.only === own) ? setFor(career, own, e.cls) : null; // too strong: older parts will do
       return panel(
         'card',
         e.name,
@@ -1406,6 +1437,16 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
             },
             { class: 'cm-primary', 'data-k': 'start', 'data-first': true, 'aria-disabled': can.ok ? null : 'true', why: can.why },
           ),
+          lower
+            ? button(
+                `Fit class ${lower.cls} setup: free`,
+                () => {
+                  lastFocus = 'start';
+                  attempt(wearSet(career, own, lower), `Strongest class ${lower.cls} setup fitted`);
+                },
+                { 'data-k': 'lower' },
+              )
+            : null,
           !can.ok && st.status !== 'locked' ? button('Garage', () => go('garage'), { 'data-k': 'garage' }) : null,
           button('Not now', () => back(), { 'data-k': 'no' }),
         ],
@@ -1559,6 +1600,125 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       );
     },
     /** Stopped by the police: {fine, heat} */
+    /** The mechanic: every damaged part a row with its price, working parts first, then the bodywork */
+    mechanic(id) {
+      const list = career.bill(id),
+        open = list.find(x => x.part === sel.fix)?.part || list[0]?.part,
+        fix = (what, parts, cost, key) =>
+          button(`${what} ${yen(cost)}`, () => buy(what, cost, () => attempt(career.fixParts(id, parts), 'Repaired'), { key }), {
+            'data-k': key,
+            class: key === 'fixall' ? 'cm-primary' : '',
+            ...(career.state.cash < cost ? { 'aria-disabled': 'true', why: 'Not enough money' } : {}),
+          }),
+        group = (title, jp, rows) =>
+          rows.length
+            ? [
+                h('div', { class: 'cm-sub' }, h('span', {}, title + ' ', h('small', { lang: 'ja', text: jp }))),
+                rows.map(x =>
+                  row(
+                    'fix-' + x.part,
+                    x.part === open,
+                    () => ((sel.fix = x.part), render()),
+                    repairs.nameOf(x.part)[0],
+                    yen(x.cost),
+                    h('small', { text: x.n + '% damage' }),
+                    () => [
+                      h('p', { text: repairs.says(x) }),
+                      h('div', { class: 'cm-actions' }, fix('Repair', [x.part], x.cost, 'fix-' + x.part)),
+                    ],
+                  ),
+                ),
+              ]
+            : null,
+        body = list.filter(x => x.body),
+        work = list.filter(x => !x.body),
+        ids = l => l.map(x => x.part),
+        old = career.wearCost(id), // chips, scratches and odd panels from its years on the road (js/history.js)
+        worn = old
+          ? [
+              h('div', { class: 'cm-sub' }, h('span', {}, 'Wear ', h('small', { lang: 'ja', text: '小傷' }))),
+              h('p', { class: 'cm-note', text: 'Chips, scratches and odd panels. Looks only.' }),
+              h(
+                'div',
+                { class: 'cm-actions' },
+                button(
+                  'Touch up ' + yen(old),
+                  () => buy('Touch up', old, () => attempt(career.repair(id), 'Touched up'), { key: 'fixwear' }),
+                  {
+                    'data-k': 'fixwear',
+                    ...(career.state.cash < old ? { 'aria-disabled': 'true', why: 'Not enough money' } : {}),
+                  },
+                ),
+              ),
+            ]
+          : null;
+      preview(id);
+      return panel(
+        'side',
+        'Mechanic',
+        '修理',
+        list.length
+          ? [
+              h('p', { class: 'cm-note', text: `${carName(id)}. Pay for one part or for all of it.` }),
+              h(
+                'div',
+                { class: 'cm-actions' },
+                fix('Repair everything', ids(list), repairs.total(list), 'fixall'),
+                work.length && body.length ? fix('Working parts', ids(work), repairs.total(work), 'fixwork') : null,
+                work.length && body.length ? fix('Bodywork', ids(body), repairs.total(body), 'fixbody') : null,
+              ),
+              group('Working parts', '機関', work),
+              group('Bodywork', '外装', body),
+              worn,
+            ]
+          : [h('p', { class: 'cm-note', text: `${carName(id)} has ${worn ? 'no damage' : 'nothing to repair'}.` }), worn],
+        payBar(),
+      );
+    },
+    /** Wrecked in free roam: the truck has brought the car in */
+    towed({ shop, fee, fine, report }) {
+      const cost = repairs.total(career.bill(car()));
+      return panel(
+        'card',
+        'Wrecked',
+        '大破',
+        [
+          h('p', { text: `A truck brought your car to ${shop.name}. It runs again, just about.` }),
+          fine != null ? h('p', { text: 'The police were there before the truck.' }) : null,
+          h(
+            'dl',
+            { class: 'cm-facts' },
+            h('div', { class: 'cm-money' }, h('dt', { text: 'Tow truck' }), h('dd', { text: yen(fee) })),
+            fine != null ? h('div', { class: 'cm-money' }, h('dt', { text: 'Fine' }), h('dd', { text: yen(fine) })) : null,
+            h('div', {}, h('dt', { text: 'Full repair' }), h('dd', { text: yen(cost) })),
+            h('div', {}, h('dt', { text: 'You have' }), h('dd', { text: yen(career.state.cash) })),
+          ),
+          report ? chaseFacts(report, report.best, true) : null,
+        ],
+        [
+          button(
+            'To the mechanic',
+            () => {
+              sel.garage = car();
+              sel.fix = null;
+              stack = [{ screen: 'garage' }];
+              go('mechanic', car());
+            },
+            { class: 'cm-primary', 'data-k': 'mechanic', 'data-first': true },
+          ),
+          button(
+            'Back to the road',
+            () => {
+              sound('ok');
+              close();
+              act('resume');
+            },
+            { 'data-k': 'road' },
+          ),
+        ],
+        { back: false, money: false },
+      );
+    },
     pulled({ fine, heat, hot, report }) {
       return panel(
         'card',
@@ -1884,6 +2044,39 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       }),
     );
   }
+  // ------------------------------------------------------------ quick downgrade (js/classfit.js)
+  /** One button per class the car can be in: the strongest set for it from parts already bought, on at once and for nothing */
+  function quickDowngrade(id) {
+    const list = stages(career, id);
+    if (!list.length || (list.length === 1 && list[0].fitted)) return null;
+    return h(
+      'div',
+      { class: 'cm-quick', role: 'group', 'aria-label': 'Quick downgrade' },
+      h('p', { class: 'cm-quick-head' }, 'Quick downgrade', h('small', { lang: 'ja', text: 'クラス別' })),
+      h(
+        'div',
+        { class: 'cm-stages' },
+        list.map(x => {
+          const n = x.changes.length;
+          return button(
+            [badge(x.rating), h('small', { text: x.fitted ? 'Fitted' : `${n} change${n === 1 ? '' : 's'}` })],
+            () => {
+              settle();
+              sel.level = null;
+              if (x.fitted) return say(`The class ${x.cls} setup is fitted already`);
+              attempt(wearSet(career, id, x), `Strongest class ${x.cls} setup fitted`);
+            },
+            {
+              'data-k': 'st-' + x.cls,
+              'aria-pressed': String(x.fitted),
+              'aria-label': `Strongest class ${x.cls} setup, ${x.rating.pi}: ${x.fitted ? 'fitted' : n + ' parts change'}`,
+            },
+          );
+        }),
+      ),
+      h('p', { class: 'cm-note', text: 'The strongest setup for each class, from parts you own. Free, both ways.' }),
+    );
+  }
   // ------------------------------------------------------------ class X (js/proto.js)
   const levelName = n => (n >= X_LEVEL ? 'X' : String(n));
   /** How many tokens there are, and where more come from */
@@ -1944,6 +2137,66 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       events: EVENTS,
     },
   });
+  /** Tougher parts (js/guard.js): they protect, weigh something, and leave the class alone */
+  function guardRows(id, open) {
+    const c = career.state.cars[id];
+    return [
+      h('div', { class: 'cm-sub' }, h('span', {}, 'Tougher parts ', h('small', { lang: 'ja', text: '補強' }))),
+      GUARD_IDS.map(g => {
+        const G = GUARDS[g],
+          own = guardOwned(c, g),
+          on = guardOn(c, g),
+          cost = career.guardCost(id, g);
+        return row(
+          g,
+          open === g,
+          () => {
+            sel.part = g;
+            sel.level = null;
+            settle();
+            render();
+          },
+          G.name,
+          own ? G.levels[on] : 'From ' + yen(cost),
+          h(
+            'span',
+            { class: 'cm-pips', role: 'img', 'aria-label': `Level ${on} of 2` },
+            [0, 1].map(i => h('i', { class: i < on ? 'on' : i < own ? 'had' : '' })),
+          ),
+          () => [
+            h('p', { text: G.text }),
+            h(
+              'div',
+              { class: 'cm-levels', role: 'group', 'aria-label': G.name + ' levels' },
+              G.levels.map((name, n) => {
+                const next = n === own + 1,
+                  short = next && career.state.cash < cost;
+                return button(
+                  [
+                    h('span', {}, name, h('small', { text: ' ' + guardFacts(g, n) })),
+                    h('small', { text: n === on ? 'Fitted' : n <= own ? 'Yours' : next ? yen(cost) : `After level ${n - 1}` }),
+                  ],
+                  () => {
+                    if (n === on) return sound('ok');
+                    if (n <= own) return (settle(), attempt(career.fitGuard(id, g, n), n ? name + ' fitted' : G.name + ' taken out'));
+                    buy(name, cost, () => attempt(career.buyGuard(id, g), name + ' fitted'), { key: 'level' + n });
+                  },
+                  {
+                    'data-k': 'level' + n,
+                    'aria-pressed': String(n === on),
+                    class: n === on ? 'fitted' : '',
+                    'aria-disabled': n > own + 1 || short ? 'true' : null,
+                    why: n > own + 1 ? `Buy level ${n - 1} first` : 'Not enough money',
+                  },
+                );
+              }),
+            ),
+            h('p', { class: 'cm-note', text: 'They do not change your class. The weight slows you a little. Taking them out is free.' }),
+          ],
+        );
+      }),
+    ];
+  }
   function swapRow(id, open) {
     const x = swapOf(id),
       own = career.ownedLevel(id, 'swap'),
@@ -2370,6 +2623,8 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
         'legends',
         'dyno',
         'force',
+        'mechanic',
+        'towed',
       ].includes(screen)
     )
       endPreview();
@@ -2475,6 +2730,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       force: 'force',
       dealer: 'dealer',
       dyno: 'dyno',
+      mechanic: 'mechanic',
       records: 'records',
       stamps: 'stamps',
       book: 'book',
@@ -2485,6 +2741,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       settings: 'settings',
       rules: 'rules',
       keys: 'keys',
+      damage: 'damage',
       styles: 'styles',
       event: 'start',
       meetlook: 'look',

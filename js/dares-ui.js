@@ -111,6 +111,8 @@ export function createDares(E, camp) {
     on &&
     (!E.dev || test) &&
     camp.idle &&
+    !camp.harm.out && // wrecked: the truck is on its way
+    !camp.towing &&
     E.S.di !== GARAGE &&
     !camp.ramps.on &&
     !E.lesson?.() &&
