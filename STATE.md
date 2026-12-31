@@ -177,6 +177,17 @@ The owner's word: "yes do 1-4 n 6 n 7. add more advanced damage". This is the ru
 - **Not checked by anyone:** whether upgrading this fast makes the first chapters too easy: money lasts as long as before, but goes to
   the parts that count.
 
+## Quick downgrade in the garage
+- Under "Quick upgrade" on the Tune screen, "Quick downgrade" (クラス別), js/classfit.js: a button for each class the car can be in, with
+  the rating it leads to and how many parts change. One press fits the strongest set for that class from parts already bought. Free, and
+  every part stays with the car. The highest class is simply everything there is.
+- The card of an event that wants a weaker car has "Fit class C setup: free" beside Start, so nobody has to go to the garage for it.
+- "Strongest" is measured, not read off the badge: the time for a lap of the loop and ten blocks of streets with gear changes, turbo lag,
+  nitro, hidden parts and the weight of tougher parts. Tougher parts stay on. Setup sliders are not counted. Nothing for the three cars nobody sells.
+- **Measured:** 6 random garages for every car: always the class it says, nothing paid or lost; 12 garages against every set there is: the best one
+  each time. 36 ms on average for a new garage, 94 at most, then remembered. By keyboard at 1280x720, by touch at 390x844 and 844x390.
+- **Not checked by anyone:** how the sets feel, and whether the balance between loop and streets is right for the pass.
+
 ## Asakusa and the river (task 45, part F)
 - Asakusa (浅草, `di` 13, road `asakusa`, js/asakusa.js) is 5.4 km of old low town, campaign only: Mukojima, lanes 5 m wide each way
   between small houses with a public bath and a corner shrine, the avenue, a red gate with its great lantern, the street of closed
