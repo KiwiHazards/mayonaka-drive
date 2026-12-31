@@ -23,6 +23,7 @@ import buildPass from './districts/pass.js';
 import { garageSteps } from './districts/garage.js';
 import { AT as MOUTH } from './garageroad.js';
 import { SHOPS, CAR_STATS, Career } from './career.js';
+import { where as nightOf } from './again.js';
 import { digits } from './myths.js';
 import { BAR } from './story.js';
 import { createSaves } from './saves.js';
@@ -1213,6 +1214,7 @@ function makeCampaign(saved) {
           camp.start(ev);
         }),
       saveNow: () => camp.save(),
+      takeSave: o => loadSave(o), // a copy kept by js/again-ui.js
       cupOn: () => (camp.cup.on ? { live: camp.cup.live } : null),
       cupHarm: () => camp.damageMode === 'full', // does damage stay on the car of a cup?
       cupBusy: () => (camp.slips.on ? 'Finish the pink slip race first' : camp.battle.on ? 'Finish the battle first' : null),
@@ -2375,7 +2377,9 @@ const whose = () => {
     s = c.state;
   if (!s.current) return '';
   const r = c.rating();
-  return [saves.name, 'Chapter ' + c.chapter(), `${CAR_STATS[s.current].name} ${r.class} ${digits(r.pi)}`].filter(Boolean).join(' · ');
+  return [saves.name, 'Chapter ' + nightOf(s, c.storyChapter()), `${CAR_STATS[s.current].name} ${r.class} ${digits(r.pi)}`]
+    .filter(Boolean)
+    .join(' · ');
 };
 // the start screen opens into the campaign under its flash
 addEventListener('intro-go', () => {
