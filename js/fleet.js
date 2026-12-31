@@ -2237,6 +2237,12 @@ function wheelMesh(style, coarse, own) {
   }
   return [m.build(), b.build()];
 }
+/** One wheel by the name of its style, outer face to +x, for a tyre of .31 m: for the police cars (js/squad-dress.js) */
+export function wheelShape(style) {
+  const [whole, blur] = wheelMesh(style, false);
+  blur.dispose();
+  return whole;
+}
 const wheelGeo = (id, i, coarse) => {
   const style = i === 1 ? 'five' : i === 2 ? 'deep' : id === 'royale' ? 'royale' : specOf(id).stock,
     own = ownOf(id)?.wheels?.[style] ? ownOf(id) : null; // a wheel of the car's own (js/cars)

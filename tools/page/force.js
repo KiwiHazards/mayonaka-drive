@@ -174,6 +174,8 @@ if (part === 'tools') {
   await wait(500);
   ok('the police garage', M.screen === 'force');
   await photo('garage');
+  $('tab-work').click();
+  $('up-engine').click();
   $('buy-engine').click();
   await wait(500);
   ok('it asks first', C.career.state.cash === 5e6 && $('pay'));

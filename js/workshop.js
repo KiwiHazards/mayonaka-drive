@@ -85,11 +85,24 @@ export class Workshop {
   // ---------- coming and going ----------
   /** Behind a fade or on the first frame of a garage screen: put the car in the room and show it. main.js has already left the road */
   enter() {
+    if (this.on) return;
+    const C = this.C;
+    this.arrive(LAT, Math.PI - NOSE);
+    this.cups();
+    // the gold cat, once all the lucky cats are found (js/cats-world.js): on the chest by the back wall
+    const gold = C.cats.shelf(this.inside);
+    gold?.position.set(...GOLD_CAT);
+    // the room's own night: warm dark inside, deep blue over the lane
+    this.night([0.085, 0.075, 0.11], [0.06, 0.038, 0.035], ['#3a2450', '#2a1c48', '#18143a', '#0c0c28', '#05061a']);
+    this.grow = 0;
+    this.stand.visible = false;
+  }
+  /** Off the road and into the room, which is built the first time: lat metres beside the road, the car turned by psi. The police garage (js/depot.js) comes in the same way */
+  arrive(lat, psi) {
     const C = this.C,
       E = C.E;
-    if (this.on) return;
-    C.put(DI, S0, LAT, 0);
-    C.body.psi = Math.PI - NOSE;
+    C.put(DI, S0, lat, 0);
+    C.body.psi = psi;
     C.sync(0);
     E.fx.clearMarkers();
     E.forks?.show(null);
@@ -98,28 +111,24 @@ export class Workshop {
     for (const k in C.inp) C.inp[k] = 0;
     const world = E.worlds()[DI];
     this.build(world);
-    this.cups();
     this.world = world;
     world.group.visible = false;
     this.group.visible = true;
     this.on = true;
-    // the gold cat, once all the lucky cats are found (js/cats-world.js): on the chest by the back wall
-    const gold = C.cats.shelf(this.inside);
-    gold?.position.set(...GOLD_CAT);
-    // the room's own night: warm dark inside, deep blue over the lane
+    this.snap = true;
+    this.fresh = true;
+    this.measure = true;
+  }
+  /** Ambient light from above and below and the sky that glossy things mirror; what was there comes back in leave() */
+  night(above, below, sky) {
     const s = this.saved;
     s.amb.forEach((v, i) => v.copy(U.uAmb.value[i]));
     s.sky.forEach((v, i) => v.copy(U.uSky.value[i]));
     s.moon.copy(U.uMoonCol.value);
-    U.uAmb.value[0].set(0.085, 0.075, 0.11);
-    U.uAmb.value[1].set(0.06, 0.038, 0.035);
+    U.uAmb.value[0].set(...above);
+    U.uAmb.value[1].set(...below);
     U.uMoonCol.value.set(0, 0, 0);
-    ['#3a2450', '#2a1c48', '#18143a', '#0c0c28', '#05061a'].forEach((c, i) => U.uSky.value[i].set(...lin(c)));
-    this.snap = true;
-    this.fresh = true;
-    this.measure = true;
-    this.grow = 0;
-    this.stand.visible = false;
+    sky.forEach((c, i) => U.uSky.value[i].set(...lin(c)));
   }
   leave() {
     if (!this.on) return;

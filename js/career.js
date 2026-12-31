@@ -208,6 +208,8 @@ const bars = (s, past = false) => ({
   brakes: clamp((s.brake - 0.7) / (past ? 1.45 : 1), 0, 1),
   weight: clamp(s.mass / 1600, 0, 1),
 });
+/** The same bars for any spec, a police car's too */
+export const barsOf = spec => bars(spec);
 /** The badge and bars of a car that is not one of yours */
 export const ratingFor = (id, parts = {}) => ratingOf(id, parts);
 export const barsFor = (id, parts = {}) => bars(specOf(id, parts));

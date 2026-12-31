@@ -148,7 +148,7 @@ export class Seasons {
   frame(cam, field, level) {
     const c = this.camp,
       { S } = c.E,
-      now = c.workshop.on ? null : this.now,
+      now = c.workshop.on || c.depot.on ? null : this.now,
       rain = S.rain;
     U.uSeason.value.set(
       now === 'winter' ? 1 - 0.7 * rain : 0,

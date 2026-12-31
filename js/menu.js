@@ -265,7 +265,9 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     );
   const go = (screen, arg) => {
     if (
-      ['garage', 'dealer', 'bar', 'setup', 'tune', 'look', 'gauges', 'gps', 'mods', 'livery', 'legends', 'dyno'].includes(screen) &&
+      ['garage', 'dealer', 'bar', 'setup', 'tune', 'look', 'gauges', 'gps', 'mods', 'livery', 'legends', 'dyno', 'force'].includes(
+        screen,
+      ) &&
       act('chased')
     ) {
       sound('deny');
@@ -729,7 +731,15 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
               ),
             )
           : h('p', { class: 'cm-note', text: 'No car yet.' }),
-        payBar(),
+        payBar() ||
+          button(
+            ['Police garage ', h('small', { lang: 'ja', text: '警察車庫' })],
+            () => {
+              sel.unit = null;
+              go('force');
+            },
+            { 'data-k': 'force' },
+          ),
       );
       sealRows(el, career, ids);
       // the cars still under restoration, after the ones that drive
@@ -1710,14 +1720,26 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
   // what finds-ui.js needs to draw its parts of these menus
   /** For js/force-ui.js */
   const forceKit = () => ({
-    ...{ h, button, panel, row, buy, payBar, attempt, yen, career, sound, go },
+    ...{ h, button, wallet, statBars, buy, payBar, settle, attempt, yen, career, sound, go },
+    shut: why => {
+      sound('deny');
+      pop(why, 'warn');
+      say(why);
+    },
+    ev: stack.map(x => x.screen === 'event' && eventById(x.arg)).find(x => x?.type === 'patrol'),
+    keyed: () => stack.length && keys,
+    show: o => {
+      previewing = true;
+      act('depot', o);
+    },
+    photo: key => act('depotPhoto', key) || h('canvas'),
     back: () => back(),
     render: k => {
       lastFocus = k;
       render();
     },
     patrols: EVENTS.filter(x => x.type === 'patrol'),
-    sel: Object.assign(sel, { draw: () => render() }),
+    sel,
   });
   const findsKit = () => ({ career, button, panel, row, attempt, yen, sound, gps, go, pop, price: m => CAR_STATS[m].price });
 
@@ -2246,9 +2268,22 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     lastFocus = null;
     counter++;
     if (
-      !['starter', 'hub', 'garage', 'dealer', 'tune', 'look', 'gauges', 'gps', 'setup', 'mods', 'livery', 'legends', 'dyno'].includes(
-        screen,
-      )
+      ![
+        'starter',
+        'hub',
+        'garage',
+        'dealer',
+        'tune',
+        'look',
+        'gauges',
+        'gps',
+        'setup',
+        'mods',
+        'livery',
+        'legends',
+        'dyno',
+        'force',
+      ].includes(screen)
     )
       endPreview();
     veil.dataset.screen = screen;
@@ -2350,6 +2385,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       livery: 'livery',
       map: 'map',
       garage: 'garage',
+      force: 'force',
       dealer: 'dealer',
       dyno: 'dyno',
       records: 'records',
