@@ -122,7 +122,8 @@ if (PART_ === 'flow') {
   }
   ok(dark && lit > 0.3, `half its bar is dark and the other half still turns (${lit.toFixed(2)})`);
   ok(shot && slow, 'the slow shot ran, at a third of the speed');
-  ok(u.busy && h.out && h.speed < 1, `it stands where it stopped, ${h.gap.toFixed(0)} m back`);
+  for (let i = 0; i < 30 && h.speed >= 1; i++) step(0.1); // a wreck rolls out
+  ok(u.busy && h.out && h.speed < 1, `it stands where it stopped, ${h.gap.toFixed(0)} m back, ${h.speed.toFixed(1)} m/s`);
   ok(JSON.stringify(P.spec(0)) === spec0, 'the cars that come later are no slower');
   ok(log.filter(l => l[0] === 'out').length === 1, 'told once');
   // ---- reduced motion: no slow shot

@@ -1,6 +1,6 @@
 # State
 
-Last updated 30 December 2026.
+Last updated 31 December 2026.
 
 Repository: https://github.com/KiwiHazards/mayonaka-drive (public), default branch `main`.
 
@@ -36,6 +36,38 @@ Newest part: lessons and How to play, a clean screen while driving, the race map
 - No jobs from the bar, police, helicopter, dealer, garage, meet or barn find, as at the other far places. Rewind is off there, as on the other far roads.
 - Measured (headless): at most 297 draw calls and 697k triangles in traffic; nothing left on the card after leaving.
 - Mended on the way: a far place's thinner lists (js/lod.js) kept what stood in a slip road's covered bend, so at a lower picture quality a house could stand in it.
+
+## Real health for police cars and racers
+The owner's order of 30 December 2026: real health in place of the old ways to stop a car. js/harm.js, pure. The chart that draws it is a separate part.
+- **Ten parts**, each 0 (whole) to 1 (gone): engine, frame, front, rear, left, right and four wheels. A blow goes to where it lands. Bodywork that is gone
+  lets more through to what lies behind it.
+- **What it does**: a bad engine has no power and smokes, a bent frame wanders and grips less, a bad wheel drags the car to its side, all of it costs speed.
+- **Out** when the engine or the frame is gone, or two wheels. Damage stays: nothing mends in a chase or a race.
+- **What causes it**: your blows most, then walls, traffic, a police car that rams you, colleagues least. A shove that is meant and ends in a wall or a car does 0.9
+  of a blow whatever its speed. Spikes cut all four wheels, an engine lock hurts the engine, something that falls on a car finishes it.
+- **Police**: a unit takes two good shoves now, one before. The heavy unit takes a third of every blow. The white bike still gives up at a touch.
+- **Night patrols**: the runaways' "nerve" is gone. They stop when their car is wrecked, or when you hold them boxed in for three seconds. Following alone does nothing.
+- **Races and highway battles**: a rival you hit is damaged, slower, and after two or three takedowns wrecked: he rolls to the kerb and is out (60 fans). In a battle
+  that is your win. His own crashes with traffic do not hurt him.
+- Rewind gives it back to the last digit. Casual mode is untouched (0.0 in 18 frames).
+- **Guesses the owner should judge**: bosses, duels, pink slips, rematches and tandems cannot be damaged; your own car takes none; two shoves for a police car; following
+  alone does nothing on a patrol; a wrecked battle rival is a win. The two of the bar's jobs with a story car (the limousine, Shota) stay as they were.
+
+| Automatic driver, average | Before | Now |
+|---|---|---|
+| Free roam chases, 80 a side: got away / caught | 30 / 38 | 33 / 31 |
+| Hot pursuit races, 30: podiums | 17 | 17 |
+| Chase down the pass, 20: caught | 4 | 1 |
+| Night patrols 1 to 4, 40: won | 27 | 33 |
+| Lone runaways, 40: won | 32 | 27 (34 in another 40) |
+| Joining a pursuit race, 30 before, 12 now: won | 28 | 11 |
+
+- That driver only follows and never rams on purpose. A person who rams will find patrols quicker than these numbers say. Not judged by a person: feel, sound.
+- Three of about 80 hot pursuit races never ended, none of 42 on the old build: two lorries wait side by side for a road block and the automatic driver stays behind them. You can go round.
+- `page/cityrace.js PART=rules` fails one row (`tonari drove back`), as it did before this part.
+- Checked: check.sh quick, casual, physics identical; Node harm, takedown, patrol, force, hotrace, rewind, chase, wanted, messages, history, hideouts, slips, lot, shadow, cups; in the
+  game patrol (rules, tools, drive), force, chase (flow, fit), police (units, state, chase), takedown (rules, duels, races), pursuitrace, passchase, passpolice, battle, openrace, jobs, hideouts (falls), rewind exact.
+- Not run: soaks, touch, the tests of the places, stills.
 
 ## Hills downtown (task 45, part B)
 - Four of the eight streets have hills, js/hills.js. Chuo-dori, Showa-dori, Harumi-dori and Sotobori-dori stay flat.
@@ -611,7 +643,7 @@ Not run on the joined build: soaks, touch, the police, patrol and slip road test
 ## A chase you can hear and see (task 54 part A)
 - **One place that knows what happened.** `camp.police.wire` (js/chase.js, pure): a chase tells its story as plain events (`KINDS`: start, wave, seen, lost, found, heat, join, knock, crash, out, block, through, spikes, flat, missed, heli, tool, boxed, caught, away, warn, calm, duty, runner, end, tick). Written to from police.js, pursuit.js, tools.js and patrol.js. Between chases only `warn`, `calm` and `end` get through. `order(log)` is the grammar a test can hold a story against. Listeners draw no chance and change nothing of the drive.
 - **The police radio** (js/police-radio.js, js/police-lines.js, js/chase-ui.js): one green line at a time, three seconds, a breath between, never two. A road block, being caught and getting away cut in; small talk older than 2.5 s is dropped. 174 lines in their own file, chosen by counting, never by chance. Words come from what is true: colour and model of the car you sit in (lot cars, found cars and the three legends too), road and compass direction, speed, heat, which unit, the distance to a road block (to 50 m). The `radio` effect clicks with each, at 0.22. On a night patrol HQ talks to you instead. Settings: "Police radio: on/off" (kept on the device, `mayonaka.policeradio`).
-- **A unit that has had enough.** A police car put out now slews across the lane, half its lamp bar goes dark and the other half keeps turning, sparks at the blow, smoke as before, and it stands there until the chase ends. In free roam too: a shove that is meant (the rule js/takedown.js has: wheel held into it) that ends in a wall or traffic within two seconds puts a unit out for the rest of that chase. Heat rises by the 14 points a wreck always gave. Cars that come later are no slower.
+- **A unit that has had enough.** A police car put out now slews across the lane, half its lamp bar goes dark and the other half keeps turning, sparks at the blow, smoke as before, and it stands there until the chase ends. In free roam too: a shove that is meant (the rule js/takedown.js has: wheel held into it) that ends in a wall or traffic within two seconds puts a unit out for the rest of that chase (now the second one does: see Real health). Heat rises by the 14 points a wreck always gave. Cars that come later are no slower.
 - **The slow shot for the police.** The takedown's 1.2 s at a third speed, only in a calm moment, never within 15 s of the last: for a unit put out, for a road block passed clean through its gap, and, from in front looking back, for the moment a free-roam chase is lost. Off with reduced motion and with the slow shot switched off.
 - **A look behind.** No mirror strip: measured, it costs too much (below). The key there was (`rear`) stays, and on a phone a finger held on the Heat box looks behind ("Hold: look behind" stands in the box).
 - **The report.** After a free-roam chase you got away from, a card at the left for nine seconds: time, top speed, units put out, road blocks passed, spikes missed, cost to the city 被害額, heat reached. Caught: the same rows on the "Pulled over" screen. The best of each is `state.chase` (only once there is one) and stands in Records. No pay beyond what `HEAT` paid. A "Shake them" keeps its own result screen and counts for nothing here.
@@ -1049,7 +1081,7 @@ once, limps and gathers himself for 3.5 s. It counts when he hits within two sec
 the wheel held at least 0.6 into his side with 1.5 m/s of sideways speed, or the gas into his tail at 5 m/s more than his.
 Round a corner downtown there is no side push. Worth 30 + 10 x chapter fans (rewind takes them back) and 0.6 s of nitro,
 with 150 fans more at the third. A rival who has been taken down keeps away from you. Never bosses (gen, kaoru, emi, tetsuya,
-sayo), duels, pink slips, rematches, tandems, drag races, jobs or free roam. Police only in Shake them.
+sayo), duels, pink slips, rematches, tandems, drag races, jobs or free roam. Police only in Shake them. Since then a takedown also damages the car for good: see Real health.
 
 The slow shot: 1.2 s by the clock at a third speed from a camera beside him, the car steering itself. It waits for a calm
 moment (up to 1.2 s), is left out if there is none, is never closer than 15 s to the last one, and the brake or handbrake

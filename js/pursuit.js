@@ -584,12 +584,14 @@ export class Chaser extends Body {
         r,
         mine || slam > 0,
       );
-    if (this.harm.out && !this.out) {
-      this.out = true;
-      this.tdOut = slam > 0;
-      this.spun = max(this.spun, 1.5);
-      this.r += (this.r < 0 ? -1 : 1) * 1.4; // it slews across a lane and stops
-    }
+    if (this.harm.out && !this.out) this.finish(slam > 0);
+  }
+  /** Its car is finished: it slews across a lane and stops. shoved: by a push that was meant */
+  finish(shoved = false) {
+    this.out = true;
+    this.tdOut = shoved;
+    this.spun = max(this.spun, 1.5);
+    this.r += (this.r < 0 ? -1 : 1) * 1.4;
   }
   step(dt) {
     const { S } = this.camp.E,
@@ -599,6 +601,7 @@ export class Chaser extends Body {
         : !R.path.open && (this.s < TUN || (this.s > R.len - TUN && !R.path.dead));
     this.age += dt;
     cool(this.harm, dt);
+    if (this.harm.out && !this.out) this.finish(); // by spikes or an engine lock, without a blow
     this.wet = tunnel ? 0 : S.rain;
     let want = 0,
       steer = 0;

@@ -534,6 +534,7 @@ export class Takedown {
       if (r.down > -GUARD) r.down -= dt;
       if (!r.harm) continue;
       cool(r.harm, dt);
+      if (r.harm.out && !r.nicked && !c.job) this.wreck(r); // by a tool, without a blow. On a night patrol js/patrolrace.js sees to it
       if ((r.harm.out || r.harm.engine > 0.5) && r.o.group.visible) this.fume(r);
     }
     for (const h of c.hostiles) {
