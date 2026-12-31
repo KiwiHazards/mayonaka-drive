@@ -171,11 +171,11 @@ const GUIDE = [
       ['Always clear', 'If you would rather, switch it off under Settings.'],
       [
         'Seasons 四季',
-        'The city follows your date: blossom, summer rain and fireworks, gold ginkgo, snow. Settings can keep one all year.',
+        'They change as you drive: blossom, summer rain and fireworks, gold ginkgo, snow. Settings can keep one, or follow your date.',
       ],
       [
         'Snow and leaves',
-        'On snow, and on fallen leaves at the kerb, free roam and season events grip a little less. The garage sells snow tyres.',
+        'On snow, and on fallen leaves at the kerb, free roam and season events grip a little less. The garage sells snow tyres and takes them off again.',
       ],
     ],
   ],
@@ -220,7 +220,7 @@ const GUIDE = [
       ['Shake them', 'The police are behind you from the start. Get out of sight before the time runs out.'],
       [
         'Night patrol',
-        'You drive the police car. Stay close, box them in or knock them until they pull over. Two tools go in the boot. The police garage has faster cars and upgrades.',
+        'You drive the police car. Hit their cars until they are wrecked, or box them in until they give up. Two tools go in the boot. The police garage has faster cars and upgrades.',
       ],
       [
         'Jobs from the bar',

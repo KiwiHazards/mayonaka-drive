@@ -297,7 +297,7 @@ export const LINES = {
     'HQ: mind the ones who stop in front.',
     'HQ: they are asking where you are.',
   ],
-  slows: ['HQ: they are tiring. Stay close.', 'HQ: that is nerves. Push.', 'HQ: they are slowing. Keep close.'],
+  slows: ['HQ: that car is hurting. Push.', 'HQ: one more good hit.', 'HQ: they are slowing. Keep close.'],
   stops: [
     'HQ: one stopped. {n} to go.',
     'HQ: 確保. {n} left.',

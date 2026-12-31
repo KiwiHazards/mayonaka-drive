@@ -18,6 +18,7 @@ import { Mesher, nightMaterial, glowMaterial, clamp } from './kit.js';
 import { ROAD, RING } from './net.js';
 import { HULL } from './crash.js';
 import { knock, hurt } from './clash.js';
+import { keep as keepHarm, sap, SPIKES } from './harm.js';
 import { aimAt } from './pursuit.js';
 import { BOSSES } from './takedown.js';
 import { TOOLS } from './toolbox.js';
@@ -101,7 +102,7 @@ export const cost = (d, others, mine, shy) => abs(d) + (d < -12 ? 60 : 0) + 38 *
 // on the tape for each car of theirs, besides its Body
 const UNIT = { num: ['lit', 'prey', 'pick', 'with', 'fooled'], bool: ['busy', 'told', 'still'] },
   CHASER = {
-    num: 'skill spun dead flat signal hurt still back eye to brake late keen bent age gap look smoke tdT tdDown wet v'.split(' '),
+    num: 'skill spun dead flat signal still back eye to brake late keen bent age gap look smoke tdT tdDown wet v'.split(' '),
     bool: ['on', 'out', 'lost', 'sees', 'unlit', 'tdOut', 'kerbed'],
   },
   HELI = ['power', 't', 'blind', 'rest', 'low', 'lx', 'lz', 'di'],
@@ -590,7 +591,8 @@ export class HotRace {
     for (let i = 0; i < this.them.length; i++) if (!i || !this.them[i].r.nicked) n++;
     return n;
   }
-  nick(r, u) {
+  /** wreck: his car is finished, nobody has stopped him */
+  nick(r, u, wreck) {
     const { camp } = this;
     r.nicked = r.haz = 1;
     r.down = r.stun = r.push = 0;
@@ -598,8 +600,8 @@ export class HotRace {
     r.kerbed = 1;
     if (u && !u.still) u.with = camp.rivals.indexOf(r) + 1;
     camp.E.P.sfx?.('radio', 0.7);
-    camp.E.pop(`${r.r.name} is pulled over`, 'skill');
-    this.police.wire.tell('nab', r.r.id, this.still());
+    camp.E.pop(wreck ? `${r.r.name} is out, car wrecked` : `${r.r.name} is pulled over`, 'skill');
+    if (!wreck) this.police.wire.tell('nab', r.r.id, this.still());
   }
   /** His short pulse: the engine of the one on his tail */
   pulse(r, u) {
@@ -684,11 +686,12 @@ export class HotRace {
       if (!k) continue;
       h.s += ds < 0 ? -deep : deep;
       camp.takedown.struck(r, k.hit, abs(r.v - h.along()));
+      this.rammed?.(r, k.hit, ds / r.len, (h.lat - r.lat) / r.wid);
       camp.nudge(r, k.a);
       h.s += k.b[0];
       h.lat = clamp(h.lat + k.b[1], -7, 7);
       h.setRoad(o.v, o.vl);
-      if (k.hit > 0.8) h.knock(k.hit, 'mate');
+      if (k.hit > 0.8) h.knock(k.hit, 'mate', (-ds * cos(h.psi)) / h.length, ((r.lat - h.lat) * cos(h.psi)) / h.width);
       if (k.hit > 4) {
         h.spun = max(h.spun, min(1.4, k.hit * 0.07));
         h.r += k.side * -0.4;
@@ -821,6 +824,7 @@ export class HotRace {
     if (!hit) return this.police.wire.tell('missed');
     const b = camp.body;
     b.flat = TOOLS.spikes.time;
+    sap(this.camp.harm, 'wheels', SPIKES);
     b.r += sg(lat) * -min(0.6, b.speed / 45);
     camp.E.P.sfx?.('hit', 0.5);
     camp.E.pop('Spikes. Soft tyres', 'bad');
@@ -969,6 +973,7 @@ export class HotRace {
       if (r.back && !u.busy) u.siren = 0;
       fields(r, h, body);
       fields(r, h, CHASER);
+      keepHarm(r, h.harm);
       r.pick(h, 'road', this.roads);
       const o = h.order;
       r.pick(o, 'mode', MODES);

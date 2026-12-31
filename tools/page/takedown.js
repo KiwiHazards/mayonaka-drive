@@ -450,7 +450,7 @@ if ('PART' === 'races') {
     const f4 = c.state.fans;
     T.shoved(h, 6);
     h.knock(8, 'wall');
-    ok(c.state.fans === f4, 'a chase in free roam: police cannot be taken down');
+    ok(c.state.fans === f4, 'a chase in free roam: a car merely brushed is not taken down');
   }
   out.push(bad ? 'FAILED ' + bad : 'all right');
 }
