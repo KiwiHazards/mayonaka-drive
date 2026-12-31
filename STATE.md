@@ -73,8 +73,15 @@ The owner's word: "yes do 1-4 n 6 n 7. add more advanced damage". This is the ru
   | Gears | automatic, manual +10 (was 5) |
   | Brakes | anti-lock, they can lock +15 (`env.locks`, `skid` in js/drive.js: held down hard for half a second, the front wheels lock: 82 m instead of 66 from 144 km/h, and hardly any steering) |
   | View | any, driver's seat +15 (another camera in an event loses it for that event, on the open road while it is on) |
+  | Your damage | off −25, chart only −20 (were 20 and 15), full |
+  | Crashes | light −5 (0.6), standard, hard +15 (1.5): how much of each blow counts on your car |
+  | Faults | none −6, mild −3, full: how strongly loose steering, misfires and the like are felt |
+  | Slow leaks | off −3, on: damage that gets worse while you drive |
+  | Wrecks | never −5, last straw, at once +20 |
   | Map and driving line | shown, hidden +10 (minimap, turn card, line on the road; the full map still opens) |
-- "Realistic" lays out all of them at once, rivals untouched: 180% in a race, 175% on the open road. Highest 220%. New seal from 180%: 極 Master.
+- "Realistic" lays out all of them at once, rivals untouched and wrecks at "last straw": 195% in a race, 190% on the open road. Highest 255%.
+- The four rules under damage show and count only with full damage. What they do is in js/harm.js (`camp.house.blows`, `faults`, `spread`, `wreck`).
+- New seal from 180%: 極 Master.
 - **All figures are guesses, not judged by the owner.** With the standard rules nothing changes: physics identical for every car.
 - With a keyboard the brake is all or nothing, so brakes that lock want short presses. How that feels has not been tried by a person.
 

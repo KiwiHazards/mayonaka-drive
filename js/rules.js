@@ -7,6 +7,7 @@ import { boostFits } from './slideboost.js';
 export const GROUPS = [
   ['others', 'The others', '相手と街'],
   ['car', 'Your car', '車'],
+  ['damage', 'Damage', '損傷'],
   ['driver', 'You', '運転手'],
 ];
 /** The rules in the order of the screen. Each option: [id, name, per cent, what it does]. The first with 0 is the standard one */
@@ -51,15 +52,62 @@ export const RULES = [
   },
   {
     id: 'damage',
-    group: 'car',
+    group: 'damage',
     name: 'Your damage',
     short: 'Damage',
     jp: '損傷',
     in: 'everywhere',
     options: [
-      ['off', 'Off', -20, 'Your car takes none, and has no chart.'],
-      ['show', 'Chart only', -15, 'The chart shows it. The car drives as if it were new.'],
-      ['full', 'Full', 0, 'Engine and wheels suffer. A wreck ends the drive.'],
+      ['off', 'Off', -25, 'Your car takes none, and has no chart.'],
+      ['show', 'Chart only', -20, 'The chart shows it. The car drives as if it were new.'],
+      ['full', 'Full', 0, 'What is broken no longer works as it should.'],
+    ],
+  },
+  {
+    id: 'blows',
+    group: 'damage',
+    name: 'Crashes',
+    jp: '衝撃',
+    in: 'everywhere',
+    options: [
+      ['light', 'Light', -5, 'Your car takes 40% less from each.'],
+      ['normal', 'Standard', 0, 'A hard hit breaks something.'],
+      ['hard', 'Hard', 15, 'Your car takes half as much again from each.'],
+    ],
+  },
+  {
+    id: 'faults',
+    group: 'damage',
+    name: 'Faults',
+    jp: '故障',
+    in: 'everywhere',
+    options: [
+      ['none', 'None', -6, 'Damage costs power, grip and speed, and nothing else.'],
+      ['mild', 'Mild', -3, 'Loose steering, pulling brakes and misfires, but half as strong.'],
+      ['full', 'Full', 0, 'Loose steering, pulling brakes, misfires, slipping gears.'],
+    ],
+  },
+  {
+    id: 'spread',
+    group: 'damage',
+    name: 'Slow leaks',
+    jp: '漏れ',
+    in: 'everywhere',
+    options: [
+      ['off', 'Off', -3, 'Damage stays as it is until the next hit.'],
+      ['on', 'On', 0, 'Punctures and oil leaks get worse while you drive on.'],
+    ],
+  },
+  {
+    id: 'wreck',
+    group: 'damage',
+    name: 'Wrecks',
+    jp: '大破',
+    in: 'everywhere',
+    options: [
+      ['never', 'Never', -5, 'However bad it gets, your car limps on.'],
+      ['last', 'Last straw', 0, 'A finished car limps on. One more heavy crash ends the drive.'],
+      ['any', 'At once', 20, 'Engine, frame or two wheels gone, and the drive is over.'],
     ],
   },
   {
@@ -144,6 +192,10 @@ export const REALISTIC = {
   traffic: 'heavy',
   police: 'strict',
   damage: 'full',
+  blows: 'hard',
+  faults: 'full',
+  spread: 'on',
+  wreck: 'last',
   rewinds: 'none',
   gears: 'manual',
   brakes: 'lock',
@@ -152,13 +204,16 @@ export const REALISTIC = {
   aids: 'off',
 };
 /** Those kept in the save. Slide boost, and police on or off, stay in the browser, where they always were */
-const SAVED = ['rivals', 'traffic', 'police', 'damage', 'rewinds', 'gears', 'brakes', 'view', 'aids'];
+const SAVED = ['rivals', 'traffic', 'police', 'damage', 'blows', 'faults', 'spread', 'wreck', 'rewinds', 'gears', 'brakes', 'view', 'aids'];
 /** How much faster or slower rivals drive */
 export const PACE = { easy: 0.96, normal: 1, hard: 1.02, demon: 1.04 };
 /** How many cars there are, against the usual number */
 const DENSITY = { light: 0.5, normal: 1, heavy: 1.6 };
 /** The police of the open road: how fast they drive, how long they look for you, how soon the next one comes */
 const LAW = { soft: [0.94, 0.7, 0.6], on: [1, 1, 1], strict: [1.05, 1.35, 1.6] };
+/** What js/campaign.js makes of a blow, and of what is broken (js/harm.js) */
+const BLOWS = { light: 0.6, normal: 1, hard: 1.5 },
+  FAULTS = { none: 0, mild: 0.5, full: 1 };
 export const REWINDS = { three: 3, one: 1, none: 0 };
 
 const option = (id, pick) => RULE[id].options.find(o => o[0] === pick);
@@ -175,10 +230,16 @@ export function cleanRules(d) {
 export const rewindFits = ev => ['race', 'time', 'drift', 'tofu', 'train'].includes(ev.type) && !ev.slip && !ev.mail && !ev.drag;
 /** Whether a race has rivals whose speed the rule changes. Pink slips never: a car is at stake, and it must not get cheaper */
 export const paced = ev => (ev.type === 'race' || ev.type === 'duel') && !(ev.slip || ev.drag || ev.lead || ev.racers);
+/** The finer rules about damage mean something only where damage counts in full */
+export const hurts = set => (set.damage ?? STANDARD.damage) === 'full';
 /** Where each rule counts. at: an event, or 'road' (traps, zones, chains, getting away) or 'battle' */
 const COUNTS = {
   rivals: at => at === 'battle' || (at !== 'road' && paced(at)),
   damage: () => true,
+  blows: (at, set) => hurts(set),
+  faults: (at, set) => hurts(set),
+  spread: (at, set) => hurts(set),
+  wreck: (at, set) => hurts(set),
   rewinds: at => typeof at === 'object' && rewindFits(at) && !at.far,
   traffic: at => typeof at === 'string' || ((at.traffic ?? 0.5) > 0 && !at.drag),
   gears: at => !at.drag,
@@ -190,7 +251,7 @@ const COUNTS = {
 };
 /** The rules that count at a place, with what each does: [{id, name, option, says, pct}] */
 export const parts = (set, at) =>
-  RULES.filter(r => COUNTS[r.id](at)).map(r => {
+  RULES.filter(r => COUNTS[r.id](at, set)).map(r => {
     const [id, name, pct] = option(r.id, set[r.id] ?? STANDARD[r.id]) || option(r.id, STANDARD[r.id]);
     return { id: r.id, name: r.short || r.name, option: id, says: name, pct };
   });
@@ -239,6 +300,19 @@ export class Rules {
   }
   is(id) {
     return this.camp.career.state.rules?.[id] ?? STANDARD[id];
+  }
+  get blows() {
+    return BLOWS[this.is('blows')];
+  }
+  get faults() {
+    return FAULTS[this.is('faults')];
+  }
+  get spread() {
+    return this.is('spread') === 'on';
+  }
+  /** 'never', 'last' or 'any' */
+  get wreck() {
+    return this.is('wreck');
   }
   /** So many cars where there would be dens (0 to 1) */
   busy(dens) {

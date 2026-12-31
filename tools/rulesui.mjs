@@ -74,7 +74,7 @@ await snap('open');
 ok(!(await cut()).length, 'nothing cut off ' + (await cut()));
 await press('hr-realistic');
 a = await st();
-ok(/180%/.test(a.sum) && !a.rules, 'realistic laid out: ' + a.sum.replace(/\s+/g, ' '));
+ok(/195%/.test(a.sum) && !a.rules, 'realistic laid out: ' + a.sum.replace(/\s+/g, ' '));
 await snap('realistic');
 ok(!(await cut()).length, 'nothing cut off ' + (await cut()));
 await press('hr-standard');

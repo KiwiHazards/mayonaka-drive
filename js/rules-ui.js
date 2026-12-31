@@ -1,6 +1,6 @@
 // The House rules screen: every rule with its choices, and the pay rate they add up to. Choices are only laid out until they are sealed,
 // and nothing can be sealed during an event. The rules and sums: js/rules.js. Styles: rules.css.
-import { GROUPS, RACE, REALISTIC, RULES, STANDARD, parts, rate, seal } from './rules.js';
+import { GROUPS, RACE, REALISTIC, RULES, STANDARD, hurts, parts, rate, seal } from './rules.js';
 
 let draft = null; // what is laid out and not sealed yet
 /** Opened anew: nothing laid out */
@@ -124,7 +124,11 @@ export function rulesScreen({ h, panel, button, sound, say, pop, render, focusNe
           'section',
           { class: 'hr-group' },
           h('h2', {}, name, ' ', h('span', { lang: 'ja', text: jp })),
-          h('div', { class: 'hr-list' }, RULES.filter(r => r.group === id).map(row)),
+          h(
+            'div',
+            { class: 'hr-list' },
+            RULES.filter(r => r.group === id && (r.group !== 'damage' || r.id === 'damage' || hurts(set))).map(row),
+          ),
         ),
       ),
     ],

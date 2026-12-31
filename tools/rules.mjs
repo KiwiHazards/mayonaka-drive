@@ -14,7 +14,9 @@ const ok = (is, what) => {
 };
 // ---- the sums
 let sets = [{}];
-for (const r of R.RULES) sets = sets.flatMap(s => r.options.map(o => ({ ...s, [r.id]: o[0] })));
+// the finer damage rules are tried by themselves below: all together would be a million sets
+const fine = ['blows', 'faults', 'spread', 'wreck'];
+for (const r of R.RULES.filter(r => !fine.includes(r.id))) sets = sets.flatMap(s => r.options.map(o => ({ ...s, [r.id]: o[0] })));
 const seen = [Infinity, 0];
 for (const s of sets)
   for (const at of [R.RACE, 'road', 'battle']) {
@@ -23,6 +25,15 @@ for (const s of sets)
     seen[1] = Math.max(seen[1], p);
     ok(Number.isInteger(p) && p >= 20 && p <= 260, `rate ${p}`);
   }
+for (const id of fine)
+  for (const [o, , pct] of R.RULES.find(r => r.id === id).options)
+    for (const damage of ['off', 'show', 'full']) {
+      const base = R.rate({ ...R.STANDARD, damage }, R.RACE);
+      ok(R.rate({ ...R.STANDARD, damage, [id]: o }, R.RACE) === base + (damage === 'full' ? pct : 0), `${id} ${o} under ${damage}`);
+    }
+const least = Object.fromEntries(R.RULES.map(r => [r.id, r.options.reduce((a, o) => (o[2] < a[2] ? o : a))[0]]));
+const easy = { ...R.STANDARD, ...Object.fromEntries(fine.map(id => [id, least[id]])) };
+ok(R.rate(easy, R.RACE) >= R.rate({ ...R.STANDARD, damage: 'show' }, R.RACE), 'the mildest damage pays no less than none');
 for (const at of [R.RACE, 'road', 'battle', ...EVENTS, ...JOBS]) ok(R.rate(R.STANDARD, at) === 100, 'standard is not 100');
 for (const r of R.RULES) ok(r.options.filter(o => !o[2]).length === 1, `${r.id}: one standard option`);
 for (let i = 0; i < 1e6; i += 1237) ok(R.pay(i, 100) === i, 'money at 100 %');
