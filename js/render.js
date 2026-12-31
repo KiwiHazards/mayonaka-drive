@@ -64,6 +64,7 @@ export class Pipeline {
     this.cc.coordinateSystem = r.coordinateSystem;
     this.cc.updateCoordinateSystem();
     U.uCube.value = this.cube.texture;
+    this.round = { value: this.cube.texture }; // the same for the puddles, away while it is being drawn: the road is in it
     this.vc = new THREE.PerspectiveCamera();
     this.vc.layers.enableAll();
     this.vc.layers.disable(3);
@@ -172,6 +173,7 @@ export class Pipeline {
     cc.updateMatrixWorld(true);
     const old = U.uMirror.value;
     U.uMirror.value = 0;
+    this.round.value = null;
     // one list for all six faces: the cube is 96 pixels a side and seen blurred on paint
     if (this.campaign && this.reflect) this.thin(cc.children[0], 96, this.reflect, 1);
     for (let i = 0; i < (all ? 6 : 1); i++) {
@@ -182,6 +184,7 @@ export class Pipeline {
       this.face = (this.face + 1) % 6;
     }
     LOD.give();
+    this.round.value = this.cube.texture;
     U.uMirror.value = old;
   }
   mirror(scene, cam, roadMats) {

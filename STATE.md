@@ -16,6 +16,14 @@ Newest part: lessons and How to play, a clean screen while driving, the race map
 
 
 
+## Puddles you can feel (task 56 of the real pack, 31 December 2026)
+- **Puddles (task 56).** 6,876 places of standing water on every road under the sky: in the ruts, at the kerb, wide sheets across a lane, at the foot of downtown's hills and under its railway. None under a roof, on a crossing, on lying snow, on the short ways between two places or on the helix of Daikoku pier. They are always at the same places. Rain fills them in about half a minute, they dry in about three minutes, and a rainy event or night that is put on at once has them at once.
+- They are drawn in the campaign's road shader from the same table of numbers the physics reads: dark water, a clear picture of the neon in it, rain rings, rings and foam behind wheels, a damp edge. On hills and streets without the level mirror they show the picture round the car that its paint uses.
+- Every wheel in water throws sheets, drops and mist, lit by lamps, headlamps and tail lights: yours, rivals, police, and traffic within 55 m. Water lands on the windscreen (cockpit) and on the lens (bonnet and bumper cameras). The rush and the thump can be heard.
+- Only with the house rule for real handling: above about 80 km/h a wheel in deep water floats (up to 62 % of its grip in front, 44 % behind), the water brakes the car and turns it to the wet side, and cools tyres and discs a little. Without the rule: looks, spray and sound only.
+
+Not judged by a person: frame rate (up to eight more texture reads a pixel near by), the sound, the pull in the hands. No stills of the far places but the pass, none at phone sizes or in snow, no film looked at.
+
 ## Real handling (task 55 of the real pack, 31 December 2026)
 **Real handling (task 55, real pack).** A house rule, off as standard (+15 %; no traction control +5 %; brakes that can lock +15 % as before). Off, the physics are bit for bit as before.
 - Each of the four tyres has a heat and wears: cold ones hold 8 % less, 78 to 112° is best, overheated ones lose up to 16 %. New ones with every event (a night cup keeps its set) and at the garage. Rain cools them.
