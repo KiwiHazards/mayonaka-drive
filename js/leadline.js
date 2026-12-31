@@ -54,11 +54,25 @@ function bend(W, m) {
     k = max(k, abs(W.h[i + 2] - W.h[i]) / max(0.5, W.u[i + 2] - W.u[i]));
   return k;
 }
+/** The place d metres on from place m, or back. Segment by segment: they are not all as long (a slip road begins some metres past where its street's leg ends) */
+function move(W, m, d) {
+  const way = sign(d);
+  for (let left = abs(d); left > 1e-9;) {
+    const i = clamp(way > 0 ? floor(m + 1e-9) : Math.ceil(m - 1e-9) - 1, 0, W.n - 2),
+      gap = max(0.2, W.u[i + 1] - W.u[i]),
+      end = way > 0 ? i + 1 : i,
+      room = (end - m) * way * gap; // none left: past an end of the way, on along its last segment
+    if (room <= 0 || left <= room) return m + (way * left) / gap;
+    m = end;
+    left -= room;
+  }
+  return m;
+}
 /** The place of the way right beside a point, near place m */
 function beside(W, m, x, z) {
   for (let i = 0; i < 2; i++) {
     look(W, m);
-    m += clamp(((x - g.x) * sin(g.h) - (z - g.z) * cos(g.h)) / g.gap, -2, 2);
+    m = move(W, m, clamp((x - g.x) * sin(g.h) - (z - g.z) * cos(g.h), -2 * g.gap, 2 * g.gap));
   }
   look(W, m);
   return m;

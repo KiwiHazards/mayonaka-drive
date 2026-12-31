@@ -2,6 +2,8 @@
 // stills: both lines in an event on the loop, downtown on closed streets and in traffic, on the mountain pass, from the seat, at too high a speed.
 // drive: what it shows and when: nothing without the upgrade, without a way to go, in photo mode, in the wrong direction, after the event; no gap or
 // jump over tunnels, crossings and a change of route; casual mode has none of it.
+const { crossAt, HALF, WALL } = await import('./js/net.js'),
+  { farOf } = await import('./js/places.js');
 const G = D.guide(),
   camp = C,
   out = [];
@@ -156,7 +158,11 @@ for (const [from, to, race] of [
   for (let i = 0; i < 6000 && D.menu().gps.target; i++) {
     const p = P0(),
       b = camp.body,
-      c = camp.path.at(b.s);
+      c = camp.path.at(b.s),
+      // the change of road as Campaign.drive does it: what the car is at is asked before it moves
+      slip = camp.ramps.hill(),
+      cross = camp.E.S.di === 3 ? crossAt(camp.road, b.s, 40) : null,
+      big = camp.ramps.on ? null : farOf(camp.E.S.di);
     let m = 0,
       best = 1e9;
     const x = c.x + Math.cos(c.a) * b.lat,
@@ -174,11 +180,8 @@ for (const [from, to, race] of [
     b.s += dx * Math.sin(c.a) - dz * Math.cos(c.a);
     b.lat += dx * Math.cos(c.a) + dz * Math.sin(c.a);
     b.psi = Math.atan2(Math.sin(psi), Math.cos(psi));
-    const road = camp.E.S.di === 3 && camp.road;
-    if (road) {
-      const near = (await import('./js/net.js')).crossAt(road, b.s, 40);
-      if (near && Math.abs(b.lat) > 7.6) camp.handOver(near);
-    }
+    if (cross && Math.abs(b.lat) > HALF && Math.abs(b.s - cross.s) <= WALL) camp.handOver(cross);
+    if (cross || slip || big?.slip) camp.ramps.step(); // on to a slip road or off it
     camp.swap();
     camp.sync(0);
     D.menu().hud(camp.hud());
