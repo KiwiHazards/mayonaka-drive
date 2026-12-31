@@ -84,7 +84,7 @@ export function createBays(E, camp) {
       chased = chase;
       next = null;
       guide.at = null;
-      if (!roam || camp.damageMode === 'off') return;
+      if (!roam || !chase || camp.damageMode === 'off') return; // for a chase only: else it is the mechanic's work
       const b = camp.body,
         face = Math.cos(b.psi) < 0 ? -1 : 1,
         was = crew.bay,

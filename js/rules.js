@@ -26,7 +26,7 @@ export const RULES = [
     options: [
       ['off', 'Off', -20, 'Your car takes none, and has no chart.'],
       ['show', 'Chart only', -15, 'The chart shows it. The car drives as if it were new.'],
-      ['full', 'Full', 0, 'Engine and wheels suffer. A wreck ends the event.'],
+      ['full', 'Full', 0, 'Engine and wheels suffer. A wreck ends the drive.'],
     ],
   },
   {

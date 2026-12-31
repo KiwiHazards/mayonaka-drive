@@ -39,6 +39,7 @@ import * as myths from './myths.js';
 import * as lot from './lot.js';
 import * as rules from './rules.js';
 import * as guard from './guard.js';
+import * as repairs from './mechanic.js';
 
 export const CAR_STATS = lot.firstStats(); // each car's row is in its own file (js/cars, read by js/carlist.js)
 export const CAR_IDS = Object.keys(CAR_STATS);
@@ -3679,6 +3680,8 @@ export class Career {
       if (mods.length) s.cars[id].mods = mods;
       const tough = guard.cleanGuard(obj(c).guard); // tougher parts, only once bought
       if (tough) s.cars[id].guard = tough;
+      const hurt = repairs.cleanHarm(obj(c).harm); // damage from free roam, until the mechanic has put it right
+      if (hurt) s.cars[id].harm = hurt;
       if (obj(c).snow === 1) s.cars[id].snow = 1; // snow tyres, only once bought
       if (obj(c).snow === 1 && obj(c).snowOff === 1) s.cars[id].snowOff = 1; // and only while they are taken off
       const tale = history.clean(obj(c).tale); // what has happened to it: kept only once there is something
@@ -3804,8 +3807,24 @@ export class Career {
     const c = this.state.cars[id];
     return c
       ? sale.salePrice(id, ownedParts(c), CAR_STATS, carValue) +
-          Math.round((guard.value(c, CAR_STATS[id].price) * sale.SHARE) / 1000) * 1000
+          Math.round((guard.value(c, CAR_STATS[id].price) * sale.SHARE) / 1000) * 1000 -
+          Math.ceil(repairs.total(this.bill(id)) / 1000) * 1000 // the buyer sees the dents
       : 0;
+  }
+  /** What the mechanic would do to a car, and for how much (js/mechanic.js) */
+  bill(id) {
+    return repairs.bill(this.state.cars[id], CAR_STATS[id]?.price || CAR_STATS[CAR_STATS[id]?.model]?.price);
+  }
+  /** Pay for the repair of these parts */
+  fixParts(id, parts) {
+    const list = this.bill(id).filter(x => parts.includes(x.part));
+    if (!list.length) return fail('Nothing to repair');
+    if (!this.pay(repairs.total(list))) return fail('Not enough money');
+    repairs.mended(
+      this.state.cars[id],
+      list.map(x => x.part),
+    );
+    return { ok: true };
   }
   canSell(id) {
     return sale.canSell(this.state, id, CAR_STATS);
@@ -3843,6 +3862,9 @@ export class Career {
       history.add(got, car, 'z');
     }
     return r;
+  }
+  wearCost(id) {
+    return history.repairCost(this.state.cars[id]);
   }
   /** The garage puts a car's wear right. It changes nothing but how it looks, and goes in its book */
   repair(id) {

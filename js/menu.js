@@ -36,6 +36,7 @@ import { taxiRecords } from './taxi-ui.js';
 import { chaseFacts, chaseRecords } from './chase-ui.js';
 import { LOT_IDS, LOT_FROM, LOT_SAYS } from './lot.js';
 import { grouped } from './dealer.js';
+import * as repairs from './mechanic.js';
 import { GUARDS, GUARD_IDS, owned as guardOwned, fitted as guardOn, facts as guardFacts } from './guard.js';
 import { zoneRecords } from './zones-world.js';
 import { schoolPause, schoolRecords, schoolResult, schoolScreen } from './school-ui.js';
@@ -271,9 +272,22 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     );
   const go = (screen, arg) => {
     if (
-      ['garage', 'dealer', 'bar', 'setup', 'tune', 'look', 'gauges', 'gps', 'mods', 'livery', 'legends', 'dyno', 'force'].includes(
-        screen,
-      ) &&
+      [
+        'garage',
+        'dealer',
+        'bar',
+        'setup',
+        'tune',
+        'look',
+        'gauges',
+        'gps',
+        'mods',
+        'livery',
+        'legends',
+        'dyno',
+        'force',
+        'mechanic',
+      ].includes(screen) &&
       act('chased')
     ) {
       sound('deny');
@@ -328,6 +342,13 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       () => buy(SNOW_TYRES.name, SNOW_TYRES.price, () => attempt(career.buySnow(k), SNOW_TYRES.name + ' fitted'), { key: 'snow' }),
       { 'data-k': 'snow', ...(short ? { 'aria-disabled': 'true', why: 'Not enough money' } : {}) },
     );
+  };
+  /** The mechanic, from the garage: how much is to be done to a car */
+  const mechanicButton = k => {
+    const list = career.bill(k);
+    return button(list.length ? `Repairs ${yen(repairs.total(list))}` : 'Repairs', () => ((sel.fix = null), go('mechanic', k)), {
+      'data-k': 'mechanic',
+    });
   };
   /** Selling a car from the garage (js/sell.js): asked twice, as anything paid for is */
   const sellButton = k => {
@@ -716,6 +737,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
                           }),
                       button('Tune', () => go('tune', k), { 'data-k': 'tune', class: k === car() ? 'cm-primary' : '' }),
                       button('Setup', () => go('setup', k), { 'data-k': 'setup' }),
+                      mechanicButton(k),
                       button('Look', () => go('look', k), { 'data-k': 'look' }),
                       button('Gauges', () => ((sel.gauge = null), go('gauges', k)), { 'data-k': 'gauges' }),
                       button('GPS', () => ((sel.gps = null), go('gps', k)), { 'data-k': 'gps' }),
@@ -1562,6 +1584,125 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       );
     },
     /** Stopped by the police: {fine, heat} */
+    /** The mechanic: every damaged part a row with its price, working parts first, then the bodywork */
+    mechanic(id) {
+      const list = career.bill(id),
+        open = list.find(x => x.part === sel.fix)?.part || list[0]?.part,
+        fix = (what, parts, cost, key) =>
+          button(`${what} ${yen(cost)}`, () => buy(what, cost, () => attempt(career.fixParts(id, parts), 'Repaired'), { key }), {
+            'data-k': key,
+            class: key === 'fixall' ? 'cm-primary' : '',
+            ...(career.state.cash < cost ? { 'aria-disabled': 'true', why: 'Not enough money' } : {}),
+          }),
+        group = (title, jp, rows) =>
+          rows.length
+            ? [
+                h('div', { class: 'cm-sub' }, h('span', {}, title + ' ', h('small', { lang: 'ja', text: jp }))),
+                rows.map(x =>
+                  row(
+                    'fix-' + x.part,
+                    x.part === open,
+                    () => ((sel.fix = x.part), render()),
+                    repairs.nameOf(x.part)[0],
+                    yen(x.cost),
+                    h('small', { text: x.n + '% damage' }),
+                    () => [
+                      h('p', { text: repairs.says(x) }),
+                      h('div', { class: 'cm-actions' }, fix('Repair', [x.part], x.cost, 'fix-' + x.part)),
+                    ],
+                  ),
+                ),
+              ]
+            : null,
+        body = list.filter(x => x.body),
+        work = list.filter(x => !x.body),
+        ids = l => l.map(x => x.part),
+        old = career.wearCost(id), // chips, scratches and odd panels from its years on the road (js/history.js)
+        worn = old
+          ? [
+              h('div', { class: 'cm-sub' }, h('span', {}, 'Wear ', h('small', { lang: 'ja', text: '小傷' }))),
+              h('p', { class: 'cm-note', text: 'Chips, scratches and odd panels. Looks only.' }),
+              h(
+                'div',
+                { class: 'cm-actions' },
+                button(
+                  'Touch up ' + yen(old),
+                  () => buy('Touch up', old, () => attempt(career.repair(id), 'Touched up'), { key: 'fixwear' }),
+                  {
+                    'data-k': 'fixwear',
+                    ...(career.state.cash < old ? { 'aria-disabled': 'true', why: 'Not enough money' } : {}),
+                  },
+                ),
+              ),
+            ]
+          : null;
+      preview(id);
+      return panel(
+        'side',
+        'Mechanic',
+        '修理',
+        list.length
+          ? [
+              h('p', { class: 'cm-note', text: `${carName(id)}. Pay for one part or for all of it.` }),
+              h(
+                'div',
+                { class: 'cm-actions' },
+                fix('Repair everything', ids(list), repairs.total(list), 'fixall'),
+                work.length && body.length ? fix('Working parts', ids(work), repairs.total(work), 'fixwork') : null,
+                work.length && body.length ? fix('Bodywork', ids(body), repairs.total(body), 'fixbody') : null,
+              ),
+              group('Working parts', '機関', work),
+              group('Bodywork', '外装', body),
+              worn,
+            ]
+          : [h('p', { class: 'cm-note', text: `${carName(id)} has ${worn ? 'no damage' : 'nothing to repair'}.` }), worn],
+        payBar(),
+      );
+    },
+    /** Wrecked in free roam: the truck has brought the car in */
+    towed({ shop, fee, fine, report }) {
+      const cost = repairs.total(career.bill(car()));
+      return panel(
+        'card',
+        'Wrecked',
+        '大破',
+        [
+          h('p', { text: `A truck brought your car to ${shop.name}. It runs again, just about.` }),
+          fine != null ? h('p', { text: 'The police were there before the truck.' }) : null,
+          h(
+            'dl',
+            { class: 'cm-facts' },
+            h('div', { class: 'cm-money' }, h('dt', { text: 'Tow truck' }), h('dd', { text: yen(fee) })),
+            fine != null ? h('div', { class: 'cm-money' }, h('dt', { text: 'Fine' }), h('dd', { text: yen(fine) })) : null,
+            h('div', {}, h('dt', { text: 'Full repair' }), h('dd', { text: yen(cost) })),
+            h('div', {}, h('dt', { text: 'You have' }), h('dd', { text: yen(career.state.cash) })),
+          ),
+          report ? chaseFacts(report, report.best, true) : null,
+        ],
+        [
+          button(
+            'To the mechanic',
+            () => {
+              sel.garage = car();
+              sel.fix = null;
+              stack = [{ screen: 'garage' }];
+              go('mechanic', car());
+            },
+            { class: 'cm-primary', 'data-k': 'mechanic', 'data-first': true },
+          ),
+          button(
+            'Back to the road',
+            () => {
+              sound('ok');
+              close();
+              act('resume');
+            },
+            { 'data-k': 'road' },
+          ),
+        ],
+        { back: false, money: false },
+      );
+    },
     pulled({ fine, heat, hot, report }) {
       return panel(
         'card',
@@ -2433,6 +2574,8 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
         'legends',
         'dyno',
         'force',
+        'mechanic',
+        'towed',
       ].includes(screen)
     )
       endPreview();
@@ -2538,6 +2681,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       force: 'force',
       dealer: 'dealer',
       dyno: 'dyno',
+      mechanic: 'mechanic',
       records: 'records',
       stamps: 'stamps',
       book: 'book',

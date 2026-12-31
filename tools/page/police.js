@@ -48,6 +48,13 @@ C.E.lesson = () => false;
 let card = null;
 C.E.pop = t => pops.push(t);
 C.E.pulled = o => (card = o);
+let tows = 0; // your own car wrecked: the truck comes at once
+C.E.towed = o => {
+  tows++;
+  card = o;
+  C.towing = false;
+  C.mend();
+};
 const read0 = Object.getPrototypeOf(C).read,
   inp = C.inp;
 const DRIVER = { careful: { k: 0.75, top: 19, bend: 8 }, average: { k: 0.87, top: 27, bend: 11 }, poor: { k: 0.8, top: 23, bend: 9, slip: 0.2 }, quick: { k: 0.97, top: 33, bend: 12.5 } }[who],
@@ -323,7 +330,7 @@ if (what === 'notice') {
   }
   const mid = l => (l.length ? l.sort((a, c) => a - c)[l.length >> 1].toFixed(0) + ' s' : '-');
   out.push(
-    `${place} heat ${heat} ${who}${dark && ', blackout, lamps ' + dark}: away ${away}, caught ${caught}, still running ${runs - away - caught} of ${runs}; median away ${mid(T)}, caught ${mid(TC)}; peak heat ${peak.join('')}; police spins ${spins}, wrecks ${wrecks}; blows ${JSON.stringify(blows)}; together ${JSON.stringify(told)}; fines ${fines.join(' ')}; nan ${bad.nan} wall ${bad.wall} overlap ${bad.overlap}`,
+    `${place} heat ${heat} ${who}${dark && ', blackout, lamps ' + dark}: away ${away}, caught ${caught} (${tows} of them wrecked), still running ${runs - away - caught} of ${runs}; median away ${mid(T)}, caught ${mid(TC)}; peak heat ${peak.join('')}; police spins ${spins}, wrecks ${wrecks}; blows ${JSON.stringify(blows)}; together ${JSON.stringify(told)}; fines ${fines.join(' ')}; nan ${bad.nan} wall ${bad.wall} overlap ${bad.overlap}`,
   );
 } else if (what === 'state') {
   const say = (ok, text) => out.push((ok ? 'ok   ' : 'BAD  ') + text);

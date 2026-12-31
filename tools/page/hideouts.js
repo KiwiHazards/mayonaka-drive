@@ -37,6 +37,7 @@ for (const id of ['hello', 'clock1', 'boss1']) C.career.state.done[id] = { medal
 C.E.lesson = () => false;
 C.E.shop = () => {};
 C.E.pulled = () => pops.push('pulled');
+C.E.towed = o => ((C.towing = false), C.mend(), C.E.pulled(o)); // a wreck counts as caught
 S.run = true;
 C.roam();
 D.rig.i = 0;

@@ -27,6 +27,7 @@ const go = (b, d, v) => {
     R = ROAD[b.road];
   C.put(R.di, b.s + d * face, b.side * 5.4, v, b.road);
   C.body.place(b.s + d * face, b.side * 5.4, v, face > 0 ? 0 : Math.PI);
+  C.police.state = 'chase'; // `put` ends one
   C.sync(0);
 };
 const hurt = () => {
@@ -61,6 +62,9 @@ if (part === 'rules') {
   C.bays.crew.reset();
   step(0.1);
   ok(/Repair on the left/.test(C.bays.hint()), 'the Heat box says: ' + C.bays.hint());
+  C.police.state = 'calm';
+  step(0.1);
+  ok(!C.bays.hint(), 'without police it is the mechanic’s work');
   // the engine that runs hot
   whole(C.harm);
   C.harm.cooler = 1;
@@ -74,7 +78,7 @@ if (part === 'rules') {
   step(6);
   ok(C.harm.heat < 0.6, `six seconds off the gas: heat ${C.harm.heat.toFixed(2)}`);
   // an event begins with a sound car and has no bays
-  C.police.state = 'idle';
+  C.police.state = 'calm';
   hurt();
   C.start('clock1');
   ok(C.harm.engine === 0 && !C.bays.hint(), 'an event: a sound car');
