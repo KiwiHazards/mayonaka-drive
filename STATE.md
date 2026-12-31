@@ -16,6 +16,21 @@ Newest part: lessons and How to play, a clean screen while driving, the race map
 
 
 
+## Damage charts and health bars (31 December 2026, second version)
+- A line drawing from above of the police car or racer you have just hit (left edge), and one of **your own car** when it takes a blow
+  (right edge, over the speed): engine, frame, four sides of the body, four wheels. Each goes from quiet green through yellow and orange
+  to red, and is an empty broken line when it is gone. js/damagechart.js, js/damageplan.js, damagechart.css.
+- **Over the cars themselves** a bar of 38 by 4 px (30 by 3 on a phone) with what is left of them, when they take damage, whoever did it.
+  It lies under every other piece of the HUD and is not drawn beyond 90 m.
+- **All of it goes by itself 4.5 s after the last blow**, faded out, and does not come back for old damage. Asked for by the owner: 4 to 5
+  seconds, small enough not to distract.
+- On a desktop a chart has four short bars beside the drawing (engine, frame, body, wheels); on a phone the drawing, the name and one bar.
+  Every car has its own outline, axles and engine place. The police have theirs in js/damageplan.js.
+- **It only shows.** It reads `harm` on a police car, a runaway or a rival, and `camp.harm` for the player's car (shape at the top of
+  js/damagechart.js). Both come from the health system (js/harm.js), and so do
+  `PARTS` and `health` of js/damageplan.js. In `main`, and so on the website, since 31 December 2026.
+- Nobody has judged it while driving.
+
 ## Quick upgrades in the garage
 - On top of the Tune screen, "Quick upgrade" (おすすめ), js/upgrades.js. Up to three buttons, each with the rating it leads to:
   **best next** (the single part with the most rating for its price, among those there is money for), **up to class X** (the cheapest set

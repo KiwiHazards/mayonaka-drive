@@ -711,6 +711,19 @@ const KIT = { clamp, lerp, Shell, patch, both, lathe, span, ribbon, pad, blob, l
   /** The shell and what hangs on it: one of this file's, or the car's own */
   specOf = id => SPEC[id] || ownOf(id)?.spec;
 const shellOf = id => once('shell ' + id, () => (id === 'royale' ? heroShell() : new Shell(specOf(id).shell)));
+/** A car from above, for the damage chart (js/damageplan.js): its outline, axles, glass and where the engine is. null: not one of these */
+export const planOf = id => {
+  id = findOf(id)?.model || id;
+  if (!recordOf(id)) return null;
+  const shape = shapeOf(id),
+    { ZF, ZR, W, axles, rc, bowF, bowR, g } = shellOf(shape),
+    c = shape === 'royale' ? {} : specOf(shape),
+    r = recordOf(id);
+  return {
+    ...{ ZF, ZR, W, axles, rc, bowF, bowR, zb: g.zb, zt: g.zt, xb: g.xb, xt: g.xt, open: !!c.open, bed: !!c.bed && !r.tall },
+    engine: r.stats.rearward ? 'rear' : r.parts?.mid ? 'mid' : 'front',
+  };
+};
 const artOf = () =>
   once('art', () => {
     const a = newArt();
