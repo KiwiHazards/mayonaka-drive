@@ -1,39 +1,38 @@
-// The damage chart: a line drawing from above of the police car or racer you are fighting, with its engine, frame, bodywork and
-// wheels coloured by how much is left of them. It only reads and shows: no chance, nothing of the drive.
+// The damage charts: a line drawing from above of the police car or racer you have just hit, and one of your own car when it has been hit,
+// with engine, frame, bodywork and wheels coloured by how much is left of them. Over the cars themselves a small bar with what is left.
+// All of it goes by itself after HOLD seconds. It only reads and shows: no chance, nothing of the drive.
 // A car's damage is `harm` on a Chaser (js/pursuit.js) or a rival of camp.rivals: { engine, frame, front, rear, left, right, fl, fr,
 // rl, rr } from 0 (whole) to 1 (gone), `out` once it is finished, `hit`: up by one with every damaging blow of the player. No harm: no chart.
+// The player's own is `camp.harm`, the same; its `hit` goes up with every damaging blow it takes.
 // The drawing and what each number means are pure, in js/damageplan.js (tools/damagechart.mjs). Styles: damagechart.css.
 import { planOf } from './fleet.js';
 import { HULL } from './crash.js';
 import { drawing, PARTS, level, health, rowsOf } from './damageplan.js';
 
-const HOLD = 9, // seconds the chart stays with the car you hit last
-  AFTER = 3, // and with one that is out
+const HOLD = 4.5, // seconds everything here stays after a blow, then it goes by itself
+  FADE = 0.35, // the last of them, going
   REACH = 120, // metres: further off it is of no use
-  NEAR = 30, // a car this close shows its damage though you did not do it
-  LOSE = 45; // and keeps the chart until it is this far off
+  BARS = 90, // and a bar over a car that far off
+  OVER = 0.45; // metres between a roof and its bar
 
 const CALLED = { Patrol: 'Patrol car', Unmarked: 'Unmarked car' };
 const title = s => ((s = s.replace(/^the /i, '')), s[0].toUpperCase() + s.slice(1));
+const total = h => PARTS.reduce((a, p) => a + (h[p] || 0), h.out ? 1 : 0);
 
-/** Whom the chart is about. Reads the campaign, writes nothing into it */
+/** Whom the charts and bars are about. Reads the campaign, writes nothing into it */
 export function createDamage(camp) {
-  const seen = new WeakMap(), // car: its `hit` when last looked at
+  const seen = new WeakMap(), // car: { hit, sum } when last looked at, and till when its bar stays
     at = camp.v3.clone(),
     me = camp.v3.clone(),
-    view = { key: null, name: '', id: '', size: null, harm: null };
+    foe = { key: null, name: '', id: '', size: null, harm: null, going: false },
+    own = { ...foe, name: 'Your car' },
+    bars = [], // { x, y } in shares of the screen, left: 1 to 0, going. Used again; `n` of them count
+    view = { foe: null, own: null, bars, n: 0 };
   let car = null,
-    mine = false, // because of a blow of the player's, not only because it is near
     till = 0,
-    ended = 0,
+    ownHit = null,
+    ownTill = 0,
     was = 0;
-  const show = (c, name, id, size) => {
-    view.key = c;
-    view.name = name;
-    view.id = id;
-    view.size = size;
-    view.harm = c.harm;
-  };
   /** Everybody it may be about: f(car, its model, name, id of its plan) */
   function each(f) {
     const { job } = camp;
@@ -41,47 +40,111 @@ export function createDamage(camp) {
     if (job) for (const c of job.cars) if (c.on) f(c, c.o, c.who?.name || c.name || 'Car', c.who?.car || '');
     if (!job?.patrol) for (const u of camp.police.units) if (u.busy && u.h.on) f(u.h, u.o, CALLED[u.ty.name] || u.ty.name, u.ty.name);
   }
+  function bar(harm, now, end, cam, id) {
+    at.y += (id === 'Heavy unit' ? 1.95 : 1.35) + OVER;
+    at.project(cam);
+    if (!(at.z < 1) || Math.abs(at.x) > 0.98 || Math.abs(at.y) > 0.98) return;
+    const b = (bars[view.n] ||= {});
+    view.n++;
+    b.x = (at.x + 1) / 2;
+    b.y = (1 - at.y) / 2;
+    b.left = harm.out ? 0 : health(harm);
+    b.going = end - now < FADE;
+  }
   return {
-    /** For the HUD, once a frame: { key, name, id, size, harm }, or null */
+    /** For the HUD, once a frame: { foe, own: { key, name, id, size, harm, going } or null, bars, n } */
     hud() {
-      if (camp.mode === 'done' || camp.mode === 'grid' || camp.jump.on || camp.tdrive.on || camp.school.on) return (car = null);
-      const now = camp.E.S.t;
-      if (now < was) till = ended = 0; // a new start of the clock
+      view.foe = view.own = null;
+      view.n = 0;
+      const mine = camp.harm, // the player's own car
+        hits = mine?.hit ?? null,
+        now = camp.E.S.t,
+        off = camp.mode === 'done' || camp.mode === 'grid' || camp.jump.on || camp.tdrive.on || camp.school.on;
+      if (now < was) till = ownTill = 0; // a new start of the clock
+      if (off) till = ownTill = 0;
+      else if (ownHit !== null && hits > ownHit) ownTill = now + HOLD;
+      else if (hits < ownHit) ownTill = 0; // mended, or the game went back
+      ownHit = hits;
       was = now;
+      if (off) return ((car = null), view);
+      if (mine && now < ownTill) {
+        const { job } = camp;
+        own.key = own.harm = mine;
+        own.id = job?.patrol && job.unit ? job.unit.hull : camp.career.state.current;
+        own.going = ownTill - now < FADE;
+        view.own = own;
+      }
+      const { cam } = camp.E.rig;
       me.setFromMatrixPosition(camp.E.hero().group.matrixWorld);
-      let near = null,
-        least = NEAR,
-        still = null,
-        struck = null;
+      let there = false;
       each((c, o, name, id) => {
         const { harm } = c;
         if (!harm) return;
-        const before = seen.get(c),
-          hit = harm.hit || 0;
-        seen.set(c, hit);
-        if (!o.group.visible) return;
-        const d = at.setFromMatrixPosition(o.group.matrixWorld).distanceTo(me),
-          it = [c, name, id, d];
-        if (d > REACH) return;
+        const hit = harm.hit || 0,
+          sum = total(harm);
+        let q = seen.get(c);
+        if (!q) seen.set(c, (q = { hit: 0, sum: 0, till: 0 }));
         // fewer than before: it is new on the road, or the game went back
-        if (before != null && hit > before) struck = it;
-        if (c === car) still = it;
-        if (d < least && !harm.out && PARTS.some(p => level(harm[p]))) ((least = d), (near = it));
+        const struck = hit > q.hit,
+          worse = sum > q.sum + 0.004;
+        if (sum < q.sum - 0.004 || now < q.till - HOLD) q.till = 0;
+        q.hit = hit;
+        q.sum = sum;
+        if (!o.group.visible) return;
+        const d = at.setFromMatrixPosition(o.group.matrixWorld).distanceTo(me);
+        if (d > REACH) return;
+        if (worse || struck) q.till = now + HOLD;
+        if (struck || (c === car && worse)) {
+          car = c;
+          till = now + HOLD;
+          foe.name = title(name);
+          foe.id = id;
+          foe.size = c.wid ? [c.len, c.wid] : null;
+        }
+        if (c === car) there = true;
+        if (d < BARS && now < q.till) bar(harm, now, q.till, cam, id);
       });
-      let it = null;
-      if (struck) ((it = struck), (mine = true), (till = now + HOLD), (ended = 0));
-      else if (still) {
-        const { harm } = still[0];
-        if (harm.out) ended ||= now + AFTER;
-        else ended = 0;
-        const on = ended ? now < ended : mine && now < till ? true : still[3] < LOSE && PARTS.some(p => level(harm[p]));
-        if (on) it = still;
+      if (!there || now >= till) car = null;
+      if (car) {
+        foe.key = car;
+        foe.harm = car.harm;
+        foe.going = till - now < FADE;
+        view.foe = foe;
       }
-      if (!it && near) ((it = near), (mine = false), (ended = 0));
-      car = it?.[0] || null;
-      if (!car) return null;
-      show(car, title(it[1]), it[2], car.wid ? [car.len, car.wid] : null);
       return view;
+    },
+  };
+}
+
+/** The small bars over the cars, a piece of the HUD that lies under all others */
+export function createHealthBars({ h }) {
+  const el = h('div', { class: 'harm-bars' }),
+    list = [];
+  el.setAttribute('aria-hidden', 'true');
+  return {
+    el,
+    /** v: what createDamage().hud() said, or nothing */
+    update(v) {
+      const n = v?.n || 0;
+      while (list.length < n) {
+        const fill = h('i', {}),
+          e = h('div', { class: 'harm-bar', hidden: true }, fill);
+        el.append(e);
+        list.push({ e, fill, w: -1, lv: -1 });
+      }
+      list.forEach((q, i) => {
+        const on = i < n;
+        if (q.e.hidden === on) q.e.hidden = !on;
+        if (!on) return;
+        const b = v.bars[i],
+          w = Math.round(b.left * 50) * 2,
+          lv = level(1 - b.left);
+        q.e.style.left = (b.x * 100).toFixed(2) + '%';
+        q.e.style.top = (b.y * 100).toFixed(2) + '%';
+        if (q.w !== w) q.fill.style.width = (q.w = w) + '%';
+        if (q.lv !== lv) q.e.dataset.lv = q.lv = lv;
+        q.e.classList.toggle('going', b.going);
+      });
     },
   };
 }
@@ -95,8 +158,8 @@ const planFor = (id, size) => {
   return p;
 };
 
-/** The chart itself, a piece of the HUD. h: the element maker of js/menu.js */
-export function createDamageChart({ h }) {
+/** A chart, a piece of the HUD. h: the element maker of js/menu.js; own: the player's car, at the other edge */
+export function createDamageChart({ h, own = false }) {
   const name = h('b', {}),
     svg = document.createElementNS(NS, 'svg'),
     rows = rowsOf({}).map(([word]) => {
@@ -107,7 +170,7 @@ export function createDamageChart({ h }) {
   let word;
   const el = h(
     'div',
-    { class: 'hud-harm', hidden: true },
+    { class: 'hud-harm' + (own ? ' own' : ''), hidden: true },
     h('header', {}, name, (word = h('small', { lang: 'ja', text: '損傷' }))),
     h('div', { class: 'dc-body' }, svg, h('div', { class: 'dc-rows' }, ...rows.map(r => r.el))),
     h('div', { class: 'dc-bar dc-all' }, all),
@@ -144,12 +207,13 @@ export function createDamageChart({ h }) {
   }
   return {
     el,
-    /** v: what createDamage().hud() said */
+    /** v: `foe` or `own` of what createDamage().hud() said */
     update(v) {
       if (el.hidden !== !v) el.hidden = !v;
       if (!v) return void (key = null);
       const id = v.id || String(v.size);
       if (id !== drawn) ((drawn = id), draw(v.id, v.size), (now = {}));
+      el.classList.toggle('going', !!v.going);
       if (v.key !== key) ((key = v.key), (now = {})); // another car: nothing of it has just been hit
       if (name.textContent !== v.name) name.textContent = v.name;
       const { harm } = v;

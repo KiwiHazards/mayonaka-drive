@@ -1,13 +1,24 @@
-/* The damage chart (js/damagechart.js): the police car or racer you are fighting, from above. At the left edge above the minimap, where
-   the Heat box is; with both there js/aside.js puts it over that one */
+/* The damage charts (js/damagechart.js). The police car or racer you have hit: at the left edge above the minimap, where the Heat box
+   is; with both there js/aside.js puts it over that one. Your own car: at the right edge over the speed. Small, and gone after some seconds */
 .cm-hud .hud-harm {
   --dc: #8ff5dc;
   left: 0;
   bottom: 250px;
-  padding: 6px 12px 8px 14px;
+  padding: 4px 9px 6px 10px;
   background: var(--ui-hud, #1b0f24d8);
   box-shadow: inset 3px 0 0 var(--dc);
   pointer-events: none;
+  transition: opacity 0.3s;
+}
+.cm-hud .hud-harm.own {
+  left: auto;
+  right: 0;
+  bottom: 120px;
+  box-shadow: inset -3px 0 0 var(--dc);
+}
+.hud-harm.going,
+.harm-bar.going {
+  opacity: 0;
 }
 .hud-harm[hidden] {
   display: none;
@@ -36,9 +47,9 @@
 }
 .hud-harm b {
   font-weight: 400;
-  font-size: 15px;
+  font-size: 13px;
   color: #fff3e2;
-  max-width: 128px;
+  max-width: 112px;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -50,14 +61,14 @@
 .dc-body {
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin: 3px 0 5px;
+  gap: 8px;
+  margin: 2px 0 4px;
 }
 .hud-harm svg {
   display: block;
-  height: 132px;
-  width: 76px;
-  margin-left: -6px;
+  height: 84px;
+  width: 49px;
+  margin-left: -3px;
   overflow: visible;
 }
 .hud-harm path {
@@ -124,14 +135,17 @@
 }
 .dc-rows {
   display: grid;
-  gap: 6px;
-  width: 74px;
+  gap: 4px;
+  width: 88px;
+}
+.dc-row {
+  display: grid;
+  grid-template-columns: 46px 1fr;
+  align-items: center;
 }
 .dc-row span {
-  display: block;
-  font-size: 13px;
+  font-size: 12px;
   line-height: 1.15;
-  margin-bottom: 2px;
   color: #f7ead8;
 }
 .dc-bar {
@@ -144,26 +158,69 @@
   background: var(--dc);
 }
 .dc-all {
-  height: 6px;
+  height: 4px;
 }
 /* out: the word in place of the Japanese one, and nothing left in the bar */
 .cm[data-look='city'] .hud-harm small[lang='en'],
 .hud-harm small[lang='en'] {
   color: #ff7a6c;
 }
+/* over a car: what is left of it, under every other piece of the HUD */
+.cm-hud .harm-bars {
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.harm-bar {
+  --dc: #8ff5dc;
+  position: absolute;
+  width: 38px;
+  height: 4px;
+  margin: -2px 0 0 -19px;
+  background: #150c1ecc;
+  box-shadow: 0 0 0 1px #150c1ecc;
+  transition: opacity 0.3s;
+}
+.harm-bar[hidden] {
+  display: none;
+}
+.harm-bar[data-lv='1'] {
+  --dc: #ffd27a;
+}
+.harm-bar[data-lv='2'] {
+  --dc: #ff9a45;
+}
+.harm-bar:is([data-lv='3'], [data-lv='4']) {
+  --dc: #ff4a3c;
+}
+.harm-bar i {
+  display: block;
+  height: 100%;
+  background: var(--dc);
+}
 /* a phone: the drawing, the name and the one bar */
 @media (hover: none) {
   .cm-hud .hud-harm {
     top: 160px;
     bottom: auto;
-    padding: 4px 8px 6px 10px;
+    padding: 3px 6px 5px 8px;
+  }
+  .cm-hud .hud-harm.own {
+    top: 160px;
+    bottom: auto;
+  }
+  .harm-bar {
+    width: 30px;
+    height: 3px;
+    margin: -1px 0 0 -15px;
   }
   .hud-harm .dc-rows,
   .hud-harm small[lang='ja'] {
     display: none;
   }
   .hud-harm b {
-    font-size: 13px;
+    font-size: 12px;
     max-width: 92px;
   }
   .hud-harm .dc-body {
@@ -171,17 +228,17 @@
     margin: 2px 0 4px;
   }
   .hud-harm svg {
-    height: 92px;
-    width: 54px;
+    height: 68px;
+    width: 40px;
     margin: 0;
   }
   .hud-harm .dc-all {
-    height: 5px;
+    height: 4px;
   }
 }
 @media (hover: none) and (max-height: 500px) {
   .hud-harm svg {
-    height: 62px;
-    width: 37px;
+    height: 54px;
+    width: 32px;
   }
 }

@@ -1,6 +1,7 @@
 // W=1280 H=720 PORT=8123 node tools/page.mjs OUT page/damagechart.js WHAT=rules|shots|sheet     (TOUCH=1 W=390 H=844 for a phone)
 // The damage chart (js/damagechart.js) in the game, driven with made-up damage.
-//   rules  casual mode has none; whom it is about: the car hit last, one that is out, one that is far, a rewind, a patrol; no chance drawn
+//   rules  casual mode has none; whom it is about: the car hit last, one that is out, one that is far, a rewind, a patrol; your own car; the
+//          bars over the cars; all of it gone after 4 to 5 seconds; no chance drawn
 //   shots  stills of the road with six states
 //   sheet  every car of js/crash.js HULL that can carry it, whole and damaged, on one page: OUT-sheet.png
 const what = 'WHAT';
@@ -11,7 +12,9 @@ const { createDamageChart } = await import('./js/damagechart.js'),
 const out = [];
 let bad = 0;
 const ok = (v, what) => (out.push((v ? 'ok   ' : 'FAIL ') + what), v || bad++);
-const el = () => document.querySelector('.hud-harm');
+const el = () => document.querySelector('.hud-harm:not(.own)'),
+  mine = () => document.querySelector('.hud-harm.own'),
+  bars = () => [...document.querySelectorAll('.harm-bar')].filter(e => !e.hidden);
 for (const s of document.querySelectorAll('style')) if (s.textContent.includes('#deck,#title,#toast,#touch')) s.textContent = '#deck,#title,#toast{display:none!important}';
 ok(!el() || el().hidden, 'casual mode shows none');
 const harm = (o = {}) => ({ ...Object.fromEntries(PARTS.map(p => [p, 0])), out: false, hit: 0, ...o });
@@ -106,13 +109,48 @@ if (what === 'rules') {
   a.harm.out = true;
   hud();
   ok(el().dataset.lv === '4' && /Out/.test(el().textContent), 'out: it says so');
-  S.t += 3.5;
-  c.harm = harm();
+  const later = t => ((S.t += t), hud());
+  later(4);
+  ok(who() === 'Patrol car' && bars().length === 2, 'four seconds later it is still there, and the bars of both');
+  later(1);
+  ok(!who() && !bars().length, 'after five it has gone, and the bar');
+  later(5);
+  ok(!who() && !bars().length, 'and does not come back for old damage');
+  a.harm = harm({ front: 0.2, engine: 0.3, hit: 1 });
   hud();
-  S.t += 0.1;
+  c.harm = harm({ hit: 5, rear: 0.5, frame: 0.6 });
   hud();
-  ok(!who(), 'three seconds later it goes');
-  a.harm = harm({ front: 0.4 });
+  const [bar] = bars();
+  ok(bars().length === 2 && who() === 'Interceptor', 'two damaged: two bars, one chart');
+  const w = bars().map(e => e.firstChild.style.width).sort();
+  ok(w[0] === '40%' && w[1] === '70%', 'as long as what is left: ' + w);
+  const q = bar.getBoundingClientRect();
+  ok(q.width < 45 && q.height < 6, `a bar is ${q.width.toFixed(0)} by ${q.height.toFixed(0)} px`);
+  later(5);
+  a.harm = harm({ front: 0.4, engine: 0.35, hit: 1 });
+  hud();
+  ok(!who() && bars().length === 1, 'damage by somebody else: a bar, no chart');
+  later(5);
+  // your own car
+  C.harm = harm();
+  hud();
+  ok(mine().hidden, 'your own car, whole: none');
+  Object.assign(C.harm, { hit: 1, front: 0.4 });
+  hud();
+  ok(!mine().hidden && /Your car/.test(mine().textContent) && !who(), 'hit: its chart, and only that');
+  later(4);
+  ok(!mine().hidden, 'still there after four seconds');
+  later(1);
+  ok(mine().hidden, 'gone after five');
+  C.harm.hit = 2;
+  hud();
+  Object.assign(C.harm, harm());
+  hud();
+  ok(mine().hidden, 'mended or gone back: gone at once');
+  delete C.harm;
+  hud();
+  ok(mine().hidden, 'without any: none');
+  a.harm = harm({ front: 0.4, hit: 1 });
   a.o.group.visible = false;
   hud();
   ok(!who(), 'nobody who is not to be seen');
@@ -145,17 +183,30 @@ if (what === 'rules') {
 }
 if (what === 'shots') {
   const kinds = { scratched: 0, side: 1, engine: 2, wheel: 4, wreck: 3, out: 0 };
+  const OWN = {
+    scratched: harm({ front: 0.2, fl: 0.1 }),
+    side: harm({ right: 0.4, fr: 0.2, frame: 0.1 }),
+    engine: harm({ rear: 0.6, frame: 0.3 }),
+    wheel: harm({ front: 0.9, engine: 0.5, fl: 0.4 }),
+    wreck: harm({ front: 0.95, engine: 0.8, frame: 0.7, fr: 0.9 }),
+    out: harm({ left: 0.7, rl: 0.6, frame: 0.4 }),
+  };
   for (const [name, state] of Object.entries(STATES)) {
     chase([kinds[name], 0]);
     const h = busy().find(x => P.units.find(u => u.h === x).kind === kinds[name]);
     h.harm = harm();
     hud();
     h.harm = { ...state, hit: 1 };
+    C.harm = harm();
+    hud();
+    C.harm = { ...OWN[name], hit: 1 };
     D.rig.snap = true;
     D.frame(0.016, true);
+    hud();
     await look();
     await new Promise(f => setTimeout(f, 500));
     ok(!el().hidden && !el().classList.contains('no-room'), name + ' is on the screen');
+    ok(!mine().hidden && !mine().classList.contains('no-room') && bars().length === 1, name + ': your own car and the bar too');
     await photo(name);
   }
   C.start('race2');
