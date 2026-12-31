@@ -1675,14 +1675,15 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       );
     },
     /** Wrecked in free roam: the truck has brought the car in */
-    towed({ shop, fee, fine, report }) {
+    towed({ shop, fee, fine, report, lost }) {
       const cost = repairs.total(career.bill(car()));
       return panel(
         'card',
-        'Wrecked',
-        '大破',
+        'Towed in',
+        '修理',
         [
-          h('p', { text: `A truck brought your car to ${shop.name}. It runs again, just about.` }),
+          h('p', { text: `Your car was wrecked, and a truck brought it to ${shop.name}. It runs again, just about.` }),
+          lost ? h('p', { text: `You lost the battle with ${lost}.` }) : null,
           fine != null ? h('p', { text: 'The police were there before the truck.' }) : null,
           h(
             'dl',

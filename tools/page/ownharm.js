@@ -97,6 +97,18 @@ for (const [di, road, chase, cash] of [[1, undefined, false, 500000], [3, 'chuo'
   C.towing = false; C.unstow('tsubame'); run(0.2);
   ok(!h.out && health(h) > 0 && health(h) < 0.5 && JSON.stringify(G.cars.tsubame.harm) === saved, 'it runs again, just about', String(health(h)));
 }
+// a wreck is finished: neither gas nor a held brake moves it, in free roam, in an event and after it
+for (const where of ['roam', 'event', 'battle']) {
+  C.mend(); if (where === 'event') go(one); else C.put(1, 900, -2, 0);
+  C.towing = false; towed = null; b.place(b.s, -2, 0, 0); smash(20);
+  if (where === 'battle') { C.battle.now = { r: C.rivals[0] || C.battle.now?.r || { r: C.career.constructor && { id: 'x', name: 'Test' } }, stake: 0, phase: 'run' }; C.battle.end = (won, why) => ((C.battle.now = null), (C.battle.last = { t: 6, won, why, name: 'Test' })); }
+  const s = b.s; let fast = 0;
+  for (const i of [{ gas: 1, nos: 1 }, { brake: 1 }, { gas: 1 }]) for (let k = 0; k < 8; k++) { run(0.25, i); fast = Math.max(fast, b.speed); if (C.mode === 'done' && !h.out) break; }
+  ok(h.out && fast < 0.3 && Math.abs(b.s - s) < 0.5, `${where}: a wreck does not move`, `${fast.toFixed(2)} m/s, ${(b.s - s).toFixed(2)} m, ${C.mode}`);
+  if (where !== 'event') ok(towed && (where === 'roam' || towed.lost === 'Test'), `${where}: and the truck comes`, JSON.stringify(towed));
+  else { b.place(b.s, -2, 0, 0); run(2); ok(b.speed < 0.3, 'nor after the event has ended', String(b.speed)); C.roam(); }
+  delete C.battle.end; C.towing = false; C.unstow('tsubame');
+}
 G.cash = 1e7; for (const x of c.bill('tsubame')) c.fixParts('tsubame', [x.part]); C.unstow('tsubame');
 ok(health(h) === 1 && h.front === 0 && !G.cars.tsubame.harm, 'repaired part by part, as new');
 out.push(bad ? 'FAILED ' + bad : 'all right'); return out.join('\n');
