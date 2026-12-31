@@ -16,6 +16,29 @@ Newest part: lessons and How to play, a clean screen while driving, the race map
 
 
 
+## Shadows from your headlamps (task 58 of the real pack, 31 December 2026)
+**Shadows from your headlamps** (js/headshadow.js, campaign only). Cars, rails, posts, people, signs, walls and trees in the beam throw soft shadows over road, pavement, walls and woods, and they sweep as you pass. One depth map a frame, 2048 x 1024, seen from between the lamps, 74 m deep, your own car left out; the road is not in it, so it cannot speckle. A second map of 128 x 64 says how near the nearest thing is: from it come the two shadows of the two lamps, close together at a thing's foot and further apart and softer with distance. Every surface is compared with where its own plane would be, so walls at a flat angle neither speckle nor leave a gap.
+- The campaign's beam is stronger than before (`headBeam`): with the old one no shadow could be seen between the neon. Hot middle, more light on the road at a flat angle, the edge climbs to the left as on Japanese cars. Traffic, police and rivals are now lit by your lamps (they were not at all).
+- Contact shade under every car: black at the tyres, almost no light under the floor, a wide soft edge.
+- Quality: level 0 full map and 6 looks a lamp, levels 1 to 3 half the size and 4 looks, 4 and 5 none. At most 10 cars (6 at half size), the nearest, are drawn into the map. Settings: "Headlamp shadows: on / off"; off gives back the old shaders, the old beam and the old shade.
+- Casual mode: the shaders are compiled without the define, as before.
+
+Whole frame, all passes, 1280 x 720, `sharp`, four cars or fewer: draw calls and triangles without -> with
+
+| Place | Calls | Triangles |
+|---|---|---|
+| Shinjuku, lorries ahead | 398 -> 426 | 2,976k -> 3,248k |
+| Roppongi | 336 -> 356 | 1,744k -> 1,905k |
+| Yasukuni-dori | 457 -> 475 | 1,166k -> 1,237k |
+| Pass, bend | 335 -> 360 | 559k -> 608k |
+| Pass, woods | 490 -> 527 | 817k -> 901k |
+| Tunnel | 178 -> 195 | 446k -> 506k |
+| 13 cars in the beam ("Heavy" traffic) | the map alone: 36 | 246k |
+
+(`full: true` draws all six sides of the reflections, so these frames are dearer than one on the road.)
+
+Not judged by a person: frame rate, desktop or phone, and how it looks at speed. Not looked at one by one: snow, rain, films, pop-up lamps, the police garage, the big map.
+
 ## Bodies on their springs (task 57 of the real pack, 31 December 2026)
 Asked for by the owner with seven other realistic upgrades (docs/tasks/55-real-pack.md), with few tests on purpose.
 In the campaign, always on, looks only: the physics are bit for bit as before and casual mode is as before to the pixel. Every car has its own springs, dampers and roll bars from its record, its weight, its height, the setup sheet and its suspension parts (js/sway.js).
