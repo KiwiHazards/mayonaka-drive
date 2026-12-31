@@ -541,6 +541,8 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 - Its near board stands behind the drift zone's finish gate (s 2088): in front of it, it hid the gate's own board.
 - `leadOn` (js/leadline.js) looks up to 19 places ahead along the way for an edge or a corner it has to turn in for, in both directions. On a slip road the way changes roads, and `off`, `dl` and `dr` are measured from the middle of another road from there on: compare them over a change of `leg` only after shifting them.
 - The lines know the islands of a toll gate only where a turn begins (`createTurn`, `blocks` of a far road). Run `tools/leadline.mjs` with several seeds after a change there: one seed can miss a fault.
+- `advise` (js/racingline.js) is called with the speeds from `pace` in tools/line.mjs, but with js/guide.js's own copy (`own`) in the game: a new field that `advise` reads must be copied in `speeds` there. Only `tools/page/line.js WHAT=drive` shows it when it is missing.
+- Places of a way are not all 1.5 m apart (9 m at the mouth of a slip road): go along it in metres with `move` (js/leadline.js), not by counting places.
 - From the slip road onto the Wangan `route` goes on 60 m past the join before it doubles back (the stop with `round` in js/net.js): a turn at the tip of the slip road left a break of 25 m in the line.
 - Events of a far place stand before the cars' own events (`only`), which must be last in `EVENTS` (tools/car.mjs).
 - The slip road's covered bend has a radius of 90 m: an automatic driver takes it at 27 m/s or less, and the tunnel home at 40.

@@ -23,10 +23,15 @@ Newest part: lessons and How to play, a clean screen while driving, the race map
 - **Now** red also comes when the car is more than 5% too fast (`TOUCH`). This changes only the colours below about 14 m/s.
 - Following the colours, the Gekko is 1.9 m off at most in that event and as quick (109.9 s, 109.8 before). All other events stay
   within the limit, most within half a second of before, `last5` 2 s slower.
-- Open: at in-between wetness (`WET=0.6`, `WET=0.9`) the Gekko is still 2.5 to 3.2 m off in `climb2` and `tandem2`, and with bald tyres
-  (`MODS=slicks`) 2.4 to 2.9 m in `pass4` and `inazuma1`. Before it was more, and with bald tyres it never arrived in three events.
-- Seen on the way, not looked into: `tools/page/line.js WHAT=drive` ends with 2 wrong, both on the way from Chuo-dori to the bay (the line goes
-  away). The same at d5d4a25, before this and before the work on the line from the nose.
+- **Between dry and wet, and on bald tyres** the Gekko was still 2.4 to 3.2 m off. The share that is only yellow now shrinks with the grip,
+  from 5% in the dry to 2.5% in the rain (`WETTER`, `LEAST`). And a car driven by its back wheels is not told to floor it in a bend
+  where that would spin them (`SPIN`, `REAR`, `STRAIGHT`). `line.mjs` is all good by itself, with `WET=0.6`, `0.75`, `0.9`, `MODS=slicks`,
+  `SNOW=1`, `WET=1.15 SEE=1.75`, `WET=0.3 SEE=0.6` and with the five other cars.
+- Times of the default run change by 1.1% at most; at `WET=0.9` one, `tandem4`, by 6.3%, and it is 2.1 m off there (limit 2.3).
+- Open: bald tyres at `WET=0.8` (up to 2.8 m), and wetter than rain without the seasons' margin (`WET=1.05`, `1.1`: up to 2.5 m).
+- `tools/page/line.js WHAT=drive` had 2 wrong from Chuo-dori to the bay, for two reasons. The test never went on to a slip road
+  as the game does (`ramps.step`), so its car lost the line. And at the mouth of a slip road, where places of the way are 9 m
+  apart, the line really began 3.9 m ahead of the nose: `move` in js/leadline.js now goes by metres. All good since.
 - Not judged: whether the colours feel right to a person driving.
 
 ## The line from the car's nose (30 December 2026, not in `main`)
