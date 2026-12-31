@@ -59,7 +59,7 @@ export class Den extends Workshop {
     this.tier = 1;
     this.view = 'place'; // or 'cars', 'things', 'looks', 'trophies', 'crew'
     this.item = null;
-    this.cars = []; // {id, h, bay, hero}
+    this.cars = []; // {id, h, bay}
     this.todo = []; // cars still to be built, one a frame
     this.goneTo = null;
     this.t = 0;
@@ -161,7 +161,10 @@ export class Den extends Workshop {
     for (const [m, light] of list) {
       if (!m || m.empty) continue;
       const mesh = m.mesh(light ? this.mats[1] : this.mats[0]);
-      if (light) mesh.renderOrder = 10;
+      if (light) {
+        mesh.renderOrder = 10;
+        mesh.layers.set(1); // not in the small pictures that paintwork mirrors
+      }
       o.add(mesh);
     }
     this.inside.add(o);
@@ -203,6 +206,7 @@ export class Den extends Workshop {
       o.add(cups.m.mesh(this.mats[0]), q);
       wall.add(o);
     }
+    wall.traverse(o => o.layers.set(3)); // the wet floor does without it: draw calls
     this.lampsShell = lampsOf(p, this.looks.light).map(q => [...q]);
     p.arches.forEach((x, i) => {
       const open = openAt(p, i);
@@ -315,6 +319,7 @@ export class Den extends Workshop {
         q.scale.set(1.05, 1, 0.26);
         q.add((L.tank = m.mesh(this.mats[0])));
       }
+      q.traverse(x => x.layers.set(3));
       o.add(q);
     }
   }
@@ -333,7 +338,7 @@ export class Den extends Workshop {
 
   // ---------- your cars ----------
   clearCars() {
-    for (const c of this.cars) if (c.h && !c.hero) c.h.dispose();
+    for (const c of this.cars) if (c.h) c.h.dispose();
     this.cars = [];
     this.todo = [];
   }
@@ -343,18 +348,10 @@ export class Den extends Workshop {
       ids = H.parked(st, tier),
       was = this.cars;
     this.cars = ids.map((id, i) => {
-      const hero = id === st.current,
-        old = was.find(c => c.id === id && c.hero === hero);
-      return {
-        id,
-        hero,
-        h: hero ? null : old?.h || null,
-        bay: this.p.bays[i],
-        look: JSON.stringify([st.cars[id].look, st.cars[id].parts]),
-      };
+      return { id, h: null, ...was.find(c => c.id === id), bay: this.p.bays[i] };
     });
-    for (const o of was) if (o.h && !o.hero && !this.cars.some(c => c.h === o.h)) o.h.dispose();
-    this.todo = this.cars.filter(c => !c.hero && !c.h);
+    for (const o of was) if (o.h && !this.cars.some(c => c.h === o.h)) o.h.dispose();
+    this.todo = this.cars.filter(c => !c.h);
   }
   make(c) {
     const { E, career } = this.C,
@@ -364,6 +361,16 @@ export class Den extends Workshop {
     E.setLayer(h.group, 1);
     this.inside.add(h.group);
     h.update(this.poseOf);
+    // their lamps are off, and the floor paints the dark under them
+    h.shade.visible = false;
+    for (const o of h.group.children) if (o.material === h.parts.glowM) o.visible = false;
+    for (const o of h.group.children)
+      if (o.isInstancedMesh) {
+        o.computeBoundingSphere();
+        o.frustumCulled = true;
+      }
+    c.panes = [];
+    h.group.traverse(o => o.isMesh && o.visible && o.material.transparent && c.panes.push(o));
     c.h = h;
   }
   /** Which bay a car stands in: number in `cars`, or -1 */
@@ -376,26 +383,18 @@ export class Den extends Workshop {
     u.forEach(v => (v.w = 0));
     if (!calm && !this.C.E.rig.drag.on) this.spin += dt * 0.13;
     this.floor.uniforms.uSpin.value = this.spin;
-    const hero = this.C.E.hero();
-    let seen = false;
+    this.C.E.hero().group.visible = false; // out of sight: the plainer copies here cost a fifth of its draw calls
     this.cars.forEach((c, i) => {
-      const g = c.hero ? hero.group : c.h?.group;
+      const g = c.h?.group;
       if (!g) return;
       const { bay } = c,
         y = bay.lift && this.lifted ? UP + 0.05 : 0,
         ry = Math.PI + (bay.table ? this.spin : bay.lift && this.lifted ? 0 : bay.ry);
+      for (const o of c.panes) o.layers.set(this.view === 'cars' || bay.table ? 1 : 3); // from afar the floor mirrors a car without its windows
       g.position.set(bay.x, y, bay.z);
       g.rotation.set(0, ry, 0);
-      g.visible = true;
-      if (c.hero) {
-        seen = true;
-        g.position.applyMatrix4(this.M);
-        g.quaternion.premultiply(this.turnOf);
-        g.updateMatrixWorld(true);
-      }
       u[i].set(bay.x, bay.z, ry, y ? 0.35 : 0.86);
     });
-    if (!seen) hero.group.visible = false;
   }
 
   // ---------- the camera ----------
@@ -534,7 +533,11 @@ export class Den extends Workshop {
       fillX = 0.97;
       fillY = 0.92;
     } else if (v === 'crew') {
-      this.from([Math.min(p.R - 0.5, p.crew.x + 3.0), 1.65, p.crew.z - 3.3], [p.crew.x - 0.25, 0.98, p.crew.z + 0.1], 42);
+      this.from(
+        [Math.min(p.R - 0.5, p.crew.x + 3.0), 1.65, p.crew.z - 3.3],
+        [p.crew.x - 0.25, 0.98, p.crew.z + 0.1],
+        wide > 1.15 ? 42 : 66,
+      );
       fitIt = false;
     } else {
       // the whole of it: from the lounge to the shutters, over a corner where there is width
@@ -544,8 +547,8 @@ export class Den extends Workshop {
         // in front of the furniture along the near wall, a little to the right
         [eye, mid] = [
           [
-            [1.75, 1.72, 6.6],
-            [-0.55, 1.28, -2.6],
+            [0.7, 1.72, 6.9],
+            [-0.35, 1.25, -2.6],
           ],
           [
             [3.1, 1.72, 6.3],
@@ -609,13 +612,6 @@ export class Den extends Workshop {
     cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
     U.uHeadCol.value.set(0, 0, 0);
     U.uFog.value.set(0.0022, 1.35, 0.55);
-    const hero = E.hero();
-    if (this.glowsOf !== hero) {
-      this.glowsOf = hero;
-      this.glows = new Set();
-      hero.group.traverse(o => o.material?.uniforms?.uGlow && this.glows.add(o.material.uniforms.uGlow));
-    }
-    for (const q of this.glows) q.value[0] = 0.08;
   }
   /** Never in a wall or a pier, whatever the glide does */
   clear(e) {
