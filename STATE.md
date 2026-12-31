@@ -1394,14 +1394,15 @@ Not checked by a person:
 - Sound: taking a light uses an existing effect.
 
 ## Seasons (task 31)
-Campaign only. The season follows the player's date (March to May spring, and so on); Settings has one button: by the date, or always one. Saved as `season` only while one is chosen.
+Campaign only. Since 31 December 2026 (in `main`, and so on the website) the seasons **change as you drive**: 15 minutes at the wheel in free roam each, a year in an hour, beginning with the season of the player's date. The change takes four minutes: trees turn bough by bough, leaves and petals gather, snow settles and melts, and the grip goes with it. One line says what is coming, two minutes before the new season is the stronger one. Time stands still in events, menus and at a stand. A season's own event always has all of its season. A night of heavy rain goes on as heavy snow when winter comes, and back. Settings has one button: changing, by the date (as before), or always one. Saved: `year` (seconds driven, only grows) and `season` only while something else than changing is chosen. Balance: `LONG` and `TURN` in js/seasons.js.
+Checked: `tools/seasons.mjs`, `tools/page/seasons.js PART=rules|turn|garage`, rewind exact while snow comes (`YEAR=2640`), full seasons as the build before (stills at 24 places; the bay differs from run to run on both builds), casual 0.0, the GPS line on half-melted snow. Not judged by a person: whether 15 minutes is the right length, and how the change looks at a real frame rate.
 - **Spring**: pink blossom on the trees of Roppongi, the bay, downtown and the pass; petals falling and lying.
 - **Summer**: green trees, warmer sky, a wet sheen, rain nights more often, fireworks far off in one quarter of the sky.
 - **Autumn**: a gold ginkgo avenue on Yasukuni-dori, gold leaves falling and drifted at the kerb.
 - **Winter**: snow in the air, on roofs, trees, pavements and kerbs, dark wheel tracks and clear lane lines. A rain night is a night of heavy snow. Under the parking garage's floors nothing lies or falls.
 - **The avenue** (js/districts/avenue.js) stands on Yasukuni-dori in every season and only then.
 - **Grip** (free roam and the season's own events only): snow is `env.wet` 1.15, a little less than rain; snow tyres 0.3; autumn leaves 0.8 at the kerb only. Every event from before, its ghosts, duels, pink slips, the bar's jobs and battles are unchanged. Said once on screen.
-- **Snow tyres**: ¥80,000 a car, in the garage, asked before paying. `state.cars[id].snow`, only once bought.
+- **Snow tyres**: ¥80,000 a car, in the garage, asked before paying. Once bought the same button takes them off and puts them back on, for nothing. `state.cars[id].snow`, only once bought, and `snowOff`, only while they are off.
 - **Eight events**, two a season, at the end of `EVENTS`, open in their season only, chapter 2 pay, `late` and `beside`: Blossom climb, Petal slides, Fireworks night, Sudden shower, Gold avenue, Leaf sweeper, First snow, White slides.
 - The GPS colours are told the snow is slipperier than it is, so that their advice holds for the hardest cars on the steepest bends.
 
@@ -1411,7 +1412,7 @@ Not checked by a person:
 - A real phone or graphics card: frame rate, and the fine snow and leaves on a high-density screen.
 - How snow feels to drive. The drift targets of the three season drifts and Fireworks night's rivals are by comparison with older events: the automatic driver does not slide, and came third and fourth in the race.
 - Police and rivals in free roam do not slow down for snow.
-- Film replays in a season by eye (the season is read from the date, so a film shows the one the run was driven in).
+- Film replays in a season by eye (time stands still meanwhile, so a film shows the season the run was driven in).
 
 **Jump into traffic (task 37).** In free roam, hold `/` or the Jump button: the view rises over the street, you take a car in the
 traffic for one short challenge (twelve drivers, six kinds of car, four rules), and come back to your own car at the kerb. Fans

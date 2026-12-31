@@ -1353,11 +1353,15 @@ function settings() {
     saySeason = () => {
       const s = camp.seasons,
         now = s.now ? SEASONS[s.now].name.toLowerCase() : '';
-      season.textContent = s.choice ? 'Season: always ' + s.choice : 'Season: by the date' + (now && `, ${now} now`);
+      season.textContent =
+        s.choice && s.choice !== 'date'
+          ? 'Season: always ' + s.choice
+          : `Season: ${s.choice ? 'by the date' : 'changing'}` + (now && `, ${now} now`);
     };
   season.onclick = () => {
     const s = camp.seasons;
-    s.choice = SEASON_ORDER[SEASON_ORDER.indexOf(s.choice) + 1] || null;
+    const all = [null, 'date', ...SEASON_ORDER];
+    s.choice = all[(all.indexOf(s.choice) + 1) % all.length];
     camp.save();
     saySeason();
   };

@@ -91,7 +91,7 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/slideboost.mjs`, `tools/page/slideboost.js PART=drift\|laps\|shots` | Slide boost: off changes nothing, gain per step, real slides, what takes it away, where it works (Node, exits with 1); in the game: drift scores, seconds saved, the smoke |
 | `tools/gutter.mjs` (`CARS=all`) | The gutter trick: speed through each hairpin with and without its drain, nothing by chance, too fast and too late, on/off keys, the save (Node, exits with 1) |
 | `tools/openrace.mjs`, `tools/page/openrace.js PART=rate\|rules\|ways\|shots\|menu\|flicker`, `tools/openpilot.js` | Pick your own way: every way and order, leg times (Node, exits with 1); in the game: win rate and rivals (`KEENNESS=` tries another strength), rules, ways timed, pictures; the automatic driver that picks a way |
-| `tools/seasons.mjs [OLD_DIR]`, `tools/page/seasons.js PART=rules\|drive\|shots` | Seasons: date, saved choice, snow tyres, the eight events, older events untouched (Node, exits with 1); what each season switches on and off and the grip, the events driven, stills |
+| `tools/seasons.mjs [OLD_DIR]`, `tools/page/seasons.js PART=rules\|turn\|garage\|drive\|shots STILLS=1` | Seasons: date, the year that turns, saved choice, snow tyres on and off, the eight events, older events untouched (Node, exits with 1); what each season switches on and off and the grip, a year driven through without a jump (`turn`, `STILLS=1` for pictures), the buttons in garage and Settings, the events driven, stills |
 | `tools/jumpin.mjs`, `tools/page/jumpin.js PART=cycle\|rules\|rate\|season\|stills IDS= RUNS= SEASON=` | Jump into traffic: how the kinds feel, rules, pay, the save (Node, exits with 1); in the game: in and out on every road, every challenge won and lost, how often an average driver wins, pictures |
 | `tools/page/meet.js MEETID=meet-bay\|meet-roof`, `tools/meet.mjs OUT W H keys\|touch\|pad\|visits [meet-roof]`, `tools/meetsave.mjs` | Both car meets in the game: who comes, what they say, offers, "Show yours" and its save, draw cost. A walk-through by real keys, touch or a made-up gamepad with stills; 40 visits counted for leftovers. The save in Node (all exit with 1) |
 | `tools/legend.mjs [RUNS=30] [SEED=1]`, `tools/page/legend.js PART=sound\|flow\|rules\|shots` | The engine found by ear: loudness and side from 200 places, a driver with only the loudness or only the glow, saves and the race (Node, exits with 1); in the game: sound files and spectra at four distances, three nights and the race, what it waits for, rewind, stills |
@@ -299,7 +299,7 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 | js/districts/gutter.js | Their look, all in one place: GLSL drawn into the pass's road surface (`SURFACE`, `WET`) and the studs |
 | js/openrace.js | Races with no set road (events with `open`, `checks`, `free`): ways over junctions, `solve`, a track per rival, the follower, the player's lights and guidance. A subclass of `CityRace` |
 | js/openlights.js | The lights on the checkpoints |
-| js/seasons.js | Seasons: which one, what it costs in grip (`wetOf`, `Seasons.wet`), falling things and uniforms per frame, snow tyres' price. `camp.seasons`; `force(s)` or `shot({season})` for tests |
+| js/seasons.js | Seasons: which one, how they turn while you drive (`LONG`, `TURN`, `shares`), what it costs in grip (`wetOf`, `Seasons.wet`), falling things and uniforms per frame, snow tyres' price. `camp.seasons`; `force(s)` or `shot({season})` for tests |
 | js/districts/avenue.js | The ginkgo avenue on Yasukuni-dori, hidden without a season |
 | js/jumpin.js, js/jumpin-lines.js | Jump into traffic, pure (Node): the kinds of car and their specs, tasks, `Run` (the four rules), pay, `cleanJumps`; the twelve drivers |
 | js/jumpin-ui.js, jumpin.css | The same in the game (`camp.jump`): the rise, choosing, the borrowed car in the hero's place (`E.lend`), the way there, handing the car back, what stands on the screen |
@@ -492,6 +492,9 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 - Events with `open` have no `city`, `course` or `to`. `keen` on the event is how strong its rivals are: after a change to handling or to these events, run `PART=rate`.
 - A new downtown road or junction changes the ways: run `tools/openrace.mjs`.
 - Under `?dev` there is no season unless one is chosen or forced, so that tests do not turn with the calendar.
+- Two seasons can be there at once: `seasons.weigh()` gives the share of each, `seasons.now` only the stronger one. What must not jump asks `weigh()`. `seasons.turned()` is called when `now` changes on the road.
+- Snow tyres that are owned are not always fitted: ask `camp.seasons.tyres`, never `car.snow`.
+- `seasons.year = 2640` in a page test starts the turning year under `?dev` (autumn into winter); `null` stops it.
 - `uSeason` all zero must stay exactly the old picture: every season branch in a shader goes behind `season()` or its own component.
 - Foliage is tagged by adding 0.25 to its mode (`fx.z`): read modes with `Math.round`, never compare them for equality.
 - Snow lies on anything that faces up and does not glow. A new interior needs `SHELTER` (as in js/districts/garage.js).

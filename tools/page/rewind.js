@@ -1,6 +1,7 @@
 // PORT=8230 node tools/page.mjs OUT page/rewind.js PART=exact TIMES=100 | rules | shots
 // exact: drive, note every step and the keys held, rewind, hold the same keys again: how far apart the two drives are, in mm
 //   (car, traffic, rivals), through a tunnel, a turn at a crossing and in events. ONLY=tunnel,crossing picks scenarios.
+//   YEAR=2640 does it while autumn turns into winter.
 // rules: where it is off, three an event, no ghost, record or dawn time, money not paid twice, the tofu, the button.
 // soak: free roam with police, rivals and nights, rewinding at any moment: no errors, no broken numbers.
 // counts: tonight's list, crowd, kilometres and best times do not count twice.
@@ -460,6 +461,8 @@ function exact(name, times) {
 }
 
 const mode = arg('PART', 'exact');
+// YEAR=2640: the seasons turn meanwhile, autumn into winter (js/seasons.js), and the grip with them
+if (+arg('YEAR', '0')) ((C.seasons.year = +arg('YEAR', '0')), C.seasons.changed());
 if (mode === 'exact') {
   const names = arg('ONLY', Object.keys(SCEN).join()).split(',');
   for (const n of names) exact(n, ['tunnel', 'crossing', 'rough', 'ramps', 'race', 'gutter'].includes(n) ? +arg('TIMES', 100) : Math.min(20, +arg('TIMES', 100)));

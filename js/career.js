@@ -15,7 +15,7 @@ import * as book from './carbook.js';
 import * as history from './history.js';
 export { modelOf } from './finds.js';
 import { cleanNights } from './nights.js';
-import { SEASONS, SNOW_TYRES, cleanSeason } from './seasons.js';
+import { SEASONS, SNOW_TYRES, cleanSeason, cleanYear } from './seasons.js';
 import { cleanDesign, prizeIn } from './livery.js';
 import { NIGHT, cleanGen } from './gen.js';
 
@@ -3674,6 +3674,7 @@ export class Career {
       const mods = hot.cleanMods(obj(c).mods, s);
       if (mods.length) s.cars[id].mods = mods;
       if (obj(c).snow === 1) s.cars[id].snow = 1; // snow tyres, only once bought
+      if (obj(c).snow === 1 && obj(c).snowOff === 1) s.cars[id].snowOff = 1; // and only while they are taken off
       const tale = history.clean(obj(c).tale); // what has happened to it: kept only once there is something
       if (tale) s.cars[id].tale = tale;
     }
@@ -3703,6 +3704,8 @@ export class Career {
     if (nights) s.nights = nights;
     const season = cleanSeason(d.season); // the switch in Settings, only while one season is picked
     if (season) s.season = season;
+    const year = cleanYear(d.year); // how far the seasons have turned, once they have begun to
+    if (year != null) s.year = year;
     // highway battles: wins and losses against each rival, kept only once there are any
     for (const [id, r] of Object.entries(obj(d.rec))) {
       const [won, lost] = Array.isArray(r) ? r.map(n => Math.min(999, Math.floor(num(n)))) : [];
@@ -3979,12 +3982,20 @@ export class Career {
     for (const k in LOOK_COST) if (c.look[k] && !c.owned.includes(k + c.look[k])) c.owned.push(k + c.look[k]);
     return { ok: true };
   }
-  /** Snow tyres go with one car and stay on it: they change nothing off the snow */
+  /** Snow tyres go with one car: they change nothing off the snow */
   buySnow(id) {
     if (!this.owns(id)) return fail('You do not own it');
     if (this.state.cars[id].snow) return fail('Already yours');
     if (!this.pay(SNOW_TYRES.price)) return fail('Not enough money');
     this.state.cars[id].snow = 1;
+    return { ok: true };
+  }
+  /** Take them off or put them back on, for nothing: they stay with the car */
+  fitSnow(id, on) {
+    const c = this.state.cars[id];
+    if (!c?.snow) return fail('You have none for this car');
+    if (on) delete c.snowOff;
+    else c.snowOff = 1;
     return { ok: true };
   }
   ownsGauge(k) {

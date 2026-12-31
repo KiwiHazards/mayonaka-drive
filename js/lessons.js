@@ -171,11 +171,11 @@ const GUIDE = [
       ['Always clear', 'If you would rather, switch it off under Settings.'],
       [
         'Seasons 四季',
-        'The city follows your date: blossom, summer rain and fireworks, gold ginkgo, snow. Settings can keep one all year.',
+        'They change as you drive: blossom, summer rain and fireworks, gold ginkgo, snow. Settings can keep one, or follow your date.',
       ],
       [
         'Snow and leaves',
-        'On snow, and on fallen leaves at the kerb, free roam and season events grip a little less. The garage sells snow tyres.',
+        'On snow, and on fallen leaves at the kerb, free roam and season events grip a little less. The garage sells snow tyres and takes them off again.',
       ],
     ],
   ],
