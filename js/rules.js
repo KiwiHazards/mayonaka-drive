@@ -71,11 +71,44 @@ export const RULES = [
       ['on', 'On', 0, 'They are about.'],
     ],
   },
+  {
+    id: 'handling',
+    name: 'Real handling',
+    short: 'Handling',
+    jp: '実走',
+    in: 'everywhere but in drag races',
+    options: [
+      ['normal', 'Standard', 0, 'As the cars have always driven.'],
+      ['real', 'Real', 15, 'Tyres and brakes warm up, fade and lock, weight leans, puddles pull.'],
+    ],
+  },
+  {
+    id: 'aids',
+    name: 'Driver aids',
+    short: 'Aids',
+    jp: '補助',
+    in: 'with real handling',
+    options: [
+      ['both', 'ABS and traction', 0, 'The wheels neither lock nor spin away.'],
+      ['abs', 'ABS only', 5, 'Too much gas spins the wheels.'],
+      ['none', 'None', 10, 'Your foot is the only aid.'],
+    ],
+  },
+  {
+    id: 'fuel',
+    name: 'Fuel',
+    jp: '燃料',
+    in: 'on the open road',
+    options: [
+      ['off', 'Always full', 0, 'The tank never runs down.'],
+      ['on', 'Runs down', 5, 'Fill up at a petrol station now and then.'],
+    ],
+  },
 ];
 const RULE = Object.fromEntries(RULES.map(r => [r.id, r]));
 export const STANDARD = Object.fromEntries(RULES.map(r => [r.id, r.options.find(o => o[2] === 0)[0]]));
 /** Those kept in the save. Slide boost and police stay in the browser, where they always were */
-const SAVED = ['rivals', 'damage', 'rewinds', 'gears'];
+const SAVED = ['rivals', 'damage', 'rewinds', 'gears', 'handling', 'aids', 'fuel'];
 /** How much faster or slower rivals drive */
 export const PACE = { easy: 0.96, normal: 1, hard: 1.02, demon: 1.04 };
 export const REWINDS = { three: 3, one: 1, none: 0 };
@@ -101,10 +134,13 @@ const COUNTS = {
   gears: at => !at.drag,
   boost: at => at === 'road' || (at !== 'battle' && boostFits(at)),
   police: at => at === 'road',
+  handling: at => !at.drag,
+  aids: (at, set) => !at.drag && set.handling === 'real',
+  fuel: at => at === 'road',
 };
 /** The rules that count at a place, with what each does: [{id, name, option, says, pct}] */
 export const parts = (set, at) =>
-  RULES.filter(r => COUNTS[r.id](at)).map(r => {
+  RULES.filter(r => COUNTS[r.id](at, set)).map(r => {
     const [id, name, pct] = option(r.id, set[r.id] ?? STANDARD[r.id]) || option(r.id, STANDARD[r.id]);
     return { id: r.id, name: r.short || r.name, option: id, says: name, pct };
   });
@@ -139,6 +175,16 @@ export class Rules {
   }
   get rewinds() {
     return REWINDS[this.camp.career.state.rules?.rewinds ?? STANDARD.rewinds];
+  }
+  /** Real handling (js/real.js), its aids, and whether the tank runs down (js/fuel.js) */
+  get real() {
+    return this.camp.career.state.rules?.handling === 'real';
+  }
+  get aids() {
+    return this.camp.career.state.rules?.aids ?? STANDARD.aids;
+  }
+  get fuel() {
+    return this.camp.career.state.rules?.fuel === 'on';
   }
   /** Gears may be changed at any time by their key: that is a hand on the lever, not a rule (campaign.js `manual`) */
   get manual() {

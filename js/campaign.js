@@ -88,6 +88,7 @@ import { Seasons, wetOf } from './seasons.js';
 import { HotRace, band as hotBand } from './hotrace.js';
 import { onThePass } from './passchase.js';
 import { ALL3, Career, CAR_STATS, EVENTS, TRAPS, RIVALS, SHOPS, eventLength, specOf } from './career.js';
+import { Real } from './real.js';
 import { Rules } from './rules.js';
 const ROLL = 2.2, // seconds a wreck rolls on before the event ends: time enough to rewind
   WRECK = 'Your car is wrecked';
@@ -223,6 +224,7 @@ export class Campaign {
     this.slideboost = new SlideBoost(this); // the option: a push out of a long slide
     this.house = new Rules(this); // the house rules: how hard it is and what that pays (js/rules.js)
     this.rewind = new Rewind(this); // hold to go back (js/rewind.js)
+    this.real = new Real(); // real handling, only while the house rule is on (js/real.js)
     this.dents = new Dents(this); // damage you can see, js/dents.js
     this.replay = new Replay(this); // film replays of an event, see js/replay.js
     this.takedown = new Takedown(this); // rivals pushed into traffic or a wall, see js/takedown.js
@@ -908,8 +910,10 @@ export class Campaign {
       b.thr = i.gas;
     } else if (!this.fast?.fly?.(dt)) {
       b.worn = this.damageMode === 'full' ? this.harm : null; // only here: a borrowed car is a sound one
+      b.real = this.house.real && !this.fast ? this.real : null;
+      b.real?.aids(this.house.aids);
       this.drive(dt, input, env);
-      b.worn = null;
+      b.worn = b.real = null;
     }
     tell(this, dt); // the gutters of the pass
     if (!hold) this.fast?.after(dt);
