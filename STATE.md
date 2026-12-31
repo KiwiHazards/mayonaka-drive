@@ -16,6 +16,19 @@ Newest part: lessons and How to play, a clean screen while driving, the race map
 
 
 
+## Fuel and petrol stations (task 59, the last of the real pack, 31 December 2026)
+**Petrol stations** (js/fuel.js, js/fuel-look.js, js/fuel-world.js, campaign only). Eight of them, by two invented chains, アカツキ石油 (red) and ナミマ石油 (green): Roppongi 1120, Tokyo Bay 795, Yasukuni-dori 838, Harumi-dori 127, the foot of the pass 490, Shibuya 5612, the Tama valley 11560 and the Shonan coast 3420. Bright canopy with its light and lamps on the forecourt, hoses hanging from the ceiling, price board, kiosk, tyre rack, vending machines, bushes, attendants. They belong to the city whether the rule is on or not; with it off cones stand across the way in and nobody serves. The petrol station that was drawn in Shibuya gave its place to one of them. About 16,300 triangles and 7 draw calls each.
+
+**Fuel** (house rule 燃料, free roam only). The tank runs down by gas, revs, speed, weight and power; a chase uses half; events, battles and borrowed cars none.
+- Ordinary driving (a little over half gas at 120 km/h): 24.7 minutes on average over the 22 cars, 16 (Tengu) to 30 (Hakobi). Flat out it is well under 70 % of that.
+- Below a fifth: a lamp in the gauge, one line with the nearest station, that station at the rim of the minimap. With the map hidden by the house rules the line names no station and there is no minimap; the full map still opens.
+- Empty: a quarter of the gas gets through (about 28 km/h after six seconds from a slow roll), the car never stops dead. Stop and press Enter: a man brings a can, a fifth of a tank, for ¥5,000.
+- Stop under the roof: it fills in 7.5 s from empty, with yen and litres running; not with the police behind you. ¥5,168 to ¥11,730 for a whole tank at Tower View.
+- Saved as `state.cars[id].fuel`, 0 to 999, only when not full. A save from before is full. A sold car takes it along, a new one is full.
+- The full map shows the stations while the rule is on, with chain, prices and "Set destination"; the first row of its list leads to the nearest with one press.
+
+All eight upgrades of docs/tasks/55-real-pack.md are on the main line. Not judged by a person: frame rate, pulling in at the wheel, how long a tank feels (worked out, not driven), a chase past a forecourt, a rewind while filling, snow and films. The pump has no sound of its own, and rain streaks are drawn under the roof too.
+
 ## Puddles you can feel (task 56 of the real pack, 31 December 2026)
 - **Puddles (task 56).** 6,876 places of standing water on every road under the sky: in the ruts, at the kerb, wide sheets across a lane, at the foot of downtown's hills and under its railway. None under a roof, on a crossing, on lying snow, on the short ways between two places or on the helix of Daikoku pier. They are always at the same places. Rain fills them in about half a minute, they dry in about three minutes, and a rainy event or night that is put on at once has them at once.
 - They are drawn in the campaign's road shader from the same table of numbers the physics reads: dark water, a clear picture of the neon in it, rain rings, rings and foam behind wheels, a damp edge. On hills and streets without the level mirror they show the picture round the car that its paint uses.

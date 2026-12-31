@@ -192,6 +192,8 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/page/real.js ONLY=all\|disc+road+lock+spin+hud+sound+film CARX=tsubame` | Its looks: discs, smoke, marks, display (also `TOUCH=1 W=390 H=844`), its noises as sound files beside the engine. Give both arguments, two or three parts a run |
 | `tools/puddles.mjs` | Puddles: none under a roof, all inside the road, the shader's text against the numbers of the physics, filling and drying, nothing changed without the rule, no spin on a straight road for any car (Node, exits with 1) |
 | `tools/page/puddles.js ONLY=all` or `town+fast+seat+passpool` | Stills of puddles and spray by name, with how much water is under the wheels (about 6 s each) |
+| `tools/fuel.mjs` (`SHOW=1`) | Fuel: what a tank lasts in every car, money, saves, a sold car, the stations 30 m clear of everything else, 2,112 cars thrown about on the forecourts and driven out again, a way there from every road (Node, 12 s, exits with 1) |
+| `tools/page/fuel.js PART=shots\|fill ONLY=tower+pier SHOTS=road+in RAINY=0\|1\|2` | Stills of the stations (`road side in front far back up`), dry, in rain or both; `fill`: filled up, the can, what was paid. Give all four arguments. In rain not more than four stations a run |
 | `tools/sheet.py`, `tools/diff.py` | Contact sheet, image difference |
 
 A headless browser renders at about 1 fps, so fades and countdowns take many real seconds: wait for state, never for time, or step the campaign by hand with `camp().update(1/60)`. `?dev` in the URL turns the loop off. It cannot judge real frame rate, sound or handling feel: say so instead of guessing.
@@ -455,6 +457,10 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 | js/puddles.js | Puddles, pure (Node): `lay(id)` the table of a road, `depth`, `Puddles` (`camp.puddles`: `fill`, `set`, `step`, `wheels`, `feel` for js/drive.js). The balance is in the constants above the class |
 | js/poolshape.js | The shape of a puddle in numbers and in GLSL side by side, how the water looks, `pooled` (every road surface passes through it) |
 | js/splash.js | What is seen and heard (`camp.splash`): switches the shader part on and off (`live`), sheets, drops, mist, wakes, windscreen, sound; `SPRAY` per level of picture quality |
+| js/fuel.js | Fuel as data and rules, pure (Node): `STATIONS`, `CHAINS`, `tankOf`, `burn`, prices, `walls` of a forecourt, the save (`levelOf`, `setLevel`, `cleanFuel`), `nearest`, `LINES`. The balance is at the top: `LOW`, `LIMP`, `CHASE`, `CAN`, `FILL` |
+| js/fuel-look.js | Their look: the station, its ground (a road material with the canopy's light in it), pole, people, can, what is cut out of the city for them |
+| js/fuel-world.js | The same in the game (`camp.fuel`): `SITE` (how each fits its place), raising them, serving, use, the empty tank (`input`), the can, `hud` |
+| js/fuel-ui.js, fuel.css | The gauge by the speed, the pump's display with the attendant's words, the pump sign for the maps |
 
 ## Things that bite
 - `state.cars[id].harm` is a car's damage from free roam, `camp.harm` that of the car on the road. `stow` writes it (free roam only), `unstow(id)` puts it on. Something that ends an event or changes the car goes through `roam` or `fit`, or damage from an event reaches the save.
@@ -959,6 +965,13 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 - `fill` and `was` of `camp.puddles` are on Rewind's tape.
 - Something new that throws spray and is not in `fx.car` calls `splash.car(id, {m, wheels, speed}, dt)`. The chance there is splash.js's own.
 - `page/soak.js` now and then says `bad` with a few dozen frames: the car was in the lane of the exit to Shibuya (Shinjuku s 2030 to 2190), where the road is wider than its limit of 8.2 m. Not a broken value.
+- A new marker, find, zone or hiding place needs 30 m from every station: `tools/fuel.mjs` says so.
+- `camp.fuel.set(true)` runs before the slip roads and hiding places open and `set(false)` after they shut: all three thin the same meshes.
+- A station's materials carry `userData.whole`: js/lod.js measures in the mesh's own space, and without it hoses, posts and bushes vanish.
+- A place of the big map is built a part at a time; `dress` in js/worlds.js puts its station up as soon as the ground round it stands.
+- Use the forecourt's walls through `camp.fuel.near()`, as `camp.hideouts.near()`; both are asked in `drive` and in `shoved`.
+- Something new that lends the player a car must not use fuel: look at `usable()`, asked in `step` of js/fuel-world.js.
+- After a change to power or weight in a car's `stats` run `tools/fuel.mjs`: a tank must last 16 to 48 minutes there.
 - A placeholder cars file (cars-stub.js) and districts/stub.js document the interfaces; 2d-prototype/ is the first version, kept for reference.
 
 ## Saving usage
