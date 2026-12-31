@@ -58,8 +58,15 @@ Newest part: lessons and How to play, a clean screen while driving, the race map
   frame leaves the body crooked on its wheels.
 - **Wheels**: a damaged one leans and wobbles; past 80 % the tyre is gone, that corner sits low and the rim throws sparks.
 - Whole again when the damage is: at the garage, at events, after a rewind. Also when "Your damage" is switched off in the house rules. A film shows the damage of each moment.
-- Looks only. Casual mode: 0.0 difference to the build before; a sound car: 0 pixels. No new draw calls.
-- Not shown: loose or missing panels, broken windows. Not judged: feel and frame rate on a real machine.
+- **Glass**: each pane cracks from 35 % of its side and falls out from 72 %. From the driver's seat the cracks start on the passenger's side.
+- **Bumpers and bonnet**: from 55 % of an end its bumper hangs by one corner and drags with sparks, past 92 % it flies off; the bonnet is loose
+  from 70 % of the front. One more draw call each and pass, within 75 m only. No bonnet on vans.
+- **Fire** from a finished engine (88 %). For the radiator, brakes and steering, once their rules are in: steam and coolant, glowing discs, front
+  wheels that point apart. Without those rules nothing of it shows.
+- **Sound**: misfires and knocking, a flapping tyre, a rim, a dragged bumper, squealing brakes, a grating gearbox, for your own car and the
+  nearest other wreck within 48 m. Measured 7 to 19 dB under the engine; nobody has judged it by ear.
+- Looks and sound only. Casual mode: 0.0 difference to the build before; a sound car: 0 pixels.
+- Not shown: loose doors. Not judged: feel, sound by ear and frame rate on a real machine.
 
 ## The police garage in 3D
 - A place of its own instead of a list: cars on a turntable with the others in their bays, tools on a lit stand, upgrades on a bench, the ram bar on the car's nose. Opened from the card of a night patrol, and from the Garage screen.

@@ -1555,7 +1555,10 @@ const Music = (() => {
         to(s1.g, V.sub[0][1] * 0.6);
         to(s2.g, V.sub[1][1] * 0.6);
         to(lump.g, V.lump[1] * (1 + idle * 1.4));
-        to(pre.gain, 0.34 + load * 0.22 * V.drive + nitro * 0.2);
+        const rough = p.rough || 0, // a damaged engine misses beats and runs unevenly (js/dents.js)
+          miss = rough > 0 && Math.random() < rough * 0.34 ? 1 - 0.85 * rough : 1;
+        if (rough > 0) to(lump.g, V.lump[1] * (1 + idle * 1.4) + rough * 0.42);
+        to(pre.gain, (0.34 + load * 0.22 * V.drive + nitro * 0.2) * miss, rough > 0 ? 0.014 : undefined);
         to(lp.frequency, V.lp[0] + (V.lp[1] - V.lp[0]) * (k * 0.55 + load * 0.45) * (1 - coast * 0.35) + nitro * 900);
         to(f1.frequency, V.f1[0] * (1 + k * 0.25));
         to(f1.gain, V.f1[1]);
@@ -1625,6 +1628,104 @@ const Music = (() => {
           glide(x.send, i < 2 ? 0.16 + 0.34 * wall + 0.4 * tun : 0.55 * tun, t, 0.2);
           glide(x.back, i < 2 ? 0.22 + 0.16 * wall + 0.36 * tun : 0.5 * tun, t, 0.2);
         });
+      },
+    };
+  }
+
+  /** A damaged car: a knocking engine, a flapping tyre, a rim on the asphalt, a bumper dragged along, worn brakes, a gearbox that grates.
+   *  One for your own car and one for the nearest other (js/dents.js `tell`) */
+  function wreckRig(b) {
+    const ac = b.ac,
+      { G, F } = b,
+      pan = ac.createStereoPanner(),
+      out = G(0, pan),
+      cab = F('lowpass', 9000, 0.5, out),
+      src = ac.createBufferSource();
+    pan.connect(b.road);
+    src.buffer = b.noise;
+    src.loop = true;
+    src.start();
+    // a short pulse, over and over: what opens a noise once a turn
+    const N = 20,
+      re = new Float32Array(N),
+      im = new Float32Array(N);
+    for (let k = 1; k < N; k++) re[k] = Math.exp(-k * k * 0.012);
+    const beat = ac.createPeriodicWave(re, im),
+      layer = (bands, mix = 1) => {
+        const g = G(0, cab),
+          depth = G(0, g.gain),
+          o = ac.createOscillator();
+        for (const [type, f, q, v] of bands) {
+          const m = G(v * mix, g),
+            x = F(type, f, q, m);
+          src.connect(x);
+        }
+        o.setPeriodicWave(beat);
+        o.connect(depth);
+        o.start();
+        return { g: g.gain, depth: depth.gain, f: o.frequency };
+      };
+    const knock = layer([
+        ['bandpass', 780, 5, 1.4],
+        ['bandpass', 2300, 6, 0.8],
+      ]),
+      flap = layer([
+        ['lowpass', 210, 1.2, 1.5],
+        ['bandpass', 900, 1.5, 0.5],
+      ]),
+      rim = layer([
+        ['bandpass', 1900, 14, 2.2],
+        ['bandpass', 3130, 18, 2.2],
+        ['bandpass', 4700, 14, 1.5],
+        ['bandpass', 520, 2, 0.5],
+      ]),
+      drag = layer([
+        ['bandpass', 1250, 1.8, 0.9],
+        ['bandpass', 3600, 7, 1.1],
+      ]),
+      gears = layer([
+        ['bandpass', 1100, 7, 2],
+        ['bandpass', 2700, 9, 1.6],
+      ]);
+    const cry = ac.createOscillator(),
+      cry2 = ac.createOscillator(),
+      cryG = G(0, cab);
+    cry.type = 'triangle';
+    cry.frequency.value = 2630;
+    cry2.frequency.value = 3950;
+    cry.connect(cryG);
+    cry2.connect(cryG);
+    cry.start();
+    cry2.start();
+    return {
+      set(q, t = ac.currentTime) {
+        const to = (a, x, tau = 0.06) => glide(a, x, t, tau),
+          // at speed the beats run together into a steady noise
+          put = (l, v, rate, steady) => {
+            to(l.f, Math.max(0.5, rate), 0.05);
+            to(l.g, v * steady);
+            to(l.depth, v * (1 - steady * 0.6));
+          };
+        if (!q.on) {
+          to(out.gain, 0, 0.06);
+          return;
+        }
+        to(out.gain, q.vol * (q.inside ? 0.8 : 1));
+        to(cab.frequency, (q.inside ? 2600 : 9000) * (0.35 + 0.65 * q.vol), 0.1);
+        to(pan.pan, q.pan, 0.1);
+        put(knock, q.rpm ? 0.34 * q.rough * q.rough : 0, Math.min(60, (q.rpm || 0) / 120), 0.1);
+        put(flap, 0.62 * q.flap, q.rate, 0.12);
+        put(rim, 0.22 * q.rim * (0.6 + 0.4 * q.speed), q.rate, 0.45);
+        put(drag, 0.17 * q.drag * (0.6 + 0.4 * q.speed), 5.5 + 7 * q.speed, 0.6);
+        to(cryG.gain, 0.02 * q.squeal, 0.08);
+        to(cry.frequency, 2630 + 90 * q.speed, 0.2);
+        if (q.grate > 0.25) {
+          gears.f.setValueAtTime(46, t);
+          gears.g.setValueAtTime(0.1 * q.grate, t);
+          gears.depth.setValueAtTime(0.27 * q.grate, t);
+          gears.g.setTargetAtTime(0, t + 0.1 + 0.12 * q.grate, 0.05);
+          gears.depth.setTargetAtTime(0, t + 0.1 + 0.12 * q.grate, 0.05);
+        }
       },
     };
   }
@@ -2448,6 +2549,14 @@ const Music = (() => {
     sk ||= skidRig(b);
     sk.set(x, rain);
   };
+  const wrecks = [null, null],
+    heard = [false, false];
+  /** Damage you can hear. i: 0 your own car, 1 the nearest other one */
+  P.wreck = (i, q) => {
+    if (!b || (!q.on && !heard[i])) return;
+    (wrecks[i] ||= wreckRig(b)).set(q);
+    heard[i] = q.on;
+  };
   let siren, yelp, rotor, far;
   /** The engine of js/legend.js, as legendRig takes it. hush 0 to 1: how much the car's own noises step back for it */
   P.legend = q => {
@@ -2588,6 +2697,6 @@ const Music = (() => {
       o.stop(t + 0.4);
     });
   }
-  return { TRACKS, P, band, step, chordAt, engineRig, legendRig, skidRig, sfxPlay, VOICES, sirenRig, yelpRig, hornBlast };
+  return { TRACKS, P, band, step, chordAt, engineRig, legendRig, wreckRig, skidRig, sfxPlay, VOICES, sirenRig, yelpRig, hornBlast };
 })();
 export default Music;

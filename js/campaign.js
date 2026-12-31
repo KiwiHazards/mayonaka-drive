@@ -356,6 +356,8 @@ export class Campaign {
     this.E.worlds().forEach(w => w && (w.mid.visible = true));
     this.E.P.engine?.({ on: false });
     this.E.P.skid?.(0);
+    this.E.P.wreck?.(0, { on: false });
+    this.E.P.wreck?.(1, { on: false });
   }
   /** Seat the player in the chosen car with its parts and paint */
   /** back: your own again after another's (js/jumpin-ui.js), which nothing else may cut short */
