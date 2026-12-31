@@ -260,7 +260,7 @@ export class Replay {
       last = l.at(-1)?.h;
     let same = !!last === !!h || !h;
     if (h && last) for (const k of PARTS) same &&= h[k] === last[k];
-    if (h && last) same &&= h.out === last.out;
+    if (h && last) same &&= h.out === last.out && Math.abs((h.heat || 0) - (last.heat || 0)) < 0.08;
     if (!h && last) same = false;
     if (!same) l.push({ t: this.clock, h: h && { ...h } });
   }

@@ -1626,6 +1626,8 @@ const speed = createSpeedTest({
     for (const k in held) held[k] = false;
     rig.back = false;
     P.engine?.({ on: false });
+    P.wreck?.(0, { on: false });
+    P.wreck?.(1, { on: false });
     P.skid?.(0);
   },
 });
@@ -1652,10 +1654,12 @@ async function buildCampaign(say = () => {}) {
   {
     // the shader of a damaged police car, put together now and not in the first crash (js/dents.js)
     const o = types.squad()[0].make();
-    camp.dents.ready(o);
+    const d = camp.dents.ready(o);
+    d.loose({ front: 0.6, rear: 0.6 }, true, 0, 0, 0, 0); // and what is behind a bumper
     pipe.r.setRenderTarget((warm.t ||= new THREE.WebGLRenderTarget(4, 4)));
     pipe.r.compile(o.group, rig.cam, scene);
     pipe.r.setRenderTarget(null);
+    d.pieces.forEach(p => p.close());
   }
   say(5 / 6, 'Hanging up the lanterns');
   await tick();
@@ -2230,6 +2234,7 @@ function loop(now) {
       on: live && !S.photo,
       shift: b.shifted,
       room: camp.legend.room(camp.inp.gas),
+      rough: camp.dents.rough,
       ...(menu.revs && !S.photo ? { ...menu.revs, load: 1, turbo: 0, nitro: false, shift: false, on: true } : null), // on the dyno
     });
     if (camp.jump.lent || camp.tdrive.on || camp.school.on)
@@ -2238,6 +2243,7 @@ function loop(now) {
     if (b.shifted > 0 && live) P.sfx?.(b.spec.turbo > 0.3 ? 'blowoff' : 'shift', 0.7);
     camp.police.sound(live && !S.photo);
     camp.legend.sound(live && !S.photo);
+    camp.dents.sound(live && !S.photo);
     camp.heli.sound(live && !S.photo);
     P.skid?.(live && !S.photo ? clamp((b.slip - 0.22) * 1.2 + b.lock * 0.5, 0, 1) * clamp(b.speed / 10, 0, 1) : 0, S.rain);
   }
