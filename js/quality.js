@@ -10,7 +10,7 @@ export const MOST = { casual: 3, camp: 5 };
 // shadow: shadows from the headlamps (js/headshadow.js), 2 the full map, 1 half its size, 0 none.
 export const PER_LEVEL = [
   { lod: 1, reflect: 1, shadow: 2 },
-  { lod: 1, reflect: 1, shadow: 2 },
+  { lod: 1, reflect: 1, shadow: 1 },
   { lod: 1, reflect: 1, shadow: 1 },
   { lod: 1, reflect: 2, shadow: 1 },
   { lod: 2, reflect: 2, shadow: 0 },

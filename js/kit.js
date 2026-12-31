@@ -119,7 +119,7 @@ vec3 lampLight(vec3 P,vec3 N,vec3 V,float gloss,out vec3 spec){ vec3 sum=vec3(0.
 ${SHADE}
 vec3 headLight(vec3 P,vec3 N){ vec3 v=P-uHead; float a=dot(v,uHeadDir); if(a<.2) return vec3(0.); vec3 rt=normalize(cross(uHeadDir,vec3(0,1,0))); float x=dot(v,rt),k=abs(x)/(a+1.5); float c=1.-smoothstep(.2,.62,k); float cut=1.-smoothstep(0.,.05*a+.35,v.y-uTilt*a-.012*a); float nl=max(dot(N,-normalize(v)),0.)*.85+.15; 
 #ifdef HEADSHADOW
-  return headBeam(v,N,a,x,rt,c,nl); }
+  return headBeam(v,N,a,x,rt,nl); }
 #else
   return uHeadCol*c*mix(.12,1.,cut)*nl*exp(-a/38.)/(1.+a*.05)*smoothstep(.2,4.,a); }
 #endif

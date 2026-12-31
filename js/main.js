@@ -822,7 +822,7 @@ function frame(dt, full) {
       : null;
   if (hero.mirror?.material.uniforms) hero.mirror.material.uniforms.uTex.value = pipe.mirrorRT.texture;
   hero.campaign?.(S.camp);
-  for (const t of types) t.campaign(S.camp, S.camp && pipe.heads.on);
+  for (const t of types) t.campaign(S.camp);
   (cockpit ||= createCockpit(setLayer)).update(hero, S.camp ? gauges?.one : null);
   if (hero.pane) {
     const u = hero.pane.material.uniforms;
@@ -1436,7 +1436,26 @@ function settings() {
   };
   sayHeads();
   addEventListener('radio-closed', say); // the panel has the same switch
-  el.replaceChildren(house, ...thumbs.rows(mk), how, keyb, harms, acc, fps, qual, saver, heads, scan, nights, season, band, shot, seen, dl, wipe);
+  el.replaceChildren(
+    house,
+    ...thumbs.rows(mk),
+    how,
+    keyb,
+    harms,
+    acc,
+    fps,
+    qual,
+    saver,
+    heads,
+    scan,
+    nights,
+    season,
+    band,
+    shot,
+    seen,
+    dl,
+    wipe,
+  );
 }
 /** The car stands on the street outside the shop while you choose */
 const SHOW = {
@@ -1677,7 +1696,7 @@ async function buildCampaign(say = () => {}) {
   // the ring and the cars once more, with the headlamps' shadows (casual mode keeps its own shaders)
   pipe.r.setRenderTarget(warm.t);
   for (const w of world.slice(0, DOWN)) if (w) pipe.heads.ready(w.group, scene, rig.cam);
-  for (const t of traffic) pipe.heads.ready(t.o.group, scene, rig.cam);
+  for (const o of [hero, ...traffic.map(t => t.o)]) pipe.heads.ready(o.group, scene, rig.cam);
   pipe.r.setRenderTarget(null);
   say(5 / 6, 'Hanging up the lanterns');
   await tick();

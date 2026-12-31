@@ -227,7 +227,20 @@ export class Pipeline {
   render(
     scene,
     cam,
-    { roads, probeAt, fade = 0, wetLens = 0, expo = 1, back = null, full = false, rush = 0, flare = 0.55, campaign = false, mirror = 1, own = null },
+    {
+      roads,
+      probeAt,
+      fade = 0,
+      wetLens = 0,
+      expo = 1,
+      back = null,
+      full = false,
+      rush = 0,
+      flare = 0.55,
+      campaign = false,
+      mirror = 1,
+      own = null,
+    },
   ) {
     const r = this.r;
     this.campaign = campaign;

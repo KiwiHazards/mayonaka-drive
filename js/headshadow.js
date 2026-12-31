@@ -5,7 +5,9 @@
 // The road is not in the map: it only receives. js/quality.js sets the size (PER_LEVEL.shadow), Settings the switch.
 import * as THREE from '../vendor/three.module.min.js'; // not from kit.js, which reads SHADE from here
 
-export const SIZES = [0, 1024, 2048]; // width of the map for each step of PER_LEVEL.shadow; half as high
+// width of the map for each step of PER_LEVEL.shadow; half as high. The first is never drawn: a shader that asks for shadows must
+// have some map, or the graphics card reports an error
+export const SIZES = [128, 1024, 2048];
 export const WIDE = 0.8, // the map's half width and half height, metres at one metre
   HIGH = 0.4;
 const NEAR = 0.35,
@@ -15,6 +17,7 @@ const NEAR = 0.35,
   BULB = 0.085, // how large a lamp is: the softness of an edge
   DARK = 0.95, // how much of the light a full shadow takes
   TAPS = [0, 4, 6], // looks at the map for each lamp
+  CARS = [0, 6, 10], // cars at most, the nearest: heavy traffic must not cost more than ordinary traffic
   KEY = 'mayonaka.headshadow';
 
 /** Read in kit.js, inside headLight. v: from the lamps to the place, a: metres along the beam, rt: the beam's right */
@@ -33,10 +36,10 @@ float headShade(vec3 v,vec3 N,float a,vec3 rt){ if(uHsK.x<=0.||a>=${FAR.toFixed(
   return 1.-(1.-s/(2.*n))*uHsK.x*(1.-smoothstep(.86,1.,m))*(1.-smoothstep(${(FAR * 0.74).toFixed(1)},${FAR.toFixed(1)},a)); }
 // The campaign's lamps: stronger than casual mode's, or no shadow of theirs would be seen between the neon. A hot middle, more
 // for the road at a flat angle, and the edge of the light climbs to the left, as on a car that drives on the left.
-vec3 headBeam(vec3 v,vec3 N,float a,float x,vec3 rt,float c,float nl){ float cut=1.-smoothstep(0.,.045*a+.3,v.y-uTilt*a-.012*a-.13*clamp(-x-.4,0.,6.));
-  float hot=exp(-x*x/(1.6+.02*a*a)); vec3 hl=uHeadCol*c*mix(.09,1.,cut)*(nl*1.5+.42+.4*hot)*exp(-a/44.)/(1.+a*.05)*smoothstep(.2,5.,a);
+vec3 headBeam(vec3 v,vec3 N,float a,float x,vec3 rt,float nl){ float c=1.-smoothstep(.2,.74,abs(x)/(a+1.5)), cut=1.-smoothstep(0.,.045*a+.3,v.y-uTilt*a-.012*a-.13*clamp(-x-.4,0.,6.));
+  float hot=exp(-x*x/(1.6+.02*a*a)); vec3 hl=uHeadCol*c*mix(.09,1.,cut)*(nl*1.9+.4+.4*hot)*exp(-a/44.)/(1.+a*.05)*smoothstep(.2,5.,a); hl/=1.+.09*hl.r;
 #ifdef CUBE
-  hl*=.4; // the back of a car right ahead: seen, not burnt out
+  hl*=.33; // the back of a car right ahead: seen, not burnt out
 #endif
   return hl.r>.003?hl*headShade(v,N,a,rt):hl; }
 #endif`;
@@ -94,6 +97,7 @@ const lit = m => {
 const plain = new WeakSet(); // looked at, and not lit by the headlamps
 function dress(m) {
   if (dressed.has(m) || plain.has(m)) return;
+  if (m.uniforms?.uNoHead?.value) return; // for now
   if (!lit(m)) return void plain.add(m);
   dressed.add(m);
   m.defines = { ...m.defines, HEADSHADOW: 1 };
@@ -114,6 +118,7 @@ function apart(f) {
 }
 
 const ball = new THREE.Sphere(),
+  box = new THREE.Box3(),
   frustum = new THREE.Frustum(),
   M = new THREE.Matrix4(),
   x = new THREE.Vector3(),
@@ -145,6 +150,9 @@ export class HeadShadow {
     this.stage.matrixWorldAutoUpdate = false;
     this.stage.children = this.list;
     this.mats = [];
+    this.cars = [];
+    this.woken = new Set(); // bodywork that is lit by the headlamps now
+    this.mine = null;
   }
   set(on) {
     this.on = on;
@@ -180,6 +188,8 @@ export class HeadShadow {
     });
     this.U.uHsMap.value = depth;
     this.U.uHsNear.value = this.near.texture;
+    this.r.initRenderTarget(this.map);
+    this.r.initRenderTarget(this.near);
     if (this.gather) return;
     const full = (fs, un) =>
       new THREE.ShaderMaterial({
@@ -214,6 +224,17 @@ export class HeadShadow {
   /** Everything visible that stands in the beam goes on the list, in its twin's material; new materials get the define */
   collect(o, own) {
     if (!o.visible || o === own) return;
+    if (o.userData.throws && own) {
+      // a car: not now, only the nearest are drawn
+      ball.center.setFromMatrixPosition(o.matrixWorld);
+      ball.radius = 6;
+      if (frustum.intersectsSphere(ball)) this.cars.push([ball.center.distanceToSquared(this.U.uHead.value), o]);
+      return;
+    }
+    this.take(o);
+    for (const c of o.children) this.collect(c, own);
+  }
+  take(o) {
     const m = o.material;
     if (m && o.isMesh && !Array.isArray(m)) {
       dress(m);
@@ -224,7 +245,28 @@ export class HeadShadow {
         o.material = t;
       }
     } else if (m && !Array.isArray(m)) dress(m);
-    for (const c of o.children) this.collect(c, own);
+  }
+  /** One car. Bodywork is not lit by the headlamps in casual mode (uNoHead, it would light itself); here every car but yours is */
+  car(o, near) {
+    if (!o.visible) return;
+    const m = o.material;
+    if (m?.defines?.CUBE && m.uniforms.uNoHead?.value) {
+      m.uniforms.uNoHead.value = 0;
+      this.woken.add(m);
+    }
+    if (near) this.take(o);
+    else if (m && !Array.isArray(m)) dress(m);
+    for (const c of o.children) this.car(c, near);
+  }
+  /** Another car is yours now: it does not light itself */
+  mind(own) {
+    if (own === this.mine) return;
+    this.mine = own;
+    own?.traverse(o => {
+      if (!this.woken.has(o.material)) return;
+      o.material.uniforms.uNoHead.value = 1;
+      this.woken.delete(o.material);
+    });
   }
   within(o) {
     if (!o.frustumCulled) return true;
@@ -236,7 +278,9 @@ export class HeadShadow {
       g.boundingSphere || g.computeBoundingSphere();
       ball.copy(g.boundingSphere);
     }
-    return frustum.intersectsSphere(ball.applyMatrix4(o.matrixWorld));
+    if (!frustum.intersectsSphere(ball.applyMatrix4(o.matrixWorld))) return false;
+    // a stretch of street is long and flat: its box says more than a ball around it (only where one is there already)
+    return o.isInstancedMesh || !g.boundingBox || frustum.intersectsBox(box.copy(g.boundingBox).applyMatrix4(o.matrixWorld));
   }
   /** Take the define off again (casual mode, or the switch): three.js keeps both programs of a material, so this costs little */
   strip() {
@@ -245,11 +289,15 @@ export class HeadShadow {
       m.needsUpdate = true;
     }
     dressed.clear();
+    for (const m of this.woken) m.uniforms.uNoHead.value = 1;
+    this.woken.clear();
+    this.mine = null;
     this.free();
   }
   /** Shaders of a place ahead of time, for both the picture and the map */
   ready(root, scene, cam) {
     if (!this.on) return;
+    if (!this.size) apart(() => this.build(SIZES[0]));
     const back = [];
     apart(() =>
       root.traverse(o => {
@@ -273,11 +321,11 @@ export class HeadShadow {
       return;
     }
     const { U } = this,
-      size = SIZES[level] || 0,
+      size = SIZES[level] || SIZES[0],
       k = U.uHsK.value;
-    if (size !== this.size) apart(() => (size ? this.build(size) : this.free()));
+    if (size !== this.size) apart(() => this.build(size));
     k.x = 0;
-    const lamps = size && U.uHeadCol.value.x > 0.01;
+    const lamps = level > 0 && U.uHeadCol.value.x > 0.01;
     // the lamps' own axes, as headLight() has them
     z.copy(U.uHeadDir.value).negate();
     x.crossVectors(U.uHeadDir.value, y.set(0, 1, 0)).normalize();
@@ -288,7 +336,12 @@ export class HeadShadow {
     frustum.setFromProjectionMatrix(M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse), r.coordinateSystem);
     if (lamps) scene.updateMatrixWorld();
     list.length = mats.length = 0;
-    apart(() => this.collect(scene, lamps ? own : null));
+    this.mind(own);
+    this.cars.length = 0;
+    apart(() => {
+      this.collect(scene, lamps ? own : null);
+      this.cars.sort((a, b) => a[0] - b[0]).forEach(([, o], i) => this.car(o, i < CARS[level]));
+    });
     if (lamps) {
       const { calls, triangles } = r.info.render;
       r.getClearColor(was);
