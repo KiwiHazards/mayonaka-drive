@@ -410,9 +410,17 @@ if ('PART' === 'hud') {
   });
   await scene('police-radio-guided', () => show({ goal, ...skill, ...nitro, ...police('chase') }), () => ($('policeradio').hidden = true));
   // the damage chart (js/damagechart.js) with its longest name, with the Heat box, in a battle and on the way somewhere
-  const hurt = { key: {}, name: 'Pursuit Special', id: 'Pursuit Special', size: null, harm: { engine: 0.8, frame: 0.5, front: 1, rear: 0.2, left: 0.4, right: 0.1, fl: 1, fr: 0.2, rl: 0, rr: 0 } },
+  const hurt = { key: {}, name: 'Pursuit Special', id: 'Pursuit Special', size: null, harm: { engine: 0.8, frame: 0.5, front: 1, rear: 0.2, left: 0.4, right: 0.1, fl: 1, fr: 0.2, rl: 0, rr: 0, steering: 0.5, cooler: 0.3, heat: 0.8 } },
     damage = { foe: hurt, own: { ...hurt, key: {}, name: 'Your car', id: 'tsubame' }, bars: [], n: 0 };
   await scene('damage-police', () => (show({ ...skill, ...nitro, ...police('chase', 'Road block 400 m', 'Narrow gap right, spikes left'), damage }), pops()));
+  {
+    // every look of it (js/damagelook.js)
+    const { CHOICES, choose } = await import('./js/damagelook.js');
+    for (const [id] of [...CHOICES.chart.slice(1), CHOICES.chart[0]]) {
+      choose('chart', id);
+      await scene('damage-look-' + id, () => (show({ goal, ...skill, ...nitro, ...police('chase', 'Road block 400 m', 'Narrow gap right, spikes left'), damage }), pops()));
+    }
+  }
   await scene('damage-guided', () => show({ goal, ...skill, ...nitro, ...police('chase'), damage }));
   await scene('damage-alone', () => show({ ...skill, ...nitro, damage }));
   await scene('damage-battle', () => show({ ...nitro, damage: { ...damage, foe: { ...hurt, id: 'tsubame', name: 'Ryuji Kanzaki' } }, battle: { gap: -240, name: 'Ryuji Kanzaki', won: null } }));

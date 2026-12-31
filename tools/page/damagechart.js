@@ -1,8 +1,9 @@
-// W=1280 H=720 PORT=8123 node tools/page.mjs OUT page/damagechart.js WHAT=rules|shots|sheet     (TOUCH=1 W=390 H=844 for a phone)
+// W=1280 H=720 PORT=8123 node tools/page.mjs OUT page/damagechart.js WHAT=rules|shots|looks|sheet     (TOUCH=1 W=390 H=844 for a phone)
 // The damage chart (js/damagechart.js) in the game, driven with made-up damage.
 //   rules  casual mode has none; whom it is about: the car hit last, one that is out, one that is far, a rewind, a patrol; your own car; the
 //          bars over the cars; all of it gone after 4 to 5 seconds; no chance drawn
 //   shots  stills of the road with six states
+//   looks  every look on the road, the bars in each of theirs, the screen in Settings by its buttons, what is kept, when bars show
 //   sheet  every car of js/crash.js HULL that can carry it, whole and damaged, on one page: OUT-sheet.png
 const what = 'WHAT';
 const { createDamageChart } = await import('./js/damagechart.js'),
@@ -224,5 +225,81 @@ if (what === 'shots') {
   await new Promise(f => setTimeout(f, 500));
   ok(!el().hidden && !el().classList.contains('no-room'), 'a racer is on the screen');
   await photo('racer');
+}
+if (what === 'looks') {
+  const { CHOICES, look: chosen, choose } = await import('./js/damagelook.js'),
+    more = { cooler: 0.6, gearbox: 0.3, brakes: 0.1, steering: 0.45, heat: 0.7 };
+  chase([1]);
+  P.sendOut(P.unit(0), C.road, b.s + 17, -2.1, 25, 1); // both ahead, to be seen
+  step(0.05);
+  const [a, c] = busy(),
+    set = () => {
+      Object.assign(a, { harm: harm() });
+      Object.assign(c, { harm: harm() });
+      C.harm = harm();
+      hud();
+      c.harm = harm({ ...STATES.side, hit: 1 });
+      hud();
+      a.harm = harm({ ...STATES.engine, ...more, hit: 1 });
+      C.harm = harm({ ...STATES.scratched, ...more, front: 0.6, hit: 1 });
+      hud();
+    };
+  D.rig.snap = true;
+  D.frame(0.016, true);
+  const base = [];
+  for (const [i, [id]] of CHOICES.chart.entries()) {
+    choose('chart', id);
+    choose('bar', CHOICES.bar[i % CHOICES.bar.length][0]);
+    set();
+    await look();
+    await new Promise(f => setTimeout(f, 500));
+    const q = el().getBoundingClientRect();
+    base[i] = q;
+    ok(el().dataset.chart === id && !el().classList.contains('no-room') && !mine().classList.contains('no-room'), `${id} is on the screen, ${q.width.toFixed(0)} by ${q.height.toFixed(0)} px`);
+    ok(q.width <= base[0].width + 1 && q.height <= base[0].height + 1, id + ' is no larger than the standard one');
+    ok(bars().length === 2, id + ': both bars');
+    await photo('look-' + id);
+  }
+  S.t += 6;
+  hud();
+  ok(!bars().length && el().hidden, 'all gone after some seconds');
+  choose('when', 'always');
+  hud();
+  ok(bars().length === 2 && el().hidden && bars().every(e => e.classList.contains('quiet')), 'always: the bars stay, quieter, the chart does not');
+  choose('when', 'off');
+  set();
+  ok(!bars().length && !el().hidden, 'never: no bars, the chart still comes');
+  // the engine gets hot
+  S.t += 6;
+  C.harm = harm();
+  hud();
+  C.harm.heat = 0.65;
+  hud();
+  ok(!mine().hidden && /Hot/.test(mine().textContent), 'a hot engine: your chart says so');
+  S.t += 6;
+  hud();
+  ok(mine().hidden, 'and goes, though it is still hot');
+  // the screen
+  const M = D.menu(),
+    press = k => document.querySelector(`[data-k="${k}"]`).click();
+  for (const k in CHOICES) choose(k, CHOICES[k][0][0]);
+  M.open('hub');
+  press('settings');
+  press('damage');
+  await new Promise(f => setTimeout(f, 500));
+  await photo('screen');
+  const body = document.querySelector('.cm-body');
+  body.scrollTop = 1e5;
+  await new Promise(f => setTimeout(f, 200));
+  await photo('screen-end');
+  ok(body.scrollWidth <= body.clientWidth + 1, 'nothing sticks out at the side');
+  for (const k in CHOICES)
+    for (const [id] of [...CHOICES[k]].reverse()) {
+      press(`dl-${k}-${id}`);
+      ok(chosen[k] === id && JSON.parse(localStorage['mayonaka.damage'])[k] === id && document.querySelector(`[data-k="dl-${k}-${id}"]`).getAttribute('aria-pressed') === 'true', `${k}: ${id} by its button`);
+    }
+  press('back');
+  ok(document.activeElement.dataset.k === 'damage', 'back to its button in Settings');
+  M.close();
 }
 return out.join('\n') + `\n${bad ? bad + ' FAILED' : 'damage chart: all right'}`;

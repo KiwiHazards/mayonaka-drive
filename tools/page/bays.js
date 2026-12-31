@@ -17,7 +17,7 @@ D.menu().close();
 C.workshop.leave();
 C.career.state.nights = { off: true };
 S.run = true;
-D.rig.id = 'chase';
+D.cutTo('chase');
 C.roam();
 C.police.step = () => {};
 C.legend.step = () => {};

@@ -3,6 +3,7 @@ import { LESSON } from './gutter.js';
 import { SNOW_TYRES } from './seasons.js';
 import { eventFor, nameOf } from './keys.js';
 import { keysScreen } from './keys-ui.js';
+import { damageScreen } from './damagelook-ui.js';
 import { rulesScreen, rateRow, rateResult } from './rules-ui.js';
 import { pay as byRules, seal } from './rules.js';
 import { createTrainHud } from './train.js';
@@ -660,6 +661,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
         { back: false, money: false },
       ),
     keys: () => keysScreen({ panel, button, h, sound, say, render }),
+    damage: () => damageScreen({ panel, button, h, sound, say, render, id: car() }),
     rules: () => rulesScreen({ panel, button, h, sound, say, pop, render, house: act('house') }),
     settings() {
       return panel('side', 'Settings', '設定', [
@@ -1999,7 +2001,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
                 );
               }),
             ),
-            h('p', { class: 'cm-note', text: 'They count for your class as nothing: only the weight slows you. Taking them out is free.' }),
+            h('p', { class: 'cm-note', text: 'They do not change your class. The weight slows you a little. Taking them out is free.' }),
           ],
         );
       }),
@@ -2546,6 +2548,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       settings: 'settings',
       rules: 'rules',
       keys: 'keys',
+      damage: 'damage',
       styles: 'styles',
       event: 'start',
       meetlook: 'look',

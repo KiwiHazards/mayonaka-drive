@@ -26,6 +26,19 @@ Newest part: lessons and How to play, a clean screen while driving, the race map
   40 s and does not go back. How long a driver by ear needs is as before. `tools/legend.mjs` with other seeds than 1 can fail
   "found in under eight minutes" by chance, on older builds too. Not judged by hand. In `main` since 31 December 2026.
 
+## Repair bays, tougher parts, damage through a cup (31 December 2026)
+The owner's word: "yes do 1-4 n 6 n 7. add more advanced damage". This is the rules' share of it; sound, glass and bumpers, and the chart's looks are parts of their own.
+- **More advanced damage** (js/harm.js): four parts inside the car. They never put a car out, each fails in its own way: the cooler lets the engine run hot when you stay on
+  the gas (ease off and it cools), the gearbox shifts slowly and at 0.75 loses top gear, the brakes grip less, the steering turns less. Police cars and runaways have them too.
+- **Pit stops** (js/bays.js, js/bays-world.js): twelve repair bays at the kerb, sign 修理. In a chase, below 40 km/h for a second and a half, the worst part is put right. Each
+  bay once per chase, free. The Heat box and the map say where the next one is. None in events.
+- **Tougher parts** (js/guard.js): roll cage, run-flat tyres, big radiator, two steps each, under Tune. They weigh something and do not move a car's class. Not for the three
+  cars nobody sells.
+- **Night cups**: damage stays on the car from round to round. Between rounds the Cups screen offers repairs, for one part or all, or you race on as it is. A wreck is towed in at 0.65.
+- How to play has a line on each.
+- **Guesses, not judged by the owner**: all places, prices and weights; that a bay is free. Not judged by a person: how it feels.
+- Checked: tools/harm.mjs, tools/bays.mjs, tools/page/bays.js, physics as before with a sound car.
+
 ## House rules and the pay rate (31 December 2026)
 - Asked for by the owner: settings that change how hard the driving is change the money too, plainly shown, with a Japanese touch, and "more locked".
 - Settings, "House rules" (掟): rivals, your damage, rewinds in an event, gears, slide boost, police. Each choice says what it adds or takes;
@@ -68,6 +81,16 @@ Newest part: lessons and How to play, a clean screen while driving, the race map
 - Prices, ranks, what opens when and how the cars drive did not change. Casual mode: 0.0 difference to the build before.
 - Measured: 103 draw calls a frame, nothing left on the card after four visits, nothing over anything else at four screen sizes.
 - Not judged: frame rate and feel on a real machine. In `main`, and so on the website, since 31 December 2026.
+
+## Looks for the damage charts and bars (31 December 2026)
+- Settings, Damage display (損傷表示): six looks for the charts (line drawing, blueprint with figures, pocket screen without colours, neon,
+  repair sheet, small), five for the bars over cars (line, blocks, neon, number, four lamps) and when those bars show: after a hit (as
+  before), always, never. Each is shown there as it is on the road. The first of each is what there was. Kept in the browser, not in the save.
+- "UI styles for the damage" were the owner's words; that they are looks to choose from is our reading.
+- The chart draws radiator, gearbox, brakes and steering as soon as `PARTS` in js/harm.js has them. The worst of them gets a fifth line. At
+  `heat` 0.6 your own chart comes up for its 4.5 seconds and says "Hot".
+- **Checked**: every look on the road at 1280x720, 390x844 and 844x390, none larger than the standard one, nothing under or over it; the
+  screen by its buttons. With and without the new parts. Not judged: how well each reads at speed.
 
 ## Damage charts and health bars (31 December 2026, second version)
 - A line drawing from above of the police car or racer you have just hit (left edge), and one of **your own car** when it takes a blow

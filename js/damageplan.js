@@ -2,18 +2,30 @@
 // Metres become DOT units each; x to the right, y backwards, as the models are built (z).
 const DOT = 20;
 
-// the ten parts of `harm`, and what is left of a car: the rules' own
+import * as rules from './harm.js';
+// the parts of `harm`, and what is left of a car: the rules' own
 export { PARTS, health } from './harm.js';
+// what sits inside the car and never puts it out by itself, and how hot an engine is called hot: drawn as soon as the rules have them
+const INNER = ['cooler', 'gearbox', 'brakes', 'steering'].filter(k => rules.PARTS.includes(k));
+export const HOT = rules.HOT ?? 0.6;
 const num = v => (v > 0 ? Math.min(1, v) : 0); // missing or broken: whole
 /** How a part is drawn: 0 whole, 1 scratched, 2 bad, 3 nearly gone, 4 gone */
 export const level = v => ((v = num(v)), v < 0.04 ? 0 : v < 0.35 ? 1 : v < 0.7 ? 2 : v < 0.995 ? 3 : 4);
 const mean = (h, ...k) => k.reduce((a, p) => a + num(h[p]), 0) / k.length;
-/** The four bars beside the drawing: [word, damage]. Body and wheels: all four taken together, the drawing says which */
+/** The worst of the parts inside the car: [word, damage], no word while they are whole */
+function inner(h) {
+  let k = '';
+  for (const p of INNER) if (level(h[p]) && num(h[p]) > num(h[k])) k = p;
+  return [k && (rules.NAMES?.[k]?.[0] || k), num(h[k])];
+}
+/** The bars beside the drawing: [word, damage]. Body and wheels: all four taken together, the drawing says which. The fifth is there only
+    when something inside the car is damaged */
 export const rowsOf = h => [
   ['Engine', num(h.engine)],
   ['Frame', num(h.frame)],
   ['Body', mean(h, 'front', 'rear', 'left', 'right')],
   ['Wheels', mean(h, 'fl', 'fr', 'rl', 'rr')],
+  inner(h),
 ];
 
 /** The police: their shells are inside js/squad*.js. bar: where the lamps stand across the roof */
@@ -36,6 +48,8 @@ const n = v => Math.round(v * DOT * 10) / 10,
       ],
       true,
     ),
+  // only what the rules know
+  known = list => list.filter(l => !['cooler', 'gearbox', 'brakes', 'steering'].includes(l.part) || INNER.includes(l.part)),
   ring = (x, y, r) => `M${n(x - r)} ${n(y)}a${n(r)} ${n(r)} 0 1 0 ${n(2 * r)} 0a${n(r)} ${n(r)} 0 1 0 ${n(-2 * r)} 0Z`;
 
 function bike([len]) {
@@ -43,7 +57,7 @@ function bike([len]) {
     r = len / 2 - 0.36;
   return {
     box: [-19, -33, 38, 66],
-    list: [
+    list: known([
       {
         part: 'frame',
         cls: 'frame',
@@ -79,7 +93,20 @@ function bike([len]) {
       { part: 'right', d: rect(0.32, 0.45, 0.16, 0.5) },
       { part: 'rear', d: rect(0, r + 0.42, 0.34, 0.12) },
       { part: 'engine', cls: 'engine', d: rect(0, 0.05, 0.42, 0.34) + ring(-0.1, 0.05, 0.06) + ring(0.1, 0.05, 0.06) },
-    ],
+      { part: 'cooler', cls: 'inner', d: rect(0, Math.min(f + 0.62, -0.2), 0.3, 0.07) },
+      { part: 'gearbox', cls: 'inner', d: rect(0, 0.36, 0.2, 0.2) },
+      { part: 'brakes', cls: 'inner', d: ring(0.17, f, 0.07) + ring(0.2, r, 0.07) },
+      {
+        part: 'steering',
+        cls: 'steer',
+        d: line([
+          [-0.4, f + 0.6],
+          [-0.2, f + 0.5],
+          [0.2, f + 0.5],
+          [0.4, f + 0.6],
+        ]),
+      },
+    ]),
   };
 }
 
@@ -191,6 +218,35 @@ export function drawing(id, S, hull) {
   let e = rect(0, ez, 0.46, el);
   for (let i = 0; i < 4; i++) e += ring(0, ez - el / 2 + (el * (i + 0.5)) / 4, 0.06);
   add('engine', e, 'engine');
+  // inside: the radiator behind the nose, the rack with its rods, the gearbox behind the engine (ahead of one in the tail), four discs
+  add('cooler', rect(0, Math.min(ZF + 0.3, mid || tail ? 9 : ez - el / 2 - 0.09), 0.84, 0.1), 'inner');
+  add(
+    'steering',
+    line([
+      [-half + 0.24, k[0] + 0.16],
+      [-0.42, k[0] + 0.43],
+      [0.42, k[0] + 0.43],
+      [half - 0.24, k[0] + 0.16],
+    ]),
+    'steer',
+  );
+  const g0 = tail ? ez - el / 2 - 0.5 : ez + el / 2 + (mid ? 0.04 : 0.16),
+    g1 = g0 + (mid ? 0.36 : 0.46),
+    [w0, w1] = tail ? [0.09, 0.17] : [0.17, 0.09];
+  add(
+    'gearbox',
+    line(
+      [
+        [-w0, g0],
+        [w0, g0],
+        [w1, g1],
+        [-w1, g1],
+      ],
+      true,
+    ),
+    'inner',
+  );
+  add('brakes', k.map(z => ring(-W(z) + 0.36, z, 0.09) + ring(W(z) - 0.36, z, 0.09)).join(''), 'inner');
   add('front', end(-1, 0));
   add('rear', end(1, 1));
   for (const [part, s] of [
@@ -218,5 +274,5 @@ export function drawing(id, S, hull) {
       'ram',
     );
   const tall = Math.max(ZR - ZF, 3.7) * DOT + 8;
-  return { box: [-tall * 0.29, n((ZF + ZR) / 2) - tall / 2, tall * 0.58, tall].map(v => Math.round(v * 10) / 10), list };
+  return { box: [-tall * 0.29, n((ZF + ZR) / 2) - tall / 2, tall * 0.58, tall].map(v => Math.round(v * 10) / 10), list: known(list) };
 }
