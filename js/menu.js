@@ -8,6 +8,7 @@ import { rulesScreen, rateRow, rateResult } from './rules-ui.js';
 import { pay as byRules, seal } from './rules.js';
 import { createTrainHud } from './train.js';
 import { createTyres } from './real-ui.js';
+import { createFuelGauge, PUMP } from './fuel-ui.js';
 import { createDamageChart, createHealthBars } from './damagechart.js';
 import { createChainHud } from './chain-ui.js';
 import { createTuner, createSlideGauge, createRide } from './tuner.js';
@@ -117,6 +118,7 @@ const ICON = {
   hot: 'M1 0h6v3H1zM0 3h8v1H0zM1 5h2v1H1zM5 5h2v1H5zM3 6h2v1H3zM1 7h2v1H1zM5 7h2v1H5z',
   school: 'M3 1h2v1h2v1h1v1H7v1H5v1H3V5H1V4H0V3h1V2h2zM2 6h4v1H5v1H3V7H2zM7 5h1v3H7z',
   star: 'M3 0h2v2h3v2H6v2h1v2H5V7H3v1H1V6h1V4H0V2h3z',
+  fuel: PUMP,
   note: 'M3 0h5v6H7v1H5V5h2V2H4v5H3v1H1V6h2z',
   player: 'M3 0h2v2h1v2h1v2h1v2H5V7H3v1H0V6h1V4h1V2h1z',
 };
@@ -2546,6 +2548,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     medalIcon,
     stars,
     eventDetail,
+    fuel: () => career.state.rules?.fuel === 'on', // petrol stations on the map (js/fuel.js)
     pop: (...a) => pop(...a),
     go,
     close: () => close(),
@@ -3119,6 +3122,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     damage.update(st.damage?.foe);
     ownDamage.update(st.damage?.own);
     tyres.update(st.tyres);
+    petrol.update(st.fuel);
     healthBars.update(st.damage);
     vis(H.nitro, st.nitro != null);
     vis(H.tool, !!st.tool);
@@ -3151,9 +3155,10 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     damage = createDamageChart({ h }), // the car you have hit
     ownDamage = createDamageChart({ h, own: true }),
     tyres = createTyres({ h }), // real handling
+    petrol = createFuelGauge({ h }), // the tank, and the pump at a station
     healthBars = createHealthBars({ h });
   hudEl.prepend(healthBars.el);
-  hudEl.append(slide.el, ride.el, damage.el, ownDamage.el, tyres.el);
+  hudEl.append(slide.el, ride.el, damage.el, ownDamage.el, tyres.el, petrol.el, petrol.pump);
   function pop(msg, kind = 'good') {
     const p = h('div', { class: 'cm-pop ' + kind, text: msg });
     pops.append(p);

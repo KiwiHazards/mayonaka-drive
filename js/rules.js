@@ -4,7 +4,7 @@
 import { boostFits } from './slideboost.js';
 
 /** Rules whose part of the game is not built yet: neither shown, paid nor saved. Take an id out when its part is there */
-const WAITING = ['fuel'];
+const WAITING = [];
 /** The headings of the screen: [id, English, Japanese] */
 export const GROUPS = [
   ['others', 'The others', '相手と街'],

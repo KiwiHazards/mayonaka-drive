@@ -14,23 +14,7 @@ import { surfaceOf, buildEnd, hollowing } from './ramps.js';
 import { project } from '../ramps.js';
 import * as K from './quarters/common.js';
 import { paint, pictures, screens, art } from './shibuya-paint.js';
-import {
-  STYLE,
-  into,
-  house,
-  block,
-  arcade,
-  screen,
-  drum,
-  alley,
-  strings,
-  hotel,
-  station,
-  face,
-  fuel,
-  diner,
-  tree,
-} from './shibuya-town.js';
+import { STYLE, into, house, block, arcade, screen, drum, alley, strings, hotel, station, face, diner, tree } from './shibuya-town.js';
 
 const { PI, sin, cos, abs, min, max, hypot, round, floor, ceil } = Math,
   L = path.len,
@@ -1021,11 +1005,7 @@ const DRESS = {
     if (has(PLACE.dogen + 178)) cinema(ctx);
     yield;
     yield* hotels(ctx, a, b);
-    if (has(PLACE.fuel)) {
-      const f = stand(PLACE.fuel, 1, 24);
-      fuel(kit(ctx, PLACE.fuel, f, 0, 0));
-      for (const x of [-7, 7]) lampAt(ctx, PLACE.fuel, f, x, 5, -7, { color: '#fff4e4', reach: 26, power: 2.2, down: 0.6 });
-    }
+    // the petrol station at PLACE.fuel comes with the campaign (js/fuel-world.js)
     if (has(PLACE.fuel + 110)) {
       const f = stand(PLACE.fuel + 110, -1, 22);
       diner(kit(ctx, PLACE.fuel + 110, f, 0, 0));

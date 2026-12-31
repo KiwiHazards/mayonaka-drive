@@ -450,35 +450,6 @@ export function face(m, x, y, z, R) {
   hand((50 / 60) * 2 * PI, R * 0.82, 0.07);
   hand((2.83 / 12) * 2 * PI, R * 0.55, 0.11);
 }
-/** A petrol station: a bright roof on posts, four pumps, a shop behind */
-export function fuel(c) {
-  const { m, g } = c,
-    A = art();
-  m.set('#565260', 0.02, 0.5).quad([-15, 0.05, 1], [15, 0.05, 1], [15, 0.05, -20], [-15, 0.05, -20]);
-  m.set('#f4f0f4', 0.14).box(0, 5.2, -8, 24, 0.9, 13, '');
-  m.set('#e03028', 1.3).box(0, 5.35, -1.46, 24.1, 0.55, 0.12, 'f');
-  m.set('#ffd030', 1.6).box(0, 5.25, -1.42, 24.1, 0.09, 0.12, 'f');
-  for (const x of [-7, 0, 7]) for (const z of [-5, -11]) m.set('#fff8ec', 3).quad([x + 1.6, 5.19, z - 0.5], [x - 1.6, 5.19, z - 0.5], [x - 1.6, 5.19, z + 0.5], [x + 1.6, 5.19, z + 0.5]).quad([x - 1.6, 5.19, z - 0.5], [x + 1.6, 5.19, z - 0.5], [x + 1.6, 5.19, z + 0.5], [x - 1.6, 5.19, z + 0.5]); // prettier-ignore
-  for (const x of [-7.5, 7.5]) {
-    m.set('#d8d4dc', 0.08).box(x, 0, -8, 0.5, 5.2, 0.5);
-    m.set('#c8c4cc', 0.05).box(x, 0, -8, 1.4, 0.2, 7);
-    for (const z of [-5.6, -10.4]) {
-      m.set('#e03028', 0.2).box(x, 0.2, z, 0.9, 1.7, 0.6);
-      m.set('#e8fff0', 1.4).box(x + (x > 0 ? -0.46 : 0.46), 1.2, z, 0.04, 0.4, 0.4, '');
-    }
-  }
-  m.set('#e8e4ea', 0.1).box(0, 0, -18, 20, 4, 5);
-  into(c, 0, 0, -15.5, 0, () => arcade(c, 18, ['mart', 'mart'], { h: 3.4, tint: '#ff7050' }));
-  // its board on a tall post at the kerb
-  m.set('#a8a4b0', 0.05).box(12.6, 0, 0, 0.4, 7, 0.4);
-  into(c, 12.6, 0, 0, Q, () => {
-    m.set('#ffffff', 1.4, 0, 1).sign(A.oil, 0, 6.6, 0.3, 5.2, undefined);
-    m.set('#ffffff', 1.4, 0, 1);
-    m.move(0, 0, 0, PI).sign(A.oil, 0, 6.6, 0.3, 5.2).pop();
-  });
-  K.halo(g, 0, 4, -3, 34, 14, '#fff0e0', 0.14);
-  K.pool(g, 0, -6, 30, 24, '#fff4e8', 0.4, 0.08);
-}
 /** The family restaurant on stilts, its long window full of people who do not want to go home */
 export function diner(c) {
   const { m, g } = c,

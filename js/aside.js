@@ -68,6 +68,8 @@ const FIXED =
     '.hud-near',
     '.hud-nitro',
     '.hud-tool',
+    '.hud-fuel',
+    '.hud-pump',
     '.hud-slide',
     '#testdrive',
     '.hud-harm.own',
@@ -92,7 +94,9 @@ const FIXED =
     '.cm-pops',
     '#corner',
   ],
-  NARROW = new Set(ORDER.slice(0, 6).concat('.hud-prompt', '.hud-near', '.hud-nitro', '.hud-tool', '.hud-slide', '#testdrive'));
+  NARROW = new Set(
+    ORDER.slice(0, 6).concat('.hud-prompt', '.hud-near', '.hud-nitro', '.hud-tool', '.hud-fuel', '.hud-pump', '.hud-slide', '#testdrive'),
+  );
 
 /** stage: #stage. pops: the box of the messages. root: the menus' */
 export function createAside({ stage, pops, root }) {

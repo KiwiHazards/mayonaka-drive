@@ -151,6 +151,10 @@ const GUIDE = [
         'Green boards at the kerb. In a chase, drive through on that side below 40 km/h and the worst part is fixed for nothing. Each works once a chase.',
       ],
       ['Rather not', 'Under Settings, House rules: damage only shown, or none. Events pay less then.'],
+      [
+        'Fuel 燃料',
+        'With the house rule on, the tank runs down in free roam. Pull in under a bright roof and stop: they fill it up. The map leads to the nearest one. Empty, the car crawls: stop and call for a can.',
+      ],
       ['Slipstream', 'Sit close behind another car. You go faster and the nitro fills.'],
       [
         'Rewind',
