@@ -991,14 +991,24 @@ export function createFx(scene) {
     // skid marks and smoke
     const slip = clamp(((st.slip || 0) - 0.25) / 0.75, 0, 1),
       lock = clamp(((st.lock || 0) - 0.25) / 0.75, 0, 1),
-      moving = speed > 2 || (st.throttle > 0.5 && (st.slip || 0) > 0.25),
-      tint = st.tint | 0; // Slide boost: 1 to 3 colours the rear smoke
+      moving = speed > 2 || (st.throttle > 0.5 && (st.slip || 0) > 0.25) || !!st.four,
+      tint = st.tint | 0, // Slide boost: 1 to 3 colours the rear smoke
+      four = st.four || null, // real handling: how much each wheel locks, spins or slides, js/real.js
+      most = four ? Math.max(...four) : 0;
     for (let i = 0; i < 4; i++) {
       const wh = sp.wheels[i],
-        k = i < 2 ? lock : slip,
+        k = four ? four[i] : i < 2 ? lock : slip,
         p = world(e, wh[0], 0, wh[1]);
       skid(c.wheels[i], p[0], p[2], k > 0 ? (0.6 + 0.4 * k) * (1 - rain * 0.55) : 0);
     }
+    for (let q = 0; q < 2 && st.embers; q++)
+      if (st.embers[q] > 0.12)
+        // glowing brakes light the road beside their wheels
+        for (let i = q * 2; i < q * 2 + 2; i++) {
+          const p = world(e, sp.wheels[i][0] * 1.16, 0, sp.wheels[i][1]),
+            a = st.embers[q] ** 1.5 * 0.42;
+          addGlow(p[0], lie(p, 0.033), p[2], 2, bx * 0.6, rise * 0.6, bz * 0.6, 0.5, a, a * 0.17, a * 0.015, 0);
+        }
     if (tint) {
       // the colour on the road under the rear wheels, as a neon sign would lay it
       const col = TINTS[tint - 1];
@@ -1007,13 +1017,15 @@ export function createFx(scene) {
         addGlow(p[0], lie(p, 0.033), p[2], 2, bx * 1.3, rise * 1.3, bz * 1.3, 0.85, col[0], col[1], col[2], 0);
       }
     }
-    if (dt > 0 && moving && (slip > 0 || lock > 0 || tint)) {
+    if (dt > 0 && moving && (four ? most > 0.1 || tint : slip > 0 || lock > 0 || tint)) {
       const wet = rain > 0.5;
-      c.acc += dt * (14 + 30 * Math.max(slip, lock * 0.7, tint ? 0.45 : 0));
+      c.acc += dt * (14 + 30 * (four ? Math.max(most, tint ? 0.45 : 0) : Math.max(slip, lock * 0.7, tint ? 0.45 : 0)));
       while (c.acc >= 1) {
         c.acc -= 1;
-        for (let i = slip > 0 || tint ? 2 : 0; i < (slip > 0 || tint ? 4 : 2); i++) {
-          const k = i < 2 ? lock * 0.7 : tint ? Math.max(slip, 0.45) : slip,
+        for (let i = four ? 0 : slip > 0 || tint ? 2 : 0; i < (four || slip > 0 || tint ? 4 : 2); i++) {
+          const k = four ? Math.max(four[i], i > 1 && tint ? 0.45 : 0) : i < 2 ? lock * 0.7 : tint ? Math.max(slip, 0.45) : slip;
+          if (four && k < 0.1 + 0.5 * Math.random()) continue; // as many as the wheel deserves
+          const tinted = tint && i > 1,
             wh = sp.wheels[i],
             p = world(e, wh[0] * 1.08, 0, wh[1] + sp.tyreR * 0.8),
             back = Math.random() * dt; // spread along the frame's travel
@@ -1023,7 +1035,22 @@ export function createFx(scene) {
             kick = 0.5 + Math.random() * 1.1;
           const vx = c.vx * 0.22 + bx * (0.6 + Math.random()) + e[0] * side * kick + (Math.random() - 0.5) * 0.8,
             vz = c.vz * 0.22 + bz * (0.6 + Math.random()) + e[2] * side * kick + (Math.random() - 0.5) * 0.8;
-          if (tint)
+          if (four && !tinted && k > 0.3)
+            // curling up at the tyre itself, carried along: one sees which wheel it is
+            puff(
+              p[0] + e[0] * side * 0.05,
+              0.1 + (ground ? p[1] : 0),
+              p[2],
+              c.vx * 0.86 + e[0] * side * 0.7 + bx,
+              0.25 + Math.random() * 0.5,
+              c.vz * 0.86 + e[2] * side * 0.7 + bz,
+              0.38 + Math.random() * 0.2,
+              0.14,
+              0.85 + Math.random() * 0.4,
+              (0.3 + 0.4 * k) * (1 - rain * 0.6),
+              wet ? 1 : 0,
+            );
+          if (tinted)
             // thinner than the usual smoke, so that the colour stays a colour
             puff(
               x,

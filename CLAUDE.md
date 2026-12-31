@@ -126,6 +126,7 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/bays.mjs`, `tools/page/bays.js PART=rules\|shots ONLY=all` | Repair bays, tougher parts and a cup's damage: places, crew, prices, saves (Node, exits with 1); in the game: every bay slowly, too fast, twice; the hot engine; none in an event; stills |
 | `tools/page/ownharm.js` | Your own car's damage in the game: struck, kept, whole again at events and the garage, nothing in a borrowed car; what it does to the drive, a wreck in every kind of event, the three modes |
 | `tools/takedown.mjs`, `tools/page/takedown.js PART=rules\|duels\|races\|shots COUNT=50 WHO=push\|clean` | Takedowns: what counts as a push, the slow shot's rules, who can be taken down (Node, exits with 1); in the game: rules and rewind, forced pushes in duels, 50 races by the automatic driver, pictures |
+| `tools/page/bossclass.js` | Boss duels in every class: that they may be entered, and the boss's ideal speed beside yours. Run it after a change to handling, to `fit` or to `addRival` |
 | `tools/page/bosses.js` | Every boss duel, a battle, pink slip and rematch: how many shoves wreck a boss, that it counts as a win, who stays whole |
 | `tools/stamps.mjs`, `tools/page/stamps.js` | The stamp book: every stamp reachable and none from an empty save, pay once, broken saves (Node, exits with 1); in the game: the line on the road, the book by keyboard, stills and a sheet of all seals (also with `TOUCH=1` at both phone sizes) |
 | `tools/cats.mjs`, `tools/page/cats.js PART=clear\|reach\|flow\|shots ONLY=` | Lucky cats: places against the roads and all that stands there, pay, saves (Node, exits with 1); in the game: nothing inside a cat and each seen from the road, every one driven to from 100 m, the paw, the line, the gold cat, stills |
@@ -187,6 +188,8 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/chains.mjs`, `tools/page/chains.js PART=rules\|pay\|try\|shots MINUTES=8 ONLY=all SEED=1 [WHO=racer] [CARX=tsubame]` | Skill chain and dares. Node: every move, multiplier, pay, saves (exits with 1). In the game: free roam against events, a dare met, missed, cut off, rewound; what both bring in an hour (runs on an older build too); the timed dares driven at (`try`); stills (also `TOUCH=1 W=390 H=844`). Give all the arguments |
 | `tools/sway.mjs`, `tools/page/sway.js PART=shots\|others\|hurt\|rules CARS=royale+gekko SU=3` | Bodies on their springs. Node: every car's lean, dive, squat and settling, the same at 20 to 144 steps a second, no wing on a tyre, no bumper in the road (exits with 1). In the game: stills from side and front of a soft and a stiff car (the last of CARS gets suspension parts SU); rivals, traffic, police; with damaged wheels; physics untouched, rewind, film, a calm seat. Give all three arguments |
 | `tools/page/headshadow.js PART=shots\|creep\|rules ONLY=all SIDES=on\|both` | Shadows from the headlamps: ten stills by name (`ONLY=dark+tunnel`, `SIDES=both`: each without them too) with draw calls and triangles; how many pixels flash while the car creeps, without and with; when there is a map and when not, a new size, heavy traffic, the switch, casual mode, no graphics error. Give all the arguments |
+| `tools/real.mjs [OLD_REPO_DIR] [CARS=]`, `REAL=both\|abs\|none node tools/slides.mjs` | Real handling: off it changes nothing to the last bit; tyres, brakes, locking, spinning, weight, the tape, a lap with and without (Node, seconds, exits with 1); the slides with the rule on |
+| `tools/page/real.js ONLY=all\|disc+road+lock+spin+hud+sound+film CARX=tsubame` | Its looks: discs, smoke, marks, display (also `TOUCH=1 W=390 H=844`), its noises as sound files beside the engine. Give both arguments, two or three parts a run |
 | `tools/sheet.py`, `tools/diff.py` | Contact sheet, image difference |
 
 A headless browser renders at about 1 fps, so fades and countdowns take many real seconds: wait for state, never for time, or step the campaign by hand with `camp().update(1/60)`. `?dev` in the URL turns the loop off. It cannot judge real frame rate, sound or handling feel: say so instead of guessing.
@@ -445,6 +448,8 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 | js/dares.js, js/dares-ui.js | Dares: `KINDS` (where each fits, what it asks, its clock), pay, save, pure (Node); when one comes up, the line `#dare` (`camp.dares`, `force({k, level})` for tests) |
 | js/sway.js | How bodies move on their springs, campaign only, looks only: `tune` (a car's springs), `Body` (your car, pure), `Nod` and `short` (everybody else), `hang` (wheels in the air), `Sway` (`camp.sway`: `step` after each step of the drive, `frame` once a frame). The balance is at the top |
 | js/headshadow.js | Shadows from your headlamps (`pipe.heads`): `SHADE` (what headLight() in kit.js asks, and the campaign's beam `headBeam`), `HeadShadow.frame` once a frame before all else, `ready` (shaders of a new place), the balance at the top (`LAMPS`, `BULB`, `DARK`, `CARS`, `SIZES`) |
+| js/real.js | Real handling, pure (Node): `Real` (`camp.real`, on the player's body as `body.real` while the rule is on): `hold` (loads and grip), `push` (engine), `stop` (brakes), `side`, `work` (heat and wear), `mark` (what each wheel leaves), `begin`, `leave`, `keep`. The balance is at the top |
+| js/real-ui.js, real.css | What is seen and heard of it (`camp.feel`): the discs, `four` for js/fx.js, the sounds, the display |
 
 ## Things that bite
 - `state.cars[id].harm` is a car's damage from free roam, `camp.harm` that of the car on the road. `stow` writes it (free roam only), `unstow(id)` puts it on. Something that ends an event or changes the car goes through `roam` or `fit`, or damage from an event reaches the save.
@@ -770,6 +775,7 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 - Your car can be wrecked only while `camp.mortal` (events, battles, free roam after the lessons). A new kind of event needs an end for it in `ail` (js/campaign.js): `job.end`, `battle.end` or `end(false, WRECK)`.
 - What damage does to your own car while driving is `live(h, dt, now, faults, spread)` in js/harm.js, called just before the drive with `body.worn` set. Rivals and police never get it. Its results are 0 or 1 for a whole car: `tools/physics.mjs` must stay identical. A new number it keeps goes into `whole` and `keep`; it draws no chance (`roll`).
 - Your own car ends only by `mortal` of `bruise`: 'last' (standard), 'never', 'any' (`camp.house.wreck`). `sap` never ends it but with 'any'. `camp.house.blows`, `faults`, `spread` are read with standards when missing.
+- `fit` on an event is no limit (`cls` is): the class its rival was made for. A boss event has no `cls`, so ask for `e.cls || e.fit` where their car matters.
 - `BOSSES` (js/takedown.js) take damage but are never spun; `SAFE` are the two never damaged. A duel rival with `harm` ends the duel when it is `out`: ask `r.harm` before reading it.
 - `STOUT` in js/harm.js is for rivals in races, `BOSS` for bosses, `grit` for night patrols, `CHASED` and `RAM` for blows to your own car. A test that drives several chases must make the car whole between them.
 - `harm.hit` counts the player's blows and may go back with a rewind or a new start: compare for a change, not for more.
@@ -934,6 +940,12 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 - `uNoHead` of bodywork is 1 in casual mode and on your own car; js/headshadow.js sets it to 0 on the others.
 - The shader must always have a map, or the graphics card reports an error: at the lowest levels there is one of 128 x 64 that is never drawn.
 - js/headshadow.js imports nothing from kit.js: kit.js reads `SHADE` from it.
+- Every hook in js/drive.js is behind `real`. Something new there that changes brakes or grip has to be given to `real.stop` or `real.hold` too, or it does nothing with the rule on.
+- A new number of `Real` that lasts from step to step goes into `KEPT` or `LISTS`, or a rewind gives another drive.
+- After a change to handling or to the balance run `tools/real.mjs` and `REAL=both node tools/slides.mjs`.
+- A film packs the marks of the four wheels into one number (`marks`, -1 without the rule). Its tape is at 2.63 MB of 2.7 allowed in tools/replay.mjs.
+- `embers` and `four` in the state for `fx.car` are the player's alone: rivals have neither.
+- A car whose wheels are not `hero.parts.wheels` (the police car on a night patrol) shows no glowing discs.
 - A placeholder cars file (cars-stub.js) and districts/stub.js document the interfaces; 2d-prototype/ is the first version, kept for reference.
 
 ## Saving usage

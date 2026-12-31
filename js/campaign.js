@@ -90,8 +90,9 @@ import { createGroove } from './bandleader.js';
 import { Seasons, wetOf } from './seasons.js';
 import { HotRace, band as hotBand } from './hotrace.js';
 import { onThePass } from './passchase.js';
-import { ALL3, Career, CAR_STATS, EVENTS, TRAPS, RIVALS, SHOPS, eventLength, specOf } from './career.js';
+import { ALL3, CLASSES, Career, CAR_STATS, EVENTS, TRAPS, RIVALS, SHOPS, eventLength, specOf } from './career.js';
 import { Real } from './real.js';
+import { Feel } from './real-ui.js';
 import { Rules } from './rules.js';
 const ROLL = 2.2, // seconds a wreck rolls on before the event ends: time enough to rewind
   WRECK = 'Your car is wrecked',
@@ -250,6 +251,7 @@ export class Campaign {
     this.house = new Rules(this); // the house rules: how hard it is and what that pays (js/rules.js)
     this.rewind = new Rewind(this); // hold to go back (js/rewind.js)
     this.real = new Real(); // real handling, only while the house rule is on (js/real.js)
+    this.feel = new Feel(this); // what is seen and heard of it (js/real-ui.js)
     this.dents = new Dents(this); // damage you can see, js/dents.js
     this.sway = new Sway(this); // how bodies move on their springs, js/sway.js
     this.replay = new Replay(this); // film replays of an event, see js/replay.js
@@ -393,11 +395,13 @@ export class Campaign {
     this.E.P.skid?.(0);
     this.E.P.wreck?.(0, { on: false });
     this.E.P.wreck?.(1, { on: false });
+    this.E.P.real?.({ on: false });
   }
   /** Seat the player in the chosen car with its parts and paint */
   /** back: your own again after another's (js/jumpin-ui.js), which nothing else may cut short */
   fit(back) {
     this.harm.guard = this.job?.patrol ? null : shares(this.career.state.cars[this.career.state.current]); // tougher parts: js/guard.js
+    this.real.seat(this.job?.patrol ? null : this.career.state.current);
     if (this.job?.patrol) return this.job.seat(); // a police car for the night
     if ((this.jump.lent || this.tdrive?.on || this.school.on) && !back) return; // somebody else's car for a minute
     const c = this.career,
@@ -510,6 +514,7 @@ export class Campaign {
     this.clearRivals();
     this.police.clear();
     if (this.ev) this.unstow(this.career.state.current); // what an event did stays there
+    if (this.ev) this.real.leave();
     this.ev = null;
     this.shut(null);
     this.finish = null;
@@ -576,6 +581,7 @@ export class Campaign {
     this.rewind.reset();
     this.replay.reset();
     this.slideboost.reset();
+    this.real.begin(ev);
     this.house.begin();
     this.takedown.reset();
     this.stow();
@@ -689,7 +695,7 @@ export class Campaign {
   }
   addRival(r, ev, s, lat, i) {
     const stranger = ev.shadow || ev.legend || ev.racers; // not one of RIVALS
-    if (!stranger) r = { ...r, ...this.career.rivalCar(r.id, ev.cls) }; // what they drive now
+    if (!stranger) r = { ...r, ...this.career.rivalCar(r.id, ev.cls || ev.fit) }; // what they drive now
     if (ev.fleet) r = { ...r, car: ev.fleet, parts: {} }; // everybody drives this one
     const o = this.poolCar(r.car);
     o.setLook(r.look || {});
@@ -702,15 +708,28 @@ export class Campaign {
         ev.id && !ev.slip && !ev.mail && !ev.fleet && !stranger ? RIVALS[r.id].car : r.car,
         ev.least ? { ...ALL3, ...RIVALS[r.id].parts } : {},
       ), // in the story a car they won does not change how quick they are
+      over = ev.fit && !r.like ? CLASSES.indexOf(this.career.rating().class) - CLASSES.indexOf(ev.fit) : 0,
+      from = over > 0 || (over < 0 && ev.chapter > 2) ? refSpec(ev.fit) : null, // not the class they were made for
       spec = { ...own },
       skill = r.skill + (ev.lift || 0), // old friends have been practising
       want = ev.skills?.[r.id] ?? ev.skill ?? skill - 0.012 * (5 - ev.chapter),
       mix = (a, b) => a ** 0.6 * b ** 0.4;
-    spec.power = mix(me.power / me.mass, own.power / own.mass) * own.mass * lerp(0.94, 1.04, clamp((skill - 0.8) / 0.22, 0, 1));
-    spec.grip = mix(me.grip, own.grip);
-    spec.aero = lerp(me.aero, own.aero, 0.4);
-    spec.brake = mix(me.brake, own.brake);
-    const top = mix(me.gears.at(-1), own.gears.at(-1)) / own.gears.at(-1);
+    // in another class their car grows or shrinks with yours, so the fight stays the one it was
+    const least = k => (over > 0 ? Math.max(1, k) : Math.min(1, k)),
+      grown = q => (from ? q(own) * least(q(me) / q(from)) : q(own)),
+      push = x => x.power / x.mass,
+      last = x => x.gears.at(-1);
+    spec.power = mix(push(me), grown(push)) * own.mass * lerp(0.94, 1.04, clamp((skill - 0.8) / 0.22, 0, 1));
+    spec.grip = mix(
+      me.grip,
+      grown(x => x.grip),
+    );
+    spec.aero = lerp(me.aero, own.aero + (from ? (over > 0 ? Math.max : Math.min)(0, me.aero - from.aero) : 0), 0.4);
+    spec.brake = mix(
+      me.brake,
+      grown(x => x.brake),
+    );
+    const top = mix(last(me), grown(last)) / last(own);
     spec.gears = own.gears.map(g => g * top);
     if (ev.slip) this.slips.tune(spec, me, own);
     if (ev.mail) this.mail.tune(spec, me, own, ev);
@@ -2205,6 +2224,7 @@ export class Campaign {
     if (p.kind === 'find') return this.finds.open(p.id);
     if (p.kind === 'stash') return this.stash.open(p.id);
     if (p.kind === 'garage' || p.kind === 'dealer') this.finds.visit();
+    if (p.kind === 'garage') this.real.reset(); // new tyres, cold brakes
     if (p.kind === 'garage' || p.kind === 'dealer') this.stop = p; // the showroom stays at this shop, if it is one downtown
     if (p.kind === 'garage' || p.kind === 'dealer' || p.kind === 'bar') this.E.shop(p.kind);
     else if (p.kind === 'meet') this.idle && this.E.meet();
@@ -2329,6 +2349,7 @@ export class Campaign {
       spill: run && ev.type === 'tofu' ? this.spill : null,
       pouring: this.mode === 'run' && this.tray?.pouring > 0,
       damage: this.damage.hud(),
+      tyres: this.feel.hud(),
       police: this.mode === 'done' ? null : this.police.hud(),
       tool: this.mode === 'done' ? null : this.tools.hud(),
       wrongWay: this.wrong > 1.2 || !!this.cr?.wrong,

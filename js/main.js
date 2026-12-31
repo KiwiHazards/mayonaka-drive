@@ -714,9 +714,11 @@ function poseHero(dt) {
   if (S.camp) {
     camp.dents.frame(dt);
     camp.sway.frame(dt);
+    camp.feel.frame(dt); // hot brakes, js/real-ui.js
   } else if (camp) {
     camp.dents.clear();
     camp.sway.clear();
+    camp.feel.clear();
   }
   const lampZ = Math.max(-2.3, hero.specs?.head?.[0][2] ?? -2.3),
     nose = S.camp ? S.pitch : 0; // the beams go up and down with it
@@ -991,6 +993,8 @@ function fxCar(dt) {
     player: true,
     tint: camp.slideboost.tint, // the step a slide has stored, js/slideboost.js
     trail: camp.chain?.trail, // the colour of the skill chain, js/chain-ui.js
+    four: camp.feel.four, // each wheel by itself, with real handling
+    embers: camp.feel.hot,
   });
   fx.car('me', fxs, dt);
 }
@@ -1688,6 +1692,7 @@ const speed = createSpeedTest({
     P.engine?.({ on: false });
     P.wreck?.(0, { on: false });
     P.wreck?.(1, { on: false });
+    P.real?.({ on: false });
     P.skid?.(0);
   },
 });
@@ -2309,6 +2314,7 @@ function loop(now) {
     camp.police.sound(live && !S.photo);
     camp.legend.sound(live && !S.photo);
     camp.dents.sound(live && !S.photo);
+    camp.feel.sound(live && !S.photo);
     camp.heli.sound(live && !S.photo);
     P.skid?.(live && !S.photo ? clamp((b.slip - 0.22) * 1.2 + b.lock * 0.5, 0, 1) * clamp(b.speed / 10, 0, 1) : 0, S.rain);
   }

@@ -881,6 +881,8 @@ const SPOT = {
 };
 const L = laps => ({ laps });
 const M = dist => ({ dist });
+// fit: no limit, but the class the rival was made for. Come in a faster car and theirs is as much faster; from chapter 3 on in a slower one it is as
+// much slower too (js/campaign.js addRival). In the first two chapters a slow car always had a chance, and that stays as it was
 const ev = (chapter, id, type, spot, len, cls, name, jp, blurb, rivals, traffic, cash, fans, more) => ({
   id,
   type,
@@ -974,7 +976,7 @@ export const EVENTS = [
     'duel',
     'r5',
     M(4000),
-    'B',
+    null,
     'Meter off',
     'メーター切り',
     'Gen knows the short way everywhere.',
@@ -982,7 +984,7 @@ export const EVENTS = [
     0.25,
     900000,
     900,
-    { boss: true, needFans: 1200 },
+    { fit: 'B', boss: true, needFans: 1200 },
   ),
 
   ev(
@@ -1041,7 +1043,7 @@ export const EVENTS = [
     'duel',
     'r4',
     L(1),
-    'B',
+    null,
     'Closing time',
     '閉店間際',
     'Kaoru locks up and comes looking for you.',
@@ -1049,7 +1051,7 @@ export const EVENTS = [
     0,
     1900000,
     1800,
-    { closed: true, boss: true, needFans: 5000 },
+    { closed: true, fit: 'B', boss: true, needFans: 5000 },
   ),
 
   ev(
@@ -1121,7 +1123,7 @@ export const EVENTS = [
     'duel',
     's7',
     L(1),
-    'A',
+    null,
     'Drawn curves',
     '設計された曲線',
     'Emi drew the road. Draw over it.',
@@ -1129,7 +1131,7 @@ export const EVENTS = [
     0.35,
     3400000,
     2800,
-    { boss: true, needFans: 11500 },
+    { fit: 'A', boss: true, needFans: 11500 },
   ),
 
   ev(
@@ -1182,7 +1184,7 @@ export const EVENTS = [
     0.45,
     5600000,
     4000,
-    { boss: true, needFans: 20000 },
+    { fit: 'S', boss: true, needFans: 20000 },
   ),
 
   ev(
@@ -1199,7 +1201,7 @@ export const EVENTS = [
     0,
     10000000,
     8000,
-    { closed: true, boss: true, needFans: 28000, rain: true },
+    { closed: true, fit: 'S', boss: true, needFans: 28000, rain: true },
   ),
 ];
 // City runs come last, so the order of the others stays as it was
@@ -4469,7 +4471,7 @@ export class Career {
       };
     }
     if (medal === 'gold') {
-      if (e.cls) this.note('limit', 1);
+      if (e.cls || (e.fit && CLASSES.indexOf(this.rating().class) <= CLASSES.indexOf(e.fit))) this.note('limit', 1);
       const kind = { drift: 'slides', time: 'clock' }[e.type];
       if (kind) this.note(kind, 1);
       if (e.rain) this.note('rain', 1);
