@@ -1,6 +1,6 @@
 # State
 
-Last updated 30 December 2026.
+Last updated 31 December 2026.
 
 Repository: https://github.com/KiwiHazards/mayonaka-drive (public), default branch `main`.
 
@@ -10,11 +10,27 @@ Since 29 December 2026 the website also has tasks 46 to 52 and, from the same da
 Website, https://kiwihazards.github.io/mayonaka-drive/ (what is on `main`): since 24 December 2026 with film replays, night taxi, one save on every device, takedowns, custom paint, cars that remember, the mystery rival, your own keys, last train, slide boost, the gutter trick, pick your own way, seasons, jump into traffic, the second car meet and follow the sound (the owner has listened to its engine and likes it). Nothing else here has been judged by a person for feel, sound or frame rate.
 
 Two artifacts are called "Mayonaka drive: Tokyo", one in each of the owner's accounts. A Claude session reaches only the one of its own account; the other answers "not found".
-- https://claude.ai/artifact/GJPEsApWwxb2zoU4AJbgwU (slug `7be66de6-1979-4d86-8b72-dff940cf1113`, private to its owner). Version `1798608025-c087`, updated on 30 December 2026 at 05:20 UTC at the owner's word: the game at commit c912f19, the same as `main` and the website. 82 files were sent, none removed. Before that it held version `1798577692-d073` (commit e20f47f). Before that it held version `1798571240-891f`, level with the website. To update it: `git diff --name-status <commit it holds> HEAD -- index.html '*.css' js styles thumb.png vendor`, send what changed with `publish_files` in patch mode and name deleted files in `remove`.
+- https://claude.ai/artifact/GJPEsApWwxb2zoU4AJbgwU (slug `7be66de6-1979-4d86-8b72-dff940cf1113`, private to its owner). Version `1798675132-eb6f`, updated on 30 December 2026 at the owner's word: the game at commit b60dc47 (Asakusa), the same as `main` and the website. Earlier that day it held version `1798608025-c087` (commit c912f19), and before that `1798577692-d073` (commit e20f47f). Before that it held version `1798571240-891f`, level with the website. To update it: `git diff --name-status <commit it holds> HEAD -- index.html '*.css' js styles thumb.png vendor`, send what changed with `publish_files` in patch mode and name deleted files in `remove`.
 - https://claude.ai/artifact/WRfDi1CqaMZNJMfxJpdX91 (public). Version `1798133426-84b4`: the game at commit 565ea0f, the YY and ZZ cars included. Not updated since: the sessions of 29 December could not reach it.
 Newest part: lessons and How to play, a clean screen while driving, the race map, reversing, hitboxes and walls. Drifting is new too: the handbrake turns the car for as long as it is held (90s and 180s), slides hold at 25 to 50 degrees and swing over, all in `swing` and `loosen` in js/drive.js, checked by `tools/slides.mjs`. While no slide is on, the physics are bit for bit what they were. Its feel has not been judged by hand. Before that: start-up screens (HZRDS Studios, Chameleon Camps, autosave notice, start screen), save account, autosave icon, FPS counter. Start-up smoothness and its sounds have not been judged on real hardware.
 
 
+
+## Quick upgrades in the garage
+- On top of the Tune screen, "Quick upgrade" (おすすめ), js/upgrades.js. Up to three buttons, each with the rating it leads to:
+  **best next** (the single part with the most rating for its price, among those there is money for), **up to class X** (the cheapest set
+  that reaches the next class) and **all your money buys** (the highest rating for the money there is). With better parts taken off
+  earlier the first is **put your best parts back**, free, and no single part is offered until that is done.
+- One press shows what is in it, each part's price, the bars before and after, and whether the class changes; the next one pays, for the
+  whole set at once. The focus stays there: Enter, Enter buys the best next part, and again for the one after.
+- What is recommended goes by the rating on the badge, so by what each part costs on that car. Its row says "Best next".
+  Prototype parts take a token: never in a set, and only recommended when money alone buys nothing more. Nothing for the three cars nobody sells.
+- Prices, parts and the save are as they were: a set is bought through `buyPart`. A line in How to play.
+- **Measured:** 1,200 random garages over all cars: every price and rating as said, nothing lost, never more than the money; in 100 of
+  them against every possible set, always the cheapest way to the next class and at most one point under the best for the money.
+  5 ms at most to work out. By keyboard at 1280x720 and by touch at 390x844 and 844x390. Casual mode 0.0 in 18 pictures, physics as before.
+- **Not checked by anyone:** whether upgrading this fast makes the first chapters too easy: money lasts as long as before, but goes to
+  the parts that count.
 
 ## Asakusa and the river (task 45, part F)
 - Asakusa (浅草, `di` 13, road `asakusa`, js/asakusa.js) is 5.4 km of old low town, campaign only: Mukojima, lanes 5 m wide each way
