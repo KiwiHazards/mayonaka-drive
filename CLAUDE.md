@@ -326,7 +326,7 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 | js/myths.js, js/mythcars.js, js/myths-ui.js | The three cars nobody sells (YY, ZZ): data, trials, rating and modifications (no DOM); bodies and `KIT`; the Legends and Extreme mods screens |
 | js/finds-world.js, js/finds-look.js, js/finds-ui.js, finds.css | Their places at the kerb and the reveal; the dust, rust, primer and interior light on the car; rumour card, Rumours page, restoring rows in the garage |
 | js/stash.js, js/stash-world.js, js/stash-ui.js | Hidden parts that are not road legal: data, levels and rules; the props with a red lantern; the card, Rumours rows and Back room screen. Fitted parts are `state.cars[id].mods`, found ones `state.stash`; both only exist once there is something in them |
-| js/harm.js | Damage of police cars, runaways and rivals, pure (Node): `PARTS`, `whole`, `health`, `strike` (a blow and where), `wear` (a part by itself), `settle` (what it does to the car), `bruise`, `sap` (your own car, `camp.harm`), `keep` (Rewind's tape). The balance is at the top |
+| js/harm.js | Damage of police cars, runaways and rivals, pure (Node): `PARTS`, `whole`, `health`, `strike` (a blow and where), `wear` (a part by itself), `settle` (what it does to the car), `bruise`, `sap` (your own car, `camp.harm`), `live` (loose steering, hot brakes, misfires, leaks), `keep` (Rewind's tape). The balance is at the top |
 | js/bays.js, js/bays-world.js | Repair bays (`camp.bays`). Data and the crew's rules (Node): `BAYS`, `SLOW`, `TIME`; the signs, the light and the words on the road |
 | js/mechanic.js | The mechanic (Node): `pack`, `unpack` (damage saved per car), `bill`, `towFee`, words. Screen `mechanic` and card `towed` in js/menu.js; `tow`, `stow`, `unstow` in js/campaign.js |
 | js/guard.js | Tougher parts as data (Node): `GUARDS`, prices, weight, `shares` (how much of a blow gets through, `harm.guard`). Saved as `state.cars[id].guard` |
@@ -444,6 +444,7 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 - Under `?dev` `S.camp` is false until `D.startCampaign()`: without it a still looks as if every car drove towards higher `s`.
 - Money the player earns by driving goes through `rules.pay(yen, career.payPct(at))`, `at` being the event, `'road'` or `'battle'`; show the same sum before it is earned. Not through it: taxi, driving school, tonight's list, finds, cats, stamps, sales, agreed stakes. Fans, medals and bests never change with the rate.
 - `camp.rules(dt)` is a method (how an event ends): the house rules are `camp.house`.
+- A house rule that depends on where the player looks or shifts (`gears`, `view`) is lost for an event in `step` of js/rules.js. The number of cars on any road goes through `camp.house.busy(dens)`, the police of the open road through `camp.house.law`.
 - `camp.manual` is one of the house rules and is saved. Setting it in a test writes `state.rules`.
 - A new way of being busy in free roam needs a line in `shut()` of js/rules.js, or the rules can be changed in the middle of it.
 - A new kind of race against somebody must be right in `paced()` (js/rules.js): it says both whether the rivals' rule moves them and whether it pays. Whoever is moved by something else than `r.pace` needs `camp.house.pace(ev)` there.
@@ -751,6 +752,8 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 - `camp.harm`, your own car's damage: the drive reads it only as `body.worn`, set around `drive` in js/campaign.js when `camp.damageMode` is 'full'. There `hit` counts the blows your own car takes.
 - The mode is `camp.house.damage` ('full', 'show', 'off'; full without it). `camp.damage` is the chart. `page/police.js OWN=show` compares.
 - Your car can be wrecked only while `camp.mortal` (events, battles, free roam after the lessons). A new kind of event needs an end for it in `ail` (js/campaign.js): `job.end`, `battle.end` or `end(false, WRECK)`.
+- What damage does to your own car while driving is `live(h, dt, now, faults, spread)` in js/harm.js, called just before the drive with `body.worn` set. Rivals and police never get it. Its results are 0 or 1 for a whole car: `tools/physics.mjs` must stay identical. A new number it keeps goes into `whole` and `keep`; it draws no chance (`roll`).
+- Your own car ends only by `mortal` of `bruise`: 'last' (standard), 'never', 'any' (`camp.house.wreck`). `sap` never ends it but with 'any'. `camp.house.blows`, `faults`, `spread` are read with standards when missing.
 - `STOUT` in js/harm.js is for rivals in races, `grit` for night patrols, `CHASED` and `RAM` for blows to your own car. A test that drives several chases must make the car whole between them.
 - `harm.hit` counts the player's blows and may go back with a rewind or a new start: compare for a change, not for more.
 - After a change to PER, SHRUG, SLAM or a `grit` run `page/patrol.js PART=drive` (`GRIT=0.8` tries another) and `page/police.js WHAT=chase` with 36 or more a side.

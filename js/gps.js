@@ -536,7 +536,7 @@ export function createGps(kit) {
     );
   }
   function showCard(car, nav_ = nav, to = target) {
-    if (!car || !nav_) {
+    if (!car || !nav_ || act('blind')) {
       if (!card.hidden) card.hidden = true;
       return;
     }
@@ -1045,6 +1045,7 @@ export function createGps(kit) {
     return size;
   }
   function cycle() {
+    if (act('blind')) return size;
     sound('move');
     return setSize({ near: 'wide', wide: 'off', off: 'near' }[size]);
   }
@@ -1071,7 +1072,9 @@ export function createGps(kit) {
     follow(dt, car);
     stretch += (stretchAt(car) - stretch) * Math.min(1, dt * 1.5);
     if (!canvas) return;
-    if (canvas.hidden) canvas.hidden = false;
+    const blind = !!act('blind'); // hidden by the house rules
+    if (canvas.hidden !== blind) canvas.hidden = blind;
+    if (blind) return;
     if (size === 'off') return offFace(canvas);
     const [base, fast] = RANGE[size],
       want = (base + fast * clamp(Math.abs(car.v) / 60, 0, 1)) * (1 + (stretch - 1) * 0.6);

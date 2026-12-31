@@ -1234,9 +1234,21 @@ export function createFx(scene) {
       );
     },
     /** Coolant blown out from under the nose */
-    drip(p, vx, vz) {
+    drip(p, vx, vz, oil = false) {
       const r = Math.random;
-      puff(p.x, p.y, p.z, vx * 0.55 + r() * 0.8 - 0.4, 0.1, vz * 0.55 + r() * 0.8 - 0.4, 0.5 + r() * 0.3, 0.1, 0.45, 0.4, 1);
+      puff(
+        p.x,
+        p.y,
+        p.z,
+        vx * 0.55 + r() * 0.8 - 0.4,
+        0.1,
+        vz * 0.55 + r() * 0.8 - 0.4,
+        0.5 + r() * 0.3,
+        0.1,
+        0.45,
+        oil ? 0.7 : 0.4,
+        oil ? 7 : 1,
+      );
     },
     /** A few sparks from a rim on the road. No flash: it goes on for as long as the car rolls */
     grind(p, vx, vz) {

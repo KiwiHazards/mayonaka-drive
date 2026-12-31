@@ -9,7 +9,7 @@ Common rules for the five agents:
 - **Casual mode does not change by a pixel**, and with the house rule at its standard the physics are bit for bit what they were (`node tools/physics.mjs BASE`).
 - Keep commands quick: a script of yours should end in about a minute, and independent parts run side by side, but only one browser per agent (four cores for five agents).
 - Commit as soon as it works, so that it can be merged. Hooks in shared files stay small. Do not touch another task's files.
-- `js/rules.js` already has the rules `handling`, `aids` and `fuel`; `camp.house.real`, `.aids`, `.fuel` read them. `js/real.js` is a stub that js/campaign.js hangs on `body.real` around the step (null when off).
+- `js/rules.js` already has the rules `handling`, `traction` and `fuel`; `camp.house.real`, `.traction`, `.fuel` read them. Whether brakes can lock is the older rule `brakes` (`camp.house.locks`); `aids` is the map and driving line. `WAITING` there hides a rule until its part is built: take yours out in your last commit. `js/real.js` is a stub that js/campaign.js hangs on `body.real` around the step (null when off).
 
 | Task | What | Owns |
 |---|---|---|

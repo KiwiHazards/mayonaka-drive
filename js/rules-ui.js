@@ -1,6 +1,6 @@
 // The House rules screen: every rule with its choices, and the pay rate they add up to. Choices are only laid out until they are sealed,
 // and nothing can be sealed during an event. The rules and sums: js/rules.js. Styles: rules.css.
-import { RACE, RULES, STANDARD, parts, rate, seal } from './rules.js';
+import { GROUPS, RACE, REALISTIC, RULES, STANDARD, hurts, parts, rate, seal } from './rules.js';
 
 let draft = null; // what is laid out and not sealed yet
 /** Opened anew: nothing laid out */
@@ -20,7 +20,7 @@ export function rateMark(h, pct) {
 /** The row on an event's card: the rate that holds there, and what it is made of */
 export function rateRow(h, house, at) {
   if (!house) return null;
-  const said = parts(house.set, at)
+  const said = parts(house.held(at), at)
     .filter(p => p.pct)
     .map(p => `${p.name.toLowerCase()} ${p.says.toLowerCase()} ${signed(p.pct)}`)
     .join(', ');
@@ -47,7 +47,7 @@ export function rateResult(h, r, yen) {
   );
 }
 
-export function rulesScreen({ h, panel, button, sound, say, pop, render, house }) {
+export function rulesScreen({ h, panel, button, sound, say, pop, render, focusNext, house }) {
   const now = house.set,
     set = { ...now, ...draft },
     why = house.shut(),
@@ -57,6 +57,7 @@ export function rulesScreen({ h, panel, button, sound, say, pop, render, house }
     s = seal(pct);
   const pick = (r, id) => {
     draft = { ...draft, [r.id]: id };
+    focusNext(`hr-${r.id}-${id}`);
     sound('move');
     say(`${r.name}: ${r.options.find(o => o[0] === id)[1]}. Pay rate ${rate({ ...now, ...draft }, RACE)} per cent`);
     render();
@@ -89,6 +90,7 @@ export function rulesScreen({ h, panel, button, sound, say, pop, render, house }
       h('p', { class: 'cm-note', text: `${mine[3]} Counts ${r.in}.` }),
     );
   };
+  const real = Object.keys(REALISTIC).every(k => set[k] === REALISTIC[k]);
   const standard = RULES.every(r => set[r.id] === STANDARD[r.id]);
   return panel(
     'full',
@@ -117,7 +119,18 @@ export function rulesScreen({ h, panel, button, sound, say, pop, render, house }
             : 'Harder rules pay more, easier ones less, in events, battles, cups, traps, zones and chains, and for getting away from the police. Fans and medals stay the same.',
         }),
       ),
-      h('div', { class: 'hr-list' }, RULES.map(row)),
+      GROUPS.map(([id, name, jp]) =>
+        h(
+          'section',
+          { class: 'hr-group' },
+          h('h2', {}, name, ' ', h('span', { lang: 'ja', text: jp })),
+          h(
+            'div',
+            { class: 'hr-list' },
+            RULES.filter(r => r.group === id && (r.group !== 'damage' || r.id === 'damage' || hurts(set))).map(row),
+          ),
+        ),
+      ),
     ],
     [
       h('p', {
@@ -132,6 +145,19 @@ export function rulesScreen({ h, panel, button, sound, say, pop, render, house }
           render();
         },
         { 'data-k': 'hr-standard', ...(why || standard ? { 'aria-disabled': 'true', why: why || 'These are the standard rules' } : {}) },
+      ),
+      button(
+        'Realistic',
+        () => {
+          draft = { ...draft, ...REALISTIC };
+          sound('move');
+          say(`Realistic rules laid out. Pay rate ${rate({ ...now, ...draft }, RACE)} per cent`);
+          render();
+        },
+        {
+          'data-k': 'hr-realistic',
+          ...(why || real ? { 'aria-disabled': 'true', why: why || 'These are the realistic rules' } : {}),
+        },
       ),
       button(
         'Seal them',

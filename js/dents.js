@@ -604,7 +604,7 @@ export class Dents {
       this.nearHarm = h;
     }
     if (dt > 0) {
-      const to = (h.brakes || 0) > 0.25 && d.braking && speed > 8 ? min(1, h.brakes * 1.2) : 0;
+      const to = max(h.fade || 0, (h.brakes || 0) > 0.25 && d.braking && speed > 8 ? min(1, h.brakes * 1.2) : 0);
       d.disc += (to - d.disc) * (1 - Math.exp(-dt * (to ? 1.1 : 0.5)));
       d.u.uDisc.value = d.disc;
     }
@@ -617,6 +617,17 @@ export class Dents {
       front().y -= 0.3;
       fx.drip(V, vx, vz);
     }
+    // your own car: oil on the road, and a dark cough from the pipe when the engine misses
+    if (h.leak && speed > 3 && often(5 + 6 * h.engine)) {
+      front().y -= 0.35;
+      fx.drip(V, vx, vz, true);
+    }
+    if (h.miss && !d.missed) {
+      V.set(0.4, 0.35, d.u.uBox.value.y - 0.1).applyMatrix4(m);
+      fx.fume(V, vx, vz, 0.9, 0.7);
+      if (speed > 8) this.camp.E.P.sfx?.('backfire', 0.35);
+    }
+    d.missed = !!h.miss;
     if (bad > FIRE && often(26)) {
       V.set((Math.random() - 0.5) * 0.6, 0.8, d.vent + (Math.random() - 0.5) * 0.3).applyMatrix4(m);
       fx.flame(V, vx, vz, seat ? 0.6 : 1);
@@ -680,7 +691,7 @@ export class Dents {
     for (const w of d.w)
       if (w > RIM) rim++;
       else flap = max(flap, (w - 0.3) / (RIM - 0.3));
-    q.rough = h.out ? 1 : clamp((h.engine - SMOKE) / (1 - SMOKE), 0, 1);
+    q.rough = h.out || h.miss ? 1 : clamp((h.engine - SMOKE) / (1 - SMOKE), 0, 1);
     q.rpm = h.out ? 0 : rpm;
     q.rate = speed / 1.95; // turns of a wheel in a second
     q.speed = clamp(speed / 45, 0, 1);
