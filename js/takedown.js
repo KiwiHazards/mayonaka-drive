@@ -535,7 +535,6 @@ export class Takedown {
       if (!r.harm) continue;
       cool(r.harm, dt);
       if (r.harm.out && !r.nicked && !c.job) this.wreck(r); // by a tool, without a blow. On a night patrol js/patrolrace.js sees to it
-      if ((r.harm.out || r.harm.engine > 0.5) && r.o.group.visible) this.fume(r);
     }
     for (const h of c.hostiles) {
       if (h.tdT > 0) h.tdT -= dt;
@@ -563,15 +562,6 @@ export class Takedown {
       this.slowed = true;
       this.camp.pace = SLOW;
     } else this.rest();
-  }
-  /** Smoke from under the bonnet, thicker as the engine goes. By the clock of the scene, so it needs no memory of its own */
-  fume(r) {
-    const { S, fx } = this.camp.E,
-      every = r.harm.out ? 0.35 : 0.9 - 0.55 * r.harm.engine,
-      p = r.o.group.position,
-      a = -r.o.group.rotation.y;
-    if (Math.floor(S.t / every) === Math.floor((S.t - 1 / 60) / every)) return;
-    fx.steam?.(p.x + Math.sin(a) * 1.7, 0.95 + p.y, p.z - Math.cos(a) * 1.7);
   }
   /** Pushed into the kerb wall or the barrier: past where any of them would drive by himself */
   walled(r) {

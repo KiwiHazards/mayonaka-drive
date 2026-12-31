@@ -9,6 +9,7 @@ import { GARAGE } from './garageroad.js';
 import { farOf } from './places.js';
 import { CAMS, Rig } from './cams.js';
 import { Tape } from './rewind.js';
+import { PARTS } from './harm.js';
 import { SHOTS, SUITS, INSIDE, moments, cut, filmLength, inside } from './director.js';
 
 export const RATE = 10, // frames a second
@@ -131,6 +132,7 @@ export class Replay {
     ];
     this.view = { me: blank(), cars: Array.from({ length: cars }, blank) };
     this.spare = { me: blank(), cars: Array.from({ length: cars }, blank) }; // the director's own
+    this.hurts = Array.from({ length: cars + 1 }, () => []); // damage, noted only when it changes: [{ t, h }], yours last
     this.tape = new Tape(LIMIT * RATE, HEAD + CAR * cars, Float32Array);
   }
   /** At the end of a step of the game */
@@ -159,6 +161,7 @@ export class Replay {
         t.n--;
       }
       this.clock = t.n ? t.time(t.n - 1) + dt : 0;
+      for (const l of this.hurts) while (l.length && l.at(-1).t >= this.clock) l.pop();
     }
     this.last = c.time;
     if (this.acc > 1 / RATE - 1e-6) {
@@ -248,6 +251,32 @@ export class Replay {
       }
     }
     this.tape.keep(this.clock, list, v);
+    this.rivals.forEach((r, i) => this.note(n + i, r.harm));
+    this.units.forEach((u, i) => this.note(m + i, u.busy ? u.h.harm : null));
+    this.note(v.cars.length, c.harm);
+  }
+  note(i, h) {
+    const l = this.hurts[i],
+      last = l.at(-1)?.h;
+    let same = !!last === !!h || !h;
+    if (h && last) for (const k of PARTS) same &&= h[k] === last[k];
+    if (h && last) same &&= h.out === last.out;
+    if (!h && last) same = false;
+    if (!same) l.push({ t: this.clock, h: h && { ...h } });
+  }
+  /** The damage of a car at the moment on screen (js/dents.js). own: yours */
+  harmOf(car, own) {
+    const n = this.traffic.length,
+      i = own || car === this.camp.E.badge() ? this.hurts.length - 1 : n + this.rivals.findIndex(r => r.o === car),
+      j = i < n ? n + this.rivals.length + this.units.findIndex(u => u.o === car) : i,
+      l = this.hurts[j];
+    if (!l || j < n) return null;
+    let h = null;
+    for (const x of l) {
+      if (x.t > this.t + 1e-3) break;
+      h = x.h;
+    }
+    return h;
   }
 
   // ------------------------------------------------------------ the recording, read

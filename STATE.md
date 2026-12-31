@@ -40,6 +40,17 @@ Newest part: lessons and How to play, a clean screen while driving, the race map
   is last there (1 point), and rivals do not take a wreck in front for a win.
 - Not judged by a person: whether the figures are fair, and how the demon rivals feel.
 
+## Damage you can see (31 December 2026)
+- On police cars, runaways, rivals who can be damaged and the player's own car, from the same `harm` as the chart: js/dents.js.
+- **Engine**: smoke from under the bonnet from 25 % damage, pale, then grey, then black. It comes from the back of a mid- or rear-engined car.
+  Thinner for your own car, thinnest from the seat, so that you can see the road. It replaces the few puffs there were before.
+- **Bodywork and frame**: the struck end or side is pushed in and creased, paint down to the metal, the lamp at that corner goes out. A bent
+  frame leaves the body crooked on its wheels.
+- **Wheels**: a damaged one leans and wobbles; past 80 % the tyre is gone, that corner sits low and the rim throws sparks.
+- Whole again when the damage is: at the garage, at events, after a rewind. Also when "Your damage" is switched off in the house rules. A film shows the damage of each moment.
+- Looks only. Casual mode: 0.0 difference to the build before; a sound car: 0 pixels. No new draw calls.
+- Not shown: loose or missing panels, broken windows. Not judged: feel and frame rate on a real machine.
+
 ## The police garage in 3D
 - A place of its own instead of a list: cars on a turntable with the others in their bays, tools on a lit stand, upgrades on a bench, the ram bar on the car's nose. Opened from the card of a night patrol, and from the Garage screen.
 - Tabs Cars, Tools and Upgrades. Drag to turn the car, "Lights" for the siren lamps, arrow keys and Enter. Pressing the chosen card again takes the car or puts the tool in the boot.

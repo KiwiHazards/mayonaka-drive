@@ -220,6 +220,7 @@ export class Police {
     // both the traffic and the hunting driver draw it through this, so its bar works for either
     u.o = {
       group: car.group,
+      fine: car.fine, // for js/dents.js
       specs: SQUAD_SPECS[ty.name],
       update: p => {
         p.siren = u.siren;
