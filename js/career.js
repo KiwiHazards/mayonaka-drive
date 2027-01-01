@@ -10,6 +10,7 @@ import * as barn from './finds.js';
 import { cleanTaxi } from './taxi.js';
 import { cleanJumps } from './jumpin.js';
 import { cleanStamps } from './stamps.js';
+import { cleanLuck, paintsOf as luckPaints } from './luck.js';
 import { cleanChase } from './chase.js';
 import * as wanted from './wanted.js';
 import { NAME as SCHOOL, JP as SCHOOL_JP, cleanSchool, paintsOf as schoolPaints } from './school.js';
@@ -3547,7 +3548,7 @@ const FITTED = [...PART_IDS, 'swap'],
   switched = p => p === 'swap' || myths.MOD_IDS.includes(p);
 // paints above LOOK_MAX are prizes: the story's (gift), the rival's who learns you (page) and the driving school's (lic)
 /** The prize paints of the school and of wanted level 5 (js/wanted.js) that this save has */
-const paintsOf = s => [...schoolPaints(s), ...(wanted.hasPaint(s) ? [wanted.PAINT] : []), ...risePaints(s)];
+const paintsOf = s => [...schoolPaints(s), ...(wanted.hasPaint(s) ? [wanted.PAINT] : []), ...risePaints(s), ...luckPaints(s)];
 const cleanLook = (l, gift, page, far, lic) =>
   Object.fromEntries(
     Object.entries(LOOK_MAX).map(([k, m]) => {
@@ -3680,6 +3681,8 @@ export class Career {
     if (nightly) s.nightly = nightly;
     const sold = sale.cleanSold(d.sold, CAR_STATS); // cars sold to the dealer (js/sell.js): before the finds, which ask
     if (sold) s.sold = sold;
+    const luck = cleanLuck(d.luck); // prize tickets and what Fukubiki Hall gave (js/luck.js). Before the cars too: its paints
+    if (luck) s.luck = luck;
     const school = cleanSchool(d.school); // licence tests, once there is a medal. Before the cars: some wear its prizes
     if (school) s.school = school;
     const hunted = wanted.cleanWanted(d.wanted); // bounty and the wanted level (js/wanted.js): before the cars, one may wear its paint
