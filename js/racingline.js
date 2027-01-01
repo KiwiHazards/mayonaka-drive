@@ -26,6 +26,7 @@ const WETTER = 2.5, // that share goes this many times as fast as the grip: with
   LEAST = 0.4, // but never below this part of it
   SPIN = 1.15, // full throttle that asks this much of what the back tyres can push with spins them
   REAR = 0.55, // the share of the car's weight on them while it gathers speed
+  TURNING = 0.25, // share of the brakes counted on where a bend takes all the grip
   STRAIGHT = 0.6; // below this share of the cornering grip a spinning wheel does no harm
 export const BIN = 5; // metres that share one speed
 export const CAR = 0.9; // half a car and a hand's breadth: a line keeps this far from the edge of the road
@@ -33,7 +34,7 @@ export const CAR = 0.9; // half a car and a hand's breadth: a line keeps this fa
 export const edge = (R, s, side) => {
   if (R.half) {
     const w = R.half(s, side);
-    return w > 20 ? SLIP : w; // the open side of a slip lane: the expressway is not its own road
+    return R.ramp && w > 20 ? SLIP : w; // the open side of a slip lane: the expressway is not its own road. A big crossing really is that wide
   }
   return R.di === DOWN ? 7.75 : side < 0 && R.ring && streets.ramps ? besideRing(R, s) : 8.17;
 };
@@ -124,6 +125,8 @@ function place(l, s) {
   return { x: p.x * c - p.z * q + l.T.x, z: p.x * q + p.z * c + l.T.z, a: p.a + l.T.r + (l.dir < 0 ? Math.PI : 0) };
 }
 
+/** Where a turn round begins and ends, metres left of the middle: at the kerb, which on a side road in the hills is nearer */
+const kerb = (l, s) => Math.min(5, Math.min(edge(l.R, s, -1), edge(l.R, s, 1)) - CAR - 0.4);
 /** The room at s of a leg, as metres to the right of the middle: [from, to, where a lane guide drives] */
 function room(l, prev, s, x, o) {
   let lo = -SIDE,
@@ -135,7 +138,7 @@ function room(l, prev, s, x, o) {
     want = clamp(-lane(s), lo, hi);
   }
   if (l.R.di === GARAGE || l.R.far?.narrow) {
-    lo = -Math.min(SIDE + 0.4, l.R.half(s, -l.dir) - 1.35);
+    lo = -Math.min(SIDE + (l.R.far ? 0 : 0.4), l.R.half(s, -l.dir) - 1.35);
     hi = o.wide ? Math.min(SIDE, l.R.half(s, l.dir) - 1.35) : -1.05;
     // (a narrow road's tunnels are as wide as the city's: the line stays in the inner lane there, where it leaves and joins the wider road)
     want = clamp(l.R.far ? Math.max(-l.R.lane(s), LANE) : -l.R.lane(s), lo, hi);
@@ -213,8 +216,11 @@ export function lay(C, i0, i1, o, was = null, keep = 0) {
       [lo[m], hi[m], want[m]] = r;
       // about to turn round, or just turned: at the kerb
       const near = Math.min(l.end === 'back' ? l.stop - x : 99, prev?.end === 'back' ? x : 99);
-      if (near < 4) [lo[m], hi[m], want[m]] = [-5.4, -4.6, -5];
-      else if (near < 40 && !o.race) [lo[m], want[m]] = [-5.4, -5 + (want[m] + 5) * ease((near - 4) / 36)];
+      if (near < 40) {
+        const k = kerb(l, s);
+        if (near < 4) [lo[m], hi[m], want[m]] = [-k - 0.4, 0.4 - k, -k];
+        else if (!o.race) [lo[m], want[m]] = [-k - 0.4, (want[m] + k) * ease((near - 4) / 36) - k];
+      }
       L.d[m] = l.d + x;
       L.g[m] = l.R.path.slope(s) * l.dir;
       L.y[m] = l.R.path.y(s) + (l.T.y || 0);
@@ -249,7 +255,8 @@ export function lay(C, i0, i1, o, was = null, keep = 0) {
         cz[m] = O.z;
         nx[m] = Math.cos(a);
         nz[m] = Math.sin(a);
-        [lo[m], hi[m], want[m]] = [-5.4, -4.6, -5];
+        const k = kerb(l, l.b);
+        [lo[m], hi[m], want[m]] = [-k - 0.4, 0.4 - k, -k];
         L.d[m] = l.d + l.len + (t - 0.5) * 0.01;
         L.y[m] = l.R.path.y(l.b);
         L.dl[m] = -6.8;
@@ -284,9 +291,27 @@ export function lay(C, i0, i1, o, was = null, keep = 0) {
       lo[m] = p;
       hi[m] = q;
       want[m] = c;
-      const most = edge(l.R, l.b, 1) - CAR;
-      while (p > -9 && free(p - 0.2, -most, most)) p -= 0.2;
-      while (q < 9 && free(q + 0.2, -most, most)) q += 0.2;
+      const most = edge(l.R, l.b, 1) - CAR,
+        mouth = l.R.far?.clear || next.R.far?.clear,
+        far = mouth ? 20 : 9,
+        // where a side road opens on to a road of the big map (js/turnoff.js), with round corners: as far as either road really goes
+        fits = y => {
+          if (!mouth) return free(y, -most, most);
+          const x = cx[m] + nx[m] * y - O.x,
+            z = cz[m] + nz[m] * y - O.z;
+          for (const [r, s0, way, right, go] of [
+            [l, l.b, A, Ar, -1],
+            [next, next.a, B, Br, 1],
+          ]) {
+            const along = x * way[0] + z * way[1],
+              across = x * right[0] + z * right[1];
+            if (r.R.far?.clear && along * go < 0) continue; // it ends on the other one's middle
+            if (Math.abs(across) < edge(r.R, s0 + r.dir * along, Math.sign(across) * r.dir) - CAR) return true;
+          }
+          return false;
+        };
+      while (p > -far && fits(p - 0.2)) p -= 0.2;
+      while (q < far && fits(q + 0.2)) q += 0.2;
       L.dl[m] = p;
       L.dr[m] = q;
       L.y[m] = l.R.path.y(l.b);
@@ -465,7 +490,8 @@ export function pace(L, spec, wet) {
       }
     hard[j] = easy[j] = lo;
   }
-  // back from each bend: how fast it may still be before it. What the tyres turn with they cannot brake with
+  // back from each bend: how fast it may still be before it. What the tyres turn with they cannot brake with, and red is the whole pedal,
+  // which takes the weight off the back: hence less than the tyres alone would allow, or the tail comes round where a bend tightens
   for (const [v, share] of [
     [hard, 1],
     [easy, EASY],
@@ -473,7 +499,7 @@ export function pace(L, spec, wet) {
     for (let j = n - 2; j >= 0; j--) {
       const q = v[j + 1],
         side = Math.min(1, (bend[j] * q * q) / most(q)),
-        a = Math.max(0.5, brakes * share * Math.sqrt(Math.max(0.06, 1 - side * side)) + G * hill[j]);
+        a = Math.max(0.5, brakes * share * Math.max(TURNING, (1 - side * side) ** 1.5) + G * hill[j]);
       v[j] = Math.min(v[j], Math.sqrt(q * q + 2 * a * BIN));
     }
   // a car driven by the back wheels: the push that spins them, m/s2 (1.16 as in js/drive.js)

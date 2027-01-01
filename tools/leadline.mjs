@@ -10,6 +10,7 @@ import { ROAD, ROADS, LINES, plan, route, streets, PASS, GARAGE, DOWN } from '..
 import { edge, CAR } from '../js/racingline.js';
 import { Body } from '../js/drive.js';
 import { specOf } from '../js/career.js';
+import { WAYS } from '../js/places.js';
 import * as pass from '../js/passroad.js';
 import * as tower from '../js/garageroad.js';
 const arg = Object.fromEntries(process.argv.slice(2).map(a => a.split('='))),
@@ -65,6 +66,29 @@ function street(T, x, z) {
       }
   return least;
 }
+/** The same where a side road opens on to a road of the big map (js/turnoff.js): from the one of the two it lies deepest in */
+function mouth(id, T, x, z) {
+  let least = 9;
+  const wx = (x - T.x) * cos(T.r) + (z - T.z) * sin(T.r),
+    wz = -(x - T.x) * sin(T.r) + (z - T.z) * cos(T.r);
+  for (const w of WAYS) {
+    if (w.id !== id && w.of !== id) continue;
+    const [d, l] = w.road.local(wx, wz);
+    if (d < -40 || d > 40 || abs(l) > 40) continue;
+    const reach = w.road.reach(d, sign(l) || 1);
+    if (reach < 20) least = min(least, abs(l) - reach + CAR); // (further in, where it says 40, the other road decides)
+    const M = ROAD[w.of];
+    let s = w.road.at;
+    for (let i = 0; i < 6; i++) {
+      const p = M.path.at(s);
+      s += (wx - p.x) * sin(p.a) - (wz - p.z) * cos(p.a);
+    }
+    const p = M.path.at(s),
+      lat = (wx - p.x) * cos(p.a) + (wz - p.z) * sin(p.a);
+    least = min(least, abs(lat) - edge(M, s, sign(lat) || 1) + CAR);
+  }
+  return least;
+}
 const corner = (L, m) => {
   for (let i = max(1, Math.round(m) - 4); i < min(L.n, Math.round(m) + 5); i++) if (abs(L.h[i] - L.h[i - 1]) > 0.24 && L.k[i] !== 0.45) return true;
   return false;
@@ -87,7 +111,7 @@ if (i > 1 && !corner(L, P.m[i])) r.kink = max(r.kink, abs(wrap(Math.atan2(P.x[i]
       mix = v => v[m] + (v[m + 1] - v[m]) * f,
       h = mix(L.h),
       y = mix(L.off) + (P.x[i] - mix(L.x)) * cos(h) + (P.z[i] - mix(L.z)) * sin(h),
-      o = min(max(y - mix(L.dr), mix(L.dl) - y), F.C[F.leg].R.di === DOWN ? street(F.C[F.leg].T, P.x[i], P.z[i]) : 9);
+      o = min(max(y - mix(L.dr), mix(L.dl) - y), F.C[F.leg].R.di === DOWN ? street(F.C[F.leg].T, P.x[i], P.z[i]) : mouth(q.road, F.C[F.leg].T, P.x[i], P.z[i]));
     if (o > r.over) ((r.over = o), (r.at = P.u[i]), (r.way = F.C[F.leg].R.di === DOWN ? street(F.C[F.leg].T, mix(L.x), mix(L.z)) : max(mix(L.off) - mix(L.dr), mix(L.dl) - mix(L.off))), (r.e = y - mix(L.off)));
   }
   // where it ends up

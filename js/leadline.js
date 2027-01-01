@@ -237,6 +237,16 @@ function blind(R, car, dir, rel) {
   for (let d = 1; d < ROUND; d++) if (edge(R, s + dir * d, out) - CAR < y) return true;
   return false;
 }
+/** How hard the road ahead pushes a car outwards, m/s2: positive in a bend to the right, seen from the car. go: the way it drives along s */
+function push(R, car, go) {
+  const v = abs(car.v);
+  let most = 0;
+  for (let d = 0; d < v * 1.6 + 4; d += 4) {
+    const k = R.path.curve(clamp(car.s + go * d, 0, R.len)) * go;
+    if (abs(k) > abs(most)) most = k;
+  }
+  return v * v * most;
+}
 /** Keeps one turn: on, side (1 right, -1 left as the car goes), ahead (metres from the nose to where it begins), left (radians still to turn).
  *  update() may be called more than once a frame: only the car's own movement counts. */
 export function createTurn() {
@@ -276,9 +286,12 @@ export function createTurn() {
       T.on = true;
       // over the oncoming lane, as you would, unless the room is on the other side or the car has begun to turn
       T.side = PI - abs(rel) > 0.35 ? -sign(rel) : left > right + 3 ? -1 : 1;
+      // one way only (there is no oncoming lane), and fast in a bend, which carries the car to its outside: round towards the inside
+      const out = R.far?.island && PI - abs(rel) < 0.35 ? push(R, car, go) : 0;
+      if (abs(out) > 1) T.side = sign(out);
       // begun, but with the nose at the very edge there: the other way, while that is not much further
       const free = side => (side > 0 ? right : left) - CAR - NOSE * sin(PI - abs(rel)) * (side === T.side ? 1 : -1);
-      if (PI - abs(rel) > 0.35 && PI - abs(rel) < 0.85 && free(T.side) < 0.9 && free(-T.side) > 2 * ROUND - 4) T.side = -T.side;
+      if (PI - abs(rel) > 0.35 && PI - abs(rel) < 1 && free(T.side) < 0.9 && free(-T.side) > 2 * ROUND - 4) T.side = -T.side;
     } else if (abs(rel) < DONE) {
       T.on = false;
       T.side = T.ahead = T.start = 0;
@@ -290,9 +303,6 @@ export function createTurn() {
     T.left = rest(T.side);
     const v = abs(car.v),
       width = left + right - 2 * CAR,
-      // room to swing out first, where the turn needs it
-      want = 2 * ROUND + 0.3 - (T.side > 0 ? right : left) + CAR,
-      swing = 5.5 * sqrt(clamp(want, 0, max(0, (T.side > 0 ? left : right) - CAR))),
       nose = car.s + go * NOSE;
     let end =
       go > 0
@@ -309,6 +319,16 @@ export function createTurn() {
     const moved = (car.s - was) * go;
     was = car.s;
     if (fresh) {
+      // how wide it is at the narrowest from here to where the turn will be
+      const there = (v * v) / 15 + v * 0.35 + 25;
+      let [r, l] = [right, left];
+      for (let d = 4; d < min(there, end); d += 4) {
+        r = min(r, edge(R, nose + go * d, go) - y);
+        l = min(l, edge(R, nose + go * d, -go) + y);
+      }
+      // room to swing out first, where the turn needs it (on a road narrower than a city street all of it is, and it takes longer to get right over)
+      const want = 2 * ROUND + 0.3 - (T.side > 0 ? r : l) + CAR,
+        swing = (r + l - 2 * CAR < 2 * ROUND + 2 ? 10 : 5.5) * sqrt(clamp(want, 0, max(0, (T.side > 0 ? l : r) - CAR)));
       T.start = (v * v) / 15 + v * 0.35 + 2 + swing;
       // a narrow road: at the next wider place, when there is one close by
       if (width < 2 * ROUND)
@@ -464,10 +484,11 @@ export function createMapLine() {
       ny = y / m + fy * tip;
     leadOn(W, BACK + (on ? -tip : tip), nx, ny, a, o, P);
     M.turned = on || !!fold;
+    // the arrowhead: where the line first runs as the way does beside it, which may bend right there
     const from = on ? BACK - 2 : back;
     if (M.turned)
       for (let j = 1; j < P.n && !M.arrow; j++)
-        if (P.m[j] > from && abs(wrap(P.h[j] - W.h[min(W.n - 1, on ? BACK : back)])) < 0.25) M.arrow = j;
+        if (P.m[j] > from && abs(wrap(P.h[j] - W.h[min(W.n - 1, floor(P.m[j]))])) < 0.25) M.arrow = j;
     return P.n > 1;
   }
   return M;

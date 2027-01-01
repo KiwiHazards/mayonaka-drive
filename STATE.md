@@ -16,7 +16,7 @@ Newest part: lessons and How to play, a clean screen while driving, the race map
 
 
 
-#### House mode (1 January 2027)
+## House mode (1 January 2027)
 Opens with medals in ten different events (`NEED` in js/club.js); a save that has them already is told once in free roam. Settings, House mode. Off until somebody wants it. It brings:
 - Two stations, Basement Mirai (82.3, deep house) and Warehouse 88 (88.4, piano and acid), with three songs each. They are not on the dial before. While the mode is on, races and menus play house too, unless race music is off.
 - Vivid colours. A switch of its own.
@@ -24,9 +24,26 @@ Opens with medals in ten different events (`NEED` in js/club.js); a save that ha
 
 Checked: casual mode 18 pictures at 0.0 against `main`; the same twelve seconds of driving with it on and off; the whole picture never flashes, the worst twelfth 0.3 times a second (car standing, not a medical test); 10 more draw calls at most; songs -14.9 to -16.6 dB, no clipping; the page and the radio at three sizes. Nobody has listened to the songs, driven with the effects or measured the frame rate on a real graphics card.
 
-After merging `main` (31 December) `tools/line.mjs` reports 14 lines wrong and `tools/leadline.mjs SEED=1` three. All are on places that `main` added (Mt Kurokami, Shonan, Shibuya, Asakusa) or on Daikoku, and `main` alone has them too (15 and 7). Not mended.
+## The line on the new roads and on Daikoku (1 January 2027)
+After `main` came in, `tools/line.mjs` had 14 lines wrong and `tools/leadline.mjs SEED=1` three, all on Mt Kurokami, Shonan, Shibuya, Asakusa or Daikoku.
+`tools/line.mjs` is all good now, dry, wet, on snow and on slicks. `tools/leadline.mjs` is all good with seeds 1 to 4.
+- **Still open:** seed 5 has one car of 24 on Daikoku that needs reverse once. Over 1,920 tries there it is 13 (0.7%); before, about 22 of 320.
+  It happens where the road is 5.5 m a side: 9.2 m of room for a turn that wants 11.2. A longer way to swing out did not help.
+- **Also open:** with seeds 6 to 14 six lines of about 13,000 are wrong, 0.8 to 1.9 m over the edge, for a car that stands or slides crossways in the
+  mouth of a side road (Shonan, the skyline) or on Daikoku.
+- **js/racingline.js**: on a narrow road the line kept 40 cm too little from the edge on the left. Braking in a bend counts on less grip (`TURNING`): a car
+  that braked as red says came round with its tail. Where a way turns round, it does so at the kerb of that road (`kerb`), not at a fixed 5 m.
+  A crossing wider than 20 m (Shibuya) is no longer taken for a slip lane. The mouth of a side road counts with its round corners.
+- **js/leadline.js**: on a one-way road a fast car in a bend turns round towards the inside. How far it swings out first follows the narrowest place up to the
+  turn. On the maps the arrowhead of a way back was missing where the road bends right there (1 in 100); none in 8 seeds now.
+- **The test was changed in one place** (`mouth` in tools/leadline.mjs): where a side road meets a road of the big map, a place on either road counts as
+  road, as it already did at downtown's crossings. No limit was changed. Without that, seed 4 had one line "3 m over" in the middle of an open mouth.
+- Nobody has looked at these lines from the seat; the times of events moved by about 1%.
+- Found on the way, older than this and not mended: `tools/gps.mjs` stops with an error in `routes`, because it picks a place on Shibuya's first stretch, to
+  which there is no route. With such places left out it goes on, and two rows fail as on the build before: drawing time (no graphics card here) and
+  "390x844 whole city" (2 labels).
 
- Yellow in slow bends (31 December 2026)
+## Yellow in slow bends (31 December 2026)
 `tools/line.mjs` ended with `inazuma1 lane guide, gekko: 3.06 m outside the line at 1178`. It says "all good" now; the test is as it was.
 - **What was wrong** in `advise` (js/racingline.js): yellow, "hold your speed", reached up to a fixed amount of work for the brakes.
   At 30 m/s that is 1% too fast, in a hairpin at 10 m/s about 10%, and a fifth more push sideways than the bend was reckoned with.

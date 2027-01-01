@@ -775,7 +775,7 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 - `GATES` must leave room for three lines (lane guide in the middle, gold ghost 2.1 m left of it, racing line): after moving one, or after a change to handling or to the racing line, run `tools/gymkhana.mjs`, then `page/daikoku.js PART=events`. A gate where the car brakes for a hairpin catches a sliding tail even when the line fits: the third stood at s 1249 and cost every driver three cones; it is at 1232 now.
 - The fine is put on `camp.time` in `end()`, before the time is compared with the medals; until then the HUD adds it.
 - The pier's lands and the Wangan's are both up at once (`holds` in js/places.js): the only way out leads through the Wangan.
-- `tools/leadline.mjs` fails its row for `daikoku` with seeds 1, 2 and 3: see the report 45d.
+- `tools/leadline.mjs` fails its row for `daikoku` with seed 5 (one car needs reverse, about 0.7% of them do there): see STATE.md. Other seeds can hit it too: compare a few hundred cars before blaming a change.
 - A mid-engined car shorter than the Gekko needs its own `deck`: the usual scoop (z 1.34 to 1.90) hung out over the Mame's
   tail. `page/car.js` says so as "parts fitted".
 - The `setup` of a record is what the sheet starts from, not a change: `split` or `diffPower` there do nothing to the
