@@ -511,6 +511,8 @@ svg.dk-seg {
   color: var(--amber);
 }
 .cm[data-look='deck'] .ui-a .cm-item > span {
+  white-space: normal;
+  min-width: 0;
   grid-column: 1;
   grid-row: 1;
   padding-right: 14px;
@@ -944,4 +946,9 @@ body.camp[data-menus='deck'] #radio .rd-unit {
     inset 0 3px 0 #4b4e5a,
     0 0 0 3px #08090b,
     0 24px 60px #000c;
+}
+
+/* room for the sign that the game is saving */
+.cm[data-look='deck'] .cm-panel:is(.cm-full, .cm-wide) > header {
+  padding-right: 48px;
 }

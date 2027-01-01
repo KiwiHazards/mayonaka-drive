@@ -231,6 +231,22 @@ body.camp[data-menus='sleeve'] {
   color: var(--vfd);
 }
 
+/* saving: on the obi, where no words are */
+body.camp.menu[data-menus='sleeve'] #corner {
+  left: 5px;
+  right: auto;
+  top: 8px;
+}
+/* a list that runs to the foot of the screen ends a little above it */
+.cm[data-look='sleeve'] .cm-panel:is(.cm-full, .cm-wide, .cm-side) {
+  padding-bottom: 8px;
+}
+@media (min-width: 621px) and (min-height: 621px) {
+  .cm[data-look='sleeve'] [data-screen='hub'] .cm-wallet {
+    overflow: visible;
+  }
+}
+
 /* buttons without frames need air between them */
 .cm[data-look='sleeve'] .cm-settings {
   display: flex;
