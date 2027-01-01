@@ -46,6 +46,7 @@ import { KEEPER, CAR, sings, setSing } from './legend.js';
 import { legendRow } from './legend-world.js';
 import { taxiRecords } from './taxi-ui.js';
 import { chaseFacts, chaseRecords } from './chase-ui.js';
+import { fanRecords, fanScreen } from './fanclub-ui.js';
 import { LOT_IDS, LOT_FROM, LOT_SAYS } from './lot.js';
 import { grouped } from './dealer.js';
 import * as repairs from './mechanic.js';
@@ -304,6 +305,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
         'force',
         'mechanic',
         'kintsugi',
+        'fans',
       ].includes(screen) &&
       act('chased')
     ) {
@@ -531,6 +533,16 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     },
   });
   const SCREENS = {
+    fans: () =>
+      fanScreen({
+        ...{ career, button, sound, render, buy, payBar, attempt, wallet },
+        save: () => act('save'),
+        back: () => back(),
+        show: o => {
+          previewing = true;
+          act('house', o);
+        },
+      }),
     ...riseScreens(riseKit),
     riseResult: out => riseResult(out, riseKit()),
     stamps: () => stampsScreen({ career, button, panel, sound, say, render, focusNext: k => (lastFocus = k), save: () => act('save') }),
@@ -678,6 +690,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
               ? item('Rumours', '噂', 'star', () => go('rumours'), 'rumours')
               : null,
             act('club') ? clubItem(item) : null,
+            on || slip || act('battling') ? null : item('Fan club', 'ファンクラブ', 'star', () => go('fans'), 'fans'),
             item('Radio', 'ラジオ', 'note', () => act('radio'), 'radio'),
             item('Settings', '設定', 'star', () => go('settings'), 'settings'),
             item('Save account', 'セーブ', 'player', () => act('account'), 'account'),
@@ -1429,6 +1442,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
           h(
             'div',
             {},
+            fanRecords({ career, button, go }),
             h('h3', { text: 'The road so far' }),
             h(
               'dl',
@@ -2775,6 +2789,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
         'legends',
         'dyno',
         'force',
+        'fans',
         'mechanic',
         'kintsugi',
         'towed',
@@ -2887,6 +2902,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       mechanic: 'mechanic',
       kintsugi: 'kintsugi',
       records: 'records',
+      fans: 'fans',
       stamps: 'stamps',
       book: 'book',
       rumours: 'rumours',

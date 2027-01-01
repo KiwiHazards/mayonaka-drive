@@ -28,6 +28,8 @@ import { tuneKeeper } from './myths.js';
 import { createFindsWorld } from './finds-world.js';
 import { createStash } from './stash-world.js';
 import { createCats } from './cats-world.js';
+import { FanHouse } from './fanhouse.js';
+import { createFanclub } from './fanclub-ui.js';
 import { createLegend } from './legend-world.js';
 import { createHideouts } from './hideouts-world.js';
 import { createBays } from './bays-world.js';
@@ -219,6 +221,7 @@ export class Campaign {
     this.finds = createFindsWorld(E, this); // barn finds
     this.stash = createStash(E, this); // hidden parts
     this.cats = createCats(E, this); // lucky cats
+    this.fanclub = createFanclub(E, this); // fans at the kerb, requests, sponsors
     this.bays = createBays(E, this); // repair bays at the kerb (js/bays-world.js)
     this.hideouts = createHideouts(E, this); // places to hide from the police, and things that fall (js/hideouts-world.js)
     this.fuel = createFuel(E, this); // the tank and the petrol stations (js/fuel-world.js)
@@ -243,7 +246,8 @@ export class Campaign {
     this.battle = new Battles(this);
     this.meet = new Meet(this);
     this.workshop = new Workshop(this);
-    this.depot = new Depot(this); // the police garage
+    this.depot = new Depot(this);
+    this.live = new FanHouse(this); // the police garage
     this.ending = new Ending(this);
     this.body = new Body({
       power: 1e5,
@@ -403,6 +407,7 @@ export class Campaign {
     this.finds.leave();
     this.stash.leave();
     this.cats.leave();
+    this.fanclub.leave();
     this.legend.leave();
     this.hideouts.leave();
     this.bays.leave();
@@ -480,6 +485,7 @@ export class Campaign {
     callOff(this);
     this.clearTraffic();
     this.nightly.moved();
+    this.fanclub.moved();
     this.dares.moved();
     this.rise?.moved();
     this.gig.leave();
@@ -500,6 +506,7 @@ export class Campaign {
     this.finds.arrive();
     this.stash.arrive();
     this.cats.arrive();
+    this.fanclub.arrive(); // after the cats: both tell walkers where not to go
     this.zones.arrive();
     this.marks();
     this.E.rig.snap = true;
@@ -1105,6 +1112,7 @@ export class Campaign {
     this.zones.step(dt);
     this.groove.step(dt);
     this.nightly.step(dt);
+    this.fanclub.step(dt);
     this.dares.step(dt);
     this.gig.step(dt);
     this.flow.step(dt);
@@ -1137,6 +1145,7 @@ export class Campaign {
       if (ev.id === 'pass5' && !this.career.state.gutter) this.career.state.gutter = out.teach = 1; // her lesson, once
       const bonus = ev.slip || ev.mail || ev.rise || ev.cup || ev.type === 'job' ? 0 : this.nights.timed(ev, out);
       const nightly = ev.cup || ev.rise ? null : this.nightly.finished(ev, out, r);
+      if (!ev.cup && !ev.rise) this.fanclub.finished(ev, out);
       this.save();
       this.E.showResults(ev, { ...r, ...out, bonus, nightly });
     }
@@ -1497,6 +1506,7 @@ export class Campaign {
     this.scr = this.scr || 0;
     this.nights.touch();
     this.nightly.touch(v);
+    this.fanclub.touch(v);
     this.dares.touch(v);
     this.rise.touch(v);
     this.gig.touch(v);
@@ -2252,6 +2262,7 @@ export class Campaign {
     k.points += pts;
     this.nights.feat(k, name, pts);
     this.nightly.feat(k, name);
+    this.fanclub.feat(k, name);
     if (once) this.dares.feat(name);
     this.gig.feat(name, pts, once);
     this.taxi.feat(name);
@@ -2283,6 +2294,7 @@ export class Campaign {
       this.career.state.stats.skillBest = Math.max(this.career.state.stats.skillBest || 0, total);
       this.E.P.sfx?.('bank');
       this.nightly.banked(total);
+      this.fanclub.banked(total);
       this.chained = { id: (this.chained?.id || 0) + 1, how: 'bank', total, cash: r?.cash || 0 };
       if (this.battle.on) this.E.pop(`${total.toLocaleString('en')} points  +¥${(r?.cash || 0).toLocaleString('en')}`, 'cash'); // the panel is not there
       const fans = this.nights.banked(k, r);

@@ -215,6 +215,7 @@ export class Ending {
       !c.meet.on &&
       !c.workshop.on &&
       !c.depot.on &&
+      !c.live.on &&
       !c.slips.on &&
       !c.finds.busy &&
       !S.photo

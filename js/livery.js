@@ -228,8 +228,11 @@ export const POLICE = design('Black and white', 'パンダ', [PATROL, 14], [0, 0
 export function prizeIn(a) {
   const d = unpack(a);
   if (!d) return null;
-  return d.two[0] === PATROL ? 'design' : d.st.some(s => STICKERS[s.id].prize) ? 'sticker' : null;
+  return d.two[0] === PATROL ? 'design' : d.st.some(s => STICKERS[s.id].prize === 'wanted') ? 'sticker' : null;
 }
+
+/** The fan club's sponsors whose stickers a design carries */
+export const firmsIn = a => (unpack(a)?.st || []).map(s => STICKERS[s.id].prize).filter(p => p && p !== 'wanted');
 
 // ---------- painting ----------
 const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));

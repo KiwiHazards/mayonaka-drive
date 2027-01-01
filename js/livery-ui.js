@@ -3,6 +3,7 @@
 // and two fingers change its size; all of it also works with buttons.
 import * as L from './livery.js';
 import { STICKERS, raster } from './stickers.js';
+import { kept } from './fanclub.js';
 import { has as won } from './wanted.js';
 import { PAINTS } from './fleet.js';
 import { findOf } from './finds.js';
@@ -345,7 +346,7 @@ export function liveryScreen(kit) {
               'Choose a sticker',
               'lv-stickers',
               STICKERS.map((s, i) =>
-                s.prize && !won(career.state, 'sticker')
+                s.prize && !(s.prize === 'wanted' ? won(career.state, 'sticker') : kept(career.state, s.prize))
                   ? null
                   : button(
                       icon(i),

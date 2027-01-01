@@ -419,7 +419,17 @@ const best = [],
   ahead = new THREE.Vector3();
 /** A place with its own camera, lamps and floor, if we are in one */
 const indoors = () =>
-  camp?.meet.on ? camp.meet : camp?.workshop.on ? camp.workshop : camp?.depot.on ? camp.depot : camp?.den?.on ? camp.den : null;
+  camp?.meet.on
+    ? camp.meet
+    : camp?.workshop.on
+      ? camp.workshop
+      : camp?.depot.on
+        ? camp.depot
+        : camp?.den?.on
+          ? camp.den
+          : camp?.live.on
+            ? camp.live
+            : null;
 function pickLights() {
   if (indoors()) return indoors().lamps();
   // the nearest dozen lamps, fading in at the edge so none pops
@@ -702,7 +712,8 @@ function poseHero(dt) {
     steer: S.steer,
     brake: S.brake,
     indicator: S.sig ? Math.sign(S.sig) : Math.abs(S.ind) > 0.25 ? Math.sign(S.ind) : 0,
-    lights: (S.run || S.show) && !camp?.workshop.on && !camp?.depot.on && !camp?.den?.on && !(S.camp && !camp.blackout.lamps), // off in the shop, so pop-up lamps are down
+    lights:
+      (S.run || S.show) && !camp?.workshop.on && !camp?.depot.on && !camp?.den?.on && !camp?.live.on && !(S.camp && !camp.blackout.lamps), // off in the shop, so pop-up lamps are down
     rain: S.rain,
     pitch: S.pitch,
     roll: S.roll,
@@ -1297,6 +1308,12 @@ function makeCampaign(saved) {
         camp.depot.show(o);
       },
       depotPhoto: key => camp.depot.photo(key),
+      /** The fan club's live house (js/fanhouse.js): as the police garage, from the road only */
+      house: o => {
+        if (menu.screen !== 'fans' || (camp.mode !== 'roam' && camp.mode !== 'show')) return;
+        if (camp.mode !== 'show' || camp.showing !== 'club') showroom('club');
+        camp.live.show(o);
+      },
       /** Your own garage (js/home/den.js), the same way. car: one to stand in the player's place */
       den: ({ car, ...o }) => {
         if (menu.screen !== 'home') return;
@@ -1595,7 +1612,7 @@ const SHOW = {
 function showroom(kind) {
   const at = camp.stop?.road && camp.stop.kind === kind ? camp.stop : null, // stopped at a shop downtown
     p = at ? { di: at.di, road: at.road, s: at.s, lat: -5.4 } : SHOW[kind] || SHOW.garage;
-  camp.showing = kind === 'dealer' || kind === 'police' || kind === 'home' ? kind : 'garage';
+  camp.showing = ['dealer', 'police', 'home', 'club'].includes(kind) ? kind : 'garage';
   spareCars = 3;
   if (camp.mode === 'roam') camp.stow();
   else camp.harmed = null; // what an event did stays there
@@ -1609,20 +1626,22 @@ function showroom(kind) {
   camp.workshop.leave();
   camp.depot.leave();
   camp.den.leave();
+  camp.live.leave();
   if (camp.showing === 'garage') camp.workshop.enter();
   else if (camp.showing === 'police') camp.depot.enter();
   else if (camp.showing === 'home') camp.den.enter();
+  else if (camp.showing === 'club') camp.live.enter();
   else {
     camp.put(p.di, p.s, p.lat, 0, p.road);
     if (at) camp.clearTraffic(60);
   }
-  document.body.classList.toggle('inshop', camp.workshop.on || camp.depot.on || camp.den.on);
+  document.body.classList.toggle('inshop', camp.workshop.on || camp.depot.on || camp.den.on || camp.live.on);
   S.wantRain = false;
   if (camp.camWas == null) camp.camWas = rig.i;
   rig.set(CAMS.findIndex(c => c.id === 'orbit'));
   rig.drag.x = 1.5;
   rig.drag.zoom = 1.08;
-  if (at && !camp.workshop.on && !camp.depot.on && !camp.den.on) Object.assign(rig.drag, { x: 0.95, t: 8 }); // side on, the shop behind the car, before it turns
+  if (at && !camp.workshop.on && !camp.depot.on && !camp.den.on && !camp.live.on) Object.assign(rig.drag, { x: 0.95, t: 8 }); // side on, the shop behind the car, before it turns
   rig.shift = innerWidth > 760 ? -0.38 : 0;
   rig.lift = innerWidth > 760 ? 0 : -0.56;
   if (innerWidth <= 760) rig.drag.zoom = 1.5;
@@ -1634,6 +1653,7 @@ const leaveShow = () => {
   camp.workshop.leave();
   camp.depot.leave();
   camp.den.leave();
+  camp.live.leave();
   document.body.classList.remove('inshop');
   rig.shift = rig.lift = 0;
   if (camp.camWas != null) {
@@ -1770,7 +1790,7 @@ function speedBlocked() {
   if (camp.slips.on) return 'Finish the pink slip race first.';
   if (camp.cup.on) return 'Finish the round first.';
   if (camp.meet.on) return 'Leave the car meet first.';
-  if (camp.workshop.on || camp.depot.on || camp.den.on) return 'Leave the garage first.';
+  if (camp.workshop.on || camp.depot.on || camp.den.on || camp.live.on) return 'Leave the garage first.';
   if (camp.mode === 'show') return 'Leave the shop first.';
   if (camp.battle.on) return 'Finish the battle first.';
   if (camp.mode !== 'roam') return 'Finish the event first.';
@@ -2289,7 +2309,7 @@ function bind() {
       play,
       panel: () => $('more').click(),
       radio: openRadio,
-      horn: () => P.horn?.(S.camp ? camp.rise.parts.mastery.horn?.() : undefined), // a car you know has its own
+      horn: () => (P.horn?.(S.camp ? camp.rise.parts.mastery.horn?.() : undefined), camp?.fanclub.horned()), // a car you know has its own
       full: () => bare(!document.body.classList.contains('bare')),
       Escape: () => {
         const c = document.body.classList;
@@ -2547,7 +2567,7 @@ async function boot(data) {
   bar(0.1, 'Warming up');
   await tick();
   const jp =
-    '致章匙札聞導友栄休作寝床感憩接杉柱棚槽漆煉瓦鈑鋼陣未倍往択排束病縁羊軌達遣針顔験鴎供唱尋捕暗沸知良要退値学拳瓶盾矢級赦隙余剛崩幽弾忍怖攻法獄耳胸腕親霊韻魅係反掃残溶組費距軒遅鐘離燻判評成張縄刷干引搬枚球箔紋鮮低静笛鍛防系駆継芯丈厚屈甲皮臓裸返頑骨災厳埠拭挑暖敵実助衝撃故障漏大破案交通街運転極破却操舵晶液示掟相損傷参奇役欅玄表修容竜脇蒼途鍵雑題鹸圏埼昇梨楔療診降院監補視元七殻氷漁磯腰製越辺便好扱読垣置待異候息浅頂共凍射強景浴温的結渓湖畔縦貯踏奥期髪女梅城屯積草狭緊左俊来椎畑里方頭懸配両延伸害被額以問失応援至解右近仮別変字許開区布庁濠試壁楼蜃築伊土帰清献米鬼説改造魔仏双怨樽睨突竹糸翼般莱蓬貝輝輪鉄鉢鼠並吹杏舞冬由爺遠面封鎖独記録教習我雄式、。〜ぁあぃいぅうぇえぉおかがきぎくぐけげこごさざしじすずせぜそぞただちぢっつづてでとどなにぬねのはばぱひびぴふぶぷへべぺほぼぽまみむめもゃやゅゆょよらりるれろゎわゐゑをんァアィイゥウェエォオカガキギクグケゲコゴサザシジスズセゼソゾタダチヂッツヅテデトドナニヌネノハバパヒビピフブプヘベペホボポマミムメモャヤュユョヨラリルレロヮワヰヱヲンヴヵヶヷヸヹヺ・ー一丁三下不丑中串丸丹主乃也乱予二五井交京人今会価倉倶健備先光入全八公六兵円冴冷処出分切列初制刺刻前劇力動勝北千午半南占印原取口古台司名呑周味咲品員哲唄唐喫営噌四回団囲図国園地堂場塔塗塩士声売夏多夜夢大天太夫央奏奴姫子安定宝室宮宵宿寄富対寿将小局居屋山岸島川工差巳市席帯常平底店度座庫康彗影後心必急恋想意慎戸所手打拍揚摩放整文料新旅日明星映春時曜曲書替最月有朝木本杯東板枝校根桃桜棋森業極楽横樺橋橘機檬檸次歌歓止正武歩歯水永求汐江池決河油泉注洋浜浦海深渋港湘湯湾満源溜滑滞演漬潮瀬灯炉炒点烏焼煎煙煮熟熱燗牡物特状猫玉王珀珈珠理琥琲環生産田男町画番白百盛盤目直看真石碁確社祭禁福秀科穴空立端第筏管篠紅純紫絵絹緑線練美羽老職肉肌胃腐腸舗舟航船色芝花苑英茜茶荒荘華落葉蔵薇薔薫薬藤蘭虫蛸行街衛衣装西見覧観計記設話謡谷豆負貨販貸賊質赤走足路身車転輸辛辰込迎送逆通速運道邪部都酒醤野金鉛銀錨録長門閉間闘陸階際雀雨雪雫雲電青非靴鞄音風飛食飯餃館首馬駅駐高魚鮑鮨鮪鯛鰹鳥麦麺麻黒龍－２４万亭保免具内凪化卓合呉命和器型堀夕外婦家屑属岩嵐嶺帆年広廊弦徒御房技数斗昭晴服末村松柳栗比気汽波流火焙無版留発發神秋税筆粧紳絶翠自菓葵藍虎虹衆術譜貴賞超遊銘限雅霧露靖響須飲飾香鳳鳴鶏鶴巻政磁勤断早稽終角賃連蛍測橙始過給圧警告追加照号商噂師律暁材架洗艇調資騒豪上彩林緒袋軽集検証鷹稲妻付受性能省代沈沢濡起久九事仕住囮圭坂尾峰帳旧昔智桟渡礼筒簿署翔者若誠護郎振総停令跡察峠隧登遥麓幅減少標展望了段折体像基利敗傍溝灰燃用競箱裏伝再守戦言愛信跳躍建旋渦螺同岡巡斉査消紛締闇戻曙十崎机窓境奈季零雷格規載弁当炎燕陽鼓写哀愁激眠迷招頁澪履歴乗換誰颯恩扉スタンプ帳始賞金旅速撮一着勝大将制覇計時直線滑り舞弧華双連街豆腐辻道乗三夜峠月下り峰溝匠更逃影番客闇終電人競集酒頼文賭車二台全蔵整極彩収拾蒐宝遠暁秘密音鏡鬼明超済粁勲向易貿忘群様紙肩重覆関隊疾抜幻側選希吾寺提世仲佃傘奉帽形扇染桐椿民涼燈甘甚笥箪節納肴舎芸蓮釜隅餅駄駒鰻専徐持救進投押蓄拠';
+    '願章匙札聞導友栄休作寝床感憩接杉柱棚槽漆煉瓦鈑鋼陣未倍往択排束病縁羊軌達遣針顔験鴎供唱尋捕暗沸知良要退値学拳瓶盾矢級赦隙余剛崩幽弾忍怖攻法獄耳胸腕親霊韻魅係反掃残溶組費距軒遅鐘離燻判評成張縄刷干引搬枚球箔紋鮮低静笛鍛防系駆継芯丈厚屈甲皮臓裸返頑骨災厳埠拭挑暖敵実助衝撃故障漏大破案交通街運転極破却操舵晶液示掟相損傷参奇役欅玄表修容竜脇蒼途鍵雑題鹸圏埼昇梨楔療診降院監補視元七殻氷漁磯腰製越辺便好扱読垣置待異候息浅頂共凍射強景浴温的結渓湖畔縦貯踏奥期髪女梅城屯積草狭緊左俊来椎畑里方頭懸配両延伸害被額以問失応援至解右近仮別変字許開区布庁濠試壁楼蜃築伊土帰清献米鬼説改造魔仏双怨樽睨突竹糸翼般莱蓬貝輝輪鉄鉢鼠並吹杏舞冬由爺遠面封鎖独記録教習我雄式、。〜ぁあぃいぅうぇえぉおかがきぎくぐけげこごさざしじすずせぜそぞただちぢっつづてでとどなにぬねのはばぱひびぴふぶぷへべぺほぼぽまみむめもゃやゅゆょよらりるれろゎわゐゑをんァアィイゥウェエォオカガキギクグケゲコゴサザシジスズセゼソゾタダチヂッツヅテデトドナニヌネノハバパヒビピフブプヘベペホボポマミムメモャヤュユョヨラリルレロヮワヰヱヲンヴヵヶヷヸヹヺ・ー一丁三下不丑中串丸丹主乃也乱予二五井交京人今会価倉倶健備先光入全八公六兵円冴冷処出分切列初制刺刻前劇力動勝北千午半南占印原取口古台司名呑周味咲品員哲唄唐喫営噌四回団囲図国園地堂場塔塗塩士声売夏多夜夢大天太夫央奏奴姫子安定宝室宮宵宿寄富対寿将小局居屋山岸島川工差巳市席帯常平底店度座庫康彗影後心必急恋想意慎戸所手打拍揚摩放整文料新旅日明星映春時曜曲書替最月有朝木本杯東板枝校根桃桜棋森業極楽横樺橋橘機檬檸次歌歓止正武歩歯水永求汐江池決河油泉注洋浜浦海深渋港湘湯湾満源溜滑滞演漬潮瀬灯炉炒点烏焼煎煙煮熟熱燗牡物特状猫玉王珀珈珠理琥琲環生産田男町画番白百盛盤目直看真石碁確社祭禁福秀科穴空立端第筏管篠紅純紫絵絹緑線練美羽老職肉肌胃腐腸舗舟航船色芝花苑英茜茶荒荘華落葉蔵薇薔薫薬藤蘭虫蛸行街衛衣装西見覧観計記設話謡谷豆負貨販貸賊質赤走足路身車転輸辛辰込迎送逆通速運道邪部都酒醤野金鉛銀錨録長門閉間闘陸階際雀雨雪雫雲電青非靴鞄音風飛食飯餃館首馬駅駐高魚鮑鮨鮪鯛鰹鳥麦麺麻黒龍－２４万亭保免具内凪化卓合呉命和器型堀夕外婦家屑属岩嵐嶺帆年広廊弦徒御房技数斗昭晴服末村松柳栗比気汽波流火焙無版留発發神秋税筆粧紳絶翠自菓葵藍虎虹衆術譜貴賞超遊銘限雅霧露靖響須飲飾香鳳鳴鶏鶴巻政磁勤断早稽終角賃連蛍測橙始過給圧警告追加照号商噂師律暁材架洗艇調資騒豪上彩林緒袋軽集検証鷹稲妻付受性能省代沈沢濡起久九事仕住囮圭坂尾峰帳旧昔智桟渡礼筒簿署翔者若誠護郎振総停令跡察峠隧登遥麓幅減少標展望了段折体像基利敗傍溝灰燃用競箱裏伝再守戦言愛信跳躍建旋渦螺同岡巡斉査消紛締闇戻曙十崎机窓境奈季零雷格規載弁当炎燕陽鼓写哀愁激眠迷招頁澪履歴乗換誰颯恩扉スタンプ帳始賞金旅速撮一着勝大将制覇計時直線滑り舞弧華双連街豆腐辻道乗三夜峠月下り峰溝匠更逃影番客闇終電人競集酒頼文賭車二台全蔵整極彩収拾蒐宝遠暁秘密音鏡鬼明超済粁勲向易貿忘群様紙肩重覆関隊疾抜幻側選希吾寺提世仲佃傘奉帽形扇染桐椿民涼燈甘甚笥箪節納肴舎芸蓮釜隅餅駄駒鰻専徐持救進投押蓄拠致';
   try {
     await Promise.race([document.fonts.load('16px DotGothic16', jp), new Promise(r => setTimeout(r, 4000))]);
   } catch {}

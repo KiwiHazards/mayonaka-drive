@@ -34,6 +34,14 @@ Asked for by the owner: an old laptop wired to the car that flashes an error whe
 - Flashes twice a second at most, and not at all with reduced motion.
 - Not judged by a person: its sounds, and whether 5 s is right.
 
+## Fan club (ファンクラブ, task 65, 1 January 2027, shipped before the long checks)
+The owner's words: "can we add smth to do with fans?", then "crazy good graphics" and prototype tokens for money with a limit by tier. Pause menu and Records. Report: docs/reports/65.md.
+- Seven levels from 1,000 to 250,000 fans; fans are never spent. A live house in 3D: your car on the stage, a crowd that grows with the level, photo wall, posters, token counter.
+- **Tokens for money:** 0, 1, 2, 3, 5, 8, 12 a night by level, from 4,000,000 yen, each further one that night a quarter more. A clock put back gives nothing.
+- Groups of fans at the kerb on the ring and downtown, one request at a time, three sponsors with a sticker each.
+- Checked: `tools/fanclub.mjs`, a token bought and a group greeted in the game, the page at 1280x720 and 390x844. **Not checked:** a request met and a deal paid in the game (Node only), a phone on its side, frame rate.
+- Next: the groups at the kerb are too small and dark to notice.
+
 ## Two night cups, Over the top, a better driving line (tasks 60 to 62 and 64, 1 January 2027, shipped before the long checks)
 Briefs in docs/tasks/60-loose-ends.md, reports in docs/reports/60.md, 61.md, 62.md and 64.md.
 - **Old town cup** 下町杯 (chapter 4, class B: Shibuya, downtown, Asakusa) and **Snow and sea cup** 雪と海の杯 (chapter 5, class A: Shonan, Mt Kurokami up and down). An average automatic driver wins 11 and 10 of 20.

@@ -352,6 +352,7 @@ function skill(r, camp) {
 /** What counts towards something: it must not count twice */
 function counters(r, camp) {
   camp.nightly?.keep(r);
+  camp.fanclub?.keep(r);
   camp.dares?.keep(r);
   camp.rise?.keep(r); // skills, crews and the rest
   camp.gig?.keep(r); // the floor of a house night

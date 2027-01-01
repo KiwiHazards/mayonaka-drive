@@ -357,6 +357,7 @@ export function createLegend(E, camp) {
     !camp.meet.on &&
     !camp.workshop.on &&
     !camp.depot.on &&
+    !camp.live.on &&
     !camp.jump.on; // somebody else's car is not yours to follow it in
   function listen() {
     const b = camp.body,
