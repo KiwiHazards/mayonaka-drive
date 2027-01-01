@@ -139,6 +139,39 @@ export function logo(g, id) {
     r('#6b3f2a', 0, 40, 48, 8);
     r('#8d5636', 0, 40, 48, 1);
     r('#4d2b1d', 0, 44, 48, 1);
+  } else if (id === 'deep') {
+    // stairs that go down, a blue lamp at the foot of them
+    r('#0b1020', 0, 0, 48, 48);
+    for (let i = 0; i < 6; i++) {
+      r(['#26406b', '#213960', '#1c3256', '#172a4a', '#13233f', '#101d35'][i], 4 + i * 4, 8 + i * 6, 40 - i * 4, 6);
+      r('#5fc8ff', 4 + i * 4, 8 + i * 6, 40 - i * 4, 1);
+    }
+    disc('#1f6fa8', 36, 16, 8);
+    disc('#5fc8ff', 36, 16, 5);
+    disc('#d8f4ff', 36, 16, 2);
+  } else if (id === 'rave') {
+    // a smile as round as the moon, over the roof of a warehouse
+    r('#12081f', 0, 0, 48, 48);
+    for (const [x, w] of [
+      [6, '#ff4fa8'],
+      [41, '#5fc8ff'],
+    ])
+      for (let y = 0; y < 38; y++) r(w, x + Math.round(((x < 24 ? 1 : -1) * y) / 3), 38 - y, 1, 1);
+    disc('#c8ff4a', 24, 20, 13);
+    r('#12081f', 18, 13, 3, 6);
+    r('#12081f', 27, 13, 3, 6);
+    for (const [x, y, w] of [
+      [15, 22, 2],
+      [16, 24, 3],
+      [18, 26, 3],
+      [20, 28, 8],
+      [27, 26, 3],
+      [29, 24, 3],
+      [31, 22, 2],
+    ])
+      r('#12081f', x, y, w, 2);
+    r('#2b2340', 0, 38, 48, 10);
+    for (let x = 0; x < 48; x += 8) (r('#3b2f4c', x, 38, 4, 10), r('#ff4fa8', x + 1, 41, 2, 2));
   } else if (id === 'express') {
     sky('#190d26', '#47163a', '#8e2b34');
     disc('#ffb36b', 24, 22, 6);
@@ -260,7 +293,7 @@ export function createRadioUI(root, { radio, P, volume, play, paused = () => fal
     u.dial.onclick = e => {
       const r = u.dial.getBoundingClientRect(),
         f = BAND[0] + (((e.clientX - r.left) / r.width - 0.04) / 0.92) * (BAND[1] - BAND[0]);
-      radio.choose(STATIONS.reduce((a, s) => (Math.abs(s.freq - f) < Math.abs(a.freq - f) ? s : a)).id);
+      radio.choose(STATIONS.filter(radio.heard).reduce((a, s) => (Math.abs(s.freq - f) < Math.abs(a.freq - f) ? s : a)).id);
       update();
     };
     u.play = key('rd-play', 'play', 'Play or pause', act(play), [icon('play'), icon('pause'), mk('small', { text: 'Play' })]);
@@ -421,10 +454,12 @@ export function createRadioUI(root, { radio, P, volume, play, paused = () => fal
     u.heart.setAttribute('aria-pressed', n.fav);
     u.play.classList.toggle('on', P.on);
     u.play.querySelector('small').textContent = P.on ? 'Pause' : 'Play';
+    u.unit.classList.toggle('many', STATIONS.filter(radio.heard).length > 5); // three rows of presets instead of two
     for (const [id, p] of u.presets) {
       p.b.setAttribute('aria-pressed', !own && id === n.preset);
+      p.b.hidden = id !== FAV && !radio.heard(STATIONS.find(s => s.id === id)); // the house stations, until they are open
       if (id === FAV) {
-        const k = radio.state.fav.length;
+        const k = radio.list(FAV).length;
         p.count.textContent = k ? k + (k > 1 ? ' songs' : ' song') : 'None yet';
         p.b.classList.toggle('empty', !k);
       }
@@ -515,6 +550,7 @@ export function createRadioUI(root, { radio, P, volume, play, paused = () => fal
     }
     g.fillRect(x(BAND[0]), h - 5, x(BAND[1]) - x(BAND[0]), 1);
     for (const s of STATIONS) {
+      if (!radio.heard(s)) continue;
       const at = x(+s.freq),
         on = s === n.station;
       g.fillStyle = '#2a140c';

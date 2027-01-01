@@ -5,6 +5,7 @@
 //   front rear, further gone     the bumper hangs by one corner and drags, then drops off; the bonnet comes loose and flaps
 //   front rear left right        the glass on that side cracks, then falls out (`panes`)
 //   fl fr rl rr                  the wheel leans and wobbles; past `RIM` its tyre is gone and the rim throws sparks
+//   tank fire                    fuel dripping from the tail, flames over the bonnet
 //   cooler brakes steering       coolant from under the nose and steam when it boils (`heat`), glowing discs, front wheels that point apart
 // It is heard too (`sound`, js/music.js `wreckRig`): a rough engine, a flapping tyre, a rim, a bumper on the road, your brakes and gearbox; and
 // the nearest other wreck, by distance and side.
@@ -40,7 +41,7 @@ const WHEELS = ['fl', 'fr', 'rl', 'rr'],
 // ---------------------------------------------------------------- the shader
 const ANCHOR = 'vec3 spec,amb=';
 const SHARED = /* glsl */ `
-uniform vec4 uSkin, uHubs, uBox, uPane; uniform vec3 uBent, uLoose; uniform vec2 uCut; uniform float uHurt, uHub, uPiece, uMid; varying float vHub;
+uniform vec4 uSkin, uHubs, uBox, uPane; uniform vec3 uBent, uLoose; uniform vec2 uCut; uniform float uHurt, uHub, uPiece, uMid, uGold; varying float vHub;
 float ends(float z,float e,float s){ return smoothstep(uBox.w,-.04,(z-e)*s); } // 1 at that end of the car, 0 where the cabin begins
 `;
 // Broken glass. p: metres from where it was hit; s: the pane's own pattern; k: 0 whole to 1 gone. x: how much of a crack is here, y: 1 where nothing is left
@@ -107,7 +108,8 @@ const FRAGMENT = /* glsl */ `if(uHurt>.5){
         float paint=mode==7.||k<.5?1.:0.;
         alb=mix(alb,alb*.6+vec3(.012,.011,.01),edge*.6*paint); alb=mix(alb,mix(vec3(.07,.066,.068),vec3(.36,.35,.36),clamp(m*drag*1.6,0.,1.)),bare*paint);
         gloss*=1.-paint*(.3*d+.3*bare);
-        float crease=smoothstep(.05,.0,abs(n-.52))*smoothstep(.3,.8,d)*fine; alb*=1.-.75*crease; gloss*=1.-.6*crease; // where the metal folded
+        float crease=smoothstep(.05,.0,abs(n-.52))*smoothstep(.3,.8,d)*fine; float seam=crease*uGold; alb*=1.-.75*crease; gloss*=1.-.6*crease; // where the metal folded, and filled with gold (js/kintsugi.js)
+        alb=mix(alb,vec3(.95,.62,.16),seam); em+=vec3(.5,.29,.05)*seam; gloss=mix(gloss,.8,seam);
         alb*=1.-.4*uHurtE*ends(vO.z,uBox.x,1.)*step(.5,vO.y)*smoothstep(.3,.7,m); // soot
       }
     }
@@ -150,6 +152,7 @@ function teachGlass(m, u) {
 }
 const uniforms = () => ({
   uHurt: { value: 0 }, // is there anything to show?
+  uGold: { value: 0 }, // in the folds of your own car
   uHurtE: { value: 0 }, // the engine
   uSkin: { value: new THREE.Vector4() }, // front rear left right
   uHubs: { value: new THREE.Vector4() }, // fl fr rl rr, for wheels drawn as one mesh
@@ -563,6 +566,7 @@ export class Dents {
       if (!d) return;
       if (replay.on) harm = replay.harmOf(car, own);
       d.show(harm);
+      d.u.uGold.value = own ? camp.harm.kin?.gold || 0 : 0;
       if (!d.on) return;
       now.add(d);
       if (car.group.visible) this.smoke(d, harm, dt, own);
@@ -623,13 +627,17 @@ export class Dents {
       front().y -= 0.35;
       fx.drip(V, vx, vz, true);
     }
+    if (h.drip && speed > 3 && far < 60 && often(8 * h.tank)) {
+      V.set((Math.random() - 0.5) * 0.5, 0.2, d.u.uBox.value.y - 0.7).applyMatrix4(m);
+      fx.drip(V, vx, vz, true);
+    }
     if (h.miss && !d.missed) {
       V.set(0.4, 0.35, d.u.uBox.value.y - 0.1).applyMatrix4(m);
       fx.fume(V, vx, vz, 0.9, 0.7);
       if (speed > 8) this.camp.E.P.sfx?.('backfire', 0.35);
     }
     d.missed = !!h.miss;
-    if (bad > FIRE && often(26)) {
+    if ((h.fire > 0 || bad > FIRE) && often(h.fire > 0 ? 14 + 22 * h.fire : 26)) {
       V.set((Math.random() - 0.5) * 0.6, 0.8, d.vent + (Math.random() - 0.5) * 0.3).applyMatrix4(m);
       fx.flame(V, vx, vz, seat ? 0.6 : 1);
     }

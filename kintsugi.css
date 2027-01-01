@@ -1,0 +1,311 @@
+/* Kintsugi (js/kintsugi-ui.js): the bowl, its seams, and the card beside it */
+.cm .kg-wrap {
+  --kg: min(600px, calc(100dvh - 170px), calc(100vw - 420px));
+  display: grid;
+  grid-template-columns: var(--kg) minmax(0, 380px);
+  gap: 10px 36px;
+  justify-content: center;
+  align-items: center;
+}
+.cm .kg-plate {
+  position: relative;
+  width: var(--kg);
+  height: var(--kg);
+}
+.cm .kg-bowl {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 14px 22px rgb(0 0 0 / 0.6));
+}
+.kg-bowl path {
+  fill: none;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.kg-bowl path[fill] {
+  fill: url(#kg-shine);
+}
+.kg-ring {
+  fill: none;
+  stroke: #8f9ee0;
+  stroke-opacity: 0.09;
+  stroke-width: 0.5;
+}
+.kg-fleck {
+  fill: #cfd8ff;
+  fill-opacity: 0.22;
+}
+.kg-lip {
+  fill: none;
+  stroke-width: 1.1;
+}
+.kg-hair {
+  stroke: #05040c;
+  stroke-width: 0.22;
+  stroke-opacity: 0.75;
+}
+.kg-edge {
+  stroke: #7f8cc9;
+  stroke-width: 1.3;
+  stroke-opacity: 0.42;
+}
+.kg-crack {
+  stroke: #04030a;
+  stroke-width: 0.75;
+}
+.kg-glow {
+  stroke: #ffb03a;
+  stroke-width: 2.6;
+  stroke-opacity: 0.3;
+}
+.kg-gold {
+  stroke: url(#kg-gold);
+  stroke-width: 1.05;
+}
+.kg-bowl.full .kg-glow {
+  stroke-opacity: 0.45;
+  stroke-width: 3.2;
+}
+.kg-bowl .new {
+  stroke-dasharray: 1;
+  animation: kg-run 0.9s ease-out both;
+}
+@keyframes kg-run {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.cm .kg-node.cm-btn {
+  --d: calc(var(--kg) * 0.07);
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: max(30px, var(--d));
+  height: max(30px, var(--d));
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  translate: -50% -50%;
+  border: 2px solid #59608f;
+  border-radius: 50%;
+  background: #12132a;
+  color: #a9b0d8;
+  font-size: 15px;
+  line-height: 1;
+  box-shadow: none;
+}
+.cm .kg-node.end {
+  --d: calc(var(--kg) * 0.084);
+  border-radius: 28%;
+}
+.cm .kg-node.mid {
+  --d: calc(var(--kg) * 0.1);
+}
+.cm .kg-node.shut {
+  border-color: #3b4068;
+  color: #8e95c2;
+}
+.cm .kg-node.open {
+  border-color: #c9a25a;
+  color: #ffe2a6;
+}
+.cm .kg-node.can {
+  border-color: #ffd27a;
+  box-shadow: 0 0 12px rgb(255 190 90 / 0.55);
+}
+.cm .kg-node.gold {
+  border-color: #fff0bd;
+  background: radial-gradient(circle at 35% 30%, #fff4cf, #f0b843 45%, #a8641a);
+  box-shadow: 0 0 14px rgb(255 176 58 / 0.6);
+}
+.cm .kg-node.on {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+.cm .kg-node.new {
+  animation: kg-set 0.5s ease-out both;
+}
+@keyframes kg-set {
+  from {
+    scale: 1.7;
+    filter: brightness(2);
+  }
+}
+.cm .kg-branch {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  font-size: 16px;
+  line-height: 1.25;
+  color: #c9cdea;
+}
+.cm .kg-branch small {
+  font:
+    14px/1.2 'DotGothic16',
+    sans-serif;
+  opacity: 0.75;
+}
+.cm .kg-branch i {
+  font-style: normal;
+  font-size: 13px;
+  opacity: 0.85;
+}
+.cm .kg-branch.whole {
+  color: var(--ui-gold, #ffd27a);
+}
+.cm .kg-a {
+  left: 0;
+  top: 0;
+}
+.cm .kg-e {
+  right: 0;
+  top: 0;
+  text-align: right;
+}
+.cm .kg-l {
+  right: 0;
+  bottom: 0;
+  text-align: right;
+}
+.cm .kg-h {
+  left: 0;
+  bottom: 0;
+}
+.cm .kg-side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.cm .kg-side p {
+  margin: 0;
+}
+.cm .kg-scars {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 18px;
+}
+.cm .kg-scars b {
+  font-size: 44px;
+  line-height: 1;
+  font-weight: 400;
+  color: var(--ui-gold, #ffd27a);
+}
+.cm :is(.kg-scars, .kg-card, .kg-line) :is(small, span)[lang] {
+  font-family: 'DotGothic16', sans-serif;
+  font-weight: 400;
+  opacity: 0.75;
+}
+.cm .kg-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-height: 190px;
+  padding: 14px 16px;
+  border-left: 3px solid #c9a25a;
+  background: rgb(12 11 28 / 0.6);
+}
+.cm .kg-card h3 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 400;
+}
+.cm .kg-card h3 small {
+  font-size: 15px;
+}
+.cm .kg-card .kg-of {
+  font-size: 14px;
+  opacity: 0.85;
+}
+.cm .kg-card p {
+  line-height: 1.4;
+}
+.cm .kg-card .cm-btn {
+  margin-top: 4px;
+}
+.cm .kg-state {
+  color: var(--ui-gold, #ffd27a);
+}
+.cm .kg-count {
+  display: inline-block;
+  min-width: 1.5em;
+  margin-left: 8px;
+  padding: 1px 5px;
+  border-radius: 9px;
+  background: #ffd27a;
+  color: #1a1208;
+  font-size: 13px;
+  text-align: center;
+}
+.cm .kg-line dd {
+  color: var(--ui-gold, #ffd27a);
+}
+/* an upright phone: the card under the bowl */
+@media (max-width: 760px) and (orientation: portrait) {
+  .cm .kg-wrap {
+    --kg: min(calc(100vw - 62px), 460px);
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+  }
+  .cm .kg-node.cm-btn {
+    --d: 34px;
+  }
+  /* both ways out of the garage in one row */
+  .cm [data-screen='garage'] footer:has([data-k='kintsugi']) .cm-btn {
+    flex: 1 1 0;
+    padding-inline: 4px;
+  }
+  .cm [data-screen='garage'] footer:has([data-k='kintsugi']) .cm-btn small {
+    display: none;
+  }
+  .cm .kg-side {
+    width: 100%;
+    gap: 8px;
+  }
+  .cm .kg-card {
+    min-height: 160px;
+  }
+}
+/* a phone on its side */
+@media (max-height: 500px) {
+  .cm .kg-wrap {
+    --kg: min(calc(100dvh - 84px), 46vw);
+    gap: 8px 20px;
+  }
+  .cm .kg-side {
+    gap: 6px;
+  }
+  .cm .kg-scars b {
+    font-size: 28px;
+  }
+  .cm .kg-card {
+    min-height: 140px;
+    padding: 8px 12px;
+    gap: 4px;
+  }
+  .cm .kg-long {
+    display: none;
+  }
+}
+@media (max-width: 760px), (max-height: 500px) {
+  .cm .kg-branch {
+    font-size: 13px;
+  }
+  .cm .kg-branch :is(small, i) {
+    font-size: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kg-bowl .new,
+  .cm .kg-node.new {
+    animation: none;
+  }
+}

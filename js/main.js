@@ -46,6 +46,8 @@ import { createRadio, CASUAL_RADIO, CASUAL_TUNES, keyOf } from './radio.js';
 import * as keys from './keys.js';
 import { createMiniRadio, LONG } from './miniradio.js';
 import { createRadioUI } from './radio-ui.js';
+import { CLUB_STATIONS } from './club-ui.js';
+import { NEED as CLUB_NEED } from './club.js';
 import { rulesOpen } from './rules-ui.js';
 import { RACE } from './rules.js';
 import { hang } from './sway.js';
@@ -730,7 +732,7 @@ function poseHero(dt) {
   U.uHead.value.set(0, 0.62 - (S.camp ? nose * lampZ - S.heave : 0), lampZ).applyMatrix4(g.matrixWorld);
   U.uHeadDir.value.set(0, -0.035 + nose, -1).transformDirection(g.matrixWorld);
   const h = !(S.run || S.show) || (S.camp && !camp.blackout.lamps) ? 0 : S.flash > 0 && ((S.flash * 8) | 0) % 2 ? 9 : 2.6; // two quick flashes of high beam
-  const eye = S.camp ? h * (1 + 2.6 * camp.blackout.dark) : h; // without street lamps the eye opens up
+  const eye = S.camp ? h * (1 + 2.6 * camp.blackout.dark) * (S.run && camp.harm.dark ? 0.3 : 1) : h; // without street lamps the eye opens up
   U.uHeadCol.value.set(eye, eye * 0.86, eye * 0.62);
 }
 
@@ -822,6 +824,7 @@ function frame(dt, full) {
   spray.visible = (rain.visible && !rig.inside()) || (rain.visible && rig.id === 'wheel');
   spray.material.uniforms.uSpeed.value = S.v;
   if (S.camp) splash.begin(dt, camp, SPRAY[pipe.level] ?? 1);
+  if (S.camp) camp.club.frame(dt, !menu.isOpen && camp.mode !== 'show');
   if (S.camp && camp.mode !== 'show') camp.replay.on ? camp.replay.fx(dt) : fxCar(dt);
   if (S.camp)
     camp.chain.frame(dt, hero.group.matrixWorld, !menu.isOpen && !camp.replay.on && (camp.mode === 'roam' || camp.mode === 'run'));
@@ -870,6 +873,7 @@ function frame(dt, full) {
     back,
     full,
     campaign: S.camp,
+    club: S.camp ? camp.club.look : null, // house mode
     mirror: mirrored(),
     own: hero.group,
   });
@@ -1000,7 +1004,8 @@ function fxCar(dt) {
     unlit: !camp.blackout.lamps,
     player: true,
     tint: camp.slideboost.tint, // the step a slide has stored, js/slideboost.js
-    trail: camp.chain?.trail, // the colour of the skill chain, js/chain-ui.js
+    trail: camp.club.trail.k > (camp.chain?.trail.k || 0) ? camp.club.trail : camp.chain?.trail, // the colour of the skill chain, js/chain-ui.js
+    rave: camp.club.trip, // house mode: nitro burns in all colours
     four: camp.feel.four, // each wheel by itself, with real handling
     embers: camp.feel.hot,
   });
@@ -1167,6 +1172,9 @@ function makeCampaign(saved) {
       covered: () => radioUI.isOpen, // the radio panel counts as a menu
       school: () => camp.school,
       house: () => camp.house,
+      club: () => camp.club,
+      listening: () => (P.on && !radio.over ? radio.now().station.id : null),
+      clubTune,
       blind: () => camp.house.blind,
       jumped: () => camp.jump.on,
       listen: () => camp.legend.call(),
@@ -1355,6 +1363,7 @@ function settings() {
         menu.go('rules');
       },
     }),
+    club = mk('button', { type: 'button', className: 'cm-btn', onclick: () => menu.go('club') }),
     wipe = mk('button', { type: 'button', className: 'cm-btn', textContent: 'Start the campaign over' }),
     band = mk('button', { type: 'button', className: 'cm-btn' }),
     dare = mk('button', { type: 'button', className: 'cm-btn' }),
@@ -1364,6 +1373,13 @@ function settings() {
   const sayHouse = () => (house.textContent = `House rules: pay rate ${camp.house.rate(RACE)}%`);
   house.dataset.k = 'rules';
   sayHouse();
+  const sayClub = () => {
+    const c = camp.club.now;
+    club.textContent = 'House mode: ' + (!c.open ? `${camp.club.medals} of ${CLUB_NEED} medals` : c.on ? 'on' : 'off');
+  };
+  club.dataset.k = 'club';
+  sayClub();
+  addEventListener('club-changed', sayClub);
   addEventListener('rules-changed', () => {
     sayHouse();
     save(); // the police switch is kept with these settings
@@ -1511,6 +1527,7 @@ function settings() {
   addEventListener('radio-closed', say); // the panel has the same switch
   el.replaceChildren(
     house,
+    club,
     ...thumbs.rows(mk),
     how,
     keyb,
@@ -1617,12 +1634,36 @@ function raceMusic(race, id, lounge) {
     }
     return;
   }
-  if ((race && !radio.state.race) || (cur.mode === want && !race)) return;
+  if (race && !radio.state.race) return;
+  if (camp.club.now.on) {
+    // house mode: a house station plays on, and any other makes room for one
+    if (cur.mode === 'house') return;
+    const songs = CLUB_STATIONS[race ? 1 : 0].songs,
+      i = lounge ? 0 : [...(id || '')].reduce((n, c) => n + c.charCodeAt(0), 0) % songs.length;
+    radio.over = true;
+    return P.tune(T.findIndex(t => t.title === songs[i]));
+  }
+  if (cur.mode === want && !race) return;
   const L = T.map((t, i) => (t.mode === want && !t.extra ? i : -1)).filter(i => i >= 0);
   if (L.length) {
     radio.over = true;
     P.tune(L[race && /duel|boss/.test(id || '') ? L.length - 1 : 0]);
   }
+}
+/** House mode's music. id: a station; true: the one that was on last if it is a house station, or the first; false: back to what was on before */
+let beforeClub = null;
+function clubTune(id) {
+  const { state } = radio,
+    club = s => CLUB_STATIONS.some(c => c.id === s);
+  if (id === true && state.own) return; // the player listens to another app
+  if (id === false) {
+    if (club(state.station)) radio.choose(beforeClub || 'city');
+  } else if (id !== true || !club(state.station)) {
+    if (!P.on) play(); // a tune put on while the music is off stays silent
+    if (!club(state.station)) beforeClub = state.station;
+    radio.choose(id === true ? CLUB_STATIONS[0].id : id);
+  }
+  ownTune = P.track;
 }
 /** Let the button show its new text before the page is busy for a moment */
 const painted = () =>
@@ -1980,7 +2021,7 @@ let stored = null;
 try {
   stored = window.localStorage;
 } catch {} // no storage in this frame
-const radio = createRadio({ P, tracks: Music.TRACKS, store: stored });
+const radio = createRadio({ P, tracks: Music.TRACKS, store: stored, club: () => !!camp?.club.now.open });
 P.tracks = Music.TRACKS;
 P.hush(radio.state.own);
 P.turn = n => radio.turn(n);
@@ -2404,7 +2445,7 @@ async function boot(data) {
   bar(0.1, 'Warming up');
   await tick();
   const jp =
-    '燻判評成張縄厳埠拭挑暖敵実助衝撃故障漏大破案交通街運転極破却操舵晶液示掟相損傷参奇役欅玄表修容竜脇蒼途鍵雑題鹸圏埼昇梨楔療診降院監補視元七殻氷漁磯腰製越辺便好扱読垣置待異候息浅頂共凍射強景浴温的結渓湖畔縦貯踏奥期髪女梅城屯積草狭緊左俊来椎畑里方頭懸配両延伸害被額以問失応援至解右近仮別変字許開区布庁濠試壁楼蜃築伊土帰清献米鬼説改造魔仏双怨樽睨突竹糸翼般莱蓬貝輝輪鉄鉢鼠並吹杏舞冬由爺遠面封鎖独記録教習我雄式、。〜ぁあぃいぅうぇえぉおかがきぎくぐけげこごさざしじすずせぜそぞただちぢっつづてでとどなにぬねのはばぱひびぴふぶぷへべぺほぼぽまみむめもゃやゅゆょよらりるれろゎわゐゑをんァアィイゥウェエォオカガキギクグケゲコゴサザシジスズセゼソゾタダチヂッツヅテデトドナニヌネノハバパヒビピフブプヘベペホボポマミムメモャヤュユョヨラリルレロヮワヰヱヲンヴヵヶヷヸヹヺ・ー一丁三下不丑中串丸丹主乃也乱予二五井交京人今会価倉倶健備先光入全八公六兵円冴冷処出分切列初制刺刻前劇力動勝北千午半南占印原取口古台司名呑周味咲品員哲唄唐喫営噌四回団囲図国園地堂場塔塗塩士声売夏多夜夢大天太夫央奏奴姫子安定宝室宮宵宿寄富対寿将小局居屋山岸島川工差巳市席帯常平底店度座庫康彗影後心必急恋想意慎戸所手打拍揚摩放整文料新旅日明星映春時曜曲書替最月有朝木本杯東板枝校根桃桜棋森業極楽横樺橋橘機檬檸次歌歓止正武歩歯水永求汐江池決河油泉注洋浜浦海深渋港湘湯湾満源溜滑滞演漬潮瀬灯炉炒点烏焼煎煙煮熟熱燗牡物特状猫玉王珀珈珠理琥琲環生産田男町画番白百盛盤目直看真石碁確社祭禁福秀科穴空立端第筏管篠紅純紫絵絹緑線練美羽老職肉肌胃腐腸舗舟航船色芝花苑英茜茶荒荘華落葉蔵薇薔薫薬藤蘭虫蛸行街衛衣装西見覧観計記設話謡谷豆負貨販貸賊質赤走足路身車転輸辛辰込迎送逆通速運道邪部都酒醤野金鉛銀錨録長門閉間闘陸階際雀雨雪雫雲電青非靴鞄音風飛食飯餃館首馬駅駐高魚鮑鮨鮪鯛鰹鳥麦麺麻黒龍－２４万亭保免具内凪化卓合呉命和器型堀夕外婦家屑属岩嵐嶺帆年広廊弦徒御房技数斗昭晴服末村松柳栗比気汽波流火焙無版留発發神秋税筆粧紳絶翠自菓葵藍虎虹衆術譜貴賞超遊銘限雅霧露靖響須飲飾香鳳鳴鶏鶴巻政磁勤断早稽終角賃連蛍測橙始過給圧警告追加照号商噂師律暁材架洗艇調資騒豪上彩林緒袋軽集検証鷹稲妻付受性能省代沈沢濡起久九事仕住囮圭坂尾峰帳旧昔智桟渡礼筒簿署翔者若誠護郎振総停令跡察峠隧登遥麓幅減少標展望了段折体像基利敗傍溝灰燃用競箱裏伝再守戦言愛信跳躍建旋渦螺同岡巡斉査消紛締闇戻曙十崎机窓境奈季零雷格規載弁当炎燕陽鼓写哀愁激眠迷招頁澪履歴乗換誰颯恩扉スタンプ帳始賞金旅速撮一着勝大将制覇計時直線滑り舞弧華双連街豆腐辻道乗三夜峠月下り峰溝匠更逃影番客闇終電人競集酒頼文賭車二台全蔵整極彩収拾蒐宝遠暁秘密音鏡鬼明超済粁勲向易貿忘群様紙肩重覆関隊疾抜幻側選希吾寺提世仲佃傘奉帽形扇染桐椿民涼燈甘甚笥箪節納肴舎芸蓮釜隅餅駄駒鰻専徐持救進投押蓄拠';
+    '燻判評成張縄鍛防系駆継芯丈厚屈甲皮臓裸返頑骨災厳埠拭挑暖敵実助衝撃故障漏大破案交通街運転極破却操舵晶液示掟相損傷参奇役欅玄表修容竜脇蒼途鍵雑題鹸圏埼昇梨楔療診降院監補視元七殻氷漁磯腰製越辺便好扱読垣置待異候息浅頂共凍射強景浴温的結渓湖畔縦貯踏奥期髪女梅城屯積草狭緊左俊来椎畑里方頭懸配両延伸害被額以問失応援至解右近仮別変字許開区布庁濠試壁楼蜃築伊土帰清献米鬼説改造魔仏双怨樽睨突竹糸翼般莱蓬貝輝輪鉄鉢鼠並吹杏舞冬由爺遠面封鎖独記録教習我雄式、。〜ぁあぃいぅうぇえぉおかがきぎくぐけげこごさざしじすずせぜそぞただちぢっつづてでとどなにぬねのはばぱひびぴふぶぷへべぺほぼぽまみむめもゃやゅゆょよらりるれろゎわゐゑをんァアィイゥウェエォオカガキギクグケゲコゴサザシジスズセゼソゾタダチヂッツヅテデトドナニヌネノハバパヒビピフブプヘベペホボポマミムメモャヤュユョヨラリルレロヮワヰヱヲンヴヵヶヷヸヹヺ・ー一丁三下不丑中串丸丹主乃也乱予二五井交京人今会価倉倶健備先光入全八公六兵円冴冷処出分切列初制刺刻前劇力動勝北千午半南占印原取口古台司名呑周味咲品員哲唄唐喫営噌四回団囲図国園地堂場塔塗塩士声売夏多夜夢大天太夫央奏奴姫子安定宝室宮宵宿寄富対寿将小局居屋山岸島川工差巳市席帯常平底店度座庫康彗影後心必急恋想意慎戸所手打拍揚摩放整文料新旅日明星映春時曜曲書替最月有朝木本杯東板枝校根桃桜棋森業極楽横樺橋橘機檬檸次歌歓止正武歩歯水永求汐江池決河油泉注洋浜浦海深渋港湘湯湾満源溜滑滞演漬潮瀬灯炉炒点烏焼煎煙煮熟熱燗牡物特状猫玉王珀珈珠理琥琲環生産田男町画番白百盛盤目直看真石碁確社祭禁福秀科穴空立端第筏管篠紅純紫絵絹緑線練美羽老職肉肌胃腐腸舗舟航船色芝花苑英茜茶荒荘華落葉蔵薇薔薫薬藤蘭虫蛸行街衛衣装西見覧観計記設話謡谷豆負貨販貸賊質赤走足路身車転輸辛辰込迎送逆通速運道邪部都酒醤野金鉛銀錨録長門閉間闘陸階際雀雨雪雫雲電青非靴鞄音風飛食飯餃館首馬駅駐高魚鮑鮨鮪鯛鰹鳥麦麺麻黒龍－２４万亭保免具内凪化卓合呉命和器型堀夕外婦家屑属岩嵐嶺帆年広廊弦徒御房技数斗昭晴服末村松柳栗比気汽波流火焙無版留発發神秋税筆粧紳絶翠自菓葵藍虎虹衆術譜貴賞超遊銘限雅霧露靖響須飲飾香鳳鳴鶏鶴巻政磁勤断早稽終角賃連蛍測橙始過給圧警告追加照号商噂師律暁材架洗艇調資騒豪上彩林緒袋軽集検証鷹稲妻付受性能省代沈沢濡起久九事仕住囮圭坂尾峰帳旧昔智桟渡礼筒簿署翔者若誠護郎振総停令跡察峠隧登遥麓幅減少標展望了段折体像基利敗傍溝灰燃用競箱裏伝再守戦言愛信跳躍建旋渦螺同岡巡斉査消紛締闇戻曙十崎机窓境奈季零雷格規載弁当炎燕陽鼓写哀愁激眠迷招頁澪履歴乗換誰颯恩扉スタンプ帳始賞金旅速撮一着勝大将制覇計時直線滑り舞弧華双連街豆腐辻道乗三夜峠月下り峰溝匠更逃影番客闇終電人競集酒頼文賭車二台全蔵整極彩収拾蒐宝遠暁秘密音鏡鬼明超済粁勲向易貿忘群様紙肩重覆関隊疾抜幻側選希吾寺提世仲佃傘奉帽形扇染桐椿民涼燈甘甚笥箪節納肴舎芸蓮釜隅餅駄駒鰻専徐持救進投押蓄拠';
   try {
     await Promise.race([document.fonts.load('16px DotGothic16', jp), new Promise(r => setTimeout(r, 4000))]);
   } catch {}
@@ -2695,6 +2736,8 @@ window.__drive = {
     fxCar(dt);
   },
   startCampaign,
+  radio,
+  raceMusic,
   showroom,
   toTitle,
   title: () => title,
