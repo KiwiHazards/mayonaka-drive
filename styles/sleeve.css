@@ -436,7 +436,7 @@ body.camp[data-menus='sleeve'] .cm [data-screen='livery'] input {
     left: 100%;
     bottom: 0;
     width: calc(100cqw - 100%);
-    flex-flow: row-reverse nowrap;
+    flex-flow: row-reverse wrap-reverse; /* what has no room, as the button for an update, goes above the others */
     justify-content: flex-start;
     padding: 0 30px 28px;
     gap: 12px;

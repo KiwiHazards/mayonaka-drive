@@ -109,8 +109,8 @@ for (const id of ['jammer', 'pulse', 'decoy']) {
 }
 for (const id of ['spikes', 'block', 'lamp']) ok(W.toolOf({ wanted: { total: 1e9 } }, id) === TOOLS[id], 'the police tools stay as they are: ' + id);
 ok(JSON.stringify(TOOLS) === before, 'TOOLS itself is untouched');
-ok(STICKERS.filter(s => s.prize).length === 1 && STICKERS.at(-1).name === W.STICKER && STICKERS.at(-1).prize, 'the prize sticker is the last on the sheet');
-if (PAINTS) ok(PAINTS.length === W.PAINT + 1 && PAINTS[W.PAINT].name === 'Getaway', 'the prize paint is the last of the paints');
+ok(STICKERS.filter(s => s.prize === 'wanted').length === 1 && STICKERS.find(s => s.prize === 'wanted').name === W.STICKER, 'the prize sticker is on the sheet once');
+if (PAINTS) ok(PAINTS[W.PAINT].name === 'Getaway', 'the prize paint has its number');
 ok(L.TWO[L.PATROL] === 'Patrol' && L.unpack(L.POLICE.d)?.two[0] === L.PATROL && L.prizeIn(L.POLICE.d) === 'design', 'the police design');
 ok(L.PRESETS.every(p => L.prizeIn(p.d) === null), 'no ready-made design needs a wanted level');
 // every prize exactly once over a whole career
@@ -123,11 +123,12 @@ for (let run = 0; run < RUNS; run++) {
   for (let i = 0; i < 400 && W.level(c.state) < 10; i++) {
     if (rnd() < 0.05) month++;
     const r = rnd() < 0.5 ? ordinary() : keen(),
+      more = c.perk('bounty'), // skills, your name and your crew may add to it
       got = c.bounty(r, month);
     ok(got.was === was && got.level >= was && got.prizes.length === got.level - was, 'levels in step');
     seen.push(...got.prizes);
     was = got.level;
-    ok(got.b === W.bountyOf(r) && got.total === c.state.wanted.total, 'the sum adds up');
+    ok(got.b === (more ? Math.round((W.bountyOf(r) * (1 + more)) / 1000) * 1000 : W.bountyOf(r)) && got.total === c.state.wanted.total, 'the sum adds up');
     ok(c.state.wanted.best.length <= 5 && c.state.wanted.best.every((x, k, a) => !k || a[k - 1][0] >= x[0]), 'five best, in order');
     ok(got.place >= 1 && got.place <= 10, 'a place on the board');
   }
@@ -143,7 +144,7 @@ for (let run = 0; run < RUNS; run++) {
     if (lv) c.state.wanted = { total: W.LEVELS[lv - 1], n: 1, best: [[W.LEVELS[lv - 1], 60, 3, 0, 0]] };
     return c;
   };
-  const sticker = L.pack({ ...L.blank(), st: [{ id: STICKERS.length - 1, view: 0, u: 122, v: 150, size: 3, turn: 0, flip: 0, col: 0 }] });
+  const sticker = L.pack({ ...L.blank(), st: [{ id: STICKERS.findIndex(s => s.prize === 'wanted'), view: 0, u: 122, v: 150, size: 3, turn: 0, flip: 0, col: 0 }] });
   ok(L.prizeIn(sticker) === 'sticker', 'the sticker is known in a design');
   for (let lv = 0; lv <= 10; lv++) {
     const c = at(lv),
