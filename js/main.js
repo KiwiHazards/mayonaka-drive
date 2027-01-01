@@ -32,6 +32,7 @@ import { createThumbs } from './thumbs.js';
 import { status, showStart } from './intro.js';
 import { createTitle } from './title.js';
 import { createMenu } from './menu.js';
+import { createSpeedo } from './uilook.js';
 import { createGauges } from './gauges.js';
 import { createGuide } from './guide.js';
 import { createCockpit } from './cockpit.js';
@@ -1173,6 +1174,7 @@ function makeCampaign(saved) {
       house: () => camp.house,
       club: () => camp.club,
       listening: () => (P.on && !radio.over ? radio.now().station.id : null),
+      hifi: () => ({ bins: P.on ? ui.b : null, clock: $('clock').textContent.replace('AM ', '') }), // for the stereo's window in the pause menu
       clubTune,
       blind: () => camp.house.blind,
       jumped: () => camp.jump.on,
@@ -1431,6 +1433,8 @@ function settings() {
   facts();
   const harms = mk('button', { type: 'button', className: 'cm-btn', textContent: 'Damage display', onclick: () => menu.go('damage') });
   harms.dataset.k = 'damage';
+  const looks = mk('button', { type: 'button', className: 'cm-btn', textContent: 'Menu look', onclick: () => menu.go('uilook') });
+  looks.dataset.k = 'uilook';
   // a phone has no keys to change
   const keyb = mk('button', { type: 'button', className: 'cm-btn', textContent: 'Keys', onclick: () => menu.go('keys') });
   keyb.dataset.k = 'keys';
@@ -1497,6 +1501,7 @@ function settings() {
     ...thumbs.rows(mk),
     how,
     keyb,
+    looks,
     harms,
     acc,
     fps,
@@ -1902,6 +1907,8 @@ const busy = () =>
     !!camp.slips.on ||
     !['roam', 'show'].includes(camp.mode) ||
     chased());
+/** The speed as the look of the road has it (js/uilook.js), made on first use: casual mode never has one */
+const speedo = (...a) => (ui.speed ||= createSpeedo($('dash')))(...a);
 function ui(now) {
   if (now - (ui.t || 0) < 60) return;
   ui.was = ui.t || now;
@@ -1928,6 +1935,7 @@ function ui(now) {
   $('kmh').textContent = Math.round(S.v * 3.6);
   $('gear').textContent = S.run ? (S.v < 0.4 && !S.camp ? 'N' : S.gear) : 'P';
   if (S.camp) {
+    speedo(Math.round(S.v * 3.6), S.run ? S.gear : 'P', k);
     lessons.update(Math.min(0.2, (now - (ui.was || now)) / 1000));
     menu.hud(
       menu.isOpen || camp.mode === 'show' || camp.mode === 'ending' || camp.mode === 'replay' || S.photo
@@ -2691,6 +2699,7 @@ window.__drive = {
   frame,
   camp: () => camp,
   menu: () => menu,
+  speedo,
   gauges: () => gauges,
   guide: () => guide,
   held,

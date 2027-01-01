@@ -4,6 +4,7 @@ import { SNOW_TYRES } from './seasons.js';
 import { eventFor, nameOf } from './keys.js';
 import { keysScreen } from './keys-ui.js';
 import { damageScreen } from './damagelook-ui.js';
+import { arrange, equalizer, lookScreen, wearLook } from './uilook.js';
 import { rulesScreen, rateRow, rateResult } from './rules-ui.js';
 import { kintsugiScreen, kintsugiButton, scarLine } from './kintsugi-ui.js';
 import { pay as byRules, seal } from './rules.js';
@@ -314,7 +315,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
         'header',
         {},
         canBack ? button('Back', () => back(), { class: 'cm-back', 'data-k': 'back', 'aria-label': 'Back' }) : null,
-        h('h2', {}, title, jp ? h('small', { lang: 'ja', text: jp }) : null),
+        h('h2', {}, title, jp ? h('small', { lang: 'ja', text: jp, style: `--n:${jp.length}` }) : null),
         money ? wallet() : null,
       ),
       h('div', { class: 'cm-body' }, body),
@@ -655,7 +656,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
         hub.querySelector('.cm-menu').prepend(item('Collect winnings', '賞品', 'star', () => go('slipResult'), 'prize'));
       mailHub(hub, mailKit());
       cupHub(hub, cupKit());
-      return hub;
+      return arrange(hub, { h, cash: yen(career.state.cash), car: car() ? carName(car()) : '', hifi: () => act('hifi') });
     },
     school: () => schoolScreen(schoolKit()),
     schoolresult: r => schoolResult(r, schoolKit()),
@@ -696,6 +697,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
         tune: id => act('clubTune', id),
         listening: () => act('listening'),
       }),
+    uilook: () => lookScreen({ panel, button, h, sound, say, render }),
     damage: () => damageScreen({ panel, button, h, sound, say, render, id: car() }),
     rules: () => rulesScreen({ panel, button, h, sound, say, pop, render, focusNext: k => (lastFocus = k), house: act('house') }),
     kintsugi: () => kintsugiScreen({ ...{ h, panel, button, career, attempt, act, say, sound, render }, focusNext: k => (lastFocus = k) }),
@@ -953,114 +955,117 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
           : null,
         quickUpgrades(id, quick, asked),
         quickDowngrade(id),
-        PART_IDS.map(p => {
-          const now = career.level(id, p),
-            have = career.ownedLevel(id, p),
-            cost = career.partCost(id, p);
-          const pips = h(
-            'span',
-            {
-              class: 'cm-pips',
-              role: 'img',
-              'aria-label': `Level ${levelName(now)} of X${have > now ? `, level ${levelName(have)} in store` : ''}`,
-            },
-            [0, 1, 2, 3].map(i => h('i', { class: (i < now ? 'on' : i < have ? 'had' : '') + (i === TOP_LEVEL ? ' x' : '') })),
-          );
-          return row(
-            p,
-            p === open,
-            () => {
-              sel.part = p;
-              sel.level = null;
-              settle();
-              render();
-            },
-            PARTS[p].name,
-            (have > now ? PART_LEVELS[p][now] : cost == null ? 'Maxed' : yen(cost) + (have === TOP_LEVEL ? ' and a token' : '')) +
-              (p === pick1?.part ? ' · Best next' : ''),
-            pips,
-            () => {
-              const c = career.compare(id, p, at),
-                short = at > own && career.state.cash < cost,
-                proto = at > own && at === X_LEVEL, // the level that takes a token
-                lack = at === own + 1 ? career.partLack(id, p) : null;
-              return [
-                h('p', { text: PARTS[p].desc }),
-                h(
-                  'div',
-                  { class: 'cm-levels', role: 'group', 'aria-label': PARTS[p].name + ' levels' },
-                  PART_LEVELS[p].map((name, n) => {
-                    const b = button(
-                      [
-                        h('span', {}, n === X_LEVEL ? h('b', { class: 'cm-x', text: 'X' }) : null, name),
-                        h('small', {
-                          text:
-                            n === lv
-                              ? 'Fitted'
-                              : n <= own
-                                ? 'Yours'
-                                : n === own + 1
-                                  ? yen(cost) + (n === X_LEVEL ? ' and a token' : '')
-                                  : `After level ${n - 1}`,
-                        }),
-                      ],
-                      () => pick(n),
-                      { 'data-k': 'level' + n, 'aria-pressed': String(n === at), class: n === lv ? 'fitted' : '' },
-                    );
-                    // the pointer or the focus only shows a level; a press picks it
-                    b.addEventListener('focus', () => keys && show(n));
-                    b.addEventListener('blur', () => keys && b.isConnected && show(at));
-                    b.addEventListener('pointerenter', () => show(n));
-                    b.addEventListener('pointerleave', () => show(at));
-                    return b;
-                  }),
-                ),
-                statBars(c.before, c.after),
-                at === lv
-                  ? h('p', { class: 'cm-good', text: lv === X_LEVEL ? 'Fully upgraded.' : 'Fitted to this car.' })
-                  : h(
-                      'div',
-                      { class: 'cm-actions' },
-                      at <= own
-                        ? button(
-                            at < lv ? `Go back to ${at ? 'level ' + at : 'factory'}: free` : `Fit level ${levelName(at)}: free`,
-                            () => fitted(career.fitPart(id, p, at), `${PART_LEVELS[p][at]} fitted`),
-                            { class: 'cm-primary', 'data-k': 'fit' },
-                          )
-                        : button(
-                            at > own + 1
-                              ? `Level ${at - 1} first`
-                              : lack
-                                ? 'Token needed'
-                                : short
-                                  ? `${yen(cost - career.state.cash)} short`
-                                  : `Fit level ${levelName(at)}: ${yen(cost)}${proto ? ' and a token' : ''}`,
-                            () => {
-                              sel.level = { key: id + p, n: at };
-                              buy(
-                                PART_LEVELS[p][at] + (proto ? ', with one token' : ''),
-                                cost,
-                                () => fitted(career.buyPart(id, p), `${PART_LEVELS[p][at]} fitted`),
-                                {
-                                  key: 'fit',
-                                },
-                              );
-                            },
-                            {
-                              class: 'cm-primary',
-                              'data-k': 'fit',
-                              'aria-disabled': short || lack || at > own + 1 ? 'true' : null,
-                              why: at > own + 1 ? `Buy level ${at - 1} first` : lack || 'Not enough money',
-                            },
-                          ),
-                      h('span', { class: 'cm-pi' }, badge(c.piBefore), ' to ', badge(c.piAfter)),
-                    ),
-                proto ? tokenNote() : null,
-                own > lv || at < lv ? h('p', { class: 'cm-note', text: 'Parts you take off stay with this car.' }) : null,
-              ];
-            },
-          );
-        }),
+        equalizer(
+          h,
+          PART_IDS.map(p => {
+            const now = career.level(id, p),
+              have = career.ownedLevel(id, p),
+              cost = career.partCost(id, p);
+            const pips = h(
+              'span',
+              {
+                class: 'cm-pips',
+                role: 'img',
+                'aria-label': `Level ${levelName(now)} of X${have > now ? `, level ${levelName(have)} in store` : ''}`,
+              },
+              [0, 1, 2, 3].map(i => h('i', { class: (i < now ? 'on' : i < have ? 'had' : '') + (i === TOP_LEVEL ? ' x' : '') })),
+            );
+            return row(
+              p,
+              p === open,
+              () => {
+                sel.part = p;
+                sel.level = null;
+                settle();
+                render();
+              },
+              PARTS[p].name,
+              (have > now ? PART_LEVELS[p][now] : cost == null ? 'Maxed' : yen(cost) + (have === TOP_LEVEL ? ' and a token' : '')) +
+                (p === pick1?.part ? ' · Best next' : ''),
+              pips,
+              () => {
+                const c = career.compare(id, p, at),
+                  short = at > own && career.state.cash < cost,
+                  proto = at > own && at === X_LEVEL, // the level that takes a token
+                  lack = at === own + 1 ? career.partLack(id, p) : null;
+                return [
+                  h('p', { text: PARTS[p].desc }),
+                  h(
+                    'div',
+                    { class: 'cm-levels', role: 'group', 'aria-label': PARTS[p].name + ' levels' },
+                    PART_LEVELS[p].map((name, n) => {
+                      const b = button(
+                        [
+                          h('span', {}, n === X_LEVEL ? h('b', { class: 'cm-x', text: 'X' }) : null, name),
+                          h('small', {
+                            text:
+                              n === lv
+                                ? 'Fitted'
+                                : n <= own
+                                  ? 'Yours'
+                                  : n === own + 1
+                                    ? yen(cost) + (n === X_LEVEL ? ' and a token' : '')
+                                    : `After level ${n - 1}`,
+                          }),
+                        ],
+                        () => pick(n),
+                        { 'data-k': 'level' + n, 'aria-pressed': String(n === at), class: n === lv ? 'fitted' : '' },
+                      );
+                      // the pointer or the focus only shows a level; a press picks it
+                      b.addEventListener('focus', () => keys && show(n));
+                      b.addEventListener('blur', () => keys && b.isConnected && show(at));
+                      b.addEventListener('pointerenter', () => show(n));
+                      b.addEventListener('pointerleave', () => show(at));
+                      return b;
+                    }),
+                  ),
+                  statBars(c.before, c.after),
+                  at === lv
+                    ? h('p', { class: 'cm-good', text: lv === X_LEVEL ? 'Fully upgraded.' : 'Fitted to this car.' })
+                    : h(
+                        'div',
+                        { class: 'cm-actions' },
+                        at <= own
+                          ? button(
+                              at < lv ? `Go back to ${at ? 'level ' + at : 'factory'}: free` : `Fit level ${levelName(at)}: free`,
+                              () => fitted(career.fitPart(id, p, at), `${PART_LEVELS[p][at]} fitted`),
+                              { class: 'cm-primary', 'data-k': 'fit' },
+                            )
+                          : button(
+                              at > own + 1
+                                ? `Level ${at - 1} first`
+                                : lack
+                                  ? 'Token needed'
+                                  : short
+                                    ? `${yen(cost - career.state.cash)} short`
+                                    : `Fit level ${levelName(at)}: ${yen(cost)}${proto ? ' and a token' : ''}`,
+                              () => {
+                                sel.level = { key: id + p, n: at };
+                                buy(
+                                  PART_LEVELS[p][at] + (proto ? ', with one token' : ''),
+                                  cost,
+                                  () => fitted(career.buyPart(id, p), `${PART_LEVELS[p][at]} fitted`),
+                                  {
+                                    key: 'fit',
+                                  },
+                                );
+                              },
+                              {
+                                class: 'cm-primary',
+                                'data-k': 'fit',
+                                'aria-disabled': short || lack || at > own + 1 ? 'true' : null,
+                                why: at > own + 1 ? `Buy level ${at - 1} first` : lack || 'Not enough money',
+                              },
+                            ),
+                        h('span', { class: 'cm-pi' }, badge(c.piBefore), ' to ', badge(c.piAfter)),
+                      ),
+                  proto ? tokenNote() : null,
+                  own > lv || at < lv ? h('p', { class: 'cm-note', text: 'Parts you take off stay with this car.' }) : null,
+                ];
+              },
+            );
+          }),
+        ),
         swapRow(id, swap),
         guardRows(id, open),
       ];
@@ -2606,7 +2611,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     render: () => render(),
   });
 
-  root.dataset.look = 'city'; // the look of all these menus: styles/city.css
+  wearLook(root); // the look of all these menus and of the HUD, the player's choice (js/uilook.js)
   let shown = ''; // the screen on show: drawn again, it does not slide in again
 
   // ------------------------------------------------------------ open, close, focus
@@ -2768,6 +2773,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       rules: 'rules',
       keys: 'keys',
       damage: 'damage',
+      uilook: 'uilook',
       club: 'club',
       styles: 'styles',
       event: 'start',

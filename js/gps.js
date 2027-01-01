@@ -15,6 +15,8 @@ import { spread, DOT } from './pins.js';
 const SVGNS = 'http://www.w3.org/2000/svg';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const FONT = "DotGothic16, 'MS Gothic', monospace";
+/** The full map's lettering follows the look of the menus (js/uilook.js) */
+const lettering = px => (document.body.dataset.menus === 'sleeve' ? `700 ${px}px 'Zen Kaku Gothic New', sans-serif` : `${px}px ${FONT}`);
 /** Road id of a thing on the map (events, shops, traps, the player) */
 const roadOf = x => x.road || RING[x.di];
 const COL = {
@@ -1563,7 +1565,7 @@ export function createGps(kit) {
       });
       const labels = [];
       const label = (text, x, y, px, col, tries = [[0, 0]]) => {
-        g.font = `${px}px ${FONT}`;
+        g.font = lettering(px);
         const tw = g.measureText(text).width + 6,
           th = px + 4;
         for (const [ox, oy] of tries) {

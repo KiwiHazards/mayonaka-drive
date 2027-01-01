@@ -225,7 +225,8 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 | js/slips.js | Pink slips: who offers, what may be staked, the race (an event made on the fly, `ev.slip`), quitting. `camp.slips`, `offer(rivalId)`, `start(rivalId, carId)`. Cars move only in career.js `settle` |
 | js/career.js | Pure data and money: cars, parts, `specOf`, events, rivals, traps, shops, `Career` (state, prices, medals) |
 | js/menu.js, campaign.css | Campaign screens and HUD, keyboard focus. `SCREENS`, `mapScreen`, `drawMap`, `hud` |
-| styles/city.css | The one look of the campaign's menus, Living city, over campaign.css (`data-look="city"` set in menu.js) |
+| styles/city.css | The first look of the campaign's menus, Living city, over campaign.css (`data-look="city"` set in menu.js) |
+| js/uilook.js, styles/sleeve.css, styles/deck.css | The looks to choose from (Settings, Menu look; kept in the browser): `LOOKS` mix (sleeve menus, stereo on the road), sleeve, deck, city (the first one, styles/city.css). `data-look` on the menus, `data-menus` and `data-road` on the page. `arrange` the pause menu, `equalizer` the parts, `createSpeedo` the speed (`D.speedo`). tools/page/uilook.js takes the pictures |
 | js/title.js | The start screen's picture: the player's car drives itself, `SPOTS` and `SHOTS`. `S.show` is true meanwhile |
 | js/aside.js | The pieces of the HUD step out of each other's way, six times a second: `ORDER` (who keeps its place), `NARROW` (who only goes up and down), `place` (pure, Node). Messages over a menu go beside the panel or into its head |
 | js/pins.js | The pins of the full map spread out: `spread` (pure, Node), with a rank for each pin; what finds no room becomes a dot or waits until the map is nearer |
@@ -471,6 +472,7 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 | js/clubtunes.js | The six house songs, `mode: 'house'`, played by `playHouse` in js/music.js. `acid` is a line of sixteen steps |
 
 ## Things that bite
+- `data-look` on the menus is no longer always `city`: a rule meant for every look says `.cm[data-look]`. The road's look is `body.camp[data-road]`, which casual mode never has. A new screen must be looked at in sleeve and deck.
 - `camp.house` is the house rules, `camp.club` is house mode.
 - A station with `club: true` is on the dial only when `radio.heard(station)` says so: ask it wherever stations are listed. A list may be empty for a save that has not opened house mode.
 - Casual mode draws with `pipe.fin`, house mode with `pipe.house`: one text, one set of values, another define. Anything for house mode in that shader goes behind `#ifdef HOUSE`.

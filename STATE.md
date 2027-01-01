@@ -16,6 +16,10 @@ Newest part: lessons and How to play, a clean screen while driving, the race map
 
 
 
+#### Menu looks (1 January 2027)
+Settings, Menu look: Mixed (what everybody starts with), Record sleeve, Car stereo, and Living city, which is the look from before. Kept on the device. Mixed has the sleeve's menus and the stereo's speed on the road. One typeface per look. A bought gauge cluster stays as it is, casual mode never has any of it.
+Looked at as pictures: fourteen screens at 1280 x 720, the main ones at 390 x 844 and 844 x 390; `check.sh quick` passes. Shipped before the long checks, at the owner's word. Not run yet: `page/overlap.js` for the new looks (menus, cards, hud at four sizes), keys and saves, dealer, quick, touch, casual against an older build. The workshop, police garage, paint shop, meet and bar have not been looked at in the new looks.
+
 #### House mode (1 January 2027)
 Opens with medals in ten different events (`NEED` in js/club.js); a save that has them already is told once in free roam. Settings, House mode. Off until somebody wants it. It brings:
 - Two stations, Basement Mirai (82.3, deep house) and Warehouse 88 (88.4, piano and acid), with three songs each. They are not on the dial before. While the mode is on, races and menus play house too, unless race music is off.
