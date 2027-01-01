@@ -369,8 +369,7 @@ if ('PART' === 'hud') {
       } catch {}
       // nothing of one situation stays for the next
       $('now').classList.remove('on');
-      document.body.classList.remove('t-slide');
-      for (const e of document.querySelectorAll('#policeradio, .hud-slide, #chasecard')) e.hidden = true;
+      for (const e of document.querySelectorAll('#policeradio, #chasecard')) e.hidden = true;
       const map = document.querySelector('.hud-map');
       if (map) map.dataset.size = 'near';
     };
@@ -457,17 +456,7 @@ if ('PART' === 'hud') {
   const fight = { gap: -240, name: 'Ryuji Kanzaki', won: null };
   await scene('battle', () => show({ ...nitro, battle: fight }));
   await scene('battle-over', () => (show({ ...nitro, battle: { ...fight, won: true, cash: 1250000, fans: 4500, line: 'That is the first time anybody has seen the back of me from there. Good.' } }), pops()));
-  // the slide gauge and Gen
-  await scene('slide', () => {
-    document.body.classList.add('t-slide');
-    for (let i = 0; i < 40; i++) step(1 / 60, { up: true, left: true, hand: true });
-    show({ ...skill, ...nitro });
-    document.querySelector('.hud-slide').hidden = false;
-  });
-  await scene('slide-prompt', () => (show({ goal, ...nitro, prompt: { key: 'Enter', text: 'Night Owl Tuning, Shimbashi' } }), (document.querySelector('.hud-slide').hidden = false)), () => {
-    document.querySelector('.hud-slide').hidden = true;
-    document.body.classList.remove('t-slide');
-  });
+  // Gen
   await scene('gen', () => {
     show({ ...skill, ...nitro, ride: { min: 12, line: 'You brake with the wheel still turned. I will soften the front and see what you do about it.' } });
   }, () => (document.querySelector('.hud-gen').hidden = true));

@@ -1,4 +1,4 @@
-// The mechanic's bench: fine setup screen and the slide gauge.
+// The mechanic's bench: fine setup screen and the line while Gen rides along.
 import { Body } from './drive.js';
 import { GROUPS, SLIDERS, SLIDER, PRESETS, preset, range, clean } from './setup.js';
 import { AIMS, NIGHT, read as readNight, picture, suggest, work, fitting } from './gen.js';
@@ -737,45 +737,6 @@ export function createRide({ h }) {
         line.hidden = !v;
       });
       set('calm', !x.line && now > until, v => el.classList.toggle('calm', v));
-    },
-  };
-}
-
-export function createSlideGauge({ h }) {
-  const FULL = 60; // degrees at the right-hand end of the scale
-  const bar = name => {
-    const fill = h('i');
-    return [h('div', { class: 'tn-meter' }, h('span', { text: name }), h('b', {}, fill)), fill];
-  };
-  const deg = h('strong'),
-    band = h('u'),
-    needle = h('i'),
-    [lock, lockFill] = bar('Lock'),
-    [front, frontFill] = bar('Front'),
-    [rear, rearFill] = bar('Rear');
-  const el = h(
-    'div',
-    { class: 'hud-slide', hidden: true, 'aria-hidden': 'true' },
-    h('div', { class: 'tn-angle' }, deg, h('div', { class: 'tn-scale' }, band, needle)),
-    h('div', { class: 'tn-meters' }, lock, front, rear),
-  );
-  const seen = {};
-  const set = (key, v, write) => seen[key] !== v && write((seen[key] = v));
-  const pc = v => Math.round(Math.max(0, Math.min(1, v)) * 100) + '%';
-  return {
-    el,
-    update(x) {
-      set('on', !!x, on => (el.hidden = !on));
-      if (!x) return;
-      set('deg', x.deg, v => (deg.textContent = v + '°'));
-      set('at', pc(x.deg / FULL), v => (needle.style.left = v));
-      set('lo', pc(x.lo / FULL), v => (band.style.left = v));
-      set('wide', pc((x.hi - x.lo) / FULL), v => (band.style.width = v));
-      set('in', x.deg >= x.lo && x.deg <= x.hi, v => el.classList.toggle('tn-in', v));
-      set('lock', pc(x.left), v => (lockFill.style.width = v));
-      set('out', x.left < 0.12, v => lock.classList.toggle('tn-hot', v));
-      set('f', pc(x.front), v => (frontFill.style.width = v));
-      set('r', pc(x.rear), v => (rearFill.style.width = v));
     },
   };
 }

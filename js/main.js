@@ -32,6 +32,7 @@ import { createThumbs } from './thumbs.js';
 import { status, showStart } from './intro.js';
 import { createTitle } from './title.js';
 import { createMenu } from './menu.js';
+import { update } from './update.js';
 import { createGauges } from './gauges.js';
 import { createGuide } from './guide.js';
 import { createCockpit } from './cockpit.js';
@@ -1200,6 +1201,7 @@ function makeCampaign(saved) {
           if (!camp.mail.start(id)) camp.roam();
         }),
       saveNow: () => camp.save(),
+      busy,
       cupOn: () => (camp.cup.on ? { live: camp.cup.live } : null),
       cupHarm: () => camp.damageMode === 'full', // does damage stay on the car of a cup?
       cupBusy: () => (camp.slips.on ? 'Finish the pink slip race first' : camp.battle.on ? 'Finish the battle first' : null),
@@ -1937,6 +1939,10 @@ function ui(now) {
         : camp.school.dress(camp.tdrive.dress(camp.jump.dress(camp.hud()))),
     );
     document.body.classList.toggle('menu', menu.isOpen);
+    if (update.found && !ui.told && camp.idle && !busy()) {
+      ui.told = true; // once; the button is in the pause menu
+      menu.pop('Update available. Open the menu to reload', 'good', 6000);
+    }
   }
   const e = (ui.e ||= $('eq').getContext('2d')),
     b = (ui.b ||= new Uint8Array(128));
@@ -2407,6 +2413,7 @@ addEventListener('intro-go', () => {
 });
 addEventListener('intro-cut', startCampaign);
 addEventListener('intro-over', () => menu.isOpen && menu.focus());
+addEventListener('update-news', () => menu?.screen === 'hub' && menu.refresh());
 async function boot(data) {
   bar(0.1, 'Warming up');
   await tick();

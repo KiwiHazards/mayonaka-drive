@@ -8,7 +8,7 @@ Start with STATE.md (what is true now) and HANDOFF.md (what to do next). Update 
 - Mood: Kingo Hamada's "Midnight Cruisin'", 1980s city pop, jazz bars, sodium lamps, neon on wet asphalt. Premium HD pixel art in full 3D: strong silhouettes, layered light, no flat empty walls.
 - Invent every brand, car, person and song. Real Tokyo place names are fine. Correct, natural Japanese only.
 - UI copy: plain, short, sentence case, English with small Japanese accents, no em dashes. Never name an AI model or tool in game files.
-- No network calls (but one, asked for by the owner: js/sync.js, on the website only, off until they set it up), bundling or minifying. The page runs in a sandbox: refer to its own files by relative path.
+- No network calls (but two, asked for by the owner, on the website only: js/sync.js, off until they set it up, and js/update.js, which asks the site itself whether a newer build is online), bundling or minifying. The page runs in a sandbox: refer to its own files by relative path.
 - New Japanese characters must be added to the `jp` string in `boot()` in js/main.js, or signs may draw before the font has them.
 - Format after editing: `npx prettier@3 --write "js/**/*.js" "*.css"`. Statement per line keeps reads, edits and merges cheap.
 
@@ -199,6 +199,7 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/page/fuel.js PART=shots\|fill\|roof\|sound ONLY=tower+pier SHOTS=road+in RAINY=0\|1\|2` | Stills of the stations (`road side in front far back up`), dry, in rain or both; `fill`: filled up, the can, what was paid, what the pump is told; `roof`: each station with and without its shelter (`RAINY=1` rain, `2` snow); `sound`: the pump as a sound file, beside an engine at idle. Give all four arguments. In rain not more than four stations a run |
 | `tools/club.mjs`, `tools/page/club.js PART=shots\|screen\|rules\|drive\|flash\|cost ONLY=all` | House mode. Node: when it opens, switches, broken saves, its stations shut and open (exits with 1). In the game: stills as always, vivid, nitro soft and full; its page by the buttons and what races play (also with `TOUCH=1` at both phone sizes); the same drive with it `ONLY=off` and `ONLY=on`; how much the picture flashes (`ONLY=full`). Give both arguments |
 | `tools/page/radio.js PART=sound SONGS=Acid` | Now also: one tune alone as a sound file, by a word of its name, or `old` for the first six |
+| `tools/update.mjs [OUT] [start\|menu]` | "Update available": rules (Node), then a copy of the game on a server that lets files be kept for ten minutes, as the website does: a release, the button on the start screen and in the menu, the new files really running (exits with 1) |
 | `tools/sheet.py`, `tools/diff.py` | Contact sheet, image difference |
 
 A headless browser renders at about 1 fps, so fades and countdowns take many real seconds: wait for state, never for time, or step the campaign by hand with `camp().update(1/60)`. `?dev` in the URL turns the loop off. It cannot judge real frame rate, sound or handling feel: say so instead of guessing.
@@ -231,7 +232,7 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 | js/title.js | The start screen's picture: the player's car drives itself, `SPOTS` and `SHOTS`. `S.show` is true meanwhile |
 | js/aside.js | The pieces of the HUD step out of each other's way, six times a second: `ORDER` (who keeps its place), `NARROW` (who only goes up and down), `place` (pure, Node). Messages over a menu go beside the panel or into its head |
 | js/pins.js | The pins of the full map spread out: `spread` (pure, Node), with a rank for each pin; what finds no room becomes a dot or waits until the map is nearer |
-| js/setup.js, js/drift.js, js/tuner.js, tuner.css | Car setup (data and limits), what the mechanic reads from your driving and the slide gauge's data, the setup screen |
+| js/setup.js, js/drift.js, js/tuner.js, tuner.css | Car setup (data and limits), what the mechanic reads from your driving, the setup screen |
 | js/gen.js | Gen for a night: what he notes while you drive, what he says about it, the search for a setup (`work`) and for parts (`fitting`), all as generators run a few ms a frame. Saved as `state.gen`, only once hired. Screens and the road line: js/tuner.js. `LAP`'s bends are a copy of the loop's: tools/gen.mjs checks them |
 | js/workshop.js, js/workshop/room.js | The garage screens' place: Night Owl Tuning, its lamps, mirror floor, a camera view for each screen (`focus(what, level)`, called by menu.js `preview`) and the stand that shows a part. The dealer still stands on the street |
 | js/parts3d.js, js/parts3d/*.js | `piece(part, level)`: the 36 parts as models for the stand, built when first asked for. Names of the levels: `PART_LEVELS` in career.js |
@@ -298,6 +299,7 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 | js/phone.js | Phones: a quick second tap or two thumbs never zoom the page (the tap still counts as a click), and the screen stays on while driving |
 | js/drag.js, js/leap.js | Drag races (start, gear changes, the rival's settled race) and the bridge jump (flight, ramps, the gap). `Campaign.fast` holds the one being driven |
 | js/thumbs.js | Touch controls the player may change, read in `Campaign.read`: automatic gas, tilt steering, button size, see-through, hand. Rows in Settings |
+| js/update.js | The website version only: "Update available". `createUpdate(kit)` (pure, Node): `check`, `load` (fetches every file anew, then reloads); `update`, the one the game uses; the event `update-news` |
 | sw.js | The website version only: a copy for playing offline, network first. Started by js/phone.js, never in the artifact |
 | js/rewind.js, rewind.css | Rewind. `Tape` (a ring of frames, `Reel` writes and reads one list; knows nothing of the game), `world` (everything that goes back), `Rewind` (`camp.rewind`: when allowed, ten frames a second, chance numbers, the button) |
 | js/radio.js | Stations, settings, what plays next (no DOM): `CASUAL_RADIO`, `STATIONS`, `createRadio` |
