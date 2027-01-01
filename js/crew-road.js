@@ -179,10 +179,11 @@ export function createRoad(E, camp, rise) {
       b = camp.body,
       back = m.road === camp.road ? (b.s - m.s) * face() : m.gap;
     if (back < 85 && m.gap < 130 && !(n.w > 5 && back > 30 && abs(m.along()) < 4)) return true;
-    if ((n.tries = (n.tries || 0) + 1) > 4) return false;
+    if (n.tries > 3) return false;
     const lat = lane(true),
       s = spot(-46, -4, lat);
-    if (s === null) return m.gap < 260;
+    if (s === null) return m.gap < 260; // no room this moment: the next one
+    n.tries = (n.tries || 0) + 1;
     enter(m, s, lat, b.speed + 6);
     return true;
   }
@@ -410,7 +411,7 @@ export function createRoad(E, camp, rise) {
         m.order.dir = d;
         m.order.lat = clamp((close?.road === m.road ? close.lat : way) + Math.sin(n.t * 1.7) * 1.3, -5.8, 5.8);
         m.order.top = clamp(b.speed * 0.3, 5.5, 13);
-        Object.assign(n.tail, { road: m.road, s: m.s, lat: m.lat, dir: sg(m.along() || d), v: abs(m.along()) });
+        Object.assign((n.tail ||= {}), { road: m.road, s: m.s, lat: m.lat, dir: sg(m.along() || d), v: abs(m.along()) });
         if ((n.t += dt) > n.long || camp.police.state !== 'chase') {
           n.phase = 2;
           n.w = 0;
@@ -566,6 +567,7 @@ export function createRoad(E, camp, rise) {
       k = max(0, 0.45 - 0.1125 * (C.loyalty(state(), id) - 1)); // what is left of it: at full loyalty nothing
     for (const p of PARTS) h[p] *= k;
     h.heat *= k;
+    h.fire = h.blaze = h.lit = 0; // a fire under the bonnet is out
     h.out = health({ ...h, out: false }) <= 0;
     settle(h);
     const b = camp.body;

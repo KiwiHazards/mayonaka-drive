@@ -104,7 +104,7 @@ for (const part of parts) {
       const T = run(75, t => {
         pilotAt(0.8);
         const n = road.now;
-        if (!n) return true;
+        if (!n) return (where ||= `${C.road} ${b.s.toFixed(0)} ${b.lat.toFixed(1)}${C.ramps.on ? ' on a slip road' : ''}`, true);
         if (n.phase && !first) first = t;
         if (n.wake > 0.5) ((wake += dt), (most = Math.max(most, C.draft)));
         if (Math.abs(n.m.lat) > n.m.half() + 0.1 && slip.hold(n.m, n.m.road) === undefined) (out1++, (where = `${n.m.road} ${n.m.s.toFixed(0)} ${n.m.lat.toFixed(1)}`));
@@ -202,6 +202,7 @@ for (const part of parts) {
       Object.assign(st.rise.crew.in.saeko, { st: loyal > 1 ? 3 : 0, km: loyal > 1 ? 60 : 0 });
       put(di, 500, 14);
       pieces.forEach(p => (C.harm[p] = 0.5));
+      C.harm.fire = 0.5; // and it burns
       run(0.1);
       road.call('saeko');
       const T = run(40, () => {
@@ -209,7 +210,7 @@ for (const part of parts) {
         return road.now?.phase;
       });
       const after = Math.max(...pieces.map(p => C.harm[p]));
-      say(road.now?.phase && after < 0.3 && (loyal < 5 || after < 0.01), `fixer at loyalty ${loyal}: mended after ${T.toFixed(1)} s, worst part 0.50 to ${after.toFixed(2)}`);
+      say(road.now?.phase && after < 0.3 && (loyal < 5 || after < 0.01) && !C.harm.fire, `fixer at loyalty ${loyal}: mended after ${T.toFixed(1)} s, worst of ${pieces.length} parts 0.50 to ${after.toFixed(2)}, no fire`);
       run(14, () => (pilotAt(0.6), !road.now));
       say(left(), 'she is gone');
       road.call('saeko');

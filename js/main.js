@@ -2210,7 +2210,18 @@ function bind() {
       e.key === 'Escape' || e.key === 'Tab'
         ? e.key
         : keys.actionOf(keys.codeOf(e), S.camp ? 'camp' : 'casual') || (e.key.length === 1 ? e.key.toLowerCase() : e.key),
-    CK = { hand: 'hand', nos: 'nos', up: 'up', down: 'down', clutch: 'clutch', fine: 'fine', tool: 'tool', rew: 'rew', jump: 'jump', crew: 'crew' },
+    CK = {
+      hand: 'hand',
+      nos: 'nos',
+      up: 'up',
+      down: 'down',
+      clutch: 'clutch',
+      fine: 'fine',
+      tool: 'tool',
+      rew: 'rew',
+      jump: 'jump',
+      crew: 'crew',
+    },
     CT = {
       go: () => camp.action(),
       recover: () => {

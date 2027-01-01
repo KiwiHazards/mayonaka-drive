@@ -18,7 +18,7 @@ export const MOVES = {
     top: 150,
     what: 'Tells you of patrols, speed traps and road blocks ahead.',
   },
-  blocker: { name: 'Blocker', jp: '足止め', wait: 200, long: 11, top: 16, what: 'Drops in behind you in a chase and holds the police up.' },
+  blocker: { name: 'Blocker', jp: '足止め', wait: 300, long: 9, top: 16, what: 'Drops in behind you in a chase and holds the police up.' },
   tow: { name: 'Tow', jp: '先導', wait: 140, long: 26, top: 38, what: 'Pulls ahead of you. Sit in the slipstream: more speed, and nitro.' },
   scout: { name: 'Scout', jp: '聞き込み', wait: 300, long: 240, top: 420, what: 'Marks the nearest hidden car, part or lucky cat.' },
   fixer: { name: 'Fixer', jp: '応急修理', wait: 0, long: 60, top: 60, what: 'Comes alongside once a night and mends your car.' },
