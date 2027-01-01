@@ -1,46 +1,38 @@
-// The pins on the full map, so that none lies on another (pure, Node too: tools/aside.mjs). The ones that matter most keep their place;
-// the others move a little aside, with a thin line to where they belong. Where a crowd leaves no room a medal already won becomes a dot,
-// and what still does not fit waits until the map is nearer.
+// The pins on the full map (pure, Node too: tools/aside.mjs). A pin always stands exactly where its place is. Where several would lie on one
+// another the most important one stands for all of them and says how many they are; they come apart as the map is brought nearer.
 
-export const DOT = 14; // pixels: what is locked, speed traps, and pins that had to give way
+export const DOT = 14; // pixels: what is locked, speed traps and zones
 
 /**
- * pins: [{x, y, rank, dot}], rank 0 the most important (0 and 1 always stay). size: of a whole pin. box: {w, h}. blocked: [[l, t, r, b]].
- * Returns for each of them {x, y, dot, off}: where it goes, whether it is a dot, and whether it is left out
+ * pins: [{x, y, rank, dot}], rank 0 the most important. size: of a whole pin. box: {w, h}.
+ * Returns for each of them {x, y, dot, off, n, host}: whether it is left out, how many a pin stands for (itself too), and for one that is
+ * left out the pin that stands for it (-1: it lies off this part of the map, or is a dot with no room)
  */
-export function spread(pins, size, box, blocked = []) {
-  const out = pins.map(p => ({ x: p.x, y: p.y, dot: !!p.dot, off: true })),
-    placed = blocked.map(([l, t, r, b]) => ({ x: (l + r) / 2, y: (t + b) / 2, w: (r - l) / 2, h: (b - t) / 2 })),
+export function gather(pins, size, box) {
+  const out = pins.map(p => ({ x: p.x, y: p.y, dot: !!p.dot, off: true, n: 0, host: -1 })),
     order = pins.map((_, i) => i).sort((a, b) => pins[a].rank - pins[b].rank || a - b),
-    find = (p, s) => {
-      const half = s / 2 + 1,
-        free = (x, y) =>
-          x >= half + 1 &&
-          y >= half + 1 &&
-          x <= box.w - half - 1 &&
-          y <= box.h - half - 1 &&
-          !placed.some(q => Math.abs(q.x - x) < q.w + half && Math.abs(q.y - y) < q.h + half);
-      if (free(p.x, p.y)) return [p.x, p.y];
-      for (let r = s * 0.35; r <= size * 1.9; r += s * 0.35)
-        for (let i = 0; i < 16; i++) {
-          const a = (i * Math.PI) / 8,
-            x = p.x + Math.cos(a) * r,
-            y = p.y + Math.sin(a) * r;
-          if (free(x, y)) return [x, y];
-        }
-      return null;
-    };
+    hosts = [];
   for (const i of order) {
     const p = pins[i],
-      o = out[i];
+      o = out[i],
+      half = (o.dot ? DOT : size) / 2;
     if (p.x < 4 || p.y < 4 || p.x > box.w - 4 || p.y > box.h - 4) continue; // off this part of the map
-    let at = find(p, o.dot ? DOT : size);
-    if (!at && !o.dot && p.rank > 1) ((o.dot = true), (at = find(p, DOT)));
-    if (!at && p.rank > 1) continue;
-    [o.x, o.y] = at || [p.x, p.y];
-    o.off = false;
-    const half = (o.dot ? DOT : size) / 2 + 1;
-    placed.push({ x: o.x, y: o.y, w: half, h: half });
+    let host = -1,
+      least = Infinity;
+    for (const k of hosts) {
+      const q = out[k],
+        gap = half + (q.dot ? DOT : size) / 2,
+        d = Math.max(Math.abs(q.x - p.x), Math.abs(q.y - p.y));
+      if (d < gap && d < least) ((least = d), (host = k));
+    }
+    if (host < 0) {
+      o.off = false;
+      o.n = 1;
+      hosts.push(i);
+    } else if (!o.dot) {
+      o.host = host;
+      out[host].n++;
+    }
   }
   return out;
 }
