@@ -1560,7 +1560,7 @@ export class Campaign {
   }
   /** A blow to your own car. ahead, right: where, as in js/harm.js */
   hurt(v, ahead, right) {
-    if (this.damageMode === 'off') return;
+    if (this.damageMode === 'off' || this.flow.on) return; // flow state: somebody else drove it there
     const h = this.harm,
       was = health(h),
       { hit, agains, winds } = h;
@@ -2378,7 +2378,6 @@ export class Campaign {
     };
   }
   hud() {
-    const slide = this.log.hud(this.body);
     const S = this.E.S,
       b = this.body,
       c = this.career.state,
@@ -2401,7 +2400,6 @@ export class Campaign {
       run = this.mode === 'grid' || this.mode === 'run' || this.mode === 'done',
       job = (run && this.job?.hud()) || null;
     return {
-      slide,
       ghost: this.ghost.label,
       train: (this.mode === 'grid' || this.mode === 'run') && this.train ? this.train.hud() : null,
       ride: this.ride?.hud(this) || null,

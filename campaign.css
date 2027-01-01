@@ -1939,9 +1939,6 @@
 
 /* ---- a phone while driving: nothing in the middle of the road. Skill points and messages are plain bright text at the right, under the speed */
 @media (hover: none) {
-  body:not(.t-slide) .cm .hud-slide {
-    display: none;
-  }
   body:not(.menu) .cm {
     --side: 138px;
   }
@@ -2304,7 +2301,6 @@
     .hud-map,
     .hud-nitro,
     .hud-tool,
-    .hud-slide,
     .hud-law,
     .hud-harm,
     .hud-prompt,

@@ -2,6 +2,14 @@
 
 Last updated 1 January 2027.
 
+## Standing rule: merge straight into `main`
+The owner's word, 1 January 2027: "yes for all things in this project just merge em straight away". It holds for every agent and session.
+- Finished work goes into `main` at once. Do not ask first and do not leave it on a branch.
+- Ship first, long checks after (the owner, the same day: "can't we just skip checks n ship"). Before the push only what takes seconds: `node tools/preload.mjs` and a syntax check of the files you changed, because one typo stops the whole website from loading. The browser tests run after the push and do not hold it up. If one finds a fault, mend it and push again, and tell the owner.
+- This file says what is new, and what had not been checked yet when it went out. Half-done work stays on its branch.
+- Before that: `git fetch origin main`, merge it into your branch, settle conflicts so that both sides' work stays. Then `git push origin HEAD:main`. Never force-push `main`. If somebody was quicker, fetch and merge again.
+- `main` is the live website, a minute or two after the push. Every push shows players "Update available", so push whole pieces of work, not every small commit.
+
 Repository: https://github.com/KiwiHazards/mayonaka-drive (public), default branch `main`.
 
 ## Live
@@ -15,6 +23,28 @@ Two artifacts are called "Mayonaka drive: Tokyo", one in each of the owner's acc
 Newest part: lessons and How to play, a clean screen while driving, the race map, reversing, hitboxes and walls. Drifting is new too: the handbrake turns the car for as long as it is held (90s and 180s), slides hold at 25 to 50 degrees and swing over, all in `swing` and `loosen` in js/drive.js, checked by `tools/slides.mjs`. While no slide is on, the physics are bit for bit what they were. Its feel has not been judged by hand. Before that: start-up screens (HZRDS Studios, Chameleon Camps, autosave notice, start screen), save account, autosave icon, FPS counter. Start-up smoothness and its sounds have not been judged on real hardware.
 
 
+
+#### "Update available" (1 January 2027)
+Asked for by the owner. The website notices when a newer build is online (js/update.js) and says "Update available. Reload to see changes": a button on the start screen and in the pause menu, and one message on the road. Not in the pause menu while an event, battle, stake, chase or borrowed car would be lost. The campaign is saved first.
+- GitHub Pages stamps all files anew with each release, so the page's own `Last-Modified` is enough: no version number to keep. A push that changes only notes shows it too.
+- It asks 4 s after loading, every 5 minutes, and when the page is looked at again. Only the headers of index.html, from the game's own address.
+- Browsers keep the files for ten minutes, so the button first fetches every file anew, then loads the page. Without a connection it says so and nothing changes.
+- Never in the artifact, in `?dev` or on a local server (`?updates` switches it on there). Checked with `tools/update.mjs`.
+- Who has the page open from before this release sees nothing until they have loaded it once by hand.
+
+#### No drift gauge any more (1 January 2027)
+At the owner's word the panel that came up while sliding (angle, target band, Lock, Front and Rear bars) is gone, with its switch under Touch controls on phones. Driving, drift points and what the mechanic reads from your driving (js/drift.js) are as they were.
+
+#### House campaign and flow state (1 January 2027, shipped before it was checked)
+House mode is now a campaign: a club of six floors (B2 to the roof), three nights on each. A night is a set of 80 to 130 seconds in free roam: driving fills the dance floor, each floor likes something else, one to three stars. Rules: js/clubnights.js, on the road: js/gig.js.
+- **To win:** 18 records (24 with the six that come with the door), four more stations (Alley Two-Step 79.1, Mirrorball FM 81.2, Slow Tide 83.5, Platform Zero 85.8), 13 colours, 7 light shows for nitro, with a soft light on the road that matches.
+- **One key** (`;`, or Colours on the deck): a tap for the next colour, held for the next light show.
+- **Menu:** the building with its floors, the crate of records, the lights, how a night ended, a sign in the pause menu.
+- **Flow state** (`'`, gamepad 15, a touch on the meter): chain moves fill it, then an automatic driver for 12 to 18 seconds with nitro that does not run out. It does no damage to your car.
+
+Seen: the menu at 1280 x 720, colours and shows downtown in stills. `tools/radio.mjs` and `tools/club.mjs` passed before the merge. Songs -14.5 to -17.2 dB, no clipping.
+**Known:** flow state still hits something about once in two or three goes on the ring and bay (9 in 22), some of them hard and head-on; the hand-over can take 6.7 s.
+**Not checked:** the whole put together in the game; flashing of the new shows and of flow (Ripples first); a night played to its end, and its targets; menu, meter and colour chip on a phone; far roads and the pass in flow state; `tools/physics.mjs`, `tools/band.mjs` (its `NAMES` need `sub vox saw strings whistle hiss filt space`), `tools/page/club.js PART=screen` (old button names). Nobody has listened to the songs.
 
 #### House mode (1 January 2027)
 Opens with medals in ten different events (`NEED` in js/club.js); a save that has them already is told once in free roam. Settings, House mode. Off until somebody wants it. It brings:
@@ -1905,7 +1935,7 @@ There is no cloud copy of saves there: they stay on the device, and the home scr
 
 ## On a phone
 js/phone.js: a quick double tap or two thumbs never zoom the page, and the screen stays on while driving. A tap on the minimap makes it large, the next opens the full map (K still goes near, wide, off). In the campaign a thumb can slide from button to button, and from the gas on to drift or nitro with the gas still held; held buttons light up. The saving icon stands beside the menu button, controls on the map and at the mechanic are 44 px. Checked with `tools/touch.mjs` upright and on its side, casual 0.0. Not checked on a real iPhone.
-Settings, Touch controls (js/thumbs.js, phones only, campaign only, kept in localStorage `mayonaka.touch`, all off at first): automatic gas (braked to a stop in free roam the car waits for a tap on the gas), steering by tilting, button size, see-through, left hand, drift gauge (hidden on phones unless switched on here). Tilt was checked with made-up readings only (`tools/thumbs.mjs`, `tools/page/tilt.js`): feel, an iPhone's permission window and whether the artifact may read the sensor are open. When it may not, the option says so and stays off.
+Settings, Touch controls (js/thumbs.js, phones only, campaign only, kept in localStorage `mayonaka.touch`, all off at first): automatic gas (braked to a stop in free roam the car waits for a tap on the gas), steering by tilting, button size, see-through, left hand. Tilt was checked with made-up readings only (`tools/thumbs.mjs`, `tools/page/tilt.js`): feel, an iPhone's permission window and whether the artifact may read the sensor are open. When it may not, the option says so and stays off.
 Skill points and messages on a phone are plain bright text at the right under the speed, never in the middle (end of campaign.css); inside menus messages are as before.
 Loading: index.html lists every module (`tools/preload.mjs write` after adding a file), about 13% sooner on a simulated 120 ms connection. The website keeps a copy for playing offline (sw.js, network first); menu styles never opened online are missing there.
 
@@ -2073,7 +2103,7 @@ Billboards flashed because their pictures lay 2 cm over their backing, finer tha
 1. All source reformatted with Prettier. No behaviour change: see Checks.
 2. Plug-in points for the next features. The "Coming soon" setup screen is gone: the drift tuner is behind it now.
    - campaign.js: `this.log = new DriftLog()`, stepped every physics step, `take()` feeds skill feats, `hud()` returns `slide`; inputs `clutch` (F, gamepad X) and `fine` (Z) feed the clutch kick and fine control
-   - menu.js: `createTuner(kit)` for the setup screen, `createSlideGauge` in the HUD
+   - menu.js: `createTuner(kit)` for the setup screen
 
 3. The tasks below, merged from `claude/modest-cannon-52gq4z`.
 
