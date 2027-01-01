@@ -290,3 +290,5 @@ Grep for the file or the feature. New files go at the end.
 | js/home/{shell,things,trophies,floor,paint,photo}.js | Vaults, walls and lamps; the twenty things; the wall of what you won; the floor's shader with its mirror; everything painted; a picture of one object for a card |
 | js/rep.js, js/rep-lines.js, js/rep-ui.js, rep.css | Your name: four ways to be known, ranks, invitations, fame (pure, Node); what rivals say; the screen and the road |
 | js/again.js, js/again-ui.js, again.css | Another night, the story again with all you own (pure, Node); beginning, the copy of the save, its screen |
+| js/fanclub.js, js/fanclub-ui.js, js/fanhouse.js, js/fanclub/room.js, fanclub.css | Fan club: rules and data; road and page; the live house in 3D (`camp.live`) |
+| js/luck.js, js/luck-ui.js, js/luck/{make,room,machines,figures}.js, luck.css | Fukubiki Hall: tickets, odds and save; `camp.luck` and the page; the room, its machines and the 24 figures |

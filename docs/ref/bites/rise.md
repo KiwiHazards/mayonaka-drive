@@ -44,3 +44,5 @@
 - A new saved field needs nothing for another night: `begin` writes only `state.rise.again`. tools/again.mjs compares all the rest to the letter.
 - An invitation has an id of its own, `rep-d1`: ideal times are kept by id. No ghost is recorded for events with `rise`.
 - A new rival who writes messages needs four lines in js/rep-lines.js.
+- `camp.live` is the fan club's live house, `camp.club` is house mode, `camp.den` is your garage. A new place indoors must be named wherever `camp.live.on` is. The night's token count is `state.fanclub.shop`; the tokens themselves are `state.proto.bought`.
+- The hall has its own ShaderMaterial and lights (js/luck/make.js); the floor mirror needs it to discard below y 0. Tickets are counted from the save (done, cups, fans) less `base`, so anything that empties those must bank them first. The fan levels stand in js/luck.js (`CLUB_AT`) too: change both.

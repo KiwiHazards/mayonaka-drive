@@ -65,6 +65,8 @@ export const PAINTS = [
   { name: 'Edo purple', jp: '江戸紫', hex: '#5b2f8f', lit: '#8a55c8' },
   { name: 'Morning glow', jp: '朝焼け', hex: '#c4384f', lit: '#f0785f' },
   { name: 'Old gold', jp: '金茶', hex: '#a8651c', lit: '#d8973a' },
+  { name: 'Fukubiki vermilion', jp: '福引朱', hex: '#d42a12', lit: '#ff5a2a' }, // prizes of Fukubiki Hall: PAINTS in luck.js
+  { name: 'Lantern gold', jp: '提灯金', hex: '#c88a12', lit: '#ffc640' },
 ];
 export const WHEELS = [
   { name: 'Stock', jp: '純正' },

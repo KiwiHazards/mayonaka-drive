@@ -46,6 +46,7 @@ import { KEEPER, CAR, sings, setSing } from './legend.js';
 import { legendRow } from './legend-world.js';
 import { taxiRecords } from './taxi-ui.js';
 import { chaseFacts, chaseRecords } from './chase-ui.js';
+import { fanRecords, fanScreen } from './fanclub-ui.js';
 import { LOT_IDS, LOT_FROM, LOT_SAYS } from './lot.js';
 import { grouped } from './dealer.js';
 import * as repairs from './mechanic.js';
@@ -54,6 +55,9 @@ import { zoneRecords } from './zones-world.js';
 import { schoolPause, schoolRecords, schoolResult, schoolScreen } from './school-ui.js';
 import { isPrize, paintsOf } from './school.js';
 import { PAINT as WANTED_PAINT, hasPaint as wantedPaint } from './wanted.js';
+import { PAINTS as LUCK_PAINTS, paintsOf as luckPaints, tickets, freeDue } from './luck.js';
+import { luckScreen } from './luck-ui.js';
+import { today } from './nightly.js';
 import { TOOLS, POLICE, trunk } from './toolbox.js';
 import { createAside } from './aside.js';
 import { forceRow, forceScreen } from './force-ui.js';
@@ -302,8 +306,10 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
         'legends',
         'dyno',
         'force',
+        'luck',
         'mechanic',
         'kintsugi',
+        'fans',
       ].includes(screen) &&
       act('chased')
     ) {
@@ -481,6 +487,12 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     b.querySelector('span').append(h('b', { class: 'nl-count', text: '  ' + stampCount(career) }));
     return b;
   };
+  const hallItem = item => {
+    const b = item('Fukubiki Hall', '福引会館', 'star', () => go('luck'), 'luck'),
+      n = tickets(career.state) + (freeDue(career.state, today()) ? 1 : 0);
+    if (n) b.querySelector('span').append(h('b', { class: 'nl-count', text: '  ×' + n }));
+    return b;
+  };
   const clubItem = item => {
     const b = item('House mode', 'ハウス', 'note', () => go('club'), 'club');
     b.querySelector('span').append(
@@ -531,6 +543,32 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     },
   });
   const SCREENS = {
+    fans: () =>
+      fanScreen({
+        ...{ career, button, sound, render, buy, payBar, attempt, wallet },
+        save: () => act('save'),
+        back: () => back(),
+        show: o => {
+          previewing = true;
+          act('house', o);
+        },
+      }),
+    luck: () =>
+      luckScreen({
+        ...{ h, button, career, say, sound, render, sel, yen },
+        save: () => act('save'),
+        back: () => back(),
+        live: () => stack.length > 0 && top().screen === 'luck',
+        show: o => {
+          previewing = true;
+          act('luck', o);
+        },
+        hall: () => act('hall'),
+        render: k => {
+          lastFocus = k;
+          render();
+        },
+      }),
     ...riseScreens(riseKit),
     riseResult: out => riseResult(out, riseKit()),
     stamps: () => stampsScreen({ career, button, panel, sound, say, render, focusNext: k => (lastFocus = k), save: () => act('save') }),
@@ -674,10 +712,12 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
             career.chapter() > 1 ? item('Legends', '伝説', 'star', () => go('legends'), 'legends') : null,
             item('Records', '記録', 'time', () => go('records'), 'records'),
             stampsItem(item),
+            on || slip || act('battling') ? null : hallItem(item),
             Object.keys(career.state.finds.at).length || career.state.stash || career.state.legend?.asked || career.state.legend?.n
               ? item('Rumours', '噂', 'star', () => go('rumours'), 'rumours')
               : null,
             act('club') ? clubItem(item) : null,
+            on || slip || act('battling') ? null : item('Fan club', 'ファンクラブ', 'star', () => go('fans'), 'fans'),
             item('Radio', 'ラジオ', 'note', () => act('radio'), 'radio'),
             item('Settings', '設定', 'star', () => go('settings'), 'settings'),
             item('Save account', 'セーブ', 'player', () => act('account'), 'account'),
@@ -1208,6 +1248,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
               if (key === 'paint' && i === PAINT && !career.far) return null;
               if (key === 'paint' && isPrize(i) && !paintsOf(career.state).includes(i)) return null;
               if (key === 'paint' && isPrizePaint(i) && !risePaints(career.state).includes(i)) return null; // js/rise.js
+              if (key === 'paint' && LUCK_PAINTS.some(x => x.id === i) && !luckPaints(career.state).includes(i)) return null; // Fukubiki Hall
               if (key === 'paint' && i === WANTED_PAINT && !wantedPaint(career.state)) return null; // wanted level 5 (js/wanted.js)
               const next = { ...wear, [key]: i },
                 cost = career.lookCost(id, { [key]: i }),
@@ -1429,6 +1470,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
           h(
             'div',
             {},
+            fanRecords({ career, button, go }),
             h('h3', { text: 'The road so far' }),
             h(
               'dl',
@@ -2775,6 +2817,8 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
         'legends',
         'dyno',
         'force',
+        'fans',
+        'luck',
         'mechanic',
         'kintsugi',
         'towed',
@@ -2882,11 +2926,13 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       map: 'map',
       garage: 'garage',
       force: 'force',
+      luck: 'luck',
       dealer: 'dealer',
       dyno: 'dyno',
       mechanic: 'mechanic',
       kintsugi: 'kintsugi',
       records: 'records',
+      fans: 'fans',
       stamps: 'stamps',
       book: 'book',
       rumours: 'rumours',

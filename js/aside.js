@@ -95,6 +95,7 @@ const FIXED =
     '#clubchip',
     '.hud-gen',
     '#nightline',
+    '#fanline',
     '#policeradio',
     '#stampline',
     '#placecard',

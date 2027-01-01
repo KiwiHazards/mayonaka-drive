@@ -5,7 +5,7 @@ Last updated 1 January 2027.
 ## Standing rule: merge straight into `main`
 The owner's word, 1 January 2027: "yes for all things in this project just merge em straight away". It holds for every agent and session.
 - Finished work goes into `main` at once. Do not ask first and do not leave it on a branch.
-- Ship first, long checks after (the owner, the same day: "can't we just skip checks n ship"). Before the push only what takes seconds: `node tools/preload.mjs` and a syntax check of the files you changed, because one typo stops the whole website from loading. The browser tests run after the push and do not hold it up. If one finds a fault, mend it and push again, and tell the owner.
+- Ship first, long checks after (the owner, the same day: "can't we just skip checks n ship"). Before the push only `node tools/pick.mjs quick` (half a minute: syntax, names that do not exist, does the game start), because one typo stops the whole website from loading. After the push `node tools/pick.mjs SINCE=<commit before it>` runs the tests that fit the change; it does not hold the push up. If one finds a fault, mend it and push again, and tell the owner.
 - This file says what is new, and what had not been checked yet when it went out. Half-done work stays on its branch.
 - Before that: `git fetch origin main`, merge it into your branch, settle conflicts so that both sides' work stays. Then `git push origin HEAD:main`. Never force-push `main`. If somebody was quicker, fetch and merge again.
 - `main` is the live website, a minute or two after the push. Every push shows players "Update available", so push whole pieces of work, not every small commit.
@@ -34,6 +34,21 @@ Asked for by the owner: an old laptop wired to the car that flashes an error whe
 - Flashes twice a second at most, and not at all with reduced motion.
 - Not judged by a person: its sounds, and whether 5 s is right.
 
+## Fukubiki Hall (福引会館, task 66, 1 January 2027, shipped before the long checks)
+The owner's words: "add wheel spins and stuff like that that's well themed to the game (great graphics though)". Pause menu. Report with all odds: docs/reports/66.md.
+- The midnight wheel (1 ticket, a token at the latest on the 25th spin), the drum (3 tickets), capsules (1 ticket, 24 figures in three sets, a full set pays a token), a shelf for them. Two paints are only won here.
+- Tickets are won by playing, one free a night, never sold. The prize is drawn, paid and saved before the show, and the odds stand on the page.
+- The fan club and the hall are both places of their own: `camp.live` and `camp.luck`, named side by side wherever the police garage is.
+- Checked: `tools/luck.mjs`, both rooms one after the other in the game, one spin paid once, the pause menu in all three looks at 1280x720. **Not checked:** 844x390, sound, a gamepad, frame rate. Not built: stickers as prizes, figures on the dashboard.
+
+## Fan club (ファンクラブ, task 65, 1 January 2027, shipped before the long checks)
+The owner's words: "can we add smth to do with fans?", then "crazy good graphics" and prototype tokens for money with a limit by tier. Pause menu and Records. Report: docs/reports/65.md.
+- Seven levels from 1,000 to 250,000 fans; fans are never spent. A live house in 3D: your car on the stage, a crowd that grows with the level, photo wall, posters, token counter.
+- **Tokens for money:** 0, 1, 2, 3, 5, 8, 12 a night by level, from 4,000,000 yen, each further one that night a quarter more. A clock put back gives nothing.
+- Groups of fans at the kerb on the ring and downtown, one request at a time, three sponsors with a sticker each.
+- Checked: `tools/fanclub.mjs`, a token bought and a group greeted in the game, the page at 1280x720 and 390x844. **Not checked:** a request met and a deal paid in the game (Node only), a phone on its side, frame rate.
+- Next: the groups at the kerb are too small and dark to notice.
+
 ## Two night cups, Over the top, a better driving line (tasks 60 to 62 and 64, 1 January 2027, shipped before the long checks)
 Briefs in docs/tasks/60-loose-ends.md, reports in docs/reports/60.md, 61.md, 62.md and 64.md.
 - **Old town cup** 下町杯 (chapter 4, class B: Shibuya, downtown, Asakusa) and **Snow and sea cup** 雪と海の杯 (chapter 5, class A: Shonan, Mt Kurokami up and down). An average automatic driver wins 11 and 10 of 20.
@@ -50,8 +65,9 @@ Asked for by the owner. Times are from a headless browser with software drawing:
 - Making room for the slip roads passes over what is far from them (`reachOf` in js/districts/ramps.js): 5.9 s before, 3.7 now. The index lists came out identical.
 - Positions are worked out once a frame, not once per view (js/render.js): about 1.1 ms a frame before, 0.3 now.
 - About 150 unused variables, imports and small functions, two placeholder files and two dead blocks of styles are gone. The small radio now hides while a car is chosen in traffic (a wrong name in jumpin.css).
-- Checked before it went out: the game starts, all city roads, every place of the big map and all 22 cars are built without an error. The pictures (19 stills, 0 pixels differ) were compared before the tidy-up. Not yet run: the browser tests and the long Node tests.
-- Mended on the way: opening the repair kit in Tune stopped with an error (`touch` was not defined in js/menu.js).
+- Checked before it went out: the game starts, all city roads, every place of the big map and all 22 cars are built without an error. The pictures (19 stills, 0 pixels differ) were compared before the tidy-up. Run after it went out: all Node tests, the long drives, keys and saves, and casual mode in all three districts (0 pixels differ).
+- Tests that were already failing before: `leadline` and `line` (task 60), `fast` (`parade3`), `notes` ("money, fans and medals as without them"). `band` is mended: it lacked the new instruments of house music.
+- Mended on the way: the repair kit's row in Tune never said which key to press. It asked `touch`, a name js/menu.js does not have; in a browser that is the page's element with that id, so nothing threw.
 - Still to do: materials shared by single and repeated objects make three.js look up shaders about 50 times a frame in a race. Giving the repeated ones a copy takes that to 0, but custom paint, wear and damage change those materials, so compare pictures.
 
 ## Menu looks (1 January 2027)
@@ -97,8 +113,9 @@ House mode is now a campaign: a club of six floors (B2 to the roof), three night
 - **Flow state** (`]`, D-pad left on a gamepad, a touch on the meter): chain moves fill it, then an automatic driver for 12 to 18 seconds with nitro that does not run out. It does no damage to your car.
 
 Seen: the menu at 1280 x 720, colours and shows downtown in stills. `tools/radio.mjs` and `tools/club.mjs` passed before the merge. Songs -14.5 to -17.2 dB, no clipping.
-**Known:** flow state still hits something about once in two or three goes on the ring and bay (9 in 22), some of them hard and head-on; the hand-over can take 6.7 s.
-**Not checked:** the whole put together in the game; flashing of the new shows and of flow (Ripples first); a night played to its end, and its targets; menu, meter and colour chip on a phone; far roads and the pass in flow state; `tools/physics.mjs`, `tools/band.mjs` (its `NAMES` need `sub vox saw strings whistle hiss filt space`), `tools/page/club.js PART=screen` (old button names). Nobody has listened to the songs.
+**Flow state tuned (1 January 2027):** over the same traffic the old build hit something 10 times in 95 goes on the ring, this one 0 in 96, and 2 in 96 on seeds, a car (Raiden) and a player without hands on the wheel that it was not tuned on. As fast and as close as before (182 to 195 km/h, 36 near misses in 8 goes; 40 before). What it was: the wheel went back in the middle of a fast bend, and oncoming drivers swerved into whoever passed them on their kerb side. Now the driver waits up to 11 s for a straight, off the gas; **steering takes the wheel at once**. While it lasts the ring's traffic keeps 0.55 m further to its kerb, swerves away from you, and nobody new appears within 290 m. Older numbers from `tools/page/flow.js` (9 in 22) counted crashes of a test player who never steered.
+**Known:** downtown 2 wall hits in 24 goes (one place, Sotobori-dori by its end, seed 11 or 12), the coast 1 in 8; the wait for a straight is often the full 11 s on the ring.
+**Not checked:** the whole put together in the game; flashing of the new shows and of flow (Ripples first); a night played to its end, and its targets; menu, meter and colour chip on a phone; `tools/physics.mjs`, `tools/band.mjs` (its `NAMES` need `sub vox saw strings whistle hiss filt space`), `tools/page/club.js PART=screen` (old button names). Nobody has listened to the songs.
 
 ## House mode (1 January 2027)
 Opens with medals in ten different events (`NEED` in js/club.js); a save that has them already is told once in free roam. Settings, House mode. Off until somebody wants it. It brings:
