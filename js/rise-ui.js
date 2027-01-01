@@ -101,7 +101,7 @@ export function createRise(E, camp) {
       if (el) el.hidden = true;
     },
     moved: () => each('moved'),
-    touch: v => each('touch', v),
+    touch: (v, knock) => each('touch', v, knock),
     feat: (name, pts, once) => each('feat', name, pts, once),
     /** What has happened, from js/career.js and the road: see the list in docs/tasks/60-rise.md */
     hear(kind, data) {
