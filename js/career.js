@@ -23,6 +23,7 @@ import { NIGHT, cleanGen } from './gen.js';
 export const HIRE = 60000;
 import * as hot from './stash.js';
 import { cleanCats } from './cats.js';
+import { cleanFanclub } from './fanclub.js';
 import * as dares from './dares.js';
 import { clean as cleanHideouts } from './hideouts.js';
 import { TOOLS, cleanTools } from './toolbox.js';
@@ -3713,6 +3714,8 @@ export class Career {
     if (jumps) s.jumps = jumps;
     const stamps = cleanStamps(d.stamps); // the stamp book: what has been shown and paid, once there is any
     if (stamps) s.stamps = stamps;
+    const followers = cleanFanclub(d.fanclub); // the fan club: kept only once something has happened in it
+    if (followers) s.fanclub = followers;
     const chase = cleanChase(d.chase); // police chases in free roam: the best of each, once there has been one
     if (chase) s.chase = chase;
     if (hunted) (delete s.wanted, (s.wanted = hunted)); // after the chases, where a chase in play puts it
