@@ -85,7 +85,7 @@ export function createMiniRadio(stage, { radio, P, run }) {
     g.fillRect(0, 1, w, 3);
     g.fillStyle = '#ffd99a';
     for (let f = BAND[0]; f <= BAND[1]; f++) g.fillRect(x(f), f % 2 ? 4 : 3, 1, 3);
-    for (const s of STATIONS) ((g.fillStyle = s.colour), g.fillRect(x(+s.freq) - 1, 0, 3, 2));
+    for (const s of STATIONS.filter(radio.heard)) ((g.fillStyle = s.colour), g.fillRect(x(+s.freq) - 1, 0, 3, 2));
     g.fillStyle = '#ffe9b833';
     g.fillRect(x(needle) - 7, 0, 15, 6);
     g.fillStyle = '#ff3b2f';

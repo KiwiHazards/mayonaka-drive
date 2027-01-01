@@ -3,6 +3,8 @@ import { THREE, U, GLSL, V3 } from './kit.js';
 import * as LOD from './lod.js';
 import { order } from './pack.js';
 import { HeadShadow } from './headshadow.js';
+import { aside } from './seasons.js';
+import { HOUSE_HEAD, HOUSE_BEND, HOUSE_LIGHT, HOUSE_COLOUR, houseUniforms, echoPass } from './club-look.js';
 const VS = 'varying vec2 v; void main(){ v=uv; gl_Position=vec4(position.xy,0.,1.); }';
 const pass = (fs, un) =>
   new THREE.ShaderMaterial({
@@ -86,14 +88,14 @@ export class Pipeline {
       { t: { value: null }, b: { value: null }, px: { value: new THREE.Vector2() }, k: { value: 0.85 } },
     );
     this.fin = pass(
-      `uniform sampler2D t,b; uniform vec2 res; uniform sampler2D z; uniform float pixel,fade,time,wetLens,expo,rush,tape,flare; 
+      `uniform sampler2D t,b; uniform vec2 res; uniform sampler2D z; uniform float pixel,fade,time,wetLens,expo,rush,tape,flare; ${HOUSE_HEAD}
       float bay(vec2 p){ vec2 q=mod(floor(p),4.); float a=mod(q.x,2.),c=mod(q.y,2.),d=floor(q.x*.5),e=floor(q.y*.5); return (4.*(2.*mod(a+c,2.)+c)+2.*mod(d+e,2.)+e+.5)/16.; } float h(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
       vec3 film(vec3 x){ x*=.78; return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.); }
       void main(){ vec2 u=v; if(wetLens>.01){ for(int k=0;k<2;k++){ vec2 g=vec2(16.,9.)*(1.+float(k)*.8)*vec2(res.x/res.y*.5625,1.); vec2 q=v*g+vec2(0.,float(k)*3.1),id=floor(q),f=fract(q)-.5; float a=h(id+float(k)*31.),t=fract(time*(.05+.08*a)+a*7.); vec2 c=(vec2(h(id+3.),h(id+8.))-.5)*.6+vec2(0.,(.5-t)*.35); float d=length((f-c)*vec2(1.,.8)),s=smoothstep(.13*(.5+a),.02,d)*step(a,.42*wetLens)*(1.-t*t); u+=(f-c)*s*-.35/g*2.; } }
-        vec2 q=v-.5; float wob=tape*(sin(v.y*9.+time*3.)*.0006+(h(vec2(floor(v.y*res.y*.5),floor(time*24.)))-.5)*.0014+step(.985,h(vec2(floor(v.y*18.),floor(time*7.))))*.004); u.x+=wob; vec3 c;
+        vec2 q=v-.5; float wob=tape*(sin(v.y*9.+time*3.)*.0006+(h(vec2(floor(v.y*res.y*.5),floor(time*24.)))-.5)*.0014+step(.985,h(vec2(floor(v.y*18.),floor(time*7.))))*.004); u.x+=wob; vec3 c; ${HOUSE_BEND}
         if(rush>.01){ float e=smoothstep(.12,.62,length(q*vec2(1.15,1.))); vec3 s=vec3(0.); float n=0.,j=h(gl_FragCoord.xy+fract(time)*9.); for(int i=0;i<5;i++){ float k=(float(i)+j)/5.*.085*rush*e; float w=1.-float(i)*.13; s+=vec3(texture2D(t,u-q*k*1.12).r,texture2D(t,u-q*k).g,texture2D(t,u-q*k*.88).b)*w; n+=w; } c=s/n; vec3 l2=vec3(0.); for(int i=0;i<10;i++) l2+=max(texture2D(b,u-q*(float(i)+j*.35)*.03*rush).rgb-.12,0.); c+=l2/10.*.75*rush*(.25+e); } else c=texture2D(t,u).rgb;
         if(tape>.5){ float o=2.2/res.x; vec3 a=texture2D(t,u-vec2(o*1.6,0.)).rgb,d=texture2D(t,u+vec2(o,0.)).rgb; float y=dot(c,vec3(.3,.59,.11)); vec3 ch=(a+d+c)/3.; c=max(ch+(y-dot(ch,vec3(.3,.59,.11))),0.); }
-        c+=texture2D(b,u).rgb*.6+texture2D(z,u).rgb*vec3(.55,.62,1.)*flare; c*=expo; c*=1.-dot(q,q)*.62; c=film(c); float l=dot(c,vec3(.3,.59,.11)); c=mix(vec3(l),c,1.13); c=c*vec3(1.01,.985,1.)+vec3(.012,.008,.03)*(1.-l); c=pow(max(c,0.),vec3(1./2.2));
+        ${HOUSE_LIGHT} c+=texture2D(b,u).rgb*.6+texture2D(z,u).rgb*vec3(.55,.62,1.)*flare; c*=expo; c*=1.-dot(q,q)*.62; c=film(c); float l=dot(c,vec3(.3,.59,.11)); c=mix(vec3(l),c,1.13); ${HOUSE_COLOUR} c=c*vec3(1.01,.985,1.)+vec3(.012,.008,.03)*(1.-l); c=pow(max(c,0.),vec3(1./2.2));
         float r=length(q*vec2(res.x/res.y,1.)); if(fade>0.){ vec2 cell=floor(v*res/6.); float k=fade*1.25-bay(cell)*.25; c*=step(k,1.-r*.55)*step(fade,.98); }
         if(tape>.5){ c=mix(c,vec3(dot(c,vec3(.33))),.12)*(.93+.07*sin(gl_FragCoord.y*3.14159))+vec3(.018,.01,.026); c+=(h(vec2(floor(gl_FragCoord.x*.34),gl_FragCoord.y)+fract(time)*61.)-.5)*.05; } if(pixel>.5&&tape<.5){ const float L=30.; c=floor(c*L+bay(gl_FragCoord.xy))/L; } else c+=(h(gl_FragCoord.xy+fract(time))-.5)/140.; gl_FragColor=vec4(c,1.); }`,
       {
@@ -111,6 +113,8 @@ export class Pipeline {
         flare: { value: 0.55 },
       },
     );
+    this.house = null; // the same pass for house mode, made when it is first wanted
+    this.echo = null; // its trails: two pictures that take turns
     // anamorphic lens: bright lamps draw a thin horizontal line of light
     this.hz = pass(
       'uniform sampler2D t; uniform float px; void main(){ vec3 c=vec3(0.); float n=0.; for(int i=-10;i<=10;i++){ float f=float(i),w=exp(-abs(f)*.2); vec3 x=texture2D(t,v+vec2(f*px,0.)).rgb; if(x.r<=1e9&&x.g<=1e9&&x.b<=1e9) c+=max(x-1.05,0.)*w; n+=w; } gl_FragColor=vec4(min(c/n,vec3(2.5)),1.); }',
@@ -138,6 +142,8 @@ export class Pipeline {
     this.canvas.style.width = (W * s) / dpr + 'px';
     this.canvas.style.height = (H * s) / dpr + 'px';
     this.canvas.style.imageRendering = pix ? 'pixelated' : 'auto';
+    this.echo?.forEach(x => x.dispose());
+    this.echo = null;
     [this.main, this.refl, this.streak, ...(this.dl || []), ...(this.ul || [])].forEach(x => x?.dispose());
     this.main = rt(W, H, { depthBuffer: true, samples: this.level > 2 ? 0 : 4 });
     this.streak = rt(W / 4, H / 4);
@@ -161,6 +167,56 @@ export class Pipeline {
     this.quad.material = m;
     this.r.setRenderTarget(target);
     this.r.render(this.qs, this.qc);
+  }
+  /** House mode's own last pass, ready to be drawn with */
+  club() {
+    if (!this.house) {
+      Object.assign(this.fin.uniforms, houseUniforms());
+      const { vertexShader, fragmentShader, uniforms } = this.fin; // one set of values for both
+      this.house = new THREE.ShaderMaterial({
+        vertexShader,
+        fragmentShader,
+        uniforms,
+        defines: { HOUSE: 1 },
+        depthTest: false,
+        depthWrite: false,
+      });
+      this.trail = echoPass(pass);
+      const t = rt(2, 2);
+      for (const m of [this.house, this.trail]) this.blit(m, t); // the graphics card reads them now, not at the first nitro
+      t.dispose();
+    }
+    return this.house;
+  }
+  /** c: {vivid, trip, soft, beat, phase, dt} as js/club-ui.js gives it each frame, null without house mode */
+  rave(c) {
+    const house = this.club(),
+      { uClub, uPhase, uEcho } = this.fin.uniforms,
+      bend = c.soft ? 0 : 1;
+    uClub.value.set(c.vivid, c.trip, bend, c.beat);
+    uPhase.value = c.phase;
+    uEcho.value = null;
+    if (c.trip > 0.003 && this.level < 4) {
+      const k = this.trail.uniforms,
+        fresh = !this.echo;
+      this.echo ||= [0, 1].map(() => rt(this.W / 2, this.H / 2));
+      if (fresh || !this.tripped)
+        for (const e of this.echo) {
+          this.r.setRenderTarget(e);
+          this.r.clear();
+        }
+      const [to, from] = this.echo,
+        f = Math.min(4, c.dt * 60); // the same trails at any frame rate
+      k.t.value = this.main.texture;
+      k.e.value = from.texture;
+      k.k.value.set((c.soft ? 0.9 : 0.935) ** f, (c.soft ? 0.992 : 0.984) ** f, bend * 0.006 * f * Math.sin(c.phase * 0.5), 0.07 * f);
+      k.wide.value = this.W / this.H;
+      this.blit(this.trail, to);
+      this.echo.reverse();
+      uEcho.value = to.texture;
+      this.tripped = true;
+    } else this.tripped = false;
+    return house;
   }
   /** Borrow the thinner district lists that suit a view of `lines` rows. k stretches or shrinks the distances. */
   thin(cam, lines, k, least = 0) {
@@ -243,6 +299,7 @@ export class Pipeline {
       campaign = false,
       mirror = 1,
       own = null,
+      club = null,
     },
   ) {
     const r = this.r;
@@ -311,7 +368,7 @@ export class Pipeline {
     fin.uniforms.expo.value = expo;
     fin.uniforms.rush.value = rush;
     fin.uniforms.flare.value = flare;
-    this.blit(fin, null);
+    this.blit(club ? aside(() => this.rave(club)) : fin, null); // what it builds must not draw from the traffic's chance
   }
 }
 

@@ -23,7 +23,21 @@ const total = h => PARTS.reduce((a, p) => a + (h[p] || 0), h.out ? 1 : 0);
 
 // what is wrong this moment, in place of the Japanese word. Hot brakes and leaks: only your own car has them (js/harm.js `live`)
 const trouble = h =>
-  h.out ? 'Out' : h.heat >= HOT ? 'Hot' : h.fade > 0.55 ? 'Brakes' : Math.max(h.fl, h.fr, h.rl, h.rr) >= 0.8 ? 'Flat' : h.leak ? 'Oil' : '';
+  h.out
+    ? 'Out'
+    : h.fire > 0
+      ? 'Fire'
+      : h.heat >= HOT
+        ? 'Hot'
+        : h.fade > 0.55
+          ? 'Brakes'
+          : Math.max(h.fl, h.fr, h.rl, h.rr) >= 0.8
+            ? 'Flat'
+            : h.leak
+              ? 'Oil'
+              : h.drip
+                ? 'Fuel'
+                : '';
 /** Whom the charts and bars are about. Reads the campaign, writes nothing into it */
 export function createDamage(camp) {
   const seen = new WeakMap(), // car: { hit, sum } when last looked at, and till when its bar stays
@@ -38,6 +52,7 @@ export function createDamage(camp) {
     till = 0,
     ownHit = null,
     hot = false,
+    lit = false, // on fire
     worn = false, // your engine: said once each time it gets there
     ownTill = 0,
     was = 0;
@@ -82,6 +97,10 @@ export function createDamage(camp) {
         hot = true;
         if (!off) ownTill = now + HOLD;
       } else if (heat < HOT - 0.12) hot = false;
+      if (!lit && mine?.fire > 0) {
+        lit = true;
+        if (!off) ownTill = now + HOLD;
+      } else if (!(mine?.fire > 0)) lit = false;
       const fade = mine?.fade || 0; // and hot brakes
       if (!worn && fade > 0.55) {
         worn = true;
