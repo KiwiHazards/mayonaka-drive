@@ -72,7 +72,7 @@ for (const x of [null, 3, 'a', [], {}, { own: 'jammer' }, { own: ['spikes', 'x',
 const duty = EVENTS.filter(e => e.duty),
   every = EVENTS.filter(e => e.type === 'patrol'),
   kinds = { lone: 4, call: 4, join: 3 };
-ok('eleven more, one after another, before the cars with an event of their own', duty.length === 11 && EVENTS.indexOf(duty[10]) - EVENTS.indexOf(duty[0]) === 10 && EVENTS.slice(EVENTS.indexOf(duty[10]) + 1).every(e => e.only || e.far || e.least === 'YY'));
+ok('eleven more, one after another, before the cars with an event of their own', duty.length === 11 && EVENTS.indexOf(duty[10]) - EVENTS.indexOf(duty[0]) === 10 && EVENTS.slice(EVENTS.indexOf(duty[10]) + 1).every(e => e.only || e.grand || e.far || e.least === 'YY'));
 ok('four, four and three', Object.entries(kinds).every(([k, n]) => duty.filter(e => e.duty === k).length === n));
 ok('they count for nothing', duty.every(e => e.late && e.beside && e.type === 'patrol' && !e.boss));
 ok('the first patrols come first in the list', every.slice(0, patrols.length).every((e, i) => e === patrols[i]));

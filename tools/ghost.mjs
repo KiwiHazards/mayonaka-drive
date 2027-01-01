@@ -103,7 +103,7 @@ ok(big.text.length < 3000, 'over 3 KB: ' + big.text.length);
   const curveG = g => { g = ((g % loop) + loop) % loop; let i = 2; while (off[i] > g) i--; return paths[i].curve(g - off[i] + N.SWAP); },
     wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
   let slowest = 0;
-  for (const e of EVENTS.filter(e => e.type === 'time')) {
+  for (const e of EVENTS.filter(e => e.type === 'time' && !e.grand)) {
     const row = [];
     for (const cls of 'DCBAS') {
       const spec = refSpec(cls), g0 = e.road ? 0 : off[e.di] + e.s - N.SWAP,

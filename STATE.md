@@ -43,7 +43,7 @@ The owner's words: "add wheel spins and stuff like that that's well themed to th
 
 ## The grand loop (大周遊, `loop1`, task 63, 1 January 2027, shipped before the long checks)
 Report: docs/reports/63.md. Chapter 5, against the clock, 47 km: Tokyo Bay, Wangan, Shonan, Mt Kurokami, Tama, Chuo Expressway, Shinjuku and back. Any class, light traffic, no police, 9,000,000 yen and 6,000 fans, splits at each place.
-- Gold pace from 138 km/h (D, 20:26) to 186 (ZZ). An automatic Gekko drove all of it without a stop.
+- Gold pace from 138 km/h (D, 20:26) to 186 (ZZ). An automatic Gekko drove all of it from the final line (bay s 1334) in 17:21, silver.
 - **Not checked:** the whole way in traffic, rain or with damage, trains at the two crossings, touch, and whether the gold times suit a person.
 
 ## Fan club (ファンクラブ, task 65, 1 January 2027, shipped before the long checks)
