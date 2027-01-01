@@ -33,7 +33,7 @@ for (const [id, hull] of Object.entries(HULL)) {
   }
 }
 // the looks to choose from
-ok([null, 7, 'x', {}, { chart: 'gone', bar: 3, when: null }].every(o => Object.values(clean(o)).join() === 'line,line,hit'), 'a broken choice is the standard');
+ok([null, 7, 'x', {}, { chart: 'gone', bar: 3, when: null }].every(o => Object.values(clean(o)).join() === 'line,line,hit,on'), 'a broken choice is the standard');
 for (const k in CHOICES) for (const [id] of CHOICES[k]) (choose(k, id), ok(look[k] === id && clean(look)[k] === id, `${k} ${id} is kept`));
 console.log(bad ? `${bad} FAILED` : `damage chart: ${Object.keys(HULL).length} cars, all right`);
 process.exit(bad ? 1 : 0);

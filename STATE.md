@@ -24,6 +24,14 @@ Newest part: lessons and How to play, a clean screen while driving, the race map
 
 
 
+#### Warning lamps, on-board gear, leaks and flat tyres (1 January 2027)
+The owner's order: damage should be easier to see and, with full damage on, easier to live with.
+- **Warning lamps** (js/warnlamps.js) at the right edge: thirteen symbols, amber when hurt, red when nearly gone, pulsing while it is acting up. The same symbols stand beside the parts at the mechanic and in Tune. Settings, Damage display switches them off.
+- **On-board gear** in Tune under the tougher parts, two levels each: repair kit, brake ducts, reserve tanks, backup computer, tyre inflator, chassis control, fuel cut-off. All of it weighs 53 kg; the class stays. The repair kit (key `;`, D-pad right, or its button) brings the worst working part down to 30% in 2.5 s while you drive, once or twice per event, chase or visit to the garage.
+- **On the road** (js/spills.js, js/dents.js): a hurt engine drips oil from 50%, a holed radiator coolant and a holed tank fuel from 30%. Streaks while driving, a puddle where the car stands, a splash at the blow. Tyres sag and bulge from 30%, burst at 80%. Rivals and police too. Nobody slips on any of it.
+
+Checked: physics identical with a sound car; each gear level against the one below; lamps and button at four screen sizes with everything else on the HUD. Not judged by a person: how the numbers feel, the burst's sound, frame rate.
+
 #### "Update available" (1 January 2027)
 Asked for by the owner. The website notices when a newer build is online (js/update.js) and says "Update available. Reload to see changes": a button on the start screen and in the pause menu, and one message on the road. Not in the pause menu while an event, battle, stake, chase or borrowed car would be lost. The campaign is saved first.
 - GitHub Pages stamps all files anew with each release, so the page's own `Last-Modified` is enough: no version number to keep. A push that changes only notes shows it too.
@@ -38,9 +46,9 @@ At the owner's word the panel that came up while sliding (angle, target band, Lo
 #### House campaign and flow state (1 January 2027, shipped before it was checked)
 House mode is now a campaign: a club of six floors (B2 to the roof), three nights on each. A night is a set of 80 to 130 seconds in free roam: driving fills the dance floor, each floor likes something else, one to three stars. Rules: js/clubnights.js, on the road: js/gig.js.
 - **To win:** 18 records (24 with the six that come with the door), four more stations (Alley Two-Step 79.1, Mirrorball FM 81.2, Slow Tide 83.5, Platform Zero 85.8), 13 colours, 7 light shows for nitro, with a soft light on the road that matches.
-- **One key** (`;`, or Colours on the deck): a tap for the next colour, held for the next light show.
+- **One key** (`[`, or Colours on the deck): a tap for the next colour, held for the next light show.
 - **Menu:** the building with its floors, the crate of records, the lights, how a night ended, a sign in the pause menu.
-- **Flow state** (`'`, gamepad 15, a touch on the meter): chain moves fill it, then an automatic driver for 12 to 18 seconds with nitro that does not run out. It does no damage to your car.
+- **Flow state** (`]`, D-pad left on a gamepad, a touch on the meter): chain moves fill it, then an automatic driver for 12 to 18 seconds with nitro that does not run out. It does no damage to your car.
 
 Seen: the menu at 1280 x 720, colours and shows downtown in stills. `tools/radio.mjs` and `tools/club.mjs` passed before the merge. Songs -14.5 to -17.2 dB, no clipping.
 **Known:** flow state still hits something about once in two or three goes on the ring and bay (9 in 22), some of them hard and head-on; the hand-over can take 6.7 s.

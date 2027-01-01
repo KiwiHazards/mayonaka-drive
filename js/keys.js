@@ -33,6 +33,7 @@ export const GROUPS = [
       a('flash', 'Flash the lights', ['KeyG']),
       a('lamps', 'Lights on or off', ['KeyL']),
       a('tool', 'Use a tool, hold to change', ['KeyU']),
+      a('kit', 'Repair kit', ['Semicolon']),
       a('horn', 'Horn', ['KeyH'], 'both'),
     ],
   ],
@@ -56,8 +57,8 @@ export const GROUPS = [
       a('map', 'Full map', ['KeyJ']),
       a('mini', 'Minimap size', ['KeyK']),
       a('panel', 'Radio, camera and view panel', ['KeyO'], 'both'),
-      a('tint', 'House mode colours, hold for the light show', ['Semicolon']),
-      a('flow', 'Flow state', ['Quote']),
+      a('tint', 'House mode colours, hold for the light show', ['BracketLeft']),
+      a('flow', 'Flow state', ['BracketRight']),
       a('photo', 'Photo', ['KeyP'], 'both'),
       a('fps', 'FPS counter', ['KeyY'], 'both'),
       a('rain', 'Rain, casual', ['KeyR'], 'casual'),
@@ -88,8 +89,6 @@ const SPARE = [...'QWERTYUIOPASDFGHJKLZXCVBNM']
   .map(c => 'Key' + c)
   .concat(
     'Slash',
-    'BracketLeft',
-    'BracketRight',
     'Minus',
     'Equal',
     'Insert',
@@ -102,6 +101,8 @@ const SPARE = [...'QWERTYUIOPASDFGHJKLZXCVBNM']
     'Backslash',
     'Semicolon',
     'Quote',
+    'BracketLeft',
+    'BracketRight',
   );
 /** An action the player never touched gives way when they had put something else on its key: it is newer than their settings.
  *  It goes to the first free key, theirs stay */

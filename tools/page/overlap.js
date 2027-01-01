@@ -425,6 +425,19 @@ if ('PART' === 'hud') {
   // tyres and brakes of real handling (js/real-ui.js), under the chart of your own car
   const tyres = { word: 'Traction control', level: 3, t: [90, 90, 150, 60], w: [0, 0, 0.5, 0], busy: [true, false, false, false], d: [500, 300], limit: 390 };
   await scene('damage-tyres', () => show({ goal, ...skill, ...nitro, ...police('chase'), damage, tyres }));
+  // every warning lamp and the repair kit with its longest word (js/warnlamps.js), beside all of that
+  const wreck = { ...hurt.harm, ...Object.fromEntries(['rl', 'rr', 'gearbox', 'brakes', 'damper', 'shaft', 'tank', 'wires', 'cooler', 'steering'].map(p => [p, 0.9])), fire: 0.5 },
+    warn = { harm: wreck, part: 'damper', left: 2, k: 0 };
+  await scene('damage-lamps', () => (show({ goal, ...skill, ...nitro, ...police('chase', 'Road block 400 m', 'Narrow gap right, spikes left'), damage, warn }), pops()));
+  await scene('damage-lamps-tyres', () => show({ goal, ...skill, ...nitro, ...police('chase'), damage, tyres, warn: { ...warn, k: 0.5 } }));
+  await scene('damage-lamps-alone', () => show({ ...skill, ...nitro, warn }));
+  await scene('damage-lamps-race', () => {
+    C.start('race2');
+    C.mode = 'run';
+    C.count = 0;
+    show({ ...skill, ...nitro, damage, tyres, warn });
+  });
+  C.roam();
   // the tank and the pump at a petrol station (js/fuel-ui.js), with the longest words
   const pump = { level: 0.42, low: true, empty: false, fill: { brand: 'アカツキ石油', name: 'Akatsuki', kind: ['ハイオク', 'High octane'], litres: 72.4, yen: 12480, colour: '#ff4a2a' }, wait: null, line: { jp: 'ありがとうございました！', en: 'Mind the wet corners tonight.' } };
   await scene('fuel', () => show({ goal, ...skill, ...nitro, ...police('chase'), damage, tyres, fuel: { ...pump, fill: null, line: null } }));
