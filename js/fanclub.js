@@ -27,20 +27,20 @@ export const levelOf = fans => LEVELS.filter(l => fans >= l.from).length;
 /** side: -1 left of the road towards higher s, 1 right. Every place 30 m from everything else: tools/fanclub.mjs */
 const at = (id, road, s, side, name) => ({ id, road, s, side, name, lat: side * 8.75 });
 export const SPOTS = [
-  at('nogi', 'roppongi', 835, -1, 'the Nogizaka bus bay'),
-  at('azabu', 'roppongi', 905, 1, 'the Azabu record shop'),
-  at('imoarai', 'roppongi', 975, -1, 'the Imoarai slope'),
-  at('torii', 'roppongi', 1725, 1, 'the Torii-zaka corner'),
-  at('lastcab', 'roppongi', 1878, -1, 'the last taxi rank'),
-  at('hakusan', 'hakusan', 690, -1, 'the Hakusan bookstalls'),
+  at('nogi', 'roppongi', 837, 1, 'the Nogizaka bus bay'),
+  at('azabu', 'roppongi', 900, -1, 'the Azabu record shop'),
+  at('imoarai', 'harumi', 342, -1, 'the Harumi fruit parlour'),
+  at('torii', 'roppongi', 1728, 1, 'the Torii-zaka corner'),
+  at('lastcab', 'roppongi', 1917, -1, 'the last taxi rank'),
+  at('hakusan', 'hakusan', 690, 1, 'the Hakusan bookstalls'),
   at('jimbocho', 'hibiya', 385, 1, 'the Hibiya fountain end'),
   at('kanda', 'hibiya', 500, -1, 'the Kanda noodle bar'),
-  at('ginza', 'chuo', 282, 1, 'the Ginza arcade'),
-  at('akiba', 'yasukuni', 647, -1, 'the radio stalls'),
-  at('ryogoku', 'yasukuni', 1215, 1, 'the Ryogoku side'),
+  at('ginza', 'chuo', 285, 1, 'the Ginza arcade'),
+  at('akiba', 'showa', 630, -1, 'the radio stalls'),
+  at('ryogoku', 'yasukuni', 1212, -1, 'the Ryogoku side'),
   at('moat', 'sotobori', 115, -1, 'the moat railings'),
-  at('marunouchi', 'sotobori', 690, 1, 'the Marunouchi arches'),
-  at('kuramae', 'kuramae', 48, 1, 'the Kuramae warehouses'),
+  at('marunouchi', 'sotobori', 684, 1, 'the Marunouchi arches'),
+  at('kuramae', 'kuramae', 48, -1, 'the Kuramae warehouses'),
 ];
 export const SPOT = Object.fromEntries(SPOTS.map(p => [p.id, p]));
 export const spotPlace = p => plan(p.road, p.s, p.lat);

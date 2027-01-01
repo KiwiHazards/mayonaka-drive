@@ -239,7 +239,7 @@
 .cm .gps-board .cm-pin.shop {
   border-radius: 30%;
 }
-/* what is not open yet, the speed traps, and what had to make room (js/pins.js): small dots that leave the map readable. They can still be pressed */
+/* what is not open yet, and the speed traps and zones: small dots that leave the map readable. They can still be pressed */
 .cm .gps-board .cm-pin.dot:not(.sel) {
   width: 14px;
   height: 14px;
@@ -285,18 +285,67 @@
   pointer-events: none;
   z-index: 4;
 }
-/* the car: an arrow the way it points, and the route begins at its tip */
+/* the car: the arrow of the minimap, the way it points, above every pin. The route begins at its tip */
 .gps-board .cm-you {
-  z-index: 5;
-  width: 22px;
-  height: 22px;
-  color: #f7ead8;
-  filter: drop-shadow(0 0 1px #0a0612) drop-shadow(0 0 1.5px #0a0612);
+  z-index: 6;
+  width: 30px;
+  height: 30px;
+  pointer-events: none;
+  filter: none;
+}
+.gps-board .cm-you::before {
+  content: '';
+  position: absolute;
+  inset: -9px;
+  border-radius: 50%;
+  background: radial-gradient(rgb(255 240 205 / 0.55), rgb(255 90 120 / 0.28) 55%, transparent 72%);
+  animation: gps-here 2s ease-in-out infinite;
 }
 .gps-board .cm-you svg {
+  position: relative;
   display: block;
   width: 100%;
   height: 100%;
+}
+.gps-board .cm-you .rim {
+  fill: #0a0612;
+  stroke: #0a0612;
+  stroke-width: 3.4;
+  stroke-linejoin: round;
+}
+.gps-board .cm-you .lit {
+  fill: #fff6e4;
+}
+.gps-board .cm-you .shade {
+  fill: #7df0dc;
+}
+@keyframes gps-here {
+  50% {
+    scale: 1.28;
+    opacity: 0.55;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gps-board .cm-you::before {
+    animation: none;
+  }
+}
+/* a pin that stands for several */
+.cm .gps-board .cm-pin.many::after {
+  content: attr(data-n);
+  position: absolute;
+  top: -7px;
+  right: -9px;
+  min-width: 17px;
+  padding: 0 4px;
+  border-radius: 9px;
+  box-shadow: 0 0 0 2px #0a0612;
+  background: #ff5b4a;
+  color: #fff6e4;
+  font:
+    700 12px/16px 'Zen Kaku Gothic New',
+    sans-serif;
+  text-align: center;
 }
 .gps-board .gps-finish {
   width: 16px;

@@ -10,7 +10,7 @@ import { ZONES, gates, starsOf, unit } from './zones.js';
 import { STATIONS, CHAINS, guide as fuelGuide, onMap as pumpsOnMap, nearest as nearestPump } from './fuel.js';
 import { createTurn, createMapLine } from './leadline.js';
 import { isFar } from './places.js';
-import { spread, DOT } from './pins.js';
+import { gather, DOT } from './pins.js';
 
 const SVGNS = 'http://www.w3.org/2000/svg';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -71,7 +71,7 @@ const roundDist = m =>
   m < 30 ? 'Now' : m < 95 ? Math.round(m / 10) * 10 + ' m' : m < 975 ? Math.round(m / 50) * 50 + ' m' : (m / 1000).toFixed(1) + ' km';
 const distText = m => (m < 975 ? Math.max(10, Math.round(m / 10) * 10) + ' m' : (m / 1000).toFixed(1) + ' km');
 const timeText = (len, turns = 0) => {
-  const t = len / 19 + turns * 3; // about 70 km/h, with a little for each turn
+  const t = Math.min(len, 2000) / 19 + Math.max(0, len - 2000) / 36 + turns * 3; // about 70 km/h in town, 130 on a long way, a little for each turn
   return t < 55 ? `about ${Math.max(10, Math.round(t / 10) * 10)} s` : `about ${Math.round(t / 60)} min`;
 };
 
@@ -513,6 +513,23 @@ export function createGps(kit) {
   }
 
   // ------------------------------------------------------------ the next-turn card
+  /** You on the full map: the arrow of the minimap, half in shade */
+  const youMark = () => {
+    const v = document.createElementNS(SVGNS, 'svg');
+    v.setAttribute('viewBox', '-9 -10 18 18');
+    v.setAttribute('aria-hidden', 'true');
+    for (const [d, cls] of [
+      ['M0 -8.5L6.5 6L0 2.8L-6.5 6Z', 'rim'],
+      ['M0 -8.5L0 2.8L-6.5 6Z', 'lit'],
+      ['M0 -8.5L6.5 6L0 2.8Z', 'shade'],
+    ]) {
+      const p = document.createElementNS(SVGNS, 'path');
+      p.setAttribute('d', d);
+      p.setAttribute('class', cls);
+      v.append(p);
+    }
+    return v;
+  };
   const svg = (d, cls) => {
     const v = document.createElementNS(SVGNS, 'svg');
     v.setAttribute('viewBox', '0 0 24 24');
@@ -1158,7 +1175,7 @@ export function createGps(kit) {
   };
   /** Back on a narrow screen: from the details to the list */
   function unpick() {
-    if (!pick || !matchMedia('(max-width: 1099px)').matches) return false;
+    if (!pick || !matchMedia('(max-width: 1699px)').matches) return false;
     kit.focusNext(pick === 'point' ? 'pan' : 'ev-' + pick);
     deselect();
     kit.render();
@@ -1187,11 +1204,12 @@ export function createGps(kit) {
     const [r, b] = taken();
     return Math.min((w - r - 28) / (B.x1 - B.x0), (ht - b - 28) / (B.y1 - B.y0));
   };
+  const NEAREST = 2.4; // pixels for a metre
   function zoomBy(f, px, py) {
     if (!view || !board) return;
     const w = board.clientWidth,
       ht = board.clientHeight,
-      z = clamp(view.z * f, fitZoom(w, ht, BOUNDS) * 0.9, 1.6),
+      z = clamp(view.z * f, fitZoom(w, ht, BOUNDS) * 0.9, NEAREST),
       dx = (px ?? w / 2) - w / 2,
       dy = (py ?? ht / 2) - ht / 2;
     view.x += dx / view.z - dx / z;
@@ -1270,14 +1288,23 @@ export function createGps(kit) {
     const mine = target && routeTo(target),
       preview = goal && !isTarget ? routeTo(goal) : null;
 
+    /** Bring a chosen place into view, with the whole way there from the car */
     const centre = t => {
-      // bring a chosen place into view
       if (!view || !board?.clientWidth) return;
-      const p = plan(t.road, t.s);
-      if (Math.abs(p.x - view.x) * view.z > board.clientWidth * 0.4 || Math.abs(p.y - view.y) * view.z > board.clientHeight * 0.4) {
-        view.x = p.x;
-        view.y = p.y;
-      }
+      const r = routeTo(t),
+        w = board.clientWidth,
+        ht = board.clientHeight,
+        p = plan(t.road, t.s),
+        pts = [[p.x, p.y]];
+      if (r) for (const q of routeLine(r)) pts.push([q[0], q[1]]);
+      const xs = pts.map(q => q[0]),
+        ys = pts.map(q => q[1]),
+        B = { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) },
+        [, below] = taken();
+      if (r)
+        view.z = clamp(Math.min((w - 90) / (B.x1 - B.x0 + 1), (ht - below - 110) / (B.y1 - B.y0 + 1)), fitZoom(w, ht, BOUNDS) * 0.9, 0.9);
+      view.x = (B.x0 + B.x1) / 2;
+      view.y = (B.y0 + B.y1) / 2 + (below - 30) / 2 / view.z;
     };
     const choose = key => {
       sound('ok');
@@ -1325,7 +1352,17 @@ export function createGps(kit) {
           'aria-label': label,
           'data-pin': key,
           // a drag that started on the pin moves the map and picks nothing
-          onclick: e => (e.detail && moved > 6 ? null : choose(key)),
+          onclick: e => {
+            if (e.detail && moved > 6) return;
+            const it = pins.find(q => q.b === b);
+            // one that stands for several: nearer first, until they come apart
+            if (it.n > 1 && view.z < NEAREST * 0.95) {
+              sound('move');
+              view.x = it.x;
+              view.y = it.y;
+              zoomBy(2.2);
+            } else choose(key);
+          },
         },
         icon(ico),
       );
@@ -1356,7 +1393,7 @@ export function createGps(kit) {
       pin(v, vs.status, vs.status === 'locked' ? 'lock' : v.type, v.id, v.name);
     }
     const c = here();
-    const you = c && h('span', { class: 'cm-you', role: 'img', 'aria-label': 'You are here' }, icon('player'));
+    const you = c && h('span', { class: 'cm-you' + (c.any ? ' still' : ''), role: 'img', 'aria-label': 'You are here' }, youMark());
     if (you) el.append(you);
     const flag = dest && h('span', { class: 'gps-flag', role: 'img', 'aria-label': 'Destination: ' + dest.name }, svg(ARROW.flag, ''));
     if (flag) el.append(flag);
@@ -1544,24 +1581,19 @@ export function createGps(kit) {
           }
           return { x, y, rank: p.rank, dot: p.dot };
         }),
-        put = spread(spots, ps, { w, h: ht }, boxes);
-      g.lineWidth = 1.5;
-      g.strokeStyle = '#a99bc4';
+        put = gather(spots, ps, { w, h: ht });
       pins.forEach((p, i) => {
         const o = put[i];
+        p.n = o.n;
         p.b.hidden = o.off;
         if (o.off) return;
         p.b.style.left = o.x + 'px';
         p.b.style.top = o.y + 'px';
-        p.b.classList.toggle('dot', o.dot);
-        if (Math.hypot(o.x - spots[i].x, o.y - spots[i].y) > 6) {
-          // moved aside: a thin line to where it belongs
-          g.beginPath();
-          g.moveTo(spots[i].x, spots[i].y);
-          g.lineTo(o.x, o.y);
-          g.stroke();
-        }
+        p.b.classList.toggle('many', o.n > 1);
+        if (o.n > 1) p.b.dataset.n = o.n;
+        else delete p.b.dataset.n;
         block(o.x, o.y, o.dot ? DOT : ps, o.dot ? DOT : ps);
+        if (o.n > 1) block(o.x + ps / 2, o.y - ps / 2, 18, 16);
       });
       const labels = [];
       const label = (text, x, y, px, col, tries = [[0, 0]]) => {
