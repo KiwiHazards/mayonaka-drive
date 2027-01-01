@@ -343,7 +343,7 @@ export function screen(kit) {
   const gold = button(
     [h('i', { lang: 'ja', 'aria-hidden': 'true', text: '金' }), h('span', { text: 'Taking damage: Kintsugi' })],
     () => (sound('ok'), kit.go('kintsugi')),
-    { class: 'sk-gold', 'data-k': 'gold' },
+    { class: 'sk-gold', 'data-k': 'kintsugi' },
   );
   if (how !== 'wide' && trees[0].id === 'impact') wall.append(gold);
 

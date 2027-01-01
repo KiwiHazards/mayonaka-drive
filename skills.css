@@ -354,6 +354,7 @@
   color: #ffe2a0;
 }
 .sk-gold i {
+  flex: none;
   font:
     20px/1 'DotGothic16',
     monospace;
@@ -365,7 +366,7 @@
   position: absolute;
   left: 8px;
   bottom: 8px;
-  width: 118px;
+  width: 122px;
   min-height: 44px;
   padding: 4px 8px;
   font-size: 12px;
@@ -380,8 +381,11 @@
 .cm[data-look] .sk-flat .sk-wall .sk-gold {
   left: 52%;
   bottom: auto;
-  top: 47%;
+  top: 51%;
   translate: 0 -50%;
+  width: auto;
+  min-height: 34px;
+  white-space: nowrap;
 }
 
 /* the names of the two ways, and of the tree */

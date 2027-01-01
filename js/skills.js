@@ -55,7 +55,7 @@ export const TREES = [
           ['Full steam', '全速', { nitro: 0.05 }],
           ['Keep rolling', '止まらない', { forgive: 1 }],
           ['Head down', '突っ込む', { hurt: -0.05 }],
-          ['Unstoppable', '破竹の勢い', { points: 0.08, hurt: -0.07 }],
+          ['Avalanche', '雪崩', { points: 0.08, hurt: -0.07 }],
         ],
       },
     ],

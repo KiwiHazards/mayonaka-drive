@@ -345,7 +345,7 @@ if (part === 'screen') {
   for (const k of lamps()) if (got.has(k)) seen.add(k);
   ok(seen.size === lamps().length, `arrow keys reach every lamp of ${wide ? 'five trees' : 'one tree'}`, `${seen.size} of ${lamps().length}`);
   ok(got.has('sum') && got.has('reset') && got.has('learn') && got.has('back'), 'and every button', [...got.keys()].filter(k => !k.startsWith('n-')).join(' '));
-  ok(got.has('gold'), 'the way to Kintsugi too');
+  ok(got.has('kintsugi'), 'the way to Kintsugi too');
   if (!wide) ok(['drift', 'police', 'racer', 'garage'].every(t => got.has('t-' + t)), 'and the other trees');
   // learning by Enter, a closed one, taking back
   q('[data-k="n-impact"]').focus();
@@ -403,12 +403,12 @@ if (part === 'screen') {
     if (wide && t.id === 'garage') await photo('last');
   }
   if (!wide) (q('[data-k="t-impact"]').click(), await wait(150));
-  q('[data-k="gold"]').click();
+  q('[data-k="kintsugi"]').click();
   await wait(200);
   ok(D.menu().screen === 'kintsugi', 'the way to Kintsugi opens it', D.menu().screen);
   q('[data-k="back"]').click();
   await wait(200);
-  ok(D.menu().screen === 'skills' && at() === 'gold', 'and back', at());
+  ok(D.menu().screen === 'skills' && at() === 'kintsugi', 'and back', at());
   q('[data-k="sum"]').click();
   await wait(150);
   ok(/All together/.test(q('.sk-card').textContent) && q('.sk-all li'), 'everything together');
