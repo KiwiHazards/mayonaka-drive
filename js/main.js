@@ -1135,6 +1135,8 @@ function makeCampaign(saved) {
         menu.event(id);
       },
       /** A night's record goes on, from its start; null: back to the player's own */
+      goal: () => menu.gps.following && menu.gps.target, // where the guidance leads, for js/flow.js
+      touch: () => matchMedia('(hover: none)').matches,
       gigTune,
       gigDone: () => {
         for (const k in held) held[k] = false;
@@ -2248,6 +2250,7 @@ function bind() {
       flash: () => camp.flash(),
       lamps: () => camp.blackout.toggle(),
       tint: () => camp.club.down(),
+      flow: () => camp.flow.press(),
     };
   addEventListener('keydown', e => {
     if (e.target.id === 'vol' || e.ctrlKey || e.metaKey || e.altKey) return;

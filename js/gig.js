@@ -13,7 +13,8 @@ export function createGig(E, camp) {
     tip = 0,
     shown = 0,
     hit = 0, // since nitro last counted
-    burnt = false;
+    burnt = false,
+    odd = false;
   const mk = (tag, cls, ...c) => {
     const e = document.createElement(tag);
     if (cls) e.className = cls;
@@ -138,7 +139,8 @@ export function createGig(E, camp) {
       }
       burnt = b.burning;
       tip -= dt;
-      if (set.step(dt, b.speed * 3.6, b.burning)) return draw();
+      odd = !odd; // nitro in flow state counts half (js/flow-ui.js)
+      if (set.step(dt, b.speed * 3.6, b.burning && (odd || !camp.flow?.on))) return draw();
       const { night, people, stars } = set,
         st = camp.career.state,
         best = starsOf(st, night.id);
