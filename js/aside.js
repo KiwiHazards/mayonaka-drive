@@ -72,9 +72,11 @@ const FIXED =
     '.hud-tool',
     '#flow',
     '.hud-fuel',
+    '#crewb',
     '.hud-pump',
     '#testdrive',
     '.hud-warn',
+    '.hud-laptop',
     '.hud-harm.own',
     '.hud-tyres',
     '.hud-harm:not(.own)',
@@ -82,9 +84,11 @@ const FIXED =
     '#lesson',
     '#taxi',
     '#dare',
+    '#repline',
     '.hud-skill',
     '#hearask',
     '#rumour',
+    '#riseline',
     '#tip',
     '.notice',
     '.zone-line',
@@ -99,7 +103,17 @@ const FIXED =
     '#corner',
   ],
   NARROW = new Set(
-    ORDER.slice(0, 7).concat('.hud-prompt', '.hud-near', '.hud-nitro', '.hud-tool', '#flow', '.hud-fuel', '.hud-pump', '#testdrive'),
+    ORDER.slice(0, 7).concat(
+      '.hud-prompt',
+      '.hud-near',
+      '.hud-nitro',
+      '.hud-tool',
+      '#flow',
+      '.hud-fuel',
+      '#crewb',
+      '.hud-pump',
+      '#testdrive',
+    ),
   );
 
 /** stage: #stage. pops: the box of the messages. root: the menus' */

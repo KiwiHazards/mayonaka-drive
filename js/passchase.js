@@ -1,12 +1,15 @@
 // The police on the mountain pass: only in two events of its own (`hot` with `hill`), never in free roam. A HotRace (js/hotrace.js) with
 // the numbers of a road with one lane each way: two Interceptors, one behind the other but on a straight, a road block with its gap on the
-// valley side, and nobody of theirs in a drain (js/pursuit.js `brim`). `Down` is the chase from the lookout to the tunnel.
+// valley side, and nobody of theirs in a drain (js/pursuit.js `brim`). `Down` is the chase from the lookout to the tunnel,
+// `Over` the same way down as a race with two rivals in it.
 // Everything that changes the drive is a plain number on the tape of js/rewind.js, as in js/hotrace.js.
 //
-// hill: 'down'     hot: { hill, from, heat, blocks: [{ at: metres driven }] } as in js/hotrace.js. The gap's side is the valley's
+// hill: 'down' or 'race'     hot: { hill, from, heat, blocks: [{ at: metres driven }], own } as in js/hotrace.js. The gap's side is the
+// valley's. own: how hard the rivals of `Over` drive, beside what they would in a duel
 import { clamp } from './kit.js';
 import { ROAD, PASS } from './net.js';
 import { HULL } from './crash.js';
+import { knock } from './clash.js';
 import { FORCE } from './police.js';
 import { HotRace, across, SKEW, ORDER, MINE } from './hotrace.js';
 import { path, half, walled, PLACE } from './passroad.js';
@@ -38,6 +41,14 @@ const { abs, max, min, sin, cos, PI } = Math,
   SLOW = 14.5, // m/s: below this they come past you in a bend too. In a hairpin that is everybody who does not take its drain
   OPEN = 45, // metres of straight road ahead that it takes to come alongside
   PIN = [8, 11, 1.6],
+  FIELD_HOLD = 1.4, // and how long one holds your rear corner
+  FIELD_PIN = [4.5, 8.5, 3.2], // in the race: a queue in a hairpin is not yet a stop
+  THROUGH = 20, // m/s a rival does through a road block's gap
+  AIM = 140, // metres before it from which he lines up
+  GRID = [
+    [3, -2.3], // metres down the road from the start line, and across it: one beside you,
+    [12, -2.3], // one ahead
+  ],
   BEND = 0.007; // what still counts as straight
 /** 0 to 1 from a to b, without a corner */
 const smooth = (a, b, x) => {
@@ -377,12 +388,15 @@ export class Down extends HotRace {
       P.wire.tell('corner', this.turn, u.h);
       camp.E.P.sfx?.('radio', 0.7);
     }
-    if (this.hold < HOLD || b.s > g.to - 9 || this.ahead(u.h) < -8) return; // not before you could have been in the drain
+    if (this.hold < this.holds || b.s > g.to - 9 || this.ahead(u.h) < -8) return; // not before you could have been in the drain
     this.hold = this.told = 0;
     this.shove = SHOVE;
     this.rest = REST;
     camp.E.P.sfx?.('hit', 0.6);
     camp.E.pop('Counter-steer', 'bad');
+  }
+  get holds() {
+    return HOLD;
   }
   /** Right behind you, close enough to reach your tail */
   close(u) {
@@ -404,7 +418,7 @@ export class Down extends HotRace {
     if (this.hold > 0.15 || this.shove > 0) {
       o.text = this.shove > 0 ? 'Counter-steer' : 'At your rear corner';
       o.sub = this.shove > 0 ? '' : 'Take the drain';
-      o.k = this.shove > 0 ? 1 : this.hold / HOLD;
+      o.k = this.shove > 0 ? 1 : this.hold / this.holds;
       return o;
     }
     // how far off they are: what a drain has won you
@@ -414,5 +428,117 @@ export class Down extends HotRace {
     return o;
   }
 }
+
+/**
+ * Over the top: the same way down with two rivals in it. The police are after you, as in `Down`; the rivals (js/passdrive.js `passRace`)
+ * have to get round them, round each other and through the gap of the road block, and are never pulled over: a car stood at the edge of
+ * so narrow a road is in everybody's way. Nothing here is kept from one step to the next, so the tape needs nothing new.
+ */
+export class Over extends Down {
+  constructor(camp, ev) {
+    super(camp, ev);
+    camp.rivals.forEach((r, i) => {
+      const [down, lat] = GRID[i % GRID.length];
+      r.s = camp.ev.s + down * this.dir;
+      r.gone = down;
+      r.lat = r.to = lat;
+    });
+  }
+  aim() {
+    super.aim();
+    for (const { r, T } of this.them)
+      if (r) {
+        T.road = 'pass';
+        T.s = r.s;
+        T.lat = r.lat;
+        T.v = r.v;
+      }
+  }
+  get pin() {
+    return FIELD_PIN;
+  }
+  /** There is a race on: you have longer to get into the drain before one of them steers in */
+  get holds() {
+    return FIELD_HOLD;
+  }
+  rival() {}
+  /** As in `Down`, and they go round a rival rather than through him */
+  send(u, d, dt) {
+    super.send(u, d, dt);
+    const h = u.h,
+      o = h.order;
+    if (this.up && abs((this.now.s - h.s) * this.dir - 30) < 45) return; // on the way through the gap
+    for (const r of this.camp.rivals) {
+      const x = (r.s - h.s) * this.dir;
+      if (x > -2 && x < 12 + h.speed * 0.4 && abs(r.lat - (o.fix === FREE ? h.lat : o.fix)) < 2.3)
+        o.fix = clamp(r.lat > 0 ? r.lat - 3 : r.lat + 3, -3.6, 3.6);
+    }
+  }
+  /** What is in a rival's way: the other one, and whoever of theirs is on the move or stood about (a road block has its gap) */
+  *around(r) {
+    for (const o of this.camp.rivals) if (o !== r) yield [o.s, o.lat, o.v, o.len, o.wid];
+    for (const u of this.units) {
+      const h = u.h;
+      if (u.busy && h.on && !u.still && !h.kerbed) yield [h.s, h.lat, h.along() * this.dir, h.length, h.width];
+    }
+  }
+  /** passRace asks for each rival the speed and the place across the road it wants: [want, to] */
+  field(r, want, to) {
+    const { dir } = this,
+      room = side => half(r.s, side) - r.wid / 2 - 0.25;
+    // beside you or ahead he eases off more than in a duel, behind you he presses: the police are on your tail, not on his
+    want *= this.hot.own * clamp(1 - (r.gone - this.camp.gone + 15) * 0.003, 0.82, 1.06);
+    for (const [s, lat, v, len, wid] of this.around(r)) {
+      const d = (s - r.s) * dir,
+        long = (r.len + len) / 2,
+        wide = (r.wid + wid) / 2 + 0.35;
+      if (d < -long * 0.5 || d > long + 4 + max(0, r.v - v) * 1.5) continue;
+      if (abs(lat - r.lat) >= wide && abs(lat - to) >= wide) continue;
+      const left = lat - wide,
+        right = lat + wide,
+        canL = left > -room(-1),
+        canR = right < room(1);
+      if (canL || canR) to = canL && (!canR || abs(left - r.lat) < abs(right - r.lat)) ? min(to, left) : max(to, right);
+      // never quite to a stop: one who has stood in his way is nudged out of it (`meet`), so nobody waits for ever
+      if (d > 0 && abs(lat - r.lat) < wide - 0.35) want = min(want, max(4, v + (d - long - 1) * 1.2));
+    }
+    const q = this.now,
+      d = this.up ? q.at - r.gone : 1e9;
+    if (d > -8 && d < AIM) {
+      to = q.gap.lat;
+      want = min(want, Math.sqrt(THROUGH * THROUGH + 13 * max(0, d - 20)));
+      if (d > 0 && d < 40 && abs(r.lat - to) > 0.5) want = min(want, 6 + d * 0.3); // not lined up yet
+    }
+    return [want, to];
+  }
+  /** A rival against their cars, once both have moved: as HotRace.meet does on the loop, in this road's metres */
+  meet(r, dt) {
+    const { dir, camp } = this;
+    for (const u of this.units) {
+      const h = u.h;
+      if (!u.busy || !h.on || abs(h.s - r.s) > 9) continue;
+      const ds = h.s + (u.still ? 0 : h.along() * dt) - r.s,
+        c = abs(cos(h.psi)),
+        q = abs(sin(h.psi)),
+        me = { v: r.v * dir, vl: r.vl, mass: r.mass },
+        it = { v: h.along(), vl: h.across(), mass: h.spec.mass * (u.still ? 2.2 : 1.1) },
+        k = knock(me, it, ds, h.lat - r.lat, (r.len + h.length * c + h.width * q) / 2, (r.wid + h.width * c + h.length * q) / 2);
+      if (!k) continue;
+      camp.takedown.struck(r, k.hit, abs(me.v - h.along()));
+      r.s += k.a[0];
+      r.lat = clamp(r.lat + k.a[1], r.wid / 2 - half(r.s, -1), half(r.s, 1) - r.wid / 2);
+      r.v = max(0, me.v * dir);
+      r.vs = r.v * dir;
+      r.vl = me.vl;
+      r.gone = (r.s - camp.ev.s) * dir;
+      h.s += k.b[0];
+      h.lat += k.b[1];
+      h.setRoad(it.v, it.vl);
+      if (k.hit > 0.8) h.knock(k.hit, 'mate', (-ds * cos(h.psi)) / h.length, ((r.lat - h.lat) * cos(h.psi)) / h.width);
+      h.walls_();
+      h.locate();
+    }
+  }
+}
 /** The race of an event with `hill` */
-export const onThePass = (camp, ev) => new Down(camp, ev);
+export const onThePass = (camp, ev) => new (ev.hot.hill === 'race' ? Over : Down)(camp, ev);

@@ -7,7 +7,7 @@
 ## The request being worked on
 The owner's words: "Keeping what we have now can we add a more advanced drift tuner and mechanic allowing more precision, add more sections of the map to make it an interconnected grid, and make an interactive minimap/guidance gps. use sonnet agents for these tasks since they already have stuff to go off".
 
-Work stopped before any of it was built because the usage limit was close. Standing preferences from the same person: keep casual mode as it is, aim for "Forza Horizon level", optimise usage, use Sonnet agents for these tasks with well-scoped briefs, show screenshots of progress.
+Work stopped before any of it was built because the usage limit was close. Standing preferences from the same person: aim for "Forza Horizon level", optimise usage, use Sonnet agents for these tasks with well-scoped briefs, show screenshots of progress.
 
 ## Tasks, in order
 | # | Task | Brief | Needs | Owns |

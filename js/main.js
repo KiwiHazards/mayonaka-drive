@@ -23,6 +23,7 @@ import buildPass from './districts/pass.js';
 import { garageSteps } from './districts/garage.js';
 import { AT as MOUTH } from './garageroad.js';
 import { SHOPS, CAR_STATS } from './career.js';
+import { where as nightOf } from './again.js';
 import { digits } from './myths.js';
 import { BAR } from './story.js';
 import { createSaves } from './saves.js';
@@ -32,10 +33,13 @@ import { createThumbs } from './thumbs.js';
 import { status, showStart } from './intro.js';
 import { createTitle } from './title.js';
 import { createMenu } from './menu.js';
+import { createSpeedo } from './uilook.js';
 import { update } from './update.js';
 import { createGauges } from './gauges.js';
 import { createGuide } from './guide.js';
 import { createCockpit } from './cockpit.js';
+import { look } from './damagelook.js';
+import { createCabLaptop } from './laptopcab.js';
 import { createFx } from './fx.js';
 import { createChainShow } from './chain-ui.js';
 import { Splash, SPRAY } from './splash.js';
@@ -414,7 +418,8 @@ function enter(i, road = i === DOWN ? 'hibiya' : i === PASS ? 'pass' : i === GAR
 const best = [],
   ahead = new THREE.Vector3();
 /** A place with its own camera, lamps and floor, if we are in one */
-const indoors = () => (camp?.meet.on ? camp.meet : camp?.workshop.on ? camp.workshop : camp?.depot.on ? camp.depot : null);
+const indoors = () =>
+  camp?.meet.on ? camp.meet : camp?.workshop.on ? camp.workshop : camp?.depot.on ? camp.depot : camp?.den?.on ? camp.den : null;
 function pickLights() {
   if (indoors()) return indoors().lamps();
   // the nearest dozen lamps, fading in at the edge so none pops
@@ -697,7 +702,7 @@ function poseHero(dt) {
     steer: S.steer,
     brake: S.brake,
     indicator: S.sig ? Math.sign(S.sig) : Math.abs(S.ind) > 0.25 ? Math.sign(S.ind) : 0,
-    lights: (S.run || S.show) && !camp?.workshop.on && !camp?.depot.on && !(S.camp && !camp.blackout.lamps), // off in the shop, so pop-up lamps are down
+    lights: (S.run || S.show) && !camp?.workshop.on && !camp?.depot.on && !camp?.den?.on && !(S.camp && !camp.blackout.lamps), // off in the shop, so pop-up lamps are down
     rain: S.rain,
     pitch: S.pitch,
     roll: S.roll,
@@ -860,6 +865,7 @@ function frame(dt, full) {
   hero.campaign?.(S.camp);
   for (const t of types) t.campaign(S.camp);
   (cockpit ||= createCockpit(setLayer)).update(hero, S.camp ? gauges?.one : null);
+  (cabtop ||= createCabLaptop(setLayer)).update(hero, S.camp && inside && hasLaptop() ? menu.laptop : null);
   if (hero.pane) {
     const u = hero.pane.material.uniforms;
     u.uBack.value = pipe.mirrorRT.texture;
@@ -987,7 +993,11 @@ let camp, menu;
 const fxs = {},
   saves = createSaves(),
   corner = createCorner(stage, saves, save);
-let title, account, lessons, gauges, guide, cockpit;
+let title, account, lessons, gauges, guide, cockpit, cabtop;
+/** Is the onboard computer (js/laptop.js) in this car? Not in a borrowed one */
+const hasLaptop = () => look.pc !== 'off' && !(camp.jump.on || camp.tdrive.on || camp.school.on),
+  /** and can it be seen? A phone held upright has it outside the picture */
+  seesLaptop = () => rig.id === 'cockpit' && hasLaptop() && !!hero.cabin && stage.clientWidth > stage.clientHeight * 1.25;
 function fxCar(dt) {
   const b = camp.body,
     i = camp.inp;
@@ -1190,6 +1200,7 @@ function makeCampaign(saved) {
       gig: () => camp.gig,
       clubNight,
       listening: () => (P.on && !radio.over ? radio.now().station.id : null),
+      hifi: () => ({ bins: P.on ? ui.b : null, clock: $('clock').textContent.replace('AM ', '') }), // for the stereo's window in the pause menu
       clubTune,
       blind: () => camp.house.blind,
       jumped: () => camp.jump.on,
@@ -1203,7 +1214,7 @@ function makeCampaign(saved) {
       radio: () => openRadio(true),
       where: () => ({ di: S.di, s: S.s, road: S.road }),
       replay: () => camp.replay,
-      racing: () => (camp.mode === 'run' && !camp.ev.slip && !camp.ev.mail && !camp.ev.cup ? camp.ev.id : null),
+      racing: () => (camp.mode === 'run' && !camp.ev.slip && !camp.ev.mail && !camp.ev.rise && !camp.ev.cup ? camp.ev.id : null),
       rematchOn: () => (camp.mail.on && camp.mode !== 'done' ? camp.ev.rivals[0] : null),
       rematchBusy: () => (camp.slips.on ? 'Finish the pink slip race first' : camp.battle.on ? 'Finish the battle first' : null),
       rematch: id =>
@@ -1215,8 +1226,31 @@ function makeCampaign(saved) {
           raceMusic(true, 'rematch-duel');
           if (!camp.mail.start(id)) camp.roam();
         }),
+      camp: () => camp,
+      riseOn: () => (camp.rise.on && camp.mode !== 'done' ? camp.ev : null),
+      riseBusy: () =>
+        camp.slips.on
+          ? 'Finish the pink slip race first'
+          : camp.battle.on
+            ? 'Finish the battle first'
+            : camp.mode === 'run' && !camp.rise.on
+              ? 'Finish the event first'
+              : chased()
+                ? 'Lose the police first'
+                : null,
+      riseStart: ev =>
+        !camp.slips.on &&
+        !camp.battle.on &&
+        !chased() &&
+        fade(() => {
+          menu.close();
+          leaveShow();
+          raceMusic(true, 'rematch-duel');
+          camp.start(ev);
+        }),
       saveNow: () => camp.save(),
       busy,
+      takeSave: o => loadSave(o), // a copy kept by js/again-ui.js
       cupOn: () => (camp.cup.on ? { live: camp.cup.live } : null),
       cupHarm: () => camp.damageMode === 'full', // does damage stay on the car of a cup?
       cupBusy: () => (camp.slips.on ? 'Finish the pink slip race first' : camp.battle.on ? 'Finish the battle first' : null),
@@ -1263,6 +1297,17 @@ function makeCampaign(saved) {
         camp.depot.show(o);
       },
       depotPhoto: key => camp.depot.photo(key),
+      /** Your own garage (js/home/den.js), the same way. car: one to stand in the player's place */
+      den: ({ car, ...o }) => {
+        if (menu.screen !== 'home') return;
+        if (camp.mode !== 'show' || camp.showing !== 'home') showroom('home');
+        if (car && (car !== hero.id || !camp.den.dressed)) {
+          camp.unstow(car);
+          useCar(car, camp.career.state.cars[car].look || {}, camp.career.worn(car));
+          camp.den.dressed = true;
+        }
+        camp.den.show(o);
+      },
       paintKit: () => ({ THREE, hero: () => hero, camera: rig.cam, canvas: $('view') }),
       preview: (id, look, parts) => {
         if (camp.mode !== 'show') {
@@ -1442,14 +1487,21 @@ function settings() {
         ['Flash the lights', k('flash')],
         ['Lights on or off', k('lamps')],
         ['Use a tool, hold to change', k('tool')],
+        ['Call your crew, hold to change', k('crew')],
         ['Repair kit', k('kit')],
-        ['Gamepad', 'Triggers, left stick, A slide, B nitro, Y flash, D-pad up tool, down lights, right repair kit'],
+        ['Onboard computer', k('pc')],
+        [
+          'Gamepad',
+          'Triggers, left stick, A slide, B nitro, Y flash, D-pad up tool, left flow state, down lights, right repair kit, right stick pressed crew',
+        ],
       ].map(([a, c]) => mk('div', {}, mk('dt', { textContent: a }), mk('dd', { textContent: c }))),
     );
   };
   facts();
   const harms = mk('button', { type: 'button', className: 'cm-btn', textContent: 'Damage display', onclick: () => menu.go('damage') });
   harms.dataset.k = 'damage';
+  const looks = mk('button', { type: 'button', className: 'cm-btn', textContent: 'Menu look', onclick: () => menu.go('uilook') });
+  looks.dataset.k = 'uilook';
   // a phone has no keys to change
   const keyb = mk('button', { type: 'button', className: 'cm-btn', textContent: 'Keys', onclick: () => menu.go('keys') });
   keyb.dataset.k = 'keys';
@@ -1516,6 +1568,7 @@ function settings() {
     ...thumbs.rows(mk),
     how,
     keyb,
+    looks,
     harms,
     acc,
     fps,
@@ -1542,7 +1595,7 @@ const SHOW = {
 function showroom(kind) {
   const at = camp.stop?.road && camp.stop.kind === kind ? camp.stop : null, // stopped at a shop downtown
     p = at ? { di: at.di, road: at.road, s: at.s, lat: -5.4 } : SHOW[kind] || SHOW.garage;
-  camp.showing = kind === 'dealer' || kind === 'police' ? kind : 'garage';
+  camp.showing = kind === 'dealer' || kind === 'police' || kind === 'home' ? kind : 'garage';
   spareCars = 3;
   if (camp.mode === 'roam') camp.stow();
   else camp.harmed = null; // what an event did stays there
@@ -1555,19 +1608,21 @@ function showroom(kind) {
   fx.clearMarkers();
   camp.workshop.leave();
   camp.depot.leave();
+  camp.den.leave();
   if (camp.showing === 'garage') camp.workshop.enter();
   else if (camp.showing === 'police') camp.depot.enter();
+  else if (camp.showing === 'home') camp.den.enter();
   else {
     camp.put(p.di, p.s, p.lat, 0, p.road);
     if (at) camp.clearTraffic(60);
   }
-  document.body.classList.toggle('inshop', camp.workshop.on || camp.depot.on);
+  document.body.classList.toggle('inshop', camp.workshop.on || camp.depot.on || camp.den.on);
   S.wantRain = false;
   if (camp.camWas == null) camp.camWas = rig.i;
   rig.set(CAMS.findIndex(c => c.id === 'orbit'));
   rig.drag.x = 1.5;
   rig.drag.zoom = 1.08;
-  if (at && !camp.workshop.on && !camp.depot.on) Object.assign(rig.drag, { x: 0.95, t: 8 }); // side on, the shop behind the car, before it turns
+  if (at && !camp.workshop.on && !camp.depot.on && !camp.den.on) Object.assign(rig.drag, { x: 0.95, t: 8 }); // side on, the shop behind the car, before it turns
   rig.shift = innerWidth > 760 ? -0.38 : 0;
   rig.lift = innerWidth > 760 ? 0 : -0.56;
   if (innerWidth <= 760) rig.drag.zoom = 1.5;
@@ -1578,6 +1633,7 @@ const leaveShow = () => {
   camp.meet.leave();
   camp.workshop.leave();
   camp.depot.leave();
+  camp.den.leave();
   document.body.classList.remove('inshop');
   rig.shift = rig.lift = 0;
   if (camp.camWas != null) {
@@ -1714,7 +1770,7 @@ function speedBlocked() {
   if (camp.slips.on) return 'Finish the pink slip race first.';
   if (camp.cup.on) return 'Finish the round first.';
   if (camp.meet.on) return 'Leave the car meet first.';
-  if (camp.workshop.on || camp.depot.on) return 'Leave the garage first.';
+  if (camp.workshop.on || camp.depot.on || camp.den.on) return 'Leave the garage first.';
   if (camp.mode === 'show') return 'Leave the shop first.';
   if (camp.battle.on) return 'Finish the battle first.';
   if (camp.mode !== 'roam') return 'Finish the event first.';
@@ -1944,6 +2000,8 @@ const busy = () =>
     !!camp.slips.on ||
     !['roam', 'show'].includes(camp.mode) ||
     chased());
+/** The speed as the look of the road has it (js/uilook.js), made on first use: casual mode never has one */
+const speedo = (...a) => (ui.speed ||= createSpeedo($('dash')))(...a);
 function ui(now) {
   if (now - (ui.t || 0) < 60) return;
   ui.was = ui.t || now;
@@ -1970,6 +2028,7 @@ function ui(now) {
   $('kmh').textContent = Math.round(S.v * 3.6);
   $('gear').textContent = S.run ? (S.v < 0.4 && !S.camp ? 'N' : S.gear) : 'P';
   if (S.camp) {
+    speedo(Math.round(S.v * 3.6), S.run ? S.gear : 'P', k);
     lessons.update(Math.min(0.2, (now - (ui.was || now)) / 1000));
     menu.hud(
       menu.isOpen || camp.mode === 'show' || camp.mode === 'ending' || camp.mode === 'replay' || S.photo
@@ -2230,7 +2289,7 @@ function bind() {
       play,
       panel: () => $('more').click(),
       radio: openRadio,
-      horn: () => P.horn?.(),
+      horn: () => P.horn?.(S.camp ? camp.rise.parts.mastery.horn?.() : undefined), // a car you know has its own
       full: () => bare(!document.body.classList.contains('bare')),
       Escape: () => {
         const c = document.body.classList;
@@ -2244,7 +2303,18 @@ function bind() {
       e.key === 'Escape' || e.key === 'Tab'
         ? e.key
         : keys.actionOf(keys.codeOf(e), S.camp ? 'camp' : 'casual') || (e.key.length === 1 ? e.key.toLowerCase() : e.key),
-    CK = { hand: 'hand', nos: 'nos', up: 'up', down: 'down', clutch: 'clutch', fine: 'fine', tool: 'tool', rew: 'rew', jump: 'jump' },
+    CK = {
+      hand: 'hand',
+      nos: 'nos',
+      up: 'up',
+      down: 'down',
+      clutch: 'clutch',
+      fine: 'fine',
+      tool: 'tool',
+      rew: 'rew',
+      jump: 'jump',
+      crew: 'crew',
+    },
     CT = {
       go: () => camp.action(),
       recover: () => {
@@ -2263,6 +2333,7 @@ function bind() {
       tint: () => camp.club.down(),
       flow: () => camp.flow.press(),
       kit: () => camp.patch(),
+      pc: () => menu.laptop.press(seesLaptop()),
     };
   addEventListener('keydown', e => {
     if (e.target.id === 'vol' || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -2429,6 +2500,7 @@ function loop(now) {
     if (camp.jump.lent || camp.tdrive.on || camp.school.on)
       gauges.off(); // the plain ones in another's car
     else gauges.tick(dt, b, camp.mode, live && !S.photo);
+    menu.laptop.tick(dt, camp, live && !S.photo, seesLaptop());
     if (b.shifted > 0 && live) P.sfx?.(b.spec.turbo > 0.3 ? 'blowoff' : 'shift', 0.7);
     camp.police.sound(live && !S.photo);
     camp.legend.sound(live && !S.photo);
@@ -2458,7 +2530,9 @@ const whose = () => {
     s = c.state;
   if (!s.current) return '';
   const r = c.rating();
-  return [saves.name, 'Chapter ' + c.chapter(), `${CAR_STATS[s.current].name} ${r.class} ${digits(r.pi)}`].filter(Boolean).join(' · ');
+  return [saves.name, 'Chapter ' + nightOf(s, c.storyChapter()), `${CAR_STATS[s.current].name} ${r.class} ${digits(r.pi)}`]
+    .filter(Boolean)
+    .join(' · ');
 };
 // the start screen opens into the campaign under its flash
 addEventListener('intro-go', () => {
@@ -2473,7 +2547,7 @@ async function boot(data) {
   bar(0.1, 'Warming up');
   await tick();
   const jp =
-    '刷干引搬枚球箔紋鮮低静笛鍛防系駆継芯丈厚屈甲皮臓裸返頑骨災厳埠拭挑暖敵実助衝撃故障漏大破案交通街運転極破却操舵晶液示掟相損傷参奇役欅玄表修容竜脇蒼途鍵雑題鹸圏埼昇梨楔療診降院監補視元七殻氷漁磯腰製越辺便好扱読垣置待異候息浅頂共凍射強景浴温的結渓湖畔縦貯踏奥期髪女梅城屯積草狭緊左俊来椎畑里方頭懸配両延伸害被額以問失応援至解右近仮別変字許開区布庁濠試壁楼蜃築伊土帰清献米鬼説改造魔仏双怨樽睨突竹糸翼般莱蓬貝輝輪鉄鉢鼠並吹杏舞冬由爺遠面封鎖独記録教習我雄式、。〜ぁあぃいぅうぇえぉおかがきぎくぐけげこごさざしじすずせぜそぞただちぢっつづてでとどなにぬねのはばぱひびぴふぶぷへべぺほぼぽまみむめもゃやゅゆょよらりるれろゎわゐゑをんァアィイゥウェエォオカガキギクグケゲコゴサザシジスズセゼソゾタダチヂッツヅテデトドナニヌネノハバパヒビピフブプヘベペホボポマミムメモャヤュユョヨラリルレロヮワヰヱヲンヴヵヶヷヸヹヺ・ー一丁三下不丑中串丸丹主乃也乱予二五井交京人今会価倉倶健備先光入全八公六兵円冴冷処出分切列初制刺刻前劇力動勝北千午半南占印原取口古台司名呑周味咲品員哲唄唐喫営噌四回団囲図国園地堂場塔塗塩士声売夏多夜夢大天太夫央奏奴姫子安定宝室宮宵宿寄富対寿将小局居屋山岸島川工差巳市席帯常平底店度座庫康彗影後心必急恋想意慎戸所手打拍揚摩放整文料新旅日明星映春時曜曲書替最月有朝木本杯東板枝校根桃桜棋森業極楽横樺橋橘機檬檸次歌歓止正武歩歯水永求汐江池決河油泉注洋浜浦海深渋港湘湯湾満源溜滑滞演漬潮瀬灯炉炒点烏焼煎煙煮熟熱燗牡物特状猫玉王珀珈珠理琥琲環生産田男町画番白百盛盤目直看真石碁確社祭禁福秀科穴空立端第筏管篠紅純紫絵絹緑線練美羽老職肉肌胃腐腸舗舟航船色芝花苑英茜茶荒荘華落葉蔵薇薔薫薬藤蘭虫蛸行街衛衣装西見覧観計記設話謡谷豆負貨販貸賊質赤走足路身車転輸辛辰込迎送逆通速運道邪部都酒醤野金鉛銀錨録長門閉間闘陸階際雀雨雪雫雲電青非靴鞄音風飛食飯餃館首馬駅駐高魚鮑鮨鮪鯛鰹鳥麦麺麻黒龍－２４万亭保免具内凪化卓合呉命和器型堀夕外婦家屑属岩嵐嶺帆年広廊弦徒御房技数斗昭晴服末村松柳栗比気汽波流火焙無版留発發神秋税筆粧紳絶翠自菓葵藍虎虹衆術譜貴賞超遊銘限雅霧露靖響須飲飾香鳳鳴鶏鶴巻政磁勤断早稽終角賃連蛍測橙始過給圧警告追加照号商噂師律暁材架洗艇調資騒豪上彩林緒袋軽集検証鷹稲妻付受性能省代沈沢濡起久九事仕住囮圭坂尾峰帳旧昔智桟渡礼筒簿署翔者若誠護郎振総停令跡察峠隧登遥麓幅減少標展望了段折体像基利敗傍溝灰燃用競箱裏伝再守戦言愛信跳躍建旋渦螺同岡巡斉査消紛締闇戻曙十崎机窓境奈季零雷格規載弁当炎燕陽鼓写哀愁激眠迷招頁澪履歴乗換誰颯恩扉スタンプ帳始賞金旅速撮一着勝大将制覇計時直線滑り舞弧華双連街豆腐辻道乗三夜峠月下り峰溝匠更逃影番客闇終電人競集酒頼文賭車二台全蔵整極彩収拾蒐宝遠暁秘密音鏡鬼明超済粁勲向易貿忘群様紙肩重覆関隊疾抜幻側選希吾寺提世仲佃傘奉帽形扇染桐椿民涼燈甘甚笥箪節納肴舎芸蓮釜隅餅駄駒鰻専徐持救進投押蓄拠';
+    '致章匙札聞導友栄休作寝床感憩接杉柱棚槽漆煉瓦鈑鋼陣未倍往択排束病縁羊軌達遣針顔験鴎供唱尋捕暗沸知良要退値学拳瓶盾矢級赦隙余剛崩幽弾忍怖攻法獄耳胸腕親霊韻魅係反掃残溶組費距軒遅鐘離燻判評成張縄刷干引搬枚球箔紋鮮低静笛鍛防系駆継芯丈厚屈甲皮臓裸返頑骨災厳埠拭挑暖敵実助衝撃故障漏大破案交通街運転極破却操舵晶液示掟相損傷参奇役欅玄表修容竜脇蒼途鍵雑題鹸圏埼昇梨楔療診降院監補視元七殻氷漁磯腰製越辺便好扱読垣置待異候息浅頂共凍射強景浴温的結渓湖畔縦貯踏奥期髪女梅城屯積草狭緊左俊来椎畑里方頭懸配両延伸害被額以問失応援至解右近仮別変字許開区布庁濠試壁楼蜃築伊土帰清献米鬼説改造魔仏双怨樽睨突竹糸翼般莱蓬貝輝輪鉄鉢鼠並吹杏舞冬由爺遠面封鎖独記録教習我雄式、。〜ぁあぃいぅうぇえぉおかがきぎくぐけげこごさざしじすずせぜそぞただちぢっつづてでとどなにぬねのはばぱひびぴふぶぷへべぺほぼぽまみむめもゃやゅゆょよらりるれろゎわゐゑをんァアィイゥウェエォオカガキギクグケゲコゴサザシジスズセゼソゾタダチヂッツヅテデトドナニヌネノハバパヒビピフブプヘベペホボポマミムメモャヤュユョヨラリルレロヮワヰヱヲンヴヵヶヷヸヹヺ・ー一丁三下不丑中串丸丹主乃也乱予二五井交京人今会価倉倶健備先光入全八公六兵円冴冷処出分切列初制刺刻前劇力動勝北千午半南占印原取口古台司名呑周味咲品員哲唄唐喫営噌四回団囲図国園地堂場塔塗塩士声売夏多夜夢大天太夫央奏奴姫子安定宝室宮宵宿寄富対寿将小局居屋山岸島川工差巳市席帯常平底店度座庫康彗影後心必急恋想意慎戸所手打拍揚摩放整文料新旅日明星映春時曜曲書替最月有朝木本杯東板枝校根桃桜棋森業極楽横樺橋橘機檬檸次歌歓止正武歩歯水永求汐江池決河油泉注洋浜浦海深渋港湘湯湾満源溜滑滞演漬潮瀬灯炉炒点烏焼煎煙煮熟熱燗牡物特状猫玉王珀珈珠理琥琲環生産田男町画番白百盛盤目直看真石碁確社祭禁福秀科穴空立端第筏管篠紅純紫絵絹緑線練美羽老職肉肌胃腐腸舗舟航船色芝花苑英茜茶荒荘華落葉蔵薇薔薫薬藤蘭虫蛸行街衛衣装西見覧観計記設話謡谷豆負貨販貸賊質赤走足路身車転輸辛辰込迎送逆通速運道邪部都酒醤野金鉛銀錨録長門閉間闘陸階際雀雨雪雫雲電青非靴鞄音風飛食飯餃館首馬駅駐高魚鮑鮨鮪鯛鰹鳥麦麺麻黒龍－２４万亭保免具内凪化卓合呉命和器型堀夕外婦家屑属岩嵐嶺帆年広廊弦徒御房技数斗昭晴服末村松柳栗比気汽波流火焙無版留発發神秋税筆粧紳絶翠自菓葵藍虎虹衆術譜貴賞超遊銘限雅霧露靖響須飲飾香鳳鳴鶏鶴巻政磁勤断早稽終角賃連蛍測橙始過給圧警告追加照号商噂師律暁材架洗艇調資騒豪上彩林緒袋軽集検証鷹稲妻付受性能省代沈沢濡起久九事仕住囮圭坂尾峰帳旧昔智桟渡礼筒簿署翔者若誠護郎振総停令跡察峠隧登遥麓幅減少標展望了段折体像基利敗傍溝灰燃用競箱裏伝再守戦言愛信跳躍建旋渦螺同岡巡斉査消紛締闇戻曙十崎机窓境奈季零雷格規載弁当炎燕陽鼓写哀愁激眠迷招頁澪履歴乗換誰颯恩扉スタンプ帳始賞金旅速撮一着勝大将制覇計時直線滑り舞弧華双連街豆腐辻道乗三夜峠月下り峰溝匠更逃影番客闇終電人競集酒頼文賭車二台全蔵整極彩収拾蒐宝遠暁秘密音鏡鬼明超済粁勲向易貿忘群様紙肩重覆関隊疾抜幻側選希吾寺提世仲佃傘奉帽形扇染桐椿民涼燈甘甚笥箪節納肴舎芸蓮釜隅餅駄駒鰻専徐持救進投押蓄拠';
   try {
     await Promise.race([document.fonts.load('16px DotGothic16', jp), new Promise(r => setTimeout(r, 4000))]);
   } catch {}
@@ -2756,6 +2830,7 @@ window.__drive = {
   frame,
   camp: () => camp,
   menu: () => menu,
+  speedo,
   gauges: () => gauges,
   guide: () => guide,
   held,

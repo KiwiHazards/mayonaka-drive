@@ -9,6 +9,7 @@ import { NAMES } from './history-ui.js';
 import { ROOF } from './meet-roof.js';
 import { DAIKOKU_MEET } from './meet-daikoku.js';
 import { PART_IDS, EVENTS, RIVALS, SHOPS, rivalsFor, ratingFor, barsFor } from './career.js';
+import { spoken } from './rep.js';
 
 export const NIGHT_KM = 10; // after showing your car, drive this far and it is another night
 const RADIUS = 10.5, // the cars stand on an arc round it
@@ -612,6 +613,8 @@ export class Meet {
   line(x) {
     if (x.me) return null;
     if (!x.id) return x.line;
+    const about = spoken(this.C.career.state, x.id, this.visits); // your name (js/rep.js)
+    if (about) return about;
     const career = this.C.career,
       t = this.place.talk[x.id] || TALK[x.id],
       rec = career.record(x.id),

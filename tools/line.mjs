@@ -139,7 +139,10 @@ for (const e of list) {
       if (x < l.cut || x > l.stop) continue;
       const s = l.a + l.dir * x,
         island = l.R.far?.island, // Daikoku pier: one road with nobody coming the other way, as wide as its walls
-        max = island ? l.R.far.half(s) - 1.2 : l.R.path.dead ? half(s, Math.sign(L.off[i]) * l.dir) - 1.2 : 6.2;
+        side = Math.sign(L.off[i]) * l.dir,
+        // a narrow road of the big map: the line may go as far out as on the pass (6.3 m), where the road there is wide enough
+        narrow = l.R.far?.narrow ? Math.min(6.3, l.R.far.half(s, side) - 1.2) : 6.2,
+        max = island ? l.R.far.half(s) - 1.2 : l.R.path.dead ? half(s, side) - 1.2 : narrow;
       out = Math.max(out, Math.abs(L.off[i]) - max, (wide && race) || island ? 0 : L.off[i] + 1);
       if (l.fork && l.len - x < 12) fork &&= l.fork === 'branch' ? L.off[i] < -FORK.lat - 0.5 : L.off[i] > -FORK.lat + 0.5;
     }
