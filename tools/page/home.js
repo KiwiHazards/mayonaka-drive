@@ -235,6 +235,13 @@ if (part === 'shots') {
   }
   ok('nothing more on the card after each visit (geometries/textures)', left[1][1] === left[4][1] && left.every(x => !x[0]), left.map(x => x.join('/')).join(' '));
   proto.setAttribute = put;
+  C.job = {};
+  M.open('home');
+  await wait(60);
+  ok('not in the middle of something', !C.den.on && document.querySelector('#menus .cm-panel')?.textContent.includes('Finish what you are doing'));
+  await press('done');
+  M.close();
+  C.job = null;
   const { reads } = await import('./js/readable.js');
   ok('the save can be read back', reads(C.career.toJSON()));
 }
