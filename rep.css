@@ -65,9 +65,9 @@
 }
 .cm .rp-dial {
   position: absolute;
-  inset: 17%;
-  width: 66%;
-  height: 66%;
+  inset: 12%;
+  width: 76%;
+  height: 76%;
   overflow: visible;
 }
 .rp-rim {
@@ -99,7 +99,7 @@
 }
 @keyframes rp-swing {
   from {
-    transform: rotate(calc(var(--a) - 130deg));
+    transform: rotate(var(--from, 0deg));
   }
 }
 .rp-beam {
@@ -323,8 +323,10 @@
   font-size: 13px;
   color: #b9adcb;
 }
-.cm[data-look='city'] .cm-card .rp-inv.shut {
-  opacity: 0.72;
+.cm[data-look='city'] .cm-card .rp-inv.shut[aria-disabled] {
+  color: #a99cbd;
+  background: #100c1c;
+  opacity: 0.85;
 }
 .rp-inv em {
   position: absolute;
@@ -431,6 +433,9 @@
 .rp-fame.shut {
   opacity: 0.75;
 }
+.cm[data-look='city'] .cm-card .rp-inv.shut[aria-disabled] :is(b, span) {
+  color: #a99cbd;
+}
 .rp-lamps {
   display: flex;
   gap: 7px;
@@ -528,7 +533,7 @@
     gap: 8px 12px;
   }
   .rp-compass {
-    max-width: 246px;
+    max-width: 226px;
   }
   .rp-kanji {
     font-size: 24px;

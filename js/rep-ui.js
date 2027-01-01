@@ -110,7 +110,7 @@ function dial(state) {
     ...[0, 45, 90, 135].map(t => svg('line', { x1: -92, x2: 92, y1: 0, y2: 0, transform: `rotate(${t})`, class: 'rp-cross' })),
     svg(
       'g',
-      { class: 'rp-needle', style: `--a:${a.toFixed(1)}deg;--c:${c}` },
+      { class: 'rp-needle', style: `--a:${a.toFixed(1)}deg;--from:${(at.turn ?? a - 130).toFixed(1)}deg;--c:${c}` },
       // a car seen from above, its lamps on, standing as far out as your driving leans that way
       svg('path', { d: 'M0 0L-17 -92Q0 -104 17 -92Z', class: 'rp-beam' }),
       svg(
@@ -126,6 +126,7 @@ function dial(state) {
       ),
     ),
   );
+  at.turn = a; // it swings only when it has moved
   return el;
 }
 
@@ -181,6 +182,8 @@ export function screen(kit) {
   });
   const next = r < 5 ? RANKS[r] : 0,
     from = r ? RANKS[r - 1] : 0;
+  // on a small screen the letter lies below the fold: bring it up when it is opened
+  if (ready) requestAnimationFrame(() => document.querySelector('.rp-letter')?.scrollIntoView({ block: 'center' }));
   return panel(
     'card',
     'Your name',
@@ -363,6 +366,7 @@ export function create(E, camp, rise) {
 
   // ---------- an invitation ----------
   function begin(ev) {
+    stop();
     const i = INVITE[ev.data?.i];
     run = {
       ev,
@@ -530,8 +534,9 @@ export function create(E, camp, rise) {
       }
     },
     touch(v) {
+      if (v < TOUCH) return;
       drive.quiet = 0;
-      if (!run || camp.mode !== 'run' || v < TOUCH || run.last > 0) return;
+      if (!run || camp.mode !== 'run' || run.last > 0) return;
       run.last = AGAIN;
       run.touches++;
       if (run.rule.touch != null && run.touches > run.rule.touch) lost('touch');
