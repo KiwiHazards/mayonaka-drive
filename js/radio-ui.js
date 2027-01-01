@@ -2,6 +2,7 @@
 // It is its own window over the game, so that casual mode can have it too (CASUAL_RADIO).
 import { STATIONS, FAV, BAND, keyOf } from './radio.js';
 import { actionOf, codeOf } from './keys.js';
+import { floorOf, nightOfSong } from './clubnights.js';
 
 export const mk = (tag, o = {}, ...kids) => {
   const e = document.createElement(tag);
@@ -172,6 +173,123 @@ export function logo(g, id) {
       r('#12081f', x, y, w, 2);
     r('#2b2340', 0, 38, 48, 10);
     for (let x = 0; x < 48; x += 8) (r('#3b2f4c', x, 38, 4, 10), r('#ff4fa8', x + 1, 41, 2, 2));
+  } else if (id === 'alley') {
+    // a narrow way between two walls, a vending machine alight, and the puddle that has it upside down
+    r('#0d0b18', 0, 0, 48, 48);
+    r('#1b2244', 17, 0, 14, 34);
+    for (const [x, y] of [
+      [20, 4],
+      [27, 8],
+      [23, 13],
+    ])
+      r('#fff1d6', x, y, 1, 1);
+    for (let y = 0; y < 34; y += 5) (r('#2c2136', 0, y, 17, 4), r('#241b30', 31, y, 17, 4));
+    r('#3a2b44', 16, 0, 1, 34);
+    r('#15101f', 31, 0, 1, 34);
+    for (const y of [6, 9]) r('#0a0812', 15, y, 18, 1);
+    r('#ff5f6a', 3, 7, 9, 5);
+    r('#ffd0c8', 5, 9, 5, 1);
+    r('#ffd84a', 33, 12, 13, 23);
+    r('#fff6cf', 35, 14, 9, 10);
+    for (let i = 0; i < 6; i++) r(['#ff5f6a', '#4fb8ff', '#57d68a'][i % 3], 36 + (i % 3) * 3, 15 + (i > 2) * 5, 2, 3);
+    r('#a8862a', 35, 26, 9, 1);
+    r('#3a2c10', 36, 29, 7, 3);
+    r('#1c1830', 0, 34, 48, 14);
+    for (let y = 35; y < 46; y++) r(y % 3 ? '#5a4c2c' : '#ffd84a', 26 - ((y * 5) % 4), y, 16 + ((y * 3) % 5), 1);
+    r('#1c1830', 22, 45, 26, 1);
+    r('#8a93c8', 6, 39, 9, 1);
+    r('#8a93c8', 9, 42, 7, 1);
+  } else if (id === 'disco') {
+    // the ball, its string, and where its light has got to
+    r('#2a0f36', 0, 0, 48, 48);
+    for (const [x, y] of [
+      [3, 6],
+      [10, 3],
+      [39, 5],
+      [44, 13],
+      [2, 20],
+      [5, 34],
+      [43, 30],
+      [13, 43],
+      [33, 44],
+      [45, 41],
+      [24, 45],
+    ]) {
+      r('#a04a9a', x - 1, y, 4, 2);
+      r('#ff8fe0', x, y - 1, 2, 4);
+    }
+    r('#d8c8e8', 23, 0, 2, 8);
+    for (let y = -14; y <= 14; y += 4)
+      for (let x = -14; x <= 14; x += 4) {
+        if (x * x + y * y > 205) continue;
+        const k = (x * 7 + y * 13 + 400) % 5,
+          lit = x + y < -6;
+        r(
+          lit ? ['#ffffff', '#ffd6f4', '#ffe9b8', '#ffffff', '#c8f4ff'][k] : ['#8a5fb0', '#ff8fe0', '#5a3f86', '#b56ac0', '#6a86c8'][k],
+          22 + x,
+          22 + y,
+          3,
+          3,
+        );
+      }
+    r('#ffffff', 12, 11, 1, 7);
+    r('#ffffff', 9, 14, 7, 1);
+  } else if (id === 'dub') {
+    // a buoy with its lamp, and the rings that go out from it
+    r('#04181f', 0, 0, 48, 48);
+    for (let y = 0; y < 24; y += 2) r('#062430', 0, y, 48, 1);
+    r('#0a3a44', 0, 27, 48, 21);
+    for (const [w, c] of [
+      [22, '#14636a'],
+      [15, '#1f9a92'],
+      [8, '#4fe0c8'],
+    ]) {
+      const h = Math.round(w * 0.36);
+      for (let a = 0; a < 90; a++) r(c, 24 + Math.round(w * Math.cos(a * 0.0698)), 37 + Math.round(h * Math.sin(a * 0.0698)), 2, 1);
+    }
+    disc('#0b4a50', 24, 10, 7);
+    disc('#1f9a92', 24, 10, 4);
+    r('#d8fff4', 22, 8, 5, 5);
+    r('#e0574a', 21, 14, 7, 2);
+    for (let y = 16; y < 29; y++)
+      r(y % 6 < 3 ? '#e0574a' : '#f4ead4', 23 - Math.round((y - 16) * 0.35), y, 3 + Math.round((y - 16) * 0.7), 1);
+    r('#8a2f33', 16, 29, 17, 6);
+    r('#e0574a', 16, 29, 17, 2);
+    r('#0a3a44', 15, 35, 19, 1);
+  } else if (id === 'trance') {
+    // the sun at the end of the line, seen from the roof
+    sky('#1c1550', '#5a3fa8', '#c87ac0');
+    stars([
+      [5, 4],
+      [14, 8],
+      [33, 3],
+      [42, 9],
+    ]);
+    for (let i = -4; i <= 4; i++) for (let k = 15; k < 30; k += 2) r('#ffb8c8', 24 + Math.round((i * k) / 5), 32 - k + Math.abs(i), 1, 1);
+    disc('#ffe6a8', 24, 31, 9);
+    disc('#ffffff', 24, 31, 5);
+    r('#171033', 0, 32, 48, 16);
+    for (const [x, y, w] of [
+      [0, 27, 6],
+      [6, 30, 5],
+      [37, 29, 5],
+      [42, 25, 6],
+    ])
+      r('#171033', x, y, w, 8);
+    for (let y = 33; y < 48; y++) {
+      const w = 2 + Math.round((y - 32) * 0.8);
+      r('#a58bff', 24 - w, y, 2, 1);
+      r('#a58bff', 23 + w, y, 2, 1);
+    }
+    for (const [y, h] of [
+      [34, 1],
+      [37, 1],
+      [41, 2],
+      [46, 2],
+    ])
+      r('#5a4a9a', 24 - Math.round((y - 30) * 0.9), y, Math.round((y - 30) * 1.8) + 1, h);
+    r('#ffe6a8', 0, 40, 9, 1);
+    r('#ffe6a8', 39, 40, 9, 1);
   } else if (id === 'express') {
     sky('#190d26', '#47163a', '#8e2b34');
     disc('#ffb36b', 24, 22, 6);
@@ -285,7 +403,11 @@ export function createRadioUI(root, { radio, P, volume, play, paused = () => fal
       'rd-heart',
       'heart',
       'Favourite this song',
-      act(() => (radio.heart(), say(radio.now().fav ? 'Added to Favourites' : 'Taken off Favourites'))),
+      act(() => {
+        if (!radio.has(radio.now().track.title)) return say('Win this record first');
+        radio.heart();
+        say(radio.now().fav ? 'Added to Favourites' : 'Taken off Favourites');
+      }),
       icon('heart'),
     );
     u.meter = mk('canvas', { class: 'rd-meter', 'aria-hidden': 'true' });
@@ -454,7 +576,9 @@ export function createRadioUI(root, { radio, P, volume, play, paused = () => fal
     u.heart.setAttribute('aria-pressed', n.fav);
     u.play.classList.toggle('on', P.on);
     u.play.querySelector('small').textContent = P.on ? 'Pause' : 'Play';
-    u.unit.classList.toggle('many', STATIONS.filter(radio.heard).length > 5); // three rows of presets instead of two
+    const dial = STATIONS.filter(radio.heard).length;
+    u.unit.classList.toggle('many', dial > 5); // three rows of presets instead of two
+    u.unit.classList.toggle('full', dial > 8); // and four, small
     for (const [id, p] of u.presets) {
       p.b.setAttribute('aria-pressed', !own && id === n.preset);
       p.b.hidden = id !== FAV && !radio.heard(STATIONS.find(s => s.id === id)); // the house stations, until they are open
@@ -501,9 +625,28 @@ export function createRadioUI(root, { radio, P, volume, play, paused = () => fal
           ),
         );
       }),
+      ...away(listId),
     );
     if (had && document.activeElement === document.body) focus(had);
   }
+  /** The records of a house station that are still to be won: there to be seen, not to be played */
+  const away = id =>
+    (STATIONS.find(s => s.id === id && s.club)?.songs || [])
+      .filter(t => !radio.has(t))
+      .map(t => {
+        const n = nightOfSong(t);
+        return mk(
+          'li',
+          { class: 'rd-away' },
+          mk('span', { class: 'rd-no', 'aria-hidden': 'true', text: '–' }),
+          mk(
+            'span',
+            { class: 'rd-t' },
+            mk('span', { text: t }),
+            mk('small', { text: n ? `Win ${n.name}, ${floorOf(n.floor).level}` : 'Not won yet' }),
+          ),
+        );
+      });
   const focus = k => (ui.el.querySelector(`[data-k="${CSS.escape(k)}"]`) || ui.play).focus({ preventScroll: false });
 
   // ---------- the dial and the meter ----------

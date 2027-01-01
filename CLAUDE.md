@@ -488,7 +488,6 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 | js/club.js | House mode, pure (Node): ten medals open it (`NEED`), its switches in the save (`state.club`, only what differs). Called "club" in the code because `camp.house` is the house rules |
 | js/club-look.js | Its picture: the pieces of shader that render.js puts into the last pass behind `#ifdef HOUSE`, the trails (`echoPass`), the lasers. Made when first switched on |
 | js/club-ui.js, club.css | `camp.club`: `frame` once a frame (`look` for the pipeline, `trip` 0 to 1 while nitro burns, `trail` for fx.js), being told that it is open, the screen `club` under Settings |
-| js/clubtunes.js | The six house songs, `mode: 'house'`, played by `playHouse` in js/music.js. `acid` is a line of sixteen steps |
 | js/perks.js | The effects skills, crew, cars, garage and name may give, with the limit of all together: `EFFECTS`, `sum`, `say`. Asked as `camp.perk(id)` (0 in an event) or `career.perk(id)` |
 | js/rise.js, js/rise-ui.js, rise.css | Your rise: the seven parts joined. Save (`state.rise.<part>`, `part`), prize paints 15 to 18; in the game `camp.rise` (`hear`, `say`, `keep`), `race` for a race made on the fly (`ev.rise`, never in `EVENTS`), the screen with seven cards, results |
 | js/skills.js | Driver level and skills, pure (Node): `TREES`, `NODES`, `XP` and `worth` (what brings how much), `learn`, `forget`, `seed` (an older save's level), `perks`. The balance is at the top |
@@ -511,9 +510,16 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 | js/home/{shell,things,trophies,floor,paint,photo}.js | Vaults, walls and lamps; the twenty things; the wall of what you won; the floor's shader with its mirror; everything painted; a picture of one object for a card |
 | js/rep.js, js/rep-lines.js, js/rep-ui.js, rep.css | Your name: four ways to be known, ranks, invitations, fame (pure, Node); what rivals say; the screen and the road |
 | js/again.js, js/again-ui.js, again.css | Another night, the story again with all you own (pure, Node); beginning, the copy of the save, its screen |
+| js/clubnights.js | The house campaign, pure (Node): `FLOORS` with their nights, `TINTS`, `SHOWS`, what is won (`hasSong`, `hasTint`, `hasShow`), `settle`, `Set_` (one night: people, clock, stars). Saved as `state.club.nights` |
+| js/gig.js, gig.css | A night on the road (`camp.gig`): the floor on the HUD, start, end, `result` for the screen `clubresult` |
+| js/club-screen.js, js/clubrooms.js, js/sleeves.js | The screens `club` and `clubresult`; the drawn floors; the covers of the records |
+| js/flow.js, js/flow-ui.js, flow.css | Flow state (`camp.flow`, `k` 0 to 1 for the picture): rules and the automatic driver (Node too); charging, the meter, handing the car over |
+| js/clubtunes.js | The house songs, `mode: 'house'`, played by `playHouse` in js/music.js. `acid` is a line of sixteen steps |
 
 ## Things that bite
 - `camp.house` is the house rules, `camp.club` is house mode.
+- Whoever lists house songs asks `radio.has(title)`: a record not won yet must not be played or hearted, but for the night that gives it.
+- While `camp.gig.on` or `camp.flow.on`, `camp.idle` is false. A new colour or show needs its shader in js/club-look.js as well as its line in js/clubnights.js.
 - A station with `club: true` is on the dial only when `radio.heard(station)` says so: ask it wherever stations are listed. A list may be empty for a save that has not opened house mode.
 - Casual mode draws with `pipe.fin`, house mode with `pipe.house`: one text, one set of values, another define. Anything for house mode in that shader goes behind `#ifdef HOUSE`.
 - Whatever house mode builds while driving goes through `aside()` (js/seasons.js), or the traffic's chance moves: `page/club.js PART=drive` shows it.

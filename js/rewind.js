@@ -354,6 +354,8 @@ function counters(r, camp) {
   camp.nightly?.keep(r);
   camp.dares?.keep(r);
   camp.rise?.keep(r); // skills, crews and the rest
+  camp.gig?.keep(r); // the floor of a house night
+  camp.flow?.keep(r); // how full flow state is
   camp.taxi?.keep(r); // what a passenger is measuring
   camp.fuel?.keep(r); // what is in the tank
   camp.legend?.keep(r); // the engine being followed
