@@ -35,7 +35,9 @@ export const CAR = 0.9; // half a car and a hand's breadth: a line keeps this fa
 export const edge = (R, s, side) => {
   if (R.half) {
     const w = R.half(s, side);
-    return w > 20 ? SLIP : w; // the open side of a slip lane: the expressway is not its own road
+    // the open side of a slip lane: the expressway is not its own road. A road of the big map is that wide at a mouth or a
+    // crossing, and there it is as wide as a street at least
+    return w > 20 ? (R.far && !R.ramp ? 7.75 : SLIP) : w;
   }
   return R.di === DOWN ? 7.75 : side < 0 && R.ring && streets.ramps ? besideRing(R, s) : 8.17;
 };
@@ -291,6 +293,11 @@ export function lay(C, i0, i1, o, was = null, keep = 0) {
       while (q < 9 && free(q + 0.2, -most, most)) q += 0.2;
       L.dl[m] = p;
       L.dr[m] = q;
+      // the mouth of a side road of the big map is open far wider than a crossing of two streets: the room is a street's whole width
+      if (l.R.far && !l.R.ramp && l.R.half(l.b, 1) > 20) {
+        L.dl[m] = Math.min(p, CAR - 7.75);
+        L.dr[m] = Math.max(q, 7.75 - CAR);
+      }
       L.y[m] = l.R.path.y(l.b);
     }
   }
