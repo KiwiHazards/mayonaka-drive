@@ -182,7 +182,7 @@ const BODY = {
   },
   CAMP = {
     pos: ['gone', 'left', 'score'],
-    num: 'time t0 wreckT spill goT gonePrev lastG wrong leftT draft place wet nosT scr hitCar dT sT wT fT dA u0 d0 l0 y0'.split(' '),
+    num: 'limped time t0 wreckT spill goT gonePrev lastG wrong leftT draft place wet nosT scr hitCar dT sT wT fT dA u0 d0 l0 y0'.split(' '),
     bool: ['go0', 'padGo'],
   },
   SCENE = { pos: ['t', 'clock'], num: ['rain', 'tun', 'pitch', 'roll', 'load', 'flash'] },
@@ -335,6 +335,7 @@ function skill(r, camp) {
   r.num(k, 'near'); // near misses in this chain, for tonight's list
   r.num(k, 'night');
   r.num(k, 'seen'); // which moves it has had
+  r.num(k, 'spared'); // a knock forgiven
   const n = r.value(k.names.length);
   for (let i = 0; i < 4; i++) {
     let w = -1;

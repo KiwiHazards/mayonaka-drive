@@ -1905,6 +1905,14 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
                 )
               : null,
             r.nightly ? h('div', {}, h('dt', { text: "Tonight's list" }), h('dd', { text: '+' + yen(r.nightly.cash) })) : null,
+            r.xp
+              ? h(
+                  'div',
+                  {},
+                  h('dt', { text: 'Driver points' }),
+                  h('dd', { text: '+' + num(r.xp.n) + (r.xp.now > r.xp.was ? `, level ${r.xp.now}` : '') }),
+                )
+              : null,
             r.bounty ? h('div', {}, h('dt', { text: 'Bounty' }), h('dd', { text: yen(r.bounty) })) : null,
             scarLine(h, r.scars),
             h('div', {}, h('dt', { text: 'Fans' }), h('dd', { text: '+' + num(r.fans) })),

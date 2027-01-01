@@ -383,6 +383,25 @@ export function fix(h, part) {
   h.out = health({ ...h, out: false }) <= 0;
   return settle(h);
 }
+/** Every part a little better, n of a whole one: a skill, for a police car put out (js/perks.js `mend`). Returns whether anything was */
+export function heal(h, n) {
+  if (!(n > 0) || h.out || !PARTS.some(k => h[k] > 0)) return false;
+  for (const k of PARTS) h[k] = max(0, h[k] - n);
+  settle(h);
+  return true;
+}
+/** One part made good in part: `share` of what is wrong with it */
+export function ease(h, part, share) {
+  h[part] *= 1 - share;
+  return settle(h);
+}
+/** A wreck that limps on once more (js/perks.js `limp`): nothing in it worse than this */
+export const LIMPS = 0.7;
+export function revive(h) {
+  limp(h);
+  for (const k of PARTS) h[k] = min(LIMPS, h[k]);
+  return settle(h);
+}
 /** On the tape of js/rewind.js. r: its Reel; own: the player's own car, which has more */
 export function keep(r, h, own) {
   for (let i = 0; i < PARTS.length; i++) r.num(h, PARTS[i]);

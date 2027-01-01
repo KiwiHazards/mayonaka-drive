@@ -2642,6 +2642,16 @@ const Music = (() => {
         [0, 2, 4, 6].forEach((d, i) => tune([[pent(d + Math.min(5, v)), 0.34 - i * 0.03]], 'triangle', 0.075, 0.22, 5200, t + i * 0.035));
         thud(t, 120, 48, 0.2, 0.1);
         break;
+      case 'level': // a new driver level (js/skills-ui.js): up through the chord, and the top note rings on
+        [0, 2, 4, 5, 7].forEach((d, i) => tune([[pent(d), i > 3 ? 1.1 : 0.3]], 'triangle', 0.085, 0.24, 6000, t + i * 0.085));
+        tune([[pent(9), 1.3]], 'sine', 0.045, 0.4, 7000, t + 0.36);
+        thud(t, 110, 42, 0.3, 0.12);
+        break;
+      case 'learn': // a neon tube catches: two dull flickers, then its note
+        thud(t, 220, 160, 0.03, 0.05);
+        thud(t + 0.09, 220, 160, 0.03, 0.05);
+        [0, 4, 7].forEach((d, i) => tune([[pent(d), 0.5]], 'triangle', 0.07, 0.3, 5200, t + 0.2 + i * 0.045));
+        break;
       case 'dropped': // and it is gone: three notes down
         tune(
           [

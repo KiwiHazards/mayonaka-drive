@@ -3820,7 +3820,14 @@ export class Career {
   }
   /** The pay rate in per cent for an event, 'road' or 'battle': js/rules.js sets payRate once there is a game */
   payPct(at) {
-    return this.payRate?.(at) ?? 100;
+    const pct = this.payRate?.(at) ?? 100,
+      more = at === 'road' && this.road ? this.road('cash') : 0; // js/perks.js, on the open road only
+    return more ? pct * (1 + more) : pct;
+  }
+  /** Fans earned on the open road, with what your rise adds */
+  moreFans(n) {
+    const more = this.road ? this.road('fans') : 0;
+    return more ? Math.round(n * (1 + more)) : n;
   }
   pay(n) {
     if (this.state.cash < n) return false;
@@ -3840,14 +3847,14 @@ export class Career {
   salePrice(id) {
     const c = this.state.cars[id];
     return c
-      ? sale.salePrice(id, ownedParts(c), CAR_STATS, carValue) +
+      ? sale.salePrice(id, ownedParts(c), CAR_STATS, carValue, this.perk('resale')) +
           Math.round((guard.value(c, CAR_STATS[id].price) * sale.SHARE) / 1000) * 1000 -
           Math.ceil(repairs.total(this.bill(id)) / 1000) * 1000 // the buyer sees the dents
       : 0;
   }
   /** What the mechanic would do to a car, and for how much (js/mechanic.js) */
   bill(id) {
-    return repairs.bill(this.state.cars[id], CAR_STATS[id]?.price || CAR_STATS[CAR_STATS[id]?.model]?.price);
+    return repairs.bill(this.state.cars[id], CAR_STATS[id]?.price || CAR_STATS[CAR_STATS[id]?.model]?.price, 1 + this.perk('repair'));
   }
   /** Pay for the repair of these parts */
   fixParts(id, parts) {
@@ -3884,7 +3891,7 @@ export class Career {
   /** A rumour that has become due, now heard, or null */
   rumour() {
     const bosses = EVENTS.filter(e => e.boss && this.state.done[e.id]).length;
-    return barn.hear(this.state, Object.keys(this.state.done).length, bosses);
+    return barn.hear(this.state, Object.keys(this.state.done).length, bosses, this.perk('rumour'));
   }
   /** The next step of restoring a found car */
   restore(id) {
@@ -4307,7 +4314,7 @@ export class Career {
   // ---------- bounty and the wanted board (js/wanted.js) ----------
   /** A chase in free roam that you got away from. month: wanted.monthOf(the player's date). Returns what `bank` there does */
   bounty(report, month) {
-    const got = wanted.bank(this.state, report, month, this.chapter());
+    const got = wanted.bank(this.state, report, month, this.chapter(), this.perk('bounty'));
     this.tell?.('escape', { report, got });
     if (got?.passed) tellMail(this.state, got.passed, 'board'); // whoever you went past on the board leaves a message
     return got;
@@ -4734,7 +4741,7 @@ export class Career {
   bankSkill(points) {
     const p = clamp(num(points), 0, 200000),
       cash = rules.pay(round(p * 4, 100), this.payPct('road')),
-      fans = Math.floor(p / 60);
+      fans = this.moreFans(Math.floor(p / 60));
     this.state.cash += cash;
     this.state.fans += fans;
     this.state.stats.skillBest = Math.max(this.state.stats.skillBest, Math.round(p));
@@ -4745,6 +4752,7 @@ export class Career {
   dare(level, row) {
     const p = dares.pay(this.chapter(), level, row);
     p.cash = rules.pay(p.cash, this.payPct('road'));
+    p.fans = this.moreFans(p.fans);
     this.state.cash += p.cash;
     this.state.fans += p.fans;
     dares.met(this.state, row + 1);
