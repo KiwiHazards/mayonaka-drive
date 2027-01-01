@@ -351,6 +351,7 @@ function skill(r, camp) {
 /** What counts towards something: it must not count twice */
 function counters(r, camp) {
   camp.nightly?.keep(r);
+  camp.fanclub?.keep(r);
   camp.dares?.keep(r);
   camp.taxi?.keep(r); // what a passenger is measuring
   camp.fuel?.keep(r); // what is in the tank

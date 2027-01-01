@@ -761,6 +761,10 @@ export const STICKERS = [
   S('Jazz', YELLOW, PINK, WHITE, neon('ジャズ', 15), { w: 72, h: 32, text: true }),
   // a prize: not on the sheet until wanted level 1 (js/wanted.js)
   S('Wanted', RED, YELLOW, WHITE, neon('手配中', 15), { w: 72, h: 32, text: true, prize: 'wanted' }),
+  // the sponsors of the fan club (js/fanclub.js): each is given when its deal is done
+  S('Stardust Cider', PINK, YELLOW, CYAN, neon('星屑', 15), { w: 56, h: 32, text: true, prize: 'stardust' }),
+  S('Kazahana', CYAN, WHITE, PINK, neon('風花', 15), { w: 56, h: 32, text: true, prize: 'kazahana' }),
+  S('Hinode Camera', RED, YELLOW, WHITE, neon('日の出', 15), { w: 72, h: 32, text: true, prize: 'hinode' }),
 ];
 
 const ROLES = [

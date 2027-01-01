@@ -16,14 +16,14 @@ import * as history from './history.js';
 export { modelOf } from './finds.js';
 import { cleanNights } from './nights.js';
 import { SEASONS, SNOW_TYRES, cleanSeason, cleanYear } from './seasons.js';
-import { cleanDesign, prizeIn } from './livery.js';
+import { cleanDesign, prizeIn, firmsIn } from './livery.js';
 import { NIGHT, cleanGen } from './gen.js';
 
 /** Hiring Gen for a night (js/gen.js). About an eighth of a chapter 1 win, a sixteenth of a chapter 2 one */
 export const HIRE = 60000;
 import * as hot from './stash.js';
 import { cleanCats } from './cats.js';
-import { cleanFanclub } from './fanclub.js';
+import { cleanFanclub, kept, FIRM } from './fanclub.js';
 import * as dares from './dares.js';
 import { clean as cleanHideouts } from './hideouts.js';
 import { TOOLS, cleanTools } from './toolbox.js';
@@ -4445,6 +4445,8 @@ export class Career {
     if (list && !design) return fail('That design cannot be read');
     const prize = design && prizeIn(design); // a sticker or the two-tone that a wanted level gives (js/wanted.js)
     if (prize && !wanted.has(this.state, prize)) return fail(`That one comes with wanted level ${wanted.levelFor(prize)}`);
+    const firm = design && firmsIn(design).find(f => !kept(this.state, f)); // a sponsor's sticker before their deal is done
+    if (firm) return fail(`That sticker comes with the ${FIRM[firm].name} deal`);
     if (design) c.design = design;
     else delete c.design;
     return { ok: true };

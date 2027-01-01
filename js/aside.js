@@ -87,6 +87,7 @@ const FIXED =
     '.zone-line',
     '.hud-gen',
     '#nightline',
+    '#fanline',
     '#policeradio',
     '#stampline',
     '#placecard',

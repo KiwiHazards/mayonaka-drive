@@ -40,6 +40,7 @@ import { KEEPER, CAR, PAINT, sings, setSing } from './legend.js';
 import { legendRow } from './legend-world.js';
 import { taxiRecords } from './taxi-ui.js';
 import { chaseFacts, chaseRecords } from './chase-ui.js';
+import { fanRecords, fanScreen } from './fanclub-ui.js';
 import { LOT_IDS, LOT_FROM, LOT_SAYS } from './lot.js';
 import { grouped } from './dealer.js';
 import * as repairs from './mechanic.js';
@@ -473,6 +474,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
   };
   let paintShop;
   const SCREENS = {
+    fans: () => fanScreen({ career, button, panel, sound, render, save: () => act('save') }),
     stamps: () => stampsScreen({ career, button, panel, sound, say, render, focusNext: k => (lastFocus = k), save: () => act('save') }),
     starter() {
       const id = (sel.starter ||= STARTERS[0]);
@@ -1332,6 +1334,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
           h(
             'div',
             {},
+            fanRecords({ career, button, go }),
             h('h3', { text: 'The road so far' }),
             h(
               'dl',
@@ -2758,6 +2761,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       mechanic: 'mechanic',
       kintsugi: 'kintsugi',
       records: 'records',
+      fans: 'fans',
       stamps: 'stamps',
       book: 'book',
       rumours: 'rumours',
