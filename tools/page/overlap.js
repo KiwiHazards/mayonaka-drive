@@ -437,6 +437,20 @@ if ('PART' === 'hud') {
     C.count = 0;
     show({ ...skill, ...nitro, damage, tyres, warn });
   });
+  // the onboard computer (js/laptop.js) open beside all of it
+  C.roam();
+  const pc = D.menu().laptop,
+    fault = () => {
+      for (let i = 0; i < 10; i++) pc.tick(0.1, C, true, false);
+      C.harm.fl = 0.6;
+      C.harm.front = 0.4;
+      C.harm.hit++;
+      pc.tick(0.05, C, true, false);
+    };
+  await scene('damage-laptop', () => (fault(), show({ goal, ...skill, ...nitro, ...police('chase', 'Road block 400 m', 'Narrow gap right, spikes left'), damage, tyres, warn }), pops()));
+  await scene('damage-laptop-alone', () => (fault(), show({ ...skill, ...nitro, warn: { ...warn, harm: C.harm, part: 'fl' } })));
+  C.harm.fl = C.harm.front = 0;
+  pc.tick(0.05, C, false, false);
   C.roam();
   // the tank and the pump at a petrol station (js/fuel-ui.js), with the longest words
   const pump = { level: 0.42, low: true, empty: false, fill: { brand: 'アカツキ石油', name: 'Akatsuki', kind: ['ハイオク', 'High octane'], litres: 72.4, yen: 12480, colour: '#ff4a2a' }, wait: null, line: { jp: 'ありがとうございました！', en: 'Mind the wet corners tonight.' } };

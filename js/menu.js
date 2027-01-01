@@ -12,6 +12,7 @@ import { createTyres } from './real-ui.js';
 import { createFuelGauge, PUMP } from './fuel-ui.js';
 import { clubScreen, clubResult, clubLine } from './club-screen.js';
 import { createDamageChart, createHealthBars } from './damagechart.js';
+import { createLaptop } from './laptop.js';
 import { createWarnLamps, symbol, symbolOf } from './warnlamps.js';
 import { look as damageLook } from './damagelook.js';
 import { level as damageLevel } from './damageplan.js';
@@ -3188,7 +3189,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     }
     ride.update(st.ride);
     damage.update(st.damage?.foe);
-    ownDamage.update(st.damage?.own);
+    ownDamage.update(laptop.shown ? null : st.damage?.own); // the laptop shows the same and more
     warn.update(st.warn);
     tyres.update(st.tyres);
     petrol.update(st.fuel);
@@ -3223,11 +3224,12 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     damage = createDamageChart({ h }), // the car you have hit
     ownDamage = createDamageChart({ h, own: true }),
     warn = createWarnLamps({ h, use: () => act('patch'), on: () => damageLook.lamps === 'on' }), // your own car's
+    laptop = createLaptop({ h, sfx: (n, v) => sound(n, v) }), // the onboard computer
     tyres = createTyres({ h }), // real handling
     petrol = createFuelGauge({ h }), // the tank, and the pump at a station
     healthBars = createHealthBars({ h });
   hudEl.prepend(healthBars.el);
-  hudEl.append(ride.el, damage.el, ownDamage.el, warn.el, tyres.el, petrol.el, petrol.pump);
+  hudEl.append(ride.el, damage.el, ownDamage.el, warn.el, laptop.el, tyres.el, petrol.el, petrol.pump);
   function pop(msg, kind = 'good', ms = 1600) {
     const p = h('div', { class: 'cm-pop ' + kind, text: msg });
     if (ms !== 1600) p.style.animationDuration = ms + 'ms';
@@ -3255,6 +3257,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     unstack: () => aside.clear(),
     pop,
     gps,
+    laptop,
     settingsSlot,
     get isOpen() {
       return stack.length > 0 || !!actions.covered?.(); // the radio panel stops the game like a menu

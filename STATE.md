@@ -22,6 +22,15 @@ Two artifacts are called "Mayonaka drive: Tokyo", one in each of the owner's acc
 - https://claude.ai/artifact/WRfDi1CqaMZNJMfxJpdX91 (public). Version `1798133426-84b4`: the game at commit 565ea0f, the YY and ZZ cars included. Not updated since: the sessions of 29 December could not reach it.
 Newest part: lessons and How to play, a clean screen while driving, the race map, reversing, hitboxes and walls. Drifting is new too: the handbrake turns the car for as long as it is held (90s and 180s), slides hold at 25 to 50 degrees and swing over, all in `swing` and `loosen` in js/drive.js, checked by `tools/slides.mjs`. While no slide is on, the physics are bit for bit what they were. Its feel has not been judged by hand. Before that: start-up screens (HZRDS Studios, Chameleon Camps, autosave notice, start screen), save account, autosave icon, FPS counter. Start-up smoothness and its sounds have not been judged on real hardware.
 
+## Onboard computer (1 January 2027)
+Asked for by the owner: an old laptop wired to the car that flashes an error when a part is damaged, in the cockpit too.
+- js/laptop.js draws one screen on one canvas. On the road it is a laptop at the right edge (laptop.css), which opens for about 5 s after damage and takes the place of your own damage chart while open. In the cockpit it stands on an arm beside the radio (js/laptopcab.js), always on, in large print because the picture there is only some 150 pixels wide. Phones get the large print too.
+- Every part of js/harm.js has a code and three errors. Also: overheating, fire, hot brakes, and a full blue screen for a wreck.
+- Themed things: it starts up when you change car, has three programs (diagnosis, engine log, police band with the distance of the nearest police car), a screen saver when standing, a progress bar for the repair kit, a pressure warning on long nitro, torn rows when jammed or with bad wiring, and dead lines and a crack as the car gets worse.
+- Key: ' (`pc` in js/keys.js), or a finger on it: closes errors, then the next program. Settings, Damage display: on damage, always, cockpit only, off; grey, green or amber.
+- Flashes twice a second at most, and not at all with reduced motion.
+- Not judged by a person: its sounds, and whether 5 s is right.
+
 ## Speed fixes and a tidy-up (1 January 2027)
 Asked for by the owner. Times are from a headless browser with software drawing: trust the direction, not the figures.
 - The shaders for headlamp shadows downtown and on the pass are made while loading (`buildCampaign` in js/main.js). First entry: 690 and 773 ms before, under 100 now, no new shader.

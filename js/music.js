@@ -3101,6 +3101,35 @@ const Music = (() => {
         tune([[pent(2, 60), 0.5]], 'triangle', 0.09 * a, 0.2);
         air(t, 0.12, 'highpass', 5000, 8000, 0.7, 0.07 * a);
         break;
+      case 'pcerror': // the onboard computer (js/laptop.js): a small speaker, two notes at once
+        for (const [n, l] of [
+          [76, 0.6],
+          [69, 0.5],
+          [57, 0.35],
+        ])
+          tune([[n, 0.34]], 'triangle', 0.16 * l * a, 0.13, 3200);
+        air(t, 0.02, 'bandpass', 2600, 1900, 3, 0.1 * a, 0.001);
+        break;
+      case 'pcfault': // the same speaker, something is nearly gone
+        tune(
+          [
+            [81, 0.11],
+            [null, 0.05],
+            [81, 0.11],
+            [null, 0.05],
+            [74, 0.26],
+          ],
+          'square',
+          0.055 * a,
+          0.08,
+          2400,
+        );
+        break;
+      case 'pcboot': // a disk turning up, its head, one beep
+        air(t, 0.9, 'bandpass', 380, 1500, 5, 0.05 * a, 0.4);
+        for (const d of [0.95, 1.05, 1.1, 1.3, 1.36, 1.42]) thud(t + d, 420, 260, 0.02, 0.05 * a);
+        tune([[88, 0.09]], 'square', 0.03 * a, 0.05, 3000, t + 1.6);
+        break;
       case 'flash': // a switch on the dashboard
         air(t, 0.018, 'bandpass', 3400, 2600, 2, 0.2 * a, 0.001);
         thud(t, 210, 120, 0.03, 0.1 * a);

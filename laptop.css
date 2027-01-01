@@ -1,0 +1,84 @@
+/* The onboard computer on the road (js/laptop.js): an old laptop at the right edge over the speed. The picture itself is its canvas */
+.cm-hud .hud-laptop {
+  right: 0;
+  bottom: 120px;
+  width: 244px;
+  padding: 0;
+  border: 0;
+  background: none;
+  display: block;
+  pointer-events: auto;
+  cursor: pointer;
+  font: inherit;
+  touch-action: manipulation;
+}
+.cm-hud .hud-laptop[hidden] {
+  display: none;
+}
+.lt-lid {
+  display: block;
+  padding: 9px 10px 3px;
+  background: linear-gradient(#5b5664, #37333f 12%, #2c2934);
+  border-radius: 7px 7px 2px 2px;
+  box-shadow:
+    inset 0 0 0 1px #77718255,
+    0 0 0 1px #0d0a12;
+}
+.hud-laptop canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+  box-shadow: 0 0 0 2px #0d0b11;
+}
+.lt-name {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: 12px;
+  font-size: 9px;
+  line-height: 12px;
+  letter-spacing: 0.22em;
+  color: #a8a1b3;
+}
+.lt-name i {
+  width: 7px;
+  height: 4px;
+  background: #59e0a0;
+}
+/* the half with the keys, seen from the front edge */
+.lt-keys {
+  display: block;
+  height: 9px;
+  margin: 1px -4px 0;
+  background:
+    repeating-linear-gradient(90deg, #17151b 0 9px, #0000 9px 11px) 14px 2px / calc(100% - 28px) 3px no-repeat,
+    linear-gradient(#4a4653, #2a2732);
+  border-radius: 1px 1px 5px 5px;
+  box-shadow: 0 0 0 1px #0d0a12;
+}
+.hud-laptop[data-alarm='yes'] .lt-lid {
+  box-shadow:
+    inset 0 0 0 1px #ff5a4a80,
+    0 0 0 1px #0d0a12;
+}
+.hud-laptop[data-alarm='on'] .lt-lid {
+  box-shadow:
+    inset 0 0 0 1px #ff5a4a,
+    0 0 0 2px #ff3a34,
+    0 0 22px #ff3a3490;
+}
+.hud-laptop[data-alarm='yes'] .lt-name i,
+.hud-laptop[data-alarm='on'] .lt-name i {
+  background: #ff3a34;
+}
+@media (hover: none) {
+  .cm-hud .hud-laptop {
+    top: 160px;
+    bottom: auto;
+    width: 162px;
+  }
+  .lt-lid {
+    padding: 6px 7px 2px;
+  }
+}

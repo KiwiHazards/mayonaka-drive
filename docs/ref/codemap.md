@@ -31,6 +31,7 @@ Grep for the file or the feature. New files go at the end.
 | js/onramps.js | The slip roads in the campaign (`camp.ramps`): built and opened in free roam, closed in events (`open`), the change of world in the covered bend (`swap`), their traffic, lamps, what police need there |
 | js/districts/ramps.js | How they look: road, barriers, boards, covered bend, houses at the mouth; `carve` makes the room for them with shorter index lists, given back when they close |
 | js/cockpit.js | The fitted cluster on the dashboard, with the boost gauge and shift light, from the canvas of gauges.js |
+| js/laptop.js, js/laptopcab.js, laptop.css | The onboard computer: what it notices (`Watch`), says (`SAYS`) and draws, for the road (`APPS`) and in large print for the cabin and phones (`NEAR`); the laptop standing in the cabin |
 | js/interiors.js | The seven campaign cabins: `interiorOf(id)` gives seat, front, door, odds, wheel, hood, radio. Built into the cabin by `heroCabin` and `createHero` in cars.js. The casual coupe keeps its first cabin (`h.campaign`) |
 | js/quality.js | Picture quality that follows frame times, down and up, and the battery saver; `PER_LEVEL` for what a level sets on the pipeline |
 | js/speedtest.js, speedtest.css | The speed test (deck or `?speed`): six fixed scenes, the result card. Nothing is sent and nothing of the player's changes |
