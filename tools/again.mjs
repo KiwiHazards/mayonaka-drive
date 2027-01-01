@@ -9,6 +9,7 @@ import { bare, createBackups, createSync, decide, fromBase64, hash, keeps, toBas
 import { SCENES, chain } from '../js/story.js';
 import { STAMPS } from '../js/stamps.js';
 import * as rise from '../js/rise.js';
+import { whole } from '../js/harm.js';
 
 const arg = (k, d) => +(process.argv.find(a => a.startsWith(k + '='))?.split('=')[1] ?? process.env[k] ?? d),
   RUNS = arg('RUNS', 60),
@@ -65,6 +66,7 @@ function play(c, { to = 5, side = 'house', bar = true, share = 1, why = '' }) {
     }
   }
 }
+const hurt = n => Object.assign(whole({}), { engine: n }); // a car brought home like this
 function veteran({ all = true, bar = true, side = 'house', share = 1 } = {}) {
   const c = new Career(null);
   c.pickStarter('momo');
@@ -78,6 +80,11 @@ function veteran({ all = true, bar = true, side = 'house', share = 1 } = {}) {
     c.battle('riku', true);
     c.bankSkill(20000);
     c.state.stats.km = 900;
+    // scars and gold seams (js/kintsugi.js), and the switches of house mode (js/club.js)
+    for (const id of ['race2', 'boss1', 'clock1']) c.scarred(id, hurt(0.5));
+    c.scarred(null, hurt(0.8));
+    for (const id of ['a1', 'a2', 'e1']) ok(c.fillSeam(id).ok, 'seam ' + id);
+    c.state.club = { on: 1, trip: 'soft', told: 1 };
   }
   return c;
 }
@@ -192,6 +199,25 @@ for (const [name, make] of Object.entries({
     c = reload(c, `${name}, night ${n + 2} begun`);
     ok(A.finished(c.state) === n && A.gifts(c.state).every(k => k === n), name + ': the prizes go with the next night');
   }
+}
+
+// ---------- gold seams: they stay, and no event pays its scars twice ----------
+{
+  let c = reload(veteran(), 'seams');
+  const before = copy(c.state.kintsugi),
+    left = c.scars,
+    kin = c.seams();
+  ok(before.got.length === 3 && left > 0 && kin, 'no seams to test with');
+  for (let n = 1; n <= 3; n++) {
+    ok(A.begin(c.state), 'night ' + n);
+    c = reload(c, 'seams, night ' + (n + 1));
+    ok(same(c.state.kintsugi, before) && c.scars === left && same(c.seams(), kin), 'the seams changed with the night');
+    ok(c.scarred('race2', hurt(0.5)) === 0 && c.scars === left, 'scars of the same race once more');
+    ok(same(c.state.club, { on: 1, trip: 'soft', told: 1 }), 'house mode changed');
+    c.state.rise.again.done.final = 'gold';
+  }
+  ok(c.scarred('race2', hurt(0.9)) === 1 && c.scarred('race2', hurt(0.9)) === 0, 'a worse wreck is worth the difference, once');
+  reload(c, 'seams at the end');
 }
 
 // ---------- pay, rivals ----------

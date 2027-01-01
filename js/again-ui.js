@@ -204,6 +204,7 @@ const STAYS = c => {
     ['Skills, turf, crew', 'mastery and garage'],
     ['Best times', 'and your best medals'],
     ['Finds, stamps, cups', 'licences, tools and cats'],
+    ...(s.kintsugi ? [['Scars and seams', 'each race pays its scars once']] : []),
   ];
 };
 const perkLine = (g, k) =>
