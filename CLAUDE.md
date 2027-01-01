@@ -16,9 +16,14 @@ Start with STATE.md (what is true now) and HANDOFF.md (what to do next). Update 
 ```bash
 python3 -m http.server 8123
 ```
+Before a push (half a minute), then after it:
 ```bash
-tools/check.sh quick
+node tools/pick.mjs quick
 ```
+```bash
+node tools/pick.mjs SINCE=<commit before the push>
+```
+It runs only the tests that fit the changed files and says whether a failure is new. Do not run more than that for a small change.
 `tools/check.sh all /tmp/base` runs everything and compares with an older build (see the comment in the script for making `/tmp/base`). Needs Node 22, Python with Pillow, and Playwright with Chromium.
 In Claude's cloud container Playwright is already installed: do not install it again.
 
