@@ -73,8 +73,8 @@ async function driver(ev, pace) {
         chi = psi + b.beta,
         cr = wrap(chi - pc) * 60;
       pc = chi;
-      if (L.di === 3 && (far ? b.s < 110 : b.s > C.path.len - 110) && Math.abs(b.lat) < 7) return Object.assign(i, { steer: 1, gas: b.speed > 13 ? 0 : 0.7, brake: b.speed > 15 ? 1 : 0, hand: b.speed > 8 ? 1 : 0 });
-      if (b.speed < (L.di === 3 ? 15 : 19) && Math.abs(b.beta) < 0.15) return ((hb = 0), Object.assign(i, { steer: clamp(-lat * 0.06 - psi * 3 + k * 80, -1, 1) }));
+      if (L.di === 3 && (far ? b.s < 130 : b.s > C.path.len - 130) && Math.abs(b.lat) < 7) return Object.assign(i, { steer: 1, gas: b.speed > 13 ? 0 : 0.7, brake: b.speed > 15 ? 0.6 : 0, hand: b.speed > 8 ? 1 : 0 });
+      if (b.speed < 19 && Math.abs(b.beta) < 0.15) return ((hb = 0), Object.assign(i, { steer: clamp(-lat * 0.06 - psi * 3 + k * 80, -1, 1) }));
       const p = chi + cr * 0.5 + lat * 0.06;
       if (p > 0.2) side = -1;
       if (p < -0.2) side = 1;
@@ -83,7 +83,7 @@ async function driver(ev, pace) {
       hb -= 1 / 60;
       if (sl < 0.12 && hb < -0.6 && Math.abs(b.beta) < 0.16) hb = 0.4;
       i.hand = hb > 0 ? 1 : 0;
-      if (Math.abs(b.beta) > 0.6 || b.speed > (L.di === 3 ? 20 : 27)) i.gas = 0.45;
+      if (Math.abs(b.beta) > 0.6 || b.speed > 27) i.gas = 0.45;
       return i;
     };
     return () => {};

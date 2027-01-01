@@ -106,9 +106,9 @@ export const AREAS = {
       raid: 'We left our lamps on your street. We are coming to fetch them.',
     },
     runs: [
-      duel('Short fare', '近距離', 'saeko', { di: 0, s: 380, dist: 2800, traffic: 0.3 }, 'Three kilometres through their traffic.'),
-      slide('Kerb crawl', '横づけ', { di: 0, s: 660, dist: 900, traffic: 0.1, target: [700, 1700, 3200] }, POINTS),
-      pack('Everybody off the rank', '総出', ['saeko', 'riku'], { di: 0, s: 1240, dist: 3600, traffic: 0.35 }, 'Two of them. Be first.'),
+      duel('Short fare', '近距離', 'saeko', { di: 0, s: 380, dist: 2800, traffic: 0.2 }, 'Three kilometres through their traffic.'),
+      slide('Kerb crawl', '横づけ', { di: 0, s: 660, dist: 900, traffic: 0.1, target: [900, 2200, 3800] }, POINTS),
+      pack('Everybody off the rank', '総出', ['saeko', 'riku'], { di: 0, s: 1240, dist: 3600, traffic: 0.22 }, 'Two of them. Be first.'),
     ],
     boss: duel(
       'The last fare',
@@ -202,7 +202,7 @@ export const AREAS = {
     runs: [
       duel('Before it melts', '溶ける前に', 'riku', { di: 2, s: 380, dist: 3200, traffic: 0.2 }, 'Over the bridge with ice in the back.'),
       clock('Auction bell', '競りの鐘', { di: 2, s: 1280, dist: 3200, traffic: 0.15 }, CLOCK),
-      pack('Three lorries late', '遅刻三台', ['taichi', 'saeko'], { di: 2, s: 1000, dist: 4000, traffic: 0.3 }, 'Two of them. Be first.'),
+      pack('Three lorries late', '遅刻三台', ['taichi', 'saeko'], { di: 2, s: 1000, dist: 4000, traffic: 0.2 }, 'Two of them. Be first.'),
     ],
     boss: duel(
       'First light',
@@ -349,11 +349,11 @@ export const AREAS = {
         'Not on the list',
         '名簿になし',
         'mari',
-        { di: 1, s: 380, dist: 3400, traffic: 0.35 },
+        { di: 1, s: 380, dist: 3400, traffic: 0.22 },
         'Under the towers, through their traffic.',
       ),
-      slide('Coat check', 'クローク', { di: 1, s: 980, dist: 1000, traffic: 0.05, target: [900, 2100, 3800] }, POINTS),
-      pack('House rules', '出入り禁止', ['hideo', 'mari'], { di: 1, s: 1280, dist: 4000, traffic: 0.35 }, 'Two of them. Be first.'),
+      slide('Coat check', 'クローク', { di: 1, s: 980, dist: 1000, traffic: 0.05, target: [1000, 2600, 4400] }, POINTS),
+      pack('House rules', '出入り禁止', ['hideo', 'mari'], { di: 1, s: 1280, dist: 4000, traffic: 0.22 }, 'Two of them. Be first.'),
     ],
     boss: duel(
       'Last orders',
@@ -986,7 +986,7 @@ function giveWay(state) {
 }
 
 // ---------------------------------------------------------------- the races
-const SKILL = { loop: [0.82, 0.86], city: [0.885, 0.918], hill: [0.83, 0.88] };
+const SKILL = { loop: [0.815, 0.845], city: [0.885, 0.918], hill: [0.84, 0.895] };
 /**
  * A race as js/rise-ui.js `race` wants it. what: 0, 1, 2 the short ones, 'boss', 'raid', or 'final' as the area.
  * eventById: only for races that borrow the place of an event
