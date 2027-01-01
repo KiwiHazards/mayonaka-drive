@@ -2533,6 +2533,10 @@ const Music = (() => {
         air(t + 0.17, 0.09, 'bandpass', 2700, 1500, 2, 0.05 * a, 0.01);
         air(t + 0.23, 0.12, 'bandpass', 2200, 1100, 2, 0.03 * a, 0.01);
         break;
+      case 'flutter': // a big turbo with nowhere to go when the gas is let go: quick chops, falling away
+        for (let i = 0; i < 7; i++)
+          air(t + i * 0.052, 0.045, 'bandpass', 3300 - i * 240, 1500 - i * 110, 1.8, (0.17 - i * 0.019) * a, 0.005);
+        break;
       case 'backfire':
         [0, 0.07 + Math.random() * 0.04, 0.17].forEach((d, i) => {
           air(t + d, 0.07, 'lowpass', 2600, 300, 0.8, (0.32 - i * 0.08) * a, 0.002);
@@ -3259,8 +3263,9 @@ const Music = (() => {
       }
     }
   }
-  P.horn = () => b && b.once(horn)();
-  function horn() {
+  P.horn = own => b && b.once(horn)(own);
+  function horn(own) {
+    if (own?.notes) return tooter(own);
     const t = b.ac.currentTime,
       g = b.G(0, b.master);
     g.gain.setValueAtTime(0, t);
@@ -3274,6 +3279,26 @@ const Music = (() => {
       o.connect(b.F('lowpass', 1800, 0.5, g));
       o.start(t);
       o.stop(t + 0.4);
+    });
+  }
+  /** The horn of a car you know well (js/mastery.js): its own notes, all at once or one after another */
+  function tooter({ notes, step = 0 }) {
+    const n = notes.length,
+      long = step ? 0.12 : 0.4;
+    notes.forEach((f, i) => {
+      const t = b.ac.currentTime + i * step,
+        end = t + (step && i === n - 1 ? 0.34 : long),
+        g = b.G(0, b.master),
+        o = b.own(b.ac.createOscillator());
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(step ? 0.075 : 0.13 / (n + 0.5), t + 0.015);
+      g.gain.setValueAtTime(step ? 0.075 : 0.13 / (n + 0.5), end - 0.05);
+      g.gain.linearRampToValueAtTime(0, end);
+      o.type = 'square';
+      o.frequency.value = f;
+      o.connect(b.F('lowpass', 2300, 0.6, g));
+      o.start(t);
+      o.stop(end + 0.03);
     });
   }
   return {
