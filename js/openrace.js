@@ -271,14 +271,15 @@ export class OpenRace extends CityRace {
       h = heading(seq[seq.length - 2], seq[seq.length - 1]) ?? headingOn(this.start.road, 1),
       T = track(this.start, onward(seq, h)),
       curve = x => T.line[min(T.line.length - 1, x)].k,
+      slope = x => T.line[min(T.line.length - 1, x)].g,
       spec = r.spec,
       wet = this.camp.wet;
     c.plans.push({
       seq,
       T,
       lim: narrowed(limits(T.line, this.rects)),
-      prof: profile(spec, curve, T.line.length, { skill: r.skill, wet, line: LINE }),
-      most: profile(spec, curve, T.line.length, { skill: 1, wet, line: 1 }),
+      prof: profile(spec, curve, T.line.length, { skill: r.skill, wet, line: LINE, slope }),
+      most: profile(spec, curve, T.line.length, { skill: 1, wet, line: 1, slope }),
     });
     this.use(r, c.plans.length - 1);
   }
@@ -550,7 +551,7 @@ export class OpenRace extends CityRace {
     for (const r of camp.rivals) {
       const c = r.city,
         gapMe = r.gone - camp.gone;
-      if (gapMe > 0) ahead++;
+      if (gapMe > 0 && !r.nicked) ahead++;
       if (run && camp.time > r.react) {
         this.T = c.T;
         this.lim = c.lim;

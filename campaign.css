@@ -460,6 +460,72 @@
 .cm-good {
   color: var(--vfd);
 }
+/* quick upgrades, at the top of Tune */
+.cm-quick {
+  display: grid;
+  gap: 4px;
+  padding-bottom: 6px;
+}
+.cm-quick-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  color: var(--ui-gold, #ffd9a0);
+}
+.cm .cm-quick-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 4px 10px;
+  text-align: left;
+  white-space: normal;
+  line-height: 1.2;
+}
+.cm-quick-row > span:not([class]) {
+  flex: 1;
+  min-width: 0;
+}
+.cm-quick-row b,
+.cm-quick-row small {
+  display: block;
+  font-weight: 400;
+}
+.cm-quick-row .cm-badge b {
+  display: inline;
+}
+/* quick downgrade: a button for each class */
+.cm-stages {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 4px;
+}
+.cm .cm-stages button {
+  display: grid;
+  gap: 2px;
+  justify-items: center;
+  min-height: 48px;
+  padding: 5px 4px;
+}
+.cm-stages button[aria-pressed='true'] small {
+  color: var(--vfd);
+}
+.cm-quick-list {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cm-quick-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+.cm-quick-list small {
+  flex: none;
+}
 /* hub */
 .cm-chapter {
   display: grid;
@@ -1326,6 +1392,46 @@
   .cm-hud .hud-tool {
     display: none; /* the button says it: js/thumbs.js */
   }
+}
+/* the rank with the police: js/force-ui.js */
+.fo-rank {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 12px;
+}
+.fo-rank small {
+  color: var(--ui-dim, #c9a7b0);
+}
+.fo-rank small:last-child {
+  display: block;
+}
+.fo-plate {
+  min-width: 3.6em;
+  padding: 7px 8px;
+  text-align: center;
+  color: #ffe7a8;
+  background: #16244e;
+  box-shadow:
+    inset 0 0 0 2px #c79a3c,
+    inset 0 0 0 4px #16244e,
+    inset 0 0 0 5px rgb(199 154 60 / 0.45);
+}
+.fo-bar {
+  display: flex;
+  gap: 3px;
+  margin: 6px 0;
+}
+.fo-bar > i {
+  flex: 1;
+  max-width: 26px;
+  height: 6px;
+  background: color-mix(in srgb, currentColor 20%, transparent);
+}
+.fo-bar > i > i {
+  display: block;
+  height: 100%;
+  background: #d9982a;
 }
 .fo-steps {
   display: inline-flex;
@@ -2200,6 +2306,7 @@
     .hud-tool,
     .hud-slide,
     .hud-law,
+    .hud-harm,
     .hud-prompt,
     .hud-near,
     #touch,

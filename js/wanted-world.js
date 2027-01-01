@@ -167,13 +167,15 @@ export function createWantedWorld(camp, car) {
         }),
         mat = nightMaterial({ map: atlas.tex });
       boxes = BOXES.map(b => {
-        const m = new Mesher();
+        const m = new Mesher(),
+          R = ROAD[b.road],
+          tilt = Math.abs(R.path.slope(b.s)) * 1.55; // on a hill it stands level on a stone foot
         build(m, sign, rect);
-        const mesh = m.mesh(mat),
-          R = ROAD[b.road];
+        if (tilt > 0.01) m.set('#4a4c58', 0, 0.1).box(0, -2 * tilt - 0.05, 0, 3.1, 2 * tilt + 0.05, 2.1);
+        const mesh = m.mesh(mat);
         mesh.name = b.id;
         mesh.matrixAutoUpdate = false;
-        mesh.matrix.copy(R.path.faceRoad(b.s, b.lat));
+        mesh.matrix.copy(R.path.faceRoad(b.s, b.lat, tilt > 0.01 ? tilt * 0.8 : 0));
         world.group.add(mesh);
         mesh.updateMatrixWorld(true);
         const p = R.path.pos(b.s, b.lat);

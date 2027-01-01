@@ -15,7 +15,7 @@ import * as book from './carbook.js';
 import * as history from './history.js';
 export { modelOf } from './finds.js';
 import { cleanNights } from './nights.js';
-import { SEASONS, SNOW_TYRES, cleanSeason } from './seasons.js';
+import { SEASONS, SNOW_TYRES, cleanSeason, cleanYear } from './seasons.js';
 import { cleanDesign, prizeIn } from './livery.js';
 import { NIGHT, cleanGen } from './gen.js';
 
@@ -23,6 +23,8 @@ import { NIGHT, cleanGen } from './gen.js';
 export const HIRE = 60000;
 import * as hot from './stash.js';
 import { cleanCats } from './cats.js';
+import * as dares from './dares.js';
+import { clean as cleanHideouts } from './hideouts.js';
 import { TOOLS, cleanTools } from './toolbox.js';
 import * as force from './force.js';
 import { cleanNightly, dayNo, isDay } from './nightly.js';
@@ -36,6 +38,11 @@ import * as shadow from './shadow.js';
 import * as legend from './legend.js';
 import * as myths from './myths.js';
 import * as lot from './lot.js';
+import * as rules from './rules.js';
+import * as guard from './guard.js';
+import * as kintsugi from './kintsugi.js';
+import * as repairs from './mechanic.js';
+import { cleanFuel } from './fuel.js';
 
 export const CAR_STATS = lot.firstStats(); // each car's row is in its own file (js/cars, read by js/carlist.js)
 export const CAR_IDS = Object.keys(CAR_STATS);
@@ -157,6 +164,7 @@ export function specOf(id, parts = {}) {
     shift: +(0.32 - add('gearbox', 0.065, 0.25)).toFixed(3),
     redline: c.redline,
     voice: c.voice,
+    ...(c.rearward ? { rearward: c.rearward } : null), // weight behind the back wheels (js/drive.js): the Falkner alone
   };
 }
 const score = s =>
@@ -206,6 +214,8 @@ const bars = (s, past = false) => ({
   brakes: clamp((s.brake - 0.7) / (past ? 1.45 : 1), 0, 1),
   weight: clamp(s.mass / 1600, 0, 1),
 });
+/** The same bars for any spec, a police car's too */
+export const barsOf = spec => bars(spec);
 /** The badge and bars of a car that is not one of yours */
 export const ratingFor = (id, parts = {}) => ratingOf(id, parts);
 export const barsFor = (id, parts = {}) => bars(specOf(id, parts));
@@ -553,6 +563,60 @@ const R = {
     parts: { engine: 2, turbo: 2, tyres: 2, brakes: 2, suspension: 1 },
     from: 4,
   },
+  // the man who brings them in by ship (js/cars/falkner.js): in no event. from: the chapter he is first out on the loop
+  kuga: {
+    ...rival(
+      'Tatsuo Kuga',
+      '久我辰雄',
+      'Kuga Imports',
+      'falkner',
+      3,
+      1,
+      0,
+      0,
+      0.96,
+      'I bring them in by ship and keep the one nobody can drive. Lift in a bend behind me and you will see why.',
+      'You kept your foot in where I lifted. Thirty years with this car and it still tells on me.',
+    ),
+    parts: { engine: 2, turbo: 1, tyres: 2, brakes: 2, suspension: 2 },
+    from: 4,
+  },
+  // who read the notes for the works team until the class was struck out (js/cars/oni.js): in no event
+  natsuki: {
+    ...rival(
+      'Natsuki Shirase',
+      '白瀬夏希',
+      'Night Stage',
+      'oni',
+      4,
+      2,
+      0,
+      0,
+      0.95,
+      'I read the notes for the driver who never got to start. Now I read them to myself. Left four, tightens.',
+      'You were not in my notes at all. I will have to write that corner again.',
+    ),
+    parts: { engine: 1, tyres: 2, brakes: 1, suspension: 1 },
+    from: 4,
+  },
+  // the first on Mt Kurokami (js/kurokami.js): he fetches the guests of his mother's inn up from the valley, in any weather
+  ginji: {
+    ...rival(
+      'Ginji Yuasa',
+      '湯浅銀次',
+      'Sixth Bend',
+      'raiden',
+      0,
+      1,
+      0,
+      0,
+      0.95,
+      'I drive guests up this road twice a day, and they are asleep by the fourth bend. You will not be.',
+      'The bath is on the house. My mother says anybody who gets past me has earned the hot one.',
+    ),
+    parts: { engine: 1, tyres: 2, brakes: 2, suspension: 2 },
+    from: 4,
+  },
 };
 export const RIVALS = Object.fromEntries(Object.entries(R).map(([id, r]) => [id, { id, ...r }]));
 
@@ -630,6 +694,32 @@ export const SHOPS = [
     quiet: true,
     note: 'Fifteen short tests in the school’s own cars. Open all night.',
   },
+  // the third meet (js/meet-daikoku.js), before the rest house of Daikoku parking area. far: a place of the big map
+  {
+    id: 'meet-daikoku',
+    kind: 'meet',
+    name: 'Daikoku PA',
+    jp: '大黒パーキング',
+    di: 8,
+    road: 'daikoku',
+    s: 870,
+    far: true,
+    quiet: true,
+    note: 'Under the ramps of the Wangan, an exit before its end. Every bay is taken by one o’clock.',
+  },
+  // the garage of the hot spring town on Mt Kurokami (js/districts/kurokami.js draws it)
+  {
+    id: 'garage-kurokami',
+    kind: 'garage',
+    name: 'Kurokami Motors',
+    jp: '黒髪自動車整備',
+    di: 10,
+    road: 'kurokami',
+    s: 3641, // PLACE.garage of js/kurokami.js
+    far: true,
+    quiet: true,
+    note: 'Between two inns, half way up. They ask about your tyres before they ask your name.',
+  },
 ];
 export const TRAPS = [
   { id: 'trap-gaien', name: 'Gaien straight', di: 0, s: 1090, stars: [140, 180, 225] },
@@ -647,6 +737,21 @@ export const TRAPS = [
   { id: 'trap-haneda', name: 'Runway lights', di: 7, road: 'wangan', s: 3600, stars: [210, 270, 330], far: true },
   { id: 'trap-tube', name: 'Under the fairway', di: 7, road: 'wangan', s: 5925, stars: [220, 285, 345], far: true },
   { id: 'trap-span', name: 'Between the towers', di: 7, road: 'wangan', s: 10150, stars: [230, 295, 355], far: true },
+  // the Tama valley (js/tama.js): along the top of the dam, and between the rice fields
+  { id: 'trap-dam', name: 'Over the dam', di: 9, road: 'tama', s: 7915, stars: [140, 175, 210], far: true },
+  { id: 'trap-paddy', name: 'Frog chorus', di: 9, road: 'tama', s: 12560, stars: [140, 180, 220], far: true },
+  // Mt Kurokami (js/kurokami.js): out of the cedars, and where the snow begins
+  { id: 'trap-cedars', name: 'Cedar mile', di: 10, road: 'kurokami', s: 2100, stars: [130, 165, 200], far: true },
+  { id: 'trap-snow', name: 'White mile', di: 10, road: 'kurokami', s: 8010, stars: [120, 150, 185], far: true },
+  // the Shonan coast (js/shonan.js): along the long beach, and out on the bridge
+  { id: 'trap-sands', name: 'Salt in the air', di: 11, road: 'shonan', s: 2240, stars: [150, 190, 235], far: true },
+  { id: 'trap-causeway', name: 'Out to the island', di: 11, road: 'shonan', s: 6190, stars: [140, 180, 220], far: true },
+  // Shibuya and Harajuku (js/shibuya.js): down the avenue under the trees, and along Yamate-dori
+  { id: 'trap-zelkova', name: 'Under the zelkovas', di: 12, road: 'shibuya', s: 1850, stars: [140, 180, 225], far: true },
+  { id: 'trap-yamate', name: 'Past the diner', di: 12, road: 'shibuya', s: 5880, stars: [140, 180, 225], far: true },
+  // Asakusa (js/asakusa.js): between the closed shops, and down at the river
+  { id: 'trap-lanterns', name: 'Lantern street', di: 13, road: 'asakusa', s: 2050, stars: [85, 105, 130], far: true },
+  { id: 'trap-sumida', name: 'Water level', di: 13, road: 'asakusa', s: 3060, stars: [125, 155, 185], far: true },
 ];
 
 myths.useTraps(TRAPS);
@@ -666,6 +771,18 @@ const SPOT = {
   hp4: [0, 625],
   hp5: [1, 1465],
   hp6: [2, 1470],
+  hp7: [4, 3274, 'pass'], // and of the one down the mountain
+  pc1: [1, 900], // the starts of the second pack for the police side
+  pc2: [2, 1200],
+  pc3: [2, 620],
+  pc4: [0, 1050],
+  pc5: [1, 1670],
+  pc6: [2, 2105],
+  pc7: [1, 2070],
+  pc8: [3, 870, 'yasukuni'],
+  pc9: [2, 2145, 'bay'],
+  pc10: [3, 620, 'hibiya'],
+  pc11: [3, 462, 'kuramae'],
   s1: [1, 380],
   s2: [1, 680],
   s3: [1, 980],
@@ -731,9 +848,43 @@ const SPOT = {
   // the Wangan line: past its toll gate, and out of its tube
   w1: [7, 2480, 'wangan'],
   w2: [7, 6700, 'wangan'],
+  // Daikoku pier: at the top of the way down, and at the gate of the container terminal
+  k1: [8, 30, 'daikoku'],
+  k2: [8, 990, 'daikoku'],
+  // the Tama valley: out of the old tunnel at the lake, among the rice fields, at the tofu maker's, and at both ends of the dam
+  v1: [9, 2930, 'tama'],
+  v2: [9, 12980, 'tama'],
+  v3: [9, 10790, 'tama'],
+  v4: [9, 8325, 'tama'],
+  v5: [9, 7470, 'tama'],
+  // Mt Kurokami: past the toll gate, two at the top, in the hot spring town, at the lay-by with the view and below it
+  mk1: [10, 620, 'kurokami'],
+  mk2: [10, 8620, 'kurokami'],
+  mk3: [10, 8350, 'kurokami'],
+  mk4: [10, 3560, 'kurokami'],
+  mk5: [10, 6990, 'kurokami'],
+  mk6: [10, 7130, 'kurokami'],
+  // the Shonan coast: under the lighthouse, at the first halt, and where the vending machines hum above the beach
+  e1: [11, 6950, 'shonan'],
+  e2: [11, 905, 'shonan'],
+  e3: [11, 1265, 'shonan'],
+  // Shibuya and Harajuku: at Aoyama, above the great crossing, at the top of the avenue, among the small hotels, on Yamate-dori
+  y1: [12, 720, 'shibuya'],
+  y2: [12, 3280, 'shibuya'],
+  y3: [12, 1250, 'shibuya'],
+  y4: [12, 4340, 'shibuya'],
+  y5: [12, 6060, 'shibuya'],
+  // Asakusa: in Mukojima's back street, before the first lane, on the avenue, at the red bridge, by the water, under the tower
+  as1: [13, 730, 'asakusa'],
+  as2: [13, 800, 'asakusa'],
+  as3: [13, 1700, 'asakusa'],
+  as4: [13, 2590, 'asakusa'],
+  as5: [13, 4660, 'asakusa'],
 };
 const L = laps => ({ laps });
 const M = dist => ({ dist });
+// fit: no limit, but the class the rival was made for. Come in a faster car and theirs is as much faster; from chapter 3 on in a slower one it is as
+// much slower too (js/campaign.js addRival). In the first two chapters a slow car always had a chance, and that stays as it was
 const ev = (chapter, id, type, spot, len, cls, name, jp, blurb, rivals, traffic, cash, fans, more) => ({
   id,
   type,
@@ -827,7 +978,7 @@ export const EVENTS = [
     'duel',
     'r5',
     M(4000),
-    'B',
+    null,
     'Meter off',
     'メーター切り',
     'Gen knows the short way everywhere.',
@@ -835,7 +986,7 @@ export const EVENTS = [
     0.25,
     900000,
     900,
-    { boss: true, needFans: 1200 },
+    { fit: 'B', boss: true, needFans: 1200 },
   ),
 
   ev(
@@ -894,7 +1045,7 @@ export const EVENTS = [
     'duel',
     'r4',
     L(1),
-    'B',
+    null,
     'Closing time',
     '閉店間際',
     'Kaoru locks up and comes looking for you.',
@@ -902,7 +1053,7 @@ export const EVENTS = [
     0,
     1900000,
     1800,
-    { closed: true, boss: true, needFans: 5000 },
+    { closed: true, fit: 'B', boss: true, needFans: 5000 },
   ),
 
   ev(
@@ -974,7 +1125,7 @@ export const EVENTS = [
     'duel',
     's7',
     L(1),
-    'A',
+    null,
     'Drawn curves',
     '設計された曲線',
     'Emi drew the road. Draw over it.',
@@ -982,7 +1133,7 @@ export const EVENTS = [
     0.35,
     3400000,
     2800,
-    { boss: true, needFans: 11500 },
+    { fit: 'A', boss: true, needFans: 11500 },
   ),
 
   ev(
@@ -1035,7 +1186,7 @@ export const EVENTS = [
     0.45,
     5600000,
     4000,
-    { boss: true, needFans: 20000 },
+    { fit: 'S', boss: true, needFans: 20000 },
   ),
 
   ev(
@@ -1052,7 +1203,7 @@ export const EVENTS = [
     0,
     10000000,
     8000,
-    { closed: true, boss: true, needFans: 28000, rain: true },
+    { closed: true, fit: 'S', boss: true, needFans: 28000, rain: true },
   ),
 ];
 // City runs come last, so the order of the others stays as it was
@@ -1663,7 +1814,7 @@ EVENTS.push(
     {
       from: {
         who: { name: 'Sergeant Okabe', jp: '岡部巡査部長' },
-        before: 'Half my officers are ill and you know every corner. One night only. Stay on his bumper until he gives up.',
+        before: 'Half my officers are ill and you know every corner. One night only. Hit his car or box him in until he stops.',
         after: 'He says he is sorry. They always do. The car goes back where you found it.',
       },
     },
@@ -2440,6 +2591,483 @@ EVENTS.push(
     WANGAN,
   ),
 );
+// Daikoku pier (js/daikoku.js), down an exit of the Wangan: a run against the clock round the stacks of the container
+// terminal, and one long slide down the loop to the car park. far, beside and late, as the Wangan's own
+EVENTS.push(
+  ev(
+    3,
+    'daikoku1',
+    'time',
+    'k2',
+    TO('Berth four', '第四バース', 'daikoku', 2060, 1070),
+    'B',
+    'Stack gymkhana',
+    'コンテナジムカーナ',
+    'Eleven gates between the stacks, with a hairpin round each mast. A cone costs one second, a gate left out two.',
+    [],
+    0,
+    1500000,
+    1200,
+    { ...WANGAN, gates: true }, // js/gymkhana.js
+  ),
+  ev(
+    3,
+    'daikoku2',
+    'drift',
+    'k1',
+    TO('Car park', '駐車場', 'daikoku', 560, 530),
+    'B',
+    'Down the loop',
+    '大黒ループ',
+    'Two turns down to the car park, and everybody in it is watching. The longer a slide lasts, the more it is worth.',
+    [],
+    0,
+    1400000,
+    1300,
+    { ...WANGAN, long: true, target: [1500, 3400, 5800] },
+  ),
+);
+// The Tama valley (js/tama.js), past the end of the Chuo Expressway: the lake road, the whole valley in its light traffic, a long
+// tofu run up to the lake, one slide after another down the gorge, and a run that a train cuts in two. far, beside and late, as
+// the Wangan's own. train: the seconds after the start at which the bars of the level crossing are down
+EVENTS.push(
+  ev(
+    3,
+    'tama1',
+    'time',
+    'v1',
+    TO('Far end of the dam', 'ダムの東', 'tama', 8250, 5320),
+    'B',
+    'Round the lake',
+    '湖畔一周',
+    'Bends, short tunnels, a red bridge, then the long straight over the dam. Nobody else is awake.',
+    [],
+    0,
+    1600000,
+    1300,
+    { ...WANGAN, ease: 1.06 },
+  ),
+  ev(
+    3,
+    'tama2',
+    'tofu',
+    'v3',
+    { ...TO('Tea house on the lake', '湖畔の茶屋', 'tama', 4085, 6705), dir: -1 },
+    'B',
+    'Last block of the night',
+    '夜明け前の一丁',
+    'The tea house serves breakfast at five. Up the gorge, over the dam and round the lake with a full tray.',
+    [],
+    0.1,
+    1700000,
+    1400,
+    { ...WANGAN, ease: 1.05 },
+  ),
+  ev(
+    3,
+    'tama3',
+    'drift',
+    'v4',
+    TO('Foot of the gorge', '渓谷の下', 'tama', 10180, 1855),
+    'B',
+    'River of smoke',
+    '渓谷くだり',
+    'Downhill from the dam, bend after bend beside the river. Keep the slide going and mind the rail.',
+    [],
+    0,
+    1500000,
+    1300,
+    { ...WANGAN, target: [1400, 2600, 4200] },
+  ),
+  ev(
+    4,
+    'tama4',
+    'time',
+    'v5',
+    TO('Shrine in the fields', '田んぼの社', 'tama', 12290, 4820),
+    'A',
+    'Beat the bell',
+    '踏切まで',
+    'The last train crosses the village road tonight. Be over the line before the bars come down, or wait for it like everybody else.',
+    [],
+    0,
+    2100000,
+    1600,
+    { ...WANGAN, train: 90, ease: 1.08 },
+  ),
+  ev(
+    4,
+    'tama5',
+    'time',
+    'v2',
+    { ...TO('Timber yard', '貯木場', 'tama', 1400, 11580), dir: -1 },
+    null,
+    'The whole valley',
+    '多摩縦走',
+    'Fields, village, gorge, dam, lake, and the old tunnel at the top. Twelve kilometres on one narrow road.',
+    [],
+    0.15,
+    3000000,
+    2200,
+    { ...WANGAN, ease: 1.15 },
+  ),
+);
+// Mt Kurokami (js/kurokami.js), up from the lake in the Tama valley: a run each way, a short one on the snow, tofu for the weather
+// station, a slide round all six hairpins, and a duel down against the man who drives there every day (js/passdrive.js).
+// far, beside and late, as the others out there
+EVENTS.push(
+  ev(
+    3,
+    'kuro1',
+    'time',
+    'mk1',
+    TO('Summit car park', '山頂駐車場', 'kurokami', 8560, 7940),
+    'A',
+    'Up to the snow line',
+    '雪線まで',
+    'From the toll gate to the top: cedars, steam, six hairpins, grass. The last kilometre is white, so keep something back for it.',
+    [],
+    0,
+    2000000,
+    1500,
+    { ...WANGAN, ease: 1.05 },
+  ),
+  ev(
+    3,
+    'kuro2',
+    'time',
+    'mk6',
+    TO('Summit car park', '山頂駐車場', 'kurokami', 8560, 1430),
+    'B',
+    'White breath',
+    '白い息',
+    'Grass, then patches, then all of it white. A short one, to learn what the snow lets you do. Snow tyres help.',
+    [],
+    0,
+    1300000,
+    1100,
+    { ...WANGAN, ease: 1.05 },
+  ),
+  ev(
+    3,
+    'kuro3',
+    'tofu',
+    'mk4',
+    TO('Weather station', '山頂測候所', 'kurokami', 8340, 4780),
+    'B',
+    'Hot tofu, cold hands',
+    '測候所へ一丁',
+    'The man at the weather station has been alone up there for nine days. He asked for one thing.',
+    [],
+    0,
+    1800000,
+    1500,
+    { ...WANGAN, ease: 1.05 },
+  ),
+  ev(
+    3,
+    'kuro4',
+    'drift',
+    'mk5',
+    { ...TO('Top of the town', '湯の町の上', 'kurokami', 4790, 2200), dir: -1 },
+    'A',
+    'All six, sideways',
+    '六連ヘアピン',
+    'Six hairpins down to the steam. The locals number them, and wait at the fourth.',
+    [],
+    0,
+    1900000,
+    1500,
+    { ...WANGAN, target: [1600, 3000, 4800] },
+  ),
+  ev(
+    4,
+    'kuro5',
+    'time',
+    'mk2',
+    { ...TO('Toll gate', '料金所', 'kurokami', 560, 8060), dir: -1 },
+    null,
+    'All the way down',
+    '黒髪くだり',
+    'Snow first, while the tyres are cold. Then four hundred metres of mountain, and no reason to lift.',
+    [],
+    0,
+    3000000,
+    2200,
+    { ...WANGAN, ease: 1.05 },
+  ),
+  ev(
+    4,
+    'kuro6',
+    'duel',
+    'mk3',
+    { ...TO('Red bridge', '湯けむり橋', 'kurokami', 4240, 4110), dir: -1 },
+    null,
+    'Sixth bend',
+    '六番カーブ',
+    'Ginji has driven this road twice a day since he was eighteen. First over the red bridge, and the inns are asleep, so mind the horn.',
+    ['ginji'],
+    0,
+    3400000,
+    2300,
+    { ...WANGAN, closed: true },
+  ),
+);
+// The Shonan coast (js/shonan.js), past the end of the Wangan line, all three at an easy pace: back along the whole shore towards the
+// light in the east, the first train of the day beside you, and breakfast for the inns on the island. As the valley's otherwise.
+// train: the seconds after the start at which the train stands at the last halt
+EVENTS.push(
+  ev(
+    3,
+    'shonan1',
+    'time',
+    'e1',
+    { ...TO('Foot of the hill', '坂の下', 'shonan', 440, 6510), dir: -1 },
+    'B',
+    'Into the light',
+    '夜明けへ',
+    'From the lighthouse back along the whole shore, with the sky turning pink ahead of you. No hurry. Well, a little.',
+    [],
+    0.12,
+    1600000,
+    1300,
+    { ...WANGAN, ease: 1.24 },
+  ),
+  ev(
+    3,
+    'shonan3',
+    'tofu',
+    'e3',
+    TO('Inns on the island', '島の宿', 'shonan', 6530, 5265),
+    'B',
+    'Breakfast on the island',
+    '島の朝ごはん',
+    'Four inns, one tray, and guests who get up with the fishermen. Over the cape, along the beach and across the bridge.',
+    [],
+    0.1,
+    1700000,
+    1400,
+    { ...WANGAN, ease: 1.12 },
+  ),
+  ev(
+    4,
+    'shonan2',
+    'time',
+    'e2',
+    TO('Isobe halt', '磯辺', 'shonan', 5330, 4425),
+    null,
+    'The first train',
+    '始発と並んで',
+    'It left while you were at the machine. Two green carriages, one track, and the sea on your left. Be at the last halt before it.',
+    [],
+    0.12,
+    2100000,
+    1600,
+    { ...WANGAN, train: 142, ease: 1.24 },
+  ),
+);
+// Shibuya and Harajuku (js/shibuya.js), one long street through both: a run through the traffic, a slide in front of everybody at the great
+// crossing, another over the hill of the small hotels, tofu up Dogenzaka, the way back up the avenue, and all of it on an empty road.
+// As the coast's otherwise
+EVENTS.push(
+  ev(
+    3,
+    'shibuya1',
+    'time',
+    'y1',
+    TO('Yamate-dori', '山手通り', 'shibuya', 5560, 4840),
+    'B',
+    'Everybody is still up',
+    '眠らない街',
+    'Down the avenue, through Harajuku, over the great crossing and up the hill. The whole town is out, and half of it is driving.',
+    [],
+    0.15,
+    1600000,
+    1300,
+    { ...WANGAN, ease: 1.12 },
+  ),
+  ev(
+    3,
+    'shibuya2',
+    'drift',
+    'y2',
+    LIMIT(60),
+    'B',
+    'All eyes on the crossing',
+    '交差点の主役',
+    'For one minute every light is red but yours. Slide round the widest crossing in town, close to the rails, and they will cheer.',
+    [],
+    0,
+    1500000,
+    1300,
+    { ...WANGAN, target: [1100, 2200, 3300] },
+  ),
+  ev(
+    3,
+    'shibuya3',
+    'tofu',
+    'y3',
+    TO('Hotel Moon Boat', 'ホテル 月の舟', 'shibuya', 4700, 3450),
+    'B',
+    'Room service',
+    '真夜中の冷やっこ',
+    'Room 302 wants cold tofu at three in the morning and will not say why. Up Dogenzaka with a full tray.',
+    [],
+    0.12,
+    1700000,
+    1400,
+    { ...WANGAN, ease: 1.1 },
+  ),
+  ev(
+    4,
+    'shibuya4',
+    'drift',
+    'y4',
+    TO('Foot of the hill', '坂の下', 'shibuya', 5420, 1080),
+    'A',
+    'No vacancy',
+    '満室御礼',
+    'Over the hill between the small hotels, bend after bend. Quietly, they said. Nobody means it.',
+    [],
+    0,
+    1900000,
+    1500,
+    { ...WANGAN, target: [900, 1700, 2700] },
+  ),
+  ev(
+    4,
+    'shibuya5',
+    'time',
+    'y5',
+    { ...TO('Top of the avenue', '表参道', 'shibuya', 1130, 4930), dir: -1 },
+    'A',
+    'Under the zelkovas',
+    '欅並木へ',
+    'The other way round: the hill, the crossing, the back lane, and the lights in the trees at the end of it.',
+    [],
+    0.12,
+    2100000,
+    1600,
+    { ...WANGAN, ease: 1.16 },
+  ),
+  ev(
+    4,
+    'shibuya6',
+    'time',
+    'y1',
+    TO('End of Yamate-dori', '山手通り終点', 'shibuya', 6290, 5570),
+    null,
+    'Green all the way',
+    '青信号の奇跡',
+    'Once a year every signal between Aoyama and the hill agrees. Nobody else on the road, everybody at the rail.',
+    [],
+    0,
+    3000000,
+    2200,
+    { ...WANGAN, ease: 1.16 },
+  ),
+);
+// Asakusa and the river (js/asakusa.js): through the old town to the first bridge, a duel in lanes where a small car is worth more than a
+// strong one, tofu for the boat houses, a slide from bank to bank, the way back up the river, and all three bridges on an empty road.
+// As Shibuya's otherwise
+EVENTS.push(
+  ev(
+    2,
+    'asakusa1',
+    'time',
+    'as1',
+    TO('Azumabashi', '吾妻橋', 'asakusa', 2540, 1810),
+    'C',
+    'Under the great lantern',
+    '大提灯をくぐって',
+    'The lanes, the red gate, the closed shops, the temple, and the river at the end of it. Six hundred years of town in a minute and a bit.',
+    [],
+    0.12,
+    1000000,
+    900,
+    { ...WANGAN, ease: 1.12 },
+  ),
+  ev(
+    3,
+    'asakusa2',
+    'duel',
+    'as2',
+    TO('Red gate', '川風門', 'asakusa', 1770, 970),
+    'C',
+    'Small is quick',
+    '小さいが勝ち',
+    'Shin brought a Raiden to a street as wide as a hospital corridor. In lanes like these a small, light car is enough to beat it.',
+    ['shin'],
+    0,
+    1600000,
+    1400,
+    { ...WANGAN, closed: true, skill: 0.82 },
+  ),
+  ev(
+    3,
+    'asakusa3',
+    'tofu',
+    'as3',
+    TO('Boat house Mizuki', '舟宿 みずき', 'asakusa', 3700, 2000),
+    'B',
+    'Supper on the water',
+    '舟宿の冷やっこ',
+    'The last pleasure boat of the night has guests and no tofu. Over the red bridge, down to the water, over the blue one.',
+    [],
+    0.1,
+    1700000,
+    1400,
+    { ...WANGAN, ease: 1.1 },
+  ),
+  ev(
+    3,
+    'asakusa4',
+    'drift',
+    'as4',
+    TO('Kuramaebashi', '蔵前橋', 'asakusa', 4090, 1500),
+    'B',
+    'Bank to bank',
+    '川から川へ',
+    'Off one bridge, along the water, on to the next, and back again. The boat people on the river give marks.',
+    [],
+    0,
+    1800000,
+    1500,
+    { ...WANGAN, target: [1300, 2400, 3500] },
+  ),
+  ev(
+    4,
+    'asakusa5',
+    'time',
+    'as5',
+    { ...TO('Temple road', '浅草寺通り', 'asakusa', 2260, 2400), dir: -1 },
+    'A',
+    'With the stream',
+    '流れのままに',
+    'From the tower back down the Sumida, three bridges in the other order, and the pagoda to steer by.',
+    [],
+    0.1,
+    2000000,
+    1600,
+    { ...WANGAN, ease: 1.12 },
+  ),
+  ev(
+    4,
+    'asakusa6',
+    'time',
+    'as1',
+    TO('Tower side', 'あかりタワー前', 'asakusa', 4900, 4170),
+    null,
+    'Three bridges before dawn',
+    '夜明けの三橋',
+    'Red, blue, yellow, and nobody on any of them. The whole river, once, before the first boats go out.',
+    [],
+    0,
+    2800000,
+    2100,
+    { ...WANGAN, ease: 1.12 },
+  ),
+);
 // Hot pursuit races: loop races that the police join (js/hotrace.js). late and beside, as above. `own`: how strong the field is
 // (`band` there). Everything in metres driven: where they join, how, the heat at first and at the end, and the road blocks: which side the gap is on, and spikes in the easy one
 const HOT = (chapter, id, spot, len, cls, name, jp, blurb, rivals, traffic, cash, fans, hot, more) =>
@@ -2602,6 +3230,258 @@ EVENTS.push(
     },
     { rain: true },
   ),
+  // the mountain has its own: against the clock, with js/passchase.js for the two behind you. grades: how much of the gold time each medal allows
+  ev(
+    4,
+    'hot7',
+    'time',
+    'hp7',
+    TO('Foot of the pass', '月見峠の麓', 'pass', 372, 2902),
+    null,
+    'Down the mountain',
+    '下り一本',
+    'Two interceptors have come up to see the view, and they have seen you instead. Six hairpins to the tunnel. They do not know about the drains.',
+    [],
+    0,
+    3300000,
+    2200,
+    {
+      dir: -1,
+      beside: true,
+      late: true,
+      closed: true,
+      ease: 1.04, // two cars behind you and a gap to go through: a little more time than the reference car alone
+      grades: [1, 1.058, 1.442],
+      hot: { hill: 'down', from: 36, heat: [3, 3], blocks: [{ at: 2268 }] },
+    },
+  ),
+);
+// The second pack for the police side, medals of which count for your rank (js/force.js). late and beside, as above. duty:
+//   lone  one runaway in a fast car, on the ring, to the last tunnel before the next prefecture (`out`). grit: how much of a blow gets through to them (js/harm.js)
+//   call  no runaway: be there in time, lamps on (js/patrol.js)
+//   join  a pursuit race from the other side (js/patrolrace.js): target is how many you stop for bronze, silver and gold
+const DUTY = (chapter, id, spot, data, name, jp, blurb, traffic, cash, fans, [before, after], more) =>
+  ev(chapter, id, 'patrol', spot, data, null, name, jp, blurb, [], traffic, cash, fans, {
+    beside: true,
+    late: true,
+    from: { who: { name: 'Sergeant Okabe', jp: '岡部巡査部長' }, before, after },
+    ...more,
+  });
+const LONE = (unit, dist, runner, tools, times, grit, name, jp) => ({
+  ...{ duty: 'lone', unit, dist, runners: [runner], tools: [tools], times, grit },
+  out: { name, jp },
+});
+const CALL = (unit, times, to) => ({ duty: 'call', unit, times, ...to });
+const JOIN = (unit, dist, target, racers, raid) => ({ duty: 'join', unit, dist, target, racers, raid });
+EVENTS.push(
+  DUTY(
+    2,
+    'lone1',
+    'pc1',
+    LONE(1, 7700, 'raiden', ['jammer'], [65, 110, 270], 0.8, 'Saitama', '埼玉'),
+    'The last tunnel',
+    '最後のトンネル',
+    "One big V8, once round the ring, then north. After the tunnel they are somebody else's.",
+    0.25,
+    900000,
+    850,
+    [
+      'Past that tunnel it is Saitama, and Saitama does not answer my calls. Stop them on this side.',
+      'I rang Saitama to tell them. They asked who I was.',
+    ],
+  ),
+  DUTY(
+    2,
+    'call1',
+    'pc8',
+    CALL(0, [110, 135, 170], TO('the lift in Shinjuku', '新宿の昇降機', 'shinjuku', 905, 3255)),
+    'Stuck between floors',
+    '階の間',
+    'Eleven people in a lift in Shinjuku, and it plays the same song. Lamps on. Do not touch anybody.',
+    0.4,
+    900000,
+    850,
+    [
+      'The lift man is in your back seat and he gets car sick. Everybody will let you by. Do not make them sorry for it.',
+      'They are out. They were all singing. The lift man says you corner very well.',
+    ],
+  ),
+  DUTY(
+    3,
+    'lone2',
+    'pc2',
+    LONE(1, 9380, 'inazuma', ['jammer', 'pulse'], [60, 100, 300], 0.9, 'Yamanashi', '山梨'),
+    'No signal',
+    '圏外',
+    'They jam the radio, the map and me. You will have to look out of the window.',
+    0.25,
+    1600000,
+    1300,
+    [
+      'When the map goes, look for tail lights. That is how we did it before the map.',
+      'I heard nothing but noise for four minutes. Then I heard you say 確保. Lovely.',
+    ],
+  ),
+  DUTY(
+    3,
+    'call2',
+    'pc9',
+    CALL(1, [82, 98, 130], TO('the clinic in Shinjuku', '新宿の診療所', 'shinjuku', 905, 2960)),
+    'The cool box',
+    '保冷箱',
+    'A cool box from the airport, off the bridge and through two tunnels. A doctor in Shinjuku is waiting for it.',
+    0.4,
+    1600000,
+    1300,
+    [
+      'It does not mind speed. It minds walls. Two seconds for every car you touch, five for every wall. That is from the doctor.',
+      'The doctor said thank you. Then the doctor said it was ice cream, and there had been a mix-up.',
+    ],
+  ),
+  DUTY(
+    3,
+    'join1',
+    'pc5',
+    JOIN(0, 9600, [2, 3, 5], ['kirara', 'momo', 'kagero', 'tsubame', 'royale'], {
+      own: 0.84,
+      grit: 0.85,
+      heat: 2,
+      blocks: [
+        { at: 2790, side: 0 },
+        { at: 5250, side: 1 },
+        { at: 7560, side: -1 },
+      ],
+    }),
+    'The other side of it',
+    '追う側',
+    'You know these races. Tonight you wait at the kerb with the lamps off, and they come past you.',
+    0.2,
+    1600000,
+    1300,
+    [
+      'Five of them, one road, and you. My people set up the blocks. The gap is where it always is. You used to complain about it.',
+      'I have a full page and no pen left. Some of them asked if you were new.',
+    ],
+  ),
+  DUTY(
+    4,
+    'lone3',
+    'pc3',
+    LONE(1, 12180, 'falkner', ['pulse', 'jammer'], [95, 150, 320], 0.85, 'Saitama', '埼玉'),
+    'Twice round',
+    '二周目',
+    'The tail of that car goes light when they lift. They have been round once already to look at you.',
+    0.25,
+    2900000,
+    2200,
+    [
+      'Wait until they have used the pulse. Then you have half a minute with a working engine. I counted.',
+      'They said they were only going home. Home is the other way.',
+    ],
+  ),
+  DUTY(
+    4,
+    'call3',
+    'pc10',
+    CALL(1, [120, 140, 180], TO('the last bus', '最終バス', 'shinjuku', 1670, 3570)),
+    'The last bus',
+    '最終バス',
+    'The night bus has stopped across two lanes in Shinjuku, and the driver has lost the key.',
+    0.5,
+    2900000,
+    2200,
+    [
+      'You have the spare key. There is one spare key. Please do not ask me how I know there is only one.',
+      'It was in the lock the whole time. They would like you to have the spare.',
+    ],
+  ),
+  DUTY(
+    4,
+    'join2',
+    'pc6',
+    JOIN(1, 11200, [3, 4, 6], ['suisei', 'raiden', 'inazuma', 'kamome', 'kagero', 'tengu'], {
+      own: 0.8,
+      grit: 0.95,
+      heat: 3,
+      blocks: [
+        { at: 1600, side: 1 },
+        { at: 4100, side: -1, spikes: true },
+        { at: 6500, side: 0 },
+        { at: 8900, side: 1, spikes: true },
+      ],
+    }),
+    'Six on the bridge',
+    '橋の六台',
+    'Six fast ones over the bay, and an interceptor waiting under the last lamp.',
+    0.2,
+    2900000,
+    2200,
+    [
+      'Take the last one first. The rest will slow down to see who it was. They always do.',
+      'Six cars. The tow truck driver has started bringing sandwiches.',
+    ],
+  ),
+  DUTY(
+    5,
+    'lone4',
+    'pc4',
+    LONE(3, 11750, 'tempesta', ['jammer', 'pulse'], [85, 135, 330], 0.65, 'Kanagawa', '神奈川'),
+    'The wedge',
+    '楔',
+    'A red wedge as wide as the lane, wet road, and the south tunnel at the end of it.',
+    0.25,
+    3400000,
+    2300,
+    [
+      'It is low enough to go under the barrier at the car park. I have seen it. Do not try that.',
+      'It is in our yard now. Everybody walks past it slowly. So do I.',
+    ],
+    { rain: true },
+  ),
+  DUTY(
+    5,
+    'call4',
+    'pc11',
+    CALL(3, [145, 170, 215], TO('the ward in Shinjuku', '新宿の産院', 'shinjuku', 1805, 4141)),
+    'Two in the back',
+    '二人とも元気',
+    'Someone in your back seat is about to have a baby. It is raining, it is Friday, and everybody is out.',
+    0.6,
+    3400000,
+    2300,
+    [
+      'Smooth. Not slow. If anybody back there shouts, it is not about your driving.',
+      'Both well. They asked for your name, for the baby. I had to say there was no name.',
+    ],
+    { rain: true },
+  ),
+  DUTY(
+    5,
+    'join3',
+    'pc7',
+    JOIN(3, 12840, [2, 3, 5], ['gekko', 'falkner', 'oni', 'tempesta', 'inazuma', 'suisei'], {
+      own: 0.78,
+      grit: 1.15,
+      heat: 4,
+      blocks: [
+        { at: 2300, side: -1, spikes: true },
+        { at: 4700, side: 1 },
+        { at: 7000, side: 1, spikes: true },
+        { at: 9200, side: 0 },
+        { at: 11200, side: -1, spikes: true },
+      ],
+    }),
+    'Everybody tonight',
+    '今夜の全員',
+    'Two laps, six cars, every unit that starts, and the helicopter if you ask for it.',
+    0.2,
+    3400000,
+    2300,
+    [
+      'This is all of them. If you stop six I am putting in for a holiday, and you can have the desk.',
+      'I put in for the holiday. They want you to sign it.',
+    ],
+  ),
 );
 // One for each car from the second-hand lot, for that car only (js/lot.js). late and beside, as above
 EVENTS.push(...lot.lotEvents({ ev, L, COURSE }).map(e => ({ ...e, beside: true, late: true })));
@@ -2713,6 +3593,7 @@ function cleanGauge(v, own) {
 }
 
 const PATROLS = EVENTS.filter(e => e.type === 'patrol'); // whose medals open the police cars of force.js
+const GRADES = [1, 1.07, 1.16];
 export class Career {
   constructor(saved) {
     if (typeof saved === 'string') {
@@ -2754,6 +3635,10 @@ export class Career {
     if (stash) s.stash = stash;
     const cats = cleanCats(d.cats); // lucky cats: kept only once one is found
     if (cats) s.cats = cats;
+    const dared = dares.cleanDares(d.dares); // dares met: the same
+    if (dared) s.dares = dared;
+    const hideouts = cleanHideouts(d.hideouts); // places you have hidden in: the same
+    if (hideouts) s.hideouts = hideouts;
     const zoned = zones.clean(d.zones); // best of each speed and drift zone: kept only once there is one
     if (zoned) s.zones = zoned;
     const tools = cleanTools(d.tools); // from under the counter of the bar: kept only once there is one
@@ -2768,6 +3653,8 @@ export class Career {
     if (school) s.school = school;
     const hunted = wanted.cleanWanted(d.wanted); // bounty and the wanted level (js/wanted.js): before the cars, one may wear its paint
     if (hunted) s.wanted = hunted;
+    const seams = kintsugi.clean(d.kintsugi); // the bowl mended with gold (js/kintsugi.js), once a scar has been earned
+    if (seams) s.kintsugi = seams;
     for (const [id, c] of Object.entries(obj(d.cars))) {
       if (!CAR_STATS[id] || (CAR_STATS[id].myth && !s.done[myths.MYTH[id].event])) continue; // one of the three is only ever won
       const parts = {};
@@ -2800,7 +3687,14 @@ export class Career {
       if (fit) s.cars[id].gauge = fit;
       const mods = hot.cleanMods(obj(c).mods, s);
       if (mods.length) s.cars[id].mods = mods;
+      const tough = guard.cleanGuard(obj(c).guard); // tougher parts, only once bought
+      if (tough) s.cars[id].guard = tough;
+      const hurt = repairs.cleanHarm(obj(c).harm); // damage from free roam, until the mechanic has put it right
+      if (hurt) s.cars[id].harm = hurt;
+      const fuel = cleanFuel(obj(c).fuel); // what is in the tank, only while it is not full (js/fuel.js)
+      if (fuel !== undefined) s.cars[id].fuel = fuel;
       if (obj(c).snow === 1) s.cars[id].snow = 1; // snow tyres, only once bought
+      if (obj(c).snow === 1 && obj(c).snowOff === 1) s.cars[id].snowOff = 1; // and only while they are taken off
       const tale = history.clean(obj(c).tale); // what has happened to it: kept only once there is something
       if (tale) s.cars[id].tale = tale;
     }
@@ -2808,6 +3702,8 @@ export class Career {
     for (const m of myths.MYTHS) if (s.done[m.event] && !s.cars[m.id]) s.cars[m.id] = { parts: {}, look: cleanLook(), owned: [] };
     const told = Array.isArray(d.myths) ? myths.MYTHS.map(m => m.id).filter(id => d.myths.includes(id)) : []; // whose keeper has called
     if (told.length) s.myths = told;
+    const house = rules.cleanRules(d.rules); // the house rules, only where they differ from the standard
+    if (house) s.rules = house;
     const taxi = cleanTaxi(d.taxi); // night taxi: kept only once a ride has been finished
     if (taxi) s.taxi = taxi;
     const jumps = cleanJumps(d.jumps); // jump into traffic: whose night you have driven, once there is one
@@ -2830,6 +3726,8 @@ export class Career {
     if (nights) s.nights = nights;
     const season = cleanSeason(d.season); // the switch in Settings, only while one season is picked
     if (season) s.season = season;
+    const year = cleanYear(d.year); // how far the seasons have turned, once they have begun to
+    if (year != null) s.year = year;
     // highway battles: wins and losses against each rival, kept only once there are any
     for (const [id, r] of Object.entries(obj(d.rec))) {
       const [won, lost] = Array.isArray(r) ? r.map(n => Math.min(999, Math.floor(num(n)))) : [];
@@ -2839,6 +3737,7 @@ export class Career {
     // car meets: the distance driven when you last showed your car, kept only once you have
     if (typeof d.shown === 'number' && d.shown >= 0) s.shown = Math.min(d.shown, s.stats.km);
     if (typeof d.shownRoof === 'number' && d.shownRoof >= 0) s.shownRoof = Math.min(d.shownRoof, s.stats.km);
+    if (typeof d.shownPier === 'number' && d.shownPier >= 0) s.shownPier = Math.min(d.shownPier, s.stats.km); // and at Daikoku (js/meet-daikoku.js)
     const own = notes.cleanNotes(d.notes, BY_ID, [...CAR_IDS, ...lot.LOT_IDS], CLASSES); // your notes on the events, once there are any
     if (own) s.notes = own;
     // the mechanic's night: kept only once he has been hired
@@ -2861,7 +3760,7 @@ export class Career {
     if (shelf) s.cups = shelf;
     const cup = cups.cleanCup(d.cup, s.cars);
     if (cup) s.cup = cup;
-    if (cup?.left) this.cupNews = cups.settle(s, null); // the page was closed in the middle of a round
+    if (cup?.left) this.cupNews = cups.settle(s, null, rules.rate(s.rules || {}, rules.RACE)); // the page was closed in the middle of a round
     const learnt = shadow.clean(d.shadow); // what the rival who learns you has counted
     if (learnt) s.shadow = learnt;
   }
@@ -2896,6 +3795,10 @@ export class Career {
     history.add(this.state.cars[id], id, 'g');
     return { ok: true };
   }
+  /** The pay rate in per cent for an event, 'road' or 'battle': js/rules.js sets payRate once there is a game */
+  payPct(at) {
+    return this.payRate?.(at) ?? 100;
+  }
   pay(n) {
     if (this.state.cash < n) return false;
     this.state.cash -= n;
@@ -2913,7 +3816,26 @@ export class Career {
   /** What the dealer gives for a car you own (js/sell.js) */
   salePrice(id) {
     const c = this.state.cars[id];
-    return c ? sale.salePrice(id, ownedParts(c), CAR_STATS, carValue) : 0;
+    return c
+      ? sale.salePrice(id, ownedParts(c), CAR_STATS, carValue) +
+          Math.round((guard.value(c, CAR_STATS[id].price) * sale.SHARE) / 1000) * 1000 -
+          Math.ceil(repairs.total(this.bill(id)) / 1000) * 1000 // the buyer sees the dents
+      : 0;
+  }
+  /** What the mechanic would do to a car, and for how much (js/mechanic.js) */
+  bill(id) {
+    return repairs.bill(this.state.cars[id], CAR_STATS[id]?.price || CAR_STATS[CAR_STATS[id]?.model]?.price);
+  }
+  /** Pay for the repair of these parts */
+  fixParts(id, parts) {
+    const list = this.bill(id).filter(x => parts.includes(x.part));
+    if (!list.length) return fail('Nothing to repair');
+    if (!this.pay(repairs.total(list))) return fail('Not enough money');
+    repairs.mended(
+      this.state.cars[id],
+      list.map(x => x.part),
+    );
+    return { ok: true };
   }
   canSell(id) {
     return sale.canSell(this.state, id, CAR_STATS);
@@ -2952,6 +3874,9 @@ export class Career {
     }
     return r;
   }
+  wearCost(id) {
+    return history.repairCost(this.state.cars[id]);
+  }
   /** The garage puts a car's wear right. It changes nothing but how it looks, and goes in its book */
   repair(id) {
     const c = this.state.cars[id],
@@ -2977,6 +3902,10 @@ export class Career {
   partCost(id, p) {
     const n = this.ownedLevel(id, p);
     return n >= X_LEVEL || !PARTS[p] || CAR_STATS[id].myth ? null : partPrice(id, p, n + 1);
+  }
+  /** What level n of a part costs on this car, whatever is owned */
+  partPrice(id, p, n) {
+    return partPrice(id, p, n);
   }
   /** Prototype tokens to spend, and where they come from (proto.js) */
   get tokens() {
@@ -3101,12 +4030,57 @@ export class Career {
     for (const k in LOOK_COST) if (c.look[k] && !c.owned.includes(k + c.look[k])) c.owned.push(k + c.look[k]);
     return { ok: true };
   }
-  /** Snow tyres go with one car and stay on it: they change nothing off the snow */
+  /** Tougher parts (js/guard.js): bought level by level, then fitted and taken off for nothing */
+  guardCost(id, g) {
+    const n = guard.owned(this.state.cars[id], g) + 1;
+    return n > 2 ? null : guard.priceOf(g, n, CAR_STATS[id].price);
+  }
+  buyGuard(id, g) {
+    const c = this.state.cars[id];
+    if (!c) return fail('You do not own it');
+    if (!guard.GUARDS[g]) return fail('No such part');
+    const cost = this.guardCost(id, g);
+    if (cost == null) return fail('Already yours');
+    if (!this.pay(cost)) return fail('Not enough money');
+    const n = guard.owned(c, g) + 1;
+    (c.guard ||= {})[g] = { own: n, on: n };
+    return { ok: true };
+  }
+  fitGuard(id, g, n) {
+    const c = this.state.cars[id];
+    if (!guard.GUARDS[g] || !Number.isInteger(n) || n < 0 || n > guard.owned(c, g)) return fail('Buy it first');
+    if (c.guard?.[g]) c.guard[g].on = n;
+    return { ok: true };
+  }
+  /** Kintsugi (js/kintsugi.js): scars left to spend */
+  get scars() {
+    return kintsugi.left(this.state);
+  }
+  fillSeam(id) {
+    return kintsugi.fill(this.state, id);
+  }
+  /** A car brought home damaged. key: the event, battle or round, null for a chase in free roam. Returns the scars gained */
+  scarred(key, harm) {
+    return key == null ? kintsugi.onRoad(this.state, harm) : kintsugi.earn(this.state, key, harm);
+  }
+  /** What the filled seams do for your own car: `kin` of js/harm.js, or null */
+  seams() {
+    return kintsugi.effects(this.state);
+  }
+  /** Snow tyres go with one car: they change nothing off the snow */
   buySnow(id) {
     if (!this.owns(id)) return fail('You do not own it');
     if (this.state.cars[id].snow) return fail('Already yours');
     if (!this.pay(SNOW_TYRES.price)) return fail('Not enough money');
     this.state.cars[id].snow = 1;
+    return { ok: true };
+  }
+  /** Take them off or put them back on, for nothing: they stay with the car */
+  fitSnow(id, on) {
+    const c = this.state.cars[id];
+    if (!c?.snow) return fail('You have none for this car');
+    if (on) delete c.snowOff;
+    else c.snowOff = 1;
     return { ok: true };
   }
   ownsGauge(k) {
@@ -3141,7 +4115,9 @@ export class Career {
   }
   /** The car as driven: parts and setup. Class rating and par times use specOf, which knows nothing of setups. */
   spec(id = this.state.current) {
-    return hot.withMods(sheet.apply(id, specOf(id, this.state.cars[id]?.parts), this.state.cars[id]?.setup), this.mods(id));
+    const s = hot.withMods(sheet.apply(id, specOf(id, this.state.cars[id]?.parts), this.state.cars[id]?.setup), this.mods(id)),
+      kg = guard.weight(this.state.cars[id]); // tougher parts (js/guard.js) are carried along
+    return kg ? { ...s, mass: s.mass + kg } : s;
   }
   /** Every slider's value for a car */
   setup(id = this.state.current) {
@@ -3361,13 +4337,14 @@ export class Career {
     const old = s.story.best[id],
       first = old === undefined,
       share = first ? 1 : 0.35,
-      cash = round(j.reward.cash * share),
+      pct = this.payPct(j),
+      cash = rules.pay(round(j.reward.cash * share), pct),
       fans = Math.round(j.reward.fans * share);
     if (first) s.story.step++;
     s.story.best[id] = old && old <= num(time) ? old : num(time);
     s.cash += cash;
     s.fans += fans;
-    return { won: true, cash, fans, first };
+    return { won: true, cash, fans, first, pct };
   }
 
   chapter() {
@@ -3425,6 +4402,10 @@ export class Career {
     if (e.least === 'YY') return CLASSES.indexOf(cls) < CLASSES.indexOf('YY') ? 'YY' : cls;
     return CLASSES.indexOf(cls) >= CLASSES.indexOf('X') ? (e.least ? 'X' : 'S') : cls;
   }
+  /** How much of the gold time each medal allows. A chase down the pass is looser: getting down at all is the thing */
+  grades(e) {
+    return e.grades || GRADES;
+  }
   /** Gold time in seconds. Silver is 7% slower, bronze 16%. Tofu gets 25% more for care. */
   par(event, cls) {
     const e = typeof event === 'string' ? BY_ID[event] : event,
@@ -3472,14 +4453,19 @@ export class Career {
       s = this.state;
     if (!e) return { medal: null, cash: 0, fans: 0, first: false, unlocked: [] };
     let medal = null;
+    const pct = this.payPct(e); // the house rules: money only, never fans, medals or bests
     const byTime = () => {
-      const p = this.par(e);
-      return !(time > 0) ? null : time <= p ? 'gold' : time <= p * 1.07 ? 'silver' : time <= p * 1.16 ? 'bronze' : null;
+      const p = this.par(e),
+        [, silver, bronze] = this.grades(e);
+      return !(time > 0) ? null : time <= p ? 'gold' : time <= p * silver ? 'silver' : time <= p * bronze ? 'bronze' : null;
     };
     if (e.type === 'race')
       medal = won === false && place == null ? null : ['gold', 'silver', 'bronze'][(place ?? (won ? 1 : 9)) - 1] || null;
     else if (e.type === 'duel') medal = won ? 'gold' : null;
-    else if (e.times) medal = !won ? null : time <= e.times[0] ? 'gold' : time <= e.times[1] ? 'silver' : 'bronze';
+    else if (e.duty === 'join') {
+      const v = won === false ? 0 : num(pts);
+      medal = ['bronze', 'silver', 'gold'].filter((_, i) => v >= e.target[i]).at(-1) || null;
+    } else if (e.times) medal = !won ? null : time <= e.times[0] ? 'gold' : time <= e.times[1] ? 'silver' : 'bronze';
     else if (e.type === 'drift' || e.type === 'jump' || e.type === 'train') {
       const v = won === false && e.type !== 'drift' ? 0 : num(pts);
       medal = v >= e.target[2] ? 'gold' : v >= e.target[1] ? 'silver' : v >= e.target[0] ? 'bronze' : null;
@@ -3493,12 +4479,20 @@ export class Career {
     }
     if (!medal) {
       // a little something for turning up to a race
-      const cash = e.type === 'race' && place ? round(e.reward.cash * 0.1) : 0;
+      const cash = e.type === 'race' && place ? rules.pay(round(e.reward.cash * 0.1), pct) : 0;
       s.cash += cash;
-      return { medal: null, cash, fans: 0, first: false, unlocked: [], ...this.atDawn(e, { place, time, score: pts, won, lead, rewound }) };
+      return {
+        medal: null,
+        cash,
+        pct,
+        fans: 0,
+        first: false,
+        unlocked: [],
+        ...this.atDawn(e, { place, time, score: pts, won, lead, rewound }),
+      };
     }
     if (medal === 'gold') {
-      if (e.cls) this.note('limit', 1);
+      if (e.cls || (e.fit && CLASSES.indexOf(this.rating().class) <= CLASSES.indexOf(e.fit))) this.note('limit', 1);
       const kind = { drift: 'slides', time: 'clock' }[e.type];
       if (kind) this.note(kind, 1);
       if (e.rain) this.note('rain', 1);
@@ -3513,11 +4507,11 @@ export class Career {
       m = MEDAL[medal],
       paid = old ? MEDAL[old.medal] : 0;
     const share = Math.max(m - paid, 0.35 * m),
-      cash = round(e.reward.cash * share),
+      cash = rules.pay(round(e.reward.cash * share), pct),
       fans = Math.round(e.reward.fans * share);
     s.cash += cash;
     s.fans += fans;
-    const score = e.type === 'drift' || e.type === 'jump' || e.type === 'train',
+    const score = e.type === 'drift' || e.type === 'jump' || e.type === 'train' || e.duty === 'join',
       mine = score ? num(pts) : num(time),
       better = !rewound && (!old?.best || (score ? mine > old.best : mine > 0 && mine < old.best)); // a rewound run sets no record
     s.done[eventId] = { medal: old && RANK[old.medal] > RANK[medal] ? old.medal : medal, best: better ? mine : old?.best || 0 };
@@ -3553,7 +4547,7 @@ export class Career {
     if (e.id === 'final' && first) unlocked.push({ kind: 'title', id: 'champion', name: 'Lord of the loop' });
     if (this.tokens > tokens) unlocked.push({ kind: 'token', id: 'token', name: 'A prototype token for class X parts' });
     if (dawned.dawn?.first && dawn.all(s, EVENTS)) unlocked.push({ kind: 'title', id: 'dawn', name: dawn.TITLE });
-    return { medal, cash, fans, first, unlocked, ...dawned };
+    return { medal, cash, pct, fans, first, unlocked, ...dawned };
   }
   atDawn(e, result) {
     if (!dawn.open(this.state) || result.rewound) return {};
@@ -3588,7 +4582,7 @@ export class Career {
   prize(id) {
     const short = EVENTS.filter(e => e.chapter === FIRST[id] && !e.beside).reduce((a, e) => (e.reward.cash < a.reward.cash ? e : a)).reward,
       share = (this.record(id).won ? 0.35 : 0.6) * 0.5 ** Math.min(3, this.tonight?.[id] || 0);
-    return { cash: round(short.cash * share, 10000), fans: Math.round(short.fans * share) };
+    return { cash: rules.pay(round(short.cash * share, 10000), this.payPct('battle')), fans: Math.round(short.fans * share) };
   }
   /** A highway battle is over. stake: yen agreed instead of the usual amount. Losing costs nothing. */
   battle(id, won, stake) {
@@ -3702,12 +4696,21 @@ export class Career {
   }
   bankSkill(points) {
     const p = clamp(num(points), 0, 200000),
-      cash = round(p * 4, 100),
+      cash = rules.pay(round(p * 4, 100), this.payPct('road')),
       fans = Math.floor(p / 60);
     this.state.cash += cash;
     this.state.fans += fans;
     this.state.stats.skillBest = Math.max(this.state.stats.skillBest, Math.round(p));
     return { cash, fans };
+  }
+  /** A dare has been met on the road (js/dares.js). row: how many in a row before it */
+  dare(level, row) {
+    const p = dares.pay(this.chapter(), level, row);
+    p.cash = rules.pay(p.cash, this.payPct('road'));
+    this.state.cash += p.cash;
+    this.state.fans += p.fans;
+    dares.met(this.state, row + 1);
+    return p;
   }
   trap(id, kmh) {
     const t = TRAPS.find(x => x.id === id),
@@ -3718,6 +4721,7 @@ export class Career {
       stars = count(v);
     let cash = 0;
     for (let i = count(old); i < stars; i++) cash += [80000, 160000, 320000][i];
+    cash = rules.pay(cash, this.payPct('road'));
     this.state.traps[id] = v;
     this.state.cash += cash;
     this.state.stats.topKmh = Math.max(this.state.stats.topKmh, v);
@@ -3725,7 +4729,7 @@ export class Career {
   }
   /** A speed or drift zone driven through: see js/zones.js */
   zone(id, value) {
-    return zones.settle(this.state, id, value);
+    return zones.settle(this.state, id, value, this.payPct('road'));
   }
   /** Add distance and remember the fastest speed. */
   drive(km, kmh = 0) {

@@ -129,7 +129,7 @@ const flat = (path, s, lat) => {
 const total = l => l.reduce((n, q) => n + q[0], 0);
 
 /** Build one. pathOf(id): the path of a ring road or street, cross: s of the crossing on the street */
-function make(d, pathOf, cross) {
+export function make(d, pathOf, cross) {
   const ring = pathOf(d.ring),
     street = pathOf(d.street),
     f = d.exit ? 1 : -1, // the way along the ring from where the two are one to where they part
@@ -220,7 +220,7 @@ function make(d, pathOf, cross) {
       [X.len + 9, 0],
     );
   const line = new Path([[X.len, 0]]).climb(knots),
-    k = 12 / abs(line.hs[X.len]); // the deck stands 12 m over the street
+    k = (d.deck ?? 12) / abs(line.hs[X.len]); // the deck stands 12 m over the street
   X.steep = k;
   for (const [p, u0, zero] of [
     [X.h, X.uh, d.exit ? 0 : X.len],
@@ -272,9 +272,13 @@ export function edge(X, s, lat = 0) {
 
 /** All of them, and their roads for the network in js/net.js. find(id): a road there, FIRST: s of the outermost crossing */
 export function build(find) {
-  const list = SITES.map(d => make(d, id => find(id).path, find(d.street).path.len - 8)),
-    roads = [];
-  for (const X of list) {
+  const list = SITES.map(d => off(d, find));
+  return { list, roads: list.flatMap(X => [X.rh, X.rc]) };
+}
+/** One slip road off a street downtown, or on to one, with its two roads. The other end may lie out on the big map (js/asakusa.js `SITE`): `out` */
+export function off(d, find) {
+  const X = make(d, id => find(id).path, find(d.street).path.len - 8);
+  {
     const mk = (end, di, path, u0) => {
       const R = {
         id: `${X.id}-${end}`,
@@ -288,14 +292,14 @@ export function build(find) {
         half: (s, side) => half(X, u0 + s, side),
         lane: () => 0,
       };
-      roads.push(R);
       return R;
     };
     X.rh = mk('h', find(X.ring).di, X.h, X.uh);
     X.rc = mk('c', find(X.street).di, X.c, X.uc);
     X.roads = X.exit ? [X.rh, X.rc] : [X.rc, X.rh];
+    X.out = X.rh.di > 3;
   }
-  return { list, roads };
+  return X;
 }
 
 /** A slip road between two expressways that lie in two worlds (js/wangan.js `LINK`): an exit from one, round a covered bend, an entry
@@ -402,11 +406,11 @@ export function walls(b, R) {
   }
   return hit;
 }
-/** The ring beside an open slip lane: its walls, and the barrier between the two */
-export function ringWalls(b, X) {
+/** The ring beside an open slip lane: its walls, and the barrier between the two. wide: the ring's other side is somebody else's */
+export function ringWalls(b, X, wide) {
   let hit = null;
   const past = (b.s - X.n) * X.f;
-  hit = meet(b, hit, b.lat + b.reach(0, 1) - EDGE, 0, 1);
+  if (!wide) hit = meet(b, hit, b.lat + b.reach(0, 1) - EDGE, 0, 1);
   if (past <= 0) {
     const w = edge(X, b.s, -99),
       k = (edge(X, b.s + 1, -99) - edge(X, b.s - 1, -99)) / 2,

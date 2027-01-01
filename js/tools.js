@@ -3,10 +3,12 @@
 // They work against the police who are after you, in free roam and in hot pursuit races, and in the Night patrol events. Nowhere else (`legal`).
 import { THREE, Mesher, nightMaterial, glowMaterial, clamp } from './kit.js';
 import { ROAD, DOWN, town, crossAt } from './net.js';
+import { hill } from './hills.js';
 import { TUN } from './road.js';
 import { TOOLS } from './toolbox.js';
 import { better } from './force.js';
 import { toolOf } from './wanted.js';
+import { wear, SPIKES, LOCK } from './harm.js';
 
 const { abs, sin, cos, min, max, hypot, random, PI } = Math,
   sg = x => (x < 0 ? -1 : 1);
@@ -14,6 +16,7 @@ const HOLD = 0.38, // seconds: holding the button changes the tool, a tap uses i
   WIDE = 4.4, // of a strip
   LIVES = 9, // seconds a strip lies there
   AIM = 1.7, // seconds a Pursuit Special has to have you in line before its engine lock goes off
+  MUTE = 7, // seconds a runaway's jammer takes your map and radio from you
   TAGGED = 9, // seconds a tracker of theirs works
   NONE = [];
 
@@ -36,6 +39,7 @@ export class Tools {
     this.turned = false;
     this.jam = 0; // seconds the player's jammer still works
     this.stall = 0; // seconds the player's own engine is cut
+    this.mute = 0; // seconds the player's radio and map are jammed (js/patrol.js)
     this.wait = 9; // before the police use one
     this.calm();
     this.tagWait = 20;
@@ -63,7 +67,7 @@ export class Tools {
   get kit() {
     const { camp } = this;
     if (!this.legal) return NONE;
-    return camp.ev && !camp.hot ? camp.job?.kit || NONE : camp.career.state.tools?.carry || NONE;
+    return camp.ev && (!camp.hot || camp.job?.patrol) ? camp.job?.kit || NONE : camp.career.state.tools?.carry || NONE;
   }
   get now() {
     const k = this.kit;
@@ -80,6 +84,7 @@ export class Tools {
     for (const k in this.cool) if (this.cool[k] > 0) this.cool[k] -= dt;
     if (this.jam > 0 && (this.jam -= dt) <= 0) camp.E.pop('Jammer off', 'warn');
     if (this.stall > 0) this.stall -= dt;
+    if (this.mute > 0 && (this.mute -= dt) <= 0) camp.E.pop('The radio is back', 'good');
     if (this.tag > 0 && (this.tag -= dt) <= 0) camp.E.pop('Their tracker is dead', 'good');
     this.button(camp.inp.tool, dt);
     if (b.flat > 0) {
@@ -140,7 +145,7 @@ export class Tools {
         !mine || !TOOLS[name]
           ? TOOLS[name]
           : this.camp.job?.patrol
-            ? better(TOOLS[name], state)
+            ? better(TOOLS[name], state, this.camp.job.rank, name)
             : this.camp.ev
               ? TOOLS[name]
               : toolOf(state, name),
@@ -175,6 +180,7 @@ export class Tools {
     const { camp } = this,
       him = mine ? this.prey(true, t.range) : camp.body,
       road = mine ? him?.road : camp.road;
+    if (mine) this.flatFor = t.time;
     if (!him) {
       // nobody in front: behind you, for whoever is on your tail
       const b = camp.body,
@@ -205,7 +211,7 @@ export class Tools {
     if (o.mine) for (const c of this.camp.job?.cars || []) if (c.on && c.road === road && random() < c.skill - 0.55) c.wary = o;
     this.camp.E.P.sfx?.('scrape', 0.5);
     if (!o.mine) this.camp.E.pop('Spikes ahead', 'warn');
-    this.camp.police.wire.tell('spikes', road, s, o.mine ? 'player' : 'police');
+    this.camp.police.wire.tell('spikes', road, s, by === 'heli' ? by : o.mine ? 'player' : 'police');
     return true;
   }
   lift(o) {
@@ -234,22 +240,24 @@ export class Tools {
     const { camp } = this,
       b = camp.body;
     b.flat = TOOLS.spikes.time;
+    this.camp.sap('wheels', SPIKES);
     b.r += (random() < 0.5 ? -1 : 1) * min(0.9, b.speed / 30);
     camp.E.P.sfx?.('hit', 0.5);
     camp.E.pop('Spikes. Soft tyres', 'bad');
     camp.police.wire.tell('flat', 'player');
   }
   hurt(c) {
-    c.flat = TOOLS.spikes.time;
+    c.flat = this.flatFor;
     c.spun = max(c.spun, c.speed > 12 ? 0.55 : 0);
     c.r += (random() < 0.5 ? -1 : 1) * 0.5;
     c.wary = null;
-    c.shock = (c.shock || 0) + 0.18;
+    wear(c.harm, 'wheels', SPIKES * (c.tough ?? 1), true); // cut tyres, and they stay cut: js/harm.js
     this.camp.E.P.sfx?.('hit', 0.6);
-    this.camp.E.pop('Spikes got him', 'skill');
+    this.camp.E.pop('Spikes got them', 'skill');
     this.camp.police.wire.tell('flat', this.camp.job?.patrol ? 'runner' : 'police');
   }
   do_block(t, by) {
+    if (this.mute > 0) return (this.camp.E.pop('No signal', 'warn'), false);
     const him = this.prey(false, t.range);
     if (!him) return (this.camp.E.pop('Nobody close enough', 'warn'), false);
     if (!this.camp.job.block(him, t.time)) return (this.camp.E.pop('No room for a road block there', 'warn'), false);
@@ -258,11 +266,12 @@ export class Tools {
     return true;
   }
   do_lamp(t) {
+    if (this.mute > 0) return (this.camp.E.pop('No signal', 'warn'), false);
     const him = this.prey(false, t.range);
     if (!him) return false;
     this.camp.heli.call(him, t.time);
     this.camp.E.P.sfx?.('radio');
-    this.camp.E.pop('Helicopter over him', 'good');
+    this.camp.E.pop('Helicopter over them', 'good');
     return true;
   }
   do_jammer(t, by, mine) {
@@ -272,14 +281,20 @@ export class Tools {
         this.tag > 0
           ? 'Jammer on. Their tracker is dead'
           : this.camp.hot
-            ? 'Jammer on. They go for the others'
+            ? this.camp.hot.hot.hill
+              ? 'Jammer on. They hang back'
+              : 'Jammer on. They go for the others'
             : 'Jammer on. Get out of sight',
         'good',
       );
       this.tag = 0;
     } else {
       by.jam = t.time;
-      this.camp.E.pop('He is jamming the radio', 'warn');
+      if (this.camp.job?.lone) {
+        // alone with one who knows what they are doing: your map and radio go, and nobody can be sent for
+        this.mute = by.jam = MUTE;
+        this.camp.E.pop('No signal. They are jamming you', 'bad');
+      } else this.camp.E.pop('They are jamming the radio', 'warn');
     }
     this.camp.E.P.sfx?.('radio', 0.7);
     return true;
@@ -302,6 +317,7 @@ export class Tools {
     } else {
       if (by.gap > t.range) return false;
       this.stall = t.time;
+      camp.sap('engine', LOCK);
       camp.E.pop('Your engine cut out', 'bad');
     }
     this.wave(at, t.range);
@@ -315,9 +331,9 @@ export class Tools {
       const him = this.prey(true, t.range);
       if (!him) return (camp.E.pop('Nobody in front of you', 'warn'), false);
       him.dead = max(him.dead || 0, t.time);
-      him.shock = (him.shock || 0) + 0.12;
+      wear(him.harm, 'engine', LOCK * (him.tough ?? 1), true);
       at = him.cs;
-      camp.E.pop('Engine lock. He is rolling', 'good');
+      camp.E.pop('Engine lock. They are rolling', 'good');
     } else {
       this.stall = 1.6;
       camp.E.pop('Your engine is locked', 'bad');
@@ -332,7 +348,7 @@ export class Tools {
       const him = this.prey(false, t.range);
       if (!him) return (camp.E.pop('Nobody close enough', 'warn'), false);
       him.tag = t.time;
-      camp.E.pop('Tracker is on him', 'good');
+      camp.E.pop('Tracker is on them', 'good');
     } else {
       if (this.jam > 0) return false;
       this.tag = TAGGED;
@@ -344,7 +360,7 @@ export class Tools {
   /** The ring that runs out from where an engine was stopped */
   wave(at, range) {
     this.ring ||= this.model('ring');
-    this.ring.position.set(at.x, 0.5, at.z);
+    this.ring.position.set(at.x, 0.5 + (this.camp.E.S.di === DOWN ? hill(at.x, at.z) : 0), at.z);
     this.ringT = 0;
     this.ringR = range; // a better pulse (js/wanted.js) is seen to reach further
     this.ring.visible = true;

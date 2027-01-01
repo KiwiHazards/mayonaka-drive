@@ -6,8 +6,10 @@ import { actionOf, codeOf, keysOf, nameOf } from './keys.js';
 import { THREE, clamp } from './kit.js';
 import { ROADS, ROAD, DOWN } from './net.js';
 import { GARAGE } from './garageroad.js';
+import { farOf } from './places.js';
 import { CAMS, Rig } from './cams.js';
 import { Tape } from './rewind.js';
+import { PARTS } from './harm.js';
 import { SHOTS, SUITS, INSIDE, moments, cut, filmLength, inside } from './director.js';
 
 export const RATE = 10, // frames a second
@@ -15,8 +17,10 @@ export const RATE = 10, // frames a second
 const TYPES = ['race', 'duel', 'time', 'jump', 'train'],
   SLOWED = 0.35,
   HIGH = 3.8; // above every roof: a camera higher than this is in no car
-const NUM = 'di zero road ct go done vs vl2 gear brake air nose under td tint cp rb'.split(' '),
-  POS = 'st s lat v vl rpm steer load pitch roll nos rush rain tun clock wide beta slip lock gas burn tt'.split(' '),
+const NUM = 'di zero road ct go done vs vl2 gear brake air nose under td tint cp rb xon xway marks'.split(' '),
+  POS = 'st s lat v vl rpm steer load pitch roll heave nos rush rain tun clock wide beta slip lock gas burn tt xu xlit xdown dF dR'.split(
+    ' ',
+  ),
   ROADNAME = ROADS.map(r => r.id);
 export const HEAD = NUM.length + POS.length + 9, // numbers in a frame besides the cars: these, t, yaw and your own place
   CAR = 13; // for each car
@@ -130,6 +134,7 @@ export class Replay {
     ];
     this.view = { me: blank(), cars: Array.from({ length: cars }, blank) };
     this.spare = { me: blank(), cars: Array.from({ length: cars }, blank) }; // the director's own
+    this.hurts = Array.from({ length: cars + 1 }, () => []); // damage, noted only when it changes: [{ t, h }], yours last
     this.tape = new Tape(LIMIT * RATE, HEAD + CAR * cars, Float32Array);
   }
   /** At the end of a step of the game */
@@ -158,6 +163,7 @@ export class Replay {
         t.n--;
       }
       this.clock = t.n ? t.time(t.n - 1) + dt : 0;
+      for (const l of this.hurts) while (l.length && l.at(-1).t >= this.clock) l.pop();
     }
     this.last = c.time;
     if (this.acc > 1 / RATE - 1e-6) {
@@ -199,14 +205,18 @@ export class Replay {
     v.under = S.under || 0;
     v.st = S.t;
     v.tt = c.train?.now ?? 0; // the last train's clock: it goes on after the result
+    v.xon = v.xway = v.xu = v.xlit = v.xdown = 0;
+    farOf(S.di)?.cross?.film(v); // the train at the level crossing (js/levelcrossing.js)
     v.yaw = S.yaw;
-    for (const k of ['s', 'lat', 'v', 'vl', 'rpm', 'steer', 'load', 'pitch', 'roll', 'rain', 'tun', 'clock', 'beta']) v[k] = S[k];
+    for (const k of ['s', 'lat', 'v', 'vl', 'rpm', 'steer', 'load', 'pitch', 'roll', 'heave', 'rain', 'tun', 'clock', 'beta']) v[k] = S[k];
     v.nos = S.nos || 0;
     v.rush = S.rush || 0;
     const kind = E.district().def.kind;
     v.wide = kind === 'street' ? 11.4 : kind === 'express' ? 8.2 : 13;
     v.slip = b.slip;
     v.lock = b.lock;
+    v.marks = c.feel.mine ? c.feel.packed : -1; // real handling: what each wheel marks, and the brakes (js/real-ui.js)
+    [v.dF, v.dR] = c.real.d;
     v.gas = c.inp.gas;
     v.burn = b.burning;
     took(v.me, g);
@@ -245,6 +255,32 @@ export class Replay {
       }
     }
     this.tape.keep(this.clock, list, v);
+    this.rivals.forEach((r, i) => this.note(n + i, r.harm));
+    this.units.forEach((u, i) => this.note(m + i, u.busy ? u.h.harm : null));
+    this.note(v.cars.length, c.harm);
+  }
+  note(i, h) {
+    const l = this.hurts[i],
+      last = l.at(-1)?.h;
+    let same = !!last === !!h || !h;
+    if (h && last) for (const k of PARTS) same &&= h[k] === last[k];
+    if (h && last) same &&= h.out === last.out && Math.abs((h.heat || 0) - (last.heat || 0)) < 0.08;
+    if (!h && last) same = false;
+    if (!same) l.push({ t: this.clock, h: h && { ...h } });
+  }
+  /** The damage of a car at the moment on screen (js/dents.js). own: yours */
+  harmOf(car, own) {
+    const n = this.traffic.length,
+      i = own || car === this.camp.E.badge() ? this.hurts.length - 1 : n + this.rivals.findIndex(r => r.o === car),
+      j = i < n ? n + this.rivals.length + this.units.findIndex(u => u.o === car) : i,
+      l = this.hurts[j];
+    if (!l || j < n) return null;
+    let h = null;
+    for (const x of l) {
+      if (x.t > this.t + 1e-3) break;
+      h = x.h;
+    }
+    return h;
   }
 
   // ------------------------------------------------------------ the recording, read
@@ -535,7 +571,8 @@ export class Replay {
     } else if (c.road !== st.road) E.setRoad(st.road);
     S.s = st.s;
     S.lat = st.lat;
-    for (const k of ['v', 'vl', 'rpm', 'steer', 'load', 'pitch', 'roll', 'rain', 'tun', 'clock', 'beta', 'nos', 'rush', 'yaw']) S[k] = v[k];
+    for (const k of ['v', 'vl', 'rpm', 'steer', 'load', 'pitch', 'roll', 'heave', 'rain', 'tun', 'clock', 'beta', 'nos', 'rush', 'yaw'])
+      S[k] = v[k];
     S.gear = v.gear < 0 ? 'R' : v.gear;
     S.brake = v.brake;
     S.air = v.air;
@@ -544,6 +581,7 @@ export class Replay {
     S.t = v.st;
     S.wantRain = v.rain > 0.5;
     S.flash = 0;
+    farOf(S.di)?.cross?.shown(v);
     c.train?.shown(v.tt); // where the train is follows from its clock and your arrivals
     const n = this.traffic.length,
       m = n + this.rivals.length,
@@ -618,6 +656,8 @@ export class Replay {
         unlit: !this.camp.blackout.lamps,
         player: true,
         tint: v.tint,
+        four: this.camp.feel.four,
+        embers: this.camp.feel.hot,
       },
       dt,
     );

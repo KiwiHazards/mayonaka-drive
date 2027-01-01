@@ -2,6 +2,7 @@
 import { THREE, U, GLSL, V3 } from './kit.js';
 import * as LOD from './lod.js';
 import { order } from './pack.js';
+import { HeadShadow } from './headshadow.js';
 const VS = 'varying vec2 v; void main(){ v=uv; gl_Position=vec4(position.xy,0.,1.); }';
 const pass = (fs, un) =>
   new THREE.ShaderMaterial({
@@ -43,6 +44,8 @@ export class Pipeline {
     this.lod = 1;
     this.reflect = 1;
     this.campaign = false;
+    this.shadow = 2; // shadows from the headlamps: 2 the full map, 1 half of it, 0 none (campaign only)
+    this.heads = new HeadShadow(r, U);
     this.eye = V3(0, 0, 0);
     this.face = 0;
     this.n = 0;
@@ -61,6 +64,7 @@ export class Pipeline {
     this.cc.coordinateSystem = r.coordinateSystem;
     this.cc.updateCoordinateSystem();
     U.uCube.value = this.cube.texture;
+    this.round = { value: this.cube.texture }; // the same for the puddles, away while it is being drawn: the road is in it
     this.vc = new THREE.PerspectiveCamera();
     this.vc.layers.enableAll();
     this.vc.layers.disable(3);
@@ -169,6 +173,7 @@ export class Pipeline {
     cc.updateMatrixWorld(true);
     const old = U.uMirror.value;
     U.uMirror.value = 0;
+    this.round.value = null;
     // one list for all six faces: the cube is 96 pixels a side and seen blurred on paint
     if (this.campaign && this.reflect) this.thin(cc.children[0], 96, this.reflect, 1);
     for (let i = 0; i < (all ? 6 : 1); i++) {
@@ -179,6 +184,7 @@ export class Pipeline {
       this.face = (this.face + 1) % 6;
     }
     LOD.give();
+    this.round.value = this.cube.texture;
     U.uMirror.value = old;
   }
   mirror(scene, cam, roadMats) {
@@ -224,13 +230,27 @@ export class Pipeline {
   render(
     scene,
     cam,
-    { roads, probeAt, fade = 0, wetLens = 0, expo = 1, back = null, full = false, rush = 0, flare = 0.55, campaign = false, mirror = 1 },
+    {
+      roads,
+      probeAt,
+      fade = 0,
+      wetLens = 0,
+      expo = 1,
+      back = null,
+      full = false,
+      rush = 0,
+      flare = 0.55,
+      campaign = false,
+      mirror = 1,
+      own = null,
+    },
   ) {
     const r = this.r;
     this.campaign = campaign;
     this.n++;
     r.info.reset();
     cam.updateMatrixWorld(true);
+    this.heads.frame(scene, own, this.shadow, campaign);
     const due = full || this.n % (this.level > 3 ? 4 : 2) === 1; // the lowest levels redraw reflections less often
     if (due || this.level < 2) {
       for (const m of roads) m.uniforms.uRefOn.value = 0;
@@ -359,6 +379,12 @@ export function tyreSpray() {
   return m;
 }
 
+/** The roof nearest to the camera under which nothing falls (js/fuel-world.js `shelter`). in: from the world to the roof's own metres,
+ *  box: half its length along x, z from and to, its height; a height of 0 is no roof */
+export const SHED = { uShedIn: { value: new THREE.Matrix4() }, uShedBox: { value: new THREE.Vector4() } };
+const UNDER = `uniform mat4 uShedIn; uniform vec4 uShedBox;
+    bool sheltered(vec3 p){ if(uShedBox.w<=0.) return false; vec3 q=(uShedIn*vec4(p,1.)).xyz; return abs(q.x)<uShedBox.x&&q.z>uShedBox.y&&q.z<uShedBox.z&&q.y<uShedBox.w; }`;
+
 /** Rain as streaks around the camera, slanting with the car's speed */
 export function rainField(n = 2600) {
   const g = new THREE.InstancedBufferGeometry();
@@ -375,10 +401,10 @@ export function rainField(n = 2600) {
       depthWrite: false,
       side: THREE.DoubleSide,
       blending: THREE.AdditiveBlending,
-      uniforms: { ...U, uVel: { value: V3() }, uShift: { value: V3() } },
+      uniforms: { ...U, ...SHED, uVel: { value: V3() }, uShift: { value: V3() } },
       vertexShader: `attribute vec4 seed; uniform vec3 uVel,uShift; varying float a; varying vec3 vP; ${GLSL}
     void main(){ vec3 B=vec3(34.,15.,34.); vec3 c=cameraPosition; vec3 p=seed.xyz*B; p.y-=uTime*(12.+seed.w*4.); p-=c; p=mod(p,B)-B*.5+c; p.y+=4.; vec3 rel=vec3(0.,-13.,0.)-uVel; vec3 dir=normalize(rel); vec3 sd=normalize(cross(dir,p-c)); float L=.035*length(rel); vec3 w=p+sd*position.x*(.012+.0009*length(p-c)*uPx)*(1.+uStorm*.2)-dir*position.y*min(L,1.6)*(1.+uStorm*.45); vP=w; float dd=length(p-c); a=smoothstep(.7,3.,dd)*(1.-smoothstep(12.,17.,dd))*step(seed.w,uRain)*(1.-uTun); if(w.y<0.) a=0.; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`,
-      fragmentShader: `precision highp float; varying float a; varying vec3 vP; ${GLSL} void main(){ if(uMirror>.5) discard; vec3 s; vec3 l=lampLight(vP,normalize(cameraPosition-vP),vec3(0,1,0),0.,s)*.55+headLight(vP,normalize(uHead-vP))*.12+vec3(.05,.06,.09); gl_FragColor=vec4(l*a*.55,1.); }`,
+      fragmentShader: `precision highp float; varying float a; varying vec3 vP; ${GLSL} ${UNDER} void main(){ if(uMirror>.5||sheltered(vP)) discard; vec3 s; vec3 l=lampLight(vP,normalize(cameraPosition-vP),vec3(0,1,0),0.,s)*.55+headLight(vP,normalize(uHead-vP))*.12+vec3(.05,.06,.09); gl_FragColor=vec4(l*a*.55,1.); }`,
     }),
   );
   m.frustumCulled = false;
@@ -403,7 +429,7 @@ export function seasonField(n = 2400) {
       transparent: true,
       depthWrite: false,
       side: THREE.DoubleSide,
-      uniforms: { ...U, uKind: { value: 3 } },
+      uniforms: { ...U, ...SHED, uKind: { value: 3 } },
       vertexShader: `attribute vec4 seed; uniform float uKind; varying vec2 q; varying float a; varying vec3 vP; varying float vT; ${GLSL}
     void main(){ float leaf=step(1.5,uKind)*(1.-step(2.5,uKind)), snow=step(2.5,uKind); vec3 B=vec3(26.,11.,26.); vec3 c=cameraPosition; vec3 p=seed.xyz*B;
       float fall=mix(mix(.75,1.,leaf),1.25,snow)*(.7+seed.w*.6); p.y-=uTime*fall; float ph=seed.w*40.+seed.x*13.;
@@ -413,8 +439,8 @@ export function seasonField(n = 2400) {
       float spin=uTime*(1.2+seed.z*2.)*(seed.z<.5?-1.:1.)+ph; q=position.xy; vec2 o=position.xy*size;
       if(snow<.5){ o.x*=mix(.25,1.,abs(cos(uTime*(1.6+seed.x*2.)+ph))); o=mat2(cos(spin),sin(spin),-sin(spin),cos(spin))*o; }
       vec4 v=viewMatrix*vec4(p,1.); v.xy+=o; gl_Position=projectionMatrix*v; }`,
-      fragmentShader: `precision highp float; uniform float uKind; varying vec2 q; varying float a; varying vec3 vP; varying float vT; ${GLSL}
-    void main(){ if(uMirror>.5||a<=0.) discard; vec3 s,l=lampLight(vP,normalize(cameraPosition-vP),vec3(0,1,0),0.,s)+headLight(vP,normalize(uHead-vP))*.45; l=l/(1.+.45*max(l.r,max(l.g,l.b)));
+      fragmentShader: `precision highp float; uniform float uKind; varying vec2 q; varying float a; varying vec3 vP; varying float vT; ${GLSL} ${UNDER}
+    void main(){ if(uMirror>.5||a<=0.||sheltered(vP)) discard; vec3 s,l=lampLight(vP,normalize(cameraPosition-vP),vec3(0,1,0),0.,s)+headLight(vP,normalize(uHead-vP))*.45; l=l/(1.+.45*max(l.r,max(l.g,l.b)));
       vec3 col; float k=1.;
       if(uKind<1.5){ if(length(q*vec2(1.15,1.))>.95||(q.y>.35&&abs(q.x)<(q.y-.35)*.55)) discard; col=mix(vec3(.9,.42,.6),vec3(1.,.82,.87),vT)*(.42+l*1.25); }
       else if(uKind<2.5){ float r=length(q-vec2(0.,-.55)), an=atan(q.x,q.y+.55); bool fan=r<1.45&&abs(an)<1.05&&!(r>.9&&abs(an)<.11); if(!fan&&!(abs(q.x)<.09&&q.y<-.4)) discard;

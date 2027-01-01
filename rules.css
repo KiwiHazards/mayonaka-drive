@@ -1,0 +1,173 @@
+/* House rules (js/rules-ui.js): the seal with the pay rate, the rules, and the small mark of the rate elsewhere */
+.cm .hr-head {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  gap: 4px 18px;
+  align-items: center;
+  padding: 4px 0 14px;
+}
+.cm .hr-seal {
+  width: 76px;
+  height: 76px;
+  display: grid;
+  place-items: center;
+  border: 4px solid currentColor;
+  border-radius: 10px;
+  color: var(--ui-gold, #ffd27a);
+  font:
+    48px/1 'DotGothic16',
+    sans-serif;
+  rotate: -5deg;
+}
+.cm .hr-seal.up {
+  color: #ff6b6b;
+}
+.cm .hr-seal.down {
+  color: #8fc7ff;
+}
+.cm .hr-sum {
+  display: flex;
+  flex-direction: column;
+  min-width: 190px;
+}
+.cm .hr-sum strong {
+  font-size: 34px;
+  line-height: 1.15;
+  font-weight: 400;
+  color: var(--ui-gold, #ffd27a);
+  white-space: nowrap;
+}
+.cm .hr-sum s {
+  font-size: 20px;
+  opacity: 0.65;
+  margin-right: 8px;
+}
+.cm .hr-say {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.cm .hr-head.shut .hr-say {
+  color: var(--ui-gold, #ffd27a);
+  font-size: 16px;
+}
+.cm .hr-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 10px 22px;
+}
+.cm .hr-group h2 {
+  margin: 14px 0 8px;
+  font-size: 18px;
+  font-weight: 400;
+}
+.cm .hr-group h2 span {
+  opacity: 0.7;
+  font:
+    400 15px 'DotGothic16',
+    sans-serif;
+}
+.cm .hr-rule {
+  padding-left: 10px;
+  border-left: 3px solid var(--ui-lit, #5a4068);
+}
+.cm .hr-rule.changed {
+  border-left-color: var(--ui-gold, #ffd27a);
+}
+.cm .hr-rule h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 4px;
+  font-size: 16px;
+}
+.cm .hr-rule h3 b {
+  margin-left: auto;
+  font-weight: 400;
+}
+.cm .hr-options {
+  display: flex;
+  gap: 6px;
+}
+.cm .hr-options .cm-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 36px;
+  padding: 2px 4px;
+  justify-content: center;
+  text-align: center;
+}
+.cm .hr-options .cm-btn[aria-pressed='true'] {
+  background: var(--ui-gold, #ffd27a);
+  color: #120e1e;
+  opacity: 1;
+}
+.cm .hr-rule .cm-note {
+  margin: 4px 0 0;
+  font-size: 13px;
+}
+.cm :is(.hr-rule b, .hr-mark).up {
+  color: #ff8a7a;
+}
+.cm :is(.hr-rule b, .hr-mark).down {
+  color: #8fc7ff;
+}
+.cm [data-screen='rules'] .cm-panel > footer {
+  flex-wrap: wrap;
+  align-items: center;
+}
+.cm .hr-told {
+  flex: 1 1 220px;
+  min-width: 0;
+  margin: 0;
+  text-align: left;
+}
+.cm [data-screen='rules'] .cm-panel > footer .cm-btn {
+  flex: none;
+}
+/* on paper the ink is darker */
+.cm .cm-card .hr-mark.up {
+  color: #b3141f;
+}
+.cm .cm-card .hr-mark.down {
+  color: #1d5c96;
+}
+/* the small mark: the kanji in a frame, then the figure */
+.cm .hr-mark {
+  white-space: nowrap;
+}
+.cm .hr-mark i {
+  display: inline-block;
+  font:
+    0.85em/1.2 'DotGothic16',
+    sans-serif;
+  padding: 0 0.15em;
+  border: 1px solid currentColor;
+  border-radius: 3px;
+}
+.cm .hr-why {
+  display: block;
+  opacity: 0.8;
+}
+.cm .hud-rate {
+  white-space: nowrap;
+}
+@media (max-width: 760px) {
+  .cm .hr-told {
+    flex-basis: 100%;
+  }
+  .cm [data-screen='rules'] .cm-panel > footer .cm-btn {
+    flex: 1;
+  }
+  .cm .hr-head {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .cm .hr-say {
+    grid-column: 1 / -1;
+  }
+  .cm .hr-seal {
+    width: 60px;
+    height: 60px;
+    font-size: 38px;
+  }
+}

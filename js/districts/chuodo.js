@@ -1,10 +1,11 @@
 // The Chuo Expressway (di 6): what stands along it. The road itself, its tunnels, walls, lamps and land are made by
 // js/districts/far.js from the data in js/chuodo.js; here are its hills and valleys, woods, the houses at the edge of the city,
-// the sign bridges, the noise walls and the end of the road, where the next part of the map will go on.
+// the sign bridges, the noise walls, and the blocks that end the road in events before the tunnel to the Tama valley.
 import { THREE, Atlas, lin, rng, clamp } from '../kit.js';
+import { Mason } from '../mason.js';
 import { TUN } from '../road.js';
 import { PLACES } from '../places.js';
-import { CHUODO, PLACE, path, half } from '../chuodo.js';
+import { CHUODO, PLACE, path, half, road } from '../chuodo.js';
 import { farSteps, sample, board, gantry, landY, noise } from './far.js';
 
 const L = path.len,
@@ -91,11 +92,11 @@ function* noiseWalls(ctx, stretches) {
     }
 }
 
-/** Where the road stops for now: blocks right across, steady amber lamps, a board, and the tunnel mouth behind boarded up */
+/** In an event only: blocks across the road before the tunnel to the Tama valley */
 function roadEnd(ctx) {
   const s = PLACE.shut,
     w = half(s),
-    m = ctx.chunks.at(s).at(path.frame(s - 1.3, 0, 0, Math.PI)), // local +z now faces a driver coming up the road
+    m = new Mason().at(path.frame(s - 1.3, 0, 0, Math.PI)), // local +z now faces a driver coming up the road
     big = ctx.atlas.draw(256, 96, c => {
       const say = (t, x, y, size, col) => [0, 1].forEach(k => Atlas.text(c, t, x + k, y, col, size));
       c.fillStyle = '#16141c';
@@ -112,24 +113,8 @@ function roadEnd(ctx) {
         c.lineTo(x + 12, 77);
         c.fill();
       }
-      say('この先 工事中', 128 - Atlas.measure('この先 工事中', 32) / 2, 10, 32, '#16141c');
-      say('Road ends here', 128 - Atlas.measure('Road ends here', 16) / 2, 50, 16, '#16141c');
-    }),
-    hoard = ctx.atlas.draw(256, 96, c => {
-      const say = (t, x, y, size, col) => [0, 1].forEach(k => Atlas.text(c, t, x + k, y, col, size));
-      c.fillStyle = '#d8d4c8';
-      c.fillRect(0, 0, 256, 96);
-      // steel sheets with their seams, a green band, rust at the foot
-      for (let x = 0; x < 256; x += 16) {
-        c.fillStyle = x % 32 ? '#cfcbc0' : '#dedad0';
-        c.fillRect(x, 0, 15, 96);
-      }
-      c.fillStyle = '#2f7a5c';
-      c.fillRect(0, 26, 256, 30);
-      c.fillStyle = '#8a6a50';
-      for (let x = 3; x < 256; x += 7) c.fillRect(x, 90 - ((x * 7) % 5), 3, 6 + ((x * 7) % 5));
-      say('中央道 延伸工事', 128 - Atlas.measure('中央道 延伸工事', 16) / 2, 29, 16, '#ffffff');
-      say('Chuo Expressway extension', 128 - Atlas.measure('Chuo Expressway extension', 12) / 2, 44, 12, '#dff2e8');
+      say('この先 通行止', 128 - Atlas.measure('この先 通行止', 32) / 2, 10, 32, '#16141c');
+      say('Road closed', 128 - Atlas.measure('Road closed', 16) / 2, 50, 16, '#16141c');
     });
   for (let x = -w + 0.9, i = 0; x < w - 0.5; x += 1.9, i++)
     m.set(i % 2 ? '#e8b428' : '#2a2830', 0, 0.1)
@@ -144,15 +129,7 @@ function roadEnd(ctx) {
     m.set('#4a4f5a').cyl(x, 0.97, 0, 0.05, 0.05, 0.5, 6);
     m.set('#ffa830', 4).cyl(x, 1.47, 0, 0.13, 0.13, 0.2, 8);
   }
-  // across the mouth of the tunnel, out in the open
-  const h = ctx.chunks.at(TUN + 2).at(path.frame(TUN + 1.2, 0, 0, Math.PI));
-  h.set('#ffffff', 0.5, 0, 1).sign(hoard, 0, 0, 0, 17.2, 6.45);
-  ctx.lights.push(
-    ...[0].map(() => {
-      const p = path.pos(s + 7, 0, 5);
-      return { s: s + 7, x: p.x, y: p.y, z: p.z, r: 30, c: lin('#ffb050').map(v => v * 4.2), down: 0.5 };
-    }),
-  );
+  return m;
 }
 
 /** Everything of this place alone */
@@ -179,7 +156,20 @@ function* more(ctx) {
     });
     yield;
   }
-  roadEnd(ctx);
+  const block = roadEnd(ctx).mesh(ctx.mat);
+  block.visible = false;
+  block.userData.gate = true;
+  ctx.group.add(block);
+  yield;
+  // what comes after the tunnel, for those who drive on
+  const on = board(ctx.atlas, [
+      ['多摩', 'Tama valley', null],
+      ['この先 対面通行', 'Two-way road ahead', null],
+    ]),
+    q = ctx.chunks.at(PLACE.shut + 60).at(path.frame(PLACE.shut + 60, half(PLACE.shut + 60, 1) + 2.6, 0, Math.PI));
+  q.set('#4c5560', 0, 0.2).box(-1.8, 0, -0.1, 0.16, 5.2, 0.16).box(1.8, 0, -0.1, 0.16, 5.2, 0.16);
+  q.set('#27303a', 0.03).quad([2.4, 2.9, -0.05], [-2.4, 2.9, -0.05], [-2.4, 5.1, -0.05], [2.4, 5.1, -0.05]);
+  q.set('#ffffff', 1.05, 0, 1).sign(on, 0, 2.9, 0.05, 4.8);
   yield;
   yield* noiseWalls(ctx, [
     [5360, OUT - 24, [-1, 1]],
@@ -266,11 +256,15 @@ const DRESS = {
   shape,
   tone,
   lamps: [
-    [PLACE.shut + 14, 600, { gap: 44 }],
+    [TUN + 20, 600, { gap: 44 }],
     [600, 5300, { gap: 72, color: '#ffb866' }],
     [5300, OUT - 10, { gap: 44 }],
   ],
   more,
+  done(w) {
+    const gate = w.group.children.find(o => o.userData.gate);
+    w.live.update = () => (gate.visible = !road.open());
+  },
 };
 /** The steps that build it: js/worlds.js takes one a frame */
 export const chuodoSteps = () => farSteps(PLACES[CHUODO], DRESS);

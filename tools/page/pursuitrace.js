@@ -35,7 +35,7 @@ C.E.pop = t => pops.push(t);
 let res = null;
 C.E.showResults = (e, r) => (res = r);
 const b0 = () => `${C.body.s.toFixed(1)},${C.body.lat.toFixed(1)} v ${C.body.speed.toFixed(1)} psi ${C.body.psi.toFixed(2)} police ${C.hostiles.filter(h => h.on && h.gap < 20).map(h => `${h.order.mode} ${(h.s - C.body.s).toFixed(1)},${h.lat.toFixed(1)}`)} cars ${C.E.traffic.filter(h => h.on && Math.abs(h.s - C.body.s) < 20).map(h => `${(h.s - C.body.s).toFixed(1)},${h.lat.toFixed(1)}`)}`;
-const HOT = EVENTS.filter(e => e.hot),
+const HOT = EVENTS.filter(e => e.hot && !e.hot.hill),
   list = HOT.filter(e => ids === 'all' || ids.split('+').includes(e.id)),
   prof = sp => profile(sp, g => C.curveG(g), C.loop, { skill: 0.95, wet: C.wet });
 // what somebody has by then: stock early on, tuned later

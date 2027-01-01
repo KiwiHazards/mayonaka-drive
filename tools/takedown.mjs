@@ -45,26 +45,30 @@ ok(clear(me, [car(-6, 0.4, 30, { brake: 12 })]), 'the one spinning out behind is
 
 ok(SHOT / SLOW <= 1.2 && LONG <= 1.2, `the shot is ${(SHOT / SLOW).toFixed(2)} s at a third speed, never over ${LONG} by the clock`);
 ok([1, 2, 3, 4, 5].every(c => fans(c) >= 30 && fans(c) <= 100), `fans by chapter ${[1, 2, 3, 4, 5].map(fans)}`);
-ok(EVENTS.filter(e => e.boss).every(e => e.rivals.every(r => BOSSES.has(r))), `bosses never: ${[...BOSSES]}`);
+ok(EVENTS.filter(e => e.boss).every(e => e.rivals.every(r => BOSSES.has(r))), `bosses: ${[...BOSSES]}`);
 
 // who counts, with a campaign of cardboard
 const camp = { mode: 'run', ev: { type: 'race', chapter: 2 }, battle: { now: null }, rivals: [], hostiles: [], E: {}, pace: 1 },
   T = new Takedown(camp),
   riku = { r: { id: 'riku' } };
-ok(T.counts(riku) && !T.counts({ r: { id: [...BOSSES][0] } }) && !T.counts({ ...riku, done: 40 }), 'a race: yes; a boss, or one already home: no');
+const gen = { r: { id: [...BOSSES][0] } };
+ok(T.counts(riku) && T.counts(gen) && !T.counts({ ...riku, done: 40 }), 'a race: yes, a boss too; one already home: no');
+ok(T.counts({ r: { id: 'shadow' } }) && T.counts({ r: { id: 'onda' } }), 'who learns you and the keeper: they too');
 for (const [what, ev, mode] of [
   ['a duel', { type: 'duel' }],
-  ['a pink slip', { type: 'race', slip: true }],
-  ['a rematch', { type: 'race', mail: true }],
-  ['a tandem', { type: 'race', lead: 'shin' }],
-  ['a drag race', { type: 'race', drag: true }],
+  ['a pink slip', { type: 'duel', slip: true }],
+  ['a rematch', { type: 'duel', mail: true }],
+  ['a tandem', { type: 'drift', lead: 'shin' }],
+  ['a drag race', { type: 'duel', drag: true }],
   ['a job', { type: 'job' }],
   ['a time trial', { type: 'time' }],
   ['free roam', null, 'roam'],
 ]) {
   camp.ev = ev;
   camp.mode = mode || 'run';
-  ok(!T.counts(riku), `${what}: nobody can be taken down`);
+  const alone = what in { 'a duel': 1, 'a pink slip': 1, 'a rematch': 1, 'a tandem': 1, 'a drag race': 1 };
+  ok(T.counts(riku) === alone && (!alone || T.firm(riku)), `${what}: an ordinary rival ${alone ? 'is damaged, but never spun' : 'takes nothing'}`);
+  ok(T.counts(gen) === alone, `${what}: a boss ${T.counts(gen) ? 'can' : 'cannot'} be damaged`);
 }
 camp.mode = 'roam';
 camp.battle.now = { phase: 'run', r: riku };

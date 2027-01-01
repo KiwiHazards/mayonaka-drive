@@ -94,20 +94,21 @@ const store = init => {
 const sound = o => {
   const fine = o.station === null ? o.song === null : o.station === FAV ? o.fav.includes(o.song) : STATIONS.find(s => s.id === o.station)?.songs.includes(o.song);
   return (
-    Object.keys(o).join() === 'station,song,fav,auto,race,follow' &&
+    Object.keys(o).join() === 'station,song,fav,auto,race,follow,own' &&
     fine &&
     o.fav.every(t => titles.includes(t)) &&
     new Set(o.fav).size === o.fav.length &&
     typeof o.auto === 'boolean' &&
     typeof o.race === 'boolean' &&
-    typeof o.follow === 'boolean'
+    typeof o.follow === 'boolean' &&
+    typeof o.own === 'boolean'
   );
 };
 const junk = [null, undefined, 0, -1, 1e99, NaN, '', 'x', 'city', FAV, true, false, [], {}, ['Desk Lamp', 'Desk Lamp', 'nothing', 5], 'Desk Lamp', '__proto__', 'constructor', 'toString'];
 const pick = () => junk[(Math.random() * junk.length) | 0];
 let broken = 0;
 for (let i = 0; i < 5000; i++) {
-  const o = i % 10 ? { station: pick(), song: pick(), fav: pick(), auto: pick(), race: pick(), follow: pick() } : pick();
+  const o = i % 10 ? { station: pick(), song: pick(), fav: pick(), auto: pick(), race: pick(), follow: pick(), own: pick() } : pick();
   if (!sound(clean(o))) broken++;
 }
 ok(!broken, `5000 broken settings, ${broken} got through`);
@@ -178,6 +179,27 @@ for (let i = 0; i < STATIONS.length + 1; i++) {
   all.add(r.now().preset);
 }
 ok(all.size === STATIONS.length + 1, 'previous and next station go along the dial, Favourites too');
+
+// ---------- the player's own music ----------
+const did = [];
+Object.assign(P, { hush: on => did.push(on ? 'hush' : 'back'), start: () => did.push('start') });
+P.tune = function (i) {
+  this.track = i;
+  did.push('tune');
+};
+r.own(true);
+ok(r.state.own && did.join() === 'hush', 'my own music: the game goes quiet');
+r = createRadio({ P, tracks: T, store: mem });
+did.length = 0;
+r.enter();
+ok(r.state.own && did[0] === 'hush' && !did.includes('start'), 'and stays so the next time');
+did.length = 0;
+r.leave();
+ok(r.state.own && did[0] === 'back', 'casual mode knows nothing of it');
+r.enter();
+did.length = 0;
+r.station(1);
+ok(!r.state.own && did.join() === 'back,start,tune', 'choosing a station brings the radio back, playing before it tunes');
 
 console.log(bad ? `${bad} FAILED` : 'all passed');
 process.exit(bad ? 1 : 0);

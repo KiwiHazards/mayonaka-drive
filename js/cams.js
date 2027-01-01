@@ -152,6 +152,7 @@ export class Rig {
         return path.pos(at.x, at.z, at.y);
       }
       if (path.top) y = Math.min(y, path.top(ss)); // a roof
+      if (path.hold && lim < 99) dl = path.hold(ss, dl); // behind a screen with the car: js/hideouts-world.js
       if (c) return path.pos(...corner(st.road, c, ss, dl, w), Math.min(y, 4.9 + out * 0.5));
       return path.pos(ss, clamp(dl, -w, w), Math.min(y, 4.9 + out * 0.5));
     }; // dips smoothly to fit the tunnel mouths; side limits open at crossings
@@ -164,12 +165,13 @@ export class Rig {
       pos = road(
         -Math.cos(a) * r * c + fw * cY + this.lagS,
         this.lagLat + Math.sin(a) * r * c + fw * sY,
-        Math.max(0.28, tgtY + Math.sin(e) * r) + up,
+        Math.max(0.28, tgtY + Math.sin(e) * r) + up + rise,
       );
-      look = road(tgtAhead * cY + 0.4 * this.lagS, lerp(this.lagLat, lat, 0.6) + tgtAhead * sY, tgtY + up, 99);
+      look = road(tgtAhead * cY + 0.4 * this.lagS, lerp(this.lagLat, lat, 0.6) + tgtAhead * sY, tgtY + up + rise * 0.3, 99);
       fov = f + nos * 9;
     };
     const flip = this.back ? Math.PI : 0,
+      rise = st.film || !path.rise || (id !== 'chase' && id !== 'far') ? 0 : path.rise(s), // a road that wants to be seen over its own wall (js/daikoku.js)
       big = st.big || 0, // a longer and taller car than any of yours (js/jumpin-ui.js)
       tall = st.tall || 0;
     if (st.film)
@@ -202,10 +204,12 @@ export class Rig {
         if (this.back) pos.add(V3(0.0, 0.06, 0.0));
       }
       if (id === 'wheel') dir.x += 0.1;
+      fov = ({ cockpit: 66, hood: 62, bumper: 66, wheel: 64 }[id] * (this.cam.aspect < 0.8 ? 1.12 : 1)) / clamp(d.zoom, 0.6, 1.4) + sp * 8;
+      const nose = st.fast ? hero.group.userData.pitch || 0 : 0; // the view goes with the car, your head less than the bonnet
+      dir.y += nose * (id === 'cockpit' ? 0.4 : id === 'wheel' ? 0 : 0.85);
       dir.transformDirection(m);
       look = pos.clone().addScaledVector(dir, 10);
-      fov = ({ cockpit: 66, hood: 62, bumper: 66, wheel: 64 }[id] * (this.cam.aspect < 0.8 ? 1.12 : 1)) / clamp(d.zoom, 0.6, 1.4) + sp * 8;
-      roll = hero.group.userData.roll * (id === 'cockpit' ? 0.55 : 0.8) || 0;
+      roll = hero.group.userData.roll * (id === 'cockpit' ? (st.fast ? 0.42 : 0.55) : 0.8) || 0;
     }
     if (this.inside() || id === 'cine' || id === 'orbit' || st.frozen || st.film) {
       this.pos.copy(pos);

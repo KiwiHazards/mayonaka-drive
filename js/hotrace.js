@@ -18,6 +18,7 @@ import { Mesher, nightMaterial, glowMaterial, clamp } from './kit.js';
 import { ROAD, RING } from './net.js';
 import { HULL } from './crash.js';
 import { knock, hurt } from './clash.js';
+import { keep as keepHarm, SPIKES } from './harm.js';
 import { aimAt } from './pursuit.js';
 import { BOSSES } from './takedown.js';
 import { TOOLS } from './toolbox.js';
@@ -38,6 +39,7 @@ export const CALLED = 400, // metres before a road block it is called on the rad
   LEFT = 3; // cars at least that they leave in the race, you among them
 const QUEUE = 130, // metres off a road block where the traffic waits
   CLEAR = -25, // metres past a road block
+  PIN = [2.6, 5, HELD], // see `pin`
   SLOW = 14, // m/s: a rival slower than this can be stopped
   NEAR = 10, // metres along the road that is beside him
   EASE = [27, 21], // m/s through a gap, and through a tight one
@@ -100,21 +102,22 @@ export const cost = (d, others, mine, shy) => abs(d) + (d < -12 ? 60 : 0) + 38 *
 // on the tape for each car of theirs, besides its Body
 const UNIT = { num: ['lit', 'prey', 'pick', 'with', 'fooled'], bool: ['busy', 'told', 'still'] },
   CHASER = {
-    num: 'skill spun dead flat signal hurt still back eye to brake late keen bent age gap look smoke tdT tdDown wet v'.split(' '),
+    num: 'skill spun dead flat signal still back eye to brake late keen bent age gap look tdT tdDown wet v'.split(' '),
     bool: ['on', 'out', 'lost', 'sees', 'unlit', 'tdOut', 'kerbed'],
   },
-  ORDER = ['ds', 'dl', 'push', 'top'],
   HELI = ['power', 't', 'blind', 'rest', 'low', 'lx', 'lz', 'di'],
   AFTER = [null, 'player'],
   MODES = ['hold', 'chase', 'go'],
   BY = ['', 'player', 'ram', 'wall', 'car', 'mate'],
   STATES = ['calm', 'warn', 'chase', 'off'],
   LAW = ['heat', 'slow', 'age', 'time'],
-  MINE = ['phase', 'k', 'up', 'clean', 'call', 'bd', 'named', 'passT', 'beat'],
   WIRE = ['on', 'held'],
   REPORT = ['t', 'top', 'out', 'blocks', 'spikes', 'cost', 'heat'],
   RIVAL = ['cuff', 'nicked', 'flat', 'zap', 'way', 'miss', 'bd', 'towed', 'haz', 'kerbed', 'wait', 'let'];
 
+/** What its subclass js/passchase.js adds to */
+export const MINE = ['phase', 'k', 'up', 'clean', 'call', 'bd', 'named', 'passT', 'beat'],
+  ORDER = ['ds', 'dl', 'push', 'top'];
 export class HotRace {
   constructor(camp, ev) {
     this.camp = camp;
@@ -137,26 +140,18 @@ export class HotRace {
     this.them = [null, ...camp.rivals].map(r => ({ r, T: { road: RING[0], s: 0, lat: 0, dir: 1, v: 0 }, n: 0 }));
     for (const r of camp.rivals)
       Object.assign(r, { cuff: 0, nicked: 0, flat: 0, zap: 6, way: 0, miss: 0, bd: 0, towed: 0, kerbed: 0, wait: 0, let: 0 });
-    // where everything stands: a place on the loop does not change
-    const spot = at => {
-      const [di, s] = camp.where(camp.g0 + at);
-      return { at, di, s, road: RING[di] };
-    };
     const turn = driven.get(ev.id) || 0,
       side = sides(this.hot.blocks, turn);
     driven.set(ev.id, turn + 1);
     this.blocks = this.hot.blocks.map((data, i) => {
       const b = { ...data, side: side[i] },
-        q = spot(b.at);
-      return { ...b, ...q, ...layout(b, this.half(q.di)) };
+        q = this.spot(b.at);
+      return { ...b, ...q, ...this.plan(b, q) };
     });
-    this.wait = spot(this.hot.from);
+    this.wait = this.spot(this.hot.from);
     // every car and prop now, behind the fade: nothing is built while driving
-    const need = [2, 0, 0, 0]; // two for a block, and those that chase meanwhile
-    for (let h = this.hot.heat[0]; h <= this.hot.heat[1]; h++)
-      for (let kind = 0; kind < 3; kind++) need[kind] = max(need[kind], CREW[h].filter(x => x === kind).length + (kind ? 0 : 2));
     const made = [];
-    need.forEach((n, kind) => {
+    this.stock().forEach((n, kind) => {
       for (let i = 0; i < n; i++) {
         const u = this.police.unit(kind);
         if (!u) break;
@@ -173,6 +168,54 @@ export class HotRace {
     t.ring ||= t.model('ring');
     t.fakeO ||= t.model('fake');
     if (this.hot.heli) camp.heli.o ||= camp.heli.model();
+  }
+  // What another road does its own way: js/passchase.js. These are the loop's, driven towards higher s
+  /** A place so many metres from the start: a place on the loop does not change */
+  spot(at) {
+    const [di, s] = this.camp.where(this.camp.g0 + at);
+    return { at, di, s, road: RING[di] };
+  }
+  /** How a road block stands at place q */
+  plan(b, q) {
+    return layout(b, this.half(q.di));
+  }
+  /** How many cars of each kind there may be at once */
+  stock() {
+    const need = [2, 0, 0, 0]; // two for a block, and those that chase meanwhile
+    for (let h = this.hot.heat[0]; h <= this.hot.heat[1]; h++)
+      for (let kind = 0; kind < 3; kind++) need[kind] = max(need[kind], CREW[h].filter(x => x === kind).length + (kind ? 0 : 2));
+    return need;
+  }
+  crew(heat) {
+    return CREW[heat];
+  }
+  /** Which way along the road they all drive */
+  get dir() {
+    return 1;
+  }
+  get roads() {
+    return RING;
+  }
+  /** Further behind than this a police car gives up */
+  get beyond() {
+    return LOST;
+  }
+  /** Its own numbers on the tape, and those of a police car's orders */
+  get mine() {
+    return MINE;
+  }
+  get orders() {
+    return ORDER;
+  }
+  pathOf(di) {
+    return this.camp.paths[di];
+  }
+  /** Where rival r is on the road he is on, and how fast along it */
+  place(r) {
+    return this.camp.local(r.g);
+  }
+  speed(r) {
+    return r.v;
   }
   /** A car of theirs that is not in use, of those built at the start: none is built while driving */
   spare(kind) {
@@ -291,7 +334,7 @@ export class HotRace {
   }
   /** Police.sendOut, with the luck of its driver drawn from the tape */
   out(u, road, s, lat, v) {
-    this.police.sendOut(u, road, s, lat, v, 1);
+    this.police.sendOut(u, road, s, lat, v, this.dir);
     u.h.skill = [0.8, 0.94, 0.97, 0.9][u.kind] + (u.kind ? 0 : Math.random() * 0.08);
     Object.assign(u, { prey: 0, pick: 0, with: 0, fooled: 0, told: false });
     u.h.order.t = this.them[0].T;
@@ -305,7 +348,7 @@ export class HotRace {
   /** One more from behind, never into view: whichever kind this heat still lacks */
   bring(i = 0) {
     const { camp, police: P } = this,
-      crew = CREW[max(this.hot.heat[0], P.heat)],
+      crew = this.crew(max(this.hot.heat[0], P.heat)),
       b = camp.body,
       count = [0, 0, 0, 0],
       s = b.s - 118 - 16 * i - Math.random() * 20;
@@ -360,11 +403,11 @@ export class HotRace {
         if (abs(d) > 150) P.dismiss(u);
         continue;
       }
-      if (d < (u.still || u.with ? -STANDS : -LOST) || (d > 340 && !u.still)) {
+      if (d < (u.still || u.with ? -STANDS : -this.beyond) || (d > 340 && !u.still)) {
         P.dismiss(u);
         continue;
       }
-      if (h.gap < 9.5 && h.speed < 5 && !(h.dead > 0)) stop = true;
+      if (h.gap < 9.5 && h.speed < this.pin[1] && !(h.dead > 0)) stop = true;
       if (u.with) this.attend(u);
       else if (!u.still) {
         n++;
@@ -380,7 +423,12 @@ export class HotRace {
       this.call = min(this.call, 2);
     }
     // not into the queue at a road block, and none while you drive the last few hundred metres
-    if ((this.call -= dt) <= 0 && n < CREW[P.heat].length && !(this.up === 1 && this.to(this.now) < 260) && camp.dist - camp.gone > 350) {
+    if (
+      (this.call -= dt) <= 0 &&
+      n < this.crew(P.heat).length &&
+      !(this.up === 1 && this.to(this.now) < 260) &&
+      camp.dist - camp.gone > 350
+    ) {
       this.call = 3 + Math.random() * 2.5;
       this.bring();
     }
@@ -390,13 +438,17 @@ export class HotRace {
       P.wire.tell('heli', 'player');
     }
     // stopped with a police car beside you
-    P.slow = stop && b.speed < 2.6 && camp.time > 5 ? P.slow + dt : max(0, P.slow - dt * 2);
+    P.slow = stop && b.speed < this.pin[0] && camp.time > 5 ? P.slow + dt : max(0, P.slow - dt * 2);
     P.wire.frame(dt, true, false, P.heat, P.slow > 0.4, b.speed * 3.6);
-    if (P.slow > HELD) {
+    if (P.slow > this.pin[2]) {
       this.stopped = true;
       E.P.sfx?.('radio');
       camp.end(false, 'Pulled over');
     }
+  }
+  /** What counts as stopped: slower than this, you and the police car beside you (m/s), for so many seconds */
+  get pin() {
+    return PIN;
   }
   /** Whom this one goes for, and how */
   send(u, d, dt) {
@@ -539,7 +591,8 @@ export class HotRace {
     for (let i = 0; i < this.them.length; i++) if (!i || !this.them[i].r.nicked) n++;
     return n;
   }
-  nick(r, u) {
+  /** wreck: his car is finished, nobody has stopped him */
+  nick(r, u, wreck) {
     const { camp } = this;
     r.nicked = r.haz = 1;
     r.down = r.stun = r.push = 0;
@@ -547,8 +600,8 @@ export class HotRace {
     r.kerbed = 1;
     if (u && !u.still) u.with = camp.rivals.indexOf(r) + 1;
     camp.E.P.sfx?.('radio', 0.7);
-    camp.E.pop(`${r.r.name} is pulled over`, 'skill');
-    this.police.wire.tell('nab', r.r.id, this.still());
+    camp.E.pop(wreck ? `${r.r.name} is out, car wrecked` : `${r.r.name} is pulled over`, 'skill');
+    if (!wreck) this.police.wire.tell('nab', r.r.id, this.still());
   }
   /** His short pulse: the engine of the one on his tail */
   pulse(r, u) {
@@ -633,11 +686,12 @@ export class HotRace {
       if (!k) continue;
       h.s += ds < 0 ? -deep : deep;
       camp.takedown.struck(r, k.hit, abs(r.v - h.along()));
+      this.rammed?.(r, k.hit, ds / r.len, (h.lat - r.lat) / r.wid);
       camp.nudge(r, k.a);
       h.s += k.b[0];
       h.lat = clamp(h.lat + k.b[1], -7, 7);
       h.setRoad(o.v, o.vl);
-      if (k.hit > 0.8) h.knock(k.hit, 'mate');
+      if (k.hit > 0.8) h.knock(k.hit, 'mate', (-ds * cos(h.psi)) / h.length, ((r.lat - h.lat) * cos(h.psi)) / h.width);
       if (k.hit > 4) {
         h.spun = max(h.spun, min(1.4, k.hit * 0.07));
         h.r += k.side * -0.4;
@@ -691,7 +745,7 @@ export class HotRace {
       this.police.wire.tell('through', !!this.clean, this.cars[1]?.h);
       // the one with the clear road joins in, the other stays
       const u = this.cars.find(x => x?.busy && x.h.on && !x.h.out);
-      if (u && this.many() < CREW[this.police.heat].length) {
+      if (u && this.many() < this.crew(this.police.heat).length) {
         u.still = false;
         u.pick = 0;
       }
@@ -708,10 +762,9 @@ export class HotRace {
     for (let i = 0; i < 2; i++) {
       const u = (two[i] = this.spare(0) || this.spare(1));
       if (!u) continue;
-      this.out(u, q.road, q.s + i * 1.6, q.cars[i], 0);
+      this.stand(u, q, i);
       u.still = true;
       u.h.order.mode = 'hold';
-      u.h.psi = (PI / 2 - SKEW) * (i ? -1 : 1);
       u.h.locate();
     }
     // nobody else in front of it, but nothing disappears before your eyes
@@ -730,6 +783,11 @@ export class HotRace {
     }
     if (clumsy) clumsy.miss = 1;
     this.show();
+  }
+  /** The i-th car of it goes to its place */
+  stand(u, q, i) {
+    this.out(u, q.road, q.s + i * 1.6, q.cars[i], 0);
+    u.h.psi = (PI / 2 - SKEW) * (i ? -1 : 1);
   }
   name(q) {
     const { camp } = this;
@@ -766,6 +824,7 @@ export class HotRace {
     if (!hit) return this.police.wire.tell('missed');
     const b = camp.body;
     b.flat = TOOLS.spikes.time;
+    this.camp.sap('wheels', SPIKES);
     b.r += sg(lat) * -min(0.6, b.speed / 45);
     camp.E.P.sfx?.('hit', 0.5);
     camp.E.pop('Spikes. Soft tyres', 'bad');
@@ -830,13 +889,14 @@ export class HotRace {
   }
   /** Flares on the road: a slanting row that leads to the gap, and two on the way in. They burn steady */
   light(q) {
-    const { E, paths } = this.camp,
+    const { E } = this.camp,
       m = new Mesher(),
       l = new Mesher(),
-      path = paths[q.di],
-      half = this.half(q.di),
+      path = this.pathOf(q.di),
+      half = this.half(q.di, q.s),
+      way = this.dir,
       one = (ds, lat) => {
-        const f = path.frame(q.s + ds, lat, 0);
+        const f = path.frame(q.s + ds * way, lat, 0, way < 0 ? PI : 0);
         m.at(f).set('#c8322a', 0.3, 0.3).box(0, 0, 0, 0.09, 0.07, 0.42);
         m.set('#ffd9a0', 8).box(0, 0.02, 0.24, 0.16, 0.16, 0.12);
         // big enough to read from a hundred metres on a small picture
@@ -850,7 +910,7 @@ export class HotRace {
     if (!q.side) for (const k of [-1, 1]) row(k * (half - 0.5), k * (WIDE / 2 + 0.15));
     else {
       const edge = way => way.lat - sg(way.lat) * (way.wide / 2 + 0.15);
-      row(q.easy ? edge(q.easy) : -sg(q.side) * (half - 0.5), edge(q.gap));
+      row(q.easy ? edge(q.easy) : -sg(q.gap.lat) * (half - 0.5), edge(q.gap));
     }
     const g = m.mesh((this.camp.tools.mat ||= nightMaterial({ own: true }))),
       glow = l.mesh((this.camp.tools.glow ||= glowMaterial({ own: true })));
@@ -870,7 +930,7 @@ export class HotRace {
       list = camp.hostiles,
       w = P.wire,
       rep = camp.chase.report;
-    for (let i = 0; i < MINE.length; i++) r.num(this, MINE[i]);
+    for (let i = 0; i < this.mine.length; i++) r.num(this, this.mine[i]);
     r.pick(P, 'state', STATES);
     for (let i = 0; i < LAW.length; i++) r.num(P, LAW[i]);
     for (let i = 0; i < WIRE.length; i++) r.bool(w, WIRE[i]);
@@ -886,7 +946,7 @@ export class HotRace {
     r.bool(t, 'turned');
     r.bool(t.fake, 'on');
     r.bool(t.fake, 'two');
-    r.pick(t.fake, 'road', RING);
+    r.pick(t.fake, 'road', this.roads);
     for (const k of ['s', 'lat', 'v', 'dir', 't']) r.num(t.fake, k);
     // the helicopter: when it comes back is chance
     const y = camp.heli;
@@ -913,11 +973,12 @@ export class HotRace {
       if (r.back && !u.busy) u.siren = 0;
       fields(r, h, body);
       fields(r, h, CHASER);
-      r.pick(h, 'road', RING);
+      keepHarm(r, h.harm);
+      r.pick(h, 'road', this.roads);
       const o = h.order;
       r.pick(o, 'mode', MODES);
       r.pick(o, 't', this.targets);
-      for (let i = 0; i < ORDER.length; i++) r.num(o, ORDER[i]);
+      for (let i = 0; i < this.orders.length; i++) r.num(o, this.orders[i]);
       r.pos(h.aim, 's');
       r.pos(h.aim, 'lat');
       if (!h.hit) h.hit = { v: 0, by: '' };

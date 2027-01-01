@@ -206,11 +206,12 @@ if ('PART' === 'menus' || 'PART' === 'cards') {
       { SCENES, JOBS } = STORY,
       report = { t: 754, top: 312, out: 14, blocks: 6, spikes: 5, cost: 48250000, heat: 5, best: ['t', 'cost'] };
     for (const e of K.EVENTS) {
-      if (seen.has(e.type)) continue;
-      seen.add(e.type);
+      const kind = e.type + (e.duty || ''); // the night patrols have four kinds of ending
+      if (seen.has(kind)) continue;
+      seen.add(kind);
       for (const won of [true, false])
         list.push([`results ${e.id} ${won ? 'won' : 'lost'}`, () => {
-          const res = { place: won ? 1 : 5, time: won ? 61.23 : 999.9, score: won ? 999999 : 12, won, why: won ? undefined : 'Pulled over', lead: 12 };
+          const res = { place: won ? 1 : 5, time: won ? 61.23 : 999.9, score: e.duty === 'join' ? (won ? e.racers.length : 0) : won ? 999999 : 12, won, why: won ? undefined : 'Pulled over', lead: 12 };
           M.results(e, Object.assign({}, res, car.finish(e.id, res)));
         }]);
     }
@@ -322,7 +323,7 @@ if ('PART' === 'hud') {
   const dress = h => C.school.dress(C.tdrive.dress(C.jump.dress(h))),
     show = more => {
       latest = more;
-      const h = dress(C.hud());
+      const h = dress({ ...C.hud(), rate: 155 });
       if (h && more) for (const k in more) h[k] = more[k];
       if (more?.nitro) h.nitro = more.nitro + (fresh ^= 1) / 50; // the bar shows while it changes
       M.hud(h);
@@ -330,7 +331,7 @@ if ('PART' === 'hud') {
     },
     skill = { skill: { points: 128450, mult: 5, left: 0.6, names: ['Near miss, head-on', 'Donut round a lamp', 'Drift'] } },
     nitro = { nitro: 0.7, tool: { name: 'Decoy flares', k: 0.4, ready: false } },
-    police = (state, text = 'Stop here or lose them', sub = 'Two streets clear') => ({ police: { state, heat: 5, text, sub, k: 0.6 } }),
+    police = (state, text = 'Stop here or lose them', sub = '300 m. Change lane late') => ({ police: { state, heat: 5, text, sub, k: 0.6 } }),
     pops = () => {
       M.pop('Shiokaze bridge speed trap: 312 km/h', 'cash');
       M.pop('New event: Twelve hundred metres of thunder');
@@ -344,7 +345,8 @@ if ('PART' === 'hud') {
   let latest = null,
     fresh = 0,
     left = 0,
-    turn = 0;
+    turn = 0,
+    dareStep = null;
   const scene = async (id, f, after) => {
       if (all ? !all.some(o => id.startsWith(o)) : turn++ % OF !== PIECE && !/^(roam|guided)$/.test(id)) return;
       if (performance.now() > stop) return void left++;
@@ -390,6 +392,10 @@ if ('PART' === 'hud') {
   await scene('guided-all', () => (show({ goal, ...skill, ...nitro }), pops()));
   await scene('guided-police', () => show({ goal, ...skill, ...nitro, ...police('chase') }));
   for (const st of ['warn', 'chase', 'held', 'lose', 'hide', 'lock']) await scene('police-' + st, () => show({ ...skill, ...nitro, ...police(st) }));
+  // js/hideouts-world.js: the way to a hiding place, in it with the button for the lamps, and up in the parking garage
+  await scene('police-hideout-way', () => show({ ...skill, ...nitro, ...police('lose', 'Losing them', 'Hide on the right, 120 m') }));
+  await scene('police-hideout-in', () => (document.body.classList.add('x-lamps'), show({ ...skill, ...nitro, ...police('hide', 'Losing them', 'Lights off (L)') })), () => document.body.classList.remove('x-lamps'));
+  await scene('police-hideout-door', () => show({ ...skill, ...nitro, ...police('hide', 'They wait outside', 'Stay in here, 40 s') }));
   // the radio, with its longest words, and the report afterwards
   const longest = Object.values(LINES)
     .flat(3)
@@ -404,6 +410,36 @@ if ('PART' === 'hud') {
     pops();
   });
   await scene('police-radio-guided', () => show({ goal, ...skill, ...nitro, ...police('chase') }), () => ($('policeradio').hidden = true));
+  // the damage chart (js/damagechart.js) with its longest name, with the Heat box, in a battle and on the way somewhere
+  const hurt = { key: {}, name: 'Pursuit Special', id: 'Pursuit Special', size: null, harm: { engine: 0.8, frame: 0.5, front: 1, rear: 0.2, left: 0.4, right: 0.1, fl: 1, fr: 0.2, rl: 0, rr: 0, steering: 0.5, cooler: 0.3, heat: 0.8 } },
+    damage = { foe: hurt, own: { ...hurt, key: {}, name: 'Your car', id: 'tsubame' }, bars: [], n: 0 };
+  await scene('damage-police', () => (show({ ...skill, ...nitro, ...police('chase', 'Road block 400 m', 'Narrow gap right, spikes left'), damage }), pops()));
+  {
+    // every look of it (js/damagelook.js)
+    const { CHOICES, choose } = await import('./js/damagelook.js');
+    for (const [id] of [...CHOICES.chart.slice(1), CHOICES.chart[0]]) {
+      choose('chart', id);
+      await scene('damage-look-' + id, () => (show({ goal, ...skill, ...nitro, ...police('chase', 'Road block 400 m', 'Narrow gap right, spikes left'), damage }), pops()));
+    }
+  }
+  await scene('damage-guided', () => show({ goal, ...skill, ...nitro, ...police('chase'), damage }));
+  // tyres and brakes of real handling (js/real-ui.js), under the chart of your own car
+  const tyres = { word: 'Traction control', level: 3, t: [90, 90, 150, 60], w: [0, 0, 0.5, 0], busy: [true, false, false, false], d: [500, 300], limit: 390 };
+  await scene('damage-tyres', () => show({ goal, ...skill, ...nitro, ...police('chase'), damage, tyres }));
+  // the tank and the pump at a petrol station (js/fuel-ui.js), with the longest words
+  const pump = { level: 0.42, low: true, empty: false, fill: { brand: 'アカツキ石油', name: 'Akatsuki', kind: ['ハイオク', 'High octane'], litres: 72.4, yen: 12480, colour: '#ff4a2a' }, wait: null, line: { jp: 'ありがとうございました！', en: 'Mind the wet corners tonight.' } };
+  await scene('fuel', () => show({ goal, ...skill, ...nitro, ...police('chase'), damage, tyres, fuel: { ...pump, fill: null, line: null } }));
+  await scene('fuel-pump', () => show({ ...nitro, tyres, fuel: pump }));
+  await scene('damage-tyres-alone', () => show({ ...nitro, tyres }));
+  await scene('damage-alone', () => show({ ...skill, ...nitro, damage }));
+  await scene('damage-battle', () => show({ ...nitro, damage: { ...damage, foe: { ...hurt, id: 'tsubame', name: 'Ryuji Kanzaki' } }, battle: { gap: -240, name: 'Ryuji Kanzaki', won: null } }));
+  await scene('damage-race', () => {
+    C.start('race2');
+    for (let i = 0; i < 12 && C.mode !== 'run'; i++) step(0.5);
+    step(2); // nobody has hit anybody while it says GO
+    show({ ...skill, ...nitro, damage: { ...damage, foe: { ...hurt, id: 'gekko', name: 'Ryuji Kanzaki' } } });
+    pops();
+  }, () => roam());
   // battles
   const fight = { gap: -240, name: 'Ryuji Kanzaki', won: null };
   await scene('battle', () => show({ ...nitro, battle: fight }));
@@ -445,6 +481,13 @@ if ('PART' === 'hud') {
     l.hidden = false;
     show({ goal, ...free });
   }, () => $('stampline').remove());
+  for (const guided of ['', '-guided'])
+    await scene('place' + guided, () => {
+      $('placecard')?.remove();
+      $('menus').append(Object.assign(document.createElement('div'), { id: 'placecard', innerHTML: '<b lang="ja">中央自動車道</b><span>Chuo Expressway</span>' }));
+      show({ ...(guided ? { goal } : {}), ...skill, ...free });
+      pops();
+    }, () => $('placecard').remove());
   for (const guided of ['', '-guided']) {
     const way = guided ? { goal } : {};
     for (const id of ['rumour', 'tip', 'mailnote'])
@@ -481,6 +524,20 @@ if ('PART' === 'hud') {
       e.hidden = false;
       show({ ...way, ...free, ...skill });
     }, () => $('nightline').remove());
+    await scene('dare' + guided, () => {
+      Object.assign(C.dares.force({ k: 'slide', level: 2 }), { t: 3, n: 700 });
+      dareStep ||= C.dares.step;
+      C.dares.step = () => {};
+      C.dares.force({ k: 'two', level: 2 });
+      $('dare').querySelector('b').textContent = 'Three slingshots out of a slipstream';
+      $('dare').querySelector('.dr-mark').textContent = '+¥704,000, 352 fans';
+      $('dare').hidden = false;
+      show({ ...skill, ...nitro });
+      pops();
+    }, () => {
+      C.dares.step = dareStep;
+      C.dares.leave();
+    });
     await scene('lesson' + guided, () => {
       localStorage.removeItem('mayonaka.lessons');
       const e = $('lesson'),
@@ -576,7 +633,7 @@ if ('PART' === 'hud') {
   // one event of every kind, and those with something of their own on the screen
   const kinds = new Map();
   for (const e of EVENTS) {
-    const k = [e.type, e.drag && 'drag', e.city && 'city', e.open && 'open', e.lead && 'tandem', e.to && 'to', e.boss && 'boss', e.shadow && 'shadow', e.legend && 'legend', e.road === 'pass' && 'pass', e.train && 'train', e.crowd && 'crowd', e.hot && 'hot'].filter(Boolean).join('-');
+    const k = [e.type, e.drag && 'drag', e.city && 'city', e.open && 'open', e.lead && 'tandem', e.to && 'to', e.boss && 'boss', e.shadow && 'shadow', e.legend && 'legend', e.road === 'pass' && 'pass', e.train && 'train', e.crowd && 'crowd', e.hot && 'hot', e.duty].filter(Boolean).join('-');
     if (!kinds.has(k)) kinds.set(k, e);
   }
   for (const [k, e] of kinds)
@@ -597,6 +654,34 @@ if ('PART' === 'hud') {
     const line = $('policeradio');
     if (line) ((line.firstChild.textContent = 'Akasaka 7: one of them has stopped. 確保.'), (line.hidden = false));
   }, () => ($('policeradio') && ($('policeradio').hidden = true), roam()));
+  // the same down the mountain pass (js/passchase.js): at your rear corner, and far behind
+  for (const [n, words, radio] of [
+    ['corner', ['At your rear corner', 'Take the drain'], 'Akasaka 7: going for the right corner. Stay back.'],
+    ['behind', ['Police chase', '1000 m behind you'], 'HQ: 至急. white Raiden, the pass, west.'],
+  ])
+    await scene('hot-pass-' + n, () => {
+      C.start('hot7');
+      for (let i = 0; i < 12 && C.mode !== 'run'; i++) step(0.5);
+      step(1.5, { up: true });
+      show({ ...skill, ...nitro, ...police('chase', ...words) });
+      pops();
+      const line = $('policeradio');
+      if (line) ((line.firstChild.textContent = radio), (line.hidden = false));
+    }, () => ($('policeradio') && ($('policeradio').hidden = true), roam()));
+  // the police side: jammed, on the way to a call, and in a race with the longest words of each
+  const beat = { lone4: ['11.7 km to Yamanashi', 'The yellow Falkner, 235 m', 'HQ: ... kssh ... ...'], call4: ['Rapid response, +104 s', '4.1 km to the clinic in Shinjuku', 'HQ: southwest on Yasukuni-dori. Keep going.'], join3: ['Stopped 5 of 6, silver 4', 'The black Tempesta, 420 m. 1200 m to the line', 'HQ: 確保. That one is ours. 6 more.'] };
+  for (const [id, [head, say, radio]] of Object.entries(beat))
+    await scene('beat-' + id, () => {
+      C.start(id);
+      for (let i = 0; i < 12 && C.mode !== 'run'; i++) step(0.5);
+      step(1.5, { up: true });
+      if (id === 'lone4') C.tools.mute = 5;
+      Object.assign(C.job.view, { head, say });
+      show({ ...skill, ...nitro });
+      pops();
+      const line = $('policeradio');
+      if (line) ((line.firstChild.textContent = radio), (line.hidden = false));
+    }, () => ($('policeradio') && ($('policeradio').hidden = true), roam()));
   roam();
   if (waits.length) out.push('Held back for want of room: ' + waits.join(' ; '));
   if (left) out.push(`${left} situations left out: no time`);

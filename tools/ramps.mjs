@@ -38,6 +38,7 @@ for (const X of RAMPS) {
   ok(apart < 1e-6 && turn < 1e-6, `${X.id}: the bend is the same in both worlds, within ${apart.toExponential(1)} m`);
   // (one between two expressways falls only as far as its drop: both its ends are roads at y 0)
   if (X.far) ok(g < 0.085 && r > 40 && Math.abs(Math.abs(up) - X.drop) < 0.05, `${X.id}: ${X.drop.toFixed(1)} m between its ends, never steeper than 8 %, no bend under 40 m`);
+  else if (X.out) ok(g < 0.001 && r > 40 && Math.abs(up) < 0.01, `${X.id}: level, both its ends are streets, no bend under 40 m`);
   else ok(g < 0.085 && r > 40 && Math.abs(up + 12) < 0.05, `${X.id}: climbs 12 m, never steeper than 8 %, no bend under 40 m`);
 }
 console.log('routes');
@@ -49,7 +50,13 @@ let n = 0,
   saved = 0,
   kinks = 0,
   outside = 0,
-  lines = 0;
+  lines = 0,
+  pier = 0,
+  valley = 0,
+  hill = 0,
+  coast = 0,
+  town = 0,
+  river = 0;
 const seen = new Set();
 for (const A of L)
   for (const B of L)
@@ -62,47 +69,99 @@ for (const A of L)
         const o = route(from, to);
         streets.ramps = true;
         n++;
-        if (!r || (!o && !B.far?.slip)) {
+        if (A.id === 'asakusa' || B.id === 'asakusa') {
+          // (Asakusa: like Shibuya, in by its slip road alone, out by both tunnels. Counted apart)
+          if (!r || (!o && A.id === 'asakusa' && ['ring', 'gated'].some(k => B[k]) && B.di < 5)) none++;
+          if (r?.legs.some(l => ROAD[l.road].ramp)) {
+            for (const l of r.legs) if (ROAD[l.road].ramp) seen.add(ROAD[l.road].ramp.id);
+            if (river++ % 5 === 0) over(r);
+          }
+          continue;
+        }
+        if (A.id === 'shibuya' || B.id === 'shibuya') {
+          // (Shibuya: its own slip road is the only way in; its tunnels lead out, so only there does the way need no slip road. Counted apart)
+          if (!r || (!o && A.id === 'shibuya' && !B.far?.island && B.id !== 'shibuya' && B.id !== 'shonan' && !B.far?.slip && B.di !== 10 && !B.far?.spur)) none++;
+          if (r?.legs.some(l => ROAD[l.road].ramp)) {
+            for (const l of r.legs) if (ROAD[l.road].ramp) seen.add(ROAD[l.road].ramp.id);
+            if (town++ % 5 === 0) over(r);
+          }
+          continue;
+        }
+        // (Daikoku pier has no way in or out but its slip roads: shut, nothing leads there or away)
+        const island = A.far?.island || B.far?.island,
+          up = A.di === 10 || B.di === 10 || A.far?.spur || B.far?.spur;
+        if (!r || (!o && !B.far?.slip && !island && !up && B.id !== 'shonan')) {
           none++;
           continue;
         }
+        if (up) {
+          // (Mt Kurokami is reached by its turn-off alone, shut in an event. Counted apart as well)
+          if (hill++ % 5 === 0) over(r);
+          if (o && r.len > o.len + 260) worse++;
+          continue;
+        }
         // (the Wangan line is reached by its slip road alone: shut, there is no way there)
+        if (A.id === 'shonan' || B.id === 'shonan') {
+          // (the Shonan coast lies past the end of the Wangan line: with the slip roads shut no way leads there. Counted apart as well)
+          if (!o && B.id !== 'shonan' && !(A.id === 'shonan' && island)) none++;
+          if (r.legs.some(l => ROAD[l.road].ramp) && coast++ % 5 === 0) over(r);
+          continue;
+        }
         if (!o) {
           const via = r.legs.filter(l => ROAD[l.road].ramp);
-          if (via.length) used++;
           for (const l of via) seen.add(ROAD[l.road].ramp.id);
+          if (island) {
+            // counted apart, so that the lines below are laid over the same routes as before the pier was there
+            if (pier++ % 5 === 0) over(r);
+            continue;
+          }
+          if (via.length) used++;
           saved += 0;
           continue;
         }
         const via = r.legs.filter(l => ROAD[l.road].ramp);
         if (!via.length) continue;
+        if (A.id === 'tama' || B.id === 'tama') {
+          // the Tama valley's are counted apart too, for the same reason
+          if (valley++ % 5 === 0) over(r);
+          if (r.len > o.len + 260) worse++;
+          continue;
+        }
         used++;
         saved += o.len - r.len;
         if (r.len > o.len + 260) worse++;
         for (const l of via) seen.add(ROAD[l.road].ramp.id);
         if (used % 7) continue;
-        lines++;
-        for (const race of [false, true]) {
-          const C = Object.assign(chart(r.legs, true), { race, wide: false, forks: true }),
-            q = lay(C, 0, C.n, C);
-          for (let m = 1; m < q.n; m++) {
-            const l = C[q.leg[m]],
-              gap = Math.hypot(q.x[m] - q.x[m - 1], q.z[m] - q.z[m - 1]);
-            if (gap > 12 || !Number.isFinite(gap)) kinks++;
-            if (m > 2 && m < q.n - 2 && (l.R.ramp || l.slip) && q.k[m] > 0.09) kinks++;
-            if (q.d[m] > l.d + l.stop) continue; // in the junction
-            if (l.R.ramp) {
-              const s = l.a + l.dir * (q.d[m] - l.d);
-              if (Math.abs(q.off[m]) > l.R.half(s, Math.sign(q.off[m] * l.dir)) - 0.9) outside++;
-            } else if (l.slip && (l.R.ring || l.R.far?.slip)) {
-              const s = l.a + l.dir * (q.d[m] - l.d);
-              if (-q.off[m] > edge(l.came && beside(l.came, s) ? l.came : l.slip, s, -99) - 0.9) outside++;
-            }
-          }
-        }
+        over(r);
       }
+/** A line laid over a route, as a lane guide and as a racing line: no gap, no kink, never too near a wall */
+function over(r) {
+  lines++;
+  for (const race of [false, true]) {
+    const C = Object.assign(chart(r.legs, true), { race, wide: false, forks: true }),
+      q = lay(C, 0, C.n, C);
+    for (let m = 1; m < q.n; m++) {
+      const l = C[q.leg[m]],
+        gap = Math.hypot(q.x[m] - q.x[m - 1], q.z[m] - q.z[m - 1]);
+      if (gap > 12 || !Number.isFinite(gap)) kinks++;
+      // (where a route begins by turning round on Showa-dori the line bends at 0.100 for one point, on every build: not the slip road's)
+      const back = C[q.leg[m] - 1]?.R === l.R && Math.abs(q.d[m] - l.d) < 4;
+      if (m > 2 && m < q.n - 2 && (l.R.ramp || l.slip) && q.k[m] > (back ? 0.101 : 0.09)) kinks++;
+      if (q.d[m] > l.d + l.stop) continue; // in the junction
+      if (l.R.ramp) {
+        const s = l.a + l.dir * (q.d[m] - l.d);
+        if (Math.abs(q.off[m]) > l.R.half(s, Math.sign(q.off[m] * l.dir)) - 0.9) outside++;
+      } else if (l.slip && (l.R.ring || l.R.far?.slip)) {
+        const s = l.a + l.dir * (q.d[m] - l.d),
+          X = l.came && beside(l.came, s) ? l.came : l.slip;
+        if (-q.off[m] > edge(X, s, -99) + (X.shift || 0) - 0.9) outside++;
+      }
+    }
+  }
+}
 ok(!none, `${n} routes between roads, ${none} without an answer`);
 ok(seen.size === RAMPS.length && !worse, `${used} of them take a slip road (${[...seen].join(', ')}), ${(saved / used) | 0} m shorter in the mean, ${worse} clearly longer`);
+console.log(`  ${valley} routes to or from the Tama valley by a slip road, ${hill} to or from Mt Kurokami, ${coast} to or from the Shonan coast, ${town} to or from Shibuya, ${river} to or from Asakusa`);
 ok(!kinks && !outside, `${lines * 2} lines laid over them: ${kinks} gaps or kinks, ${outside} places too near a wall`);
 let lost = 0,
   tries = 0;

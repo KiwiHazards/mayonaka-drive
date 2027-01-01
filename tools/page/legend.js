@@ -245,7 +245,7 @@ const casualWorld = () => D.scene.children.length;
 const before = casualWorld();
 await D.startCampaign();
 for (let i = 0; i < 300 && !D.world[3]; i++) await wait(100);
-let seed = 7;
+let seed = +'SEED' || 7;
 Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 C.E.fade = f => f();
 if (!C.career.car) C.career.pickStarter('tsubame');
@@ -340,9 +340,16 @@ const night = async (driven, snaps) => {
   if (driven) {
     const mine = C.read,
       auto = router(D, C, S, N); // takes over C.read
-    let next = 0;
+    let next = 0,
+      stood = 0; // seconds: a new trip makes the driver forget that it is stuck
     while (secs < 600 && G.S.phase !== 'in') {
-      if (secs >= next) {
+      stood = Math.abs(b.u) < 0.5 ? stood + 0.5 : 0;
+      if (stood > 15) {
+        C.recover(); // nose to nose with somebody: R, as a player would
+        stood = 0;
+        next = secs;
+      }
+      if (secs >= next && stood < 4) {
         const q = G.S.phase === 'off' ? null : L.car(G.S),
           n = q && N.nearest(q.x, q.z);
         // the shutter's own stretch once it is home: stop short of it
@@ -362,6 +369,15 @@ const night = async (driven, snaps) => {
     }
     C.read = mine;
   } else {
+    // dropped back: it stands and says so, and the bar stands with it instead of filling up
+    behind(200);
+    step(3);
+    const line = $('hearline'),
+      bar = line.querySelector('i').style.width;
+    step(20);
+    ok(G.S.phase === 'lead' && G.S.v < 1 && /waiting for you/.test(line.textContent), 'waits, and says so: ' + line.textContent);
+    ok(line.querySelector('i').style.width === bar && parseFloat(bar) < 60, 'the bar stands: ' + bar + ' ' + line.querySelector('i').style.width);
+    if (snaps) await snaps('waits');
     while (secs < 500 && G.S.phase === 'lead') {
       behind(35);
       step(0.5);
@@ -581,14 +597,13 @@ if (PART_ === 'rules') {
 
 if (PART_ === 'shots') {
   const shot = async n => {
-    const r = $('rumour');
-    if (r) r.hidden = true;
+    document.body.classList.remove('inshop'); // left behind by the garage at the start: it hides the line
+    $('rumour')?.click(); // tapped away, or the next frame shows it again
     S.show = false;
     D.rig.set(0);
     D.rig.snap = true;
     step(0.05);
-    const card = $('rumour'); // a barn find's card may come up meanwhile: not the picture's subject
-    if (card) card.hidden = true;
+    $('rumour')?.click(); // a barn find's card may have come up meanwhile: not the picture's subject
     D.frame(0.016, true);
     await wait(n.startsWith('card') ? 6000 : 700); // the lines come in one by one
     const el = $('hear');

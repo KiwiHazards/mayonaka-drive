@@ -37,7 +37,7 @@ export const PLACE = {
   towers: [9600, 10000, 10300, 10700],
   city: [11200, 12700], // Yokohama across the water
   daikoku: 12950, // the way off to Daikoku pier will leave here, on the left
-  shut: LEN - TUN - 72, // the road goes no further yet: the coast road begins behind this wall
+  shut: LEN - TUN - 72, // in an event the road ends here: blocks right across, before the tunnel to the coast road (js/shonan.js)
   gantries: [1050, 2900, 4900, 6640, 8700, 11050, 12500],
   traps: [3600, 5925, 10150],
 };
@@ -74,7 +74,7 @@ export const LINK = {
   // level beside both roads, down under the cover and a little more beyond it: [metres before the cover, gradient...]
   drop: [0.032, 0.05],
 };
-const slip = { X: null, open: () => false };
+const slip = { X: null, open: () => false, more: [] };
 export const road = farRoad({
   line: LINE,
   // level but for two places: down under the water and up over the bridges
@@ -107,9 +107,14 @@ export const road = farRoad({
   ],
   roof: [PLACE.tube],
   blocks: ISLE,
-  till: PLACE.shut,
+  gates: [[PLACE.shut, 1]],
   own(b) {
     const { X } = slip;
+    // (other lanes that open off it further out: js/daikoku.js)
+    for (const f of slip.more) {
+      const h = f(b, slip.open());
+      if (h !== undefined) return h;
+    }
     if (!X || b.s < X.zs - 3 || b.s > X.ze) return undefined;
     let hit = ringWalls(b, X);
     // in an event the slip road is shut: a row of blocks across its mouth
@@ -123,9 +128,13 @@ export const road = farRoad({
     return hit;
   },
 });
+/** Where the traffic comes to an end while those blocks stand there, or null (js/fartraffic.js) */
+road.stop = () => (road.open() ? null : PLACE.shut);
 /** js/net.js tells the road which slip road joins it, and whom to ask whether slip roads are open */
 road.joined = (X, open) => Object.assign(slip, { X, open });
 road.slip = slip;
+/** Somebody else's lane beside it: f(b, open) gives the hit or null where it has a say, undefined elsewhere */
+road.beside = f => slip.more.push(f);
 export const { path, half, lane, lanes, laneAt, walls, grade, nearest, ground, mirror, roofed } = road;
 /** Brighter than the hills: the glow of two cities over the water, haze low down */
 export const LOOK = {

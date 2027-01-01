@@ -21,7 +21,7 @@ const b = C.body,
   inp = C.inp;
 C.read = () => Object.assign(inp, { steer: 0, gas: 0, brake: 1, hand: 1, nos: 0 });
 let bad = 0;
-for (const X of N.RAMPS.filter(x => !x.far)) // (the one out to the Wangan line: page/wangan.js)
+for (const X of N.RAMPS.filter(x => !x.far && !x.out)) // (the one out to the Wangan line: page/wangan.js)
   for (const place of ['ring', 'on', 'street']) {
     C.roam();
     if (place === 'ring') C.put(N.ROAD[X.ring].di, X.at - X.f * 60, 2.1, 10, X.ring);

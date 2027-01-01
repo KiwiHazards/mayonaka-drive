@@ -11,6 +11,9 @@ job() { local n=$1; shift; rm -f $O/$n.txt; (timeout $((100 * ${SLOW:-1})) "$@" 
 done_() { wait "${JOBS[@]}"; for n in "${NAMES[@]}"; do echo "== $n"; tail -n 7 $O/$n.txt | cut -c1-220; done; JOBS=(); NAMES=(); }
 if [ $WHAT = all ] || [ $WHAT = quick ]; then node tools/preload.mjs; node tools/thumbs.mjs | tail -1; for f in js/*.js js/*/*.js js/*/*/*.js; do node --check --input-type=module < $f || echo "SYNTAX $f"; done; job physics node tools/physics.mjs $BASE; job crash node tools/crash.mjs; job slides node tools/slides.mjs; done_; fi
 [ $WHAT = quick ] && exit; serve $PORT .; [ -n "$BASE" ] && serve $((PORT + 1)) "$BASE"; sleep 1
+# does the server on this port show this folder? Another one may have had the port already, and the pictures would be somebody else's
+shows() { local f; f=$(mktemp "$2/.who-XXXXXX"); curl -sf -o /dev/null "http://localhost:$1/$(basename "$f")"; local r=$?; rm -f "$f"; [ $r = 0 ] || { echo "port $1 is taken by another folder than $2: set PORT to a free one"; exit 1; }; }
+shows $PORT .; [ -n "$BASE" ] && shows $((PORT + 1)) "$BASE"
 if [ $WHAT = all ] || [ $WHAT = browser ]; then
   job soak-forward node tools/page.mjs $O/soak0 page/soak.js REV=0; job soak-reverse node tools/page.mjs $O/soak1 page/soak.js REV=1; job drift node tools/page.mjs $O/drift page/drift.js CAR=tsubame; done_; fi
 if [ $WHAT = all ] || [ $WHAT = browser ] || [ $WHAT = keys ]; then

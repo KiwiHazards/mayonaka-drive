@@ -1,11 +1,14 @@
 // Takedowns: in a race or a highway battle, push a rival into traffic or a wall and he spins out for some seconds. In
 // "Shake them" the police can be taken down the same way. A short slow shot of it from the side, fans and a little nitro,
 // and after that the rival keeps away from you. Nothing here does anything until the player has pushed somebody: a clean
-// drive is exactly the drive it was. Everything that changes while driving is a plain number, so rewind can take it back
+// drive is exactly the drive it was. What a blow does to a car for good is its harm (js/harm.js): a rival spins out as before and drives on,
+// damaged, and after two or three he is wrecked and out of the race; a police car is out when its engine, its frame or two wheels are gone. Everything that changes while driving is a plain number, so rewind can take it back
 // (world in rewind.js). The rules at the top are pure and run in Node (tools/takedown.mjs).
 import { clamp } from './kit.js';
 import { DOWN, WALL, SWAP, crossAt } from './net.js';
 import { EVENTS } from './career.js';
+import { duelRoad } from './passdrive.js';
+import { whole, health, force, strike, cool, SLAM, STOUT, BOSS } from './harm.js';
 
 export const PUSH = 2, // seconds a push counts
   OUT = 3.5, // seconds a rival is out
@@ -22,9 +25,12 @@ export const PUSH = 2, // seconds a push counts
   SHUNT = 5, // m/s faster into his tail, on the gas
   MEANT = 0.6, // and into his side only with the wheel held at least this far towards him
   NITRO = 0.6, // seconds of nitro
-  THREE = 150; // fans for the third in one race
+  THREE = 150, // fans for the third in one race
+  WRECK = 60, // and for a rival wrecked
+  KERB = -6.5, // where a wreck rolls to
+  TOWED = 420; // metres from you, and it is taken away
 
-/** Bosses never crash, here or in any race or battle they turn up in */
+/** Tougher than the rest, and they never lose hold of the car, in any race or battle they turn up in */
 export const BOSSES = new Set([...EVENTS.filter(e => e.boss).flatMap(e => e.rivals || []), 'shadow', 'onda']); // and who learns you, and the keeper
 export const fans = chapter => 30 + 10 * clamp(chapter | 0, 1, 5);
 
@@ -96,6 +102,7 @@ export class Takedown {
     this.cam = (road, st) => this.shoot(road, st);
     // the police (js/chase.js tells it): a unit put out, a road block passed at its gap, the moment a chase is lost
     camp.police?.wire.listen((kind, a, b) => {
+      if (kind === 'out' && a.frail) return; // the rider of a white bike only pulls over: nothing to look at
       if (kind === 'out') this.ask(0, a);
       else if (kind === 'through' && a) this.ask(1, b);
       else if (kind === 'away') this.ask(2, null);
@@ -145,15 +152,63 @@ export class Takedown {
     this.rest();
   }
 
+  // ---------- damage ----------
+  /** May this one be damaged at all in this event? Whoever you race: in a field, a duel of any kind, a drag race or a tandem */
+  mortal(r, ev = this.camp.ev) {
+    return !ev || ev.type === 'race' || ev.type === 'duel' || !!ev.lead || ev.duty === 'join';
+  }
+  /** Does this one keep hold of his car when he is shoved into something? A boss, and anybody with only you to race: one spin would settle it */
+  firm(r, ev = this.camp.ev) {
+    return BOSSES.has(r.r.id) || ev?.type === 'duel' || !!ev?.lead;
+  }
+  /** How much of a blow gets through to him */
+  tough(r) {
+    return this.camp.hot?.bite ?? (BOSSES.has(r.r.id) ? BOSS : STOUT);
+  }
+  /** A new race or battle: a whole car, or null for one that nothing hurts */
+  ready(r, ev) {
+    r.harm = this.mortal(r, ev) ? (r.harm ? whole(r.harm) : whole()) : null;
+    r.nicked = r.kerbed = r.towed = 0;
+  }
+  /** A blow of strength a to rival r. f, l: where on his car, 1 forward, 1 right. mine: yours */
+  dent(r, a, f, l, mine = true) {
+    if (r.harm && strike(r.harm, a, f, l, mine)) this.wreck(r);
+  }
+  /** His car is finished: he rolls to the kerb, and is out of the race */
+  wreck(r) {
+    const c = this.camp;
+    if (r.nicked) return;
+    if (c.hot) return c.hot.nick(r, null, true);
+    if (c.duo) return void (r.nicked = 1); // js/tandem.js ends the run
+    r.veer = null;
+    r.nicked = r.haz = r.kerbed = 1;
+    r.hold = KERB;
+    r.stun = r.push = 0;
+    c.career.state.fans += WRECK;
+    c.rewind.bank(0, WRECK);
+    c.E.pop(`${r.r.name} is out, car wrecked  +${WRECK} fans`, 'cash');
+  }
+  /** A wreck: the speed it still rolls at (js/campaign.js). Off the road first, then it stands; far behind you it is taken away */
+  roll(r, dt) {
+    const over = Math.abs(r.lat - KERB);
+    r.hold = KERB;
+    if (over > 0.8) r.sore = 1;
+    return over > 0.8 ? Math.max(5, r.v - 6 * dt) : Math.max(0, r.v - 5 * dt);
+  }
+  tow(r) {
+    const c = this.camp;
+    if (!r.towed && Math.abs(r.gone - c.gone) > TOWED) r.towed = 1;
+    if (r.towed) r.g = (c.G(c.E.S.di, c.body.s) + c.loop / 2) % c.loop; // nobody meets him on the next lap
+  }
+
   // ---------- who can ----------
-  /** May this rival be taken down now? */
+  /** May this rival be pushed, and the push count? Some are worn down by it but keep hold of the car: `firm` */
   counts(r) {
     const c = this.camp,
       ev = c.ev,
       now = c.battle.now;
-    if (BOSSES.has(r.r.id)) return false;
     if (now) return now.phase === 'run' && now.r === r;
-    return c.mode === 'run' && ev?.type === 'race' && !ev.slip && !ev.mail && !ev.lead && !ev.drag && !r.done && !r.nicked;
+    return c.mode === 'run' && !!ev && this.mortal(r, ev) && !r.done && !r.nicked;
   }
   get police() {
     return this.camp.mode === 'run' && this.camp.ev?.type === 'shake';
@@ -167,12 +222,27 @@ export class Takedown {
 
   // ---------- pushes and what they lead to ----------
   /** The player has touched rival r. Arguments as for push(), taken before the blow */
-  touched(r, vs, vl, ov, ovl, ds, dl) {
+  touched(r, vs, vl, ov, ovl, ds, dl, psi, hit) {
+    if (r.dir < 0) {
+      // down a road: everything as the two of you see it, forward and right
+      [vs, vl, ov, ovl, ds, dl] = [-vs, -vl, -ov, -ovl, -ds, -dl];
+      if (Math.cos(psi) < 0) psi -= Math.PI;
+    }
     const b = this.camp.body,
       i = this.camp.inp,
       p = push(vs, vl, ov, ovl, ds, dl, (b.length + r.len) / 2, (b.width + r.wid) / 2, i.steer, i.gas, i.brake);
     // nothing counts while the car is not in your hands
-    if (!p || this.t > 0 || !this.counts(r)) return;
+    if (this.t > 0 || !this.counts(r)) return;
+    // any blow of yours leaves its mark where it landed. One who runs into you himself has nothing from it, but in a police car all count
+    const long = (b.length + r.len) / 2,
+      door = Math.abs(dl) / ((b.width + r.wid) / 2) > Math.abs(ds) / long,
+      yours = door ? (vl + ovl) * dl > 0 : ds > 0,
+      co = Math.cos(psi),
+      si = Math.sin(psi);
+    if (this.camp.hot?.bite || yours)
+      this.dent(r, force(hit, 'player', this.tough(r)), -(ds * co + dl * si) / r.len, (ds * si - dl * co) / r.wid);
+    if (!p || r.nicked) return;
+    if (this.camp.duo) return this.slam(r, p.side); // he is on his recorded line and goes into no wall: the shove itself is the blow
     // round a corner downtown both cars are moving across the road and everybody's wheel is over: no side push there
     const cr = this.camp.cr;
     if (p.side && cr && cr.bent(1)) return;
@@ -184,15 +254,21 @@ export class Takedown {
   struck(r, hit, rel = 0) {
     if (hit > 1.5 || rel > 8) this.down(r);
   }
+  /** The heavy blow of a shove that worked: on the side he was pushed to; from behind, on the nose */
+  slam(r, side) {
+    this.dent(r, SLAM * this.tough(r), side ? 0.3 : 1, side ? Math.sign(side) : 0);
+  }
   down(r) {
     if (!(r.push > 0) || r.down > -GUARD || !this.counts(r)) return;
     r.push = 0;
+    if (this.firm(r)) return this.slam(r, r.shove);
     r.down = OUT;
     r.spin = r.shove < 0 || (!r.shove && r.lat < 0) ? -1 : 1;
     r.wary = 1;
     r.stun = 0;
     r.sore = OUT + 2; // traffic stops for him
     r.crashes = (r.crashes || 0) + 1;
+    this.slam(r, r.shove);
     this.won(this.camp.rivals.indexOf(r), 'Takedown', this.camp.ev?.chapter ?? this.camp.career.chapter());
   }
   /** The player has driven into police car h (pursuit.js) */
@@ -206,30 +282,30 @@ export class Takedown {
       behind = (p.s - b.s) * Math.cos(b.psi) > (b.length + p.len) / 3;
     if (i.steer * way >= MEANT || (behind && v >= SHUNT && i.gas > 0.5 && !(i.brake > 0.3))) h.tdT = PUSH;
   }
-  /** and it has hit a wall or a car */
+  /** and it has hit a wall or a car. Returns the least that this does to it (js/harm.js), or nothing if it was no work of yours */
   slammed(h, v) {
     if (this.roam && h.tdT > 0 && v >= 2.5 && !h.out) {
-      // js/police.js sees that it is out, says so, and the slow shot follows from there
+      // when that puts it out js/police.js sees it, says so, and the slow shot follows from there
       h.tdT = 0;
-      h.tdOut = h.out = true;
       h.spun = Math.max(h.spun, 1.5);
       h.r += (h.r < 0 ? -1 : 1) * 2;
-      return;
+      return SLAM;
     }
-    if (!this.police || !(h.tdT > 0) || h.tdDown > -GUARD || v < 2.5) return;
+    if (!this.police || !(h.tdT > 0) || h.tdDown > -GUARD || v < 2.5) return 0;
     h.tdT = 0;
     h.tdDown = OUT;
     h.spun = Math.max(h.spun, OUT);
     h.dead = Math.max(h.dead || 0, OUT);
     h.r += (h.r < 0 ? -1 : 1) * 2.5;
     this.won(-this.camp.hostiles.indexOf(h) - 1, 'Police car spun out', this.camp.ev.chapter);
+    return SLAM;
   }
   won(who, what, chapter) {
     const c = this.camp,
       b = c.body,
       pay = fans(chapter);
     this.n++;
-    if (who >= 0) c.tale?.takedown(c.rivals[who].r.id);
+    if (who >= 0 && !c.job?.patrol) c.tale?.takedown(c.rivals[who].r.id);
     const bonus = this.n === 3 ? THREE : 0;
     c.career.state.fans += pay + bonus;
     c.rewind.bank(0, pay + bonus); // a rewind takes them back
@@ -467,6 +543,9 @@ export class Takedown {
       if (r.push > 0) this.walled(r);
       if (r.push > 0) r.push -= dt;
       if (r.down > -GUARD) r.down -= dt;
+      if (!r.harm) continue;
+      cool(r.harm, dt);
+      if (r.harm.out && !r.nicked && !c.job) this.wreck(r); // by a tool, without a blow. On a night patrol js/patrolrace.js sees to it
     }
     for (const h of c.hostiles) {
       if (h.tdT > 0) h.tdT -= dt;
@@ -507,6 +586,12 @@ export class Takedown {
       if (r.city.e <= lim[0] + 0.15) way = -1;
       else if (r.city.e >= lim[1] - 0.15) way = 1;
       at = r.city.ve;
+    } else if (r.dir) {
+      // a mountain road (js/passdrive.js): its edges are nearer, and `shove` is as he sees it
+      const { half } = duelRoad(c.E.S.di);
+      if (r.lat <= r.wid / 2 + 0.4 - half(r.s, -1)) way = -r.dir;
+      else if (r.lat >= half(r.s, 1) - r.wid / 2 - 0.4) way = r.dir;
+      at = r.vl * r.dir;
     } else {
       if (Math.abs(r.lat) >= WALL - r.wid / 2 - 0.4) way = r.lat < 0 ? -1 : 1;
       at = r.vl;

@@ -1,18 +1,20 @@
 // The drive: districts, car, traffic, input, HUD and the frame loop.
 import { THREE, U, V3, Atlas, Chunks, Path, nightMaterial, glowMaterial, lin, clamp, lerp, lean, rng, NL } from './kit.js';
 import { roadMaterial, buildRoad, buildTunnels, lampPosts, light, LANES, TUN, HALF } from './road.js';
-import { Pipeline, skyDome, rainField, tyreSpray, seasonField } from './render.js';
+import { Pipeline, skyDome, rainField, tyreSpray, seasonField, SHED } from './render.js';
 import { ORDER as SEASON_ORDER, SEASONS, noSeason, aside } from './seasons.js';
 import { Rig, CAMS } from './cams.js';
 import { createTraffic } from './cars.js';
+import { dress } from './squad-dress.js';
 import { ramBar } from './squad-fast.js';
+import { HEAVY } from './tactics.js';
 import { HULL } from './crash.js';
 import { buildCar, CARS, PAINTS, WHEELS, WINGS, GLOWS } from './fleet.js';
 import { Campaign } from './campaign.js';
 import { clearGhosts } from './ghost.js';
 import * as LOD from './lod.js';
 import { pack, packing, release, letGo } from './pack.js';
-import { ROAD, RING } from './net.js';
+import { ROAD, ROADS, RING } from './net.js';
 import { isFar, homeRoad } from './places.js';
 import { createWorlds } from './worlds.js';
 import { createShutdown } from './shutdown.js';
@@ -34,6 +36,8 @@ import { createGauges } from './gauges.js';
 import { createGuide } from './guide.js';
 import { createCockpit } from './cockpit.js';
 import { createFx } from './fx.js';
+import { createChainShow } from './chain-ui.js';
+import { Splash, SPRAY } from './splash.js';
 import roppongi from './districts/roppongi.js';
 import shinjuku from './districts/shinjuku.js';
 import bay from './districts/bay.js';
@@ -42,6 +46,9 @@ import { createRadio, CASUAL_RADIO, CASUAL_TUNES, keyOf } from './radio.js';
 import * as keys from './keys.js';
 import { createMiniRadio, LONG } from './miniradio.js';
 import { createRadioUI } from './radio-ui.js';
+import { rulesOpen } from './rules-ui.js';
+import { RACE } from './rules.js';
+import { hang } from './sway.js';
 import { Quality, apply as applyLevel, MODES } from './quality.js';
 import { createSpeedTest } from './speedtest.js';
 
@@ -80,6 +87,7 @@ const S = {
   ind: 0,
   pitch: 0,
   roll: 0,
+  heave: 0,
   look: 'pixel',
   camp: false,
   yaw: 0,
@@ -126,6 +134,7 @@ scene.matrixWorldAutoUpdate = true;
 const world = [],
   garage = {},
   fx = createFx(scene),
+  splash = new Splash({ scene, fx, round: pipe.round }), // puddles, campaign only (js/puddles.js)
   quality = new Quality({ start: matchMedia('(hover: none)').matches ? 1 : 0 });
 const setLevel = () => {
   applyLevel(pipe, quality.level);
@@ -163,7 +172,8 @@ function squadHero(kind, seat = kind ? 'suisei' : 'royale', bar = 0) {
   }
   if (kind == null) return;
   const h = useCar(seat, { paint: 0 }, {}),
-    o = ((garage.units ||= [])[kind] ||= types.squad()[kind].make()),
+    type = types.squad()[kind],
+    o = ((garage.units ||= [])[kind] ||= dress(type.make(), type)),
     own = new THREE.Group();
   for (const c of [...h.group.children]) if (c !== spray) own.add(c);
   o.group.position.set(0, 0, 0);
@@ -174,8 +184,9 @@ function squadHero(kind, seat = kind ? 'suisei' : 'royale', bar = 0) {
     o.bar.material.dispose();
     o.bar = null;
   }
-  if (bar) {
-    const [len, , off = 0] = HULL[types.squad()[kind].name];
+  if (bar && kind !== HEAVY) {
+    // the heavy unit has one of its own
+    const [len, , off = 0] = HULL[type.name];
     o.group.add((o.bar = ramBar(bar)));
     o.bar.position.z = -len / 2 - off - 0.03;
   }
@@ -244,7 +255,7 @@ function buildDistrict(i) {
       rand: rng(i * 77 + 5),
       addLight: (s, lat, y, o) => light(lights, path, s, lat, y, o),
     };
-  const rm = roadMaterial(def, path, def.cross || []);
+  const rm = roadMaterial(def, path, def.cross || [], ROADS[i].id);
   group.add(buildRoad(def, path, rm));
   buildTunnels(ctx);
   if (def.lamp) lampPosts(ctx, { from: TUN + (def.lamp.from ?? 16), to: path.len - TUN - (def.lamp.until ?? 8), ...def.lamp });
@@ -309,6 +320,7 @@ function* towerSteps() {
   yield;
   // its shaders are put together by the driver on the side: some time for that before anything is drawn with them
   pipe.r.setRenderTarget((warm.t ||= new THREE.WebGLRenderTarget(4, 4)));
+  pipe.heads.ready(w.group, scene, rig.cam);
   pipe.r.compile(w.group, rig.cam, scene);
   pipe.r.setRenderTarget(null);
   for (let i = 0; i < 40; i++) yield;
@@ -344,9 +356,11 @@ function tendTower() {
 const places = createWorlds({
   scene,
   world,
+  dress: (di, w, all) => camp.fuel.raise(di, w, all), // a petrol station out there
   warm: (w, o) => warm(w, o),
   compile(w) {
     pipe.r.setRenderTarget((warm.t ||= new THREE.WebGLRenderTarget(4, 4)));
+    pipe.heads.ready(w.group, scene, rig.cam);
     pipe.r.compile(w.group, rig.cam, scene);
     pipe.r.setRenderTarget(null);
   },
@@ -393,7 +407,7 @@ function enter(i, road = i === DOWN ? 'hibiya' : i === PASS ? 'pass' : i === GAR
 const best = [],
   ahead = new THREE.Vector3();
 /** A place with its own camera, lamps and floor, if we are in one */
-const indoors = () => (camp?.meet.on ? camp.meet : camp?.workshop.on ? camp.workshop : null);
+const indoors = () => (camp?.meet.on ? camp.meet : camp?.workshop.on ? camp.workshop : camp?.depot.on ? camp.depot : null);
 function pickLights() {
   if (indoors()) return indoors().lamps();
   // the nearest dozen lamps, fading in at the edge so none pops
@@ -401,9 +415,10 @@ function pickLights() {
   const c = rig.cam.position,
     L = D.lights,
     f = S.camp && Math.cos(S.yaw) < 0 ? -1 : 1,
-    here = camp?.ramps.on ? camp.ramps.ringS : S.s,
-    s0 = here - (f > 0 ? 60 : 190),
-    s1 = here + (f > 0 ? 190 : 60);
+    spur = S.camp && ROAD[S.road]?.far?.spur, // a side road: its lamps are counted where it leaves (js/turnoff.js)
+    here = camp?.ramps.on ? camp.ramps.ringS : spur ? camp.mainS : S.s,
+    s0 = here - (f > 0 && !spur ? 60 : 190),
+    s1 = here + (f > 0 || spur ? 190 : 60);
   best.length = 0;
   let a = 0,
     b = L.length;
@@ -413,7 +428,7 @@ function pickLights() {
   }
   for (; a < L.length && L[a].s < s1; a++) {
     const l = L[a],
-      q = Math.hypot(l.x - c.x, l.y - c.y, l.z - c.z) - l.r * 0.5 + clamp((-(l.s - here) * f - 4) * 2.75, 0, 22); // eased in, so no lamp is dropped at a stroke
+      q = Math.hypot(l.x - c.x, l.y - c.y, l.z - c.z) - l.r * 0.5 + (spur ? 0 : clamp((-(l.s - here) * f - 4) * 2.75, 0, 22)); // eased in, so no lamp is dropped at a stroke
     best.push([q, l]);
   }
   setLamps();
@@ -445,6 +460,7 @@ function pickAround() {
   setLamps();
 }
 function setLamps() {
+  if (S.camp) camp.fuel.lamps(best, rig.cam); // under the roofs of the petrol stations
   if (S.camp) camp.blackout.light(best, rig.cam); // street lamps without power, and headlamps in their place
   if (S.camp) camp.heli.light(best, rig.cam);
   const blue = S.camp && camp.police.lamp; // the nearest police car's roof bar
@@ -646,15 +662,17 @@ function drive(dt) {
 function poseHero(dt) {
   const p = D.path.at(S.s),
     g = hero.group,
-    bump = calm ? 0 : Math.sin(S.s * 1.7) * Math.sin(S.s * 0.43) * 0.006 * Math.min(1, S.v / 12);
-  g.position.set(p.x + Math.cos(p.a) * S.lat, p.y + bump, p.z + Math.sin(p.a) * S.lat);
+    bump = calm || S.camp ? 0 : Math.sin(S.s * 1.7) * Math.sin(S.s * 0.43) * 0.006 * Math.min(1, S.v / 12);
+  g.position.set(p.x + Math.cos(p.a) * S.lat, p.y + bump + (D.path.tilt ? D.path.tilt(S.s) * S.lat : 0), p.z + Math.sin(p.a) * S.lat);
+  const hung = S.camp ? hang(S.air) : 0; // the wheels hang down before they leave the road (js/sway.js)
   const yaw = S.camp ? S.yaw : Math.atan2(S.vl, Math.max(S.v, 3)) * 1.25;
   g.rotation.order = 'YXZ';
   g.rotation.set(0, -p.a - yaw, 0);
   lean(g, D.path, S.s, S.lat, yaw);
+  if (S.camp && S.kerb) g.position.y += S.kerb; // up on the pavement, in a hiding place (js/hideouts-world.js)
   if (S.camp && (S.air || S.nose)) {
     // on the ramp of a raised bridge, or past the end of it (js/leap.js)
-    g.position.y += S.air;
+    g.position.y += S.air - hung;
     g.rotateX(S.nose);
   }
   if (hero.shade) {
@@ -663,6 +681,7 @@ function poseHero(dt) {
   }
   U.uTilt.value = D.path.slope(S.s) * Math.cos(yaw);
   g.userData.roll = S.roll;
+  g.userData.pitch = S.pitch;
   hero.update({
     dt,
     t: S.t,
@@ -672,10 +691,12 @@ function poseHero(dt) {
     steer: S.steer,
     brake: S.brake,
     indicator: S.sig ? Math.sign(S.sig) : Math.abs(S.ind) > 0.25 ? Math.sign(S.ind) : 0,
-    lights: (S.run || S.show) && !camp?.workshop.on && !(S.camp && !camp.blackout.lamps), // off in the shop, so pop-up lamps are down
+    lights: (S.run || S.show) && !camp?.workshop.on && !camp?.depot.on && !(S.camp && !camp.blackout.lamps), // off in the shop, so pop-up lamps are down
     rain: S.rain,
     pitch: S.pitch,
     roll: S.roll,
+    heave: S.camp ? S.heave + hung : 0,
+    beam: S.camp ? S.pitch : 0,
     cam: rig.id,
     clock: `${Math.floor(S.clock / 60) % 5}:${String(Math.floor(S.clock) % 60).padStart(2, '0')}`,
     freq: S.camp ? radio.now().freq : Music.TRACKS[P.track].freq,
@@ -689,14 +710,26 @@ function poseHero(dt) {
     pose.siren = (camp.job?.bar || 0) * (S.run ? 1 : 0);
     pose.pitch = S.pitch;
     pose.roll = S.roll;
+    pose.heave = S.heave + hung;
     unit.o.update(pose);
   }
   if (S.camp) camp.replay.pose(g); // records, or poses from the film
   g.updateMatrixWorld(true);
-  U.uHead.value.set(0, 0.62, Math.max(-2.3, hero.specs?.head?.[0][2] ?? -2.3)).applyMatrix4(g.matrixWorld);
-  U.uHeadDir.value.set(0, -0.035, -1).transformDirection(g.matrixWorld);
+  if (S.camp) {
+    camp.dents.frame(dt);
+    camp.sway.frame(dt);
+    camp.feel.frame(dt); // hot brakes, js/real-ui.js
+  } else if (camp) {
+    camp.dents.clear();
+    camp.sway.clear();
+    camp.feel.clear();
+  }
+  const lampZ = Math.max(-2.3, hero.specs?.head?.[0][2] ?? -2.3),
+    nose = S.camp ? S.pitch : 0; // the beams go up and down with it
+  U.uHead.value.set(0, 0.62 - (S.camp ? nose * lampZ - S.heave : 0), lampZ).applyMatrix4(g.matrixWorld);
+  U.uHeadDir.value.set(0, -0.035 + nose, -1).transformDirection(g.matrixWorld);
   const h = !(S.run || S.show) || (S.camp && !camp.blackout.lamps) ? 0 : S.flash > 0 && ((S.flash * 8) | 0) % 2 ? 9 : 2.6; // two quick flashes of high beam
-  const eye = S.camp ? h * (1 + 2.6 * camp.blackout.dark) : h; // without street lamps the eye opens up
+  const eye = S.camp ? h * (1 + 2.6 * camp.blackout.dark) * (S.run && camp.harm.dark ? 0.3 : 1) : h; // without street lamps the eye opens up
   U.uHeadCol.value.set(eye, eye * 0.86, eye * 0.62);
 }
 
@@ -706,13 +739,17 @@ function poseHero(dt) {
 const mirrored = () =>
   S.di === GARAGE
     ? 1 - clamp((S.s - 9) / 14, 0, 1)
-    : ROAD[S.road]?.ramp
-      ? 1 - clamp(Math.abs(D.path.y(S.s)) / 0.5, 0, 1)
-      : D.mirror
-        ? D.mirror(S.s)
-        : D.path.hs
-          ? 1 - clamp((S.s - 158) / 24, 0, 1)
-          : 1;
+    : ROAD[S.road]?.far?.spur
+      ? 0
+      : ROAD[S.road]?.ramp
+        ? 1 - clamp(Math.abs(D.path.y(S.s)) / 0.5, 0, 1)
+        : D.mirror
+          ? D.mirror(S.s)
+          : S.di === DOWN
+            ? clamp(1 + D.path.y(S.s) / 0.8, 0, 1) // the road's own shader takes it away where it climbs
+            : D.path.hs
+              ? 1 - clamp((S.s - 158) / 24, 0, 1)
+              : 1;
 const tmpV = new THREE.Vector3(),
   info = {},
   roads = [];
@@ -780,9 +817,14 @@ function frame(dt, full) {
     unit.o.group.visible = !unit.own.visible;
   }
   rain.visible = S.rain > 0.02;
+  camp?.fuel.shelter(SHED, cam);
   spray.visible = (rain.visible && !rig.inside()) || (rain.visible && rig.id === 'wheel');
   spray.material.uniforms.uSpeed.value = S.v;
+  if (S.camp) splash.begin(dt, camp, SPRAY[pipe.level] ?? 1);
   if (S.camp && camp.mode !== 'show') camp.replay.on ? camp.replay.fx(dt) : fxCar(dt);
+  if (S.camp)
+    camp.chain.frame(dt, hero.group.matrixWorld, !menu.isOpen && !camp.replay.on && (camp.mode === 'roam' || camp.mode === 'run'));
+  if (S.camp) splash.frame(dt, rig, hero);
   fx.update(dt, cam, S.t);
   rain.material.uniforms.uVel.value.copy(V3(0, 0, -S.v).transformDirection(hero.group.matrixWorld)).multiplyScalar(S.photo ? 0 : S.v);
   info.s = S.s;
@@ -800,7 +842,9 @@ function frame(dt, full) {
           mesh: hero.mirror,
           setup: m => {
             m.position.copy(V3(0, 1.12, 2.0).applyMatrix4(hero.group.matrixWorld));
-            m.lookAt(V3(0, 0.95, 30).applyMatrix4(hero.group.matrixWorld));
+            // it goes with the cabin, gently
+            m.lookAt(V3(0, S.camp ? 0.95 - 13 * S.pitch : 0.95, 30).applyMatrix4(hero.group.matrixWorld));
+            if (S.camp) m.rotateZ(-0.45 * S.roll);
           },
         }
       : null;
@@ -820,12 +864,13 @@ function frame(dt, full) {
     fade: S.fade,
     flare: S.camp ? 1.9 : 0.55,
     rush: S.camp && !S.photo ? S.rush * (['cockpit', 'wheel'].includes(rig.id) ? 0.3 : 1) : 0,
-    wetLens: rig.id === 'hood' || rig.id === 'bumper' ? S.rain * (1 - S.tun) : 0,
+    wetLens: rig.id === 'hood' || rig.id === 'bumper' ? Math.max(S.rain * (1 - S.tun), S.camp ? splash.lens : 0) : 0,
     expo: 1,
     back,
     full,
     campaign: S.camp,
     mirror: mirrored(),
+    own: hero.group,
   });
 }
 
@@ -837,6 +882,7 @@ function start() {
   S.cruise = calm ? 12 : 20;
   document.body.classList.add('driving');
   vol();
+  P.hush(false); // the start screen may have had the player's own music on
   P.start();
 }
 const toast = s => {
@@ -875,6 +921,7 @@ const doRain = () => {
     save();
   };
 const tune = d => {
+    if (S.camp && !P.on) play(); // first: a tune put on while the music is off stays silent
     if (S.camp || CASUAL_RADIO) radio.station(d);
     else P.tune(((P.track < CASUAL_TUNES ? P.track : 0) + d + CASUAL_TUNES) % CASUAL_TUNES);
     if (!P.on) {
@@ -882,7 +929,7 @@ const tune = d => {
       P.start();
     }
   },
-  play = () => (P.on ? P.stop() : (vol(), P.start()));
+  play = () => (P.on ? P.stop() : (vol(), S.camp && radio.state.own ? radio.own(false) : P.start()));
 const photo = on => {
   S.photo = on;
   document.body.classList.toggle('photo', on);
@@ -952,6 +999,9 @@ function fxCar(dt) {
     unlit: !camp.blackout.lamps,
     player: true,
     tint: camp.slideboost.tint, // the step a slide has stored, js/slideboost.js
+    trail: camp.chain?.trail, // the colour of the skill chain, js/chain-ui.js
+    four: camp.feel.four, // each wheel by itself, with real handling
+    embers: camp.feel.hot,
   });
   fx.car('me', fxs, dt);
 }
@@ -962,6 +1012,7 @@ function makeCampaign(saved) {
       S,
       U,
       rig,
+      seat: () => setCam(CAMS.findIndex(c => c.id === 'cockpit')),
       held,
       thumbs,
       traffic,
@@ -989,8 +1040,11 @@ function makeCampaign(saved) {
       squadHero,
       buildCar,
       squad: () => types.squad(),
+      renderer: () => pipe.r,
+      haulers: () => types.night(),
       setLayer,
       hero: () => hero,
+      badge: () => unit?.o, // the police car worn over it
       /** A screen of the menu, with the keys let go */
       screen: (name, arg) => {
         for (const k in held) held[k] = false;
@@ -1020,6 +1074,18 @@ function makeCampaign(saved) {
       flush: () => saves.flush(),
       slipCard: id => menu.slipCard(id),
       lesson: () => lessons?.running >= 0,
+      towed: o => {
+        for (const k in held) held[k] = false;
+        const p = o.shop;
+        fade(() => {
+          camp.towing = false;
+          camp.stop = p;
+          camp.put(p.di, p.s, p.far ? -2.1 : -5.4, 0, p.road);
+          camp.unstow(camp.career.state.current);
+          showroom('garage');
+          menu.open('towed', o);
+        });
+      },
       pulled: o => {
         for (const k in held) held[k] = false;
         menu.open('pulled', o);
@@ -1069,6 +1135,7 @@ function makeCampaign(saved) {
     },
     saved,
   );
+  camp.splash = splash; // the water that wheels throw (js/splash.js)
   const resume = then => {
     menu.close();
     if (camp.mode === 'show' || camp.mode === 'done')
@@ -1090,6 +1157,7 @@ function makeCampaign(saved) {
   };
   camp.police.gentle = calm;
   camp.police.on = S.police0 !== false;
+  camp.chain = createChainShow({ camp, scene, stage, sfx: (n, v) => P.sfx?.(n, v) }); // the skill chain on the road
   menu = createMenu($('menus'), {
     career: camp.career,
     lists: { CARS, PAINTS, WHEELS, WINGS, GLOWS },
@@ -1097,6 +1165,8 @@ function makeCampaign(saved) {
     actions: {
       covered: () => radioUI.isOpen, // the radio panel counts as a menu
       school: () => camp.school,
+      house: () => camp.house,
+      blind: () => camp.house.blind,
       jumped: () => camp.jump.on,
       listen: () => camp.legend.call(),
       written: () => camp.written(),
@@ -1122,6 +1192,7 @@ function makeCampaign(saved) {
         }),
       saveNow: () => camp.save(),
       cupOn: () => (camp.cup.on ? { live: camp.cup.live } : null),
+      cupHarm: () => camp.damageMode === 'full', // does damage stay on the car of a cup?
       cupBusy: () => (camp.slips.on ? 'Finish the pink slip race first' : camp.battle.on ? 'Finish the battle first' : null),
       cupRound: () =>
         !camp.slips.on &&
@@ -1159,14 +1230,26 @@ function makeCampaign(saved) {
         else fade(out); // the night comes back unseen
       },
       focus: (what, level) => camp.workshop.focus(what, level),
+      /** The police garage (js/depot.js): gone into the first time its screen is drawn, then told what to show */
+      depot: o => {
+        if (menu.screen !== 'force') return;
+        if (camp.mode !== 'show' || camp.showing !== 'police') showroom('police');
+        camp.depot.show(o);
+      },
+      depotPhoto: key => camp.depot.photo(key),
       paintKit: () => ({ THREE, hero: () => hero, camera: rig.cam, canvas: $('view') }),
       preview: (id, look, parts) => {
         if (camp.mode !== 'show') {
-          if (!['garage', 'dealer', 'tune', 'look', 'gauges', 'gps', 'setup', 'mods', 'livery', 'legends', 'dyno'].includes(menu.screen))
+          if (
+            !['garage', 'dealer', 'tune', 'look', 'gauges', 'gps', 'setup', 'mods', 'livery', 'legends', 'dyno', 'mechanic'].includes(
+              menu.screen,
+            )
+          )
             return;
           if (menu.screen === 'setup' && (camp.mode !== 'roam' || camp.battle.on)) return; // a setup may be changed in the middle of a race
           showroom(menu.screen);
-        } else if (menu.screen === 'dealer' ? camp.showing !== 'dealer' : camp.showing === 'dealer') showroom(menu.screen);
+        } else if (menu.screen === 'dealer' ? camp.showing !== 'dealer' : camp.showing !== 'garage') showroom(menu.screen);
+        camp.unstow(id); // each car with its own dents, and without what has just been repaired
         useCar(id, look || camp.career.state.cars[id]?.look || {}, camp.career.worn(id, parts || camp.career.state.cars[id]?.parts));
       },
       previewEnd: () => {
@@ -1229,29 +1312,43 @@ function settings() {
       e.append(...c);
       return e;
     },
-    gear = mk('button', { type: 'button', className: 'cm-btn' }),
-    law = mk('button', { type: 'button', className: 'cm-btn' }),
+    // how hard it is and what that pays, gears, slide boost and police with it: js/rules-ui.js
+    house = mk('button', {
+      type: 'button',
+      className: 'cm-btn cm-primary',
+      onclick: () => {
+        rulesOpen();
+        menu.go('rules');
+      },
+    }),
     wipe = mk('button', { type: 'button', className: 'cm-btn', textContent: 'Start the campaign over' }),
     band = mk('button', { type: 'button', className: 'cm-btn' }),
+    dare = mk('button', { type: 'button', className: 'cm-btn' }),
     shot = mk('button', { type: 'button', className: 'cm-btn' }),
     seen = mk('button', { type: 'button', className: 'cm-btn' }),
     scan = mk('button', { type: 'button', className: 'cm-btn' });
+  const sayHouse = () => (house.textContent = `House rules: pay rate ${camp.house.rate(RACE)}%`);
+  house.dataset.k = 'rules';
+  sayHouse();
+  addEventListener('rules-changed', () => {
+    sayHouse();
+    save(); // the police switch is kept with these settings
+  });
   const say = () => {
     const td = camp.takedown;
     scan.textContent = camp.chase.radio ? 'Police radio: on' : 'Police radio: off';
+    dare.textContent = camp.dares.on ? 'Dares: on' : 'Dares: off';
     seen.textContent = camp.career.state.legend?.show ? 'Show sounds: on' : 'Show sounds: off';
     shot.textContent = 'Takedown slow shot: ' + (td.calm ? 'off, reduced motion' : td.shots ? 'on' : 'off');
     band.textContent = radio.state.follow ? 'Music follows your driving: on' : 'Music follows your driving: off';
-    gear.textContent = camp.manual ? `Gears: manual, ${keys.nameOf('down')} and ${keys.nameOf('up')}` : 'Gears: automatic';
-    law.textContent = camp.police.on ? 'Police: on' : 'Police: off';
   };
   say();
-  gear.onclick = () => {
-    camp.manual = !camp.manual;
-    say();
-  };
   band.onclick = () => {
     radio.set('follow', !radio.state.follow);
+    say();
+  };
+  dare.onclick = () => {
+    camp.dares.set(!camp.dares.on);
     say();
   };
   shot.onclick = () => {
@@ -1270,11 +1367,6 @@ function settings() {
     camp.chase.set(!camp.chase.radio);
     say();
   };
-  law.onclick = () => {
-    camp.police.on = !camp.police.on;
-    save();
-    say();
-  };
   let sure = 0;
   wipe.onclick = () => {
     if (!sure) {
@@ -1288,6 +1380,7 @@ function settings() {
     }
     sure = 0;
     camp.career.replace();
+    camp.harmed = null; // another save, another car's damage
     clearGhosts();
     saves.put(camp.career.state);
     menu.gps.clear();
@@ -1320,6 +1413,8 @@ function settings() {
     );
   };
   facts();
+  const harms = mk('button', { type: 'button', className: 'cm-btn', textContent: 'Damage display', onclick: () => menu.go('damage') });
+  harms.dataset.k = 'damage';
   // a phone has no keys to change
   const keyb = mk('button', { type: 'button', className: 'cm-btn', textContent: 'Keys', onclick: () => menu.go('keys') });
   keyb.dataset.k = 'keys';
@@ -1344,11 +1439,15 @@ function settings() {
     saySeason = () => {
       const s = camp.seasons,
         now = s.now ? SEASONS[s.now].name.toLowerCase() : '';
-      season.textContent = s.choice ? 'Season: always ' + s.choice : 'Season: by the date' + (now && `, ${now} now`);
+      season.textContent =
+        s.choice && s.choice !== 'date'
+          ? 'Season: always ' + s.choice
+          : `Season: ${s.choice ? 'by the date' : 'changing'}` + (now && `, ${now} now`);
     };
   season.onclick = () => {
     const s = camp.seasons;
-    s.choice = SEASON_ORDER[SEASON_ORDER.indexOf(s.choice) + 1] || null;
+    const all = [null, 'date', ...SEASON_ORDER];
+    s.choice = all[(all.indexOf(s.choice) + 1) % all.length];
     camp.save();
     saySeason();
   };
@@ -1359,18 +1458,6 @@ function settings() {
     sayNights();
   };
   sayNights();
-  const boost = mk('button', { type: 'button', className: 'cm-btn' }),
-    sayBoost = () => (boost.textContent = 'Slide boost: ' + (camp.slideboost.on ? 'on' : 'off'));
-  boost.dataset.k = 'slideboost';
-  boost.onclick = () => {
-    camp.slideboost.choose(!camp.slideboost.on);
-    sayBoost();
-  };
-  sayBoost();
-  const boostNote = mk('p', {
-    className: 'cm-note',
-    textContent: 'Hold a slide, then straighten up for a short push. Mint, amber, pink smoke: small, medium, large.',
-  });
   const qual = mk('button', { type: 'button', className: 'cm-btn', onclick: nextQuality }),
     saver = mk('button', { type: 'button', className: 'cm-btn', onclick: flipSaver }),
     sayBoth = () => {
@@ -1379,23 +1466,31 @@ function settings() {
     };
   addEventListener('quality-changed', sayBoth);
   sayBoth();
+  const heads = mk('button', { type: 'button', className: 'cm-btn' }),
+    sayHeads = () => (heads.textContent = 'Headlamp shadows: ' + (pipe.heads.on ? 'on' : 'off'));
+  heads.dataset.k = 'heads';
+  heads.onclick = () => {
+    pipe.heads.set(!pipe.heads.on);
+    sayHeads();
+  };
+  sayHeads();
   addEventListener('radio-closed', say); // the panel has the same switch
   el.replaceChildren(
+    house,
     ...thumbs.rows(mk),
     how,
     keyb,
+    harms,
     acc,
     fps,
     qual,
     saver,
-    gear,
-    law,
+    heads,
     scan,
     nights,
     season,
+    dare,
     band,
-    boost,
-    boostNote,
     shot,
     seen,
     dl,
@@ -1411,8 +1506,10 @@ const SHOW = {
 function showroom(kind) {
   const at = camp.stop?.road && camp.stop.kind === kind ? camp.stop : null, // stopped at a shop downtown
     p = at ? { di: at.di, road: at.road, s: at.s, lat: -5.4 } : SHOW[kind] || SHOW.garage;
-  camp.showing = kind === 'dealer' ? kind : 'garage';
+  camp.showing = kind === 'dealer' || kind === 'police' ? kind : 'garage';
   spareCars = 3;
+  if (camp.mode === 'roam') camp.stow();
+  else camp.harmed = null; // what an event did stays there
   if (camp.mode === 'roam') camp.ret = { di: S.di, road: S.road, s: S.s, lat: camp.body.lat, psi: at ? camp.body.psi : 0 };
   camp.clearRivals();
   camp.ev = null;
@@ -1421,18 +1518,20 @@ function showroom(kind) {
   camp.nights.sync(); // tonight's sky goes before the workshop puts up its own
   fx.clearMarkers();
   camp.workshop.leave();
+  camp.depot.leave();
   if (camp.showing === 'garage') camp.workshop.enter();
+  else if (camp.showing === 'police') camp.depot.enter();
   else {
     camp.put(p.di, p.s, p.lat, 0, p.road);
     if (at) camp.clearTraffic(60);
   }
-  document.body.classList.toggle('inshop', camp.workshop.on);
+  document.body.classList.toggle('inshop', camp.workshop.on || camp.depot.on);
   S.wantRain = false;
   if (camp.camWas == null) camp.camWas = rig.i;
   rig.set(CAMS.findIndex(c => c.id === 'orbit'));
   rig.drag.x = 1.5;
   rig.drag.zoom = 1.08;
-  if (at && !camp.workshop.on) Object.assign(rig.drag, { x: 0.95, t: 8 }); // side on, the shop behind the car, before it turns
+  if (at && !camp.workshop.on && !camp.depot.on) Object.assign(rig.drag, { x: 0.95, t: 8 }); // side on, the shop behind the car, before it turns
   rig.shift = innerWidth > 760 ? -0.38 : 0;
   rig.lift = innerWidth > 760 ? 0 : -0.56;
   if (innerWidth <= 760) rig.drag.zoom = 1.5;
@@ -1442,6 +1541,7 @@ const leaveShow = () => {
   spareCars = 0;
   camp.meet.leave();
   camp.workshop.leave();
+  camp.depot.leave();
   document.body.classList.remove('inshop');
   rig.shift = rig.lift = 0;
   if (camp.camWas != null) {
@@ -1496,7 +1596,10 @@ const painted = () =>
 /** Take the stored copy if it is newer than this browser's */
 async function syncSave() {
   const s = await saves.best();
-  if (s && s !== saves.local && !S.run) camp.career.replace(s);
+  if (s && s !== saves.local && !S.run) {
+    camp.career.replace(s);
+    camp.harmed = null;
+  }
   await account?.ready(); // the repository, if the owner set one up (js/sync.js)
 }
 const showFps = on => {
@@ -1528,7 +1631,7 @@ function speedBlocked() {
   if (camp.slips.on) return 'Finish the pink slip race first.';
   if (camp.cup.on) return 'Finish the round first.';
   if (camp.meet.on) return 'Leave the car meet first.';
-  if (camp.workshop.on) return 'Leave the workshop first.';
+  if (camp.workshop.on || camp.depot.on) return 'Leave the garage first.';
   if (camp.mode === 'show') return 'Leave the shop first.';
   if (camp.battle.on) return 'Finish the battle first.';
   if (camp.mode !== 'roam') return 'Finish the event first.';
@@ -1595,12 +1698,20 @@ const speed = createSpeedTest({
     for (const k in held) held[k] = false;
     rig.back = false;
     P.engine?.({ on: false });
+    P.wreck?.(0, { on: false });
+    P.wreck?.(1, { on: false });
+    P.real?.({ on: false });
+    P.pump?.({ on: false, hush: true });
     P.skid?.(0);
   },
 });
 /** Everything only the campaign drives through. say(k, words): how far it is, 0 to 1 */
 async function buildCampaign(say = () => {}) {
   if (world[PASS]) return;
+  // the ring's road with puddles, put together now and not at the first metre; casual mode and the start screen have none
+  splash.live(true);
+  for (const w of world.slice(0, 3)) if (w) warm(w);
+  splash.live(S.camp);
   const steps = [
     ['Opening downtown', () => warm(buildGrid())],
     ['Climbing the pass', () => warm(buildMountain())],
@@ -1612,12 +1723,31 @@ async function buildCampaign(say = () => {}) {
   }
   say(2 / 3, 'Joining the roads');
   await tick();
+  camp.fuel.prepare(); // the petrol stations: before the slip roads, which cut the same meshes
   for (const w of camp.ramps.prepare()) {
     warm(w);
     await tick();
   }
   places.prime();
   lighten();
+  {
+    // the shader of a damaged police car, put together now and not in the first crash (js/dents.js)
+    const o = types.squad()[0].make();
+    const d = camp.dents.ready(o);
+    d.loose({ front: 0.6, rear: 0.6 }, true, 0, 0, 0, 0); // and what is behind a bumper
+    pipe.r.setRenderTarget((warm.t ||= new THREE.WebGLRenderTarget(4, 4)));
+    pipe.r.compile(o.group, rig.cam, scene);
+    pipe.r.setRenderTarget(null);
+    d.pieces.forEach(p => p.close());
+  }
+  // the ring and the cars once more, with the headlamps' shadows (casual mode keeps its own shaders)
+  pipe.r.setRenderTarget(warm.t);
+  for (const w of world.slice(0, DOWN)) if (w) pipe.heads.ready(w.group, scene, rig.cam);
+  for (const o of [hero, ...traffic.map(t => t.o)]) pipe.heads.ready(o.group, scene, rig.cam);
+  pipe.r.setRenderTarget(null);
+  say(5 / 6, 'Hanging up the lanterns');
+  await tick();
+  camp.hideouts.prepare();
   forks?.show(null); // the start screen and casual mode never show them
 }
 async function startCampaign() {
@@ -1688,7 +1818,7 @@ function leaveMode() {
   gauges.off();
   guide.off();
   S.run = false;
-  S.v = S.cruise = S.vl = S.pitch = S.roll = S.rush = 0;
+  S.v = S.cruise = S.vl = S.pitch = S.roll = S.heave = S.rush = 0;
   S.lane = null;
   if (P.on) P.stop();
   mini.hide(true);
@@ -1714,6 +1844,7 @@ function loadSave(o) {
   const on = S.camp;
   if (on) leaveMode();
   camp.career.replace(o);
+  camp.harmed = null;
   camp.slips.replaced();
   camp.cup.replaced();
   saves.put(camp.career.state);
@@ -1785,14 +1916,14 @@ function ui(now) {
     x.style.setProperty('--p', i === S.di ? pr : 0);
     x.setAttribute('aria-current', i === S.di);
   });
-  const key = [S.di, S.road, tun, P.track, P.on, S.wantRain, S.paint, S.look, S.photo, S.camp].join();
+  const key = [S.di, S.road, tun, P.track, P.on, P.quiet, S.wantRain, S.paint, S.look, S.photo, S.camp].join();
   if (key === ui.k) return;
   ui.k = key;
   const here = S.di >= DOWN ? ROAD[S.road] : null;
   $('place').textContent = tun ? 'トンネル' : here ? here.jp : D.def.jp;
   $('street').textContent = tun ? 'Tunnel' : here ? here.name : D.def.road;
-  $('tune').textContent = tr.title;
-  $('tunejp').textContent = `FM ${S.camp ? radio.now().freq : tr.freq}  ${tr.jp}`;
+  $('tune').textContent = P.quiet ? 'My own music' : tr.title;
+  $('tunejp').textContent = P.quiet ? 'AUX  外部入力' : `FM ${S.camp ? radio.now().freq : tr.freq}  ${tr.jp}`;
   $('play').classList.toggle('on', P.on);
   $('play').setAttribute('aria-label', P.on ? 'Pause music' : 'Play music');
   $('rain').setAttribute('aria-pressed', S.wantRain);
@@ -1814,6 +1945,7 @@ try {
 } catch {} // no storage in this frame
 const radio = createRadio({ P, tracks: Music.TRACKS, store: stored });
 P.tracks = Music.TRACKS;
+P.hush(radio.state.own);
 P.turn = n => radio.turn(n);
 const radioUI = createRadioUI(document.body, {
   radio,
@@ -1853,8 +1985,8 @@ const laptop = matchMedia('(hover: hover)'),
     P,
     run: {
       song: d => {
-        radio.skip(d);
         if (!P.on) play();
+        radio.skip(d);
       },
       play: () => play(),
       open: () => openRadio(),
@@ -1866,8 +1998,8 @@ const radioKey = (e, k) => {
   const song = keyOf(e);
   if (song) {
     if (e.repeat) return true;
+    if (!P.on) play(); // before the song, as in tune()
     radio.skip(song === 'next' ? 1 : -1);
-    if (!P.on) play();
     mini.show(undefined, song);
   } else if (k === 'play' || k === 'stationNext' || k === 'stationPrev') {
     if (e.repeat) return true;
@@ -2183,9 +2315,10 @@ function loop(now) {
       turbo: b.boost * b.spec.turbo,
       nitro: b.burning,
       inside: rig.id === 'cockpit' ? 1 : 0,
-      on: live && !S.photo,
+      on: live && !S.photo && !camp.harm.out, // a wreck has no engine
       shift: b.shifted,
       room: camp.legend.room(camp.inp.gas),
+      rough: camp.dents.rough,
       ...(menu.revs && !S.photo ? { ...menu.revs, load: 1, turbo: 0, nitro: false, shift: false, on: true } : null), // on the dyno
     });
     if (camp.jump.lent || camp.tdrive.on || camp.school.on)
@@ -2194,6 +2327,10 @@ function loop(now) {
     if (b.shifted > 0 && live) P.sfx?.(b.spec.turbo > 0.3 ? 'blowoff' : 'shift', 0.7);
     camp.police.sound(live && !S.photo);
     camp.legend.sound(live && !S.photo);
+    camp.dents.sound(live && !S.photo);
+    splash.sound(live && !S.photo, P, rig.id === 'cockpit' ? 1 : 0);
+    camp.feel.sound(live && !S.photo);
+    camp.fuel.sound(live && !S.photo);
     camp.heli.sound(live && !S.photo);
     P.skid?.(live && !S.photo ? clamp((b.slip - 0.22) * 1.2 + b.lock * 0.5, 0, 1) * clamp(b.speed / 10, 0, 1) : 0, S.rain);
   }
@@ -2221,6 +2358,7 @@ const whose = () => {
 // the start screen opens into the campaign under its flash
 addEventListener('intro-go', () => {
   vol();
+  P.hush(radio.state.own);
   P.start(); // in the press itself, or a phone keeps it silent
 });
 addEventListener('intro-cut', startCampaign);
@@ -2229,7 +2367,7 @@ async function boot(data) {
   bar(0.1, 'Warming up');
   await tick();
   const jp =
-    '狭緊肩覆両関隊疾方頭懸配両延伸害被額以問失応援至解右近仮別変字許開区布庁濠試壁楼蜃築伊土帰清献米鬼説改造魔仏双怨樽睨突竹糸翼般莱蓬貝輝輪鉄鉢鼠並吹杏舞冬由爺遠面封鎖独記録教習、。〜ぁあぃいぅうぇえぉおかがきぎくぐけげこごさざしじすずせぜそぞただちぢっつづてでとどなにぬねのはばぱひびぴふぶぷへべぺほぼぽまみむめもゃやゅゆょよらりるれろゎわゐゑをんァアィイゥウェエォオカガキギクグケゲコゴサザシジスズセゼソゾタダチヂッツヅテデトドナニヌネノハバパヒビピフブプヘベペホボポマミムメモャヤュユョヨラリルレロヮワヰヱヲンヴヵヶヷヸヹヺ・ー一丁三下不丑中串丸丹主乃也乱予二五井交京人今会価倉倶健備先光入全八公六兵円冴冷処出分切列初制刺刻前劇力動勝北千午半南占印原取口古台司名呑周味咲品員哲唄唐喫営噌四回団囲図国園地堂場塔塗塩士声売夏多夜夢大天太夫央奏奴姫子安定宝室宮宵宿寄富対寿将小局居屋山岸島川工差巳市席帯常平底店度座庫康彗影後心必急恋想意慎戸所手打拍揚摩放整文料新旅日明星映春時曜曲書替最月有朝木本杯東板枝校根桃桜棋森業極楽横樺橋橘機檬檸次歌歓止正武歩歯水永求汐江池決河油泉注洋浜浦海深渋港湘湯湾満源溜滑滞演漬潮瀬灯炉炒点烏焼煎煙煮熟熱燗牡物特状猫玉王珀珈珠理琥琲環生産田男町画番白百盛盤目直看真石碁確社祭禁福秀科穴空立端第筏管篠紅純紫絵絹緑線練美羽老職肉肌胃腐腸舗舟航船色芝花苑英茜茶荒荘華落葉蔵薇薔薫薬藤蘭虫蛸行街衛衣装西見覧観計記設話謡谷豆負貨販貸賊質赤走足路身車転輸辛辰込迎送逆通速運道邪部都酒醤野金鉛銀錨録長門閉間闘陸階際雀雨雪雫雲電青非靴鞄音風飛食飯餃館首馬駅駐高魚鮑鮨鮪鯛鰹鳥麦麺麻黒龍－２４万亭保免具内凪化卓合呉命和器型堀夕外婦家屑属岩嵐嶺帆年広廊弦徒御房技数斗昭晴服末村松柳栗比気汽波流火焙無版留発發神秋税筆粧紳絶翠自菓葵藍虎虹衆術譜貴賞超遊銘限雅霧露靖響須飲飾香鳳鳴鶏鶴巻政磁勤断早稽終角賃連蛍測橙始過給圧警告追加照号商噂師律暁材架洗艇調資騒豪上彩林緒袋軽集検証鷹稲妻付受性能省代沈沢濡起久九事仕住囮圭坂尾峰帳旧昔智桟渡礼筒簿署翔者若誠護郎振総停令跡察峠隧登遥麓幅減少標展望了段折体像基利敗傍溝灰燃用競箱裏伝再守戦言愛信跳躍建旋渦螺同岡巡斉査消紛締闇戻曙十崎机窓境奈季零雷格規載弁当炎燕陽鼓写哀愁激眠迷招頁澪履歴乗換誰颯恩扉スタンプ帳始賞金旅速撮一着勝大将制覇計時直線滑り舞弧華双連街豆腐辻道乗三夜峠月下り峰溝匠更逃影番客闇終電人競集酒頼文賭車二台全蔵整極彩収拾蒐宝遠暁秘密音鏡鬼明超済粁勲向易貿忘群様';
+    '鍛防系駆継芯丈厚屈甲皮臓裸返頑骨災厳埠拭挑暖敵実助衝撃故障漏大破案交通街運転極破却操舵晶液示掟相損傷参奇役欅玄表修容竜脇蒼途鍵雑題鹸圏埼昇梨楔療診降院監補視元七殻氷漁磯腰製越辺便好扱読垣置待異候息浅頂共凍射強景浴温的結渓湖畔縦貯踏奥期髪女梅城屯積草狭緊左俊来椎畑里方頭懸配両延伸害被額以問失応援至解右近仮別変字許開区布庁濠試壁楼蜃築伊土帰清献米鬼説改造魔仏双怨樽睨突竹糸翼般莱蓬貝輝輪鉄鉢鼠並吹杏舞冬由爺遠面封鎖独記録教習我雄式、。〜ぁあぃいぅうぇえぉおかがきぎくぐけげこごさざしじすずせぜそぞただちぢっつづてでとどなにぬねのはばぱひびぴふぶぷへべぺほぼぽまみむめもゃやゅゆょよらりるれろゎわゐゑをんァアィイゥウェエォオカガキギクグケゲコゴサザシジスズセゼソゾタダチヂッツヅテデトドナニヌネノハバパヒビピフブプヘベペホボポマミムメモャヤュユョヨラリルレロヮワヰヱヲンヴヵヶヷヸヹヺ・ー一丁三下不丑中串丸丹主乃也乱予二五井交京人今会価倉倶健備先光入全八公六兵円冴冷処出分切列初制刺刻前劇力動勝北千午半南占印原取口古台司名呑周味咲品員哲唄唐喫営噌四回団囲図国園地堂場塔塗塩士声売夏多夜夢大天太夫央奏奴姫子安定宝室宮宵宿寄富対寿将小局居屋山岸島川工差巳市席帯常平底店度座庫康彗影後心必急恋想意慎戸所手打拍揚摩放整文料新旅日明星映春時曜曲書替最月有朝木本杯東板枝校根桃桜棋森業極楽横樺橋橘機檬檸次歌歓止正武歩歯水永求汐江池決河油泉注洋浜浦海深渋港湘湯湾満源溜滑滞演漬潮瀬灯炉炒点烏焼煎煙煮熟熱燗牡物特状猫玉王珀珈珠理琥琲環生産田男町画番白百盛盤目直看真石碁確社祭禁福秀科穴空立端第筏管篠紅純紫絵絹緑線練美羽老職肉肌胃腐腸舗舟航船色芝花苑英茜茶荒荘華落葉蔵薇薔薫薬藤蘭虫蛸行街衛衣装西見覧観計記設話謡谷豆負貨販貸賊質赤走足路身車転輸辛辰込迎送逆通速運道邪部都酒醤野金鉛銀錨録長門閉間闘陸階際雀雨雪雫雲電青非靴鞄音風飛食飯餃館首馬駅駐高魚鮑鮨鮪鯛鰹鳥麦麺麻黒龍－２４万亭保免具内凪化卓合呉命和器型堀夕外婦家屑属岩嵐嶺帆年広廊弦徒御房技数斗昭晴服末村松柳栗比気汽波流火焙無版留発發神秋税筆粧紳絶翠自菓葵藍虎虹衆術譜貴賞超遊銘限雅霧露靖響須飲飾香鳳鳴鶏鶴巻政磁勤断早稽終角賃連蛍測橙始過給圧警告追加照号商噂師律暁材架洗艇調資騒豪上彩林緒袋軽集検証鷹稲妻付受性能省代沈沢濡起久九事仕住囮圭坂尾峰帳旧昔智桟渡礼筒簿署翔者若誠護郎振総停令跡察峠隧登遥麓幅減少標展望了段折体像基利敗傍溝灰燃用競箱裏伝再守戦言愛信跳躍建旋渦螺同岡巡斉査消紛締闇戻曙十崎机窓境奈季零雷格規載弁当炎燕陽鼓写哀愁激眠迷招頁澪履歴乗換誰颯恩扉スタンプ帳始賞金旅速撮一着勝大将制覇計時直線滑り舞弧華双連街豆腐辻道乗三夜峠月下り峰溝匠更逃影番客闇終電人競集酒頼文賭車二台全蔵整極彩収拾蒐宝遠暁秘密音鏡鬼明超済粁勲向易貿忘群様紙肩重覆関隊疾抜幻側選希吾寺提世仲佃傘奉帽形扇染桐椿民涼燈甘甚笥箪節納肴舎芸蓮釜隅餅駄駒鰻専徐持救進投押蓄拠';
   try {
     await Promise.race([document.fonts.load('16px DotGothic16', jp), new Promise(r => setTimeout(r, 4000))]);
   } catch {}
@@ -2368,16 +2506,19 @@ function warm(w, one) {
     w.look?.(0, true);
     for (const o of w.group.children) o.visible = o === one;
   }
-  w.group.traverse(o => {
+  (one || w.group).traverse(o => {
     if (o.frustumCulled) {
       off.push(o);
       o.frustumCulled = false;
     }
   });
   hero.group.visible = false;
+  // for one piece nobody has to work out where everything else stands: it only has to get onto the card. The next frame does it anyway
+  scene.matrixWorldAutoUpdate = !one;
   (w.rms || [w.rm]).forEach(m => (m.uniforms.uRefl.value = null));
   pipe.r.setRenderTarget(t);
   pipe.r.render(scene, c);
+  scene.matrixWorldAutoUpdate = true;
   pipe.r.setRenderTarget(null);
   off.forEach(o => (o.frustumCulled = true));
   hero.group.visible = mine;
@@ -2385,7 +2526,7 @@ function warm(w, one) {
   world.forEach((x, i) => x && (x.group.visible = vis[i]));
 }
 
-/** Test hook: draw one still. {d: district 0-4, road (downtown), forks: show the signs, s, lat, cam: id, rain, kmh, dx, dy, zoom, traffic: [[ds, lat, dir, typeIndex]], t, steer, brake, look, car, fit: its look, parts} */
+/** Test hook: draw one still. {d: district 0-4, road (downtown), forks: show the signs, s, lat, cam: id, rain, kmh, dx, dy, zoom, traffic: [[ds, lat, dir, type index or name]], t, steer, brake, look, car, fit: its look, parts} */
 function shot(o = {}) {
   if (o.car || o.fit || o.parts) useCar(o.car || hero.id, o.fit || {}, o.parts);
   if (o.look) pipe.look = S.look = o.look;
@@ -2412,11 +2553,14 @@ function shot(o = {}) {
   S.steer = o.steer || 0;
   S.brake = o.brake || 0;
   S.vl = 0;
-  S.pitch = S.roll = 0;
+  S.pitch = o.pitch || 0;
+  S.roll = o.roll || 0;
+  S.heave = o.heave || 0;
   S.ind = o.ind || 0;
   if (o.paint != null) hero.setPaint((S.paint = o.paint));
   const L = D.path.len;
   S.tun = D.path.open ? 0 : Math.max(1 - clamp((S.s - TUN + 24) / 30, 0, 1), D.path.dead ? 0 : clamp((S.s - (L - TUN) + 6) / 30, 0, 1));
+  camp.mix.plain();
   traffic.forEach(t => {
     t.on = false;
     t.o.group.visible = false;
@@ -2429,7 +2573,8 @@ function shot(o = {}) {
       [60, LANES.theirs[1], -1],
     ]
   ).forEach(([ds, lat, dir, ty], i) => {
-    const t = ty == null ? traffic[i] : traffic.find(x => !x.on && x.ty === types[ty]) || traffic[i];
+    const t = ty == null || typeof ty === 'string' ? traffic[i] : traffic.find(x => !x.on && x.ty === types[ty]) || traffic[i];
+    if (typeof ty === 'string') (camp.mix.ready(), camp.mix.dress(t, ty)); // one of js/haulers.js by its name
     Object.assign(t, { on: true, s: S.s + ds, lat, dir, v: 15, own: 15, brake: 0 });
     t.o.group.visible = true;
   });
@@ -2463,6 +2608,7 @@ function shot(o = {}) {
       full: true,
       campaign: S.camp,
       mirror: mirrored(),
+      own: hero.group,
     });
   }
   return { url: $('view').toDataURL('image/png'), calls: pipe.calls, tris: pipe.tris, W: pipe.W, H: pipe.H, len: D.path.len };

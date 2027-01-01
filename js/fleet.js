@@ -711,6 +711,25 @@ const KIT = { clamp, lerp, Shell, patch, both, lathe, span, ribbon, pad, blob, l
   /** The shell and what hangs on it: one of this file's, or the car's own */
   specOf = id => SPEC[id] || ownOf(id)?.spec;
 const shellOf = id => once('shell ' + id, () => (id === 'royale' ? heroShell() : new Shell(specOf(id).shell)));
+/** A car from above, for the damage chart (js/damageplan.js): its outline, axles, glass and where the engine is. null: not one of these */
+export const planOf = id => {
+  id = findOf(id)?.model || id;
+  if (!recordOf(id)) return null;
+  const shape = shapeOf(id),
+    { ZF, ZR, W, axles, rc, bowF, bowR, g } = shellOf(shape),
+    c = shape === 'royale' ? {} : specOf(shape),
+    r = recordOf(id);
+  return {
+    ...{ ZF, ZR, W, axles, rc, bowF, bowR, zb: g.zb, zt: g.zt, xb: g.xb, xt: g.xt, open: !!c.open, bed: !!c.bed && !r.tall },
+    engine: r.stats.rearward ? 'rear' : r.parts?.mid ? 'mid' : 'front',
+  };
+};
+/** What js/sway.js wants to know of a shape: wheel, arch and where they are */
+export const shapeFor = id => {
+  const { arch, hub, axles } = shellOf(shapeOf(id)),
+    { tyreR, wheels } = specsOf(shapeOf(id));
+  return { arch, hub, axles, tyre: tyreR, half: -wheels[0][0] };
+};
 const artOf = () =>
   once('art', () => {
     const a = newArt();
@@ -2237,6 +2256,12 @@ function wheelMesh(style, coarse, own) {
   }
   return [m.build(), b.build()];
 }
+/** One wheel by the name of its style, outer face to +x, for a tyre of .31 m: for the police cars (js/squad-dress.js) */
+export function wheelShape(style) {
+  const [whole, blur] = wheelMesh(style, false);
+  blur.dispose();
+  return whole;
+}
 const wheelGeo = (id, i, coarse) => {
   const style = i === 1 ? 'five' : i === 2 ? 'deep' : id === 'royale' ? 'royale' : specOf(id).stock,
     own = ownOf(id)?.wheels?.[style] ? ownOf(id) : null; // a wheel of the car's own (js/cars)
@@ -2786,6 +2811,7 @@ function buildRival(id, as = id) {
       length: c.L,
       width: c.Wd,
       parts: { S, body, skin, glowM },
+      sway: { on: false, pitch: 0, roll: 0, heave: 0 }, // js/sway.js
       setPaint: i => setPaintOf(skin, PAINTS[i % PAINTS.length]),
       setLook: dress(
         id,
@@ -2798,8 +2824,11 @@ function buildRival(id, as = id) {
         true,
       ),
       update({ dt = 0, t = 0, speed = 0, steer = 0, brake = 0, indicator = 0, lights = true, pitch = 0, roll: lean = 0 }) {
+        const { sway } = h;
+        pitch += sway.pitch;
+        lean += sway.roll;
         body.rotation.set(pitch, 0, lean);
-        body.position.set(lean * 0.35, 0, 0);
+        body.position.set(lean * 0.35, sway.heave, 0);
         roll = (roll + (speed / c.tyre) * dt) % (2 * PI);
         pose(steer);
         const g = skin.uniforms.uGlow.value,

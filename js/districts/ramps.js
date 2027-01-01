@@ -1,12 +1,13 @@
 // What a slip road looks like, at either of its ends: the lane beside the expressway, the ramp down (or up), the building it runs into,
 // the covered bend, and the signs. The line, the widths and the heights come from js/ramps.js; js/onramps.js decides when it is there.
-import { THREE, V3, Mesher, Atlas, nightMaterial, glowMaterial, lin, clamp, rng } from '../kit.js';
+import { THREE, V3, Atlas, nightMaterial, glowMaterial, lin, clamp, rng } from '../kit.js';
+import { Mason } from '../mason.js';
 import { roadMaterial, light } from '../road.js';
 import { HALF, half, edge, project } from '../ramps.js';
 import { parts } from '../lod.js';
 
 const { sin, cos, abs, min, max, hypot, floor, ceil, PI } = Math,
-  FLOOR = { shinjuku: -12.2, bay: -40, wangan: -3 }, // the ground under the expressways
+  FLOOR = { shinjuku: -12.2, bay: -40, wangan: -3, shibuya: 0, asakusa: 0 }, // the ground under the expressways
   RIM = 0.42, // thickness of a barrier
   HIGH = 5.2; // the ceiling of the covered bend
 
@@ -26,7 +27,7 @@ const paint =
 `;
 
 /** A strip along a path between s0 and s1. row(s): its cross-section as [lat, height] from left to right, seen from above */
-function strip(m, path, s0, s1, row, every = 3, flip = false) {
+export function strip(m, path, s0, s1, row, every = 3, flip = false) {
   const n = max(1, ceil((s1 - s0) / every)),
     grid = [],
     w = V3();
@@ -37,7 +38,7 @@ function strip(m, path, s0, s1, row, every = 3, flip = false) {
   return m.at(new THREE.Matrix4()).surface(grid, false, flip);
 }
 /** Road surface. cols(s): [lat on the path, lat as painted] from left to right; wide(s): [left, right] as the shader wants them */
-function asphalt(path, s0, s1, mat, cols, wide) {
+export function asphalt(path, s0, s1, mat, cols, wide) {
   const A = { position: [], uv: [], normal: [], wide: [] },
     I = [],
     n = max(1, ceil((s1 - s0) / 2)),
@@ -139,7 +140,7 @@ const PROF = [
   [0, HIGH + 0.1],
 ];
 /** Like the expressway's tunnels, narrower: tiles, warm lamps, and one line of colour that is this slip road's own */
-function tube(m, path, s0, s1, off, tint, lights) {
+export function tube(m, path, s0, s1, off, tint, lights) {
   const sod = lin('#ffc890'),
     GAP = 11,
     line = lin(tint);
@@ -223,7 +224,7 @@ function gate(m, path, s, way, { foot, wide = 34, deep = 15, up = 15, wall, seed
 }
 
 /** A barrier along a path. side: -1 left, 1 right; lat(s): where its face stands, metres from the middle */
-function barrier(m, path, s0, s1, side, lat, tint, low = -1.25) {
+export function barrier(m, path, s0, s1, side, lat, tint, low = -1.25) {
   strip(
     m.set('#9a98ac', 0.045, 0.1),
     path,
@@ -262,7 +263,7 @@ function barrier(m, path, s0, s1, side, lat, tint, low = -1.25) {
   );
 }
 /** A lamp on a post behind the barrier */
-function lamp(m, g, lights, path, s, lat, color = '#ffd2a0') {
+export function lamp(m, g, lights, path, s, lat, color = '#ffd2a0') {
   const q = lat < 0 ? 1 : -1,
     H = 6.6;
   m.at(path.frame(s, lat, 0))
@@ -292,9 +293,9 @@ export function buildEnd(X, end, ring, busy, kept) {
     atlas = new Atlas(512),
     mat = nightMaterial({ map: atlas.tex }),
     glow = glowMaterial(),
-    m = new Mesher(),
-    g = new Mesher(),
-    d = new Mesher(),
+    m = new Mason(),
+    g = new Mason(),
+    d = new Mason(),
     lights = [],
     first = R === X.roads[0], // its covered bend is at the end of its line
     c0 = X.cover[0] - R.u0,
@@ -588,15 +589,16 @@ export function buildEnd(X, end, ring, busy, kept) {
     if (!X.exit) {
       // the way on to the expressway: over the mouth, and at the kerb where the slope begins
       m.at(path.frame(at(L), 0, 0, 0));
-      const big = board(atlas, { ...X, top: '首都高 入口', arrow: 0, w: 200 });
+      const top = X.way || '首都高 入口',
+        big = board(atlas, { ...X, top, arrow: 0, w: 200 });
       m.set('#26332e', 0.05).box(0, HIGH + 1.1, 0.35, 8.2, 3.05, 0.3, '');
       m.set('#ffffff', 1.25, 0, 1).sign(big, 0, HIGH + 1.2, 0.53, 8);
       m.at(path.frame(at(19), 0, 0, 0));
       gantry(m, big, { post: -HALF - 0.9, x: -0.4, y: 5.2, w: 6.4 });
       const street = X.streetPath,
-        s = X.cross - 86;
+        s = X.cross - (X.sign || 86);
       m.at(street.frame(s, 0, 0));
-      gantry(m, board(atlas, { ...X, top: '首都高 入口', note: '100 m', arrow: 0, w: 200 }), { post: -8.6, x: -4.4, y: 5.4, w: 6 });
+      gantry(m, board(atlas, { ...X, top, note: `${X.sign || 100} m`, arrow: 0, w: 200 }), { post: -8.6, x: -4.4, y: 5.4, w: 6 });
     } else {
       const no = noEntry(atlas);
       for (const sd of [-1, 1]) {
@@ -615,7 +617,9 @@ export function buildEnd(X, end, ring, busy, kept) {
 // ---------------------------------------------------------------- making room
 /** The room inside the covered bend of X in one of its worlds: what stands in there is taken out while the player is in it, and only then.
  *  From inside nothing of it is missed, and from outside nothing is missing. Call it before the slip road's own group is added */
-export function hollow(root, X, R, keep = []) {
+export const hollow = (...o) => whole(hollowing(...o));
+/** The same a little at a time, for a place that is built while driving: a generator, js/districts/far.js `done` */
+export function* hollowing(root, X, R, keep = []) {
   const { path } = R,
     box = { x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9 },
     a = X.cover[0] - R.u0,
@@ -628,7 +632,7 @@ export function hollow(root, X, R, keep = []) {
     box.z0 = min(box.z0, p.z - 8);
     box.z1 = max(box.z1, p.z + 8);
   }
-  return carve(
+  return yield* carving(
     root,
     box,
     (x, y, z) => {
@@ -643,20 +647,32 @@ export function hollow(root, X, R, keep = []) {
 }
 /** Take out of a district what stands in the way. inside(x, y, z): is this place wanted? box: {x0, x1, z0, z1} round it all.
  *  keep: materials to leave alone. Small things and whole houses go as one piece, long ones triangle by triangle. Returns {on(open)}: the district as it was, or with the gap */
-export function carve(root, box, inside, keep = []) {
+export const carve = (...o) => whole(carving(...o));
+const whole = steps => {
+  for (;;) {
+    const r = steps.next();
+    if (r.done) return r.value;
+  }
+};
+const LOOKS = 1500; // places asked for in one step
+/** The same a little at a time. What it looks at must not change meanwhile */
+export function* carving(root, box, inside, keep = []) {
   const jobs = [],
     gone = [], // houses taken away: what hung on them goes too
     v = new THREE.Vector3();
   root.updateMatrixWorld(true);
-  root.traverse(o => {
+  const all = [];
+  root.traverse(o => all.push(o));
+  let asked = 0;
+  for (const o of all) {
     const G = o.geometry;
-    if (!o.isMesh || o.isInstancedMesh || keep.includes(o.material) || !G?.index || !G.attributes.position?.array.length) return;
+    if (!o.isMesh || o.isInstancedMesh || keep.includes(o.material) || !G?.index || !G.attributes.position?.array.length) continue;
     G.boundingSphere || G.computeBoundingSphere();
     const s = G.boundingSphere,
       M = o.matrixWorld,
       e = M.elements;
     v.copy(s.center).applyMatrix4(M);
-    if (v.x + s.radius < box.x0 || v.x - s.radius > box.x1 || v.z + s.radius < box.z0 || v.z - s.radius > box.z1) return;
+    if (v.x + s.radius < box.x0 || v.x - s.radius > box.x1 || v.z + s.radius < box.z0 || v.z - s.radius > box.z1) continue;
     const P = G.attributes.position.array,
       I = G.index.array,
       still = e[12] === 0 && e[13] === 0 && e[14] === 0 && e[0] === 1 && e[10] === 1,
@@ -683,15 +699,20 @@ export function carve(root, box, inside, keep = []) {
           const u = i / q,
             w = j / q,
             k = 1 - u - w;
+          asked++;
           if (inside(a.x * k + b.x * u + c.x * w, a.y * k + b.y * u + c.y * w, a.z * k + b.z * u + c.z * w)) {
             hit = true;
             break;
           }
         }
       tris.push([t, hit]);
+      if (asked > LOOKS) {
+        asked = 0;
+        yield;
+      }
     }
     if (tris.length) jobs.push({ o, P, I, get, tris, n: P.length / 3 });
-  });
+  }
   // pieces
   for (const J of jobs) {
     const { P, I, tris, n, get } = J,
@@ -730,6 +751,7 @@ export function carve(root, box, inside, keep = []) {
         if (q.y1 - q.y0 > 4 && wide > 3) gone.push(q);
       }
     }
+    yield;
   }
   for (const J of jobs)
     for (const q of J.map.values()) {
@@ -749,6 +771,7 @@ export function carve(root, box, inside, keep = []) {
       }
       for (const i of q.tris) if (q.out || J.tris[i][1]) J.cut.add(J.tris[i][0]);
     }
+  yield;
   // the same vertices with shorter lists. The thinner lists of js/lod.js lose the same triangles
   const out = [];
   for (const { o, I, cut } of jobs) {
@@ -776,15 +799,21 @@ export function carve(root, box, inside, keep = []) {
       now = [];
     was.forEach((g, i) => now.push(i && g === was[i - 1] ? now[i - 1] : slim(g)));
     out.push({ o, lod, was, now });
+    yield;
   }
   return {
     n: out.length,
-    dispose: () => out.forEach(j => new Set(j.now).forEach(g => g.dispose())),
+    dispose: () => out.forEach(j => new Set([...j.now, ...(j.late || [])]).forEach(g => g.dispose())),
     on(open) {
-      for (const { o, lod, was, now } of out) {
-        const list = open ? now : was;
+      for (const j of out) {
+        const { o, lod, was, now } = j,
+          list = open ? now : was,
+          thin = o.userData.lod;
         o.geometry = list[0];
         if (lod) list.forEach((g, i) => (lod[i] = g));
+        // a place built while driving gets its thinner lists only after this: with the gap they stand aside for the full one
+        else if (open && thin && !j.late) ((j.late = [...thin]), thin.fill(now[0]));
+        else if (!open && j.late) (j.late.forEach((g, i) => (thin[i] = g)), (j.late = null));
       }
     },
   };

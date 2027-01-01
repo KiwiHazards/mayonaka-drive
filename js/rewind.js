@@ -3,6 +3,7 @@
 // score, the tofu. `world` below is the one list of what is kept, read by the same code that wrote it. Between two frames the
 // picture is blended; on letting go a real frame is put back exactly, so the same input gives the same result again.
 // `Tape` knows nothing of the game (film replays can have one of their own, with `world` as its list).
+import { KEPT as SPRINGS } from './sway.js';
 import { nameOf } from './keys.js';
 import { clamp, lean } from './kit.js';
 import { ROAD, RAMPS, DOWN, town } from './net.js';
@@ -12,11 +13,15 @@ import { PASS, path as passPath } from './passroad.js';
 import { KEPT } from './slideboost.js';
 import { passPose } from './passdrive.js';
 import { NUMS as HOOK } from './gutter.js';
+import { FLIGHT, stand } from './hills.js';
+import { KEPT as MOVES } from './chains.js';
+import { keep as keepHarm } from './harm.js';
+import { rewindFits } from './rules.js';
 
 export const RATE = 10, // frames a second
   SPAN = 8, // seconds kept
   SPEED = 1.5, // seconds taken back for each second held
-  USES = 3; // in an event
+  USES = 3; // in an event, with the standard rules (js/rules.js)
 const WIDTH = 3072, // numbers in a frame: twice what the fullest road needs
   LEAST = 0.25, // a tap that takes back less than this costs nothing
   HOLD = 450, // ms: X on a gamepad is the clutch until it has been held this long
@@ -171,13 +176,13 @@ const BODY = {
     ang: ['psi'],
     num: (
       'r steer gear rpm boost shift shifted ax slip lock beta burning leans rest thr clutchHeld kick ramped lockLeft loose way held ' +
-      'ease lit slipF slipR braking nitro flat'
+      'ease lit slipF slipR braking nitro flat skid'
     ).split(' '),
     bool: ['dry', 'rev', 'lockOut'],
   },
   CAMP = {
     pos: ['gone', 'left', 'score'],
-    num: 'time t0 spill goT gonePrev lastG wrong leftT draft place wet nosT scr hitCar dT sT wT fT dA u0 d0 l0 y0'.split(' '),
+    num: 'time t0 wreckT spill goT gonePrev lastG wrong leftT draft place wet nosT scr hitCar dT sT wT fT dA u0 d0 l0 y0'.split(' '),
     bool: ['go0', 'padGo'],
   },
   SCENE = { pos: ['t', 'clock'], num: ['rain', 'tun', 'pitch', 'roll', 'load', 'flash'] },
@@ -198,7 +203,7 @@ const BODY = {
   RIVAL = {
     pos: ['g', 'gone', 'lat', 'v', 's', 'tuck'],
     ang: ['psi'],
-    num: 'to vl think out brake done rpm goal hold jam stun slew sore haz burn steer crashes dir vs slide push shove down spin wary'.split(
+    num: 'to vl think out brake done rpm goal hold jam stun slew sore haz burn steer crashes dir vs slide push shove down spin wary nicked kerbed towed'.split(
       ' ',
     ),
     bool: [],
@@ -253,6 +258,9 @@ function car(r, camp, t) {
     t.on = true;
     t.o.group.visible = true;
   }
+  // which body it wears (js/mix.js), before its size is put back
+  const guise = r.value(t.guise || 0);
+  if (r.back) camp.mix?.put(t, guise);
   fields(r, t, CAR);
   r.pick(t, 'road', ROADS);
   r.pick(t, 'asked', EXITS); // the slip road it has already made up its mind about
@@ -326,6 +334,7 @@ function skill(r, camp) {
   r.num(k, 'n');
   r.num(k, 'near'); // near misses in this chain, for tonight's list
   r.num(k, 'night');
+  r.num(k, 'seen'); // which moves it has had
   const n = r.value(k.names.length);
   for (let i = 0; i < 4; i++) {
     let w = -1;
@@ -342,7 +351,9 @@ function skill(r, camp) {
 /** What counts towards something: it must not count twice */
 function counters(r, camp) {
   camp.nightly?.keep(r);
+  camp.dares?.keep(r);
   camp.taxi?.keep(r); // what a passenger is measuring
+  camp.fuel?.keep(r); // what is in the tank
   camp.legend?.keep(r); // the engine being followed
   camp.shadow?.keep(r); // what the run has shown of your habits
   camp.tale?.keep(r); // what the car's book will say of this drive
@@ -355,6 +366,7 @@ function counters(r, camp) {
     if (r.back && praise.at === undefined) praise.at = null;
   }
   if (camp.nights) r.num(camp.nights, 'quiet');
+  if (camp.seasons) (r.num(camp.career.state, 'year'), r.num(camp.seasons, 'part')); // snow comes and goes, and the grip with it
   // the row of things done on the beat, or its fans could be won twice
   if (camp.groove) (r.num(camp.groove, 'row'), r.num(camp.groove, 'idle'));
   // kilometres, for the stats and the car book
@@ -375,9 +387,17 @@ export function world(r, camp, rewind) {
   fields(r, camp, CAMP);
   fields(r, S, SCENE);
   r.pick(camp, 'count', COUNT);
+  if (camp.harm) keepHarm(r, camp.harm, true); // your own
   if (camp.tray) each(r, camp.tray, ['x', 'y', 'hit', 'add', 'pouring']);
   if (camp.gutter) each(r, camp.gutter, HOOK); // the hold on a gutter of the pass
+  if (camp.crest) (each(r, camp.crest, FLIGHT), r.bool(camp.crest, 'air')); // over a crest downtown
+  if (camp.puddles) each(r, camp.puddles, ['fill', 'was']); // how full the puddles are
+  if (camp.sway) each(r, camp.sway, SPRINGS); // the body on its springs: looks only
   skill(r, camp);
+  if (camp.moves) {
+    each(r, camp.moves, MOVES);
+    if (r.back) camp.moves.was = null; // no corner has been turned
+  }
   for (let i = 0; i < TRAPS.length; i++) r.num(camp.passed, TRAPS[i].id); // which side of each speed trap
   const run = camp.door.run;
   each(r, run, ['t', 'at', 'best', 'rail']);
@@ -390,6 +410,7 @@ export function world(r, camp, rewind) {
   r.num(log.cool, 'hold');
   r.num(log.cool, 'swap');
   fields(r, camp.slideboost, KEPT);
+  camp.real?.keep(r); // tyres and brakes of real handling, js/real.js
   if (camp.ghost.run || camp.ghost.on) each(r, camp.ghost, ['far', 'best', 'gapT']);
 
   traffics(r, camp);
@@ -400,6 +421,7 @@ export function world(r, camp, rewind) {
     const q = rivals[i];
     fields(r, q, RIVAL);
     r.pick(q, 'road', ROADS);
+    if (q.harm) keepHarm(r, q.harm); // never comes or goes during a race
     if (q.city) fields(r, q.city, STREET);
   }
   camp.hot?.keep(r, fields, BODY); // the police in a race they have joined (js/hotrace.js)
@@ -416,6 +438,8 @@ export function world(r, camp, rewind) {
   if (duo) {
     fields(r, duo, DUO);
     fields(r, duo.him, HIM);
+    keepHarm(r, duo.foe.harm);
+    r.num(duo.foe, 'nicked');
     r.pick(duo.him, 'part', PARTS);
     r.pick(duo, 'said', PARTS);
   }
@@ -437,8 +461,7 @@ export function world(r, camp, rewind) {
 }
 
 // ---------------------------------------------------------------- in the game
-const ALLOWED = ['race', 'time', 'drift', 'tofu', 'train'], // kinds of event
-  DRAWS = 1 << 15; // chance numbers remembered: more than eight seconds of the busiest road take
+const DRAWS = 1 << 15; // chance numbers remembered: more than eight seconds of the busiest road take
 
 export class Rewind {
   constructor(camp) {
@@ -472,7 +495,7 @@ export class Rewind {
         }
       };
     };
-    for (const k of ['car', 'sparks', 'dust', 'steam']) aside(camp.E.fx, k);
+    for (const k of ['car', 'sparks', 'dust']) aside(camp.E.fx, k);
     for (const k of ['sfx', 'whoosh', 'horn']) aside(camp.E.P, k);
     this.pose = { dt: 0, speed: 0, brake: 0, t: 0, rain: 0, indicator: 0, steer: 0, lights: true, pitch: 0, roll: 0 };
     this.bankCash = 0;
@@ -537,10 +560,10 @@ export class Rewind {
     }
     if (c.mode !== 'run') return '';
     if (ROAD[c.road]?.far) return 'Not on this road yet'; // nor in an event out there
-    return ALLOWED.includes(ev.type) && !ev.slip && !ev.mail && !ev.drag && !c.job ? null : 'No rewind in this event';
+    return rewindFits(ev) && !c.job ? null : 'No rewind in this event';
   }
   get uses() {
-    return this.camp.mode === 'run' ? USES - this.used : Infinity;
+    return this.camp.mode === 'run' ? Math.max(0, (this.camp.house?.rewinds ?? USES) - this.used) : Infinity;
   }
   /** Whether what is on the tape is still the same drive. Notes the new one */
   same() {
@@ -673,8 +696,7 @@ export class Rewind {
         const k = t.cs,
           g = t.o.group,
           side = k.arc ? k.vo : t.vl * t.dir;
-        g.position.set(k.x, 0, k.z);
-        g.rotation.set(0, -k.h - t.yaw - Math.atan2(side, Math.max(6, Math.abs(t.v))), 0);
+        stand(g, k.x, k.z, k.h + t.yaw + Math.atan2(side, Math.max(6, Math.abs(t.v))));
         p.speed = -Math.abs(t.v);
         p.brake = t.brake;
         p.indicator = 0;
@@ -694,7 +716,7 @@ export class Rewind {
         let path = null,
           s = 0,
           psi = r.psi;
-        if (c.cr) g.position.set(r.city.x, 0, r.city.z);
+        if (c.cr) stand(g, r.city.x, r.city.z, psi);
         else if (S.di === PASS) {
           path = passPath;
           s = r.s;

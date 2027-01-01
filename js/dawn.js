@@ -20,7 +20,7 @@ export const K = {
   train: 1.15,
 };
 /** Where that is more than a very good driver was seen to do: a clear win is enough, or the best score there with a little taken off */
-const SET = { boss2: 30, race4: 30, boss3: 30, race5: 30, duel3: 30, boss4: 30, final: 30, pass2: 3400 };
+const SET = { boss2: 30, race4: 30, boss3: 30, race5: 30, duel3: 30, boss4: 30, final: 30, pass2: 3400, asakusa2: 30 };
 /** Cargo that must arrive for a tofu dawn: the same as tofu gold asks */
 export const CARGO = 0.9;
 export const length = e => (e.laps ? e.laps * LOOP : e.dist);
@@ -33,6 +33,7 @@ export const open = s => !!s.done.final;
 /** par: gold in seconds for the class dawnClass(e); only time and tofu need it. Returns {kind: 'time'|'score'|'lead', value} */
 export function target(e, par) {
   if (e.type === 'time' || e.type === 'tofu') return { kind: 'time', value: down(par * K[e.type], 0.5) };
+  if (e.duty === 'join') return { kind: 'stops', value: e.racers.length }; // every one of them
   if (e.times) return { kind: 'time', value: down(e.times[0] * K[e.type], 1) }; // shake, patrol
   if (e.type === 'jump') return { kind: 'metres', value: near(e.target[2] * K.jump, 1) };
   if (e.type === 'train') return { kind: 'score', value: near(e.target[2] * K.train, 1) }; // seconds early
@@ -45,7 +46,7 @@ export function measure(e, { place, time, score, won, lead } = {}) {
   if (e.type === 'race') return place === 1 && lead > 0 ? lead : null;
   if (e.type === 'duel') return won && lead > 0 ? lead : null;
   if (e.type === 'drift') return score > 0 ? score : null;
-  if (e.type === 'jump' || e.type === 'train') return won !== false && score > 0 ? score : null;
+  if (e.type === 'jump' || e.type === 'train' || e.duty === 'join') return won !== false && score > 0 ? score : null;
   if (won === false || !(time > 0)) return null;
   if (e.type === 'tofu' && !(score >= CARGO)) return null;
   return time;

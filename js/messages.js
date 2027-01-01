@@ -8,6 +8,7 @@
 //   due   what is still to be said: {r, k, km (not before this on the odometer)}
 import { EVENTS, RIVALS, eventById } from './career.js';
 import { BOARD_LINES } from './wanted-lines.js';
+import { pay as byRules } from './rules.js';
 
 export const GAP_KM = 6, // between two messages, at least this far
   GAP_S = 240, // and this much driving
@@ -171,6 +172,33 @@ export const TEXT = {
     'The pianist plays your song when I walk in now. He means well.',
     ['The man with the screens gave up. I took the lease myself.', 'The first bottle on it is yours. It is at your garage.'],
   ),
+  kuga: say(
+    ['Kuga, of Kuga Imports. I brought that car in on a ship myself.', 'You went round the outside of it. I shall not tell the customers.'],
+    ['Kuga here. A crate came in from Hamburg this morning.', 'Springs, mostly. I am fitting them tonight. You know why.'],
+    ['A man wanted to buy mine today. He asked if it was safe.', 'I said no. He doubled his offer and I said no again.'],
+    'The quay is shut and the ring is dry. Once round, before the dew?',
+    'I lifted in the long bend again. Thirty years and it still catches me.',
+    'The new springs are in. It is no kinder. I like it for that.',
+    ['The customs men know your name now. They ask how you did.', 'Something came for you in the last crate. It is at your garage.'],
+  ),
+  natsuki: say(
+    ['Shirase. I read notes for a living once. You are not in them.', 'I wrote you in this morning. Fast right, do not follow.'],
+    ['Shirase here. I had you at page four and then you were gone.', 'I read it back twice. The notes were right. You lifted.'],
+    ['I walked the stage they never ran. It is a tea field now.', 'The marks for the start are still on the road. I sat there a while.'],
+    'Same stage, new notes. I have written them in ink this time. Come?',
+    'I called the corner and then I did not listen. It is lonely, being both.',
+    'I turned two pages at once. My old driver would have laughed.',
+    ['I have closed the notebook. The last page is only your name.', 'The team left me a box of spares. Half of it is at your garage.'],
+  ),
+  ginji: say(
+    ['Yuasa, from the inn. The guests asked who went past us.', 'I said it was the wind. They did not believe me either.'],
+    ['Yuasa. I had tea poured before you came over the bridge.', 'It is still warm. Come up and try it again.'],
+    ['My mother put you in the guest book. Under weather.', 'She says you come through about as often as the first snow.'],
+    'No bookings tonight and the ring is empty. I will come down to you.',
+    'I took the fourth bend wide with a full car. Nobody woke up.',
+    'We had snow on the bridge this morning. I drove over it twice.',
+    ['The inn is full until spring. They all ask about the fast one.', 'My mother sent something down with me. It is at your garage.'],
+  ),
   sayo: say(
     ['It is Sayo. The city was very quiet after you went by.', 'I stayed until the moon moved. I am not used to being second.'],
     ['I waited at the line for you. Not long.', 'Long enough to wonder if you would come back. Come back.'],
@@ -217,6 +245,9 @@ export const PLACE = {
   sayo: loop(2, 980, 6420, 0, { closed: true }),
   isao: loop(0, 940, 4600, 0.3),
   chiaki: loop(1, 1280, 5600, 0.3),
+  kuga: loop(2, 1400, 5400, 0.3),
+  natsuki: loop(1, 700, 4800, 0.3),
+  ginji: loop(0, 700, 5000, 0.3),
   haruka: { like: 'pass5' },
 };
 /** How close to the limit they corner in the first rematch, and how much more after each one won. The same number asks less downtown and on the pass */
@@ -261,12 +292,12 @@ export function chapterOf(id) {
     RIVALS[id].from ?? Math.min(4, ...EVENTS.filter(e => e.rivals.includes(id) && e.road !== 'pass' && !e.hot).map(e => e.chapter)));
 }
 /** What winning this rival's next rematch pays (level: rematches already won) */
-export function prize(id, level) {
+export function prize(id, level, pct = 100) {
   const duel = EVENTS.filter(e => e.type === 'duel' && e.chapter === chapterOf(id) && !e.beside).reduce((a, e) =>
     e.reward.cash < a.reward.cash ? e : a,
   ).reward;
   const k = SHARE[Math.min(level, WINS - 1)];
-  return { cash: Math.round((duel.cash * k) / 10000) * 10000, fans: Math.round(duel.fans * k) };
+  return { cash: byRules(Math.round((duel.cash * k) / 10000) * 10000, pct), fans: Math.round(duel.fans * k) };
 }
 
 // ---------------------------------------------------------------- the machine
@@ -306,13 +337,13 @@ export function raced(state, ids, youWon) {
   if (id) owe(mail, id, 'ask', km + 8);
 }
 /** A rematch is over. Losing costs nothing and the offer stays. Returns what the results screen shows */
-export function result(state, id, youWon) {
+export function result(state, id, youWon, pct = 100) {
   const level = won(state, id),
     offer = offerFrom(state, id),
     out = { r: id, won: !!youWon, n: level + 1, cash: 0, fans: 0, last: false };
   if (!youWon || !offer || level >= WINS) return out;
   const mail = state.mail,
-    pay = prize(id, level);
+    pay = prize(id, level, pct);
   state.cash += pay.cash;
   state.fans += pay.fans;
   rec(mail, id)[0] = level + 1;

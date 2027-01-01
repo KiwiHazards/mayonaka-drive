@@ -1,14 +1,17 @@
 // The Wangan line (di 7): what stands along it. The road, its two end tunnels, walls, lamps and the ground beside it are made by
 // js/districts/far.js from the data in js/wangan.js; here is everything that makes it a place: the sea, the container port, the
-// toll gate, the airport and its planes, the tube under the water, the refinery, the two bridges, Yokohama, the closed end.
-import { THREE, Atlas, Mesher, lin, rng, clamp } from '../kit.js';
+// toll gate, the airport and its planes, the tube under the water, the refinery, the two bridges, Yokohama, the way on to the coast.
+import { THREE, Atlas, lin, rng, clamp } from '../kit.js';
+import { Mason } from '../mason.js';
 import { TUN, light } from '../road.js';
 import { PLACES } from '../places.js';
 import { RAMPS } from '../net.js';
 import { project } from '../ramps.js';
-import { WANGAN, PLACE, ISLE, path, half } from '../wangan.js';
+import { WANGAN, PLACE, ISLE, path, half, road } from '../wangan.js';
 import { farSteps, sample, board, gantry, noise } from './far.js';
-import { buildEnd, hollow, surfaceOf } from './ramps.js';
+import { buildEnd, hollowing, surfaceOf } from './ramps.js';
+import { openAt, inWay, clearOf } from '../daikoku.js';
+import { upThere, upRoads } from './daikoku.js';
 
 const L = path.len,
   I = new THREE.Matrix4(),
@@ -149,18 +152,15 @@ function* first(ctx) {
     ['川崎航路トンネル', 9, 24, '#ffffff'],
     [`Kawasaki Fairway Tunnel  ${T1 - T0} m`, 44, 12, '#d6efe2'],
   ]);
-  SG.end = plate(256, 96, '#f2c230', '#16141c', [
-    ['この先 通行止', 12, 32, '#16141c'],
-    ['Road closed ahead', 54, 16, '#16141c'],
-  ]);
+
   SG.coast = plate(256, 72, '#0b5a3c', '#e4ece8', [
-    ['湘南 箱根 方面', 9, 24, '#ffffff'],
-    ['Coast road: not open yet', 44, 12, '#d6efe2'],
+    ['湘南 海岸道路', 9, 24, '#ffffff'],
+    ['Shonan coast  Two-way road ahead', 44, 12, '#d6efe2'],
   ]);
   SG.daikoku = plate(256, 96, '#0b5a3c', '#e4ece8', [
     ['大黒ふ頭 出口', 10, 28, '#ffffff'],
     ['Daikoku Pier exit', 44, 12, '#d6efe2'],
-    ['閉鎖中  Closed', 66, 16, '#ffd24a'],
+    ['パーキングエリア  Parking', 66, 16, '#ffd24a'],
   ]);
   yield;
   // lit boards of firms nobody has heard of
@@ -369,7 +369,9 @@ function* sheds(ctx, a, b, from, to, side, r, tall = 0) {
     const d = 26 + r() * 30,
       wd = 22 + r() * 22,
       h = 9 + r() * 9 + (r() < tall ? 14 + r() * 30 : 0),
-      m = ctx.chunks.at(s).at(F(s, side * (half(s, side) + d + wd / 2), -1));
+      at = F(s, side * (half(s, side) + d + wd / 2), -1),
+      // (none where the ways to and from Daikoku pier run: it is made all the same, so that the others stay as they were)
+      m = clearOf(at.elements[12], at.elements[14]) < 50 ? new Mason().at(at) : ctx.chunks.at(s).at(at);
     m.building(0, 0, 0, wd, h + 1, 44 + r() * 18, {
       wall: ['#3a3848', '#42404c', '#35394a', '#4a4450'][(r() * 4) | 0],
       style: h > 22 ? 1 + ((r() * 3) | 0) : r() < 0.5 ? 3 : 0,
@@ -857,7 +859,7 @@ function* yokohama(ctx, a, b) {
   }
   yield;
 }
-/** Where the way off to Daikoku pier will leave: its loops already stand out there, and a board says it is closed */
+/** Where the way off to Daikoku pier leaves: its loops stand out there, and a board names it (the lane itself: js/districts/daikoku.js) */
 function daikoku(ctx, a, b) {
   const s = PLACE.daikoku;
   if (s < a || s >= b) return;
@@ -887,25 +889,27 @@ function daikoku(ctx, a, b) {
   f.set(STEEL, 0, 0.2).box(0, 0, 0, 0.4, 9, 0.4);
   f.set('#20242c').box(0, 4.3, -0.25, 9.4, 3.9, 0.3, '');
   f.set('#ffffff', 1.3, 0, 1).sign(SG.daikoku, 0, 4.5, 0.02, 9, 3.4);
-  for (let z = -40; z <= 40; z += 4) {
-    const k = ctx.chunks.at(s + z).at(path.frame(s + z, -half(s + z) + 0.55, 0));
-    k.set(((z / 4) | 0) % 2 ? '#e8e4dc' : '#e0562c', 0.22).box(0, 0, 0, 0.6, 0.85, 1.9, 'd');
-    if (z % 16 === 0) dot(k, 0, 1, 0, '#ffb030', 4, 0.2);
-  }
 }
-/** The far end: a row of blocks across the whole road with steady amber lamps, and the word for it */
+/** The far end: what comes after the tunnel, for those who drive on */
 function roadEnd(ctx, a, b) {
-  const s = PLACE.shut;
+  const s = PLACE.shut - 30;
   if (s < a || s >= b) return;
-  const w = half(s),
-    m = ctx.chunks.at(s).at(path.frame(s + 1.3, 0, 0));
+  const f = path.frame(s, -half(s, -1) - 2.7, 0),
+    m = ctx.chunks.at(s).at(f);
+  m.set(STEEL, 0, 0.2);
+  for (const x of [-2, 2]) m.box(x, -0.5, -0.15, 0.2, 6, 0.2);
+  m.set('#20242c').box(0, 3.2, -0.2, 6.3, 2, 0.16, '');
+  m.set('#ffffff', 1.1, 0, 8).sign(SG.coast, 0, 3.3, -0.08, 6.1, 1.72);
+  light(ctx.lights, path, s - 4, -half(s, -1) - 1, 6.4, { color: '#fff0d0', reach: 13, power: 1, down: 0.3 });
+}
+/** The blocks across it in an event, with steady amber lamps */
+function shutEnd(m) {
+  const w = half(PLACE.shut);
+  m.at(path.frame(PLACE.shut + 1.3, 0, 0));
   for (let x = -w + 0.9, i = 0; x < w - 0.5; x += 1.9, i++) {
     m.set(i % 2 ? '#e8e4dc' : '#e0562c', 0.2, 0.1).box(x, 0, 0, 1.8, 1, 0.9);
     if (i % 2) dot(m, x, 1.16, 0, '#ffb030', 5, 0.3);
   }
-  m.set('#2a2830').box(0, 0, -5, w * 2, 3.4, 0.4);
-  for (const x of [-w / 2, w / 2]) m.set('#ffffff', 1.2, 0, 8).sign(x < 0 ? SG.end : SG.coast, x, 3.6, -4.6, 9, x < 0 ? 3.4 : 2.55);
-  light(ctx.lights, path, s - 6, 0, 5, { color: '#ffb030', reach: 30, power: 1.6, down: 0.5 });
 }
 
 const OUT = [0.9, 3, 12, 40, 110, 300]; // the columns of the land (js/districts/far.js)
@@ -1013,6 +1017,7 @@ function* part(ctx, a, b) {
   yield* works(ctx, a, b);
   yield* yokohama(ctx, a, b);
   daikoku(ctx, a, b);
+  if (PLACE.daikoku >= a && PLACE.daikoku < b) yield* upThere(W, ctx); // the lane off to the pier and the one back from it
   // the last stretch: yards and sheds on both sides up to the hill
   yield* sheds(ctx, a, b, 12720, L - 960, 1, r, 0.4);
   yield* sheds(ctx, a, b, 13060, L - 960, -1, r, 0.4);
@@ -1023,8 +1028,8 @@ function* part(ctx, a, b) {
 // ---------------------------------------------------------------- the planes that come in over the road
 const FLY = { from: [3900, 3600, 318], down: [3900, -640, 8.1], end: [3900, -1900, 8.1], speed: 74, size: 1.5 }; // big ones, so that they read from the road
 function planes(w, ctx) {
-  const pm = new Mesher(),
-    gm = new Mesher();
+  const pm = new Mason(),
+    gm = new Mason();
   airliner(pm);
   // lamps: red and green at the wing tips, white at the tail, two landing lamps that blind
   dot(pm, -22, 1, 6, RED, 7, 0.6);
@@ -1066,13 +1071,17 @@ function planes(w, ctx) {
   };
 }
 
-let rm = null;
+let rm = null,
+  W = null; // the world being built, for the parts that come after the first
 /** Once the first part stands: where the slip road comes in, the planes, and what is hidden when it is far off */
-function done(w, ctx) {
+function* done(w, ctx) {
+  W = w;
   // the slip road's own walls, lamps, covered bend and boards, as at its other end on Odaiba
   const e = buildEnd(X, 'h', path, () => false, (rm ||= Object.assign(surfaceOf(X), { userData: { kept: true } }))),
     shut = new THREE.Group(),
-    m = new Mesher();
+    last = new THREE.Group(),
+    m = new Mason(),
+    n = new Mason();
   // in an event nobody comes this way: a row of blocks across the lane, steady amber on each
   for (let i = 0; i < 4; i++) {
     m.at(path.frame(X.n + 1.6, -9.3 - i * 2.15, 0));
@@ -1081,9 +1090,15 @@ function done(w, ctx) {
   }
   shut.add(m.mesh(ctx.mat));
   shut.visible = false;
-  const core = hollow(w.group, X, X.rh, w.rms);
+  // and across the whole road before the tunnel to the coast (inside a group: js/worlds.js shows every top object of a part)
+  shutEnd(n);
+  const blocks = n.mesh(ctx.mat);
+  blocks.visible = false;
+  last.add(blocks);
+  yield;
+  const core = yield* hollowing(w.group, X, X.rh, w.rms);
   w.owns.push(core); // (its shorter lists)
-  w.group.add(e.group, shut);
+  w.group.add(e.group, shut, last);
   w.owns.push(e.atlas.tex);
   // its lamps in the open count among the road's own; those under the cover only while you are in there
   const Q = {},
@@ -1098,6 +1113,7 @@ function done(w, ctx) {
   w.lights.sort((a, b) => a.s - b.s);
   w.rms.push(e.rm);
   w.ends = [{ X, R: X.rh, group: e.group, deep: e.deep, rm: e.rm, lights: under, core, gap: { on: v => (shut.visible = !v) } }];
+  w.rms.push(...upRoads()); // the surfaces of Daikoku's two lanes: their ends are built with the last part
   // what stands more than three kilometres off along the road is not drawn: fourteen kilometres are too many at once
   let was = -1e9;
   const far = [],
@@ -1110,6 +1126,7 @@ function done(w, ctx) {
   const fly = planes(w, ctx);
   w.live.update = (dt, t, { s }) => {
     fly(t, s);
+    blocks.visible = !road.open();
     if (Math.abs(s - was) < 60) return;
     was = s;
     for (const o of far) o.visible = Math.abs(o.userData.at - s) < 3300;
@@ -1132,10 +1149,10 @@ const DRESS = {
   lamps: [
     [TUN + 20, PLACE.toll - 24, { gap: 56 }],
     [PLACE.toll + 24, T0 - 8, { gap: 56 }],
-    [T1 + 8, PLACE.shut - 14, { gap: 56 }],
+    [T1 + 8, L - TUN - 14, { gap: 56, skip: inWay }],
   ],
   // no wall of the road's own where the slip lane has one further out, nor in the tube
-  open: (s, side) => (side < 0 && s > X.n - 2 && s < X.z0 + 2) || (s >= T0 - 1 && s < T1),
+  open: (s, side) => (side < 0 && s > X.n - 2 && s < X.z0 + 2) || (s >= T0 - 1 && s < T1) || openAt(s, side),
   first,
   part,
   done,

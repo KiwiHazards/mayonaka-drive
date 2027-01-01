@@ -156,6 +156,10 @@ export class Battles {
         continue;
       }
       r.goal = Math.min(r.cruise, this.prof(r) * 0.8);
+      if (r.nicked) {
+        r.haz = 1; // a wreck at the kerb
+        continue;
+      }
       const [di, s] = C.where(r.g);
       r.hold = !this.shut && this.inFork(di, s, 70) ? -2.1 : null; // the lane that stays on the loop
       if (fwd && !r.tired && gap > -b.length - 3 && gap < REACH + r.len && Math.abs(gap) < best) {
@@ -282,12 +286,13 @@ export class Battles {
     // they remember: a little faster for every battle you are ahead by, five at most
     const { won, lost } = C.career.record(rivalId),
       up = clamp(won - lost, 0, 5);
-    r.pace = 0.83 + (r.skill - 0.75) * 0.06 + up * 0.012;
+    r.pace = (0.83 + (r.skill - 0.75) * 0.06 + up * 0.012) * C.house.pace(); // and the house rules (js/rules.js)
     r.prof = profile(r.spec, g => C.curveG(g), C.loop, { skill: r.skill + up * 0.006, wet: S.rain > 0.5 ? 1 : 0 });
     r.haz = 1.6;
     r.tired = true;
     C.takedown.reset();
     r.push = r.down = r.wary = undefined; // a new battle is a new start
+    C.takedown.ready(r, null);
     this.now = {
       r,
       stake,
@@ -353,6 +358,7 @@ export class Battles {
     now.back = Math.cos(b.psi) < -0.2 && b.speed > 4 ? now.back + dt : 0;
     if (now.still > 4) return this.end(false, 'You pulled over');
     if (now.back > 1.5) return this.end(false, 'You turned back');
+    if (r.harm?.out) return this.end(true, 'Their car is wrecked');
     if (Math.abs(lead) >= WIN || Math.max(C.gone, r.gone) >= FAR) this.end(lead >= 0);
   }
   /** No result: nobody lined up */
@@ -371,6 +377,8 @@ export class Battles {
       pay = C.career.battle(r.r.id, won, now.stake);
     this.now = null;
     this.wait = 30;
+    const scars = won ? C.scar('b:' + r.r.id) : 0;
+    if (scars) C.E.pop(`${scars} ${scars > 1 ? 'scars' : 'scar'} for the gold tree`, 'good');
     C.mail.raced(null, won, [r.r.id]); // they may ring about it
     r.haz = 1.6;
     this.last = { t: 6, won, why, name: r.r.name, jp: r.r.jp, line: won ? r.r.after : r.r.before, ...pay };

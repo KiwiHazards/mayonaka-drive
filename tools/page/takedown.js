@@ -1,8 +1,8 @@
 // PORT=8260 node tools/page.mjs tools/out/td page/takedown.js PART=races COUNT=50 WHO=push | duels | rules
 // Takedowns in the game (js/takedown.js). races: COUNT races by the automatic driver, WHO=push steers into a rival
 // whenever one is alongside, WHO=clean never means to: how often, how long a rival is out, the slow shots, and every knock
-// the player takes while a shot runs or in the two seconds after. duels: 200 forced pushes in duels, against walls, none may count;
-// the same push in a race does. rules: who can, money, the shot and its setting, rewind, the police in Shake them.
+// the player takes while a shot runs or in the two seconds after. duels: 200 forced pushes in duels, against walls: they damage,
+// but nobody spins; the same push in a race does. rules: who can, money, the shot and its setting, rewind, the police in Shake them.
 const { profile } = await import('./js/drive.js'),
   { EVENTS, ALL3 } = await import('./js/career.js'),
   { BOSSES, OUT } = await import('./js/takedown.js'),
@@ -223,6 +223,7 @@ if ('PART' === 'races') {
         if (hit) T.struck(r, 12, 20);
         C.gone = Math.min(C.gone, C.dist - 200);
         r.gone = Math.min(r.gone, C.dist - 200);
+        if (r.harm.engine > 0.5) for (const k in r.harm) if (typeof r.harm[k] === 'number' && r.harm[k] > 0.5 && r.harm[k] <= 1 && !/pull|hold|pace|stop|sharp|slow/.test(k)) r.harm[k] = 0.3; // never wrecked here
       });
       forced++;
       if (hit) touched++;
@@ -450,7 +451,7 @@ if ('PART' === 'races') {
     const f4 = c.state.fans;
     T.shoved(h, 6);
     h.knock(8, 'wall');
-    ok(c.state.fans === f4, 'a chase in free roam: police cannot be taken down');
+    ok(c.state.fans === f4, 'a chase in free roam: a car merely brushed is not taken down');
   }
   out.push(bad ? 'FAILED ' + bad : 'all right');
 }

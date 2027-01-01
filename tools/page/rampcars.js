@@ -79,7 +79,7 @@ if (PART === 'through') {
     E.rig.snap = true;
   };
   const places = [];
-  for (const X of N.RAMPS.filter(x => !x.far)) {
+  for (const X of N.RAMPS.filter(x => !x.far && !x.out)) {
     // (the one out to the Wangan line: page/wangan.js)
     // the lane change of an exit lies before `at`, that of an entry after it
     places.push({ X, name: 'expressway', put: () => C.put(N.ROAD[X.ring].di, X.at - 45, 0, 0, X.ring) });
@@ -167,10 +167,11 @@ if (PART === 'through') {
   C.leaveMode();
 }
 if (PART === 'models') {
+  C.mix?.ready(); // and the ones of js/haulers.js
   const v = new D.THREE.Vector3(),
     Q = {},
     seen = new Set(),
-    kinds = E.traffic.filter(t => !seen.has(t.ty.name) && seen.add(t.ty.name)).sort((p, q) => q.len - p.len),
+    kinds = [...E.traffic, ...(C.mix?.bodies || []).map(B => ({ ty: B.ty, o: B.o, len: B.ty.length, lat: 0, lane: 0, v: 0, vl: 0, stun: 0 }))].filter(t => !seen.has(t.ty.name) && seen.add(t.ty.name)).sort((p, q) => q.len - p.len),
     /** The roof of the covered bend over a place lat metres from its middle (PROF in js/districts/ramps.js) */
     roof = lat => {
       const x = abs(lat),
@@ -202,7 +203,7 @@ if (PART === 'models') {
       room = 9, // under the roof
       places = 0,
       where = '';
-    for (const X of N.RAMPS.filter(x => !x.far))
+    for (const X of N.RAMPS.filter(x => !x.far && !x.out))
       for (const R of X.roads) {
         C.put(R.di, R.len / 2, 0, 0, R.id);
         for (let u = X.exit ? -110 : R.u0; u <= (X.exit ? X.len + 2 : X.len + 100); u += 10) {

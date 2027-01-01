@@ -38,9 +38,11 @@ export const edge = (R, s, side) => {
   return R.di === DOWN ? 7.75 : side < 0 && R.ring && streets.ramps ? besideRing(R, s) : 8.17;
 };
 /** Which slip road a leg is beside at s: the one it leaves by, or the one it came by */
-const slipAt = (l, s) => (l.came && beside(l.came, s) ? l.came : l.slip);
+const slipAt = (l, s) => (l.came && beside(l.came, along(l.came, s)) ? l.came : l.slip);
+/** A road's metres as a slip road counts them: one that joins the far side of a road counts them backwards (`fr`, js/daikoku.js) */
+const along = (X, s) => (X.fr ? X.fr.s(s) : s);
 /** A road that a slip road runs beside: the ring, or a road of the big map with one */
-const ringy = R => R.ring || !!R.far?.slip;
+const ringy = R => R.ring || !!R.far?.slip?.X;
 /** The left edge of a ring road, a lane further out beside a slip road until its tip */
 function besideRing(R, s) {
   for (const X of RAMPS) if (X.ring === R.id && beside(X, s)) return (X.n - s) * X.f > 6 ? Math.max(8.17, lane3(X, s, -99)) : 8.17;
@@ -69,6 +71,8 @@ export function chart(legs, forks) {
     let end = null;
     if (q) {
       if (R.ramp && ROAD[q.road].ramp && q.road !== l.road) end = 'gate';
+      else if (q.road !== l.road && (R.tip ?? ROAD[q.road].tip) != null)
+        end = 'gate'; // a road that begins and ends in a covered bend
       else if (
         q.road !== l.road &&
         [R, ROAD[q.road]].some(r => r.ramp && [r.ramp.ring, r.ramp.street].some(x => x === l.road || x === q.road))
@@ -97,7 +101,7 @@ export function chart(legs, forks) {
         c = Math.cos(r),
         s = Math.sin(r);
       T = { r, x: a.x - (b.x * c - b.z * s), z: a.z - (b.x * s + b.z * c) };
-      if (R.ramp) T.y = R.path.y(l.b) + (o.T.y || 0) - ROAD[q.road].path.y(q.a);
+      if (R.ramp || o.T.y) T.y = R.path.y(l.b) + (o.T.y || 0) - ROAD[q.road].path.y(q.a);
     }
     out.push(o);
   });
@@ -130,10 +134,17 @@ function room(l, prev, s, x, o) {
     hi = o.wide ? Math.min(SIDE, half(s, l.dir) - 1.35) : -1.05;
     want = clamp(-lane(s), lo, hi);
   }
-  if (l.R.di === GARAGE) {
+  if (l.R.di === GARAGE || l.R.far?.narrow) {
     lo = -Math.min(SIDE + 0.4, l.R.half(s, -l.dir) - 1.35);
     hi = o.wide ? Math.min(SIDE, l.R.half(s, l.dir) - 1.35) : -1.05;
-    want = clamp(-l.R.lane(s), lo, hi);
+    // (a narrow road's tunnels are as wide as the city's: the line stays in the inner lane there, where it leaves and joins the wider road)
+    want = clamp(l.R.far ? Math.max(-l.R.lane(s), LANE) : -l.R.lane(s), lo, hi);
+  }
+  if (l.R.far?.island) {
+    // one road with nobody coming the other way: its middle, and all its width for a racing line
+    lo = -Math.min(SIDE, l.R.half(s, -l.dir) - 1.35);
+    hi = Math.min(SIDE, l.R.half(s, l.dir) - 1.35);
+    want = 0;
   }
   if (l.R.ramp) {
     lo = 1.35 - l.R.half(s, -l.dir);
@@ -147,11 +158,12 @@ function room(l, prev, s, x, o) {
   } else if (l.slip && ringy(l.R)) {
     // beside the expressway: over into the slip lane while it runs along, or out of it
     const X = slipAt(l, s),
-      e = lane3(X, s, -99),
+      sx = along(X, s),
+      e = lane3(X, sx, -99) + (X.shift || 0),
       c = SLIP - e;
-    want += (c - want) * ease(((s - X.at) * X.f + 75) / 60);
+    want += (c - want) * ease(((sx - X.at) * X.f + 75) / 60);
     lo = Math.min(lo, 1.35 - e);
-    if ((X.n - s) * X.f < 40) hi = Math.min(hi, c + 1.4);
+    if ((X.n - sx) * X.f < 40) hi = Math.min(hi, c + 1.4);
   }
   // into the branch by the kerb lane and out of it again. x: metres of the leg
   const near = l.len - x;
@@ -207,7 +219,8 @@ export function lay(C, i0, i1, o, was = null, keep = 0) {
       L.g[m] = l.R.path.slope(s) * l.dir;
       L.y[m] = l.R.path.y(s) + (l.T.y || 0);
       L.leg[m] = l.i;
-      L.dl[m] = CAR - (l.slip && ringy(l.R) && beside(slipAt(l, s), s) ? lane3(slipAt(l, s), s, -99) : edge(l.R, s, -l.dir));
+      const X = l.slip && ringy(l.R) ? slipAt(l, s) : null;
+      L.dl[m] = CAR - (X && beside(X, along(X, s)) ? lane3(X, along(X, s), -99) + (X.shift || 0) : edge(l.R, s, -l.dir));
       L.dr[m] = edge(l.R, s, l.dir) - CAR;
     }
     if (!l.bend) continue;

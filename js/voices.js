@@ -197,5 +197,5 @@ Object.assign(VOICES, {
     gain: 0.86,
   },
 });
-/** The voices no car has yet: kept out of anything that plays until the owner has listened */
-export const UNHEARD = ['flat6', 'v8', 'v12'];
+/** The voices no car has yet: kept out of anything that plays until the owner has listened. None now: the three imports took the last */
+export const UNHEARD = [];

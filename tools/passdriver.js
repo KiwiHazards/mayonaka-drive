@@ -1,7 +1,8 @@
 // An automatic driver for the mountain pass, up or down it. Used by page/pass.js and page/passruns.js.
 // passDriver(D, C, S, P, {skill, keys, line}): takes over C.read. go(dir) sets off that way; P is js/passroad.js.
 // skill: how much of the tyres it dares to use; keys: on/off steering and pedals like a keyboard; line 0 to 1: how far it cuts across bends
-export function passDriver(D, C, S, P, { skill = 0.8, keys = false, line = 0.6, slide = 0, nitro = false, gutter = null } = {}) {
+export function passDriver(D, C, S, P, { skill = 0.8, keys = false, line = 0.6, slide = 0, nitro = false, gutter = null, law = false, slip = 0, react = 0 } = {}) {
+  // react: seconds until it answers a push of theirs. slip: how often it brakes too late for a hairpin, 0 to 1. law: it knows of the police (js/passchase.js): the gap of a road block, and it does not stop for a car of theirs that is alongside
   // gutter: js/gutter.js, to have it put its inside wheels in the drains and take those bends on them
   const drain = s => gutter?.GUTTERS.find(g => (dir > 0 ? s > g.from - 14 && s < g.to - 3 : s > g.from + 3 && s < g.to + 14));
   const b = C.body,
@@ -12,7 +13,10 @@ export function passDriver(D, C, S, P, { skill = 0.8, keys = false, line = 0.6, 
     want = null,
     still = 0,
     back = 0,
-    jam = 0;
+    jam = 0,
+    hair = null,
+    late = 0,
+    pushed = 0;
   function profile() {
     const sp = b.spec,
       v = new Float32Array(N),
@@ -37,16 +41,40 @@ export function passDriver(D, C, S, P, { skill = 0.8, keys = false, line = 0.6, 
   C.read = () => {
     const i = C.inp;
     want ||= profile();
+    pushed = law && C.hot?.shove > 0 ? pushed + 1 / 60 : 0;
+    if (pushed > 0 && pushed < react) return i; // still doing what it did
     const base = dir > 0 ? 0 : Math.PI,
-      look = drain(b.s) ? 3.5 + b.speed * 0.25 : 5 + b.speed * 0.34, // shorter on a drain, so as not to cut
+      look = drain(b.s) && !late ? 3.5 + b.speed * 0.25 : 5 + b.speed * 0.34, // shorter on a drain, so as not to cut
       s = b.s + dir * look,
       k = P.path.curve(s + dir * 6);
     let lat = -dir * 2.2,
       v = want[clamp(Math.round((b.s + dir * b.speed * 0.12) / 4), 0, N - 1)];
     if (line) lat = clamp(lat + clamp(k * 60, -1, 1) * 3 * line, -P.half(s, -1) + 1.3, P.half(s, 1) - 1.3);
     if (S.di !== 4) lat = -dir * 2.1;
-    const q = drain(s) || drain(b.s);
+    const q = late ? null : drain(s) || drain(b.s); // too fast for it: the wide way round
     if (q) lat = gutter.seat(s, q.side, b.width) + q.side * 0.15;
+    if (slip) {
+      const x = P.HAIRPINS.find(([, , from, to]) => (dir < 0 ? b.s - to : from - b.s) < 70 && (dir < 0 ? b.s > from : b.s < to));
+      if (x !== hair) late = (hair = x) && Math.random() < slip ? 1.3 + Math.random() * 0.5 : 0;
+      if (late && x) v = Math.min(60, v * late);
+    }
+    if (law && C.hot?.up === 1 && C.hot.named) {
+      const now = C.hot.now,
+        d = (now.s - b.s) * dir;
+      if (d > -9 && d < 75) {
+        lat = now.gap.lat;
+        v = Math.min(v, Math.sqrt(13 * 13 + 2 * 6 * Math.max(0, d - 12)));
+      }
+    }
+    if (law && C.hot?.phase === 2)
+      // one of theirs in front: round it, on the side with more room
+      for (const u of C.police.units) {
+        const h = u.h,
+          gap = (h.s - b.s) * dir;
+        if (!u.busy || !h.on || u.still || gap < 3 || gap > 12 + b.speed || Math.abs(h.lat - lat) > 2.3) continue;
+        const right = P.half(h.s, 1) - h.lat > P.half(h.s, -1) + h.lat ? 1 : -1;
+        lat = Math.max(-P.half(s, -1) + 1.15, Math.min(P.half(s, 1) - 1.15, h.lat + right * 2.6));
+      }
     // whatever is in the way: stay behind it, or keep to our own lane when it comes towards us
     for (const t of [...D.traffic().filter(t => t.on), ...C.rivals.map(r => ({ s: r.s, lat: r.lat, v: r.vs, len: r.len }))]) {
       const gap = (t.s - b.s) * dir,

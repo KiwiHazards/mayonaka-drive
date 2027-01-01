@@ -1,8 +1,12 @@
-// PORT=8123 node tools/page.mjs OUT page/police.js WHAT=notice|state|chase|shake|soak [PLACE=ring|city LEVEL=1 WHO=average RUNS=4 MINUTES=10 FAST=1 DARK=lit|unlit]
+// PORT=8123 node tools/page.mjs OUT page/police.js WHAT=notice|state|chase|units|shake|soak [PLACE=ring|city LEVEL=1 WHO=average RUNS=4 MINUTES=10 FAST=1 DARK=lit|unlit]
+// units: the heavy unit, the white bike and what they do together (js/tactics.js), each met, beaten by its weak point and lost to without it
+// (RUNS times each, ONLY=head|bike|roll|corner|drop, SHOT=1 stills). Says BAD when one is not what it should be.
 // The police of js/police.js. notice: what a patrol minds and what it does not. state: caught, escaped, refused, saved, district changes.
+// OWN='show': your own car's damage does nothing to it
 // chase: an automatic driver runs from them at one heat, how often and how fast it gets away. soak: minutes of driving with everything on, looking for
 // cars in walls or in each other, NaN and cars left over.
 window.D_ = D;
+const { whole } = await import('./js/harm.js');
 const N = await import('./js/net.js'),
   { profile } = await import('./js/drive.js'),
   { HEAT } = await import('./js/police.js'),
@@ -21,7 +25,7 @@ if (!C.E.forks) Object.defineProperty(C.E, 'forks', { value: { show() {} }, conf
 D.shot({ d: 0, s: 478 });
 C.career.state.fans = 1e6;
 C.career.pickStarter('tsubame');
-if (heat > 2 || what === 'soak') {
+if (heat > 2 || what === 'soak' || what === 'units') {
   C.career.addCar('kagero');
   Object.assign(C.career.state.cars.kagero.parts, { engine: 1, turbo: 1, tyres: 2, brakes: 1 });
 }
@@ -34,6 +38,7 @@ if ('SHAKE'.startsWith('zero')) {
 }
 C.enterMode();
 S.run = true;
+if (word('OWN', '')) C.house ? C.house.force?.({ damage: word('OWN', '') }) : (C.house = { damage: word('OWN', '') });
 C.roam();
 C.fit();
 const P = C.police,
@@ -43,6 +48,13 @@ C.E.lesson = () => false;
 let card = null;
 C.E.pop = t => pops.push(t);
 C.E.pulled = o => (card = o);
+let tows = 0; // your own car wrecked: the truck comes at once
+C.E.towed = o => {
+  tows++;
+  card = o;
+  C.towing = false;
+  C.mend();
+};
 const read0 = Object.getPrototypeOf(C).read,
   inp = C.inp;
 const DRIVER = { careful: { k: 0.75, top: 19, bend: 8 }, average: { k: 0.87, top: 27, bend: 11 }, poor: { k: 0.8, top: 23, bend: 9, slip: 0.2 }, quick: { k: 0.97, top: 33, bend: 12.5 } }[who],
@@ -97,7 +109,24 @@ function tick(q) {
     const r = C.read;
     C.read = () => Object.assign(r(), { steer: Math.sin(P.time * 3) > 0 ? 0.7 : -0.7, hand: 1 });
     C.fumble = r;
-  }
+  } else if (word('HEED', 0)) heed();
+}
+/** A driver who does what the Heat box says: a late change of lane for the heavy unit, the wheel against a push at the rear corner */
+function heed() {
+  const X = P.tactics;
+  if (!X || b.speed < 8) return;
+  const dir = Math.cos(b.psi) < 0 ? -1 : 1,
+    dodge = X.what === 'head' && X.now;
+  if (!dodge && !(X.shove > 0)) return;
+  const r = C.read;
+  C.read = () => {
+    const o = r();
+    if (!dodge) return Object.assign(o, { steer: -X.side });
+    const to = [-5.8, -2.1, 1.6, 5.4].map(l => l * dir).filter(l => Math.abs(l - X.lat) > 3.4).sort((p, q) => Math.abs(p - b.lat) - Math.abs(q - b.lat))[0],
+      want = Math.max(-0.2, Math.min(0.2, (to - b.lat) * 0.08));
+    return Object.assign(o, { steer: Math.max(-1, Math.min(1, (want - Math.sin(b.psi)) * dir * 3.4)), hand: 0 });
+  };
+  C.fumble = r;
 }
 const after = () => {
   if (C.fumble) {
@@ -105,6 +134,8 @@ const after = () => {
     C.fumble = null;
   }
 };
+const told = {}; // what they did together (js/tactics.js)
+P.wire?.listen((k, a) => /^(headon|dodged|roll|rolled|corner|turned|drop)$/.test(k) && ((k += a === true ? ' clean' : ''), (told[k] = (told[k] || 0) + 1)));
 const blows = {},
   over = [];
 const bad = { nan: 0, wall: 0, overlap: 0 },
@@ -254,6 +285,7 @@ if (what === 'notice') {
   for (let i = 0; i < runs; i++) {
     const di = place === 'city' ? 3 : i % 3;
     C.roam();
+    whole(C.harm); // each chase in a sound car
     C.career.state.cash = 1e6;
     go(di, di === 3 ? 'chuo' : N.RING[di], di === 3 ? 290 + 40 * (i % 4) : 700 + 200 * (i % 4), -2.1, 20);
     const u = P.unit(0);
@@ -298,7 +330,7 @@ if (what === 'notice') {
   }
   const mid = l => (l.length ? l.sort((a, c) => a - c)[l.length >> 1].toFixed(0) + ' s' : '-');
   out.push(
-    `${place} heat ${heat} ${who}${dark && ', blackout, lamps ' + dark}: away ${away}, caught ${caught}, still running ${runs - away - caught} of ${runs}; median away ${mid(T)}, caught ${mid(TC)}; peak heat ${peak.join('')}; police spins ${spins}, wrecks ${wrecks}; blows ${JSON.stringify(blows)}; fines ${fines.join(' ')}; nan ${bad.nan} wall ${bad.wall} overlap ${bad.overlap}`,
+    `${place} heat ${heat} ${who}${dark && ', blackout, lamps ' + dark}: away ${away}, caught ${caught} (${tows} of them wrecked), still running ${runs - away - caught} of ${runs}; median away ${mid(T)}, caught ${mid(TC)}; peak heat ${peak.join('')}; police spins ${spins}, wrecks ${wrecks}; blows ${JSON.stringify(blows)}; together ${JSON.stringify(told)}; fines ${fines.join(' ')}; nan ${bad.nan} wall ${bad.wall} overlap ${bad.overlap}`,
   );
 } else if (what === 'state') {
   const say = (ok, text) => out.push((ok ? 'ok   ' : 'BAD  ') + text);
@@ -386,6 +418,251 @@ if (what === 'notice') {
   chase(4);
   C.leaveMode();
   say(clean() && !C.E.traffic.some(q => q.ty.name === 'Patrol') && C.hostiles.length === 0, 'leaving clears them');
+} else if (what === 'units') {
+  const only = word('ONLY', ''),
+    X = P.tactics,
+    drive = { kmh: 125, lat: -2.1, more: null };
+  C.career.state.current = 'kagero';
+  C.roam();
+  C.fit();
+  C.traffic = () => {}; // an empty road: only the two sides count
+  C.read = () => {
+    const kmh = drive.kmh,
+      p = C.path,
+      k = p.open ? 0 : p.curve(b.s + 6);
+    Object.assign(inp, {
+      steer: Math.max(-1, Math.min(1, (drive.lat - b.lat) * 0.26 - b.psi * 3.4 + k * 60)),
+      gas: b.speed * 3.6 < kmh ? 1 : 0,
+      brake: b.speed * 3.6 > kmh + 8 ? 0.7 : 0,
+      hand: 0,
+      nos: 0,
+    });
+    drive.more?.(inp);
+    return inp;
+  };
+  /** A chase at this heat with one thing about to happen and nothing else */
+  const stage = (di, road, s, lat, level, which, kind = 0, back = 34) => {
+    P.clear();
+    C.heli.clear();
+    C.tools.reset();
+    Object.assign(drive, { kmh: di === 3 ? 72 : 125, lat, more: null });
+    go(di, road, s, lat, drive.kmh / 3.6);
+    for (const q of C.E.traffic) C.drop(q);
+    pops.length = 0;
+    const u = P.unit(kind);
+    P.sendOut(u, C.road, b.s - back, lat, b.speed, 1);
+    P.start(level);
+    P.call = 1e9;
+    P.blockT = 1e9;
+    C.heli.rest = 1e9;
+    C.tools.wait = 1e9;
+    X.rest = 0;
+    for (const k in X.wait) X.wait[k] = k === which ? 0.2 : 1e9;
+    return u;
+  };
+  const play = (sec, f) => {
+      let t = 0;
+      run(sec, () => {
+        t += 1 / 60;
+        P.points = Math.min(P.points, HEAT[P.heat + 1] ? HEAT[P.heat + 1].from - 1 : 1e9);
+        sane();
+        return f(t);
+      });
+      return t;
+    },
+    rate = (name, want, n, of, more = '') => out.push(`${want(n / of) ? 'ok  ' : 'BAD '} ${name}: ${n} of ${of}${more}`),
+    all = x => x >= 0.99,
+    none = x => x <= 0.01,
+    most = x => x >= 0.75,
+    N_ = runs;
+  // ---------- the heavy unit ----------
+  if (!only || only === 'head')
+    for (const [name, want, move] of [
+      ['heavy unit, you hold your lane: head-on', all, () => {}],
+      ['heavy unit, you change lane early: it follows you', most, (g, close) => g / close < 4 && (drive.lat = -5.4)],
+      ['heavy unit, you change lane late: past it', none, (g, close) => g / close < 1.8 && (drive.lat = -5.4)],
+      ['heavy unit, late, over the middle line', none, (g, close) => g / close < 1.8 && (drive.lat = 1.6)],
+    ]) {
+      let hit = 0,
+        met = 0,
+        v1 = 0;
+      for (let i = 0; i < N_; i++) {
+        stage(i % 3, N.RING[i % 3], 520 + 90 * i, -2.1, 4, 'head');
+        let on = false,
+          touched = false;
+        play(16, () => {
+          if (X.what === 'head') {
+            if (!on) met++;
+            on = true;
+            move(X.near, b.speed + X.a.h.speed);
+            if (word('LOG', 0) && X.near < 1.5) out.push(`  near ${X.near.toFixed(1)} his ${X.a.h.lat.toFixed(1)} order ${X.lat.toFixed(1)} me ${b.lat.toFixed(1)} v ${X.a.h.speed.toFixed(0)}/${b.speed.toFixed(0)} hit ${C.hitCar.toFixed(1)} gap ${X.a.h.gap.toFixed(1)}`);
+            return false;
+          }
+          return on;
+        });
+        touched = pops.includes('Head-on');
+        hit += touched;
+        if (word('LOG', 0)) out.push(`head ${i}: s ${b.s.toFixed(0)} lat ${b.lat.toFixed(1)} v ${b.speed.toFixed(0)} t ${X.t.toFixed(1)} lat ${X.lat.toFixed(1)} ${pops.join(' / ')}`);
+        v1 += b.speed / N_;
+      }
+      rate(name, want, hit, N_, ` hit; it came ${met} times, your speed after it ${v1.toFixed(0)} m/s`);
+      if (met < N_) out.push('BAD  it did not come every time');
+    }
+  // ---------- the white bike ----------
+  if (!only || only === 'bike') {
+    let kept = 0,
+      gone = 0,
+      touched = 0,
+      wall = 0,
+      top = 0;
+    const gaps = [];
+    for (let i = 0; i < N_; i++) {
+      // at the pace of the traffic it never loses you
+      stage(3, 'chuo', 260, -2.1, 2, '', 5, 26);
+      drive.kmh = 62;
+      let blind = 0;
+      play(16, () => {
+        blind = Math.max(blind, P.unseen);
+        return b.s > N.ROAD.chuo.len - 60;
+      });
+      kept += blind < 0.4 && P.units.some(u => u.busy && u.kind === 5 && u.h.on && !u.h.out);
+      // flat out on a straight it is left behind
+      stage(3, 'chuo', 120, -2.1, 2, '', 5, 26);
+      drive.kmh = 170;
+      const u = P.units.find(u => u.kind === 5);
+      play(14, () => ((top = Math.max(top, u.h.speed)), b.s > N.ROAD.chuo.len - 60));
+      gaps.push(u.h.gap.toFixed(0));
+      gone += u.h.gap > 90;
+      // a touch and it is out, and stands at the kerb with nobody hurt
+      const q = stage(3, 'chuo', 200, -2.1, 2, '', 5, 12);
+      drive.kmh = 50;
+      play(3, () => false);
+      drive.more = o => Object.assign(o, { gas: 0, brake: 1, steer: Math.max(-1, Math.min(1, (q.h.lat - b.lat) * 0.6 - b.psi * 3)) });
+      q.h.order.ds = 0;
+      play(6, () => {
+        if (!q.h.out) {
+          // it will not run into you by itself: you go for it
+          if (b.speed < 6) q.h.lat = b.lat, (q.h.s = Math.max(q.h.s, b.s - 4.4)), (q.h.u = 7);
+        }
+        return q.h.out;
+      });
+      touched += q.h.out;
+      drive.more = null;
+      play(6, () => false);
+      if (word('LOG', 0)) out.push(`bike ${i}: lat ${q.h.lat.toFixed(1)} v ${q.h.speed.toFixed(1)} on ${q.h.on} limp ${q.h.limp}`);
+      wall += Math.abs(q.h.lat) > 5 && q.h.speed < 0.5;
+    }
+    rate('white bike, at the pace of the traffic it keeps you in sight', all, kept, N_);
+    rate('white bike, flat out on a straight you leave it', all, gone, N_, ` more than 90 m (${gaps.join(', ')}), it did ${(top * 3.6).toFixed(0)} km/h at most`);
+    rate('white bike, a touch puts it out', all, touched, N_);
+    rate('white bike, out, it stands at the kerb', all, wall, N_);
+  }
+  // ---------- the rolling block ----------
+  if (!only || only === 'roll')
+    for (const [name, want, move] of [
+      ['rolling block, you stay behind it: slowed to a crawl', all, () => {}],
+      ['rolling block, you go round it', none, g => g < 70 && (drive.lat = 2.4)],
+    ]) {
+      let slow = 0,
+        met = 0,
+        past = 0,
+        least = 99;
+      for (let i = 0; i < N_; i++) {
+        const di = 1 + (i % 2);
+        stage(di, N.RING[di], 420 + 60 * i, -2.1, 3, 'roll', 1);
+        for (const u of P.units) if (u.busy) u.h.order.push = 0;
+        let on = false,
+          v = 99;
+        play(62, () => {
+          if (X.what === 'roll') {
+            if (!on) met++;
+            on = true;
+            move(X.near);
+            // a driver who does not want to run into them
+            drive.kmh = X.near < 45 && drive.lat < 0 ? Math.min(125, (X.a.h.speed + X.near * 0.3) * 3.6) : 125;
+            v = Math.min(v, b.speed);
+            return false;
+          }
+          if (on && word('LOG', 0)) out.push(`end: ${P.units.filter(u => u.busy).map(u => `${u.kind} ${u.h.on} out ${u.h.out} spun ${u.h.spun.toFixed(1)} s ${u.h.s.toFixed(0)} l ${u.h.lat.toFixed(1)} frame ${u.h.harm.frame.toFixed(2)} engine ${u.h.harm.engine.toFixed(2)}`)} dir ${P.T.dir}`);
+          return on;
+        });
+        least = Math.min(least, v);
+        if (word('LOG', 0)) out.push(`roll ${i}: di ${di} s ${b.s.toFixed(0)} v ${v.toFixed(0)} t ${X.t.toFixed(0)} ${pops.join(' / ')}`);
+        slow += v < 11;
+        past += pops.includes('Past the rolling block');
+      }
+      rate(name, want, slow, N_, ` below 40 km/h (least ${(least * 3.6).toFixed(0)}), past them ${past}; it came ${met} times`);
+      if (met < N_) out.push('BAD  it did not come every time');
+    }
+  // ---------- the push at the rear corner ----------
+  if (!only || only === 'corner')
+    for (const [name, want, move] of [
+      ['rear corner, hands off the wheel: turned round', most, (t, o) => (o.steer = 0)],
+      ['rear corner, counter-steer after 0.35 s: you keep the car', none, (t, o) => t > 0.35 && (o.steer = -X.side)],
+      ['rear corner, you brake as it lines up: no push', none, null],
+    ]) {
+      let turned = 0,
+        met = 0,
+        pushed = 0;
+      const angles = [];
+      for (let i = 0; i < N_; i++) {
+        const di = [1, 2, 0][i % 3];
+        stage(di, N.RING[di], 520 + 60 * i, i & 1 ? -2.1 : -3.4, 3, 'corner', 1 + (i % 2), 16);
+        if (di === 0) drive.kmh = 100;
+        let on = false,
+          t = 0,
+          ang = 0;
+        drive.more = o => {
+          if (X.shove > 0 && move) move((t += 1 / 60), o);
+          else if (X.after > 0 && move && t && name.includes('hands off')) o.steer = 0;
+          if (!move && X.what === 'corner' && X.hold > 0.25) Object.assign(o, { gas: 0, brake: 1 });
+        };
+        play(14, () => {
+          if (X.what === 'corner' && !on) ((on = true), met++);
+          if (X.shove > 0 && !(ang > 0)) pushed++;
+          if (X.shove > 0 || X.after > 0) ang = Math.max(ang, Math.abs(Math.sin(b.psi / 2)) * 2 + 1e-6);
+          return on && !X.what && X.shove <= 0 && X.after <= 0;
+        });
+        angles.push((ang * 57).toFixed(0));
+        turned += pops.includes('Turned round');
+      }
+      rate(name, want, turned, N_, ` turned; it came ${met} times and pushed ${pushed}, angle ${angles.join(', ')}`);
+    }
+  // ---------- spikes from the helicopter ----------
+  if (!only || only === 'drop')
+    for (const [name, want, move, s0] of [
+      ['helicopter, you stay in its lamp and drive on: spikes', most, () => {}],
+      ['helicopter, you steer round the strip', none, o => o && (drive.lat = o.lat < -2.8 ? 1 : -6.2)],
+      ['helicopter, into the tunnel before it lets go: no strip', none, () => {}, true],
+    ]) {
+      let flat = 0,
+        laid = 0;
+      for (let i = 0; i < N_; i++) {
+        const di = i % 3,
+          L = N.ROAD[N.RING[di]].len;
+        stage(di, N.RING[di], s0 ? L - 300 - 520 : 520 + 60 * i, -2.1, 5, 'drop');
+        X.wait.drop = 1e9;
+        drive.kmh = 95; // faster, and its lamp seldom finds you at all: that is one way out
+        b.setRoad(drive.kmh / 3.6, 0);
+        C.heli.rest = 0;
+        C.heli.call('player');
+        let strip = null,
+          soft = false;
+        const far = () => L - 300 - b.s;
+        play(62, () => {
+          for (const u of P.units) if (u.busy && u.h.on) u.h.order.push = 0;
+          if (X.lamp && (!s0 || far() < 55) && X.wait.drop > 1e8) X.wait.drop = 0;
+          strip ||= C.tools.strips.find(x => x.on && x.by === 'heli');
+          move(strip);
+          soft ||= b.flat > 0;
+          return soft || (strip && b.s > strip.s + 25) || (s0 && far() < -60);
+        });
+        laid += !!strip;
+        if (word('LOG', 0)) out.push(`drop ${i}: di ${di} s ${b.s.toFixed(0)} v ${b.speed.toFixed(0)} ${pops.join(' / ')}`);
+        flat += soft;
+      }
+      rate(name, want, flat, N_, ` on soft tyres; strips laid ${laid}`);
+    }
 } else if (what === 'shake') {
   // the "Shake them" events by the automatic driver: SHAKE=shake1 WHO=quick RUNS=3
   for (let n = 0; n < runs; n++) {

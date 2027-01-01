@@ -6,6 +6,7 @@ const { PLACES } = await import('./js/meet.js');
 const ID = 'MEETID'.startsWith('meet-') ? 'MEETID' : 'meet-bay',
   place = PLACES[ID],
   roof = ID === 'meet-roof',
+  pier = ID === 'meet-daikoku', // under the Wangan (js/meet-daikoku.js)
   KEY = place.shownKey,
   FIRST = roof ? 2 : 1; // the chapter it opens in
 const out = [],
@@ -34,6 +35,12 @@ if (roof) {
   ok(near.length === 0 || near[0][0] > 26, `nearest other marker ${near[0]?.[1]} is ${near[0]?.[0]} m away: their catches do not meet`);
   ok(spot.s > G.PLACE.roof[0] && spot.s < G.PLACE.roof[1] - 20, `s ${spot.s} is on the roof`);
   ok(!c.welcome(spot), 'not open in chapter 1');
+} else if (pier) {
+  const K = await import('./js/daikoku.js'),
+    [a0, a1] = K.SPOT.aisle[1];
+  ok(near.length === 0 || near[0][0] >= 100, `nearest other marker ${near[0]?.[1]} is ${near[0]?.[0]} m away`);
+  ok(spot.s > a0 + 20 && spot.s < a1 - 20 && place.s > spot.s && place.s < a1 - 30, `the marker (s ${spot.s}) and the ring (s ${place.s}) are in the aisle before the rest house (${a0} to ${a1})`);
+  ok(c.welcome(spot) && spot.far && spot.quiet, 'open from the start, a place of the big map, and tonight’s list sends nobody there');
 } else {
   ok(near[0][0] >= 100, `nearest other marker ${near[0][1]} is ${near[0][0]} m away`);
   const len = C.paths[spot.di].len;
@@ -161,7 +168,7 @@ ok(D.menu().screen === 'meet' && M.i === first, 'back from a screen on top: the 
 document.querySelector('.cm-screen [data-k="next"]').click();
 ok(M.now?.id === went || !document.querySelector('.cm-screen [data-k="offer-test"]'), 'and not on another car');
 const bet = id => M.offers.find(o => o.id === 'challenge').label(id);
-ok((roof ? /^Loop race · ¥[\d,]+$/ : /^Challenge · ¥[\d,]+$/).test(bet('nao')), 'the challenge shows its prize: ' + bet('nao'));
+ok((place.loop ? /^Loop race · ¥[\d,]+$/ : /^Challenge · ¥[\d,]+$/).test(bet('nao')), 'the challenge shows its prize: ' + bet('nao'));
 M.offers.pop();
 D.menu().close();
 M.leave();
@@ -192,7 +199,8 @@ ok(
 ok(new Career({ [KEY]: 1e9, stats: { km: 3 } }).state[KEY] === 3, 'a value from the future is pulled back to now');
 delete c.state.shown;
 delete c.state.shownRoof;
-const other = roof ? 'shown' : 'shownRoof';
+delete c.state.shownPier;
+const other = ID === 'meet-bay' ? 'shownRoof' : 'shown';
 c.state[other] = 100; // shown at the other meet just now
 c.state.stats.km = 100;
 M.enter();
@@ -317,5 +325,29 @@ for (let seed = 0; seed < 400 && visits < 4; seed++) {
 }
 r.info.autoReset = true;
 ok(most === 8 && worst.calls <= (roof ? 300 : 350) && worst.tris <= 1e6, `fullest meets (8 cars): ${worst.calls} calls, ${(worst.tris / 1e6).toFixed(2)} M triangles`);
+if (pier) {
+  // the rows: a cheap mesh of parked cars, different each night, and gone with the place
+  const count = [];
+  for (let seed = 0; seed < 12; seed++) {
+    M.seed = seed;
+    M.enter();
+    count.push(M.parked);
+    M.leave();
+    C.roam();
+  }
+  const rows = M.sets[ID].group.children.filter(o => o.name === 'rows');
+  ok(Math.min(...count) >= 24 && Math.max(...count) <= 32 && new Set(count).size > 2 && rows.length === 1, `the rows hold ${Math.min(...count)} to ${Math.max(...count)} parked cars over twelve nights, in one mesh`);
+  ok(count.every(n => n + 8 >= 32) && Math.max(...count) + 8 === 40, `with a full ring that is ${Math.min(...count) + 8} to ${Math.max(...count) + 8} cars in sight`);
+  // away from the pier, it is taken down and the meet with it
+  const before = D.places.memory();
+  C.put(2, 1500, -5.4, 0);
+  D.places.drop(8);
+  const after = D.places.memory();
+  ok(!M.sets[ID] && !D.world[8], `taken down with the pier: nothing of the meet is kept (${before.geometries} to ${after.geometries} geometries, ${before.textures} to ${after.textures} textures)`);
+  M.enter();
+  ok(M.on && M.sets[ID]?.group.visible && M.list.length >= 6, 'and built again at the next visit');
+  M.leave();
+  C.roam();
+}
 out.push(bad ? bad + ' FAILED' : 'all passed');
 return out.join('\n');

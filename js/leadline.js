@@ -296,9 +296,9 @@ export function createTurn() {
       nose = car.s + go * NOSE;
     let end =
       go > 0
-        ? R.gated && !R.path.dead
+        ? R.gated && !R.path.dead && !R.far?.flip
           ? 1e9
-          : (R.path.dead || R.id === 'garage' ? R.to + 6 : R.len) - nose
+          : (R.path.dead || R.id === 'garage' ? R.to + 6 : R.far?.flip ? R.to + 8 : R.len) - nose
         : R.far?.from != null
           ? nose - R.far.from
           : R.gated
@@ -521,7 +521,7 @@ export function createFollow(turn, size = 460, long = 235) {
             R = ROAD[l.road],
             dir = sign(l.b - l.a) || way.dir || 1,
             lo = R.gated && R.far?.from == null ? 5 : R.from,
-            hi = R.gated && !R.path.dead ? R.len - 5 : R.to;
+            hi = R.gated && !R.path.dead && !R.far?.flip ? R.len - 5 : R.to;
           l.a = dir > 0 ? max(min(lo, l.a), l.a - LEAD) : min(max(hi, l.a), l.a + LEAD);
           if (l.b === l.a) l.b += dir;
           F.C = C = Object.assign(chart(all, set.forks), set);

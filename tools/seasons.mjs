@@ -22,10 +22,35 @@ const c = new Career();
 c.pickStarter('tsubame');
 ok(!('season' in c.state), 'a new save says nothing of seasons');
 const before = J(c);
-for (const v of S.ORDER) ok(new Career({ ...JSON.parse(before), season: v }).state.season === v, `${v} is kept`);
+for (const v of [...S.ORDER, 'date']) ok(new Career({ ...JSON.parse(before), season: v }).state.season === v, `${v} is kept`);
 for (const v of ['monsoon', 1, null, {}, [], 'Winter'])
   ok(!('season' in new Career({ ...JSON.parse(before), season: v }).state), `season ${JSON.stringify(v)} is dropped`);
 ok(J(copy(c)) === before, 'a save without any of it loads back exactly');
+
+// the year that turns while you drive
+{
+  const w = [0, 0, 0, 0],
+    year = 4 * S.LONG;
+  let jump = 0,
+    was = null;
+  for (let t = 0; t <= 2 * year; t += 0.5) {
+    S.shares(t, w);
+    const most = Math.max(...w),
+      n = w.filter(x => x > 0).length;
+    if (Math.abs(w.reduce((a, x) => a + x) - 1) > 1e-9 || n > 2 || w[S.ORDER.indexOf(S.seasonAt(t))] < most - 1e-9) ok(false, `shares at ${t}: ${w}`);
+    if (was) jump = Math.max(jump, ...w.map((x, i) => Math.abs(x - was[i])));
+    was = [...w];
+  }
+  ok(jump < 0.004, `no season ever jumps: at most ${jump.toFixed(4)} in half a second`);
+  for (const [i, season] of S.ORDER.entries()) {
+    S.shares(S.yearFrom(season), w);
+    ok(w[i] === 1 && S.seasonAt(S.yearFrom(season)) === season, `a year from ${season} begins with all of it`);
+    ok(S.seasonAt(S.yearFrom(season) + S.LONG) === S.ORDER[(i + 1) % 4], `and ${S.ORDER[(i + 1) % 4]} is next`);
+  }
+  const from = v => new Career({ ...JSON.parse(before), year: v });
+  for (const v of [0, 120, 98765]) ok(from(v).state.year === v && J(copy(from(v))) === J(from(v)), `year ${v} is kept`);
+  for (const v of [-1, 1.5, '7', null, {}, NaN, 1e15]) ok(!('year' in from(v).state), `year ${v} is dropped`);
+}
 
 // snow tyres
 const car = () => c.state.cars.tsubame;
@@ -37,6 +62,18 @@ ok(c.buySnow('tsubame').ok && car().snow === 1 && c.state.cash === 7, 'bought an
 ok(!c.buySnow('tsubame').ok && c.state.cash === 7, 'never paid twice');
 const sorted = x => JSON.stringify(x, (k, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort()) : v));
 ok(sorted(copy(c)) === sorted(c), 'and loads back exactly');
+ok(c.fitSnow('tsubame', false).ok && car().snow === 1 && car().snowOff === 1 && c.state.cash === 7, 'taken off for nothing, and still yours');
+ok(sorted(copy(c)) === sorted(c) && !c.buySnow('tsubame').ok, 'off is kept, and they are not sold twice');
+ok(c.fitSnow('tsubame', true).ok && !('snowOff' in car()) && car().snow === 1 && c.state.cash === 7, 'and put back on');
+ok(!c.fitSnow('momo', false).ok, 'not without a car');
+{
+  const d = JSON.parse(J(c));
+  for (const [snow, off] of [[undefined, 1], [1, 2], [1, true]]) {
+    d.cars.tsubame.snow = snow;
+    d.cars.tsubame.snowOff = off;
+    ok(!('snowOff' in new Career(d).state.cars.tsubame), `snowOff ${off} with snow ${snow} is dropped`);
+  }
+}
 for (const v of [0, 2, 'yes', true, null]) {
   const d = JSON.parse(J(c));
   d.cars.tsubame.snow = v;
@@ -48,7 +85,7 @@ const mine = EVENTS.filter(e => e.season),
   first = EVENTS.findIndex(e => e.season);
 ok(mine.length === 8 && S.ORDER.every(s => mine.filter(e => e.season === s).length === 2), 'two events for each season');
 // (what came later, js/legend.js, js/myths.js and js/lot.js, is added after them)
-ok(EVENTS.slice(first).every(e => e.season || e.legend || e.myth || e.only || e.far || e.hot || e.least === 'YY'), 'all of them at the end of EVENTS');
+ok(EVENTS.slice(first).every(e => e.season || e.legend || e.myth || e.only || e.far || e.hot || e.duty || e.least === 'YY'), 'all of them at the end of EVENTS');
 ok(mine.every(e => e.late && !e.boss), 'they count for nothing and none is a boss');
 const cheapest = Math.min(...EVENTS.filter(e => !e.season && e.chapter === 2 && e.reward?.cash > 0).map(e => e.reward.cash));
 ok(mine.every(e => e.reward.cash >= cheapest && e.reward.fans > 0), `no season event pays less than the cheapest of chapter 2 (${cheapest})`);

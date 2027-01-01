@@ -72,6 +72,7 @@ export function fast(K, { RED, white, black, lamp, word, rear, wash }) {
   });
   const special = kind({
     name: 'Pursuit Special',
+    shell: S,
     length: 4.55,
     width: 1.9,
     kmh: [50, 60],
@@ -179,6 +180,7 @@ export function fast(K, { RED, white, black, lamp, word, rear, wash }) {
   });
   const plain = kind({
     name: 'Unmarked',
+    shell: U,
     length: 4.92,
     width: 1.74,
     kmh: [54, 66],
@@ -258,20 +260,48 @@ export function fast(K, { RED, white, black, lamp, word, rear, wash }) {
 }
 /** A steel bar in front of the nose of the police car you drive: the ram bar of js/force.js. z: where the nose ends, y: how high it is */
 export function ramBar(level) {
-  const m = new Mesher();
-  m.set(lin('#1a1b20'), 0, 0.7);
+  const m = new Mesher(),
+    TUBE = [lin('#8f95a3'), 0.03, 0.95],
+    PLATE = [lin('#24262e'), 0.01, 0.6],
+    BOLT = [lin('#c9ccd4'), 0.02, 0.9, 14],
+    pipe = (...p) => {
+      m.set(...TUBE);
+      for (let i = 1; i < p.length; i++) m.bar(p[i - 1], p[i], 0.05, 12);
+    };
+  // two plates with rubber on their edge, and the tubes between them
   for (const s of [-1, 1]) {
-    m.box(s * 0.34, 0.2, 0, 0.06, 0.38, 0.07, '');
-    if (level > 1) m.bar([s * 0.34, 0.5, 0], [s * 0.74, 0.42, 0.08], 0.028);
-    if (level > 1) m.bar([s * 0.74, 0.42, 0.08], [s * 0.76, 0.24, 0.12], 0.028);
+    m.set(...PLATE).box(s * 0.34, 0.2, 0, 0.05, 0.4, 0.09, '');
+    m.set(lin('#0c0c0f'), 0, 0.15).box(s * 0.34, 0.22, -0.06, 0.066, 0.36, 0.03, '');
+    m.set(...BOLT);
+    for (const y of [0.27, 0.43, 0.54]) m.box(s * 0.368, y, 0.0, 0.008, 0.022, 0.022, '');
+    m.set(lin('#ff2a1e'), 0.5, 0.4).box(s * 0.34, 0.6, -0.02, 0.066, 0.03, 0.06, '');
   }
-  m.bar([-0.34, 0.54, -0.02], [0.34, 0.54, -0.02], 0.032);
-  m.bar([-0.34, 0.38, -0.02], [0.34, 0.38, -0.02], 0.026);
+  pipe([-0.34, 0.565, -0.02], [0.34, 0.565, -0.02]);
+  pipe([-0.34, 0.4, -0.02], [0.34, 0.4, -0.02]);
+  if (level > 1)
+    for (const s of [-1, 1]) {
+      pipe(
+        [s * 0.34, 0.565, -0.02],
+        [s * 0.6, 0.55, 0.01],
+        [s * 0.755, 0.47, 0.08],
+        [s * 0.77, 0.3, 0.12],
+        [s * 0.7, 0.235, 0.07],
+        [s * 0.34, 0.24, -0.01],
+      );
+      pipe([s * 0.34, 0.4, -0.02], [s * 0.76, 0.4, 0.1]);
+    }
   if (level > 2) {
-    m.set(lin('#c9ccd4'), 0, 0.9, 14);
-    m.box(0, 0.24, -0.04, 0.6, 0.09, 0.03, '');
+    // a skid plate, hazard stripes, and two lamps of its own
+    m.set(...BOLT).quad([0.36, 0.17, 0.02], [-0.36, 0.17, 0.02], [-0.33, 0.33, -0.075], [0.33, 0.33, -0.075]);
+    m.set(...BOLT).box(0, 0.325, -0.06, 0.66, 0.02, 0.05, '');
+    for (let i = 0; i < 6; i++) {
+      const x = -0.29 + i * 0.105;
+      m.set(lin(i % 2 ? '#15151a' : '#f0a81c'), 0.12, 0.3).box(x + 0.0265, 0.345, -0.085, 0.105, 0.05, 0.02, '');
+    }
+    for (const s of [-1, 1]) {
+      m.set(...PLATE).box(s * 0.19, 0.6, -0.02, 0.17, 0.1, 0.07, '');
+      m.set([1, 0.82, 0.45], 1.6, 0.8).box(s * 0.19, 0.612, -0.062, 0.146, 0.076, 0.016, '');
+    }
   }
-  m.set(lin('#ff2a1e'), 0.5, 0.4);
-  for (const s of [-1, 1]) m.box(s * 0.34, 0.545, -0.035, 0.07, 0.03, 0.02, '');
   return m.mesh(nightMaterial({ own: true }));
 }

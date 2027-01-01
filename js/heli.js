@@ -3,6 +3,7 @@
 // The lamp is steady, with soft edges. Nothing here blinks.
 import { THREE, Mesher, nightMaterial, glowMaterial, clamp } from './kit.js';
 import { ROAD, DOWN, town } from './net.js';
+import { hill } from './hills.js';
 import { covered as roofed } from './ramps.js';
 import { PLACE, GARAGE } from './garageroad.js';
 import { VIA } from './districts/viaduct.js';
@@ -71,7 +72,7 @@ export class Heli {
       o.x = p.x;
       o.z = p.z;
       o.a = camp.path.at(camp.body.s).a + (cos(camp.body.psi) < 0 ? PI : 0);
-      o.hid = covered(camp.road, camp.body.s, p.x);
+      o.hid = covered(camp.road, camp.body.s, p.x) || camp.hideouts.safe;
     } else {
       o.x = who.cs.x;
       o.z = who.cs.z;
@@ -146,7 +147,12 @@ export class Heli {
       far = this.blind > 0.25,
       bx = far ? s.x + (p.x - s.x) * 0.98 : h.x,
       bz = far ? s.z + (p.z - s.z) * 0.98 : h.z,
-      floor = this.after === 'player' && !at.hid && camp.path.hs && camp.E.S.di === GARAGE ? camp.path.y(camp.body.s) : 0,
+      floor =
+        camp.E.S.di === DOWN
+          ? hill(s.x, s.z)
+          : this.after === 'player' && !at.hid && camp.path.hs && camp.E.S.di === GARAGE
+            ? camp.path.y(camp.body.s)
+            : 0,
       up = (this.going ? HIGH + 70 : HIGH) + (this.low += (floor - this.low) * (1 - Math.exp(-dt * 1.5))),
       e = 1 - Math.exp(-dt * (this.going ? 0.3 : 1.5));
     this.vx = (bx - p.x) * e;

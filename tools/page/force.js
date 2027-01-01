@@ -29,6 +29,7 @@ S.run = true;
 C.roam();
 C.E.lesson = () => false;
 C.E.pulled = () => {};
+C.E.towed = o => ((C.towing = false), C.mend(), C.E.pulled(o)); // a wreck counts as caught
 C.E.pop = t => pops.push(t);
 const run = (sec, f) => {
   for (let i = 0; i < sec * 60; i++) {
@@ -112,7 +113,7 @@ if (part === 'tools') {
   hold(0, () => b.lat);
   const c = C.job.cars[0];
   C.job.fresh = 0;
-  Object.assign(c, { nerve: 1, shock: 0, jam: 20, hidden: 5 });
+  Object.assign(c, { jam: 20, hidden: 5 });
   c.join(C.road, b.s + 22, b.lat, 0, 1);
   run(0.05);
   C.job.hud();
@@ -159,7 +160,7 @@ if (part === 'tools') {
   C.career.state.cash = 5e6;
   M.open('event', 'patrol1');
   await wait(300);
-  ok('four cars on the card, one of them open', F.UNITS.every(u => $('unit-' + u.id)) && $('unit-patrol').getAttribute('aria-pressed') === 'true' && $('unit-special').getAttribute('aria-disabled') === 'true');
+  ok('every car on the card, one of them open', F.UNITS.every(u => $('unit-' + u.id)) && $('unit-patrol').getAttribute('aria-pressed') === 'true' && $('unit-special').getAttribute('aria-disabled') === 'true');
   ok('five tools', ['spikes', 'block', 'lamp', 'lock', 'tracker'].every(k => $('kit-' + k)));
   await photo('card');
   $('unit-special').click();
@@ -174,6 +175,8 @@ if (part === 'tools') {
   await wait(500);
   ok('the police garage', M.screen === 'force');
   await photo('garage');
+  $('tab-work').click();
+  $('up-engine').click();
   $('buy-engine').click();
   await wait(500);
   ok('it asks first', C.career.state.cash === 5e6 && $('pay'));

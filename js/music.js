@@ -1555,7 +1555,10 @@ const Music = (() => {
         to(s1.g, V.sub[0][1] * 0.6);
         to(s2.g, V.sub[1][1] * 0.6);
         to(lump.g, V.lump[1] * (1 + idle * 1.4));
-        to(pre.gain, 0.34 + load * 0.22 * V.drive + nitro * 0.2);
+        const rough = p.rough || 0, // a damaged engine misses beats and runs unevenly (js/dents.js)
+          miss = rough > 0 && Math.random() < rough * 0.34 ? 1 - 0.85 * rough : 1;
+        if (rough > 0) to(lump.g, V.lump[1] * (1 + idle * 1.4) + rough * 0.42);
+        to(pre.gain, (0.34 + load * 0.22 * V.drive + nitro * 0.2) * miss, rough > 0 ? 0.014 : undefined);
         to(lp.frequency, V.lp[0] + (V.lp[1] - V.lp[0]) * (k * 0.55 + load * 0.45) * (1 - coast * 0.35) + nitro * 900);
         to(f1.frequency, V.f1[0] * (1 + k * 0.25));
         to(f1.gain, V.f1[1]);
@@ -1629,6 +1632,331 @@ const Music = (() => {
     };
   }
 
+  /** A damaged car: a knocking engine, a flapping tyre, a rim on the asphalt, a bumper dragged along, worn brakes, a gearbox that grates.
+   *  One for your own car and one for the nearest other (js/dents.js `tell`) */
+  function wreckRig(b) {
+    const ac = b.ac,
+      { G, F } = b,
+      pan = ac.createStereoPanner(),
+      out = G(0, pan),
+      cab = F('lowpass', 9000, 0.5, out),
+      src = ac.createBufferSource();
+    pan.connect(b.road);
+    src.buffer = b.noise;
+    src.loop = true;
+    src.start();
+    // a short pulse, over and over: what opens a noise once a turn
+    const N = 20,
+      re = new Float32Array(N),
+      im = new Float32Array(N);
+    for (let k = 1; k < N; k++) re[k] = Math.exp(-k * k * 0.012);
+    const beat = ac.createPeriodicWave(re, im),
+      layer = (bands, mix = 1) => {
+        const g = G(0, cab),
+          depth = G(0, g.gain),
+          o = ac.createOscillator();
+        for (const [type, f, q, v] of bands) {
+          const m = G(v * mix, g),
+            x = F(type, f, q, m);
+          src.connect(x);
+        }
+        o.setPeriodicWave(beat);
+        o.connect(depth);
+        o.start();
+        return { g: g.gain, depth: depth.gain, f: o.frequency };
+      };
+    const knock = layer([
+        ['bandpass', 780, 5, 1.4],
+        ['bandpass', 2300, 6, 0.8],
+      ]),
+      flap = layer([
+        ['lowpass', 210, 1.2, 1.5],
+        ['bandpass', 900, 1.5, 0.5],
+      ]),
+      rim = layer([
+        ['bandpass', 1900, 14, 2.2],
+        ['bandpass', 3130, 18, 2.2],
+        ['bandpass', 4700, 14, 1.5],
+        ['bandpass', 520, 2, 0.5],
+      ]),
+      drag = layer([
+        ['bandpass', 1250, 1.8, 0.9],
+        ['bandpass', 3600, 7, 1.1],
+      ]),
+      gears = layer([
+        ['bandpass', 1100, 7, 2],
+        ['bandpass', 2700, 9, 1.6],
+      ]);
+    const cry = ac.createOscillator(),
+      cry2 = ac.createOscillator(),
+      cryG = G(0, cab);
+    cry.type = 'triangle';
+    cry.frequency.value = 2630;
+    cry2.frequency.value = 3950;
+    cry.connect(cryG);
+    cry2.connect(cryG);
+    cry.start();
+    cry2.start();
+    return {
+      set(q, t = ac.currentTime) {
+        const to = (a, x, tau = 0.06) => glide(a, x, t, tau),
+          // at speed the beats run together into a steady noise
+          put = (l, v, rate, steady) => {
+            to(l.f, Math.max(0.5, rate), 0.05);
+            to(l.g, v * steady);
+            to(l.depth, v * (1 - steady * 0.6));
+          };
+        if (!q.on) {
+          to(out.gain, 0, 0.06);
+          return;
+        }
+        to(out.gain, q.vol * (q.inside ? 0.8 : 1));
+        to(cab.frequency, (q.inside ? 2600 : 9000) * (0.35 + 0.65 * q.vol), 0.1);
+        to(pan.pan, q.pan, 0.1);
+        put(knock, q.rpm ? 0.34 * q.rough * q.rough : 0, Math.min(60, (q.rpm || 0) / 120), 0.1);
+        put(flap, 0.62 * q.flap, q.rate, 0.12);
+        put(rim, 0.22 * q.rim * (0.6 + 0.4 * q.speed), q.rate, 0.45);
+        put(drag, 0.17 * q.drag * (0.6 + 0.4 * q.speed), 5.5 + 7 * q.speed, 0.6);
+        to(cryG.gain, 0.02 * q.squeal, 0.08);
+        to(cry.frequency, 2630 + 90 * q.speed, 0.2);
+        if (q.grate > 0.25) {
+          gears.f.setValueAtTime(46, t);
+          gears.g.setValueAtTime(0.1 * q.grate, t);
+          gears.depth.setValueAtTime(0.27 * q.grate, t);
+          gears.g.setTargetAtTime(0, t + 0.1 + 0.12 * q.grate, 0.05);
+          gears.depth.setTargetAtTime(0, t + 0.1 + 0.12 * q.grate, 0.05);
+        }
+      },
+    };
+  }
+
+  /** A petrol pump under its roof (js/fuel-world.js): the motor up in the ceiling, petrol running into the tank, higher as it fills,
+   *  the counter that clicks for each litre, and the nozzle: in, and shut */
+  function pumpRig(b) {
+    const ac = b.ac,
+      { G, F } = b,
+      pan = ac.createStereoPanner(),
+      out = G(1, pan),
+      cab = F('lowpass', 9000, 0.4, out),
+      run = G(0, cab),
+      src = ac.createBufferSource(),
+      hums = [],
+      hum = (type, f, v, cut) => {
+        const o = ac.createOscillator();
+        o.type = type;
+        o.frequency.value = f;
+        o.connect(F('lowpass', cut, 0.6, G(v, run)));
+        o.start();
+        hums.push([o.frequency, f]);
+      },
+      band = (type, f, q, v) => {
+        const x = F(type, f, q, G(v, run));
+        src.connect(x);
+        return x.frequency;
+      };
+    pan.connect(b.road);
+    src.buffer = b.noise;
+    src.loop = true;
+    src.playbackRate.value = 0.71;
+    src.start();
+    hum('triangle', 100, 0.1, 500); // the mains of Tokyo, twice over
+    hum('sawtooth', 148.5, 0.045, 900);
+    hum('sawtooth', 297.8, 0.018, 1500);
+    band('bandpass', 620, 0.8, 0.13);
+    const neck = band('bandpass', 420, 5, 0.42), // the air in the tank
+      neck2 = band('bandpass', 1130, 7, 0.16);
+    // a small hard knock: metal on metal, no chance numbers
+    const knock = b.once((t, f, v, len) => {
+      for (const [k, l] of [
+        [1, 1],
+        [2.76, 0.5],
+        [5.4, 0.22],
+      ]) {
+        const o = b.own(ac.createOscillator()),
+          g = G(0, cab);
+        o.frequency.value = f * k;
+        o.connect(g);
+        g.gain.setValueAtTime(v * l, t);
+        g.gain.exponentialRampToValueAtTime(0.0004, t + len / k ** 0.5);
+        o.start(t);
+        o.stop(t + len + 0.01);
+      }
+    });
+    let was = false,
+      count = 0;
+    return {
+      set(q, t = ac.currentTime) {
+        const to = (a, x, tau) => glide(a, x, t, tau);
+        if (q.on) {
+          to(out.gain, q.vol * (q.inside ? 0.2 : 0.33), 0.08); // beside an engine that idles
+          to(pan.pan, q.pan, 0.1);
+          to(cab.frequency, q.inside ? 1500 : 9000, 0.1);
+          to(neck, 380 + 620 * q.full ** 2, 0.1);
+          to(neck2, 1050 + 1300 * q.full ** 2, 0.1);
+          if (!was) {
+            // the nozzle goes in, the lever is pulled, the motor picks up
+            if (q.litres < 1) {
+              knock(t, 340, 0.2, 0.09);
+              knock(t + 0.13, 910, 0.13, 0.05);
+            }
+            for (const [a, f] of hums) {
+              a.cancelScheduledValues(t);
+              a.setValueAtTime(f * 0.45, t);
+              a.setTargetAtTime(f, t + 0.1, 0.12);
+            }
+            count = Math.floor(q.litres);
+          } else if (Math.floor(q.litres) > count) {
+            count = Math.floor(q.litres);
+            knock(t, count % 10 ? 2350 : 1760, count % 10 ? 0.05 : 0.1, count % 10 ? 0.03 : 0.12); // each tenth rings
+          }
+          to(run.gain, 1, 0.1);
+        } else if (was) {
+          // shut: the lever springs back, the motor runs down
+          to(run.gain, 0, 0.07);
+          for (const [a, f] of hums) a.setTargetAtTime(f * 0.5, t, 0.2);
+          if (!q.hush) {
+            knock(t, 620, 0.24, 0.07);
+            knock(t + 0.24, 300, 0.16, 0.11);
+          }
+        }
+        was = q.on;
+      },
+    };
+  }
+
+  /** Water under the wheels (js/splash.js): a deep hiss against the floor, spray over it, and the thump of a wheel going in */
+  function waterRig(b) {
+    const ac = b.ac,
+      { G, F } = b,
+      pan = ac.createStereoPanner(),
+      out = G(1, pan),
+      cab = F('lowpass', 11000, 0.4, out),
+      src = ac.createBufferSource(),
+      band = (type, f, q, to) => {
+        const g = G(0, to),
+          x = F(type, f, q, g);
+        src.connect(x);
+        return { g: g.gain, f: x.frequency };
+      };
+    pan.connect(b.road);
+    src.buffer = b.noise;
+    src.loop = true;
+    src.playbackRate.value = 0.83; // not the tyres' own noise again
+    src.start();
+    const floor = band('bandpass', 260, 0.9, cab),
+      rush = band('bandpass', 950, 0.7, cab),
+      hiss = band('highpass', 3400, 0.5, cab),
+      thump = band('lowpass', 150, 1.4, cab);
+    return {
+      set(q, t = ac.currentTime) {
+        const to = (a, x, tau) => glide(a, x, t, tau),
+          w = q.on ? q.rush : 0,
+          tau = q.on ? 0.03 : 0.11; // it comes at once and drains away
+        to(cab.frequency, q.inside ? 2300 : 11000, 0.1);
+        to(pan.pan, q.pan || 0, 0.05);
+        to(floor.g, 0.95 * w * (q.inside ? 1.25 : 1), tau);
+        to(floor.f, 210 + 190 * q.speed, 0.1);
+        to(rush.g, 0.62 * w, tau);
+        to(rush.f, 700 + 900 * q.speed, 0.1);
+        to(hiss.g, 0.2 * w * w, tau * 1.6);
+        if (q.hit > 0.05) {
+          thump.g.cancelScheduledValues(t);
+          thump.g.setTargetAtTime(1.5 * Math.min(1, q.hit), t, 0.008);
+          thump.g.setTargetAtTime(0, t + 0.045, 0.06);
+        }
+      },
+    };
+  }
+
+  /**
+   * Real handling (js/real-ui.js): a locked tyre howls, low and rough, and sinks as the car slows; a spinning one rasps higher the faster it
+   * turns; anti-lock brakes hammer in the pedal, about fifteen times a second, felt more than heard from inside
+   */
+  function tyreRig(b) {
+    const ac = b.ac,
+      { G, F } = b,
+      out = G(1, b.road),
+      cab = F('lowpass', 8000, 0.5, out),
+      src = ac.createBufferSource(),
+      tone = (type, f, to) => {
+        const o = ac.createOscillator();
+        o.type = type;
+        o.frequency.value = f;
+        o.connect(to);
+        o.start();
+        return o;
+      },
+      band = (f, q, v, to) => {
+        const g = G(v, to),
+          x = F('bandpass', f, q, g);
+        src.connect(x);
+        return x;
+      };
+    src.buffer = b.noise;
+    src.loop = true;
+    // locked: two bands and a rough tone that wavers
+    const lockG = G(0, cab),
+      body = F('bandpass', 760, 2.2, G(0.5, lockG)),
+      howl = tone('sawtooth', 640, body),
+      howl2 = tone('sawtooth', 655, body),
+      lockA = band(780, 7, 1.7, lockG),
+      lockB = band(1980, 9, 0.9, lockG),
+      grain = band(300, 0.9, 0.55, lockG),
+      waver = G(34);
+    tone('sine', 17, waver);
+    waver.connect(howl.detune);
+    waver.connect(howl2.detune);
+    // spinning: narrow bands that climb, opened and shut by the tread
+    const spinG = G(0, cab),
+      flutter = G(0.35, spinG),
+      depth = G(0.28, flutter.gain),
+      tread = tone('triangle', 24, depth),
+      spinA = band(1150, 10, 1.9, flutter),
+      spinB = band(2500, 12, 1, flutter);
+    // anti-lock: each stroke a thump and a click
+    const absG = G(0, out),
+      gate = G(0, absG),
+      thump = F('lowpass', 190, 2, G(1.6, gate)),
+      tick = F('bandpass', 1500, 2.5, G(0.5, gate)),
+      N = 16,
+      re = new Float32Array(N),
+      im = new Float32Array(N);
+    src.connect(thump);
+    src.connect(tick);
+    for (let k = 1; k < N; k++) re[k] = Math.exp(-k * k * 0.03) * 0.5;
+    const beat = ac.createOscillator();
+    beat.setPeriodicWave(ac.createPeriodicWave(re, im));
+    beat.frequency.value = 15;
+    beat.connect(gate.gain);
+    beat.start();
+    src.start();
+    return {
+      set(q, t = ac.currentTime) {
+        const to = (a, x, tau = 0.04) => glide(a, x, t, tau);
+        if (!q.on) {
+          for (const g of [lockG, spinG, absG]) to(g.gain, 0, 0.06);
+          return;
+        }
+        const v = Math.min(1, q.v / 40),
+          dry = 1 - 0.7 * q.rain;
+        to(cab.frequency, q.inside ? 2700 : 8000 - 4200 * q.rain, 0.1);
+        to(lockG.gain, 0.25 * q.lock * dry * (0.65 + 0.35 * v), q.lock > 0.1 ? 0.03 : 0.07);
+        const f = 470 + 290 * v;
+        to(howl.frequency, f);
+        to(howl2.frequency, f * 1.021);
+        to(body.frequency, f * 1.25);
+        to(lockA.frequency, f * 1.2);
+        to(lockB.frequency, f * 2.9);
+        to(grain.frequency, 220 + 240 * v);
+        to(spinG.gain, 0.6 * q.spin ** 0.7 * dry, q.spin > 0.05 ? 0.04 : 0.09);
+        to(spinA.frequency, 950 + 620 * q.spin);
+        to(spinB.frequency, 2100 + 1200 * q.spin);
+        to(tread.frequency, 18 + 34 * q.spin, 0.08);
+        to(absG.gain, q.abs * (q.inside ? 1.1 : 0.62), q.abs ? 0.02 : 0.05);
+        to(beat.frequency, 12.5 + 4 * v, 0.1);
+      },
+    };
+  }
   // Tyre squeal: two narrow noise bands and a soft wavering tone
   /** The siren of the nearest police car: one voice that climbs and falls about every four seconds, through a small horn */
   function sirenRig(b) {
@@ -2009,6 +2337,23 @@ const Music = (() => {
         );
         break;
       }
+      case 'tier': // the skill chain has reached a new step: a chord that opens a little higher each time
+        [0, 2, 4, 6].forEach((d, i) => tune([[pent(d + Math.min(5, v)), 0.34 - i * 0.03]], 'triangle', 0.075, 0.22, 5200, t + i * 0.035));
+        thud(t, 120, 48, 0.2, 0.1);
+        break;
+      case 'dropped': // and it is gone: three notes down
+        tune(
+          [
+            [pent(4), 0.07],
+            [pent(2), 0.07],
+            [pent(-1), 0.24],
+          ],
+          'triangle',
+          0.1,
+          0.14,
+          1400,
+        );
+        break;
       case 'bank':
         tune(
           [
@@ -2353,6 +2698,7 @@ const Music = (() => {
   P.start = () => {
     if (!b && !boot()) return;
     b.ac.resume();
+    if (P.quiet) return; // the player's own music is on: the sound runs for the car alone
     P.on = true;
     next = Math.max(next, b.ac.currentTime + 0.15); // never over notes that are already on their way
     b.music.gain.setTargetAtTime(0.9, b.ac.currentTime, 0.05);
@@ -2363,6 +2709,16 @@ const Music = (() => {
     P.beat = 0;
     b.music.gain.cancelScheduledValues(b.ac.currentTime);
     b.music.gain.setTargetAtTime(0, b.ac.currentTime, 0.08);
+  };
+  /** The player listens to another app: no tune until this is taken back, whoever calls start. The car and the street go on.
+   *  The session asks a phone to let both sound at once; where it is unknown the browser decides */
+  P.hush = on => {
+    if (on === !!P.quiet) return;
+    P.quiet = on;
+    try {
+      if (navigator.audioSession) navigator.audioSession.type = on ? 'ambient' : 'auto';
+    } catch {}
+    if (on && P.on) P.stop();
   };
   /** how: nothing for another station (tuning noise), 'song' for another song, 'join' to follow on in time */
   P.tune = (i, how) => {
@@ -2378,7 +2734,7 @@ const Music = (() => {
       b.echo.delayTime.setValueAtTime(echoTime, next - 0.1);
       return;
     }
-    if (how !== 'song') {
+    if (how !== 'song' && !P.quiet) {
       b.hit(t, 0.34, 'bandpass', 2400, 1.4, 0.2, b.master);
       b.hit(t + 0.2, 0.25, 'bandpass', 4100, 2, 0.12, b.master);
     }
@@ -2436,6 +2792,38 @@ const Music = (() => {
     if (!b || (!sk && !(x > 0.01))) return;
     sk ||= skidRig(b);
     sk.set(x, rain);
+  };
+  const wrecks = [null, null],
+    heard = [false, false];
+  /** Damage you can hear. i: 0 your own car, 1 the nearest other one */
+  P.wreck = (i, q) => {
+    if (!b || (!q.on && !heard[i])) return;
+    (wrecks[i] ||= wreckRig(b)).set(q);
+    heard[i] = q.on;
+  };
+  let water,
+    wading = false;
+  /** Driving through standing water: {on, rush 0-1, hit 0-1 as a wheel goes in, pan, speed 0-1, inside} */
+  P.water = q => {
+    if (!b || (!q.on && !wading)) return;
+    (water ||= waterRig(b)).set(q);
+    wading = q.on;
+  };
+  let petrol,
+    pumping = false;
+  /** Being filled up: {on, vol 0-1, pan, inside, full 0-1, litres so far, hush: put down without a sound, for a menu} */
+  P.pump = q => {
+    if (!b || (!q.on && !pumping)) return;
+    (petrol ||= pumpRig(b)).set(q);
+    pumping = q.on;
+  };
+  let treads,
+    howling = false;
+  /** Locked and spinning wheels and the anti-lock brakes, as js/real-ui.js gives them */
+  P.real = q => {
+    if (!b || (!q.on && !howling)) return;
+    howling = q.on;
+    (treads ||= tyreRig(b)).set(q);
   };
   let siren, yelp, rotor, far;
   /** The engine of js/legend.js, as legendRig takes it. hush 0 to 1: how much the car's own noises step back for it */
@@ -2501,6 +2889,65 @@ const Music = (() => {
     s.start(t, Math.random());
     s.stop(t + 0.75);
   }
+  /** What is heard out in the country (js/districts/tama-rail.js): 'bell' of a level crossing, 'wheels' of a train over a joint,
+   *  'frog', 'cricket'. v: how loud, pan: from where, k: 0 to 1, which one of its kind */
+  P.wild = (name, v = 1, pan = 0, k = 0.5) => b && b.ac.state === 'running' && b.once(wild)(name, v, pan, k);
+  function wild(name, v, pan, k) {
+    const t = b.ac.currentTime + 0.01,
+      to = b.P(pan, b.master),
+      tone = (type, f, at, len, vol, dest) => {
+        const o = b.own(b.ac.createOscillator()),
+          g = b.G(0, dest || to);
+        o.type = type;
+        o.frequency.value = f;
+        o.connect(g);
+        g.gain.setValueAtTime(0, at);
+        g.gain.linearRampToValueAtTime(vol, at + Math.min(0.012, len / 3));
+        g.gain.exponentialRampToValueAtTime(0.0004, at + len);
+        o.start(at);
+        o.stop(at + len + 0.02);
+      },
+      rush = (f, q, at, len, vol) => {
+        const s = b.own(b.ac.createBufferSource()),
+          g = b.G(0, to),
+          h = b.F('bandpass', f, q, g);
+        s.buffer = b.noise;
+        s.connect(h);
+        g.gain.setValueAtTime(0, at);
+        g.gain.linearRampToValueAtTime(vol, at + len * 0.25);
+        g.gain.exponentialRampToValueAtTime(0.0004, at + len);
+        s.start(at, k * 0.5);
+        s.stop(at + len + 0.02);
+      };
+    if (name === 'bell') {
+      tone('triangle', 1180, t, 0.42, 0.085 * v);
+      tone('sine', 1770, t, 0.3, 0.05 * v);
+      tone('sine', 3260, t, 0.12, 0.022 * v);
+    } else if (name === 'wheels') {
+      for (const d of [0, 0.13]) {
+        rush(170, 1.1, t + d, 0.16, 0.34 * v);
+        rush(1500, 1.4, t + d, 0.05, 0.05 * v);
+      }
+      rush(420, 0.5, t, 0.62, 0.12 * v);
+    } else if (name === 'frog') {
+      // a short run of croaks through the throat's own note
+      const n = 2 + Math.round(k * 4),
+        h = b.F('bandpass', 780 + 620 * k, 3.4, to);
+      for (let i = 0; i < n; i++) tone('sawtooth', 96 + 70 * k, t + i * (0.075 + 0.03 * k), 0.06, 0.06 * v, h);
+    } else if (name === 'cricket') {
+      for (let i = 0; i < 3; i++) tone('sine', 4100 + 700 * k, t + i * 0.052, 0.04, 0.0075 * v);
+    } else if (name === 'surf') {
+      // a wave rolls in, breaks, and runs back over the sand
+      rush(240 + 90 * k, 0.5, t, 4.2, 0.07 * v);
+      rush(900 + 500 * k, 0.6, t + 1.1, 3.6, 0.026 * v);
+      rush(3600, 0.7, t + 2, 2.8, 0.007 * v);
+    } else if (name === 'gull') {
+      for (let i = 0; i < 2 + Math.round(k * 2); i++) {
+        tone('triangle', 1240 - 60 * i, t + i * 0.34, 0.16, 0.012 * v);
+        tone('triangle', 980 - 50 * i, t + i * 0.34 + 0.11, 0.17, 0.009 * v);
+      }
+    }
+  }
   P.horn = () => b && b.once(horn)();
   function horn() {
     const t = b.ac.currentTime,
@@ -2518,6 +2965,24 @@ const Music = (() => {
       o.stop(t + 0.4);
     });
   }
-  return { TRACKS, P, band, step, chordAt, engineRig, legendRig, skidRig, sfxPlay, VOICES, sirenRig, yelpRig, hornBlast };
+  return {
+    TRACKS,
+    P,
+    band,
+    step,
+    chordAt,
+    engineRig,
+    legendRig,
+    wreckRig,
+    waterRig,
+    pumpRig,
+    tyreRig,
+    skidRig,
+    sfxPlay,
+    VOICES,
+    sirenRig,
+    yelpRig,
+    hornBlast,
+  };
 })();
 export default Music;

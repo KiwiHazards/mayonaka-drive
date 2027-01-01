@@ -12,6 +12,7 @@ import { counts } from './wanted.js';
 import { bountyLines, wantedRecords, month } from './wanted-ui.js';
 import { createWantedWorld } from './wanted-world.js';
 
+const NOISE = 'HQ: ... kssh ... ...'; // your radio is jammed (js/tools.js)
 const KEY = 'mayonaka.policeradio',
   CARD = 9, // seconds the report stays up
   LONGER = 13; // with a new wanted level to read
@@ -128,7 +129,11 @@ export function createChase(camp) {
         got = counts(how, !!camp.ev && !camp.hot) ? camp.career.bounty(r, month()) : null;
       chase.last = { ...r, how, best, bounty: got };
       if (got?.level > got?.was) camp.E.pop(`Wanted level ${got.level}`, 'cash');
-      if (!camp.ev && how === 'away') show(r, best, got);
+      if (!camp.ev && how === 'away') {
+        const n = r.heat > 1 ? camp.scar(null) : 0; // got away battered (js/kintsugi.js)
+        if (n) camp.E.pop(`${n} ${n > 1 ? 'scars' : 'scar'} for the gold tree`, 'good');
+        show(r, best, got);
+      }
     }),
     /** The police boxes downtown and the notice on their boards (js/wanted-world.js) */
     boxes: createWantedWorld(camp, { paint: () => carPaint(camp.career.state), words: () => carWords(camp.career.state) }),
@@ -149,15 +154,16 @@ export function createChase(camp) {
       chase.boxes.step(dt);
       if (sparkT > 0) sparkT -= dt;
       if (scanner.step(dt, now)) camp.E.P.sfx?.('radio', 0.22); // the squelch, turned down
-      if (scanner.text === shown) return;
-      shown = scanner.text;
+      const text = scanner.on && camp.tools.mute > 0 ? NOISE : scanner.text;
+      if (text === shown) return;
+      shown = text;
       if (!line) {
         line = mk('div', { id: 'policeradio', hidden: true }, mk('span'));
         line.setAttribute('aria-hidden', 'true');
         document.getElementById('menus')?.append(line);
       }
-      line.firstChild.textContent = scanner.text;
-      line.hidden = !scanner.text;
+      line.firstChild.textContent = text;
+      line.hidden = !text;
     },
     /** A new place, an event, the title: nothing of the last chase stays up */
     leave() {
@@ -190,7 +196,7 @@ export function createChase(camp) {
   const up = camp.v3.clone(),
     at = camp.v3.clone();
   function spark(h, n) {
-    at.set(h.cs.x, 0.45, h.cs.z);
+    at.set(h.cs.x, 0.45 + (h.level || 0), h.cs.z);
     up.set(Math.sin(h.cs.h) * h.speed * 0.5, 2.5, -Math.cos(h.cs.h) * h.speed * 0.5);
     camp.E.fx.sparks?.(at, up, n | 0);
   }

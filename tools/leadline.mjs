@@ -207,6 +207,7 @@ const legsOf = (road, s, dir) => [{ road, a: s, b: dir > 0 ? min(ROAD[road].to, 
 
 console.log('a driver who follows the line, facing the wrong way');
 streets.ramps = false; // his walls know nothing of slip lanes
+for (const R of ROADS) if (R.far) R.far.open = () => true; // the blocks across the far roads stand there in an event only, and nobody turns round beyond them
 {
   const rows = {};
   for (const R of ROADS)
@@ -280,7 +281,7 @@ streets.ramps = false; // his walls know nothing of slip lanes
       row.hits += hits ? 1 : 0;
     }
   for (const [id, r] of Object.entries(rows)) {
-    const narrow = ROAD[id].di === PASS || ROAD[id].di === GARAGE || !!ROAD[id].ramp;
+    const narrow = ROAD[id].di === PASS || ROAD[id].di === GARAGE || !!ROAD[id].ramp || !!ROAD[id].far?.narrow;
     ok(
       r.done === r.n && !r.flips && r.move < (ROAD[id].ramp ? 3 : 1.2) && (narrow || r.first === r.n),
       `${id.padEnd(9)} ${r.done} of ${r.n} round, ${r.first} in one sweep, ${r.time.toFixed(0)} s at most, line moved ${r.move.toFixed(2)} m in a frame at most, ${r.flips} changes of side`,

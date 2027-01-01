@@ -93,8 +93,8 @@ export class Runner extends Chaser {
       d = sg(this.along()),
       deep = this.deep(d);
     if (deep < (this.camp.road === this.road ? 135 : 0) || this.speed < 0.5) return;
-    // the city's own tunnels only: its cars have no business on the mountain pass
-    const to = pick(this.road, d, this.lat, !this.camp.E.forks || remote(exits(this.road, d)[1]));
+    // the city's own tunnels only: its cars have no business on the mountain pass. around: one who stays on the ring
+    const to = pick(this.road, d, this.lat, this.around || !this.camp.E.forks || remote(exits(this.road, d)[1]));
     this.s += d > 0 ? 2 * SWAP - R.len : ROAD[to].len - 2 * SWAP;
     this.road = to;
     this.fork = exits(to, -d)[1] === R.id ? 1 : 0;
@@ -207,6 +207,7 @@ export class Job {
     c.set(spec);
     c.skill = M.skill;
     c.friend = false;
+    c.tough = 1;
     c.hold();
     c.join(road, s, lat, v, dir);
     this.cars.push(c);
@@ -525,6 +526,7 @@ const RULES = {
       j.goal = ev.dest;
       j.limo = j.car('regent', ev.road, ev.s + 30, -2.1, 0, 1);
       j.limo.friend = true;
+      j.limo.tough = 0; // the old man paid for armour, and Kei for lessons
       j.at = { road: ev.road, s: 0, lat: 0, v: 0, dir: 1 };
     },
     step(j, dt) {
@@ -536,8 +538,6 @@ const RULES = {
       at.v = abs(limo.along());
       // she waits for you, but not for ever
       limo.go(ev.dest, limo.gap > 65 ? 8 : ROAD[limo.road].di === DOWN ? 15 : 21, dt);
-      limo.out = false; // the old man paid for armour, and Kei for lessons
-      limo.hurt = 0;
       const close = limo.away ? 0 : j.pack(at, limo, ev.chasers, dt, { quota: 6, first: 6, gap: 13 });
       let on = 0;
       for (const c of j.gang?.list || []) if (!c.gone && apart(c, limo) < 9.5) on++;
@@ -566,6 +566,7 @@ const RULES = {
     start(j) {
       const { ev } = j;
       j.him = j.car('shota', ev.road, ev.s + 75, -2.1, 0, 1);
+      j.him.tough = 0; // dented, not finished: this one is told, not wrecked
       j.pushes = 0;
       j.need = 4;
       j.cool = 0;
@@ -578,12 +579,10 @@ const RULES = {
       if (h.v > 1.3 && j.cool <= 0 && (h.by === 'player' || h.by === 'ram' || (h.by === 'wall' && h.v > 5 && him.gap < 30))) {
         j.pushes++;
         j.cool = 2.5; // one push at a time: he gets away from you after each
-        him.hurt = 0;
         camp.E.P.sfx?.('skill', 0.8);
         if (j.pushes < j.need) camp.E.pop(h.by === 'wall' ? 'He found the wall' : 'Good push', 'skill');
       }
       h.v = 0;
-      if (him.out && j.pushes < j.need) him.out = false; // dented, not finished
       v.head = `Pushes ${min(j.pushes, j.need)} of ${j.need}`;
       v.time = j.t;
       if (j.pushes >= j.need) {

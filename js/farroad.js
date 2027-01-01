@@ -22,9 +22,11 @@ export const widthOf = n => FIRST + (n - 1) * LANE + EDGE;
  *   lanes: [[from, to, lanes each way, metres it takes to widen]...], two where nothing is said,
  *   shut: the road ends here in a wall right across (the far end of a road that goes no further yet), or null,
  *   till: the same at its other end: nobody gets past this s,
+ *   single: [from, to] one lane each way there, however wide a place to pull over makes the road,
  *   more: [[from, to, metres, metres it takes]...] wider by so much on both sides, whatever the lanes,
  *   roof: [[from, to]...] stretches under a roof besides the two tunnels at its ends,
  *   blocks: [[s0, s1, lat0, lat1]...] islands that stand in the road (a toll gate),
+ *   gates: [[s, way]...] rows of blocks right across, there only in an event (road.open() false): nobody past s towards way (1 or -1),
  *   own(b): walls of its own somewhere along it (where a slip road joins): the hit or null, undefined where it has no say,
  * }
  * Returns {path, half, lane, lanes, laneAt, walls, grade, nearest, ground, mirror, from, till, roofed}
@@ -64,6 +66,7 @@ export function farRoad(def) {
   };
   /** Lanes each way at s: a lane counts once it is nearly whole */
   const lanes = s => {
+    if (def.single && s > def.single[0] && s < def.single[1]) return 1;
     const w = half(s);
     return Math.max(1, Math.floor((w - EDGE - FIRST + 0.9) / LANE) + 1);
   };
@@ -119,6 +122,8 @@ export function farRoad(def) {
     }
     if (shut != null) meet(shut - b.s + b.reach(-1, 0), -1, 0);
     if (till != null) meet(b.s + b.reach(1, 0) - till, 1, 0);
+    if (def.gates && !road.open())
+      for (const [s, way] of def.gates) if (Math.abs(b.s - s) < 60) meet((b.s - s) * way + b.reach(way, 0), way, 0);
     return hit;
   }
   /** The gradient a car feels at s, lat: steeper on the inside of a bend, where the same climb is shorter */
@@ -186,5 +191,24 @@ export function farRoad(def) {
   // cameras stay between the walls, and under a roof
   path.room = (s, side) => half(s, side) - 0.35;
   if (roof.length) path.top = s => 5.6 + 60 * (1 - step(0, 1, Math.max(...roof.map(([a, b]) => Math.min((s - a) / 6, (b - s) / 6)))));
-  return { path, half, lane, lanes, laneAt, walls, grade, nearest, ground, mirror, from: shut, till, roofed, blocks, len: LEN };
+  // open: may one drive on past its gates? js/net.js hands it the answer: in free roam only
+  const road = {
+    path,
+    half,
+    lane,
+    lanes,
+    laneAt,
+    walls,
+    grade,
+    nearest,
+    ground,
+    mirror,
+    from: shut,
+    till,
+    roofed,
+    blocks,
+    len: LEN,
+    open: () => true,
+  };
+  return road;
 }

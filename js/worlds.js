@@ -3,21 +3,53 @@
 // built once and kept, as they always were. What a place is: js/places.js. How one is built: js/districts/far.js.
 import * as LOD from './lod.js';
 import { packing, release, forget } from './pack.js';
+import { tidy } from './mason.js';
 import { JOINTS, ROAD, RAMPS, SWAP } from './net.js';
 import { FAR, PLACES, isFar, apart } from './places.js';
 import { CHUODO } from './chuodo.js';
 import { chuodoSteps, chuodoSample } from './districts/chuodo.js';
 import { WANGAN } from './wangan.js';
 import { wanganSteps, wanganSample } from './districts/wangan.js';
+import { DAIKOKU } from './daikoku.js';
+import { daikokuSteps, daikokuSample } from './districts/daikoku.js';
+import { TAMA } from './tama.js';
+import { tamaSteps, tamaSample } from './districts/tama.js';
+import { KUROKAMI } from './kurokami.js';
+import { SHONAN } from './shonan.js';
+import { shonanSteps, shonanSample } from './districts/shonan.js';
+import { SHIBUYA } from './shibuya.js';
+import { shibuyaSteps, shibuyaSample } from './districts/shibuya.js';
+import { ASAKUSA } from './asakusa.js';
+import { asakusaSteps, asakusaSample } from './districts/asakusa.js';
+import { kurokamiSteps, kurokamiSample } from './districts/kurokami.js';
 
-const BUILD = { [CHUODO]: chuodoSteps, [WANGAN]: wanganSteps },
-  SAMPLE = { [CHUODO]: chuodoSample, [WANGAN]: wanganSample };
+const BUILD = {
+    [CHUODO]: chuodoSteps,
+    [WANGAN]: wanganSteps,
+    [DAIKOKU]: daikokuSteps,
+    [TAMA]: tamaSteps,
+    [KUROKAMI]: kurokamiSteps,
+    [SHONAN]: shonanSteps,
+    [SHIBUYA]: shibuyaSteps,
+    [ASAKUSA]: asakusaSteps,
+  },
+  SAMPLE = {
+    [CHUODO]: chuodoSample,
+    [WANGAN]: wanganSample,
+    [DAIKOKU]: daikokuSample,
+    [TAMA]: tamaSample,
+    [KUROKAMI]: kurokamiSample,
+    [SHONAN]: shonanSample,
+    [SHIBUYA]: shibuyaSample,
+    [ASAKUSA]: asakusaSample,
+  };
 export const KEEP = 2, // places of the big map alive at once: the one you are in and one more
   LEAD = 420, // metres before the change of world at which building begins when standing still
   SPARE = 5.5, // and the seconds of driving added to that
   EASY = 3, // milliseconds a frame for building while there is time
   HURRY = 12, // and when the player is nearly there
   LATE = 30, // and when he stands where nothing is built yet: put there behind a fade, by an event or the map
+  REST = 10, // seconds without building after which the room for it is let go
   AWAY = 20, // seconds out of a place before it may be taken down
   FRAME = 1; // what a step yields to say: no more this frame
 
@@ -30,6 +62,13 @@ export function toJoint(p, road, s, face) {
     if (road !== X.ring || s > X.n + 5) return { d: Infinity, toward: false };
     return { d: X.n - s + X.mid - X.un, toward: face > 0 };
   }
+  if (p.street) {
+    // by a slip road off a street downtown: along the street to its last crossing, then to the middle of the covered bend
+    const X = RAMPS.find(x => x.out && x.ring === p.roads[0]);
+    if (ROAD[road].ramp === X && road === X.rc.id) return { d: X.mid - X.rc.u0 - s, toward: face > 0 };
+    if (road !== X.street) return { d: Infinity, toward: false };
+    return { d: X.cross - s + X.mid, toward: face > 0 };
+  }
   const J = p.join && JOINTS.find(j => j.id === p.join.joint);
   if (!J) return { d: Infinity, toward: false };
   const end = p.join.by === 'end';
@@ -40,13 +79,13 @@ export function toJoint(p, road, s, face) {
 export const leadOf = (p, v) => LEAD + v * SPARE * Math.max(1, (p.heavy || 300) / 300);
 
 /** scene, world: the list of built places by number. warm(w, piece): draws one piece once, out of sight. compile(w): readies its shaders.
- *  now(): {S, camp} */
-export function createWorlds({ scene, world, warm, compile, draw, now, memory }) {
+ *  now(): {S, camp}. dress(di, w): steps for what the campaign puts there when the place stands */
+export function createWorlds({ scene, world, warm, compile, draw, now, memory, dress }) {
   const S = () => now().S;
   const jobs = {},
     spare = {},
     seen = {},
-    clock = { t: 0 },
+    clock = { t: 0, busy: null }, // busy: when something was last built, until the room for building is let go
     stats = { built: 0, dropped: 0, longest: 0, last: null };
   /** New meshes of a place: their thinner lists, their colours packed, the page's copy let go once they are on the card */
   function* finish(w, list) {
@@ -66,7 +105,7 @@ export function createWorlds({ scene, world, warm, compile, draw, now, memory })
       const whole = [];
       o.traverse(m => {
         const g = m.geometry;
-        if (!g) return;
+        if (!g || whole.some(w => w[0] === g)) return; // (one shape may be there several times)
         whole.push([g, g.drawRange.start, g.drawRange.count]);
         g.setDrawRange(0, 3);
       });
@@ -105,7 +144,9 @@ export function createWorlds({ scene, world, warm, compile, draw, now, memory })
       for (const o of r.value) o.visible = true;
       w.added?.(r.value);
       w.built = (w.built || 1) + 1;
+      if (dress) yield* dress(di, w);
     }
+    if (dress && world[di] === w) yield* dress(di, w, true);
   }
   const job = di => (jobs[di] ||= { gen: steps(di), done: false, steps: 0, frames: 0, ms: 0, longest: 0, slow: [0, 0] });
   /** Some of the work, for at most `ms` milliseconds */
@@ -113,6 +154,7 @@ export function createWorlds({ scene, world, warm, compile, draw, now, memory })
     const j = job(di),
       t0 = performance.now();
     let t = t0;
+    clock.busy = clock.t;
     while (!j.done) {
       const r = j.gen.next(),
         was = t;
@@ -205,20 +247,37 @@ export function createWorlds({ scene, world, warm, compile, draw, now, memory })
       const roam = camp.mode === 'roam' && !camp.ev && !camp.jump?.on,
         b = camp.body,
         face = Math.cos(b.psi) < 0 ? -1 : 1;
+      let turn = null; // two places ahead at once (the end of Shinjuku): they take turns, so that a frame carries the work of one
       for (const p of FAR) {
         const j = jobs[p.di];
         if (S.di === p.di) {
           seen[p.di] = T;
-          if (j && !j.done) work(p.di, world[p.di]?.reach < b.s + 900 ? LATE : EASY);
+          if (j && !j.done) work(p.di, (world[p.di]?.lacks ? world[p.di].lacks(camp.mainS) : world[p.di]?.reach < b.s + 900) ? LATE : EASY);
           continue;
         }
-        const { d, toward } = S.di > 5 || !ROAD[camp.road] ? { d: Infinity, toward: false } : toJoint(p, camp.road, b.s, face),
+        const hop = PLACES[S.di]?.hops?.[p.di], // (from one place of the big map to the next, by a slip road of their own)
+          { d, toward } = hop
+            ? hop(camp.road, b.s, face)
+            : S.di > 5 || !ROAD[camp.road]
+              ? { d: Infinity, toward: false }
+              : toJoint(p, camp.road, b.s, face),
           lead = leadOf(p, b.speed);
-        if (j && !j.done) work(p.di, d / Math.max(b.speed, 8) < 2.5 ? HURRY : EASY);
-        else if (!world[p.di] && roam && ((toward && d < lead) || d < 300)) {
+        if (PLACES[S.di]?.holds?.includes(p.di) && world[p.di]) seen[p.di] = T; // the only way out of here leads through it
+        if (j && !j.done) {
+          if (d / Math.max(b.speed, 8) < 2.5) work(p.di, HURRY);
+          else if (!turn) turn = p.di;
+          else if (jobs[turn].frames > j.frames) turn = p.di;
+        } else if (!world[p.di] && roam && ((toward && d < lead) || d < 300)) {
           seen[p.di] = T;
           work(p.di, EASY);
         } else if (world[p.di] && T - (seen[p.di] ?? -1e9) > AWAY && (apart(S.di, p.di) > 1 || d > lead + 600)) drop(p.di);
+      }
+      if (turn) work(turn, EASY);
+      if (clock.busy !== null && T - clock.busy > REST) {
+        // nothing more to build for now: the arrays that were used again and again go too
+        clock.busy = null;
+        tidy();
+        LOD.tidy();
       }
       // never more than KEEP of them: the farthest goes, then the one not seen for longest
       const alive = FAR.filter(p => world[p.di] && p.di !== S.di);

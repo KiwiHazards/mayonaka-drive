@@ -1,6 +1,7 @@
 // Cars on a road of the big map (js/farroad.js): any number of lanes each way, hills, both directions. The fast lane is the one
 // by the centre line; a driver held up moves over to pass and back to the kerb side when it is clear.
 // The same fields as the traffic everywhere else, so cars come through a tunnel from the ring and go back, and Rewind keeps them.
+import { NEAR } from './chains.js';
 import { clamp, lean } from './kit.js';
 import { hull, box } from './crash.js';
 import { ROAD } from './net.js';
@@ -14,14 +15,16 @@ export function farTraffic(camp, dt) {
     far = farOf(S.di),
     { path } = far,
     R = ROAD[homeRoad(S.di)],
-    away = camp.ramps.ghost(), // the player is on a slip road beside it: the others see him far to the side
+    away = camp.ramps.ghost() || (camp.far?.spur && camp.far.ghost(camp.body)), // the player is on a slip road beside it: the others see him far to the side
     b = away || camp.body,
     face = Math.cos(b.psi) < 0 ? -1 : 1,
-    dens = camp.mode === 'show' ? 0 : camp.ev ? (camp.ev.traffic ?? 0.5) : camp.nights.dens * 0.85,
-    max = Math.round(traffic.length * dens),
+    dens = camp.mode === 'show' || far.quiet ? 0 : camp.ev ? (camp.ev.traffic ?? 0.5) : camp.nights.dens * 0.85 * (far.thin ?? 1),
+    max = Math.round(traffic.length * (camp.house?.busy(dens) ?? dens)),
     lo = (far.from ?? 0) + 6,
-    hi = (far.till ?? R.len + 4) - 6;
+    till = far.till ?? far.stop?.() ?? null, // a wall at the far end, or blocks there in an event
+    hi = (till ?? R.len + 4) - 6;
   let n = 0;
+  far.tick?.(camp, dt, traffic); // what moves by itself on this road (the level crossing in the Tama valley)
   for (const t of traffic) if (t.on) n++;
   const index = t => clamp(Math.round((Math.abs(t.lane) - FIRST) / LANE), 0, far.lanes(t.s) - 1),
     big = t => t.len > 6, // lorries and buses keep to the kerb lane
@@ -29,19 +32,22 @@ export function farTraffic(camp, dt) {
   for (const t of traffic) {
     if (!t.on) {
       if (t.taken || camp.mode === 'grid' || n >= max || Math.random() > dt * 2.6) continue;
+      camp.mix.wear(t, R.id);
       const dir = Math.random() < 0.5 ? 1 : -1,
-        own = ((t.ty.kmh[0] + Math.random() * (t.ty.kmh[1] - t.ty.kmh[0])) / 3.6) * 1.35,
+        own = ((t.ty.kmh[0] + Math.random() * (t.ty.kmh[1] - t.ty.kmh[0])) / 3.6) * 1.35 * (far.calm ?? 1),
         slow = dir !== face || own < b.speed + 1,
         s = b.s + face * (slow ? 190 + Math.random() * 260 : -70 - Math.random() * 60),
         lanes = far.lanes(s),
         // the quick ones nearer the middle
         li = big(t) ? lanes - 1 : clamp(Math.floor((1 - (own - 16) / 14) * lanes + Math.random() - 0.5), 0, lanes - 1),
         lat = -dir * far.laneAt(li);
-      if (s < lo + (dir > 0 ? 40 : END + 60) || s > hi - (dir > 0 && far.till != null ? END + 60 : 6)) continue;
-      let taken = false;
+      let taken = s < lo + (dir > 0 ? 40 : END + 60) || s > hi - (dir > 0 && till != null ? END + 60 : 6);
       for (const o of traffic)
         if (o.on && (Math.abs(o.lat - lat) < 1.8 || Math.abs(o.lane - lat) < 1.8) && Math.abs(o.s - s) < 34) taken = true;
-      if (taken) continue;
+      if (taken) {
+        camp.mix.bare(t);
+        continue;
+      }
       Object.assign(t, {
         on: true,
         road: R.id,
@@ -54,7 +60,7 @@ export function farTraffic(camp, dt) {
         dir,
         brake: 0,
         ...hull(t),
-        mass: t.len > 8 ? 9500 : t.len > 6 ? 5200 : t.len < 3.6 ? 850 : 1350,
+        mass: t.ty.mass || (t.len > 8 ? 9500 : t.len > 6 ? 5200 : t.len < 3.6 ? 850 : 1350),
         yaw: 0,
         stun: 0,
         spin: 0,
@@ -69,10 +75,10 @@ export function farTraffic(camp, dt) {
     t.own ||= Math.abs(t.v) || 22;
     const { dir } = t,
       lanes = far.lanes(t.s),
-      wall = dir < 0 ? far.from : far.till, // the road ends in one this way, or goes on
+      wall = dir < 0 ? far.from : till, // the road ends in one this way, or goes on
       stop = wall != null && (wall - t.s) * dir < END; // nowhere to go on: over to the kerb and wait
     let li = index(t),
-      want = t.own,
+      want = Math.min(t.own, far.most ?? 1e9),
       held = false;
     // somebody ahead, where this car is or where it is moving over to: slow down in time, however much faster it is
     const look = (s, lat, v, len, aim = lat) => {
@@ -103,6 +109,8 @@ export function farTraffic(camp, dt) {
     // nose to nose: after a moment the other driver waits, so that there is time to back off and go round
     t.jam = mine && Math.abs(t.v) < 0.6 ? (t.jam || 0) + dt : Math.max(0, Math.min(t.jam || 0, 9) - dt);
     if (t.jam > 3) want = 0;
+    const line = far.halt?.(t); // a bar across the road
+    if (line != null) want = Math.min(want, Math.sqrt(7 * line));
     const soon = far.lanes(t.s + dir * 260); // fewer lanes ahead: out of the one that ends as soon as there is room
     if (!(t.stun > 0) && !stop && !gate(t.s)) {
       if (li > soon - 1) {
@@ -162,8 +170,10 @@ export function farTraffic(camp, dt) {
       const dv = Math.abs(b.along() - t.v),
         head = t.dir * b.along() < 0;
       P.whoosh?.(clamp((t.lat - b.lat) * 0.3, -0.9, 0.9), clamp(dv / 55, 0.3, 1));
-      if (gap < 1.15 && dv > 12 && b.speed > 12)
+      const near = gap < NEAR && dv > 12 && b.speed > 12;
+      if (near)
         camp.feat(head ? 'Near miss, head-on' : 'Near miss', Math.round((head ? 300 : 160) * clamp(dv / 30, 0.6, 2.2)), true, 'near');
+      camp.moves.pass(sgn(t.lat - b.lat) * (b.along() < 0 ? -1 : 1), gap, head, near);
       t.side = sgn(rel);
     } else if (!t.side) t.side = sgn(rel);
     farPose(camp, t, dt, path);

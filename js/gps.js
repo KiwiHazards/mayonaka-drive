@@ -4,8 +4,12 @@ import { EVENTS, SHOPS, TRAPS, DISTRICTS } from './career.js';
 import { areas as rumours } from './finds.js';
 import { areas as tips } from './stash.js';
 import { pawNear, onMap as catsOnMap, has as hasCat } from './cats.js';
+import { onMap as hideoutsOnMap } from './hideouts.js';
+import { onMap as baysOnMap, guide as bayGuide } from './bays.js';
 import { ZONES, gates, starsOf, unit } from './zones.js';
+import { STATIONS, CHAINS, guide as fuelGuide, onMap as pumpsOnMap, nearest as nearestPump } from './fuel.js';
 import { createTurn, createMapLine } from './leadline.js';
+import { isFar } from './places.js';
 import { spread, DOT } from './pins.js';
 
 const SVGNS = 'http://www.w3.org/2000/svg';
@@ -99,7 +103,9 @@ const boundsOf = (keep, from = -Infinity, to = Infinity) => {
       }
   return { x0, y0, x1, y1 };
 };
-const TOWN = boundsOf(id => !ROAD[id].far), // the city, the ring and the pass: what the map has always shown
+/** Is this road out on the big map? The slip roads of a far place are, too, though they are no far road themselves */
+const outside = id => !!ROAD[id] && (!!ROAD[id].far || isFar(ROAD[id].di));
+const TOWN = boundsOf(id => !outside(id)), // the city, the ring and the pass: what the map has always shown
   BOUNDS = boundsOf(() => true), // with the roads of the big map
   // a far road in stretches: the minimap keeps a picture of the one the car is on
   STRETCH = 1400,
@@ -221,7 +227,7 @@ function areaName(road, s) {
   const R = ROAD[road];
   if (R.ring) return DISTRICTS[R.di].name;
   if (R.path.dead || R.id === 'garage') return R.name;
-  if (R.far) return s > R.mouth ? 'City tunnel' : R.name;
+  if (R.far) return s > R.mouth && !R.far.main ? 'City tunnel' : R.name;
   const p = plan(road, s);
   if (R.gated && (s < TUN || s > R.mouth)) return 'City tunnel';
   return quarter(p.x, p.y).name;
@@ -244,6 +250,36 @@ function paw(g, x, y, r) {
     [0.46, -0.24],
   ])
     dot(dx, dy, 0.19, '#7a2430');
+}
+
+/** The mark of a hiding place: its green lantern */
+function lamp(g, x, y, r) {
+  const bar = (dy, w, h, c) => ((g.fillStyle = c), g.fillRect(x - w * r, y + (dy - h) * r, 2 * w * r, 2 * h * r));
+  bar(0, 0.95, 1.35, '#0c1a1c');
+  bar(0, 0.6, 0.75, '#4ce8c4');
+  bar(0, 0.12, 0.75, '#d8fff4');
+  bar(-0.95, 0.8, 0.16, '#2f8f7c');
+  bar(0.95, 0.8, 0.16, '#2f8f7c');
+}
+
+/** A repair bay (js/bays.js): a green cross on a dark square */
+function cross(g, x, y, r) {
+  const box = (w, h, c) => ((g.fillStyle = c), g.fillRect(x - w * r, y - h * r, 2 * w * r, 2 * h * r));
+  box(1.1, 1.1, '#0b1a16');
+  box(0.92, 0.92, '#59e0a0');
+  box(0.66, 0.24, '#0b1a16');
+  box(0.24, 0.66, '#0b1a16');
+}
+
+/** A petrol pump (js/fuel.js) on a dark square, in the colour of its chain */
+function pump(g, x, y, r, low) {
+  const box = (dx, dy, w, h, c) => ((g.fillStyle = c), g.fillRect(x + dx * r, y + dy * r, w * r, h * r));
+  box(-1.1, -1.1, 2.2, 2.2, low ? '#ffb52a' : '#0b1a1e');
+  const c = low ? '#2a1608' : '#6ff0dc';
+  box(-0.7, -0.8, 1, 1.6, c);
+  box(-0.48, -0.56, 0.56, 0.5, low ? '#ffb52a' : '#0b1a1e');
+  box(0.42, -0.5, 0.2, 1.1, c);
+  box(0.3, 0.4, 0.3, 0.2, c);
 }
 
 /** Search areas: of rumoured cars and of hidden parts */
@@ -370,6 +406,8 @@ export function createGps(kit) {
   /** During a run to a place the guidance leads there. Your own destination comes back afterwards. */
   let errand = null,
     tandem = false,
+    jammed = false, // your map is dead for some seconds
+    drift = 0,
     own = null;
   const guiding = () => mode === 'roam' || !!errand;
   function follows(goal) {
@@ -510,7 +548,7 @@ export function createGps(kit) {
     );
   }
   function showCard(car, nav_ = nav, to = target) {
-    if (!car || !nav_) {
+    if (!car || !nav_ || act('blind')) {
       if (!card.hidden) card.hidden = true;
       return;
     }
@@ -751,6 +789,26 @@ export function createGps(kit) {
       b = plan(car.road, clamp(car.s + 3, R.from + 6, R.to));
     return clamp(Math.hypot(b.x - a.x, b.y - a.y) / 6, 1, 5);
   };
+  /** A runaway is jamming you (js/tools.js): slow grey snow, no flashing, and a word for it */
+  function snow(g, W, cx, cy, k) {
+    const q = 4;
+    drift += 0.35;
+    for (let y = 0; y < W; y += q)
+      for (let x = 0; x < W; x += q) {
+        const n = Math.sin(x * 12.9898 + (y + Math.floor(drift) * q) * 78.233) * 43758.5453,
+          v = 24 + (n - Math.floor(n)) * 34;
+        g.fillStyle = `rgb(${v | 0},${v | 0},${(v * 1.3) | 0})`;
+        g.fillRect(x, y, q, q);
+      }
+    g.fillStyle = COL.bg;
+    g.fillRect(cx - 27, W / 2 - 13, 54, 26);
+    g.fillStyle = COL.ink;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.font = `16px ${FONT}`;
+    g.fillText('圏外', cx, W / 2 + 1);
+    return { x: cx, y: cy, k, opps: [], W, q: SHARP };
+  }
   function mini(cv, car, opts = {}) {
     const W = size === 'wide' ? 128 : 96;
     if (cv.width !== W * SHARP) cv.width = cv.height = W * SHARP;
@@ -772,6 +830,7 @@ export function createGps(kit) {
       X = (x, y) => A * x + C_ * y + E,
       Y = (x, y) => B * x + D * y + F;
     place(1, 0, 0, 1, 0, 0);
+    if (jammed) return snow(g, W, cx, cy, k);
     g.fillStyle = COL.bg;
     g.fillRect(0, 0, W, W);
     place(A, B, C_, D, E, F);
@@ -925,6 +984,26 @@ export function createGps(kit) {
         at = edge(cx + (dx / d) * W, cy + (dy / d) * W);
       paw(g, at.x, at.y, 6);
     }
+    // a repair bay ahead, while the car needs one: a green cross where it is, or on the rim
+    if (mode === 'roam' && bayGuide.at) {
+      const x = X(bayGuide.at.x, bayGuide.at.y),
+        y = Y(bayGuide.at.x, bayGuide.at.y),
+        d = Math.hypot(x - cx, y - cy),
+        at = d < W / 2 - 14 ? { x, y } : edge(cx + ((x - cx) / d) * W, cy + ((y - cy) / d) * W);
+      cross(g, at.x, at.y, 5.5);
+    }
+    // petrol stations, while fuel counts: those on the piece of map shown, and with little left the nearest one on the rim
+    if (mode === 'roam' && fuelGuide.on)
+      for (const p of pumpsOnMap()) {
+        const x = X(p.x, p.y),
+          y = Y(p.x, p.y),
+          d = Math.hypot(x - cx, y - cy),
+          on = d < W / 2 - 14,
+          next = fuelGuide.low && fuelGuide.next === p.P;
+        if (!on && !next) continue;
+        const at = on ? { x, y } : edge(cx + ((x - cx) / d) * W, cy + ((y - cy) / d) * W);
+        pump(g, at.x, at.y, 6, next);
+      }
     // north, on the rim
     const nx = W / 2 - sn * (W / 2 - 7),
       ny = W / 2 - cs * (W / 2 - 7);
@@ -998,6 +1077,7 @@ export function createGps(kit) {
     return size;
   }
   function cycle() {
+    if (act('blind')) return size;
     sound('move');
     return setSize({ near: 'wide', wide: 'off', off: 'near' }[size]);
   }
@@ -1024,7 +1104,9 @@ export function createGps(kit) {
     follow(dt, car);
     stretch += (stretchAt(car) - stretch) * Math.min(1, dt * 1.5);
     if (!canvas) return;
-    if (canvas.hidden) canvas.hidden = false;
+    const blind = !!act('blind'); // hidden by the house rules
+    if (canvas.hidden !== blind) canvas.hidden = blind;
+    if (blind) return;
     if (size === 'off') return offFace(canvas);
     const [base, fast] = RANGE[size],
       want = (base + fast * clamp(Math.abs(car.v) / 60, 0, 1)) * (1 + (stretch - 1) * 0.6);
@@ -1048,6 +1130,7 @@ export function createGps(kit) {
     mode = st.mode;
     rivals = st.map?.rivals || [];
     course = st.map?.course || null;
+    jammed = !!st.jammed;
     tandem = !!st.duel && st.type === 'drift';
     follows(st.goal || null);
     if (!guiding()) showCard(null);
@@ -1140,10 +1223,20 @@ export function createGps(kit) {
           const g = gates(z)[0];
           return { key: z.id, kind: 'zone', zone: z, at: { road: g.road, di: z.di, s: g.s, name: z.name, jp: z.jp } };
         });
+    // petrol stations, while the house rule lets the tank run down
+    const pumps = !kit.fuel?.()
+      ? []
+      : STATIONS.map(P => ({
+          key: P.id,
+          kind: 'fuel',
+          pump: P,
+          at: { road: P.road, di: ROAD[P.road].di, s: P.s, name: P.name, jp: P.jp },
+        }));
     const places = [
       ...shops.map(p => ({ key: p.id, kind: p.kind, shop: p })),
       ...TRAPS.map(t => ({ key: t.id, kind: 'trap', trap: t })),
       ...zones,
+      ...pumps,
     ];
     const zoneIcon = z => (z.kind === 'drift' ? 'drift' : 'trap');
     const zoneBest = z => (zoned[z.id] ? `${zoned[z.id].toLocaleString('en-GB')}${unit(z)}` : 'Not yet');
@@ -1252,6 +1345,7 @@ export function createGps(kit) {
     };
     for (const t of TRAPS) pin(t, 'trap', 'trap', t.id, t.name, true);
     for (const z of zones) pin(z.at, `zone ${z.zone.kind}`, zoneIcon(z.zone), z.key, z.at.name, true);
+    for (const p of pumps) pin(p.at, 'fuel', 'fuel', p.key, p.at.name, true);
     for (const p of shops) pin(p, p.kind === 'bar' ? 'shop bar' : 'shop', p.kind, p.id, p.name, true);
     for (const { e, st } of placeList()) {
       const shownHere = chosen?.e?.spot === e.spot ? chosen : null,
@@ -1332,7 +1426,7 @@ export function createGps(kit) {
       if (!w || !ht || !el.isConnected) return;
       el.style.setProperty('--pin', clamp(Math.round(Math.min(w, ht) / 16), 15, 24) + 'px');
       if (!view) {
-        const B = c && ROAD[c.road]?.far ? BOUNDS : TOWN,
+        const B = c && outside(c.road) ? BOUNDS : TOWN,
           z = fitZoom(w, ht, B),
           [r, b] = taken();
         view = { x: (B.x0 + B.x1) / 2 + r / 2 / z, y: (B.y0 + B.y1) / 2 + b / 2 / z, z };
@@ -1405,8 +1499,11 @@ export function createGps(kit) {
       g.setLineDash([]);
       g.globalAlpha = 1;
       for (const a of areas(career.state, plan)) softCircle(g, X(a.x), Y(a.y), a.r * z, 1.9, a.rgb);
+      for (const p of baysOnMap()) cross(g, X(p.x), Y(p.y), w < 420 ? 3.5 : 4.5);
       // lucky cats already found
       for (const p of catsOnMap()) if (hasCat(career.state, p.cat.id)) paw(g, X(p.x), Y(p.y), w < 420 ? 4.5 : 5.5);
+      // places you have hidden in
+      for (const p of hideoutsOnMap(career.state)) lamp(g, X(p.x), Y(p.y), w < 420 ? 4.5 : 5.5);
 
       // things on the map, then labels that keep clear of them and of each other
       const ps = el.querySelector('.cm-pin:not(.dot)')?.offsetWidth || 24,
@@ -1509,13 +1606,14 @@ export function createGps(kit) {
       const city = [X(-378), Y(-358), X(358), Y(378)];
       boxes.push(city);
       for (const R of ROADS) {
-        if (!R.ring && !R.far) continue; // the roads of the big map are named as the ring is
+        if ((!R.ring && !R.far) || R.far?.main) continue; // the roads of the big map are named as the ring is, side roads are not
         const id = R.id,
           px = w < 420 ? 13 : 15;
         for (const f of [0.5, 0.35, 0.65, 0.22, 0.78]) {
           const p = plan(id, R.len * f),
-            out = around(px + 6).filter(([ox, oy]) => ox * p.x + oy * p.y > 0);
-          if (R.far && (X(p.x) < 60 || X(p.x) > w - 60 || Y(p.y) < 30 || Y(p.y) > ht - 30)) continue; // only where it is on the map
+            brim = R.far && X(p.x) < 60, // at the left edge of the map: the name goes to the right of the road
+            out = around(px + 6).filter(([ox, oy]) => (brim ? ox > 0 : ox * p.x + oy * p.y > 0));
+          if (R.far && (X(p.x) < 24 || X(p.x) > w - 60 || Y(p.y) < 30 || Y(p.y) > ht - 30)) continue; // only where it is on the map
           if (label(R.name, X(p.x), Y(p.y), px, COL.event, out)) {
             const b = labels[labels.length - 1];
             label(R.jp, b.x, b.y + px + 4, px - 2, '#ffb48a', [
@@ -1648,19 +1746,48 @@ export function createGps(kit) {
         ),
       ),
     );
+    /** The first row of the list while fuel counts: the way to the nearest station, with one press */
+    const nextPump = () => {
+      if (!pumps.length || course) return null;
+      const car = here(),
+        next = car && nearestPump(P => routeTo({ road: P.road, s: P.s })?.len ?? null);
+      return (
+        next &&
+        h(
+          'button',
+          {
+            type: 'button',
+            class: 'cm-row',
+            'data-k': 'pump',
+            onclick: () => {
+              const { P } = next;
+              setTarget({ road: P.road, s: P.s, name: P.name, jp: P.jp, key: P.id });
+              say(`Destination set: ${P.name}`);
+              choose(P.id);
+            },
+          },
+          icon('fuel'),
+          h('span', {}, h('b', { text: 'Nearest petrol station' }), h('small', { text: `${next.P.name} · ${distText(next.d)}` })),
+          null,
+        )
+      );
+    };
     const list = h(
       'div',
       { class: 'cm-events' },
+      nextPump(),
       shown.map((x, n) => {
         const status = x.e ? x.st.status : '';
-        const title = x.e ? x.e.name : x.shop ? x.shop.name : (x.trap || x.zone).name;
+        const title = x.e ? x.e.name : x.shop ? x.shop.name : (x.trap || x.zone || x.pump).name;
         const sub = x.e
           ? `${x.e.boss ? 'Boss duel' : kit.typeName(x.e)} · ${areaOf(x.e)}`
           : x.shop
             ? `${{ garage: 'Tuning shop', dealer: 'Car dealer', bar: 'Jazz bar', meet: 'Car meet', school: 'Driving school' }[x.shop.kind]} · ${areaOf(x.shop)}`
             : x.zone
               ? `${x.zone.kind === 'drift' ? 'Drift' : 'Speed'} zone · ${areaOf(x.at)}`
-              : `Speed trap · ${areaOf(x.trap)}`;
+              : x.pump
+                ? `Petrol station · ${areaOf(x.at)}`
+                : `Speed trap · ${areaOf(x.trap)}`;
         const right = x.e
           ? status === 'done'
             ? kit.medalIcon(career.state.done[x.e.id].medal)
@@ -1671,7 +1798,9 @@ export function createGps(kit) {
             ? kit.stars(x.trap.stars.filter(v => (career.state.traps[x.trap.id] || 0) >= v).length)
             : x.zone
               ? kit.stars(starsOf(x.zone, zoned[x.zone.id]))
-              : null;
+              : x.pump
+                ? h('em', { text: `¥${x.pump.yen}` })
+                : null;
         return h(
           'button',
           {
@@ -1705,7 +1834,7 @@ export function createGps(kit) {
           kit.focusNext('dest');
           kit.render();
         },
-        { 'data-k': 'dest', class: pick === 'point' ? 'cm-primary' : '' },
+        { 'data-k': 'dest', class: pick === 'point' || chosen?.pump ? 'cm-primary' : '' },
       );
     let detail;
     if (!spot)
@@ -1754,44 +1883,57 @@ export function createGps(kit) {
                 h('p', { class: 'cm-meta', text: areaOf(x.shop) }),
                 far,
               ]
-            : x.zone
+            : x.pump
               ? [
-                  h('h3', {}, x.zone.name, ' ', h('small', { lang: 'ja', text: x.zone.jp })),
-                  h('p', {
-                    text:
-                      x.zone.kind === 'drift'
-                        ? 'Slide from one gate to the other. Points count the way they do in drift events.'
-                        : 'Your average speed from one gate to the other.',
-                  }),
+                  h('h3', {}, x.pump.name, ' ', h('small', { lang: 'ja', text: x.pump.jp })),
+                  h('p', { text: 'Stop under the roof. They fill the tank, wipe the glass and wave you out.' }),
                   h(
                     'dl',
                     { class: 'cm-facts' },
-                    h(
-                      'div',
-                      {},
-                      h('dt', { text: 'Stars at' }),
-                      h('dd', { text: x.zone.stars.map(v => v.toLocaleString('en-GB')).join(', ') + unit(x.zone) }),
-                    ),
-                    h('div', {}, h('dt', { text: 'Best' }), h('dd', { text: zoneBest(x.zone) })),
+                    h('div', {}, h('dt', { text: 'Chain' }), h('dd', { lang: 'ja', text: CHAINS[x.pump.chain].jp })),
+                    h('div', {}, h('dt', { text: 'Regular' }), h('dd', { text: `¥${x.pump.yen} a litre` })),
+                    h('div', {}, h('dt', { text: 'High octane' }), h('dd', { text: `¥${x.pump.yen + 18} a litre` })),
                   ),
                   far,
                 ]
-              : [
-                  h('h3', { text: x.trap.name }),
-                  h('p', { text: 'Go through as fast as you dare.' }),
-                  h(
-                    'dl',
-                    { class: 'cm-facts' },
-                    h('div', {}, h('dt', { text: 'Stars at' }), h('dd', { text: x.trap.stars.join(', ') + ' km/h' })),
+              : x.zone
+                ? [
+                    h('h3', {}, x.zone.name, ' ', h('small', { lang: 'ja', text: x.zone.jp })),
+                    h('p', {
+                      text:
+                        x.zone.kind === 'drift'
+                          ? 'Slide from one gate to the other. Points count the way they do in drift events.'
+                          : 'Your average speed from one gate to the other.',
+                    }),
                     h(
-                      'div',
-                      {},
-                      h('dt', { text: 'Best' }),
-                      h('dd', { text: career.state.traps[x.trap.id] ? career.state.traps[x.trap.id] + ' km/h' : 'Not yet' }),
+                      'dl',
+                      { class: 'cm-facts' },
+                      h(
+                        'div',
+                        {},
+                        h('dt', { text: 'Stars at' }),
+                        h('dd', { text: x.zone.stars.map(v => v.toLocaleString('en-GB')).join(', ') + unit(x.zone) }),
+                      ),
+                      h('div', {}, h('dt', { text: 'Best' }), h('dd', { text: zoneBest(x.zone) })),
                     ),
-                  ),
-                  far,
-                ];
+                    far,
+                  ]
+                : [
+                    h('h3', { text: x.trap.name }),
+                    h('p', { text: 'Go through as fast as you dare.' }),
+                    h(
+                      'dl',
+                      { class: 'cm-facts' },
+                      h('div', {}, h('dt', { text: 'Stars at' }), h('dd', { text: x.trap.stars.join(', ') + ' km/h' })),
+                      h(
+                        'div',
+                        {},
+                        h('dt', { text: 'Best' }),
+                        h('dd', { text: career.state.traps[x.trap.id] ? career.state.traps[x.trap.id] + ' km/h' : 'Not yet' }),
+                      ),
+                    ),
+                    far,
+                  ];
       const buttons = [
         x?.e
           ? button('Start', () => kit.go('event', x.e.id), {
@@ -1807,7 +1949,7 @@ export function createGps(kit) {
               'data-k': 'start',
             })
           : null,
-        x
+        x && !x.pump
           ? button('Drive there', travel, {
               'data-k': x.trap || x.zone || x.kind === 'bar' ? 'start' : 'travel',
               class: x.trap || x.zone || x.kind === 'bar' ? 'cm-primary' : '',

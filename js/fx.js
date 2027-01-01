@@ -345,11 +345,12 @@ export function createFx(scene) {
       vec3 w=c+(rt*position.x*1.15+up*position.y)*r; vP=w; vUp=w.y-gy; q=position.xy; vSeed=seed; vAge=age; vKind=kind;
       vec3 sp; vec3 l=lampLight(c+vec3(0,.3,0),vec3(0,1,0),vec3(0,1,0),0.,sp); l=l/(1.+.55*max(l.r,max(l.g,l.b)));
       vec3 tl=vec3(0.); for(int i=0;i<${CARN};i++){ vec3 d=uTailP[i]-c; tl+=uTailC[i]/(1.+dot(d,d)*.55); }
-      vec3 base=kind>1.5?vec3(.30,.22,.17):vec3(.62,.58,.74); vec3 amb=mix(vec3(.11,.10,.19),vec3(.11,.062,.03),uTun);
+      vec3 base=kind>6.5?vec3(.07,.064,.07):kind>5.5?vec3(.3,.285,.33):kind>1.5?vec3(.30,.22,.17):vec3(.62,.58,.74); vec3 amb=mix(vec3(.11,.10,.19),vec3(.11,.062,.03),uTun);
       vec3 hl=headLight(c,vec3(0,1,0))*.25;
       vSh=base*(amb+l*.16)+tl*.45+hl*.5; vLit=base*(amb*1.7+l*.75+vec3(.035,.03,.055))+tl*.3+hl;
       // Slide boost: kinds 3, 4 and 5 are mint, amber and pink, lit from inside so that they read at night and in the rain
-      if(kind>2.5){ vec3 n=kind<3.5?vec3(.16,1.,.62):kind<4.5?vec3(1.,.5,.04):vec3(1.,.12,.55); vSh=n*.42+tl*.15; vLit=n*1.15+tl*.1; }
+      if(kind>2.5&&kind<5.5){ vec3 n=kind<3.5?vec3(.16,1.,.62):kind<4.5?vec3(1.,.5,.04):vec3(1.,.12,.55); vSh=n*.42+tl*.15; vLit=n*1.15+tl*.1; }
+      if(kind>7.5){ vLit=mix(vec3(3.2,1.5,.3),vec3(1.7,.3,.03),smoothstep(0.,.8,t)); vSh=vec3(1.3,.22,.02)*(1.-t); } // fire
       float near=smoothstep(.8,3.2,length(c-cameraPosition));
       vA=aS.z*smoothstep(0.,.06,age)*pow(1.-t,1.35)*near; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`,
       fragmentShader: `precision highp float; varying vec2 q; varying vec3 vP,vLit,vSh; varying float vA,vSeed,vAge,vKind,vUp; ${GLSL}
@@ -498,16 +499,18 @@ export function createFx(scene) {
   const ribIx = new Uint16Array(CARN * 2 * (RPTS - 1) * 6);
   ribG.setIndex(new THREE.BufferAttribute(ribIx, 1));
   ribG.index.setUsage(THREE.DynamicDrawUsage);
-  // `s` packs brightness (integer part, in 1/100) and the side of the strip (fraction .25 or .75)
+  // `s` packs brightness (integer part, in 1/100), 32768 more for the car whose trails are coloured (uTrail), and the side of the strip
+  // (fraction .25 or .75)
+  const uTrail = { value: new THREE.Vector4() };
   const ribbons = new THREE.Mesh(
     ribG,
     new THREE.ShaderMaterial({
       ...additive,
       side: THREE.DoubleSide,
-      uniforms: { ...U },
-      vertexShader: `attribute vec3 dir; attribute float s; varying float v,a; varying vec3 vP; uniform float uPx;
-    void main(){ float side=fract(s)>.5?1.:-1.; a=floor(s)/100.; v=side; vec3 to=position-cameraPosition; float d=length(to); vec3 n=cross(dir,to); n/=max(length(n),1e-4); vec3 w=position+n*side*(.065+.0007*d*uPx); vP=w; a*=smoothstep(.8,3.5,d); gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`,
-      fragmentShader: `precision highp float; varying float v,a; varying vec3 vP; ${GLSL} void main(){ float x=abs(v); float core=1.-smoothstep(.05,.34,x), halo=pow(max(0.,1.-x),2.); vec3 c=vec3(1.,.035,.06)*halo*.55+vec3(1.,.16,.14)*core; float fg=fogAmt(length(vP-cameraPosition),vP.y); gl_FragColor=vec4(c*a*(1.-fg*.7)*(uMirror>.5?.7:1.),1.); }`,
+      uniforms: { ...U, uTrail },
+      vertexShader: `attribute vec3 dir; attribute float s; varying float v,a,own; varying vec3 vP; uniform float uPx;
+    void main(){ float side=fract(s)>.5?1.:-1.; own=step(32768.,s); a=floor(s-own*32768.)/100.; v=side; vec3 to=position-cameraPosition; float d=length(to); vec3 n=cross(dir,to); n/=max(length(n),1e-4); vec3 w=position+n*side*(.065+.0007*d*uPx); vP=w; a*=smoothstep(.8,3.5,d); gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`,
+      fragmentShader: `precision highp float; varying float v,a,own; varying vec3 vP; uniform vec4 uTrail; ${GLSL} void main(){ float x=abs(v); float core=1.-smoothstep(.05,.34,x), halo=pow(max(0.,1.-x),2.); vec3 c=vec3(1.,.035,.06)*halo*.55+vec3(1.,.16,.14)*core; c=mix(c,uTrail.rgb*(halo*.7+core*1.1)+core*.12,own*uTrail.a); float fg=fogAmt(length(vP-cameraPosition),vP.y); gl_FragColor=vec4(c*a*(1.-fg*.7)*(uMirror>.5?.7:1.),1.); }`,
     }),
   );
   ribbons.frustumCulled = false;
@@ -844,10 +847,12 @@ export function createFx(scene) {
     [0.34, 0.16, 0.01],
     [0.34, 0.03, 0.18],
   ];
+  let splash = null; // the water a car's wheels throw up, js/splash.js
   function car(id, st, dt) {
     let c = cars.get(id);
     if (!c) cars.set(id, (c = newCar()));
     c.seen = frameNo;
+    splash?.(id, st, dt);
     const e = st.m.elements,
       sp = st.specs,
       speed = Math.abs(st.speed || 0),
@@ -878,6 +883,16 @@ export function createFx(scene) {
     c.len = 14 * Math.pow(clamp((speed * 3.6 - 105) / 145, 0, 1), 0.85);
     c.bright = (st.brake > 0.1 ? 3.4 : 1.5) * clamp((speed * 3.6 - 105) / 40, 0, 1) * (1 - 0.25 * (st.tun || 0));
     const out = st.unlit && !(st.brake > 0.1); // lamps switched off: no tail lights either
+    // a skill chain gives your own trails its colour, and makes them longer
+    const trail = st.trail;
+    c.own = 0;
+    if (trail?.k > 0) {
+      const fast = clamp((speed * 3.6 - 45) / 90, 0, 1);
+      c.own = 32768;
+      c.len = Math.max(c.len * (1 + 0.6 * trail.k), 11 * trail.k * fast);
+      c.bright = Math.max(c.bright, 1.9 * fast * (0.6 + trail.k));
+      uTrail.value.set(trail.c[0], trail.c[1], trail.c[2], Math.min(1, trail.k * 1.6));
+    }
     if (out) c.bright = 0;
     let tx = 0,
       ty = 0,
@@ -978,14 +993,24 @@ export function createFx(scene) {
     // skid marks and smoke
     const slip = clamp(((st.slip || 0) - 0.25) / 0.75, 0, 1),
       lock = clamp(((st.lock || 0) - 0.25) / 0.75, 0, 1),
-      moving = speed > 2 || (st.throttle > 0.5 && (st.slip || 0) > 0.25),
-      tint = st.tint | 0; // Slide boost: 1 to 3 colours the rear smoke
+      moving = speed > 2 || (st.throttle > 0.5 && (st.slip || 0) > 0.25) || !!st.four,
+      tint = st.tint | 0, // Slide boost: 1 to 3 colours the rear smoke
+      four = st.four || null, // real handling: how much each wheel locks, spins or slides, js/real.js
+      most = four ? Math.max(...four) : 0;
     for (let i = 0; i < 4; i++) {
       const wh = sp.wheels[i],
-        k = i < 2 ? lock : slip,
+        k = four ? four[i] : i < 2 ? lock : slip,
         p = world(e, wh[0], 0, wh[1]);
       skid(c.wheels[i], p[0], p[2], k > 0 ? (0.6 + 0.4 * k) * (1 - rain * 0.55) : 0);
     }
+    for (let q = 0; q < 2 && st.embers; q++)
+      if (st.embers[q] > 0.12)
+        // glowing brakes light the road beside their wheels
+        for (let i = q * 2; i < q * 2 + 2; i++) {
+          const p = world(e, sp.wheels[i][0] * 1.16, 0, sp.wheels[i][1]),
+            a = st.embers[q] ** 1.5 * 0.42;
+          addGlow(p[0], lie(p, 0.033), p[2], 2, bx * 0.6, rise * 0.6, bz * 0.6, 0.5, a, a * 0.17, a * 0.015, 0);
+        }
     if (tint) {
       // the colour on the road under the rear wheels, as a neon sign would lay it
       const col = TINTS[tint - 1];
@@ -994,13 +1019,15 @@ export function createFx(scene) {
         addGlow(p[0], lie(p, 0.033), p[2], 2, bx * 1.3, rise * 1.3, bz * 1.3, 0.85, col[0], col[1], col[2], 0);
       }
     }
-    if (dt > 0 && moving && (slip > 0 || lock > 0 || tint)) {
+    if (dt > 0 && moving && (four ? most > 0.1 || tint : slip > 0 || lock > 0 || tint)) {
       const wet = rain > 0.5;
-      c.acc += dt * (14 + 30 * Math.max(slip, lock * 0.7, tint ? 0.45 : 0));
+      c.acc += dt * (14 + 30 * (four ? Math.max(most, tint ? 0.45 : 0) : Math.max(slip, lock * 0.7, tint ? 0.45 : 0)));
       while (c.acc >= 1) {
         c.acc -= 1;
-        for (let i = slip > 0 || tint ? 2 : 0; i < (slip > 0 || tint ? 4 : 2); i++) {
-          const k = i < 2 ? lock * 0.7 : tint ? Math.max(slip, 0.45) : slip,
+        for (let i = four ? 0 : slip > 0 || tint ? 2 : 0; i < (four || slip > 0 || tint ? 4 : 2); i++) {
+          const k = four ? Math.max(four[i], i > 1 && tint ? 0.45 : 0) : i < 2 ? lock * 0.7 : tint ? Math.max(slip, 0.45) : slip;
+          if (four && k < 0.1 + 0.5 * Math.random()) continue; // as many as the wheel deserves
+          const tinted = tint && i > 1,
             wh = sp.wheels[i],
             p = world(e, wh[0] * 1.08, 0, wh[1] + sp.tyreR * 0.8),
             back = Math.random() * dt; // spread along the frame's travel
@@ -1010,7 +1037,22 @@ export function createFx(scene) {
             kick = 0.5 + Math.random() * 1.1;
           const vx = c.vx * 0.22 + bx * (0.6 + Math.random()) + e[0] * side * kick + (Math.random() - 0.5) * 0.8,
             vz = c.vz * 0.22 + bz * (0.6 + Math.random()) + e[2] * side * kick + (Math.random() - 0.5) * 0.8;
-          if (tint)
+          if (four && !tinted && k > 0.3)
+            // curling up at the tyre itself, carried along: one sees which wheel it is
+            puff(
+              p[0] + e[0] * side * 0.05,
+              0.1 + (ground ? p[1] : 0),
+              p[2],
+              c.vx * 0.86 + e[0] * side * 0.7 + bx,
+              0.25 + Math.random() * 0.5,
+              c.vz * 0.86 + e[2] * side * 0.7 + bz,
+              0.38 + Math.random() * 0.2,
+              0.14,
+              0.85 + Math.random() * 0.4,
+              (0.3 + 0.4 * k) * (1 - rain * 0.6),
+              wet ? 1 : 0,
+            );
+          if (tinted)
             // thinner than the usual smoke, so that the colour stays a colour
             puff(
               x,
@@ -1062,7 +1104,7 @@ export function createFx(scene) {
   let ribV = 0,
     ribT = 0;
   const pts = new Float32Array((RPTS + 1) * 3);
-  function ribbon(l, len, bright) {
+  function ribbon(l, len, bright, own) {
     if (len < 0.3 || l.n < 1 || bright <= 0) return;
     let n = 1,
       run = 0;
@@ -1105,7 +1147,7 @@ export function createFx(scene) {
         ribData[q + 3] = dx;
         ribData[q + 4] = dy;
         ribData[q + 5] = dz;
-        ribData[q + 6] = v + (side ? 0.75 : 0.25);
+        ribData[q + 6] = v + own + (side ? 0.75 : 0.25);
       }
     }
     for (let i = 0; i < n - 1; i++) {
@@ -1131,7 +1173,7 @@ export function createFx(scene) {
         }
         continue;
       }
-      if (ribV < RV - RPTS * 4) for (const l of c.lamps) ribbon(l, c.len, c.bright);
+      if (ribV < RV - RPTS * 4) for (const l of c.lamps) ribbon(l, c.len, c.bright, c.own || 0);
     }
     ribbons.visible = ribT > 0;
     ribG.setDrawRange(0, ribT);
@@ -1170,6 +1212,11 @@ export function createFx(scene) {
   return {
     car,
     update,
+    tails: { uTailP, uTailC },
+    /** f(id, st, dt): hears of every car that comes through here */
+    onCar(f) {
+      splash = f;
+    },
     /** f(x, z): height of the road, or nothing where it is level */
     setGround(f) {
       ground = f || null;
@@ -1198,22 +1245,73 @@ export function createFx(scene) {
       flash(pos.x, Math.max(0.05 + gy, pos.y), pos.z, Math.min(1, 0.3 + n / 30));
       stepBits(0);
     },
-    /** One slow puff from under the bonnet of a wreck */
-    steam(x, y, z) {
+    /** A puff from a damaged engine at p, in a car going (vx, vz). k: 0 pale and thin to 1 black and thick; a: how much of it (js/dents.js) */
+    fume(p, vx, vz, k, a = 1) {
       const r = Math.random;
       puff(
-        x + r() * 0.5 - 0.25,
-        y,
-        z + r() * 0.5 - 0.25,
-        r() * 0.8 - 0.4,
-        1 + r() * 0.6,
-        r() * 0.8 - 0.4,
-        1.8 + r() * 0.7,
-        0.25,
-        1.1 + r() * 0.5,
-        0.32,
-        0,
+        p.x,
+        p.y,
+        p.z,
+        vx * 0.8 + r() * 0.8 - 0.4,
+        1.5 + r() * 0.9,
+        vz * 0.8 + r() * 0.8 - 0.4,
+        1.2 + r() * 0.5 + k * 0.8,
+        0.28 + 0.12 * k,
+        1 + r() * 0.5 + k * 0.9,
+        (0.38 + 0.42 * k) * a,
+        k > 0.72 ? 7 : k > 0.33 ? 6 : 0, // black, grey, steam
       );
+    },
+    /** A lick of flame from a finished engine (js/dents.js) */
+    flame(p, vx, vz, a = 1) {
+      const r = Math.random; // (a puff is slowed by the air: a little faster than the car, and gone before it falls behind)
+      puff(
+        p.x,
+        p.y,
+        p.z,
+        vx * 1.2 + r() * 0.6 - 0.3,
+        1.7 + r() * 0.8,
+        vz * 1.2 + r() * 0.6 - 0.3,
+        0.16 + r() * 0.12,
+        0.14 + r() * 0.08,
+        0.26 + r() * 0.12,
+        0.7 * a,
+        8,
+      );
+    },
+    /** Coolant blown out from under the nose */
+    drip(p, vx, vz, oil = false) {
+      const r = Math.random;
+      puff(
+        p.x,
+        p.y,
+        p.z,
+        vx * 0.55 + r() * 0.8 - 0.4,
+        0.1,
+        vz * 0.55 + r() * 0.8 - 0.4,
+        0.5 + r() * 0.3,
+        0.1,
+        0.45,
+        oil ? 0.7 : 0.4,
+        oil ? 7 : 1,
+      );
+    },
+    /** A few sparks from a rim on the road. No flash: it goes on for as long as the car rolls */
+    grind(p, vx, vz) {
+      const r = Math.random,
+        gy = low(p.x, p.z);
+      for (let i = 0; i < 2; i++)
+        bit(
+          p.x,
+          Math.max(0.05 + gy, p.y),
+          p.z,
+          vx * (0.4 + 0.3 * r()) + r() * 3 - 1.5,
+          0.6 + r() * 2.2,
+          vz * (0.4 + 0.3 * r()) + r() * 3 - 1.5,
+          0.15 + r() * 0.35,
+          0,
+        );
+      stepBits(0);
     },
     dust(pos, strength = 1) {
       const k = clamp(strength, 0.2, 2.5),

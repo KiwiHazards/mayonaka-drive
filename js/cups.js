@@ -1,7 +1,10 @@
 // Night cups: the same five rivals over several rounds, points after each, a cup at the end. Data and rules only, no page (Node too).
 // On the road and in the menus: js/cups-ui.js. Tested by tools/cups.mjs and tools/page/cups.js.
+import { cleanHarm } from './mechanic.js';
+import { PARTS, whole, health, settle as settleHarm } from './harm.js';
 import { CLASSES, RIVALS, specOf } from './career.js';
 import { cityRun } from './runs.js';
+import { pay as byRules } from './rules.js';
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)),
   lerp = (a, b, t) => a + (b - a) * t;
@@ -397,6 +400,60 @@ export function enter(career, id, car, seed) {
   career.state.cup = { id, car, n: 1 + (Math.floor(seed) % 999999), done: [] };
   return { ok: true };
 }
+// ---------------------------------------------------------------- damage stays on the car from round to round
+const TOWED = 0.65; // a wreck is made fit to drive on, no more: no part of it beyond this
+/** What the car of the cup brings home, written into the save: 0 to 100 for each of PARTS. Nothing is kept for a sound car */
+export function keepHarm(state, harm) {
+  if (!state.cup) return;
+  const list = PARTS.map(p => Math.round(Math.min(harm.out ? TOWED : 1, harm[p] || 0) * 100));
+  if (list.some(n => n > 0)) state.cup.harm = list;
+  else delete state.cup.harm;
+}
+/** The same back into a car's `harm`, at the start of a round */
+export function giveHarm(state, harm) {
+  whole(harm);
+  state.cup?.harm?.forEach((n, i) => (harm[PARTS[i]] = n / 100));
+  harm.lit = harm.tank; // old damage does not catch fire at once
+  harm.out = health(harm) <= 0;
+  return settleHarm(harm);
+}
+const DEAR = {
+  engine: 1,
+  frame: 1,
+  gearbox: 0.5,
+  cooler: 0.35,
+  brakes: 0.35,
+  steering: 0.35,
+  fl: 0.35,
+  fr: 0.35,
+  rl: 0.35,
+  rr: 0.35,
+  damper: 0.35,
+  shaft: 0.35,
+  tank: 0.35,
+  wires: 0.3,
+};
+/** The cup's mechanics: [{ part, n: 0 to 1, cost }], what matters most first. The price goes with the prize of the cup */
+export function bill(state) {
+  const s = state.cup;
+  if (!s?.harm) return [];
+  return PARTS.map((part, i) => ({ part, n: s.harm[i] / 100 }))
+    .filter(x => x.n > 0)
+    .map(x => ({ ...x, cost: Math.max(1000, Math.round((CUP[s.id].pay[0] * 0.07 * x.n * (DEAR[x.part] || 0.15)) / 1000) * 1000) }))
+    .sort((a, b) => b.cost - a.cost);
+}
+/** Pay for one part, or for all of them */
+export function repair(career, part) {
+  const st = career.state,
+    list = bill(st).filter(x => !part || x.part === part),
+    cost = list.reduce((a, x) => a + x.cost, 0);
+  if (!list.length) return { ok: false, why: 'Nothing to repair' };
+  if (st.cup.live) return { ok: false, why: 'Not during a round' };
+  if (!career.pay(cost)) return { ok: false, why: 'Not enough money' };
+  for (const x of list) st.cup.harm[PARTS.indexOf(x.part)] = 0;
+  if (!st.cup.harm.some(n => n > 0)) delete st.cup.harm;
+  return { ok: true, cost };
+}
 export function giveUp(state) {
   delete state.cup;
 }
@@ -404,7 +461,7 @@ export function giveUp(state) {
  * A round is over: the only place where points are written, and money at the end of the cup. order: who finished where, or nothing
  * when you left it. Returns what the screens show
  */
-export function settle(state, order) {
+export function settle(state, order, pct = 100) {
   const s = state.cup,
     cup = CUP[s?.id];
   if (!cup) return null;
@@ -420,6 +477,7 @@ export function settle(state, order) {
     drove = s.done.some(o => o.length === 6),
     pay = drove ? prize(state, cup, place) : { cash: 0, fans: 0 },
     was = state.cups?.[cup.id];
+  pay.cash = byRules(pay.cash, pct); // the house rules (js/rules.js)
   delete state.cup;
   state.cash += pay.cash;
   state.fans += pay.fans;
@@ -452,6 +510,8 @@ export function cleanCup(d, cars) {
     done.push(o);
   }
   const out = { id: d.id, car: d.car, n: Number.isInteger(d.n) && d.n > 0 && d.n < 1e6 ? d.n : 1, done };
+  const harm = cleanHarm(d.harm);
+  if (harm) out.harm = harm;
   if (d.live && d.left) Object.assign(out, { live: 1, left: 1 }); // closed in the middle of a round: career.js settles it at once
   return out;
 }

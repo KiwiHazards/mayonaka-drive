@@ -98,6 +98,7 @@ export class Nights {
     this.halos = null;
     this.rainWas = 0;
     this.fading = false;
+    this.soft = false; // rain and snow have changed over on the road: the storm follows the rain
   }
   get off() {
     return !!this.camp.career.state.nights?.off;
@@ -138,6 +139,7 @@ export class Nights {
     this.night = dev || newcomer?.() ? 'clear' : pickNight(this.rand, undefined, this.camp.seasons?.now);
     this.forced = this.next = this.late = null;
     this.said = null;
+    this.camp.hideouts?.night();
     this.restart();
   }
   restart() {
@@ -149,6 +151,7 @@ export class Nights {
     if (!NIGHTS[night]) return;
     this.night = night;
     this.next = null;
+    this.camp.hideouts?.night();
     this.restart();
     this.sync();
   }
@@ -172,6 +175,7 @@ export class Nights {
     E.rain(wet);
     if (instant) S.rain = wet ? 1 : w === 'clear' || was === 'rain' ? this.rainWas : S.rain;
     this.fading = !instant && !wet;
+    this.soft = false;
     if (w === 'rain') this.wait = 8 + this.rand() * 20;
     U.uStorm.value = U.uMist.value = U.uLate.value = 0;
     U.uBolt.value.w = 0;
@@ -185,6 +189,19 @@ export class Nights {
       E.enter(S.di, S.road); // the district's own values, exactly
       this.dress();
     }
+  }
+  /** The season has turned on the road (js/seasons.js): a night of heavy snow goes on as heavy rain, or the other way about */
+  turn() {
+    if (this.on !== 'rain') return;
+    const wet = !this.snowy,
+      { E } = this.camp;
+    E.rain(wet); // comes and goes by itself
+    E.P.storm = wet ? 0.8 : 0;
+    this.soft = true;
+    this.fading = !wet;
+    this.wait = 8 + this.rand() * 20;
+    this.flash = -1;
+    this.rumble = U.uBolt.value.w = 0;
   }
   /** Free roam again (roam() has just switched the rain off) */
   roam() {
@@ -217,6 +234,7 @@ export class Nights {
       if (!this.next && this.driven >= this.due) this.next = pickNight(this.rand, this.night, this.camp.seasons?.now);
       if (this.next && S.tun > 0.999 && this.depth() <= SWAP + 20) {
         this.night = this.next;
+        this.camp.hideouts?.night(); // what has fallen stands again
         this.next = null;
         this.restart();
         this.apply(this.want(), false);
@@ -268,7 +286,7 @@ export class Nights {
     if (w === 'rain') {
       for (let i = 0; i < 5; i++) tint(sky[i], D.sky[i], 1, WET_SKY, k);
       U.uFog.value.set(mix(f[0], f[0] * (f[0] < 0.001 ? 2.6 : 1.7), k), f[1], mix(f[2], Math.min(1, f[2] * 1.3), k));
-      U.uStorm.value = this.snowy ? 0 : k;
+      U.uStorm.value = this.soft ? k * E.S.rain : this.snowy ? 0 : k;
     } else if (w === 'fog') {
       // the district's own horizon colour, richer and darker: layers of it, never grey. A warmer, brighter band low down
       const a = D.sky[1],

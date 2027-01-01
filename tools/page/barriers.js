@@ -1,4 +1,4 @@
-// PORT=8123 node tools/page.mjs OUT page/barriers.js WHERE=garage|down|ring|ramps|pass [DIS=1|2|3|7] [OLD=1] : is anything you can see standing where you can drive?
+// PORT=8123 node tools/page.mjs OUT page/barriers.js WHERE=garage|down|ring|ramps|pass|far [DIS=1|2|3|7, or 13 for far] [OLD=1] : is anything you can see standing where you can drive?
 // Straight feelers along and across the whole drivable width, 0.3 to 1.5 m over the road, against every solid triangle of the place.
 const N = await import('/js/net.js'),
   P = await import('/js/garageroad.js'),
@@ -122,7 +122,7 @@ function feel(name, hit, path, s0, s1, left, right, high = HIGH) {
   // together by place
   const by = {};
   for (const [s, x, y, t] of found) (by[Math.floor(s / 10) * 10] ||= []).push([s, x, y, t]);
-  for (const [k, l] of Object.entries(by).slice(0, 14)) {
+  for (const [k, l] of Object.entries(by).slice(0, where === 'far' ? 60 : 14)) {
     const f = q => l.map(e => e[q]),
       m = (a, w) => Math[w](...a).toFixed(1);
     out.push(`    s ${m(f(0), 'min')}..${m(f(0), 'max')} lat ${m(f(1), 'min')}..${m(f(1), 'max')} high ${m(f(2), 'min')}..${m(f(2), 'max')} (${l.length}) first ${l[0][3].map(q => q.toFixed(1)).join(' ')}`);
@@ -155,7 +155,7 @@ if (where === 'garage') {
   C.roam();
   C.ramps.open(true);
   // the far end of the one to the Wangan line, built whole
-  const far = N.RAMPS.filter(x => x.far && x.rh.di > 3).map(x => x.rh.di);
+  const far = N.RAMPS.filter(x => (x.far || x.out) && x.rh.di > 3).map(x => x.rh.di);
   for (const di of far) D.enter(di, N.ROADS.find(r => r.di === di && !r.ramp).id);
   C.ramps.open(false);
   C.ramps.open(true);
@@ -190,6 +190,24 @@ if (where === 'garage') {
       }
     }
   }
+} else if (where === 'far') {
+  // a whole road of the big map, DIS=its number: from wall to wall, whatever its width
+  C.career.pickStarter('tsubame');
+  C.roam();
+  const { farOf } = await import('/js/places.js'),
+    w = (D.enter(+'DIS'), D.world[+'DIS']),
+    far = farOf(+'DIS'),
+    L = far.path.len;
+  for (let i = 0; i < 40000 && D.places.busy; i++) D.places.tend(1 / 60);
+  C.put(+'DIS', 900, -2.1, 0);
+  for (let i = 0; i < 40000 && D.places.busy; i++) D.places.tend(1 / 60);
+  w.live.update(0, 0, { cam: C.E.rig?.cam || D.rig.cam }); // the blocks at its ends are there in an event only
+  const seen = [];
+  for (const o of w.group.children) {
+    o.visible = true; // (what is far off is hidden, not gone)
+    o.traverseVisible(q => q.isMesh && seen.push(q)); // without what is only seen from inside a covered bend
+  }
+  feel(N.ROADS.find(r => r.di === +'DIS').id, hash(seen.map(o => ({ updateMatrixWorld: () => o.updateWorldMatrix(true, false), traverse: f => f(o) }))), far.path, N.SWAP - 6, L - N.SWAP + 6, s => far.half(s, -1) - IN, s => far.half(s, 1) - IN, [...HIGH, 2]);
 } else if (where === 'ring') {
   for (const i of [0, 1, 2]) {
     D.enter(i);

@@ -11,6 +11,8 @@ const W = await import('./js/wanted.js'),
   N = await import('./js/net.js'),
   { TOOLS } = await import('./js/toolbox.js'),
   { EVENTS } = await import('./js/career.js');
+// one date for every run: tonight's list, whose line is looked for on the HUD, says nothing on some nights
+(await import('./js/nightly.js')).time.now = () => new Date(2026, 11, 29, 21);
 const out = [];
 let bad = 0;
 const ok = (v, what) => (out.push((v ? 'ok   ' : 'FAIL ') + what), v || bad++);
@@ -235,7 +237,7 @@ if (PART_ === 'flow') {
   await wait(300);
   const rows = [...scr().querySelectorAll('.wb-list li')],
     mine = scr().querySelector('.wb-list .wb-you'),
-    places = W.board(st, W.monthOf(new Date()), C.career.chapter());
+    places = W.board(st, W.monthOf(new Date(2026, 11, 29, 21)), C.career.chapter());
   ok(rows.length === 10 && mine && /You/.test(mine.textContent) && mine.textContent.includes('¥' + two.b.toLocaleString('en')), `ten rows, yours among them: ${mine?.textContent}`);
   ok(rows.map(x => x.querySelector('b').textContent).join() === '1,2,3,4,5,6,7,8,9,10' && places.find(p => p.you).place === +mine.querySelector('b').textContent, 'in order, you where the rules put you');
   ok(scr().querySelectorAll('.wb-levels li').length === 10 && scr().querySelectorAll('.wb-levels .wb-got').length === 10, 'and the ten levels with what each gives');

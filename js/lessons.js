@@ -126,6 +126,44 @@ const GUIDE = [
         () => (touch ? 'Brake to back away from the wall, then steer out.' : `Press ${nameOf('recover')} to put the car back on the road.`),
       ],
       ...(touch ? [] : [['Your own keys', 'Settings, then Keys. Press Enter on a key, then the new one.']]),
+      [
+        'Your car takes damage 損傷',
+        'Walls, traffic and police hurt what they hit. The engine loses power, a bent frame loses grip, a bad wheel pulls to its side.',
+      ],
+      [
+        'More that can go',
+        'A holed radiator runs hot: ease off the gas to cool it. A bad gearbox changes slowly, slips and loses top gear. Bad brakes get hot: brake earlier and shorter.',
+      ],
+      [
+        'It gets worse',
+        'Bent steering is loose and sits crooked, a bent wheel shakes at speed. A torn tyre goes flat and a hurt engine loses oil while you drive on, until it is repaired.',
+      ],
+      [
+        'Suspension, driveline, tank, wiring',
+        'Bad suspension bounces and loses grip. A bent shaft shakes and wastes power. A holed tank leaks and starves the engine in fast bends. Bad wiring cuts out for a moment.',
+      ],
+      ['Fire 火災', 'A leaking tank beside a badly hurt engine can catch fire. Lift off the gas and it goes out sooner.'],
+      [
+        'A wreck',
+        'A badly hurt car limps on. Only another heavy crash into a finished engine or frame ends it. Then the engine is dead and the car rolls to a stop: an event is over, with no place, and in free roam a truck takes the car to the nearest mechanic.',
+      ],
+      [
+        'Repairs',
+        'Every event starts with a sound car, but for the rounds of a cup. What happens in free roam stays on the car: pay the mechanic in any garage, for one part or for all.',
+      ],
+      [
+        'Kintsugi 金継ぎ',
+        'Finish an event, win a battle or lose the police in a damaged car, and it leaves scars 傷跡. The worse the car, the more. In the garage they fill the cracks of a bowl with gold: each seam helps every car you own take hits and keep going.',
+      ],
+      [
+        'Repair bays 修理',
+        'Green boards at the kerb. In a chase, drive through on that side below 40 km/h and the worst part is fixed for nothing. Each works once a chase.',
+      ],
+      ['Rather not', 'Under Settings, House rules: damage only shown, or none. Events pay less then.'],
+      [
+        'Fuel 燃料',
+        'With the house rule on, the tank runs down in free roam. Pull in under a bright roof and stop: they fill it up. The map leads to the nearest one. Empty, the car crawls: stop and call for a can.',
+      ],
       ['Slipstream', 'Sit close behind another car. You go faster and the nitro fills.'],
       [
         'Rewind',
@@ -164,18 +202,23 @@ const GUIDE = [
     'Points and nitro',
     [
       ['Skill chain', 'Slides, near misses, overtakes and slipstreams build points. Keep them coming to raise the multiplier, up to 6.'],
+      ['Mix it up', 'On the open road each different move adds to it, up to 10: a gap between two cars, a weave, a slide round a corner.'],
       ['Bank it', 'Take a breath for three seconds and the points turn into money and fans.'],
       ['Lose it', 'A hard hit drops the chain.'],
+      [
+        'Dares',
+        'On the open road a dare comes up now and then. Do it and it pays, more for several in a row. Leave it and nothing happens.',
+      ],
       ['Nitro', () => `${name('nos')}, with the gas on. It needs a nitro bottle: fit one at the garage if your car has none.`],
       ['Changing nights', 'Some nights bring heavy rain, fog, or a quiet 4 a.m. that pays extra. Events keep their own weather.'],
       ['Always clear', 'If you would rather, switch it off under Settings.'],
       [
         'Seasons 四季',
-        'The city follows your date: blossom, summer rain and fireworks, gold ginkgo, snow. Settings can keep one all year.',
+        'They change as you drive: blossom, summer rain and fireworks, gold ginkgo, snow. Settings can keep one, or follow your date.',
       ],
       [
         'Snow and leaves',
-        'On snow, and on fallen leaves at the kerb, free roam and season events grip a little less. The garage sells snow tyres.',
+        'On snow, and on fallen leaves at the kerb, free roam and season events grip a little less. The garage sells snow tyres and takes them off again.',
       ],
     ],
   ],
@@ -194,7 +237,7 @@ const GUIDE = [
       ],
       ['Road blocks', 'The gap is called ahead of time. From chapter 4 the easy one has spikes in it. Your tools from the bar work here.'],
       ['Who cannot', 'Bosses, duels and tandem partners stay up. In Shake them and hot pursuit, police cars can be taken down too.'],
-      ['Duel', 'You against one driver. First to the finish wins.'],
+      ['Duel', 'You against one driver. First to the finish wins, and so does wrecking their car.'],
       ['Time trial', 'Beat the clock. There is a time for bronze, silver and gold.'],
       ['Drift', 'Long, wide, fast slides score most.'],
       [
@@ -220,7 +263,7 @@ const GUIDE = [
       ['Shake them', 'The police are behind you from the start. Get out of sight before the time runs out.'],
       [
         'Night patrol',
-        'You drive the police car. Stay close, box them in or knock them until they pull over. Two tools go in the boot. The police garage has faster cars and upgrades.',
+        'You drive the police car. Hit their cars until they are wrecked, or box them in until they give up. Two tools go in the boot. The police garage has faster cars and upgrades.',
       ],
       [
         'Jobs from the bar',
@@ -250,6 +293,10 @@ const GUIDE = [
         'Cups in the menu: the same five rivals over several rounds, points for places. Enter with one car and keep it to the end.',
       ],
       ['Between rounds', 'Drive about, change parts or stop for the night: the cup waits. Leaving a round gives no points for it.'],
+      [
+        'Damage in a cup',
+        'It stays on the car for the next round. The mechanics on the Cups screen repair one part, or everything, for money.',
+      ],
       ['Gamepad menus', 'Start enters a place you have stopped at. D-pad moves, A chooses, B goes back.'],
       ['Pink slips', 'From chapter 2 a rival at a car meet may race you for keeps. You pick the car you put up, and confirm twice.'],
       ['Leaving one', 'Quitting or closing after the first 10 seconds loses it. A page crash never does.'],
@@ -312,6 +359,15 @@ const GUIDE = [
       ['Cars with an event', 'Each car from the lot has one event of its own on the map. Come in that car to enter.'],
       ['Gauges', 'Also at the garage. Buy a cluster once and fit it to any of your cars.'],
       ['GPS', 'At the garage too: a blue line on the road to follow, or the racing line, yellow to ease off and red to brake.'],
+      [
+        'Tougher parts',
+        'Under Tune: a roll cage, run-flat tyres, a strong radiator, and tougher suspension, shafts, tank, wiring and brake lines. They take less damage and weigh a little. Your class stays the same.',
+      ],
+      ['Quick upgrade', 'On top of Tune: the best part to buy next, the cheapest way to the next class, or all your money at once.'],
+      [
+        'Quick downgrade',
+        'Also on top of Tune: the strongest setup for each class from parts you own. The card of an event for a lower class has it too.',
+      ],
       ['Try before you pay', 'Paint, wheels, gauges and parts show at once. Nothing is paid for until you confirm.'],
       ['Paint shop', 'Under Look in the garage: two-tone, stripes, a number and up to six stickers. It costs nothing.'],
       ['Share a design', 'Every design has a short code. Copy yours under Code, or type in somebody else’s.'],

@@ -5,7 +5,7 @@ import { THREE, U, GLSL, Mesher, nightMaterial, rng, clamp } from './kit.js';
 import { ROAD, RING, DOWN } from './net.js';
 import { GARAGE } from './garageroad.js';
 
-/** Where they stand: event: [{road, from, to, side (-1 left, 1 right of the road), out: metres from the wall to the rail, y, cars}] */
+/** Where they stand: event: [{road, from, to, side (-1 left, 1 right of the road), out: metres from the wall to the rail, y, cars, there: the place itself has them}] */
 const ROOF = [
     { road: 'garage', from: 868, to: 906, side: 1, out: 1.1 },
     { road: 'garage', from: 872, to: 900, side: -1, out: 1.1 },
@@ -20,6 +20,11 @@ export const STANDS = {
   city3: [
     { road: 'harumi', from: 120, to: 178, side: -1, out: 0.55, cars: true },
     { road: 'harumi', from: 360, to: 418, side: 1, out: 0.55, cars: true },
+  ],
+  shibuya2: [
+    // the great crossing (js/shibuya.js): whoever waits there for the light is there on every night (js/districts/shibuya.js)
+    { road: 'shibuya', from: 3403, to: 3475, side: -1, out: 0.55, there: true },
+    { road: 'shibuya', from: 3403, to: 3475, side: 1, out: 0.55, there: true },
   ],
   climb2: [...DECKS, ...ROOF],
   tandem2: [...DECKS, ...ROOF],
@@ -39,7 +44,11 @@ export class Praise {
   }
   /** car: {road, s, room: metres to the wall on each side [left, right], deg, v, hit}. Returns fans just won, or 0 */
   step(dt, car) {
-    const st = this.stands.find(q => q.road === car.road && car.s > q.from - 6 && car.s < q.to + 6) || null;
+    // (where people stand on both sides of the same stretch, `there`, it is the side you are on)
+    const st =
+      this.stands.find(
+        q => q.road === car.road && car.s > q.from - 6 && car.s < q.to + 6 && (!q.there || q.side < 0 === car.room[0] < car.room[1]),
+      ) || null;
     let fans = 0;
     if (car.hit) this.heat = 0; // a scrape is no clean slide
     const sliding = st && car.deg > 11 && car.v > 9 && !car.hit;
@@ -166,6 +175,36 @@ export const figures = (cheer, lift = 0) =>
     side: THREE.DoubleSide,
   });
 
+/** One more of them on the lists, standing at p */
+export function stood(P, B, I, p, r) {
+  const tall = ((1.58 + r() * 0.24) * H) / BODY,
+    wide = (tall * W) / H / 2,
+    look = (r() * LOOKS) | 0,
+    seed = r(),
+    n = P.length / 3;
+  for (const [x, y] of [
+    [-wide, 0],
+    [wide, 0],
+    [wide, tall],
+    [-wide, tall],
+  ]) {
+    P.push(p.x, p.y, p.z);
+    B.push(x, y, look + 0.01, seed);
+  }
+  I.push(n, n + 1, n + 2, n, n + 2, n + 3);
+}
+/** All of them as one mesh. The material is the crowd's own and stays (also js/districts/shibuya.js: they cheer together) */
+export function gathered(P, B, I) {
+  const G = new THREE.BufferGeometry();
+  G.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+  G.setAttribute('who', new THREE.Float32BufferAttribute(B, 4));
+  G.setIndex(I);
+  G.computeBoundingSphere();
+  G.boundingSphere.radius += 3;
+  material().userData.kept = true;
+  return new THREE.Mesh(G, material());
+}
+
 const COLS = ['#c8c2d0', '#20232e', '#7a1c2a', '#28486a', '#b89a4a', '#e6e2dc', '#30463c'];
 export class Crowd {
   constructor(camp) {
@@ -181,7 +220,7 @@ export class Crowd {
     if (!stands) return;
     this.praise = new Praise(stands, most(ev, this.camp.career.state.done[ev.id]?.medal === 'gold'));
     const key = stands === STANDS.tandem2 || stands === STANDS.tandem4 ? 'climb2' : ev.id; // the garage has the same people every time
-    this.set = this.sets[key] ||= this.build(stands);
+    this.set = this.sets[key] ||= this.build(stands.filter(q => !q.there));
     CHEER.value = 0;
   }
   leave() {
@@ -200,8 +239,8 @@ export class Crowd {
     for (const q of stands) {
       const R = ROAD[q.road],
         path = R.di < DOWN ? camp.paths[RING.indexOf(q.road)] : R.path,
-        wall = s => (R.di === GARAGE ? R.half(s, q.side) : 7.75),
-        kerb = R.di <= DOWN ? 0.16 : 0,
+        wall = s => (R.far || R.di === GARAGE ? R.half(s, q.side) : 7.75),
+        kerb = R.di <= DOWN || R.far ? 0.16 : 0,
         floor = q.deck == null ? null : path.y((q.from + q.to) / 2) + 0.04,
         at = (s, out, y) => {
           path.pos(s, q.side * (wall(s) + out), 0, w);
@@ -220,22 +259,7 @@ export class Crowd {
       const rows = q.cars ? [0.55, 1.15] : [0.55, 1.2, 1.95];
       rows.forEach((d, k) => {
         for (let s = q.from + 0.5 + k * 0.4; s < q.to - 0.4; s += 0.62 + r() * (0.5 + k * 0.75)) {
-          const p = at(s, q.out + d + r() * 0.3, 0),
-            tall = ((1.58 + r() * 0.24) * H) / BODY,
-            wide = (tall * W) / H / 2,
-            look = (r() * LOOKS) | 0,
-            seed = r(),
-            n = P.length / 3;
-          for (const [x, y] of [
-            [-wide, 0],
-            [wide, 0],
-            [wide, tall],
-            [-wide, tall],
-          ]) {
-            P.push(p.x, p.y, p.z);
-            B.push(x, y, look + 0.01, seed);
-          }
-          I.push(n, n + 1, n + 2, n, n + 2, n + 3);
+          stood(P, B, I, at(s, q.out + d + r() * 0.3, 0), r);
         }
       });
       // and their cars behind them, side on to the street
@@ -246,13 +270,7 @@ export class Crowd {
           lowCar(m, COLS[(r() * COLS.length) | 0], r);
         }
     }
-    const G = new THREE.BufferGeometry();
-    G.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
-    G.setAttribute('who', new THREE.Float32BufferAttribute(B, 4));
-    G.setIndex(I);
-    G.computeBoundingSphere();
-    G.boundingSphere.radius += 3;
-    group.add(new THREE.Mesh(G, material()));
+    if (I.length) group.add(gathered(P, B, I));
     if (!m.empty) group.add(m.mesh(nightMaterial()));
     group.visible = false;
     camp.E.scene.add(group);
@@ -267,7 +285,7 @@ export class Crowd {
     this.set.visible = S.di === di;
     if (camp.mode !== 'run') return void (CHEER.value += (0 - CHEER.value) * Math.min(1, dt * 2));
     const R = ROAD[camp.road],
-      w = side => (R.di === GARAGE ? R.half(b.s, side) : 7.75),
+      w = side => (R.far || R.di === GARAGE ? R.half(b.s, side) : 7.75),
       car = (this.car ||= { room: [0, 0] });
     car.road = camp.road;
     car.s = b.s;

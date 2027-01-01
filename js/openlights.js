@@ -1,6 +1,7 @@
 // The lights on the checkpoints of a race of your own way (js/openrace.js): a tall soft column of light with a ring on the road as wide
 // as what counts, and slow motes rising in it. Everything moves smoothly: nothing blinks. In rain it is streaked, in fog it swells.
 import { THREE, U, GLSL } from './kit.js';
+import { hill } from './hills.js';
 
 const HIGH = 70, // metres of the column
   MOTES = 26,
@@ -96,7 +97,7 @@ export class Lights {
       m.visible = false;
       m.userData = { state: 'none', power: 0, on: i < at.length };
       if (i < at.length) {
-        m.position.set(at[i].x, 0, at[i].z);
+        m.position.set(at[i].x, hill(at[i].x, at[i].z), at[i].z);
         m.updateMatrixWorld(true);
       }
     });

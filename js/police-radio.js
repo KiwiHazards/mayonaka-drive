@@ -12,6 +12,10 @@ export const SHOW = 3, // seconds a line stays
 /** How much a line matters. From 7 up it cuts off whatever is being said */
 export const RANK = {
   block: 9,
+  headon: 9,
+  roll: 8,
+  drop: 8,
+  corner: 7,
   caught: 9,
   away: 9,
   spikes: 8,
@@ -25,6 +29,9 @@ export const RANK = {
   nab: 6,
   duty: 6,
   through: 5,
+  dodged: 5,
+  rolled: 5,
+  turned: 5,
   lost: 5,
   found: 5,
   boxed: 5,
@@ -35,6 +42,11 @@ export const RANK = {
   tool: 4,
   aim: 7,
   missed: 3,
+  fell: 7,
+  siege: 6,
+  cool: 6,
+  peek: 4,
+  hid: 3,
   warn: 4,
   calm: 4,
   knock: 2,
@@ -86,8 +98,11 @@ export const COLOURS = [
   'purple',
   'pink',
 ];
-/** "Hayama Tsubame GT" is a Tsubame on the air */
-export const modelWord = name => String(name || '').split(' ')[1] || String(name || 'car');
+/** "Hayama Tsubame GT" is a Tsubame on the air; a model that is a number ("Falkner 93 Turbo") goes by its maker */
+export const modelWord = name => {
+  const w = String(name || '').split(' ');
+  return (/^[A-Za-z]/.test(w[1] || '') ? w[1] : w[1] && w[0]) || String(name || 'car');
+};
 /** Which way a car points: a is the heading of js/kit.js paths, 0 looks up the map */
 export const wayOf = a => ['north', 'east', 'south', 'west'][((Math.round(a / (Math.PI / 2)) % 4) + 4) % 4];
 /** A road's name on the air: R is a row of ROAD in js/net.js */
@@ -158,10 +173,10 @@ export function createScanner() {
       }
       const R = RANK[kind] || 0;
       if (kind === 'duty') {
-        duty = true;
+        duty = b === 'call' ? 'call' : true;
         hid = false;
         chatN = 0;
-        return sc.want('duty', R, a);
+        return sc.want(b === 'call' ? 'dutyCall' : b === 'lone' ? 'dutyLone' : b === 'join' ? 'dutyJoin' : 'duty', R, a);
       }
       if (duty) {
         // your own side
@@ -193,15 +208,20 @@ export function createScanner() {
       if (kind === 'lost') hid = true;
       if (kind === 'found' || kind === 'seen' || kind === 'wave') hid = false;
       if (kind === 'heat') return sc.want('heat' + a, R);
-      if (kind === 'join') return sc.want('join' + (a === 2 ? 2 : a === 1 ? 1 : 0), R, { kind: a, n: b });
-      if (kind === 'out') return sc.want('out', R, { kind: c, n: ++outN });
+      if (kind === 'join') return sc.want('join' + (a === 5 ? 5 : a === 2 ? 2 : a === 1 ? 1 : 0), R, { kind: a, n: b });
+      if (kind === 'headon') return sc.want('headon', R, { kind: 4 });
+      if (kind === 'dodged') return sc.want(a ? 'dodged' : 'headHit', R, { kind: 4 });
+      if (kind === 'corner') return sc.want('corner', R, { side: a < 0 ? 'left' : 'right' });
+      if (kind === 'turned') return sc.want(a ? 'kept' : 'turned', R);
+      if (kind === 'out') return sc.want(c === 5 ? 'out5' : 'out', R, { kind: c, n: ++outN });
       if (kind === 'nab') return sc.want('nab', R, { n: b });
       if (kind === 'knock') return c === 'player' && b > 4 ? sc.want('knock', R) : undefined;
       if (kind === 'block') return sc.want('block', R, { block: true });
       if (kind === 'flat') return a === 'player' ? sc.want('flat', R) : a === 'police' ? sc.want('flatUs', 3) : undefined;
-      if (kind === 'spikes') return b === 'player' ? undefined : sc.want('spikes', R);
+      if (kind === 'spikes') return b === 'player' ? undefined : sc.want(c === 'heli' ? 'laid' : 'spikes', R);
       if (kind === 'tool' && b === 'police' && (a === 'lock' || a === 'tracker')) return sc.want(a, 5, { kind: a === 'lock' ? 2 : 1 });
       if (kind === 'aim') return sc.want('aim', R, { kind: 2 });
+      if (kind === 'fell') return sc.want(a > 0 ? 'fell' : 'fellNone', a > 0 ? R : 5, { n: a });
       if (kind === 'tool') return b === 'player' && ['jammer', 'pulse', 'decoy'].includes(a) ? sc.want(a, R) : undefined;
       if (kind === 'runner') return;
       sc.want(kind, R);
@@ -212,7 +232,7 @@ export function createScanner() {
       if (quiet < CHAT[chatN % CHAT.length] || next) return;
       quiet = 0;
       chatN++;
-      sc.want(duty ? 'beat' : hid ? 'search' : chatN % 2 ? 'place' : 'speed', RANK.chat, { chat: true });
+      sc.want(duty === 'call' ? 'beatCall' : duty ? 'beat' : hid ? 'search' : chatN % 2 ? 'place' : 'speed', RANK.chat, { chat: true });
     },
     /** words(): { car, road, way, kmh, dist(), units: [[kind, i], ...] nearest first } */
     step(dt, words) {
@@ -241,6 +261,7 @@ export function createScanner() {
         us = w.units || [],
         who = n.a?.kind !== undefined ? [n.a.kind, speaker++] : us.length ? us[speaker++ % Math.min(2, us.length)] : [0, speaker++];
       w.unit = unitWord(who[0], who[1]);
+      w.side = n.a?.side;
       if (n.a?.n !== undefined) w.n = n.a.n;
       else if (typeof n.a === 'number') w.n = n.a;
       if (n.a?.block) w.dist = w.dist?.();

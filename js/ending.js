@@ -20,6 +20,9 @@ export const PARTING = {
   sayo: 'The moon is down. Same time tonight?',
   isao: 'Daylight. She and I are going home to cool down.',
   chiaki: 'Morning already. I never see it. Thank you for the lap.',
+  kuga: 'First light on the quay. The next ship is due at six.',
+  ginji: 'Checkout is at ten. Come up and sleep, there is a room kept for you.',
+  natsuki: 'Flat over the bridge, into morning. End of notes.',
   tetsuya: 'The cones are away. The road is yours again.',
   haruka: 'You can see the bridge from up here. It suits you.',
   emi: 'I am going to draw one more curve. For next time.',
@@ -209,6 +212,7 @@ export class Ending {
       c.police.state === 'calm' &&
       !c.meet.on &&
       !c.workshop.on &&
+      !c.depot.on &&
       !c.slips.on &&
       !c.finds.busy &&
       !S.photo
@@ -421,6 +425,7 @@ export class Ending {
       if (this.t < at || this.cars[i]) return;
       const x = E.traffic[i];
       if (!x) return;
+      this.camp.mix.bare(x);
       Object.assign(x, { on: true, s: me + ahead, lat, dir: -1, v: 15, own: 15, brake: 0 });
       x.o.group.visible = true;
       this.cars[i] = x;

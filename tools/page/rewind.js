@@ -1,6 +1,7 @@
 // PORT=8230 node tools/page.mjs OUT page/rewind.js PART=exact TIMES=100 | rules | shots
 // exact: drive, note every step and the keys held, rewind, hold the same keys again: how far apart the two drives are, in mm
 //   (car, traffic, rivals), through a tunnel, a turn at a crossing and in events. ONLY=tunnel,crossing picks scenarios.
+//   YEAR=2640 does it while autumn turns into winter.
 // rules: where it is off, three an event, no ghost, record or dawn time, money not paid twice, the tofu, the button.
 // soak: free roam with police, rivals and nights, rewinding at any moment: no errors, no broken numbers.
 // counts: tonight's list, crowd, kilometres and best times do not count twice.
@@ -54,7 +55,7 @@ const seen = () => {
   const a = [S.di, N.ROAD[C.road] ? Object.keys(N.ROAD).indexOf(C.road) : -1, b.s, b.lat, b.psi * 4.4, b.u, b.nitro, C.time || 0, (C.score || 0) / 1000, C.spill || 0, C.gone || 0];
   for (const t of C.E.traffic) {
     if (C.police.units.some(u => u.t === t)) continue;
-    a.push(t.on ? 1 : 0, t.on ? t.s : 0, t.on ? t.lat : 0);
+    a.push(t.on ? 1 : 0, t.on ? t.s : 0, t.on ? t.lat : 0, t.guise || 0); // and which body it wears (js/mix.js)
   }
   for (const c of C.ramps.cars) a.push(c.u, c.off, c.v);
   a.push(C.ramps.cars.length);
@@ -136,6 +137,19 @@ const SCEN = {
     },
     must: (a, z) => a[1] !== z[1] || 'the street did not change',
   },
+  // over the crest of Hakusan-dori, through the air and down again (js/hills.js); southbound, because the way north ends in a slip
+  // road, where there is no going back
+  hill: {
+    setup: () => {
+      C.roam();
+      C.put(3, 690, 2.1, 0, 'hakusan');
+      SCEN.hill.high = 0;
+      b.place(700, 2.1, 48, Math.PI);
+      C.sync(0);
+    },
+    pilot: () => ((SCEN.hill.high = Math.max(SCEN.hill.high || 0, S.air || 0)), lane(2.1 + 0.8 * Math.sin(C.rewind.clock * 3), 50)()),
+    must: () => SCEN.hill.high > 0.3 || `never in the air: ${SCEN.hill.high}`,
+  },
   // flat out, weaving from wall to wall through the traffic, sliding and on the nitro
   rough: {
     setup: () => {
@@ -155,6 +169,18 @@ const SCEN = {
       h.hand = Math.sin(t * 0.9) > 0.93;
       h.nos = Math.sin(t * 0.5) > 0;
     },
+  },
+  // the same with a car that is falling apart: loose steering, hot brakes, a misfire, leaks (js/harm.js `live`)
+  battered: {
+    setup: () => {
+      SCEN.rough.setup();
+      Object.assign(C.harm, { engine: 0.7, frame: 0.5, fl: 0.6, fr: 0.3, brakes: 0.8, steering: 0.9, gearbox: 0.7, cooler: 0.6, front: 0.8 });
+    },
+    pilot: () => {
+      SCEN.rough.pilot();
+      h.brake = Math.sin(C.rewind.clock * 1.3) > 0.6;
+    },
+    must: () => C.harm.trip > 1 || 'no damage was felt',
   },
   // past the slip roads: cars leave the traffic for them and come back from them all the time
   ramps: {
@@ -230,6 +256,24 @@ const SCEN = {
     },
     must: () => (C.hot.k > 2 || C.hot.up === 2) || `no road block in the stretch: ${C.hot.phase} ${C.hot.k} ${C.hot.up} ${((C.hot.now?.at || 0) - C.gone).toFixed(0)} m v ${b.speed.toFixed(0)}`,
   },
+  // the chase down the mountain pass (js/passchase.js): on the run to a hairpin, its bend and the push at the rear corner
+  passchase: {
+    setup: event('hot7', () => {
+      for (let i = 0; i < 1200 && C.hot.phase < 2; i++) {
+        lane(2.1, 12)();
+        one();
+      }
+      b.place(1660, 2.2, 21, Math.PI);
+      C.hot.aim();
+      C.hot.units.filter(u => u.busy && u.kind === 1).forEach((u, i) => C.hot.out(u, 'pass', 1668 + 9 * i, 2.1, 21));
+      SCEN.passchase.near = 0;
+    }),
+    pilot: () => {
+      SCEN.passchase.near += C.hot.units.some(u => u.busy && u.h.gap < 10) ? 1 : 0;
+      lane(2.1, b.s < 1600 && b.s > 1500 ? 11 : 20)();
+    },
+    must: () => (SCEN.passchase.near > 60 && b.s < 1620) || `nobody near: ${SCEN.passchase.near}, s ${b.s.toFixed(0)}`,
+  },
   // a takedown in the stretch (js/takedown.js): the rival is held beside the car, then shoved into the wall with the keys,
   // so the push, the count, the fans and the slow shot all happen again from the same keys
   racedown: {
@@ -293,6 +337,7 @@ const SCEN = {
       C.put(0, 300, -2.1, 26);
       C.slideboost.on = true;
       C.half = () => 400;
+      C.hideouts?.set(false); // their walls too
       C.battle.update = () => {};
       C.clearTraffic();
       SCEN.boost.t0 = R.clock;
@@ -428,6 +473,8 @@ function exact(name, times) {
 }
 
 const mode = arg('PART', 'exact');
+// YEAR=2640: the seasons turn meanwhile, autumn into winter (js/seasons.js), and the grip with them
+if (+arg('YEAR', '0')) ((C.seasons.year = +arg('YEAR', '0')), C.seasons.changed());
 if (mode === 'exact') {
   const names = arg('ONLY', Object.keys(SCEN).join()).split(',');
   for (const n of names) exact(n, ['tunnel', 'crossing', 'rough', 'ramps', 'race', 'gutter'].includes(n) ? +arg('TIMES', 100) : Math.min(20, +arg('TIMES', 100)));

@@ -1,11 +1,14 @@
 // Traffic downtown: lanes on a grid, signals, queues, turns on arcs, and cars that are solid from every side.
 // A car is in world space (x, z, heading). It runs straight along its road, or through a turn measured from the start of the arc.
 // s, lat, v and dir always describe it against t.road, as on the ring.
+import { NEAR } from './chains.js';
 import { clamp } from './kit.js';
 import { HALF, TUN } from './road.js';
 import { ROAD, JUNCTIONS, DOWN, signal, WALL, streets, armOpen } from './net.js';
+import { hill, stand } from './hills.js';
 import { DOOR, AT, WAY } from './garageroad.js';
 import { hull, box, collide } from './crash.js';
+import { giveWay, crossing } from './siren.js';
 
 export const LINE = 19; // a stopped car's front bumper, metres from the crossing: just short of the zebra
 const Q = Math.PI / 2,
@@ -231,7 +234,7 @@ function watch(camp) {
     me.ez = cam.position.z;
     me.lx = -e[8] / k;
     me.lz = -e[10] / k;
-    me.high = cam.position.y > 14;
+    me.high = cam.position.y - hill(me.ex, me.ez) > 14;
   } else {
     me.ex = me.x;
     me.ez = me.z;
@@ -363,7 +366,7 @@ function plan(t, camp) {
     ch = roadAt(C, tc.s, 0, B).h,
     d2 = turn => sgn(cos(h + turn * Q - ch)),
     // streets closed for an event: the two tunnels' arms in a race of your own way (js/openrace.js)
-    free = (road, x, d) => (d > 0 ? x.on : x.back) && (!streets.open || armOpen(road, x, d)),
+    free = (road, x, d) => (d > 0 ? x.on : x.back) && (!streets.open || armOpen(road, x, d)) && !(TOWN(t) && outward(ROAD[road], x.s, d)),
     arm = turn => free(next.road, tc, d2(turn)),
     on = free(t.road, next, t.dir),
     o = abs(t.lane),
@@ -392,6 +395,10 @@ function free(t, traffic) {
     exit = c.m.turn ? d - c.m.start + c.m.len + (CLEAR - c.m.end) : d + CLEAR;
   return obstacle(t, traffic, exit, t.len + 3 + queue, true) > 1e8;
 }
+const held = (j, road) => {
+  const o = j.roads[j.roads[0].road === road ? 1 : 0];
+  return crossing(o.road, o.s);
+};
 /** The speed the signal and the box allow, taking or giving up the box on the way */
 function junction(t, traffic, camp) {
   const c = t.cs;
@@ -408,6 +415,8 @@ function junction(t, traffic, camp) {
     if (gap > (sp * sp) / (2 * BRAKE) + 7) return 1e9;
     if (gap < -2.5)
       c.lock = true; // shoved past the line: it is in the box whether it likes it or not
+    else if (gap > 0 && canStop && held(j, t.road))
+      return gap < 0.25 ? 0 : sqrt(2 * BRAKE * (gap - 0.2)); // a siren on the other road goes first
     else if ((light === 'go' || (light === 'amber' && !canStop) || (gap > 0 && !canStop && sp > 3)) && free(t, traffic)) c.lock = true;
     else return gap < 0.25 ? 0 : sqrt(2 * BRAKE * (gap - 0.2));
   }
@@ -448,6 +457,9 @@ const nextCross = (R, s, dir) => {
   }
   return d;
 };
+/** A scooter: only downtown, and never out through a tunnel */
+const TOWN = t => t.ty?.name === 'Scooter',
+  outward = (R, s, d) => !!R.gated && !R.cross.some(c => (c.s - s) * d > 1);
 const ahead = [null, null],
   outside = { road: DOOR.road, s: DOOR.s, psi: 0 }; // the player is in the parking garage: cars come by on the street outside
 /** Put t somewhere on the player's road or one that crosses it, out of view. False when the place it tried would not do */
@@ -480,10 +492,11 @@ export function spawn(t, camp, traffic) {
   for (const c of R.cross) if (abs(c.s - s) < LINE + 12) return false;
   if (streets.open && !streets.open.has(`${R.id}:${R.cross.findLastIndex(c => c.s <= s)}`)) return false;
   const dir = Math.random() < 0.5 ? -1 : 1,
-    lane = (Math.random() < 0.5 ? -5.4 : -2.1) * dir,
+    lane = (Math.random() < 0.5 || TOWN(t) ? -5.4 : -2.1) * dir,
     at = roadAt(R, s, lane, B),
     d = hypot(at.x - me.x, at.z - me.z);
-  if (d < 45 || d > 430 || seen(at.x, at.z, R, s)) return false;
+  if (d < 45 || d > 430 || seen(at.x, at.z, R, s) || (TOWN(t) && (outward(R, s, 1) || outward(R, s, -1)))) return false;
+  if (camp.hideouts?.lying.some(k => k.T.road === R.id && abs(k.T.s - s) < 50)) return false;
   for (const o of traffic)
     if (o !== t && o.on && o.cs) {
       if (hypot(o.cs.x - at.x, o.cs.z - at.z) < (o.len + t.len) / 2 + 9) return false;
@@ -497,7 +510,7 @@ export function spawn(t, camp, traffic) {
     own,
     vl: 0,
     brake: 0,
-    mass: t.len > 8 ? 9500 : t.len > 6 ? 5200 : t.len < 3.6 ? 850 : 1350,
+    mass: t.ty.mass || (t.len > 8 ? 9500 : t.len > 6 ? 5200 : t.len < 3.6 ? 850 : 1350),
     yaw: 0,
     stun: 0,
     spin: 0,
@@ -598,8 +611,11 @@ function pass(t, camp) {
         dv = hypot(me.vx - hx * sp, me.vz - hz * sp),
         headOn = me.vx * hx + me.vz * hz < -0.7 * hypot(me.vx, me.vz) && sp > 1;
       if (dv > 4) P.whoosh?.(clamp((dx * cos(me.h) + dz * sin(me.h)) * 0.3, -0.9, 0.9), clamp(dv / 55, 0.3, 1));
-      if (c.close < 1.15 && dv > 12 && b.speed > 14)
+      const near = c.close < NEAR && dv > 12 && b.speed > 14;
+      if (near)
         camp.feat(headOn ? 'Near miss, head-on' : 'Near miss', Math.round((headOn ? 300 : 160) * clamp(dv / 30, 0.6, 2.2)), true, 'near');
+      // cars on a crossing road, or coming the other way, are no part of a weave
+      camp.moves?.pass(dx * cos(me.h) + dz * sin(me.h) < 0 ? -1 : 1, c.close, headOn || t.road !== camp.road, near);
       c.close = -1; // once per meeting
     }
   }
@@ -646,6 +662,10 @@ function move(t, dt, camp, traffic) {
       camp.E.P.horn?.();
     }
   }
+  const fallen = !c.arc && !t.parked && camp.hideouts.slot(t); // something lies across a side of the street: one line past it (js/hideouts-world.js)
+  if (fallen) want = min(want, fallen.want);
+  const give = c.arc || t.parked ? null : giveWay(t.road, t.s, t.lane, dir); // a siren on this road (js/siren.js)
+  if (give) want = min(want, t.own * give.slow);
   const dodge = gap < 1e8 && hit.me && hit.v < 4 && !c.arc ? -min(0.95, 1.85 - t.wid / 2) : 0; // edge towards the kerb, clear of the next lane
   if (t.stun > 0) {
     t.stun -= dt;
@@ -667,15 +687,17 @@ function move(t, dt, camp, traffic) {
         const q = (o.s - t.s) * dir;
         if (q > -9 && q < 45) aside = abs(t.lane) > 4 ? 1.2 : 0.25;
       }
+  if (give && !aside) aside = give.aside;
+  if (fallen?.aside) aside = fallen.aside;
   // sideways: back into the lane, but only while rolling
   const k = 1 - Math.exp(-dt * (t.stun > 0 ? 2.5 : 5)),
-    roll = t.stun > 0 ? 0 : min(1, abs(nv) / 4);
+    roll = t.stun > 0 ? 0 : min(1, max(abs(nv) / 4, fallen || give ? 0.5 : 0));
   if (c.arc) {
     c.vo += (clamp(-c.off * 1.6, -2.4, 2.4) * roll - c.vo) * k;
     c.off += c.vo * dt;
     c.w += nv * dt;
   } else {
-    const aim = t.lane + dodge * dir - sgn(t.lane) * aside;
+    const aim = t.lane + dodge * dir - sgn(t.lane) * (aside || (TOWN(t) && abs(t.lane) > 4 ? -0.7 : 0)); // a scooter keeps to the kerb
     t.vl += (clamp((aim - t.lat) * 1.6, -2.4, 2.4) * roll - t.vl) * k;
     if (abs(t.vl) > 0.05 && beside(t, traffic, aside ? 0.15 : 0.9)) t.vl = 0; // round a standing car there is room for two abreast
     t.lat += t.vl * dt;
@@ -749,8 +771,7 @@ function pose(t, dt, camp) {
   const c = t.cs,
     g = t.o.group,
     side = c.arc ? c.vo : t.vl * t.dir;
-  g.position.set(c.x, 0, c.z);
-  g.rotation.set(0, -c.h - t.yaw - Math.atan2(side, max(6, abs(t.v))), 0);
+  stand(g, c.x, c.z, c.h + t.yaw + Math.atan2(side, max(6, abs(t.v))));
   look.dt = dt;
   look.speed = abs(t.v);
   look.brake = t.brake;
@@ -780,7 +801,7 @@ function adopt(t) {
 export function cityTraffic(camp, dt) {
   const { traffic, S } = camp.E,
     dens = camp.mode === 'show' ? 0 : camp.ev ? (camp.ev.traffic ?? 0.5) : (camp.nights?.dens ?? 0.8),
-    most = Math.round(traffic.length * dens),
+    most = Math.round(traffic.length * (camp.house?.busy(dens) ?? dens)),
     spawning = camp.mode !== 'show' && camp.mode !== 'grid';
   me.road = S.road;
   hostile = camp.hostiles || []; // tools/city.mjs has none
@@ -798,8 +819,13 @@ export function cityTraffic(camp, dt) {
   }
   for (const t of traffic) {
     if (!t.on) {
-      if (!t.taken && spawning && n < most && Math.random() < dt * 6 && spawn(t, camp, traffic)) n++;
-      else continue;
+      if (t.taken || !spawning || n >= most || Math.random() >= dt * 6) continue;
+      camp.mix?.wear(t, S.road);
+      if (!spawn(t, camp, traffic)) {
+        camp.mix?.bare(t);
+        continue;
+      }
+      n++;
     }
     const c = t.cs;
     if (t.struck > 0) t.struck -= dt;

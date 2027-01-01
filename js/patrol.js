@@ -1,22 +1,28 @@
 // Night patrol: you drive a police car and stop one to four street racers before the time is up. An event of its own, on top of the frame that
 // the jobs from the bar use (jobs.js): the racers are its Runners, real cars that find their own way through the city.
-// Nobody has a health bar. A racer has nerve: a car close behind him, a knock, soft tyres, the helicopter's lamp and above all being boxed in
-// wear it down, being left alone brings some of it back. As it goes he drives slower and worse, weaves and smokes, and in the end he pulls over.
+// Two ways to stop a racer: wreck the car, or box it in until its driver gives up. Every blow damages the part it lands on, and that stays
+// (js/harm.js): your bumper, a wall you push him into, a strip of spikes, an engine lock. As it adds up he drives slower and worse, weaves
+// and smokes. Following him does nothing by itself: get close enough to hit him.
 // The police car is the same for everybody, only for the event, and nothing you do in it is noted in your own cars' books.
 import { clamp } from './kit.js';
 import { Job, Runner, fair } from './jobs.js';
-import { ROAD, DOWN, JUNCTIONS, route } from './net.js';
+import { ROAD, RING, DOWN, JUNCTIONS, route } from './net.js';
 import { TUN } from './road.js';
 import { HULL } from './crash.js';
 import { specOf, EVENTS } from './career.js';
 import { trunk } from './toolbox.js';
-import { UNITS, unitFor, tuned, ram, level } from './force.js';
+import { health } from './harm.js';
+import { UNITS, unitFor, tuned, ram, level, rank } from './force.js';
 
 const { abs, min, max, sin, random, PI } = Math,
   sg = x => (x < 0 ? -1 : 1);
 
 const PATROLS = EVENTS.filter(e => e.type === 'patrol'),
-  specFor = u => specOf(u.like, u.parts);
+  mod = (a, n) => ((a % n) + n) % n;
+export const specFor = u => {
+  const s = specOf(u.like, u.parts);
+  return u.mass ? { ...s, mass: u.mass, power: (s.power * u.mass) / s.mass } : s;
+};
 /** Those who run. Nobody you know: no rival of the story is ever arrested */
 const RUNNERS = {
   momo: { name: 'the red Momo', car: 'momo', look: { paint: 1, wheels: 1, wing: 1, glow: 0 }, skill: 0.8 },
@@ -24,22 +30,23 @@ const RUNNERS = {
   kagero: { name: 'the blue Kagero', car: 'kagero', look: { paint: 2, wheels: 2, wing: 2, glow: 2 }, skill: 0.87 },
   suisei: { name: 'the gold Suisei', car: 'suisei', look: { paint: 4, wheels: 3, wing: 2, glow: 4 }, skill: 0.9 },
   gekko: { name: 'the dark Gekko', car: 'gekko', look: { paint: 7, wheels: 3, wing: 1, glow: 0 }, skill: 0.93 },
+  // alone and fast, for the long way round the ring
+  raiden: { name: 'the white Raiden', car: 'raiden', look: { paint: 0, wheels: 1, wing: 1, glow: 0 }, skill: 0.86 },
+  inazuma: { name: 'the green Inazuma', car: 'inazuma', look: { paint: 3, wheels: 2, wing: 2, glow: 0 }, skill: 0.9 },
+  falkner: { name: 'the yellow Falkner', car: 'falkner', look: { paint: 6, wheels: 1, wing: 2, glow: 0 }, skill: 0.93 },
+  tempesta: { name: 'the red Tempesta', car: 'tempesta', look: { paint: 1, wheels: 0, wing: 1, glow: 0 }, skill: 0.96 },
 };
-/** What wears nerve down, per second or at once, and what brings it back */
-export const NERVE = {
-  tail: 0.036, // on his bumper
-  near: 0.012, // within 26 m
-  beside: 0.02, // more, alongside
-  boxed: 0.16, // hardly moving, with you there
-  lamp: 0.03,
-  knock: 0.04, // and this much more for each m/s
-  perMs: 0.014,
-  wall: 0.05,
-  rest: 0.022,
-  wedged: 0.12, // stuck somewhere, with you looking on
-  fresh: 0.4, // of all that, in the first seconds and just after a friend was stopped
+/** Boxed in: seconds at a stand with you beside him before he gives up, how near and how slow that is, and how much a car wedged somewhere
+ *  with you looking on counts for */
+export const HOLD = { time: 3, near: 9.5, slow: 3.5, wedged: 0.4 };
+/** How he feels about it, for the screen: from whole to nearly finished */
+export const mood = (h, they = 'They are') => {
+  const k = health(h);
+  return k > 0.75 ? 'Hit their car, or box them in' : k > 0.35 ? `${they} damaged` : `${they} nearly wrecked`;
 };
 const CITY = 27, // m/s, how fast they dare go downtown
+  RUN = 44, // and on the ring
+  LONG = 50, // one who has the whole ring before them
   FAR = 230, // metres: out of reach
   GONE = 27; // seconds out of reach, all of them, before they are away
 
@@ -58,35 +65,41 @@ function room(h) {
   return null;
 }
 
+/** Into the police car: which one, what has been done to it, and what is in the boot */
+function dress(j) {
+  const { ev, camp } = j,
+    st = camp.career.state;
+  j.patrol = true;
+  j.unit = UNITS[unitFor(st, ev, PATROLS)]; // js/force.js: the event's own, or the one you chose in the police garage
+  j.rank = rank(st, PATROLS); // what the tools are worth
+  j.spec = tuned(specFor(j.unit), st);
+  j.like = specFor(UNITS[ev.unit || 0]); // the runaways are made for the car the event comes with: a better one is yours to enjoy
+  j.ram = ram(st) * (j.unit.knock || 1);
+  j.bumper = level(st, 'bar');
+  j.known = j.unit.id !== 'plain'; // nobody minds an unmarked car until it is on his bumper
+  j.kit = [...trunk.kit];
+  j.stopped = 0;
+  j.blocks = [];
+  j.flash = 0;
+  j.seat();
+  camp.body.nitro = j.spec.nitro;
+}
 const RULE = {
   start(j) {
     const { ev, camp } = j;
-    j.patrol = true;
-    const st = camp.career.state;
-    j.unit = UNITS[unitFor(st, ev, PATROLS)]; // js/force.js: the event's own, or the one you chose in the police garage
-    j.spec = tuned(specFor(j.unit), st);
-    j.like = specFor(UNITS[ev.unit || 0]); // the runaways are made for the car the event comes with: a better one is yours to enjoy
-    j.ram = ram(st);
-    j.bumper = level(st, 'bar');
-    j.known = j.unit.id !== 'plain'; // nobody minds an unmarked car until it is on his bumper
-    j.kit = [...trunk.kit];
-    j.stopped = 0;
+    dress(j);
     j.view.say = ev.runners.length > 1 ? 'Stop them all' : 'Stop him'; // on the grid, before the first step
     j.grace = 0;
     j.fresh = 13; // seconds: they start in a bunch, one strip must not end it for all of them
     camp.tools.cool.block = 9; // not before they have got going
     j.quiet = 9; // seconds before the first of them uses something
-    j.blocks = [];
-    j.flash = 0;
-    j.seat();
-    camp.body.nitro = j.spec.nitro;
     ev.runners.forEach((r, i) => j.racer(r, i));
   },
   step(j, dt) {
     const { ev, view: v, camp } = j;
     let near = null,
       left = 0;
-    if (!camp.police.wire.duty && camp.mode === 'run') camp.police.wire.patrol(ev.runners.length); // js/chase.js: tonight you hear your own side
+    if (!camp.police.wire.duty && camp.mode === 'run') camp.police.wire.patrol(ev.runners.length, ev.duty); // js/chase.js: tonight you hear your own side
     j.quiet -= dt;
     j.grace -= dt;
     j.fresh -= dt;
@@ -112,12 +125,13 @@ const RULE = {
     }
     if (camp.time > ev.times[2]) return j.end(false, 'Out of time');
     const far = near.gap > FAR || (near.gap > 140 && !near.sees);
-    if (near.nerve <= 0.3 && !near.wired) {
+    if (health(near.harm) <= 0.35 && !near.wired) {
       near.wired = true;
       camp.police.wire.tell('runner', 'slows', left);
     }
     const spot = near.tag > 0 || (camp.heli.on && camp.heli.lit && camp.heli.after !== 'player');
-    if (j.watch('far', far && !spot && j.grace <= 0, dt, GONE, 3)) return j.end(false, left > 1 ? 'They got away' : 'He got away');
+    if (j.watch('far', far && !spot && j.grace <= 0, dt, GONE, 3))
+      return j.end(false, left > 1 || j.lone ? 'They got away' : 'He got away');
     v.good = near.gap < 16;
     const m = Math.round(near.gap / 5) * 5;
     v.say = far
@@ -128,17 +142,123 @@ const RULE = {
           : 'You are losing him'
       : near.gap > 26
         ? `${near.who.name.replace(/^t/, 'T')}, ${m} m`
-        : near.nerve > 0.66
-          ? 'Stay on his bumper'
-          : near.nerve > 0.3
-            ? 'He is getting nervous'
-            : 'He is about to stop';
+        : near.cuff > 0.4
+          ? 'Hold him there'
+          : mood(near.harm);
+  },
+};
+/** Metres as a driver reads them */
+const far = m => (m > 950 ? (m / 1000).toFixed(1) + ' km' : max(0, Math.ceil(m / 50) * 50) + ' m');
+
+/** One runaway, alone, round the ring to the last tunnel before the next prefecture. grit: how much of a blow gets through to them */
+const LONER = {
+  start(j) {
+    j.lone = true;
+    RULE.start(j);
+    j.view.say = `Stop them before ${j.ev.out.name}`;
+    const c = j.cars[0];
+    c.around = true;
+    j.trek = c.s - j.ev.s;
+    j.trekAt = j.camp.G(j.ev.di, c.s);
+  },
+  step(j, dt) {
+    const { ev, view: v, camp } = j,
+      c = j.cars[0],
+      L = camp.loop,
+      di = ROAD[c.road].di;
+    if (di < DOWN) {
+      const g = camp.G(di, c.s);
+      j.trek += mod(g - j.trekAt + L / 2, L) - L / 2;
+      j.trekAt = g;
+    }
+    RULE.step(j, dt);
+    if (j.over) return;
+    const left = ev.dist - j.trek;
+    v.head = c.done ? 'Interceptor' : `${far(left)} to ${ev.out.name}`;
+    if (c.done) return;
+    if (left <= 0) return j.end(false, `They reached ${ev.out.name}`);
+    if (!v.bar && left < 1500) {
+      v.bar = clamp(1 - left / 1500, 0, 1);
+      v.hot = true;
+    }
+    const m = Math.round(c.gap / 5) * 5,
+      Name = c.who.name.replace(/^t/, 'T');
+    if (camp.tools.mute > 0) v.say = 'No signal. Look for tail lights';
+    else if (c.gap > FAR || (c.gap > 140 && !c.sees)) v.say = `You are losing them, ${m} m`;
+    else if (c.gap > 26) v.say = `${Name}, ${m} m`;
+    else v.say = c.cuff > 0.4 ? 'Hold them there' : mood(c.harm);
+  },
+};
+
+/** No runaway: be somewhere in time. What you touch on the way costs seconds */
+export const FINE = { car: 2, wall: 5, again: 0.7 }; // again: seconds without a touch before the next one counts
+const CALL = {
+  start(j) {
+    const { ev } = j;
+    dress(j);
+    j.known = true; // lamps on, whatever you drive
+    j.kit = []; // nobody to use them on
+    j.fine = 0;
+    j.last = { car: -9, wall: -9 };
+    j.goal = ev.to;
+    j.left = ev.dist;
+    j.view.say = `To ${ev.to.name}`;
+    j.view.head = 'Rapid response';
+  },
+  step(j) {
+    const { ev, view: v, camp, me } = j;
+    if (!camp.police.wire.duty) camp.police.wire.patrol(0, 'call');
+    v.time = camp.time;
+    v.head = j.fine ? `Rapid response, +${j.fine} s` : 'Rapid response';
+    v.say = `${j.way} to ${ev.to.name}`;
+    v.good = j.left < 300;
+    if (me.road === ev.to.road && abs(me.s - ev.to.s) < 14)
+      return j.end(camp.time <= ev.times[2], camp.time <= ev.times[2] ? null : 'Too late');
+    if (camp.time > ev.times[2]) return j.end(false, 'Too late');
+    const left = ev.times[2] - camp.time;
+    if (left < 20) {
+      v.bar = 1 - left / 20;
+      v.hot = true;
+    }
+  },
+};
+/** A pursuit race, and you are in the car that waits for it. What goes on in it: js/patrolrace.js */
+const JOIN = {
+  start(j) {
+    dress(j);
+    j.known = true;
+    j.view.say = 'They are coming up behind you';
+    j.view.head = `Stopped 0 of ${j.ev.racers.length}`;
+  },
+  step(j, dt) {
+    j.camp.hot?.tell?.(j, dt);
   },
 };
 
 export class Patrol extends Job {
   constructor(camp, ev) {
-    super(camp, ev, RULE);
+    super(camp, ev, { lone: LONER, call: CALL, join: JOIN }[ev.duty] || RULE);
+  }
+  /** How many there were to stop */
+  get of() {
+    return (this.ev.runners || this.ev.racers || '').length;
+  }
+  /** campaign.js: you have touched a car */
+  touched(v) {
+    if (this.camp.mode !== 'run' || this.over) return;
+    if (this.fine != null) this.charge('car', v > 0.25);
+  }
+  /** and a wall */
+  scraped(v) {
+    if (this.fine != null && this.camp.mode === 'run' && !this.over) this.charge('wall', v > 1.2);
+  }
+  charge(what, hard) {
+    const since = this.t - this.last[what];
+    this.last[what] = this.t; // as long as you lean on it, it is one touch
+    if (!hard || since < FINE.again) return;
+    this.fine += FINE[what];
+    this.camp.time += FINE[what];
+    this.camp.E.pop(`+${FINE[what]} s, you hit ${what === 'car' ? 'a car' : 'the wall'}`, 'bad');
   }
   /** The police car, in place of your own */
   seat() {
@@ -171,18 +291,17 @@ export class Patrol extends Job {
       who,
       name: who.name,
       base: min(1, who.skill + 0.02 * (ev.chapter - 2)),
-      nerve: 1,
+      quarry: this.ram, // a push bar hits harder
+      tough: ev.grit || 1, // the quick ones are built stronger
+      cuff: 0, // seconds boxed in
       done: false,
       rested: 0,
       hidden: 0,
       jam: 0,
       tag: 0, // seconds your tracker is on him
       cool: {},
-      shock: 0,
       wave: random() * 6,
       slow: 0,
-      bump: 0,
-      smokeT: 0,
       flee: null,
       homing: false,
       tools: ev.tools?.[i] || [],
@@ -192,68 +311,44 @@ export class Patrol extends Job {
     c.skill = c.base;
     c.friend = false;
     c.hold();
-    c.join(ev.road, ev.s + 58 + i * 13, i % 2 ? -5.4 : -2.1, 0, 1);
+    c.around = false;
+    c.join(ev.road || RING[ev.di], ev.s + 58 + i * 13, i % 2 ? -5.4 : -2.1, 0, 1);
     c.unlit = !!ev.dark;
     this.cars.push(c);
   }
-  /** One racer for one step: how he feels, where he goes, what he throws */
+  /** One racer for one step: what is left of the car, where he goes, what he throws */
   run(c, dt) {
     const { camp } = this,
       down = ROAD[c.road].di === DOWN,
-      N = NERVE,
       gap = c.gap,
       heli = camp.heli.on && camp.heli.lit && camp.heli.after === c;
-    let d = 0;
-    if (gap < 12) d += N.tail;
-    else if (gap < 26 && c.sees) d += N.near;
-    if (gap < 6.5) d += N.beside;
-    if (gap < 9.5 && c.speed < 3.5 && this.t > 5) d += N.boxed;
-    if (heli) d += N.lamp;
-    if (c.slow > 3 && gap < 60 && this.t > 5) d += N.wedged;
-    c.bump -= dt;
     const h = c.hit;
     if (!this.known && (gap < 11 || (h.v > 1.2 && h.by === 'player'))) this.known = true;
-    if (h.v > 1.2 && c.bump <= 0 && (h.by === 'player' || h.by === 'ram')) {
-      c.shock += (N.knock + N.perMs * min(h.v, 9)) * this.ram;
-      c.bump = 1.4;
-      if (h.v > 3) camp.E.P.sfx?.('skill', 0.6);
-    } else if (h.v > 5 && h.by === 'wall' && gap < 60 && c.bump <= 0) {
-      c.shock += N.wall;
-      c.bump = 1.4;
-    }
+    if (h.v > 3 && (h.by === 'player' || h.by === 'ram')) camp.E.P.sfx?.('skill', 0.6);
     h.v = 0;
-    c.hurt = 0;
-    c.out = false; // dented, not finished: he stops when his nerve does
-    const calmer = this.fresh > 0 ? N.fresh : 1;
-    if (c.shock > 0) {
-      c.nerve -= c.shock * calmer;
-      c.shock = 0;
-    }
-    if (d > 0) c.nerve -= d * calmer * dt;
-    else if (gap > 60 && !c.sees) c.nerve = min(1, c.nerve + N.rest * dt);
-    if (c.nerve <= 0 && !c.done) return this.give(c);
-    const n = clamp(c.nerve, 0, 1);
+    const held = this.t > 5 && (gap < HOLD.near && c.speed < HOLD.slow ? 1 : c.slow > 3 && gap < 60 ? HOLD.wedged : 0);
+    c.cuff = held ? c.cuff + held * dt : max(0, c.cuff - dt);
+    if (c.out || c.cuff >= HOLD.time) return this.give(c);
+    const n = health(c.harm);
     // left alone he slows down and looks about; hunted he goes as fast as he still dares
-    const calm = gap > 130 && !c.sees ? 0.55 : gap > 80 ? 0.86 : 1;
+    const calm = gap > 130 && !c.sees ? (this.lone ? 0.66 : 0.55) : gap > 80 ? (this.lone ? 0.9 : 0.86) : 1;
     c.skill = c.base - 0.2 * (1 - n);
-    const top = (down ? CITY : 44) * (0.74 + 0.26 * n) * (0.92 + 0.1 * c.base) * calm * (this.known ? 1 : 0.84);
+    const top = (down ? CITY : this.lone ? LONG : RUN) * (0.92 + 0.1 * c.base) * calm * (this.known ? 1 : 0.84);
     if (!c.flee || (c.road === c.flee.road && abs(c.s - c.flee.s) < 48) || (c.homing && gap < 110) || (!c.homing && gap > 260 && down))
       this.away(c);
     // wedged across the road somewhere out of sight: straight in its lane again
     c.slow = c.speed < 2.5 ? c.slow + dt : max(0, c.slow - dt * 2);
     if (c.slow > 1.6 && c.back <= 0 && c.slow % 3 < 1.7 && c.slow % 3 > 1.6) c.back = 1.3; // somebody in front: back out and go round
     if (c.slow > 4 && gap > (c.sees ? 90 : 25)) {
-      const { base, nerve } = c;
+      const { base } = c,
+        harm = { ...c.harm };
       c.join(c.road, c.s, -2.1 * c.face, 6, c.face);
-      Object.assign(c, { base, nerve, slow: 0, unlit: !!this.ev.dark });
+      Object.assign(c.harm, harm); // put straight, not mended
+      Object.assign(c, { base, slow: 0, unlit: !!this.ev.dark });
     }
     c.go(c.flee, top, dt);
-    // nerves in the hands: he wanders across his lane, and the engine is not happy either
+    // nerves in the hands: he wanders across his lane
     if (n < 0.6 && c.speed > 8) c.r += sin(this.t * 2.3 + c.wave) * (0.6 - n) * 1.5 * dt;
-    if (n < 0.45 && gap < 120 && (c.smokeT -= dt) <= 0) {
-      c.smokeT = 0.25 + 0.6 * n;
-      camp.E.fx.steam?.(c.cs.x + sin(c.cs.h) * 1.7, 0.9, c.cs.z - Math.cos(c.cs.h) * 1.7);
-    }
     if (c.jam > 0) c.jam -= dt;
     if (c.tag > 0) c.tag -= dt;
     if (c.hidden > 0) c.hidden -= dt;
@@ -303,17 +398,17 @@ export class Patrol extends Job {
       behind = c.gap < 60,
       ok = n => c.tools.includes(n) && !(c.cool[n] > 0);
     let did = false;
-    if (ok('pulse') && c.gap < 20 && c.nerve < 0.75) did = T.use('pulse', c);
-    else if (ok('decoy') && c.gap > 24 && c.gap < 90 && c.nerve < 0.9) did = T.use('decoy', c);
+    if (ok('pulse') && c.gap < 20 && health(c.harm) < 0.85) did = T.use('pulse', c);
+    else if (ok('decoy') && c.gap > 24 && c.gap < 90 && this.t > 12) did = T.use('decoy', c);
     else if (ok('jammer') && c.gap > 34 && c.gap < 150) did = T.use('jammer', c);
     else if (!behind) return;
     this.quiet = did ? 11 + random() * 6 : 0.5;
   }
-  /** He has had enough */
+  /** Stopped: the car is finished, or he is boxed in */
   give(c) {
     const { camp } = this;
+    const wrecked = c.out;
     c.done = true;
-    c.nerve = 0;
     c.unlit = false;
     c.signal = -1;
     this.stopped++;
@@ -323,8 +418,8 @@ export class Patrol extends Job {
     this.grace = 20; // time to find the next one
     if (camp.heli.after === c) camp.heli.going = true;
     camp.E.P.sfx?.('bank');
-    camp.E.pop(`${c.who.name.replace(/^t/, 'T')} pulls over`, 'cash');
-    camp.police.wire.tell('runner', 'stops', this.ev.runners.length - this.stopped);
+    camp.E.pop(`${c.who.name.replace(/^t/, 'T')} ${wrecked ? 'is wrecked' : 'gives up'}`, 'cash');
+    camp.police.wire.tell('runner', 'stops', this.of - this.stopped);
   }
   /** Out of the way to the kerb, and stand there with the indicator going */
   park(c, dt) {
@@ -346,6 +441,7 @@ export class Patrol extends Job {
   }
   /** Two patrol cars across his road, with a gap for a careful driver */
   block(h, time) {
+    if (this.ev.racers) return this.camp.hot.extra(h); // theirs are part of the race
     const { camp } = this,
       s = room(h);
     if (s === null || h.away) return false;
@@ -377,7 +473,6 @@ export class Patrol extends Job {
       const k = this.blocks[i];
       if (!k.met && k.him.on && k.him.road === k.road && abs(k.him.s - k.s) < 13) {
         k.met = true;
-        k.him.shock += 0.08;
       }
       k.t -= dt;
       if (k.t > 0 || k.cars.some(u => u.h.on && u.h.gap < 45 && k.t > -12)) continue;
@@ -387,9 +482,12 @@ export class Patrol extends Job {
   }
   /** What the map knows of them */
   hud() {
+    if (this.ev.racers) return this.camp.hot?.marks?.(this) || this.view;
     const m = this.marks,
       f = this.camp.tools.fake;
     m.length = 0;
+    this.view.marks = m;
+    if (this.camp.tools.mute > 0) return this.view; // your map is dead
     for (const c of this.cars) {
       if (!c.on || c.done) continue;
       const tagged = c.tag > 0,
@@ -399,7 +497,6 @@ export class Patrol extends Job {
     if (f.on && f.by !== 'player') m.push(f);
     for (const k of this.blocks)
       for (const u of k.cars) if (u.h.on) m.push(Object.assign((u.pin ||= { police: true }), { road: u.h.road, s: u.h.s, lat: u.h.lat }));
-    this.view.marks = m;
     return this.view;
   }
   /** -1 to 1: which half of your own roof bar is lit. The same slow swell as on the others (police.js) */
@@ -418,7 +515,7 @@ export class Patrol extends Job {
   /** Lost: they drive on */
   end(won, why) {
     if (won) return super.end(won, why);
-    if (why !== 'Out of time') this.camp.police.wire.tell('runner', 'away', this.ev.runners.length - this.stopped);
+    if (why !== 'Out of time' && this.of) this.camp.police.wire.tell('runner', 'away', this.of - this.stopped);
     this.over = true;
     this.view.bar = null;
     this.camp.end(won, why);

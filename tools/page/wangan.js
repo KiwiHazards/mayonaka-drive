@@ -40,6 +40,7 @@ C.roam();
 const b = C.body,
   inp = C.inp,
   far = PL.farOf(FAR),
+  END = WG.PLACE.shut, // the driver turns round here, where in an event the blocks stand; the road goes on to the coast (page/shonan.js)
   R = N.ROAD.wangan,
   A = N.RAMPS.find(x => x.id === 'wangan-out'),
   B = N.RAMPS.find(x => x.id === 'wangan-in'),
@@ -58,6 +59,12 @@ const place = () => {
   const p = C.path.pos(b.s, b.lat);
   return { x: p.x, y: p.y, z: p.z, h: C.path.at(b.s).a + b.psi, di: S.di, road: C.road };
 };
+const DK = await import('/js/daikoku.js');
+/** The left edge where the lane to Daikoku pier opens, or null: before its tip it is road in an event too, shut by blocks there */
+const pier = (s, lat) => {
+  const X = lat < 0 && DK.laneAt(s);
+  return X && !X.fr.flip && s < X.real.n ? DK.edgeAt(X, s) : null;
+};
 /** How far the car stands over the edge of what can be driven on, metres */
 function over() {
   const Q = N.ROAD[C.road],
@@ -73,7 +80,7 @@ function over() {
         lat = b.lat + p * n + q * c,
         near = X && M.beside(X, s);
       if (Q.ramp) o = Math.max(o, lat - Q.half(s, 1), -lat - Q.half(s, -1));
-      else if (Q.far) o = Math.max(o, lat - far.half(s, 1), -lat - (near ? M.edge(X, s, b.lat) : far.half(s, -1)), far.from - s, s - far.till);
+      else if (Q.far) o = Math.max(o, lat - far.half(s, 1), -lat - (near ? M.edge(X, s, b.lat) : pier(s, lat) ?? far.half(s, -1)), far.from - s, s - far.len);
       else if (Q.ring) o = Math.max(o, lat - 8.15, -lat - (near ? M.edge(X, s, b.lat) : 8.15));
     }
   return o;
@@ -122,7 +129,7 @@ function tick(dt = 1 / 60) {
     for (const [i, t] of T.entries()) {
       if (![t.s, t.lat, t.v].every(Number.isFinite)) st.bad++;
       // (where the third lane has just begun or is about to end a lorry is on its way over: counted between the two)
-      if (t.len > 6 && t.s > 1300 && t.s < far.till - 600 && Math.abs(Math.abs(t.lat) - (2.1 + 3.3 * (far.lanes(t.s) - 1))) > 1.2 && !(t.stun > 0 || t.spin)) {
+      if (t.len > 6 && t.s > 1300 && t.s < END - 600 && Math.abs(Math.abs(t.lat) - (2.1 + 3.3 * (far.lanes(t.s) - 1))) > 1.2 && !(t.stun > 0 || t.spin)) {
         if (!(st.wide % 150)) note(`lorry at ${t.s.toFixed(0)} lat ${f1(t.lat)} (lanes ${far.lanes(t.s)})`);
         st.wide++;
       }
@@ -182,7 +189,7 @@ function drive(dir, v0, flat) {
       closing = Math.max(0, b.speed - v),
       speed = g < 30 + (closing * closing) / 12 ? Math.min(v0, Math.max(0, v + (g - 14) * 0.6)) : v0,
       // the road ends in a wall at both ends
-      stop = Math.sqrt(Math.max(0, 2 * 7 * (dir < 0 ? b.s - far.from - 14 : far.till - b.s - 14))),
+      stop = Math.sqrt(Math.max(0, 2 * 7 * (dir < 0 ? b.s - far.from - 14 : END - b.s - 14))),
       back = dir < 0 && S.di === FAR && b.s < 900 ? 40 : 999, // nobody takes the tunnel home at 300
       aim = Math.min(speed, S.di === FAR ? stop : 999, back);
     // stopped against something with room ahead: as a player would, back to the middle of a lane
@@ -349,9 +356,9 @@ if (part === 'drive' || part === 'fast') {
   const t1 = until(() => {
     top = Math.max(top, b.speed);
     if (b.s > next) (cost(), (next += 400));
-    return b.s > far.till - 40 && b.speed < 1.5;
+    return b.s > END - 40 && b.speed < 1.5;
   }, 900);
-  out.push(`to the far end in ${t1}s, top ${Math.round(top * 3.6)} km/h, stopped ${f1(far.till - b.s - b.reach(1, 0))} m before the wall; most traffic ${st.most}`);
+  out.push(`to the far end in ${t1}s, top ${Math.round(top * 3.6)} km/h, stopped ${f1(END - b.s - b.reach(1, 0))} m before the place of the blocks; most traffic ${st.most}`);
   costLine('towards Yokohama');
   if (D.world[FAR]?.built) out.push(`  parts built ${D.world[FAR].built}`);
   await snap(flat ? 'fast-end' : 'drive-end');
@@ -469,6 +476,7 @@ if (part === 'events') {
   for (const [id, car, v0, flat] of [
     ['wangan1', 'suisei', 66, false],
     ['wangan2', 'gekko', 200, true],
+    ['tempesta1', 'tempesta', 66, false], // js/cars/tempesta.js: ends 50 m before the exit to Daikoku
   ]) {
     const e = CA.EVENTS.find(x => x.id === id);
     C.career.owns(car) || C.career.addCar(car);
@@ -519,6 +527,7 @@ if (part === 'shots') {
     ['16-hills', 'wangan', 13550, -5.4, 1, 'chase'],
     ['17-toll-back', 'wangan', 2420, 5.4, -1, 'chase'],
     ['18-ships', 'wangan', 950, -5.4, 1, 'hood'],
+    ['19-shut', 'wangan', 14020, -5.4, 1, 'chase'], // as it is in an event
   ];
   const few = 'ONLY'.length > 4 ? 'ONLY'.split(',') : null; // ONLY=03-toll,06-tube
   for (const [name, road, s, lat, dir, cam] of list) {
@@ -531,8 +540,11 @@ if (part === 'shots') {
     C.read = () => inp;
     if (/air/.test(name)) S.t = name === '04-airport' ? 51.5 : 43.5; // with a plane on its way in over the road, and one just down
     for (let i = 0; i < 90; i++) (keep(lat, 40, dir), tick());
+    const ways = N.streets.ramps;
+    if (name === '19-shut') N.streets.ramps = false;
     for (let i = 0; i < 3; i++) D.frame(0.016, false);
     await snap(name);
+    N.streets.ramps = ways;
     out.push(`${name}: ${C.road} ${f1(b.s)}, traffic ${D.traffic().filter(t => t.on).length}`);
   }
 }

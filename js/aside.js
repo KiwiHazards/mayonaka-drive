@@ -68,11 +68,17 @@ const FIXED =
     '.hud-near',
     '.hud-nitro',
     '.hud-tool',
+    '.hud-fuel',
+    '.hud-pump',
     '.hud-slide',
     '#testdrive',
+    '.hud-harm.own',
+    '.hud-tyres',
+    '.hud-harm:not(.own)',
     '#hearline',
     '#lesson',
     '#taxi',
+    '#dare',
     '.hud-skill',
     '#hearask',
     '#rumour',
@@ -83,11 +89,14 @@ const FIXED =
     '#nightline',
     '#policeradio',
     '#stampline',
+    '#placecard',
     '#now.on',
     '.cm-pops',
     '#corner',
   ],
-  NARROW = new Set(ORDER.slice(0, 6).concat('.hud-prompt', '.hud-near', '.hud-nitro', '.hud-tool', '.hud-slide', '#testdrive'));
+  NARROW = new Set(
+    ORDER.slice(0, 6).concat('.hud-prompt', '.hud-near', '.hud-nitro', '.hud-tool', '.hud-fuel', '.hud-pump', '.hud-slide', '#testdrive'),
+  );
 
 /** stage: #stage. pops: the box of the messages. root: the menus' */
 export function createAside({ stage, pops, root }) {
@@ -164,6 +173,17 @@ export function createAside({ stage, pops, root }) {
       // a scene at the bar: its words are at the bottom, so the message goes to the top of the picture
       const [, y0] = moved.get(pops) || [0, 0];
       return put(pops, 0, Math.round(12 - (q.t - y0)));
+    }
+    const depot = q && root.querySelector('.cm-screen:not([hidden]) .dp-head');
+    if (depot) {
+      // the police garage: under its bar, over the open part of the room
+      const top = rect(depot, base),
+        info = rect(depot.parentElement.querySelector('.dp-info'), base),
+        from = info && info.r < base.width * 0.7 ? info.r : 0;
+      pops.style.maxWidth = Math.round(base.width - from - 24) + 'px';
+      const z = rect(pops, base),
+        [x0, y0] = moved.get(pops) || [0, 0];
+      return put(pops, Math.round((from + base.width - z.l - z.r) / 2 + x0), Math.round(top.b + 10 - z.t + y0));
     }
     if (!q || !head) return put(pops, 0, 0);
     const open = getComputedStyle(panel).backgroundColor === 'rgba(0, 0, 0, 0)'; // the hub: signs in the street, no panel
