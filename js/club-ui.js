@@ -1,14 +1,28 @@
-// House mode in the game: `camp.club` (the switches, the light show while nitro burns, telling you that it is open) and its screen,
-// opened from Settings. Rules and save: js/club.js. The picture: js/club-look.js. Nothing here touches the drive or draws chance.
-import { NEED, clubOf, medals, setClub } from './club.js';
+// House mode in the game: `camp.club` (the switches, the light show while nitro burns, telling you that it is open) and the one key
+// for colours and light shows. Its screens: js/club-screen.js. Rules and save: js/club.js. The picture: js/club-look.js. Nothing here touches the drive or draws chance.
+import { NEED, clubOf, medals, nextOf, setClub } from './club.js';
+import { nameOf } from './keys.js';
 import { STATIONS } from './radio.js';
-import { lasers } from './club-look.js';
+import { lasers, Mood } from './club-look.js';
+import { SHOWS, TINTS, hasShow, hasTint } from './clubnights.js';
 import { aside } from './seasons.js';
 
 export const CLUB_STATIONS = STATIONS.filter(s => s.club);
 const AHEAD = 34, // metres to the two laser rigs
   FADE = 0.9, // seconds until the last of it is gone
-  BPM = 122; // when no music plays
+  BPM = 122, // when no music plays
+  HOLD = 450, // ms until the key means the light show
+  CHIP = 1600; // ms the name of a new colour stays
+// a picture for each light show, 20 by 20
+const SIGNS = {
+  mirror: 'M10 1v18M2 5.5l16 9M18 5.5l-16 9M10 1l8 4.5v9L10 19l-8-4.5v-9z',
+  liquid: 'M1 6q4.5-5 9 0t9 0M1 11q4.5-5 9 0t9 0M1 16q4.5-5 9 0t9 0',
+  prism: 'M8 3l7 13H1zM11 9l8-3M12 11l7 0M13 13l6 3',
+  ball: 'M10 1v3M4 12a6 6 0 1 0 12 0a6 6 0 1 0-12 0M4 12h12M10 6v12M1 5l2 1M19 5l-2 1',
+  grid: 'M1 1l18 18M19 1L1 19M4 4h12v12H4zM8 8h4v4H8z',
+  rings: 'M8 10a2 2 0 1 0 4 0a2 2 0 1 0-4 0M5 10a5 5 0 1 0 10 0a5 5 0 1 0-10 0M1.5 10a8.5 8.5 0 1 0 17 0a8.5 8.5 0 1 0-17 0',
+  rays: 'M1 16h18M6 16a4 4 0 0 1 8 0M10 2v7M3 5l4 5M17 5l-4 5M1 11l4 2M19 11l-4 2',
+};
 
 export class Club {
   constructor(camp) {
@@ -17,6 +31,7 @@ export class Club {
     this.trip = this.phase = this.clock = this.wait = 0;
     this.trail = { c: [1, 1, 1], k: 0 }; // as js/chain-ui.js gives it
     this.look = null; // what the pipeline is told, js/render.js
+    this.mood = new Mood(); // the colour and the show as they come and go
   }
   get now() {
     return clubOf(this.camp.career.state, this.still.matches);
@@ -30,6 +45,75 @@ export class Club {
     dispatchEvent(new Event('club-changed'));
     return true;
   }
+  /** The key (js/keys.js `tint`): a tap for the next colour, held for the next light show */
+  down() {
+    clearTimeout(this.held);
+    this.held = setTimeout(() => ((this.held = 0), this.turn('show')), HOLD);
+  }
+  up() {
+    if (!this.held) return;
+    clearTimeout(this.held);
+    this.held = 0;
+    this.turn('tint');
+  }
+  /** kind: 'tint' or 'show'. The first press only switches house mode on */
+  turn(kind) {
+    const { E, career } = this.camp,
+      now = this.now;
+    if (!now.open) return E.pop(`House mode: ${NEED - this.medals} more ${NEED - this.medals === 1 ? 'medal' : 'medals'} to go`, 'warn');
+    if (!now.on) return (this.set('on', true), E.pop('House mode is on', 'skill'));
+    const next = nextOf(career.state, kind);
+    this.set(kind, next.id);
+    E.P.sfx?.('move');
+    this.chip(kind, next);
+  }
+  /** Names the colour or light show just chosen, and its place among those that are won */
+  chip(kind, x) {
+    const state = this.camp.career.state,
+      show = kind === 'show',
+      mine = (show ? SHOWS : TINTS).filter(t => (show ? hasShow : hasTint)(state, t.id)),
+      mk = (tag, cls, text = '') => Object.assign(document.createElement(tag), { className: cls, textContent: text });
+    if (!this.card) {
+      this.card = Object.assign(document.createElement('div'), { id: 'clubchip', hidden: true });
+      this.card.setAttribute('role', 'status');
+      this.camp.E.stage.append(this.card);
+    }
+    const art = mk('span', 'cc-art'),
+      name = mk('b', '', x.name),
+      jp = mk('span', 'cc-jp', x.jp),
+      words = mk('span', 'cc-words');
+    art.setAttribute('aria-hidden', 'true');
+    jp.lang = 'ja';
+    if (show) art.innerHTML = `<svg viewBox="0 0 20 20"><path d="${SIGNS[x.id]}"/></svg>`;
+    else
+      for (const c of x.c) {
+        const i = mk('i', '');
+        i.style.background = c;
+        art.append(i);
+      }
+    words.append(name, jp);
+    this.card.replaceChildren(art, words, mk('span', 'cc-no', `${mine.findIndex(t => t.id === x.id) + 1} of ${mine.length}`));
+    this.card.style.setProperty('--c', show ? '#5fe0ff' : x.c[1]);
+    this.card.hidden = false;
+    clearTimeout(this.gone);
+    this.gone = setTimeout(() => (this.card.hidden = true), CHIP);
+  }
+  /** Where the road lies by the car, for the light on it: its middle and way (x, z), metres driven, how it bends, the car's place across */
+  lie(dt, on) {
+    const { S } = this.camp.E,
+      { path } = this.camp,
+      l = (this.at ||= new Float32Array(7)),
+      a = path.at(S.s);
+    this.run = ((this.run || 0) + (S.v || 0) * dt) % 1680;
+    l[0] = a.x;
+    l[1] = a.z;
+    l[2] = Math.sin(a.a) * on;
+    l[3] = -Math.cos(a.a) * on;
+    l[4] = this.run;
+    l[5] = (path.at(S.s + 40 * on).a - a.a) / 80;
+    l[6] = S.lat * on;
+    return l;
+  }
   /** Once a frame. driving: no menu lies over the road */
   frame(dt, driving) {
     const { camp } = this,
@@ -38,7 +122,7 @@ export class Club {
     if (now.open && !camp.career.state.club?.told && driving && camp.idle && (this.wait += dt) > 4) {
       this.set('told', true);
       P.sfx?.('unlock');
-      camp.E.pop('House mode is open. See Settings', 'skill');
+      camp.E.pop(`House mode is open. Press ${nameOf('tint')}, or see the menu`, 'skill');
     }
     const want = now.on && driving && now.trip !== 'off' ? S.nos || 0 : 0,
       to = now.trip === 'soft' ? want * 0.6 : want;
@@ -46,164 +130,46 @@ export class Club {
     this.look = null;
     if (this.mesh) this.mesh.visible = false;
     this.trail.k = 0;
-    if (!now.on) return;
+    if (!now.on) return void (this.mood.fresh = true);
     this.phase += dt;
     this.clock = (this.clock + (dt * BPM) / 60) % 1;
     const beat = P.on && P.beatLen ? P.beat || 0 : 1 - this.clock,
       look = (this.look = this.l ||= {});
     look.vivid = now.vivid ? 1 : 0;
+    look.flow = driving && now.trip !== 'off' ? camp.flow?.k || 0 : 0; // 0 to 1 while flow state lasts, js/flow.js
+    look.tint = now.tint; // ids of TINTS and SHOWS in js/clubnights.js
+    look.show = now.show;
     look.trip = this.trip;
     look.soft = now.trip === 'soft';
     look.beat = beat * beat;
     look.phase = this.phase;
     look.dt = dt;
-    if (this.trip < 0.01) return;
-    this.trail.k = this.trip;
-    for (let i = 0; i < 3; i++) this.trail.c[i] = 0.5 + 0.5 * Math.cos(6.283 * (this.phase * 0.4 + i / 3));
-    const out = this.trip * (1 - (S.tun || 0)) * (look.soft ? 0.5 : 1);
+    const { mood } = this,
+      on = Math.cos(camp.body?.psi || 0) >= 0 ? 1 : -1,
+      first = !this.mesh;
+    look.mood = mood;
+    mood.step(look);
+    look.at = driving ? this.lie(dt, on) : null;
+    // made with house mode, not with the first nitro; drawn once with no light, so that the graphics card knows them
+    if (first) scene.add((this.mesh = aside(lasers))); // three.js draws names from the traffic's chance
+    const u = this.mesh.material.uniforms;
+    if (first) this.mesh.visible = true;
+    u.uOn.value = 0;
+    if (mood.trip < 0.01) return;
+    this.trail.k = Math.max(this.trip, look.flow * 0.6);
+    for (let i = 0; i < 3; i++) {
+      const c = 0.5 + 0.5 * Math.cos(6.283 * (this.phase * 0.4 + i / 3));
+      this.trail.c[i] = c + (mood.pal[i] - c) * mood.own;
+    }
+    const out = mood.trip * mood.beams * (1 - (S.tun || 0)) * (look.soft ? 0.5 : 1);
     if (out < 0.02 || S.di === 5) return; // under a roof there is no sky to draw in
-    if (!this.mesh) scene.add((this.mesh = aside(lasers))); // three.js draws names from the traffic's chance
-    const on = Math.cos(camp.body?.psi || 0) >= 0 ? 1 : -1,
-      u = this.mesh.material.uniforms;
     this.mesh.matrixAutoUpdate = false;
     this.mesh.matrix.copy(camp.path.frame(S.s + AHEAD * on, 0, 0, on > 0 ? Math.PI : 0));
     this.mesh.visible = true;
     u.uOn.value = out;
     u.uSwing.value = this.phase * (look.soft ? 0.5 : 1.25);
     u.uHit.value = look.beat;
+    u.uOwn.value = mood.show === 'mirror' ? mood.own : 1;
+    u.uTone.value.forEach((v, i) => v.fromArray(mood.pal, i * 3));
   }
-}
-
-const TRIP = [
-  ['full', 'Full', 'Colours run, the edges fold and lasers open over the road. The middle stays clear.'],
-  ['soft', 'Soft', 'Slow colours and trails. Nothing bends.'],
-  ['off', 'Off', 'Nitro is only fast.'],
-];
-/** act.tune(id or null): put on a house station, or go back to the one before */
-export function clubScreen({ h, panel, button, sound, say, pop, render, focusNext, club, tune, listening }) {
-  const now = club.now,
-    n = Math.min(club.medals, NEED),
-    locked = !now.open,
-    off = why => (locked || !now.on ? { 'aria-disabled': 'true', why: locked ? why : 'Switch house mode on first' } : {}),
-    left = `${NEED - n} more ${NEED - n === 1 ? 'medal' : 'medals'} to go`;
-  const change = (key, value, k, words) => () => {
-    if (!club.set(key, value)) return (sound('deny'), pop(left, 'warn'));
-    if (key === 'on') tune(value);
-    focusNext(k);
-    sound(key === 'on' && value ? 'unlock' : 'ok');
-    say(words);
-    render();
-  };
-  return panel(
-    'full',
-    'House mode',
-    'ハウスモード',
-    [
-      h(
-        'div',
-        { class: 'cb-head' + (now.on ? ' on' : '') },
-        h(
-          'div',
-          { class: 'cb-tiles', 'aria-hidden': 'true' },
-          Array.from({ length: 15 }, () => h('i')),
-        ),
-        h(
-          'div',
-          {},
-          h('p', {
-            class: 'cb-say',
-            text: locked
-              ? 'Two floors under the street there is a door with no sign. They let you in when they know your name.'
-              : 'Two house stations on the dial, colours turned up, and nitro that goes to your head.',
-          }),
-          locked
-            ? h(
-                'p',
-                { class: 'cb-need' },
-                h('b', { text: `${n} of ${NEED}` }),
-                ` medals. Win one in ${NEED} different events.`,
-                h(
-                  'span',
-                  {
-                    class: 'cb-bar',
-                    role: 'progressbar',
-                    'aria-label': 'Medals',
-                    'aria-valuemin': 0,
-                    'aria-valuemax': NEED,
-                    'aria-valuenow': n,
-                  },
-                  h('i', { style: `width:${(n / NEED) * 100}%` }),
-                ),
-              )
-            : null,
-        ),
-      ),
-      h('h3', { class: 'cm-sub', text: 'Stations' }),
-      h(
-        'div',
-        { class: 'cb-stations' },
-        CLUB_STATIONS.map(s =>
-          button(
-            [h('b', {}, s.name, ' ', h('small', { lang: 'ja', text: s.jp })), h('small', { text: `${s.freq} MHz. ${s.line}` })],
-            () => {
-              tune(s.id);
-              focusNext('cb-' + s.id);
-              sound('ok');
-              say(s.name + ' is on');
-              render();
-            },
-            {
-              class: 'cb-station',
-              style: `--c:${s.colour}`,
-              'data-k': 'cb-' + s.id,
-              'aria-pressed': String(listening() === s.id),
-              ...(locked ? { 'aria-disabled': 'true', why: left } : {}),
-            },
-          ),
-        ),
-      ),
-      h('h3', { class: 'cm-sub', text: 'Colours' }),
-      h(
-        'div',
-        { class: 'cb-row', role: 'group', 'aria-label': 'Colours' },
-        [
-          ['Vivid', false],
-          ['As always', true],
-        ].map(([name, plain]) =>
-          button(name, change('plain', plain, 'cb-plain' + +plain, `Colours: ${name.toLowerCase()}`), {
-            'data-k': 'cb-plain' + +plain,
-            'aria-pressed': String(now.on && now.vivid !== plain),
-            ...off(left),
-          }),
-        ),
-      ),
-      h('h3', { class: 'cm-sub', text: 'What nitro does' }),
-      h(
-        'div',
-        { class: 'cb-row', role: 'group', 'aria-label': 'What nitro does' },
-        TRIP.map(([id, name]) =>
-          button(name, change('trip', id, 'cb-trip-' + id, `Nitro effects: ${name.toLowerCase()}`), {
-            'data-k': 'cb-trip-' + id,
-            'aria-pressed': String(now.on && now.trip === id),
-            ...off(left),
-          }),
-        ),
-      ),
-      h('p', { class: 'cm-note', text: TRIP.find(t => t[0] === now.trip)[2] }),
-      h('p', {
-        class: 'cm-note',
-        text: 'Moving colours and patterns can trouble people who are sensitive to light. Choose soft or off if that is you.',
-      }),
-    ],
-    [
-      h('p', { class: 'cb-told', text: locked ? left : now.on ? 'On. Races and menus play house too.' : 'Off.' }),
-      button(now.on ? 'Switch it off' : 'Switch it on', change('on', !now.on, 'cb-on', now.on ? 'House mode off' : 'House mode on'), {
-        class: 'cm-primary',
-        'data-k': 'cb-on',
-        'data-first': true,
-        ...(locked ? { 'aria-disabled': 'true', why: left } : {}),
-      }),
-    ],
-    { money: false },
-  );
 }

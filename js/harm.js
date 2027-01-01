@@ -15,6 +15,7 @@
 //   heat                         0 cool to 1 boiling, no part: it goes by itself when the radiator is whole
 //   kin                          the seams the player has filled (js/kintsugi.js `effects`), or none: only ever on `camp.harm`, never on the tape
 //   guard                        a car's own protection (js/guard.js): how much of a blow reaches each part, or none. Not damage, never on the tape
+//   gear                         what is on board to live with the damage (js/guard.js `gear`), or none: like `kin`, never on the tape
 //   out                          true when the car is finished
 //   hit                          goes up by one for each damaging blow of the player's
 //   pull hold pace veer          what it does to the car, worked out from the parts by `settle`: engine power, grip, the speed it still dares
@@ -29,6 +30,7 @@
 //   miss slips leak flat         it misfires now, the gears slip now, it loses oil, a tyre is losing air
 //   dark drip                    the electrics are cut out this moment, the tank is leaking
 //   fire blaze lit               how big the fire is, seconds it has burnt, how bad the tank was at the last one
+//   kits patch patchP            repair kits used, seconds the one in use still needs, and the part it is for (its place in PARTS)
 //   calm agains winds            seconds since a blow, and how often a wrecking crash was survived and the second wind has come
 const { min, max, abs } = Math;
 
@@ -104,7 +106,8 @@ export const PER = 0.07, // of a part, for each m/s of a blow over what the meta
   FIRE = 0.5, // of the tank and of the engine gone: with the gas on it catches fire
   AGAIN = 0.12, // more of the tank gone than at the last fire, before there is another
   BURN = 14, // seconds a fire lasts by itself
-  SOOT = 0.016; // of the engine a second, in a full fire. The wiring loses more
+  SOOT = 0.016, // of the engine a second, in a full fire. The wiring loses more
+  KIT = { time: 2.5, to: 0.3, from: 0.4 }; // a repair kit: seconds it takes, what is left of the damage, and how bad a part must be for it
 // what lies behind the bodywork and takes its share too: [radiator, gearbox, brakes, steering, suspension, driveline, fuel tank, wiring]
 const BEHIND = {
   front: [0.95, 0.1, 0.25, 0.45, 0.3, 0.1, 0, 0.55],
@@ -125,6 +128,7 @@ export function whole(h = {}) {
   h.hit = h.wait = h.peak = h.heat = 0;
   h.fade = h.trip = h.wob = h.rack = 0;
   h.fire = h.blaze = h.lit = h.calm = h.agains = h.winds = 0;
+  h.kits = h.patch = h.patchP = 0;
   calm(h);
   return settle(h);
 }
@@ -145,17 +149,17 @@ export function health(h) {
 export const hot = h => max(0, (h.heat - HOT) / (1 - HOT));
 /** What the parts do to the car */
 export function settle(h) {
-  const { engine: e, frame: f, fl, fr, rl, rr, gearbox: g, kin } = h,
+  const { engine: e, frame: f, fl, fr, rl, rr, gearbox: g, kin, gear } = h,
     lame = max(fl, fr, rl, rr);
   h.pull = max(kin?.floor ?? 0.42, (1 - 0.55 * e) * (1 - 0.1 * g) * (1 - 0.3 * hot(h)));
   h.hold = 1 - 0.12 * f - 0.03 * (fl + fr + rl + rr);
   if (kin?.keel != null) h.hold = 1 - (1 - h.hold) * kin.keel;
-  h.pace = (1 - 0.26 * max(e, f)) * (1 - 0.3 * lame * lame) * (g >= NO_TOP ? 0.97 : 1);
-  h.lame = lame * (kin?.rim ?? 1);
+  h.lost = g >= NO_TOP && !gear?.top ? 1 : 0;
+  h.pace = (1 - 0.26 * max(e, f)) * (1 - 0.3 * lame * lame) * (h.lost ? 0.97 : 1);
+  h.lame = lame * (kin?.rim ?? 1) * (gear?.rim ?? 1);
   h.stop = 1 - 0.42 * h.brakes;
   h.sharp = 1 - 0.28 * h.steering;
   h.slow = 1 + 1.6 * g;
-  h.lost = g >= NO_TOP ? 1 : 0;
   h.veer = 0.5 * (fr - fl) + 0.2 * (rr - rl);
   return h;
 }
@@ -265,7 +269,8 @@ export const cool = (h, dt, load = 0.7, most = COOKED) => {
   if (h.wait > 0) h.wait -= dt;
   if (!(h.cooler > 0 || h.heat > 0) || h.out) return;
   const to = min(1, h.cooler * (0.3 + 0.95 * load));
-  h.heat += (to - h.heat) * min(1, to > h.heat ? (dt / 14) * (h.kin?.heat ?? 1) : dt / 7);
+  const slow = h.gear?.heat ?? 1;
+  h.heat += (to - h.heat) * min(1, to > h.heat ? (dt / 14) * (h.kin?.heat ?? 1) * slow : dt / 7 / slow);
   if (h.heat < 0.001 && !h.cooler) h.heat = 0;
   if (h.engine < most && h.kin?.heat == null) h.engine = min(most, h.engine + COOK * hot(h) * dt * (h.guard?.engine ?? 1));
   settle(h);
@@ -286,13 +291,16 @@ const roll = n => {
  */
 export function live(h, dt, now, faults = 1, spread = true) {
   calm(h);
+  if (h.patch > 0) patching(h, dt);
   if (PARTS.every(k => k === 'cooler' || !h[k])) {
     h.fade = h.rack = h.fire = h.blaze = h.lit = 0;
     return h;
   }
   const { steer, brake, load } = now,
-    { kin } = h,
-    firm = kin?.play ?? 1,
+    { kin, gear } = h,
+    firm = (kin?.play ?? 1) * (gear?.play ?? 1),
+    sure = gear?.miss ?? 1, // how often the engine, the gears and the wiring still fail
+    press = (kin?.fade ?? 1) * (gear?.fade ?? 1),
     v = abs(now.v),
     fast = min(1, v / 30),
     side = max(-1, min(1, 3 * (h.fr - h.fl) + 0.8 * (h.right - h.left))); // the worse side of the car, + = right
@@ -310,17 +318,22 @@ export function live(h, dt, now, faults = 1, spread = true) {
   if (h.shaft) h.jerk += 0.0022 * h.shaft * faults * firm * max(0, min(1, (v - 30) / 25)) * Math.sin(h.wob * 1.7); // a bent shaft hums at speed
   // brakes: damaged ones get hot, and then do little
   const to = brake > 0.15 && v > 3 ? brake * h.brakes * fast : 0;
-  h.fade = to ? min(1, h.fade + ((to * dt) / 2.6) * (kin?.fade ?? 1)) : max(0, h.fade - dt / 9);
+  h.fade = to ? min(1, h.fade + ((to * dt) / 2.6) * press) : max(0, h.fade - (dt / 9) * (gear?.air ?? 1));
   h.bite = 1 - 0.4 * h.fade * faults;
-  h.swerve = (0.007 * brake * max(h.brakes, abs(h.fr - h.fl)) * (kin?.fade ?? 1) + 0.003 * h.shaft * load) * side * fast * faults;
+  h.swerve =
+    (0.007 * brake * max(h.brakes, abs(h.fr - h.fl)) * (kin?.fade ?? 1) + 0.003 * h.shaft * load) *
+    side *
+    fast *
+    faults *
+    (gear?.play ?? 1);
   h.scuff = (0.45 * h.front + 0.25 * h.rear + 0.15 * (h.left + h.right)) * faults;
   // the engine misses, the gears slip: short, and never twice in the same way
   if (load > 0.3 && !h.out) {
-    h.miss = h.engine > 0.45 && roll(Math.floor(h.trip / 0.12)) < 0.3 * ((h.engine - 0.45) / 0.55) * faults * (kin?.miss ?? 1);
-    h.slips = h.gearbox > 0.5 && roll(Math.floor(h.trip / 0.4) + 700) < 0.2 * ((h.gearbox - 0.5) / 0.5) * faults;
+    h.miss = h.engine > 0.45 && roll(Math.floor(h.trip / 0.12)) < 0.3 * ((h.engine - 0.45) / 0.55) * faults * (kin?.miss ?? 1) * sure;
+    h.slips = h.gearbox > 0.5 && roll(Math.floor(h.trip / 0.4) + 700) < 0.2 * ((h.gearbox - 0.5) / 0.5) * faults * sure;
     // the wiring cuts out for a moment, a bent shaft eats power, and a holed tank runs the pump dry in a hard corner
-    h.dark = h.wires > 0.3 && roll(Math.floor(h.trip / 0.3) + 1400) < 0.12 * ((h.wires - 0.3) / 0.7) * faults * (kin?.miss ?? 1);
-    const dry = h.tank > 0.25 ? 0.6 * ((h.tank - 0.25) / 0.75) * max(0, min(1, (abs(now.side || 0) - 0.5) / 0.4)) : 0;
+    h.dark = h.wires > 0.3 && roll(Math.floor(h.trip / 0.3) + 1400) < 0.12 * ((h.wires - 0.3) / 0.7) * faults * (kin?.miss ?? 1) * sure;
+    const dry = h.tank > 0.25 ? 0.6 * ((h.tank - 0.25) / 0.75) * max(0, min(1, (abs(now.side || 0) - 0.5) / 0.4)) * (gear?.dry ?? 1) : 0;
     h.spark = (h.miss ? 0.2 : 1) * (h.slips ? 0.35 : 1) * (h.dark ? 0.25 : 1) * max(0.2, 1 - (0.18 * h.shaft + dry) * faults);
   }
   h.drip = h.tank > 0.3;
@@ -330,14 +343,15 @@ export function live(h, dt, now, faults = 1, spread = true) {
     if (h[k] < 0.45) continue;
     h.flat = true;
     if (kin?.seal) h[k] < WORSE && (h[k] -= 0.008 * dt);
-    else if (spread && !h.out && h[k] < WORSE) h[k] = min(WORSE, h[k] + 0.004 * fast * dt * (h.guard?.[k] ?? 1));
+    else if (spread && !h.out && h[k] < WORSE) h[k] = min(WORSE, h[k] + 0.004 * fast * dt * (h.guard?.[k] ?? 1) * (gear?.flat ?? 1));
   }
   if (spread && h.leak && !kin?.oil && !h.out && h.engine < WORSE)
-    h.engine = min(WORSE, h.engine + 0.0022 * load * dt * (h.guard?.engine ?? 1));
+    h.engine = min(WORSE, h.engine + 0.0022 * load * dt * (h.guard?.engine ?? 1) * (gear?.oil ?? 1));
   if (kin && !h.out) mend(h, dt, v);
   settle(h);
   // tired dampers: the tyres skip, more the faster it goes
-  if (h.damper) h.hold *= 1 - 0.11 * h.damper * fast * faults * (kin?.keel ?? 1) * (0.5 + 0.5 * Math.sin(h.trip * 7.4));
+  if (h.damper)
+    h.hold *= 1 - 0.11 * h.damper * fast * faults * (kin?.keel ?? 1) * (gear?.float ?? 1) * (0.5 + 0.5 * Math.sin(h.trip * 7.4));
   return h;
 }
 /** Fuel on a broken engine. Off the gas it goes out in seconds, else it burns until there is nothing left to burn */
@@ -349,7 +363,12 @@ function burn(h, dt, load, faults, spread) {
     h.fire = 0.05;
   }
   h.blaze += dt;
-  h.fire = h.kin?.bottle && h.blaze > 0.4 ? h.fire - dt : load < 0.15 || h.blaze > BURN ? h.fire - dt * 0.4 : min(1, h.fire + dt / 4);
+  h.fire =
+    h.kin?.bottle && h.blaze > 0.4
+      ? h.fire - dt
+      : load < 0.15 || h.blaze > BURN * (h.gear?.valve ?? 1)
+        ? h.fire - dt * 0.4
+        : min(1, h.fire + dt / 4);
   if (h.fire <= 0) return void (h.fire = h.blaze = 0);
   const n = SOOT * h.fire * faults * dt;
   if (h.engine < COOKED) h.engine = min(COOKED, h.engine + n * (h.guard?.engine ?? 1));
@@ -364,6 +383,34 @@ function mend(h, dt, v) {
   let k = null;
   for (const p of WORK) if (h[p] > (k ? h[k] : 0.4)) k = p;
   if (k) h[k] = max(0.4, h[k] - 0.015 * dt);
+}
+/** The part a repair kit would be used on now, or null: none on board or none left, one in use, or nothing bad enough */
+export function patchable(h) {
+  if (!(h.gear?.kits > h.kits) || h.patch > 0 || h.out) return null;
+  let k = null,
+    most = 0;
+  for (const p of WORK) {
+    const n = h[p] * (p === 'engine' || p === 'frame' ? 1.3 : 1); // what can put the car out comes first
+    if (h[p] >= KIT.from && n > most) ((k = p), (most = n));
+  }
+  return k;
+}
+/** Use one. Returns the part, or null. The work itself is done by `live`, while you drive */
+export function patch(h) {
+  const k = patchable(h);
+  if (!k) return null;
+  h.kits++;
+  h.patchP = PARTS.indexOf(k);
+  h.patch = KIT.time;
+  return k;
+}
+function patching(h, dt) {
+  const k = PARTS[h.patchP];
+  if (h.out) return void (h.patch = 0);
+  if (h[k] > KIT.to) h[k] = KIT.to + (h[k] - KIT.to) * max(0, 1 - dt / h.patch); // evenly, and there when the time is up
+  if (k === 'tank') h.lit = min(h.lit, h.tank);
+  h.patch = max(0, h.patch - dt);
+  settle(h);
 }
 /** The part that needs a mechanic most, or null for a sound car: what can put the car out comes first */
 export function worst(h) {
@@ -395,6 +442,6 @@ export function keep(r, h, own) {
   r.num(h, 'trip');
   r.num(h, 'wob');
   r.num(h, 'rack');
-  if (own) for (const k of ['fire', 'blaze', 'lit', 'calm', 'agains', 'winds']) r.num(h, k);
+  if (own) for (const k of ['fire', 'blaze', 'lit', 'calm', 'agains', 'winds', 'kits', 'patch', 'patchP']) r.num(h, k);
   if (r.back) settle(h);
 }

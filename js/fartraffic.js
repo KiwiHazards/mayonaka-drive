@@ -112,7 +112,8 @@ export function farTraffic(camp, dt) {
     const line = far.halt?.(t); // a bar across the road
     if (line != null) want = Math.min(want, Math.sqrt(7 * line));
     const soon = far.lanes(t.s + dir * 260); // fewer lanes ahead: out of the one that ends as soon as there is room
-    if (!(t.stun > 0) && !stop && !gate(t.s)) {
+    const keeps = camp.flow?.on && (t.s - b.s) * face > -20 && (t.s - b.s) * face < 320 && li < soon; // ahead of somebody in flow state they hold their lane
+    if (!(t.stun > 0) && !stop && !gate(t.s) && !keeps) {
       if (li > soon - 1) {
         if (free(-dir * far.laneAt(li - 1), 16, 24 + Math.abs(t.v) * 0.6)) li--;
         else {

@@ -15,17 +15,20 @@ export const GIVE = { kerb: 0.9, inner: 1.15, same: 0.68, coming: 0.82 };
 const list = Array.from({ length: 12 }, () => ({ road: '', s: 0, v: 0, dir: 1 }));
 let n = 0,
   hear = HEAR;
-const add = (road, s, v) => {
+/** calm: no siren, but the cross traffic waits for it all the same (flow state) */
+const add = (road, s, v, calm = false) => {
   if (n >= list.length || abs(v) < MIN) return;
   const o = list[n++];
   o.road = road;
   o.s = s;
   o.v = abs(v);
   o.dir = v < 0 ? -1 : 1;
+  o.calm = calm;
 };
 /** Once a step, before the traffic moves: whose siren is on */
 export function listen(camp) {
   n = 0;
+  if (camp.flow?.on) add(camp.road, camp.body.s, camp.body.along(), true);
   const j = camp.job?.patrol ? camp.job : null;
   if (camp.ev && !j) return;
   if (j ? camp.mode !== 'run' || j.over : camp.police.state !== 'chase') return;
@@ -45,7 +48,7 @@ export function giveWay(road, s, lane, dir) {
   let near = null;
   for (let i = 0; i < n; i++) {
     const o = list[i];
-    if (o.road !== road) continue;
+    if (o.road !== road || o.calm) continue;
     const gap = (s - o.s) * o.dir;
     if (gap > BEHIND && gap < hear && (!near || o.dir === dir)) near = o;
   }

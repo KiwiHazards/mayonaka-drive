@@ -1,0 +1,173 @@
+/* Warning lamps and the repair kit (js/warnlamps.js): at the right edge over the speed, and the same symbols in the menus */
+.wl-art {
+  display: block;
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.wl-art .f {
+  fill: currentColor;
+  stroke: none;
+}
+.cm-hud .hud-warn {
+  right: 0;
+  bottom: 120px;
+  width: 166px;
+  padding-right: 4px;
+  box-sizing: content-box;
+  display: grid;
+  gap: 4px;
+  justify-items: end;
+  pointer-events: none;
+}
+.cm-hud .hud-warn[hidden],
+.hud-warn [hidden] {
+  display: none;
+}
+.wl-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 2px;
+}
+.wl {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  color: #ffb52a;
+  background: var(--ui-hud, #1b0f24d8);
+}
+/* red: also another shape, not only another colour */
+.wl[data-lv='2'] {
+  color: #fff3e2;
+  background: #c3241c;
+}
+.wl.now {
+  animation: wl-now 1.1s ease-in-out infinite;
+}
+@keyframes wl-now {
+  50% {
+    filter: brightness(0.55);
+  }
+}
+.cm-hud .wl-kit {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 166px;
+  min-height: 30px;
+  padding: 3px 8px 5px 6px;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.1;
+  text-align: left;
+  color: #f4efe4;
+  background: var(--ui-hud, #1b0f24d8);
+  border: 0;
+  border-radius: 0;
+  box-shadow: inset -3px 0 0 #59e0a0;
+  pointer-events: auto;
+  cursor: pointer;
+  touch-action: none;
+}
+.wl-kit .wl-art {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: #59e0a0;
+}
+.wl-kit span {
+  flex: 1;
+}
+.wl-kit kbd {
+  font: inherit;
+  color: var(--ui-gold, #ffd9a0);
+}
+.cm-hud .wl-kit i {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  background: #59e0a0;
+}
+@media (hover: none) {
+  .cm-hud .hud-warn {
+    top: 160px;
+    bottom: auto;
+    width: 122px;
+  }
+  .wl {
+    width: 24px;
+    height: 24px;
+  }
+  .wl .wl-art {
+    width: 19px;
+    height: 19px;
+  }
+  .cm-hud .wl-kit {
+    width: 122px;
+    min-height: 44px;
+    white-space: normal;
+  }
+  .wl-kit kbd {
+    display: none;
+  }
+}
+/* a phone on its side: low and wide */
+@media (hover: none) and (max-height: 500px) {
+  .cm-hud .hud-warn {
+    width: auto;
+    grid-auto-flow: column;
+    align-items: start;
+  }
+  .hud-warn .wl-row {
+    max-width: 180px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wl.now {
+    animation: none;
+    outline: 2px solid #fff3e2;
+    outline-offset: -2px;
+  }
+}
+/* in the menus: beside the name of a part */
+.wl-part {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.wl-part .wl-art {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--ui-dim, #c9a7b0);
+}
+.wl-part[data-lv='1'] .wl-art {
+  color: #ffb52a;
+}
+.wl-part[data-lv='2'] .wl-art {
+  color: #ff6a55;
+}
+.wl-legend {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px 12px;
+  margin: 8px 0;
+}
+.wl-legend span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+.wl-legend .wl-art {
+  flex: none;
+  color: #ffb52a;
+}

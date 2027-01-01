@@ -1801,7 +1801,7 @@ export default {
     // the crowd: a front row on both sides, pressed against the deck
     const KINDS = ['pencil', 'pencil', 'pencil', 'office', 'office', 'flat'];
     for (const sd of [-1, 1])
-      for (let s = T0 + 14; s < T1 - 8; ) {
+      for (let s = T0 + 14; s < T1 - 8;) {
         const kind = pick(r, KINDS),
           w = kind === 'pencil' ? 7 + r() * 4 : kind === 'flat' ? 14 + r() * 8 : 11 + r() * 8,
           d = 11 + r() * 5,
