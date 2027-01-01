@@ -787,7 +787,7 @@ const SPOT = {
   pc9: [2, 2145, 'bay'],
   pc10: [3, 620, 'hibiya'],
   pc11: [3, 462, 'kuramae'],
-  gl: [2, 1716, 'bay'], // the start and finish of the grand loop (js/grandloop.js)
+  gl: [2, 1440, 'bay'], // the start and finish of the grand loop (js/grandloop.js)
   s1: [1, 380],
   s2: [1, 680],
   s3: [1, 980],

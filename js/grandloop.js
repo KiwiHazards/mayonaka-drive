@@ -4,8 +4,8 @@
 import { ROAD, route, exits, streets } from './net.js';
 import { PLACES } from './places.js';
 
-export const START = { road: 'bay', s: 1730 }, // the start and finish line, on Tokyo Bay before the slip road to the Wangan line
-  GRID = 1716, // an event puts a lone car 14 m past its spot
+export const START = { road: 'bay', s: 1454 }, // the start and finish line, on Tokyo Bay before the slip road to the Wangan line
+  GRID = 1440, // an event puts a lone car 14 m past its spot
   LENGTH = 46990; // metres, checked by tools/grandloop.mjs
 /** Places on the way round, in order: [road, s, which way the car faces there] */
 const VIA = [
@@ -29,7 +29,7 @@ const NAMES = {
   shinjuku: ['Shinjuku', '新宿'],
 };
 /** Gold pace in km/h by class, from the automatic drive (docs/reports/63.md) */
-const GOLD_KMH = { D: 118, C: 130, B: 145, A: 160, S: 175, X: 185, YY: 192, ZZ: 198 };
+const GOLD_KMH = { D: 138, C: 146, B: 153, A: 160, S: 166, X: 174, YY: 180, ZZ: 186 };
 /** Gold time of the grand loop in seconds */
 export const grandPar = cls => LENGTH / ((GOLD_KMH[cls] || GOLD_KMH.D) / 3.6);
 
@@ -186,10 +186,13 @@ export class GrandRun {
 export const splitRows = (h, splits) =>
   splits?.length
     ? h(
-        'dl',
-        { class: 'cm-facts' },
-        splits.map(p =>
-          h('div', {}, h('dt', {}, p.name + ' ', h('span', { lang: 'ja', text: p.jp })), h('dd', { text: `${time(p.t)} (${time(p.at)})` })),
+        'div',
+        { class: 'cm-unlocks' },
+        h('h3', {}, 'Splits ', h('span', { lang: 'ja', text: '区間' })),
+        h(
+          'dl',
+          { class: 'cm-facts' },
+          splits.map(p => h('div', {}, h('dt', { text: p.name }), h('dd', { text: `${time(p.t)} (${time(p.at)})` }))),
         ),
       )
     : null;
