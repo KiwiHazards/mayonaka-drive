@@ -628,7 +628,7 @@ export class Ghost {
     this.clear();
     const c = this.camp,
       ev = c.ev;
-    if (ev?.type !== 'time' || ev.cup || ev.hot) return;
+    if (ev?.type !== 'time' || ev.cup || ev.hot || ev.rise) return;
     this.rec ||= new Recorder();
     this.rec.reset(this.roads);
     this.on = true;

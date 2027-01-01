@@ -81,6 +81,7 @@ import { card as slipCard, onlyCarFor } from './slips.js';
 import { mailHub, mailScreen, mailResult, mailRecords } from './messages-ui.js';
 import { riseHub, riseScreens, riseResult, SCREEN_IDS } from './rise-ui.js';
 import { isPrizePaint, paintsOf as risePaints } from './rise.js';
+import * as again from './again.js';
 import { cupHub, cupScreen, cupResult, cupRecords, cupCalm } from './cups-ui.js';
 
 // ---------------------------------------------------------------- small helpers
@@ -448,7 +449,8 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       endingNew = true;
       act('offeredEnding');
     }
-    const seen = career.state.ending === 2,
+    const due = again.dawnDue(career.state), // of another night
+      seen = career.state.ending === 2 && !due,
       b = item(
         seen ? 'Watch the ending again' : 'Watch the ending',
         '夜明け',
@@ -461,7 +463,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
         },
         'ending',
       );
-    if (endingNew && !seen) b.classList.add('cm-new');
+    if ((endingNew || due) && !seen) b.classList.add('cm-new');
     return b;
   };
   const nightlyItem = item => {
@@ -570,12 +572,13 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       );
     },
     hub() {
-      const n = career.chapter(),
+      const n = career.storyChapter(),
         ch = CHAPTERS[n - 1],
         mine = EVENTS.filter(
           e => e.chapter === n && !e.least && !e.season && !e.myth && !e.only && !(e.secret && career.status(e.id).status === 'locked'),
         ),
-        done = mine.filter(e => career.state.done[e.id]).length;
+        done = mine.filter(e => career.now(e.id)).length,
+        nights = again.round(career.state);
       if (car()) preview(car());
       const on = act('racing'),
         slip = act('slipRace');
@@ -590,7 +593,12 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
           h(
             'div',
             { class: 'cm-chapter' },
-            h('span', { text: `Chapter ${n}: ${ch.name}` }),
+            h(
+              'span',
+              {},
+              nights ? h('small', { lang: 'ja', class: 'ag-night', text: again.nightName(nights).jp + ' ' }) : null,
+              `Chapter ${n}: ${ch.name}`,
+            ),
             h('small', { text: `${done} of ${mine.length} events` }),
             car() ? h('small', {}, carName(car()), ' ', badge(career.rating())) : null,
             tonight(),
@@ -2371,7 +2379,9 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
           ? `${r.score} of ${e.racers.length} stopped`
           : 'All stopped';
   function eventDetail(e, st, full) {
-    const d = career.state.done[e.id],
+    const d = career.now(e.id),
+      ever = career.state.done[e.id],
+      more = again.worth(career.state, e), // another night (js/again.js)
       par = career.par(e);
     const goal =
       e.type === 'time' || e.type === 'tofu'
@@ -2406,7 +2416,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
           text: `${DISTRICTS[e.di]?.name || (e.road === 'pass' ? 'Tsukimi Pass' : e.road === 'garage' ? 'Hoshimi Parking' : e.far ? PLACES[e.di].name : 'City centre')}${e.to && !e.city ? ' to ' + e.to.name : ''} · ${e.laps ? (e.laps === 1 ? '1 lap, ' : e.laps + ' laps, ') : ''}${e.rounds ? e.rounds + ' laps, ' : ''}${e.heat ? 'Heat ' + e.heat : e.type === 'patrol' ? (e.duty ? 'Police car, ' + km(eventLength(e)) : 'Police car') : e.limit ? e.limit + ' seconds' : km(eventLength(e))} · ${e.only ? `${CAR_STATS[e.only].name} only` : e.least ? `Class ${e.least} only` : e.cls ? 'Class ' + e.cls + ' or lower' : e.type === 'patrol' ? 'No car of yours needed' : 'Any class'}${e.rain ? ' · Rain' : ''}${e.open ? ' · ' + e.checks.length + ' lights, any way' : ''}${e.closed ? ' · Streets closed' : ''}${e.dark ? ' · Blackout' : ''}${e.hot ? ` · ${e.hot.blocks.length} road block${e.hot.blocks.length > 1 ? 's' : ''}` : ''}`,
         }),
       ),
-      h('p', { text: e.blurb }),
+      h('p', { text: again.blurb(career.state, e) }),
       st.status === 'locked'
         ? h('p', { class: 'cm-warn' }, icon('lock'), st.reason)
         : full && !career.eligible(e.id).ok
@@ -2433,7 +2443,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
                 e.says?.[k]
                   ? h('q', { text: e.says[k][0] })
                   : full && (e.rivals.length === 1 || k === e.rivals[0])
-                    ? h('q', { text: r.before })
+                    ? h('q', { text: again.said(career.state, e, 0) || r.before })
                     : null,
               );
             }),
@@ -2453,17 +2463,20 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
           {},
           h('dt', { text: d ? 'Repeat pays' : 'Reward' }),
           h('dd', {
-            text: `${yen(byRules(e.reward.cash * (d ? 0.35 : 1), career.payPct(e)))} · ${num(e.reward.fans * (d ? 0.35 : 1))} fans`,
+            text: `${yen(byRules(e.reward.cash * (d ? 0.35 : 1) * more, career.payPct(e)))} · ${num(e.reward.fans * (d ? 0.35 : 1) * more)} fans`,
           }),
         ),
         rateRow(h, act('house'), e),
-        d
+        ever
           ? h(
               'div',
               {},
               h('dt', { text: 'Best' }),
-              h('dd', {}, medalIcon(d.medal), ' ' + MEDAL[d.medal] + (d.best ? ' ' + bestText(e, d.best) : noBest(e))),
+              h('dd', {}, medalIcon(ever.medal), ' ' + MEDAL[ever.medal] + (ever.best ? ' ' + bestText(e, ever.best) : noBest(e))),
             )
+          : null,
+        ever && d?.medal !== ever.medal
+          ? h('div', {}, h('dt', { text: 'This night' }), h('dd', {}, d ? medalIcon(d.medal) : null, d ? ' ' + MEDAL[d.medal] : 'Not yet'))
           : null,
         ...noteFacts(e, full),
       ),
@@ -2515,8 +2528,8 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
         ];
   /** On the finale's card: the rest of the last night is worth doing first, and none of it is needed */
   const finaleNote = e => {
-    if (e.id !== 'final' || career.state.done.final) return null;
-    const n = EVENTS.filter(x => x.beside && !x.late && x.chapter === e.chapter && !career.state.done[x.id]).length;
+    if (e.id !== 'final' || career.now('final')) return null;
+    const n = EVENTS.filter(x => x.beside && !x.late && x.chapter === e.chapter && !career.now(x.id)).length;
     return n
       ? h('p', {
           class: 'cm-note',
@@ -2560,7 +2573,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     if (e.shadow) return shadowResult(career, r, h);
     if (e.legend) return said(r.medal ? KEEPER.after : quit, KEEPER);
     if (e.says) return said(r.medal ? e.says[first][1] : quit, first);
-    const word = e.type === 'duel' ? said(r.medal ? RIVALS[first].after : quit, first) : null;
+    const word = e.type === 'duel' ? said(r.medal ? again.said(career.state, e, 1) || RIVALS[first].after : quit, first) : null;
     return r.teach ? h('div', {}, word, said(LESSON.lines, LESSON.who)) : word; // the gutters (js/gutter.js)
   };
 

@@ -75,6 +75,7 @@ import * as history from './history.js';
 import { complete as bookComplete } from './carbook.js';
 import { createMail } from './messages-ui.js';
 import { createRise } from './rise-ui.js';
+import { edge } from './again.js';
 import { Shadow } from './shadow-drive.js';
 import { whoIs } from './shadow.js';
 import { CityRace } from './cityrace.js';
@@ -742,7 +743,8 @@ export class Campaign {
       from = over > 0 || (over < 0 && ev.chapter > 2) ? refSpec(ev.fit) : null, // not the class they were made for
       spec = { ...own },
       skill = r.skill + (ev.lift || 0), // old friends have been practising
-      want = ev.skills?.[r.id] ?? ev.skill ?? skill - 0.012 * (5 - ev.chapter),
+      up = edge(st, ev), // another night (js/again.js): 0 in the first one and outside the story
+      want = (ev.skills?.[r.id] ?? ev.skill ?? skill - 0.012 * (5 - ev.chapter)) + up,
       mix = (a, b) => a ** 0.6 * b ** 0.4;
     // in another class their car grows or shrinks with yours, so the fight stays the one it was
     const least = k => (over > 0 ? Math.max(1, k) : Math.min(1, k)),
@@ -761,6 +763,7 @@ export class Campaign {
     );
     const top = mix(last(me), grown(last)) / last(own);
     spec.gears = own.gears.map(g => g * top);
+    if (up) ((spec.power *= 1 + up * 2), (spec.grip *= 1 + up));
     if (ev.slip) this.slips.tune(spec, me, own);
     if (ev.mail) this.mail.tune(spec, me, own, ev);
     if (ev.rise) this.rise.tune(spec, me, own, ev);
