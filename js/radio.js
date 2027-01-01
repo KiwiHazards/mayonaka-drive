@@ -216,10 +216,12 @@ export function createRadio({ P, tracks, store, club = () => true, has = () => t
     song(d, how = 'song') {
       const n = radio.now(),
         id = radio.over || !state.station ? n.station.id : state.station,
-        songs = list(id).length ? list(id) : n.station.songs,
+        // a record being played that is not won yet (a night of the house campaign) has no list to go on in: back to the city
+        from = [id, n.station.id, 'city'].find(x => list(x).length),
+        songs = list(from),
         i = songs.indexOf(n.track.title),
         next = songs[i < 0 ? 0 : (i + d + songs.length) % songs.length];
-      radio.choose(list(id).length ? id : n.station.id, next, how);
+      radio.choose(from, next, how);
     },
     /** The same from the road: while race music plays, on from the player's own song, not from the race's station */
     skip(d) {
@@ -229,6 +231,7 @@ export function createRadio({ P, tracks, store, club = () => true, has = () => t
       else radio.choose(state.station, songs[(i + d + songs.length) % songs.length], 'song');
     },
     heart(title = tracks[P.track].title) {
+      if (!has(title)) return; // heard on a night, not won yet
       const had = state.fav.includes(title);
       state.fav = EVERY.filter(t => (t === title ? !had : state.fav.includes(t)));
       // the last heart taken back while Favourites is on: the song stays, on its own station
@@ -263,8 +266,9 @@ export function createRadio({ P, tracks, store, club = () => true, has = () => t
       if (state.station && list(state.station).includes(state.song)) {
         if (at(state.song) !== P.track) P.tune(at(state.song), 'song');
       } else {
-        // nothing stored, or a house station and another save, which has not opened it
-        if (!heard(stationOf(tracks[P.track].title) || STATIONS[0])) P.tune(casual, 'song');
+        // nothing stored, or a house station or record that this save does not have
+        const now = tracks[P.track].title;
+        if (!heard(stationOf(now) || STATIONS[0]) || !has(now)) P.tune(casual, 'song');
         state.song = tracks[P.track].title;
         state.station = stationOf(state.song)?.id || STATIONS[0].id;
       }
