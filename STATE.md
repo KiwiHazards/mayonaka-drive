@@ -925,7 +925,7 @@ tonight's list and the names under a skill chain ran off the edge of the screen;
 - **On the road** the pieces make room for each other (`js/aside.js`): turn card, messages, cards, police, radio lines, gauges.
 - **Menus**: messages stand beside the panel or in its head for a moment, the save icon at the top right.
 - **Pause menu**: fourteen signs did not fit; now two even rows with the chapter's panel in view, on phones too.
-- **Full map**: pins no longer pile up in the city centre. They move aside with a thin line, or become dots (`js/pins.js`).
+- **Full map**: pins no longer pile up in the city centre. Each stands exactly at its place; those that would overlap gather under one pin with a number, and pressing it brings the map nearer (`js/pins.js`). The map takes most of the screen and the details take the list's place (both from 1700 px), you are the minimap's arrow above every pin, and a picked place shows the whole way there.
 - Also: "undefined." on the HUD at the start of a patrol, "undefined" in the map's list at the driving school, car tags on top of
   each other when choosing whose car to take, the cost line of the chase report.
 
