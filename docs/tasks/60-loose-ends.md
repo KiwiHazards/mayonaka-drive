@@ -8,7 +8,7 @@ The owner said yes to these on 1 January 2027, with agents that cost little.
 - **Test little, but honestly.** Your own test, `tools/check.sh quick`, and what your part names below. The full run is done once, after everything is joined. Never weaken a test or a limit. Say what you did not run.
 - A command that takes more than a minute goes in the background or is split into parts side by side: two at most, because others use the same four cores. One browser at a time. Stop only what you started.
 - Stills: few, looked at once at 1280x720, and at 390x844 if HUD or menus changed.
-- Casual mode, existing events, prices, times and handling stay as they are.
+- Existing events, prices, times and handling stay as they are.
 - At the end: prettier on your files, `node tools/preload.mjs write` if a file was added, `python3 tools/glyphs.py` prints nothing, commit, and `docs/reports/NN.md` (one page: what it does, numbers, lines for docs/ref, what nobody checked). Your final message: under 200 words.
 
 ## 60 The driving line on the new roads
