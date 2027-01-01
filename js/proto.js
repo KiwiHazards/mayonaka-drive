@@ -31,7 +31,15 @@ export const sources = s => [
   { name: 'Chapter bosses beaten', have: BOSSES.filter(id => s.done[id]).length, of: BOSSES.length },
   { name: 'Barn finds fully restored', have: FINDS.filter(f => s.finds?.at[f.id] === DONE).length, of: FINDS.length },
   { name: `Police shaken off at heat ${RUN_HEAT}, once a night`, have: s.proto?.runs || 0, of: 0 },
+  // bought at the fan club and won on the prize wheel: named only once there is one
+  ...(s.proto?.bought ? [{ name: 'Bought at the fan club', have: s.proto.bought, of: 0 }] : []),
+  ...(s.proto?.won ? [{ name: 'Won with prize tickets', have: s.proto.won, of: 0 }] : []),
 ];
+/** Tokens that came another way. how: 'bought' or 'won' */
+export function gain(s, how, n = 1) {
+  const p = (s.proto ||= {});
+  p[how] = whole((p[how] || 0) + n);
+}
 export const tokens = s => Math.max(0, sources(s).reduce((a, x) => a + x.have, 0) - (s.proto?.spent || 0));
 /** n below 0 gives tokens back */
 export function spend(s, n = 1) {
@@ -57,9 +65,13 @@ export function cleanProto(raw, held, isDay) {
   const d = raw && typeof raw === 'object' ? raw : {},
     out = {},
     spent = Math.max(whole(d.spent), held),
-    runs = whole(d.runs);
+    runs = whole(d.runs),
+    bought = whole(d.bought),
+    won = whole(d.won);
   if (spent) out.spent = spent;
   if (runs) out.runs = runs;
+  if (bought) out.bought = bought;
+  if (won) out.won = won;
   if (isDay(d.night)) out.night = d.night;
   if (d.seen === 1) out.seen = 1; // class X has been reached and said so: its events stay open
   return Object.keys(out).length ? out : null;
