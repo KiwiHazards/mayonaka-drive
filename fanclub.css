@@ -86,7 +86,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 16px;
-  padding: 8px 74px 8px 16px;
+  padding: 8px 74px 8px 52px;
   background: linear-gradient(var(--fh-back) 60%, rgb(18 9 32 / 0.72));
   border-bottom: 2px solid var(--fh-pink);
   box-shadow: 0 0 18px #ff5a9a66;
