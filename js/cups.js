@@ -213,7 +213,7 @@ export const CUPS = [
     blurb: 'The great crossing, the back streets and paper lanterns by the river. The town stays up for you.',
     pay: [7500000, 4200000, 3200000],
     fans: [2900, 1800, 1100],
-    base: { town: 0.9, street: 0.86 },
+    base: { town: 0.9, street: 0.842 },
     field: [
       ['gen', 'street', 0.014],
       ['jun', 'walls', 0.008],
@@ -358,7 +358,7 @@ export function theirSpec(id, me, skill = RIVALS[id].skill) {
   return s;
 }
 /** A round against the clock: their times are the reference driver's (js/runs.js) times this, for one who drives 0.9. climb: up in the rain */
-export const CLOCK = { up: 1.075, climb: 1.025, down: 1.025, garage: 0.945, town: 1, coast: 1, snowUp: 1, snowDown: 1 };
+export const CLOCK = { up: 1.075, climb: 1.025, down: 1.025, garage: 0.945, town: 0.927, coast: 0.873, snowUp: 1.067, snowDown: 1.069 };
 const clockOf = r =>
   CLOCK[
     r.kind === 'pass' ? (r.dir < 0 ? 'down' : r.rain ? 'climb' : 'up') : r.kind === 'snow' ? (r.dir < 0 ? 'snowDown' : 'snowUp') : r.kind

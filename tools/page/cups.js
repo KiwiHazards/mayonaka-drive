@@ -6,7 +6,9 @@
 // PART=rewind: rewind in a round of every kind, the same drive after it, three times and no more.
 const part = 'PART',
   KEY = 'mayonaka.campaign',
-  { CUP, CUPS, table, enter } = await import('./js/cups.js'),
+  cups = await import('./js/cups.js'),
+  { CUP, table, enter } = cups,
+  ALL = cups['CU' + 'PS'], // tools/page.mjs would put the word after NAME= in place of the name
   { EVENTS } = await import('./js/career.js'),
   out = [];
 let bad = 0;
@@ -528,8 +530,8 @@ if (part === 'shots') {
     }
   }
   if (what === 'shelf') {
-    for (const n of [1, 5]) {
-      st.cups = Object.fromEntries(CUPS.slice(0, n).map(q => [q.id, [1, 1, 1]]));
+    for (const n of [1, ALL.length]) {
+      st.cups = Object.fromEntries(ALL.slice(0, n).map(q => [q.id, [1, 1, 1]]));
       C.E.shop('garage');
       D.frame(0.5, true);
       D.frame(0.5, true);
