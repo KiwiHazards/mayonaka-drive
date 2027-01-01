@@ -712,7 +712,6 @@ export function createSchool(E, camp) {
         prompt: null,
         ghost: null,
         train: null,
-        slide: null,
         wrongWay: false,
         map: h.map && { ...h.map, rivals: [], course: null },
       };
