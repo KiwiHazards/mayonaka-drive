@@ -10,7 +10,7 @@ import { pay as byRules, seal } from './rules.js';
 import { createTrainHud } from './train.js';
 import { createTyres } from './real-ui.js';
 import { createFuelGauge, PUMP } from './fuel-ui.js';
-import { clubScreen, clubResult } from './club-screen.js';
+import { clubScreen, clubResult, clubLine } from './club-screen.js';
 import { createDamageChart, createHealthBars } from './damagechart.js';
 import { createChainHud } from './chain-ui.js';
 import { createTuner, createSlideGauge, createRide } from './tuner.js';
@@ -471,6 +471,11 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     b.querySelector('span').append(h('b', { class: 'nl-count', text: '  ' + stampCount(career) }));
     return b;
   };
+  const clubItem = item => {
+    const b = item('House mode', 'ハウス', 'note', () => go('club'), 'club');
+    b.querySelector('span').append(h('b', { class: 'nl-count', text: '  ' + clubLine(act('club'), career.state) }));
+    return b;
+  };
   let paintShop;
   const SCREENS = {
     stamps: () => stampsScreen({ career, button, panel, sound, say, render, focusNext: k => (lastFocus = k), save: () => act('save') }),
@@ -611,6 +616,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
             Object.keys(career.state.finds.at).length || career.state.stash || career.state.legend?.asked || career.state.legend?.n
               ? item('Rumours', '噂', 'star', () => go('rumours'), 'rumours')
               : null,
+            act('club') ? clubItem(item) : null,
             item('Radio', 'ラジオ', 'note', () => act('radio'), 'radio'),
             item('Settings', '設定', 'star', () => go('settings'), 'settings'),
             item('Save account', 'セーブ', 'player', () => act('account'), 'account'),
@@ -693,7 +699,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     club: () =>
       clubScreen({
         ...{ panel, button, h, sound, say, pop, render, focusNext: k => (lastFocus = k), club: act('club') },
-        tune: id => act('clubTune', id),
+        tune: (id, title) => act('clubTune', id, title), // title: one of the station's records
         listening: () => act('listening'),
         gig: act('gig'),
         night: id => act('clubNight', id), // starts it and closes the menu; says why not, or ''
@@ -704,6 +710,8 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
         ...{ panel, button, h, sound, say, pop, render, act, focusNext: k => (lastFocus = k), club: act('club'), gig: act('gig') },
         night: id => act('clubNight', id),
         state: career.state,
+        go,
+        road: () => (sound('ok'), close(), act('resume')),
       }),
     damage: () => damageScreen({ panel, button, h, sound, say, render, id: car() }),
     rules: () => rulesScreen({ panel, button, h, sound, say, pop, render, focusNext: k => (lastFocus = k), house: act('house') }),
