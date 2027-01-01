@@ -2099,7 +2099,7 @@ const SHOPS = {
     return { col: '#ff7a3c', p: 1.15 };
   },
   sushi(c) {
-    const { m, g, X, r, w, H, k } = c,
+    const { m, X, r, w, H, k } = c,
       wood = '#a8743c',
       n = ['寿司 銀次', '江戸前 鮨よし乃', '天ぷら 花むら'][k % 3];
     shell(c, '#4a3a30');
@@ -2349,7 +2349,7 @@ const SHOPS = {
     return { col: '#ff8a68', p: 1.05, top };
   },
   flower(c) {
-    const { m, g, X, r, w, H, k } = c,
+    const { m, X, r, w, H, k } = c,
       n = ['花 みどり', '花屋 すずらん', '生花 春日'][k % 3];
     shell(c, '#3a5a44');
     room(c, -w / 2 + 0.15, w / 2 - 0.15, -0.1, -4, { back: X.back.flower, floor: '#8a8a80', wall: '#9ab888', ceil: '#fff4d8', e: 0.85 });
@@ -2635,7 +2635,7 @@ const SHOPS = {
     return { col: A, p: 1.7, top };
   },
   hotel(c) {
-    const { m, g, X, r, w, H, k } = c,
+    const { m, X, r, w, H, k } = c,
       n = ['ホテル ルミエール六本木', 'ホテル 青い鳥', 'ホテル アストリア東京'][k % 3],
       st = '#c8a878';
     shell(c, st, H + 0.8);
@@ -2791,7 +2791,7 @@ const SHOPS = {
     return { col: k % 2 ? glow : '#ffb070', p: 1.1 };
   },
   boutique(c) {
-    const { m, g, X, r, w, H, k } = c,
+    const { m, g, X, w, H, k } = c,
       col = ['#e8d8c8', '#2a2430', '#c04a4a'][k % 3],
       n = ['ブティック シエル', 'メンズ アルファ', '靴と鞄 トキワ'][k % 3];
     shell(c, col);
@@ -3128,7 +3128,7 @@ function upper(c, y0, Htot, kind) {
   return y0 + hh;
 }
 function rooftop(c, y, tall) {
-  const { m, g, X, r, w, D, sd } = c,
+  const { m, r, w, D } = c,
     u = r();
   m.set('#5a5464', 0.03).box(w * (r() - 0.5) * 0.3, y, -D * 0.6, 3.4, 2.7, 3.6);
   m.set('#4a4452', 0.03)
@@ -3961,7 +3961,7 @@ export default {
           for (let i = 0; i < n; i++) lantern(m, -w * 0.3 + i * 0.75, 2.2, 0.42, 0.2, 0.46, r() < 0.7 ? '#ff3c20' : '#ffe8b0', 1.6);
           if (r() < 0.12) person(m, (r() - 0.5) * 3, 0, 0.9, r() * 6, folk(r));
           m.pop();
-          const c = { m, g, sd: 0, X }; // small blade signs across the lane
+          // small blade signs across the lane
           const q = pick(r, X.v),
             sw = 0.72,
             sh = (sw * q.h) / q.w;
@@ -4089,7 +4089,6 @@ export default {
       for (let i = 0; i < 13; i++) {
         const l = -66 + i * 11,
           h = [34, 22, 28, 18, 24, 14, 20, 12, 26, 17, 30, 24, 36][i],
-          S = s + dir * (13 + (i % 3) * 5),
           p = path.frame(s + dir * 4, 0, 0, dir > 0 ? 0 : Math.PI),
           m = cq(s - dir * 2).at(p),
           g = gq(s - dir * 2).at(p);
@@ -4154,7 +4153,6 @@ export default {
       const F = path.frame(XS, 0, 0),
         m = cq(XS + 2).at(F),
         g = gq(XS + 2).at(F),
-        DK = 8.75,
         sod = '#ffb060';
       for (const sd of [-1, 1]) used[sd].push([XS - 23, XS + 23]);
       for (const sg of [-1, 1]) {

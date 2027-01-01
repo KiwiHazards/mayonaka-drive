@@ -58,6 +58,14 @@ export const U = {
   uOut: { value: new THREE.Vector4(0, 0, 0, 1) },
   // the season (js/seasons.js): snow lying, ginkgo leaves, cherry petals, summer night. All nothing: the picture as it always was
   uSeason: { value: new THREE.Vector4(0, 0, 0, 0) },
+  // house mode's light on the road (js/club-look.js `onRoad`): strength, which show, beat, beats so far; the middle of the road by the car and
+  // its way (x, z); metres driven, how the road bends, time, drift; the show's three colours; the tint of the sheen and how much. All nothing without it
+  uRave: { value: new THREE.Vector4(0, 0, 0, 0) },
+  uRaveAt: { value: new THREE.Vector4(0, 0, 0, -1) },
+  uRaveRun: { value: new THREE.Vector4(0, 0, 0, 0) },
+  uRaveLat: { value: 0 }, // and how far the car is from it
+  uRaveCol: { value: [V3(0, 0, 0), V3(0, 0, 0), V3(0, 0, 0)] },
+  uRaveSheen: { value: new THREE.Vector4(0, 0, 0, 0) },
   uFire: { value: V3(0, 0, -1) }, // where the summer fireworks are, seen from here
 };
 
@@ -93,7 +101,27 @@ vec3 seasonGround(inout vec3 alb,out float cover,out float wet,float lat,float s
     vec3 lc=mix(mix(vec3(.55,.28,.015),vec3(1.,.68,.04),h2), mix(vec3(.82,.4,.56),vec3(1.,.8,.86),h2), petal);
     alb=mix(alb,lc,m); glow+=lc*m*.05;
   }
-  return glow; }`;
+  return glow; }
+// House mode: the light show as lamps would throw it on to the road, and a breath of the picture's colour in what the lamps give. It goes
+// in with the lamps, so wet and dry, worn and painted take it as they take any light. x across the road, y ahead of the car, in metres
+uniform vec4 uRave,uRaveAt,uRaveRun,uRaveSheen; uniform float uRaveLat; uniform vec3 uRaveCol[3];
+vec3 raveTone(float x){ x=fract(x)*3.; float f=smoothstep(0.,1.,fract(x)); return x<1.?mix(uRaveCol[0],uRaveCol[1],f):x<2.?mix(uRaveCol[1],uRaveCol[2],f):mix(uRaveCol[2],uRaveCol[0],f); }
+vec3 raveRoad(vec3 P){ vec2 d=P.xz-uRaveAt.xy; float y=dot(d,uRaveAt.zw), x=dot(d,vec2(-uRaveAt.w,uRaveAt.z))-uRaveRun.y*y*y, mine=x-uRaveLat; float there=smoothstep(-16.,-3.,y)*(1.-smoothstep(38.,92.,y)); if(there<=0.) return vec3(0.);
+  float run=y+uRaveRun.x, on=run+uRave.w*4., t=uRaveRun.z, k=0., tn=uRaveRun.w, w=uRave.y; // run: lies on the road; on: comes towards the car as well, four metres a beat
+  if(w<.5){ vec2 q=vec2(abs(mine)/3.4,on/7.); vec2 a=vec2(q.x+q.y,q.x-q.y), id=floor(a), f=abs(fract(a)-.5)*2.; float e=max(f.x,f.y); k=.06+1.1*(1.-smoothstep(.3,.97,e)); tn+=h21(id)*.9; }
+  else if(w<1.5){ vec2 q=vec2(x,run)*vec2(.34,.2); q+=.7*vec2(sin(q.y*1.7+t*.5),sin(q.x*1.9-t*.4)); float n=vnoise(q)*.65+vnoise(q*2.3+t*.15)*.35; k=.25+.5*smoothstep(.35,.7,n)+.8*(1.-smoothstep(0.,.07,abs(n-.5))); tn+=n*1.5; }
+  else if(w<2.5){ float f=fract((on+abs(mine)*.8)/16.); k=1.15*smoothstep(0.,.05,f)*(1.-smoothstep(.34,.42,f)); tn+=clamp(f/.4,0.,1.)*.667; }
+  else if(w<3.5){ for(int i=0;i<2;i++){ float fi=float(i); vec2 q=vec2(x+t*(i==0?.9:-.6),run+t*1.3)/(i==0?vec2(2.3,3.6):vec2(1.5,2.3))+fi*7.3, id=floor(q), f=fract(q)-.5; float a=h21(id); f+=(vec2(h21(id+3.),h21(id+9.))-.5)*.35; float s=smoothstep(.34,.2,length(f))*step(.42,a)*(i==0?1.5:.8); k=max(k,s); if(s>.01) tn=uRaveRun.w+a*3.; } }
+  else if(w<4.5){ float a=abs(fract(on/8.)-.5), b=abs(fract(x/2.5)-.5), fa=fwidth(y)/8., fb=fwidth(x)/2.5; k=1.5*smoothstep(.012+fa,0.,.5-a)+.35*exp(-(.5-a)*22.)+.5*smoothstep(.012+fb,0.,.5-b)*(1.-smoothstep(.1,.4,fb))+.08; tn+=floor(on/8.)*.31; }
+  else if(w<5.5){ float r=length(vec2(mine,y*.8)), q=r/15.-uRave.w, f=fract(q); k=1.5*exp(-pow((f-.5)*9.,2.))+.4*exp(-pow((f-.28)*13.,2.)); k*=smoothstep(2.,7.,r); tn-=floor(q)*.3333; }
+  else { float q=x*.62+.5*sin(y*.02+t*.2); k=vnoise(vec2(q,on*.035))*1.1+vnoise(vec2(q*2.7+9.,on*.06))*.5; k=1.5*smoothstep(.5,1.25,k)*(.45+.55*smoothstep(0.,40.,y))+.12; tn+=.1+.25*smoothstep(0.,60.,y); }
+  return raveTone(tn)*k*there*uRave.x*(.82+.18*uRave.z); }
+vec3 raveLamp(vec3 P,vec3 N,vec3 V,float gloss,out vec3 spec){ vec3 l=lampLight(P,N,V,gloss,spec);
+  if(uRaveSheen.w>0.){ float a=dot(l,vec3(.3,.59,.11)); vec3 c=uRaveSheen.rgb; l=mix(l,a*c*1.6,uRaveSheen.w)+c*.28*uRaveSheen.w; spec+=c*uRaveSheen.w*.3; }
+  if(uRave.x>0.){ vec3 c=raveRoad(P); l+=c*2.; spec+=c*.8; }
+  return l; }
+// from here on, in the two surfaces that use this, the lamps are these
+#define lampLight(P,N,V,g,o) raveLamp(P,N,V,g,o)`;
 
 export const GLSL = /* glsl */ `
 #define NL ${NL}

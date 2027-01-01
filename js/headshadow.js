@@ -337,7 +337,6 @@ export class HeadShadow {
     cam.matrix.makeBasis(x, y, z).setPosition(U.uHead.value);
     cam.updateMatrixWorld(true);
     frustum.setFromProjectionMatrix(M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse), r.coordinateSystem);
-    if (lamps) scene.updateMatrixWorld();
     list.length = mats.length = 0;
     this.mind(own);
     this.cars.length = 0;

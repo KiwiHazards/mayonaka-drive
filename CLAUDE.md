@@ -8,7 +8,7 @@ Start with STATE.md (what is true now) and HANDOFF.md (what to do next). Update 
 - Mood: Kingo Hamada's "Midnight Cruisin'", 1980s city pop, jazz bars, sodium lamps, neon on wet asphalt. Premium HD pixel art in full 3D: strong silhouettes, layered light, no flat empty walls.
 - Invent every brand, car, person and song. Real Tokyo place names are fine. Correct, natural Japanese only.
 - UI copy: plain, short, sentence case, English with small Japanese accents, no em dashes. Never name an AI model or tool in game files.
-- No network calls (but one, asked for by the owner: js/sync.js, on the website only, off until they set it up), bundling or minifying. The page runs in a sandbox: refer to its own files by relative path.
+- No network calls (but two, asked for by the owner, on the website only: js/sync.js, off until they set it up, and js/update.js, which asks the site itself whether a newer build is online), bundling or minifying. The page runs in a sandbox: refer to its own files by relative path.
 - New Japanese characters must be added to the `jp` string in `boot()` in js/main.js, or signs may draw before the font has them.
 - Format after editing: `npx prettier@3 --write "js/**/*.js" "*.css"`. Statement per line keeps reads, edits and merges cheap.
 

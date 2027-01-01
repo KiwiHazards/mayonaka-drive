@@ -18,7 +18,7 @@ Grep for the file or the feature. New files go at the end.
 | js/title.js | The start screen's picture: the player's car drives itself, `SPOTS` and `SHOTS`. `S.show` is true meanwhile |
 | js/aside.js | The pieces of the HUD step out of each other's way, six times a second: `ORDER` (who keeps its place), `NARROW` (who only goes up and down), `place` (pure, Node). Messages over a menu go beside the panel or into its head |
 | js/pins.js | The pins of the full map spread out: `spread` (pure, Node), with a rank for each pin; what finds no room becomes a dot or waits until the map is nearer |
-| js/setup.js, js/drift.js, js/tuner.js, tuner.css | Car setup (data and limits), what the mechanic reads from your driving and the slide gauge's data, the setup screen |
+| js/setup.js, js/drift.js, js/tuner.js, tuner.css | Car setup (data and limits), what the mechanic reads from your driving, the setup screen |
 | js/gen.js | Gen for a night: what he notes while you drive, what he says about it, the search for a setup (`work`) and for parts (`fitting`), all as generators run a few ms a frame. Saved as `state.gen`, only once hired. Screens and the road line: js/tuner.js. `LAP`'s bends are a copy of the loop's: tools/gen.mjs checks them |
 | js/workshop.js, js/workshop/room.js | The garage screens' place: Night Owl Tuning, its lamps, mirror floor, a camera view for each screen (`focus(what, level)`, called by menu.js `preview`) and the stand that shows a part. The dealer still stands on the street |
 | js/parts3d.js, js/parts3d/*.js | `piece(part, level)`: the 36 parts as models for the stand, built when first asked for. Names of the levels: `PART_LEVELS` in career.js |
@@ -85,6 +85,7 @@ Grep for the file or the feature. New files go at the end.
 | js/phone.js | Phones: a quick second tap or two thumbs never zoom the page (the tap still counts as a click), and the screen stays on while driving |
 | js/drag.js, js/leap.js | Drag races (start, gear changes, the rival's settled race) and the bridge jump (flight, ramps, the gap). `Campaign.fast` holds the one being driven |
 | js/thumbs.js | Touch controls the player may change, read in `Campaign.read`: automatic gas, tilt steering, button size, see-through, hand. Rows in Settings |
+| js/update.js | The website version only: "Update available". `createUpdate(kit)` (pure, Node): `check`, `load` (fetches every file anew, then reloads); `update`, the one the game uses; the event `update-news` |
 | sw.js | The website version only: a copy for playing offline, network first. Started by js/phone.js, never in the artifact |
 | js/rewind.js, rewind.css | Rewind. `Tape` (a ring of frames, `Reel` writes and reads one list; knows nothing of the game), `world` (everything that goes back), `Rewind` (`camp.rewind`: when allowed, ten frames a second, chance numbers, the button) |
 | js/radio.js | Stations, settings, what plays next (no DOM): `CASUAL_RADIO`, `STATIONS`, `createRadio` |
@@ -135,6 +136,8 @@ Grep for the file or the feature. New files go at the end.
 | js/mechanic.js | The mechanic (Node): `pack`, `unpack` (damage saved per car), `bill`, `towFee`, words. Screen `mechanic` and card `towed` in js/menu.js; `tow`, `stow`, `unstow` in js/campaign.js |
 | js/kintsugi.js, js/kintsugi-ui.js, kintsugi.css | The gold tree: `NODES`, `LINKS`, `effects` (becomes `camp.harm.kin`), scars and the save `state.kintsugi` (pure, Node); the bowl. Earned through `camp.scar(key)` |
 | js/guard.js | Tougher parts as data (Node): `GUARDS`, prices, weight, `shares` (how much of a blow gets through, `harm.guard`). Saved as `state.cars[id].guard` |
+| js/guard.js | Now also the on-board gear (`GEAR_IDS`, `helps`, `says`, `gear(car)`): bought like tougher parts, but it eases what damage does instead of keeping it out. Becomes `camp.harm.gear` in `fit` |
+| js/warnlamps.js, warnlamps.css | Warning lamps and the repair kit's button on the HUD: `LAMPS` (when each is amber, red, acting), `symbol`, `symbolOf(part)` for menus, `warnings(camp)` |
 | js/takedown.js | Takedowns: the push, the spin, fans and nitro, the slow shot and its camera. `camp.takedown` |
 | js/clash.js | Rivals on the loop hitting traffic and each other, and what it does to the driver |
 | js/stamps.js, js/stamps-ui.js, stamps.css | The stamp book: the sixty rules, pages, pay and save (pure, Node); seals, the screen, and `camp.stamps`, the line on the road |
@@ -240,6 +243,7 @@ Grep for the file or the feature. New files go at the end.
 | js/rules.js | House rules (掟) and the pay rate (歩合), `camp.house`: `RULES` (every option with its per cent), `COUNTS` (where a rule counts), `rate(set, at)`, `pay(yen, pct)`, `PACE` (rivals), `shut()` (why they are locked now), `choose`; `force` for tests. The sums are pure (Node). Saved as `state.rules`, only what is not standard |
 | js/rules-ui.js, rules.css | Its screen `rules`, opened from Settings, and the rate on an event's card and the results |
 | js/dents.js | Damage you can see (`camp.dents`): a layer in the car's shader (creased, scraped bodywork, dead lamps, tyres gone), the pose of the wheels, smoke and sparks. Only reads `harm`. The balance is at the top Also cracked and missing glass (`web`), bumpers and bonnet that come loose (`Piece`), steam, flames, and what is heard (`sound`, played by `wreckRig` in js/music.js) |
+| js/spills.js | Oil, coolant and fuel on the road: one ring of quads, one draw call, made by js/fx.js (`fx.spills`), fed by `leaks` in js/dents.js. `drop`, `pool` (a puddle that grows) |
 | js/chains.js | The skill chain's rules, pure (Node): `KINDS` (what counts as a different move), `multOf`, `TIERS`, `Moves` (`camp.moves`: the moves that take more than one step) |
 | js/chain-ui.js, chain.css | How it looks: `createChainHud` (the panel, made by js/menu.js), `createChainShow` (`camp.chain`: light on the road, colour of the trails, gleam at the edge) |
 | js/dares.js, js/dares-ui.js | Dares: `KINDS` (where each fits, what it asks, its clock), pay, save, pure (Node); when one comes up, the line `#dare` (`camp.dares`, `force({k, level})` for tests) |
@@ -257,4 +261,8 @@ Grep for the file or the feature. New files go at the end.
 | js/club.js | House mode, pure (Node): ten medals open it (`NEED`), its switches in the save (`state.club`, only what differs). Called "club" in the code because `camp.house` is the house rules |
 | js/club-look.js | Its picture: the pieces of shader that render.js puts into the last pass behind `#ifdef HOUSE`, the trails (`echoPass`), the lasers. Made when first switched on |
 | js/club-ui.js, club.css | `camp.club`: `frame` once a frame (`look` for the pipeline, `trip` 0 to 1 while nitro burns, `trail` for fx.js), being told that it is open, the screen `club` under Settings |
-| js/clubtunes.js | The six house songs, `mode: 'house'`, played by `playHouse` in js/music.js. `acid` is a line of sixteen steps |
+| js/clubnights.js | The house campaign, pure (Node): `FLOORS` with their nights, `TINTS`, `SHOWS`, what is won (`hasSong`, `hasTint`, `hasShow`), `settle`, `Set_` (one night: people, clock, stars). Saved as `state.club.nights` |
+| js/gig.js, gig.css | A night on the road (`camp.gig`): the floor on the HUD, start, end, `result` for the screen `clubresult` |
+| js/club-screen.js, js/clubrooms.js, js/sleeves.js | The screens `club` and `clubresult`; the drawn floors; the covers of the records |
+| js/flow.js, js/flow-ui.js, flow.css | Flow state (`camp.flow`, `k` 0 to 1 for the picture): rules and the automatic driver (Node too); charging, the meter, handing the car over |
+| js/clubtunes.js | The house songs, `mode: 'house'`, played by `playHouse` in js/music.js. `acid` is a line of sixteen steps |
