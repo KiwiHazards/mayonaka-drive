@@ -73,12 +73,12 @@ if (part === 'rules') {
     else if (ev.city) auto = { tick: () => window.citypilot(C, { profile, k: SKILL + .1 }) };
     else if (ev.type === 'drift' || ev.gates) { if (Q) { const d = slider(Q.path ? { path: Q.path, half: Q.half } : Q, ev.gates ? { dir: 1, want: .2, dare: .9, tight: 1 / 26, at: 1.5, straight: 0, lag: .05 } : { dir: 1, want: .55, dare: .82, tight: 1 / 50, at: 0, straight: 0, lag: .08 }); C.read = () => Object.assign(inp, d(b, 1 / 60)); } else C.read = swing(); }
     else if (Q) far(Q, dir, SKILL, .4, Q.narrow ? 47 : 120);
-    else if (ev.road) { auto = router(D, C, S, N, 40, true); let on = false; const a = auto; auto = { tick() { a.tick(); if (C.mode === 'run' && !on) ((on = true), a.trip(ev.to)); } }; }
+    else if (ev.road) { auto = router(D, C, S, N, 46, true, undefined, true); let on = false; const a = auto; auto = { tick() { a.tick(); if (C.mode === 'run' && !on) ((on = true), a.trip(ev.to)); } }; }
     else if (ev.type === 'jump') C.read = () => { const e = (-2.1 - b.lat) * .1 - b.psi * 2 + C.path.curve(b.s + b.u * .5) * 30; return Object.assign(inp, { steer: Math.abs(e) < .06 ? 0 : Math.sign(e), gas: 1, brake: 0, hand: 0, nos: b.s > 900 ? 1 : 0 }); };
     else auto = { tick: () => window.racer(C, S, { prof: sp => profile(sp, g => C.curveG(g), C.loop, { skill: .95 }), k: SKILL + .06, wait: .2 }) };
     let gaps = '';
-    while (!res && t < 420) { step(1, {}, () => auto?.tick?.()); t++; D.places?.tend(.02); if (C.mode === 'run' && t % 12 === 0 && C.rivals.length) gaps += ' ' + C.rivals.map(r => Math.round(r.gone - C.gone)).join('/'); }
-    C.crash = crash; log.push(`\n${id} ${ev.type} ${ev.like || ''}: ${res ? (res.won ? 'WON' : 'lost') : 'NOT FINISHED at ' + C.road + ' ' + (b.s | 0)} time ${C.time.toFixed(1)}${ev.times ? ' of ' + ev.times[0] : ''} score ${Math.round(res?.score || C.score)}${ev.target ? ' of ' + ev.target[0] : ''} place ${C.place}${ev.type === 'tofu' ? ' spill ' + (C.spill * 100).toFixed(0) + '%' : ''} hits ${hits} harm ${C.harm.out ? 'WRECK' : ''} ${res?.why || ''} ${gaps ? 'rivals ahead by' + gaps : ''}`);
+    while (!res && t < 420) { step(1, {}, () => auto?.tick?.()); t++; D.places?.tend(.02); if (ev.to && !Q && !ev.city && ev.road !== 'pass' && t % 15 === 0) gaps += ` ${C.road}:${b.s | 0}@${b.speed | 0}`; if (C.mode === 'run' && t % 12 === 0 && C.rivals.length) gaps += ' ' + C.rivals.map(r => Math.round(r.gone - C.gone)).join('/'); }
+    C.crash = crash; log.push(`\n${id} ${ev.type} ${ev.like || ''}: ${res ? (res.won ? 'WON' : 'lost') : 'NOT FINISHED at ' + C.road + ' ' + (b.s | 0)} time ${C.time.toFixed(1)}${ev.times ? ' of ' + ev.times[0] : ''} score ${Math.round(res?.score || C.score)}${ev.target ? ' of ' + ev.target[0] : ''} place ${C.place}${ev.type === 'tofu' ? ' spill ' + (C.spill * 100).toFixed(0) + '%' : ''} hits ${hits} harm ${C.harm.out ? 'WRECK' : ''} ${res?.why || ''} ${gaps ? 'way or rivals ahead:' + gaps : ''}`);
   }
 } else {
   // a garage with something of everything
