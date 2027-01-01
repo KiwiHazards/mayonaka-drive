@@ -557,6 +557,7 @@ export class Campaign {
     this.slideboost.reset();
     this.thin();
     this.battle.ready();
+    this.rise.parts.crew.ready?.();
     this.blackout.lit();
     this.marks();
     this.E.rain(this.roamRain || false);
@@ -1146,6 +1147,7 @@ export class Campaign {
       up = 0,
       down = 0,
       tool = h.tool ? 1 : 0,
+      crew = h.crew ? 1 : 0,
       lamps = h.lamps ? 1 : 0;
     let pad = null;
     try {
@@ -1169,11 +1171,13 @@ export class Campaign {
       if (go && this.go0 === false) this.padGo = true;
       this.go0 = go;
       tool = B(12) > 0.5 ? 1 : tool;
+      crew = B(14) > 0.5 ? 1 : crew;
       lamps = B(13) > 0.5 ? 1 : lamps;
     }
     if (lamps && !this.l0) this.blackout.toggle();
     this.l0 = lamps;
     i.tool = tool;
+    i.crew = crew;
     if (!pad && this.E.thumbs) ({ st, gas } = this.E.thumbs.drive(h, { st, gas }, this.mode, this.body.u));
     const u = up || h.up ? 1 : 0,
       d = down || h.down ? 1 : 0;
@@ -2385,6 +2389,7 @@ export class Campaign {
               this.train ? [this.train.mark] : [],
               this.police.marks(),
               this.taxi.mark() || [],
+              this.rise.parts.crew.marks?.() || [],
             ),
       course: this.course,
     };
@@ -2454,7 +2459,7 @@ export class Campaign {
         : run && ev.limit
           ? Math.max(0, ev.limit - this.time)
           : this.time + (this.mode === 'run' && this.gym ? this.gym.judge.fine : 0),
-      goal: job ? this.job.goal : (run && !this.cr && ev.to) || this.taxi.goal,
+      goal: job ? this.job.goal : (run && !this.cr && ev.to) || this.taxi.goal || this.rise.parts.crew.goal,
       lap: (run && this.cr?.lap) || '',
       par: this.par && ev?.duty !== 'join' ? this.par[0] : null,
       jammed: !!run && this.tools.mute > 0,
