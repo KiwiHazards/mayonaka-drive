@@ -8,7 +8,7 @@ import { nameOf } from './keys.js';
 import { GARAGE } from './net.js';
 
 const SOON = 1.7, // seconds before the end when the driver looks for a lane to hand over in
-  WAIT = 5, // and waits this long for a straight road
+  WAIT = 11, // and waits this long for a straight road, slower and slower; whoever steers has it at once
   OUT = 1, // seconds in which the wheel goes back
   QUICK = 0.3, // when the player takes it
   RISE = 0.7,
@@ -24,6 +24,7 @@ export function createFlow(E, camp) {
     out = 0,
     fade = OUT,
     gas0 = 0, // the bottle as it was
+    steer0 = true, // the same for the steering
     brake0 = true,
     count = 0,
     said = 0, // seconds the words at the start still stand
@@ -161,7 +162,7 @@ export function createFlow(E, camp) {
       over = 0;
       said = 2.6;
       count = 4;
-      brake0 = true;
+      brake0 = steer0 = true;
       gas0 = camp.body.nitro;
       f.charge = 0;
       E.P.sfx?.('tier', 1);
@@ -194,6 +195,8 @@ export function createFlow(E, camp) {
       const b = camp.body;
       if (i.brake > 0.3 && !brake0) giveBack(QUICK);
       brake0 = i.brake > 0.3;
+      if (phase === 'calm' && !steer0 && Math.abs(i.steer) > 0.25) giveBack(OUT); // hands on the wheel
+      steer0 = Math.abs(i.steer) > 0.25;
       if (phase === 'on' && ((left -= dt) < SOON || driver.left < 4.5)) phase = 'calm';
       if (phase === 'calm') {
         if (left > 0) left -= dt;
@@ -210,6 +213,7 @@ export function createFlow(E, camp) {
       }
       f.share = phase === 'out' ? clamp(out / fade, 0, 1) : 1;
       wet();
+      driver.ease = phase === 'calm' && over > 0.6;
       const d = driver.drive(camp, dt, phase === 'on' ? i.steer : 0, phase !== 'on');
       if (!d) return phase === 'out' ? off() : giveBack(QUICK);
       const x = f.share;

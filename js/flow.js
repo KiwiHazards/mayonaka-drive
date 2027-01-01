@@ -27,6 +27,8 @@ export const gain = (pts, once, beat) => (once ? MOVE * clamp(pts / 200, 0.7, 1.
 export const loss = v => (v <= KNOCK ? 0 : clamp(0.06 + (v - KNOCK) * 0.012, 0, 0.3));
 /** Seconds it lasts with a chain of that multiplier */
 export const lasts = (mult = 1) => lerp(SECS[0], SECS[1], clamp((mult - 1) / (FULL - 1), 0, 1));
+/** Metres the traffic of the ring keeps further to its kerb meanwhile, so that the middle of the road opens (js/campaign.js) */
+export const PART = 0.55;
 /** What the car has more of at the height of it */
 export const EXTRA = { grip: 1.35, steer: 1.8, brake: 1.35, power: 1.2 };
 /** The car's spec while it lasts, k 0 to 1. The same object as handed in when there is nothing of it */
@@ -97,7 +99,10 @@ const LOOK = 620, // metres of the way laid out ahead
   KP = 14, // how hard he keeps to his plan across the road, 1/s2 and 1/s
   KD = 6.5,
   NARROW = 0.16, // metres beside a car that count as a hit
-  NEAT = 0.62; // and as near as he likes to go
+  NEAT = 0.62, // and as near as he likes to go
+  EDGE = 0.4, // metres he keeps from a wall
+  EASY = 40, // m/s: he slows to this while he waits for a straight to hand over on
+  SLACK = 0.07; // s: how wrong he may be about when he meets somebody
 
 export class Driver {
   constructor() {
@@ -119,6 +124,7 @@ export class Driver {
     this.wait = this.lean = this.m = 0;
     this.dead = false;
     this.straight = true;
+    this.ease = false;
     this.calm = true; // settling for the hand-over: into a lane of his own
     this.has = false;
   }
@@ -206,8 +212,8 @@ export class Driver {
         near = l.len - x,
         was = C[l.i - 1],
         slip = l.slip || l.came || l.R.ramp;
-      lo[i] = L.dl[i] + 0.1;
-      hi[i] = L.dr[i] - 0.1;
+      lo[i] = L.dl[i] + EDGE;
+      hi[i] = L.dr[i] - EDGE;
       if (!slip) {
         // never into a lane that only leads away
         const { far } = l.R,
@@ -370,7 +376,8 @@ export class Driver {
         if (c && t.road === c.road) add(c.x, c.z, c.h + (t.yaw || 0), abs(t.v), c.arc ? c.vo || 0 : t.vl * t.dir, t.body || t.len, wid);
       } else if (main) {
         // one that moves over will be there: half of it counts already
-        const goes = t.lane != null && abs(t.lane - t.lat) > 0.3 && abs(t.v) > 3 ? clamp(t.lane - t.lat, -1, 1) * 1.1 : 0;
+        const to = t.lane != null && S.di < DOWN ? t.lane + sign(t.lane) * PART : t.lane,
+          goes = to != null && abs(to - t.lat) > 0.3 && abs(t.v) > 3 ? clamp(to - t.lat, -1, 1) * 1.1 : 0;
         on(main, t.s, t.lat, t.v || 0.001 * t.dir, abs(goes) > abs(t.vl) ? goes : t.vl, t.body || t.len, wid, t.yaw || 0);
       }
     }
@@ -396,6 +403,7 @@ export class Driver {
       vy0 = on ? was.r : sin(wrap(me.c - me.a)) * v0,
       hw = b.width / 2,
       hl = b.length / 2;
+    this.slip = me.y - y0; // he is not quite where he meant to be: until he is, both places count
     let least = 1e18,
       pick = 0;
     for (let p = 0; p < PACES.length; p++) {
@@ -436,6 +444,7 @@ export class Driver {
       let w = min(v + up * DT, max(goal, v - STOP * DT));
       while (i < L.n - 1 && L.u[i] < u + w * DT) i++;
       w = min(w, max(cap[i], v - STOP * 1.15 * DT), max(0, sqrt(2 * 8 * max(0, room - (u - me.u) - v * DT))));
+      if (this.ease) w = min(w, max(EASY, v - 1.6 * DT));
       w = max(0, w);
       u += ((v + w) / 2) * DT;
       v = w;
@@ -482,10 +491,11 @@ export class Driver {
         cell[y] = c;
       }
       const t = j * DT,
+        slip = this.slip * 0.6 ** j,
         put = (y, w, blow) => {
-          const k = w + hw;
+          const k = w + hw + abs(slip) / 2;
           for (let q = a0; q <= a1; q++) {
-            const gap = abs(y0 + (q - core) * DY - y) - k;
+            const gap = abs(y0 + slip / 2 + (q - core) * DY - y) - k;
             if (gap < NARROW) cell[q] += HIT * weight * blow * (1 + clamp(-gap, 0, 2));
             else if (gap < NEAT) cell[q] += (NEAT - gap) * 9 * weight;
           }
@@ -493,8 +503,8 @@ export class Driver {
         half = DT * 0.95; // the place before must be free until then, and this one from then on
       for (let k = 0; k < n; k++) {
         const o = cars[k],
-          ext = o.l + hl + 0.8,
           r = o.vu - tv[j],
+          ext = o.l + hl + 0.8 + abs(r) * SLACK,
           du = o.u + o.vu * t - tu[j],
           a = du - r * half,
           z = du + r * half,
@@ -642,7 +652,8 @@ export class Driver {
       want = min(go, cap + 1);
     out.gas = v < want + 0.4 ? 1 : 0;
     out.brake = v > want + 0.8 ? clamp((v - want) * 0.5, 0.3, 1) : 0;
-    out.nos = out.gas && v > 8 && v < cap - 2 && !this.calm && abs(bend) < most * 0.75 ? 1 : 0;
+    if (this.ease && this.pace === 1 && v < cap + 1) out.brake = 0; // off the gas is enough: brakes in a fast bend turn the car round
+    out.nos = out.gas && v > 8 && v < cap - 2 && !this.calm && !this.ease && abs(bend) < most * 0.75 ? 1 : 0;
     return out;
   }
   /** Seconds to the end of a road that ends */

@@ -55,3 +55,6 @@
 - After a change to power or weight in a car's `stats` run `tools/fuel.mjs`: a tank must last 16 to 48 minutes there.
 - 2d-prototype/ is the first version, kept for reference.
 - `Pipeline.render` works out where everything stands once a frame and switches three.js's own sum off for the views after it: something moved between two views of one frame must call `updateMatrixWorld` itself.
+- Flow state's driver (js/flow.js) must never brake in a fast bend: the car turns round (30 m/s2 sideways with the wheel straight). While he waits for a straight to hand over on (`ease`) he only lifts off.
+- `page/flow.js` needs somebody at the wheel between two flows (`HANDS=1`), or it counts crashes of an empty car as his. `LOG=3` prints the three seconds before each knock: look at `hands` (wanted/real steering) and the phase before blaming his plan.
+- `PART` (js/flow.js) is used by the ring's traffic in js/campaign.js and by the driver's forecast of it: change it in one place only.

@@ -66,6 +66,7 @@ import { Job } from './jobs.js';
 import { Patrol } from './patrol.js';
 import { Raid, fieldOf, behindYou, WAITS } from './patrolrace.js';
 import { listen, giveWay } from './siren.js';
+import { PART } from './flow.js';
 import { Tools } from './tools.js';
 import { Heli } from './heli.js';
 import { BAR, jobById } from './story.js';
@@ -1786,7 +1787,8 @@ export class Campaign {
       dens = this.mode === 'show' ? 0 : this.ev ? (this.ev.traffic ?? 0.5) : this.battle.on ? 0.3 : this.nights.dens,
       max = Math.round(traffic.length * this.house.busy(dens)),
       L = this.paths[S.di].len,
-      on = traffic.filter(t => t.on).length;
+      on = traffic.filter(t => t.on).length,
+      flow = !!this.flow?.on; // the traffic parts for it, and nobody new turns up close ahead
     let n = on;
     for (const t of traffic) {
       if (!t.on) {
@@ -1796,7 +1798,7 @@ export class Campaign {
           dir = lane < 0 ? 1 : -1,
           own = ((t.ty.kmh[0] + Math.random() * (t.ty.kmh[1] - t.ty.kmh[0])) / 3.6) * 1.12,
           slow = (dir === face && own < b.speed + 1) || dir !== face,
-          s = b.s + face * (slow ? 170 + Math.random() * 230 : -60 - Math.random() * 50);
+          s = b.s + face * (slow ? (flow ? 290 : 170) + Math.random() * (flow ? 135 : 230) : -60 - Math.random() * 50);
         if (
           this.mode === 'grid' ||
           s < 6 ||
@@ -1881,12 +1883,13 @@ export class Campaign {
         if (aside <= 0) aside = Math.min(aside, give.aside);
         want = Math.min(want, t.own * give.slow);
       }
+      if (flow && aside <= 0 && Math.abs(t.s - b.s - face * 110) < 130) aside = Math.min(aside, -PART);
       const mine = !this.jump.ghost && look(b.s, b.lat, b.along(), b.length);
       if (mine && dir * b.along() < -6 && !t.mad) {
         t.mad = 1;
         P.horn?.();
       }
-      const dodge = mine && dir * b.along() < 4 ? sgn(t.lane) * 0.95 : 0; // oncoming drivers edge towards the kerb
+      const dodge = mine && dir * b.along() < 4 ? (flow && Math.abs(t.lat - b.lat) > 0.3 ? sgn(t.lat - b.lat) : sgn(t.lane)) * 0.95 : 0; // oncoming drivers edge towards the kerb; in flow state away from you, whichever side you are
       if (t.stun > 0) {
         t.stun -= dt;
         want = 0;
