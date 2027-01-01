@@ -235,7 +235,7 @@ const CARS = {
       rivals: ['sayo'],
       laps: 1,
       rain: false,
-      skill: 0.82,
+      skill: 0.8,
       hand: 0.933,
       goal: 'One closed lap from the bay against Sayo, moonlight against moonlight.',
     },

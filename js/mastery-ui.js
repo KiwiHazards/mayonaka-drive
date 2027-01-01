@@ -693,7 +693,10 @@ export function screen(kit) {
   function start(own) {
     const why = kit.act('riseBusy');
     if (why) return (sound('deny'), kit.pop(why, 'warn'));
-    if (s.current !== own) career.select(own);
+    if (s.current !== own) {
+      camp.stow?.(); // the damage of the one you leave stays with it
+      career.select(own);
+    }
     kit.start(testFor(camp, own));
   }
   const mark = id => {
