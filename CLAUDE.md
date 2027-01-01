@@ -34,7 +34,7 @@ Too long to load every time, so it lies in docs/ref. **Grep it for your file or 
 |---|---|
 | docs/ref/tools.md | Every test tool with its arguments. Run the ones for what you changed |
 | docs/ref/codemap.md | Every file and what it owns |
-| docs/ref/bites/*.md | Things that bite, by topic: rewind, police, driving-line-and-gps, night-cups, big-map, cars, damage, sound-and-radio, menus, save, looks, events, everything-else |
+| docs/ref/bites/*.md | Things that bite, by topic: rewind, police, driving-line-and-gps, night-cups, big-map, cars, damage, sound-and-radio, menus, save, looks, events, rise, everything-else |
 
 ```bash
 grep -rhn "cups.js\|camp.cup" docs/ref | cut -c1-600

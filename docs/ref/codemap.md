@@ -267,3 +267,25 @@ Grep for the file or the feature. New files go at the end.
 | js/club-screen.js, js/clubrooms.js, js/sleeves.js | The screens `club` and `clubresult`; the drawn floors; the covers of the records |
 | js/flow.js, js/flow-ui.js, flow.css | Flow state (`camp.flow`, `k` 0 to 1 for the picture): rules and the automatic driver (Node too); charging, the meter, handing the car over |
 | js/clubtunes.js | The house songs, `mode: 'house'`, played by `playHouse` in js/music.js. `acid` is a line of sixteen steps |
+| js/perks.js | The effects skills, crew, cars, garage and name may give, with the limit of all together: `EFFECTS`, `sum`, `say`. Asked as `camp.perk(id)` (0 in an event) or `career.perk(id)` |
+| js/rise.js, js/rise-ui.js, rise.css | Your rise: the seven parts joined. Save (`state.rise.<part>`, `part`), prize paints 15 to 18; in the game `camp.rise` (`hear`, `say`, `keep`), `race` for a race made on the fly (`ev.rise`, never in `EVENTS`), the screen with seven cards, results |
+| js/skills.js | Driver level and skills, pure (Node): `TREES`, `NODES`, `XP` and `worth` (what brings how much), `learn`, `forget`, `seed` (an older save's level), `perks`. The balance is at the top |
+| js/skills-ui.js, skills.css | The trees (`place`: where a lamp hangs in each of the three shapes), the card, and the road: driver points, a new level, what a rewind takes back |
+| js/turf.js | Take over Tokyo, pure (Node): `AREAS` (neighbours, gift, crew and their lines, races, boss), `FINAL`, `areaAt(di, road, s)`, `hit` (a deed) and `undo`, `inReach`, `night` (rent and raids), `raceOf`, `settle` (the only place that pays), `clean`. The balance is at the top and in `SKILL` |
+| js/turf-crests.js | The thirteen crews' crests and your eight, as paths: `crest` for the page, `stamp` for a canvas |
+| js/turf-ui.js, turf.css | The map, the cards, the screen before a boss, your crest, the picture on the result; what is said on the road |
+| js/turf-world.js | The seven boards along the roads: `SPOTS` |
+| js/crew.js | Your crew as data and rules, pure (Node): `PEOPLE` (move, effects, favour, race), `MOVES`, `KINDS` of favours, `join`, `seat`, `ride`, `count`, `finish`, `story`, `perks`, the save |
+| js/crew-lines.js | Everything they say |
+| js/crew-road.js | The road (`camp.rise.parts.crew`): the key, the button `#crewb`, `START` and `STEP` of the six moves, `Mate` (their car, a `Chaser` nothing can hurt), favours counted while driving |
+| js/crew-ui.js, crew.css | The card, the four seats, a page for each, the race for a friend |
+| js/crew-faces.js | Portraits: js/cup-faces.js and four more |
+| js/mastery.js | Car mastery, pure (Node): `CARS` (effects, likes, horn, words, last test of each), `AT`, `GAIN`, `UNIT` (the balance), `learn`, `choose`, `master`, `judge`, `perks`, `SETS`, `testOf`, `frameOf`, the save |
+| js/mastery-ui.js, mastery.css | The same in the game (`camp.rise.parts.mastery`): what teaches the car, the sound, the result; the shelf and its photographs (`shoot`), `masteryLine` for garage and dealer, `testFor` and `timeFor` (the seconds asked for) |
+| js/home.js | Your own garage, pure (Node): `STEPS`, `THINGS` (price, step, effect, words), `LOOKS`, buying, which cars stand in it (`parked`, `bringIn`), the save (`clean`), `news` |
+| js/home-ui.js, home.css | Its screen: six tabs over the place, laid out with the police garage's styles (`.dp-*`), and the line on the road |
+| js/home/den.js | The place (`camp.den`, a `Workshop` of its own): `show({view, item, tier, looks})`, cars, camera, lamps, train, the cards' pictures (`photo`) |
+| js/home/plan.js | Where everything stands for each step, pure (Node): arches, bays, `SIZE` and place of each thing |
+| js/home/{shell,things,trophies,floor,paint,photo}.js | Vaults, walls and lamps; the twenty things; the wall of what you won; the floor's shader with its mirror; everything painted; a picture of one object for a card |
+| js/rep.js, js/rep-lines.js, js/rep-ui.js, rep.css | Your name: four ways to be known, ranks, invitations, fame (pure, Node); what rivals say; the screen and the road |
+| js/again.js, js/again-ui.js, again.css | Another night, the story again with all you own (pure, Node); beginning, the copy of the save, its screen |

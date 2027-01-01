@@ -111,7 +111,19 @@ svg.dk-seg {
 }
 
 /* ---- keys: they stand out, and go in when chosen */
-.cm[data-look='deck'] .cm-panel button:where(:not(.cm-pin, .stk-dots *, .stk-paper *, .cb-room .cm-body *)) {
+.cm[data-look='deck']
+  .cm-panel
+  button:where(
+    :not(
+      .cm-pin,
+      .stk-dots *,
+      .stk-paper *,
+      .cb-room .cm-body *,
+      .cm-screen:is([data-screen='skills'], [data-screen='turf'], [data-screen='crew'], [data-screen='mastery'], [data-screen='rep'])
+        .cm-body
+        *
+    )
+  ) {
   background: var(--ui-btn);
   color: var(--ink);
   border-radius: 4px;
@@ -120,10 +132,34 @@ svg.dk-seg {
     inset 0 -6px 0 #101116;
   padding-bottom: 6px;
 }
-.cm[data-look='deck'] .cm-panel button:where(:not(.cm-pin, .stk-dots *, .stk-paper *, .cb-room .cm-body *)):hover {
+.cm[data-look='deck']
+  .cm-panel
+  button:where(
+    :not(
+      .cm-pin,
+      .stk-dots *,
+      .stk-paper *,
+      .cb-room .cm-body *,
+      .cm-screen:is([data-screen='skills'], [data-screen='turf'], [data-screen='crew'], [data-screen='mastery'], [data-screen='rep'])
+        .cm-body
+        *
+    )
+  ):hover {
   background: var(--ui-hover);
 }
-.cm[data-look='deck'] .cm-panel button:where(:not(.cm-pin, .stk-dots *, .stk-paper *, .cb-room .cm-body *))[aria-pressed='true'],
+.cm[data-look='deck']
+  .cm-panel
+  button:where(
+    :not(
+      .cm-pin,
+      .stk-dots *,
+      .stk-paper *,
+      .cb-room .cm-body *,
+      .cm-screen:is([data-screen='skills'], [data-screen='turf'], [data-screen='crew'], [data-screen='mastery'], [data-screen='rep'])
+        .cm-body
+        *
+    )
+  )[aria-pressed='true'],
 .cm[data-look='deck'] .cm-panel .cm-acc.open > .cm-row {
   background: #4a2b0a;
   color: #ffe3ad;
@@ -131,7 +167,20 @@ svg.dk-seg {
     inset 0 0 0 2px var(--amber),
     0 0 18px #ffb54a44;
 }
-.cm[data-look='deck'] .cm-panel button:where(:not(.cm-pin, .stk-dots *, .stk-paper *, .cb-room .cm-body *))[aria-pressed='true'] small,
+.cm[data-look='deck']
+  .cm-panel
+  button:where(
+    :not(
+      .cm-pin,
+      .stk-dots *,
+      .stk-paper *,
+      .cb-room .cm-body *,
+      .cm-screen:is([data-screen='skills'], [data-screen='turf'], [data-screen='crew'], [data-screen='mastery'], [data-screen='rep'])
+        .cm-body
+        *
+    )
+  )[aria-pressed='true']
+  small,
 .cm[data-look='deck'] .cm-acc.open > .cm-row > span:first-child small {
   color: var(--amber);
 }
@@ -148,7 +197,19 @@ svg.dk-seg {
 .cm[data-look='deck'] .cm-panel .cm-primary small {
   color: #4a2b0a;
 }
-.cm[data-look='deck'] .cm-panel button:where(:not(.cm-pin, .stk-dots *, .stk-paper *, .cb-room .cm-body *))[aria-disabled='true'] {
+.cm[data-look='deck']
+  .cm-panel
+  button:where(
+    :not(
+      .cm-pin,
+      .stk-dots *,
+      .stk-paper *,
+      .cb-room .cm-body *,
+      .cm-screen:is([data-screen='skills'], [data-screen='turf'], [data-screen='crew'], [data-screen='mastery'], [data-screen='rep'])
+        .cm-body
+        *
+    )
+  )[aria-disabled='true'] {
   background: #1b1c22;
   color: #94959f;
   box-shadow: inset 0 0 0 2px #2e313a;
@@ -172,7 +233,15 @@ svg.dk-seg {
   padding: 12px 8px 4px;
 }
 .cm[data-look='deck'] :is(.cm-sub, .cm-quick-head, legend),
-.cm[data-look='deck'] .cm-screen h3:not(.stk-paper *, .cb-room .cm-body *) {
+.cm[data-look='deck']
+  .cm-screen
+  h3:not(
+    .stk-paper *,
+    .cb-room .cm-body *,
+    .cm-screen:is([data-screen='skills'], [data-screen='turf'], [data-screen='crew'], [data-screen='mastery'], [data-screen='rep'])
+      .cm-body
+      *
+  ) {
   color: var(--amber);
 }
 .cm[data-look='deck'] .cm-good,
@@ -951,4 +1020,11 @@ body.camp[data-menus='deck'] #radio .rd-unit {
 /* room for the sign that the game is saving */
 .cm[data-look='deck'] .cm-panel:is(.cm-full, .cm-wide) > header {
   padding-right: 48px;
+}
+
+/* ---- pages of Your rise that need more room than a card */
+@media (min-width: 621px) {
+  .cm[data-look='deck'] .cm-screen:is([data-screen='rep'], [data-screen='again'], [data-screen='crew']) > .cm-panel.cm-card {
+    width: min(96cqw, 1060px);
+  }
 }

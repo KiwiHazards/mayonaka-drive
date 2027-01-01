@@ -628,7 +628,7 @@ export class Ghost {
     this.clear();
     const c = this.camp,
       ev = c.ev;
-    if (ev?.type !== 'time' || ev.cup || ev.hot) return;
+    if (ev?.type !== 'time' || ev.cup || ev.hot || ev.rise) return;
     this.rec ||= new Recorder();
     this.rec.reset(this.roads);
     this.on = true;
@@ -776,6 +776,7 @@ export class Ghost {
     const was = this.was,
       out = { was, time, saved: false };
     if (this.run && this.gold) out.gold = this.time;
+    if (!eventById(this.id)) return out; // a race of js/rise-ui.js: no run is kept
     if (this.rec.full || (was && time >= was)) return out;
     const id = c.career.state.current,
       look = c.career.state.cars[id]?.look || {};

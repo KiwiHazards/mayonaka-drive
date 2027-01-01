@@ -182,12 +182,12 @@ export const BOXES = [
 
 // ---------------------------------------------------------------- a chase goes into the save
 /**
- * You got away: the bounty of this report is counted. month: monthOf(the player's date), chapter: career.chapter().
+ * You got away: the bounty of this report is counted, and `more` of it with js/perks.js `bounty`. month: monthOf(the player's date), chapter: career.chapter().
  * Returns null for no bounty, else {b, total, was, level, prizes: what the new levels give, place: on this month's board,
  * first: your best chase ever, passed: who you went past on the board and has something to say (an id, once each) or null}
  */
-export function bank(state, report, month, chapter) {
-  const b = bountyOf(report);
+export function bank(state, report, month, chapter, more = 0) {
+  const b = more ? thousand(bountyOf(report) * (1 + more)) : bountyOf(report);
   if (!b) return null;
   const w = (state.wanted = cleanWanted(state.wanted) || { total: 0, n: 0, best: [] }),
     was = levelOf(w.total),

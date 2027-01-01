@@ -176,6 +176,12 @@ export function createChainShow({ camp, scene, stage, sfx }) {
   return {
     trail, // read by fxCar in main.js: the colour of the tail light trails and how much of it
     clear,
+    /** One ring in a colour of its own, chain or none: a new driver level (js/skills-ui.js) */
+    flash(c) {
+      if (still.matches) return;
+      u.uCol.value.fromArray(c);
+      age = 0;
+    },
     /** Tests: the ring at a moment (0 to 1) and both gleams, held for a picture */
     show(a) {
       held = a;

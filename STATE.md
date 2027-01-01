@@ -37,7 +37,7 @@ Asked for by the owner. Times are from a headless browser with software drawing:
 
 ## Menu looks (1 January 2027)
 Settings, Menu look: Mixed (what everybody starts with), Record sleeve, Car stereo, and Living city, which is the look from before. Kept on the device. Mixed has the sleeve's menus and the stereo's speed on the road. One typeface per look. A bought gauge cluster stays as it is, casual mode never has any of it.
-Looked at as pictures: fourteen screens at 1280 x 720, the main ones at 390 x 844 and 844 x 390; `check.sh quick` passes. Shipped before the long checks, at the owner's word. Afterwards an eighth of `page/overlap.js` PART=menus in both menu looks and an eighth of PART=hud with the stereo on the road, at 1280 x 720 and 390 x 844: what it found is mended (money beside the sleeve's pause menu and the stereo's clipped Back button are meant). Not run yet: the rest of it, the other two sizes, keys and saves, dealer, quick, touch. The workshop, police garage, paint shop, meet and bar have not been looked at in the new looks.
+Looked at as pictures: fourteen screens at 1280 x 720, the main ones at 390 x 844 and 844 x 390; `check.sh quick` passes. Shipped before the long checks, at the owner's word. Afterwards an eighth of `page/overlap.js` PART=menus in both menu looks and an eighth of PART=hud with the stereo on the road, at 1280 x 720 and 390 x 844: what it found is mended (money beside the sleeve's pause menu and the stereo's clipped Back button are meant). Not run yet: the rest of it, the other two sizes, keys and saves, dealer, quick, touch. Joined with house mode's campaign and Your rise on the way to `main`: pause menu, house mode's floors and all seven pages of Your rise looked at in the sleeve and the stereo; the game starts. A style meant for every look must say `[data-look]`: some pages of Your rise said `city` and fell apart in the others. The workshop, police garage, paint shop, meet and bar have not been looked at in the new looks.
 
 ## Warning lamps, on-board gear, leaks and flat tyres (1 January 2027)
 The owner's order: damage should be easier to see and, with full damage on, easier to live with.
@@ -57,6 +57,18 @@ Asked for by the owner. The website notices when a newer build is online (js/upd
 
 ## No drift gauge any more (1 January 2027)
 At the owner's word the panel that came up while sliding (angle, target band, Lock, Front and Rear bars) is gone, with its switch under Touch controls on phones. Driving, drift points and what the mechanic reads from your driving (js/drift.js) are as they were.
+
+#### Your rise (成り上がり, tasks 60 to 65, 1 January 2027)
+The owner's words: "whats some more upgrades and progression things ... for different aspects", "just all 6 using subagents n ship em quick but high quality n fun", then "can't we just skip checks n ship". A button in the pause menu, seven cards. What each does is told in docs/reports/rise-*.md, in full.
+- **Driver skills** (60): driver points for everything, levels 1 to 40, five neon trees (Impact, Drift, Police, Street racer, Garage). Kintsugi stays the tree for taking damage and is one button away.
+- **Take over Tokyo** (61): twelve areas held by twelve crews; their hold falls by what you do there and by three short races, then the boss. Rent each night, raids with three nights to answer, a last race.
+- **Your crew** (62): 23 beaten rivals may join, four ride with you, six moves called with ' (right stick pressed, a button on phones), loyalty and a story each.
+- **Car mastery** (63): ten levels for every car and a last test of its own.
+- **Your garage** (64): a place in 3D under the railway in five steps, twenty things, your cars, a trophy wall.
+- **Your name** and **Another night** (65): four ways to be known, sixteen invitations, fame after Moonrise; the story again with everything kept and a copy of the save.
+- All effects work on the open road only, never in an event. An older save starts with what it has earned.
+- **Checked after joining**: the game starts, an older save loads and reads back, page/rise.js, tools/again.mjs (23,114 checks), tools/sync.mjs, tools/keymap.mjs, syntax of every file, three screens looked at on a laptop's size.
+- **Not checked after joining** (shipped first, at the owner's word): tools/check.sh, physics and casual against `main`, page/overlap.js, the phone screens, frame rate, sound, feel. Each report lists what its part had not checked. Likeliest faults: the boards of the crews on the road were never seen; the blocker of the crew was mended last and not run again; the last tests of Tengu, Shuten and Oni and some invitations may be too hard.
 
 #### House campaign and flow state (1 January 2027, shipped before it was checked)
 House mode is now a campaign: a club of six floors (B2 to the roof), three nights on each. A night is a set of 80 to 130 seconds in free roam: driving fills the dance floor, each floor likes something else, one to three stars. Rules: js/clubnights.js, on the road: js/gig.js.

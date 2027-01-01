@@ -152,8 +152,8 @@ export class Tools {
       cool = mine ? this.cool : (by.cool ||= {});
     if (!t || !this.legal || cool[name] > 0) return false;
     if (!this['do_' + name](t, by, mine)) return false;
-    cool[name] = t.cool;
-    if (mine) this.full[name] = t.cool;
+    cool[name] = t.cool * (mine ? 1 + this.camp.perk('tool') : 1);
+    if (mine) this.full[name] = cool[name];
     this.camp.police.wire.tell('tool', name, mine ? 'player' : this.camp.job?.patrol ? 'runner' : 'police'); // js/chase.js
     return true;
   }

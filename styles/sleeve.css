@@ -1013,3 +1013,13 @@ body.camp[data-menus='sleeve'] .cm [data-screen='livery'] input {
   font-family: DotGothic16;
   font-weight: 400;
 }
+
+/* ---- pages of Your rise that need more room than a card */
+@media (min-width: 621px) {
+  .cm[data-look='sleeve'] .cm-screen:is([data-screen='rep'], [data-screen='again'], [data-screen='crew']) > .cm-panel.cm-card {
+    width: min(96cqw, 1060px);
+  }
+}
+.cm[data-look='sleeve'] .cm-screen:is([data-screen='rep'], [data-screen='again'], [data-screen='crew']) > .cm-card::before {
+  content: none;
+}
