@@ -15,7 +15,7 @@ const ok = (v, what) => {
   out.push(`${v ? 'ok  ' : 'FAIL'} ${what}`);
   return v;
 };
-const CARS = { sodium: 'tsubame', neon: 'suisei', touge: 'raiden', wangan: 'raiden', moonrise: 'gekko' };
+const CARS = { sodium: 'tsubame', neon: 'suisei', touge: 'raiden', wangan: 'raiden', moonrise: 'gekko', oldtown: 'suisei', snowsea: 'raiden' };
 
 if (part === 'rate') {
   window.D_ = D;
@@ -23,7 +23,8 @@ if (part === 'rate') {
     { passDriver } = await import('./tools/passdriver.js'),
     { slider } = await import('./tools/slider.js'),
     pass = await import('./js/passroad.js'),
-    tower = await import('./js/garageroad.js');
+    tower = await import('./js/garageroad.js'),
+    { farOf } = await import('./js/places.js');
   eval(RACER);
   await new Promise(r => {
     const s = document.createElement('script');
@@ -61,9 +62,43 @@ if (part === 'rate') {
         }
       };
     },
+    // out on the big map, on an empty road (after tools/page/kurokami.js): 0.93 of the pace is the share of the tyres used
+    farDriver = (ev, b, pace) => {
+      const far = farOf(ev.di),
+        L = far.len,
+        dir = ev.dir || 1,
+        M = Math.ceil(L / 4) + 1,
+        want = new Float32Array(M),
+        skill = pace * 0.93,
+        clamp = (x, a, z) => Math.max(a, Math.min(z, x)),
+        wrap = a => a - Math.round(a / 6.2831853) * 6.2831853;
+      for (let i = 0; i < M; i++)
+        want[i] = Math.min(90, Math.sqrt((b.spec.grip * 9.81 * skill) / Math.max(1e-4, Math.abs(far.path.curve(Math.min(L, i * 4))) * 0.97)));
+      for (let q = 1; q < M; q++) {
+        const i = dir > 0 ? M - 1 - q : q;
+        want[i] = Math.min(want[i], Math.sqrt((want[i + dir] ?? 90) ** 2 + 2 * b.spec.brake * 9.81 * 0.62 * skill * 4));
+      }
+      C.read = () => {
+        const s = clamp(b.s + dir * (6 + b.speed * 0.36), 1, L - 1),
+          v = want[clamp(Math.round((b.s + dir * b.speed * 0.12) / 4), 0, M - 1)],
+          k = far.path.curve(clamp(s + dir * 10, 1, L - 1)),
+          p = far.path.pos(s, clamp(k * 170, -1, 1) * 0.6),
+          m = far.path.pos(b.s, b.lat),
+          e = wrap(Math.atan2(p.x - m.x, m.z - p.z) - far.path.at(b.s).a - b.psi);
+        return Object.assign(C.inp, {
+          steer: clamp(e * 2.4 - b.r * 0.06, -1, 1),
+          gas: b.speed < v ? clamp((v - b.speed) * 0.5, 0.2, 1) : 0,
+          brake: b.speed > v + 1 ? clamp((b.speed - v) * 0.4, 0.2, 1) : 0,
+          hand: 0,
+          nos: 0,
+        });
+      };
+      return () => {};
+    },
     drive = pace => {
       const ev = C.ev,
         b = C.body;
+      if (ev.far) return farDriver(ev, b, pace);
       if (ev.kind === 'ring') {
         C._rc = null;
         const prof = sp => profile(sp, g => C.curveG(g), C.loop, { skill: 0.95, wet: C.wet });
@@ -88,6 +123,7 @@ if (part === 'rate') {
       const ends = [0, 0, 0, 0, 0, 0],
         rows = [],
         sums = cup.rounds.map(() => []),
+        shares = cup.rounds.map(() => []),
         gaps = cup.rounds.map(() => []);
       const t0 = performance.now();
       for (let i = FROM; i < FROM + TRIES; i++) {
@@ -106,6 +142,7 @@ if (part === 'rate') {
           res = C.cup.out;
           if (!res) return `round ${n + 1} of ${id} never ended: ${C.time.toFixed(0)} s, ${C.gone | 0} of ${C.dist | 0} m, ${C.road} ${C.body.s | 0}`;
           C.result = null;
+          if (res.times && res.time) shares[n].push(res.time / (res.times.reduce((a, t) => a + t) / res.times.length));
           sums[n].push(res.place);
           gaps[n].push(
             res.times ? (res.time || 999) - Math.min(...res.times) : Math.round(C.gone - Math.max(...C.rivals.map(q => q.gone))),
@@ -117,6 +154,7 @@ if (part === 'rate') {
       out.push(
         `${id} ${car} driver ${k}: places at the end ${ends.join(' ')}  won ${ends[0]}, podium ${ends[0] + ends[1] + ends[2]} of ${TRIES}  ${rows.join(' ')}`,
         ...sums.map((p, n) => `   round ${n + 1} mean ${(p.reduce((a, b) => a + b) / p.length).toFixed(1)}  to the best rival ${gaps[n].map(g => +g.toFixed(1)).join(' ')}`),
+        `   the driver's time against the mean of the five: ${shares.map(p => p.map(x => x.toFixed(3)).join(' ') || '-').join(' | ')}`,
         `   ${((performance.now() - t0) / 1000).toFixed(0)} s, R pressed ${stuck} times`,
       );
     }
@@ -191,7 +229,7 @@ if (part === 'flow') {
   // ---------- the screen, and entering
   menu.open('hub');
   tap('cups');
-  ok(menu.screen === 'cups' && w.document.querySelectorAll('.cup-card').length === 5, 'Cups in the menu, five cards');
+  ok(menu.screen === 'cups' && w.document.querySelectorAll('.cup-card').length === 7, 'Cups in the menu, seven cards');
   ok(!!q('cup-sodium') && !!q('cup-touge') && !q('cup-wangan') && !q('cup-moonrise'), 'chapter 3: three are open');
   menu.close();
   c.select('raiden');
@@ -360,6 +398,45 @@ if (part === 'flow') {
   c.replace({ cars: { momo: {} }, current: 'momo' });
   camp.cup.replaced();
   ok(!camp.cup.on && camp.mode === 'roam' && !c.state.cup, 'another save in the middle of a round');
+
+  // ---------- the two cups on the big map: each round in its place, a reload in the middle, pay once, the shelf
+  const far = {};
+  for (const e of EVENTS) if (e.chapter < 5) far[e.id] = { medal: 'gold', best: 60 };
+  for (const [id, car, roads, pay] of [
+    ['oldtown', 'suisei', ['shibuya', 'chuo', 'asakusa'], [7500000, 4200000, 3200000]],
+    ['snowsea', 'raiden', ['shonan', 'kurokami', 'kurokami'], [12000000, 6800000, 4000000]],
+  ]) {
+    c.replace({ cash: 1e6, cars: { [car]: {} }, current: car, done: far });
+    camp.save();
+    await reload();
+    menu.open('cups');
+    tap('cup-' + id);
+    for (let i = 0; i < 3; i++) {
+      if (i) {
+        // from the menu after a fresh page: nothing of the place is built
+        await reload();
+        ok(c.state.cup?.done.length === i, `${id}: ${i} rounds after a reload`);
+        menu.open('cups');
+        tap('cup-next');
+      }
+      const ev = camp.ev;
+      ok(
+        camp.cup.on && ev.id === `cup-${id}-${i + 1}` && camp.road === roads[i] && Math.abs(camp.body.s - ev.s) < 20,
+        `${id} round ${i + 1}: ${ev?.name}, ${camp.road} at ${camp.body.s.toFixed(0)}`,
+      );
+      if (ev.far) ok(!!w.__drive.world?.[ev.di], `${id} round ${i + 1}: its place is built on the line`);
+      go();
+      ok(camp.mode === 'run' && c.state.cup.live === 1, 'on the road');
+      await finish(1);
+      ok(menu.screen === 'cupResult', 'the table');
+    }
+    ok(!c.state.cup && c.state.cups?.[id]?.join() === '1,1,1' && c.state.cash === 1e6 + pay[0], `${id} won, paid ${c.state.cash - 1e6}`);
+    tap('next');
+    await reload();
+    ok(c.state.cash === 1e6 + pay[0] && c.state.cups[id].join() === '1,1,1', 'and once only');
+  }
+  camp.E.shop('garage');
+  ok(camp.workshop.shelf?.children.length === 2, 'the shelf holds it');
   out.push(bad ? `FAILED ${bad}` : 'all of it right');
   return out.join('\n');
 }
