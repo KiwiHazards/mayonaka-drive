@@ -299,6 +299,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
         'force',
         'mechanic',
         'kintsugi',
+        'fans',
       ].includes(screen) &&
       act('chased')
     ) {
@@ -482,7 +483,16 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
   };
   let paintShop;
   const SCREENS = {
-    fans: () => fanScreen({ career, button, panel, sound, render, save: () => act('save') }),
+    fans: () =>
+      fanScreen({
+        ...{ career, button, sound, render, buy, payBar, attempt, wallet },
+        save: () => act('save'),
+        back: () => back(),
+        show: o => {
+          previewing = true;
+          act('house', o);
+        },
+      }),
     stamps: () => stampsScreen({ career, button, panel, sound, say, render, focusNext: k => (lastFocus = k), save: () => act('save') }),
     starter() {
       const id = (sel.starter ||= STARTERS[0]);
@@ -2697,6 +2707,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
         'legends',
         'dyno',
         'force',
+        'fans',
         'mechanic',
         'kintsugi',
         'towed',

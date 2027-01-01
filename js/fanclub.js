@@ -3,6 +3,7 @@
 // On the road and on the screen: fanclub-ui.js.
 import { plan } from './net.js';
 import { groupOf } from './carlist.js';
+import { gain } from './proto.js';
 
 // ---------------------------------------------------------------- the levels
 /** from: fans. spots: groups out on a night. size: the most people in one */
@@ -73,6 +74,35 @@ export function groupsOf(day, level, wanted = null) {
 }
 /** Fans for one group: by level, and twice for a slide */
 export const cheerPay = (level, how) => (10 + 10 * level) * (how === 'slide' ? 2 : 1);
+
+// ---------------------------------------------------------------- the token counter
+/** Prototype tokens a night, by level (0: no club yet) */
+export const LIMITS = [0, 0, 1, 2, 3, 5, 8, 12];
+const FIRST = 4_000_000;
+/** The nth token of a night (from 0): a quarter more than the one before */
+export const tokenPrice = n => Math.round((FIRST * 1.25 ** n) / 1e5) * 1e5;
+/** What the counter will do on a date. A clock put back gives nothing until the date has caught up */
+export function counter(state, day) {
+  const s = state.fanclub?.shop,
+    back = !!s && day < s.day,
+    bought = s?.day === day ? s.n : 0,
+    limit = LIMITS[levelOf(state.fans)];
+  return { limit, bought, back, left: back ? 0 : Math.max(0, limit - bought), price: tokenPrice(bought) };
+}
+/** One token for money. {ok, price} or {ok: false, why} */
+export function buyToken(state, day) {
+  const c = counter(state, day),
+    no = why => ({ ok: false, why });
+  if (!isDay(day)) return no('No date');
+  if (!c.limit) return no(`The counter opens at level ${ASKS}`);
+  if (c.back) return no('The clock has been put back. Come again later');
+  if (!c.left) return no('Sold out for tonight');
+  if (state.cash < c.price) return no('Not enough money');
+  state.cash -= c.price;
+  own(state).shop = { day, n: c.bought + 1 };
+  gain(state, 'bought');
+  return { ok: true, price: c.price };
+}
 
 // ---------------------------------------------------------------- the save
 /** state.fanclub is absent until there is something in it */
@@ -366,5 +396,7 @@ export function cleanFanclub(raw) {
   const d = raw.deal;
   if (d && Object.hasOwn(FIRM, d.id) && !paid.includes(d.id))
     out.deal = { id: d.id, ev: ids(d.ev, null, FIRM[d.id].need - 1).filter(x => x.length < 40) };
+  const c = raw.shop;
+  if (c && isDay(c.day) && int(c.n, 1, LIMITS.at(-1))) out.shop = { day: c.day, n: c.n };
   return Object.keys(out).length ? out : null;
 }

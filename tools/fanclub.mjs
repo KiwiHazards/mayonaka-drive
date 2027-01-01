@@ -183,6 +183,30 @@ for (const F of C.FIRMS) {
   ok(!C.sign(s, F.id) && C.worked(s, { ev: 'z', medal: 'gold', clean: true }) === null, 'and never again');
 }
 
+// ---------------------------------------------------------------- the token counter
+{
+  const proto = await import('../js/proto.js');
+  ok(C.LIMITS.slice(1).join() === '0,1,2,3,5,8,12', 'the limits by level');
+  ok([0, 1, 2, 3].map(C.tokenPrice).join() === '4000000,5000000,6300000,7800000', 'prices ' + [0, 1, 2, 3].map(C.tokenPrice));
+  ok(!C.buyToken({ fans: 4000, cash: 1e9, done: {} }, '2027-01-02').ok, 'shut under level two');
+  ok(!C.buyToken({ fans: 6000, cash: 3999999, done: {} }, '2027-01-02').ok, 'not enough money');
+  const c = new Career({ ...plain(), fans: 30000, cash: 1e9 }),
+    s = c.state,
+    had = proto.tokens(s);
+  let spent = 0;
+  for (let i = 0; i < 3; i++) {
+    const got = C.buyToken(s, '2027-01-02');
+    ok(got.ok && got.price === C.tokenPrice(i), 'bought ' + i);
+    spent += got.price || 0;
+  }
+  ok(!C.buyToken(s, '2027-01-02').ok && s.cash === 1e9 - spent && proto.tokens(s) === had + 3, 'three at level four, then sold out');
+  ok(!C.buyToken(s, '2027-01-01').ok && C.counter(s, '2026-12-01').left === 0, 'a clock put back gives nothing');
+  const again = new Career(json(s));
+  ok(proto.tokens(again.state) === had + 3 && !C.buyToken(again.state, '2027-01-02').ok, 'the same after a load');
+  ok(reads(again.toJSON()), 'reads');
+  ok(C.buyToken(again.state, '2027-01-03').ok && again.state.fanclub.shop.n === 1, 'the next night');
+}
+
 // ---------------------------------------------------------------- saves
 function plain() {
   return { cash: 5, fans: 0, cars: { tsubame: { parts: {} } }, current: 'tsubame', done: {} };

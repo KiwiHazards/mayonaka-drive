@@ -28,6 +28,7 @@ import { tuneKeeper } from './myths.js';
 import { createFindsWorld } from './finds-world.js';
 import { createStash } from './stash-world.js';
 import { createCats } from './cats-world.js';
+import { FanHouse } from './fanhouse.js';
 import { createFanclub } from './fanclub-ui.js';
 import { createLegend } from './legend-world.js';
 import { createHideouts } from './hideouts-world.js';
@@ -241,7 +242,8 @@ export class Campaign {
     this.battle = new Battles(this);
     this.meet = new Meet(this);
     this.workshop = new Workshop(this);
-    this.depot = new Depot(this); // the police garage
+    this.depot = new Depot(this);
+    this.live = new FanHouse(this); // the police garage
     this.ending = new Ending(this);
     this.body = new Body({
       power: 1e5,

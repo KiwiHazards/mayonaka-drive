@@ -3922,12 +3922,12 @@ export class Career {
   }
   /** What the next level to buy lacks besides money: null, or a reason in words */
   partLack(id, p) {
-    return this.ownedLevel(id, p) === TOP_LEVEL && this.tokens < 1 ? 'Needs a prototype token' : null;
+    return this.ownedLevel(id, p) === TOP_LEVEL && this.tokens < 1 ? 'Needs a prototype token. The fan club counter sells them' : null;
   }
   /** The engine swap of a car: what is in the way of buying it, money apart, or null */
   swapLack(id) {
     if (!this.state.done.final) return 'Win Moonrise first';
-    return this.tokens < 1 ? 'Needs a prototype token' : null;
+    return this.tokens < 1 ? 'Needs a prototype token. The fan club counter sells them' : null;
   }
   buySwap(id) {
     const x = proto.swapOf(id);
@@ -3942,7 +3942,7 @@ export class Career {
   }
   /** An extreme modification, for one of the three only: money and a prototype token */
   modLack() {
-    return this.tokens < 1 ? 'Needs a prototype token' : null;
+    return this.tokens < 1 ? 'Needs a prototype token. The fan club counter sells them' : null;
   }
   buyMod(id, p) {
     const m = myths.MYTH[id]?.mods[myths.MOD_IDS.indexOf(p)];

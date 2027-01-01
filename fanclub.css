@@ -59,22 +59,212 @@
 .cm .fc-record > * {
   margin: 0;
 }
-.cm .fc-cols {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
-  gap: 14px;
-  align-items: start;
+.cm .cm-screen[data-screen='fans'] {
+  pointer-events: none;
 }
-.cm .fc-cols > div {
+.cm .fh {
+  --ui-row: #271a40;
+  --ui-btn: #3b2459;
+  --ui-hover: #553380;
+  --ui-lit: #7a48ac;
+  --ui-dim: #c3b2dc;
+  --fh-back: rgb(18 9 32 / 0.9);
+  --fh-pink: #ff5a9a;
+  position: absolute;
+  inset: 0;
+  color: #f6ecff;
+}
+.cm .fh > * {
+  pointer-events: auto;
+}
+.cm .fh-head {
+  position: absolute;
+  inset: 0 0 auto;
+  min-height: 62px;
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 8px 74px 8px 16px;
+  background: linear-gradient(var(--fh-back) 60%, rgb(18 9 32 / 0.72));
+  border-bottom: 2px solid var(--fh-pink);
+  box-shadow: 0 0 18px #ff5a9a66;
+}
+.cm .fh-head h2 {
+  margin: 0;
+  font-size: 22px;
+  line-height: 1.1;
+  color: #ffd9a0;
+  text-shadow: 0 0 10px #ff5a9a;
+}
+.cm .fh-head h2 small {
+  display: block;
+  font-size: 13px;
+  color: #7fe6ff;
+  text-shadow: none;
+}
+.cm .fh-head .cm-wallet {
+  margin-left: auto;
+}
+.cm .fh-tabs {
+  display: flex;
+  gap: 6px;
+  margin-left: 12px;
+}
+.cm .fh-tabs button {
+  padding: 5px 14px;
+  background: var(--ui-btn);
+  color: inherit;
+}
+.cm .fh-tabs button[aria-pressed='true'] {
+  background: var(--fh-pink);
+  color: #22061a;
+  box-shadow: 0 0 12px #ff5a9a;
+}
+.cm .fh-sheet {
+  position: absolute;
+  left: 16px;
+  top: 78px;
+  width: min(372px, 42%);
+  max-height: calc(100% - 94px);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  background: var(--fh-back);
+  border: 2px solid #5b3a8c;
+  border-top: 3px solid var(--fh-pink);
+}
+.cm .fh-body {
   display: grid;
   gap: 8px;
+  align-content: start;
+  grid-auto-rows: max-content;
+  padding: 10px;
+  overflow: auto;
+  min-height: 0;
+}
+.cm .fh-body > * {
   min-width: 0;
 }
-.cm .fc-cols p,
-.cm .fc-cols h3,
-.cm .fc-cols h4 {
+.cm .fh-body p,
+.cm .fh-body h3,
+.cm .fh-body h4 {
   margin: 0;
 }
+.cm .fh-sheet footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 10px;
+  border-top: 2px solid var(--fh-pink);
+}
+.cm .fh-sheet footer .cm-ask {
+  flex: 1 0 100%;
+  margin: 0;
+}
+/* the token counter: brass and violet */
+.cm .fc-counter {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 2px solid #d8a84c;
+  background: linear-gradient(160deg, #3a1a5c, #1c1038 60%, #3a2410);
+  box-shadow:
+    inset 0 0 22px #a860ff55,
+    0 0 12px #d8a84c44;
+}
+.cm .fc-coins {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.cm .fc-coins b {
+  font-size: 40px;
+  line-height: 1;
+  font-weight: normal;
+  color: #e9ccff;
+  text-shadow: 0 0 14px #a860ff;
+}
+.cm .fc-coin {
+  display: inline-block;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #f4e0ff 0 22%, #a860ff 26% 52%, #6a28b8 56% 66%, #c898ff 70%);
+  box-shadow: 0 0 9px #a860ffaa;
+}
+.cm .fc-coins .fc-coin {
+  width: 40px;
+  height: 40px;
+}
+.cm .fc-coin.gone {
+  filter: grayscale(1) brightness(0.45);
+  box-shadow: none;
+}
+.cm .fc-pips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.cm .fc-tonight h4 {
+  display: flex;
+  gap: 10px;
+  font-weight: normal;
+  color: #ffd9a0;
+}
+.cm .fc-tonight .cm-primary {
+  justify-self: stretch;
+}
+@media (max-width: 700px) {
+  .cm .fh-head {
+    padding: 6px 64px 6px 8px;
+    gap: 6px 8px;
+  }
+  .cm .fh-head h2 small {
+    display: none;
+  }
+  .cm .fh-head h2 {
+    font-size: 17px;
+  }
+  .cm .fh-tabs {
+    order: 5;
+    flex: 1 0 100%;
+    margin: 0;
+    gap: 4px;
+  }
+  .cm .fh-tabs button {
+    flex: 1;
+    padding: 4px 2px;
+    font-size: 13px;
+  }
+  .cm .fh-sheet {
+    left: 6px;
+    right: 6px;
+    top: auto;
+    bottom: 6px;
+    width: auto;
+    max-height: 48%;
+  }
+}
+@media (max-height: 520px) {
+  .cm .fh-head {
+    min-height: 46px;
+    padding-block: 4px;
+    flex-wrap: nowrap;
+  }
+  .cm .fh-head h2 small {
+    display: none;
+  }
+  .cm .fh-sheet {
+    top: 58px;
+    left: 8px;
+    max-height: calc(100% - 66px);
+    font-size: 13px;
+  }
+}
+
 /* the membership card: a night sky, a neon edge */
 .cm .fc-card {
   position: relative;

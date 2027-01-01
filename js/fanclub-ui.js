@@ -5,10 +5,11 @@ import { ROAD, DOWN } from './net.js';
 import { figures, stood } from './crowd.js';
 import { perches } from './finds.js';
 import { aside } from './seasons.js';
-import { PAINTS } from './career.js';
+import { PAINTS } from './fleet.js';
 import { recordOf, groupOf } from './carlist.js';
 import * as rules from './rules.js';
 import { today } from './nightly.js';
+import { tokens } from './proto.js';
 import * as F from './fanclub.js';
 
 const mk = (tag, o = {}, ...kids) => {
@@ -531,101 +532,204 @@ export function fanRecords({ career, button, go }) {
   );
 }
 
-export function fanScreen({ career, button, panel, sound, render, save }) {
+const TABS = [
+  ['club', 'The club', 'クラブ'],
+  ['tokens', 'Tokens', 'コイン'],
+  ['request', 'Requests', 'お願い'],
+  ['sponsors', 'Sponsors', 'スポンサー'],
+];
+let view = 'club';
+
+/** The page lies over the live house (js/fanhouse.js): a bar along the top and one sheet. The rest is the room */
+export function fanScreen({ career, button, sound, render, save, buy, payBar, attempt, wallet, back, show }) {
   const s = career.state,
     n = F.levelOf(s.fans),
     L = F.LEVELS[n - 1],
     next = F.LEVELS[n],
     from = n ? L.from : 0;
-  const head = (t, j) => mk('h3', {}, t + ' ', jp(j));
-  const card = mk(
-    'div',
-    { className: 'fc-card' + (n >= F.GOLD ? ' fc-gold' : '') },
-    mk('p', { className: 'fc-no', textContent: n ? `Member level ${n}` : 'Not formed yet' }),
-    mk('h3', {}, mk('span', { textContent: n ? L.name : 'No fan club' }), jp(n ? L.jp : 'まだいない')),
-    mk('p', { className: 'fc-fans' }, mk('b', { textContent: num(s.fans) }), ' fans'),
+  show({ view });
+
+  const club = () => [
     mk(
       'div',
-      { className: 'fc-bar' },
-      mk('i', { style: `width:${next ? clamp((s.fans - from) / (next.from - from), 0, 1) * 100 : 100}%` }),
-    ),
-    mk('p', {
-      className: 'fc-next',
-      textContent: next
-        ? `${num(next.from - s.fans)} more for ${next.name}: ${next.brings}`
-        : 'There is nobody in town who does not know you.',
-    }),
-  );
-  const levels = mk(
-    'ol',
-    { className: 'fc-levels' },
-    ...F.LEVELS.map((l, i) =>
+      { className: 'fc-card' + (n >= F.GOLD ? ' fc-gold' : '') },
+      mk('p', { className: 'fc-no', textContent: n ? `Member level ${n}` : 'Not formed yet' }),
+      mk('h3', {}, mk('span', { textContent: n ? L.name : 'No fan club' }), jp(n ? L.jp : 'まだいない')),
+      mk('p', { className: 'fc-fans' }, mk('b', { textContent: num(s.fans) }), ' fans'),
       mk(
-        'li',
-        { className: i < n ? 'on' : '' },
-        mk('b', { textContent: String(i + 1) }),
-        mk('span', {}, mk('em', {}, l.name + ' ', jp(l.jp)), mk('small', { textContent: l.brings })),
-        mk('i', { textContent: num(l.from) }),
+        'div',
+        { className: 'fc-bar' },
+        mk('i', { style: `width:${next ? clamp((s.fans - from) / (next.from - from), 0, 1) * 100 : 100}%` }),
+      ),
+      mk('p', {
+        className: 'fc-next',
+        textContent: next
+          ? `${num(next.from - s.fans)} more for ${next.name}: ${next.brings}`
+          : 'There is nobody in town who does not know you.',
+      }),
+    ),
+    mk(
+      'ol',
+      { className: 'fc-levels' },
+      ...F.LEVELS.map((l, i) =>
+        mk(
+          'li',
+          { className: i < n ? 'on' : '' },
+          mk('b', { textContent: String(i + 1) }),
+          mk('span', {}, mk('em', {}, l.name + ' ', jp(l.jp)), mk('small', { textContent: l.brings })),
+          mk('i', { textContent: num(l.from) }),
+        ),
       ),
     ),
-  );
+  ];
 
-  const q = s.fanclub?.req,
-    pay = q && F.requestPay(q.c, n);
-  const request = mk(
+  const counter = () => {
+    const c = F.counter(s, today()),
+      why = !c.limit
+        ? `The counter opens at level ${F.ASKS}`
+        : c.back
+          ? 'The clock has been put back. Come again later'
+          : !c.left
+            ? 'Sold out for tonight'
+            : s.cash < c.price
+              ? 'Not enough money'
+              : null;
+    return [
+      mk(
+        'div',
+        { className: 'fc-counter' },
+        mk('p', { className: 'fc-no', textContent: 'Your prototype tokens' }),
+        mk('p', { className: 'fc-coins' }, mk('i', { className: 'fc-coin' }), mk('b', { textContent: num(tokens(s)) })),
+        mk('p', { textContent: 'They pay for class X parts and engine swaps.' }),
+      ),
+      mk(
+        'div',
+        { className: 'fc-box fc-tonight' },
+        mk('h4', {}, mk('span', { textContent: 'Tonight' }), jp('今夜の分')),
+        mk(
+          'p',
+          { className: 'fc-pips' },
+          ...Array.from({ length: c.limit }, (_, i) => mk('i', { className: 'fc-coin' + (i < c.bought ? ' gone' : '') })),
+        ),
+        mk('p', {
+          textContent: c.limit ? `${c.left} of ${c.limit} left. Each one costs more than the last.` : 'Nothing on the counter yet.',
+        }),
+        button(
+          why || `Buy one for ${yen(c.price)}`,
+          () => buy('Prototype token', c.price, () => attempt(F.buyToken(s, today()), 'A prototype token is yours'), { key: 'token' }),
+          { class: 'cm-primary', 'data-k': 'token', 'aria-disabled': why ? 'true' : null, why },
+        ),
+      ),
+      mk(
+        'ol',
+        { className: 'fc-levels fc-limits' },
+        ...F.LEVELS.map((l, i) =>
+          mk(
+            'li',
+            { className: i < n ? 'on' : '' },
+            mk('b', { textContent: String(i + 1) }),
+            mk('span', {}, mk('em', { textContent: l.name })),
+            mk('i', { textContent: `${F.LIMITS[i + 1]} a night` }),
+          ),
+        ),
+      ),
+    ];
+  };
+
+  const request = () => {
+    const q = s.fanclub?.req,
+      pay = q && F.requestPay(q.c, n);
+    return [
+      mk(
+        'div',
+        { className: 'fc-box fc-request' },
+        ...(n < F.ASKS
+          ? [mk('p', { textContent: `At level ${F.ASKS} fans start asking you for things.` })]
+          : q
+            ? [
+                mk('p', { className: 'fc-quote', textContent: `“${F.asks(q)}”` }),
+                mk('p', { textContent: F.needs(q) + '.' }),
+                F.progress(q) ? mk('p', { className: 'fc-got', textContent: F.progress(q) }) : null,
+                mk('p', {
+                  className: 'fc-pay',
+                  textContent: `${yen(rules.pay(pay.cash, career.payPct('road')))} and ${num(pay.fans)} fans`,
+                }),
+              ]
+            : [mk('p', { textContent: 'Nobody is asking just now. Drive a while and somebody will.' })]),
+      ),
+      mk('p', {
+        className: 'fc-wait',
+        textContent: `${num(s.fanclub?.done || 0)} requests met, ${num(s.fanclub?.met?.length || 0)} groups greeted tonight.`,
+      }),
+    ];
+  };
+
+  const sponsors = () => {
+    if (n < F.FIRMS_AT)
+      return [mk('div', { className: 'fc-box' }, mk('p', { textContent: `At level ${F.FIRMS_AT} firms come to you with deals.` }))];
+    const deal = F.signed(s);
+    return F.FIRMS.map(f => {
+      const on = deal?.id === f.id,
+        done = F.kept(s, f.id);
+      return mk(
+        'div',
+        { className: `fc-box fc-firm fc-${f.id}` + (on ? ' on' : '') + (done ? ' done' : '') },
+        mk('h4', {}, mk('span', { textContent: f.name }), jp(f.jp)),
+        mk('p', { className: 'fc-quote', textContent: `“${f.says}”` }),
+        mk('p', { textContent: f.goal + '.' }),
+        mk('p', { className: 'fc-pay', textContent: `${yen(f.cash)}, ${num(f.fans)} fans and their sticker` }),
+        done
+          ? mk('p', { className: 'fc-got', textContent: 'Done and paid.' })
+          : on
+            ? mk('p', { className: 'fc-got', textContent: `Signed. ${deal.ev.length} of ${f.need}` })
+            : deal
+              ? mk('p', { className: 'fc-wait', textContent: 'One deal at a time.' })
+              : button(
+                  'Take the deal',
+                  () => {
+                    if (!F.sign(s, f.id)) return sound('deny');
+                    sound('buy');
+                    save();
+                    render();
+                  },
+                  { class: 'cm-primary', 'data-k': 'sign-' + f.id },
+                ),
+      );
+    });
+  };
+
+  const bar = payBar();
+  return mk(
     'div',
-    { className: 'fc-box fc-request' },
-    ...(n < F.ASKS
-      ? [mk('p', { textContent: `At level ${F.ASKS} fans start asking you for things.` })]
-      : q
-        ? [
-            mk('p', { className: 'fc-quote', textContent: `“${F.asks(q)}”` }),
-            mk('p', { textContent: F.needs(q) + '.' }),
-            F.progress(q) ? mk('p', { className: 'fc-got', textContent: F.progress(q) }) : null,
-            mk('p', { className: 'fc-pay', textContent: `${yen(rules.pay(pay.cash, career.payPct('road')))} and ${num(pay.fans)} fans` }),
-          ]
-        : [mk('p', { textContent: 'Nobody is asking just now. Drive a while and somebody will.' })]),
-  );
-
-  const deal = F.signed(s);
-  const firms =
-    n < F.FIRMS_AT
-      ? [mk('div', { className: 'fc-box' }, mk('p', { textContent: `At level ${F.FIRMS_AT} firms come to you with deals.` }))]
-      : F.FIRMS.map(f => {
-          const on = deal?.id === f.id,
-            done = F.kept(s, f.id);
-          return mk(
-            'div',
-            { className: `fc-box fc-firm fc-${f.id}` + (on ? ' on' : '') + (done ? ' done' : '') },
-            mk('h4', {}, mk('span', { textContent: f.name }), jp(f.jp)),
-            mk('p', { className: 'fc-quote', textContent: `“${f.says}”` }),
-            mk('p', { textContent: f.goal + '.' }),
-            mk('p', { className: 'fc-pay', textContent: `${yen(f.cash)}, ${num(f.fans)} fans and their sticker` }),
-            done
-              ? mk('p', { className: 'fc-got', textContent: 'Done and paid.' })
-              : on
-                ? mk('p', { className: 'fc-got', textContent: `Signed. ${deal.ev.length} of ${f.need}` })
-                : deal
-                  ? mk('p', { className: 'fc-wait', textContent: 'One deal at a time.' })
-                  : button(
-                      'Take the deal',
-                      () => {
-                        if (!F.sign(s, f.id)) return sound('deny');
-                        sound('buy');
-                        save();
-                        render();
-                      },
-                      { class: 'cm-primary', 'data-k': 'sign-' + f.id },
-                    ),
-          );
-        });
-
-  return panel('wide fc', 'Fan club', 'ファンクラブ', [
+    { className: 'fh', role: 'dialog', ariaLabel: 'Fan club' },
     mk(
       'div',
-      { className: 'fc-cols' },
-      mk('div', {}, card, levels),
-      mk('div', {}, head('Request', 'お願い'), request, head('Sponsors', 'スポンサー'), ...firms),
+      { className: 'fh-head' },
+      button('Back', () => back(), { class: 'cm-back', 'data-k': 'back', 'aria-label': 'Back' }),
+      mk('h2', {}, 'Fan club', mk('small', { lang: 'ja', textContent: 'ファンクラブ' })),
+      mk(
+        'div',
+        { className: 'fh-tabs' },
+        ...TABS.map(([id, name, j]) =>
+          button(
+            name,
+            () => {
+              if (view === id) return;
+              view = id;
+              sound('ok');
+              render();
+            },
+            { 'data-k': 'tab-' + id, 'aria-pressed': String(view === id) },
+          ),
+        ),
+      ),
+      wallet(),
     ),
-  ]);
+    mk(
+      'div',
+      { className: 'fh-sheet fh-' + view },
+      mk('div', { className: 'fh-body cm-body' }, ...{ club, tokens: counter, request, sponsors }[view]()),
+      bar ? mk('footer', {}, ...bar) : null,
+    ),
+  );
 }
