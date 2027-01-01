@@ -1,7 +1,7 @@
 // node tools/harm.mjs : the damage of police cars and racers (js/harm.js) without the game. Where a blow goes, how many it takes, what the
 // damage does to the car, who is out and when, and that it never does more or less than it should over random blows. Exits with 1.
 import { readFileSync } from 'node:fs';
-import { live, BRINK, WORSE, bruise, sap, LEFT, PARTS, whole, health, settle, force, strike, wear, crush, cool, keep, SHRUG, SLAM, ONCE, SPIKES, STOUT,
+import { COOKED, live, BRINK, WORSE, bruise, sap, LEFT, PARTS, whole, health, settle, force, strike, wear, crush, cool, keep, SHRUG, SLAM, ONCE, SPIKES, STOUT,
   BOSS, LOCK } from '../js/harm.js';
 
 let bad = 0;
@@ -234,5 +234,78 @@ for (let n = 0; n < 3000; n++) {
 // ---- it draws no chance and knows nothing of the game
 const text = readFileSync(new URL('../js/harm.js', import.meta.url), 'utf8');
 ok(!/^import|Math\.random/m.test(text), 'no imports, no chance');
+// ---- suspension, driveline, tank and wiring, fire, and the seams of js/kintsugi.js (`kin`)
+{
+  const run = (hurt, n = {}, sec = 30, kin) => {
+      const h = Object.assign(whole(), hurt, { kin });
+      let hold = 0,
+        spark = 0,
+        dark = 0,
+        burnt = 0;
+      const m = sec * 60;
+      for (let i = 0; i < m; i++) {
+        live(h, 1 / 60, { v: 45, steer: 0, brake: 0, load: 1, side: 0, ...n });
+        ((hold += h.hold / m), (spark += h.spark / m), (dark += h.dark / m), (burnt = Math.max(burnt, h.fire)));
+      }
+      return { h, hold, spark, dark, burnt };
+    },
+    old = Object.assign(whole(), { damper: 1, shaft: 1, tank: 1, wires: 1 });
+  settle(old);
+  ok(health(old) === 1 && old.pull === 1 && old.hold === 1 && old.pace === 1 && old.lame === 0, 'the four new parts leave police and rivals alone');
+  ok(at(1, 0).wires > at(-1, 0).wires && at(-1, 0).tank > at(0, 1).tank && at(0, 1).damper > at(1, 0).damper, 'nose: wiring, tail: tank, side: suspension');
+  ok(run({ damper: 1 }).hold < 0.97, 'tired dampers cost grip');
+  ok(run({ shaft: 1 }).spark < 0.85 && run({ shaft: 1 }).h.jerk !== 0, 'a bent shaft eats power');
+  ok(run({ wires: 1 }).dark > 0.05 && run({ wires: 1 }).dark < 0.2, 'broken wiring cuts out now and then', run({ wires: 1 }).dark);
+  ok(run({ tank: 1 }, { side: 1 }).spark < 0.5 && run({ tank: 1 }).spark > 0.999 && run({ tank: 1 }).h.drip, 'a holed tank starves in corners and leaks');
+  const f = run({ tank: 0.7, engine: 0.6 }, {}, 60);
+  ok(f.burnt > 0.9 && f.h.fire === 0 && f.h.engine > 0.75 && f.h.engine <= COOKED && !f.h.out, 'a fire: once, it hurts, and it never ends the car', f.h.engine);
+  const g = Object.assign(whole(), { tank: 0.7, engine: 0.6 });
+  for (let i = 0; i < 420; i++) live(g, 1 / 60, { v: 40, steer: 0, brake: 0, load: i < 60 ? 1 : 0 });
+  ok(g.fire === 0 && g.blaze === 0, 'off the gas it goes out');
+  ok(run({ tank: 0.7 }).burnt === 0, 'no fire on a sound engine');
+  // each seam does something
+  const hit = (kin, v = 12, f = 1, r = 0, hurt = {}, how = 'last') => bruise(Object.assign(whole(), hurt, { kin }), v, f, r, how);
+  ok(hit({ skin: 1.5 }).engine < hit().engine && hit({ skin: 1.5 }, 5).front === 0, 'thick skin');
+  ok(hit({ deeper: 0.4 }, 12, 1, 0, { front: 1 }).engine < hit(null, 12, 1, 0, { front: 1 }).engine, 'crumple zones');
+  ok(hit({ side: 0.75 }, 12, 0, 1).right < hit(null, 12, 0, 1).right && hit({ side: 0.75 }).front === hit().front, 'side beams');
+  ok(hit({ most: 0.75 }, 60).engine < hit(null, 60).engine, 'strong bones');
+  const end = { engine: BRINK, frame: BRINK };
+  ok(hit(null, 60, 1, 0, end).out && !hit({ again: 1 }, 60, 1, 0, end).out && hit({ again: 1 }, 60, 1, 0, end).agains === 1, 'once more');
+  ok(hit({ again: 1 }, 60, 1, 0, { ...end, agains: 1 }).out, 'but only once');
+  ok(hit({ wind: 1 }, 20, 1, 0, { engine: 0.74 }).engine === 0.5, 'second wind');
+  const with_ = (hurt, kin, n, sec) => [run(hurt, n, sec), run(hurt, n, sec, kin)];
+  let [a, b] = with_({ wires: 1, engine: 0.9 }, { miss: 0.5 });
+  ok(b.spark > a.spark, 'spare spark');
+  [a, b] = with_({ engine: 0.55 }, { oil: true });
+  ok(a.h.engine > 0.6 && b.h.engine === 0.55, 'closed oil circuit');
+  [a, b] = with_({ engine: 0.9 }, { floor: 0.75 });
+  ok(a.h.pull < 0.6 && b.h.pull === 0.75, 'limp home');
+  [a, b] = with_({ steering: 1, fl: 0.9 }, { play: 0.5 }, { steer: 0.5 });
+  ok(Math.abs(b.h.off) < Math.abs(a.h.off) && Math.abs(b.h.slop) < Math.abs(a.h.slop), 'firm hands');
+  [a, b] = with_({ fl: 0.5 }, { seal: true });
+  ok(a.h.flat && a.h.fl > 0.5 && !b.h.flat, 'sealant');
+  [a, b] = with_({ brakes: 0.9 }, { fade: 0.5 }, { brake: 1, load: 0 }, 2);
+  ok(b.h.fade < a.h.fade, 'cold brakes');
+  [a, b] = with_({ frame: 0.9, damper: 0.9 }, { keel: 0.5 });
+  ok(b.hold > a.hold, 'level keel');
+  [a, b] = with_({ fl: 0.9 }, { rim: 0.35 });
+  ok(b.h.lame < a.h.lame / 2, 'on the rims');
+  [a, b] = with_({ tank: 0.7, engine: 0.6 }, { bottle: true });
+  ok(b.burnt > 0 && b.burnt < 0.3 && b.h.engine < a.h.engine, 'fire bottle');
+  [a, b] = with_({ front: 0.9, gearbox: 0.9 }, { tape: true, mend: true }, {}, 90);
+  ok(b.h.front === 0.5 && b.h.gearbox === 0.4 && a.h.gearbox === 0.9, 'tape, and mending as you go');
+  const boil = kin => {
+    const h = Object.assign(whole(), { cooler: 1, kin });
+    for (let i = 0; i < 900; i++) cool(h, 1 / 60, 1);
+    return h;
+  };
+  ok(boil({ heat: 0.5 }).heat < boil().heat && boil({ heat: 0.5 }).engine === 0 && boil().engine > 0, 'breathing room');
+  const all = { skin: 1.5, deeper: 0.4, side: 0.75, most: 0.75, again: 2, miss: 0.5, oil: true, heat: 0.5, floor: 0.75, anger: 1, play: 0.5, seal: true, fade: 0.5, keel: 0.5, rim: 0.35, bottle: true, tape: true, mend: true, wind: 2, gold: 1 },
+    s = run({}, { steer: 1, side: 1 }, 5).h,
+    k = run({}, { steer: 1, side: 1 }, 5, all).h;
+  delete s.kin;
+  delete k.kin;
+  ok(JSON.stringify(s) === JSON.stringify(k), 'a sound car drives the same with every seam filled');
+}
 console.log(bad ? `FAILED ${bad}` : 'harm: all right');
 process.exit(bad ? 1 : 0);

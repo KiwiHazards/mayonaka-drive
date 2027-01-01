@@ -932,10 +932,33 @@ export function createFx(scene) {
       big = st.roar || 1,
       f = c.popLen ? c.pop / c.popLen : 0,
       flick = 0.85 + 0.15 * Math.sin(T * 61 + e[12]);
+    const rave = st.rave > 0 && n > 0.03 ? st.rave : 0, // house mode: the flames go through the colours
+      hue = k => (0.5 + 0.5 * Math.cos(6.283 * (T * 0.9 + k))) ** 2;
     for (let i = 0; i < sp.exhausts.length; i++) {
       const x = sp.exhausts[i],
         p = world(e, x[0], x[1], x[2] + 0.02);
-      if (n > 0.03) {
+      if (rave) {
+        const L = (1.15 + 0.3 * Math.sin(T * 47 + i * 2)) * n * flick * big;
+        for (let j = 0; j < 2; j++) {
+          const h = i * 0.5 + j * 0.3,
+            q = L * (1 - j * 0.45);
+          addGlow(
+            p[0],
+            p[1],
+            p[2],
+            1,
+            bx * q,
+            by * q,
+            bz * q,
+            0.15 * n * (0.6 + 0.4 * big),
+            1.5 * hue(h),
+            1.5 * hue(h + 0.33),
+            1.5 * hue(h + 0.67),
+            i * 0.37 + j,
+          );
+        }
+        addGlow(p[0] + bx * 0.12, p[1], p[2] + bz * 0.12, 0, 0, 0, 0, 0.5, 0.7 * hue(i), 0.7 * hue(i + 0.33), 0.7 * hue(i + 0.67), 0);
+      } else if (n > 0.03) {
         const L = (0.95 + 0.25 * Math.sin(T * 47 + i * 2)) * n * flick * big;
         addGlow(p[0], p[1], p[2], 1, bx * L, by * L, bz * L, 0.13 * n * (0.6 + 0.4 * big), 0.3, 0.25, 2.6 * n, i * 0.37);
         addGlow(p[0] + bx * 0.12, p[1], p[2] + bz * 0.12, 0, 0, 0, 0, 0.42, 0.28 * n, 0.12 * n, 0.85 * n, 0);
@@ -957,9 +980,9 @@ export function createFx(scene) {
         rise * 3.6,
         bz * 3.6,
         1.9,
-        (n > 0.03 ? 0.2 : 0.75) * k,
-        (n > 0.03 ? 0.09 : 0.28) * k,
-        (n > 0.03 ? 0.7 : 0.05) * k,
+        (rave ? 0.8 * hue(0) : n > 0.03 ? 0.2 : 0.75) * k,
+        (rave ? 0.6 * hue(0.33) : n > 0.03 ? 0.09 : 0.28) * k,
+        (rave ? 0.9 * hue(0.67) : n > 0.03 ? 0.7 : 0.05) * k,
         0,
       );
       if (n > 0.03)
@@ -972,9 +995,9 @@ export function createFx(scene) {
           rise * 1.2,
           bz * 1.2,
           1.1,
-          0.5 * k,
-          0.08 * k,
-          0.42 * k,
+          (rave ? 0.5 * hue(0.3) : 0.5) * k,
+          (rave ? 0.4 * hue(0.63) : 0.08) * k,
+          (rave ? 0.6 * hue(0.97) : 0.42) * k,
           0,
         );
     }

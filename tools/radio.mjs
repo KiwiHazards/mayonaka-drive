@@ -3,6 +3,7 @@
 // the panel promises, and broken settings are dropped.
 import Music from '../js/music.js';
 import { TUNES } from '../js/tunes.js';
+import { CLUB } from '../js/clubtunes.js';
 import { STATIONS, FAV, KEY, CASUAL_RADIO, clean, createRadio, songSteps, BAND } from '../js/radio.js';
 
 let bad = 0;
@@ -14,7 +15,8 @@ const T = Music.TRACKS,
   titles = T.map(t => t.title);
 
 // ---------- stations ----------
-ok(STATIONS.length >= 5 && STATIONS.length <= 6, `${STATIONS.length} stations`);
+ok(STATIONS.filter(s => !s.club).length >= 5 && STATIONS.length <= 8, `${STATIONS.length} stations`);
+ok(STATIONS.every(s => s.songs.every(x => (T.find(t => t.title === x)?.mode === 'house') === !!s.club)), 'house is played on the house stations and nowhere else');
 for (const s of STATIONS) ok(s.songs.length >= 3 && s.songs.every(x => titles.includes(x)), `${s.name}: ${s.songs.length} songs, all there`);
 ok(
   titles.every(t => STATIONS.filter(s => s.songs.includes(t)).length === 1),
@@ -31,14 +33,15 @@ ok(T.slice(6).every(t => t.extra) && T.slice(0, 6).every(t => !t.extra), 'new tu
 // ---------- the new tunes, bar by bar ----------
 const QUAL = { maj9: [0, 4, 7, 11, 14], m9: [0, 3, 7, 10, 14], 13: [0, 4, 7, 10, 14, 21], '7s9': [0, 4, 7, 10, 15], m7b5: [0, 3, 6, 10], '7b9': [0, 4, 7, 10, 13], m7: [0, 3, 7, 10] };
 const SCALE = { maj9: [0, 2, 4, 6, 7, 9, 11], m9: [0, 2, 3, 5, 7, 9, 10], m7: [0, 2, 3, 5, 7, 8, 10], 13: [0, 2, 4, 5, 7, 9, 10], '7b9': [0, 1, 4, 5, 7, 8, 10], '7s9': [0, 3, 4, 6, 7, 8, 10], m7b5: [0, 1, 3, 5, 6, 8, 10] };
-const RANGE = { sax: [55, 89], horn: [55, 86], vibes: [60, 96], synth: [55, 93], keys: [55, 86] };
+const RANGE = { sax: [55, 89], horn: [55, 86], vibes: [60, 96], synth: [55, 93], keys: [55, 86], bell: [57, 89], organ: [55, 89], piano: [55, 89] };
 const PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 const midi = s => {
   const m = /^([A-G])([#b]?)(\d)$/.exec(s);
   return PC[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0) + 12 * (+m[3] + 1);
 };
 // the text as written, since music.js turns it into notes and quietly takes what does not add up
-const src = (await import('fs')).readFileSync(new URL('../js/tunes.js', import.meta.url), 'utf8');
+const fs = await import('fs'),
+  src = ['tunes', 'clubtunes'].map(f => fs.readFileSync(new URL(`../js/${f}.js`, import.meta.url), 'utf8')).join('\n');
 const written = [...src.matchAll(/'((?:(?:-|[A-G][#b]?\d)\.\d+)(?: (?:-|[A-G][#b]?\d)\.\d+)*)'/g)].map(m => m[1]);
 ok(written.length > 150, `${written.length} bars of melody written`);
 ok(
@@ -46,7 +49,7 @@ ok(
   'every bar is sixteen sixteenths long',
 );
 ok(TUNES.length >= 9, `${TUNES.length} new tunes`);
-for (const tr of TUNES) {
+for (const tr of [...TUNES, ...CLUB]) {
   const lead = tr.mode === 'menu' ? 'vibes' : tr.mode === 'race' ? 'synth' : tr.lead,
     range = RANGE[lead];
   let out = 0,
@@ -57,7 +60,7 @@ for (const tr of TUNES) {
   for (const [name, sec] of Object.entries(tr.S)) {
     shape &&= sec.c.length === 8 && sec.c.every(c => c.length === 2 && c.every(x => QUAL[x.q]));
     if (!sec.m) {
-      shape &&= name === 'S';
+      shape &&= tr.mode === 'house' ? 'IA'.includes(name) : name === 'S';
       continue;
     }
     shape &&= sec.m.length === 8;
