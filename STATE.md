@@ -2,6 +2,14 @@
 
 Last updated 1 January 2027.
 
+## Standing rule: merge straight into `main`
+The owner's word, 1 January 2027: "yes for all things in this project just merge em straight away". It holds for every agent and session.
+- Finished work goes into `main` at once. Do not ask first and do not leave it on a branch.
+- Ship first, long checks after (the owner, the same day: "can't we just skip checks n ship"). Before the push only what takes seconds: `node tools/preload.mjs` and a syntax check of the files you changed, because one typo stops the whole website from loading. The browser tests run after the push and do not hold it up. If one finds a fault, mend it and push again, and tell the owner.
+- This file says what is new, and what had not been checked yet when it went out. Half-done work stays on its branch.
+- Before that: `git fetch origin main`, merge it into your branch, settle conflicts so that both sides' work stays. Then `git push origin HEAD:main`. Never force-push `main`. If somebody was quicker, fetch and merge again.
+- `main` is the live website, a minute or two after the push. Every push shows players "Update available", so push whole pieces of work, not every small commit.
+
 Repository: https://github.com/KiwiHazards/mayonaka-drive (public), default branch `main`.
 
 ## Live
@@ -13,6 +21,46 @@ Two artifacts are called "Mayonaka drive: Tokyo", one in each of the owner's acc
 - https://claude.ai/artifact/GJPEsApWwxb2zoU4AJbgwU (slug `7be66de6-1979-4d86-8b72-dff940cf1113`, private to its owner). Version `1798675132-eb6f`, updated on 30 December 2026 at the owner's word: the game at commit b60dc47 (Asakusa), the same as `main` and the website. Earlier that day it held version `1798608025-c087` (commit c912f19), and before that `1798577692-d073` (commit e20f47f). Before that it held version `1798571240-891f`, level with the website. To update it: `git diff --name-status <commit it holds> HEAD -- index.html '*.css' js styles thumb.png vendor`, send what changed with `publish_files` in patch mode and name deleted files in `remove`.
 - https://claude.ai/artifact/WRfDi1CqaMZNJMfxJpdX91 (public). Version `1798133426-84b4`: the game at commit 565ea0f, the YY and ZZ cars included. Not updated since: the sessions of 29 December could not reach it.
 Newest part: lessons and How to play, a clean screen while driving, the race map, reversing, hitboxes and walls. Drifting is new too: the handbrake turns the car for as long as it is held (90s and 180s), slides hold at 25 to 50 degrees and swing over, all in `swing` and `loosen` in js/drive.js, checked by `tools/slides.mjs`. While no slide is on, the physics are bit for bit what they were. Its feel has not been judged by hand. Before that: start-up screens (HZRDS Studios, Chameleon Camps, autosave notice, start screen), save account, autosave icon, FPS counter. Start-up smoothness and its sounds have not been judged on real hardware.
+
+## Speed fixes and a tidy-up (1 January 2027)
+Asked for by the owner. Times are from a headless browser with software drawing: trust the direction, not the figures.
+- The shaders for headlamp shadows downtown and on the pass are made while loading (`buildCampaign` in js/main.js). First entry: 690 and 773 ms before, under 100 now, no new shader.
+- Making room for the slip roads passes over what is far from them (`reachOf` in js/districts/ramps.js): 5.9 s before, 3.7 now. The index lists came out identical.
+- Positions are worked out once a frame, not once per view (js/render.js): about 1.1 ms a frame before, 0.3 now.
+- About 150 unused variables, imports and small functions, two placeholder files and two dead blocks of styles are gone. The small radio now hides while a car is chosen in traffic (a wrong name in jumpin.css).
+- Checked before it went out: the game starts, all city roads, every place of the big map and all 22 cars are built without an error. The pictures (19 stills, 0 pixels differ) were compared before the tidy-up. Not yet run: the browser tests and the long Node tests.
+- Mended on the way: opening the repair kit in Tune stopped with an error (`touch` was not defined in js/menu.js).
+- Still to do: materials shared by single and repeated objects make three.js look up shaders about 50 times a frame in a race. Giving the repeated ones a copy takes that to 0, but custom paint, wear and damage change those materials, so compare pictures.
+
+## Warning lamps, on-board gear, leaks and flat tyres (1 January 2027)
+The owner's order: damage should be easier to see and, with full damage on, easier to live with.
+- **Warning lamps** (js/warnlamps.js) at the right edge: thirteen symbols, amber when hurt, red when nearly gone, pulsing while it is acting up. The same symbols stand beside the parts at the mechanic and in Tune. Settings, Damage display switches them off.
+- **On-board gear** in Tune under the tougher parts, two levels each: repair kit, brake ducts, reserve tanks, backup computer, tyre inflator, chassis control, fuel cut-off. All of it weighs 53 kg; the class stays. The repair kit (key `;`, D-pad right, or its button) brings the worst working part down to 30% in 2.5 s while you drive, once or twice per event, chase or visit to the garage.
+- **On the road** (js/spills.js, js/dents.js): a hurt engine drips oil from 50%, a holed radiator coolant and a holed tank fuel from 30%. Streaks while driving, a puddle where the car stands, a splash at the blow. Tyres sag and bulge from 30%, burst at 80%. Rivals and police too. Nobody slips on any of it.
+
+Checked: physics identical with a sound car; each gear level against the one below; lamps and button at four screen sizes with everything else on the HUD. Not judged by a person: how the numbers feel, the burst's sound, frame rate.
+
+## "Update available" (1 January 2027)
+Asked for by the owner. The website notices when a newer build is online (js/update.js) and says "Update available. Reload to see changes": a button on the start screen and in the pause menu, and one message on the road. Not in the pause menu while an event, battle, stake, chase or borrowed car would be lost. The campaign is saved first.
+- GitHub Pages stamps all files anew with each release, so the page's own `Last-Modified` is enough: no version number to keep. A push that changes only notes shows it too.
+- It asks 4 s after loading, every 5 minutes, and when the page is looked at again. Only the headers of index.html, from the game's own address.
+- Browsers keep the files for ten minutes, so the button first fetches every file anew, then loads the page. Without a connection it says so and nothing changes.
+- Never in the artifact, in `?dev` or on a local server (`?updates` switches it on there). Checked with `tools/update.mjs`.
+- Who has the page open from before this release sees nothing until they have loaded it once by hand.
+
+## No drift gauge any more (1 January 2027)
+At the owner's word the panel that came up while sliding (angle, target band, Lock, Front and Rear bars) is gone, with its switch under Touch controls on phones. Driving, drift points and what the mechanic reads from your driving (js/drift.js) are as they were.
+
+#### House campaign and flow state (1 January 2027, shipped before it was checked)
+House mode is now a campaign: a club of six floors (B2 to the roof), three nights on each. A night is a set of 80 to 130 seconds in free roam: driving fills the dance floor, each floor likes something else, one to three stars. Rules: js/clubnights.js, on the road: js/gig.js.
+- **To win:** 18 records (24 with the six that come with the door), four more stations (Alley Two-Step 79.1, Mirrorball FM 81.2, Slow Tide 83.5, Platform Zero 85.8), 13 colours, 7 light shows for nitro, with a soft light on the road that matches.
+- **One key** (`[`, or Colours on the deck): a tap for the next colour, held for the next light show.
+- **Menu:** the building with its floors, the crate of records, the lights, how a night ended, a sign in the pause menu.
+- **Flow state** (`]`, D-pad left on a gamepad, a touch on the meter): chain moves fill it, then an automatic driver for 12 to 18 seconds with nitro that does not run out. It does no damage to your car.
+
+Seen: the menu at 1280 x 720, colours and shows downtown in stills. `tools/radio.mjs` and `tools/club.mjs` passed before the merge. Songs -14.5 to -17.2 dB, no clipping.
+**Known:** flow state still hits something about once in two or three goes on the ring and bay (9 in 22), some of them hard and head-on; the hand-over can take 6.7 s.
+**Not checked:** the whole put together in the game; flashing of the new shows and of flow (Ripples first); a night played to its end, and its targets; menu, meter and colour chip on a phone; far roads and the pass in flow state; `tools/physics.mjs`, `tools/band.mjs` (its `NAMES` need `sub vox saw strings whistle hiss filt space`), `tools/page/club.js PART=screen` (old button names). Nobody has listened to the songs.
 
 ## House mode (1 January 2027)
 Opens with medals in ten different events (`NEED` in js/club.js); a save that has them already is told once in free roam. Settings, House mode. Off until somebody wants it. It brings:
@@ -1127,8 +1175,6 @@ Not checked by a person:
 - Whether the pay (¥6,850,000 for everything) sits well with the economy, and whether any stamp feels too hard.
 - Sound (the payment uses the existing bank and buy sounds).
 
-
-
 ## Lucky cats (task 50: js/cats.js, js/cats-world.js)
 Thirty beckoning cats (招き猫) stand about the city: six on each ring district, eight downtown, four on the pass. In free roam
 (`camp.idle`), come within 2.5 m of one at under 40 km/h: it hops, two soft bells ring, and one line says
@@ -1159,8 +1205,6 @@ Not checked by a person:
   is what leads there.
 - A player's car wider or longer than the Tsubame was not driven to the cats (the Node test uses the narrowest car's width).
 - The automatic driver touches a wall lightly on the way to two cats (office, shrine).
-
-
 
 ## Test drive, dyno, selling (task 52)
 - Test drive: at Harbour Motors, "Test drive" beside "Buy" for any car you do not own. Ninety seconds in it, stock, with traffic, outside the shop. The clock is under the speed (over it on a desk); Enter, the button or the pause menu brings it back early. Nothing counts and a crash costs nothing. Back at the dealer, on that car, the salesman says one line about how you drove.
@@ -1551,8 +1595,6 @@ Not checked by a person:
 
 Not done: no line in How to play (it is for the owner alone, and players who never open it see no change).
 
-
-
 Not checked by a person:
 - How it feels: whether a shove is easy enough on keys, touch, tilt and a pad, and whether 3.5 s and the slow shot are right.
   The automatic driver is not a person. A player who steers hard into a rival by accident can take him down.
@@ -1903,7 +1945,7 @@ There is no cloud copy of saves there: they stay on the device, and the home scr
 
 ## On a phone
 js/phone.js: a quick double tap or two thumbs never zoom the page, and the screen stays on while driving. A tap on the minimap makes it large, the next opens the full map (K still goes near, wide, off). In the campaign a thumb can slide from button to button, and from the gas on to drift or nitro with the gas still held; held buttons light up. The saving icon stands beside the menu button, controls on the map and at the mechanic are 44 px. Checked with `tools/touch.mjs` upright and on its side, casual 0.0. Not checked on a real iPhone.
-Settings, Touch controls (js/thumbs.js, phones only, campaign only, kept in localStorage `mayonaka.touch`, all off at first): automatic gas (braked to a stop in free roam the car waits for a tap on the gas), steering by tilting, button size, see-through, left hand, drift gauge (hidden on phones unless switched on here). Tilt was checked with made-up readings only (`tools/thumbs.mjs`, `tools/page/tilt.js`): feel, an iPhone's permission window and whether the artifact may read the sensor are open. When it may not, the option says so and stays off.
+Settings, Touch controls (js/thumbs.js, phones only, campaign only, kept in localStorage `mayonaka.touch`, all off at first): automatic gas (braked to a stop in free roam the car waits for a tap on the gas), steering by tilting, button size, see-through, left hand. Tilt was checked with made-up readings only (`tools/thumbs.mjs`, `tools/page/tilt.js`): feel, an iPhone's permission window and whether the artifact may read the sensor are open. When it may not, the option says so and stays off.
 Skill points and messages on a phone are plain bright text at the right under the speed, never in the middle (end of campaign.css); inside menus messages are as before.
 Loading: index.html lists every module (`tools/preload.mjs write` after adding a file), about 13% sooner on a simulated 120 ms connection. The website keeps a copy for playing offline (sw.js, network first); menu styles never opened online are missing there.
 
@@ -2071,7 +2113,7 @@ Billboards flashed because their pictures lay 2 cm over their backing, finer tha
 1. All source reformatted with Prettier. No behaviour change: see Checks.
 2. Plug-in points for the next features. The "Coming soon" setup screen is gone: the drift tuner is behind it now.
    - campaign.js: `this.log = new DriftLog()`, stepped every physics step, `take()` feeds skill feats, `hud()` returns `slide`; inputs `clutch` (F, gamepad X) and `fine` (Z) feed the clutch kick and fine control
-   - menu.js: `createTuner(kit)` for the setup screen, `createSlideGauge` in the HUD
+   - menu.js: `createTuner(kit)` for the setup screen
 
 3. The tasks below, merged from `claude/modest-cannon-52gq4z`.
 

@@ -1,5 +1,6 @@
 // Driving effects: tyre smoke, skid marks, long-exposure tail lights, exhaust fire, sparks, dust and event markers.
-// Six draw calls in all. Particles are written once when born and then move on the GPU.
+// Seven draw calls in all. Particles are written once when born and then move on the GPU.
+import { createSpills } from './spills.js';
 import { THREE, U, GLSL, Atlas, lin, clamp } from './kit.js';
 
 const PUFFS = 720,
@@ -433,6 +434,7 @@ export function createFx(scene) {
     skidData[o + 4] = a;
     skidData[o + 5] = v;
   };
+  const spills = createSpills({ low, uT, look: { ...premult, ...offset } }); // oil, coolant, fuel
   // wheel trail state: [on, ax, az, lx, lz, rx, rz, a, seg, hasEdge]
   function skid(w, x, z, amt) {
     if (amt <= 0) {
@@ -807,7 +809,7 @@ export function createFx(scene) {
     marksDirty = false;
   }
 
-  scene.add(skids, marks.mesh, smoke.mesh, ribbons, glow.mesh, bits.mesh);
+  scene.add(spills.mesh, skids, marks.mesh, smoke.mesh, ribbons, glow.mesh, bits.mesh);
 
   // ---------- per car ----------
   const cars = new Map(),
@@ -1226,6 +1228,7 @@ export function createFx(scene) {
     if (bitLive) stepBits(dt || 0);
     smoke.mesh.visible = puffEnd > T;
     skids.visible = skidEnd > T;
+    spills.step();
     if (marksDirty) writeMarks();
     for (let i = nTail; i < CARN; i++) uTailC.value[i].set(0, 0, 0);
     nTail = 0;
@@ -1319,6 +1322,24 @@ export function createFx(scene) {
         oil ? 7 : 1,
       );
     },
+    spills,
+    /** A tyre gives up: strips of rubber, and dust */
+    burst(p, vx, vz) {
+      const r = Math.random;
+      for (let i = 0; i < 12; i++)
+        bit(
+          p.x,
+          p.y + 0.1,
+          p.z,
+          vx * (0.5 + r() * 0.5) + r() * 5 - 2.5,
+          1 + r() * 3.5,
+          vz * (0.5 + r() * 0.5) + r() * 5 - 2.5,
+          0.9 + r() * 0.9,
+          1,
+        );
+      for (let i = 0; i < 3; i++) puff(p.x, p.y, p.z, vx * 0.5 + r() * 2 - 1, 0.5, vz * 0.5 + r() * 2 - 1, 0.7, 0.2, 1, 0.5, 2);
+      stepBits(0);
+    },
     /** A few sparks from a rim on the road. No flash: it goes on for as long as the car rolls */
     grind(p, vx, vz) {
       const r = Math.random,
@@ -1400,9 +1421,6 @@ export function createFx(scene) {
       }
       if (marksDirty) writeMarks();
     },
-    removeMarker(id) {
-      if (markers.delete(id)) writeMarks();
-    },
     clearMarkers() {
       markers.clear();
       writeMarks();
@@ -1431,11 +1449,13 @@ export function createFx(scene) {
       for (let i = 0; i < skidData.length; i += 6) if (skidData[i] || skidData[i + 2]) go(skidData, i);
       skidBuf.clearUpdateRanges();
       skidBuf.needsUpdate = true;
+      spills.shift(go);
       cars.clear();
       bs.fill(0);
       bitLive = 0;
     },
     reset() {
+      spills.reset();
       cars.clear();
       markers.clear();
       writeMarks();

@@ -4,12 +4,12 @@
 import { THREE, U, GLSL, clamp, rng } from '../kit.js';
 import { Sheet } from '../mason.js';
 import { TUN } from '../road.js';
-import { path, half, nearest, TUBES, PLACE, HIGH, LAKE, ZERO } from '../tama.js';
+import { path, half, nearest, TUBES, PLACE, LAKE, ZERO } from '../tama.js';
 import { WAYIN } from '../kurokami.js';
 import { LEAD } from '../turnoff.js';
 import { paintPlants, plantGeometry } from './passland.js';
 
-const { abs, min, max, exp, hypot, floor, sin, cos, round } = Math,
+const { abs, min, max, exp, hypot, floor, sin, cos } = Math,
   L = path.len,
   step = (a, b, x) => {
     const t = clamp((x - a) / (b - a), 0, 1);

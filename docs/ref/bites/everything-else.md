@@ -53,4 +53,5 @@
 - Use the forecourt's walls through `camp.fuel.near()`, as `camp.hideouts.near()`; both are asked in `drive` and in `shoved`.
 - Something new that lends the player a car must not use fuel: look at `usable()`, asked in `step` of js/fuel-world.js.
 - After a change to power or weight in a car's `stats` run `tools/fuel.mjs`: a tank must last 16 to 48 minutes there.
-- A placeholder cars file (cars-stub.js) and districts/stub.js document the interfaces; 2d-prototype/ is the first version, kept for reference.
+- 2d-prototype/ is the first version, kept for reference.
+- `Pipeline.render` works out where everything stands once a frame and switches three.js's own sum off for the views after it: something moved between two views of one frame must call `updateMatrixWorld` itself.

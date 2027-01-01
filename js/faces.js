@@ -1,8 +1,7 @@
 // The story's pictures, painted by code at one dot per pixel: five portraits, the inside of the bar, and the umbrella crest.
 import { canvas } from './pixels.js';
 
-const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)),
-  clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)),
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)),
   { abs, hypot, sqrt } = Math,
   BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5],
   dither = (x, y) => (BAYER[(y & 3) * 4 + (x & 3)] + 0.5) / 16 - 0.5;

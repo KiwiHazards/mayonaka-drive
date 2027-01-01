@@ -1,5 +1,6 @@
 // Start-up: two studio logos, the autosave notice, then the start screen, which opens straight into the campaign.
 // It runs while main.js builds the city, so everything that moves is a CSS transform or fade (style: intro.css).
+import { update } from './update.js';
 import { gameName, hazardName, hazardSign, smallName, campsName, chameleon, saveCard } from './pixels.js';
 
 const root = document.getElementById('intro'),
@@ -125,6 +126,14 @@ kanji.lang = 'ja';
 const press = text('p', 'in-press', 'Loading'),
   line = text('p', 'in-who', ''),
   fill = el('in-load', el(''));
+// a newer build is online (js/update.js): a button of its own, which does not start the game
+const fresh = Object.assign(text('button', 'in-update', ''), { type: 'button', hidden: true, onclick: () => update.load() });
+fresh.addEventListener('pointerdown', e => e.stopPropagation());
+const news = () => {
+  fresh.hidden = !update.found;
+  fresh.textContent = update.words;
+};
+addEventListener('update-news', news);
 /** What main.js is at: a word, how far (0 to 1), and the line under the name */
 export const status = { word: 'Loading', p: 0, line: () => '' };
 const SCENES = [
@@ -165,6 +174,7 @@ const SCENES = [
       el('in-logo', kanji, pic(gameName(), 'in-name', 2.6), el('in-line'), line),
       press,
       fill,
+      fresh,
     ],
   },
 ];

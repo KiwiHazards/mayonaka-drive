@@ -4,7 +4,7 @@
 //   Walls: Campaign.drive asks `near`. The camera gets the room by path.extra. Lights: `lamps`, asked by main.js.
 //   In town a station takes the room of some houses. That is cut before the slip roads cut theirs and given back after them.
 import { THREE, clamp } from './kit.js';
-import { ROAD, DOWN, plan, route } from './net.js';
+import { ROAD, DOWN, route } from './net.js';
 import { farOf } from './places.js';
 import { carve, carving } from './districts/ramps.js';
 import { aside } from './seasons.js';
@@ -12,7 +12,7 @@ import { courts } from './finds.js';
 import * as F from './fuel.js';
 import * as L from './fuel-look.js';
 
-const { abs, max, min, hypot, sin, cos, atan2, sign, PI, floor, round } = Math,
+const { abs, max, min, hypot, sin, cos, atan2, PI, floor, round } = Math,
   SEEN = 620, // metres: further off a station is not drawn
   NEAR = 150, // its people are only there from here
   PACE = 1.9; // metres a second, on foot
@@ -57,7 +57,6 @@ export function createFuel(E, camp) {
     call = null, // the can: {t, state}
     line = null, // what is being said: {jp, en, t}
     said = {},
-    look = 0,
     hose = null;
 
   // ---------------------------------------------------------------- building

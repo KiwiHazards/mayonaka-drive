@@ -8,7 +8,6 @@ const PI = Math.PI,
 // ---------- finishes: [colour, glow, gloss, mode] ----------
 const BLACK = [[0.012, 0.011, 0.014], 0, 0.6, 0],
   DARK = ['#08070b', 0, 0.4, 0],
-  CUT = ['#060509', 0, 0.1, 0],
   SMOKE = [[0.012, 0.008, 0.012], 0, 0.95, 0],
   IRON = [[0.05, 0.05, 0.06], 0, 0.7, 0],
   GOLDW = [[0.78, 0.52, 0.13], 0.06, 0.9, 14],
@@ -426,7 +425,7 @@ export default {
   }),
   /** The cabin from the seat. t: the helpers of js/interiors.js. Cabin space is the first coupe's: the driver sits at x 0.36, -z is forward */
   cabin: t => {
-    const { BASE, BRIGHT, CHROME, CX, GOLD } = t,
+    const { BASE, BRIGHT, GOLD } = t,
       red = [1, 0.1, 0.05],
       tan = '#b08a58';
     return {
