@@ -28,6 +28,22 @@ export const CHOICES = {
     ['on', 'On', '', 'They light while something on your car is wrong. Amber is hurt, red is nearly gone, pulsing is happening now.'],
     ['off', 'Off', '', 'No lamps. The chart still comes after a hit.'],
   ],
+  pc: [
+    [
+      'hit',
+      'On damage',
+      '',
+      'It opens on the road when something on your car breaks, in place of the chart. In the cockpit it stands on the dash.',
+    ],
+    ['always', 'Always', '', 'It stays open on the road, and on the dash in the cockpit.'],
+    ['cabin', 'Cockpit only', '', 'Only on the dash. On the road the chart comes after a hit.'],
+    ['off', 'Off', '', 'No laptop anywhere.'],
+  ],
+  pcLook: [
+    ['grey', 'Grey windows', '', 'A late nineties desktop.'],
+    ['green', 'Green', '', 'An old green screen.'],
+    ['amber', 'Amber', '', 'An old amber screen.'],
+  ],
 };
 
 /** Anything wrong in what was stored is the standard */
@@ -41,7 +57,7 @@ let stored = null;
 try {
   stored = JSON.parse(localStorage[KEY] || 'null');
 } catch {}
-/** The choice as it is now: { chart, bar, when, lamps }. Read it, never write into it */
+/** The choice as it is now: { chart, bar, when, lamps, pc, pcLook }. Read it, never write into it */
 export const look = clean(stored);
 
 export function choose(kind, id) {

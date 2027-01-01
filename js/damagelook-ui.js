@@ -3,6 +3,7 @@
 import { createDamageChart, createHealthBars } from './damagechart.js';
 import { CHOICES, choose, look } from './damagelook.js';
 import { legend } from './warnlamps.js';
+import { nameOf } from './keys.js';
 
 // a car that has had a bad night, only for the pictures
 const HURT = {
@@ -91,6 +92,12 @@ export function damageScreen({ h, panel, button, sound, say, render, id }) {
       h('h3', { class: 'cm-sub' }, 'Warning lamps ', h('small', { lang: 'ja', text: '警告灯' })),
       few('lamps', 'Warning lamps'),
       look.lamps === 'on' ? legend(h) : null,
+      h('h3', { class: 'cm-sub' }, 'Onboard computer ', h('small', { lang: 'ja', text: '車載パソコン' })),
+      few('pc', 'When the onboard computer shows'),
+      look.pc === 'off' ? null : few('pcLook', 'Screen of the onboard computer'),
+      look.pc === 'off' || matchMedia('(hover: none)').matches
+        ? null
+        : h('p', { class: 'cm-note', text: `${nameOf('pc')} closes errors and changes the program.` }),
     ],
     null,
     { money: false },

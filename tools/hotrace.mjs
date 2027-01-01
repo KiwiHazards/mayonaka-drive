@@ -111,7 +111,7 @@ for (let h = 1; h <= 5; h++) ok(H.CREW[h].length <= 4 && H.CREW[h].every(k => k 
     PC = await import('../js/passchase.js'),
     { HULL } = await import('../js/crash.js'),
     { GUTTERS } = await import('../js/gutter.js');
-  ok(hill.length === 1, 'one of them');
+  ok(hill.map(e => e.hot.hill).join() === 'down,race', 'the chase, and the race down');
   for (const e of hill) {
     const h = e.hot,
       dir = e.dir,
@@ -133,8 +133,14 @@ for (let h = 1; h <= 5; h++) ok(H.CREW[h].length <= 4 && H.CREW[h].every(k => k 
     }
     for (const [s, lat] of PC.WAITS) ok(s > P.PLACE.park[0] && s < P.PLACE.park[1] && Math.abs(lat) > 8 && Math.abs(lat) + 2.6 < P.half(s, Math.sign(lat)), `waiting at ${s}, ${lat}: inside the car park, off the road`);
     ok(all.eligible(e.id).ok, `${e.id} opens`);
-    const g = all.grades(e);
-    ok(g.length === 3 && g[0] < g[1] && g[1] < g[2], `${e.id}: three times ${g}`);
+    if (e.type === 'time') {
+      const g = all.grades(e);
+      ok(g.length === 3 && g[0] < g[1] && g[1] < g[2], `${e.id}: three times ${g}`);
+    } else {
+      const down = hill.find(x => x.type === 'time');
+      ok(e.chapter === 5 && e.rivals.length === 2 && e.reward.cash > down.reward.cash && e.reward.fans > down.reward.fans, `${e.id}: two rivals, and pays above ${down.id}`);
+      ok(h.own > 0.5 && h.own < 1.2, `${e.id}: the rivals' pace ${h.own}`);
+    }
   }
   ok(GUTTERS.length === 6 && [1, -1].every(d => GUTTERS.every(g => PC.valley(g.from) !== 0 || d)), 'six drains');
 }

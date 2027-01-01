@@ -183,21 +183,22 @@ export const stepsDone = (s, id) => (s.finds.at[id] >= FOUND ? s.finds.at[id] - 
  * won: events cleared; bosses: bosses beaten.
  */
 export const MIN_GAP = 32;
-export function due(s, won, bosses) {
+/** sooner: how much earlier they come, 0 to 0.5 (js/perks.js `rumour`) */
+export function due(s, won, bosses, sooner = 0) {
   const n = heard(s).length,
     f = FINDS.find(x => !Object.hasOwn(s.finds.at, x.id)),
     km = s.stats.km;
   if (!f) return null;
   const earned = n
-    ? bosses >= n || km >= 100 * n || (s.finds.visits > 0 && won >= 3 + 4 * n)
-    : won >= 3 || km >= 25 || (won >= 1 && s.finds.visits > 0);
+    ? bosses >= n || km >= 100 * n * (1 - sooner) || (s.finds.visits > 0 && won >= 3 + 4 * n)
+    : won >= 3 || km >= 25 * (1 - sooner) || (won >= 1 && s.finds.visits > 0);
   if (!earned) return null;
   // the distance since the last one; a fresh campaign or a clock that has gone backwards does not wait
-  if (n && km >= s.finds.km && km - s.finds.km < MIN_GAP) return null;
+  if (n && km >= s.finds.km && km - s.finds.km < MIN_GAP * (1 - sooner)) return null;
   return f;
 }
-export function hear(s, won, bosses) {
-  const f = due(s, won, bosses);
+export function hear(s, won, bosses, sooner = 0) {
+  const f = due(s, won, bosses, sooner);
   if (!f) return null;
   s.finds.at[f.id] = HEARD;
   s.finds.km = Math.floor(s.stats.km);

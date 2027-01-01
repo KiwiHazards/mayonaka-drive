@@ -4,7 +4,8 @@ Browser game: three.js r180 (vendored), plain ES modules, WebGL2, no build step,
 Start with STATE.md (what is true now) and HANDOFF.md (what to do next). Update STATE.md whenever you finish something.
 
 ## Rules
-- **Keep what exists.** Casual mode must not change at all. Existing campaign events, cars, prices and default handling stay as they are. New work adds.
+- **Keep what exists.** Existing campaign events, cars, prices and default handling stay as they are. New work adds.
+- **Casual mode is legacy and no longer looked after** (the owner, 1 January 2027: "stop caring about casual mode we'll just keep that legacy"). It stays in the game as it is: do not remove it. No work on it, no checks or comparisons of it, and a change for the campaign may change it too. Older notes that say it must not change no longer hold.
 - Mood: Kingo Hamada's "Midnight Cruisin'", 1980s city pop, jazz bars, sodium lamps, neon on wet asphalt. Premium HD pixel art in full 3D: strong silhouettes, layered light, no flat empty walls.
 - Invent every brand, car, person and song. Real Tokyo place names are fine. Correct, natural Japanese only.
 - UI copy: plain, short, sentence case, English with small Japanese accents, no em dashes. Never name an AI model or tool in game files.
@@ -38,7 +39,7 @@ Too long to load every time, so it lies in docs/ref. **Grep it for your file or 
 |---|---|
 | docs/ref/tools.md | Every test tool with its arguments. Run the ones for what you changed |
 | docs/ref/codemap.md | Every file and what it owns |
-| docs/ref/bites/*.md | Things that bite, by topic: rewind, police, driving-line-and-gps, night-cups, big-map, cars, damage, sound-and-radio, menus, save, looks, events, everything-else |
+| docs/ref/bites/*.md | Things that bite, by topic: rewind, police, driving-line-and-gps, night-cups, big-map, cars, damage, sound-and-radio, menus, save, looks, events, rise, everything-else |
 
 ```bash
 grep -rhn "cups.js\|camp.cup" docs/ref | cut -c1-600

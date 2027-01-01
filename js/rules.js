@@ -285,7 +285,8 @@ export function cleanRules(d) {
 }
 
 /** Whether an event allows rewinds (js/rewind.js asks too; there the road must allow it as well) */
-export const rewindFits = ev => ['race', 'time', 'drift', 'tofu', 'train'].includes(ev.type) && !ev.slip && !ev.mail && !ev.drag;
+export const rewindFits = ev =>
+  ['race', 'time', 'drift', 'tofu', 'train'].includes(ev.type) && !ev.slip && !ev.mail && !ev.rise && !ev.drag;
 /** Whether a race has rivals whose speed the rule changes. Pink slips never: a car is at stake, and it must not get cheaper */
 export const paced = ev => (ev.type === 'race' || ev.type === 'duel') && !(ev.slip || ev.drag || ev.lead || ev.racers);
 /** The finer rules about damage mean something only where damage counts in full */

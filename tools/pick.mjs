@@ -65,7 +65,7 @@ function named(f) {
     src = fs.readFileSync(path.join(root, f), 'utf8'),
     tool = f.startsWith('tools/');
   graph.set(f, out);
-  const add = q => fs.existsSync(path.join(root, q)) && out.add(q);
+  const add = q => /\.m?js$/.test(q) && fs.existsSync(path.join(root, q)) && out.add(q);
   for (const [, q] of src.matchAll(/(?:from|import)\s*\(?\s*['"`](\.[^'"`]+)['"`]/g)) add(path.posix.join(path.posix.dirname(f), q));
   if (tool) for (const [, q] of src.replace(/^\s*(\/\/|\*).*$/gm, '').matchAll(/['"`](?:\.\.?\/|\/)?((?:js|tools)\/[\w/-]+\.m?js)['"`]/g)) add(q);
   // `js/${f}.js` and resolve(d, 'js', f): any quoted word that is a file of js/

@@ -22,7 +22,7 @@ const ok = (x, what) => {
 
 // ---------- a band that only writes down what it is asked to play ----------
 const NAMES =
-  'keys gtr bass pad sax horn vibes kick snare rim brush hat ride slap upright clav brass synth thump tom crash sweep shaker tamb conga four clap tick block low stab piano organ bell air acid rise sub vox saw strings whistle hiss filt'.split(
+  'keys gtr bass pad sax horn vibes kick snare rim brush hat ride slap upright clav brass synth thump tom crash sweep shaker tamb conga four clap tick block low stab piano organ bell air acid rise sub vox saw strings whistle hiss filt space'.split(
     ' ',
   );
 function fake(log) {

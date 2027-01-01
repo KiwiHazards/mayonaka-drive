@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="theme-color" content="#120f24">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Dela+Gothic+One&family=DotGothic16&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Dela+Gothic+One&family=DotGothic16&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="campaign.css">
 <link rel="stylesheet" href="tuner.css">
@@ -49,17 +49,28 @@
 <link rel="stylesheet" href="damagechart.css">
 <link rel="stylesheet" href="damagelook.css">
 <link rel="stylesheet" href="warnlamps.css">
+<link rel="stylesheet" href="laptop.css">
 <link rel="stylesheet" href="placecard.css">
 <link rel="stylesheet" href="depot.css">
 <link rel="stylesheet" href="rules.css">
 <link rel="stylesheet" href="chain.css">
 <link rel="stylesheet" href="fuel.css">
 <link rel="stylesheet" href="real.css">
+<link rel="stylesheet" href="rise.css">
+<link rel="stylesheet" href="skills.css">
+<link rel="stylesheet" href="turf.css">
+<link rel="stylesheet" href="crew.css">
+<link rel="stylesheet" href="mastery.css">
+<link rel="stylesheet" href="home.css">
+<link rel="stylesheet" href="rep.css">
+<link rel="stylesheet" href="again.css">
 <link rel="stylesheet" href="kintsugi.css">
 <link rel="stylesheet" href="club.css">
 <link rel="stylesheet" href="gig.css">
 <link rel="stylesheet" href="clubchip.css">
 <link rel="stylesheet" href="flow.css">
+<link rel="stylesheet" href="styles/sleeve.css">
+<link rel="stylesheet" href="styles/deck.css">
 <!-- modules: tools/preload.mjs -->
 <link rel="modulepreload" href="js/update.js">
 <link rel="modulepreload" href="js/pixels.js">
@@ -87,6 +98,7 @@
 <link rel="modulepreload" href="js/districts/garage.js">
 <link rel="modulepreload" href="js/garageroad.js">
 <link rel="modulepreload" href="js/career.js">
+<link rel="modulepreload" href="js/again.js">
 <link rel="modulepreload" href="js/myths.js">
 <link rel="modulepreload" href="js/story.js">
 <link rel="modulepreload" href="js/saves.js">
@@ -95,9 +107,12 @@
 <link rel="modulepreload" href="js/thumbs.js">
 <link rel="modulepreload" href="js/title.js">
 <link rel="modulepreload" href="js/menu.js">
+<link rel="modulepreload" href="js/uilook.js">
 <link rel="modulepreload" href="js/gauges.js">
 <link rel="modulepreload" href="js/guide.js">
 <link rel="modulepreload" href="js/cockpit.js">
+<link rel="modulepreload" href="js/damagelook.js">
+<link rel="modulepreload" href="js/laptopcab.js">
 <link rel="modulepreload" href="js/fx.js">
 <link rel="modulepreload" href="js/chain-ui.js">
 <link rel="modulepreload" href="js/splash.js">
@@ -200,6 +215,7 @@
 <link rel="modulepreload" href="js/history.js">
 <link rel="modulepreload" href="js/carbook.js">
 <link rel="modulepreload" href="js/messages-ui.js">
+<link rel="modulepreload" href="js/rise-ui.js">
 <link rel="modulepreload" href="js/shadow-drive.js">
 <link rel="modulepreload" href="js/shadow.js">
 <link rel="modulepreload" href="js/cityrace.js">
@@ -247,6 +263,8 @@
 <link rel="modulepreload" href="js/districts/passland.js">
 <link rel="modulepreload" href="js/districts/passplaces.js">
 <link rel="modulepreload" href="js/districts/gutter.js">
+<link rel="modulepreload" href="js/rise.js">
+<link rel="modulepreload" href="js/mastery.js">
 <link rel="modulepreload" href="js/sell.js">
 <link rel="modulepreload" href="js/setup.js">
 <link rel="modulepreload" href="js/taxi.js">
@@ -276,7 +294,7 @@
 <link rel="modulepreload" href="js/kintsugi-ui.js">
 <link rel="modulepreload" href="js/fuel-ui.js">
 <link rel="modulepreload" href="js/club-screen.js">
-<link rel="modulepreload" href="js/damagelook.js">
+<link rel="modulepreload" href="js/laptop.js">
 <link rel="modulepreload" href="js/damageplan.js">
 <link rel="modulepreload" href="js/tuner.js">
 <link rel="modulepreload" href="js/gps.js">
@@ -292,6 +310,7 @@
 <link rel="modulepreload" href="js/dealer.js">
 <link rel="modulepreload" href="js/aside.js">
 <link rel="modulepreload" href="js/force-ui.js">
+<link rel="modulepreload" href="js/mastery-ui.js">
 <link rel="modulepreload" href="js/racingline.js">
 <link rel="modulepreload" href="js/leadline.js">
 <link rel="modulepreload" href="js/spills.js">
@@ -319,11 +338,18 @@
 <link rel="modulepreload" href="js/districts/viaduct.js">
 <link rel="modulepreload" href="js/meet-roof.js">
 <link rel="modulepreload" href="js/meet-daikoku.js">
+<link rel="modulepreload" href="js/rep.js">
 <link rel="modulepreload" href="js/workshop/room.js">
 <link rel="modulepreload" href="js/parts3d.js">
 <link rel="modulepreload" href="js/depot/room.js">
 <link rel="modulepreload" href="js/depot/tools3d.js">
 <link rel="modulepreload" href="js/cup-faces.js">
+<link rel="modulepreload" href="js/skills-ui.js">
+<link rel="modulepreload" href="js/turf-ui.js">
+<link rel="modulepreload" href="js/crew-ui.js">
+<link rel="modulepreload" href="js/home-ui.js">
+<link rel="modulepreload" href="js/rep-ui.js">
+<link rel="modulepreload" href="js/again-ui.js">
 <link rel="modulepreload" href="js/shadow-lines.js">
 <link rel="modulepreload" href="js/openlights.js">
 <link rel="modulepreload" href="js/districts/tracks.js">
@@ -351,8 +377,14 @@
 <link rel="modulepreload" href="js/districts/quarters/akihabara.js">
 <link rel="modulepreload" href="js/districts/quarters/shimbashi.js">
 <link rel="modulepreload" href="js/districts/quarters/ginza.js">
+<link rel="modulepreload" href="js/perks.js">
+<link rel="modulepreload" href="js/skills.js">
+<link rel="modulepreload" href="js/turf.js">
+<link rel="modulepreload" href="js/crew.js">
+<link rel="modulepreload" href="js/home.js">
 <link rel="modulepreload" href="js/jumpin-lines.js">
 <link rel="modulepreload" href="js/wanted-lines.js">
+<link rel="modulepreload" href="js/rep-lines.js">
 <link rel="modulepreload" href="js/clubrooms.js">
 <link rel="modulepreload" href="js/sleeves.js">
 <link rel="modulepreload" href="js/pins.js">
@@ -386,6 +418,19 @@
 <link rel="modulepreload" href="js/parts3d/driveline.js">
 <link rel="modulepreload" href="js/parts3d/chassis.js">
 <link rel="modulepreload" href="js/parts3d/body.js">
+<link rel="modulepreload" href="js/turf-crests.js">
+<link rel="modulepreload" href="js/turf-world.js">
+<link rel="modulepreload" href="js/crew-lines.js">
+<link rel="modulepreload" href="js/crew-faces.js">
+<link rel="modulepreload" href="js/crew-road.js">
+<link rel="modulepreload" href="js/home/den.js">
+<link rel="modulepreload" href="js/home/trophies.js">
+<link rel="modulepreload" href="js/home/plan.js">
+<link rel="modulepreload" href="js/home/shell.js">
+<link rel="modulepreload" href="js/home/things.js">
+<link rel="modulepreload" href="js/home/floor.js">
+<link rel="modulepreload" href="js/home/paint.js">
+<link rel="modulepreload" href="js/home/photo.js">
 <!-- end of modules -->
 </head><body class="intro">
 <div id="intro"></div>
