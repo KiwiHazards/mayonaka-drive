@@ -46,6 +46,8 @@ import { createRadio, CASUAL_RADIO, CASUAL_TUNES, keyOf } from './radio.js';
 import * as keys from './keys.js';
 import { createMiniRadio, LONG } from './miniradio.js';
 import { createRadioUI } from './radio-ui.js';
+import { CLUB_STATIONS } from './club-ui.js';
+import { NEED as CLUB_NEED } from './club.js';
 import { rulesOpen } from './rules-ui.js';
 import { RACE } from './rules.js';
 import { hang } from './sway.js';
@@ -821,6 +823,7 @@ function frame(dt, full) {
   spray.visible = (rain.visible && !rig.inside()) || (rain.visible && rig.id === 'wheel');
   spray.material.uniforms.uSpeed.value = S.v;
   if (S.camp) splash.begin(dt, camp, SPRAY[pipe.level] ?? 1);
+  if (S.camp) camp.club.frame(dt, !menu.isOpen && camp.mode !== 'show');
   if (S.camp && camp.mode !== 'show') camp.replay.on ? camp.replay.fx(dt) : fxCar(dt);
   if (S.camp)
     camp.chain.frame(dt, hero.group.matrixWorld, !menu.isOpen && !camp.replay.on && (camp.mode === 'roam' || camp.mode === 'run'));
@@ -869,6 +872,7 @@ function frame(dt, full) {
     back,
     full,
     campaign: S.camp,
+    club: S.camp ? camp.club.look : null, // house mode
     mirror: mirrored(),
     own: hero.group,
   });
@@ -999,7 +1003,8 @@ function fxCar(dt) {
     unlit: !camp.blackout.lamps,
     player: true,
     tint: camp.slideboost.tint, // the step a slide has stored, js/slideboost.js
-    trail: camp.chain?.trail, // the colour of the skill chain, js/chain-ui.js
+    trail: camp.club.trail.k > (camp.chain?.trail.k || 0) ? camp.club.trail : camp.chain?.trail, // the colour of the skill chain, js/chain-ui.js
+    rave: camp.club.trip, // house mode: nitro burns in all colours
     four: camp.feel.four, // each wheel by itself, with real handling
     embers: camp.feel.hot,
   });
@@ -1166,6 +1171,9 @@ function makeCampaign(saved) {
       covered: () => radioUI.isOpen, // the radio panel counts as a menu
       school: () => camp.school,
       house: () => camp.house,
+      club: () => camp.club,
+      listening: () => (P.on && !radio.over ? radio.now().station.id : null),
+      clubTune,
       blind: () => camp.house.blind,
       jumped: () => camp.jump.on,
       listen: () => camp.legend.call(),
@@ -1321,6 +1329,7 @@ function settings() {
         menu.go('rules');
       },
     }),
+    club = mk('button', { type: 'button', className: 'cm-btn', onclick: () => menu.go('club') }),
     wipe = mk('button', { type: 'button', className: 'cm-btn', textContent: 'Start the campaign over' }),
     band = mk('button', { type: 'button', className: 'cm-btn' }),
     dare = mk('button', { type: 'button', className: 'cm-btn' }),
@@ -1330,6 +1339,13 @@ function settings() {
   const sayHouse = () => (house.textContent = `House rules: pay rate ${camp.house.rate(RACE)}%`);
   house.dataset.k = 'rules';
   sayHouse();
+  const sayClub = () => {
+    const c = camp.club.now;
+    club.textContent = 'House mode: ' + (!c.open ? `${camp.club.medals} of ${CLUB_NEED} medals` : c.on ? 'on' : 'off');
+  };
+  club.dataset.k = 'club';
+  sayClub();
+  addEventListener('club-changed', sayClub);
   addEventListener('rules-changed', () => {
     sayHouse();
     save(); // the police switch is kept with these settings
@@ -1477,6 +1493,7 @@ function settings() {
   addEventListener('radio-closed', say); // the panel has the same switch
   el.replaceChildren(
     house,
+    club,
     ...thumbs.rows(mk),
     how,
     keyb,
@@ -1580,12 +1597,36 @@ function raceMusic(race, id, lounge) {
     }
     return;
   }
-  if ((race && !radio.state.race) || (cur.mode === want && !race)) return;
+  if (race && !radio.state.race) return;
+  if (camp.club.now.on) {
+    // house mode: a house station plays on, and any other makes room for one
+    if (cur.mode === 'house') return;
+    const songs = CLUB_STATIONS[race ? 1 : 0].songs,
+      i = lounge ? 0 : [...(id || '')].reduce((n, c) => n + c.charCodeAt(0), 0) % songs.length;
+    radio.over = true;
+    return P.tune(T.findIndex(t => t.title === songs[i]));
+  }
+  if (cur.mode === want && !race) return;
   const L = T.map((t, i) => (t.mode === want && !t.extra ? i : -1)).filter(i => i >= 0);
   if (L.length) {
     radio.over = true;
     P.tune(L[race && /duel|boss/.test(id || '') ? L.length - 1 : 0]);
   }
+}
+/** House mode's music. id: a station; true: the one that was on last if it is a house station, or the first; false: back to what was on before */
+let beforeClub = null;
+function clubTune(id) {
+  const { state } = radio,
+    club = s => CLUB_STATIONS.some(c => c.id === s);
+  if (id === true && state.own) return; // the player listens to another app
+  if (id === false) {
+    if (club(state.station)) radio.choose(beforeClub || 'city');
+  } else if (id !== true || !club(state.station)) {
+    if (!P.on) play(); // a tune put on while the music is off stays silent
+    if (!club(state.station)) beforeClub = state.station;
+    radio.choose(id === true ? CLUB_STATIONS[0].id : id);
+  }
+  ownTune = P.track;
 }
 /** Let the button show its new text before the page is busy for a moment */
 const painted = () =>
@@ -1943,7 +1984,7 @@ let stored = null;
 try {
   stored = window.localStorage;
 } catch {} // no storage in this frame
-const radio = createRadio({ P, tracks: Music.TRACKS, store: stored });
+const radio = createRadio({ P, tracks: Music.TRACKS, store: stored, club: () => !!camp?.club.now.open });
 P.tracks = Music.TRACKS;
 P.hush(radio.state.own);
 P.turn = n => radio.turn(n);
@@ -2658,6 +2699,8 @@ window.__drive = {
     fxCar(dt);
   },
   startCampaign,
+  radio,
+  raceMusic,
   showroom,
   toTitle,
   title: () => title,

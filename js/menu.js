@@ -10,6 +10,7 @@ import { pay as byRules, seal } from './rules.js';
 import { createTrainHud } from './train.js';
 import { createTyres } from './real-ui.js';
 import { createFuelGauge, PUMP } from './fuel-ui.js';
+import { clubScreen } from './club-ui.js';
 import { createDamageChart, createHealthBars } from './damagechart.js';
 import { createChainHud } from './chain-ui.js';
 import { createTuner, createSlideGauge, createRide } from './tuner.js';
@@ -689,10 +690,17 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
         { back: false, money: false },
       ),
     keys: () => keysScreen({ panel, button, h, sound, say, render }),
+    club: () =>
+      clubScreen({
+        ...{ panel, button, h, sound, say, pop, render, focusNext: k => (lastFocus = k), club: act('club') },
+        tune: id => act('clubTune', id),
+        listening: () => act('listening'),
+      }),
     damage: () => damageScreen({ panel, button, h, sound, say, render, id: car() }),
     rules: () => rulesScreen({ panel, button, h, sound, say, pop, render, focusNext: k => (lastFocus = k), house: act('house') }),
     kintsugi: () => kintsugiScreen({ ...{ h, panel, button, career, attempt, act, say, sound, render }, focusNext: k => (lastFocus = k) }),
     settings() {
+      dispatchEvent(new Event('club-changed')); // the medals may have
       return panel('side', 'Settings', '設定', [
         settingsSlot,
         settingsSlot.childElementCount
@@ -2760,6 +2768,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       rules: 'rules',
       keys: 'keys',
       damage: 'damage',
+      club: 'club',
       styles: 'styles',
       event: 'start',
       meetlook: 'look',

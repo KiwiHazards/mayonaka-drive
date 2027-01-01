@@ -32,6 +32,7 @@ import { createLegend } from './legend-world.js';
 import { createHideouts } from './hideouts-world.js';
 import { createBays } from './bays-world.js';
 import { createFuel } from './fuel-world.js';
+import { Club } from './club-ui.js';
 import { KEEPER } from './legend.js';
 import { createTaxi } from './taxi-ui.js';
 import { createZones } from './zones-world.js';
@@ -263,6 +264,7 @@ export class Campaign {
     this.puddles = new Puddles(() => this.road); // standing water in the rain (js/puddles.js)
     this.feel = new Feel(this); // what is seen and heard of it (js/real-ui.js)
     this.dents = new Dents(this); // damage you can see, js/dents.js
+    this.club = new Club(this); // house mode, js/club-ui.js
     this.sway = new Sway(this); // how bodies move on their springs, js/sway.js
     this.replay = new Replay(this); // film replays of an event, see js/replay.js
     this.takedown = new Takedown(this); // rivals pushed into traffic or a wall, see js/takedown.js

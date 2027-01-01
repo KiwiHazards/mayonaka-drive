@@ -195,6 +195,8 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/page/puddles.js ONLY=all` or `town+fast+seat+passpool` | Stills of puddles and spray by name, with how much water is under the wheels (about 6 s each) |
 | `tools/fuel.mjs` (`SHOW=1`) | Fuel: what a tank lasts in every car, money, saves, a sold car, the stations 30 m clear of everything else, 2,112 cars thrown about on the forecourts and driven out again, a way there from every road (Node, 12 s, exits with 1) |
 | `tools/page/fuel.js PART=shots\|fill\|roof\|sound ONLY=tower+pier SHOTS=road+in RAINY=0\|1\|2` | Stills of the stations (`road side in front far back up`), dry, in rain or both; `fill`: filled up, the can, what was paid, what the pump is told; `roof`: each station with and without its shelter (`RAINY=1` rain, `2` snow); `sound`: the pump as a sound file, beside an engine at idle. Give all four arguments. In rain not more than four stations a run |
+| `tools/club.mjs`, `tools/page/club.js PART=shots\|screen\|rules\|drive\|flash\|cost ONLY=all` | House mode. Node: when it opens, switches, broken saves, its stations shut and open (exits with 1). In the game: stills as always, vivid, nitro soft and full; its page by the buttons and what races play (also with `TOUCH=1` at both phone sizes); the same drive with it `ONLY=off` and `ONLY=on`; how much the picture flashes (`ONLY=full`). Give both arguments |
+| `tools/page/radio.js PART=sound SONGS=Acid` | Now also: one tune alone as a sound file, by a word of its name, or `old` for the first six |
 | `tools/sheet.py`, `tools/diff.py` | Contact sheet, image difference |
 
 A headless browser renders at about 1 fps, so fades and countdowns take many real seconds: wait for state, never for time, or step the campaign by hand with `camp().update(1/60)`. `?dev` in the URL turns the loop off. It cannot judge real frame rate, sound or handling feel: say so instead of guessing.
@@ -463,8 +465,17 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 | js/fuel-look.js | Their look: the station, its ground (a road material with the canopy's light in it), pole, people, can, what is cut out of the city for them |
 | js/fuel-world.js | The same in the game (`camp.fuel`): `SITE` (how each fits its place), raising them, serving, use, the empty tank (`input`), the can, `hud` |
 | js/fuel-ui.js, fuel.css | The gauge by the speed, the pump's display with the attendant's words, the pump sign for the maps |
+| js/club.js | House mode, pure (Node): ten medals open it (`NEED`), its switches in the save (`state.club`, only what differs). Called "club" in the code because `camp.house` is the house rules |
+| js/club-look.js | Its picture: the pieces of shader that render.js puts into the last pass behind `#ifdef HOUSE`, the trails (`echoPass`), the lasers. Made when first switched on |
+| js/club-ui.js, club.css | `camp.club`: `frame` once a frame (`look` for the pipeline, `trip` 0 to 1 while nitro burns, `trail` for fx.js), being told that it is open, the screen `club` under Settings |
+| js/clubtunes.js | The six house songs, `mode: 'house'`, played by `playHouse` in js/music.js. `acid` is a line of sixteen steps |
 
 ## Things that bite
+- `camp.house` is the house rules, `camp.club` is house mode.
+- A station with `club: true` is on the dial only when `radio.heard(station)` says so: ask it wherever stations are listed. A list may be empty for a save that has not opened house mode.
+- Casual mode draws with `pipe.fin`, house mode with `pipe.house`: one text, one set of values, another define. Anything for house mode in that shader goes behind `#ifdef HOUSE`.
+- Whatever house mode builds while driving goes through `aside()` (js/seasons.js), or the traffic's chance moves: `page/club.js PART=drive` shows it.
+- With house mode on, races and menus play house (`raceMusic` in js/main.js), and a house station is left alone.
 - `state.cars[id].harm` is a car's damage from free roam, `camp.harm` that of the car on the road. `stow` writes it (free roam only), `unstow(id)` puts it on. Something that ends an event or changes the car goes through `roam` or `fit`, or damage from an event reaches the save.
 - What a gold seam does goes through `harm.kin`, only on your own car, and must do nothing for a sound one. A new effect needs a field in `effects` (js/kintsugi.js) and its reader; a new counter of the damage goes into `keep` (js/harm.js).
 - The damper, shaft, tank and wires of a `harm` act only in `live`: rivals and police have the numbers but feel nothing.

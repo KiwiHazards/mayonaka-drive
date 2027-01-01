@@ -43,6 +43,7 @@ import * as guard from './guard.js';
 import * as kintsugi from './kintsugi.js';
 import * as repairs from './mechanic.js';
 import { cleanFuel } from './fuel.js';
+import * as club from './club.js';
 
 export const CAR_STATS = lot.firstStats(); // each car's row is in its own file (js/cars, read by js/carlist.js)
 export const CAR_IDS = Object.keys(CAR_STATS);
@@ -3635,6 +3636,8 @@ export class Career {
     if (stash) s.stash = stash;
     const cats = cleanCats(d.cats); // lucky cats: kept only once one is found
     if (cats) s.cats = cats;
+    const clubbing = club.cleanClub(d.club); // house mode's switches: only what differs from the standard
+    if (clubbing) s.club = clubbing;
     const dared = dares.cleanDares(d.dares); // dares met: the same
     if (dared) s.dares = dared;
     const hideouts = cleanHideouts(d.hideouts); // places you have hidden in: the same
@@ -4516,6 +4519,7 @@ export class Career {
       better = !rewound && (!old?.best || (score ? mine > old.best : mine > 0 && mine < old.best)); // a rewound run sets no record
     s.done[eventId] = { medal: old && RANK[old.medal] > RANK[medal] ? old.medal : medal, best: better ? mine : old?.best || 0 };
     const unlocked = [];
+    if (!s.club?.told && club.setClub(s, 'told', true)) unlocked.push({ kind: 'style', id: 'club', name: 'House mode, in Settings' });
     if (this.chapter() > chap) {
       const c = CHAPTERS[this.chapter() - 1];
       unlocked.push({ kind: 'chapter', id: c.n, name: c.name });
