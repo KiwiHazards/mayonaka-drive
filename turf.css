@@ -54,7 +54,7 @@
   opacity: 0.5;
 }
 .tf-neon .tf-fill,
-.tf-scene .tf-fill {
+.tf-scene > svg .tf-fill {
   fill: var(--c);
 }
 .tf-area .tf-fill {
@@ -379,7 +379,7 @@
 }
 .cm .tf-run {
   display: grid;
-  grid-template-columns: 26px 1fr auto;
+  grid-template-columns: 26px minmax(0, 1fr) auto;
   gap: 10px;
   align-items: center;
   width: 100%;
@@ -401,6 +401,7 @@
   color: #fff4e2;
 }
 .cm[data-look='city'] .tf-run small {
+  white-space: normal;
   font-size: 13px;
   color: #c9bdd8;
 }
@@ -619,11 +620,11 @@
   width: 100%;
   height: 100%;
 }
-.tf-scene path {
+.tf-scene > svg path {
   fill: none;
   stroke-linejoin: round;
 }
-.tf-scene .tf-fill {
+.tf-scene > svg .tf-fill {
   fill-opacity: 0.4;
 }
 .tf-scene .tf-seal {
@@ -683,8 +684,17 @@
   .tf-count b {
     font-size: 25px;
   }
-  .cm[data-look='city'] .tf-count small {
-    font-size: 11px;
+  .tf-count small {
+    display: none;
+  }
+  .tf-spot[data-k='area-hills'] small {
+    translate: 6px;
+  }
+  .tf-you > span {
+    padding-right: 22px;
+    font-size: 13px;
+    line-height: 1.15;
+    text-align: center;
   }
   .tf-card {
     align-self: start;
@@ -736,6 +746,9 @@
   .tf-count b {
     font-size: 24px;
   }
+  .tf-spot[data-k='area-hills'] small {
+    translate: 6px;
+  }
   .tf-count small {
     display: none;
   }
@@ -779,12 +792,12 @@
     font-size: 14px;
   }
   .tf-scene {
-    height: 30cqh;
+    height: 20cqh;
   }
   .tf-scene .tf-seal {
-    width: 70px;
-    height: 70px;
-    padding: 15px;
+    width: 58px;
+    height: 58px;
+    padding: 12px;
   }
   .tf-pick {
     grid-template-columns: repeat(8, 1fr);

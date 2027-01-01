@@ -104,7 +104,7 @@ const SHAPE = {
 };
 /** Where the crest stands */
 const SPOT = {
-  hills: [116, 220],
+  hills: [110, 220],
   pass: [404, 92],
   asakusa: [752, 118],
   jimbocho: [522, 236],
@@ -113,7 +113,7 @@ const SPOT = {
   shimbashi: [520, 388],
   shinjuku: [306, 258],
   shibuya: [250, 458],
-  roppongi: [462, 526],
+  roppongi: [462, 509],
   bay: [876, 420],
   coast: [292, 618],
   final: [908, 632],

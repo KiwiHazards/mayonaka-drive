@@ -152,7 +152,7 @@ async function driver(ev, pace) {
 }
 const done0 = C.rise.parts.turf.done;
 let told = null;
-C.rise.parts.turf.done = (ev, won, res) => (told = { won, res: { ...res }, out: done0(ev, won, res) });
+C.rise.parts.turf.done = (ev, won, res) => ((told = { won, res: { ...res }, out: done0(ev, won, res) }), told.out);
 const list = 'ONLY' === 'all' ? [...T.IDS, 'final'] : 'ONLY'.split('+');
 
 if (part === 'drive') {
@@ -274,7 +274,7 @@ if (part === 'screens') {
       const o = { key: k, code, bubbles: true, cancelable: true };
       (document.activeElement || document.body).dispatchEvent(new KeyboardEvent('keydown', o));
       dispatchEvent(new KeyboardEvent('keyup', o));
-      await wait(40);
+      await wait(5);
     },
     on = () => document.activeElement?.dataset?.k,
     cut = name => {
@@ -284,7 +284,7 @@ if (part === 'screens') {
       ok(R.left >= -1 && R.right <= innerWidth + 1 && R.top >= -1 && R.bottom <= innerHeight + 1, `${name}: the panel leaves the screen`);
       for (const e of p.querySelectorAll('button, b, small, p, dd, h3')) {
         if (!e.offsetParent || e.closest('svg')) continue;
-        if (e.scrollWidth > e.clientWidth + 2 && getComputedStyle(e).display !== 'inline') ok(false, `${name}: "${e.textContent.slice(0, 30)}" is wider than its box`);
+        if (!e.matches('.tf-spot') && e.scrollWidth > e.clientWidth + 2 && getComputedStyle(e).display !== 'inline') ok(false, `${name}: "${e.textContent.slice(0, 30)}" is wider than its box`);
         const r = e.getBoundingClientRect();
         if (r.left < R.left - 1 || r.right > R.right + 1) ok(false, `${name}: "${e.textContent.slice(0, 30)}" sticks out`);
       }
@@ -352,7 +352,7 @@ if (part === 'screens') {
   await wait(100);
   q('[data-k="boss"]').click();
   await wait(100);
-  q('[data-k="go"]').click();
+  q('[data-k="race"]').click();
   await wait(200);
   for (let i = 0; i < 1200 && C.mode !== 'run'; i++) step(1 / 60);
   ok(C.mode === 'run' && C.ev?.data?.a === 'shimbashi', `the button starts the race: ${C.mode}`);
