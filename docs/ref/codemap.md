@@ -291,3 +291,4 @@ Grep for the file or the feature. New files go at the end.
 | js/rep.js, js/rep-lines.js, js/rep-ui.js, rep.css | Your name: four ways to be known, ranks, invitations, fame (pure, Node); what rivals say; the screen and the road |
 | js/again.js, js/again-ui.js, again.css | Another night, the story again with all you own (pure, Node); beginning, the copy of the save, its screen |
 | js/fanclub.js, js/fanclub-ui.js, js/fanhouse.js, js/fanclub/room.js, fanclub.css | Fan club: rules and data; road and page; the live house in 3D (`camp.live`) |
+| js/twins.js | Fewer shader look-ups: repeated meshes (InstancedMesh) are drawn with a stand-in that reads everything from the real material. `useTwins(r)` wraps the renderer's `renderBufferDirect` once, in js/render.js |

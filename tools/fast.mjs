@@ -1,5 +1,6 @@
 // node tools/fast.mjs : drag races and the bridge jump in Node. Every car in every class of the events, by a slow, a good and a perfect driver
 import { EVENTS, CAR_STATS, RIVALS, PARTS, CLASSES, ratingOf, specOf } from '../js/career.js';
+import { MYTHS, MOD_IDS } from '../js/myths.js';
 import { Strip, run, plan, grade, SHIFT, LAUNCH } from '../js/drag.js';
 import { reach, ground, slope, Flight, LEAF } from '../js/leap.js';
 import { Body } from '../js/drive.js';
@@ -17,9 +18,11 @@ for (const e of EVENTS.filter(e => e.drag)) {
     lo = 99,
     hi = 0,
     gain = 0;
-  for (const c of cars)
-    for (const q of levels) {
-      const p = e.least ? { ...q, suspension: 3, brakes: 3, aero: 3, swap: 1 } : q; // class X takes an engine swap in most cars
+  // the night parade is for the three cars nobody sells: with no modification, one, two and so on
+  const past = e.least === 'YY';
+  for (const c of past ? MYTHS.map(m => m.id) : cars)
+    for (const q of past ? [0, 1, 2, 3, 4].map(n => Object.fromEntries(MOD_IDS.slice(0, n).map(k => [k, 1]))) : levels) {
+      const p = past ? q : e.least ? { ...q, suspension: 3, brakes: 3, aero: 3, swap: 1 } : q; // class X takes an engine swap in most cars
       if (e.least ? rank(ratingOf(c, p).class) < rank(e.least) : q === levels[4]) continue;
       if (e.cls && rank(ratingOf(c, p).class) > rank(e.cls)) continue;
       const me = specOf(c, p),
@@ -33,6 +36,7 @@ for (const e of EVENTS.filter(e => e.drag)) {
       gain += (t.good - t.perfect) / n;
     }
   out.push(`${e.id} ${e.dist} m: rival ${lo.toFixed(1)} to ${hi.toFixed(1)} s, perfect gains ${gain.toFixed(2)} s, won by slow ${won.slow}, good ${won.good}, perfect ${won.perfect} of ${n}`);
+  ok(n > 0, e.id + ' has no car that may enter');
   ok(won.perfect >= n * 0.75 && (won.good < n * 0.8 || e.chapter === 1) && won.slow <= n * 0.1, e.id + ' is too hard or too easy');
 }
 // a press with no revs changes nothing, and the car looks after itself on the limiter
