@@ -889,8 +889,8 @@ const SPOT = {
 };
 const L = laps => ({ laps });
 const M = dist => ({ dist });
-// fit: no limit, but the class the rival was made for. Come in a faster car and theirs is as much faster; from chapter 3 on in a slower one it is as
-// much slower too (js/campaign.js addRival). In the first two chapters a slow car always had a chance, and that stays as it was
+// fit: no limit, but the class the rival was made for. A faster car is your advantage, theirs does not grow with it; from chapter 3 on in a slower
+// one theirs is as much slower too (js/campaign.js addRival). In the first two chapters a slow car always had a chance, and that stays as it was
 const ev = (chapter, id, type, spot, len, cls, name, jp, blurb, rivals, traffic, cash, fans, more) => ({
   id,
   type,

@@ -1,6 +1,7 @@
 // PORT=8123 node tools/page.mjs OUT page/bossclass.js
 // Boss duels in a car of any class (`fit` in js/career.js): each starts in every class, and how much quicker the boss could go round than a good
-// driver (0.95) in that car, by both ideal speeds: 1.00 is even, above it the boss is slower. A class over the boss's own must not be a walk-over.
+// driver (0.95) in that car, by both ideal speeds: 1.00 is even, above it the boss is slower. A class over the boss's own
+// must be an advantage: their car once grew with yours, upgrades bought nothing, and the owner found the bosses impossible.
 const { EVENTS, CLASSES, CAR_STATS, specOf, ratingOf } = await import('./js/career.js'),
   { profile } = await import('./js/drive.js');
 const out = [],
@@ -20,6 +21,7 @@ const cars = [['tsubame', 0], ['kagero', 0], ['suisei', 0], ['raiden', 0], ['gek
 for (const e of EVENTS) C.career.state.done[e.id] = { medal: 'gold', best: 1 };
 for (const e of EVENTS.filter(e => e.boss)) {
   const line = [];
+  let even = 0; // in the class the boss was made for
   for (const [id, n] of cars) {
     if (!C.career.state.cars[id]) C.career.addCar(id);
     C.career.state.current = id;
@@ -35,7 +37,10 @@ for (const e of EVENTS.filter(e => e.boss)) {
       time = (p, k = 1) => p.reduce((a, v) => a + 1 / (v * k), 0),
       ratio = time(r.prof, r.pace) / time(mine);
     if (!can.ok || C.mode !== 'run') bad++;
-    line.push(`${C.career.rating().class} ${ratio.toFixed(3)}${can.ok ? '' : ' ' + can.why}`);
+    const cls = C.career.rating().class;
+    if (cls === e.fit) even ||= ratio;
+    if (cls === 'X' && ratio < even + 0.05) (bad++, line.push('X IS NO HELP'));
+    line.push(`${cls} ${ratio.toFixed(3)}${can.ok ? '' : ' ' + can.why}`);
   }
   out.push(`${e.id.padEnd(6)} fit ${e.fit || '-'}: ${line.join(', ')}`);
 }
