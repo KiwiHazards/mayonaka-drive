@@ -1,5 +1,5 @@
 // The road itself: wet asphalt with mirrored neon, lane paint, kerbs, tunnels and street lamps.
-import { THREE, U, GLSL, GROUND, Mesher, V3, rng, lin } from './kit.js';
+import { THREE, U, GLSL, GROUND, V3, rng, lin } from './kit.js';
 import { POOL_GLSL, POOL_WET, POOL_TOP, pooled } from './poolshape.js';
 export const HALF = 7.6,
   WALK = 12.2,
@@ -165,7 +165,7 @@ export function lampPosts(ctx, { from, to, gap = 30, style = 'street', color = '
 
 /** Identical curved tunnels at both ends of every district, so one district can be swapped for the next unseen. */
 export function buildTunnels(ctx, ends = [0, 1]) {
-  const { path, chunks, glows, lights } = ctx,
+  const { path, chunks, lights } = ctx,
     L = path.len,
     W = 8.5,
     prof = [

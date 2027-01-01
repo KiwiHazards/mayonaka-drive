@@ -4,7 +4,7 @@
 // calipers do not). Nothing is built until a part is fitted; merged geometry is kept by car, levels and build.
 import { showWear } from './wear.js';
 import { THREE, Mesher, clamp, lerp } from './kit.js';
-import { patch, lathe, pad, span } from './cars.js';
+import { patch, lathe, span } from './cars.js';
 import { HULL } from './crash.js';
 import { rows } from './carlist.js';
 const PI = Math.PI;
@@ -18,7 +18,6 @@ const PAINT = [[1, 1, 1], 0, 0.85, 7],
   CHROME = [[0.55, 0.57, 0.62], 0.04, 0.95, 14],
   ALU = [[0.32, 0.34, 0.38], 0.1, 0.8, 14],
   GOLD = [[0.65, 0.42, 0.12], 0.12, 0.85, 14],
-  RED = [[0.55, 0.012, 0.01], 0.3, 0.7, 0],
   NOS = [[0.012, 0.11, 0.62], 0.55, 0.9, 0],
   VIOLET = [[0.34, 0.07, 0.72], 0.3, 0.9, 14];
 /** Prototype parts are the level 3 shapes in violet where those are gold or red */
@@ -755,7 +754,7 @@ function vents(k, engine, turbo) {
 
 /** A high-backed bucket behind the driver: carbon shell, red edge, the harness through its slots */
 function bucket(k) {
-  const { m, S, g, c, coarse, royale, ly, lz } = k,
+  const { m, g, c, coarse, royale, ly, lz } = k,
     x0 = 0.36 * (coarse ? g.xb(0) / 0.735 : royale ? 1 : g.xb(-0.3 + lz) / 0.735),
     y0 = 0.56 + ly,
     z0 = 0.83 + lz,
@@ -883,7 +882,6 @@ function lip(k, ae) {
     y = Math.max(fy - (splitter ? 0.042 : 0.02), 0.085),
     reach = splitter ? 0.085 : 0.042,
     opt = { ref: fy, swept: sw },
-    P = (o, h) => (u, _, sx) => k.out(sx, u, h, o, opt),
     band = (o0, h0, o1, h1, ref) => k.pair((u, v, sx) => k.out(sx, u, lerp(h0, h1, v), lerp(o0, o1, v), opt), us, [0, 1], ref);
   const t = splitter ? 0.018 : 0.016,
     top = y + t;

@@ -215,7 +215,7 @@ function blk(m, x, y, z, w, h, d, { cw = 5, fh = 4, style = 0, seed = 0.5, brigh
 }
 
 function build(ctx) {
-  const { path, chunks, glows, group, atlas, mat, glow, addLight } = ctx,
+  const { path, chunks, group, atlas, mat, addLight } = ctx,
     r = rng(808),
     S = { cam: null };
   const waterM = waterMaterial(),

@@ -40,7 +40,7 @@ import * as notes from './notes.js';
 import { findOf } from './finds.js';
 import { MYTHS, digits, isMyth } from './myths.js';
 import { legendsScreen, modsScreen, ownLook, ownedMyths } from './myths-ui.js';
-import { KEEPER, CAR, PAINT, sings, setSing } from './legend.js';
+import { KEEPER, CAR, sings, setSing } from './legend.js';
 import { legendRow } from './legend-world.js';
 import { taxiRecords } from './taxi-ui.js';
 import { chaseFacts, chaseRecords } from './chase-ui.js';
@@ -74,7 +74,6 @@ import {
   RIVALS,
   CHAPTERS,
   DISTRICTS,
-  LOOK_COST,
   eventById,
   eventLength,
   carValue,
@@ -2301,7 +2300,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
             [0, 1].map(i => h('i', { class: i < on ? 'on' : i < own ? 'had' : '' })),
           ),
           () => [
-            h('p', { text: g === 'kit' && !touch ? `${G.text} Press ${nameOf('kit')}.` : G.text }),
+            h('p', { text: g === 'kit' && !matchMedia('(hover: none)').matches ? `${G.text} Press ${nameOf('kit')}.` : G.text }),
             h(
               'div',
               { class: 'cm-levels', role: 'group', 'aria-label': G.name + ' levels' },

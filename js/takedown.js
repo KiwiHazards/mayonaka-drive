@@ -8,7 +8,7 @@ import { clamp } from './kit.js';
 import { DOWN, WALL, SWAP, crossAt } from './net.js';
 import { EVENTS } from './career.js';
 import { duelRoad } from './passdrive.js';
-import { whole, health, force, strike, cool, SLAM, STOUT, BOSS } from './harm.js';
+import { whole, force, strike, cool, SLAM, STOUT, BOSS } from './harm.js';
 
 export const PUSH = 2, // seconds a push counts
   OUT = 3.5, // seconds a rival is out

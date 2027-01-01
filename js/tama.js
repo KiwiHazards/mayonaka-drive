@@ -63,9 +63,7 @@ const AT = {}; // s of the middle of each named corner
 const LINE = (() => {
   const out = [],
     n = CORNERS.length;
-  let x = 0,
-    z = 0,
-    s = TUN + 30,
+  let s = TUN + 30,
     h = HEAD; // the heading so far, counted on without wrapping
   let cut = 0; // how much of this straight the last bend has used up
   for (let i = 0; i + 1 < n; i++) {

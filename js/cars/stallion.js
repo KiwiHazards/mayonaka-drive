@@ -7,9 +7,7 @@
 const PI = Math.PI,
   RAD = PI / 180;
 // ---------- finishes: [colour, glow, gloss, mode] ----------
-const BLACK = [[0.012, 0.011, 0.014], 0, 0.6, 0],
-  DARK = ['#08070b', 0, 0.4, 0],
-  CUT = ['#060509', 0, 0.1, 0],
+const DARK = ['#08070b', 0, 0.4, 0],
   MATT = [[0.016, 0.016, 0.02], 0, 0.15, 0],
   BRIGHT = [[0.42, 0.43, 0.47], 0, 0.95, 14],
   MAG = [[0.2, 0.2, 0.22], 0, 0.6, 14],
@@ -412,7 +410,7 @@ export default {
   }),
   /** The cabin from the seat. t: the helpers of js/interiors.js. Cabin space is the first coupe's: the driver sits at x 0.36, -z is forward */
   cabin: t => {
-    const { BRIGHT, CHROME, CX, STACK } = t,
+    const { BRIGHT, CHROME, STACK } = t,
       WOOD = '#6a421f',
       white = [0.95, 0.95, 0.85],
       red = [1, 0.12, 0.06];

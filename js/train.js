@@ -214,8 +214,7 @@ export class LastTrain {
     return this.camp.mode === 'grid' ? -this.camp.t0 : this.camp.time;
   }
   draw() {
-    const c = this.camp,
-      r = this.run;
+    const c = this.camp;
     let t = this.time;
     if (c.mode === 'done') t += c.E.S.t - (this.ended ??= c.E.S.t);
     else this.ended = null;

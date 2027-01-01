@@ -760,7 +760,7 @@ export class Dents {
   /** Once a frame: your own wreck, and the nearest other one by distance and side. live: is anybody driving? */
   sound(live) {
     const { camp, mine, other } = this,
-      { P, S } = camp.E,
+      { P } = camp.E,
       b = camp.body,
       h = camp.harm,
       d = this.ours;

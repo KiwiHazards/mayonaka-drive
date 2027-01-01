@@ -1,6 +1,6 @@
 // The cars: the hero coupe (body, cabin, wheels, lamps) and the Tokyo traffic. Everything is lofted by code.
 // Car space: metres, origin on the ground under the middle, -z forward, +x right. Right-hand drive.
-import { THREE, U, GLSL, Mesher, Atlas, V3, nightMaterial, glowMaterial, glassMaterial, lin, clamp, lerp, rng } from './kit.js';
+import { THREE, U, Mesher, Atlas, V3, nightMaterial, glowMaterial, glassMaterial, lin, clamp, lerp, rng } from './kit.js';
 import { blackCars } from './blackcars.js';
 import { squad } from './squad.js';
 import { haulers } from './haulers.js';
@@ -209,12 +209,6 @@ function blob(m, x, y, z, rx, ry, rz, seg = 10, rings = 7, from = 0, to = 1) {
 }
 /** Elliptic limb through rings [[x, y, z, rx, rz], ...] going up */
 function limb(m, R, seg = 9) {
-  const f = (a, v) => {
-    const i = Math.min(R.length - 2, Math.floor(v)),
-      t = v - i,
-      p = mix(R[i], R[i + 1], t);
-    return [p[0] + Math.cos(a) * p[3], p[1], p[2] + Math.sin(a) * p[4]];
-  };
   const s = m.p.length / 3;
   R.forEach((q, r) => {
     for (let k = 0; k <= seg; k++) {
@@ -500,11 +494,7 @@ class Shell {
               y = this.hub + Math.sin(t) * this.arch;
             return [y, z, this.skin(this.uz(z), y)[0]];
           },
-          I = span(0, k, k),
-          f = d => (i, v) => {
-            const [y, z, x] = e(i);
-            return [sx * lerp(x, Math.min(x, d), v), y, z];
-          };
+          I = span(0, k, k);
         m.set(...st);
         const down = [0, -1, 0];
         patch(
@@ -854,7 +844,6 @@ function heroBody(S, at) {
   const m = new Mesher(),
     hi = [[1, 1, 1], 0, 0.85, 7],
     lo = [[0.2, 0.19, 0.215], 0, 0.7, 7],
-    W = [1, 1, 1],
     blk = (g = 0.35) => m.set(RUB, 0, g),
     chrome = () => m.set(CHROME, 0, 0.95, 14),
     A11 = span(-1, 1, 10);
@@ -1441,6 +1430,17 @@ function heroBody(S, at) {
   m.bar([-0.735, 0.95, 1.66], [-0.745, 1.5, 1.78], 0.011);
   return m;
 }
+/** How far the roof lining is lifted for the view from the seat, across the car: 1 in the middle, 0 at the pillars */
+const lifts = a => 1 - Math.abs(a) ** 5;
+/** The top edge of the opening under the lifted lining, as a height on the screen (1: the edge of the roof) */
+const brow = a => 0.985 + 0.185 * lifts(a);
+/** The windscreen for that view, up to the lifted lining: its columns are the lining's, so no gap is left between the two */
+function tallScreen(S, { af = 0.95 } = {}) {
+  const m = new Mesher();
+  m.set('#fff');
+  patch(m, (a, h) => S.screen(clamp(a * 0.985, -af, af), h * (brow(a) + 0.006)), span(-1, 1, 14), span(0.005, 1, 6), [0, 1, -1]);
+  return m;
+}
 function heroGlass(S, { af = 0.95, ar = 0.93, s0 = 0.045, s1 = 0.838 } = {}) {
   const w = new Mesher(),
     o = new Mesher(),
@@ -1656,8 +1656,7 @@ const TRIM = { VELOUR, VELOUR2, DASH, DASH2 };
 /** Painted panels: 1 texel is about 2.4 mm, one screen pixel from the driver's eye */
 function cabinArt(A) {
   const amber = '#ffb14a',
-    dim = '#a8642a',
-    dark = '#120d12';
+    dim = '#a8642a';
   const stack = A.draw(124, 118, (g, w, h) => {
     // radio, cassette deck, vents, heater
     const box = (x, y, a, b, c) => {
@@ -2259,7 +2258,7 @@ function heroLining(S, up) {
     g = S.g,
     T = new M4().setPosition(0, g.yt(g.zt[0]) - 1.288, g.zt[0] + 0.06),
     st = (c, e = 0, gl = 0, md = 0) => m.set(c, e, gl, md);
-  const lift = a => up * (1 - Math.abs(a) ** 5),
+  const lift = a => up * lifts(a),
     top = (a, b) => {
       const p = S.roof(a * 0.985, b);
       return [p[0] * (1 + 0.045 * up), p[1] - 0.024 + 0.07 * lift(a) - (0.012 + 0.003 * up) * Math.abs(a) ** 6, p[2]];
@@ -2560,7 +2559,10 @@ export function createHero(o = {}) {
   const gl = heroGlass(S, o.glass),
     panes = add(gl.o, glassM),
     screen = add(gl.w, screenM),
-    wires = add(gl.l, trim);
+    wires = add(gl.l, trim),
+    spare = add(tallScreen(S, o.glass), screenM); // never drawn: it keeps whichever of the two windscreens is not in use
+  spare.visible = false;
+  let tall = false;
   // o.open: a car with its roof down has the screen and nothing behind it
   if (o.open) panes.visible = wires.visible = false;
   const shade = shadow(...(o.shadow || [1.7, 4.6]));
@@ -2800,6 +2802,7 @@ export function createHero(o = {}) {
       roll: lean = 0,
       heave = 0,
       beam = 0,
+      camp = false, // casual mode keeps its first windscreen
       cam,
       clock,
       freq,
@@ -2807,6 +2810,10 @@ export function createHero(o = {}) {
       const inside = cam === 'cockpit';
       lining.visible = !inside && !o.open;
       lifted.visible = inside && !o.open;
+      if (tall !== (lifted.visible && camp)) {
+        tall = !tall;
+        [screen.geometry, spare.geometry] = [spare.geometry, screen.geometry];
+      }
       const idle = lights ? Math.sin(t * 61) * 0.0006 * (1 - clamp(speed / 6, 0, 1)) : 0;
       body.rotation.set(pitch, 0, lean + idle);
       body.position.set(lean * 0.35, heave, 0);
@@ -2935,8 +2942,7 @@ function trafficArt(A) {
     const r = flank(lace);
     return r;
   };
-  const txt = (s, o) => A.sign(s, o),
-    blank = (fg, bg) => ({ fg, bg, frame: bg });
+  const txt = (s, o) => A.sign(s, o);
   const plate = (a, b, n, bg = '#e6ebe2', fg = '#0d4c2f') =>
     A.draw(50, 25, g => {
       R(g, 0, 0, 50, 25, bg);
@@ -3251,8 +3257,7 @@ function trafficArt(A) {
   };
 }
 const HI = [[1, 1, 1], 0, 0.8, 7],
-  WHITE = '#ffffff',
-  flipU = ([a, b, c, d]) => [c, b, a, d];
+  WHITE = '#ffffff';
 /** Textured panel lying on the skin. face 'l' | 'r' flank between z0 and z1, 'f' | 'b' nose or tail with a = half width */
 function panel(m, S, face, a, b, y0, y1, o, rect, n = 2) {
   const [u0, v0, u1, v1] = rect.uv,
@@ -3717,8 +3722,7 @@ export function createTraffic() {
     };
   };
   let black; // the Yosame-kai's cars, built when a job wants them
-  const lampY = [1, 0.8, 0.5],
-    BLACKST = [RUB, 0, 0.4],
+  const BLACKST = [RUB, 0, 0.4],
     hub = [CHROME, 0, 0.9, 14],
     STEEL = [[0.5, 0.5, 0.54], 0, 0.6];
 
@@ -4182,9 +4186,7 @@ export function createTraffic() {
     body() {
       const S = cabS,
         m = new Mesher(),
-        chrome = () => m.set(CHROME, 0, 0.95, 14),
-        uR = (a, b, n = 2) => span(S.uR(b), S.uR(a), n),
-        uF = (a, b, n = 2) => span(S.uF(a), S.uF(b), n);
+        chrome = () => m.set(CHROME, 0, 0.95, 14);
       S.drawSkin(m, HI, HI, { n: 0.4, rows: (q, cr, t) => [S.twoTone, 1.7, t], ringRows: [0, 0.5, 1, 2] });
       S.drawArches(m, [[0.4, 0.4, 0.4], 0, 0.4, 7], 0.06, 0.75);
       m.set(...HI);

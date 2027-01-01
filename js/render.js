@@ -312,6 +312,10 @@ export class Pipeline {
     this.n++;
     r.info.reset();
     cam.updateMatrixWorld(true);
+    // everything stands where it stands for this frame: worked out once, not again for every view
+    scene.updateMatrixWorld();
+    const auto = scene.matrixWorldAutoUpdate;
+    scene.matrixWorldAutoUpdate = false;
     this.heads.frame(scene, own, this.shadow, campaign);
     onRoad(club);
     const due = full || this.n % (this.level > 3 ? 4 : 2) === 1; // the lowest levels redraw reflections less often
@@ -340,6 +344,7 @@ export class Pipeline {
     if (campaign && this.lod) this.thin(cam, this.H, this.lod);
     r.render(scene, cam);
     LOD.give();
+    scene.matrixWorldAutoUpdate = auto;
     this.calls = r.info.render.calls;
     this.tris = r.info.render.triangles;
     const { pre, dn, up, fin, dl, ul } = this;

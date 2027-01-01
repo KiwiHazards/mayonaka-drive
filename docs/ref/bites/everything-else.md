@@ -1,0 +1,57 @@
+# Things that bite: everything else
+
+- `camp.house` is the house rules, `camp.club` is house mode.
+- Two threads added characters to the `jp` string at the same place: keep both when merging.
+- Under `?dev` `S.camp` is false until `D.startCampaign()`: without it a still looks as if every car drove towards higher `s`.
+- A new way of being busy in free roam needs a line in `shut()` of js/rules.js, or the rules can be changed in the middle of it.
+- Traffic drives at 72 km/h at most and a slipstream needs 80: nobody can sit behind it for long. Keep that in mind for dares.
+- `D.path`, `S.di` and `% 3` assume three districts in a ring. Casual mode needs that to stay true for 0 to 2.
+- The centre barrier (`mid` groups) is hidden in campaign mode for every district, including those built later (`arrive()`).
+- Menu fades block input and take time: `S.fade`, `hop`. Resume from a shop must go through `fade()`.
+- Rival cars are built in `battle.ready()`, behind a fade. Never build one while driving: `camp.spare(car)` says whether one is free.
+- `figures(cheer, lift)` in js/crowd.js is shared with the passenger.
+- The player's car is on layer 1: a raycaster needs `layers.enableAll()`.
+- Smoke kinds 3, 4, 5 in js/fx.js are the three colours; `car()` takes `tint`.
+- Foliage is tagged by adding 0.25 to its mode (`fx.z`): read modes with `Math.round`, never compare them for equality.
+- `camp.fit()` does nothing during a jump: `fit(true)` gives the player's own size, weight and engine back. `PART=cycle` compares them.
+- `body` is the borrowed car during a jump: anything that reads it to count something of yours must ask `camp.jump.on`.
+- `quiet: true` on a shop keeps tonight's list from sending anybody there.
+- `perches` in js/finds.js: where walkers keep to the far side of a cat. Empty outside the campaign.
+- A page test must not name a variable like one of its `NAME=VALUE` arguments: tools/page.mjs replaces the word everywhere.
+- The frame times of a headless run are not the game's: say how loaded the machine was.
+- `tools/page.mjs` replaces `NAME=VALUE` words anywhere in a script: with `ID=` no other word in tools/page/car.js may contain
+  "ID" in capitals.
+- js/popups.js has a function `rows` of its own: there the registry's is imported as `byCar`.
+- tools/lot.mjs is about the lot's three and fails as soon as a fourth car beyond the seven exists (three lines). It needs to
+  ask `isUsed` when the first import comes.
+- While `camp.tdrive.on`, `Campaign.update` does nothing but `tdrive.step`, as in a jump. Anything that should go on meanwhile needs a line there.
+- While `camp.school.on`, `Campaign.update` does nothing but `school.step`, with `mode` still `'roam'`. As with a jump: something new that counts for the player's car must not run there.
+- `camp.put` ends a test at once, unless js/school-ui.js itself is moving the car (`moving`). `camp.fit()` does nothing during a test: `fit(true)` gives the player's own car back.
+- `tools/page/fast.js` stops at `document.querySelector('#title').style`: there is no such element any more. A copy with
+  that line guarded was used (not committed).
+- `knock(v, by, f, r)` wants to know where on the car: 1 forward is its nose, 1 right its right door. Without it the nose takes it.
+- Damage by a tool goes through `wear`, never straight into a part, or nobody notices that the car is finished.
+- The train passes only when the bars are down and nobody is between them: a test that leaves a car on the track waits for ever for it, on purpose.
+- `D.pose` does not move the camera: a test that checks cameras calls `rig.update` too. tools/page/wangan.js does not, so its count of cameras in a wall says nothing.
+- What the city has standing in a hiding place is taken out with `carve` while the places are open: run `page/hideouts.js PART=shots` after building near one. Walkers in Roppongi go indoors there (`lanes` in js/finds.js).
+- `S.kerb` lifts the player's car on to the pavement in a hiding place. It is a picture only: the physics knows nothing of it.
+- `tools/page/hideouts.js PART=cost` compares a frame that stands still (six passes, the reflections take turns), and only counts it when nothing else came or went.
+- `tools/check.sh casual` starts servers on PORT and PORT + 1: with another agent's server on that port it compares with the wrong build and says nothing.
+- `join` scores like a drift (`target`, best is a number of cars): notes, dawn times, results and Records ask for it by name.
+- `camp.tools.mute`: the player is jammed. Something new that tells where somebody is must look at it.
+- tools/router.js takes a ninth argument, the lane it keeps to, and does not overtake in the last 190 m before a fork.
+- Whoever is put out in it is not replaced, and nobody is sent home for being far behind.
+- `STANDS` entries with `there: true` (js/crowd.js) have their people in the place itself: only the counting of fans is added.
+- A room behind a shop front has a ceiling of its own (`K.recess`): the wall above it needs no underside, or the two flicker.
+- `land` in js/districts/tama-land.js is asked hundreds of thousands of times: it hands numbers on in `V`, not as arguments, because each one handed over was garbage.
+- What hangs over a street needs 2 m of room up to the kerb: `T.tree(..., up)` lifts a crown. `barriers.js WHERE=far` says so.
+- A quad whose first three corners lie in one line has no direction, and gives white patches on the car (it reaches the car's reflections).
+- `vec4 p=vec4(position,1.);` and `p=instanceMatrix*p;` in `VERT` of js/kit.js are anchors of js/dents.js: change them and `teach` throws.
+- `piece` cuts by place on the car (46 cm of each end, below `uCut`): a new car with a very high or long bumper needs its own `uCut`. Look at it with `page/dents.js PART=all`.
+- `uNoHead` of bodywork is 1 in casual mode and on your own car; js/headshadow.js sets it to 0 on the others.
+- js/headshadow.js imports nothing from kit.js: kit.js reads `SHADE` from it.
+- Use the forecourt's walls through `camp.fuel.near()`, as `camp.hideouts.near()`; both are asked in `drive` and in `shoved`.
+- Something new that lends the player a car must not use fuel: look at `usable()`, asked in `step` of js/fuel-world.js.
+- After a change to power or weight in a car's `stats` run `tools/fuel.mjs`: a tank must last 16 to 48 minutes there.
+- 2d-prototype/ is the first version, kept for reference.
+- `Pipeline.render` works out where everything stands once a frame and switches three.js's own sum off for the views after it: something moved between two views of one frame must call `updateMatrixWorld` itself.

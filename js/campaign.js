@@ -1025,7 +1025,7 @@ export class Campaign {
     }
     if (hold) {
       b.boost = i.gas;
-      const u = b.u;
+
       const revs = this.fast?.grid(dt, i);
       b.rpm =
         revs != null
@@ -1940,7 +1940,7 @@ export class Campaign {
   // ---------- rivals ----------
   race(dt) {
     if (this.cr) return this.cr.step(dt);
-    const { S, traffic, fx, P } = this.E,
+    const { S, traffic, fx } = this.E,
       b = this.body,
       run = this.mode === 'run' || this.mode === 'done';
     if (this.mode === 'run') this.time += dt;
@@ -2349,8 +2349,7 @@ export class Campaign {
   }
   look() {
     // what is close by in free roam
-    const b = this.body,
-      S = this.E.S;
+    const b = this.body;
     this.near = null;
     for (const p of this.spots || []) {
       const d = p.s - b.s;
@@ -2462,8 +2461,7 @@ export class Campaign {
     };
   }
   hud() {
-    const S = this.E.S,
-      b = this.body,
+    const b = this.body,
       c = this.career.state,
       m = (this.map ||= { line: Array.from({ length: 30 }, () => [0, 0]) }),
       path = this.path,
