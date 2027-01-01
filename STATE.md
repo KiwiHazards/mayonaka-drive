@@ -30,7 +30,7 @@ Asked for by the owner: an old laptop wired to the car that flashes an error whe
 - js/laptop.js draws one screen on one canvas. On the road it is a laptop at the right edge (laptop.css), which opens for about 5 s after damage and takes the place of your own damage chart while open. In the cockpit it stands on an arm beside the radio (js/laptopcab.js), always on, in large print because the picture there is only some 150 pixels wide. Phones get the large print too.
 - Every part of js/harm.js has a code and three errors. Also: overheating, fire, hot brakes, and a full blue screen for a wreck.
 - Themed things: it starts up when you change car, has three programs (diagnosis, engine log, police band with the distance of the nearest police car), a screen saver when standing, a progress bar for the repair kit, a pressure warning on long nitro, torn rows when jammed or with bad wiring, and dead lines and a crack as the car gets worse.
-- Key: ' (`pc` in js/keys.js), or a finger on it: closes errors, then the next program. Settings, Damage display: on damage, always, cockpit only, off; grey, green or amber.
+- Key: - (`pc` in js/keys.js), or a finger on it: closes errors, then the next program. Settings, Damage display: on damage, always, cockpit only, off; grey, green or amber.
 - Flashes twice a second at most, and not at all with reduced motion.
 - Not judged by a person: its sounds, and whether 5 s is right.
 

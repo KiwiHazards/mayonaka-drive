@@ -35,7 +35,7 @@ export const GROUPS = [
       a('tool', 'Use a tool, hold to change', ['KeyU']),
       a('crew', 'Call your crew, hold to change', ['Quote']),
       a('kit', 'Repair kit', ['Semicolon']),
-      a('pc', 'Onboard computer', ['Quote']),
+      a('pc', 'Onboard computer', ['Minus']),
       a('horn', 'Horn', ['KeyH'], 'both'),
     ],
   ],
