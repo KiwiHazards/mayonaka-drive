@@ -4,6 +4,7 @@ import { createSync, createBackups, hasCars } from './sync.js';
 import { reads } from './readable.js';
 import { browser } from './saves.js';
 import { Career } from './career.js';
+import { where as nightOf } from './again.js';
 const mk = (tag, o = {}, ...kids) => {
   const e = Object.assign(document.createElement(tag), o);
   e.append(...kids);
@@ -24,7 +25,7 @@ const describe = o => {
   const c = new Career(JSON.parse(JSON.stringify(o)));
   return [
     ['Driver', (typeof o.name === 'string' && o.name.slice(0, 14)) || 'No name'],
-    ['Chapter', String(c.chapter())],
+    ['Chapter', nightOf(c.state, c.storyChapter())],
     ['Money', '¥' + c.state.cash.toLocaleString('en')],
     ['Cars', String(Object.keys(c.state.cars).length)],
     ['Driven', c.state.stats.km.toFixed(1) + ' km'],
@@ -382,7 +383,7 @@ export function createAccount(kit) {
     if (document.activeElement !== name) name.value = saves.name;
     const rows = has
       ? [
-          ['Chapter', String(c.chapter())],
+          ['Chapter', nightOf(c.state, c.storyChapter())],
           ['Money', '¥' + st.cash.toLocaleString('en')],
           ['Fans', st.fans.toLocaleString('en')],
           ['Cars', String(Object.keys(st.cars).length)],

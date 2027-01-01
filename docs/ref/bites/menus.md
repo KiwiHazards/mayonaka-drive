@@ -1,5 +1,6 @@
 # Things that bite: menus, HUD and input
 
+- `data-look` on the menus is no longer always `city`: a rule meant for every look says `.cm[data-look]`. The road's look is `body.camp[data-road]`. A new screen must be looked at in sleeve and deck.
 - Menu colours: write `var(--ui-row, #2b2340)` in the menu CSS, not the bare colour: styles/city.css sets them for `.cm[data-look]`, and a new screen gets them by itself.
 - The deck is a panel (`body.panel`, button `#more`, key O), closed while driving. The HUD shows only what matters now: money and nitro fade when nothing changes (`.calm` in menu.js).
 - Space and Enter must not trigger focused deck buttons while driving (driving keys blur them).

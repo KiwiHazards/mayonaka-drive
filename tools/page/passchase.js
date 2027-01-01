@@ -27,7 +27,7 @@ let res = null;
 C.E.showResults = (e, r) => (res = r);
 const b = C.body,
   out = [],
-  e = EVENTS.find(e => e.id === 'hot7'),
+  e = EVENTS.find(e => e.id === ('PART'.startsWith('o') ? 'hot8' : 'hot7')),
   sg = x => (x < 0 ? -1 : 1),
   own = id => {
     C.career.owns(id) || C.career.addCar(id);
@@ -135,6 +135,16 @@ if ('PART' === 'rate') {
   out.push(`${RUNS} goes, drains ${DRAINS}, skill ${SKILL}, CARX: ${JSON.stringify(sum)}`);
   out.push(`police: ${T.steps} steps, bad ${T.bad}, off the road ${T.outside}, in the air ${T.air}, hard into a wall ${T.walls}, in a drain ${T.drain}`, ...T.notes);
 }
+if ('PART' === 'otrace') {
+  hand(RUNS);
+  let t = 0;
+  while (!res && t < 140) {
+    step(0.25, {}, watch);
+    t += 0.25;
+    if (t % 1 === 0)
+      out.push(`s ${b.s.toFixed(0)} v ${b.speed.toFixed(0)} | ${C.rivals.map(r => `R ${(b.s - r.s).toFixed(0)} s ${r.s.toFixed(0)} lat ${r.lat.toFixed(1)} v ${r.v.toFixed(1)} ${r.nicked ? 'OUT' : ''}${r.down > 0 ? 'DOWN' : ''} pull ${(r.harm?.pull ?? 1).toFixed(2)} pace ${(r.harm?.pace ?? 1).toFixed(2)}`)} | ` + C.police.units.filter(u => u.busy).map(u => `P ${C.hot.ahead(u.h).toFixed(0)} lat ${u.h.lat.toFixed(1)} v ${u.h.speed.toFixed(0)}`).join(' ') + pops.splice(0).join(';'));
+  }
+}
 if ('PART' === 'trace') {
   // RUNS: which go of PART=rate
   hand(RUNS);
@@ -169,6 +179,65 @@ if ('PART' === 'push') {
       out.push(`s ${b.s.toFixed(0)} lat ${b.lat.toFixed(1)} v ${b.speed.toFixed(1)} psi ${(b.psi - Math.PI).toFixed(2)} beta ${b.beta.toFixed(2)} steer ${b.steer.toFixed(2)} loose ${b.loose.toFixed(2)} turn ${C.hot.turn} | ${h ? `${C.hot.ahead(h).toFixed(1)} lat ${h.lat.toFixed(1)} v ${h.speed.toFixed(1)} want ${h.keen.toFixed(0)} to ${h.to.toFixed(1)} spun ${h.spun.toFixed(1)} psi ${(h.psi - Math.PI).toFixed(2)} still ${h.still.toFixed(1)} fix ${h.order.fix.toFixed(1)} ${h.order.mode}` : ''} slow ${C.police.slow.toFixed(1)}`);
     }
   }
+}
+if ('PART' === 'over') {
+  // "Over the top" (hot8): where the driver comes, and that nobody, theirs or rivals, leaves the road or stands for good
+  const places = [0, 0, 0, 0],
+    R = { outside: 0, stood: 0, touches: 0 };
+  let caught = 0;
+  for (let n = 0; n < RUNS; n++) {
+    hand(n);
+    let t = 0;
+    const still = new Map(),
+      first = C.rivals.map(() => 0);
+    const meet = C.hot.meet.bind(C.hot);
+    C.hot.meet = (r, dt) => {
+      const v = r.v,
+        l = r.vl;
+      meet(r, dt);
+      if (r.v !== v || r.vl !== l) R.touches++;
+    };
+    while (!res && t < 400) {
+      step(0.25, {}, watch);
+      t += 0.25;
+      if (C.mode !== 'run') continue;
+      C.rivals.forEach((r, i) => {
+        if (Math.abs(r.lat) + r.wid / 2 > P.half(r.s, Math.sign(r.lat)) + 0.15) R.outside++;
+        const s = r.v < 1 && !r.done && !r.nicked && C.time > 4 ? (still.get(r) || 0) + 0.25 : 0;
+        if (s === 6 && ++R.stood) out.push(`stood: s ${r.s.toFixed(0)} lat ${r.lat.toFixed(1)}, you ${b.s.toFixed(0)} at ${b.speed.toFixed(0)}, police ${C.police.units.filter(u => u.busy && Math.abs(u.h.s - r.s) < 12).map(u => `${(u.h.s - r.s).toFixed(0)}/${u.h.lat.toFixed(1)}/${u.still ? "s" : ""}`)}`);
+        still.set(r, s);
+        if (r.done) first[i] = r.done;
+      });
+    }
+    const how = !res ? 'none' : res.why ? 'caught' : res.place;
+    if (res && !res.why) places[res.place]++;
+    else caught++;
+    if (LOG) out.push(`${n} ${how} in ${C.time.toFixed(1)} s at s ${b.s.toFixed(0)}, ${pops.filter(p => !/lock/.test(p)).join("; ")}, rivals ${C.rivals.map((r, i) => (first[i] ? first[i].toFixed(1) : (r.gone - C.gone).toFixed(0) + ' m') + (r.nicked ? ' wrecked' : ''))}, walls ${hits}, pushed ${count('Counter-steer')}`);
+  }
+  out.push(`${RUNS} goes, skill ${SKILL}, CARX: won ${places[1]}, 2nd ${places[2]}, 3rd ${places[3]}, not down ${caught}`);
+  out.push(`rivals: off the road ${R.outside} quarter seconds, stood 6 s ${R.stood}, steps touched by police ${R.touches}`);
+  out.push(`police: ${T.steps} steps, bad ${T.bad}, off the road ${T.outside}, in the air ${T.air}, hard into a wall ${T.walls}, in a drain ${T.drain}`, ...T.notes);
+}
+if ('PART' === 'oshots') {
+  // two stills of "Over the top" with the real HUD: the start, and among them on the way down
+  for (const s of document.querySelectorAll('style')) if (s.textContent.includes('#deck,#title,#toast,#touch')) s.textContent = '#deck,#title,#toast{display:none!important}';
+  document.body.classList.remove('hud-off');
+  const snapOf = async name => {
+    D.menu().hud(C.hud());
+    D.rig.snap = true;
+    D.frame(0.016, true);
+    await photo(name);
+  };
+  hand(0);
+  step(2, {}, watch);
+  await snapOf('over-start');
+  let t = 0;
+  while (!res && t < 40 && !(b.s < 2900 && C.rivals.some(r => b.s - r.s > 7 && b.s - r.s < 30))) {
+    step(0.25, {}, watch);
+    t += 0.25;
+  }
+  await snapOf('over-race');
+  out.push(`at s ${b.s.toFixed(0)}, rivals ${C.rivals.map(r => (b.s - r.s).toFixed(0))} m ahead`);
 }
 let bad = 0;
 const ok = (x, t) => (x || bad++, out.push(`${x ? 'ok   ' : 'WRONG'} ${t}`)),

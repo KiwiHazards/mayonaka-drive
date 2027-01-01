@@ -1,7 +1,7 @@
 // Repair bays: twelve marked stretches of kerb lane. Drive through one slowly and the part that is worst is put right, in a police chase
 // too. Each works once in a chase. Where they are and the rules, pure (Node: tools/bays.mjs). In the game: js/bays-world.js.
 import { ROAD, plan } from './net.js';
-import { worst, fix } from './harm.js';
+import { worst, fix, ease } from './harm.js';
 
 export const HALF = 13, // metres before and behind its middle
   LANE = 5.4, // the kerb lane
@@ -33,7 +33,8 @@ export function createCrew() {
     used,
     bay: null, // the one you are in
     t: 0, // how long they have worked
-    step(dt, { road, s, lat, speed, chase }, harm) {
+    /** more: how much of the next part they do as well (js/perks.js `bay`) */
+    step(dt, { road, s, lat, speed, chase, more }, harm) {
       const b = BAYS.find(x => inside(x, road, s, lat)) || null;
       if (b !== this.bay) ((this.bay = b), (this.t = 0));
       // without the police about, a bay is ready again as soon as you are gone
@@ -46,6 +47,8 @@ export function createCrew() {
       used.add(b.id);
       this.t = 0;
       fix(harm, part);
+      const next = more ? worst(harm) : null;
+      if (next) ease(harm, next, more);
       return part;
     },
     /** The next bay ahead on this road that still works, on the driver's own side: { b, d: metres } or null */

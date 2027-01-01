@@ -1,5 +1,8 @@
 // The campaign's book keeping: cars, parts, money, fans, events, rivals and speed traps. Pure logic, no DOM.
 
+import { cleanRise, perkOf, paintsOf as risePaints } from './rise.js';
+import * as again from './again.js';
+import { frameOf } from './mastery.js';
 import * as sale from './sell.js';
 import * as sheet from './setup.js';
 import * as zones from './zones.js';
@@ -3256,6 +3259,30 @@ EVENTS.push(
       hot: { hill: 'down', from: 36, heat: [3, 3], blocks: [{ at: 2268 }] },
     },
   ),
+  // the same way down as a race: two rivals from the lookout beside you, and the police behind you (js/passchase.js `Over`)
+  ev(
+    5,
+    'hot8',
+    'race',
+    'hp7',
+    TO('Foot of the pass', '月見峠の麓', 'pass', 372, 2902),
+    null,
+    'Over the top',
+    '峠越え',
+    'Haruka and Rei are waiting at the lookout, and so are two interceptors. First to the tunnel. The police have picked you.',
+    ['haruka', 'rei'],
+    0,
+    3600000,
+    2400,
+    {
+      dir: -1,
+      beside: true,
+      late: true,
+      closed: true,
+      fit: 'A',
+      hot: { hill: 'race', from: 36, heat: [3, 3], blocks: [{ at: 2268 }], own: 0.77 },
+    },
+  ),
 );
 // The second pack for the police side, medals of which count for your rank (js/force.js). late and beside, as above. duty:
 //   lone  one runaway in a fast car, on the ring, to the last tunnel before the next prefecture (`out`). grit: how much of a blow gets through to them (js/harm.js)
@@ -3519,7 +3546,7 @@ const FITTED = [...PART_IDS, 'swap'],
   switched = p => p === 'swap' || myths.MOD_IDS.includes(p);
 // paints above LOOK_MAX are prizes: the story's (gift), the rival's who learns you (page) and the driving school's (lic)
 /** The prize paints of the school and of wanted level 5 (js/wanted.js) that this save has */
-const paintsOf = s => (wanted.hasPaint(s) ? [...schoolPaints(s), wanted.PAINT] : schoolPaints(s));
+const paintsOf = s => [...schoolPaints(s), ...(wanted.hasPaint(s) ? [wanted.PAINT] : []), ...risePaints(s)];
 const cleanLook = (l, gift, page, far, lic) =>
   Object.fromEntries(
     Object.entries(LOOK_MAX).map(([k, m]) => {
@@ -3656,6 +3683,8 @@ export class Career {
     if (school) s.school = school;
     const hunted = wanted.cleanWanted(d.wanted); // bounty and the wanted level (js/wanted.js): before the cars, one may wear its paint
     if (hunted) s.wanted = hunted;
+    const risen = cleanRise(d.rise, s); // your rise (js/rise.js): before the cars, some wear its prizes
+    if (risen) s.rise = risen;
     const seams = kintsugi.clean(d.kintsugi); // the bowl mended with gold (js/kintsugi.js), once a scar has been earned
     if (seams) s.kintsugi = seams;
     for (const [id, c] of Object.entries(obj(d.cars))) {
@@ -3767,6 +3796,22 @@ export class Career {
     const learnt = shadow.clean(d.shadow); // what the rival who learns you has counted
     if (learnt) s.shadow = learnt;
   }
+  /** An effect of your rise in the garage and the shops (js/perks.js). On the road ask camp.perk */
+  perk(id) {
+    return perkOf(this.state, id);
+  }
+  /** What an event has come to: {medal, best} or undefined. In another night (js/again.js) the story's events begin again, and state.done keeps the best */
+  now(id) {
+    return again.now(this.state, id);
+  }
+  /** The chapter the story is in. chapter() is how far you ever came, and what is open in the city goes by that */
+  storyChapter() {
+    return again.chapter(this.state) ?? this.chapter();
+  }
+  /** The bar's story of this night */
+  get story() {
+    return again.story(this.state);
+  }
   /** Take over another save whole: some keys exist only when there is something in them, so none may be left behind */
   replace(saved) {
     const next = new Career(saved);
@@ -3800,7 +3845,14 @@ export class Career {
   }
   /** The pay rate in per cent for an event, 'road' or 'battle': js/rules.js sets payRate once there is a game */
   payPct(at) {
-    return this.payRate?.(at) ?? 100;
+    const pct = this.payRate?.(at) ?? 100,
+      more = at === 'road' && this.road ? this.road('cash') : 0; // js/perks.js, on the open road only
+    return more ? pct * (1 + more) : pct;
+  }
+  /** Fans earned on the open road, with what your rise adds */
+  moreFans(n) {
+    const more = this.road ? this.road('fans') : 0;
+    return more ? Math.round(n * (1 + more)) : n;
   }
   pay(n) {
     if (this.state.cash < n) return false;
@@ -3820,14 +3872,14 @@ export class Career {
   salePrice(id) {
     const c = this.state.cars[id];
     return c
-      ? sale.salePrice(id, ownedParts(c), CAR_STATS, carValue) +
+      ? sale.salePrice(id, ownedParts(c), CAR_STATS, carValue, this.perk('resale')) +
           Math.round((guard.value(c, CAR_STATS[id].price) * sale.SHARE) / 1000) * 1000 -
           Math.ceil(repairs.total(this.bill(id)) / 1000) * 1000 // the buyer sees the dents
       : 0;
   }
   /** What the mechanic would do to a car, and for how much (js/mechanic.js) */
   bill(id) {
-    return repairs.bill(this.state.cars[id], CAR_STATS[id]?.price || CAR_STATS[CAR_STATS[id]?.model]?.price);
+    return repairs.bill(this.state.cars[id], CAR_STATS[id]?.price || CAR_STATS[CAR_STATS[id]?.model]?.price, 1 + this.perk('repair'));
   }
   /** Pay for the repair of these parts */
   fixParts(id, parts) {
@@ -3864,7 +3916,7 @@ export class Career {
   /** A rumour that has become due, now heard, or null */
   rumour() {
     const bosses = EVENTS.filter(e => e.boss && this.state.done[e.id]).length;
-    return barn.hear(this.state, Object.keys(this.state.done).length, bosses);
+    return barn.hear(this.state, Object.keys(this.state.done).length, bosses, this.perk('rumour'));
   }
   /** The next step of restoring a found car */
   restore(id) {
@@ -4287,7 +4339,8 @@ export class Career {
   // ---------- bounty and the wanted board (js/wanted.js) ----------
   /** A chase in free roam that you got away from. month: wanted.monthOf(the player's date). Returns what `bank` there does */
   bounty(report, month) {
-    const got = wanted.bank(this.state, report, month, this.chapter());
+    const got = wanted.bank(this.state, report, month, this.chapter(), this.perk('bounty'));
+    this.tell?.('escape', { report, got });
     if (got?.passed) tellMail(this.state, got.passed, 'board'); // whoever you went past on the board leaves a message
     return got;
   }
@@ -4303,7 +4356,7 @@ export class Career {
   }
   /** What comes next: {scene | job, wait: the chapter it waits for or 0, done} */
   beat() {
-    return next(this.state.story, this.chapter());
+    return next(this.story, this.storyChapter());
   }
   /** All six pages won: their paint is yours */
   get page() {
@@ -4320,33 +4373,38 @@ export class Career {
   /** A scene has been watched or skipped. side: the choice made in it */
   sawScene(id, side) {
     const b = this.beat(),
-      story = this.state.story,
+      { story } = this,
       { choose } = SCENES[id] || {};
     if (b.scene !== id || b.wait) return fail('Not now');
     if (choose && !choose.some(c => c.side === side)) return fail('Choose first');
     if (choose) story.side = side;
     story.step++;
+    again.heard(this.state);
     return { ok: true };
   }
   /** A job can be driven when it is the next one, or has been done before */
   jobOpen(id) {
     const b = this.beat();
-    return !!jobById(id) && (Object.hasOwn(this.state.story.best, id) || (b.job === id && !b.wait));
+    return !!jobById(id) && (Object.hasOwn(this.story.best, id) || (b.job === id && !b.wait));
   }
   finishJob(id, { won, time } = {}) {
     const j = jobById(id),
-      s = this.state;
+      s = this.state,
+      { story } = this,
+      more = again.worth(s, j);
     if (!won || !this.jobOpen(id)) return { won: false, cash: 0, fans: 0, first: false };
-    const old = s.story.best[id],
+    const old = story.best[id],
       first = old === undefined,
       share = first ? 1 : 0.35,
       pct = this.payPct(j),
-      cash = rules.pay(round(j.reward.cash * share), pct),
-      fans = Math.round(j.reward.fans * share);
-    if (first) s.story.step++;
-    s.story.best[id] = old && old <= num(time) ? old : num(time);
+      cash = rules.pay(round(j.reward.cash * share * more), pct),
+      fans = Math.round(j.reward.fans * share * more);
+    if (first) story.step++;
+    story.best[id] = old && old <= num(time) ? old : num(time);
+    again.heard(s);
     s.cash += cash;
     s.fans += fans;
+    this.tell?.('job', { id, first });
     return { won: true, cash, fans, first, pct };
   }
 
@@ -4360,7 +4418,7 @@ export class Career {
     if (!e) return { status: 'locked', reason: 'Unknown event' };
     // a season's events are there in their season only. career.season is set by js/seasons.js, never saved
     if (e.season && e.season !== this.season) return { status: 'locked', reason: `Comes back in ${SEASONS[e.season].name.toLowerCase()}` };
-    if (this.state.done[eventId]) return { status: 'done', reason: '' };
+    if (this.now(eventId)) return { status: 'done', reason: '' };
     if (e.myth) {
       const at = this.mythState(e.myth);
       return at === 'yours'
@@ -4376,7 +4434,8 @@ export class Career {
     if (e.least) return this.xOpen ? { status: 'open', reason: '' } : { status: 'locked', reason: 'Win Moonrise or own a class X car' };
     if (e.legend && !(this.state.legend?.n >= legend.NIGHTS)) return { status: 'locked', reason: 'Not yet' };
     if (e.shadow > 1 && !this.state.done['shadow' + (e.shadow - 1)]) return { status: 'locked', reason: 'Win the page before it' };
-    if (e.chapter > this.chapter()) return { status: 'locked', reason: `Beat the chapter ${e.chapter - 1} boss` };
+    if (e.chapter > (again.isStory(e) ? this.storyChapter() : this.chapter()))
+      return { status: 'locked', reason: `Beat the chapter ${e.chapter - 1} boss` };
     if (e.needFans > this.state.fans) return { status: 'locked', reason: `Needs ${e.needFans.toLocaleString('en-US')} fans` };
     return { status: 'open', reason: '' };
   }
@@ -4431,6 +4490,8 @@ export class Career {
     if (design) out.design = design;
     if (book.framed(this.state, id)) out.frame = 1;
     if (wanted.framed(this.state)) out.frame = 2; // the black one of wanted level 3, while it is switched on
+    const ring = frameOf(this.state, id); // silver from mastery level 8, gold for a car mastered (js/mastery.js)
+    if (ring) out.frame = ring;
     if (wear) out.wear = wear;
     return out;
   }
@@ -4504,24 +4565,27 @@ export class Career {
     const dawned = this.atDawn(e, { place, time, score: pts, won, lead, rewound }); // before done changes: not the finale's own first win
     const tokens = this.tokens,
       before = EVENTS.filter(x => this.status(x.id).status === 'locked'),
-      chap = this.chapter();
-    const old = s.done[eventId],
+      chap = this.storyChapter();
+    const ever = s.done[eventId], // over all nights
+      more = again.worth(s, e),
+      old = this.now(eventId),
       first = !old,
       m = MEDAL[medal],
       paid = old ? MEDAL[old.medal] : 0;
     const share = Math.max(m - paid, 0.35 * m),
-      cash = rules.pay(round(e.reward.cash * share), pct),
-      fans = Math.round(e.reward.fans * share);
+      cash = rules.pay(round(e.reward.cash * share * more), pct),
+      fans = Math.round(e.reward.fans * share * more);
     s.cash += cash;
     s.fans += fans;
     const score = e.type === 'drift' || e.type === 'jump' || e.type === 'train' || e.duty === 'join',
       mine = score ? num(pts) : num(time),
-      better = !rewound && (!old?.best || (score ? mine > old.best : mine > 0 && mine < old.best)); // a rewound run sets no record
-    s.done[eventId] = { medal: old && RANK[old.medal] > RANK[medal] ? old.medal : medal, best: better ? mine : old?.best || 0 };
+      better = !rewound && (!ever?.best || (score ? mine > ever.best : mine > 0 && mine < ever.best)); // a rewound run sets no record
+    s.done[eventId] = { medal: ever && RANK[ever.medal] > RANK[medal] ? ever.medal : medal, best: better ? mine : ever?.best || 0 };
+    again.note(s, eventId, medal);
     const unlocked = [];
     if (!s.club?.told && club.setClub(s, 'told', true)) unlocked.push({ kind: 'style', id: 'club', name: 'House mode, in Settings' });
-    if (this.chapter() > chap) {
-      const c = CHAPTERS[this.chapter() - 1];
+    if (this.storyChapter() > chap) {
+      const c = CHAPTERS[this.storyChapter() - 1];
       unlocked.push({ kind: 'chapter', id: c.n, name: c.name });
       const b = this.beat();
       if (!b.done && !b.wait) unlocked.push({ kind: 'bar', id: 'bar', name: 'Someone is waiting at ' + BAR.name });
@@ -4548,7 +4612,8 @@ export class Career {
       unlocked.push({ kind: 'paint', id: 'tonari', name: 'His engine and his colour, in the garage' });
     }
     if (e.shadow === shadow.DUELS && first) unlocked.push({ kind: 'paint', id: 'page', name: 'Their paint, Last count' });
-    if (e.id === 'final' && first) unlocked.push({ kind: 'title', id: 'champion', name: 'Lord of the loop' });
+    if (e.id === 'final' && first && !ever) unlocked.push({ kind: 'title', id: 'champion', name: 'Lord of the loop' });
+    if (e.id === 'final' && first) unlocked.push(...again.closing(s));
     if (this.tokens > tokens) unlocked.push({ kind: 'token', id: 'token', name: 'A prototype token for class X parts' });
     if (dawned.dawn?.first && dawn.all(s, EVENTS)) unlocked.push({ kind: 'title', id: 'dawn', name: dawn.TITLE });
     return { medal, cash, pct, fans, first, unlocked, ...dawned };
@@ -4571,6 +4636,7 @@ export class Career {
       car: e.type === 'patrol' ? null : barn.modelOf(this.state.current), // a police car, not one of yours
       cls: this.rating().class,
     });
+    this.tell?.('event', { e, r, out, had });
     return out;
   }
   /** An event left before its end */
@@ -4599,6 +4665,7 @@ export class Career {
     if (won) this.note('battle', 1);
     this.state.cash += pay.cash;
     this.state.fans += pay.fans;
+    this.tell?.('battle', { id, won, pay });
     return pay;
   }
   rivalRating(id) {
@@ -4656,7 +4723,7 @@ export class Career {
       delete s.cars[mine];
       if (s.current === mine) {
         const left = Object.keys(s.cars),
-          next = EVENTS.find(e => !s.done[e.id] && this.status(e.id).status === 'open');
+          next = EVENTS.find(e => !this.now(e.id) && this.status(e.id).status === 'open');
         s.current = left.find(id => !next?.cls || CLASSES.indexOf(this.rating(id).class) <= CLASSES.indexOf(next.cls)) || left[0];
       }
     } else {
@@ -4701,19 +4768,22 @@ export class Career {
   bankSkill(points) {
     const p = clamp(num(points), 0, 200000),
       cash = rules.pay(round(p * 4, 100), this.payPct('road')),
-      fans = Math.floor(p / 60);
+      fans = this.moreFans(Math.floor(p / 60));
     this.state.cash += cash;
     this.state.fans += fans;
     this.state.stats.skillBest = Math.max(this.state.stats.skillBest, Math.round(p));
+    this.tell?.('chain', { points: p, cash, fans });
     return { cash, fans };
   }
   /** A dare has been met on the road (js/dares.js). row: how many in a row before it */
   dare(level, row) {
     const p = dares.pay(this.chapter(), level, row);
     p.cash = rules.pay(p.cash, this.payPct('road'));
+    p.fans = this.moreFans(p.fans);
     this.state.cash += p.cash;
     this.state.fans += p.fans;
     dares.met(this.state, row + 1);
+    this.tell?.('dare', { level, row, pay: p });
     return p;
   }
   trap(id, kmh) {
@@ -4729,11 +4799,14 @@ export class Career {
     this.state.traps[id] = v;
     this.state.cash += cash;
     this.state.stats.topKmh = Math.max(this.state.stats.topKmh, v);
+    this.tell?.('trap', { id, v, stars, cash });
     return { stars, cash };
   }
   /** A speed or drift zone driven through: see js/zones.js */
   zone(id, value) {
-    return zones.settle(this.state, id, value, this.payPct('road'));
+    const out = zones.settle(this.state, id, value, this.payPct('road'));
+    this.tell?.('zone', { id, value, out });
+    return out;
   }
   /** Add distance and remember the fastest speed. */
   drive(km, kmh = 0) {

@@ -41,6 +41,8 @@ const BRASS = [[0.9, 0.56, 0.12], 0.55, 0.85, 14],
   SEAL = [[0.7, 0.02, 0.015], 0.9, 0.6, 0];
 const DARK = [[0.012, 0.012, 0.016], 0.02, 0.7, 0],
   TAG = [[0.95, 0.72, 0.05], 0.9, 0.5, 0];
+const SILVER = [[0.78, 0.82, 0.9], 0.6, 0.95, 14],
+  GILT = [[1, 0.62, 0.1], 1.1, 0.95, 14]; // of a car you know, and of one mastered (js/mastery.js)
 /** The car book's plate frame (js/carbook.js): a brass surround with a small red seal. kind 2: the black one with a yellow
  *  seal that wanted level 3 gives (js/wanted.js). Looks only */
 function plateFrame(id, S, kind = 1) {
@@ -50,10 +52,10 @@ function plateFrame(id, S, kind = 1) {
     x = w / 2 + 0.024,
     low = y - 0.024,
     high = y + w / 2 + 0.012;
-  m.set(...(kind === 2 ? DARK : BRASS));
+  m.set(...(kind === 2 ? DARK : kind === 3 ? SILVER : kind === 4 ? GILT : BRASS));
   for (const h of [low, high]) m.box(0, h, z + 0.004, x * 2 + 0.018, 0.018, 0.008, '');
   for (const sx of [-x, x]) m.box(sx, low, z + 0.004, 0.018, high - low + 0.018, 0.008, '');
-  m.set(...(kind === 2 ? TAG : SEAL));
+  m.set(...(kind === 2 ? TAG : kind === 3 ? SILVER : SEAL));
   m.box(x - 0.004, high - 0.008, z + 0.009, 0.036, 0.036, 0.006, '');
   return m.build();
 }
@@ -131,7 +133,7 @@ export function fitted(id, kit) {
       xb = px(parts.brakes),
       xa = px(parts.aero),
       plate = parts.frame && !coarse ? 1 : 0, // the car book's plate frame, or the black one of js/wanted.js
-      wanted = plate && parts.frame === 2 ? 1 : 0,
+      wanted = plate ? Math.max(0, parts.frame - 1) : 0, // 1 the black one, 2 silver and 3 gold of js/mastery.js
       key =
         e |
         (t << 2) |

@@ -18,7 +18,7 @@ document.head.append(
   Object.assign(document.createElement('style'), { textContent: '*{transition:none!important}body.probe *{pointer-events:auto!important}' }),
 );
 await document.fonts.ready;
-for (const f of ['Chakra Petch', 'Dela Gothic One', 'DotGothic16']) await document.fonts.load(`16px "${f}"`, 'Aあ');
+for (const f of ['Chakra Petch', 'Dela Gothic One', 'DotGothic16', 'Zen Kaku Gothic New']) await document.fonts.load(`16px "${f}"`, 'Aあ');
 
 // ---------------------------------------------------------------- the detector
 const name = e => {
