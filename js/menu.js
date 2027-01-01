@@ -13,8 +13,12 @@ import { createTyres } from './real-ui.js';
 import { createFuelGauge, PUMP } from './fuel-ui.js';
 import { clubScreen } from './club-ui.js';
 import { createDamageChart, createHealthBars } from './damagechart.js';
+import { createWarnLamps, symbol, symbolOf } from './warnlamps.js';
+import { look as damageLook } from './damagelook.js';
+import { level as damageLevel } from './damageplan.js';
 import { createChainHud } from './chain-ui.js';
-import { createTuner, createSlideGauge, createRide } from './tuner.js';
+import { createTuner, createRide } from './tuner.js';
+import { update } from './update.js';
 import { createGps } from './gps.js';
 import { createBar } from './bar.js';
 import { GIFT_PAINT, jobById } from './story.js';
@@ -44,7 +48,7 @@ import { chaseFacts, chaseRecords } from './chase-ui.js';
 import { LOT_IDS, LOT_FROM, LOT_SAYS } from './lot.js';
 import { grouped } from './dealer.js';
 import * as repairs from './mechanic.js';
-import { GUARDS, GUARD_IDS, owned as guardOwned, fitted as guardOn, facts as guardFacts } from './guard.js';
+import { GUARDS, TOUGH_IDS, GEAR_IDS, owned as guardOwned, fitted as guardOn, facts as guardFacts } from './guard.js';
 import { zoneRecords } from './zones-world.js';
 import { schoolPause, schoolRecords, schoolResult, schoolScreen } from './school-ui.js';
 import { isPrize, paintsOf } from './school.js';
@@ -649,6 +653,17 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
             },
             { 'data-k': 'title' },
           ),
+          // a newer build is online: not in the middle of something that would be lost
+          update.found && !act('busy')
+            ? button(
+                update.words,
+                () => {
+                  act('saveNow');
+                  update.load();
+                },
+                { class: 'cm-update', 'data-k': 'update' },
+              )
+            : null,
         ],
       );
       if (slip) slipPause(hub, slip);
@@ -1640,7 +1655,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
                     'fix-' + x.part,
                     x.part === open,
                     () => ((sel.fix = x.part), render()),
-                    repairs.nameOf(x.part)[0],
+                    partName(repairs.nameOf(x.part)[0], x.part, x.n / 100),
                     yen(x.cost),
                     h('small', { text: x.n + '% damage' }),
                     () => [
@@ -1992,7 +2007,12 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
           }
         },
       },
-      h('span', {}, h('b', { text: title }), h('small', { text: sub })),
+      h(
+        'span',
+        {},
+        h('b', typeof title === 'string' ? { text: title } : {}, typeof title === 'string' ? null : title),
+        h('small', { text: sub }),
+      ),
       right,
     );
     if (!open)
@@ -2160,9 +2180,11 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       events: EVENTS,
     },
   });
-  /** Tougher parts (js/guard.js): they protect, weigh something, and leave the class alone */
+  /** A part's name with its warning lamp (js/warnlamps.js), in the lamp's colour when damaged */
+  const partName = (name, part, v = 0) =>
+    h('span', { class: 'wl-part', 'data-lv': String(Math.min(2, Math.max(0, damageLevel(v) - 1))) }, symbol(symbolOf(part)), name);
+  /** Tougher parts and gear (js/guard.js): they protect or help, weigh something, and leave the class alone */
   function guardRows(id, open) {
-    const c = career.state.cars[id];
     return [
       h(
         'div',
@@ -2170,7 +2192,16 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
         h('span', {}, 'Tougher parts ', h('small', { lang: 'ja', text: '補強' })),
         kintsugiButton({ h, button, go, career }),
       ),
-      GUARD_IDS.map(g => {
+      guardList(id, open, TOUGH_IDS),
+      h('div', { class: 'cm-sub' }, h('span', {}, 'On-board gear ', h('small', { lang: 'ja', text: '車載装備' }))),
+      h('p', { class: 'cm-note', text: 'For when something is already broken. Each one eases the trouble its lamp shows.' }),
+      guardList(id, open, GEAR_IDS),
+    ];
+  }
+  function guardList(id, open, ids) {
+    const c = career.state.cars[id];
+    return [
+      ids.map(g => {
         const G = GUARDS[g],
           own = guardOwned(c, g),
           on = guardOn(c, g),
@@ -2184,7 +2215,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
             settle();
             render();
           },
-          G.name,
+          partName(G.name, G.main),
           own ? G.levels[on] : 'From ' + yen(cost),
           h(
             'span',
@@ -2192,7 +2223,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
             [0, 1].map(i => h('i', { class: i < on ? 'on' : i < own ? 'had' : '' })),
           ),
           () => [
-            h('p', { text: G.text }),
+            h('p', { text: g === 'kit' && !touch ? `${G.text} Press ${nameOf('kit')}.` : G.text }),
             h(
               'div',
               { class: 'cm-levels', role: 'group', 'aria-label': G.name + ' levels' },
@@ -3145,10 +3176,10 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       text(H.key, st.prompt.show || (st.prompt.key === 'Enter' ? nameOf('go') : st.prompt.key));
       text(H.promptText, st.prompt.text);
     }
-    slide.update(st.slide);
     ride.update(st.ride);
     damage.update(st.damage?.foe);
     ownDamage.update(st.damage?.own);
+    warn.update(st.warn);
     tyres.update(st.tyres);
     petrol.update(st.fuel);
     healthBars.update(st.damage);
@@ -3178,21 +3209,22 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     aside.step(now);
   }
   const aside = createAside({ stage: document.getElementById('stage'), pops, root }); // nothing over anything else
-  const slide = createSlideGauge({ h }),
-    ride = createRide({ h }),
+  const ride = createRide({ h }),
     damage = createDamageChart({ h }), // the car you have hit
     ownDamage = createDamageChart({ h, own: true }),
+    warn = createWarnLamps({ h, use: () => act('patch'), on: () => damageLook.lamps === 'on' }), // your own car's
     tyres = createTyres({ h }), // real handling
     petrol = createFuelGauge({ h }), // the tank, and the pump at a station
     healthBars = createHealthBars({ h });
   hudEl.prepend(healthBars.el);
-  hudEl.append(slide.el, ride.el, damage.el, ownDamage.el, tyres.el, petrol.el, petrol.pump);
-  function pop(msg, kind = 'good') {
+  hudEl.append(ride.el, damage.el, ownDamage.el, warn.el, tyres.el, petrol.el, petrol.pump);
+  function pop(msg, kind = 'good', ms = 1600) {
     const p = h('div', { class: 'cm-pop ' + kind, text: msg });
+    if (ms !== 1600) p.style.animationDuration = ms + 'ms';
     pops.append(p);
     while (pops.childElementCount > 3) pops.firstChild.remove();
     aside.step(0, stack.length > 0);
-    setTimeout(() => p.remove(), 1600);
+    setTimeout(() => p.remove(), ms);
   }
 
   return {
