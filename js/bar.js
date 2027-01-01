@@ -1,6 +1,7 @@
 // Last Chorus: the bar where the story is told and its jobs are handed out. Three screens: the bar, a scene, the end of a job.
 // Made by menu.js. What is said and in which order: story.js. The pictures: faces.js. Styles: story.css.
-import { PEOPLE, SCENES, jobById, played } from './story.js';
+import { PEOPLE, jobById, played } from './story.js';
+import * as again from './again.js';
 import { TOOLS, SHELF } from './toolbox.js';
 import { FACE_H, FACE_W, barRoom, crest, face } from './faces.js';
 import { toolFacts, wantedBoard } from './wanted-ui.js';
@@ -58,13 +59,13 @@ export function createBar(kit) {
   // ------------------------------------------------------------ the bar
   function screen() {
     const beat = career.beat(),
-      done = played(career.state.story),
+      done = played(career.story),
       now = beat.job && !beat.wait ? jobById(beat.job) : null,
       list = [...(now ? [now] : []), ...done.reverse()],
       sel = TOOLS[open] || open === 'board' ? null : list.find(j => j.id === open) || list[0];
     const rows = list.map(j => {
       const fresh = j === now,
-        best = career.state.story.best[j.id];
+        best = again.jobBest(career.state, j.id);
       return kit.row(
         j.id,
         j === sel,
@@ -83,7 +84,7 @@ export function createBar(kit) {
             { class: 'cm-facts' },
             fact(
               fresh ? 'Pays' : 'Again pays',
-              `${yen(byRules(j.reward.cash * (fresh ? 1 : 0.35), career.payPct(j)))} · ${num(j.reward.fans * (fresh ? 1 : 0.35))} fans`,
+              `${yen(byRules(j.reward.cash * (fresh ? 1 : 0.35) * again.worth(career.state, j), career.payPct(j)))} · ${num(j.reward.fans * (fresh ? 1 : 0.35) * again.worth(career.state, j))} fans`,
             ),
             best ? fact('Best time', clock(best)) : null,
           ),
@@ -112,7 +113,7 @@ export function createBar(kit) {
             'div',
             { class: 'st-host' },
             picture('michiyo'),
-            h('div', {}, h('p', { text: HELLO[mood] }), h('cite', { text: PEOPLE.michiyo.name })),
+            h('div', {}, h('p', { text: again.hello(career.state, mood) || HELLO[mood] }), h('cite', { text: PEOPLE.michiyo.name })),
           ),
           ...rows,
           // this month's ten best chases, and what your wanted level gives (js/wanted-ui.js)
@@ -194,7 +195,7 @@ export function createBar(kit) {
       scene = id;
       line = 0;
     }
-    const S = SCENES[id],
+    const S = again.scene(career.state, id),
       [who, text] = S.lines[line],
       last = line === S.lines.length - 1;
     const foot =
@@ -235,7 +236,7 @@ export function createBar(kit) {
     );
   }
   function forward() {
-    if (line < SCENES[scene].lines.length - 1) {
+    if (line < again.scene(career.state, scene).lines.length - 1) {
       line++;
       sound('move');
       kit.render();
@@ -243,7 +244,7 @@ export function createBar(kit) {
   }
   /** Jump to the end, or to the choice when there is one to make */
   function skip() {
-    const S = SCENES[scene];
+    const S = again.scene(career.state, scene);
     if (S.choose) {
       if (line === S.lines.length - 1) return sound('deny');
       line = S.lines.length - 1;

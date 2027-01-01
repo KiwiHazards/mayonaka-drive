@@ -8,6 +8,7 @@
 //   due   what is still to be said: {r, k, km (not before this on the odometer)}
 import { EVENTS, RIVALS, eventById } from './career.js';
 import { BOARD_LINES } from './wanted-lines.js';
+import { NAMED } from './rep-lines.js';
 import { pay as byRules } from './rules.js';
 
 export const GAP_KM = 6, // between two messages, at least this far
@@ -224,6 +225,11 @@ export const TEXT = {
 
 // board: you went past them on the wanted board at the bar (js/wanted.js). Never with an offer: it is not about a race
 for (const id in TEXT) TEXT[id].board = BOARD_LINES[id];
+// n0 to n3: what they think of your name (js/rep.js), one for each way to be known. Never with an offer either
+const NAMES = NAMED.riku.map((_, i) => 'n' + i),
+  talk = k => k === 'end' || k === 'board' || NAMES.includes(k);
+KINDS.push(...NAMES);
+for (const id in TEXT) NAMES.forEach((k, i) => (TEXT[id][k] = [NAMED[id][i]]));
 
 // ---------------------------------------------------------------- where each rematch is run
 const loop = (di, s, dist, traffic, more) => ({ di, s, dist, traffic, ...more });
@@ -386,14 +392,14 @@ export function deliver(state) {
     who = rec(mail, r),
     first = !who[1],
     m = { n: ++mail.n, r, k };
-  if (k !== 'end' && k !== 'board' && room(r)) m.o = 1;
+  if (!talk(k) && room(r)) m.o = 1;
   m.u = 1;
   if (k === 'beat') who[1] |= BEAT;
   if (k === 'lost') who[1] |= LOST;
   if (k === 'later') who[1] |= LATE;
   if ((k === 'beat' || k === 'lost') && first && !(who[1] & LATE)) owe(mail, r, 'later', km + LATER);
   // no room for an offer just now: they will ring about it
-  if (!m.o && k !== 'end' && k !== 'ask' && k !== 'board' && who[0] < WINS && !offerFrom(state, r)) owe(mail, r, 'ask', km + GAP_KM);
+  if (!m.o && !talk(k) && k !== 'ask' && who[0] < WINS && !offerFrom(state, r)) owe(mail, r, 'ask', km + GAP_KM);
   mail.box.push(m);
   while (mail.box.length > KEEP)
     mail.box.splice(

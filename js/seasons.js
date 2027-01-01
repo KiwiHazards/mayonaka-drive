@@ -263,7 +263,7 @@ export class Seasons {
   frame(cam, field, level) {
     const c = this.camp,
       { S } = c.E,
-      now = c.workshop.on || c.depot.on || c.live?.on ? null : this.now,
+      now = c.workshop.on || c.depot.on || c.den?.on || c.live?.on ? null : this.now,
       rain = S.rain,
       [spring, summer, autumn, winter] = now ? this.weigh() : NONE;
     U.uSeason.value.set(winter && winter * (1 - 0.7 * rain), autumn, spring, summer);

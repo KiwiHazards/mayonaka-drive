@@ -1790,7 +1790,7 @@ export function createGps(kit) {
                 : `Speed trap · ${areaOf(x.trap)}`;
         const right = x.e
           ? status === 'done'
-            ? kit.medalIcon(career.state.done[x.e.id].medal)
+            ? kit.medalIcon(career.now(x.e.id).medal)
             : status === 'locked'
               ? icon('lock')
               : h('em', { text: 'Open' })

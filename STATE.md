@@ -22,6 +22,16 @@ Two artifacts are called "Mayonaka drive: Tokyo", one in each of the owner's acc
 - https://claude.ai/artifact/WRfDi1CqaMZNJMfxJpdX91 (public). Version `1798133426-84b4`: the game at commit 565ea0f, the YY and ZZ cars included. Not updated since: the sessions of 29 December could not reach it.
 Newest part: lessons and How to play, a clean screen while driving, the race map, reversing, hitboxes and walls. Drifting is new too: the handbrake turns the car for as long as it is held (90s and 180s), slides hold at 25 to 50 degrees and swing over, all in `swing` and `loosen` in js/drive.js, checked by `tools/slides.mjs`. While no slide is on, the physics are bit for bit what they were. Its feel has not been judged by hand. Before that: start-up screens (HZRDS Studios, Chameleon Camps, autosave notice, start screen), save account, autosave icon, FPS counter. Start-up smoothness and its sounds have not been judged on real hardware.
 
+## Two night cups, Over the top, a better driving line (tasks 60 to 62 and 64, 1 January 2027, shipped before the long checks)
+Briefs in docs/tasks/60-loose-ends.md, reports in docs/reports/60.md, 61.md, 62.md and 64.md.
+- **Old town cup** 下町杯 (chapter 4, class B: Shibuya, downtown, Asakusa) and **Snow and sea cup** 雪と海の杯 (chapter 5, class A: Shonan, Mt Kurokami up and down). An average automatic driver wins 11 and 10 of 20.
+- **Over the top** 峠越え (`hot8`, chapter 5): a race down Tsukimi Pass against Haruka and Rei, two Interceptors after you. The average automatic driver won 11 and 12 of 20 on an earlier build, 3 of 5 on the last one.
+- **Driving line**: `node tools/line.mjs` ends "all good" (was 14 wrong), also on the joined build. Left: `daikoku` in tools/leadline.mjs, where 20 to 23 of 24 turn in one sweep instead of all.
+- **View**: the windscreen reaches the roof from the seat; in the campaign a zoom stays as set (64).
+- Checked on the joined build: the game starts, rounds 1 and 3 of the one cup and 1 and 2 of the other start and drive, `tools/cups.mjs`, `tools/hotrace.mjs`.
+- **Not checked yet:** `tools/check.sh all`, casual mode against the old build, rewind in the new cup rounds and in `hot8`, phone sizes, how any of it feels, sounds or runs on a real screen.
+- Known from before: `page/events.js PART=1 OF=2` stops with an error at js/sway.js:365, in the build before Kintsugi too.
+
 ## Speed fixes and a tidy-up (1 January 2027)
 Asked for by the owner. Times are from a headless browser with software drawing: trust the direction, not the figures.
 - The shaders for headlamp shadows downtown and on the pass are made while loading (`buildCampaign` in js/main.js). First entry: 690 and 773 ms before, under 100 now, no new shader.
@@ -50,6 +60,18 @@ Asked for by the owner. The website notices when a newer build is online (js/upd
 
 ## No drift gauge any more (1 January 2027)
 At the owner's word the panel that came up while sliding (angle, target band, Lock, Front and Rear bars) is gone, with its switch under Touch controls on phones. Driving, drift points and what the mechanic reads from your driving (js/drift.js) are as they were.
+
+#### Your rise (成り上がり, tasks 60 to 65, 1 January 2027)
+The owner's words: "whats some more upgrades and progression things ... for different aspects", "just all 6 using subagents n ship em quick but high quality n fun", then "can't we just skip checks n ship". A button in the pause menu, seven cards. What each does is told in docs/reports/rise-*.md, in full.
+- **Driver skills** (60): driver points for everything, levels 1 to 40, five neon trees (Impact, Drift, Police, Street racer, Garage). Kintsugi stays the tree for taking damage and is one button away.
+- **Take over Tokyo** (61): twelve areas held by twelve crews; their hold falls by what you do there and by three short races, then the boss. Rent each night, raids with three nights to answer, a last race.
+- **Your crew** (62): 23 beaten rivals may join, four ride with you, six moves called with ' (right stick pressed, a button on phones), loyalty and a story each.
+- **Car mastery** (63): ten levels for every car and a last test of its own.
+- **Your garage** (64): a place in 3D under the railway in five steps, twenty things, your cars, a trophy wall.
+- **Your name** and **Another night** (65): four ways to be known, sixteen invitations, fame after Moonrise; the story again with everything kept and a copy of the save.
+- All effects work on the open road only, never in an event. An older save starts with what it has earned.
+- **Checked after joining**: the game starts, an older save loads and reads back, page/rise.js, tools/again.mjs (23,114 checks), tools/sync.mjs, tools/keymap.mjs, syntax of every file, three screens looked at on a laptop's size.
+- **Not checked after joining** (shipped first, at the owner's word): tools/check.sh, physics and casual against `main`, page/overlap.js, the phone screens, frame rate, sound, feel. Each report lists what its part had not checked. Likeliest faults: the boards of the crews on the road were never seen; the blocker of the crew was mended last and not run again; the last tests of Tengu, Shuten and Oni and some invitations may be too hard.
 
 #### House campaign and flow state (1 January 2027, shipped before it was checked)
 House mode is now a campaign: a club of six floors (B2 to the roof), three nights on each. A night is a set of 80 to 130 seconds in free roam: driving fills the dance floor, each floor likes something else, one to three stars. Rules: js/clubnights.js, on the road: js/gig.js.

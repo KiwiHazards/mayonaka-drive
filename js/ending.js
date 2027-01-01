@@ -5,6 +5,7 @@
 import { THREE, U, lin, clamp, lerp } from './kit.js';
 import { EVENTS, RIVALS } from './career.js';
 import { CAMS } from './cams.js';
+import { parting, round, watched } from './again.js';
 import { SWAP } from './net.js';
 import { hazardSign, hazardName, smallName, campsName, chameleon, gameName } from './pixels.js';
 
@@ -62,6 +63,7 @@ export function tally(state) {
     st = state.stats,
     final = state.done.final?.best;
   return [
+    ...(round(state) ? [['Nights', String(round(state) + 1)]] : []),
     ['Kilometres', st.km.toFixed(1)],
     ['Events cleared', `${done.length} of ${EVENTS.length}`],
     ['Gold medals', count(done.filter(d => d.medal === 'gold').length)],
@@ -232,6 +234,7 @@ export class Ending {
     const c = this.camp,
       { S, rig, P } = c.E,
       b = c.body;
+    watched(c.career.state);
     if (c.career.state.ending !== 2) {
       c.career.state.ending = 2;
       c.save();
@@ -345,7 +348,13 @@ export class Ending {
       ...who.map((id, i) => {
         const r = RIVALS[id],
           from = 13 + i * 10;
-        return card(from, from + 8, 'dawn-line', el('p', '', PARTING[id]), el('cite', '', r.name + ' ', ja('span', '', r.jp)));
+        return card(
+          from,
+          from + 8,
+          'dawn-line',
+          el('p', '', parting(state, id) || PARTING[id]),
+          el('cite', '', r.name + ' ', ja('span', '', r.jp)),
+        );
       }),
       card(
         43,
