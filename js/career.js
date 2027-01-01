@@ -3259,6 +3259,30 @@ EVENTS.push(
       hot: { hill: 'down', from: 36, heat: [3, 3], blocks: [{ at: 2268 }] },
     },
   ),
+  // the same way down as a race: two rivals from the lookout beside you, and the police behind you (js/passchase.js `Over`)
+  ev(
+    5,
+    'hot8',
+    'race',
+    'hp7',
+    TO('Foot of the pass', '月見峠の麓', 'pass', 372, 2902),
+    null,
+    'Over the top',
+    '峠越え',
+    'Haruka and Rei are waiting at the lookout, and so are two interceptors. First to the tunnel. The police have picked you.',
+    ['haruka', 'rei'],
+    0,
+    3600000,
+    2400,
+    {
+      dir: -1,
+      beside: true,
+      late: true,
+      closed: true,
+      fit: 'A',
+      hot: { hill: 'race', from: 36, heat: [3, 3], blocks: [{ at: 2268 }], own: 0.77 },
+    },
+  ),
 );
 // The second pack for the police side, medals of which count for your rank (js/force.js). late and beside, as above. duty:
 //   lone  one runaway in a fast car, on the ring, to the last tunnel before the next prefecture (`out`). grit: how much of a blow gets through to them (js/harm.js)

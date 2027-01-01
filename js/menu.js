@@ -2463,11 +2463,13 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
                     ? e.duty
                       ? patrolGoal(e)
                       : `${e.runners.length > 1 ? `Stop all ${e.runners.length} of them` : 'Stop the racer'}. Gold under ${clock(e.times[0])}`
-                    : e.open
-                      ? 'Take every light and finish in the top three'
-                      : e.hot
-                        ? 'Finish in the top three. Pulled over is out'
-                        : 'Finish in the top three';
+                    : e.hot?.hill
+                      ? 'Be first to the tunnel for gold. Pulled over is out'
+                      : e.open
+                        ? 'Take every light and finish in the top three'
+                        : e.hot
+                          ? 'Finish in the top three. Pulled over is out'
+                          : 'Finish in the top three';
     return [
       h(
         'p',
