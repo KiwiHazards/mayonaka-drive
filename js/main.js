@@ -411,7 +411,8 @@ function enter(i, road = i === DOWN ? 'hibiya' : i === PASS ? 'pass' : i === GAR
 const best = [],
   ahead = new THREE.Vector3();
 /** A place with its own camera, lamps and floor, if we are in one */
-const indoors = () => (camp?.meet.on ? camp.meet : camp?.workshop.on ? camp.workshop : camp?.depot.on ? camp.depot : null);
+const indoors = () =>
+  camp?.meet.on ? camp.meet : camp?.workshop.on ? camp.workshop : camp?.depot.on ? camp.depot : camp?.den?.on ? camp.den : null;
 function pickLights() {
   if (indoors()) return indoors().lamps();
   // the nearest dozen lamps, fading in at the edge so none pops
@@ -695,7 +696,7 @@ function poseHero(dt) {
     steer: S.steer,
     brake: S.brake,
     indicator: S.sig ? Math.sign(S.sig) : Math.abs(S.ind) > 0.25 ? Math.sign(S.ind) : 0,
-    lights: (S.run || S.show) && !camp?.workshop.on && !camp?.depot.on && !(S.camp && !camp.blackout.lamps), // off in the shop, so pop-up lamps are down
+    lights: (S.run || S.show) && !camp?.workshop.on && !camp?.depot.on && !camp?.den?.on && !(S.camp && !camp.blackout.lamps), // off in the shop, so pop-up lamps are down
     rain: S.rain,
     pitch: S.pitch,
     roll: S.roll,
@@ -1271,6 +1272,17 @@ function makeCampaign(saved) {
         camp.depot.show(o);
       },
       depotPhoto: key => camp.depot.photo(key),
+      /** Your own garage (js/home/den.js), the same way. car: one to stand in the player's place */
+      den: ({ car, ...o }) => {
+        if (menu.screen !== 'home') return;
+        if (camp.mode !== 'show' || camp.showing !== 'home') showroom('home');
+        if (car && (car !== hero.id || !camp.den.dressed)) {
+          camp.unstow(car);
+          useCar(car, camp.career.state.cars[car].look || {}, camp.career.worn(car));
+          camp.den.dressed = true;
+        }
+        camp.den.show(o);
+      },
       paintKit: () => ({ THREE, hero: () => hero, camera: rig.cam, canvas: $('view') }),
       preview: (id, look, parts) => {
         if (camp.mode !== 'show') {
@@ -1550,7 +1562,7 @@ const SHOW = {
 function showroom(kind) {
   const at = camp.stop?.road && camp.stop.kind === kind ? camp.stop : null, // stopped at a shop downtown
     p = at ? { di: at.di, road: at.road, s: at.s, lat: -5.4 } : SHOW[kind] || SHOW.garage;
-  camp.showing = kind === 'dealer' || kind === 'police' ? kind : 'garage';
+  camp.showing = kind === 'dealer' || kind === 'police' || kind === 'home' ? kind : 'garage';
   spareCars = 3;
   if (camp.mode === 'roam') camp.stow();
   else camp.harmed = null; // what an event did stays there
@@ -1563,19 +1575,21 @@ function showroom(kind) {
   fx.clearMarkers();
   camp.workshop.leave();
   camp.depot.leave();
+  camp.den.leave();
   if (camp.showing === 'garage') camp.workshop.enter();
   else if (camp.showing === 'police') camp.depot.enter();
+  else if (camp.showing === 'home') camp.den.enter();
   else {
     camp.put(p.di, p.s, p.lat, 0, p.road);
     if (at) camp.clearTraffic(60);
   }
-  document.body.classList.toggle('inshop', camp.workshop.on || camp.depot.on);
+  document.body.classList.toggle('inshop', camp.workshop.on || camp.depot.on || camp.den.on);
   S.wantRain = false;
   if (camp.camWas == null) camp.camWas = rig.i;
   rig.set(CAMS.findIndex(c => c.id === 'orbit'));
   rig.drag.x = 1.5;
   rig.drag.zoom = 1.08;
-  if (at && !camp.workshop.on && !camp.depot.on) Object.assign(rig.drag, { x: 0.95, t: 8 }); // side on, the shop behind the car, before it turns
+  if (at && !camp.workshop.on && !camp.depot.on && !camp.den.on) Object.assign(rig.drag, { x: 0.95, t: 8 }); // side on, the shop behind the car, before it turns
   rig.shift = innerWidth > 760 ? -0.38 : 0;
   rig.lift = innerWidth > 760 ? 0 : -0.56;
   if (innerWidth <= 760) rig.drag.zoom = 1.5;
@@ -1586,6 +1600,7 @@ const leaveShow = () => {
   camp.meet.leave();
   camp.workshop.leave();
   camp.depot.leave();
+  camp.den.leave();
   document.body.classList.remove('inshop');
   rig.shift = rig.lift = 0;
   if (camp.camWas != null) {
@@ -1699,7 +1714,7 @@ function speedBlocked() {
   if (camp.slips.on) return 'Finish the pink slip race first.';
   if (camp.cup.on) return 'Finish the round first.';
   if (camp.meet.on) return 'Leave the car meet first.';
-  if (camp.workshop.on || camp.depot.on) return 'Leave the garage first.';
+  if (camp.workshop.on || camp.depot.on || camp.den.on) return 'Leave the garage first.';
   if (camp.mode === 'show') return 'Leave the shop first.';
   if (camp.battle.on) return 'Finish the battle first.';
   if (camp.mode !== 'roam') return 'Finish the event first.';

@@ -502,6 +502,14 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     yen,
     num,
     badge,
+    // for your own garage, which is a place behind its screen (js/home-ui.js)
+    wallet,
+    settle,
+    keyed: () => stack.length && keys,
+    show: o => {
+      previewing = true;
+      act('den', o);
+    },
     /** Into a race made by race() of js/rise-ui.js, or say why not */
     start(ev) {
       const why = act('riseBusy');
@@ -2725,6 +2733,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
         'mechanic',
         'kintsugi',
         'towed',
+        'home',
       ].includes(screen)
     )
       endPreview();

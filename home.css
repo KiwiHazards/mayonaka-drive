@@ -1,1 +1,159 @@
-/* Your garage: js/home-ui.js */
+/* Your own garage (js/home-ui.js) over its own place (js/home/den.js). The layout is the police garage's (depot.css), in its own colours: brick, brass and neon */
+.cm .cm-screen[data-screen='home'] {
+  pointer-events: none;
+}
+.cm .hm {
+  --dp-back: rgb(26 14 20 / 0.93);
+  --dp-line: #7a4334;
+  --dp-gold: #ffc56a;
+  --dp-red: #ff4a98;
+  --ui-row: #38202a;
+  --ui-btn: #4d2a30;
+  --ui-hover: #6a3a3c;
+  --ui-lit: #9a5648;
+  --ui-dim: #dcbfae;
+  color: #fff3e4;
+}
+.cm .hm::before {
+  background: linear-gradient(transparent, rgb(18 8 14 / 0.84) 45%);
+}
+/* it counts as a panel, but keeps the sheet's own look */
+.cm .hm .dp-info.cm-panel,
+.cm[data-look] .hm .dp-info.cm-panel {
+  padding: 0;
+  color: inherit;
+  background: var(--dp-back);
+  border: 3px solid var(--dp-line);
+  border-top-color: var(--dp-red);
+  box-shadow: 0 0 26px rgb(255 74 152 / 0.22);
+}
+.cm .hm .dp-tabs {
+  margin-left: 12px;
+}
+.cm .hm .dp-tabs button {
+  min-width: 82px;
+  padding: 4px 8px;
+}
+.cm .hm .dp-foot {
+  background: rgb(14 6 10 / 0.6);
+}
+.cm .hm .dp-card {
+  background: linear-gradient(#3a2028, #180c12);
+}
+.cm .hm .dp-card > span {
+  background: rgb(18 8 14 / 0.78);
+}
+.cm .hm .dp-card.on {
+  background: linear-gradient(#8a4236, #2a141c);
+}
+.cm .hm .hm-place canvas,
+.cm .hm .hm-looks canvas {
+  image-rendering: pixelated;
+}
+.cm .hm .hm-looks canvas,
+.cm .hm .hm-place canvas {
+  object-fit: cover;
+  inset: 3px 3px 42px;
+  width: calc(100% - 6px);
+}
+.cm .hm .hm-place .shut canvas {
+  filter: brightness(0.62) saturate(0.6);
+}
+.cm .hm .hm-things .shut canvas {
+  filter: brightness(0.5) saturate(0.5);
+}
+.cm .hm .hm-things .dp-card,
+.cm .hm .hm-looks .dp-card {
+  flex: none;
+  width: 142px;
+  min-width: 0;
+}
+.cm .hm .hm-crew .dp-card,
+.cm .hm .hm-cars .dp-card {
+  flex: none;
+  width: 168px;
+}
+.cm .hm-says {
+  padding: 6px 0 6px 10px;
+  font-size: 15px;
+  line-height: 1.35;
+  color: var(--ui-dim);
+  border-left: 3px solid var(--dp-red);
+}
+.cm .hm-says b {
+  color: var(--dp-gold);
+}
+.cm .hm-perk {
+  display: grid;
+  padding: 6px 10px 7px;
+  line-height: 1.2;
+  background: var(--ui-row);
+  border-left: 3px solid #7a6a70;
+}
+.cm .hm-perk.on {
+  border-left-color: #5affa0;
+}
+.cm .hm-perk b {
+  font-size: 17px;
+}
+.cm .hm-perk small {
+  font-size: 13px;
+  color: var(--ui-dim);
+}
+.cm .hm-perk.on small {
+  color: #8affb8;
+}
+.cm .hm-badge {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.cm .hm-count {
+  font:
+    400 44px/1 'Dela Gothic One',
+    'DotGothic16',
+    sans-serif;
+  color: var(--dp-gold);
+}
+.cm .hm .dp-foot .dp-shut {
+  flex: 1 1 auto;
+}
+@media (max-width: 1100px) and (min-width: 701px) {
+  .cm .hm .dp-tabs button {
+    min-width: 66px;
+    padding: 4px 5px;
+  }
+  .cm .hm .dp-head h2 {
+    font-size: 18px;
+  }
+}
+/* a phone held upright: six signs in one row, small ones */
+@media (max-width: 700px) {
+  .cm .hm .dp-tabs {
+    gap: 3px;
+    margin-left: 0;
+  }
+  .cm .hm .dp-tabs button {
+    min-width: 0;
+    min-height: 44px;
+    padding: 4px 0;
+    font-size: 13px;
+  }
+  .cm .hm .dp-tabs small {
+    font-size: 11px;
+  }
+}
+@media (max-height: 520px) {
+  .cm .hm .dp-tabs {
+    margin-left: 0;
+    gap: 4px;
+  }
+  .cm .hm .dp-tabs button {
+    min-width: 0;
+    padding: 2px 7px;
+    font-size: 14px;
+  }
+  .cm .hm .dp-head h2 {
+    display: none;
+  }
+}
