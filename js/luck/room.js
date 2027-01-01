@@ -26,7 +26,9 @@ export function buildRoom(kit) {
     neon = (c, k = 4.5) => m.set(c, k, 0.4, 3, r()),
     tube = (c, a, b, k = 4.5) => neon(c, k).bar(a, b, 0.045, 6),
     halo = (x, y, z, w, h, color, k) =>
-      g.set(color, k, 0, 1).quad([x - w / 2, y - h / 2, z], [x + w / 2, y - h / 2, z], [x + w / 2, y + h / 2, z], [x - w / 2, y + h / 2, z]);
+      g
+        .set(color, k, 0, 1)
+        .quad([x - w / 2, y - h / 2, z], [x + w / 2, y - h / 2, z], [x + w / 2, y + h / 2, z], [x - w / 2, y + h / 2, z]);
 
   // ---------- shell ----------
   const wall = (x0, x1, z) => {
@@ -141,8 +143,12 @@ export function buildRoom(kit) {
       const [x, yy] = p(i + 0.5);
       if (i % 2) {
         const c = ['#ff3a2a', '#ffb02a', '#fff0c8'][i % 3];
-        m.set(c, 2.2, 0.2).cyl(x, yy - 0.3, z, 0.07, 0.1, 0.1, 10).cyl(x, yy - 0.2, z, 0.1, 0.06, 0.11, 10);
-        m.set('#1a1018', 0.01).cyl(x, yy - 0.34, z, 0.05, 0.05, 0.04, 8).cyl(x, yy - 0.09, z, 0.04, 0.04, 0.04, 8);
+        m.set(c, 2.2, 0.2)
+          .cyl(x, yy - 0.3, z, 0.07, 0.1, 0.1, 10)
+          .cyl(x, yy - 0.2, z, 0.1, 0.06, 0.11, 10);
+        m.set('#1a1018', 0.01)
+          .cyl(x, yy - 0.34, z, 0.05, 0.05, 0.04, 8)
+          .cyl(x, yy - 0.09, z, 0.04, 0.04, 0.04, 8);
         halo(x, yy - 0.2, z + 0.12, 0.55, 0.55, c, 0.28);
       } else {
         m.set(['#ff4a8a', '#3ac8ff', '#ffd23a', '#36d884'][(i / 2) % 4], 0.35, 0.2);
@@ -199,7 +205,15 @@ export function buildRoom(kit) {
   m.set('#dff4ff', 0.7).box(-4.9, 0.95, -3.29, 0.78, 0.85, 0.02, '');
   for (let row = 0; row < 3; row++)
     for (let i = 0; i < 6; i++)
-      m.set(['#e8202a', '#f2b81a', '#1a9a4a', '#2458d8', '#f4f0e8', '#e86a1a'][(i + row * 2) % 6], 0.55, 0.5).cyl(-5.18 + i * 0.112, 1.0 + row * 0.28, -3.27, 0.038, 0.038, 0.17, 8);
+      m.set(['#e8202a', '#f2b81a', '#1a9a4a', '#2458d8', '#f4f0e8', '#e86a1a'][(i + row * 2) % 6], 0.55, 0.5).cyl(
+        -5.18 + i * 0.112,
+        1.0 + row * 0.28,
+        -3.27,
+        0.038,
+        0.038,
+        0.17,
+        8,
+      );
   m.set('#0a0a12', 0.01, 0.6).box(-4.9, 0.25, -3.29, 0.6, 0.2, 0.02, '');
   halo(-4.9, 1.4, -3.2, 2.0, 2.0, '#8ac8ff', 0.08);
   // a red glow behind each machine

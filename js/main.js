@@ -416,7 +416,17 @@ const best = [],
   ahead = new THREE.Vector3();
 /** A place with its own camera, lamps and floor, if we are in one */
 const indoors = () =>
-  camp?.meet.on ? camp.meet : camp?.workshop.on ? camp.workshop : camp?.depot.on ? camp.depot : camp?.den?.on ? camp.den : camp?.luck?.on ? camp.luck : null;
+  camp?.meet.on
+    ? camp.meet
+    : camp?.workshop.on
+      ? camp.workshop
+      : camp?.depot.on
+        ? camp.depot
+        : camp?.den?.on
+          ? camp.den
+          : camp?.luck?.on
+            ? camp.luck
+            : null;
 function pickLights() {
   if (indoors()) return indoors().lamps();
   // the nearest dozen lamps, fading in at the edge so none pops
@@ -699,7 +709,8 @@ function poseHero(dt) {
     steer: S.steer,
     brake: S.brake,
     indicator: S.sig ? Math.sign(S.sig) : Math.abs(S.ind) > 0.25 ? Math.sign(S.ind) : 0,
-    lights: (S.run || S.show) && !camp?.workshop.on && !camp?.depot.on && !camp?.den?.on && !camp?.luck?.on && !(S.camp && !camp.blackout.lamps), // off in the shop, so pop-up lamps are down
+    lights:
+      (S.run || S.show) && !camp?.workshop.on && !camp?.depot.on && !camp?.den?.on && !camp?.luck?.on && !(S.camp && !camp.blackout.lamps), // off in the shop, so pop-up lamps are down
     rain: S.rain,
     pitch: S.pitch,
     roll: S.roll,

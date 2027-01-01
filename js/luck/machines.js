@@ -65,7 +65,12 @@ function icon(g, kind, s) {
     g.closePath();
   };
   const star = (n, r0, r1) =>
-    poly(Array.from({ length: n * 2 }, (_, i) => [Math.sin((i / n) * Math.PI) * (i % 2 ? r1 : r0), -Math.cos((i / n) * Math.PI) * (i % 2 ? r1 : r0)]));
+    poly(
+      Array.from({ length: n * 2 }, (_, i) => [
+        Math.sin((i / n) * Math.PI) * (i % 2 ? r1 : r0),
+        -Math.cos((i / n) * Math.PI) * (i % 2 ? r1 : r0),
+      ]),
+    );
   if (kind === 'cash') {
     for (const [dx, dy] of [
       [-0.22, 0.16],
@@ -165,7 +170,18 @@ export function faceArt(g, size, chapter) {
       g.fill();
     }
     g.globalAlpha = 1;
-    const big = q.kind === 'cash' ? short(BASE[c] * q.n) : q.kind === 'fans' ? (FANS[c] * q.n).toLocaleString('en-US') : q.kind === 'tickets' ? `×${q.n}` : q.kind === 'token' ? 'TOKEN' : q.kind === 'paint' ? 'PAINT' : 'FIGURE';
+    const big =
+      q.kind === 'cash'
+        ? short(BASE[c] * q.n)
+        : q.kind === 'fans'
+          ? (FANS[c] * q.n).toLocaleString('en-US')
+          : q.kind === 'tickets'
+            ? `×${q.n}`
+            : q.kind === 'token'
+              ? 'TOKEN'
+              : q.kind === 'paint'
+                ? 'PAINT'
+                : 'FIGURE';
     words(g, jp, 0, -R * 0.875, size * 0.032, '#fff3d6', undefined, R * 0.42);
     words(g, big, 0, -R * 0.765, size * 0.052, '#ffffff', undefined, R * 0.37);
     g.save();
@@ -245,7 +261,9 @@ export function buildWheel(kit, chapter) {
   mesh(G.cyl(1.42, 1.42, 0.34, 96, true), chrome, spin, 0, 0, 0.1, Math.PI / 2);
   mesh(G.torus(1.43, 0.05, 128), chrome, spin, 0, 0, 0.27);
   mesh(G.torus(1.36, 0.016, 128), brass, spin, 0, 0, 0.29);
-  many(G.ball(0.017, 10, 8), chrome, 36, spin, (d, i) => d.position.set(Math.sin((i / 36) * TAU) * 1.43, Math.cos((i / 36) * TAU) * 1.43, 0.32));
+  many(G.ball(0.017, 10, 8), chrome, 36, spin, (d, i) =>
+    d.position.set(Math.sin((i / 36) * TAU) * 1.43, Math.cos((i / 36) * TAU) * 1.43, 0.32),
+  );
   // the studs the pointer clicks over
   many(G.cyl(0.022, 0.028, 0.1, 10), brass, 24, spin, (d, i) => {
     d.position.set(Math.sin((i / 24) * TAU) * 1.27, Math.cos((i / 24) * TAU) * 1.27, 0.09);
@@ -291,7 +309,14 @@ export function buildWheel(kit, chapter) {
     at(d, i, 2.0, 0.045);
     d.rotation.x = Math.PI / 2;
   });
-  const bulbs = many(G.ball(0.042, 12, 10), light(), BULBS, group, (d, i) => at(d, i, 2.0, 0.085), () => '#ffffff'),
+  const bulbs = many(
+      G.ball(0.042, 12, 10),
+      light(),
+      BULBS,
+      group,
+      (d, i) => at(d, i, 2.0, 0.085),
+      () => '#ffffff',
+    ),
     halos = [];
   for (let i = 0; i < BULBS; i++) {
     const a = (i / BULBS) * TAU;
@@ -302,8 +327,35 @@ export function buildWheel(kit, chapter) {
   // the pointer: chrome, hung at the top
   const pointer = new THREE.Group();
   pointer.position.set(0, WHEEL_Y + 2.06, 0.4);
-  mesh(G.slab([[-0.13, 0], [-0.03, -0.7], [0, -0.77], [0.03, -0.7], [0.13, 0], [0.09, 0.1], [-0.09, 0.1]], 0.05), chrome, pointer);
-  mesh(G.slab([[-0.06, -0.05], [0, -0.55], [0.06, -0.05]], 0.07, 0.006), mat('#ff2a3a', { rough: 0.05, emit: 0.7 }), pointer);
+  mesh(
+    G.slab(
+      [
+        [-0.13, 0],
+        [-0.03, -0.7],
+        [0, -0.77],
+        [0.03, -0.7],
+        [0.13, 0],
+        [0.09, 0.1],
+        [-0.09, 0.1],
+      ],
+      0.05,
+    ),
+    chrome,
+    pointer,
+  );
+  mesh(
+    G.slab(
+      [
+        [-0.06, -0.05],
+        [0, -0.55],
+        [0.06, -0.05],
+      ],
+      0.07,
+      0.006,
+    ),
+    mat('#ff2a3a', { rough: 0.05, emit: 0.7 }),
+    pointer,
+  );
   mesh(G.cyl(0.075, 0.075, 0.12, 24), brass, pointer, 0, 0, 0, Math.PI / 2);
   group.add(pointer);
   mesh(G.box(0.4, 0.2, 0.42), black, group, 0, WHEEL_Y + 2.16, 0.17);
@@ -469,12 +521,31 @@ export function buildDrum(kit) {
   bell.position.set(0.94, 1.7, 0.34);
   group.add(bell);
   mesh(G.cyl(0.035, 0.028, 0.2, 14), dark, bell, 0, -0.12, 0);
-  mesh(G.lathe([[0.001, -0.22], [0.075, -0.24], [0.1, -0.34], [0.115, -0.43], [0.17, -0.49], [0.155, -0.5], [0.001, -0.47]]), brass, bell);
+  mesh(
+    G.lathe([
+      [0.001, -0.22],
+      [0.075, -0.24],
+      [0.1, -0.34],
+      [0.115, -0.43],
+      [0.17, -0.49],
+      [0.155, -0.5],
+      [0.001, -0.47],
+    ]),
+    brass,
+    bell,
+  );
   mesh(G.ball(0.034, 12, 10), black, bell, 0, -0.52, 0);
   // some balls in a dish, for show
   mesh(G.cyl(0.26, 0.2, 0.08, 32), black, group, -1.05, 0.96, 0.45);
   Object.values(BALL_HEX).forEach((c, i) =>
-    mesh(G.ball(0.07, 20, 14), mat(c, { rough: 0.07, emit: 0.2 }), group, -1.05 + Math.sin((i / 5) * TAU) * 0.13, 1.045, 0.45 + Math.cos((i / 5) * TAU) * 0.13),
+    mesh(
+      G.ball(0.07, 20, 14),
+      mat(c, { rough: 0.07, emit: 0.2 }),
+      group,
+      -1.05 + Math.sin((i / 5) * TAU) * 0.13,
+      1.045,
+      0.45 + Math.cos((i / 5) * TAU) * 0.13,
+    ),
   );
   // paper lanterns overhead
   const paper = kit.paint(512, 256, g => {
@@ -554,7 +625,24 @@ export function buildCapsules(kit) {
       col = mat(MACHINE_HEX[set.id], { rough: 0.07, emit: 0.07 });
     m.position.x = CAPSULE_X[set.id];
     group.add(m);
-    const round = (w, h, d, material, y) => mesh(G.slab([[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]], d - 0.08, 0.04), material, m, 0, y, 0);
+    const round = (w, h, d, material, y) =>
+      mesh(
+        G.slab(
+          [
+            [-w / 2, -h / 2],
+            [w / 2, -h / 2],
+            [w / 2, h / 2],
+            [-w / 2, h / 2],
+          ],
+          d - 0.08,
+          0.04,
+        ),
+        material,
+        m,
+        0,
+        y,
+        0,
+      );
     round(0.88, 0.86, 0.76, col, 0.55);
     round(0.94, 0.06, 0.82, chrome, 0.08);
     round(0.94, 0.05, 0.82, chrome, 1.03);
@@ -588,13 +676,26 @@ export function buildCapsules(kit) {
       for (let x = 0; x < 5; x++)
         for (let z = 0; z < 4; z++)
           if (y < 4 || r() < 0.4)
-            places.push([-0.3 + x * 0.15 + (r() - 0.5) * 0.05, 1.145 + y * 0.125 + (r() - 0.5) * 0.04, -0.23 + z * 0.15 + (r() - 0.5) * 0.04, r(), r()]);
+            places.push([
+              -0.3 + x * 0.15 + (r() - 0.5) * 0.05,
+              1.145 + y * 0.125 + (r() - 0.5) * 0.04,
+              -0.23 + z * 0.15 + (r() - 0.5) * 0.04,
+              r(),
+              r(),
+            ]);
     const halfs = (from, material, colour) =>
-      many(G.ball(0.076, 16, 8, from, Math.PI / 2), material, places.length, m, (d, i) => {
-        const p = places[i];
-        d.position.set(p[0], p[1], p[2]);
-        d.rotation.set(p[3] * 3 - 1.5, p[4] * 6, p[3] * 2 - 1);
-      }, colour);
+      many(
+        G.ball(0.076, 16, 8, from, Math.PI / 2),
+        material,
+        places.length,
+        m,
+        (d, i) => {
+          const p = places[i];
+          d.position.set(p[0], p[1], p[2]);
+          d.rotation.set(p[3] * 3 - 1.5, p[4] * 6, p[3] * 2 - 1);
+        },
+        colour,
+      );
     halfs(0, mat('#b8c4dc', { rough: 0.08, emit: 0.04 }));
     halfs(Math.PI / 2, mat('#d8d4dc', { rough: 0.1, emit: 0.07 }), i => cols[(i * 7 + ((places[i][3] * 6) | 0)) % 6]);
     // the sign on top, with one of the set beside its name
@@ -667,7 +768,14 @@ export function buildShelf(kit, have) {
     const y = 2.44 - row * 0.97;
     mesh(G.box(W, 0.07, 0.48), walnut, group, 0, y - 0.035, 0);
     mesh(G.box(W, 0.015, 0.015), brass, group, 0, y, 0.24);
-    mesh(new THREE.PlaneGeometry(W, 0.72), mat(['#1a2a6a', '#5a1440', '#6a3a08'][row], { rough: 0.7, emit: 0.7 }), group, 0, y + 0.43, -0.165);
+    mesh(
+      new THREE.PlaneGeometry(W, 0.72),
+      mat(['#1a2a6a', '#5a1440', '#6a3a08'][row], { rough: 0.7, emit: 0.7 }),
+      group,
+      0,
+      y + 0.43,
+      -0.165,
+    );
     const label = kit.paint(512, 64, g => {
       g.fillStyle = '#140a1e';
       g.fillRect(0, 0, 512, 64);

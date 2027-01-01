@@ -296,11 +296,7 @@ export class Hall extends Workshop {
           roll = part(t, 1.15, 1.75),
           fly = ease(part(t, 1.75, 2.35)),
           open = ease(part(t, 2.5, 2.9));
-        o.position.set(
-          x,
-          0.32 - 0.16 * drop * drop + Math.abs(Math.sin(roll * Math.PI * 2)) * 0.07 * (1 - roll),
-          0.46 + 0.75 * ease(roll),
-        );
+        o.position.set(x, 0.32 - 0.16 * drop * drop + Math.abs(Math.sin(roll * Math.PI * 2)) * 0.07 * (1 - roll), 0.46 + 0.75 * ease(roll));
         o.position.lerp(this.point.set(0, 1.5, 1.55), fly);
         o.position.y += Math.sin(fly * Math.PI) * 0.35;
         o.rotation.x = roll * TAU * 2 * (1 - fly);
@@ -539,7 +535,13 @@ export function luckScreen(kit) {
   };
 
   const row = (label, chance, dot, got) =>
-    h('li', got ? { class: 'got' } : {}, dot ? h('i', { style: `--c:${dot}` }) : null, h('span', { text: label }), h('b', { text: chance }));
+    h(
+      'li',
+      got ? { class: 'got' } : {},
+      dot ? h('i', { style: `--c:${dot}` }) : null,
+      h('span', { text: label }),
+      h('b', { text: chance }),
+    );
   const own = L.owned(st),
     sets = () =>
       h(

@@ -3071,8 +3071,26 @@ const Music = (() => {
         }
         break;
       case 'handbell':
-        tune([[pent(5, 84), 0.07], [pent(5, 84), 0.07]], 'triangle', 0.16 * v, 0.14, 9000);
-        tune([[pent(10, 84), 0.07], [pent(10, 84), 0.07]], 'sine', 0.09 * v, 0.2, 12000);
+        tune(
+          [
+            [pent(5, 84), 0.07],
+            [pent(5, 84), 0.07],
+          ],
+          'triangle',
+          0.16 * v,
+          0.14,
+          9000,
+        );
+        tune(
+          [
+            [pent(10, 84), 0.07],
+            [pent(10, 84), 0.07],
+          ],
+          'sine',
+          0.09 * v,
+          0.2,
+          12000,
+        );
         break;
       case 'bank':
         tune(
