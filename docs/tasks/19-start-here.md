@@ -73,7 +73,7 @@ git switch -c task-21-hot-pursuit origin/main
 - After adding a file in js/: `node tools/preload.mjs write`. Two or three lines in How to play (js/lessons.js).
 
 ## Handing it over
-1. `tools/check.sh quick`, `tools/check.sh keys`, `tools/touch.mjs` in both phone sizes and `tools/check.sh casual BASE` pass, with your own test added to CLAUDE.md's table.
+1. `tools/check.sh quick`, `tools/check.sh keys`, `tools/touch.mjs` in both phone sizes and `tools/check.sh casual BASE` pass, with your own test added to docs/ref/tools.md.
 2. Pictures of it on desktop and phone, looked at.
 3. A short section in STATE.md: what it does, what was checked with numbers, what nobody has checked. Feel, sound and frame rate cannot be judged in a headless browser.
 4. A pull request. Do not push to `main`: it is the live website. The owner's session merges, puts it live and updates the artifact.

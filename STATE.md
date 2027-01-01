@@ -14,9 +14,7 @@ Two artifacts are called "Mayonaka drive: Tokyo", one in each of the owner's acc
 - https://claude.ai/artifact/WRfDi1CqaMZNJMfxJpdX91 (public). Version `1798133426-84b4`: the game at commit 565ea0f, the YY and ZZ cars included. Not updated since: the sessions of 29 December could not reach it.
 Newest part: lessons and How to play, a clean screen while driving, the race map, reversing, hitboxes and walls. Drifting is new too: the handbrake turns the car for as long as it is held (90s and 180s), slides hold at 25 to 50 degrees and swing over, all in `swing` and `loosen` in js/drive.js, checked by `tools/slides.mjs`. While no slide is on, the physics are bit for bit what they were. Its feel has not been judged by hand. Before that: start-up screens (HZRDS Studios, Chameleon Camps, autosave notice, start screen), save account, autosave icon, FPS counter. Start-up smoothness and its sounds have not been judged on real hardware.
 
-
-
-#### House mode (1 January 2027)
+## House mode (1 January 2027)
 Opens with medals in ten different events (`NEED` in js/club.js); a save that has them already is told once in free roam. Settings, House mode. Off until somebody wants it. It brings:
 - Two stations, Basement Mirai (82.3, deep house) and Warehouse 88 (88.4, piano and acid), with three songs each. They are not on the dial before. While the mode is on, races and menus play house too, unless race music is off.
 - Vivid colours. A switch of its own.
@@ -26,7 +24,7 @@ Checked: casual mode 18 pictures at 0.0 against `main`; the same twelve seconds 
 
 After merging `main` (31 December) `tools/line.mjs` reports 14 lines wrong and `tools/leadline.mjs SEED=1` three. All are on places that `main` added (Mt Kurokami, Shonan, Shibuya, Asakusa) or on Daikoku, and `main` alone has them too (15 and 7). Not mended.
 
- Yellow in slow bends (31 December 2026)
+## Yellow in slow bends (31 December 2026)
 `tools/line.mjs` ended with `inazuma1 lane guide, gekko: 3.06 m outside the line at 1178`. It says "all good" now; the test is as it was.
 - **What was wrong** in `advise` (js/racingline.js): yellow, "hold your speed", reached up to a fixed amount of work for the brakes.
   At 30 m/s that is 1% too fast, in a hairpin at 10 m/s about 10%, and a fifth more push sideways than the bend was reckoned with.
