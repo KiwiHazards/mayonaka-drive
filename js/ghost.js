@@ -628,7 +628,7 @@ export class Ghost {
     this.clear();
     const c = this.camp,
       ev = c.ev;
-    if (ev?.type !== 'time' || ev.cup || ev.hot || ev.rise) return;
+    if (ev?.type !== 'time' || ev.cup || ev.hot || ev.rise || ev.grand) return; // (19 minutes are too long to keep)
     this.rec ||= new Recorder();
     this.rec.reset(this.roads);
     this.on = true;
@@ -800,7 +800,7 @@ const clock = t => {
 };
 /** The line on the event card: which ghost to race. Null for events that have none. */
 export function ghostRow(e, { h, button, career, sound, render }) {
-  if (e.type !== 'time' || e.hot) return null;
+  if (e.type !== 'time' || e.hot || e.grand) return null;
   const g = load(e.id),
     pick = choice(e.id),
     best = career.state.done[e.id]?.best,

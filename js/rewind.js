@@ -564,6 +564,7 @@ export class Rewind {
       return E.lesson?.() || c.meet.on || c.finds.busy || c.door.busy ? '' : null;
     }
     if (c.mode !== 'run') return '';
+    if (ev.grand) return 'No rewind in this event'; // its splits and places are not on the tape
     if (ROAD[c.road]?.far) return 'Not on this road yet'; // nor in an event out there
     return rewindFits(ev) && !c.job ? null : 'No rewind in this event';
   }

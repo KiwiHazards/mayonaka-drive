@@ -25,6 +25,7 @@ import { SHADOW_PAINT } from './shadow.js';
 import { shadowCard, shadowResult } from './shadow-drive.js';
 import { createBench, LIGHTS } from './gauges.js';
 import { createGuideBench } from './guide.js';
+import { splitRows } from './grandloop.js';
 import { ghostRow, ghostFact, ghostHud } from './ghost.js';
 import { restoring, owned, foundCount, restoreRows, rumourScreen } from './finds-ui.js';
 import { tipRows, backRoom } from './stash-ui.js';
@@ -1952,6 +1953,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
               ? h('div', {}, h('dt', { text: 'Try' }), h('dd', { text: [r.note.n, notes.off(e, r.note)].filter(Boolean).join(' · ') }))
               : null,
           ),
+          splitRows(h, r.splits),
           lastWord(e, r),
           r.unlocked?.length
             ? h(
