@@ -139,12 +139,21 @@ const GUIDE = [
         'Bent steering is loose and sits crooked, a bent wheel shakes at speed. A torn tyre goes flat and a hurt engine loses oil while you drive on, until it is repaired.',
       ],
       [
+        'Suspension, driveline, tank, wiring',
+        'Bad suspension bounces and loses grip. A bent shaft shakes and wastes power. A holed tank leaks and starves the engine in fast bends. Bad wiring cuts out for a moment.',
+      ],
+      ['Fire 火災', 'A leaking tank beside a badly hurt engine can catch fire. Lift off the gas and it goes out sooner.'],
+      [
         'A wreck',
         'A badly hurt car limps on. Only another heavy crash into a finished engine or frame ends it. Then the engine is dead and the car rolls to a stop: an event is over, with no place, and in free roam a truck takes the car to the nearest mechanic.',
       ],
       [
         'Repairs',
         'Every event starts with a sound car, but for the rounds of a cup. What happens in free roam stays on the car: pay the mechanic in any garage, for one part or for all.',
+      ],
+      [
+        'Kintsugi 金継ぎ',
+        'Finish an event, win a battle or lose the police in a damaged car, and it leaves scars 傷跡. The worse the car, the more. In the garage they fill the cracks of a bowl with gold: each seam helps every car you own take hits and keep going.',
       ],
       [
         'Repair bays 修理',
@@ -352,7 +361,7 @@ const GUIDE = [
       ['GPS', 'At the garage too: a blue line on the road to follow, or the racing line, yellow to ease off and red to brake.'],
       [
         'Tougher parts',
-        'Under Tune: a roll cage, run-flat tyres and a strong radiator. They take less damage and weigh a little. Your class stays the same.',
+        'Under Tune: a roll cage, run-flat tyres, a strong radiator, and tougher suspension, shafts, tank, wiring and brake lines. They take less damage and weigh a little. Your class stays the same.',
       ],
       ['Quick upgrade', 'On top of Tune: the best part to buy next, the cheapest way to the next class, or all your money at once.'],
       [

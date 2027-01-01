@@ -369,6 +369,20 @@
   padding: 6px 6px 8px;
   text-align: left;
 }
+#radio .many .rd-presets {
+  gap: 6px;
+}
+#radio .many .rd-preset {
+  min-height: 42px;
+  padding: 2px 6px 3px;
+}
+#radio .many .rd-preset canvas {
+  width: 32px;
+  height: 32px;
+}
+#radio .rd-preset[hidden] {
+  display: none;
+}
 #radio .rd-preset canvas {
   width: 36px;
   height: 36px;

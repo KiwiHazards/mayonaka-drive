@@ -122,6 +122,7 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/band.mjs [OLD_DIR] [TABLE=1]`, `tools/page/band.js PART=record\|sound\|rules`, `tools/bandscenes.js` | The band that follows your driving: which parts play over made-up and recorded drives, four bars, solo notes, on the beat, unchanged without it (Node, exits with 1); recording a drive into tools/banddrive.json, sound files of Sodium Lamp Avenue, the switches and fans in the game |
 | `node --import ./tools/reads.mjs tools/taxi.mjs` | Listens in on another Node test and checks that each save it makes can be read back whole. Run it over a few tests after adding a field to the save: js/sync.js leaves a save alone that this copy would cut down |
 | `tools/harm.mjs` (`SHOW=1`) | Damage per part: where a blow goes, how many it takes, what it does to the car, random blows, the tape (Node, exits with 1) |
+| `tools/kintsugi.mjs`, `tools/page/kintsugi.js` | The gold tree: every seam reachable, scars, saves (Node, exits with 1); in the game: scars from an event, all of it filled, what it does in a crash, a fire |
 | `tools/mechanic.mjs` | The mechanic: bills, money, saves, the truck's fee, a damaged car sold (Node, exits with 1) |
 | `tools/bays.mjs`, `tools/page/bays.js PART=rules\|shots ONLY=all` | Repair bays, tougher parts and a cup's damage: places, crew, prices, saves (Node, exits with 1); in the game: every bay slowly, too fast, twice; the hot engine; none in an event; stills |
 | `tools/page/ownharm.js` | Your own car's damage in the game: struck, kept, whole again at events and the garage, nothing in a borrowed car; what it does to the drive, a wreck in every kind of event, the three modes |
@@ -194,6 +195,8 @@ In Claude's cloud container Playwright is already installed: do not install it a
 | `tools/page/puddles.js ONLY=all` or `town+fast+seat+passpool` | Stills of puddles and spray by name, with how much water is under the wheels (about 6 s each) |
 | `tools/fuel.mjs` (`SHOW=1`) | Fuel: what a tank lasts in every car, money, saves, a sold car, the stations 30 m clear of everything else, 2,112 cars thrown about on the forecourts and driven out again, a way there from every road (Node, 12 s, exits with 1) |
 | `tools/page/fuel.js PART=shots\|fill\|roof\|sound ONLY=tower+pier SHOTS=road+in RAINY=0\|1\|2` | Stills of the stations (`road side in front far back up`), dry, in rain or both; `fill`: filled up, the can, what was paid, what the pump is told; `roof`: each station with and without its shelter (`RAINY=1` rain, `2` snow); `sound`: the pump as a sound file, beside an engine at idle. Give all four arguments. In rain not more than four stations a run |
+| `tools/club.mjs`, `tools/page/club.js PART=shots\|screen\|rules\|drive\|flash\|cost ONLY=all` | House mode. Node: when it opens, switches, broken saves, its stations shut and open (exits with 1). In the game: stills as always, vivid, nitro soft and full; its page by the buttons and what races play (also with `TOUCH=1` at both phone sizes); the same drive with it `ONLY=off` and `ONLY=on`; how much the picture flashes (`ONLY=full`). Give both arguments |
+| `tools/page/radio.js PART=sound SONGS=Acid` | Now also: one tune alone as a sound file, by a word of its name, or `old` for the first six |
 | `tools/sheet.py`, `tools/diff.py` | Contact sheet, image difference |
 
 A headless browser renders at about 1 fps, so fades and countdowns take many real seconds: wait for state, never for time, or step the campaign by hand with `camp().update(1/60)`. `?dev` in the URL turns the loop off. It cannot judge real frame rate, sound or handling feel: say so instead of guessing.
@@ -341,6 +344,7 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 | js/harm.js | Damage of police cars, runaways and rivals, pure (Node): `PARTS`, `whole`, `health`, `strike` (a blow and where), `wear` (a part by itself), `settle` (what it does to the car), `bruise`, `sap` (your own car, `camp.harm`), `live` (loose steering, hot brakes, misfires, leaks), `keep` (Rewind's tape). The balance is at the top |
 | js/bays.js, js/bays-world.js | Repair bays (`camp.bays`). Data and the crew's rules (Node): `BAYS`, `SLOW`, `TIME`; the signs, the light and the words on the road |
 | js/mechanic.js | The mechanic (Node): `pack`, `unpack` (damage saved per car), `bill`, `towFee`, words. Screen `mechanic` and card `towed` in js/menu.js; `tow`, `stow`, `unstow` in js/campaign.js |
+| js/kintsugi.js, js/kintsugi-ui.js, kintsugi.css | The gold tree: `NODES`, `LINKS`, `effects` (becomes `camp.harm.kin`), scars and the save `state.kintsugi` (pure, Node); the bowl. Earned through `camp.scar(key)` |
 | js/guard.js | Tougher parts as data (Node): `GUARDS`, prices, weight, `shares` (how much of a blow gets through, `harm.guard`). Saved as `state.cars[id].guard` |
 | js/takedown.js | Takedowns: the push, the spin, fans and nitro, the slow shot and its camera. `camp.takedown` |
 | js/clash.js | Rivals on the loop hitting traffic and each other, and what it does to the driver |
@@ -461,9 +465,20 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 | js/fuel-look.js | Their look: the station, its ground (a road material with the canopy's light in it), pole, people, can, what is cut out of the city for them |
 | js/fuel-world.js | The same in the game (`camp.fuel`): `SITE` (how each fits its place), raising them, serving, use, the empty tank (`input`), the can, `hud` |
 | js/fuel-ui.js, fuel.css | The gauge by the speed, the pump's display with the attendant's words, the pump sign for the maps |
+| js/club.js | House mode, pure (Node): ten medals open it (`NEED`), its switches in the save (`state.club`, only what differs). Called "club" in the code because `camp.house` is the house rules |
+| js/club-look.js | Its picture: the pieces of shader that render.js puts into the last pass behind `#ifdef HOUSE`, the trails (`echoPass`), the lasers. Made when first switched on |
+| js/club-ui.js, club.css | `camp.club`: `frame` once a frame (`look` for the pipeline, `trip` 0 to 1 while nitro burns, `trail` for fx.js), being told that it is open, the screen `club` under Settings |
+| js/clubtunes.js | The six house songs, `mode: 'house'`, played by `playHouse` in js/music.js. `acid` is a line of sixteen steps |
 
 ## Things that bite
+- `camp.house` is the house rules, `camp.club` is house mode.
+- A station with `club: true` is on the dial only when `radio.heard(station)` says so: ask it wherever stations are listed. A list may be empty for a save that has not opened house mode.
+- Casual mode draws with `pipe.fin`, house mode with `pipe.house`: one text, one set of values, another define. Anything for house mode in that shader goes behind `#ifdef HOUSE`.
+- Whatever house mode builds while driving goes through `aside()` (js/seasons.js), or the traffic's chance moves: `page/club.js PART=drive` shows it.
+- With house mode on, races and menus play house (`raceMusic` in js/main.js), and a house station is left alone.
 - `state.cars[id].harm` is a car's damage from free roam, `camp.harm` that of the car on the road. `stow` writes it (free roam only), `unstow(id)` puts it on. Something that ends an event or changes the car goes through `roam` or `fit`, or damage from an event reaches the save.
+- What a gold seam does goes through `harm.kin`, only on your own car, and must do nothing for a sound one. A new effect needs a field in `effects` (js/kintsugi.js) and its reader; a new counter of the damage goes into `keep` (js/harm.js).
+- The damper, shaft, tank and wires of a `harm` act only in `live`: rivals and police have the numbers but feel nothing.
 - `career.repair(id)` is wear (js/history.js), `career.fixParts(id, parts)` is damage.
 - A test that drives in free roam can now be towed: stub `C.E.towed` and set `C.towing = false`, as tools/page/police.js does.
 - `PARTS` in js/harm.js is the order of the damage a cup keeps (`state.cup.harm`): add new parts at the end only, and `cleanCup` drops an older list.
@@ -698,7 +713,11 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 - A sixth entry of `ISLE` (js/wangan.js) would be a low wall between the two ways on the bridges; it was taken out, because the lines of js/leadline.js know no wall in the middle of a road. js/fartraffic.js `gate` takes only blocks shorter than 60 m for a toll gate.
 - A slip road's site may ask for `lane` (metres it runs beside the others, 45) and `taper` (metres it opens over, 55) and name its own `boards`: the Wangan's exit has `lane: 0, taper: 50` because nothing longer fits between the gate at 2070 and the cat at 2245. Something new on the bay's kerb between 2073 and 2243 clashes with it: `tools/zones.mjs` and `tools/cats.mjs` say so.
 - Its near board stands behind the drift zone's finish gate (s 2088): in front of it, it hid the gate's own board.
-- `tools/leadline.mjs` depends on its seed: with some (2 and 3 before the Wangan, 1 since) a line or two comes closer than half a car to an edge. Not put right.
+- `leadOn` (js/leadline.js) looks up to 19 places ahead along the way for an edge or a corner it has to turn in for, in both directions. On a slip road the way changes roads, and `off`, `dl` and `dr` are measured from the middle of another road from there on: compare them over a change of `leg` only after shifting them.
+- The lines know the islands of a toll gate only where a turn begins (`createTurn`, `blocks` of a far road). Run `tools/leadline.mjs` with several seeds after a change there: one seed can miss a fault.
+- `advise` (js/racingline.js) is called with the speeds from `pace` in tools/line.mjs, but with js/guide.js's own copy (`own`) in the game: a new field that `advise` reads must be copied in `speeds` there. Only `tools/page/line.js WHAT=drive` shows it when it is missing.
+- Places of a way are not all 1.5 m apart (9 m at the mouth of a slip road): go along it in metres with `move` (js/leadline.js), not by counting places.
+- From the slip road onto the Wangan `route` goes on 60 m past the join before it doubles back (the stop with `round` in js/net.js): a turn at the tip of the slip road left a break of 25 m in the line.
 - Events of a far place stand before the cars' own events (`only`), which must be last in `EVENTS` (tools/car.mjs).
 - The slip road's covered bend has a radius of 90 m: an automatic driver takes it at 27 m/s or less, and the tunnel home at 40.
 - The planes' height is given over the road at s 3900; nothing taller than a lamp post may stand under their way down (lat 3600 to −640 there).

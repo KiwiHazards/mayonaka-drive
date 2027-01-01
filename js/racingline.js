@@ -20,7 +20,13 @@ const ARC = 12, // radius of the middle line at a junction
   G = 9.81,
   BRAKING = 0.78;
 export const MARGIN = 0.87, // the driver the speeds are for: a little short of the limit
-  EASY = 0.45; // yellow begins where this share of the brakes would already have to be on
+  EASY = 0.45, // yellow begins where this share of the brakes would already have to be on
+  TOUCH = 0.05; // and holds while the car is no more than this share of its speed too fast, on a dry road
+const WETTER = 2.5, // that share goes this many times as fast as the grip: with less lock in the wet, less can be put right
+  LEAST = 0.4, // but never below this part of it
+  SPIN = 1.15, // full throttle that asks this much of what the back tyres can push with spins them
+  REAR = 0.55, // the share of the car's weight on them while it gathers speed
+  STRAIGHT = 0.6; // below this share of the cornering grip a spinning wheel does no harm
 export const BIN = 5; // metres that share one speed
 export const CAR = 0.9; // half a car and a hand's breadth: a line keeps this far from the edge of the road
 /** How far the road can be driven from its middle at s, on the left (side -1) or the right (1) as s grows */
@@ -427,7 +433,8 @@ const inRain = (spec, wet) => 1 - (0.2 + (spec.slick || 0)) * wet;
 /** The most sideways push, m/s2, a car can take at speed v */
 export const cornering = (spec, v, wet) => 1.05 * inRain(spec, wet) * spec.grip * turnAt(v) * (G + (spec.aero * v * v) / spec.mass);
 /** The speeds of a laid line for a car: hard, as fast as it goes with the brakes used in full, and easy, where slowing would be gentle.
- *  One value every BIN metres of the line. */
+ *  One value every BIN metres of the line, and with them what else `advise` asks (js/guide.js hands it a copy of its own):
+ *  bend, how sharply it turns there; brakes; touch, the share too fast that is only yellow; spins, would full throttle spin the back wheels. */
 export function pace(L, spec, wet) {
   const U = L.u[L.n - 1] || 0,
     n = Math.ceil(U / BIN) + 1,
@@ -469,7 +476,11 @@ export function pace(L, spec, wet) {
         a = Math.max(0.5, brakes * share * Math.sqrt(Math.max(0.06, 1 - side * side)) + G * hill[j]);
       v[j] = Math.min(v[j], Math.sqrt(q * q + 2 * a * BIN));
     }
-  return { hard, easy, brakes };
+  // a car driven by the back wheels: the push that spins them, m/s2 (1.16 as in js/drive.js)
+  const push = spec.drive === 'rwd' ? SPIN * REAR * 1.16 * spec.grip * inRain(spec, wet) * G : Infinity,
+    spins = (accel, v, k) => accel(v) + (spec.drag * v * v) / spec.mass + 0.16 > push && k * v * v > STRAIGHT * cornering(spec, v, wet);
+  const touch = TOUCH * Math.max(LEAST, 1 - WETTER * (1 - inRain(spec, wet)));
+  return { hard, easy, bend, brakes, spins, touch };
 }
 
 /** What to do over the next stretch, for a car at speed v: out[i] for bin `from` + i of the line. 0 full speed, 1 ease off, 2 brake.
@@ -479,7 +490,7 @@ export function advise(P, accel, v, from, out) {
     v0 = 0;
   const close = (i, now) => {
     // a touch of the brakes that takes off next to nothing is only easing off
-    if (start >= 0 && v0 - now < 0.05 * v0) for (let j = start; j < i; j++) out[j] = 1;
+    if (start >= 0 && v0 - now < P.touch * v0) for (let j = start; j < i; j++) out[j] = 1;
     start = -1;
   };
   out[0] = 0;
@@ -488,7 +499,11 @@ export function advise(P, accel, v, from, out) {
     const h = P.hard[Math.min(P.hard.length - 1, from + i)],
       e = P.easy[Math.min(P.easy.length - 1, from + i)],
       next = Math.sqrt(v * v + 2 * BIN * Math.max(0, accel(v)));
-    if (next <= e) {
+    if (next <= e && P.spins(accel, v, P.bend[Math.min(P.bend.length - 1, from + i)])) {
+      // still turning, with more power than the rear tyres can put down: do not floor it yet
+      close(i, v);
+      out[i] = 1;
+    } else if (next <= e) {
       close(i, v);
       out[i] = 0;
       v = next;
@@ -501,7 +516,8 @@ export function advise(P, accel, v, from, out) {
       const least = Math.sqrt(Math.max(9, v * v - 2 * BIN * P.brakes)),
         to = Math.min(v, Math.max(h, least)),
         hardness = (v * v - to * to) / (2 * BIN * P.brakes);
-      if (hardness > 0.25) {
+      // (slow, a few km/h are little work for the brakes, but in a hairpin more than the tyres have to spare)
+      if (hardness > 0.25 || to < v * (1 - P.touch)) {
         if (start < 0) ((start = i), (v0 = v));
         out[i] = 2;
       } else {

@@ -1,6 +1,6 @@
 # State
 
-Last updated 31 December 2026.
+Last updated 1 January 2027.
 
 Repository: https://github.com/KiwiHazards/mayonaka-drive (public), default branch `main`.
 
@@ -15,6 +15,65 @@ Two artifacts are called "Mayonaka drive: Tokyo", one in each of the owner's acc
 Newest part: lessons and How to play, a clean screen while driving, the race map, reversing, hitboxes and walls. Drifting is new too: the handbrake turns the car for as long as it is held (90s and 180s), slides hold at 25 to 50 degrees and swing over, all in `swing` and `loosen` in js/drive.js, checked by `tools/slides.mjs`. While no slide is on, the physics are bit for bit what they were. Its feel has not been judged by hand. Before that: start-up screens (HZRDS Studios, Chameleon Camps, autosave notice, start screen), save account, autosave icon, FPS counter. Start-up smoothness and its sounds have not been judged on real hardware.
 
 
+
+#### House mode (1 January 2027)
+Opens with medals in ten different events (`NEED` in js/club.js); a save that has them already is told once in free roam. Settings, House mode. Off until somebody wants it. It brings:
+- Two stations, Basement Mirai (82.3, deep house) and Warehouse 88 (88.4, piano and acid), with three songs each. They are not on the dial before. While the mode is on, races and menus play house too, unless race music is off.
+- Vivid colours. A switch of its own.
+- Nitro: trails that change colour, edges that bend and fold into mirrors, lasers over the road, flames, road light and tail light trails in all colours, in time with the music. The middle of the picture stays clear, it is gone within a second. Full, soft (nothing bends) or off; soft to begin with where the device asks for less motion. No trails at the two lowest picture levels.
+
+Checked: casual mode 18 pictures at 0.0 against `main`; the same twelve seconds of driving with it on and off; the whole picture never flashes, the worst twelfth 0.3 times a second (car standing, not a medical test); 10 more draw calls at most; songs -14.9 to -16.6 dB, no clipping; the page and the radio at three sizes. Nobody has listened to the songs, driven with the effects or measured the frame rate on a real graphics card.
+
+After merging `main` (31 December) `tools/line.mjs` reports 14 lines wrong and `tools/leadline.mjs SEED=1` three. All are on places that `main` added (Mt Kurokami, Shonan, Shibuya, Asakusa) or on Daikoku, and `main` alone has them too (15 and 7). Not mended.
+
+ Yellow in slow bends (31 December 2026)
+`tools/line.mjs` ended with `inazuma1 lane guide, gekko: 3.06 m outside the line at 1178`. It says "all good" now; the test is as it was.
+- **What was wrong** in `advise` (js/racingline.js): yellow, "hold your speed", reached up to a fixed amount of work for the brakes.
+  At 30 m/s that is 1% too fast, in a hairpin at 10 m/s about 10%, and a fifth more push sideways than the bend was reckoned with.
+- **Now** red also comes when the car is more than 5% too fast (`TOUCH`). This changes only the colours below about 14 m/s.
+- Following the colours, the Gekko is 1.9 m off at most in that event and as quick (109.9 s, 109.8 before). All other events stay
+  within the limit, most within half a second of before, `last5` 2 s slower.
+- **Between dry and wet, and on bald tyres** the Gekko was still 2.4 to 3.2 m off. The share that is only yellow now shrinks with the grip,
+  from 5% in the dry to 2.5% in the rain (`WETTER`, `LEAST`). And a car driven by its back wheels is not told to floor it in a bend
+  where that would spin them (`SPIN`, `REAR`, `STRAIGHT`). `line.mjs` is all good by itself, with `WET=0.6`, `0.75`, `0.9`, `MODS=slicks`,
+  `SNOW=1`, `WET=1.15 SEE=1.75`, `WET=0.3 SEE=0.6` and with the five other cars.
+- Times of the default run change by 1.1% at most; at `WET=0.9` one, `tandem4`, by 6.3%, and it is 2.1 m off there (limit 2.3).
+- Open: bald tyres at `WET=0.8` (up to 2.8 m), and wetter than rain without the seasons' margin (`WET=1.05`, `1.1`: up to 2.5 m).
+- `tools/page/line.js WHAT=drive` had 2 wrong from Chuo-dori to the bay, for two reasons. The test never went on to a slip road
+  as the game does (`ramps.step`), so its car lost the line. And at the mouth of a slip road, where places of the way are 9 m
+  apart, the line really began 3.9 m ahead of the nose: `move` in js/leadline.js now goes by metres. All good since.
+- Not judged: whether the colours feel right to a person driving.
+
+## The line from the car's nose (30 December 2026)
+`tools/leadline.mjs` passed or failed by its seed: a few lines in 1700 came closer than half a car to an edge, up to 5 m over.
+It passes with seeds 1 to 5 now. The test and its limits are as they were.
+- **What was wrong** in `leadOn` (js/leadline.js): it looked only a few metres ahead for a narrowing road or a corner, and only when
+  driving the way's direction; at the change from one road to another on a slip road it compared edges measured from two different
+  middles; and near the end of a turn it could switch sides at every step.
+- **Now** it looks up to 19 places ahead in both directions, turns in as sharply as the corner needs, shifts the edges at a change
+  of road, and a point put back inside the edge no longer makes a step too long. A line takes less time than before.
+- A turn is no longer begun towards an edge the nose already touches, nor into the islands of the Wangan's toll gate.
+- Crossways in the lane of an exit, just before the tip where it leaves and with the nose past it, the line goes round the other way
+  over the road (`blind`): forwards there is no way past the tip.
+- **Route:** back to the city from the slip road onto the Wangan (js/net.js) goes 60 m past the join and turns round there. It
+  turned at the tip of the slip road before, with 25 m missing in the line. The card says "Turn round" with its distance (js/gps.js).
+- Open: a car set down at speed right in front of a toll island can still be led against it, as before. Deep in the lane of an exit, in
+  the last few metres before the tip, only reversing or the exit itself helps, and the line still cuts the tip: 421 of 14,336 places
+  tried right there, 2,060 before. With 24 other seeds of the random places three lines in about 41,000 were 2 to 4 cm over the limit.
+- `tools/line.mjs` ended with 1 wrong, `inazuma1 lane guide, gekko`, before this and after it: put right the next day, see below.
+- Not judged: how the line looks and feels to a person driving.
+
+## Kintsugi, more damage inside the car, five tougher parts (31 December 2026)
+The owner's words: "add some new upgrades cuz of the damage stuff, allowing our racer to keep taking hits keep going, add more advanced/realistic damage systems/areas, and the upgrade system should be interesting in the sense that racers will want to go down all (maybe a skill or tech tree)".
+- **Four more parts take damage** (js/harm.js): suspension (floats in bends), driveline (shakes, loses drive), fuel tank (leaks, starves the engine in bends), wiring (engine and headlamps cut out for a moment). They never finish a car, and do nothing to rivals or police, so the balance of chases did not move.
+- **Fire**: a badly hurt engine with a badly holed tank. It eats the engine while you stay on the gas; lift off and it dies.
+- **Five more tougher parts** under Tune (js/guard.js): rally dampers, fuel cell, sealed wiring, forged shafts, braided lines.
+- **Kintsugi** (金継ぎ, js/kintsugi.js, js/kintsugi-ui.js): a cracked bowl with 21 seams to fill with gold, in four branches (take less, keep running, keep straight, mend on the move), linked across, with one last seam in the middle that needs all four ends. It counts in every car of yours, never in a police car, and does nothing for a sound car.
+- It is paid with **scars** (傷跡), not money: win a medal, a battle or a chase from heat 2 on in a battered car. One to three by how little is left; each event and each rival gives its best only once, a chase up to two every time. A wreck gives none. All of it costs 54.
+- With a whole branch, gold shows in the folds of your dents. There is a switch for it.
+- **Guesses the owner should judge**: every number, above all what a scar takes, and whether the four new areas make a hurt car too hard without the tree.
+- Heavy crashes until a wreck, all blows at the hardest: 5 without the tree, 15 with all of it (page/kintsugi.js).
+- Checked: tools/harm, bays, mechanic, cups, damagechart, takedown, rewind, replay, physics, sync and kintsugi in Node; page/kintsugi.js in the game; stills of the screen at three sizes. Fewer checks than usual, at the owner's word. Not run: how often the automatic drivers win races and chases now, flicker, casual mode's comparison. A film does not show a fire. Nobody has driven it.
 
 ## Fuel and petrol stations (task 59, the last of the real pack, 31 December 2026)
 **Petrol stations** (js/fuel.js, js/fuel-look.js, js/fuel-world.js, campaign only). Eight of them, by two invented chains, アカツキ石油 (red) and ナミマ石油 (green): Roppongi 1120, Tokyo Bay 795, Yasukuni-dori 838, Harumi-dori 127, the foot of the pass 490, Shibuya 5612, the Tama valley 11560 and the Shonan coast 3420. Bright canopy with its light and lamps on the forecourt, hoses hanging from the ceiling, price board, kiosk, tyre rack, vending machines, bushes, attendants. They belong to the city whether the rule is on or not; with it off cones stand across the way in and nobody serves. The petrol station that was drawn in Shibuya gave its place to one of them. About 16,300 triangles and 7 draw calls each.
@@ -1405,7 +1464,7 @@ Four, free roam only, each 372 to 421 m with 12 m of height, at most 6.6 % steep
 
 Open:
 - A crash into the tip of the barrier can push the car up to about 2 m in one step.
-- Where you have to turn round on a slip road (8.4 m wide) the line on the road can shift up to 3 m from one frame to the next. `tools/leadline.mjs` allows 3 m there, 1.2 m elsewhere. With other seeds a few lines in 1700 still cut an edge; main has some of those too.
+- Where you have to turn round on a slip road (8.4 m wide) the line on the road shifted up to 3 m from one frame to the next. Since 30 December 2026 it is about 1 m at most (see The line from the car's nose); `tools/leadline.mjs` still allows 3 m there.
 - Rivals in highway battles do not follow: the battle ends when you take an exit.
 - Not tried on a phone.
 - `where` still gives a place to an entry's car past the end of the city's half of the road. Only cars you have passed driving an entry the wrong way get there, behind you in the bend; not seen in a picture.

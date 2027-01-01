@@ -6,7 +6,8 @@ import * as rules from './harm.js';
 // the parts of `harm`, and what is left of a car: the rules' own
 export { PARTS, health } from './harm.js';
 // what sits inside the car and never puts it out by itself, and how hot an engine is called hot: drawn as soon as the rules have them
-const INNER = ['cooler', 'gearbox', 'brakes', 'steering'].filter(k => rules.PARTS.includes(k));
+const ALL = ['cooler', 'gearbox', 'brakes', 'steering', 'damper', 'shaft', 'tank', 'wires'],
+  INNER = ALL.filter(k => rules.PARTS.includes(k));
 export const HOT = rules.HOT ?? 0.6;
 const num = v => (v > 0 ? Math.min(1, v) : 0); // missing or broken: whole
 /** How a part is drawn: 0 whole, 1 scratched, 2 bad, 3 nearly gone, 4 gone */
@@ -49,7 +50,7 @@ const n = v => Math.round(v * DOT * 10) / 10,
       true,
     ),
   // only what the rules know
-  known = list => list.filter(l => !['cooler', 'gearbox', 'brakes', 'steering'].includes(l.part) || INNER.includes(l.part)),
+  known = list => list.filter(l => !ALL.includes(l.part) || INNER.includes(l.part)),
   ring = (x, y, r) => `M${n(x - r)} ${n(y)}a${n(r)} ${n(r)} 0 1 0 ${n(2 * r)} 0a${n(r)} ${n(r)} 0 1 0 ${n(-2 * r)} 0Z`;
 
 function bike([len]) {
@@ -96,6 +97,17 @@ function bike([len]) {
       { part: 'cooler', cls: 'inner', d: rect(0, Math.min(f + 0.62, -0.2), 0.3, 0.07) },
       { part: 'gearbox', cls: 'inner', d: rect(0, 0.36, 0.2, 0.2) },
       { part: 'brakes', cls: 'inner', d: ring(0.17, f, 0.07) + ring(0.2, r, 0.07) },
+      { part: 'damper', cls: 'inner', d: rect(-0.2, r - 0.32, 0.08, 0.26) },
+      {
+        part: 'shaft',
+        cls: 'steer',
+        d: line([
+          [0.12, 0.48],
+          [0.12, r],
+        ]),
+      },
+      { part: 'tank', cls: 'inner', d: rect(0, -0.24, 0.3, 0.2) },
+      { part: 'wires', cls: 'inner', d: rect(0.22, 0.42, 0.12, 0.12) },
       {
         part: 'steering',
         cls: 'steer',
@@ -247,6 +259,18 @@ export function drawing(id, S, hull) {
     'inner',
   );
   add('brakes', k.map(z => ring(-W(z) + 0.36, z, 0.09) + ring(W(z) - 0.36, z, 0.09)).join(''), 'inner');
+  // four spring legs, the shaft to the axle that is driven from afar, the tank ahead of the rear axle (in the nose with the engine behind), the battery
+  add('damper', k.map(z => rect(-W(z) + 0.38, z - 0.24, 0.1, 0.2) + rect(W(z) - 0.38, z - 0.24, 0.1, 0.2)).join(''), 'inner');
+  add(
+    'shaft',
+    line([
+      [0, tail || mid ? g0 : g1],
+      [0, tail || mid ? k[0] + 0.5 : k[1]],
+    ]),
+    'steer',
+  );
+  add('tank', rect(0, tail || mid ? k[0] + 0.12 : k[1] + 0.2, 0.6, 0.26), 'inner');
+  add('wires', rect(0.42, tail || mid ? k[0] - 0.18 : ez - 0.1, 0.18, 0.24), 'inner');
   add('front', end(-1, 0));
   add('rear', end(1, 1));
   for (const [part, s] of [

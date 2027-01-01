@@ -11,7 +11,7 @@ export const BAND = [76, 90]; // MHz on the dial
 /** The keys for songs, while driving too (js/keys.js) */
 export const keyOf = e => ({ songPrev: 'prev', songNext: 'next' })[actionOf(codeOf(e), 'camp')] || null;
 
-/* In the order of the dial */
+/* In the order of the dial. club: on the air only once house mode is open (js/club.js) */
 export const STATIONS = [
   {
     id: 'jazz',
@@ -41,6 +41,16 @@ export const STATIONS = [
     songs: ['Last Exit, Roppongi', 'Sodium Lamp Avenue', 'Second Floor Telephone'],
   },
   {
+    id: 'deep',
+    name: 'Basement Mirai',
+    jp: '地下みらい',
+    freq: '82.3',
+    colour: '#5fc8ff',
+    line: 'Deep house from two floors under Shibuya.',
+    songs: ['Coat Check Romance', 'Two Floors Down', 'Missed the Last Train'],
+    club: true,
+  },
+  {
     id: 'kissa',
     name: 'Komorebi Kissa',
     jp: 'こもれび喫茶',
@@ -57,6 +67,16 @@ export const STATIONS = [
     colour: '#ff7a4d',
     line: 'The race tunes. Both lanes, no brakes.',
     songs: ['Tatsumi Overtake', 'Shibaura Duel', 'Hakozaki Junction'],
+  },
+  {
+    id: 'rave',
+    name: 'Warehouse 88',
+    jp: '倉庫放送',
+    freq: '88.4',
+    colour: '#c8ff4a',
+    line: 'Piano, acid and no clock on the wall.',
+    songs: ['Hands Up, Shibaura', 'Acid Ramen', 'Sunrise on Pier Nine'],
+    club: true,
   },
 ];
 const stationOf = title => STATIONS.find(s => s.songs.includes(title));
@@ -89,8 +109,8 @@ export function songSteps(tr) {
   return once + (times - 1) * again;
 }
 
-/** P: the player of music.js. tracks: its list. store: localStorage or something like it */
-export function createRadio({ P, tracks, store }) {
+/** P: the player of music.js. tracks: its list. store: localStorage or something like it. club(): are the house stations on the air */
+export function createRadio({ P, tracks, store, club = () => true }) {
   let read;
   try {
     read = JSON.parse(store.getItem(KEY));
@@ -104,12 +124,14 @@ export function createRadio({ P, tracks, store }) {
       store.setItem(KEY, JSON.stringify(state));
     } catch {} // private browsing, or full
   };
-  const list = id => (id === FAV ? state.fav : stationById(id).songs);
+  const heard = s => !s.club || club(),
+    list = id => (id === FAV ? state.fav.filter(t => heard(stationOf(t))) : heard(stationById(id)) ? stationById(id).songs : []);
 
   const radio = {
     state,
     over: false, // race or menu music is on in place of the player's own
     picked: false, // the player has chosen something since main.js last set this back: it outlives a restart of the event
+    heard, // can this station be had
     live: CASUAL_RADIO, // songs follow each other: the campaign, or casual mode when the radio is on there
     list,
     /** What is heard: the tune, the station that carries it, the preset lit */
@@ -136,8 +158,8 @@ export function createRadio({ P, tracks, store }) {
     },
     /** Next (1) or previous (-1) station on the dial, Favourites at the end when there are any */
     station(d) {
-      const ids = STATIONS.map(s => s.id);
-      if (state.fav.length) ids.push(FAV);
+      const ids = STATIONS.filter(heard).map(s => s.id);
+      if (list(FAV).length) ids.push(FAV);
       const i = ids.indexOf(radio.now().preset);
       radio.choose(ids[(i + d + ids.length) % ids.length]);
     },
@@ -188,9 +210,11 @@ export function createRadio({ P, tracks, store }) {
       radio.live = true;
       P.hush?.(state.own);
       radio.over = false;
-      if (state.station) {
+      if (state.station && list(state.station).includes(state.song)) {
         if (at(state.song) !== P.track) P.tune(at(state.song), 'song');
       } else {
+        // nothing stored, or a house station and another save, which has not opened it
+        if (!heard(stationOf(tracks[P.track].title) || STATIONS[0])) P.tune(casual, 'song');
         state.song = tracks[P.track].title;
         state.station = stationOf(state.song)?.id || STATIONS[0].id;
       }

@@ -1,5 +1,5 @@
 // Tougher parts for your own car: they let less of a blow through to what lies behind them (js/harm.js `guard`), and they weigh something.
-// They change nothing of a car's class, its class only knows parts that make it faster. Pure data and rules, runs in Node (tools/guard.mjs).
+// They change nothing of a car's class, its class only knows parts that make it faster. Pure data and rules, runs in Node (tools/bays.mjs).
 // Saved on the car as `guard`: { cage: { own: 2, on: 1 } }, only once one has been bought.
 export const GUARDS = {
   cage: {
@@ -35,6 +35,61 @@ export const GUARDS = {
     what: 'Radiator',
     main: 'cooler',
   },
+  dampers: {
+    name: 'Rally dampers',
+    jp: 'ラリーダンパー',
+    levels: ['None', 'Long travel', 'Twin tube, braced'],
+    kg: [0, 10, 18],
+    rate: [0, 0.03, 0.06],
+    keeps: { damper: [1, 0.6, 0.35], ...Object.fromEntries(['fl', 'fr', 'rl', 'rr'].map(k => [k, [1, 0.92, 0.84]])) },
+    text: 'Built to be thrown at things. The suspension keeps its shape, and spares the wheels.',
+    what: 'Suspension',
+    main: 'damper',
+  },
+  cell: {
+    name: 'Fuel cell',
+    jp: '安全燃料タンク',
+    levels: ['None', 'Steel cradle', 'Foam-filled cell'],
+    kg: [0, 9, 16],
+    rate: [0, 0.03, 0.06],
+    keeps: { tank: [1, 0.5, 0.2], rear: [1, 0.92, 0.85] },
+    text: 'A tank that folds before it tears. Fewer leaks, and less to burn.',
+    what: 'Fuel tank',
+    main: 'tank',
+  },
+  loom: {
+    name: 'Sealed wiring',
+    jp: '防水配線',
+    levels: ['None', 'Sealed plugs', 'Race loom'],
+    kg: [0, 2, 4],
+    rate: [0, 0.02, 0.04],
+    keeps: { wires: [1, 0.5, 0.22] },
+    text: 'Every plug sealed and tied down. The engine and the lamps stay on after a hit.',
+    what: 'Wiring',
+    main: 'wires',
+  },
+  shafts: {
+    name: 'Forged shafts',
+    jp: '鍛造シャフト',
+    levels: ['None', 'Forged', 'Forged, braced gearbox'],
+    kg: [0, 8, 15],
+    rate: [0, 0.03, 0.06],
+    keeps: { shaft: [1, 0.6, 0.35], gearbox: [1, 0.72, 0.48] },
+    text: 'They bend later. The gearbox is held at both ends.',
+    what: 'Driveline',
+    main: 'shaft',
+  },
+  lines: {
+    name: 'Braided lines',
+    jp: 'ステンメッシュホース',
+    levels: ['None', 'Braided brake lines', 'Lines and strong tie rods'],
+    kg: [0, 3, 6],
+    rate: [0, 0.02, 0.04],
+    keeps: { brakes: [1, 0.65, 0.4], steering: [1, 0.85, 0.62] },
+    text: 'Steel round the brake hoses, and rods that do not bend. It stops and steers for longer.',
+    what: 'Brakes',
+    main: 'brakes',
+  },
 };
 export const GUARD_IDS = Object.keys(GUARDS);
 const LEAST = 1000000; // a cheap car's parts cost as much as this one's
@@ -51,7 +106,11 @@ export function shares(car) {
   let out = null;
   for (const id of GUARD_IDS) {
     const n = fitted(car, id);
-    if (n) for (const [p, k] of Object.entries(GUARDS[id].keeps)) (out ||= {})[p] = k[n];
+    if (n)
+      for (const [p, k] of Object.entries(GUARDS[id].keeps)) {
+        out ||= {};
+        out[p] = (out[p] ?? 1) * k[n]; // two may protect the same part
+      }
   }
   return out;
 }

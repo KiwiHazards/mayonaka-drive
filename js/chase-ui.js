@@ -129,7 +129,11 @@ export function createChase(camp) {
         got = counts(how, !!camp.ev && !camp.hot) ? camp.career.bounty(r, month()) : null;
       chase.last = { ...r, how, best, bounty: got };
       if (got?.level > got?.was) camp.E.pop(`Wanted level ${got.level}`, 'cash');
-      if (!camp.ev && how === 'away') show(r, best, got);
+      if (!camp.ev && how === 'away') {
+        const n = r.heat > 1 ? camp.scar(null) : 0; // got away battered (js/kintsugi.js)
+        if (n) camp.E.pop(`${n} ${n > 1 ? 'scars' : 'scar'} for the gold tree`, 'good');
+        show(r, best, got);
+      }
     }),
     /** The police boxes downtown and the notice on their boards (js/wanted-world.js) */
     boxes: createWantedWorld(camp, { paint: () => carPaint(camp.career.state), words: () => carWords(camp.career.state) }),
