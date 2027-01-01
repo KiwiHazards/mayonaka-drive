@@ -1,4 +1,4 @@
-// Watches the car slide: the angle gauge, clean-slide feats and the notes the mechanic reads.
+// Watches the car slide: clean-slide feats and the notes the mechanic reads.
 import { Body, FULL } from './drive.js';
 import { SLIDER, snap, change } from './setup.js';
 
@@ -62,7 +62,6 @@ export class DriftLog {
     this.last = { gas: 0, steer: 0, steerAgo: 9, lockOut: false, hand: 0 };
     this.spun = false;
     this.cool = { hold: 0, swap: 0 };
-    this.g = null;
   }
   step(dt, body, input, env, S) {
     const p = body.spec,
@@ -165,33 +164,10 @@ export class DriftLog {
     if (input.gas > 0.6 && body.slip > 0.35 && Math.abs(body.slipR) < 0.11 && v > 3 && !input.hand) n.wheelspin += dt;
     if (body.gear === top && body.u / p.gears[top - 1] > 0.985 && input.gas > 0.5) n.limiter += dt;
     if (input.brake > 0.4 && Math.abs(body.steer) > 0.45 && v > 12 && body.braking > 0.3) n.braking += dt;
-
-    // the gauge stays up for a moment as a slide ends or changes sides
-    this.g =
-      this.calm < 0.35 && v > 6
-        ? {
-            deg: Math.round(a * DEG),
-            kmh: v * 3.6,
-            lock: FULL * body.k.lock * DEG,
-            left: body.lockLeft,
-            front: clamp(Math.abs(body.slipF) / 0.21, 0, 1),
-            rear: clamp(Math.abs(body.slipR) / 0.21, 0, 1),
-            side: this.side,
-          }
-        : null;
   }
   /** One-off skill feats earned since the last call */
   take() {
     return this.feats.length ? this.feats.splice(0) : this.feats;
-  }
-  /** What the slide gauge draws, or null when not sliding */
-  hud() {
-    const g = this.g;
-    if (!g) return null;
-    // a slower slide can carry more angle
-    const mid = clamp(42 - (g.kmh - 50) * 0.1, 26, 42),
-      hi = Math.round(Math.max(18, Math.min(mid + 6, g.lock - 3)));
-    return { deg: g.deg, lo: Math.round(Math.min(mid - 6, hi - 8)), hi, left: g.left, front: g.front, rear: g.rear, side: g.side };
   }
   stats() {
     const sum = blank();

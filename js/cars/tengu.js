@@ -449,7 +449,7 @@ export default {
   }),
   /** The cabin from the seat. t: the helpers of js/interiors.js. Cabin space is the first coupe's: the driver sits at x 0.36, -z is forward */
   cabin: t => {
-    const { BASE, BRIGHT, CHROME } = t,
+    const { BASE, BRIGHT } = t,
       red = [1, 0.1, 0.05],
       amber = [1, 0.6, 0.15],
       green = [0.3, 1, 0.45];

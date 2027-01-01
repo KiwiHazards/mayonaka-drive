@@ -4,13 +4,12 @@ import { lin } from './kit.js';
 import { fast } from './squad-fast.js';
 import { odd } from './squad-heavy.js';
 
-const PI = Math.PI,
-  RED = [1, 0.035, 0.03],
+const RED = [1, 0.035, 0.03],
   STEEL = [0.55, 0.56, 0.6];
 
 /** Two kinds like those of createTraffic: {name, length, width, kmh, make()} */
 export function squad(K) {
-  const { kind, sedan, Shell, smallCar, carGlow, pool, pad, panel, both, span, curve, A, atlas, LAMP, CHROME, WHITE, AMBER, RUB } = K;
+  const { kind, sedan, Shell, smallCar, carGlow, pool, pad, panel, both, curve, A, atlas, LAMP, CHROME, WHITE, AMBER, RUB } = K;
   const { Atlas } = K,
     white = [lin('#eceae2'), 0, 0.85],
     black = [lin('#101116'), 0, 0.85],

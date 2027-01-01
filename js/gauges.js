@@ -165,7 +165,6 @@ const at = (v, max, a0, a1) => a0 + (a1 - a0) * Math.min(1.02, Math.max(0, v / m
 // ---------------------------------------------------------------- the styles
 // p: colours and dial limits for this car. v: what the needles and lamps show now. face() is baked once, live() is drawn over it.
 //   v.rev needle in thousands; v.spd needle in km/h; v.kmh digits; v.gear; v.push boost 0 to 1; v.peak; v.nos 0 to 1 or -1; v.hot near the redline; v.red on it (blinks); v.busy in an event
-const cream = '#f3e3c0';
 const STYLES = {
   std: {
     // only for the shop's preview: on the road this one is the page's own #dash

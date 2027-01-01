@@ -6,7 +6,7 @@ import { roadMaterial, light } from '../road.js';
 import { HALF, half, edge, project } from '../ramps.js';
 import { parts } from '../lod.js';
 
-const { sin, cos, abs, min, max, hypot, floor, ceil, PI } = Math,
+const { sin, cos, abs, min, max, floor, ceil, PI } = Math,
   FLOOR = { shinjuku: -12.2, bay: -40, wangan: -3, shibuya: 0, asakusa: 0 }, // the ground under the expressways
   RIM = 0.42, // thickness of a barrier
   HIGH = 5.2; // the ceiling of the covered bend
@@ -624,19 +624,23 @@ export function* hollowing(root, X, R, keep = []) {
     box = { x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9 },
     a = X.cover[0] - R.u0,
     b = X.cover[1] - R.u0,
-    Q = {};
+    Q = {},
+    along = [];
   for (let s = a; s <= b; s += 4) {
     const p = path.at(s);
+    along.push(p);
     box.x0 = min(box.x0, p.x - 8);
     box.x1 = max(box.x1, p.x + 8);
     box.z0 = min(box.z0, p.z - 8);
     box.z1 = max(box.z1, p.z + 8);
   }
+  const reach = reachOf(box);
+  for (const p of along) reach.add(p.x, p.z, HALF + 5);
   return yield* carving(
     root,
     box,
     (x, y, z) => {
-      if (x < box.x0 || x > box.x1 || z < box.z0 || z > box.z1) return false;
+      if (x < box.x0 || x > box.x1 || z < box.z0 || z > box.z1 || !reach.has(x, z)) return false;
       const q = project(path, x, z, (a + b) / 2, (b - a) / 2 + 4, Q);
       if (q.s < a + 2 || q.s > b - 2 || abs(q.lat) > HALF + 0.5) return false;
       const up = y - path.y(q.s);
@@ -654,6 +658,29 @@ const whole = steps => {
     if (r.done) return r.value;
   }
 };
+/** Which places can matter at all: a grid of 4 m over box, marked round the points [x, z] within r metres. Generous by more than a cell */
+export function reachOf(box) {
+  const C = 4,
+    nx = ceil((box.x1 - box.x0) / C) + 1,
+    nz = ceil((box.z1 - box.z0) / C) + 1,
+    g = new Uint8Array(nx * nz);
+  return {
+    add(x, z, r) {
+      const k = r + C,
+        i0 = max(0, Math.floor((x - k - box.x0) / C)),
+        i1 = min(nx - 1, Math.floor((x + k - box.x0) / C)),
+        j0 = max(0, Math.floor((z - k - box.z0) / C)),
+        j1 = min(nz - 1, Math.floor((z + k - box.z0) / C));
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) g[j * nx + i] = 1;
+      return this;
+    },
+    has(x, z) {
+      const i = Math.floor((x - box.x0) / C),
+        j = Math.floor((z - box.z0) / C);
+      return i < 0 || j < 0 || i >= nx || j >= nz || g[j * nx + i] === 1;
+    },
+  };
+}
 const LOOKS = 1500; // places asked for in one step
 /** The same a little at a time. What it looks at must not change meanwhile */
 export function* carving(root, box, inside, keep = []) {

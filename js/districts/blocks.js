@@ -1,5 +1,5 @@
 // The city blocks of downtown: corner buildings, shop fronts, what closes each long view, alleys and the roofs behind.
-import { THREE, lin, rng, pick, Mesher } from '../kit.js';
+import { THREE, rng, pick, Mesher } from '../kit.js';
 import { jimbocho } from './quarters/jimbocho.js';
 import { akihabara } from './quarters/akihabara.js';
 import { shimbashi } from './quarters/shimbashi.js';

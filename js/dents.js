@@ -4,8 +4,10 @@
 //   frame                        the body sits crooked on its wheels
 //   front rear, further gone     the bumper hangs by one corner and drags, then drops off; the bonnet comes loose and flaps
 //   front rear left right        the glass on that side cracks, then falls out (`panes`)
-//   fl fr rl rr                  the wheel leans and wobbles; past `RIM` its tyre is gone and the rim throws sparks
+//   fl fr rl rr                  the wheel leans and wobbles; the tyre sags and bulges as it loses air (`FLAT`); past `RIM` it bursts, and the rim
+//                                throws sparks
 //   tank fire                    fuel dripping from the tail, flames over the bonnet
+//   engine cooler tank           oil, coolant and fuel on the road: streaks, a puddle where it stands, a splash at a blow (`leaks`, js/spills.js)
 //   cooler brakes steering       coolant from under the nose and steam when it boils (`heat`), glowing discs, front wheels that point apart
 // It is heard too (`sound`, js/music.js `wreckRig`): a rough engine, a flapping tyre, a rim, a bumper on the road, your brakes and gearbox; and
 // the nearest other wreck, by distance and side.
@@ -16,11 +18,14 @@
 import { THREE, Mesher, nightMaterial, clamp } from './kit.js';
 import { PARTS } from './harm.js';
 import { planOf } from './fleet.js';
-const { max, min, abs, sin, cos, PI } = Math;
+import { OIL, COOLANT, FUEL } from './spills.js';
+const { max, min, abs, sin, cos, PI } = Math,
+  smooth = t => ((t = max(0, min(1, t))), t * t * (3 - 2 * t));
 
 // ---------------------------------------------------------------- the balance
 export const SMOKE = 0.25, // of the engine gone: it begins to smoke
   RIM = 0.8, // of a wheel gone: it runs on its rim
+  FLAT = 0.3, // of a wheel gone: from here on its tyre sags
   LEAN = 0.24, // radians a ruined wheel leans in at the top
   WOBBLE = 0.07, // and swings as it turns
   DROP = 0.075, // metres the hub sinks without its tyre
@@ -36,6 +41,7 @@ export const SMOKE = 0.25, // of the engine gone: it begins to smoke
 /** What is only looks: set one to 0 and its dents, glass, lamps and bumper (the bonnet with the front) are whole again. Nothing else shows there */
 export const LOOKS = ['front', 'rear', 'left', 'right'];
 const WHEELS = ['fl', 'fr', 'rl', 'rr'],
+  flat = k => (k > RIM ? 1 : smooth((k - FLAT) / (RIM - FLAT))), // how much air is out of a tyre
   hot = h => max(0, ((h.heat || 0) - 0.6) / 0.4); // how far past its limit the engine's temperature is
 
 // ---------------------------------------------------------------- the shader
@@ -80,6 +86,11 @@ vec3 crumple(vec3 p){
   float s=p.x<0.?uSkin.z:uSkin.w, w=smoothstep(.62,.9,abs(x))*(1.-smoothstep(.74,.93,p.y))*smoothstep(.12,.3,p.y)*(1.-f*f)*(1.-r*r);
   q.x-=sign(p.x)*s*w*.15*clamp(.42+.9*lump(p*.55,uBent.x+3.),0.,1.);
   return q; }
+// A tyre without air: p in the world, c its hub there, ax along its axle, o the place on the wheel. What would be in the road lies flat on it, and the wall bulges
+vec3 squash(vec3 p,vec3 c,vec3 ax,vec3 o){
+  float f=smoothstep(${FLAT.toFixed(2)},${RIM.toFixed(2)},vHub),r=length(o.yz); if(uHurt<.5||f<=0.||r<.17||abs(o.x)>.2) return p;
+  float down=uTyre-${DROP.toFixed(3)}*f,y=c.y-p.y,over=max(0.,y-down),side=o.x<0.?-1.:1.;
+  p.y+=over; return p+ax*side*(over*.55+f*.055*smoothstep(.3*uTyre,down,y)*smoothstep(.19,.25,r)*(1.-smoothstep(uTyre-.02,uTyre,r)*.5)); }
 `;
 const FRAGMENT = /* glsl */ `if(uHurt>.5){
     if(uPiece>.5){ if(!piece(vO,uPiece)) discard; }
@@ -90,6 +101,8 @@ const FRAGMENT = /* glsl */ `if(uHurt>.5){
       if(vHub>${RIM.toFixed(2)}&&r>.224+.05*smoothstep(.62,.8,vnoise(vec2(a*2.4+uBent.x,vHub*3.)))) discard;
       if(r>.07&&r<.165) em+=vec3(1.5,.26,.03)*uDisc*(1.-smoothstep(.11,.165,r))*(.6+.4*n);
       float d=vHub*smoothstep(.25,.7,n); alb=mix(alb,vec3(.075,.068,.062),d*.8); gloss*=1.-.8*d;
+      // the wall of a soft tyre: rubbed grey where it folds, a pale ring where the rim has cut it
+      float s=smoothstep(.3,.7,vHub)*smoothstep(.205,.225,r),ring=smoothstep(.014,.0,abs(r-.245-.008*n)); alb=mix(alb,vec3(.34,.32,.3),s*(.3+.5*n)); alb=mix(alb,vec3(.55,.53,.5),s*ring*.8); gloss*=1.-.7*s;
     } else if(mode==1.&&gloss>.8&&k<.35&&vO.y>.8){ // painted glass
       vec2 g=broken(vO); alb=mix(alb,vec3(.62,.68,.72),g.x*.8); em=mix(em,vec3(.03),g.x); gloss*=1.-.6*g.x;
       if(g.y>.5){ alb=vec3(.012,.012,.016); em=vec3(0.); gloss=.04; }
@@ -128,7 +141,16 @@ function teach(m, u) {
     'p=instanceMatrix*p;',
     'vec3 hub=instanceMatrix[3].xyz; vHub=max(.001*uHurt,hub.x<0.?(hub.z<0.?uHubs.x:uHubs.z):(hub.z<0.?uHubs.y:uHubs.w)); p=instanceMatrix*p;',
   );
-  swap('vertexShader', 'void main(){', SHARED + VERTEX + 'void main(){');
+  swap(
+    'vertexShader',
+    'vec4 w=modelMatrix*p;',
+    `vec4 w=modelMatrix*p; if(vHub>${FLAT.toFixed(2)}){ vec4 c=vec4(0.,0.,0.,1.); vec3 ax=vec3(1.,0.,0.);
+#ifdef USE_INSTANCING
+  c=instanceMatrix*c; ax=mat3(instanceMatrix)*ax;
+#endif
+  w.xyz=squash(w.xyz,(modelMatrix*c).xyz,normalize(mat3(modelMatrix)*ax),position); }`,
+  );
+  swap('vertexShader', 'void main(){', SHARED + 'uniform float uTyre;\n' + VERTEX + 'void main(){');
   swap('fragmentShader', ANCHOR, FRAGMENT + ANCHOR);
   swap('fragmentShader', 'void main(){', SHARED + WEB + 'uniform float uHurtE, uDisc;\nvoid main(){');
   Object.assign(m.uniforms, u);
@@ -156,6 +178,7 @@ const uniforms = () => ({
   uHurtE: { value: 0 }, // the engine
   uSkin: { value: new THREE.Vector4() }, // front rear left right
   uHubs: { value: new THREE.Vector4() }, // fl fr rl rr, for wheels drawn as one mesh
+  uTyre: { value: 0.31 }, // radius of its tyres
   uHub: { value: 0 }, // for a wheel drawn by itself
   uBox: { value: new THREE.Vector4() }, // nose, tail, half width, metres that fold at each end
   uBent: { value: new THREE.Vector3() }, // the car's own pattern; which corner of the front and of the rear was struck, -1 left to 1 right
@@ -379,6 +402,11 @@ class Dented {
         if (o.material?.uniforms?.uPaint) this.own(o);
       }
     }
+    const round = (this.hubs ? this.hubs[0].spin.children : this.all ? [this.all] : []).map(o => {
+      o.geometry.boundingBox || o.geometry.computeBoundingBox();
+      return o.geometry.boundingBox.max.y;
+    });
+    if (round.length) this.u.uTyre.value = max(...round);
     this.u.uBent.value.x = (no * 2.399) % 6.28;
     const plan = car.id ? planOf(car.id) : null,
       B = this.u.uBox.value;
@@ -392,8 +420,8 @@ class Dented {
       turned.siren = turned.indicator = turned.turn = turned.heave = turned.beam = 0; // nothing left over from the car before
       turned.flash = 1;
       Object.assign(turned, o);
-      turned.roll = (o.roll || 0) + (a + c - b - d) * 0.022 + this.tilt * 0.022; // it sits low where a wheel is gone, and askew on a bent frame
-      turned.pitch = (o.pitch || 0) + (c + d - a - b) * 0.011 - this.tilt * 0.006;
+      turned.roll = (o.roll || 0) + (a + c - b - d + flat(a) + flat(c) - flat(b) - flat(d)) * 0.018 + this.tilt * 0.022; // it sits low where a wheel is gone, and askew on a bent frame
+      turned.pitch = (o.pitch || 0) + (c + d - a - b + flat(c) + flat(d) - flat(a) - flat(b)) * 0.008 - this.tilt * 0.006;
       up.call(car, turned);
       this.body.rotation.y = this.tilt * 0.026;
       this.pose();
@@ -465,7 +493,7 @@ class Dented {
     }
   }
   sink(k) {
-    return k > RIM ? DROP : DROP * 0.4 * k;
+    return DROP * flat(k);
   }
   show(h) {
     let sum = 0;
@@ -475,6 +503,7 @@ class Dented {
     if (!on) {
       if (!this.on) return;
       this.on = false;
+      this.seen = null;
       this.w.fill(0);
       this.tilt = this.toe = this.disc = 0;
       u.uDisc.value = 0;
@@ -637,6 +666,7 @@ export class Dents {
       if (speed > 8) this.camp.E.P.sfx?.('backfire', 0.35);
     }
     d.missed = !!h.miss;
+    this.leaks(d, h, m, dt, speed, vx, vz, far, own);
     if ((h.fire > 0 || bad > FIRE) && often(h.fire > 0 ? 14 + 22 * h.fire : 26)) {
       V.set((Math.random() - 0.5) * 0.6, 0.8, d.vent + (Math.random() - 0.5) * 0.3).applyMatrix4(m);
       fx.flame(V, vx, vz, seat ? 0.6 : 1);
@@ -661,10 +691,76 @@ export class Dents {
         fx.grind(V, vx, vz);
       }
   }
+  /** What runs out of it, on to the road. Nothing of it in the air: that is above */
+  leaks(d, h, m, dt, speed, vx, vz, far, own) {
+    if (!(dt > 0)) return; // paused
+    const { spills } = this.camp.E.fx,
+      B = d.u.uBox.value,
+      was = (d.held ||= [0, 0, 0]),
+      now = [h.engine, h.cooler || 0, h.tank || 0];
+    d.out ||= [0, 1, 2].map(() => ({ to: 0, p: {} }));
+    for (const kind of [OIL, COOLANT, FUEL]) {
+      const v = now[kind],
+        from = kind === OIL ? 0.5 : 0.3,
+        torn = d.seen && v - was[kind] > 0.07 && v >= from;
+      was[kind] = v;
+      if (v < from || far > 70 || d.bike) continue;
+      const q = d.out[kind],
+        k = (v - from) / (1 - from),
+        // oil under the engine, water at the nose, petrol at the tail
+        at = V.set(kind === OIL ? -0.12 : kind === FUEL ? 0.28 : 0.2, 0, kind === OIL ? d.vent : kind === COOLANT ? B.x + 0.1 : B.y - 0.4);
+      at.applyMatrix4(m);
+      if (torn)
+        for (let i = 0; i < 7; i++) {
+          const a = Math.random() * 2 * PI,
+            r = Math.random() * 1.3,
+            s = 0.25 + Math.random() * 0.75;
+          spills.drop(
+            kind,
+            at.x + cos(a) * r + vx * 0.06 * i,
+            at.z + sin(a) * r + vz * 0.06 * i,
+            vx + cos(a),
+            vz + sin(a),
+            s * (1 + speed * 0.04),
+            s * 0.8,
+          );
+        }
+      if (speed < 0.8) {
+        if ((q.still = (q.still || 0) + dt) > 0.3) spills.pool(q.p, kind, at.x, at.z, dt, 0.35 + 0.65 * k);
+        continue;
+      }
+      q.still = 0;
+      q.p.j = null; // it drives on: the puddle stays, the next one is another
+      if ((q.to -= speed * dt) > 0) continue;
+      q.to = (own ? 1 : 1.6) * (3.4 - 2.5 * k) * (0.6 + 0.8 * Math.random());
+      const wide = (0.1 + 0.2 * k) * (0.7 + 0.6 * Math.random()) * (kind === OIL ? 1.25 : 1);
+      spills.drop(
+        kind,
+        at.x + (Math.random() - 0.5) * 0.16,
+        at.z + (Math.random() - 0.5) * 0.16,
+        vx,
+        vz,
+        wide * (1.6 + speed * 0.24),
+        wide,
+        0.7 + 0.3 * k,
+      );
+    }
+    // the last air goes all at once
+    for (let i = 0; i < 4; i++) {
+      const gone = d.w[i] > RIM;
+      if (gone && d.seen && !d.seen[i] && speed > 2 && far < 70) {
+        V.set((i % 2 ? 1 : -1) * B.z * 0.9, 0.1, i < 2 ? B.x + 0.85 : B.y - 0.9).applyMatrix4(m);
+        this.camp.E.fx.burst(V, vx, vz);
+        if (own) this.camp.E.P.sfx?.('backfire', 0.7);
+      }
+      (d.gone ||= [])[i] = gone;
+    }
+    d.seen = d.gone; // from the second look on: old damage is nobody's news
+  }
   /** Once a frame: your own wreck, and the nearest other one by distance and side. live: is anybody driving? */
   sound(live) {
     const { camp, mine, other } = this,
-      { P, S } = camp.E,
+      { P } = camp.E,
       b = camp.body,
       h = camp.harm,
       d = this.ours;

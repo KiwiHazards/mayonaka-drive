@@ -41,8 +41,7 @@ function bound(j, k, grid) {
 }
 
 const BLUE = '#1c50a8',
-  RIM = '#d8dce0',
-  PX = 32; // painted pixels per metre of a board
+  RIM = '#d8dce0';
 
 /** Japanese centred on cx, high pixels tall and no wider than max. Drawn at the font's own 16 px, then
  * stretched without smoothing: enlarging that way loses no stroke, where asking the font for an odd size does. */
@@ -313,7 +312,7 @@ function furniture(layer, grid, say, faces) {
         // clusters: vending machines, bicycles, a post box or a planter
         for (let s = lo + 8 + r() * 14; s < hi - 6; s += 26 + r() * 22) {
           const kind = r(),
-            { p, m, g, q, gone } = at(road, s, side, 11.6);
+            { p, m, g, gone } = at(road, s, side, 11.6);
           if (!clear(road, p, 7) || shopFront(road.id, s, side, 4)) continue;
           if (kind < 0.42) {
             const k = 1 + ((r() * 2.6) | 0);

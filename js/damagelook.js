@@ -24,6 +24,10 @@ export const CHOICES = {
     ['always', 'Always', '', 'Over every police car and racer near you.'],
     ['off', 'Never', '', 'No bars. The charts still come.'],
   ],
+  lamps: [
+    ['on', 'On', '', 'They light while something on your car is wrong. Amber is hurt, red is nearly gone, pulsing is happening now.'],
+    ['off', 'Off', '', 'No lamps. The chart still comes after a hit.'],
+  ],
 };
 
 /** Anything wrong in what was stored is the standard */
@@ -37,7 +41,7 @@ let stored = null;
 try {
   stored = JSON.parse(localStorage[KEY] || 'null');
 } catch {}
-/** The choice as it is now: { chart, bar, when }. Read it, never write into it */
+/** The choice as it is now: { chart, bar, when, lamps }. Read it, never write into it */
 export const look = clean(stored);
 
 export function choose(kind, id) {

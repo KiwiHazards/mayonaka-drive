@@ -32,6 +32,7 @@
 - A new police car needs a row in `POLICE` (js/damageplan.js), or the damage chart draws a plain car of its size. Cars that can be bought get theirs from `planOf` in js/fleet.js.
 - A new look for the damage chart is a line in `CHOICES` (js/damagelook.js) and a block in damagelook.css; it may not be larger than the standard one (`page/damagechart.js WHAT=looks`). A new part inside the car goes into `INNER` and both drawings in js/damageplan.js.
 - js/dents.js is asked once a frame, from `poseHero` in js/main.js, not in the step: it may draw chance, and it keeps nothing the drive reads. A new sort of car with a `harm` needs a line in `each`.
+- `harm.gear` is like `harm.kin`: set by `fit`, never on the tape; the kits used (`kits`, `patch`, `patchP`) are. A new effect needs a field in `helps` (js/guard.js) and its reader in js/harm.js, neutral when missing.
 - `S.pitch`, `S.roll` and `S.heave` come from `camp.sway` alone. Nothing the physics read may ask them. A new field of `Body` in js/sway.js that lasts from step to step goes into `KEPT`, or a rewind shows another body.
 - Everybody else's movement is added in their own `update` from `o.sway` (rivals) or `o.fine.sway` (traffic, police). Do not also give them a `roll` or `pitch` for the same lean.
 - `camp.sway.frame` leaves out whoever is further than 95 m from the camera: a page test that draws no picture must move `D.rig.cam` itself.

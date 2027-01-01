@@ -326,16 +326,6 @@ function paint(atlas) {
 }
 
 // ---------------------------------------------------------------- helpers
-/** A frame standing on the ground at s, lat, its +z looking at the road. turn: yaw added */
-function stand(s, lat, turn = 0, up = 0) {
-  const m = path.faceRoad(s, lat, 0),
-    e = m.elements,
-    p = path.at(s),
-    q = land(e[12], e[14])[0];
-  e[13] = max(q, p.y - 40) + up;
-  if (turn) m.multiply(M4().makeRotationY(turn));
-  return m;
-}
 const gleams = []; // lamps whose light lies on the lake: [x, y, z, strength, colour]
 /** A light at a place in the world, among the road's own by the s it stands at */
 function lampAt(ctx, s, x, y, z, { color = WARM, reach = 16, power = 1, down = 0.5, gleam = 0 } = {}) {
