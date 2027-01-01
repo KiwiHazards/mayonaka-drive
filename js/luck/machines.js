@@ -211,7 +211,7 @@ export function buildWheel(kit, chapter) {
 
   // the face: twelve enamel plates
   const face = kit.paint(2048, 2048, (g, w) => faceArt(g, w, chapter)),
-    faceMat = mat('#ffffff', { map: face, rough: 0.2, emit: 0.34, own: true });
+    faceMat = mat('#ffffff', { map: face, rough: 0.24, emit: 0.25, own: true });
   mesh(new THREE.CircleGeometry(1.38, 96), faceMat, spin, 0, 0, 0.02);
   // the spokes that part them, dished: high at the hub
   for (let i = 0; i < 12; i++) {
@@ -505,7 +505,7 @@ export function buildDrum(kit) {
 
 /** The board of colours and what they give, redrawn when the chapter moves on */
 export function boardArt(g, w, h, prize) {
-  g.fillStyle = '#f4ead4';
+  g.fillStyle = '#cdbf9e';
   g.fillRect(0, 0, w, h);
   g.fillStyle = '#b30f20';
   g.fillRect(0, 0, w, 110);
@@ -519,8 +519,8 @@ export function boardArt(g, w, h, prize) {
     g.lineWidth = 5;
     g.strokeStyle = '#3a1a10';
     g.stroke();
-    words(g, prize(q), 300, y - 12, 34, '#2a1210', '#f4ead4', 360);
-    words(g, odds(BALLS, q), 300, y + 26, 26, '#b30f20', '#f4ead4');
+    words(g, prize(q), 300, y - 14, 44, '#120604', 'rgba(0,0,0,0)', 370);
+    words(g, odds(BALLS, q), 300, y + 28, 34, '#8a0414', 'rgba(0,0,0,0)');
   });
 }
 
@@ -551,7 +551,7 @@ export function buildCapsules(kit) {
   const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   for (const set of SETS) {
     const m = new THREE.Group(),
-      col = mat(MACHINE_HEX[set.id], { rough: 0.07, emit: 0.14 });
+      col = mat(MACHINE_HEX[set.id], { rough: 0.07, emit: 0.07 });
     m.position.x = CAPSULE_X[set.id];
     group.add(m);
     const round = (w, h, d, material, y) => mesh(G.slab([[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]], d - 0.08, 0.04), material, m, 0, y, 0);
@@ -577,11 +577,11 @@ export function buildCapsules(kit) {
       words(g, '福引券 1枚', 128, 46, 38, '#b30f20', '#fff6dc', 240);
       words(g, 'ONE TICKET', 128, 96, 28, '#1a1020', '#fff6dc', 240);
     });
-    mesh(new THREE.PlaneGeometry(0.34, 0.17), mat('#ffffff', { map: price, rough: 0.4, emit: 0.45 }), m, 0, 0.99, 0.45);
+    mesh(new THREE.PlaneGeometry(0.34, 0.17), mat('#ffffff', { map: price, rough: 0.4, emit: 0.2 }), m, 0, 0.99, 0.45);
     // the window full of capsules
     for (const x of [-0.41, 0.41]) for (const z of [-0.35, 0.35]) rod([x, 1.05, z], [x, 1.86, z], 0.028, chrome, m);
     mesh(G.box(0.8, 0.78, 0.68), glass, m, 0, 1.45, 0).renderOrder = 3;
-    mesh(G.box(0.8, 0.78, 0.01), mat('#ffffff', { rough: 0.5, emit: 0.55 }), m, 0, 1.45, -0.34);
+    mesh(G.box(0.8, 0.78, 0.01), mat('#8a78b0', { rough: 0.5, emit: 0.2 }), m, 0, 1.45, -0.34);
     const cols = ['#ff3a5a', '#3a8aff', '#ffc62a', '#2ad87a', '#b05aff', '#ff8a2a'],
       places = [];
     for (let y = 0; y < 5; y++)
@@ -595,8 +595,8 @@ export function buildCapsules(kit) {
         d.position.set(p[0], p[1], p[2]);
         d.rotation.set(p[3] * 3 - 1.5, p[4] * 6, p[3] * 2 - 1);
       }, colour);
-    halfs(0, mat('#e8f2ff', { rough: 0.05, emit: 0.18 }));
-    halfs(Math.PI / 2, mat('#ffffff', { rough: 0.08, emit: 0.28 }), i => cols[(i * 7 + ((places[i][3] * 6) | 0)) % 6]);
+    halfs(0, mat('#b8c4dc', { rough: 0.08, emit: 0.04 }));
+    halfs(Math.PI / 2, mat('#d8d4dc', { rough: 0.1, emit: 0.07 }), i => cols[(i * 7 + ((places[i][3] * 6) | 0)) % 6]);
     // the sign on top, with one of the set beside its name
     round(0.94, 0.4, 0.62, col, 2.08);
     const sign = kit.paint(512, 200, g => {
@@ -608,8 +608,8 @@ export function buildCapsules(kit) {
       words(g, set.jp, 256, 76, 84, '#fff3d6', undefined, 440);
       words(g, set.name.toUpperCase(), 256, 152, 46, '#ffd470', undefined, 440);
     });
-    mesh(new THREE.PlaneGeometry(0.84, 0.33), mat('#ffffff', { map: sign, rough: 0.2, emit: 1.0 }), m, 0, 2.08, 0.322);
-    halo(kit, m, 0, 2.1, 0.42, 1.25, 0.75, MACHINE_HEX[set.id], 0.22);
+    mesh(new THREE.PlaneGeometry(0.84, 0.33), mat('#ffffff', { map: sign, rough: 0.2, emit: 0.72 }), m, 0, 2.08, 0.322);
+    halo(kit, m, 0, 2.1, 0.42, 1.25, 0.75, MACHINE_HEX[set.id], 0.11);
     const mascot = figure(kit, set.id + (set.id === 'cats' ? 2 : 0));
     mascot.position.set(0, 2.3, 0.05);
     mascot.scale.multiplyScalar(1.15);

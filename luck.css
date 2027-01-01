@@ -1,0 +1,331 @@
+/* Fukubiki Hall (js/luck-ui.js) over its own room: a bar along the top, the odds on a sheet, one big button. The rest is the hall */
+.cm .cm-screen[data-screen='luck'] {
+  pointer-events: none;
+}
+.cm .lk {
+  --lk-back: rgb(20 8 30 / 0.9);
+  --lk-line: #7a2a58;
+  --lk-gold: #ffd27a;
+  --lk-pink: #ff4a90;
+  --ui-row: #2c1440;
+  --ui-btn: #3a1a50;
+  --ui-hover: #55286e;
+  --ui-lit: #9a2c68;
+  --ui-dim: #d8c0e8;
+  position: absolute;
+  inset: 0;
+  color: #fff4ea;
+}
+.cm .lk-head,
+.cm .lk-card,
+.cm .lk-go {
+  pointer-events: auto;
+}
+.cm .lk-head {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  min-height: 62px;
+  padding: 7px 150px 7px 14px;
+  background: var(--lk-back);
+  border-bottom: 3px solid var(--lk-line);
+  box-shadow: 0 2px 18px rgb(255 60 140 / 0.35);
+}
+.cm .lk-head h2 {
+  margin: 0;
+  font-size: 22px;
+  line-height: 1.1;
+  color: var(--lk-gold);
+  text-shadow: 0 0 10px rgb(255 170 60 / 0.6);
+}
+.cm .lk-head h2 small {
+  display: block;
+  font-size: 13px;
+  color: var(--ui-dim);
+}
+.cm .lk-tabs {
+  display: flex;
+  gap: 6px;
+  margin-left: 12px;
+}
+.cm .lk-tabs button {
+  min-width: 108px;
+  padding: 3px 12px;
+  line-height: 1.1;
+  color: inherit;
+  background: var(--ui-btn);
+}
+.cm .lk-tabs button[aria-pressed='true'] {
+  background: var(--ui-lit);
+  box-shadow: inset 0 -3px 0 var(--lk-gold);
+}
+.cm .lk-tabs small {
+  display: block;
+  font-size: 11px;
+  color: var(--ui-dim);
+}
+.cm .lk-tickets {
+  order: 3;
+  margin: 0 0 0 auto;
+  padding: 2px 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #3a0a14;
+  background: linear-gradient(#ffe6a8, #ffc24a);
+  /* a ticket, with its two notches */
+  mask:
+    radial-gradient(circle 7px at 0 50%, #0000 98%, #000) left / 51% 100% no-repeat,
+    radial-gradient(circle 7px at 100% 50%, #0000 98%, #000) right / 51% 100% no-repeat;
+}
+.cm .lk-tickets b {
+  font-size: 24px;
+}
+.cm .lk-card {
+  position: absolute;
+  left: 10px;
+  top: 76px;
+  max-height: calc(100% - 88px);
+  width: min(340px, 30vw);
+  box-sizing: border-box;
+  overflow: auto;
+  padding: 10px 12px;
+  background: var(--lk-back);
+  border: 2px solid var(--lk-line);
+  border-top: 4px solid var(--lk-pink);
+}
+.cm .lk-card h3 {
+  margin: 0;
+  font-size: 20px;
+  color: var(--lk-gold);
+}
+.cm .lk-card h3 small {
+  display: block;
+  font-size: 13px;
+  color: var(--ui-dim);
+}
+.cm .lk-card p {
+  margin: 6px 0;
+  font-size: 13px;
+}
+.cm .lk-odds {
+  list-style: none;
+  margin: 8px 0;
+  padding: 0;
+  display: grid;
+  gap: 3px;
+  font-size: 13px;
+}
+.cm .lk-odds.two {
+  grid-template-columns: 1fr 1fr;
+}
+.cm .lk-odds li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 6px;
+  background: var(--ui-row);
+  min-width: 0;
+}
+.cm .lk-odds.two li {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+}
+.cm .lk-odds li b {
+  margin-left: auto;
+  color: var(--lk-gold);
+}
+.cm .lk-odds.two li b {
+  margin: 0;
+  font-size: 12px;
+}
+.cm .lk-odds li.got {
+  background: var(--ui-lit);
+  box-shadow: inset 0 0 0 2px var(--lk-gold);
+}
+.cm .lk-odds i {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff, var(--c) 45%);
+}
+.cm .lk-how,
+.cm .lk-names {
+  color: var(--ui-dim);
+}
+.cm .lk-names p b {
+  color: var(--lk-gold);
+}
+.cm .lk-go {
+  position: absolute;
+  bottom: 18px;
+  left: calc(min(340px, 30vw) / 2 + 50%);
+  transform: translateX(-50%);
+  min-width: 260px;
+  padding: 10px 28px;
+  font-size: 22px;
+  line-height: 1.15;
+  border: 3px solid var(--lk-gold);
+  box-shadow:
+    0 0 0 3px rgb(20 8 30 / 0.9),
+    0 0 26px rgb(255 160 60 / 0.65);
+}
+.cm .lk-go small {
+  display: block;
+  font-size: 13px;
+}
+.cm .lk-go[aria-disabled='true'] {
+  box-shadow: none;
+  filter: saturate(0.35) brightness(0.7);
+}
+.cm .lk.busy .lk-go {
+  min-width: 140px;
+  font-size: 16px;
+  box-shadow: none;
+}
+.cm .lk-win {
+  position: absolute;
+  left: calc(min(340px, 30vw) / 2 + 50%);
+  bottom: 100px;
+  transform: translateX(-50%);
+  min-width: 280px;
+  max-width: min(520px, 60vw);
+  padding: 8px 30px 10px;
+  text-align: center;
+  background: linear-gradient(rgb(60 8 30 / 0.94), rgb(22 6 30 / 0.94));
+  border-block: 4px solid var(--lk-gold);
+  box-shadow: 0 0 34px rgb(255 140 60 / 0.55);
+  animation: lk-in 0.35s cubic-bezier(0.2, 1.8, 0.4, 1) both;
+}
+.cm .lk-win small {
+  display: block;
+  font-size: 15px;
+  color: var(--lk-pink);
+}
+.cm .lk-win b {
+  display: block;
+  font-size: 34px;
+  line-height: 1.15;
+  color: var(--lk-gold);
+  text-shadow: 0 0 14px rgb(255 170 60 / 0.8);
+}
+.cm .lk-win span {
+  font-size: 13px;
+}
+.cm .lk-win.big {
+  box-shadow: 0 0 60px rgb(190 90 255 / 0.85);
+}
+@keyframes lk-in {
+  from {
+    transform: translateX(-50%) scale(0.5);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cm .lk-win {
+    animation: none;
+  }
+}
+/* a phone held upright: the sheet at the bottom, the button over it */
+@media (orientation: portrait) {
+  .cm .lk-head {
+    padding: 6px 10px;
+    padding-right: 150px;
+    gap: 4px 8px;
+  }
+  .cm .lk-head h2 {
+    font-size: 18px;
+  }
+  .cm .lk-tabs {
+    order: 4;
+    width: 100%;
+    margin: 0;
+  }
+  .cm .lk-tabs button {
+    flex: 1;
+    min-width: 0;
+    padding: 3px 2px;
+    font-size: 13px;
+  }
+  .cm .lk-card {
+    top: auto;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    max-height: 30vh;
+    border-width: 4px 0 0;
+  }
+  .cm .lk-say,
+  .cm .lk-card h3 {
+    display: none;
+  }
+  .cm .lk-go,
+  .cm .lk-win {
+    left: 50%;
+  }
+  .cm .lk-go {
+    bottom: calc(30vh + 10px);
+    padding: 7px 20px;
+    font-size: 19px;
+  }
+  .cm .lk-win {
+    bottom: calc(30vh + 84px);
+    max-width: 92vw;
+    padding-inline: 12px;
+  }
+  .cm .lk-win b {
+    font-size: 26px;
+  }
+}
+/* a phone on its side */
+@media (max-height: 500px) {
+  .cm .lk-head {
+    min-height: 46px;
+    padding-block: 3px;
+  }
+  .cm .lk-head h2 small,
+  .cm .lk-tabs small,
+  .cm .lk-say {
+    display: none;
+  }
+  .cm .lk-head h2 {
+    font-size: 16px;
+  }
+  .cm .lk-tabs button {
+    min-width: 72px;
+  }
+  .cm .lk-card {
+    top: 54px;
+    max-height: calc(100% - 60px);
+    width: 30vw;
+  }
+  .cm .lk-go {
+    left: calc(15vw + 50%);
+    bottom: 8px;
+    min-width: 200px;
+    padding: 5px 16px;
+    font-size: 17px;
+  }
+  .cm .lk-win {
+    left: calc(15vw + 50%);
+    bottom: 66px;
+  }
+  .cm .lk-win b {
+    font-size: 24px;
+  }
+}
+.cm .lk-tickets small {
+  color: #7a1a20;
+  font-size: 14px;
+}
+/* the corner buttons keep their places on a phone */
+@media (max-width: 700px) {
+  .cm .lk-tickets {
+    padding-inline: 12px;
+  }
+}

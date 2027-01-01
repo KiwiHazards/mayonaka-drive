@@ -60,7 +60,7 @@ export class Hall extends Workshop {
     super.leave();
     this.C.E.scene.remove(this.group);
     this.kit.dispose();
-    this.kit = this.group = this.floor = this.wheel = this.drum = this.caps = this.shelf = this.confetti = null;
+    this.kit = this.group = this.floor = this.wheel = this.drum = this.caps = this.shelf = this.confetti = this.won = this.dusk = null;
     this.roadList = null;
     this.lights = [];
     this.act = this.after = null;
@@ -84,6 +84,15 @@ export class Hall extends Workshop {
     this.wheel = put(M.buildWheel(kit, this.chapter), AT.wheel);
     this.drum = put(M.buildDrum(kit), AT.drum);
     this.caps = put(M.buildCapsules(kit), AT.capsule);
+    // a dusk behind what a capsule opens on, so it stands out
+    this.dusk = M.halo(kit, this.caps.group, 0, 1.5, 1.15, 2.4, 2.4, '#000000', 1);
+    this.dusk.material.blending = THREE.NormalBlending;
+    this.dusk.material.color.set('#12041c');
+    this.dusk.visible = false;
+    // the plate it stops on, lit up: it turns with the wheel
+    const glow = kit.light({ color: '#fff2c8', transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending });
+    this.won = kit.mesh(new THREE.RingGeometry(0.34, 1.36, 12, 1, Math.PI * (0.5 - 1 / 12), TAU / 12), glow, this.wheel.spin, 0, 0, 0.06);
+    this.won.visible = false;
     // the drum's board of prizes
     const board = kit.paint(512, 640, (g, w, h) => M.boardArt(g, w, h, q => L.words(q, this.chapter, yenShort))),
       stand = new THREE.Group();
@@ -91,7 +100,7 @@ export class Hall extends Workshop {
     stand.rotation.y = 0.2;
     inside.add(stand);
     kit.mesh(kit.G.box(1.23, 1.52, 0.05), kit.mat('#ffc04a', { metal: 1, rough: 0.2 }), stand, 0, 0, -0.03);
-    kit.mesh(new THREE.PlaneGeometry(1.15, 1.44), kit.mat('#ffffff', { map: board, rough: 0.6, emit: 0.42 }), stand, 0, 0, 0.005);
+    kit.mesh(new THREE.PlaneGeometry(1.15, 1.44), kit.mat('#ffffff', { map: board, rough: 0.9, emit: 0.05 }), stand, 0, 0, 0.005);
     this.stock();
     // what falls when something is won
     const paper = kit.light({ side: THREE.DoubleSide });
@@ -132,13 +141,13 @@ export class Hall extends Workshop {
       const p = V3(x, y, z).applyMatrix4(this.M);
       this.lights.push({ x: p.x, y: p.y, z: p.z, r: reach, c: lin(color).map(c => c * power), down });
     };
-    lamp(0, 5.2, -0.6, '#ffd0a0', 9, 1.5, 0.5); // over the wheel
+    lamp(0, 5.2, -0.6, '#ffd0a0', 9, 1.0, 0.5); // over the wheel
     lamp(-3.4, 3.0, -2.6, '#ff3a90', 7, 2.0);
     lamp(3.4, 3.0, -2.6, '#30c0ff', 7, 2.0);
-    lamp(0, 5.0, -3.4, '#ffb050', 6, 1.6);
-    lamp(AT.drum[0], 3.1, -0.9, '#ffb070', 6.5, 1.7, 0.4);
+    lamp(0, 5.0, -3.4, '#ffb050', 6, 1.0);
+    lamp(AT.drum[0], 3.1, -0.9, '#ffb070', 6.5, 1.15, 0.4);
     lamp(AT.drum[0] - 2.4, 2.4, -2.8, '#ff4a60', 6, 1.5);
-    lamp(AT.capsule[0], 3.4, -0.7, '#d8d0ff', 6.5, 1.4, 0.5);
+    lamp(AT.capsule[0], 3.4, -0.7, '#d8d0ff', 6.5, 0.7, 0.5);
     lamp(AT.capsule[0] + 2.4, 2.6, -2.8, '#ff3a90', 6, 1.6);
     lamp(AT.shelf[0], 3.4, -1.6, '#ffe0b0', 6, 1.2, 0.4);
     lamp(-9.4, 3, -2.6, '#36c8ff', 6.5, 1.5);
@@ -162,8 +171,8 @@ export class Hall extends Workshop {
   /** What stands about from the go before is put away */
   clear() {
     if (!this.group) return;
-    this.caps.drop.o.visible = this.caps.prize.visible = this.caps.ray.visible = false;
-    this.drum.ball.visible = false;
+    this.caps.drop.o.visible = this.caps.prize.visible = this.caps.ray.visible = this.dusk.visible = false;
+    this.drum.ball.visible = this.won.visible = false;
     this.drum.glow.material.color.setRGB(0, 0, 0);
     this.fall = 99;
     for (const b of this.bits) b.p.set(0, -9, 0);
@@ -182,6 +191,7 @@ export class Hall extends Workshop {
       to += Math.ceil((from + TAU * 6 - to) / TAU) * TAU;
       Object.assign(a, { from, to, spinT: 4.9 + random() * 0.9, up: 0.9 });
       a.length = a.spinT;
+      this.won.rotation.z = -out.i * plate;
       this.C.E.sfx?.('nitro');
     } else if (out.machine === 'drum') {
       a.length = 3.7;
@@ -242,6 +252,8 @@ export class Hall extends Workshop {
         w.pointer.rotation.z = -0.3 * a.kick;
         if (!calm && t < 1.5 && !a.done && random() < dt * 24) this.puff();
         mode = a.done ? 'win' : 'run';
+        this.won.visible = a.done;
+        if (a.done) this.won.material.opacity = 0.28 + 0.22 * Math.sin(a.since * 9) * Math.max(0, 1 - a.since / 2.5);
       } else if (out.machine === 'drum') {
         const d = this.drum,
           u = part(t, 0, 2.3),
@@ -263,7 +275,7 @@ export class Hall extends Workshop {
         if (was < 2.35 && a.t >= 2.35) sfx('ok');
         if (was < 2.78 && a.t >= 2.78) sfx('clack');
         d.glow.position.copy(d.ball.position).z += 0.14;
-        if (a.done) d.glow.material.color.set(M.BALL_HEX[L.BALLS[out.i].ball]).multiplyScalar(0.5);
+        if (a.done) d.glow.material.color.set(M.BALL_HEX[L.BALLS[out.i].ball]).multiplyScalar(0.22);
         const ring = out.kind === 'token' && a.done && a.since < 2.6;
         d.bell.rotation.z = ring ? Math.sin(a.since * 17) * 0.6 * (1 - a.since / 2.6) : 0;
         if (ring && Math.floor(a.since / 0.18) !== a.ring) {
@@ -298,14 +310,15 @@ export class Hall extends Workshop {
         c.drop.up.position.set(-open * 0.12, open * 0.42, -open * 0.2);
         c.drop.up.rotation.z = open * 1.1;
         c.drop.low.position.y = -open * 0.3;
-        c.prize.visible = c.ray.visible = t > 2.55;
+        c.prize.visible = c.ray.visible = this.dusk.visible = t > 2.55;
         const grow = ease(part(t, 2.55, 3.15));
         c.prize.position.set(0, 1.5 + 0.06 * grow, 1.55);
-        c.prize.scale.setScalar(0.3 + grow * 1.9);
-        c.prize.rotation.y += dt * (a.done ? 0.9 : 5);
-        c.ray.position.set(0, 1.55, 1.05);
+        c.prize.scale.setScalar(0.3 + grow * 2.4);
+        this.dusk.material.opacity = grow * 0.9;
+        c.prize.rotation.y = a.done ? Math.sin(a.since * 1.3) * 0.7 : (a.length - t) * 7;
+        c.ray.position.set(0, 1.55, 1.2);
         c.ray.rotation.z += dt * 0.4;
-        c.ray.material.opacity = grow * 0.75;
+        c.ray.material.opacity = grow * 0.22;
       }
       if (!a.done && a.t >= a.length) {
         a.done = true;
@@ -414,7 +427,7 @@ export class Hall extends Workshop {
     let v = VIEWS[this.view];
     const a = this.act;
     // nearer, while a capsule opens
-    if (a?.out.machine === 'capsule' && a.t > 1.7) v = { ...v, y: 1.55, z: -0.9, w: 1.05, h: 0.85, az: 0, el: 0.06 };
+    if (a?.out.machine === 'capsule' && a.t > 1.7) v = { ...v, y: 1.32, z: -0.9, w: 1.05, h: 0.95, az: 0, el: 0.06 };
     const free = this.free,
       aspect = w / h,
       fov = 34,

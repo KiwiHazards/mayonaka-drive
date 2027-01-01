@@ -2,6 +2,7 @@
 // screen under the pause menu. Data and rules: nightly.js. Styles: nightly.css.
 import { TRAPS } from './career.js';
 import * as N from './nightly.js';
+import { listDone } from './luck.js';
 
 const mk = (tag, o = {}, ...kids) => {
   const e = Object.assign(document.createElement(tag), o);
@@ -48,6 +49,7 @@ export function createNightly(E, camp) {
       sum.cash += x.cash + (x.bonus?.cash || 0);
       sum.fans += x.fans + (x.bonus?.fans || 0);
       E.pop(`Tonight's list: ${N.TIERS[x.i].toLowerCase()} one done  +${yen(x.cash)}`, 'cash');
+      if (x.bonus) listDone(camp.career.state); // prize tickets for all three
       if (x.bonus) E.pop(`All three tonight  +${yen(x.bonus.cash)}`, 'cash');
     }
     quiet();

@@ -3060,6 +3060,20 @@ const Music = (() => {
           1400,
         );
         break;
+      case 'clack': // a pointer over a stud
+        air(t, 0.03, 'bandpass', 2600, 1700, 6, 0.5 * v);
+        tune([[pent(4, 84), 0.02]], 'square', 0.035 * v, 0.012, 3800);
+        break;
+      case 'rattle': // balls in a wooden drum
+        for (let i = 0; i < 4; i++) {
+          air(t + i * 0.033, 0.035, 'bandpass', 900 + 700 * Math.random(), 500, 4, 0.32 * v);
+          tune([[pent(i, 60), 0.015]], 'triangle', 0.05 * v, 0.015, 1800, t + i * 0.033);
+        }
+        break;
+      case 'handbell':
+        tune([[pent(5, 84), 0.07], [pent(5, 84), 0.07]], 'triangle', 0.16 * v, 0.14, 9000);
+        tune([[pent(10, 84), 0.07], [pent(10, 84), 0.07]], 'sine', 0.09 * v, 0.2, 12000);
+        break;
       case 'bank':
         tune(
           [

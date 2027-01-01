@@ -52,7 +52,9 @@ import { zoneRecords } from './zones-world.js';
 import { schoolPause, schoolRecords, schoolResult, schoolScreen } from './school-ui.js';
 import { isPrize, paintsOf } from './school.js';
 import { PAINT as WANTED_PAINT, hasPaint as wantedPaint } from './wanted.js';
-import { PAINTS as LUCK_PAINTS, paintsOf as luckPaints } from './luck.js';
+import { PAINTS as LUCK_PAINTS, paintsOf as luckPaints, tickets, freeDue } from './luck.js';
+import { luckScreen } from './luck-ui.js';
+import { today } from './nightly.js';
 import { TOOLS, POLICE, trunk } from './toolbox.js';
 import { createAside } from './aside.js';
 import { forceRow, forceScreen } from './force-ui.js';
@@ -301,6 +303,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
         'legends',
         'dyno',
         'force',
+        'luck',
         'mechanic',
         'kintsugi',
       ].includes(screen) &&
@@ -480,6 +483,12 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     b.querySelector('span').append(h('b', { class: 'nl-count', text: '  ' + stampCount(career) }));
     return b;
   };
+  const hallItem = item => {
+    const b = item('Fukubiki Hall', '福引会館', 'star', () => go('luck'), 'luck'),
+      n = tickets(career.state) + (freeDue(career.state, today()) ? 1 : 0);
+    if (n) b.querySelector('span').append(h('b', { class: 'nl-count', text: '  ×' + n }));
+    return b;
+  };
   const clubItem = item => {
     const b = item('House mode', 'ハウス', 'note', () => go('club'), 'club');
     b.querySelector('span').append(h('b', { class: 'nl-count', text: '  ' + clubLine(act('club'), career.state) }));
@@ -528,6 +537,22 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     },
   });
   const SCREENS = {
+    luck: () =>
+      luckScreen({
+        ...{ h, button, career, say, sound, render, sel, yen },
+        save: () => act('save'),
+        back: () => back(),
+        live: () => stack.length > 0 && top().screen === 'luck',
+        show: o => {
+          previewing = true;
+          act('luck', o);
+        },
+        hall: () => act('hall'),
+        render: k => {
+          lastFocus = k;
+          render();
+        },
+      }),
     ...riseScreens(riseKit),
     riseResult: out => riseResult(out, riseKit()),
     stamps: () => stampsScreen({ career, button, panel, sound, say, render, focusNext: k => (lastFocus = k), save: () => act('save') }),
@@ -671,6 +696,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
             career.chapter() > 1 ? item('Legends', '伝説', 'star', () => go('legends'), 'legends') : null,
             item('Records', '記録', 'time', () => go('records'), 'records'),
             stampsItem(item),
+            on || slip || act('battling') ? null : hallItem(item),
             Object.keys(career.state.finds.at).length || career.state.stash || career.state.legend?.asked || career.state.legend?.n
               ? item('Rumours', '噂', 'star', () => go('rumours'), 'rumours')
               : null,
@@ -2769,6 +2795,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
         'legends',
         'dyno',
         'force',
+        'luck',
         'mechanic',
         'kintsugi',
         'towed',
@@ -2876,6 +2903,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       map: 'map',
       garage: 'garage',
       force: 'force',
+      luck: 'luck',
       dealer: 'dealer',
       dyno: 'dyno',
       mechanic: 'mechanic',

@@ -68,7 +68,7 @@ export function buildRoom(kit) {
     });
     for (const dx of [-0.37, 0.37]) tube(edge, [x + dx, y, BACK + 0.26], [x + dx, y + h, BACK + 0.26], 3);
     for (const yy of [y, y + h]) tube(edge, [x - 0.37, yy, BACK + 0.26], [x + 0.37, yy, BACK + 0.26], 3);
-    halo(x, y + h / 2, BACK + 0.3, 2.2, h + 1.4, edge, 0.16);
+    halo(x, y + h / 2, BACK + 0.3, 2.2, h + 1.4, edge, 0.09);
   }
   // the hall's name over it all
   m.set('#12081c', 0.01, 0.6).box(0, 4.95, BACK + 0.2, 4.9, 0.9, 0.2, '');
@@ -76,7 +76,7 @@ export function buildRoom(kit) {
   m.sign(text('福引会館', 88, '#fff0c4'), 0, 5.04, BACK + 0.31, 3.4, 0.72);
   tube('#ffb43a', [-2.45, 4.95, BACK + 0.32], [2.45, 4.95, BACK + 0.32], 3.5);
   tube('#ffb43a', [-2.45, 5.85, BACK + 0.32], [2.45, 5.85, BACK + 0.32], 3.5);
-  halo(0, 5.4, BACK + 0.36, 7.4, 2.6, '#ffaa3a', 0.16);
+  halo(0, 5.4, BACK + 0.36, 7.4, 2.6, '#ffaa3a', 0.09);
 
   // ---------- posters ----------
   const poster = (x, y, w, h, bg, head, big, foot, ink = '#fff3d6') => {
@@ -130,7 +130,7 @@ export function buildRoom(kit) {
     m.set('#c9932e', 0.12, 0.8);
     for (const y of [0.1, 1.2, 4.5]) m.box(x, y, BACK + 0.25, 0.42, 0.08, 0.42, '');
     tube(c, [x, 1.35, BACK + 0.46], [x, 4.4, BACK + 0.46]);
-    halo(x, 2.9, BACK + 0.5, 1.1, 4.2, c, 0.13);
+    halo(x, 2.9, BACK + 0.5, 1.1, 4.2, c, 0.08);
   }
 
   // ---------- strings of little lanterns and pennants ----------
@@ -196,12 +196,12 @@ export function buildRoom(kit) {
   parcel(8.95, 0.6, -3.4, 0.5, 0.4, 0.45, '#c8901a', '#b0182a');
   // a drinks machine, glowing
   m.set('#16388a', 0.06, 0.6).box(-4.9, 0, -3.65, 0.9, 1.95, 0.7);
-  m.set('#dff4ff', 1.5).box(-4.9, 0.95, -3.29, 0.78, 0.85, 0.02, '');
+  m.set('#dff4ff', 0.7).box(-4.9, 0.95, -3.29, 0.78, 0.85, 0.02, '');
   for (let row = 0; row < 3; row++)
     for (let i = 0; i < 6; i++)
       m.set(['#e8202a', '#f2b81a', '#1a9a4a', '#2458d8', '#f4f0e8', '#e86a1a'][(i + row * 2) % 6], 0.55, 0.5).cyl(-5.18 + i * 0.112, 1.0 + row * 0.28, -3.27, 0.038, 0.038, 0.17, 8);
   m.set('#0a0a12', 0.01, 0.6).box(-4.9, 0.25, -3.29, 0.6, 0.2, 0.02, '');
-  halo(-4.9, 1.4, -3.2, 2.0, 2.0, '#8ac8ff', 0.15);
+  halo(-4.9, 1.4, -3.2, 2.0, 2.0, '#8ac8ff', 0.08);
   // a red glow behind each machine
   for (const [x, z] of [AT.wheel, AT.drum, AT.capsule]) halo(x, 0.5, z - 0.5, 5.6, 1.4, '#ff5a70', 0.06);
 
@@ -215,9 +215,9 @@ export function buildRoom(kit) {
       g.quad(p(a, r0, y0), p(b, r0, y0), p(b, r1, y1), p(a, r1, y1));
     }
   };
-  cone(0, -2.2, 2.6, 0.3, 0.05, 5.9, '#ffd8a8', 0.02);
-  cone(AT.drum[0], AT.drum[1], 2.0, 0.25, 0.05, 5.9, '#ffb880', 0.022);
-  cone(AT.capsule[0], AT.capsule[1], 2.2, 0.25, 0.05, 5.9, '#c8c0ff', 0.022);
+  cone(0, -2.2, 2.6, 0.3, 0.05, 5.9, '#ffd8a8', 0.009);
+  cone(AT.drum[0], AT.drum[1], 2.0, 0.25, 0.05, 5.9, '#ffb880', 0.012);
+  cone(AT.capsule[0], AT.capsule[1], 2.2, 0.25, 0.05, 5.9, '#c8c0ff', 0.012);
   cone(AT.shelf[0], AT.shelf[1] + 0.8, 1.8, 0.25, 0.05, 5.9, '#ffe0b8', 0.016);
 
   const mat = kit.keep(nightMaterial({ map: atlas.tex })),

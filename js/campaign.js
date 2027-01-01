@@ -72,6 +72,7 @@ import { Battles, FAR } from './battle.js';
 import { Meet } from './meet.js';
 import { Workshop } from './workshop.js';
 import { Depot } from './depot.js';
+import { Hall } from './luck-ui.js';
 import { Slips } from './slips.js';
 import { CupRun } from './cups-ui.js';
 import { PLACES, follow } from './cups.js';
@@ -244,6 +245,7 @@ export class Campaign {
     this.meet = new Meet(this);
     this.workshop = new Workshop(this);
     this.depot = new Depot(this); // the police garage
+    this.luck = new Hall(this); // Fukubiki Hall (js/luck-ui.js): built when first entered
     this.ending = new Ending(this);
     this.body = new Body({
       power: 1e5,
