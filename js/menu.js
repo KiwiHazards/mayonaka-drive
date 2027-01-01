@@ -36,7 +36,7 @@ import * as notes from './notes.js';
 import { findOf } from './finds.js';
 import { MYTHS, digits, isMyth } from './myths.js';
 import { legendsScreen, modsScreen, ownLook, ownedMyths } from './myths-ui.js';
-import { KEEPER, CAR, PAINT, sings, setSing } from './legend.js';
+import { KEEPER, CAR, sings, setSing } from './legend.js';
 import { legendRow } from './legend-world.js';
 import { taxiRecords } from './taxi-ui.js';
 import { chaseFacts, chaseRecords } from './chase-ui.js';
@@ -70,7 +70,6 @@ import {
   RIVALS,
   CHAPTERS,
   DISTRICTS,
-  LOOK_COST,
   eventById,
   eventLength,
   carValue,

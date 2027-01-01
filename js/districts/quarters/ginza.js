@@ -2,7 +2,7 @@
 import { pick } from '../../kit.js';
 import * as K from './common.js';
 
-const { px, disc, poly, T, TC, goods, figure, Q } = K;
+const { px, disc, poly, TC, goods, figure, Q } = K;
 const GOLD = '#ffd27a',
   WHITE = '#fff2d8';
 

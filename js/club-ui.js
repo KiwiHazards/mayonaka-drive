@@ -1,6 +1,6 @@
 // House mode in the game: `camp.club` (the switches, the light show while nitro burns, telling you that it is open) and its screen,
 // opened from Settings. Rules and save: js/club.js. The picture: js/club-look.js. Nothing here touches the drive or draws chance.
-import { NEED, clubOf, isOpen, medals, setClub } from './club.js';
+import { NEED, clubOf, medals, setClub } from './club.js';
 import { STATIONS } from './radio.js';
 import { lasers } from './club-look.js';
 import { aside } from './seasons.js';

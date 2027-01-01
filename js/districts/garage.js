@@ -3,7 +3,7 @@
 // its front on the street is js/districts/mouth.js.
 import { THREE, Atlas, Chunks, V3, nightMaterial, glowMaterial, lin, rng } from '../kit.js';
 import { light, roadMaterial } from '../road.js';
-import { path, half, ground, stay, own, inCity, AT, CORE, FACE, FLOORS, HALF, IN, PLACE, R, TOP, WAY } from '../garageroad.js';
+import { path, half, ground, stay, own, inCity, AT, CORE, FACE, FLOORS, HALF, IN, PLACE, R, TOP } from '../garageroad.js';
 import { LOOK } from './grid.js';
 import { car } from './quarters/shops.js';
 import { lowCar } from '../crowd.js';

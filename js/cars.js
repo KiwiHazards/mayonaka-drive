@@ -1,6 +1,6 @@
 // The cars: the hero coupe (body, cabin, wheels, lamps) and the Tokyo traffic. Everything is lofted by code.
 // Car space: metres, origin on the ground under the middle, -z forward, +x right. Right-hand drive.
-import { THREE, U, GLSL, Mesher, Atlas, V3, nightMaterial, glowMaterial, glassMaterial, lin, clamp, lerp, rng } from './kit.js';
+import { THREE, U, Mesher, Atlas, V3, nightMaterial, glowMaterial, glassMaterial, lin, clamp, lerp, rng } from './kit.js';
 import { blackCars } from './blackcars.js';
 import { squad } from './squad.js';
 import { haulers } from './haulers.js';
@@ -209,12 +209,6 @@ function blob(m, x, y, z, rx, ry, rz, seg = 10, rings = 7, from = 0, to = 1) {
 }
 /** Elliptic limb through rings [[x, y, z, rx, rz], ...] going up */
 function limb(m, R, seg = 9) {
-  const f = (a, v) => {
-    const i = Math.min(R.length - 2, Math.floor(v)),
-      t = v - i,
-      p = mix(R[i], R[i + 1], t);
-    return [p[0] + Math.cos(a) * p[3], p[1], p[2] + Math.sin(a) * p[4]];
-  };
   const s = m.p.length / 3;
   R.forEach((q, r) => {
     for (let k = 0; k <= seg; k++) {
@@ -500,11 +494,7 @@ class Shell {
               y = this.hub + Math.sin(t) * this.arch;
             return [y, z, this.skin(this.uz(z), y)[0]];
           },
-          I = span(0, k, k),
-          f = d => (i, v) => {
-            const [y, z, x] = e(i);
-            return [sx * lerp(x, Math.min(x, d), v), y, z];
-          };
+          I = span(0, k, k);
         m.set(...st);
         const down = [0, -1, 0];
         patch(
@@ -854,7 +844,6 @@ function heroBody(S, at) {
   const m = new Mesher(),
     hi = [[1, 1, 1], 0, 0.85, 7],
     lo = [[0.2, 0.19, 0.215], 0, 0.7, 7],
-    W = [1, 1, 1],
     blk = (g = 0.35) => m.set(RUB, 0, g),
     chrome = () => m.set(CHROME, 0, 0.95, 14),
     A11 = span(-1, 1, 10);
@@ -1656,8 +1645,7 @@ const TRIM = { VELOUR, VELOUR2, DASH, DASH2 };
 /** Painted panels: 1 texel is about 2.4 mm, one screen pixel from the driver's eye */
 function cabinArt(A) {
   const amber = '#ffb14a',
-    dim = '#a8642a',
-    dark = '#120d12';
+    dim = '#a8642a';
   const stack = A.draw(124, 118, (g, w, h) => {
     // radio, cassette deck, vents, heater
     const box = (x, y, a, b, c) => {
@@ -2935,8 +2923,7 @@ function trafficArt(A) {
     const r = flank(lace);
     return r;
   };
-  const txt = (s, o) => A.sign(s, o),
-    blank = (fg, bg) => ({ fg, bg, frame: bg });
+  const txt = (s, o) => A.sign(s, o);
   const plate = (a, b, n, bg = '#e6ebe2', fg = '#0d4c2f') =>
     A.draw(50, 25, g => {
       R(g, 0, 0, 50, 25, bg);
@@ -3251,8 +3238,7 @@ function trafficArt(A) {
   };
 }
 const HI = [[1, 1, 1], 0, 0.8, 7],
-  WHITE = '#ffffff',
-  flipU = ([a, b, c, d]) => [c, b, a, d];
+  WHITE = '#ffffff';
 /** Textured panel lying on the skin. face 'l' | 'r' flank between z0 and z1, 'f' | 'b' nose or tail with a = half width */
 function panel(m, S, face, a, b, y0, y1, o, rect, n = 2) {
   const [u0, v0, u1, v1] = rect.uv,
@@ -3717,8 +3703,7 @@ export function createTraffic() {
     };
   };
   let black; // the Yosame-kai's cars, built when a job wants them
-  const lampY = [1, 0.8, 0.5],
-    BLACKST = [RUB, 0, 0.4],
+  const BLACKST = [RUB, 0, 0.4],
     hub = [CHROME, 0, 0.9, 14],
     STEEL = [[0.5, 0.5, 0.54], 0, 0.6];
 
@@ -4182,9 +4167,7 @@ export function createTraffic() {
     body() {
       const S = cabS,
         m = new Mesher(),
-        chrome = () => m.set(CHROME, 0, 0.95, 14),
-        uR = (a, b, n = 2) => span(S.uR(b), S.uR(a), n),
-        uF = (a, b, n = 2) => span(S.uF(a), S.uF(b), n);
+        chrome = () => m.set(CHROME, 0, 0.95, 14);
       S.drawSkin(m, HI, HI, { n: 0.4, rows: (q, cr, t) => [S.twoTone, 1.7, t], ringRows: [0, 0.5, 1, 2] });
       S.drawArches(m, [[0.4, 0.4, 0.4], 0, 0.4, 7], 0.06, 0.75);
       m.set(...HI);

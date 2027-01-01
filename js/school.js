@@ -2,7 +2,7 @@
 // Pure data and rules (Node too). In the game: school-ui.js. The driver who sets the medal times: tools/schooldriver.js.
 import { ROAD } from './net.js';
 
-const { abs, min, max, cos, sin, sign, round, hypot, PI } = Math;
+const { abs, min, max, cos, sin, round, hypot, PI } = Math;
 export const NAME = 'Yoake Driving School',
   JP = '夜明け教習所',
   COST = { cone: 1, gate: 2 }, // seconds

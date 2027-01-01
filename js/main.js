@@ -22,7 +22,7 @@ import buildDowntown, { buildForks } from './districts/downtown.js';
 import buildPass from './districts/pass.js';
 import { garageSteps } from './districts/garage.js';
 import { AT as MOUTH } from './garageroad.js';
-import { SHOPS, CAR_STATS, Career } from './career.js';
+import { SHOPS, CAR_STATS } from './career.js';
 import { digits } from './myths.js';
 import { BAR } from './story.js';
 import { createSaves } from './saves.js';
@@ -649,7 +649,6 @@ function drive(dt) {
     const ds = D.path.len - 2 * SWAP;
     S.s -= ds;
     for (const t of traffic) t.s -= ds;
-    const old = D.path.len;
     enter((S.di + 1) % 3);
     for (const t of traffic)
       if (t.on && (t.s < 2 || t.s > D.path.len)) {
@@ -1783,7 +1782,7 @@ async function buildCampaign(say = () => {}) {
   }
   // the ring and the cars once more, with the headlamps' shadows (casual mode keeps its own shaders)
   pipe.r.setRenderTarget(warm.t);
-  for (const w of world.slice(0, DOWN)) if (w) pipe.heads.ready(w.group, scene, rig.cam);
+  for (const w of world.slice(0, GARAGE)) if (w) pipe.heads.ready(w.group, scene, rig.cam);
   for (const o of [hero, ...traffic.map(t => t.o)]) pipe.heads.ready(o.group, scene, rig.cam);
   pipe.r.setRenderTarget(null);
   say(5 / 6, 'Hanging up the lanterns');

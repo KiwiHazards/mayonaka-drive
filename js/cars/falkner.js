@@ -6,9 +6,7 @@
 const PI = Math.PI,
   RAD = PI / 180;
 // ---------- finishes: [colour, glow, gloss, mode] ----------
-const BLACK = [[0.012, 0.011, 0.014], 0, 0.6, 0],
-  DARK = ['#08070b', 0, 0.4, 0],
-  CUT = ['#060509', 0, 0.1, 0],
+const DARK = ['#08070b', 0, 0.4, 0],
   RUBBER = [[0.02, 0.02, 0.024], 0, 0.25, 0],
   BRIGHT = [[0.42, 0.43, 0.47], 0, 0.95, 14],
   dim = (c, k) => c.map(v => v * k);

@@ -14,7 +14,6 @@ import { tube, asphalt, strip, barrier, lamp, surfaceOf, buildEnd } from './ramp
 import { lowCar } from '../crowd.js';
 
 const { PI, sin, cos, abs, min, max } = Math,
-  LEN = line.len,
   P = PLACE,
   [A, B] = UP,
   SODIUM = '#ffb054',
@@ -43,7 +42,6 @@ const { PI, sin, cos, abs, min, max } = Math,
 // ---------------------------------------------------------------- places and small helpers
 /** A frame on the road at l metres of the line, and one on the pier's ground under it */
 const ON = (l, lat = 0, y = 0, yaw = 0) => line.frame(l, lat, y, yaw),
-  F = (l, lat = 0, y = 0, yaw = 0) => line.frame(l, lat, y - line.y(l), yaw),
   /** The plan: u metres along the Wangan from its exit, v to its left, as a frame (local -z is +u, -x is +v) */
   BASE = wangan.path.frame(AT, 0, 0),
   G = (u, v, y = 0, yaw = 0) => new THREE.Matrix4().makeRotationY(yaw).setPosition(-v, y, -u).premultiply(BASE),

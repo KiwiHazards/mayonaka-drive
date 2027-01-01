@@ -1,7 +1,7 @@
 // The second car meet: the roof of Hoshimi Parking, where Shin and the drifters are. The place as data for js/meet.js:
 // where it is, who comes, what they say, what they like about a car, and how the roof is dressed for the night.
 // Deck space here: v metres up the road towards the far end and its neon sign, u metres to the right of the middle.
-import { THREE, Mesher, V3, rng } from './kit.js';
+import { Mesher, V3, rng } from './kit.js';
 import * as history from './history.js';
 import { PART_IDS, rivalsFor } from './career.js';
 

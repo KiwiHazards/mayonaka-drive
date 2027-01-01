@@ -1306,7 +1306,6 @@ export default {
           mz = (A[2] + B[2]) / 2,
           pitch = Math.atan2(B[1] - A[1], len),
           M = T(mx, (A[1] + B[1]) / 2, mz, h).multiply(new THREE.Matrix4().makeRotationX(pitch)),
-          truss = u > X0 && u < X1,
           inX = u + 8 > X0 && u < X1;
         reg(mx, mz, h, 5.6, 5);
         m.at(M)
@@ -1597,8 +1596,7 @@ export default {
       m.at(M);
       const q = rng((s * 13 + (lat > 0) * 7) | 0),
         wl = pick(q, WALLS),
-        seed = q(),
-        deck = 12;
+        seed = q();
       if (kind === 'flat') {
         m.building(0, 0, 0, w, h, d, { style: 4, seed, wall: wl, cw: 3.2, fh: 3 });
         for (let y = 3; y < h - 1; y += 3) {

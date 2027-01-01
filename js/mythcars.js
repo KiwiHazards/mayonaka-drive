@@ -27,8 +27,7 @@ const PAINT = [[1, 1, 1], 0, 0.85, 7],
 
 // ---------- shapes ----------
 const sub = (a, b) => a.map((v, i) => v - b[i]),
-  X = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
-  dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  X = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 let far = false; // a rival, seen from outside: fewer sides
 /** A tapering tube through points, as horns, tusks and pipes are: radius(t) with t 0 to 1 along it. cap closes the end */
 function horn(m, pts, radius, { seg = 10, cap = true, steps = 0 } = {}) {
@@ -133,12 +132,6 @@ function hoop(m, y, z, R, r, { seg = 30, from = 0, to = 2 * PI } = {}) {
     { seg: 8, cap: false },
   );
 }
-const mirrored = pts => pts.map(([x, y, z]) => [-x, y, z]);
-/** The same horn on both sides */
-const horns = (m, pts, r, o) => {
-  horn(m, pts, r, o);
-  horn(m, mirrored(pts), r, o);
-};
 
 // ---------- the shells ----------
 /** G: fleet.js's maker of glasshouses */
@@ -818,7 +811,7 @@ export const MYTH_DETAIL = {
   },
 
   kaguya(k, S) {
-    const { m, uF, uR, uz } = k,
+    const { m, uF, uz } = k,
       q = S.axles[1];
     both(sx => {
       // one line of light round the nose, and a lamp like a sliver of moon over each wheel

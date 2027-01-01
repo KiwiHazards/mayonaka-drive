@@ -9,11 +9,7 @@ import { farRoad, IN_TUNNEL } from './farroad.js';
 import { CoastTrain } from './coasttrain.js';
 
 export const SHONAN = 11;
-const { PI, sin, cos, abs, min, max, hypot, floor } = Math,
-  step = (a, b, x) => {
-    const t = clamp((x - a) / (b - a), 0, 1);
-    return t * t * (3 - 2 * t);
-  },
+const { PI, sin, cos, abs, min, max, hypot } = Math,
   mix = (a, b, t) => a + (b - a) * t;
 
 // ---------------------------------------------------------------- the line
