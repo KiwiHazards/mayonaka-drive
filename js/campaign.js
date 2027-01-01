@@ -34,6 +34,8 @@ import { createBays } from './bays-world.js';
 import { createFuel } from './fuel-world.js';
 import { Club } from './club-ui.js';
 import { createGig } from './gig.js';
+import { createFlow } from './flow-ui.js';
+import { HALF as FLOWING } from './flow.js';
 import { KEEPER } from './legend.js';
 import { createTaxi } from './taxi-ui.js';
 import { createZones } from './zones-world.js';
@@ -267,6 +269,7 @@ export class Campaign {
     this.dents = new Dents(this); // damage you can see, js/dents.js
     this.club = new Club(this); // house mode, js/club-ui.js
     this.gig = createGig(E, this); // its nights, js/gig.js
+    this.flow = createFlow(E, this); // flow state: an automatic driver for a while (js/flow-ui.js)
     this.sway = new Sway(this); // how bodies move on their springs, js/sway.js
     this.replay = new Replay(this); // film replays of an event, see js/replay.js
     this.takedown = new Takedown(this); // rivals pushed into traffic or a wall, see js/takedown.js
@@ -295,6 +298,7 @@ export class Campaign {
       !this.battle.on &&
       this.police.state === 'calm' &&
       !this.gig?.on &&
+      !this.flow?.on &&
       !this.E.busy() &&
       !this.taxi?.riding &&
       !this.legend?.busy &&
@@ -397,6 +401,7 @@ export class Campaign {
     this.nightly.leave();
     this.dares.leave();
     this.gig.leave();
+    this.flow.leave();
     this.moves.reset();
     this.stamps.leave();
     this.taxi.leave();
@@ -463,6 +468,7 @@ export class Campaign {
     this.nightly.moved();
     this.dares.moved();
     this.gig.leave();
+    this.flow.leave();
     this.moves.reset();
     this.taxi.moved();
     this.legend.moved();
@@ -922,7 +928,7 @@ export class Campaign {
     if (this.jump.on) return (this.zones.leave(), this.bays.leave(), this.groove.hold(), this.jump.step(dt)); // in somebody else's car, or on the way: nothing of yours moves
     if (this.tdrive.on) return (this.zones.leave(), this.bays.leave(), this.groove.hold(), this.tdrive.step(dt)); // the dealer's car: the same
     if (this.school.on) return (this.zones.leave(), this.bays.leave(), this.groove.hold(), this.school.step(dt)); // a licence test, in the school's car
-    if (this.rewind.step(dt)) return (this.zones.cancel(), this.takedown.rest(), this.groove.hold()); // going back: nothing else moves
+    if (this.rewind.step(dt)) return (this.flow.leave(), this.zones.cancel(), this.takedown.rest(), this.groove.hold()); // going back: nothing else moves
     this.nights.step(dt);
     this.seasons.step(dt);
     if (dt <= 0) return this.zones.still();
@@ -935,6 +941,7 @@ export class Campaign {
     this.legend.step(dt);
     this.dawnNote.step(dt);
     if (this.mode === 'show') {
+      this.flow.leave();
       if (!this.tale.empty) this.written();
       this.sync(dt);
       return;
@@ -960,6 +967,7 @@ export class Campaign {
     const i = this.read();
     if (this.tools.stall > 0) i.gas = i.nos = 0; // a short pulse
     this.fuel.input(i); // an empty tank leaves a quarter
+    this.flow.input(dt, i); // flow state: somebody else drives
     const hold = this.mode === 'grid',
       done = this.mode === 'done',
       back = done && this.free && Math.cos(b.psi) < 0; // a city run can end on the way down a road
@@ -981,8 +989,8 @@ export class Campaign {
       half: this.half(),
       wet: Math.max(S.rain * (1 - S.tun), this.seasons.wet()),
       draft: this.draft || 0,
-      manual: this.manual,
-      locks: this.house.locks,
+      manual: this.manual && !this.flow.on,
+      locks: this.house.locks && !this.flow.on,
     };
     if (this.fast && !hold) input = this.fast.input(dt, input, env);
     if (!hold && !done) input = this.takedown.input(input, env); // held for the slow shot
@@ -1020,7 +1028,10 @@ export class Campaign {
       b.real = this.house.real && !this.fast ? this.real : null;
       b.real?.aids(!this.house.locks, this.house.traction); // anti-lock is the rule for brakes, `locks`
       b.pool = this.house.real && !this.fast ? this.puddles : null; // water you can feel, only with that rule
+      const own = b.spec;
+      b.spec = this.flow.spec(own); // the same object but in flow state
       this.drive(dt, input, env);
+      b.spec = own;
       b.worn = b.real = b.pool = null;
     }
     tell(this, dt); // the gutters of the pass
@@ -1031,7 +1042,7 @@ export class Campaign {
       (this.ride ||= new Ride()).step(dt, this, input, env, S); // Gen's night, when he has been hired
     }
     if (!hold) this.slideboost.step(dt, input, b);
-    cool(this.harm, dt, hold ? 0.1 : Math.min(1, b.thr + (b.burning ? 0.3 : 0)), this.mortal ? COOKED : LEFT);
+    cool(this.harm, dt, hold ? 0.1 : Math.min(1, b.thr + (b.burning && !this.flow.on ? 0.3 : 0)), this.mortal ? COOKED : LEFT);
     if (b.hit) this.crash(b.hit.v, b.hit.side, 'wall', b.hit.z);
     this.ail(dt);
     this.swap();
@@ -1073,6 +1084,7 @@ export class Campaign {
     this.nightly.step(dt);
     this.dares.step(dt);
     this.gig.step(dt);
+    this.flow.step(dt);
     this.taxi.step(dt);
     this.fuel.step(dt);
     this.slips.step();
@@ -1107,8 +1119,8 @@ export class Campaign {
     this.career.state.stats.km += (b.speed * dt) / 1000;
     if (!this.job?.patrol) this.career.note('km', (b.speed * dt) / 1000); // the car book
     if (!this.job?.patrol) this.tale.step(dt, (b.speed * dt) / 1000, this.career.state.current);
-    if (S.di === 2 && !this.job?.patrol) this.career.note('speed', b.speed * 3.6);
-    this.career.state.stats.topKmh = Math.max(this.career.state.stats.topKmh || 0, Math.round(b.speed * 3.6));
+    if (S.di === 2 && !this.job?.patrol && !this.flow.on) this.career.note('speed', b.speed * 3.6);
+    if (!this.flow.on) this.career.state.stats.topKmh = Math.max(this.career.state.stats.topKmh || 0, Math.round(b.speed * 3.6));
     if ((this.saveT = (this.saveT || 0) + dt) > 12) this.save();
     this.house.step();
     this.rewind.record(dt);
@@ -1156,6 +1168,8 @@ export class Campaign {
       this.go0 = go;
       tool = B(12) > 0.5 ? 1 : tool;
       lamps = B(13) > 0.5 ? 1 : lamps;
+      if (B(15) > 0.5 && !this.f0) this.flow.press();
+      this.f0 = B(15) > 0.5;
     }
     if (lamps && !this.l0) this.blackout.toggle();
     this.l0 = lamps;
@@ -1456,6 +1470,7 @@ export class Campaign {
     this.nightly.touch(v);
     this.dares.touch(v);
     this.gig.touch(v);
+    this.flow.touch(v);
     this.moves.touched();
     this.taxi.touch(v);
     this.rewind.crashed(v);
@@ -2150,6 +2165,8 @@ export class Campaign {
   feat(name, pts, once, snd) {
     if (this.jump.on || this.tdrive.on || this.school.on) return; // not your car, not your points
     if (this.mode === 'done' || this.mode === 'grid') return;
+    this.flow.feat(pts, once);
+    if (this.flow.on) pts *= FLOWING; // he did it, not you
     const k = (this.skill ||= { points: 0, mult: 1, names: [], left: 1, n: 0 });
     k.seen |= bitOf(name);
     if (once) k.n++;
@@ -2257,7 +2274,7 @@ export class Campaign {
       if (p.kind === 'trap') {
         const k = p.id,
           side = sgn(d);
-        if (this.passed[k] && this.passed[k] !== side && Math.abs(d) < 12) {
+        if (this.passed[k] && this.passed[k] !== side && Math.abs(d) < 12 && !this.flow.on) {
           this.nightly.trapped(p.id, Math.round(b.speed * 3.6));
           const r = this.career.trap(p.id, Math.round(b.speed * 3.6));
           if (r) {
@@ -2278,13 +2295,14 @@ export class Campaign {
   /** Flash the headlights: a rival close by takes it as a challenge */
   flash() {
     this.E.S.flash = 0.5;
-    if (this.jump.on || this.tdrive.on || this.school.on) return;
+    if (this.jump.on || this.tdrive.on || this.school.on || this.flow.on) return;
     if (this.mode === 'roam') this.battle.ask();
   }
   spotOf(id) {
     return [...EVENTS, ...SHOPS, ...TRAPS, ...ZONES].find(e => e.id === id) || SHOPS[0];
   }
   action() {
+    if (this.flow.on) return false; // nothing starts while somebody else drives
     if (this.legend.action()) return true;
     if (this.jump.action() || this.school.action()) return true;
     if (this.tdrive.action()) return true;
