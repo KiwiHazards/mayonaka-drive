@@ -102,6 +102,7 @@ try {
   S.paint = o.paint | 0;
   S.wantRain = !!o.rain;
   S.cam0 = o.cam | 0;
+  S.zoom0 = o.zoom;
   if (LOOKS[o.look]) S.look = o.look;
   S.fps0 = !!o.fps;
   S.police0 = o.police !== false;
@@ -114,6 +115,7 @@ const save = () => {
       rain: S.wantRain,
       vol: $('vol').value / 100,
       cam: S.show ? title.cam : rig.i,
+      zoom: rig.kept,
       look: S.look,
       fps: corner.fps,
       police: camp ? camp.police.on : S.police0,
@@ -128,6 +130,7 @@ const pipe = new Pipeline($('view')),
   rain = rainField(),
   spray = tyreSpray(),
   rig = new Rig();
+for (const c of CAMS) if (S.zoom0?.[c.id] >= 0.45 && S.zoom0[c.id] <= 2.6) rig.kept[c.id] = S.zoom0[c.id];
 scene.add(sky, rain);
 const falling = aside(seasonField); // petals, leaves or snow, campaign only (js/seasons.js)
 scene.add(falling);
@@ -699,6 +702,7 @@ function poseHero(dt) {
     roll: S.roll,
     heave: S.camp ? S.heave + hung : 0,
     beam: S.camp ? S.pitch : 0,
+    camp: S.camp,
     cam: rig.id,
     clock: `${Math.floor(S.clock / 60) % 5}:${String(Math.floor(S.clock) % 60).padStart(2, '0')}`,
     freq: S.camp ? radio.now().freq : Music.TRACKS[P.track].freq,
@@ -2248,7 +2252,8 @@ function bind() {
     rig.back = false;
   });
   const pts = new Map(),
-    d = () => rig.drag;
+    d = () => rig.drag,
+    zoom = f => rig.zoom(f, S.camp && !S.photo && !menu.isOpen && (camp.mode === 'roam' || camp.mode === 'run'));
   const cv = $('view');
   let pinch = 0;
   cv.addEventListener('pointerdown', e => {
@@ -2268,7 +2273,7 @@ function bind() {
     if (pts.size > 1) {
       const [a, b] = [...pts.values()],
         q = Math.hypot(a[0] - b[0], a[1] - b[1]);
-      if (pinch) d().zoom = clamp((d().zoom * pinch) / q, 0.45, 2.6);
+      if (pinch) zoom(pinch / q);
       pinch = q;
       return;
     }
@@ -2281,6 +2286,7 @@ function bind() {
     if (!pts.size) {
       d().on = false;
       d().t = 2.2;
+      save(); // a pinch may have zoomed
     }
   };
   cv.addEventListener('pointerup', end);
@@ -2289,8 +2295,9 @@ function bind() {
     'wheel',
     e => {
       e.preventDefault();
-      d().zoom = clamp(d().zoom * Math.exp(e.deltaY * 0.0012), 0.45, 2.6);
+      zoom(Math.exp(e.deltaY * 0.0012));
       d().t = 2.2;
+      save();
     },
     { passive: false },
   );

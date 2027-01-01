@@ -55,6 +55,7 @@ export class Rig {
     this.look = V3();
     this.fov = 58;
     this.drag = { x: 0, y: 0, t: 0, zoom: 1 };
+    this.kept = {}; // campaign: how near the player likes each camera (js/main.js)
     this.back = false;
     this.shake = 0;
     this.snap = true;
@@ -73,7 +74,13 @@ export class Rig {
     this.i = (i + CAMS.length) % CAMS.length;
     this.snap = true;
     this.shot = null;
-    this.drag = { x: 0, y: 0, t: 0, zoom: 1 };
+    this.drag = { x: 0, y: 0, t: 0, zoom: this.kept[this.id] || 1 };
+  }
+  /** The player zooms by a factor, over 1 is further away. keep: it stays like that, for this camera, until they change it */
+  zoom(f, keep) {
+    const [a, b] = keep && this.inside() ? [0.6, 1.4] : [0.45, 2.6],
+      z = (this.drag.zoom = clamp(this.drag.zoom * f, a, b));
+    if (keep && this.id !== 'orbit') this.kept[this.id] = Math.abs(z - 1) < 0.02 ? 1 : z;
   }
   inside() {
     return ['cockpit', 'hood', 'bumper', 'wheel'].includes(this.id);
@@ -112,7 +119,7 @@ export class Rig {
       const q = Math.exp(-dt * 4);
       d.x *= q;
       d.y *= q;
-      d.zoom = lerp(1, d.zoom, q);
+      d.zoom = lerp((st.fast && this.kept[id]) || 1, d.zoom, q);
     }
     if (this.lagLat == null || this.snap) {
       this.lagLat = lat;
@@ -204,7 +211,9 @@ export class Rig {
         if (this.back) pos.add(V3(0.0, 0.06, 0.0));
       }
       if (id === 'wheel') dir.x += 0.1;
-      fov = ({ cockpit: 66, hood: 62, bumper: 66, wheel: 64 }[id] * (this.cam.aspect < 0.8 ? 1.12 : 1)) / clamp(d.zoom, 0.6, 1.4) + sp * 8;
+      const near = clamp(d.zoom, 0.6, 1.4); // casual mode has it the wrong way round and keeps it
+      fov =
+        { cockpit: 66, hood: 62, bumper: 66, wheel: 64 }[id] * (this.cam.aspect < 0.8 ? 1.12 : 1) * (st.fast ? near : 1 / near) + sp * 8;
       const nose = st.fast ? hero.group.userData.pitch || 0 : 0; // the view goes with the car, your head less than the bonnet
       dir.y += nose * (id === 'cockpit' ? 0.4 : id === 'wheel' ? 0 : 0.85);
       dir.transformDirection(m);

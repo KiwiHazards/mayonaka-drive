@@ -177,3 +177,4 @@ Grep for the feature or the tool. New tools go at the end.
 | `tools/club.mjs`, `tools/page/club.js PART=shots\|screen\|rules\|drive\|flash\|cost ONLY=all` | House mode. Node: when it opens, switches, broken saves, its stations shut and open (exits with 1). In the game: stills as always, vivid, nitro soft and full; its page by the buttons and what races play (also with `TOUCH=1` at both phone sizes); the same drive with it `ONLY=off` and `ONLY=on`; how much the picture flashes (`ONLY=full`). Give both arguments |
 | `tools/page/radio.js PART=sound SONGS=Acid` | Now also: one tune alone as a sound file, by a word of its name, or `old` for the first six |
 | `tools/sheet.py`, `tools/diff.py` | Contact sheet, image difference |
+| `tools/page/view.js CARS_=all\|momo+tsubame SHOTS_=0\|1` | The view from the seat and the zoom: the windscreen reaches the lifted roof lining in every car; a zoom stays in the campaign, each camera its own, and goes back in casual mode |

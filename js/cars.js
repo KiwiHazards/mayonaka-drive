@@ -1441,6 +1441,17 @@ function heroBody(S, at) {
   m.bar([-0.735, 0.95, 1.66], [-0.745, 1.5, 1.78], 0.011);
   return m;
 }
+/** How far the roof lining is lifted for the view from the seat, across the car: 1 in the middle, 0 at the pillars */
+const lifts = a => 1 - Math.abs(a) ** 5;
+/** The top edge of the opening under the lifted lining, as a height on the screen (1: the edge of the roof) */
+const brow = a => 0.985 + 0.185 * lifts(a);
+/** The windscreen for that view, up to the lifted lining: its columns are the lining's, so no gap is left between the two */
+function tallScreen(S, { af = 0.95 } = {}) {
+  const m = new Mesher();
+  m.set('#fff');
+  patch(m, (a, h) => S.screen(clamp(a * 0.985, -af, af), h * (brow(a) + 0.006)), span(-1, 1, 14), span(0.005, 1, 6), [0, 1, -1]);
+  return m;
+}
 function heroGlass(S, { af = 0.95, ar = 0.93, s0 = 0.045, s1 = 0.838 } = {}) {
   const w = new Mesher(),
     o = new Mesher(),
@@ -2259,7 +2270,7 @@ function heroLining(S, up) {
     g = S.g,
     T = new M4().setPosition(0, g.yt(g.zt[0]) - 1.288, g.zt[0] + 0.06),
     st = (c, e = 0, gl = 0, md = 0) => m.set(c, e, gl, md);
-  const lift = a => up * (1 - Math.abs(a) ** 5),
+  const lift = a => up * lifts(a),
     top = (a, b) => {
       const p = S.roof(a * 0.985, b);
       return [p[0] * (1 + 0.045 * up), p[1] - 0.024 + 0.07 * lift(a) - (0.012 + 0.003 * up) * Math.abs(a) ** 6, p[2]];
@@ -2560,7 +2571,10 @@ export function createHero(o = {}) {
   const gl = heroGlass(S, o.glass),
     panes = add(gl.o, glassM),
     screen = add(gl.w, screenM),
-    wires = add(gl.l, trim);
+    wires = add(gl.l, trim),
+    spare = add(tallScreen(S, o.glass), screenM); // never drawn: it keeps whichever of the two windscreens is not in use
+  spare.visible = false;
+  let tall = false;
   // o.open: a car with its roof down has the screen and nothing behind it
   if (o.open) panes.visible = wires.visible = false;
   const shade = shadow(...(o.shadow || [1.7, 4.6]));
@@ -2800,6 +2814,7 @@ export function createHero(o = {}) {
       roll: lean = 0,
       heave = 0,
       beam = 0,
+      camp = false, // casual mode keeps its first windscreen
       cam,
       clock,
       freq,
@@ -2807,6 +2822,10 @@ export function createHero(o = {}) {
       const inside = cam === 'cockpit';
       lining.visible = !inside && !o.open;
       lifted.visible = inside && !o.open;
+      if (tall !== (lifted.visible && camp)) {
+        tall = !tall;
+        [screen.geometry, spare.geometry] = [spare.geometry, screen.geometry];
+      }
       const idle = lights ? Math.sin(t * 61) * 0.0006 * (1 - clamp(speed / 6, 0, 1)) : 0;
       body.rotation.set(pitch, 0, lean + idle);
       body.position.set(lean * 0.35, heave, 0);
