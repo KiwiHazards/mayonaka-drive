@@ -1,0 +1,46 @@
+# Your rise: skills, areas, crew, mastery, garage, name, another night
+
+- Anything new that pays or counts for driving is told once through `career.tell(kind, data)`: that is how the parts of Your rise hear of it (`hear`).
+- A race made on the fly has `ev.rise` and is not in `EVENTS`: what looks an event up by id must stand that.
+- The crew's key is ' (Quote), the repair kit has ;. New paints start at 19.
+- A new perk needs its hook asked through `camp.perk(id)` (0 in an event) or, for the garage, `career.perk(id)`; js/career.js asks `this.road?.(id)` for what belongs to the open road (`cash`, `fans`). 0 must leave the number as it was, to the last bit.
+- `tank(more)` in js/campaign.js makes the nitro bottle bigger: `spec.bottle` is its own size, and `fit()` puts that back. Read `spec.nitro` for what fits in now.
+- `camp.limped` is 1 once a wreck has limped on; the mechanic, a garage or another car sets it to 0. It is on Rewind's tape, as `skill.spared` (a knock forgiven) is.
+- The skill `exit` pushes through js/slideboost.js with that option off, and in a chase too: `push` has the option's share and the skill's apart.
+- Something that pays without `career.tell` brings no driver points. Races of no event tell `race` at the end of `end()` in js/campaign.js.
+- `spec` numbers in js/skills.js must leave room under the limits of js/perks.js for crew, cars and garage: `tools/skills.mjs` says so.
+- `camp.chain.flash([r, g, b])` runs one ring of light round the car.
+- `settle` pays only for what `raceOf` may offer now (in reach, not won, hold at 0 for a boss). A test that hands in a result must set the area up first.
+- `look(state)` is for reading, `open(state)` makes the save's part. Writing to what `look` gives is lost without a save part.
+- A deed on the road is noted in a log and taken back by a rewind. A new kind needs a line in `DEEDS` and `worth`, and must not draw chance.
+- Time and drift races have an id of their own (`turf-<area>-<n>`), because par times are kept by id. They record no ghost (`ev.rise` in js/ghost.js).
+- A race on a far road with a rival must be a duel on a `narrow` road. On the Wangan line and the pier only clock and drift races work.
+- The name of a course's goal must not be reachable by turning round: `tools/turf.mjs` compares the shortest way with the length given.
+- Races on the closed streets need `traffic: 0`: the shared `race()` puts 0.25 there, and the cars stand in the course.
+- `out.art(kit)` of a part's `done` puts a picture on the result card (js/rise-ui.js).
+- A new marker on a road with a board must keep 30 m from it.
+- A police unit with `duty === 'crew'` is held by the blocker: js/police.js leaves it alone, it sees nothing. `release` in js/crew-road.js gives all of them back; whatever ends a move must go through `finish`.
+- The car of a mate comes from the pool and is held in `camp.meet.taken` while it is out. Cars are built in `ready()` only: `roam()` calls it behind a fade, the screen while the game stands. It also sends home whoever is out.
+- While a mate's car is out nothing can be rewound (`why` in js/rewind.js). The moves by telephone do not stop a rewind; what a favour has counted goes back with it.
+- `PEOPLE[id].ask.at`: the places of favours must stay 30 m from traps, shops, cats, stations and events (tools/crew.mjs).
+- A new kind of favour needs a line in `KINDS` (js/crew.js) and somebody who calls `did(kind, n)` in js/crew-road.js.
+- The screen stands straight (`rotate: 0deg` in crew.css): with the tilt of the other cards the arrow keys took the next seat for the row below.
+- `#crewb` is in `ORDER` and `NARROW` of js/aside.js.
+- A new car that can be bought needs a row in `CARS` (js/mastery.js) with its own last test: `tools/mastery.mjs` says so. Drive it with `PART=tests`.
+- The last tests borrow the place of an event (`like`). Moving or changing that event changes the test; what the event has for itself alone is taken out by `PLAIN`.
+- The level reached (`g`) never falls, the points (`x`) go back with a rewind: pay by `g`.
+- `timeFor` shuts the slip roads for the sum, as an event does, or the shortest way is another one in free roam.
+- A race of js/rise-ui.js may bring `times`: `pars` in js/campaign.js takes them. Such races have an id of their own here (`mastery-<model>`), and js/ghost.js keeps no run of an event it does not know.
+- `parts.frame` is now 1 brass, 2 black, 3 silver, 4 gold; mastery goes before the other two.
+- The shelf moves the focus itself (`root.move`, asked by `move` in js/menu.js).
+- After a change to handling run `PART=tests WHICH=all` in pieces.
+- `camp.den` is made by `create` of js/home-ui.js: js/main.js asks for it in `showroom` and `leaveShow` and needs it there.
+- The player's car is out of sight in there; what you see is a copy made with `detail: 'rival'`. A new thing about a car's looks must work through `setLook` and `career.worn(id)`, or the copy does not show it.
+- Draw calls: what need not be mirrored by the floor is on layer 3, what paintwork need not mirror on layer 1. A new mesh goes into the one of the shell or of the things, not beside them.
+- A new thing needs a row in `THINGS` (js/home.js), a size and a place (js/home/plan.js) and a builder (js/home/things.js). `tools/home.mjs` says when two stand in one another.
+- `clean` of a part of the rise is called before the cars are read: `state.cars` is empty there.
+- A test that pays must wait 380 ms before it presses `pay` (the guard against double taps).
+- `state.done` and `state.story` are all time. This night's medals are `career.now(id)`, its chapter `career.storyChapter()`, its bar `career.story`. `career.chapter()` is the furthest ever: what has been unlocked asks that one, so nothing is locked again.
+- A new saved field needs nothing for another night: `begin` writes only `state.rise.again`. tools/again.mjs compares all the rest to the letter.
+- An invitation has an id of its own, `rep-d1`: ideal times are kept by id. No ghost is recorded for events with `rise`.
+- A new rival who writes messages needs four lines in js/rep-lines.js.

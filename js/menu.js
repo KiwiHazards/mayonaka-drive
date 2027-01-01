@@ -81,6 +81,10 @@ import {
 } from './career.js';
 import { card as slipCard, onlyCarFor } from './slips.js';
 import { mailHub, mailScreen, mailResult, mailRecords } from './messages-ui.js';
+import { riseHub, riseScreens, riseResult, SCREEN_IDS } from './rise-ui.js';
+import { masteryLine } from './mastery-ui.js';
+import { isPrizePaint, paintsOf as risePaints } from './rise.js';
+import * as again from './again.js';
 import { cupHub, cupScreen, cupResult, cupRecords, cupCalm } from './cups-ui.js';
 
 // ---------------------------------------------------------------- small helpers
@@ -448,7 +452,8 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       endingNew = true;
       act('offeredEnding');
     }
-    const seen = career.state.ending === 2,
+    const due = again.dawnDue(career.state), // of another night
+      seen = career.state.ending === 2 && !due,
       b = item(
         seen ? 'Watch the ending again' : 'Watch the ending',
         '夜明け',
@@ -461,7 +466,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
         },
         'ending',
       );
-    if (endingNew && !seen) b.classList.add('cm-new');
+    if ((endingNew || due) && !seen) b.classList.add('cm-new');
     return b;
   };
   const nightlyItem = item => {
@@ -480,7 +485,50 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     return b;
   };
   let paintShop;
+  /** What the screens of js/rise-ui.js and its parts are lent */
+  const riseKit = () => ({
+    career,
+    camp: act('camp'),
+    rise: act('camp')?.rise,
+    button,
+    h,
+    icon,
+    panel,
+    sound,
+    say,
+    pop,
+    buy,
+    payBar,
+    render,
+    go,
+    act,
+    close,
+    back,
+    save: () => act('saveNow'),
+    focusNext: k => (lastFocus = k),
+    yen,
+    num,
+    badge,
+    // for your own garage, which is a place behind its screen (js/home-ui.js)
+    wallet,
+    settle,
+    keyed: () => stack.length && keys,
+    show: o => {
+      previewing = true;
+      act('den', o);
+    },
+    /** Into a race made by race() of js/rise-ui.js, or say why not */
+    start(ev) {
+      const why = act('riseBusy');
+      if (why) return (sound('deny'), pop(why, 'warn'));
+      sound('ok');
+      close();
+      act('riseStart', ev);
+    },
+  });
   const SCREENS = {
+    ...riseScreens(riseKit),
+    riseResult: out => riseResult(out, riseKit()),
     stamps: () => stampsScreen({ career, button, panel, sound, say, render, focusNext: k => (lastFocus = k), save: () => act('save') }),
     starter() {
       const id = (sel.starter ||= STARTERS[0]);
@@ -540,12 +588,13 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       );
     },
     hub() {
-      const n = career.chapter(),
+      const n = career.storyChapter(),
         ch = CHAPTERS[n - 1],
         mine = EVENTS.filter(
           e => e.chapter === n && !e.least && !e.season && !e.myth && !e.only && !(e.secret && career.status(e.id).status === 'locked'),
         ),
-        done = mine.filter(e => career.state.done[e.id]).length;
+        done = mine.filter(e => career.now(e.id)).length,
+        nights = again.round(career.state);
       if (car()) preview(car());
       const on = act('racing'),
         slip = act('slipRace');
@@ -560,7 +609,12 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
           h(
             'div',
             { class: 'cm-chapter' },
-            h('span', { text: `Chapter ${n}: ${ch.name}` }),
+            h(
+              'span',
+              {},
+              nights ? h('small', { lang: 'ja', class: 'ag-night', text: again.nightName(nights).jp + ' ' }) : null,
+              `Chapter ${n}: ${ch.name}`,
+            ),
             h('small', { text: `${done} of ${mine.length} events` }),
             car() ? h('small', {}, carName(car()), ' ', badge(career.rating())) : null,
             tonight(),
@@ -675,6 +729,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
         hub.querySelector('.cm-menu').prepend(item('Collect winnings', '賞品', 'star', () => go('slipResult'), 'prize'));
       mailHub(hub, mailKit());
       cupHub(hub, cupKit());
+      riseHub(hub, riseKit());
       return hub;
     },
     school: () => schoolScreen(schoolKit()),
@@ -773,6 +828,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
                   badge(career.rating(k)),
                   () => [
                     statBars(career.bars(k)),
+                    masteryLine(career, k, { button, h, go }), // how well you know it
                     h(
                       'div',
                       { class: 'cm-actions' },
@@ -913,6 +969,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
               ),
               LOT_SAYS[k] ? h('p', { class: 'cm-note', text: LOT_SAYS[k] }) : null,
               statBars(career.bars(k)),
+              masteryLine(career, k, { button, h, go }),
               own
                 ? button(
                     'Open in garage',
@@ -1142,6 +1199,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
               if (key === 'paint' && i === SHADOW_PAINT && !career.page) return null;
               if (key === 'paint' && i === PAINT && !career.far) return null;
               if (key === 'paint' && isPrize(i) && !paintsOf(career.state).includes(i)) return null;
+              if (key === 'paint' && isPrizePaint(i) && !risePaints(career.state).includes(i)) return null; // js/rise.js
               if (key === 'paint' && i === WANTED_PAINT && !wantedPaint(career.state)) return null; // wanted level 5 (js/wanted.js)
               const next = { ...wear, [key]: i },
                 cost = career.lookCost(id, { [key]: i }),
@@ -1877,6 +1935,14 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
                 )
               : null,
             r.nightly ? h('div', {}, h('dt', { text: "Tonight's list" }), h('dd', { text: '+' + yen(r.nightly.cash) })) : null,
+            r.xp
+              ? h(
+                  'div',
+                  {},
+                  h('dt', { text: 'Driver points' }),
+                  h('dd', { text: '+' + num(r.xp.n) + (r.xp.now > r.xp.was ? `, level ${r.xp.now}` : '') }),
+                )
+              : null,
             r.bounty ? h('div', {}, h('dt', { text: 'Bounty' }), h('dd', { text: yen(r.bounty) })) : null,
             scarLine(h, r.scars),
             h('div', {}, h('dt', { text: 'Fans' }), h('dd', { text: '+' + num(r.fans) })),
@@ -2367,7 +2433,9 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
           ? `${r.score} of ${e.racers.length} stopped`
           : 'All stopped';
   function eventDetail(e, st, full) {
-    const d = career.state.done[e.id],
+    const d = career.now(e.id),
+      ever = career.state.done[e.id],
+      more = again.worth(career.state, e), // another night (js/again.js)
       par = career.par(e);
     const goal =
       e.type === 'time' || e.type === 'tofu'
@@ -2404,7 +2472,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
           text: `${DISTRICTS[e.di]?.name || (e.road === 'pass' ? 'Tsukimi Pass' : e.road === 'garage' ? 'Hoshimi Parking' : e.far ? PLACES[e.di].name : 'City centre')}${e.to && !e.city ? ' to ' + e.to.name : ''} · ${e.laps ? (e.laps === 1 ? '1 lap, ' : e.laps + ' laps, ') : ''}${e.rounds ? e.rounds + ' laps, ' : ''}${e.heat ? 'Heat ' + e.heat : e.type === 'patrol' ? (e.duty ? 'Police car, ' + km(eventLength(e)) : 'Police car') : e.limit ? e.limit + ' seconds' : km(eventLength(e))} · ${e.only ? `${CAR_STATS[e.only].name} only` : e.least ? `Class ${e.least} only` : e.cls ? 'Class ' + e.cls + ' or lower' : e.type === 'patrol' ? 'No car of yours needed' : 'Any class'}${e.rain ? ' · Rain' : ''}${e.open ? ' · ' + e.checks.length + ' lights, any way' : ''}${e.closed ? ' · Streets closed' : ''}${e.dark ? ' · Blackout' : ''}${e.hot ? ` · ${e.hot.blocks.length} road block${e.hot.blocks.length > 1 ? 's' : ''}` : ''}`,
         }),
       ),
-      h('p', { text: e.blurb }),
+      h('p', { text: again.blurb(career.state, e) }),
       st.status === 'locked'
         ? h('p', { class: 'cm-warn' }, icon('lock'), st.reason)
         : full && !career.eligible(e.id).ok
@@ -2431,7 +2499,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
                 e.says?.[k]
                   ? h('q', { text: e.says[k][0] })
                   : full && (e.rivals.length === 1 || k === e.rivals[0])
-                    ? h('q', { text: r.before })
+                    ? h('q', { text: again.said(career.state, e, 0) || r.before })
                     : null,
               );
             }),
@@ -2451,17 +2519,20 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
           {},
           h('dt', { text: d ? 'Repeat pays' : 'Reward' }),
           h('dd', {
-            text: `${yen(byRules(e.reward.cash * (d ? 0.35 : 1), career.payPct(e)))} · ${num(e.reward.fans * (d ? 0.35 : 1))} fans`,
+            text: `${yen(byRules(e.reward.cash * (d ? 0.35 : 1) * more, career.payPct(e)))} · ${num(e.reward.fans * (d ? 0.35 : 1) * more)} fans`,
           }),
         ),
         rateRow(h, act('house'), e),
-        d
+        ever
           ? h(
               'div',
               {},
               h('dt', { text: 'Best' }),
-              h('dd', {}, medalIcon(d.medal), ' ' + MEDAL[d.medal] + (d.best ? ' ' + bestText(e, d.best) : noBest(e))),
+              h('dd', {}, medalIcon(ever.medal), ' ' + MEDAL[ever.medal] + (ever.best ? ' ' + bestText(e, ever.best) : noBest(e))),
             )
+          : null,
+        ever && d?.medal !== ever.medal
+          ? h('div', {}, h('dt', { text: 'This night' }), h('dd', {}, d ? medalIcon(d.medal) : null, d ? ' ' + MEDAL[d.medal] : 'Not yet'))
           : null,
         ...noteFacts(e, full),
       ),
@@ -2513,8 +2584,8 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
         ];
   /** On the finale's card: the rest of the last night is worth doing first, and none of it is needed */
   const finaleNote = e => {
-    if (e.id !== 'final' || career.state.done.final) return null;
-    const n = EVENTS.filter(x => x.beside && !x.late && x.chapter === e.chapter && !career.state.done[x.id]).length;
+    if (e.id !== 'final' || career.now('final')) return null;
+    const n = EVENTS.filter(x => x.beside && !x.late && x.chapter === e.chapter && !career.now(x.id)).length;
     return n
       ? h('p', {
           class: 'cm-note',
@@ -2558,7 +2629,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     if (e.shadow) return shadowResult(career, r, h);
     if (e.legend) return said(r.medal ? KEEPER.after : quit, KEEPER);
     if (e.says) return said(r.medal ? e.says[first][1] : quit, first);
-    const word = e.type === 'duel' ? said(r.medal ? RIVALS[first].after : quit, first) : null;
+    const word = e.type === 'duel' ? said(r.medal ? again.said(career.state, e, 1) || RIVALS[first].after : quit, first) : null;
     return r.teach ? h('div', {}, word, said(LESSON.lines, LESSON.who)) : word; // the gutters (js/gutter.js)
   };
 
@@ -2699,6 +2770,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
         'mechanic',
         'kintsugi',
         'towed',
+        'home',
       ].includes(screen)
     )
       endPreview();
@@ -2814,6 +2886,8 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       messages: 'messages',
       cups: 'cups',
       settings: 'settings',
+      rise: 'rise',
+      ...Object.fromEntries(SCREEN_IDS.map(id => [id, id])),
       rules: 'rules',
       keys: 'keys',
       damage: 'damage',
@@ -2826,6 +2900,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
   }
   function move(dx, dy) {
     if (top().screen === 'stamps' && stampsMove(dx)) return;
+    if (veil.querySelector('.ms')?.move(dx, dy)) return; // the shelf of js/mastery-ui.js
     const all = focusables(),
       cur = document.activeElement;
     if (!all.includes(cur)) return focus(all[0], false);
@@ -3278,6 +3353,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       const e = typeof ev === 'string' ? eventById(ev) : ev;
       if (e.slip) return open('slipResult', result?.slip);
       if (e.mail) return open('mailResult', result?.mail);
+      if (e.rise) return open('riseResult', result?.rise);
       if (e.cup) return open('cupResult', result?.cup);
       open('results', { ev: e, result: result || {} });
       if (result?.medal) sound('ok');

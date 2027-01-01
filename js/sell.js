@@ -9,13 +9,14 @@ export const SHARE = 0.6;
 /**
  * What the dealer gives. value(id, parts): career.carValue. owned: every part level that goes with the car.
  * A found car is worth what has gone into it: the restoring, as js/finds.js prices its steps, and parts it did not come with.
+ * more: your rise betters the share (js/perks.js `resale`), 15% at most: 0.69 of what the car cost, so that buying to sell never pays.
  */
-export function salePrice(id, owned, stats, value) {
+export function salePrice(id, owned, stats, value, more = 0) {
   const f = findOf(id);
   const worth = f
     ? STEPS.reduce((a, _, k) => a + stepCost(stats[f.model].price, k), 0) + Math.max(0, value(id, owned) - value(id, f.parts))
     : value(id, owned);
-  return Math.round((worth * SHARE) / 1000) * 1000;
+  return Math.round((worth * SHARE * (1 + more)) / 1000) * 1000;
 }
 
 /** May this car be sold? {ok} or {ok: false, why}. A car of the three nobody sells never is */
