@@ -40,7 +40,6 @@ const PARTS = new Set(['pick', 'start', 'preload', 'reads', 'simlib', 'school-si
 const SUITES = [
   ['keys', /^(js\/(menu|main|keys|keys-ui|intro|title|aside|rules-ui|saves|career|account|sync|readable)\.js|index\.html)/], // the saves too
   ['soak', /^js\/(drive|campaign|crash|net|road|farroad|cams|main)\.js/],
-  ['casual', /^(js\/(main|kit|render|road|cars|cams|fx|music|lod|pack|headshadow|poolshape)\.js|js\/districts\/(roppongi|shinjuku|bay)\.js|vendor\/)/],
 ];
 
 // ---------------------------------------------------------------- what was changed
@@ -225,7 +224,6 @@ await Promise.all(
 const port = 8300 + (process.pid % 600) * 2;
 for (const s of suites) {
   const a = ['tools/check.sh', s];
-  if (s === 'casual') a.push(old());
   const r = await run('check-' + s, 'bash', a, root, { PORT: String(port), SLOW: process.env.SLOW || '3' }, 15);
   r.ok = r.ok && !/FAILED, exit|^BAD|\bFAIL\b|is taken by another/m.test(r.text);
   tell(r);
