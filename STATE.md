@@ -57,6 +57,7 @@ The owner's words: "can we add smth to do with fans?", then "crazy good graphics
 - Groups of fans at the kerb on the ring and downtown, one request at a time, three sponsors with a sticker each.
 - Checked: `tools/fanclub.mjs`, a token bought and a group greeted in the game, the page at 1280x720 and 390x844. **Not checked:** a request met and a deal paid in the game (Node only), a phone on its side, frame rate.
 - Next: the groups at the kerb are too small and dark to notice.
+- Second round (`docs/reports/65.md`): the groups at the kerb stand in a pool of light with a lit banner in the car's paint, beams and light sticks; a neon heart overhead grows with distance and is seen from 100 m. Not checked: frame rate on a real device.
 
 ## Two night cups, Over the top, a better driving line (tasks 60 to 62 and 64, 1 January 2027, shipped before the long checks)
 Briefs in docs/tasks/60-loose-ends.md, reports in docs/reports/60.md, 61.md, 62.md and 64.md.
@@ -934,7 +935,7 @@ tonight's list and the names under a skill chain ran off the edge of the screen;
 - **On the road** the pieces make room for each other (`js/aside.js`): turn card, messages, cards, police, radio lines, gauges.
 - **Menus**: messages stand beside the panel or in its head for a moment, the save icon at the top right.
 - **Pause menu**: fourteen signs did not fit; now two even rows with the chapter's panel in view, on phones too.
-- **Full map**: pins no longer pile up in the city centre. They move aside with a thin line, or become dots (`js/pins.js`).
+- **Full map**: pins no longer pile up in the city centre. Each stands exactly at its place; those that would overlap gather under one pin with a number, and pressing it brings the map nearer (`js/pins.js`). The map takes most of the screen and the details take the list's place (both from 1700 px), you are the minimap's arrow above every pin, and a picked place shows the whole way there.
 - Also: "undefined." on the HUD at the start of a patrol, "undefined" in the map's list at the driving school, car tags on top of
   each other when choosing whose car to take, the cost line of the chase report.
 

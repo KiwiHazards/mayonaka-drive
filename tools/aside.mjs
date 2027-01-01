@@ -1,7 +1,7 @@
 // Where the pieces of the HUD and the pins of the full map go when their own place is taken (js/aside.js, js/pins.js). Node only.
 //   node tools/aside.mjs [ROUNDS=4000] [SEED=1]     exits with 1
 import { place, GAP } from '../js/aside.js';
-import { spread, DOT } from '../js/pins.js';
+import { gather, DOT } from '../js/pins.js';
 
 const arg = (name, or) => +(process.argv.find(a => a.startsWith(name + '='))?.split('=')[1] ?? or);
 let seed = arg('SEED', 1),
@@ -79,26 +79,29 @@ for (let n = 0; n < rounds / 4; n++) {
       const near = i % 3 ? 90 : 900;
       return { x: box.w / 2 + rnd(near, -near), y: box.h / 2 + rnd(near / 2, -near / 2), rank: i === 7 ? 0 : 1 + (i % 4), dot: i % 4 === 3 };
     }),
-    out = spread(pins, size, box),
-    seen = pins.map((p, i) => ({ p, o: out[i] })).filter(q => !q.o.off);
+    out = gather(pins, size, box);
   ok(out.length === pins.length, 'one answer for each pin');
+  let told = 0;
   pins.forEach((p, i) => {
-    const inside = p.x >= 4 && p.y >= 4 && p.x <= box.w - 4 && p.y <= box.h - 4;
-    ok(!inside || p.rank > 1 || !out[i].off, `map ${n}: an open event is left out`);
-    ok(inside || out[i].off, `map ${n}: a pin from off the map is shown`);
-    if (!out[i].off) ok(Math.hypot(out[i].x - p.x, out[i].y - p.y) < size * 2, `map ${n}: a pin far from its place`);
-    out[i].off ? off++ : out[i].dot ? dots++ : whole++;
+    const o = out[i],
+      inside = p.x >= 4 && p.y >= 4 && p.x <= box.w - 4 && p.y <= box.h - 4;
+    ok(o.x === p.x && o.y === p.y, `map ${n}: a pin is not at its place`);
+    ok(inside || (o.off && o.host < 0), `map ${n}: a pin from off the map is shown or counted`);
+    if (inside && !p.dot) ok(!o.off || (o.host >= 0 && !out[o.host].off && pins[o.host].rank <= p.rank), `map ${n}: an event nobody stands for`);
+    if (inside && p.rank === 0) ok(!o.off, `map ${n}: the chosen one is left out`);
+    told += o.n;
+    o.off ? off++ : o.dot ? dots++ : whole++;
   });
-  // the first two ranks keep a place whatever happens, so only they may ever touch
+  ok(told === out.filter(o => !o.off || o.host >= 0).length, `map ${n}: the numbers do not add up`);
+  const seen = out.filter(o => !o.off);
   for (let a = 0; a < seen.length; a++)
     for (let b = 0; b < a; b++) {
       const A = seen[a],
         B = seen[b],
-        gap = ((A.o.dot ? DOT : size) + (B.o.dot ? DOT : size)) / 2;
-      if (A.p.rank < 2 && B.p.rank < 2) continue;
-      ok(Math.abs(A.o.x - B.o.x) >= gap || Math.abs(A.o.y - B.o.y) >= gap, `map ${n}: one pin on another`);
+        gap = ((A.dot ? DOT : size) + (B.dot ? DOT : size)) / 2;
+      ok(Math.abs(A.x - B.x) >= gap || Math.abs(A.y - B.y) >= gap, `map ${n}: one pin on another`);
     }
-  ok(JSON.stringify(out) === JSON.stringify(spread(pins, size, box)), `map ${n}: not the same twice`);
+  ok(JSON.stringify(out) === JSON.stringify(gather(pins, size, box)), `map ${n}: not the same twice`);
 }
 console.log(`${rounds} screens: ${moved} pieces moved, ${none} waited. ${Math.floor(rounds / 4)} maps: ${whole} pins, ${dots} dots, ${off} left out`);
 console.log(bad ? `${bad} FAILED` : 'aside: all right');

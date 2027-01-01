@@ -54,8 +54,11 @@ const others = [
 ].filter(o => N.ROAD[o.road] && o.s != null);
 ok(C.SPOTS.length >= 12 && new Set(C.SPOTS.map(p => p.id)).size === C.SPOTS.length, 'twelve places or more');
 ok(new Set(C.SPOTS.map(p => p.name)).size === C.SPOTS.length, 'names all differ');
-let closest = 1e9;
-for (const p of C.SPOTS) {
+/** What is wrong with a place, and the nearest thing to it */
+function judge(p) {
+  const wrong = [],
+    ok = (c, what) => c || wrong.push(what);
+  let closest = 1e9;
   const R = N.ROAD[p.road];
   ok(R.di === 0 || R.di === 3, p.id + ': on the ring or downtown');
   ok(p.s > R.from + 10 && p.s < R.to - 10, p.id + ': off its road');
@@ -76,9 +79,30 @@ for (const p of C.SPOTS) {
   for (const X of N.RAMPS)
     ok(X.ring !== p.road || p.s < Math.min(X.z0, X.n) - 30 || p.s > Math.max(X.z0, X.n) + 30, p.id + ': beside ' + X.id);
   ok(!Q.shopFront(p.road, p.s, Math.sign(p.lat), 6), p.id + ': in front of a shop');
-  for (const q of C.SPOTS) if (q !== p && q.road === p.road) ok(Math.abs(q.s - p.s) >= 60, p.id + ': beside ' + q.id);
+  for (const q of C.SPOTS) if (q.id !== p.id && q.road === p.road) ok(Math.abs(q.s - p.s) >= 60, p.id + ': beside ' + q.id);
+  return { wrong, closest };
 }
-console.log(`places: ${C.SPOTS.length}, nearest other thing ${closest.toFixed(0)} m`);
+let closest = 1e9;
+for (const p of C.SPOTS) {
+  const j = judge(p);
+  closest = Math.min(closest, j.closest);
+  for (const w of j.wrong) ok(false, w);
+}
+// ROOM=1 : the other places along its road where each could stand, for tools/page/fanclub.js PART=clear
+if (process.env.ROOM)
+  console.log(
+    'CAND=' +
+      JSON.stringify(
+        Object.fromEntries(
+          C.SPOTS.map(p => {
+            const out = [];
+            for (let s = 30; s < N.ROAD[p.road].len - 30; s += 3)
+              for (const side of [-1, 1]) if (!judge({ ...p, s, lat: side * 8.75 }).wrong.length) out.push([s, side]);
+            return [p.id, out.sort((a, b) => Math.abs(a[0] - p.s) - Math.abs(b[0] - p.s))];
+          }),
+        ),
+      ),
+  );
 
 // ---------------------------------------------------------------- groups and greeting
 for (let lv = 1; lv <= 7; lv++)

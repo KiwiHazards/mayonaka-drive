@@ -958,7 +958,7 @@
 .cm .cm-tolist {
   align-self: flex-start;
 }
-@media (max-width: 1099px) {
+@media (max-width: 1699px) {
   .cm-map > .cm-info {
     display: none;
   }
@@ -971,9 +971,15 @@
     display: none;
   }
 }
-@media (min-width: 1100px) {
+/* the map takes the room there is: the details come where the list was, and only a very wide screen has both */
+@media (min-width: 900px) {
   .cm-map {
-    grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.9fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) clamp(300px, 29cqw, 400px);
+  }
+}
+@media (min-width: 1700px) {
+  .cm-map {
+    grid-template-columns: minmax(0, 1fr) 360px 360px;
   }
   .cm-board {
     width: min(calc(40cqw - 10px), 100cqh);
