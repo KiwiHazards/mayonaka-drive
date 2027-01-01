@@ -2,7 +2,7 @@
 // the crew, invitations and, on the open road, the skill chain. Softer than KNOCK is a brush and never counts. Pure (Node too).
 // The skills of the tree "Clean" (js/skills.js) move the line: `brush`, `slip` and `spare` of js/perks.js.
 export const KNOCK = 3.5, // m/s at which a wall or a car is met, about 12 km/h. From here on it also sounds like a hit (js/campaign.js `crash`)
-  AGAIN = 1, // seconds in which one knock counts once: a hard one meets the wall in several steps
+  AGAIN = 0.8, // seconds in which one knock counts once: a hard one meets the wall in several steps
   BACK = 1, // km a knock takes off a clean drive
   LOSE = 0.3; // the share of a clean dare it takes
 
