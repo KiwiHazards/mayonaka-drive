@@ -28,7 +28,7 @@ export const card = {
       w = C.willing(s)[0],
       o = open(s);
     if (w) return `${first(w)} would ride with you`;
-    if (!n) return 'Beat a rival on the road, then ask them along';
+    if (!n) return 'Beat a rival, then ask them';
     if (o) return `${first(o)} has something to ${C.story(s, o).kind === 'race' ? 'ask' : 'tell you'}`;
     return `${n} of ${C.IDS.length} ride with you`;
   },
@@ -65,7 +65,7 @@ function seatCard(kit, id, i) {
       () => {
         const x = C.willing(s)[0] || C.joined(s).find(q => !C.seated(s, q));
         if (x) go('crew', (at = x));
-        else (kit.sound('deny'), kit.pop('Beat a rival on the road, then ask them along'));
+        else (kit.sound('deny'), kit.pop('Beat a rival, then ask them'));
       },
       { class: 'cw-seat empty', 'data-k': 'seat' + i },
     );

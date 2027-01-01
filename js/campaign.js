@@ -51,8 +51,9 @@ import { createPlaceCard } from './placecard.js';
 import { knock, hurt } from './clash.js';
 import { Takedown, limp } from './takedown.js';
 import { pack, unpack, towFee } from './mechanic.js';
-import { whole, bruise, sap, cool, live, heal, revive, BRINK, health, HOT, LEFT, COOKED, RAM, CHASED } from './harm.js';
-import { shares } from './guard.js';
+import { whole, bruise, sap, cool, live, heal, revive, patch, NAMES, BRINK, health, HOT, LEFT, COOKED, RAM, CHASED } from './harm.js';
+import { shares, gear } from './guard.js';
+import { warnings } from './warnlamps.js';
 import { Nights } from './nights.js';
 import { Blackout } from './blackout.js';
 import { Ending } from './ending.js';
@@ -430,6 +431,7 @@ export class Campaign {
   /** back: your own again after another's (js/jumpin-ui.js), which nothing else may cut short */
   fit(back) {
     this.harm.guard = this.job?.patrol ? null : shares(this.career.state.cars[this.career.state.current]); // tougher parts: js/guard.js
+    this.harm.gear = this.job?.patrol ? null : gear(this.career.state.cars[this.career.state.current]); // what helps a damaged car
     this.harm.kin = this.job?.patrol ? null : this.career.seams(); // what the gold seams do: js/kintsugi.js
     this.real.seat(this.job?.patrol ? null : this.career.state.current);
     if (this.job?.patrol) return this.job.seat(); // a police car for the night
@@ -1174,6 +1176,8 @@ export class Campaign {
       tool = B(12) > 0.5 ? 1 : tool;
       crew = B(14) > 0.5 ? 1 : crew;
       lamps = B(13) > 0.5 ? 1 : lamps;
+      if (B(15) > 0.5 && this.kit0 === false) this.patch();
+      this.kit0 = B(15) > 0.5;
     }
     if (lamps && !this.l0) this.blackout.toggle();
     this.l0 = lamps;
@@ -1612,6 +1616,19 @@ export class Campaign {
     if (this.damageMode !== 'full' || this.job?.patrol) return 0;
     return this.career.scarred(key, this.harm);
   }
+  /** The repair kit: the worst working part is patched while you drive (js/harm.js `patch`) */
+  patch() {
+    const h = this.harm;
+    if (this.damageMode !== 'full' || this.job?.patrol || h.patch > 0 || h.out) return;
+    if ((this.mode !== 'run' && this.mode !== 'roam') || this.jump.on || this.tdrive.on || this.school.on || this.towing) return;
+    const part = patch(h);
+    if (part) {
+      this.patching = [part, h.kits];
+      return this.E.P.sfx?.('buy');
+    }
+    if (!h.gear?.kits) return this.E.pop('No repair kit on board', 'warn');
+    this.E.pop(h.kits >= h.gear.kits ? 'The repair kit is used up' : 'Nothing bad enough to patch', 'warn');
+  }
   ailing(was) {
     if (this.damageMode === 'full' && this.mode === 'roam' && !this.battle.on && was >= 0.35 && health(this.harm) < 0.35)
       this.E.pop(this.police.busy ? 'Badly damaged. Find a repair bay' : 'Badly damaged. A mechanic can repair it', 'warn');
@@ -1634,7 +1651,7 @@ export class Campaign {
   ail(dt) {
     const h = this.harm,
       chased = this.mode === 'roam' && this.police.busy;
-    if (chased && !this.chased) h.agains = h.winds = 0; // every chase begins with both of them ready
+    if (chased && !this.chased) h.agains = h.winds = h.kits = 0; // every chase begins with both of them ready, and full repair kits
     this.chased = chased;
     if (this.damageMode !== 'full') return;
     this.gripe(h, dt);
@@ -1643,6 +1660,10 @@ export class Campaign {
       revive(h);
       this.E.P.sfx?.('charge3');
       this.E.pop('Last legs. It limps on, once', 'good');
+    }
+    if (this.patching && !(h.patch > 0)) {
+      if (!h.out && h.kits >= this.patching[1]) this.E.pop(`${NAMES[this.patching[0]][0]} patched`, 'good');
+      this.patching = null;
     }
     if (!h.out) return void (this.wreckT = 0);
     if (this.slideboost.charge) this.slideboost.lose();
@@ -2478,6 +2499,7 @@ export class Campaign {
       spill: run && ev.type === 'tofu' ? this.spill : null,
       pouring: this.mode === 'run' && this.tray?.pouring > 0,
       damage: this.damage.hud(),
+      warn: warnings(this),
       tyres: this.feel.hud(),
       police: this.mode === 'done' ? null : this.police.hud(),
       tool: this.mode === 'done' ? null : this.tools.hud(),

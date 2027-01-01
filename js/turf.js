@@ -107,7 +107,7 @@ export const AREAS = {
     },
     runs: [
       duel('Short fare', '近距離', 'saeko', { di: 0, s: 380, dist: 2800, traffic: 0.2 }, 'Three kilometres through their traffic.'),
-      slide('Kerb crawl', '横づけ', { di: 0, s: 660, dist: 900, traffic: 0.1, target: [900, 2200, 3800] }, POINTS),
+      slide('Kerb to kerb', '横づけ', { di: 0, s: 660, dist: 900, traffic: 0.1, target: [900, 2200, 3800] }, POINTS),
       pack('Everybody off the rank', '総出', ['saeko', 'riku'], { di: 0, s: 1240, dist: 3600, traffic: 0.22 }, 'Two of them. Be first.'),
     ],
     boss: duel(

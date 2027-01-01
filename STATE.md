@@ -5,8 +5,9 @@ Last updated 1 January 2027.
 ## Standing rule: merge straight into `main`
 The owner's word, 1 January 2027: "yes for all things in this project just merge em straight away". It holds for every agent and session.
 - Finished work goes into `main` at once. Do not ask first and do not leave it on a branch.
-- Finished means: the checks that fit the change have passed, and this file says what is new. Half-done work stays on its branch.
-- Before that: `git fetch origin main`, merge it into your branch, settle conflicts so that both sides' work stays, run the checks again. Then `git push origin HEAD:main`. Never force-push `main`. If somebody was quicker, fetch and merge again.
+- Ship first, long checks after (the owner, the same day: "can't we just skip checks n ship"). Before the push only what takes seconds: `node tools/preload.mjs` and a syntax check of the files you changed, because one typo stops the whole website from loading. The browser tests run after the push and do not hold it up. If one finds a fault, mend it and push again, and tell the owner.
+- This file says what is new, and what had not been checked yet when it went out. Half-done work stays on its branch.
+- Before that: `git fetch origin main`, merge it into your branch, settle conflicts so that both sides' work stays. Then `git push origin HEAD:main`. Never force-push `main`. If somebody was quicker, fetch and merge again.
 - `main` is the live website, a minute or two after the push. Every push shows players "Update available", so push whole pieces of work, not every small commit.
 
 Repository: https://github.com/KiwiHazards/mayonaka-drive (public), default branch `main`.
@@ -23,6 +24,14 @@ Newest part: lessons and How to play, a clean screen while driving, the race map
 
 
 
+#### Warning lamps, on-board gear, leaks and flat tyres (1 January 2027)
+The owner's order: damage should be easier to see and, with full damage on, easier to live with.
+- **Warning lamps** (js/warnlamps.js) at the right edge: thirteen symbols, amber when hurt, red when nearly gone, pulsing while it is acting up. The same symbols stand beside the parts at the mechanic and in Tune. Settings, Damage display switches them off.
+- **On-board gear** in Tune under the tougher parts, two levels each: repair kit, brake ducts, reserve tanks, backup computer, tyre inflator, chassis control, fuel cut-off. All of it weighs 53 kg; the class stays. The repair kit (key `;`, D-pad right, or its button) brings the worst working part down to 30% in 2.5 s while you drive, once or twice per event, chase or visit to the garage.
+- **On the road** (js/spills.js, js/dents.js): a hurt engine drips oil from 50%, a holed radiator coolant and a holed tank fuel from 30%. Streaks while driving, a puddle where the car stands, a splash at the blow. Tyres sag and bulge from 30%, burst at 80%. Rivals and police too. Nobody slips on any of it.
+
+Checked: physics identical with a sound car; each gear level against the one below; lamps and button at four screen sizes with everything else on the HUD. Not judged by a person: how the numbers feel, the burst's sound, frame rate.
+
 #### "Update available" (1 January 2027)
 Asked for by the owner. The website notices when a newer build is online (js/update.js) and says "Update available. Reload to see changes": a button on the start screen and in the pause menu, and one message on the road. Not in the pause menu while an event, battle, stake, chase or borrowed car would be lost. The campaign is saved first.
 - GitHub Pages stamps all files anew with each release, so the page's own `Last-Modified` is enough: no version number to keep. A push that changes only notes shows it too.
@@ -33,6 +42,18 @@ Asked for by the owner. The website notices when a newer build is online (js/upd
 
 #### No drift gauge any more (1 January 2027)
 At the owner's word the panel that came up while sliding (angle, target band, Lock, Front and Rear bars) is gone, with its switch under Touch controls on phones. Driving, drift points and what the mechanic reads from your driving (js/drift.js) are as they were.
+
+#### Your rise (成り上がり, tasks 60 to 65, 1 January 2027)
+The owner's words: "whats some more upgrades and progression things ... for different aspects", "just all 6 using subagents n ship em quick but high quality n fun", then "can't we just skip checks n ship". A button in the pause menu, seven cards. What each does is told in docs/reports/60.md to 65.md, in full.
+- **Driver skills** (60): driver points for everything, levels 1 to 40, five neon trees (Impact, Drift, Police, Street racer, Garage). Kintsugi stays the tree for taking damage and is one button away.
+- **Take over Tokyo** (61): twelve areas held by twelve crews; their hold falls by what you do there and by three short races, then the boss. Rent each night, raids with three nights to answer, a last race.
+- **Your crew** (62): 23 beaten rivals may join, four ride with you, six moves called with ' (D-pad left, a button on phones), loyalty and a story each.
+- **Car mastery** (63): ten levels for every car and a last test of its own.
+- **Your garage** (64): a place in 3D under the railway in five steps, twenty things, your cars, a trophy wall.
+- **Your name** and **Another night** (65): four ways to be known, sixteen invitations, fame after Moonrise; the story again with everything kept and a copy of the save.
+- All effects work on the open road only, never in an event. An older save starts with what it has earned.
+- **Checked after joining**: the game starts, an older save loads and reads back, page/rise.js, tools/again.mjs (23,114 checks), tools/sync.mjs, tools/keymap.mjs, syntax of every file, three screens looked at on a laptop's size.
+- **Not checked after joining** (shipped first, at the owner's word): tools/check.sh, physics and casual against `main`, page/overlap.js, the phone screens, frame rate, sound, feel. Each report lists what its part had not checked. Likeliest faults: the boards of the crews on the road were never seen; the blocker of the crew was mended last and not run again; the last tests of Tengu, Shuten and Oni and some invitations may be too hard.
 
 #### House mode (1 January 2027)
 Opens with medals in ten different events (`NEED` in js/club.js); a save that has them already is told once in free roam. Settings, House mode. Off until somebody wants it. It brings:

@@ -18,7 +18,8 @@ const el = () => document.querySelector('.hud-harm:not(.own)'),
   bars = () => [...document.querySelectorAll('.harm-bar')].filter(e => !e.hidden);
 for (const s of document.querySelectorAll('style')) if (s.textContent.includes('#deck,#title,#toast,#touch')) s.textContent = '#deck,#title,#toast{display:none!important}';
 ok(!el() || el().hidden, 'casual mode shows none');
-const harm = (o = {}) => ({ ...Object.fromEntries(PARTS.map(p => [p, 0])), out: false, hit: 0, ...o });
+const { whole, settle } = await import('./js/harm.js'),
+  harm = (o = {}) => settle({ ...whole(), ...o });
 const STATES = {
   scratched: harm({ rear: 0.2, right: 0.12, frame: 0.05 }),
   side: harm({ left: 0.62, fl: 0.5, front: 0.3, frame: 0.3, engine: 0.1 }),
