@@ -10,8 +10,8 @@ The owner's word, 1 January 2027: "yes for all things in this project just merge
 - Before that: `git fetch origin main`, merge it into your branch, settle conflicts so that both sides' work stays. Then `git push origin HEAD:main`. Never force-push `main`. If somebody was quicker, fetch and merge again.
 - `main` is the live website, a minute or two after the push. Every push shows players "Update available", so push whole pieces of work, not every small commit.
 
-## Casual mode is legacy
-The owner's word, 1 January 2027: stop caring about casual mode, it is kept as legacy. It stays in the game, nobody works on it, and it is no longer compared with older builds. The checks of it further down are history.
+## Standing rule: casual mode is no longer looked after
+The owner's word, 1 January 2027: "we don't need casual mode maintenance". It is kept as legacy, not removed. Do not test it, compare it or hold work back for it. What older sections below say about keeping it the same is history.
 
 Repository: https://github.com/KiwiHazards/mayonaka-drive (public), default branch `main`.
 
@@ -32,7 +32,7 @@ Briefs in docs/tasks/60-loose-ends.md, reports in docs/reports/60.md, 61.md, 62.
 - **Driving line**: `node tools/line.mjs` ends "all good" (was 14 wrong), also on the joined build. Left: `daikoku` in tools/leadline.mjs, where 20 to 23 of 24 turn in one sweep instead of all.
 - **View**: the windscreen reaches the roof from the seat; in the campaign a zoom stays as set (64).
 - Checked on the joined build: the game starts, rounds 1 and 3 of the one cup and 1 and 2 of the other start and drive, `tools/cups.mjs`, `tools/hotrace.mjs`.
-- **Not checked yet:** `tools/check.sh all`, casual mode against the old build, rewind in the new cup rounds and in `hot8`, phone sizes, how any of it feels, sounds or runs on a real screen.
+- **Not checked yet:** `tools/check.sh all`, rewind in the new cup rounds and in `hot8`, phone sizes, how any of it feels, sounds or runs on a real screen.
 - Known from before: `page/events.js PART=1 OF=2` stops with an error at js/sway.js:365, in the build before Kintsugi too.
 
 ## Speed fixes and a tidy-up (1 January 2027)
