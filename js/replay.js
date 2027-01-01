@@ -656,6 +656,7 @@ export class Replay {
         unlit: !this.camp.blackout.lamps,
         player: true,
         tint: v.tint,
+        rave: this.camp.club.trip,
         four: this.camp.feel.four,
         embers: this.camp.feel.hot,
       },

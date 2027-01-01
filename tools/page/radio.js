@@ -1,14 +1,17 @@
 // The radio panel in the game, and every tune rendered to a sound file.
 //   node tools/page.mjs tools/out/radio page/radio.js PART=sound         loudness and peak of all tunes. The new ones are saved as sound
 //                 files, under the name page.mjs gives: for f in tools/out/radio-*.png; do mv $f ${f%.png}.wav; done
+//                 SONGS=Acid: only the tunes with that in their name, or SONGS=old, the six that came first (to run them side by side)
 //   node tools/page.mjs tools/out/radio page/radio.js PART=flow          the panel by keyboard, presets, favourites, race music; pictures (W, H)
-const PART_ = 'PART';
+const PART_ = 'PART',
+  some = 'SONGS';
 if (PART_ === 'sound') {
   const { default: Music } = await import('/js/music.js');
   const rate = 32000,
     BARS = 16,
     out = [];
   for (const tr of Music.TRACKS) {
+    if (some !== 'SO' + 'NGS' && !(some === 'old' ? !tr.extra : tr.title.includes(some))) continue;
     const S = 60 / tr.bpm / 4,
       // from the second section on: past the intro of the first three, with the whole band in
       from = 128,
@@ -16,7 +19,7 @@ if (PART_ === 'sound') {
       ac = new OfflineAudioContext(2, Math.ceil(rate * (n * S + 0.5)), rate),
       b = Music.band(ac);
     b.trim.gain.value = tr.level || 1;
-    if (tr.mode === 'race') ((b.comp.attack.value = 0.003), (b.limit.attack.value = 0));
+    if (tr.mode === 'race' || tr.mode === 'house') ((b.comp.attack.value = 0.003), (b.limit.attack.value = 0));
     b.ix = b.ixTo = 0.7;
     b.echo.delayTime.value = Math.min(0.9, (60 / tr.bpm) * 0.75);
     for (let i = 0; i < n; i++) Music.step(b, tr, from + i, 0.05 + i * S);
@@ -59,6 +62,7 @@ if (PART_ === 'sound') {
       await save(tr.title.toLowerCase().replace(/[^a-z]+/g, '-'), url);
     }
   }
+  if (!out.some(t => !t.extra)) return JSON.stringify(out);
   const old = out.filter(t => !t.extra).map(t => t.db),
     lo = Math.min(...old),
     hi = Math.max(...old),

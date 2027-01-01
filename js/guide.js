@@ -29,7 +29,7 @@ export function createGuide({ scene, S, camp, gps, setLayer }) {
     level = null; // what each stretch says now, eased: by its number on the way, round and round
   const want = new Uint8Array(BINS),
     // the speeds along the line drawn: those of the way, and slower where the car first turns round
-    own = { hard: new Float32Array(BINS), easy: new Float32Array(BINS), brakes: 1 },
+    own = { hard: new Float32Array(BINS), easy: new Float32Array(BINS), bend: new Float32Array(BINS), brakes: 1, touch: 0, spins: null },
     car = { road: '', s: 0, lat: 0, psi: 0, v: 0 },
     set = { race: false, wide: false, forks: false },
     colours = new Float32Array(RING),
@@ -136,20 +136,28 @@ export function createGuide({ scene, S, camp, gps, setLayer }) {
     const Q = F.P,
       last = P.hard.length - 1;
     own.brakes = P.brakes;
+    own.touch = P.touch;
+    own.spins = P.spins;
     for (let q = 0; q < BINS; q++) {
       const i = Math.min(last, Math.max(0, from + q));
       own.hard[q] = P.hard[i];
       own.easy[q] = P.easy[i];
+      own.bend[q] = P.bend[i];
     }
     if (!F.turn.on) return;
     // round first: as fast as the tyres take it, and braked for in time
     const end = Math.min(BINS - 1, Math.floor((w0 + Q.u[Math.min(Q.n - 1, Q.join)]) / BIN) - from),
       grip = MARGIN * cornering(b.spec, 8, wet);
-    for (let q = 0; q <= end; q++) own.hard[q] = own.easy[q] = 99;
+    for (let q = 0; q <= end; q++) {
+      own.hard[q] = own.easy[q] = 99;
+      own.bend[q] = 0;
+    }
     for (let i = 2; i < Q.join && i < Q.n; i++) {
       const q = Math.floor((w0 + Q.u[i]) / BIN) - from,
         k = Math.abs(Q.h[i] - Q.h[i - 2]) / Math.max(0.2, Q.u[i] - Q.u[i - 2]);
-      if (q < BINS && k > 0.02) own.hard[q] = own.easy[q] = Math.min(own.hard[q], Math.sqrt(grip / k));
+      if (q >= BINS || k <= 0.02) continue;
+      own.hard[q] = own.easy[q] = Math.min(own.hard[q], Math.sqrt(grip / k));
+      own.bend[q] = Math.max(own.bend[q], k);
     }
     for (let q = end; q >= 0; q--) {
       own.hard[q] = Math.min(own.hard[q], Math.sqrt(own.hard[q + 1] ** 2 + 2 * P.brakes * BIN));
