@@ -395,6 +395,15 @@ body.camp[data-menus='sleeve'] .cm [data-screen='livery'] input {
   height: clamp(32px, 5.8cqh, 46px);
   font-size: clamp(16px, 2.6cqh, 19px);
 }
+/* a long side B on a laptop: lower rows, so the last line is not cut off */
+@media (min-width: 761px) and (min-height: 621px) and (max-height: 900px) {
+  .cm[data-look='sleeve'] .ui-sides:has(.ui-b .cm-item:nth-child(10)) .ui-a .cm-item {
+    height: 6.1cqh;
+  }
+  .cm[data-look='sleeve'] .ui-sides:has(.ui-b .cm-item:nth-child(10)) .ui-b .cm-item {
+    height: 4.7cqh;
+  }
+}
 .cm[data-look='sleeve'] .ui-b .cm-item > small[lang] {
   display: none !important;
 }

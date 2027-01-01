@@ -34,6 +34,13 @@ Asked for by the owner: an old laptop wired to the car that flashes an error whe
 - Flashes twice a second at most, and not at all with reduced motion.
 - Not judged by a person: its sounds, and whether 5 s is right.
 
+## Fukubiki Hall (福引会館, task 66, 1 January 2027, shipped before the long checks)
+The owner's words: "add wheel spins and stuff like that that's well themed to the game (great graphics though)". Pause menu. Report with all odds: docs/reports/66.md.
+- The midnight wheel (1 ticket, a token at the latest on the 25th spin), the drum (3 tickets), capsules (1 ticket, 24 figures in three sets, a full set pays a token), a shelf for them. Two paints are only won here.
+- Tickets are won by playing, one free a night, never sold. The prize is drawn, paid and saved before the show, and the odds stand on the page.
+- The fan club and the hall are both places of their own: `camp.live` and `camp.luck`, named side by side wherever the police garage is.
+- Checked: `tools/luck.mjs`, both rooms one after the other in the game, one spin paid once, the pause menu in all three looks at 1280x720. **Not checked:** 844x390, sound, a gamepad, frame rate. Not built: stickers as prizes, figures on the dashboard.
+
 ## Fan club (ファンクラブ, task 65, 1 January 2027, shipped before the long checks)
 The owner's words: "can we add smth to do with fans?", then "crazy good graphics" and prototype tokens for money with a limit by tier. Pause menu and Records. Report: docs/reports/65.md.
 - Seven levels from 1,000 to 250,000 fans; fans are never spent. A live house in 3D: your car on the stage, a crowd that grows with the level, photo wall, posters, token counter.
