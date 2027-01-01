@@ -1,7 +1,7 @@
 // Dares on the road (`camp.dares`): when one comes up, the line, the pay, the switch in Settings, and what a rewind takes back.
 // The kinds and their rules: js/dares.js. Styles: chain.css.
 import * as R from './dares.js';
-import { DOWN, PASS, GARAGE, ROAD } from './net.js';
+import { DOWN, PASS, GARAGE } from './net.js';
 
 const KEY = 'mayonaka.dares',
   yen = n => '¥' + n.toLocaleString('en-US'),

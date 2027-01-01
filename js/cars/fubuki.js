@@ -195,7 +195,6 @@ export default {
     },
     detail(k, S, c, at, coarse) {
       const { m, uF, uR, uz } = k,
-        g = S.g,
         NR = k.noseRound(-1.86),
         TR = k.tailRound(1.88),
         N = coarse ? 16 : 18;

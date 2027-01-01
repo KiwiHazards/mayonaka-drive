@@ -32,6 +32,16 @@ export const STATIONS = [
     songs: ['Desk Lamp', 'Rain on the Balcony', 'Page Forty Two'],
   },
   {
+    id: 'alley',
+    name: 'Alley Two-Step',
+    jp: '裏通り',
+    freq: '79.1',
+    colour: '#ffd84a',
+    line: 'Two-step between the vending machines.',
+    songs: ['Vending Machine Light', 'Skip the Puddle', 'Shutter Half Down'],
+    club: true,
+  },
+  {
     id: 'city',
     name: 'Neon City',
     jp: 'ネオン放送',
@@ -41,13 +51,40 @@ export const STATIONS = [
     songs: ['Last Exit, Roppongi', 'Sodium Lamp Avenue', 'Second Floor Telephone'],
   },
   {
+    id: 'disco',
+    name: 'Mirrorball FM',
+    jp: 'ミラーボール',
+    freq: '81.2',
+    colour: '#ff8fe0',
+    line: 'Filtered disco and borrowed shoes.',
+    songs: ['Platform Boots', 'Silver Ceiling', 'One More Photograph'],
+    club: true,
+  },
+  {
     id: 'deep',
     name: 'Basement Mirai',
     jp: '地下みらい',
     freq: '82.3',
     colour: '#5fc8ff',
     line: 'Deep house from two floors under Shibuya.',
-    songs: ['Coat Check Romance', 'Two Floors Down', 'Missed the Last Train'],
+    songs: [
+      'Coat Check Romance',
+      'Two Floors Down',
+      'Missed the Last Train',
+      'Umbrella Stand',
+      'Ice in the Glass',
+      "Someone Else's Lighter",
+    ],
+    club: true,
+  },
+  {
+    id: 'dub',
+    name: 'Slow Tide',
+    jp: '引き潮',
+    freq: '83.5',
+    colour: '#4fe0c8',
+    line: 'Long echoes from the end of the quay.',
+    songs: ['Buoy Seven', 'Fog on the Quay', 'Low Water'],
     club: true,
   },
   {
@@ -58,6 +95,16 @@ export const STATIONS = [
     colour: '#7fe0a8',
     line: 'Bossa nova and a second cup.',
     songs: ['Kissaten Bossa', 'Morning Set at Midnight', 'Cream Soda Window'],
+  },
+  {
+    id: 'trance',
+    name: 'Platform Zero',
+    jp: '零番線',
+    freq: '85.8',
+    colour: '#a58bff',
+    line: 'For the first train, and everyone still up.',
+    songs: ['First Train Out', 'Window Seat to the Sun', 'Six Hours Ahead'],
+    club: true,
   },
   {
     id: 'express',
@@ -75,7 +122,7 @@ export const STATIONS = [
     freq: '88.4',
     colour: '#c8ff4a',
     line: 'Piano, acid and no clock on the wall.',
-    songs: ['Hands Up, Shibaura', 'Acid Ramen', 'Sunrise on Pier Nine'],
+    songs: ['Hands Up, Shibaura', 'Acid Ramen', 'Sunrise on Pier Nine', 'Forklift Ballet', 'Whistle and Steam', 'Fire Exit Piano'],
     club: true,
   },
 ];
@@ -109,8 +156,9 @@ export function songSteps(tr) {
   return once + (times - 1) * again;
 }
 
-/** P: the player of music.js. tracks: its list. store: localStorage or something like it. club(): are the house stations on the air */
-export function createRadio({ P, tracks, store, club = () => true }) {
+/** P: the player of music.js. tracks: its list. store: localStorage or something like it. club(): are the house stations on the air.
+ *  has(title): is that record won (js/clubnights.js); a station none of whose records is won is not on the dial */
+export function createRadio({ P, tracks, store, club = () => true, has = () => true }) {
   let read;
   try {
     read = JSON.parse(store.getItem(KEY));
@@ -124,14 +172,16 @@ export function createRadio({ P, tracks, store, club = () => true }) {
       store.setItem(KEY, JSON.stringify(state));
     } catch {} // private browsing, or full
   };
-  const heard = s => !s.club || club(),
-    list = id => (id === FAV ? state.fav.filter(t => heard(stationOf(t))) : heard(stationById(id)) ? stationById(id).songs : []);
+  const heard = s => !s.club || (club() && s.songs.some(has)),
+    list = id =>
+      id === FAV ? state.fav.filter(t => heard(stationOf(t)) && has(t)) : heard(stationById(id)) ? stationById(id).songs.filter(has) : [];
 
   const radio = {
     state,
     over: false, // race or menu music is on in place of the player's own
     picked: false, // the player has chosen something since main.js last set this back: it outlives a restart of the event
     heard, // can this station be had
+    has, // and this song
     live: CASUAL_RADIO, // songs follow each other: the campaign, or casual mode when the radio is on there
     list,
     /** What is heard: the tune, the station that carries it, the preset lit */
@@ -166,10 +216,12 @@ export function createRadio({ P, tracks, store, club = () => true }) {
     song(d, how = 'song') {
       const n = radio.now(),
         id = radio.over || !state.station ? n.station.id : state.station,
-        songs = list(id).length ? list(id) : n.station.songs,
+        // a record being played that is not won yet (a night of the house campaign) has no list to go on in: back to the city
+        from = [id, n.station.id, 'city'].find(x => list(x).length),
+        songs = list(from),
         i = songs.indexOf(n.track.title),
         next = songs[i < 0 ? 0 : (i + d + songs.length) % songs.length];
-      radio.choose(list(id).length ? id : n.station.id, next, how);
+      radio.choose(from, next, how);
     },
     /** The same from the road: while race music plays, on from the player's own song, not from the race's station */
     skip(d) {
@@ -179,6 +231,7 @@ export function createRadio({ P, tracks, store, club = () => true }) {
       else radio.choose(state.station, songs[(i + d + songs.length) % songs.length], 'song');
     },
     heart(title = tracks[P.track].title) {
+      if (!has(title)) return; // heard on a night, not won yet
       const had = state.fav.includes(title);
       state.fav = EVERY.filter(t => (t === title ? !had : state.fav.includes(t)));
       // the last heart taken back while Favourites is on: the song stays, on its own station
@@ -213,8 +266,9 @@ export function createRadio({ P, tracks, store, club = () => true }) {
       if (state.station && list(state.station).includes(state.song)) {
         if (at(state.song) !== P.track) P.tune(at(state.song), 'song');
       } else {
-        // nothing stored, or a house station and another save, which has not opened it
-        if (!heard(stationOf(tracks[P.track].title) || STATIONS[0])) P.tune(casual, 'song');
+        // nothing stored, or a house station or record that this save does not have
+        const now = tracks[P.track].title;
+        if (!heard(stationOf(now) || STATIONS[0]) || !has(now)) P.tune(casual, 'song');
         state.song = tracks[P.track].title;
         state.station = stationOf(state.song)?.id || STATIONS[0].id;
       }

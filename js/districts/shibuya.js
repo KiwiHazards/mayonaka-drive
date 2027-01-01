@@ -6,7 +6,7 @@ import { THREE, rng, pick, lin, clamp } from '../kit.js';
 import { TUN, light } from '../road.js';
 import { RAMPS } from '../net.js';
 import { PLACES } from '../places.js';
-import { SHIBUYA, PLACE, CROSS, road, path, half, begin, nextPart } from '../shibuya.js';
+import { SHIBUYA, PLACE, road, path, half, begin, nextPart } from '../shibuya.js';
 import { Mason, Yard } from '../mason.js';
 import { stood, gathered } from '../crowd.js';
 import { farSteps, sample } from './far.js';
@@ -461,7 +461,6 @@ function* crossing(ctx) {
     }
     I.push(n, n + 1, n + 2, n, n + 2, n + 3);
   };
-  const E = 7.75 + CROSS;
   for (const [sx, sy] of ARMS) {
     const u = [sx * 0.866, -sy * 0.5], // along the arm, in x and z
       n = [-u[1], u[0]], // across it
@@ -700,7 +699,6 @@ function* gado(ctx) {
   const A = art(),
     [a, b] = PLACE.gado,
     mid = (a + b) / 2,
-    r = ctx.rand,
     Y = 6.5,
     len = b - a;
   // two rows of brick arches with a bar in each

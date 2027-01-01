@@ -71,6 +71,7 @@ const press = k => document.querySelector(`#menus [data-k="${k}"]`)?.click(),
     setup: () => (M.open('hub'), press('setup')),
     radio: () => (M.open('hub'), press('radio')),
     cups: () => (M.open('hub'), press('cups')),
+    club: () => (M.open('hub'), press('club')),
     result: () => {
       const e = K.EVENTS[0],
         res = { place: 1, time: 61.23, won: true };

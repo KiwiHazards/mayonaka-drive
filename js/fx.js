@@ -1421,9 +1421,6 @@ export function createFx(scene) {
       }
       if (marksDirty) writeMarks();
     },
-    removeMarker(id) {
-      if (markers.delete(id)) writeMarks();
-    },
     clearMarkers() {
       markers.clear();
       writeMarks();

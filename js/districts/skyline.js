@@ -8,7 +8,7 @@ import { Mason, Yard, Sheet } from '../mason.js';
 import { TUN, buildRoad, buildTunnels, roadMaterial } from '../road.js';
 import { BARS, crossing } from '../skyline.js';
 
-const { abs, min, max, hypot, floor, sin, PI } = Math,
+const { min, max, hypot, floor, sin, PI } = Math,
   SODIUM = '#ffb060',
   START = 9; // metres out where the ribbon of the side road begins; before it the asphalt is cut to the main road's edge
 const inside = new Map();

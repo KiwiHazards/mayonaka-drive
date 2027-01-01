@@ -605,7 +605,7 @@ export class OpenRace extends CityRace {
   /** Nearing a junction you have been through: does your way from there lead him to his next light about as well as his own? */
   tail(r) {
     const c = r.city,
-      { at, line } = c.T,
+      { at } = c.T,
       // room to brake for a corner he had not planned
       need = max(60, (r.v * r.v - 300) / 12 + 45);
     let k = 1;

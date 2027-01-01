@@ -7,7 +7,6 @@ import { RIVALS, CLASSES, rivalsFor } from './career.js';
 export const WIN = 200, // metres ahead that end it
   FAR = 5000; // or the leader after this many
 const REACH = 25,
-  ROLL = 80 / 3.6,
   CRUISE = [21, 25],
   AHEAD = 390, // where a rival joins the road, out of sight
   LINE_UP = 3,

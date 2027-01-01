@@ -11,7 +11,7 @@ import { pay as byRules, seal } from './rules.js';
 import { createTrainHud } from './train.js';
 import { createTyres } from './real-ui.js';
 import { createFuelGauge, PUMP } from './fuel-ui.js';
-import { clubScreen } from './club-ui.js';
+import { clubScreen, clubResult, clubLine } from './club-screen.js';
 import { createDamageChart, createHealthBars } from './damagechart.js';
 import { createWarnLamps, symbol, symbolOf } from './warnlamps.js';
 import { look as damageLook } from './damagelook.js';
@@ -41,7 +41,7 @@ import * as notes from './notes.js';
 import { findOf } from './finds.js';
 import { MYTHS, digits, isMyth } from './myths.js';
 import { legendsScreen, modsScreen, ownLook, ownedMyths } from './myths-ui.js';
-import { KEEPER, CAR, PAINT, sings, setSing } from './legend.js';
+import { KEEPER, CAR, sings, setSing } from './legend.js';
 import { legendRow } from './legend-world.js';
 import { taxiRecords } from './taxi-ui.js';
 import { chaseFacts, chaseRecords } from './chase-ui.js';
@@ -75,7 +75,6 @@ import {
   RIVALS,
   CHAPTERS,
   DISTRICTS,
-  LOOK_COST,
   eventById,
   eventLength,
   carValue,
@@ -476,6 +475,13 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     b.querySelector('span').append(h('b', { class: 'nl-count', text: '  ' + stampCount(career) }));
     return b;
   };
+  const clubItem = item => {
+    const b = item('House mode', 'ハウス', 'note', () => go('club'), 'club');
+    b.querySelector('span').append(
+      h('b', { class: 'nl-count', text: '  ' + clubLine(act('club'), career.state).replace(/ of (\d+).*/, '/$1') }),
+    );
+    return b;
+  };
   let paintShop;
   const SCREENS = {
     stamps: () => stampsScreen({ career, button, panel, sound, say, render, focusNext: k => (lastFocus = k), save: () => act('save') }),
@@ -616,6 +622,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
             Object.keys(career.state.finds.at).length || career.state.stash || career.state.legend?.asked || career.state.legend?.n
               ? item('Rumours', '噂', 'star', () => go('rumours'), 'rumours')
               : null,
+            act('club') ? clubItem(item) : null,
             item('Radio', 'ラジオ', 'note', () => act('radio'), 'radio'),
             item('Settings', '設定', 'star', () => go('settings'), 'settings'),
             item('Save account', 'セーブ', 'player', () => act('account'), 'account'),
@@ -709,8 +716,19 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     club: () =>
       clubScreen({
         ...{ panel, button, h, sound, say, pop, render, focusNext: k => (lastFocus = k), club: act('club') },
-        tune: id => act('clubTune', id),
+        tune: (id, title) => act('clubTune', id, title), // title: one of the station's records
         listening: () => act('listening'),
+        gig: act('gig'),
+        night: id => act('clubNight', id), // starts it and closes the menu; says why not, or ''
+        state: career.state,
+      }),
+    clubresult: () =>
+      clubResult({
+        ...{ panel, button, h, sound, say, pop, render, act, focusNext: k => (lastFocus = k), club: act('club'), gig: act('gig') },
+        night: id => act('clubNight', id),
+        state: career.state,
+        go,
+        road: () => (sound('ok'), close(), act('resume')),
       }),
     uilook: () => lookScreen({ panel, button, h, sound, say, render }),
     damage: () => damageScreen({ panel, button, h, sound, say, render, id: car() }),
@@ -2223,7 +2241,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
             [0, 1].map(i => h('i', { class: i < on ? 'on' : i < own ? 'had' : '' })),
           ),
           () => [
-            h('p', { text: g === 'kit' && !touch ? `${G.text} Press ${nameOf('kit')}.` : G.text }),
+            h('p', { text: g === 'kit' && !matchMedia('(hover: none)').matches ? `${G.text} Press ${nameOf('kit')}.` : G.text }),
             h(
               'div',
               { class: 'cm-levels', role: 'group', 'aria-label': G.name + ' levels' },

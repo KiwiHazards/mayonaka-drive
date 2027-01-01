@@ -7,7 +7,6 @@ const PI = Math.PI,
 const BLACK = [[0.012, 0.011, 0.014], 0, 0.6, 0],
   DARK = ['#08070b', 0, 0.4, 0],
   CUT = ['#060509', 0, 0.1, 0],
-  SMOKE = [[0.012, 0.004, 0.006], 0, 0.95, 0],
   FRAME = [[0.03, 0.028, 0.032], 0, 0.3, 0],
   CREAM = [[0.62, 0.55, 0.42], 0.02, 0.85, 0],
   IRON = [[0.2, 0.2, 0.22], 0, 0.6, 14],
@@ -17,7 +16,7 @@ const BED = { x: 0.598, y: 0.645, z0: 0.075, z1: 1.545 };
 const BEDS = BED.z0 - 0.015; // where the open frame begins, behind the cab
 /** A flat plate of [x, y, z] corners, seen from both sides */
 const card = (m, a, b, c, d) => m.quad(a, b, c, d).quad(d, c, b, a);
-const up = (y, prof) => prof.map(([d, h]) => [d, h + y]);
+
 export default {
   id: 'hakobi',
   /** Its place in every list. A new car takes the next number */
@@ -262,7 +261,7 @@ export default {
       lamps: { head: [0.44, 0.66], tail: [0.48, 0.47] },
     },
     detail(k, S, c, at, coarse) {
-      const { m, uF, uz, g } = k,
+      const { m, uF, uz } = k,
         { x: bx, y: fl, z0, z1 } = BED,
         top = 0.889;
       both(sx => {
@@ -561,7 +560,7 @@ export default {
   }),
   /** The cabin from the seat. t: the helpers of js/interiors.js. Cabin space is the first coupe's: the driver sits at x 0.36, -z is forward */
   cabin: t => {
-    const { BASE, BLACK, BRIGHT, CHROME, CX, GOLD, STACK, span, rounded } = t;
+    const { BASE, BRIGHT, CHROME, STACK, span, rounded } = t;
     return {
       trim: { VELOUR: '#39443f', VELOUR2: '#93a08a', DASH: '#8d9c8c', DASH2: '#728277' },
       hood: {

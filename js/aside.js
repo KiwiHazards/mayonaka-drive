@@ -57,17 +57,20 @@ const FIXED =
   ORDER = [
     '.hud-race',
     '#jumpline',
+    '#flowturn',
     '#dash',
     '.hud-map',
     '.hud-battle',
     '.hud-strip',
     '#chasecard',
+    '#gig',
     '.gps-card',
     '.hud-law',
     '.hud-prompt',
     '.hud-near',
     '.hud-nitro',
     '.hud-tool',
+    '#flow',
     '.hud-fuel',
     '.hud-pump',
     '#testdrive',
@@ -85,6 +88,7 @@ const FIXED =
     '#tip',
     '.notice',
     '.zone-line',
+    '#clubchip',
     '.hud-gen',
     '#nightline',
     '#policeradio',
@@ -94,7 +98,9 @@ const FIXED =
     '.cm-pops',
     '#corner',
   ],
-  NARROW = new Set(ORDER.slice(0, 6).concat('.hud-prompt', '.hud-near', '.hud-nitro', '.hud-tool', '.hud-fuel', '.hud-pump', '#testdrive'));
+  NARROW = new Set(
+    ORDER.slice(0, 7).concat('.hud-prompt', '.hud-near', '.hud-nitro', '.hud-tool', '#flow', '.hud-fuel', '.hud-pump', '#testdrive'),
+  );
 
 /** stage: #stage. pops: the box of the messages. root: the menus' */
 export function createAside({ stage, pops, root }) {

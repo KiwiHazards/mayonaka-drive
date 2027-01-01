@@ -6,7 +6,7 @@ import { THREE, Mesher, Atlas } from './kit.js';
 import { ROAD } from './net.js';
 import { SCREEN, LONG, FULL, INNER, shape, width, edge } from './hideouts.js';
 
-const { abs, sin, cos, PI, max, min, floor } = Math;
+const { abs, sin, cos, PI, max, min } = Math;
 
 // ---------------------------------------------------------------- signs
 /** Every picture used, drawn once into one atlas */

@@ -1,0 +1,95 @@
+/* A house night on the road (js/gig.js): the dance floor fills from left to right, a mark for each star */
+#gig {
+  position: absolute;
+  z-index: 6;
+  left: 50%;
+  top: 14px;
+  width: min(430px, calc(100% - 32px));
+  margin-left: max(-215px, calc(-50% + 16px));
+  padding: 8px 12px 9px;
+  box-sizing: border-box;
+  color: #f6efff;
+  background: #0d0a16e0;
+  border-bottom: 3px solid var(--c);
+  font-size: 14px;
+  line-height: 1.25;
+  pointer-events: none;
+}
+#gig[hidden] {
+  display: none;
+}
+#gig .gg-head,
+#gig .gg-foot {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+#gig .gg-level {
+  padding: 0 6px;
+  color: #0d0a16;
+  background: var(--c);
+}
+#gig .gg-name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#gig .gg-clock {
+  font-size: 19px;
+  font-variant-numeric: tabular-nums;
+}
+#gig.soon .gg-clock {
+  color: #ffd27a;
+}
+#gig .gg-floor {
+  position: relative;
+  display: flex;
+  gap: 2px;
+  margin: 7px 0 6px;
+}
+#gig .gg-floor i {
+  flex: 1;
+  height: 12px;
+  background: #2b2340;
+}
+#gig .gg-floor i.on {
+  background: var(--c);
+}
+#gig .gg-floor i.on:nth-child(3n) {
+  filter: hue-rotate(50deg);
+}
+#gig .gg-floor i.on:nth-child(4n + 1) {
+  filter: hue-rotate(-50deg);
+}
+#gig .gg-floor u {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 3px;
+  margin-left: -3px;
+  background: #8d84a8;
+}
+#gig .gg-floor u.on {
+  background: #ffd27a;
+}
+#gig .gg-foot b {
+  white-space: nowrap;
+}
+#gig .gg-say {
+  flex: 1;
+  text-align: right;
+  color: #c9c0dd;
+}
+#gig .gg-say.liked {
+  color: var(--c);
+}
+@media (max-width: 560px), (max-height: 480px) {
+  #gig {
+    font-size: 12px;
+    padding: 6px 9px 7px;
+  }
+  #gig .gg-floor i {
+    height: 9px;
+  }
+}

@@ -4,7 +4,7 @@
 import { THREE, Atlas, Mesher, glowMaterial, nightMaterial, clamp } from './kit.js';
 import { CAR_STATS, SHOPS, specOf } from './career.js';
 import { HULL } from './crash.js';
-import { ROAD, RING, DOWN, courseOpen, streets } from './net.js';
+import { ROAD, DOWN, courseOpen, streets } from './net.js';
 import { nameOf } from './keys.js';
 import { PAINTS } from './fleet.js';
 import { pack } from './livery.js';
