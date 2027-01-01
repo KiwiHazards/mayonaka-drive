@@ -317,10 +317,12 @@ await page.keyboard.press('Enter');
 await page.waitForTimeout(100);
 const s4 = await state();
 ok(!!s4.target && s4.k === 'dest', `destination set: ${JSON.stringify(s4.target)}`);
+await page.keyboard.press('Escape'); // the details, as the list has their place again
+ok((await state()).screen === 'map', 'Escape: back to the list, still on the map');
 await page.keyboard.press('Escape');
 await page.keyboard.press('Escape');
 const s5 = await state();
-ok(!s5.open && !!s5.target, 'Escape twice: menu closed, destination kept');
+ok(!s5.open && !!s5.target, 'Escape twice more: menu closed, destination kept');
 await page.keyboard.press('Escape');
 await walk('map');
 await page.keyboard.press('Enter');
