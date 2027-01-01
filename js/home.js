@@ -311,7 +311,7 @@ export const tier = state => read(state).tier || 0;
 export const has = (state, id) => !!read(state).has?.includes(id);
 export const count = state => read(state).has?.length || 0;
 /** Its part of the save made safe. Keeps all it wrote itself; what nobody can have written goes */
-export function clean(raw, state) {
+export function clean(raw) {
   if (!isObj(raw)) return null;
   const out = {},
     t = int(raw.tier, 1, TOP);
@@ -321,7 +321,8 @@ export function clean(raw, state) {
     const list = (v, ok) => (Array.isArray(v) ? [...new Set(v.filter(ok))] : []),
       things = list(raw.has, id => typeof id === 'string' && Object.hasOwn(THING, id) && THING[id].from <= t),
       own = list(raw.own, k => typeof k === 'string' && lookOf(k)),
-      cars = list(raw.cars, id => typeof id === 'string' && (!state?.cars || Object.hasOwn(state.cars, id))).slice(0, STEPS[TOP - 1].cars);
+      cars = list(raw.cars, id => typeof id === 'string' && id.length < 40) // the cars are read after this: parked() leaves out what is not yours
+        .slice(0, STEPS[TOP - 1].cars);
     if (things.length) out.has = things;
     if (own.length) out.own = own;
     if (cars.length) out.cars = cars;
