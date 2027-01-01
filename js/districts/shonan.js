@@ -4,9 +4,9 @@
 // the island, the lighthouse's light, the boats out at sea, and what one hears.
 import { THREE, Atlas, lin, rng } from '../kit.js';
 import { Mason } from '../mason.js';
-import { TUN, light } from '../road.js';
+import { TUN } from '../road.js';
 import { PLACES } from '../places.js';
-import { SHONAN, PLACE, HALF, SEA, HALTS, OPEN, TRACK, BESIDE, path, half, road, train, begin, nextPart } from '../shonan.js';
+import { SHONAN, PLACE, HALF, SEA, HALTS, OPEN, TRACK, path, half, road, train, begin, nextPart } from '../shonan.js';
 import { CARS, LONG } from '../coasttrain.js';
 import { farSteps, sample } from './far.js';
 import { SEASIDE } from '../skyline.js';
@@ -24,9 +24,7 @@ import {
   plantArt,
   buildSky,
   landSample,
-  groundAt,
   stand,
-  standOn,
   shoreAt,
   island,
   lighthouse,
@@ -37,13 +35,11 @@ import {
   quay,
   town,
   taken,
-  cleared,
   besideWay,
   sink,
   landMaterial,
   C,
   LAMP,
-  ISLAND,
   TURN,
   GLEAM,
 } from './shonan-land.js';

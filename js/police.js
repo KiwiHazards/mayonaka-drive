@@ -200,6 +200,7 @@ export class Police {
       town(camp.E.S.di) <= DOWN &&
       camp.mode === 'roam' &&
       !camp.battle.on &&
+      !camp.gig?.on && // nobody is sent while a house night is played
       !camp.E.lesson?.() &&
       Object.keys(camp.career.state.done).length >= 2
     );
@@ -524,7 +525,7 @@ export class Police {
     if (t.stun > 0) return this.pursue('You hit a police car', 2);
     const seen = loud(camp.career.mods());
     const road = town(S.di) === DOWN ? t.road : camp.road,
-      dim = camp.blackout.shows(), // your own lamps off: he has to be nearer
+      dim = camp.blackout.shows() * (1 + camp.perk('sight')), // your own lamps off: he has to be nearer
       // he sees what is in front of him, and in his mirrors only what is close. A speed check looks both ways
       ahead = road !== camp.road || t.parked || (b.s - t.s) * t.dir > -8,
       see = far => sight(camp.road, b.s, b.lat, road, t.s, t.lat, (ahead ? far : min(far, BEHIND)) * dim),
@@ -537,7 +538,9 @@ export class Police {
     this.unlit = !camp.blackout.lamps && camp.blackout.dark < 0.5 && kmh > 20 ? this.unlit + 0.15 : 0;
     // hidden parts: he has to have you in view for a moment, from further the louder they are
     this.known =
-      seen && sight(camp.road, b.s, b.lat, road, t.s, t.lat, 10 + 8 * min(5, seen)) ? this.known + 0.15 : max(0, this.known - 0.15);
+      seen && sight(camp.road, b.s, b.lat, road, t.s, t.lat, (10 + 8 * min(5, seen)) * (1 + camp.perk('sight')))
+        ? this.known + 0.15
+        : max(0, this.known - 0.15);
     if (this.known > 1.8) return this.pursue('That car is not road legal');
     if (this.bang > 0 && watched) return this.pursue('You hit a car');
     if (this.over > 0.7)
@@ -667,6 +670,7 @@ export class Police {
           u.told = true;
           u.lit = OUT_LIT;
           this.wire.tell('out', h, h.tdOut ? 'push' : 'wreck', u.kind);
+          if (h.tdOut || h.harm.hit > 0) camp.salvage(); // your work, all of it or some
           h.tdOut = false;
           if (show && camp.mode === 'run') camp.time = max(0, camp.time - WRECK);
           if (h.gap < 160) camp.E.pop(show ? `Police car out  −${WRECK} s` : (OUT[u.kind] ?? 'Police car out'), 'skill');
@@ -783,7 +787,8 @@ export class Police {
       (this.camp.ev?.waves ? 0.7 : 1) *
       (this.camp.blackout.dark > 0.5 ? 1.7 : 1) *
       this.camp.tools.sight *
-      this.camp.house.law[1]
+      this.camp.house.law[1] *
+      (1 + this.camp.perk('hide'))
     );
   }
   /** They drive on to where you were last seen, and look about there */
@@ -812,7 +817,7 @@ export class Police {
     const down = town(this.camp.E.S.di) === DOWN,
       top = HEAT[this.heat].top[down ? 0 : 1] * this.camp.house.law[0];
     list.forEach((u, i) => {
-      u.h.far = down ? 115 : 180;
+      u.h.far = (down ? 115 : 180) * (1 + this.camp.perk('sight'));
       if (u.fooled > 0) {
         // off after the decoy
         Object.assign(u.h.order, { mode: 'go', t: this.camp.tools.fake, top, push: 0 });
@@ -852,7 +857,7 @@ export class Police {
   ride(u, seen) {
     const h = u.h,
       o = h.order;
-    h.far = EYES;
+    h.far = EYES * (1 + this.camp.perk('sight'));
     o.mode = seen && !(u.fooled > 0) ? 'chase' : 'go';
     o.t = u.fooled > 0 ? this.camp.tools.fake : seen ? this.T : this.ghost;
     o.ds = -BIKE_BACK;
@@ -960,7 +965,8 @@ export class Police {
   escaped() {
     const { camp } = this,
       { P } = camp.E,
-      pay = HEAT[this.heat],
+      { cash: worth, fans } = HEAT[this.heat],
+      pay = { cash: worth, fans: camp.career.moreFans(fans) },
       st = camp.career.state;
     st.stats.escapes = (st.stats.escapes || 0) + 1;
     camp.tale?.escape(this.heat);

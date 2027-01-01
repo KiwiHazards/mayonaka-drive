@@ -1,6 +1,6 @@
 // What the hidden parts show: the card with a tip or a find, their rows on the Rumours page, and the back room where they are fitted.
 // Styles: finds.css.
-import { HOT, PART, ROOM, JOBS, found, loud } from './stash.js';
+import { HOT, ROOM, JOBS, found, loud } from './stash.js';
 import { nearest, plan } from './net.js';
 
 const mk = (tag, o = {}, ...kids) => {

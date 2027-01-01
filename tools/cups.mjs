@@ -35,10 +35,11 @@ const all = (upTo = 5) => Object.fromEntries(EVENTS.filter(e => e.chapter <= upT
 
 // ---------- data ----------
 const events = JSON.stringify(EVENTS);
-ok(K.CUPS.length === 5 && new Set(K.CUPS.map(c => c.id)).size === 5, 'five cups');
+ok(K.CUPS.length === 7 && new Set(K.CUPS.map(c => c.id)).size === 7, 'seven cups');
+ok(K.CUPS.map(c => c.id).join() === 'sodium,neon,touge,wangan,moonrise,oldtown,snowsea', 'the new ones at the end');
 for (const [i, c] of K.CUPS.entries()) {
   ok(c.field.length === 5 && new Set(c.field.map(f => f[0])).size === 5, `${c.id}: five different rivals`);
-  ok(CLASSES.includes(c.cls) && c.rounds.length === [3, 4, 3, 4, 5][i], `${c.id}: class and rounds`);
+  ok(CLASSES.includes(c.cls) && c.rounds.length === [3, 4, 3, 4, 5, 3, 3][i], `${c.id}: class and rounds`);
   ok(c.pay[0] > c.pay[1] && c.pay[1] > c.pay[2] && c.fans.length === 3, `${c.id}: pay falls by place`);
   const least = Math.min(...EVENTS.filter(e => e.chapter === c.chapter && e.reward?.cash).map(e => e.reward.cash));
   ok(c.pay[2] >= least, `${c.id}: third pays ${c.pay[2]}, the cheapest event of its chapter ${least}`);
@@ -104,7 +105,9 @@ for (const cup of K.CUPS) {
     seen.add(e.id);
     if (e.type === 'race') ok(e.rivals.length === 5 && Object.keys(e.skills).length === 5 && e.dist > 3000, `${e.id}: a field`);
     else {
-      ok(e.times.length === 5 && e.times.every(x => x > 30 && x < 200) && !e.rivals.length, `${e.id}: times`);
+      // the long roads of the big map take longer: by their speed there
+      const fair = x => (e.far ? e.dist / x > 15 && e.dist / x < 70 : x > 30 && x < 200);
+      ok(e.times.length === 5 && e.times.every(fair) && !e.rivals.length, `${e.id}: times ${e.times.map(Math.round)}`);
       const quick = new Career(JSON.stringify(c.state));
       quick.state.cars.tsubame.setup = { final: 5 };
       ok(same(K.raceFor(quick.state).times, e.times), `${e.id}: their times do not follow your setup`);
@@ -115,6 +118,32 @@ for (const cup of K.CUPS) {
   }
 }
 for (let g = -200; g < 600; g += 5) ok(K.follow(g) <= 1.03 && K.follow(g) >= 0.9 && K.follow(g) >= K.follow(g + 5), 'following');
+
+// ---------- the two cups on the big map ----------
+{
+  const far = c => K.CUP[c].rounds.filter(r => r.far);
+  ok(far('oldtown').length === 2 && far('snowsea').length === 3, 'rounds out there');
+  for (const r of [...far('oldtown'), ...far('snowsea')]) {
+    const e = EVENTS.find(x => x.far && x.road === r.road && x.s === r.s && x.to?.s === r.to.s);
+    ok(e && e.dist === r.dist && (e.dir || 1) === r.dir && e.ease === r.ease && e.di === r.di, `${r.name}: as a time event there`);
+  }
+  ok(K.CUP.oldtown.chapter === 4 && K.CUP.oldtown.cls === 'B' && K.CUP.snowsea.chapter === 5 && K.CUP.snowsea.cls === 'A', 'chapters and classes');
+  const c = fresh('tsubame');
+  ok(!K.waits(c, K.CUP.snowsea) && !K.CUP.snowsea.after, 'snow and sea needs no finale');
+  ok(!!K.waits(fresh('tsubame', 2), K.CUP.oldtown) && !!K.waits(fresh('tsubame', 3), K.CUP.snowsea), 'and they wait for their chapter');
+  for (const id of ['oldtown', 'snowsea']) {
+    const s = { id, car: 'tsubame', n: 5, done: ['012345', '102345'] };
+    ok(same(K.cleanCup(s, c.state.cars), s), `${id}: a cup under way is kept`);
+    ok(!K.cleanCup({ ...s, car: 'gekko' }, c.state.cars), `${id}: not without its car`);
+    ok(same(K.cleanCups({ [id]: [2, 3, 0] }), { [id]: [2, 3, 0] }), `${id}: best finish kept`);
+  }
+  ok(!K.cleanCup({ id: 'oldtowns', car: 'tsubame', done: [] }, c.state.cars), 'no such cup');
+  // an older save loads as it was
+  const old = fresh('tsubame');
+  old.state.cups = { sodium: [1, 2, 1] };
+  old.state.cup = { id: 'wangan', car: 'tsubame', n: 7, done: ['012345'] };
+  ok(same(again(old).state, old.state), 'an older save is unchanged');
+}
 
 // ---------- when it opens, which car ----------
 {
@@ -246,7 +275,7 @@ ok(load({ id: 'sodium', car: 'tsubame', n: 5, done: Array(9).fill('012345') }).s
 ok(!load({ id: 'sodium', car: 'gekko', n: 5, done: [] }).state.cup, 'a car that is not there any more');
 for (let i = 0; i < 2000; i++)
   load(
-    { id: ['sodium', 'neon', 'touge', 'x'][Math.floor(rnd() * 4)], car: CAR_IDS[Math.floor(rnd() * 3)], n: Math.floor(rnd() * 2e6) - 10, done: Array.from({ length: Math.floor(rnd() * 7) }, () => (rnd() < 0.8 ? shuffle() : ROT[Math.floor(rnd() * ROT.length)])), ...(rnd() < 0.3 ? { live: 1, left: 1 } : {}) },
+    { id: ['sodium', 'neon', 'oldtown', 'snowsea', 'touge', 'x'][Math.floor(rnd() * 6)], car: CAR_IDS[Math.floor(rnd() * 3)], n: Math.floor(rnd() * 2e6) - 10, done: Array.from({ length: Math.floor(rnd() * 7) }, () => (rnd() < 0.8 ? shuffle() : ROT[Math.floor(rnd() * ROT.length)])), ...(rnd() < 0.3 ? { live: 1, left: 1 } : {}) },
     { neon: [Math.floor(rnd() * 9) - 1, Math.floor(rnd() * 5), Math.floor(rnd() * 3)] },
   );
 ok(JSON.stringify(EVENTS) === events, 'the events are untouched');

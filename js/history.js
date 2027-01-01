@@ -39,6 +39,7 @@ export const KINDS = {
   x: { name: 'passenger', weight: 10, per: 1 },
   u: { name: 'nights out', weight: 9 },
   k: { name: 'repaired', weight: 5 },
+  i: { name: 'known and mastered', weight: 45, per: 1 }, // js/mastery.js: where 'one' (level 1) or 'mastered'
   y: { name: 'first clean hook', weight: 16, one: 1 }, // a gutter of the pass (js/gutter.js)
   d: { name: 'sold', weight: 90, one: 1 }, // to the dealer: the last line of a car's book (js/sell.js)
 };
@@ -564,6 +565,13 @@ export function words(e, names, seed = 0) {
       return v
         ? `Sold for ¥${(v * 1000).toLocaleString('en-US')}. It did not look back, as far as anyone saw.`
         : 'Sold. It did not look back, as far as anyone saw.';
+    case 'i':
+      return w === 'mastered'
+        ? say([
+            'Its last test, passed. There is nothing left it has not told me.',
+            'Mastered. The car says it was the one doing the teaching.',
+          ])
+        : say(['On first-name terms now. It started it.', 'It has begun to answer when I talk to it.']);
     case 'y':
       return say([
         'First clean hook in a gutter on the pass. The hairpin looked surprised.',
@@ -625,6 +633,10 @@ export function remark(e, names, seed = 0) {
       return say([`You got it back off ${rival}. That is loyalty.`, 'Lost it and fetched it. Hold on to it now.']);
     case 'k':
       return say(['Fresh paint in places. I can tell, and I like it.', 'Somebody has been looking after it.']);
+    case 'i':
+      return e.where === 'mastered'
+        ? say(['You and that car. One of you ought to pay the other rent.', 'They say you know every bolt of it. I believe them.'])
+        : say(['It likes you, that one. You can tell by the idle.', 'You talk to it, do you not? Everybody good does.']);
     case 'y':
       return say([
         'You use the drains up on the pass, do you? Mind your wheels.',

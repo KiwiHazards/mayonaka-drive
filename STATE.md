@@ -2,6 +2,17 @@
 
 Last updated 1 January 2027.
 
+## Standing rule: merge straight into `main`
+The owner's word, 1 January 2027: "yes for all things in this project just merge em straight away". It holds for every agent and session.
+- Finished work goes into `main` at once. Do not ask first and do not leave it on a branch.
+- Ship first, long checks after (the owner, the same day: "can't we just skip checks n ship"). Before the push only what takes seconds: `node tools/preload.mjs` and a syntax check of the files you changed, because one typo stops the whole website from loading. The browser tests run after the push and do not hold it up. If one finds a fault, mend it and push again, and tell the owner.
+- This file says what is new, and what had not been checked yet when it went out. Half-done work stays on its branch.
+- Before that: `git fetch origin main`, merge it into your branch, settle conflicts so that both sides' work stays. Then `git push origin HEAD:main`. Never force-push `main`. If somebody was quicker, fetch and merge again.
+- `main` is the live website, a minute or two after the push. Every push shows players "Update available", so push whole pieces of work, not every small commit.
+
+## Standing rule: casual mode is no longer looked after
+The owner's word, 1 January 2027: "we don't need casual mode maintenance". It is kept as legacy, not removed. Do not test it, compare it or hold work back for it. What older sections below say about keeping it the same is history.
+
 Repository: https://github.com/KiwiHazards/mayonaka-drive (public), default branch `main`.
 
 ## Live
@@ -14,7 +25,80 @@ Two artifacts are called "Mayonaka drive: Tokyo", one in each of the owner's acc
 - https://claude.ai/artifact/WRfDi1CqaMZNJMfxJpdX91 (public). Version `1798133426-84b4`: the game at commit 565ea0f, the YY and ZZ cars included. Not updated since: the sessions of 29 December could not reach it.
 Newest part: lessons and How to play, a clean screen while driving, the race map, reversing, hitboxes and walls. Drifting is new too: the handbrake turns the car for as long as it is held (90s and 180s), slides hold at 25 to 50 degrees and swing over, all in `swing` and `loosen` in js/drive.js, checked by `tools/slides.mjs`. While no slide is on, the physics are bit for bit what they were. Its feel has not been judged by hand. Before that: start-up screens (HZRDS Studios, Chameleon Camps, autosave notice, start screen), save account, autosave icon, FPS counter. Start-up smoothness and its sounds have not been judged on real hardware.
 
+## Onboard computer (1 January 2027)
+Asked for by the owner: an old laptop wired to the car that flashes an error when a part is damaged, in the cockpit too.
+- js/laptop.js draws one screen on one canvas. On the road it is a laptop at the right edge (laptop.css), which opens for about 5 s after damage and takes the place of your own damage chart while open. In the cockpit it stands on an arm beside the radio (js/laptopcab.js), always on, in large print because the picture there is only some 150 pixels wide. Phones get the large print too.
+- Every part of js/harm.js has a code and three errors. Also: overheating, fire, hot brakes, and a full blue screen for a wreck.
+- Themed things: it starts up when you change car, has three programs (diagnosis, engine log, police band with the distance of the nearest police car), a screen saver when standing, a progress bar for the repair kit, a pressure warning on long nitro, torn rows when jammed or with bad wiring, and dead lines and a crack as the car gets worse.
+- Key: - (`pc` in js/keys.js), or a finger on it: closes errors, then the next program. Settings, Damage display: on damage, always, cockpit only, off; grey, green or amber.
+- Flashes twice a second at most, and not at all with reduced motion.
+- Not judged by a person: its sounds, and whether 5 s is right.
 
+## Two night cups, Over the top, a better driving line (tasks 60 to 62 and 64, 1 January 2027, shipped before the long checks)
+Briefs in docs/tasks/60-loose-ends.md, reports in docs/reports/60.md, 61.md, 62.md and 64.md.
+- **Old town cup** 下町杯 (chapter 4, class B: Shibuya, downtown, Asakusa) and **Snow and sea cup** 雪と海の杯 (chapter 5, class A: Shonan, Mt Kurokami up and down). An average automatic driver wins 11 and 10 of 20.
+- **Over the top** 峠越え (`hot8`, chapter 5): a race down Tsukimi Pass against Haruka and Rei, two Interceptors after you. The average automatic driver won 11 and 12 of 20 on an earlier build, 3 of 5 on the last one.
+- **Driving line**: `node tools/line.mjs` ends "all good" (was 14 wrong), also on the joined build.
+- **View**: the windscreen reaches the roof from the seat; in the campaign a zoom stays as set (64).
+- Checked on the joined build: the game starts, rounds 1 and 3 of the one cup and 1 and 2 of the other start and drive, `tools/cups.mjs`, `tools/hotrace.mjs`.
+- **Not checked yet:** `tools/check.sh all`, rewind in the new cup rounds and in `hot8`, phone sizes, how any of it feels, sounds or runs on a real screen.
+- Known from before: `page/events.js PART=1 OF=2` stops with an error at js/sway.js:365, in the build before Kintsugi too.
+
+## Speed fixes and a tidy-up (1 January 2027)
+Asked for by the owner. Times are from a headless browser with software drawing: trust the direction, not the figures.
+- The shaders for headlamp shadows downtown and on the pass are made while loading (`buildCampaign` in js/main.js). First entry: 690 and 773 ms before, under 100 now, no new shader.
+- Making room for the slip roads passes over what is far from them (`reachOf` in js/districts/ramps.js): 5.9 s before, 3.7 now. The index lists came out identical.
+- Positions are worked out once a frame, not once per view (js/render.js): about 1.1 ms a frame before, 0.3 now.
+- About 150 unused variables, imports and small functions, two placeholder files and two dead blocks of styles are gone. The small radio now hides while a car is chosen in traffic (a wrong name in jumpin.css).
+- Checked before it went out: the game starts, all city roads, every place of the big map and all 22 cars are built without an error. The pictures (19 stills, 0 pixels differ) were compared before the tidy-up. Not yet run: the browser tests and the long Node tests.
+- Mended on the way: opening the repair kit in Tune stopped with an error (`touch` was not defined in js/menu.js).
+- Still to do: materials shared by single and repeated objects make three.js look up shaders about 50 times a frame in a race. Giving the repeated ones a copy takes that to 0, but custom paint, wear and damage change those materials, so compare pictures.
+
+## Menu looks (1 January 2027)
+Settings, Menu look: Mixed (what everybody starts with), Record sleeve, Car stereo, and Living city, which is the look from before. Kept on the device. Mixed has the sleeve's menus and the stereo's speed on the road. One typeface per look. A bought gauge cluster stays as it is, casual mode never has any of it.
+Looked at as pictures: fourteen screens at 1280 x 720, the main ones at 390 x 844 and 844 x 390; `check.sh quick` passes. Shipped before the long checks, at the owner's word. Afterwards an eighth of `page/overlap.js` PART=menus in both menu looks and an eighth of PART=hud with the stereo on the road, at 1280 x 720 and 390 x 844: what it found is mended (money beside the sleeve's pause menu and the stereo's clipped Back button are meant). Not run yet: the rest of it, the other two sizes, keys and saves, dealer, quick, touch. Joined with house mode's campaign and Your rise on the way to `main`: pause menu, house mode's floors and all seven pages of Your rise looked at in the sleeve and the stereo; the game starts. A style meant for every look must say `[data-look]`: some pages of Your rise said `city` and fell apart in the others. The workshop, police garage, paint shop, meet and bar have not been looked at in the new looks.
+
+## Warning lamps, on-board gear, leaks and flat tyres (1 January 2027)
+The owner's order: damage should be easier to see and, with full damage on, easier to live with.
+- **Warning lamps** (js/warnlamps.js) at the right edge: thirteen symbols, amber when hurt, red when nearly gone, pulsing while it is acting up. The same symbols stand beside the parts at the mechanic and in Tune. Settings, Damage display switches them off.
+- **On-board gear** in Tune under the tougher parts, two levels each: repair kit, brake ducts, reserve tanks, backup computer, tyre inflator, chassis control, fuel cut-off. All of it weighs 53 kg; the class stays. The repair kit (key `;`, D-pad right, or its button) brings the worst working part down to 30% in 2.5 s while you drive, once or twice per event, chase or visit to the garage.
+- **On the road** (js/spills.js, js/dents.js): a hurt engine drips oil from 50%, a holed radiator coolant and a holed tank fuel from 30%. Streaks while driving, a puddle where the car stands, a splash at the blow. Tyres sag and bulge from 30%, burst at 80%. Rivals and police too. Nobody slips on any of it.
+
+Checked: physics identical with a sound car; each gear level against the one below; lamps and button at four screen sizes with everything else on the HUD. Not judged by a person: how the numbers feel, the burst's sound, frame rate.
+
+## "Update available" (1 January 2027)
+Asked for by the owner. The website notices when a newer build is online (js/update.js) and says "Update available. Reload to see changes": a button on the start screen and in the pause menu, and one message on the road. Not in the pause menu while an event, battle, stake, chase or borrowed car would be lost. The campaign is saved first.
+- GitHub Pages stamps all files anew with each release, so the page's own `Last-Modified` is enough: no version number to keep. A push that changes only notes shows it too.
+- It asks 4 s after loading, every 5 minutes, and when the page is looked at again. Only the headers of index.html, from the game's own address.
+- Browsers keep the files for ten minutes, so the button first fetches every file anew, then loads the page. Without a connection it says so and nothing changes.
+- Never in the artifact, in `?dev` or on a local server (`?updates` switches it on there). Checked with `tools/update.mjs`.
+- Who has the page open from before this release sees nothing until they have loaded it once by hand.
+
+## No drift gauge any more (1 January 2027)
+At the owner's word the panel that came up while sliding (angle, target band, Lock, Front and Rear bars) is gone, with its switch under Touch controls on phones. Driving, drift points and what the mechanic reads from your driving (js/drift.js) are as they were.
+
+#### Your rise (成り上がり, tasks 60 to 65, 1 January 2027)
+The owner's words: "whats some more upgrades and progression things ... for different aspects", "just all 6 using subagents n ship em quick but high quality n fun", then "can't we just skip checks n ship". A button in the pause menu, seven cards. What each does is told in docs/reports/rise-*.md, in full.
+- **Driver skills** (60): driver points for everything, levels 1 to 40, five neon trees (Impact, Drift, Police, Street racer, Garage). Kintsugi stays the tree for taking damage and is one button away.
+- **Take over Tokyo** (61): twelve areas held by twelve crews; their hold falls by what you do there and by three short races, then the boss. Rent each night, raids with three nights to answer, a last race.
+- **Your crew** (62): 23 beaten rivals may join, four ride with you, six moves called with ' (right stick pressed, a button on phones), loyalty and a story each.
+- **Car mastery** (63): ten levels for every car and a last test of its own.
+- **Your garage** (64): a place in 3D under the railway in five steps, twenty things, your cars, a trophy wall.
+- **Your name** and **Another night** (65): four ways to be known, sixteen invitations, fame after Moonrise; the story again with everything kept and a copy of the save.
+- All effects work on the open road only, never in an event. An older save starts with what it has earned.
+- **Checked after joining**: the game starts, an older save loads and reads back, page/rise.js, tools/again.mjs (23,114 checks), tools/sync.mjs, tools/keymap.mjs, syntax of every file, three screens looked at on a laptop's size.
+- **Not checked after joining** (shipped first, at the owner's word): tools/check.sh, physics and casual against `main`, page/overlap.js, the phone screens, frame rate, sound, feel. Each report lists what its part had not checked. Likeliest faults: the boards of the crews on the road were never seen; the blocker of the crew was mended last and not run again; the last tests of Tengu, Shuten and Oni and some invitations may be too hard.
+
+#### House campaign and flow state (1 January 2027, shipped before it was checked)
+House mode is now a campaign: a club of six floors (B2 to the roof), three nights on each. A night is a set of 80 to 130 seconds in free roam: driving fills the dance floor, each floor likes something else, one to three stars. Rules: js/clubnights.js, on the road: js/gig.js.
+- **To win:** 18 records (24 with the six that come with the door), four more stations (Alley Two-Step 79.1, Mirrorball FM 81.2, Slow Tide 83.5, Platform Zero 85.8), 13 colours, 7 light shows for nitro, with a soft light on the road that matches.
+- **One key** (`[`, or Colours on the deck): a tap for the next colour, held for the next light show.
+- **Menu:** the building with its floors, the crate of records, the lights, how a night ended, a sign in the pause menu.
+- **Flow state** (`]`, D-pad left on a gamepad, a touch on the meter): chain moves fill it, then an automatic driver for 12 to 18 seconds with nitro that does not run out. It does no damage to your car.
+
+Seen: the menu at 1280 x 720, colours and shows downtown in stills. `tools/radio.mjs` and `tools/club.mjs` passed before the merge. Songs -14.5 to -17.2 dB, no clipping.
+**Known:** flow state still hits something about once in two or three goes on the ring and bay (9 in 22), some of them hard and head-on; the hand-over can take 6.7 s.
+**Not checked:** the whole put together in the game; flashing of the new shows and of flow (Ripples first); a night played to its end, and its targets; menu, meter and colour chip on a phone; far roads and the pass in flow state; `tools/physics.mjs`, `tools/band.mjs` (its `NAMES` need `sub vox saw strings whistle hiss filt space`), `tools/page/club.js PART=screen` (old button names). Nobody has listened to the songs.
 
 ## House mode (1 January 2027)
 Opens with medals in ten different events (`NEED` in js/club.js); a save that has them already is told once in free roam. Settings, House mode. Off until somebody wants it. It brings:
@@ -24,21 +108,20 @@ Opens with medals in ten different events (`NEED` in js/club.js); a save that ha
 
 Checked: casual mode 18 pictures at 0.0 against `main`; the same twelve seconds of driving with it on and off; the whole picture never flashes, the worst twelfth 0.3 times a second (car standing, not a medical test); 10 more draw calls at most; songs -14.9 to -16.6 dB, no clipping; the page and the radio at three sizes. Nobody has listened to the songs, driven with the effects or measured the frame rate on a real graphics card.
 
-## The line on the new roads and on Daikoku (1 January 2027)
-After `main` came in, `tools/line.mjs` had 14 lines wrong and `tools/leadline.mjs SEED=1` three, all on Mt Kurokami, Shonan, Shibuya, Asakusa or Daikoku.
-`tools/line.mjs` is all good now, dry, wet, on snow and on slicks. `tools/leadline.mjs` is all good with seeds 1 to 4.
-- **Still open:** seed 5 has one car of 24 on Daikoku that needs reverse once. Over 1,920 tries there it is 13 (0.7%); before, about 22 of 320.
-  It happens where the road is 5.5 m a side: 9.2 m of room for a turn that wants 11.2. A longer way to swing out did not help.
-- **Also open:** with seeds 6 to 14 six lines of about 13,000 are wrong, 0.8 to 1.9 m over the edge, for a car that stands or slides crossways in the
-  mouth of a side road (Shonan, the skyline) or on Daikoku.
-- **js/racingline.js**: on a narrow road the line kept 40 cm too little from the edge on the left. Braking in a bend counts on less grip (`TURNING`): a car
-  that braked as red says came round with its tail. Where a way turns round, it does so at the kerb of that road (`kerb`), not at a fixed 5 m.
-  A crossing wider than 20 m (Shibuya) is no longer taken for a slip lane. The mouth of a side road counts with its round corners.
-- **js/leadline.js**: on a one-way road a fast car in a bend turns round towards the inside. How far it swings out first follows the narrowest place up to the
-  turn. On the maps the arrowhead of a way back was missing where the road bends right there (1 in 100); none in 8 seeds now.
+## Turning round on Daikoku, and arrowheads on the maps (1 January 2027)
+`tools/leadline.mjs` is all good with seeds 1 to 5. (`tools/line.mjs` was mended on `main` at the same time, see task 60; that version is the one kept, with one
+addition.)
+- **js/racingline.js**: in a bend fewer of the brakes are counted on (`TURNING`). Without it a Kagero that follows the racing line on Mt Kurokami (`kuro1`,
+  `kuro3`) lost its tail and ended 12 m off it: `tools/line.mjs` alone does not show that, `CARS=` with other cars does. All good dry, wet, on snow and on slicks.
+- **js/leadline.js**: on a one-way road a fast car in a bend turns round towards the inside. On a road narrower than a city street it swings out over a longer
+  way, reckoned from the narrowest place up to the turn. On the maps the arrowhead of a way back was missing where the road bends right there
+  (about 1 in 100); none in 8 seeds now.
 - **The test was changed in one place** (`mouth` in tools/leadline.mjs): where a side road meets a road of the big map, a place on either road counts as
-  road, as it already did at downtown's crossings. No limit was changed. Without that, seed 4 had one line "3 m over" in the middle of an open mouth.
-- Nobody has looked at these lines from the seat; the times of events moved by about 1%.
+  road, as it already did at downtown's crossings. No limit was changed.
+- **Still open:** about 0.7% of the cars on Daikoku need reverse once (13 of 1,920; about 7% before), so another seed can fail. The road is 5.5 m a side
+  there: 9.2 m of room for a turn that wants 11.2. With seeds 6 to 14 about one line in 2,000 was up to 1.9 m over the edge, for a car that stands or
+  slides crossways in the mouth of a side road or on Daikoku (counted before `main`'s driving line came in).
+- Nobody has looked at it from the seat.
 - Found on the way, older than this and not mended: `tools/gps.mjs` stops with an error in `routes`, because it picks a place on Shibuya's first stretch, to
   which there is no route. With such places left out it goes on, and two rows fail as on the build before: drawing time (no graphics card here) and
   "390x844 whole city" (2 labels).
@@ -1146,8 +1229,6 @@ Not checked by a person:
 - Whether the pay (¥6,850,000 for everything) sits well with the economy, and whether any stamp feels too hard.
 - Sound (the payment uses the existing bank and buy sounds).
 
-
-
 ## Lucky cats (task 50: js/cats.js, js/cats-world.js)
 Thirty beckoning cats (招き猫) stand about the city: six on each ring district, eight downtown, four on the pass. In free roam
 (`camp.idle`), come within 2.5 m of one at under 40 km/h: it hops, two soft bells ring, and one line says
@@ -1178,8 +1259,6 @@ Not checked by a person:
   is what leads there.
 - A player's car wider or longer than the Tsubame was not driven to the cats (the Node test uses the narrowest car's width).
 - The automatic driver touches a wall lightly on the way to two cats (office, shrine).
-
-
 
 ## Test drive, dyno, selling (task 52)
 - Test drive: at Harbour Motors, "Test drive" beside "Buy" for any car you do not own. Ninety seconds in it, stock, with traffic, outside the shop. The clock is under the speed (over it on a desk); Enter, the button or the pause menu brings it back early. Nothing counts and a crash costs nothing. Back at the dealer, on that car, the salesman says one line about how you drove.
@@ -1570,8 +1649,6 @@ Not checked by a person:
 
 Not done: no line in How to play (it is for the owner alone, and players who never open it see no change).
 
-
-
 Not checked by a person:
 - How it feels: whether a shove is easy enough on keys, touch, tilt and a pad, and whether 3.5 s and the slow shot are right.
   The automatic driver is not a person. A player who steers hard into a rival by accident can take him down.
@@ -1922,7 +1999,7 @@ There is no cloud copy of saves there: they stay on the device, and the home scr
 
 ## On a phone
 js/phone.js: a quick double tap or two thumbs never zoom the page, and the screen stays on while driving. A tap on the minimap makes it large, the next opens the full map (K still goes near, wide, off). In the campaign a thumb can slide from button to button, and from the gas on to drift or nitro with the gas still held; held buttons light up. The saving icon stands beside the menu button, controls on the map and at the mechanic are 44 px. Checked with `tools/touch.mjs` upright and on its side, casual 0.0. Not checked on a real iPhone.
-Settings, Touch controls (js/thumbs.js, phones only, campaign only, kept in localStorage `mayonaka.touch`, all off at first): automatic gas (braked to a stop in free roam the car waits for a tap on the gas), steering by tilting, button size, see-through, left hand, drift gauge (hidden on phones unless switched on here). Tilt was checked with made-up readings only (`tools/thumbs.mjs`, `tools/page/tilt.js`): feel, an iPhone's permission window and whether the artifact may read the sensor are open. When it may not, the option says so and stays off.
+Settings, Touch controls (js/thumbs.js, phones only, campaign only, kept in localStorage `mayonaka.touch`, all off at first): automatic gas (braked to a stop in free roam the car waits for a tap on the gas), steering by tilting, button size, see-through, left hand. Tilt was checked with made-up readings only (`tools/thumbs.mjs`, `tools/page/tilt.js`): feel, an iPhone's permission window and whether the artifact may read the sensor are open. When it may not, the option says so and stays off.
 Skill points and messages on a phone are plain bright text at the right under the speed, never in the middle (end of campaign.css); inside menus messages are as before.
 Loading: index.html lists every module (`tools/preload.mjs write` after adding a file), about 13% sooner on a simulated 120 ms connection. The website keeps a copy for playing offline (sw.js, network first); menu styles never opened online are missing there.
 
@@ -2090,7 +2167,7 @@ Billboards flashed because their pictures lay 2 cm over their backing, finer tha
 1. All source reformatted with Prettier. No behaviour change: see Checks.
 2. Plug-in points for the next features. The "Coming soon" setup screen is gone: the drift tuner is behind it now.
    - campaign.js: `this.log = new DriftLog()`, stepped every physics step, `take()` feeds skill feats, `hud()` returns `slide`; inputs `clutch` (F, gamepad X) and `fine` (Z) feed the clutch kick and fine control
-   - menu.js: `createTuner(kit)` for the setup screen, `createSlideGauge` in the HUD
+   - menu.js: `createTuner(kit)` for the setup screen
 
 3. The tasks below, merged from `claude/modest-cannon-52gq4z`.
 

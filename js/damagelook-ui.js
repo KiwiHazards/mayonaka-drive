@@ -2,6 +2,8 @@
 // js/damagelook.js. Styles: damagelook.css.
 import { createDamageChart, createHealthBars } from './damagechart.js';
 import { CHOICES, choose, look } from './damagelook.js';
+import { legend } from './warnlamps.js';
+import { nameOf } from './keys.js';
 
 // a car that has had a bad night, only for the pictures
 const HURT = {
@@ -55,7 +57,20 @@ export function damageScreen({ h, panel, button, sound, say, render, id }) {
     b.update({ bars: FEW, n: FEW.length });
     return h('span', { class: 'dl-road low', 'aria-hidden': 'true' }, b.el);
   };
-  const when = CHOICES.when.find(c => c[0] === look.when);
+  const now = kind => CHOICES[kind].find(c => c[0] === look[kind]);
+  const few = (kind, label) =>
+    h(
+      'div',
+      { class: 'dl-when', role: 'group', 'aria-label': label },
+      CHOICES[kind].map(c =>
+        button(c[1], pick(kind, c), {
+          'data-k': `dl-${kind}-${c[0]}`,
+          'aria-pressed': String(look[kind] === c[0]),
+          'aria-label': `${c[1]}. ${c[3]}`,
+        }),
+      ),
+      h('p', { class: 'cm-note', text: now(kind)[3] }),
+    );
   return panel(
     'full',
     'Damage display',
@@ -68,23 +83,21 @@ export function damageScreen({ h, panel, button, sound, say, render, id }) {
         CHOICES.chart.map(c => card('chart', c, chart(c[0]))),
       ),
       h('h3', { class: 'cm-sub', text: 'Bars over other cars' }),
-      h(
-        'div',
-        { class: 'dl-when', role: 'group', 'aria-label': 'When the bars show' },
-        CHOICES.when.map(c =>
-          button(c[1], pick('when', c), {
-            'data-k': 'dl-when-' + c[0],
-            'aria-pressed': String(look.when === c[0]),
-            'aria-label': `${c[1]}. ${c[3]}`,
-          }),
-        ),
-        h('p', { class: 'cm-note', text: when[3] }),
-      ),
+      few('when', 'When the bars show'),
       h(
         'div',
         { class: 'dl-list' + (look.when === 'off' ? ' off' : '') },
         CHOICES.bar.map(c => card('bar', c, bars(c[0]))),
       ),
+      h('h3', { class: 'cm-sub' }, 'Warning lamps ', h('small', { lang: 'ja', text: '警告灯' })),
+      few('lamps', 'Warning lamps'),
+      look.lamps === 'on' ? legend(h) : null,
+      h('h3', { class: 'cm-sub' }, 'Onboard computer ', h('small', { lang: 'ja', text: '車載パソコン' })),
+      few('pc', 'When the onboard computer shows'),
+      look.pc === 'off' ? null : few('pcLook', 'Screen of the onboard computer'),
+      look.pc === 'off' || matchMedia('(hover: none)').matches
+        ? null
+        : h('p', { class: 'cm-note', text: `${nameOf('pc')} closes errors and changes the program.` }),
     ],
     null,
     { money: false },

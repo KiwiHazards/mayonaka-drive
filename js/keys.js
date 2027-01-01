@@ -33,6 +33,9 @@ export const GROUPS = [
       a('flash', 'Flash the lights', ['KeyG']),
       a('lamps', 'Lights on or off', ['KeyL']),
       a('tool', 'Use a tool, hold to change', ['KeyU']),
+      a('crew', 'Call your crew, hold to change', ['Quote']),
+      a('kit', 'Repair kit', ['Semicolon']),
+      a('pc', 'Onboard computer', ['Minus']),
       a('horn', 'Horn', ['KeyH'], 'both'),
     ],
   ],
@@ -56,6 +59,8 @@ export const GROUPS = [
       a('map', 'Full map', ['KeyJ']),
       a('mini', 'Minimap size', ['KeyK']),
       a('panel', 'Radio, camera and view panel', ['KeyO'], 'both'),
+      a('tint', 'House mode colours, hold for the light show', ['BracketLeft']),
+      a('flow', 'Flow state', ['BracketRight']),
       a('photo', 'Photo', ['KeyP'], 'both'),
       a('fps', 'FPS counter', ['KeyY'], 'both'),
       a('rain', 'Rain, casual', ['KeyR'], 'casual'),
@@ -68,7 +73,7 @@ export const GROUPS = [
 export const ACTIONS = GROUPS.flatMap(g => g[1]);
 const BY = Object.fromEntries(ACTIONS.map(x => [x.id, x]));
 /** Read as long as they are down */
-export const HELD = ['gas', 'brake', 'left', 'right', 'hand', 'nos', 'up', 'down', 'clutch', 'fine', 'tool', 'rew', 'jump'];
+export const HELD = ['gas', 'brake', 'left', 'right', 'hand', 'nos', 'up', 'down', 'clutch', 'fine', 'tool', 'rew', 'jump', 'crew'];
 
 const OK =
   /^(Key[A-Z]|Arrow(Up|Down|Left|Right)|Shift|Space|Backspace|Comma|Period|Semicolon|Quote|Bracket(Left|Right)|Backslash|Slash|Minus|Equal|Backquote|Intl(Backslash|Ro|Yen)|Delete|Insert|Home|End|Page(Up|Down)|Numpad(Add|Subtract|Multiply|Divide|Decimal|Comma|Equal))$/;
@@ -86,10 +91,6 @@ const SPARE = [...'QWERTYUIOPASDFGHJKLZXCVBNM']
   .map(c => 'Key' + c)
   .concat(
     'Slash',
-    'Semicolon',
-    'Quote',
-    'BracketLeft',
-    'BracketRight',
     'Minus',
     'Equal',
     'Insert',
@@ -100,6 +101,10 @@ const SPARE = [...'QWERTYUIOPASDFGHJKLZXCVBNM']
     'PageDown',
     'Backquote',
     'Backslash',
+    'Semicolon',
+    'Quote',
+    'BracketLeft',
+    'BracketRight',
   );
 /** An action the player never touched gives way when they had put something else on its key: it is newer than their settings.
  *  It goes to the first free key, theirs stay */

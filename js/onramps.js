@@ -1,10 +1,10 @@
 // The slip roads between the expressways and downtown in the campaign: when they are open, the way from one road to the next, the
 // change of world half way round the covered bend, the traffic on them, and what a car that hunts you needs to know to follow.
 // The line and its walls: js/ramps.js. The looks: js/districts/ramps.js. They are open in free roam only; an event finds the old walls.
-import { THREE, U, clamp, lerp } from './kit.js';
+import { U, clamp, lerp } from './kit.js';
 import { ROAD, RAMPS, RING, DOWN, WALL, streets, signal } from './net.js';
 import * as M from './ramps.js';
-import { buildEnd, carve, hollow } from './districts/ramps.js';
+import { buildEnd, carve, reachOf, hollow } from './districts/ramps.js';
 import { hull, box } from './crash.js';
 import { lonely, homeRoad } from './places.js';
 
@@ -171,10 +171,19 @@ export class Onramps {
         g = R.path.at(mouth - R.u0),
         ring = X.ringPath,
         span = [min(X.z0, X.n) - 1, max(X.z0, X.n) + (X.exit ? 8 : 1), X.exit ? 0 : 8];
+      // where any of the questions below can have a yes
+      const reach = reachOf(b).add(g.x, g.z, 30);
+      for (const p of pts) reach.add(p[0], p[1], 30);
+      if (R.end === 'h') {
+        let wide = 0;
+        for (let s = span[0] - span[2]; s <= span[1]; s += 2) wide = max(wide, M.edge(X, s, -99));
+        for (let s = span[0] - span[2] - 4; s <= span[1] + 4; s += 4) (p => reach.add(p.x, p.z, wide + 5))(ring.at(s));
+      }
       e.gap = carve(
         w.group,
         b,
         (x, y, z) => {
+          if (!reach.has(x, z)) return false;
           // the building at the mouth
           const dx = x - g.x,
             dz = z - g.z,

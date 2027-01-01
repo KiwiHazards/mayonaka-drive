@@ -2,7 +2,7 @@
 import { pick } from '../../kit.js';
 import * as K from './common.js';
 
-const { px, disc, poly, T, TC, goods, figure, Q } = K;
+const { px, disc, poly, TC, goods, figure, Q } = K;
 const SPINES = ['#8a2a20', '#b8863a', '#2e5a48', '#e0cc9a', '#3a4a70', '#6a2a3a', '#c8603a', '#d8b878', '#4a3020'];
 
 function shelves(g, r, x, y, w, rows, step = 14) {

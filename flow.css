@@ -1,0 +1,158 @@
+/* Flow state (js/flow-ui.js): a slim meter over the nitro bar, a button once it is full, and the words in the middle while it begins and ends */
+#flow {
+  position: absolute;
+  z-index: 3;
+  right: 204px;
+  bottom: 62px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  align-items: baseline;
+  width: 130px;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.15;
+  color: #d9a8ff;
+  text-align: left;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  opacity: 1;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+#flow[hidden] {
+  display: none;
+}
+#flow .fl-name {
+  flex: 1;
+  white-space: nowrap;
+}
+#flow small {
+  color: #8ff5dc;
+  font-size: 11px;
+}
+#flow kbd {
+  display: none;
+  min-width: 18px;
+  padding: 0 4px;
+  box-sizing: border-box;
+  font: inherit;
+  color: #0d0a16;
+  text-align: center;
+  background: #ff9ee8;
+}
+#flow .fl-bar {
+  flex: 0 0 100%;
+  height: 6px;
+  background: #120e1ecc;
+  box-shadow: 0 0 0 2px var(--ui-rim, #3b3150);
+}
+#flow .fl-bar i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #7a5cff, #ff5ad0 60%, #8ff5dc);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+#flow.ready {
+  color: #fff;
+  cursor: pointer;
+}
+#flow.ready .fl-bar,
+#flow.on .fl-bar {
+  box-shadow:
+    0 0 0 2px #ff9ee8,
+    0 0 12px #c04cff99;
+}
+#flow.ready kbd,
+#flow.on kbd {
+  display: inline-block;
+}
+#flow.ready small,
+#flow.on small {
+  display: none;
+}
+#flowturn {
+  position: absolute;
+  z-index: 6;
+  left: 50%;
+  top: 27%;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  padding: 6px 16px 8px;
+  box-sizing: border-box;
+  color: #f6efff;
+  font-size: 15px;
+  line-height: 1.25;
+  text-align: center;
+  background: #0d0a16b8;
+  translate: -50% 0;
+  pointer-events: none;
+}
+#flowturn[hidden],
+#flowturn b:empty {
+  display: none;
+}
+#flowturn b {
+  color: #ff9ee8;
+  font-size: 44px;
+  font-weight: normal;
+  line-height: 1;
+}
+#flowturn.word b {
+  font-size: 26px;
+}
+.photo :is(#flow, #flowturn),
+.menu :is(#flow, #flowturn),
+.bare #flow:not(.on),
+.inshop :is(#flow, #flowturn),
+.camp.panel #stage #flow {
+  display: none;
+}
+@media (hover: none) {
+  #flow {
+    right: 14px;
+    bottom: 128px;
+  }
+  #flow kbd,
+  #flow.ready kbd,
+  #flow.on kbd {
+    display: none;
+  }
+  #flow.ready,
+  #flow.on {
+    min-height: 44px;
+    padding: 7px 9px 9px;
+    align-content: center;
+    background: #171126e6;
+    box-shadow: 0 0 0 2px #ff9ee8;
+    border-radius: 6px;
+  }
+  .camp:is(.x-lamps, .x-tool) #flow {
+    bottom: 202px;
+  }
+}
+@media (hover: none) and (max-width: 560px) {
+  #flow {
+    bottom: 196px;
+  }
+  .camp:is(.x-lamps, .x-tool) #flow {
+    bottom: 270px;
+  }
+}
+@media (hover: hover) and (max-width: 560px) {
+  #flow {
+    right: 10px;
+    bottom: 130px;
+  }
+}

@@ -3,7 +3,7 @@
 // its front on the street is js/districts/mouth.js.
 import { THREE, Atlas, Chunks, V3, nightMaterial, glowMaterial, lin, rng } from '../kit.js';
 import { light, roadMaterial } from '../road.js';
-import { path, half, ground, stay, own, inCity, AT, CORE, FACE, FLOORS, HALF, IN, PLACE, R, TOP, WAY } from '../garageroad.js';
+import { path, half, ground, stay, own, inCity, AT, CORE, FACE, FLOORS, HALF, IN, PLACE, R, TOP } from '../garageroad.js';
 import { LOOK } from './grid.js';
 import { car } from './quarters/shops.js';
 import { lowCar } from '../crowd.js';
@@ -64,7 +64,7 @@ function strip(m, s0, s1, row, every = 2.6, flip = false) {
 }
 /** The same in pieces, each in the chunk it lies in */
 function along(chunks, s0, s1, set, row, every, flip) {
-  for (let a = s0; a < s1 - 0.01; ) {
+  for (let a = s0; a < s1 - 0.01;) {
     const b = Math.min(s1, (Math.floor(a / chunks.len + 1e-6) + 1) * chunks.len);
     strip(set(chunks.at(a + 0.1).at(new THREE.Matrix4()), a), a, b, row, every, flip);
     a = b;

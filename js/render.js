@@ -4,7 +4,7 @@ import * as LOD from './lod.js';
 import { order } from './pack.js';
 import { HeadShadow } from './headshadow.js';
 import { aside } from './seasons.js';
-import { HOUSE_HEAD, HOUSE_BEND, HOUSE_LIGHT, HOUSE_COLOUR, houseUniforms, echoPass } from './club-look.js';
+import { HOUSE_HEAD, HOUSE_BEND, HOUSE_LIGHT, HOUSE_COLOUR, houseUniforms, houseValues, echoPass, onRoad } from './club-look.js';
 const VS = 'varying vec2 v; void main(){ v=uv; gl_Position=vec4(position.xy,0.,1.); }';
 const pass = (fs, un) =>
   new THREE.ShaderMaterial({
@@ -188,15 +188,15 @@ export class Pipeline {
     }
     return this.house;
   }
-  /** c: {vivid, trip, soft, beat, phase, dt} as js/club-ui.js gives it each frame, null without house mode */
+  /** c: {mood, trip, soft, beat, phase, dt} as js/club-ui.js gives it each frame, null without house mode */
   rave(c) {
     const house = this.club(),
-      { uClub, uPhase, uEcho } = this.fin.uniforms,
-      bend = c.soft ? 0 : 1;
-    uClub.value.set(c.vivid, c.trip, bend, c.beat);
-    uPhase.value = c.phase;
+      { uEcho } = this.fin.uniforms,
+      bend = c.soft ? 0 : 1,
+      flow = c.mood.flow;
+    houseValues(this.fin.uniforms, c);
     uEcho.value = null;
-    if (c.trip > 0.003 && this.level < 4) {
+    if (c.mood.trip > 0.003 && this.level < 4) {
       const k = this.trail.uniforms,
         fresh = !this.echo;
       this.echo ||= [0, 1].map(() => rt(this.W / 2, this.H / 2));
@@ -209,7 +209,12 @@ export class Pipeline {
         f = Math.min(4, c.dt * 60); // the same trails at any frame rate
       k.t.value = this.main.texture;
       k.e.value = from.texture;
-      k.k.value.set((c.soft ? 0.9 : 0.935) ** f, (c.soft ? 0.992 : 0.984) ** f, bend * 0.006 * f * Math.sin(c.phase * 0.5), 0.07 * f);
+      k.k.value.set(
+        ((c.soft ? 0.9 : 0.935) + 0.025 * flow) ** f,
+        (c.soft ? 0.992 : 0.984) ** f,
+        bend * 0.006 * f * Math.sin(c.phase * 0.5),
+        0.07 * f,
+      );
       k.wide.value = this.W / this.H;
       this.blit(this.trail, to);
       this.echo.reverse();
@@ -307,7 +312,12 @@ export class Pipeline {
     this.n++;
     r.info.reset();
     cam.updateMatrixWorld(true);
+    // everything stands where it stands for this frame: worked out once, not again for every view
+    scene.updateMatrixWorld();
+    const auto = scene.matrixWorldAutoUpdate;
+    scene.matrixWorldAutoUpdate = false;
     this.heads.frame(scene, own, this.shadow, campaign);
+    onRoad(club);
     const due = full || this.n % (this.level > 3 ? 4 : 2) === 1; // the lowest levels redraw reflections less often
     if (due || this.level < 2) {
       for (const m of roads) m.uniforms.uRefOn.value = 0;
@@ -334,6 +344,7 @@ export class Pipeline {
     if (campaign && this.lod) this.thin(cam, this.H, this.lod);
     r.render(scene, cam);
     LOD.give();
+    scene.matrixWorldAutoUpdate = auto;
     this.calls = r.info.render.calls;
     this.tris = r.info.render.triangles;
     const { pre, dn, up, fin, dl, ul } = this;

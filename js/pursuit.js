@@ -40,7 +40,7 @@ import { TUN } from './road.js';
 import * as slip from './onramps.js';
 import { contact as cityContact, clearView } from './city.js';
 
-const { sin, cos, abs, min, max, hypot, sqrt, sign, atan2, PI } = Math,
+const { sin, cos, abs, min, max, hypot, sqrt, atan2, PI } = Math,
   G = 9.81,
   Q = PI / 2,
   LOCK = 1 / 5, // tightest circle
@@ -291,7 +291,6 @@ export class Chaser extends Body {
     const o = this.order,
       way = o.t?.road && o.mode !== 'hold' && this.camp.ramps.way(this, o.t, (this.via ||= {})), // over a slip road
       T = way || (o.t?.road ? o.t : null),
-      S = this.camp.E.S,
       R = ROAD[this.road],
       face = this.face,
       ld = clamp(abs(this.u) * 0.75, 7, 40),
@@ -575,12 +574,13 @@ export class Chaser extends Body {
       this.hit.by = by;
     }
     if (v > 3) this.camp.police.wire.tell('knock', this, v, by); // js/chase.js: only heard while a chase is on
-    const mine = by === 'player' || (this.quarry && by === 'ram');
+    const mine = by === 'player' || (this.quarry && by === 'ram'),
+      more = 1 + ((mine || slam > 0) && this.camp.perk ? this.camp.perk('ram') : 0); // js/perks.js
     if (by === 'fall') crush(this.harm);
     else
       strike(
         this.harm,
-        max(slam * this.tough, force(v, mine ? 'player' : by, this.tough * ((mine && this.quarry) || 1))),
+        max(slam * this.tough, force(v, mine ? 'player' : by, this.tough * ((mine && this.quarry) || 1))) * more,
         f,
         r,
         mine || slam > 0,

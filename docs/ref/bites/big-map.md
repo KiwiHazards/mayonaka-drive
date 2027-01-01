@@ -1,0 +1,57 @@
+# Things that bite: big map, slip roads and places
+
+- What the city has standing in a slip road's covered bend is taken out only while the player is in there (`hollow`, `dig`). It skips instanced meshes and whatever is added to a world later: run `tools/page/barriers.js WHERE=ramps` after building near one.
+- After any change to a ring district's geometry run `tools/page.mjs OUT page/train.js PART=check`. If it fails run `PART=plan`
+  and paste the plan into js/districts/tracks.js. A few metres in Shinjuku are laid by hand (`HAND` in the test).
+- The roof meet hides downtown's street layer (`world[3].low`) while it is open, for draw calls. Something new that must be seen from the roof cannot go in that group.
+- Above downtown, ask `farOf(di)` or `ROAD[id].far` for width and walls: `WALL`, 7.6 and lanes at 5.4 are the city's.
+- Something that sends a car through a tunnel by itself asks `remote(exits(road, dir)[1])` first (jobs.js `through`).
+- A piece of a far place must `yield` often: one step is the shortest a frame of building can be. Drawing signs counts too.
+- `w.reach` says how far along a far road stands; js/worlds.js builds with `LATE` (30 ms a frame) while the car is beyond it.
+- From the slip road onto the Wangan `route` goes on 60 m past the join before it doubles back (the stop with `round` in js/net.js): a turn at the tip of the slip road left a break of 25 m in the line.
+- Events of a far place stand before the cars' own events (`only`), which must be last in `EVENTS` (tools/car.mjs).
+- The slip road's covered bend has a radius of 90 m: an automatic driver takes it at 27 m/s or less, and the tunnel home at 40.
+- The Tempesta is 2.04 m wide: in the narrow gaps of the Wangan's toll gate (2.70 m) it has 0.33 m a side. A fourth
+  island, or a wider car, needs that sum done again.
+- The Tempesta's event starts at `w1`, behind the toll gate, and runs to Daikoku (`dist` 10420): `wangan2` starts at `w2`.
+- js/gps.js `outside(id)` says whether a road lies out on the big map: a far place's slip roads carry no `far` of their own, and one that is missed makes the full map open far too wide. After a new place run `tools/gps.mjs` (alone, it measures time).
+- js/worlds.js sets `visible = true` on every top object of a part once it is on the card. Something that must start hidden goes inside a group whose own children are switched: the blocks across Daikoku's lanes stood there in free roam until they were put inside the lane's group.
+- Daikoku's exit lane stays open road in an event up to the blocks at its tip (s 13009): the Wangan is 15.5 m wide on the left there, not 11.05. A test that asks `far.half` calls a car in it "outside": ask `edgeAt(laneAt(s), s)`.
+- `daikoku-on` joins the far side of the Wangan and counts backwards (`X.fr`, `flip`): code that walks `RAMPS` for a road's left side must leave those out or count with `X.fr.s` and `X.fr.lat`.
+- `island: true` on a far road: one way, nobody coming the other way, no way in or out but slip roads. `quiet: true`: js/fartraffic.js puts nobody on it.
+- The pier's lands and the Wangan's are both up at once (`holds` in js/places.js): the only way out leads through the Wangan.
+- `later: true` in js/places.js puts a place's road behind all the older ones: stored ghosts know a road by its number.
+- `home` in js/places.js is a second joint, a way back only: nobody can drive into the valley from Shinjuku.
+- On the valley's road whoever comes from the Chuo drives towards lower `s`: the own lane is `lat` +2.1 then.
+- `SHARE.tama` in js/mix.js: a new long model must not get on this road without a drive through its bends and tunnels.
+- `camp.hideouts.set(false)` runs before `camp.ramps.open(false)` and `set(true)` after `open(true)`: both thin the same meshes and must give them back in that order.
+- `path.hold` keeps the outside cameras behind the screen with the car. It is set on the path the camera uses (`w.own || w.path` of `E.worlds()[di]`), which in Shinjuku is not `camp.path`.
+- On the coast the sea is on the left going out: the own lane is `lat` -2.1 to higher `s`. The ground beside the road is made of rows across it: ask `groundAt(s, lat)`, on the island `island(x, z)`.
+- `shonan` must stay behind `kurokami` in js/places.js (`di` 11, `later: true`): nothing here asks for its number in a list, but stored ghosts know a road by it.
+- js/worlds.js makes every top object of a part visible: what is switched (the blocks at the ends) goes inside a group.
+- A route for a call must not be shorter by turning round: from the ring's tunnels the city is a short cut. Every start and goal here was tried for that; a new one should be too.
+- `camp.far` is the far road under the wheels, a side road too; `farOf(S.di)` is the place's own. `camp.mainS` is the place along the place's own road. What builds, lights or draws by distance asks `mainS`.
+- `kurokami-way` must stay behind every place's road in `ROADS`. A stored ghost never lies on it.
+- `single: [from, to]` in a far road's record: one lane, however wide. Without it a lay-by of 2.6 m counts as a second lane, and buses pull into it and squeeze back into whoever draws level.
+- `later: 2` in js/places.js puts a place's roads behind the `later: true` ones and behind js/turnoff.js's: `shibuya`, `shibuya-out`, `shibuya-in` are the last three. The next place goes behind them.
+- On Shinjuku only s 2030 to 2190 had room for an exit: 30 m from every zone gate, cat and hiding place. Something new there clashes with it.
+- The map has little room left. Shibuya lies in the pocket between the Chuo and the valley's tunnel (`put` in js/places.js, `map` in its `LINK`). tools/net.mjs wants no kink over 0.08 a metre and tunnels 80 m from other roads, tools/ramps.mjs at most 16 m of map for 4 m of slip road: that is why 450 m of it are under cover.
+- Shinjuku's end now has two places ahead, Shibuya and the valley. js/worlds.js lets them take turns, one step of work a frame.
+- tools/net.mjs throws random points: now and then one lands at `wangan-in` s 216 (2.56 m, limit 2.5) and the run fails (one of about ten did). That slip road is as it was before this part.
+- `WAYS` in js/places.js lists every side road: `way` and `also` of a place. A place may have one of each. Code that asks for `p.way` alone misses the second.
+- `camp.mainS` is the place on the main road while the car is on a side road; the coast's train and the mountain's flakes ask it.
+- The train may be held: `train.guard` (js/coasttrain.js) is the metres to where it must wait. In an event it keeps its timetable, and the bars follow the train.
+- The coast's rows of ground beside the road end in the sea behind the hills. Between s 4595 and 5025 they end on land, because the tunnel comes out under there.
+- `ctx.crown` for `buildTunnels` (js/road.js): colours of what lies on the tunnel's mouth. Without it everything is as before.
+- `done` of a far place may be a generator (js/districts/far.js). Anything heavy in it must `yield`.
+- Under `?dev` only one district of the ring stands at the start, and the others are built when somebody first goes there: 4 to 5 s for Shinjuku. The game builds all of them behind the loading screen. A page test that measures time enters 0, 1 and 2 first and then calls `startCampaign`.
+- `Path.pos` of a downtown street asks `path.ground` beyond 12 m to the side: there the ground is another street's too.
+- A new hill must keep 20 m level at each crossing, 300 m at the tunnels and level road under the railway: `tools/downhills.mjs` says so.
+- `hide` in js/districts/grid.js looks wider to the side from up on the hill: after raising one run `tools/hide.mjs`.
+- The roads `asakusa`, `asakusa-in-c`, `asakusa-in-h` are the last three. The next place goes behind them.
+- `X.out` marks a slip road that leaves the end of a street downtown for another place (`p.street`). It is one road in RAMPS with both ends, and has no `far`: code that looks for far slip roads by `far` alone misses it.
+- `asakusa2` stands or falls with `skill` 0.82: at 0.84 a Momo driven a little slower loses it, at 0.8 it wins by 40 to 70 m. After a change to handling run `page/asakusa.js PART=events ONLY=asakusa2` at SPEED 18, 18.7 and 20.
+- `road.tonight(now)` of a far place, if there is one, is what the name card says instead of the name.
+- `page/soak.js` now and then says `bad` with a few dozen frames: the car was in the lane of the exit to Shibuya (Shinjuku s 2030 to 2190), where the road is wider than its limit of 8.2 m. Not a broken value.
+- `camp.fuel.set(true)` runs before the slip roads and hiding places open and `set(false)` after they shut: all three thin the same meshes.
+- A place of the big map is built a part at a time; `dress` in js/worlds.js puts its station up as soon as the ground round it stands.

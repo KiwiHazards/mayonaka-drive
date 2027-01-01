@@ -5,7 +5,7 @@ import { Atlas, rng, pick } from '../kit.js';
 import * as K from './quarters/common.js';
 
 const { px, disc, poly, T, TC, bands, goods, figure } = K;
-const { PI, sin, cos, sqrt, round, max, min, floor } = Math;
+const { PI, sin, cos, sqrt, max, min, floor } = Math;
 const INK = '#140c18',
   CLOTH = ['#28407c', '#e8e4dc', '#b83848', '#38707c', '#e0b048', '#7c4878', '#4c6c48', '#30344c', '#d87848'];
 

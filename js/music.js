@@ -14,6 +14,10 @@ const Music = (() => {
     m7b5: [3, 6, 10, 12],
     '7b9': [4, 10, 13, 19],
     m7: [3, 7, 10, 12],
+    // plain ones, for the sunrise
+    m: [3, 7, 12, 14],
+    add9: [4, 7, 12, 14],
+    sus: [5, 7, 10, 12],
   };
   const PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
   const midi = s => {
@@ -771,10 +775,11 @@ const Music = (() => {
       return a;
     };
     Object.assign(I, {
-      slap(t, m, len, v, pop) {
+      slap(t, m, len, v, pop, to) {
         const f = hz(m),
           end = t + len + 0.12,
-          a = G(0, X.bass),
+          out = to ? H[to] : X.bass,
+          a = G(0, out),
           lp = F('lowpass', 500, pop ? 5 : 3.5, a);
         lp.frequency.setValueAtTime(pop ? 4200 : 2600 * v + 300, t);
         lp.frequency.setTargetAtTime(pop ? 900 : 380, t, pop ? 0.05 : 0.06);
@@ -785,7 +790,7 @@ const Music = (() => {
         osc('sawtooth', f, t, end, G(0.42, lp));
         osc('square', f * 2, t, end, G(0.1, lp));
         osc('sine', f, t, end, G(pop ? 0.3 : 0.9, a));
-        hit(t, 0.022, 'bandpass', pop ? 3200 : 1700, 1.2, v * (pop ? 0.4 : 0.25), X.bass);
+        hit(t, 0.022, 'bandpass', pop ? 3200 : 1700, 1.2, v * (pop ? 0.4 : 0.25), out);
       },
       upright(t, m, len, v) {
         const f = hz(m),
@@ -924,10 +929,25 @@ const Music = (() => {
       pad: room(0.12, 0.3, 0),
       lead: room(0.42, 0.3, 0.1),
       acid: room(0.3, 0.1, -0.06),
+      arp: room(0.26, 0.24, 0.22),
     };
     H.chord.connect(chorusIn);
     H.lead.connect(echo);
     H.acid.connect(echo);
+    H.arp.connect(echo);
+    // the disco loop: whole chords behind one filter, which `filt` opens and shuts
+    H.loop = F('lowpass', 700, 5, room(0.3, 0.14, -0.05));
+    // the long echo of the dub station, from side to side. It comes back at a little over half, darker each time, so it always dies
+    H.dub = G(0.3, pump);
+    const dubL = ac.createDelay(1),
+      dubR = ac.createDelay(1),
+      thin = F('highpass', 280, 0, F('lowpass', 1900, 0, dubL));
+    H.dub.connect(thin);
+    dubL.connect(G(0.6, P(-0.6, pump)));
+    dubL.connect(dubR);
+    dubR.connect(G(0.6, P(0.6, pump)));
+    dubR.connect(G(0.56, thin));
+    dubL.delayTime.value = dubR.delayTime.value = 0.39;
     Object.assign(I, {
       four(t, v) {
         const a = G(0, H.kick),
@@ -970,10 +990,10 @@ const Music = (() => {
         osc('square', f * 3, t, end, G(0.3, k));
       },
       /** A chord through a filter that shuts: organ and strings in one. bright: how far it opens */
-      stab(t, m, len, v, bright = 1) {
+      stab(t, m, len, v, bright = 1, to = 'chord') {
         const f = hz(m),
           end = t + len + 0.25,
-          a = G(0, H.chord),
+          a = G(0, H[to]),
           lp = F('lowpass', 600, 2.4, a);
         lp.frequency.setValueAtTime(700 + 3200 * bright, t);
         lp.frequency.setTargetAtTime(500 + 500 * bright, t + 0.01, 0.07);
@@ -1052,6 +1072,124 @@ const Music = (() => {
         a.gain.setValueAtTime(0, t);
         a.gain.linearRampToValueAtTime(v * (loud ? 1 : 0.7), t + 0.004);
         a.gain.setTargetAtTime(0, t + len, 0.015);
+      },
+      /** Nothing but depth. from: the note it slides from */
+      sub(t, m, len, v, from) {
+        const f = hz(m),
+          end = t + len + 0.14,
+          a = G(0, H.bass);
+        a.gain.setValueAtTime(0, t);
+        a.gain.linearRampToValueAtTime(v, t + 0.01);
+        a.gain.setTargetAtTime(v * 0.75, t + 0.04, 0.2);
+        a.gain.setTargetAtTime(0, t + len, 0.03);
+        // the two on top are what a phone can play of it
+        for (const [type, k, g] of [
+          ['sine', 1, 1],
+          ['sine', 2, 0.3],
+          ['triangle', 3, 0.12],
+        ]) {
+          const o = osc(type, f * k, t, end, G(g, a));
+          if (from) {
+            o.frequency.setValueAtTime(hz(from) * k, t);
+            o.frequency.exponentialRampToValueAtTime(f * k, t + 0.07);
+          }
+        }
+      },
+      /** Somebody singing one syllable, cut off a record. vowel: 0 ah, 1 oh, 2 eh */
+      vox(t, m, len, v, vowel = m % 3) {
+        const f = hz(m),
+          end = t + len + 0.16,
+          a = G(0, H.lead),
+          throat = G(1);
+        a.gain.setValueAtTime(0, t);
+        a.gain.linearRampToValueAtTime(v * 1.5, t + 0.018);
+        a.gain.setTargetAtTime(v * 1.1, t + 0.05, 0.12);
+        a.gain.setTargetAtTime(0, t + len, 0.03);
+        [
+          [730, 1090, 2450],
+          [480, 860, 2400],
+          [540, 1800, 2500],
+        ][vowel].forEach((x, i) => throat.connect(F('bandpass', x, [4, 7, 9][i], G([1, 0.75, 0.4][i], a))));
+        for (const d of [-6, 7]) {
+          const o = osc('sawtooth', f, t, end, throat, d);
+          o.detune.setValueAtTime(d - 90, t);
+          o.detune.linearRampToValueAtTime(d, t + 0.05);
+        }
+        hit(t, 0.03, 'bandpass', 3800, 1, v * 0.12, H.lead);
+      },
+      /** Four saws a little apart: the one on the roof */
+      saw(t, m, len, v) {
+        const f = hz(m),
+          end = t + len + 0.3,
+          a = G(0, H.lead),
+          lp = F('lowpass', 2600, 1, a);
+        lp.frequency.setValueAtTime(2200, t);
+        lp.frequency.linearRampToValueAtTime(6200, t + 0.03);
+        lp.frequency.setTargetAtTime(3200, t + 0.05, 0.25);
+        a.gain.setValueAtTime(0, t);
+        a.gain.linearRampToValueAtTime(v * 0.4, t + 0.01);
+        a.gain.setTargetAtTime(v * 0.3, t + 0.04, 0.2);
+        a.gain.setTargetAtTime(0, t + len, 0.06);
+        for (const d of [-15, -5, 6, 14]) osc('sawtooth', f, t, end, lp, d);
+      },
+      /** A row of violins in octaves, late on every note as they are */
+      strings(t, m, len, v) {
+        const end = t + len + 0.4,
+          a = G(0, H.lead),
+          lp = F('lowpass', 3400, 0.5, a),
+          vib = G(0);
+        a.gain.setValueAtTime(0, t);
+        a.gain.linearRampToValueAtTime(v * 0.75, t + 0.07);
+        a.gain.setTargetAtTime(0, t + len, 0.08);
+        osc('sine', 5.6, t, end, vib);
+        vib.gain.setValueAtTime(0, t);
+        vib.gain.linearRampToValueAtTime(12, t + 0.35);
+        for (const [x, g, d] of [
+          [m, 0.5, -8],
+          [m, 0.5, 8],
+          [m + 12, 0.35, 3],
+        ])
+          vib.connect(osc('sawtooth', hz(x), t, end, G(g, lp), d).detune);
+      },
+      /** Two fingers in the mouth, across a whole warehouse */
+      whistle(t, m, len, v) {
+        const f = hz(m),
+          end = t + len + 0.15,
+          a = G(0, H.lead),
+          o = osc('sine', f, t, end, a),
+          vib = G(0, o.detune);
+        o.frequency.setValueAtTime(f * 0.88, t);
+        o.frequency.exponentialRampToValueAtTime(f, t + 0.05);
+        osc('sine', 6.2, t, end, vib);
+        vib.gain.setValueAtTime(0, t + 0.1);
+        vib.gain.linearRampToValueAtTime(22, t + 0.3);
+        a.gain.setValueAtTime(0, t);
+        a.gain.linearRampToValueAtTime(v * 0.6, t + 0.02);
+        a.gain.setTargetAtTime(0, t + len, 0.03);
+        osc('triangle', f * 2, t, end, G(0.08, a));
+        hit(t, Math.min(0.3, len), 'bandpass', Math.min(9000, f * 2), 3, v * 0.1, H.lead);
+      },
+      /** Tape, rain on a roof, or steam from a valve: it depends how long and how loud */
+      hiss(t, len, v) {
+        const s = own(ac.createBufferSource()),
+          g = G(0, H.perc),
+          f = F('highpass', 5200, 0.4, g);
+        s.buffer = noise;
+        s.loop = true;
+        s.connect(f);
+        g.gain.setValueAtTime(0, t);
+        g.gain.linearRampToValueAtTime(v, t + len * 0.25);
+        g.gain.linearRampToValueAtTime(0, t + len);
+        s.start(t, Math.random());
+        s.stop(t + len + 0.02);
+      },
+      /** The filter of the disco loop on its way to f Hz */
+      filt(t, f) {
+        H.loop.frequency.setTargetAtTime(f, t, 0.06);
+      },
+      /** How long the dub echo is, seconds: it goes with the tempo */
+      space(t, sec) {
+        if (Math.abs(dubL.delayTime.value - sec) > 1e-4) for (const d of [dubL, dubR]) d.delayTime.setValueAtTime(sec, t);
       },
       /** Up towards the moment the kick comes back */
       rise(t, len, v) {
@@ -1156,6 +1294,7 @@ const Music = (() => {
     tick: 1,
     block: 2,
     rise: 2,
+    hiss: 2,
   };
   function part(b, name) {
     if (!b.parts) return b.I;
@@ -1283,6 +1422,9 @@ const Music = (() => {
     '7b9': [0, 1, 4, 5, 7, 8, 10],
     '7s9': [0, 3, 4, 6, 7, 8, 10],
     m7b5: [0, 1, 3, 5, 6, 8, 10],
+    m: [0, 2, 3, 5, 7, 8, 10],
+    add9: [0, 2, 4, 5, 7, 9, 11],
+    sus: [0, 2, 5, 7, 9, 10],
   };
   const third = (c, m) => {
     let k = 0;
@@ -1417,8 +1559,9 @@ const Music = (() => {
     }
   }
 
-  // House: what each section has. k kick, c clap, h hats, b bass, s chords, p pad, m the tune, x more of everything
-  const HOUSE = { I: 'kh', A: 'kchbs', B: 'kchbspm', D: 'pm', P: 'kchbspmx' };
+  // House: what each section has. k kick, c clap, h hats, b bass, s chords, p pad, m the tune, x more of everything.
+  // L is stripped down to the floor, C a second tune over other chords
+  const HOUSE = { I: 'kh', A: 'kchbs', B: 'kchbspm', C: 'kchbspm', L: 'khb', D: 'pm', P: 'kchbspmx' };
   const FLOOR = {
     // bass: step, chord degree as in GROOVE, length. chords: x = hit, o = soft
     deep: {
@@ -1452,8 +1595,63 @@ const Music = (() => {
       ],
       chords: '...x..x.........',
     },
+    // a fourth number in the bass: it slides there from an octave off. chop: notes of the chord, sung
+    garage: {
+      bass: [
+        [0, 'r', 2.2],
+        [3, 'r', 0.6],
+        [6, '5', 0.9],
+        [7, 'o', 1.6, 1],
+        [10, 'r', 1.6],
+        [13, '7', 0.7],
+        [14, 'a', 1.4],
+      ],
+      chords: 'x..o..x....x..o.',
+      chop: '..1...3...2.0...',
+      hats: 'x.ox.xo.xox..xox',
+    },
+    // gtr: x rings, o is damped. wave: bars the filter takes to open and shut
+    disco: {
+      bass: [
+        [0, 'r', 1.3],
+        [2, 'o', 0.7],
+        [3, 'r', 0.7],
+        [6, 'o', 0.8],
+        [7, 'r', 0.8],
+        [8, 'r', 1.3],
+        [10, 'o', 0.7],
+        [11, '5', 0.7],
+        [14, '7', 0.8],
+        [15, 'a', 0.7],
+      ],
+      chords: 'x..x..x...x..x..',
+      gtr: 'oox.oox.oox.ooxo',
+      wave: 8,
+    },
+    dub: {
+      bass: [
+        [0, 'r', 4.5],
+        [7, 'r', 1.5],
+        [10, '5', 3],
+      ],
+      chords: '...x..........x.',
+      rim: '..........x.....',
+    },
+    // arp: notes of the chord from below, 4 and up an octave higher
+    trance: {
+      bass: [
+        [2, 'r', 1.7],
+        [6, 'r', 1.7],
+        [10, 'r', 1.7],
+        [14, 'r', 1.7],
+      ],
+      chords: 'x..x..x..x..x.x.',
+      arp: '0241024135420241',
+    },
   };
+  const floorOf = tr => (tr._floor ||= { ...FLOOR[tr.feel], ...tr.floor });
   function playHouse(b, tr, n, t) {
+    if (STYLE[tr.feel]) return STYLE[tr.feel](b, tr, n, t, houseAt(tr, n));
     const D = part(b, 'drums'),
       Bs = part(b, 'bass'), // the kick is in here: it stays when you drive slowly
       K = part(b, 'keys'),
@@ -1471,7 +1669,7 @@ const Music = (() => {
       next = s < 8 ? cs[bi][1] : tr.S[bi === 7 ? tr.form[(si + 1) % tr.form.length] : name].c[(bi + 1) % 8][0],
       has = k => HOUSE[name].includes(k),
       peak = has('x'),
-      floor = FLOOR[tr.feel],
+      floor = floorOf(tr),
       hum = () => 0.94 + Math.random() * 0.12,
       build = name === 'D' && bi >= 6, // the last two bars of the break
       r = pcIn(c.root, 31),
@@ -1487,7 +1685,8 @@ const Music = (() => {
     if (has('h')) {
       if (s % 4 === 2) D.tick(t, 0.5 * hum(), true);
       else if (name !== 'I' || bi > 3) D.tick(t, (s % 2 ? 0.16 : 0.24) * hum());
-      if (name !== 'I' && 'x..x....x..x.x..'[s] === 'x') D.block(t, tr.feel === 'acid' ? 540 : s % 8 === 3 ? 620 : 830, 0.13 * hum());
+      if (name !== 'I' && (floor.block || 'x..x....x..x.x..')[s] === 'x')
+        D.block(t, tr.feel === 'acid' ? 540 : s % 8 === 3 ? 620 : 830, 0.13 * hum());
     }
     if (peak && s % 4 === 2) D.ride(t, 0.3);
     // the snare runs up to where the kick comes back
@@ -1532,8 +1731,200 @@ const Music = (() => {
       voice(c, 58).forEach(m => K.piano(t, m, 1.5 * S, (0.24 + 0.04 * bi) * hum()));
     if (!b.parts?.soloing)
       for (const e of (sec.m && sec.m[bi]) || [])
-        if (e.s === s) part(b, 'tune')[tr.lead](t, e.m, e.l * S * 0.92, (tr.lead === 'sax' ? 0.6 : 0.8) * hum());
+        if (e.s === s) part(b, 'tune')[tr.lead](t, e.m, e.l * S * 0.92, (LOUD[tr.lead] || 0.8) * hum());
+    if (tr.steam && bi % 4 === 3 && s === 8) Cl.hiss(t, 8 * S, 0.3);
   }
+
+  // The four other floors. The same sections, each played its own way
+  const LOUD = { sax: 0.6, horn: 0.48, vibes: 0.52, keys: 0.6 }; // these leads come from the other stations, and are louder there
+  /** Where step n of a house tune is */
+  function houseAt(tr, n) {
+    const s = n % 16,
+      bar = (n / 16) | 0,
+      bi = bar % 8,
+      si = ((bar / 8) | 0) % tr.form.length,
+      name = tr.form[si],
+      sec = tr.S[name],
+      c = sec.c[bi][s < 8 ? 0 : 1],
+      next = s < 8 ? sec.c[bi][1] : tr.S[bi === 7 ? tr.form[(si + 1) % tr.form.length] : name].c[(bi + 1) % 8][0];
+    return { S: 60 / tr.bpm / 4, s, bar, bi, name, sec, c, next, has: k => HOUSE[name].includes(k), floor: floorOf(tr) };
+  }
+  /** Semitones over the chord's root of a bass degree; 'a' leads to the next chord */
+  const degree = (c, next, deg, lo) => {
+    const r = pcIn(c.root, lo),
+      nx = pcIn(next.root, lo);
+    if (deg === 'a') return nx + (nx > r ? -1 : 1);
+    return r + { r: 0, o: 12, 5: c.q === 'm7b5' ? 6 : 7, 7: c.q === 'maj9' || c.q === 'add9' ? 7 : 10 }[deg];
+  };
+  const hum = () => 0.94 + Math.random() * 0.12;
+  /** The tune of a section. tr.calm: who plays it in the break */
+  function sing(b, tr, { S, s, bi, name, sec }, t, k = 1) {
+    if (b.parts?.soloing || !sec.m) return;
+    const who = (name === 'D' && tr.calm) || tr.lead;
+    for (const e of sec.m[bi]) if (e.s === s) part(b, 'tune')[who](t, e.m, e.l * S * 0.92, (LOUD[who] || 0.8) * k * hum());
+  }
+  const STYLE = {
+    /** A kick that skips, hats that shuffle, a sub that slides, and somebody's voice in pieces */
+    garage(b, tr, n, t, o) {
+      const { S, s, bi, name, c, next, has, floor } = o,
+        D = part(b, 'drums'),
+        Bs = part(b, 'bass'),
+        K = part(b, 'keys'),
+        peak = has('x'),
+        build = name === 'D' && bi >= 6;
+      if (s % 2) t += tr.swing * S;
+      if (bi === 0 && s === 0 && !'ID'.includes(name)) D.crash(t, peak ? 0.24 : 0.14);
+      if (has('k')) {
+        if (s === 0 || (s === 10 && bi !== 7)) Bs.four(t, s ? 0.86 : 1);
+        if ((bi % 4 === 1 && s === 7) || (bi === 7 && (s === 9 || s === 15))) Bs.four(t, 0.5);
+        if (s === 4 || s === 12) {
+          if (name !== 'I') D.clap(t, 0.42 * hum());
+          D.rim(t, 0.6 * hum());
+        }
+        if ((s === 7 && bi % 2) || s === 15) D.rim(t, 0.2 * hum());
+      }
+      if (has('h')) {
+        const h = floor.hats[s];
+        if (s === 6 || (s === 14 && bi % 2)) D.tick(t, 0.4 * hum(), true);
+        else if (h !== '.') D.tick(t, (h === 'x' ? 0.34 : 0.17) * hum());
+        if (name !== 'I' && (s === 3 || s === 11 || (peak && s === 8))) D.block(t, s === 11 ? 700 : 930, 0.1 * hum());
+      }
+      if (build && s % (bi === 6 ? 4 : 2) === 0) D.rim(t, 0.2 + (bi - 6) * 0.25 + s * 0.015);
+      if (build && bi === 6 && s === 0) D.rise(t, 32 * S, 0.24);
+      if (has('b') || (name === 'I' && bi > 3))
+        for (const [at, deg, l, slide] of floor.bass)
+          if (at === s) {
+            const m = degree(c, next, deg, 29);
+            Bs.sub(t, m, l * S, 0.95 * hum(), slide ? m - 12 : 0);
+          }
+      const h = { x: 1, o: 0.55 }[floor.chords[s]];
+      if (has('s') && h)
+        voice(c, 58).forEach(m => {
+          K.stab(t, m, 0.55 * S, 0.44 * h * hum(), peak ? 0.9 : 0.45);
+          if (peak) K.piano(t, m, 0.8 * S, 0.26 * h);
+        });
+      const chop = floor.chop[s];
+      if (chop !== '.' && ((name === 'A' && bi > 3) || (peak && bi % 2) || name === 'L'))
+        part(b, 'guitar').vox(t, voice(c, 64)[chop], 0.7 * S, 0.6 * hum(), bi % 3);
+      if (has('p') && s === 0)
+        voice(c, 60).forEach(m => (name === 'D' ? K : part(b, 'colour')).air(t, m, 15 * S, name === 'D' ? 0.6 : 0.3));
+      sing(b, tr, o, t);
+    },
+    /** One loop, a filter in front of it, and a bass that never sits down */
+    disco(b, tr, n, t, o) {
+      const { S, s, bar, bi, name, c, next, has, floor } = o,
+        D = part(b, 'drums'),
+        Bs = part(b, 'bass'),
+        K = part(b, 'keys'),
+        peak = has('x'),
+        brk = name === 'D',
+        at = bi * 16 + s,
+        x = brk
+          ? 0.12 + 0.88 * (at / 128) ** 1.6
+          : name === 'I'
+            ? 0.05 + 0.3 * (at / 128)
+            : 0.5 - 0.42 * Math.cos(((((bar % floor.wave) + s / 16) / floor.wave) * 2 + (floor.wave > 8 ? 0 : 0.5)) * Math.PI);
+      if (s % 2) t += tr.swing * S;
+      if (s % 2 === 0) K.filt(t, 260 * 24 ** (peak ? 0.72 + 0.28 * x : x));
+      if (bi === 0 && s === 0 && !'ID'.includes(name)) D.crash(t, peak ? 0.3 : 0.18);
+      if (has('k')) {
+        if (s % 4 === 0 && !(bi === 7 && s === 12)) Bs.four(t, s ? 0.94 : 1);
+        if (name !== 'I' && (s === 4 || s === 12)) D.clap(t, 0.5 * hum());
+        if (bi === 7 && s > 11 && name !== 'I') D.clap(t, 0.16 + (s - 12) * 0.08);
+      }
+      if (has('h')) {
+        if (s % 4 === 2) D.tick(t, 0.56 * hum(), true);
+        else if (name !== 'I' || bi > 3) D.tick(t, (s % 2 ? 0.14 : 0.26) * hum());
+        if (peak && s % 4 === 2) D.ride(t, 0.24);
+      }
+      if (brk && bi === 7 && s % 2 === 0) D.clap(t, 0.1 + s * 0.02);
+      if (brk && bi === 6 && s === 0) D.rise(t, 32 * S, 0.26);
+      if (has('b'))
+        for (const [st, deg, l] of floor.bass)
+          if (st === s) Bs.slap(t, degree(c, next, deg, 28), l * S, (deg === 'o' ? 0.62 : 0.8) * hum(), deg === 'o', 'bass');
+      const h = { x: 1, o: 0.6 }[floor.chords[s]];
+      if (h && name !== 'L') voice(c, 57).forEach(m => K.stab(t, m, 1.6 * S, 0.75 * h * hum(), 1, 'loop'));
+      const g = has('s') && floor.gtr[s];
+      if (g && g !== '.')
+        voice(c, 64)
+          .slice(1)
+          .forEach((m, i) =>
+            part(b, 'guitar').gtr(t + i * 0.005, m, g === 'x' ? 0.13 : 0.03, (g === 'x' ? 0.42 : 0.24) * (peak ? 1.15 : 1) * hum()),
+          );
+      if (has('p') && s === 0) voice(c, brk ? 59 : 64).forEach(m => (brk ? K : part(b, 'colour')).air(t, m, 15 * S, brk ? 0.55 : 0.3));
+      sing(b, tr, o, t, brk ? 1.3 : 1);
+    },
+    /** A soft kick, a chord thrown into a long echo, and room */
+    dub(b, tr, n, t, o) {
+      const { S, s, bar, bi, name, c, next, has, floor } = o,
+        D = part(b, 'drums'),
+        Bs = part(b, 'bass'),
+        K = part(b, 'keys'),
+        Cl = part(b, 'colour'),
+        peak = has('x'),
+        open = 0.5 - 0.5 * Math.cos((((bar % 16) + s / 16) / 16) * 2 * Math.PI); // sixteen bars there and back
+      if (s % 2) t += tr.swing * S;
+      if (s === 0) {
+        K.space(t, 3 * S);
+        Cl.hiss(t, 16 * S, 0.045);
+      }
+      if (has('k') && s % 4 === 0) Bs.four(t, (s ? 0.7 : 0.76) * hum());
+      if (has('h')) {
+        if (s % 4 === 2) D.tick(t, (peak ? 0.36 : 0.24) * hum(), true);
+        else if (s % 2 || peak) D.tick(t, 0.07 * hum());
+        if (name !== 'I' && floor.rim[s] === 'x') D.rim(t, 0.24 * hum());
+        if (has('c') && s === 12) D.clap(t, 0.16 * hum());
+      }
+      if (has('b') || (name === 'I' && bi > 3))
+        for (const [at, deg, l, slide] of floor.bass)
+          if (at === s) {
+            const m = degree(c, next, deg, 29);
+            Bs.sub(t, m, l * S, 1.05 * hum(), slide ? m + 12 : 0);
+          }
+      // the chord is there from the first bar to the last: it is the tune as much as the tune is
+      const h = { x: 1, o: 0.55 }[floor.chords[s]];
+      if (h && (name !== 'L' || bi % 2 === 0))
+        voice(c, 56).forEach(m => K.stab(t, m, 0.8 * S, 0.62 * h * hum(), 0.12 + 0.5 * open + (name === 'D' ? 0.25 : 0), 'dub'));
+      if (has('p') && s === 0) voice(c, 55).forEach(m => (name === 'D' ? K : Cl).air(t, m, 15 * S, name === 'D' ? 0.55 : 0.34));
+      sing(b, tr, o, t, 0.9);
+    },
+    /** Half a bar of bass between the kicks, a chord that runs, and a long wait for the sun */
+    trance(b, tr, n, t, o) {
+      const { S, s, bi, name, c, next, has, floor } = o,
+        D = part(b, 'drums'),
+        Bs = part(b, 'bass'),
+        K = part(b, 'keys'),
+        Cl = part(b, 'colour'),
+        peak = has('x'),
+        brk = name === 'D',
+        x = (bi * 16 + s) / 128;
+      if (s % 2) t += tr.swing * S;
+      if (bi === 0 && s === 0 && !'ID'.includes(name)) D.crash(t, peak ? 0.36 : 0.2);
+      if (has('k') && s % 4 === 0 && !(bi === 7 && s === 12)) Bs.four(t, 1);
+      if (has('c') && (s === 4 || s === 12)) D.clap(t, 0.42 * hum());
+      if (has('h')) {
+        if (s % 4 === 2) D.tick(t, 0.5 * hum(), true);
+        else if (name !== 'I' || bi > 3) D.tick(t, (s % 2 ? 0.14 : 0.2) * hum());
+        if (peak && s % 4 === 2) D.ride(t, 0.28);
+      }
+      // four bars of it, twice as fast every two
+      if (brk && bi > 3 && s % (bi < 6 ? 4 : bi < 7 ? 2 : 1) === 0) D.clap(t, 0.05 + 0.34 * ((x - 0.5) * 2) ** 1.5);
+      if (brk && bi === 4 && s === 0) D.rise(t, 64 * S, 0.34);
+      if (has('b') || (name === 'I' && bi > 3))
+        for (const [at, deg, l] of floor.bass) if (at === s) Bs.slap(t, degree(c, next, deg, 29), l * S, 0.78 * hum(), false, 'bass');
+      const a = floor.arp[s];
+      if (a !== '.' && name !== 'L' && (name !== 'I' || bi > 1)) {
+        const v = voice(c, 62),
+          m = v[a % v.length] + (a >= v.length ? 12 : 0);
+        K.stab(t, m, 0.6 * S, 0.75 * hum(), brk ? 0.1 + x : name === 'I' ? 0.15 * x : peak ? 1 : 0.2 + 0.35 * x, 'arp');
+      }
+      if (floor.chords[s] === 'x' && (peak || name === 'C' || (brk && bi > 3)))
+        voice(c, 60).forEach(m => K.stab(t, m, 0.9 * S, (brk ? 0.3 * x : 0.34) * hum(), peak ? 0.9 : 0.5));
+      if ((has('p') || name === 'A') && s === 0)
+        for (const m of voice(c, 55)) (brk ? K : Cl).air(t, m, 15.5 * S, brk ? 0.7 : name === 'A' ? 0.34 : 0.5);
+      sing(b, tr, o, t);
+    },
+  };
 
   // Race and menu tunes: 8-bar sections, fills at each section end
   function play2(b, tr, n, t) {
@@ -2533,6 +2924,10 @@ const Music = (() => {
         air(t + 0.17, 0.09, 'bandpass', 2700, 1500, 2, 0.05 * a, 0.01);
         air(t + 0.23, 0.12, 'bandpass', 2200, 1100, 2, 0.03 * a, 0.01);
         break;
+      case 'flutter': // a big turbo with nowhere to go when the gas is let go: quick chops, falling away
+        for (let i = 0; i < 7; i++)
+          air(t + i * 0.052, 0.045, 'bandpass', 3300 - i * 240, 1500 - i * 110, 1.8, (0.17 - i * 0.019) * a, 0.005);
+        break;
       case 'backfire':
         [0, 0.07 + Math.random() * 0.04, 0.17].forEach((d, i) => {
           air(t + d, 0.07, 'lowpass', 2600, 300, 0.8, (0.32 - i * 0.08) * a, 0.002);
@@ -2642,6 +3037,16 @@ const Music = (() => {
         [0, 2, 4, 6].forEach((d, i) => tune([[pent(d + Math.min(5, v)), 0.34 - i * 0.03]], 'triangle', 0.075, 0.22, 5200, t + i * 0.035));
         thud(t, 120, 48, 0.2, 0.1);
         break;
+      case 'level': // a new driver level (js/skills-ui.js): up through the chord, and the top note rings on
+        [0, 2, 4, 5, 7].forEach((d, i) => tune([[pent(d), i > 3 ? 1.1 : 0.3]], 'triangle', 0.085, 0.24, 6000, t + i * 0.085));
+        tune([[pent(9), 1.3]], 'sine', 0.045, 0.4, 7000, t + 0.36);
+        thud(t, 110, 42, 0.3, 0.12);
+        break;
+      case 'learn': // a neon tube catches: two dull flickers, then its note
+        thud(t, 220, 160, 0.03, 0.05);
+        thud(t + 0.09, 220, 160, 0.03, 0.05);
+        [0, 4, 7].forEach((d, i) => tune([[pent(d), 0.5]], 'triangle', 0.07, 0.3, 5200, t + 0.2 + i * 0.045));
+        break;
       case 'dropped': // and it is gone: three notes down
         tune(
           [
@@ -2709,6 +3114,35 @@ const Music = (() => {
         tune([[pent(0, 60), 0.5]], 'triangle', 0.14 * a, 0.2);
         tune([[pent(2, 60), 0.5]], 'triangle', 0.09 * a, 0.2);
         air(t, 0.12, 'highpass', 5000, 8000, 0.7, 0.07 * a);
+        break;
+      case 'pcerror': // the onboard computer (js/laptop.js): a small speaker, two notes at once
+        for (const [n, l] of [
+          [76, 0.6],
+          [69, 0.5],
+          [57, 0.35],
+        ])
+          tune([[n, 0.34]], 'triangle', 0.16 * l * a, 0.13, 3200);
+        air(t, 0.02, 'bandpass', 2600, 1900, 3, 0.1 * a, 0.001);
+        break;
+      case 'pcfault': // the same speaker, something is nearly gone
+        tune(
+          [
+            [81, 0.11],
+            [null, 0.05],
+            [81, 0.11],
+            [null, 0.05],
+            [74, 0.26],
+          ],
+          'square',
+          0.055 * a,
+          0.08,
+          2400,
+        );
+        break;
+      case 'pcboot': // a disk turning up, its head, one beep
+        air(t, 0.9, 'bandpass', 380, 1500, 5, 0.05 * a, 0.4);
+        for (const d of [0.95, 1.05, 1.1, 1.3, 1.36, 1.42]) thud(t + d, 420, 260, 0.02, 0.05 * a);
+        tune([[88, 0.09]], 'square', 0.03 * a, 0.05, 3000, t + 1.6);
         break;
       case 'flash': // a switch on the dashboard
         air(t, 0.018, 'bandpass', 3400, 2600, 2, 0.2 * a, 0.001);
@@ -3249,8 +3683,9 @@ const Music = (() => {
       }
     }
   }
-  P.horn = () => b && b.once(horn)();
-  function horn() {
+  P.horn = own => b && b.once(horn)(own);
+  function horn(own) {
+    if (own?.notes) return tooter(own);
     const t = b.ac.currentTime,
       g = b.G(0, b.master);
     g.gain.setValueAtTime(0, t);
@@ -3264,6 +3699,26 @@ const Music = (() => {
       o.connect(b.F('lowpass', 1800, 0.5, g));
       o.start(t);
       o.stop(t + 0.4);
+    });
+  }
+  /** The horn of a car you know well (js/mastery.js): its own notes, all at once or one after another */
+  function tooter({ notes, step = 0 }) {
+    const n = notes.length,
+      long = step ? 0.12 : 0.4;
+    notes.forEach((f, i) => {
+      const t = b.ac.currentTime + i * step,
+        end = t + (step && i === n - 1 ? 0.34 : long),
+        g = b.G(0, b.master),
+        o = b.own(b.ac.createOscillator());
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(step ? 0.075 : 0.13 / (n + 0.5), t + 0.015);
+      g.gain.setValueAtTime(step ? 0.075 : 0.13 / (n + 0.5), end - 0.05);
+      g.gain.linearRampToValueAtTime(0, end);
+      o.type = 'square';
+      o.frequency.value = f;
+      o.connect(b.F('lowpass', 2300, 0.6, g));
+      o.start(t);
+      o.stop(end + 0.03);
     });
   }
   return {

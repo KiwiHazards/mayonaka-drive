@@ -18,7 +18,7 @@ document.head.append(
   Object.assign(document.createElement('style'), { textContent: '*{transition:none!important}body.probe *{pointer-events:auto!important}' }),
 );
 await document.fonts.ready;
-for (const f of ['Chakra Petch', 'Dela Gothic One', 'DotGothic16']) await document.fonts.load(`16px "${f}"`, 'Aあ');
+for (const f of ['Chakra Petch', 'Dela Gothic One', 'DotGothic16', 'Zen Kaku Gothic New']) await document.fonts.load(`16px "${f}"`, 'Aあ');
 
 // ---------------------------------------------------------------- the detector
 const name = e => {
@@ -369,8 +369,7 @@ if ('PART' === 'hud') {
       } catch {}
       // nothing of one situation stays for the next
       $('now').classList.remove('on');
-      document.body.classList.remove('t-slide');
-      for (const e of document.querySelectorAll('#policeradio, .hud-slide, #chasecard')) e.hidden = true;
+      for (const e of document.querySelectorAll('#policeradio, #chasecard')) e.hidden = true;
       const map = document.querySelector('.hud-map');
       if (map) map.dataset.size = 'near';
     };
@@ -426,6 +425,33 @@ if ('PART' === 'hud') {
   // tyres and brakes of real handling (js/real-ui.js), under the chart of your own car
   const tyres = { word: 'Traction control', level: 3, t: [90, 90, 150, 60], w: [0, 0, 0.5, 0], busy: [true, false, false, false], d: [500, 300], limit: 390 };
   await scene('damage-tyres', () => show({ goal, ...skill, ...nitro, ...police('chase'), damage, tyres }));
+  // every warning lamp and the repair kit with its longest word (js/warnlamps.js), beside all of that
+  const wreck = { ...hurt.harm, ...Object.fromEntries(['rl', 'rr', 'gearbox', 'brakes', 'damper', 'shaft', 'tank', 'wires', 'cooler', 'steering'].map(p => [p, 0.9])), fire: 0.5 },
+    warn = { harm: wreck, part: 'damper', left: 2, k: 0 };
+  await scene('damage-lamps', () => (show({ goal, ...skill, ...nitro, ...police('chase', 'Road block 400 m', 'Narrow gap right, spikes left'), damage, warn }), pops()));
+  await scene('damage-lamps-tyres', () => show({ goal, ...skill, ...nitro, ...police('chase'), damage, tyres, warn: { ...warn, k: 0.5 } }));
+  await scene('damage-lamps-alone', () => show({ ...skill, ...nitro, warn }));
+  await scene('damage-lamps-race', () => {
+    C.start('race2');
+    C.mode = 'run';
+    C.count = 0;
+    show({ ...skill, ...nitro, damage, tyres, warn });
+  });
+  // the onboard computer (js/laptop.js) open beside all of it
+  C.roam();
+  const pc = D.menu().laptop,
+    fault = () => {
+      for (let i = 0; i < 10; i++) pc.tick(0.1, C, true, false);
+      C.harm.fl = 0.6;
+      C.harm.front = 0.4;
+      C.harm.hit++;
+      pc.tick(0.05, C, true, false);
+    };
+  await scene('damage-laptop', () => (fault(), show({ goal, ...skill, ...nitro, ...police('chase', 'Road block 400 m', 'Narrow gap right, spikes left'), damage, tyres, warn }), pops()));
+  await scene('damage-laptop-alone', () => (fault(), show({ ...skill, ...nitro, warn: { ...warn, harm: C.harm, part: 'fl' } })));
+  C.harm.fl = C.harm.front = 0;
+  pc.tick(0.05, C, false, false);
+  C.roam();
   // the tank and the pump at a petrol station (js/fuel-ui.js), with the longest words
   const pump = { level: 0.42, low: true, empty: false, fill: { brand: 'アカツキ石油', name: 'Akatsuki', kind: ['ハイオク', 'High octane'], litres: 72.4, yen: 12480, colour: '#ff4a2a' }, wait: null, line: { jp: 'ありがとうございました！', en: 'Mind the wet corners tonight.' } };
   await scene('fuel', () => show({ goal, ...skill, ...nitro, ...police('chase'), damage, tyres, fuel: { ...pump, fill: null, line: null } }));
@@ -444,17 +470,7 @@ if ('PART' === 'hud') {
   const fight = { gap: -240, name: 'Ryuji Kanzaki', won: null };
   await scene('battle', () => show({ ...nitro, battle: fight }));
   await scene('battle-over', () => (show({ ...nitro, battle: { ...fight, won: true, cash: 1250000, fans: 4500, line: 'That is the first time anybody has seen the back of me from there. Good.' } }), pops()));
-  // the slide gauge and Gen
-  await scene('slide', () => {
-    document.body.classList.add('t-slide');
-    for (let i = 0; i < 40; i++) step(1 / 60, { up: true, left: true, hand: true });
-    show({ ...skill, ...nitro });
-    document.querySelector('.hud-slide').hidden = false;
-  });
-  await scene('slide-prompt', () => (show({ goal, ...nitro, prompt: { key: 'Enter', text: 'Night Owl Tuning, Shimbashi' } }), (document.querySelector('.hud-slide').hidden = false)), () => {
-    document.querySelector('.hud-slide').hidden = true;
-    document.body.classList.remove('t-slide');
-  });
+  // Gen
   await scene('gen', () => {
     show({ ...skill, ...nitro, ride: { min: 12, line: 'You brake with the wheel still turned. I will soften the front and see what you do about it.' } });
   }, () => (document.querySelector('.hud-gen').hidden = true));

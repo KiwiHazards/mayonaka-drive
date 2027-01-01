@@ -60,6 +60,11 @@ export const PAINTS = [
   { name: 'First light', jp: '東雲', hex: '#e8785a', lit: '#f5a184' },
   { name: 'Daybreak', jp: '暁', hex: '#4a1030', lit: '#8a2450' },
   { name: 'Getaway', jp: '逃げ足', hex: '#e2600f', lit: '#f58a2e' }, // a prize: PAINT in wanted.js, for wanted level 5
+  // prizes of your rise: PRIZE_PAINTS in rise.js
+  { name: 'Old silver', jp: '燻し銀', hex: '#6f6a64', lit: '#a79f92' },
+  { name: 'Edo purple', jp: '江戸紫', hex: '#5b2f8f', lit: '#8a55c8' },
+  { name: 'Morning glow', jp: '朝焼け', hex: '#c4384f', lit: '#f0785f' },
+  { name: 'Old gold', jp: '金茶', hex: '#a8651c', lit: '#d8973a' },
 ];
 export const WHEELS = [
   { name: 'Stock', jp: '純正' },
@@ -82,7 +87,6 @@ export const GLOWS = [
 
 // ---------- shells ----------
 const HI = [[1, 1, 1], 0, 0.85, 7],
-  LOW = [[0.2, 0.19, 0.215], 0, 0.7, 7],
   BLACK = [[0.012, 0.011, 0.014], 0, 0.6, 0],
   SMOKE = [[0.012, 0.003, 0.005], 0, 0.95, 0],
   CHR = [[0.42, 0.43, 0.47], 0, 0.95, 14],
@@ -1538,7 +1542,7 @@ const DETAIL = {
     }
   },
   suisei(k, S, c, at, coarse) {
-    const { m, uF, uR, uz } = k,
+    const { m, uR, uz } = k,
       sF = s => S.uF(s),
       sR = s => S.uR(s);
     both(sx => {
@@ -1917,7 +1921,6 @@ function deckLip(m, S, eR, { h = 0.05, d = 0.16, w = 0.92 }) {
 /** wing 0 stock (only the raiden has one), 1 ducktail lip, 2 tall wing. Null when there is nothing to fit */
 function wingMesh(id, i) {
   const S = shellOf(id),
-    g = S.g,
     m = new Mesher(),
     eR = edge(S, false),
     hatch = !!recordOf(id)?.wing?.hatch,

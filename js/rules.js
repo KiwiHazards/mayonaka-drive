@@ -285,7 +285,8 @@ export function cleanRules(d) {
 }
 
 /** Whether an event allows rewinds (js/rewind.js asks too; there the road must allow it as well) */
-export const rewindFits = ev => ['race', 'time', 'drift', 'tofu', 'train'].includes(ev.type) && !ev.slip && !ev.mail && !ev.drag;
+export const rewindFits = ev =>
+  ['race', 'time', 'drift', 'tofu', 'train'].includes(ev.type) && !ev.slip && !ev.mail && !ev.rise && !ev.drag;
 /** Whether a race has rivals whose speed the rule changes. Pink slips never: a car is at stake, and it must not get cheaper */
 export const paced = ev => (ev.type === 'race' || ev.type === 'duel') && !(ev.slip || ev.drag || ev.lead || ev.racers);
 /** The finer rules about damage mean something only where damage counts in full */
@@ -446,6 +447,8 @@ export class Rules {
     if (c.mode === 'grid' || c.mode === 'run' || c.mode === 'done') return 'Locked until this event is over';
     if (c.police.busy) return 'Locked while the police are after you';
     if (c.taxi?.riding) return 'Locked until your passenger is out';
+    if (c.gig?.on) return 'Locked until your house night is over';
+    if (c.flow?.on) return 'Locked while you are in flow state';
     if (c.jump?.on || c.tdrive?.on || c.school?.on) return 'Locked while you are in a borrowed car';
     if (c.career.state.cup) return 'Locked until your cup is over. You can give it up on the Night cups screen';
     return '';

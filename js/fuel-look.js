@@ -8,7 +8,7 @@ import * as K from './districts/quarters/common.js';
 import { car } from './districts/quarters/shops.js';
 import { CHAINS, DEEP, ISLAND, ROOF, kerb, lift } from './fuel.js';
 
-const { PI, sin, cos, abs, max, min, round, floor } = Math,
+const { PI, sin, cos, max, min, round, floor } = Math,
   { px, disc, poly, T, TC, bands } = K;
 const FACE = 10.5; // how far in the fronts of the office and the workshop stand
 export const BACK = 15.4; // where the land ends

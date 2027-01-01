@@ -182,7 +182,7 @@ const BODY = {
   },
   CAMP = {
     pos: ['gone', 'left', 'score'],
-    num: 'time t0 wreckT spill goT gonePrev lastG wrong leftT draft place wet nosT scr hitCar dT sT wT fT dA u0 d0 l0 y0'.split(' '),
+    num: 'limped time t0 wreckT spill goT gonePrev lastG wrong leftT draft place wet nosT scr hitCar dT sT wT fT dA u0 d0 l0 y0'.split(' '),
     bool: ['go0', 'padGo'],
   },
   SCENE = { pos: ['t', 'clock'], num: ['rain', 'tun', 'pitch', 'roll', 'load', 'flash'] },
@@ -335,6 +335,7 @@ function skill(r, camp) {
   r.num(k, 'near'); // near misses in this chain, for tonight's list
   r.num(k, 'night');
   r.num(k, 'seen'); // which moves it has had
+  r.num(k, 'spared'); // a knock forgiven
   const n = r.value(k.names.length);
   for (let i = 0; i < 4; i++) {
     let w = -1;
@@ -352,6 +353,9 @@ function skill(r, camp) {
 function counters(r, camp) {
   camp.nightly?.keep(r);
   camp.dares?.keep(r);
+  camp.rise?.keep(r); // skills, crews and the rest
+  camp.gig?.keep(r); // the floor of a house night
+  camp.flow?.keep(r); // how full flow state is
   camp.taxi?.keep(r); // what a passenger is measuring
   camp.fuel?.keep(r); // what is in the tank
   camp.legend?.keep(r); // the engine being followed
@@ -556,6 +560,7 @@ export class Rewind {
       if (c.ramps.on) return 'Not on a slip road';
       if (ROAD[c.road]?.far) return 'Not on this road yet'; // a road of the big map: its traffic is not on the tape
       if (c.battle.on || c.battle.shut) return 'Not in a battle';
+      if (c.rise?.parts.crew.out) return 'Not while one of your crew is out';
       return E.lesson?.() || c.meet.on || c.finds.busy || c.door.busy ? '' : null;
     }
     if (c.mode !== 'run') return '';

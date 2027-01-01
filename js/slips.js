@@ -32,7 +32,7 @@ export function theirsFor(career, rivalId) {
 }
 /** The story event that only this car can enter, or null. Events of earlier chapters and this one with no medal yet, waiting on fans included; street races gate nothing and are left out */
 export function onlyCarFor(career, carId) {
-  const chapter = career.chapter(),
+  const chapter = career.storyChapter(),
     fits = (id, e) => !e.cls || rank(id, {}) <= CLASSES.indexOf(e.cls); // on factory parts, which can always go back on
   return (
     EVENTS.find(
@@ -44,7 +44,7 @@ export function onlyCarFor(career, carId) {
         !e.hot &&
         !e.only &&
         e.chapter <= chapter &&
-        !career.state.done[e.id] &&
+        !career.now(e.id) &&
         fits(carId, e) &&
         !owned(career).some(id => id !== carId && fits(id, e)),
     ) || null

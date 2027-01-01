@@ -8,7 +8,7 @@ import { clamp } from './kit.js';
 import { DOWN, WALL, SWAP, crossAt } from './net.js';
 import { EVENTS } from './career.js';
 import { duelRoad } from './passdrive.js';
-import { whole, health, force, strike, cool, SLAM, STOUT, BOSS } from './harm.js';
+import { whole, force, strike, cool, SLAM, STOUT, BOSS } from './harm.js';
 
 export const PUSH = 2, // seconds a push counts
   OUT = 3.5, // seconds a rival is out
@@ -306,6 +306,7 @@ export class Takedown {
       pay = fans(chapter);
     this.n++;
     if (who >= 0 && !c.job?.patrol) c.tale?.takedown(c.rivals[who].r.id);
+    c.career.tell?.('takedown', { who: who >= 0 ? c.rivals[who].r.id : null });
     const bonus = this.n === 3 ? THREE : 0;
     c.career.state.fans += pay + bonus;
     c.rewind.bank(0, pay + bonus); // a rewind takes them back
