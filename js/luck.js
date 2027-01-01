@@ -8,8 +8,8 @@ import { dayNo, isDay } from './nightly.js';
 
 /** The two paints found nowhere else (js/fleet.js PAINTS) */
 export const PAINTS = [
-  { id: 15, name: 'Fukubiki vermilion', jp: '福引朱' },
-  { id: 16, name: 'Lantern gold', jp: '提灯金' },
+  { id: 19, name: 'Fukubiki vermilion', jp: '福引朱' },
+  { id: 20, name: 'Lantern gold', jp: '提灯金' },
 ];
 /** Money for one share, by chapter */
 export const BASE = [40000, 80000, 150000, 250000, 400000];

@@ -60,6 +60,11 @@ export const PAINTS = [
   { name: 'First light', jp: '東雲', hex: '#e8785a', lit: '#f5a184' },
   { name: 'Daybreak', jp: '暁', hex: '#4a1030', lit: '#8a2450' },
   { name: 'Getaway', jp: '逃げ足', hex: '#e2600f', lit: '#f58a2e' }, // a prize: PAINT in wanted.js, for wanted level 5
+  // prizes of your rise: PRIZE_PAINTS in rise.js
+  { name: 'Old silver', jp: '燻し銀', hex: '#6f6a64', lit: '#a79f92' },
+  { name: 'Edo purple', jp: '江戸紫', hex: '#5b2f8f', lit: '#8a55c8' },
+  { name: 'Morning glow', jp: '朝焼け', hex: '#c4384f', lit: '#f0785f' },
+  { name: 'Old gold', jp: '金茶', hex: '#a8651c', lit: '#d8973a' },
   { name: 'Fukubiki vermilion', jp: '福引朱', hex: '#d42a12', lit: '#ff5a2a' }, // prizes of Fukubiki Hall: PAINTS in luck.js
   { name: 'Lantern gold', jp: '提灯金', hex: '#c88a12', lit: '#ffc640' },
 ];

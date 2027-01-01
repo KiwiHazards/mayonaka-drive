@@ -2,6 +2,8 @@
 // the sure token, the free ticket once a night and a clock put back (exits with 1)
 import * as L from '../js/luck.js';
 import { tokens } from '../js/proto.js';
+import { Career } from '../js/career.js';
+import * as again from '../js/again.js';
 
 let bad = 0;
 const ok = (name, good, more = '') => {
@@ -106,7 +108,25 @@ for (const [id, list] of [
 
 {
   for (const raw of [null, 5, 'x', []]) ok('broken: ' + JSON.stringify(raw), L.cleanLuck(raw) === null);
-  const c = L.cleanLuck({ used: -3, got: 'z', base: -1e99, caps: ['cars0', 'cars0', 'nope'], paint: [15, 3], sets: {}, night: '2027-13-40' });
-  ok('broken fields are dropped', JSON.stringify(c) === '{"caps":["cars0"],"paint":[15]}', JSON.stringify(c));
+  const c = L.cleanLuck({ used: -3, got: 'z', base: -1e99, caps: ['cars0', 'cars0', 'nope'], paint: [19, 3], sets: {}, night: '2027-13-40' });
+  ok('broken fields are dropped', JSON.stringify(c) === '{"caps":["cars0"],"paint":[19]}', JSON.stringify(c));
+}
+{
+  // another night (js/again.js): the hall's book stays, and a medal won a second time gives no second ticket
+  const c = new Career(),
+    st = c.state;
+  c.pickStarter('tsubame');
+  st.done.final = { medal: 'gold', best: 100 };
+  st.done.duel1 = { medal: 'gold', best: 50 };
+  st.luck = { used: 2, night: '2027-01-01', dry: 7, caps: ['cars0'], got: 3 };
+  const before = [L.tickets(st), JSON.stringify(st.luck)];
+  again.begin(st);
+  ok('another night keeps the book', L.tickets(st) === before[0] && JSON.stringify(st.luck) === before[1], before[0]);
+  c.finish('duel1', { place: 1, time: 40, won: true });
+  ok('a medal won again gives no second ticket', L.tickets(st) <= before[0] + (L.clubLevel(st.fans) - 0) && st.done.duel1.medal === 'gold', L.tickets(st));
+  ok('and no second free one the same night', !L.visit(st, '2027-01-01'));
+  const back = new Career();
+  back.replace(JSON.parse(JSON.stringify(st)));
+  ok('a reload in another night keeps it', L.tickets(back.state) === L.tickets(st) && L.dry(back.state) === 7 && L.owned(back.state).length === 1);
 }
 process.exit(bad ? 1 : 0);

@@ -194,9 +194,17 @@ function roadPicture(r, color, key, dim) {
         g.fillStyle = sky[y / H > 0.3 + ((x * 7 + y * 3) % 8) / 20 ? 1 : 0];
         g.fillRect(x, y, 1, 1);
       }
-    if (r.kind === 'street') {
+    if (r.kind === 'street' || r.kind === 'town') {
       g.fillStyle = '#3a2450';
       for (let y = 3; y < H; y += 7) for (let x = 3; x < W; x += 8) g.fillRect(x, y, 6, 5);
+    }
+    if (r.kind === 'coast') {
+      g.fillStyle = '#1e5a78';
+      for (let y = H - 16; y < H; y += 4) for (let x = (y * 3) % 7; x < W; x += 9) g.fillRect(x, y, 4, 1);
+    }
+    if (r.kind === 'snow') {
+      g.fillStyle = '#dfe8f4';
+      for (let i = 0; i < 34; i++) g.fillRect((i * 29) % W, (i * 13) % H, 1, 1);
     }
     const trace = (pts, size, c) => {
       g.fillStyle = c;
@@ -248,6 +256,8 @@ const SHAPE = {
   touge: [8, 8, 8, 8, 9, 9, 10, 10, 10, 9, 8, 6, 3, 2, 2, 3, 5, 7, 7],
   wangan: [13, 13, 12, 12, 11, 9, 7, 5, 3, 2, 2, 2, 2, 2, 2, 3, 5, 8, 8],
   moonrise: [9, 10, 11, 12, 12, 12, 12, 11, 10, 9, 7, 4, 2, 2, 3, 4, 6, 8, 8],
+  oldtown: [6, 8, 10, 11, 12, 12, 12, 12, 11, 10, 8, 5, 3, 2, 2, 3, 5, 7, 7], // round, as a paper lantern
+  snowsea: [12, 12, 12, 11, 9, 8, 7, 7, 8, 8, 6, 4, 2, 2, 2, 3, 6, 9, 9],
 };
 /** A cup in pixels, or its shadow while it has not been won */
 export function trophy(id, won = true) {
@@ -745,11 +755,11 @@ export function shelf(state, { x = 3.3, y = 2.14, z = 0 } = {}) {
   if (!won.length) return null;
   const m = new Mesher(),
     g = new Mesher(),
-    W = 1.7;
+    W = Math.max(1.7, won.length * 0.32 + 0.1);
   m.move(x, y, z);
   g.move(x, y, z);
   m.set('#7a4a2c', 0.05, 0.5).box(0, 0, 0.16, W, 0.045, 0.32);
-  for (const s of [-1, 1]) m.set('#3c3a48', 0.04, 0.7).bar([s * 0.75, -0.24, 0.02], [s * 0.75, 0, 0.26], 0.03);
+  for (const s of [-1, 1]) m.set('#3c3a48', 0.04, 0.7).bar([s * (W / 2 - 0.1), -0.24, 0.02], [s * (W / 2 - 0.1), 0, 0.26], 0.03);
   // a small lamp strip under a board above, to light them
   m.set('#3c2a24', 0.04, 0.4).box(0, 0.62, 0.08, W, 0.04, 0.16);
   m.set('#ffe2b0', 2.2).box(0, 0.6, 0.12, W - 0.2, 0.015, 0.03);

@@ -1,0 +1,826 @@
+/* Take over Tokyo: js/turf-ui.js. --c is the colour of whoever holds the area in question, --x how much of it */
+.cm .cm-panel.tf-panel,
+.cm .cm-panel.tf-face {
+  background:
+    radial-gradient(90% 70% at 30% 20%, #2a1644 0%, transparent 70%), radial-gradient(80% 60% at 80% 100%, #0d2a44 0%, transparent 70%),
+    #0b0714;
+}
+.cm .tf-panel > .cm-body {
+  padding: 0 12px;
+  overflow: hidden;
+}
+.tf-wrap {
+  flex: 1 1 0 !important;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 400px);
+  gap: 14px;
+}
+.cm svg.tf-crest {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* the map */
+.tf-map {
+  position: relative;
+  align-self: center;
+  justify-self: center;
+  width: min(100%, calc((100cqh - 190px) * 1.389));
+  aspect-ratio: 1000 / 720;
+}
+.cm svg.tf-neon {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.tf-neon path {
+  fill: none;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.tf-sea path {
+  stroke: #3f7fae;
+  stroke-width: 2.4;
+  opacity: 0.55;
+}
+.tf-neon .tf-ring {
+  stroke: #ffb35c;
+  stroke-width: 3;
+  stroke-dasharray: 2 12;
+  opacity: 0.5;
+}
+.tf-neon .tf-fill,
+.tf-scene > svg .tf-fill {
+  fill: var(--c);
+}
+.tf-area .tf-fill {
+  fill-opacity: calc(0.1 + var(--x) * 0.3);
+}
+.tf-area .tf-tube,
+.tf-scene .tf-tube {
+  stroke: var(--c);
+  stroke-width: 9;
+  opacity: 0.42;
+  filter: blur(4px);
+}
+.tf-area .tf-core,
+.tf-scene .tf-core {
+  stroke: color-mix(in srgb, var(--c) 72%, #fff);
+  stroke-width: 3;
+}
+.tf-area .tf-sight {
+  stroke: color-mix(in srgb, var(--c) 80%, #fff);
+  stroke-width: 2;
+  opacity: 0.55;
+}
+.tf-area.is-shut .tf-fill {
+  fill-opacity: 0.13;
+}
+.tf-area.is-shut .tf-tube {
+  opacity: 0;
+}
+.tf-area.is-shut .tf-core {
+  stroke: color-mix(in srgb, var(--c) 62%, #2a2038);
+  stroke-width: 2;
+}
+.tf-area.is-shut .tf-sight {
+  opacity: 0.34;
+}
+.tf-area.is-mine .tf-fill {
+  fill-opacity: calc(0.2 + var(--x) * 0.34);
+}
+.tf-area.is-mine .tf-tube {
+  stroke-width: 13;
+  opacity: 0.7;
+}
+.tf-area.is-mine .tf-core {
+  stroke-width: 4;
+}
+.tf-area.on .tf-core {
+  stroke: #fff;
+  stroke-width: 5.5;
+}
+.tf-area.on .tf-tube {
+  stroke-width: 18;
+  opacity: 0.85;
+}
+.tf-area .tf-threat {
+  stroke: var(--c);
+  stroke-width: 5;
+  stroke-dasharray: 18 14;
+  animation: tf-march 1.6s linear infinite;
+}
+.tf-neon .tf-was,
+.tf-scene .tf-was {
+  fill: var(--c);
+  stroke: none;
+  animation: tf-fade 1.6s 0.5s ease-in both;
+}
+@keyframes tf-march {
+  to {
+    stroke-dashoffset: -64;
+  }
+}
+@keyframes tf-fade {
+  to {
+    opacity: 0;
+  }
+}
+
+/* what stands on it: a crest in a ring, two names */
+.cm[data-look='city'] .tf-spot,
+.cm .tf-spot {
+  position: absolute;
+  translate: -50% -50%;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 0;
+  width: max-content;
+  min-width: 0;
+  min-height: 0;
+  padding: 3px 5px;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  color: var(--c);
+  line-height: 1.05;
+  text-align: center;
+}
+.tf-seal {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  padding: 13px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #0b0714 55%, #0b071499);
+  color: var(--c);
+  filter: drop-shadow(0 0 7px color-mix(in srgb, var(--c) 75%, transparent));
+}
+.cm svg.tf-dial {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.tf-dial circle {
+  fill: none;
+  stroke: color-mix(in srgb, var(--c) 25%, #0b0714);
+  stroke-width: 3.6;
+}
+.tf-dial .tf-left {
+  stroke: var(--c);
+}
+.tf-spot b {
+  margin-top: 2px;
+  font-size: 15px;
+  color: #fff4e2;
+  text-shadow:
+    0 0 3px #0b0714,
+    0 0 9px #0b0714,
+    0 0 9px var(--c);
+}
+.cm[data-look='city'] .tf-spot small {
+  font-size: 12px;
+  font-family: 'DotGothic16', monospace;
+  color: var(--c);
+  text-shadow: 0 0 5px #0b0714;
+}
+.tf-spot.is-shut .tf-seal,
+.tf-spot.is-shut b,
+.tf-spot.is-shut small {
+  opacity: 0.74;
+}
+.cm .tf-spot:is(:hover, :focus-visible, .on) .tf-seal {
+  scale: 1.14;
+  filter: drop-shadow(0 0 13px var(--c)) brightness(1.15);
+  opacity: 1;
+}
+.cm[data-look='city'] .tf-spot:is(:focus, :focus-visible) {
+  outline: none;
+  box-shadow: none;
+}
+.cm .tf-spot:focus-visible .tf-seal {
+  outline: 3px solid #fff4e2;
+  outline-offset: 2px;
+}
+.tf-call {
+  position: absolute;
+  top: -5px;
+  left: calc(50% + 17px);
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #ff3d6e;
+  color: #fff;
+  font:
+    700 17px 'Chakra Petch',
+    sans-serif;
+  box-shadow: 0 0 14px #ff3d6e;
+  animation: tf-ask 1.3s ease-in-out infinite alternate;
+}
+@keyframes tf-ask {
+  to {
+    scale: 1.22;
+  }
+}
+.tf-count {
+  position: absolute;
+  left: 0.5%;
+  top: 0;
+  margin: 0;
+  line-height: 1;
+  color: #d9cfe6;
+  pointer-events: none;
+}
+.tf-count b {
+  font:
+    38px 'Dela Gothic One',
+    sans-serif;
+  color: #fff4e2;
+  text-shadow: 0 0 18px #ff5a86;
+}
+.tf-count small {
+  display: block;
+  margin-top: 4px;
+  letter-spacing: 0.2em;
+  color: #ff9ab8;
+}
+
+/* the card beside it */
+.tf-card {
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  align-self: center;
+  max-height: 100%;
+  padding: 14px;
+  color: #efe6f4;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c) 13%, #120b1d), #0d0817);
+  border: 2px solid var(--c);
+  box-shadow:
+    0 0 24px color-mix(in srgb, var(--c) 35%, transparent),
+    inset 0 0 30px color-mix(in srgb, var(--c) 12%, transparent);
+}
+.tf-card > * {
+  flex: none;
+  margin: 0;
+}
+.tf-card header {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.tf-big {
+  flex: none;
+  width: 66px;
+  height: 66px;
+  color: var(--c);
+  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--c) 80%, transparent));
+}
+.tf-card h3 {
+  margin: 0;
+  font:
+    23px/1.1 'Dela Gothic One',
+    'DotGothic16',
+    sans-serif;
+  color: #fff4e2;
+}
+.tf-card :is(h3, header p) small {
+  margin-left: 8px;
+  font-family: 'DotGothic16', monospace;
+  color: var(--c);
+}
+.tf-card header p {
+  margin: 3px 0 0;
+  color: var(--c);
+}
+.cm .tf-quote {
+  padding: 1px 0 1px 11px;
+  border-left: 3px solid var(--c);
+  font-size: 15px;
+  line-height: 1.35;
+  color: #fff4e2;
+}
+.tf-hot {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.tf-hot i {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  color: var(--c);
+}
+.tf-meter > span {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 14px;
+}
+.tf-meter b {
+  font:
+    19px 'DotGothic16',
+    monospace;
+  color: var(--c);
+}
+.tf-tubes {
+  display: grid;
+  grid-template-columns: repeat(20, 1fr);
+  gap: 3px;
+  height: 15px;
+}
+.tf-tubes u {
+  background: #ffffff14;
+  transform: skewX(-14deg);
+}
+.tf-tubes u.lit {
+  background: var(--c);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--c) 80%, transparent);
+}
+.tf-meter small {
+  display: block;
+  margin-top: 5px;
+}
+.tf-soft {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 7px;
+  font-size: 13px;
+}
+.tf-soft span {
+  padding: 2px 8px;
+  border: 1px solid #7dffb0aa;
+  color: #c9ffdf;
+}
+.tf-soft .tf-hard {
+  border-color: #ffffff3d;
+  color: #a99cba;
+}
+.tf-soft span:last-child:not(.tf-hard) {
+  border-color: #ffd27a88;
+  color: #ffe2ab;
+}
+.tf-runs {
+  display: grid;
+  gap: 6px;
+}
+.cm .tf-run {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  min-height: 52px;
+  padding: 6px 10px;
+  text-align: left;
+  background: #1d1230;
+}
+.cm .tf-run svg {
+  color: var(--c);
+}
+.tf-run :is(span, em) {
+  display: grid;
+  font-style: normal;
+  line-height: 1.15;
+}
+.tf-run b {
+  font-size: 16px;
+  color: #fff4e2;
+}
+.cm[data-look='city'] .tf-run small {
+  white-space: normal;
+  font-size: 13px;
+  color: #c9bdd8;
+}
+.tf-run em {
+  justify-items: end;
+  font:
+    19px 'DotGothic16',
+    monospace;
+  color: var(--c);
+}
+.cm .tf-run.done {
+  opacity: 0.55;
+}
+.cm .tf-boss {
+  display: grid;
+  gap: 1px;
+  width: 100%;
+  min-height: 62px;
+  padding: 9px 12px;
+  text-align: center;
+  color: #0d0817;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c) 75%, #fff), var(--c));
+  box-shadow: 0 0 26px color-mix(in srgb, var(--c) 70%, transparent) !important;
+}
+.tf-boss b {
+  font:
+    20px 'Dela Gothic One',
+    sans-serif;
+}
+.cm[data-look='city'] .tf-boss small {
+  color: #1c1030;
+  font-weight: 600;
+}
+.tf-gift {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 14px;
+  color: #ffe2ab;
+}
+.tf-gift svg {
+  flex: none;
+  color: #ffd27a;
+}
+.tf-facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+  margin: 0;
+}
+.tf-facts div {
+  padding: 6px 10px;
+  background: #ffffff0d;
+}
+.tf-facts dt {
+  font-size: 13px;
+  color: #b9accb;
+}
+.tf-facts dd {
+  margin: 0;
+  color: #fff4e2;
+}
+.tf-chip {
+  display: inline-block;
+  width: 22px;
+  height: 22px;
+  margin-right: 8px;
+  vertical-align: middle;
+  color: var(--c);
+}
+
+/* your crest */
+.tf-own {
+  width: 128px;
+  height: 128px;
+  margin: 6px auto;
+  color: var(--c);
+  filter: drop-shadow(0 0 16px var(--c));
+}
+.tf-pick {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+.cm .tf-pick button {
+  height: 74px;
+  padding: 10px;
+  color: var(--c);
+  background: #150d20;
+}
+.cm .tf-pick button svg {
+  color: var(--c);
+}
+.cm .tf-marks :is(.tf-pick, .tf-inks) button[aria-pressed='true'] {
+  box-shadow:
+    inset 0 0 0 3px #fff4e2,
+    0 0 16px var(--c);
+}
+.tf-inks {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+}
+.cm .tf-inks button {
+  height: 40px;
+  min-width: 0;
+  background: var(--c);
+}
+
+/* before a boss */
+.cm .cm-panel.tf-face {
+  inset: 0;
+  width: min(880px, calc(100% - 24px));
+  height: fit-content;
+  max-height: calc(100% - 24px);
+  margin: auto;
+}
+.tf-versus {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1.5fr;
+  height: min(300px, 42cqh);
+  overflow: hidden;
+}
+.tf-half {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: end;
+  gap: 2px;
+  padding: 10px;
+  overflow: hidden;
+  background: linear-gradient(200deg, color-mix(in srgb, var(--c) 62%, #120b1d), #120b1d 92%);
+}
+.tf-you {
+  clip-path: polygon(0 0, 100% 0, calc(100% - 44px) 100%, 0 100%);
+}
+.tf-them {
+  margin-left: -34px;
+  clip-path: polygon(44px 0, 100% 0, 100% 100%, 0 100%);
+}
+.cm .tf-half > svg.tf-back {
+  position: absolute;
+  inset: 4% 50% auto auto;
+  translate: 50% 0;
+  width: auto;
+  height: 74%;
+  color: var(--c);
+  filter: drop-shadow(0 0 14px var(--c));
+}
+.cm .tf-them > svg.tf-back {
+  opacity: 0.35;
+  height: 116%;
+  top: -8%;
+  right: 16%;
+}
+.tf-half > :is(b, span) {
+  position: relative;
+  color: #fff4e2;
+  text-shadow: 0 1px 6px #000;
+}
+.tf-half > b {
+  font:
+    24px/1.1 'Dela Gothic One',
+    sans-serif;
+}
+.tf-half small {
+  margin-left: 8px;
+  color: color-mix(in srgb, var(--c) 60%, #fff);
+}
+.tf-faces {
+  position: relative;
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  min-height: 0;
+  margin-bottom: 4px;
+}
+.tf-faces canvas {
+  height: min(204px, 28cqh);
+  width: auto;
+  image-rendering: pixelated;
+  border: 3px solid var(--c);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--c) 60%, transparent);
+}
+.tf-faces.n3 canvas {
+  height: min(170px, 24cqh);
+}
+.tf-versus > strong {
+  position: absolute;
+  left: 40%;
+  top: 50%;
+  translate: -50% -50%;
+  font:
+    74px 'Dela Gothic One',
+    'DotGothic16',
+    sans-serif;
+  color: #fff;
+  text-shadow:
+    0 0 6px #ff3d6e,
+    0 0 26px #ff3d6e;
+}
+.cm .tf-face .tf-quote {
+  margin: 4px 0;
+  padding-left: 12px;
+  font-size: 18px;
+}
+
+/* what came of it */
+.tf-scene {
+  position: relative;
+  height: min(210px, 34cqh);
+  margin: 2px 0;
+}
+.cm .tf-scene > svg {
+  width: 100%;
+  height: 100%;
+}
+.tf-scene > svg path {
+  fill: none;
+  stroke-linejoin: round;
+}
+.tf-scene > svg .tf-fill {
+  fill-opacity: 0.4;
+}
+.tf-scene .tf-seal {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  width: 104px;
+  height: 104px;
+  padding: 24px;
+}
+.tf-taken .tf-seal {
+  animation: tf-stamp 0.5s 1.3s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+@keyframes tf-stamp {
+  from {
+    scale: 3;
+    rotate: -24deg;
+    opacity: 0;
+  }
+}
+
+/* an upright phone: the map over the card, only the Japanese names on it */
+@media (max-width: 760px) and (orientation: portrait) {
+  .cm .tf-panel > .cm-body {
+    overflow: auto;
+    padding: 4px 8px 8px;
+  }
+  .tf-wrap {
+    flex: none !important;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .tf-map {
+    width: 100%;
+  }
+  .tf-spot b {
+    display: none;
+  }
+  .cm[data-look='city'] .tf-spot small {
+    font-size: 11px;
+  }
+  .cm .tf-spot {
+    padding: 0 2px;
+  }
+  .tf-seal {
+    width: 38px;
+    height: 38px;
+    padding: 8px;
+  }
+  .tf-call {
+    left: calc(50% + 9px);
+    width: 19px;
+    height: 19px;
+    font-size: 14px;
+  }
+  .tf-count b {
+    font-size: 25px;
+  }
+  .tf-count small {
+    display: none;
+  }
+  .tf-spot[data-k='area-hills'] small {
+    translate: 6px;
+  }
+  .tf-you > span {
+    padding-right: 22px;
+    font-size: 13px;
+    line-height: 1.15;
+    text-align: center;
+  }
+  .tf-card {
+    align-self: start;
+  }
+  .tf-versus > strong {
+    font-size: 48px;
+  }
+  .tf-half > b {
+    font-size: 18px;
+  }
+  .tf-faces.n2 canvas,
+  .tf-faces.n3 canvas {
+    height: auto;
+    width: 30%;
+  }
+  .tf-face .tf-facts {
+    grid-template-columns: 1fr;
+  }
+}
+/* a phone on its side */
+@media (max-height: 520px) {
+  .tf-wrap {
+    grid-template-columns: minmax(0, 1.25fr) minmax(270px, 1fr);
+    gap: 8px;
+  }
+  .tf-map {
+    width: min(100%, calc((100cqh - 156px) * 1.389));
+  }
+  .tf-spot b {
+    display: none;
+  }
+  .cm[data-look='city'] .tf-spot small {
+    font-size: 11px;
+  }
+  .cm .tf-spot {
+    padding: 0 2px;
+  }
+  .tf-seal {
+    width: 32px;
+    height: 32px;
+    padding: 7px;
+  }
+  .tf-call {
+    left: calc(50% + 8px);
+    width: 18px;
+    height: 18px;
+    font-size: 13px;
+  }
+  .tf-count b {
+    font-size: 24px;
+  }
+  .tf-spot[data-k='area-hills'] small {
+    translate: 6px;
+  }
+  .tf-count small {
+    display: none;
+  }
+  .tf-card {
+    align-self: stretch;
+    gap: 7px;
+    padding: 9px 11px;
+  }
+  .tf-big {
+    width: 42px;
+    height: 42px;
+  }
+  .tf-card h3 {
+    font-size: 18px;
+  }
+  .tf-versus {
+    height: 38cqh;
+  }
+  .cm .tf-you > svg.tf-back {
+    height: 58%;
+  }
+  .tf-face .tf-facts {
+    grid-template-columns: 2fr 0.7fr 1fr 1.6fr;
+  }
+  .tf-face .tf-facts div {
+    padding: 3px 8px;
+    font-size: 14px;
+    line-height: 1.2;
+  }
+  .tf-face .cm-money dd {
+    font-size: 18px;
+  }
+  .tf-versus > strong {
+    font-size: 44px;
+  }
+  .tf-half > b {
+    font-size: 18px;
+  }
+  .cm .tf-face .tf-quote {
+    margin: 0;
+    font-size: 14px;
+  }
+  .tf-scene {
+    height: 20cqh;
+  }
+  .tf-scene .tf-seal {
+    width: 58px;
+    height: 58px;
+    padding: 12px;
+  }
+  .tf-pick {
+    grid-template-columns: repeat(8, 1fr);
+  }
+  .cm .tf-pick button {
+    height: 50px;
+    padding: 6px;
+  }
+  .tf-own {
+    width: 74px;
+    height: 74px;
+    margin: 0 auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tf-threat,
+  .tf-call,
+  .tf-was,
+  .tf-seal {
+    animation: none !important;
+  }
+  .tf-neon .tf-was,
+  .tf-scene .tf-was {
+    display: none;
+  }
+}

@@ -254,6 +254,7 @@ export function passRace(camp, dt, run) {
         const clear = Math.abs(r.lat - b.lat) > wide + 0.15;
         if (!clear && rel > 0) want = Math.min(want, Math.max(0, b.along() * dir + (rel - long - 1.2) * 1.4));
       }
+      if (camp.hot) [want, to] = camp.hot.field(r, want, to); // the police are in this one, and a second rival (js/passchase.js)
       if (r.harm) want *= r.harm.pace; // js/harm.js
       if (r.nicked) {
         // wrecked: to the edge, and there it stands
@@ -314,6 +315,7 @@ export function passRace(camp, dt, run) {
       r.psi += box.r * 0.08;
     }
     r.gone = (r.s - ev.s) * dir;
+    if (run) camp.hot?.meet(r, dt);
     const gap = Math.abs(r.s - b.s) - (r.len + b.length) / 2;
     if (lead > 0 && gap < 28 && Math.abs(r.lat - b.lat) < 1.5 && b.speed > 22) camp.draft = Math.max(camp.draft, 1 - Math.max(0, gap) / 28);
     const p = path.at(r.s),
