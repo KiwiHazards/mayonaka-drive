@@ -40,8 +40,9 @@ export function createCrew() {
       if (!chase && used.size && !BAYS.some(x => used.has(x.id) && x.road === road && Math.abs(x.s - s) < 80)) used.clear();
       if (!b || used.has(b.id)) return null;
       const part = worst(harm);
-      if (!part || speed > SLOW) return null;
-      if ((this.t += dt) < TIME) return null;
+      const crew = harm.kin?.crew; // a quicker one: js/kintsugi.js
+      if (!part || speed > (crew?.slow ?? SLOW)) return null;
+      if ((this.t += dt) < (crew?.time ?? TIME)) return null;
       used.add(b.id);
       this.t = 0;
       fix(harm, part);

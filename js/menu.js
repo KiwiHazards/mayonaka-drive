@@ -5,10 +5,12 @@ import { eventFor, nameOf } from './keys.js';
 import { keysScreen } from './keys-ui.js';
 import { damageScreen } from './damagelook-ui.js';
 import { rulesScreen, rateRow, rateResult } from './rules-ui.js';
+import { kintsugiScreen, kintsugiButton, scarLine } from './kintsugi-ui.js';
 import { pay as byRules, seal } from './rules.js';
 import { createTrainHud } from './train.js';
 import { createTyres } from './real-ui.js';
 import { createFuelGauge, PUMP } from './fuel-ui.js';
+import { clubScreen } from './club-ui.js';
 import { createDamageChart, createHealthBars } from './damagechart.js';
 import { createChainHud } from './chain-ui.js';
 import { createTuner, createSlideGauge, createRide } from './tuner.js';
@@ -295,6 +297,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
         'dyno',
         'force',
         'mechanic',
+        'kintsugi',
       ].includes(screen) &&
       act('chased')
     ) {
@@ -726,9 +729,17 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
         { back: false, money: false },
       ),
     keys: () => keysScreen({ panel, button, h, sound, say, render }),
+    club: () =>
+      clubScreen({
+        ...{ panel, button, h, sound, say, pop, render, focusNext: k => (lastFocus = k), club: act('club') },
+        tune: id => act('clubTune', id),
+        listening: () => act('listening'),
+      }),
     damage: () => damageScreen({ panel, button, h, sound, say, render, id: car() }),
     rules: () => rulesScreen({ panel, button, h, sound, say, pop, render, focusNext: k => (lastFocus = k), house: act('house') }),
+    kintsugi: () => kintsugiScreen({ ...{ h, panel, button, career, attempt, act, say, sound, render }, focusNext: k => (lastFocus = k) }),
     settings() {
+      dispatchEvent(new Event('club-changed')); // the medals may have
       return panel('side', 'Settings', '設定', [
         settingsSlot,
         settingsSlot.childElementCount
@@ -812,7 +823,8 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
               ),
             )
           : h('p', { class: 'cm-note', text: 'No car yet.' }),
-        payBar() ||
+        payBar() || [
+          kintsugiButton({ h, button, go, career }),
           button(
             ['Police garage ', h('small', { lang: 'ja', text: '警察車庫' })],
             () => {
@@ -821,6 +833,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
             },
             { 'data-k': 'force' },
           ),
+        ],
       );
       sealRows(el, career, ids);
       // the cars still under restoration, after the ones that drive
@@ -1717,7 +1730,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
               worn,
             ]
           : [h('p', { class: 'cm-note', text: `${carName(id)} has ${worn ? 'no damage' : 'nothing to repair'}.` }), worn],
-        payBar(),
+        payBar() || kintsugiButton({ h, button, go, career }),
       );
     },
     /** Wrecked in free roam: the truck has brought the car in */
@@ -1876,6 +1889,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
               : null,
             r.nightly ? h('div', {}, h('dt', { text: "Tonight's list" }), h('dd', { text: '+' + yen(r.nightly.cash) })) : null,
             r.bounty ? h('div', {}, h('dt', { text: 'Bounty' }), h('dd', { text: yen(r.bounty) })) : null,
+            scarLine(h, r.scars),
             h('div', {}, h('dt', { text: 'Fans' }), h('dd', { text: '+' + num(r.fans) })),
             ghostFact(r.ghost, h),
             dawnResult(e, r, clock),
@@ -2187,7 +2201,12 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
   function guardRows(id, open) {
     const c = career.state.cars[id];
     return [
-      h('div', { class: 'cm-sub' }, h('span', {}, 'Tougher parts ', h('small', { lang: 'ja', text: '補強' }))),
+      h(
+        'div',
+        { class: 'cm-sub' },
+        h('span', {}, 'Tougher parts ', h('small', { lang: 'ja', text: '補強' })),
+        kintsugiButton({ h, button, go, career }),
+      ),
       GUARD_IDS.map(g => {
         const G = GUARDS[g],
           own = guardOwned(c, g),
@@ -2671,6 +2690,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
         'dyno',
         'force',
         'mechanic',
+        'kintsugi',
         'towed',
       ].includes(screen)
     )
@@ -2778,6 +2798,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       dealer: 'dealer',
       dyno: 'dyno',
       mechanic: 'mechanic',
+      kintsugi: 'kintsugi',
       records: 'records',
       stamps: 'stamps',
       book: 'book',
@@ -2791,6 +2812,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       rules: 'rules',
       keys: 'keys',
       damage: 'damage',
+      club: 'club',
       styles: 'styles',
       event: 'start',
       meetlook: 'look',
