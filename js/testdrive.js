@@ -5,7 +5,7 @@ import { specOf, CAR_STATS } from './career.js';
 import { HULL } from './crash.js';
 import { nameOf } from './keys.js';
 
-const { abs, min, max, cos, sin, sign, atan2, ceil, round, PI } = Math;
+const { abs, min, max, cos, ceil, round, PI } = Math;
 export const LIMIT = 90; // seconds
 const WAIT = 1; // seconds before the key brings it back: the press that started it is not the one that ends it
 const AS_BUILT = { paint: 0, wheels: 0, wing: 0, glow: 0 };

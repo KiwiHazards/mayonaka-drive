@@ -11,7 +11,7 @@ import { UNITS } from './force.js';
 import { HOLD, mood, specFor } from './patrol.js';
 import { strike, force } from './harm.js';
 
-const { abs, max, min, hypot } = Math;
+const { abs, max, hypot } = Math;
 
 /** Those who race. Nobody you know */
 const RACERS = {
@@ -193,8 +193,7 @@ export class Raid extends HotRace {
   }
   /** One of them for one step: is the car finished, or boxed in? */
   rival(r, dt) {
-    const { camp } = this,
-      m = r.mark;
+    const { camp } = this;
     if (r.flat > 0) r.flat -= dt;
     if (r.hitT > 0) r.hitT -= dt;
     if (r.nicked) {

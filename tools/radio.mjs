@@ -15,7 +15,7 @@ const T = Music.TRACKS,
   titles = T.map(t => t.title);
 
 // ---------- stations ----------
-ok(STATIONS.filter(s => !s.club).length >= 5 && STATIONS.length <= 8, `${STATIONS.length} stations`);
+ok(STATIONS.filter(s => !s.club).length >= 5 && STATIONS.length <= 11, `${STATIONS.length} stations`);
 ok(STATIONS.every(s => s.songs.every(x => (T.find(t => t.title === x)?.mode === 'house') === !!s.club)), 'house is played on the house stations and nowhere else');
 for (const s of STATIONS) ok(s.songs.length >= 3 && s.songs.every(x => titles.includes(x)), `${s.name}: ${s.songs.length} songs, all there`);
 ok(
@@ -23,17 +23,17 @@ ok(
   `all ${titles.length} tunes are on exactly one station`,
 );
 ok(
-  STATIONS.every((s, i) => +s.freq > BAND[0] && +s.freq < BAND[1] && (!i || +s.freq - STATIONS[i - 1].freq >= 1)),
-  'frequencies rise along the dial, a megahertz or more apart',
+  STATIONS.every((s, i) => +s.freq > BAND[0] && +s.freq < BAND[1] && (!i || +s.freq - STATIONS[i - 1].freq >= 0.8)),
+  'frequencies rise along the dial, 0.8 MHz or more apart',
 );
 ok(CASUAL_RADIO === false, 'casual mode does not have the radio');
 ok(T.slice(0, 3).every(t => !t.mode) && T[0].title === 'Last Exit, Roppongi', "casual's three tunes are the first three");
 ok(T.slice(6).every(t => t.extra) && T.slice(0, 6).every(t => !t.extra), 'new tunes are kept out of race and menu music');
 
 // ---------- the new tunes, bar by bar ----------
-const QUAL = { maj9: [0, 4, 7, 11, 14], m9: [0, 3, 7, 10, 14], 13: [0, 4, 7, 10, 14, 21], '7s9': [0, 4, 7, 10, 15], m7b5: [0, 3, 6, 10], '7b9': [0, 4, 7, 10, 13], m7: [0, 3, 7, 10] };
-const SCALE = { maj9: [0, 2, 4, 6, 7, 9, 11], m9: [0, 2, 3, 5, 7, 9, 10], m7: [0, 2, 3, 5, 7, 8, 10], 13: [0, 2, 4, 5, 7, 9, 10], '7b9': [0, 1, 4, 5, 7, 8, 10], '7s9': [0, 3, 4, 6, 7, 8, 10], m7b5: [0, 1, 3, 5, 6, 8, 10] };
-const RANGE = { sax: [55, 89], horn: [55, 86], vibes: [60, 96], synth: [55, 93], keys: [55, 86], bell: [57, 89], organ: [55, 89], piano: [55, 89] };
+const QUAL = { maj9: [0, 4, 7, 11, 14], m9: [0, 3, 7, 10, 14], 13: [0, 4, 7, 10, 14, 21], '7s9': [0, 4, 7, 10, 15], m7b5: [0, 3, 6, 10], '7b9': [0, 4, 7, 10, 13], m7: [0, 3, 7, 10], m: [0, 3, 7, 14], add9: [0, 4, 7, 14], sus: [0, 5, 7, 10] };
+const SCALE = { maj9: [0, 2, 4, 6, 7, 9, 11], m9: [0, 2, 3, 5, 7, 9, 10], m7: [0, 2, 3, 5, 7, 8, 10], 13: [0, 2, 4, 5, 7, 9, 10], '7b9': [0, 1, 4, 5, 7, 8, 10], '7s9': [0, 3, 4, 6, 7, 8, 10], m7b5: [0, 1, 3, 5, 6, 8, 10], m: [0, 2, 3, 5, 7, 8, 10], add9: [0, 2, 4, 5, 7, 9, 11], sus: [0, 2, 5, 7, 9, 10] };
+const RANGE = { sax: [55, 89], horn: [55, 86], vibes: [60, 96], synth: [55, 93], keys: [55, 86], bell: [57, 89], organ: [55, 89], piano: [55, 89], vox: [53, 86], saw: [57, 91], strings: [57, 91], whistle: [64, 94] };
 const PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 const midi = s => {
   const m = /^([A-G])([#b]?)(\d)$/.exec(s);
@@ -48,7 +48,11 @@ ok(
   written.every(b => b.split(' ').reduce((a, t) => a + +t.split('.')[1], 0) === 16),
   'every bar is sixteen sixteenths long',
 );
-ok(TUNES.length >= 9, `${TUNES.length} new tunes`);
+ok(TUNES.length >= 9 && CLUB.length === 24, `${TUNES.length} new tunes, ${CLUB.length} for the house stations`);
+ok(CLUB.every(t => t.freq === STATIONS.find(s => s.songs.includes(t.title))?.freq), 'house songs carry the frequency of their station');
+// of the eighteen that are won no two share tempo, key and way of playing, nor a bar-for-bar tune
+const won = CLUB.slice(6);
+ok(new Set(won.map(t => [t.feel, t.bpm].join())).size === won.length && new Set(won.map(t => JSON.stringify(t.S.B.m))).size === won.length, 'no two of the eighteen records are alike');
 for (const tr of [...TUNES, ...CLUB]) {
   const lead = tr.mode === 'menu' ? 'vibes' : tr.mode === 'race' ? 'synth' : tr.lead,
     range = RANGE[lead];
@@ -60,14 +64,15 @@ for (const tr of [...TUNES, ...CLUB]) {
   for (const [name, sec] of Object.entries(tr.S)) {
     shape &&= sec.c.length === 8 && sec.c.every(c => c.length === 2 && c.every(x => QUAL[x.q]));
     if (!sec.m) {
-      shape &&= tr.mode === 'house' ? 'IA'.includes(name) : name === 'S';
+      shape &&= tr.mode === 'house' ? 'IAL'.includes(name) : name === 'S';
       continue;
     }
     shape &&= sec.m.length === 8;
+    const [low, high] = RANGE[(name === 'D' && tr.calm) || lead] || [99, 0];
     sec.m.forEach((bar, i) => {
       for (const e of bar) {
         notes++;
-        if (e.m < range[0] || e.m > range[1]) out++;
+        if (e.m < low || e.m > high) out++;
         const c = sec.c[i][e.s < 8 ? 0 : 1],
           pc = (((e.m - c.root) % 12) + 12) % 12;
         total += e.l;

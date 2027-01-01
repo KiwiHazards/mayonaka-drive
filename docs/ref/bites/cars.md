@@ -67,3 +67,4 @@
 - The cabin camera's share of the movement is in js/cams.js (0.4 pitch, 0.42 roll): more than that trembles over a long drive.
 - A car whose wheels are not `hero.parts.wheels` (the police car on a night patrol) shows no glowing discs.
 - Something new that throws spray and is not in `fx.car` calls `splash.car(id, {m, wheels, speed}, dt)`. The chance there is splash.js's own.
+- From the seat the roof lining is lifted (`heroLining(S, 1)`) and the windscreen is a taller one to match (`tallScreen`): both ask `brow` and `lifts` in js/cars.js. The two windscreens swap geometry between `screen` and the hidden `spare`. Casual mode keeps its short one.

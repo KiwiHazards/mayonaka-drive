@@ -1,4 +1,7 @@
 // PORT=8123 node tools/page.mjs OUT page/club.js PART=shots|screen|rules|drive|flash|cost ONLY=all
+// shots can also go through the colours and light shows, given TINT and SHOW as well: TINT=all or blue+gold, SHOW=all or none or grid+rings
+// (js/clubnights.js): each colour with each show in each place of ONLY, all of them won; FLOW=1 adds flow state, TRIP=soft the calm one, SECS=0.7 another moment (0.9).
+// With SHOW=none no nitro burns. flash and cost take one TINT, SHOW and FLOW too. chip: the card that names a new one (also TOUCH=1).
 // (give both arguments; W and H 480 270 are enough for rules and cost, 320 180 for drive and flash). House mode (js/club.js,
 // club-look.js, club-ui.js). shots: stills by name (ONLY=town+ring): as always, vivid, and nitro soft and full. screen: its page shut,
 // open and on, by its buttons, what races play, Settings, the radio (also TOUCH=1 W=390 H=844). rules: nothing of it without the
@@ -7,11 +10,28 @@
 // picture and each twelfth of it flash, limits as for the web (less than three a second). cost: draw calls.
 const part = 'PART',
   only = 'ONLY',
+  given = (x, name) => (x === name ? null : x), // an argument that was left out is still its own name
+  tints = given('TINT', 'TI' + 'NT'),
+  shows = given('SHOW', 'SH' + 'OW'),
+  flow = +given('FLOW', 'FL' + 'OW') || 0,
+  secs = +given('SECS', 'SE' + 'CS') || 0.9,
+  calm = given('TRIP', 'TR' + 'IP') || 'full',
   out = [],
   wait = ms => new Promise(r => setTimeout(r, ms)),
   { default: Music } = await import('/js/music.js'),
   { NEED } = await import('/js/club.js'),
-  P = Music.P;
+  nights = await import('/js/clubnights.js'),
+  { NIGHTS } = nights,
+  every = nights['TI' + 'NTS'], // the names of the arguments are replaced wherever they stand
+  each = nights['SH' + 'OWS'],
+  P = Music.P,
+  won = () => Object.fromEntries(NIGHTS.map(n => [n.id, 3])),
+  choice = (tint, show, trip = calm) => ({
+    ...{ on: 1, nights: won(), trip },
+    ...(tint === 'plain' ? { plain: 1 } : tint && tint !== 'vivid' ? { tint } : {}),
+    ...(show && show !== 'none' && show !== 'mirror' ? { show } : {}),
+  });
+if (flow) Object.defineProperty(C, 'flow', { value: { k: flow }, configurable: true });
 let bad = 0;
 const ok = (x, what) => {
   if (!x) bad++;
@@ -69,20 +89,25 @@ if (part === 'shots') {
     seat: { d: 1, s: 1210, lat: -2.1, cam: 'cockpit', traffic: [[40, -5.4, 1]] },
     pixel: { d: 3, road: 'yasukuni', s: 700, lat: -5.4, cam: 'chase', look: 'pixel', traffic: [[34, -2.1, 1]] },
   };
+  const pick = (x, all, least) => (x ? (x === 'all' ? all.map(t => t.id) : x.split('+')) : [least]),
+    list =
+      tints || shows
+        ? pick(tints, every, 'vivid').flatMap(t => pick(shows, each, 'none').map(w => [`${t}-${w}`, choice(t, w), w === 'none' ? 0 : 1]))
+        : [
+            ['1-before', {}, 0],
+            ['2-vivid', { on: 1 }, 0],
+            ['3-soft', { on: 1, trip: 'soft' }, 1],
+            ['4-full', { on: 1, trip: 'full' }, 1],
+          ];
   for (const [k, o] of Object.entries(PLACES))
     if (only === 'all' || only.split('+').includes(k))
-      for (const [n, c, nos] of [
-        ['1-before', {}, 0],
-        ['2-vivid', { on: 1 }, 0],
-        ['3-soft', { on: 1, trip: 'soft' }, 1],
-        ['4-full', { on: 1, trip: 'full' }, 1],
-      ]) {
+      for (const [n, c, nos] of list) {
         set(c);
         S.nos = 0;
         D.shot({ look: 'sharp', ...o });
         C.body.burning = nos > 0;
         S.rush = nos * 0.85;
-        burn(0.9, nos, 1 / 12);
+        burn(secs, nos, 1 / 12);
         await save(k + '-' + n, document.getElementById('view').toDataURL('image/png'));
         C.body.burning = false;
         S.rush = 0;
@@ -208,7 +233,7 @@ if (part === 'flash') {
   const W = 48,
     H = 27;
   for (const trip of ['none', 'full', 'soft'].filter(x => only === 'all' || x === only)) {
-    set(trip === 'none' ? {} : { on: 1, trip });
+    set(trip === 'none' ? {} : choice(tints, shows, trip));
     D.shot({ d: 3, road: 'yasukuni', s: 700, lat: -5.4, cam: 'chase', look: 'sharp', traffic: [] });
     burn(0.5, 1, 1 / 20);
     const all = [],
@@ -241,6 +266,26 @@ if (part === 'flash') {
       most = Math.max(...cells.map(flashes));
     ok(flashes(all) === 0 && most < 3, `${trip}: whole picture ${flashes(all)} flashes a second (moves by ${span(all)}), worst twelfth ${most.toFixed(1)} (by ${Math.max(...cells.map(span)).toFixed(3)})`);
   }
+}
+
+if (part === 'chip') {
+  const name = `chip-${innerWidth}`;
+  set({ on: 1, nights: won() });
+  D.shot({ d: 1, s: 1210, lat: -2.1, cam: 'chase', look: 'sharp', traffic: [] });
+  C.mode = 'roam';
+  for (let i = 0; i < 4; i++) D.frame(0.05, true);
+  for (const [kind, n] of [['tint', 2], ['show', 3]]) {
+    for (let i = 0; i < n; i++) C.club.turn(kind);
+    clearTimeout(C.club.gone);
+    const e = document.getElementById('clubchip');
+    ok(e && !e.hidden && e.getAttribute('role') === 'status', `${kind}: ${[...e.children].map(x => x.textContent).filter(Boolean).join(' | ')}`);
+    D.frame(0.05, true);
+    await wait(700);
+    await photo(name + '-' + kind);
+  }
+  C.club.turn('tint');
+  await wait(2200);
+  ok(document.getElementById('clubchip').hidden, 'and it has gone after that');
 }
 
 if (part === 'cost') {

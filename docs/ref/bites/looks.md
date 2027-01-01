@@ -1,5 +1,6 @@
 # Things that bite: looks: building, shaders and signs
 
+- While `camp.gig.on` or `camp.flow.on`, `camp.idle` is false. A new colour or show needs its shader in js/club-look.js as well as its line in js/clubnights.js.
 - Casual mode draws with `pipe.fin`, house mode with `pipe.house`: one text, one set of values, another define. Anything for house mode in that shader goes behind `#ifdef HOUSE`.
 - Whatever house mode builds while driving goes through `aside()` (js/seasons.js), or the traffic's chance moves: `page/club.js PART=drive` shows it.
 - `s` of a light trail's vertex (js/fx.js) holds 32768 more for the player's own, which take the chain's colour.
@@ -35,6 +36,7 @@
 - `Mason` and `Sheet` work a number out in exactly the order `Mesher` does. After a change to either run `page/geometry.js` on both builds.
 - Downtown is still drawn as if flat, with y counted from the ground, and lifted by `makeLayer`. A mesh that is not made there, or is placed later, adds `hill(x, z)` itself, or takes `path.pos`, `frame` or `faceRoad`, which have it. `y = 0` is no longer the street.
 - A loose bumper or bonnet is the car's whole mesh drawn again with the rest left out in the shader (`piece` in js/dents.js): something bought that sits on the car as its own mesh in the skin's material goes with it only if it lies in the body unturned and unmoved (`sources`).
+- `squash` in js/dents.js works on world positions of the wheel's mesh and needs `uTyre`, read from the wheel's geometry: a wheel whose tyre is a mesh of its own needs the same material.
 - `HEADSHADOW` is put on and taken off materials while the game runs (`dress`, `strip`). Copying a material's `defines` is fine; replacing them loses the shadows.
 - A thing throws a shadow if its material is solid (not transparent, writes depth). Its twin for the map takes the material's own vertex shader and, except for the night material, its whole fragment shader for the holes. A solid shader must therefore end in `gl_FragColor` inside a plain `void main()`.
 - A surface that is a floor and nothing else is left out of the map by `uReflMat` in its shader (roads, junctions).

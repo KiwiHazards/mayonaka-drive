@@ -1,7 +1,8 @@
 // node tools/club.mjs : house mode in Node (exits with 1). When it opens, its switches in the save, broken saves, the house stations
-// with the door shut and open, favourites and a station that another save has not opened, and that `reads` takes the save.
+// with the door shut and open and with records still to win, the eighteen nights and what they give, and that `reads` takes the save.
 import { Career } from '../js/career.js';
-import { NEED, TRIPS, cleanClub, clubOf, isOpen, medals, setClub } from '../js/club.js';
+import { NEED, TRIPS, cleanClub, clubOf, isOpen, medals, nextOf, setClub } from '../js/club.js';
+import { FLOORS, MAX_STARS, NIGHTS, SHOWS, TINTS, cleanNights, hasShow, hasSong, hasTint, nextNight, nightOfSong, nightOpen, settle, stars } from '../js/clubnights.js';
 import { STATIONS, FAV, KEY, createRadio } from '../js/radio.js';
 import { reads } from '../js/readable.js';
 import { EVENTS } from '../js/career.js';
@@ -24,7 +25,7 @@ ok(!setClub(shut, 'on', true) && !shut.club && !clubOf({ ...shut, club: { on: 1 
 
 // ---------- the switches ----------
 const s = { done: done(NEED) };
-ok(JSON.stringify(clubOf(s)) === '{"open":true,"on":false,"vivid":false,"trip":"full"}', 'open, and off until somebody wants it');
+ok(JSON.stringify(clubOf(s)) === '{"open":true,"on":false,"vivid":false,"trip":"full","tint":"vivid","show":"mirror"}', 'open, and off until somebody wants it');
 ok(clubOf(s, true).trip === 'soft', 'soft to begin with where less motion is asked for');
 setClub(s, 'on', true);
 ok(clubOf(s).on && clubOf(s).vivid, 'on, with vivid colours');
@@ -57,15 +58,46 @@ ok(!r.medal || r.unlocked.filter(u => u.id === 'club').length === 1, `the medal 
 ok(!!r.medal === isOpen(nine.state), 'and it is open then');
 if (r.medal) ok(!nine.finish(next.id, { pos: 1, time: 1, score: 1e7 }).unlocked.some(u => u.id === 'club'), 'only once');
 
+// ---------- the eighteen nights ----------
+{
+  const k = { done: done(NEED) },
+    won = [],
+    half = JSON.parse(JSON.stringify(k));
+  let order = true,
+    again = 0;
+  ok(NIGHTS.length === 18 && nextNight(k) === NIGHTS[0] && !setClub(k, 'tint', 'blue') && !setClub(k, 'show', 'ball'), 'eighteen nights, the first open, colours and shows not to be had before they are won');
+  for (const n of NIGHTS) {
+    order &&= nightOpen(k, n.id) && nextNight(k) === n && NIGHTS.slice(n.no + 1 + FLOORS.findIndex(f => f.id === n.floor) * 3).every(x => !nightOpen(k, x.id)) && !hasSong(k, n.song);
+    won.push(...settle(k, n.id, 1));
+    again += settle(k, n.id, 1).length + settle(k, n.id, 0).length;
+    order &&= hasSong(k, n.song);
+  }
+  const of = kind => won.filter(x => x.kind === kind).map(x => x.id);
+  ok(order && !nextNight(k), 'each opens the next one and nothing further');
+  ok(!again, 'the same stars once more give nothing');
+  ok(new Set(of('song')).size === 18 && of('station').join() === 'alley,disco,dub,trance' && of('floor').length === 5, 'eighteen records, four stations, five floors');
+  for (const n of NIGHTS) won.push(...settle(k, n.id, 3));
+  ok(stars(k) === MAX_STARS && TINTS.every(t => hasTint(k, t.id)) && SHOWS.every(t => hasShow(k, t.id)), 'every colour and light show can be had');
+  const given = won.filter(x => x.kind === 'tint' || x.kind === 'show').map(x => x.kind + x.id);
+  ok(given.length === new Set(given).size && given.length === [...TINTS, ...SHOWS].filter(t => t.from || t.stars).length, 'and each is given once');
+  for (const t of TINTS) ok((setClub(k, 'on', true), setClub(k, 'tint', t.id)) && clubOf(k).tint === t.id && new Career(JSON.parse(JSON.stringify(k))).state.club, `colour: ${t.name}`);
+  const round = new Set(SHOWS.map(() => (setClub(k, 'show', nextOf(k, 'show').id), clubOf(k).show)));
+  ok(round.size === SHOWS.length, 'the key goes through all light shows');
+  const full = new Career({ cash: 5000, done: done(NEED), club: k.club });
+  ok(stars(full.state) === MAX_STARS && reads(JSON.parse(JSON.stringify(full.state))), 'a save with all nights is kept and read whole');
+  ok(clubOf({ ...half, club: { on: 1, tint: 'gold', show: 'rays' } }).tint === 'vivid', 'a colour that the save has not won falls back');
+  ok([null, 3, [], {}, { deep1: 4, x: 1 }, { deep1: '3' }, { deep1: NaN }].every(j => cleanNights(j) === null) && JSON.stringify(cleanNights({ deep2: 2, no: 1 })) === '{"deep2":2}', 'broken nights are dropped');
+}
+
 // ---------- the stations ----------
 const T = Music.TRACKS,
   club = STATIONS.filter(x => x.club);
-ok(club.length === 2 && club.every(x => x.songs.length === 3), 'two house stations with three songs each');
-const make = (open, stored) => {
+ok(club.length === 6 && club.every(x => x.songs.filter(nightOfSong).length === 3) && club.flatMap(x => x.songs).length === 24, 'six house stations, three records to win on each');
+const make = (open, stored, save) => {
   const m = new Map(stored ? [[KEY, JSON.stringify(stored)]] : []),
     P = { track: 0, on: true, tune: i => (P.track = i), start() {}, hush() {} },
     door = { open },
-    radio = createRadio({ P, tracks: T, store: { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) }, club: () => door.open });
+    radio = createRadio({ P, tracks: T, store: { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) }, club: () => door.open, has: t => !save || hasSong(save, t) });
   return { P, radio, door };
 };
 {
@@ -73,7 +105,7 @@ const make = (open, stored) => {
   radio.enter();
   const met = new Set();
   for (let i = 0; i < 20; i++) (radio.station(1), met.add(radio.now().station.id));
-  ok(club.every(x => !met.has(x.id)) && met.size === STATIONS.length - 2, 'with the door shut the keys pass them by');
+  ok(club.every(x => !met.has(x.id)) && met.size === STATIONS.length - club.length, 'with the door shut the keys pass them by');
   ok(club.every(x => !radio.choose(x.id) && !radio.list(x.id).length), 'and they cannot be chosen');
   door.open = true;
   met.clear();
@@ -82,6 +114,29 @@ const make = (open, stored) => {
   radio.choose('deep');
   const n = Music.TRACKS[P.track];
   ok(n.mode === 'house' && radio.turn(1e9) && T[P.track].mode === 'house' && T[P.track] !== n, 'one house song follows another');
+}
+{
+  // the door open, one night won
+  const save = { club: { nights: { deep1: 1 } } },
+    { P, radio } = make(true, { station: 'trance', song: 'First Train Out', fav: ['Low Water', 'Umbrella Stand'], auto: true, race: true }, save),
+    song = () => T[P.track].title,
+    fine = () => hasSong(save, song());
+  P.track = T.findIndex(t => t.title === 'First Train Out');
+  radio.enter();
+  ok(fine() && !radio.choose('trance') && radio.list('deep').length === 4 && radio.list(FAV).join() === 'Umbrella Stand', 'only the records that are won are on the radio');
+  const met = new Set();
+  for (let i = 0; i < 20; i++) (radio.station(1), met.add(radio.now().station.id));
+  ok(met.size === 7, `five stations and the two with a record of yours (${[...met].join()})`);
+  let leak = 0;
+  for (const t of T.filter(x => !hasSong(save, x.title)))
+    for (const act of [() => radio.song(1), () => radio.song(-1), () => radio.skip(1), () => radio.station(1), () => radio.station(-1), () => radio.turn(1e9) || radio.song(1), () => (radio.heart(), radio.choose(FAV))])
+      for (const over of [true, false]) {
+        P.track = T.indexOf(t); // a night is being played with it
+        radio.over = over;
+        act();
+        if (!fine()) leak++;
+      }
+  ok(!leak && !radio.state.fav.some(t => !hasSong(save, t) && t !== 'Low Water'), 'no key goes from a night on to a record that is not won');
 }
 for (const stored of [
   { station: 'rave', song: club[1].songs[1], fav: [], auto: true, race: true },

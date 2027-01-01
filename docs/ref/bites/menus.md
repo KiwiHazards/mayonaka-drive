@@ -27,3 +27,4 @@
 - A card there has a canvas that moves into the next card drawn: it takes no pointer, or a click would lose the focus and Enter the car.
 - `Workshop.enter` is split into `arrive` and `night`, because the depot uses both: a change there moves both places. A test that shuts the menu by `M.close()` must call `C.depot.leave()`.
 - js/classfit.js has a small driving sum of its own (`lapOf`): a change to gears, turbo lag or nitro in js/drive.js belongs there too. A garage is worked out once and kept (`keyOf`): whatever new thing changes how strong a car is goes into that key.
+- The player's zoom is `rig.kept[camera id]`, campaign only, saved on the device. `rig.drag.zoom` eases back to it, so a menu may set `drag.zoom` freely. Zoom by `rig.zoom(f, keep)`, over 1 is further away.

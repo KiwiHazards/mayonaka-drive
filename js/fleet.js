@@ -82,7 +82,6 @@ export const GLOWS = [
 
 // ---------- shells ----------
 const HI = [[1, 1, 1], 0, 0.85, 7],
-  LOW = [[0.2, 0.19, 0.215], 0, 0.7, 7],
   BLACK = [[0.012, 0.011, 0.014], 0, 0.6, 0],
   SMOKE = [[0.012, 0.003, 0.005], 0, 0.95, 0],
   CHR = [[0.42, 0.43, 0.47], 0, 0.95, 14],
@@ -1538,7 +1537,7 @@ const DETAIL = {
     }
   },
   suisei(k, S, c, at, coarse) {
-    const { m, uF, uR, uz } = k,
+    const { m, uR, uz } = k,
       sF = s => S.uF(s),
       sR = s => S.uR(s);
     both(sx => {
@@ -1917,7 +1916,6 @@ function deckLip(m, S, eR, { h = 0.05, d = 0.16, w = 0.92 }) {
 /** wing 0 stock (only the raiden has one), 1 ducktail lip, 2 tall wing. Null when there is nothing to fit */
 function wingMesh(id, i) {
   const S = shellOf(id),
-    g = S.g,
     m = new Mesher(),
     eR = edge(S, false),
     hatch = !!recordOf(id)?.wing?.hatch,

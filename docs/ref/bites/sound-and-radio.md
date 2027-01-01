@@ -1,5 +1,6 @@
 # Things that bite: sound and radio
 
+- Whoever lists house songs asks `radio.has(title)`: a record not won yet must not be played or hearted, but for the night that gives it.
 - A station with `club: true` is on the dial only when `radio.heard(station)` says so: ask it wherever stations are listed. A list may be empty for a save that has not opened house mode.
 - The first three tracks of `Music.TRACKS` are casual's, the next three are chosen by place in `raceMusic` and ending.js: add new tunes at the end, with `extra: true`, and put each on a station.
 - `P.turn(n)` is asked by the scheduler before every step; the radio uses it to put on the next song. `P.tune(i, 'song')` has no tuning noise, `'join'` follows on in time.
