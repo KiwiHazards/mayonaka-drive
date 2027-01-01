@@ -10,7 +10,7 @@ import { pay as byRules, seal } from './rules.js';
 import { createTrainHud } from './train.js';
 import { createTyres } from './real-ui.js';
 import { createFuelGauge, PUMP } from './fuel-ui.js';
-import { clubScreen } from './club-ui.js';
+import { clubScreen, clubResult } from './club-screen.js';
 import { createDamageChart, createHealthBars } from './damagechart.js';
 import { createChainHud } from './chain-ui.js';
 import { createTuner, createSlideGauge, createRide } from './tuner.js';
@@ -695,6 +695,15 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
         ...{ panel, button, h, sound, say, pop, render, focusNext: k => (lastFocus = k), club: act('club') },
         tune: id => act('clubTune', id),
         listening: () => act('listening'),
+        gig: act('gig'),
+        night: id => act('clubNight', id), // starts it and closes the menu; says why not, or ''
+        state: career.state,
+      }),
+    clubresult: () =>
+      clubResult({
+        ...{ panel, button, h, sound, say, pop, render, act, focusNext: k => (lastFocus = k), club: act('club'), gig: act('gig') },
+        night: id => act('clubNight', id),
+        state: career.state,
       }),
     damage: () => damageScreen({ panel, button, h, sound, say, render, id: car() }),
     rules: () => rulesScreen({ panel, button, h, sound, say, pop, render, focusNext: k => (lastFocus = k), house: act('house') }),

@@ -446,6 +446,7 @@ export class Rules {
     if (c.mode === 'grid' || c.mode === 'run' || c.mode === 'done') return 'Locked until this event is over';
     if (c.police.busy) return 'Locked while the police are after you';
     if (c.taxi?.riding) return 'Locked until your passenger is out';
+    if (c.gig?.on) return 'Locked until your house night is over';
     if (c.jump?.on || c.tdrive?.on || c.school?.on) return 'Locked while you are in a borrowed car';
     if (c.career.state.cup) return 'Locked until your cup is over. You can give it up on the Night cups screen';
     return '';

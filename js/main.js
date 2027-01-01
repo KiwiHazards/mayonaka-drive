@@ -48,6 +48,7 @@ import { createMiniRadio, LONG } from './miniradio.js';
 import { createRadioUI } from './radio-ui.js';
 import { CLUB_STATIONS } from './club-ui.js';
 import { NEED as CLUB_NEED } from './club.js';
+import { hasSong } from './clubnights.js';
 import { rulesOpen } from './rules-ui.js';
 import { RACE } from './rules.js';
 import { hang } from './sway.js';
@@ -1133,6 +1134,12 @@ function makeCampaign(saved) {
         for (const k in held) held[k] = false;
         menu.event(id);
       },
+      /** A night's record goes on, from its start; null: back to the player's own */
+      gigTune,
+      gigDone: () => {
+        for (const k in held) held[k] = false;
+        menu.open('clubresult');
+      },
       showResults: (ev, r) => {
         P.sfx?.('unlock', r.unlocked?.length ? 1 : 0);
         menu.results(ev, r);
@@ -1141,6 +1148,7 @@ function makeCampaign(saved) {
     saved,
   );
   camp.splash = splash; // the water that wheels throw (js/splash.js)
+  camp.resume = then => resume(then);
   const resume = then => {
     menu.close();
     if (camp.mode === 'show' || camp.mode === 'done')
@@ -1172,6 +1180,8 @@ function makeCampaign(saved) {
       school: () => camp.school,
       house: () => camp.house,
       club: () => camp.club,
+      gig: () => camp.gig,
+      clubNight,
       listening: () => (P.on && !radio.over ? radio.now().station.id : null),
       clubTune,
       blind: () => camp.house.blind,
@@ -1582,6 +1592,7 @@ let ownTune = 0,
   ran = null; // the event whose music was put on last
 /** Race and menu music over the player's own station, and that station back afterwards */
 function raceMusic(race, id, lounge) {
+  if (camp.gig?.on && !race && !lounge) return; // a menu closed in the middle of a house night
   const T = Music.TRACKS,
     cur = T[P.track];
   if (!radio.over) ownTune = P.track;
@@ -1601,7 +1612,9 @@ function raceMusic(race, id, lounge) {
   if (camp.club.now.on) {
     // house mode: a house station plays on, and any other makes room for one
     if (cur.mode === 'house') return;
-    const songs = CLUB_STATIONS[race ? 1 : 0].songs,
+    const songs = race
+        ? CLUB_STATIONS.filter(s => s.id !== 'deep').flatMap(s => radio.list(s.id))
+        : CLUB_STATIONS.find(s => s.id === 'deep').songs,
       i = lounge ? 0 : [...(id || '')].reduce((n, c) => n + c.charCodeAt(0), 0) % songs.length;
     radio.over = true;
     return P.tune(T.findIndex(t => t.title === songs[i]));
@@ -1624,9 +1637,29 @@ function clubTune(id) {
   } else if (id !== true || !club(state.station)) {
     if (!P.on) play(); // a tune put on while the music is off stays silent
     if (!club(state.station)) beforeClub = state.station;
-    radio.choose(id === true ? CLUB_STATIONS[0].id : id);
+    radio.choose(id === true ? 'deep' : id);
   }
   ownTune = P.track;
+}
+function gigTune(title) {
+  if (!title) return raceMusic(false);
+  if (radio.state.own) return; // the player listens to another app
+  if (!P.on) play();
+  if (!radio.over) ownTune = P.track;
+  radio.over = true;
+  const i = Music.TRACKS.findIndex(t => t.title === title);
+  if (i >= 0) P.tune(i);
+}
+/** A night of the house campaign from its screen, wherever that was opened. Says why not, or '' */
+function clubNight(id) {
+  const why = camp.gig.why();
+  if (why) return why;
+  if (camp.mode === 'show' || camp.mode === 'done') camp.resume(() => camp.gig.start(id));
+  else {
+    camp.resume();
+    camp.gig.start(id);
+  }
+  return '';
 }
 /** Let the button show its new text before the page is busy for a moment */
 const painted = () =>
@@ -1984,7 +2017,13 @@ let stored = null;
 try {
   stored = window.localStorage;
 } catch {} // no storage in this frame
-const radio = createRadio({ P, tracks: Music.TRACKS, store: stored, club: () => !!camp?.club.now.open });
+const radio = createRadio({
+  P,
+  tracks: Music.TRACKS,
+  store: stored,
+  club: () => !!camp?.club.now.open,
+  has: t => !camp || hasSong(camp.career.state, t),
+});
 P.tracks = Music.TRACKS;
 P.hush(radio.state.own);
 P.turn = n => radio.turn(n);
@@ -2067,6 +2106,11 @@ function bind() {
   };
   $('home').onclick = () => fade(toTitle);
   $('hub').onclick = () => openHub();
+  // the same as the key: a tap for the next colour, held for the next light show
+  $('clubb').onpointerdown = () => camp.club.down();
+  $('clubb').onpointerup = $('clubb').onpointercancel = () => camp.club.up();
+  $('clubb').onclick = e => e.detail || camp.club.turn('tint');
+  addEventListener('club-changed', () => ($('clubb').hidden = !camp?.club.now.open));
   $('radiob').onclick = openRadio;
   if (CASUAL_RADIO) $('radiob').classList.remove('c');
   $('glass').onclick = openRadio;
@@ -2203,6 +2247,7 @@ function bind() {
       mini: () => S.photo || menu.gps.cycle(),
       flash: () => camp.flash(),
       lamps: () => camp.blackout.toggle(),
+      tint: () => camp.club.down(),
     };
   addEventListener('keydown', e => {
     if (e.target.id === 'vol' || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -2242,6 +2287,7 @@ function bind() {
     const code = keys.codeOf(e);
     for (const id of keys.HELD) if (keys.has(id, code)) held[id] = false;
     if (keys.has('rear', code)) rig.back = false;
+    if (S.camp && keys.has('tint', code)) camp.club.up();
   });
   addEventListener('blur', () => {
     for (const k in held) held[k] = false;
@@ -2408,7 +2454,7 @@ async function boot(data) {
   bar(0.1, 'Warming up');
   await tick();
   const jp =
-    '鍛防系駆継芯丈厚屈甲皮臓裸返頑骨災厳埠拭挑暖敵実助衝撃故障漏大破案交通街運転極破却操舵晶液示掟相損傷参奇役欅玄表修容竜脇蒼途鍵雑題鹸圏埼昇梨楔療診降院監補視元七殻氷漁磯腰製越辺便好扱読垣置待異候息浅頂共凍射強景浴温的結渓湖畔縦貯踏奥期髪女梅城屯積草狭緊左俊来椎畑里方頭懸配両延伸害被額以問失応援至解右近仮別変字許開区布庁濠試壁楼蜃築伊土帰清献米鬼説改造魔仏双怨樽睨突竹糸翼般莱蓬貝輝輪鉄鉢鼠並吹杏舞冬由爺遠面封鎖独記録教習我雄式、。〜ぁあぃいぅうぇえぉおかがきぎくぐけげこごさざしじすずせぜそぞただちぢっつづてでとどなにぬねのはばぱひびぴふぶぷへべぺほぼぽまみむめもゃやゅゆょよらりるれろゎわゐゑをんァアィイゥウェエォオカガキギクグケゲコゴサザシジスズセゼソゾタダチヂッツヅテデトドナニヌネノハバパヒビピフブプヘベペホボポマミムメモャヤュユョヨラリルレロヮワヰヱヲンヴヵヶヷヸヹヺ・ー一丁三下不丑中串丸丹主乃也乱予二五井交京人今会価倉倶健備先光入全八公六兵円冴冷処出分切列初制刺刻前劇力動勝北千午半南占印原取口古台司名呑周味咲品員哲唄唐喫営噌四回団囲図国園地堂場塔塗塩士声売夏多夜夢大天太夫央奏奴姫子安定宝室宮宵宿寄富対寿将小局居屋山岸島川工差巳市席帯常平底店度座庫康彗影後心必急恋想意慎戸所手打拍揚摩放整文料新旅日明星映春時曜曲書替最月有朝木本杯東板枝校根桃桜棋森業極楽横樺橋橘機檬檸次歌歓止正武歩歯水永求汐江池決河油泉注洋浜浦海深渋港湘湯湾満源溜滑滞演漬潮瀬灯炉炒点烏焼煎煙煮熟熱燗牡物特状猫玉王珀珈珠理琥琲環生産田男町画番白百盛盤目直看真石碁確社祭禁福秀科穴空立端第筏管篠紅純紫絵絹緑線練美羽老職肉肌胃腐腸舗舟航船色芝花苑英茜茶荒荘華落葉蔵薇薔薫薬藤蘭虫蛸行街衛衣装西見覧観計記設話謡谷豆負貨販貸賊質赤走足路身車転輸辛辰込迎送逆通速運道邪部都酒醤野金鉛銀錨録長門閉間闘陸階際雀雨雪雫雲電青非靴鞄音風飛食飯餃館首馬駅駐高魚鮑鮨鮪鯛鰹鳥麦麺麻黒龍－２４万亭保免具内凪化卓合呉命和器型堀夕外婦家屑属岩嵐嶺帆年広廊弦徒御房技数斗昭晴服末村松柳栗比気汽波流火焙無版留発發神秋税筆粧紳絶翠自菓葵藍虎虹衆術譜貴賞超遊銘限雅霧露靖響須飲飾香鳳鳴鶏鶴巻政磁勤断早稽終角賃連蛍測橙始過給圧警告追加照号商噂師律暁材架洗艇調資騒豪上彩林緒袋軽集検証鷹稲妻付受性能省代沈沢濡起久九事仕住囮圭坂尾峰帳旧昔智桟渡礼筒簿署翔者若誠護郎振総停令跡察峠隧登遥麓幅減少標展望了段折体像基利敗傍溝灰燃用競箱裏伝再守戦言愛信跳躍建旋渦螺同岡巡斉査消紛締闇戻曙十崎机窓境奈季零雷格規載弁当炎燕陽鼓写哀愁激眠迷招頁澪履歴乗換誰颯恩扉スタンプ帳始賞金旅速撮一着勝大将制覇計時直線滑り舞弧華双連街豆腐辻道乗三夜峠月下り峰溝匠更逃影番客闇終電人競集酒頼文賭車二台全蔵整極彩収拾蒐宝遠暁秘密音鏡鬼明超済粁勲向易貿忘群様紙肩重覆関隊疾抜幻側選希吾寺提世仲佃傘奉帽形扇染桐椿民涼燈甘甚笥箪節納肴舎芸蓮釜隅餅駄駒鰻専徐持救進投押蓄拠';
+    '刷干引搬枚球箔紋鮮低鍛防系駆継芯丈厚屈甲皮臓裸返頑骨災厳埠拭挑暖敵実助衝撃故障漏大破案交通街運転極破却操舵晶液示掟相損傷参奇役欅玄表修容竜脇蒼途鍵雑題鹸圏埼昇梨楔療診降院監補視元七殻氷漁磯腰製越辺便好扱読垣置待異候息浅頂共凍射強景浴温的結渓湖畔縦貯踏奥期髪女梅城屯積草狭緊左俊来椎畑里方頭懸配両延伸害被額以問失応援至解右近仮別変字許開区布庁濠試壁楼蜃築伊土帰清献米鬼説改造魔仏双怨樽睨突竹糸翼般莱蓬貝輝輪鉄鉢鼠並吹杏舞冬由爺遠面封鎖独記録教習我雄式、。〜ぁあぃいぅうぇえぉおかがきぎくぐけげこごさざしじすずせぜそぞただちぢっつづてでとどなにぬねのはばぱひびぴふぶぷへべぺほぼぽまみむめもゃやゅゆょよらりるれろゎわゐゑをんァアィイゥウェエォオカガキギクグケゲコゴサザシジスズセゼソゾタダチヂッツヅテデトドナニヌネノハバパヒビピフブプヘベペホボポマミムメモャヤュユョヨラリルレロヮワヰヱヲンヴヵヶヷヸヹヺ・ー一丁三下不丑中串丸丹主乃也乱予二五井交京人今会価倉倶健備先光入全八公六兵円冴冷処出分切列初制刺刻前劇力動勝北千午半南占印原取口古台司名呑周味咲品員哲唄唐喫営噌四回団囲図国園地堂場塔塗塩士声売夏多夜夢大天太夫央奏奴姫子安定宝室宮宵宿寄富対寿将小局居屋山岸島川工差巳市席帯常平底店度座庫康彗影後心必急恋想意慎戸所手打拍揚摩放整文料新旅日明星映春時曜曲書替最月有朝木本杯東板枝校根桃桜棋森業極楽横樺橋橘機檬檸次歌歓止正武歩歯水永求汐江池決河油泉注洋浜浦海深渋港湘湯湾満源溜滑滞演漬潮瀬灯炉炒点烏焼煎煙煮熟熱燗牡物特状猫玉王珀珈珠理琥琲環生産田男町画番白百盛盤目直看真石碁確社祭禁福秀科穴空立端第筏管篠紅純紫絵絹緑線練美羽老職肉肌胃腐腸舗舟航船色芝花苑英茜茶荒荘華落葉蔵薇薔薫薬藤蘭虫蛸行街衛衣装西見覧観計記設話謡谷豆負貨販貸賊質赤走足路身車転輸辛辰込迎送逆通速運道邪部都酒醤野金鉛銀錨録長門閉間闘陸階際雀雨雪雫雲電青非靴鞄音風飛食飯餃館首馬駅駐高魚鮑鮨鮪鯛鰹鳥麦麺麻黒龍－２４万亭保免具内凪化卓合呉命和器型堀夕外婦家屑属岩嵐嶺帆年広廊弦徒御房技数斗昭晴服末村松柳栗比気汽波流火焙無版留発發神秋税筆粧紳絶翠自菓葵藍虎虹衆術譜貴賞超遊銘限雅霧露靖響須飲飾香鳳鳴鶏鶴巻政磁勤断早稽終角賃連蛍測橙始過給圧警告追加照号商噂師律暁材架洗艇調資騒豪上彩林緒袋軽集検証鷹稲妻付受性能省代沈沢濡起久九事仕住囮圭坂尾峰帳旧昔智桟渡礼筒簿署翔者若誠護郎振総停令跡察峠隧登遥麓幅減少標展望了段折体像基利敗傍溝灰燃用競箱裏伝再守戦言愛信跳躍建旋渦螺同岡巡斉査消紛締闇戻曙十崎机窓境奈季零雷格規載弁当炎燕陽鼓写哀愁激眠迷招頁澪履歴乗換誰颯恩扉スタンプ帳始賞金旅速撮一着勝大将制覇計時直線滑り舞弧華双連街豆腐辻道乗三夜峠月下り峰溝匠更逃影番客闇終電人競集酒頼文賭車二台全蔵整極彩収拾蒐宝遠暁秘密音鏡鬼明超済粁勲向易貿忘群様紙肩重覆関隊疾抜幻側選希吾寺提世仲佃傘奉帽形扇染桐椿民涼燈甘甚笥箪節納肴舎芸蓮釜隅餅駄駒鰻専徐持救進投押蓄拠';
   try {
     await Promise.race([document.fonts.load('16px DotGothic16', jp), new Promise(r => setTimeout(r, 4000))]);
   } catch {}

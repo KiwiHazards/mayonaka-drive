@@ -33,6 +33,7 @@ import { createHideouts } from './hideouts-world.js';
 import { createBays } from './bays-world.js';
 import { createFuel } from './fuel-world.js';
 import { Club } from './club-ui.js';
+import { createGig } from './gig.js';
 import { KEEPER } from './legend.js';
 import { createTaxi } from './taxi-ui.js';
 import { createZones } from './zones-world.js';
@@ -265,6 +266,7 @@ export class Campaign {
     this.feel = new Feel(this); // what is seen and heard of it (js/real-ui.js)
     this.dents = new Dents(this); // damage you can see, js/dents.js
     this.club = new Club(this); // house mode, js/club-ui.js
+    this.gig = createGig(E, this); // its nights, js/gig.js
     this.sway = new Sway(this); // how bodies move on their springs, js/sway.js
     this.replay = new Replay(this); // film replays of an event, see js/replay.js
     this.takedown = new Takedown(this); // rivals pushed into traffic or a wall, see js/takedown.js
@@ -292,6 +294,7 @@ export class Campaign {
       this.mode === 'roam' &&
       !this.battle.on &&
       this.police.state === 'calm' &&
+      !this.gig?.on &&
       !this.E.busy() &&
       !this.taxi?.riding &&
       !this.legend?.busy &&
@@ -393,6 +396,7 @@ export class Campaign {
     this.dawnNote.close();
     this.nightly.leave();
     this.dares.leave();
+    this.gig.leave();
     this.moves.reset();
     this.stamps.leave();
     this.taxi.leave();
@@ -458,6 +462,7 @@ export class Campaign {
     this.clearTraffic();
     this.nightly.moved();
     this.dares.moved();
+    this.gig.leave();
     this.moves.reset();
     this.taxi.moved();
     this.legend.moved();
@@ -1067,6 +1072,7 @@ export class Campaign {
     this.groove.step(dt);
     this.nightly.step(dt);
     this.dares.step(dt);
+    this.gig.step(dt);
     this.taxi.step(dt);
     this.fuel.step(dt);
     this.slips.step();
@@ -1449,6 +1455,7 @@ export class Campaign {
     this.nights.touch();
     this.nightly.touch(v);
     this.dares.touch(v);
+    this.gig.touch(v);
     this.moves.touched();
     this.taxi.touch(v);
     this.rewind.crashed(v);
@@ -2158,6 +2165,7 @@ export class Campaign {
     this.nights.feat(k, name, pts);
     this.nightly.feat(k, name);
     if (once) this.dares.feat(name);
+    this.gig.feat(name, pts, once);
     this.taxi.feat(name);
     k.left = 1;
     if (k.names[k.names.length - 1] !== name) {
