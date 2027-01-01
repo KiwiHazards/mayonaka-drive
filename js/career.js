@@ -3277,7 +3277,7 @@ EVENTS.push(
       late: true,
       closed: true,
       fit: 'A',
-      hot: { hill: 'race', from: 36, heat: [3, 3], blocks: [{ at: 2268 }], own: 0.89 },
+      hot: { hill: 'race', from: 36, heat: [3, 3], blocks: [{ at: 2268 }], own: 0.77 },
     },
   ),
 );
