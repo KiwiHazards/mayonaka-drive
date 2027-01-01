@@ -259,6 +259,40 @@ body:not(.intro) #intro {
   color: #ffd9a0;
   text-shadow: 2px 2px 0 #0a0612;
 }
+/* a newer build is online (js/update.js) */
+#intro .in-update {
+  position: absolute;
+  z-index: 3;
+  top: calc(6vh + 14px);
+  right: 16px;
+  min-height: 44px;
+  max-width: calc(100vw - 32px);
+  padding: 8px 16px;
+  font: inherit;
+  font-size: 18px;
+  color: #120913;
+  background: #ffd9a0;
+  border: 0;
+  box-shadow:
+    0 0 0 3px #120913,
+    0 0 20px #ffb34799;
+  cursor: pointer;
+}
+#intro .in-update[hidden] {
+  display: none;
+}
+#intro .in-update:hover {
+  background: #fff3dc;
+}
+@media (max-width: 620px) {
+  #intro .in-update {
+    left: 50%;
+    right: auto;
+    width: max-content;
+    translate: -50% 0;
+    font-size: 16px;
+  }
+}
 .in-load {
   position: absolute;
   left: 50%;
