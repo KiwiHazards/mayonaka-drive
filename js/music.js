@@ -1,6 +1,7 @@
 // The car stereo: original tunes played live by a small Web Audio band, plus engine, tyre and effect sounds.
 // Melodies are "note.length" tokens, lengths in sixteenths, one string per bar.
 import { TUNES } from './tunes.js';
+import { CLUB } from './clubtunes.js';
 import { onTime } from './bandleader.js';
 import { VOICES } from './voices.js';
 const Music = (() => {
@@ -334,7 +335,7 @@ const Music = (() => {
       },
     },
   ];
-  TRACKS.push(...TUNES); // the radio stations' songs, after the six above, whose places others count on
+  TRACKS.push(...TUNES, ...CLUB); // the radio stations' songs, after the six above, whose places others count on
   for (const tr of TRACKS)
     if (tr.S)
       for (const k in tr.S) {
@@ -904,6 +905,171 @@ const Music = (() => {
         hit(t, 0.012, 'bandpass', 2200, 1, v * 0.5, X.perc);
       },
     });
+    // House (js/clubtunes.js). Everything but the drums goes through `pump`, which the kick pushes down: that is the breathing
+    const pump = G(1, music),
+      room = (v, rev, pan, beat) => {
+        const g = G(v);
+        g.connect(P(pan, beat ? music : pump));
+        if (rev) g.connect(send(rev));
+        return g;
+      };
+    const H = {
+      kick: room(1.25, 0, 0, 1),
+      clap: room(1.1, 0.22, 0.04, 1),
+      hat: room(0.8, 0.03, 0.18, 1),
+      perc: room(1, 0.18, -0.32, 1),
+      bass: room(0.62, 0, 0),
+      chord: room(0.3, 0.24, -0.1),
+      piano: room(0.36, 0.2, 0.06),
+      pad: room(0.12, 0.3, 0),
+      lead: room(0.42, 0.3, 0.1),
+      acid: room(0.3, 0.1, -0.06),
+    };
+    H.chord.connect(chorusIn);
+    H.lead.connect(echo);
+    H.acid.connect(echo);
+    Object.assign(I, {
+      four(t, v) {
+        const a = G(0, H.kick),
+          o = osc('sine', 190, t, t + 0.36, a);
+        o.frequency.setValueAtTime(190, t);
+        o.frequency.exponentialRampToValueAtTime(56, t + 0.05);
+        o.frequency.exponentialRampToValueAtTime(44, t + 0.3);
+        a.gain.setValueAtTime(v, t);
+        a.gain.setTargetAtTime(v * 0.7, t + 0.01, 0.06);
+        a.gain.exponentialRampToValueAtTime(0.001, t + 0.34);
+        hit(t, 0.01, 'highpass', 2600, 0.5, v * 0.3, H.kick);
+        pump.gain.setTargetAtTime(1 - 0.68 * Math.min(1, v), t, 0.005);
+        pump.gain.setTargetAtTime(1, t + 0.05, 0.075);
+      },
+      clap(t, v) {
+        for (const d of [0, 0.011, 0.023]) hit(t + d, 0.022, 'bandpass', 1500, 1.1, v * 0.7, H.clap);
+        hit(t + 0.03, 0.17, 'bandpass', 1750, 0.8, v, H.clap);
+      },
+      tick(t, v, open) {
+        hit(t, open ? 0.17 : 0.035, 'highpass', open ? 7600 : 9200, 0.8, v, H.hat);
+      },
+      block(t, f, v) {
+        const a = env(t, v, 0.07, H.perc);
+        osc('triangle', f, t, t + 0.08, a);
+        osc('sine', f * 1.5, t, t + 0.08, G(0.4, a));
+      },
+      /** The short organ that so many house basses are played on */
+      low(t, m, len, v) {
+        const f = hz(m),
+          end = t + len + 0.1,
+          a = G(0, H.bass);
+        a.gain.setValueAtTime(0, t);
+        a.gain.linearRampToValueAtTime(v, t + 0.004);
+        a.gain.setTargetAtTime(v * 0.5, t + 0.02, 0.12);
+        a.gain.setTargetAtTime(0, t + len, 0.02);
+        osc('sine', f, t, end, a);
+        osc('sine', f * 2, t, end, G(0.42, a));
+        const k = G(0.3, a);
+        k.gain.setTargetAtTime(0.06, t, 0.05);
+        osc('square', f * 3, t, end, G(0.3, k));
+      },
+      /** A chord through a filter that shuts: organ and strings in one. bright: how far it opens */
+      stab(t, m, len, v, bright = 1) {
+        const f = hz(m),
+          end = t + len + 0.25,
+          a = G(0, H.chord),
+          lp = F('lowpass', 600, 2.4, a);
+        lp.frequency.setValueAtTime(700 + 3200 * bright, t);
+        lp.frequency.setTargetAtTime(500 + 500 * bright, t + 0.01, 0.07);
+        a.gain.setValueAtTime(0, t);
+        a.gain.linearRampToValueAtTime(v, t + 0.005);
+        a.gain.setTargetAtTime(v * 0.45, t + 0.03, 0.08);
+        a.gain.setTargetAtTime(0, t + len, 0.05);
+        osc('sawtooth', f, t, end, G(0.5, lp), -7);
+        osc('square', f, t, end, G(0.3, lp), 7);
+      },
+      piano(t, m, len, v) {
+        const f = hz(m),
+          end = t + len + 0.3,
+          a = G(0, H.piano),
+          lp = F('lowpass', 3000, 0.6, a);
+        lp.frequency.setValueAtTime(Math.min(9000, f * 9 + 1800), t);
+        lp.frequency.setTargetAtTime(f * 2.5 + 500, t + 0.01, 0.16);
+        a.gain.setValueAtTime(0, t);
+        a.gain.linearRampToValueAtTime(v, t + 0.003);
+        a.gain.setTargetAtTime(v * 0.4, t + 0.01, 0.18);
+        a.gain.setTargetAtTime(0, t + len, 0.05);
+        osc('triangle', f, t, end, G(0.9, lp), -3);
+        osc('sawtooth', f, t, end, G(0.28, lp), 4);
+        hit(t, 0.012, 'bandpass', 3000, 0.8, v * 0.14, H.piano);
+      },
+      organ(t, m, len, v) {
+        const f = hz(m),
+          end = t + len + 0.1,
+          a = G(0, H.lead);
+        a.gain.setValueAtTime(0, t);
+        a.gain.linearRampToValueAtTime(v * 0.6, t + 0.005);
+        a.gain.setTargetAtTime(v * 0.42, t + 0.02, 0.1);
+        a.gain.setTargetAtTime(0, t + len, 0.025);
+        osc('sine', f, t, end, a);
+        osc('sine', f * 2, t, end, G(0.5, a));
+        osc('sine', f * 3, t, end, G(0.28, a));
+        osc('sine', f * 6, t, t + 0.06, G(0.3, a));
+      },
+      bell(t, m, len, v) {
+        const f = hz(m),
+          end = t + 1.6,
+          a = G(0, H.lead);
+        a.gain.setValueAtTime(0, t);
+        a.gain.linearRampToValueAtTime(v * 0.75, t + 0.003);
+        a.gain.setTargetAtTime(0, t + 0.02, 0.16 + Math.min(0.3, len * 0.4));
+        const c = osc('sine', f, t, end, a),
+          k = G(f * 1.6, c.frequency);
+        k.gain.setTargetAtTime(f * 0.1, t, 0.12);
+        osc('sine', f * 3.5, t, end, k);
+        osc('triangle', f, t, end, G(0.3, a), 8);
+      },
+      air(t, m, len, v) {
+        const f = hz(m),
+          end = t + len + 1,
+          a = G(0),
+          lp = F('lowpass', 2300, 0.5, H.pad);
+        a.connect(lp);
+        a.gain.setValueAtTime(0, t);
+        a.gain.linearRampToValueAtTime(v, t + 0.25);
+        a.gain.setTargetAtTime(0, t + len, 0.22);
+        for (const d of [-11, 9]) osc('sawtooth', f, t, end, a, d);
+      },
+      /** The silver box. cut: where the filter stands, Hz. from: the note it slides from */
+      acid(t, m, len, v, cut, loud, from) {
+        const f = hz(m),
+          end = t + len + 0.06,
+          a = G(0, H.acid),
+          lp = F('lowpass', cut, loud ? 15 : 11, a),
+          o = osc('sawtooth', f, t, end, lp);
+        if (from) {
+          o.frequency.setValueAtTime(hz(from), t);
+          o.frequency.exponentialRampToValueAtTime(f, t + 0.06);
+        }
+        lp.frequency.setValueAtTime(cut * (loud ? 4.2 : 2.6), t);
+        lp.frequency.setTargetAtTime(cut, t + 0.005, loud ? 0.09 : 0.05);
+        a.gain.setValueAtTime(0, t);
+        a.gain.linearRampToValueAtTime(v * (loud ? 1 : 0.7), t + 0.004);
+        a.gain.setTargetAtTime(0, t + len, 0.015);
+      },
+      /** Up towards the moment the kick comes back */
+      rise(t, len, v) {
+        const s = own(ac.createBufferSource()),
+          g = G(0, H.perc),
+          f = F('bandpass', 400, 1.4, g);
+        s.buffer = noise;
+        s.loop = true;
+        s.connect(f);
+        g.gain.setValueAtTime(0.0005, t);
+        g.gain.exponentialRampToValueAtTime(v, t + len);
+        g.gain.setTargetAtTime(0, t + len, 0.01);
+        f.frequency.setValueAtTime(400, t);
+        f.frequency.exponentialRampToValueAtTime(7000, t + len);
+        s.start(t, Math.random());
+        s.stop(t + len + 0.1);
+      },
+    });
     for (const k in I) I[k] = once(I[k]);
     return {
       ac,
@@ -974,7 +1140,23 @@ const Music = (() => {
 
   // When the band follows your driving (js/bandleader.js) b.parts holds how loud each part is, 0 for out. part() gives
   // the instruments as that part plays them; with no b.parts it is simply b.I. VOL: which argument is the volume
-  const VOL = { kick: 1, snare: 1, brush: 1, rim: 1, hat: 1, ride: 1, thump: 1, crash: 1, shaker: 1, tom: 2 };
+  const VOL = {
+    kick: 1,
+    snare: 1,
+    brush: 1,
+    rim: 1,
+    hat: 1,
+    ride: 1,
+    thump: 1,
+    crash: 1,
+    shaker: 1,
+    tom: 2,
+    four: 1,
+    clap: 1,
+    tick: 1,
+    block: 2,
+    rise: 2,
+  };
   function part(b, name) {
     if (!b.parts) return b.I;
     b.views ||= {};
@@ -996,7 +1178,7 @@ const Music = (() => {
       S = 60 / tr.bpm / 4,
       s = n % 16;
     // the jazz tunes have their own brushes
-    if (p.brush && tr.mode !== 'menu' && tr.feel !== 'ballad' && s % 4 !== 1 && s % 4 !== 3 && s % 8)
+    if (p.brush && tr.mode !== 'menu' && tr.mode !== 'house' && tr.feel !== 'ballad' && s % 4 !== 1 && s % 4 !== 3 && s % 8)
       b.I.brush(t, (s % 8 === 4 ? 0.85 : 0.25) * p.brush);
     if (p.solo) b.I.sax(t + (s % 2 ? tr.swing * S : 0), p.solo.m, p.solo.l * S * 0.92, p.solo.end ? 0.6 : 0.68);
   }
@@ -1005,6 +1187,7 @@ const Music = (() => {
   function step(b, tr, n, t) {
     if (b.parts) extras(b, tr, n, t);
     if (tr.mode === 'radio') return play3(b, tr, n, t);
+    if (tr.mode === 'house') return playHouse(b, tr, n, t);
     if (tr.mode) return play2(b, tr, n, t);
     const I = b.I,
       D = part(b, 'drums'),
@@ -1232,6 +1415,124 @@ const Music = (() => {
         voice(c, 62).forEach(m => Cl.pad(t, m, (split ? 8 : 15) * S, feel === 'study' ? 0.26 : 0.42));
       if (feel === 'citypop' && lift && s % 4 === 2) Cl.ride(t, 0.16);
     }
+  }
+
+  // House: what each section has. k kick, c clap, h hats, b bass, s chords, p pad, m the tune, x more of everything
+  const HOUSE = { I: 'kh', A: 'kchbs', B: 'kchbspm', D: 'pm', P: 'kchbspmx' };
+  const FLOOR = {
+    // bass: step, chord degree as in GROOVE, length. chords: x = hit, o = soft
+    deep: {
+      bass: [
+        [2, 'r', 1.6],
+        [5, 'r', 0.8],
+        [7, 'o', 1],
+        [10, 'r', 1.6],
+        [13, '5', 0.8],
+        [14, 'a', 1.6],
+      ],
+      chords: 'x..o..x...x..o..',
+    },
+    piano: {
+      bass: [
+        [2, 'r', 1.5],
+        [6, 'r', 1.5],
+        [7, 'o', 0.7],
+        [10, 'r', 1.5],
+        [14, 'o', 1],
+        [15, 'a', 0.8],
+      ],
+      chords: 'x..x..x..x..x.x.',
+    },
+    acid: {
+      bass: [
+        [2, 'r', 1],
+        [6, 'r', 1],
+        [10, 'r', 1],
+        [14, 'r', 1],
+      ],
+      chords: '...x..x.........',
+    },
+  };
+  function playHouse(b, tr, n, t) {
+    const D = part(b, 'drums'),
+      Bs = part(b, 'bass'), // the kick is in here: it stays when you drive slowly
+      K = part(b, 'keys'),
+      Gt = part(b, 'guitar'),
+      Cl = part(b, 'colour'),
+      S = 60 / tr.bpm / 4,
+      s = n % 16,
+      bar = (n / 16) | 0,
+      bi = bar % 8,
+      si = ((bar / 8) | 0) % tr.form.length,
+      name = tr.form[si],
+      sec = tr.S[name],
+      cs = sec.c,
+      c = cs[bi][s < 8 ? 0 : 1],
+      next = s < 8 ? cs[bi][1] : tr.S[bi === 7 ? tr.form[(si + 1) % tr.form.length] : name].c[(bi + 1) % 8][0],
+      has = k => HOUSE[name].includes(k),
+      peak = has('x'),
+      floor = FLOOR[tr.feel],
+      hum = () => 0.94 + Math.random() * 0.12,
+      build = name === 'D' && bi >= 6, // the last two bars of the break
+      r = pcIn(c.root, 31),
+      minor = c.q[0] === 'm' && c.q !== 'maj9';
+    if (s % 2) t += tr.swing * S;
+    if (bi === 0 && s === 0 && name !== 'I' && name !== 'D') D.crash(t, peak ? 0.3 : 0.18);
+    if (has('k')) {
+      if (s % 4 === 0 && !(bi === 7 && s === 12)) Bs.four(t, s ? 0.94 : 1);
+      if (bi === 7 && s === 14) Bs.four(t, 0.5);
+    }
+    if (has('c') && (s === 4 || s === 12)) D.clap(t, 0.5 * hum());
+    if (bi === 7 && has('c') && (s === 11 || s === 15)) D.clap(t, 0.26);
+    if (has('h')) {
+      if (s % 4 === 2) D.tick(t, 0.5 * hum(), true);
+      else if (name !== 'I' || bi > 3) D.tick(t, (s % 2 ? 0.16 : 0.24) * hum());
+      if (name !== 'I' && 'x..x....x..x.x..'[s] === 'x') D.block(t, tr.feel === 'acid' ? 540 : s % 8 === 3 ? 620 : 830, 0.13 * hum());
+    }
+    if (peak && s % 4 === 2) D.ride(t, 0.3);
+    // the snare runs up to where the kick comes back
+    if (build && (bi === 6 ? s % 2 === 0 : true)) D.clap(t, 0.08 + 0.3 * (((bi - 6) * 16 + s) / 32) ** 1.5);
+    if (build && bi === 6 && s === 0) D.rise(t, 32 * S, 0.34);
+    if (has('b') || (name === 'I' && bi > 3))
+      for (const [a, deg, l] of floor.bass)
+        if (a === s) {
+          const nx = pcIn(next.root, 31);
+          Bs.low(
+            t,
+            deg === 'r' ? r : deg === 'o' ? r + 12 : deg === '5' ? r + (c.q === 'm7b5' ? 6 : 7) : nx + (nx > r ? -1 : 1),
+            l * S,
+            (tr.feel === 'acid' ? 0.6 : 0.85) * hum(),
+          );
+        }
+    if (tr.acid && name !== 'I') {
+      const at = tr.acid[s],
+        k = at.toLowerCase(),
+        up = { r: 0, 3: minor ? 3 : 4, 5: 7, 7: 10, o: 12 }[k],
+        // the filter opens and shuts over sixteen bars, and all the way in the break
+        x = name === 'D' ? 0.35 + 0.65 * ((bi * 16 + s) / 128) : 0.5 - 0.5 * Math.cos(((n % 256) / 256) * 2 * Math.PI),
+        cut = 190 + 900 * x * x + (peak ? 350 : 0);
+      if (up !== undefined) K.acid(t, r + 12 + up, (tr.acid[(s + 1) % 16] === '~' ? 1.9 : 0.62) * S, 0.62, cut, at !== k || k === 'o');
+      else if (at === '~') K.acid(t, r + 12, 0.7 * S, 0.5, cut, false, r + 24);
+    }
+    if (has('s')) {
+      const h = { x: 1, o: 0.55 }[floor.chords[s]];
+      if (h && (tr.feel !== 'acid' || bi % 2 === 1))
+        voice(c, tr.feel === 'piano' ? 58 : 57).forEach((m, i) => {
+          if (tr.feel === 'piano') K.piano(t + i * 0.002, m, 1.5 * S, 0.5 * h * hum());
+          else K.stab(t, m, (h < 1 ? 0.7 : 1.3) * S, 0.42 * h * hum(), peak ? 1 : 0.35 + 0.05 * bi);
+        });
+      if (tr.feel === 'piano' && (s === 0 || s === 8)) K.piano(t, pcIn(c.root, 43), 3 * S, 0.45);
+      if (tr.feel === 'deep' && peak && s % 4 === 2)
+        voice(c, 69)
+          .slice(1, 3)
+          .forEach(m => Gt.stab(t, m, 0.5 * S, 0.2, 0.9));
+    }
+    if (has('p') && s === 0) voice(c, 60).forEach(m => (name === 'D' ? K : Cl).air(t, m, 15 * S, name === 'D' ? 0.62 : 0.42));
+    if (name === 'D' && tr.feel === 'piano' && bi > 1 && floor.chords[s] === 'x')
+      voice(c, 58).forEach(m => K.piano(t, m, 1.5 * S, (0.24 + 0.04 * bi) * hum()));
+    if (!b.parts?.soloing)
+      for (const e of (sec.m && sec.m[bi]) || [])
+        if (e.s === s) part(b, 'tune')[tr.lead](t, e.m, e.l * S * 0.92, (tr.lead === 'sax' ? 0.6 : 0.8) * hum());
   }
 
   // Race and menu tunes: 8-bar sections, fills at each section end

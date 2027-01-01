@@ -51,7 +51,7 @@ export const card = {
 };
 
 // ---------------------------------------------------------------- the screen
-let sel = 'damage', // the skill the card is about
+let sel = 'impact', // the skill the card is about
   all = false, // the card shows everything together
   sure = 0, // taking all back has been pressed once
   lit = null, // just learnt: its tube catches
@@ -339,6 +339,14 @@ export function screen(kit) {
   });
   watch.observe(wall);
 
+  // how long a hurt car lasts is another tree: a way there, from the one about dealing blows
+  const gold = button(
+    [h('i', { lang: 'ja', 'aria-hidden': 'true', text: '金' }), h('span', { text: 'Taking damage: Kintsugi' })],
+    () => (sound('ok'), kit.go('kintsugi')),
+    { class: 'sk-gold', 'data-k': 'gold' },
+  );
+  if (how !== 'wide' && trees[0].id === 'impact') wall.append(gold);
+
   // ------------------------------------------------ round it
   const lv = K.level(state),
     pts = K.left(state),
@@ -409,6 +417,7 @@ export function screen(kit) {
           },
           { 'data-k': 'reset', 'aria-disabled': String(!spent) },
         ),
+        how === 'wide' ? gold : null,
         h('p', { class: 'sk-foot', text: 'Skills work on the open road, never in an event.' }),
       ],
       { money: false },

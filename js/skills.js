@@ -28,24 +28,14 @@ export const gain = lv => points(lv) - points(lv - 1);
 const COST = [1, 1, 1, 2, 2, 3]; // by row, the first skill is row 0
 const T = (id, name, jp, line, root, ways) => ({ id, name, jp, line, root, ways });
 export const TREES = [
+  // dealing blows and driving through. How long a hurt car lasts is Kintsugi's (js/kintsugi.js): nothing of that here
   T(
-    'damage',
-    'Damage',
-    '鋼',
-    'Take it, or hand it out',
-    ['Braced', '受け身', { hurt: -0.04, ram: 0.05 }],
+    'impact',
+    'Impact',
+    '撃',
+    'Hit harder, or go right through',
+    ['Lean in', '当たり負けなし', { ram: 0.06 }],
     [
-      {
-        name: 'Tank',
-        jp: '守り',
-        list: [
-          ['Thick skin', '厚い皮', { hurt: -0.06 }],
-          ['Quick patch', '応急処置', { bay: 0.1 }],
-          ['Roll cage', 'ロールケージ', { hurt: -0.08 }],
-          ['Iron frame', '鉄の骨', { hurt: -0.1 }],
-          ['Last legs', '意地', { limp: 1, hurt: -0.04 }],
-        ],
-      },
       {
         name: 'Bruiser',
         jp: '攻め',
@@ -55,6 +45,17 @@ export const TREES = [
           ['Heavy hand', '剛腕', { ram: 0.12 }],
           ['Scrapyard', '解体屋', { mend: 0.07 }],
           ['Wrecking ball', '鉄球', { ram: 0.15, mend: 0.06 }],
+        ],
+      },
+      {
+        name: 'Breakthrough',
+        jp: '突破',
+        list: [
+          ['Bull bar', 'グリルガード', { ram: 0.06, hurt: -0.03 }],
+          ['Full steam', '全速', { nitro: 0.05 }],
+          ['Keep rolling', '止まらない', { forgive: 1 }],
+          ['Head down', '突っ込む', { hurt: -0.05 }],
+          ['Unstoppable', '破竹の勢い', { points: 0.08, hurt: -0.07 }],
         ],
       },
     ],
@@ -73,7 +74,7 @@ export const TREES = [
           ['Long note', '余韻', { chain: 0.1 }],
           ['Crowd pleaser', '人気者', { fans: 0.08 }],
           ['Flourish', '見せ場', { points: 0.08 }],
-          ['No hard feelings', '水に流す', { forgive: 1 }],
+          ['Encore', 'アンコール', { fans: 0.1 }],
           ['Showtime', '千両役者', { points: 0.15, chain: 0.15 }],
         ],
       },
@@ -184,7 +185,7 @@ export const TREES = [
     ],
   ),
 ];
-/** Every skill in one list: { id: 'damage-a3', tree, way: 0, 1 or -1, row: 0 to 5, name, jp, give, cost, needs: id of the one before } */
+/** Every skill in one list: { id: 'impact-a3', tree, way: 0, 1 or -1, row: 0 to 5, name, jp, give, cost, needs: id of the one before } */
 export const NODES = TREES.flatMap(t => [
   { id: t.id, tree: t.id, way: -1, row: 0, name: t.root[0], jp: t.root[1], give: t.root[2], cost: COST[0], needs: null },
   ...t.ways.flatMap((w, k) =>

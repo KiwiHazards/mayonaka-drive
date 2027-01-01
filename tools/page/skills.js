@@ -226,7 +226,7 @@ if (part === 'perks') {
   C.rise.changed();
   C.roam();
   const on = Object.keys(EFFECTS).filter(id => C.perk(id));
-  ok(on.length === Object.keys(EFFECTS).length, 'with every skill each of them is there in free roam', on.length);
+  ok(on.length === Object.keys(EFFECTS).length - 1 && !on.includes('limp'), 'with every skill each of them is there in free roam', on.length);
   step(0.1);
   const big = b.spec.nitro;
   C.start('hello');
@@ -340,23 +340,24 @@ if (part === 'screen') {
     }
     return from;
   };
-  q('[data-k="n-damage"]')?.focus();
+  q('[data-k="n-impact"]')?.focus();
   const got = await walk();
   for (const k of lamps()) if (got.has(k)) seen.add(k);
   ok(seen.size === lamps().length, `arrow keys reach every lamp of ${wide ? 'five trees' : 'one tree'}`, `${seen.size} of ${lamps().length}`);
   ok(got.has('sum') && got.has('reset') && got.has('learn') && got.has('back'), 'and every button', [...got.keys()].filter(k => !k.startsWith('n-')).join(' '));
+  ok(got.has('gold'), 'the way to Kintsugi too');
   if (!wide) ok(['drift', 'police', 'racer', 'garage'].every(t => got.has('t-' + t)), 'and the other trees');
   // learning by Enter, a closed one, taking back
-  q('[data-k="n-damage"]').focus();
+  q('[data-k="n-impact"]').focus();
   let left = K.left(C.career.state);
   await press('Enter');
-  if (!K.has(C.career.state, 'damage')) q('[data-k="n-damage"]').click();
+  if (!K.has(C.career.state, 'impact')) q('[data-k="n-impact"]').click();
   await wait(1200);
-  ok(K.has(C.career.state, 'damage') && K.left(C.career.state) === left - 1 && at() === 'n-damage', 'learnt with Enter, and the focus stays', at());
-  ok(C.career.perk('hurt') === -0.04, 'it works at once', C.career.perk('hurt'));
-  q('[data-k="n-damage-a5"]').focus();
-  q('[data-k="n-damage-a5"]').click();
-  ok(!K.has(C.career.state, 'damage-a5'), 'a closed one stays closed');
+  ok(K.has(C.career.state, 'impact') && K.left(C.career.state) === left - 1 && at() === 'n-impact', 'learnt with Enter, and the focus stays', at());
+  ok(C.career.perk('ram') === 0.06, 'it works at once', C.career.perk('ram'));
+  q('[data-k="n-impact-a5"]').focus();
+  q('[data-k="n-impact-a5"]').click();
+  ok(!K.has(C.career.state, 'impact-a5'), 'a closed one stays closed');
   // a tap shows, the second one learns
   const tap = async k => {
     const e = q(`[data-k="${k}"]`);
@@ -365,14 +366,14 @@ if (part === 'screen') {
     e.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
     await wait(60);
   };
-  await tap('n-damage-b1');
-  ok(!K.has(C.career.state, 'damage-b1') && /Shoulder/.test(q('.sk-card').textContent), 'the first tap only shows it');
+  await tap('n-impact-b1');
+  ok(!K.has(C.career.state, 'impact-b1') && /Bull bar/.test(q('.sk-card').textContent), 'the first tap only shows it');
   await photo('card');
-  await tap('n-damage-b1');
-  ok(K.has(C.career.state, 'damage-b1'), 'the second learns it');
+  await tap('n-impact-b1');
+  ok(K.has(C.career.state, 'impact-b1'), 'the second learns it');
   await wait(250);
   await photo('catch');
-  for (const id of ['damage-b2', 'damage-b3', 'damage-b4', 'damage-b5']) q(`[data-k="n-${id}"]`).click();
+  for (const id of ['impact-b2', 'impact-b3', 'impact-b4', 'impact-b5']) q(`[data-k="n-${id}"]`).click();
   await wait(1300);
   await photo('grown');
   // nothing cut off, nothing over anything else, in any tree
@@ -398,9 +399,16 @@ if (part === 'screen') {
     q(`[data-k="n-${t.id}-b5"]`).focus();
     await wait(200);
     check(t.name);
-    if (!wide && t.id !== 'damage') await photo('tree-' + t.id);
+    if (!wide && t.id !== 'impact') await photo('tree-' + t.id);
     if (wide && t.id === 'garage') await photo('last');
   }
+  if (!wide) (q('[data-k="t-impact"]').click(), await wait(150));
+  q('[data-k="gold"]').click();
+  await wait(200);
+  ok(D.menu().screen === 'kintsugi', 'the way to Kintsugi opens it', D.menu().screen);
+  q('[data-k="back"]').click();
+  await wait(200);
+  ok(D.menu().screen === 'skills' && at() === 'gold', 'and back', at());
   q('[data-k="sum"]').click();
   await wait(150);
   ok(/All together/.test(q('.sk-card').textContent) && q('.sk-all li'), 'everything together');

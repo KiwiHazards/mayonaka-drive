@@ -470,6 +470,7 @@ export function route(from, to, ways = streets.open) {
     onward = x => x.on || (slips && x.ramp && !x.ramp.exit),
     inside = (from.road === 'garage') !== (to.road === 'garage'),
     slips = streets.ramps && !ways,
+    outside = ROAD[from.road].ramp?.far || ROAD[from.road].ramp?.out,
     stops = {},
     key = (r, i, d) => r + i + (d > 0 ? '+' : '-');
   for (const R of ROADS) {
@@ -480,7 +481,12 @@ export function route(from, to, ways = streets.open) {
     if (inside && R.id === 'garage') l.push({ s: R.from, door: DOOR.road });
     if (inside && R.id === DOOR.road) l.push({ s: DOOR.s, door: 'garage' });
     if (slips) {
-      for (const X of RAMPS) if (X.ring === R.id) l.push({ s: X.real?.n ?? X.n, slip: X });
+      for (const X of RAMPS)
+        if (X.ring === R.id) {
+          l.push({ s: X.real?.n ?? X.n, slip: X });
+          // room to turn round, once its lane has joined the others
+          if ((X.far || X.out) && !X.exit && !X.fr?.flip && outside) l.push({ s: (X.real?.at ?? X.at) + 60, round: 1 });
+        }
       if (R.ramp)
         l.push({ s: R.tip ?? (R.end === 'h' ? R.ramp.un - R.u0 : R.ramp.exit ? R.len : 0), tip: 1 }, { s: R.ramp.mid - R.u0, mid: 1 });
     }
@@ -553,17 +559,10 @@ export function route(from, to, ways = streets.open) {
         n.c + 8,
         n,
         'join',
-      ); // out there the road ends in a wall: whoever wants back to the city turns round on it
-      if ((S.far || S.out) && (ROAD[from.road].ramp?.far || ROAD[from.road].ramp?.out))
-        add(
-          R,
-          stops[R].findIndex(x => x.slip === S),
-          -1,
-          n.c + 8 + BACK,
-          n,
-          'join',
-        );
+      );
     }
+    // out there the road ends in a wall: whoever wants back to the city turns round on it, a little further on
+    if (q.round && n.dir > 0) add(n.road, n.i, -1, n.c + BACK, n, 'join');
     if (q.door)
       for (const d of q.door === 'garage' ? [1] : [1, -1])
         add(

@@ -69,6 +69,7 @@ export function createBays(E, camp) {
       });
     if (built[di]) built[di].visible = true;
   };
+  const slow = () => camp.harm.kin?.crew?.slow ?? SLOW;
   const free = () =>
     camp.mode === 'roam' && !camp.ev && !camp.jump.on && !camp.tdrive.on && !camp.school.on && !camp.ramps.on && !camp.battle.on;
   return {
@@ -89,8 +90,8 @@ export function createBays(E, camp) {
         face = Math.cos(b.psi) < 0 ? -1 : 1,
         was = crew.bay,
         part = crew.step(dt, { road: camp.road, s: b.s, lat: b.lat, speed: b.speed, chase, more: camp.perk('bay') }, camp.harm);
-      if (crew.bay && crew.bay !== was && b.speed > SLOW && worst(camp.harm) && !crew.used.has(crew.bay.id))
-        E.pop('Too fast. Below 40 km/h they can work on it', 'warn');
+      if (crew.bay && crew.bay !== was && b.speed > slow() && worst(camp.harm) && !crew.used.has(crew.bay.id))
+        E.pop(`Too fast. Below ${Math.round((slow() * 3.6) / 5) * 5} km/h they can work on it`, 'warn');
       if (part) {
         E.P.sfx?.('buy');
         E.pop(`${NAMES[part][0]} repaired`, 'good');
@@ -102,7 +103,7 @@ export function createBays(E, camp) {
     /** For the Heat box, or '' */
     hint() {
       if (!next || !free()) return '';
-      if (next.d < HALF) return camp.body.speed > SLOW ? 'Repair: slower' : 'Repairing';
+      if (next.d < HALF) return camp.body.speed > slow() ? 'Repair: slower' : 'Repairing';
       return `Repair on the left, ${Math.max(10, Math.round(next.d / 10) * 10)} m`;
     },
     leave() {

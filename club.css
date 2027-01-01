@@ -1,0 +1,117 @@
+/* House mode's screen (js/club-ui.js): a dance floor that lights up when it is on, the stations, the switches */
+.cm .cb-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 18px;
+  align-items: center;
+  padding: 4px 0 10px;
+}
+.cm .cb-tiles {
+  display: grid;
+  grid-template-columns: repeat(5, 22px);
+  grid-auto-rows: 22px;
+  gap: 3px;
+  padding: 6px;
+  background: #0d0a16;
+  border-radius: 6px;
+}
+.cm .cb-tiles i {
+  background: #2b2340;
+  border-radius: 2px;
+}
+.cm .cb-head.on .cb-tiles i {
+  background: hsl(calc(var(--n, 0) * 48deg + 190deg) 95% 62%);
+  animation: cb-floor 3.9s steps(4) infinite;
+  animation-delay: calc(var(--n, 0) * -0.7s);
+}
+.cm .cb-tiles i:nth-child(5n + 2) {
+  --n: 3;
+}
+.cm .cb-tiles i:nth-child(5n + 3) {
+  --n: 1;
+}
+.cm .cb-tiles i:nth-child(5n + 4) {
+  --n: 4;
+}
+.cm .cb-tiles i:nth-child(3n) {
+  --n: 2;
+}
+.cm .cb-tiles i:nth-child(4n + 1) {
+  --n: 5;
+}
+@keyframes cb-floor {
+  50% {
+    filter: hue-rotate(140deg) brightness(0.75);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cm .cb-head.on .cb-tiles i {
+    animation: none;
+  }
+}
+.cm .cb-say,
+.cm .cb-need {
+  margin: 0;
+  line-height: 1.45;
+}
+.cm .cb-need {
+  margin-top: 8px;
+}
+.cm .cb-need b {
+  color: var(--ui-gold, #ffd27a);
+}
+.cm .cb-bar {
+  display: block;
+  height: 8px;
+  margin-top: 8px;
+  max-width: 340px;
+  background: #0d0a16;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.cm .cb-bar i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #5fc8ff, #c8ff4a);
+}
+.cm .cb-stations {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 10px;
+}
+.cm .cb-station {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  text-align: left;
+  white-space: normal;
+  height: auto;
+  min-height: 58px;
+  padding: 9px 14px;
+  border-left: 5px solid var(--c);
+}
+.cm .cb-station[aria-pressed='true'] b {
+  color: var(--c);
+}
+.cm .cb-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.cm .cb-row button {
+  min-width: 110px;
+}
+.cm .cb-told {
+  margin: 0;
+  flex: 1;
+}
+@media (max-width: 560px) {
+  .cm .cb-head {
+    gap: 12px;
+  }
+  .cm .cb-tiles {
+    grid-template-columns: repeat(3, 20px);
+    grid-auto-rows: 20px;
+  }
+}

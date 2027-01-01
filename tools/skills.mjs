@@ -11,6 +11,7 @@ import * as wanted from '../js/wanted.js';
 import * as repairs from '../js/mechanic.js';
 import { createCrew, BAYS, LANE } from '../js/bays.js';
 import * as H from '../js/harm.js';
+import { effects, NODES as SEAMS } from '../js/kintsugi.js';
 import { SlideBoost } from '../js/slideboost.js';
 import { Body } from '../js/drive.js';
 
@@ -43,6 +44,10 @@ ok(K.TREES.length === 5 && K.NODES.length === 55, 'five trees of eleven');
 ok(new Set(K.NODES.map(x => x.name)).size + 0 >= 54 && new Set(K.NODES.map(x => x.id)).size === 55, 'names and ids');
 const total = K.sumOf(K.NODES.map(x => x.id));
 for (const id in EFFECTS) {
+  if (id === 'limp') {
+    ok(!total.limp, 'a wreck that lives on is Kintsugi’s (js/kintsugi.js), no skill’s');
+    continue;
+  }
   ok(id in total, `some skill gives ${id}`);
   const most = Math.max(EFFECTS[id].max, -EFFECTS[id].min),
     part = Math.abs(total[id]) / most;
@@ -72,7 +77,7 @@ for (const [name, share, km] of [
 }
 console.log('saves from before:', Object.entries(levels).map(([k, v]) => `${k} level ${v}`).join(', '));
 ok(levels.everything >= 30 && levels['a chapter in'] >= 4 && levels['a chapter in'] < 16, 'a save from before feels right');
-for (const raw of [null, 0, 'x', [], {}, { xp: 'a' }, { xp: -5, got: 3 }, { xp: NaN }, { xp: 1e99, got: [null, {}, 'nope', '__proto__'] }, { xp: 0, got: K.NODES.map(x => x.id) }, { xp: Infinity, got: ['damage-a5'] }, { got: ['damage', 'damage', 'drift'] }]) {
+for (const raw of [null, 0, 'x', [], {}, { xp: 'a' }, { xp: -5, got: 3 }, { xp: NaN }, { xp: 1e99, got: [null, {}, 'nope', '__proto__'] }, { xp: 0, got: K.NODES.map(x => x.id) }, { xp: Infinity, got: ['impact-a5'] }, { got: ['impact', 'impact', 'drift'] }]) {
   const s = K.clean(raw);
   ok(s === null || (Number.isInteger(s.xp) && K.spent(s.got) <= K.points(K.levelOf(s.xp)) && s.got.every(id => !K.NODE[id].needs || s.got.includes(K.NODE[id].needs))), 'rubbish is made safe: ' + JSON.stringify(raw)?.slice(0, 40));
   ok(JSON.stringify(K.clean(s)) === JSON.stringify(s), 'and stays as it is');
@@ -213,6 +218,18 @@ const withPerk = (c, id, v) => ((c.perk = k => (k === id ? v : 0)), c);
   h.out = true;
   H.revive(h);
   ok(!h.out && H.health(h) > 0.2, 'limp: a wreck runs again');
+}
+// less from a blow, on top of every seam of Kintsugi: each keeps its share, and nothing heals by being hit
+{
+  const blow = (seams, hurt) => {
+    const h = H.whole();
+    if (seams) h.kin = effects({ kintsugi: { got: SEAMS.map(s => s.id), from: {}, road: 99 } });
+    H.bruise(h, 9, 1, 0.2, 'last', 1 + hurt);
+    return 1 - H.health(h);
+  };
+  const [a, b, c, d] = [blow(false, 0), blow(false, -0.5), blow(true, 0), blow(true, -0.5)];
+  ok(b < a && c <= a && d < c && d > 0, `hurt beside Kintsugi: ${[a, b, c, d].map(x => x.toFixed(3)).join(', ')}`);
+  if (show) console.log('a hard blow: plain, with half of it, with every seam, with both:', [a, b, c, d].map(x => x.toFixed(3)).join(', '));
 }
 // a push out of a slide: the same drive with 0, more speed with it, the option on or off
 {

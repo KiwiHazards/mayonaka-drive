@@ -1,12 +1,13 @@
 // What the mechanic does (修理): what is broken on a car, what each repair costs, the truck that fetches a wreck. Pure data and money (Node
 // too). The screen is `mechanic` in js/menu.js, the wreck itself `tow` in js/campaign.js.
 //
-// A car's damage in free roam is kept with the car: `state.cars[id].harm`, one whole number of per cent for each of PARTS (js/harm.js), and only
+// A car's damage in free roam is kept with the car: `state.cars[id].harm`, one whole number of per cent for each of PARTS (js/harm.js; a list from before there were eighteen is filled up with 0), and only
 // while there is some. What an event does to a car stays in the event.
 import { PARTS, NAMES, whole, settle } from './harm.js';
 
 export const BODY = ['front', 'rear', 'left', 'right']; // the bodywork: dents, glass, bumpers and lamps are drawn from these (js/dents.js)
-const DEAR = { engine: 1, frame: 1, gearbox: 0.5, front: 0.3, rear: 0.3, left: 0.25, right: 0.25 }, // the other parts: 0.35
+const OLD = 14, // parts in the lists of older saves
+  DEAR = { engine: 1, frame: 1, gearbox: 0.5, tank: 0.4, wires: 0.3, front: 0.3, rear: 0.3, left: 0.25, right: 0.25 }, // the other parts: 0.35
   TOWED = 65, // the truck's driver gets a wreck running again, no better than this
   TOW = [0.1, 10000]; // what the truck costs: a tenth of your money, and never more than this
 
@@ -22,12 +23,16 @@ export function pack(h) {
 export function unpack(list, h) {
   whole(h);
   list?.forEach((n, i) => (h[PARTS[i]] = n / 100));
+  h.lit = h.tank; // old damage does not catch fire at once
   return settle(h);
 }
 /** The saved field made safe, or null */
 export const cleanHarm = raw =>
-  Array.isArray(raw) && raw.length === PARTS.length && raw.every(n => Number.isInteger(n) && n >= 0 && n <= 100) && raw.some(n => n > 0)
-    ? [...raw]
+  Array.isArray(raw) &&
+  (raw.length === PARTS.length || raw.length === OLD) &&
+  raw.every(n => Number.isInteger(n) && n >= 0 && n <= 100) &&
+  raw.some(n => n > 0)
+    ? PARTS.map((_, i) => raw[i] ?? 0)
     : null;
 
 /** What a new part costs for a car of this price, before the damage is counted */
@@ -67,6 +72,10 @@ const DOES = {
   gearbox: 'Slow shifts. Badly hurt, it slips and loses top gear.',
   brakes: 'Longer stops. They get hot and pull to one side.',
   steering: 'Loose and crooked. The wheels turn in less.',
+  damper: 'The tyres skip over the road. Less grip at speed.',
+  shaft: 'Eats power and hums at speed. It tugs to one side on the gas.',
+  tank: 'Leaks fuel, and starves the engine in hard corners. With a broken engine it can catch fire.',
+  wires: 'The engine cuts out for a moment, and the lamps with it.',
 };
 /** What is wrong, in one line */
 export const says = ({ part, n }) =>

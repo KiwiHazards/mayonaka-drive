@@ -15,8 +15,8 @@
   padding: 8px;
   display: grid;
 }
-.sk [data-tree='damage'],
-.sk-card[data-tree='damage'] {
+.sk [data-tree='impact'],
+.sk-card[data-tree='impact'] {
   --t: #ff6a5a;
 }
 .sk [data-tree='drift'],
@@ -342,6 +342,46 @@
     opacity: 0;
     border-color: var(--t);
   }
+}
+
+/* to the tree about taking damage */
+.cm .sk-gold,
+.cm[data-look] .sk-gold {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: #ffe2a0;
+}
+.sk-gold i {
+  font:
+    20px/1 'DotGothic16',
+    monospace;
+  color: #ffc55a;
+  text-shadow: 0 0 10px #ffc55a;
+}
+.cm .sk-wall .sk-gold,
+.cm[data-look] .sk-wall .sk-gold {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  width: 118px;
+  min-height: 44px;
+  padding: 4px 8px;
+  font-size: 12px;
+  line-height: 1.15;
+  text-align: left;
+  white-space: normal;
+  background: #1c1422;
+  border: 1px solid #ffc55a80;
+  box-shadow: none;
+}
+.cm .sk-flat .sk-wall .sk-gold,
+.cm[data-look] .sk-flat .sk-wall .sk-gold {
+  left: 52%;
+  bottom: auto;
+  top: 47%;
+  translate: 0 -50%;
 }
 
 /* the names of the two ways, and of the tree */
