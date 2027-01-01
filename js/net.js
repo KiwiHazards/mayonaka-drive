@@ -459,7 +459,7 @@ const TURN = 25, // metres of driving a turn is worth
 /** Shortest way from {road, s, dir, lat} to {road, s}. dir 1 = driving towards higher s; leave it out if either way will do.
  *  ways: the stretches that may be used, see `streets`.
  *  Returns {len, legs: [{road, a, b}], turns: [{at, kind: left | right | straight | branch | exit, name, jp, road, s}], back: true when you must turn round first} or null. */
-export function route(from, to, ways = streets.open) {
+export function route(from, to, ways = streets.open, about = false) {
   const on = ROAD[from.road].ramp;
   // half way round a slip road's covered bend either half may be asked about: the first ends in the middle
   if (on && from.road === on.roads[0].id && ROAD[from.road].u0 + from.s > on.mid)
@@ -470,7 +470,7 @@ export function route(from, to, ways = streets.open) {
     onward = x => x.on || (slips && x.ramp && !x.ramp.exit),
     inside = (from.road === 'garage') !== (to.road === 'garage'),
     slips = streets.ramps && !ways,
-    outside = ROAD[from.road].ramp?.far || ROAD[from.road].ramp?.out,
+    outside = about || ROAD[from.road].ramp?.far || ROAD[from.road].ramp?.out,
     stops = {},
     key = (r, i, d) => r + i + (d > 0 ? '+' : '-');
   for (const R of ROADS) {
@@ -591,7 +591,8 @@ export function route(from, to, ways = streets.open) {
     const nx = list[n.i + n.dir];
     if (nx) add(n.road, n.i + n.dir, n.dir, n.c + Math.abs(nx.s - q.s), n, null);
   }
-  return null;
+  // a place before the point where a road is joined (Shibuya, Asakusa): past it, and back
+  return slips && !about ? route(from, to, ways, true) : null;
 }
 function trace(n, stops, from) {
   const chain = [];

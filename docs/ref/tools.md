@@ -22,7 +22,7 @@ Grep for the feature or the tool. New tools go at the end.
 | `tools/page/rampview.js ID=chuo-exit\|hakusan-entry\|kuramae-exit\|showa-entry\|wangan-out STEP=30 [FROM=190 TO=250] [SEASON=winter]`, `tools/page/barriers.js WHERE=ramps [DIS=1\|2\|3\|7] [OLD=1]` | A slip road as the driver sees it, a still every few metres; anything standing in one, bends and Wangan end included (`DIS`: one world, to run them side by side; `OLD=1` leaves in what the bends are emptied of) |
 | `tools/page/rampcars.js PART=through\|models MINUTES=10 SEED=1 SHOT=0` | Slip roads' cars against everybody else: no car in another (a lorry, a bus) where an exit leaves, an entry joins and an exit meets its street, every car drawn once, fixed chance numbers; every traffic model every 10 m of every slip road against road, walls and roof |
 | `tools/city.mjs` | Downtown traffic alone, in Node |
-| `tools/gps.mjs`, `tools/page/gps.js` | Map, guidance and minimap at three screen sizes; the dot on every road |
+| `tools/gps.mjs`, `tools/page/gps.js` | Map, guidance and minimap at three screen sizes; the dot on every road. `PART=dots`, `routes` or `rest` (also at the same time) for a part of it |
 | `tools/racemap.mjs` | The maps in events: opponents' marks against the road network, the race route and finish, your destination afterwards |
 | `tools/page/{turns,forks,routes,events,downtown,passes}.js` | Every junction and turn; every fork; driving routes through the whole city; the 24 loop events with fixed random numbers, to compare with an older build; downtown's draw calls |
 | `tools/page/tofu.js` | Every tofu run driven with on/off keys by five kinds of driver: times, spill and where it came from, medals; `IDS=moves` what single moves and hits spill |
