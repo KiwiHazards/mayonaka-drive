@@ -41,6 +41,11 @@ The owner's words: "add wheel spins and stuff like that that's well themed to th
 - The fan club and the hall are both places of their own: `camp.live` and `camp.luck`, named side by side wherever the police garage is.
 - Checked: `tools/luck.mjs`, both rooms one after the other in the game, one spin paid once, the pause menu in all three looks at 1280x720. **Not checked:** 844x390, sound, a gamepad, frame rate. Not built: stickers as prizes, figures on the dashboard.
 
+## The grand loop (大周遊, `loop1`, task 63, 1 January 2027, shipped before the long checks)
+Report: docs/reports/63.md. Chapter 5, against the clock, 47 km: Tokyo Bay, Wangan, Shonan, Mt Kurokami, Tama, Chuo Expressway, Shinjuku and back. Any class, light traffic, no police, 9,000,000 yen and 6,000 fans, splits at each place.
+- Gold pace from 138 km/h (D, 20:26) to 186 (ZZ). An automatic Gekko drove all of it without a stop.
+- **Not checked:** the whole way in traffic, rain or with damage, trains at the two crossings, touch, and whether the gold times suit a person.
+
 ## Fan club (ファンクラブ, task 65, 1 January 2027, shipped before the long checks)
 The owner's words: "can we add smth to do with fans?", then "crazy good graphics" and prototype tokens for money with a limit by tier. Pause menu and Records. Report: docs/reports/65.md.
 - Seven levels from 1,000 to 250,000 fans; fans are never spent. A live house in 3D: your car on the stage, a crowd that grows with the level, photo wall, posters, token counter.
