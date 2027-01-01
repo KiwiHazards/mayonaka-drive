@@ -5,7 +5,7 @@ Last updated 1 January 2027.
 ## Standing rule: merge straight into `main`
 The owner's word, 1 January 2027: "yes for all things in this project just merge em straight away". It holds for every agent and session.
 - Finished work goes into `main` at once. Do not ask first and do not leave it on a branch.
-- Ship first, long checks after (the owner, the same day: "can't we just skip checks n ship"). Before the push only what takes seconds: `node tools/preload.mjs` and a syntax check of the files you changed, because one typo stops the whole website from loading. The browser tests run after the push and do not hold it up. If one finds a fault, mend it and push again, and tell the owner.
+- Ship first, long checks after (the owner, the same day: "can't we just skip checks n ship"). Before the push only `node tools/pick.mjs quick` (half a minute: syntax, names that do not exist, does the game start), because one typo stops the whole website from loading. After the push `node tools/pick.mjs SINCE=<commit before it>` runs the tests that fit the change; it does not hold the push up. If one finds a fault, mend it and push again, and tell the owner.
 - This file says what is new, and what had not been checked yet when it went out. Half-done work stays on its branch.
 - Before that: `git fetch origin main`, merge it into your branch, settle conflicts so that both sides' work stays. Then `git push origin HEAD:main`. Never force-push `main`. If somebody was quicker, fetch and merge again.
 - `main` is the live website, a minute or two after the push. Every push shows players "Update available", so push whole pieces of work, not every small commit.
@@ -58,8 +58,9 @@ Asked for by the owner. Times are from a headless browser with software drawing:
 - Making room for the slip roads passes over what is far from them (`reachOf` in js/districts/ramps.js): 5.9 s before, 3.7 now. The index lists came out identical.
 - Positions are worked out once a frame, not once per view (js/render.js): about 1.1 ms a frame before, 0.3 now.
 - About 150 unused variables, imports and small functions, two placeholder files and two dead blocks of styles are gone. The small radio now hides while a car is chosen in traffic (a wrong name in jumpin.css).
-- Checked before it went out: the game starts, all city roads, every place of the big map and all 22 cars are built without an error. The pictures (19 stills, 0 pixels differ) were compared before the tidy-up. Not yet run: the browser tests and the long Node tests.
-- Mended on the way: opening the repair kit in Tune stopped with an error (`touch` was not defined in js/menu.js).
+- Checked before it went out: the game starts, all city roads, every place of the big map and all 22 cars are built without an error. The pictures (19 stills, 0 pixels differ) were compared before the tidy-up. Run after it went out: all Node tests, the long drives, keys and saves, and casual mode in all three districts (0 pixels differ).
+- Tests that were already failing before: `leadline` and `line` (task 60), `fast` (`parade3`), `notes` ("money, fans and medals as without them"). `band` is mended: it lacked the new instruments of house music.
+- Mended on the way: the repair kit's row in Tune never said which key to press. It asked `touch`, a name js/menu.js does not have; in a browser that is the page's element with that id, so nothing threw.
 - Still to do: materials shared by single and repeated objects make three.js look up shaders about 50 times a frame in a race. Giving the repeated ones a copy takes that to 0, but custom paint, wear and damage change those materials, so compare pictures.
 
 ## Menu looks (1 January 2027)
