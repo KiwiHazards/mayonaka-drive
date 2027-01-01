@@ -513,7 +513,7 @@ if (what !== 'quick') {
         show();
         const box = q => [...document.querySelectorAll(q)].filter(e => e.offsetParent && e.getBoundingClientRect().width).map(e => [q, e.getBoundingClientRect()]);
         const mine = [...box('.hud-map'), ...box('.gps-card')],
-          theirs = ['#touch button', '#dash', '.hud-money', '.hud-prompt', '.hud-nitro', '.hud-skill', '.hud-slide'].flatMap(box);
+          theirs = ['#touch button', '#dash', '.hud-money', '.hud-prompt', '.hud-nitro', '.hud-skill'].flatMap(box);
         for (const [a, r] of mine)
           for (const [b, q] of [...theirs, ...mine])
             if (a !== b && r.left < q.right - 1 && r.right > q.left + 1 && r.top < q.bottom - 1 && r.bottom > q.top + 1) res.push(`${size}: ${a} / ${b}`);

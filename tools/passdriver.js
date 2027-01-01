@@ -51,6 +51,12 @@ export function passDriver(D, C, S, P, { skill = 0.8, keys = false, line = 0.6, 
       v = want[clamp(Math.round((b.s + dir * b.speed * 0.12) / 4), 0, N - 1)];
     if (line) lat = clamp(lat + clamp(k * 60, -1, 1) * 3 * line, -P.half(s, -1) + 1.3, P.half(s, 1) - 1.3);
     if (S.di !== 4) lat = -dir * 2.1;
+    if (law)
+      for (const r of C.rivals) {
+        const d = (r.s - b.s) * dir; // round a rival who is in the way, on the side with more room
+        if (d > 1 && d < 8 + b.speed * 0.7 && Math.abs(r.lat - lat) < 2.4 && r.v < b.speed + 2)
+          lat = r.lat > 0 ? Math.max(r.lat - 2.9, -P.half(s, -1) + 1.2) : Math.min(r.lat + 2.9, P.half(s, 1) - 1.2);
+      }
     const q = late ? null : drain(s) || drain(b.s); // too fast for it: the wide way round
     if (q) lat = gutter.seat(s, q.side, b.width) + q.side * 0.15;
     if (slip) {

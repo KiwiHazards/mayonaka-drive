@@ -193,6 +193,14 @@
     0 0 24px #59ffa8;
 }
 
+.cm[data-look='city'] [data-screen='hub'] footer .cm-update {
+  border-color: #ffd27a;
+  color: #ffd9a0;
+  box-shadow:
+    0 0 0 4px #1b1118,
+    0 0 24px #ffb347;
+}
+
 /* the workshop: chalk on a blackboard */
 .cm[data-look='city']
   .cm-screen:is(
@@ -407,6 +415,9 @@
 }
 .cm[data-look='city'] .cm-menu:has(.cm-item:nth-child(15)) {
   --cols: 8;
+}
+.cm[data-look='city'] .cm-menu:has(.cm-item:nth-child(17)) {
+  --cols: 9;
 }
 .cm[data-look='city'] .cm-menu:has(.cm-item:nth-child(11)) .cm-item {
   width: min(116px, calc((100% - (var(--cols) - 1) * var(--gap)) / var(--cols)));

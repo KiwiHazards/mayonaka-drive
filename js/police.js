@@ -200,6 +200,7 @@ export class Police {
       town(camp.E.S.di) <= DOWN &&
       camp.mode === 'roam' &&
       !camp.battle.on &&
+      !camp.gig?.on && // nobody is sent while a house night is played
       !camp.E.lesson?.() &&
       Object.keys(camp.career.state.done).length >= 2
     );

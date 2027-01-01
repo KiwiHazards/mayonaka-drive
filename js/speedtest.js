@@ -193,7 +193,7 @@ export function createSpeedTest(kit) {
       cars,
       shown: scene.children.map(o => [o, o.visible]),
       mids: kit.world.map(w => w?.mid && [w.mid, w.mid.visible]),
-      rig: { i: rig.i, back: rig.back, shift: rig.shift, lift: rig.lift, shake: rig.shake, drag: { ...rig.drag } },
+      rig: { i: rig.i, back: rig.back, shift: rig.shift, lift: rig.lift, shake: rig.shake, drag: { ...rig.drag }, kept: rig.kept },
       car: kit.car(),
       nights,
       night: nights?.on,
@@ -220,6 +220,7 @@ export function createSpeedTest(kit) {
     for (const m of o.mids) if (m) m[0].visible = m[1];
     o.car(); // the player's own car
     if (o.nights) o.nights.on = o.night;
+    rig.kept = o.rig.kept;
     rig.set(o.rig.i);
     Object.assign(rig, { back: o.rig.back, shift: o.rig.shift, lift: o.rig.lift, shake: o.rig.shake, drag: o.rig.drag });
     for (const u of o.uni) u();
@@ -236,6 +237,7 @@ export function createSpeedTest(kit) {
     if (state !== 'prep') return;
     kit.buildGrid();
     snap = take();
+    rig.kept = {}; // the same picture for everybody
     // the casual look of things, whatever the player is doing
     if (snap.nights) snap.nights.on = 'clear';
     for (const [x] of snap.shown) x.visible = x === kit.sky || x === kit.rain || kit.hero().group === x;

@@ -8,21 +8,6 @@ const run = (rows, v) => {
     t = v - i;
   return rows[i].map((q, k) => lerp(q, rows[i + 1][k], t));
 };
-/** A patch wound both ways, for thin shells */
-function sheet(m, f, us, vs, finish, back = finish, thick = 0.012, offset = [0, 0, 1]) {
-  const d = typeof offset === 'function' ? offset : () => offset;
-  fin(m, finish);
-  patch(
-    m,
-    f,
-    us,
-    vs,
-    d(0, 0).map(v => -v),
-    { full: true },
-  );
-  fin(m, back);
-  patch(m, (u, v) => f(u, v).map((q, k) => q + d(u, v)[k] * thick), us, vs, d(0, 0), { full: true });
-}
 
 // ---------- seats ----------
 /** The spine of a seat from the front of the squab to the top of the back: [z, y, half width, bolster height] */

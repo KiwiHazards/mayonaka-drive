@@ -109,7 +109,7 @@ const b = B.BAYS[0],
     }
   ok(c.guardCost(id, 'cage') === null && !c.buyGuard(id, 'cage').ok, 'no third level');
   ok(c.rating(id).pi === pi, 'the class is what it was');
-  ok(c.spec(id).mass === mass + 159, 'it all weighs 159 kg', c.spec(id).mass - mass);
+  ok(c.spec(id).mass === mass + 159 + 53, 'it all weighs 212 kg', c.spec(id).mass - mass);
   ok(c.salePrice(id) > sale, 'and is worth something to the dealer');
   ok(reads(JSON.parse(JSON.stringify(st))), 'the save reads back whole');
   const back = new Career(JSON.parse(JSON.stringify(st)));

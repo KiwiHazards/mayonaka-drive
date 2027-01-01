@@ -10,7 +10,7 @@ import { ROAD, ROADS, DOWN, PASS } from './net.js';
 import { GARAGE } from './garageroad.js';
 import { CELL, SLOTS, REACH, DAMP, depthIn } from './poolshape.js';
 
-const { abs, min, max, hypot, floor, ceil, sin, cos } = Math;
+const { abs, min, max, floor, ceil, sin, cos } = Math;
 // ---------------------------------------------------------------- where they lie
 /** The four avenues and the four streets, in the order of the rows of downtown's one table (one ground material draws them all) */
 export const TOWN = ['hakusan', 'hibiya', 'chuo', 'showa', 'kuramae', 'yasukuni', 'harumi', 'sotobori'];

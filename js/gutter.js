@@ -17,7 +17,6 @@ const G = 9.81,
   SLOW = 7, // m/s: under this a gutter is only a gutter
   IN = 0.65, // how far short of the channel's middle the wheels still find it
   OUT = 0.85, // and how far pushed out of it before they are gone
-  PULL = 0.3, // share of the hold in use from which letting go is felt
   FELT = 0.2, // seconds of hard pull before there is a jolt to speak of: a car that only brushed it gets none
   CLEAN = 0.6, // seconds hooked for a clean one
   END = 8, // metres before the end from which giving up the hold is leaving the bend

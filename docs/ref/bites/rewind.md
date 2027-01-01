@@ -28,6 +28,7 @@
 - A change to `HILLS` moves the ideal times of downtown events, and the gold ghosts: compare the times, then run `tools/ghost.mjs`.
 - A film shows only the longest flight slowly (js/director.js): the crests give several short ones.
 - There is no rewind across the end of Hakusan-dori into its slip road (as before): a test that drives there says "worst 800000 mm".
+- `leaks` in js/dents.js takes speed from how far the car moved since the last frame: a test that poses twice without moving makes it think the car stands. Spills are looks only, nobody slips on them, and they are not in films' tapes or Rewind's.
 - A film notes damage only when it changes (`hurts` in js/replay.js), beside the tape.
 - A new number of `Real` that lasts from step to step goes into `KEPT` or `LISTS`, or a rewind gives another drive.
 - A film packs the marks of the four wheels into one number (`marks`, -1 without the rule). Its tape is at 2.63 MB of 2.7 allowed in tools/replay.mjs.

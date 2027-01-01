@@ -2,7 +2,8 @@
 // damage does to the car, who is out and when, and that it never does more or less than it should over random blows. Exits with 1.
 import { readFileSync } from 'node:fs';
 import { COOKED, live, BRINK, WORSE, bruise, sap, LEFT, PARTS, whole, health, settle, force, strike, wear, crush, cool, keep, SHRUG, SLAM, ONCE, SPIKES, STOUT,
-  BOSS, LOCK } from '../js/harm.js';
+  BOSS, LOCK, KIT, patch, patchable } from '../js/harm.js';
+import { GUARDS, GEAR_IDS, gear } from '../js/guard.js';
 
 let bad = 0;
 const ok = (c, what, more = '') => {
@@ -306,6 +307,60 @@ ok(!/^import|Math\.random/m.test(text), 'no imports, no chance');
   delete s.kin;
   delete k.kin;
   ok(JSON.stringify(s) === JSON.stringify(k), 'a sound car drives the same with every seam filled');
+}
+// ---- on-board gear (js/guard.js) and the repair kit
+{
+  const on = o => ({ guard: Object.fromEntries(Object.entries(o).map(([id, n]) => [id, { own: n, on: n }])) }),
+    run = (hurt, n = {}, sec = 30, gear = null) => {
+      const h = Object.assign(whole(), hurt, { gear });
+      let hold = 0,
+        spark = 0,
+        burnt = 0;
+      for (let i = 0; i < sec * 60; i++) {
+        live(h, 1 / 60, { v: 45, steer: 0, brake: 0, load: 1, side: 0, ...n });
+        ((hold += h.hold), (spark += h.spark), (burnt = Math.max(burnt, h.fire)));
+        cool(h, 1 / 60, n.load ?? 1);
+        settle(h);
+      }
+      return { h, hold, spark, burnt };
+    },
+    // each of its levels must be better than the one before, in what it says it is for
+    better = (id, hurt, n, sec, what, low = true) => {
+      const v = [0, 1, 2].map(k => what(run(hurt, n, sec, gear(k ? on({ [id]: k }) : {}))));
+      ok(low ? v[0] > v[1] && v[1] > v[2] : v[0] < v[1] && v[1] < v[2], `${GUARDS[id].name}: ${v.map(x => +x.toFixed(3)).join(' > ')}`);
+    };
+  better('ducts', { brakes: 0.9 }, { brake: 1, load: 0 }, 1.2, r => r.h.fade);
+  better('reserve', { cooler: 1 }, {}, 9, r => r.h.heat);
+  better('reserve', { engine: 0.55 }, {}, 30, r => r.h.engine);
+  better('ecu', { wires: 1, engine: 0.79 }, {}, 40, r => -r.spark);
+  better('air', { fl: 0.5 }, {}, 30, r => r.h.fl);
+  better('air', { fl: 0.9 }, {}, 1, r => r.h.lame);
+  better('chassis', { steering: 1, fl: 0.9 }, { steer: 0.5 }, 5, r => Math.abs(r.h.slop));
+  better('chassis', { damper: 0.9 }, {}, 20, r => -r.hold);
+  better('feed', { tank: 0.9 }, { side: 1 }, 20, r => -r.spark);
+  ok(settle(Object.assign(whole(), { gearbox: 0.9, gear: gear(on({ ecu: 2 })) })).lost === 0 && settle(Object.assign(whole(), { gearbox: 0.9 })).lost === 1, 'two computers keep the top gear');
+  // a sound car: the same to the last bit with everything on board
+  const all = gear(on(Object.fromEntries(GEAR_IDS.map(id => [id, 2])))),
+    a = run({}, { steer: 1, side: 1 }, 5).h,
+    b = run({}, { steer: 1, side: 1 }, 5, all).h;
+  a.gear = b.gear = null;
+  ok(JSON.stringify(a) === JSON.stringify(b), 'a sound car drives the same with all of it');
+  ok(gear({}) === null, 'nothing on board: none');
+  // the kit
+  const h = Object.assign(whole(), { engine: 0.6, gearbox: 0.9, front: 1, gear: { kits: 2 } });
+  ok(patchable(h) === 'gearbox', 'the worst working part first, never the bodywork: ' + patchable(h));
+  patch(h);
+  ok(patchable(h) === null, 'one at a time');
+  let high = 1;
+  for (let i = 0; i < KIT.time * 60 + 2; i++) {
+    live(h, 1 / 60, { v: 20, steer: 0, brake: 0, load: 0, side: 0 });
+    ok(h.gearbox <= high + 1e-9, 'it never gets worse meanwhile');
+    high = h.gearbox;
+  }
+  ok(Math.abs(h.gearbox - KIT.to) < 1e-6 && h.engine >= 0.6 && h.kits === 1 && !h.patch, `${h.gearbox.toFixed(3)} left`);
+  ok(patchable(h) === 'engine' && patch(h) && patchable(Object.assign(h, { patch: 0 })) === null, 'two kits, no third');
+  ok(!patch(Object.assign(whole(), { engine: 0.3, gear: { kits: 1 } })), 'nothing bad enough: the kit stays');
+  ok(!patch(Object.assign(whole(), { engine: 1, out: true, gear: { kits: 1 } })), 'a wreck cannot be patched');
 }
 console.log(bad ? `FAILED ${bad}` : 'harm: all right');
 process.exit(bad ? 1 : 0);

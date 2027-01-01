@@ -6,15 +6,8 @@ const PI = Math.PI,
 // ---------- finishes: [colour, glow, gloss, mode] ----------
 const BLACK = [[0.012, 0.011, 0.014], 0, 0.6, 0],
   DARK = ['#08070b', 0, 0.4, 0],
-  CUT = ['#060509', 0, 0.1, 0],
   SMOKE = [[0.012, 0.004, 0.006], 0, 0.95, 0],
-  FRAME = [[0.03, 0.028, 0.032], 0, 0.3, 0],
-  CREAM = [[0.62, 0.55, 0.42], 0.02, 0.85, 0],
-  IRON = [[0.2, 0.2, 0.22], 0, 0.6, 14],
   dim = (c, k) => c.map(v => v * k);
-/** A flat plate of [x, y, z] corners, seen from both sides */
-const card = (m, a, b, c, d) => m.quad(a, b, c, d).quad(d, c, b, a);
-const up = (y, prof) => prof.map(([d, h]) => [d, h + y]);
 export default {
   id: 'shinkiro',
   /** Its place in every list. A new car takes the next number */
@@ -445,7 +438,7 @@ export default {
   }),
   /** The cabin from the seat. t: the helpers of js/interiors.js. Cabin space is the first coupe's: the driver sits at x 0.36, -z is forward */
   cabin: t => {
-    const { BASE, BLACK, BRIGHT, CHROME, CX, GOLD, STACK, span, rounded } = t;
+    const { BASE, BLACK, BRIGHT, CX, GOLD } = t;
     return {
       hood: {
         shape: t.folded([

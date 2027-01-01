@@ -834,43 +834,6 @@
 .cm-board {
   width: min(calc(52cqw - 8px), 100cqh);
 }
-.cm .cm-ring {
-  width: 100%;
-  height: 100%;
-  display: block;
-  shape-rendering: crispEdges;
-  fill: none;
-}
-.cm-ring path {
-  stroke-linejoin: miter;
-}
-.cm-ring .edge {
-  stroke: var(--ui-lit, #594b76);
-  stroke-width: 6.5;
-}
-.cm-ring .road {
-  stroke: #171126;
-  stroke-width: 4.5;
-}
-.cm-ring .lane {
-  stroke: var(--ui-gold, #ffd9a0);
-  stroke-width: 0.5;
-  stroke-dasharray: 2 2;
-}
-.cm-ring .tunnel {
-  stroke: var(--ui-rim, #3b3150);
-  stroke-width: 6.5;
-  stroke-dasharray: 1.6 1;
-}
-.cm-ring text {
-  fill: var(--ui-gold, #ffd9a0);
-  font-size: 4.6px;
-  text-anchor: middle;
-}
-.cm-ring text.jp {
-  fill: var(--ui-peach, #ffb48a);
-  font-size: 3.8px;
-}
 .cm .cm-pin {
   position: absolute;
   translate: -50% -50%;
@@ -1433,18 +1396,6 @@
   height: 100%;
   background: #d9982a;
 }
-.fo-steps {
-  display: inline-flex;
-  gap: 4px;
-}
-.fo-steps i {
-  width: 12px;
-  height: 6px;
-  background: rgb(255 255 255 / 0.16);
-}
-.fo-steps i.on {
-  background: #ff5a48;
-}
 .cm-trunk .cm-btn[aria-pressed='true'] {
   box-shadow: inset 0 -3px 0 var(--vfd);
 }
@@ -1939,9 +1890,6 @@
 
 /* ---- a phone while driving: nothing in the middle of the road. Skill points and messages are plain bright text at the right, under the speed */
 @media (hover: none) {
-  body:not(.t-slide) .cm .hud-slide {
-    display: none;
-  }
   body:not(.menu) .cm {
     --side: 138px;
   }
@@ -2304,9 +2252,9 @@
     .hud-map,
     .hud-nitro,
     .hud-tool,
-    .hud-slide,
     .hud-law,
     .hud-harm,
+    .hud-warn,
     .hud-prompt,
     .hud-near,
     #touch,

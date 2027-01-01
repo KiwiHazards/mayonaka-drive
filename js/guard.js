@@ -1,5 +1,6 @@
 // Tougher parts for your own car: they let less of a blow through to what lies behind them (js/harm.js `guard`), and they weigh something.
-// They change nothing of a car's class, its class only knows parts that make it faster. Pure data and rules, runs in Node (tools/bays.mjs).
+// And gear to carry (車載装備): it stops no blow, it makes a damaged car easier to live with (js/harm.js `gear`), each against one kind of trouble.
+// Both change nothing of a car's class, its class only knows parts that make it faster. Pure data and rules, runs in Node (tools/bays.mjs).
 // Saved on the car as `guard`: { cage: { own: 2, on: 1 } }, only once one has been bought.
 export const GUARDS = {
   cage: {
@@ -90,8 +91,89 @@ export const GUARDS = {
     what: 'Brakes',
     main: 'brakes',
   },
+  // ---- gear. helps: what it gives js/harm.js at each level; says: the same in words
+  kit: {
+    name: 'Repair kit',
+    jp: '応急キット',
+    levels: ['None', 'One kit', 'Two kits'],
+    kg: [0, 6, 11],
+    rate: [0, 0.04, 0.08],
+    helps: [null, { kits: 1 }, { kits: 2 }],
+    says: ['', 'One repair', 'Two repairs'],
+    text: 'Patches the worst working part while you drive, down to 30% damage. Full again for every event, every chase and at the garage.',
+    main: 'kit',
+  },
+  ducts: {
+    name: 'Brake ducts',
+    jp: 'ブレーキダクト',
+    levels: ['None', 'Air hoses', 'Hoses and water spray'],
+    kg: [0, 3, 7],
+    rate: [0, 0.02, 0.04],
+    helps: [null, { fade: 0.65, air: 1.6 }, { fade: 0.4, air: 2.5 }],
+    says: ['', 'Hot brakes a third slower', 'Hot brakes 60% slower'],
+    text: 'Cold air for damaged brakes. They take longer to get hot, and cool down faster.',
+    main: 'brakes',
+  },
+  reserve: {
+    name: 'Reserve tanks',
+    jp: '予備タンク',
+    levels: ['None', 'Water', 'Water and oil'],
+    kg: [0, 6, 11],
+    rate: [0, 0.03, 0.06],
+    helps: [null, { heat: 0.6, oil: 0.6 }, { heat: 0.35, oil: 0.25 }],
+    says: ['', 'Heats up 40% slower', 'Heats up 65% slower'],
+    text: 'They refill what leaks out. A holed radiator and an oil leak give you far longer.',
+    main: 'cooler',
+  },
+  ecu: {
+    name: 'Backup computer',
+    jp: '予備ECU',
+    levels: ['None', 'Limp map', 'Second computer'],
+    kg: [0, 1, 2],
+    rate: [0, 0.03, 0.06],
+    helps: [null, { miss: 0.6 }, { miss: 0.3, top: true }],
+    says: ['', 'Cuts out 40% less', 'Cuts out 70% less, keeps top gear'],
+    text: 'Takes over when something fails. The engine, the gears and the lamps drop out less often.',
+    main: 'engine',
+  },
+  air: {
+    name: 'Tyre inflator',
+    jp: '車載コンプレッサー',
+    levels: ['None', 'Small pump', 'Pump and sealant'],
+    kg: [0, 5, 8],
+    rate: [0, 0.025, 0.05],
+    helps: [null, { flat: 0.35, rim: 0.85 }, { flat: 0, rim: 0.65 }],
+    says: ['', 'Goes flat 65% slower', 'Never goes flat, drags a third less'],
+    text: 'Keeps air in a tyre with a hole. A bad wheel holds you back less.',
+    main: 'fl',
+  },
+  chassis: {
+    name: 'Chassis control',
+    jp: '車体制御',
+    levels: ['None', 'Steering damper', 'Active chassis'],
+    kg: [0, 4, 9],
+    rate: [0, 0.035, 0.07],
+    helps: [null, { play: 0.6, float: 0.7 }, { play: 0.35, float: 0.4 }],
+    says: ['', 'Shakes and pulls 40% less', 'Shakes and pulls 65% less'],
+    text: 'Holds a bent car straight. Less play in the wheel, less shaking, and it floats less in bends.',
+    main: 'steering',
+  },
+  feed: {
+    name: 'Fuel cut-off',
+    jp: '燃料カット弁',
+    levels: ['None', 'Cut-off valve', 'Valve and swirl pot'],
+    kg: [0, 2, 5],
+    rate: [0, 0.02, 0.04],
+    helps: [null, { dry: 0.5, valve: 0.5 }, { dry: 0, valve: 0.2 }],
+    says: ['', 'Fires last half as long', 'Fires out in 5 s, never runs dry'],
+    text: 'Shuts a leaking tank off from the engine. Fires die sooner, and hard corners no longer starve the engine.',
+    main: 'tank',
+  },
 };
 export const GUARD_IDS = Object.keys(GUARDS);
+/** The same in two lists, as the screen shows them */
+export const TOUGH_IDS = GUARD_IDS.filter(id => GUARDS[id].keeps),
+  GEAR_IDS = GUARD_IDS.filter(id => GUARDS[id].helps);
 const LEAST = 1000000; // a cheap car's parts cost as much as this one's
 const level = n => (Number.isInteger(n) && n > 0 ? Math.min(2, n) : 0);
 
@@ -104,7 +186,7 @@ export const weight = car => GUARD_IDS.reduce((a, id) => a + GUARDS[id].kg[fitte
 /** For js/harm.js: { part: share of a blow that gets through }, or null with nothing fitted */
 export function shares(car) {
   let out = null;
-  for (const id of GUARD_IDS) {
+  for (const id of TOUGH_IDS) {
     const n = fitted(car, id);
     if (n)
       for (const [p, k] of Object.entries(GUARDS[id].keeps)) {
@@ -114,13 +196,20 @@ export function shares(car) {
   }
   return out;
 }
+/** For js/harm.js `gear`: everything on board that helps a damaged car, or null */
+export function gear(car) {
+  const on = GEAR_IDS.filter(id => fitted(car, id));
+  return on.length ? Object.assign({}, ...on.map(id => GUARDS[id].helps[fitted(car, id)])) : null;
+}
 /** Everything bought for this car, in yen */
 export const value = (car, price) =>
   GUARD_IDS.reduce((a, id) => a + [1, 2].reduce((b, n) => b + (owned(car, id) >= n ? priceOf(id, n, price) : 0), 0), 0);
 /** The words under a level: what it does and what it weighs */
 export const facts = (id, n) =>
   n
-    ? `${GUARDS[id].what} takes ${Math.round((1 - GUARDS[id].keeps[GUARDS[id].main][n]) * 100)}% less, +${GUARDS[id].kg[n]} kg`
+    ? GUARDS[id].helps
+      ? `${GUARDS[id].says[n]}, +${GUARDS[id].kg[n]} kg`
+      : `${GUARDS[id].what} takes ${Math.round((1 - GUARDS[id].keeps[GUARDS[id].main][n]) * 100)}% less, +${GUARDS[id].kg[n]} kg`
     : 'Nothing extra to carry';
 /** The saved field made safe, or null */
 export function cleanGuard(raw) {
