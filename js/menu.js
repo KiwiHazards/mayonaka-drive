@@ -52,6 +52,7 @@ import { zoneRecords } from './zones-world.js';
 import { schoolPause, schoolRecords, schoolResult, schoolScreen } from './school-ui.js';
 import { isPrize, paintsOf } from './school.js';
 import { PAINT as WANTED_PAINT, hasPaint as wantedPaint } from './wanted.js';
+import { PAINTS as LUCK_PAINTS, paintsOf as luckPaints } from './luck.js';
 import { TOOLS, POLICE, trunk } from './toolbox.js';
 import { createAside } from './aside.js';
 import { forceRow, forceScreen } from './force-ui.js';
@@ -1142,6 +1143,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
               if (key === 'paint' && i === SHADOW_PAINT && !career.page) return null;
               if (key === 'paint' && i === PAINT && !career.far) return null;
               if (key === 'paint' && isPrize(i) && !paintsOf(career.state).includes(i)) return null;
+              if (key === 'paint' && LUCK_PAINTS.some(x => x.id === i) && !luckPaints(career.state).includes(i)) return null; // Fukubiki Hall
               if (key === 'paint' && i === WANTED_PAINT && !wantedPaint(career.state)) return null; // wanted level 5 (js/wanted.js)
               const next = { ...wear, [key]: i },
                 cost = career.lookCost(id, { [key]: i }),
