@@ -292,3 +292,4 @@ Grep for the file or the feature. New files go at the end.
 | js/again.js, js/again-ui.js, again.css | Another night, the story again with all you own (pure, Node); beginning, the copy of the save, its screen |
 | js/fanclub.js, js/fanclub-ui.js, js/fanhouse.js, js/fanclub/room.js, fanclub.css | Fan club: rules and data; road and page; the live house in 3D (`camp.live`) |
 | js/luck.js, js/luck-ui.js, js/luck/{make,room,machines,figures}.js, luck.css | Fukubiki Hall: tickets, odds and save; `camp.luck` and the page; the room, its machines and the 24 figures |
+| js/twins.js | Fewer shader look-ups: repeated meshes (InstancedMesh) are drawn with a stand-in that reads everything from the real material. `useTwins(r)` wraps the renderer's `renderBufferDirect` once, in js/render.js |

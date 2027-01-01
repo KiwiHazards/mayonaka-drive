@@ -2,6 +2,7 @@
 import { THREE, U, GLSL, V3 } from './kit.js';
 import * as LOD from './lod.js';
 import { order } from './pack.js';
+import { useTwins } from './twins.js';
 import { HeadShadow } from './headshadow.js';
 import { aside } from './seasons.js';
 import { HOUSE_HEAD, HOUSE_BEND, HOUSE_LIGHT, HOUSE_COLOUR, houseUniforms, houseValues, echoPass, onRoad } from './club-look.js';
@@ -37,6 +38,7 @@ export class Pipeline {
     r.setPixelRatio(1);
     r.info.autoReset = false;
     r.setOpaqueSort(order);
+    useTwins(r);
     this.canvas = canvas;
     this.level = 0;
     this.look = 'pixel';

@@ -21,10 +21,19 @@ const ok = (name, yes, got = '') => {
   const a = fresh(),
     b = fresh();
   let same = true;
+  // a car that is won gets its scratches by chance (js/history.js): both careers must draw the same numbers
+  const chance = Math.random,
+    from = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647,
+    with_ = (c, run) => {
+      Math.random = c.dice ||= from(7);
+      const out = run();
+      Math.random = chance;
+      return out;
+    };
   for (const e of EVENTS)
     for (const r of [{ place: 5, time: 400, score: 1, won: false }, { place: 2, time: 90, score: e.type === 'drift' ? 1e6 : 0.95, won: true }]) {
-      const { note, ...x } = a.ended(e.id, r);
-      same &&= JSON.stringify(x) === JSON.stringify(b.finish(e.id, r));
+      const { note, ...x } = with_(a, () => a.ended(e.id, r));
+      same &&= JSON.stringify(x) === JSON.stringify(with_(b, () => b.finish(e.id, r)));
     }
   const { notes, ...rest } = a.toJSON();
   ok('money, fans and medals as without them', same && JSON.stringify(rest) === JSON.stringify(b.toJSON()));
