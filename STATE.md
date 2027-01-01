@@ -5,8 +5,9 @@ Last updated 1 January 2027.
 ## Standing rule: merge straight into `main`
 The owner's word, 1 January 2027: "yes for all things in this project just merge em straight away". It holds for every agent and session.
 - Finished work goes into `main` at once. Do not ask first and do not leave it on a branch.
-- Finished means: the checks that fit the change have passed, and this file says what is new. Half-done work stays on its branch.
-- Before that: `git fetch origin main`, merge it into your branch, settle conflicts so that both sides' work stays, run the checks again. Then `git push origin HEAD:main`. Never force-push `main`. If somebody was quicker, fetch and merge again.
+- Ship first, long checks after (the owner, the same day: "can't we just skip checks n ship"). Before the push only what takes seconds: `node tools/preload.mjs` and a syntax check of the files you changed, because one typo stops the whole website from loading. The browser tests run after the push and do not hold it up. If one finds a fault, mend it and push again, and tell the owner.
+- This file says what is new, and what had not been checked yet when it went out. Half-done work stays on its branch.
+- Before that: `git fetch origin main`, merge it into your branch, settle conflicts so that both sides' work stays. Then `git push origin HEAD:main`. Never force-push `main`. If somebody was quicker, fetch and merge again.
 - `main` is the live website, a minute or two after the push. Every push shows players "Update available", so push whole pieces of work, not every small commit.
 
 Repository: https://github.com/KiwiHazards/mayonaka-drive (public), default branch `main`.
