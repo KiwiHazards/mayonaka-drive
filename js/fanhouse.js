@@ -621,12 +621,12 @@ function crowdMaterial(u) {
   });
 }
 /** Glow sticks: a bright core and a halo, swung about the hand. aStick: corner x, y, hand's place sideways, its height */
-function stickMaterial(u) {
+export function stickMaterial(u) {
   return new THREE.ShaderMaterial({
-    uniforms: { uTime: u.time, uSway: u.sway },
-    vertexShader: `attribute vec4 aStick; attribute float aSeed; attribute vec3 aCol; uniform float uTime,uSway; varying vec2 vUv; varying vec3 vC;
+    uniforms: { uTime: u.time, uSway: u.sway, uScale: u.scale || { value: 1 } },
+    vertexShader: `attribute vec4 aStick; attribute float aSeed; attribute vec3 aCol; uniform float uTime,uSway,uScale; varying vec2 vUv; varying vec3 vC;
     void main(){ vec3 to=cameraPosition-position; vec2 r=normalize(vec2(to.z,-to.x)+1e-4); float a=sin(uTime*3.4+aSeed*2.2)*(.18+.75*uSway)+(fract(aSeed*5.)-.5)*.6;
-      vec2 d=vec2(sin(a),cos(a)), n=vec2(d.y,-d.x); vec2 q=d*(aStick.y*.5-.11)+n*aStick.x*.085;
+      vec2 d=vec2(sin(a),cos(a)), n=vec2(d.y,-d.x); vec2 q=(d*(aStick.y*.5-.11)+n*aStick.x*.085)*uScale;
       vec3 p=position+vec3(r.x*(aStick.z+q.x),aStick.w+q.y,r.y*(aStick.z+q.x)); vUv=vec2(aStick.x,aStick.y); vC=aCol;
       gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`,
     fragmentShader: `precision highp float; varying vec2 vUv; varying vec3 vC;

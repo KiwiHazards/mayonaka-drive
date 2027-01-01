@@ -1,6 +1,7 @@
 // The fan club in the game (`camp.fanclub`): the groups at the kerb and their banner, what is counted for the request and the
 // sponsor, the card and line on the road, the page and its lines in Records. Rules and data: fanclub.js. Styles: fanclub.css.
-import { THREE, U, GLSL, Mesher, nightMaterial, glowMaterial, clamp } from './kit.js';
+import { THREE, U, GLSL, Mesher, nightMaterial, glowMaterial, clamp, lin } from './kit.js';
+import { stickMaterial } from './fanhouse.js';
 import { ROAD, DOWN } from './net.js';
 import { figures, stood } from './crowd.js';
 import { perches } from './finds.js';
@@ -76,36 +77,130 @@ const cloth = map =>
   new THREE.ShaderMaterial({
     uniforms: { ...U, uMap: { value: map } },
     vertexShader: `varying vec3 vP; varying vec2 vUv; void main(){ vUv=uv; vP=position; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }`,
+    // lit from within, so that it reads from far off: fog takes only some of it
     fragmentShader: `precision highp float; varying vec3 vP; varying vec2 vUv; uniform sampler2D uMap; ${GLSL}
-    void main(){ if(uMirror>.5&&vP.y<.03) discard; vec3 I=vP-cameraPosition; float d=length(I); vec3 V=-I/d,N=normalize(vec3(V.x,.3,V.z)),sp;
-      vec3 l=vec3(.62,.55,.6)+lampLight(vP,N,V,0.,sp)*.4+headLight(vP,N)*.25; l=l/(1.+.25*max(l.r,max(l.g,l.b)));
-      vec3 c=texture2D(uMap,vUv).rgb*l*1.15; float f=fogAmt(d,vP.y); gl_FragColor=vec4(mix(c,fogCol(-V),f),1.); }`,
+    void main(){ if(uMirror>.5&&vP.y<.03) discard; vec3 I=vP-cameraPosition; float d=length(I); vec3 c=texture2D(uMap,vUv).rgb*1.3;
+      float f=fogAmt(d,vP.y)*.5; gl_FragColor=vec4(mix(c,fogCol(I/d),f),1.); }`,
     side: THREE.DoubleSide,
   });
 
-/** g: {spot, size, banner}; path: its road's line. Everything in world places, so the mesh never moves */
-function build(g, path, kit) {
+/** Phones going off as you come near: a small white star now and then. uNear 0 to 1 */
+const flashMaterial = near =>
+  new THREE.ShaderMaterial({
+    uniforms: { uTime: U.uTime, uNear: near },
+    vertexShader: `attribute vec3 corner; uniform float uTime, uNear; varying vec2 vUv; varying float vA;
+    void main(){ float t=fract(uTime*.6+corner.z*7.31); vA=uNear*max(0.,1.-t/.09);
+      vec4 mv=viewMatrix*vec4(position,1.); mv.xy+=corner.xy*(.2+.35*vA)*step(.001,vA); vUv=corner.xy; gl_Position=projectionMatrix*mv; }`,
+    fragmentShader: `precision highp float; varying vec2 vUv; varying float vA;
+    void main(){ float d=length(vUv), star=max(0.,1.-abs(vUv.x*vUv.y)*28.-d*.9); float a=(max(0.,1.-d*2.6)*2.6+star*star)*vA;
+      gl_FragColor=vec4(vec3(.85,.93,1.)*a*1.8,1.); }`,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+
+/** The sparks that go up when they have seen you. uAge in seconds */
+const SPARKS = 90,
+  SPARK_LIFE = 1.7;
+const sparkMaterial = age =>
+  new THREE.ShaderMaterial({
+    uniforms: { uAge: age },
+    vertexShader: `attribute vec3 corner, aDir, aCol; uniform float uAge; varying vec2 vUv; varying vec3 vC;
+    void main(){ float t=uAge*(.8+.4*corner.z); vec3 p=position+aDir*(1.-exp(-2.4*t))*.9-vec3(0.,t*t*.75,0.);
+      float a=max(0.,1.-uAge/1.7)*(.6+.4*sin(t*23.+corner.z*40.));
+      vec4 mv=viewMatrix*vec4(p,1.); mv.xy+=corner.xy*.17*(1.-uAge*.3); vUv=corner.xy; vC=aCol*a; gl_Position=projectionMatrix*mv; }`,
+    fragmentShader: `precision highp float; varying vec2 vUv; varying vec3 vC;
+    void main(){ float a=max(0.,1.-(abs(vUv.x)+abs(vUv.y))); gl_FragColor=vec4(vC*a*4.,1.); }`,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+
+/** A neon heart over each group, and a thread of light under it. It grows with distance, so that it reads from 150 m */
+const heartMaterial = (tint, cheer) =>
+  new THREE.ShaderMaterial({
+    uniforms: { uTime: U.uTime, uCol: { value: new THREE.Color(tint) }, uCheer: cheer },
+    vertexShader: `attribute vec3 corner; uniform float uTime; varying vec2 vUv; varying float vShaft;
+    void main(){ vec4 mv=viewMatrix*vec4(position,1.); float d=length(mv.xyz), s=clamp(d*.045,.55,6.);
+      vShaft=step(.5,corner.z); vUv=corner.xy;
+      if(vShaft<.5){ mv.xyz+=(viewMatrix*vec4(0.,s*.55+sin(uTime*2.)*.08,0.,0.)).xyz; mv.xy+=corner.xy*s; }
+      else { mv.xyz+=(viewMatrix*vec4(0.,corner.y*1.2-1.2,0.,0.)).xyz; mv.x+=corner.x*max(.05,d*.0035); }
+      gl_Position=projectionMatrix*mv; }`,
+    fragmentShader: `precision highp float; varying vec2 vUv; varying float vShaft; uniform vec3 uCol; uniform float uCheer;
+    void main(){ if(vShaft>.5){ float a=max(0.,1.-abs(vUv.x))*(1.-abs(vUv.y)); gl_FragColor=vec4(uCol*a*1.6,1.); return; }
+      vec2 p=vUv*1.5; p.y-=-.05; float x=abs(p.x), y=p.y+.55; vec2 q=vec2(x,y); float h;
+      if(q.y+q.x>1.) h=length(q-vec2(.25,.75))-.3536; else { float m=max(q.x+q.y,0.)*.5; h=sqrt(min(dot(q-vec2(0.,1.),q-vec2(0.,1.)),dot(q-m,q-m)))*sign(q.x-q.y); }
+      float tube=1.-smoothstep(.05,.11,abs(h)), halo=exp(-abs(h)*7.)*.55, fill=step(h,0.)*.3;
+      float edge=max(0.,1.-dot(vUv,vUv));
+      gl_FragColor=vec4((mix(uCol,vec3(1.),.1)*tube*2.2+uCol*(halo+fill*1.4))*(1.+uCheer*.6)*smoothstep(0.,.35,edge),1.); }`,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+
+/** Quads that turn to the camera: a centre for each, and the corner in xy with a chance number in z */
+function cards(centres, extra = []) {
+  const P = [],
+    C = [],
+    I = [],
+    more = extra.map(() => []);
+  centres.forEach(([p, seed], i) => {
+    for (const [x, y] of [
+      [-1, -1],
+      [1, -1],
+      [1, 1],
+      [-1, 1],
+    ]) {
+      P.push(p.x, p.y, p.z);
+      C.push(x, y, seed);
+      extra.forEach((e, k) => more[k].push(...e[1][i]));
+    }
+    const n = i * 4;
+    I.push(n, n + 1, n + 2, n, n + 2, n + 3);
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+  g.setAttribute('corner', new THREE.Float32BufferAttribute(C, 3));
+  extra.forEach(([name], k) => g.setAttribute(name, new THREE.Float32BufferAttribute(more[k], 3)));
+  g.setIndex(I);
+  g.computeBoundingSphere();
+  g.boundingSphere.radius += 3;
+  return g;
+}
+
+/** The car's colour as light: a dark paint is lifted until it glows */
+export function lightOf(hex) {
+  const c = new THREE.Color(hex),
+    h = c.getHSL({}, THREE.SRGBColorSpace);
+  if (h.l >= 0.45) return hex;
+  c.setHSL(h.s < 0.2 ? 0.93 : h.h, Math.max(0.8, h.s), 0.55, THREE.SRGBColorSpace);
+  return '#' + c.getHexString(THREE.SRGBColorSpace);
+}
+
+/** g: {spot, size, banner}; path: its road's line; tint: the banner's colour. Everything in world places, so nothing ever moves.
+ *  No lamp of its own: the pool on the wet road and the halo are painted light. */
+function build(g, path, kit, tint, gold) {
   const { spot, size } = g,
     side = Math.sign(spot.lat),
     r = F.seeded('group ' + spot.id),
     at = (ds, lat, y) => {
       const p = path.pos(spot.s + ds, side * lat, 0, new THREE.Vector3());
-      p.y += 0.16 + y;
+      p.y += (lat > 7.8 ? 0.16 : 0) + y;
       return p;
     },
     here = at(0, 9, 0),
     fwd = at(1, 9, 0).sub(here).setY(0).normalize(),
-    road = at(0, 8, 0).sub(here).setY(0).normalize(),
+    road = at(0, 8, 0)
+      .sub(at(0, 9, 0))
+      .setY(0)
+      .normalize(),
     // what is held up is turned to the driver coming
     N = road
       .clone()
-      .multiplyScalar(0.72)
-      .addScaledVector(fwd, 0.7 * side)
+      .multiplyScalar(0.6)
+      .addScaledVector(fwd, 0.8 * side)
       .normalize(),
     T = new THREE.Vector3(N.z, 0, -N.x),
-    P = [],
-    B = [],
-    I = [],
     m = new Mesher(),
     glow = new Mesher(),
     off = (p, t, y, n = 0) =>
@@ -117,62 +212,118 @@ function build(g, path, kit) {
         .toArray(),
     face = (mesher, p, w, h, y, n = 0) =>
       mesher.quad(off(p, -w / 2, y - h / 2, n), off(p, w / 2, y - h / 2, n), off(p, w / 2, y + h / 2, n), off(p, -w / 2, y + h / 2, n));
+  const P = [],
+    B = [],
+    I = [],
+    phones = [],
+    sticks = { p: [], a: [], s: [], c: [], i: [] },
+    colours = [tint, '#ff3a90', '#30d8ff', '#ffc040'].map(lin);
   for (let i = 0; i < size; i++) {
     const front = i < Math.ceil(size / 2),
       n = front ? Math.ceil(size / 2) : Math.floor(size / 2),
       k = front ? i : i - Math.ceil(size / 2),
-      ds = (k - (n - 1) / 2) * 0.95 + (r() - 0.5) * 0.2,
-      p = at(ds, (front ? 8.7 : 9.45) + r() * 0.2, 0);
+      ds = (k - (n - 1) / 2) * 1.05 + (r() - 0.5) * 0.2,
+      p = at(ds, (front ? 8.45 : 9.3) + r() * 0.2, 0);
     stood(P, B, I, p, r);
     if (i % 2 === 0) {
-      // a little lit screen held up to catch you as you come
-      const col = r() < 0.7 ? '#bfe4ff' : '#ffd7ec';
+      // a phone held up to catch you as you come
       m.set('#15121c', 0, 0.4);
-      face(m, p, 0.17, 0.12, 1.5, 0.2);
-      m.set(col, 1.15);
-      face(m, p, 0.13, 0.085, 1.5, 0.215);
-      glow.set(col, 0.2, 0, 1);
-      face(glow, p, 0.62, 0.46, 1.5, 0.23);
+      face(m, p, 0.2, 0.14, 1.55, 0.2);
+      m.set('#f4f8ff', 2.4);
+      face(m, p, 0.16, 0.105, 1.55, 0.215);
+      glow.set('#cfe4ff', 0.34, 0, 1);
+      face(glow, p, 0.85, 0.65, 1.55, 0.23);
+      phones.push([new THREE.Vector3(...off(p, 0, 1.6, 0.26)), r()]);
+    }
+    // glow sticks, one or two each
+    const c = colours[(r() * colours.length) | 0];
+    for (const hand of i % 2 ? [-1, 1] : [r() < 0.5 ? -1 : 1]) {
+      const q = sticks.p.length / 3,
+        seed = r();
+      for (const [cx, cy] of [
+        [-1, 0],
+        [1, 0],
+        [1, 1],
+        [-1, 1],
+      ]) {
+        sticks.p.push(p.x, p.y, p.z);
+        sticks.a.push(cx, cy, hand * 0.42, i % 2 ? 1.75 : 1.45);
+        sticks.s.push(seed);
+        sticks.c.push(...c);
+      }
+      sticks.i.push(q, q + 1, q + 2, q, q + 2, q + 3);
     }
   }
-  // the banner on two poles behind them, over their heads
-  const back = at(0, 10.05, 0),
-    W = 3.1,
-    H = (W * ROW) / WIDE;
+  // the banner on two poles behind them, over their heads, framed in neon tube
+  const back = at(0, 9.9, 0),
+    W = 5,
+    H = (W * ROW) / WIDE,
+    TOP = 3.35,
+    neon = gold ? '#ffc640' : tint;
   m.set('#b8b4c4', 0.1, 0.6);
-  for (const t of [-W / 2 - 0.04, W / 2 + 0.04]) m.bar(off(back, t, -0.1), off(back, t, 2.66), 0.05);
+  for (const t of [-W / 2 - 0.08, W / 2 + 0.08]) m.bar(off(back, t, -0.1), off(back, t, TOP + 0.1), 0.05);
+  m.set(neon, 2.8);
+  for (const y of [TOP + 0.07, TOP - H - 0.07]) m.bar(off(back, -W / 2 - 0.08, y), off(back, W / 2 + 0.08, y), 0.032, 6);
+  for (const t of [-W / 2 - 0.08, W / 2 + 0.08]) m.bar(off(back, t, TOP - H - 0.07), off(back, t, TOP + 0.07), 0.032, 6);
+  glow.set(neon, 0.5, 0, 1);
+  face(glow, back, W * 1.8, 4.4, TOP - H / 2, -0.06);
+  glow.set(neon, 0.36, 0, 1);
+  face(glow, back, W * 1.15, 1.5, TOP - H / 2, 0.12);
   const geo = new THREE.BufferGeometry(),
     v1 = 1 - g.banner / F.BANNERS.length,
     v0 = v1 - 1 / F.BANNERS.length;
   geo.setAttribute(
     'position',
     new THREE.Float32BufferAttribute(
-      [off(back, -W / 2, 2.62 - H), off(back, W / 2, 2.62 - H), off(back, W / 2, 2.62), off(back, -W / 2, 2.62)].flat(),
+      [off(back, -W / 2, TOP - H), off(back, W / 2, TOP - H), off(back, W / 2, TOP), off(back, -W / 2, TOP)].flat(),
       3,
     ),
   );
   geo.setAttribute('uv', new THREE.Float32BufferAttribute([0, v0, 1, v0, 1, v1, 0, v1], 2));
   geo.setIndex([0, 1, 2, 0, 2, 3]);
   geo.computeBoundingSphere();
-  // a paper lantern set down at one end, and the warm light of it all on the pavement
-  const lamp = at(-side * (size * 0.24 + 1), 8.75, 0),
-    q = lamp.toArray();
-  m.set('#1a1018', 0).cyl(q[0], q[1], q[2], 0.15, 0.15, 0.06, 10);
-  m.set('#ff5a36', 1.05)
-    .cyl(q[0], q[1] + 0.06, q[2], 0.17, 0.2, 0.2, 12, false)
-    .cyl(q[0], q[1] + 0.26, q[2], 0.2, 0.17, 0.2, 12, false);
-  m.set('#ffd08a', 1.3).cyl(q[0], q[1] + 0.22, q[2], 0.205, 0.205, 0.08, 12, false);
-  m.set('#1a1018', 0).cyl(q[0], q[1] + 0.46, q[2], 0.14, 0.12, 0.07, 10);
-  glow.set('#ff7a40', 0.42, 0, 1);
-  face(glow, lamp, 1.3, 1.2, 0.3);
-  const pool = (ds, lat) => at(ds, lat, 0.03).toArray(),
-    reach = size * 0.3 + 1.8;
-  glow.set('#ffb060', 0.4, 0, 1);
-  const a = pool(-reach, 7.9),
-    b = pool(reach, 7.9),
-    c = pool(reach, 11),
-    d = pool(-reach, 11);
-  side < 0 ? glow.quad(a, b, c, d) : glow.quad(d, c, b, a);
+  // two beams standing up behind the banner, seen from far down the street
+  for (const [t, col] of [
+    [-W / 2 - 0.35, neon],
+    [W / 2 + 0.35, '#ff3a90'],
+  ]) {
+    const foot = at(0, 10.1, 0),
+      lean = t * 0.35;
+    m.set('#141018', 0, 0.6).box(...off(foot, t, 0), 0.24, 0.16, 0.24, '');
+    for (const [w, k] of [
+      [0.85, 0.5],
+      [0.3, 1.1],
+    ]) {
+      glow
+        .set(col, k, 0, 0)
+        .quad(off(foot, t - 0.08, 0.2), off(foot, t + 0.08, 0.2), off(foot, t + lean + w, 14), off(foot, t + lean - w, 14), [0, 1, 1, 0]);
+    }
+  }
+  // paper lanterns at both ends
+  for (const e of [-1, 1]) {
+    const lamp = at(e * (size * 0.27 + 1.15), 8.6, 0),
+      q = lamp.toArray();
+    m.set('#1a1018', 0).cyl(q[0], q[1], q[2], 0.17, 0.17, 0.07, 10);
+    m.set('#ff5a36', 1.3)
+      .cyl(q[0], q[1] + 0.07, q[2], 0.19, 0.24, 0.24, 12, false)
+      .cyl(q[0], q[1] + 0.31, q[2], 0.24, 0.19, 0.24, 12, false);
+    m.set('#ffd08a', 2.2).cyl(q[0], q[1] + 0.26, q[2], 0.245, 0.245, 0.1, 12, false);
+    m.set('#1a1018', 0).cyl(q[0], q[1] + 0.55, q[2], 0.16, 0.14, 0.08, 10);
+    glow.set('#ff7a40', 0.5, 0, 1);
+    face(glow, lamp, 1.7, 1.5, 0.35);
+  }
+  // the warm pool: on the pavement, and spilling over the kerb on to the wet road
+  const pool = (colour, k, from, to, reach, y) => {
+    glow.set(colour, k, 0, 1);
+    const a = at(-reach, from, y).toArray(),
+      b = at(reach, from, y).toArray(),
+      c = at(reach, to, y).toArray(),
+      d = at(-reach, to, y).toArray();
+    side < 0 ? glow.quad(a, b, c, d) : glow.quad(d, c, b, a);
+  };
+  pool('#ffb060', 0.85, 7.9, 11.6, size * 0.35 + 2.6, 0.035);
+  pool('#ffa050', 0.5, 2, 7.6, size * 0.5 + 4.5, 0.045);
+  pool(neon, 0.34, 3, 7.6, size * 0.3 + 2, 0.055);
 
   const people = new THREE.BufferGeometry();
   people.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
@@ -180,22 +331,71 @@ function build(g, path, kit) {
   people.setIndex(I);
   people.computeBoundingSphere();
   people.boundingSphere.radius += 3;
+  const held = new THREE.BufferGeometry();
+  held.setAttribute('position', new THREE.Float32BufferAttribute(sticks.p, 3));
+  held.setAttribute('aStick', new THREE.Float32BufferAttribute(sticks.a, 4));
+  held.setAttribute('aSeed', new THREE.Float32BufferAttribute(sticks.s, 1));
+  held.setAttribute('aCol', new THREE.Float32BufferAttribute(sticks.c, 3));
+  held.setIndex(sticks.i);
+  held.computeBoundingSphere();
+  held.boundingSphere.radius += 3;
+
+  const burst = [],
+    dirs = [],
+    cols = [];
+  for (let i = 0; i < SPARKS; i++) {
+    const a = r() * 6.2832,
+      up = 0.4 + r() * 1.6,
+      out = 1 + r() * 3;
+    burst.push([at((r() - 0.5) * 2, 8.8, 2), r()]);
+    dirs.push([Math.cos(a) * out, up, Math.sin(a) * out]);
+    cols.push(colours[i % colours.length]);
+  }
+
+  const cheer = { value: 0 },
+    near = { value: 0 },
+    age = { value: 99 },
+    sway = { value: 0.3 };
+  const own = [
+    new THREE.ShaderMaterial({
+      uniforms: { ...kit.figure.uniforms, uCheer: cheer },
+      vertexShader: kit.figure.vertexShader,
+      fragmentShader: kit.figure.fragmentShader,
+      side: THREE.DoubleSide,
+    }),
+    stickMaterial({ time: U.uTime, sway, scale: { value: 1.8 } }),
+    flashMaterial(near),
+    sparkMaterial(age),
+    heartMaterial(gold ? '#ffc640' : '#ff3a90', cheer),
+  ];
   const group = new THREE.Group(),
-    cheer = { value: 0 },
-    folk = new THREE.Mesh(
-      people,
-      new THREE.ShaderMaterial({
-        uniforms: { ...kit.figure.uniforms, uCheer: cheer },
-        vertexShader: kit.figure.vertexShader,
-        fragmentShader: kit.figure.fragmentShader,
-        side: THREE.DoubleSide,
-      }),
+    folk = new THREE.Mesh(people, own[0]),
+    waved = new THREE.Mesh(held, own[1]),
+    flashes = new THREE.Mesh(cards(phones), own[2]),
+    sparks = new THREE.Mesh(
+      cards(burst, [
+        ['aDir', dirs],
+        ['aCol', cols],
+      ]),
+      own[3],
     ),
-    light = glow.mesh(kit.glow);
+    light = glow.mesh(kit.glow),
+    top = at(0, 7.4, 6),
+    mark = new THREE.Mesh(
+      cards([
+        [top, 0],
+        [top, 1],
+      ]),
+      own[4],
+    );
+  mark.geometry.boundingSphere.radius += 10;
+  mark.renderOrder = 11;
   light.renderOrder = 10;
-  group.add(folk, m.mesh(kit.solid), new THREE.Mesh(geo, kit.cloth), light);
+  waved.renderOrder = flashes.renderOrder = sparks.renderOrder = 12;
+  sparks.visible = false;
+  group.add(folk, m.mesh(kit.solid), new THREE.Mesh(geo, kit.cloth), light, waved, flashes, sparks, mark);
   group.visible = false;
-  return { group, cheer, here, up: 0, key: `${g.spot.id} ${g.size} ${g.banner}` };
+  return { group, own, cheer, near, age, sway, sparks, here, up: 0 };
 }
 
 // ---------------------------------------------------------------- in the game
@@ -232,10 +432,12 @@ export function createFanclub(E, camp) {
     }
     line.className = c.title ? 'fc-big' : '';
     line.replaceChildren(
-      mk('b', {}, c.head, c.jp ? jp(c.jp) : null),
-      c.title ? mk('strong', { textContent: c.title }) : null,
-      c.text ? mk('span', { textContent: c.text }) : null,
-      c.small ? mk('small', { textContent: c.small }) : null,
+      ...[
+        mk('b', {}, c.head, c.jp ? jp(c.jp) : null),
+        c.title ? mk('strong', { textContent: c.title }) : null,
+        c.text ? mk('span', { textContent: c.text }) : null,
+        c.small ? mk('small', { textContent: c.small }) : null,
+      ].filter(Boolean),
     );
     line.hidden = false;
     shown = { left: c.secs || 4, card: c };
@@ -256,17 +458,19 @@ export function createFanclub(E, camp) {
       if (g.spot.road === 'roppongi' && !perches.some(p => p[0] === g.spot.s)) perches.push([g.spot.s, Math.sign(g.spot.lat)]);
   }
   /** Built once, the first time they are near */
-  function groupFor(g) {
+  function groupFor(g, tint, gold) {
+    const key = `${g.size} ${g.banner} ${tint} ${gold}`;
     let b = built[g.spot.id];
-    if (b?.key === `${g.spot.id} ${g.size} ${g.banner}`) return b;
+    if (b?.key === key) return b;
     if (b) drop(g.spot.id);
     return aside(() => {
       if (!kit) {
-        const figure = figures({ value: 0 }, 0.14);
+        const figure = figures({ value: 0 }, 0.5);
         const sheet = bannerSheet();
         kit = { figure, sheet, cloth: cloth(sheet.texture), solid: nightMaterial({ own: true }), glow: glowMaterial({ own: true }) };
       }
-      b = built[g.spot.id] = build(g, pathOf(g.spot.road), kit);
+      b = built[g.spot.id] = build(g, pathOf(g.spot.road), kit, tint, gold);
+      b.key = key;
       E.scene.add(b.group);
       return b;
     });
@@ -275,7 +479,7 @@ export function createFanclub(E, camp) {
     const b = built[id];
     E.scene.remove(b.group);
     b.group.children.forEach(o => o.geometry.dispose());
-    b.group.children[0].material.dispose();
+    b.own.forEach(x => x.dispose());
     delete built[id];
   }
   function paid(out, q) {
@@ -301,7 +505,10 @@ export function createFanclub(E, camp) {
   /** A group has seen you: it cheers, and the first time tonight there are fans */
   function cheer(g, how) {
     const b = built[g.spot.id];
-    if (b) b.up = 3.5;
+    if (b) {
+      b.up = 4;
+      b.age.value = 0; // sparks go up
+    }
     E.P.sfx?.('cheer', how === 'slide' ? 1 : 0.7);
     const fans = F.greet(state(), today(), g.spot.id, how);
     if (!fans) return;
@@ -433,14 +640,21 @@ export function createFanclub(E, camp) {
           if (o) o.group.visible = false;
           continue;
         }
-        o = groupFor(g);
+        const tint = lightOf((PAINTS[camp.career.car?.look?.paint] || PAINTS[0]).hex),
+          gold = level >= F.GOLD;
+        o = groupFor(g, tint, gold);
         o.group.visible = true;
-        const paint = PAINTS[camp.career.car?.look?.paint] || PAINTS[0];
-        kit.sheet.paint(paint.hex, level >= F.GOLD);
+        kit.sheet.paint(tint, gold);
         o.up -= dt;
-        const want = o.up > 0 ? 1 : 0,
+        // arms go up as you come near, higher still when they have seen you
+        const far = Math.hypot(at.x - here.x, at.z - here.z),
+          want = o.up > 0 ? 1 : far < 70 ? 0.6 : 0.15,
           u = o.cheer.value;
         o.cheer.value = u + (want - u) * Math.min(1, dt * (want > u ? 7 : 1.5));
+        o.sway.value = 0.15 + o.cheer.value * 0.85;
+        o.near.value = clamp((75 - far) / 25, 0, 1);
+        if (o.age.value < 99) o.age.value += dt;
+        o.sparks.visible = o.age.value < SPARK_LIFE;
       }
       if (idle) visit(dt);
       // one thing on the screen at a time
