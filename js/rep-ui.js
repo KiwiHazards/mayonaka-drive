@@ -321,9 +321,7 @@ export function screen(kit) {
 }
 
 // ---------------------------------------------------------------- on the road
-const TOUCH = 1, // m/s: anything softer is a brush
-  AGAIN = 0.8, // seconds in which one knock counts once
-  LONG = 1.6, // seconds over the cap, or under the floor, before it is lost
+const LONG = 1.6, // seconds over the cap, or under the floor, before it is lost
   PAUSE = 1.1, // seconds between two slides that still count as one
   CLEAN = 120 / 3.6;
 const WHY = {
@@ -373,7 +371,6 @@ export function create(E, camp, rise) {
       i,
       rule: i.rule || {},
       touches: 0,
-      last: 0,
       over: 0,
       near: 0,
       soft: 0,
@@ -400,7 +397,6 @@ export function create(E, camp, rise) {
       for (const x of camp.rivals) ((x.g = (x.g + rule.head) % camp.loop), (x.gone += rule.head));
     }
     if (camp.mode !== 'run') return draw();
-    r.last -= dt;
     if (rule.cap) {
       r.over = Math.max(0, r.over + (kmh > rule.cap ? dt : -dt * 0.5));
       if (kmh > rule.cap - 10) r.soft += dt; // for a perfect one
@@ -533,11 +529,10 @@ export function create(E, camp, rise) {
         }
       }
     },
-    touch(v) {
-      if (v < TOUCH) return;
+    touch(v, knock) {
+      if (!knock) return;
       drive.quiet = 0;
-      if (!run || camp.mode !== 'run' || run.last > 0) return;
-      run.last = AGAIN;
+      if (!run || camp.mode !== 'run') return;
       run.touches++;
       if (run.rule.touch != null && run.touches > run.rule.touch) lost('touch');
       else if (run.rule.touch != null) E.sfx?.('deny');

@@ -37,7 +37,7 @@ export const LIKES = {
 /** What is learnt from what. Everything a liked thing has to do with counts twice */
 export const GAIN = {
   km: 10, // in a car of 200 km/h; a faster one covers more ground and gets less for each
-  clean: 4, // a kilometre without touching anything
+  clean: 4, // a kilometre without a knock (js/clean.js)
   slide: 1 / 90, // for each point of a drift
   near: 2.5,
   takedown: 25,

@@ -94,12 +94,19 @@ if (part === 'perks') {
   const knock = () => {
     go(1, 700, -2.1, 40);
     C.feat('Near miss', 400, true);
+    C.knocks.step(2);
     C.crash(9, 1, 'wall', 0);
     const one = +!!C.skill;
+    C.knocks.step(2);
     C.crash(9, 1, 'wall', 0);
     return one * 10 + +!!C.skill;
   };
   both('forgive', 1, knock, (a, z) => a === 0 && z === 10, 'the first knock is forgiven, the second is not (10)');
+  both('forgive', 2, knock, (a, z) => a === 0 && z === 11, 'with two skills both are (11)');
+  const late = s => (go(1, 700, -2.1, 40), C.feat('Near miss', 400, true), (C.skill.left = 1 - s / C.waits), C.knocks.step(2), C.crash(9, 1, 'wall', 0), C.chained.how);
+  ok('a knock in the extra second pays the chain out, sooner it is lost', late(3.2) === 'bank' && late(2.8) === 'lost');
+  const rub = () => (go(1, 700, -2.1, 40), C.feat('Near miss', 400, true), C.knocks.step(2), C.crash(5, 1, 'wall', 0), +!!C.skill);
+  both('brush', 0.5, rub, (a, z) => a === 0 && z === 1, 'a harder knock is still a brush');
   const near = () => (go(1, 700, -2.1, 40), (b.nitro = 0), C.feat('Near miss', 200, true), b.nitro);
   both('nearnos', 1, near, (a, z) => Math.abs(z - a - 0.35) < 1e-9, 'nitro for a near miss');
   const slide = () => {

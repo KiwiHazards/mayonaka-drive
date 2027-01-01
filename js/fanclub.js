@@ -4,6 +4,7 @@
 import { plan } from './net.js';
 import { groupOf } from './carlist.js';
 import { gain } from './proto.js';
+import { after } from './clean.js';
 
 // ---------------------------------------------------------------- the levels
 /** from: fans. spots: groups out on a night. size: the most people in one */
@@ -177,28 +178,28 @@ export const KINDS = {
     need: q => `Pass ${SPOT[q.at].name} at ${q.t} km/h or more`,
   },
   slide: {
-    t: c => [600, 900, 1300, 1700, 2000][c - 1],
+    t: c => [500, 700, 1000, 1300, 1600][c - 1],
     ask: () => 'My brother will not stop talking about your slides. Give me a long one to tell him about.',
     need: q => `Score ${q.t.toLocaleString('en-US')} in one slide`,
   },
   near: {
-    t: c => (c < 3 ? 3 : 5),
+    t: c => (c < 3 ? 3 : 4),
     ask: () => 'I sit by the window on the night bus. Show me how close you can go.',
     need: q => `${q.t} near misses in one chain`,
   },
   chain: {
-    t: c => [2000, 3500, 5000, 7000, 9000][c - 1],
+    t: c => [1500, 2500, 4000, 5500, 7000][c - 1],
     ask: () => 'I am writing about you for our circle. I need a run worth a page.',
     need: q => `Bank a chain of ${q.t.toLocaleString('en-US')} points`,
   },
   clean: {
-    t: c => (c < 3 ? 3 : 5),
+    t: c => (c < 3 ? 2 : 4),
     ask: () => 'My father says racers cannot drive gently. Prove him wrong for me.',
-    need: q => `Drive ${q.t} km in free roam without touching anything`,
+    need: q => `Drive ${q.t} km clean in free roam. A light brush is fine`,
   },
   event: {
     ask: () => 'I will be at the rail next time. Please bring it home without a scratch.',
-    need: () => 'Win a medal in an event without touching anything',
+    need: () => 'Win a medal in an event without a knock. A light brush is fine',
   },
   group: {
     ask: q => GROUP_SAYS[q.g],
@@ -281,10 +282,10 @@ export function note(state, what, a = {}, pay = cash => cash) {
   f.rest = REST;
   return out;
 }
-/** A wall or a car: the clean drive starts again */
-export function touched(state) {
+/** A knock: the clean drive goes back a little. slip: js/perks.js */
+export function touched(state, slip) {
   const q = state.fanclub?.req;
-  if (q?.k === 'clean') delete q.n;
+  if (q?.k === 'clean' && !(q.n = after(q.n, slip))) delete q.n;
 }
 /** Free roam time passing towards the next request */
 export function rest(state, dt) {
@@ -293,7 +294,7 @@ export function rest(state, dt) {
 }
 
 // ---------------------------------------------------------------- sponsors
-/** need: how many different events. clean: without touching. gold: a gold medal. A fixed sum, never a share of anything */
+/** need: how many different events. clean: without a knock. gold: a gold medal. A fixed sum, never a share of anything */
 export const FIRMS = [
   {
     id: 'stardust',
@@ -312,7 +313,7 @@ export const FIRMS = [
     jp: '風花タイヤ',
     sticker: 'Kazahana',
     says: 'We make tyres for people who keep their paint. Show the town how clean you are.',
-    goal: 'Win medals in four different events without touching anything',
+    goal: 'Win medals in four different events without a knock',
     need: 4,
     clean: true,
     cash: 500000,

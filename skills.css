@@ -1,4 +1,4 @@
-/* Driver skills (js/skills-ui.js): five trees of neon on a wall at night, the card of one lamp, and a new level on the road */
+/* Driver skills (js/skills-ui.js): six trees of neon on a wall at night, the card of one lamp, and a new level on the road */
 .cm .sk {
   --t: #7fe9ff;
   display: grid;
@@ -30,6 +30,10 @@
 .sk [data-tree='racer'],
 .sk-card[data-tree='racer'] {
   --t: #62ecff;
+}
+.sk [data-tree='clean'],
+.sk-card[data-tree='clean'] {
+  --t: #7df0b0;
 }
 .sk [data-tree='garage'],
 .sk-card[data-tree='garage'] {
@@ -502,6 +506,10 @@
   line-height: 1.05;
   text-align: center;
 }
+.sk-tall .sk-tabs span {
+  font-size: 10px;
+  letter-spacing: -0.02em;
+}
 .sk-flat .sk-tabs span {
   display: none;
 }
@@ -764,13 +772,13 @@
   color: #c9bfdb;
 }
 
-@media (max-width: 999px), (max-height: 559px) {
+@media (max-width: 1099px), (max-height: 559px) {
   .cm .sk-foot {
     display: none;
   }
 }
 /* a phone held upright */
-@media (max-width: 999px) and (orientation: portrait) {
+@media (max-width: 1099px) and (orientation: portrait) {
   .cm-screen[data-screen='skills'] .cm-panel > header {
     flex-wrap: wrap;
   }

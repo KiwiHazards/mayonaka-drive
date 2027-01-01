@@ -268,6 +268,7 @@ Grep for the file or the feature. New files go at the end.
 | js/club-screen.js, js/clubrooms.js, js/sleeves.js | The screens `club` and `clubresult`; the drawn floors; the covers of the records |
 | js/flow.js, js/flow-ui.js, flow.css | Flow state (`camp.flow`, `k` 0 to 1 for the picture): rules and the automatic driver (Node too); charging, the meter, handing the car over |
 | js/clubtunes.js | The house songs, `mode: 'house'`, played by `playHouse` in js/music.js. `acid` is a line of sixteen steps |
+| js/clean.js | What counts as a knock, one rule for everything that wants to be driven clean and for the skill chain on the open road: `KNOCK` (3.5 m/s), `Knocks` (`camp.knocks`, once a second), `after` (what a knock takes off a clean drive) |
 | js/perks.js | The effects skills, crew, cars, garage and name may give, with the limit of all together: `EFFECTS`, `sum`, `say`. Asked as `camp.perk(id)` (0 in an event) or `career.perk(id)` |
 | js/rise.js, js/rise-ui.js, rise.css | Your rise: the seven parts joined. Save (`state.rise.<part>`, `part`), prize paints 15 to 18; in the game `camp.rise` (`hear`, `say`, `keep`), `race` for a race made on the fly (`ev.rise`, never in `EVENTS`), the screen with seven cards, results |
 | js/skills.js | Driver level and skills, pure (Node): `TREES`, `NODES`, `XP` and `worth` (what brings how much), `learn`, `forget`, `seed` (an older save's level), `perks`. The balance is at the top |

@@ -25,6 +25,15 @@ Two artifacts are called "Mayonaka drive: Tokyo", one in each of the owner's acc
 - https://claude.ai/artifact/WRfDi1CqaMZNJMfxJpdX91 (public). Version `1798133426-84b4`: the game at commit 565ea0f, the YY and ZZ cars included. Not updated since: the sessions of 29 December could not reach it.
 Newest part: lessons and How to play, a clean screen while driving, the race map, reversing, hitboxes and walls. Drifting is new too: the handbrake turns the car for as long as it is held (90s and 180s), slides hold at 25 to 50 degrees and swing over, all in `swing` and `loosen` in js/drive.js, checked by `tools/slides.mjs`. While no slide is on, the physics are bit for bit what they were. Its feel has not been judged by hand. Before that: start-up screens (HZRDS Studios, Chameleon Camps, autosave notice, start screen), save account, autosave icon, FPS counter. Start-up smoothness and its sounds have not been judged on real hardware.
 
+## Easier clean driving, chains and challenges (1 January 2027)
+The owner's words: "clean driving is impossible is there any way we can lax what that means possibly thru an upgrade system", then "chains n challenges should be easier to do".
+- One rule (js/clean.js): under 3.5 m/s (about 12 km/h into the wall or car) it is a brush and never counts. It was 0.6 m/s for tonight's list and the fan club, and any contact at all for clean kilometres. A knock takes 1 km off a clean drive instead of all of it. Invitations count touches by the same rule.
+- Chains on the open road: a knock breaks them from 3.5 m/s (was 2.6), they wait 4 s (was 3), and a knock in the last second pays out. In events nothing changed.
+- Dares: a quarter more time, lower numbers at the harder levels, a knock in the clean one takes 30% back instead of losing it. Tonight's list and fan requests: lower numbers for clean drives, near misses, slides and chains, same pay. What is on a list already keeps its number.
+- New sixth skill tree, **Clean** (js/skills.js): harder knocks allowed, less lost for each, one knock allowed in an event that must be clean, chains that wait longer and forgive up to two knocks (three with a car's own), more time for dares.
+- Checked: Node tests of everything touched, `page/skills.js` perks and screen in four sizes, `page/nightly.js` a and c, `page/rewind.js` counts and exact, `page/chains.js` rules. **Not judged by a person:** whether it is easy enough now. Turn `KNOCK` and `BACK` in js/clean.js, `WAIT` in js/campaign.js, `TIME` in js/dares.js.
+- Known from before: `page/skills.js PART=perks` says "cash: 0 again is as before" is wrong, on the old build too.
+
 ## Onboard computer (1 January 2027)
 Asked for by the owner: an old laptop wired to the car that flashes an error when a part is damaged, in the cockpit too.
 - js/laptop.js draws one screen on one canvas. On the road it is a laptop at the right edge (laptop.css), which opens for about 5 s after damage and takes the place of your own damage chart while open. In the cockpit it stands on an arm beside the radio (js/laptopcab.js), always on, in large print because the picture there is only some 150 pixels wide. Phones get the large print too.

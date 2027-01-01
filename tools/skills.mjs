@@ -40,8 +40,8 @@ console.log(`skill points at level 1: ${K.points(1)}, 10: ${K.points(10)}, 20: $
 ok(K.points(K.TOP) < K.ALL * 0.6, 'not all of it can be had');
 
 // ---------------------------------------------------------------- trees
-ok(K.TREES.length === 5 && K.NODES.length === 55, 'five trees of eleven');
-ok(new Set(K.NODES.map(x => x.name)).size + 0 >= 54 && new Set(K.NODES.map(x => x.id)).size === 55, 'names and ids');
+ok(K.TREES.length === 6 && K.NODES.length === 66, 'six trees of eleven');
+ok(new Set(K.NODES.map(x => x.name)).size + 0 >= 65 && new Set(K.NODES.map(x => x.id)).size === 66, 'names and ids');
 const total = K.sumOf(K.NODES.map(x => x.id));
 for (const id in EFFECTS) {
   if (id === 'limp') {
@@ -93,7 +93,7 @@ for (let go = 0; go < 200; go++) {
         e = K.earn(s, Math.floor(chance() * 4000), chance() < 0.3 ? 0.2 : 0);
       ok(K.xpOf(s) === was + e.n && e.now === K.level(s), 'points are written down once');
     } else if (dice < 0.95) {
-      const id = K.NODES[Math.floor(chance() * 55)].id,
+      const id = K.NODES[Math.floor(chance() * K.NODES.length)].id,
         how = K.status(s, id),
         before = K.left(s),
         out = K.learn(s, id);
@@ -108,7 +108,7 @@ for (let go = 0; go < 200; go++) {
     if (s.rise?.skills && chance() < 0.1) s.rise.skills.xp = Math.max(K.least(s.rise.skills.got), s.rise.skills.xp - 500);
     if (i % 6 === 0) {
       ok(reads(c.toJSON()), 'read back whole');
-      ok(JSON.stringify(new Career(clone(c.toJSON())).state.rise?.skills) === JSON.stringify(s.rise?.skills), 'and the same');
+      ok(JSON.stringify(new Career(clone(c.toJSON())).state.rise?.skills) === JSON.stringify(K.clean(s.rise?.skills) || undefined), 'and the same');
     }
     xp++;
   }
@@ -119,7 +119,7 @@ for (let go = 0; go < 200; go++) {
   s.rise = { skills: { xp: K.from(40), got: [] } };
   let k = 0;
   for (const x of K.NODES) if (K.learn(s, x.id).ok) k++;
-  ok(K.left(s) < 3 && k < 55, 'level 40 is not enough for all');
+  ok(K.left(s) < 3 && k < 66, 'level 40 is not enough for all');
   for (const [id, v] of Object.entries(perksOf(s))) ok(v >= EFFECTS[id].min && v <= EFFECTS[id].max, id + ' within its limits');
 }
 // what an event brings is not paid again: better medals bring the difference, the same one a little

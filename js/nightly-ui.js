@@ -11,8 +11,7 @@ const mk = (tag, o = {}, ...kids) => {
 };
 const yen = v => '¥' + v.toLocaleString('en-US');
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-const KERB = 0.6, // metres a second a wall or a car has to be met at to count
-  AT = 25; // metres from a place that counts as being there
+const AT = 25; // metres from a place that counts as being there
 
 /** E: what the campaign has from main.js; camp: the Campaign */
 export function createNightly(E, camp) {
@@ -20,7 +19,7 @@ export function createNightly(E, camp) {
     hold = 0,
     tick = 0,
     fresh = true, // just come into the campaign: a new day's list may replace even one half done
-    dirty = false, // something was touched in this event
+    knocks = 0, // in this event
     battle = null,
     trips = [],
     was = null;
@@ -109,7 +108,7 @@ export function createNightly(E, camp) {
     step(dt) {
       const mode = camp.mode,
         b = camp.body;
-      if (mode === 'grid') dirty = false;
+      if (mode === 'grid') knocks = 0;
       if (mode !== 'roam') {
         trips = [];
         quiet();
@@ -172,17 +171,18 @@ export function createNightly(E, camp) {
         if (r.back && time === time) Object.assign((trips[i] ||= {}), { time, armed: !!armed });
         else if (r.back) trips[i] = undefined;
       }
-      const d = r.value(dirty ? 1 : 0);
-      if (r.back) dirty = !!d;
+      const d = r.value(knocks);
+      if (r.back) knocks = d;
     },
-    /** A wall or a car, v: how hard */
-    touch(v) {
-      if (v < KERB) return;
-      dirty = true;
+    /** A wall or a car, v: how hard. knock: harder than a brush (js/clean.js) */
+    touch(v, knock) {
+      if (!knock) return;
+      knocks++;
       if (camp.mode !== 'roam') return;
       const q = open('clean');
-      if (q?.n > 0.5) say('Touched. The clean drive starts again');
-      N.touched(camp.career);
+      const had = q?.n;
+      N.touched(camp.career, camp.perk('slip'));
+      if (had > 0.1) say(`A knock. Clean drive back to ${q.n.toFixed(1)} of ${q.t} km`);
     },
     /** A move has gone into the skill chain */
     feat(chain, name) {
@@ -215,7 +215,7 @@ export function createNightly(E, camp) {
         medal: out?.medal,
         car,
         cls: camp.career.rating(car).class,
-        clean: !dirty,
+        clean: knocks <= camp.career.perk('spare'),
         tray: ev.type === 'tofu' ? clamp(+r.score || 0, 0, 1) : 0,
       });
     },

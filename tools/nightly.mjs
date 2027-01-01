@@ -161,6 +161,11 @@ ok(N.KINDS.every(k => done.has(k)), 'every kind met: ' + N.KINDS.filter(k => !do
   };
   N.note(c, 'drive', { km: 2 });
   N.touched(c);
+  ok(c.state.nightly.list[0].n === 1, 'a knock takes one km');
+  N.touched(c, -0.6);
+  ok(c.state.nightly.list[0].n === 0.6, 'less with the skills');
+  for (let i = 0; i < 3; i++) N.touched(c);
+  ok(c.state.nightly.list[0].n === 0, 'never below nothing');
   N.note(c, 'drive', { km: 2 });
   N.note(c, 'finish', { ev: 'city1', medal: 'gold', clean: false, cls: 'A' });
   N.note(c, 'finish', { ev: 'clock1', medal: 'gold', cls: 'S' });

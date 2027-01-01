@@ -5,6 +5,7 @@ import { CAR_STATS, CLASSES, PAR_KMH, EVENTS, SHOPS, TRAPS, rivalsFor, eventLeng
 import { findOf, stepsDone, STEPS } from './finds.js';
 import { accel } from './drive.js';
 import { route } from './net.js';
+import { after } from './clean.js';
 
 export const TIERS = ['Easy', 'Middling', 'Hard'];
 /** Money and fans, as shares of the shortest event of the chapter */
@@ -110,12 +111,12 @@ const MAKE = {
     return { at: x.id, t: Math.floor(v / 5) * 5 };
   },
   chain(career, tier, rnd) {
-    const t = [2000, 5000, 9000][tier] * (1 + 0.15 * (career.chapter() - 1));
+    const t = [1500, 4000, 7000][tier] * (1 + 0.15 * (career.chapter() - 1));
     return { at: oneOf(PLACES, rnd).id, t: Math.round(t / 500) * 500 };
   },
-  slide: (career, tier) => ({ t: [400, 800, 1400][tier] }),
-  near: (career, tier) => ({ t: [3, 6, 10][tier] }),
-  clean: (career, tier) => ({ t: [3, 6, 10][tier] }),
+  slide: (career, tier) => ({ t: [400, 700, 1100][tier] }),
+  near: (career, tier) => ({ t: [3, 5, 7][tier] }),
+  clean: (career, tier) => ({ t: [2, 4, 7][tier] }),
   night: (career, tier) => ({ t: [3, 5, 8][tier] }),
   battle: career => (career.chapter() >= 2 && rivalsFor(career.chapter()).length ? { t: 1 } : null),
   hide: () => ({ t: 1 }),
@@ -296,9 +297,9 @@ export function note(career, what, a = {}) {
   });
   return out;
 }
-/** A wall or a car: the clean drive starts again */
-export function touched(career) {
-  for (const q of career.state.nightly?.list || []) if (q.k === 'clean' && !q.done) q.n = 0;
+/** A knock: the clean drive goes back a little. slip: js/perks.js */
+export function touched(career, slip) {
+  for (const q of career.state.nightly?.list || []) if (q.k === 'clean' && !q.done) q.n = after(q.n, slip);
 }
 
 // ---------------------------------------------------------------- the words
@@ -313,14 +314,14 @@ export function words(q) {
     chain: () => ({ text: `Bank a chain of ${num(q.t)} points in ${place}`, note: 'Free roam. Where the chain ends counts.' }),
     slide: () => ({ text: `Score ${num(q.t)} in one slide`, note: 'Free roam. Slide points, before the multiplier.' }),
     near: () => ({ text: `${q.t} near misses in one chain`, note: 'Free roam.' }),
-    clean: () => ({ text: `Drive ${q.t} km without touching anything`, note: 'Free roam. No walls, no cars.' }),
+    clean: () => ({ text: `Drive ${q.t} km clean`, note: 'Free roam. A light brush is fine, a knock takes you back a little.' }),
     night: () => ({ text: `Drive ${q.t} km in rain or fog`, note: 'Free roam. The Rain button counts.' }),
     battle: () => ({ text: 'Win a highway battle', note: 'Flash your lights at a rival.' }),
     hide: () => ({ text: 'Lose a chase by hiding', note: 'Green lanterns mark the places. Lights off, stand still.' }),
     drop: () => ({ text: 'Bring one down on them', note: 'Hit a red and white leg with the police close behind.' }),
     class: () => ({ text: `Clear ${e.name} in a class ${q.cls}${q.cls === 'D' ? '' : ' or lower'} car` }),
     model: () => ({ text: `Clear ${e.name} in the ${CAR_STATS[q.car].name}` }),
-    run: () => ({ text: `Finish ${e.name} without touching anything`, note: 'Any medal. No walls, no cars.' }),
+    run: () => ({ text: `Finish ${e.name} without a knock`, note: 'Any medal. A light brush is fine.' }),
     tofu: () => ({ text: `Finish ${e.name} with ${q.t}% of the tofu left`, note: 'Any medal.' }),
     trip: () => ({
       text: `From ${placeOf(q.at).name} to ${placeOf(q.to).name} in ${q.t} seconds`,
