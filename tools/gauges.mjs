@@ -242,7 +242,7 @@ await p.evaluate(async () => {
 const clash = () =>
   p.evaluate(() => {
     const seen = q => [...document.querySelectorAll(q)].filter(e => e.offsetParent && getComputedStyle(e).display !== 'none' && !e.classList.contains('calm') && e.getBoundingClientRect().width > 2),
-      list = seen('#dash, #gauge, #more, .hud-map, .hud-race, .hud-nitro, .hud-money, .gps-card, .hud-slide, .hud-skill, #touch button, #lesson').map(e => [e.id || e.className || e.dataset.hold, e.getBoundingClientRect()]),
+      list = seen('#dash, #gauge, #more, .hud-map, .hud-race, .hud-nitro, .hud-money, .gps-card, .hud-skill, #touch button, #lesson').map(e => [e.id || e.className || e.dataset.hold, e.getBoundingClientRect()]),
       hit = [];
     const mine = list.filter(x => x[0] === 'dash' || x[0] === 'gauge');
     for (const [, d] of mine) {
@@ -281,7 +281,7 @@ await p.evaluate(() => {
 const busy = () => {
   const D = __drive,
     C = D.camp();
-  D.menu().hud({ ...C.hud(), prompt: null, skill: { points: 1240, mult: 3, names: ['Drift', 'Near miss'], left: 0.6 }, slide: { angle: 24, side: 1, good: [12, 40], in: true, ...C.hud().slide } });
+  D.menu().hud({ ...C.hud(), prompt: null, skill: { points: 1240, mult: 3, names: ['Drift', 'Near miss'], left: 0.6 } });
 };
 await state('busy', { cluster: 'moon' }, MID, busy);
 await state('busy-extras', { cluster: 'vu', boost: true, shift: true }, MID, busy);

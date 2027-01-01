@@ -229,7 +229,7 @@ The garage (`di` 5, road `garage`, js/garageroad.js) is Hoshimi Parking: a ramp,
 | js/title.js | The start screen's picture: the player's car drives itself, `SPOTS` and `SHOTS`. `S.show` is true meanwhile |
 | js/aside.js | The pieces of the HUD step out of each other's way, six times a second: `ORDER` (who keeps its place), `NARROW` (who only goes up and down), `place` (pure, Node). Messages over a menu go beside the panel or into its head |
 | js/pins.js | The pins of the full map spread out: `spread` (pure, Node), with a rank for each pin; what finds no room becomes a dot or waits until the map is nearer |
-| js/setup.js, js/drift.js, js/tuner.js, tuner.css | Car setup (data and limits), what the mechanic reads from your driving and the slide gauge's data, the setup screen |
+| js/setup.js, js/drift.js, js/tuner.js, tuner.css | Car setup (data and limits), what the mechanic reads from your driving, the setup screen |
 | js/gen.js | Gen for a night: what he notes while you drive, what he says about it, the search for a setup (`work`) and for parts (`fitting`), all as generators run a few ms a frame. Saved as `state.gen`, only once hired. Screens and the road line: js/tuner.js. `LAP`'s bends are a copy of the loop's: tools/gen.mjs checks them |
 | js/workshop.js, js/workshop/room.js | The garage screens' place: Night Owl Tuning, its lamps, mirror floor, a camera view for each screen (`focus(what, level)`, called by menu.js `preview`) and the stand that shows a part. The dealer still stands on the street |
 | js/parts3d.js, js/parts3d/*.js | `piece(part, level)`: the 36 parts as models for the stand, built when first asked for. Names of the levels: `PART_LEVELS` in career.js |

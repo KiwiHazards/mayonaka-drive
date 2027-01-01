@@ -16,6 +16,9 @@ Newest part: lessons and How to play, a clean screen while driving, the race map
 
 
 
+#### No drift gauge any more (1 January 2027)
+At the owner's word the panel that came up while sliding (angle, target band, Lock, Front and Rear bars) is gone, with its switch under Touch controls on phones. Driving, drift points and what the mechanic reads from your driving (js/drift.js) are as they were.
+
 #### House mode (1 January 2027)
 Opens with medals in ten different events (`NEED` in js/club.js); a save that has them already is told once in free roam. Settings, House mode. Off until somebody wants it. It brings:
 - Two stations, Basement Mirai (82.3, deep house) and Warehouse 88 (88.4, piano and acid), with three songs each. They are not on the dial before. While the mode is on, races and menus play house too, unless race music is off.
@@ -1905,7 +1908,7 @@ There is no cloud copy of saves there: they stay on the device, and the home scr
 
 ## On a phone
 js/phone.js: a quick double tap or two thumbs never zoom the page, and the screen stays on while driving. A tap on the minimap makes it large, the next opens the full map (K still goes near, wide, off). In the campaign a thumb can slide from button to button, and from the gas on to drift or nitro with the gas still held; held buttons light up. The saving icon stands beside the menu button, controls on the map and at the mechanic are 44 px. Checked with `tools/touch.mjs` upright and on its side, casual 0.0. Not checked on a real iPhone.
-Settings, Touch controls (js/thumbs.js, phones only, campaign only, kept in localStorage `mayonaka.touch`, all off at first): automatic gas (braked to a stop in free roam the car waits for a tap on the gas), steering by tilting, button size, see-through, left hand, drift gauge (hidden on phones unless switched on here). Tilt was checked with made-up readings only (`tools/thumbs.mjs`, `tools/page/tilt.js`): feel, an iPhone's permission window and whether the artifact may read the sensor are open. When it may not, the option says so and stays off.
+Settings, Touch controls (js/thumbs.js, phones only, campaign only, kept in localStorage `mayonaka.touch`, all off at first): automatic gas (braked to a stop in free roam the car waits for a tap on the gas), steering by tilting, button size, see-through, left hand. Tilt was checked with made-up readings only (`tools/thumbs.mjs`, `tools/page/tilt.js`): feel, an iPhone's permission window and whether the artifact may read the sensor are open. When it may not, the option says so and stays off.
 Skill points and messages on a phone are plain bright text at the right under the speed, never in the middle (end of campaign.css); inside menus messages are as before.
 Loading: index.html lists every module (`tools/preload.mjs write` after adding a file), about 13% sooner on a simulated 120 ms connection. The website keeps a copy for playing offline (sw.js, network first); menu styles never opened online are missing there.
 
@@ -2073,7 +2076,7 @@ Billboards flashed because their pictures lay 2 cm over their backing, finer tha
 1. All source reformatted with Prettier. No behaviour change: see Checks.
 2. Plug-in points for the next features. The "Coming soon" setup screen is gone: the drift tuner is behind it now.
    - campaign.js: `this.log = new DriftLog()`, stepped every physics step, `take()` feeds skill feats, `hud()` returns `slide`; inputs `clutch` (F, gamepad X) and `fine` (Z) feed the clutch kick and fine control
-   - menu.js: `createTuner(kit)` for the setup screen, `createSlideGauge` in the HUD
+   - menu.js: `createTuner(kit)` for the setup screen
 
 3. The tasks below, merged from `claude/modest-cannon-52gq4z`.
 

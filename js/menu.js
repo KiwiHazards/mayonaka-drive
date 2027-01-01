@@ -13,7 +13,7 @@ import { createFuelGauge, PUMP } from './fuel-ui.js';
 import { clubScreen } from './club-ui.js';
 import { createDamageChart, createHealthBars } from './damagechart.js';
 import { createChainHud } from './chain-ui.js';
-import { createTuner, createSlideGauge, createRide } from './tuner.js';
+import { createTuner, createRide } from './tuner.js';
 import { createGps } from './gps.js';
 import { createBar } from './bar.js';
 import { GIFT_PAINT, jobById } from './story.js';
@@ -3139,7 +3139,6 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       text(H.key, st.prompt.show || (st.prompt.key === 'Enter' ? nameOf('go') : st.prompt.key));
       text(H.promptText, st.prompt.text);
     }
-    slide.update(st.slide);
     ride.update(st.ride);
     damage.update(st.damage?.foe);
     ownDamage.update(st.damage?.own);
@@ -3172,15 +3171,14 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     aside.step(now);
   }
   const aside = createAside({ stage: document.getElementById('stage'), pops, root }); // nothing over anything else
-  const slide = createSlideGauge({ h }),
-    ride = createRide({ h }),
+  const ride = createRide({ h }),
     damage = createDamageChart({ h }), // the car you have hit
     ownDamage = createDamageChart({ h, own: true }),
     tyres = createTyres({ h }), // real handling
     petrol = createFuelGauge({ h }), // the tank, and the pump at a station
     healthBars = createHealthBars({ h });
   hudEl.prepend(healthBars.el);
-  hudEl.append(slide.el, ride.el, damage.el, ownDamage.el, tyres.el, petrol.el, petrol.pump);
+  hudEl.append(ride.el, damage.el, ownDamage.el, tyres.el, petrol.el, petrol.pump);
   function pop(msg, kind = 'good') {
     const p = h('div', { class: 'cm-pop ' + kind, text: msg });
     pops.append(p);

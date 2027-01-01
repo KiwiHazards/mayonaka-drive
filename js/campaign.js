@@ -2352,7 +2352,6 @@ export class Campaign {
     };
   }
   hud() {
-    const slide = this.log.hud(this.body);
     const S = this.E.S,
       b = this.body,
       c = this.career.state,
@@ -2375,7 +2374,6 @@ export class Campaign {
       run = this.mode === 'grid' || this.mode === 'run' || this.mode === 'done',
       job = (run && this.job?.hud()) || null;
     return {
-      slide,
       ghost: this.ghost.label,
       train: (this.mode === 'grid' || this.mode === 'run') && this.train ? this.train.hud() : null,
       ride: this.ride?.hud(this) || null,
