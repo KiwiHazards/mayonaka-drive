@@ -14,6 +14,7 @@ import { clubScreen } from './club-ui.js';
 import { createDamageChart, createHealthBars } from './damagechart.js';
 import { createChainHud } from './chain-ui.js';
 import { createTuner, createRide } from './tuner.js';
+import { update } from './update.js';
 import { createGps } from './gps.js';
 import { createBar } from './bar.js';
 import { GIFT_PAINT, jobById } from './story.js';
@@ -648,6 +649,17 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
             },
             { 'data-k': 'title' },
           ),
+          // a newer build is online: not in the middle of something that would be lost
+          update.found && !act('busy')
+            ? button(
+                update.words,
+                () => {
+                  act('saveNow');
+                  update.load();
+                },
+                { class: 'cm-update', 'data-k': 'update' },
+              )
+            : null,
         ],
       );
       if (slip) slipPause(hub, slip);
@@ -3179,12 +3191,13 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     healthBars = createHealthBars({ h });
   hudEl.prepend(healthBars.el);
   hudEl.append(ride.el, damage.el, ownDamage.el, tyres.el, petrol.el, petrol.pump);
-  function pop(msg, kind = 'good') {
+  function pop(msg, kind = 'good', ms = 1600) {
     const p = h('div', { class: 'cm-pop ' + kind, text: msg });
+    if (ms !== 1600) p.style.animationDuration = ms + 'ms';
     pops.append(p);
     while (pops.childElementCount > 3) pops.firstChild.remove();
     aside.step(0, stack.length > 0);
-    setTimeout(() => p.remove(), 1600);
+    setTimeout(() => p.remove(), ms);
   }
 
   return {

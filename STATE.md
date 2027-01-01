@@ -2,6 +2,13 @@
 
 Last updated 1 January 2027.
 
+## Standing rule: merge straight into `main`
+The owner's word, 1 January 2027: "yes for all things in this project just merge em straight away". It holds for every agent and session.
+- Finished work goes into `main` at once. Do not ask first and do not leave it on a branch.
+- Finished means: the checks that fit the change have passed, and this file says what is new. Half-done work stays on its branch.
+- Before that: `git fetch origin main`, merge it into your branch, settle conflicts so that both sides' work stays, run the checks again. Then `git push origin HEAD:main`. Never force-push `main`. If somebody was quicker, fetch and merge again.
+- `main` is the live website, a minute or two after the push. Every push shows players "Update available", so push whole pieces of work, not every small commit.
+
 Repository: https://github.com/KiwiHazards/mayonaka-drive (public), default branch `main`.
 
 ## Live
@@ -15,6 +22,14 @@ Two artifacts are called "Mayonaka drive: Tokyo", one in each of the owner's acc
 Newest part: lessons and How to play, a clean screen while driving, the race map, reversing, hitboxes and walls. Drifting is new too: the handbrake turns the car for as long as it is held (90s and 180s), slides hold at 25 to 50 degrees and swing over, all in `swing` and `loosen` in js/drive.js, checked by `tools/slides.mjs`. While no slide is on, the physics are bit for bit what they were. Its feel has not been judged by hand. Before that: start-up screens (HZRDS Studios, Chameleon Camps, autosave notice, start screen), save account, autosave icon, FPS counter. Start-up smoothness and its sounds have not been judged on real hardware.
 
 
+
+#### "Update available" (1 January 2027)
+Asked for by the owner. The website notices when a newer build is online (js/update.js) and says "Update available. Reload to see changes": a button on the start screen and in the pause menu, and one message on the road. Not in the pause menu while an event, battle, stake, chase or borrowed car would be lost. The campaign is saved first.
+- GitHub Pages stamps all files anew with each release, so the page's own `Last-Modified` is enough: no version number to keep. A push that changes only notes shows it too.
+- It asks 4 s after loading, every 5 minutes, and when the page is looked at again. Only the headers of index.html, from the game's own address.
+- Browsers keep the files for ten minutes, so the button first fetches every file anew, then loads the page. Without a connection it says so and nothing changes.
+- Never in the artifact, in `?dev` or on a local server (`?updates` switches it on there). Checked with `tools/update.mjs`.
+- Who has the page open from before this release sees nothing until they have loaded it once by hand.
 
 #### No drift gauge any more (1 January 2027)
 At the owner's word the panel that came up while sliding (angle, target band, Lock, Front and Rear bars) is gone, with its switch under Touch controls on phones. Driving, drift points and what the mechanic reads from your driving (js/drift.js) are as they were.
