@@ -46,6 +46,14 @@ const ring = (name, jp, di, s, dist, o = {}) => ({ kind: 'ring', type: 'race', n
     traffic: 0,
     ...o,
   });
+// The old town and the coast out on the big map, each driven as its own time event is (js/career.js): an open road beside the ring
+const OUT = (ease, o) => ({ far: true, beside: true, ease, ...o }),
+  TO = (name, jp, road, s) => ({ name, jp, road, s }),
+  SHIBUYA = [12, 'shibuya', 720, TO('Yamate-dori', '山手通り', 'shibuya', 5560), 4840, 1],
+  ASAKUSA = [13, 'asakusa', 730, TO('Azumabashi', '吾妻橋', 'asakusa', 2540), 1810, 1],
+  COAST = [11, 'shonan', 6950, TO('Foot of the hill', '坂の下', 'shonan', 440), 6510, -1],
+  SNOW_UP = [10, 'kurokami', 620, TO('Summit car park', '山頂駐車場', 'kurokami', 8560), 7940, 1],
+  SNOW_DOWN = [10, 'kurokami', 8620, TO('Toll gate', '料金所', 'kurokami', 560), 8060, -1];
 const ROOF = [5, 'garage', 904, { name: 'Ramp foot', jp: '一階', road: 'garage', s: 66 }, 838, -1],
   UP = [4, 'pass', 384, { name: 'Tsukimi lookout', jp: '月見峠展望台', road: 'pass', s: 3230 }, 2846, 1],
   DOWN = [4, 'pass', 3206, { name: 'Foot of the pass', jp: '月見峠の麓', road: 'pass', s: 372 }, 2834, -1],
@@ -59,10 +67,10 @@ export const FORM = {
   dry: { text: 'Careful in the rain', on: r => (r.rain ? -0.03 : 0.008) },
   fade: { text: 'Starts fast, then fades', on: (r, i, n) => lerp(0.022, -0.026, i / (n - 1)) },
   late: { text: 'Wakes up late', on: (r, i, n) => lerp(-0.022, 0.018, i / (n - 1)) },
-  street: { text: 'At home downtown', on: r => (r.kind === 'street' ? 0.026 : -0.008) },
+  street: { text: 'At home downtown', on: r => (r.kind === 'street' || r.kind === 'town' ? 0.026 : -0.008) },
   ring: { text: 'At home on the ring', on: r => (r.kind === 'ring' ? 0.012 : -0.016) },
-  hill: { text: 'At home on the pass', on: r => (r.kind === 'pass' ? 0.022 : -0.01) },
-  walls: { text: 'At home in tight places', on: r => (r.kind === 'garage' || r.kind === 'street' ? 0.022 : -0.01) },
+  hill: { text: 'At home on the mountain', on: r => (r.kind === 'pass' || r.kind === 'snow' ? 0.022 : -0.01) },
+  walls: { text: 'At home in tight places', on: r => (['garage', 'street', 'town'].includes(r.kind) ? 0.022 : -0.01) },
 };
 
 /**
@@ -195,6 +203,54 @@ export const CUPS = [
       ring('Until it sets', '沈むまで', 2, 1580, 12840, { closed: true }),
     ],
   },
+  {
+    id: 'oldtown',
+    name: 'Old town cup',
+    jp: '下町杯',
+    chapter: 4,
+    cls: 'B',
+    color: '#ff8a62',
+    blurb: 'The great crossing, the back streets and paper lanterns by the river. The town stays up for you.',
+    pay: [7500000, 4200000, 3200000],
+    fans: [2900, 1800, 1100],
+    base: { town: 0.9, street: 0.86 },
+    field: [
+      ['gen', 'street', 0.014],
+      ['jun', 'walls', 0.008],
+      ['yuki', 'fade', 0],
+      ['saeko', 'steady', -0.01],
+      ['taichi', 'late', -0.022],
+    ],
+    rounds: [
+      timed('town', 'Still wide awake', '宵っ張り', ...SHIBUYA, OUT(1.12)),
+      street('Corner shop lights', '角の灯り', 'chuo', 320, 2, 3771, SQUARE),
+      timed('town', 'Lanterns by the river', '川辺の提灯', ...ASAKUSA, OUT(1.12)),
+    ],
+  },
+  {
+    id: 'snowsea',
+    name: 'Snow and sea cup',
+    jp: '雪と海の杯',
+    chapter: 5,
+    cls: 'A',
+    color: '#9fe4ea',
+    blurb: 'Salt air along the coast, then up Mt Kurokami into the snow, and all the way down again.',
+    pay: [12000000, 6800000, 4000000],
+    fans: [4200, 2600, 1700],
+    base: { coast: 0.9, snow: 0.9 },
+    field: [
+      ['haruka', 'hill', 0.012],
+      ['shin', 'fade', 0.008],
+      ['emi', 'late', 0.004],
+      ['tetsuya', 'steady', -0.006],
+      ['hideo', 'steady', -0.02],
+    ],
+    rounds: [
+      timed('coast', 'Salt on the window', '窓に潮風', ...COAST, OUT(1.24)),
+      timed('snow', 'Toward first snow', '初雪へ', ...SNOW_UP, OUT(1.05)),
+      timed('snow', 'Down out of the white', '白から下る', ...SNOW_DOWN, OUT(1.05)),
+    ],
+  },
 ];
 export const CUP = Object.fromEntries(CUPS.map(c => [c.id, c]));
 
@@ -302,8 +358,11 @@ export function theirSpec(id, me, skill = RIVALS[id].skill) {
   return s;
 }
 /** A round against the clock: their times are the reference driver's (js/runs.js) times this, for one who drives 0.9. climb: up in the rain */
-export const CLOCK = { up: 1.075, climb: 1.025, down: 1.025, garage: 0.945 };
-const clockOf = r => CLOCK[r.kind === 'garage' ? 'garage' : r.dir < 0 ? 'down' : r.rain ? 'climb' : 'up'];
+export const CLOCK = { up: 1.075, climb: 1.025, down: 1.025, garage: 0.945, town: 1, coast: 1, snowUp: 1, snowDown: 1 };
+const clockOf = r =>
+  CLOCK[
+    r.kind === 'pass' ? (r.dir < 0 ? 'down' : r.rain ? 'climb' : 'up') : r.kind === 'snow' ? (r.dir < 0 ? 'snowDown' : 'snowUp') : r.kind
+  ];
 /** Seconds of the five in a round against the clock. They follow from your parts and the seed, never from how you drive */
 export function times(cup, i, seed, car, parts) {
   const r = cup.rounds[i],
