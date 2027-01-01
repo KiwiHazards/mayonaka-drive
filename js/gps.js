@@ -71,7 +71,7 @@ const roundDist = m =>
   m < 30 ? 'Now' : m < 95 ? Math.round(m / 10) * 10 + ' m' : m < 975 ? Math.round(m / 50) * 50 + ' m' : (m / 1000).toFixed(1) + ' km';
 const distText = m => (m < 975 ? Math.max(10, Math.round(m / 10) * 10) + ' m' : (m / 1000).toFixed(1) + ' km');
 const timeText = (len, turns = 0) => {
-  const t = len / 19 + turns * 3; // about 70 km/h, with a little for each turn
+  const t = Math.min(len, 2000) / 19 + Math.max(0, len - 2000) / 36 + turns * 3; // about 70 km/h in town, 130 on a long way, a little for each turn
   return t < 55 ? `about ${Math.max(10, Math.round(t / 10) * 10)} s` : `about ${Math.round(t / 60)} min`;
 };
 

@@ -244,7 +244,7 @@ export function createWorlds({ scene, world, warm, compile, draw, now, memory, d
         return;
       }
       const T = (clock.t += dt);
-      const roam = camp.mode === 'roam' && !camp.ev && !camp.jump?.on,
+      const roam = ((camp.mode === 'roam' && !camp.ev) || camp.ev?.grand) && !camp.jump?.on, // (the grand loop drives into them during the event)
         b = camp.body,
         face = Math.cos(b.psi) < 0 ? -1 : 1;
       let turn = null; // two places ahead at once (the end of Shinjuku): they take turns, so that a frame carries the work of one

@@ -4,7 +4,8 @@ import { createRequire } from 'module';
 import fs from 'fs';
 const pw = createRequire(import.meta.url)('playwright');
 const [, , out = 'tools/out/gps', what = ''] = process.argv,
-  port = process.env.PORT || 8123;
+  port = process.env.PORT || 8123,
+  part = process.env.PART; // dots, routes or rest: the three can run at the same time. Without it all of it, one after another (20 minutes)
 let bad = 0;
 const ok = (c, m) => {
   console.log((c ? '  ok   ' : '  FAIL ') + m);
@@ -51,6 +52,7 @@ async function open(w, h, touch) {
 
 const page = await open(1280, 720, false);
 
+if (!part || part === 'dots') {
 console.log('the dot is on the road (1000 places on every road, near and wide)');
 const src = fs.readFileSync(new URL('page/gps.js', import.meta.url), 'utf8').replace("'COUNT'", "'1000'");
 const dots = JSON.parse(
@@ -60,6 +62,9 @@ const net_n = await page.evaluate(() => net.ROADS.length * 2); // in two sizes
 const worst = Object.values(dots).reduce((a, d) => [Math.max(a[0], d.offPlan), a[1] + d.notRoad], [0, 0]);
 ok(Object.keys(dots).length === net_n && worst[0] < 1 && !worst[1], `${net_n}000 places: ${worst[1]} pixels off road, plan within ${worst[0]} m`);
 
+}
+
+if (!part || part === 'routes') {
 console.log('routes');
 const routes = await page.evaluate(() => {
   const { ROADS, ROAD, route, plan } = net,
@@ -131,6 +136,13 @@ ok(routes.arrived === routes.n, `driven to the end and arrived once: ${routes.ar
 ok(routes.extra === 0, `no new route while following it (${routes.extra})`);
 if (routes.extra) console.log(JSON.stringify(routes.why));
 console.log(`  route(): median ${routes.time[0]} ms, 99th ${routes.time[1]} ms, worst ${routes.time[2]} ms`);
+
+}
+if (part === 'dots' || part === 'routes') {
+  await browser.close();
+  console.log(bad ? `${bad} FAILED` : 'all good');
+  process.exit(bad ? 1 : 0);
+}
 
 console.log('leaving the route, events, notices');
 const life = await page.evaluate(async () => {
@@ -305,10 +317,12 @@ await page.keyboard.press('Enter');
 await page.waitForTimeout(100);
 const s4 = await state();
 ok(!!s4.target && s4.k === 'dest', `destination set: ${JSON.stringify(s4.target)}`);
+await page.keyboard.press('Escape'); // the details, as the list has their place again
+ok((await state()).screen === 'map', 'Escape: back to the list, still on the map');
 await page.keyboard.press('Escape');
 await page.keyboard.press('Escape');
 const s5 = await state();
-ok(!s5.open && !!s5.target, 'Escape twice: menu closed, destination kept');
+ok(!s5.open && !!s5.target, 'Escape twice more: menu closed, destination kept');
 await page.keyboard.press('Escape');
 await walk('map');
 await page.keyboard.press('Enter');

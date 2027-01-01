@@ -101,3 +101,4 @@
 - `embers` and `four` in the state for `fx.car` are the player's alone: rivals have neither.
 - The define `POOLS` is on the ring's roads only while the campaign runs. Casual mode compiles the old text.
 - A new marker, find, zone or hiding place needs 30 m from every station: `tools/fuel.mjs` says so.
+- **The grand loop** (`loop1`, `grand: true`) has `streets.ramps` on, so nothing there may take that to mean free roam. Its start line is at bay s 1454: run zones, cats, bays and hideouts after moving it, little of the bridge is free. No rewind, ghost or resume: 19 minutes are too long to keep.

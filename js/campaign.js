@@ -5,6 +5,7 @@ import { TUN } from './road.js';
 import { Knocks } from './clean.js';
 import { Onramps } from './onramps.js';
 import { ROAD, RING, DOWN, SWAP, WALL, town, pick, exits, crossAt, reproject, route, streets, armOpen, courseOpen, remote } from './net.js';
+import { GrandRun, grandPar } from './grandloop.js';
 import { farOf, homeRoad, farRoadOf } from './places.js';
 import { farTraffic, farPose } from './fartraffic.js';
 import { cityRun } from './runs.js';
@@ -186,16 +187,18 @@ export class Campaign {
     this.loop = o;
     const memo = {};
     this.career.parFn = (e, cls) =>
-      (memo[e.id + cls] ||= e.road
-        ? cityRun(e, refSpec(cls), this.paths)
-        : lapTime(refSpec(cls), g => this.curveG(g), this.loop, eventLength(e), {
-            from: this.G(e.di, e.s),
-            skill: e.type === 'tofu' ? 0.74 : 0.9,
-            line: e.type === 'tofu' ? 1 : 0.62,
-            wet: wetOf(e),
-          }) *
-            (1.09 + 0.32 * e.traffic) +
-          1);
+      (memo[e.id + cls] ||= e.grand
+        ? grandPar(cls)
+        : e.road
+          ? cityRun(e, refSpec(cls), this.paths)
+          : lapTime(refSpec(cls), g => this.curveG(g), this.loop, eventLength(e), {
+              from: this.G(e.di, e.s),
+              skill: e.type === 'tofu' ? 0.74 : 0.9,
+              line: e.type === 'tofu' ? 1 : 0.62,
+              wet: wetOf(e),
+            }) *
+              (1.09 + 0.32 * e.traffic) +
+            1);
     this.mode = 'off';
     this.rivals = [];
     this.hostiles = []; // Chasers now on the road, whoever sent them: see pursuit.js
@@ -558,7 +561,8 @@ export class Campaign {
     } else if (this.job) {
       for (const p of this.job.lights) if (here(p)) add(p, 'job', 0, 'race');
     } else if (this.ev?.road) {
-      const { to, type } = this.ev;
+      const { type } = this.ev,
+        to = this.grand ? this.grand.finish : this.ev.to;
       if (to && ROAD[to.road].di === S.di) add({ id: 'finish', ...to }, type, 0, 'race');
     } else if (this.ev && this.finish != null && S.di < DOWN) {
       const s = this.local(this.finish);
@@ -576,6 +580,7 @@ export class Campaign {
     if (this.ev) this.unstow(this.career.state.current); // what an event did stays there
     if (this.ev) this.real.leave();
     this.ev = null;
+    this.grand = null;
     this.shut(null);
     this.finish = null;
     this.mode = 'roam';
@@ -628,7 +633,7 @@ export class Campaign {
     streets.open = ev?.course || ev?.open ? courseOpen(ev) : null;
     const free = !ev && this.mode !== 'off';
     if (!free) this.hideouts.set(false); // inside the slip roads' opening and shutting: both thin the same meshes
-    this.ramps.open(free);
+    this.ramps.open(free || !!ev?.grand); // the grand loop leads over slip roads, side roads and through the gates
     if (free) this.hideouts.set(true);
     this.E.shutdown?.show(ev?.closed || ev?.open ? ev : null); // open: only the tunnels out
     this.E.shutdown?.at(this.E.S.di);
@@ -650,6 +655,7 @@ export class Campaign {
     this.shadow.begin(ev);
     this.nights.start(ev);
     this.ev = ev;
+    this.grand = ev.grand ? new GrandRun(this) : null;
     this.shut(ev);
     this.mode = 'grid';
     this.nights.sync();
@@ -909,6 +915,7 @@ export class Campaign {
         won: ev.type === 'race' ? !out : ev.type === 'duel' || ev.type === 'job' ? won : !why,
         why,
         ...(bounty ? { bounty } : {}),
+        ...(this.grand ? { splits: this.grand.splits } : {}),
       };
     this.result = res;
     res.rewound = this.rewind.spoiled || this.slideboost.used; // neither run sets a best or a dawn time (career.finish)
@@ -1084,6 +1091,7 @@ export class Campaign {
     this.ail(dt);
     this.swap();
     this.sync(dt);
+    this.grand?.step();
     if (this.mode === 'roam') this.battle.update(dt);
     const lat = b.lat;
     this.rewind.enter(); // the chance numbers of traffic and rivals are noted, to be drawn again
@@ -1431,8 +1439,9 @@ export class Campaign {
       branch = exits(from, dir)[1],
       away =
         (this.jump.on || this.tdrive.on || this.school.on || (this.ev && this.ev.road !== branch)) && (remote(branch) || this.jump.kept), // (nor a borrowed lorry into the city) a run through the city never strays up the mountain or out of town
-      to = pick(from, dir, b.lat, !this.free || !this.E.forks || away),
-      di = ROAD[to].di,
+      to = this.grand && this.mode === 'run' ? this.grand.swap(from, dir) : pick(from, dir, b.lat, !this.free || !this.E.forks || away);
+    if (!to) return void this.grand.back(); // the grand loop goes its own way through every tunnel
+    const di = ROAD[to].di,
       len = di < DOWN ? this.paths[di].len : ROAD[to].len,
       ds = dir > 0 ? -(L - 2 * SWAP) : len - 2 * SWAP,
       wasDown = S.di >= DOWN,
@@ -2207,6 +2216,7 @@ export class Campaign {
   rules(dt) {
     const ev = this.ev,
       b = this.body;
+    if (this.grand) return; // js/grandloop.js, on every road it has
     if (this.job) return; // jobs.js, patrol.js
     if (this.train) return this.train.rules(); // train.js
     this.gym?.step(dt);
@@ -2540,8 +2550,8 @@ export class Campaign {
         : run && ev.limit
           ? Math.max(0, ev.limit - this.time)
           : this.time + (this.mode === 'run' && this.gym ? this.gym.judge.fine : 0),
-      goal: job ? this.job.goal : (run && !this.cr && ev.to) || this.taxi.goal || this.rise.parts.crew.goal,
-      lap: (run && this.cr?.lap) || '',
+      goal: job ? this.job.goal : (run && !this.cr && (this.grand?.goal || ev.to)) || this.taxi.goal || this.rise.parts.crew.goal,
+      lap: (run && (this.grand?.label || this.cr?.lap)) || '',
       par: this.par && ev?.duty !== 'join' ? this.par[0] : null,
       jammed: !!run && this.tools.mute > 0,
       beat: ev?.times && ev.cup ? 'To beat ' : null,

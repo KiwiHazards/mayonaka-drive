@@ -789,6 +789,7 @@ const SPOT = {
   pc9: [2, 2145, 'bay'],
   pc10: [3, 620, 'hibiya'],
   pc11: [3, 462, 'kuramae'],
+  gl: [2, 1440, 'bay'], // the start and finish of the grand loop (js/grandloop.js)
   s1: [1, 380],
   s2: [1, 680],
   s3: [1, 980],
@@ -3511,6 +3512,26 @@ EVENTS.push(
       'This is all of them. If you stop six I am putting in for a holiday, and you can have the desk.',
       'I put in for the holiday. They want you to sign it.',
     ],
+  ),
+);
+// The grand loop (js/grandloop.js): once round the whole big map, by the route that file holds, back to its own start line.
+// grand: slip roads, side roads and gates are open in it. late and beside, as above
+EVENTS.push(
+  ev(
+    5,
+    'loop1',
+    'time',
+    'gl',
+    M(46990),
+    null,
+    'The grand loop',
+    '大周遊',
+    'Bay, shore, snow, valley, expressway and home again. Forty-seven kilometres without a stop. Fill the thermos first.',
+    [],
+    0.15,
+    9000000,
+    6000,
+    { grand: true, beside: true, late: true },
   ),
 );
 // One for each car from the second-hand lot, for that car only (js/lot.js). late and beside, as above
