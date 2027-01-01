@@ -1,4 +1,4 @@
-// PORT=8123 node tools/page.mjs OUT page/crew.js PART=all|blocker+tow+fixer+phone+key+rules+menu+chase+shots RUNS=6
+// PORT=8123 node tools/page.mjs OUT page/crew.js PART=all|blocker+tow+fixer+phone+key+rules+menu+chase+shots RUNS=6 [WHO=mari+nao]
 // Your crew on the road (js/crew-road.js): every move called in free roam and what it really does, nothing left behind, none in an event, no car stuck,
 // the key and the button, their screens by keyboard. chase: how often a driver gets away with a blocker and without one (RUNS each). Says BAD when wrong.
 window.D_ = D;
@@ -8,6 +8,7 @@ const parts = 'PART' === 'all' ? ['blocker', 'tow', 'fixer', 'phone', 'key', 'ru
   out = [],
   CR = await import('./js/crew.js'),
   N = await import('./js/net.js'),
+  slip = await import('./js/onramps.js'), // the lane of an exit is wider than the road
   harm = await import('./js/harm.js'),
   { whole } = harm,
   pieces = harm['PAR' + 'TS'],
@@ -106,7 +107,7 @@ for (const part of parts) {
         if (!n) return true;
         if (n.phase && !first) first = t;
         if (n.wake > 0.5) ((wake += dt), (most = Math.max(most, C.draft)));
-        if (Math.abs(n.m.lat) > C.half(n.m.s, n.m.lat) + 0.6) (out1++, (where = `${n.m.road} ${n.m.s.toFixed(0)} ${n.m.lat.toFixed(1)}`));
+        if (Math.abs(n.m.lat) > n.m.half() + 0.1 && slip.hold(n.m, n.m.road) === undefined) (out1++, (where = `${n.m.road} ${n.m.s.toFixed(0)} ${n.m.lat.toFixed(1)}`));
         return false;
       });
       say(first < 15 && wake > 5 && most > 0.8 && left() && !out1, `tow di ${di}: in front after ${first.toFixed(1)} s, ${wake.toFixed(1)} s in the wake (draft ${most.toFixed(2)}), gone after ${T.toFixed(0)} s, ${out1} steps off the road ${where}`);
@@ -358,7 +359,8 @@ for (const part of parts) {
       ['riku', 3, 500, 14, n => n.t > 2],
       ['hideo', 1, 700, 24, n => n.phase === 1 && n.t > 3],
     ];
-    for (const [id, di, s, v, ready] of all) {
+    // a phone: one is enough to see where the button stands
+    for (const [id, di, s, v, ready] of 'WHO'.length > 3 ? all.filter(a => 'WHO'.includes(a[0])) : all) {
       seat(id, ...['mari', 'nao', 'hideo'].filter(x => x !== id));
       if (di === 3) C.put(3, s, -2.1, v, 'hibiya');
       else put(di, s, v);
