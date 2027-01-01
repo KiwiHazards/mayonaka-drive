@@ -72,6 +72,7 @@ const FIXED =
     '.hud-pump',
     '.hud-slide',
     '#testdrive',
+    '.hud-warn',
     '.hud-harm.own',
     '.hud-tyres',
     '.hud-harm:not(.own)',

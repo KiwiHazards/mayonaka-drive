@@ -1168,6 +1168,7 @@ function makeCampaign(saved) {
     lists: { CARS, PAINTS, WHEELS, WINGS, GLOWS },
     sound: n => P.sfx?.(n),
     actions: {
+      patch: () => camp.patch(), // a finger on the repair kit
       covered: () => radioUI.isOpen, // the radio panel counts as a menu
       school: () => camp.school,
       house: () => camp.house,
@@ -1424,7 +1425,8 @@ function settings() {
         ['Flash the lights', k('flash')],
         ['Lights on or off', k('lamps')],
         ['Use a tool, hold to change', k('tool')],
-        ['Gamepad', 'Triggers, left stick, A slide, B nitro, Y flash, D-pad up tool, down lights'],
+        ['Repair kit', k('kit')],
+        ['Gamepad', 'Triggers, left stick, A slide, B nitro, Y flash, D-pad up tool, down lights, right repair kit'],
       ].map(([a, c]) => mk('div', {}, mk('dt', { textContent: a }), mk('dd', { textContent: c }))),
     );
   };
@@ -2203,6 +2205,7 @@ function bind() {
       mini: () => S.photo || menu.gps.cycle(),
       flash: () => camp.flash(),
       lamps: () => camp.blackout.toggle(),
+      kit: () => camp.patch(),
     };
   addEventListener('keydown', e => {
     if (e.target.id === 'vol' || e.ctrlKey || e.metaKey || e.altKey) return;
