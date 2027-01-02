@@ -1,10 +1,11 @@
 // The slip roads between the expressways and downtown in the campaign: when they are open, the way from one road to the next, the
 // change of world half way round the covered bend, the traffic on them, and what a car that hunts you needs to know to follow.
-// The line and its walls: js/ramps.js. The looks: js/districts/ramps.js. They are open in free roam only; an event finds the old walls.
+// The line and its walls: js/ramps.js. The looks: js/districts/ramps.js. They are open in free roam only. An event finds the old walls:
+// beside the ring's expressways the slip road still stands there then, behind a row of blocks (`keep`).
 import { U, clamp, lerp } from './kit.js';
 import { ROAD, RAMPS, RING, DOWN, WALL, streets, signal } from './net.js';
 import * as M from './ramps.js';
-import { buildEnd, carve, reachOf, hollow } from './districts/ramps.js';
+import { buildEnd, carve, reachOf, hollow, blocksAcross } from './districts/ramps.js';
 import { hull, box } from './crash.js';
 import { lonely, homeRoad } from './places.js';
 
@@ -147,6 +148,7 @@ export class Onramps {
       e.X = X;
       e.R = R;
       e.group.visible = false;
+      if (di < DOWN) e.group.add((e.shut = blocksAcross(X, X.ringPath, e.mats[0])));
       ends.push(e);
       // room for it: the road and what stands round its mouth
       const near =
@@ -263,9 +265,10 @@ export class Onramps {
     }
     return l;
   }
-  /** Show or hide those of every world there is */
-  open(v) {
+  /** Open or shut those of every world there is. keep: shut, those beside the ring stay in sight behind their blocks */
+  open(v, keep = false) {
     this.shown = streets.ramps = v;
+    this.keep = keep;
     if (v) this.order ||= [...this.camp.E.traffic];
     for (let di = 0; di < this.camp.E.worlds().length; di++) if (di <= DOWN || this.camp.E.worlds()[di]?.ends) this.dress(di);
     if (!v) this.give();
@@ -275,16 +278,20 @@ export class Onramps {
     const { E } = this.camp;
     if (!E.worlds()[di] || (!this.shown && !this.sets[di])) return;
     const o = this.build(di);
-    if (!o || !o.ends.length || o.open === this.shown) return;
+    const there = this.shown || (this.keep && di < DOWN);
+    if (!o || !o.ends.length || (o.open === this.shown && o.there === there)) return;
     o.open = this.shown;
     this.dig(o, null);
-    for (const e of o.open ? o.ends : [...o.ends].reverse()) {
-      e.group.visible = o.open || di > DOWN; // out there the lane stays, shut by a row of blocks
-      e.gap.on(o.open);
-    }
+    if (o.there !== there)
+      for (const e of there ? o.ends : [...o.ends].reverse()) {
+        e.group.visible = there || di > DOWN; // out there the lane stays, shut by a row of blocks
+        e.gap.on(there);
+      }
+    o.there = there;
+    for (const e of o.ends) if (e.shut) e.shut.visible = !o.open;
     const { w } = o;
     if (di < DOWN) (w.own || w.path).extra = o.open ? beyond(o.ends.map(e => e.X)) : null;
-    if (o.open) {
+    if (there) {
       w.rms = [...(o.rms || [w.rm]), ...o.ends.map(e => e.rm)];
       if (di < DOWN) {
         // their lamps among the ring's, by the s of the ring they are nearest to

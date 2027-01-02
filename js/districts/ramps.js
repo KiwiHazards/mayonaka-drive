@@ -3,7 +3,7 @@
 import { THREE, V3, Atlas, nightMaterial, glowMaterial, lin, clamp, rng } from '../kit.js';
 import { Mason } from '../mason.js';
 import { roadMaterial, light } from '../road.js';
-import { HALF, half, edge, project } from '../ramps.js';
+import { HALF, EDGE, half, edge, project } from '../ramps.js';
 import { parts } from '../lod.js';
 
 const { sin, cos, abs, min, max, floor, ceil, PI } = Math,
@@ -261,6 +261,22 @@ export function barrier(m, path, s0, s1, side, lat, tint, low = -1.25) {
     },
     3,
   );
+}
+/** In an event: a row of blocks along the edge the expressway has without slip road X, all the way its lane is open. Their face is where a
+ *  car is stopped. Steady amber on every other one */
+export function blocksAcross(X, ring, mat) {
+  const m = new Mason(),
+    g = new THREE.Group();
+  let i = 0;
+  for (let s = min(X.z0, X.n) + 1.2; s < max(X.z0, X.n) - 0.6; s += 2.3) {
+    if (edge(X, s, -99) < EDGE + 0.55) continue; // no room behind it: the lane's own barrier is still the edge
+    m.at(ring.frame(s, -EDGE - 0.3, 0));
+    m.set(i % 2 ? '#e8e4dc' : '#e0562c', 0.25).box(0, 0, 0, 0.5, 0.85, 2, '');
+    if (i++ % 2) m.set('#ffb030', 4).cyl(0, 0.85, 0, 0.09, 0.09, 0.16, 6);
+  }
+  g.add(m.mesh(mat));
+  g.visible = false;
+  return g;
 }
 /** A lamp on a post behind the barrier */
 export function lamp(m, g, lights, path, s, lat, color = '#ffd2a0') {

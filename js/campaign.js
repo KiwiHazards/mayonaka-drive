@@ -643,7 +643,8 @@ export class Campaign {
     streets.open = ev?.course || ev?.open ? courseOpen(ev) : null;
     const free = !ev && this.mode !== 'off';
     if (!free) this.hideouts.set(false); // inside the slip roads' opening and shutting: both thin the same meshes
-    this.ramps.open(free || !!ev?.grand); // the grand loop leads over slip roads, side roads and through the gates
+    // the grand loop leads over slip roads, side roads and through the gates. The last train's track runs where the slip roads stand
+    this.ramps.open(free || !!ev?.grand, !!ev && !ev.line);
     if (free) this.hideouts.set(true);
     this.E.shutdown?.show(ev?.closed || ev?.open ? ev : null); // open: only the tunnels out
     this.E.shutdown?.at(this.E.S.di);

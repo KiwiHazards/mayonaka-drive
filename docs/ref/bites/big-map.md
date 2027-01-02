@@ -56,3 +56,5 @@
 - `camp.fuel.set(true)` runs before the slip roads and hiding places open and `set(false)` after they shut: all three thin the same meshes.
 - A place of the big map is built a part at a time; `dress` in js/worlds.js puts its station up as soon as the ground round it stands.
 - A shop's prompt reaches 6.5 m across the road from its kerb marker, so not the oncoming lane. On a road with one lane each way give the shop `reach` (metres, js/career.js), or nobody can stop there from the other side.
+- In an event the slip roads beside Shinjuku and Tokyo Bay stay in sight behind a row of blocks (`keep` in `Onramps.open`, `blocksAcross`), but `streets.ramps` is off and the walls are the old ones. Not in a last train event (`ev.line`): its track runs at lat -12, where they stand. Something new an event puts left of an expressway must look out for them. Their ends downtown still go.
+- Under `?dev` the start-up is skipped, so a page test that compares the pieces of a district before and after an event calls `C.fuel.prepare()` before `C.enterMode()`: else the slip roads are cut before the petrol stations, and giving back in that order loses some.
