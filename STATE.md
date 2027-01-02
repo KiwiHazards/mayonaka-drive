@@ -31,6 +31,16 @@ Asked for by the owner: "don't make dares disappear when police chase starts and
 - Met in a chase, cash and fans are multiplied by the heat at that moment: heat 1 pays as always, heat 2 twice, heat 5 five times (`times` in js/dares.js). The line says "x3 pay". At most ¥3,520,000 and 1,760 fans before the house rules.
 - Checked: `tools/chains.mjs`, `page/chains.js PART=rules`, `page/overlap.js PART=hud ONLY=dare` at four sizes (with a chase on). **Not judged by a person:** whether five times is too much, and how busy the screen is in a chase.
 
+## Traffic of the house nights (2 January 2027)
+The owner's words: "in the house mode challenges make decrease the traffic and put it into better patterns to do the skills".
+- While a night of the house campaign is on, on average 2 to 7 cars instead of 10 (js/gigtraffic.js), and no buses or lorries in the patterns. Cars far off go home when the night begins.
+- On the loop and the wide roads (Chuo, Wangan) they come in patterns that suit the floor, with empty road between: pairs to go between, slaloms of three for a weave, lines spaced to the beat, one quick car to slipstream (ordinary traffic was always too slow for that), single cars with a lot of room for drifts. Few cars come the other way.
+- Downtown, narrow roads and the pass: fewer cars, never two abreast when they appear (downtown), on the pass nobody ahead of you to be stuck behind.
+- The house rule for traffic still makes it thinner or thicker. People needed for the stars, free roam and events are as they were.
+- Mended on the way: a slipstream brought from the loop never ended on the big map.
+- A test driver (moved across the road, not steered) got more moves and fewer knocks than before with nearly every floor. Not judged by a person: how it feels, and whether the stars are too easy now.
+- Found, not mended: `page/rewind.js` exact on the Chuo Expressway is not the same after a rewind. It was so before this; not known whether the game or the test is at fault.
+
 ## Upgrades paid for on their own button (2 January 2027)
 Asked for by the owner: a double click on the upgrade button buys, no second box that asks.
 - On Tune (parts, quick upgrades, engine swap, tougher parts, gear) and on Extreme mods the first click shows "Click again to confirm" in small letters under the button (tap or press, by what you play with), the second click pays. The bar at the foot is gone there. Every other shop keeps it.

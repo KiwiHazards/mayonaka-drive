@@ -107,6 +107,24 @@ const tunnelFrom = (back, v) => () => {
   C.rivals.forEach((r, i) => ((r.g = C.G(S.di, b.s + 12 + 9 * i)), (r.gone = r.g - C.g0), (r.v = v)));
 };
 const drains = await import('/js/gutter.js');
+/** A house night with its patterns of traffic (js/gigtraffic.js): waves must come again as they came. Its clock does not go back, so it gets a long one */
+const night = (di, s, road, v) => ({
+  setup: () => {
+    for (let i = 0; i < 12; i++) C.career.state.done['x' + i] = { medal: 'gold', best: 1 };
+    C.career.state.club = { on: 1 };
+    C.E.gigTune = () => {};
+    C.roam();
+    C.put(di, s, -2.1, v, road);
+    b.place(s, -2.1, v);
+    C.sync(0);
+    if (!C.gig.start('deep1')) ok(false, 'the night does not start: ' + C.gig.why());
+    C.gig.now.t = -1e6;
+    SCEN.waves = C.gig.wave;
+  },
+  pilot: () => ((SCEN.seen = C.gig.wave), lane(-3.8, v)()),
+  must: () => SCEN.seen > SCEN.waves || `${SCEN.seen - SCEN.waves} patterns in the stretch`,
+  done: () => C.gig.leave(),
+});
 const SCEN = {
   tunnel: {
     setup: () => {
@@ -386,6 +404,8 @@ const SCEN = {
     must: (a, z) => z.at(-1) > a.at(-1) || 'no clean hook in the stretch',
   },
 };
+
+SCEN.gig = night(2, 500, 'bay', 48);
 
 function exact(name, times) {
   const s = SCEN[name];

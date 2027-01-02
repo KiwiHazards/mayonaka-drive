@@ -2,6 +2,8 @@
 
 - With house mode on, races and menus play house (`raceMusic` in js/main.js), and a house station is left alone.
 - `camp.rules(dt)` is a method (how an event ends): the house rules are `camp.house`.
+- A traffic car with `hold` (js/gigtraffic.js, house nights) keeps its line, which is not the middle of a lane, and changes no lanes. It is on Rewind's tape and ends in `camp.drop`, in `release`, and when it comes on to a street. The patterns are for roads with two lanes each way; `narrow` roads, downtown and the pass only get fewer cars (`street`).
+- `camp.draft` is set to 0 in `race` before anything else returns: the big map has no slipstream, and one brought from the ring would stay for good.
 - A house rule that depends on where the player looks or shifts (`gears`, `view`) is lost for an event in `step` of js/rules.js. The number of cars on any road goes through `camp.house.busy(dens)`, the police of the open road through `camp.house.law`.
 - A new kind of race against somebody must be right in `paced()` (js/rules.js): it says both whether the rivals' rule moves them and whether it pays. Whoever is moved by something else than `r.pace` needs `camp.house.pace(ev)` there.
 - `camp.wide` says whether the new moves and the multiplier for variety count: free roam, no battle. A new move must stay behind it, because `feat(..., true)` fills the nitro and events are balanced without.
