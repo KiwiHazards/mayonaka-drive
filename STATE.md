@@ -41,6 +41,7 @@ Asked for by the owner: "a whole new strain of cars meant to take much more dama
 - An ordinary car is a wreck after 11 blows of 12 m/s at the nose, these after 31 to 215. Light knocks do nothing to them. Tougher parts from Tune add to it. Ordinary cars take what they always took.
 - The armour counts only in your own car, and hitting harder holds for police cars and rivals.
 - Events `kabuto1`, `tsumuji1`, `inoshishi1`, `kamoshika1`, `yokozuna1`, `yajiri1`. Driven by the automatic driver: kabuto1 won, kamoshika1 silver, yajiri1 gold, the two "Shake them" won now and then. `tsumuji1` was not driven: its targets are those of the other drift events of its length.
+- Car mastery has a page for each (js/mastery.js): what they learn from, a gift, two choices, a horn and a last test, each won by the automatic driver. "The whole board" still asks for 22 mastered cars, now any 22 of the 28 on sale, so that nobody loses it.
 - Not judged by a person: how they feel, how they sound, and whether they make chases too easy.
 
 ## Onboard computer (1 January 2027)
