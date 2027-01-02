@@ -649,6 +649,7 @@ export function createTuner(kit) {
       '整備士',
       [
         h('div', { class: 'cm-sub' }, h('span', { text: carName(id) }), badge(career.rating(id))),
+        kit.healthLink(id),
         h(
           'div',
           { class: 'tn-chips', role: 'group', 'aria-label': 'Presets' },

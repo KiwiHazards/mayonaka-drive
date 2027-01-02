@@ -4884,15 +4884,15 @@ export class Career {
     this.tell?.('chain', { points: p, cash, fans });
     return { cash, fans };
   }
-  /** A dare has been met on the road (js/dares.js). row: how many in a row before it */
-  dare(level, row) {
-    const p = dares.pay(this.chapter(), level, row);
+  /** A dare has been met on the road (js/dares.js). row: how many in a row before it; heat: of the chase it was met in, or 0 */
+  dare(level, row, heat = 0) {
+    const p = dares.pay(this.chapter(), level, row, heat);
     p.cash = rules.pay(p.cash, this.payPct('road'));
     p.fans = this.moreFans(p.fans);
     this.state.cash += p.cash;
     this.state.fans += p.fans;
     dares.met(this.state, row + 1);
-    this.tell?.('dare', { level, row, pay: p });
+    this.tell?.('dare', { level, row, heat, pay: p });
     return p;
   }
   trap(id, kmh) {

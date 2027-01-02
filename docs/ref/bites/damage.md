@@ -45,3 +45,5 @@
 - The onboard computer (js/laptop.js) keeps its own memory of `camp.harm` and is ticked from `loop` in js/main.js, not from the HUD. A new part needs a row in `SAYS` and a box in `PLAN`; names in the cabin have room for 10 letters (`SHORT`, `near`). Its place in the cabin is measured from the driver's eye, not scaled with the car.
 - `harm.plate` (the armour of your car) is like `harm.guard`: set by `fit`, read only in `bruise`, missing on ordinary cars. `harm.guard` already holds the armour's share times the bought parts.
 - `camp.ramming` is how much harder your own car hits. A new place where your car hurts somebody must ask it (js/takedown.js, js/pursuit.js `knock`). It is 1 in a borrowed or police car.
+- Toughness on the screen Car health is worked out by js/harm.js itself: a change to `bruise` or to a share in js/guard.js changes the shields. Run `tools/carhealth.mjs`. Gold seams are left out of it, they belong to the driver.
+- The setup screen may be open in the middle of a race, Car health may not (it goes to the garage): `healthLink` in js/menu.js leaves its button out there.

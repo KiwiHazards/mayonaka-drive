@@ -1,5 +1,5 @@
 // What the mechanic does (修理): what is broken on a car, what each repair costs, the truck that fetches a wreck. Pure data and money (Node
-// too). The screen is `mechanic` in js/menu.js, the wreck itself `tow` in js/campaign.js.
+// too). The screen is js/carhealth-ui.js, the wreck itself `tow` in js/campaign.js.
 //
 // A car's damage in free roam is kept with the car: `state.cars[id].harm`, one whole number of per cent for each of PARTS (js/harm.js; a list from before there were eighteen is filled up with 0), and only
 // while there is some. What an event does to a car stays in the event.

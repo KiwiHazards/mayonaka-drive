@@ -29,9 +29,33 @@ Newest part: lessons and How to play, a clean screen while driving, the race map
 - The garage on Mt Kurokami gave no prompt on the way down: 7.5 m from the far lane, and a shop reached 6.5 m. It has `reach: 11` now (js/career.js, read by `look` in js/campaign.js).
 - `page/shops.js` put the car downtown for every shop and took meets for dealers. It now uses each shop's own district. It still says FAIL for two markers: `shadow4` (and `kirara1`) start 2 m from the Akiba garage, `open2` 2 m from the Ginza dealer. There the shop gets the prompt, not the event. Not mended.
 
+## Car health (車両診断, 2 January 2027)
+Asked for by the owner: "a different menu for the tougher parts and repair gear with a well designed damage schematic and rating system to make it easy to understand a car's health and durability".
+- One screen for repairs, tougher parts and on-board gear. Left the car from above as a blueprint, all 18 parts named and coloured. Over it three ratings that are also the three lists: **Health** (per cent, as the bar on the road), **Toughness** (1 to 5 shields), **On-board gear** (fitted of 7).
+- Toughness is not made up: the game crashes this very car by its own rules and compares it with an ordinary one. Ordinary 1 shield, every tougher part 4, armoured cars 4 to 5. A crash test says how many crashes at 43 km/h it takes at nose, sides and tail. A part shows its effect before it is paid for, and "Best next" is the most for the money.
+- Pressing a part on the drawing opens its repair, what protects it, or the gear made for it.
+- Ways in: Mechanic in the pause menu (not in the middle of a race), Repairs in the garage, Tune (the long lists are no longer there), and after a tow. Prices, effects and saves are as they were.
+- js/carhealth.js, js/carhealth-ui.js, carhealth.css, `tools/carhealth.mjs`, `tools/page/carhealth.js`. Looked at in all three menu looks, upright and sideways phone. Not judged by a person.
+
+## Dares in a police chase (2 January 2027)
+Asked for by the owner: "don't make dares disappear when police chase starts and add a multiple if they do while being chased (by heat number)".
+- A dare that is up stays up through a warning and a chase, and new ones come up in a chase too. Getting caught, a wreck, a battle or a trip still ends it without loss.
+- Met in a chase, cash and fans are multiplied by the heat at that moment: heat 1 pays as always, heat 2 twice, heat 5 five times (`times` in js/dares.js). The line says "x3 pay". At most ¥3,520,000 and 1,760 fans before the house rules.
+- Checked: `tools/chains.mjs`, `page/chains.js PART=rules`, `page/overlap.js PART=hud ONLY=dare` at four sizes (with a chase on). **Not judged by a person:** whether five times is too much, and how busy the screen is in a chase.
+
+## Traffic of the house nights (2 January 2027)
+The owner's words: "in the house mode challenges make decrease the traffic and put it into better patterns to do the skills".
+- While a night of the house campaign is on, on average 2 to 7 cars instead of 10 (js/gigtraffic.js), and no buses or lorries in the patterns. Cars far off go home when the night begins.
+- On the loop and the wide roads (Chuo, Wangan) they come in patterns that suit the floor, with empty road between: pairs to go between, slaloms of three for a weave, lines spaced to the beat, one quick car to slipstream (ordinary traffic was always too slow for that), single cars with a lot of room for drifts. Few cars come the other way.
+- Downtown, narrow roads and the pass: fewer cars, never two abreast when they appear (downtown), on the pass nobody ahead of you to be stuck behind.
+- The house rule for traffic still makes it thinner or thicker. People needed for the stars, free roam and events are as they were.
+- Mended on the way: a slipstream brought from the loop never ended on the big map.
+- A test driver (moved across the road, not steered) got more moves and fewer knocks than before with nearly every floor. Not judged by a person: how it feels, and whether the stars are too easy now.
+- Found, not mended: `page/rewind.js` exact on the Chuo Expressway is not the same after a rewind. It was so before this; not known whether the game or the test is at fault.
+
 ## Upgrades paid for on their own button (2 January 2027)
 Asked for by the owner: a double click on the upgrade button buys, no second box that asks.
-- On Tune (parts, quick upgrades, engine swap, tougher parts, gear) and on Extreme mods the first click shows "Click again to confirm" in small letters under the button (tap or press, by what you play with), the second click pays. The bar at the foot is gone there. Every other shop keeps it.
+- On Tune (parts, quick upgrades, engine swap), on Car health (tougher parts, gear) and on Extreme mods the first click shows "Click again to confirm" in small letters under the button (tap or press, by what you play with), the second click pays. The bar at the foot is gone there. Every other shop keeps it.
 - A double click counts even when the panel moves under it. A held key does not pay. Anything else you press calls it off.
 - Checked: `tools/quick.mjs` in three sizes, `tools/buys.mjs`, `page/xclass.js`, `page/myths.js`, `page/joined.js`.
 
@@ -386,7 +410,7 @@ Asked for by the owner: free roam more fun, the chain deeper and more exciting t
   motion only the colours stay. The pops "Near miss" and "points" in the middle are gone, but for battles, where the panel is hidden. One more draw call.
 - **Dares** (挑戦, js/dares.js, js/dares-ui.js): about once a minute of free driving one line comes up. Doing it takes it, leaving it costs nothing.
   Fourteen kinds, only where they fit. Pay ¥30,000 to ¥352,000, up to twice that for five in a row, through the pay rate. Harder by chapter and after three in
-  a row. The police, a battle or a trip end one without loss. Switch in Settings, count in Records, `state.dares` in the save.
+  a row. A battle or a trip ends one without loss (the police did too until 2 January 2027). Switch in Settings, count in Records, `state.dares` in the save.
 - **Measured**: 63 lines of `tools/page/events.js` without the police events are identical to the build before; the police events differ from run to run
   on the old build too. Casual mode 0.0. Rewind exact to 0 mm. Chains bring about ¥0.3 to 0.6 million an hour with an automatic driver (0.2 to 0.3 before). That driver
   (not a good one) meets about half of the easiest dares it tries, a third of the middle ones, few of the hardest.

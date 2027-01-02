@@ -9,6 +9,7 @@ import { hill, stand } from './hills.js';
 import { DOOR, AT, WAY } from './garageroad.js';
 import { hull, box, collide } from './crash.js';
 import { giveWay, crossing } from './siren.js';
+import { share } from './gigtraffic.js';
 
 export const LINE = 19; // a stopped car's front bumper, metres from the crossing: just short of the zebra
 const Q = Math.PI / 2,
@@ -501,6 +502,7 @@ export function spawn(t, camp, traffic) {
     if (o !== t && o.on && o.cs) {
       if (hypot(o.cs.x - at.x, o.cs.z - at.z) < (o.len + t.len) / 2 + 9) return false;
       if (o.road === R.id && abs(o.lat - lane) < 2 && abs(o.s - s) < 30) return false;
+      if (o.road === R.id && o.dir === dir && abs(o.s - s) < 40 && share(camp) != null) return false; // a house night: never two abreast, one lane is free
     }
   const own = (t.ty.kmh[0] + Math.random() * (t.ty.kmh[1] - t.ty.kmh[0])) / 3.6,
     room = nextCross(R, s, dir) - LINE - t.len / 2;
@@ -800,7 +802,7 @@ function adopt(t) {
 
 export function cityTraffic(camp, dt) {
   const { traffic, S } = camp.E,
-    dens = camp.mode === 'show' ? 0 : camp.ev ? (camp.ev.traffic ?? 0.5) : (camp.nights?.dens ?? 0.8),
+    dens = camp.mode === 'show' ? 0 : camp.ev ? (camp.ev.traffic ?? 0.5) : (share(camp) ?? camp.nights?.dens ?? 0.8),
     most = Math.round(traffic.length * (camp.house?.busy(dens) ?? dens)),
     spawning = camp.mode !== 'show' && camp.mode !== 'grid';
   me.road = S.road;

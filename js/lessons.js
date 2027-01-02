@@ -150,7 +150,7 @@ const GUIDE = [
         'Repair kit 応急キット',
         () =>
           (touch ? 'Touch Patch under the lamps' : `Press ${nameOf('kit')}`) +
-          ': the worst working part is patched while you drive. Buy it under Tune. It is full again for every event and chase.',
+          ': the worst working part is patched while you drive. Buy it under Car health in the garage. It is full again for every event and chase.',
       ],
       ['Fire 火災', 'A leaking tank beside a badly hurt engine can catch fire. Lift off the gas and it goes out sooner.'],
       [
@@ -225,7 +225,7 @@ const GUIDE = [
       ],
       [
         'Dares',
-        'On the open road a dare comes up now and then. Do it and it pays, more for several in a row. Leave it and nothing happens.',
+        'On the open road a dare comes up now and then. Do it and it pays, more for several in a row. With the police after you it pays as many times over as the heat. Leave it and nothing happens.',
       ],
       ['Nitro', () => `${word('nos')}, with the gas on. It needs a nitro bottle: fit one at the garage if your car has none.`],
       ['Changing nights', 'Some nights bring heavy rain, fog, or a quiet 4 a.m. that pays extra. Events keep their own weather.'],
@@ -378,12 +378,16 @@ const GUIDE = [
       ['Gauges', 'Also at the garage. Buy a cluster once and fit it to any of your cars.'],
       ['GPS', 'At the garage too: a blue line on the road to follow, or the racing line, yellow to ease off and red to brake.'],
       [
+        'Car health 車両診断',
+        'In the garage or at the mechanic: a drawing of the car with every part on it. Health is what is left of it. Shields say how much less damage it takes than an ordinary car.',
+      ],
+      [
         'Tougher parts',
-        'Under Tune: a roll cage, run-flat tyres, a strong radiator, and tougher suspension, shafts, tank, wiring and brake lines. They take less damage and weigh a little. Your class stays the same.',
+        'Under Car health in the garage: a roll cage, run-flat tyres, a strong radiator, and tougher suspension, shafts, tank, wiring and brake lines. They take less damage and weigh a little. Your class stays the same.',
       ],
       [
         'On-board gear 車載装備',
-        'Also under Tune, for when something is already broken: a repair kit, brake ducts, reserve tanks, a backup computer, a tyre inflator, chassis control and a fuel cut-off.',
+        'Also under Car health, for when something is already broken: a repair kit, brake ducts, reserve tanks, a backup computer, a tyre inflator, chassis control and a fuel cut-off.',
       ],
       ['Quick upgrade', 'On top of Tune: the best part to buy next, the cheapest way to the next class, or all your money at once.'],
       [

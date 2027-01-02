@@ -547,15 +547,17 @@ if ('PART' === 'hud') {
       e.hidden = false;
       show({ ...way, ...free, ...skill });
     }, () => $('nightline').remove());
-    await scene('dare' + guided, () => {
+    for (const law of [null, 'chase', 'lose'])
+    await scene('dare' + (law ? '-' + law : '') + guided, () => {
       Object.assign(C.dares.force({ k: 'slide', level: 2 }), { t: 3, n: 700 });
       dareStep ||= C.dares.step;
       C.dares.step = () => {};
       C.dares.force({ k: 'two', level: 2 });
       $('dare').querySelector('b').textContent = 'Three slingshots out of a slipstream';
-      $('dare').querySelector('.dr-mark').textContent = '+¥704,000, 352 fans';
+      $('dare').querySelector('.dr-mark').textContent = law ? '+¥3,520,000, 1,760 fans' : '+¥704,000, 352 fans';
+      $('dare').querySelector('.dr-hot').textContent = law ? 'x5 pay' : '';
       $('dare').hidden = false;
-      show({ ...skill, ...nitro });
+      show({ ...skill, ...nitro, ...(law && police(law)) });
       pops();
     }, () => {
       C.dares.step = dareStep;

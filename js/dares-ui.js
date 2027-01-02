@@ -11,6 +11,7 @@ const OTHERS = '#rumour:not([hidden]), #tip:not([hidden]), .notice:not([hidden])
 export function createDares(E, camp) {
   let el, // the line
     words,
+    hot, // how many times the pay, in a chase
     mark,
     clock,
     bar,
@@ -40,7 +41,7 @@ export function createDares(E, camp) {
     el = mk(
       'div',
       '',
-      mk('small', 'dr-head', name, ' Dare', (mark = mk('span', 'dr-mark'))),
+      mk('small', 'dr-head', name, ' Dare', (hot = mk('span', 'dr-hot')), (mark = mk('span', 'dr-mark'))),
       mk('div', 'dr-line', (words = mk('b')), (clock = mk('span', 'dr-clock'))),
       mk('div', 'dr-bar', (bar = mk('i'))),
     );
@@ -55,12 +56,16 @@ export function createDares(E, camp) {
     hold = 0;
     if (el && !el.hidden) el.hidden = true;
   }
+  /** Heat of the chase that is on, or 0 */
+  const heat = () => (camp.police.busy ? camp.police.heat : 0);
   function draw() {
     if (!el) make();
     const live = d.t >= 0;
     look(live ? 'live' : 'up');
     set(words, d.text);
     set(mark, R.count(d) || (row ? `${row} in a row` : ''));
+    const k = R.times(heat());
+    set(hot, k > 1 ? `x${k} pay` : '');
     set(clock, live ? String(Math.ceil(Math.max(0, d.secs - d.t))) : '');
     const w = Math.round(R.share(d) * 100) + '%';
     if (bar.style.width !== w) bar.style.width = w;
@@ -75,7 +80,7 @@ export function createDares(E, camp) {
       look(how);
       set(clock, '');
       if (how === 'won') {
-        const p = camp.career.dare(d.l, row++);
+        const p = camp.career.dare(d.l, row++, heat());
         bar.style.width = '100%';
         set(words, 'Done');
         set(mark, `+${yen(p.cash)}, ${p.fans} fans`);
@@ -83,6 +88,7 @@ export function createDares(E, camp) {
         camp.save();
       } else {
         row = 0;
+        set(hot, '');
         set(words, 'Missed it');
         set(mark, '');
       }
@@ -110,7 +116,7 @@ export function createDares(E, camp) {
   const allowed = () =>
     on &&
     (!E.dev || test) &&
-    camp.idle &&
+    camp.roaming && // with the police behind you too: then it pays more
     !camp.harm.out && // wrecked: the truck is on its way
     !camp.towing &&
     E.S.di !== GARAGE &&
@@ -174,7 +180,7 @@ export function createDares(E, camp) {
       if (hold > 0 && (hold -= dt) <= 0) hide();
       if (!allowed()) {
         touched = false;
-        if (d) ((d = null), hide()); // the police, a battle, a passenger: something else has come up
+        if (d) ((d = null), hide()); // a battle, a passenger: something else has come up
         rest = Math.max(rest, 12);
         return;
       }

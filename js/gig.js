@@ -1,7 +1,9 @@
 // A night of the house campaign on the road (`camp.gig`): starting a set, the dance floor on the HUD, what brings people, and the end of
-// it. Floors, nights and the rules: js/clubnights.js. The screens: js/club-screen.js. Draws no chance and touches nothing of the drive.
+// it. Floors, nights and the rules: js/clubnights.js. The screens: js/club-screen.js. Who is on the road meanwhile: js/gigtraffic.js. Draws
+// no chance itself and touches nothing of the drive.
 import { Set_, floorOf, nextNight, nightOf, nightOpen, settle, starsOf } from './clubnights.js';
 import { clubOf } from './club.js';
+import { thin } from './gigtraffic.js';
 
 const TILES = 24,
   TAP = 1.5; // seconds between two presses of nitro that count
@@ -76,6 +78,7 @@ export function createGig(E, camp) {
     get now() {
       return set;
     },
+    wave: 0, // patterns of traffic so far (js/gigtraffic.js)
     /** What came of the last one, for the screen `clubresult`: { night, floor, people, stars, best, got, next, why } */
     result: null,
     /** Why a night cannot start now, or '' */
@@ -99,6 +102,8 @@ export function createGig(E, camp) {
       const f = floorOf(n.floor);
       set = new Set_(n);
       gig.result = null;
+      gig.wave = 0;
+      thin(camp);
       shown = hit = 0;
       burnt = false;
       tip = 7;
@@ -165,7 +170,9 @@ export function createGig(E, camp) {
     keep(r) {
       const t = r.value(set ? set.t : NaN),
         people = r.value(set ? set.people : NaN),
-        smooth = r.value(set ? set.smooth : NaN);
+        smooth = r.value(set ? set.smooth : NaN),
+        wave = r.value(gig.wave);
+      if (r.back) gig.wave = wave;
       if (r.back && set && t === t) Object.assign(set, { people, smooth }); // the clock does not go back: the record plays on
     },
   };

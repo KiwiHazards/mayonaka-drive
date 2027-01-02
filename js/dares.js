@@ -175,10 +175,12 @@ const CASH = [30000, 50000, 80000, 120000, 160000],
   HARD = [1, 1.5, 2.2],
   ROW = 0.25, // more for each one in a row before it
   MOST = 4;
-/** What one pays. row: how many were met in a row before it */
-export function pay(chapter, level, row) {
+/** With the police after you: as many times the pay as the heat they are at */
+export const times = heat => max(1, min(5, floor(heat) || 0));
+/** What one pays. row: how many were met in a row before it; heat: of the chase it was met in, or 0 */
+export function pay(chapter, level, row, heat = 0) {
   const c = max(0, min(4, chapter - 1)),
-    k = HARD[level] * (1 + ROW * min(MOST, row));
+    k = HARD[level] * (1 + ROW * min(MOST, row)) * times(heat);
   return { cash: round((CASH[c] * k) / 1000) * 1000, fans: round(FANS[c] * k) };
 }
 
