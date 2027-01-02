@@ -18,6 +18,7 @@ const MOVE = 0.046, // what one move of a chain fills, more for a big one
   WHILE = 1e-4, // and a point of one that goes on (a slide, the slipstream)
   BEAT = 1.5, // on the beat
   KNOCK = 3; // m/s: a touch below this takes nothing away
+export const CUPS = 3; // how many may be saved up
 export const SECS = [12, 18], // how long it lasts: with no chain, with a full one
   FULL = 5; // a chain with this multiplier is full
 export const HALF = 0.5; // what moves count while it lasts

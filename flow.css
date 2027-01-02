@@ -1,4 +1,4 @@
-/* Flow state (js/flow-ui.js): a slim meter over the nitro bar, a button once it is full, and the words in the middle while it begins and ends */
+/* Flow state (js/flow-ui.js): a slim meter over the nitro bar, a button once a cup under it is full, and the words in the middle while it begins and ends */
 #flow {
   position: absolute;
   z-index: 3;
@@ -21,6 +21,7 @@
   background: none;
   border: 0;
   border-radius: 0;
+  box-shadow: none;
   opacity: 1;
   touch-action: none;
   user-select: none;
@@ -60,6 +61,32 @@
   background: linear-gradient(90deg, #7a5cff, #ff5ad0 60%, #8ff5dc);
   transform: scaleX(0);
   transform-origin: left;
+}
+#flow .fl-cups {
+  flex: 0 0 100%;
+  display: flex;
+  gap: 7px;
+  margin-top: 1px;
+}
+#flow .fl-cups span {
+  position: relative;
+  width: 18px;
+  height: 22px;
+}
+#flow .fl-cups canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+/* the full cup lies over the empty one and is poured from the bottom up */
+#flow .fl-cups canvas + canvas {
+  clip-path: inset(100% 0 0);
+  transition: clip-path 0.45s steps(11);
+}
+#flow .fl-cups .full canvas + canvas {
+  clip-path: inset(0);
 }
 #flow.ready {
   color: #fff;
@@ -154,5 +181,10 @@
   #flow {
     right: 10px;
     bottom: 130px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #flow .fl-cups canvas + canvas {
+    transition: none;
   }
 }

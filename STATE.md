@@ -25,6 +25,13 @@ Two artifacts are called "Mayonaka drive: Tokyo", one in each of the owner's acc
 - https://claude.ai/artifact/WRfDi1CqaMZNJMfxJpdX91 (public). Version `1798133426-84b4`: the game at commit 565ea0f, the YY and ZZ cars included. Not updated since: the sessions of 29 December could not reach it.
 Newest part: lessons and How to play, a clean screen while driving, the race map, reversing, hitboxes and walls. Drifting is new too: the handbrake turns the car for as long as it is held (90s and 180s), slides hold at 25 to 50 degrees and swing over, all in `swing` and `loosen` in js/drive.js, checked by `tools/slides.mjs`. While no slide is on, the physics are bit for bit what they were. Its feel has not been judged by hand. Before that: start-up screens (HZRDS Studios, Chameleon Camps, autosave notice, start screen), save account, autosave icon, FPS counter. Start-up smoothness and its sounds have not been judged on real hardware.
 
+## Flow states are saved up in cups (2 January 2027)
+Asked for by the owner: a full bar fills "one small slurpee icon below it", up to three, and a crash does not take one away.
+- Three paper cups of crushed ice under the flow meter. A full bar fills one and begins again at nothing. With three full, the bar rests until one is used.
+- A knock still takes from the bar, never from a cup. The key (`]`), D-pad left or a touch on the meter uses one cup; the bar stays as it is.
+- Rewind puts cups back as they were. Like the bar before, cups are not in the save: a reload empties them.
+- js/flow-ui.js (`stock`), `CUPS` in js/flow.js. `tools/page/flow.js WHERE=cups` checks the rules. Looked at in 1280 x 720 and on a phone both ways; not played by a person, so whether three is too generous is open.
+
 ## Kurokami Motors opens from both lanes (2 January 2027)
 - The garage on Mt Kurokami gave no prompt on the way down: 7.5 m from the far lane, and a shop reached 6.5 m. It has `reach: 11` now (js/career.js, read by `look` in js/campaign.js).
 - `page/shops.js` put the car downtown for every shop and took meets for dealers. It now uses each shop's own district. It still says FAIL for two markers: `shadow4` (and `kirara1`) start 2 m from the Akiba garage, `open2` 2 m from the Ginza dealer. There the shop gets the prompt, not the event. Not mended.

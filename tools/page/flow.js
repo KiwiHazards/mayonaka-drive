@@ -1,6 +1,7 @@
 // PORT=8123 W=480 H=270 node tools/page.mjs OUT page/flow.js WHERE=ring+city+bay+chuo+wangan+pass FLOWS=10 CARX=kagero SEED=1 HANDS=1 [LOG=1, 3: the three seconds before each knock]
 // Flow state (js/flow.js) in traffic: FLOWS of them one after the other at each place, half of them each way: knocks, speed, near misses, how the
-// wheel is given back, bad values, what a plan costs. WHERE=shot: stills of the HUD (also TOUCH=1 W=390 H=844). Give all arguments.
+// wheel is given back, bad values, what a plan costs. WHERE=shot: stills of the HUD (also TOUCH=1 W=390 H=844).
+// WHERE=cups: a full bar fills a cup, three at most, knocks take from the bar only, one is drunk at a time, rewind. Give all arguments.
 const places = {
     ring: [0, 'roppongi', 400],
     shinjuku: [1, 'shinjuku', 400],
@@ -46,7 +47,8 @@ const b = C.body,
   read0 = C.read.bind(C);
 if (where === 'shot') {
   C.put(1, 700, -2.1, 40);
-  F.charge = 1;
+  F.stock = 2;
+  F.charge = 0.6;
   step(1, {});
   await D.frame(0.016, true);
   window.keepui = 1;
@@ -65,6 +67,48 @@ if (where === 'shot') {
   while (F.phase === 'on' && F.left > 2.4) step(1 / 60, {});
   await show('end');
   return 'stills';
+}
+if (where === 'cups') {
+  C.put(1, 700, -2.1, 40);
+  step(0.5, {});
+  const is = (what, charge, stock) => out.push(`${F.stock === stock && Math.abs(F.charge - charge) < 1e-6 ? 'ok  ' : 'FAIL'} ${what}: bar ${F.charge.toFixed(2)}, cups ${F.stock}`),
+    fill = () => {
+      const n = F.stock;
+      for (let i = 0; i < 99 && F.stock === n; i++) F.feat(200, true);
+    };
+  F.charge = F.stock = 0;
+  F.press();
+  out.push(`${F.on ? 'FAIL' : 'ok  '} no cup, no flow`);
+  fill();
+  is('one full bar', 0, 1);
+  F.charge = 0.5;
+  F.touch(30);
+  is('a hard crash', 0.2, 1);
+  F.touch(30);
+  F.touch(30);
+  is('two more', 0, 1);
+  fill();
+  fill();
+  is('three full bars', 0, 3);
+  fill();
+  is('a fourth', 0, 3);
+  F.press();
+  is('one drunk', 0, 2);
+  out.push(`${F.phase === 'on' ? 'ok  ' : 'FAIL'} it is on`);
+  F.leave();
+  F.charge = 0.4;
+  F.press();
+  is('the next, the bar stays', 0.4, 1);
+  F.leave();
+  C.put(1, 700, -2.1, 0); // standing: nobody steers, and a wall would take from the bar
+  step(3, {});
+  fill();
+  is('filled again', 0, 2);
+  step(0.5, {});
+  step(1.2, { rew: true }); // the key held, then let go
+  step(1 / 60, {});
+  is('gone back to before that', 0.4, 1);
+  return out.join('\n');
 }
 // between two flows somebody holds the wheel, as a player does: in the lane, round the bends
 const hold = () => {
@@ -144,7 +188,7 @@ for (const id of where.split('+')) {
     for (let i = 0; i < 400; i++) ((b.u = 0), C.traffic(1 / 60));
     b.u = 25;
     for (let n = 0; n < FLOWS / 2; n++) {
-      F.charge = 1;
+      F.stock = 1;
       C.mend();
       if (!F.start(15)) {
         lost++;

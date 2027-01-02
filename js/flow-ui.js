@@ -1,8 +1,9 @@
-// Flow state in the game (`camp.flow`), part of house mode: good driving in free roam fills it, one key or the meter itself starts it, and for
-// some seconds an automatic driver threads the car through everything with nitro that does not run out. The player leans left or right, and
+// Flow state in the game (`camp.flow`), part of house mode: good driving in free roam fills the bar, a full bar fills one of three paper cups
+// under it (`stock`) and begins again. Knocks take from the bar, never from a cup. One key or the meter itself drinks a cup, and for some seconds
+// an automatic driver threads the car through everything with nitro that does not run out. The player leans left or right, and
 // takes the wheel back with the brake or the same key. Rules and driver: js/flow.js. `k`, 0 to 1, is for the picture (js/club-ui.js).
 // Draws no chance. Without it the drive is exactly as it was.
-import { Driver, gain, lasts, loss, tuned } from './flow.js';
+import { CUPS, Driver, gain, lasts, loss, tuned } from './flow.js';
 import { clamp } from './kit.js';
 import { nameOf } from './keys.js';
 import { GARAGE } from './net.js';
@@ -13,6 +14,42 @@ const SOON = 1.7, // seconds before the end when the driver looks for a lane to 
   QUICK = 0.3, // when the player takes it
   RISE = 0.7,
   CRASH = 9; // m/s: after a blow like that it is over
+
+// A cup of crushed ice with a straw, in pixels. S straw, L lid, C cup, W its stripe, I ice, H ice in the light
+const CUP = [
+    '.....SS..',
+    '....SS...',
+    '..LLSLL..',
+    '.LHIIIIL.',
+    '.LLLLLLL.',
+    '.CIHIIIC.',
+    '.CIIIIIC.',
+    '.CWWWWWC.',
+    '..CWWWC..',
+    '..CIIIC..',
+    '..CCCCC..',
+  ],
+  PAPER = { S: '#ff5ad0', L: '#f6efff', C: '#d9cdf0', W: '#fff6f0' },
+  BARE = { S: '#6b5a8c', L: '#6b5a8c', C: '#6b5a8c', W: '#2b2340', I: '#120e1e', H: '#120e1e' },
+  ICE = [
+    ['#8a5cff', '#c9b0ff'], // grape, peach pink, melon soda
+    ['#ff5a9e', '#ffc0dc'],
+    ['#3fe0b0', '#c8fff0'],
+  ];
+function cup(paint) {
+  const c = document.createElement('canvas'),
+    g = c.getContext('2d');
+  c.width = CUP[0].length;
+  c.height = CUP.length;
+  CUP.forEach((row, y) =>
+    [...row].forEach((q, x) => {
+      if (!paint[q]) return;
+      g.fillStyle = paint[q];
+      g.fillRect(x, y, 1, 1);
+    }),
+  );
+  return c;
+}
 
 export function createFlow(E, camp) {
   const driver = new Driver(),
@@ -47,11 +84,13 @@ export function createFlow(E, camp) {
       (u.jp = mk('small', '', 'ゾーン')),
       (u.key = mk('kbd')),
       mk('span', 'fl-bar', (u.fill = mk('i'))),
+      (u.row = mk('span', 'fl-cups', ...(u.cups = ICE.map(([I, H]) => mk('span', '', cup(BARE), cup({ ...PAPER, I, H })))))),
     );
     el.id = 'flow';
     el.type = 'button';
     el.hidden = true;
     u.jp.lang = 'ja';
+    u.row.setAttribute('role', 'img');
     el.addEventListener('pointerdown', e => {
       e.preventDefault(); // never the focus: Space and Enter are for driving
       f.press();
@@ -70,17 +109,30 @@ export function createFlow(E, camp) {
       build();
     }
     if (el.hidden === show) el.hidden = !show;
-    const ready = phase === 'off' && f.charge >= 1;
+    const ready = phase === 'off' && f.stock > 0;
     el.disabled = !ready && phase === 'off';
     el.classList.toggle('ready', ready);
     el.classList.toggle('on', phase !== 'off');
     if (show) {
       put(
         u.name,
-        phase === 'off' ? (ready ? 'Flow state' : 'Flow') : phase === 'on' ? `Flow ${Math.max(1, Math.ceil(left))} s` : 'Your turn',
+        phase === 'off'
+          ? f.stock >= CUPS
+            ? 'Flow full'
+            : ready
+              ? 'Flow state'
+              : 'Flow'
+          : phase === 'on'
+            ? `Flow ${Math.max(1, Math.ceil(left))} s`
+            : 'Your turn',
       );
       put(u.key, nameOf('flow'));
       u.fill.style.transform = `scaleX(${(phase === 'off' ? f.charge : clamp(left / all, 0, 1)).toFixed(3)})`;
+      if (u.stock !== f.stock) {
+        u.stock = f.stock;
+        u.cups.forEach((c, n) => c.classList.toggle('full', n < f.stock));
+        u.row.setAttribute('aria-label', `${f.stock} of ${CUPS} saved`);
+      }
     }
     const words =
         phase === 'on' && said > 0
@@ -125,7 +177,8 @@ export function createFlow(E, camp) {
     E.P.sfx?.('go');
   }
   const f = {
-    charge: 0, // 0 to 1
+    charge: 0, // the bar, 0 to 1
+    stock: 0, // full cups: flow states saved up, 0 to CUPS
     k: 0, // 0 to 1: how much of it there is, eased
     share: 0, // of the wheel in the driver's hands
     driver,
@@ -139,14 +192,14 @@ export function createFlow(E, camp) {
       return left;
     },
     get ready() {
-      return phase === 'off' && f.charge >= 1 && !why();
+      return phase === 'off' && f.stock > 0 && !why();
     },
     why,
     /** The key, or the meter on a phone */
     press() {
       if (phase === 'on' || phase === 'calm') return giveBack(QUICK);
       if (phase === 'out' || !camp.club.now.on || E.busy()) return;
-      const no = f.charge < 1 ? `Flow is at ${Math.floor(f.charge * 100)} %. Near misses and slides fill it` : why();
+      const no = !f.stock ? `Flow is at ${Math.floor(f.charge * 100)} %. Near misses and slides fill it` : why();
       if (no || !f.start()) {
         E.P.sfx?.('deny');
         E.pop(no || 'Wait for an open road', 'warn');
@@ -164,7 +217,7 @@ export function createFlow(E, camp) {
       count = 4;
       brake0 = steer0 = true;
       gas0 = camp.body.nitro;
-      f.charge = 0;
+      f.stock = Math.max(0, f.stock - 1);
       E.P.sfx?.('tier', 1);
       return true;
     },
@@ -175,14 +228,20 @@ export function createFlow(E, camp) {
     },
     feat(pts, once) {
       if (phase !== 'off' || camp.mode !== 'roam' || camp.battle.on || !camp.club.now.on) return;
-      const was = f.charge;
-      f.charge = Math.min(1, was + gain(pts, once, once && !!E.P.onBeat?.()));
-      if (was < 1 && f.charge === 1) {
-        E.P.sfx?.('unlock');
-        if (!told) E.pop(E.touch?.() ? 'Flow state is ready. Touch the meter' : `Flow state is ready. Press ${nameOf('flow')}`, 'skill');
-        told = true;
-      }
+      if (f.stock >= CUPS) return; // no cup left to fill
+      f.charge += gain(pts, once, once && !!E.P.onBeat?.());
+      if (f.charge < 1) return;
+      f.charge = 0;
+      f.stock++;
+      E.P.sfx?.('unlock');
+      if (!told)
+        E.pop(
+          `${E.touch?.() ? 'Flow state is ready. Touch the meter' : `Flow state is ready. Press ${nameOf('flow')}`}, or save up to ${CUPS}`,
+          'skill',
+        );
+      told = true;
     },
+    /** A knock at v m/s: the bar loses, the cups never do */
     touch(v) {
       if (phase === 'off') f.charge = Math.max(0, f.charge - loss(v));
       else if (v > CRASH) giveBack(QUICK);
@@ -248,9 +307,10 @@ export function createFlow(E, camp) {
       if (phase === 'off') f.share = 0;
       draw();
     },
-    /** js/rewind.js: what it is filled with. Going back ends it */
+    /** js/rewind.js: what it is filled with, and the cups. Going back ends it */
     keep(r) {
       r.num(f, 'charge');
+      r.num(f, 'stock');
     },
   };
   function wet() {

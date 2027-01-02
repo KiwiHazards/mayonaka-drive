@@ -276,7 +276,7 @@ Grep for the file or the feature. New files go at the end.
 | js/gig.js, gig.css | A night on the road (`camp.gig`): the floor on the HUD, start, end, `result` for the screen `clubresult` |
 | js/gigtraffic.js | Who is on the road while a house night is played: `PLANS` (how many cars and which patterns, by what the floor likes), `wave` (a pair, a slalom, a line on the beat, somebody quick to sit behind), `crowd` (puts them on the road, for the ring and the wide roads), `share` (all other roads: only fewer cars), `release` |
 | js/club-screen.js, js/clubrooms.js, js/sleeves.js | The screens `club` and `clubresult`; the drawn floors; the covers of the records |
-| js/flow.js, js/flow-ui.js, flow.css | Flow state (`camp.flow`, `k` 0 to 1 for the picture): rules and the automatic driver (Node too); charging, the meter, handing the car over |
+| js/flow.js, js/flow-ui.js, flow.css | Flow state (`camp.flow`, `k` 0 to 1 for the picture): rules and the automatic driver (Node too); charging (`charge`, the bar; `stock`, 0 to `CUPS` cups saved up, which knocks never touch), the meter, handing the car over |
 | js/clubtunes.js | The house songs, `mode: 'house'`, played by `playHouse` in js/music.js. `acid` is a line of sixteen steps |
 | js/clean.js | What counts as a knock, one rule for everything that wants to be driven clean and for the skill chain on the open road: `KNOCK` (3.5 m/s), `Knocks` (`camp.knocks`, once a second), `after` (what a knock takes off a clean drive) |
 | js/perks.js | The effects skills, crew, cars, garage and name may give, with the limit of all together: `EFFECTS`, `sum`, `say`. Asked as `camp.perk(id)` (0 in an event) or `career.perk(id)` |
