@@ -683,7 +683,9 @@ export function screen(kit) {
         h('p', { text: x.text }),
         h('small', {
           class: 'ms-note',
-          text: x.open ? 'Open, whatever you drive' : `Master ${x.all ? 'every car on sale' : `${x.need} cars`}: ${x.have} of ${x.need}`,
+          text: x.open
+            ? 'Open, whatever you drive'
+            : `Master ${x.all ? `${x.need} of the cars on sale` : `${x.need} cars`}: ${x.have} of ${x.need}`,
         }),
       ),
     );

@@ -55,7 +55,7 @@
   front of it there (the Stallion's band of wood stops at the hood for that). The eye looks down on the hood, so a low
   brow hides the top of a tall cluster: about 0.99 keeps one row of eight. A wheel smaller than about R 0.18 puts its rim
   across the cluster; one of 0.19 or more with a low hood hides the shift light. `hood.cup` moves the boost gauge.
-- `tools/dealer.mjs` names the groups that hold a car: `new used import` now.
+- `tools/dealer.mjs` names the groups that hold a car: `new used import armour` now. Its two "on down its cars" lines failed before the armoured cars too (focus stops on the buy button).
 - A body whose front wheels stand further out than the wing above them shows the tyre from in front: the Tempesta's `wx`
   is 0.775 at the front for that, with a wheel of 0.305.
 - A mid-engined car shorter than the Gekko needs its own `deck`: the usual scoop (z 1.34 to 1.90) hung out over the Mame's
@@ -68,3 +68,7 @@
 - A car whose wheels are not `hero.parts.wheels` (the police car on a night patrol) shows no glowing discs.
 - Something new that throws spray and is not in `fx.car` calls `splash.car(id, {m, wheels, speed}, dt)`. The chance there is splash.js's own.
 - From the seat the roof lining is lifted (`heroLining(S, 1)`) and the windscreen is a taller one to match (`tallScreen`): both ask `brow` and `lifts` in js/cars.js. The two windscreens swap geometry between `screen` and the hidden `spare`. Casual mode keeps its short one.
+- An armoured car is one with `armour` in its record: `all`, `keeps` (share per part), `skin` (blows below it do nothing), `most` (one blow never costs more), `nose`/`side`/`tail`, `ram`. `armourOf`, `ramOf`, `armourSays` in js/guard.js read it. No other file asks for a car's id.
+- js/cars/armour.js is what the six share (`forge`, `steelWheel`, `cabin`), not a car: keep it out of js/cars/index.js.
+- A car longer than about 5.2 m runs out of the dealer's picture.
+- The dealer's groups fit in the row at 1280 px only because a closed one hides its Japanese name. A fifth group will not fit.

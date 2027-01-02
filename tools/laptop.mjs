@@ -1,5 +1,5 @@
 // node tools/laptop.mjs : what the onboard computer (js/laptop.js) calls news, and that its words fit their windows. Exits with 1 if anything is wrong.
-import { SAYS, Watch, says } from '../js/laptop.js';
+import { FUEL, SAYS, Watch, says } from '../js/laptop.js';
 import { PARTS, whole } from '../js/harm.js';
 
 let bad = 0;
@@ -12,6 +12,7 @@ ok(
   'every part has its three errors, none longer than its window',
 );
 ok(new Set(PARTS.map(p => says(p, 0.5).code)).size === PARTS.length, 'a code of its own for every part');
+ok(Object.values(FUEL).every(w => w.stay && w.text.length <= 20 && w.near.length <= 10), 'the two fuel windows stay, and their words fit');
 const h = whole(),
   w = new Watch(),
   step = (n = 1) => {

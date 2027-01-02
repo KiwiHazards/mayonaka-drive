@@ -37,6 +37,7 @@ let want = -3.4,
   knocks = 0;
 const crash = C.school.crash.bind(C.school);
 C.read = () => {
+  if (C.force) return { ...read0(), steer: 0, gas: 0, brake: 0, hand: 0, ...C.force };
   const e = want - b.lat,
     head = clampd(e * 0.06, 0.2) - b.psi,
     bend = path.curve(((b.s + b.speed * 0.25) % LEN + LEN) % LEN);
@@ -118,6 +119,41 @@ drive.chain = () => {
   if (!next() || next()[0] > 130 || b.lat > 1) want = 2.2;
   if (next()?.[1].dir < 0 && next()[0] < 130) want = -0.35;
 };
+// spins: from the middle of a straight, one thing after the other. mode: seconds since it began
+let began = 0;
+const spin = f => () => {
+  top = 99;
+  want = 0;
+  hand = false;
+  hard = 0;
+  const on = Math.abs(path.curve((b.s + 60) % LEN)) < 0.01 && Math.abs(path.curve(b.s)) < 0.01;
+  if (!began && on && b.speed > (f.v || 20)) began = S.t;
+  const t = began ? S.t - began : -1;
+  if (t > 7) began = 0;
+  C.force = began ? f(t) : null;
+};
+const go = (v, f) => spin(Object.assign(f, { v }));
+const back = () => Math.max(-1, Math.min(1, -b.psi * 3));
+drive.whip = go(20, t => (t < 0.45 ? { steer: 1, hand: 1, gas: 1 } : t < 0.8 ? { steer: -1, gas: 1 } : { steer: back(), gas: 1 }));
+drive.save = go(24, t => (t < 0.7 ? { steer: 1, hand: 1 } : { steer: Math.abs(b.beta) > 0.25 ? -1 : back(), gas: 1 }));
+drive.half = go(20, t => (t < 1.25 ? { steer: 1, hand: 1 } : { gas: 1 }));
+drive.spin = go(23, t => (t < 2.6 ? { steer: 1, hand: 1 } : { gas: 1 }));
+drive.twice = go(29, t => (t < 5.3 ? { steer: 1, hand: 1, gas: 1 } : { gas: 1 }));
+drive.donut = go(3, t => (t < 2 && b.speed > 5 ? { brake: 1 } : t < 3 ? { steer: 1, hand: 1, gas: 1 } : { steer: 1, gas: 1 }));
+drive.jturn = go(3, t => (t < 5.5 ? { brake: 1 } : t < 6.8 ? { steer: 1, hand: 1 } : { gas: 1 }));
+let side = 1;
+drive.fish = go(18, t => {
+  if (t < 0.02) side = 1;
+  if (b.beta * -57.3 * side > 18) side = -side;
+  return { steer: side, hand: Math.abs(b.beta) < 0.15 ? 1 : 0, gas: 1 };
+});
+drive.askew = () => {
+  top = 22;
+  const c = next(),
+    d = c ? c[0] : 999;
+  want = d < 130 ? c[1].lat + (c[1].lat < -3 ? 2.8 : -2.8) : -2.1;
+  C.force = d < 9 && d > -4 ? { steer: b.beta * -57.3 > 32 ? -0.6 : 1, hand: d > 3 ? 1 : 0, gas: 0.6 } : null;
+};
 const show = async n => {
   D.hud?.(1 / 60);
   D.frame(0.016, true);
@@ -128,6 +164,8 @@ const plain = drive.drift;
 for (const m of MOVES) {
   if (only !== 'all' && !only.split('+').includes(m.id)) continue;
   F.begin(m.id);
+  C.force = null;
+  began = 0;
   want = -3.4;
   hand = false;
   hard = 0;

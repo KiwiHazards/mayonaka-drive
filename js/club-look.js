@@ -1,4 +1,4 @@
-// House mode, the picture: its thirteen colours, and the seven light shows that burning nitro and flow state draw. One more version of the last pass of the
+// House mode, the picture: its fourteen colours, and the seven light shows that burning nitro and flow state draw. One more version of the last pass of the
 // pipeline (`HOUSE_*` go into its shader in render.js, behind a define, so without house mode it is the old one to the letter), the
 // trails that pass draws on, the lasers in the street, and the light on the road itself (`onRoad`; its GLSL is in kit.js). The middle of the picture, where the road is, stays as it is, and
 // nothing ever lights up or darkens the whole picture at once.
@@ -112,6 +112,18 @@ const GRADES = {
     red: 0.3,
     split: 1,
     pal: ['#ffa070', '#ffd9a0', '#7a8cff'],
+  }),
+  hands: look({
+    low: '#16082e',
+    mid: '#e83c98',
+    high: '#dcff78',
+    at: 0.52,
+    mix: 0.72,
+    sat: 1.3,
+    curve: 0.1,
+    red: 0.3,
+    glow: 0.5,
+    pal: ['#ff4fa0', '#c8ff4a', '#9a5cff'],
   }),
   gold: look({
     low: '#080502',

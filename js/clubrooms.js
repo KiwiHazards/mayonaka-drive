@@ -734,7 +734,7 @@ function graded(id) {
     else if (id === 'silver') q = r > 130 && r > g * 1.7 && r > b * 1.5 ? [255, 50, 50] : [l * 290, l * 290, l * 300];
     else {
       q = ramp(cs, min(1, v));
-      if (['ultra', 'acid', 'infra', 'lagoon', 'dawn', 'sakura'].includes(id)) q = q.map((c, j) => c * 0.78 + [r, g, b][j] * 0.3);
+      if (['ultra', 'acid', 'infra', 'lagoon', 'dawn', 'sakura', 'hands'].includes(id)) q = q.map((c, j) => c * 0.78 + [r, g, b][j] * 0.3);
       if (id === 'dawn') q = q.map((c, j) => c + [26, 20, 44][j] * max(0, 1 - i / SW / 34));
     }
     out.set(q, i * 3);

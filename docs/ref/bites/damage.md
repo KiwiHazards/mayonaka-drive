@@ -41,4 +41,7 @@
 - A road surface has puddles only through `pooled(material, path)` (js/poolshape.js). `path` must be the very line in js/net.js, or the road's id. The ring's surfaces are given their id, because main.js makes lines of its own. A surface that draws several roads needs an offset (`uPoolFrom`, as Daikoku has).
 - Change the shape in `rim` and in `POOL_SHAPE` together: `tools/puddles.mjs` compares them.
 - `body.pool` is set only around `drive` in js/campaign.js, together with `body.real`: grip is taken in `Real.wade`, so a pool without `real` only brakes and pulls.
+- A window of the onboard computer with `stay` (the fuel ones, `FUEL`) does not run out by itself: whoever opens it takes it away (`tankful`).
 - The onboard computer (js/laptop.js) keeps its own memory of `camp.harm` and is ticked from `loop` in js/main.js, not from the HUD. A new part needs a row in `SAYS` and a box in `PLAN`; names in the cabin have room for 10 letters (`SHORT`, `near`). Its place in the cabin is measured from the driver's eye, not scaled with the car.
+- `harm.plate` (the armour of your car) is like `harm.guard`: set by `fit`, read only in `bruise`, missing on ordinary cars. `harm.guard` already holds the armour's share times the bought parts.
+- `camp.ramming` is how much harder your own car hits. A new place where your car hurts somebody must ask it (js/takedown.js, js/pursuit.js `knock`). It is 1 in a borrowed or police car.

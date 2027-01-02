@@ -19,6 +19,7 @@ export const GROUPS = [
   { id: 'new', name: 'New', jp: '新車', from: 1 },
   { id: 'used', name: 'Second-hand', jp: '中古車', from: 1 },
   { id: 'import', name: 'Imports', jp: '輸入車', from: 4 },
+  { id: 'armour', name: 'Armoured', jp: '装甲車', from: 1 }, // built to be hit: js/cars/armour.js, js/guard.js
 ];
 export const groupOf = id => GROUPS.find(g => g.id === recordOf(id)?.group) || GROUPS[0];
 /** The chapter from which a car is for sale */

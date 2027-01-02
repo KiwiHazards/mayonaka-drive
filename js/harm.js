@@ -15,6 +15,7 @@
 //   heat                         0 cool to 1 boiling, no part: it goes by itself when the radiator is whole
 //   kin                          the seams the player has filled (js/kintsugi.js `effects`), or none: only ever on `camp.harm`, never on the tape
 //   guard                        a car's own protection (js/guard.js): how much of a blow reaches each part, or none. Not damage, never on the tape
+//   plate                        how a car built to be hit takes a blow (js/guard.js `armourOf`), or none: like `kin`, never on the tape
 //   gear                         what is on board to live with the damage (js/guard.js `gear`), or none: like `kin`, never on the tape
 //   out                          true when the car is finished
 //   hit                          goes up by one for each damaging blow of the player's
@@ -216,8 +217,13 @@ function judge(h) {
  *   'any'     as with the police: engine, frame or two wheels gone and that is it
  */
 export function bruise(h, v, f, r, mortal = false, tough = 1) {
-  const { engine, frame, kin } = h,
-    a = min(MOST * (kin?.most ?? 1), force(v - (kin?.skin || 0), 'own', tough * (abs(r) > abs(f) ? (kin?.side ?? 1) : 1)));
+  const { engine, frame, kin, plate } = h,
+    flank = abs(r) > abs(f),
+    there = (flank ? plate?.side : f < 0 ? plate?.tail : plate?.nose) ?? 1, // armour where it landed
+    a = min(
+      MOST * (kin?.most ?? 1) * (plate?.most ?? 1),
+      force(v - (kin?.skin || 0) - (plate?.skin || 0), 'own', tough * (flank ? (kin?.side ?? 1) : 1) * there),
+    );
   strike(h, a, f, r, true); // true: `hit` counts what the player's car takes here
   if (!mortal) return spare(h);
   if (wind(h)) return h;

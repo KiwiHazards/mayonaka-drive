@@ -234,7 +234,7 @@ export function createFlow(E, camp) {
         else if (camp.police.state === 'chase' && phase !== 'out') {
           E.pop('The police are here. You drive', 'warn');
           giveBack(QUICK);
-        }
+        } else if (camp.fuel?.empty) giveBack(QUICK);
         camp.body.nitro = Math.min(camp.body.nitro, camp.body.spec.nitro);
       }
       said -= dt;

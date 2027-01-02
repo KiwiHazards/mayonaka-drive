@@ -51,7 +51,7 @@ import { fanRecords, fanScreen } from './fanclub-ui.js';
 import { LOT_IDS, LOT_FROM, LOT_SAYS } from './lot.js';
 import { grouped } from './dealer.js';
 import * as repairs from './mechanic.js';
-import { GUARDS, TOUGH_IDS, GEAR_IDS, owned as guardOwned, fitted as guardOn, facts as guardFacts } from './guard.js';
+import { GUARDS, TOUGH_IDS, GEAR_IDS, owned as guardOwned, fitted as guardOn, facts as guardFacts, armourSays } from './guard.js';
 import { zoneRecords } from './zones-world.js';
 import { schoolPause, schoolRecords, schoolResult, schoolScreen } from './school-ui.js';
 import { isPrize, paintsOf } from './school.js';
@@ -883,6 +883,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
                   badge(career.rating(k)),
                   () => [
                     statBars(career.bars(k)),
+                    armourSays(k) ? h('p', { class: 'cm-armour', text: armourSays(k) }) : null,
                     masteryLine(career, k, { button, h, go }), // how well you know it
                     h(
                       'div',
@@ -1023,6 +1024,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
                 ` · ${Math.round(c.kw * 1.341)} hp · ${num(c.kg)} kg · ${c.drive.toUpperCase()} · ${c.real || c.top} km/h`,
               ),
               LOT_SAYS[k] ? h('p', { class: 'cm-note', text: LOT_SAYS[k] }) : null,
+              armourSays(k) ? h('p', { class: 'cm-armour', text: armourSays(k) }) : null,
               statBars(career.bars(k)),
               masteryLine(career, k, { button, h, go }),
               own
@@ -2067,7 +2069,26 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
   };
 
   // what school-ui.js needs to draw its screens
-  const schoolKit = () => ({ h, panel, button, row, medalIcon, career, clock, yen, num, sel, act, close, sound, say, pop, render, open });
+  const schoolKit = () => ({
+    h,
+    panel,
+    button,
+    row,
+    medalIcon,
+    career,
+    clock,
+    yen,
+    num,
+    sel,
+    act,
+    close,
+    sound,
+    say,
+    pop,
+    attempt,
+    render,
+    open,
+  });
 
   // what messages-ui.js needs to draw its parts of these menus
   const mailKit = () => ({ career, h, button, panel, icon, sound, go, back, close, act, render, save: () => act('saveNow') });

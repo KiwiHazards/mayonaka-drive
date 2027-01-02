@@ -15,6 +15,7 @@ import { passPose } from './passdrive.js';
 import { NUMS as HOOK } from './gutter.js';
 import { FLIGHT, stand } from './hills.js';
 import { KEPT as MOVES } from './chains.js';
+import { KEPT as TRICKS } from './tricks.js';
 import { keep as keepHarm } from './harm.js';
 import { rewindFits } from './rules.js';
 
@@ -403,6 +404,7 @@ export function world(r, camp, rewind) {
   if (camp.knocks) r.num(camp.knocks, 'left');
   if (camp.moves) {
     each(r, camp.moves, MOVES);
+    each(r, camp.moves.tricks, TRICKS);
     if (r.back) camp.moves.was = null; // no corner has been turned
   }
   for (let i = 0; i < TRAPS.length; i++) r.num(camp.passed, TRAPS[i].id); // which side of each speed trap

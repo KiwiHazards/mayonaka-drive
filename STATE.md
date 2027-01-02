@@ -30,14 +30,37 @@ One more changing night, from five medals on: about one night in eight, never in
 - It moves over the big map in about 12 minutes (three ways, js/typhoon.js). Both maps show its eye and where it goes. Gusts are announced a second before they push the car; open roads (bay, Wangan, Shonan) feel all of it, streets half, tunnels nothing. In the eye the rain stops: a prize once for each typhoon, and another for staying in it for a minute of driving.
 - Three events with a storm of their own: `storm1` tofu run, `storm2` one lap against the clock, `storm3` race. No times of its own in the save besides `typhoon: {met, eyes, rides}`.
 - Measured with an automatic hand: on the Wangan at 170 km/h at most 2.2 m off its line (0.8 m without wind), on the bay bridge at 140 km/h it touches walls in the bend that it just makes without wind. So slow down there. Nobody has judged the feel or the sound.
+- The look (js/typhoon-look.js, docs/reports/67.md): slanted rain, spray, a front of leaves before each gust, newspapers, umbrellas and lanterns in the air, forked lightning, waves over the sea walls, and the eye with stars, a moon and its wall of cloud. At most 3 more draw calls. Clear and rainy nights are pixel for pixel as before. Seen as stills only, never in motion.
 
-## The skill floor of Warehouse 88 (技の床, 2 January 2027, shipped before the long checks)
-Asked for by the owner: "a tutorial inside a rave warehouse with the different skill moves and how to do them".
-- An indoor oval of 972 m round a stage with a crowd, in the club's own car (nothing of yours is used, damaged or paid). A card names one move at a time, its keys and how; cars come out to practise on; two ramps roll out for the jump. Fifteen moves, the last one a chain of four different ones. After a while without success the card gives a tip.
-- Any move can be picked from the list or skipped. R (or Again on the card) starts it again. All fifteen pay 60,000 yen once. Four moves that need the open road are only described.
+## Armoured cars (装甲車, 2 January 2027)
+Asked for by the owner: "a whole new strain of cars meant to take much more damage and beating before getting damage or breaking down? ones for drifitng, high speed, ramming, and more".
+- A fourth group at the dealer, by an invented maker, Tekkotsu Works (鉄骨工房). Six cars, each with its own job, body, cabin, book page, engine swap and event:
+
+| Car | Job | Class, price, chapter | Damage that gets through | Hits |
+|---|---|---|---|---|
+| Kabuto | The first one, a small 4x4 | D 284, 980,000, 1 | 50% | x1.25 |
+| Tsumuji | Drifting, rollers on its corners | C 466, 3.2 million, 2 | 45%, 20% at sides and tail | x1.1 |
+| Inoshishi | Ramming, a pickup with tusks | C 457, 4.1 million, 2 | 40%, 12% at the nose | x1.9 |
+| Kamoshika | Bad roads, a tall 4x4 | B 547, 6.6 million, 3 | 42%, far less at wheels and suspension | x1.35 |
+| Yokozuna | Taking everything, 2,560 kg | B 542, 13.8 million, 4 | 25% | x1.6 |
+| Yajiri | High speed, 336 km/h | S 835, 21.6 million, 5 | 45%, one blow never costs more than a third | x1.3 |
+
+- An ordinary car is a wreck after 11 blows of 12 m/s at the nose, these after 31 to 215. Light knocks do nothing to them. Tougher parts from Tune add to it. Ordinary cars take what they always took.
+- The armour counts only in your own car, and hitting harder holds for police cars and rivals.
+- Events `kabuto1`, `tsumuji1`, `inoshishi1`, `kamoshika1`, `yokozuna1`, `yajiri1`. Driven by the automatic driver: kabuto1 won, kamoshika1 silver, yajiri1 gold, the two "Shake them" won now and then. `tsumuji1` was not driven: its targets are those of the other drift events of its length.
+- Car mastery has a page for each (js/mastery.js): what they learn from, a gift, two choices, a horn and a last test, each won by the automatic driver. "The whole board" still asks for 22 mastered cars, now any 22 of the 28 on sale, so that nobody loses it.
+- Not judged by a person: how they feel, how they sound, and whether they make chases too easy.
+
+## The skill floor of Warehouse 88 (技の床, 2 January 2027)
+Asked for by the owner: "a tutorial inside a rave warehouse with the different skill moves and how to do them", then "more skills like tail whip 360 spinout", then pay and prizes for them.
+- An indoor oval of 972 m round a stage with a crowd, in the club's own car. A card names one move at a time, its keys and how; cars come out to practise on; two ramps roll out for the jump. Any move can be picked from the list or skipped. R (or Again) starts it again.
+- 24 moves in five families (`FAMILIES` in js/warehouse.js). New: tail whip, fishtail, spinout save, handbrake turn, 360, 720, donut, J-turn, sideways pass (js/tricks.js). They count in the skill chain of free roam too, not in races or battles.
+- Clean hold: 1.5 s instead of 2.5 (the owner: impossible). Everywhere, not only in the hall.
+- Pay: 10,000 yen a move, 100,000 a family, once; moves learned before that was there are paid on the next visit. The 60,000 for all of them is gone. All 24 give the club's Kagero as it stands in the hall (who has a Kagero chooses: its look and parts on theirs, or its worth) and the colour Hands up for House mode, which itself still opens at ten medals.
 - Ways in: pause menu, How to play, the Warehouse 88 page and the locked door of House mode. Open from the first car on.
-- js/warehouse.js, js/skillfloor.js, js/districts/warehouse.js, `tools/page/floor.js`. A scripted driver learned each of the fifteen.
+- Tests: `tools/floor.mjs` (pay), `tools/chains.mjs` (spins in three cars), `tools/page/floor.js` (a scripted driver learns them in the hall).
 - Not judged by a person: how hard each move feels, the music there, frame rate with the crowd.
+
 ## Easier clean driving, chains and challenges (1 January 2027)
 The owner's words: "clean driving is impossible is there any way we can lax what that means possibly thru an upgrade system", then "chains n challenges should be easier to do".
 - One rule (js/clean.js): under 3.5 m/s (about 12 km/h into the wall or car) it is a brush and never counts. It was 0.6 m/s for tonight's list and the fan club, and any contact at all for clean kilometres. A knock takes 1 km off a clean drive instead of all of it. Invitations count touches by the same rule.
@@ -211,7 +234,9 @@ The owner's words: "add some new upgrades cuz of the damage stuff, allowing our 
 **Fuel** (house rule 燃料, free roam only). The tank runs down by gas, revs, speed, weight and power; a chase uses half; events, battles and borrowed cars none.
 - Ordinary driving (a little over half gas at 120 km/h): 24.7 minutes on average over the 22 cars, 16 (Tengu) to 30 (Hakobi). Flat out it is well under 70 % of that.
 - Below a fifth: a lamp in the gauge, one line with the nearest station, that station at the rim of the minimap. With the map hidden by the house rules the line names no station and there is no minimap; the full map still opens.
-- Empty: a quarter of the gas gets through (about 28 km/h after six seconds from a slow roll), the car never stops dead. Stop and press Enter: a man brings a can, a fifth of a tank, for ¥5,000.
+- Reserve (asked for by the owner, 2 January 2027: an empty car could be driven for ever): the last 8 % of the tank, `RESERVE` in js/fuel.js, 1.3 to 2.4 minutes of ordinary driving at full power. The gauge says Reserve, one line names the nearest station, and the onboard computer opens and flashes twice a second with how much is left, in the cockpit too. Its key puts it away until the tank is dry.
+- Empty: the engine stops, forwards and back, and the car rolls to a halt (about 300 to 500 m from 130 km/h). Press Enter: a man brings a can, a fifth of a tank, for ¥5,000 or what you have. He comes wherever the car stands, before any marker beside it and with a passenger too, but not while the police are after you.
+- Not judged by a person: whether 8 % is the right size, and whether two minutes of flashing is too much.
 - Stop under the roof: it fills in 7.5 s from empty, with yen and litres running; not with the police behind you. ¥5,168 to ¥11,730 for a whole tank at Tower View.
 - Saved as `state.cars[id].fuel`, 0 to 999, only when not full. A save from before is full. A sold car takes it along, a new one is full.
 - The full map shows the stations while the rule is on, with chain, prices and "Set destination"; the first row of its list leads to the nearest with one press.

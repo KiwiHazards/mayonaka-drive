@@ -6,7 +6,7 @@ const mk = (tag, o = {}, ...kids) => {
   return e;
 };
 const KEY = 'mayonaka.lessons',
-  touch = !!globalThis.matchMedia?.('(hover: none)').matches; // the Node tests have none
+  touch = !!globalThis.matchMedia?.('(hover: none)').matches; // Node tests load this file too
 const pad = () => {
   try {
     return [...(navigator.getGamepads?.() || [])].some(p => p?.connected && p.mapping === 'standard');
@@ -172,7 +172,7 @@ const GUIDE = [
       ['Rather not', 'Under Settings, House rules: damage only shown, or none. Events pay less then.'],
       [
         'Fuel 燃料',
-        'With the house rule on, the tank runs down in free roam. Pull in under a bright roof and stop: they fill it up. The map leads to the nearest one. Empty, the car crawls: stop and call for a can.',
+        'With the house rule on, the tank runs down in free roam. Pull in under a bright roof and stop: they fill it up. The map leads to the nearest one. Near the end a small reserve takes over, about two minutes of it, and the laptop flashes. After that the engine stops: roll to a halt and call for a can.',
       ],
       ['Slipstream', 'Sit close behind another car. You go faster and the nitro fills.'],
       [
@@ -212,6 +212,10 @@ const GUIDE = [
     'Points and nitro',
     [
       ['Skill chain', 'Slides, near misses, overtakes and slipstreams build points. Keep them coming to raise the multiplier, up to 6.'],
+      [
+        'Spins and whips',
+        'In free roam a tail whip, a 360, a donut or a J-turn counts too, if you drive out of it. Learn them on the Skill floor, in the menu.',
+      ],
       ['Mix it up', 'On the open road each different move adds to it, up to 10: a gap between two cars, a weave, a slide round a corner.'],
       ['Bank it', 'Take a breath for three seconds and the points turn into money and fans.'],
       ['Lose it', 'A hard knock drops the chain. A light brush does not.'],

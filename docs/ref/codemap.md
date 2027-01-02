@@ -10,6 +10,7 @@ Grep for the file or the feature. New files go at the end.
 | js/crash.js | `HULL`: every car's hitbox. `collide`: car against car, used by campaign.js `bump` and city.js `contact` |
 | js/nights.js | Changing nights in free roam: which night, its looks blended from the district's own values, thunder, fog halos, bonuses. `?dev` starts clear |
 | js/typhoon.js | The typhoon, one of the nights: `TRACKS` over the map (`eyeAt`), `strength`, `calm`, `gusts`, `openness` of each road, an event's own storm (`scene`), prizes. `camp.storm`: `k`, `bare` (with how open the road is), `eye`, `side`, `along`, `wx, wz`; `push` after each step of the car. Looks: js/typhoon-look.js |
+| js/typhoon-look.js | The typhoon's look: spume, flying and rolling things, waves, lightning; sets `uGale`, `uCloud`, `uFork`, `uZap`, `uFlick` and the rain's `uWind`, `uDrift` |
 | js/battle.js | Highway battles: rivals cruising the loop in free roam, the challenge by headlights, line-up, rules, result. `camp.battle`, `challenge(rivalId, stake)`. campaign.js `race` still moves the cars, to the speed set in `r.goal` |
 | js/meet.js, meet.css | The car meet at Shiokaze Parking (Tokyo Bay, s 2030): the place, who is there, talk, its camera, lamps and screens. `camp.meet`; push to `camp.meet.offers` to add a button on a rival's car |
 | js/slips.js | Pink slips: who offers, what may be staked, the race (an event made on the fly, `ev.slip`), quitting. `camp.slips`, `offer(rivalId)`, `start(rivalId, carId)`. Cars move only in career.js `settle` |
@@ -169,9 +170,10 @@ Grep for the file or the feature. New files go at the end.
 | js/zones-world.js, zones.css | The gates (built per district on first use), the HUD line, `camp.zones`, the rows in Records |
 | js/school.js | The driving school, pure (Node): `LICENCES`, `TESTS` (where, steps, medal times), `lay` (cones and steps on the road), `Run` (clock, cones, gates, boxes, the ways to fail), `award`, `cleanSchool`, the prize paints |
 | js/school-ui.js, school.css | The same in the game (`camp.school`): its sign, the school's car, cones that fly, boxes and lights, the step while a test is on, the HUD, its screens (`school`, `schoolresult`, `schoolpause`) and the licence cards |
-| js/warehouse.js | The skill floor of Warehouse 88, rules only (Node too): the oval and its ramps, the fifteen moves with their words, the cars that come out, `Lesson`, the save (`floor`). Its `di` is `HALL`, 88 |
+| js/warehouse.js | The skill floor of Warehouse 88, rules only (Node too): the oval and its ramps, the 24 moves in their families with their words, the cars that come out, `Lesson`, what it pays, the save (`floor`). Its `di` is `HALL`, 88 |
 | js/skillfloor.js | The same in the game (`camp.school.floor`): the club's car, in and out, the practice cars, the chain without pay, the card `#skillcard` (lessons.css) and the screen `skillfloor` |
 | js/districts/warehouse.js | Its picture: hall, stage, crowd, arches, lasers, ramps. Built on the first visit, then kept |
+| js/tricks.js | Spins and whips read off how the car turned (Node too): `Tricks`, owned by `Moves` in js/chains.js. Its numbers are on the rewind tape (`KEPT`) |
 | js/cups.js | Night cups, pure (Node): `CUPS` (rounds, field, pay, `base`: how strong the field is), `FORM`, `skills`, `times` for rounds against the clock (`CLOCK`), `raceFor` (the event of the next round), `settle`, `cleanCup`, `cleanCups` |
 | js/cups-ui.js, cups.css | The same in the game (`camp.cup`): starting and ending a round, leaving, the screens, road pictures, the cup in 2D and on the shelf (`shelf`, called by js/workshop.js) |
 | js/cup-faces.js | The fifteen rivals' portraits, from the parts of js/taxi-faces.js |
@@ -261,9 +263,9 @@ Grep for the file or the feature. New files go at the end.
 | js/puddles.js | Puddles, pure (Node): `lay(id)` the table of a road, `depth`, `Puddles` (`camp.puddles`: `fill`, `set`, `step`, `wheels`, `feel` for js/drive.js). The balance is in the constants above the class |
 | js/poolshape.js | The shape of a puddle in numbers and in GLSL side by side, how the water looks, `pooled` (every road surface passes through it) |
 | js/splash.js | What is seen and heard (`camp.splash`): switches the shader part on and off (`live`), sheets, drops, mist, wakes, windscreen, sound; `SPRAY` per level of picture quality |
-| js/fuel.js | Fuel as data and rules, pure (Node): `STATIONS`, `CHAINS`, `tankOf`, `burn`, prices, `walls` of a forecourt, the save (`levelOf`, `setLevel`, `cleanFuel`), `nearest`, `LINES`. The balance is at the top: `LOW`, `LIMP`, `CHASE`, `CAN`, `FILL` |
+| js/fuel.js | Fuel as data and rules, pure (Node): `STATIONS`, `CHAINS`, `tankOf`, `burn`, prices, `walls` of a forecourt, the save (`levelOf`, `setLevel`, `cleanFuel`), `nearest`, `LINES`. The balance is at the top: `LOW`, `RESERVE`, `CHASE`, `CAN`, `FILL` |
 | js/fuel-look.js | Their look: the station, its ground (a road material with the canopy's light in it), pole, people, can, what is cut out of the city for them |
-| js/fuel-world.js | The same in the game (`camp.fuel`): `SITE` (how each fits its place), raising them, serving, use, the empty tank (`input`), the can, `hud` |
+| js/fuel-world.js | The same in the game (`camp.fuel`): `SITE` (how each fits its place), raising them, serving, use, the reserve and the empty tank (`reserve`, `empty`), the can, `hud` |
 | js/fuel-ui.js, fuel.css | The gauge by the speed, the pump's display with the attendant's words, the pump sign for the maps |
 | js/club.js | House mode, pure (Node): ten medals open it (`NEED`), its switches in the save (`state.club`, only what differs). Called "club" in the code because `camp.house` is the house rules |
 | js/club-look.js | Its picture: the pieces of shader that render.js puts into the last pass behind `#ifdef HOUSE`, the trails (`echoPass`), the lasers. Made when first switched on |
@@ -299,3 +301,5 @@ Grep for the file or the feature. New files go at the end.
 | js/fanclub.js, js/fanclub-ui.js, js/fanhouse.js, js/fanclub/room.js, fanclub.css | Fan club: rules and data; road and page; the live house in 3D (`camp.live`) |
 | js/luck.js, js/luck-ui.js, js/luck/{make,room,machines,figures}.js, luck.css | Fukubiki Hall: tickets, odds and save; `camp.luck` and the page; the room, its machines and the 24 figures |
 | js/twins.js | Fewer shader look-ups: repeated meshes (InstancedMesh) are drawn with a stand-in that reads everything from the real material. `useTwins(r)` wraps the renderer's `renderBufferDirect` once, in js/render.js |
+| js/cars/armour.js | What the six armoured cars share: finishes, `forge` (plates, arches, hooks, skid plate), `steelWheel`, `cabin` with its cage. Not a car |
+| js/cars/kabuto.js, tsumuji.js, inoshishi.js, kamoshika.js, yokozuna.js, yajiri.js | The armoured cars of Tekkotsu Works, each a record with body, wheels, cabin, event and `armour` (read by `armourOf` in js/guard.js, used in `bruise` of js/harm.js) |

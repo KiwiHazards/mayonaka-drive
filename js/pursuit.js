@@ -575,7 +575,7 @@ export class Chaser extends Body {
     }
     if (v > 3) this.camp.police.wire.tell('knock', this, v, by); // js/chase.js: only heard while a chase is on
     const mine = by === 'player' || (this.quarry && by === 'ram'),
-      more = 1 + ((mine || slam > 0) && this.camp.perk ? this.camp.perk('ram') : 0); // js/perks.js
+      more = mine || slam > 0 ? (1 + (this.camp.perk?.('ram') || 0)) * (this.camp.ramming ?? 1) : 1; // js/perks.js, js/guard.js
     if (by === 'fall') crush(this.harm);
     else
       strike(

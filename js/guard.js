@@ -1,7 +1,11 @@
 // Tougher parts for your own car: they let less of a blow through to what lies behind them (js/harm.js `guard`), and they weigh something.
 // And gear to carry (車載装備): it stops no blow, it makes a damaged car easier to live with (js/harm.js `gear`), each against one kind of trouble.
 // Both change nothing of a car's class, its class only knows parts that make it faster. Pure data and rules, runs in Node (tools/bays.mjs).
+// Some cars are armoured as they come (the six of js/cars/armour.js): `armour` in their record, which bought parts add to.
 // Saved on the car as `guard`: { cage: { own: 2, on: 1 } }, only once one has been bought.
+import { recordOf } from './carlist.js';
+import { PARTS } from './harm.js';
+
 export const GUARDS = {
   cage: {
     name: 'Roll cage',
@@ -183,9 +187,35 @@ export const priceOf = (id, n, price) => Math.round((GUARDS[id].rate[n] * Math.m
 export const owned = (car, id) => car?.guard?.[id]?.own || 0;
 export const fitted = (car, id) => car?.guard?.[id]?.on || 0;
 export const weight = car => GUARD_IDS.reduce((a, id) => a + GUARDS[id].kg[fitted(car, id)], 0);
-/** For js/harm.js: { part: share of a blow that gets through }, or null with nothing fitted */
-export function shares(car) {
+/**
+ * How a car is armoured as it comes, or null (most are not). all: share of a blow that reaches any part; keeps: { part: share of that };
+ * skin: m/s more that do nothing; most: the hardest single blow, as a share of anybody else's; nose, side, tail: share of a blow landing
+ * there; ram: how much harder it hits others; job: what it is for, in two words
+ */
+export const armourOf = id => recordOf(id)?.armour || null;
+/** How much harder this car hits whoever it drives into: 1 for an ordinary one */
+export const ramOf = id => armourOf(id)?.ram ?? 1;
+/** The words at the dealer and in the garage, or '' for an ordinary car */
+export function armourSays(id) {
+  const a = armourOf(id);
+  if (!a) return '';
+  const less = Math.round((1 - a.all) * 100),
+    where = [a.nose && ['nose', a.nose], a.side && ['sides', a.side], a.tail && ['tail', a.tail]].filter(Boolean),
+    most = where.length ? Math.round((1 - a.all * where[0][1]) * 100) : 0;
+  return [
+    `${a.job}. Takes ${less}% less damage`,
+    where.length ? `${most}% less on the ${where.map(w => w[0]).join(' and ')}` : null,
+    a.most < 0.4 ? 'the worst crashes are cut to a third' : null,
+    a.ram > 1.2 ? `hits ${a.ram}x as hard` : null,
+  ]
+    .filter(Boolean)
+    .join(', ');
+}
+/** For js/harm.js: { part: share of a blow that gets through }, or null with nothing fitted. id: which car it is, for its own armour */
+export function shares(car, id) {
   let out = null;
+  const a = armourOf(id);
+  if (a) out = Object.fromEntries(PARTS.map(p => [p, a.all * (a.keeps?.[p] ?? 1)]));
   for (const id of TOUGH_IDS) {
     const n = fitted(car, id);
     if (n)

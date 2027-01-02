@@ -27,6 +27,8 @@
 - While `camp.tdrive.on`, `Campaign.update` does nothing but `tdrive.step`, as in a jump. Anything that should go on meanwhile needs a line there.
 - While `camp.school.on`, `Campaign.update` does nothing but `school.step`, with `mode` still `'roam'`. As with a jump: something new that counts for the player's car must not run there.
 - The skill floor (js/skillfloor.js) is a second room of the driving school: `camp.school.on` is true in there as well, and `step`, `again`, `dress`, `crash`, `abort` and `leave` hand over to it. Ask `camp.school.floor.on` for the floor alone.
+- `b.beta` folds at 90 degrees (it takes the size of `u`): for a spin take `atan2(w, u)`, or add up `b.r`, as js/tricks.js does. `gap` of a car passed is measured as if yours were straight.
+- `learn()` in js/warehouse.js pays as well: do not add money for a move anywhere else.
 - `ROAD.warehouse` is there by its name but in no list (not enumerable), and `di` 88 is not in PLACES: code that goes through roads or places never meets it, code that looks up `PLACES[S.di]` or `E.defs[S.di]` must bear nothing there. The oval has a seam at s 0: compare places with `ahead()` of js/warehouse.js, never by subtraction.
 - A car out of `E.traffic` that is used outside `Campaign.traffic` has no `mass` until somebody gives it one: without it the first knock makes every number NaN.
 - `camp.put` ends a test at once, unless js/school-ui.js itself is moving the car (`moving`). `camp.fit()` does nothing during a test: `fit(true)` gives the player's own car back.
@@ -55,6 +57,7 @@
 - js/headshadow.js imports nothing from kit.js: kit.js reads `SHADE` from it.
 - Use the forecourt's walls through `camp.fuel.near()`, as `camp.hideouts.near()`; both are asked in `drive` and in `shoved`.
 - Something new that lends the player a car must not use fuel: look at `usable()`, asked in `step` of js/fuel-world.js.
+- A car with a dry tank cannot move (`camp.fuel.empty`, in `drive` of js/campaign.js), so `prompt` in js/fuel-world.js must offer the can wherever it can come to a stand: a new reason to say no there leaves the player stuck for good. `tools/page/fuel.js PART=dry`.
 - After a change to power or weight in a car's `stats` run `tools/fuel.mjs`: a tank must last 16 to 48 minutes there.
 - 2d-prototype/ is the first version, kept for reference.
 - `Pipeline.render` works out where everything stands once a frame and switches three.js's own sum off for the views after it: something moved between two views of one frame must call `updateMatrixWorld` itself.
@@ -62,3 +65,4 @@
 - `page/flow.js` needs somebody at the wheel between two flows (`HANDS=1`), or it counts crashes of an empty car as his. `LOG=3` prints the three seconds before each knock: look at `hands` (wanted/real steering) and the phase before blaming his plan.
 - `PART` (js/flow.js) is used by the ring's traffic in js/campaign.js and by the driver's forecast of it: change it in one place only.
 - **The typhoon** (`camp.storm`) moves on only in free roam at the wheel; an event with `typhoon: true` has a storm of its own by `camp.time`. Its rain is `E.rain`, off in the eye, so `S.rain` alone does not say whether there is a typhoon: ask `camp.nights.on`. What it paid is not on the tape of Rewind, on purpose.
+- js/lessons.js is loaded by js/campaign.js (through js/skillfloor.js), so Node tests load it: nothing of the browser (`matchMedia`, `document`) may be touched when the file is read, only later.

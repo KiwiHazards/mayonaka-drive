@@ -22,7 +22,7 @@ const ok = (v, t) => v || (bad++, console.log('BAD', t)),
   };
 
 // ---------------------------------------------------------------- the data
-ok(M.IDS.length === 25 && M.SHELF.length === 22, 'cars on the shelf');
+ok(M.IDS.length === 31 && M.SHELF.length === 28, 'cars on the shelf');
 const words = new Set();
 for (const id of M.IDS) {
   const r = M.rowOf(id),
