@@ -9,6 +9,7 @@ import { nameOf } from './keys.js';
 import { PAINTS } from './fleet.js';
 import { pack } from './livery.js';
 import * as R from './school.js';
+import { createFloor } from './skillfloor.js';
 
 const { abs, max, min, cos, sin, PI } = Math,
   TOUCH = () => matchMedia('(hover: none)').matches,
@@ -45,7 +46,8 @@ const aside = fn => {
 
 /** E: what the campaign has from main.js; camp: the Campaign */
 export function createSchool(E, camp) {
-  const S = E.S;
+  const S = E.S,
+    floor = createFloor(E, camp); // the skill floor of Warehouse 88: whoever asks for the school asks for it too
   let phase = 'off', // ready (a rolling car held back for a moment), drive, done, card (its result is up)
     left = 0, // seconds in ready and done
     away = false, // a fade is on its way to another test or home
@@ -616,12 +618,13 @@ export function createSchool(E, camp) {
   }
 
   const api = {
+    floor,
     moving: false, // it is this file that puts the car somewhere
     runs: 0,
     results: [],
     last: null,
     get on() {
-      return !!own;
+      return !!own || floor.on;
     },
     get phase() {
       return phase;
@@ -635,13 +638,16 @@ export function createSchool(E, camp) {
     get set() {
       return set;
     },
-    step,
+    step: dt => (floor.on ? floor.step(dt) : step(dt)),
     stand,
     begin,
-    again,
+    again: () => (floor.on ? floor.again() : again()),
     quit,
     marks,
-    crash,
+    crash(v) {
+      crash(v);
+      if (floor.on) floor.touched(v);
+    },
     /** At its marker: the list of tests */
     open() {
       if (!camp.idle) return false;
@@ -650,21 +656,25 @@ export function createSchool(E, camp) {
     },
     /** At once, with no fade: the campaign is left, another save comes, the car goes somewhere else */
     abort() {
+      floor.restore();
       if (own) restore();
     },
     /** Free roam is left */
     leave() {
+      floor.restore();
       if (own) restore();
       if (sign) sign.visible = false;
     },
     /** Enter: when the test is over, on to its card */
     action() {
+      if (floor.on) return true;
       if (!own) return false;
       if (phase === 'done') card();
       return true;
     },
     /** The HUD while a test is on: the task, the clock and what has been hit */
     dress(h) {
+      if (floor.on) return floor.dress(h);
       if (!own) return h;
       const straight = run.slide === false,
         cost = [

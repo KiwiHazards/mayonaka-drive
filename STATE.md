@@ -1,6 +1,6 @@
 # State
 
-Last updated 1 January 2027.
+Last updated 2 January 2027.
 
 ## Standing rule: merge straight into `main`
 The owner's word, 1 January 2027: "yes for all things in this project just merge em straight away". It holds for every agent and session.
@@ -24,6 +24,14 @@ Two artifacts are called "Mayonaka drive: Tokyo", one in each of the owner's acc
 - https://claude.ai/artifact/GJPEsApWwxb2zoU4AJbgwU (slug `7be66de6-1979-4d86-8b72-dff940cf1113`, private to its owner). Version `1798675132-eb6f`, updated on 30 December 2026 at the owner's word: the game at commit b60dc47 (Asakusa), the same as `main` and the website. Earlier that day it held version `1798608025-c087` (commit c912f19), and before that `1798577692-d073` (commit e20f47f). Before that it held version `1798571240-891f`, level with the website. To update it: `git diff --name-status <commit it holds> HEAD -- index.html '*.css' js styles thumb.png vendor`, send what changed with `publish_files` in patch mode and name deleted files in `remove`.
 - https://claude.ai/artifact/WRfDi1CqaMZNJMfxJpdX91 (public). Version `1798133426-84b4`: the game at commit 565ea0f, the YY and ZZ cars included. Not updated since: the sessions of 29 December could not reach it.
 Newest part: lessons and How to play, a clean screen while driving, the race map, reversing, hitboxes and walls. Drifting is new too: the handbrake turns the car for as long as it is held (90s and 180s), slides hold at 25 to 50 degrees and swing over, all in `swing` and `loosen` in js/drive.js, checked by `tools/slides.mjs`. While no slide is on, the physics are bit for bit what they were. Its feel has not been judged by hand. Before that: start-up screens (HZRDS Studios, Chameleon Camps, autosave notice, start screen), save account, autosave icon, FPS counter. Start-up smoothness and its sounds have not been judged on real hardware.
+
+## The skill floor of Warehouse 88 (技の床, 2 January 2027, shipped before the long checks)
+Asked for by the owner: "a tutorial inside a rave warehouse with the different skill moves and how to do them".
+- An indoor oval of 972 m round a stage with a crowd, in the club's own car (nothing of yours is used, damaged or paid). A card names one move at a time, its keys and how; cars come out to practise on; two ramps roll out for the jump. Fifteen moves, the last one a chain of four different ones. After a while without success the card gives a tip.
+- Any move can be picked from the list or skipped. R (or Again on the card) starts it again. All fifteen pay 60,000 yen once. Four moves that need the open road are only described.
+- Ways in: pause menu, How to play, the Warehouse 88 page and the locked door of House mode. Open from the first car on.
+- js/warehouse.js, js/skillfloor.js, js/districts/warehouse.js, `tools/page/floor.js`. A scripted driver learned each of the fifteen.
+- Not judged by a person: how hard each move feels, the music there, frame rate with the crowd.
 
 ## Onboard computer (1 January 2027)
 Asked for by the owner: an old laptop wired to the car that flashes an error when a part is damaged, in the cockpit too.

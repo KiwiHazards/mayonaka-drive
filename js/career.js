@@ -49,6 +49,7 @@ import * as kintsugi from './kintsugi.js';
 import * as repairs from './mechanic.js';
 import { cleanFuel } from './fuel.js';
 import * as club from './club.js';
+import { cleanFloor } from './warehouse.js';
 
 export const CAR_STATS = lot.firstStats(); // each car's row is in its own file (js/cars, read by js/carlist.js)
 export const CAR_IDS = Object.keys(CAR_STATS);
@@ -3706,6 +3707,8 @@ export class Career {
     if (luck) s.luck = luck;
     const school = cleanSchool(d.school); // licence tests, once there is a medal. Before the cars: some wear its prizes
     if (school) s.school = school;
+    const floor = cleanFloor(d.floor); // the skill moves learned in Warehouse 88 (js/warehouse.js)
+    if (floor) s.floor = floor;
     const hunted = wanted.cleanWanted(d.wanted); // bounty and the wanted level (js/wanted.js): before the cars, one may wear its paint
     if (hunted) s.wanted = hunted;
     const risen = cleanRise(d.rise, s); // your rise (js/rise.js): before the cars, some wear its prizes

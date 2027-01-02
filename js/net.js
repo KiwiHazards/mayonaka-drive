@@ -9,6 +9,7 @@ import { PASS, path as passPath, half, lane, PLACE as PASS_AT } from './passroad
 import * as tower from './garageroad.js';
 import { build as buildRamps, link, off } from './ramps.js';
 import { PLACES, FAR, WAYS, lonely } from './places.js';
+import * as hall from './warehouse.js';
 import { raise } from './hills.js';
 
 export const DOWN = 3,
@@ -122,6 +123,13 @@ for (const p of FAR)
   }
 for (const p of FAR) p.road.open = () => streets.ramps; // the gates across a far road are shut in an event
 export const ROAD = Object.fromEntries(ROADS.map(r => [r.id, r]));
+// the skill floor (js/warehouse.js) is found by its name only: in no list, so maps, routes, ghosts and numbers never meet it
+Object.defineProperty(ROAD, 'warehouse', {
+  value: {
+    ...{ id: 'warehouse', di: hall.HALL, name: hall.NAME, jp: hall.JP, path: hall.path, half: hall.half, lane: hall.lane },
+    ...{ len: hall.LEN, ring: false, gated: false, axis: 1, from: 0, to: hall.LEN, mouth: Infinity, cross: [] },
+  },
+});
 const AVES = ['hakusan', 'hibiya', 'chuo', 'showa'],
   STRS = ['kuramae', 'yasukuni', 'harumi', 'sotobori'];
 for (const r of ROADS) {

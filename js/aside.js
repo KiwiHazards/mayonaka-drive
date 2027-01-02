@@ -82,6 +82,7 @@ const FIXED =
     '.hud-harm:not(.own)',
     '#hearline',
     '#lesson',
+    '#skillcard',
     '#taxi',
     '#dare',
     '#repline',

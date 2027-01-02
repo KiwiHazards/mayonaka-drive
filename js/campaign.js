@@ -46,6 +46,7 @@ import { ZONES } from './zones.js';
 import { createJumpin } from './jumpin-ui.js';
 import { createTestDrive } from './testdrive.js';
 import { createSchool } from './school-ui.js';
+import { HALL } from './warehouse.js';
 import { createDawnNote } from './dawn-ui.js';
 import { createNightly } from './nightly-ui.js';
 import { Moves, NEAR, bitOf, kindsOf, multOf } from './chains.js';
@@ -368,6 +369,7 @@ export class Campaign {
     const S = this.E.S;
     if (S.di === PASS) return passHalf(this.body.s, sgn(this.body.lat));
     if (this.ramps.on) return ROAD[S.road].half(this.body.s, sgn(this.body.lat));
+    if (S.di === HALL) return WALL;
     if (farOf(S.di)) return this.far.half(this.body.s, sgn(this.body.lat));
     if (S.di === GARAGE) return tower.half(this.body.s, sgn(this.body.lat));
     // the elevated roads are wider than their tunnels: they narrow over the length of the mouth, so nobody is moved over in one go
@@ -1297,7 +1299,7 @@ export class Campaign {
       q = this.crest;
     if (q.air) q.fly(b, dt, inp, env.half);
     else b.step(dt, inp, env);
-    if (this.E.S.di === DOWN) q.landed ||= q.step(b, this.path, dt);
+    if (this.E.S.di === DOWN || this.E.S.di === HALL) q.landed ||= q.step(b, this.path, dt);
     else if (q.h || q.vy) q.rest();
   }
   /** What is seen and felt of it */
