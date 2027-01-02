@@ -35,6 +35,12 @@ The owner's words: "in the house mode challenges make decrease the traffic and p
 - A test driver (moved across the road, not steered) got more moves and fewer knocks than before with nearly every floor. Not judged by a person: how it feels, and whether the stars are too easy now.
 - Found, not mended: `page/rewind.js` exact on the Chuo Expressway is not the same after a rewind. It was so before this; not known whether the game or the test is at fault.
 
+## Upgrades paid for on their own button (2 January 2027)
+Asked for by the owner: a double click on the upgrade button buys, no second box that asks.
+- On Tune (parts, quick upgrades, engine swap, tougher parts, gear) and on Extreme mods the first click shows "Click again to confirm" in small letters under the button (tap or press, by what you play with), the second click pays. The bar at the foot is gone there. Every other shop keeps it.
+- A double click counts even when the panel moves under it. A held key does not pay. Anything else you press calls it off.
+- Checked: `tools/quick.mjs` in three sizes, `tools/buys.mjs`, `page/xclass.js`, `page/myths.js`, `page/joined.js`. `page/shops.js` fails at garage-kurokami (the screen does not open), with and without this change.
+
 ## Typhoon night (台風, 2 January 2027, shipped before the long checks)
 One more changing night, from five medals on: about one night in eight, never in winter. The first one comes by itself, and Settings has "Typhoon: call one".
 - It moves over the big map in about 12 minutes (three ways, js/typhoon.js). Both maps show its eye and where it goes. Gusts are announced a second before they push the car; open roads (bay, Wangan, Shonan) feel all of it, streets half, tunnels nothing. In the eye the rain stops: a prize once for each typhoon, and another for staying in it for a minute of driving.

@@ -146,69 +146,66 @@ function bar(t) {
 
 /** Extreme modifications, in place of the nine parts. Bought once each, on and off for nothing */
 export function modsScreen(kit, sel, id) {
-  const { career, button, panel, row, badge, statBars, buy, attempt, preview, render, settle, yen, tokenNote, payBar } = kit,
+  const { career, button, panel, row, badge, statBars, buyTwice, askAgain, attempt, preview, render, settle, yen, tokenNote } = kit,
     m = MYTH[id],
     open = MOD_IDS.includes(sel.mod) ? sel.mod : (sel.mod = MOD_IDS.find(p => !career.ownedLevel(id, p)) || MOD_IDS[0]),
     parts = career.state.cars[id].parts;
   preview(id, null, { ...parts, [open]: 1 });
-  return panel(
-    'side',
-    'Extreme mods',
-    '魔改造',
-    [
-      mk('div', { className: 'cm-sub' }, mk('span', { textContent: m.name }), badge(career.rating(id))),
-      mk('p', { className: 'cm-tokens' }, mk('i'), `Prototype tokens: ${career.tokens}`),
-      ...m.mods.map((x, i) => {
-        const p = MOD_IDS[i],
-          own = career.ownedLevel(id, p),
-          on = career.level(id, p),
-          lack = own ? null : career.modLack(),
-          short = !own && career.state.cash < x.price;
-        return row(
-          p,
-          p === open,
-          () => {
-            sel.mod = p;
-            settle();
-            render();
-          },
-          x.name,
-          own ? x.jp : `${yen(x.price)} and a token`,
-          mk('span', { className: 'cm-swap' + (on ? ' on' : ''), textContent: on ? 'On' : own ? 'Yours' : x.jp }),
-          () => {
-            const c = career.compare(id, p, on ? 0 : 1);
-            return [
-              mk('p', { textContent: x.desc }),
-              statBars(c.before, c.after),
-              mk(
-                'div',
-                { className: 'cm-actions' },
-                own
-                  ? button(
-                      on ? 'Take it off: free' : 'Put it on: free',
-                      () => attempt(career.fitPart(id, p, on ? 0 : 1), x.name + (on ? ' taken off' : ' fitted')),
-                      { class: 'cm-primary', 'data-k': 'fit' },
-                    )
-                  : button(
-                      lack ? 'Token needed' : short ? `${yen(x.price - career.state.cash)} short` : `Build it: ${yen(x.price)} and a token`,
-                      () =>
-                        buy(x.name + ', with one token', x.price, () => attempt(career.buyMod(id, p), x.name + ' fitted'), { key: 'fit' }),
-                      {
-                        class: 'cm-primary',
-                        'data-k': 'fit',
-                        'aria-disabled': lack || short ? 'true' : null,
-                        why: lack || 'Not enough money',
-                      },
-                    ),
-                mk('span', { className: 'cm-pi' }, badge(c.piBefore), ' to ', badge(c.piAfter)),
-              ),
-              own ? null : tokenNote(),
-            ].filter(Boolean);
-          },
-        );
-      }),
-      mk('p', { className: 'cm-note', textContent: 'No ordinary part fits this car, and nothing built for it fits another.' }),
-    ],
-    payBar(),
-  );
+  return panel('side', 'Extreme mods', '魔改造', [
+    mk('div', { className: 'cm-sub' }, mk('span', { textContent: m.name }), badge(career.rating(id))),
+    mk('p', { className: 'cm-tokens' }, mk('i'), `Prototype tokens: ${career.tokens}`),
+    ...m.mods.map((x, i) => {
+      const p = MOD_IDS[i],
+        own = career.ownedLevel(id, p),
+        on = career.level(id, p),
+        lack = own ? null : career.modLack(),
+        short = !own && career.state.cash < x.price;
+      return row(
+        p,
+        p === open,
+        () => {
+          sel.mod = p;
+          settle();
+          render();
+        },
+        x.name,
+        own ? x.jp : `${yen(x.price)} and a token`,
+        mk('span', { className: 'cm-swap' + (on ? ' on' : ''), textContent: on ? 'On' : own ? 'Yours' : x.jp }),
+        () => {
+          const c = career.compare(id, p, on ? 0 : 1);
+          return [
+            mk('p', { textContent: x.desc }),
+            statBars(c.before, c.after),
+            mk(
+              'div',
+              { className: 'cm-actions' },
+              own
+                ? button(
+                    on ? 'Take it off: free' : 'Put it on: free',
+                    () => (settle(), attempt(career.fitPart(id, p, on ? 0 : 1), x.name + (on ? ' taken off' : ' fitted'))),
+                    { class: 'cm-primary', 'data-k': 'fit' },
+                  )
+                : button(
+                    lack ? 'Token needed' : short ? `${yen(x.price - career.state.cash)} short` : `Build it: ${yen(x.price)} and a token`,
+                    () =>
+                      buyTwice(x.name + ', with one token', x.price, () => attempt(career.buyMod(id, p), x.name + ' fitted'), {
+                        key: 'fit',
+                      }),
+                    {
+                      class: 'cm-primary',
+                      'data-k': 'fit',
+                      'aria-disabled': lack || short ? 'true' : null,
+                      why: lack || 'Not enough money',
+                    },
+                  ),
+              mk('span', { className: 'cm-pi' }, badge(c.piBefore), ' to ', badge(c.piAfter)),
+            ),
+            askAgain('fit'),
+            own ? null : tokenNote(),
+          ].filter(Boolean);
+        },
+      );
+    }),
+    mk('p', { className: 'cm-note', textContent: 'No ordinary part fits this car, and nothing built for it fits another.' }),
+  ]);
 }
