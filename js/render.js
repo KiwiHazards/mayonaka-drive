@@ -400,6 +400,64 @@ vec3 fireworks(vec3 r){ if(r.y<0.||r.y>.5) return vec3(0.); vec3 sum=vec3(0.); f
     sum+=(col*(dot1*3.2+tail*1.8)+mix(col,vec3(1.,.92,.8),.6)*inner*2.2)*fade + col*exp(-len*len/.009)*.3*(1.-u)*smoothstep(0.,.08,u); }
   return sum*smoothstep(.0,.05,r.y); }`;
 
+// A typhoon's sky (uGale: strength, eye, how far the clouds have run, whether it may flash): torn cloud racing with the wind, lit
+// orange by the city from under it; forked lightning behind the skyline; a transformer going off. In the eye a round hole with stars
+// and the moon, and all round it a wall of cloud lit from inside.
+const TYPHOON = /* glsl */ `
+uniform vec4 uGale, uFork, uZap; uniform vec2 uCloud;
+float fbm4(vec2 p){ return vnoise(p)*.52+vnoise(p*2.13+7.1)*.27+vnoise(p*4.41+1.7)*.14+vnoise(p*9.3)*.07; }
+float jag(float e,float s){ return (vnoise(vec2(e*8.,s))-.5)*.16+(vnoise(vec2(e*27.,s+5.))-.5)*.05+(vnoise(vec2(e*90.,s+9.))-.5)*.016; }
+// where a thing at azimuth a (a way x, z) stands from the ray: radians, and the ray's height as a slope
+vec2 bearing(vec3 r,vec2 w){ vec2 h=r.xz/max(length(r.xz),1e-4); return vec2(atan(w.x*h.y-w.y*h.x,dot(h,w)), r.y/max(length(r.xz),1e-4)); }
+// rounded heads of cloud, 0 in a crease to 1 on a crown: two sizes of them
+float domes(vec2 q){ vec2 i=floor(q-.5); float m=0.; for(int x=0;x<2;x++) for(int y=0;y<2;y++){ vec2 g=i+vec2(x,y), o=g+.5+(vec2(h21(g),h21(g+7.))-.5)*.7; vec2 d=q-o; float k=1.-dot(d,d)/(.5+.35*h21(g+19.)); m=max(m,k); } return sqrt(max(m,0.)); }
+float heads(vec2 q){ return domes(q*.8)*.65+domes(q*2.1+3.7)*.35; }
+vec3 typhoon(vec3 r,vec3 c){ float T=uGale.z, eye=uGale.y, up=r.y;
+  vec2 w=uCloud; vec2 cp=r.xz/(max(up,0.)+.16); vec2 p=vec2(dot(cp,w),dot(cp,vec2(-w.y,w.x)));
+  // the deck: two layers of torn cloud, drawn out along the wind
+  vec2 a=vec2(p.x*.62-T*1.7,p.y*1.15); a+=(vec2(fbm4(a*1.4+3.),fbm4(a*1.4+9.))-.5)*1.15;
+  float n=fbm4(a*1.25), cov=smoothstep(.43,.6,n), heart=smoothstep(.55,.76,n), lower=fbm4((a-r.xz*.16/(up+.3))*1.25);
+  vec2 b=vec2(p.x*1.15-T*5.2,p.y*2.6+4.); b+=(fbm4(b*.9)-.5)*1.4; float m=fbm4(b*1.5), scud=smoothstep(.53,.68,m);
+  float glow=exp(-max(up,0.)*4.5), rim=cov*(1.-smoothstep(.47,.62,n)), under=clamp((n-lower)*5.+.25,0.,1.);
+  vec3 sodium=vec3(.23,.095,.045), pale=vec3(.105,.125,.2);
+  vec3 s=mix(uSky[3]*1.1+vec3(.012,.018,.04),uSky[1]*.8+sodium*.4,glow);
+  s=mix(s,mix(vec3(.012,.014,.03),sodium*.75,glow*glow)+pale*under*(.35+.4*(1.-glow))+sodium*under*glow*.8,cov*.95);
+  s+=mix(pale,sodium*1.5,glow)*rim*(.5+.9*under); s*=1.-.3*heart*(1.-under);
+  s=mix(s,vec3(.018,.018,.032)+sodium*glow*.45+pale*.22*smoothstep(.62,.54,m),scud*.8*smoothstep(-.02,.12,up));
+  float flare=0.; if(uBolt.w>0.){ float to=pow(max(dot(normalize(r.xz+1e-5),uBolt.xy),0.),5.); flare=uBolt.w*to*uGale.w; s+=vec3(.2,.24,.46)*flare*(.18+cov*1.3*(1.-under*.6)+rim*2.)*(1.-smoothstep(.35,.9,up)); }
+  if(eye>.001){ float az=atan(r.x,-r.z);
+    // round the hole: the wall, tier on tier of cauliflower heads, their tops silvered by the moon
+    vec2 q=vec2(az*8./3.14159*2.6,up*11.-T*.05); q+=(vec2(vnoise(q*1.9),vnoise(q*1.9+5.))-.5)*.35+(vec2(vnoise(q*.37+2.),vnoise(q*.37+8.))-.5)*1.6;
+    float h=heads(q), toward=heads(q+vec2(-.16,.3)); vec2 az2=vec2(cos(az),sin(az)); float big=fbm4(az2*2.6+4.);
+    float top=.25+.34*smoothstep(.25,.75,big)+(h-.5)*.11; float wall=smoothstep(top+.007,top-.007,up), lit=clamp((h-toward)*2.4+.18,0.,1.), edge=smoothstep(top-.075,top,up), high=smoothstep(0.,top,up);
+    vec3 wc=mix(vec3(.01,.012,.03),vec3(.035,.05,.105),high)+vec3(.17,.22,.38)*lit*lit*(.15+.85*high)+vec3(.2,.26,.42)*edge*lit+sodium*.4*exp(-max(up,0.)*10.);
+    wc*=.55+.55*smoothstep(.1,.9,h); wc*=.5+1.05*smoothstep(.25,.75,fbm4(vec2(az2.x*3.+az2.y*1.7,up*3.5+az2.y*3.))); // whole towers in light and in shadow
+    wc+=vec3(.02,.028,.05)*smoothstep(.4,.7,vnoise(vec2(az*9.,up*40.)))*(1.-high);
+    // lightning inside it: slow swells, now here, now there
+    for(int i=0;i<3;i++){ float fi=float(i), t=uTime/(2.9+fi*1.3)+fi*.41, k=floor(t); t=fract(t); float at=(h11(k*3.7+fi*11.)-.5)*6.2832, y=.07+.2*h11(k+fi*5.);
+      float d=mod(az-at+3.14159,6.28318)-3.14159; vec2 v=vec2(d*1.6,(up-y)*3.2); float I=smoothstep(0.,.07,t)*(1.-smoothstep(.1,.45,t))*step(.25,h11(k*9.1+fi));
+      wc+=(vec3(.34,.4,.95)*exp(-dot(v,v)*7.)*(.2+1.8*h*lit)+vec3(.5,.45,.9)*exp(-dot(v,v)*45.)*h)*I*uGale.w; }
+    // above it: clear, deep blue, stars and the moon
+    vec3 hole=mix(vec3(.02,.034,.085),vec3(.004,.008,.028),smoothstep(.3,.95,up));
+    for(int i=0;i<2;i++){ float fi=float(i); vec2 g=vec2(atan(r.x,r.z)*(70.+fi*80.),up*(85.+fi*90.)), id=floor(g), f=fract(g)-.5; float k=h21(id+fi*31.); f+=(vec2(h21(id+3.),h21(id+8.))-.5)*.5;
+      hole+=mix(vec3(.75,.85,1.),vec3(1.,.86,.7),h21(id+13.))*step(.955-fi*.025,k)*smoothstep(.3,0.,length(f))*(k>.988?3.:.9-.4*fi)*(.75+.25*sin(uTime*1.7+k*90.)); }
+    hole+=vec3(.05,.065,.11)*smoothstep(.45,.85,fbm4(r.xz/(up+.5)*vec2(2.,4.5)+3.))*.5; // a thin veil
+    vec2 mz=normalize(uMoon.xz)*.8; float md=dot(r,vec3(mz.x,.6,mz.y)), mm=max(md,0.); float disc=smoothstep(.99945,.99955,md); hole=mix(hole,vec3(1.9,1.8,1.55)*(1.-.28*smoothstep(.42,.72,fbm4(r.xy*70.+3.))),disc);
+    hole+=vec3(.5,.56,.74)*(pow(mm,700.)*.55+pow(mm,60.)*.12+pow(mm,8.)*.035)+vec3(.16,.2,.34)*exp(-pow((md-.9945)*900.,2.))*.5;
+    vec3 es=mix(hole,wc,wall); es+=vec3(.16,.2,.34)*smoothstep(.035,0.,abs(up-top))*(1.-wall*.5)*.5;
+    s=mix(s,es,smoothstep(0.,.85,eye)); }
+  c=mix(c,s,min(1.,uGale.x*1.4)*smoothstep(-.06,.02,up));
+  if(uFork.z>0.){ vec2 v=bearing(r,uFork.xy); float e=v.y, sd=uFork.w; if(abs(v.x)<.7&&e<.8){
+      float x0=jag(e,sd), d=abs(v.x-x0-(e-.3)*(h11(sd)-.5)*.3), bright=smoothstep(.0045,.0012,d)+exp(-d*70.)*.22+exp(-d*14.)*.06, fork=0.;
+      for(int i=0;i<3;i++){ float fi=float(i), e0=.5-fi*.13+h11(sd+fi)*.08, f=e0-e; if(f>0.&&f<.2){ float way=h11(sd+fi*7.)<.5?-1.:1.;
+          float xb=jag(e0,sd)+(e0-.3)*(h11(sd)-.5)*.3+way*f*(.45+.6*h11(sd+fi*3.))+jag(e,sd+31.+fi)-jag(e0,sd+31.+fi); float db=abs(v.x-xb);
+          fork+=(smoothstep(.003,.0008,db)*.6+exp(-db*90.)*.14)*(1.-f*5.); } }
+      float k=min(1.,uFork.z*1.5)*(1.-smoothstep(.5,.75,e)); c+=(vec3(.75,.8,1.)*(bright+fork)*3.4+vec3(.1,.05,.24)*exp(-d*7.))*k*(.85+.15*vnoise(vec2(e*60.,sd))); } }
+  if(uZap.z>0.){ vec2 v=bearing(r,uZap.xy); float e=v.y-.045, x=v.x; float core=exp(-x*x*2600.-e*e*5200.), ball=exp(-x*x*240.-e*e*420.), air=exp(-x*x*16.-e*e*60.);
+    float arc=exp(-abs(e-.02-jag(x*3.,uZap.w+floor(uTime*11.))*.35)*160.)*step(abs(x),.09);
+    c+=(vec3(.7,1.,.95)*core*5.+vec3(.08,.95,.8)*(ball*1.1+arc*.9)+vec3(.02,.22,.34)*air*.8)*uZap.z; }
+  return c; }`;
+
 /** Sky dome: city haze, stars, moon and slow cloud lit from below */
 export function skyDome() {
   const m = new THREE.Mesh(
@@ -411,10 +469,10 @@ export function skyDome() {
       uniforms: { ...U },
       vertexShader:
         'varying vec3 d; void main(){ d=position; vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position*100.,1.); gl_Position=p.xyww; }',
-      fragmentShader: `precision highp float; varying vec3 d; ${GLSL} ${FIREWORKS}
+      fragmentShader: `precision highp float; varying vec3 d; ${GLSL} ${FIREWORKS} ${TYPHOON}
     void main(){ vec3 r=normalize(d); vec3 c=skyCol(r); float up=smoothstep(.02,.4,r.y); vec2 q=vec2(atan(r.x,r.z)*95.,r.y*110.),id=floor(q),f=fract(q)-.5; float h=h21(id); float st=step(.965,h)*smoothstep(.34,.0,length(f))*(.6+.4*sin(uTime*2.+h*90.)); c+=vec3(.8,.88,1.)*st*up*(h>.99?1.8:.7)*(1.-uDay);
       vec2 cp=r.xz/(r.y+.18)*1.6+uTime*.006; float cl=vnoise(cp)*.55+vnoise(cp*2.3+4.)*.3+vnoise(cp*5.1)*.15; cl=smoothstep(.5,.85,cl)*smoothstep(.03,.2,r.y); float md=dot(r,uMoon); c=mix(c,mix(uSky[1],uSky[2],.45)*1.25+vec3(.10,.10,.13)*pow(max(md,0.),24.),cl*.62);
-      float disc=smoothstep(.99885,.99905,md); vec3 mc=vec3(1.,.86,.62)*(1.7-.5*smoothstep(.45,.7,vnoise(r.xy*85.+3.)))*(1.-.75*uStorm)*(1.-.45*uLate); mc=mix(mc,vec3(2.6,1.5,.8),uSun); c=mix(c,mc,disc*(1.-cl*.55)); c+=vec3(1.,.45,.2)*uSun*(pow(max(md,0.),60.)*.5+pow(max(md,0.),8.)*.16*(1.-smoothstep(.05,.45,r.y))); c+=vec3(.42,.4,.55)*(pow(max(md,0.),420.)*.5+pow(max(md,0.),40.)*.09); if(uBolt.w>0.){ float to=pow(max(dot(normalize(r.xz+1e-5),uBolt.xy),0.),7.); c+=vec3(.13,.15,.28)*uBolt.w*to*(1.-smoothstep(.1,.45,r.y))*(.4+cl); } if(uMist>0.) c=mix(c,skyCol(r),uMist*.96); if(uSeason.w>0.) c+=fireworks(r)*uSeason.w*(1.-uMist)*(1.-uStorm*.7); c=mix(c,vec3(.03,.012,.004),uTun); gl_FragColor=vec4(c,1.); }`,
+      float disc=smoothstep(.99885,.99905,md); vec3 mc=vec3(1.,.86,.62)*(1.7-.5*smoothstep(.45,.7,vnoise(r.xy*85.+3.)))*(1.-.75*uStorm)*(1.-.45*uLate); mc=mix(mc,vec3(2.6,1.5,.8),uSun); c=mix(c,mc,disc*(1.-cl*.55)); c+=vec3(1.,.45,.2)*uSun*(pow(max(md,0.),60.)*.5+pow(max(md,0.),8.)*.16*(1.-smoothstep(.05,.45,r.y))); c+=vec3(.42,.4,.55)*(pow(max(md,0.),420.)*.5+pow(max(md,0.),40.)*.09); if(uBolt.w>0.){ float to=pow(max(dot(normalize(r.xz+1e-5),uBolt.xy),0.),7.); c+=vec3(.13,.15,.28)*uBolt.w*to*(1.-smoothstep(.1,.45,r.y))*(.4+cl); } if(uMist>0.) c=mix(c,skyCol(r),uMist*.96); if(uSeason.w>0.) c+=fireworks(r)*uSeason.w*(1.-uMist)*(1.-uStorm*.7); if(uGale.x>0.) c=typhoon(r,c); c=mix(c,vec3(.03,.012,.004),uTun); gl_FragColor=vec4(c,1.); }`,
     }),
   );
   m.frustumCulled = false;
@@ -452,7 +510,7 @@ export function tyreSpray() {
 /** The roof nearest to the camera under which nothing falls (js/fuel-world.js `shelter`). in: from the world to the roof's own metres,
  *  box: half its length along x, z from and to, its height; a height of 0 is no roof */
 export const SHED = { uShedIn: { value: new THREE.Matrix4() }, uShedBox: { value: new THREE.Vector4() } };
-const UNDER = `uniform mat4 uShedIn; uniform vec4 uShedBox;
+export const UNDER = `uniform mat4 uShedIn; uniform vec4 uShedBox;
     bool sheltered(vec3 p){ if(uShedBox.w<=0.) return false; vec3 q=(uShedIn*vec4(p,1.)).xyz; return abs(q.x)<uShedBox.x&&q.z>uShedBox.y&&q.z<uShedBox.z&&q.y<uShedBox.w; }`;
 
 /** Rain as streaks around the camera, slanting with the car's speed */
@@ -471,9 +529,17 @@ export function rainField(n = 2600) {
       depthWrite: false,
       side: THREE.DoubleSide,
       blending: THREE.AdditiveBlending,
-      uniforms: { ...U, ...SHED, uVel: { value: V3() }, uShift: { value: V3() } },
-      vertexShader: `attribute vec4 seed; uniform vec3 uVel,uShift; varying float a; varying vec3 vP; ${GLSL}
-    void main(){ vec3 B=vec3(34.,15.,34.); vec3 c=cameraPosition; vec3 p=seed.xyz*B; p.y-=uTime*(12.+seed.w*4.); p-=c; p=mod(p,B)-B*.5+c; p.y+=4.; vec3 rel=vec3(0.,-13.,0.)-uVel; vec3 dir=normalize(rel); vec3 sd=normalize(cross(dir,p-c)); float L=.035*length(rel); vec3 w=p+sd*position.x*(.012+.0009*length(p-c)*uPx)*(1.+uStorm*.2)-dir*position.y*min(L,1.6)*(1.+uStorm*.45); vP=w; float dd=length(p-c); a=smoothstep(.7,3.,dd)*(1.-smoothstep(12.,17.,dd))*step(seed.w,uRain)*(1.-uTun); if(w.y<0.) a=0.; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`,
+      // uWind: where a typhoon's wind blows to (m/s) and how hard it is seen to; uDrift: how far its air has gone. Both nothing without one
+      uniforms: {
+        ...U,
+        ...SHED,
+        uVel: { value: V3() },
+        uShift: { value: V3() },
+        uWind: { value: new THREE.Vector4(0, 0, 0, 0) },
+        uDrift: { value: V3() },
+      },
+      vertexShader: `attribute vec4 seed; uniform vec3 uVel,uShift,uDrift; uniform vec4 uWind; varying float a; varying vec3 vP; ${GLSL}
+    void main(){ vec3 B=vec3(34.,15.,34.); vec3 c=cameraPosition; vec3 p=seed.xyz*B; p.y-=uTime*(12.+seed.w*4.); p+=uDrift*(.85+.3*seed.w); p-=c; p=mod(p,B)-B*.5+c; p.y+=4.; vec3 rel=vec3(0.,-13.,0.)-uVel; rel+=uWind.xyz*(.9+.2*seed.x); vec3 dir=normalize(rel); vec3 sd=normalize(cross(dir,p-c)); float L=.035*length(rel), gale=uWind.w; vec3 w=p+sd*position.x*(.012+.0009*length(p-c)*uPx)*(1.+uStorm*.2)*(1.-gale*.15)-dir*position.y*min(L,1.6)*(1.+uStorm*.45)*(1.+gale*.12); vP=w; float dd=length(p-c); a=smoothstep(.7,3.,dd)*(1.-smoothstep(12.,17.,dd))*step(seed.w,uRain)*(1.-uTun); if(w.y<0.) a=0.; a*=1.-.26*min(gale,1.); gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`,
       fragmentShader: `precision highp float; varying float a; varying vec3 vP; ${GLSL} ${UNDER} void main(){ if(uMirror>.5||sheltered(vP)) discard; vec3 s; vec3 l=lampLight(vP,normalize(cameraPosition-vP),vec3(0,1,0),0.,s)*.55+headLight(vP,normalize(uHead-vP))*.12+vec3(.05,.06,.09); gl_FragColor=vec4(l*a*.55,1.); }`,
     }),
   );

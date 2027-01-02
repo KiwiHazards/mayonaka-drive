@@ -1,4 +1,4 @@
-// PORT=8123 node tools/page.mjs OUT page/events.js PART=0 OF=3 : every event driven by the automatic driver with fixed random numbers.
+// PORT=8123 node tools/page.mjs OUT page/events.js PART=0 OF=3 [ONLY=storm1,storm2] : every event driven by the automatic driver with fixed random numbers.
 // Run it against an older build too (PORT of that build's server) and compare the lines: they should be the same.
 const { profile } = await import('./js/drive.js'),
   { EVENTS } = await import('./js/career.js');
@@ -26,6 +26,7 @@ const LOOP = [...EVENTS.filter(e => !e.road && !e.hot), ...EVENTS.filter(e => e.
 for (let n = 0; n < LOOP.length; n++) {
   if (n % OF !== PART) continue;
   const id = LOOP[n].id;
+  if ('ONLY' !== 'ON' + 'LY' && !'ONLY'.split(',').includes(id)) continue;
   C.start(id); // builds its cars, which uses random numbers
   C.clearRivals();
   seed = n + 1;

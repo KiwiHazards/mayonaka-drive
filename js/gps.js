@@ -286,6 +286,28 @@ function pump(g, x, y, r, low) {
 
 /** Search areas: of rumoured cars and of hidden parts */
 const areas = (s, at) => [...rumours(s, at), ...tips(s, at)];
+/** The typhoon as the weather map shows it: a turning swirl, its eye open in the middle. r: how far its arms reach */
+function swirl(g, x, y, r, turn = 0) {
+  g.save();
+  g.translate(x, y);
+  g.rotate(-turn);
+  g.lineCap = 'round';
+  for (const [c, w] of [
+    ['#0a0612', 0.44],
+    ['#ff5a6e', 0.24],
+  ]) {
+    g.strokeStyle = c;
+    g.lineWidth = r * w;
+    g.beginPath();
+    g.arc(0, 0, r * 0.46, 0, 2 * Math.PI);
+    for (const a of [0, Math.PI]) {
+      g.moveTo(Math.cos(a) * r * 0.46, Math.sin(a) * r * 0.46);
+      g.quadraticCurveTo(Math.cos(a - 0.5) * r * 0.95, Math.sin(a - 0.5) * r * 0.95, Math.cos(a - 1.25) * r, Math.sin(a - 1.25) * r);
+    }
+    g.stroke();
+  }
+  g.restore();
+}
 /** A rumour's search area: a soft disc with a broken edge. strong: for one drawn very small */
 function softCircle(g, x, y, r, strong, rgb = '255,210,122') {
   if (!(r > 0)) return;
@@ -992,6 +1014,16 @@ export function createGps(kit) {
       drop(4.5, COL.red);
       disc(x, y - 7, 1.7, COL.ink);
     }
+    // the eye of the typhoon: the calm inside its wall, and the swirl, on the rim while it is further off
+    const gale = mode === 'roam' && act('storm');
+    if (gale) {
+      const x = X(gale.x, gale.y),
+        y = Y(gale.x, gale.y),
+        spin = performance.now() / 700;
+      if (Math.hypot(x - W / 2, y - W / 2) - gale.r * k < W / 2 - rim) softCircle(g, x, y, gale.r * k, 1.6, '150,240,255');
+      const at = edge(x, y);
+      swirl(g, at.x, at.y, at.off ? 7 : 9, spin);
+    }
     // darker towards the rim, so that the middle is what you read
     g.drawImage(shadeOf(W), 0, 0, W, W);
     // a lucky cat close by and not yet found: a small paw on the rim, the way to it and nothing more
@@ -1538,6 +1570,31 @@ export function createGps(kit) {
       g.setLineDash([]);
       g.globalAlpha = 1;
       for (const a of areas(career.state, plan)) softCircle(g, X(a.x), Y(a.y), a.r * z, 1.9, a.rgb);
+      // the typhoon as on a weather map: its eye, where it will be in two and four minutes, and the strip it goes over
+      const gale = act('storm');
+      if (gale) {
+        g.lineWidth = 1.5;
+        g.setLineDash([5, 5]);
+        g.strokeStyle = 'rgba(247,234,216,.8)';
+        let from = gale;
+        for (const q of gale.ahead) {
+          const a = Math.atan2(q.y - from.y, q.x - from.x) + Math.PI / 2,
+            ox = Math.cos(a),
+            oy = Math.sin(a);
+          g.beginPath();
+          for (const f of [-1, 1]) {
+            g.moveTo(X(from.x + ox * from.r * f), Y(from.y + oy * from.r * f));
+            g.lineTo(X(q.x + ox * q.r * f), Y(q.y + oy * q.r * f));
+          }
+          g.moveTo(X(q.x) + q.r * z, Y(q.y));
+          g.arc(X(q.x), Y(q.y), q.r * z, 0, 2 * Math.PI);
+          g.stroke();
+          from = q;
+        }
+        g.setLineDash([]);
+        softCircle(g, X(gale.x), Y(gale.y), gale.r * z, 1.6, '150,240,255');
+        swirl(g, X(gale.x), Y(gale.y), w < 420 ? 10 : 13);
+      }
       for (const p of baysOnMap()) cross(g, X(p.x), Y(p.y), w < 420 ? 3.5 : 4.5);
       // lucky cats already found
       for (const p of catsOnMap()) if (hasCat(career.state, p.cat.id)) paw(g, X(p.x), Y(p.y), w < 420 ? 4.5 : 5.5);
