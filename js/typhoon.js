@@ -49,7 +49,7 @@ export const EYE = 250, // metres from the middle of the eye to its wall
   PRIZE = { cash: 350000, fans: 600 }, // for getting into the eye, once for each typhoon. In chapter 3: less before, more after
   RIDE = 60, // seconds inside it for the second prize
   RIDDEN = { cash: 450000, fans: 900 },
-  PUSH = 3.1; // m/s2 sideways in the worst gust on an open road
+  PUSH = 2.6; // m/s2 sideways in the worst gust on an open road
 
 /** How open a road is to the wind, 0 to 1: houses on both sides take most of it */
 const OPEN = {
@@ -194,6 +194,17 @@ export class Typhoon {
   get mapped() {
     return this.on && this.camp.mode === 'roam' && !this.over;
   }
+  /** For the maps: the eye, and where it will be (wider, as nobody knows exactly) */
+  mark() {
+    const m = (this.m ||= { r: EYE, ahead: [{}, {}] });
+    m.x = this.at.x;
+    m.y = this.at.y;
+    m.ahead.forEach((q, i) => {
+      eyeAt(this.way, min(this.lasts, this.t + 120 * (i + 1)), q);
+      q.r = EYE * (1.35 + i * 0.45);
+    });
+    return m;
+  }
   /** Every step while the night is a typhoon. moves: whether time goes on (free roam at the wheel) */
   step(dt, moves) {
     const c = this.camp,
@@ -236,7 +247,7 @@ export class Typhoon {
     this.wz = this.side * sin(a) - this.along * cos(a);
     this.open = openness(c.road) * (1 - S.tun) * c.nights.outside();
     this.bare = this.open * this.k;
-    if (roam && moves) this.reward(dt);
+    if (roam && moves) (this.tell(), this.reward(dt));
   }
   /** After each step of the car: the wind on its side. Half of it in a battle, none while it stands */
   push(dt) {
@@ -251,6 +262,24 @@ export class Typhoon {
     b.u += along * k + side * s;
     b.w += side * k - along * s;
     b.r += side * 0.02 * sign(k); // the tail catches a little more of it than the nose
+  }
+  /** What there is to say, each thing once */
+  tell() {
+    const now = this.over
+        ? 'over'
+        : this.in > 1 && this.eye < 0.2 && this.near < EYE * 2
+          ? 'back'
+          : !this.paid && this.near < EYE * 3.4
+            ? 'near'
+            : '',
+      say = {
+        near: 'The eye is close. Follow the swirl on the map.',
+        back: 'Out of the eye. The worst of it is right behind the wall.',
+        over: 'The typhoon has moved on. The sky clears after the next tunnel.',
+      };
+    if (!now || this.said.includes(now) || this.camp.E.S.tun > 0.5) return;
+    this.said += now + ' ';
+    this.camp.E.toast?.(say[now]);
   }
   /** Into the eye, and staying in it */
   reward(dt) {
