@@ -136,7 +136,7 @@ export class DriftLog {
         this.ref = deg;
         this.steady = 0;
       }
-      if (this.steady >= 2.5 && this.cool.hold <= 0) {
+      if (this.steady >= 1.5 && this.cool.hold <= 0) {
         this.feats.push({ name: 'Clean hold', pts: 150 });
         this.cool.hold = REST;
         this.steady = 0;

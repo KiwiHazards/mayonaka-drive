@@ -212,6 +212,10 @@ const GUIDE = [
     'Points and nitro',
     [
       ['Skill chain', 'Slides, near misses, overtakes and slipstreams build points. Keep them coming to raise the multiplier, up to 6.'],
+      [
+        'Spins and whips',
+        'In free roam a tail whip, a 360, a donut or a J-turn counts too, if you drive out of it. Learn them on the Skill floor, in the menu.',
+      ],
       ['Mix it up', 'On the open road each different move adds to it, up to 10: a gap between two cars, a weave, a slide round a corner.'],
       ['Bank it', 'Take a breath for three seconds and the points turn into money and fans.'],
       ['Lose it', 'A hard knock drops the chain. A light brush does not.'],

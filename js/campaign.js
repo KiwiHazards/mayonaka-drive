@@ -2384,6 +2384,9 @@ export class Campaign {
       q.road = this.road;
       q.grid = this.E.S.di === DOWN;
       q.train = this.far?.company ?? null;
+      q.car = b;
+      q.gas = this.inp.gas;
+      q.hand = this.inp.hand;
       this.moves.step(dt, q);
     }
     const k = this.skill;

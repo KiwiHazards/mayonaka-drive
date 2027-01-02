@@ -3,6 +3,8 @@
 // a jump over a crest, a clean kilometre, the green train passed. js/campaign.js adds up (`feat`), js/chain-ui.js shows it.
 // The moves here and the wider multiplier count in free roam only: every move fills the nitro, and races are balanced without them.
 
+import { Tricks } from './tricks.js';
+
 /** Moves that make a chain more varied. Two names on one line are one move. A new one goes at the end, 30 at most */
 const KINDS = [
   ['Near miss', 'Near miss, head-on'],
@@ -22,6 +24,16 @@ const KINDS = [
   ['Airtime'],
   ['Clean kilometre'],
   ['Past the train'],
+  // what the tail did: js/tricks.js
+  ['Tail whip'],
+  ['Fishtail'],
+  ['Handbrake turn'],
+  ['J-turn'],
+  ['360'],
+  ['720'],
+  ['Donut'],
+  ['Spinout save'],
+  ['Sideways pass'],
 ];
 const BIT = new Map(KINDS.flatMap((names, i) => names.map(n => [n, 1 << i])));
 export const bitOf = name => BIT.get(name) || 0;
@@ -53,6 +65,7 @@ export function tierOf(total) {
 
 export const NEAR = 1.15, // metres between two cars that make a near miss
   WHISKER = 0.4,
+  ASKEW = 20, // degrees of slide in which a car is passed sideways
   TWO = 0.6, // seconds between the two cars of a gap
   SWAY = 2.6, // seconds between two cars of a weave
   PASS = 2.5, // metres at which a car passed still belongs to it
@@ -87,6 +100,7 @@ export class Moves {
     this.tell = tell;
     this.passes = 0; // cars passed close, ever: js/chain-ui.js looks for a new one
     this.at = 0; // on which side the last one was, 1 right
+    this.tricks = new Tricks(tell);
     this.reset();
   }
   reset() {
@@ -95,9 +109,12 @@ export class Moves {
     this.drafted = this.wall = this.slide = this.rest = this.clean = 0;
     this.gap = null;
     this.was = null; // the road a step ago
+    this.tricks.reset();
   }
   /** Another car has gone by. side: 1 right of you, -1 left; gap: metres between the two; head: it came towards you; near: a near miss */
   pass(side, gap, head, near) {
+    // a car that stands across the road is wide itself, so there is more room than for a near miss
+    if (gap < PASS && this.tricks.sharp > ASKEW) this.tell('Sideways pass', 350, true);
     if (near) {
       this.passes++;
       this.at = side;
@@ -128,12 +145,15 @@ export class Moves {
   /** Something was touched */
   touched() {
     this.clean = this.sway = this.side = 0;
+    this.tricks.touched();
   }
   /**
    * q: v (m/s), deg (angle of the slide, 0 when it is none), room (metres between car and wall), draft (0 to 1), road, grid (a street
-   * with corners), train (metres you are ahead of the green train beside you, or null)
+   * with corners), train (metres you are ahead of the green train beside you, or null),
+   * car (the body, js/drive.js), gas and hand (what the driver does)
    */
   step(dt, q) {
+    if (q.car) this.tricks.step(dt, q.car, q.gas, q.hand);
     this.ago += dt;
     this.swayT += dt;
     this.drew += dt;

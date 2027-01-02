@@ -122,12 +122,13 @@ export function createFloor(E, camp) {
     u.keys.replaceChildren(...m.keys.map(k => mk('kbd', { textContent: word(k) })));
     put(u.text, m.how);
   }
-  let laps = 0; // times this move's cars have gone by, or bends, without it: then the tip
+  let spent = 0, // seconds at a move that needs no lap
+    laps = 0; // times this move's cars have gone by, or bends, without it: then the tip
   function tick() {
     if (!card) build();
     if (card.hidden) card.hidden = false; // menus, photos and the bare picture hide it in lessons.css
     if (!lesson || won > 0) return;
-    const w = Math.round(lesson.part * 100) + '%';
+    const w = Math.round(max(lesson.part, min(0.97, moves.tricks.part(lesson.move.win[0]))) * 100) + '%'; // how far round you are
     if (u.fill.style.width !== w) u.fill.style.width = w;
     put(u.text, laps >= 2 && laps % 2 === 0 ? lesson.move.tip : lesson.move.how);
   }
@@ -307,6 +308,9 @@ export function createFloor(E, camp) {
       road: sideOf(b.s),
       grid: true, // the line across each bend stands for a street corner
       train: null,
+      car: b,
+      gas: inp.gas,
+      hand: inp.hand,
     });
     const k = camp.skill;
     if (k && (k.left -= dt / KEEP) <= 0) {
@@ -337,7 +341,7 @@ export function createFloor(E, camp) {
   function teach(id) {
     lesson = id ? new Lesson(id) : null;
     free = !lesson;
-    won = laps = 0;
+    won = laps = spent = 0;
     acts = {};
     log = new DriftLog(); // its own pauses between two of a kind start anew
     clear();
@@ -349,6 +353,8 @@ export function createFloor(E, camp) {
     if (w) w.ramp.visible = on;
     // a car that stands where a ramp comes out is put before it
     if (on && path.y(camp.body.s) > 0) restart();
+    // after a spin the car may stand the wrong way round: every other move needs it along the road
+    else if (own && Math.cos(camp.body.psi) < 0.3 && !lesson?.move.flat) restart();
     const n = Math.floor((lesson ? MOVES.indexOf(lesson.move) : MOVES.length - 1) / EVERY) % RECORDS.length;
     if (n !== record) E.floorTune?.(RECORDS[(record = n)]);
     draw();
@@ -358,7 +364,7 @@ export function createFloor(E, camp) {
   /** The car rolling towards what this move needs: a bend, or the cars on a straight */
   function restart() {
     const b = camp.body,
-      bend = !lesson?.move.cars && !['wrong', 'air'].includes(lesson?.move.id),
+      bend = !lesson?.move.cars && !lesson?.move.flat,
       // the one that comes next, so that going again does not change sides of the hall for nothing
       at = STARTS.map(s => wrap(s - (bend ? 190 : 50))).sort((p, q) => abs(ahead(b.s, p)) - abs(ahead(b.s, q)))[0];
     b.nitro = 0;
@@ -498,6 +504,7 @@ export function createFloor(E, camp) {
       // the bends that went by without it
       const side = sideOf(b.s);
       if (api.side !== side) ((api.side = side), lesson && !lesson.move.cars && laps++);
+      if (lesson?.move.flat && (spent += dt) > 14) ((spent = 0), laps++);
       if (won > 0 && (won -= dt) <= 0) {
         won = 0;
         const next = nextMove(state(), lesson?.move.id);
@@ -506,7 +513,7 @@ export function createFloor(E, camp) {
     },
     /** js/school-ui.js: something was hit, at v m/s */
     touched(v) {
-      moves?.touched();
+      if (v > 1.5) moves?.touched();
       if (v > 2.6) lose();
     },
     /** At once, without a fade */
@@ -586,7 +593,7 @@ export function floorScreen(kit) {
         class: 'sf-lead',
         text: F.on
           ? `${n} of ${MOVES.length} moves learned. Pick any of them, or carry on.`
-          : `The loading hall of ${NAME}, with the music up. Fifteen moves, one at a time, in the club's car. Nothing can be broken and nothing counts outside.`,
+          : `The loading hall of ${NAME}, with the music up. ${MOVES.length} moves, one at a time, in the club's car. Nothing can be broken and nothing counts outside.`,
       }),
       h('div', { class: 'sf-moves' }, MOVES.map(card)),
       h('h3', {}, 'Only out on the road ', h('small', { lang: 'ja', text: '外で' })),
@@ -601,9 +608,7 @@ export function floorScreen(kit) {
     [
       h('p', {
         class: 'cm-note',
-        text: st.floor?.paid
-          ? 'You know them all.'
-          : `Learn all ${MOVES.length} for ¥${PRIZE.toLocaleString('en')}. ${TOUCH() ? '' : `${nameOf('recover')} starts a move again.`}`,
+        text: `${n === MOVES.length ? 'You know them all.' : st.floor?.paid ? `${MOVES.length - n} more to learn.` : `Learn all ${MOVES.length} for ¥${PRIZE.toLocaleString('en')}.`} ${TOUCH() ? '' : `${nameOf('recover')} starts a move again.`}`,
       }),
       F.on
         ? button(
