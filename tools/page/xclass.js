@@ -43,16 +43,16 @@ await wait(700);
 await press('row-engine');
 await press('level4');
 await press('fit');
-say(!!q('pay') && c.tokens === 4, 'it asks first: ' + text().match(/Titanium[^¥]*¥[\d,]+ left after/)?.[0]);
+say(/again to confirm/.test(text()) && !q('pay') && c.tokens === 4, 'it asks first');
 await snapAt('ask');
-await press('pay', 500);
+await press('fit', 500);
 say(c.level('raiden', 'engine') === 4 && c.tokens === 3 && c.state.cash < 6e7, `paid ¥${6e7 - c.state.cash} and one token`);
 await snapAt('owned', '[data-k=level4]');
 for (const p of ['turbo', 'tyres']) {
   await press('row-' + p);
   await press('level4');
   await press('fit');
-  await press('pay', 500);
+  await press('fit', 500);
 }
 say(c.rating('raiden').class === 'X' && !!document.querySelector('.cm-xnews'), 'class X reached: ' + JSON.stringify(c.rating('raiden')) + ', and it is said');
 await wait(900);
@@ -74,7 +74,7 @@ M.open('tune', 'momo');
 await wait(300);
 await press('row-swap');
 await press('fit');
-await press('pay', 500);
+await press('fit', 500);
 say(c.level('momo', 'swap') === 1 && c.spec('momo').voice === 'rotary', 'swapped: ' + JSON.stringify(c.rating('momo')));
 await snapAt('swap', '[data-k=fit]');
 await press('fit');
