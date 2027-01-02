@@ -45,8 +45,8 @@ export function createFuelGauge({ h }) {
       if (!x) return;
       const n = x.empty ? 0 : ceil(x.level * CELLS - 0.05);
       set('n', n, () => cells.forEach((c, i) => c.classList.toggle('on', i < n)));
-      set('state', x.empty ? 'empty' : x.low ? 'low' : 'ok', v => (el.dataset.state = v));
-      set('word', x.empty ? 'Empty' : x.low ? 'Low' : '', v => (word.textContent = v));
+      set('state', x.empty ? 'empty' : x.reserve ? 'reserve' : x.low ? 'low' : 'ok', v => (el.dataset.state = v));
+      set('word', x.empty ? 'Empty' : x.reserve ? 'Reserve' : x.low ? 'Low' : '', v => (word.textContent = v));
       set('tell', round(x.level * 20) * 5, v => el.setAttribute('aria-label', `Fuel ${v} %`));
       if (!up) return;
       set('jp', x.line?.jp || '', v => (jp.textContent = v));

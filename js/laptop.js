@@ -37,6 +37,11 @@ export const SAYS = {
   tank: ['Fuel leak', 'Heavy fuel leak', 'Tank holed'],
   wires: ['Short circuit', 'Voltage dropping', 'Power line cut'],
 };
+/** The tank (js/fuel-world.js): on the reserve, and dry. These windows stay and flash for as long as it is so */
+export const FUEL = {
+  reserve: { code: 'E-34', name: 'Fuel', near: 'On reserve', text: 'Running on reserve', bad: 3, stay: true },
+  dry: { code: 'E-35', name: 'Fuel', near: 'No fuel', text: 'Tank is empty', bad: 4, stay: true },
+};
 const SHORT = { fl: 'Tyre FL', fr: 'Tyre FR', rl: 'Tyre RL', rr: 'Tyre RR' };
 /** The window for a part: { code, name, text, bad: 1 to 4 } */
 export function says(part, v) {
@@ -352,7 +357,7 @@ function errors(s) {
       x = 42 + k * 5,
       y = 34 - k * 14,
       top = !k,
-      flash = top && w.fresh > 0 && s.beat;
+      flash = top && (w.stay || w.fresh > 0) && s.beat;
     win(x, y, 170, 74, `エラー ${w.code}`, flash ? P.ink : P.err, flash ? P.win : P.errInk || P.barInk);
     if (!top) return;
     // a triangle with a stroke in it
@@ -459,7 +464,7 @@ const NEAR = {
   },
   error(s) {
     const w = s.wins[s.wins.length - 1],
-      flash = w.fresh > 0 && s.beat;
+      flash = (w.stay || w.fresh > 0) && s.beat;
     head(`エラー ${w.code}`, flash ? P.ink : P.err, flash ? P.win : P.errInk || P.barInk);
     box(0, 17, 27, 53, P.dark);
     half(
@@ -535,7 +540,7 @@ export function createLaptop({ h, sfx }) {
     still = matchMedia('(prefers-reduced-motion: reduce)'),
     touch = matchMedia('(hover: none)'), // a small one on the road: large print there too
     watch = new Watch(),
-    said = { heat: false, fire: false, fade: false, nitro: 0, chased: false },
+    said = { heat: false, fire: false, fade: false, nitro: 0, chased: false, fuel: '' },
     s = {
       t: 0,
       wins: [],
@@ -604,7 +609,11 @@ export function createLaptop({ h, sfx }) {
       // rubbing along a wall is one error that grows, not a new one each time
       const fresh = was && was.fresh > -1.5 ? was.fresh : 1.6;
       s.wins.push({ ...w, key, part, v, left: HOLD, fresh });
-      if (s.wins.length > 6) s.wins.shift();
+      if (s.wins.length > 6)
+        s.wins.splice(
+          s.wins.findIndex(x => !x.stay),
+          1,
+        );
       drawnAt = -1;
       if (s.t - rang > 1.4 && !was) {
         rang = s.t;
@@ -620,6 +629,7 @@ export function createLaptop({ h, sfx }) {
         watch.settle(H0);
         s.wins.length = 0;
         said.heat = said.fire = said.fade = false;
+        said.fuel = '';
         if (away) pinned = false;
         show(false);
         self.glow = 0;
@@ -656,8 +666,10 @@ export function createLaptop({ h, sfx }) {
         );
         once('fade', H0.fade > 0.55, H0.fade < 0.2, { code: 'E-33', name: 'Brakes', text: 'Brakes overheating', bad: 2 }, 'brakes');
       }
+      tankful(camp.fuel?.reserve ?? null);
       for (let i = s.wins.length; i--;) {
         const w = s.wins[i];
+        if (w.stay) continue; // `tankful` takes it away
         w.left -= dt;
         w.fresh -= dt;
         // put right, or the game went back before it happened
@@ -679,14 +691,27 @@ export function createLaptop({ h, sfx }) {
       );
       if (s.wins.length) s.out = 0.6; // it does not shut with the last window
       const top = s.wins[s.wins.length - 1],
-        ringing = !!top && top.fresh > 0;
-      s.beat = !still.matches && ringing && Math.floor(top.fresh * 4) % 2 === 1; // twice a second, no faster
+        stays = s.wins.some(w => w.stay),
+        ringing = stays || (!!top && top.fresh > 0);
+      s.beat = !still.matches && ringing && Math.floor((stays ? s.t : top.fresh) * 4) % 2 === 1; // twice a second, no faster
       self.glow = ringing ? (still.matches ? 0.6 : s.beat ? 1 : 0.35) : 0;
       const a = !top ? '' : s.beat ? 'on' : 'yes';
       if (a !== alarm) el.dataset.alarm = alarm = a;
       if ((open || cab) && (drawnAt < 0 || s.t - drawnAt >= 1 / FPS || s.t < drawnAt)) draw(camp, cab || touch.matches);
     },
   };
+  /** The reserve: k, how much of it is left, or null. Put away with the key it stays away until the tank is dry */
+  function tankful(k) {
+    const now = k === null ? '' : k > 0 ? 'reserve' : 'dry',
+      i = s.wins.findIndex(w => w.key === 'fuel');
+    if (now === said.fuel) {
+      if (i >= 0) s.wins[i].v = k;
+      return;
+    }
+    said.fuel = now;
+    if (i >= 0) (s.wins.splice(i, 1), (drawnAt = -1));
+    if (now) self.tell('fuel', FUEL[now], k, 'tank');
+  }
   function once(id, on, off, w, part) {
     if (said[id]) {
       if (off) said[id] = false;

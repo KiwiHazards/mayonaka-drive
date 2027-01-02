@@ -207,6 +207,8 @@ export function inside(P, b) {
 // ---------------------------------------------------------------- what a car carries and burns
 /** Litres in a full tank: a kei car 34, a light coupe about 45, a big saloon 80 */
 export const tankOf = spec => (spec.mass < 820 ? 34 : round(clamp(44 + (spec.mass - 950) * 0.036, 40, 80)));
+/** How bad it is: 0 enough, 1 low, 2 on the reserve, 3 nothing left and no engine */
+export const stageOf = level => (level <= 0 ? 3 : level <= RESERVE ? 2 : level < LOW ? 1 : 0);
 /** Litres a second. thr 0 to 1, revs 0 to 1 of the red line, u metres a second */
 export function burn(spec, thr, revs, u) {
   const engine = (spec.power / 150000) ** 0.6,
@@ -214,7 +216,7 @@ export function burn(spec, thr, revs, u) {
   return 0.05 * (engine * (0.1 + 0.9 * clamp(thr, 0, 1) * clamp(revs, 0, 1.1)) + 0.25 * weight * (abs(u) / 30) ** 1.5);
 }
 export const LOW = 0.2; // the lamp comes on
-export const LIMP = 0.25; // what is left of the power with nothing in the tank
+export const RESERVE = 0.08; // the last of the tank: about two minutes, 4 km. After it the engine stops
 export const CHASE = 0.5; // a chase uses half
 export const CAN = { fee: 5000, brings: 0.2 }; // somebody brings a can
 export const FILL = 7.5; // seconds from empty to full

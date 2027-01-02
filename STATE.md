@@ -25,6 +25,25 @@ Two artifacts are called "Mayonaka drive: Tokyo", one in each of the owner's acc
 - https://claude.ai/artifact/WRfDi1CqaMZNJMfxJpdX91 (public). Version `1798133426-84b4`: the game at commit 565ea0f, the YY and ZZ cars included. Not updated since: the sessions of 29 December could not reach it.
 Newest part: lessons and How to play, a clean screen while driving, the race map, reversing, hitboxes and walls. Drifting is new too: the handbrake turns the car for as long as it is held (90s and 180s), slides hold at 25 to 50 degrees and swing over, all in `swing` and `loosen` in js/drive.js, checked by `tools/slides.mjs`. While no slide is on, the physics are bit for bit what they were. Its feel has not been judged by hand. Before that: start-up screens (HZRDS Studios, Chameleon Camps, autosave notice, start screen), save account, autosave icon, FPS counter. Start-up smoothness and its sounds have not been judged on real hardware.
 
+## Armoured cars (装甲車, 2 January 2027)
+Asked for by the owner: "a whole new strain of cars meant to take much more damage and beating before getting damage or breaking down? ones for drifitng, high speed, ramming, and more".
+- A fourth group at the dealer, by an invented maker, Tekkotsu Works (鉄骨工房). Six cars, each with its own job, body, cabin, book page, engine swap and event:
+
+| Car | Job | Class, price, chapter | Damage that gets through | Hits |
+|---|---|---|---|---|
+| Kabuto | The first one, a small 4x4 | D 284, 980,000, 1 | 50% | x1.25 |
+| Tsumuji | Drifting, rollers on its corners | C 466, 3.2 million, 2 | 45%, 20% at sides and tail | x1.1 |
+| Inoshishi | Ramming, a pickup with tusks | C 457, 4.1 million, 2 | 40%, 12% at the nose | x1.9 |
+| Kamoshika | Bad roads, a tall 4x4 | B 547, 6.6 million, 3 | 42%, far less at wheels and suspension | x1.35 |
+| Yokozuna | Taking everything, 2,560 kg | B 542, 13.8 million, 4 | 25% | x1.6 |
+| Yajiri | High speed, 336 km/h | S 835, 21.6 million, 5 | 45%, one blow never costs more than a third | x1.3 |
+
+- An ordinary car is a wreck after 11 blows of 12 m/s at the nose, these after 31 to 215. Light knocks do nothing to them. Tougher parts from Tune add to it. Ordinary cars take what they always took.
+- The armour counts only in your own car, and hitting harder holds for police cars and rivals.
+- Events `kabuto1`, `tsumuji1`, `inoshishi1`, `kamoshika1`, `yokozuna1`, `yajiri1`. Driven by the automatic driver: kabuto1 won, kamoshika1 silver, yajiri1 gold, the two "Shake them" won now and then. `tsumuji1` was not driven: its targets are those of the other drift events of its length.
+- Car mastery has a page for each (js/mastery.js): what they learn from, a gift, two choices, a horn and a last test, each won by the automatic driver. "The whole board" still asks for 22 mastered cars, now any 22 of the 28 on sale, so that nobody loses it.
+- Not judged by a person: how they feel, how they sound, and whether they make chases too easy.
+
 ## The skill floor of Warehouse 88 (技の床, 2 January 2027, shipped before the long checks)
 Asked for by the owner: "a tutorial inside a rave warehouse with the different skill moves and how to do them".
 - An indoor oval of 972 m round a stage with a crowd, in the club's own car (nothing of yours is used, damaged or paid). A card names one move at a time, its keys and how; cars come out to practise on; two ramps roll out for the jump. Fifteen moves, the last one a chain of four different ones. After a while without success the card gives a tip.
@@ -205,7 +224,9 @@ The owner's words: "add some new upgrades cuz of the damage stuff, allowing our 
 **Fuel** (house rule 燃料, free roam only). The tank runs down by gas, revs, speed, weight and power; a chase uses half; events, battles and borrowed cars none.
 - Ordinary driving (a little over half gas at 120 km/h): 24.7 minutes on average over the 22 cars, 16 (Tengu) to 30 (Hakobi). Flat out it is well under 70 % of that.
 - Below a fifth: a lamp in the gauge, one line with the nearest station, that station at the rim of the minimap. With the map hidden by the house rules the line names no station and there is no minimap; the full map still opens.
-- Empty: a quarter of the gas gets through (about 28 km/h after six seconds from a slow roll), the car never stops dead. Stop and press Enter: a man brings a can, a fifth of a tank, for ¥5,000.
+- Reserve (asked for by the owner, 2 January 2027: an empty car could be driven for ever): the last 8 % of the tank, `RESERVE` in js/fuel.js, 1.3 to 2.4 minutes of ordinary driving at full power. The gauge says Reserve, one line names the nearest station, and the onboard computer opens and flashes twice a second with how much is left, in the cockpit too. Its key puts it away until the tank is dry.
+- Empty: the engine stops, forwards and back, and the car rolls to a halt (about 300 to 500 m from 130 km/h). Press Enter: a man brings a can, a fifth of a tank, for ¥5,000 or what you have. He comes wherever the car stands, before any marker beside it and with a passenger too, but not while the police are after you.
+- Not judged by a person: whether 8 % is the right size, and whether two minutes of flashing is too much.
 - Stop under the roof: it fills in 7.5 s from empty, with yen and litres running; not with the police behind you. ¥5,168 to ¥11,730 for a whole tank at Tower View.
 - Saved as `state.cars[id].fuel`, 0 to 999, only when not full. A save from before is full. A sold car takes it along, a new one is full.
 - The full map shows the stations while the rule is on, with chain, prices and "Set destination"; the first row of its list leads to the nearest with one press.

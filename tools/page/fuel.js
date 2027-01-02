@@ -1,6 +1,7 @@
 // Petrol stations in the game. PART=shots ONLY=all SHOTS=road+in   (stills of every station, dry and in rain; ONLY=tower+pier, RAINY=0|1|2)
 // PART=fill: in, filled up, waved out, empty, the can, with stills.
 // PART=roof: nothing falls under a roof, each station with and without it (RAINY=1 rain, 2 snow). PART=sound: the pump as a sound file.
+// PART=dry: the reserve, the laptop on it, the engine off, no way back or forth, the can wherever it stands (stills dry-reserve, dry-empty).
 // Give all the arguments: PART, ONLY, SHOTS, RAINY.
 const { STATIONS, kerb } = await import('./js/fuel.js');
 await D.startCampaign();
@@ -107,6 +108,113 @@ if ('PART' === 'fill') {
     note.push(`with the can ${C.fuel.level}, paid ${100000 - C.career.state.cash}`);
     out.push(P.id + ': ' + note.join('; '));
   }
+}
+if ('PART' === 'dry') {
+  const { RESERVE, CAN } = await import('./js/fuel.js'),
+    { choose } = await import('./js/damagelook.js'),
+    { whole } = await import('./js/harm.js'),
+    b = C.body,
+    pc = D.menu().laptop,
+    ok = (x, what) => out.push((x ? 'ok   ' : 'BAD  ') + what);
+  let beats = 0,
+    was = false,
+    lane = true; // nobody steers: held in its lane, or it runs into something and the laptop has more to say
+  const tick = () => {
+      pc.tick(1 / 60, C, true, false);
+      if (pc.state.beat !== was) beats++;
+      was = pc.state.beat;
+    },
+    go = (sec, keys) => step(sec, keys, () => {
+      C.clearTraffic(1);
+      if (lane) ((b.lat = -2.1), (b.psi = b.w = b.r = 0));
+      tick();
+    }),
+    top = () => pc.state.wins.at(-1),
+    page = async n => {
+      D.frame(0.016, true);
+      await photo(n);
+    },
+    at = (di, s, lat, psi, road, u = 0) => {
+      C.put(di, s, lat, psi, road);
+      b.place(s, lat, u, psi);
+    };
+  choose('pc', 'hit');
+  C.career.state.cash = 100000;
+  at(0, 300, -2.1, 0, 'roppongi', 30);
+  go(6);
+  ok(!pc.open, 'a full tank: the laptop is shut');
+  C.fuel.level = RESERVE + 0.0005;
+  let t = 0;
+  while (C.fuel.reserve === null && t < 5) (go(0.1, { gas: true }), (t += 0.1));
+  go(0.1);
+  ok(pc.open && top()?.key === 'fuel' && top().v > 0.9, 'on the reserve it opens: ' + top()?.text);
+  beats = 0;
+  at(0, 300, -2.1, 0, 'roppongi', 10);
+  const v0 = b.u;
+  go(12, { gas: true });
+  ok(b.u > v0 + 12, `full power on the reserve: ${(v0 * 3.6).toFixed()} to ${(b.u * 3.6).toFixed()} km/h`);
+  ok(pc.open && beats >= 44 && beats <= 50, `it stays and flashes ${(beats / 24).toFixed(1)} times a second`);
+  at(0, 300, -2.1, 0, 'roppongi'); // standing, or it runs into something by itself
+  go(1);
+  Object.assign(C.harm, whole());
+  go(6);
+  C.harm.fl = 0.5;
+  C.harm.hit++;
+  go(0.2);
+  ok(pc.state.wins.length === 2 && top().key === 'fl', 'damage comes in front of it: ' + pc.state.wins.map(w => w.key).join(' ') + (C.fuel.empty ? ', dry' : ''));
+  go(7);
+  ok(pc.state.wins.length === 1 && top().key === 'fuel', 'and goes again, the fuel stays');
+  C.harm.fl = 0;
+  C.harm.hit--;
+  go(0.2);
+  await page('dry-reserve');
+  go(0.2); // the picture was taken as in a menu: it opens anew
+  pc.press();
+  go(3);
+  ok(!pc.open, 'the key puts it away, and it stays away');
+  C.fuel.level = 0.0004;
+  at(0, 300, -2.1, 0, 'roppongi', 30);
+  t = 0;
+  while (!C.fuel.empty && t < 20) (go(0.1, { gas: true }), (t += 0.1));
+  ok(C.fuel.empty && pc.open && top().v === 0, 'dry: it is back, ' + top()?.text);
+  const s0 = b.s;
+  t = 0;
+  while (b.speed > 0.3 && t < 200) (go(0.5, { gas: true, nos: true }), (t += 0.5));
+  ok(b.speed <= 0.3, `gas held, it rolls to a stop: ${(b.s - s0).toFixed()} m, ${t} s`);
+  go(3, { brake: true });
+  const s1 = b.s;
+  go(5, { gas: true });
+  ok(Math.abs(b.s - s1) < 0.2, 'no way forward: ' + (b.s - s1).toFixed(2) + ' m');
+  go(5, { brake: true });
+  ok(Math.abs(b.s - s1) < 0.2 && !b.rev, 'no way back: ' + (b.s - s1).toFixed(2) + ' m');
+  await page('dry-empty');
+  lane = false;
+  // wherever it stands there must be a can, or it stands there for good
+  C.near = { kind: 'bar', id: 'x', name: 'A bar' };
+  ok(/can/.test(C.hud().prompt?.text), 'the can comes before a marker');
+  const P = STATIONS[0],
+    edge = P.side * (kerb(P) + 5);
+  at(0, P.s + P.side * (P.L - 1.5), edge, 0, 'roppongi');
+  go(0.3);
+  ok(C.fuel.prompt(), 'on a forecourt but not under its roof');
+  for (const psi of [0, Math.PI])
+    for (const s of [700, 2100]) {
+      at(4, s, psi ? 2.1 : -2.1, psi, 'pass', 8);
+      t = 0;
+      while (b.speed > 1 && t < 60) (go(0.5, { brake: true }), (t += 0.5));
+      go(4, { brake: true });
+      const slope = C.path.slope(s);
+      ok(C.fuel.prompt(), `on the pass at ${s}, slope ${(slope * 100).toFixed(1)} %, ${psi ? 'down' : 'up'}: held by the brake at ${b.speed.toFixed(2)} m/s`);
+    }
+  at(0, 300, -2.1, 0, 'roppongi');
+  go(0.3);
+  C.action();
+  t = 0;
+  while (C.fuel.level < CAN.brings - 0.002 && t < 40) (go(0.5), (t += 0.5));
+  go(4);
+  ok(C.fuel.level > 0.19 && !pc.open, `the can after ${t} s: ${C.fuel.level.toFixed(3)}, the laptop is shut`);
+  go(4, { gas: true });
+  ok(b.u > 8, 'and it drives again');
 }
 if ('PART' === 'roof') {
   const { ROAD } = await import('./js/net.js'),

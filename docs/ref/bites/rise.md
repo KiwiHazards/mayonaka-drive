@@ -46,6 +46,7 @@
 - A new rival who writes messages needs four lines in js/rep-lines.js.
 - `camp.live` is the fan club's live house, `camp.club` is house mode, `camp.den` is your garage. A new place indoors must be named wherever `camp.live.on` is. The night's token count is `state.fanclub.shop`; the tokens themselves are `state.proto.bought`.
 - The hall has its own ShaderMaterial and lights (js/luck/make.js); the floor mirror needs it to discard below y 0. Tickets are counted from the save (done, cups, fans) less `base`, so anything that empties those must bank them first. The fan levels stand in js/luck.js (`CLUB_AT`) too: change both.
+- `tools/page/mastery.js` needs its part in quotes: `"PART='tests'"`. Without a row in `CARS` a car stops the whole mastery screen. Last tests for deliveries: `SKILL=0.6`, faster spills it.
 - A `touch(v, knock)` hook gets every contact; `knock` is true only when it is more than a brush (js/clean.js). Ask `knock`, not a speed of your own. Two crashes within a second are one knock: a test calls `C.knocks.step(2)` between them.
 - On the open road a chain waits 4 s, in an event 3 s as ever. A knock after the first 3 s pays the chain out (`safe` in js/campaign.js), so waiting longer is never a risk.
 - `spare` (js/perks.js) is asked with `career.perk` although it is about events: it only matters to tonight's list, the fan club and sponsors, never to a medal.

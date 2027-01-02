@@ -172,7 +172,7 @@ const GUIDE = [
       ['Rather not', 'Under Settings, House rules: damage only shown, or none. Events pay less then.'],
       [
         'Fuel 燃料',
-        'With the house rule on, the tank runs down in free roam. Pull in under a bright roof and stop: they fill it up. The map leads to the nearest one. Empty, the car crawls: stop and call for a can.',
+        'With the house rule on, the tank runs down in free roam. Pull in under a bright roof and stop: they fill it up. The map leads to the nearest one. Near the end a small reserve takes over, about two minutes of it, and the laptop flashes. After that the engine stops: roll to a halt and call for a can.',
       ],
       ['Slipstream', 'Sit close behind another car. You go faster and the nitro fills.'],
       [

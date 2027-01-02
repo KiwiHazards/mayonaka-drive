@@ -240,7 +240,12 @@ export class Takedown {
       co = Math.cos(psi),
       si = Math.sin(psi);
     if (this.camp.hot?.bite || yours)
-      this.dent(r, force(hit, 'player', this.tough(r)), -(ds * co + dl * si) / r.len, (ds * si - dl * co) / r.wid);
+      this.dent(
+        r,
+        force(hit, 'player', this.tough(r)) * (this.camp.ramming ?? 1),
+        -(ds * co + dl * si) / r.len,
+        (ds * si - dl * co) / r.wid,
+      );
     if (!p || r.nicked) return;
     if (this.camp.duo) return this.slam(r, p.side); // he is on his recorded line and goes into no wall: the shove itself is the blow
     // round a corner downtown both cars are moving across the road and everybody's wheel is over: no side push there
@@ -256,7 +261,7 @@ export class Takedown {
   }
   /** The heavy blow of a shove that worked: on the side he was pushed to; from behind, on the nose */
   slam(r, side) {
-    this.dent(r, SLAM * this.tough(r), side ? 0.3 : 1, side ? Math.sign(side) : 0);
+    this.dent(r, SLAM * this.tough(r) * (this.camp.ramming ?? 1), side ? 0.3 : 1, side ? Math.sign(side) : 0);
   }
   down(r) {
     if (!(r.push > 0) || r.down > -GUARD || !this.counts(r)) return;

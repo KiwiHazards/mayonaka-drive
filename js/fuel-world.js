@@ -53,7 +53,7 @@ export function createFuel(E, camp) {
     id = null, // whose tank `level` is
     level = 1,
     wrote = -1,
-    warned = 0, // 1: said that it is low, 2: that it is empty
+    warned = 0, // what has been said: 1 that it is low, 2 on the reserve, 3 empty (`stageOf`)
     call = null, // the can: {t, state}
     line = null, // what is being said: {jp, en, t}
     said = {},
@@ -631,7 +631,7 @@ export function createFuel(E, camp) {
     id = s.current;
     level = n / 1000;
     wrote = n;
-    warned = level <= 0 ? 2 : level < F.LOW ? 1 : 0;
+    warned = F.stageOf(level);
   }
   function wrap(path) {
     if (wrapped) {
@@ -661,7 +661,7 @@ export function createFuel(E, camp) {
     }
     serving = null;
     flows = false;
-    if (level > F.LOW) warned = 0;
+    warned = min(warned, F.stageOf(level));
   }
   const walls = b => F.walls(b, by);
   let by = null,
@@ -791,18 +791,18 @@ export function createFuel(E, camp) {
         }
       return null;
     },
-    /** What is left of the gas with nothing in the tank: a quarter, unsteady, and no nitro */
-    input(i) {
-      if (level > 0 || !usable()) return;
-      i.gas *= F.LIMP * (0.82 + 0.18 * sin(E.S.t * 23) * sin(E.S.t * 7.3));
-      i.nos = 0;
-    },
+    /** Nothing left: the engine is off, and the car rolls until it stands (js/campaign.js) */
     get empty() {
       return usable() && level <= 0;
     },
-    /** Enter with an empty tank, standing: somebody is sent with a can */
+    /** How much of the reserve is left, 1 to 0, or null while there is more in the tank or none is used */
+    get reserve() {
+      return usable() && level <= F.RESERVE ? level / F.RESERVE : null;
+    },
+    /** Enter with an empty tank, standing: somebody is sent with a can. Nobody may be left without it: the car cannot move.
+     *  Only under a roof is there none, for there it is filled up */
     prompt() {
-      if (!h.empty || call || camp.body.speed > 1.2 || zone || camp.police.state !== 'calm' || camp.taxi?.riding) return null;
+      if (!h.empty || call || camp.body.speed > 1.2 || zone === 2 || camp.police.state !== 'calm') return null;
       return { key: 'Enter', text: `Call for a can, ¥${F.CAN.fee.toLocaleString('en')}` };
     },
     action() {
@@ -875,18 +875,14 @@ export function createFuel(E, camp) {
             (camp.harm.drip ? 1 + 2 * camp.harm.tank : 1); // a holed tank (js/harm.js)
           tank(level - share);
         }
-        if (level < F.LOW && warned < 1) {
-          warned = 1;
+        const stage = F.stageOf(level);
+        if (stage > warned) {
+          warned = stage;
           E.P.sfx?.('deny');
-          const n = camp.house.blind ? null : h.ahead(); // no map, no way there
-          E.pop(
-            n ? `Fuel is low. ${n.P.name}, ${n.d < 950 ? round(n.d / 50) * 50 + ' m' : (n.d / 1000).toFixed(1) + ' km'}` : 'Fuel is low',
-            'warn',
-          );
-        } else if (level <= 0 && warned < 2) {
-          warned = 2;
-          E.P.sfx?.('deny');
-          E.pop('Out of fuel. Stop, and call for a can', 'bad');
+          const n = camp.house.blind || stage > 2 ? null : h.ahead(), // no map, no way there
+            far = n ? `. ${n.P.name}, ${n.d < 950 ? round(n.d / 50) * 50 + ' m' : (n.d / 1000).toFixed(1) + ' km'}` : '';
+          if (stage > 2) E.pop('Out of fuel. Roll to a stop, and call for a can', 'bad');
+          else E.pop((stage > 1 ? 'On the reserve tank' : 'Fuel is low') + far, 'warn');
         }
         fill(dt, b);
       } else if (serving) stopServing();
@@ -914,6 +910,7 @@ export function createFuel(E, camp) {
       return {
         level,
         low: level < F.LOW,
+        reserve: level <= F.RESERVE,
         empty: level <= 0,
         fill: serving && {
           brand: F.CHAINS[serving.P.chain].jp,
@@ -930,7 +927,7 @@ export function createFuel(E, camp) {
     /** For Rewind (js/rewind.js): the tank goes back with the drive */
     keep(r) {
       r.num(tape, 'level');
-      if (r.back && tape.level === tape.level) tank(tape.level);
+      if (r.back && tape.level === tape.level) (tank(tape.level), (warned = min(warned, F.stageOf(level))));
     },
   };
   const pump = { on: false, full: 0, litres: 0, pan: 0, vol: 0, inside: 0, hush: false }; // what js/music.js `P.pump` is told

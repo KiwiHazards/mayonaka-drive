@@ -260,9 +260,9 @@ Grep for the file or the feature. New files go at the end.
 | js/puddles.js | Puddles, pure (Node): `lay(id)` the table of a road, `depth`, `Puddles` (`camp.puddles`: `fill`, `set`, `step`, `wheels`, `feel` for js/drive.js). The balance is in the constants above the class |
 | js/poolshape.js | The shape of a puddle in numbers and in GLSL side by side, how the water looks, `pooled` (every road surface passes through it) |
 | js/splash.js | What is seen and heard (`camp.splash`): switches the shader part on and off (`live`), sheets, drops, mist, wakes, windscreen, sound; `SPRAY` per level of picture quality |
-| js/fuel.js | Fuel as data and rules, pure (Node): `STATIONS`, `CHAINS`, `tankOf`, `burn`, prices, `walls` of a forecourt, the save (`levelOf`, `setLevel`, `cleanFuel`), `nearest`, `LINES`. The balance is at the top: `LOW`, `LIMP`, `CHASE`, `CAN`, `FILL` |
+| js/fuel.js | Fuel as data and rules, pure (Node): `STATIONS`, `CHAINS`, `tankOf`, `burn`, prices, `walls` of a forecourt, the save (`levelOf`, `setLevel`, `cleanFuel`), `nearest`, `LINES`. The balance is at the top: `LOW`, `RESERVE`, `CHASE`, `CAN`, `FILL` |
 | js/fuel-look.js | Their look: the station, its ground (a road material with the canopy's light in it), pole, people, can, what is cut out of the city for them |
-| js/fuel-world.js | The same in the game (`camp.fuel`): `SITE` (how each fits its place), raising them, serving, use, the empty tank (`input`), the can, `hud` |
+| js/fuel-world.js | The same in the game (`camp.fuel`): `SITE` (how each fits its place), raising them, serving, use, the reserve and the empty tank (`reserve`, `empty`), the can, `hud` |
 | js/fuel-ui.js, fuel.css | The gauge by the speed, the pump's display with the attendant's words, the pump sign for the maps |
 | js/club.js | House mode, pure (Node): ten medals open it (`NEED`), its switches in the save (`state.club`, only what differs). Called "club" in the code because `camp.house` is the house rules |
 | js/club-look.js | Its picture: the pieces of shader that render.js puts into the last pass behind `#ifdef HOUSE`, the trails (`echoPass`), the lasers. Made when first switched on |
@@ -298,3 +298,5 @@ Grep for the file or the feature. New files go at the end.
 | js/fanclub.js, js/fanclub-ui.js, js/fanhouse.js, js/fanclub/room.js, fanclub.css | Fan club: rules and data; road and page; the live house in 3D (`camp.live`) |
 | js/luck.js, js/luck-ui.js, js/luck/{make,room,machines,figures}.js, luck.css | Fukubiki Hall: tickets, odds and save; `camp.luck` and the page; the room, its machines and the 24 figures |
 | js/twins.js | Fewer shader look-ups: repeated meshes (InstancedMesh) are drawn with a stand-in that reads everything from the real material. `useTwins(r)` wraps the renderer's `renderBufferDirect` once, in js/render.js |
+| js/cars/armour.js | What the six armoured cars share: finishes, `forge` (plates, arches, hooks, skid plate), `steelWheel`, `cabin` with its cage. Not a car |
+| js/cars/kabuto.js, tsumuji.js, inoshishi.js, kamoshika.js, yokozuna.js, yajiri.js | The armoured cars of Tekkotsu Works, each a record with body, wheels, cabin, event and `armour` (read by `armourOf` in js/guard.js, used in `bruise` of js/harm.js) |

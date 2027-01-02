@@ -3536,7 +3536,7 @@ EVENTS.push(
   ),
 );
 // One for each car from the second-hand lot, for that car only (js/lot.js). late and beside, as above
-EVENTS.push(...lot.lotEvents({ ev, L, COURSE }).map(e => ({ ...e, beside: true, late: true })));
+EVENTS.push(...lot.lotEvents({ ev, L, COURSE, SHAKE }).map(e => ({ ...e, beside: true, late: true })));
 const BY_ID = Object.fromEntries(EVENTS.map(e => [e.id, e]));
 /** Who is about at night: rivals first met in this chapter or the one before */
 const FIRST = Object.fromEntries(
@@ -4476,9 +4476,7 @@ export class Career {
     if (st.status === 'locked') return fail(st.reason);
     if (!this.car) return fail('Choose a car first');
     if (e.only && this.state.current !== e.only)
-      return fail(
-        `For the ${CAR_STATS[e.only].name} only. ${this.owns(e.only) ? 'Yours is in the garage.' : 'The second-hand lot at Harbour Motors has one.'}`,
-      );
+      return fail(`For the ${CAR_STATS[e.only].name} only. ${this.owns(e.only) ? 'Yours is in the garage.' : 'Harbour Motors has one.'}`);
     if (e.least && CLASSES.indexOf(this.rating().class) < CLASSES.indexOf(e.least))
       return fail(
         e.least === 'YY'

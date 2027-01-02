@@ -60,7 +60,7 @@ import { knock, hurt } from './clash.js';
 import { Takedown, limp } from './takedown.js';
 import { pack, unpack, towFee } from './mechanic.js';
 import { whole, bruise, sap, cool, live, heal, revive, patch, NAMES, BRINK, health, HOT, LEFT, COOKED, RAM, CHASED } from './harm.js';
-import { shares, gear } from './guard.js';
+import { shares, gear, armourOf, ramOf } from './guard.js';
 import { warnings } from './warnlamps.js';
 import { Nights } from './nights.js';
 import { Blackout } from './blackout.js';
@@ -456,7 +456,9 @@ export class Campaign {
   /** Seat the player in the chosen car with its parts and paint */
   /** back: your own again after another's (js/jumpin-ui.js), which nothing else may cut short */
   fit(back) {
-    this.harm.guard = this.job?.patrol ? null : shares(this.career.state.cars[this.career.state.current]); // tougher parts: js/guard.js
+    const own = this.career.state.current;
+    this.harm.guard = this.job?.patrol ? null : shares(this.career.state.cars[own], own); // tougher parts and armour: js/guard.js
+    this.harm.plate = this.job?.patrol ? null : armourOf(own);
     this.harm.gear = this.job?.patrol ? null : gear(this.career.state.cars[this.career.state.current]); // what helps a damaged car
     this.harm.kin = this.job?.patrol ? null : this.career.seams(); // what the gold seams do: js/kintsugi.js
     this.real.seat(this.job?.patrol ? null : this.career.state.current);
@@ -1011,7 +1013,6 @@ export class Campaign {
     const i = this.read();
     this.tank(this.perk('nitro'));
     if (this.tools.stall > 0) i.gas = i.nos = 0; // a short pulse
-    this.fuel.input(i); // an empty tank leaves a quarter
     this.flow.input(dt, i); // flow state: somebody else drives
     const hold = this.mode === 'grid',
       done = this.mode === 'done',
@@ -1043,6 +1044,11 @@ export class Campaign {
       // a wreck: no engine, neither forwards nor back, wheels that hardly turn. It grinds to a halt and stays there
       input = { ...input, steer: input.steer * 0.4, gas: 0, nos: 0, brake: Math.max(input.brake, SEIZED), hand: 0, up: 0, down: 0 };
       b.rest = 0; // a held brake would put reverse in
+      b.rev = false;
+    } else if (this.fuel.empty) {
+      // not a drop left: no engine either way, whoever drives. It rolls until it stands
+      input = { ...input, gas: 0, nos: 0 };
+      b.rest = 0;
       b.rev = false;
     }
     if (hold) {
@@ -1628,6 +1634,10 @@ export class Campaign {
     if (!n || this.damageMode === 'off' || !heal(this.harm, n)) return;
     this.E.P.sfx?.('buy');
     this.E.pop(`Takedown: ${Math.round(n * 100)}% repaired`, 'good');
+  }
+  /** How much harder your car hits others than an ordinary one: some are built for it (js/guard.js) */
+  get ramming() {
+    return this.job?.patrol || this.jump?.lent || this.tdrive?.on || this.school?.on ? 1 : ramOf(this.career.state.current);
   }
   /** How much of a blow gets through: less in a police car, whose work is ramming, and in a chase in free roam, where the police ram you again and again */
   get spared() {
@@ -2438,7 +2448,7 @@ export class Campaign {
     if (this.jump.action() || this.school.action()) return true;
     if (this.tdrive.action()) return true;
     const p = this.near;
-    if (!p && this.fuel.action()) return true;
+    if (this.fuel.action()) return true; // before the marker it stands at: the car cannot be driven away from it
     if (this.mode !== 'roam' || !p) return false;
     if (this.police.busy) {
       this.E.P.sfx?.('deny');
@@ -2577,7 +2587,7 @@ export class Campaign {
       police: this.mode === 'done' ? null : this.police.hud(),
       tool: this.mode === 'done' ? null : this.tools.hud(),
       wrongWay: this.wrong > 1.2 || !!this.cr?.wrong,
-      prompt: this.near && this.mode === 'roam' ? { key: 'Enter', text: this.near.name } : this.fuel.prompt() || this.rivalPrompt(),
+      prompt: this.fuel.prompt() || (this.near && this.mode === 'roam' ? { key: 'Enter', text: this.near.name } : this.rivalPrompt()),
       fuel: this.fuel.hud(),
       battle: this.mode === 'roam' ? this.battle.hud() : null,
       near: this.near && this.mode === 'roam' ? { name: this.near.name, kind: this.near.kind } : null,
