@@ -27,13 +27,20 @@ Newest part: lessons and How to play, a clean screen while driving, the race map
 
 ## Traffic of the house nights (2 January 2027)
 The owner's words: "in the house mode challenges make decrease the traffic and put it into better patterns to do the skills".
-- While a night of the house campaign is on, 2 to 8 cars instead of 10 (js/gigtraffic.js), and no buses or lorries in the patterns. Cars far off go home when the night begins.
+- While a night of the house campaign is on, on average 2 to 7 cars instead of 10 (js/gigtraffic.js), and no buses or lorries in the patterns. Cars far off go home when the night begins.
 - On the loop and the wide roads (Chuo, Wangan) they come in patterns that suit the floor, with empty road between: pairs to go between, slaloms of three for a weave, lines spaced to the beat, one quick car to slipstream (ordinary traffic was always too slow for that), single cars with a lot of room for drifts. Few cars come the other way.
 - Downtown, narrow roads and the pass: fewer cars, never two abreast when they appear (downtown), on the pass nobody ahead of you to be stuck behind.
 - The house rule for traffic still makes it thinner or thicker. People needed for the stars, free roam and events are as they were.
 - Mended on the way: a slipstream brought from the loop never ended on the big map.
 - A test driver (moved across the road, not steered) got more moves and fewer knocks than before with nearly every floor. Not judged by a person: how it feels, and whether the stars are too easy now.
 - Found, not mended: `page/rewind.js` exact on the Chuo Expressway is not the same after a rewind. It was so before this; not known whether the game or the test is at fault.
+
+## Typhoon night (台風, 2 January 2027, shipped before the long checks)
+One more changing night, from five medals on: about one night in eight, never in winter. The first one comes by itself, and Settings has "Typhoon: call one".
+- It moves over the big map in about 12 minutes (three ways, js/typhoon.js). Both maps show its eye and where it goes. Gusts are announced a second before they push the car; open roads (bay, Wangan, Shonan) feel all of it, streets half, tunnels nothing. In the eye the rain stops: a prize once for each typhoon, and another for staying in it for a minute of driving.
+- Three events with a storm of their own: `storm1` tofu run, `storm2` one lap against the clock, `storm3` race. No times of its own in the save besides `typhoon: {met, eyes, rides}`.
+- Measured with an automatic hand: on the Wangan at 170 km/h at most 2.2 m off its line (0.8 m without wind), on the bay bridge at 140 km/h it touches walls in the bend that it just makes without wind. So slow down there. Nobody has judged the feel or the sound.
+- The look (js/typhoon-look.js, docs/reports/67.md): slanted rain, spray, a front of leaves before each gust, newspapers, umbrellas and lanterns in the air, forked lightning, waves over the sea walls, and the eye with stars, a moon and its wall of cloud. At most 3 more draw calls. Clear and rainy nights are pixel for pixel as before. Seen as stills only, never in motion.
 
 ## Armoured cars (装甲車, 2 January 2027)
 Asked for by the owner: "a whole new strain of cars meant to take much more damage and beating before getting damage or breaking down? ones for drifitng, high speed, ramming, and more".
@@ -54,13 +61,16 @@ Asked for by the owner: "a whole new strain of cars meant to take much more dama
 - Car mastery has a page for each (js/mastery.js): what they learn from, a gift, two choices, a horn and a last test, each won by the automatic driver. "The whole board" still asks for 22 mastered cars, now any 22 of the 28 on sale, so that nobody loses it.
 - Not judged by a person: how they feel, how they sound, and whether they make chases too easy.
 
-## The skill floor of Warehouse 88 (技の床, 2 January 2027, shipped before the long checks)
-Asked for by the owner: "a tutorial inside a rave warehouse with the different skill moves and how to do them".
-- An indoor oval of 972 m round a stage with a crowd, in the club's own car (nothing of yours is used, damaged or paid). A card names one move at a time, its keys and how; cars come out to practise on; two ramps roll out for the jump. Fifteen moves, the last one a chain of four different ones. After a while without success the card gives a tip.
-- Any move can be picked from the list or skipped. R (or Again on the card) starts it again. All fifteen pay 60,000 yen once. Four moves that need the open road are only described.
+## The skill floor of Warehouse 88 (技の床, 2 January 2027)
+Asked for by the owner: "a tutorial inside a rave warehouse with the different skill moves and how to do them", then "more skills like tail whip 360 spinout", then pay and prizes for them.
+- An indoor oval of 972 m round a stage with a crowd, in the club's own car. A card names one move at a time, its keys and how; cars come out to practise on; two ramps roll out for the jump. Any move can be picked from the list or skipped. R (or Again) starts it again.
+- 24 moves in five families (`FAMILIES` in js/warehouse.js). New: tail whip, fishtail, spinout save, handbrake turn, 360, 720, donut, J-turn, sideways pass (js/tricks.js). They count in the skill chain of free roam too, not in races or battles.
+- Clean hold: 1.5 s instead of 2.5 (the owner: impossible). Everywhere, not only in the hall.
+- Pay: 10,000 yen a move, 100,000 a family, once; moves learned before that was there are paid on the next visit. The 60,000 for all of them is gone. All 24 give the club's Kagero as it stands in the hall (who has a Kagero chooses: its look and parts on theirs, or its worth) and the colour Hands up for House mode, which itself still opens at ten medals.
 - Ways in: pause menu, How to play, the Warehouse 88 page and the locked door of House mode. Open from the first car on.
-- js/warehouse.js, js/skillfloor.js, js/districts/warehouse.js, `tools/page/floor.js`. A scripted driver learned each of the fifteen.
+- Tests: `tools/floor.mjs` (pay), `tools/chains.mjs` (spins in three cars), `tools/page/floor.js` (a scripted driver learns them in the hall).
 - Not judged by a person: how hard each move feels, the music there, frame rate with the crowd.
+
 ## Easier clean driving, chains and challenges (1 January 2027)
 The owner's words: "clean driving is impossible is there any way we can lax what that means possibly thru an upgrade system", then "chains n challenges should be easier to do".
 - One rule (js/clean.js): under 3.5 m/s (about 12 km/h into the wall or car) it is a brush and never counts. It was 0.6 m/s for tonight's list and the fan club, and any contact at all for clean kilometres. A knock takes 1 km off a clean drive instead of all of it. Invitations count touches by the same rule.

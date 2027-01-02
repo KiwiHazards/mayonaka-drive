@@ -261,3 +261,47 @@
 .cm .sf-move {
   align-content: start;
 }
+
+.cm .sf-prize {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: 2px solid #ff4fa0;
+  border-radius: 6px;
+  background: var(--ui-row, #2b2340);
+}
+.cm .sf-prize p {
+  margin: 0;
+  line-height: 1.4;
+}
+.cm .sf-prize b {
+  font-weight: 400;
+  color: #ffd27a;
+}
+.cm .sf-take {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.cm .sf-take p {
+  flex: 1 0 100%;
+}
+.cm .sf-prize .sf-got {
+  margin-top: 6px;
+  color: #c8ff4a;
+}
+.cm .sf-family h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+}
+.cm .sf-family h3 b {
+  margin-left: auto;
+  font-size: 14px;
+  font-weight: 400;
+  color: #ffd27a;
+}
+.cm .sf-family.full h3 b {
+  color: #c8ff4a;
+}

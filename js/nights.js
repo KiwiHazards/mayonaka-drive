@@ -32,6 +32,12 @@ export const NIGHTS = {
     line: '4 a.m. tonight. Speed traps and time trials pay more.',
     icon: 'M2 0h3v1H4v1H3v3h1v1h3v1H6v1H2V6H1V5H0V2h1V1h1zM6 1h1v1H6z',
   },
+  typhoon: {
+    name: 'Typhoon',
+    jp: '台風',
+    line: 'Typhoon tonight. Wind pushes the car. Its eye is on your map.',
+    icon: 'M3 0h4v1H4v1H3zM2 2h4v1h1v2H6v1H2V5H1V3h1zM3 3h2v2H3zM4 6h1v1H4v1H1V7h3z',
+  },
   dark: {
     name: 'Blackouts',
     jp: '停電',
@@ -44,7 +50,11 @@ export const BONUS = 0.4;
 const DENSITY = 0.8, // free roam traffic, as always
   EMPTY = 0.15, // and at 4 a.m.
   CLEAN = 30, // seconds without a touch before driving counts as clean
-  QUICK = { rain: ['Drift', 'Near miss', 'Near miss, head-on'], fog: ['Flat out'] };
+  QUICK = {
+    rain: ['Drift', 'Near miss', 'Near miss, head-on'],
+    fog: ['Flat out'],
+    typhoon: ['Drift', 'Near miss', 'Near miss, head-on', 'Flat out'],
+  };
 
 /** The saved setting. Only there while the player has switched changing nights off, so an older save loads as it was. */
 export const cleanNights = d => (d && typeof d === 'object' && d.off === true ? { off: true } : null);
@@ -57,6 +67,7 @@ export function pickNight(rand, not, season) {
       ['fog', 1],
       ['4am', 1],
       ['dark', 1.2],
+      ['typhoon', season === 'winter' ? 0 : season === 'spring' ? 0.5 : 1.2], // they come from summer to late autumn
     ].filter(x => x[0] !== not),
     sum = list.reduce((a, x) => a + x[1], 0);
   let r = rand() * sum;
@@ -118,6 +129,7 @@ export class Nights {
     if (this.forced) return this.forced;
     if (this.camp.finds?.busy) return this.on; // a barn find opens under tonight's sky
     if (this.camp.mode !== 'roam' && this.camp.ev?.dark) return 'dark';
+    if (this.camp.mode !== 'roam' && this.camp.ev?.typhoon) return 'typhoon';
     return this.camp.mode === 'roam' && !this.off ? this.night : 'clear';
   }
   /** In winter a night of rain is a night of heavy snow (js/seasons.js) */
@@ -137,6 +149,10 @@ export class Nights {
   begin() {
     const { dev, newcomer } = this.camp.E;
     this.night = dev || newcomer?.() ? 'clear' : pickNight(this.rand, undefined, this.camp.seasons?.now);
+    // the first one is not left to chance: it comes once there are five medals
+    if (!dev && !this.off && !this.camp.career.state.typhoon && Object.keys(this.camp.career.state.done).length >= 5)
+      this.night = 'typhoon';
+    if (this.night === 'typhoon') this.camp.storm.begin();
     this.forced = this.next = this.late = null;
     this.said = null;
     this.camp.hideouts?.night();
@@ -150,6 +166,7 @@ export class Nights {
   choose(night) {
     if (!NIGHTS[night]) return;
     this.night = night;
+    if (night === 'typhoon') this.camp.storm.begin();
     this.next = null;
     this.camp.hideouts?.night();
     this.restart();
@@ -171,16 +188,18 @@ export class Nights {
       was = this.on;
     if (was === 'clear') this.rainWas = S.rain;
     this.on = w;
-    const wet = w === 'rain' && !this.snowy;
+    const wet = (w === 'rain' && !this.snowy) || w === 'typhoon';
     E.rain(wet);
-    if (instant) S.rain = wet ? 1 : w === 'clear' || was === 'rain' ? this.rainWas : S.rain;
+    if (instant) S.rain = wet ? 1 : w === 'clear' || was === 'rain' || was === 'typhoon' ? this.rainWas : S.rain;
     this.fading = !instant && !wet;
     this.soft = false;
     if (w === 'rain') this.wait = 8 + this.rand() * 20;
+    if (w === 'typhoon') this.wait = 5;
     U.uStorm.value = U.uMist.value = U.uLate.value = 0;
     U.uBolt.value.w = 0;
     this.flash = -1;
-    E.P.storm = wet ? 0.8 : 0;
+    if (was === 'typhoon') E.P.gale?.({ on: false });
+    E.P.storm = w === 'typhoon' ? 1.5 : wet ? 0.8 : 0;
     if (this.halos) this.halos.visible = false;
     if (w === '4am') U.uLate.value = 0.86;
     if (w === 'dark') this.camp.blackout.begin();
@@ -206,7 +225,7 @@ export class Nights {
   /** Free roam again (roam() has just switched the rain off) */
   roam() {
     if (this.want() === this.on) {
-      if (this.on !== 'clear') this.camp.E.rain(this.on === 'rain' && !this.snowy);
+      if (this.on !== 'clear') this.camp.E.rain((this.on === 'rain' && !this.snowy) || this.on === 'typhoon');
     } else this.sync();
   }
   /** Any event is about to start. A 4 a.m. time trial from free roam keeps its bonus through restarts */
@@ -228,12 +247,17 @@ export class Nights {
     this.quiet += dt;
     this.camp.blackout.step(dt);
     if (this.on === '4am') U.uLate.value = Math.min(1, U.uLate.value + dt / 1600); // one sign after another goes out, slowly
-    if (this.on === 'rain' && !this.snowy) this.thunder(dt);
+    if (this.on === 'typhoon') this.blow(dt);
+    if ((this.on === 'rain' && !this.snowy) || (this.on === 'typhoon' && this.camp.storm.eye < 0.5)) this.thunder(dt);
     if (!this.forced && !this.off && this.may()) {
       if (body.speed > 3) this.driven += dt;
-      if (!this.next && this.driven >= this.due) this.next = pickNight(this.rand, this.night, this.camp.seasons?.now);
+      if (this.night === 'typhoon') {
+        // it ends when it has gone over, and leaves a clear sky behind it
+        if (!this.next && this.camp.storm.over) this.next = 'clear';
+      } else if (!this.next && this.driven >= this.due) this.next = pickNight(this.rand, this.night, this.camp.seasons?.now);
       if (this.next && S.tun > 0.999 && this.depth() <= SWAP + 20) {
         this.night = this.next;
+        if (this.night === 'typhoon') this.camp.storm.begin();
         this.camp.hideouts?.night(); // what has fallen stands again
         this.next = null;
         this.restart();
@@ -257,11 +281,12 @@ export class Nights {
     const { E } = this.camp,
       b = U.uBolt.value;
     if ((this.wait -= dt) <= 0) {
-      this.wait = 22 + this.rand() * 40;
+      const gale = this.on === 'typhoon';
+      this.wait = gale ? 7 + this.rand() * 13 : 22 + this.rand() * 40;
       const a = this.rand() * Math.PI * 2;
       b.x = Math.cos(a);
       b.y = Math.sin(a);
-      this.rumble = 1.5 + this.rand() * 2.5;
+      this.rumble = gale ? 0.4 + this.rand() * 2 : 1.5 + this.rand() * 2.5;
       this.flash = E.calm ? -1 : 0; // no flash for those who ask for less motion
     }
     if (this.rumble > 0 && (this.rumble -= dt) <= 0) E.P.sfx?.('thunder', 1 - E.S.tun * 0.7);
@@ -270,6 +295,14 @@ export class Nights {
       b.w = t > 1.8 ? 0 : smooth(t / 0.3) * (1 - smooth((t - 0.3) / 1.5)); // one slow swell, far off
       if (t > 1.8) this.flash = -1;
     }
+  }
+  /** One step of the typhoon: where it is, how hard it blows here, what its rain does. In the eye it stops */
+  blow(dt) {
+    const { E, storm } = this.camp;
+    storm.step(dt, !this.forced && this.may() && this.camp.body.speed > 3);
+    E.rain(storm.eye < 0.5);
+    E.P.storm = 1.5 * storm.k;
+    E.P.gale?.({ on: true, k: storm.bare, gust: storm.gust, hit: storm.hit, pan: -storm.side, inside: E.rig?.inside?.() ? 1 : 0 });
   }
   /** Write the night's look, from the district's own values. A clear night writes nothing. (Every step: nothing is allocated.) */
   dress() {
@@ -283,10 +316,12 @@ export class Nights {
       f = D.def.fog,
       sky = U.uSky.value,
       amb = U.uAmb.value;
-    if (w === 'rain') {
-      for (let i = 0; i < 5; i++) tint(sky[i], D.sky[i], 1, WET_SKY, k);
-      U.uFog.value.set(mix(f[0], f[0] * (f[0] < 0.001 ? 2.6 : 1.7), k), f[1], mix(f[2], Math.min(1, f[2] * 1.3), k));
-      U.uStorm.value = this.soft ? k * E.S.rain : this.snowy ? 0 : k;
+    if (w === 'rain' || w === 'typhoon') {
+      const gale = w === 'typhoon' ? this.camp.storm.k : 0;
+      const k1 = w === 'typhoon' ? k * (1 - 0.75 * this.camp.storm.eye) : k; // the sky opens over the eye
+      for (let i = 0; i < 5; i++) tint(sky[i], D.sky[i], 1, WET_SKY, k1);
+      U.uFog.value.set(mix(f[0], f[0] * (f[0] < 0.001 ? 2.6 : 1.7) * (1 + gale * 0.9), k), f[1], mix(f[2], Math.min(1, f[2] * 1.3), k));
+      U.uStorm.value = w === 'typhoon' ? k * Math.max(0.15, 1 - this.camp.storm.eye) : this.soft ? k * E.S.rain : this.snowy ? 0 : k;
     } else if (w === 'fog') {
       // the district's own horizon colour, richer and darker: layers of it, never grey. A warmer, brighter band low down
       const a = D.sky[1],
@@ -325,7 +360,7 @@ export class Nights {
       }
       U.uFog.value.set(mix(f[0], f[0] * 0.8, k), f[1], f[2]);
     }
-    const m = w === 'rain' ? WET_AMB : w === 'fog' ? FOG_AMB : w === 'dark' ? OUT_AMB : LATE_AMB;
+    const m = w === 'rain' || w === 'typhoon' ? WET_AMB : w === 'fog' ? FOG_AMB : w === 'dark' ? OUT_AMB : LATE_AMB;
     tint(amb[0], D.amb[0], 0.8, m, k); // 0.8 and 0.7 as in main.js's enter()
     tint(amb[1], D.amb[1], 0.7, m, k);
   }
@@ -380,7 +415,7 @@ export class Nights {
   }
   /** Extra fans for a banked chain. r: what the bank paid */
   banked(chain, r) {
-    if (this.on !== 'rain' && this.on !== 'fog' && this.on !== 'dark') return 0;
+    if (!['rain', 'fog', 'dark', 'typhoon'].includes(this.on)) return 0;
     if (this.on === 'rain' && !this.snowy && this.camp.E.S.rain < 0.5) return 0; // the player switched the rain off
     const share = this.on === 'fog' && this.quiet >= CLEAN ? 1 : clamp((chain.night || 0) / chain.points, 0, this.on === 'dark' ? 2 : 1),
       fans = Math.floor((r?.fans || 0) * BONUS * share);

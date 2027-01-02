@@ -9,6 +9,8 @@ Grep for the file or the feature. New files go at the end.
 | js/drive.js | `Body`: tyre, engine and wall physics in road space (`touch` is the answer to any wall, `reach` the car's outline, `loose` 0 to 1 and `swing` the slide: while `loose` is 0 the car simply grips); `profile`, `accel`, `lapTime` for rivals and par times |
 | js/crash.js | `HULL`: every car's hitbox. `collide`: car against car, used by campaign.js `bump` and city.js `contact` |
 | js/nights.js | Changing nights in free roam: which night, its looks blended from the district's own values, thunder, fog halos, bonuses. `?dev` starts clear |
+| js/typhoon.js | The typhoon, one of the nights: `TRACKS` over the map (`eyeAt`), `strength`, `calm`, `gusts`, `openness` of each road, an event's own storm (`scene`), prizes. `camp.storm`: `k`, `bare` (with how open the road is), `eye`, `side`, `along`, `wx, wz`; `push` after each step of the car. Looks: js/typhoon-look.js |
+| js/typhoon-look.js | The typhoon's look: spume, flying and rolling things, waves, lightning; sets `uGale`, `uCloud`, `uFork`, `uZap`, `uFlick` and the rain's `uWind`, `uDrift` |
 | js/battle.js | Highway battles: rivals cruising the loop in free roam, the challenge by headlights, line-up, rules, result. `camp.battle`, `challenge(rivalId, stake)`. campaign.js `race` still moves the cars, to the speed set in `r.goal` |
 | js/meet.js, meet.css | The car meet at Shiokaze Parking (Tokyo Bay, s 2030): the place, who is there, talk, its camera, lamps and screens. `camp.meet`; push to `camp.meet.offers` to add a button on a rival's car |
 | js/slips.js | Pink slips: who offers, what may be staked, the race (an event made on the fly, `ev.slip`), quitting. `camp.slips`, `offer(rivalId)`, `start(rivalId, carId)`. Cars move only in career.js `settle` |
@@ -168,9 +170,10 @@ Grep for the file or the feature. New files go at the end.
 | js/zones-world.js, zones.css | The gates (built per district on first use), the HUD line, `camp.zones`, the rows in Records |
 | js/school.js | The driving school, pure (Node): `LICENCES`, `TESTS` (where, steps, medal times), `lay` (cones and steps on the road), `Run` (clock, cones, gates, boxes, the ways to fail), `award`, `cleanSchool`, the prize paints |
 | js/school-ui.js, school.css | The same in the game (`camp.school`): its sign, the school's car, cones that fly, boxes and lights, the step while a test is on, the HUD, its screens (`school`, `schoolresult`, `schoolpause`) and the licence cards |
-| js/warehouse.js | The skill floor of Warehouse 88, rules only (Node too): the oval and its ramps, the fifteen moves with their words, the cars that come out, `Lesson`, the save (`floor`). Its `di` is `HALL`, 88 |
+| js/warehouse.js | The skill floor of Warehouse 88, rules only (Node too): the oval and its ramps, the 24 moves in their families with their words, the cars that come out, `Lesson`, what it pays, the save (`floor`). Its `di` is `HALL`, 88 |
 | js/skillfloor.js | The same in the game (`camp.school.floor`): the club's car, in and out, the practice cars, the chain without pay, the card `#skillcard` (lessons.css) and the screen `skillfloor` |
 | js/districts/warehouse.js | Its picture: hall, stage, crowd, arches, lasers, ramps. Built on the first visit, then kept |
+| js/tricks.js | Spins and whips read off how the car turned (Node too): `Tricks`, owned by `Moves` in js/chains.js. Its numbers are on the rewind tape (`KEPT`) |
 | js/cups.js | Night cups, pure (Node): `CUPS` (rounds, field, pay, `base`: how strong the field is), `FORM`, `skills`, `times` for rounds against the clock (`CLOCK`), `raceFor` (the event of the next round), `settle`, `cleanCup`, `cleanCups` |
 | js/cups-ui.js, cups.css | The same in the game (`camp.cup`): starting and ending a round, leaving, the screens, road pictures, the cup in 2D and on the shelf (`shelf`, called by js/workshop.js) |
 | js/cup-faces.js | The fifteen rivals' portraits, from the parts of js/taxi-faces.js |

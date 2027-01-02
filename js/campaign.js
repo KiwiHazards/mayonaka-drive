@@ -64,6 +64,7 @@ import { whole, bruise, sap, cool, live, heal, revive, patch, NAMES, BRINK, heal
 import { shares, gear, armourOf, ramOf } from './guard.js';
 import { warnings } from './warnlamps.js';
 import { Nights } from './nights.js';
+import { Typhoon } from './typhoon.js';
 import { Blackout } from './blackout.js';
 import { Ending } from './ending.js';
 import { Job } from './jobs.js';
@@ -177,6 +178,7 @@ export class Campaign {
     this.duo = null; // the rival of a tandem
     this.career = new Career(saved);
     this.nights = new Nights(this);
+    this.storm = new Typhoon(this); // one of them, js/typhoon.js
     this.seasons = new Seasons(this); // the time of year, see js/seasons.js
     this.blackout = new Blackout(this); // power cuts and the headlamp switch
     this.paths = E.defs.map(d => new Path([[TUN + 30, 1 / 200], ...d.segs, [TUN + 30, 1 / 200]]));
@@ -1086,6 +1088,7 @@ export class Campaign {
       b.spec = own;
       b.worn = b.real = b.pool = null;
     }
+    if (!hold && !done) this.storm.push(dt);
     tell(this, dt); // the gutters of the pass
     if (!hold) this.fast?.after(dt);
     if (!hold && !this.fast && !this.job?.patrol) {
@@ -2399,6 +2402,9 @@ export class Campaign {
       q.road = this.road;
       q.grid = this.E.S.di === DOWN;
       q.train = this.far?.company ?? null;
+      q.car = b;
+      q.gas = this.inp.gas;
+      q.hand = this.inp.hand;
       this.moves.step(dt, q);
     }
     const k = this.skill;
