@@ -68,9 +68,9 @@ say(/Extreme mods/.test(text()) && !/Suspension/.test(text()), 'its own page ins
 const t = c.tokens,
   cash = c.state.cash;
 await press('fit');
-say(!!q('pay'), 'it asks first');
+say(/again to confirm/.test(text()) && !q('pay'), 'it asks first');
 await snapAt('ask');
-await press('pay', 600);
+await press('fit', 600);
 say(c.level('shuten', 'm1') === 1 && c.tokens === t - 1 && c.state.cash < cash, `paid ¥${cash - c.state.cash} and a token`);
 await snapAt('fitted');
 await press('fit');

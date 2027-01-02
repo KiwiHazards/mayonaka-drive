@@ -351,6 +351,47 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     lastFocus = stay ? key : 'pay';
     render();
   };
+  /** The same on the button itself (Tune): the first press shows what it does and writes askAgain below, the second one pays. A double click
+   * buys; a key held down does not. Show it with askAgain(key) under the button, and call settle() in whatever else changes the car there */
+  const buyTwice = (what, price, run, { key }) => {
+    if (ask?.on === top() && ask.key === key && ask.what === what && ask.price === price) return payTwice();
+    ask = { what, price, run, key, on: top(), tap: keys ? null : tap };
+    sound('ok');
+    say(`${what} for ${yen(price)}? ${againText(price - career.state.cash)}`);
+    lastFocus = key;
+    render();
+  };
+  const payTwice = () => {
+    if (held) return;
+    const { run, key, price } = ask;
+    if (price > career.state.cash) {
+      sound('deny');
+      return pop('Not enough money', 'warn');
+    }
+    settle();
+    lastFocus = key;
+    run();
+  };
+  // the first click may move the button (a box above it closes, the panel scrolls): a quick second one on the same spot is still meant for it
+  let tap = null;
+  veil.addEventListener(
+    'click',
+    e => {
+      if (!e.detail) return; // a key or a gamepad
+      const was = tap;
+      tap = { x: e.clientX, y: e.clientY, t: performance.now() };
+      if (!was || ask?.tap !== was || ask.on !== top()) return;
+      if (tap.t - was.t > 500 || Math.hypot(tap.x - was.x, tap.y - was.y) > 16) return;
+      e.stopPropagation();
+      payTwice();
+    },
+    true,
+  );
+  const againText = short =>
+    short > 0 ? `${yen(short)} short` : `${keys ? 'Press' : matchMedia('(hover: none)').matches ? 'Tap' : 'Click'} again to confirm`;
+  /** The small line under a button that waits for its second press, or null */
+  const askAgain = key =>
+    ask?.on === top() && ask.key === key ? h('p', { class: 'cm-again', text: againText(ask.price - career.state.cash) }) : null;
   /** The bar for the panel's foot, or null */
   /** Snow tyres for one car, in the garage: asked before paying like everything else, then on and off as you like */
   const snowButton = k => {
@@ -1088,6 +1129,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       };
       const fitted = (r, msg) => {
         sel.level = null;
+        settle();
         attempt(r, msg);
       };
       const body = [
@@ -1184,7 +1226,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
                                     : `Fit level ${levelName(at)}: ${yen(cost)}${proto ? ' and a token' : ''}`,
                               () => {
                                 sel.level = { key: id + p, n: at };
-                                buy(
+                                buyTwice(
                                   PART_LEVELS[p][at] + (proto ? ', with one token' : ''),
                                   cost,
                                   () => fitted(career.buyPart(id, p), `${PART_LEVELS[p][at]} fitted`),
@@ -1202,6 +1244,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
                             ),
                         h('span', { class: 'cm-pi' }, badge(c.piBefore), ' to ', badge(c.piAfter)),
                       ),
+                  askAgain('fit'),
                   proto ? tokenNote() : null,
                   own > lv || at < lv ? h('p', { class: 'cm-note', text: 'Parts you take off stay with this car.' }) : null,
                 ];
@@ -1212,7 +1255,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
         swapRow(id, swap),
         guardRows(id, open),
       ];
-      return panel('side', 'Tune', '整備', body, payBar());
+      return panel('side', 'Tune', '整備', body);
     },
     look(id) {
       const own = career.state.cars[id];
@@ -2196,7 +2239,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
             sel.level = null;
             if (!x.cost) return (settle(), run(x));
             const c = x.changes[0];
-            buy(x.kind === 'next' ? c.label + (x.token ? ', with one token' : '') : many(x.bought), x.cost, () => run(x), { key });
+            buyTwice(x.kind === 'next' ? c.label + (x.token ? ', with one token' : '') : many(x.bought), x.cost, () => run(x), { key });
           },
           { 'data-k': key, 'data-first': i ? null : '', 'aria-pressed': String(on), class: 'cm-quick-row' },
         );
@@ -2209,6 +2252,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
           h(
             'div',
             { class: 'cm-detail' },
+            askAgain(key),
             x.kind === 'next'
               ? null
               : h(
@@ -2311,12 +2355,12 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       preview,
       sound,
       num,
-      buy,
+      buyTwice,
+      askAgain,
       attempt,
       settle,
       yen,
       tokenNote,
-      payBar,
       events: EVENTS,
     },
   });
@@ -2378,7 +2422,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
                   () => {
                     if (n === on) return sound('ok');
                     if (n <= own) return (settle(), attempt(career.fitGuard(id, g, n), n ? name + ' fitted' : G.name + ' taken out'));
-                    buy(name, cost, () => attempt(career.buyGuard(id, g), name + ' fitted'), { key: 'level' + n });
+                    buyTwice(name, cost, () => attempt(career.buyGuard(id, g), name + ' fitted'), { key: 'level' + n });
                   },
                   {
                     'data-k': 'level' + n,
@@ -2390,6 +2434,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
                 );
               }),
             ),
+            askAgain('level' + (own + 1)),
             h('p', { class: 'cm-note', text: 'They do not change your class. The weight slows you a little. Taking them out is free.' }),
           ],
         );
@@ -2430,7 +2475,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
             own
               ? button(
                   on ? 'Put the old engine back: free' : 'Fit it: free',
-                  () => attempt(career.fitPart(id, 'swap', on ? 0 : 1), on ? 'The old engine is back' : x.name + ' fitted'),
+                  () => (settle(), attempt(career.fitPart(id, 'swap', on ? 0 : 1), on ? 'The old engine is back' : x.name + ' fitted')),
                   { class: 'cm-primary', 'data-k': 'fit' },
                 )
               : button(
@@ -2441,11 +2486,13 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
                       : short
                         ? `${yen(x.price - career.state.cash)} short`
                         : `Swap it: ${yen(x.price)} and a token`,
-                  () => buy(x.name + ', with one token', x.price, () => attempt(career.buySwap(id), x.name + ' fitted'), { key: 'fit' }),
+                  () =>
+                    buyTwice(x.name + ', with one token', x.price, () => attempt(career.buySwap(id), x.name + ' fitted'), { key: 'fit' }),
                   { class: 'cm-primary', 'data-k': 'fit', 'aria-disabled': lack || short ? 'true' : null, why: lack || 'Not enough money' },
                 ),
             h('span', { class: 'cm-pi' }, badge(c.piBefore), ' to ', badge(c.piAfter)),
           ),
+          askAgain('fit'),
           own ? h('p', { class: 'cm-note', text: 'Your setup is kept, held to what the engine in the car allows.' }) : tokenNote(),
         ];
       },
@@ -2793,7 +2840,8 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
   let shown = ''; // the screen on show: drawn again, it does not slide in again
 
   // ------------------------------------------------------------ open, close, focus
-  let keys = false;
+  let keys = false,
+    held = false; // a key held down repeats its press: that never pays
   const focusables = () =>
     [...veil.querySelectorAll('button:not([tabindex="-1"]), input, select, a[href], article[tabindex="0"]')].filter(
       el => el.offsetParent !== null,
@@ -3022,6 +3070,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
   addEventListener(
     'keydown',
     e => {
+      held = e.repeat;
       if (!stack.length || e.ctrlKey || e.metaKey || e.altKey) return;
       if (top().screen === 'map' && gps.key(e)) return;
       if (top().screen.startsWith('meet')) {
@@ -3059,7 +3108,8 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     },
     true,
   );
-  addEventListener('pointerdown', () => (keys = false), true);
+  addEventListener('keyup', () => (held = false), true);
+  addEventListener('pointerdown', () => (keys = held = false), true);
 
   // ------------------------------------------------------------ gamepad: d-pad or stick moves, A presses, B goes back
   // Polled only while a menu is open. Acts on a new press, so whatever was held as it opened is left alone.
