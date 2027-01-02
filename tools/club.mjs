@@ -3,6 +3,7 @@
 import { Career } from '../js/career.js';
 import { NEED, TRIPS, cleanClub, clubOf, isOpen, medals, nextOf, setClub } from '../js/club.js';
 import { FLOORS, MAX_STARS, NIGHTS, SHOWS, TINTS, cleanNights, hasShow, hasSong, hasTint, nextNight, nightOfSong, nightOpen, settle, stars } from '../js/clubnights.js';
+import { MOVES } from '../js/warehouse.js';
 import { STATIONS, FAV, KEY, createRadio } from '../js/radio.js';
 import { reads } from '../js/readable.js';
 import { EVENTS } from '../js/career.js';
@@ -77,6 +78,8 @@ if (r.medal) ok(!nine.finish(next.id, { pos: 1, time: 1, score: 1e7 }).unlocked.
   ok(!again, 'the same stars once more give nothing');
   ok(new Set(of('song')).size === 18 && of('station').join() === 'alley,disco,dub,trance' && of('floor').length === 5, 'eighteen records, four stations, five floors');
   for (const n of NIGHTS) won.push(...settle(k, n.id, 3));
+  ok(!hasTint(k, 'hands'), 'the colour of the skill floor is not won here');
+  k.floor = { done: MOVES.map(m => m.id) };
   ok(stars(k) === MAX_STARS && TINTS.every(t => hasTint(k, t.id)) && SHOWS.every(t => hasShow(k, t.id)), 'every colour and light show can be had');
   const given = won.filter(x => x.kind === 'tint' || x.kind === 'show').map(x => x.kind + x.id);
   ok(given.length === new Set(given).size && given.length === [...TINTS, ...SHOWS].filter(t => t.from || t.stars).length, 'and each is given once');

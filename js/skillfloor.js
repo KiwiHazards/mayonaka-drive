@@ -2,7 +2,7 @@
 // counts, the card that says what to do, and its screen. The moves and the hall: js/warehouse.js. The picture: js/districts/warehouse.js.
 // It is the driving school's second room: while it is on `camp.school.on` is true, so nothing of your own car or career moves (js/school-ui.js).
 import { THREE, clamp, lean } from './kit.js';
-import { specOf } from './career.js';
+import { carValue, specOf } from './career.js';
 import { HULL, box, hull } from './crash.js';
 import { Moves, bitOf, kindsOf, multOf } from './chains.js';
 import { DriftLog } from './drift.js';
@@ -17,7 +17,13 @@ import {
   MOVES,
   NAME,
   OUTSIDE,
-  PRIZE,
+  CLUB,
+  EACH,
+  FAMILIES,
+  FAMILY,
+  carDue,
+  collect,
+  known,
   STARTS,
   CARS,
   Lesson,
@@ -38,10 +44,8 @@ const { abs, max, min, sign, atan2, PI } = Math,
   sgn = x => (x < 0 ? -1 : 1),
   TOUCH = () => matchMedia('(hover: none)').matches,
   // the club's car: an easy slider with enough under the bonnet, pearl over black with a pink line and the number of the house
-  CAR = 'kagero',
-  PARTS = { engine: 2, turbo: 1, tyres: 2, brakes: 2, suspension: 1 },
-  LOOK = { paint: 0, wheels: 2, wing: 1, glow: 1 },
-  DESIGN = pack({ two: [2, 14], stripe: [4, 12], num: { n: 88, style: 0, col: 12, view: 0, u: 32, v: 32, size: 2, turn: 0 }, st: [] }),
+  { car: CAR, parts: PARTS, look: LOOK } = CLUB,
+  DESIGN = pack(CLUB.design),
   RECORDS = ['Hands Up, Shibaura', 'Acid Ramen', 'Sunrise on Pier Nine'],
   EVERY = 4, // moves to a record
   ROLL = 15, // m/s at which a move begins
@@ -320,17 +324,31 @@ export function createFloor(E, camp) {
     if (lesson && !won && lesson.done) pass();
   }
   const world = () => E.worlds()[HALL];
+  const yen = n => '¥' + n.toLocaleString('en');
+  /** Says what was paid: each family that is complete, and the moves together */
+  function paid({ moves, families, cash }, name) {
+    if (!cash) return;
+    for (const f of families) E.pop(`${f.name} complete  +${yen(FAMILY)}`, 'cash');
+    if (moves) E.pop(`${name || `${moves} moves you knew already`}  +${yen(moves * EACH)}`, 'cash');
+  }
   function pass() {
-    const { first, all, cash } = learn(state(), lesson.move.id);
+    const { name, id } = lesson.move,
+      r = learn(state(), id);
     won = 2.2;
-    if (first) camp.save();
-    E.P.sfx?.(all && cash ? 'unlock' : 'win');
-    world()?.cheer(1.2);
+    E.P.sfx?.(r.families.length ? 'unlock' : 'win');
+    world()?.cheer(r.families.length ? 1.6 : 1.2);
     draw();
     put(u.text, CHEERS[said++ % CHEERS.length]);
     u.fill.style.width = '100%';
-    if (cash) E.pop(`Every move learned  +¥${cash.toLocaleString('en')}`, 'cash');
-    else E.pop(`${lesson.move.name}: you have it`, 'skill');
+    if (r.cash) paid(r, name);
+    else E.pop(`${name}: still got it`, 'skill');
+    if (r.all) {
+      // every one of them: the keys, or the choice on the list for somebody who has that model
+      const got = !state().cars[CAR] && camp.career.floorCar().ok;
+      E.pop(got ? "The club's Kagero is in your garage" : "The club's Kagero is yours. Open All moves to collect it", 'good');
+      E.pop('New colour for House mode: Hands up', 'good');
+    }
+    if (r.first || r.cash) camp.save();
   }
   function skip() {
     if (!own || !lesson) return;
@@ -415,6 +433,8 @@ export function createFloor(E, camp) {
     camp.marks();
     teach(id);
     restart();
+    const back = collect(state()); // learned before there was money for it
+    if (back.cash) (paid(back), camp.save());
     E.P.sfx?.('unlock');
   }
   function restore() {
@@ -555,7 +575,7 @@ export function createFloor(E, camp) {
 // ---------------------------------------------------------------- the screen: every move, from the pause menu and in the hall itself
 /** kit: what js/menu.js lends the driving school's screens. act.floorGo(id) closes the menu and goes there */
 export function floorScreen(kit) {
-  const { h, panel, button, act, close, sound, say, pop, career } = kit,
+  const { h, panel, button, act, close, sound, say, pop, attempt, career } = kit,
     F = act('school').floor,
     st = career.state,
     n = count(st),
@@ -567,11 +587,11 @@ export function floorScreen(kit) {
       sound('ok');
       act('floorGo', id);
     };
-  const card = (m, i) => {
+  const card = m => {
     const has = learned(st, m.id);
     return button(
       [
-        h('span', { class: 'sf-no', text: String(i + 1) }),
+        h('span', { class: 'sf-no', text: String(MOVES.indexOf(m) + 1) }),
         h('span', { class: 'sf-name' }, h('b', { text: m.name }), h('small', { lang: 'ja', text: m.jp })),
         h('span', { class: 'sf-how', text: m.how }),
         h('span', { class: 'sf-state', text: now === m.id ? 'On now' : has ? 'Learned' : 'New' }),
@@ -584,6 +604,38 @@ export function floorScreen(kit) {
       },
     );
   };
+  const yen = n => '¥' + n.toLocaleString('en'),
+    prizes = () => {
+      const due = carDue(st),
+        worth = carValue(CAR, PARTS),
+        take = choice => () => attempt(career.floorCar(choice), choice === 'money' ? 'Paid' : 'In your garage');
+      return h(
+        'div',
+        { class: 'sf-prize' + (n === MOVES.length ? ' full' : '') },
+        h(
+          'p',
+          {},
+          h('b', { text: `${yen(EACH)} a move, ${yen(FAMILY)} a family.` }),
+          ' ',
+          `All ${MOVES.length}: the club's Kagero, just as you drive it in there, and the colour Hands up for House mode.`,
+        ),
+        due && st.cars[CAR]
+          ? h(
+              'div',
+              { class: 'sf-take' },
+              h('p', {
+                text: 'The car is yours, but you have a Kagero already. Put its paint, fittings and parts on yours, or take what it is worth.',
+              }),
+              button('Put them on mine', take('look'), { 'data-k': 'sf-look' }),
+              button('Take ' + yen(worth), take('money'), { 'data-k': 'sf-money' }),
+            )
+          : due
+            ? button('Fetch the car', take(), { 'data-k': 'sf-car' })
+            : st.floor?.car
+              ? h('p', { class: 'sf-got', text: 'The car is yours and the colour is in House mode.' })
+              : null,
+      );
+    };
   return panel(
     'full sf-room',
     'Skill floor',
@@ -595,7 +647,26 @@ export function floorScreen(kit) {
           ? `${n} of ${MOVES.length} moves learned. Pick any of them, or carry on.`
           : `The loading hall of ${NAME}, with the music up. ${MOVES.length} moves, one at a time, in the club's car. Nothing can be broken and nothing counts outside.`,
       }),
-      h('div', { class: 'sf-moves' }, MOVES.map(card)),
+      prizes(),
+      FAMILIES.map(f => {
+        const has = known(st, f);
+        return h(
+          'section',
+          { class: 'sf-family' + (has === f.has.length ? ' full' : '') },
+          h(
+            'h3',
+            {},
+            f.name + ' ',
+            h('small', { lang: 'ja', text: f.jp }),
+            h('b', { text: has === f.has.length ? `Complete, ${yen(FAMILY)} paid` : `${has} of ${f.has.length}, then ${yen(FAMILY)}` }),
+          ),
+          h(
+            'div',
+            { class: 'sf-moves' },
+            f.has.map(id => card(moveOf(id))),
+          ),
+        );
+      }),
       h('h3', {}, 'Only out on the road ', h('small', { lang: 'ja', text: '外で' })),
       h(
         'ul',
@@ -608,7 +679,7 @@ export function floorScreen(kit) {
     [
       h('p', {
         class: 'cm-note',
-        text: `${n === MOVES.length ? 'You know them all.' : st.floor?.paid ? `${MOVES.length - n} more to learn.` : `Learn all ${MOVES.length} for ¥${PRIZE.toLocaleString('en')}.`} ${TOUCH() ? '' : `${nameOf('recover')} starts a move again.`}`,
+        text: `${n === MOVES.length ? 'You know them all.' : `${MOVES.length - n} to go.`} ${TOUCH() ? '' : `${nameOf('recover')} starts a move again.`}`,
       }),
       F.on
         ? button(

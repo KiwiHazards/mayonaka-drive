@@ -66,6 +66,7 @@ export function tierOf(total) {
 export const NEAR = 1.15, // metres between two cars that make a near miss
   WHISKER = 0.4,
   ASKEW = 20, // degrees of slide in which a car is passed sideways
+  BROAD = 3.3, // metres, as if it were straight: some two of them are left beside a car at that angle
   TWO = 0.6, // seconds between the two cars of a gap
   SWAY = 2.6, // seconds between two cars of a weave
   PASS = 2.5, // metres at which a car passed still belongs to it
@@ -114,7 +115,7 @@ export class Moves {
   /** Another car has gone by. side: 1 right of you, -1 left; gap: metres between the two; head: it came towards you; near: a near miss */
   pass(side, gap, head, near) {
     // a car that stands across the road is wide itself, so there is more room than for a near miss
-    if (gap < PASS && this.tricks.sharp > ASKEW) this.tell('Sideways pass', 350, true);
+    if (gap < BROAD && this.tricks.sharp > ASKEW) this.tell('Sideways pass', 350, true);
     if (near) {
       this.passes++;
       this.at = side;

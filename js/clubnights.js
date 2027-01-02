@@ -1,6 +1,7 @@
 // The house campaign: a building with no sign, six floors, three nights on each. A night is a set played on the road: what you do in the
 // car brings people on to the floor. Win it and the record that was playing is yours; some nights and the stars give colours and light
 // shows too. Pure (Node: tools/club.mjs). On the road: js/gig.js. The screens: js/club-screen.js. The look of each: js/club-look.js.
+import { hasAll } from './warehouse.js';
 
 /** Colours of the whole picture. from: the night that gives it, or stars: how many stars. Neither: there from the start */
 export const TINTS = [
@@ -58,6 +59,14 @@ export const TINTS = [
     from: 'dub2',
   },
   { id: 'dawn', name: 'First light', jp: '曙', line: 'Peach above, blue below.', c: ['#1a2a5a', '#ff9a6a', '#ffe8c0'], from: 'trance2' },
+  {
+    id: 'hands',
+    name: 'Hands up',
+    jp: '手をあげて',
+    line: 'Warehouse light, out on the street.',
+    c: ['#1a0a38', '#f0409a', '#d4ff6a'],
+    floor: true,
+  },
   { id: 'gold', name: 'Gold leaf', jp: '金箔', line: 'Every star in the house.', c: ['#0c0804', '#b8861a', '#fff0b0'], stars: 54 },
 ];
 /** What nitro draws. How strongly is the switch `trip` in js/club.js */
@@ -216,12 +225,14 @@ export const hasSong = (state, title) => {
   const n = nightOfSong(title);
   return !n || starsOf(state, n.id) > 0;
 };
-const got = (state, x) => (x.from ? starsOf(state, x.from) > 0 : x.stars ? stars(state) >= x.stars : true);
+/** floor: for every move of the skill floor (js/warehouse.js) */
+const got = (state, x) => (x.floor ? hasAll(state) : x.from ? starsOf(state, x.from) > 0 : x.stars ? stars(state) >= x.stars : true);
 export const hasTint = (state, id) => TINTS.some(t => t.id === id && got(state, t));
 export const hasShow = (state, id) => SHOWS.some(t => t.id === id && got(state, t));
 /** How to get a colour, a show or a song that is not there yet, in words */
 export const howTo = x => {
   const n = x.from ? nightOf(x.from) : null;
+  if (x.floor) return 'Learn every move on the Skill floor';
   return n ? `Win ${n.name}, ${floorOf(n.floor).level}` : x.stars ? `${x.stars} stars` : '';
 };
 export function cleanNights(d) {

@@ -49,7 +49,8 @@ import * as kintsugi from './kintsugi.js';
 import * as repairs from './mechanic.js';
 import { cleanFuel } from './fuel.js';
 import * as club from './club.js';
-import { cleanFloor } from './warehouse.js';
+import { CLUB, carDue, cleanFloor } from './warehouse.js';
+import { pack } from './livery.js';
 
 export const CAR_STATS = lot.firstStats(); // each car's row is in its own file (js/cars, read by js/carlist.js)
 export const CAR_IDS = Object.keys(CAR_STATS);
@@ -4775,6 +4776,30 @@ export class Career {
   takeIn(id, car, from) {
     if (!car.gauge && from?.gauge) car.gauge = { ...from.gauge };
     this.state.cars[id] = car;
+  }
+  /** The club's car, for every move of the skill floor (js/warehouse.js). Who has that model already chooses, as with a won one: 'look' puts
+   *  the club's paint, fittings and parts on theirs, 'money' is what it is worth */
+  floorCar(choice) {
+    const s = this.state,
+      { car: id, parts, look } = CLUB,
+      c = s.cars[id],
+      design = pack(CLUB.design);
+    if (!carDue(s)) return fail('Learn every move first');
+    if (c && choice !== 'money' && choice !== 'look') return fail('Money or the look');
+    const owned = Object.keys(LOOK_COST).flatMap(k => (look[k] ? [k + look[k]] : []));
+    s.floor.car = 1;
+    if (!c) {
+      this.takeIn(id, { parts: { ...parts }, look: { ...look }, owned, design }, this.car);
+      history.add(s.cars[id], id, 'g', { value: 2 });
+    } else if (choice === 'money') s.cash += carValue(id, parts);
+    else {
+      c.look = { ...look };
+      c.design = design;
+      for (const x of owned) if (!c.owned.includes(x)) c.owned.push(x);
+      const mine = ownedParts(c);
+      for (const p in parts) if (!(mine[p] >= parts[p])) c.parts[p] = parts[p];
+    }
+    return { ok: true, car: id, had: !!c };
   }
   /** A won car of a model already owned: 'money' for what it is worth, or 'look' to wear its paint and fittings */
   take(choice) {

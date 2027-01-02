@@ -151,8 +151,8 @@ drive.askew = () => {
   top = 22;
   const c = next(),
     d = c ? c[0] : 999;
-  want = d < 130 ? c[1].lat + (c[1].lat < -3 ? 3.9 : -3.9) : -2.1;
-  C.force = d < 13 && d > -3 ? { steer: d > 2 ? 1 : -0.4, hand: d > 6 ? 1 : 0, gas: 1 } : null;
+  want = d < 130 ? c[1].lat + (c[1].lat < -3 ? 2.8 : -2.8) : -2.1;
+  C.force = d < 9 && d > -4 ? { steer: b.beta * -57.3 > 32 ? -0.6 : 1, hand: d > 3 ? 1 : 0, gas: 0.6 } : null;
 };
 const show = async n => {
   D.hud?.(1 / 60);

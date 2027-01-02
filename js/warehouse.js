@@ -79,6 +79,15 @@ export function ramps(on) {
 /* id; name and jp; keys: the controls to show, in order (js/lessons.js `word`); how: what to do; tip: what helps when it will not come;
    win: the names of js/chains.js that count; need: how many, or seconds with `secs`; cars: who is out on the floor (CARS);
    flat: done on a straight, so that is where it begins */
+/** The families, in the order they are taught: all of one pays a bonus */
+export const FAMILIES = [
+  { id: 'slides', name: 'Slides', jp: '滑り', has: ['drift', 'switch', 'hold', 'corner', 'wall'] },
+  { id: 'close', name: 'Close calls', jp: 'すれすれ', has: ['near', 'whisker', 'pair', 'weave', 'head'] },
+  { id: 'tail', name: 'Tail work', jp: '尻さばき', has: ['whip', 'fish', 'save', 'askew'] },
+  { id: 'spins', name: 'Spins', jp: '回転', has: ['half', 'spin', 'twice', 'donut', 'jturn'] },
+  { id: 'nerve', name: 'Nerve', jp: '度胸', has: ['slip', 'sling', 'wrong', 'air', 'chain'] },
+];
+const ORDER = FAMILIES.flatMap(f => f.has);
 const move = (id, name, jp, keys, how, tip, win, o = {}) => ({ id, name, jp, keys, how, tip, win: [win].flat(), need: 1, ...o });
 export const MOVES = [
   move(
@@ -317,7 +326,7 @@ export const MOVES = [
     [],
     { need: 4, kinds: true, cars: 'mix' },
   ),
-];
+].sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id));
 export const moveOf = id => MOVES.find(m => m.id === id);
 /** What needs more room than the hall has: told, not taught */
 export const OUTSIDE = [
@@ -367,30 +376,56 @@ export const CARS = {
   mix: [slow(50, -4.9), slow(80, -1.9), slow(109, -4.9), { at: 330, lat: 2.1, v: 11, dir: -1, wake: 340 }],
 };
 
-// ---------------------------------------------------------------- the save: `floor: { done: [ids], paid }`, there once a move is learned
-export const PRIZE = 60000;
+// ---------------------------------------------------------------- what it pays
+export const EACH = 10000, // for a move, the first time
+  FAMILY = 100000, // for the last of a family
+  /** For all of them: the car of the club, just as it stands in the hall, and a colour for House mode (js/clubnights.js) */
+  CLUB = {
+    car: 'kagero',
+    parts: { engine: 2, turbo: 1, tyres: 2, brakes: 2, suspension: 1 },
+    look: { paint: 0, wheels: 2, wing: 1, glow: 1 },
+    design: { two: [2, 14], stripe: [4, 12], num: { n: 88, style: 0, col: 12, view: 0, u: 32, v: 32, size: 2, turn: 0 }, st: [] },
+  };
+
+// the save: `floor: { done: [ids], cash: moves paid for, fam: [families paid for], car: 1 when it has been handed over }`, there once a move is learned
 export function cleanFloor(d) {
   if (!d || typeof d !== 'object' || Array.isArray(d) || !Array.isArray(d.done)) return null;
   const done = MOVES.filter(m => d.done.includes(m.id)).map(m => m.id);
   if (!done.length) return null;
-  return d.paid === 1 ? { done, paid: 1 } : { done };
+  const out = { done },
+    fam = FAMILIES.filter(f => Array.isArray(d.fam) && d.fam.includes(f.id)).map(f => f.id);
+  if (Number.isInteger(d.cash) && d.cash > 0) out.cash = min(d.cash, done.length);
+  if (fam.length) out.fam = fam;
+  if (d.car === 1) out.car = 1;
+  return out;
 }
 export const learned = (state, id) => !!state?.floor?.done.includes(id);
 export const count = state => state?.floor?.done.length || 0;
+export const hasAll = state => count(state) === MOVES.length;
+/** How many of a family are known */
+export const known = (state, f) => f.has.filter(id => learned(state, id)).length;
+/** Is the club's car waiting to be fetched? */
+export const carDue = state => hasAll(state) && !state.floor.car;
 export const nextMove = (state, after) => {
   const from = after ? MOVES.findIndex(m => m.id === after) + 1 : 0,
     left = [...MOVES.slice(from), ...MOVES.slice(0, from)].filter(m => !learned(state, m.id));
   return left[0] || null;
 };
-/** A move is learned. Returns { first, all, cash }: new to you, every one of them now, and what that paid (once) */
+/** Pays what is owed, moves learned before there was money for it too: { moves, families: [], cash } */
+export function collect(state) {
+  const f = state.floor;
+  if (!f) return { moves: 0, families: [], cash: 0 };
+  const moves = f.done.length - (f.cash || 0),
+    families = FAMILIES.filter(x => !f.fam?.includes(x.id) && known(state, x) === x.has.length),
+    cash = moves * EACH + families.length * FAMILY;
+  f.cash = f.done.length;
+  if (families.length) f.fam = [...(f.fam || []), ...families.map(x => x.id)];
+  state.cash += cash;
+  return { moves, families, cash };
+}
+/** A move is learned. Returns { first, all } and what `collect` paid */
 export function learn(state, id) {
   const first = !learned(state, id);
   if (first) state.floor = cleanFloor({ ...state.floor, done: [...(state.floor?.done || []), id] });
-  const all = count(state) === MOVES.length;
-  let cash = 0;
-  if (all && !state.floor.paid) {
-    state.floor.paid = 1;
-    state.cash += cash = PRIZE;
-  }
-  return { first, all, cash };
+  return { first, all: first && hasAll(state), ...collect(state) };
 }

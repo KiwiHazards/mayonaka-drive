@@ -44,13 +44,16 @@ Asked for by the owner: "a whole new strain of cars meant to take much more dama
 - Car mastery has a page for each (js/mastery.js): what they learn from, a gift, two choices, a horn and a last test, each won by the automatic driver. "The whole board" still asks for 22 mastered cars, now any 22 of the 28 on sale, so that nobody loses it.
 - Not judged by a person: how they feel, how they sound, and whether they make chases too easy.
 
-## The skill floor of Warehouse 88 (技の床, 2 January 2027, shipped before the long checks)
-Asked for by the owner: "a tutorial inside a rave warehouse with the different skill moves and how to do them".
-- An indoor oval of 972 m round a stage with a crowd, in the club's own car (nothing of yours is used, damaged or paid). A card names one move at a time, its keys and how; cars come out to practise on; two ramps roll out for the jump. Fifteen moves, the last one a chain of four different ones. After a while without success the card gives a tip.
-- Any move can be picked from the list or skipped. R (or Again on the card) starts it again. All fifteen pay 60,000 yen once. Four moves that need the open road are only described.
+## The skill floor of Warehouse 88 (技の床, 2 January 2027)
+Asked for by the owner: "a tutorial inside a rave warehouse with the different skill moves and how to do them", then "more skills like tail whip 360 spinout", then pay and prizes for them.
+- An indoor oval of 972 m round a stage with a crowd, in the club's own car. A card names one move at a time, its keys and how; cars come out to practise on; two ramps roll out for the jump. Any move can be picked from the list or skipped. R (or Again) starts it again.
+- 24 moves in five families (`FAMILIES` in js/warehouse.js). New: tail whip, fishtail, spinout save, handbrake turn, 360, 720, donut, J-turn, sideways pass (js/tricks.js). They count in the skill chain of free roam too, not in races or battles.
+- Clean hold: 1.5 s instead of 2.5 (the owner: impossible). Everywhere, not only in the hall.
+- Pay: 10,000 yen a move, 100,000 a family, once; moves learned before that was there are paid on the next visit. The 60,000 for all of them is gone. All 24 give the club's Kagero as it stands in the hall (who has a Kagero chooses: its look and parts on theirs, or its worth) and the colour Hands up for House mode, which itself still opens at ten medals.
 - Ways in: pause menu, How to play, the Warehouse 88 page and the locked door of House mode. Open from the first car on.
-- js/warehouse.js, js/skillfloor.js, js/districts/warehouse.js, `tools/page/floor.js`. A scripted driver learned each of the fifteen.
+- Tests: `tools/floor.mjs` (pay), `tools/chains.mjs` (spins in three cars), `tools/page/floor.js` (a scripted driver learns them in the hall).
 - Not judged by a person: how hard each move feels, the music there, frame rate with the crowd.
+
 ## Easier clean driving, chains and challenges (1 January 2027)
 The owner's words: "clean driving is impossible is there any way we can lax what that means possibly thru an upgrade system", then "chains n challenges should be easier to do".
 - One rule (js/clean.js): under 3.5 m/s (about 12 km/h into the wall or car) it is a brush and never counts. It was 0.6 m/s for tonight's list and the fan club, and any contact at all for clean kilometres. A knock takes 1 km off a clean drive instead of all of it. Invitations count touches by the same rule.
