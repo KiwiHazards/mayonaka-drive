@@ -3,6 +3,7 @@
 // and the driving, are exactly as before.
 import { U, V3, clamp } from './kit.js';
 import { TOP } from './garageroad.js';
+import { HALL } from './warehouse.js';
 
 export const ORDER = ['spring', 'summer', 'autumn', 'winter'];
 export const SEASONS = {
@@ -279,7 +280,7 @@ export class Seasons {
     // one kind falls at a time: the old season's thins out until the change is half done, then the new one's begins
     if (now) n *= clamp(2 * this.w[ORDER.indexOf(now)] - 1, 0, 1);
     // under the floors of the parking garage nothing falls
-    if (S.di === 5 && cam.position.y < TOP - 1.5) n = 0;
+    if ((S.di === 5 && cam.position.y < TOP - 1.5) || S.di === HALL) n = 0; // under a roof
     field.geometry.instanceCount = (n * (BY_LEVEL[level] || 1)) | 0;
     field.material.uniforms.uKind.value = kind;
     field.visible = field.geometry.instanceCount > 0;

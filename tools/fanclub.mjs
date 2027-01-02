@@ -184,7 +184,9 @@ for (let i = 0; i < 40; i++) {
   const s = { fans: 6000, cash: 0, fanclub: { req: { k: 'clean', c: 1, t: 3 } } };
   C.note(s, 'drive', { km: 2 });
   C.touched(s);
-  ok(!s.fanclub.req.n && C.note(s, 'drive', { km: 2 }) === null && C.note(s, 'drive', { km: 3 }), 'a touch starts it again');
+  ok(s.fanclub.req.n === 1, 'a knock takes one km');
+  C.touched(s);
+  ok(!('n' in s.fanclub.req) && C.note(s, 'drive', { km: 2 }) === null && C.note(s, 'drive', { km: 1 }), 'down to nothing, and it goes on');
 }
 
 // ---------------------------------------------------------------- sponsors

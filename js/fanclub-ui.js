@@ -407,7 +407,7 @@ export function createFanclub(E, camp) {
     listKey = '',
     built = {},
     visits = {}, // by place: what the car is doing there
-    dirty = false,
+    knocks = 0, // in this event
     battle = null,
     line = null,
     shown = null, // the card or line up now: {left}
@@ -602,7 +602,7 @@ export function createFanclub(E, camp) {
     },
     step(dt) {
       const mode = camp.mode;
-      if (mode === 'grid') dirty = false;
+      if (mode === 'grid') knocks = 0;
       if (mode !== 'roam') {
         hide();
         shown = null;
@@ -684,15 +684,15 @@ export function createFanclub(E, camp) {
     banked(points) {
       if (camp.mode === 'roam') note('chain', { points });
     },
-    /** A wall or a car, v: how hard */
-    touch(v) {
-      if (v < 0.6) return;
-      dirty = true;
-      if (camp.mode === 'roam') F.touched(state());
+    /** A wall or a car, v: how hard. knock: harder than a brush (js/clean.js) */
+    touch(v, knock) {
+      if (!knock) return;
+      knocks++;
+      if (camp.mode === 'roam') F.touched(state(), camp.perk('slip'));
     },
     /** An event is over. out: what finishing it paid */
     finished(ev, out) {
-      const a = { ev: ev.id, medal: out?.medal, clean: !dirty, car: state().current };
+      const a = { ev: ev.id, medal: out?.medal, clean: knocks <= camp.career.perk('spare'), car: state().current };
       note('finish', a);
       const got = F.worked(state(), a);
       if (got && got !== true) {
@@ -707,7 +707,7 @@ export function createFanclub(E, camp) {
         met = r.value(f?.met?.length || 0),
         q = f?.req,
         n = r.value(q?.n ?? NaN),
-        d = r.value(dirty ? 1 : 0);
+        d = r.value(knocks);
       if (!r.back) return;
       if (f?.met && f.met.length > met) {
         f.met.length = met;
@@ -717,7 +717,7 @@ export function createFanclub(E, camp) {
         if (n === n) q.n = n;
         else delete q.n;
       }
-      dirty = !!d;
+      knocks = d;
       visits = {};
     },
     /** For tests: tonight's groups and what has been built of them */

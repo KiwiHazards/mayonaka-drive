@@ -2,6 +2,7 @@
 import { nameOf } from './keys.js';
 import { THREE, Path, clamp, lerp } from './kit.js';
 import { TUN } from './road.js';
+import { Knocks } from './clean.js';
 import { Onramps } from './onramps.js';
 import { ROAD, RING, DOWN, SWAP, WALL, town, pick, exits, crossAt, reproject, route, streets, armOpen, courseOpen, remote } from './net.js';
 import { GrandRun, grandPar } from './grandloop.js';
@@ -46,6 +47,7 @@ import { ZONES } from './zones.js';
 import { createJumpin } from './jumpin-ui.js';
 import { createTestDrive } from './testdrive.js';
 import { createSchool } from './school-ui.js';
+import { HALL } from './warehouse.js';
 import { createDawnNote } from './dawn-ui.js';
 import { createNightly } from './nightly-ui.js';
 import { Moves, NEAR, bitOf, kindsOf, multOf } from './chains.js';
@@ -140,6 +142,8 @@ const { GARAGE } = tower,
   HALF = 7.6, // past this inside a crossing the car belongs to the other road
   LANE = [-5.4, -2.1, 2.1, 5.4],
   KERB = -5.4,
+  WAIT = 4, // seconds a skill chain waits for the next move on the open road
+  PLAIN = 3, // and in an event
   TOUCH = globalThis.matchMedia?.('(hover: none)').matches;
 const TINT = {
     race: '#ff5a6e',
@@ -244,6 +248,7 @@ export class Campaign {
     globalThis.addEventListener?.('pagehide', () => this.written() && this.E.flush?.());
     this.dawnNote = createDawnNote(this); // dawn times are open (dawn-ui.js)
     this.nightly = createNightly(E, this); // tonight's list
+    this.knocks = new Knocks(); // what is more than a brush (js/clean.js)
     this.moves = new Moves((name, pts, once) => this.wide && this.feat(name, pts, once)); // what makes a chain varied (js/chains.js)
     this.chained = null; // how the last chain ended: {id, how: 'bank' or 'lost', total, cash}, for js/chain-ui.js
     this.dares = createDares(E, this); // short challenges in free roam
@@ -368,6 +373,7 @@ export class Campaign {
     const S = this.E.S;
     if (S.di === PASS) return passHalf(this.body.s, sgn(this.body.lat));
     if (this.ramps.on) return ROAD[S.road].half(this.body.s, sgn(this.body.lat));
+    if (S.di === HALL) return WALL;
     if (farOf(S.di)) return this.far.half(this.body.s, sgn(this.body.lat));
     if (S.di === GARAGE) return tower.half(this.body.s, sgn(this.body.lat));
     // the elevated roads are wider than their tunnels: they narrow over the length of the mouth, so nobody is moved over in one go
@@ -1123,6 +1129,7 @@ export class Campaign {
     this.feats(dt);
     this.zones.step(dt);
     this.groove.step(dt);
+    this.knocks.step(dt);
     this.nightly.step(dt);
     this.fanclub.step(dt);
     this.dares.step(dt);
@@ -1299,7 +1306,7 @@ export class Campaign {
       q = this.crest;
     if (q.air) q.fly(b, dt, inp, env.half);
     else b.step(dt, inp, env);
-    if (this.E.S.di === DOWN) q.landed ||= q.step(b, this.path, dt);
+    if (this.E.S.di === DOWN || this.E.S.di === HALL) q.landed ||= q.step(b, this.path, dt);
     else if (q.h || q.vy) q.rest();
   }
   /** What is seen and felt of it */
@@ -1517,14 +1524,15 @@ export class Campaign {
     const { rig, fx, P, S } = this.E,
       b = this.body;
     this.scr = this.scr || 0;
-    this.nights.touch();
-    this.nightly.touch(v);
-    this.fanclub.touch(v);
-    this.dares.touch(v);
-    this.rise.touch(v);
+    const knock = this.knocks.hit(v, this.perk('brush')); // or only a brush: js/clean.js
+    this.nights.touch(knock);
+    this.nightly.touch(v, knock);
+    this.fanclub.touch(v, knock);
+    this.dares.touch(v, knock);
+    this.rise.touch(v, knock);
     this.gig.touch(v);
     this.flow.touch(v);
-    this.moves.touched();
+    if (knock) this.moves.touched();
     this.taxi.touch(v);
     this.rewind.crashed(v);
     if (v > 1.2) this.slideboost.lose();
@@ -1552,7 +1560,7 @@ export class Campaign {
       fx.sparks(at, new THREE.Vector3(Math.sin(a) * u * 0.55, 1.5, -Math.cos(a) * u * 0.55), Math.min(14, (2 + v * 3) | 0));
     }
     if (v > 4) fx.dust(at, clamp(v / 14, 0.2, 1));
-    if (v > 2.6 && !this.forgiven()) this.dropSkill();
+    if ((this.mode === 'roam' ? knock : v > 2.6) && !this.safe() && !this.forgiven()) this.dropSkill();
     if (this.ev?.type === 'tofu') this.jolt(v);
   }
   /** What damage does to your own car: 'full', 'show' (only recorded and drawn) or 'off'. js/rules.js, the player's choice */
@@ -2293,13 +2301,25 @@ export class Campaign {
       if (k.names.length > 4) k.names.shift();
     }
   }
-  /** The first hard knock of a chain does not end it, with the skill for that (js/perks.js `forgive`) */
-  forgiven() {
+  /** Waiting longer than the PLAIN seconds of an event is a gift, no risk: a knock in that time pays the chain out */
+  safe() {
     const k = this.skill;
-    if (!k || k.spared || !this.perk('forgive')) return false;
-    k.spared = 1;
+    if (!k || this.mode !== 'roam' || (1 - k.left) * this.waits < PLAIN) return false;
+    this.dropSkill(true);
+    return true;
+  }
+  /** Seconds a skill chain waits for the next move */
+  get waits() {
+    return (this.mode === 'roam' ? WAIT : PLAIN) * (1 + this.perk('chain'));
+  }
+  /** The first knocks of a chain do not end it, with the skills for that (js/perks.js `forgive`) */
+  forgiven() {
+    const k = this.skill,
+      left = this.perk('forgive') - (k?.spared || 0);
+    if (!k || left <= 0) return false;
+    k.spared = (k.spared || 0) + 1;
     this.E.P.sfx?.('chime', 0.6);
-    this.E.pop('Chain saved, once', 'good');
+    this.E.pop(left > 1 ? `Chain saved, ${left - 1} more in hand` : 'Chain saved, once', 'good');
     return true;
   }
   dropSkill(bank) {
@@ -2373,7 +2393,7 @@ export class Campaign {
       this.moves.step(dt, q);
     }
     const k = this.skill;
-    if (k && (k.left -= dt / (3 * (1 + this.perk('chain')))) <= 0) this.dropSkill(true);
+    if (k && (k.left -= dt / this.waits) <= 0) this.dropSkill(true);
     if (this.ev && !this.ev.road && this.mode === 'run') {
       if (Math.cos(b.psi) < -0.2 && v > 4) this.wrong += dt;
       else this.wrong = 0;

@@ -55,6 +55,7 @@ import { GUARDS, TOUGH_IDS, GEAR_IDS, owned as guardOwned, fitted as guardOn, fa
 import { zoneRecords } from './zones-world.js';
 import { schoolPause, schoolRecords, schoolResult, schoolScreen } from './school-ui.js';
 import { isPrize, paintsOf } from './school.js';
+import { floorLine, floorScreen } from './skillfloor.js';
 import { PAINT as WANTED_PAINT, hasPaint as wantedPaint } from './wanted.js';
 import { PAINTS as LUCK_PAINTS, paintsOf as luckPaints, tickets, freeDue } from './luck.js';
 import { luckScreen } from './luck-ui.js';
@@ -494,6 +495,11 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     if (n) b.querySelector('span').append(h('b', { class: 'nl-count', text: '  ×' + n }));
     return b;
   };
+  const floorItem = item => {
+    const b = item('Skill floor', '技の床', 'race', () => go('skillfloor'), 'skillfloor');
+    b.querySelector('span').append(h('b', { class: 'nl-count', text: '  ' + floorLine(career.state) }));
+    return b;
+  };
   const clubItem = item => {
     const b = item('House mode', 'ハウス', 'note', () => go('club'), 'club');
     b.querySelector('span').append(
@@ -718,6 +724,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
               ? item('Rumours', '噂', 'star', () => go('rumours'), 'rumours')
               : null,
             act('club') ? clubItem(item) : null,
+            on || slip || act('battling') || !act('school') ? null : floorItem(item),
             on || slip || act('battling') ? null : item('Fan club', 'ファンクラブ', 'star', () => go('fans'), 'fans'),
             item('Radio', 'ラジオ', 'note', () => act('radio'), 'radio'),
             item('Settings', '設定', 'star', () => go('settings'), 'settings'),
@@ -779,7 +786,8 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     },
     school: () => schoolScreen(schoolKit()),
     schoolresult: r => schoolResult(r, schoolKit()),
-    schoolpause: () => schoolPause(schoolKit()),
+    schoolpause: () => (act('school').floor.on ? floorScreen : schoolPause)(schoolKit()),
+    skillfloor: () => floorScreen(schoolKit()),
     jumped: () =>
       panel(
         'side',
@@ -818,6 +826,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
         gig: act('gig'),
         night: id => act('clubNight', id), // starts it and closes the menu; says why not, or ''
         state: career.state,
+        floor: () => go('skillfloor'),
       }),
     clubresult: () =>
       clubResult({
@@ -2060,7 +2069,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
   };
 
   // what school-ui.js needs to draw its screens
-  const schoolKit = () => ({ h, panel, button, row, medalIcon, career, clock, yen, num, sel, act, close, sound, render, open });
+  const schoolKit = () => ({ h, panel, button, row, medalIcon, career, clock, yen, num, sel, act, close, sound, say, pop, render, open });
 
   // what messages-ui.js needs to draw its parts of these menus
   const mailKit = () => ({ career, h, button, panel, icon, sound, go, back, close, act, render, save: () => act('saveNow') });
@@ -2951,6 +2960,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
       damage: 'damage',
       uilook: 'uilook',
       club: 'club',
+      skillfloor: 'skillfloor',
       styles: 'styles',
       event: 'start',
       meetlook: 'look',

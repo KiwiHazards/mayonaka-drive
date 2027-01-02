@@ -193,8 +193,8 @@ export const create = (E, camp, rise) => {
         E.fx.sparks(camp.path.pos(b.s - z * c + 0.3 * s, b.lat - z * s, 0.3), null, 3);
       }
     },
-    touch() {
-      run.clean = 0;
+    touch(v, knock) {
+      if (knock) run.clean = 0;
     },
     feat(name, pts, once) {
       if (name === 'Drift') run.slid += pts;

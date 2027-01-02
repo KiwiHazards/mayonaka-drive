@@ -112,7 +112,7 @@ if (part === 'a') {
   });
   free();
   quietRoad();
-  // three kilometres without a touch; a wall part of the way starts it again
+  // three kilometres without a touch; a brush is nothing, a wall part of the way takes a kilometre
   let q = set({ k: 'clean', t: 3 });
   C.put(0, 300, -2.1, 25);
   drive(34);
@@ -120,8 +120,11 @@ if (part === 'a') {
   ok(q.n > 0.4, 'clean distance adds up: ' + q.n);
   ok(/^Clean \d\.\d of 3 km$/.test(line()), 'the line while driving: ' + line());
   await snap('line');
+  const had = q.n;
   C.crash(3, 1, 'wall');
-  ok(q.n === 0, 'a touch starts the clean drive again: ' + q.n);
+  ok(q.n === had, 'a brush takes nothing: ' + q.n);
+  C.crash(5, 1, 'wall');
+  ok(Math.abs(q.n - Math.max(0, had - 1)) < 0.002, `a knock takes a kilometre: ${had} to ${q.n}`);
   await once(q, () => step(110));
   step(6);
   ok(!line(), 'the line goes away');
@@ -202,8 +205,8 @@ if (part === 'c') {
   await once(set({ k: 'model', ev: 'hello', car: 'tsubame', t: 1 }), finish('hello'));
   await once(set({ k: 'tofu', ev: 'tofu1', t: 80 }), finish('tofu1', { spill: 0.05 }));
   let q = set({ k: 'run', ev: 'city1', t: 1 });
-  finish('city1', { during: () => C.crash(3, 1, 'wall') })();
-  ok(!q.done, 'a run with a touch does not count');
+  finish('city1', { during: () => C.crash(5, 1, 'wall') })();
+  ok(!q.done, 'a run with a knock does not count');
   await once(q, finish('city1'));
   q = set({ k: 'tofu', ev: 'tofu1', t: 90 });
   finish('tofu1', { spill: 0.3 })();

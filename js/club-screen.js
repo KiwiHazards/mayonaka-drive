@@ -7,6 +7,7 @@ import * as R from './clubrooms.js';
 import { nameOf } from './keys.js';
 import Music from './music.js';
 import { jacket } from './sleeves.js';
+import { NAME as HALL_NAME } from './warehouse.js';
 
 const { FLOORS, NIGHTS, TINTS, SHOWS, LIKES, MAX_STARS } = N,
   TRIP = [
@@ -67,7 +68,7 @@ const dots = (h, c) =>
 
 /** act.tune(id, title): put on a house station (with one of its records); true: the last one, false: back to the one before */
 export function clubScreen(o) {
-  const { h, panel, button, sound, say, pop, render, focusNext, club, tune, listening, state, gig, night } = o,
+  const { h, panel, button, sound, say, pop, render, focusNext, club, tune, listening, state, gig, night, floor } = o,
     now = club.now,
     jp = (text, cls) => h('small', { lang: 'ja', class: cls, text }),
     key = nameOf('tint');
@@ -182,6 +183,7 @@ export function clubScreen(o) {
           h('span', { text: open ? f.says : `The lift does not stop here yet. Win ${below.nights[2].name}, ${below.level}.` }),
         ),
         h('p', { class: 'cb-like' }, h('b', { text: 'Likes: ' + like.name.toLowerCase() }), h('span', { text: like.tip })),
+        f.name === HALL_NAME ? lesson({ button, sound, floor }) : null,
       ),
       h('div', { class: 'cb-flyers' }, NIGHTS.filter(n => n.floor === f.id).map(flyer)),
     );
@@ -540,7 +542,11 @@ function work() {
 }
 
 /** Before the tenth medal: the door, a bulb over it for each medal */
-function lockedScreen({ h, panel, button, club }) {
+/** To the skill floor of Warehouse 88, which is open to everybody */
+const lesson = ({ button, sound, floor }, cls) =>
+  floor && button('Skill moves', () => (sound('ok'), floor()), { class: 'cb-teach ' + (cls || ''), 'data-k': 'cb-teach' });
+
+function lockedScreen({ h, panel, button, club, sound, floor }) {
   const n = Math.min(club.medals, NEED),
     left = `${NEED - n} more ${NEED - n === 1 ? 'medal' : 'medals'} to go`;
   return panel(
@@ -596,6 +602,7 @@ function lockedScreen({ h, panel, button, club }) {
     ],
     [
       h('p', { class: 'cb-told', text: left }),
+      lesson({ button, sound, floor }),
       button('Switch it on', () => {}, { class: 'cm-primary', 'data-k': 'cb-on', 'data-first': true, 'aria-disabled': 'true', why: left }),
     ],
     { money: false },

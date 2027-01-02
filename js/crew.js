@@ -218,7 +218,7 @@ export const KM = [0, 8, 24], // driven with them before each step of their stor
 /** What a first step counts, as words. n: how much of it */
 export const KINDS = {
   tip: { unit: 'tips', done: n => `${n} of their tips in time` },
-  clean: { unit: 'km', done: n => `${n} km without touching anything` },
+  clean: { unit: 'km', done: n => `${n} km clean, a light brush is fine` },
   roll: { unit: 'km', done: n => `${n} km without standing still` },
   km: { unit: 'km', done: n => `${n} km together` },
   there: { unit: 'km', done: (n, a) => `${n} km on ${a.di === 4 ? 'Tsukimi Pass' : 'Mt Kurokami'}` },

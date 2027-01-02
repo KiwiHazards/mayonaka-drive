@@ -26,6 +26,9 @@
   ask `isUsed` when the first import comes.
 - While `camp.tdrive.on`, `Campaign.update` does nothing but `tdrive.step`, as in a jump. Anything that should go on meanwhile needs a line there.
 - While `camp.school.on`, `Campaign.update` does nothing but `school.step`, with `mode` still `'roam'`. As with a jump: something new that counts for the player's car must not run there.
+- The skill floor (js/skillfloor.js) is a second room of the driving school: `camp.school.on` is true in there as well, and `step`, `again`, `dress`, `crash`, `abort` and `leave` hand over to it. Ask `camp.school.floor.on` for the floor alone.
+- `ROAD.warehouse` is there by its name but in no list (not enumerable), and `di` 88 is not in PLACES: code that goes through roads or places never meets it, code that looks up `PLACES[S.di]` or `E.defs[S.di]` must bear nothing there. The oval has a seam at s 0: compare places with `ahead()` of js/warehouse.js, never by subtraction.
+- A car out of `E.traffic` that is used outside `Campaign.traffic` has no `mass` until somebody gives it one: without it the first knock makes every number NaN.
 - `camp.put` ends a test at once, unless js/school-ui.js itself is moving the car (`moving`). `camp.fit()` does nothing during a test: `fit(true)` gives the player's own car back.
 - `tools/page/fast.js` stops at `document.querySelector('#title').style`: there is no such element any more. A copy with
   that line guarded was used (not committed).
@@ -58,3 +61,4 @@
 - Flow state's driver (js/flow.js) must never brake in a fast bend: the car turns round (30 m/s2 sideways with the wheel straight). While he waits for a straight to hand over on (`ease`) he only lifts off.
 - `page/flow.js` needs somebody at the wheel between two flows (`HANDS=1`), or it counts crashes of an empty car as his. `LOG=3` prints the three seconds before each knock: look at `hands` (wanted/real steering) and the phase before blaming his plan.
 - `PART` (js/flow.js) is used by the ring's traffic in js/campaign.js and by the driver's forecast of it: change it in one place only.
+- js/lessons.js is loaded by js/campaign.js (through js/skillfloor.js), so Node tests load it: nothing of the browser (`matchMedia`, `document`) may be touched when the file is read, only later.
