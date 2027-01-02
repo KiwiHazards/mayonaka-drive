@@ -6,7 +6,7 @@ const mk = (tag, o = {}, ...kids) => {
   return e;
 };
 const KEY = 'mayonaka.lessons',
-  touch = matchMedia('(hover: none)').matches;
+  touch = !!globalThis.matchMedia?.('(hover: none)').matches; // the Node tests have none
 const pad = () => {
   try {
     return [...(navigator.getGamepads?.() || [])].some(p => p?.connected && p.mapping === 'standard');

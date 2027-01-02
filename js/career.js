@@ -3565,7 +3565,7 @@ EVENTS.push(
       '台風を背に',
       'One lap while the gates are still open. In the middle of it the sky clears. Do not trust it.',
       [],
-      0.15,
+      0.3,
       3200000,
       2600,
     ),
