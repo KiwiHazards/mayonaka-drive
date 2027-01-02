@@ -67,6 +67,14 @@ export const U = {
   uRaveCol: { value: [V3(0, 0, 0), V3(0, 0, 0), V3(0, 0, 0)] },
   uRaveSheen: { value: new THREE.Vector4(0, 0, 0, 0) },
   uFire: { value: V3(0, 0, -1) }, // where the summer fireworks are, seen from here
+  // a typhoon (js/typhoon-look.js): all nothing without one. The sky: how much of it there is, the eye, how far the clouds have run,
+  // whether it may flash. Where the clouds go. A forked bolt and a transformer going off: way (x, z), brightness, shape. Signs that
+  // stutter: round x, z, reach, how much
+  uGale: { value: new THREE.Vector4(0, 0, 0, 0) },
+  uCloud: { value: new THREE.Vector2(1, 0) },
+  uFork: { value: new THREE.Vector4(0, 1, 0, 0) },
+  uZap: { value: new THREE.Vector4(0, 1, 0, 0) },
+  uFlick: { value: new THREE.Vector4(0, 0, 0, 0) },
 };
 
 /** What a season lays on a road or pavement (road.js, districts/junction.js; after GLSL, with its band()).
@@ -192,6 +200,7 @@ const TOWN_GLOW = /* glsl */ `
 
 const FRAG = /* glsl */ `
 precision highp float; varying vec3 vP,vN,vC,vO; varying vec2 vUv; varying vec4 vF; uniform sampler2D uMap; uniform vec3 uPaint; uniform float uEnv, uNoHead, uAlpha, uGlow[4];
+uniform vec4 uFlick;
 #ifdef CUBE
 uniform samplerCube uCube;
 #endif
@@ -254,6 +263,8 @@ ${TOWN_GLOW}
       float c=smoothstep(.55,.85,N.y)*smoothstep(.2,.3,vnoise(vP.xz*1.4+vP.y)*.55+vnoise(vP.xz*6.)*.45)*(1.-uTun)*uSeason.x;
       alb=mix(alb,vec3(.6,.67,.86)*(.9+.2*vnoise(vP.xz*11.)),c); em=mix(em,vec3(.016,.024,.058),c); gloss*=1.-c; } }
 #endif
+  if(uFlick.w>0.&&(mode==1.||mode==3.||mode==5.)){ vec2 d=vP.xz-uFlick.xy; float h=h21(floor(vP.xz/5.)+floor(vP.y/4.)*13.); // a typhoon: the power wavers
+    if(h>.55&&dot(d,d)<uFlick.z*uFlick.z) em*=1.-uFlick.w*.92*step(.5,h11(floor(uTime*13.)+h*71.)); }
   if(uLate>0.&&(mode==1.||mode==3.||mode==5.)){ float out_=1.-smoothstep(uLate*.55-.006,uLate*.55,fract(seed*61.7+.77)); em*=1.-.96*out_; alb*=1.-.45*out_; } // 4 a.m.: some signs are off
   if(uDay>0.&&(mode<6.||mode==8.)) em*=1.-.85*dayOut(vP);
 #ifndef OWN
