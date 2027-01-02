@@ -191,7 +191,7 @@ const BODY = {
   CAR = {
     pos: ['s', 'lat', 'v'],
     ang: ['yaw'],
-    num: 'lane own vl dir brake mass stun spin side mad jam struck body wid off len'.split(' '),
+    num: 'lane hold own vl dir brake mass stun spin side mad jam struck body wid off len'.split(' '),
     bool: ['parked'],
   },
   CITY = {

@@ -7,6 +7,7 @@ import { hull, box } from './crash.js';
 import { ROAD } from './net.js';
 import { farOf, homeRoad } from './places.js';
 import { LANE, FIRST } from './farroad.js';
+import { crowd, release, roomy, share } from './gigtraffic.js';
 
 const sgn = x => (x < 0 ? -1 : 1),
   END = 150; // metres before a shut end where the last drivers pull over
@@ -18,20 +19,36 @@ export function farTraffic(camp, dt) {
     away = camp.ramps.ghost() || (camp.far?.spur && camp.far.ghost(camp.body)), // the player is on a slip road beside it: the others see him far to the side
     b = away || camp.body,
     face = Math.cos(b.psi) < 0 ? -1 : 1,
-    dens = camp.mode === 'show' || far.quiet ? 0 : camp.ev ? (camp.ev.traffic ?? 0.5) : camp.nights.dens * 0.85 * (far.thin ?? 1),
+    dens =
+      camp.mode === 'show' || far.quiet
+        ? 0
+        : camp.ev
+          ? (camp.ev.traffic ?? 0.5)
+          : (share(camp) ?? camp.nights.dens) * 0.85 * (far.thin ?? 1),
     max = Math.round(traffic.length * (camp.house?.busy(dens) ?? dens)),
     lo = (far.from ?? 0) + 6,
     till = far.till ?? far.stop?.() ?? null, // a wall at the far end, or blocks there in an event
     hi = (till ?? R.len + 4) - 6;
   let n = 0;
   far.tick?.(camp, dt, traffic); // what moves by itself on this road (the level crossing in the Tama valley)
-  for (const t of traffic) if (t.on) n++;
   const index = t => clamp(Math.round((Math.abs(t.lane) - FIRST) / LANE), 0, far.lanes(t.s) - 1),
     big = t => t.len > 6, // lorries and buses keep to the kerb lane
     gate = s => far.blocks.some(k => k[1] - k[0] < 60 && s > k[0] - 90 && s < k[1] + 40); // between a toll gate's islands nobody changes lanes
+  // a house night has its own patterns where the road is wide enough (js/gigtraffic.js)
+  const night = share(camp) != null && !far.quiet && roomy(far, b.s + face * 200);
+  if (night) {
+    const clear = (s, lat) =>
+      roomy(far, s) &&
+      !gate(s) &&
+      (till == null || s < hi - END - 60) &&
+      (far.from == null || s > lo + END + 60) &&
+      !traffic.some(o => o.on && (Math.abs(o.lat - lat) < 1.8 || Math.abs(o.lane - lat) < 1.8) && Math.abs(o.s - s) < 34);
+    crowd(camp, dt, { b, face, road: R.id, lo, hi, pace: 20 * (far.calm ?? 1), clear });
+  }
+  for (const t of traffic) if (t.on) n++;
   for (const t of traffic) {
     if (!t.on) {
-      if (t.taken || camp.mode === 'grid' || n >= max || Math.random() > dt * 2.6) continue;
+      if (night || t.taken || camp.mode === 'grid' || n >= max || Math.random() > dt * 2.6) continue;
       camp.mix.wear(t, R.id);
       const dir = Math.random() < 0.5 ? 1 : -1,
         own = ((t.ty.kmh[0] + Math.random() * (t.ty.kmh[1] - t.ty.kmh[0])) / 3.6) * 1.35 * (far.calm ?? 1),
@@ -113,7 +130,8 @@ export function farTraffic(camp, dt) {
     if (line != null) want = Math.min(want, Math.sqrt(7 * line));
     const soon = far.lanes(t.s + dir * 260); // fewer lanes ahead: out of the one that ends as soon as there is room
     const keeps = camp.flow?.on && (t.s - b.s) * face > -20 && (t.s - b.s) * face < 320 && li < soon; // ahead of somebody in flow state they hold their lane
-    if (!(t.stun > 0) && !stop && !gate(t.s) && !keeps) {
+    if (t.hold != null && (stop || gate(t.s) || !roomy(far, t.s))) release(t); // no room for its pattern any more
+    if (t.hold == null && !(t.stun > 0) && !stop && !gate(t.s) && !keeps) {
       if (li > soon - 1) {
         if (free(-dir * far.laneAt(li - 1), 16, 24 + Math.abs(t.v) * 0.6)) li--;
         else {
@@ -125,7 +143,7 @@ export function farTraffic(camp, dt) {
       else if (held && li > 0 && free(-dir * far.laneAt(li - 1), 18, 30 + Math.abs(t.v))) li--;
       else if (!held && li < soon - 1 && free(-dir * far.laneAt(li + 1), 30, 90 + Math.abs(t.v) * 2)) li++;
     }
-    t.lane = -dir * far.laneAt(Math.min(li, lanes - 1));
+    t.lane = t.hold ?? -dir * far.laneAt(Math.min(li, lanes - 1));
     if (stop) {
       // over to the kerb where there is room beside, or wait in lane
       const kerb = -dir * (far.half(t.s) - 1.6);

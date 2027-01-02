@@ -6,6 +6,7 @@ import { accel } from './drive.js';
 import { path, half, lane, grade, PLACE } from './passroad.js';
 import { farOf } from './places.js';
 import { GUTTERS, at, seat } from './gutter.js';
+import { share } from './gigtraffic.js';
 
 const SLOW = { 'City bus': 0.55, 'Kei van': 1, Taxi: 1, Saloon: 1 }, // who drives here this late, and how lively
   sgn = x => (x < 0 ? -1 : 1),
@@ -26,7 +27,7 @@ const apart = (s, q) => {
 };
 function spawn(t, camp, traffic, face) {
   const b = camp.body,
-    dir = !camp.ev && Math.random() < 0.5 ? face : -face, // against the clock you only meet cars: nobody to be stuck behind
+    dir = !camp.ev && share(camp) == null && Math.random() < 0.5 ? face : -face, // against the clock, or on a house night, you only meet cars: nobody to be stuck behind
     own = ((t.ty.kmh[0] + Math.random() * (t.ty.kmh[1] - t.ty.kmh[0])) / 3.6) * 0.95,
     slow = dir !== face || own < b.speed + 1,
     s = b.s + face * (slow ? 170 + Math.random() * 230 : -90 - Math.random() * 60);
@@ -60,7 +61,7 @@ export function passTraffic(camp, dt) {
   const { traffic, P } = camp.E,
     b = camp.body,
     face = Math.cos(b.psi) < 0 ? -1 : 1,
-    dens = camp.mode === 'show' ? 0 : camp.ev ? (camp.ev.traffic ?? 0.2) : 0.25,
+    dens = camp.mode === 'show' ? 0 : camp.ev ? (camp.ev.traffic ?? 0.2) : 0.25 * ((share(camp) ?? 0.8) / 0.8),
     max = Math.round(traffic.length * (camp.house?.busy(dens) ?? dens));
   let n = traffic.filter(t => t.on).length;
   for (const t of traffic) {

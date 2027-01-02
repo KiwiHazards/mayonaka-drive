@@ -38,6 +38,7 @@ import { createBays } from './bays-world.js';
 import { createFuel } from './fuel-world.js';
 import { Club } from './club-ui.js';
 import { createGig } from './gig.js';
+import { crowd, release } from './gigtraffic.js';
 import { createFlow } from './flow-ui.js';
 import { HALF as FLOWING } from './flow.js';
 import { KEEPER } from './legend.js';
@@ -320,10 +321,13 @@ export class Campaign {
   }
   /** May something start in free roam now? The one place to ask: anything that keeps the player busy gets its line here. */
   get idle() {
+    return this.police.state === 'calm' && this.roaming;
+  }
+  /** The same with the police after you or not: dares go on through a chase (js/dares-ui.js) */
+  get roaming() {
     return (
       this.mode === 'roam' &&
       !this.battle.on &&
-      this.police.state === 'calm' &&
       !this.gig?.on &&
       !this.flow?.on &&
       !this.E.busy() &&
@@ -1473,6 +1477,10 @@ export class Campaign {
         t.s += ds;
         if (wasDown || down) t.road = to;
         if (from === 'pass') t.lane = t.dir > 0 ? LANE[1] : LANE[2];
+        if (down && t.hold != null) {
+          t.lane = Math.sign(t.lane) * (Math.abs(t.lane) > 3.75 ? 5.4 : 2.1);
+          release(t); // no patterns on a street
+        }
         if (t.s < 2 || t.s > len - 2) this.drop(t);
       }
     this.arrive();
@@ -1798,6 +1806,7 @@ export class Campaign {
   // ---------- traffic ----------
   drop(t) {
     t.on = t.parked = false;
+    t.hold = null; // the line it kept on a house night (js/gigtraffic.js)
     t.o.group.visible = false;
     this.mix?.bare(t);
   }
@@ -1819,30 +1828,29 @@ export class Campaign {
       max = Math.round(traffic.length * this.house.busy(dens)),
       L = this.paths[S.di].len,
       on = traffic.filter(t => t.on).length,
-      flow = !!this.flow?.on; // the traffic parts for it, and nobody new turns up close ahead
+      flow = !!this.flow?.on, // the traffic parts for it, and nobody new turns up close ahead
+      taken = (s, lane, dir) =>
+        traffic.some(o => o.on && Math.abs(o.lat - lane) < 1.6 && Math.abs(o.s - s) < 26) ||
+        (dir === face && this.ev?.apart && traffic.some(o => o.on && o.dir === dir && Math.abs(o.s - s) < this.ev.apart)) || // never a wall of cars
+        this.rivals.some(r => Math.abs(this.local(r.g) - s) < 26 && Math.abs(r.lat - lane) < 2) ||
+        this.ramps.kerb().some(o => Math.abs(o.lat - lane) < 1.6 && Math.abs(o.s - s) < 26) || // a slip road's car in the kerb lane
+        this.hideouts?.lying.some(k => Math.abs(k.T.s - s) < 75) || // where something has come down
+        this.police.tactics.keeps(lane) || // down which the heavy unit is coming
+        (this.hot && !this.hot.clear(s)), // a road block
+      night = this.gig?.on && this.mode === 'roam'; // a house night has fewer cars, in patterns (js/gigtraffic.js)
+    if (night)
+      crowd(this, dt, { b, face, road: this.road, lo: 6, hi: L - 6, pace: 16, tow: true, clear: (s, lat, dir) => !taken(s, lat, dir) });
     let n = on;
     for (const t of traffic) {
       if (!t.on) {
-        if (t.taken || n >= max || Math.random() > dt * 3.2) continue;
+        if (night || t.taken || n >= max || Math.random() > dt * 3.2) continue;
         this.mix.wear(t, this.road);
         const lane = this.mix.lane(t, LANE[(Math.random() * 4) | 0]),
           dir = lane < 0 ? 1 : -1,
           own = ((t.ty.kmh[0] + Math.random() * (t.ty.kmh[1] - t.ty.kmh[0])) / 3.6) * 1.12,
           slow = (dir === face && own < b.speed + 1) || dir !== face,
           s = b.s + face * (slow ? (flow ? 290 : 170) + Math.random() * (flow ? 135 : 230) : -60 - Math.random() * 50);
-        if (
-          this.mode === 'grid' ||
-          s < 6 ||
-          s > L - 6 ||
-          traffic.some(o => o.on && Math.abs(o.lat - lane) < 1.6 && Math.abs(o.s - s) < 26) ||
-          (dir === face && this.ev?.apart && traffic.some(o => o.on && o.dir === dir && Math.abs(o.s - s) < this.ev.apart)) || // never a wall of cars
-          this.rivals.some(r => Math.abs(this.local(r.g) - s) < 26 && Math.abs(r.lat - lane) < 2) ||
-          this.ramps.kerb().some(o => Math.abs(o.lat - lane) < 1.6 && Math.abs(o.s - s) < 26) || // a slip road's car in the kerb lane
-          this.hideouts?.lying.some(k => Math.abs(k.T.s - s) < 75) || // where something has come down
-          this.police.tactics.keeps(lane) || // down which the heavy unit is coming
-          (this.hot && !this.hot.clear(s)) || // a road block
-          this.mix.wrong(t, this.road, s, dir, face)
-        ) {
+        if (this.mode === 'grid' || s < 6 || s > L - 6 || taken(s, lane, dir) || this.mix.wrong(t, this.road, s, dir, face)) {
           this.mix.bare(t);
           continue;
         }
@@ -1990,9 +1998,9 @@ export class Campaign {
     if (this.mode === 'run') this.time += dt;
     if (this.duo) return this.duo.step(dt, run);
     if (this.rivals.length && (S.di === PASS || (this.ev?.far && duelRoad(S.di)))) return passRace(this, dt, run);
+    this.draft = 0; // also out there, or the slipstream you left the loop with would never end
     if (farOf(S.di)) return this.mode === 'run' ? this.rules(dt) : undefined; // nobody races out there yet: you and the clock
     let ahead = 0;
-    this.draft = 0;
     if (this.ramps.on) return;
     const vs = b.along(),
       dr = (s, lat, len) => {

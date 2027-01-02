@@ -225,7 +225,7 @@ const GUIDE = [
       ],
       [
         'Dares',
-        'On the open road a dare comes up now and then. Do it and it pays, more for several in a row. Leave it and nothing happens.',
+        'On the open road a dare comes up now and then. Do it and it pays, more for several in a row. With the police after you it pays as many times over as the heat. Leave it and nothing happens.',
       ],
       ['Nitro', () => `${word('nos')}, with the gas on. It needs a nitro bottle: fit one at the garage if your car has none.`],
       ['Changing nights', 'Some nights bring heavy rain, fog, or a quiet 4 a.m. that pays extra. Events keep their own weather.'],

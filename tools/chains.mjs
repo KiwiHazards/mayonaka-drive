@@ -216,6 +216,13 @@ ok('harder by chapter and after three in a row', [1, 2, 3, 4, 5].map(c => R.leve
 const most = R.pay(5, 2, 99),
   least = R.pay(1, 0, 0);
 ok('pay', least.cash === 30000 && most.cash === 704000 && R.pay(5, 2, 4).cash === most.cash, JSON.stringify([least, most]));
+ok(
+  'in a chase as many times over as the heat',
+  [1, 2, 3, 4, 5].every(h => R.pay(3, 1, 2, h).cash === R.pay(3, 1, 2).cash * h && R.pay(3, 1, 2, h).fans >= R.pay(3, 1, 2).fans * h) &&
+    R.pay(1, 0, 0, NaN).cash === 30000 &&
+    R.times(9) === 5,
+  JSON.stringify(R.pay(3, 1, 2, 3)),
+);
 // ---------- the save
 const fresh = () => new Career({ cars: { tsubame: {} }, current: 'tsubame' });
 const a = fresh();
