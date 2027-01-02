@@ -1,6 +1,6 @@
 // node tools/quick.mjs OUT W H : quick upgrades in the garage by keyboard (below 900 px wide or 500 high: touch): the best next part, the way
-// to the next class, all the money, parts from the store. Nothing is paid on the first press or by a double tap; nothing is cut off or
-// out of reach. Stills in OUT-*.png. Exits with 1. PORT, default 8123
+// to the next class, all the money, parts from the store. The first press asks under the button, the second pays, a double click too, a held key
+// never; nothing is cut off or out of reach. Stills in OUT-*.png. Exits with 1. PORT, default 8123
 import { createRequire } from 'module';
 const pw = createRequire(import.meta.url)('playwright'),
   [, , out = 'tools/out/quick', W = 1280, H = 720] = process.argv,
@@ -36,7 +36,7 @@ const st = () =>
       parts: { ...c.car.parts },
       had: { ...c.car.had },
       r: c.rating(),
-      bar: document.querySelector('.cm-ask')?.innerText || '',
+      bar: document.querySelector('.cm-again')?.innerText || '',
       quick: [...document.querySelectorAll('.cm-quick-row')].map(e => e.dataset.k + ': ' + e.innerText.replace(/\s+/g, ' ')),
     };
   });
@@ -66,16 +66,16 @@ ok(a.quick.length === 2, 'one part already reaches the next class, so that way i
 ok(a.k === 'q-next', 'the best next part is under the first press: ' + a.k);
 await snap('open');
 ok(!(await cut()).length, 'nothing cut off ' + (await cut()));
-// pay twice quickly: the second press does not count
-await p.evaluate(() => {
-  document.querySelector('[data-k="q-next"]').click();
-  document.querySelector('[data-k="pay"]').click();
-});
+// a key held down asks and never pays
+await p.evaluate(() => document.querySelector('[data-k="q-next"]').focus());
+await p.keyboard.down('Enter');
+for (let i = 0; i < 5; i++) await p.keyboard.down('Enter');
+await p.keyboard.up('Enter');
 let c = await st();
-ok(c.cash === 4e5 && c.k === 'pay' && c.bar, 'asked first, a double tap pays nothing');
+ok(c.cash === 4e5 && c.k === 'q-next' && c.bar === 'Press again to confirm', 'asked first, a held key pays nothing: ' + c.bar);
+ok(!(await p.locator('[data-k=pay]').count()), 'no bar at the foot');
 await snap('next');
-await p.waitForTimeout(400);
-await press('pay');
+await press('q-next');
 c = await st();
 ok(sum(c.parts) === 1 && c.cash < 4e5 && c.r.pi > a.r.pi && c.k === 'q-next', 'one part bought, and on the next one: ' + JSON.stringify(c.parts));
 await p.evaluate(() => {
@@ -86,20 +86,18 @@ const was = await st();
 await press('q-class');
 await snap('class');
 ok(!(await cut()).length, 'nothing cut off ' + (await cut()));
-await press('notnow');
+await press('row-tyres');
 c = await st();
-ok(c.cash === 2e6 && sum(c.parts) === 1 && !c.bar, 'not now: nothing bought');
+ok(c.cash === 2e6 && sum(c.parts) === 1 && !c.bar, 'something else pressed: nothing bought, nothing asked');
 if (!c.quick.some(q => q.startsWith('q-class'))) ok(false, 'still offered');
 await press('q-class');
-await p.waitForTimeout(400);
-await press('pay');
+await press('q-class');
 c = await st();
 ok(c.r.class > '' && c.r.class !== was.r.class && c.cash < 2e6, `class ${was.r.class} to ${c.r.class}, ${2e6 - c.cash} paid`);
 if (c.quick.some(q => q.startsWith('q-spend'))) {
   await press('q-spend');
-  await p.waitForTimeout(400);
   await snap('spend');
-  await press('pay');
+  await press('q-spend');
   const d = await st();
   ok(d.cash >= 0 && d.cash < c.cash && d.r.pi > c.r.pi, `all the money: ${c.cash} to ${d.cash}, ${c.r.pi} to ${d.r.pi}`);
 } else ok(false, 'nothing offered for the rest of the money');
@@ -116,14 +114,15 @@ c = await st();
 ok(c.cash === 0 && sum(c.had) === 0 && sum(c.parts) > 1, 'parts from the store: free');
 // no money: what is recommended can be looked at, not paid for
 await press('q-next');
-await p.waitForTimeout(400);
-ok((await p.locator('[data-k=pay]').getAttribute('aria-disabled')) === 'true', 'short of money: cannot be paid');
+ok(/ short$/.test((await st()).bar), 'short of money: it says how much');
+await press('q-next');
+ok(sum((await st()).parts) === sum(c.parts), 'and cannot be paid');
 await snap('short');
 const r = await p.evaluate(() => {
-  const x = document.querySelector('[data-k=pay]').getBoundingClientRect();
+  const x = document.querySelector('.cm-again').getBoundingClientRect();
   return x.top >= 0 && x.bottom <= innerHeight && x.width > 40;
 });
-ok(r, 'the pay button is in view');
+ok(r, 'the line under the button is in view');
 await p.evaluate(() => __drive.menu().open('garage'));
 // everything bought
 await p.evaluate(() => {
@@ -132,11 +131,38 @@ await p.evaluate(() => {
   __drive.menu().open('tune', 'kagero');
 });
 await press('q-spend');
-await p.waitForTimeout(400);
-await press('pay');
+await press('q-spend');
 c = await st();
 ok(sum(c.parts) === 27 && !c.quick.length, 'everything money buys: ' + sum(c.parts) + ' levels, then no more offers');
 await snap('full');
+// a real double click or double tap buys once, also where a box above closes in between
+const twice = async k => {
+  await p.locator(`[data-k="${k}"]`).evaluate(e => e.scrollIntoView({ block: 'center' }));
+  const r = await p.locator(`[data-k="${k}"]`).boundingBox(),
+    at = [r.x + r.width / 2, r.y + r.height / 2];
+  ok(at[1] < +H, k + ' is on the screen');
+  if (touch) for (let i = 0; i < 2; i++) await p.touchscreen.tap(...at);
+  else await p.mouse.dblclick(...at);
+  await p.waitForTimeout(80);
+};
+const fresh = () =>
+  p.evaluate(() => {
+    __drive.camp().career.replace({ cash: 2e6, cars: { kagero: {} }, current: 'kagero' });
+    __drive.menu().open('tune', 'kagero');
+  });
+await fresh();
+await press('row-brakes');
+await twice('fit');
+c = await st();
+ok(c.parts.brakes === 1 && sum(c.parts) === 1 && !c.bar, 'a double click on Fit level buys one level: ' + JSON.stringify(c.parts));
+await p.locator('[data-k=fit]').click();
+ok((await st()).bar === (touch ? 'Tap' : 'Click') + ' again to confirm', 'one click asks: ' + (await st()).bar);
+await snap('fit');
+await fresh();
+await press('q-next');
+await twice('q-spend');
+c = await st();
+ok(sum(c.parts) > 1 && !c.bar, 'a double click under an open box buys: ' + JSON.stringify(c.parts));
 console.log(bad ? bad + ' FAIL' : 'all ok');
 await b.close();
 process.exit(bad ? 1 : 0);

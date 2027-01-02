@@ -73,8 +73,8 @@ if ('WHAT' === 'rules') {
   await press('level1');
   ok(tile('tough') !== was && label('cooler') === '-40%' && c.state.cash === cash, 'shown before it is paid for', `${was} > ${tile('tough')}`);
   const tried = tile('tough');
-  await wait(400);
-  await press('pay');
+  ok($('.cm-again') && !$('[data-k="pay"]'), 'the button itself asks, no bar', $('.cm-again')?.textContent);
+  await press('level1');
   ok(c.state.cash < cash && car.guard.cooler.on === 1 && tile('tough') === tried, 'and the same once it is fitted');
   await press('level0');
   ok(car.guard.cooler.on === 0 && tile('tough') === was, 'taken out again');
@@ -84,6 +84,24 @@ if ('WHAT' === 'rules') {
   ok($$('.ch-side .cm-acc').length === 7 && tile('gear').includes('1/7'), 'seven pieces of gear');
   await press('part-tank');
   ok($('.cm-acc.open .cm-row').dataset.k === 'row-feed', 'a name opens the gear made for it');
+  const twice = n => {
+    const b = $('[data-k="level1"]'),
+      r = b.getBoundingClientRect();
+    for (let i = 1; i <= n; i++) $('[data-k="level1"]').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: i, clientX: r.x + 20, clientY: r.y + 10 }));
+  };
+  cash = c.state.cash;
+  twice(1);
+  ok(c.state.cash === cash && !car.guard.feed, 'one click buys no gear');
+  await wait(700);
+  await press('ch-fix');
+  await press('ch-gear');
+  twice(1);
+  ok(c.state.cash === cash, 'another list in between calls it off');
+  await wait(700);
+  await press('ch-fix');
+  await press('ch-gear');
+  twice(2);
+  ok(c.state.cash < cash && car.guard.feed?.on === 1, 'a double click buys it');
   await press('ch-fix');
   await press('fixall');
   await wait(400);

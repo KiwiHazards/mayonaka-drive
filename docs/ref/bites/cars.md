@@ -1,7 +1,7 @@
 # Things that bite: cars, parts and the garage
 
 - Traffic body and glow meshes end with parts for the campaign only (mirror glass, indicators, stop lamps), cut off by draw range in casual mode. Add new traffic parts there.
-- Nothing in the garage is paid for on the first press: call `buy(what, price, run, opts)` in menu.js and put `payBar()` in the panel's foot. `parts` is what is fitted, `had` the better level still owned: value a car by `career.ownedParts`, rate it by `parts`.
+- Nothing in the garage is paid for on the first press: call `buy(what, price, run, opts)` in menu.js and put `payBar()` in the panel's foot. Tune, Extreme mods and the parts and gear of Car health have no bar: `buyTwice(what, price, run, { key })` and `askAgain(key)` under the button, the second press of the same button pays (a double click too, a held key never). Whatever else changes the car there calls `settle()`. `parts` is what is fitted, `had` the better level still owned: value a car by `career.ownedParts`, rate it by `parts`.
 - A car's paint shader is patched only when it first gets a design. Change kit.js `alb=vC*uPaint;` and `wear` throws.
 - Give a car its parts through `career.worn(id)`, or it loses its design.
 - Paints above `LOOK_MAX.paint` are prizes: 8 is the story's, 9 (`SHADOW_PAINT`) is theirs.

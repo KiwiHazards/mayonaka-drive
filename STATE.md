@@ -33,12 +33,19 @@ Asked for by the owner: "a different menu for the tougher parts and repair gear 
 - Ways in: Mechanic in the pause menu (not in the middle of a race), Repairs in the garage, Tune (the long lists are no longer there), and after a tow. Prices, effects and saves are as they were.
 - js/carhealth.js, js/carhealth-ui.js, carhealth.css, `tools/carhealth.mjs`, `tools/page/carhealth.js`. Looked at in all three menu looks, upright and sideways phone. Not judged by a person.
 
-## Typhoon night (台風, 2 January 2027, shipped before the long checks)
+## Upgrades paid for on their own button (2 January 2027)
+Asked for by the owner: a double click on the upgrade button buys, no second box that asks.
+- On Tune (parts, quick upgrades, engine swap), on Car health (tougher parts, gear) and on Extreme mods the first click shows "Click again to confirm" in small letters under the button (tap or press, by what you play with), the second click pays. The bar at the foot is gone there. Every other shop keeps it.
+- A double click counts even when the panel moves under it. A held key does not pay. Anything else you press calls it off.
+- Checked: `tools/quick.mjs` in three sizes, `tools/buys.mjs`, `page/xclass.js`, `page/myths.js`, `page/joined.js`. `page/shops.js` fails at garage-kurokami (the screen does not open), with and without this change.
+
+## Typhoon night (台風, 2 January 2027)
 One more changing night, from five medals on: about one night in eight, never in winter. The first one comes by itself, and Settings has "Typhoon: call one".
 - It moves over the big map in about 12 minutes (three ways, js/typhoon.js). Both maps show its eye and where it goes. Gusts are announced a second before they push the car; open roads (bay, Wangan, Shonan) feel all of it, streets half, tunnels nothing. In the eye the rain stops: a prize once for each typhoon, and another for staying in it for a minute of driving.
 - Three events with a storm of their own: `storm1` tofu run, `storm2` one lap against the clock, `storm3` race. No times of its own in the save besides `typhoon: {met, eyes, rides}`.
 - Measured with an automatic hand: on the Wangan at 170 km/h at most 2.2 m off its line (0.8 m without wind), on the bay bridge at 140 km/h it touches walls in the bend that it just makes without wind. So slow down there. Nobody has judged the feel or the sound.
-- The look (js/typhoon-look.js, docs/reports/67.md): slanted rain, spray, a front of leaves before each gust, newspapers, umbrellas and lanterns in the air, forked lightning, waves over the sea walls, and the eye with stars, a moon and its wall of cloud. At most 3 more draw calls. Clear and rainy nights are pixel for pixel as before. Seen as stills only, never in motion.
+- The look (js/typhoon-look.js, docs/reports/67.md): slanted rain, spray, a front of leaves before each gust, newspapers, umbrellas and lanterns in the air, forked lightning, waves over the sea walls, and the eye with stars, a moon and its wall of cloud. At most 3 more draw calls. Clear and rainy nights are pixel for pixel as before. Seen as stills and one gust in six steps, never in real motion.
+- The long checks passed after the push (`fast` and `damagechart` failed before too). Ten minutes of driving: fans 1.05 times a clear night, money the same, prizes of the eye apart.
 
 ## Armoured cars (装甲車, 2 January 2027)
 Asked for by the owner: "a whole new strain of cars meant to take much more damage and beating before getting damage or breaking down? ones for drifitng, high speed, ramming, and more".

@@ -71,11 +71,34 @@ export function healthButton({ h, button, go, career, id, tab, before }) {
 }
 
 /**
- * sel: what the menu remembers, here `sel.health` ({ tab, part, guard }). row, buy, payBar, attempt, settle: of js/menu.js.
+ * sel: what the menu remembers, here `sel.health` ({ tab, part, guard }). row, buy, payBar (repairs), buyTwice, askAgain (parts and
+ * gear: the button itself asks and pays), attempt, settle: of js/menu.js.
  * asked(): the key of what waits for a yes, or null
  */
 export function healthScreen(
-  { h, panel, button, row, badge, career, sel, sound, say, render, buy, payBar, attempt, settle, asked, yen, go, focusNext, carName },
+  {
+    h,
+    panel,
+    button,
+    row,
+    badge,
+    career,
+    sel,
+    sound,
+    say,
+    render,
+    buy,
+    payBar,
+    buyTwice,
+    askAgain,
+    attempt,
+    settle,
+    asked,
+    yen,
+    go,
+    focusNext,
+    carName,
+  },
   id,
 ) {
   const car = career.state.cars[id],
@@ -434,7 +457,7 @@ export function healthScreen(
                 () => {
                   if (n === on) return sound('ok');
                   if (n <= own) return (settle(), attempt(career.fitGuard(id, g, n), n ? name + ' fitted' : G.name + ' taken out'));
-                  buy(name, cost, () => attempt(career.buyGuard(id, g), name + ' fitted'), { key: 'level' + n });
+                  buyTwice(name, cost, () => attempt(career.buyGuard(id, g), name + ' fitted'), { key: 'level' + n });
                 },
                 {
                   'data-k': 'level' + n,
@@ -446,6 +469,7 @@ export function healthScreen(
               );
             }),
           ),
+          askAgain('level' + (own + 1)),
           h('p', { class: 'cm-note', text: 'It does not change your class. The weight slows you a little. Taking it out is free.' }),
         ],
       );
@@ -473,6 +497,6 @@ export function healthScreen(
     'Car health',
     '車両診断',
     [ratings, h('div', { class: 'ch-wrap' }, chart, side)],
-    payBar() || kintsugiButton({ h, button, go, career }),
+    (tab === 'fix' && payBar()) || kintsugiButton({ h, button, go, career }),
   );
 }

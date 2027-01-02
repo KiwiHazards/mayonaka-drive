@@ -195,7 +195,7 @@ for (const q of shops) {
       cost = C.career.partCost('tsubame', part),
       lv = C.career.level('tsubame', part);
     click('row-' + part);
-    ok(click('fit') && (await pay()), `${q.id}: no fit button`);
+    ok(click('fit') && click('fit'), `${q.id}: no fit button`);
     ok(C.career.level('tsubame', part) === lv + 1 && C.career.state.cash === cash - cost, `${q.id}: part not fitted and paid`);
     ok(saved().cash === C.career.state.cash, `${q.id}: not saved (${saved().cash})`);
     click('back');

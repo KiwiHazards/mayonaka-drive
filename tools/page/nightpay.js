@@ -1,6 +1,6 @@
-// PORT=8123 node tools/page.mjs OUT page/nightpay.js K=1 : ten minutes of the same free-roam driving on each night (the same fixed
+// PORT=8123 node tools/page.mjs OUT page/nightpay.js K=1 [ONLY=typhoon,clear] : ten minutes of the same free-roam driving on each night (the same fixed
 // random numbers), what it paid in money and fans, and how much traffic there was. No night's bonus may lift the
-// same drive above 1.5 times. K scales the driver's speed: a low K drives much the same distance every night.
+// same drive above 1.5 times, and the car must really have driven. K scales the driver's speed: a low K drives much the same distance every night.
 const src = PILOT;
 window.D_ = D;
 eval(src);
@@ -14,7 +14,9 @@ C.career.addCar('gekko');
 C.enterMode();
 S.run = true;
 C.roam();
-for (const night of ['clear', 'rain', 'fog', '4am']) {
+C.house.fuel = false; // a dry tank, or a wreck after many knocks, would stop the car on the first night
+Object.defineProperty(C, 'damageMode', { value: 'off' });
+for (const night of 'ONLY' === 'ON' + 'LY' ? ['clear', 'rain', 'fog', '4am', 'typhoon'] : 'ONLY'.split(',')) {
   let seed = 5;
   Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const st = C.career.state;
@@ -48,7 +50,7 @@ for (const night of ['clear', 'rain', 'fog', '4am']) {
   });
   const total = [st.cash - cash, st.fans - fans],
     as = [total[0] / Math.max(1, total[0] - bonus[0]), total[1] / Math.max(1, total[1] - bonus[1])];
-  ratios.push(...as);
+  ratios.push(...as, km > 2 ? 1 : 99);
   out.push(
     `${night}: ¥${total[0].toLocaleString('en')}, ${total[1]} fans, ${km.toFixed(1)} km, ${(cars / 600).toFixed(1)} cars about` +
       `; the same drive paid as a clear night: ¥${(total[0] - bonus[0]).toLocaleString('en')}, ${total[1] - bonus[1]} fans` +
@@ -58,4 +60,4 @@ for (const night of ['clear', 'rain', 'fog', '4am']) {
 }
 delete C.read;
 const over = ratios.some(r => r > 1.5);
-return out.join('\n') + (over ? '\nFAILED: more than 1.5 times a clear night' : '\nPASS');
+return out.join('\n') + (over ? '\nFAILED: more than 1.5 times a clear night, or it hardly drove' : '\nPASS');
