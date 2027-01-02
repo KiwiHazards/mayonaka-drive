@@ -80,9 +80,10 @@ if (part === 'wind') {
     for (let j = 0; j < 60 * 14 && !s.paid; j++) C.update(1 / 60);
     was = `${C.road} ${C.body.s | 0}`;
   }
-  log.push(`in the eye on ${was} at ${s.t | 0} s, ${s.near | 0} m from its middle: rain ${D.S.rain.toFixed(2)}, wind ${s.bare.toFixed(2)}, paid ${c.state.cash - cash0}`);
+  log.push(`in the eye on ${was} at ${s.t | 0} s, ${s.near | 0} m from its middle: rain wanted ${D.S.wantRain} (it fades in the frame loop, which stands still here), wind ${s.bare.toFixed(2)}, paid ${c.state.cash - cash0}`);
   const paid = c.state.cash;
   for (let j = 0; j < 60 * 12; j++) C.update(1 / 60);
+  if (D.S.wantRain && s.eye > 0.5) log.push('FAILED: it rains in the eye');
   log.push(`12 s later: paid again ${c.state.cash - paid}, ${JSON.stringify(c.state.typhoon)}`);
   s.t = s.lasts - 2;
   for (let j = 0; j < 60 * 5; j++) C.update(1 / 60);
