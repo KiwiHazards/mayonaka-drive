@@ -2430,7 +2430,7 @@ export class Campaign {
           }
         }
         this.passed[k] = side;
-      } else if (Math.abs(d) < 13 && Math.abs(p.lat - b.lat) < 6.5 && b.speed < 24) this.near = p;
+      } else if (Math.abs(d) < 13 && Math.abs(p.lat - b.lat) < (p.reach || 6.5) && b.speed < 24) this.near = p;
     }
     this.finds.look();
     this.stash.look();

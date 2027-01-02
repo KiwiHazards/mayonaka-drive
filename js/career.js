@@ -725,6 +725,7 @@ export const SHOPS = [
     di: 10,
     road: 'kurokami',
     s: 3641, // PLACE.garage of js/kurokami.js
+    reach: 11, // metres across the road: one lane each way, so from the lane down the mountain too
     far: true,
     quiet: true,
     note: 'Between two inns, half way up. They ask about your tyres before they ask your name.',

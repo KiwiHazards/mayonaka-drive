@@ -55,3 +55,4 @@
 - `page/soak.js` now and then says `bad` with a few dozen frames: the car was in the lane of the exit to Shibuya (Shinjuku s 2030 to 2190), where the road is wider than its limit of 8.2 m. Not a broken value.
 - `camp.fuel.set(true)` runs before the slip roads and hiding places open and `set(false)` after they shut: all three thin the same meshes.
 - A place of the big map is built a part at a time; `dress` in js/worlds.js puts its station up as soon as the ground round it stands.
+- A shop's prompt reaches 6.5 m across the road from its kerb marker, so not the oncoming lane. On a road with one lane each way give the shop `reach` (metres, js/career.js), or nobody can stop there from the other side.

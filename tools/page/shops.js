@@ -1,5 +1,6 @@
 // PORT=8123 node tools/page.mjs OUT page/shops.js
-// Downtown's garages and dealer: clearance, guidance, then each is driven up to with the keys, opened, used and left.
+// Downtown's garages and dealer, and the garage on Mt Kurokami: clearance, guidance, then each is driven up to with the keys, opened, used
+// and left. The one on the mountain from the lane down too.
 // Stills of each from the chase camera by the kerb, from across the street, from 80 m, and of its showroom.
 const wait = ms => new Promise(r => setTimeout(r, ms)),
   THREE = D.THREE,
@@ -30,8 +31,8 @@ C.E.shop('garage');
 C.roam();
 C.E.pop = () => {};
 S.run = true;
-const shops = K.SHOPS.filter(q => q.road && q.kind !== 'bar');
-ok(shops.filter(q => q.kind === 'garage').length === 2 && shops.filter(q => q.kind === 'dealer').length === 1, 'two garages and a dealer');
+const shops = K.SHOPS.filter(q => q.road && (q.kind === 'garage' || q.kind === 'dealer'));
+ok(shops.filter(q => q.kind === 'garage').length === 3 && shops.filter(q => q.kind === 'dealer').length === 1, 'three garages and a dealer');
 ok(K.SHOPS[0].id === 'garage' && K.SHOPS[1].id === 'dealer', 'the first shops stay where they were');
 C.put(3, 300, -5.4, 0, 'harumi');
 
@@ -142,7 +143,8 @@ const click = k => {
   pay = async () => (await wait(400), click('pay')),
   saved = () => JSON.parse(localStorage['mayonaka.campaign'] || '{}');
 for (const q of shops) {
-  C.put(3, q.s - 90, -5.4, 0, q.road);
+  const own = q.far ? -2.1 : -5.4; // the lane driven in
+  C.put(q.di, q.s - 90, own, 0, q.road);
   C.clearTraffic();
   step(0.2);
   let went = 0;
@@ -163,19 +165,19 @@ for (const q of shops) {
   D.rig.drag.x = 0.55;
   D.rig.drag.t = 9;
   await still(q.id + '-kerb');
-  C.put(3, q.s, 5.4, 0, q.road);
+  C.put(q.di, q.s, -own, 0, q.road);
   C.clearTraffic(80);
   cam('chase');
   D.rig.drag.x = Math.PI / 2;
   D.rig.drag.t = 9;
   step(0.3);
   await still(q.id + '-across');
-  C.put(3, q.s - 80, -2.1, 0, q.road);
+  C.put(q.di, q.s - 80, -2.1, 0, q.road);
   C.clearTraffic(120);
   cam('chase');
   step(0.3);
   await still(q.id + '-80m');
-  C.put(3, stop.s, stop.lat, 0, stop.road);
+  C.put(q.di, stop.s, stop.lat, 0, stop.road);
   C.body.psi = stop.psi;
   cam('chase');
   step(0.3);
@@ -184,7 +186,7 @@ for (const q of shops) {
   ok(C.action(), `${q.id}: would not open`);
   ok(D.menu().screen === q.kind && C.mode === 'show', `${q.id}: screen ${D.menu().screen}`);
   if (q.kind === 'garage') ok(C.workshop.on, `${q.id}: not in the workshop`);
-  else ok(S.di === 3 && S.road === q.road && Math.abs(C.body.s - q.s) < 1, `${q.id}: showroom at ${S.road} ${C.body.s | 0}`);
+  else ok(S.di === q.di && S.road === q.road && Math.abs(C.body.s - q.s) < 1, `${q.id}: showroom at ${S.road} ${C.body.s | 0}`);
   step(1);
   await still(q.id + '-showroom');
   if (q.kind === 'garage') {
@@ -220,9 +222,19 @@ for (const q of shops) {
   const b = C.body;
   ok(C.mode === 'roam' && !D.menu().isOpen, `${q.id}: did not leave`);
   ok(
-    S.di === 3 && S.road === stop.road && Math.abs(b.s - stop.s) < 0.5 && Math.abs(b.lat - stop.lat) < 0.5 && Math.abs(b.psi - stop.psi) < 0.05,
+    S.di === q.di && S.road === stop.road && Math.abs(b.s - stop.s) < 0.5 && Math.abs(b.lat - stop.lat) < 0.5 && Math.abs(b.psi - stop.psi) < 0.05,
     `${q.id}: came out at ${S.road} ${b.s.toFixed(1)} ${b.lat.toFixed(1)} ${b.psi.toFixed(2)}, went in at ${stop.road} ${stop.s.toFixed(1)} ${stop.lat.toFixed(1)} ${stop.psi.toFixed(2)}`,
   );
+}
+
+// ---- the mountain's has one lane each way: it opens for those on their way down as well
+for (const q of shops.filter(x => x.far)) {
+  C.put(q.di, q.s + 4, 2.1, 0, q.road);
+  C.body.psi = Math.PI;
+  step(0.3);
+  ok(C.near?.id === q.id && C.action() && D.menu().screen === 'garage', `${q.id}: does not open from the lane down`);
+  for (let i = 0; i < 5 && D.menu().isOpen; i++) click('back');
+  ok(S.di === q.di && Math.abs(C.body.lat - 2.1) < 0.5, `${q.id}: left at ${S.di} ${C.body.lat.toFixed(1)}`);
 }
 
 // ---- stopped the other way round, the heading is kept
