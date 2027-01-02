@@ -1,0 +1,439 @@
+/* The mechanic's screen (js/carhealth-ui.js): three ratings, the drawing of the car with its names, and the list beside it. The colours of
+   damage are those of the chart on the road (damagechart.css), what a part is spared goes from grey to bright blue */
+.cm .ch-tiles,
+.cm .ch-wrap,
+.cm .ch-link {
+  --ch-ok: #8ff5dc;
+  --ch-spare: #7fc0ff;
+  --ch-sheet: #0c1030;
+}
+.cm .ch-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.cm .ch-tile.cm-btn {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 10px;
+  align-items: center;
+  padding: 8px 14px;
+  text-align: left;
+  white-space: normal;
+  line-height: 1.15;
+}
+.ch-tile > b {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
+.ch-tile > :is(.ch-bar, .ch-shields, .cm-pips) {
+  grid-column: 1;
+  justify-self: stretch;
+}
+.ch-tile > .ch-word {
+  grid-column: 1 / 3;
+}
+.cm .ch-tile[data-trial] :is(b, .ch-word) {
+  color: var(--ch-spare);
+}
+.ch-bar {
+  position: relative;
+  display: block;
+  height: 10px;
+  background: #ffffff24;
+}
+.ch-bar i {
+  display: block;
+  height: 100%;
+  background: var(--dc, var(--ch-ok));
+}
+.ch-bar u {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  background: #fff3e2;
+}
+.ch-shields {
+  display: inline-flex;
+  gap: 3px;
+}
+.cm .ch-shields svg {
+  width: 20px;
+  height: 20px;
+}
+.ch-shields path {
+  fill: #ffffff24;
+}
+.ch-shields path.on {
+  fill: var(--ch-spare);
+}
+
+/* levels of damage, and of what a part is spared */
+:is(.ch-tile, .ch-label, .ch-left, .ch-key, .ch-art) [data-lv='0'],
+:is(.ch-tile, .ch-label, .ch-left)[data-lv='0'] {
+  --dc: #8ff5dc;
+}
+:is(.ch-key, .ch-art) [data-lv='1'],
+:is(.ch-tile, .ch-label, .ch-left)[data-lv='1'] {
+  --dc: #ffd27a;
+}
+:is(.ch-key, .ch-art) [data-lv='2'],
+:is(.ch-tile, .ch-label, .ch-left)[data-lv='2'] {
+  --dc: #ff9a45;
+}
+:is(.ch-key, .ch-art) :is([data-lv='3'], [data-lv='4']),
+:is(.ch-tile, .ch-label, .ch-left):is([data-lv='3'], [data-lv='4']) {
+  --dc: #ff5a4c;
+}
+:is(.ch-key, .ch-art) [data-lv='p0'],
+.ch-label[data-lv='p0'] {
+  --dc: #98a0c4;
+}
+:is(.ch-key, .ch-art) [data-lv='p1'],
+.ch-label[data-lv='p1'] {
+  --dc: #6f93d8;
+}
+:is(.ch-key, .ch-art) [data-lv='p2'],
+.ch-label[data-lv='p2'] {
+  --dc: #6fabf2;
+}
+:is(.ch-key, .ch-art) [data-lv='p3'],
+.ch-label[data-lv='p3'] {
+  --dc: #86ccff;
+}
+:is(.ch-key, .ch-art) [data-lv='p4'],
+.ch-label[data-lv='p4'] {
+  --dc: #c4ecff;
+}
+.cm .ch-left {
+  color: var(--dc);
+  white-space: nowrap;
+}
+
+.cm .cm-acc.open > .cm-row .ch-left {
+  color: inherit;
+}
+
+/* ---- the two halves */
+.cm .ch-wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: 14px;
+  flex: 1 1 0;
+  min-height: 0;
+}
+.cm .cm-screen[data-screen='mechanic'] .cm-body {
+  overflow: hidden;
+}
+.ch-side {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--ui-lit, #594b76) transparent;
+  padding: 2px 6px 2px 2px;
+}
+.ch-side > * {
+  flex: none;
+}
+
+.cm .ch-side .cm-levels .cm-btn {
+  padding-block: 7px;
+}
+
+/* ---- the drawing: a sheet of blueprint paper */
+.ch-chart {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 8px 10px;
+  color: #e9ecff;
+  background:
+    linear-gradient(#8fa2ff14 1px, transparent 1px) 0 0 / 100% 20px,
+    linear-gradient(90deg, #8fa2ff14 1px, transparent 1px) 0 0 / 20px 100%,
+    radial-gradient(circle at 50% 45%, #1d2760, var(--ch-sheet) 72%);
+  box-shadow: inset 0 0 0 1px #8fa2ff40;
+}
+.ch-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+}
+.ch-head > b {
+  font-size: 17px;
+}
+.cm .ch-head small {
+  margin-left: auto;
+  color: #aab4e6;
+}
+.ch-plan {
+  flex: 1 1 0;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 158px minmax(0, 1fr) 158px;
+}
+.ch-names {
+  display: grid;
+  grid-template-rows: repeat(9, minmax(0, 1fr));
+  min-height: 0;
+}
+.cm .ch-art {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.cm .cm-panel .ch-label.cm-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 0;
+  height: auto;
+  margin: 1px 0;
+  padding: 0 7px;
+  font-size: 14px;
+  line-height: 1.05;
+  text-align: left;
+  color: #e9ecff;
+  background: #10163fcc;
+  border: 0;
+  border-radius: 0;
+  box-shadow: inset 3px 0 0 var(--dc);
+}
+.ch-label span {
+  flex: 1;
+  min-width: 0;
+}
+.cm .right .ch-label.cm-btn {
+  box-shadow: inset -3px 0 0 var(--dc);
+}
+.ch-label b {
+  color: var(--dc);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.cm .ch-label .wl-art {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--dc);
+}
+.cm .cm-panel .ch-label.cm-btn:is(:hover, .lit) {
+  background: #27337a;
+  color: #fff;
+}
+.ch-art path {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+  stroke-linejoin: round;
+  stroke-width: 1.6;
+}
+.ch-art .ch-shade {
+  fill: #050717;
+  opacity: 0.35;
+}
+.ch-leads path {
+  stroke: #8fa2ff;
+  stroke-opacity: 0.3;
+  stroke-width: 1;
+}
+.ch-leads circle {
+  fill: #8fa2ff;
+  fill-opacity: 0.55;
+}
+.ch-leads path:is([data-lv='2'], [data-lv='3'], [data-lv='4']),
+.ch-leads path.lit {
+  stroke: var(--dc);
+  stroke-opacity: 0.95;
+}
+.ch-leads circle:is([data-lv='2'], [data-lv='3'], [data-lv='4'], .lit) {
+  fill: var(--dc);
+  fill-opacity: 1;
+}
+.ch-art .ch-line {
+  stroke: #e9ecff;
+  stroke-opacity: 0.35;
+  pointer-events: none;
+}
+.ch-art .ch-glass {
+  fill: #8fa2ff;
+  fill-opacity: 0.08;
+}
+.ch-art .ch-part {
+  stroke: var(--dc);
+  fill: var(--dc);
+  fill-opacity: 0.14;
+  cursor: pointer;
+}
+.ch-art .ch-part:hover {
+  stroke-width: 3;
+}
+.ch-art .ch-part[data-lv='p0'] {
+  fill-opacity: 0.05;
+  stroke-opacity: 0.6;
+}
+.ch-art .ch-part:is([data-lv='1'], [data-lv='p1']) {
+  fill-opacity: 0.32;
+}
+.ch-art .ch-part:is([data-lv='2'], [data-lv='p2']) {
+  fill-opacity: 0.55;
+}
+.ch-art .ch-part:is([data-lv='3'], [data-lv='p3'], [data-lv='p4']) {
+  fill-opacity: 0.82;
+}
+.ch-art .ch-part[data-lv='4'] {
+  fill-opacity: 0.1;
+  stroke-dasharray: 5 3;
+}
+.ch-art .ch-part:is(.ch-frame, .ch-steer) {
+  fill: none;
+  stroke-width: 2.2;
+}
+.ch-art .ch-part:is([data-lv='3'], [data-lv='4'], .lit) {
+  filter: drop-shadow(0 0 2px var(--dc));
+}
+.ch-art .ch-part.lit {
+  stroke: #fff;
+  stroke-width: 2.6;
+}
+.ch-key {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px 16px;
+  flex: none;
+  padding-top: 6px;
+  font-size: 13px;
+  color: #c3cbf2;
+}
+.ch-key b {
+  font-weight: 500;
+  color: #e9ecff;
+}
+.ch-key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.ch-key i {
+  width: 12px;
+  height: 12px;
+  background: var(--dc);
+}
+.cm .ch-say {
+  flex: none;
+  min-height: 2.5em;
+  padding-top: 4px;
+  font-size: 15px;
+  line-height: 1.25;
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* ---- the crash test */
+.ch-test {
+  display: grid;
+  gap: 5px;
+}
+.ch-test > div[role='img'] {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) 40px;
+  gap: 10px;
+  align-items: center;
+}
+.ch-test .ch-bar i {
+  background: var(--ch-spare);
+}
+.ch-test b {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.cm .ch-fine {
+  padding: 6px 0;
+}
+
+/* ---- the way in, from Tune and from the setup */
+.cm .ch-link.cm-btn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 4px 12px;
+  text-align: left;
+}
+.ch-link > span:first-child {
+  flex: 1;
+}
+
+/* ---- low screens: smaller names. Narrow ones: everything under one another */
+@media (max-height: 660px) {
+  .cm .cm-panel .ch-label.cm-btn {
+    font-size: 13px;
+  }
+  .cm .ch-tile.cm-btn {
+    padding: 5px 12px;
+    gap: 2px 10px;
+  }
+}
+@media (max-width: 1100px) {
+  .ch-plan {
+    grid-template-columns: 124px minmax(0, 1fr) 124px;
+  }
+  .ch-label .wl-art {
+    display: none;
+  }
+}
+/* too low or too narrow for two lists of their own: the whole page scrolls */
+@media (max-width: 760px), (max-height: 540px) {
+  .cm .cm-screen[data-screen='mechanic'] .cm-body {
+    overflow: auto;
+  }
+  .cm .ch-wrap {
+    flex: none;
+    min-height: auto;
+  }
+  .ch-side {
+    overflow: visible;
+  }
+  .ch-plan {
+    flex: none;
+    height: 414px;
+  }
+  .ch-chart {
+    align-self: start;
+  }
+}
+@media (max-width: 760px) {
+  .cm .ch-link small {
+    display: none;
+  }
+  .cm .ch-wrap,
+  .cm .ch-tiles {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cm .ch-tiles {
+    gap: 4px;
+  }
+  .ch-chart {
+    padding: 8px 4px;
+  }
+  .ch-plan {
+    grid-template-columns: 86px minmax(0, 1fr) 86px;
+  }
+  .cm .cm-panel .ch-label.cm-btn {
+    display: grid;
+    align-content: center;
+    gap: 1px;
+    padding: 0 6px;
+  }
+}

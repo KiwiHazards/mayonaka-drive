@@ -201,7 +201,9 @@ if (part === 'shots') {
   if (want('tune')) {
     M.open('garage');
     await wait(300);
-    M.go('tune', 'tsubame');
+    M.go('mechanic', 'tsubame');
+    await wait(300);
+    press('ch-gear');
     await wait(300);
     press('row-kit');
     await wait(500);

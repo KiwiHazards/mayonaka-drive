@@ -25,6 +25,14 @@ Two artifacts are called "Mayonaka drive: Tokyo", one in each of the owner's acc
 - https://claude.ai/artifact/WRfDi1CqaMZNJMfxJpdX91 (public). Version `1798133426-84b4`: the game at commit 565ea0f, the YY and ZZ cars included. Not updated since: the sessions of 29 December could not reach it.
 Newest part: lessons and How to play, a clean screen while driving, the race map, reversing, hitboxes and walls. Drifting is new too: the handbrake turns the car for as long as it is held (90s and 180s), slides hold at 25 to 50 degrees and swing over, all in `swing` and `loosen` in js/drive.js, checked by `tools/slides.mjs`. While no slide is on, the physics are bit for bit what they were. Its feel has not been judged by hand. Before that: start-up screens (HZRDS Studios, Chameleon Camps, autosave notice, start screen), save account, autosave icon, FPS counter. Start-up smoothness and its sounds have not been judged on real hardware.
 
+## Car health (車両診断, 2 January 2027)
+Asked for by the owner: "a different menu for the tougher parts and repair gear with a well designed damage schematic and rating system to make it easy to understand a car's health and durability".
+- One screen for repairs, tougher parts and on-board gear. Left the car from above as a blueprint, all 18 parts named and coloured. Over it three ratings that are also the three lists: **Health** (per cent, as the bar on the road), **Toughness** (1 to 5 shields), **On-board gear** (fitted of 7).
+- Toughness is not made up: the game crashes this very car by its own rules and compares it with an ordinary one. Ordinary 1 shield, every tougher part 4, armoured cars 4 to 5. A crash test says how many crashes at 43 km/h it takes at nose, sides and tail. A part shows its effect before it is paid for, and "Best next" is the most for the money.
+- Pressing a part on the drawing opens its repair, what protects it, or the gear made for it.
+- Ways in: Mechanic in the pause menu (not in the middle of a race), Repairs in the garage, Tune (the long lists are no longer there), and after a tow. Prices, effects and saves are as they were.
+- js/carhealth.js, js/carhealth-ui.js, carhealth.css, `tools/carhealth.mjs`, `tools/page/carhealth.js`. Looked at in all three menu looks, upright and sideways phone. Not judged by a person.
+
 ## Armoured cars (装甲車, 2 January 2027)
 Asked for by the owner: "a whole new strain of cars meant to take much more damage and beating before getting damage or breaking down? ones for drifitng, high speed, ramming, and more".
 - A fourth group at the dealer, by an invented maker, Tekkotsu Works (鉄骨工房). Six cars, each with its own job, body, cabin, book page, engine swap and event:
