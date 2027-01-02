@@ -19,6 +19,7 @@ import * as book from './carbook.js';
 import * as history from './history.js';
 export { modelOf } from './finds.js';
 import { cleanNights } from './nights.js';
+import { cleanTyphoon } from './typhoon.js';
 import { SEASONS, SNOW_TYRES, cleanSeason, cleanYear } from './seasons.js';
 import { cleanDesign, prizeIn, firmsIn } from './livery.js';
 import { NIGHT, cleanGen } from './gen.js';
@@ -3536,6 +3537,56 @@ EVENTS.push(
     { grand: true, beside: true, late: true },
   ),
 );
+// In the typhoon (js/typhoon.js): a storm of their own, the same each time, and its eye goes over after a minute. late and beside, as above
+EVENTS.push(
+  ...[
+    ev(
+      3,
+      'storm1',
+      'tofu',
+      'b6',
+      M(5200),
+      null,
+      'Typhoon takeaway',
+      '台風の出前',
+      'Somebody on the far side of the bay is hungry, and the wind has views on your tray.',
+      [],
+      0.15,
+      2200000,
+      1800,
+    ),
+    ev(
+      4,
+      'storm2',
+      'time',
+      'b4',
+      L(1),
+      null,
+      'Ahead of the storm',
+      '台風を背に',
+      'One lap while the gates are still open. In the middle of it the sky clears. Do not trust it.',
+      [],
+      0.3,
+      3200000,
+      2600,
+    ),
+    ev(
+      5,
+      'storm3',
+      'race',
+      'r4',
+      L(1),
+      null,
+      'The eyewall',
+      '嵐の目',
+      'Three who did not stay at home. Keep a hand ready for the bridge.',
+      ['saeko', 'nao', 'riku'],
+      0,
+      5200000,
+      3800,
+    ),
+  ].map(e => ({ ...e, rain: true, typhoon: true, beside: true, late: true })),
+);
 // One for each car from the second-hand lot, for that car only (js/lot.js). late and beside, as above
 EVENTS.push(...lot.lotEvents({ ev, L, COURSE, SHAKE }).map(e => ({ ...e, beside: true, late: true })));
 const BY_ID = Object.fromEntries(EVENTS.map(e => [e.id, e]));
@@ -3787,6 +3838,8 @@ export class Career {
     if (far) (delete s.legend, (s.legend = far));
     const nights = cleanNights(d.nights); // only the switch in Settings, and only while it is off
     if (nights) s.nights = nights;
+    const blown = cleanTyphoon(d.typhoon); // typhoons met, and the eyes stood in: once there has been one
+    if (blown) s.typhoon = blown;
     const season = cleanSeason(d.season); // the switch in Settings, only while one season is picked
     if (season) s.season = season;
     const year = cleanYear(d.year); // how far the seasons have turned, once they have begun to

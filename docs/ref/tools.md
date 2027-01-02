@@ -32,6 +32,8 @@ Grep for the feature or the tool. New tools go at the end.
 | `tools/page/shutdown.js` | Street shutdowns: courses driven against their times, every fence rammed, no traffic, all open again afterwards |
 | `tools/ghost.mjs`, `tools/page/{ghost,ghost-events,ghost-edges,gold}.js` | Ghosts: curve error and storage in Node; every timed event recorded and replayed; `events.js` with ghosts replaying; gap, quit, bad data |
 | `tools/page/{nights,nightpay}.js` | Changing nights: clear exactly clear again, changes only in tunnels, thunder, the 4 a.m. bonus; ten minutes of pay on each night. `shot({night})` and `camp().nights.choose` force one; `NIGHT=fog` on `events.js` |
+| `tools/typhoon.mjs`, `tools/page/gale.js PART=wind ROAD=bay\|eye` | The typhoon. Node: its ways over the map, strength, gusts, saves, how often (exits with 1). In the game: how far the wind moves a car held in its lane at three speeds, with and without it; into the eye, the prize paid once, over in the end |
+| `tools/page/typhoon.js PART=shots [ONLY=a,b] [LEVEL=n]\|same` | The typhoon's look: stills by place with what they cost to draw; `same` for a pixel comparison with an older build |
 | `tools/page/together.js` | Ghosts, nights and barn finds at once: a find opened on every kind of night, a time trial from it, leaving |
 | `tools/page/police.js` | Police. `WHAT=notice` what a patrol minds, `state` caught, escaped, refused, saved, `chase PLACE=ring\|city LEVEL=1..4 WHO=average RUNS=10` share of escapes, `soak MINUTES=10` cars in walls, stuck or NaN |
 | `tools/page/beat.js PLACE=ring\|city MINUTES=15` | How often free roam turns into a chase, with an automatic driver, and which patrols came. Runs on an older build too: compare over an hour or so, single runs differ a lot |

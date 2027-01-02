@@ -31,6 +31,13 @@ Asked for by the owner: "don't make dares disappear when police chase starts and
 - Met in a chase, cash and fans are multiplied by the heat at that moment: heat 1 pays as always, heat 2 twice, heat 5 five times (`times` in js/dares.js). The line says "x3 pay". At most ¥3,520,000 and 1,760 fans before the house rules.
 - Checked: `tools/chains.mjs`, `page/chains.js PART=rules`, `page/overlap.js PART=hud ONLY=dare` at four sizes (with a chase on). **Not judged by a person:** whether five times is too much, and how busy the screen is in a chase.
 
+## Typhoon night (台風, 2 January 2027, shipped before the long checks)
+One more changing night, from five medals on: about one night in eight, never in winter. The first one comes by itself, and Settings has "Typhoon: call one".
+- It moves over the big map in about 12 minutes (three ways, js/typhoon.js). Both maps show its eye and where it goes. Gusts are announced a second before they push the car; open roads (bay, Wangan, Shonan) feel all of it, streets half, tunnels nothing. In the eye the rain stops: a prize once for each typhoon, and another for staying in it for a minute of driving.
+- Three events with a storm of their own: `storm1` tofu run, `storm2` one lap against the clock, `storm3` race. No times of its own in the save besides `typhoon: {met, eyes, rides}`.
+- Measured with an automatic hand: on the Wangan at 170 km/h at most 2.2 m off its line (0.8 m without wind), on the bay bridge at 140 km/h it touches walls in the bend that it just makes without wind. So slow down there. Nobody has judged the feel or the sound.
+- The look (js/typhoon-look.js, docs/reports/67.md): slanted rain, spray, a front of leaves before each gust, newspapers, umbrellas and lanterns in the air, forked lightning, waves over the sea walls, and the eye with stars, a moon and its wall of cloud. At most 3 more draw calls. Clear and rainy nights are pixel for pixel as before. Seen as stills only, never in motion.
+
 ## Armoured cars (装甲車, 2 January 2027)
 Asked for by the owner: "a whole new strain of cars meant to take much more damage and beating before getting damage or breaking down? ones for drifitng, high speed, ramming, and more".
 - A fourth group at the dealer, by an invented maker, Tekkotsu Works (鉄骨工房). Six cars, each with its own job, body, cabin, book page, engine swap and event:

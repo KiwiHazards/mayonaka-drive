@@ -64,4 +64,5 @@
 - Flow state's driver (js/flow.js) must never brake in a fast bend: the car turns round (30 m/s2 sideways with the wheel straight). While he waits for a straight to hand over on (`ease`) he only lifts off.
 - `page/flow.js` needs somebody at the wheel between two flows (`HANDS=1`), or it counts crashes of an empty car as his. `LOG=3` prints the three seconds before each knock: look at `hands` (wanted/real steering) and the phase before blaming his plan.
 - `PART` (js/flow.js) is used by the ring's traffic in js/campaign.js and by the driver's forecast of it: change it in one place only.
+- **The typhoon** (`camp.storm`) moves on only in free roam at the wheel; an event with `typhoon: true` has a storm of its own by `camp.time`. Its rain is `E.rain`, off in the eye, so `S.rain` alone does not say whether there is a typhoon: ask `camp.nights.on`. What it paid is not on the tape of Rewind, on purpose.
 - js/lessons.js is loaded by js/campaign.js (through js/skillfloor.js), so Node tests load it: nothing of the browser (`matchMedia`, `document`) may be touched when the file is read, only later.

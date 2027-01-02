@@ -2560,6 +2560,48 @@ const Music = (() => {
     };
   }
 
+  /** A typhoon: a deep roar that swells with each gust, a howl round the pillars that climbs with it, and a rush from the side it hits */
+  function galeRig(b) {
+    const ac = b.ac,
+      { G, F } = b,
+      pan = ac.createStereoPanner(),
+      out = G(1, pan),
+      cab = F('lowpass', 9000, 0.4, out),
+      src = ac.createBufferSource(),
+      band = (type, f, q) => {
+        const g = G(0, cab),
+          x = F(type, f, q, g);
+        src.connect(x);
+        return { g: g.gain, f: x.frequency };
+      };
+    pan.connect(b.road);
+    src.buffer = b.noise;
+    src.loop = true;
+    src.playbackRate.value = 0.61;
+    src.start();
+    const roar = band('lowpass', 210, 0.6),
+      howl = band('bandpass', 520, 9),
+      whine = band('bandpass', 1150, 16),
+      rush = band('bandpass', 1900, 0.6);
+    return {
+      set(q, t = ac.currentTime) {
+        const to = (a, x, tau) => glide(a, x, t, tau),
+          k = q.on ? q.k : 0,
+          g = q.on ? q.gust : 0,
+          hit = k * (q.on ? q.hit : 0);
+        to(pan.pan, Math.max(-0.7, Math.min(0.7, (q.pan || 0) * 0.7)), 0.3);
+        to(cab.frequency, q.inside ? 2600 : 9000, 0.1);
+        to(roar.g, k * (0.5 + g * 0.9), 0.35);
+        to(roar.f, 150 + g * 190, 0.3);
+        to(howl.g, k * k * (0.12 + g * 0.55), 0.3);
+        to(howl.f, 380 + g * 330, 0.4);
+        to(whine.g, hit * 0.4, 0.2);
+        to(whine.f, 900 + g * 620, 0.3);
+        to(rush.g, hit * 0.34, 0.12);
+      },
+    };
+  }
+
   /**
    * Real handling (js/real-ui.js): a locked tyre howls, low and rough, and sinks as the car slows; a spinning one rasps higher the faster it
    * turns; anti-lock brakes hammer in the pedal, about fifteen times a second, felt more than heard from inside
@@ -3575,6 +3617,14 @@ const Music = (() => {
     if (!b || (!q.on && !wading)) return;
     (water ||= waterRig(b)).set(q);
     wading = q.on;
+  };
+  let galeR,
+    blowing = false;
+  /** The typhoon's wind (js/nights.js): {on, k 0-1 how hard, gust 0-1, hit 0-1, pan, inside} */
+  P.gale = q => {
+    if (!b || (!q.on && !blowing)) return;
+    (galeR ||= galeRig(b)).set(q);
+    blowing = q.on;
   };
   let petrol,
     pumping = false;

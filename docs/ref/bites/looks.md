@@ -45,3 +45,6 @@
 - A station's materials carry `userData.whole`: js/lod.js measures in the mesh's own space, and without it hoses, posts and bushes vanish.
 - Rain and falling leaves or snow are a field round the camera: what is under a roof is left out in the shader by `SHED` (js/render.js), one roof at a time, the nearest station's. Another open roof must be set there too.
 - A material may be shared by single and repeated meshes: js/twins.js sees to it that this costs nothing. No mesh ever holds a stand-in, so look for and patch the real material as always. After an update of three.js check that it still draws through `renderBufferDirect`, and count the look-ups (`getProgramCacheKey`): 0 a frame in a race.
+- `new THREE.Vector4()` has w = 1: give all four numbers to a uniform that must be nothing.
+- js/headshadow.js draws every opaque NormalBlending shader again; particles that should cast nothing use `NoBlending`.
+- A transparent DoubleSide material is drawn twice unless it has `forceSinglePass`.
