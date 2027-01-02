@@ -35,6 +35,9 @@ const ok = (v, what) => (v || bad++, console.log((v ? 'ok    ' : 'WRONG ') + wha
   ok(row.every(r => r.easy > 16 && r.easy < 48), `the shortest ${Math.min(...row.map(r => r.easy)).toFixed(1)}, the longest ${Math.max(...row.map(r => r.easy)).toFixed(1)}`);
   ok(kei.length && kei.every(r => r.easy > mean), `a kei car goes further: ${kei.map(r => r.id + ' ' + r.easy.toFixed(1)).join(', ')}`);
   ok(row.every(r => r.flat < r.easy * 0.7 && r.idle > r.easy * 2), 'flat out it goes much faster, standing much slower');
+  const rest = row.map(r => r.easy * F.RESERVE);
+  ok(Math.min(...rest) > 1 && Math.max(...rest) < 4, `of it the reserve ${Math.min(...rest).toFixed(1)} to ${Math.max(...rest).toFixed(1)} minutes`);
+  ok([1, 0.2, 0.19, F.RESERVE, 0.001, 0].map(F.stageOf).join() === '0,0,1,2,2,3', 'enough, low, on the reserve, dry');
   ok(row.every(r => r.cost > 4000 && r.cost < 16000), `a full tank costs ${yen(Math.min(...row.map(r => r.cost)))} to ${yen(Math.max(...row.map(r => r.cost)))}`);
 }
 // ---- the save

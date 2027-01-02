@@ -1009,7 +1009,6 @@ export class Campaign {
     const i = this.read();
     this.tank(this.perk('nitro'));
     if (this.tools.stall > 0) i.gas = i.nos = 0; // a short pulse
-    this.fuel.input(i); // an empty tank leaves a quarter
     this.flow.input(dt, i); // flow state: somebody else drives
     const hold = this.mode === 'grid',
       done = this.mode === 'done',
@@ -1041,6 +1040,11 @@ export class Campaign {
       // a wreck: no engine, neither forwards nor back, wheels that hardly turn. It grinds to a halt and stays there
       input = { ...input, steer: input.steer * 0.4, gas: 0, nos: 0, brake: Math.max(input.brake, SEIZED), hand: 0, up: 0, down: 0 };
       b.rest = 0; // a held brake would put reverse in
+      b.rev = false;
+    } else if (this.fuel.empty) {
+      // not a drop left: no engine either way, whoever drives. It rolls until it stands
+      input = { ...input, gas: 0, nos: 0 };
+      b.rest = 0;
       b.rev = false;
     }
     if (hold) {
@@ -2433,7 +2437,7 @@ export class Campaign {
     if (this.jump.action() || this.school.action()) return true;
     if (this.tdrive.action()) return true;
     const p = this.near;
-    if (!p && this.fuel.action()) return true;
+    if (this.fuel.action()) return true; // before the marker it stands at: the car cannot be driven away from it
     if (this.mode !== 'roam' || !p) return false;
     if (this.police.busy) {
       this.E.P.sfx?.('deny');
@@ -2572,7 +2576,7 @@ export class Campaign {
       police: this.mode === 'done' ? null : this.police.hud(),
       tool: this.mode === 'done' ? null : this.tools.hud(),
       wrongWay: this.wrong > 1.2 || !!this.cr?.wrong,
-      prompt: this.near && this.mode === 'roam' ? { key: 'Enter', text: this.near.name } : this.fuel.prompt() || this.rivalPrompt(),
+      prompt: this.fuel.prompt() || (this.near && this.mode === 'roam' ? { key: 'Enter', text: this.near.name } : this.rivalPrompt()),
       fuel: this.fuel.hud(),
       battle: this.mode === 'roam' ? this.battle.hud() : null,
       near: this.near && this.mode === 'roam' ? { name: this.near.name, kind: this.near.kind } : null,

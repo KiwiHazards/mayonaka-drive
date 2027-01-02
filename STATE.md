@@ -198,7 +198,9 @@ The owner's words: "add some new upgrades cuz of the damage stuff, allowing our 
 **Fuel** (house rule 燃料, free roam only). The tank runs down by gas, revs, speed, weight and power; a chase uses half; events, battles and borrowed cars none.
 - Ordinary driving (a little over half gas at 120 km/h): 24.7 minutes on average over the 22 cars, 16 (Tengu) to 30 (Hakobi). Flat out it is well under 70 % of that.
 - Below a fifth: a lamp in the gauge, one line with the nearest station, that station at the rim of the minimap. With the map hidden by the house rules the line names no station and there is no minimap; the full map still opens.
-- Empty: a quarter of the gas gets through (about 28 km/h after six seconds from a slow roll), the car never stops dead. Stop and press Enter: a man brings a can, a fifth of a tank, for ¥5,000.
+- Reserve (asked for by the owner, 2 January 2027: an empty car could be driven for ever): the last 8 % of the tank, `RESERVE` in js/fuel.js, 1.3 to 2.4 minutes of ordinary driving at full power. The gauge says Reserve, one line names the nearest station, and the onboard computer opens and flashes twice a second with how much is left, in the cockpit too. Its key puts it away until the tank is dry.
+- Empty: the engine stops, forwards and back, and the car rolls to a halt (about 300 to 500 m from 130 km/h). Press Enter: a man brings a can, a fifth of a tank, for ¥5,000 or what you have. He comes wherever the car stands, before any marker beside it and with a passenger too, but not while the police are after you.
+- Not judged by a person: whether 8 % is the right size, and whether two minutes of flashing is too much.
 - Stop under the roof: it fills in 7.5 s from empty, with yen and litres running; not with the police behind you. ¥5,168 to ¥11,730 for a whole tank at Tower View.
 - Saved as `state.cars[id].fuel`, 0 to 999, only when not full. A save from before is full. A sold car takes it along, a new one is full.
 - The full map shows the stations while the rule is on, with chain, prices and "Set destination"; the first row of its list leads to the nearest with one press.

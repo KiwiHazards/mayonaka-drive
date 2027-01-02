@@ -456,6 +456,13 @@ if ('PART' === 'hud') {
   const pump = { level: 0.42, low: true, empty: false, fill: { brand: 'アカツキ石油', name: 'Akatsuki', kind: ['ハイオク', 'High octane'], litres: 72.4, yen: 12480, colour: '#ff4a2a' }, wait: null, line: { jp: 'ありがとうございました！', en: 'Mind the wet corners tonight.' } };
   await scene('fuel', () => show({ goal, ...skill, ...nitro, ...police('chase'), damage, tyres, fuel: { ...pump, fill: null, line: null } }));
   await scene('fuel-pump', () => show({ ...nitro, tyres, fuel: pump }));
+  // on the reserve: the gauge's longest word, and the laptop open for as long as it lasts
+  const spare = Object.create(C, { fuel: { value: { reserve: 0.6 } } }),
+    thirst = (more, over) => (pc.tick(0.05, spare, true, false), show({ ...nitro, ...more, fuel: { ...pump, level: 0.05, reserve: true, fill: null, line: null, ...over } }));
+  await scene('fuel-reserve', () => thirst({ goal, ...skill, ...police('chase'), damage, tyres }));
+  await scene('fuel-reserve-alone', () => thirst());
+  await scene('fuel-can', () => thirst({ prompt: { key: 'Enter', text: 'Call for a can, ¥5,000' } }, { level: 0, empty: true }));
+  pc.tick(0.05, C, false, false);
   await scene('damage-tyres-alone', () => show({ ...nitro, tyres }));
   await scene('damage-alone', () => show({ ...skill, ...nitro, damage }));
   await scene('damage-battle', () => show({ ...nitro, damage: { ...damage, foe: { ...hurt, id: 'tsubame', name: 'Ryuji Kanzaki' } }, battle: { gap: -240, name: 'Ryuji Kanzaki', won: null } }));

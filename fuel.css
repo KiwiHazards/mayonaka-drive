@@ -47,7 +47,7 @@
 .hud-fuel[data-state='low'] {
   --fu: #ffb52a;
 }
-.hud-fuel[data-state='empty'] {
+.hud-fuel:is([data-state='reserve'], [data-state='empty']) {
   --fu: #ff7a55;
 }
 .camp.panel #stage :is(.hud-fuel, .hud-pump) {

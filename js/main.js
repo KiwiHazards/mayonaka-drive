@@ -2530,7 +2530,7 @@ function loop(now) {
       turbo: b.boost * b.spec.turbo,
       nitro: b.burning,
       inside: rig.id === 'cockpit' ? 1 : 0,
-      on: live && !S.photo && !camp.harm.out, // a wreck has no engine
+      on: live && !S.photo && !camp.harm.out && !camp.fuel.empty, // a wreck has no engine, and a dry tank none that runs
       shift: b.shifted,
       room: camp.legend.room(camp.inp.gas),
       rough: camp.dents.rough,
