@@ -54,7 +54,7 @@ if (part === 'count') {
   for (let i = 0; i < 240; i++) { C.body.u = 28; C.body.lat = -5.4; C.body.psi = 0; step(0.2, {}); }
   ok(R.points(c.state).night >= before.night + 4, 'no point for a clean kilometre: ' + JSON.stringify([before, R.points(c.state)]));
   before = { ...R.points(c.state) };
-  C.crash(3, 1, 'wall'); C.feat('Drift', 600, true); C.feat('Near miss', 200, true);
+  C.crash(5, 1, 'wall'); C.feat('Drift', 600, true); C.feat('Near miss', 200, true);
   ok(R.points(c.state).drift > before.drift && R.points(c.state).race > before.race, 'no point for a slide');
   c.tell('escape', { report: { heat: 3, out: 1 }, got: {} }); c.tell('taxi', { good: true, cash: 1 });
   ok(R.points(c.state).outlaw >= before.outlaw + 31 && R.points(c.state).night >= before.night + 22, 'an escape, a ride');

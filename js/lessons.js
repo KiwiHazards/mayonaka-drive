@@ -214,7 +214,11 @@ const GUIDE = [
       ['Skill chain', 'Slides, near misses, overtakes and slipstreams build points. Keep them coming to raise the multiplier, up to 6.'],
       ['Mix it up', 'On the open road each different move adds to it, up to 10: a gap between two cars, a weave, a slide round a corner.'],
       ['Bank it', 'Take a breath for three seconds and the points turn into money and fans.'],
-      ['Lose it', 'A hard hit drops the chain.'],
+      ['Lose it', 'A hard knock drops the chain. A light brush does not.'],
+      [
+        'Driving clean',
+        'Where a task asks for it, only knocks count, and a knock takes you back a kilometre at most. Driver skills help: the tree Clean.',
+      ],
       [
         'Dares',
         'On the open road a dare comes up now and then. Do it and it pays, more for several in a row. Leave it and nothing happens.',

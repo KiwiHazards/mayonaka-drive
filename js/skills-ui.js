@@ -1,4 +1,4 @@
-// Driver level and skills in the game: five trees of neon tube on a wall, the card beside them, and what the road brings (driver points, the moment
+// Driver level and skills in the game: six trees of neon tube on a wall, the card beside them, and what the road brings (driver points, the moment
 // a level is reached). Rules, numbers and the save: js/skills.js. What a skill does: js/perks.js. Styles: skills.css.
 // The screen has three shapes, all from `place`: every tree at once (wide), one from the ground up (tall), one on its side (flat).
 import * as K from './skills.js';
@@ -17,6 +17,10 @@ const SIGN = {
   limp: '命',
   chain: '鎖',
   forgive: '赦',
+  brush: '触',
+  slip: '軽',
+  spare: '許',
+  dare: '挑',
   points: '星',
   slidenos: '煙',
   exit: '矢',
@@ -56,7 +60,7 @@ let sel = 'impact', // the skill the card is about
   sure = 0, // taking all back has been pressed once
   lit = null, // just learnt: its tube catches
   watch = null;
-const shape = () => (innerWidth >= 1000 && innerHeight >= 560 ? 'wide' : innerHeight > innerWidth ? 'tall' : 'flat');
+const shape = () => (innerWidth >= 1100 && innerHeight >= 560 ? 'wide' : innerHeight > innerWidth ? 'tall' : 'flat');
 const svg = (tag, attrs) => {
   const el = document.createElementNS(SVG, tag);
   for (const k in attrs) el.setAttribute(k, attrs[k]);
@@ -72,7 +76,7 @@ function place(n, how, w, h, i) {
       step = (w - from - 46) / 5;
     return [from + step * n.row, h * 0.47 + side * sway * h * 0.27];
   }
-  const cw = how === 'wide' ? w / 5 : w,
+  const cw = how === 'wide' ? w / TREES.length : w,
     x0 = how === 'wide' ? cw * (i + 0.5) : cw / 2,
     foot = how === 'wide' ? 100 : 46,
     top = how === 'wide' ? 80 : 58,
@@ -129,7 +133,7 @@ export function screen(kit) {
         'div',
         { class: 'sk-give' },
         h('b', { text: say(id, give[id]) }),
-        top === 1 && Math.abs(give[id]) === 1
+        e.count || (top === 1 && Math.abs(give[id]) === 1)
           ? null
           : [
               h(

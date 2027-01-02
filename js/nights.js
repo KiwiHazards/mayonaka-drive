@@ -375,8 +375,8 @@ export class Nights {
     // anything done in a blackout counts, and twice with your lamps off
     if (this.on === 'dark' && this.camp.blackout.dark > 0.5) chain.night = (chain.night || 0) + pts * (this.camp.blackout.lamps ? 1 : 2);
   }
-  touch() {
-    this.quiet = 0;
+  touch(knock) {
+    if (knock) this.quiet = 0;
   }
   /** Extra fans for a banked chain. r: what the bank paid */
   banked(chain, r) {

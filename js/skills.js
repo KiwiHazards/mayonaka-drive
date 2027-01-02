@@ -1,5 +1,5 @@
 // Driver level and skills (技), pure data and rules (Node too: tools/skills.mjs). Everything you do on the road brings driver points, points
-// bring levels 1 to 40, and a level brings a skill point: 48 in all for five trees that would take 95, so it is always a choice. All of them can be
+// bring levels 1 to 40, and a level brings a skill point: 48 in all for six trees that would take 114, so it is always a choice. All of them can be
 // taken back for nothing. What a skill does is an effect of js/perks.js; the hooks in the game ask `camp.perk` and `career.perk`.
 // The balance: `FIRST` and `GROW` (how long a level takes), `XP` (what brings how much), `TREES` (what each skill gives and costs).
 // Saved as state.rise.skills = { xp, got: [ids in the order of NODES] }, only once there is something in it.
@@ -180,6 +180,38 @@ export const TREES = [
           ['Side money', '小遣い', { cash: 0.06 }],
           ['Known face', '顔が利く', { xp: 0.1 }],
           ['Night market', '夜の市', { cash: 0.09, rumour: 0.15 }],
+        ],
+      },
+    ],
+  ),
+  // what a knock costs (js/clean.js), and room for mistakes in chains and dares
+  T(
+    'clean',
+    'Clean',
+    '清',
+    'Keep the paint, or keep it going',
+    ['Light touch', '軽いタッチ', { brush: 0.1 }],
+    [
+      {
+        name: 'Smooth',
+        jp: '丁寧',
+        list: [
+          ['Soft hands', '柔らかい手', { slip: -0.15 }],
+          ['Rub along', 'かすり傷', { brush: 0.15 }],
+          ['Shake it off', '気にしない', { slip: -0.2 }],
+          ['Second chance', 'もう一度', { spare: 1 }],
+          ['Not a mark', '無傷', { brush: 0.25, slip: -0.25 }],
+        ],
+      },
+      {
+        name: 'Unbroken',
+        jp: '続行',
+        list: [
+          ['Take a breath', '一息', { chain: 0.1 }],
+          ['Up for it', '受けて立つ', { dare: 0.15 }],
+          ['Hold together', '持ちこたえる', { forgive: 1 }],
+          ['Cool head', '冷静', { dare: 0.2 }],
+          ['Endless night', '終わらない夜', { forgive: 1, chain: 0.15 }],
         ],
       },
     ],

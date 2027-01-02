@@ -162,8 +162,9 @@ export function createDares(E, camp) {
       rest = Math.max(rest, 8);
       hide();
     },
-    touch(v) {
-      if (v > 2) touched = true;
+    /** knock: harder than a brush (js/clean.js) */
+    touch(v, knock) {
+      if (knock) touched = true;
     },
     feat(name) {
       if (d) R.move(d, name);
@@ -181,7 +182,7 @@ export function createDares(E, camp) {
         touched = false;
         if (b.speed > 8) rest -= dt;
         if (rest > 0 || hold > 0 || camp.near || document.querySelector(OTHERS)) return;
-        d = R.deal(place(), R.levelOf(camp.career.chapter(), row), Math.random, last);
+        d = R.deal(place(), R.levelOf(camp.career.chapter(), row), Math.random, last, camp.perk('dare'));
         last = [d.k, ...last].slice(0, 3);
         E.P.sfx?.('move');
         draw();
@@ -196,6 +197,7 @@ export function createDares(E, camp) {
       q.wall = camp.moves.wall > 0;
       q.draft = camp.draft || 0;
       q.touched = touched;
+      q.slip = camp.perk('slip');
       touched = false;
       const how = R.step(d, q, dt);
       draw();

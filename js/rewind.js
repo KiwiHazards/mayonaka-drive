@@ -335,7 +335,7 @@ function skill(r, camp) {
   r.num(k, 'near'); // near misses in this chain, for tonight's list
   r.num(k, 'night');
   r.num(k, 'seen'); // which moves it has had
-  r.num(k, 'spared'); // a knock forgiven
+  r.num(k, 'spared'); // knocks forgiven
   const n = r.value(k.names.length);
   for (let i = 0; i < 4; i++) {
     let w = -1;
@@ -399,6 +399,7 @@ export function world(r, camp, rewind) {
   if (camp.puddles) each(r, camp.puddles, ['fill', 'was']); // how full the puddles are
   if (camp.sway) each(r, camp.sway, SPRINGS); // the body on its springs: looks only
   skill(r, camp);
+  if (camp.knocks) r.num(camp.knocks, 'left');
   if (camp.moves) {
     each(r, camp.moves, MOVES);
     if (r.back) camp.moves.was = null; // no corner has been turned

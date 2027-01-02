@@ -1,6 +1,7 @@
 // node tools/chains.mjs : the skill chain's moves and multiplier (js/chains.js) and dares (js/dares.js): rules, pay, saves. Exits with 1.
 const C = await import('../js/chains.js'),
   R = await import('../js/dares.js'),
+  { Knocks, KNOCK } = await import('../js/clean.js'),
   { Career } = await import('../js/career.js'),
   { reads } = await import('../js/readable.js');
 let bad = 0;
@@ -141,7 +142,16 @@ for (const k of R.IDS)
 ok('every kind can be met and missed at every level', !bad);
 {
   const d = one('clean');
-  ok('a touch loses the clean one', play(d, 60, t => ({ v: 40, kmh: 144, touched: t > 6 })) === 'lost');
+  ok('one knock after another loses the clean one', play(d, 400, t => ({ v: 40, kmh: 144, touched: t > 6 })) === 'lost');
+  for (const l of [0, 1, 2]) {
+    const e = one('clean', l),
+      kmh = e.least + 5;
+    let hits = 0;
+    ok(`one knock can be made good, level ${l}`, play(e, 400, t => ({ v: kmh / 3.6, kmh, touched: t > 10 && !hits++ })) === 'won');
+  }
+  ok('the skill gives time', R.deal(places[251], 0, () => 0, R.IDS.filter(x => x !== 'near'), 0.35).secs === Math.round(34 * 1.25 * 1.35));
+  const k = new Knocks();
+  ok('a brush is none, a knock counts once a second', !k.hit(KNOCK - 0.01) && k.hit(KNOCK) && !k.hit(20) && (k.step(1), k.hit(20)) && (k.step(1), !k.hit(KNOCK * 1.4, 0.5) && k.hit(KNOCK * 1.5, 0.5)));
   const f = one('fast');
   ok('the speed must be held in one go', play(f, 36, t => ({ kmh: t % 5 < 4 ? 400 : 100 })) === null);
   const early = one('near');

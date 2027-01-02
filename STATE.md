@@ -32,6 +32,14 @@ Asked for by the owner: "a tutorial inside a rave warehouse with the different s
 - Ways in: pause menu, How to play, the Warehouse 88 page and the locked door of House mode. Open from the first car on.
 - js/warehouse.js, js/skillfloor.js, js/districts/warehouse.js, `tools/page/floor.js`. A scripted driver learned each of the fifteen.
 - Not judged by a person: how hard each move feels, the music there, frame rate with the crowd.
+## Easier clean driving, chains and challenges (1 January 2027)
+The owner's words: "clean driving is impossible is there any way we can lax what that means possibly thru an upgrade system", then "chains n challenges should be easier to do".
+- One rule (js/clean.js): under 3.5 m/s (about 12 km/h into the wall or car) it is a brush and never counts. It was 0.6 m/s for tonight's list and the fan club, and any contact at all for clean kilometres. A knock takes 1 km off a clean drive instead of all of it. Invitations count touches by the same rule.
+- Chains on the open road: a knock breaks them from 3.5 m/s (was 2.6), they wait 4 s (was 3), and a knock in the last second pays out. In events nothing changed.
+- Dares: a quarter more time, lower numbers at the harder levels, a knock in the clean one takes 30% back instead of losing it. Tonight's list and fan requests: lower numbers for clean drives, near misses, slides and chains, same pay. What is on a list already keeps its number.
+- New sixth skill tree, **Clean** (js/skills.js): harder knocks allowed, less lost for each, one knock allowed in an event that must be clean, chains that wait longer and forgive up to two knocks (three with a car's own), more time for dares.
+- Checked: Node tests of everything touched, `page/skills.js` perks and screen in four sizes, `page/nightly.js` a and c, `page/rewind.js` counts and exact, `page/chains.js` rules. **Not judged by a person:** whether it is easy enough now. Turn `KNOCK` and `BACK` in js/clean.js, `WAIT` in js/campaign.js, `TIME` in js/dares.js.
+- Known from before: `page/skills.js PART=perks` says "cash: 0 again is as before" is wrong, on the old build too.
 
 ## Onboard computer (1 January 2027)
 Asked for by the owner: an old laptop wired to the car that flashes an error when a part is damaged, in the cockpit too.

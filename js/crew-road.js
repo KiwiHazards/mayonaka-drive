@@ -17,6 +17,7 @@ import { CATS, has as hasCat } from './cats.js';
 import { DOWN, RING, ROAD, ROADS, route, town, crossAt } from './net.js';
 import { mini } from './crew-faces.js';
 import { nameOf } from './keys.js';
+import { after } from './clean.js';
 
 const { abs, min, max, cos, hypot, round, ceil, PI } = Math,
   { random } = Math, // its own chance: neither the traffic's nor the tape's
@@ -896,10 +897,10 @@ export function createRoad(E, camp, rise) {
       run.clean = run.roll = 0;
     },
     step,
-    touch(v) {
-      if (v > 2 && camp.mode === 'roam') {
-        run.clean = 0;
-        if (C.asking(state(), 'clean')) C.count(state(), 'clean', 0);
+    touch(v, knock) {
+      if (knock && camp.mode === 'roam') {
+        run.clean = after(run.clean, camp.perk('slip'));
+        if (C.asking(state(), 'clean')) C.count(state(), 'clean', run.clean);
       }
     },
     feat(name, pts, once) {

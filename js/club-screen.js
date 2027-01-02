@@ -68,7 +68,7 @@ const dots = (h, c) =>
 
 /** act.tune(id, title): put on a house station (with one of its records); true: the last one, false: back to the one before */
 export function clubScreen(o) {
-  const { h, panel, button, sound, say, pop, render, focusNext, club, tune, listening, state, gig, night } = o,
+  const { h, panel, button, sound, say, pop, render, focusNext, club, tune, listening, state, gig, night, floor } = o,
     now = club.now,
     jp = (text, cls) => h('small', { lang: 'ja', class: cls, text }),
     key = nameOf('tint');
