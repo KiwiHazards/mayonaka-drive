@@ -93,6 +93,23 @@
   pointer-events: auto;
 }
 body.replaying
-  :is(#dash, #touch, #deck, #more, #hub, #now, #toast, #corner, #lesson, #mailnote, #shadownote, #dawn-note, #rewind, #radio, #miniradio) {
+  :is(
+    #dash,
+    #touch,
+    #deck,
+    #more,
+    #hub,
+    #now,
+    #toast,
+    #corner,
+    #lesson,
+    #skillcard,
+    #mailnote,
+    #shadownote,
+    #dawn-note,
+    #rewind,
+    #radio,
+    #miniradio
+  ) {
   display: none !important;
 }

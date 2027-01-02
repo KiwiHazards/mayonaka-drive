@@ -477,6 +477,7 @@ if (part === 'events') {
     ['wangan1', 'suisei', 66, false],
     ['wangan2', 'gekko', 200, true],
     ['tempesta1', 'tempesta', 66, false], // js/cars/tempesta.js: ends 50 m before the exit to Daikoku
+    ['yajiri1', 'yajiri', 80, false],
   ]) {
     const e = CA.EVENTS.find(x => x.id === id);
     C.career.owns(car) || C.career.addCar(car);

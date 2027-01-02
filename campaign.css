@@ -179,6 +179,13 @@
   color: var(--ui-dim, #c9a7b0);
   padding: 4px 0;
 }
+/* what the armour of a car is good for (js/guard.js) */
+.cm .cm-armour {
+  margin: 2px 0 4px;
+  padding: 4px 8px;
+  border-left: 3px solid #ffb13b;
+  background: var(--ui-row, #2b2340);
+}
 /* rows that open */
 .cm-acc {
   background: var(--ui-row, #2b2340);
@@ -2202,7 +2209,7 @@
 .cm .cm-group {
   flex: 1 0 auto;
   min-width: 0;
-  padding: 4px 12px;
+  padding: 4px 9px;
   text-align: left;
   white-space: nowrap;
   background: var(--ui-row, #2b2340);
@@ -2216,6 +2223,10 @@
 }
 .cm-group b small {
   margin-left: 4px;
+}
+/* only the open group shows its Japanese name, so that all four fit in the row */
+.cm .cm-group[aria-pressed='false'] b small {
+  display: none;
 }
 .cm .cm-group[aria-pressed='true'] {
   background: var(--ui-btn, #3a3050);

@@ -1,6 +1,6 @@
 # State
 
-Last updated 1 January 2027.
+Last updated 2 January 2027.
 
 ## Standing rule: merge straight into `main`
 The owner's word, 1 January 2027: "yes for all things in this project just merge em straight away". It holds for every agent and session.
@@ -25,6 +25,32 @@ Two artifacts are called "Mayonaka drive: Tokyo", one in each of the owner's acc
 - https://claude.ai/artifact/WRfDi1CqaMZNJMfxJpdX91 (public). Version `1798133426-84b4`: the game at commit 565ea0f, the YY and ZZ cars included. Not updated since: the sessions of 29 December could not reach it.
 Newest part: lessons and How to play, a clean screen while driving, the race map, reversing, hitboxes and walls. Drifting is new too: the handbrake turns the car for as long as it is held (90s and 180s), slides hold at 25 to 50 degrees and swing over, all in `swing` and `loosen` in js/drive.js, checked by `tools/slides.mjs`. While no slide is on, the physics are bit for bit what they were. Its feel has not been judged by hand. Before that: start-up screens (HZRDS Studios, Chameleon Camps, autosave notice, start screen), save account, autosave icon, FPS counter. Start-up smoothness and its sounds have not been judged on real hardware.
 
+## Armoured cars (装甲車, 2 January 2027)
+Asked for by the owner: "a whole new strain of cars meant to take much more damage and beating before getting damage or breaking down? ones for drifitng, high speed, ramming, and more".
+- A fourth group at the dealer, by an invented maker, Tekkotsu Works (鉄骨工房). Six cars, each with its own job, body, cabin, book page, engine swap and event:
+
+| Car | Job | Class, price, chapter | Damage that gets through | Hits |
+|---|---|---|---|---|
+| Kabuto | The first one, a small 4x4 | D 284, 980,000, 1 | 50% | x1.25 |
+| Tsumuji | Drifting, rollers on its corners | C 466, 3.2 million, 2 | 45%, 20% at sides and tail | x1.1 |
+| Inoshishi | Ramming, a pickup with tusks | C 457, 4.1 million, 2 | 40%, 12% at the nose | x1.9 |
+| Kamoshika | Bad roads, a tall 4x4 | B 547, 6.6 million, 3 | 42%, far less at wheels and suspension | x1.35 |
+| Yokozuna | Taking everything, 2,560 kg | B 542, 13.8 million, 4 | 25% | x1.6 |
+| Yajiri | High speed, 336 km/h | S 835, 21.6 million, 5 | 45%, one blow never costs more than a third | x1.3 |
+
+- An ordinary car is a wreck after 11 blows of 12 m/s at the nose, these after 31 to 215. Light knocks do nothing to them. Tougher parts from Tune add to it. Ordinary cars take what they always took.
+- The armour counts only in your own car, and hitting harder holds for police cars and rivals.
+- Events `kabuto1`, `tsumuji1`, `inoshishi1`, `kamoshika1`, `yokozuna1`, `yajiri1`. Driven by the automatic driver: kabuto1 won, kamoshika1 silver, yajiri1 gold, the two "Shake them" won now and then. `tsumuji1` was not driven: its targets are those of the other drift events of its length.
+- Car mastery has a page for each (js/mastery.js): what they learn from, a gift, two choices, a horn and a last test, each won by the automatic driver. "The whole board" still asks for 22 mastered cars, now any 22 of the 28 on sale, so that nobody loses it.
+- Not judged by a person: how they feel, how they sound, and whether they make chases too easy.
+
+## The skill floor of Warehouse 88 (技の床, 2 January 2027, shipped before the long checks)
+Asked for by the owner: "a tutorial inside a rave warehouse with the different skill moves and how to do them".
+- An indoor oval of 972 m round a stage with a crowd, in the club's own car (nothing of yours is used, damaged or paid). A card names one move at a time, its keys and how; cars come out to practise on; two ramps roll out for the jump. Fifteen moves, the last one a chain of four different ones. After a while without success the card gives a tip.
+- Any move can be picked from the list or skipped. R (or Again on the card) starts it again. All fifteen pay 60,000 yen once. Four moves that need the open road are only described.
+- Ways in: pause menu, How to play, the Warehouse 88 page and the locked door of House mode. Open from the first car on.
+- js/warehouse.js, js/skillfloor.js, js/districts/warehouse.js, `tools/page/floor.js`. A scripted driver learned each of the fifteen.
+- Not judged by a person: how hard each move feels, the music there, frame rate with the crowd.
 ## Easier clean driving, chains and challenges (1 January 2027)
 The owner's words: "clean driving is impossible is there any way we can lax what that means possibly thru an upgrade system", then "chains n challenges should be easier to do".
 - One rule (js/clean.js): under 3.5 m/s (about 12 km/h into the wall or car) it is a brush and never counts. It was 0.6 m/s for tonight's list and the fan club, and any contact at all for clean kilometres. A knock takes 1 km off a clean drive instead of all of it. Invitations count touches by the same rule.

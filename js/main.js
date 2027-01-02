@@ -21,6 +21,8 @@ import { createShutdown } from './shutdown.js';
 import buildDowntown, { buildForks } from './districts/downtown.js';
 import buildPass from './districts/pass.js';
 import { garageSteps } from './districts/garage.js';
+import { buildWarehouse } from './districts/warehouse.js';
+import { HALL } from './warehouse.js';
 import { AT as MOUTH } from './garageroad.js';
 import { SHOPS, CAR_STATS } from './career.js';
 import { where as nightOf } from './again.js';
@@ -315,6 +317,15 @@ function buildMountain() {
   scene.add(w.group);
   return (world[PASS] = w);
 }
+/** The skill floor of Warehouse 88: made on the first visit, behind the fade */
+function buildHall() {
+  if (world[HALL]) return world[HALL];
+  const w = buildWarehouse();
+  release(w.group);
+  w.group.visible = false;
+  scene.add(w.group);
+  return (world[HALL] = w);
+}
 /** Hoshimi Parking stands in downtown and is built when the player comes near it, a piece at a time: no frame waits for much */
 let tower = null;
 function* towerSteps() {
@@ -401,9 +412,23 @@ function roll(i, road) {
   D = i === GARAGE ? buildTower() : world[i];
   setRoad(road);
 }
-function enter(i, road = i === DOWN ? 'hibiya' : i === PASS ? 'pass' : i === GARAGE ? 'garage' : RING[i] || homeRoad(i)) {
+function enter(
+  i,
+  road = i === DOWN ? 'hibiya' : i === PASS ? 'pass' : i === GARAGE ? 'garage' : i === HALL ? 'warehouse' : RING[i] || homeRoad(i),
+) {
   if (i === GARAGE) buildGrid();
-  D = i === DOWN ? buildGrid() : i === PASS ? buildMountain() : i === GARAGE ? buildTower() : isFar(i) ? places.build(i) : buildDistrict(i);
+  D =
+    i === HALL
+      ? buildHall()
+      : i === DOWN
+        ? buildGrid()
+        : i === PASS
+          ? buildMountain()
+          : i === GARAGE
+            ? buildTower()
+            : isFar(i)
+              ? places.build(i)
+              : buildDistrict(i);
   world.forEach((w, k) => w && (w.group.visible = k === i || (k === DOWN && i === GARAGE)));
   S.di = i;
   setRoad(road);
@@ -786,7 +811,7 @@ const tmpV = new THREE.Vector3(),
   roads = [];
 /** The materials that show the mirror in the road */
 const surfaces = () => {
-  if (S.di < DOWN || S.di === PASS || isFar(S.di) || !world[GARAGE]) return D.rms || [D.rm];
+  if (S.di < DOWN || S.di === PASS || S.di === HALL || isFar(S.di) || !world[GARAGE]) return D.rms || [D.rm];
   roads.length = 0;
   for (const w of [world[DOWN], world[GARAGE]]) for (const m of w.rms) roads.push(m);
   return roads;
@@ -1171,6 +1196,7 @@ function makeCampaign(saved) {
       goal: () => menu.gps.following && menu.gps.target, // where the guidance leads, for js/flow.js
       touch: () => matchMedia('(hover: none)').matches,
       gigTune,
+      floorTune: title => (P.on || !title) && gigTune(title), // the skill floor: silence stays silence
       gigDone: () => {
         for (const k in held) held[k] = false;
         menu.open('clubresult');
@@ -1218,6 +1244,7 @@ function makeCampaign(saved) {
       club: () => camp.club,
       gig: () => camp.gig,
       clubNight,
+      floorGo,
       listening: () => (P.on && !radio.over ? radio.now().station.id : null),
       hifi: () => ({ bins: P.on ? ui.b : null, clock: $('clock').textContent.replace('AM ', '') }), // for the stereo's window in the pause menu
       clubTune,
@@ -1696,7 +1723,7 @@ let ownTune = 0,
   ran = null; // the event whose music was put on last
 /** Race and menu music over the player's own station, and that station back afterwards */
 function raceMusic(race, id, lounge) {
-  if (camp.gig?.on && !race && !lounge) return; // a menu closed in the middle of a house night
+  if ((camp.gig?.on || camp.school?.floor.on) && !race && !lounge) return; // a menu closed in the middle of a house night, or on the skill floor
   const T = Music.TRACKS,
     cur = T[P.track];
   if (!radio.over) ownTune = P.track;
@@ -1764,6 +1791,16 @@ function clubNight(id) {
     camp.gig.start(id);
   }
   return '';
+}
+/** To the skill floor from its screen, or to another move in there. id: a move, '' for the next one */
+function floorGo(id) {
+  const { floor } = camp.school;
+  if (floor.why()) return;
+  if (camp.mode === 'show' || camp.mode === 'done') camp.resume(() => floor.begin(id));
+  else {
+    camp.resume();
+    floor.begin(id);
+  }
 }
 /** Let the button show its new text before the page is busy for a moment */
 const painted = () =>
@@ -2586,7 +2623,7 @@ async function boot(data) {
   bar(0.1, 'Warming up');
   await tick();
   const jp =
-    '触軽許挑清丁寧続持冷静終受柔傷章匙札聞導友栄休作寝床感憩接杉柱棚槽漆煉瓦鈑鋼陣未倍往択排束病縁羊軌達遣針顔験鴎供唱尋捕暗沸知良要退値学拳瓶盾矢級赦隙余剛崩幽弾忍怖攻法獄耳胸腕親霊韻魅係反掃残溶組費距軒遅鐘離燻判評成張縄刷干引搬枚球箔紋鮮低静笛鍛防系駆継芯丈厚屈甲皮臓裸返頑骨災厳埠拭挑暖敵実助衝撃故障漏大破案交通街運転極破却操舵晶液示掟相損傷参奇役欅玄表修容竜脇蒼途鍵雑題鹸圏埼昇梨楔療診降院監補視元七殻氷漁磯腰製越辺便好扱読垣置待異候息浅頂共凍射強景浴温的結渓湖畔縦貯踏奥期髪女梅城屯積草狭緊左俊来椎畑里方頭懸配両延伸害被額以問失応援至解右近仮別変字許開区布庁濠試壁楼蜃築伊土帰清献米鬼説改造魔仏双怨樽睨突竹糸翼般莱蓬貝輝輪鉄鉢鼠並吹杏舞冬由爺遠面封鎖独記録教習我雄式、。〜ぁあぃいぅうぇえぉおかがきぎくぐけげこごさざしじすずせぜそぞただちぢっつづてでとどなにぬねのはばぱひびぴふぶぷへべぺほぼぽまみむめもゃやゅゆょよらりるれろゎわゐゑをんァアィイゥウェエォオカガキギクグケゲコゴサザシジスズセゼソゾタダチヂッツヅテデトドナニヌネノハバパヒビピフブプヘベペホボポマミムメモャヤュユョヨラリルレロヮワヰヱヲンヴヵヶヷヸヹヺ・ー一丁三下不丑中串丸丹主乃也乱予二五井交京人今会価倉倶健備先光入全八公六兵円冴冷処出分切列初制刺刻前劇力動勝北千午半南占印原取口古台司名呑周味咲品員哲唄唐喫営噌四回団囲図国園地堂場塔塗塩士声売夏多夜夢大天太夫央奏奴姫子安定宝室宮宵宿寄富対寿将小局居屋山岸島川工差巳市席帯常平底店度座庫康彗影後心必急恋想意慎戸所手打拍揚摩放整文料新旅日明星映春時曜曲書替最月有朝木本杯東板枝校根桃桜棋森業極楽横樺橋橘機檬檸次歌歓止正武歩歯水永求汐江池決河油泉注洋浜浦海深渋港湘湯湾満源溜滑滞演漬潮瀬灯炉炒点烏焼煎煙煮熟熱燗牡物特状猫玉王珀珈珠理琥琲環生産田男町画番白百盛盤目直看真石碁確社祭禁福秀科穴空立端第筏管篠紅純紫絵絹緑線練美羽老職肉肌胃腐腸舗舟航船色芝花苑英茜茶荒荘華落葉蔵薇薔薫薬藤蘭虫蛸行街衛衣装西見覧観計記設話謡谷豆負貨販貸賊質赤走足路身車転輸辛辰込迎送逆通速運道邪部都酒醤野金鉛銀錨録長門閉間闘陸階際雀雨雪雫雲電青非靴鞄音風飛食飯餃館首馬駅駐高魚鮑鮨鮪鯛鰹鳥麦麺麻黒龍－２４万亭保免具内凪化卓合呉命和器型堀夕外婦家屑属岩嵐嶺帆年広廊弦徒御房技数斗昭晴服末村松柳栗比気汽波流火焙無版留発發神秋税筆粧紳絶翠自菓葵藍虎虹衆術譜貴賞超遊銘限雅霧露靖響須飲飾香鳳鳴鶏鶴巻政磁勤断早稽終角賃連蛍測橙始過給圧警告追加照号商噂師律暁材架洗艇調資騒豪上彩林緒袋軽集検証鷹稲妻付受性能省代沈沢濡起久九事仕住囮圭坂尾峰帳旧昔智桟渡礼筒簿署翔者若誠護郎振総停令跡察峠隧登遥麓幅減少標展望了段折体像基利敗傍溝灰燃用競箱裏伝再守戦言愛信跳躍建旋渦螺同岡巡斉査消紛締闇戻曙十崎机窓境奈季零雷格規載弁当炎燕陽鼓写哀愁激眠迷招頁澪履歴乗換誰颯恩扉スタンプ帳始賞金旅速撮一着勝大将制覇計時直線滑り舞弧華双連街豆腐辻道乗三夜峠月下り峰溝匠更逃影番客闇終電人競集酒頼文賭車二台全蔵整極彩収拾蒐宝遠暁秘密音鏡鬼明超済粁勲向易貿忘群様紙肩重覆関隊疾抜幻側選希吾寺提世仲佃傘奉帽形扇染桐椿民涼燈甘甚笥箪節納肴舎芸蓮釜隅餅駄駒鰻専徐持救進投押蓄拠券朱等泊俵毎晩抽種祝願致';
+    '触寧続柔縫章匙札聞導友栄休作寝床感憩接杉柱棚槽漆煉瓦鈑鋼陣未倍往択排束病縁羊軌達遣針顔験鴎供唱尋捕暗沸知良要退値学拳瓶盾矢級赦隙余剛崩幽弾忍怖攻法獄耳胸腕親霊韻魅係反掃残溶組費距軒遅鐘離燻判評成張縄刷干引搬枚球箔紋鮮低静笛鍛防系駆継芯丈厚屈甲皮臓裸返頑骨災厳埠拭挑暖敵実助衝撃故障漏大破案交通街運転極破却操舵晶液示掟相損傷参奇役欅玄表修容竜脇蒼途鍵雑題鹸圏埼昇梨楔療診降院監補視元七殻氷漁磯腰製越辺便好扱読垣置待異候息浅頂共凍射強景浴温的結渓湖畔縦貯踏奥期髪女梅城屯積草狭緊左俊来椎畑里方頭懸配両延伸害被額以問失応援至解右近仮別変字許開区布庁濠試壁楼蜃築伊土帰清献米鬼説改造魔仏双怨樽睨突竹糸翼般莱蓬貝輝輪鉄鉢鼠並吹杏舞冬由爺遠面封鎖独記録教習我雄式、。〜ぁあぃいぅうぇえぉおかがきぎくぐけげこごさざしじすずせぜそぞただちぢっつづてでとどなにぬねのはばぱひびぴふぶぷへべぺほぼぽまみむめもゃやゅゆょよらりるれろゎわゐゑをんァアィイゥウェエォオカガキギクグケゲコゴサザシジスズセゼソゾタダチヂッツヅテデトドナニヌネノハバパヒビピフブプヘベペホボポマミムメモャヤュユョヨラリルレロヮワヰヱヲンヴヵヶヷヸヹヺ・ー一丁三下不丑中串丸丹主乃也乱予二五井交京人今会価倉倶健備先光入全八公六兵円冴冷処出分切列初制刺刻前劇力動勝北千午半南占印原取口古台司名呑周味咲品員哲唄唐喫営噌四回団囲図国園地堂場塔塗塩士声売夏多夜夢大天太夫央奏奴姫子安定宝室宮宵宿寄富対寿将小局居屋山岸島川工差巳市席帯常平底店度座庫康彗影後心必急恋想意慎戸所手打拍揚摩放整文料新旅日明星映春時曜曲書替最月有朝木本杯東板枝校根桃桜棋森業極楽横樺橋橘機檬檸次歌歓止正武歩歯水永求汐江池決河油泉注洋浜浦海深渋港湘湯湾満源溜滑滞演漬潮瀬灯炉炒点烏焼煎煙煮熟熱燗牡物特状猫玉王珀珈珠理琥琲環生産田男町画番白百盛盤目直看真石碁確社祭禁福秀科穴空立端第筏管篠紅純紫絵絹緑線練美羽老職肉肌胃腐腸舗舟航船色芝花苑英茜茶荒荘華落葉蔵薇薔薫薬藤蘭虫蛸行街衛衣装西見覧観計記設話謡谷豆負貨販貸賊質赤走足路身車転輸辛辰込迎送逆通速運道邪部都酒醤野金鉛銀錨録長門閉間闘陸階際雀雨雪雫雲電青非靴鞄音風飛食飯餃館首馬駅駐高魚鮑鮨鮪鯛鰹鳥麦麺麻黒龍－２４万亭保免具内凪化卓合呉命和器型堀夕外婦家屑属岩嵐嶺帆年広廊弦徒御房技数斗昭晴服末村松柳栗比気汽波流火焙無版留発發神秋税筆粧紳絶翠自菓葵藍虎虹衆術譜貴賞超遊銘限雅霧露靖響須飲飾香鳳鳴鶏鶴巻政磁勤断早稽終角賃連蛍測橙始過給圧警告追加照号商噂師律暁材架洗艇調資騒豪上彩林緒袋軽集検証鷹稲妻付受性能省代沈沢濡起久九事仕住囮圭坂尾峰帳旧昔智桟渡礼筒簿署翔者若誠護郎振総停令跡察峠隧登遥麓幅減少標展望了段折体像基利敗傍溝灰燃用競箱裏伝再守戦言愛信跳躍建旋渦螺同岡巡斉査消紛締闇戻曙十崎机窓境奈季零雷格規載弁当炎燕陽鼓写哀愁激眠迷招頁澪履歴乗換誰颯恩扉スタンプ帳始賞金旅速撮一着勝大将制覇計時直線滑り舞弧華双連街豆腐辻道乗三夜峠月下り峰溝匠更逃影番客闇終電人競集酒頼文賭車二台全蔵整極彩収拾蒐宝遠暁秘密音鏡鬼明超済粁勲向易貿忘群様紙肩重覆関隊疾抜幻側選希吾寺提世仲佃傘奉帽形扇染桐椿民涼燈甘甚笥箪節納肴舎芸蓮釜隅餅駄駒鰻専徐持救進投押蓄拠券朱等泊俵毎晩抽種祝願致撲洞漠狩猪砂綱猛';
   try {
     await Promise.race([document.fonts.load('16px DotGothic16', jp), new Promise(r => setTimeout(r, 4000))]);
   } catch {}
@@ -2648,7 +2685,7 @@ async function boot(data) {
       road: S.road,
       cam: rig.i,
       target: menu.gps.target,
-      roam: S.run && S.camp && camp.mode === 'roam' && !menu.isOpen && !S.fade,
+      roam: S.run && S.camp && camp.mode === 'roam' && !menu.isOpen && !S.fade && !camp.school.floor.on,
       racing: camp.mode === 'grid' || camp.mode === 'run',
     }),
     sfx: n => P.sfx?.(n),
@@ -2656,6 +2693,7 @@ async function boot(data) {
     startCampaign,
     busy,
     replay: () => fade(() => toTitle(true)),
+    floor: () => S.run && S.camp && menu.open('skillfloor'),
   });
   $('fpsb').onclick = () => showFps(!corner.fps);
   rig.set(S.cam0 || 0);

@@ -47,6 +47,7 @@ import { ZONES } from './zones.js';
 import { createJumpin } from './jumpin-ui.js';
 import { createTestDrive } from './testdrive.js';
 import { createSchool } from './school-ui.js';
+import { HALL } from './warehouse.js';
 import { createDawnNote } from './dawn-ui.js';
 import { createNightly } from './nightly-ui.js';
 import { Moves, NEAR, bitOf, kindsOf, multOf } from './chains.js';
@@ -59,7 +60,7 @@ import { knock, hurt } from './clash.js';
 import { Takedown, limp } from './takedown.js';
 import { pack, unpack, towFee } from './mechanic.js';
 import { whole, bruise, sap, cool, live, heal, revive, patch, NAMES, BRINK, health, HOT, LEFT, COOKED, RAM, CHASED } from './harm.js';
-import { shares, gear } from './guard.js';
+import { shares, gear, armourOf, ramOf } from './guard.js';
 import { warnings } from './warnlamps.js';
 import { Nights } from './nights.js';
 import { Blackout } from './blackout.js';
@@ -372,6 +373,7 @@ export class Campaign {
     const S = this.E.S;
     if (S.di === PASS) return passHalf(this.body.s, sgn(this.body.lat));
     if (this.ramps.on) return ROAD[S.road].half(this.body.s, sgn(this.body.lat));
+    if (S.di === HALL) return WALL;
     if (farOf(S.di)) return this.far.half(this.body.s, sgn(this.body.lat));
     if (S.di === GARAGE) return tower.half(this.body.s, sgn(this.body.lat));
     // the elevated roads are wider than their tunnels: they narrow over the length of the mouth, so nobody is moved over in one go
@@ -454,7 +456,9 @@ export class Campaign {
   /** Seat the player in the chosen car with its parts and paint */
   /** back: your own again after another's (js/jumpin-ui.js), which nothing else may cut short */
   fit(back) {
-    this.harm.guard = this.job?.patrol ? null : shares(this.career.state.cars[this.career.state.current]); // tougher parts: js/guard.js
+    const own = this.career.state.current;
+    this.harm.guard = this.job?.patrol ? null : shares(this.career.state.cars[own], own); // tougher parts and armour: js/guard.js
+    this.harm.plate = this.job?.patrol ? null : armourOf(own);
     this.harm.gear = this.job?.patrol ? null : gear(this.career.state.cars[this.career.state.current]); // what helps a damaged car
     this.harm.kin = this.job?.patrol ? null : this.career.seams(); // what the gold seams do: js/kintsugi.js
     this.real.seat(this.job?.patrol ? null : this.career.state.current);
@@ -1306,7 +1310,7 @@ export class Campaign {
       q = this.crest;
     if (q.air) q.fly(b, dt, inp, env.half);
     else b.step(dt, inp, env);
-    if (this.E.S.di === DOWN) q.landed ||= q.step(b, this.path, dt);
+    if (this.E.S.di === DOWN || this.E.S.di === HALL) q.landed ||= q.step(b, this.path, dt);
     else if (q.h || q.vy) q.rest();
   }
   /** What is seen and felt of it */
@@ -1630,6 +1634,10 @@ export class Campaign {
     if (!n || this.damageMode === 'off' || !heal(this.harm, n)) return;
     this.E.P.sfx?.('buy');
     this.E.pop(`Takedown: ${Math.round(n * 100)}% repaired`, 'good');
+  }
+  /** How much harder your car hits others than an ordinary one: some are built for it (js/guard.js) */
+  get ramming() {
+    return this.job?.patrol || this.jump?.lent || this.tdrive?.on || this.school?.on ? 1 : ramOf(this.career.state.current);
   }
   /** How much of a blow gets through: less in a police car, whose work is ramming, and in a chase in free roam, where the police ram you again and again */
   get spared() {

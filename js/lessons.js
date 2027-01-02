@@ -6,7 +6,7 @@ const mk = (tag, o = {}, ...kids) => {
   return e;
 };
 const KEY = 'mayonaka.lessons',
-  touch = matchMedia('(hover: none)').matches;
+  touch = !!globalThis.matchMedia?.('(hover: none)').matches; // Node tests load this file too
 const pad = () => {
   try {
     return [...(navigator.getGamepads?.() || [])].some(p => p?.connected && p.mapping === 'standard');
@@ -32,7 +32,7 @@ const NAMES = {
   lamps: [() => nameOf('lamps'), 'the Lights button', 'D-pad down'],
   tool: [() => nameOf('tool'), 'the Tool button', 'D-pad up'],
 };
-const name = k => {
+export const word = k => {
   const w = NAMES[k][touch ? 1 : pad() ? 2 : 0];
   return typeof w === 'function' ? w() : w;
 };
@@ -98,7 +98,7 @@ const GUIDE = [
   [
     'Driving',
     [
-      ['Gas, brake, steer', () => `${name('gas')}. ${name('brake')}. ${name('steer')}.`],
+      ['Gas, brake, steer', () => `${word('gas')}. ${word('brake')}. ${word('steer')}.`],
       ['Corners', 'Brake in a straight line first, then turn, then gas. Too much of everything at once and the front slides wide.'],
       ['Reverse', 'Stop, then keep holding the brake. Press the gas to go forward again.'],
       ['Radio, camera and view', () => (touch ? 'The button at top right.' : `The button at top right, or ${nameOf('panel')}.`)],
@@ -198,10 +198,10 @@ const GUIDE = [
   [
     'Sliding',
     [
-      ['Start a slide', () => `Turn in, tap ${name('hand')}, keep the gas on.`],
+      ['Start a slide', () => `Turn in, tap ${word('hand')}, keep the gas on.`],
       ['Hold it', 'Gas on, and steer into the corner for more angle. Let go of the wheel and it settles.'],
       ['Change sides', 'Steer the other way and hold it: the car swings over into the next corner.'],
-      ['Turn right round', () => `Hold ${name('hand')} and full steering at 50 to 90 km/h. Let go where you want to point, then gas.`],
+      ['Turn right round', () => `Hold ${word('hand')} and full steering at 50 to 90 km/h. Let go where you want to point, then gas.`],
       ['Too much', 'Ease off the gas and straighten the wheel. Do not brake hard.'],
       ['Make it easier', 'The mechanic in the garage reads your driving and suggests a setup.'],
       ['Slide boost', 'Off unless you switch it on under Settings. Hold a slide, then straighten up cleanly for a short push.'],
@@ -223,7 +223,7 @@ const GUIDE = [
         'Dares',
         'On the open road a dare comes up now and then. Do it and it pays, more for several in a row. Leave it and nothing happens.',
       ],
-      ['Nitro', () => `${name('nos')}, with the gas on. It needs a nitro bottle: fit one at the garage if your car has none.`],
+      ['Nitro', () => `${word('nos')}, with the gas on. It needs a nitro bottle: fit one at the garage if your car has none.`],
       ['Changing nights', 'Some nights bring heavy rain, fog, or a quiet 4 a.m. that pays extra. Events keep their own weather.'],
       ['Always clear', 'If you would rather, switch it off under Settings.'],
       [
@@ -293,7 +293,7 @@ const GUIDE = [
     'Rivals',
     [
       ['Find one', 'Rivals drive the loop at night. Look for the red diamond on the minimap and catch up.'],
-      ['Highway battle', () => `Get close behind and flash your lights: ${name('flash')}. Line up at 80 km/h, then go.`],
+      ['Highway battle', () => `Get close behind and flash your lights: ${word('flash')}. Line up at 80 km/h, then go.`],
       ['Win it', 'Be 200 m ahead, or in front after 5 km. Stopping, turning round or entering a shop gives up.'],
       ['Next time', 'Beat someone and they come back a little faster. Losing costs nothing.'],
       [
@@ -337,15 +337,15 @@ const GUIDE = [
       [
         'Lights out',
         () =>
-          `In a blackout, switch your lamps off with ${name('lamps')}. They must come much closer to see you, but brake lamps give you away.`,
+          `In a blackout, switch your lamps off with ${word('lamps')}. They must come much closer to see you, but brake lamps give you away.`,
       ],
-      ['Tools', () => `Sold at the bar: jammer, pulse and decoy. ${name('tool')} uses one while police chase you. Hold it to change.`],
+      ['Tools', () => `Sold at the bar: jammer, pulse and decoy. ${word('tool')} uses one while police chase you. Hold it to change.`],
       ['Pulled over', 'Stand still beside a police car for three seconds and you pay a small fine. You never lose a car or a part.'],
       ['Their radio', 'Green lines at the right are the police talking about you. A road block is called with its distance.'],
       ['Put one out', 'In a chase, steer into a police car until it hits a wall or traffic. It stays there. Heat rises.'],
       [
         'Look behind',
-        () => `Hold ${name('rear')}. On a phone, hold the Heat box. After a chase a report shows what it cost the city 被害額.`,
+        () => `Hold ${word('rear')}. On a phone, hold the Heat box. After a chase a report shows what it cost the city 被害額.`,
       ],
       ['Bounty', 'Get away and the chase is worth a bounty 懸賞金: more for a long one, high heat, units put out and road blocks passed.'],
       [
@@ -481,7 +481,7 @@ export function createLessons(kit) {
     if (!q) return;
     title.textContent = q.title;
     count.textContent = `${at + 1} of ${LESSONS.length}`;
-    key.textContent = name(q.key);
+    key.textContent = word(q.key);
     text.textContent = q.text;
     fill.style.width = '0';
     card.classList.remove('good');
@@ -576,6 +576,15 @@ export function createLessons(kit) {
         }),
         mk('button', {
           type: 'button',
+          id: 'moves',
+          textContent: 'Skill moves',
+          onclick: () => {
+            win.close();
+            kit.floor();
+          },
+        }),
+        mk('button', {
+          type: 'button',
           id: 'again',
           textContent: 'Watch the start-up',
           onclick: () => {
@@ -588,7 +597,7 @@ export function createLessons(kit) {
     );
   document.body.append(win);
   addEventListener('keys-changed', () => {
-    if (at >= 0 && LESSONS[at]) key.textContent = name(LESSONS[at].key);
+    if (at >= 0 && LESSONS[at]) key.textContent = word(LESSONS[at].key);
   });
   function page(i) {
     [...tabs.children].forEach((b, k) => b.setAttribute('aria-pressed', k === i));
@@ -611,6 +620,7 @@ export function createLessons(kit) {
   api.open = () => {
     page(0);
     win.querySelector('#again').hidden = kit.busy();
+    win.querySelector('#moves').hidden = !kit.driving(); // the skill floor is in the campaign
     win.showModal();
   };
   return api;

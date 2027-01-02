@@ -168,6 +168,9 @@ Grep for the file or the feature. New files go at the end.
 | js/zones-world.js, zones.css | The gates (built per district on first use), the HUD line, `camp.zones`, the rows in Records |
 | js/school.js | The driving school, pure (Node): `LICENCES`, `TESTS` (where, steps, medal times), `lay` (cones and steps on the road), `Run` (clock, cones, gates, boxes, the ways to fail), `award`, `cleanSchool`, the prize paints |
 | js/school-ui.js, school.css | The same in the game (`camp.school`): its sign, the school's car, cones that fly, boxes and lights, the step while a test is on, the HUD, its screens (`school`, `schoolresult`, `schoolpause`) and the licence cards |
+| js/warehouse.js | The skill floor of Warehouse 88, rules only (Node too): the oval and its ramps, the fifteen moves with their words, the cars that come out, `Lesson`, the save (`floor`). Its `di` is `HALL`, 88 |
+| js/skillfloor.js | The same in the game (`camp.school.floor`): the club's car, in and out, the practice cars, the chain without pay, the card `#skillcard` (lessons.css) and the screen `skillfloor` |
+| js/districts/warehouse.js | Its picture: hall, stage, crowd, arches, lasers, ramps. Built on the first visit, then kept |
 | js/cups.js | Night cups, pure (Node): `CUPS` (rounds, field, pay, `base`: how strong the field is), `FORM`, `skills`, `times` for rounds against the clock (`CLOCK`), `raceFor` (the event of the next round), `settle`, `cleanCup`, `cleanCups` |
 | js/cups-ui.js, cups.css | The same in the game (`camp.cup`): starting and ending a round, leaving, the screens, road pictures, the cup in 2D and on the shelf (`shelf`, called by js/workshop.js) |
 | js/cup-faces.js | The fifteen rivals' portraits, from the parts of js/taxi-faces.js |
@@ -295,3 +298,5 @@ Grep for the file or the feature. New files go at the end.
 | js/fanclub.js, js/fanclub-ui.js, js/fanhouse.js, js/fanclub/room.js, fanclub.css | Fan club: rules and data; road and page; the live house in 3D (`camp.live`) |
 | js/luck.js, js/luck-ui.js, js/luck/{make,room,machines,figures}.js, luck.css | Fukubiki Hall: tickets, odds and save; `camp.luck` and the page; the room, its machines and the 24 figures |
 | js/twins.js | Fewer shader look-ups: repeated meshes (InstancedMesh) are drawn with a stand-in that reads everything from the real material. `useTwins(r)` wraps the renderer's `renderBufferDirect` once, in js/render.js |
+| js/cars/armour.js | What the six armoured cars share: finishes, `forge` (plates, arches, hooks, skid plate), `steelWheel`, `cabin` with its cage. Not a car |
+| js/cars/kabuto.js, tsumuji.js, inoshishi.js, kamoshika.js, yokozuna.js, yajiri.js | The armoured cars of Tekkotsu Works, each a record with body, wheels, cabin, event and `armour` (read by `armourOf` in js/guard.js, used in `bruise` of js/harm.js) |

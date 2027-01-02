@@ -71,9 +71,9 @@ export function createChainHud({ h }) {
         until = now + HOLD[end.how];
         data('state', end.how);
         climb(tierOf(end.total));
-        set(pts, end.how === 'bank' ? `+¥${num(end.cash)}` : num(end.total));
+        set(pts, end.how === 'bank' && !end.free ? `+¥${num(end.cash)}` : num(end.total)); // free: for practice (js/skillfloor.js)
         set(mult, '');
-        set(names, end.how === 'bank' ? `${num(end.total)} points` : 'Chain lost');
+        set(names, end.how !== 'bank' ? 'Chain lost' : end.free ? 'points, for practice' : `${num(end.total)} points`);
         if (end.how === 'bank') punch(pts, 1.35, 380);
       }
       const show = !off && (!!skill || now < until);

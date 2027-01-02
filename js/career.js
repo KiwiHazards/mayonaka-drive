@@ -49,6 +49,7 @@ import * as kintsugi from './kintsugi.js';
 import * as repairs from './mechanic.js';
 import { cleanFuel } from './fuel.js';
 import * as club from './club.js';
+import { cleanFloor } from './warehouse.js';
 
 export const CAR_STATS = lot.firstStats(); // each car's row is in its own file (js/cars, read by js/carlist.js)
 export const CAR_IDS = Object.keys(CAR_STATS);
@@ -3535,7 +3536,7 @@ EVENTS.push(
   ),
 );
 // One for each car from the second-hand lot, for that car only (js/lot.js). late and beside, as above
-EVENTS.push(...lot.lotEvents({ ev, L, COURSE }).map(e => ({ ...e, beside: true, late: true })));
+EVENTS.push(...lot.lotEvents({ ev, L, COURSE, SHAKE }).map(e => ({ ...e, beside: true, late: true })));
 const BY_ID = Object.fromEntries(EVENTS.map(e => [e.id, e]));
 /** Who is about at night: rivals first met in this chapter or the one before */
 const FIRST = Object.fromEntries(
@@ -3706,6 +3707,8 @@ export class Career {
     if (luck) s.luck = luck;
     const school = cleanSchool(d.school); // licence tests, once there is a medal. Before the cars: some wear its prizes
     if (school) s.school = school;
+    const floor = cleanFloor(d.floor); // the skill moves learned in Warehouse 88 (js/warehouse.js)
+    if (floor) s.floor = floor;
     const hunted = wanted.cleanWanted(d.wanted); // bounty and the wanted level (js/wanted.js): before the cars, one may wear its paint
     if (hunted) s.wanted = hunted;
     const risen = cleanRise(d.rise, s); // your rise (js/rise.js): before the cars, some wear its prizes
@@ -4473,9 +4476,7 @@ export class Career {
     if (st.status === 'locked') return fail(st.reason);
     if (!this.car) return fail('Choose a car first');
     if (e.only && this.state.current !== e.only)
-      return fail(
-        `For the ${CAR_STATS[e.only].name} only. ${this.owns(e.only) ? 'Yours is in the garage.' : 'The second-hand lot at Harbour Motors has one.'}`,
-      );
+      return fail(`For the ${CAR_STATS[e.only].name} only. ${this.owns(e.only) ? 'Yours is in the garage.' : 'Harbour Motors has one.'}`);
     if (e.least && CLASSES.indexOf(this.rating().class) < CLASSES.indexOf(e.least))
       return fail(
         e.least === 'YY'

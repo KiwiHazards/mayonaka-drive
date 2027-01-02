@@ -6,6 +6,7 @@ import { STATIONS } from './radio.js';
 import { lasers, Mood } from './club-look.js';
 import { SHOWS, TINTS, hasShow, hasTint } from './clubnights.js';
 import { aside } from './seasons.js';
+import { HALL } from './warehouse.js';
 
 export const CLUB_STATIONS = STATIONS.filter(s => s.club);
 const AHEAD = 34, // metres to the two laser rigs
@@ -162,7 +163,7 @@ export class Club {
       this.trail.c[i] = c + (mood.pal[i] - c) * mood.own;
     }
     const out = mood.trip * mood.beams * (1 - (S.tun || 0)) * (look.soft ? 0.5 : 1);
-    if (out < 0.02 || S.di === 5) return; // under a roof there is no sky to draw in
+    if (out < 0.02 || S.di === 5 || S.di === HALL) return; // under a roof there is no sky to draw in
     this.mesh.matrixAutoUpdate = false;
     this.mesh.matrix.copy(camp.path.frame(S.s + AHEAD * on, 0, 0, on > 0 ? Math.PI : 0));
     this.mesh.visible = true;
