@@ -61,3 +61,4 @@
 - Flow state's driver (js/flow.js) must never brake in a fast bend: the car turns round (30 m/s2 sideways with the wheel straight). While he waits for a straight to hand over on (`ease`) he only lifts off.
 - `page/flow.js` needs somebody at the wheel between two flows (`HANDS=1`), or it counts crashes of an empty car as his. `LOG=3` prints the three seconds before each knock: look at `hands` (wanted/real steering) and the phase before blaming his plan.
 - `PART` (js/flow.js) is used by the ring's traffic in js/campaign.js and by the driver's forecast of it: change it in one place only.
+- js/lessons.js is loaded by js/campaign.js (through js/skillfloor.js), so Node tests load it: nothing of the browser (`matchMedia`, `document`) may be touched when the file is read, only later.
