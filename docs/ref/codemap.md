@@ -269,6 +269,7 @@ Grep for the file or the feature. New files go at the end.
 | js/club-ui.js, club.css | `camp.club`: `frame` once a frame (`look` for the pipeline, `trip` 0 to 1 while nitro burns, `trail` for fx.js), being told that it is open, the screen `club` under Settings |
 | js/clubnights.js | The house campaign, pure (Node): `FLOORS` with their nights, `TINTS`, `SHOWS`, what is won (`hasSong`, `hasTint`, `hasShow`), `settle`, `Set_` (one night: people, clock, stars). Saved as `state.club.nights` |
 | js/gig.js, gig.css | A night on the road (`camp.gig`): the floor on the HUD, start, end, `result` for the screen `clubresult` |
+| js/gigtraffic.js | Who is on the road while a house night is played: `PLANS` (how many cars and which patterns, by what the floor likes), `wave` (a pair, a slalom, a line on the beat, somebody quick to sit behind), `crowd` (puts them on the road, for the ring and the wide roads), `share` (all other roads: only fewer cars), `release` |
 | js/club-screen.js, js/clubrooms.js, js/sleeves.js | The screens `club` and `clubresult`; the drawn floors; the covers of the records |
 | js/flow.js, js/flow-ui.js, flow.css | Flow state (`camp.flow`, `k` 0 to 1 for the picture): rules and the automatic driver (Node too); charging, the meter, handing the car over |
 | js/clubtunes.js | The house songs, `mode: 'house'`, played by `playHouse` in js/music.js. `acid` is a line of sixteen steps |

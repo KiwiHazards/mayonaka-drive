@@ -25,6 +25,16 @@ Two artifacts are called "Mayonaka drive: Tokyo", one in each of the owner's acc
 - https://claude.ai/artifact/WRfDi1CqaMZNJMfxJpdX91 (public). Version `1798133426-84b4`: the game at commit 565ea0f, the YY and ZZ cars included. Not updated since: the sessions of 29 December could not reach it.
 Newest part: lessons and How to play, a clean screen while driving, the race map, reversing, hitboxes and walls. Drifting is new too: the handbrake turns the car for as long as it is held (90s and 180s), slides hold at 25 to 50 degrees and swing over, all in `swing` and `loosen` in js/drive.js, checked by `tools/slides.mjs`. While no slide is on, the physics are bit for bit what they were. Its feel has not been judged by hand. Before that: start-up screens (HZRDS Studios, Chameleon Camps, autosave notice, start screen), save account, autosave icon, FPS counter. Start-up smoothness and its sounds have not been judged on real hardware.
 
+## Traffic of the house nights (2 January 2027)
+The owner's words: "in the house mode challenges make decrease the traffic and put it into better patterns to do the skills".
+- While a night of the house campaign is on, 2 to 8 cars instead of 10 (js/gigtraffic.js), and no buses or lorries in the patterns. Cars far off go home when the night begins.
+- On the loop and the wide roads (Chuo, Wangan) they come in patterns that suit the floor, with empty road between: pairs to go between, slaloms of three for a weave, lines spaced to the beat, one quick car to slipstream (ordinary traffic was always too slow for that), single cars with a lot of room for drifts. Few cars come the other way.
+- Downtown, narrow roads and the pass: fewer cars, never two abreast when they appear (downtown), on the pass nobody ahead of you to be stuck behind.
+- The house rule for traffic still makes it thinner or thicker. People needed for the stars, free roam and events are as they were.
+- Mended on the way: a slipstream brought from the loop never ended on the big map.
+- A test driver (moved across the road, not steered) got more moves and fewer knocks than before with nearly every floor. Not judged by a person: how it feels, and whether the stars are too easy now.
+- Found, not mended: `page/rewind.js` exact on the Chuo Expressway is not the same after a rewind. It was so before this; not known whether the game or the test is at fault.
+
 ## Armoured cars (装甲車, 2 January 2027)
 Asked for by the owner: "a whole new strain of cars meant to take much more damage and beating before getting damage or breaking down? ones for drifitng, high speed, ramming, and more".
 - A fourth group at the dealer, by an invented maker, Tekkotsu Works (鉄骨工房). Six cars, each with its own job, body, cabin, book page, engine swap and event:
