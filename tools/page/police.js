@@ -36,6 +36,10 @@ if ('SHAKE'.startsWith('zero')) {
   for (const p of ['engine', 'turbo', 'gearbox', 'tyres', 'suspension', 'brakes', 'weight', 'aero', 'nitro']) C.career.state.cars.raiden.parts[p] = 4;
   C.career.state.current = 'raiden';
 }
+if (/^[a-z]+$/.test('CARX')) {
+  C.career.owns('CARX') || C.career.addCar('CARX');
+  C.career.state.current = 'CARX'; // as it comes from the dealer
+}
 C.enterMode();
 S.run = true;
 if (word('OWN', '')) C.house ? C.house.force?.({ damage: word('OWN', '') }) : (C.house = { damage: word('OWN', '') });
@@ -664,7 +668,7 @@ if (what === 'notice') {
       rate(name, want, flat, N_, ` on soft tyres; strips laid ${laid}`);
     }
 } else if (what === 'shake') {
-  // the "Shake them" events by the automatic driver: SHAKE=shake1 WHO=quick RUNS=3
+  // the "Shake them" events by the automatic driver: SHAKE=shake1 WHO=quick RUNS=3, CARX=yokozuna for another car
   for (let n = 0; n < runs; n++) {
     C.roam();
     mode = -1;
@@ -684,7 +688,7 @@ if (what === 'notice') {
       return C.mode !== 'run';
     });
     after();
-    out.push(`SHAKE ${who}: ${C.result?.won ? 'away' : 'not away'} ${C.result?.why || ''} at ${last.toFixed(0)} s, groups${waves}, ${pops.splice(0).filter(t => /out|block/.test(t)).length} wrecks and blocks`);
+    out.push(`SHAKE ${who} in ${C.career.state.current}: ${C.result?.won ? 'away' : 'not away'} ${C.result?.why || ''} at ${last.toFixed(0)} s, groups${waves}, ${pops.splice(0).filter(t => /out|block/.test(t)).length} wrecks and blocks`);
   }
 } else if (what === 'soak') {
   // free driving for a long time, with whatever comes: district changes, tunnels, forks, the centre and back

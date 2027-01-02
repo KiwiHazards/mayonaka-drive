@@ -33,6 +33,7 @@ for (const e of EVENTS.filter(e => e.city && ('IDS' === 'all' || 'IDS'.split(','
   for (let n = 0; n < SEEDS; n++) {
     seed = 11 + n * 97 + e.s;
     C.career.state.current = 'CAR' === 'x' ? e.only || CAR[e.chapter] : 'CAR';
+    C.career.owns(C.career.state.current) || C.career.addCar(C.career.state.current);
     if (e.least) for (const p of Object.keys(ALL3)) C.career.state.cars[C.career.state.current].parts[p] = 4; // class X
     C.roam();
     delete C.read;

@@ -1,6 +1,6 @@
 # State
 
-Last updated 1 January 2027.
+Last updated 2 January 2027.
 
 ## Standing rule: merge straight into `main`
 The owner's word, 1 January 2027: "yes for all things in this project just merge em straight away". It holds for every agent and session.
@@ -24,6 +24,24 @@ Two artifacts are called "Mayonaka drive: Tokyo", one in each of the owner's acc
 - https://claude.ai/artifact/GJPEsApWwxb2zoU4AJbgwU (slug `7be66de6-1979-4d86-8b72-dff940cf1113`, private to its owner). Version `1798675132-eb6f`, updated on 30 December 2026 at the owner's word: the game at commit b60dc47 (Asakusa), the same as `main` and the website. Earlier that day it held version `1798608025-c087` (commit c912f19), and before that `1798577692-d073` (commit e20f47f). Before that it held version `1798571240-891f`, level with the website. To update it: `git diff --name-status <commit it holds> HEAD -- index.html '*.css' js styles thumb.png vendor`, send what changed with `publish_files` in patch mode and name deleted files in `remove`.
 - https://claude.ai/artifact/WRfDi1CqaMZNJMfxJpdX91 (public). Version `1798133426-84b4`: the game at commit 565ea0f, the YY and ZZ cars included. Not updated since: the sessions of 29 December could not reach it.
 Newest part: lessons and How to play, a clean screen while driving, the race map, reversing, hitboxes and walls. Drifting is new too: the handbrake turns the car for as long as it is held (90s and 180s), slides hold at 25 to 50 degrees and swing over, all in `swing` and `loosen` in js/drive.js, checked by `tools/slides.mjs`. While no slide is on, the physics are bit for bit what they were. Its feel has not been judged by hand. Before that: start-up screens (HZRDS Studios, Chameleon Camps, autosave notice, start screen), save account, autosave icon, FPS counter. Start-up smoothness and its sounds have not been judged on real hardware.
+
+## Armoured cars (装甲車, 2 January 2027)
+Asked for by the owner: "a whole new strain of cars meant to take much more damage and beating before getting damage or breaking down? ones for drifitng, high speed, ramming, and more".
+- A fourth group at the dealer, by an invented maker, Tekkotsu Works (鉄骨工房). Six cars, each with its own job, body, cabin, book page, engine swap and event:
+
+| Car | Job | Class, price, chapter | Damage that gets through | Hits |
+|---|---|---|---|---|
+| Kabuto | The first one, a small 4x4 | D 284, 980,000, 1 | 50% | x1.25 |
+| Tsumuji | Drifting, rollers on its corners | C 466, 3.2 million, 2 | 45%, 20% at sides and tail | x1.1 |
+| Inoshishi | Ramming, a pickup with tusks | C 457, 4.1 million, 2 | 40%, 12% at the nose | x1.9 |
+| Kamoshika | Bad roads, a tall 4x4 | B 547, 6.6 million, 3 | 42%, far less at wheels and suspension | x1.35 |
+| Yokozuna | Taking everything, 2,560 kg | B 542, 13.8 million, 4 | 25% | x1.6 |
+| Yajiri | High speed, 336 km/h | S 835, 21.6 million, 5 | 45%, one blow never costs more than a third | x1.3 |
+
+- An ordinary car is a wreck after 11 blows of 12 m/s at the nose, these after 31 to 215. Light knocks do nothing to them. Tougher parts from Tune add to it. Ordinary cars take what they always took.
+- The armour counts only in your own car, and hitting harder holds for police cars and rivals.
+- Events `kabuto1`, `tsumuji1`, `inoshishi1`, `kamoshika1`, `yokozuna1`, `yajiri1`. Driven by the automatic driver: kabuto1 won, kamoshika1 silver, yajiri1 gold, the two "Shake them" won now and then. `tsumuji1` was not driven: its targets are those of the other drift events of its length.
+- Not judged by a person: how they feel, how they sound, and whether they make chases too easy.
 
 ## Onboard computer (1 January 2027)
 Asked for by the owner: an old laptop wired to the car that flashes an error when a part is damaged, in the cockpit too.
