@@ -776,16 +776,15 @@ export class Campaign {
         ev.id && !ev.slip && !ev.mail && !ev.rise && !ev.fleet && !stranger ? RIVALS[r.id].car : r.car,
         ev.least ? { ...ALL3, ...RIVALS[r.id].parts } : {},
       ), // in the story a car they won does not change how quick they are
-      over = ev.fit && !r.like ? CLASSES.indexOf(this.career.rating().class) - CLASSES.indexOf(ev.fit) : 0,
-      from = over > 0 || (over < 0 && ev.chapter > 2) ? refSpec(ev.fit) : null, // not the class they were made for
+      under = ev.fit && !r.like && CLASSES.indexOf(this.career.rating().class) < CLASSES.indexOf(ev.fit),
+      from = under && ev.chapter > 2 ? refSpec(ev.fit) : null, // a slower car than they were made for
       spec = { ...own },
       skill = r.skill + (ev.lift || 0), // old friends have been practising
       up = edge(st, ev), // another night (js/again.js): 0 in the first one and outside the story
       want = (ev.skills?.[r.id] ?? ev.skill ?? skill - 0.012 * (5 - ev.chapter)) + up,
       mix = (a, b) => a ** 0.6 * b ** 0.4;
-    // in another class their car grows or shrinks with yours, so the fight stays the one it was
-    const least = k => (over > 0 ? Math.max(1, k) : Math.min(1, k)),
-      grown = q => (from ? q(own) * least(q(me) / q(from)) : q(own)),
+    // in a lower class their car shrinks with yours. It never grows with a faster one: what you put into your car has to count
+    const grown = q => (from ? q(own) * Math.min(1, q(me) / q(from)) : q(own)),
       push = x => x.power / x.mass,
       last = x => x.gears.at(-1);
     spec.power = mix(push(me), grown(push)) * own.mass * lerp(0.94, 1.04, clamp((skill - 0.8) / 0.22, 0, 1));
@@ -793,7 +792,7 @@ export class Campaign {
       me.grip,
       grown(x => x.grip),
     );
-    spec.aero = lerp(me.aero, own.aero + (from ? (over > 0 ? Math.max : Math.min)(0, me.aero - from.aero) : 0), 0.4);
+    spec.aero = lerp(me.aero, own.aero + (from ? Math.min(0, me.aero - from.aero) : 0), 0.4);
     spec.brake = mix(
       me.brake,
       grown(x => x.brake),

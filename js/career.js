@@ -789,7 +789,7 @@ const SPOT = {
   pc9: [2, 2145, 'bay'],
   pc10: [3, 620, 'hibiya'],
   pc11: [3, 462, 'kuramae'],
-  gl: [2, 1440, 'bay'], // the start and finish of the grand loop (js/grandloop.js)
+  gl: [2, 1320, 'bay'], // the start and finish of the grand loop (js/grandloop.js)
   s1: [1, 380],
   s2: [1, 680],
   s3: [1, 980],
@@ -890,8 +890,8 @@ const SPOT = {
 };
 const L = laps => ({ laps });
 const M = dist => ({ dist });
-// fit: no limit, but the class the rival was made for. Come in a faster car and theirs is as much faster; from chapter 3 on in a slower one it is as
-// much slower too (js/campaign.js addRival). In the first two chapters a slow car always had a chance, and that stays as it was
+// fit: no limit, but the class the rival was made for. A faster car is your advantage, theirs does not grow with it; from chapter 3 on in a slower
+// one theirs is as much slower too (js/campaign.js addRival). In the first two chapters a slow car always had a chance, and that stays as it was
 const ev = (chapter, id, type, spot, len, cls, name, jp, blurb, rivals, traffic, cash, fans, more) => ({
   id,
   type,

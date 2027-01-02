@@ -4,8 +4,8 @@
 import { ROAD, route, exits, streets } from './net.js';
 import { PLACES } from './places.js';
 
-export const START = { road: 'bay', s: 1454 }, // the start and finish line, on Tokyo Bay before the slip road to the Wangan line
-  GRID = 1440, // an event puts a lone car 14 m past its spot
+export const START = { road: 'bay', s: 1334 }, // the start and finish line, on Tokyo Bay before the slip road to the Wangan line
+  GRID = 1320, // an event puts a lone car 14 m past its spot
   LENGTH = 46990; // metres, checked by tools/grandloop.mjs
 /** Places on the way round, in order: [road, s, which way the car faces there] */
 const VIA = [
