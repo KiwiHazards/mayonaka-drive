@@ -397,6 +397,7 @@ export function world(r, camp, rewind) {
   if (camp.gutter) each(r, camp.gutter, HOOK); // the hold on a gutter of the pass
   if (camp.crest) (each(r, camp.crest, FLIGHT), r.bool(camp.crest, 'air')); // over a crest downtown
   if (camp.puddles) each(r, camp.puddles, ['fill', 'was']); // how full the puddles are
+  if (camp.storm) each(r, camp.storm, ['t', 'k', 'eye', 'side', 'along']); // the typhoon: its place and its wind. What it paid stays paid
   if (camp.sway) each(r, camp.sway, SPRINGS); // the body on its springs: looks only
   skill(r, camp);
   if (camp.knocks) r.num(camp.knocks, 'left');
