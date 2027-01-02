@@ -283,6 +283,7 @@ if ('PART' === 'menus' || 'PART' === 'cards') {
   if ('PART' === 'menus' && PIECE === 0 && only === 'all')
     for (const [what, way] of [
       ['Save account', ['account']],
+      ['Request', ['request']],
       ['How to play', ['settings', 'How to play']],
       ['radio', ['radio']],
     ]) {

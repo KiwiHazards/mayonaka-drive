@@ -595,6 +595,22 @@ body:not(.intro) #intro {
 .window .kept span {
   flex: 1;
 }
+#request textarea {
+  height: 120px;
+  word-break: normal;
+  overflow-wrap: anywhere;
+}
+#request .along {
+  font-size: 13px;
+  color: #c9a7b0;
+}
+#request .end {
+  margin: 0;
+}
+#request .main:enabled {
+  background: #8ff5dc;
+  color: #10231f;
+}
 #choose {
   width: min(560px, calc(100vw - 24px));
 }

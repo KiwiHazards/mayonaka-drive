@@ -90,6 +90,8 @@ Grep for the feature or the tool. New tools go at the end.
 | `tools/seen.mjs`, `tools/page/unseen.js PART=0 LIMIT=50000` | Works out what can be seen from each stretch of Shinjuku (run it after any edit to that district, a few minutes); every camera and weather with the hidden buildings left out and drawn: 0 pixels may differ |
 | `tools/fast.mjs`, `tools/page.mjs OUT page/fast.js WHICH=jump1 CAR=tsubame HOW=good SHOTS=1` | Drag races and the bridge jump: who wins with which driving, speeds needed (Node); one driven to its end in the game |
 | `tools/preload.mjs [write]` | The list of modules in index.html. Run it with `write` after adding, removing or first importing a file in js/; `check.sh quick` says when it is out of date |
+| `tools/requests.mjs` | What was asked for through Request in the game: the open issues, each marked BUILD (the owner's) or ASK (anybody else's) |
+| `tools/request.mjs`, `tools/request-page.mjs OUT W H phone\|desk` | The address of the GitHub form (Node); the Request window with real keys, GitHub answered by the test. Both exit with 1 |
 | `tools/thumbs.mjs`, `TOUCH=1 W=390 H=760 tools/page.mjs OUT page/tilt.js` | Touch options: tilt in every way of holding the phone, automatic gas, broken settings (Node); steering by tilt in the game |
 | `tools/quality.mjs [OLD_DIR]`, `tools/page/speed.js` | The quality controller on made-up frame times (exits with 1); the speed test stepped by hand, everything as it was afterwards (`W=480 H=270`) |
 | `tools/chapter5.mjs OLD_DIR`, `tools/page/chapter5.js` | Old saves unchanged by the chapter 5 events (Node); those events driven beside the finale |

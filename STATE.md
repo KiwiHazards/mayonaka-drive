@@ -25,6 +25,13 @@ Two artifacts are called "Mayonaka drive: Tokyo", one in each of the owner's acc
 - https://claude.ai/artifact/WRfDi1CqaMZNJMfxJpdX91 (public). Version `1798133426-84b4`: the game at commit 565ea0f, the YY and ZZ cars included. Not updated since: the sessions of 29 December could not reach it.
 Newest part: lessons and How to play, a clean screen while driving, the race map, reversing, hitboxes and walls. Drifting is new too: the handbrake turns the car for as long as it is held (90s and 180s), slides hold at 25 to 50 degrees and swing over, all in `swing` and `loosen` in js/drive.js, checked by `tools/slides.mjs`. While no slide is on, the physics are bit for bit what they were. Its feel has not been judged by hand. Before that: start-up screens (HZRDS Studios, Chameleon Camps, autosave notice, start screen), save account, autosave icon, FPS counter. Start-up smoothness and its sounds have not been judged on real hardware.
 
+## Requests from inside the game (2 January 2027)
+Asked for by the owner: "add a feature request thing in the game itself and all those requests come here where u just build em".
+- Request (要望) in the pause menu: type what the game should have, and GitHub's form for a new issue opens, filled in with the place, the car, the screen size and the build. The player presses Create there, so they need a GitHub account, and the request is public. No key and no network call in the game.
+- `node tools/requests.mjs` lists the open ones. The owner's are built and go live at once. Anybody else's are shown to the owner first, because the website is public and what is built goes straight to it.
+- Windows over the menu (save account, How to play, Request) now get every key: the menu used to eat Space, Enter and Escape there.
+- Checked with real keys at 1280 x 720 and 390 x 844 (`tools/request-page.mjs`), with GitHub answered by the test. No real request has been sent yet.
+
 ## Flow states are saved up in cups (2 January 2027)
 Asked for by the owner: a full bar fills "one small slurpee icon below it", up to three, and a crash does not take one away.
 - Three paper cups of crushed ice under the flow meter. A full bar fills one and begins again at nothing. With three full, the bar rests until one is used.

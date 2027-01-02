@@ -75,6 +75,7 @@ Grep for the file or the feature. New files go at the end.
 | js/bar.js, js/faces.js, story.css | The bar, scene card and end of a job; their portraits, crest and room, drawn in code |
 | js/blackcars.js | The black sedan and the limousine, built from the traffic's parts (`E.black(id)`) |
 | js/account.js | Save account window (driver name, save now, save codes), autosave icon, FPS counter (Y) |
+| js/request.js | Request in the pause menu: `address` (the filled in GitHub form, Node too) and the window. Sends nothing itself. Read what came in with tools/requests.mjs |
 | js/fleet.js, js/cars.js | Seven campaign cars, rival builds, looks; the casual coupe and traffic models |
 | js/goldghost.js | The gold ghost: line, speeds and timing, as the same points a stored ghost has (Node too); `REF`, the stock car of each class |
 | js/nightly.js, js/nightly-ui.js, nightly.css | Tonight's list: data, dealing, rules, pay (Node too); the screen and the line on the road, `camp.nightly`. A new kind needs a line in MAKE, POOLS, GAIN, HEARS, `words` and `cleanTask`. A test sets the date with `time.now` |

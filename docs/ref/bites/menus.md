@@ -7,12 +7,13 @@
 - The radio panel counts as an open menu through `actions.covered` (menu.js `isOpen`).
 - `#menus > .cm-screen` takes every pointer. The paint shop switches that off for itself so the car can be touched.
 - The menu's key handler swallows Enter before a text field sees it: the code field is in a form.
+- While a `<dialog>` is open over the menu, the menu leaves every key alone: its listener is older than the windows' own, and used to eat Space, Enter and Escape typed there.
 - Never compare `e.key` for a driving action and never write a key's letter in a text: add the action to `ACTIONS` in js/keys.js, read it with `actionOf(codeOf(e), 'camp' | 'casual')` and name it with `nameOf(id)`. A text that stays on screen listens for `keys-changed`.
 - A new action needs a standard key that nothing read in the same place already has, or `clean` turns every changed setting down.
 - A later build may give a new action a key that some player has chosen: the player's choice stays and the new action goes to a free key (`giveWay`).
 - js/keys-ui.js adds its key listener as the file loads, so that it hears a key before menu.js does.
 - `camp.put` ends a jump at once, unless jumpin-ui.js itself is moving the car.
-- More than ten signs in the pause menu stand in two even rows, three across on an upright phone (end of styles/city.css). It holds sixteen; look at it at all sizes when a sign is added.
+- More than ten signs in the pause menu stand in two even rows, three across on an upright phone (end of styles/city.css). It holds 22 (`--cols`); look at it at all sizes when a sign is added.
 - The row of groups is sticky. A list under a sticky row needs `scroll-padding-top`, or the focused row hides under it; below
   500 px of height it is not sticky.
 - A new piece of the HUD needs a line in `ORDER` (js/aside.js) and a situation in tools/page/overlap.js, or it may lie over another. js/aside.js moves pieces by their margins: never set a margin from script on something in `ORDER`, and do not animate one.

@@ -772,6 +772,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
             item('Radio', 'ラジオ', 'note', () => act('radio'), 'radio'),
             item('Settings', '設定', 'star', () => go('settings'), 'settings'),
             item('Save account', 'セーブ', 'player', () => act('account'), 'account'),
+            item('Request', '要望', 'note', () => act('request'), 'request'),
             on || slip || act('battling')
               ? null
               : item(
@@ -2981,6 +2982,7 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
     e => {
       held = e.repeat;
       if (!stack.length || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (document.querySelector('dialog[open]')) return; // a window over the menu (save account, How to play, Request) has the keys
       if (top().screen === 'map' && gps.key(e)) return;
       if (top().screen.startsWith('meet')) {
         const a = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key];

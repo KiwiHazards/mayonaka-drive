@@ -31,6 +31,7 @@ import { digits } from './myths.js';
 import { BAR } from './story.js';
 import { createSaves } from './saves.js';
 import { createAccount, createCorner } from './account.js';
+import { createRequest } from './request.js';
 import { createLessons } from './lessons.js';
 import { createThumbs } from './thumbs.js';
 import { status, showStart } from './intro.js';
@@ -1041,7 +1042,7 @@ let camp, menu;
 const fxs = {},
   saves = createSaves(),
   corner = createCorner(stage, saves, save);
-let title, account, lessons, gauges, guide, cockpit, cabtop;
+let title, account, request, lessons, gauges, guide, cockpit, cabtop;
 /** Is the onboard computer (js/laptop.js) in this car? Not in a borrowed one */
 const hasLaptop = () => look.pc !== 'off' && !(camp.jump.on || camp.tdrive.on || camp.school.on),
   /** and can it be seen? A phone held upright has it outside the picture */
@@ -1431,6 +1432,7 @@ function makeCampaign(saved) {
       toTitle: () => fade(() => toTitle()),
       casual: () => fade(casual),
       account: () => account.open(),
+      request: () => request.open(),
       save: () => camp.save(), // the stamp book: something shown or paid, and no car to fit again
       changed: () => {
         camp.save();
@@ -2696,6 +2698,14 @@ async function boot(data) {
     fresh: () => S.run && S.camp && camp.save(),
   });
   account.begin();
+  request = createRequest({
+    facts: () => [
+      D.def.name,
+      CAR_STATS[camp.career.state.current]?.name,
+      `${innerWidth} x ${innerHeight}`,
+      'build of ' + new Date(document.lastModified).toISOString().slice(0, 16).replace('T', ' '),
+    ],
+  });
   settings();
   showFps(S.fps0);
   lessons = createLessons({

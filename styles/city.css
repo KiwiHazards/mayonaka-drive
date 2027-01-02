@@ -419,6 +419,12 @@
 .cm[data-look='city'] .cm-menu:has(.cm-item:nth-child(17)) {
   --cols: 9;
 }
+.cm[data-look='city'] .cm-menu:has(.cm-item:nth-child(19)) {
+  --cols: 10;
+}
+.cm[data-look='city'] .cm-menu:has(.cm-item:nth-child(21)) {
+  --cols: 11;
+}
 .cm[data-look='city'] .cm-menu:has(.cm-item:nth-child(11)) .cm-item {
   width: min(116px, calc((100% - (var(--cols) - 1) * var(--gap)) / var(--cols)));
   height: var(--sign);
@@ -476,6 +482,9 @@
   .cm[data-look='city'] .cm-menu:has(.cm-item:nth-child(11)) .cm-item small {
     font-size: 14px;
     white-space: nowrap;
+  }
+  .cm[data-look='city'] .cm-menu:has(.cm-item:nth-child(19)) .cm-item small {
+    font-size: 11px;
   }
 }
 /* a narrow phone: the longest names beside the most money */
