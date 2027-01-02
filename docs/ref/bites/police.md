@@ -16,6 +16,7 @@
 - A change to Body.step's gear shift or forces changes the dyno; run tools/dyno.mjs.
 - A zone runs only while `camp.idle`. A test that drives for long should stub `camp.legend.step` and `camp.police.step`, or
   one of them ends the try.
+- `camp.idle` is false in a warning or a chase, `camp.roaming` is the same question without the police: dares ask that one.
 - A bounty is banked in one place: the report's callback in js/chase-ui.js, through `career.bounty(report, month)`. Only `counts(how, inEvent)` says whether a chase counts. The month is the player's own date (`time.now` of js/nightly.js).
 - The player's better tools are `toolOf(state, id)`, used only for `by === 'player'` outside an event (js/tools.js `use`). An event, a patrol and the police always get `TOOLS[id]`.
 - `parts.frame` is 1 for the car book's brass frame and 2 for the black one: `career.worn(id)` gives 2 from wanted level 3 unless it is switched off at the bar (`state.wanted.off`).

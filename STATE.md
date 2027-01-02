@@ -25,6 +25,12 @@ Two artifacts are called "Mayonaka drive: Tokyo", one in each of the owner's acc
 - https://claude.ai/artifact/WRfDi1CqaMZNJMfxJpdX91 (public). Version `1798133426-84b4`: the game at commit 565ea0f, the YY and ZZ cars included. Not updated since: the sessions of 29 December could not reach it.
 Newest part: lessons and How to play, a clean screen while driving, the race map, reversing, hitboxes and walls. Drifting is new too: the handbrake turns the car for as long as it is held (90s and 180s), slides hold at 25 to 50 degrees and swing over, all in `swing` and `loosen` in js/drive.js, checked by `tools/slides.mjs`. While no slide is on, the physics are bit for bit what they were. Its feel has not been judged by hand. Before that: start-up screens (HZRDS Studios, Chameleon Camps, autosave notice, start screen), save account, autosave icon, FPS counter. Start-up smoothness and its sounds have not been judged on real hardware.
 
+## Dares in a police chase (2 January 2027)
+Asked for by the owner: "don't make dares disappear when police chase starts and add a multiple if they do while being chased (by heat number)".
+- A dare that is up stays up through a warning and a chase, and new ones come up in a chase too. Getting caught, a wreck, a battle or a trip still ends it without loss.
+- Met in a chase, cash and fans are multiplied by the heat at that moment: heat 1 pays as always, heat 2 twice, heat 5 five times (`times` in js/dares.js). The line says "x3 pay". At most ¥3,520,000 and 1,760 fans before the house rules.
+- Checked: `tools/chains.mjs`, `page/chains.js PART=rules`, `page/overlap.js PART=hud ONLY=dare` at four sizes (with a chase on). **Not judged by a person:** whether five times is too much, and how busy the screen is in a chase.
+
 ## Armoured cars (装甲車, 2 January 2027)
 Asked for by the owner: "a whole new strain of cars meant to take much more damage and beating before getting damage or breaking down? ones for drifitng, high speed, ramming, and more".
 - A fourth group at the dealer, by an invented maker, Tekkotsu Works (鉄骨工房). Six cars, each with its own job, body, cabin, book page, engine swap and event:
@@ -368,7 +374,7 @@ Asked for by the owner: free roam more fun, the chain deeper and more exciting t
   motion only the colours stay. The pops "Near miss" and "points" in the middle are gone, but for battles, where the panel is hidden. One more draw call.
 - **Dares** (挑戦, js/dares.js, js/dares-ui.js): about once a minute of free driving one line comes up. Doing it takes it, leaving it costs nothing.
   Fourteen kinds, only where they fit. Pay ¥30,000 to ¥352,000, up to twice that for five in a row, through the pay rate. Harder by chapter and after three in
-  a row. The police, a battle or a trip end one without loss. Switch in Settings, count in Records, `state.dares` in the save.
+  a row. A battle or a trip ends one without loss (the police did too until 2 January 2027). Switch in Settings, count in Records, `state.dares` in the save.
 - **Measured**: 63 lines of `tools/page/events.js` without the police events are identical to the build before; the police events differ from run to run
   on the old build too. Casual mode 0.0. Rewind exact to 0 mm. Chains bring about ¥0.3 to 0.6 million an hour with an automatic driver (0.2 to 0.3 before). That driver
   (not a good one) meets about half of the easiest dares it tries, a third of the middle ones, few of the hardest.

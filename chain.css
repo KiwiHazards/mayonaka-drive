@@ -171,6 +171,12 @@
   font-size: 13px;
   color: #ff9ac8;
 }
+#dare .dr-hot {
+  color: #ff8a70;
+}
+#dare .dr-hot:empty {
+  display: none;
+}
 #dare .dr-mark {
   margin-left: auto;
   color: #ffd66b;

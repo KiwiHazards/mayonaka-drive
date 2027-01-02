@@ -318,10 +318,13 @@ export class Campaign {
   }
   /** May something start in free roam now? The one place to ask: anything that keeps the player busy gets its line here. */
   get idle() {
+    return this.police.state === 'calm' && this.roaming;
+  }
+  /** The same with the police after you or not: dares go on through a chase (js/dares-ui.js) */
+  get roaming() {
     return (
       this.mode === 'roam' &&
       !this.battle.on &&
-      this.police.state === 'calm' &&
       !this.gig?.on &&
       !this.flow?.on &&
       !this.E.busy() &&
