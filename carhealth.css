@@ -386,6 +386,9 @@
   }
 }
 @media (max-width: 1100px) {
+  .cm .ch-link small {
+    display: none;
+  }
   .ch-plan {
     grid-template-columns: 124px minmax(0, 1fr) 124px;
   }
@@ -414,9 +417,6 @@
   }
 }
 @media (max-width: 760px) {
-  .cm .ch-link small {
-    display: none;
-  }
   .cm .ch-wrap,
   .cm .ch-tiles {
     grid-template-columns: minmax(0, 1fr);
