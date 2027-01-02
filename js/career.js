@@ -19,6 +19,7 @@ import * as book from './carbook.js';
 import * as history from './history.js';
 export { modelOf } from './finds.js';
 import { cleanNights } from './nights.js';
+import { cleanTyphoon } from './typhoon.js';
 import { SEASONS, SNOW_TYRES, cleanSeason, cleanYear } from './seasons.js';
 import { cleanDesign, prizeIn, firmsIn } from './livery.js';
 import { NIGHT, cleanGen } from './gen.js';
@@ -49,7 +50,8 @@ import * as kintsugi from './kintsugi.js';
 import * as repairs from './mechanic.js';
 import { cleanFuel } from './fuel.js';
 import * as club from './club.js';
-import { cleanFloor } from './warehouse.js';
+import { CLUB, carDue, cleanFloor } from './warehouse.js';
+import { pack } from './livery.js';
 
 export const CAR_STATS = lot.firstStats(); // each car's row is in its own file (js/cars, read by js/carlist.js)
 export const CAR_IDS = Object.keys(CAR_STATS);
@@ -3535,6 +3537,56 @@ EVENTS.push(
     { grand: true, beside: true, late: true },
   ),
 );
+// In the typhoon (js/typhoon.js): a storm of their own, the same each time, and its eye goes over after a minute. late and beside, as above
+EVENTS.push(
+  ...[
+    ev(
+      3,
+      'storm1',
+      'tofu',
+      'b6',
+      M(5200),
+      null,
+      'Typhoon takeaway',
+      '台風の出前',
+      'Somebody on the far side of the bay is hungry, and the wind has views on your tray.',
+      [],
+      0.15,
+      2200000,
+      1800,
+    ),
+    ev(
+      4,
+      'storm2',
+      'time',
+      'b4',
+      L(1),
+      null,
+      'Ahead of the storm',
+      '台風を背に',
+      'One lap while the gates are still open. In the middle of it the sky clears. Do not trust it.',
+      [],
+      0.3,
+      3200000,
+      2600,
+    ),
+    ev(
+      5,
+      'storm3',
+      'race',
+      'r4',
+      L(1),
+      null,
+      'The eyewall',
+      '嵐の目',
+      'Three who did not stay at home. Keep a hand ready for the bridge.',
+      ['saeko', 'nao', 'riku'],
+      0,
+      5200000,
+      3800,
+    ),
+  ].map(e => ({ ...e, rain: true, typhoon: true, beside: true, late: true })),
+);
 // One for each car from the second-hand lot, for that car only (js/lot.js). late and beside, as above
 EVENTS.push(...lot.lotEvents({ ev, L, COURSE, SHAKE }).map(e => ({ ...e, beside: true, late: true })));
 const BY_ID = Object.fromEntries(EVENTS.map(e => [e.id, e]));
@@ -3786,6 +3838,8 @@ export class Career {
     if (far) (delete s.legend, (s.legend = far));
     const nights = cleanNights(d.nights); // only the switch in Settings, and only while it is off
     if (nights) s.nights = nights;
+    const blown = cleanTyphoon(d.typhoon); // typhoons met, and the eyes stood in: once there has been one
+    if (blown) s.typhoon = blown;
     const season = cleanSeason(d.season); // the switch in Settings, only while one season is picked
     if (season) s.season = season;
     const year = cleanYear(d.year); // how far the seasons have turned, once they have begun to
@@ -4775,6 +4829,30 @@ export class Career {
   takeIn(id, car, from) {
     if (!car.gauge && from?.gauge) car.gauge = { ...from.gauge };
     this.state.cars[id] = car;
+  }
+  /** The club's car, for every move of the skill floor (js/warehouse.js). Who has that model already chooses, as with a won one: 'look' puts
+   *  the club's paint, fittings and parts on theirs, 'money' is what it is worth */
+  floorCar(choice) {
+    const s = this.state,
+      { car: id, parts, look } = CLUB,
+      c = s.cars[id],
+      design = pack(CLUB.design);
+    if (!carDue(s)) return fail('Learn every move first');
+    if (c && choice !== 'money' && choice !== 'look') return fail('Money or the look');
+    const owned = Object.keys(LOOK_COST).flatMap(k => (look[k] ? [k + look[k]] : []));
+    s.floor.car = 1;
+    if (!c) {
+      this.takeIn(id, { parts: { ...parts }, look: { ...look }, owned, design }, this.car);
+      history.add(s.cars[id], id, 'g', { value: 2 });
+    } else if (choice === 'money') s.cash += carValue(id, parts);
+    else {
+      c.look = { ...look };
+      c.design = design;
+      for (const x of owned) if (!c.owned.includes(x)) c.owned.push(x);
+      const mine = ownedParts(c);
+      for (const p in parts) if (!(mine[p] >= parts[p])) c.parts[p] = parts[p];
+    }
+    return { ok: true, car: id, had: !!c };
   }
   /** A won car of a model already owned: 'money' for what it is worth, or 'look' to wear its paint and fittings */
   take(choice) {

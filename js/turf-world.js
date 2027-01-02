@@ -14,7 +14,7 @@ const SEEN = 260,
 export const SPOTS = {
   roppongi: { di: 0, road: 'roppongi', s: 835 },
   shinjuku: { di: 1, road: 'shinjuku', s: 645 },
-  bay: { di: 2, road: 'bay', s: 1319 },
+  bay: { di: 2, road: 'bay', s: 1165 },
   jimbocho: { di: 3, road: 'hibiya', s: 1087 },
   akihabara: { di: 3, road: 'chuo', s: 575 },
   shimbashi: { di: 3, road: 'hibiya', s: 590 },

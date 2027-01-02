@@ -2029,7 +2029,26 @@ export function createMenu(root, { career, lists = {}, actions = {}, sound = () 
   };
 
   // what school-ui.js needs to draw its screens
-  const schoolKit = () => ({ h, panel, button, row, medalIcon, career, clock, yen, num, sel, act, close, sound, say, pop, render, open });
+  const schoolKit = () => ({
+    h,
+    panel,
+    button,
+    row,
+    medalIcon,
+    career,
+    clock,
+    yen,
+    num,
+    sel,
+    act,
+    close,
+    sound,
+    say,
+    pop,
+    attempt,
+    render,
+    open,
+  });
 
   // what messages-ui.js needs to draw its parts of these menus
   const mailKit = () => ({ career, h, button, panel, icon, sound, go, back, close, act, render, save: () => act('saveNow') });

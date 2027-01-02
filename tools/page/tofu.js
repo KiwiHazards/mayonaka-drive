@@ -17,6 +17,7 @@ const OWN = {
   city5: ['suisei', 'raiden'],
   last5: ['kagero', 'raiden'],
   tama2: ['kagero', 'suisei'],
+  storm1: ['kagero', 'suisei'],
 };
 // skill and line: the speed the driver aims for. tick: how often the hands move. dead: how far off before a key goes down.
 // tap: steers by tapping rather than holding. late: m/s over its speed before braking. top: speed on a city street.

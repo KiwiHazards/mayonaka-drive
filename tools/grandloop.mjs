@@ -27,7 +27,7 @@ const e = EVENTS.find(x => x.id === 'loop1'),
   i = EVENTS.indexOf(e);
 ok(e && e.grand && e.road === START.road && e.s === GRID && eventLength(e) === LENGTH, 'the event stands on the line');
 ok(!e.to && !e.limit && e.chapter === 5 && e.late && e.beside && !e.rivals.length, 'chapter 5, no rivals, beside the story');
-ok(EVENTS.slice(i + 1).every(x => x.only), "only the cars' own events come after it");
+ok(EVENTS.slice(i + 1).every(x => x.only || x.typhoon), "only the typhoon's and the cars' own events come after it");
 console.log(`  gold: ${['D', 'B', 'S'].map(c => `${c} ${(grandPar(c) / 60).toFixed(1)} min`).join(', ')}`);
 console.log(bad ? `${bad} wrong` : 'nothing wrong');
 process.exit(bad ? 1 : 0);
