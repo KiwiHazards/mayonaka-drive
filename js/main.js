@@ -5,6 +5,7 @@ import { Pipeline, skyDome, rainField, tyreSpray, seasonField, SHED } from './re
 import { ORDER as SEASON_ORDER, SEASONS, noSeason, aside } from './seasons.js';
 import { Rig, CAMS } from './cams.js';
 import { createTraffic } from './cars.js';
+import { createStorm } from './typhoon-look.js';
 import { dress } from './squad-dress.js';
 import { ramBar } from './squad-fast.js';
 import { HEAVY } from './tactics.js';
@@ -144,6 +145,7 @@ const falling = aside(seasonField); // petals, leaves or snow, campaign only (js
 scene.add(falling);
 pipe.look = S.look;
 scene.matrixWorldAutoUpdate = true;
+let typhoonLook = null; // js/typhoon-look.js, campaign only
 const world = [],
   garage = {},
   fx = createFx(scene),
@@ -856,6 +858,8 @@ function frame(dt, full) {
   camp?.nights.frame(cam);
   if (S.camp) camp.seasons.frame(cam, falling, pipe.level);
   else noSeason(falling);
+  if (S.camp) (typhoonLook ||= createStorm({ scene, camp, rain, traffic: () => traffic })).frame(dt, cam, pipe.level);
+  else typhoonLook?.off();
   camp?.ending.frame(cam);
   for (const t of traffic)
     if (t.on) {
@@ -2927,6 +2931,7 @@ window.__drive = {
   speedo,
   gauges: () => gauges,
   guide: () => guide,
+  typhoon: () => typhoonLook,
   held,
   pose: dt => {
     poseHero(dt);
