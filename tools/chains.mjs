@@ -53,6 +53,60 @@ is('two clean kilometres', m => run(m, 51), 'Clean kilometre,Clean kilometre');
 is('not after a touch or slowly', m => (run(m, 20), m.touched(), run(m, 20), run(m, 60, { v: 20 })), '');
 is('past the train', m => (run(m, 1, { train: -20 }), run(m, 1, { train: 5 }), run(m, 1, { train: 20 }), run(m, 1, { train: -10 }), run(m, 1, { train: 20 })), 'Past the train');
 is('ahead of it from the start', m => run(m, 3, { train: 20 }), '');
+// ---------- spins and whips (js/tricks.js), with a real car on a wide road and keys that are on or off
+const { Body } = await import('../js/drive.js'),
+  { specOf } = await import('../js/career.js'),
+  { HULL } = await import('../js/crash.js');
+const back = b => Math.max(-1, Math.min(1, -b.psi * 3)),
+  thrown = (car, v, f, sec = 9) => {
+    const [length, width, off] = HULL[car],
+      b = new Body(specOf(car, {}));
+    b.set(b.spec, width, length);
+    b.off = off;
+    b.place(0, 0, v, 0);
+    const mem = {};
+    return names(m => {
+      for (let t = 0; t < sec; t += dt) {
+        const i = { steer: 0, gas: 0, brake: 0, nos: 0, hand: 0, ...f(t, b, mem) };
+        b.step(dt, i, { curve: () => 0, half: 60, wet: 0, draft: 0, manual: false, slope: 0 });
+        m.step(dt, { ...calm, v: b.speed, car: b, gas: i.gas, hand: i.hand });
+      }
+    }).split(',');
+  },
+  tricks = {
+    'Tail whip': [22, t => (t < 0.45 ? { steer: 1, hand: 1, gas: 1 } : t < 0.8 ? { steer: -1, gas: 1 } : { steer: 0, gas: 1 })],
+    'Spinout save': [24, (t, b) => (t < 0.7 ? { steer: 1, hand: 1 } : { steer: Math.abs(b.beta) > 0.25 ? -1 : back(b), gas: 1 })],
+    'Handbrake turn': [22, t => (t < 1.3 ? { steer: 1, hand: 1 } : { gas: 1 })],
+    360: [24, t => (t < 2.7 ? { steer: 1, hand: 1 } : { gas: 1 })],
+    720: [30, t => (t < 5.4 ? { steer: 1, hand: 1, gas: 1 } : { gas: 1 })],
+    Donut: [4, t => (t < 1 ? { steer: 1, hand: 1, gas: 1 } : { steer: 1, gas: 1 })],
+    'J-turn': [0, t => (t < 4 ? { brake: 1 } : t < 5.3 ? { steer: 1, hand: 1 } : { gas: 1 })],
+    Fishtail: [
+      18,
+      (t, b, m) => {
+        m.side ||= 1;
+        if (b.beta * -57.3 * m.side > 18) ((m.side = -m.side), (m.n = (m.n || 0) + 1));
+        return m.n > 3 ? { steer: back(b), gas: 1 } : { steer: m.side, hand: Math.abs(b.beta) < 0.15 ? 1 : 0, gas: 1 };
+      },
+    ],
+  };
+for (const [name, [v, f]] of Object.entries(tricks)) {
+  const all = ['kagero', 'tsubame', 'royale'].map(c => thrown(c, v, f));
+  ok('a ' + name + ' in three cars', all.every(a => a.includes(name)), JSON.stringify(all));
+}
+{
+  const once = thrown('kagero', 24, tricks[360][1], 5);
+  ok('a 360 is no save, no turn and no 720', !['Spinout save', 'Handbrake turn', '720', 'Donut'].some(n => once.includes(n)), once.join());
+  const calmly = thrown('kagero', 15, (t, b) => ({ steer: Math.sin(t * 1.2) * 0.5, gas: b.speed < 16 ? 1 : 0 }), 30);
+  ok('driving about is no trick', calmly.join() === '', calmly.join());
+  const m = new C.Moves(tell);
+  got.length = 0;
+  m.tricks.sharp = 30;
+  m.pass(1, 1.8, false, false);
+  m.tricks.sharp = 5;
+  m.pass(1, 1.8, false, false);
+  ok('a car passed sideways, once', got.filter(g => g[0] === 'Sideways pass').length === 1);
+}
 got.length = 0;
 {
   const m = new C.Moves(tell);
